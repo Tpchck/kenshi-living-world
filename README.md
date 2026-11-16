@@ -38,6 +38,8 @@ Workshop mods ──► tools/ (Python) ──► build/KMM_* ──► Kenshi/m
 | Wardrobe / Relics / Tech | NPC gear by culture, region and tier; relic loot and crafting tree |
 | Fix / Build / Atlas / Cleanup | Data fixes, build menu and research tree, town factions, map cleanup |
 
+Since 2026-11-16 the build follows a "one world" rule: a link in any gameplay chain must be executed by the engine (data, AI packages, vanilla parameters), and a feature counts as done only when it shows in the game or in a save. Modules that only modelled and staged their own events are switched off by default through `runtime_off` in `rules/features.json` — Rumors, Nemesis, Fates, Ore, Herds and the recruit race. Their code stays in the build; remove a name from the list and rebuild to bring a module back. A player-facing overview (in Russian) is in `docs/PLAYER_GUIDE.md`; the reasoning is in `docs/core/REVIEW_vanilla_20261116.md`.
+
 ## Build
 
 Requirements: Kenshi 1.0.65 (Steam), RE_Kenshi 0.3.5, KenshiLua, Python 3.12+.
