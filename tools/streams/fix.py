@@ -14,6 +14,7 @@ def build(ctx, s, rules):
     homeless_faction(ctx, s, rules)
     xp_curve(ctx, s, rules)
     rivals(ctx, s, rules)
+    text_en(ctx, s, rules)
     for spec in rules["race_own_animations"]["items"]:
         race = ctx.find(*spec["race"])
         af = ctx.find(*spec["animation_file"])
@@ -257,6 +258,8 @@ def build(ctx, s, rules):
         s.report["zone_fix_zones"] = zr["zones"]
         s.report["zone_fix_deletions"] = zr["deletions"]
         s.report["zone_fix_restored_edits"] = zr["restored_edits"]
+    import elite_trophy
+    elite_trophy.apply(ctx, s)   # rules/elite_trophy.json, off by default; must stay the last step (new records at the end)
 
 
 def ruins_fill(ctx, s, RU, lair_sids):
@@ -607,6 +610,30 @@ def rename_auto(ctx, s, RA, done=frozenset()):
         vals = {"description": desc} if desc is not None else None
         if (new != n or vals) and s.change(sid, rename=new if new != n else None, values=vals) is not None:
             s.report["rename_auto:" + how] += 1
+
+
+def text_en(ctx, s, rules):
+    """TEXT_EN (2026-11-16): dialogue lines that mods ship in Cyrillic, kanji or kana get English text from rules/lore/text_en.json.
+    Key: DIALOGUE_LINE sid -> text field. A line is replaced only while its current text is in a foreign script; lines that are
+    still foreign and not in the file go to the report (text_en_left)."""
+    TE = rules.get("text_en") or {}
+    if not TE.get("enabled"):
+        return
+    import json as _json
+    lines = _json.load(open(TE["file"], encoding="utf-8"))["lines"]
+    M = ctx.M
+    for sid, d in sorted(lines.items()):
+        it = M.get(sid)
+        if it is None or it.type_name != "DIALOGUE_LINE" or not ctx.in_game(sid):
+            s.report["text_en_missing_record"] += 1
+            continue
+        vals = {k: v for k, v in d.items() if isinstance(it.values.get(k), str) and foreign_script(it.values[k])}
+        if vals and s.change(sid, values=vals) is not None:
+            s.report["text_en_lines"] += len(vals)
+    for it in ctx.all("DIALOGUE_LINE"):
+        for k, v in it.values.items():
+            if k.startswith("text") and isinstance(v, str) and foreign_script(v) and k not in lines.get(it.sid, {}):
+                s.report["text_en_left"] += 1
 
 
 def homeless_faction(ctx, s, rules):

@@ -1,0 +1,689 @@
+{
+ "_doc": "English text for dialogue lines that mods ship in another script (fix stream, text_en). Key: DIALOGUE_LINE sid, then the text field. A line is replaced only while its current text is not Latin, so a mod update with its own English wins.",
+ "lines": {
+  "62008-Dialogue.mod": {
+   "text0": "*sigh*... You have been causing quite a lot of trouble lately, haven't you? I hope our tax office has at least taught you a lesson about the importance of paying your dues..."
+  },
+  "1536357-Escort Mission.mod": {
+   "text0": "It's the time we agreed on.",
+   "text1": "It's time."
+  },
+  "1536361-Escort Mission.mod": {
+   "text0": "A shame, but the job has failed."
+  },
+  "1536378-Escort Mission.mod": {
+   "text0": "It's the time we agreed on.",
+   "text1": "It's time."
+  },
+  "1536379-Escort Mission.mod": {
+   "text0": "A shame, but the job has failed."
+  },
+  "1536423-Escort Mission.mod": {
+   "text0": "It's the time we agreed on.",
+   "text1": "It's time."
+  },
+  "1536427-Escort Mission.mod": {
+   "text0": "A shame, but the job has failed."
+  },
+  "1536436-Escort Mission.mod": {
+   "text0": "It's the time we agreed on.",
+   "text1": "It's time."
+  },
+  "1536440-Escort Mission.mod": {
+   "text0": "A shame, but the job has failed."
+  },
+  "1536460-Escort Mission.mod": {
+   "text0": "We've reached town. I don't need an escort any more.",
+   "text1": "So we've reached town. Sorry, but the escort ends here."
+  },
+  "1536461-Escort Mission.mod": {
+   "text0": "We've reached town. I don't need an escort any more.",
+   "text1": "So we've reached town. Sorry, but the escort ends here."
+  },
+  "1536464-Escort Mission.mod": {
+   "text0": "We've reached town. I don't need an escort any more.",
+   "text1": "So we've reached town. Sorry, but the escort ends here."
+  },
+  "1536465-Escort Mission.mod": {
+   "text0": "We've reached town. I don't need an escort any more.",
+   "text1": "So we've reached town. Sorry, but the escort ends here."
+  },
+  "169-More Travel Dialogue.mod": {
+   "text0": "I'm out of medkits."
+  },
+  "21-New katanas CN.mod": {
+   "text0": "Keep walking."
+  },
+  "23-New katanas CN.mod": {
+   "text0": "This fight belongs to you and me alone..."
+  },
+  "25-New katanas CN.mod": {
+   "text0": "It concerns no one else."
+  },
+  "27-New katanas CN.mod": {
+   "text0": "Keep walking."
+  },
+  "29-New katanas CN.mod": {
+   "text0": "Then let us duel."
+  },
+  "31-New katanas CN.mod": {
+   "text0": "Fight!"
+  },
+  "33-New katanas CN.mod": {
+   "text0": "Fight!"
+  },
+  "36-New katanas CN.mod": {
+   "text0": "This is a fair duel..."
+  },
+  "37-New katanas CN.mod": {
+   "text0": "Fight!",
+   "text1": "Come on.",
+   "text2": "Have at you!"
+  },
+  "185-KillerRobot.mod": {
+   "text0": "Meat... ahh...",
+   "text1": "Eat... meat...",
+   "text2": "...meat..."
+  },
+  "186-KillerRobot.mod": {
+   "text0": "For... my... little brothers..."
+  },
+  "187-KillerRobot.mod": {
+   "text0": "Meat, /YOURNAME/.",
+   "text1": "/YOURNAME/, meat."
+  },
+  "196-KillerRobot.mod": {
+   "text0": "Little brothers... come, eat meat..."
+  },
+  "273-KillerRobot.mod": {
+   "text0": "(The silent skeleton stares at your forehead. He seems to know everything about the machine husks that appeared recently.\nBut he seems unstable, as if his processor has a serious fault.)"
+  },
+  "274-KillerRobot.mod": {
+   "text0": "...Please enter your query."
+  },
+  "275-KillerRobot.mod": {
+   "text0": "I need detailed information about the test subjects."
+  },
+  "277-KillerRobot.mod": {
+   "text0": "Er... I want to know more about these four-armed test subjects."
+  },
+  "278-KillerRobot.mod": {
+   "text0": "(He tilts his head. His signal light blinks.)"
+  },
+  "279-KillerRobot.mod": {
+   "text0": "They simply have four mechanical arms.\n\nAccounts of their origin differ. The Tech Hunters say they are the product of human modification by Old Empire scientists, and were mostly used for labour."
+  },
+  "280-KillerRobot.mod": {
+   "text0": "The story goes that a Tech Hunter exploring ruins on the Forbidden Isle tripped some mechanism, and test subjects woke up everywhere."
+  },
+  "281-KillerRobot.mod": {
+   "text0": "The way their bodies are built is very close to the limb replacement known today.\nThe limbs have mostly been replaced, and two extra arms fitted. The torso went through so many biological experiments that the state of its surface can no longer be made out."
+  },
+  "285-KillerRobot.mod": {
+   "text0": "The test subjects mostly wander the edges of the continent and the places where skeletons are often seen.\n\nThey are mostly not aggressive, apart from a few unusual individuals. If attacked, they fight back.\nA few seem to keep their own mind and memories."
+  },
+  "286-KillerRobot.mod": {
+   "text0": "Nothing more for now. Thanks."
+  },
+  "287-KillerRobot.mod": {
+   "text0": "***static*** Report complete."
+  },
+  "288-KillerRobot.mod": {
+   "text0": "I want to verify the chip I got."
+  },
+  "289-KillerRobot.mod": {
+   "text0": "***static***"
+  },
+  "290-KillerRobot.mod": {
+   "text0": "Success."
+  },
+  "291-KillerRobot.mod": {
+   "text0": "...This Royal Guard is still dormant.\nI can summon this Royal Guard for you.\n\nPlease enter.\n\n(!!! Warning !!! This is an optional challenge, and a hard one.)"
+  },
+  "292-KillerRobot.mod": {
+   "text0": "...Confirm."
+  },
+  "293-KillerRobot.mod": {
+   "text0": "...Cancel for now."
+  },
+  "294-KillerRobot.mod": {
+   "text0": "...Input accepted. He will head for your base. Be ready to receive him."
+  },
+  "297-KillerRobot.mod": {
+   "text0": "......Understood. Over."
+  },
+  "312-KillerRobot.mod": {
+   "text0": "*low voice* Human detected. *low voice*"
+  },
+  "325-KillerRobot.mod": {
+   "text0": "(The captured husk is still trying to struggle.)"
+  },
+  "326-KillerRobot.mod": {
+   "text0": "(Try to soothe him, using gestures to calm him down.)"
+  },
+  "327-KillerRobot.mod": {
+   "text0": "(The husk slowly calms under your hands, but he is covered in damage and still trembling.)"
+  },
+  "328-KillerRobot.mod": {
+   "text0": "(Repair him with your tools and reset the wiring in his head.)"
+  },
+  "330-KillerRobot.mod": {
+   "text0": "......(It seems to have worked... This husk will now follow your orders.)"
+  },
+  "335-KillerRobot.mod": {
+   "text0": "Leave for now."
+  },
+  "34-Live Street.mod": {
+   "text1": "Cooked vegetables! Buy cooked vegetables! Made from fresh vegetables!"
+  },
+  "157-Live Street.mod": {
+   "text0": "Careful, keep chatting and the vegetables will go cold."
+  },
+  "348-Live Street.mod": {
+   "text2": "I may be a cripple, but I'm no fool. I won't work for free."
+  },
+  "355-Live Street.mod": {
+   "text0": "I have to go."
+  },
+  "687-Live Street.mod": {
+   "text2": "I may be a cripple, but I'm no fool. I won't work for free."
+  },
+  "5007405-Lovely Gutter.mod": {
+   "text0": "I won't eat you, so don't hurt me!",
+   "text1": "I'm only following you!",
+   "text2": "I'm not a bad Gutter!",
+   "text3": "You and me are friends! I won't attack!",
+   "text4": "It's dangerous here! I'll protect you!",
+   "text5": "Let's be friends!"
+  },
+  "5007408-Lovely Gutter.mod": {
+   "text0": "Food tastes great after exercise!",
+   "text1": "Ahh, I'm hungry!",
+   "text2": "Time to dig in!",
+   "text3": "Mealtime!",
+   "text4": "I'll only nibble a little!",
+   "text5": "We're friends, so will you share a bit?"
+  },
+  "5007571-Lovely Gutter.mod": {
+   "text0": "What, what?!",
+   "text1": "W-what is going on...?!",
+   "text2": "Am I seeing things? A pack of beak bastards right in front of me...",
+   "text3": "Ah, this is bad. I'm seeing phantom Gutters...",
+   "text4": "Sorry, we have enough Gutters already. Could you please leave?"
+  },
+  "5007574-Lovely Gutter.mod": {
+   "text0": "I came over!"
+  },
+  "5007578-Lovely Gutter.mod": {
+   "text0": "Waaaaaaaaah!!",
+   "text1": "Enemy attack! Enemy attack!",
+   "text2": "It's a Gutteeeer!!",
+   "text3": "Eeeeeeeeeek!!",
+   "text4": "F-fine, I'll do iiiit!!",
+   "text5": "What the hell is thiiiis!!",
+   "text6": "Stay away from meeeee!!"
+  },
+  "97-Metro.mod": {
+   "text0": "Hey, need a gunman?"
+  },
+  "99-Metro.mod": {
+   "text0": "Who are you?"
+  },
+  "103-Metro.mod": {
+   "text0": "So, changed your mind?"
+  },
+  "106-Metro.mod": {
+   "text0": "I come from the old world's metro. My home was destroyed. I want to follow someone fate sends my way, go adventuring and see the world outside."
+  },
+  "108-Metro.mod": {
+   "text0": "Sorry, not interested."
+  },
+  "110-Metro.mod": {
+   "text0": "Get lost."
+  },
+  "111-Metro.mod": {
+   "text0": "Yes. Let's go."
+  },
+  "112-Metro.mod": {
+   "text0": "Hm... no."
+  },
+  "114-Metro.mod": {
+   "text0": "So how much to hire you?"
+  },
+  "115-Metro.mod": {
+   "text0": "I don't need money. Just give me food, a place to sleep and a good weapon."
+  },
+  "116-Metro.mod": {
+   "text0": "Welcome aboard!"
+  },
+  "118-Metro.mod": {
+   "text0": "Let me think about it."
+  },
+  "140-social lives (Holy Nation).mod": {
+   "text1": "Right."
+  },
+  "251-social lives (Holy Nation).mod": {
+   "text0": "We're leaving!"
+  },
+  "20-social lives (Hive).mod": {
+   "text0": "So, how is it going?"
+  },
+  "79-social lives (United Cities).mod": {
+   "text0": "Take it."
+  },
+  "128-Social lives (United Cities) ENG.mod": {
+   "text0": "Here is the hide of a legendary beast! It cost me dearly to bring it down."
+  },
+  "398-social lives (United Cities).mod": {
+   "text2": "Good day to you, traveller!"
+  },
+  "434-social lives (United Cities).mod": {
+   "text1": "Your generosity is astonishing! Thank you so much, friend! Now we can pay the samurai their taxes."
+  },
+  "720-social lives (United Cities).mod": {
+   "text0": "Oh no! Paladins are attacking!",
+   "text1": "Help! Enemies!",
+   "text2": "They'll butcher us like they did in Bast!"
+  },
+  "722-social lives (United Cities).mod": {
+   "text0": "The holy men are here! Run for your lives!",
+   "text1": "I don't want to go to Rebirth! Help!",
+   "text2": "O Okran, forgive us for turning from you!"
+  },
+  "724-social lives (United Cities).mod": {
+   "text0": "Damn, paladins! How did they get here?",
+   "text1": "Hey, the bucketheads are coming! Run!",
+   "text2": "Enemies! Enemies are attacking!"
+  },
+  "728-social lives (United Cities).mod": {
+   "text0": "Guards! Help!",
+   "text1": "We have angered the Phoenix! We're finished!",
+   "text2": "Save us! Save us!"
+  },
+  "733-social lives (United Cities).mod": {
+   "text0": "Samurai are attacking! Run!",
+   "text1": "Oh no, it's the Empire's army! Help!",
+   "text2": "Help! Enemies!"
+  },
+  "735-social lives (United Cities).mod": {
+   "text0": "Enemies! Enemies are attacking!",
+   "text1": "The samurai are here! Run for your lives!",
+   "text2": "I don't want to go to the Vault! Help!"
+  },
+  "737-social lives (United Cities).mod": {
+   "text0": "Damn, why did we rise against the Empire!",
+   "text1": "The samurai will cut us to pieces! Run!",
+   "text2": "Hey, samurai are coming! Run!"
+  },
+  "739-social lives (United Cities).mod": {
+   "text0": "Guards! Help!",
+   "text1": "We have angered the nobles! We're finished!",
+   "text2": "Save us! Save us!"
+  },
+  "744-social lives (United Cities).mod": {
+   "text0": "Help! Shek!",
+   "text1": "The Shek are here! Run for your lives!",
+   "text2": "Those savages will kill us all!"
+  },
+  "746-social lives (United Cities).mod": {
+   "text0": "Enemies! Enemies are attacking!",
+   "text1": "Hey, the horned devils are coming! Run!",
+   "text2": "Shek are attacking! Run!"
+  },
+  "748-social lives (United Cities).mod": {
+   "text0": "I don't want to die! Help!",
+   "text1": "Damn, Shek! How did they get here?",
+   "text2": "They'll slaughter us like goats! Help!"
+  },
+  "750-social lives (United Cities).mod": {
+   "text0": "Save us! Save us!",
+   "text1": "Guards! Help!",
+   "text2": "We have angered the Stone Golem! We're finished!"
+  },
+  "755-social lives (United Cities).mod": {
+   "text0": "Help! Cannibals!",
+   "text1": "The cannibals are here! Run for your lives!",
+   "text2": "Those savages will eat us all!"
+  },
+  "757-social lives (United Cities).mod": {
+   "text0": "Enemies! Enemies are attacking!",
+   "text1": "Cannibals are attacking! Run!",
+   "text2": "They'll eat us like they did in Deadcat!"
+  },
+  "759-social lives (United Cities).mod": {
+   "text0": "I don't want to be dinner! Help!",
+   "text1": "Damn, cannibals! How did they get here?",
+   "text2": "Cannibals are attacking! Get away!"
+  },
+  "761-social lives (United Cities).mod": {
+   "text0": "Save us! Save us!",
+   "text1": "Guards! Help!",
+   "text2": "We're meat on a plate to them!"
+  },
+  "766-social lives (United Cities).mod": {
+   "text0": "Bandits are attacking! Run!",
+   "text1": "Enemies! Enemies are attacking!",
+   "text2": "I don't want to die! Help!"
+  },
+  "768-social lives (United Cities).mod": {
+   "text0": "Damn, raiders! How did they get here?",
+   "text1": "Help! Bandits!",
+   "text2": "The bandits will cut us to pieces! Run!"
+  },
+  "770-social lives (United Cities).mod": {
+   "text0": "Hey, raiders are coming! Run!",
+   "text1": "The bandits are here! Run for your lives!",
+   "text2": "Oh no! Enemies are attacking!"
+  },
+  "772-social lives (United Cities).mod": {
+   "text0": "Save us! Save us!",
+   "text1": "Guards! Help!",
+   "text2": "Damn bandits! When will they finally round you all up!"
+  },
+  "1309-social lives (United Cities).mod": {
+   "text0": "They say a caravan is coming soon."
+  },
+  "1311-social lives (United Cities).mod": {
+   "text0": "Really? I'd buy myself a couple of ration packs."
+  },
+  "1312-social lives (United Cities).mod": {
+   "text0": "As if you had the money for them."
+  },
+  "1313-social lives (United Cities).mod": {
+   "text0": "Heh, true enough."
+  },
+  "1314-social lives (United Cities).mod": {
+   "text0": "Shall we drop by the tavern?"
+  },
+  "1317-social lives (United Cities).mod": {
+   "text0": "I could do with a drink or two."
+  },
+  "1318-social lives (United Cities).mod": {
+   "text0": "Me, I've sworn off the stuff! I suggest you do the same."
+  },
+  "1319-social lives (United Cities).mod": {
+   "text0": "What, out of money?"
+  },
+  "1320-social lives (United Cities).mod": {
+   "text0": "Yeah..."
+  },
+  "1321-social lives (United Cities).mod": {
+   "text0": "Did you hear? My brother got beaten up outside the bar again the other day."
+  },
+  "1324-social lives (United Cities).mod": {
+   "text0": "Poor guy. Third time this month..."
+  },
+  "1325-social lives (United Cities).mod": {
+   "text0": "How does one man collect so many enemies?"
+  },
+  "1326-social lives (United Cities).mod": {
+   "text0": "He's sociable... and he drinks."
+  },
+  "1327-social lives (United Cities).mod": {
+   "text0": "The price of foodcubes is killing me."
+  },
+  "1329-social lives (United Cities).mod": {
+   "text0": "That's for sure! Any one of us could be sold to the slavers and it still wouldn't buy one."
+  },
+  "1330-social lives (United Cities).mod": {
+   "text0": "It's frightening to live in a world where you're worth less than a ration of food."
+  },
+  "1331-social lives (United Cities).mod": {
+   "text0": "Hey! You heard I got robbed the other day?"
+  },
+  "1333-social lives (United Cities).mod": {
+   "text0": "No, I didn't."
+  },
+  "1334-social lives (United Cities).mod": {
+   "text0": "It was those guys who came through town recently."
+  },
+  "1335-social lives (United Cities).mod": {
+   "text0": "You have to keep your eyes open around strangers."
+  },
+  "1336-social lives (United Cities).mod": {
+   "text0": "I remember a holy man working on me once. He asked which I valued more: drink or the salvation of my soul."
+  },
+  "1338-social lives (United Cities).mod": {
+   "text0": "And what did you tell him?"
+  },
+  "1339-social lives (United Cities).mod": {
+   "text0": "Depends on the drink."
+  },
+  "1340-social lives (United Cities).mod": {
+   "text0": "Heh heh."
+  },
+  "1341-social lives (United Cities).mod": {
+   "text0": "How's that dog you bought at the nomad fair?"
+  },
+  "1343-social lives (United Cities).mod": {
+   "text0": "It ran back to them."
+  },
+  "1344-social lives (United Cities).mod": {
+   "text0": "Heh. I remember them palming it off on us."
+  },
+  "1345-social lives (United Cities).mod": {
+   "text0": "Yeah, exactly. On and on: doggies, doggies, do you like doggies?"
+  },
+  "1346-social lives (United Cities).mod": {
+   "text0": "Listen, where's that friend of yours these days?"
+  },
+  "1349-social lives (United Cities).mod": {
+   "text0": "In Heft."
+  },
+  "1350-social lives (United Cities).mod": {
+   "text0": "In Heft?"
+  },
+  "1351-social lives (United Cities).mod": {
+   "text0": "Yes, in Heft."
+  },
+  "1352-social lives (United Cities).mod": {
+   "text0": "You know, the place with the slaves, the sake, the samurai, the lousy food and the Emperor, damn his hide, Tengu."
+  },
+  "1353-social lives (United Cities).mod": {
+   "text0": "In Heft."
+  },
+  "1354-social lives (United Cities).mod": {
+   "text0": "What's that you've got there?"
+  },
+  "1356-social lives (United Cities).mod": {
+   "text0": "It's my belt."
+  },
+  "1357-social lives (United Cities).mod": {
+   "text0": "No, is that a junkbow in your trousers? What is it doing in your trousers?"
+  },
+  "1358-social lives (United Cities).mod": {
+   "text0": "It's for protection."
+  },
+  "1359-social lives (United Cities).mod": {
+   "text0": "Protection from whom? Cannibals? Aren't you afraid of shooting your bits off when you sit down?"
+  },
+  "1360-social lives (United Cities).mod": {
+   "text0": "You know, since we settled here I can finally get a full night's sleep."
+  },
+  "1362-social lives (United Cities).mod": {
+   "text0": "That's for sure. You always sleep sweetly when you know you won't wake up to a raptor biting your backside."
+  },
+  "1363-social lives (United Cities).mod": {
+   "text0": "Try not to leave town. Slave hunters are roaming the area."
+  },
+  "1366-social lives (United Cities).mod": {
+   "text0": "What are you worried about? They wouldn't take you for free. Mines need workers, and that's not you."
+  },
+  "1367-social lives (United Cities).mod": {
+   "text0": "And if they did take you, they'd bring you straight back. You eat like three garru. Heh heh."
+  },
+  "1368-social lives (United Cities).mod": {
+   "text0": "Yes, Okran has blessed me with friends..."
+  },
+  "1369-social lives (United Cities).mod": {
+   "text0": "It's a good place, this. I'm glad we moved here from the desert."
+  },
+  "1372-social lives (United Cities).mod": {
+   "text0": "Yes, but there aren't enough bars. Nowhere to go of an evening."
+  },
+  "1373-social lives (United Cities).mod": {
+   "text0": "Maybe that's for the best, you'd leave all your money there."
+  },
+  "1374-social lives (United Cities).mod": {
+   "text0": "He has none as it is..."
+  },
+  "1375-social lives (United Cities).mod": {
+   "text0": "Our lord is no fool. Look how he's set everything up here."
+  },
+  "1379-social lives (United Cities).mod": {
+   "text0": "That's for sure. But not one toilet in the whole town."
+  },
+  "1380-social lives (United Cities).mod": {
+   "text0": "Use that bucket."
+  },
+  "1381-social lives (United Cities).mod": {
+   "text0": "Hey! That's my helmet, actually!"
+  },
+  "1382-social lives (United Cities).mod": {
+   "text0": "Eh, the taxes are a bit steep..."
+  },
+  "1384-social lives (United Cities).mod": {
+   "text0": "What's it to you? You don't pay them anyway."
+  },
+  "1385-social lives (United Cities).mod": {
+   "text0": "Well, I feel bad for the others..."
+  },
+  "1386-social lives (United Cities).mod": {
+   "text0": "I heard a strange noise last night..."
+  },
+  "1389-social lives (United Cities).mod": {
+   "text0": "Maybe wolves came up to the town?"
+  },
+  "1390-social lives (United Cities).mod": {
+   "text0": "Sorry, lads, that was me. I ate vegetables before bed..."
+  },
+  "1990-social lives (United Cities).mod": {
+   "text0": "A draw."
+  },
+  "260-social lives (UC).mod": {
+   "text0": "Lucky. The service is blocked for a week."
+  },
+  "439-social lives (UC).mod": {
+   "text1": "Excuse me, is your name /YOURNAME/ by any chance?",
+   "text2": "Are you /YOURNAME/?"
+  },
+  "441-social lives (UC).mod": {
+   "text1": "Excuse me, is your name /YOURNAME/ by any chance?",
+   "text2": "Are you /YOURNAME/?"
+  },
+  "442-social lives (UC).mod": {
+   "text1": "Excuse me, is your name /YOURNAME/ by any chance?",
+   "text2": "Are you /YOURNAME/?"
+  },
+  "443-social lives (UC).mod": {
+   "text1": "Excuse me, is your name /YOURNAME/ by any chance?",
+   "text2": "Are you /YOURNAME/?"
+  },
+  "448-social lives (UC).mod": {
+   "text1": "Excuse me, is your name /YOURNAME/ by any chance?",
+   "text2": "Are you /YOURNAME/?"
+  },
+  "30-Workshop Severin Instagram.mod": {
+   "text0": "Huh!"
+  },
+  "34-Workshop Severin Instagram.mod": {
+   "text0": "Aaah."
+  },
+  "35-Workshop Severin Instagram.mod": {
+   "text0": "Hnn."
+  },
+  "36-Workshop Severin Instagram.mod": {
+   "text0": "Uhh."
+  },
+  "37-Workshop Severin Instagram.mod": {
+   "text0": "Fff."
+  },
+  "39-Workshop Severin Instagram.mod": {
+   "text0": "Hnn."
+  },
+  "40-Workshop Severin Instagram.mod": {
+   "text0": "Uhh."
+  },
+  "41-Workshop Severin Instagram.mod": {
+   "text0": "Fff."
+  },
+  "170-Workshop Severin Instagram.mod": {
+   "text0": "Hmmpfff..."
+  },
+  "214-Workshop Severin Instagram.mod": {
+   "text2": "My sword is thirsty for blood."
+  },
+  "245-Workshop Severin Instagram.mod": {
+   "text0": "We have room to grow... that is encouraging.",
+   "text1": "We lost things, not lives. That is what matters.",
+   "text2": "Next time we will be stronger and will not let this happen."
+  },
+  "261-Workshop Severin Instagram.mod": {
+   "text0": "As I recall, we parted in Mongrel because you were weak. You would have died if you had come with me... but here you are. Have you grown stronger, then?"
+  },
+  "262-Workshop Severin Instagram.mod": {
+   "text0": "(turns to you) I told you I AM THE STRONGEST, even Razor admitted it! HA-HA-HA-BEEP!"
+  },
+  "263-Workshop Severin Instagram.mod": {
+   "text0": "I said... (cut off by Beep's cackling)"
+  },
+  "264-Workshop Severin Instagram.mod": {
+   "text0": "HA-HA-HA THE STRONGEST!!"
+  },
+  "266-Workshop Severin Instagram.mod": {
+   "text0": "BEEP!"
+  },
+  "267-Workshop Severin Instagram.mod": {
+   "text0": "Nothing has changed."
+  },
+  "269-Workshop Severin Instagram.mod": {
+   "text0": "Ah... you again... interesting."
+  },
+  "273-Workshop Severin Instagram.mod": {
+   "text0": "As I recall, we parted in Mongrel because you were weak. You would have died if you had come with me... but here you are. Have you grown stronger, then?"
+  },
+  "275-Workshop Severin Instagram.mod": {
+   "text0": "(turns to you) I told you I AM THE STRONGEST, even Razor admitted it! HA-HA-HA-BEEP!"
+  },
+  "276-Workshop Severin Instagram.mod": {
+   "text0": "I said... (cut off by Beep's cackling)"
+  },
+  "282-Workshop Severin Instagram.mod": {
+   "text0": "As I recall, you wanted to become a strong swordsman... did you?"
+  },
+  "308-Workshop Severin Instagram.mod": {
+   "text0": "HA-HA-HA THE STRONGEST!!"
+  },
+  "315-Workshop Severin Instagram.mod": {
+   "text0": "BEEP!"
+  },
+  "316-Workshop Severin Instagram.mod": {
+   "text0": "Nothing has changed..."
+  },
+  "330-Workshop Severin Instagram.mod": {
+   "text0": "Enemies steer clear of ME to save their rotten lives, BEEP!"
+  },
+  "331-Workshop Severin Instagram.mod": {
+   "text0": "Ha... I did not expect that... so shall we fight?"
+  },
+  "332-Workshop Severin Instagram.mod": {
+   "text0": "(gulps) BEEP!!"
+  },
+  "333-Workshop Severin Instagram.mod": {
+   "text0": "You strike first... kid..."
+  },
+  "335-Workshop Severin Instagram.mod": {
+   "text0": "BEEP!"
+  },
+  "438-Workshop Severin Instagram ENG.mod": {
+   "text0": "In my time I lived for battle alone... I just killed the Empire's enemies and did not burden my head with thought... You would have made a good opponent, but you are a little late..."
+  },
+  "439-Workshop Severin Instagram ENG.mod": {
+   "text0": "Hmmpff... I hope the sun of your strength rises twice, so that we may cross blades..."
+  },
+  "339-cook_set.mod": {
+   "text0": "No.",
+   "text1": "Not really."
+  }
+ }
+}

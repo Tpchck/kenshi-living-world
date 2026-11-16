@@ -1,5 +1,6 @@
 {
  "_doc": "Поток FIX (интегратор): точечные исправления совместимости, грузится последним (KMM_Fix).",
+ "text_en": {"_doc": "Dialogue lines shipped by mods in Cyrillic, kanji or kana get English text. Off: enabled=false.", "enabled": true, "file": "C:/KenshiModMap/rules/lore/text_en.json"},
  "race_own_animations": {
   "_doc": "Расе — её собственный ANIMATION_FILE как override (RACE «animation files»). Waaagh!/OrcRaceReview: файл orc_review.skeleton подключён только глобально, у расы ссылки нет → ходьба орков ломается. docs/TEST_V1.md",
   "items": [

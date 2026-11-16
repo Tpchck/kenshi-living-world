@@ -479,14 +479,21 @@ local function deliver(tsid, sc)
       local ch = sc.by_key[k] and fresh(sc.by_key[k])
       local list = (j.to == "caravan" and #sc.caravan > 0) and sc.caravan or sc.shop
       if j.to == "caravan" and #sc.caravan == 0 then j.to = "shop" end
-      local dst = list[1] and fresh(list[1])
-      if ch and dst then
+      if ch and list[1] then
         local inv = ch:getInventory()
         local it = inv:getItem(j.gd)
         if it then
           local got = inv:removeItemDontDestroy_returnsItem(it, 1, true)
           if not got then error("removeItemDontDestroy_returnsItem nil (deliver)") end
-          if not dst:getInventory():addItem(got, 1, false, true) then error("trader addItem failed") end
+          local put = false                                   -- 2026-11-16 game: a full trader refused the item; try the next one
+          for _, d in ipairs(list) do
+            local dst = fresh(d)
+            if dst and dst:getInventory():addItem(got, 1, false, true) then put = true; break end
+          end
+          if not put then                                     -- every stall is full: the porter keeps the item, no failure
+            inv:addItem(got, 1, false, true)
+            RT.stats.shop_full = (RT.stats.shop_full or 0) + 1
+          else
           done = done + 1
           RT.stats.delivered = RT.stats.delivered + 1
           bump(tsid, "delivered")
@@ -502,6 +509,7 @@ local function deliver(tsid, sc)
                    text = string.format("Porters in %s loaded %s goods onto a passing caravan.", DATA.towns[tsid], j.cat) })
           else
             emit({ type = "town_delivered", town_sid = tsid, town_name = DATA.towns[tsid], cat = j.cat, item = j.sid, n = 1 })
+          end
           end
         end
       end   -- носильщик ушёл/выгружен: предмет остаётся у него (его собственность), без ошибки
