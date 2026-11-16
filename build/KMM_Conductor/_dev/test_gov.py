@@ -24,6 +24,14 @@ check(_G.KMM_Gov == nil, "gov absent")
 check(mod() == "x" and calls == 1, "no gov works")
 dofile("%(gov)s")
 check(type(KMM_Gov.run) == "function" and type(KMM_Gov.stats) == "function", "api")
+-- выключенный конфигом: до дирижёра работает, с runtime_off тик не вызывается, остальные идут
+local offn = 0
+KMM_Gov.run("gone", function() offn = offn + 1 end)
+check(offn == 1 and KMM_Gov.off("gone") == false, "no conductor yet: module runs")
+KMM_Conductor = { cfg = function() return { params = { runtime_off = { gone = true } } } end }
+for i = 1, 5 do KMM_Gov.run("gone", function() offn = offn + 1 end) end
+check(offn == 1 and KMM_Gov.off("gone") == true and KMM_Gov.off("fast") == false, "runtime_off: tick not called, n=" .. offn)
+KMM_Conductor = nil
 -- быстрый не трогается
 local fast = 0
 for i = 1, 100 do KMM_Gov.run("fast", function() fast = fast + 1; CLOCK = CLOCK + 0.0001 end) end

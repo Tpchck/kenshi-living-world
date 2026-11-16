@@ -453,7 +453,11 @@ end
 function N.hdone(key) if N.HTR[key] then N.HTR[key] = nil; local g = N.hgov(); if g then pcall(g.h_ok, key) end end end
 function N.hmsg(what, p, err) return what .. (p and (" failed, retry in " .. p .. " s: ") or " disabled until restart: ") .. tostring(err) end
 function N.hbad(t, f, key, what, err) N.log(N.hmsg(what, N.hdown(t, f, key, err), err)) end
-function N.dn() return N.hlive(N, "off", "KMM_Nemesis.module") end
+function N.dn()   -- выключен конфигом (KMM_Gov.off) -> молчат и хуки, не только тик
+  local GV = rawget(_G, "KMM_Gov")
+  if GV and GV.off and GV.off("nemesis") then return true end
+  return N.hlive(N, "off", "KMM_Nemesis.module")
+end
 function N.fail(where, err) local p = N.hdown(N, "off", "KMM_Nemesis.module", err); N.log(p and ("failed in " .. where .. ", retry in " .. p .. " s: " .. tostring(err)) or ("disabled until restart in " .. where .. ": " .. tostring(err))) end
 -- Конфиг: params.nemesis поверх N.DEF без копирования (~150 ключей на вызов было бы дорого каждый кадр). Прокси на ту же таблицу params:
 -- чтение ключа — params, иначе N.DEF; запись в прокси уходит в params. Правка params.nemesis.X видна сразу; новая таблица params — новый прокси.

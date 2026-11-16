@@ -4,6 +4,8 @@ native.enabled/ws_hook/faction_force/tooltip_compact -> build/KMM_Native/kmm_nat
 ore_campaign                          -> conductor params.links2.ore_campaign.enabled
 links2 / traces / self                -> conductor params.links2.enabled / params.traces.enabled / params.self.enabled
    (conductor: rules/conductor.json и копия build/KMM_Conductor/conductor.json, которую читает Lua)
+runtime_off (список имён модулей)     -> conductor params.runtime_off {имя: true}: KMM_Gov не вызывает тик этих модулей
+   (имена как в KMM_Gov.run: rumors, nemesis, fates, ore, recruitrace, ...; код модулей и их состояние в сейве не трогаются)
 slots_ext / dedup_pools               -> rules/streams/wardrobe.json (ключ enabled в секции)
 merge                                 -> rules/merge.json enabled
 
@@ -87,6 +89,11 @@ def apply():
         for k in ("links2", "traces", "self"):
             if k in f and k in p:
                 ch += _key(p[k], "enabled", bool(f[k]), k)
+        if "runtime_off" in f:
+            want = {str(n): True for n in f["runtime_off"]}
+            if p.get("runtime_off") != want:
+                ch.append(f"runtime_off {sorted(p.get('runtime_off') or {})} -> {sorted(want)}")
+                p["runtime_off"] = want
         return ch
     out += _set(os.path.join(ROOT, "rules", "conductor.json"), cond)
     out += _set(os.path.join(ROOT, "build", "KMM_Conductor", "conductor.json"), cond)

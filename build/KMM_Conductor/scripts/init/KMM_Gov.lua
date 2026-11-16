@@ -60,9 +60,27 @@ local function dlog(st, name, msg)
   return ok
 end
 
+-- OFF (2026-11-16): модули, выключенные конфигом (rules/features.json runtime_off -> conductor params.runtime_off).
+-- Тик выключенного модуля не вызывается; код и состояние модуля не трогаются. Дирижёр ещё не загружен -> спросим позже.
+function G.off(name)
+  local t = G._off
+  if t == nil then
+    local ok, p = pcall(function() return rawget(_G, "KMM_Conductor").cfg().params.runtime_off end)
+    if not ok then return false end
+    t = type(p) == "table" and p or {}
+    G._off = t
+  end
+  return t[name] == true
+end
+
 local function pre(name)   -- true, если этот тик пропустить
   local st = S[name]
   if not st then st = { avg = 0, peak = 0, runs = 0, skipped = 0, hits = 0, since = 0, calm = 0, n = 1, ctr = 0 }; S[name] = st end
+  if G.off(name) then
+    if not st.off_logged then st.off_logged = true; st.logged = nil; dlog(st, name, "off by config (runtime_off)") end
+    st.skipped = st.skipped + 1
+    return true
+  end
   if st.n > 1 then
     st.ctr = st.ctr + 1
     if st.ctr % st.n ~= 0 then st.skipped = st.skipped + 1; return true end
