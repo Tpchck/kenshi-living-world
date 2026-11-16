@@ -20,6 +20,7 @@ N.DEF = {
   rival_p_spared = 0.35,  -- уложен игроком и оставлен жить
   rival_p_fled = 0.12,    -- ушёл из боя на ногах (игрок при этом не ложился)
   rival_p_beat = 0.25,    -- ОБРАТНАЯ ПАМЯТЬ: персонаж игрока лёг, победитель (ванильное Character.lastGuyWhoDefeatedMe) стоял — запомнил игрока
+  first_rival_p = 1.0,    -- пока соперников не было (born=0): шанс для spared/beat не ниже этого — первая встреча видна за обычную сессию
   beat_win_r = 2500,      -- победитель жив и не дальше от уложенного персонажа игрока (поле хранит последнего победителя)
   beat_scan_s = 3,        -- опрос «свой встал/лёг» не чаще
   weak_max_rivals = 1,    -- игрок нищ и слаб (N.worth): живых соперников не больше (спираль поражений)
@@ -1143,7 +1144,9 @@ function N.resolve(M, O, D, C, S)
         elseif deed then
           local p = (deed == "spared" and cfg.rival_p_spared or deed == "beat" and cfg.rival_p_beat or cfg.rival_p_fled) * (c.lead and cfg.leader_mult or 1)
           if N.poor(C) then p = p * cfg.weak_rival_mult end   -- слабый нищий игрок: спираль соперников медленнее
-          if math.random() < p then N.make(M, O, D, C, S, c, deed) end
+          if deed ~= "fled" and (N.state(S).born or 0) == 0 then p = math.max(p, cfg.first_rival_p or 0) end
+          if math.random() < p then N.make(M, O, D, C, S, c, deed)
+          else N.log(string.format("rival_roll: %s deed=%s p=%.2f - no rival", tostring(c.n), deed, p)) end
         end
       end
     end

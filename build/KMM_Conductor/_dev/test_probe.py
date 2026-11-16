@@ -187,7 +187,7 @@ NAMES = val('table.concat(KMM_Probe.names(), " ")').split()
 check(len(NAMES) >= 25 and len(set(NAMES)) == len(NAMES), f"проб {len(NAMES)}, имена уникальны")
 for need in ("money", "item_value", "management_screen", "defeated_by", "medical", "combat_mode", "squad_template", "update_list", "bounty",
              "ore_nodes", "ore_module", "ruin_containers", "smell", "carrier_api", "journal", "mod_Nemesis", "mod_Traces", "mod_Rumors",
-             "mod_Outlaws", "mod_Predators", "mod_Diplo", "health_registry"):
+             "mod_Outlaws", "mod_Diplo", "health_registry"):
     check(need in NAMES, f"проба {need} есть")
 
 # (1) нет персонажей -> ничего; персонажи появились -> ждём start_s
@@ -231,7 +231,8 @@ for name, rx in [("players", r"n=2 alive=2"), ("money", r"money=1234 via=Charact
                  ("mod_Gov", r"nothing disabled")]:
     ok, what = st_of(name, rx)
     check(ok, "смысл: " + what[:170])
-check(got.get("mod_Diplo", ("",))[0] == "absent" and got.get("mod_Predators", ("",))[0] == "absent", "не загруженный модуль -> absent")
+check(got.get("mod_Diplo", ("",))[0] == "absent", "не загруженный модуль -> absent")
+check("mod_Predators" not in NAMES, "снятый Predators без пробы")
 
 # (4) ничего не записано
 check(val("WR.n") == "0", f"проба ничего не вызвала и не записала в мир: {val('table.concat(WR.what, \",\")')}")

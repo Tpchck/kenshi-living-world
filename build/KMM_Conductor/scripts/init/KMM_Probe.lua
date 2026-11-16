@@ -477,7 +477,7 @@ add("health_registry", function()
 end, true, false)
 
 -- живы ли модули: глобал, disabled(), флаги *off* (самоотключение ошибкой), причина, если модуль её хранит
-local MODS = { "KMM_Conductor", "KMM_Gov", "KMM_Traces", "KMM_Self", "KMM_Nemesis", "KMM_Outlaws", "KMM_Fates", "KMM_Deeds", "KMM_Predators",
+local MODS = { "KMM_Conductor", "KMM_Gov", "KMM_Traces", "KMM_Self", "KMM_Nemesis", "KMM_Outlaws", "KMM_Fates", "KMM_Deeds",
                "KMM_Herds", "KMM_RelicRace", "KMM_RecruitRace", "KMM_Siege", "KMM_Veterans", "KMM_Rumors", "KMM_Diplo", "KMM_Town",
                "KMM_Stock", "KMM_Tempo", "KMM_Elite", "KMM_Native", "KMM_Ore" }
 local function off_flags(m)
