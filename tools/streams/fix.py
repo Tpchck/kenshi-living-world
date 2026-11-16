@@ -37,7 +37,7 @@ def build(ctx, s, rules):
             out = []
             for ch, t in zip((r, gg, b), g.get("tint", [1, 1, 1])):
                 v = ch + (l - ch) * g.get("desat", 0)          # обесцвечивание к яркости
-                v = v * (1 - g.get("tint_mix", 0) + g.get("tint_mix", 0) * t)   # лёгкий охристый сдвиг
+                v = v * (1 - g.get("tint_mix", 0) + g.get("tint_mix", 0) * t)   # сдвиг оттенка (tint)
                 out.append(max(0, min(255, int(round(v * g.get("bright", 1))))))
             return (out[0] << 16) | (out[1] << 8) | out[2]
         for se in ctx.all("SEASON"):
@@ -60,6 +60,21 @@ def build(ctx, s, rules):
                     v[k] = F32(min(cap, nx) if cap else nx)
             if v:
                 s.change(w.sid, values=v); s.report["atmos_weathers"] += 1
+        BM = AT.get("biomes") or {}
+        if BM.get("enabled"):   # песчаные биомы: земля и солнце тусклее (ванильные поля биома, цвет текстуры не трогаем)
+            import re as _re
+            rx, ex = _re.compile(BM["texture_rx"], _re.I), _re.compile(BM.get("exclude_rx") or "$^", _re.I)
+            for b in ctx.all("BIOMES"):
+                t = _re.split(r"[\/]", str(b.values.get("texture base") or ""))[-1]
+                if not rx.search(t) or ex.search(t):
+                    continue
+                v = {}
+                for k, mul in (("brightness fix", BM.get("brightness_mult", 1)), ("sun brightness", BM.get("sun_mult", 1))):
+                    x = b.values.get(k)
+                    if x is not None and float(x) >= BM.get("min_value", 0.95) and mul != 1:   # уже затемнённые биомы не трогаем
+                        v[k] = F32(float(x) * mul)
+                if v:
+                    s.change(b.sid, values=v); s.report["atmos_biomes"] += 1
 
     # --- расы с человеческим мешем без файлов анимаций (audit_classes C, род краша у шамана орков) ---
     RA = rules.get("race_anim_auto") or {}
