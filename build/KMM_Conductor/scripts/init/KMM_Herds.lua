@@ -354,7 +354,7 @@ local function guarded(nm, fn)
     if not ok then fail(nm, err) end
   end
 end
-if Events and Events.on then Events.on("GameWorld::charsUpdate", guarded("tick", function() H.tick() end)) end
+if Events and Events.on then Events.on("GameWorld::charsUpdate", guarded("tick", function() local GV = rawget(_G, "KMM_Gov"); if GV and GV.off and GV.off("herds") then return end H.tick() end)) end
 
 KMM_Herds = {
   tick = function() H.tick() end,

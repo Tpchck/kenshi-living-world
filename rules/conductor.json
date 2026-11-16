@@ -1115,7 +1115,8 @@
    "nemesis": true,
    "fates": true,
    "ore": true,
-   "recruitrace": true
+   "recruitrace": true,
+   "herds": true
   }
  },
  "player_faction": "204-gamedata.base",
