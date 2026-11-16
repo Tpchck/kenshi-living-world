@@ -131,7 +131,7 @@ DEFAULT_PARAMS = {
                     "min_value": 30, "raid_weight": 0.8, "revenge_rel": -40, "need_stress": 1.2, "greed_ratio": 1.4,
                     "raid_cooldown_days": 60},
     "traces": {"_doc": "видимые следы событий рядом с игроком (KMM_Traces.lua)", "enabled": True, "radius": 70000, "spawn_min": 1800,
-               "spawn_max": 3200, "min_gap_seconds": 75, "max_per_day": 8, "max_queue": 12, "first_hour_traces": 4,
+               "spawn_max": 3200, "min_gap_seconds": 75, "max_per_day": 8, "max_queue": 12, "first_hour_traces": 0,
                "first_hour_gap_seconds": 420, "tier_squad_size": 5, "refugee_size": 4, "caravan_dead": 3,
                "price_enabled": True, "price_radius": 9000, "price_min": 0.8, "price_max": 1.45, "dead_scan_seconds": 4},
     "self": {"_doc": "самосохранение NPC (KMM_Self.lua)", "enabled": True, "scan_seconds": 3, "radius": 6000, "flee_loss_share": 0.5,

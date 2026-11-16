@@ -1,6 +1,6 @@
 {
-"stamp": "20261116_210845",
-"count": 663,
+"stamp": "20261116_222704",
+"count": 664,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -2574,6 +2574,10 @@
 "md5": "a1e4b570b6563b1b15ddc85c6f20cfa9",
 "src": "workshop:3820786403"
 },
+"Formations.mod": {
+"md5": "2b9cb806c1cb248f575d190677353c36",
+"src": "workshop:3795714050"
+},
 "KMM_Core.mod": {
 "md5": "5b2905e6eddb11636bd571ca52f056c7",
 "src": "build"
@@ -2583,19 +2587,19 @@
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "7365373ab06241a7e654e28d84800f47",
+"md5": "f6cba90ed281eab5c977b362e9285b3f",
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "828c85fa1556765367059c63893ab313",
+"md5": "a31b7bb8a2088823e6b7eee9a0603b36",
 "src": "build"
 },
 "KMM_Behavior.mod": {
-"md5": "c934d3b00ebf8507029547b1e7f797b8",
+"md5": "fdae0798f50b53b4cb785bdc3924eb84",
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "dd5d1039026b4f49a8fde639f47dec60",
+"md5": "cd58d8be0b4c703a6023bb77891eda79",
 "src": "build"
 },
 "KMM_Tech.mod": {
@@ -2615,11 +2619,11 @@
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "9f4ad33c4838d6acb1f0eb0a84fcbdaa",
+"md5": "6d4029c2dfac4251f35fffedde0e2ef9",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "02e9bfd8ca8546563b32aef00a41b064",
+"md5": "33ba1023a00db272198a43dc11d16e38",
 "src": "build"
 },
 "KMM_Native.mod": {
@@ -2647,7 +2651,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "f748d5429594bccaf07aceaa1b771217",
+"md5": "dc63481b0972c3f3374acccdf589ef4a",
 "src": "build"
 },
 "KMM_Cleanup.mod": {

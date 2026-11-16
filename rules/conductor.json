@@ -304,7 +304,7 @@
    "min_gap_seconds": 75,
    "max_per_day": 8,
    "max_queue": 12,
-   "first_hour_traces": 4,
+   "first_hour_traces": 0,
    "first_hour_gap_seconds": 420,
    "arrive_enabled": true,
    "arrive_days": 4,

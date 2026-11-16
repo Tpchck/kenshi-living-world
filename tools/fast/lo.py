@@ -33,7 +33,8 @@ EXTRA = [("3186440323", "Hell Bringer"), ("3183230127", "Hell Stalker"), ("31931
          ("3262178905", "Katanas and Firelocks EN"), ("3832765442", "Black Powder (RE_KENSHI)"),
          ("1942123109", "Poncho"), ("3778343242", "Barbarian's cloak and sack"), ("3698596380", "HTT Cloaks ReKenshi NECK"),
          # 2026-11-13 подписки владельца: Towns Expansion после CATO (его 14 общих зон с CATO выигрывают целиком — 6 городов TE), Mech-Husk (раса-животное + плагин AnimalArmor)
-         ("3012631009", "Towns Expansion"), ("3820786403", "Mech-Husk Subjects")]
+         ("3012631009", "Towns Expansion"), ("3820786403", "Mech-Husk Subjects"),
+          ("3795714050", "Formations")]   # плагин RE_Kenshi: строй, точка сбора; данных нет (плейтест 2026-11-16)
 GLUE = "KMM_Glue.mod"
 EXCLUDED = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "rules", "excluded_mods.json"), encoding="utf-8"))["mods"]   # исключённые по аудиту/багам
 
