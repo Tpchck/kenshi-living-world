@@ -190,7 +190,7 @@ class _R:
         v = self.b[self.p:self.p + n].decode("utf-8", "surrogateescape"); self.p += n; return v
 
 
-def read(path_or_bytes) -> ModFile:
+def read(path_or_bytes, strict: bool = True) -> ModFile:
     data = path_or_bytes if isinstance(path_or_bytes, (bytes, bytearray)) else open(path_or_bytes, "rb").read()
     r = _R(data)
     m = ModFile(ftype=r.i32(), header=None)
@@ -220,7 +220,9 @@ def read(path_or_bytes) -> ModFile:
         if 0 <= n and r.p + 4 + 4 * n == len(data):
             m.tail_ids = list(struct.unpack_from(f"<{n}I", data, r.p + 4)); r.p = len(data)
     if r.p != len(data):
-        raise ValueError(f"лишние байты в конце: {len(data) - r.p}")
+        if strict:
+            raise ValueError(f"лишние байты в конце: {len(data) - r.p}")
+        m.tail_bytes = len(data) - r.p   # quick.save: после записей идёт свой хвост, записи читаются полностью
     return m
 
 

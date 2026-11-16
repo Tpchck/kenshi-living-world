@@ -582,6 +582,37 @@ def memory(t0):
     return [f"память: {len(pts)} мин, старт {mb[0]} МБ, пик {max(mb)} МБ, конец {mb[-1]} МБ"]
 
 
+def world_by_saves(t0):
+    """Мир движка по сейвам сессии: самый ранний и самый поздний сейв, изменённые после начала сессии (tools/save_diff.py)."""
+    root = os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save")
+    dirs = []
+    for d in os.listdir(root) if os.path.isdir(root) else []:
+        q = os.path.join(root, d, "quick.save")
+        if os.path.isfile(q):
+            t = datetime.datetime.fromtimestamp(os.path.getmtime(q))
+            if not t0 or t >= t0:
+                dirs.append((t, d))
+    dirs.sort()
+    if not dirs:
+        return ["сейвов за сессию нет"]
+    args = [dirs[0][1], dirs[-1][1]] if len(dirs) > 1 and dirs[0][1] != dirs[-1][1] else [dirs[-1][1]]
+    try:
+        r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(os.path.dirname(os.path.abspath(__file__)), "save_diff.py")] + args,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+        return [(r.stdout or "").strip() or ("save_diff: " + (r.stderr or "").strip()[-300:])]
+    except Exception as e:
+        return [f"save_diff не отработал: {e}"]
+
+
+def runtime_off():
+    try:
+        f = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rules", "features.json"), encoding="utf-8"))
+        off = f.get("runtime_off") or []
+        return ["выключено рубильником (runtime_off), маркеры этих модулей не ждать: " + (", ".join(off) if off else "нет")]
+    except Exception as e:
+        return [f"runtime_off не прочитан: {e}"]
+
+
 def main():
     t0 = session_start()
     parts = [f"=== отчёт сессии (начало {t0}) ==="]
@@ -591,6 +622,7 @@ def main():
     parts += ["--- модули KMM (логи за сессию, маркеры, крэш-сторож) ---"] + modules(t0)
     parts += ["--- память ---"] + memory(t0)
     parts += ["--- одежда NPC (свежий сейв) ---", run("save_report.py").strip()]
+    parts += ["--- мир движка по сейвам сессии ---"] + runtime_off() + world_by_saves(t0)
     txt = "\n".join(parts)
     open(os.path.join(LOGS, "session_last.txt"), "w", encoding="utf-8").write(txt)
     if "--no-offsets" not in sys.argv:
