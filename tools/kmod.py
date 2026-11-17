@@ -427,7 +427,19 @@ class ModBuilder:
         return f"{self.last_id}-{self.filename}"
 
     def resolve(self, sid: str):
-        return self.items.get(sid) or self.ctx.get(sid)
+        """The record as it will be after this builder: context record with the builder's own pending change applied.
+        A pending change holds only the fields it changes; returning it alone made template copies stubs (2026-11-17:
+        36 WANTED posters copied from a change that set only the icon had no footprint, mesh or item function, and a bar
+        restocking them hung the game in Inventory::autoArrange)."""
+        d = self.items.get(sid)
+        base = self.ctx.get(sid)
+        if d is None:
+            return base
+        if base is None or d.change == CHANGE_NEW:
+            return d
+        merged = {sid: _copy(base)}
+        apply(merged, ModFile(items=[d]))
+        return merged.get(sid)
 
     def new(self, tname: str, name: str, values=None, refs=None, template: str | None = None,
             sid: str | None = None) -> Item:

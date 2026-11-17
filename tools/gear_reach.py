@@ -259,6 +259,20 @@ def guard(ctx):
                 continue
             if not any(w.target in M and w.v0 > 0 for w in v.refs.get("weapons", [])):
                 errs.append(f"ЛАВКА: «{it.name}» продаёт из «{v.name}» {v.sid}: есть weapon manufacturers, нет оружия (зависание при загрузке города)")
+    # an ITEM a vendor list can put on a shelf must have an inventory footprint: a bar restocking WANTED posters without one
+    # hung the game in Inventory::autoArrange (playtest 2026-11-17, stack from the KMM_Native hang watchdog)
+    bad = {}
+    for v in ctx.all("VENDOR_LIST"):
+        for rs in v.refs.values():
+            for r in rs:
+                t = M.get(r.target)
+                if t is None or t.type_name != "ITEM" or r.target in bad:
+                    continue
+                w, h = t.values.get("inventory footprint width"), t.values.get("inventory footprint height")
+                if not (isinstance(w, int) and isinstance(h, int) and w > 0 and h > 0):
+                    bad[r.target] = (t.name, v.name)
+    for sid, (n, vn) in sorted(bad.items()):
+        errs.append(f"ЛАВКА: предмет «{n}» {sid} в списке «{vn}» без размера в инвентаре (зависание в Inventory::autoArrange)")
     return errs
 
 

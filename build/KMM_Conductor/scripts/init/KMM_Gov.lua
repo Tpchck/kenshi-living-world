@@ -159,26 +159,11 @@ local function report(now)
   SN.pk_build, SN.pk_val = 0, 0
 end
 
--- HANG MARK (2026-11-17, playtest: new game froze 4 s after the world appeared, no error, no dump). One fixed-size record,
--- overwritten in place: which module the main thread is inside right now. After a freeze the file names the module,
--- or "-" (outside every module: the engine itself). Session start line keeps the file readable after a normal exit too.
-local MK = { fh = nil, off = false, n = 0 }
+-- HEARTBEAT (2026-11-17): every runtime tick tells the KMM_Native hang watchdog that the main thread is alive; after 30 s
+-- of silence the plugin writes logs/hang_stack.txt and logs/hang.dmp (that is how the WANTED poster hang was found).
 function G.mark(what)
   local nat = rawget(_G, "KMM_Native")
   if nat and nat.beat then pcall(nat.beat) end
-  if MK.off then return end
-  local ok = pcall(function()
-    if not MK.fh then
-      MK.fh = io.open("C:/KenshiModMap/logs/hang_mark.txt", "w")
-      if not MK.fh then MK.off = true; return end
-    end
-    MK.n = MK.n + 1
-    local rec = string.format("%s %.3f #%d", tostring(what), os.clock(), MK.n)
-    MK.fh:seek("set", 0)
-    MK.fh:write(rec .. string.rep(" ", 96 - #rec) .. string.char(10))
-    MK.fh:flush()
-  end)
-  if not ok then MK.off = true end
 end
 
 function G.run(name, fn, ...)
