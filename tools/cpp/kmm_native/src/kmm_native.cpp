@@ -20,8 +20,9 @@
 #include "KenshiLua.h"
 #include "tooltip_compact.h"
 #include "salvage.h"
+#include <tlhelp32.h>
 
-#define KMM_VERSION "2.4.0"
+#define KMM_VERSION "2.5.0"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -673,6 +674,146 @@ static int L_smoke_load(lua_State* L)
     return 1;
 }
 
+// ---------------------------------------------------------------- HANG WATCHDOG (v2.5, playtest 2026-11-17)
+// A new game froze seconds after the world appeared, with no error and no dump. Lua calls kmm_native.beat() from every
+// runtime tick (main thread). A background thread checks the last beat once a second; when the main thread has been
+// silent for g_wdLimitMs it writes, once per session: logs/hang_stack.txt (RIP and the return addresses found on the main
+// thread stack, as module+offset) and logs/hang.dmp (MiniDumpNormal: stacks of all threads). Read only, never resumes
+// anything it did not suspend; the thread is suspended for the few milliseconds of GetThreadContext only.
+namespace
+{
+    volatile LONGLONG g_wdLast = 0;
+    volatile LONG g_wdTid = 0;
+    volatile LONG g_wdStarted = 0;
+    volatile LONG g_wdDone = 0;
+    const ULONGLONG g_wdLimitMs = 30000;
+
+    struct WdMod { ULONG_PTR base; ULONG_PTR end; char name[64]; };
+
+    static int WdModules(WdMod* out, int cap)
+    {
+        int n = 0;
+        HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, GetCurrentProcessId());
+        if (snap == INVALID_HANDLE_VALUE) return 0;
+        MODULEENTRY32 me; me.dwSize = sizeof(me);
+        if (Module32First(snap, &me))
+        {
+            do
+            {
+                if (n >= cap) break;
+                out[n].base = (ULONG_PTR)me.modBaseAddr;
+                out[n].end = (ULONG_PTR)me.modBaseAddr + me.modBaseSize;
+                _snprintf(out[n].name, sizeof(out[n].name) - 1, "%s", me.szModule);
+                out[n].name[sizeof(out[n].name) - 1] = 0;
+                ++n;
+            } while (Module32Next(snap, &me));
+        }
+        CloseHandle(snap);
+        return n;
+    }
+
+    static const WdMod* WdFind(const WdMod* m, int n, ULONG_PTR a)
+    {
+        for (int i = 0; i < n; ++i) if (a >= m[i].base && a < m[i].end) return &m[i];
+        return NULL;
+    }
+
+    static void WdWriteStack(DWORD tid, ULONGLONG silent)
+    {
+        static WdMod mods[512];
+        int nm = WdModules(mods, 512);
+        FILE* f = fopen("C:/KenshiModMap/logs/hang_stack.txt", "w");
+        if (!f) return;
+        SYSTEMTIME st; GetLocalTime(&st);
+        fprintf(f, "%04d-%02d-%02d %02d:%02d:%02d main thread %lu silent %llu ms (KMM_Native " KMM_VERSION ")\n",
+                st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, tid, silent);
+        for (int i = 0; i < nm; ++i) fprintf(f, "module %s %p %p\n", mods[i].name, (void*)mods[i].base, (void*)mods[i].end);
+        HANDLE th = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, tid);
+        if (!th) { fprintf(f, "OpenThread failed %lu\n", GetLastError()); fclose(f); return; }
+        CONTEXT ctx; memset(&ctx, 0, sizeof(ctx)); ctx.ContextFlags = CONTEXT_CONTROL | CONTEXT_INTEGER;
+        BOOL got = FALSE;
+        static unsigned char stack[512 * 1024];
+        SIZE_T have = 0;
+        if (SuspendThread(th) != (DWORD)-1)
+        {
+            got = GetThreadContext(th, &ctx);
+            if (got)
+            {
+                ULONG_PTR sp = (ULONG_PTR)ctx.Rsp;
+                while (have + 4096 <= sizeof(stack))
+                {
+                    SIZE_T rd = 0;
+                    if (!ReadProcessMemory(GetCurrentProcess(), (LPCVOID)(sp + have), stack + have, 4096, &rd) || rd != 4096) break;
+                    have += 4096;
+                }
+            }
+            ResumeThread(th);
+        }
+        CloseHandle(th);
+        if (!got) { fprintf(f, "GetThreadContext failed\n"); fclose(f); return; }
+        const WdMod* rm = WdFind(mods, nm, (ULONG_PTR)ctx.Rip);
+        fprintf(f, "RIP %s+0x%llx\n", rm ? rm->name : "?", rm ? (unsigned long long)(ctx.Rip - rm->base) : (unsigned long long)ctx.Rip);
+        fprintf(f, "stack bytes read %llu\n", (unsigned long long)have);
+        int shown = 0;
+        for (SIZE_T o = 0; o + 8 <= have && shown < 400; o += 8)
+        {
+            ULONG_PTR v = *(ULONG_PTR*)(stack + o);
+            const WdMod* m = WdFind(mods, nm, v);
+            if (!m) continue;
+            fprintf(f, "rsp+0x%05llx %s+0x%llx\n", (unsigned long long)o, m->name, (unsigned long long)(v - m->base));
+            ++shown;
+        }
+        fclose(f);
+    }
+
+    typedef BOOL (WINAPI *MiniDumpWriteDump_t)(HANDLE, DWORD, HANDLE, int, void*, void*, void*);
+
+    static void WdWriteDump()
+    {
+        HMODULE dh = LoadLibraryA("dbghelp.dll");
+        if (!dh) return;
+        MiniDumpWriteDump_t fn = (MiniDumpWriteDump_t)GetProcAddress(dh, "MiniDumpWriteDump");
+        if (!fn) return;
+        HANDLE fh = CreateFileA("C:/KenshiModMap/logs/hang.dmp", GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (fh == INVALID_HANDLE_VALUE) return;
+        fn(GetCurrentProcess(), GetCurrentProcessId(), fh, 0 /* MiniDumpNormal */, NULL, NULL, NULL);
+        CloseHandle(fh);
+    }
+
+    static DWORD WINAPI WdThread(LPVOID)
+    {
+        for (;;)
+        {
+            Sleep(1000);
+            if (g_wdDone) return 0;
+            LONGLONG last = g_wdLast;
+            if (!last) continue;
+            ULONGLONG now = GetTickCount64();
+            if (now > (ULONGLONG)last && now - (ULONGLONG)last > g_wdLimitMs)
+            {
+                InterlockedExchange(&g_wdDone, 1);
+                __try { WdWriteStack((DWORD)g_wdTid, now - (ULONGLONG)last); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+                __try { WdWriteDump(); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+                Logf(true, "hang watchdog: main thread silent %llu ms, logs/hang_stack.txt and logs/hang.dmp written", now - (ULONGLONG)last);
+                return 0;
+            }
+        }
+    }
+}
+
+static int L_beat(lua_State* L)
+{
+    InterlockedExchange64(&g_wdLast, (LONGLONG)GetTickCount64());
+    InterlockedExchange(&g_wdTid, (LONG)GetCurrentThreadId());
+    if (InterlockedCompareExchange(&g_wdStarted, 1, 0) == 0)
+    {
+        HANDLE h = CreateThread(NULL, 64 * 1024, WdThread, NULL, 0, NULL);
+        if (h) CloseHandle(h);
+    }
+    (void)L;
+    return 0;
+}
+
 static const KenshiLua_Reg g_funcs[] = {
     { "ws_set", L_ws_set },
     { "ws_clear", L_ws_clear },
@@ -685,6 +826,7 @@ static const KenshiLua_Reg g_funcs[] = {
     { "smoke_load", L_smoke_load },
     { "remember_lt", L_remember_lt },
     { "memory_lt", L_memory_lt },
+    { "beat", L_beat },
     { NULL, NULL }
 };
 

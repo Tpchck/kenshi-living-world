@@ -164,6 +164,8 @@ end
 -- or "-" (outside every module: the engine itself). Session start line keeps the file readable after a normal exit too.
 local MK = { fh = nil, off = false, n = 0 }
 function G.mark(what)
+  local nat = rawget(_G, "KMM_Native")
+  if nat and nat.beat then pcall(nat.beat) end
   if MK.off then return end
   local ok = pcall(function()
     if not MK.fh then

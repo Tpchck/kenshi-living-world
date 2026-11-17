@@ -133,6 +133,18 @@ function M.stats()
   return call(function(m) return m.ws_stats() end, nil)
 end
 
+-- hang watchdog (v2.5): one call per runtime tick from KMM_Gov.mark; an older DLL without beat is simply skipped
+local beat_fn = nil
+function M.beat()
+  if beat_fn == false or state.dead then return end
+  if beat_fn == nil then
+    local mod = try_load()
+    beat_fn = (mod and type(mod.beat) == "function") and mod.beat or false
+    if not beat_fn then return end
+  end
+  if not pcall(beat_fn) then beat_fn = false end
+end
+
 function M.version()
   return call(function(m) return m.version() end, nil)
 end
@@ -143,6 +155,7 @@ setmetatable(M, { __index = function(_, k)
 end })
 
 _G.KMM_Native = M
+rawset(_G, "KMM_Native", M)
 
 -- Смоук-тест (tools\smoke.py --world): только если smoke.py положил C:/KenshiModMap/logs/smoke_load.txt (имя сейва).
 -- В обычной игре файла нет: одна проверка io.open при загрузке скрипта, больше ничего.
