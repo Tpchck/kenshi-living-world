@@ -15,6 +15,7 @@ def build(ctx, s, rules):
     xp_curve(ctx, s, rules)
     rivals(ctx, s, rules)
     text_en(ctx, s, rules)
+    vendor_cash_cap(ctx, s, rules)
     for spec in rules["race_own_animations"]["items"]:
         race = ctx.find(*spec["race"])
         af = ctx.find(*spec["animation_file"])
@@ -610,6 +611,20 @@ def rename_auto(ctx, s, RA, done=frozenset()):
         vals = {"description": desc} if desc is not None else None
         if (new != n or vals) and s.change(sid, rename=new if new != n else None, values=vals) is not None:
             s.report["rename_auto:" + how] += 1
+
+
+def vendor_cash_cap(ctx, s, rules):
+    """VENDOR CASH CAP (2026-11-17): a few mod traders carry millions of cats ("vendor money" up to 50 000 000), so any amount of
+    loot can be sold in one visit. Trader squads above "max" are set to "max" (the top vanilla value, Thieves Guild 100 000)."""
+    VC = rules.get("vendor_cash_cap") or {}
+    if not VC.get("enabled"):
+        return
+    top = int(VC["max"])
+    for sq in sorted(ctx.all("SQUAD_TEMPLATE"), key=lambda q: q.sid):
+        if sq.values.get("is trader") and (sq.values.get("vendor money") or 0) > top:
+            if s.change(sq.sid, values={"vendor money": top}) is not None:
+                s.report["vendor_cash_capped"] += 1
+                s.report[f"vendor_cash:{sq.name} {sq.values.get('vendor money')} -> {top}"] = 1
 
 
 def text_en(ctx, s, rules):

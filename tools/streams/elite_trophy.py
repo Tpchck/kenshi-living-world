@@ -5,11 +5,11 @@ Rules: rules/elite_trophy.json (enabled=false by default). Runs last in the fix 
 Vanilla reuses one VENDOR_LIST for a shop and for lair or ruin containers ("armour king" fills the Armour King's shelves
 and the Fort Armory). So the source list is never edited. For every list a trader squad (SQUAD_TEMPLATE "is trader") sells
 from and that holds top-tier items, a copy "<name> (shop)" is made without them, and the trader squads are pointed at the
-copy. Lair, ruin and loot containers keep the full list.
+copy. A list on a trader character (CHARACTER vendors) is handled the same way. Lair, ruin and loot containers keep the full list.
 An item is top-tier when its tier after the ARMS normalisation (tools/arms_audit.py plan) is in "tiers".
 An item leaves the shops only while the world itself still holds it (tools/gear_reach.py): worn by a character of a squad
 the world spawns, in a lair, ruin or storage list, or placed as a vanilla artifact. Craft alone does not count, such
-items stay on sale. "min_left" keeps the weakest top-tier
+items stay on sale. "min_left" is counted per trader, not per list: a trader keeps the weakest top-tier
 items when a shop category would go empty. Blueprint categories are copied unchanged.
 Save: a trader already in the save keeps the stock it rolled; the new list applies from its next restock (not checked in game).
 
@@ -22,6 +22,7 @@ import sys
 
 ROOT = r"C:\KenshiModMap"
 RULES = os.path.join(ROOT, "rules", "elite_trophy.json")
+DROPS = os.path.join(ROOT, "build", "elite_trophy_drops.json")
 CATS = ("clothing", "weapons")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import kmod  # noqa: E402
@@ -54,14 +55,27 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
     M = ctx.M
     rep = collections.Counter()
     use, loot = collections.defaultdict(list), set()
+    in_trader, in_other = set(), set()   # characters by the kind of squad they serve in
     for sq in sorted(ctx.all("SQUAD_TEMPLATE"), key=lambda q: q.sid):
         refs = cur_refs(ctx, s, sq.sid, "vendors")
+        mem = {r.target for c in ("leader", "squad", "squad2", "choosefrom list") for r in cur_refs(ctx, s, sq.sid, c)
+               if r.target in M and M[r.target].type_name == "CHARACTER"}
         if sq.values.get("is trader"):
+            in_trader |= mem
             if sq.sid in skip_squads:
                 rep["squads_skipped_other_stream"] += 1
                 continue
             for r in refs:
                 use[r.target].append((sq.sid, r))
+        else:
+            in_other |= mem
+            loot.update(r.target for r in refs)
+    for c in sorted(in_trader | in_other):   # a stock list can sit on the trader character instead of the squad
+        refs = cur_refs(ctx, s, c, "vendors")
+        if c in in_trader and ctx.in_game(c):   # a trader stays a trader in every squad it is listed in
+            for r in refs:
+                use[r.target].append((c, r))
+            rep["trader_characters_with_list"] += 1 if refs else 0
         else:
             loot.update(r.target for r in refs)
     for t in ctx.all("TOWN"):
@@ -70,56 +84,83 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
     src = {sid for sid, k in gear_reach.reach(ctx).items() if gear_reach.in_world(k)}
     min_left = int(cfg.get("min_left", 1))
     rep["shop_lists"] = len(use)
-    out = {}
+    cand = {}   # list -> {cat: [top-tier sids that may leave the shelf]}
     for v in sorted(use):
         vl = M.get(v)
         if vl is None or vl.type_name != "VENDOR_LIST" or "-KMM_" in v or not ctx.in_game(v):
             continue
         drop = {}
         for cat in CATS:
-            refs = cur_refs(ctx, s, v, cat)
-            hit = [r.target for r in refs if r.target in top]
-            d = [t for t in hit if t in src]
+            hit = [r.target for r in cur_refs(ctx, s, v, cat) if r.target in top]
+            d = sorted(t for t in hit if t in src)
             rep["kept_no_other_source"] += len(hit) - len(d)
-            left = len(refs) - len(d)
-            if left < min_left and d:   # keep the weakest top-tier items so the shelf is not empty
-                d.sort(key=lambda t: (top[t], t))
-                keep = min(len(d), min_left - left)
-                d = d[keep:]
-                rep["kept_min_left"] += keep
             if d:
-                drop[cat] = sorted(d)
-                rep["refs_removed:" + cat] += len(d)
+                drop[cat] = d
+        if drop:
+            cand[v] = drop
+
+    def cats_of(v):
+        cs = set(M[v].refs)
+        d0 = s.mb.items.get(v) if s is not None else None
+        return cs | (set(d0.refs) if d0 is not None else set())
+
+    def left(v):   # entries of every category that stay in the list
+        if v not in M or M[v].type_name != "VENDOR_LIST":
+            return 0
+        return sum(len(cur_refs(ctx, s, v, c)) for c in cats_of(v)) - sum(len(x) for x in cand.get(v, {}).values())
+
+    owners = collections.defaultdict(list)
+    for v, us in use.items():
+        for q, _ in us:
+            owners[q].append(v)
+    for q in sorted(owners):   # a trader is never left with empty shelves: the weakest top-tier items come back
+        while sum(left(v) for v in owners[q]) < min_left:
+            opts = [(top[t], t, v, cat) for v in owners[q] for cat, ts in cand.get(v, {}).items() for t in ts]
+            if not opts:
+                break
+            _, t, v, cat = min(opts)
+            cand[v][cat].remove(t)
+            rep["kept_min_left"] += 1
+    out = {}
+    for v in sorted(cand):
+        drop = {cat: ts for cat, ts in cand[v].items() if ts}
         if not drop:
             continue
-        cats = set(vl.refs) | set(drop)
-        d0 = s.mb.items.get(v) if s is not None else None
-        if d0 is not None:
-            cats |= set(d0.refs)
         refs = {}
-        for cat in sorted(cats):
+        for cat in sorted(cats_of(v) | set(drop)):
             gone = set(drop.get(cat, ()))
             refs[cat] = [Ref(r.target, r.v0, r.v1, r.v2) for r in cur_refs(ctx, s, v, cat) if r.target not in gone]
-        out[v] = {"refs": refs, "drop": drop, "squads": use[v]}
+        for cat, ts in drop.items():
+            rep["refs_removed:" + cat] += len(ts)
+        empty = not any(refs.values())
+        out[v] = {"refs": None if empty else refs, "drop": drop, "squads": use[v]}
+        rep["lists_emptied" if empty else "lists_copied"] += 1
         rep["lists_shared_with_loot" if v in loot else "lists_shop_only"] += 1
-    rep["lists_copied"] = len(out)
-    rep["squads_repointed"] = len({q for d in out.values() for q, _ in d["squads"]})
+    rep["squads_repointed"] = len({q for d in out.values() for q, _ in d["squads"] if M[q].type_name == "SQUAD_TEMPLATE"})
+    rep["characters_repointed"] = len({q for d in out.values() for q, _ in d["squads"] if M[q].type_name == "CHARACTER"})
     rep["items_removed"] = len({t for d in out.values() for ts in d["drop"].values() for t in ts})
     return out, rep
 
 
 def apply(ctx, s):
-    """Last step of the fix stream. Does nothing unless rules/elite_trophy.json has enabled=true."""
+    """Last step of the fix stream. Does nothing unless rules/elite_trophy.json has enabled=true.
+    Writes build/elite_trophy_drops.json ({item sid: [list names]}) for the build guard (tools/gear_reach.py)."""
     cfg = load_rules()
-    if not cfg.get("enabled"):
-        return
-    out, rep = plan(ctx, cfg, s)
-    for v, d in sorted(out.items()):
-        clone = s.new("VENDOR_LIST", (ctx.M[v].name or "list") + " (shop)", refs=d["refs"], template=v)
-        for q, r in d["squads"]:
-            s.change(q, del_refs={"vendors": [v]}, set_refs={"vendors": [Ref(clone.sid, r.v0, r.v1, r.v2)]})
-    for k, n in rep.items():
-        s.report["elite_trophy:" + k] = n
+    drops = collections.defaultdict(list)
+    if cfg.get("enabled"):
+        out, rep = plan(ctx, cfg, s)
+        for v, d in sorted(out.items()):
+            name = ctx.M[v].name or "list"
+            clone = s.new("VENDOR_LIST", name + " (shop)", refs=d["refs"], template=v) if d["refs"] is not None else None
+            for q, r in d["squads"]:   # an emptied list is simply taken away from the trader, no empty copy
+                s.change(q, del_refs={"vendors": [v]},
+                         set_refs={"vendors": [Ref(clone.sid, r.v0, r.v1, r.v2)]} if clone is not None else None)
+            for ts in d["drop"].values():
+                for t in ts:
+                    drops[t].append(name)
+        for k, n in rep.items():
+            s.report["elite_trophy:" + k] = n
+    json.dump(drops, open(DROPS, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
 
 
 def main():

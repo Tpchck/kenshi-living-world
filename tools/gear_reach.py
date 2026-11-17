@@ -6,10 +6,11 @@ A model is counted only through a chain that ends in the running world:
   shop     a VENDOR_LIST a trader squad sells from
   artifact an ARTIFACTS record (the vanilla one-of-a-kind placement in ruins)
   craft    RESEARCH "enable armour"/"enable weapon type" or a bench recipe
-A squad is spawned by the world when a TOWN, BIOME_GROUP/BIOMES, FACTION, FACTION_CAMPAIGN, ROAD, BUILDING or diplomatic
-assault lists it, or another such squad lists it as housemates, slaves, prisoners or a choose-from list. Player starts
-(NEW_GAME_STARTOFF) do not count. Records the game rejects, towns flagged REMOVED and deleted or zero-weight spawn
-entries do not count.
+A squad is spawned by the world when a placed TOWN, BIOME_GROUP/BIOMES, FACTION_CAMPAIGN, ROAD, BUILDING or diplomatic
+assault lists it, or another such squad lists it as housemates, slaves, prisoners or a choose-from list. A town is placed
+when the level data holds its position, a region or a squad uses it as a nest, or a placed town overrides into it.
+Player starts (NEW_GAME_STARTOFF) and faction-level default lists do not count. Records the game rejects, towns flagged
+REMOVED and deleted or zero-weight spawn entries do not count.
 
     python -I -X utf8 tools\gear_reach.py            table for the current build (reads build/KMM_*.mod, writes nothing)
     python -I -X utf8 tools\gear_reach.py <save>     plus what is physically present in that save
@@ -27,7 +28,6 @@ MAXI = 2147483647
 WORLD = ("worn", "loot", "artifact")            # sources that do not depend on a shop or on the player's bench
 SQUAD_FROM = {"TOWN": ("residents", "bar squads", "default resident", "roaming squads"),
               "BIOME_GROUP": ("homeless spawns",), "BIOMES": ("homeless spawns",),
-              "FACTION": ("residents", "bar squads", "squads", "squad default", "default resident", "roaming squads"),
               "FACTION_CAMPAIGN": ("squads to use",), "ROAD": ("spawns",), "BUILDING": ("spawns", "squad"),
               "SINGLE_DIPLOMATIC_ASSAULT": ("main squad",)}
 SQUAD_NEXT = ("housemates", "slaves", "prisoners", "choosefrom list")
@@ -39,6 +39,37 @@ def _live(refs):
     return [r for r in refs if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
 
 
+def placed_towns(ctx):
+    """Sids of towns that exist in the world: positioned in level data (vanilla, mods, build/KMM_*), used as a nest, or reached
+    through "override town" from such a town. Not flagged REMOVED. Cached on the context."""
+    got = getattr(ctx, "_placed_towns", None)
+    if got is not None:
+        return got
+    import glob
+    sys.path.insert(0, os.path.join(ROOT, "tools", "conductor"))
+    import gen_conductor
+    placed = set(gen_conductor.town_positions(ctx.lo))
+    for p in glob.glob(os.path.join(ROOT, "build", "KMM_*", "leveldata", "leveldata.level")):
+        for it in kmod.read(p).items:
+            if it.type_name == "GAMESTATE_TOWN_INSTANCE_LIST":
+                placed.update(ins.target for ins in it.instances if ins.target)
+    for tname in ("BIOME_GROUP", "BIOMES"):
+        for b in ctx.all(tname):
+            placed.update(r.target for r in _live(b.refs.get("nests", [])))
+    for sq in ctx.all("SQUAD_TEMPLATE"):
+        placed.update(r.target for r in _live(sq.refs.get("nest", [])))
+    live = {t.sid: t for t in ctx.all("TOWN") if t.values.get("REMOVED") is not True}
+    todo = [t for t in placed if t in live]
+    placed = set(todo)
+    while todo:
+        for r in _live(live[todo.pop()].refs.get("override town", [])):
+            if r.target in live and r.target not in placed:
+                placed.add(r.target)
+                todo.append(r.target)
+    ctx._placed_towns = placed
+    return placed
+
+
 def reach(ctx):
     """-> {item sid: {source kind: count}} for every ARMOUR and WEAPON that has at least one source."""
     M = ctx.M
@@ -47,7 +78,7 @@ def reach(ctx):
         it = M.get(sid)
         return it.type_name if it is not None and ctx.in_game(sid) else None
 
-    towns = {t.sid for t in ctx.all("TOWN") if t.values.get("REMOVED") is not True}
+    towns = placed_towns(ctx)
     squads = set()
     for tname, cats in SQUAD_FROM.items():
         for it in ctx.all(tname):
@@ -173,18 +204,12 @@ def guard(ctx):
             if have < v:
                 errs.append(f"СНАРЯЖЕНИЕ: {k} {f} = {have}, ниже порога {v} (rules/gear_guard.json, tools/gear_reach.py)")
     by = {r[2]: r for r in rows}
-    clones, orig = collections.defaultdict(set), collections.defaultdict(set)
-    for v in ctx.all("VENDOR_LIST"):
-        gear = {r.target for c in ("clothing", "weapons") for r in _live(v.refs.get(c, []))}
-        if v.sid.endswith("-KMM_Fix.mod") and (v.name or "").endswith(" (shop)"):
-            clones[v.name[:-7]] |= gear
-        else:
-            orig[v.name or "list"] |= gear
-    for name, cg in sorted(clones.items()):
-        for sid in sorted(orig.get(name, set()) - cg):
+    drops = os.path.join(ROOT, "build", "elite_trophy_drops.json")   # written by tools/streams/elite_trophy.py in this build
+    if os.path.exists(drops):
+        for sid, names in sorted(json.load(open(drops, encoding="utf-8")).items()):
             r = by.get(sid)
             if r is not None and not in_world(r[4]) and not r[4].get("shop"):
-                errs.append(f"СНАРЯЖЕНИЕ: «{r[3]}» {sid} снято с продажи (список «{name}») и больше нигде в мире не встречается")
+                errs.append(f"СНАРЯЖЕНИЕ: «{r[3]}» {sid} снято с продажи (списки {sorted(set(names))[:3]}) и больше нигде в мире не встречается")
     return errs
 
 
