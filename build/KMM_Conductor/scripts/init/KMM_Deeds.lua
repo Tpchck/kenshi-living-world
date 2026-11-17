@@ -364,11 +364,11 @@ function D.hooks()   -- колбэк ядра регистрируется из 
   if D.hooked or not (Events and Events.on) then return end
   D.hooked = true
   local ok, err = pcall(function()
-    Events.on("FactionRelations::affectRelations", guarded("affectRelations", function(rels, other, et, mult) D.on_rel(rels, other, et, mult) end, "hook_off"))
+    Events.on("FactionRelations::affectRelations", guarded("affectRelations", function(rels, other, et, mult) local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; D.on_rel(rels, other, et, mult) end, "hook_off"))
   end)
   D.log(ok and "affectRelations hook registered" or ("hook registration failed: " .. tostring(err)))
   local okw, errw = pcall(function()   -- Y1: свидетель преступления (ванильный механизм розыска)
-    Events.on("BountyManager::notifyCrimeWitnessed", guarded("notifyCrimeWitnessed", function(bm, fac, who, exp, cr) D.on_crime(bm, fac, who, exp, cr) end, "crime_off"))
+    Events.on("BountyManager::notifyCrimeWitnessed", guarded("notifyCrimeWitnessed", function(bm, fac, who, exp, cr) local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; D.on_crime(bm, fac, who, exp, cr) end, "crime_off"))
   end)
   if not okw then forever(D, "crime_off", "KMM_Deeds.notifyCrimeWitnessed", "Events.on: " .. tostring(errw), "noapi") end
   D.log(okw and "witness: notifyCrimeWitnessed hook registered" or ("witness: hook registration failed: " .. tostring(errw)))

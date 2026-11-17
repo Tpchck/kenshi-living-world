@@ -556,6 +556,7 @@ function KC.PST.on_serialise(_, gameData)
   KC.log(string.format("state saved: %d bytes, sdata=%s, files=[%s]", #str, ok and "ok" or "fail", table.concat(wrote, ", ")))
 end
 function KC.PST.on_load(_, gameData)
+  pcall(function() local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.quiet then GVb.quiet("save loaded") end end)   -- LOAD GATE
   local s, how = KC.PST.sdata_get(gameData, KC.STATE_KEY)
   local v = s and KC.deserialize(s) or nil
   if not v then

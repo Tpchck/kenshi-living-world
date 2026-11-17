@@ -180,8 +180,9 @@ if rawget(_G, "Events") and Events.on and not M._hooked then
   Events.on("GameWorld::charsUpdate", guarded(function()
     local now = os.clock()
     if now - LASTCLK < CF.tick_gap then return end
+    local GVm = rawget(_G, "KMM_Gov"); if GVm and GVm.busy and GVm.busy() then return end   -- LOAD GATE
     LASTCLK = now
-    local GVm = rawget(_G, "KMM_Gov"); if GVm and GVm.mark then GVm.mark("veterans") end 
+    if GVm and GVm.mark then GVm.mark("veterans") end 
     M._tick()
     if GVm and GVm.mark then GVm.mark("-") end
   end))

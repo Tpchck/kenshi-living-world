@@ -315,6 +315,7 @@ end
 local function on_check(_, cname, _, val)
   HK.live = true
   HK.calls = HK.calls + 1
+  local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return nil end   -- LOAD GATE: vanilla while loading
   if type(cname) ~= "number" then   -- биндинги обещают целое (BindingsReference «Enums»); иначе — запомнить тип для отчёта и попробовать число
     HK.ctype = HK.ctype or type(cname)
     cname = tonumber(cname)

@@ -51,6 +51,22 @@ check(KMM_Gov.stats().slow.n == 1, "slow recovered n=" .. tostring(KMM_Gov.stats
 for i = 1, 20 do KMM_Gov.run("pk", function() CLOCK = CLOCK + 0.00001 end) end
 for i = 1, 3 do KMM_Gov.run("pk", function() CLOCK = CLOCK + 0.01 end) end
 check(KMM_Gov.stats().pk.n == 2, "peak throttle n=" .. tostring(KMM_Gov.stats().pk.n))
+-- LOAD GATE: пока движок грузит/импортирует сейв и settle_s после - тики пропускаются; залипший флаг игнорируется
+local LOADING = true
+getGameWorld = function() return { isLoadingFromASaveGame = function() return LOADING end } end
+local lg = 0
+CLOCK = CLOCK + 1; KMM_Gov.run("lg", function() lg = lg + 1 end)
+check(lg == 0 and KMM_Gov.busy(), "loading: tick skipped")
+LOADING = false; CLOCK = CLOCK + 3; KMM_Gov.run("lg", function() lg = lg + 1 end)
+check(lg == 0, "settle after loading: tick skipped")
+CLOCK = CLOCK + 10; KMM_Gov.run("lg", function() lg = lg + 1 end)
+check(lg == 1 and not KMM_Gov.busy(), "after settle: tick runs")
+KMM_Gov.quiet("save loaded"); CLOCK = CLOCK + 0.5; KMM_Gov.run("lg", function() lg = lg + 1 end)
+check(lg == 1, "save load event: tick skipped")
+CLOCK = CLOCK + 10; LOADING = true
+for i = 1, 200 do CLOCK = CLOCK + 1; KMM_Gov.run("lg", function() lg = lg + 1 end) end
+check(lg > 1 and not KMM_Gov.busy(), "stuck flag ignored after stuck_s, ran=" .. lg)
+getGameWorld = nil
 -- возвращаемые значения и ошибки fn пробрасываются
 local a, b = KMM_Gov.run("ret", function(x, y) return x + y, "k" end, 2, 3)
 check(a == 5 and b == "k", "returns")
@@ -64,6 +80,7 @@ check(KMM_Gov.run("m", mod) == "x", "broken clock: fn still called")
 -- лог
 local f = real_open("%(tmp)s/debug.log", "r"); local log = f and f:read("*a") or ""; if f then f:close() end
 check(log:find("%[KMM_Gov%] slow: throttle") ~= nil, "log line")
+check(log:find("load gate: closed") ~= nil and log:find("load gate: open") ~= nil and log:find("flag ignored") ~= nil, "load gate log lines")
 R_OUT = #R == 0 and "OK" or table.concat(R, "; ")
 """
 code = CODE.replace("%(tmp)s", tmp).replace("%(gov)s", GOV)

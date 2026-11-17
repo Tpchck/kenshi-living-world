@@ -443,7 +443,7 @@ function M.hook()
   M.hooked = false
   local ok, e = pcall(function()
     if Events and Events.on then
-      Events.on("PlayerInterface::recruit", guarded("recruit", M.on_recruit))
+      Events.on("PlayerInterface::recruit", guarded("recruit", function(...) local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; return M.on_recruit(...) end))
       M.hooked = true
     end
   end)

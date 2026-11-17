@@ -598,7 +598,7 @@ KMM_Probe = {
 }
 
 if rawget(_G, "Events") and Events.on then
-  Events.on("GameWorld::charsUpdate", guarded("tick", function() P.tick() end))
+  Events.on("GameWorld::charsUpdate", guarded("tick", function() local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; P.tick() end))
   Events.on("PlayerInterface::loadFromSerialise", guarded("load", function() P.on_load() end))
 end
 

@@ -1334,6 +1334,7 @@ function M.b1_hook()
   if not (Events and Events.on) then return end
   local ok, err = pcall(Events.on, "BountyManager::notifyCrimeWitnessed", function(bm, fac, who, exp, cr)
     if M.dn() or M.hlive(M, "b1_off", "KMM_Outlaws.b1") then return end
+    local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; 
     local okc, e = pcall(M.b1_on_crime, bm, fac, who, exp, cr)
     if not okc then M.hbad(M, "b1_off", "KMM_Outlaws.b1", "b1 (callback)", e) else M.hdone("KMM_Outlaws.b1") end
   end)

@@ -22,7 +22,7 @@
 #include "salvage.h"
 #include <tlhelp32.h>
 
-#define KMM_VERSION "2.5.2"
+#define KMM_VERSION "2.5.3"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -800,6 +800,114 @@ namespace
             }
         }
     }
+
+    // ------------------------------------------------------------ CRASH CATCHER (2.5.3, playtest 2026-11-17)
+    // A crash 2 s after importing a save left no trace: Windows Error Reporting is off on this machine and the game's own
+    // handler wrote no crashDump, which fits a stack overflow or heap corruption (the game handler needs both) or a filter
+    // lost on the way. A vectored handler (first in line) reacts only to stack overflow and heap corruption; a top-level
+    // filter, installed on the first frame (after the game's) and chained to the previous one, to any unhandled exception.
+    // Both hand the exception to a writer thread made at start (its own stack) and wait for it up to 20 s: logs/crash.txt
+    // (code, address and the return addresses on the faulting stack as module+offset) and logs/crash.dmp (MiniDumpNormal
+    // with the exception record). Once per session; afterwards the exception goes on exactly as before.
+    volatile LONG g_crDone = 0;
+    volatile LONG g_crUef = 0;
+    HANDLE g_crGo = NULL;
+    HANDLE g_crOk = NULL;
+    EXCEPTION_POINTERS* volatile g_crEp = NULL;
+    volatile LONG g_crTid = 0;
+    const char* volatile g_crHow = "";
+    LPTOP_LEVEL_EXCEPTION_FILTER g_crPrev = NULL;
+
+    struct CrExc { DWORD ThreadId; EXCEPTION_POINTERS* ExceptionPointers; BOOL ClientPointers; };   // MINIDUMP_EXCEPTION_INFORMATION
+
+    static void CrWrite()
+    {
+        static WdMod mods[512];
+        int nm = WdModules(mods, 512);
+        EXCEPTION_POINTERS* ep = g_crEp;
+        EXCEPTION_RECORD* er = ep->ExceptionRecord;
+        FILE* f = fopen("C:/KenshiModMap/logs/crash.txt", "w");
+        if (f)
+        {
+            SYSTEMTIME st; GetLocalTime(&st);
+            ULONG_PTR a = (ULONG_PTR)er->ExceptionAddress;
+            const WdMod* m = WdFind(mods, nm, a);
+            fprintf(f, "%04d-%02d-%02d %02d:%02d:%02d crash (%s) code 0x%08lX thread %ld at %s+0x%llX (KMM_Native " KMM_VERSION ")\n",
+                    st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, g_crHow, er->ExceptionCode, g_crTid,
+                    m ? m->name : "?", (unsigned long long)(m ? a - m->base : a));
+            if (er->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && er->NumberParameters >= 2)
+                fprintf(f, "access %s 0x%llX\n", er->ExceptionInformation[0] == 1 ? "write" : (er->ExceptionInformation[0] == 8 ? "execute" : "read"),
+                        (unsigned long long)er->ExceptionInformation[1]);
+            static unsigned char stk[256 * 1024];
+            SIZE_T have = 0;
+            ULONG_PTR sp = (ULONG_PTR)ep->ContextRecord->Rsp;
+            while (have + 4096 <= sizeof(stk))
+            {
+                SIZE_T rd = 0;
+                if (!ReadProcessMemory(GetCurrentProcess(), (LPCVOID)(sp + have), stk + have, 4096, &rd) || rd != 4096) break;
+                have += 4096;
+            }
+            int shown = 0;
+            for (SIZE_T o = 0; o + 8 <= have && shown < 96; o += 8)
+            {
+                ULONG_PTR v = *(ULONG_PTR*)(stk + o);
+                const WdMod* vm = WdFind(mods, nm, v);
+                if (vm) { fprintf(f, "stack +0x%llX %s+0x%llX\n", (unsigned long long)o, vm->name, (unsigned long long)(v - vm->base)); ++shown; }
+            }
+            for (int i = 0; i < nm; ++i) fprintf(f, "module %s %p %p\n", mods[i].name, (void*)mods[i].base, (void*)mods[i].end);
+            fclose(f);
+        }
+        HMODULE dh = LoadLibraryA("dbghelp.dll");
+        MiniDumpWriteDump_t fn = dh ? (MiniDumpWriteDump_t)GetProcAddress(dh, "MiniDumpWriteDump") : NULL;
+        if (!fn) return;
+        HANDLE fh = CreateFileA("C:/KenshiModMap/logs/crash.dmp", GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (fh == INVALID_HANDLE_VALUE) return;
+        CrExc mei; mei.ThreadId = (DWORD)g_crTid; mei.ExceptionPointers = ep; mei.ClientPointers = FALSE;
+        fn(GetCurrentProcess(), GetCurrentProcessId(), fh, 0 /* MiniDumpNormal */, &mei, NULL, NULL);
+        CloseHandle(fh);
+    }
+
+    static DWORD WINAPI CrThread(LPVOID)
+    {
+        WaitForSingleObject(g_crGo, INFINITE);
+        __try { CrWrite(); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+        SetEvent(g_crOk);
+        return 0;
+    }
+
+    static void CrCatch(EXCEPTION_POINTERS* ep, const char* how)
+    {
+        if (!g_crGo || !g_crOk || InterlockedCompareExchange(&g_crDone, 1, 0) != 0) return;
+        g_crEp = ep; g_crTid = (LONG)GetCurrentThreadId(); g_crHow = how;
+        SetEvent(g_crGo);
+        WaitForSingleObject(g_crOk, 20000);
+    }
+
+    static LONG CALLBACK CrVeh(EXCEPTION_POINTERS* ep)
+    {
+        DWORD c = ep->ExceptionRecord->ExceptionCode;
+        if (c == EXCEPTION_STACK_OVERFLOW) CrCatch(ep, "stack overflow");
+        else if (c == 0xC0000374) CrCatch(ep, "heap corruption");
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+
+    static LONG WINAPI CrUef(EXCEPTION_POINTERS* ep)
+    {
+        CrCatch(ep, "unhandled");
+        return g_crPrev ? g_crPrev(ep) : EXCEPTION_CONTINUE_SEARCH;
+    }
+
+    static void CrInstall()
+    {
+        g_crGo = CreateEventA(NULL, TRUE, FALSE, NULL);
+        g_crOk = CreateEventA(NULL, TRUE, FALSE, NULL);
+        if (!g_crGo || !g_crOk) { Log("crash catcher: CreateEvent failed, off", true); g_crGo = NULL; return; }
+        HANDLE h = CreateThread(NULL, 256 * 1024, CrThread, NULL, 0, NULL);
+        if (!h) { g_crGo = NULL; Log("crash catcher: CreateThread failed, off", true); return; }
+        CloseHandle(h);
+        if (!AddVectoredExceptionHandler(1, CrVeh)) Log("crash catcher: AddVectoredExceptionHandler failed", true);
+        else Log("crash catcher on (stack overflow, heap corruption; unhandled filter from the first frame)", false);
+    }
 }
 
 // 2.5.2: the heartbeat comes from every frame of GameWorld::_NV_mainLoop_GPUSensitiveStuff (salvage.cpp detour), so the
@@ -809,6 +917,7 @@ void Kmm_FrameBeat()
 {
     InterlockedExchange64(&g_wdLast, (LONGLONG)GetTickCount64());
     InterlockedExchange(&g_wdTid, (LONG)GetCurrentThreadId());
+    if (g_crGo && InterlockedCompareExchange(&g_crUef, 1, 0) == 0) g_crPrev = SetUnhandledExceptionFilter(CrUef);   // after the game's own filter
     if (InterlockedCompareExchange(&g_wdStarted, 1, 0) == 0)
     {
         HANDLE h = CreateThread(NULL, 64 * 1024, WdThread, NULL, 0, NULL);
@@ -1013,6 +1122,7 @@ static void StartPluginImpl()
     g_ttWanted = (JsonToken(js, "tooltip_compact") != "false");   // default true
     if (gv.empty()) gv = KMM_EXPECTED_GAME_VERSION;
     if (!g_enabled) { Log("enabled=false (or unreadable) in kmm_native.json, nothing hooked", false); return; }
+    CrInstall();
 
     // game version gate: the KenshiLib RVAs we rely on are for this exact version
     try

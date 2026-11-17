@@ -2271,10 +2271,10 @@ function N.hooks()   -- новые колбэки ядра (не _NV_): реги
       if not ok then N.hbad(N.hook_off, name, "KMM_Nemesis.hook_" .. name, "hook " .. name, err) else N.hdone("KMM_Nemesis.hook_" .. name) end
     end
   end
-  pcall(function() Events.on("CharStats::xpFirstAid", guarded("first_aid", function(st, pt, dt) N.on_first_aid(st, pt, dt) end)) end)
-  pcall(function() Events.on("CharStats::xpLockpicking", guarded("lockpick", function(st, lvl, ok) N.on_lockpick(st, lvl, ok) end)) end)
-  pcall(function() Events.on("Character::setChainedMode", guarded("chained", function(ch, on) N.on_chained(ch, on) end)) end)
-  pcall(function() Events.on("ForgottenGUI::showTradeWindow", guarded("trade", function(gui, a, b) N.on_trade(a, b) end)) end)
+  pcall(function() Events.on("CharStats::xpFirstAid", guarded("first_aid", function(st, pt, dt) local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; N.on_first_aid(st, pt, dt) end)) end)
+  pcall(function() Events.on("CharStats::xpLockpicking", guarded("lockpick", function(st, lvl, ok) local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; N.on_lockpick(st, lvl, ok) end)) end)
+  pcall(function() Events.on("Character::setChainedMode", guarded("chained", function(ch, on) local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; N.on_chained(ch, on) end)) end)
+  pcall(function() Events.on("ForgottenGUI::showTradeWindow", guarded("trade", function(gui, a, b) local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; N.on_trade(a, b) end)) end)
   N.log("debt hooks registered")
 end
 

@@ -788,6 +788,7 @@ end
 function KC.GL.cs_on_destroy(self, platoon)   -- Faction::destroyPlatoon: отряд фракции уничтожен (гибель или уход - ?), прочесть фракцию раньше
   local R = KC.GL.cs
   if R.off or not KC.S then return end
+  local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end   -- LOAD GATE: a save load/import destroys every platoon
   local ok, fid = pcall(function() local gd = self:getData() or self.data; return gd and gd.stringID end)
   if not (ok and fid and KC.S.F[fid]) then return end
   R.st.lost = R.st.lost + 1

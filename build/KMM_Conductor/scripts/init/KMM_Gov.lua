@@ -76,6 +76,7 @@ end
 local function pre(name)   -- true, если этот тик пропустить
   local st = S[name]
   if not st then st = { avg = 0, peak = 0, runs = 0, skipped = 0, hits = 0, since = 0, calm = 0, n = 1, ctr = 0 }; S[name] = st end
+  if G.busy and G.busy() then st.skipped = st.skipped + 1; G._lg.skipped = G._lg.skipped + 1; return true end   -- LOAD GATE
   if G.off(name) then
     if not st.off_logged then st.off_logged = true; st.logged = nil; dlog(st, name, "off by config (runtime_off)") end
     st.skipped = st.skipped + 1
@@ -157,6 +158,51 @@ local function report(now)
   end
   RP.t = now; RP.b, RP.v, RP.h, RP.tb, RP.tv, RP.dr, RP.f = SN.builds, SN.vals, SN.hits, SN.t_build, SN.t_val, SN.dropped, SN.fails
   SN.pk_build, SN.pk_val = 0, 0
+end
+
+-- LOAD GATE (2026-11-17, playtest: crash 2 s after importing a save while module ticks and hooks still ran over the world
+-- the engine was tearing down). While GameWorld:isLoadingFromASaveGame() is true, after a save load event (G.quiet from
+-- the conductor's loadFromSerialise) and for settle_s seconds after either, module ticks are skipped (G.run / pre) and
+-- hooks return without work (G.busy). A flag that stays true longer than stuck_s is treated as unreliable and ignored,
+-- so a wrong reading can never keep the runtime asleep. Markers in debug.log: "load gate: closed" / "load gate: open".
+local LG = G._lg or { until_t = -1, bt = -1, bv = false, flag_t = nil, flag_bad = false, skipped = 0, closed = false }
+G._lg = LG
+local function lg_log(msg)
+  pcall(function()
+    local fh = io.open(G.cfg.debug_log, "a")
+    if fh then fh:write(os.date("%Y-%m-%d %H:%M:%S"), " [KMM_Gov] load gate: ", msg, string.char(10)); fh:close() end
+  end)
+end
+function G.quiet(why)
+  local now = os.clock()
+  LG.until_t = math.max(LG.until_t, now + (G.cfg.settle_s or 8))
+  LG.bt = -1
+  if not LG.closed then LG.closed = true; LG.t0 = now; LG.skipped = 0; lg_log("closed (" .. tostring(why) .. ")") end
+end
+function G.busy()
+  local now = os.clock()
+  if now - LG.bt < 0.01 then return LG.bv end   -- one engine read per frame for all modules
+  LG.bt = now
+  if not LG.flag_bad then
+    local ok, ld = pcall(function() return getGameWorld():isLoadingFromASaveGame() end)
+    if ok and ld == true then
+      LG.flag_t = LG.flag_t or now
+      if now - LG.flag_t > (G.cfg.stuck_s or 180) then
+        LG.flag_bad = true; LG.until_t = -1
+        lg_log(string.format("isLoadingFromASaveGame stayed true %.0f s - flag ignored from now on", now - LG.flag_t))
+      else
+        G.quiet("engine loading")
+      end
+    else
+      LG.flag_t = nil
+    end
+  end
+  LG.bv = now < LG.until_t
+  if not LG.bv and LG.closed then
+    LG.closed = false
+    lg_log(string.format("open after %.1f s, %d module ticks skipped", now - (LG.t0 or now), LG.skipped))
+  end
+  return LG.bv
 end
 
 -- HEARTBEAT (2026-11-17): every runtime tick tells the KMM_Native hang watchdog that the main thread is alive; after 120 s

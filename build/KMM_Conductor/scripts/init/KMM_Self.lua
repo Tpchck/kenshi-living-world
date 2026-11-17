@@ -331,6 +331,7 @@ end
 local function ko_override(med, dv)
   KO.calls = (KO.calls or 0) + 1   -- 2026-11-15 игра: asks=0 во всех удержаниях — счётчик вызовов отличает «ядро не зовёт» от «не узнали персонажа»
   if not dv or KO.n == 0 then return nil end
+  local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return nil end   -- LOAD GATE: vanilla while loading
   local me = med.me
   if not me then KO.miss_me = (KO.miss_me or 0) + 1; return nil end
   local e = KO.hold[hkey(me)]
