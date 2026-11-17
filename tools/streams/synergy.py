@@ -16,8 +16,11 @@ what vanilla already uses.
               as Dust King, Esata, Tinfist: 50 of the 54 vanilla boss blueprints are blueprint-only); only armour/weapon unlocks,
               never one another character already carries (the Queen's Black Carapace stays hers), never one that unlocks a
               RELIC-tier model (relics stay world-only).
+  posters     a boss with a bounty and no "WANTED:" poster gets one in the vanilla format (race, gender, who he leads, where he is
+              seen, REWARD: c.N), put into the poster vendor list of a paying faction (bars and police stations sell them) and onto
+              the poster boards; names that are not plain English are skipped.
 The only existing records touched: FACTION "campaigns" (add), CHARACTER "faction importance" (raise) and "blueprints" (add to
-bosses that have none), DIALOGUE_PACKAGE "dialogs" (add).
+bosses that have none), DIALOGUE_PACKAGE "dialogs" (add), VENDOR_LIST "items" and BUILDING "limit inventory" (posters, add).
 Deterministic: sorted iteration, no random. Stable across builds: the fix stream sees atlas output, which the per-build world seed
 changes (relations, garrisons), so every created record takes its sid from rules/synergy_sids.json and a chosen victim stays chosen
 (the registry is append-only, as rules/elite_trophy_sids.json): the campaign save never sees a record renumbered or renamed."""
@@ -295,7 +298,12 @@ def apply(ctx, s):
     lo = R.get("loot", {})
     if lo.get("enabled"):
         _loot(ctx, s, lo, bosses)
-    if wes_of:
+
+    # --- part 6: posters --------------------------------------------------------------------------------------------------
+    po = R.get("posters", {})
+    if po.get("enabled"):
+        _posters(ctx, s, po, bosses, reg)
+    if reg.sids:
         reg.save()
 
 
@@ -395,6 +403,116 @@ def _loot(ctx, s, lo, bosses):
         s.change(sid, set_refs={"blueprints": [Ref(r, 1, 0, 0) for r in best]})
         s.report["syn_loot_bosses"] += 1
         s.report["syn_loot_blueprints"] += len(best)
+
+
+def _plain(text):
+    return bool(text) and all(32 <= ord(ch) < 127 for ch in text)
+
+
+def _homes(ctx):
+    """squad sid -> sorted names of the placed towns / regions that spawn it (directly)."""
+    import gear_reach
+    M = ctx.M
+    towns = gear_reach.placed_towns(ctx)
+    out = collections.defaultdict(set)
+    for tname in ("TOWN", "BIOME_GROUP"):
+        for it in ctx.all(tname):
+            if tname == "TOWN" and it.sid not in towns:
+                continue
+            for cat in gear_reach.SQUAD_FROM[tname]:
+                for r in _live(it.refs.get(cat, [])):
+                    if "homeless" in cat and not (0 < r.v0 < gear_reach.MAXI):
+                        continue
+                    n = (it.name or "").strip()
+                    if r.target in M and _plain(n) and "(" not in n and all(w[:1].isupper() or w in ("of", "the") for w in n.split()):
+                        out[r.target].add(n)   # clean place names only: no "(override)" variants, no internal tags
+    return out
+
+
+def _posters(ctx, s, po, bosses, reg):
+    M = ctx.M
+    def words(x):
+        return set(re.sub(r"[^a-z0-9 ]", " ", x.lower().replace("-", " ")).split())
+
+    have, texts = [], []
+    for it in ctx.all("ITEM"):
+        n = (it.name or "").strip()
+        if n.upper().startswith("WANTED"):
+            have.append(words(n.split(":", 1)[-1]))
+            texts.append(str(it.values.get("description") or "").lower())
+    skip_rx = re.compile(po.get("skip_name_rx", "^$"), re.I)
+    lists = {}
+    for v in ctx.all("VENDOR_LIST"):
+        if v.name in po["lists"].values():
+            lists.setdefault(v.name, v.sid)
+    tmpl = next((i for i in ctx.all("ITEM") if i.name == po["template"]), None)
+    if tmpl is None or po["lists"]["*"] not in lists:
+        s.report["syn_posters_template_missing"] = 1
+        return
+    boards = []
+    for b in ctx.all("BUILDING"):
+        n = sum(1 for r in _live(b.refs.get("limit inventory", [])) if r.target in M and (M[r.target].name or "").upper().startswith("WANTED"))
+        if n >= int(po["board_min_posters"]):
+            boards.append(b.sid)
+    homes = _homes(ctx)
+    lead = collections.defaultdict(list)
+    for it in ctx.all("SQUAD_TEMPLATE"):
+        for r in _live(it.refs.get("leader", [])):
+            lead[r.target].append(it.sid)
+    cand = sorted(set(bosses) | {k.split(":", 1)[1] for k in reg.sids if k.startswith("poster:")}, key=_numkey)
+    new_by_list, new_all = collections.defaultdict(list), []
+    for sid in cand:
+        c = M.get(sid)
+        if c is None or c.type_name != "CHARACTER":
+            continue
+        key = "poster:" + sid
+        name = _clean(c.name or "").replace('"', "").strip()
+        amount = int(c.values.get("bounty amount") or 0)
+        payers = [M[r.target] for r in _live(c.refs.get("bounty factions", [])) if r.target in M and M[r.target].type_name == "FACTION"]
+        payers = [f for f in payers if _plain(f.name or "")]
+        if not reg.has(key):
+            if amount <= 0 or not payers:
+                continue
+            if not _plain(name) or skip_rx.search(name):
+                s.report["syn_posters_skip_name"] += 1
+                continue
+            fn = (M[bosses[sid]].name or "").strip().lower() if bosses.get(sid) in M else ""
+            if any(words(name) <= h for h in have) or (fn and any(fn in t for t in texts)):   # a poster already names him or his band
+                s.report["syn_posters_skip_have"] += 1
+                continue
+        lines = []
+        rr = _live(c.refs.get("race", []))
+        race = next((b for b in po["races"] if rr and b.lower() in (M[rr[0].target].name or "").lower()), None)
+        if race:
+            lines.append("Race: " + race)
+        fc = c.values.get("female chance")
+        if race in ("Hive", "Skeleton"):
+            lines.append("Gender: N/A")
+        elif fc in (0, 100):
+            lines.append("Gender: " + ("Female" if fc == 100 else "Male"))
+        f = bosses.get(sid)
+        fname = (M[f].name or "").strip() if f in M else ""
+        who = f"The leader of the {fname}." if _plain(fname) else "A dangerous leader of armed men."
+        pnames = sorted({p.name.strip() for p in payers})[:3]
+        body = who + " Wanted dead or alive by " + (" and ".join(pnames) if len(pnames) < 3 else ", ".join(pnames[:-1]) + " and " + pnames[-1]) + "."
+        where = sorted({h for q in lead.get(sid, ()) for h in homes.get(q, ())})
+        text = "\n".join(lines) + ("\n\n" if lines else "") + body
+        if where:
+            text += "\n\nLast seen around " + where[0] + "."
+        text += "\n\n\nREWARD: c.{:,}".format(max(amount, 0))
+        item = s.new("ITEM", f"WANTED: {name}", template=tmpl.sid, values={"description": text, "value": 0}, sid=reg.sid(key))
+        new_all.append(item.sid)
+        targets = sorted({po["lists"].get(p.name.strip(), po["lists"]["*"]) for p in payers} or {po["lists"]["*"]})
+        for ln in targets:
+            if ln in lists:
+                new_by_list[ln].append(item.sid)
+        s.report["syn_posters"] += 1
+    for ln, sids in sorted(new_by_list.items()):
+        s.add_refs(lists[ln], "items", [Ref(x, 100, 0, 0) for x in sids])
+    for b in boards:
+        s.add_refs(b, "limit inventory", [Ref(x, 0, 0, 0) for x in new_all])
+    s.report["syn_posters_lists"] = len(new_by_list)
+    s.report["syn_posters_boards"] = len(boards)
 
 
 def _clean(name):

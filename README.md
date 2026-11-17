@@ -32,7 +32,7 @@ Workshop mods ──► tools/ (Python) ──► build/KMM_* ──► Kenshi/m
 | Behavior / Atlas / Economy / Elite | Flee thresholds, town factions and guards, money by role, elite guards | on (data) |
 | Town / Stock / Tempo | Resident schedules, production and famine, trader restock, tills and prices | on |
 | Diplo | Treaties, tribute and envoys through dialogue (Envoy's Seal) | on |
-| Synergy (data, in Fix) | A named boss killed by the player starts his faction's revenge campaign (vanilla world state + campaign), a bigger follow-up after a lost one, tribute after a won one; reactions on sight; boss importance for relations; 124 bosses drop the blueprint of their own gear (never relic tier) | on (data) |
+| Synergy (data, in Fix) | A named boss killed by the player starts his faction's revenge campaign (vanilla world state + campaign), a bigger follow-up after a lost one, tribute after a won one; reactions on sight; boss importance for relations; 124 bosses drop the blueprint of their own gear (never relic tier); 36 more WANTED posters in the vanilla format, sold where the paying faction sells its posters | on (data) |
 | Outlaws / Deeds / Self | Wanted gangs with real bounties, the engine's deed callback, squads that break and run | on |
 | Siege / Veterans / RelicRace | Sieges as engine campaigns with the town's own alarm, survivors in bars, relic expeditions | on |
 | Conductor / Traces | Faction model and its squads near the player; first-hour traces in a new world, kept away from town gates | on |

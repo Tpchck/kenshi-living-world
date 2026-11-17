@@ -719,159 +719,6 @@ local function findSpeaker(listener)
   return best
 end
 
------------------------------------------------------------------------ КАРТА (R2): слух — наводка на ванильной карте
--- Слух о месте (город, руина, лагерь, логово, место боя) открывает его: TownBase:setDiscovered(true) + setRecentlyDiscovered(true)
--- — родной маркер «новое место». Слух о живом разыскиваемом/сопернике (запись KMM_Outlaws с живым отрядом рядом) показывает
--- его отряд: ManagementScreen.getSingleton():addSquadToMap(Platoon) на MAP.SQUAD_HOURS, потом removeSquadFromMap.
--- Объект места: TownList (SharedKing) из Lua недостижим (docs/core/world.md), поэтому город ищется как в KMM_Traces:
--- Faction.warMgr:getNearestTown(pos) у фракций события (хозяин города, b, a, fid, MAP.EXTRA_FIDS) + проверка расстояния
--- до точки слуха (MATCH_RADIUS). Место без такой фракции (ничьи руины) не находится — пишется miss reason=no_town.
--- Только точные слухи (уровень искажения < 2, не «где-то далеко»). Ошибка вызова движка выключает только карту.
-CFG.MAP = {
-  ON              = true,
-  MAX_PLACES_DAY  = 3,       -- новых мест на карте за игровой день (уже открытые не считаются)
-  MAX_SQUADS_DAY  = 1,       -- отрядов на карте за игровой день
-  MAX_SQUADS_LIVE = 2,       -- одновременно на карте
-  SQUAD_HOURS     = 24,      -- сколько игровых часов отряд виден
-  MATCH_RADIUS    = 3000,    -- найденный город должен быть ближе стольких ед. к месту слуха
-  EXTRA_FIDS      = {},      -- доп. фракции-хозяева мест (stringID), если их нет в событии
-  SQUAD_TYPES     = { "outlaw_", "nemesis_" },
-}
-R.map = R.map or { day = -1, places = 0, squads = 0, live = {} }
-
-local function mapOff(where, err)
-  local p = h_down(R.map, "off", "KMM_Rumors.map", err)
-  local m = p and ("map failed in " .. where .. ", retry in " .. p .. " s: " .. tostring(err)) or ("map disabled until restart in " .. where .. ": " .. tostring(err))
-  log(m)
-  local okf, f = pcall(io.open, "C:/KenshiModMap/logs/debug.log", "a")
-  if okf and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " [KMM_Rumors] ", m, "\n"); f:close() end
-end
-
--- фракции, у которых искать город места: хозяин города по дирижёру, стороны события, доп. список
-local function placeFids(e)
-  local out, seen = {}, {}
-  local function add(f) if type(f) == "string" and f ~= "" and not seen[f] then seen[f] = true; out[#out + 1] = f end end
-  local C = rawget(_G, "KMM_Conductor")
-  if e.town_sid and e.town_sid ~= "" and C and C.towns then
-    local ok, list = pcall(C.towns)
-    if ok and type(list) == "table" then for _, t in ipairs(list) do if t.sid == e.town_sid then add(t.owner); break end end end
-  end
-  add(e.b); add(e.a); add(e.fid)
-  for _, f in ipairs(CFG.MAP.EXTRA_FIDS or {}) do add(f) end
-  return out
-end
-
--- ближайший к (x,z) город фракций события в пределах MATCH_RADIUS: TownBase, fid, расстояние
-local function findPlace(e, x, z)
-  local best, bfid, bd
-  for _, fid in ipairs(placeFids(e)) do
-    local ok, t = pcall(function()
-      local f = getGameWorld().factionMgr:getFactionByStringID(fid)
-      return f and f.warMgr and f.warMgr:getNearestTown({ x = x, y = 0, z = z })
-    end)
-    if ok and t then
-      local okP, tx, tz = pcall(function() return vec(t:getPosition()) end)
-      if okP and tx then
-        local d = math.sqrt((tx - x) ^ 2 + (tz - z) ^ 2)
-        if d <= CFG.MAP.MATCH_RADIUS and (not bd or d < bd) then best, bfid, bd = t, fid, d end
-      end
-    end
-  end
-  return best, bfid, bd
-end
-
-local function mapPlace(e)
-  local x, z = e.x, e.z
-  if not (x and z) then x, z = townXZ(e.town_sid) end
-  if not x then log("map place miss event=" .. tostring(e.id) .. " type=" .. tostring(e.type) .. " reason=no_xz"); return end
-  local t, fid, d = findPlace(e, x, z)
-  if not t then log(string.format("map place miss event=%s type=%s reason=no_town xz=%.0f,%.0f", tostring(e.id), tostring(e.type), x, z)); return end
-  local name = townKey(t)
-  if t:isDiscovered() then log(string.format("map place known event=%s type=%s place=%s", tostring(e.id), tostring(e.type), name)); return end
-  if R.map.places >= CFG.MAP.MAX_PLACES_DAY then log(string.format("map place limit event=%s place=%s day_n=%d", tostring(e.id), name, R.map.places)); return end
-  t:setDiscovered(true)
-  t:setRecentlyDiscovered(true)
-  R.map.places = R.map.places + 1
-  local okV, now = pcall(function() return t:isDiscovered() end)
-  log(string.format("map place %s event=%s type=%s place=%s fid=%s d=%.0f day_n=%d", (okV and now) and "ok" or "FAIL",
-    tostring(e.id), tostring(e.type), name, tostring(fid), d, R.map.places))
-end
-
-local function squadType(kind)
-  for _, p in ipairs(CFG.MAP.SQUAD_TYPES) do if kind:sub(1, #p) == p then return true end end
-  return false
-end
-
--- запись KMM_Outlaws по имени (как Nemesis.find: имя, прежнее имя, прозвища) и её живой отряд (live["o"..i].pl), если он рядом
-local function findOutlaw(name)
-  local O = rawget(_G, "KMM_Outlaws")
-  if not (O and O.wanted and O.live) then return nil end
-  local okW, list = pcall(O.wanted)
-  local okL, live = pcall(O.live)
-  if not (okW and type(list) == "table") then return nil end
-  for _, o in ipairs(list) do
-    local hit = o.n == name or (o.pg and o.pg.base == name)
-    if not hit and o.pg and o.pg.aka then for _, a in ipairs(o.pg.aka) do if a == name then hit = true; break end end end
-    if hit then return o, (okL and type(live) == "table") and live["o" .. tostring(o.i)] or nil end
-  end
-  return nil
-end
-
-local function mapSquad(e, now)
-  local kind = tostring(e.type)
-  if not squadType(kind) or (e.leader or "") == "" or e.status == "dead" or kind:find("dead", 1, true) then return end
-  local o, lv = findOutlaw(e.leader)
-  if not o then log("map squad miss event=" .. tostring(e.id) .. " name=" .. e.leader .. " reason=no_record"); return end
-  if not (lv and lv.pl) then log("map squad miss event=" .. tostring(e.id) .. " name=" .. e.leader .. " reason=not_live"); return end
-  local key = "o" .. tostring(o.i)
-  local s = R.map.live[key]
-  if s then s.untilH = now + CFG.MAP.SQUAD_HOURS; log("map squad extend name=" .. e.leader .. " hours=" .. CFG.MAP.SQUAD_HOURS); return end
-  local nlive = 0
-  for _ in pairs(R.map.live) do nlive = nlive + 1 end
-  if R.map.squads >= CFG.MAP.MAX_SQUADS_DAY or nlive >= CFG.MAP.MAX_SQUADS_LIVE then
-    log(string.format("map squad limit name=%s day_n=%d live=%d", e.leader, R.map.squads, nlive)); return
-  end
-  local MS = rawget(_G, "ManagementScreen")   -- нет класса (стенд/старый RE_Kenshi) = промах, а не самоотключение карты
-  local ms = MS and MS.getSingleton and MS.getSingleton()
-  if not ms then log("map squad miss event=" .. tostring(e.id) .. " name=" .. e.leader .. " reason=no_screen"); return end
-  ms:addSquadToMap(lv.pl)
-  R.map.live[key] = { pl = lv.pl, untilH = now + CFG.MAP.SQUAD_HOURS, name = e.leader }
-  R.map.squads = R.map.squads + 1
-  log(string.format("map squad ok event=%s type=%s name=%s hours=%d", tostring(e.id), e.type, e.leader, CFG.MAP.SQUAD_HOURS))
-end
-
--- снять отряды с истёкшим сроком (или после отката времени). Отряд, исчезнувший из KMM_Outlaws.live (ушёл/убит),
--- не трогаем: указатель мог умереть, removeSquadFromMap на нём опасен
-local function mapExpire(now)
-  for key, s in pairs(R.map.live) do
-    if now >= s.untilH or now + 12 < s.untilH - CFG.MAP.SQUAD_HOURS then
-      R.map.live[key] = nil
-      local O = rawget(_G, "KMM_Outlaws")
-      local okL, live = pcall(function() return O and O.live and O.live() end)
-      local lv = okL and type(live) == "table" and live[key]
-      if lv and lv.pl == s.pl then
-        local ok, err = pcall(function() rawget(_G, "ManagementScreen").getSingleton():removeSquadFromMap(s.pl) end)
-        log("map squad off name=" .. tostring(s.name) .. " remove=" .. (ok and "ok" or tostring(err)))
-        if not ok then mapOff("expire", err); return end
-      else
-        log("map squad gone name=" .. tostring(s.name))
-      end
-    end
-  end
-end
-
--- слух реально сказан: место -> карта, разыскиваемый -> его отряд на карте
-local function mapHint(e, level, dist, now)
-  if not CFG.MAP.ON or h_live(R.map, "off", "KMM_Rumors.map") then return end
-  local d = math.floor(now / 24)
-  if d ~= R.map.day then R.map.day, R.map.places, R.map.squads = d, 0, 0 end
-  if level >= 2 or (dist and dist > CFG.FAR_DISTANCE) then log("map skip event=" .. tostring(e.id) .. " reason=vague level=" .. level); return end
-  local ok, err = pcall(mapPlace, e)
-  if not ok then mapOff("place", err); return end
-  ok, err = pcall(mapSquad, e, now)
-  if not ok then mapOff("squad", err) else h_done("KMM_Rumors.map") end
-end
-
 ----------------------------------------------------------------------- V2 ГЛОБАЛЬНАЯ ПАМЯТЬ РАССКАЗАННОГО
 -- R.told хранит ключи "id|town" (формат сейва прежний); рассказанным считается событие с ЛЮБЫМ ключом своего id —
 -- одно событие не пересказывают в каждом новом городе. Индекс строится заново на каждой проверке (тесты и загрузка меняют R.told целиком).
@@ -1205,7 +1052,6 @@ local function tryTell()
         if okSay then
           if fkey then R.forms[fkey] = dayNow end   -- B1: форма прозвучала — год не повторять
           journalAdd(e.id, who, cleanName(tkey, nil), text, dayI)   -- V3: услышанное остаётся в журнале
-          mapHint(e, level, dist, now)   -- R2: наводка на карте (своя защита, ошибка выключает только карту)
         end
         told = told + 1
         if told >= CFG.MAX_PER_CHECK then break end
@@ -1296,15 +1142,11 @@ local function onTick()
   pcall(applyOverrides)
   local h = gameHours()
   if h and R.lastHours and h + 12 < R.lastHours then   -- время пошло назад: новая игра / другой мир
-    resetWorld(); R.map.day = -1
+    resetWorld()
     log(string.format("game time went back (%.1f < %.1f h) — told list reset", h, R.lastHours))
   end
   if h then R.lastHours = h end
   if R.disabled then return end
-  if next(R.map.live) and not R.map.off and h then   -- R2: снять с карты отряды с истёкшим сроком
-    local okE, errE = pcall(mapExpire, h)
-    if not okE then mapOff("expire", errE) end
-  end
   local ok, err = pcall(function()
     if not readConductor() then readChronicle() end
     local d = h and math.floor(h / 24)
@@ -1450,14 +1292,12 @@ end
 R.status = function()
   local n = 0
   for _ in pairs(toldIndex()) do n = n + 1 end
-  return string.format("events=%d told=%d towns=%d map_places=%d map_squads=%d map_off=%s", #R.order, n, (function() local k = 0 for _ in pairs(TOWNS) do k = k + 1 end return k end)(),
-    R.map.places, R.map.squads, tostring(R.map.off == true))
+  return string.format("events=%d told=%d towns=%d", #R.order, n, (function() local k = 0 for _ in pairs(TOWNS) do k = k + 1 end return k end)())
 end
 R.CFG = CFG
 
 R.news = { townXZ = townXZ, eventXZ = eventXZ, delay = newsDelay, heralds = scanHeralds }
-R.mapfn = { hint = mapHint, expire = mapExpire, find = findPlace, outlaw = findOutlaw }   -- R2: офлайн-тест
 R.fn = { tellable = tellable, compose = compose, small = smallLines, told = toldIndex, journal = journalFlush, vislog = visLog }   -- B1: офлайн-тест
 R.T = T   -- тексты (только читать; офлайн-тест форм)
-log("loaded v1: chronicle=" .. CFG.CHRONICLE_PATH .. " news_speed=" .. CFG.NEWS_SPEED .. " max_days=" .. CFG.NEWS_MAX_DAYS .. " lang=" .. CFG.LANG .. " map=" .. tostring(CFG.MAP.ON) .. " map_places_day=" .. CFG.MAP.MAX_PLACES_DAY ..
+log("loaded v1: chronicle=" .. CFG.CHRONICLE_PATH .. " news_speed=" .. CFG.NEWS_SPEED .. " max_days=" .. CFG.NEWS_MAX_DAYS .. " lang=" .. CFG.LANG .. 
   " town_window_h=" .. CFG.TOWN_COOLDOWN_HOURS .. " per_town=" .. CFG.MAX_PER_TOWN .. " journal=" .. tostring(CFG.JOURNAL_ON) .. " smalltalk=" .. tostring(CFG.SMALLTALK_ON))

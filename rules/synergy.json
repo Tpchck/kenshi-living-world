@@ -1,5 +1,5 @@
 {
- "_doc": "Data-only links between vanilla mechanics (tools/streams/synergy.py, applied at the end of the fix stream). Each part has its own switch. revenge: a named boss leading a spawned squad gets a 'not alive (player)' world state and a revenge campaign for his faction (copy of the vanilla revenge campaign values, listed in the faction campaigns). ladder: loss trigger to a bigger follow-up campaign, victory trigger to the faction's tribute visit if it has one. importance: unique leaders with faction importance 0 or unset get the set value (never lowered, 100 untouched). reactions: ordinary NPCs react on sight to the world state (hostile for the victim faction, grateful or wary for its enemies). loot: a boss without blueprints carries the blueprint-only research that unlocks his own armour or weapons (highest level first), never one another character already carries, never one that unlocks a RELIC-tier model.",
+ "_doc": "Data-only links between vanilla mechanics (tools/streams/synergy.py, applied at the end of the fix stream). Each part has its own switch. revenge: a named boss leading a spawned squad gets a 'not alive (player)' world state and a revenge campaign for his faction (copy of the vanilla revenge campaign values, listed in the faction campaigns). ladder: loss trigger to a bigger follow-up campaign, victory trigger to the faction's tribute visit if it has one. importance: unique leaders with faction importance 0 or unset get the set value (never lowered, 100 untouched). reactions: ordinary NPCs react on sight to the world state (hostile for the victim faction, grateful or wary for its enemies). loot: a boss without blueprints carries the blueprint-only research that unlocks his own armour or weapons (highest level first), never one another character already carries, never one that unlocks a RELIC-tier model. posters: a boss with a bounty and no WANTED poster gets one in the vanilla format, sold by the poster list of a paying faction (lists maps faction name -> vendor list, * = the rest) and allowed on poster boards.",
  "enabled": true,
  "revenge": {
   "enabled": true,
@@ -66,5 +66,27 @@
   "skip_tiers": [
    "RELIC"
   ]
+ },
+ "posters": {
+  "enabled": true,
+  "template": "WANTED: Big Bo",
+  "board_min_posters": 20,
+  "lists": {
+   "United Cities": "Wanted posters: UC Traders Guild",
+   "Traders Guild": "Wanted posters: UC Traders Guild",
+   "The Holy Nation": "Wanted posters: Holy Nation",
+   "Shek Kingdom": "wanted posters shek",
+   "*": "Wanted posters: Misc"
+  },
+  "races": [
+   "Greenlander",
+   "Scorchlander",
+   "Shek",
+   "Hive",
+   "Skeleton",
+   "Cannibal",
+   "Fishman"
+  ],
+  "skip_name_rx": "secondary|copy|\\btest\\b"
  }
 }

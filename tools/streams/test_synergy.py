@@ -150,6 +150,13 @@ def checks():
         per_f[listed[c.sid][0]] = per_f.get(listed[c.sid][0], 0) + 1
     check(all(n <= R["revenge"]["max_per_faction"] for n in per_f.values()), "per-faction cap exceeded")
 
+    posters = [it for it in new if it.type_name == "ITEM"]
+    sold = {r.target for it in chg if it.type_name == "VENDOR_LIST" for r in it.refs["items"]}
+    check(posters, "no posters")
+    for it in posters:
+        d = it.values.get("description", "")
+        check(it.name.startswith("WANTED: ") and synergy._plain(it.name) and all(synergy._plain(x) for x in d.split(chr(10)) if x)
+              and "REWARD: c." in d and it.sid in sold, f"{it.name!r} poster text or shelf")
     import arms_audit
     tier = {k: p.get("t1") for k, p in arms_audit.plan(ctx)["plan"].items()}
     relic_rs = {r.sid for r in ctx.all("RESEARCH") for cat, refs in r.refs.items() if cat.startswith("enable")
@@ -178,6 +185,12 @@ def checks():
             check(not it.values and set(it.refs) == {"dialogs"} and it.sid not in diplo_pk, f"{it.sid} package delta")
             n = len(it.refs["dialogs"])
             check(n <= R["reactions"]["max_dialogs_per_package"], f"{it.sid} package cap")
+        elif it.type_name == "VENDOR_LIST":
+            check(not it.values and set(it.refs) == {"items"} and (old_it.name or "").lower().startswith("wanted posters")
+                  and all(items.get(r.target) in posters for r in it.refs["items"]), f"{it.sid} poster list delta")
+        elif it.type_name == "BUILDING":
+            check(not it.values and set(it.refs) == {"limit inventory"} and all(items.get(r.target) in posters for r in it.refs["limit inventory"]),
+                  f"{it.sid} board delta")
         else:
             check(False, f"{it.sid} unexpected changed type {it.type_name}")
     check(any(i.type_name == "CHARACTER" and i.values for i in chg), "no importance changes")
@@ -221,6 +234,10 @@ def checks():
     off["loot"]["enabled"] = False
     _, m = run(ctx, off)
     check(not [i for i in m.items if i.type_name == "CHARACTER" and i.refs.get("blueprints")], "loot off still adds blueprints")
+    off = copy.deepcopy(R)
+    off["posters"]["enabled"] = False
+    _, m = run(ctx, off)
+    check(not [i for i in m.items if i.type_name in ("ITEM", "VENDOR_LIST", "BUILDING")], "posters off still writes posters")
     off = copy.deepcopy(R)
     off["enabled"] = False
     _, m = run(ctx, off)
