@@ -504,6 +504,8 @@ if rawget(_G, "Events") and Events.on and not M._hooked then
     local now = os.clock()
     if now - LASTCLK < 5 then return end
     LASTCLK = now
+    local GVm = rawget(_G, "KMM_Gov"); if GVm and GVm.mark then GVm.mark("siege") end 
     M._tick()
+    if GVm and GVm.mark then GVm.mark("-") end
   end))
 end

@@ -73,7 +73,7 @@ if KC.CFG and KC.CFG.params then
   Events.on("GameWorld::charsUpdate", guarded("tick", function(...) if _G.KMM_Gov then return KMM_Gov.run("conductor", KC.on_tick, ...) else return KC.on_tick(...) end end))
   Events.on("PlayerInterface::serialise", guarded("save", KC.PST.on_serialise))
   Events.on("PlayerInterface::loadFromSerialise", guarded("load", KC.PST.on_load))
-  Events.on("Character::_NV_hitByMeleeAttack", guarded("hit_hook", KC.on_hit))
+  Events.on("Character::_NV_hitByMeleeAttack", guarded("hit_hook", function(...) local GVm = rawget(_G, "KMM_Gov"); if GVm and GVm.mark then GVm.mark("hit_hook") end KC.on_hit(...); if GVm and GVm.mark then GVm.mark("-") end end))
   pcall(Events.on, "Faction::destroyPlatoon", guarded("coresync_hook", KC.GL.cs_on_destroy))   -- S2: подсказка сверке силы (нет колбэка - живём без неё)
   KC.log(string.format("v1 loaded: %d factions, %d town/leader pairs, gear tiers %s", KC.count(KC.CFG.factions), #(KC.CFG.towns or {}), KC.TIERS and "yes" or "no"))
 else
