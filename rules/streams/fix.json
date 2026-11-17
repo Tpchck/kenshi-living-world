@@ -46,6 +46,122 @@
   "armour_grade": 0,
   "malnourished": true
  },
+ "test_start":{
+  "_doc": "Тестовый старт (плейтест 2026-11-17): там же, где Castaway; все навыки 120; броня RELIC во всех слотах (набор Iron Warrior Unyielding Terminator + лайнер Terminator; пояс, плащ, очки, рюкзак — лучшие в своём слоте), качество брони 5 (как у Lord Ohta); двуручный Deathwatch - Relic Chainsaw Sword качества Meitou (мастер Cross); протезы Soul Tube Overlord на все 4 конечности, качество 100. sids постоянные (не сдвигают sid KMM_Fix сейва кампании).",
+  "enabled": true,
+  "name": "Relic Test",
+  "description": "Test start: all skills 120, full relic armour, a relic two-handed chainsword, top prosthetics on every limb. Same spot as Castaway.",
+  "difficulty": "Test",
+  "style": "Test",
+  "force_pos": [
+   57024,
+   -52416
+  ],
+  "money": 0,
+  "stat_value": 120,
+  "char_template": [
+   "CHARACTER",
+   "Naked dude",
+   null
+  ],
+  "char_name": "Relic Tester",
+  "stats_template": [
+   "STATS",
+   "hire medic",
+   null
+  ],
+  "clothing": [
+   [
+    "ARMOUR",
+    null,
+    "116-TEXT TEXTURE.mod"
+   ],
+   [
+    "ARMOUR",
+    null,
+    "117-TEXT TEXTURE.mod"
+   ],
+   [
+    "ARMOUR",
+    null,
+    "120-TEXT TEXTURE.mod"
+   ],
+   [
+    "ARMOUR",
+    null,
+    "131-TEXT TEXTURE.mod"
+   ],
+   [
+    "ARMOUR",
+    null,
+    "2748-TEXT TEXTURE.mod"
+   ],
+   [
+    "ARMOUR",
+    null,
+    "972-TEXT TEXTURE.mod"
+   ],
+   [
+    "ARMOUR",
+    null,
+    "48-HTT_Cloaks.mod"
+   ],
+   [
+    "ARMOUR",
+    null,
+    "9-KMM_Wardrobe.mod"
+   ]
+  ],
+  "weapons": [
+   [
+    "WEAPON",
+    null,
+    "457-TEXT TEXTURE.mod"
+   ]
+  ],
+  "weapon_slot": 1,
+  "weapon_level": [
+   "WEAPON_MANUFACTURER",
+   null,
+   "52288-rebirth.mod"
+  ],
+  "backpack": [
+   "CONTAINER",
+   null,
+   "437-TEXT TEXTURE.mod"
+  ],
+  "robot_limbs": [
+   [
+    "LIMB_REPLACEMENT",
+    null,
+    "5008383-Soulbody.mod"
+   ],
+   [
+    "LIMB_REPLACEMENT",
+    null,
+    "5008385-Soulbody.mod"
+   ],
+   [
+    "LIMB_REPLACEMENT",
+    null,
+    "5008386-Soulbody.mod"
+   ],
+   [
+    "LIMB_REPLACEMENT",
+    null,
+    "5008387-Soulbody.mod"
+   ]
+  ],
+  "limb_quality": 100,
+  "armour_grade": 5,
+  "malnourished": false,
+  "sids": {
+   "stats": "790001-KMM_Fix.mod",
+   "char": "790002-KMM_Fix.mod",
+   "squad": "790003-KMM_Fix.mod",
+   "start": "790004-KMM_Fix.mod"
+  }
+ },
  "crystal": {
   "_doc": "Численность отрядов кристальных фракций x squad_factor (мин. 1). Редкость гнёзд/спавнов — поток relics (crystal_spawns): поля BIOME_GROUP принадлежат ему.",
   "name_rx": "crystal",

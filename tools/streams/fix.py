@@ -101,21 +101,26 @@ def build(ctx, s, rules):
         return ctx.find(tname, name, sid if sid and not name else None)
 
     def make_start(T):   # один персонаж, свой отряд, город или точка force_pos; возвращает sid NEW_GAME_STARTOFF
+        SD = T.get("sids") or {}   # постоянные sid (второй старт): не сдвигают порядковые sid остальных новых записей KMM_Fix
         st_t = get(T["stats_template"])
-        stats = s.new("STATS", T["char_name"] + " stats", values={k: F32(T["stat_value"]) for k, v in st_t.values.items() if isinstance(v, float)})
+        stats = s.new("STATS", T["char_name"] + " stats", values={k: F32(T["stat_value"]) for k, v in st_t.values.items() if isinstance(v, float)},
+                      sid=SD.get("stats"))
         tpl = get(T["char_template"])
         refs = {"stats": [Ref(stats.sid, 0, 0, 0)], "clothing": [Ref(get(x).sid, 1, 100, 0) for x in T.get("clothing", [])]}
-        refs["weapons"] = [Ref(get(x).sid, 1, 0, 0) for x in T.get("weapons", [])]
+        # weapons: val0 количество, val1 слот (0 пояс, 1 спина), val2 абсолютный шанс (0 = оружия не будет)
+        refs["weapons"] = [Ref(get(x).sid, 1, int(T.get("weapon_slot", 0)), 100) for x in T.get("weapons", [])]
+        if T.get("robot_limbs"):   # robot limbs: val0 качество, val1 относительный шанс; без «своей конечности» в списке — протез всегда
+            refs["robot limbs"] = [Ref(get(x).sid, int(T.get("limb_quality", 100)), 100, 0) for x in T["robot_limbs"]]
         if T.get("weapon_level"):
-            refs["weapon level"] = [Ref(get(T["weapon_level"]).sid, 0, 0, 0)]
+            refs["weapon level"] = [Ref(get(T["weapon_level"]).sid, 100, 0, 0)]   # val0 — относительный шанс
         if T.get("backpack"):
             refs["backpack"] = [Ref(get(T["backpack"]).sid, 1, 100, 0)]
         vals = dict(tpl.values)
         vals.update({"armour grade": int(T.get("armour_grade", 0)), "armour upgrade chance": 0, "stats randomise": 0, "unique": False, "named": True})
-        ch = s.new("CHARACTER", T["char_name"], values=vals, refs=refs)
+        ch = s.new("CHARACTER", T["char_name"], values=vals, refs=refs, sid=SD.get("char"))
         sq_t = ctx.M["46039-rebirth.mod"]   # отряд старта Rock Bottom — значения отряда игрока
         sq = s.new("SQUAD_TEMPLATE", "start- " + T["char_name"], values=dict(sq_t.values, **{"malnourished": bool(T.get("malnourished", False))}),
-                   refs={"leader": [Ref(ch.sid, 1, 0, 0)]})
+                   refs={"leader": [Ref(ch.sid, 1, 0, 0)]}, sid=SD.get("squad"))
         so_t = next(i for i in ctx.M.values() if i.type_name == "NEW_GAME_STARTOFF" and i.name == "Rock Bottom")
         sv = dict(so_t.values, **{"force start pos": False, "money": int(T["money"]), "description": T["description"],
                                   "difficulty": T.get("difficulty", "Test"), "style": T.get("style", "Test"), "REMOVED": False})
@@ -124,10 +129,10 @@ def build(ctx, s, rules):
             sv.update({"force start pos": True, "start pos X": int(T["force_pos"][0]), "start pos Z": int(T["force_pos"][1])})
         else:
             srefs["town"] = [Ref(get(T["town"]).sid, 0, 0, 0)]
-        return s.new("NEW_GAME_STARTOFF", T["name"], values=sv, refs=srefs).sid
+        return s.new("NEW_GAME_STARTOFF", T["name"], values=sv, refs=srefs, sid=SD.get("start")).sid
 
-    # --- старт владельца (rules/streams/fix.json survival_start); прочие NEW_GAME_STARTOFF скрыты флагом REMOVED ---
-    mine = [make_start(T) for T in (rules.get("survival_start") or {},) if T.get("enabled")]
+    # --- старты владельца (rules/streams/fix.json survival_start, test_start); прочие NEW_GAME_STARTOFF скрыты флагом REMOVED ---
+    mine = [make_start(T) for T in (rules.get("survival_start") or {}, rules.get("test_start") or {}) if T.get("enabled")]
     if mine:
         for it in list(ctx.M.values()):
             if it.type_name == "NEW_GAME_STARTOFF" and it.sid not in mine and it.values.get("REMOVED") is not True:
