@@ -249,6 +249,16 @@ def guard(ctx):
             r = by.get(sid)
             if r is not None and not in_world(r[4]) and not r[4].get("shop"):
                 errs.append(f"СНАРЯЖЕНИЕ: «{r[3]}» {sid} снято с продажи (списки {sorted(set(names))[:3]}) и больше нигде в мире не встречается")
+    # a shop list with "weapon manufacturers" and no live "weapons" hangs the game when its town loads (playtest 2026-11-17);
+    # no vanilla or mod shop has one, so any such list on a squad or character is a build error
+    M = ctx.M
+    for it in ctx.all("SQUAD_TEMPLATE") + ctx.all("CHARACTER"):
+        for r in it.refs.get("vendors", []):
+            v = M.get(r.target)
+            if v is None or v.type_name != "VENDOR_LIST" or not v.refs.get("weapon manufacturers"):
+                continue
+            if not any(w.target in M and w.v0 > 0 for w in v.refs.get("weapons", [])):
+                errs.append(f"ЛАВКА: «{it.name}» продаёт из «{v.name}» {v.sid}: есть weapon manufacturers, нет оружия (зависание при загрузке города)")
     return errs
 
 

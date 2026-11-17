@@ -1094,14 +1094,7 @@
    "worth_item_guess": 500,
    "chron_type_day": 2
   },
-  "runtime_off": {
-   "fates": true,
-   "herds": true,
-   "nemesis": true,
-   "ore": true,
-   "recruitrace": true,
-   "rumors": true
-  }
+  "runtime_off": {}
  },
  "player_faction": "204-gamedata.base",
  "factions": {

@@ -12,5 +12,5 @@
  "links2": true,
  "traces": true,
  "self": true,
- "runtime_off": ["fates", "herds", "nemesis", "ore", "recruitrace", "rumors"]
+ "runtime_off": []
 }

@@ -27,6 +27,10 @@ REG = os.path.join(ROOT, "rules", "elite_trophy_sids.json")   # source list sid 
 REG_BASE = 700000   # copy sids start here, far above the stream's own sequential numbers
 TOP = os.path.join(ROOT, "build", "elite_trophy_top.json")   # all top-tier sids of this build (stock table, guard)
 CATS = ("clothing", "weapons")
+# a manufacturer category only modifies the goods of its stock category; it is not stock itself. A copy whose stock
+# category is gone loses the manufacturers too: the engine rolled shop goods from "weapon manufacturers" with an empty
+# "weapons" and hung the new game when the town loaded (playtest 2026-11-17, Scraphouse / shop heavy weapons).
+MODIFIERS = {"weapon manufacturers": "weapons", "crossbow manufacturers": "crossbows"}
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import kmod  # noqa: E402
 from kmod import Ref  # noqa: E402
@@ -110,7 +114,7 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
     def left(v):   # entries of every category that stay in the list
         if v not in M or M[v].type_name != "VENDOR_LIST":
             return 0
-        return sum(len(cur_refs(ctx, s, v, c)) for c in cats_of(v)) - sum(len(x) for x in cand.get(v, {}).values())
+        return sum(len(cur_refs(ctx, s, v, c)) for c in cats_of(v) if c not in MODIFIERS) - sum(len(x) for x in cand.get(v, {}).values())
 
     owners = collections.defaultdict(list)
     for v, us in use.items():
@@ -135,8 +139,12 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
             refs[cat] = [Ref(r.target, r.v0, r.v1, r.v2) for r in cur_refs(ctx, s, v, cat) if r.target not in gone]
         for cat, ts in drop.items():
             rep["refs_removed:" + cat] += len(ts)
-        empty = not any(refs.values())
-        out[v] = {"refs": None if empty else refs, "drop": drop, "squads": use[v]}
+        for mod_cat, stock in MODIFIERS.items():
+            if refs.get(mod_cat) and not any(r.v0 > 0 for r in refs.get(stock, [])):
+                refs[mod_cat] = []
+                rep["modifiers_dropped"] += 1
+        empty = not any(r.v0 > 0 for c, rs in refs.items() if c not in MODIFIERS for r in rs)
+        out[v] = {"refs": None if empty else refs, "drop": drop, "squads": use[v], "stripped": refs}
         rep["lists_emptied" if empty else "lists_copied"] += 1
         rep["lists_shared_with_loot" if v in loot else "lists_shop_only"] += 1
     rep["squads_repointed"] = len({q for d in out.values() for q, _ in d["squads"] if M[q].type_name == "SQUAD_TEMPLATE"})
@@ -188,6 +196,8 @@ def apply(ctx, s):
                     nums.append(n)
                     reg["sids"][v] = f"{n}-KMM_Fix.mod"
                 clone = s.new("VENDOR_LIST", name + " (shop)", refs=d["refs"], template=v, sid=reg["sids"][v])
+            elif v in reg["sids"]:   # a registered copy that came out empty stays as a record (sid kept for the save), unused
+                s.new("VENDOR_LIST", name + " (shop)", refs=d["stripped"], template=v, sid=reg["sids"][v])
             for q, r in d["squads"]:   # an emptied list is simply taken away from the trader, no empty copy
                 s.change(q, del_refs={"vendors": [v]},
                          set_refs={"vendors": [Ref(clone.sid, r.v0, r.v1, r.v2)]} if clone is not None else None)
