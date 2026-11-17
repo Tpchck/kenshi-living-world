@@ -1154,5 +1154,167 @@
     ]
    }
   ]
+ },
+ "expeditions": {
+  "_doc": "EXPEDITIONS (2026-11-17, playtest: others must also prepare and go into the deadliest regions). The big factions send strong parties into the relic regions. Vanilla levers only: a new SQUAD_TEMPLATE of an existing faction in BIOME_GROUP 'homeless spawns', the vanilla looting patrol package, the faction leader's world state as the condition (a faction that lost its leader stops sending parties). share = weight of one party as a share of the region's total spawn weight. New records are created last in the stream; never reorder parties, add new ones at the end. Off: enabled=false (already spawned parties stay in the save).",
+  "enabled": true,
+  "share": 0.03,
+  "ai": [
+   [
+    "AI_PACKAGE",
+    "Patrol map (short range) LOOTING",
+    "5201-gamedata.base"
+   ]
+  ],
+  "squad_template": [
+   "SQUAD_TEMPLATE",
+   "Tech Hunters Ruins",
+   "56003-Dialogue.mod"
+  ],
+  "parties": [
+   {
+    "name": "Tech Hunter Deep Expedition",
+    "faction": [
+     "FACTION",
+     "Tech Hunters",
+     "1233-gamedata.base"
+    ],
+    "world_state": null,
+    "leader": {
+     "sid": "98560-rebirth.mod",
+     "new": "Expedition Master",
+     "combat stats": 80,
+     "ranged stats": 60,
+     "armour grade": 3
+    },
+    "members": [
+     {
+      "sid": "98560-rebirth.mod",
+      "new": "Tech Hunter Pathfinder",
+      "combat stats": 68,
+      "ranged stats": 55,
+      "armour grade": 3,
+      "n": [
+       5,
+       7
+      ]
+     }
+    ],
+    "biomes": [
+     "Ashlands",
+     "Deadlands",
+     "The Black Desert",
+     "Sonorous Dark",
+     "Iron Valleys",
+     "Obedience",
+     "Forbidden Isle",
+     "The Crater",
+     "Venge"
+    ]
+   },
+   {
+    "name": "Imperial Relic Detachment",
+    "faction": [
+     "FACTION",
+     "United Cities",
+     "defaultEmpireFactionSID"
+    ],
+    "world_state": [
+     "59583-Dialogue.mod",
+     1
+    ],
+    "leader": {
+     "sid": "59429-rebirth.mod"
+    },
+    "members": [
+     {
+      "sid": "2161-gamedata.base",
+      "n": [
+       1,
+       1
+      ]
+     },
+     {
+      "sid": "54293-rebirth.mod",
+      "n": [
+       4,
+       6
+      ]
+     }
+    ],
+    "biomes": [
+     "Venge",
+     "Sonorous Dark",
+     "Ashlands"
+    ]
+   },
+   {
+    "name": "Inquisition Purge",
+    "faction": [
+     "FACTION",
+     "The Holy Nation",
+     "1083-gamedata.base"
+    ],
+    "world_state": [
+     "57392-rebirth.mod",
+     1
+    ],
+    "leader": {
+     "sid": "18882-rebirth.mod"
+    },
+    "members": [
+     {
+      "sid": "1411-gamedata.base",
+      "n": [
+       4,
+       6
+      ]
+     }
+    ],
+    "biomes": [
+     "Obedience",
+     "Floodlands",
+     "Deadlands",
+     "Iron Valleys"
+    ]
+   },
+   {
+    "name": "Shek Trial Band",
+    "faction": [
+     "FACTION",
+     "Shek Kingdom",
+     "11624-Dialogue (10).mod"
+    ],
+    "world_state": [
+     "1532623-__world reactions.mod",
+     1
+    ],
+    "leader": {
+     "sid": "14862-Dialogue.mod",
+     "new": "Shek Trial Champion",
+     "combat stats": 82,
+     "armour grade": 3
+    },
+    "members": [
+     {
+      "sid": "14862-Dialogue.mod",
+      "new": "Shek Trial Veteran",
+      "combat stats": 68,
+      "armour grade": 3,
+      "n": [
+       4,
+       6
+      ]
+     }
+    ],
+    "biomes": [
+     "Arach",
+     "Spider Plains",
+     "The Crater",
+     "Ashlands",
+     "Stobe's Gamble"
+    ]
+   }
+  ]
  }
 }

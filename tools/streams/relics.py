@@ -334,6 +334,8 @@ def build(ctx, s, rules):
     # --- A1 ОРДЕНА КОСМОДЕСАНТА (2026-11-15): лагеря Mark-X сняты, ордена — фракции с иерархией и бродячими отрядами в своём опасном регионе.
     # Последним проходом: веса орденов не трогают ни баланс, ни бюджет WH (их масса мала, отчёт astartes_*).
     _astartes_chapters(ctx, s, rules.get("astartes_chapters") or {})
+    # --- EXPEDITIONS (2026-11-17): strong parties of the big factions in the relic regions. Must stay the last pass (new records at the end).
+    _expeditions(ctx, s, rules.get("expeditions") or {})
 
 
 def _astartes_chapters(ctx, s, AC):
@@ -680,3 +682,48 @@ def _rival_danger(ctx, s, RD, relic_biomes, fb_ref, fb, vanilla_mods):
                 s.report["rival_danger_entries_set"] += 1
         s.report["rival_danger_biomes"] += 1
         s.report["rival_danger_upscaled_biomes"] += Q > 1
+
+
+def _expeditions(ctx, s, EX):
+    """EXPEDITIONS (2026-11-17). The big factions send strong parties into the relic regions (rules: expeditions).
+    Vanilla levers only: a new SQUAD_TEMPLATE of an existing faction in BIOME_GROUP "homeless spawns", the vanilla looting
+    patrol package, the faction leader's WORLD_EVENT_STATE as the spawn condition. Stronger members are clones of an existing
+    character of the faction with higher "combat stats"; the outfit comes from the source character.
+    Weight of a party = share of the region's live spawn weight (at least 1). Runs after the balance, budget and chapter passes."""
+    if not EX.get("enabled"):
+        return
+    MAXI, cat = 2147483647, "homeless spawns"
+    ai = [Ref(ctx.find(*a).sid) for a in EX["ai"]]
+    base = ctx.find(*EX["squad_template"])
+    made = {}
+
+    def char(spec):
+        src = ctx.find("CHARACTER", None, spec["sid"])
+        if "new" not in spec:
+            return src.sid
+        if spec["new"] not in made:
+            vals = {k: v for k, v in spec.items() if k not in ("new", "sid", "n")}
+            made[spec["new"]] = s.new("CHARACTER", spec["new"], template=src.sid, values=vals).sid
+            s.report["expedition_characters_new"] += 1
+        return made[spec["new"]]
+
+    for p in EX["parties"]:
+        fac = ctx.find(*p["faction"])
+        q = s.new("SQUAD_TEMPLATE", p["name"], template=base.sid)
+        q.refs = {"AI packages": list(ai), "faction": [Ref(fac.sid)], "leader": [Ref(char(p["leader"]), 1, 0, 0)],
+                  "squad": [Ref(char(m), int(m["n"][0]), int(m["n"][1]), 0) for m in p["members"]]}
+        if p.get("world_state"):
+            ws = ctx.find("WORLD_EVENT_STATE", None, p["world_state"][0])
+            q.refs["world state"] = [Ref(ws.sid, int(p["world_state"][1]), 0, 0)]
+        s.report["expedition_squads_new"] += 1
+        for biome in p["biomes"]:
+            b = ctx.find("BIOME_GROUP", biome)
+            own = s.mb.items.get(b.sid)
+            rm = {r.target: r for r in b.refs.get(cat, [])}
+            for r in (own.refs.get(cat, []) if own else []):
+                rm[r.target] = r
+            total = sum(r.v0 for r in rm.values() if 0 < r.v0 < MAXI)
+            w = max(1, int(round(float(EX["share"]) * total)))
+            s.add_refs(b.sid, cat, [Ref(q.sid, w, 0, 0)])
+            s.report["expedition_spawn_entries"] += 1
+            s.report[f"expedition:{p['name']} @ {biome} w{w}/{total}"] = 1

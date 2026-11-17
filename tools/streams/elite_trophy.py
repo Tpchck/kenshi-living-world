@@ -7,8 +7,9 @@ and the Fort Armory). So the source list is never edited. For every list a trade
 from and that holds top-tier items, a copy "<name> (shop)" is made without them, and the trader squads are pointed at the
 copy. Lair, ruin and loot containers keep the full list.
 An item is top-tier when its tier after the ARMS normalisation (tools/arms_audit.py plan) is in "tiers".
-An item leaves the shops only if it can be obtained elsewhere: worn or carried by a character, in a list used by a
-non-trader squad or by TOWN "loot spawn", in ARTIFACTS, or unlocked by research. "min_left" keeps the weakest top-tier
+An item leaves the shops only while the world itself still holds it (tools/gear_reach.py): worn by a character of a squad
+the world spawns, in a lair, ruin or storage list, or placed as a vanilla artifact. Craft alone does not count, such
+items stay on sale. "min_left" keeps the weakest top-tier
 items when a shop category would go empty. Blueprint categories are copied unchanged.
 Save: a trader already in the save keeps the stock it rolled; the new list applies from its next restock (not checked in game).
 
@@ -65,20 +66,8 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
             loot.update(r.target for r in refs)
     for t in ctx.all("TOWN"):
         loot.update(r.target for r in t.refs.get("loot spawn", []))
-    src = set()   # other ways to get an item
-    for c in ctx.all("CHARACTER"):
-        for k in ("clothing", "weapons", "inventory", "backpack", "crossbows"):
-            src.update(r.target for r in c.refs.get(k, []))
-    for v in loot:
-        if v in M:
-            for k in ("items",) + CATS:
-                src.update(r.target for r in M[v].refs.get(k, []))
-    for a in ctx.all("ARTIFACTS"):
-        for refs in a.refs.values():
-            src.update(r.target for r in refs)
-    for r_ in ctx.all("RESEARCH"):
-        for k in ("enable armour", "enable weapon model", "enable item", "blueprint item"):
-            src.update(r.target for r in r_.refs.get(k, []))
+    import gear_reach   # an item leaves the shops only while the world itself still holds it
+    src = {sid for sid, k in gear_reach.reach(ctx).items() if gear_reach.in_world(k)}
     min_left = int(cfg.get("min_left", 1))
     rep["shop_lists"] = len(use)
     out = {}

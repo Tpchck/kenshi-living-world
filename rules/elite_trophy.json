@@ -1,6 +1,6 @@
 {
  "_doc": "Top-tier gear leaves the shops (tools/streams/elite_trophy.py). enabled=false: nothing is changed. tiers: tiers of the ARMS scale removed from the shop copies of trader lists (source lists stay as loot). min_left: items of a category a shop keeps when everything it sells there is top-tier. Dry run: python -I -X utf8 tools/streams/elite_trophy.py",
- "enabled": false,
+ "enabled": true,
  "tiers": ["T5", "RELIC"],
  "min_left": 1
 }

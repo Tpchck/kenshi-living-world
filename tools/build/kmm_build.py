@@ -195,6 +195,9 @@ def run(write=(), install=False):
     conflicts = {key: st for key, st in touched.items() if len(set(st)) > 1}
     for (sid, field), st in sorted(conflicts.items()):
         errors.append(f"КОНФЛИКТ: {sid} «{ctx.M[sid].name if sid in ctx.M else '?'}» поле {field[2:] if field[1] == ':' else field} меняют потоки {sorted(set(st))}")
+    # снаряжение верхнего яруса остаётся в мире (rules/gear_guard.json): пороги и «снято с продажи — есть где взять»
+    import gear_reach
+    errors += gear_reach.guard(ctx)
     # бюджет происхождения (rules/budget.json): доля WH в спавнах и экзотики в выдачах гардероба
     import budget
     wrep = next((dict(rep) for name, mod, m, rep, pre in built if name == "wardrobe"), {})

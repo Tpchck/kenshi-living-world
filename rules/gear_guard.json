@@ -1,0 +1,26 @@
+{
+ "_doc": "Build check for top-tier gear (tools/gear_reach.py guard, called from tools/build/kmm_build.py). The build fails when the number of T5 or RELIC models that the world itself holds (worn by spawned squads, lair and ruin lists, vanilla artifacts), or the number of character outfit entries that carry them, falls below a floor, or when a model taken off the shelves is left with no source. Floors are about 90% of the values measured on 2026-11-17; the per-build world seed moves the counts by a few units.",
+ "enabled": true,
+ "tiers": [
+  "T5",
+  "RELIC"
+ ],
+ "floors": {
+  "RELIC ARMOUR": {
+   "models_in_world": 184,
+   "worn_refs": 980
+  },
+  "RELIC WEAPON": {
+   "models_in_world": 26,
+   "worn_refs": 74
+  },
+  "T5 ARMOUR": {
+   "models_in_world": 89,
+   "worn_refs": 1416
+  },
+  "T5 WEAPON": {
+   "models_in_world": 77,
+   "worn_refs": 1097
+  }
+ }
+}
