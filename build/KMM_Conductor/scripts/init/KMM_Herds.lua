@@ -6,15 +6,14 @@
 -- Данные: herds.json (tools/conductor/gen_herds.py). Всё под pcall; ошибка -> модуль выключается до перезапуска, одна строка в logs/herds.log.
 -- Ограничение: Traces.request целится в ГОРОД (to_fid = фракция-владелец ближайшего города), не в произвольную точку; к точкам-руинам/нейтральным
 -- владениям цели нет, стадо просто появляется с нужной стороны (from_x/from_z) и идёт по своему ИИ патруля.
--- R4 (2026-11-15): хищники по следу стада — сначала ЗАПАХ ЯДРА. Игрок у точки следа -> KMM_Predators.smell(SMELLMSG_CORPSE, туша за стадом)
--- в зоне точки: ванильные хищники биома (HUNTING_BLOODSMELL) приходят сами. Через smell_check_s сравниваем getGeneralSmellLevel зоны:
--- вырос -> «smell took», свой спавн не нужен; не вырос / API запаха нет -> свой спавн через Traces как фолбэк (маркер в herds.log).
--- Стада и охотники остаются своим спавном: маршрута миграции у ванильных биомных спавнов нет.
+-- Хищники за стадом — только весть в хронике (herd_pred), своего спавна стай нет: механика хищников снята (16.11),
+-- хищников региона даёт ванильный биомный спавн модов.
+-- Стада и охотники — свой спавн: маршрута миграции у ванильных биомных спавнов нет.
 local LOG = "C:/KenshiModMap/logs/herds.log"
 local DATA = "C:/KenshiModMap/build/KMM_Conductor/herds.json"
 
-local H = { disabled = false, D = nil, last = -1e9, stats = { days = 0, ev = 0, glut = 0, req = 0, smell = 0, smell_took = 0, smell_fb = 0 },
-            towns = nil, towns_day = nil, pend = {} }   -- pend: рантайм {[id стада] = {t, l0, x, z}} — запах поставлен, ждём проверки
+local H = { disabled = false, D = nil, last = -1e9, stats = { days = 0, ev = 0, glut = 0, req = 0 },
+            towns = nil, towns_day = nil }
 
 local function log(msg)
   pcall(function() local f = io.open(LOG, "a"); if f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " [KMM_Herds] ", tostring(msg), "\n"); f:close() end end)
@@ -49,7 +48,7 @@ local function fail(where, err)
 end
 
 H.P_DEF = { cycle_days = 30, stay = 0.4, pred_delay = 4, hunt_delay = 9, near_r = 45000, max_live = 3, live_days = 1.0, cooldown_days = 3.0,
-            global_cd_days = 0.5, tick_sec = 25, aim_town = true, smell_first = false, smell_check_s = 60, smell_eps = 0.0001, herd_size = { 8, 14 }, pred_size = { 4, 8 }, hunter_size = 4, max_events_day = 3,
+            global_cd_days = 0.5, tick_sec = 25, aim_town = true, herd_size = { 8, 14 }, hunter_size = 4, max_events_day = 3,
             glut = { herd = { food = 0.08, lux = 0.03 }, hunt = { food = 0.2, lux = 0.1 }, cap = 1.6, range = 35000 } }
 
 H.load = function()
@@ -224,8 +223,8 @@ H.request = function(e, day, tag, h, fid, sid, size, x, z, role)
   local T = rawget(_G, "KMM_Traces")
   local P = H.D.P
   local N = #h.route
-  local fx, fz = H.pos(h, day - 1.5 - (role == "pred" and P.pred_delay or (role == "hunt" and P.hunt_delay or 0)))
-  local a, f = H.seg(h, day - (role == "pred" and P.pred_delay or (role == "hunt" and P.hunt_delay or 0)))
+  local fx, fz = H.pos(h, day - 1.5 - (role == "hunt" and P.hunt_delay or 0))
+  local a, f = H.seg(h, day - (role == "hunt" and P.hunt_delay or 0))
   local nx = h.route[((a + (f >= P.stay and 1 or 0)) % N) + 1]
   local to_fid
   if P.aim_town and role ~= "hunt" then
@@ -247,40 +246,6 @@ H.request = function(e, day, tag, h, fid, sid, size, x, z, role)
   return ok
 end
 
--- R4: запах ядра вместо своего спавна хищников. -> "wait" (ждём/не время), "took" (ядро сработало), строка-причина фолбэка, nil (выкл)
-H.pred_smell = function(e, day, h, st, ps, x, z)
-  local P = H.D.P
-  if not P.smell_first then return nil end
-  local Pr = rawget(_G, "KMM_Predators")
-  if not (Pr and Pr.smell and Pr.smell_level) or (Pr.disabled and Pr.disabled()) then return "no smell api" end
-  local now = os.clock()
-  local pd = H.pend[h.id]
-  if pd and now - pd.t > P.smell_check_s * 10 then H.pend[h.id] = nil; pd = nil end   -- игрок уходил: проверка устарела
-  if pd then
-    if now - pd.t < P.smell_check_s then return "wait" end
-    H.pend[h.id] = nil
-    local l1 = Pr.smell_level(pd.x, pd.z)
-    local lv = string.format("lvl %s->%s", pd.l0 and string.format("%.3f", pd.l0) or "?", l1 and string.format("%.3f", l1) or "?")
-    if l1 and l1 > (pd.l0 or 0) + P.smell_eps then
-      st.cd_pred = day; e.gcd = day
-      H.stats.smell_took = H.stats.smell_took + 1
-      log(string.format("smell took: %s pred trail (%s), no spawn", tostring(h.id), lv))
-      return "took"
-    end
-    return "no effect " .. lv
-  end
-  local ok, l0, why = Pr.smell(x, z, "corpse", ps.fid, "herd trail " .. tostring(h.id))
-  if ok then
-    H.pend[h.id] = { t = now, l0 = l0, x = x, z = z }
-    H.stats.smell = H.stats.smell + 1
-    log(string.format("smell: %s pred trail at %d,%d lvl0=%s, check in %ds", tostring(h.id), math.floor(x), math.floor(z),
-        l0 and string.format("%.3f", l0) or "?", P.smell_check_s))
-    return "wait"
-  end
-  if why == "off" or why == "api" or why == "no zone" then return "smell " .. tostring(why) end
-  return "wait"   -- далеко от зоны точки / кулдаун / потолок дня: ждём, пока игрок подойдёт
-end
-
 H.materialize = function(day)
   local T = rawget(_G, "KMM_Traces")
   if not (T and T.request and T.near) then return end
@@ -298,21 +263,6 @@ H.materialize = function(day)
       if day - (st.cd_herd or -1e9) >= P.cooldown_days and T.near(x, z, P.near_r) then
         local sid, n = H.pick_sq(sp, P.herd_size[1], P.herd_size[2])
         if sid and H.request(e, day, "herd", h, sp.fid, sid, n, x, z, "herd") then return end
-      end
-      -- отставшие хищники: 2026-11-16 off with KMM_Predators (playtest: predators are vanilla nests and patrols only;
-      -- a Symbiosis pack spawned 5471 from the player knocked the squad out 40 s later). P.pred_spawn = true brings it back.
-      local ps = P.pred_spawn == true and h.pred and D.species[h.pred]
-      if ps then
-        local px, pz = H.pos(h, day - P.pred_delay)
-        if day - (st.cd_pred or -1e9) >= P.cooldown_days and T.near(px, pz, P.near_r) then
-          local r = H.pred_smell(e, day, h, st, ps, px, pz)
-          if r == "wait" or r == "took" then return end
-          local sid, n = H.pick_sq(ps, P.pred_size[1], P.pred_size[2])
-          if sid and H.request(e, day, "herd_pred", h, ps.fid, sid, n, px, pz, "pred") then
-            if r then H.stats.smell_fb = H.stats.smell_fb + 1; log(string.format("smell fallback spawn: %s pred trail (%s)", tostring(h.id), r)) end
-            return
-          end
-        end
       end
       -- охотники
       if D.hunters and #D.hunters > 0 then
@@ -364,8 +314,7 @@ KMM_Herds = {
   data = function() return H.D end,
   stats = function() return H.stats end,
   disabled = function() return H.disabled end,
-  reset = function() H.D, H.towns, H.disabled, H.last, H.pend = nil, nil, false, -1e9, {} end,
-  pend = function() return H.pend end,
+  reset = function() H.D, H.towns, H.disabled, H.last = nil, nil, false, -1e9 end,
 }
 
 -- PUBLISH (2026-11-16): KenshiLua runs each init script in its own sandbox; a plain global stays inside it.

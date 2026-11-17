@@ -13,39 +13,6 @@ function KC.faction_obj(fid)
   local ok, f = pcall(function() return getGameWorld().factionMgr:getFactionByStringID(fid) end)
   return ok and f or nil
 end
--- LINKS2: металлический голод -> видимая кампания FactionWarMgr:triggerCampaign (есть в BindingsReference KenshiLua). Только если включена флагом
--- params.links2.ore_campaign.enabled и задана кампания (FACTION_CAMPAIGN), цель - рудный узел дирижёра, рядом с ним есть персонаж игрока
--- (зона загружена) и обе фракции есть в игре; <= 1 кампании на фракцию за cooldown_days; вне договоров. Иначе остаётся абстрактная хроника.
-KC.ore_campaign_try = function(fid, o, town)
-  local G = KC.L2.P().ore_campaign or {}
-  if not (G.enabled and G.campaign) then return false end
-  local f = KC.S.F[fid]
-  if not f or KC.DAY - (f.camp_day or -1000) < (G.cooldown_days or 60) then return false end
-  if not (KC.S.ore and KC.S.ore[town]) or KC.treaty_between(fid, o) then return false end
-  local I = KC.CFG.town_info[town]
-  if not (I and I.x) then return false end
-  local near = false
-  local okc, pcs = pcall(function() return getPlayerInterface():getAllPlayerCharacters() end)
-  for _, c in pairs(okc and pcs or {}) do
-    local okp, px, pz = pcall(function() local p = c:getPosition(); return p.x or p[1], p.z or p[3] end)
-    if okp and px and pz and math.sqrt((px - I.x) ^ 2 + (pz - I.z) ^ 2) <= (G.load_radius or 15000) then near = true; break end
-  end
-  if not near then return false end
-  local gw = getGameWorld()
-  local fo, oo = gw.factionMgr:getFactionByStringID(fid), gw.factionMgr:getFactionByStringID(o)
-  if not (fo and fo.warMgr and oo and oo.warMgr) then return false end
-  local pos = { x = I.x, y = 0, z = I.z }
-  local target, home = oo.warMgr:getNearestTown(pos), fo.warMgr:getNearestTown(pos)
-  local gd = gw.gamedata:getData(G.campaign, G.campaign_type or 93)
-  if not (target and home and gd) then return false end
-  if not KC.L2.camp.probe_call("triggerCampaign", function() fo.warMgr:triggerCampaign(target, gd, G.min_time or 0, G.max_time or 0, home, false, fo) end,
-    "ore " .. tostring(fid) .. "->" .. tostring(o) .. " " .. tostring(G.campaign) .. " at " .. tostring(town)) then return false end
-  f.camp_day = KC.DAY
-  KC.S.stats.ore_campaigns = (KC.S.stats.ore_campaigns or 0) + 1
-  KC.emit({ type = "ore_campaign", a = fid, b = o, town_sid = town, town_name = KC.TOWN_NAME[town] or town,
-         text = string.format("%s marched on the mines of %s: iron is worth the blood.", KC.name(fid), KC.TOWN_NAME[town] or town) })
-  return true
-end
 -- NATIVE_MAP п.2/п.5: родные кампании движка (FACTION_CAMPAIGN) по решению дирижёра и родные флаги RelationData. Всё полями L2.camp (лимит 200 локалей).
 -- Данные: campaigns.json (tools/conductor/gen_campaigns.py): у фракции-владельца списки assault/raid/reinforce. Нативные вызовы под крэш-сторожем:
 -- до первого вызова сессии пишется state/probe_<имя>.lock, после успеха удаляется; lock при старте = крэш -> state/probe_<имя>.off, метод выключен навсегда.
@@ -364,7 +331,6 @@ function CA.try(fid, o, a, town)
   local G = CA.CP()
   if G.enabled == false or CA.off_now() or not KC.S.F[fid] or not KC.S.F[o] then return false end
   if CA.PROBE["triggerCampaign"] == false then return false end
-  if (KC.S.F[fid].camp_day or -1000) == KC.DAY then return false end   -- ore_campaign сегодня уже запускал
   if KC.treaty_between(fid, o) or not CA.limits_ok(fid) then return false end
   local ok, res = pcall(function()
     if not CA.data() then return false end

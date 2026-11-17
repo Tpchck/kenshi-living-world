@@ -16,9 +16,8 @@
 -- Состояние: S.ext.recruitrace (сейв дирижёра). Опрос раз в tick_s по снимку KMM_Gov.snapshot, выбор кандидата раз в pick_s.
 -- Маркеры (logs/recruitrace.log): race start, recruit cancel by player, race lapsed, setFaction ok/FAIL, persistent ok/FAIL, package ok/FAIL,
 --   recruit taken, orphan released/dropped, disabled.
--- X2 (пакет 6, блок «X2» ниже): merc hired / contract FAIL / merc contract ended / merc watch dropped; changeSlaveOwner called/ok/FAIL,
---   slave rumor, slave bought, slave scan, slave freed by player; lever <merc|slave> disabled.
---   Шина: recruit_merc_hired/_left, recruit_slave_eyed (по умолчанию), recruit_slave_bought/_freed (только при Q.slave_owner).
+-- X2 (пакет 6, блок «X2» ниже): merc hired / contract FAIL / merc contract ended / merc watch dropped; slave rumor, slave scan;
+--   lever <merc|slave> disabled. Шина: recruit_merc_hired/_left, recruit_slave_eyed.
 --   Всё под pcall; ошибка -> модуль выключается до перезапуска. Lua 5.1, всё полями M.
 local M = { off = false, rt = {}, S = nil, PROBE = {}, tname = {}, stats = { races = 0, kept = 0, lapsed = 0, taken = 0, fail = 0, errors = 0 } }
 M.P = {
@@ -31,7 +30,8 @@ M.P = {
   rival_r = 40000,            -- rival-отряд, который «видел» рекрута
   min_skill = 8,
   confirm_n = 3,              -- тактов на подтверждение setFaction (фракция/ключ платуна могут обновиться не сразу)
-  lapse_miss = 15,            -- опросов подряд без рекрута в снимке (игрок ушёл, бар выгружен) -> гонка снята
+  lapse_miss = 15,            -- опросов подряд без рекрута в снимке: дальше гонка ждёт его возвращения в снимок
+  unseen_h = 168,             -- рекрут не появился в снимке столько часов после срока гонки -> гонка тихо снята
   factions = { "51707-rebirth.mod", "1233-gamedata.base", "14508-gamedata.base", "95512-rebirth.mod", "1214-gamedata.base" },
   tpl = "2206-gamedata.base", -- «Drifter solo» (SQUAD_TEMPLATE)
   pkg = "2675-gamedata.base", -- «Wandering from town to town» (AI_PACKAGE)
@@ -448,7 +448,6 @@ function M.hook()
     end
   end)
   M.log(ok and M.hooked and "recruit hook ok" or ("recruit hook unavailable (" .. tostring(e) .. "), fallback: player roster check"))
-  pcall(function() Events.on("Character::setChainedMode", guarded("chained", function(ch, on) M.on_chained(ch, on) end)) end)
 end
 
 -- ===== X2 (пакет 6): ещё два рычага конкуренции за людей, docs/core/RECRUIT_RACE.md §4 п.2 и п.3 =====
@@ -459,12 +458,8 @@ end
 --   Наёмник — только «свободный» отряд гильдии в городе (бар): не постоянный (Platoon:isPersistentSquad) и не из реестров наших модулей
 --   (V1 taken/orph, Traces NAT reg/tmp, Outlaws L/orph по ключу платуна; лидеры Outlaws/Nemesis по имени) — ревью batch6 M1.
 -- slave: игрок в городе, рядом раб (isSlave == IS_SLAVE), хозяин которого торговец или работорговец (лавка), рядом работорговец-конкурент
---   (Slave Traders / Slave Hunters, другой отряд). ПО УМОЛЧАНИЮ (Q.slave_owner = false) — только слух recruit_slave_eyed, хозяин не меняется.
---   Причина (ревью batch6 H5): changeSlaveOwner меняет хозяина, но раб остаётся в клетке лавки; вывести из клетки и перевести в отряд
---   покупателя в BindingsReference нечем (нет вызова «выйти из клетки», только AI-оценки cage-задач), а отряд потом уходит/деспавнится —
---   раб ничей и непродаваемый навсегда в сейве. Лучше ничего не менять. Q.slave_owner = true — старый путь: changeSlaveOwner(хендл лидера),
---   проверка getMySlaveOwner сразу и ещё confirm_n тактов, recruit_slave_bought. Освобождение такого раба взломом игрока
---   (окно KMM_Nemesis lock_t) -> recruit_slave_freed; родную память LT_FREED_ME пишет только Nemesis (долг «freed», ревью batch6 M3).
+--   (Slave Traders / Slave Hunters, другой отряд) -> слух recruit_slave_eyed, хозяин и клетка не меняются. Смена хозяина
+--   (changeSlaveOwner) удалена 17.11: раб оставался в клетке лавки ничьим и непродаваемым навсегда в сейве (ревью batch6 H5).
 -- Каждый рычаг: не чаще раза в игровую неделю, только рядом с игроком, свой отказ: вызов упал -> выключен навсегда
 --   (state/recruitrace_<рычаг>.off), результат не подтвердился -> до перезапуска. Указатели между тактами не хранятся (только строки),
 --   постоянные отряды не создаются и не отпускаются.
@@ -475,12 +470,10 @@ M.Q = {
   merc_line = "5079-gamedata.base",         -- DIALOGUE_LINE найма: AI contract 5090 (Bodyguard), 48 ч
   merc_pkg = "5090-gamedata.base", merc_h = 48, grace_h = 24,
   slavers = { "1084-gamedata.base", "55101-rebirth.mod" },   -- Slave Traders, Slave Hunters
-  slave_r = 4000, buyer_r = 8000, min_skill = 8, confirm_n = 3, bought_max = 8, free_s = 25, find_r = 1500,
-  slave_owner = false,   -- H5: смена хозяина раба выключена (раб остаётся в клетке); false -> только слух recruit_slave_eyed
+  slave_r = 4000, buyer_r = 8000, min_skill = 8,
 }
 M.X = { off = {}, ff = {} }
 M.SAY_MERC = "The guild walks with me now. Try your luck."
-M.SAY_SOLD = "Sold again. New chains, same weight."
 
 function M.lever_ok(nm)
   local pk = M.X.off_p and M.X.off_p[nm]
@@ -526,12 +519,11 @@ end
 function M.x2(c, R, snap, hours, now)
   R.merc = type(R.merc) == "table" and R.merc or {}
   R.slave = type(R.slave) == "table" and R.slave or {}
-  R.slave.bought = R.slave.bought or {}
+  R.slave.bought = nil   -- старые сейвы: список купленных рабов больше не ведётся
   local function run(nm, fn, ...)
     local ok, e = pcall(fn, ...)
-    if not ok then M.stats.errors = M.stats.errors + 1; M.rt.spend = (nm ~= "slave") and M.rt.spend or nil; M.lever_off(nm, "error: " .. tostring(e), false) end
+    if not ok then M.stats.errors = M.stats.errors + 1; M.lever_off(nm, "error: " .. tostring(e), false) end
   end
-  if M.rt.spend and M.lever_ok("slave") then run("slave", M.slave_confirm, c, R, snap, hours) end
   if now - (M.rt.x2 or -1e9) < M.Q.pick_s then return end
   M.rt.x2 = now
   local px, pz, pc = M.player()
@@ -540,7 +532,7 @@ function M.x2(c, R, snap, hours, now)
     if R.merc.act then run("merc", M.merc_watch, c, R, snap, hours)
     elseif hours >= (R.merc.next_h or -1e9) then run("merc", M.merc_try, c, R, snap, hours, px, pz, pc) end
   end
-  if M.lever_ok("slave") and not M.rt.spend and hours >= (R.slave.next_h or -1e9) then run("slave", M.slave_try, c, R, snap, hours, px, pz, pc) end
+  if M.lever_ok("slave") and hours >= (R.slave.next_h or -1e9) then run("slave", M.slave_try, c, R, snap, hours, px, pz, pc) end
 end
 
 -- M1: отряды, которые уже ведут наши модули — ключи платунов и имена лидеров из публичных реестров (только строки, указатели не читаются)
@@ -714,94 +706,11 @@ function M.slave_try(c, R, snap, hours, px, pz, pc)
   local okn, sn = pcall(function() return best.ch:getName() end)
   sn = (okn and type(sn) == "string" and sn ~= "") and sn or "a slave"
   local tn = M.town_of(pc)
-  if not Q.slave_owner then   -- H5: только слух, хозяин и клетка не трогаются
-    R.slave.next_h = hours + Q.week_h
-    M.stats.slave_rumor = (M.stats.slave_rumor or 0) + 1
-    M.log(string.format("slave rumor %s (skill %d): %s of %s eyes the cages of %s (owner unchanged: slave_owner off)",
-          sn, math.floor(bs + 0.5), tostring(ln), buyer.fid, tn))
-    M.emit(c, { type = "recruit_slave_eyed", a = buyer.fid, b = bown.fid, leader_name = sn, town_name = tn,
-                text = string.format("The %s have their eye on %s, the strongest in the cages of %s. They will come back with coin.", M.fname(c, buyer.fid), sn, tn) })
-    return
-  end
-  local bh = M.chk(best.ch)
-  if not bh then return end
-  local okc = M.probe_call("slaveowner", function() best.ch:changeSlaveOwner(hand) end)
-  if not okc then
-    M.stats.fail = M.stats.fail + 1
-    M.log(string.format("changeSlaveOwner FAIL %s -> %s: call failed", sn, buyer.fid))
-    return M.lever_off("slave", "changeSlaveOwner call failed", true)
-  end
-  local okv, now_own = pcall(function() return M.hk(best.ch:getMySlaveOwner()) end)
-  if not (okv and now_own == lh) then
-    M.stats.fail = M.stats.fail + 1
-    M.log(string.format("changeSlaveOwner FAIL %s -> %s: owner is %s", sn, buyer.fid, tostring(now_own)))
-    R.slave.next_h = hours + Q.cd_h
-    return M.lever_off("slave", "owner not changed", false)
-  end
-  M.rt.spend = { h = bh, pkey = best.pkey, x = best.x, z = best.z, lh = lh, ln = ln, n = sn, s = math.floor(bs + 0.5),
-                 bf = buyer.fid, of = bown.fid, town = tn, tries = 0, seen = 0 }
-  M.log(string.format("changeSlaveOwner called %s (skill %d) -> %s of %s: confirming", sn, M.rt.spend.s, tostring(ln), buyer.fid))
-end
-function M.find_h(snap, sp)   -- запись по хендлу: сначала платун, затем поиск рядом с прошлой точкой
-  for _, r in ipairs((snap.by_pkey and snap.by_pkey[sp.pkey]) or {}) do if M.chk(r.ch) == sp.h then return r end end
-  for _, r in ipairs(snap.list or {}) do
-    if r.x and M.dist(r.x, r.z, sp.x, sp.z) <= M.Q.find_r and M.chk(r.ch) == sp.h then return r end
-  end
-end
-function M.slave_confirm(c, R, snap, hours)
-  local sp = M.rt.spend
-  sp.tries = sp.tries + 1
-  local rec = snap and M.find_h(snap, sp)
-  if rec then
-    local ok, o = pcall(function() return M.hk(rec.ch:getMySlaveOwner()) end)
-    if ok and o ~= sp.lh then
-      M.rt.spend = nil
-      M.stats.fail = M.stats.fail + 1
-      M.log(string.format("changeSlaveOwner FAIL %s: owner reverted to %s (cage keeps the slave?)", sp.n, tostring(o)))
-      R.slave.next_h = hours + M.Q.cd_h
-      return M.lever_off("slave", "owner reverted", false)
-    end
-    if ok then sp.seen = sp.seen + 1 end
-  end
-  if sp.tries < M.Q.confirm_n then return end
-  M.rt.spend = nil
-  M.log(string.format("changeSlaveOwner ok %s -> %s (seen %d/%d)", sp.n, tostring(sp.ln), sp.seen, sp.tries))
-  if rec then M.say(rec.ch, M.SAY_SOLD) end
-  local lst = R.slave.bought
-  local okd, day = pcall(c.day)
-  lst[#lst + 1] = { h = sp.h, n = sp.n, f = sp.bf, ln = sp.ln, d = okd and day or 0, town = sp.town }
-  while #lst > M.Q.bought_max do table.remove(lst, 1) end
-  R.slave.next_h = hours + M.Q.week_h
-  M.stats.slave = (M.stats.slave or 0) + 1
-  M.log(string.format("slave bought %s (skill %d) by %s at %s", sp.n, sp.s, sp.bf, sp.town))
-  M.emit(c, { type = "recruit_slave_bought", a = sp.bf, b = sp.of, leader_name = sp.n, town_name = sp.town,
-              text = string.format("The %s bought %s, the strongest in the cages of %s, before anyone else paid.", M.fname(c, sp.bf), sp.n, sp.town) })
-end
-function M.freed_by_player()   -- только взлом оков игроком (окно KMM_Nemesis lock_t); фолбэк «игрок рядом» убран (ревью batch6 M3)
-  local NM = rawget(_G, "KMM_Nemesis")
-  local okl, lt = pcall(function() local N = NM and NM._N; return N and N.lock_t and os.clock() - N.lock_t <= ((N.cfg and N.cfg().lockpick_window) or M.Q.free_s) end)
-  return okl and lt and true or false
-end
-function M.on_chained(ch, on)   -- оковы сняты взломом игрока у проданного нами раба -> слух; память LT_FREED_ME пишет только Nemesis (долг)
-  if M.off or on ~= false then return end
-  local lst = M.R and M.R.slave and M.R.slave.bought
-  if not (lst and #lst > 0) then return end
-  local h = M.chk(ch)
-  if not h then return end
-  for i, b in ipairs(lst) do
-    if b.h == h then
-      if not M.freed_by_player() then return end
-      table.remove(lst, i)
-      M.stats.freed = (M.stats.freed or 0) + 1
-      M.log(string.format("slave freed by player %s (sold to %s): memory via Nemesis debt", b.n, tostring(b.f)))
-      local C = M.C()
-      if C and C.emit then
-        M.emit(C, { type = "recruit_slave_freed", a = b.f, leader_name = b.n, town_name = b.town,
-                    text = string.format("%s, bought by the %s, walks free. Someone broke the chains.", b.n, M.fname(C, b.f)) })
-      end
-      return
-    end
-  end
+  R.slave.next_h = hours + Q.week_h
+  M.stats.slave_rumor = (M.stats.slave_rumor or 0) + 1
+  M.log(string.format("slave rumor %s (skill %d): %s of %s eyes the cages of %s", sn, math.floor(bs + 0.5), tostring(ln), buyer.fid, tn))
+  M.emit(c, { type = "recruit_slave_eyed", a = buyer.fid, b = bown.fid, leader_name = sn, town_name = tn,
+              text = string.format("The %s have their eye on %s, the strongest in the cages of %s. They will come back with coin.", M.fname(c, buyer.fid), sn, tn) })
 end
 
 function M.tick()
@@ -841,11 +750,14 @@ function M.tick()
     if not snap then return end
     local rec = M.find(snap, race)
     if not rec or rec.dead then
+      -- 2026-11-17: игрок ушёл из города (бар выгружен) — гонка не снимается: решится, когда рекрут снова будет в снимке
+      -- (игрок вернулся после срока -> рекрута уже забирают у него на глазах). Мёртв или не появился unseen_h после срока -> снята.
       race.miss = (race.miss or 0) + 1
-      if race.miss >= M.P.lapse_miss or (rec and rec.dead) then
+      if (rec and rec.dead) or hours >= race.t1 + (M.P.unseen_h or 168) then
         M.stats.lapsed = M.stats.lapsed + 1
-        return M.finish(R, hours, M.P.cd_h, "race lapsed: recruit unloaded or dead " .. race.name)
+        return M.finish(R, hours, M.P.cd_h, ((rec and rec.dead) and "race lapsed: recruit dead " or "race lapsed: recruit not seen again ") .. race.name)
       end
+      if race.miss == M.P.lapse_miss then M.log("race waits: recruit unloaded, decided when seen again " .. race.name) end
       return
     end
     race.miss = 0

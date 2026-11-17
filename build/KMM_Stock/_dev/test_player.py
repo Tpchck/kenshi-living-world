@@ -12,7 +12,7 @@ TRACES = "C:/KenshiModMap/build/KMM_Conductor/scripts/init/KMM_Traces.lua"
 case = T.case
 
 PRE = """
-  package.loaded["stock_config"] = { materialize = false, npc_buys = false, traders = false, poll_seconds = 0 }
+  package.loaded["stock_config"] = { materialize = false, traders = false, poll_seconds = 0 }
   local ITEMS = dofile(SCRIPTS_DIR .. "/kmm_stock_items.lua")
   FOOD = ITEMS.goods.food[1][1]
   install_conductor()

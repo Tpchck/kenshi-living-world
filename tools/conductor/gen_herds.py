@@ -82,7 +82,7 @@ HERDS = ["garru", "garru", "garru", "goat", "goat", "goat", "bull", "bull", "tur
 HUNTER_NAMES = ["Nomads", "Drifters", "Cannibal Hunters"]
 PARAMS = {"_doc": "KMM_Herds: params правятся руками; species/herds/hunters генерируются gen_herds.py", "cycle_days": 30, "stay": 0.4, "pred_delay": 4,
           "hunt_delay": 9, "near_r": 45000, "max_live": 3, "live_days": 1.0, "cooldown_days": 3.0, "global_cd_days": 0.5, "tick_sec": 25,
-          "aim_town": True, "herd_size": [8, 14], "pred_size": [4, 8], "hunter_size": 4,
+          "aim_town": True, "herd_size": [8, 14], "hunter_size": 4,
           "glut": {"herd": {"food": 0.08, "lux": 0.03}, "hunt": {"food": 0.2, "lux": 0.1}, "cap": 1.6, "range": 35000}, "max_events_day": 3, "seed": SEED}
 
 

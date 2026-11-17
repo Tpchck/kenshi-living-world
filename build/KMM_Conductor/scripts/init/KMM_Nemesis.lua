@@ -46,6 +46,9 @@ N.DEF = {
   -- ИМЕННЫЕ ОХОТНИКИ: у каждой правоохранительной фракции свой охотник за головой игрока; возвращается с новой охотой,
   -- помнит, где его побили (и приходит сильнее), убит — контракт берёт преемник
   hunters = true,
+  -- мозг NPC: рост от побед над другими NPC (см. N.on_npc_hit)
+  npc_brain = true, npc_track_max = 64, npc_linger_s = 5, npc_forget_s = 90, npc_name_wins = 3, npc_rank2 = 8, npc_rank3 = 15,
+  npc_max = 60, npc_persist_max = 6, npc_bounty = 400, npc_rival_mult = 1.0,
   leaders = true,          -- игрок убил/заковал лидера города из пар дирижёра -> кризис наследования, слух, реакции соседей
   banter = true,           -- свой из отряда игрока коротко отзывается о деле (Character:say), не чаще раза в banter_gap_s
   banter_p = 0.6,
@@ -293,10 +296,10 @@ N.CHRON_EV = { town_captured = true, revolt = true, town_rejoined = true, warlor
                nemesis_title = true, nemesis_company = true, nemesis_warlord = true }
 -- значимые дела рядом с игроком (только в chron_near_r или про игрока), не больше chron_type_day одного типа за игровой день, без повтора текста
 N.CHRON_NEAR = { raid = true, attack_repelled = true, caravan_lost = true, waylay = true, outlaw_racket = true, outlaw_manhunt = true, outlaw_dead = true,
-                 fate_death = true, fate_wounded = true, fate_defect = true, slaves_freed = true, predator_nest = true, predator_patrol = true,
+                 fate_death = true, fate_wounded = true, fate_defect = true, slaves_freed = true,
                  ruin_expedition = true, bounty_hunters = true, ally_help = true, ally_failed = true, outlaw_pc_wanted = true,
                  nemesis_born = true, nemesis_dead = true, nemesis_withdrew = true, nemesis_contempt = true, nemesis_beat_again = true,
-                 nemesis_hunter_beaten = true, nemesis_hunter_dead = true }
+                 nemesis_hunter_beaten = true, nemesis_hunter_dead = true, nemesis_npc_named = true, nemesis_npc_rise = true, nemesis_npc_fell = true }
 N.CHRON_PLAYER = { nemesis_title = true, nemesis_company = true, base_raid = true, base_campaign = true, base_raid_repelled = true, base_raid_unattended = true, base_raid_sacked = true, ally_joins = true }
 function N.chron_known(C, ev)   -- игрок мог узнать сразу: событие про него или рядом
   if N.CHRON_PLAYER[ev.type] or ev.by_player then return true end
@@ -1046,6 +1049,185 @@ function N.on_player_hit(victim, attacker)
   if not ok then N.fail("on_player_hit", err) else N.hdone("KMM_Nemesis.module") end
 end
 
+-- МОЗГ NPC (2026-11-17, плейтест: «Nemesis — мозги для NPC и их роста независимо от игрока»). Хук дирижёра: NPC бьёт NPC
+-- другой фракции -> N.on_npc_hit (хендлы, не указатели). Тик: жертва легла (isDown) или мертва (isDead), а последний
+-- ударивший стоит -> победа ему. Рост — ванильными рычагами: прозвище (setName) после npc_name_wins побед; на ранге 2
+-- постоянный отряд (Platoon:setPersistentSquad) — опыт боёв ядра остаётся в мире и NPC снова встречается; убийство из
+-- законной фракции разбойником -> награда ядра (crimes:unfairAddToBounty, крэш-проба Outlaws); вести в хронику и слухи.
+-- Гибель прославленного: его слава переходит победителю. Игрок уложил прославленного -> шанс соперника выше на ранг.
+-- Реестр S.ext.nemesis.npc (не больше npc_max). Бой NPC с NPC бывает только в загруженной зоне — то есть рядом с игроком.
+N.NPC_EPI = {
+  kill = { "the Butcher", "Red-Hands", "Gravedigger", "the Reaper", "Bonecutter" },
+  ko   = { "the Breaker", "Ironfist", "the Hammer", "Skullcracker", "the Anvil" },
+}
+N.nf, N.nf_n, N.nw = {}, 0, {}   -- бои сессии: [хендл жертвы] = {vh, ah, ak, af, vf, last, x, z}; победы безымянных [хендл] = {w, k}
+function N.hstr(hd) local ok, s = pcall(function() return hd:toString() end); return (ok and type(s) == "string" and s ~= "") and s or nil end
+function N.fid_of(ch) local ok, f = pcall(function() local fo = ch:getFaction(); local gd = fo and (fo:getData() or fo.data); return gd and gd.stringID end); return ok and f or nil end
+function N.npc_char(hd) local ok, ch = pcall(function() return hd and hd:isValid() and hd:getCharacter() end); return (ok and ch) or nil end
+function N.on_npc_hit(victim, attacker)
+  if N.dn() or N.cfg().npc_brain == false or N.hlive(N, "npc_off", "KMM_Nemesis.npc") then return end
+  local ok, err = pcall(function()
+    local okh, vh = pcall(function() return victim:getHandle() end)
+    local vk = okh and vh and N.hstr(vh)
+    if not vk then return end
+    local now = os.clock()
+    local f = N.nf[vk]
+    if f and now - f.last < 0.5 then return end   -- серия ударов: хватит одной записи в полсекунды
+    local af, vf = N.fid_of(attacker), N.fid_of(victim)
+    if not (af and vf) or af == vf then return end
+    local C = rawget(_G, "KMM_Conductor")
+    local S = C and C.state and C.state()
+    if not (S and S.F and S.F[af]) then return end   -- победитель — из фракций мира (не зверь, не игрок)
+    local oka, ah = pcall(function() return attacker:getHandle() end)
+    local ak = oka and ah and N.hstr(ah)
+    if not ak then return end
+    if not f then
+      if N.nf_n >= N.cfg().npc_track_max then return end
+      local okp, p = pcall(function() return victim:getPosition() end)
+      f = { vh = vh, vf = vf, x = okp and p and p.x, z = okp and p and p.z }
+      N.nf[vk] = f; N.nf_n = N.nf_n + 1
+    end
+    f.ah, f.ak, f.af, f.last = ah, ak, af, now
+  end)
+  if not ok then N.hbad(N, "npc_off", "KMM_Nemesis.npc", "npc brain", err) end
+end
+function N.npc_reg(S) local X = N.state(S); X.npc = X.npc or {}; return X.npc end
+function N.npc_ev(C, typ, r, vf, text, x, z)
+  local ev = { type = typ, a = r.f, b = vf, leader_name = r.n, text = text, x = x, z = z }
+  pcall(C.emit, ev)
+  N.log(typ .. ": " .. text)
+end
+function N.npc_step(C, S, D)
+  local cfg = N.cfg()
+  local now = os.clock()
+  for vk, f in pairs(N.nf) do
+    if now - f.last >= cfg.npc_linger_s then
+      local v = N.npc_char(f.vh)
+      local dead, down = false, false
+      if v then
+        local okd, d = pcall(function() return v:isDead() end)
+        dead = okd and d == true
+        if not dead then local okw, w = pcall(function() return v:isDown() end); down = okw and w == true end
+      end
+      if dead or down or not v or now - f.last > cfg.npc_forget_s then
+        N.nf[vk] = nil; N.nf_n = N.nf_n - 1
+        local a = (dead or down) and N.npc_char(f.ah)
+        if a then
+          local oks, up = pcall(function() return not a:isDead() and not a:isDown() end)
+          if oks and up == true then N.npc_win(C, S, D, a, f, v, dead) end
+        end
+      end
+    end
+  end
+end
+function N.npc_trim(R, keep)   -- реестр полон: уходит самый старый из низшего ранга (кроме keep)
+  local wk, wr = nil, nil
+  for k, r in pairs(R) do
+    if r ~= keep and (not wr or (r.r or 1) < (wr.r or 1) or ((r.r or 1) == (wr.r or 1) and (r.ld or 0) < (wr.ld or 0))) then wk, wr = k, r end
+  end
+  if wk then R[wk] = nil end
+end
+function N.npc_win(C, S, D, a, f, v, dead)
+  local cfg = N.cfg()
+  local R = N.npc_reg(S)
+  local okn, an = pcall(function() return a:getName() end)
+  if not (okn and type(an) == "string" and an ~= "") then return end
+  local okv, vn = pcall(function() return v:getName() end)
+  vn = (okv and type(vn) == "string" and vn ~= "") and vn or "a stranger"
+  local day = N.day(C)
+  local gain = 1
+  local vkey = f.vf .. "|" .. vn
+  local vr = R[vkey]
+  if vr then   -- побеждён прославленный: его слава переходит победителю
+    gain = gain + 2 * (vr.r or 1)
+    if dead then
+      R[vkey] = nil
+      if vr.pk then pcall(function() v:getPlatoon():setPersistentSquad(false) end) end
+      N.npc_ev(C, "nemesis_npc_fell", vr, f.af, string.format("%s fell to %s of the %s near %s.", vr.n, an, N.fname(C, f.af), vr.at or "the wastes"), f.x, f.z)
+    end
+  end
+  local key = f.af .. "|" .. an
+  local r = R[key]
+  if not r then
+    local t = N.nw[f.ak] or { w = 0, k = 0 }
+    t.w = t.w + gain; if dead then t.k = t.k + 1 end
+    N.nw[f.ak] = t
+    if t.w < cfg.npc_name_wins then return end
+    N.nw[f.ak] = nil
+    r = N.npc_name(C, S, D, a, an, f, t, R)
+    if not r then return end
+  else
+    r.w = r.w + gain
+    if dead then r.k = r.k + 1 end
+  end
+  r.ld = day
+  r.vs = r.vs or {}
+  r.vs[f.vf] = (r.vs[f.vf] or 0) + 1
+  if dead then N.npc_bounty(C, a, r, f) end
+  local nr = (r.w >= cfg.npc_rank3 and 3) or (r.w >= cfg.npc_rank2 and 2) or 1
+  if nr > (r.r or 1) then
+    r.r = nr
+    if nr >= 2 then N.npc_persist(S, a, r) end
+    local txt = nr >= 3
+      and string.format("%s of the %s is spoken of as a legend now: %d beaten, %d dead, the last near %s.", r.n, N.fname(C, r.f), r.w, r.k, r.at or "the wastes")
+      or string.format("%s of the %s keeps winning: %d beaten near %s. People step aside now.", r.n, N.fname(C, r.f), r.w, r.at or "the wastes")
+    N.npc_ev(C, "nemesis_npc_rise", r, f.vf, txt, f.x, f.z)
+  end
+end
+function N.npc_name(C, S, D, a, an, f, t, R)
+  local cfg = N.cfg()
+  local n = 0; for _ in pairs(R) do n = n + 1 end
+  if n >= cfg.npc_max then N.npc_trim(R) end
+  local base, gen = N.base_name(an)
+  local deed = (t.k * 2 >= t.w) and "kill" or "ko"
+  local epi = N.pick(N.NPC_EPI[deed])
+  local nn = an
+  if gen then   -- безымянный («Hungry Bandit»): своё имя с прозвищем; именной (и уникальный ванильный) имя не меняет
+    nn = base .. " " .. epi
+    if R[f.af .. "|" .. nn] or not pcall(function() a:setName(nn) end) then return nil end
+  end
+  local okp, p = pcall(function() return a:getPosition() end)
+  local town = okp and p and N.where(D, p.x, p.z)
+  local r = { n = nn, e = (not gen) and epi or nil, f = f.af, w = t.w, k = t.k, r = 1, d = deed, at = (town and town.name) or "the wastes", day = N.day(C) }
+  R[f.af .. "|" .. nn] = r
+  local shown = gen and nn or (nn .. ", called " .. epi .. ",")
+  N.npc_ev(C, "nemesis_npc_named", r, f.vf, string.format("%s of the %s earned a name near %s: %d of the %s beaten so far.", shown, N.fname(C, f.af), r.at,
+           t.w, N.fname(C, f.vf)), f.x, f.z)
+  return r
+end
+function N.npc_persist(S, a, r)   -- ранг 2: отряд постоянный — ядро держит его вне экрана, опыт боёв не пропадает
+  if r.pk then return end
+  local okp, pl = pcall(function() return a:getPlatoon() end)
+  if not (okp and pl) then return end
+  local oki, was = pcall(function() return pl:isPersistentSquad() end)
+  if oki and was == true then r.pk = "own"; return end   -- жители города и постоянные отряды ядра уже держатся
+  local n = 0; for _, x in pairs(N.npc_reg(S)) do if x.pk == "kmm" then n = n + 1 end end
+  if n >= N.cfg().npc_persist_max then return end
+  local O = rawget(_G, "KMM_Outlaws")
+  local OM = type(O) == "table" and O._M
+  local call = (OM and OM.probe_call) or function(_, fn) return pcall(fn) end
+  call("persist", function() pl:setPersistentSquad(true) end)
+  local okv, v = pcall(function() return pl:isPersistentSquad() end)
+  if okv and v == true then r.pk = "kmm"; N.log("npc persistent ok " .. r.n)
+  else N.log("npc persistent FAIL " .. r.n .. ": " .. tostring(v)) end
+end
+function N.npc_bounty(C, a, r, f)   -- разбойник убил человека законной фракции: её стража объявляет награду ядра
+  local O = rawget(_G, "KMM_Outlaws")
+  local OM = type(O) == "table" and O._M
+  if not (OM and OM.law and OM.probe_call and O.lawful) then return end
+  local okl, lv = pcall(O.lawful, f.vf)
+  local oka, la = pcall(O.lawful, f.af)
+  if not (okl and lv == true and oka and la == false) then return end
+  local okf, lf = pcall(OM.law, f.vf)
+  local fo = okf and lf and getGameWorld().factionMgr:getFactionByStringID(lf)
+  if not fo then return end
+  local amt = math.floor(N.cfg().npc_bounty * (r.r or 1))
+  if OM.probe_call("bounty_add", function() a.crimes:unfairAddToBounty(fo, amt) end) then
+    r.b = (r.b or 0) + amt
+    N.log(string.format("npc bounty %s +%d (%s)", r.n, amt, tostring(lf)))
+  end
+end
+
 -- именные охотники за головой ------------------------------------------------------------------------------------------------
 function N.hunters(S) local X = N.state(S); X.hunters = X.hunters or {}; return X.hunters end
 function N.hunter_name() return N.pick(N.SYL_A) .. N.pick(N.SYL_B) .. " " .. N.pick(N.HT) end
@@ -1127,6 +1309,12 @@ function N.resolve(M, O, D, C, S)
     if hk then N.hunter_cand(C, S, D, hk, key, c, dead, near, down_now)
     elseif dead then
       N.cand[key] = nil
+      local fr = N.npc_reg(S)[c.fid .. "|" .. c.n]
+      if fr then
+        N.npc_reg(S)[c.fid .. "|" .. c.n] = nil
+        N.npc_ev(C, "nemesis_npc_fell", fr, c.fid, string.format("%s, who beat %d in the %s's name, was cut down by the Nameless near %s.", fr.n, fr.w or 0,
+                 N.fname(C, fr.f), fr.at or "the wastes"), c.x, c.z)
+      end
       local r = O and N.find(O, c.n)
       if r then
         M.die(C, O, D, M.cfg(), r, N.day(C), "was cut down by the Nameless")   -- через KMM_Outlaws: замена в очередь + N.on_dead
@@ -1149,6 +1337,8 @@ function N.resolve(M, O, D, C, S)
           local p = (deed == "spared" and cfg.rival_p_spared or deed == "beat" and cfg.rival_p_beat or cfg.rival_p_fled) * (c.lead and cfg.leader_mult or 1)
           if N.poor(C) then p = p * cfg.weak_rival_mult end   -- слабый нищий игрок: спираль соперников медленнее
           if deed ~= "fled" and (N.state(S).born or 0) == 0 then p = math.max(p, cfg.first_rival_p or 0) end
+          local fr = N.npc_reg(S)[c.fid .. "|" .. c.n]   -- прославленный NPC: шанс выше на ранг
+          if fr then p = p * (1 + (fr.r or 1) * cfg.npc_rival_mult); c.famed = fr end
           if math.random() < p then N.make(M, O, D, C, S, c, deed)
           else N.log(string.format("rival_roll: %s deed=%s p=%.2f - no rival", tostring(c.n), deed, p)) end
         end
@@ -1175,6 +1365,9 @@ function N.make(M, O, D, C, S, c, deed)
   local place = (t and t.name) or rg
   if deed == "avenger" then
     o.n = N.pick(N.SYL_A) .. N.pick(N.SYL_B) .. " Oathsworn"
+  elseif c.famed then   -- прославленный NPC становится соперником игрока со своим именем
+    o.n = c.famed.e and (c.n .. " " .. c.famed.e) or c.n
+    N.npc_reg(S)[c.fid .. "|" .. c.n] = nil
   else
     o.n = base .. " " .. N.pick(N.EPI[deed])
   end
@@ -2094,7 +2287,7 @@ function N.tick()
   do   -- другой сейв в той же сессии: указатели прошлого мира (N.said.leader, N.cand.ch) не трогаем
     local okc, Cc = pcall(function() return rawget(_G, "KMM_Conductor") end)
     local okS, Sc = pcall(function() return okc and Cc and Cc.state and Cc.state() end)
-    if okS and Sc and N.live_S ~= Sc then N.said, N.cand, N.live_S = {}, {}, Sc end
+    if okS and Sc and N.live_S ~= Sc then N.said, N.cand, N.live_S, N.nf, N.nf_n, N.nw = {}, {}, Sc, {}, 0, {} end
   end
   if not N.hooked then N.hooks() end
   if not N.deeds_sub then N.sub_deeds() end
@@ -2106,6 +2299,10 @@ function N.tick()
     if not okb then N.hbad(N, "beat_off", "KMM_Nemesis.beat", "beat memory", eb) else N.hdone("KMM_Nemesis.beat") end
   end
   if next(N.cand) then N.resolve(M, O, D, C, S) end
+  if N.nf_n > 0 and not N.hlive(N, "npc_off", "KMM_Nemesis.npc") then
+    local okn, en = pcall(N.npc_step, C, S, D)
+    if not okn then N.hbad(N, "npc_off", "KMM_Nemesis.npc", "npc brain", en) else N.hdone("KMM_Nemesis.npc") end
+  end
   if N.appr and next(N.appr) and not N.hlive(N, "appr_off", "KMM_Nemesis.appraise") then
     local oka, ea = pcall(N.appraise_step, C, S)
     if not oka then N.appr_stop(C, nil, ea) else N.hdone("KMM_Nemesis.appraise") end
@@ -2166,6 +2363,8 @@ end
 
 KMM_Nemesis = {
   on_player_hit = function(v, a) return N.on_player_hit(v, a) end,
+  on_npc_hit = function(v, a) return N.on_npc_hit(v, a) end,   -- мозг NPC: удар NPC по NPC другой фракции
+  npcs = function() local C = rawget(_G, "KMM_Conductor"); local S = C and C.state(); return S and N.npc_reg(S) or {} end,
   on_spawn = function(o, leader) return N.on_spawn(o, leader) end,
   on_dead = function(o, how) return N.on_dead(o, how) end,
   on_player_attacked = function(fid) return N.on_player_attacked(fid) end,
@@ -2210,7 +2409,7 @@ KMM_Nemesis = {
   disabled = function() return N.off and { nemesis = true } or {} end,
   appraisals = function() return N.appr_n or {} end,
   worth = function() local ok, W = pcall(N.worth, rawget(_G, "KMM_Conductor")); return ok and W or nil end,   -- богатство/слава игрока (ванильные числа)
-  poor = function() return N.poor(rawget(_G, "KMM_Conductor")) end,   -- взять нечего и бояться некого (contempt, ворота Traces, запах Predators)
+  poor = function() return N.poor(rawget(_G, "KMM_Conductor")) end,   -- взять нечего и бояться некого (contempt, ворота Traces, хищники Herds)
   appraise_off = function() return N.appr_off end,
   withdrew_recent = function(x, days) local ok, r = pcall(N.withdrew_recent, x, days); return ok and r == true end,
   _tick = function() N.last = -1000; N.tick() end,

@@ -93,7 +93,7 @@ def build(ctx, s, rules):
             s.add_refs(rc.sid, "animation files", [Ref(r.target, r.v0, r.v1, r.v2) for r in dafs])
             s.report["race_anim_auto"] += 1
 
-    # --- тестовый старт владельца (rules/streams/fix.json test_start) ---
+    # --- старт владельца (rules/streams/fix.json survival_start) ---
     def get(spec):
         tname, name, sid = spec
         if sid and sid in ctx.M:
@@ -126,8 +126,8 @@ def build(ctx, s, rules):
             srefs["town"] = [Ref(get(T["town"]).sid, 0, 0, 0)]
         return s.new("NEW_GAME_STARTOFF", T["name"], values=sv, refs=srefs).sid
 
-    # --- старты владельца (rules/streams/fix.json test_start, survival_start); прочие NEW_GAME_STARTOFF скрыты флагом REMOVED ---
-    mine = [make_start(T) for T in (rules.get("test_start") or {}, rules.get("survival_start") or {}) if T.get("enabled")]
+    # --- старт владельца (rules/streams/fix.json survival_start); прочие NEW_GAME_STARTOFF скрыты флагом REMOVED ---
+    mine = [make_start(T) for T in (rules.get("survival_start") or {},) if T.get("enabled")]
     if mine:
         for it in list(ctx.M.values()):
             if it.type_name == "NEW_GAME_STARTOFF" and it.sid not in mine and it.values.get("REMOVED") is not True:
@@ -262,6 +262,8 @@ def build(ctx, s, rules):
         s.report["zone_fix_restored_edits"] = zr["restored_edits"]
     import elite_trophy
     elite_trophy.apply(ctx, s)   # rules/elite_trophy.json, off by default; must stay the last step (new records at the end)
+    import synergy
+    synergy.apply(ctx, s)   # rules/synergy.json; after elite_trophy so every other stream's output is visible; new records go after all existing ones
 
 
 def ruins_fill(ctx, s, RU, lair_sids):

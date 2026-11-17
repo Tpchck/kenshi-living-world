@@ -245,7 +245,6 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   serialize = function() return KC.S and KC.serialize(KC.S) end,
   choose = function(fid) return KC.choose_action(fid) end,
   _set = function(k, v) KC.P[k] = v end,          -- офлайн-тест и консоль: KMM_Conductor._set("test_mode", true)
-  _test_tick = function() KC.test_tick() end,
   cities = function() local out = {}; for fid, f in pairs(KC.S.F) do if f.alive then out[fid] = KC.ncities(f) end end; return out end,
   set_base = function(x, z, value, defense) if KC.S then KC.S.base = KC.S.base or {}; local B = KC.S.base; B.known, B.x, B.z, B.value, B.defense = true, x, z, value, defense or B.defense or 30 end end,
   tier_shift = function(fid) return KC.TIER_SHIFT(fid) end,

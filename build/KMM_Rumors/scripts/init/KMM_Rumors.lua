@@ -547,7 +547,7 @@ end
 R.clean = { name = cleanName, text = cleanText, place = placeDesc }   -- офлайн-тест
 
 -- слух можно сложить из события: есть шаблон, или тип внешнего модуля с готовым текстом
-local PFX = { "fate_", "relic_", "predator_", "siege_", "herd", "veteran", "bounty_hunters", "slave_caravan", "famine_refugees", "outlaw_", "nemesis_", "debt_", "deed", "base_raid_", "recruit_", "settlement_", "goal_milestone", "lie_low" }   -- deed: дела мира из KMM_Deeds (ядро affectRelations); B1: settlement_/goal_milestone/lie_low — готовый текст мира
+local PFX = { "fate_", "relic_", "siege_", "herd", "veteran", "bounty_hunters", "slave_caravan", "famine_refugees", "outlaw_", "nemesis_", "debt_", "deed", "base_raid_", "recruit_", "settlement_", "goal_milestone", "lie_low" }   -- deed: дела мира из KMM_Deeds (ядро affectRelations); B1: settlement_/goal_milestone/lie_low — готовый текст мира
 local NON_TYPE = { cats = true, dirs = true, hedge = true, small = true, wrap = true }   -- служебные таблицы текстов, не типы событий
 local function tellable(e)
   local L = T[CFG.LANG] or T.en

@@ -157,7 +157,6 @@
    "garrison_ref": 150,
    "city_capture_mult": 0.7
   },
-  "test_mode": false,
   "seed": {
    "_doc": "семя мира: случайное лорное стартовое состояние каждой новой игры (WORLD_FLOW §1)",
    "strength_jitter": 0.25,
@@ -304,7 +303,8 @@
    "min_gap_seconds": 75,
    "max_per_day": 8,
    "max_queue": 12,
-   "first_hour_traces": 0,
+   "first_hour_traces": 4,
+   "first_hour_town_r": 8000,
    "first_hour_gap_seconds": 420,
    "arrive_enabled": true,
    "arrive_days": 4,
@@ -341,8 +341,7 @@
    "surrender_factions_ftype": [
     8
    ],
-   "cooldown_seconds": 60,
-   "surrender_mode": "flee"
+   "cooldown_seconds": 60
   },
   "guard": {
    "_doc": "безотказность: каждая рантайм-функция в pcall, при первой ошибке отключается до конца сессии",
@@ -449,17 +448,7 @@
       "w": 0.9
      }
     }
-   ],
-   "ore_campaign": {
-    "enabled": false,
-    "_doc": "FactionWarMgr:triggerCampaign [2] есть в BindingsReference (obj:triggerCampaign(targetTown, GameData, minTime, maxTime, hometown, forceDuplicate, triggeringFaction)). В игре не проверено: сперва включить флагом enabled и посмотреть debug.log. campaign - sid FACTION_CAMPAIGN (тип 93); по умолчанию стандартный штурм ванильного ИИ.",
-    "campaign": "18932-gamedata.base",
-    "campaign_type": 93,
-    "cooldown_days": 60,
-    "load_radius": 15000,
-    "min_time": 0,
-    "max_time": 0
-   }
+   ]
   },
   "roads": {
    "_doc": "ROADS (2026-11-12): путники с целью, предвестники, память дорог игрока. Флаги enabled/refugees/caravans/wanderers/scouts/couriers/tribute/grid/ambient выключают части. speed - единиц карты в игровой день; max_transit - записей журнала; cargo_share - доля нормы склада в грузе каравана; half_days - полураспад сетки; cell - размер клетки; grid_max - клеток в сейве; cold/cold_accept - холодный маршрут принимает засаду заранее с этой вероятностью. ambient (фоновые путники сверх событий) по умолчанию выключен: не создаёт групп без повода.",
@@ -1089,7 +1078,7 @@
    "b1_hunt_at": 25000
   },
   "nemesis": {
-   "_doc": "KMM_Nemesis: перекрывает N.DEF ключ за ключом. worth_* — порог «взять нечего» (contempt Y5, ворота Traces, запах Predators).",
+   "_doc": "KMM_Nemesis: перекрывает N.DEF ключ за ключом. worth_* — порог «взять нечего» (contempt Y5, ворота Traces, хищники Herds).",
    "rival_p_beat": 0.25,
    "beat_win_r": 2500,
    "weak_max_rivals": 1,
@@ -1105,19 +1094,7 @@
    "worth_item_guess": 500,
    "chron_type_day": 2
   },
-  "predators": {
-   "_doc": "KMM_Predators: новые числа (остальные — CFGP в Lua).",
-   "smell_aop_gap": 1800,
-   "smell_aop_poor_down": true
-  },
-  "runtime_off": {
-   "rumors": true,
-   "nemesis": true,
-   "fates": true,
-   "ore": true,
-   "recruitrace": true,
-   "herds": true
-  }
+  "runtime_off": {}
  },
  "player_faction": "204-gamedata.base",
  "factions": {

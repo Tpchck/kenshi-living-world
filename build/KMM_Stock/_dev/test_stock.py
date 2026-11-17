@@ -470,7 +470,7 @@ def t_materialize(lua):
     """)
 
 
-@case("рантайм: торговец рядом и покупки жителей — по складу, без переполнения инвентаря")
+@case("рантайм: торговец рядом — по складу, без переполнения инвентаря; жители из воздуха не покупают")
 def t_traders(lua):
     lua.load_runtime()
     lua.run("""
@@ -481,11 +481,10 @@ def t_traders(lua):
       NPCS = { mkchar("T", 10, 10, { trader = true, tsid = "A", fid = "f1", inv = tinv }),
                mkchar("N", 20, 20, { tsid = "A", fid = "f1", inv = full }) }
       math.randomseed(1)
-      package.loaded["stock_config"] = { npc_buys = true }   -- в сборке выключено (stock_config.lua): жители покупают сами
-      TICK(800, 1, 0.001)   -- покупка жителя: шанс 0.25 раз в 20 с → ~40 попыток
+      TICK(800, 1, 0.001)
       assert(#tinv.items > 1 and #tinv.items <= 6, "trader restocked within room: " .. #tinv.items)
       assert(#full.items == 20, "full NPC inventory untouched: " .. #full.items)
-      assert(KMM_Stock.stats().buys > 0, "npc buys happen")
+      assert(KMM_Stock.stats().buys == nil, "no simulated resident purchases")
     """)
 
 

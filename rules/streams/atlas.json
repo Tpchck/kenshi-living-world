@@ -69,7 +69,7 @@
   "dup_generic": "Fishing Village, Old Village, Holy Farm, Silent Camp, Ruined Mine, White Eyebrow Tower, Port South - разные места (расстояния 12k..240k); Dust Bandit Camp/Slaver Camp/Reaver Camp/Exile Camp/White Eyebrow/Goat Herder/Black Dragon Camp (ваниль/rebirth + Bandit Variety) и Nest of Beak Things (Lovely Gutter x5) - родовые шаблоны лагерей без экземпляров на карте."
  },
  "stronghold": {
-  "_doc": "Оплоты: крупные города (TOWN type 2/5/6/7, не override-варианты) сильных фракций. (1) охрана: у существующих отрядов-жителей с охранным AI-пакетом поднимается val0 (число отрядов) в TOWN.residents, либо в residents добавляется охранный шаблон фракции по умолчанию; не больше max_add_per_town на город. Если residents города уже менял более ранний поток (семя ECONOMY, 50% городов за сборку), то поле не трогаем (конфликт владения): запасной путь - bar squads (val0 число, val1 шанс %) для шаблона с AI guard town/patrol town, иначе пропуск. (2) путники: в roaming squads добавляются существующие нейтральные/свои отряды с AI «Wandering from town to town» + «hang out in a bar» (идут по городам, заходят в бар). Город с roaming, изменённым ранее потоком (караваны ECONOMY), пропускается. Новых персонажей нет, только ссылки на существующие шаблоны.",
+  "_doc": "Оплоты: крупные города (TOWN type 2/5/6/7, не override-варианты) сильных фракций. (1) охрана: у существующих отрядов-жителей с охранным AI-пакетом поднимается val0 (число отрядов) в TOWN.residents, либо в residents добавляется охранный шаблон фракции по умолчанию; не больше max_add_per_town на город. Если residents города уже менял более ранний поток (семя ECONOMY, 50% городов за сборку), то поле не трогаем (конфликт владения): запасной путь - bar squads (val0 число, val1 шанс %) для шаблона с AI guard town/patrol town, иначе пропуск. Новых персонажей нет, только ссылки на существующие шаблоны.",
   "enabled": true,
   "guard_ai_regex": "gate guard|guard town|patrol town|_security_24hr",
   "guard_ai_exclude": "thug|tax collector|building|shop",
@@ -83,180 +83,27 @@
   },
   "max_add_per_town": 1,
   "world_growth_cap_pct": 15,
-  "traveller_roaming_v0": 1,
-  "traveller_tiers": [
-   [
-    0,
-    1
-   ],
-   [
-    10,
-    2
-   ],
-   [
-    20,
-    3
-   ]
-  ],
-  "traveller_min_for_type": {
-   "6": 2,
-   "7": 2
-  },
   "factions": {
    "1083-gamedata.base": {
-    "name": "The Holy Nation",
-    "pool": "holy"
+    "name": "The Holy Nation"
    },
    "defaultEmpireFactionSID": {
-    "name": "United Cities",
-    "pool": "uc"
+    "name": "United Cities"
    },
    "11624-Dialogue (10).mod": {
-    "name": "Shek Kingdom",
-    "pool": "shek"
+    "name": "Shek Kingdom"
    },
    "1088-gamedata.base": {
-    "name": "Traders Guild",
-    "pool": "tg"
+    "name": "Traders Guild"
    },
    "1233-gamedata.base": {
-    "name": "Tech Hunters",
-    "pool": "th"
+    "name": "Tech Hunters"
    },
    "1084-gamedata.base": {
-    "name": "Slave Traders",
-    "pool": null
+    "name": "Slave Traders"
    }
   },
-  "pools": {
-   "holy": [
-    [
-     "SQUAD_TEMPLATE",
-     "The pilgrims",
-     "409-social lives (Holy Nation).mod"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Caravan NW",
-     "43970-rebirth.mod"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Merchant Nomads Holy Nation",
-     "5007432-NPCs Equip Robot Limbs.mod"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Lost Wanderer",
-     "3330-gamedata.base"
-    ]
-   ],
-   "uc": [
-    [
-     "SQUAD_TEMPLATE",
-     "Empire Bounty hunters",
-     "10778-Dialogue (10).mod"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Merchant Nomads",
-     "63537-rebirth.mod"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Drifter squad TH",
-     "3950-gamedata.base"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Mercenary wanderers",
-     "43388-rebirth.mod"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Lost Wanderer",
-     "3330-gamedata.base"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Caravan",
-     "1161-gamedata.base"
-    ]
-   ],
-   "shek": [
-    [
-     "SQUAD_TEMPLATE",
-     "TC Shek Warrior Patrol",
-     "101-Travelling Civilians.mod"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Caravan Shek",
-     "53576-Faction Caravans.mod"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Mercenary wanderers",
-     "43388-rebirth.mod"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Merchant Nomads",
-     "63537-rebirth.mod"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Drifter squad TH",
-     "3950-gamedata.base"
-    ]
-   ],
-   "tg": [
-    [
-     "SQUAD_TEMPLATE",
-     "Caravan",
-     "1161-gamedata.base"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Merchant Nomads",
-     "63537-rebirth.mod"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Mercenary wanderers",
-     "43388-rebirth.mod"
-    ]
-   ],
-   "th": [
-    [
-     "SQUAD_TEMPLATE",
-     "Drifter squad TH",
-     "3950-gamedata.base"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Drifter solo",
-     "2206-gamedata.base"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Tech Hunter Merc barflies",
-     "44859-rebirth.mod"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Samurai with Horse",
-     "5008234-Sailback.mod"
-    ],
-    [
-     "SQUAD_TEMPLATE",
-     "Merchant Nomads",
-     "63537-rebirth.mod"
-    ]
-   ]
-  },
-  "_diet": "2026-11-13 плейтест: в городах слишком много NPC при загрузке -> охраны +1 отряд максимум (было 4: Rebirth бар 7->64), путники в roaming вес 1 (было 3). Путники в roaming выключены (travellers_enabled=false): они спавнились при загрузке города; теперь приходят через Traces arrive.",
-  "travellers_enabled": false
+  "_diet": "2026-11-13 playtest: too many NPCs in towns at load -> guards +1 squad at most (was 4: Rebirth bar 7->64)."
  },
  "townlife": {
   "_doc": "TOWNLIFE: жизнь города данными (только TOWN.bar squads / roaming squads / residents и CHARACTER.named; новых записей нет). Ядро (охрана, лавочники, уникальные лавки, Pacifier-вышибалы, сборщики налогов) не трогается. (1) калеки/ветераны-инвалиды Live Streets: в городе остаётся один шаблон из класса с шансом amputee_chance; (2) уличные Live Streets (слепой, водонос, собаки, кости) - шанс не выше street_chance; (3) приходящие (списки рекрутов, бродяги, громилы, путники, наёмники): шанс не выше visitor_chance и число отрядов не выше visitor_cap, лишние типы сверх visitor_types_max убираются (самые частые в мире первыми), если меньше visitor_types_min в городе с баром - добавляются самые редкие из соседних городов той же фракции (шанс added_chance); убранное из бара частично переезжает в roaming squads (вес roaming_v0, до roaming_max на город); (4) уникальные рекруты (CHARACTER unique) остаются максимум в unique_keep барах мира (записи отряда и персонажа не меняются - диалоги живы); (5) CHARACTER.named=true у неуникальных обычных персонажей приходящих/уличных/калек (в игре имя выбирается случайно из списка имён); (6) ротация лавок: у неуникальных лавочников residents (без world state, не KMM) с вероятностью swap_p отряд заменяется торговым отрядом той же фракции и такого же здания/AI-набора другой специализации (самая редкая в мире специализация первой). Города, где residents/bar/roaming уже менял другой поток (ECONOMY), пропускаются (конфликт владения). Семя: ctx.world_seed (новое при каждой пересборке).",

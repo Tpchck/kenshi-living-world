@@ -1,6 +1,5 @@
 """Офлайн-тест KMM_Self (P2: B6 + B3) на заглушках, без дирижёра.
-B6: бой и «бесстрашие» оценивают гуманоиды отряда (вьючный зверь не решает и не считается); B6/B3: «сдача-нокаут» идёт
-через ch:getMedical():knockoutForceTimer(sec), без прямой записи полей; при ошибке API — самоотключение knockout и откат к runAway.
+B6: бой и «бесстрашие» оценивают гуманоиды отряда (вьючный зверь не решает и не считается); сдача — runAway.
 python -I -X utf8 build/KMM_Conductor/_dev/test_self.py -> OK / FAIL, код 1 при провале."""
 import ctypes
 import sys
@@ -138,25 +137,6 @@ CHARS = { MK("s1", "sk", { robot = true, down = true }), MK("s2", "sk", { robot 
                          'PARAMS.surrender_factions_ftype = {}')
 check(get("RUNAWAY.sk") == "nil", "большинство роботов — без страха")
 check(get("RUNAWAY.mx") == "1", "один робот не решает за людей — отход")
-
-# 4. Сдача-нокаут: ванильный knockoutForceTimer через getMedical(), только стоящим людям, поля medical не пишутся.
-run, get, tmp = scenario('''
-MEDW = 0
-CHARS = { MK("ox", "b", { animal = true }), MK("b1", "b", { down = true, leader = true }), MK("b2", "b", { down = true }),
-          MK("b3", "b", { down = true }), MK("b4", "b", { down = true }), MK("b5", "b") }''', 'PARAMS.surrender_mode = "knockout"')
-check(get("table.concat(KO, ',')") == "b5:25", "B3: knockoutForceTimer(25) только стоящему человеку (%s)" % get("table.concat(KO, ',')"))
-check(get("MEDW") == "0", "B3/B6: прямых записей в поля medical нет (%s)" % get("MEDW"))
-check(get('EV("b")') == "self_surrender_attempt:knockout:5:4", "событие сдачи-нокаута по людям (%s)" % get('EV("b")'))
-check(get("RUNAWAY.b") == "nil", "при нокауте runAway не отдан")
-
-# 5. getMedical падает: knockout самоотключается, сдача откатывается в runAway, scan жив.
-run, get, tmp = scenario('''
-CHARS = { MK("c1", "c", { down = true, leader = true }), MK("c2", "c", { down = true }), MK("c3", "c", { down = true }),
-          MK("c4", "c", { down = true }), MK("c5", "c", { broken_med = true }) }''', 'PARAMS.surrender_mode = "knockout"')
-check(get("DIS()") == "knockout", "сломанный getMedical: отключён только knockout (%s)" % get("DIS()"))
-check(get('EV("c")') == "self_surrender_attempt:runaway:5:4" and get("RUNAWAY.c") == "1", "откат сдачи в runAway (%s)" % get('EV("c")'))
-log = open(tmp + "/debug.log", encoding="utf-8").read()
-check("knockout disabled until restart" in log, "причина отключения в debug.log")
 
 print("\nFAIL: %d" % len(FAILS) if FAILS else "\nALL OK")
 sys.exit(1 if FAILS else 0)

@@ -422,7 +422,6 @@ KC.EPHEMERAL = { town_craft = true, town_haul = true, town_delivered = true, tow
 KC.WSL = {}   -- LINKN: смена владельца города -> настоящий вариант города через KMM_Native (блок ниже, перед ensure_slots)
 KC.WS_TRIG = { town_captured = true, revolt = true, town_rejoined = true, leader_killed = true, leader_captured = true }
 KC.react_impl, KC.REACT_OFF = nil   -- реакции CORE (определены ниже)
-KC.ore_campaign_try = nil   -- LINKS2: настоящая кампания ванильного ИИ за рудник (определена после faction_obj)
 function KC.emit(ev)   -- ev.type обязателен; stock_*/town_* (KMM_Stock/KMM_Town) идут той же дорогой: журнал, chronicle.log, шина, подписчики
   if type(ev) ~= "table" or type(ev.type) ~= "string" then error("emit(ev): ev.type must be a string", 2) end
   ev.day = ev.day or KC.DAY

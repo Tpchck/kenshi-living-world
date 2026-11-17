@@ -247,15 +247,6 @@ run, get, tmp = scenario('''CHARS = { MK("s0", "big") }
 for i = 1, 10 do CHARS[#CHARS + 1] = MK("d" .. i, "big", { down = true, by = PC }) end''')
 check(get("KOS().n") == "6", "не больше 6 разом (n=%s)" % get("KOS().n"))
 
-# 9. B3: сдавшиеся через knockoutForceTimer окно побеждённого не получают (даже с победителем-игроком в поле ядра).
-run, get, tmp = scenario('''CHARS = { MK("b1", "b", { down = true, leader = true, by = PC }), MK("b2", "b", { down = true, by = PC }),
-  MK("b3", "b", { down = true, by = PC }), MK("b4", "b", { down = true, by = PC }), MK("b5", "b", { by = PC }) }''',
-                         'PARAMS.surrender_mode = "knockout"; PARAMS.surrender_factions_ftype = { 8 }')
-check(get("table.concat(KO, ',')") == "b5:25", "B3: сдача-нокаут как раньше (%s)" % get("table.concat(KO, ',')"))
-run("TICK()")
-check(get('HELD("b5")') == "false", "сдавшийся b5 не продлён окном Y3")
-check(get('HELD("b2")') == "true", "побеждённые игроком из того же отряда — в окне")
-
 # 10. Запасной предел реального времени: скан встал — override сам перестаёт держать.
 run, get, tmp = scenario('''CHARS = { MK("b1", "bs"), MK("b2", "bs", { down = true, by = PC }) }''')
 run("CLOCK = CLOCK + 100")

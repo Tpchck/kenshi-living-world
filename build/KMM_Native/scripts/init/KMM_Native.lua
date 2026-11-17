@@ -13,10 +13,6 @@
 -- v2 (NATIVE2):
 --   KMM_Native.getFactionForce(fid)   -> {squads, chars, active_squads, active_chars, unloaded_squads, unloaded_chars,
 --                                         dead_squads, imprisoned_squads} or nil (read only, includes unloaded platoons; no tier data)
---   KMM_Native.unique_set(npc_sid, state) -> false (state 0 dead / 1 alive / 2 imprisoned). NOT implemented natively: no verified
---                                         registry write exists (docs\PLUGIN.md, NATIVE2 p.1); becomes live only if the module gets unique_set
---   KMM_Native.unique_get(npc_sid)    -> nil (same reason; 0/1/2 once the module provides it)
---   KMM_Native.orderSquad(...)        -> false (research only, docs\PLUGIN.md NATIVE2 p.3)
 -- v2.3 (P4, B2): long-term character memory through the plugin (only the LongTerm overload, RVA 0x6732A0 / 0x6745F0):
 --   KMM_Native.has_memory()           -> true if the DLL exports remember_lt (older DLL -> false)
 --   KMM_Native.remember_lt(npc, who, tag) -> true | false, reason   (tag = CharacterPerceptionTags_LongTerm number 1..10)
@@ -105,26 +101,6 @@ function M.getFactionForce(fid)
     if type(m.faction_force) ~= "function" then return nil end
     return m.faction_force(fid)
   end, nil)
-end
-
-function M.unique_set(npc_sid, state)
-  if type(npc_sid) ~= "string" or (state ~= 0 and state ~= 1 and state ~= 2) then return false end
-  return call(function(m)
-    if type(m.unique_set) ~= "function" then return false end
-    return m.unique_set(npc_sid, state) == true
-  end, false)
-end
-
-function M.unique_get(npc_sid)
-  if type(npc_sid) ~= "string" then return nil end
-  return call(function(m)
-    if type(m.unique_get) ~= "function" then return nil end
-    return m.unique_get(npc_sid)
-  end, nil)
-end
-
-function M.orderSquad(platoon, kind, target)
-  return false   -- no verified call template (docs\PLUGIN.md NATIVE2 p.3)
 end
 
 function M.has_memory()

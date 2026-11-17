@@ -32,13 +32,15 @@ Workshop mods ──► tools/ (Python) ──► build/KMM_* ──► Kenshi/m
 | Behavior / Atlas / Economy / Elite | Flee thresholds, town factions and guards, money by role, elite guards | on (data) |
 | Town / Stock / Tempo | Resident schedules, production and famine, trader restock, tills and prices | on |
 | Diplo | Treaties, tribute and envoys through dialogue (Envoy's Seal) | on |
+| Synergy (data, in Fix) | A named boss killed by the player starts his faction's revenge campaign (vanilla world state + campaign), a bigger follow-up after a lost one, tribute after a won one; reactions on sight; boss importance for relations | on (data) |
 | Outlaws / Deeds / Self | Wanted gangs with real bounties, the engine's deed callback, squads that break and run | on |
-| Siege / Veterans / RelicRace | Sieges as engine campaigns, survivors in bars, relic expeditions | on |
-| Conductor / Traces | Faction model and its squads near the player; being reduced chain by chain | on, first-hour staging off |
-| Rumors / Nemesis / Fates / Ore / Herds / recruit race | Own text and own storylines without an engine lever behind them | off (`runtime_off`) |
+| Siege / Veterans / RelicRace | Sieges as engine campaigns with the town's own alarm, survivors in bars, relic expeditions | on |
+| Conductor / Traces | Faction model and its squads near the player; first-hour traces in a new world, kept away from town gates | on |
+| Nemesis | NPC brain: NPCs who beat NPCs of other factions earn a name, rank, a persistent squad and engine bounties; rivals of the player | on |
+| Rumors / Fates / Ore / Herds / recruit race | News from the chronicle, named heroes, ore depletion, migrating herds, rivals hiring bar recruits | on |
 | Native | RE_Kenshi plugin: world-state hook, tooltips, salvage menu, long-term memory | on |
 
-Since 2026-11-16 the build follows a "one world" rule: a link in any gameplay chain must be executed by the engine (data, AI packages, vanilla parameters), and a feature counts as done only when it shows in the game or in a save. Modules that only modelled and staged their own events are switched off by default through `runtime_off` in `rules/features.json` — Rumors, Nemesis, Fates, Ore, Herds and the recruit race. Their code stays in the build; remove a name from the list and rebuild to bring a module back. A player-facing overview (in Russian) is in `docs/PLAYER_GUIDE.md`; the reasoning is in `docs/core/REVIEW_vanilla_20261116.md`.
+The build follows a "one world" rule: a link in any gameplay chain is executed by the engine (data, AI packages, vanilla parameters), and a feature counts as done only when it shows in the game or in a save. Every written mechanic is either on or deleted; `runtime_off` in `rules/features.json` stays as an emergency switch and is empty. A player-facing overview (in Russian) is in `docs/PLAYER_GUIDE.md`; the reasoning is in `docs/core/REVIEW_vanilla_20261116.md`.
 
 ## Build
 

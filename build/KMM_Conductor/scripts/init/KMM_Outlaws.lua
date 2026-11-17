@@ -157,7 +157,7 @@ function M.hours(C)
   return M.today(C) * 24
 end
 
--- крэш-сторож нативного вызова (как KMM_Predators): lock до первого вызова в сессии; lock на старте -> .off навсегда
+-- крэш-сторож нативного вызова : lock до первого вызова в сессии; lock на старте -> .off навсегда
 function M.probe_ok(x)
   local st = M.PROBE[x]
   if st == nil then

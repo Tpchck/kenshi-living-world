@@ -210,44 +210,10 @@ def stronghold(ctx, s, sh):
             tot["guard_persons"] += add * _persons(ctx, sets[gkey][0].target)
             tot["guard_towns"] += 1
             tot["guards_before"] += base
-        # путники
-        pool = sh["pools"].get(spec["pool"]) if spec.get("pool") else None
-        row["travellers"] = []
-        if sh.get("travellers_enabled", True) and pool and not touched(t, "roaming squads"):   # DIET: путники приходят через Traces arrive
-            pop = sum(r.v0 if isinstance(r.v0, int) else 1 for r in t.refs.get("residents", []))
-            n = 1
-            for lo, k in sh["traveller_tiers"]:
-                if pop >= lo:
-                    n = k
-            n = max(n, sh["traveller_min_for_type"].get(str(typ), 1))
-            have = {r.target for r in t.refs.get("roaming squads", [])}
-            h = zlib.crc32(t.sid.encode("utf-8"))
-            got = []
-            for i in range(len(pool)):
-                if len(got) >= n:
-                    break
-                q = M.get(pool[(h + i) % len(pool)][2])
-                if q is None or q.type_name != "SQUAD_TEMPLATE" or not ctx.in_game(q.sid) or q.sid in have or q.sid in got:
-                    continue
-                qf = q.refs.get("faction", [])
-                if qf:
-                    a, b = rel(qf[0].target, fid), rel(fid, qf[0].target)
-                    if (a is not None and a < 0) or (b is not None and b < 0):
-                        tot["traveller_hostile_skipped"] += 1
-                        continue
-                got.append(q.sid)
-            if got:
-                sets["roaming squads"] = [Ref(g, sh["traveller_roaming_v0"], 0, 0) for g in got]
-                row["travellers"] = [M[g].name for g in got]
-                tot["travellers_added"] += len(got)
-                tot["traveller_persons"] += sum(_persons(ctx, g) for g in got)
-                tot["traveller_towns"] += 1
-        elif pool:
-            row["travellers_skip"] = "roaming squads менял ECONOMY"
         if sets:
             s.change(t.sid, set_refs=sets)
         rep["towns"].append(row)
-    add_persons = tot["guard_persons"] + tot["traveller_persons"]
+    add_persons = tot["guard_persons"]
     cap = base_pop * sh["world_growth_cap_pct"] / 100.0
     rep["totals"] = dict(tot)
     rep["totals"].update({"baseline_town_persons_est": round(base_pop), "added_persons_est": round(add_persons),
@@ -255,7 +221,6 @@ def stronghold(ctx, s, sh):
                           "cap_pct": sh["world_growth_cap_pct"], "within_cap": add_persons <= cap})
     s.report["stronghold_towns"] = len(rep["towns"])
     s.report["stronghold_guard_squads_added"] = tot["guards_added_squads"]
-    s.report["stronghold_travellers_added"] = tot["travellers_added"]
     return rep
 
 

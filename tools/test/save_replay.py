@@ -242,7 +242,7 @@ MODULES = [  # (метка, файл, лежит в KMM_*\scripts\init); пор�
     ("Gov", "KMM_Conductor/scripts/init/KMM_Gov.lua"),
     ("Self", "KMM_Conductor/scripts/init/KMM_Self.lua"), ("Traces", "KMM_Conductor/scripts/init/KMM_Traces.lua"),
     ("Fates", "KMM_Conductor/scripts/init/KMM_Fates.lua"), ("RelicRace", "KMM_Conductor/scripts/init/KMM_RelicRace.lua"),
-    ("Predators", "KMM_Conductor/scripts/init/KMM_Predators.lua"), ("Siege", "KMM_Conductor/scripts/init/KMM_Siege.lua"),
+    ("Siege", "KMM_Conductor/scripts/init/KMM_Siege.lua"),
     ("Herds", "KMM_Conductor/scripts/init/KMM_Herds.lua"), ("Veterans", "KMM_Conductor/scripts/init/KMM_Veterans.lua"), ("Outlaws", "KMM_Conductor/scripts/init/KMM_Outlaws.lua"),
     ("Diplo", "KMM_Diplo/scripts/init/kmm_diplo.lua"), ("Elite", "KMM_Elite/scripts/init/kmm_elite.lua"),
     ("Native", "KMM_Native/scripts/init/KMM_Native.lua"), ("Ore", "KMM_Ore/scripts/init/kmm_ore.lua"),
@@ -250,7 +250,7 @@ MODULES = [  # (метка, файл, лежит в KMM_*\scripts\init); пор�
     ("Tempo", "KMM_Tempo/scripts/init/kmm_tempo.lua"), ("Town", "KMM_Town/scripts/init/kmm_town.lua")]
 GLOBAL_OF = {"Conductor": "KMM_Conductor", "Gov": "KMM_Gov", "Self": "KMM_Self", "Traces": "KMM_Traces", "Diplo": "KMM_Diplo", "Elite": "KMM_Elite",
              "Native": "KMM_Native", "Ore": "KMM_Ore", "Rumors": "KMM_Rumors", "Stock": "KMM_Stock", "Tempo": "KMM_Tempo", "Town": "KMM_Town",
-             "Fates": "KMM_Fates", "RelicRace": "KMM_RelicRace", "Predators": "KMM_Predators", "Siege": "KMM_Siege", "Herds": "KMM_Herds", "Veterans": "KMM_Veterans", "Outlaws": "KMM_Outlaws"}
+             "Fates": "KMM_Fates", "RelicRace": "KMM_RelicRace", "Siege": "KMM_Siege", "Herds": "KMM_Herds", "Veterans": "KMM_Veterans", "Outlaws": "KMM_Outlaws"}
 
 
 

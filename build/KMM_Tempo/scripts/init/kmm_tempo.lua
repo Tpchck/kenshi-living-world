@@ -1,9 +1,11 @@
 -- KMM_Tempo v1.1 (2026-11-13) — ходьба/бег имеют смысл: усталость от бега (игрок), шаг/трусца отрядов NPC, живой голод NPC через ваниль (блок HUNGER).
 -- Игрок: накопитель усталости 0..1 на персонажа. Бег копит (быстрее с весом и ранами), трусца почти нейтральна, шаг/стоянка снимают.
 --   Эффект мягкий: moveSpeed (CharStats) умножается на 1 - slow_max*плавная_ступень(усталость выше порога), slow_max <= 0.15 (жёсткий потолок в коде).
---   Расход голода (MedicalSystem.hunger) выключен по умолчанию: направление шкалы в справке не указано (hunger_extra = 0).
+--   Усталость тратит ванильный голод (MedicalSystem.hunger): направление шкалы — hunger_dir (калибровка по игроку, блок HUNGER);
+--   ниже hunger_floor от полной шкалы не тратит (голодный старт Castaway не уходит в спираль).
 --   Время — ИГРОВОЕ (GameWorld:getTimeStamp_inGameHours():getTotalDays()), x1-x5 и пауза согласованы; в паузе dt = 0.
--- NPC: Platoon.speedOverride (RW, MoveSpeed): город -> WALK, дорога -> JOG; бой/раненые/игроковые отряды не трогаем, исходное значение возвращается.
+-- NPC: Platoon.speedOverride (RW, MoveSpeed): город -> WALK, вне города — ванильная скорость; бой/раненые/игроковые отряды не трогаем,
+--   исходное значение возвращается.
 --   Данные берёт из общего снимка KMM_Gov.snapshot (не сканирует сам; нет снимка — NPC-часть пропускает такт).
 -- КАССА (R3): касса торговца (ванильные деньги отряда) идёт к цели «богатство города» (население, беспорядки, еда, осада, товар, процветание фракции) — блок till.
 -- ПОЛКИ (U4): торговцы-жители города пополняют лавку реже в бедном/осаждённом/голодном городе и чаще в богатом — сдвиг ванильной метки traderInventoryRefreshTime (блок restock).
@@ -22,9 +24,9 @@ local CFG = {
   move_threshold = 0.3,                                    -- getMovementSpeed() ниже -> стоит
   -- эффект
   slow_threshold = 0.5, slow_max = 0.12,                    -- <= 0.15 жёстко
-  hunger_extra = 0, hunger_sign = -1,                      -- единиц hunger/игровой час при полной усталости (0 = выключено)
+  hunger_extra = 1.0, hunger_floor = 0.33,                 -- единиц hunger/игровой час при полной усталости (ваниль ~4/ч); не ниже доли шкалы
   -- NPC
-  town_speed = 0, road_speed = 1, road_pace = false,   -- road_pace=true вернёт трусцу на дороге                          -- MoveSpeed.WALK / JOG
+  town_speed = 0,                                          -- MoveSpeed.WALK в городе
   log_day_summary = true,
   -- HUNGER (NPC): живой голод через ваниль. Поле MedicalSystem.hunger/fed читается и пишется; шкала: hunger_dir=-1 значит «hunger падает, когда голоден», 0..hunger_full.
   -- Направление шкалы справка не указывает: первые hunger_probe_log замеров пишутся в tempo.log (HUNGER probe), при выходе за 0..1.5*full модуль выключается сам.
@@ -183,8 +185,13 @@ local function player_one(ch, dt)
       local med = ch:getMedical()
       local h = med.hunger
       if type(h) ~= "number" then error("MedicalSystem.hunger is " .. type(h)) end
+      local full = CFG.hunger_full
+      local fed = CFG.hunger_dir < 0 and h or (full - h)   -- сытость по откалиброванной шкале
+      local floor = CFG.hunger_floor * full
+      if fed <= floor then return end
       local x = (s.f - CFG.slow_threshold) / (1 - CFG.slow_threshold)
-      med.hunger = h + CFG.hunger_sign * CFG.hunger_extra * x * dt
+      local v = math.max(floor, fed - CFG.hunger_extra * x * dt)
+      med.hunger = CFG.hunger_dir < 0 and v or (full - v)
     end)
     if not ok then disable("player_hunger", err) end
   end
@@ -203,7 +210,7 @@ local function player_tick(h)
 end
 
 ---------------------------------------------------------------------------------------------- NPC
--- режим отряда: "vanilla" (не трогаем), "town", "road"
+-- режим отряда: "vanilla" (не трогаем), "town"
 local function platoon_mode(members, ap)
   local okp, isp = pcall(function() return ap and ap.isPlayer end)
   if okp and isp then return "vanilla" end
@@ -213,9 +220,8 @@ local function platoon_mode(members, ap)
     if r.dead or r.down or r.combat then return "vanilla" end
     if not town and r.town then town = true end
   end
-  -- дорога: ванильная скорость (интегратор 2026-11-13): трусца на дороге замедлила бы бегущих (KMM_Self), погоню и караван под угрозой
-  if town then return "town" end
-  return CFG.road_pace and "road" or "vanilla"
+  -- вне города — ванильная скорость: трусца на дороге замедляла бегущих (KMM_Self), погоню и караван под угрозой (снята 17.11)
+  return town and "town" or "vanilla"
 end
 
 local function npc_tick()
@@ -244,7 +250,7 @@ local function npc_tick()
           RT.npc[key] = nil
           return
         end
-        local target = (mode == "town") and CFG.town_speed or CFG.road_speed
+        local target = CFG.town_speed
         if not st then
           local cur = pl.speedOverride
           if type(cur) ~= "number" then error("Platoon.speedOverride is " .. type(cur)) end

@@ -79,7 +79,6 @@ namespace
     bool g_wsHook = false;
     bool g_luaRegistered = false;
     bool g_forceRead = false;            // NATIVE2: faction_force enabled (config + gates passed)
-    bool g_uniqueSet = false;            // NATIVE2: config flag only; no verified registry write exists (see docs\PLUGIN.md)
     bool g_memory = false;               // P4: remember_lt / memory_lt enabled (config "native_memory", default true, + version gate)
     volatile LONG g_nRemembered = 0;     // LongTerm tags written
     volatile LONG g_memLoggedFirst = 0;
@@ -859,10 +858,8 @@ static void StartPluginImpl()
     g_enabled = (en == "true");
     g_wsHook = (ws == "true");
     std::string ff = JsonToken(js, "faction_force");
-    std::string us = JsonToken(js, "unique_set");
     bool wantForce = (ff != "false");     // default true
     g_ttWanted = (JsonToken(js, "tooltip_compact") != "false");   // default true
-    g_uniqueSet = (us == "true");         // default false
     if (gv.empty()) gv = KMM_EXPECTED_GAME_VERSION;
     if (!g_enabled) { Log("enabled=false (or unreadable) in kmm_native.json, nothing hooked", false); return; }
 
@@ -907,7 +904,6 @@ static void StartPluginImpl()
     g_forceRead = wantForce;
     g_memory = (JsonToken(js, "native_memory") != "false");   // default true
     Logf(false, "native_memory (remember_lt/memory_lt) %s", g_memory ? "on" : "off");
-    if (g_uniqueSet) Log("unique_set=true requested, but no verified unique-NPC state write exists in this version; ignored", true);
 
     if (g_wsHook)
     {

@@ -197,13 +197,15 @@ PCS[2] = nil; a.player = false; a.dead = true
 -- забранный рекрут (уже у искателей) кандидатом не становится
 R.next_h = nil; R.last_take_h = -1e9; HOURS = HOURS + 1; tick()
 check(R.race == nil, "taken recruit (rival faction) not raced again")
--- промахи: рекрут выгружен -> гонка снята
+-- промахи: рекрут выгружен -> гонка ждёт; снова в снимке после срока -> забирают; не появился unseen_h после срока -> снята
 local c = MKCH({ name = "Gone", h = "H10", skill = 50, x = 110, z = 110 })
 R.next_h = nil; tick()
 check(R.race and R.race.h == "H10", "race on Gone")
 for i, ch in ipairs(CHARS) do if ch == c then table.remove(CHARS, i) end end
-for i = 1, P.lapse_miss do tick() end
-check(R.race == nil and has(readlog(), "race lapsed"), "race lapsed after misses")
+for i = 1, P.lapse_miss + 2 do tick() end
+check(R.race and R.race.h == "H10" and has(readlog(), "race waits: recruit unloaded"), "race waits while the recruit is unloaded")
+HOURS = R.race.t1 + P.unseen_h + 1; tick()
+check(R.race == nil and has(readlog(), "race lapsed: recruit not seen again Gone"), "race lapsed when not seen again")
 -- сироты: переполнение persist_max -> старейший в сироты, уборка отпускает его
 R.taken = {}
 for i = 1, P.persist_max do local pl = MKPL(DRIFT, "OLD" .. i); pl.persistent = true; pl.chars[{}] = true; DRIFT.active[#DRIFT.active + 1] = pl; R.taken[i] = { n = "old" .. i, f = DRIFT.id, pk = "OLD" .. i, d = 1 } end

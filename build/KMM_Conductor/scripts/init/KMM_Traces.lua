@@ -860,6 +860,19 @@ local function do_job(job, px, pz, py, pc)
     dlog(string.format("trace %s dropped: %s - player moved %.0f from where it was planned", job.kind, tostring(job.why), dist(px, pz, job.ox, job.oz)))
     return false, "drift"
   end
+  -- 2026-11-17: враждебный след «первого часа» не возникает у стен города: 16.11 у ворот Heng такой отряд втянул стражу
+  -- в общую драку с наградами десяткам NPC. Игрок ближе first_hour_town_r к городу -> ждём, пока он отойдёт (как «нет точки»).
+  if job.ox and (job.kind == "column" or job.kind == "band") and px then
+    local okt, list = pcall(function() return C.towns() end)
+    if okt and type(list) == "table" then
+      for _, t in ipairs(list) do
+        if t.x and dist(px, pz, t.x, t.z) < (P.first_hour_town_r or 8000) then
+          stats.first_hour_town_wait = (stats.first_hour_town_wait or 0) + 1
+          return false, "nopoint"
+        end
+      end
+    end
+  end
   if job.kind == "column" or job.kind == "band" or job.kind == "garrison" or job.kind == "base_raid" or job.kind == "courier" or job.kind == "bounty_hunt" then   -- REV2: павшие не выходят, затаившиеся не шлют колонн
     local oka, alive = pcall(function() return C.alive and C.alive(job.fid) end)
     if oka and alive == false then stats.skipped_dead = (stats.skipped_dead or 0) + 1; return false, "dead" end
@@ -918,7 +931,7 @@ local function do_job(job, px, pz, py, pc)
     if #keys == 0 and (stats.spawn_calls or 0) == sc0 then return false, "notemplate" end
     BR[#BR + 1] = { fid = job.fid, keys = keys, t0 = os.clock(), x = bx, z = bz }
     while #BR > 4 do table.remove(BR, 1) end
-  elseif job.kind == "ext" then   -- EXT API (2026-11-13): заявка внешнего модуля (KMM_Fates/Relic race/Predators/Siege/Herds) через общую очередь и лимиты
+  elseif job.kind == "ext" then   -- EXT API (2026-11-13): заявка внешнего модуля (KMM_Fates/Relic race/Siege/Herds) через общую очередь и лимиты
     local sid = job.sid or (job.fid and tier_sid(job.fid, job.shift))
     if not sid or not job.fid then return false end
     local bx, bz = sx, sz

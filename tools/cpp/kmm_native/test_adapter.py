@@ -24,16 +24,14 @@ def case(name, setup, body, want):
     ok = got == want
     print(("ok  " if ok else "FAIL"), name, "" if ok else f"got={got!r} want={want!r}")
     fails += 0 if ok else 1
-probe = ("return tostring(K.getFactionForce('x'))..'|'..tostring(K.unique_set('n',0))..'|'..tostring(K.unique_get('n'))"
-         "..'|'..tostring(K.orderSquad(1,'join',2))..'|'..tostring(K.available)..'|'..tostring(K.ws_set('7-KMM_Elite.mod',true))")
-case("no module: all no-op", "package.loaded.kmm_native=nil", probe, "nil|false|nil|false|false|false")
+probe = ("return tostring(K.getFactionForce('x'))..'|'..tostring(K.available)..'|'..tostring(K.ws_set('7-KMM_Elite.mod',true))")
+case("no module: all no-op", "package.loaded.kmm_native=nil", probe, "nil|false|false")
 case("old v1 module: new fns no-op", "package.loaded.kmm_native={ws_hook_active=function() return true end, ws_set=function() return true end}",
-     probe, "nil|false|nil|false|true|true")
-case("fake v2 module", "package.loaded.kmm_native={ws_hook_active=function() return true end, faction_force=function(s) return {squads=3,chars=9} end, unique_set=function() return true end, unique_get=function() return 1 end}",
-     "local r=K.getFactionForce('f'); return r.squads..'|'..r.chars..'|'..tostring(K.unique_set('n',2))..'|'..tostring(K.unique_get('n'))..'|'..tostring(K.unique_set('n',7))",
-     "3|9|true|1|false")
+     probe, "nil|true|true")
+case("fake v2 module", "package.loaded.kmm_native={ws_hook_active=function() return true end, faction_force=function(s) return {squads=3,chars=9} end}",
+     "local r=K.getFactionForce('f'); return r.squads..'|'..r.chars", "3|9")
 case("bad args", "package.loaded.kmm_native={faction_force=function() return {squads=1} end}",
-     "return tostring(K.getFactionForce(5))..'|'..tostring(K.unique_set(1,1))..'|'..tostring(K.unique_get(nil))", "nil|false|nil")
+     "return tostring(K.getFactionForce(5))", "nil")
 case("throwing module disables adapter, no error", "package.loaded.kmm_native={faction_force=function() error('boom') end, ws_hook_active=function() return true end}",
      "local a=K.getFactionForce('f'); return tostring(a)..'|'..tostring(K.available)", "nil|false")
 case("whitelist: only own KMM sids reach the module", "CALLS={}; package.loaded.kmm_native={ws_hook_active=function() return true end, ws_set=function(s) CALLS[#CALLS+1]=s; return true end, ws_clear=function(s) CALLS[#CALLS+1]=s; return true end}",

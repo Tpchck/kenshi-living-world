@@ -160,7 +160,6 @@ class Lua:
 
     def load_module(self):
         self.run(f'dofile("{SCRIPT}")', "load kmm_tempo.lua")
-        self.run('KMM_Tempo.cfg.road_pace = true', "road_pace on for NPC cases (по умолчанию дорога = ваниль)")
 
     def close(self):
         L.lua_close(self.st)
@@ -286,22 +285,23 @@ def t_write_ignored(lua, tmp):
     """)
 
 
-@case("голод: по умолчанию выключен; включённый, при отсутствии поля выключается сам")
+@case("голод: усталость тратит сытость по шкале hunger_dir, не ниже hunger_floor; без поля выключается сам")
 def t_hunger(lua, tmp):
     lua.load_module()
     lua.run("""
       local p = mkplayer("A"); PCS = { p }; warm(); p.speed, p.orders = 5, 2
-      TICK(60, 1, 0.1)
-      assert(p.med.hunger == 100, "hunger untouched by default")
       KMM_Tempo.cfg.hunger_extra = 10
-      TICK(5, 1, 0.1)
-      assert(p.med.hunger < 100, "hunger drained: " .. p.med.hunger)
+      TICK(60, 1, 0.1)
+      p.med.hunger = 300; TICK(5, 1, 0.1)
+      assert(p.med.hunger < 300, "hunger drained from full: " .. p.med.hunger)
+      p.med.hunger = 50; TICK(5, 1, 0.1)
+      assert(p.med.hunger == 50, "below the floor: untouched (no starvation spiral): " .. p.med.hunger)
       p.med.hunger = nil; TICK(3, 1, 0.1)
       assert(KMM_Tempo.status().disabled.player_hunger, "hunger disabled without field")
     """)
 
 
-@case("NPC: город -> шаг, дорога -> трусца, бой/игрок -> ваниль, возврат исходного; ваниль-шаг не трогаем")
+@case("NPC: город -> шаг, дорога/бой/игрок -> ваниль, возврат исходного; ваниль-шаг не трогаем")
 def t_npc(lua, tmp):
     lua.load_module()
     lua.run("""
@@ -312,13 +312,13 @@ def t_npc(lua, tmp):
       snap_add("p", pp, 2, { player = true }); snap_add("w", pw, 2)
       TICK(4, 3, 0.01)
       assert(pt.speedOverride == 0, "town WALK: " .. pt.speedOverride)
-      assert(pr.speedOverride == 1, "road JOG: " .. pr.speedOverride)
+      assert(pr.speedOverride == 2, "road untouched: " .. pr.speedOverride)
       assert(pc.speedOverride == 2 and pp.speedOverride == 2, "combat/player untouched")
       assert(pw.speedOverride == 0, "vanilla walk stays")
-      SNAP.by_pkey.r[1].combat = true; TICK(4, 3, 0.01)
-      assert(pr.speedOverride == 2, "combat restores original: " .. pr.speedOverride)
-      SNAP.by_pkey.r[1].combat = false; SNAP.by_pkey.t[2].town = false; TICK(4, 3, 0.01)
-      assert(pr.speedOverride == 1 and pt.speedOverride == 0, "back to pace")
+      SNAP.by_pkey.t[1].combat = true; TICK(4, 3, 0.01)
+      assert(pt.speedOverride == 2, "combat restores original: " .. pt.speedOverride)
+      SNAP.by_pkey.t[1].combat = false; SNAP.by_pkey.t[2].town = false; TICK(4, 3, 0.01)
+      assert(pt.speedOverride == 0, "back to pace")
       SNAP.by_pkey.t = nil; TICK(4, 3, 0.01)       -- платун выгружен: его не трогаем и забываем
       assert(KMM_Tempo._rt.npc.t == nil, "forgotten")
       local s = KMM_Tempo.status(); assert(not next(s.disabled), "nothing disabled")
@@ -332,7 +332,7 @@ def t_npc_off(lua, tmp):
       load_gov(); PCS = { mkplayer("A") }; warm()
       SNAP = nil; TICK(10, 3, 0.01)
       assert(not KMM_Tempo.status().disabled.npc_pace, "no snapshot is not an error")
-      snap_add("x", {}, 2); TICK(4, 3, 0.01)
+      snap_add("x", {}, 2, { town = true }); TICK(4, 3, 0.01)
       assert(KMM_Tempo.status().disabled.npc_pace or KMM_Tempo.status().paused.npc_pace, "disabled (or paused by KMM_Gov health) without speedOverride")
     """)
 
@@ -355,22 +355,7 @@ def t_budget(lua, tmp):
       assert(avg < 0.0006, string.format("avg %.3f ms", avg * 1000))
       -- пик не проверяем: разрешение os.clock в Windows ~15 мс, одиночный замер ничего не значит
       assert(KMM_Gov.stats().tempo.n == 1, "not throttled")
-      assert(KMM_Tempo._rt.stats.npc_set >= 280, "all paced after sweeps: " .. KMM_Tempo._rt.stats.npc_set)
-    """)
-
-
-@case("по умолчанию дорога = ваниль (road_pace=false): бегущие/погоня не замедляются, город -> шаг")
-def t_road_default(lua, tmp):
-    lua.load_module()
-    lua.run("""
-      KMM_Tempo.cfg.road_pace = false
-      load_gov()
-      PCS = { mkplayer("A") }; warm()
-      local pt, pr = mkplatoon(2), mkplatoon(2)
-      snap_add("t", pt, 3, { town = true }); snap_add("r", pr, 3)
-      TICK(4, 3, 0.01)
-      assert(pt.speedOverride == 0, "town WALK: " .. pt.speedOverride)
-      assert(pr.speedOverride == 2, "road untouched: " .. pr.speedOverride)
+      assert(KMM_Tempo._rt.stats.npc_set >= 100, "all town platoons paced after sweeps: " .. KMM_Tempo._rt.stats.npc_set)
     """)
 
 

@@ -3,7 +3,7 @@ python tools\\session_report.py   -> печать + logs\\session_last.txt
 Разделы: health (логи, краши, отключения модулей); самопроверка (KMM_Probe: fail/absent, итог, сравнение с прошлой сессией); активность модулей по debug.log/chronicle за последнюю сессию;
 память (logs\\mem.csv); одежда NPC по свежему сейву (save_report).
 Маркеры: [+] подтверждено, [!] СЛОМАНО (явный отказ в логе), [0] строки есть, но значение везде 0, [ ] строк нет; ≈ — лог без меток
-времени посчитан целиком. Логи без меток (predators, chronicle) режутся по размеру на момент прошлого отчёта (logs/session_offsets.json).
+времени посчитан целиком. Логи без меток (chronicle) режутся по размеру на момент прошлого отчёта (logs/session_offsets.json).
 Всплески >= 5 одинаковых строк в секунду (офлайн-тесты) в счёт не идут. Маркеры сверяет с исходниками tools/test/test_session_report.py.
   --no-offsets   не записывать размеры логов (повторный разбор той же сессии)"""
 import collections
@@ -82,15 +82,8 @@ MARKERS = [
     ("debug.log", "dropped:", "след Traces отменён: игрок ушёл от места планирования"),
     ("debug.log", "herald said:", "глашатай: житель сказал игроку о событии мира (ok=)"),
     ("debug.log", "PACE: player squad down", "темп: отряд игрока лёг — враждебные встречи ждут"),
-    ("predators.log", "smell skipped (attack_on_player)", "запах: удар по игроку не оставил запаха (причина в строке)"),
     ("nemesis.log", "beaten:", "побеждённый: персонаж игрока лёг — кто победил (соперник из этого или нет)"),
     ("nemesis.log", "-> contempt", "соперник презрел слабый отряд игрока без добычи (ушёл, не напал)"),
-    ("predators.log", "smell api ok", "запах крови/трупов работает"),
-    ("predators.log", "soul echo: death", "эхо павших: смерти копятся у места бойни"),
-    ("predators.log", "soul echo", "эхо павших: Soulbodies пришли к месту бойни ночью (spawned/request)"),
-    ("scenario.log", "done: ok=", "тест-сценарий: итог шагов ok/fail/skip"),
-    ("scenario.log", "FAIL ", "тест-сценарий: шаг не прошёл — смотреть строку"),
-    ("scenario.log", ": OFF", "ВНИМАНИЕ: модуль выключен (сводка probe)"),
     ("debug.log", "PROSPERITY disabled forever", "ВНИМАНИЕ: вызов процветания уронил игру в прошлый раз — выключен навсегда"),
     ("relicrace.log", "ruinloot probe", "руины: проба переноса/удаления лута из ящиков ok/FAIL"),
     ("relicrace.log", "ruinloot moved", "руины: искатели вынесли лут — он у лидера (убей и забери)"),
@@ -111,14 +104,8 @@ MARKERS = [
     ("deeds.log", "witness:", "свидетели: дело игрока seen/unseen (без свидетеля — нет слуха и памяти)"),
     ("nemesis.log", "appraise: app=", "соперник оценил видимую силу отряда игрока -> attack/parley/withdraw"),
     ("nemesis.log", "appraise: off until restart", "ВНИМАНИЕ: оценка силы соперником выключена"),
-    ("predators.log", "squadjob ok", "засада: отряд держит участок дороги нарядом ядра (addSquadJob, подтверждено через час игры)"),
-    ("predators.log", "squadjob drift", "засада: отряд ушёл с участка — наряд не держит, возврат addOrder"),
-    ("predators.log", "squadjob release", "засада: срок вышел, отряд вернулся к своему пакету"),
-    ("predators.log", "squadjob FAIL", "засада: наряд не встал — старый addOrder"),
     ("recruitrace.log", "merc hired", "перекупка наёмников: конкурент нанял охрану (setContractJob)"),
     ("recruitrace.log", "contract FAIL", "перекупка наёмников: контракт не встал"),
-    ("recruitrace.log", "slave bought", "невольничий рынок: конкурент забрал сильного раба (changeSlaveOwner)"),
-    ("recruitrace.log", "slave freed by player", "невольничий рынок: игрок освободил купленного раба"),
     ("recruitrace.log", "disabled", "ВНИМАНИЕ: рычаг гонки за людьми выключен"),
     ("outlaws.log", "captive scan:", "перехват пленника: читается ли isCarryingSomething (сколько NPC проверено)"),
     ("outlaws.log", "captive carried", "перехват пленника: охотник несёт разыскиваемого — слух"),
@@ -182,11 +169,6 @@ MARKERS = [
     ("tempo.log", "TILL poor", "касса: торговец бедного города обеднел — игроку искать другой рынок"),
     ("tempo.log", "TILL probe", "касса: ванильное процветание фракции прочитано"),
     ("tempo.log", "DISABLED till", "ВНИМАНИЕ: касса торговцев выключилась ошибкой — смотреть tempo.log"),
-    ("predators.log", "smell:", "запах: бой/смерть оставили ванильный запах в зоне (хищники ядра)"),
-    ("predators.log", "smell api unavailable", "ВНИМАНИЕ: addSmell недоступен — только фолбэк-спавны"),
-    ("predators.log", "addSmell DISABLED", "ВНИМАНИЕ: крэш-сторож выключил addSmell навсегда (state/probe_addSmell.off)"),
-    ("herds.log", "smell took:", "запах сработал: хищники ядра пришли на след стада без нашего спавна"),
-    ("herds.log", "smell fallback spawn", "запах не дал эффекта — наш фолбэк-спавн хищника"),
     ("KenshiLua.log", "world state loaded via", "дирижёр загрузил состояние мира из сейва (KC.log -> KenshiLua.log)"),
     ("KenshiLua.log", "no v1 state", "дирижёр НЕ нашёл состояние в сейве (первый запуск — норма)"),
     ("debug.log", "TGM probe", "чтение родной таблицы цен города"),
@@ -256,6 +238,11 @@ MARKERS = [
     ("nemesis.log", "not answered by dialogue package", "ванильная реплика: у пакета NPC нет строки на повод — сказана наша"),
     ("nemesis.log", "vanilla_ev failed", "ВНИМАНИЕ: sendDialogEvent падает — реплики идут нашими строками"),
     ("nemesis.log", "deeds disabled", "ВНИМАНИЕ: потребитель дел ядра в немезисе выключен ошибкой"),
+    ("nemesis.log", "nemesis_npc_named", "мозг NPC: NPC получил прозвище за победы над NPC чужих фракций"),
+    ("nemesis.log", "nemesis_npc_rise", "мозг NPC: прославленный NPC поднялся в ранге (постоянный отряд / легенда)"),
+    ("nemesis.log", "nemesis_npc_fell", "мозг NPC: прославленный NPC пал, слава ушла победителю"),
+    ("nemesis.log", "npc persistent ok", "мозг NPC: отряд прославленного NPC стал постоянным отрядом движка"),
+    ("nemesis.log", "npc bounty", "мозг NPC: разбойник получил ванильную награду за голову за убитых законников"),
     ("deeds.log", "affectRelations hook registered", "дела: колбэк FactionRelations::affectRelations принят ядром"),
     ("deeds.log", "first callback:", "дела: ядро вызвало колбэк (строка: код события, кто > кому — проверить направление a/b)"),
     ("deeds.log", "deed:", "дела: событие deed ушло в шину дирижёра (кто кого убил/пленил/спас)"),

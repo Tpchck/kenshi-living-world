@@ -1,0 +1,219 @@
+"""Offline test for tools/streams/synergy.py (rules/synergy.json).
+
+Builds the in-memory context (current build/KMM_*.mod applied, except KMM_Fix, which already holds the layer after a build),
+runs synergy.apply on a KMM_Fix stream with a scratch copy of rules/synergy_sids.json and checks:
+  every created record validates against fcs.def and every reference target exists; the world states are
+  "NPC is NOT" + player involvement for a unique character; every revenge campaign is listed by its faction; the ladder
+  is wired (loss trigger 120-180 h, 100%); changed existing records stay inside the allowed fields (FACTION campaigns,
+  CHARACTER faction importance raised from 0/unset, DIALOGUE_PACKAGE dialogs outside the packages diplo extends);
+  caps hold; switches turn parts off; two runs give identical bytes; a different ranking (another world seed) keeps every
+  registered record with its sid and name; the special leader is the victim's own successor.
+python -I -X utf8 tools/streams/test_synergy.py  -> OK, exit code 1 on failure."""
+import copy
+import json
+import os
+import shutil
+import sys
+import tempfile
+
+sys.path[:0] = [r"C:\KenshiModMap\tools", r"C:\KenshiModMap\tools\build", r"C:\KenshiModMap\tools\streams"]
+import kmm_build  # noqa: E402
+import fcsdef  # noqa: E402
+import kmod  # noqa: E402
+import synergy  # noqa: E402
+
+ROOT = r"C:\KenshiModMap"
+FAILS = []
+
+
+def check(ok, msg):
+    if not ok:
+        FAILS.append(msg)
+        print("FAIL:", msg)
+
+
+def build_ctx():
+    ctx = kmm_build.Ctx()
+    for _, mod in kmm_build.DATA_STREAMS:
+        q = os.path.join(ROOT, "build", mod, mod + ".mod")
+        if mod != "KMM_Fix" and os.path.exists(q):
+            kmod.apply(ctx.M, kmod.read(q))
+    ctx._reindex()
+    return ctx
+
+
+def run(ctx, rules=None):
+    saved = synergy.RULES
+    tmp = None
+    if rules is not None:
+        fd, tmp = tempfile.mkstemp(suffix=".json", prefix="kmm_syn_")
+        os.close(fd)
+        json.dump(rules, open(tmp, "w", encoding="utf-8"))
+        synergy.RULES = tmp
+    try:
+        s = kmm_build.Stream("fix", "KMM_Fix", ctx)
+        ids = [int(sid.split("-", 1)[0]) for sid in ctx.M if sid.endswith("-KMM_Fix.mod") and sid.split("-", 1)[0].isdigit()]
+        s.mb.last_id = max(ids, default=0)   # records of KMM_Fix written earlier in the build are already in the context
+        synergy.apply(ctx, s)
+        return s, s.mb.build()
+    finally:
+        synergy.RULES = saved
+        if tmp:
+            os.remove(tmp)
+
+
+def main():
+    reg_real = synergy.REG
+    fd, synergy.REG = tempfile.mkstemp(suffix=".json", prefix="kmm_synreg_")
+    os.close(fd)
+    if os.path.exists(reg_real):
+        shutil.copyfile(reg_real, synergy.REG)
+    else:
+        os.remove(synergy.REG)
+    try:
+        return checks()
+    finally:
+        if os.path.exists(synergy.REG):
+            os.remove(synergy.REG)
+        synergy.REG = reg_real
+
+
+def checks():
+    ctx = build_ctx()
+    R = json.load(open(synergy.RULES, encoding="utf-8"))
+    sch = fcsdef.load(kmm_build.KENSHI)
+    s1, m1 = run(ctx)
+    s2, m2 = run(ctx)
+    b1, b2 = kmod.write(m1), kmod.write(m2)
+    check(b1 == b2, "two runs give different output")
+    check(dict(s1.report) == dict(s2.report), "two runs give different reports")
+    items = {it.sid: it for it in m1.items}
+    new = [it for it in m1.items if it.change == kmod.CHANGE_NEW]
+    chg = [it for it in m1.items if it.change != kmod.CHANGE_NEW]
+    res = lambda sid: items.get(sid) or ctx.M.get(sid)   # noqa: E731
+    print("report:", json.dumps(dict(sorted(s1.report.items())), indent=0))
+
+    for it in new:
+        check(it.sid not in ctx.M, f"{it.sid} already exists in the context")
+        e, _ = fcsdef.validate(it, sch, resolve=res)
+        for x in e:
+            check(False, "schema: " + x)
+    for it in m1.items:
+        for cat, refs in it.refs.items():
+            for r in refs:
+                if (r.v0, r.v1, r.v2) != kmod.DELETED_REF:
+                    check(res(r.target) is not None, f"{it.sid} {cat} -> {r.target} missing")
+    ids = [int(it.sid.split("-", 1)[0]) for it in new]
+    check(all(i > synergy.REG_BASE and it.sid.endswith("-KMM_Fix.mod") for i, it in zip(ids, new)), "new sids outside the registry range")
+    check(len(set(ids)) == len(ids), "duplicate sids")
+
+    wes = [it for it in new if it.type_name == "WORLD_EVENT_STATE"]
+    camps = [it for it in new if it.type_name == "FACTION_CAMPAIGN"]
+    revenge = [c for c in camps if c.name.startswith("KMM revenge: ")]
+    ladder = [c for c in camps if c.name.startswith("KMM revenge ladder: ")]
+    check(len(wes) == len(revenge) > 0, f"states {len(wes)} vs revenge campaigns {len(revenge)}")
+    check(len(revenge) <= R["revenge"]["max_campaigns"], "revenge cap exceeded")
+    check(len(ladder) == len(revenge), "a ladder campaign per revenge campaign")
+    wes_by = {w.sid: w for w in wes}
+    for w in wes:
+        ref = w.refs.get("NPC is NOT", [])
+        check(w.values.get("player involvement") is True and len(ref) == 1 and (ref[0].v0, ref[0].v1, ref[0].v2) == (1, 0, 0)
+              and not w.refs.get("NPC is"), f"state {w.name!r} fields")
+        c = ctx.M.get(ref[0].target) if ref else None
+        check(c is not None and c.type_name == "CHARACTER" and c.values.get("unique") and w.name == f"{c.name} is not alive (player)",
+              f"state {w.name!r} target")
+    listed = {}
+    for it in chg:
+        if it.type_name == "FACTION":
+            for r in it.refs.get("campaigns", []):
+                listed.setdefault(r.target, []).append(it.sid)
+    for c in revenge:
+        check(len(listed.get(c.sid, [])) == 1, f"{c.name!r} listed by {len(listed.get(c.sid, []))} factions")
+        ws = c.refs.get("world state", [])
+        check(len(ws) == 1 and ws[0].target in wes_by and ws[0].v0 == 1, f"{c.name!r} world state")
+        check(c.values.get("target characters") is True and c.values.get("territorial triggers") is True, f"{c.name!r} values")
+        lt = c.refs.get("loss trigger", [])
+        check(len(lt) == 1 and (lt[0].v0, lt[0].v1, lt[0].v2) == (120, 180, 100) and items.get(lt[0].target) in ladder, f"{c.name!r} loss trigger")
+        sl = c.refs.get("special leader", [])
+        victim = wes_by[ws[0].target].refs["NPC is NOT"][0].target if ws and ws[0].target in wes_by else None
+        succ = {r.target for r in ctx.M[victim].refs.get("unique replacement spawn", [])} if victim in ctx.M else set()
+        check(len(sl) <= 1 and all(r.target in succ and ctx.M[r.target].values.get("unique") for r in sl),
+              f"{c.name!r} special leader is not the victim's successor")
+        check(c.refs.get("inherits from") or c.refs.get("squads to use"), f"{c.name!r} has no forces")
+    for c in ladder:
+        check(c.sid not in listed, f"{c.name!r} must not be listed (chain only)")
+        check(c.values.get("territorial triggers") is False and c.values.get("chance per day") == 0.0, f"{c.name!r} values")
+        ws = c.refs.get("world state", [])
+        check(len(ws) == 1 and ws[0].target in wes_by, f"{c.name!r} world state")
+    per_f = {}
+    for c in revenge:
+        per_f[listed[c.sid][0]] = per_f.get(listed[c.sid][0], 0) + 1
+    check(all(n <= R["revenge"]["max_per_faction"] for n in per_f.values()), "per-faction cap exceeded")
+
+    diplo_pk = set()
+    for pks in json.load(open(os.path.join(ROOT, "rules", "streams", "diplo.json"), encoding="utf-8"))["world"]["packages"].values():
+        diplo_pk.update(pks)
+    for it in chg:
+        old_it = ctx.M[it.sid]
+        if it.type_name == "FACTION":
+            check(not it.values and set(it.refs) == {"campaigns"}, f"{it.sid} faction delta outside campaigns")
+        elif it.type_name == "CHARACTER":
+            cur = old_it.values.get("faction importance")
+            check(set(it.values) == {"faction importance"} and not it.refs and float(it.values["faction importance"]) == R["importance"]["value"]
+                  and (cur is None or float(cur) == 0.0), f"{it.sid} character delta")
+        elif it.type_name == "DIALOGUE_PACKAGE":
+            check(not it.values and set(it.refs) == {"dialogs"} and it.sid not in diplo_pk, f"{it.sid} package delta")
+            n = len(it.refs["dialogs"])
+            check(n <= R["reactions"]["max_dialogs_per_package"], f"{it.sid} package cap")
+        else:
+            check(False, f"{it.sid} unexpected changed type {it.type_name}")
+    check(any(i.type_name == "CHARACTER" for i in chg), "no importance changes")
+    check(any(i.type_name == "DIALOGUE" and i.name.startswith("KMM react hostile") for i in new), "no hostile reactions")
+    check(any(i.type_name == "DIALOGUE" and i.name.startswith("KMM react grateful") for i in new), "no grateful reactions")
+    attached = {r.target for it in chg if it.type_name == "DIALOGUE_PACKAGE" for r in it.refs["dialogs"]}
+    for d in (i for i in new if i.type_name == "DIALOGUE" and i.name.startswith("KMM react")):
+        check(len(d.refs.get("world state", [])) == 1 and d.refs["world state"][0].target in wes_by
+              and (d.refs.get("my faction") or d.sid not in attached)
+              and d.values.get("monologue") is True and d.refs.get("lines") and d.refs.get("conditions"), f"{d.name!r} gating")
+
+    # another world seed ranks the bosses differently: the registry keeps every record of the first build
+    other = copy.deepcopy(R)
+    other["revenge"]["max_per_faction"] = 1
+    other["revenge"]["max_campaigns"] = 5
+    _, m3 = run(ctx, other)
+    got = {it.sid: (it.type_name, it.name) for it in m3.items if it.change == kmod.CHANGE_NEW}
+    lost = [it.name for it in new if got.get(it.sid) != (it.type_name, it.name)]
+    check(not lost, f"registered records lost or renamed under another ranking: {lost[:5]}")
+
+    # switches: each part off on its own
+    off = copy.deepcopy(R)
+    off["revenge"]["enabled"] = False
+    _, m = run(ctx, off)
+    check(not [i for i in m.items if i.type_name in ("WORLD_EVENT_STATE", "FACTION_CAMPAIGN")], "revenge off still creates states/campaigns")
+    check(not [i for i in m.items if i.type_name == "DIALOGUE_PACKAGE"], "revenge off still extends packages")
+    off = copy.deepcopy(R)
+    off["importance"]["enabled"] = False
+    _, m = run(ctx, off)
+    check(not [i for i in m.items if i.type_name == "CHARACTER"], "importance off still changes characters")
+    off = copy.deepcopy(R)
+    off["reactions"]["enabled"] = False
+    _, m = run(ctx, off)
+    check(not [i for i in m.items if i.type_name == "DIALOGUE_PACKAGE" or (i.name or "").startswith("KMM react ")], "reactions off still creates dialogues")
+    off = copy.deepcopy(R)
+    off["ladder"]["enabled"] = False
+    _, m = run(ctx, off)
+    check(not [i for i in m.items if (i.name or "").startswith("KMM revenge ladder")], "ladder off still creates campaigns")
+    off = copy.deepcopy(R)
+    off["enabled"] = False
+    _, m = run(ctx, off)
+    check(not m.items, "disabled synergy still writes records")
+
+    if FAILS:
+        print(f"test_synergy: {len(FAILS)} failures")
+        return 1
+    print(f"test_synergy: OK ({len(wes)} states, {len(revenge)} revenge, {len(ladder)} ladder, {len(chg)} changed records)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

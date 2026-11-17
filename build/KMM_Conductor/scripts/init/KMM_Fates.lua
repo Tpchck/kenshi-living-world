@@ -255,8 +255,12 @@ function M.stat(k) M.stats[k] = (M.stats[k] or 0) + 1 end
 function M.OM()   -- механика награды KMM_Outlaws (add_bounty, lawful, probe_call, native_bounty): переиспользуем, не дублируем
   local O = rawget(_G, "KMM_Outlaws")
   local OM = type(O) == "table" and O._M
-  if type(OM) == "table" and OM.add_bounty and OM.probe_call and OM.DEED_B and not OM.off then return OM end
-  if not M.om_warn then M.om_warn = true; M.log("bounty link idle: KMM_Outlaws mechanics missing or disabled") end
+  if type(OM) == "table" and OM.add_bounty and OM.probe_call and OM.DEED_B and not OM.off then
+    if M.om_warn then M.om_warn = nil; M.log("bounty link back: KMM_Outlaws available") end
+    return OM
+  end
+  -- пауза Outlaws (реестр Gov) — временно: связь вернётся сама; маркер один на каждый переход
+  if not M.om_warn then M.om_warn = true; M.log("bounty link waits: KMM_Outlaws " .. ((type(OM) == "table") and "paused" or "not loaded")) end
   return nil
 end
 function M.alive(C, S, fid)   -- ядро дирижёра (C.alive экспортируется всегда)

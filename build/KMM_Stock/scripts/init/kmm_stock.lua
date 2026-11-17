@@ -23,9 +23,8 @@ local DEFAULTS = {
   traders = true, max_traders_per_pass = 2,
   native_refresh = true,        -- NATIVE: перед нашей раздачей торговцу - родной ActivePlatoon:refreshInventory(false) (по vendors refresh time), под крэш-сторожем
   storage = true, storage_cats = { "food", "metal", "scrap", "med" },
-  weapons_add = false,          -- createItem для WEAPON без материала/производителя не проверен в игре: по умолчанию только снятие
+  -- оружие на полки рантайм не кладёт (createItem WEAPON без производителя; оружие лавок — из списков торговцев под стражем снаряжения)
   remove_when_short = true,
-  npc_buys = true, npc_buy_seconds = 12, npc_buy_chance = 0.25, npc_inventory_max = 14, npc_buy_radius = 1500,
   units_per_item = { food = 1, med = 1, drugs = 1, lux = 1, metal = 1, scrap = 1, weapons = 1, armor = 1 },   -- 1 вещь = 1 единица (как у TOWN)
   slots = { shop = 10, storage = 6, trader = 8 },
   deficit = 0.2,
@@ -41,9 +40,9 @@ local DEFAULTS = {
 
 local cfg, M, ITEMS
 local DISABLED = {}
-local RT = { jobs = {}, nlog = 0, dctx = nil, t_poll = 0, ready = false, polls = 0, seen_clock = nil, seen_day = nil, S = nil, t_scan = 0, t_buy = 0,
+local RT = { jobs = {}, nlog = 0, dctx = nil, t_poll = 0, ready = false, polls = 0, seen_clock = nil, seen_day = nil, S = nil, t_scan = 0,
              visited = {}, nvisited = 0, snap = {}, nsnap = 0, rebase_town = {}, t_sale = 0, t_relic = 0,
-             stats = { days = 0, added = 0, removed = 0, buildings = 0, traders = 0, buys = 0, events = 0, sales = 0, sold_items = 0, relic = 0 } }
+             stats = { days = 0, added = 0, removed = 0, buildings = 0, traders = 0, events = 0, sales = 0, sold_items = 0, relic = 0 } }
 
 ---------------------------------------------------------------------------------------------- лог и guard
 local function append(path, line)
@@ -173,8 +172,8 @@ local function day_advance()   -- один квант дня; вызываетс
       RT.dctx = nil
       RT.stats.days = RT.stats.days + 1
       local st = RT.S and RT.S.stock
-      tlog(string.format("stock day %d computed: towns=%d frames=%d bus_events=%d added=%d removed=%d buys=%d sales=%d last_day=%d", c.day, c.n, c.frames,
-        RT.stats.events - (c.ev0 or 0), RT.stats.added, RT.stats.removed, RT.stats.buys, RT.stats.sales, st and st.last_day or -1))
+      tlog(string.format("stock day %d computed: towns=%d frames=%d bus_events=%d added=%d removed=%d sales=%d last_day=%d", c.day, c.n, c.frames,
+        RT.stats.events - (c.ev0 or 0), RT.stats.added, RT.stats.removed, RT.stats.sales, st and st.last_day or -1))
     end
   end
 end
@@ -323,7 +322,7 @@ local function work_inventory(S, inv, tsid, kind, budget)
     local r = M.level(st, tsid, c) or 0
     local target = math.floor(slots * clamp(r, 0, 2) + 0.5)
     local h = have[c] or 0
-    if h < target and r > cfg.deficit and (c ~= "weapons" or cfg.weapons_add) then
+    if h < target and r > cfg.deficit and c ~= "weapons" then
       local units = cfg.units_per_item[c] or 1
       for _ = 1, math.min(target - h, budget - ops) do
         if (s.q[c] or 0) < units then break end
@@ -352,7 +351,7 @@ end
 
 -- TOWNLIFE: отложенная смена специализации лавки (решение принято моделью, пока игрока не было рядом). Реальная лавка города при первом
 -- заходе игрока в радиус: наши вещи старой категории возвращаются на склад города, новая категория добавляется по уровню склада.
--- Ванильный ассортимент лавки и её владелец не меняются (Lua это не умеет); оружие кладётся только при weapons_add.
+-- Ванильный ассортимент лавки и её владелец не меняются (Lua это не умеет); оружие рантайм не кладёт.
 local function apply_rot(S, inv, tsid, budget)
   if not cfg.rot_apply then return 0 end
   local st = S.stock
@@ -375,7 +374,7 @@ local function apply_rot(S, inv, tsid, budget)
     end
   end
   local s = st.towns[tsid]
-  if s and (p.to ~= "weapons" or cfg.weapons_add) then
+  if s and p.to ~= "weapons" then
     local r = M.level(st, tsid, p.to) or 0
     local target = math.floor((cfg.slots.shop or 10) * clamp(r, 0, 2) + 0.5)
     local units = cfg.units_per_item[p.to] or 1
@@ -591,33 +590,6 @@ local function traders(S, pcs, day)
 end
 local g_traders = guarded("traders", traders)
 
--- покупки жителей (идея Fun merchant life): редкая вероятностная покупка еды/выпивки/роскоши со склада города;
--- шанс по богатству фракции и уровню склада; вещь в инвентарь — только если там мало вещей и есть место
-local function npc_buy(S, pcs, day)
-  if not (cfg.npc_buys and ITEMS) then return end
-  local list, R = nearby_npcs(pcs[1], cfg.npc_buy_radius)
-  if #list == 0 then return end
-  local ch = list[math.random(#list)]
-  if npc_trader(ch, R) or not npc_alive(ch, R) then return end
-  local tsid = npc_town_sid(ch, R)
-  local s = tsid and S.stock.towns[tsid]
-  if not s or not s.owner or npc_fid(ch, R) ~= s.owner then return end   -- покупают свои жители города
-  local F = S.F and S.F[s.owner]
-  local w = F and clamp((F.wealth or 0) / math.max(1, F.wealth0 or 1), 0.2, 2) or 0.5
-  if math.random() > cfg.npc_buy_chance * w then return end
-  local cats = { "food", "food", "drugs", "lux", "med" }
-  local c = cats[math.random(#cats)]
-  local units = cfg.units_per_item[c] or 1
-  if (M.level(S.stock, tsid, c) or 0) < cfg.deficit * 2 then return end
-  local inv = ch:getInventory()
-  if inv:getNumItems() >= cfg.npc_inventory_max then M.take(S.stock, tsid, c, units); RT.stats.buys = RT.stats.buys + 1; return end
-  local sid, ty = pick_sid(S, s.owner, c)
-  if sid and create_into(inv, sid, ty) then
-    M.take(S.stock, tsid, c, units); RT.stats.buys = RT.stats.buys + 1
-    tlog(string.format("npc bought %s (%s) in %s, shelf %.2f", c, tostring(sid), tname(tsid), M.level(S.stock, tsid, c) or -1))
-  end
-end
-local g_buy = guarded("npc_buys", npc_buy)
 
 ---------------------------------------------------------------------------------------------- продажи игрока и реликтовая кузня
 local function counts_of(inv)
@@ -746,8 +718,7 @@ local function reset_ready() RT.ready, RT.polls, RT.seen_clock, RT.seen_day = fa
 -- TRADE: тяжёлые проходы ставятся в очередь и исполняются по одному за вызов (кванты по кадрам), чтобы один вызов тика не складывал
 -- model + scan + traders + sales + buy и не выбивал бюджет Gov. Порядок: недосчитанный день склада, затем очередь.
 local JOBS = { scan = function(S, pcs, day) g_scan(S, pcs, day) end, traders = function(S, pcs, day) g_traders(S, pcs, day) end,
-               sales = function(S, pcs, day) g_sales(S, pcs, day) end, relic = function(S, pcs, day) g_relic(S, pcs, day) end,
-               buy = function(S, pcs, day) g_buy(S, pcs, day) end }
+               sales = function(S, pcs, day) g_sales(S, pcs, day) end, relic = function(S, pcs, day) g_relic(S, pcs, day) end }
 local function push_job(nm) for _, x in ipairs(RT.jobs) do if x == nm then return end end; RT.jobs[#RT.jobs + 1] = nm end
 -- S5: проходы по NPC (traders/sales/buy) берут общий снимок Gov; в игре он живёт один кадр, и проход в своём кадре = своя перестройка.
 -- Поэтому они ждут первого кадра общего такта floor(os.clock() / SNAP_BEAT) (тот же такт у Traces/Self) и идут в нём все вместе:
@@ -818,7 +789,6 @@ local function tick()
   if t - RT.t_scan >= cfg.scan_seconds then RT.t_scan = t; push_job("scan"); push_job("traders") end
   if t - RT.t_sale >= cfg.sale_seconds then RT.t_sale = t; push_job("sales") end
   if t - RT.t_relic >= cfg.relic_seconds then RT.t_relic = t; push_job("relic") end
-  if t - RT.t_buy >= cfg.npc_buy_seconds then RT.t_buy = t; push_job("buy") end
 end
 local g_tick = guarded("tick", tick)
 
@@ -886,10 +856,10 @@ KMM_Stock.take = safe("take", function(tsid, cat, units) local st = stock_ready(
 KMM_Stock.add = safe("add", function(tsid, cat, units) local st = stock_ready(); return st and M.add(st, tsid, cat, units) or 0 end)
 -- изделие видимой цепочки доставлено (TOWN): +на склад и в дневной зачёт мастерских модели (без двойного счёта)
 KMM_Stock.made = safe("made", function(tsid, cat, units) local st = stock_ready(); return st and M.made(st, tsid, cat, units) or 0 end)
--- какую вещь категории (броня; оружие только при weapons_add) выковать городу по ярусу владельца: sid, itemType или nil (без побочных эффектов)
+-- какую вещь категории (броня; оружие — нет) выковать городу по ярусу владельца: sid, itemType или nil (без побочных эффектов)
 KMM_Stock.pick_item = safe("pick_item", function(tsid, cat)
   local st, S = stock_ready(); local s = st and st.towns[tsid]
-  if not (s and ITEMS) or (cat ~= "armor" and cat ~= "weapons") or (cat == "weapons" and not cfg.weapons_add) then return nil end
+  if not (s and ITEMS) or cat ~= "armor" then return nil end
   return pick_sid(S, s.owner, cat)
 end)
 -- что сейчас производит мастерская города: { making = "weapons"|"armor"|"idle"|"no_metal", rate = единиц/день }
@@ -899,10 +869,10 @@ KMM_Stock.workshop = safe("workshop", function(tsid)
   return { making = s.ws or "idle", rate = s.ws_rate or 0 }
 end)
 -- одна реальная вещь категории в инвентарь (ящик мастерской, лавка, ноша грузчика) со списанием со склада;
--- true при успехе; false если нет места/запаса. Оружие — только при weapons_add.
+-- true при успехе; false если нет места/запаса. Оружие — нет.
 KMM_Stock.put_item = safe("put_item", function(inv, tsid, cat)
   local st, S = stock_ready(); local s = st and st.towns[tsid]
-  if not (s and ITEMS and inv) or (cat == "weapons" and not cfg.weapons_add) then return false end
+  if not (s and ITEMS and inv) or cat == "weapons" then return false end
   local units = cfg.units_per_item[cat] or 1
   if (s.q[cat] or 0) < units then return false end
   local sid, ty = pick_sid(S, s.owner, cat)
@@ -933,8 +903,8 @@ KMM_Stock.stats = function() return RT.stats end
 KMM_Stock.status = function()
   local t = {}; for k in pairs(DISABLED) do t[#t + 1] = k end
   local s = RT.stats
-  return string.format("%s ready=%s days=%d added=%d removed=%d buildings=%d traders=%d buys=%d events=%d disabled=%s", VERSION,
-    tostring(RT.ready), s.days, s.added, s.removed, s.buildings, s.traders, s.buys, s.events, table.concat(t, ","))
+  return string.format("%s ready=%s days=%d added=%d removed=%d buildings=%d traders=%d events=%d disabled=%s", VERSION,
+    tostring(RT.ready), s.days, s.added, s.removed, s.buildings, s.traders, s.events, table.concat(t, ","))
 end
 KMM_Stock._rt = RT
 

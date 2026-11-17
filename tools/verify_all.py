@@ -34,7 +34,7 @@ MANIFEST = os.path.join(ROOT, "rules", "installed_manifest.json")
 EXE_BACKUP = os.path.join(ROOT, "backup", "pre_rekenshi", "kenshi_x64.exe")
 ENV = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
 TEST_GLOBS = ["build/*/_dev/test_*.py", "build/KMM_Rumors/tools/test_rumors_world.py", "tools/cpp/kmm_native/test_adapter.py",
-              "tools/conductor/test_*.py", "tools/test/test_*.py"]
+              "tools/conductor/test_*.py", "tools/test/test_*.py", "tools/streams/test_synergy.py"]
 
 
 def _h(path, algo):

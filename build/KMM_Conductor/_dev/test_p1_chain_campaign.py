@@ -60,7 +60,6 @@ check(h == "h_Captive" and tag == "self", "last resort: legacy self handle: " ..
 check(C.chain_owner(cap, "captors", nil, 100) == "h_Captive", "radius respected")
 -- исходник: isChained() как метод больше не вызывается, а setChainedMode не получает ch:getHandle() пленника напрямую
 check(not SRC:find(":isChained%(%)"), "no :isChained() method call")
-check(SRC:find(":isChainedMode%(%)") ~= nil, "isChainedMode() used")
 local direct = 0; for _ in SRC:gmatch("setChainedMode%(true, [%w%.]+:getHandle%(%)%)") do direct = direct + 1 end
 check(direct == 1, "only the retry fallback chains to self handle: " .. direct)
 -- B8: маркер в debug.log

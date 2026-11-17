@@ -312,7 +312,7 @@ def stock_variant(name, script, gov=GOV, pre="", extra=()):
     run(METER, "meter")
     run(open(gov, encoding="utf-8").read().replace("C:/KenshiModMap/logs/", tmp + "/"), "Gov")
     run("METER_GOV()", "metergov")
-    run('package.loaded["stock_config"] = { npc_buy_seconds = 20, trade_log = false }', "cfg")
+    run('package.loaded["stock_config"] = { npc_buys = false, trade_log = false }', "cfg")
     run(f'dofile("{script}")', "stock")
     run(COUNT, "count")
     run(r'''
@@ -351,7 +351,7 @@ CAPI = 0; WALKS = 0; BUILD_API = 0; MEAS = true
 FRAMES(%(WIN)d)
 MEAS = false
 ''' % {"T0": T0, "N": N_NPC, "FPS": FPS, "WIN": WIN, "scripts": m.SCRIPTS}, "setup")
-    sig = dict(stats=get("(function() local s = KMM_Stock.stats(); return s.added .. '/' .. s.removed .. '/' .. s.buildings .. '/' .. s.traders .. '/' .. s.buys .. '/' .. s.sales end)()"),
+    sig = dict(stats=get("(function() local s = KMM_Stock.stats(); return s.added .. '/' .. s.removed .. '/' .. s.buildings .. '/' .. s.traders .. '/' .. s.sales end)()"),
                created=get("CREATED"), food=get("string.format('%.3f', CS.stock.towns.A.q.food)"))
     dis = get("(function() local t = {}; for k in pairs(KMM_Stock.disabled()) do t[#t + 1] = k end; return table.concat(t, ',') end)()") or ""
     r = dict(api=float(get("M.stock.api")), build_api=float(get("M.stock.build_api")), req=float(get("M.stock.req")), peak=float(get("M.stock.peak")), ms=float(get("M.stock.t")) * 1000,
@@ -406,7 +406,6 @@ def main():
     check(A_st["dis"] == "" and B_st["dis"] == "", f"Stock: ничего не отключилось ({A_st['dis']}|{B_st['dis']})")
     sb_, sa_ = B_st["sig"]["stats"].split("/"), A_st["sig"]["stats"].split("/")
     check(sa_[2:4] == sb_[2:4], f"Stock: здания/торговцы как до ({A_st['sig']['stats']} против {B_st['sig']['stats']})")
-    check(int(sa_[4]) >= 1 and abs(int(sa_[4]) - int(sb_[4])) <= max(2, int(sb_[4]) // 3), f"Stock: покупки жителей идут ({sa_[4]} против {sb_[4]})")
     print("test_s5_perf:", "OK" if not FAILS else "FAIL " + "; ".join(FAILS))
     sys.exit(0 if not FAILS else 1)
 

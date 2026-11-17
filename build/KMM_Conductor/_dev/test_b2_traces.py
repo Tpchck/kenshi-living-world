@@ -110,7 +110,19 @@ check(band and #left >= 1 and left[#left] == "band" and (T.pace().waited_poor or
 local nb0 = T.stats().by_kind.band or 0
 POOR = false
 pump(40, 5)
-check((T.stats().by_kind.band or 0) == nb0 + 1, "squad got rich: band comes")
+check((T.stats().first_hour_town_wait or 0) > 0 and (T.stats().by_kind.band or 0) == nb0, "squad got rich at a town: band waits off the gate")
+-- игрок уходит от города: дальше first_hour_town_r от всех городов, ближе first_hour_drift к месту старта
+local away
+for r = 9000, 19000, 2000 do for a = 0, 15 do
+  local x, z = PX + r * math.cos(a * math.pi / 8), PZ + r * math.sin(a * math.pi / 8)
+  local free = true
+  for _, t in ipairs(C.towns()) do if t.x and (t.x - x) ^ 2 + (t.z - z) ^ 2 < 8000 ^ 2 then free = false; break end end
+  if free and not away then away = { x, z } end
+end end
+check(away ~= nil, "a spot away from towns near the start")
+if away then pc.getPosition = function() return { x = away[1], y = 0, z = away[2] } end end
+pump(40, 5)
+check((T.stats().by_kind.band or 0) == nb0 + 1, "player left the town: band comes")
 check(NAMED[#NAMED] and NAMED[#NAMED]:find(" band", 1, true), "band squad labelled: " .. tostring(NAMED[#NAMED]))
 -- срок ворот вышел, а отряд всё так же нищ -> отменено
 POOR = true

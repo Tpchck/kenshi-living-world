@@ -1,0 +1,46 @@
+{
+ "_doc": "Data-only links between vanilla mechanics (tools/streams/synergy.py, applied at the end of the fix stream). Each part has its own switch. revenge: a named boss leading a spawned squad gets a 'not alive (player)' world state and a revenge campaign for his faction (copy of the vanilla revenge campaign values, listed in the faction campaigns). ladder: loss trigger to a bigger follow-up campaign, victory trigger to the faction's tribute visit if it has one. importance: unique leaders with faction importance 0 or unset get the set value (never lowered, 100 untouched). reactions: ordinary NPCs react on sight to the world state (hostile for the victim faction, grateful or wary for its enemies).",
+ "enabled": true,
+ "revenge": {
+  "enabled": true,
+  "max_campaigns": 60,
+  "max_per_faction": 3,
+  "template_campaign": "Shek Esata seeks revenge - bayan",
+  "template_ladder": "Shek Assault (loss trigger)",
+  "template_ladder_parent": "Shek Assault Return",
+  "skip_factions": ["204-gamedata.base"],
+  "town_fallback": false,
+  "display": "Vengeance for {name}",
+  "announce": ["{name} is dead, and you walked away. We have not forgotten.",
+               "You killed {name}. Our blades are coming for you.",
+               "{name} will be answered for. Look behind you."]
+ },
+ "ladder": {
+  "enabled": true,
+  "force_mult": 1.5,
+  "loss_hours": [120, 180],
+  "loss_chance": 100,
+  "tribute_name_regex": "tribute|visit",
+  "win_hours_revenge": [72, 150],
+  "win_hours_ladder": [0, 0],
+  "display": "Return for {name}"
+ },
+ "importance": {
+  "enabled": true,
+  "value": 5.0
+ },
+ "reactions": {
+  "enabled": true,
+  "max_enemies": 6,
+  "enemy_relation_max": -50,
+  "max_dialogs_per_package": 12,
+  "chance": 35,
+  "repetition_limit": 4,
+  "hostile": ["Killer of {name}. You will not leave here easily.",
+              "You are the one who killed {name}. We remember.",
+              "{name} had friends. Stay away from us."],
+  "grateful": ["So you ended {name}. Few would dare. I will not stand in your way.",
+               "{name} is gone, and I will not mourn. Mind where you walk, though.",
+               "You killed {name}? Good. Just keep that blade pointed elsewhere."]
+ }
+}

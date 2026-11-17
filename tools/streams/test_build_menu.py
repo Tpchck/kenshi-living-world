@@ -4,7 +4,7 @@
   1. 0 дубликатов в меню игрока: точных клонов (clone_sig) видно не больше одного; почти-дубли (fold_key) сведены
      в один пункт, кроме пар, закреплённых раскладкой модов Buildings Category Tweaks (считаются отдельно);
   2. 0 построек раньше предпосылок: level исследования ≥ level предпосылок; потребитель энергии не раньше генератора;
-     улучшение не раньше базы; реликтовые модовые технологии за Relic Studies; is level upgrade только ванильный;
+     реликтовые модовые технологии за Relic Studies; is level upgrade только ванильный;
      ручная/примитивная плавка не позже автоматики (граница с рудой);
   3. 0 тупиков: доступное, но недостижимое исследование; достижимое без содержимого и не предпосылка;
   4. города, лагеря, шаблоны NPC: ни одна постройка не пропала, её поля (кроме building category/group) и входящие
@@ -121,11 +121,6 @@ def check_all(M, origin, layers, rules=RULES, in_game=lambda s: True, base=None)
         for b in menu:
             if (Bs[b].values.get("power output") or 0) < 0 and avail(b) < gl:
                 out["power_before_generator"].append(b)
-    if rules["prereq"].get("upgrades"):
-        for a in menu:
-            for u in Bs[a].refs.get("upgrades to", []):
-                if u.target in menu and avail(u.target) < avail(a):
-                    out["upgrade_before_base"].append((a, u.target))
     RL = rules["relic"]
     anchor = next((r for r, it in R.items() if it.name == RL["anchor"][1] and origin.get(r) == RL["anchor"][2]), None)
     if anchor is None:
@@ -173,7 +168,7 @@ def check_all(M, origin, layers, rules=RULES, in_game=lambda s: True, base=None)
 
 
 FAIL_KEYS = ("dup_clone", "dup_fold_category", "dup_fold_group", "level_below_requirement", "mod_level_upgrade",
-             "power_before_generator", "upgrade_before_base", "relic_anchor_missing", "relic_not_behind_studies",
+             "power_before_generator", "relic_anchor_missing", "relic_not_behind_studies",
              "ore_no_manual_smelt", "ore_manual_after_auto", "dead_unreachable", "dead_empty",
              "building_lost", "building_changed", "inbound_changed")
 

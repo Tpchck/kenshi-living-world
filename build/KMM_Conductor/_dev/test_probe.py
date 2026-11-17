@@ -186,7 +186,7 @@ def others_snapshot():
 NAMES = val('table.concat(KMM_Probe.names(), " ")').split()
 check(len(NAMES) >= 25 and len(set(NAMES)) == len(NAMES), f"проб {len(NAMES)}, имена уникальны")
 for need in ("money", "item_value", "management_screen", "defeated_by", "medical", "combat_mode", "squad_template", "update_list", "bounty",
-             "ore_nodes", "ore_module", "ruin_containers", "smell", "carrier_api", "journal", "mod_Nemesis", "mod_Traces", "mod_Rumors",
+             "ore_nodes", "ore_module", "ruin_containers", "carrier_api", "journal", "mod_Nemesis", "mod_Traces", "mod_Rumors",
              "mod_Outlaws", "mod_Diplo", "health_registry"):
     check(need in NAMES, f"проба {need} есть")
 
@@ -226,7 +226,7 @@ for name, rx in [("players", r"n=2 alive=2"), ("money", r"money=1234 via=Charact
                  ("update_list", r"n=3 has\(player\)=true"), ("bounty", r"total=500 highest=" + re.escape(val("FID"))), ("game_time", r"days="),
                  ("world_model", r"alive=\d+"), ("ore_nodes", r"buildings=5 production=2 mining=1 tpl=ore_iron_node"),
                  ("ore_module", r"v3 stub"), ("ruin_containers", r"faction=3 no_faction=2 containers=1 free_containers=1 shops=1"),
-                 ("smell", r"addSmell=yes level=0\.50"), ("carrier_api", r"present"), ("journal", r"events_24h=\d+ rumored=1"),
+                 ("carrier_api", r"present"), ("journal", r"events_24h=\d+ rumored=1"),
                  ("mod_Nemesis", r"nothing disabled"), ("mod_Traces", r"nothing disabled"), ("health_registry", r"mechanics=\d+ ok=\d+ pause=0 retry=0 off=0"),
                  ("mod_Gov", r"nothing disabled")]:
     ok, what = st_of(name, rx)
@@ -275,14 +275,14 @@ check(val("next(KMM_Probe.disabled())") == "nil", "модуль пробы жи�
 check(val("WR.n") == "0", "и при сбоях ничего не записано")
 
 # (7) крэш-сторож: lock «прошлой сессии»
-open(os.path.join(TMP, "probe_kmmprobe.lock"), "w").write("smell")
+open(os.path.join(TMP, "probe_kmmprobe.lock"), "w").write("carrier_api")
 run('FAULT = {}; KMM_Probe._P.lock_checked = false; KMM_Probe._P.offc = {}; LH(nil, nil); PTICK(30, 1.0); PTICK(80, 0.016)', "crash guard")
 P = passes(log_lines())
 got4 = {LINE.match(l).group(1): (LINE.match(l).group(2), LINE.match(l).group(3)) for l in (P[-1][0] if P else []) if LINE.match(l)}
-s, v = got4.get("smell", ("?", ""))
-check(s == "fail" and "crashed" in v and "probe_kmmprobe_smell.off" in v, f"lock -> проба пропущена с fail: {s} {v[:110]}")
-check(os.path.exists(os.path.join(TMP, "probe_kmmprobe_smell.off")) and not os.path.exists(os.path.join(TMP, "probe_kmmprobe.lock")),
-      "lock -> state/probe_kmmprobe_smell.off, lock снят")
+s, v = got4.get("carrier_api", ("?", ""))
+check(s == "fail" and "crashed" in v and "probe_kmmprobe_carrier_api.off" in v, f"lock -> проба пропущена с fail: {s} {v[:110]}")
+check(os.path.exists(os.path.join(TMP, "probe_kmmprobe_carrier_api.off")) and not os.path.exists(os.path.join(TMP, "probe_kmmprobe.lock")),
+      "lock -> state/probe_kmmprobe_carrier_api.off, lock снят")
 check(got4.get("ore_nodes", ("",))[0] == "ok" and got4.get("money", ("",))[0] == "ok", "остальные пробы идут")
 
 print("FAILS:", len(FAILS))

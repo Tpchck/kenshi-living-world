@@ -44,7 +44,6 @@ M.DEFAULTS = {
   -- TOWNLIFE: ротация лавок (смена специализации неуникальной лавки раз в rot_min_days..+rot_jitter дней, когда игрока нет в городе)
   rot_enabled = true, rot_min_days = 2, rot_jitter = 1, rot_tries = 12, rot_pending_days = 6,
   rot_cap_guild = 0.25, rot_cap_spec = 0.30,   -- потолки доли гильдии/специализации среди неуникальных лавок (критерий дизайна 0.25/0.35, запас на проверке)
-  rot_weapons = false,                         -- оружие как новая специализация: только если рантайм умеет класть оружие (weapons_add)
 }
 
 local function P(stock, k) local c = stock.cfg; if c and c[k] ~= nil then return c[k] end; return M.DEFAULTS[k] end
@@ -584,7 +583,7 @@ function M.rot_try(stock, cs, cfg, day)
         -- новая специализация: чаще редкая в мире, не выше потолка, не бар/книги; оружие - только если разрешено
         local cand, wsum = {}, 0
         for sp, c in pairs(TLd.cat) do
-          if sp ~= cur and (c ~= "weapons" or P(stock, "rot_weapons")) and ((D.sc[sp] or 0) + 1) <= P(stock, "rot_cap_spec") * D.N then
+          if sp ~= cur and c ~= "weapons" and ((D.sc[sp] or 0) + 1) <= P(stock, "rot_cap_spec") * D.N then
             local w = 1 / math.max(1, D.sc[sp] or 1)
             cand[#cand + 1] = { sp, w }; wsum = wsum + w
           end

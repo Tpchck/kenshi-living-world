@@ -1,6 +1,6 @@
 -- KMM_Conductor_Runtime: part of KMM_Conductor (world conductor), run by KC._BOOT in KMM_Conductor.lua
 -- Часть дирижёра мира (KMM_Conductor.lua собирает части и регистрирует события). 1-я строка ASCII: имя чанка в тестах.
--- Здесь: STORY (акты мира), test_mode, безотказность (guarded, debug.log), такт on_tick, удар on_hit, PERSIST (PST).
+-- Здесь: STORY (акты мира), безотказность (guarded, debug.log), такт on_tick, удар on_hit, PERSIST (PST).
 -- Код части выполняется не при загрузке файла, а в KC._BOOT() в порядке KC._PARTS (как шёл бы единый файл),
 -- когда загружены все части — порядок загрузки файлов KenshiLua не важен.
 local KC = rawget(_G, "KMM_C_INT")   -- общее пространство имён частей дирижёра (бывшие локали главного чанка: KC.<имя>)
@@ -325,16 +325,13 @@ function KC.advance(day, staged)
   if KC.WSL.tick then KC.WSL.tick() end   -- LINKN: сверка владельцев городов с вариантами (внутри свой pcall и самоотключение)
 end
 
----------------------------------------------------------------------------------------------- test_mode
--- params.test_mode = true: один раз за мир (S.test_done) рядом с игроком по очереди, раз в ~40 с реального времени,
--- вызывает все угаданные действия и пишет результат каждого pcall в C:/KenshiModMap/logs/debug.log. После теста флаг выключается.
+---------------------------------------------------------------------------------------------- debug.log
 KC.DEBUG_LOG = "C:/KenshiModMap/logs/debug.log"
 function KC.dlog(msg)
   local line = string.format("%s day=%.3f %s", os.date("%Y-%m-%d %H:%M:%S"), KC.DAY or -1, tostring(msg))
   KC.append_file(KC.DEBUG_LOG, line)
   KC.log("TEST " .. tostring(msg))
 end
-function KC.chname(ch) local ok, n = pcall(function() return ch:getName() end); if ok and n then return tostring(n) end; return "?" end
 function KC.chfid(ch)
   local ok, fid = pcall(function() local f = ch:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.stringID end)
   return ok and fid or nil
@@ -367,169 +364,6 @@ KC.GL.chain_owner = function(ch, fid, prefer, radius)
   if okh and h then return h, "none" end
   return ch:getHandle(), "self"
 end
--- неуникальные живые NPC не игрока рядом с первым персонажем игрока, по возрастанию расстояния
-function KC.nearby_npcs(maxd)
-  local pcs = KC.player_chars(); local pc
-  if pcs then pcall(function() for _, c in pairs(pcs) do pc = c; break end end) end
-  if not pc then return {}, nil end
-  local okp, px, pz = pcall(function() return KC.xz(pc:getPosition()) end)
-  if not (okp and px) then return {}, pc end
-  local out = {}
-  local ok, set = pcall(function() return getGameWorld():getCharacterUpdateList() end)
-  if not (ok and set) then return out, pc end
-  pcall(function()
-    for ch in pairs(set) do
-      local okc, good, d = pcall(function()
-        if ch:isPlayerCharacter() or ch:isUnique() or ch:isDead() then return false end
-        local fid = KC.chfid(ch)
-        if not fid or fid == KC.CFG.player_faction then return false end
-        local x, z = KC.xz(ch:getPosition())
-        return true, math.sqrt((x - px) ^ 2 + (z - pz) ^ 2)
-      end)
-      if okc and good and d <= maxd then out[#out + 1] = { ch = ch, d = d } end
-    end
-  end)
-  table.sort(out, function(a, b) return a.d < b.d end)
-  return out, pc
-end
-
-KC.TEST = { step = 0, next_at = nil, used = {} }
-KC.test_steps = {
-  function()   -- 1. отношения двух NPC-фракций: прочитать, сдвинуть на −7, прочитать, вернуть
-    local a, b
-    for _, pr in ipairs(KC.CFG.pairs or {}) do if KC.faction_obj(pr[1] or pr.a) and KC.faction_obj(pr[2] or pr.b) then a, b = pr[1] or pr.a, pr[2] or pr.b; break end end
-    if not a then
-      local ids = {}
-      for fid, f in pairs(KC.S.F) do if not f.player and KC.faction_obj(fid) then ids[#ids + 1] = fid end end
-      table.sort(ids); a, b = ids[1], ids[2]
-    end
-    if not (a and b) then KC.dlog("1 setRelation: SKIP no faction objects (factionMgr:getFactionByStringID failed)"); return end
-    local fa, fb = KC.faction_obj(a), KC.faction_obj(b)
-    local ok0, v0 = pcall(function() return fa.relations:getFactionRelation(fb) end)
-    local ok1, e1 = pcall(function() fa.relations:setRelation(fb, (ok0 and v0 or 0) - 7) end)
-    local ok2, v2 = pcall(function() return fa.relations:getFactionRelation(fb) end)
-    local ok3, e3 = pcall(function() fa.relations:setRelation(fb, ok0 and v0 or 0) end)
-    KC.dlog(string.format("1 setRelation %s->%s: read0 %s=%s | set(-7) %s %s | read1 %s=%s | restore %s %s => %s",
-      KC.name(a), KC.name(b), tostring(ok0), tostring(v0), tostring(ok1), ok1 and "" or tostring(e1), tostring(ok2), tostring(v2),
-      tostring(ok3), ok3 and "" or tostring(e3), (ok1 and ok2 and ok0 and v2 ~= v0) and "WORKS" or "CHECK"))
-  end,
-  function()   -- 2. союзный отряд рядом с игроком (дружественная NPC-фракция с лучшим отношением к игроку)
-    local pcs = KC.player_chars(); local pc
-    if pcs then pcall(function() for _, c in pairs(pcs) do pc = c; break end end) end
-    if not pc then KC.dlog("2 createRandomSquad: SKIP no player character"); return end
-    local best, bv
-    for fid, f in pairs(KC.S.F) do
-      if not f.player and f.alive and KC.faction_obj(fid) and KC.CFG.player_faction then
-        local v = KC.rel(fid, KC.CFG.player_faction)
-        if not bv or v > bv then best, bv = fid, v end
-      end
-    end
-    local fobj = best and KC.faction_obj(best)
-    if not fobj then KC.dlog("2 createRandomSquad: SKIP no faction object"); return end
-    local okp, p = pcall(function() return pc:getPosition() end)
-    if not (okp and p) then KC.dlog("2 createRandomSquad: SKIP no player position"); return end
-    local x, z = KC.xz(p)
-    -- 2026-11-15 игра: «bad argument #6 to 'createRandomSquad' (KenshiLua.GameData expected, got nil)» — шаблон отряда (squad: GameData,
-    -- BindingsReference RootObjectFactory) nil не принимает. Шаблон берём как Traces: tier_pick(фракция) -> gamedata:getData(sid, 52 = SQUAD_TEMPLATE);
-    -- нет шаблона -> SKIP (nil движку не отдаём), отказ движка -> строка в лог, остальные пробы и модуль работают дальше.
-    local T, sid = rawget(_G, "KMM_Traces"), nil
-    if T and T.tier_pick then local okt, s = pcall(T.tier_pick, best, 0); if okt and type(s) == "string" then sid = s end end
-    if not sid then KC.dlog("2 createRandomSquad: SKIP no squad template for " .. tostring(best) .. " (KMM_Traces.tier_pick)"); return end
-    local okg, gd = pcall(function() return getGameWorld().gamedata:getData(sid, 52) end)
-    if not (okg and gd) then KC.dlog("2 createRandomSquad: SKIP squad template " .. sid .. " not in gamedata (" .. tostring(gd) .. ")"); return end
-    local okh, h = pcall(function() return pc:getHandle() end)
-    if not (okh and h) then KC.dlog("2 createRandomSquad: SKIP no player hand"); return end
-    local tries = {
-      { "table +800", function() return { x = x + 800, y = p.y or 0, z = z + 800 } end },
-      { "player Vector3", function() return p end },
-    }
-    for _, t in ipairs(tries) do
-      local ok, res = pcall(function()
-        return getGameWorld().theFactory:createRandomSquad(fobj, t[2](), nil, 3, nil, gd, nil, nil, nil, false, h, nil, 1.0, 2, false)
-      end)
-      KC.dlog(string.format("2 createRandomSquad %s (%s, rel %s, squad %s) pos=%s: ok=%s result=%s", KC.name(best), best, tostring(bv), sid, t[1], tostring(ok), tostring(res)))
-      if ok then KC.S.stats.dispatch = KC.S.stats.dispatch + 1; return end
-      if tostring(res):find("bad argument", 1, true) then return end   -- неверный аргумент не зависит от точки: вторая попытка даст то же
-    end
-  end,
-  function()   -- 3. смена вещи у ближайшего неуникального NPC (без проверки «не на экране» — нужно увидеть)
-    local list = KC.nearby_npcs(4000)
-    if #list == 0 then KC.dlog("3 gear: SKIP no non-unique NPC within 4000"); return end
-    local ch = list[1].ch
-    local fid = KC.chfid(ch)
-    KC.TEST.used[tostring(ch)] = true
-    local pools = KC.TIERS and KC.TIERS.factions and (KC.TIERS.factions[KC.name(fid)] or select(2, next(KC.TIERS.factions)))
-    local sid
-    if pools then
-      for _, tier in ipairs({ "T2", "T1", "T3", "T0" }) do
-        for _, lst in pairs(pools[tier] or {}) do if #lst > 0 then sid = lst[math.random(#lst)]; break end end
-        if sid then break end
-      end
-    end
-    if not sid then KC.dlog("3 gear: SKIP no item pool (wardrobe_tiers.json)"); return end
-    local stage = "getData"
-    local ok, err = pcall(function()
-      local gw = getGameWorld()
-      local gd = gw.gamedata:getData(sid, 3); if not gd then error("getData returned nil for " .. sid) end
-      stage = "createItem"; local item = gw.theFactory:createItem(gd, nil, nil, nil, -1, nil); if not item then error("createItem nil") end
-      stage = "addItem"; local inv = ch:getInventory(); inv:addItem(item, 1, false, true)
-      stage = "equipItem"; inv:equipItem(item)
-    end)
-    KC.dlog(string.format("3 gear %s (%s, d=%.0f) item %s: ok=%s stage=%s %s", KC.chname(ch), KC.name(fid), list[1].d, sid, tostring(ok), stage, ok and "" or tostring(err)))
-    if ok then KC.S.stats.gear = KC.S.stats.gear + 1 end
-  end,
-  function()   -- 4. плен (setChainedMode) одного и смерть (declareDead) другого тестового неуникального NPC — не лидера
-    local list = KC.nearby_npcs(4000)
-    local picked = {}
-    for _, e in ipairs(list) do if not KC.TEST.used[tostring(e.ch)] then picked[#picked + 1] = e end; if #picked >= 2 then break end end
-    if #picked == 0 then KC.dlog("4 capture/death: SKIP no unused non-unique NPC within 4000"); return end
-    local e = picked[1]
-    local pc, otag = nil, "?"
-    pcall(function() for _, c in pairs(KC.player_chars() or {}) do pc = c; break end end)
-    KC.GL.self_chain = true   -- самотест: хозяин = персонаж игрока (ванильный путь «игрок заковал»), не сам пленник
-    local ok1, err1 = pcall(function() local oh; oh, otag = KC.GL.chain_owner(e.ch, nil, pc); e.ch:setChainedMode(true, oh) end)
-    KC.GL.self_chain = false
-    local okq, chained = pcall(function() return e.ch:isChainedMode() end)   -- BindingsReference стр. 3392 (метода isChained() нет; есть поле isChained, стр. 3105)
-    local okf, fchained = pcall(function() return e.ch.isChained end)
-    KC.dlog(string.format("4a setChainedMode %s (%s, d=%.0f) owner=%s: ok=%s %s | isChainedMode %s=%s field %s=%s", KC.chname(e.ch), KC.name(KC.chfid(e.ch)), e.d,
-      tostring(otag), tostring(ok1), ok1 and "" or tostring(err1), tostring(okq), tostring(chained), tostring(okf), tostring(fchained)))
-    local e2 = picked[2]
-    if not e2 then KC.dlog("4b declareDead: SKIP only one candidate"); return end
-    local ok2, err2 = pcall(function() e2.ch:declareDead() end)
-    local okd, dead = pcall(function() return e2.ch:isDead() end)
-    KC.dlog(string.format("4b declareDead %s (%s, d=%.0f): ok=%s %s | isDead %s=%s", KC.chname(e2.ch), KC.name(KC.chfid(e2.ch)), e2.d, tostring(ok2),
-      ok2 and "" or tostring(err2), tostring(okd), tostring(dead)))
-  end,
-  function()   -- 5. форсированное событие хроники (major_event) — должно попасть в chronicle.log и слухи
-    local n0 = #KC.S.events
-    local ok, err = pcall(function() KC.major_event(KC.DAY) end)
-    local ev = KC.S.events[#KC.S.events]
-    KC.dlog(string.format("5 major_event: ok=%s %s new_events=%d last=%s", tostring(ok), ok and "" or tostring(err), #KC.S.events - n0,
-      ev and (ev.type .. ": " .. tostring(ev.text)) or "none"))
-  end,
-}
-function KC.test_tick()
-  if not (KC.P.test_mode and KC.S) or KC.S.test_done then return end
-  local pcs = KC.player_chars()
-  local has = false
-  if pcs then pcall(function() for _ in pairs(pcs) do has = true; break end end) end
-  if not has then return end
-  local now = os.clock()
-  if not KC.TEST.next_at then
-    KC.TEST.next_at = now + 20
-    KC.dlog(string.format("=== test_mode start (VERSION %d, %d factions) ===", KC.VERSION, KC.count(KC.S.F)))
-    return
-  end
-  if now < KC.TEST.next_at then return end
-  KC.TEST.step = KC.TEST.step + 1
-  local f = KC.test_steps[KC.TEST.step]
-  if not f then KC.S.test_done = true; KC.dlog("=== test_mode done ==="); return end
-  local ok, err = pcall(f)
-  if not ok then KC.dlog(string.format("step %d CRASHED in Lua: %s", KC.TEST.step, tostring(err))) end
-  KC.TEST.next_at = now + 40
-end
-
--- безотказность: каждая рантайм-функция в pcall; при первой ошибке отключается до конца сессии, причина → logs/debug.log
 KC.DISABLED = {}
 function KC.guard_log(msg)
   KC.append_file((KC.P and KC.P.guard and KC.P.guard.debug_log) or "C:/KenshiModMap/logs/debug.log", os.date("%Y-%m-%d %H:%M:%S") .. " [KMM_Conductor] " .. msg)
@@ -547,7 +381,6 @@ function KC.guarded(nm, fn)
   end
 end
 KC.g_sim = KC.guarded("simulation", function(day) KC.advance(day, true) end)
-KC.g_test = KC.guarded("test_mode", function() KC.test_tick() end)
 KC.g_rel = KC.guarded("relations", function() KC.write_relations() end)
 KC.g_dispatch = KC.guarded("dispatch", function() KC.try_dispatch() end)
 KC.g_scan = KC.guarded("scan_loaded", function() KC.scan_loaded() end)
@@ -561,7 +394,6 @@ function KC.on_tick()
   if KC.PST.want_last then pcall(KC.PST.adopt_last, day) end
   KC.g_sim(day)
   if KC.DISABLED.simulation then return end
-  if KC.P.test_mode then KC.g_test() end
   if KC.P.materialize.relations_enabled then KC.g_rel() end
   KC.GL.cs_tick()   -- S2: сила/богатство/города сверяются с ядром порциями
   KC.g_dispatch()
@@ -589,6 +421,7 @@ function KC.on_hit(self, _, _, attacker)
   if okp and not isp and attacker then
     local oka, ap = pcall(function() return attacker:isPlayerCharacter() end)
     if oka and not ap and KC.PST and KC.PST.brawl then pcall(KC.PST.brawl, self, attacker) end   -- диагностика: кто кого бьёт (NPC против NPC)
+    if oka and not ap then local NM = rawget(_G, "KMM_Nemesis"); if NM and NM.on_npc_hit then pcall(NM.on_npc_hit, self, attacker) end end   -- мозг NPC: рост без игрока
     if oka and ap then
       local okv, vf = pcall(function() local f = self:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.stringID end)
       if okv and KC.duel(vf) then return end

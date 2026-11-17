@@ -122,7 +122,7 @@ def stock_variant(name, script, gov, broken=False):
     tmp = tempfile.mkdtemp(prefix="kmm_perf2_").replace("\\", "/")
     lua = m.Lua(tmp)
     add_gov(m, lua, tmp, gov, broken)
-    lua.run('package.loaded["stock_config"] = { npc_buy_seconds = 20, trade_log = false }', "cfg")   # TRADE: умолчание 12 с; тест сравнивает с эталоном 20 с
+    lua.run('package.loaded["stock_config"] = { npc_buys = false, trade_log = false }', "cfg")   # TRADE: умолчание 12 с; тест сравнивает с эталоном 20 с
     lua.run(f'dofile("{script}")', "stock")
     lua.run(ORD_STOCK + COUNT, "count")
     lua.run(r'''
@@ -154,7 +154,7 @@ CAPI = 0; WALKS = 0; SHARED = 0; MODT = 0; SHAREDT = 0
     lua.run("TICK(1200, 1, 0.0005)", "measure")   # два окна по 600 с
     ms = float(getv(m, lua, "MODT")) * 1000 / 2; sms = float(getv(m, lua, "SHAREDT")) * 1000 / 2
     sig = dict(
-        stats=getv(m, lua, "(function() local s = KMM_Stock.stats(); return s.days .. '/' .. s.added .. '/' .. s.removed .. '/' .. s.buildings .. '/' .. s.traders .. '/' .. s.buys .. '/' .. s.sales .. '/' .. s.events end)()"),
+        stats=getv(m, lua, "(function() local s = KMM_Stock.stats(); return s.days .. '/' .. s.added .. '/' .. s.removed .. '/' .. s.buildings .. '/' .. s.traders .. '/' .. s.sales .. '/' .. s.events end)()"),
         created=getv(m, lua, "CREATED"),
         food=getv(m, lua, "string.format('%.3f', CS.stock.towns.A.q.food)"),
         ev=getv(m, lua, "EVSIG()"))
@@ -425,9 +425,9 @@ stock_rows = [
     stock_variant("AFTER_FALLBACK", (ST + r"\scripts\init\kmm_stock.lua").replace("\\", "/"), False),
     stock_variant("AFTER_BROKEN_GOV", (ST + r"\scripts\init\kmm_stock.lua").replace("\\", "/"), True, True),
 ]
-report(f"KMM_Stock: N={N_NPC} NPC, окно 600 с (traders/sales/npc_buy)", stock_rows, ["stats", "created"])
+report(f"KMM_Stock: N={N_NPC} NPC, окно 600 с (traders/sales)", stock_rows, ["stats", "created"])
 verdicts("Stock", stock_rows, ["stats", "created", "food", "ev"])
-check(stock_rows[0]["sig"]["stats"].split("/")[5] != "0" and stock_rows[0]["sig"]["stats"].split("/")[4] != "0", "Stock: сценарий реально делает покупки и обслуживает торговцев (" + stock_rows[0]["sig"]["stats"] + ")")
+check(stock_rows[0]["sig"]["stats"].split("/")[4] != "0", "Stock: сценарий реально обслуживает торговцев (" + stock_rows[0]["sig"]["stats"] + ")")
 
 TW = ROOT + r"\KMM_Town"
 town_rows = [

@@ -86,7 +86,6 @@ DEFAULT_PARAMS = {
                 "mobilized_upkeep_mult": 3.0, "relic_income": 10, "min_wealth": 0, "collapse_strength": 5, "collapse_wealth": 25, "collapse_share": 0.35,
                 "income_city": 8, "income_holding": 2, "city_upkeep_base": 2, "city_upkeep_scale": 0.08, "dist_upkeep": 3, "relic_floor": 0.5},
     "unrest": {"base": 0.04, "decay": 0.02, "garrison_ref": 150, "city_capture_mult": 0.7},
-    "test_mode": False,
     "utility": {"act_chance": 0.15, "weights": {
         "raid": {"expansion": 1.2, "enrichment": 1.0, "survival": 0.3, "revenge": 1.4, "faith": 0.8},
         "trade": {"expansion": 0.5, "enrichment": 1.4, "survival": 0.8, "revenge": 0.4, "faith": 0.6},
@@ -135,7 +134,7 @@ DEFAULT_PARAMS = {
                "first_hour_gap_seconds": 420, "tier_squad_size": 5, "refugee_size": 4, "caravan_dead": 3,
                "price_enabled": True, "price_radius": 9000, "price_min": 0.8, "price_max": 1.45, "dead_scan_seconds": 4},
     "self": {"_doc": "самосохранение NPC (KMM_Self.lua)", "enabled": True, "scan_seconds": 3, "radius": 6000, "flee_loss_share": 0.5,
-             "weak_tier_gap": 1.5, "surrender_loss_share": 0.75, "surrender_mode": "flee", "surrender_factions_ftype": [8], "cooldown_seconds": 60},
+             "weak_tier_gap": 1.5, "surrender_loss_share": 0.75, "surrender_factions_ftype": [8], "cooldown_seconds": 60},
     "goals": {"_doc": "ЦЕЛИ фракций и роль оплотов (GOALS, 2026-11-13). Цель живёт goal_ttl дней; progress растёт от реальных действий (act) и собственных шагов; "
                       "оплот = безопасность + рынок + убежище: danger вокруг оплота -> беженцы/караваны тянутся к нему, владелец нанимает охрану; бандиты обходят сильные оплоты.",
               "enabled": True, "chunk": 14, "act_chunk": 10, "goal_ttl": 100, "goal_gap": 6, "own_step_chance": 0.5, "city_bias_mult": 0.5, "camp_income": 3, "camp_floor": 0.4, "wealth_cap": 320,

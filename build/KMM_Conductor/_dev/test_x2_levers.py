@@ -1,7 +1,6 @@
 """Offline test KMM_RecruitRace X2 (пакет 6): рычаг merc (конкурент нанял отряд Mercenary Guild: setContractJob / _setContractJob,
-проверка hasContractJob, конец контракта -> recruit_merc_left, лимит недели, отказы) и рычаг slave (работорговец забирает самого сильного раба
-лавки: по умолчанию только слух recruit_slave_eyed; при Q.slave_owner changeSlaveOwner, проверка getMySlaveOwner, откат клеткой,
-recruit_slave_bought, освобождение взломом игрока -> recruit_slave_freed без LT_FREED_ME). M1: занятые нашими модулями наёмники, M6: хендлы :toString().
+проверка hasContractJob, конец контракта -> recruit_merc_left, лимит недели, отказы) и рычаг slave (работорговец положил глаз на
+самого сильного раба лавки: только слух recruit_slave_eyed, хозяин не меняется). M1: занятые нашими модулями наёмники, M6: хендлы :toString().
 Стабы свои (без дирижёра). python -I -X utf8 build/KMM_Conductor/_dev/test_x2_levers.py -> OK."""
 import ctypes, tempfile
 
@@ -221,65 +220,22 @@ MKCH({ name = "Mine", h = "HSC", fid = "TOWNF", pkey = "CAGE", x = 170, z = 170,
 MKCH({ name = "Lost", h = "HSD", fid = "TOWNF", pkey = "CAGE", x = 175, z = 170, slave = 1, owner = "NOBODY", skill = 99 })
 MKCH({ name = "Free", h = "HSE", fid = "TOWNF", pkey = "CAGE", x = 175, z = 175, slave = 0, owner = "HK", skill = 98 })
 local bl = MKCH({ name = "Grat", h = "HB", fid = "1084-gamedata.base", pkey = "BUY", x = 2000, z = 300 })
--- H5: по умолчанию только слух, хозяин не меняется
-check(Q.slave_owner == false, "slave_owner off by default")
+-- H5: только слух, хозяин и клетка не меняются (смена хозяина удалена 17.11)
 tick(); R = S.ext.recruitrace
-check(CALLS.cso == nil and sb.owner == "HK" and M.rt.spend == nil, "default: no changeSlaveOwner, slave stays with the shop")
+check(CALLS.cso == nil and sb.owner == "HK", "no changeSlaveOwner, slave stays with the shop")
 e = lastev("recruit_slave_eyed")
 check(e and e.a == "1084-gamedata.base" and e.leader_name == "Beep" and e.town_name == "Stack" and has(e.text, "Slave Traders"), "recruit_slave_eyed rumor")
 check(has(readlog(), "slave rumor Beep (skill 60): Grat of 1084-gamedata.base eyes the cages of Stack") and evn("recruit_slave_bought") == 0, "rumor marker, no bought event")
-check(#R.slave.bought == 0 and R.slave.next_h == HOURS + Q.week_h, "rumor: weekly limit, nothing recorded")
+check(R.slave.bought == nil and R.slave.next_h == HOURS + Q.week_h, "rumor: weekly limit, nothing recorded")
 tick(); check(evn("recruit_slave_eyed") == 1, "one rumor per week")
-Q.slave_owner = true
-reset()
-tick(); R = S.ext.recruitrace
-check(CALLS.cso == 1 and CALLS.cso_args[1] == "Beep" and CALLS.cso_args[2]:toString() == "HB", "changeSlaveOwner(strongest shop slave, buyer leader hand)")
-check(M.rt.spend and has(readlog(), "changeSlaveOwner called Beep (skill 60) -> Grat"), "pending confirmation")
-for k, v in pairs(M.rt.spend) do check(type(v) ~= "userdata" and type(v) ~= "table", "pending holds only strings/numbers: " .. k) end
-check(evn("recruit_slave_bought") == 0, "no rumor before confirmation")
-for i = 1, Q.confirm_n do tick() end
-log = readlog()
-check(has(log, "changeSlaveOwner ok Beep -> Grat") and has(log, "slave bought Beep (skill 60) by 1084-gamedata.base at Stack"), "markers ok + bought")
-e = lastev("recruit_slave_bought")
-check(e and e.a == "1084-gamedata.base" and e.b == "1084-gamedata.base" and e.leader_name == "Beep" and has(e.text, "Slave Traders"), "recruit_slave_bought event")
-check(sb.said[#sb.said] == M.SAY_SOLD, "slave says sold line")
-check(#R.slave.bought == 1 and R.slave.bought[1].h == "HSB" and R.slave.next_h == HOURS + Q.week_h and M.rt.spend == nil, "bought record + weekly limit")
-tick(); check(CALLS.cso == 1, "no second purchase within a week")
--- освобождение: без взлома игрока не считается даже рядом (M3: фолбэк по дистанции убран)
-sb.x = 120; EV["Character::setChainedMode"](sb, false)
-check(#R.slave.bought == 1 and evn("recruit_slave_freed") == 0, "unchained near player without lockpick: not freed by player")
-EV["Character::setChainedMode"](sb, true); check(#R.slave.bought == 1, "chaining ignored")
--- взлом игрока (Nemesis lock_t) засчитывается и издалека; память LT_FREED_ME пишет только Nemesis (здесь не дублируется)
-sb.x = 9000
-KMM_Nemesis._N.lock_t = os.clock(); EV["Character::setChainedMode"](sb, false); KMM_Nemesis._N.lock_t = nil
-check(#REMEMBERED == 0, "M3: no LT_FREED_ME from RecruitRace (Nemesis debt owns it)")
-check(evn("recruit_slave_freed") == 1 and lastev("recruit_slave_freed").leader_name == "Beep" and #R.slave.bought == 0, "recruit_slave_freed + record removed")
-check(has(readlog(), "slave freed by player Beep"), "marker freed")
-sb.x = 170
--- клетка вернула хозяина -> рычаг до перезапуска
-reset(); sb.owner = "HK"; R = nil; tick(); R = S.ext.recruitrace
-check(CALLS.cso == 1 and M.rt.spend, "second world: purchase pending")
-sb.owner = "HK"; tick()
-check(has(readlog(), "changeSlaveOwner FAIL Beep: owner reverted to HK") and M.X.off.slave and not fexists("recruitrace_slave.off") and evn("recruit_slave_bought") == 0, "owner reverted: lever off until restart")
--- вызов прошёл, хозяин не сменился
-reset(); SLAVE_MODE = "noop"; tick()
-check(has(readlog(), "changeSlaveOwner FAIL Beep -> 1084-gamedata.base: owner is HK") and M.X.off.slave and M.rt.spend == nil, "owner not changed: FAIL")
--- вызов упал -> навсегда
-reset(); SLAVE_MODE = "throw"; tick()
-check(has(readlog(), "call failed") and fexists("recruitrace_slave.off") and not M.off, "changeSlaveOwner error: lever off forever, module alive")
-reset(); tick(); check(CALLS.cso == nil and M.X.off.slave, "off file keeps slave lever off")
-os.remove("TMPDIR" .. "recruitrace_slave.off"); SLAVE_MODE = "ok"
 -- игрок не в городе -> ничего; нет покупателя -> ничего
-reset(); sb.owner = "HK"; PC.intown = false; tick(); check(CALLS.cso == nil, "player outside town: no purchase")
-PC.intown = true; bl.fid = "TOWNF"; tick(); check(CALLS.cso == nil, "no slaver buyer: no purchase")
+reset(); sb.owner = "HK"; PC.intown = false; tick(); check(evn("recruit_slave_eyed") == 0, "player outside town: no rumor")
+PC.intown = true; bl.fid = "TOWNF"; tick(); check(evn("recruit_slave_eyed") == 0, "no slaver buyer: no rumor")
 bl.fid = "1084-gamedata.base"
 -- хозяин не загружен/не торговец -> диагностика один раз
 reset(); keeper.trader = false; keeper.fid = "TOWNF"; tick()
 check(CALLS.cso == nil and has(readlog(), "slave scan: 4 slaves near"), "slave scan diagnostic when no shop owner matched")
 keeper.trader = true; keeper.fid = "1084-gamedata.base"
--- смена мира посреди подтверждения -> ожидание сброшено
-reset(); sb.owner = "HK"; tick(); check(M.rt.spend ~= nil, "pending before world change")
-S = { ext = {} }; tick(); check(M.rt.spend == nil or M.rt.spend.h == "HSB" and M.rt.spend.tries == 0, "world change drops pending runtime")
 ''', "test")
 run(r'''
 if #FAILS > 0 then error("FAIL " .. #FAILS .. "/" .. N .. ":\n  " .. table.concat(FAILS, "\n  ")) end

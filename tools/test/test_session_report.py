@@ -2,7 +2,7 @@
 1) каждый маркер MARKERS встречается в исходниках Lua (вне строк-комментариев) модулей, которые пишут в указанный лог;
    если строка маркера уходит только в KenshiLua.log (KC.log / local log без записи в файл), а маркер ищется в другом логе — FAIL;
 2) KenshiLua.log читается по абсолютному пути папки KenshiLua;
-3) лог без меток времени, изменённый в сессии, не «молчит»: явный отказ (smell api unavailable) -> [!] СЛОМАНО;
+3) лог без меток времени, изменённый в сессии, не «молчит»: счёт со значком ≈;
    с записью размеров прошлого отчёта берутся только новые строки; не менявшийся лог -> молчит;
 4) всплеск одинаковых строк в одну секунду (офлайн-тест) в счёт не идёт; asks=0 во всех строках -> [0].
 python -I -X utf8 tools/test/test_session_report.py -> ALL OK / FAIL (код 1)."""
@@ -143,8 +143,6 @@ now = datetime.datetime.now().replace(microsecond=0)
 t0 = now - datetime.timedelta(hours=1)
 old = now - datetime.timedelta(hours=3)
 ts = lambda d: d.strftime("%Y-%m-%d %H:%M:%S")  # noqa: E731
-open(os.path.join(tmp, "predators.log"), "w", encoding="utf-8").write(
-    "smell bus subscribed: 3/3\nsmell api unavailable (zoneMgr/zoneSmell): nil -> smell off, fallbacks only\n")
 open(os.path.join(tmp, "chronicle.log"), "w", encoding="utf-8").write("1.0\t1\tblack_market\ta\tb\n")
 os.utime(os.path.join(tmp, "chronicle.log"), (old.timestamp(), old.timestamp()))
 dbg = [f"{ts(old)} [KMM_Self] KO release: x asks=3 (override calls=3)"]
@@ -154,27 +152,28 @@ dbg += [f"{ts(now - datetime.timedelta(minutes=4))} [KMM_Self] KO hold: override
 open(os.path.join(tmp, "debug.log"), "w", encoding="utf-8").write("\n".join(dbg) + "\n")
 S._CACHE.clear()
 M = {(m[0], m[1]): m for m in S.MARKERS}
-st, n, note = S.marker_status(M[("predators.log", "smell api unavailable")], t0)
-check(st == "!" and "СЛОМАНО" in note and n.startswith("≈"), f"лог без меток, изменён в сессии: smell api unavailable -> [!] СЛОМАНО ({st} {n})")
 ls, mode = S.session_lines("chronicle.log", t0)
 check(mode == "old" and not ls, f"лог без меток, не менялся с начала сессии -> молчит ({mode})")
+open(os.path.join(tmp, "chronicle.log"), "w", encoding="utf-8").write("1.0\t1\tblack_market\ta\tb\n")
+S._CACHE.clear()
+st, n, _ = S.marker_status(M[("chronicle.log", "\tblack_market\t")], t0)
+check(st == "+" and n.startswith("≈"), f"лог без меток, изменён в сессии: весь файл со значком ≈ ({st} {n})")
 st, n, _ = S.marker_status(M[("debug.log", "override registered at load")], t0)
 check(st == "+" and n == "1", f"всплеск 26 строк в секунду отброшен, реальная строка осталась ({st} {n})")
 st, n, note = S.marker_status(M[("debug.log", "KO release:")], t0)
 check(st == "0" and n == "1", f"KO release asks=0 в сессии -> [0], строка до сессии не в счёт ({st} {n}{note})")
 out = S.modules(t0)
-check(any("predators.log" in l and "без меток" in l for l in out) and not any(l.startswith("молчали") and "predators.log" in l for l in out),
-      "predators.log в разделе модулей, а не в «молчали»")
-check(out[0].startswith("СЛОМАНО") and any("smell api unavailable" in l for l in out[:4]), "СЛОМАНО — первым в разделе")
+check(any("chronicle.log" in l and "без меток" in l for l in out) and not any(l.startswith("молчали") and "chronicle.log" in l for l in out),
+      "chronicle.log в разделе модулей, а не в «молчали»")
 # с размерами прошлого отчёта берутся только новые строки
-size = os.path.getsize(os.path.join(tmp, "predators.log"))
-json.dump({"predators.log": [[ts(t0 - datetime.timedelta(minutes=10)), size]]}, open(S.OFFSETS, "w", encoding="utf-8"))
-open(os.path.join(tmp, "predators.log"), "a", encoding="utf-8").write("smell: blood deed:defeated at 1,2\n")
+size = os.path.getsize(os.path.join(tmp, "chronicle.log"))
+json.dump({"chronicle.log": [[ts(t0 - datetime.timedelta(minutes=10)), size]]}, open(S.OFFSETS, "w", encoding="utf-8"))
+open(os.path.join(tmp, "chronicle.log"), "a", encoding="utf-8").write("2.0\t2\tblack_market\tc\td\n")
 S._CACHE.clear()
-ls, mode = S.session_lines("predators.log", t0)
-check(mode == "offset" and ls == ["smell: blood deed:defeated at 1,2"], f"лог без меток + размер прошлого отчёта -> только новые строки ({mode} {ls})")
-st, _, _ = S.marker_status(M[("predators.log", "smell api unavailable")], t0)
-check(st == " ", "старый отказ до сессии не считается")
+ls, mode = S.session_lines("chronicle.log", t0)
+check(mode == "offset" and ls == ["2.0\t2\tblack_market\tc\td"], f"лог без меток + размер прошлого отчёта -> только новые строки ({mode} {ls})")
+st, n, _ = S.marker_status(M[("chronicle.log", "\tblack_market\t")], t0)
+check(st == "+" and n == "1", f"сделка до сессии не считается ({st} {n})")
 
 # --- 5. самопроверка KMM_Probe: формат строк совпадает с исходником, раздел печатает fail/absent, итог, сломалось/починилось
 PSRC = open(os.path.join(BUILD, r"KMM_Conductor\scripts\init\KMM_Probe.lua"), encoding="utf-8").read()

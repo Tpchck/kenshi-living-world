@@ -188,7 +188,7 @@ local sv = KMM_Outlaws; KMM_Outlaws = nil
 DAYV = 502; local hh; for _, h in ipairs(F.heroes()) do if h.st == "a" then hh = h; break end end
 if hh then C.emit({ type = "deed", kind = "killed", a = hh.f, b = victim, n = 1, x = hh.x, z = hh.z }) end
 KMM_Outlaws = sv
-check(logged("bounty link idle") and next(F.disabled()) == nil and not M.deed_off, "no Outlaws: link idle, module alive")
+check(logged("bounty link waits: KMM_Outlaws not loaded") and next(F.disabled()) == nil and not M.deed_off, "no Outlaws: link waits, module alive")
 -- 8) H3: другой сейв — указатели Platoon прошлого мира сброшены
 local oldpl, oldpend = {}, { t = os.clock(), id = "h1" }
 M.live = { h1 = { pl = oldpl, t = os.clock(), named = true } }; M.pend = oldpend

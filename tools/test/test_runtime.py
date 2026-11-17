@@ -13,7 +13,7 @@ SCRIPTS = [*sorted(__import__("glob").glob(B + r"\KMM_Conductor\scripts\init\KMM
            B + r"\KMM_Conductor\scripts\init\KMM_Traces.lua", B + r"\KMM_Conductor\scripts\init\KMM_Gov.lua", B + r"\KMM_Rumors\scripts\init\KMM_Rumors.lua",
            B + r"\KMM_Ore\scripts\init\kmm_ore.lua",
            B + r"\KMM_Conductor\scripts\init\KMM_Fates.lua", B + r"\KMM_Conductor\scripts\init\KMM_RelicRace.lua",
-           B + r"\KMM_Conductor\scripts\init\KMM_Predators.lua", B + r"\KMM_Conductor\scripts\init\KMM_Siege.lua",
+           B + r"\KMM_Conductor\scripts\init\KMM_Siege.lua",
            B + r"\KMM_Conductor\scripts\init\KMM_Herds.lua",
            B + r"\KMM_Conductor\scripts\init\KMM_Veterans.lua", B + r"\KMM_Conductor\scripts\init\KMM_Outlaws.lua"]
 TMP = tempfile.mkdtemp(prefix="kmm_rt_").replace("\\", "/")

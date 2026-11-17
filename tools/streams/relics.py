@@ -329,7 +329,7 @@ def build(ctx, s, rules):
                 s.change(bsid, set_refs={"homeless spawns": [Ref(r.target, nv, r.v1, r.v2)]})
             s.report["spawn_weights_trimmed"] += 1
     # --- S1 ЭХО ПАВШИХ (2026-11-15): светящиеся тела душ (Soul World, фракция Soulbodies) — не случайный спавн биома, а эхо боя:
-    # веса их записей в biome spawns x weight_mult (последним проходом, поверх баланса и бюджета); ночные эхо у места бойни — KMM_Predators.
+    # веса их записей в biome spawns x weight_mult (последним проходом, поверх баланса и бюджета).
     _soul_echo(ctx, s, rules.get("soul_echo") or {})
     # --- A1 ОРДЕНА КОСМОДЕСАНТА (2026-11-15): лагеря Mark-X сняты, ордена — фракции с иерархией и бродячими отрядами в своём опасном регионе.
     # Последним проходом: веса орденов не трогают ни баланс, ни бюджет WH (их масса мала, отчёт astartes_*).

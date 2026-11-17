@@ -267,16 +267,6 @@ def build(ctx, s, rules):
                             lvl[r] = gl
                             changed += 1
                             rep["power_raised"] += 1
-        if PR.get("upgrades"):
-            for a in sorted(vis):
-                for u in B[a].refs.get("upgrades to", []):
-                    if u.target in vis and avail(u.target) < avail(a):
-                        need = avail(a)
-                        for r in sorted(vis[u.target]):
-                            if r not in start and lvl[r] < need:
-                                lvl[r] = need
-                                changed += 1
-                                rep["upgrade_raised"] += 1
         for r in sorted(R):
             m = max([lvl[q] for q in req[r]] or [0])
             if lvl[r] < m:

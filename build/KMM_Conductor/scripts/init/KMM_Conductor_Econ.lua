@@ -1396,7 +1396,6 @@ function KC.act(fid, a, o)
     end
     local town = list[math.random(#list)]
     local tname = KC.TOWN_NAME[town] or town
-    if KC.ore_campaign_try and (f.metal_def or 0) > ((KC.P.loop or {}).mine_def or 0.3) then KC.xsafe("ore_campaign", KC.ore_campaign_try, fid, o, town) end   -- LINKS2
     if KC.L2.camp and KC.L2.camp.try then KC.xsafe("native_campaign", KC.L2.camp.try, fid, o, a, town) end   -- NATIVE_MAP п.2
     local p = KC.clamp(KC.P.outcome.base_success * (2 * (KC.power(fid) + jb) / math.max(1, KC.power(fid) + jb + KC.power(o))) ^ KC.P.outcome.strength_exponent,
                     KC.P.outcome.min_success, KC.P.outcome.max_success)

@@ -1,11 +1,10 @@
 """Рубильники: rules/features.json -> существующие места (Lua-код не меняется).
 
 native.enabled/ws_hook/faction_force/tooltip_compact -> build/KMM_Native/kmm_native.json
-ore_campaign                          -> conductor params.links2.ore_campaign.enabled
 links2 / traces / self                -> conductor params.links2.enabled / params.traces.enabled / params.self.enabled
-   (conductor: rules/conductor.json и копия build/KMM_Conductor/conductor.json, которую читает Lua)
+   (conductor: rules/conductor.json; копия build/KMM_Conductor/conductor.json, которую читает Lua, выравнивается по rules целиком)
 runtime_off (список имён модулей)     -> conductor params.runtime_off {имя: true}: KMM_Gov не вызывает тик этих модулей
-   (имена как в KMM_Gov.run: rumors, nemesis, fates, ore, recruitrace, ...; код модулей и их состояние в сейве не трогаются)
+   (имена как в KMM_Gov.run; пустой список — всё включено; аварийный выключатель, код модулей и их состояние в сейве не трогаются)
 slots_ext / dedup_pools               -> rules/streams/wardrobe.json (ключ enabled в секции)
 merge                                 -> rules/merge.json enabled
 
@@ -84,8 +83,6 @@ def apply():
     def cond(d):
         p = d["params"]
         ch = []
-        if "ore_campaign" in f:
-            ch += _key(p.setdefault("links2", {}).setdefault("ore_campaign", {}), "enabled", bool(f["ore_campaign"]), "ore_campaign")
         for k in ("links2", "traces", "self"):
             if k in f and k in p:
                 ch += _key(p[k], "enabled", bool(f[k]), k)
@@ -96,7 +93,15 @@ def apply():
                 p["runtime_off"] = want
         return ch
     out += _set(os.path.join(ROOT, "rules", "conductor.json"), cond)
-    out += _set(os.path.join(ROOT, "build", "KMM_Conductor", "conductor.json"), cond)
+
+    def sync(d):   # копия, которую читает Lua, = rules/conductor.json целиком (17.11: правки params до игры не доходили)
+        src = json.load(open(os.path.join(ROOT, "rules", "conductor.json"), encoding="utf-8"))
+        if d == src:
+            return []
+        d.clear()
+        d.update(src)
+        return ["<- rules/conductor.json"]
+    out += _set(os.path.join(ROOT, "build", "KMM_Conductor", "conductor.json"), sync)
     out += _set(os.path.join(ROOT, "rules", "streams", "wardrobe.json"),
                 lambda d: sum((_key(d[k], "enabled", bool(f[k]), k) for k in ("slots_ext", "dedup_pools") if k in f and k in d), []))
     if "merge" in f:

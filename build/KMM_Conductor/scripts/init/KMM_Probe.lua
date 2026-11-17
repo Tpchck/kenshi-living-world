@@ -192,7 +192,7 @@ add("item_value", function()
   return "fail", txt .. " unread=" .. (n - all - single) .. ": " .. tostring(err)
 end)
 
--- сам Nemesis.worth (то, что видят contempt, Traces и Predators)
+-- сам Nemesis.worth (то, что видят contempt, Traces и Herds)
 add("nemesis_worth", function()
   local NM = mod("KMM_Nemesis")
   if not (NM and type(NM.worth) == "function") then return "absent", "KMM_Nemesis.worth missing" end
@@ -386,29 +386,6 @@ add("ruin_containers", function()
   if S.err then return "fail", "getObjectsWithinSphere scan: " .. S.err end
   return "ok", string.format("buildings=%d faction=%d no_faction=%d containers=%d free_containers=%d shops=%d%s", S.n, S.fac, S.nofac, S.cont, S.cont_free, S.shops,
     S.errs > 0 and (" hasFaction_err=" .. S.errs) or "")
-end, true)
-
--- Predators/Herds запах: GameWorld.zoneMgr:getZoneMap(точка игрока) -> ZoneMap.zoneSmell, getGeneralSmellLevel; addSmell — только наличие
-add("smell", function()
-  local pc = first_pc()
-  if not pc then return "absent", "no live player character" end
-  local zmgr = getGameWorld().zoneMgr
-  if zmgr == nil then return "fail", "GameWorld.zoneMgr = nil" end
-  local p = xyz(pc)
-  local zm = zmgr:getZoneMap(p)
-  if zm == nil then
-    local okl, ld = pcall(function() return zmgr:isZoneLoadedT(p) end)
-    return "fail", "getZoneMap(player pos) = nil, zone loaded=" .. (okl and tostring(ld) or "?")
-  end
-  local zs = zm.zoneSmell
-  if zs == nil then return "fail", "ZoneMap.zoneSmell = nil at the player" end
-  local st = rawget(_G, "SmellType")
-  local okt, ty = pcall(function() return st and st.SMELL_BLOOD_AND_CORPSES end)
-  local okv, lv = pcall(function() return zs:getGeneralSmellLevel((okt and ty) or 1) end)
-  local has_add = zs.addSmell ~= nil
-  local txt = string.format("zoneSmell ok addSmell=%s level=%s", has_add and "yes" or "MISSING", (okv and num(lv)) and string.format("%.2f", lv) or ("? " .. tostring(lv)))
-  if not has_add then return "fail", txt end
-  return "ok", txt
 end, true)
 
 -- KMM_Town ремесло/носильщики («carrier addItem failed»): API инвентаря и фабрики есть (ничего не вызывается)

@@ -2,8 +2,7 @@
 -- 1) отряд, потерявший в бою долю бойцов (лежат/без сознания/мертвы), бежит (Blackboard:runAway);
 -- 2) слабые избегают сильных: бандиты в бою с игроком бегут, если тир снаряжения игрока выше их тира на weak_tier_gap
 --    (тир читается по надетым вещам через Inventory:getAllItems → тиры каталога data/catalog.json);
--- 3) сдача: разбитая банда (лидер лежит, потери ≥ surrender_loss_share) бросает бой и разбегается; режим surrender_mode="knockout"
---    (оставшиеся ложатся, «сдались») — экспериментальный, по умолчанию выключен: настоящая сдача — задача C++-плагина.
+-- 3) сдача: разбитая банда (лидер лежит, потери ≥ surrender_loss_share) бросает бой и разбегается (Blackboard:runAway).
 -- Пороги бегства по численности в данных — поток BEHAVIOR (FACTION run away ratio). Оценка силы до боя — задача C++-плагина.
 -- Безотказность: всё в pcall; при первой ошибке функция отключается до конца сессии, причина → logs/debug.log.
 
@@ -74,7 +73,7 @@ end
 -- События шины дирижёра (PERF фаза 1, только эмит; подписчики — позже). Тип в EPHEMERAL дирижёра (без журнала) должен быть записан там же:
 --   self_retreat           { a = fid отряда, b = fid врага (faction_avoid) | nil, squad = ключ платуна, why = "flee"|"avoid"|"faction_avoid",
 --                            n = бойцов, down = лежат, loss = доля лежащих, pa/pb = сила фракций (faction_avoid), player_tier = средний тир игрока (avoid), x, z }
---   self_surrender_attempt { a = fid, squad, mode = "runaway"|"knockout", n, down, loss, leader_down = true, x, z }
+--   self_surrender_attempt { a = fid, squad, mode = "runaway", n, down, loss, leader_down = true, x, z }
 -- Эмит под pcall, cfg.params.self.emit_events = false выключает.
 local function emit_ev(ev)
   if P and P.emit_events == false then return end
@@ -316,12 +315,12 @@ local g_favoid = guarded("faction_avoid", faction_avoid)
 -- времени ko_hard_real_s проверяет сам override (если скан встал). Не больше ko_hold_max разом; персонаж — не чаще раза в 10 мин.
 -- Отпуск: связан (isChained), мёртв, игрок дальше ko_release_r, встал сам, пропал, таймаут, смена мира.
 -- Ключи персонажей — hand:toString() (hkey/rkey), не tostring(hand) (M1).
--- B3 согласован: сдавшиеся через knockoutForceTimer (своё окно surrender_ko_seconds) сюда не берутся — одно окно на персонажа.
+-- B3: одно окно на персонажа — одно окно на персонажа.
 -- Ошибка в override или в скане окна -> все отпущены, обработчик снят в следующем такте, окно выключено до перезапуска.
 -- Маркеры debug.log: «KO hold:» / «KO release:» (asks = сколько раз ядро спросило за удержание — замер частоты override в игре).
 -- S1 (2026-11-15): одно удержание на персонажа за бой — KO.once[hand:toString()] = момент взятия, повтор не раньше ko_once_s (120) реальных
 -- секунд, что бы ни случилось с записью seen (смена мира, сбой). В строке «KO hold:» — key=<хвост ключа>: одноимённые (орда «Fogman») различимы.
-local KO = { hold = {}, n = 0, seen = {}, forced = {}, fight = {}, up = {}, once = {}, hook = nil, perm = false, off = false, S = nil,
+local KO = { hold = {}, n = 0, seen = {}, fight = {}, up = {}, once = {}, hook = nil, perm = false, off = false, S = nil,
              rpk = nil, rpk_t = -1e9, g_last = nil, g_step = 0, logs = 0, prune_t = -1e9, notime = false, lh = nil }
 local function ko_p(k, d) local v = P and P[k]; if v == nil then return d end; return v end
 local function ko_log(msg)
@@ -431,7 +430,6 @@ local function ko_prune(now)
   if now - KO.prune_t < 60 and now >= KO.prune_t then return end
   KO.prune_t = now
   for k, v in pairs(KO.seen) do if now - v.t > 600 or now < v.t then KO.seen[k] = nil end end
-  for k, t in pairs(KO.forced) do if now - t > 120 or now < t then KO.forced[k] = nil end end
   for k, t in pairs(KO.fight) do if now - t > 120 or now < t then KO.fight[k] = nil end end
   for k, t in pairs(KO.up) do if now - t > 120 or now < t then KO.up[k] = nil end end
   local og = math.max(120, ko_p("ko_once_s", 120))
@@ -449,7 +447,7 @@ local function ko_step(kc, px, pz, now)
   if S ~= nil then
     if KO.S ~= nil and S ~= KO.S then
       if KO.n > 0 then ko_reset("world") end
-      KO.seen, KO.forced, KO.fight, KO.up, KO.once, KO.g_last, KO.g_step, KO.lh = {}, {}, {}, {}, {}, nil, 0, nil
+      KO.seen, KO.fight, KO.up, KO.once, KO.g_last, KO.g_step, KO.lh = {}, {}, {}, {}, nil, 0, nil
     end
     KO.S = S
   end
@@ -506,9 +504,8 @@ local function ko_step(kc, px, pz, now)
       local k = rkey(r)
       local up = k and KO.up[k]
       if k and not KO.hold[k] and up and now - up <= kwin and now >= up then
-        local sn, fz, o1 = KO.seen[k], KO.forced[k], KO.once[k]
-        local skip = (fz and now - fz < 120 and now >= fz)
-          or (o1 and now - o1 < math.max(120, ko_p("ko_once_s", 120)) and now >= o1)
+        local sn, o1 = KO.seen[k], KO.once[k]
+        local skip = (o1 and now - o1 < math.max(120, ko_p("ko_once_s", 120)) and now >= o1)
           or (sn and now >= sn.t and ((sn.done and now - sn.t < 600) or (not sn.done and sn.n >= 3 and now - sn.t < 120)))
         if not skip and not is_animal(r) then
           budget = budget - 1
@@ -631,25 +628,7 @@ local function scan()
       if action then
         acted[key] = now
         local ev = { a = g.fid, squad = key, n = g.n, down = g.down, loss = loss, x = g.x, z = g.z }
-        local ko_ok = false
-        if action == "surrender" and P.surrender_mode == "knockout" and not off("knockout") then   -- экспериментально: «сдались» = легли (нокаут)
-          -- B3: ванильный MedicalSystem:knockoutForceTimer(sec) (BindingsReference «MedicalSystem», MedicalSystem.h:211) вместо записи
-          -- полей knockoutTimer/unconcious: ядро само проходит коллапс и рэгдолл. B6: getMedical() вместо поля ch.medical (копия по значению).
-          local okk, err = pcall(function()
-            for _, ch in ipairs(g.standing) do ch:getMedical():knockoutForceTimer(P.surrender_ko_seconds or 25) end
-          end)
-          if okk then
-            ko_ok = true
-            for _, ch in ipairs(g.standing) do   -- Y3: у сдавшихся своё окно (B3), окно побеждённого их не продлевает
-              local okh, h = pcall(hkey, ch)
-              if okh and type(h) == "string" then KO.forced[h] = now end
-            end
-          else fail("knockout", "(surrender -> runaway) " .. tostring(err)) end
-        end
-        if ko_ok then
-          stats.surrender = stats.surrender + 1
-          ev.type, ev.mode, ev.leader_down = "self_surrender_attempt", "knockout", true
-        elseif action == "surrender" then   -- по умолчанию: разбитая банда без вожака бросает бой и разбегается
+        if action == "surrender" then   -- по умолчанию: разбитая банда без вожака бросает бой и разбегается
           g.pl:getBlackboard():runAway()
           stats.surrender = stats.surrender + 1
           ev.type, ev.mode, ev.leader_down = "self_surrender_attempt", "runaway", true

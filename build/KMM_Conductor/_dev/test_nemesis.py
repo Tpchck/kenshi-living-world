@@ -149,6 +149,60 @@ local nd_, ed_ = evs("nemesis_dead")
 check(nd_ == 1 and ed_.by_player == true and not O.state().L["o" .. r1.i], "nemesis_dead by player, removed: " .. evs("nemesis_dead") .. " rivals " .. #NM.rivals() .. " outlaw_dead " .. evs("outlaw_dead"))
 local navg = 0; for _, r in ipairs(NM.rivals()) do if r.pg.dead == r1.n then navg = navg + 1 end end
 check(navg == 0, "no avenger sworn for the rival himself")
+-- 8) мозг NPC: NPC бьёт NPC другой фракции -> прозвище, ранг, постоянный отряд, награда ядра, слава павшего переходит
+local S = C.state()
+local og; for _, r in pairs(D.regions) do for _, g in ipairs(r.gangs) do if not og and S.F[g] and not O.lawful(g) then og = g end end end
+local law; for fid in pairs(S.F) do if fid ~= og and fid ~= pf and O.lawful(fid) then law = fid; break end end
+check(og and law, "outlaw gang and lawful faction for the NPC brain: " .. tostring(og) .. " / " .. tostring(law))
+local gang = og
+local function HCH(nm, fid, x, z)
+  local c = MKCH(nm, fid, x, z, {})
+  c.nm = nm
+  local h = { toString = function() return "H|" .. tostring(c) end, isValid = function() return true end, getCharacter = function() return c end }
+  local plt = { pers = false }
+  function plt:isPersistentSquad() return self.pers end
+  function plt:setPersistentSquad(v) self.pers = v end
+  function c:getHandle() return h end
+  function c:getName() return c.nm end
+  function c:setName(n) c.nm = n end
+  function c:isDown() return c.down or false end
+  function c:getPlatoon() return plt end
+  c.plt = plt
+  c.crimes = { unfairAddToBounty = function(self, fo, amt) c.bty = (c.bty or 0) + amt end }
+  return c
+end
+local px, pz = town2.x + 300, town2.z + 300
+local champ = HCH("Hungry Bandit", gang, px + 100, pz)
+local function fight(victim, kill)
+  NM.on_npc_hit(victim, champ)
+  if kill then victim.dead = true else victim.down = true end
+  CLOCK = CLOCK + 10; FIRE("GameWorld::charsUpdate", {})
+end
+for i = 1, 2 do fight(HCH("Guard " .. i, law, px + 120, pz), false) end
+check(champ.nm == "Hungry Bandit", "two wins: still nameless")
+fight(HCH("Guard 3", law, px + 120, pz), true)
+local R = NM.npcs()
+local key, rec = next(R)
+check(rec and champ.nm ~= "Hungry Bandit" and rec.n == champ.nm and rec.w == 3 and rec.r == 1, "third win: named " .. tostring(champ.nm))
+check((evs("nemesis_npc_named")) == 1, "chronicle: npc named")
+check((champ.bty or 0) == 400, "kill of a lawful man by an outlaw: engine bounty " .. tostring(champ.bty))
+for i = 4, 8 do fight(HCH("Guard " .. i, law, px + 120, pz), false) end
+check(rec.r == 2 and champ.plt.pers == true and rec.pk == "kmm", "rank 2 at 8 wins: squad persistent")
+check((evs("nemesis_npc_rise")) == 1, "chronicle: npc rise")
+-- тот же фракции — не победа; игрок — не NPC-бой
+NM.on_npc_hit(HCH("Brother", gang, px, pz), champ)
+check(next(NM._N.nf) == nil, "same faction hit ignored")
+-- прославленного убил другой NPC: слава переходит, отряд отпущен
+local rival = HCH("Big Sword", law, px + 50, pz)
+local champ2 = champ
+champ = rival
+champ2.dead = true
+NM.on_npc_hit(champ2, rival)
+CLOCK = CLOCK + 10; FIRE("GameWorld::charsUpdate", {})
+check(R[key] == nil and champ2.plt.pers == false and (evs("nemesis_npc_fell")) == 1, "famed NPC fell: removed, squad released, chronicle")
+local rr = R[law .. "|Big Sword"]
+check(rr and rr.w == 1 + 2 * 2 and rival.nm == "Big Sword" and rr.e, "fame passes to the winner, named NPC keeps his name: " .. tostring(rr and rr.w))
+check(next(NM.disabled()) == nil, "nemesis alive after the NPC brain")
 check(next(NM.disabled()) == nil and next(O.disabled()) == nil, "modules still enabled")
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 '''.replace("TMPDIR", TMP), "test")
