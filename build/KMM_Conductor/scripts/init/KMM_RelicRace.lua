@@ -179,8 +179,10 @@ function M.give(leader, rel)
     local item = gw.theFactory:createItem(gd, nil, nil, nil, -1, nil)
     if not item then error("createItem nil") end
     local inv = leader:getInventory()
-    inv:addItem(item, 1, false, true)
-    pcall(function() inv:equipItem(item) end)   -- не получилось надеть - реликт всё равно в инвентаре (выпадет при смерти)
+    -- полный инвентарь уничтожает новую вещь (destroyOnFail): надевать только добавленную, не уничтоженную
+    if inv:addItem(item, 1, false, true) then
+      pcall(function() inv:equipItem(item) end)   -- не получилось надеть - реликт всё равно в инвентаре (выпадет при смерти)
+    end
   end)
   if not ok then log("give " .. tostring(rel.sid) .. ": " .. tostring(err)) end
   return ok

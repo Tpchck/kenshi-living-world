@@ -450,8 +450,11 @@ local function haul(tsid, sc)
     else
       local got = c.inv:removeItemDontDestroy_returnsItem(it, 1, true)
       if not got then error("removeItemDontDestroy_returnsItem nil") end
-      if not cch:getInventory():addItem(got, 1, false, true) then   -- 2026-11-15 игра: носильщик полон — вернуть в ящик, взять следующего
-        c.inv:addItem(got, 1, false, true)
+      -- addItem(item, n, dropOnFail, destroyOnFail): destroyOnFail = false. Вылет 2026-11-17 23:49 (heap corruption): полный
+      -- инвентарь уничтожал вещь, а код возвращал уничтоженную вещь в ящик/носильщику -> «Item already has destroy reason»
+      -- в kenshi_info.log, через минуту движок освобождал память вещи, лежащей в инвентаре.
+      if not cch:getInventory():addItem(got, 1, false, false) then   -- 2026-11-15 игра: носильщик полон — вернуть в ящик, взять следующего
+        c.inv:addItem(got, 1, true, false)   -- назад в ящик; не влезло и туда — на землю у ящика, не в пустоту
         used[carrier.k] = true
         RT.stats.haul_full = (RT.stats.haul_full or 0) + 1
       else
@@ -488,10 +491,10 @@ local function deliver(tsid, sc)
           local put = false                                   -- 2026-11-16 game: a full trader refused the item; try the next one
           for _, d in ipairs(list) do
             local dst = fresh(d)
-            if dst and dst:getInventory():addItem(got, 1, false, true) then put = true; break end
+            if dst and dst:getInventory():addItem(got, 1, false, false) then put = true; break end   -- без уничтожения при отказе (см. haul)
           end
           if not put then                                     -- every stall is full: the porter keeps the item, no failure
-            inv:addItem(got, 1, false, true)
+            inv:addItem(got, 1, true, false)
             RT.stats.shop_full = (RT.stats.shop_full or 0) + 1
           else
           done = done + 1

@@ -52,7 +52,7 @@ PCS[1] = ch; CHARS[1] = ch
 GIVEN, EQUIPPED = {}, {}
 LEADER = { dead = false }
 function LEADER:isDead() return self.dead end
-function LEADER:getInventory() return { addItem = function(_, it) GIVEN[#GIVEN + 1] = it end, equipItem = function(_, it) EQUIPPED[#EQUIPPED + 1] = it end } end
+function LEADER:getInventory() return { addItem = function(_, it) GIVEN[#GIVEN + 1] = it; return true end, equipItem = function(_, it) EQUIPPED[#EQUIPPED + 1] = it end } end
 local old = getGameWorld
 getGameWorld = function()
   local w = old()
