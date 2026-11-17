@@ -159,7 +159,7 @@ local function report(now)
   SN.pk_build, SN.pk_val = 0, 0
 end
 
--- HEARTBEAT (2026-11-17): every runtime tick tells the KMM_Native hang watchdog that the main thread is alive; after 30 s
+-- HEARTBEAT (2026-11-17): every runtime tick tells the KMM_Native hang watchdog that the main thread is alive; after 120 s
 -- of silence the plugin writes logs/hang_stack.txt and logs/hang.dmp (that is how the WANTED poster hang was found).
 function G.mark(what)
   local nat = rawget(_G, "KMM_Native")

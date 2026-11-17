@@ -22,7 +22,7 @@
 #include "salvage.h"
 #include <tlhelp32.h>
 
-#define KMM_VERSION "2.5.0"
+#define KMM_VERSION "2.5.1"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -686,7 +686,8 @@ namespace
     volatile LONG g_wdTid = 0;
     volatile LONG g_wdStarted = 0;
     volatile LONG g_wdDone = 0;
-    const ULONGLONG g_wdLimitMs = 30000;
+    // 120 s: a save load blocks the main thread completely (35 s on 17.11 with 800 characters loaded); a hang is endless
+    const ULONGLONG g_wdLimitMs = 120000;
 
     struct WdMod { ULONG_PTR base; ULONG_PTR end; char name[64]; };
 
