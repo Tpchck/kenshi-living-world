@@ -225,7 +225,7 @@ tick(); R = S.ext.recruitrace
 check(CALLS.cso == nil and sb.owner == "HK", "no changeSlaveOwner, slave stays with the shop")
 e = lastev("recruit_slave_eyed")
 check(e and e.a == "1084-gamedata.base" and e.leader_name == "Beep" and e.town_name == "Stack" and has(e.text, "Slave Traders"), "recruit_slave_eyed rumor")
-check(has(readlog(), "slave rumor Beep (skill 60): Grat of 1084-gamedata.base eyes the cages of Stack") and evn("recruit_slave_bought") == 0, "rumor marker, no bought event")
+check(has(readlog(), "slave rumor Beep (skill 60): Grat of Slave Traders eyes the cages of Stack") and evn("recruit_slave_bought") == 0, "rumor marker, no bought event")
 check(R.slave.bought == nil and R.slave.next_h == HOURS + Q.week_h, "rumor: weekly limit, nothing recorded")
 tick(); check(evn("recruit_slave_eyed") == 1, "one rumor per week")
 -- игрок не в городе -> ничего; нет покупателя -> ничего

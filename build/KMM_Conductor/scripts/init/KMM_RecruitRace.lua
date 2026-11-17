@@ -708,7 +708,7 @@ function M.slave_try(c, R, snap, hours, px, pz, pc)
   local tn = M.town_of(pc)
   R.slave.next_h = hours + Q.week_h
   M.stats.slave_rumor = (M.stats.slave_rumor or 0) + 1
-  M.log(string.format("slave rumor %s (skill %d): %s of %s eyes the cages of %s", sn, math.floor(bs + 0.5), tostring(ln), buyer.fid, tn))
+  M.log(string.format("slave rumor %s (skill %d): %s of %s eyes the cages of %s", sn, math.floor(bs + 0.5), tostring(ln), tostring(M.fname(c, buyer.fid)), tn))
   M.emit(c, { type = "recruit_slave_eyed", a = buyer.fid, b = bown.fid, leader_name = sn, town_name = tn,
               text = string.format("The %s have their eye on %s, the strongest in the cages of %s. They will come back with coin.", M.fname(c, buyer.fid), sn, tn) })
 end

@@ -29,8 +29,9 @@ local DEFAULTS = {
   slots = { shop = 10, storage = 6, trader = 8 },
   deficit = 0.2,
   -- shelves get only the surplus above shelf_reserve of the town norm (playtest 2026-11-17: restocking dozens of Heng shops and
-  -- traders took the town food from 0.77 to 0.05 of norm in four minutes, residents starved and all 17 food buildings stopped)
-  shelf_reserve = 0.6,
+  -- traders took the town food from 0.77 to 0.05 of norm in four minutes, residents starved and all 17 food buildings stopped);
+  -- 0.4: a city settles near 0.5 of norm (offline model), residents go hungry only at an empty store, shelves empty below 0.3
+  shelf_reserve = 0.4,
   player_sales = true, sale_seconds = 8, sale_radius = 300, sale_max_items = 60, sale_emit_min = 5, sale_max_objects = 20,
   use_snapshot = true, snap_ttl = 4,   -- PERF2: обход NPC через KMM_Gov.snapshot (нет Gov / ошибка — свой обход)
   day_chunk = 40, trade_log = true, trade_log_max = 1500,   -- TRADE: день склада порциями по day_chunk городов за кадр; строки TRADE в stock.log (не более trade_log_max за сессию)
@@ -325,7 +326,7 @@ local function work_inventory(S, inv, tsid, kind, budget)
     local r = M.level(st, tsid, c) or 0
     local target = math.floor(slots * clamp(r, 0, 2) + 0.5)
     local h = have[c] or 0
-    local reserve = cfg.shelf_reserve or 0.6
+    local reserve = cfg.shelf_reserve or 0.4
     if h < target and r > math.max(cfg.deficit, reserve) and c ~= "weapons" then
       local units = cfg.units_per_item[c] or 1
       local spare = math.floor((r - reserve) * (M.T(st, s, c) or 0) / units)   -- surplus over the reserve, in items
