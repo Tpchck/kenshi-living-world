@@ -150,6 +150,10 @@ def checks():
         per_f[listed[c.sid][0]] = per_f.get(listed[c.sid][0], 0) + 1
     check(all(n <= R["revenge"]["max_per_faction"] for n in per_f.values()), "per-faction cap exceeded")
 
+    import arms_audit
+    tier = {k: p.get("t1") for k, p in arms_audit.plan(ctx)["plan"].items()}
+    relic_rs = {r.sid for r in ctx.all("RESEARCH") for cat, refs in r.refs.items() if cat.startswith("enable")
+                for x in refs if tier.get(x.target) == "RELIC"}
     diplo_pk = set()
     for pks in json.load(open(os.path.join(ROOT, "rules", "streams", "diplo.json"), encoding="utf-8"))["world"]["packages"].values():
         diplo_pk.update(pks)
@@ -159,15 +163,25 @@ def checks():
             check(not it.values and set(it.refs) == {"campaigns"}, f"{it.sid} faction delta outside campaigns")
         elif it.type_name == "CHARACTER":
             cur = old_it.values.get("faction importance")
-            check(set(it.values) == {"faction importance"} and not it.refs and float(it.values["faction importance"]) == R["importance"]["value"]
-                  and (cur is None or float(cur) == 0.0), f"{it.sid} character delta")
+            check(set(it.values) <= {"faction importance"} and set(it.refs) <= {"blueprints"} and (it.values or it.refs),
+                  f"{it.sid} character delta outside importance/blueprints")
+            if it.values:
+                check(float(it.values["faction importance"]) == R["importance"]["value"] and (cur is None or float(cur) == 0.0),
+                      f"{it.sid} importance delta")
+            if it.refs:
+                bp = it.refs["blueprints"]
+                check(not [r for r in old_it.refs.get("blueprints", []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
+                      and 0 < len(bp) <= R["loot"]["max_per_boss"]
+                      and all(ctx.M[r.target].type_name == "RESEARCH" and ctx.M[r.target].values.get("blueprint only")
+                              and r.target not in relic_rs for r in bp), f"{it.sid} blueprint loot")
         elif it.type_name == "DIALOGUE_PACKAGE":
             check(not it.values and set(it.refs) == {"dialogs"} and it.sid not in diplo_pk, f"{it.sid} package delta")
             n = len(it.refs["dialogs"])
             check(n <= R["reactions"]["max_dialogs_per_package"], f"{it.sid} package cap")
         else:
             check(False, f"{it.sid} unexpected changed type {it.type_name}")
-    check(any(i.type_name == "CHARACTER" for i in chg), "no importance changes")
+    check(any(i.type_name == "CHARACTER" and i.values for i in chg), "no importance changes")
+    check(any(i.type_name == "CHARACTER" and i.refs.get("blueprints") for i in chg), "no blueprint loot")
     check(any(i.type_name == "DIALOGUE" and i.name.startswith("KMM react hostile") for i in new), "no hostile reactions")
     check(any(i.type_name == "DIALOGUE" and i.name.startswith("KMM react grateful") for i in new), "no grateful reactions")
     attached = {r.target for it in chg if it.type_name == "DIALOGUE_PACKAGE" for r in it.refs["dialogs"]}
@@ -194,7 +208,7 @@ def checks():
     off = copy.deepcopy(R)
     off["importance"]["enabled"] = False
     _, m = run(ctx, off)
-    check(not [i for i in m.items if i.type_name == "CHARACTER"], "importance off still changes characters")
+    check(not [i for i in m.items if i.type_name == "CHARACTER" and i.values], "importance off still changes importance")
     off = copy.deepcopy(R)
     off["reactions"]["enabled"] = False
     _, m = run(ctx, off)
@@ -203,6 +217,10 @@ def checks():
     off["ladder"]["enabled"] = False
     _, m = run(ctx, off)
     check(not [i for i in m.items if (i.name or "").startswith("KMM revenge ladder")], "ladder off still creates campaigns")
+    off = copy.deepcopy(R)
+    off["loot"]["enabled"] = False
+    _, m = run(ctx, off)
+    check(not [i for i in m.items if i.type_name == "CHARACTER" and i.refs.get("blueprints")], "loot off still adds blueprints")
     off = copy.deepcopy(R)
     off["enabled"] = False
     _, m = run(ctx, off)

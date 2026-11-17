@@ -12,7 +12,12 @@ what vanilla already uses.
   reactions   DIALOGUE monologues gated by the new world state and "my faction" (the pattern of the vanilla "you killed X" lines
               and of the KMM_World monologues: package "dialogs" ref, v0 = event): hostile for the victim faction, grateful for
               its enemies.
-The only existing records touched: FACTION "campaigns" (add), CHARACTER "faction importance" (raise), DIALOGUE_PACKAGE "dialogs" (add).
+  loot        a boss without blueprints carries the blueprint-only RESEARCH that unlocks his own gear (CHARACTER "blueprints",
+              as Dust King, Esata, Tinfist: 50 of the 54 vanilla boss blueprints are blueprint-only); only armour/weapon unlocks,
+              never one another character already carries (the Queen's Black Carapace stays hers), never one that unlocks a
+              RELIC-tier model (relics stay world-only).
+The only existing records touched: FACTION "campaigns" (add), CHARACTER "faction importance" (raise) and "blueprints" (add to
+bosses that have none), DIALOGUE_PACKAGE "dialogs" (add).
 Deterministic: sorted iteration, no random. Stable across builds: the fix stream sees atlas output, which the per-build world seed
 changes (relations, garrisons), so every created record takes its sid from rules/synergy_sids.json and a chosen victim stays chosen
 (the registry is append-only, as rules/elite_trophy_sids.json): the campaign save never sees a record renumbered or renamed."""
@@ -35,6 +40,7 @@ DC_TARGET_IN_TALKING_RANGE, DC_IS_PLAYER, CE_EQUALS = 16, 36, 0
 COPY_REFS = ("inherits from", "squads to use", "pt1 AI leader", "pt1 AI others", "pt2 AI leader", "pt2 AI others",
              "retreat AI leader", "retreat AI others", "victory AI leader", "victory AI others")
 SKIP_VALUES = ("display name", "repetition limit")
+LOOT_CATS = ("enable armour", "enable weapon type", "enable weapon model", "enable crossbow")
 
 
 def _live(refs):
@@ -284,6 +290,11 @@ def apply(ctx, s):
     ra = R["reactions"]
     if ra.get("enabled") and wes_of:
         _reactions(ctx, s, R, ra, fac_of, wes_of, fac_squads, rank, reg)
+
+    # --- part 5: loot -----------------------------------------------------------------------------------------------------
+    lo = R.get("loot", {})
+    if lo.get("enabled"):
+        _loot(ctx, s, lo, bosses)
     if wes_of:
         reg.save()
 
@@ -349,6 +360,41 @@ def _tribute(ctx, f, tre):
         if best is None or sc < best[0]:
             best = (sc, c.sid)
     return best[1] if best else None
+
+
+def _loot(ctx, s, lo, bosses):
+    import arms_audit
+    M = ctx.M
+    tier = {sid: p.get("t1") for sid, p in arms_audit.plan(ctx)["plan"].items()}
+    skip = set(lo.get("skip_tiers", ["RELIC"]))
+    unlock, banned = collections.defaultdict(set), set()
+    for c in ctx.all("CHARACTER"):   # somebody's own drop already: not handed out again
+        banned.update(x.target for x in _live(c.refs.get("blueprints", [])))
+    for r in ctx.all("RESEARCH"):
+        if r.values.get("REMOVED") or not r.values.get("blueprint only"):
+            continue
+        for cat, refs in r.refs.items():
+            if cat in LOOT_CATS:
+                for x in _live(refs):
+                    unlock[x.target].add(r.sid)
+                    if tier.get(x.target) in skip:
+                        banned.add(r.sid)
+    s.report["syn_loot_research_banned"] = len(banned)
+    n = int(lo.get("max_per_boss", 1))
+    for sid in sorted(bosses, key=_numkey):
+        c = M[sid]
+        if _live(c.refs.get("blueprints", [])):
+            s.report["syn_loot_kept_own"] += 1
+            continue
+        gear = [x.target for cat in ("clothing", "weapons", "crossbows") for x in _live(c.refs.get(cat, []))]
+        hits = collections.Counter(r for g in gear for r in unlock.get(g, ()) if r not in banned)
+        if not hits:
+            s.report["syn_loot_none"] += 1
+            continue
+        best = sorted(hits, key=lambda r: (-int(M[r].values.get("level") or 0), -hits[r], _numkey(r)))[:n]
+        s.change(sid, set_refs={"blueprints": [Ref(r, 1, 0, 0) for r in best]})
+        s.report["syn_loot_bosses"] += 1
+        s.report["syn_loot_blueprints"] += len(best)
 
 
 def _clean(name):
