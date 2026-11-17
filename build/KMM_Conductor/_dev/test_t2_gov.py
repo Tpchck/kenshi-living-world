@@ -256,6 +256,81 @@ check(a.list[1].pkey == "" and a.list[1].pl == nil, "без платуна: pkey
 R_OUT = #R == 0 and "OK" or table.concat(R, "; ")
 '''
 
+UNIT_SLICE = r'''
+local R = {}
+local function check(c, m) if not c then R[#R + 1] = m end end
+CLOCK, FRAME = 0, 1
+os.clock = function() return CLOCK end
+DEL_CALLS = 0
+CHARS = {}
+local function PL(id) return { getPlatoonStringID = function() return id end, squadTemplate = { stringID = "t_" .. id } } end
+local function AP(pl) return { me = pl, getIsTrader = function() return false end } end
+local function MK(nm, x)
+  local c = { nm = nm, x = x, del = false }
+  c.ap = AP(PL("sq_" .. nm))
+  local function m(f) return function(...) if c.del then DEL_CALLS = DEL_CALLS + 1; error("dangling " .. nm) end; return f(...) end end
+  c.isPlayerCharacter = m(function() return false end)
+  c.getPosition = m(function() return { x = c.x, z = 0 } end)
+  c.isDead = m(function() return false end)
+  c.getFaction = m(function() return { getData = function() return { stringID = "f1" } end } end)
+  c.getPlatoon = m(function() return c.ap end)
+  c.getCurrentTownLocation = m(function() return { town = nm } end)
+  CHARS[#CHARS + 1] = c
+  return c
+end
+local SMT = { __index = { has = function(self, c) return rawget(self, c) == true end } }
+function getGameWorld()
+  return {
+    getCharacterUpdateList = function() local s = {}; for _, c in ipairs(CHARS) do if not c.del then s[c] = true end end; return setmetatable(s, SMT) end,
+    getTimeStamp = function() return FRAME end,
+  }
+end
+dofile(GOVF)
+local G = KMM_Gov
+G.cfg.snap.slice = 4
+for i = 1, 10 do MK("c" .. i, i * 10) end
+local s1 = G.snapshot(4)
+check(s1 and s1.n == 10 and G.snapshot_stats().builds == 1, "первая сборка целиком")
+-- кадр 2: старше ttl_rt -> пересборка порциями, отдаётся прежний снимок
+FRAME = 2; CLOCK = G.cfg.snap.ttl_rt + 0.01
+local s2 = G.snapshot(4)
+check(s2 and s2.n == 10 and G.snapshot_stats().builds == 1 and G.snapshot_stats().slices == 1, "кадр 2: порция 1, отдан прежний снимок")
+check(G.snapshot(4) == s2 and G.snapshot_stats().slices == 1, "тот же кадр: порция не повторяется")
+-- кадр 3: движок удалил c7 (неважно, в какой порции он был)
+FRAME = 3; CLOCK = CLOCK + 0.1
+CHARS[7].del = true
+local d0 = DEL_CALLS
+local s3 = G.snapshot(4)
+check(s3 and s3.n == 9 and G.snapshot_stats().builds == 1 and G.snapshot_stats().slices == 2, "кадр 3: порция 2, прежний снимок без удалённого (n=" .. tostring(s3 and s3.n) .. ")")
+-- кадр 4: у c1 новый платун; последняя порция -> новый снимок
+FRAME = 4; CLOCK = CLOCK + 0.1
+CHARS[1].ap = AP(PL("sq_moved"))
+local s4 = G.snapshot(4)
+local st = G.snapshot_stats()
+check(s4 and s4 ~= s3 and st.builds == 2 and st.slices == 3, "кадр 4: последняя порция, снимок готов (builds=" .. tostring(st.builds) .. ")")
+check(s4.n == 9, "в новом снимке нет удалённого: n=" .. tostring(s4 and s4.n))
+local found, r1 = false, nil
+for _, r in ipairs(s4.list) do if r.ch == CHARS[7] then found = true end; if r.ch == CHARS[1] then r1 = r end end
+check(not found and s4.by_pkey["sq_c7"] == nil, "удалённый не в list/by_pkey")
+check(r1 and r1.pl and r1.pl:getPlatoonStringID() == "sq_moved", "pl записи прошлого кадра — заново от живого персонажа")
+for _, r in ipairs(s4.list) do local _ = r.pl; local _ = r.town end
+check(DEL_CALLS == d0, "методы удалённого персонажа не вызывались: " .. (DEL_CALLS - d0))
+check(math.abs(s4.t - (G.cfg.snap.ttl_rt + 0.01)) < 1e-9, "возраст нового снимка — от начала пересборки")
+-- прежний снимок старше ttl потребителя: остаток собирается сразу
+FRAME = 5; CLOCK = s4.t + G.cfg.snap.ttl_rt + 0.01
+G.snapshot(4)
+check(G.snapshot_stats().builds == 2, "кадр 5: новая пересборка начата")
+FRAME = 6; CLOCK = s4.t + 1.9
+G.snapshot(1.0)
+check(G.snapshot_stats().builds == 3, "ttl потребителя истёк: остаток сразу, снимок готов")
+-- загрузка сбрасывает незаконченную пересборку
+FRAME = 7; CLOCK = CLOCK + G.cfg.snap.ttl_rt + 0.01
+G.snapshot(4)
+G.quiet("test")
+check(G._snap.pend == nil, "загрузка: указатели незаконченной пересборки сброшены")
+R_OUT = #R == 0 and "OK" or table.concat(R, "; ")
+'''
+
 
 def unit(code, tag):
     tmp = tempfile.mkdtemp(prefix="kmm_t2_").replace("\\", "/")
@@ -275,5 +350,6 @@ def unit(code, tag):
 
 unit(UNIT, "снимок")
 unit(UNIT_NOSTAMP, "без метки")
+unit(UNIT_SLICE, "порции")
 print("test_t2_gov:", "OK" if not FAILS else "FAIL " + "; ".join(FAILS))
 sys.exit(0 if not FAILS else 1)

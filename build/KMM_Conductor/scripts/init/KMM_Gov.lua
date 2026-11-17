@@ -13,7 +13,12 @@
 --   выгруженные/удалённые (лут, выгрузка зоны) выпадают из list/by_pkey этого кадра. Указатели платуна и города (ap, pl, town) в кадре сборки
 --   берутся из сборки, в поздних кадрах — заново от проверенного персонажа (адрес удалённого персонажа мог занять новый: старый ap/pl висел бы).
 --   Скалярные поля (x, z, fid, dead, pkey, down, combat...) устаревают до ttl_rt. Нет has у набора (офлайн-заглушки) — прежнее правило «один кадр».
---   Порционной/инкрементальной сборки нет: без вызова API (getHandle) нечем сопоставить персонажа нового обхода с записью прошлого.
+--   Инкрементальной сборки нет: без вызова API (getHandle) нечем сопоставить персонажа нового обхода с записью прошлого.
+-- SLICE (плейтест 2026-11-17 «сборка подлагивает»: сборка 6-9 мс, пик 32 мс при 1100+ NPC в городе, ~0.7 раза в секунду, каждая в
+--   одном кадре). Если прежний снимок ещё можно отдать (has() есть, возраст не больше ttl потребителя и stale_max), пересборка идёт
+--   порциями по slice персонажей за кадр: указатели берутся из набора в первом кадре, в следующих персонаж читается, только если has()
+--   ещё находит его в живом наборе (как в validate). Пока новый снимок не готов, отдаётся прежний после has(); старше ttl — остаток
+--   собирается сразу. Готовый снимок проверяется has() (записи прошлых кадров), его возраст считается от начала пересборки.
 -- Стоимость snapshot() (сборка/проверка) копится отдельно (stats()["gov:snapshot"]) и вычитается из замера Gov.run позвавшего модуля.
 -- Своих Events.on нет, на старте ничего не делает; пишет в debug.log при смене режима (<= 1 раза в 60 с на модуль)
 -- и сводку раз в report_s секунд: маркеры «[KMM_Gov] summary:» и «[KMM_Gov] modules:».
@@ -31,11 +36,11 @@ G.cfg = G.cfg or {
   log_gap = 60,           -- сек между строками лога на модуль
   report_s = 300,         -- сек между сводками нагрузки в debug.log (0 = выкл)
   debug_log = "C:/KenshiModMap/logs/debug.log",
-  snap = { enabled = true, ttl = 2.0, ttl_rt = 0.75, same_frame = 0.25, max_chars = 3000, fail_pause = 20 },
+  snap = { enabled = true, ttl = 2.0, ttl_rt = 0.75, same_frame = 0.25, max_chars = 3000, fail_pause = 20, slice = 300, stale_max = 4.0 },
 }
 G.cfg.snap = G.cfg.snap or {}
 do
-  local d = { enabled = true, ttl = 2.0, ttl_rt = 0.75, same_frame = 0.25, max_chars = 3000, fail_pause = 20 }
+  local d = { enabled = true, ttl = 2.0, ttl_rt = 0.75, same_frame = 0.25, max_chars = 3000, fail_pause = 20, slice = 300, stale_max = 4.0 }
   for k, v in pairs(d) do if G.cfg.snap[k] == nil then G.cfg.snap[k] = v end end
   if G.cfg.report_s == nil then G.cfg.report_s = 300 end
 end
@@ -45,7 +50,7 @@ local SN = G._snap or {}
 G._snap = SN
 do
   local d = { pause_until = -1, builds = 0, hits = 0, fails = 0, chars = 0, skipped = 0, vals = 0, dropped = 0, acc = 0,
-              t_build = 0, t_val = 0, pk_build = 0, pk_val = 0, calls = 0 }
+              t_build = 0, t_val = 0, pk_build = 0, pk_val = 0, calls = 0, slices = 0, sliced = 0 }
   for k, v in pairs(d) do if SN[k] == nil then SN[k] = v end end
 end
 
@@ -130,14 +135,14 @@ G._rep = RP
 local function report(now)
   local every = G.cfg.report_s
   if not every or every <= 0 then return end
-  if not RP.t then RP.t = now; RP.b, RP.v, RP.h, RP.tb, RP.tv, RP.dr, RP.f = SN.builds, SN.vals, SN.hits, SN.t_build, SN.t_val, SN.dropped, SN.fails; return end
+  if not RP.t then RP.t = now; RP.b, RP.v, RP.h, RP.tb, RP.tv, RP.dr, RP.f, RP.sc, RP.sl = SN.builds, SN.vals, SN.hits, SN.t_build, SN.t_val, SN.dropped, SN.fails, SN.sliced, SN.slices; return end
   local w = now - RP.t
   if w < 0 then RP.t = now; return end
   if w < every then return end
   local nb, nv, nh = SN.builds - RP.b, SN.vals - RP.v, SN.hits - RP.h
-  local s1 = string.format("summary: %.0fs, snap builds %.2f/s avg %.2f ms peak %.2f ms, validated %.2f/s avg %.2f ms peak %.2f ms, reuse %.2f/s, dropped %d, fails %d, chars %d",
+  local s1 = string.format("summary: %.0fs, snap builds %.2f/s avg %.2f ms peak %.2f ms, validated %.2f/s avg %.2f ms peak %.2f ms, reuse %.2f/s, dropped %d, fails %d, chars %d, sliced %d in %d slices",
     w, nb / w, nb > 0 and (SN.t_build - RP.tb) / nb * 1000 or 0, SN.pk_build * 1000, nv / w, nv > 0 and (SN.t_val - RP.tv) / nv * 1000 or 0, SN.pk_val * 1000,
-    nh / w, SN.dropped - RP.dr, SN.fails - RP.f, SN.cur and SN.cur.n or 0)
+    nh / w, SN.dropped - RP.dr, SN.fails - RP.f, SN.cur and SN.cur.n or 0, SN.sliced - (RP.sc or 0), SN.slices - (RP.sl or 0))
   local names = {}
   for k in pairs(S) do names[#names + 1] = k end
   table.sort(names)
@@ -156,7 +161,7 @@ local function report(now)
     if hl then fh:write(ts, " [KMM_Gov] health: ", hl, "\n") end
     fh:close()
   end
-  RP.t = now; RP.b, RP.v, RP.h, RP.tb, RP.tv, RP.dr, RP.f = SN.builds, SN.vals, SN.hits, SN.t_build, SN.t_val, SN.dropped, SN.fails
+  RP.t = now; RP.b, RP.v, RP.h, RP.tb, RP.tv, RP.dr, RP.f, RP.sc, RP.sl = SN.builds, SN.vals, SN.hits, SN.t_build, SN.t_val, SN.dropped, SN.fails, SN.sliced, SN.slices
   SN.pk_build, SN.pk_val = 0, 0
 end
 
@@ -177,6 +182,7 @@ function G.quiet(why)
   local now = os.clock()
   LG.until_t = math.max(LG.until_t, now + (G.cfg.settle_s or 8))
   LG.bt = -1
+  SN.pend = nil   -- указатели незаконченной пересборки снимка не переживают загрузку
   if not LG.closed then LG.closed = true; LG.t0 = now; LG.skipped = 0; lg_log("closed (" .. tostring(why) .. ")") end
 end
 function G.busy()
@@ -306,29 +312,72 @@ local function index_pkey(list)
   return by_pkey
 end
 
+local function take(ch, stamp, P)   -- одна запись снимка (персонажи игрока не входят)
+  P.seen = P.seen + 1
+  local okp, isp = pcall(ch.isPlayerCharacter, ch)
+  if okp and isp then P.players = P.players + 1; return end
+  local r = { ch = ch, _bs = stamp }
+  if okp and pcall(f_core, ch, r) then
+    pcall(f_fac, ch, r)
+    if not pcall(f_plat, ch, r) then r.pkey = "" end
+    setmetatable(r, RMT)
+    P.n = P.n + 1; P.list[P.n] = r
+    if r.pkey ~= "" then local b = P.by_pkey[r.pkey]; if b then b[#b + 1] = r else P.by_pkey[r.pkey] = { r } end end
+  else P.bad = P.bad + 1 end
+end
+
+local function acc0() return { list = {}, by_pkey = {}, n = 0, bad = 0, seen = 0, players = 0 } end
+
+local function finish(P, stamp, t)
+  if P.seen >= 8 and P.bad * 2 > P.seen then error("snapshot: " .. P.bad .. "/" .. P.seen .. " characters unreadable") end
+  return { t = t or os.clock(), n = P.n, all = P.list, by_pkey = P.by_pkey, players = P.players, bad = P.bad, stamp = stamp }
+end
+
 local function build(stamp)
   local C = G.cfg.snap
   local set = getGameWorld():getCharacterUpdateList()
-  local list, by_pkey, n, bad, seen, players = {}, {}, 0, 0, 0, 0
-  local maxc = C.max_chars or 3000
+  local P, maxc = acc0(), C.max_chars or 3000
   for ch in pairs(set) do
-    seen = seen + 1
-    if seen > maxc then break end
-    local okp, isp = pcall(ch.isPlayerCharacter, ch)
-    if okp and isp then players = players + 1
+    if P.seen >= maxc then break end
+    take(ch, stamp, P)
+  end
+  return finish(P, stamp)
+end
+
+-- SLICE: начало пересборки — указатели из набора этого кадра (без вызовов их методов)
+local function slice_start(stamp, now)
+  local C = G.cfg.snap
+  local set = getGameWorld():getCharacterUpdateList()
+  local P, k, maxc = acc0(), 0, C.max_chars or 3000
+  P.chs = {}
+  for ch in pairs(set) do
+    if k >= maxc then break end
+    k = k + 1; P.chs[k] = ch
+  end
+  P.i, P.stamp0, P.t, P.frames, P.gone = 1, stamp, now, 0, 0
+  return P
+end
+
+-- SLICE: порция (all = остаток целиком); в кадрах после первого персонаж читается, только если has() находит его в живом наборе
+local function slice_step(P, stamp, all)
+  local has, set
+  if stamp ~= P.stamp0 then
+    set = getGameWorld():getCharacterUpdateList()
+    has = set.has
+    if type(has) ~= "function" then error("set:has unavailable") end
+  end
+  local last = all and #P.chs or math.min(#P.chs, P.i + math.max(1, G.cfg.snap.slice or 300) - 1)
+  for k = P.i, last do
+    local ch = P.chs[k]
+    if not has then take(ch, stamp, P)
     else
-      local r = { ch = ch, _bs = stamp }
-      if okp and pcall(f_core, ch, r) then
-        pcall(f_fac, ch, r)
-        if not pcall(f_plat, ch, r) then r.pkey = "" end
-        setmetatable(r, RMT)
-        n = n + 1; list[n] = r
-        if r.pkey ~= "" then local b = by_pkey[r.pkey]; if b then b[#b + 1] = r else by_pkey[r.pkey] = { r } end end
-      else bad = bad + 1 end
+      local ok, live = pcall(has, set, ch)
+      if ok and live then take(ch, stamp, P) else P.gone = P.gone + 1 end
     end
   end
-  if seen >= 8 and bad * 2 > seen then error("snapshot: " .. bad .. "/" .. seen .. " characters unreadable") end
-  return { t = os.clock(), n = n, all = list, by_pkey = by_pkey, players = players, bad = bad, stamp = stamp }
+  P.i = last + 1; P.frames = P.frames + 1; P.last = stamp
+  SN.slices = SN.slices + 1
+  return P.i > #P.chs
 end
 
 -- вид кадра: новая таблица на кадр (кэши потребителей вроде snap.traces_info живут один кадр), записи общие
@@ -383,15 +432,49 @@ function G.snapshot(ttl)
       local v = SN.view
       if cur and v and v.stamp == stamp and now - v.vt >= 0 and now - v.vt <= (C.same_frame or 0.25) then SN.hits = SN.hits + 1; return v end
       local lim = math.min(ttl or C.ttl or 2.0, C.ttl_rt or 0.75)
-      if cur and age >= 0 and age <= lim and not SN.no_has then
+      local function serve_old()   -- прежний снимок после has() в этом кадре
         local tv = os.clock()
         local okv, valid = pcall(validate, cur)
-        if okv and valid then
-          local dt = os.clock() - tv
-          SN.vals = SN.vals + 1; SN.t_val = SN.t_val + dt; if dt > SN.pk_val then SN.pk_val = dt end
-          v = view(cur, stamp, now); SN.view = v; SN.vstamp = stamp
-          return v
+        if not (okv and valid) then return nil end
+        local dt = os.clock() - tv
+        SN.vals = SN.vals + 1; SN.t_val = SN.t_val + dt; if dt > SN.pk_val then SN.pk_val = dt end
+        local vo = view(cur, stamp, now); SN.view = vo; SN.vstamp = stamp
+        return vo
+      end
+      -- SLICE: прежний снимок можно отдавать, пока его возраст не больше ttl потребителя и stale_max
+      local keep = cur and not SN.no_has and age >= 0 and age <= math.min(ttl or C.ttl or 2.0, C.stale_max or 4.0)
+      local P = SN.pend
+      local tb = os.clock()   -- начало пересборки (обход набора) и порция — в счёт сборки
+      if not P and keep and age > lim and (C.slice or 0) > 0 then
+        local okp, np = pcall(slice_start, stamp, now)
+        if okp then P = np; SN.pend = P else SN.pend = nil; dlog(SN, "snapshot", "slice start failed: " .. tostring(np)) end
+      end
+      if P and P.last ~= stamp then
+        local oks, done = pcall(slice_step, P, stamp, not keep)
+        local dt = os.clock() - tb
+        SN.t_build = SN.t_build + dt; if dt > SN.pk_build then SN.pk_build = dt end
+        if not oks then
+          SN.pend = nil; dlog(SN, "snapshot", "slice failed, full rebuild: " .. tostring(done))
+        elseif done then
+          SN.pend = nil
+          local okf, snap = pcall(finish, P, stamp, P.t)
+          if okf then
+            if P.frames > 1 then pcall(validate, snap) end   -- записи прошлых кадров: удалённые движком выпадают
+            SN.dropped = SN.dropped + P.gone
+            SN.cur = snap; SN.builds = SN.builds + 1; SN.chars = SN.chars + snap.n
+            if P.frames > 1 then SN.sliced = SN.sliced + 1 end
+            v = view(snap, stamp, now); SN.view = v; SN.vstamp = stamp
+            return v
+          end
+          dlog(SN, "snapshot", "slice finish failed, full rebuild: " .. tostring(snap))
+        elseif keep then
+          local vo = serve_old()
+          if vo then return vo end
         end
+      end
+      if cur and age >= 0 and age <= lim and not SN.no_has then
+        local vo = serve_old()
+        if vo then return vo end
       end
     else
       if cur and SN.view and age >= 0 and age <= (ttl or C.ttl or 2.0) then SN.hits = SN.hits + 1; return SN.view end   -- без метки (офлайн-заглушки) — прежнее правило ttl
@@ -406,7 +489,7 @@ function G.snapshot(ttl)
     end
     local dt = os.clock() - tb
     SN.t_build = SN.t_build + dt; if dt > SN.pk_build then SN.pk_build = dt end
-    SN.cur = snap; SN.builds = SN.builds + 1; SN.chars = SN.chars + snap.n
+    SN.cur = snap; SN.builds = SN.builds + 1; SN.chars = SN.chars + snap.n; SN.pend = nil
     local v = view(snap, stamp, now); SN.view = v; SN.vstamp = stamp
     return v
   end)
@@ -415,7 +498,7 @@ function G.snapshot(ttl)
   return nil
 end
 
-function G.snapshot_reset() SN.cur = nil; SN.view = nil; SN.pause_until = -1; SN.no_has = nil end
+function G.snapshot_reset() SN.cur = nil; SN.view = nil; SN.pause_until = -1; SN.no_has = nil; SN.pend = nil end
 
 ---------------------------------------------------------------------------------------------- HEALTH: реестр здоровья механик (2026-11-15)
 -- Вместо «выкл до перезапуска»: отказ механики -> пауза, растущая по шагам cfg.health.steps (60, 300, 1800 с; дальше последний шаг),
@@ -563,7 +646,8 @@ end
 
 function G.snapshot_stats()
   return { builds = SN.builds, hits = SN.hits, fails = SN.fails, skipped = SN.skipped, chars = SN.chars, last_err = SN.last_err, n = SN.cur and SN.cur.n or 0,
-           vals = SN.vals, dropped = SN.dropped, calls = SN.calls, build_ms = SN.t_build * 1000, val_ms = SN.t_val * 1000, total_ms = SN.acc * 1000 }
+           vals = SN.vals, dropped = SN.dropped, calls = SN.calls, build_ms = SN.t_build * 1000, val_ms = SN.t_val * 1000, total_ms = SN.acc * 1000,
+           slices = SN.slices, sliced = SN.sliced, pending = SN.pend and true or false }
 end
 
 rawset(_G, "KMM_Gov", G)

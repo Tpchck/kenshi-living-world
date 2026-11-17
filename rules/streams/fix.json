@@ -302,6 +302,12 @@
   "_doc": "аудит мусора 2026-11-14 (docs/JUNK_AUDIT.md): unlink — снять ссылки на отладочную запись (cats — только в этих категориях); rename — дать заглушке нормальное имя",
   "unlink": [
    {
+    "sid": "5008937-Vanguad_mercenares.mod",
+    "cats": ["enable armour", "armour crafts"],
+    "shop_copies": true,
+    "_n": "Vanguard Samurai boots: меш тянет ногу/сапог (плейтест 2026-11-17) — снять из исследования Vanguard Armour, верстака armour plate и копий лавок (shop_copies: elite_trophy; сам список armour king правит и wardrobe)"
+   },
+   {
     "sid": "178-Sacred Trash.mod",
     "_n": "#MAGICAL CUBE TESTER: на ванильном кожаном верстаке и в исследовании"
    },

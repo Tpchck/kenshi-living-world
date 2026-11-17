@@ -175,8 +175,10 @@ def write_top(ctx):
     return top
 
 
-def apply(ctx, s):
+def apply(ctx, s, off_shelf=()):
     """Last step of the fix stream. Does nothing unless rules/elite_trophy.json has enabled=true.
+    off_shelf: item sids that never go into a shop copy (rules fix.json junk_unlink, "shop_copies": true). The source list
+    is changed by other streams too, so the item is taken out here, in the copy the fix stream owns.
     Writes build/elite_trophy_drops.json ({item sid: [list names]}) for the build guard (tools/gear_reach.py)."""
     cfg = load_rules()
     drops = collections.defaultdict(list)
@@ -195,7 +197,9 @@ def apply(ctx, s):
                     n = max(nums + [REG_BASE]) + 1
                     nums.append(n)
                     reg["sids"][v] = f"{n}-KMM_Fix.mod"
-                clone = s.new("VENDOR_LIST", name + " (shop)", refs=d["refs"], template=v, sid=reg["sids"][v])
+                refs = {c: [r for r in rs if r.target not in off_shelf] for c, rs in d["refs"].items()}
+                s.report["elite_trophy:off_shelf_refs"] += sum(len(rs) for rs in d["refs"].values()) - sum(len(rs) for rs in refs.values())
+                clone = s.new("VENDOR_LIST", name + " (shop)", refs=refs, template=v, sid=reg["sids"][v])
             elif v in reg["sids"]:   # a registered copy that came out empty stays as a record (sid kept for the save), unused
                 s.new("VENDOR_LIST", name + " (shop)", refs=d["stripped"], template=v, sid=reg["sids"][v])
             for q, r in d["squads"]:   # an emptied list is simply taken away from the trader, no empty copy
@@ -204,6 +208,10 @@ def apply(ctx, s):
             for ts in d["drop"].values():
                 for t in ts:
                     drops[t].append(name)
+        for v, sid in sorted(reg["sids"].items()):   # a registered copy whose list left the plan (nothing to strip any more)
+            if v not in out and v in ctx.M:            # stays as a full copy of its source (sid kept for the save), unused
+                s.new("VENDOR_LIST", (ctx.M[v].name or "list") + " (shop)", template=v, sid=sid)
+                s.report["elite_trophy:kept_unused"] += 1
         for k, n in rep.items():
             s.report["elite_trophy:" + k] = n
         json.dump(reg, open(REG, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=0, sort_keys=True)

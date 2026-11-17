@@ -261,7 +261,8 @@ def build(ctx, s, rules):
         s.report["zone_fix_deletions"] = zr["deletions"]
         s.report["zone_fix_restored_edits"] = zr["restored_edits"]
     import elite_trophy
-    elite_trophy.apply(ctx, s)   # rules/elite_trophy.json, off by default; must stay the last step (new records at the end)
+    off_shelf = {x["sid"] for x in (rules.get("junk_unlink") or {}).get("unlink", []) if x.get("shop_copies")}
+    elite_trophy.apply(ctx, s, off_shelf)   # rules/elite_trophy.json, off by default; must stay the last step (new records at the end)
     import synergy
     synergy.apply(ctx, s)   # rules/synergy.json; after elite_trophy so every other stream's output is visible; new records go after all existing ones
 

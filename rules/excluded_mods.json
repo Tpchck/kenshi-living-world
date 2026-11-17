@@ -178,6 +178,7 @@
  },
  "_doc_merged": "Секция merged — исходники KMM_Merged (tools/build/merge_mods.py); читает только tools/build/mods_cfg.py, в catalog/lo не участвует.",
  "items": {
+  "5008937-Vanguad_mercenares.mod": "Vanguard Samurai boots: меш тянет ногу/сапог (плейтест 2026-11-17, охранник лавки Machinists, Scorchlander) — не раздаём NPC; лавка и крафт сняты в fix.json junk_unlink",
   "25-HeatCoilCleaver.mod": "Mag Coil Cleaver: растяжка текстур (плейтест 2026-11-13, на паладине HN) — не раздаём NPC, в лавках мода остаётся",
   "15-Sahilarious's Feminine Upgrades 1.mod": "Chain Blouse Birch: растягивается на трупе после смерти носителя (плейтест 2026-11-13)",
   "176-TEXT TEXTURE.mod": "Alpha Power Armor: чёрная текстура в инвентаре, недоделанный вид на персонаже (плейтест 2026-11-13, оказалась на паладине HN); сет тестовый у автора мода",
