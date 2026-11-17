@@ -707,6 +707,7 @@ namespace
 
     void loop_hook(GameWorld* gw, float t)
     {
+        Kmm_FrameBeat();
         if (g_loopOrig) g_loopOrig(gw, t);
         if (!g_s || g_s->pend.empty()) return;
         try { Tick(); }

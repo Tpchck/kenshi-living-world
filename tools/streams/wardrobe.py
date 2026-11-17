@@ -80,6 +80,7 @@ def build(ctx, s, rules):
     hum_rx, hum_deny = re.compile(SX["human_mesh_rx"], re.I), re.compile(SX["human_deny_rx"], re.I)
     HUMAN_RACES = [r.sid for r in ctx.all("RACE") if hum_rx.search(str(r.values.get("male mesh") or "")) and not hum_deny.search(r.name or "")]
     s.report["slotx_human_races"] = len(HUMAN_RACES)
+    HUMAN_SET = set(HUMAN_RACES)
     src_cat = {x["sid"]: x for x in cat}
     SRC_SIDS = {i["sid"] for i in SX["items"]}
     CLONES, clone_of, vendor_clone = [], {}, []
@@ -89,7 +90,11 @@ def build(ctx, s, rules):
             s.report["slotx_missing_src"] += 1
             continue
         allow = [r.target for r in src.refs.get("races", [])]
-        if allow:   # ограничение в данных исходника (автор мода) — сохраняем как есть
+        if allow and set(allow) & HUMAN_SET:   # автор разрешил людей (Greenlander/Scorchlander) — значит, человеческое тело:
+            # клон получает все расы с этим телом (плейтест 17.11: Астартес не мог надеть очки на шею из такого списка)
+            races_ref = [Ref(t_, 0, 0, 0) for t_ in list(dict.fromkeys(allow + HUMAN_RACES))]
+            rkind = "data+human"
+        elif allow:   # ограничение в данных исходника без людей (автор мода) — сохраняем как есть
             races_ref = [Ref(t_, 0, 0, 0) for t_ in allow]
             rkind = "data"
         else:       # данных нет, мэш человеческий — только расы с человеческим телом

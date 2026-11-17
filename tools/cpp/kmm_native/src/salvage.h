@@ -6,6 +6,9 @@
 // defined in kmm_native.cpp: "KMM_Native: <msg>" into RE_Kenshi_log.txt (ErrorLog when isError)
 void KmmLog(bool isError, const char* fmt, ...);
 
+// defined in kmm_native.cpp: hang watchdog heartbeat, called once per main-loop frame by the salvage.cpp detour
+void Kmm_FrameBeat();
+
 // defined in salvage.cpp. Parses the rules file now (game data is resolved lazily on the first menu),
 // installs the ContextMenu::showContextMenu and GameWorld::_NV_mainLoop_GPUSensitiveStuff hooks.
 // Never throws; on any failure the menu items stay off and the reason is logged.

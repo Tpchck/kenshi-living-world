@@ -1152,14 +1152,14 @@
   }
  },
  "slots_ext": {
-  "_doc": "SLOTS (DECISIONS 2026-11-12): клоны мелких вещей в слоты Extra Inventory Sections (AttachSlot EYES=4, GLOVES=10, NECK=11). Исходник не меняется; клон = тот же ARMOUR (материал/защита/вес/цена/меш) с другим slot; исходник убирается из НАШИХ пулов (освобождает пояс/тело/шлем). Клон входит в те же VENDOR_LIST (не больше vendor_cap на вещь) и в аксессуарный пул NPC (context.accessories). Расы: если в данных исходника есть список разрешённых рас — он сохраняется; иначе клон допускается только расам с человеческим мешем тела (RACE «male mesh» = human_male.mesh минус human_deny_rx); исключения исходника (races exclude) сохраняются. Исключено: шлемы с визором, полные маски, 'туника с наручами', водолазки, плащи, WH-перчатки (power gauntlets), вещи без mesh (текстурные 'Racer/Jill/Shinra Gloves', 'Haidate/Peasant Bracers' на SlaveShirt), наголенники, chef neckerchief.",
+  "_doc": "SLOTS (DECISIONS 2026-11-12): клоны мелких вещей в слоты Extra Inventory Sections (AttachSlot EYES=4, GLOVES=10, NECK=11). Исходник не меняется; клон = тот же ARMOUR (материал/защита/вес/цена/меш) с другим slot; исходник убирается из НАШИХ пулов (освобождает пояс/тело/шлем). Клон входит в те же VENDOR_LIST (не больше vendor_cap на вещь) и в аксессуарный пул NPC (context.accessories). Расы: клон допускается расам с человеческим мешем тела (RACE «male mesh» = human_male.mesh минус human_deny_rx: монстры и нежить); если у исходника есть список разрешённых рас с людьми — к нему добавляются все человеческие расы (Астартес, Android и др. — то же тело, плейтест 17.11), без людей — список сохраняется как есть; исключения исходника (races exclude) сохраняются. Исключено: шлемы с визором, полные маски, 'туника с наручами', водолазки, плащи, WH-перчатки (power gauntlets), вещи без mesh (текстурные 'Racer/Jill/Shinra Gloves', 'Haidate/Peasant Bracers' на SlaveShirt), наголенники, chef neckerchief.",
   "enum": {
    "armour:eyes": 4,
    "armour:gloves": 10,
    "armour:neck": 11
   },
   "human_mesh_rx": "human_male\\.mesh$",
-  "human_deny_rx": "ghoul|zombie|horror|executioner|punisher|fiend|sprinter|golem|android|cyber|demigod|ancient|dead|real human|queen|strange|progenitor|astartes|marine|enforcer|space|terminator|primarch",
+  "human_deny_rx": "ghoul|zombie|horror|executioner|punisher|fiend|sprinter|golem|dead|real human|queen|strange|progenitor|enforcer",
   "vendor_cap": 8,
   "tier_max": "T2",
   "weight_rx": {

@@ -22,7 +22,7 @@
 #include "salvage.h"
 #include <tlhelp32.h>
 
-#define KMM_VERSION "2.5.1"
+#define KMM_VERSION "2.5.2"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -802,7 +802,10 @@ namespace
     }
 }
 
-static int L_beat(lua_State* L)
+// 2.5.2: the heartbeat comes from every frame of GameWorld::_NV_mainLoop_GPUSensitiveStuff (salvage.cpp detour), so the
+// character editor and menus, where no runtime tick runs, are not taken for a hang (17.11: false report after 120 s in
+// the editor). The Lua beat from the runtime ticks stays as the fallback when the main-loop hook is not installed.
+void Kmm_FrameBeat()
 {
     InterlockedExchange64(&g_wdLast, (LONGLONG)GetTickCount64());
     InterlockedExchange(&g_wdTid, (LONG)GetCurrentThreadId());
@@ -811,6 +814,11 @@ static int L_beat(lua_State* L)
         HANDLE h = CreateThread(NULL, 64 * 1024, WdThread, NULL, 0, NULL);
         if (h) CloseHandle(h);
     }
+}
+
+static int L_beat(lua_State* L)
+{
+    Kmm_FrameBeat();
     (void)L;
     return 0;
 }

@@ -28,6 +28,9 @@ local DEFAULTS = {
   units_per_item = { food = 1, med = 1, drugs = 1, lux = 1, metal = 1, scrap = 1, weapons = 1, armor = 1 },   -- 1 вещь = 1 единица (как у TOWN)
   slots = { shop = 10, storage = 6, trader = 8 },
   deficit = 0.2,
+  -- shelves get only the surplus above shelf_reserve of the town norm (playtest 2026-11-17: restocking dozens of Heng shops and
+  -- traders took the town food from 0.77 to 0.05 of norm in four minutes, residents starved and all 17 food buildings stopped)
+  shelf_reserve = 0.6,
   player_sales = true, sale_seconds = 8, sale_radius = 300, sale_max_items = 60, sale_emit_min = 5, sale_max_objects = 20,
   use_snapshot = true, snap_ttl = 4,   -- PERF2: обход NPC через KMM_Gov.snapshot (нет Gov / ошибка — свой обход)
   day_chunk = 40, trade_log = true, trade_log_max = 1500,   -- TRADE: день склада порциями по day_chunk городов за кадр; строки TRADE в stock.log (не более trade_log_max за сессию)
@@ -322,9 +325,11 @@ local function work_inventory(S, inv, tsid, kind, budget)
     local r = M.level(st, tsid, c) or 0
     local target = math.floor(slots * clamp(r, 0, 2) + 0.5)
     local h = have[c] or 0
-    if h < target and r > cfg.deficit and c ~= "weapons" then
+    local reserve = cfg.shelf_reserve or 0.6
+    if h < target and r > math.max(cfg.deficit, reserve) and c ~= "weapons" then
       local units = cfg.units_per_item[c] or 1
-      for _ = 1, math.min(target - h, budget - ops) do
+      local spare = math.floor((r - reserve) * (M.T(st, s, c) or 0) / units)   -- surplus over the reserve, in items
+      for _ = 1, math.min(target - h, budget - ops, spare) do
         if (s.q[c] or 0) < units then break end
         local sid, ty = pick_sid(S, s.owner, c)
         if not sid then break end
@@ -340,6 +345,7 @@ local function work_inventory(S, inv, tsid, kind, budget)
         if ops >= budget or h <= target then break end
         local n = math.min(it.quantity or 1, h - target)
         inv:removeItemAutoDestroy(it, n)
+        M.add(st, tsid, c, n * (cfg.units_per_item[c] or 1))   -- the goods go back to the town store (residents eat them), not into thin air
         RT.rebase_town[tsid] = true
         h = h - n; ops = ops + 1
         RT.stats.removed = RT.stats.removed + n
