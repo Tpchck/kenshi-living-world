@@ -189,12 +189,23 @@ def run(write=(), install=False):
         ctx._reindex()
         built.append((name, mod, m, s.report, pre))
 
+    # верхний ярус по итоговым тирам сборки -> build/elite_trophy_top.json -> таблица рантайма Stock без T5/RELIC
+    if "all" in write or "stock" in write:
+        sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
+        import elite_trophy
+        import stock
+        elite_trophy.write_top(ctx)
+        stock.main()
     # --- проверки -------------------------------------------------------------------
     errors = []
     # правило (DECISIONS 2026-11-11): конфликт = два потока меняют ОДНО ПОЛЕ одной записи (разные поля — можно)
     conflicts = {key: st for key, st in touched.items() if len(set(st)) > 1}
     for (sid, field), st in sorted(conflicts.items()):
         errors.append(f"КОНФЛИКТ: {sid} «{ctx.M[sid].name if sid in ctx.M else '?'}» поле {field[2:] if field[1] == ':' else field} меняют потоки {sorted(set(st))}")
+    # сейв: созданные записи установленных KMM_* сохраняют sid, тип и имя (tools/build/sid_lock.py)
+    import sid_lock
+    for name, mod, m, rep, pre in built:
+        errors += sid_lock.check(mod, m)
     # снаряжение верхнего яруса остаётся в мире (rules/gear_guard.json): пороги и «снято с продажи — есть где взять»
     import gear_reach
     errors += gear_reach.guard(ctx)

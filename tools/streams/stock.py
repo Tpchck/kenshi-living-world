@@ -6,7 +6,9 @@ Lua-поток: записей FCS не создаёт и чужих полей 
 Newwworld.mod, Dialogue.mod, rebirth.mod).
 Исключено всегда: «божественное» (origin imperial/chaos/xenos, моды budget.json wh_mods), Crafting Redux (2PN8*),
 дерево Relics (KMM_Tech), вещи вне каталога и из data/catalog_excluded.json — склад их не производит и в лавки не кладёт,
-бюджет 2 % не трогается."""
+бюджет 2 % не трогается. При включённом rules/elite_trophy.json исключён и верхний ярус после нормализации ARMS
+(build/elite_trophy_top.json, пишет поток fix): лавки не получают T5 и RELIC и через рантайм. Таблицу перегенерирует
+сборка (tools/build/kmm_build.py) после потоков данных."""
 import json
 import os
 
@@ -58,6 +60,21 @@ def banned_mod(mod, wh):
     return m in wh or m.startswith("2PN8") or "KMM_Tech" in m or "Crafting" in m
 
 
+def top_tier():
+    """Top-tier sids to keep off the shelves (empty when rules/elite_trophy.json is off). Fails loudly when the rule is on
+    and the build has not produced the list yet: a silent empty set would put T5 and RELIC back into shops."""
+    cfg = json.load(open(os.path.join(ROOT, "rules", "elite_trophy.json"), encoding="utf-8"))
+    if not cfg.get("enabled"):
+        return set()
+    p = os.path.join(ROOT, "build", "elite_trophy_top.json")
+    if not os.path.exists(p):
+        raise RuntimeError("stock: rules/elite_trophy.json is on but build/elite_trophy_top.json is missing; run the build first")
+    d = json.load(open(p, encoding="utf-8"))
+    if not d.get("enabled") or not d.get("sids"):
+        raise RuntimeError("stock: build/elite_trophy_top.json is stale or empty; run the build first")
+    return set(d["sids"])
+
+
 def build():
     cat = {i["sid"]: i for i in json.load(open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8"))["items"]}
     exc = json.load(open(os.path.join(ROOT, "data", "catalog_excluded.json"), encoding="utf-8")).get("items", [])
@@ -65,9 +82,11 @@ def build():
     wh = set(json.load(open(os.path.join(ROOT, "rules", "budget.json"), encoding="utf-8"))["wh_mods"])
     tiers = json.load(open(os.path.join(ROOT, "data", "wardrobe_tiers.json"), encoding="utf-8"))["factions"]
 
+    top = top_tier()
+
     def ok(sid):
         i = cat.get(sid)
-        return bool(i) and sid not in excl and not str(i.get("origin", "")).startswith(DIVINE_ORIGINS) and not banned_mod(i.get("mod"), wh) \
+        return bool(i) and sid not in excl and sid not in top and not str(i.get("origin", "")).startswith(DIVINE_ORIGINS) and not banned_mod(i.get("mod"), wh) \
             and not i.get("race_lock")
 
     armour = {}

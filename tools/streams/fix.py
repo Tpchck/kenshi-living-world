@@ -16,6 +16,7 @@ def build(ctx, s, rules):
     rivals(ctx, s, rules)
     text_en(ctx, s, rules)
     vendor_cash_cap(ctx, s, rules)
+    production_cap(ctx, s, rules)
     for spec in rules["race_own_animations"]["items"]:
         race = ctx.find(*spec["race"])
         af = ctx.find(*spec["animation_file"])
@@ -611,6 +612,59 @@ def rename_auto(ctx, s, RA, done=frozenset()):
         vals = {"description": desc} if desc is not None else None
         if (new != n or vals) and s.change(sid, rename=new if new != n else None, values=vals) is not None:
             s.report["rename_auto:" + how] += 1
+
+
+def production_cap(ctx, s, rules):
+    """PRODUCTION CAP (2026-11-17): mod drills and refineries (Soulbody SC, Copper drill) out-produce the vanilla top building
+    of the same function 2-4 times, which makes riskless mining the fast road. Per production function (BUILDING
+    "functionality" -> BUILDING_FUNCTIONALITY), output per day = "production mult" x "output rate". Mod buildings of a function
+    are scaled down together so that their best one equals the best vanilla building of that function (the upgrade ladder
+    keeps its proportions). Scaling is per source mod: a mod whose buildings stay within the vanilla best is not touched.
+    A mod's own copy of a vanilla function is compared through "equivalent" (function sid -> vanilla function sid).
+    Only existing records, only scaling down; vanilla buildings and KMM_* records are not touched."""
+    PC = rules.get("production_cap") or {}
+    if not PC.get("enabled"):
+        return
+    import kmod as _km
+    M = ctx.M
+    van_layers = set(PC["vanilla_mods"])
+    V = {}
+    for n, m, _ in ctx.layers:
+        if n in van_layers:
+            _km.apply(V, m)
+    eq = PC.get("equivalent", {})
+    groups = collections.defaultdict(list)
+    for b in ctx.all("BUILDING"):
+        rate = b.values.get("output rate")
+        if not rate or "-KMM_" in b.sid:
+            continue
+        for r in b.refs.get("functionality", []):
+            f = M.get(r.target)
+            if f is not None and f.type_name == "BUILDING_FUNCTIONALITY" and any(k in (f.name or "").lower() for k in PC["function_words"]):
+                groups[r.target].append(b)
+    for fsid, bs in sorted(groups.items()):
+        ref = eq.get(fsid, fsid)
+        pm_own = float(M[fsid].values.get("production mult") or 0)
+        pm_ref = float(M[ref].values.get("production mult") or 0) if ref in M else 0
+        van = [float(b.values["output rate"]) for b in ctx.all("BUILDING") if b.sid in V
+               and any(r.target == ref for r in b.refs.get("functionality", [])) and b.values.get("output rate")]
+        if not van or pm_own <= 0 or pm_ref <= 0:
+            continue
+        cap = max(van) * pm_ref / pm_own          # best vanilla output per day, in this function's rate units
+        by_mod = collections.defaultdict(list)
+        for b in bs:
+            if b.sid not in V:
+                by_mod[b.sid.split("-", 1)[1]].append(b)
+        for mod, mods in sorted(by_mod.items()):
+            top = max(float(b.values["output rate"]) for b in mods)
+            if top <= cap * 1.001:
+                continue
+            k = cap / top
+            for b in sorted(mods, key=lambda x: x.sid):
+                nv = F32(round(float(b.values["output rate"]) * k, 3))
+                if s.change(b.sid, values={"output rate": nv}) is not None:
+                    s.report["production_capped"] += 1
+                    s.report[f"production:{b.name} {round(float(b.values['output rate']), 3)} -> {float(nv)} ({M[fsid].name})"] = 1
 
 
 def vendor_cash_cap(ctx, s, rules):

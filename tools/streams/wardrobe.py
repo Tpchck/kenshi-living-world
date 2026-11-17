@@ -628,7 +628,7 @@ def build(ctx, s, rules):
                     cands_.append((st_, its_, 1 + 3 * own_))
             if cands_:
                 st_, its_, _ = rng.choices(cands_, weights=[c[2] for c in cands_])[0]
-                for g_ in {x["group"] for x in its_}:
+                for g_ in sorted({x["group"] for x in its_}):   # sorted: set order follows the string hash seed of the run
                     spk[g_] = rng.choice(sorted([x for x in its_ if x["group"] == g_], key=lambda x: x["sid"]))
                 s.report["set_packages_chars"] += 1
                 s.report["set_pkg:" + str(fname) + " <- " + st_["key"]] += 1

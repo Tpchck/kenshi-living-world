@@ -1,8 +1,10 @@
 r"""Where each armour and weapon model can actually be found in the world (read only).
 
 A model is counted only through a chain that ends in the running world:
-  worn     a CHARACTER with the model in "clothing"/"weapons" that is a member of a squad the world spawns
-  loot     a VENDOR_LIST used as TOWN "loot spawn", as storage of a non-trader squad, or as FACTION "item spawns ..."
+  worn     a CHARACTER with the model in "clothing"/"weapons" that is a member of a squad the world spawns, with a chance of
+           at least min_chance.worn (clothing: val1 normalised over the items of the same slot, fcs.def; weapons: val2 %)
+  loot     a VENDOR_LIST used as TOWN "loot spawn", as storage of a non-trader squad, or as FACTION "item spawns ...",
+           with a per-roll weight share of at least min_chance.loot (val0 is relative chance, fcs.def)
   shop     a VENDOR_LIST a trader squad sells from
   artifact an ARTIFACTS record (the vanilla one-of-a-kind placement in ruins)
   craft    RESEARCH "enable armour"/"enable weapon type" or a bench recipe
@@ -16,6 +18,7 @@ REMOVED and deleted or zero-weight spawn entries do not count.
     python -I -X utf8 tools\gear_reach.py <save>     plus what is physically present in that save
 """
 import collections
+import json
 import os
 import sys
 
@@ -130,6 +133,7 @@ def reach(ctx):
             if cat.startswith("item spawns"):
                 loot_lists.update(r.target for r in _live(refs) if typ(r.target) == "VENDOR_LIST")
     out = collections.defaultdict(collections.Counter)
+    mc = min_chance()
 
     def add(kind, refs, chance=None):
         for r in _live(refs):
@@ -138,13 +142,23 @@ def reach(ctx):
 
     for c in chars:
         it = M[c]
-        add("worn", it.refs.get("clothing", []), lambda r: r.v0 > 0 and r.v1 > 0)     # quantity, chance weight
-        add("worn", it.refs.get("weapons", []), lambda r: r.v0 > 0 and r.v2 > 0)      # quantity, slot, chance
+        cl = [r for r in _live(it.refs.get("clothing", [])) if typ(r.target) == "ARMOUR" and r.v0 > 0 and r.v1 > 0]
+        slot_sum = collections.Counter()
+        for r in cl:
+            slot_sum[M[r.target].values.get("slot")] += r.v1
+        add("worn", cl, lambda r: r.v1 / max(100.0, slot_sum[M[r.target].values.get("slot")]) >= mc["worn"])
+        wp = [r for r in _live(it.refs.get("weapons", [])) if r.v0 > 0 and r.v2 > 0]
+        wsum = collections.Counter()
+        for r in wp:
+            wsum[r.v1] += r.v2
+        add("worn", wp, lambda r: r.v2 / max(100.0, wsum[r.v1]) >= mc["worn"])        # quantity, slot, absolute chance
         add("worn", it.refs.get("weapon", []))                                        # ANIMAL_CHARACTER
     for kind, lists in (("loot", loot_lists), ("shop", shop_lists)):
         for v in lists:
-            add(kind, M[v].refs.get("clothing", []))
-            add(kind, M[v].refs.get("weapons", []))
+            for cat in ("clothing", "weapons"):
+                refs = [r for r in _live(M[v].refs.get(cat, [])) if r.v0 > 0]
+                tot = float(sum(r.v0 for r in refs)) or 1.0
+                add(kind, refs, (lambda r, tot=tot: r.v0 / tot >= mc["loot"]) if kind == "loot" else None)
     for a in ctx.all("ARTIFACTS"):
         for refs in a.refs.values():
             add("artifact", refs)
@@ -155,6 +169,14 @@ def reach(ctx):
         add("craft", b.refs.get("armour crafts", []))
         add("craft", b.refs.get("weapon types", []))
     return out
+
+
+def min_chance():
+    try:
+        d = json.load(open(GUARD, encoding="utf-8")).get("min_chance", {})
+    except (OSError, ValueError):
+        d = {}
+    return {"worn": float(d.get("worn", 0.05)), "loot": float(d.get("loot", 0.005))}
 
 
 def in_world(src):
@@ -204,6 +226,23 @@ def guard(ctx):
             if have < v:
                 errs.append(f"СНАРЯЖЕНИЕ: {k} {f} = {have}, ниже порога {v} (rules/gear_guard.json, tools/gear_reach.py)")
     by = {r[2]: r for r in rows}
+    lock_p = os.path.join(ROOT, cfg.get("lock_file", "rules/gear_world_lock.json"))
+    if cfg.get("lock_tiers") and os.path.exists(lock_p):
+        lock = json.load(open(lock_p, encoding="utf-8"))["models"]
+        for sid, (tier, name) in sorted(lock.items()):
+            r = by.get(sid)
+            if r is None or not in_world(r[4]):
+                errs.append(f"СНАРЯЖЕНИЕ: {tier} «{name}» {sid} пропал из мира (замок rules/gear_world_lock.json)")
+    top_p = os.path.join(ROOT, "build", "elite_trophy_top.json")
+    stock_p = os.path.join(ROOT, "build", "KMM_Stock", "scripts", "kmm_stock_items.lua")
+    if os.path.exists(top_p) and os.path.exists(stock_p):
+        import re
+        top = json.load(open(top_p, encoding="utf-8"))
+        if top.get("enabled"):
+            leak = sorted(set(re.findall(r'"([^"]+)"', open(stock_p, encoding="utf-8").read())) & set(top.get("sids", ())))
+            if leak:
+                errs.append(f"СНАРЯЖЕНИЕ: таблица рантайма Stock кладёт в лавки {len(leak)} вещей верхнего яруса, напр. {leak[:3]}"
+                            " (перегенерировать tools/streams/stock.py после сборки)")
     drops = os.path.join(ROOT, "build", "elite_trophy_drops.json")   # written by tools/streams/elite_trophy.py in this build
     if os.path.exists(drops):
         for sid, names in sorted(json.load(open(drops, encoding="utf-8")).items()):
@@ -242,8 +281,22 @@ def build_ctx():
     return ctx
 
 
+def relock(ctx):
+    """Write rules/gear_world_lock.json: every model of the lock tiers the world holds now."""
+    cfg = json.load(open(GUARD, encoding="utf-8"))
+    rows, _ = summary(ctx, tuple(cfg["lock_tiers"]))
+    models = {sid: [t, name] for t, ty, sid, name, src in rows if in_world(src)}
+    json.dump({"_doc": "Models the world must keep holding (tools/gear_reach.py guard). Written by --relock; rewrite only on purpose.",
+               "models": models}, open(os.path.join(ROOT, cfg["lock_file"]), "w", encoding="utf-8", newline="\n"),
+              ensure_ascii=False, indent=0, sort_keys=True)
+    print("lock:", len(models), "models")
+
+
 def main():
     ctx = build_ctx()
+    if "--relock" in sys.argv:
+        relock(ctx)
+        return
     rows, cnt = summary(ctx)
     for k in sorted(cnt):
         print("%-6s %-7s %-10s %d" % (k + (cnt[k],)))
@@ -252,7 +305,7 @@ def main():
     for t, ty, sid, name, src in rows:
         if not in_world(src):
             print("  not in world: %s %s «%s» %s %s" % (t, ty, name, sid, src))
-    if len(sys.argv) > 1:
+    if len(sys.argv) > 1 and not sys.argv[1].startswith("--"):
         d = os.path.join(os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save"), sys.argv[1])
         have = save_presence(d)
         c = collections.Counter()

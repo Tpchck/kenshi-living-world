@@ -23,6 +23,9 @@ import sys
 ROOT = r"C:\KenshiModMap"
 RULES = os.path.join(ROOT, "rules", "elite_trophy.json")
 DROPS = os.path.join(ROOT, "build", "elite_trophy_drops.json")
+REG = os.path.join(ROOT, "rules", "elite_trophy_sids.json")   # source list sid -> sid of its shop copy, kept forever
+REG_BASE = 700000   # copy sids start here, far above the stream's own sequential numbers
+TOP = os.path.join(ROOT, "build", "elite_trophy_top.json")   # all top-tier sids of this build (stock table, guard)
 CATS = ("clothing", "weapons")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import kmod  # noqa: E402
@@ -142,6 +145,28 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
     return out, rep
 
 
+def write_top(ctx):
+    """Called by the build after all data streams: every top-tier sid by the final ARMS tiers -> build/elite_trophy_top.json
+    (read by tools/streams/stock.py and the build guard in tools/gear_reach.py)."""
+    import arms_audit
+    cfg = load_rules()
+    top = []
+    if cfg.get("enabled"):
+        tiers = set(cfg.get("tiers", ("T5", "RELIC")))
+        plan = arms_audit.plan(ctx)["plan"]
+        # values written by a stream are exact here but float32 in the game: an item scored on the T5 boundary flips
+        # between contexts, so anything within 1e-4 of the lowest T5 score of its type counts as top tier too
+        low = {}
+        for p in plan.values():
+            if p["t1"] == "T5":
+                ty = p["info"]["type"]
+                low[ty] = min(low.get(ty, 9e9), p["x1"])
+        top = sorted(sid for sid, p in plan.items() if p["t1"] in tiers
+                     or ("T5" in tiers and p["x1"] >= low.get(p["info"]["type"], 9e9) - 1e-4))
+    json.dump({"enabled": bool(cfg.get("enabled")), "tiers": cfg.get("tiers"), "sids": top}, open(TOP, "w", encoding="utf-8"), indent=0)
+    return top
+
+
 def apply(ctx, s):
     """Last step of the fix stream. Does nothing unless rules/elite_trophy.json has enabled=true.
     Writes build/elite_trophy_drops.json ({item sid: [list names]}) for the build guard (tools/gear_reach.py)."""
@@ -149,9 +174,20 @@ def apply(ctx, s):
     drops = collections.defaultdict(list)
     if cfg.get("enabled"):
         out, rep = plan(ctx, cfg, s)
+        reg = json.load(open(REG, encoding="utf-8")) if os.path.exists(REG) else {"_doc": "", "sids": {}}
+        reg["_doc"] = ("Shop copies of vendor lists (tools/streams/elite_trophy.py): source list sid -> copy sid in KMM_Fix.mod. "
+                       "A copy keeps its sid for good, so a list leaving or joining the plan never renumbers the others "
+                       "(the campaign save stays valid). Append only; do not edit by hand.")
+        nums = [int(x.split("-", 1)[0]) for x in reg["sids"].values()]
         for v, d in sorted(out.items()):
             name = ctx.M[v].name or "list"
-            clone = s.new("VENDOR_LIST", name + " (shop)", refs=d["refs"], template=v) if d["refs"] is not None else None
+            clone = None
+            if d["refs"] is not None:
+                if v not in reg["sids"]:
+                    n = max(nums + [REG_BASE]) + 1
+                    nums.append(n)
+                    reg["sids"][v] = f"{n}-KMM_Fix.mod"
+                clone = s.new("VENDOR_LIST", name + " (shop)", refs=d["refs"], template=v, sid=reg["sids"][v])
             for q, r in d["squads"]:   # an emptied list is simply taken away from the trader, no empty copy
                 s.change(q, del_refs={"vendors": [v]},
                          set_refs={"vendors": [Ref(clone.sid, r.v0, r.v1, r.v2)]} if clone is not None else None)
@@ -160,6 +196,7 @@ def apply(ctx, s):
                     drops[t].append(name)
         for k, n in rep.items():
             s.report["elite_trophy:" + k] = n
+        json.dump(reg, open(REG, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=0, sort_keys=True)
     json.dump(drops, open(DROPS, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
 
 
@@ -170,10 +207,11 @@ def main():
     touched = set()   # trader squads whose "vendors" another stream already changes: one field, one stream
     for name, mod in kmm_build.DATA_STREAMS:
         p = os.path.join(ROOT, "build", mod, mod + ".mod")
+        if name == "fix":   # the plan is made before the fix stream: its own output already points traders at the copies
+            continue
         if os.path.exists(p):
             m = kmod.read(p)
-            if name != "fix":
-                touched |= {it.sid for it in m.items if it.type_name == "SQUAD_TEMPLATE" and it.change != kmod.CHANGE_NEW and "vendors" in it.refs}
+            touched |= {it.sid for it in m.items if it.type_name == "SQUAD_TEMPLATE" and it.change != kmod.CHANGE_NEW and "vendors" in it.refs}
             kmod.apply(ctx.M, m)
     ctx._reindex()
     cfg = load_rules()

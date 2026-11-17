@@ -3,7 +3,7 @@
 Действующие
 1. `STATUS.md` — что установлено, статусы механик, вопросы к сессии. Читать первым.
 2. `PLAYER_GUIDE.md` — что есть в сборке со стороны игрока.
-3. `LORE.md` — канон мира и список его дыр. Подробности: `STORY.md`, `LORE_MAP.md`, `WH_LAYER.md`, `core/ASTARTES.md`.
+3. `LORE.md` — канон мира и список его дыр; `LORE_FACTIONS.md` — кто есть кто по данным сборки. Подробности: `STORY.md`, `LORE_MAP.md`, `WH_LAYER.md`, `core/ASTARTES.md`.
 4. `core/REVIEW_vanilla_20261116.md` — курс «один мир». `core/fcs_limits.md` — что делается данными.
 5. Справочник движка: `core/people.md`, `core/ai_squads.md`, `core/world.md`, `core/economy_player.md`, `core/data.md`,
    реестр наших вызовов — `core/ledger.md`.

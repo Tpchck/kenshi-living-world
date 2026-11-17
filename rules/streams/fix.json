@@ -1,6 +1,7 @@
 {
  "_doc": "Поток FIX (интегратор): точечные исправления совместимости, грузится последним (KMM_Fix).",
  "text_en": {"_doc": "Dialogue lines shipped by mods in Cyrillic, kanji or kana get English text. Off: enabled=false.", "enabled": true, "file": "C:/KenshiModMap/rules/lore/text_en.json"},
+ "production_cap": {"_doc": "Mod drills and refineries scaled down to the best vanilla building of the same function (output per day = production mult x output rate). Off: enabled=false.", "enabled": true, "vanilla_mods": ["gamedata.base", "rebirth.mod", "Newwworld.mod", "Dialogue.mod"], "function_words": ["mine", "ore", "drill", "iron plates", "copper alloy"], "equivalent": {"5008203-Soulbody.mod": "42251-gamedata.base"}},
  "vendor_cash_cap": {"_doc": "Trader squads with vendor money above max are set to max (mod outliers up to 50 000 000; top vanilla value 100 000). Off: enabled=false.", "enabled": true, "max": 100000},
  "race_own_animations": {
   "_doc": "Расе — её собственный ANIMATION_FILE как override (RACE «animation files»). Waaagh!/OrcRaceReview: файл orc_review.skeleton подключён только глобально, у расы ссылки нет → ходьба орков ломается. docs/TEST_V1.md",

@@ -213,6 +213,54 @@ def lore_build(ctx, s, M, T_ME, T_TARGET, line, child, trader_why, extra_dlg):
     ctx.lore_skipped = skipped
 
 
+VOICES_FILE = os.path.join(ROOT, "rules", "lore", "faction_voices.json")
+
+
+def voices_build(ctx, s, M, T_ME, T_TARGET, line, child, trader_why):
+    """VOICES (2026-11-17): the same «What is the word on the world?» branch as lore_build for factions that had no voice
+    (rules/lore/faction_voices.json). named: a unique character matched by name and source mod; generic: non-unique
+    characters by sid, every instance speaks the lines. Shared lines (questions, farewells, chance) come from diplo_lore.json.
+    Runs as the last record-creating step of the stream, so the ids of all earlier records never move."""
+    if not os.path.exists(VOICES_FILE):
+        return
+    V = json.load(open(VOICES_FILE, encoding="utf-8"))
+    L = json.load(open(LORE_FILE, encoding="utf-8"))
+    by_name = collections.defaultdict(list)
+    for ch in ctx.all("CHARACTER"):
+        if ch.values.get("unique") and not ch.values.get("dumb") and not ch.values.get("slave"):
+            by_name[ch.name].append(ch)
+    entries = []
+    for e in V.get("named", []):
+        hits = [c for c in by_name.get(e["name"], []) if not e.get("mod") or ctx.origin.get(c.sid) == e["mod"]]
+        entries.append((e["name"], e, hits))
+    for e in V.get("generic", []):
+        hits = [M[x] for x in e["characters"] if x in M and M[x].type_name == "CHARACTER" and ctx.in_game(x)
+                and not M[x].values.get("dumb") and not M[x].values.get("slave")]
+        entries.append((e["faction"], e, hits))
+    for i, (title, e, hits) in enumerate(entries):
+        hits = [c for c in hits if not trader_why(c)]
+        if not hits:
+            s.report["voices_missing:" + title] = 1
+            continue
+        dl = s.new("DIALOGUE", "KMM Voice: " + title, values={
+            "for enemies": False, "locked": False, "monologue": False, "one at a time": False,
+            "chance permanent": F32(L["chance"]), "chance temporary": F32(100.0), "repetition limit": 0,
+            "score bonus": 0, "target is type": 0, "tag": "KMM_Lore"})
+        hook = child(dl, line(T_ME, e["hook"]))
+        q1 = child(hook, line(T_TARGET, L["q_world"]))
+        a1 = child(q1, line(T_ME, e["world"]))
+        q2 = child(a1, line(T_TARGET, L["q_relics"]))
+        a2 = child(q2, line(T_ME, e["relics"]))
+        q3 = child(a2, line(T_TARGET, L["q_thanks"]))
+        child(q3, line(T_ME, L["close"][i % len(L["close"])]))
+        qb = child(hook, line(T_TARGET, L["q_bye"]))
+        child(qb, line(T_ME, L["bye_ack"]))
+        for ch in hits:
+            s.add_refs(ch.sid, "dialogue", [Ref(dl.sid, 0, 0, 0)])
+            s.report["voices_characters"] += 1
+        s.report["voices_dialogues"] += 1
+
+
 def astartes_build(ctx, s, M, T_ME, T_TARGET, line, child, extra_dlg, A):
     """A1 (2026-11-15, docs/core/ASTARTES.md): разговор с орденом космодесанта — отдельный DIALOGUE «KMM Order: <фракция>» на орден,
     доп. запись в CHARACTER «dialogue» (PLAYER_TALK_TO_ME, как lore_build) у членов отрядов ордена (leader/squad/squad2; отряды и ранги
@@ -599,6 +647,7 @@ def build(ctx, s, rules):
     nv = child(dg, line(T_TARGET, TXT_DUEL["never"]))
     child(nv, line(T_ME, TXT_DUEL["never_ack"]))
     s.report["duel_dialogue"] = 1
+    voices_build(ctx, s, M, T_ME, T_TARGET, line, child, trader_why)   # last records of the stream: ids of earlier ones stay
     # ---- данные для Lua -----------------------------------------------------------------------------------
     data = {
         "version": 1,

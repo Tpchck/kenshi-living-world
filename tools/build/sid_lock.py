@@ -1,0 +1,53 @@
+r"""Save guard: a rebuild must not change what an installed record id means.
+
+The campaign save refers to records of the KMM_* mods by sid. For every record a KMM mod creates (change = new) in the
+installed copy (Kenshi\mods\KMM_X\KMM_X.mod), the new build must still create a record with the same sid, type and name.
+New records may be added; existing ones may not disappear, move to another sid or change type or name.
+Called from tools/build/kmm_build.py before writing; also standalone (compares build/ with the installed mods):
+    python -I -X utf8 tools\build\sid_lock.py
+"""
+import glob
+import os
+import sys
+
+ROOT = r"C:\KenshiModMap"
+KENSHI = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import kmod  # noqa: E402
+
+
+def created(m, fname):
+    """{sid: (type, name)} of the records a mod creates itself."""
+    return {it.sid: (it.type_name, it.name or "") for it in m.items
+            if it.change == kmod.CHANGE_NEW and it.sid.endswith("-" + fname)}
+
+
+def check(mod, m):
+    """Errors for one built mod (ModFile in memory) against its installed copy; no installed copy -> no errors."""
+    fname = mod + ".mod"
+    p = os.path.join(KENSHI, "mods", mod, fname)
+    if not os.path.exists(p):
+        return []
+    old, new = created(kmod.read(p), fname), created(m, fname)
+    errs = []
+    for sid, (t, n) in sorted(old.items()):
+        if sid not in new:
+            errs.append(f"СЕЙВ: {sid} «{n}» ({t}) есть в установленном {fname}, а сборка его больше не создаёт")
+        elif new[sid] != (t, n):
+            errs.append(f"СЕЙВ: {sid} был {t} «{n}», стал {new[sid][0]} «{new[sid][1]}» — смысл записи сменился")
+    return errs
+
+
+def main():
+    errs = []
+    for p in sorted(glob.glob(os.path.join(ROOT, "build", "KMM_*", "KMM_*.mod"))):
+        mod = os.path.splitext(os.path.basename(p))[0]
+        errs += check(mod, kmod.read(p))
+    for e in errs[:40]:
+        print(e)
+    print(f"sid_lock: {len(errs)} errors")
+    return 1 if errs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
