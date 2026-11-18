@@ -68,6 +68,9 @@ local function unlock(ch)
 end
 
 function M.tick()
+  local now0 = os.clock()   -- период внутри тика: кадр, отложенный бюджетом KMM_Gov, не съедает период
+  if now0 - LASTCLK < CF.tick_gap then return end
+  LASTCLK = now0
   if not CF.enabled or not up() then return end
   local ok, pcs = pcall(function() return getPlayerInterface():getAllPlayerCharacters() end)
   if not (ok and pcs) then return end
@@ -108,9 +111,6 @@ if rawget(_G, "Events") and Events.on and not M._hooked then
   M._hooked = true
   local function guarded(fn) return function(...) local ok, e = pcall(fn, ...); if not ok then fail(e) end end end
   Events.on("GameWorld::charsUpdate", guarded(function()
-    local now = os.clock()
-    if now - LASTCLK < CF.tick_gap then return end
-    LASTCLK = now
     local G = rawget(_G, "KMM_Gov")
     if G and G.run then G.run("limbs", M.tick) else M.tick() end   -- G.run: заслонка загрузки, учёт времени, сторож зависаний
   end))

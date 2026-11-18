@@ -23,6 +23,19 @@
 -- Своих Events.on нет, на старте ничего не делает; пишет в debug.log при смене режима (<= 1 раза в 60 с на модуль)
 -- и сводку раз в report_s секунд: маркеры «[KMM_Gov] summary:» и «[KMM_Gov] modules:».
 -- HEALTH (2026-11-15): реестр здоровья механик KMM_Gov.health + h_up/h_ok/h_fail/h_off/h_guard/health_list (блок внизу файла).
+-- NATIVE (FPS 2026-11-18): запись снимка (игрок?, x, z, dead, fid, pkey) — один вызов KMM_Native.snap_read вместо ~9 вызовов
+--   из Lua. Первые snap.native_check записей сессии и затем одна запись каждой сборки сверяются с Lua-путём; любое расхождение
+--   или отказ плагина на 3 записях подряд -> нативный путь выключен до перезапуска (строка «native off» в debug.log), снимок
+--   строится прежним Lua-путём. Без DLL 2.6 — Lua-путь. Сводка: «native N/M checked K».
+-- FPS (плейтест 2026-11-18 «разгрузить движок без удаления механик»):
+--   FRAME — бюджет кадра frame_cap на все G.run: кадр (метка getTimeStamp) уже потратил frame_cap -> тик модуля откладывается на
+--     следующий кадр (таймеры модулей внутри fn, пропуск = сдвиг на кадр). Отложенный идёт в следующем кадре и сверх бюджета (не больше
+--     одного такого за кадр), так что задержка — кадр-два, а тяжёлые тики разных модулей не складываются в один кадр.
+--   GC — сборка мусора LuaJIT в начале кадра порциями: когда куча выросла до gc.grow от размера после прошлого цикла (автосборщик
+--     начинает с 2x), каждый кадр collectgarbage("step", gc.kb) до gc.steps раз, пока цикл не закончится. Работа сборщика уходит
+--     из середины тиков модулей в начало кадра. Нет collectgarbage в песочнице — выключено (сводка: gc n/a).
+--   Снимок: ttl_rt оставлен 0.75 — замер (Traces+Self+Stock, 200 NPC) не показал выигрыша от 2.0, а проверку модулей сдвигал.
+--   Сводка: «… def N» (тиков отложено бюджетом кадра), «gc heap X MB, cycles N, step avg/peak ms».
 local G = rawget(_G, "KMM_Gov") or {}
 G.cfg = G.cfg or {
   frame_budget = 0.002,   -- сумма средних по всем модулям, сек
@@ -33,21 +46,29 @@ G.cfg = G.cfg or {
   min_runs = 5,           -- минимум замеров между сменами режима
   calm_runs = 10,         -- замеров с низким средним для отката на ступень
   max_n = 8,
+  frame_cap = 0.002,      -- FRAME: бюджет кадра на все G.run, сек (0 = выкл)
+  gc = { enabled = true, grow = 1.8, kb = 16, steps = 4 },   -- GC: порции сборки в начале кадра
   log_gap = 60,           -- сек между строками лога на модуль
   report_s = 300,         -- сек между сводками нагрузки в debug.log (0 = выкл)
   debug_log = "C:/KenshiModMap/logs/debug.log",
-  snap = { enabled = true, ttl = 2.0, ttl_rt = 0.75, same_frame = 0.25, max_chars = 3000, fail_pause = 20, slice = 300, stale_max = 4.0 },
+  snap = { enabled = true, ttl = 2.0, ttl_rt = 0.75, same_frame = 0.25, max_chars = 3000, fail_pause = 20, slice = 300, stale_max = 4.0,
+           native = true, native_check = 300 },
 }
 G.cfg.snap = G.cfg.snap or {}
 do
-  local d = { enabled = true, ttl = 2.0, ttl_rt = 0.75, same_frame = 0.25, max_chars = 3000, fail_pause = 20, slice = 300, stale_max = 4.0 }
+  local d = { enabled = true, ttl = 2.0, ttl_rt = 0.75, same_frame = 0.25, max_chars = 3000, fail_pause = 20, slice = 300, stale_max = 4.0,
+              native = true, native_check = 300 }
   for k, v in pairs(d) do if G.cfg.snap[k] == nil then G.cfg.snap[k] = v end end
   if G.cfg.report_s == nil then G.cfg.report_s = 300 end
+  if G.cfg.frame_cap == nil then G.cfg.frame_cap = 0.002 end
+  if G.cfg.gc == nil then G.cfg.gc = { enabled = true, grow = 1.8, kb = 16, steps = 4 } end
 end
 local S = G._s or {}
 G._s = S
 local SN = G._snap or {}
 G._snap = SN
+local NV = G._nv or { fn = nil, off = false, looked = false, used = 0, checked = 0, faults = 0, run = 0, chk_build = -1 }   -- NATIVE (ниже)
+G._nv = NV
 do
   local d = { pause_until = -1, builds = 0, hits = 0, fails = 0, chars = 0, skipped = 0, vals = 0, dropped = 0, acc = 0,
               t_build = 0, t_val = 0, pk_build = 0, pk_val = 0, calls = 0, slices = 0, sliced = 0 }
@@ -78,6 +99,44 @@ function G.off(name)
   return t[name] == true
 end
 
+-- FRAME: кадр — метка движка getTimeStamp (та же, что у снимка); читается в G.busy() вместе с флагом загрузки (раз в 10 мс)
+local FR = G._fr or { s = nil, spent = 0, ow = false, deferred = 0, frames = 0 }
+G._fr = FR
+
+-- GC: порции сборки мусора в начале кадра (см. шапку)
+local GCS = G._gc or { base = nil, active = false, calls = 0, t = 0, pk = 0, cycles = 0, kb = 0, ok = nil, a0 = nil }
+G._gc = GCS
+local function gc_frame()
+  local c = G.cfg.gc
+  if type(c) ~= "table" or c.enabled == false or GCS.ok == false then return end
+  local cg = rawget(_G, "collectgarbage")
+  if type(cg) ~= "function" then GCS.ok = false; return end
+  GCS.ok = true
+  local kb = cg("count")
+  GCS.kb = kb
+  if not GCS.base then GCS.base = kb end
+  if not GCS.active then
+    if kb < GCS.base then GCS.base = kb end   -- автосборщик закончил цикл сам: база — куча после него
+    if kb < GCS.base * (c.grow or 1.8) then return end
+    GCS.active = true; GCS.a0 = kb
+  elseif kb < (GCS.a0 or kb) * 0.7 then   -- цикл закончил автосборщик (куча резко упала): не начинать новый
+    GCS.active = false; GCS.base = kb
+    return
+  end
+  local t0 = os.clock()
+  for _ = 1, (c.steps or 4) do
+    GCS.calls = GCS.calls + 1
+    if cg("step", c.kb or 16) then
+      GCS.cycles = GCS.cycles + 1; GCS.active = false; GCS.base = cg("count")
+      break
+    end
+    if os.clock() - t0 >= 0.001 then break end
+  end
+  local dt = os.clock() - t0
+  GCS.t = GCS.t + dt; if dt > GCS.pk then GCS.pk = dt end
+  FR.spent = FR.spent + dt
+end
+
 local function pre(name)   -- true, если этот тик пропустить
   local st = S[name]
   if not st then st = { avg = 0, peak = 0, runs = 0, skipped = 0, hits = 0, since = 0, calm = 0, n = 1, ctr = 0 }; S[name] = st end
@@ -87,6 +146,23 @@ local function pre(name)   -- true, если этот тик пропустит�
     st.skipped = st.skipped + 1
     return true
   end
+  local s = G._lg and G._lg.ts
+  if type(s) == "number" then
+    if s ~= FR.s then
+      FR.s = s; FR.spent = 0; FR.ow = false; FR.frames = FR.frames + 1
+      G.mark(name)          -- HEARTBEAT: раз в кадр (сторожу зависаний хватает)
+      pcall(gc_frame)
+    end
+    local cap = G.cfg.frame_cap or 0
+    if cap > 0 and FR.spent >= cap then
+      if st.owed and not FR.ow then FR.ow = true   -- отложен в прошлом кадре: идёт сверх бюджета, один такой на кадр
+      else
+        st.owed = true; st.deferred = (st.deferred or 0) + 1; FR.deferred = FR.deferred + 1
+        return true
+      end
+    end
+  end
+  st.owed = nil
   if st.n > 1 then
     st.ctr = st.ctr + 1
     if st.ctr % st.n ~= 0 then st.skipped = st.skipped + 1; return true end
@@ -140,9 +216,18 @@ local function report(now)
   if w < 0 then RP.t = now; return end
   if w < every then return end
   local nb, nv, nh = SN.builds - RP.b, SN.vals - RP.v, SN.hits - RP.h
-  local s1 = string.format("summary: %.0fs, snap builds %.2f/s avg %.2f ms peak %.2f ms, validated %.2f/s avg %.2f ms peak %.2f ms, reuse %.2f/s, dropped %d, fails %d, chars %d, sliced %d in %d slices",
+  local gcs
+  if GCS.ok == false then gcs = "gc n/a"
+  else
+    local nc = GCS.calls - (RP.gn or 0)
+    gcs = string.format("gc heap %.1f MB, cycles %d, step avg %.2f peak %.2f ms", (GCS.kb or 0) / 1024, GCS.cycles - (RP.gcy or 0),
+      nc > 0 and (GCS.t - (RP.gt or 0)) / nc * 1000 or 0, GCS.pk * 1000)
+  end
+  local s1 = string.format("summary: %.0fs, snap builds %.2f/s avg %.2f ms peak %.2f ms, validated %.2f/s avg %.2f ms peak %.2f ms, reuse %.2f/s, dropped %d, fails %d, chars %d, sliced %d in %d slices, frames %d, def %d, native %d/%d checked %d%s, %s",
     w, nb / w, nb > 0 and (SN.t_build - RP.tb) / nb * 1000 or 0, SN.pk_build * 1000, nv / w, nv > 0 and (SN.t_val - RP.tv) / nv * 1000 or 0, SN.pk_val * 1000,
-    nh / w, SN.dropped - RP.dr, SN.fails - RP.f, SN.cur and SN.cur.n or 0, SN.sliced - (RP.sc or 0), SN.slices - (RP.sl or 0))
+    nh / w, SN.dropped - RP.dr, SN.fails - RP.f, SN.cur and SN.cur.n or 0, SN.sliced - (RP.sc or 0), SN.slices - (RP.sl or 0),
+    FR.frames - (RP.fr or 0), FR.deferred - (RP.df or 0), NV.used - (RP.nu or 0), (NV.used - (RP.nu or 0)) + (NV.faults - (RP.nf or 0)), NV.checked,
+    NV.off and " off" or (NV.fn and "" or " n/a"), gcs)
   local names = {}
   for k in pairs(S) do names[#names + 1] = k end
   table.sort(names)
@@ -150,8 +235,9 @@ local function report(now)
   for _, k in ipairs(names) do
     local s = S[k]
     local dr, dk = s.runs - (s.r0 or 0), s.skipped - (s.k0 or 0)
-    parts[#parts + 1] = string.format("%s avg %.2f peak %.2f ms thr %d%% 1/%d", k, s.avg * 1000, (s.wpeak or 0) * 1000, (dr + dk) > 0 and math.floor(dk * 100 / (dr + dk) + 0.5) or 0, s.n)
-    s.r0, s.k0, s.wpeak = s.runs, s.skipped, 0
+    parts[#parts + 1] = string.format("%s avg %.2f peak %.2f ms thr %d%% 1/%d def %d", k, s.avg * 1000, (s.wpeak or 0) * 1000, (dr + dk) > 0 and math.floor(dk * 100 / (dr + dk) + 0.5) or 0, s.n,
+      (s.deferred or 0) - (s.d0 or 0))
+    s.r0, s.k0, s.wpeak, s.d0 = s.runs, s.skipped, 0, s.deferred or 0
   end
   local fh = io.open(G.cfg.debug_log, "a")
   if fh then
@@ -162,7 +248,9 @@ local function report(now)
     fh:close()
   end
   RP.t = now; RP.b, RP.v, RP.h, RP.tb, RP.tv, RP.dr, RP.f, RP.sc, RP.sl = SN.builds, SN.vals, SN.hits, SN.t_build, SN.t_val, SN.dropped, SN.fails, SN.sliced, SN.slices
-  SN.pk_build, SN.pk_val = 0, 0
+  RP.fr, RP.df, RP.gn, RP.gt, RP.gcy = FR.frames, FR.deferred, GCS.calls, GCS.t, GCS.cycles
+  RP.nu, RP.nf = NV.used, NV.faults
+  SN.pk_build, SN.pk_val, GCS.pk = 0, 0, 0
 end
 
 -- LOAD GATE (2026-11-17, playtest: crash 2 s after importing a save while module ticks and hooks still ran over the world
@@ -185,12 +273,19 @@ function G.quiet(why)
   SN.pend = nil   -- указатели незаконченной пересборки снимка не переживают загрузку
   if not LG.closed then LG.closed = true; LG.t0 = now; LG.skipped = 0; lg_log("closed (" .. tostring(why) .. ")") end
 end
+local function lg_read()   -- флаг загрузки обязателен; метка кадра — если есть (её отказ флаг не теряет)
+  local gw = getGameWorld()
+  local ld = gw:isLoadingFromASaveGame()
+  local okt, ts = pcall(gw.getTimeStamp, gw)
+  return ld, okt and ts or nil
+end
 function G.busy()
   local now = os.clock()
   if now - LG.bt < 0.01 then return LG.bv end   -- one engine read per frame for all modules
   LG.bt = now
+  local ok, ld, ts = pcall(lg_read)
+  LG.ts = (ok and type(ts) == "number") and ts or nil   -- FRAME: метка кадра для бюджета (в том же чтении)
   if not LG.flag_bad then
-    local ok, ld = pcall(function() return getGameWorld():isLoadingFromASaveGame() end)
     if ok and ld == true then
       LG.flag_t = LG.flag_t or now
       if now - LG.flag_t > (G.cfg.stuck_s or 180) then
@@ -218,19 +313,21 @@ function G.mark(what)
   if nat and nat.beat then pcall(nat.beat) end
 end
 
+local function prep(name) return pre(name), os.clock(), SN.acc end
+local function fin(name, t0, a0)
+  local now = os.clock()
+  local full = now - t0
+  if full > 0 then FR.spent = FR.spent + full end   -- FRAME: в бюджет кадра — всё время тика, со снимком
+  local dt = full - (SN.acc - a0)   -- снимок, собранный/проверенный внутри fn, — на счёт gov:snapshot, не модуля
+  post(name, dt > 0 and dt or 0)
+  report(now)
+end
 function G.run(name, fn, ...)
-  local ok, skip, t0, a0 = pcall(function() return pre(name), os.clock(), SN.acc end)
+  local ok, skip, t0, a0 = pcall(prep, name)
   if not ok then return fn(...) end
   if skip then return end
-  G.mark(name)
   local a, b = fn(...)
-  G.mark("-")
-  pcall(function()
-    local now = os.clock()
-    local dt = now - t0 - (SN.acc - a0)   -- снимок, собранный/проверенный внутри fn, — на счёт gov:snapshot, не модуля
-    post(name, dt > 0 and dt or 0)
-    report(now)
-  end)
+  pcall(fin, name, t0, a0)
   return a, b
 end
 
@@ -282,7 +379,7 @@ local function pget(r, k)
   local c = rawget(r, "_pc")
   if not c or c.s ~= vs then
     c = { s = vs }; rawset(r, "_pc", c)
-    if rawget(r, "_bs") == vs then c.ap = rawget(r, "_ap") or false; c.pl = rawget(r, "_pl") or false end
+    if rawget(r, "_bs") == vs and rawget(r, "_ap") ~= nil then c.ap = rawget(r, "_ap"); c.pl = rawget(r, "_pl") or false end   -- нативная запись без _ap: лениво
   end
   local v = c[k]
   if v == nil then
@@ -312,8 +409,43 @@ local function index_pkey(list)
   return by_pkey
 end
 
-local function take(ch, stamp, P)   -- одна запись снимка (персонажи игрока не входят)
-  P.seen = P.seen + 1
+-- NATIVE: состояние нативного чтения записи (на сессию)
+local function nv_off(why)
+  NV.fn, NV.off = nil, true
+  dlog({}, "native", "native off: " .. tostring(why) .. " (snapshot keeps the Lua path)")
+end
+local function nv_reader()
+  if NV.off then return nil end
+  if NV.fn then return NV.fn end
+  if NV.looked or G.cfg.snap.native == false then return nil end
+  NV.looked = true
+  local KN = rawget(_G, "KMM_Native")
+  local ok, f = pcall(function() return KN and KN.snap_reader and KN.snap_reader() end)
+  if ok and type(f) == "function" then NV.fn = f; dlog({}, "native", "native snapshot reader on (KMM_Native snap_read)") end
+  return NV.fn
+end
+local function nv_same(a, b) return a == b or (type(a) == "number" and type(b) == "number" and math.abs(a - b) < 0.05) end
+-- сверка нативной записи с Lua-путём; false — расхождение (нативный путь выключается)
+local function nv_check(ch, r)
+  local q = {}
+  local okp, isp = pcall(ch.isPlayerCharacter, ch)
+  if not okp then return true end   -- Lua-путь сам не читает этого персонажа: сверять нечего
+  if isp then nv_off("player flag differs"); return false end
+  if not pcall(f_core, ch, q) then return true end
+  pcall(f_fac, ch, q)
+  if not pcall(f_plat, ch, q) then q.pkey = "" end
+  NV.checked = NV.checked + 1
+  for _, k in ipairs({ "x", "z", "dead", "fid", "pkey" }) do
+    if not nv_same(r[k], q[k]) then
+      nv_off(string.format("%s native=%s lua=%s", k, tostring(r[k]), tostring(q[k])))
+      return false
+    end
+  end
+  r._ap, r._pl = q._ap, q._pl
+  return true
+end
+
+local function take_lua(ch, stamp, P)
   local okp, isp = pcall(ch.isPlayerCharacter, ch)
   if okp and isp then P.players = P.players + 1; return end
   local r = { ch = ch, _bs = stamp }
@@ -324,6 +456,31 @@ local function take(ch, stamp, P)   -- одна запись снимка (пе�
     P.n = P.n + 1; P.list[P.n] = r
     if r.pkey ~= "" then local b = P.by_pkey[r.pkey]; if b then b[#b + 1] = r else P.by_pkey[r.pkey] = { r } end end
   else P.bad = P.bad + 1 end
+end
+
+local function take(ch, stamp, P)   -- одна запись снимка (персонажи игрока не входят)
+  P.seen = P.seen + 1
+  local rd = NV.fn or nv_reader()
+  if rd then
+    local ok, x, z, dead, fid, pkey = pcall(rd, ch)
+    if ok and x == false then P.players = P.players + 1; return end
+    if ok and type(x) == "number" and type(z) == "number" then
+      NV.run = 0
+      local r = { ch = ch, _bs = stamp, x = x, z = z, dead = dead and true or false, fid = fid, pkey = type(pkey) == "string" and pkey or "" }
+      if NV.checked < (G.cfg.snap.native_check or 300) or NV.chk_build ~= SN.builds then
+        NV.chk_build = SN.builds
+        if not nv_check(ch, r) then return take_lua(ch, stamp, P) end
+      end
+      NV.used = NV.used + 1
+      setmetatable(r, RMT)
+      P.n = P.n + 1; P.list[P.n] = r
+      if r.pkey ~= "" then local b = P.by_pkey[r.pkey]; if b then b[#b + 1] = r else P.by_pkey[r.pkey] = { r } end end
+      return
+    end
+    NV.faults, NV.run = NV.faults + 1, NV.run + 1
+    if NV.run >= 3 then nv_off("snap_read failed 3 times in a row: " .. tostring(x)) end
+  end
+  return take_lua(ch, stamp, P)
 end
 
 local function acc0() return { list = {}, by_pkey = {}, n = 0, bad = 0, seen = 0, players = 0 } end

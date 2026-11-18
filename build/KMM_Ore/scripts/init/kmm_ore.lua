@@ -250,6 +250,7 @@ local function ensure_world()
   if not key then return false end
   local S = cstate() or false
   if key ~= RT.world or S ~= RT.S then
+    RT.scan_q = nil   -- порция скана прошлого мира не доигрывается
     if RT.world then RT.feed = {}; if RT.dirty then g_save() end end   -- other save loaded: unsent labour (<= feed_every_hours) belongs to the old world, drop it
     RT.world, RT.S = key, S
     local src, n
@@ -578,12 +579,30 @@ local function player_faction()
   local ok, v = pcall(C.cfg)
   return ok and type(v) == "table" and v.player_faction or nil
 end
-local function raw_building(o) return o:getHandle():getBuilding() end
+local scan_one
+local function o_handle(o) return o:getHandle() end
+local function h_building(h) return h:isValid() and h:getBuilding() or nil end
+-- FPS 2026-11-18: скан порциями по опросам. Первый опрос — сфера и handle зданий (указатели буфера дальше не живут),
+-- следующие — по scan_chunk зданий за опрос, здание берётся заново через handle (isValid). Запись состояния и сводка —
+-- только в опросах без порции скана (раньше всё шло в одном кадре: пик ~14 мс).
 local function scan(pcs, day)
   if not cfg.scan_enabled then return end
+  local Q = RT.scan_q
+  if Q then
+    RT.scan_did = true
+    local last = math.min(#Q.hs, Q.i + (cfg.scan_chunk or 50))
+    for k = Q.i + 1, last do
+      local okb, b = pcall(h_building, Q.hs[k])
+      Q.seen = Q.seen + scan_one(okb and b or nil, day, Q.pf)
+    end
+    Q.i = last
+    if Q.i >= #Q.hs then RT.stats.machines = Q.seen; RT.scan_q = nil end
+    return
+  end
   local t = os.clock()
   if t - RT.t_scan < cfg.scan_seconds then return end
   RT.t_scan = t
+  RT.scan_did = true
   local gw = rawget(_G, "getGameWorld") and getGameWorld()
   local lk = rawget(_G, "lektor")
   if not (gw and lk and lk.new) then DISABLED.scan, DISABLED_P.scan = true, nil; local g = HG(); if g and type(g.h_off) == "function" then pcall(g.h_off, "KMM_Ore.scan", "no lektor/getObjectsWithinSphere", "noapi") end; olog("scan unavailable: no lektor/getObjectsWithinSphere, automatic drills not counted"); return end
@@ -594,10 +613,18 @@ local function scan(pcs, day)
   -- буфер первым аргументом — та же форма, что в KMM_Stock и ContainersReference «Spatial Queries» (в игре работает у KMM_Stock)
   getGameWorld():getObjectsWithinSphere(RT.buf, pc:getPosition(), cfg.scan_radius, 0, cfg.scan_max_objects, nil)   -- 0 = itemType.BUILDING
   RT.stats.scans = RT.stats.scans + 1
-  local pf, seen = player_faction(), 0
+  local hs = {}
   for _, o in ipairs(RT.buf) do
-    local okb, b = pcall(raw_building, o)
-    local pb = okb and b and b:getProductionBuilding()
+    local okh, h = pcall(o_handle, o)
+    if okh and h then hs[#hs + 1] = h end
+  end
+  RT.buf:clear()
+  RT.scan_q = { hs = hs, i = 0, seen = 0, pf = player_faction() }
+end
+-- одно здание скана; 1 — рудная машина игрока
+scan_one = function(b, day, pf)
+    local seen = 0
+    local pb = b and b:getProductionBuilding()
     if pb then
       local tpl, tt = classify(b:getGameData())
       if tt then
@@ -626,8 +653,7 @@ local function scan(pcs, day)
         end
       end
     end
-  end
-  RT.stats.machines = seen
+    return seen
 end
 local g_scan = guarded("scan", scan)
 
@@ -655,6 +681,7 @@ local g_summary = guarded("summary", summary)
 local function reset_ready()
   RT.ready, RT.polls, RT.seen_clock, RT.seen_day = false, 0, nil, nil
   RT.char_day = {}
+  RT.scan_q = nil
 end
 
 local function player_chars()
@@ -696,10 +723,13 @@ local function tick(from_conductor)
   hook_orders()
   RT.stats.polls = RT.stats.polls + 1
   step(pcs, day)
+  RT.scan_did = false
   if not is_down("scan") then g_scan(pcs, day) end
   flush_feed(false)
   chain_report(day)
-  if RT.dirty and t - RT.t_save >= cfg.save_every_seconds then g_save(); g_summary(day) end
+  if RT.scan_did then return end   -- опрос с порцией скана: запись и сводка — в следующем
+  if RT.need_summary then RT.need_summary = nil; g_summary(day)
+  elseif RT.dirty and t - RT.t_save >= cfg.save_every_seconds then g_save(); RT.need_summary = true end
 end
 local g_tick = guarded("tick", tick)
 

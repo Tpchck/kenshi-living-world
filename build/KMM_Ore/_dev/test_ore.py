@@ -48,7 +48,7 @@ local ts = { getTotalDays = function() return DAY end }
 local gw = { getTimeStamp_inGameHours = function() return ts end }
 function gw:getObjectsWithinSphere(buf, pos, r, typ, maxn, skip)
   for _, b in ipairs(BUILDINGS) do
-    if (b.x - pos.x) ^ 2 + (b.z - pos.z) ^ 2 <= r * r then buf[#buf + 1] = { getHandle = function() return { getBuilding = function() return b end } end } end
+    if (b.x - pos.x) ^ 2 + (b.z - pos.z) ^ 2 <= r * r then buf[#buf + 1] = { getHandle = function() return { isValid = function() return true end, getBuilding = function() return b end } end } end
   end
 end
 function getGameWorld() API_CALLS = API_CALLS + 1; return gw end

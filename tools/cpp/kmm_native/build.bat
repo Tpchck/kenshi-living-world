@@ -11,7 +11,9 @@ cl /nologo /c /W3 /O2 /MD /EHsc /D_WIN32_WINNT=0x0601 /DNDEBUG /I"C:\KenshiModMa
 if errorlevel 1 exit /b 1
 cl /nologo /c /W3 /O2 /MD /EHsc /D_WIN32_WINNT=0x0601 /DNDEBUG /DBOOST_ALL_NO_LIB /DBOOST_ERROR_CODE_HEADER_ONLY /DBOOST_SYSTEM_NO_DEPRECATED /DUNICODE /D_UNICODE /I"C:\KenshiModMap\tools\cpp\compat" /I"C:\KenshiModMap\tools\cpp\deps\boost_1_60_0" /I"%KL%\Include" /I"%HERE%src" /Fo"%OUT%\salvage.obj" "%HERE%src\salvage.cpp"
 if errorlevel 1 exit /b 1
-link /nologo /DLL /MACHINE:X64 /OUT:"%OUT%\KMM_Native.dll" /IMPLIB:"%OUT%\KMM_Native.lib" /PDB:"%OUT%\KMM_Native.pdb" /OPT:REF /OPT:ICF "%OUT%\kmm_native.obj" "%OUT%\salvage.obj" "C:\KenshiModMap\tools\cpp\lib\KenshiLib.lib" "%KL%\Libraries\mygui\MyGUIEngine_x64.lib" "%KL%\Libraries\ogre\OgreMain_x64.lib" kernel32.lib user32.lib
+cl /nologo /c /W3 /O2 /MD /EHsc /D_WIN32_WINNT=0x0601 /DNDEBUG /DBOOST_ALL_NO_LIB /DBOOST_ERROR_CODE_HEADER_ONLY /DBOOST_SYSTEM_NO_DEPRECATED /DUNICODE /D_UNICODE /I"C:\KenshiModMap\tools\cpp\compat" /I"C:\KenshiModMap\tools\cpp\deps\boost_1_60_0" /I"%KL%\Include" /I"%HERE%src" /Fo"%OUT%\snapread.obj" "%HERE%src\snapread.cpp"
+if errorlevel 1 exit /b 1
+link /nologo /DLL /MACHINE:X64 /OUT:"%OUT%\KMM_Native.dll" /IMPLIB:"%OUT%\KMM_Native.lib" /PDB:"%OUT%\KMM_Native.pdb" /OPT:REF /OPT:ICF "%OUT%\kmm_native.obj" "%OUT%\salvage.obj" "%OUT%\snapread.obj" "C:\KenshiModMap\tools\cpp\lib\KenshiLib.lib" "%KL%\Libraries\mygui\MyGUIEngine_x64.lib" "%KL%\Libraries\ogre\OgreMain_x64.lib" kernel32.lib user32.lib
 if errorlevel 1 exit /b 1
 if exist "C:\KenshiModMap\build\KMM_Native" copy /y "%OUT%\KMM_Native.dll" "C:\KenshiModMap\build\KMM_Native\KMM_Native.dll" >nul
 echo BUILD OK

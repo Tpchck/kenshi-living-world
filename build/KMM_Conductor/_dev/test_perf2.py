@@ -56,10 +56,9 @@ function COUNT(c)
 end
 do   -- набор персонажей с детерминированным порядком обхода (__pairs): порядок хеша зависит от состояния Lua и ломает сравнение до/после
   local g = getGameWorld()
-  g.getCharacterUpdateList = function(...)
-    WALKS = WALKS + 1
+  g.getCharacterUpdateList = function(...)   -- обход = pairs() по набору; сам геттер (ссылка на набор движка) обходом не считается
     local list = ORDER()
-    return setmetatable({}, { __pairs = function() local i = 0; return function() i = i + 1; local c = list[i]; if c then return c, true end end end })
+    return setmetatable({}, { __pairs = function() WALKS = WALKS + 1; local i = 0; return function() i = i + 1; local c = list[i]; if c then return c, true end end end })
   end
 end
 SHARED = 0

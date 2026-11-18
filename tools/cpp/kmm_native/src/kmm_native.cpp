@@ -20,9 +20,10 @@
 #include "KenshiLua.h"
 #include "tooltip_compact.h"
 #include "salvage.h"
+#include "snapread.h"
 #include <tlhelp32.h>
 
-#define KMM_VERSION "2.5.3"
+#define KMM_VERSION "2.6.0"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -644,6 +645,36 @@ static int L_memory_lt(lua_State* L)
     catch (...) { a->pushNil(L); return 1; }
 }
 
+// ---------------------------------------------------------------- 2.6 (FPS 2026-11-18): one snapshot record per call (snapread.cpp)
+// kmm_native.snap_read(ch) -> false                      (player character, not a snapshot record)
+//                          -> x, z, dead, fid|nil, pkey  (pkey "" without platoon)
+//                          -> nil, reason                (not a character / fault)
+static volatile LONG g_snapFaults = 0;
+static int L_snap_read(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try
+    {
+        Character* ch = ArgCharacter(a, L, 1);
+        if (!ch) { a->pushNil(L); a->pushString(L, "not a character"); return 2; }
+        KmmSnapRec r;
+        if (Kmm_SnapRead(ch, &r) != 0)
+        {
+            if (InterlockedIncrement(&g_snapFaults) == 1) Log("snap_read: fault reading a character (Lua path keeps the snapshot)", true);
+            a->pushNil(L); a->pushString(L, "fault"); return 2;
+        }
+        if (r.player) { a->pushBoolean(L, 0); return 1; }
+        a->pushNumber(L, r.x);
+        a->pushNumber(L, r.z);
+        a->pushBoolean(L, r.dead);
+        if (r.has_fid) a->pushString(L, r.fid); else a->pushNil(L);
+        a->pushString(L, r.pkey);
+        return 5;
+    }
+    catch (...) { a->pushNil(L); a->pushString(L, "exception"); return 2; }
+}
+
 static int L_version(lua_State* L)
 {
     KenshiLua_ApiV1* a = Api();
@@ -945,6 +976,7 @@ static const KenshiLua_Reg g_funcs[] = {
     { "remember_lt", L_remember_lt },
     { "memory_lt", L_memory_lt },
     { "beat", L_beat },
+    { "snap_read", L_snap_read },
     { NULL, NULL }
 };
 

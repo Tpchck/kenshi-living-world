@@ -329,10 +329,14 @@ end
 local function scan_step(c)   -- обработать до scan_chunk подходящих персонажей; true - список кончился или набрано max_scan_chars
   if c.done then return true end
   local list, got = c.snap.list, 0
+  -- FPS 2026-11-18: скан идёт по кадрам, а снимок взят в первом; персонаж мог выгрузиться — указатель читается, только если
+  -- живой набор движка его ещё содержит (has(): хеш-поиск по указателю без разыменования, как в KMM_Gov.validate)
+  local set = getGameWorld():getCharacterUpdateList()
+  local has = type(set.has) == "function" and set.has or nil   -- без has() (старый KenshiLua) — прежнее поведение
   while c.i < #list do
     c.i = c.i + 1
     local r = list[c.i]
-    if not r.dead and (r.x - c.ax) ^ 2 + (r.z - c.az) ^ 2 <= c.R2 then
+    if not r.dead and (r.x - c.ax) ^ 2 + (r.z - c.az) ^ 2 <= c.R2 and (not has or has(set, r.ch)) then
       local ch = r.ch
       if town_sid_of(ch, r.town) == c.tsid and not ch:isAnimal() and not ch:isDead() then
         classify(ch, c.out)
@@ -388,7 +392,7 @@ local function craft(tsid, sc, day)
             return made
           end
         end
-        RT.crate[#RT.crate + 1] = { inv = inv, oh = owner, gd = gd_item(isid, ity), sid = isid, cat = m.cat, from = w.k }
+        RT.crate[#RT.crate + 1] = { kind = where, oh = owner, gd = gd_item(isid, ity), sid = isid, cat = m.cat, from = w.k }
         made = made + 1
         RT.stats.crafted = RT.stats.crafted + 1
         bump(tsid, "crafted")
@@ -429,6 +433,15 @@ local function mine(tsid, sc, day)
   return got
 end
 
+-- инвентарь, где лежит сделанная вещь: берётся заново через handle (ящик — здание, иначе мастер) перед каждым шагом;
+-- указатель Inventory между циклами не хранится (FPS 2026-11-18: здание могло выгрузиться, тот же класс, что SC 2026-11-15)
+local function crate_inv(c)
+  if not (c.oh and c.oh:isValid()) then return nil end
+  if c.kind == "crate" then local b = c.oh:getBuilding(); return b and b:getInventory() end
+  if c.kind == "worker" then local ch = c.oh:getCharacter(); return ch and ch:getInventory() end
+  return nil
+end
+
 -- 2) ящик → носильщик
 local function haul(tsid, sc)
   local moved = 0
@@ -444,17 +457,18 @@ local function haul(tsid, sc)
     for _, x in ipairs(sc.idle) do if not used[x.k] then carrier = x; break end end
     if not carrier then break end
     local cch = fresh(carrier.hd)
-    local it = (cch and not (c.oh and not c.oh:isValid())) and c.inv:getItem(c.gd) or nil
+    local cinv = cch and crate_inv(c)
+    local it = cinv and cinv:getItem(c.gd) or nil
     if not cch then used[carrier.k] = true                                        -- носильщик ушёл/мир сменился: следующий
     elseif not it then table.remove(RT.crate, i)                                 -- предмет уже забрали (игрок/торговец) или ящика нет
     else
-      local got = c.inv:removeItemDontDestroy_returnsItem(it, 1, true)
+      local got = cinv:removeItemDontDestroy_returnsItem(it, 1, true)
       if not got then error("removeItemDontDestroy_returnsItem nil") end
       -- addItem(item, n, dropOnFail, destroyOnFail): destroyOnFail = false. Вылет 2026-11-17 23:49 (heap corruption): полный
       -- инвентарь уничтожал вещь, а код возвращал уничтоженную вещь в ящик/носильщику -> «Item already has destroy reason»
       -- в kenshi_info.log, через минуту движок освобождал память вещи, лежащей в инвентаре.
       if not cch:getInventory():addItem(got, 1, false, false) then   -- 2026-11-15 игра: носильщик полон — вернуть в ящик, взять следующего
-        c.inv:addItem(got, 1, true, false)   -- назад в ящик; не влезло и туда — на землю у ящика, не в пустоту
+        cinv:addItem(got, 1, true, false)   -- назад в ящик; не влезло и туда — на землю у ящика, не в пустоту
         used[carrier.k] = true
         RT.stats.haul_full = (RT.stats.haul_full or 0) + 1
       else
@@ -571,7 +585,7 @@ function U3.key(b, sid)   -- шаблон + позиция: ключ переж�
   local x, z = xz(b:getPosition())
   return string.format("%s@%d,%d", sid, math.floor((x or 0) / 4 + 0.5), math.floor((z or 0) / 4 + 0.5))
 end
-function U3.collect(tsid, anchor)   -- загруженные производства города рядом с игроком (не игрока, не шахты KMM_Ore)
+function U3.collect(tsid, anchor, handles)   -- загруженные производства города рядом с игроком (не игрока, не шахты KMM_Ore); handles: только handle
   local gw = rawget(_G, "lektor") and getGameWorld()
   local okm, fn = false, nil
   if gw then okm, fn = pcall(function() return gw.getObjectsWithinSphere end) end
@@ -595,7 +609,8 @@ function U3.collect(tsid, anchor)   -- загруженные производс
         local sid = gd and gd.stringID
         local cat = sid and U3.cat(b, sid)
         if cat and town_sid_of(b, b:getTown()) == tsid then
-          out[#out + 1] = { b = b, pb = pb, sid = sid, cat = cat, key = U3.key(b, sid) }
+          if handles then out[#out + 1] = { h = b:getHandle(), sid = sid, cat = cat, key = U3.key(b, sid) }
+          else out[#out + 1] = { b = b, pb = pb, sid = sid, cat = cat, key = U3.key(b, sid) } end
         end
       end
     end
@@ -695,6 +710,26 @@ function U3.unwind(tsid, anchor, reason)   -- famine_enabled = false: верну
     end
   end
 end
+-- FPS 2026-11-18: сбор (сфера + разбор зданий) — своя стадия цикла, кадром раньше; здания между кадрами — handle,
+-- в кадре прохода берутся заново (isValid). Пик стадии голода делится на два кадра.
+function U3.prep(tsid, anchor)
+  RT.u3_pre = nil
+  if not anchor or not cfg.famine_enabled then return end
+  local list = U3.collect(tsid, anchor, true)
+  if list then RT.u3_pre = { tsid = tsid, list = list } end
+end
+function U3.take_pre(tsid)
+  local P = RT.u3_pre
+  RT.u3_pre = nil
+  if not (P and P.tsid == tsid) then return nil end
+  local out = {}
+  for _, e in ipairs(P.list) do
+    local b = e.h:isValid() and e.h:getBuilding()
+    local pb = b and b:getProductionBuilding()
+    if pb then e.b, e.pb, e.h = b, pb, nil; out[#out + 1] = e end
+  end
+  return out
+end
 function U3.pass(tsid, anchor, day)
   if not anchor then return end
   if not cfg.famine_enabled then U3.unwind(tsid, anchor, "config_off"); return end
@@ -704,7 +739,7 @@ function U3.pass(tsid, anchor, day)
     U3.pop_noted = true
     U3.log("pop lever: none in Lua (TownBase::ResidentData has no bound fields); population acts via town_mood work limits")
   end
-  local list = U3.collect(tsid, anchor)
+  local list = U3.take_pre(tsid) or U3.collect(tsid, anchor)
   if not list then return end
   local store, persist = U3.store(tsid)
   RT.u3.passes, RT.u3.seen = RT.u3.passes + 1, #list
@@ -769,14 +804,15 @@ function U3.pass(tsid, anchor, day)
   end
 end
 local g_famine = guarded("famine", U3.pass)
+local g_famine_prep = guarded("famine", U3.prep)
 local famine_find   -- = g_find (объявлен ниже)
-local function famine_stage(day)   -- опорный персонаж — свежий (ревью M6: Character* через тики не держим — сейв мог смениться)
+local function famine_stage(day, prep)   -- опорный персонаж — свежий (ревью M6: Character* через тики не держим — сейв мог смениться)
   if off("famine") or U3.unavail or not rawget(_G, "lektor") then return end   -- без контейнеров U3 недоступен: и опроса нет
   local pcs = player_chars()
   if not pcs or #pcs == 0 then RT.stage = nil; return end
   local ft = famine_find and famine_find(pcs)
   if not (ft and ft[1] == RT.town) then return end
-  g_famine(RT.town, ft[2], day)
+  if prep then g_famine_prep(RT.town, ft[2]) else g_famine(RT.town, ft[2], day) end
   if off("famine") then   -- самоотключение: всё изъятое вернуть сразу
     pcall(U3.restore_all, "disabled")
     U3.log("off: famine paused or disabled (reason in debug.log, KMM_Gov health KMM_Town.famine)")
@@ -795,7 +831,7 @@ local function leave_town(walked)   -- walked: игрок ушёл из горо
   if next(RT.fh) then
     if walked and not off("famine") then pcall(U3.restore_all, "leave") else RT.fh = {} end
   end
-  RT.town, RT.crate, RT.jobs, RT.stage, RT.sc = nil, {}, {}, nil, nil
+  RT.town, RT.crate, RT.jobs, RT.stage, RT.sc, RT.u3_pre = nil, {}, {}, nil, nil, nil
   RT.mine_day = {}
 end
 
@@ -832,7 +868,7 @@ local STAGES = {
       end
     end
   end,
-  function(day) g_mine(RT.town, RT.sc.out, day) end,   -- ORE4: шахтёры города → жила города
+  function(day) g_mine(RT.town, RT.sc.out, day); famine_stage(day, true) end,   -- ORE4: шахтёры → жила; U3: сбор построек (handle) в лёгком кадре
   function(day) g_deliver(RT.town, RT.sc.out) end,
   function(day) g_craft(RT.town, RT.sc.out, day) end,
   function(day) g_haul(RT.town, RT.sc.out) end,

@@ -563,12 +563,17 @@ local function native_refresh(ch)
   return done
 end
 
+-- FPS 2026-11-18: один торговец за квант; остаток прохода (max_traders_per_pass, общий бюджет max_ops_per_pass) —
+-- следующим тактом (pump ставит traders в очередь снова). Пик кадра — одно пополнение, а не два.
 local function traders(S, pcs, day)
-  if not (cfg.traders and cfg.materialize and ITEMS) then return end
-  local budget, n = cfg.max_ops_per_pass, 0
+  if not (cfg.traders and cfg.materialize and ITEMS) then RT.tr_pass = nil; return end
+  local P = RT.tr_pass or { left = cfg.max_traders_per_pass, budget = cfg.max_ops_per_pass }
+  RT.tr_pass = nil
+  local budget, n = P.budget, 0
   local list, R = nearby_npcs(pcs[1], cfg.scan_radius)
   for _, ch in ipairs(list) do
-    if n >= cfg.max_traders_per_pass or budget <= 0 then break end
+    if n >= P.left or budget <= 0 then break end
+    if n >= 1 then RT.tr_pass = { left = P.left - n, budget = budget }; break end   -- ещё кандидат: следующим квантом
     if npc_trader(ch, R) and npc_alive(ch, R) then
       -- тест 2026-11-13: getIsTrader истинно у всех членов торгового отряда (охрана каравана) -> ~30 пополнений за 1.5 мин в Mongrel.
       -- Ключ - отряд: пополняется один персонаж отряда в revisit_days (первый встреченный), охрана товар не таскает.
@@ -660,6 +665,7 @@ local function sale_check(S, pcs, obj, key, tsid, fid, pf)
     end
   end
 end
+-- FPS 2026-11-18: продажи — два кванта в разных кадрах: лавки-здания (sales) и торговцы-NPC по снимку (sales_npc)
 local function sales(S, pcs, day)
   if not (cfg.player_sales and ITEMS) then return end
   local pf = (ccfg() or {}).player_faction
@@ -681,6 +687,12 @@ local function sales(S, pcs, day)
       end
     end
   end
+  RT.sales_npc = true   -- торговцы-NPC — следующим квантом (pump ставит sales_npc в очередь)
+end
+local function sales_npc(S, pcs, day)
+  if not (cfg.player_sales and ITEMS) then RT.rebase_town = {}; return end
+  local pf = (ccfg() or {}).player_faction
+  local seen = {}
   local list, R = nearby_npcs(pcs[1], cfg.sale_radius + 10)
   for _, ch in ipairs(list) do
     if npc_trader(ch, R) and npc_alive(ch, R) then
@@ -692,6 +704,7 @@ local function sales(S, pcs, day)
   RT.rebase_town = {}
 end
 local g_sales = guarded("player_sales", sales)
+local g_sales_npc = guarded("player_sales", sales_npc)
 
 local function is_relic(it)
   local gd = it:getGameData()
@@ -725,7 +738,8 @@ local function reset_ready() RT.ready, RT.polls, RT.seen_clock, RT.seen_day = fa
 -- TRADE: тяжёлые проходы ставятся в очередь и исполняются по одному за вызов (кванты по кадрам), чтобы один вызов тика не складывал
 -- model + scan + traders + sales + buy и не выбивал бюджет Gov. Порядок: недосчитанный день склада, затем очередь.
 local JOBS = { scan = function(S, pcs, day) g_scan(S, pcs, day) end, traders = function(S, pcs, day) g_traders(S, pcs, day) end,
-               sales = function(S, pcs, day) g_sales(S, pcs, day) end, relic = function(S, pcs, day) g_relic(S, pcs, day) end }
+               sales = function(S, pcs, day) g_sales(S, pcs, day) end, relic = function(S, pcs, day) g_relic(S, pcs, day) end,
+               sales_npc = function(S, pcs, day) g_sales_npc(S, pcs, day) end }
 local function push_job(nm) for _, x in ipairs(RT.jobs) do if x == nm then return end end; RT.jobs[#RT.jobs + 1] = nm end
 -- S5: проходы по NPC (traders/sales/buy) берут общий снимок Gov; в игре он живёт один кадр, и проход в своём кадре = своя перестройка.
 -- Поэтому они ждут первого кадра общего такта floor(os.clock() / SNAP_BEAT) (тот же такт у Traces/Self) и идут в нём все вместе:
@@ -741,7 +755,9 @@ local function stamp_mode()   -- true: есть метка кадра getTimeSta
   STAMP = (ok and type(v) == "number") or nil
   return STAMP == true
 end
-local NPC_JOB = { traders = true, sales = true, buy = true }
+-- FPS 2026-11-18: проходы по NPC по-прежнему вместе в первом кадре такта (общий снимок и одна проверка has() на кадр),
+-- но легче: торговец — один за такт (traders ставит себя в очередь снова), лавки-здания (sales) — отдельным кадром вне такта.
+local NPC_JOB = { traders = true, sales_npc = true, buy = true }
 local function pump(bf)   -- true, если квант выполнен; bf — первый кадр такта снимка
   if RT.dctx then
     if off("model") or RT.S ~= (conductor() and conductor().state()) then RT.dctx = nil
@@ -763,6 +779,14 @@ local function pump(bf)   -- true, если квант выполнен; bf — 
   local day = game_day()
   if not (S and S.stock and S.stock.towns and pcs and #pcs > 0 and day) then return false end
   for _, nm in ipairs(pick) do JOBS[nm](S, pcs, day) end
+  if RT.tr_pass then   -- проход торговцев не закончен: следующий торговец — в следующем такте (офлайн — следующим квантом)
+    push_job("traders")
+    if not stamp_mode() then table.insert(RT.jobs, 1, table.remove(RT.jobs)) end
+  end
+  if RT.sales_npc then   -- лавки обработаны: торговцы-NPC — в ближайшем окне такта (общий снимок), офлайн — следующим квантом
+    RT.sales_npc = nil; push_job("sales_npc")
+    if not stamp_mode() then table.insert(RT.jobs, 1, table.remove(RT.jobs)) end
+  end
   return true
 end
 

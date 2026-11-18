@@ -154,6 +154,15 @@ setmetatable(M, { __index = function(_, k)
   return nil
 end })
 
+-- v2.6 (FPS 2026-11-18): запись снимка KMM_Gov одним вызовом плагина -> функция snap_read или nil (старая DLL, модуля нет,
+-- адаптер выключен). snap_read(ch) -> false (персонаж игрока) | x, z, dead, fid|nil, pkey | nil, reason
+function M.snap_reader()
+  if state.dead then return nil end
+  local m = try_load()
+  local f = m and m.snap_read
+  return type(f) == "function" and f or nil
+end
+
 _G.KMM_Native = M
 rawset(_G, "KMM_Native", M)
 
