@@ -136,6 +136,23 @@ local g7 = trunc_gd(); g7.store[KEY .. ".idx"] = "p1;n=2;len=8000;tok=" .. tok5
 LOGS = {}
 load(nil, g7)
 check(logged("world state loaded via file:SlotA") and #KMM_Conductor.state().events == n5, "own file accepted by tag")
+-- 8) сейв до SAVE-PARTS (ключ целиком, читается обрезанным до 4095 байт): файл берётся, только если начинается с этих байт
+local function rd(p) local f = io.open(p, "r"); local s = f and f:read("*a"); if f then f:close() end; return s end
+local function wr(p, s) local f = io.open(p, "w"); f:write(s); f:close() end
+local full = rd(TMP .. "/SlotA.kmmstate")
+check(full and #full > 4095, "state longer than a 4095-byte read: " .. tostring(full and #full))
+local g8 = trunc_gd(); g8.store[KEY] = full
+LOGS = {}
+load(nil, g8)
+check(logged("world state loaded via file:SlotA (prefix ok)"), "old save: own file accepted by prefix: " .. tostring(logged("world state")))
+local other = full:gsub("^{", '{["zz"]=1,', 1)
+wr(TMP .. "/SlotA.kmmstate", other); wr(TMP .. "/last.kmmstate", other)
+LOGS = {}
+load(nil, g8)
+check(logged("does not match this save (prefix)") and logged("no v1 state"), "old save: file of another save rejected")
+PARTY = { "Beep", "Ruka", "Hamut" }
+DAY = 22; tick()
+check(logged("last.kmmstate: does not match this save (prefix)"), "old save: last.kmmstate of another save rejected")
 os.clock = real_clock
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 """, "test")

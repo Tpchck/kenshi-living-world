@@ -495,6 +495,13 @@ function KC.PST.sget(gd, key)
   if ok and type(v) == "string" then return v end
   return nil
 end
+-- Сейв до SAVE-PARTS (метки нет): ключ целиком читается обрезанным до 4095 байт — это начало состояния того же сейва.
+-- Файл (и last.kmmstate) принимается, только если начинается с этих байт (проверено на сейвах 17.11: начало различает
+-- Horus 3/4/5 и autosave1, файлы другой партии не совпадают ни с одним сейвом кампании).
+function KC.PST.prefix_ok(fs)
+  local pre = KC.PST.want_prefix
+  return not pre or (type(fs) == "string" and fs:sub(1, #pre) == pre)
+end
 function KC.PST.parse_idx(s)
   if type(s) ~= "string" then return nil end
   local n, len, tok = s:match("^p1;n=(%d+);len=(%d+);tok=([%w%-]*)$")
@@ -576,6 +583,7 @@ function KC.PST.adopt_last(day)
   local v = fs and KC.deserialize(fs) or nil
   if not (v and v.version == KC.VERSION) then KC.log("last.kmmstate: none or old version — keeping new world state"); return end
   if KC.PST.want_tok and v.tok ~= KC.PST.want_tok then KC.log("last.kmmstate: other save (tag " .. tostring(v.tok) .. ") — keeping new world state"); return end
+  if not KC.PST.prefix_ok(fs) then KC.log("last.kmmstate: does not match this save (prefix) — keeping new world state"); return end
   if not KC.PST.fp_match(v.fp, fp) then KC.log("last.kmmstate: other playthrough (" .. table.concat(v.fp or {}, ",") .. ") — keeping new world state"); return end
   if day and (v.last_day or -1) > day + 0.5 then KC.log(string.format("last.kmmstate is from the future (day %.1f > %.1f) — keeping new world state", v.last_day or -1, day)); return end
   KC.S = v; KC.ensure_slots(KC.S)
@@ -612,6 +620,7 @@ function KC.PST.on_load(_, gameData)
   local v, how
   local sp, I, pwhy = KC.PST.parts_get(gameData)
   KC.PST.want_tok = I and I.tok ~= "" and I.tok or nil
+  KC.PST.want_prefix = nil
   if sp then
     v = KC.deserialize(sp)
     how = string.format("index (%d parts)", I.n)
@@ -620,6 +629,7 @@ function KC.PST.on_load(_, gameData)
     local s, h = KC.PST.sdata_get(gameData, KC.STATE_KEY)
     v = s and KC.deserialize(s) or nil
     how = v and "whole key (" .. tostring(h) .. ")" or nil
+    if not v and not KC.PST.want_tok and type(s) == "string" and #s > 0 then KC.PST.want_prefix = s end
     if not v then
       local diag = "parts: " .. tostring(pwhy) .. "; key: " .. tostring(h)
       for _, id in ipairs(KC.PST.save_ids()) do
@@ -627,7 +637,13 @@ function KC.PST.on_load(_, gameData)
         local fv = fs and KC.deserialize(fs) or nil
         if fv and KC.PST.want_tok and fv.tok ~= KC.PST.want_tok then
           KC.log("state file " .. id .. " belongs to another save (tag " .. tostring(fv.tok) .. "), skipped")
-        elseif fv then v = fv; how = "file:" .. id; break end
+        elseif fv and not KC.PST.prefix_ok(fs) then
+          KC.log("state file " .. id .. " does not match this save (prefix), skipped")
+        elseif fv then
+          v = fv
+          how = "file:" .. id .. (KC.PST.want_tok and " (tag ok)" or KC.PST.want_prefix and " (prefix ok)" or " (file accepted without check)")
+          break
+        end
       end
       if not v then how = "none (" .. diag .. ")" end
     end
