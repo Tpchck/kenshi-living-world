@@ -8,6 +8,8 @@ runs synergy.apply on a KMM_Fix stream with a scratch copy of rules/synergy_sids
   CHARACTER faction importance raised from 0/unset, DIALOGUE_PACKAGE dialogs outside the packages diplo extends);
   caps hold; switches turn parts off; two runs give identical bytes; a different ranking (another world seed) keeps every
   registered record with its sid and name; the special leader is the victim's own successor.
+  Wave 2: recognition dialogues carry the vanilla memory conditions and sit only in gang leader packages; every hunt campaign
+  aims at characters, uses its own faction's squads, is gated by a "player enemy" state of that faction and is listed by it.
 python -I -X utf8 tools/streams/test_synergy.py  -> OK, exit code 1 on failure."""
 import copy
 import json
@@ -107,7 +109,8 @@ def checks():
     check(all(i > synergy.REG_BASE and it.sid.endswith("-KMM_Fix.mod") for i, it in zip(ids, new)), "new sids outside the registry range")
     check(len(set(ids)) == len(ids), "duplicate sids")
 
-    wes = [it for it in new if it.type_name == "WORLD_EVENT_STATE"]
+    wes = [it for it in new if it.type_name == "WORLD_EVENT_STATE" and "NPC is NOT" in it.refs]
+    hunt_wes = {it.sid: it for it in new if it.type_name == "WORLD_EVENT_STATE" and "NPC is NOT" not in it.refs}
     camps = [it for it in new if it.type_name == "FACTION_CAMPAIGN"]
     revenge = [c for c in camps if c.name.startswith("KMM revenge: ")]
     ladder = [c for c in camps if c.name.startswith("KMM revenge ladder: ")]
@@ -183,7 +186,7 @@ def checks():
                               and r.target not in relic_rs for r in bp), f"{it.sid} blueprint loot")
         elif it.type_name == "DIALOGUE_PACKAGE":
             check(not it.values and set(it.refs) == {"dialogs"} and it.sid not in diplo_pk, f"{it.sid} package delta")
-            n = len(it.refs["dialogs"])
+            n = len([r for r in it.refs["dialogs"] if (items.get(r.target).name or "").startswith("KMM react")])
             check(n <= R["reactions"]["max_dialogs_per_package"], f"{it.sid} package cap")
         elif it.type_name == "VENDOR_LIST":
             check(not it.values and set(it.refs) == {"items"} and (old_it.name or "").lower().startswith("wanted posters")
@@ -203,6 +206,34 @@ def checks():
               and (d.refs.get("my faction") or d.sid not in attached)
               and d.values.get("monologue") is True and d.refs.get("lines") and d.refs.get("conditions"), f"{d.name!r} gating")
 
+    # wave 2: recognition and hunts
+    recog = [i for i in new if i.type_name == "DIALOGUE" and i.name.startswith("KMM recognition")]
+    check(len(recog) == 4, f"recognition dialogues: {len(recog)}")
+    for d in recog:
+        cn = {(items[r.target].values.get("condition name"), items[r.target].values.get("who"), r.v0) for r in d.refs.get("conditions", [])}
+        want = (synergy.DC_MET_TARGET_BEFORE, synergy.T_ME, 1) if " met" in d.name else (synergy.DC_I_HATE_THIS_GUY, synergy.T_TARGET, 1)
+        check(want in cn and (synergy.DC_IS_PLAYER, synergy.T_TARGET, 1) in cn and d.values.get("monologue") is True and d.refs.get("lines"),
+              f"{d.name!r} conditions")
+    rec_pk = {it.sid for it in chg if it.type_name == "DIALOGUE_PACKAGE" and any(items.get(r.target) in recog for r in it.refs["dialogs"])}
+    check(rec_pk, "recognition reaches no package")
+    hunts = [c for c in camps if c.name.startswith("KMM hunt: ")]
+    check(0 < len(hunts) <= R["hunts"]["max_campaigns"], f"hunts: {len(hunts)}")
+    for c in hunts:
+        fl = listed.get(c.sid, [])
+        check(len(fl) == 1, f"{c.name!r} listed by {len(fl)} factions")
+        f = fl[0] if fl else None
+        check(c.values.get("target characters") is True and c.values.get("territorial triggers") is False and c.values.get("is hostile") is True,
+              f"{c.name!r} values")
+        sq = c.refs.get("squads to use", [])
+        check(sq and len(sq) <= R["hunts"]["max_squads"] and all(any(r.target == f for r in ctx.M[q.target].refs.get("faction", [])) for q in sq),
+              f"{c.name!r} squads not of its faction")
+        ws = c.refs.get("world state", [])
+        w = (items.get(ws[0].target) or ctx.M.get(ws[0].target)) if len(ws) == 1 else None
+        check(w is not None and ws[0].v0 == 1 and [(r.target, r.v0) for r in w.refs.get("player enemy", [])] == [(f, 1)], f"{c.name!r} gate")
+        lt = c.refs.get("loss trigger", [])
+        check(len(lt) == 1 and lt[0].target == c.sid, f"{c.name!r} repeat")
+    check(all(any(c.refs["world state"][0].target == w for c in hunts) for w in hunt_wes), "orphan hunt state")
+
     # another world seed ranks the bosses differently: the registry keeps every record of the first build
     other = copy.deepcopy(R)
     other["revenge"]["max_per_faction"] = 1
@@ -216,8 +247,10 @@ def checks():
     off = copy.deepcopy(R)
     off["revenge"]["enabled"] = False
     _, m = run(ctx, off)
-    check(not [i for i in m.items if i.type_name in ("WORLD_EVENT_STATE", "FACTION_CAMPAIGN")], "revenge off still creates states/campaigns")
-    check(not [i for i in m.items if i.type_name == "DIALOGUE_PACKAGE"], "revenge off still extends packages")
+    check(not [i for i in m.items if (i.type_name == "WORLD_EVENT_STATE" and "NPC is NOT" in i.refs) or (i.name or "").startswith("KMM revenge")],
+          "revenge off still creates states/campaigns")
+    react = lambda mm: [i for i in mm.items if i.type_name == "DIALOGUE" and (i.name or "").startswith("KMM react")]   # noqa: E731
+    check(not react(m), "revenge off still writes reactions")
     off = copy.deepcopy(R)
     off["importance"]["enabled"] = False
     _, m = run(ctx, off)
@@ -225,7 +258,15 @@ def checks():
     off = copy.deepcopy(R)
     off["reactions"]["enabled"] = False
     _, m = run(ctx, off)
-    check(not [i for i in m.items if i.type_name == "DIALOGUE_PACKAGE" or (i.name or "").startswith("KMM react ")], "reactions off still creates dialogues")
+    check(not react(m), "reactions off still creates dialogues")
+    off = copy.deepcopy(R)
+    off["recognition"]["enabled"] = False
+    _, m = run(ctx, off)
+    check(not [i for i in m.items if (i.name or "").startswith("KMM recognition")], "recognition off still creates dialogues")
+    off = copy.deepcopy(R)
+    off["hunts"]["enabled"] = False
+    _, m = run(ctx, off)
+    check(not [i for i in m.items if (i.name or "").startswith("KMM hunt")], "hunts off still creates campaigns")
     off = copy.deepcopy(R)
     off["ladder"]["enabled"] = False
     _, m = run(ctx, off)
@@ -246,7 +287,8 @@ def checks():
     if FAILS:
         print(f"test_synergy: {len(FAILS)} failures")
         return 1
-    print(f"test_synergy: OK ({len(wes)} states, {len(revenge)} revenge, {len(ladder)} ladder, {len(chg)} changed records)")
+    print(f"test_synergy: OK ({len(wes)} states, {len(revenge)} revenge, {len(ladder)} ladder, {len(hunts)} hunts, "
+          f"{len(rec_pk)} recognition packages, {len(chg)} changed records)")
     return 0
 
 

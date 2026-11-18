@@ -127,7 +127,11 @@ function M.hbad(t, f, key, what, err)
   local p = M.hdown(t, f, key, err)
   M.log(what .. (p and (" failed, retry in " .. p .. " s: ") or " disabled until restart: ") .. tostring(err))
 end
-function M.dn() return M.hlive(M, "off", "KMM_Outlaws.module") end
+function M.dn()   -- выключен конфигом (KMM_Gov.off, runtime_off) -> молчит и хук преступлений, не только тик
+  local GV = rawget(_G, "KMM_Gov")
+  if GV and GV.off and GV.off("outlaws") then return true end
+  return M.hlive(M, "off", "KMM_Outlaws.module")
+end
 function M.fail(where, err)
   local p = M.hdown(M, "off", "KMM_Outlaws.module", err)
   M.log(p and ("failed in " .. where .. ", retry in " .. p .. " s: " .. tostring(err)) or ("disabled until restart in " .. where .. ": " .. tostring(err)))

@@ -1100,7 +1100,11 @@
    "rumors": true,
    "herds": true,
    "fates": true,
-   "veterans": true
+   "veterans": true,
+   "nemesis": true,
+   "outlaws": true,
+   "recruitrace": true,
+   "elite": true
   }
  },
  "player_faction": "204-gamedata.base",

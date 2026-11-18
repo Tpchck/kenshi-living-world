@@ -17,7 +17,16 @@ reactions; стада и хищники — биомные спавны модо
 KMM_Veterans теперь проверяет runtime_off (раньше обходил KMM_Gov).
 Условие перехода к удалению: в сессии нет «Destroy Error», нет ошибок KMM в health; логи town/ore/rumors/herds/fates/
 veterans не пополняются. Признак ветеранов: отряд «KMM … Veterans» в баре города (сейв, kmod.py).
-Голод построек Town (U3) больше не держится: ванильный подвоз сам возвращает производство.
+Голод построек Town (U3): во всех state-файлах изъято 0 — возвращать нечего. Сессия владельца идёт с 18.11 ~13:30.
+
+## Волна 2 — данные собраны, НЕ установлено (ставить после «чисто» по волне 1, при закрытой игре)
+Сейвы: память отрядов (PLATOON tags/taglong, маска 1<<LT) несёт LT 128/256 только между NPC; ни одна из 90 записей об
+отряде игрока LT-бита не имеет → узнавание на DC_MET_TARGET_BEFORE и DC_I_HATE_THIS_GUY. Рост на сильных — xp_curve с 15.11.
+synergy: recognition — 4 монолога «KMM recognition met/hate» в 58 пакетах лидеров 45 банд (только пакеты, которыми говорят
+одни банды; без найма/торговцев); hunts — 38 кампаний «KMM hunt: <банда>» (цель персонажи, свои отряды, условие «player
+enemy» банды, повтор через loss trigger, шанс 0.03/день) для банд без своей кампании на персонажей.
+runtime_off в rules/features.json уже + nemesis, outlaws, recruitrace, elite (уйдёт той же установкой); хук преступлений
+Outlaws теперь тоже слушает runtime_off. verify_all: 109 тестов OK; «живые logs» красный, пока игра запущена.
 
 ## Состояние мира в сейве (волна 0)
 Состояние пишется частями по 4000 байт + индекс с меткой сейва; запасной файл — только под именем записываемого сейва,
@@ -25,22 +34,13 @@ veterans не пополняются. Признак ветеранов: отр�
 сейвов (прежние — backup/state_20261118/). Признак: KenshiLua.log «world state loaded via index (N parts)» или
 «via file:<имя> (prefix ok)», без «deserialize failed».
 
-## FPS 18.11
-Бюджет кадра KMM_Gov 2 мс; GC LuaJIT порциями; нативный снимок KMM_Native.snap_read с самопроверкой; Stock: продажи
-и торговцы по тактам. Признаки (debug.log): `native snapshot reader on`, summary `def N, native N/M`, нет `native off`.
-
-## Вылет 17.11 23:49 — heap corruption (исправлено)
-KMM_Town переносил вещь с destroyOnFail=true. Признак: в kenshi_info.log нет «Destroy Error». Town теперь выключен.
-
 ## Включено (в игре не проверено) — признаки
 | механика | признак |
 |---|---|
 | Волна 1 runtime_off | health без ошибок KMM; town.log, ore.log, veterans.log не растут |
 | Ветераны данными | отряд «KMM … Veterans» в баре города (сейв) |
-| Состояние частями | KenshiLua.log `world state loaded via index (N parts)` |
-| FPS: бюджет кадра, нативный снимок | debug.log summary `def N`, `native N/M` |
+| FPS: бюджет кадра 2 мс, нативный снимок | debug.log `native snapshot reader on`, summary `def N, native N/M`, нет `native off` |
 | Сапоги на протезах | debug.log `[KMM_Limbs] boots slot unlocked` |
-| Склад: полки из излишка | stock.log `U3 town=Heng`; tempo.log нет `npc starved in Heng` |
 
 ## Слои
 | слой | статус |
@@ -48,9 +48,10 @@ KMM_Town переносил вещь с destroyOnFail=true. Признак: в k
 | Сборка, плагин, атмосфера, Formations, заслонка загрузки | подтверждено |
 | Состояние мира в сейве | чтение исправлено 18.11 — не проверено |
 | Ловушка вылета KMM_Native | сработала 17.11 23:49 (logs/crash.txt) |
-| Outlaws, Deeds, Stock/цены, хроника, пленники, свидетели | признаки в логе 17.11 |
+| Deeds, Stock/цены, хроника, пленники, свидетели | признаки в логе 17.11 |
 | Town, Ore, Rumors, Herds, Fates, Veterans | runtime_off 18.11 (волна 1), удаление после сессии |
-| Diplo, Self, Elite, Tempo, Siege, RelicRace, WANTED, Nemesis, RecruitRace | установлено |
+| Nemesis, Outlaws, RecruitRace, Elite | установлено; runtime_off волны 2 в репозитории, ждёт установки |
+| Diplo, Self, Tempo, Siege, RelicRace, WANTED | установлено |
 | Снимок порциями, KMM_Limbs, FPS 18.11 | установлено, не проверено |
 
 ## Открыто

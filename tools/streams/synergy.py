@@ -16,10 +16,18 @@ what vanilla already uses.
               as Dust King, Esata, Tinfist: 50 of the 54 vanilla boss blueprints are blueprint-only); only armour/weapon unlocks,
               never one another character already carries (the Queen's Black Carapace stays hers), never one that unlocks a
               RELIC-tier model (relics stay world-only).
+  recognition (wave 2, 2026-11-18) gang leaders know the player again: monologues on seeing the player gated by the vanilla
+              memory conditions DC_MET_TARGET_BEFORE (me, as the vanilla bandit "You again!") and DC_I_HATE_THIS_GUY (target),
+              added to the leader packages of hostile gangs (squad "dialog leader", the leader's own "dialogue package").
+              The engine sets no long-term LT_* tag toward the player in the 17.11 saves (0 of 90 squad memories of the
+              player carry one; NPC-to-NPC memories do), so DC_HAS_TAG is not used.
+  hunts       (wave 2) a hostile gang without any campaign aimed at characters gets one in the format of the Oni mod's
+              "oni squad hunts player": target characters, not territorial, its own squads, gated by the vanilla
+              "player enemy" world state of that gang (an existing one is reused), repeats through its own loss trigger.
   posters     a boss with a bounty and no "WANTED:" poster gets one in the vanilla format (race, gender, who he leads, where he is
               seen, REWARD: c.N), put into the poster vendor list of a paying faction (bars and police stations sell them) and onto
               the poster boards; names that are not plain English are skipped.
-The only existing records touched: FACTION "campaigns" (add), CHARACTER "faction importance" (raise) and "blueprints" (add to
+The only existing records touched: FACTION "campaigns" (add; revenge and hunts), CHARACTER "faction importance" (raise) and "blueprints" (add to
 bosses that have none), DIALOGUE_PACKAGE "dialogs" (add), VENDOR_LIST "items" and BUILDING "limit inventory" (posters, add).
 Deterministic: sorted iteration, no random. Stable across builds: the fix stream sees atlas output, which the per-build world seed
 changes (relations, garrisons), so every created record takes its sid from rules/synergy_sids.json and a chosen victim stays chosen
@@ -40,6 +48,7 @@ MARK = "KMM synergy"
 EV_SEE_NEUTRAL, EV_SEE_ENEMY_PLAYER = 3, 66
 T_ME, T_TARGET = 0, 1
 DC_TARGET_IN_TALKING_RANGE, DC_IS_PLAYER, CE_EQUALS = 16, 36, 0
+DC_MET_TARGET_BEFORE, DC_I_HATE_THIS_GUY = 20, 53
 COPY_REFS = ("inherits from", "squads to use", "pt1 AI leader", "pt1 AI others", "pt2 AI leader", "pt2 AI others",
              "retreat AI leader", "retreat AI others", "victory AI leader", "victory AI others")
 SKIP_VALUES = ("display name", "repetition limit")
@@ -290,9 +299,19 @@ def apply(ctx, s):
             s.report["syn_importance_raised"] += 1
 
     # --- part 4: reactions ------------------------------------------------------------------------------------------------
+    acts = {}   # DIALOG_ACTION per (condition, who), shared by every part that writes dialogue conditions
     ra = R["reactions"]
     if ra.get("enabled") and wes_of:
-        _reactions(ctx, s, R, ra, fac_of, wes_of, fac_squads, rank, reg)
+        _reactions(ctx, s, R, ra, fac_of, wes_of, fac_squads, rank, reg, acts)
+
+    # --- parts 7-8 (wave 2): gang recognition and hunts --------------------------------------------------------------------
+    rc, hu = R.get("recognition", {}), R.get("hunts", {})
+    if rc.get("enabled") or hu.get("enabled"):
+        gangs = _gangs(ctx, s, R, fac_squads, pf)
+        if rc.get("enabled"):
+            _recognition(ctx, s, rc, gangs, reg, acts)
+        if hu.get("enabled"):
+            _hunts(ctx, s, hu, gangs, reg)
 
     # --- part 5: loot -----------------------------------------------------------------------------------------------------
     lo = R.get("loot", {})
@@ -530,8 +549,8 @@ def _special_leader(M, c):
     return None, "none"
 
 
-def _announce(s, reg, victim, texts, name):
-    d = s.new("DIALOGUE", f"KMM revenge announce: {name}", sid=reg.sid("ann:" + victim), values={
+def _announce(s, reg, victim, texts, name, title="KMM revenge announce"):
+    d = s.new("DIALOGUE", f"{title}: {name}", sid=reg.sid("ann:" + victim), values={
         "for enemies": True, "locked": False, "monologue": True, "one at a time": True, "chance permanent": F32(100.0),
         "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0, "target is type": 0, "tag": "KMM_Synergy"})
     ln = s.new("DIALOGUE_LINE", "DIALOGUE_LINE", sid=reg.sid("annline:" + victim), values=dict(
@@ -541,19 +560,177 @@ def _announce(s, reg, victim, texts, name):
     return d
 
 
-def _reactions(ctx, s, R, ra, fac_of, wes_of, fac_squads, rank, reg):
-    M = ctx.M
+def _taken_packages():
+    """Packages another stream (diplo) already extends: synergy leaves them alone."""
     diplo = json.load(open(os.path.join(ROOT, "rules", "streams", "diplo.json"), encoding="utf-8"))
-    taken = set()   # packages another stream already extends
+    taken = set()
     for pks in diplo["world"].get("packages", {}).values():
         taken.update(pks)
-    acts = {}
+    return taken
+
+
+def _cond(s, reg, acts, d, cname, who, val):
+    if (cname, who) not in acts:
+        acts[(cname, who)] = s.new("DIALOG_ACTION", "DIALOG_ACTION", sid=reg.sid(f"act:{cname}:{who}"), values={
+            "compare by": CE_EQUALS, "condition name": cname, "tag": -1, "who": who, "stringvar": ""})
+    d.refs.setdefault("conditions", []).append(Ref(acts[(cname, who)].sid, val, 0, 0))
+
+
+def _relation(M, f, p):
+    for a, b in ((f, p), (p, f)):
+        for r in (_live(M[a].refs.get("relations", [])) if a in M else []):
+            if r.target == b:
+                return r.v0
+    return None
+
+
+def _gangs(ctx, s, R, fac_squads, pf):
+    """Hostile gangs: faction -> {"squads": [squad sid with a leader], "packages": [leader packages], "rel": relation}.
+    A gang is a faction the world spawns at least min_squads squads of, at relation_max or worse to the player faction, whose
+    leaders exist; its packages are the leader packages outside the ones diplo extends and said by gangs only."""
+    M = ctx.M
+    G = R["gangs"]
+    pfac = G["player_faction"]
+    skip = re.compile(G.get("skip_name_rx") or "$^", re.I)
+    pskip = re.compile(G.get("skip_package_rx") or "$^", re.I)   # hire/recruit/trader packages: not the voice of a gang on the road
+    taken = _taken_packages()
+    out = {}
+    for f in sorted(fac_squads, key=_numkey):
+        if f in pf or f == pfac or f not in M or skip.search(M[f].name or ""):
+            continue
+        rel = _relation(M, f, pfac)
+        if rel is None or rel > int(G["relation_max"]) or len(fac_squads[f]) < int(G["min_squads"]):
+            continue
+        sq_ok, pk = [], set()
+        for q in sorted(fac_squads[f], key=_numkey):
+            sq = M[q]
+            lead = [M[r.target] for r in _live(sq.refs.get("leader", [])) if r.target in M and M[r.target].type_name == "CHARACTER"]
+            if not lead:
+                continue
+            sq_ok.append(q)
+            pk.update(r.target for r in _live(sq.refs.get("dialog leader", [])))
+            for c in lead:
+                pk.update(r.target for r in _live(c.refs.get("dialogue package", [])))
+        pk = sorted((p for p in pk if p in M and M[p].type_name == "DIALOGUE_PACKAGE" and ctx.in_game(p) and p not in taken), key=_numkey)
+        if not sq_ok:
+            s.report["syn_gangs_skip_leaderless"] += 1
+            continue
+        out[f] = {"squads": sq_ok, "packages": pk, "rel": rel}
+    # a package also said by anyone outside the gangs (town folk, mercenaries, drifters: "Npc CIVILIAN Basic 1", "MODRP - Merc")
+    # is not a gang voice: recognition stays out of it
+    users = collections.defaultdict(set)
+    for c in ctx.all("CHARACTER"):
+        fr = _live(c.refs.get("faction", []))
+        for r in _live(c.refs.get("dialogue package", [])):
+            users[r.target].add(fr[0].target if fr else None)
+    for sq in ctx.all("SQUAD_TEMPLATE"):
+        fr = _live(sq.refs.get("faction", []))
+        for r in _live(sq.refs.get("dialog leader", [])) + _live(sq.refs.get("dialog squad", [])):
+            users[r.target].add(fr[0].target if fr else None)
+    for f, g in out.items():
+        own = [p for p in g["packages"] if users[p] - {None} <= set(out) and not pskip.search(M[p].name or "")]
+        s.report["syn_gangs_shared_packages_skipped"] += len(g["packages"]) - len(own)
+        g["packages"] = own
+    s.report["syn_gangs"] = len(out)
+    return out
+
+
+def _recognition(ctx, s, rc, gangs, reg, acts):
+    """Gang leaders know the player again (vanilla memory conditions, see the module doc)."""
+    kinds = (("met", [(DC_MET_TARGET_BEFORE, T_ME, 1)]), ("hate", [(DC_I_HATE_THIS_GUY, T_TARGET, 1)]))
+    made = []
+    for kind, conds in kinds:
+        ln = s.new("DIALOGUE_LINE", "DIALOGUE_LINE", sid=reg.sid(f"recog:line:{kind}"), values=dict(
+            {"chance permanent": F32(100.0), "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0,
+             "speaker": T_ME, "target is type": 0}, **{f"text{i}": t for i, t in enumerate(rc[kind])}))
+        for ev in (EV_SEE_ENEMY_PLAYER, EV_SEE_NEUTRAL):
+            d = s.new("DIALOGUE", f"KMM recognition {kind}" + ("" if ev == EV_SEE_ENEMY_PLAYER else " (neutral)"),
+                      sid=reg.sid(f"recog:{kind}:{ev}"), values={
+                          "for enemies": ev == EV_SEE_ENEMY_PLAYER, "locked": False, "monologue": True, "one at a time": True,
+                          "chance permanent": F32(100.0), "chance temporary": F32(float(rc["chance"])),
+                          "repetition limit": int(rc["repetition_limit"]), "score bonus": int(rc["score_bonus"]),
+                          "target is type": 0, "tag": "KMM_Synergy"})
+            _cond(s, reg, acts, d, DC_IS_PLAYER, T_TARGET, 1)
+            _cond(s, reg, acts, d, DC_TARGET_IN_TALKING_RANGE, T_TARGET, 1)
+            for cname, who, val in conds:
+                _cond(s, reg, acts, d, cname, who, val)
+            d.refs["lines"] = [Ref(ln.sid, 0, 0, 0)]
+            made.append((d.sid, ev))
+            s.report["syn_recognition_dialogues"] += 1
+    pks = sorted({p for g in gangs.values() for p in g["packages"]}, key=_numkey)
+    for p in pks:
+        s.add_refs(p, "dialogs", [Ref(d, ev, 0, 0) for d, ev in made])
+    s.report["syn_recognition_packages"] = len(pks)
+
+
+def _hunts(ctx, s, hu, gangs, reg):
+    """A gang with no campaign aimed at characters hunts the player while it is his enemy (see the module doc)."""
+    M = ctx.M
+    tpl = sorted([c for c in ctx.all("FACTION_CAMPAIGN") if c.name == hu["template"]], key=_key)
+    if not tpl:
+        s.report["syn_hunts_template_missing"] = 1
+        return
+    tpl = tpl[0]
+    enemy_wes = {}
+    for w in sorted(ctx.all("WORLD_EVENT_STATE"), key=_key):
+        pe = _live(w.refs.get("player enemy", []))
+        if len(pe) == 1 and pe[0].v0 == 1 and {k for k, v in w.refs.items() if _live(v)} == {"player enemy"}:
+            enemy_wes.setdefault(pe[0].target, w.sid)
+
+    def aimed(f):
+        for r in _live(M[f].refs.get("campaigns", [])):
+            c = M.get(r.target)
+            if (c is not None and c.type_name == "FACTION_CAMPAIGN" and ctx.in_game(c.sid) and c.values.get("target characters")
+                    and c.values.get("is hostile", True) and not (c.name or "").startswith("KMM")):
+                return True
+        return False
+
+    chosen = [f for f in sorted(gangs, key=_numkey) if reg.has("hunt:" + f)]   # chosen in an earlier build: kept for good
+    cands = []
+    for f, g in gangs.items():
+        if f in chosen:
+            continue
+        if aimed(f):
+            s.report["syn_hunts_skip_own_campaign"] += 1
+            continue
+        if not _plain(M[f].name or ""):
+            s.report["syn_hunts_skip_name"] += 1
+            continue
+        cands.append(((g["rel"], -len(g["squads"]), _numkey(f)), f))
+    for _, f in sorted(cands):
+        if len(chosen) >= int(hu["max_campaigns"]):
+            s.report["syn_hunts_skip_cap"] += 1
+            continue
+        chosen.append(f)
+    for f in sorted(chosen, key=_numkey):
+        g = gangs[f]
+        name = _clean(M[f].name or f)
+        ws = enemy_wes.get(f)
+        if ws is None:
+            ws = s.new("WORLD_EVENT_STATE", f"Player Enemy of {name}", sid=reg.sid("huntwes:" + f),
+                       values={"player involvement": False, "notes": MARK}, refs={"player enemy": [Ref(f, 1, 0, 0)]}).sid
+            s.report["syn_hunts_states_new"] += 1
+        sq = sorted(g["squads"], key=lambda q: (-len(_live(M[q].refs.get("squad", []))), _numkey(q)))[:int(hu["max_squads"])]
+        ann = _announce(s, reg, "hunt:" + f, hu["announce"], name, "KMM hunt announce")
+        vals = {k: v for k, v in tpl.values.items() if k not in SKIP_VALUES}
+        vals.update({"display name": hu["display"].format(name=name), "chance per day": F32(float(hu["chance_per_day"])),
+                     "num forces": int(hu["num_forces"]), "target characters": True, "territorial triggers": False, "is hostile": True})
+        csid = reg.sid("hunt:" + f)
+        refs = _copy_refs(tpl, ("inherits from",))
+        refs.update({"squads to use": [Ref(q, 100, 0, 0) for q in sq], "world state": [Ref(ws, 1, 0, 0)],
+                     "dialog announcement": [Ref(ann.sid, 0, 0, 0)],
+                     "loss trigger": [Ref(csid, hu["loss_hours"][0], hu["loss_hours"][1], int(hu["loss_chance"]))]})
+        s.new("FACTION_CAMPAIGN", f"KMM hunt: {name}", values=vals, refs=refs, sid=csid)
+        s.add_refs(f, "campaigns", [Ref(csid, 0, 0, 0)])
+        s.report["syn_hunts_campaigns"] += 1
+
+
+def _reactions(ctx, s, R, ra, fac_of, wes_of, fac_squads, rank, reg, acts):
+    M = ctx.M
+    taken = _taken_packages()   # packages another stream already extends
 
     def cond(d, cname, who, val):
-        if (cname, who) not in acts:
-            acts[(cname, who)] = s.new("DIALOG_ACTION", "DIALOG_ACTION", sid=reg.sid(f"act:{cname}:{who}"), values={
-                "compare by": CE_EQUALS, "condition name": cname, "tag": -1, "who": who, "stringvar": ""})
-        d.refs.setdefault("conditions", []).append(Ref(acts[(cname, who)].sid, val, 0, 0))
+        _cond(s, reg, acts, d, cname, who, val)
 
     def packages(f):
         out = set()

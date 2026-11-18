@@ -38,6 +38,7 @@ local C = KMM_Conductor
 C.reset()
 local pf = C.cfg().player_faction or "player"
 C.cfg().params.outlaws = { sdir = "TMPDIR/", spawn_p = 0, cap_scan_s = 15 }
+C.cfg().params.runtime_off = {}   -- the module under test runs even when the build switches it off (rules/features.json)
 local M = KMM_Outlaws._M
 LOGS2 = {}
 M.log = function(m) LOGS2[#LOGS2 + 1] = tostring(m) end

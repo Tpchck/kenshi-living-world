@@ -60,6 +60,23 @@
    "You killed {name}? Good. Just keep that blade pointed elsewhere."
   ]
  },
+ "recognition": {
+  "enabled": true,
+  "_doc": "wave 2: gang leaders know the player again (DC_MET_TARGET_BEFORE / DC_I_HATE_THIS_GUY; the engine sets no LT_* tag toward the player)",
+  "chance": 60,
+  "repetition_limit": 6,
+  "score_bonus": 30,
+  "met": [
+   "You again. You won't get lucky twice.",
+   "I know that face. We have unfinished business.",
+   "Back for more? This time we're ready."
+  ],
+  "hate": [
+   "You! I've been waiting for this.",
+   "There you are. My crew still talks about you.",
+   "Not you again... Get them!"
+  ]
+ },
  "loot": {
   "enabled": true,
   "max_per_boss": 1,
@@ -88,5 +105,33 @@
    "Fishman"
   ],
   "skip_name_rx": "secondary|copy|\\btest\\b"
+ },
+ "gangs": {
+  "_doc": "wave 2 (2026-11-18): hostile gangs for recognition and hunts: spawned squads >= min_squads, relation to the player faction <= relation_max, leaders that talk",
+  "player_faction": "204-gamedata.base",
+  "relation_max": -10,
+  "min_squads": 2,
+  "skip_name_rx": "",
+  "skip_package_rx": "player|recruit|hire|merchant|trade|shop|defunct"
+ },
+ "hunts": {
+  "enabled": true,
+  "_doc": "wave 2: a hostile gang with no campaign aimed at characters hunts the player while it is his enemy (format of the Oni mod's 'oni squad hunts player')",
+  "template": "oni squad hunts player",
+  "max_campaigns": 40,
+  "max_squads": 3,
+  "num_forces": 3,
+  "chance_per_day": 0.03,
+  "loss_hours": [
+   72,
+   200
+  ],
+  "loss_chance": 50,
+  "display": "{name} manhunt",
+  "announce": [
+   "{name} has been looking for you. Here we are.",
+   "You crossed {name} once too often.",
+   "{name} sends its regards."
+  ]
  }
 }
