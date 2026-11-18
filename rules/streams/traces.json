@@ -16,6 +16,9 @@
  ],
  "max_caravans": 12,
  "veteran": {
+  "_bar": "волна 1 (18.11): шаблон ветеранов фракции в bar squads её городов с баром, шанс bar_chance % (вместо рантайма KMM_Veterans)",
+  "bar_chance": 25,
+  "bar_town_types": [2, 3],
   "limbs": {
    "left arm": "28-gamedata.quack",
    "right arm": "29-gamedata.quack",

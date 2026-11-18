@@ -12,5 +12,5 @@
  "links2": true,
  "traces": true,
  "self": true,
- "runtime_off": []
+ "runtime_off": ["town", "ore", "rumors", "herds", "fates", "veterans"]
 }

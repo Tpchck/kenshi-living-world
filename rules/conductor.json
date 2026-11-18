@@ -1094,7 +1094,14 @@
    "worth_item_guess": 500,
    "chron_type_day": 2
   },
-  "runtime_off": {}
+  "runtime_off": {
+   "town": true,
+   "ore": true,
+   "rumors": true,
+   "herds": true,
+   "fates": true,
+   "veterans": true
+  }
  },
  "player_faction": "204-gamedata.base",
  "factions": {

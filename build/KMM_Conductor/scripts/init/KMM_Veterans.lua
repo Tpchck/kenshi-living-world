@@ -181,6 +181,7 @@ if rawget(_G, "Events") and Events.on and not M._hooked then
     local now = os.clock()
     if now - LASTCLK < CF.tick_gap then return end
     local GVm = rawget(_G, "KMM_Gov"); if GVm and GVm.busy and GVm.busy() then return end   -- LOAD GATE
+    if GVm and GVm.off and GVm.off("veterans") then return end   -- runtime_off (волна 1, 18.11: ветераны — данными, bar squads городов)
     LASTCLK = now
     if GVm and GVm.mark then GVm.mark("veterans") end 
     M._tick()

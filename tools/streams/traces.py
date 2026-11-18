@@ -43,6 +43,15 @@ def build(ctx, s, rules):
         f = fac_of(sq)
         if f:
             squads[f].append(sq)
+    # волна 1 (18.11): ветераны — данными. Шаблон «KMM <фракция> Veterans» идёт в «bar squads» городов фракции, где бар уже
+    # есть (спавн движка вместо рантайма KMM_Veterans). Только города и деревни (TownType 2 TOWN, 3 VILLAGE; ветеран
+    # оседает в городе), без вариантов «(override)», и только записи, которые игра грузит.
+    bar_towns = collections.defaultdict(list)
+    vt = set((rules.get("veteran") or {}).get("bar_town_types", [2, 3]))
+    for t in ctx.all("TOWN"):
+        f = fac_of(t)
+        if f and t.refs.get("bar squads") and t.values.get("type", 2) in vt and "(override)" not in (t.name or "").lower():
+            bar_towns[f].append(t)
     drifter = ctx.find(*rules["refugee_ai_from"])
     out = {"factions": {}, "caravans": {}, "dead_caravan_sids": [], "live_caravans": {}}
     rng_for = lambda key: random.Random(rules["seed"] + zlib.crc32(key.encode()))  # noqa: E731
@@ -153,6 +162,10 @@ def build(ctx, s, rules):
             vq.refs["squad"] = [Ref(c.sid, 1, 1, 0) for c in vch]
             entry["veteran"] = vq.sid
             s.report["veteran_squads"] += 1
+            if vcfg.get("bar_chance"):
+                for t in sorted(bar_towns.get(fid, []), key=lambda x: x.sid):
+                    s.add_refs(t.sid, "bar squads", [Ref(vq.sid, 1, vcfg["bar_chance"], 0)])
+                    s.report["veteran_bar_towns"] += 1
         if entry["tiers"] or entry.get("refugees"):
             out["factions"][fid] = entry
         # разорённый караван: торговый отряд фракции без лавки
