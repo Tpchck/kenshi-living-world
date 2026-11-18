@@ -104,6 +104,38 @@ local gd = { sdata = {} }; save(nil, gd)
 load(nil, gd); DAY = 20.4; tick()
 local okl = false; for _, s in ipairs(LOGS) do if s:find("world state loaded via index", 1, true) then okl = true end end
 check(okl, "regular sdata load still works")
+-- 5) SAVE-PARTS (2026-11-18): в игре строка sdata читается не длиннее 4095 байт — состояние идёт частями по индексу
+local KEY = "kmm_conductor_state"
+local function trunc_gd()
+  local store = {}
+  return { store = store, sdata = setmetatable({}, { __index = function(_, k) local v = store[k]; if type(v) == "string" then return v:sub(1, 4095) end; return v end,
+                                                       __newindex = function(_, k, v) store[k] = v end }) }
+end
+local function logged(p) for _, s in ipairs(LOGS) do if s:find(p, 1, true) then return s end end end
+SAVENAME = "SlotA"
+SaveManager = { getSingleton = function() return { name = SAVENAME, currentGame = "OtherGame" } end }
+local g5 = trunc_gd(); save(nil, g5)
+local n5, tok5 = #KMM_Conductor.state().events, KMM_Conductor.state().tok
+check(type(tok5) == "string" and tok5 ~= "", "save tag set")
+check(g5.store[KEY] == "", "whole key no longer written")
+check(#(g5.store[KEY .. ".1"] or "") == 4000 and (g5.store[KEY .. ".idx"] or ""):find("tok=" .. tok5, 1, true), "parts of 4000 bytes and index with tag")
+local fo = io.open(TMP .. "/OtherGame.kmmstate", "r"); check(fo == nil, "no file under the previously loaded game name"); if fo then fo:close() end
+LOGS = {}
+load(nil, g5)
+check(logged("world state loaded via index (") and #KMM_Conductor.state().events == n5, "state read back from parts despite 4095-byte reads: " .. tostring(logged("world state")))
+-- 6) части не читаются, файл под именем сейва — от другого сейва (метка не та): не берём, и last-файл тоже
+local g6 = trunc_gd(); g6.store[KEY .. ".idx"] = "p1;n=2;len=8000;tok=zzz"
+LOGS = {}
+load(nil, g6)
+check(logged("belongs to another save") and logged("no v1 state"), "file with another tag rejected")
+PARTY = { "Beep", "Ruka", "Hamut" }
+DAY = 21; tick()
+check(#KMM_Conductor.state().events < n5, "last.kmmstate with another tag not adopted")
+-- 7) части не читаются, файл со своей меткой: берём
+local g7 = trunc_gd(); g7.store[KEY .. ".idx"] = "p1;n=2;len=8000;tok=" .. tok5
+LOGS = {}
+load(nil, g7)
+check(logged("world state loaded via file:SlotA") and #KMM_Conductor.state().events == n5, "own file accepted by tag")
 os.clock = real_clock
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 """, "test")

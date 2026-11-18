@@ -482,6 +482,47 @@ function KC.PST.sdata_get(gd, key)
   pcall(function() diag[#diag + 1] = "has=" .. tostring(gd.sdata:has(key)) end)
   return nil, table.concat(diag, " ")
 end
+-- SAVE-PARTS (2026-11-18): строка sdata при чтении в KenshiLua обрезается до 4095 байт (сессия 17.11 21:24: «deserialize failed:
+-- len=4095», а в quick.save ключ лежит целиком, ~650 КБ), и мир держался на запасных файлах state/<имя>.kmmstate, которые
+-- писались и под именем прошлой загруженной игры (currentGame): сейв «Horus 5» получил мир другой партии.
+-- Теперь состояние пишется частями по PART байт: kmm_conductor_state.1..N + индекс kmm_conductor_state.idx =
+-- "p1;n=N;len=L;tok=T"; читается по индексу со сверкой длины каждой части. Прежний ключ целиком больше не пишется (пустая
+-- строка: сейв не растёт вдвое); старые сейвы читаются как раньше. Метка tok (она же S.tok) связывает сейв с запасным
+-- файлом: файл и last.kmmstate берутся, только если метка совпала. Файл пишется только под именем записываемого сейва.
+KC.PST.PART = 4000
+function KC.PST.sget(gd, key)
+  local ok, v = pcall(function() return gd.sdata[key] end)
+  if ok and type(v) == "string" then return v end
+  return nil
+end
+function KC.PST.parse_idx(s)
+  if type(s) ~= "string" then return nil end
+  local n, len, tok = s:match("^p1;n=(%d+);len=(%d+);tok=([%w%-]*)$")
+  if not n then return nil end
+  return { n = tonumber(n), len = tonumber(len), tok = tok }
+end
+function KC.PST.parts_get(gd)   -- строка, индекс | nil, индекс|nil, причина
+  local I = KC.PST.parse_idx(KC.PST.sget(gd, KC.STATE_KEY .. ".idx"))
+  if not I then return nil, nil, "no index" end
+  local P, out = KC.PST.PART, {}
+  for i = 1, I.n do
+    local p = KC.PST.sget(gd, KC.STATE_KEY .. "." .. i)
+    local want = (i < I.n) and P or (I.len - P * (I.n - 1))
+    if not p then return nil, I, "part " .. i .. " missing" end
+    if #p ~= want then return nil, I, string.format("part %d is %d bytes, expected %d", i, #p, want) end
+    out[i] = p
+  end
+  return table.concat(out), I
+end
+function KC.PST.parts_put(gd, str, tok)   -- -> число частей
+  local P = KC.PST.PART
+  local n = math.max(1, math.ceil(#str / P))
+  local old = KC.PST.parse_idx(KC.PST.sget(gd, KC.STATE_KEY .. ".idx"))
+  for i = 1, n do gd.sdata[KC.STATE_KEY .. "." .. i] = str:sub((i - 1) * P + 1, i * P) end
+  if old then for i = n + 1, old.n do gd.sdata[KC.STATE_KEY .. "." .. i] = "" end end   -- хвост прошлой записи
+  gd.sdata[KC.STATE_KEY .. ".idx"] = string.format("p1;n=%d;len=%d;tok=%s", n, #str, tok)
+  return n
+end
 -- BRAWL (2026-11-14, плейтест: в Монгреле избили Guild of Surgeons и Iron Company — кто?): драки NPC с NPC пишутся в debug.log,
 -- не чаще раза в 0.5 с и раза в игровой день на пару фракций. Только лог, на мир не влияет.
 KC.PST.brawl_last, KC.PST.brawl_seen = 0, {}
@@ -534,6 +575,7 @@ function KC.PST.adopt_last(day)
   local fs = KC.read_file(KC.PST.DIR .. "last.kmmstate")
   local v = fs and KC.deserialize(fs) or nil
   if not (v and v.version == KC.VERSION) then KC.log("last.kmmstate: none or old version — keeping new world state"); return end
+  if KC.PST.want_tok and v.tok ~= KC.PST.want_tok then KC.log("last.kmmstate: other save (tag " .. tostring(v.tok) .. ") — keeping new world state"); return end
   if not KC.PST.fp_match(v.fp, fp) then KC.log("last.kmmstate: other playthrough (" .. table.concat(v.fp or {}, ",") .. ") — keeping new world state"); return end
   if day and (v.last_day or -1) > day + 0.5 then KC.log(string.format("last.kmmstate is from the future (day %.1f > %.1f) — keeping new world state", v.last_day or -1, day)); return end
   KC.S = v; KC.ensure_slots(KC.S)
@@ -542,31 +584,53 @@ end
 function KC.PST.on_serialise(_, gameData)
   if not KC.S then return end
   local fp = KC.PST.fp(); if #fp > 0 then KC.S.fp = fp end
+  local tok = string.format("%x-%x", os.time(), math.random(0, 0x3fffffff))
+  KC.S.tok = tok
   local okz, str = pcall(KC.serialize, KC.S)
   if not okz then KC.log("serialise failed: " .. tostring(str)); return end
-  local ok, err = pcall(function() gameData.sdata[KC.STATE_KEY] = str end)
-  if not ok then KC.log("serialise into save failed: " .. tostring(err)) end
+  local ok, np = pcall(KC.PST.parts_put, gameData, str, tok)
+  if ok then
+    pcall(function() gameData.sdata[KC.STATE_KEY] = "" end)   -- целиком больше не пишем (читается только 4095 байт)
+  else
+    KC.log("serialise into save parts failed: " .. tostring(np))
+    local okw, err = pcall(function() gameData.sdata[KC.STATE_KEY] = str end)   -- прежний путь: сейв не остаётся без состояния
+    if not okw then KC.log("serialise into save failed: " .. tostring(err)) end
+  end
   local ids, wrote = KC.PST.save_ids(), {}
   for _, id in ipairs(ids) do
-    local okf, f = pcall(io.open, KC.PST.DIR .. id .. ".kmmstate", "w")
-    if okf and f then pcall(function() f:write(str) end); f:close(); wrote[#wrote + 1] = ids[id] .. "=" .. id end
+    if ids[id] == "name" then   -- только записываемый сейв; currentGame — прошлая загруженная игра (17.11: «Horus 5» получил чужой мир)
+      local okf, f = pcall(io.open, KC.PST.DIR .. id .. ".kmmstate", "w")
+      if okf and f then pcall(function() f:write(str) end); f:close(); wrote[#wrote + 1] = ids[id] .. "=" .. id end
+    end
   end
   local okl, fl = pcall(io.open, KC.PST.DIR .. "last.kmmstate", "w")
   if okl and fl then pcall(function() fl:write(str) end); fl:close(); wrote[#wrote + 1] = "last" end
-  KC.log(string.format("state saved: %d bytes, sdata=%s, files=[%s]", #str, ok and "ok" or "fail", table.concat(wrote, ", ")))
+  KC.log(string.format("state saved: %d bytes in %s parts, tag %s, files=[%s]", #str, ok and tostring(np) or "no", tok, table.concat(wrote, ", ")))
 end
 function KC.PST.on_load(_, gameData)
   pcall(function() local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.quiet then GVb.quiet("save loaded") end end)   -- LOAD GATE
-  local s, how = KC.PST.sdata_get(gameData, KC.STATE_KEY)
-  local v = s and KC.deserialize(s) or nil
-  if not v then
-    local diag = how
-    for _, id in ipairs(KC.PST.save_ids()) do
-      local fs = KC.read_file(KC.PST.DIR .. id .. ".kmmstate")
-      v = fs and KC.deserialize(fs) or nil
-      if v then how = "file:" .. id; break end
+  local v, how
+  local sp, I, pwhy = KC.PST.parts_get(gameData)
+  KC.PST.want_tok = I and I.tok ~= "" and I.tok or nil
+  if sp then
+    v = KC.deserialize(sp)
+    how = string.format("index (%d parts)", I.n)
+  end
+  if not v then   -- сейв до SAVE-PARTS: ключ целиком (читается, только если он короче 4096 байт)
+    local s, h = KC.PST.sdata_get(gameData, KC.STATE_KEY)
+    v = s and KC.deserialize(s) or nil
+    how = v and "whole key (" .. tostring(h) .. ")" or nil
+    if not v then
+      local diag = "parts: " .. tostring(pwhy) .. "; key: " .. tostring(h)
+      for _, id in ipairs(KC.PST.save_ids()) do
+        local fs = KC.read_file(KC.PST.DIR .. id .. ".kmmstate")
+        local fv = fs and KC.deserialize(fs) or nil
+        if fv and KC.PST.want_tok and fv.tok ~= KC.PST.want_tok then
+          KC.log("state file " .. id .. " belongs to another save (tag " .. tostring(fv.tok) .. "), skipped")
+        elseif fv then v = fv; how = "file:" .. id; break end
+      end
+      if not v then how = "none (" .. diag .. ")" end
     end
-    if not v then how = "none (" .. tostring(diag) .. ")" end
   end
   if v and v.version == KC.VERSION then KC.S = v; KC.ensure_slots(KC.S); KC.log(string.format("world state loaded via %s: %d events, %d treaties", how, #KC.S.events, KC.count(KC.S.treaties)))
   else KC.S = KC.fresh_state(); KC.PST.want_last = true; KC.log("no v1 state in this save — new world state; " .. tostring(how)) end
