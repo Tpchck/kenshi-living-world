@@ -9,7 +9,8 @@ runs synergy.apply on a KMM_Fix stream with a scratch copy of rules/synergy_sids
   caps hold; switches turn parts off; two runs give identical bytes; a different ranking (another world seed) keeps every
   registered record with its sid and name; the special leader is the victim's own successor.
   Wave 2: recognition dialogues carry the vanilla memory conditions and sit only in gang leader packages; every hunt campaign
-  aims at characters, uses its own faction's squads, is gated by a "player enemy" state of that faction and is listed by it.
+  aims at characters, uses its own faction's squads, is gated by a "player enemy" state of that faction, is listed by it and
+  is started only by a monologue of that faction ("trigger campaign"), never at random.
 python -I -X utf8 tools/streams/test_synergy.py  -> OK, exit code 1 on failure."""
 import copy
 import json
@@ -217,6 +218,7 @@ def checks():
     rec_pk = {it.sid for it in chg if it.type_name == "DIALOGUE_PACKAGE" and any(items.get(r.target) in recog for r in it.refs["dialogs"])}
     check(rec_pk, "recognition reaches no package")
     hunts = [c for c in camps if c.name.startswith("KMM hunt: ")]
+    attached_any = {r.target for it in chg if it.type_name == "DIALOGUE_PACKAGE" for r in it.refs["dialogs"]}
     check(0 < len(hunts) <= R["hunts"]["max_campaigns"], f"hunts: {len(hunts)}")
     for c in hunts:
         fl = listed.get(c.sid, [])
@@ -232,6 +234,12 @@ def checks():
         check(w is not None and ws[0].v0 == 1 and [(r.target, r.v0) for r in w.refs.get("player enemy", [])] == [(f, 1)], f"{c.name!r} gate")
         lt = c.refs.get("loss trigger", [])
         check(len(lt) == 1 and lt[0].target == c.sid, f"{c.name!r} repeat")
+        check(float(c.values.get("chance per day")) == 0.0, f"{c.name!r} must not pretend a random start")
+        trig = [d for d in new if d.type_name == "DIALOGUE" and d.name == "KMM hunt trigger: " + c.name[len("KMM hunt: "):]]
+        tl = [items.get(r.target) for d in trig for r in d.refs.get("lines", [])]
+        check(len(trig) == 1 and [r.target for r in trig[0].refs.get("my faction", [])] == [f] and tl and tl[0] is not None
+              and [r.target for r in tl[0].refs.get("trigger campaign", [])] == [c.sid] and trig[0].sid in attached_any,
+              f"{c.name!r} has no encounter that starts it")
     check(all(any(c.refs["world state"][0].target == w for c in hunts) for w in hunt_wes), "orphan hunt state")
 
     # another world seed ranks the bosses differently: the registry keeps every record of the first build

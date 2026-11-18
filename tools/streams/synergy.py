@@ -22,8 +22,12 @@ what vanilla already uses.
               The engine sets no long-term LT_* tag toward the player in the 17.11 saves (0 of 90 squad memories of the
               player carry one; NPC-to-NPC memories do), so DC_HAS_TAG is not used.
   hunts       (wave 2) a hostile gang without any campaign aimed at characters gets one in the format of the Oni mod's
-              "oni squad hunts player": target characters, not territorial, its own squads, gated by the vanilla
-              "player enemy" world state of that gang (an existing one is reused), repeats through its own loss trigger.
+              "oni squad hunts player": target characters, its own squads, gated by the vanilla "player enemy" world
+              state of that gang (an existing one is reused). It never starts at random (fcs.def: chance per day works
+              only with territorial triggers, which need a player base): it is started by the encounter, as vanilla
+              "Noble interrupted by player" / "give up chase oni" do it: a monologue of that gang ("my faction") whose
+              speaker met the player before and sees him as an enemy carries "trigger campaign" (hours, % chance).
+              After a lost hunt it may come again through its own loss trigger. A gang with no voice gets no hunt.
   posters     a boss with a bounty and no "WANTED:" poster gets one in the vanilla format (race, gender, who he leads, where he is
               seen, REWARD: c.N), put into the poster vendor list of a paying faction (bars and police stations sell them) and onto
               the poster boards; names that are not plain English are skipped.
@@ -311,7 +315,7 @@ def apply(ctx, s):
         if rc.get("enabled"):
             _recognition(ctx, s, rc, gangs, reg, acts)
         if hu.get("enabled"):
-            _hunts(ctx, s, hu, gangs, reg)
+            _hunts(ctx, s, hu, gangs, reg, acts)
 
     # --- part 5: loot -----------------------------------------------------------------------------------------------------
     lo = R.get("loot", {})
@@ -663,7 +667,7 @@ def _recognition(ctx, s, rc, gangs, reg, acts):
     s.report["syn_recognition_packages"] = len(pks)
 
 
-def _hunts(ctx, s, hu, gangs, reg):
+def _hunts(ctx, s, hu, gangs, reg, acts):
     """A gang with no campaign aimed at characters hunts the player while it is his enemy (see the module doc)."""
     M = ctx.M
     tpl = sorted([c for c in ctx.all("FACTION_CAMPAIGN") if c.name == hu["template"]], key=_key)
@@ -693,6 +697,9 @@ def _hunts(ctx, s, hu, gangs, reg):
         if aimed(f):
             s.report["syn_hunts_skip_own_campaign"] += 1
             continue
+        if not g["packages"]:
+            s.report["syn_hunts_skip_mute"] += 1   # nobody of the gang could start it
+            continue
         if not _plain(M[f].name or ""):
             s.report["syn_hunts_skip_name"] += 1
             continue
@@ -713,7 +720,7 @@ def _hunts(ctx, s, hu, gangs, reg):
         sq = sorted(g["squads"], key=lambda q: (-len(_live(M[q].refs.get("squad", []))), _numkey(q)))[:int(hu["max_squads"])]
         ann = _announce(s, reg, "hunt:" + f, hu["announce"], name, "KMM hunt announce")
         vals = {k: v for k, v in tpl.values.items() if k not in SKIP_VALUES}
-        vals.update({"display name": hu["display"].format(name=name), "chance per day": F32(float(hu["chance_per_day"])),
+        vals.update({"display name": hu["display"].format(name=name), "chance per day": F32(0.0),
                      "num forces": int(hu["num_forces"]), "target characters": True, "territorial triggers": False, "is hostile": True})
         csid = reg.sid("hunt:" + f)
         refs = _copy_refs(tpl, ("inherits from",))
@@ -723,6 +730,25 @@ def _hunts(ctx, s, hu, gangs, reg):
         s.new("FACTION_CAMPAIGN", f"KMM hunt: {name}", values=vals, refs=refs, sid=csid)
         s.add_refs(f, "campaigns", [Ref(csid, 0, 0, 0)])
         s.report["syn_hunts_campaigns"] += 1
+        # the encounter that starts it: a gang member who met the player before sees him as an enemy
+        tr = hu["trigger"]
+        ln = s.new("DIALOGUE_LINE", "DIALOGUE_LINE", sid=reg.sid("hunttrigline:" + f), values=dict(
+            {"chance permanent": F32(100.0), "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0,
+             "speaker": T_ME, "target is type": 0}, **{f"text{i}": t for i, t in enumerate(tr["texts"])}),
+            refs={"trigger campaign": [Ref(csid, tr["hours"][0], tr["hours"][1], int(tr["campaign_chance"]))]})
+        d = s.new("DIALOGUE", f"KMM hunt trigger: {name}", sid=reg.sid("hunttrig:" + f), values={
+            "for enemies": True, "locked": False, "monologue": True, "one at a time": True,
+            "chance permanent": F32(float(tr["chance_permanent"])), "chance temporary": F32(float(tr["chance"])),
+            "repetition limit": int(tr["repetition_limit"]), "score bonus": int(tr["score_bonus"]), "target is type": 0,
+            "tag": "KMM_Synergy"})
+        _cond(s, reg, acts, d, DC_IS_PLAYER, T_TARGET, 1)
+        _cond(s, reg, acts, d, DC_TARGET_IN_TALKING_RANGE, T_TARGET, 1)
+        _cond(s, reg, acts, d, DC_MET_TARGET_BEFORE, T_ME, 1)
+        d.refs["my faction"] = [Ref(f, 0, 0, 0)]
+        d.refs["lines"] = [Ref(ln.sid, 0, 0, 0)]
+        for p in g["packages"]:
+            s.add_refs(p, "dialogs", [Ref(d.sid, EV_SEE_ENEMY_PLAYER, 0, 0)])
+        s.report["syn_hunts_triggers"] += 1
 
 
 def _reactions(ctx, s, R, ra, fac_of, wes_of, fac_squads, rank, reg, acts):

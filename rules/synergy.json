@@ -116,22 +116,37 @@
  },
  "hunts": {
   "enabled": true,
-  "_doc": "wave 2: a hostile gang with no campaign aimed at characters hunts the player while it is his enemy (format of the Oni mod's 'oni squad hunts player')",
+  "_doc": "wave 2: a hostile gang with no campaign aimed at characters hunts the player after an encounter (format of the Oni mod's 'oni squad hunts player'). No random start (chance per day needs territorial triggers and a player base): a monologue of that gang, said by one who met the player before and sees him as an enemy, triggers it after trigger.hours with trigger.campaign_chance %; chance_permanent/chance gate the monologue itself (vanilla 'bandit fight picking repeat target' uses 20/60). After a lost hunt: loss trigger to itself with loss_chance %.",
   "template": "oni squad hunts player",
   "max_campaigns": 40,
   "max_squads": 3,
   "num_forces": 3,
-  "chance_per_day": 0.03,
   "loss_hours": [
    72,
    200
   ],
-  "loss_chance": 50,
+  "loss_chance": 30,
   "display": "{name} manhunt",
   "announce": [
    "{name} has been looking for you. Here we are.",
    "You crossed {name} once too often.",
    "{name} sends its regards."
-  ]
+  ],
+  "trigger": {
+   "chance_permanent": 50,
+   "chance": 30,
+   "repetition_limit": 6,
+   "score_bonus": 25,
+   "hours": [
+    12,
+    72
+   ],
+   "campaign_chance": 50,
+   "texts": [
+    "I know you. The boss will hear about this.",
+    "That's the one. Get word back to the others.",
+    "You won't walk away from us twice."
+   ]
+  }
  }
 }
