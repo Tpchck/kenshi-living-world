@@ -352,8 +352,16 @@ add("game_time", function()
   return "ok", string.format("days=%.2f", d)
 end)
 
+-- модуль выключен конфигом (runtime_off волны ARCH): не сбой
+local function gov_off(name)
+  local G = rawget(_G, "KMM_Gov")
+  local ok, v = pcall(function() return G and G.off and G.off(name) end)
+  return ok and v == true
+end
+
 -- модель дирижёра поднята из сейва/новой игры
 add("world_model", function()
+  if gov_off("conductor") then return "off", "runtime_off (config)" end
   local C = mod("KMM_Conductor")
   if not (C and C.state) then return "absent", "KMM_Conductor missing" end
   local S = C.state()
@@ -374,6 +382,7 @@ end, true)
 
 -- журнал дирижёра за последние сутки игры
 add("journal", function()
+  if gov_off("conductor") then return "off", "runtime_off (config)" end
   local C = mod("KMM_Conductor")
   local S = C and C.state and C.state()
   if type(S) ~= "table" then return "absent", "conductor state not loaded" end

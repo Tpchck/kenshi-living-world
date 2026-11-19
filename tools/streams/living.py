@@ -243,34 +243,219 @@ def _aftermath(L, R):
         L.rep("aftermath", "bosses")
 
 
+GEAR_CATS = ("clothing", "weapons", "crossbows")
+STAT_F = ("combat stats", "ranged stats", "unarmed stats", "stealth stats", "strength")
+
+
+def _tiers(L):
+    t = getattr(L, "_tier", None)
+    if t is None:
+        import arms_audit
+        t = L._tier = {sid: p.get("t1") for sid, p in arms_audit.plan(L.ctx)["plan"].items()}
+    return t
+
+
+def _bad_gear(L, max_tier, S, sid):
+    """Gear above a variant's tier: RELIC, a tier over max_tier (tools/arms_audit.py), power armour by name."""
+    M, tier = L.M, _tiers(L)
+    t = tier.get(sid)
+    if t == "RELIC" or (t in TIER_ORDER and TIER_ORDER.index(t) > TIER_ORDER.index(max_tier)):
+        return True
+    return bool(re.search(S["power_rx"], (M[sid].name or "") if sid in M else "", re.I))
+
+
+TIER_ORDER = ("T0", "T1", "T2", "T3", "T4", "T5", "RELIC")
+
+
+def _level(M, ch):
+    """Strength of a template: its STATS record if it has one (fcs: CHARACTER stats -> STATS), else the stat fields."""
+    st = [M[r.target] for r in SY._live(ch.refs.get("stats", [])) if r.target in M]
+    vals = st[0].values if st else ch.values
+    xs = [float(v) for k, v in vals.items() if isinstance(v, (int, float)) and not isinstance(v, bool)
+          and (not st or k in ("attack", "defence", "katana", "sabres", "hackers", "heavy weapons", "blunt", "poles", "unarmed", "bow"))
+          and (st or k in STAT_F)]
+    return max(xs) if xs else 0.0
+
+
+def _rel(M, a, b):
+    """Lowest of the two directed FACTION relations (unset = 0)."""
+    def one(x, y):
+        for r in SY._live(M[x].refs.get("relations", [])) if x in M else ():
+            if r.target == y:
+                return r.v0
+        return 0
+    return min(one(a, b), one(b, a))
+
+
+def _bar_towns(L, S):
+    """Placed towns and villages with a bar (TOWN bar squads), position from the level data."""
+    import gear_reach
+    sys_path = os.path.join(SY.ROOT, "tools", "conductor")
+    import sys
+    if sys_path not in sys.path:
+        sys.path.insert(0, sys_path)
+    import gen_conductor
+    pos = gen_conductor.town_positions(L.ctx.lo)
+    placed = gear_reach.placed_towns(L.ctx)
+    out = []
+    for t in sorted(L.ctx.all("TOWN"), key=SY._key):
+        f = SY._live(t.refs.get("faction", []))
+        if (t.sid in placed and t.sid in pos and L.ctx.in_game(t.sid) and f and SY._live(t.refs.get("bar squads", []))
+                and t.values.get("type", 2) in S["town_types"] and "(override)" not in (t.name or "").lower()):
+            out.append((t.sid, f[0].target, pos[t.sid]))
+    return out, pos
+
+
+def _gang_center(L, f, squads, pos, hb):
+    """Where the gang lives: its own towns and the towns that spawn its squads; else the middle of its biomes."""
+    M, pts = L.M, []
+    for t in sorted(L.ctx.all("TOWN"), key=SY._key):
+        if t.sid not in pos:
+            continue
+        own = any(r.target == f for r in SY._live(t.refs.get("faction", [])))
+        spawns = any(r.target in squads for c in ("residents", "bar squads", "roaming squads") for r in SY._live(t.refs.get(c, [])))
+        if own or spawns:
+            pts.append(pos[t.sid])
+    if not pts and hb.get(f):
+        rm = getattr(L, "_rm", None)
+        if rm is None:
+            import areas
+            rm = L._rm = areas.RegionMap(M)
+        want = set(hb[f])
+        for x in range(rm.W):
+            for y in range(rm.H):
+                c = rm.cell[x][y]
+                if c is not None and c.sid in want:
+                    pts.append(((x + 0.5) * areas.PX - areas.ORIGIN, (y + 0.5) * areas.PX - areas.ORIGIN))
+    if not pts:
+        return None
+    return sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+
+
+def _fighters(L, S, f, squads):
+    """Plain fighters of the gang's squads, weakest first: CHARACTER, not unique, no own faction, not a beast (exclude_rx
+    on name or race), not of forbidden races only; squads and characters of a non-fighting role (role_rx, is trader) are
+    passed over. -> [(level, character sid)]."""
+    M, rx, role = L.M, re.compile(S["exclude_rx"], re.I), re.compile(S["role_rx"], re.I)
+    out = {}
+    for q in sorted(squads, key=SY._numkey):
+        if M[q].values.get("is trader") or role.search(M[q].name or ""):   # shops, barmen, bouncers: not the gang's fighters
+            continue
+        for c in ("squad", "squad2", "leader"):
+            for r in SY._live(M[q].refs.get(c, [])):
+                ch = M.get(r.target)
+                if ch is None or ch.type_name != "CHARACTER" or ch.values.get("unique") or SY._live(ch.refs.get("faction", [])):
+                    continue
+                races = [M[x.target].name or "" for x in SY._live(ch.refs.get("race", [])) if x.target in M]
+                if rx.search(ch.name or "") or any(rx.search(n) for n in races) or role.search(ch.name or ""):
+                    continue
+                rr = [x.target for x in SY._live(ch.refs.get("race", []))]   # race_unlink drops forbidden entries; only-forbidden is out
+                if rr and all(x in L.forbidden for x in rr):
+                    continue
+                out[ch.sid] = _level(M, ch)
+    return sorted(((lv, sid) for sid, lv in out.items()), key=lambda x: (x[0], SY._numkey(x[1])))
+
+
+def _boss_tier(L, S, v, squads):
+    """T1-T4 of a dead boss from the core data: his combat skill (STATS, else the stat fields), the arms tier of his gear
+    (tools/arms_audit.py) and the strength of his gang (fighters x their mean gear tier). -> (tier 1..4, score 0..1)."""
+    import math
+    M, tier, B = L.M, _tiers(L), S["boss"]
+    b = M[v]
+    gi = [TIER_ORDER.index(tier[r.target]) for c in GEAR_CATS for r in SY._live(b.refs.get(c, [])) if tier.get(r.target) in TIER_ORDER]
+    n, gsum, gcnt = 0, 0.0, 0
+    for q in squads:
+        for c in ("squad", "squad2", "leader"):
+            for r in SY._live(M[q].refs.get(c, [])):
+                ch = M.get(r.target)
+                if ch is None or ch.type_name != "CHARACTER":
+                    continue
+                n += 1 if c == "leader" else max(r.v0, r.v1, 1)
+                for g in (x.target for cc in GEAR_CATS for x in SY._live(ch.refs.get(cc, []))):
+                    if tier.get(g) in TIER_ORDER:
+                        gsum, gcnt = gsum + TIER_ORDER.index(tier[g]), gcnt + 1
+    skill = min(1.0, _level(M, b) / float(B["skill_full"]))
+    gear = min(1.0, (sum(gi) / len(gi) if gi else 0.0) / float(B["gear_full"]))
+    force = min(1.0, math.log10(1 + n * (1 + (gsum / gcnt if gcnt else 0.0))) / math.log10(float(B["force_full"])))
+    score = (skill + gear + force) / 3.0
+    return 1 + sum(score >= x for x in B["bounds"]), round(score, 3)
+
+
 def _bars(L, R):
     s, M = L.s, L.M
+    S = R["survivors"]
     drifters, pkg = R["remnant_faction"], R["remnant_package"]
-    if drifters not in M or pkg not in M:
+    if drifters not in M or pkg not in M or S["ai_from"] not in M:
         L.rep("bars", "template_missing")
         return
-    hosts = [fid for fid in (L.faction(n) for n in R["host_factions"]) if fid]
+    import fix
+    L.forbidden = set(fix.forbidden_races(L.ctx))
+    ai = [r for r in SY._live(M[S["ai_from"]].refs.get("AI packages", []))
+          if r.target in M and re.search(S["ai_rx"], M[r.target].name or "", re.I)]
+    towns, pos = _bar_towns(L, S)
+    hb = _homeless_biomes(L)
     fsq = L.syn.get("fac_squads", {})
+    V = S["variants"]
+    L.bar_plan = {}
     for v, f, wes in _gang_victims(L, R):
-        best = None
-        for q in fsq.get(f, []):
-            mem = [r for c in ("squad", "squad2") for r in SY._live(M[q].refs.get(c, []))
-                   if r.target in M and M[r.target].type_name == "CHARACTER" and not M[r.target].values.get("unique")
-                   and not SY._live(M[r.target].refs.get("faction", []))]
-            if mem and (best is None or (len(mem), SY._numkey(q)) > best[0]):
-                best = ((len(mem), SY._numkey(q)), q)
-        if best is None:
-            L.rep("bars", "skip_no_crew")
-            continue
         name = SY._clean(M[v].name or v)
-        q = _clone_squad(L, f"bar:{v}", best[1], f"KMM survivors of {name}", wes, faction=drifters, drop_leader=True, package=pkg)
-        if not any(q.refs.get(c) for c in ("squad", "squad2")):
-            L.rep("bars", "skip_no_crew")
-            continue
-        for h in hosts:
-            s.add_refs(h, "bar squads", [Ref(q.sid, 1, int(R["chance"]), 0)])
-            L.rep("bars", "bar_refs")
-        L.rep("bars", "squads")
+        sq = fsq.get(f, [])
+        fl = _fighters(L, S, f, sq)
+        tier, score = _boss_tier(L, S, v, sq)
+        L.rep("bars", f"boss_T{tier}")
+        center = _gang_center(L, f, set(sq), pos, hb)
+        near = [] if center is None else sorted(
+            (t for t in towns if _rel(M, f, t[1]) > S["hostile_max"] and _rel(M, drifters, t[1]) > S["hostile_max"]),
+            key=lambda t: ((t[2][0] - center[0]) ** 2 + (t[2][1] - center[1]) ** 2, SY._numkey(t[0])))[:int(S["towns"])]
+        # rank groups of the gang: recruits (weakest third), middles, veterans (strongest third)
+        k = len(fl)
+        groups = {"recruit": fl[:max(1, k // 3)], "middle": fl[k // 3:max(k // 3 + 1, 2 * k // 3)], "veteran": fl[max(0, 2 * k // 3):]}
+        boss_pa = [r for r in SY._live(M[v].refs.get("clothing", []))
+                   if r.target in M and (_tiers(L).get(r.target) == "RELIC" or re.search(S["power_rx"], M[r.target].name or "", re.I))]
+        plan = L.bar_plan[v] = {"name": name, "tier": tier, "score": score, "towns": [t[0] for t in near], "variants": {}}
+        for kind in ("recruits", "seasoned", "veterans", "returners"):
+            P = V[kind]
+            key = f"sq:bar:{v}" if kind == "recruits" else f"sq:bar:{kind}:{v}"   # recruits: the record already in the save
+            chance = int(P["chance"].get(f"T{tier}", 0)) if k and near else 0
+            if kind == "returners" and not boss_pa:
+                chance = 0
+            if not chance and not L.reg.has("liv:" + key):
+                continue
+            # the record keeps its sid and name for the save; an unused variant stays with no member and no bar
+            q = s.new("SQUAD_TEMPLATE", f"KMM survivors of {name}" + ("" if kind == "recruits" else f" ({kind})"),
+                      template=S["ai_from"], sid=L.sid(key))
+            q.refs = {"world state": [Ref(wes, 1, 0, 0)], "faction": [Ref(drifters, 0, 0, 0)],
+                      "AI packages": [Ref(r.target, r.v0, r.v1, r.v2) for r in ai],
+                      "dialog squad": [Ref(pkg, 0, 0, 0)], "dialog leader": [Ref(pkg, 0, 0, 0)]}
+            if not chance:
+                L.rep("bars", "variant_empty")
+                continue
+            members = []
+            for grp, lo, hi in P["members"]:
+                g = groups[grp]
+                if not g:
+                    continue
+                src = M[g[0][1]] if grp == "recruit" else M[g[-1][1]] if grp == "veteran" else M[g[len(g) // 2][1]]
+                c = s.new("CHARACTER", src.name, template=src.sid, sid=L.sid(f"ch:bar:{kind}:{grp}:{v}"),
+                          values={"bounty amount": 0, "bounty amount fuzz": 0, "bounty chance": 0, "unique": False})
+                for cat in GEAR_CATS:
+                    if cat in c.refs:
+                        c.refs[cat] = [r for r in SY._live(c.refs[cat]) if r.target in M and not _bad_gear(L, P["max_tier"], S, r.target)]
+                        L.rep("bars", "gear_dropped", len(SY._live(src.refs.get(cat, []))) - len(c.refs[cat]))
+                if kind == "returners":   # the dead boss's own relic or power armour on his returning men
+                    c.refs["clothing"] = [Ref(r.target, r.v0, r.v1, r.v2) for r in boss_pa] + c.refs.get("clothing", [])
+                for cat in ("dialogue package", "dialogue package player", "faction", "blueprints"):
+                    c.refs.pop(cat, None)
+                members.append(Ref(c.sid, int(lo), int(hi), 0))
+            q.refs["squad"] = members
+            for t in near:
+                s.add_refs(t[0], "bar squads", [Ref(q.sid, 1, chance, 0)])
+                L.rep("bars", "bar_refs")
+            plan["variants"][kind] = (q.sid, chance, sum(m.v1 for m in members))
+            L.rep("bars", "variants_" + kind)
+        if not near:
+            L.rep("bars", "skip_no_region")
+        L.rep("bars", "bosses")
     # a beaten gang fighter who met the player before may ask to join
     J = R["join"]
     pks = sorted({p for g in L.syn.get("gangs", {}).values() for p in g["packages"]}, key=SY._numkey)
@@ -293,6 +478,74 @@ def _bars(L, R):
     for p in pks:
         s.add_refs(p, "dialogs", [Ref(d.sid, EV_GET_UP_PEACE, 0, 0)])
     L.rep("bars", "join_packages", len(pks))
+
+
+def guard_bars(ctx, s):
+    """Build invariant (playtest 19.11, Sho-Battai): a KMM squad that sits in the bar of another faction (TOWN or FACTION
+    bar squads) or fights for the Drifters on a data spawn path has no RELIC gear, no power armour and no member of a
+    forbidden race; the only exception is the "returners" variant of a T4 boss (his own armour), held to its size and
+    bar chance caps. Runs after race_unlink."""
+    import kmod
+    import fix
+    R = json.load(open(RULES, encoding="utf-8"))
+    if not (R.get("enabled") and R["bars"].get("enabled")):
+        return
+    S, M = R["bars"]["survivors"], ctx.M
+    L = _Ctx(ctx, s, None)
+    forbidden = set(fix.forbidden_races(ctx))
+
+    def refs(sid, cat):
+        own, base = s.mb.items.get(sid), M.get(sid)
+        if own is not None and own.change == kmod.CHANGE_NEW:
+            return [r.target for r in SY._live(own.refs.get(cat, []))]
+        out = [r.target for r in SY._live(base.refs.get(cat, []))] if base is not None else []
+        for r in (own.refs.get(cat, []) if own is not None else []):
+            if (r.v0, r.v1, r.v2) == kmod.DELETED_REF:
+                out = [t for t in out if t != r.target]
+            elif r.target not in out:
+                out.append(r.target)
+        return out
+
+    def typ(sid):
+        it = s.mb.items.get(sid) if sid not in M else M[sid]
+        return it.type_name if it is not None else None
+
+    kmm = lambda sid: re.search(r"-KMM_\w+\.mod$", sid) is not None   # noqa: E731
+    drifters = {f.sid for f in ctx.all("FACTION") if (f.name or "") == "Drifters"} | {R["bars"]["remnant_faction"]}
+    sids = set(M) | set(s.mb.items)
+    used = {r.target for it in list(M.values()) + list(s.mb.items.values()) for rs in it.refs.values() for r in SY._live(rs)}
+    scope = set()
+    for sid in sids:
+        t = typ(sid)
+        if t in ("TOWN", "FACTION"):   # outsiders in a bar; a faction's own veterans in its own camp are at home
+            home = {sid} if t == "FACTION" else set(refs(sid, "faction"))
+            scope.update(q for q in refs(sid, "bar squads") if kmm(q) and not set(refs(q, "faction")) & home)
+        elif t == "SQUAD_TEMPLATE" and kmm(sid) and sid in used and set(refs(sid, "faction")) & drifters:
+            scope.add(sid)   # a Drifters squad on a data spawn path (runtime-only tables are not)
+    # the T4 "returners" variant wears the dead boss's relic or power armour on purpose: rare (chance cap) and few (size cap)
+    RV = S["variants"]["returners"]
+    ret = {sid for k, sid in L.reg.sids.items() if k.startswith("liv:sq:bar:returners:")}
+    cap = max(RV["chance"].values() or [0])
+    bad = []
+    for q in sorted(scope):
+        if q in ret:
+            size = sum(r.v1 for r in SY._live((s.mb.items.get(q) or M.get(q)).refs.get("squad", [])))
+            hi = [r.v1 for t in sids if typ(t) == "TOWN" for r in SY._live(((s.mb.items.get(t) or M.get(t)).refs.get("bar squads", []))) if r.target == q]
+            if size > RV["max_size"] or any(x > cap for x in hi):
+                bad.append("%s returners: size %d, bar chance %s (caps %d, %d)" % (q, size, hi, RV["max_size"], cap))
+        for cat in ("squad", "squad2", "leader"):
+            for ch in refs(q, cat):
+                if typ(ch) != "CHARACTER":
+                    continue
+                gear = [] if q in ret else [g for c in GEAR_CATS for g in refs(ch, c)
+                                            if g in M and (_tiers(L).get(g) == "RELIC" or re.search(S["power_rx"], M[g].name or "", re.I))]
+                race = [r for r in refs(ch, "race") if r in forbidden]
+                if gear or race:
+                    bad.append("%s %s: %s" % (q, ch, ", ".join(M[g].name for g in gear[:3]) or "race " + race[0]))
+    s.report["liv_bars_guard_squads"] = len(scope)
+    if bad:
+        raise RuntimeError("living.guard_bars: %d bar/Drifters squads of KMM carry RELIC, power armour or a forbidden race: %s"
+                           % (len(bad), "; ".join(bad[:6])))
 
 
 def _law(L, R):
@@ -394,6 +647,8 @@ def _raids(L, R):
         t.values["target tech level >="] = int(R["tech_level"])
         t.values["target population min"] = int(R["population_min"])
         t.values["num forces"] = max(int(c.values.get("num forces", 20) or 20) * int(R["force_mult"]), int(R["forces_min"]))
+        # calibration 19.11: the copy comes on top of the original raid, so it is rarer (share of it, capped per day)
+        t.values["chance per day"] = F32(min(float(c.values.get("chance per day") or 0) * float(R["chance_mult"]), float(R["chance_max_per_day"])))
         if c.values.get("display name"):
             t.values["display name"] = R["display"].format(name=c.values["display name"])
         s.add_refs(owner[c.sid][0], "campaigns", [Ref(t.sid, 0, 0, 0)])

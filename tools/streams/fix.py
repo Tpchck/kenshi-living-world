@@ -284,8 +284,33 @@ def build(ctx, s, rules):
     import living
     living.apply(ctx, s, syn)   # rules/living.json (course 19.11); after synergy: its world states and registry
     race_unlink(ctx, s, rules)   # refs only (no new records); after every step that adds squads or characters
+    living.guard_bars(ctx, s)   # bar and Drifters squads of KMM: no RELIC, no power armour, no forbidden race
     asset_fix(ctx, s, rules)   # values only (no new records)
     font_fold(ctx, s, rules)   # last: sees every text written above, changes values only (no new records)
+
+
+def forbidden_races(ctx, RU=None):
+    """Race sid -> group of the forbidden races (rules/streams/fix.json race_unlink.groups); {} when the step is off."""
+    import re
+    if RU is None:
+        RU = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "rules", "streams", "fix.json"), encoding="utf-8")).get("race_unlink") or {}
+    if not RU.get("enabled"):
+        return {}
+    M = ctx.M
+    group_of = {}
+    for g, G in sorted(RU["groups"].items()):
+        if not G.get("enabled", True):
+            continue
+        rx = re.compile(G["race_rx"], re.I) if G.get("race_rx") else None
+        keep = set(G.get("race_keep") or [])
+        for r in ctx.all("RACE"):
+            hit = r.sid in set(G.get("races") or []) or (rx and rx.search(r.name or "")) or                 any(r.sid.endswith(x) for x in G.get("race_sid_suffix", []))
+            if hit and r.sid not in keep:
+                group_of.setdefault(r.sid, g)
+        miss = [x for x in G.get("races") or [] if x not in M or M[x].type_name != "RACE"]
+        if miss:
+            raise RuntimeError("race_unlink: group %s names races that do not exist: %s" % (g, miss))
+    return group_of
 
 
 def race_unlink(ctx, s, rules):
@@ -304,19 +329,7 @@ def race_unlink(ctx, s, rules):
     if not RU.get("enabled"):
         return
     M = ctx.M
-    group_of = {}
-    for g, G in sorted(RU["groups"].items()):
-        if not G.get("enabled", True):
-            continue
-        rx = re.compile(G["race_rx"], re.I) if G.get("race_rx") else None
-        keep = set(G.get("race_keep") or [])
-        for r in ctx.all("RACE"):
-            hit = r.sid in set(G.get("races") or []) or (rx and rx.search(r.name or "")) or                 any(r.sid.endswith(x) for x in G.get("race_sid_suffix", []))
-            if hit and r.sid not in keep:
-                group_of.setdefault(r.sid, g)
-        miss = [x for x in G.get("races") or [] if x not in M or M[x].type_name != "RACE"]
-        if miss:
-            raise RuntimeError("race_unlink: group %s names races that do not exist: %s" % (g, miss))
+    group_of = forbidden_races(ctx, RU)
     bad = set(group_of)
     race_cats = RU["race_cats"]
     cond_types = set(RU["condition_types"])

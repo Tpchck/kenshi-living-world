@@ -4,7 +4,7 @@ return {
   ["probe"] = "710850-KMM_Fix.mod",
   ["ripple"] = {
     ["ally_min"] = 50,
-    ["cooldown_s"] = 20.0,
+    ["cooldown_s"] = 300.0,
     ["enabled"] = true,
     ["factions"] = {
       ["1083-gamedata.base"] = "The Holy Nation",

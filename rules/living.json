@@ -13,7 +13,7 @@
   "rumors": {
     "enabled": true,
     "_doc": "Торговцы и бармены (пакеты trade из diplo.json) говорят о настоящих событиях: босс мёртв (состояние мести synergy), игрок враг большой фракции (ванильное состояние).",
-    "packages_role": "trade", "chance": 25, "repetition_limit": 6,
+    "packages_role": "trade", "chance": 15, "repetition_limit": 6,
     "boss_dead": ["Heard the news? {name} is dead. Somebody finally did it.", "They say {name} won't be giving orders anymore.", "{name}'s crew is scattered. The roads might get quieter. Or worse."],
     "player_enemy": {
       "The Holy Nation": ["Keep your head down. The Holy Nation wants yours.", "Paladins were asking about people like you."],
@@ -33,12 +33,24 @@
   },
   "bars": {
     "enabled": true,
-    "_doc": "Выжившие из отряда мёртвого босса сидят в барах фракций-хозяев как бродяги с ванильным пакетом наёмника (нанимаются по-ванильному). Побитый боец банды, который уже встречал игрока, просится в отряд.",
+    "_doc": "Выжившие из банды мёртвого босса (варианты по его ступени, survivors) сидят в барах ближайших городов как бродяги с ванильным пакетом наёмника (нанимаются по-ванильному). Побитый боец банды, который уже встречал игрока, просится в отряд.",
     "skip_factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Anti-Slavers", "United Heroes League"],
-    "host_factions": ["United Cities", "Shek Kingdom", "Tech Hunters", "Free Traders"],
-    "remnant_faction": "51707-rebirth.mod", "remnant_package": "16151-Dialogue.mod", "chance": 30,
+    "survivors": {"_doc": "плейтест 19.11 (вечер, ARCH.md «Выжившие банды в барах»): состав выживших — от ступени погибшего главаря T1-T4 (boss: навык его STATS к skill_full, средний ярус его снаряжения к gear_full по tools/arms_audit.py, сила банды log10(бойцы x (1 + средний ярус их снаряжения)) к force_full; среднее трёх, границы bounds). Бойцы банды (не уникальные, без своей фракции, не звери по exclude_rx, не небоевые по role_rx, не только запрещённых рас) делятся по силе на трети: recruit, middle, veteran. Варианты SQUAD_TEMPLATE на главаря с шансом в TOWN bar squads (v1 %) по ступени: recruits (запись, что уже в сейве), seasoned, veterans, returners (только T4 и только если у главаря реликтовая или силовая броня: она на его людях, до max_size бойцов). Копии бойцов: bounty 0, снаряжение не выше max_tier варианта, без RELIC и силовой брони (power_rx), кроме брони главаря у returners. Бары — towns ближайших городов (town_types) к городам и биомам банды; город, чья фракция с бандой или с Drifters на hostile_max и ниже, пропускается. AI — пакеты ai_from по ai_rx.",
+      "boss": {"skill_full": 100, "gear_full": 4, "force_full": 2000, "bounds": [0.5, 0.62, 0.75]},
+      "variants": {
+        "recruits": {"chance": {"T1": 8, "T2": 7, "T3": 6, "T4": 5}, "max_tier": "T2", "members": [["recruit", 1, 3]]},
+        "seasoned": {"chance": {"T2": 5, "T3": 5, "T4": 5}, "max_tier": "T3", "members": [["middle", 1, 2], ["recruit", 0, 2]]},
+        "veterans": {"chance": {"T3": 3, "T4": 2}, "max_tier": "T4", "members": [["veteran", 1, 1], ["middle", 1, 2], ["recruit", 0, 1]]},
+        "returners": {"chance": {"T4": 3}, "max_tier": "T4", "max_size": 3, "members": [["veteran", 1, 3]]}
+      },
+      "towns": 3, "town_types": [2, 3], "hostile_max": -50,
+      "power_rx": "power ?armou?r|power (combat|boots|helm|leg|gaunt|greave|claw|fist|liner)|terminator|astartes|mark[- ]?x |mkx",
+      "exclude_rx": "beast|animal",
+      "role_rx": "pacifier|bouncer|barman|bartender|barkeep|shop|trader|merchant|vendor|smuggler|civilian|slave|prison|cook|farmer|worker|peasant|doctor",
+      "ai_from": "3950-gamedata.base", "ai_rx": "hang out in a bar"},
+    "remnant_faction": "51707-rebirth.mod", "remnant_package": "16151-Dialogue.mod",
     "join": {
-      "enabled": true, "chance": 35, "repetition_limit": 4, "score_bonus": 40,
+      "enabled": true, "chance": 3, "repetition_limit": 4, "score_bonus": 40,
       "ask": ["You beat me fair. My crew is done for anyway... Got room for one more?", "I've seen you before. Twice now you've put me down. Maybe I should be fighting with you."],
       "yes": ["Get up. You're with us now."],
       "no": ["Crawl back to your gang."],
@@ -49,7 +61,7 @@
   "law": {
     "enabled": true,
     "_doc": "Уличные патрули обыскивают: ванильный обыск стражи ворот (HN, UC, Shek) запускается и у патруля, когда у игрока запрещённый товар его культуры. Охотники за головами бродят в биомах больших фракций.",
-    "chance": 30, "repetition_limit": 4, "score_bonus": 30,
+    "chance": 15, "repetition_limit": 4, "score_bonus": 30,
     "searches": [
       {"package": "15760-Dialogue.mod", "dialogue": "52700-Dialogue.mod"},
       {"package": "9831-Dialogue.mod", "dialogue": "6697-Dialogue.mod"},
@@ -73,13 +85,13 @@
     "_doc": "Аболиционисты отвечают: территориальный штурм Anti-Slavers на игрока-союзника работорговцев (копия ванильного Anti Slaver Assault (Enemy), условие «игрок враг Anti-Slavers» заменено на «игрок союзник Slave Traders»).",
     "faction": "Anti-Slavers", "campaign": "64409-Dialogue.mod", "world_state": "64400-Dialogue.mod",
     "drop_state_rx": "enemy of Anti|Bo, Grey",
-    "name": "KMM abolitionists answer slavers' ally", "chance_per_day": 0.2
+    "name": "KMM abolitionists answer slavers' ally", "chance_per_day": 0.03
   },
   "raids": {
     "enabled": true,
     "_doc": "Рейды по силе базы: враждебная территориальная кампания на малую базу получает копию для крепости (уровень города игрока >= tech_level, население >= population_min, больше сил).",
     "skip_name_rx": "tribute|visit|tax|merchant|trader|protection|demands|kidnap|hunts|bounty",
-    "max_campaigns": 24, "tech_level": 2, "population_min": 15, "force_mult": 2, "forces_min": 30,
+    "max_campaigns": 24, "tech_level": 2, "population_min": 15, "force_mult": 2, "forces_min": 30, "chance_mult": 0.35, "chance_max_per_day": 0.05,
     "display": "{name} (full force)"
   },
   "bridge": {
@@ -87,6 +99,6 @@
     "_doc": "Р-мост: зарезервированные WORLD_EVENT_STATE KMM (по ванили всегда ложны: союзник и враг одной фракции сразу) отвечает build/KMM_Native/scripts/init/kmm_bridge.lua через хук ws_set из живого ядра (getFactionForce), в памяти, не в сейве. При загрузке проверка себя: «ws bridge ok» / «ws bridge fail» (fail — мост молчит, данные ванильные).",
     "anchor_faction": "The Holy Nation", "player_faction": "204-gamedata.base",
     "weak": {"enabled": true, "_doc": "банда слаба: мёртвых платунов >= ratio от всех (не меньше min_total): её бродячие отряды не спавнятся, в её биомах мародёры", "max_factions": 30, "max_biomes": 8, "marauders": "1307-gamedata.base", "weight": 0.5, "period_s": 30, "ratio": 0.5, "min_total": 4},
-    "ripple": {"enabled": true, "_doc": "рябь: игрок вредит большой фракции (колбэк FactionRelations::affectRelations) — её союзники (отношение >= ally_min) получают тот же вызов движка с множителем mult; дельта, не абсолют; на фракцию раз в cooldown_s", "factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Tech Hunters", "Anti-Slavers"], "ally_min": 50, "mult": 0.5, "cooldown_s": 20, "harm_events": [0, 1, 2, 3, 4, 5, 6, 12]}
+    "ripple": {"enabled": true, "_doc": "рябь: игрок вредит большой фракции (колбэк FactionRelations::affectRelations) — её союзники (отношение >= ally_min) получают тот же вызов движка с множителем mult; дельта, не абсолют; на фракцию раз в cooldown_s", "factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Tech Hunters", "Anti-Slavers"], "ally_min": 50, "mult": 0.5, "cooldown_s": 300, "harm_events": [0, 1, 2, 3, 4, 5, 6, 12]}
   }
 }

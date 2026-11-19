@@ -267,6 +267,8 @@ def apply(ctx, s):
             s.report["syn_revenge_leader_" + how] += 1
             vals = dict(tmpl["revenge_values"])
             vals["display name"] = rv["display"].format(name=_clean(name))
+            if "chance_per_day" in rv:   # calibration 19.11: the template's 0.8/day repeats while the boss stays dead
+                vals["chance per day"] = F32(float(rv["chance_per_day"]))
             refs = _copy_refs(base["item"], tmpl["revenge_refs"])
             refs["world state"] = [Ref(w.sid, 1, 0, 0)]
             refs["dialog announcement"] = [Ref(ann.sid, 0, 0, 0)]

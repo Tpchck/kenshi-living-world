@@ -4,7 +4,7 @@ Builds the in-memory context (current build/KMM_*.mod applied, except KMM_Fix, w
 runs synergy.apply on a KMM_Fix stream with a scratch copy of rules/synergy_sids.json and checks:
   every created record validates against fcs.def and every reference target exists; the world states are
   "NPC is NOT" + player involvement for a unique character; every revenge campaign is listed by its faction; the ladder
-  is wired (loss trigger 120-180 h, 100%); changed existing records stay inside the allowed fields (FACTION campaigns,
+  is wired (loss trigger hours and chance of rules ladder); changed existing records stay inside the allowed fields (FACTION campaigns,
   CHARACTER faction importance raised from 0/unset, DIALOGUE_PACKAGE dialogs outside the packages diplo extends);
   caps hold; switches turn parts off; two runs give identical bytes; a different ranking (another world seed) keeps every
   registered record with its sid and name; the special leader is the victim's own successor.
@@ -145,7 +145,9 @@ def checks():
         check(len(ws) == 1 and ws[0].target in wes_by and ws[0].v0 == 1, f"{c.name!r} world state")
         check(c.values.get("target characters") is True and c.values.get("territorial triggers") is True, f"{c.name!r} values")
         lt = c.refs.get("loss trigger", [])
-        check(len(lt) == 1 and (lt[0].v0, lt[0].v1, lt[0].v2) == (120, 180, 100) and items.get(lt[0].target) in ladder, f"{c.name!r} loss trigger")
+        LD = json.load(open(synergy.RULES, encoding="utf-8"))["ladder"]
+        want = (LD["loss_hours"][0], LD["loss_hours"][1], int(LD["loss_chance"]))
+        check(len(lt) == 1 and (lt[0].v0, lt[0].v1, lt[0].v2) == want and items.get(lt[0].target) in ladder, f"{c.name!r} loss trigger")
         sl = c.refs.get("special leader", [])
         victim = wes_by[ws[0].target].refs["NPC is NOT"][0].target if ws and ws[0].target in wes_by else None
         succ = {r.target for r in ctx.M[victim].refs.get("unique replacement spawn", [])} if victim in ctx.M else set()

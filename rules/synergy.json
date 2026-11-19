@@ -5,6 +5,8 @@
   "enabled": true,
   "max_campaigns": 60,
   "max_per_faction": 3,
+  "chance_per_day": 0.05,
+  "_chance_doc": "калибровка 19.11: шаблон Esata даёт 0.8 в день, пока главарь мёртв (5.6 в неделю у игрока с базой); 0.05 = раз в 3 недели",
   "template_campaign": "Shek Esata seeks revenge - bayan",
   "template_ladder": "Shek Assault (loss trigger)",
   "template_ladder_parent": "Shek Assault Return",
@@ -26,7 +28,7 @@
    120,
    180
   ],
-  "loss_chance": 100,
+  "loss_chance": 35,
   "tribute_name_regex": "tribute|visit",
   "win_hours_revenge": [
    72,
@@ -47,7 +49,7 @@
   "max_enemies": 6,
   "enemy_relation_max": -50,
   "max_dialogs_per_package": 12,
-  "chance": 35,
+  "chance": 20,
   "repetition_limit": 4,
   "hostile": [
    "Killer of {name}. You will not leave here easily.",
@@ -66,13 +68,13 @@
     12,
     72
    ],
-   "chance": 25
+   "chance": 10
   }
  },
  "recognition": {
   "enabled": true,
   "_doc": "wave 2: gang leaders know the player again (DC_MET_TARGET_BEFORE / DC_I_HATE_THIS_GUY; the engine sets no LT_* tag toward the player)",
-  "chance": 60,
+  "chance": 35,
   "repetition_limit": 6,
   "score_bonus": 30,
   "met": [
@@ -134,7 +136,7 @@
    72,
    200
   ],
-  "loss_chance": 30,
+  "loss_chance": 20,
   "display": "{name} manhunt",
   "announce": [
    "{name} has been looking for you. Here we are.",
@@ -150,7 +152,7 @@
     12,
     72
    ],
-   "campaign_chance": 50,
+   "campaign_chance": 15,
    "texts": [
     "I know you. The boss will hear about this.",
     "That's the one. Get word back to the others.",
