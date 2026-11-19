@@ -1,0 +1,682 @@
+{
+ "_doc": "KMM_Vram (tools/vram/shrink.py): ужатые копии тяжёлых текстур (сторона 4096; несжатые 2048) под тем же именем, мод в хвосте load_order перекрывает источник. textures — реестр, только дописывается (--select из logs/vram_audit.json). skip_rx — ландшафт (размер завязан на тайлы мира).",
+ "game": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Kenshi",
+ "workshop": "C:\\Program Files (x86)\\Steam\\steamapps\\workshop\\content\\233860",
+ "skip_rx": "newland\\\\land\\\\|overlaymaps|flowmap|\\\\water\\.",
+ "max_side": 2048,
+ "png_side": 1024,
+ "textures": {
+  "asasinrobo_N.dds": {
+   "mod": "Robotics Limb Base Skeletons",
+   "rel": "character\\asasinrobo_N.dds",
+   "w": 2048,
+   "h": 4096,
+   "ifmt": "PF_DXT3"
+  },
+  "BH_leather.dds": {
+   "mod": "Bounty Hunter Armor",
+   "rel": "Textures\\BH_leather.dds",
+   "w": 4096,
+   "h": 2048,
+   "ifmt": "PF_DXT5"
+  },
+  "BH_leather_m.dds": {
+   "mod": "Bounty Hunter Armor",
+   "rel": "Textures\\BH_leather_m.dds",
+   "w": 4096,
+   "h": 2048,
+   "ifmt": "PF_DXT5"
+  },
+  "BH_metal.dds": {
+   "mod": "Bounty Hunter Armor",
+   "rel": "Textures\\BH_metal.dds",
+   "w": 4096,
+   "h": 2048,
+   "ifmt": "PF_DXT5"
+  },
+  "BH_metal_m.dds": {
+   "mod": "Bounty Hunter Armor",
+   "rel": "Textures\\BH_metal_m.dds",
+   "w": 4096,
+   "h": 2048,
+   "ifmt": "PF_DXT5"
+  },
+  "BH_n.dds": {
+   "mod": "Bounty Hunter Armor",
+   "rel": "Textures\\BH_n.dds",
+   "w": 4096,
+   "h": 2048,
+   "ifmt": "PF_DXT5"
+  },
+  "Blood_Animation8Frames03.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\Blood_Animation8Frames03.png",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "Blood_Animation8Frames04.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\Blood_Animation8Frames04.png",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "Blood_Animation8Frames05.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\Blood_Animation8Frames05.png",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "Blood_Animation8Frames06.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\Blood_Animation8Frames06.png",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "Blood_Animation8Frames07.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\Blood_Animation8Frames07.png",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "Blood_Animation8Frames08.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\Blood_Animation8Frames08.png",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "BloodSplash01_DIF.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\BloodSplash01_DIF.png",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "BloodSplash02_DIF.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\BloodSplash02_DIF.png",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "BloodSplash03_DIF.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\BloodSplash03_DIF.png",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "BloodSplash04_DIF.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\BloodSplash04_DIF.png",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "Camps02_Diff.dds": {
+   "mod": "data",
+   "rel": "newland\\Assets\\Textures\\Camps02_Diff.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Camps02_NM.dds": {
+   "mod": "data",
+   "rel": "newland\\Assets\\Textures\\Camps02_NM.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "CBODY2.dds": {
+   "mod": "Cannibal_Expansion",
+   "rel": "items\\armour\\textures\\CBODY2.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "CBODYNORMAL.dds": {
+   "mod": "Cannibal_Expansion",
+   "rel": "items\\armour\\textures\\CBODYNORMAL.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "CHELMET2.dds": {
+   "mod": "Cannibal_Expansion",
+   "rel": "items\\armour\\textures\\CHELMET2.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "CHELMETNORMAL.dds": {
+   "mod": "Cannibal_Expansion",
+   "rel": "items\\armour\\textures\\CHELMETNORMAL.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "Darkwrap.dds": {
+   "mod": "Cannibal_Expansion",
+   "rel": "items\\armour\\textures\\Darkwrap.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "DarkwrapNormal.dds": {
+   "mod": "Cannibal_Expansion",
+   "rel": "items\\armour\\textures\\DarkwrapNormal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "DesertCloudStorm_Mite.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\DesertCloudStorm_Mite.png",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_L16"
+  },
+  "DrifterCoat_Bush.dds": {
+   "mod": "Animal Variations",
+   "rel": "items\\armour\\textures\\DrifterCoat_Bush.dds",
+   "w": 2048,
+   "h": 1024,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "FlameBall_01.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\FlameBall_01.png",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8B8G8R8"
+  },
+  "Footsplash[A].png": {
+   "mod": "data",
+   "rel": "particles\\textures\\Footsplash[A].png",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "Footsplash[B].png": {
+   "mod": "data",
+   "rel": "particles\\textures\\Footsplash[B].png",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "Footsplash[C].png": {
+   "mod": "data",
+   "rel": "particles\\textures\\Footsplash[C].png",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "Gate4_Diff.dds": {
+   "mod": "data",
+   "rel": "buildings\\walls\\Gate4_Diff.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Gate4_NM.dds": {
+   "mod": "data",
+   "rel": "buildings\\walls\\Gate4_NM.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "hazmat_diff.dds": {
+   "mod": "GotGear_V1",
+   "rel": "textures\\hazmat_diff.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "hazmat_norm.dds": {
+   "mod": "GotGear_V1",
+   "rel": "textures\\hazmat_norm.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Hell bringer.dds": {
+   "mod": "Hell Bringer",
+   "rel": "items\\armour\\textures\\Hell bringer.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Hell bringer_C.dds": {
+   "mod": "Hell Bringer",
+   "rel": "items\\armour\\textures\\Hell bringer_C.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Hell bringer_N.dds": {
+   "mod": "Hell Bringer",
+   "rel": "items\\armour\\textures\\Hell bringer_N.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Hell hound.dds": {
+   "mod": "Hell Hound",
+   "rel": "items\\armour\\textures\\Hell hound.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Hell hound_N.dds": {
+   "mod": "Hell Hound",
+   "rel": "items\\armour\\textures\\Hell hound_N.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Hell stalker.dds": {
+   "mod": "Hell Stalker",
+   "rel": "items\\armour\\textures\\Hell stalker.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Hell stalker_N.dds": {
+   "mod": "Hell Stalker",
+   "rel": "items\\armour\\textures\\Hell stalker_N.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Hell survivor.dds": {
+   "mod": "Hell Survivor",
+   "rel": "items\\armour\\textures\\Hell survivor.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Hell survivor_N.dds": {
+   "mod": "Hell Survivor",
+   "rel": "items\\armour\\textures\\Hell survivor_N.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "helmetsDark_D_LO.dds": {
+   "mod": "Unholy Headgear",
+   "rel": "helmetsDark_D_LO.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "HiveChestPaint.dds": {
+   "mod": "Hiver_Expansion",
+   "rel": "items\\armour\\textures\\HiveChestPaint.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "HivechestSouth.dds": {
+   "mod": "Hiver_Expansion",
+   "rel": "items\\armour\\textures\\HivechestSouth.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "HiveLegsSouth.dds": {
+   "mod": "Hiver_Expansion",
+   "rel": "items\\armour\\textures\\HiveLegsSouth.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "HiverChest1.dds": {
+   "mod": "Hiver_Expansion",
+   "rel": "items\\armour\\textures\\HiverChest1.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "HiverChest1Normal.dds": {
+   "mod": "Hiver_Expansion",
+   "rel": "items\\armour\\textures\\HiverChest1Normal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "HiverChest3.dds": {
+   "mod": "Hiver_Expansion",
+   "rel": "items\\armour\\textures\\HiverChest3.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "HiverLegs1.dds": {
+   "mod": "Hiver_Expansion",
+   "rel": "items\\armour\\textures\\HiverLegs1.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "HiverLegs1Normal.dds": {
+   "mod": "Hiver_Expansion",
+   "rel": "items\\armour\\textures\\HiverLegs1Normal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "HiverLegs2.dds": {
+   "mod": "Hiver_Expansion",
+   "rel": "items\\armour\\textures\\HiverLegs2.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "HiverLegs3.dds": {
+   "mod": "Hiver_Expansion",
+   "rel": "items\\armour\\textures\\HiverLegs3.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "HiverLegsPaint.dds": {
+   "mod": "Hiver_Expansion",
+   "rel": "items\\armour\\textures\\HiverLegsPaint.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "HiverLegsPaint3.dds": {
+   "mod": "Hiver_Expansion",
+   "rel": "items\\armour\\textures\\HiverLegsPaint3.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "ILAM.dds": {
+   "mod": "Robotics Limb Base Skeletons",
+   "rel": "character\\ILAM.dds",
+   "w": 2048,
+   "h": 4096,
+   "ifmt": "PF_DXT3"
+  },
+  "ILAM_Mask.dds": {
+   "mod": "Robotics Limb Base Skeletons",
+   "rel": "character\\ILAM_Mask.dds",
+   "w": 2048,
+   "h": 4096,
+   "ifmt": "PF_DXT3"
+  },
+  "ILAM_N.dds": {
+   "mod": "RLBS Light Colors",
+   "rel": "character\\ILAM_N.dds",
+   "w": 2048,
+   "h": 4096,
+   "ifmt": "PF_DXT3"
+  },
+  "Kenshi_Rain_RED.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\Kenshi_Rain_RED.png",
+   "w": 128,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "Lightning_Bolt.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\Lightning_Bolt.png",
+   "w": 512,
+   "h": 2048,
+   "ifmt": "PF_A8B8G8R8"
+  },
+  "Lightning_Bolt2.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\Lightning_Bolt2.png",
+   "w": 512,
+   "h": 2048,
+   "ifmt": "PF_A8B8G8R8"
+  },
+  "Lightning_Bolt2B.png": {
+   "mod": "Dangerous Hazards",
+   "rel": "particles\\textures\\Lightning_Bolt2B.png",
+   "w": 512,
+   "h": 2048,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "Lightning_BoltB.png": {
+   "mod": "Dangerous Hazards",
+   "rel": "particles\\textures\\Lightning_BoltB.png",
+   "w": 512,
+   "h": 2048,
+   "ifmt": "PF_A8B8G8R8"
+  },
+  "Lolu_combine-helmets_D_LO.dds": {
+   "mod": "Lolu_Customized Headgear Collection",
+   "rel": "texture\\Lolu_combine-helmets_D_LO.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Lolu_combine-helmets_N_LO.dds": {
+   "mod": "Lolu_Customized Headgear Collection",
+   "rel": "texture\\Lolu_combine-helmets_N_LO.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "MetalHouse_DIF.dds": {
+   "mod": "data",
+   "rel": "newland\\Assets\\Textures\\MetalHouse_DIF.dds",
+   "w": 4096,
+   "h": 2048,
+   "ifmt": "PF_DXT5"
+  },
+  "MetalHouse_NML.dds": {
+   "mod": "data",
+   "rel": "newland\\Assets\\Textures\\MetalHouse_NML.dds",
+   "w": 4096,
+   "h": 2048,
+   "ifmt": "PF_DXT1"
+  },
+  "Oni_Body_5_NRM.dds": {
+   "mod": "Oni",
+   "rel": "character\\skins\\robot\\Oni_Body_5_NRM.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Oni_Body_DIF.dds": {
+   "mod": "Oni",
+   "rel": "character\\skins\\robot\\Oni_Body_DIF.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Oni_Body_MASK.dds": {
+   "mod": "Oni",
+   "rel": "character\\skins\\robot\\Oni_Body_MASK.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT1"
+  },
+  "pack_beast_diffuse_HI 1.dds": {
+   "mod": "Colorfull Animals",
+   "rel": "Skins\\Garru\\pack_beast_diffuse_HI 1.dds",
+   "w": 4096,
+   "h": 2048,
+   "ifmt": "PF_DXT5"
+  },
+  "pack_beast_diffuse_HI 2.dds": {
+   "mod": "Colorfull Animals",
+   "rel": "Skins\\Garru\\pack_beast_diffuse_HI 2.dds",
+   "w": 4096,
+   "h": 2048,
+   "ifmt": "PF_DXT5"
+  },
+  "pack_beast_diffuse_HI 3.dds": {
+   "mod": "Colorfull Animals",
+   "rel": "Skins\\Garru\\pack_beast_diffuse_HI 3.dds",
+   "w": 4096,
+   "h": 2048,
+   "ifmt": "PF_DXT5"
+  },
+  "RadiantPropsAtlas_worn.dds": {
+   "mod": "Radiant Buildings Textures Tweaks",
+   "rel": "Textures\\RadiantPropsAtlas_worn.dds",
+   "w": 512,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "RadiantStoneMine.dds": {
+   "mod": "Radiant Buildings Textures Tweaks",
+   "rel": "Textures\\RadiantStoneMine.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "RadiantStoneMineBasic.dds": {
+   "mod": "Radiant Buildings Textures Tweaks",
+   "rel": "Textures\\RadiantStoneMineBasic.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "robot_diffuse_KLR4.dds": {
+   "mod": "Robotics Limb Base Skeletons",
+   "rel": "character\\robot_diffuse_KLR4.dds",
+   "w": 2048,
+   "h": 4096,
+   "ifmt": "PF_DXT3"
+  },
+  "Robot_normal_KLR3.dds": {
+   "mod": "Robotics Limb Base Skeletons",
+   "rel": "character\\Robot_normal_KLR3.dds",
+   "w": 2048,
+   "h": 4096,
+   "ifmt": "PF_DXT3"
+  },
+  "robotKLR_diffuse_Mask.dds": {
+   "mod": "Robotics Limb Base Skeletons",
+   "rel": "character\\robotKLR_diffuse_Mask.dds",
+   "w": 2048,
+   "h": 4096,
+   "ifmt": "PF_DXT3"
+  },
+  "Sailback_01_NRM.dds": {
+   "mod": "Sailback",
+   "rel": "animal\\textures\\Sailback_01_NRM.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Sailback_DIF.dds": {
+   "mod": "Sailback",
+   "rel": "buildings\\windmill\\Sailback_DIF.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Skeleton SL-M_N.dds": {
+   "mod": "RLBS Light Colors",
+   "rel": "character\\Skeleton SL-M_N.dds",
+   "w": 2048,
+   "h": 4096,
+   "ifmt": "PF_DXT3"
+  },
+  "Skeleton_Basic_LogheadMkII_Body_Diffuse.dds": {
+   "mod": "RadiantFaces",
+   "rel": "Textures\\Skeleton\\Log-Head MkII\\Skeleton_Basic_LogheadMkII_Body_Diffuse.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Skeleton_Basic_P4MkII_Body_Diffuse.dds": {
+   "mod": "RadiantFaces",
+   "rel": "Textures\\Skeleton\\P4 MkII\\Skeleton_Basic_P4MkII_Body_Diffuse.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Skeleton_MarkII_DIF_C4.dds": {
+   "mod": "Robotics Limb Base Skeletons",
+   "rel": "character\\Skeleton_MarkII_DIF_C4.dds",
+   "w": 2048,
+   "h": 4096,
+   "ifmt": "PF_DXT3"
+  },
+  "Snake-Wisps01.png": {
+   "mod": "data",
+   "rel": "particles\\textures\\Snake-Wisps01.png",
+   "w": 2048,
+   "h": 1024,
+   "ifmt": "PF_A8R8G8B8"
+  },
+  "Wall3_D.dds": {
+   "mod": "data",
+   "rel": "buildings\\walls\\Wall3_D.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Wall3_N.dds": {
+   "mod": "data",
+   "rel": "buildings\\walls\\Wall3_N.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Wall4_Diff.dds": {
+   "mod": "data",
+   "rel": "buildings\\walls\\Wall4_Diff.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Wall4_NM.dds": {
+   "mod": "data",
+   "rel": "buildings\\walls\\Wall4_NM.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT1"
+  },
+  "Wall4Tower_DIF.dds": {
+   "mod": "data",
+   "rel": "buildings\\walls\\Wall4Tower_DIF.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Wall4Tower_NML.dds": {
+   "mod": "data",
+   "rel": "buildings\\walls\\Wall4Tower_NML.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Whipbot_chomp_DIF.dds": {
+   "mod": "PAK_Unit",
+   "rel": "animal\\textures\\Whipbot_chomp_DIF.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Whipbot_DIF.dds": {
+   "mod": "PAK_Unit",
+   "rel": "animal\\textures\\Whipbot_DIF.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  },
+  "Whipbot_NRM.dds": {
+   "mod": "PAK_Unit",
+   "rel": "animal\\textures\\Whipbot_NRM.dds",
+   "w": 4096,
+   "h": 4096,
+   "ifmt": "PF_DXT5"
+  }
+ }
+}

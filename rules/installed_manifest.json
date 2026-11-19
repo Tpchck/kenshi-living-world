@@ -1,6 +1,6 @@
 {
-"stamp": "20261119_091040",
-"count": 662,
+"stamp": "20261119_092417",
+"count": 663,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -2644,6 +2644,10 @@
 },
 "KMM_Fix.mod": {
 "md5": "9b80c533404077b1760cce076438909d",
+"src": "build"
+},
+"KMM_Vram.mod": {
+"md5": "abaa37238a31d6f48c002df2b233a4d1",
 "src": "build"
 },
 "KMM_Cleanup.mod": {

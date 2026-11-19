@@ -1,6 +1,6 @@
 {
  "_doc": "Манифест KMM_Merged (tools/build/merge_mods.py). md5 исходников: при расхождении генератор возвращает мод в mods.cfg и предупреждает.",
- "built": "2026-11-19 09:09:40",
+ "built": "2026-11-19 09:23:07",
  "mode": "last",
  "slot": "HTT_Cloaks_ReKenshiNECK.mod",
  "insert_after": "Barbarian's cloak and sack.mod",

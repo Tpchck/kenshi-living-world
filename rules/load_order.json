@@ -18,6 +18,7 @@
   "KMM_Conductor",
   "KMM_Tempo",
   "KMM_Fix",
+  "KMM_Vram",
   "KMM_Cleanup"
  ],
  "disabled": {

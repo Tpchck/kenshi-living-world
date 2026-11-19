@@ -31,6 +31,7 @@ import kmod  # noqa: E402
 KENSHI = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 # порядок важен: поздние потоки видят новые записи ранних (могут ссылаться, но не менять их)
 DATA_STREAMS = [("core", "KMM_Core"), ("relics", "KMM_Relics"), ("wardrobe", "KMM_Wardrobe"), ("economy", "KMM_Economy"), ("behavior", "KMM_Behavior"), ("traces", "KMM_Traces"), ("tech", "KMM_Tech"), ("build", "KMM_Build"), ("diplo", "KMM_Diplo"), ("town", "KMM_Town"), ("elite", "KMM_Elite"), ("atlas", "KMM_Atlas"), ("fix", "KMM_Fix")]
+ASSET_MODS = ["KMM_Vram"]   # без потока: ужатые копии тяжёлых текстур (видеопамять, вылет 18.11)
 LUA_STREAMS = [("conductor", "KMM_Conductor"), ("stock", "KMM_Stock"), ("tempo", "KMM_Tempo"), ("native", "KMM_Native")]   # native: Lua-адаптер + DLL (tools/cpp/kmm_native/build.bat кладёт DLL в build/KMM_Native)
 f32 = lambda v: struct.unpack("<f", struct.pack("<f", v))[0]  # noqa: E731
 
@@ -245,6 +246,10 @@ def run(write=(), install=False):
             e = kmod.ModFile(kmod.FILE_MOD17, kmod.Header(author="KMM", description=f"KMM Lua stream: {name}"), 0, [])
             kmod.write(e, os.path.join(d, f"{mod}.mod"))
             summary.append({"stream": name, "mod": mod, "lua_files": sum(len(f) for _, _, f in os.walk(os.path.join(d, "scripts")))})
+    for mod in ASSET_MODS:   # готовые папки ресурсов (KMM_Vram: tools/vram/shrink.py) ставятся как есть
+        d = os.path.join(ROOT, "build", mod)
+        if os.path.exists(os.path.join(d, f"{mod}.mod")):
+            summary.append({"stream": "assets", "mod": mod, "files": sum(len(f) for _, _, f in os.walk(d))})
     rep = {"errors": errors, "budget": bres, "world_seed": ctx.world_seed, "streams": summary}
     json.dump(rep, open(os.path.join(ROOT, "build", "kmm_build_report.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(json.dumps(rep, ensure_ascii=False, indent=1)[:6000])
