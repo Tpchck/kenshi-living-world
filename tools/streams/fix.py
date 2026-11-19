@@ -281,7 +281,68 @@ def build(ctx, s, rules):
     elite_trophy.apply(ctx, s, off_shelf)   # rules/elite_trophy.json, off by default; must stay the last step (new records at the end)
     import synergy
     synergy.apply(ctx, s)   # rules/synergy.json; after elite_trophy so every other stream's output is visible; new records go after all existing ones
+    asset_fix(ctx, s, rules)   # values only (no new records)
     font_fold(ctx, s, rules)   # last: sees every text written above, changes values only (no new records)
+
+
+_ASSETS = None
+
+
+def asset_exists(path):
+    """The engine finds a mesh by its path from the game folder, else by file name in a resource folder
+    (game data, Kenshi/mods, workshop). Empty path = nothing to load."""
+    global _ASSETS
+    p = (path or "").strip().replace(chr(92), "/")
+    if not p:
+        return True
+    rel = p[2:] if p.startswith("./") else p
+    import icon_fix
+    if os.path.isfile(os.path.join(icon_fix.KENSHI, *rel.split("/"))):
+        return True
+    if _ASSETS is None:
+        _ASSETS = set()
+        for base in (os.path.join(icon_fix.KENSHI, "data"), os.path.join(icon_fix.KENSHI, "mods"), icon_fix.WORKSHOP):
+            for r, _ds, fs in os.walk(base):
+                for f in fs:
+                    if f.lower().endswith((".mesh", ".phs", ".xml", ".skeleton")):
+                        _ASSETS.add(f.lower())
+    return os.path.basename(rel).lower() in _ASSETS
+
+
+def asset_fix(ctx, s, rules):
+    """Crash 19.11 13:26: the engine loads world features and character bodies by the mesh path in the record;
+    a path that exists nowhere logs 'Loaded mesh doesn't exist' and leaves a null mesh. Records of the checked
+    types that reach the game get a mapped path (rules asset_fix.map); one left unmapped fails the build."""
+    AF = rules.get("asset_fix") or {}
+    if not AF.get("enabled", True):
+        return
+    fmap = AF.get("map") or {}
+    bad = []
+    for tname, fields in sorted((AF.get("types") or {}).items()):
+        for it in ctx.all(tname):
+            sid = it.sid
+            if not ctx.in_game(sid):
+                continue
+            own = s.mb.items.get(sid)
+            vals = dict(it.values)
+            if own is not None:
+                vals.update(own.values)
+            if vals.get("REMOVED"):
+                continue
+            new = {}
+            for f in fields:
+                v = vals.get(f)
+                if not isinstance(v, str) or asset_exists(v):
+                    continue
+                nv = (fmap.get(sid) or {}).get(f)
+                if nv and asset_exists(nv):
+                    new[f] = nv
+                else:
+                    bad.append("%s %s %s: %s" % (tname, sid, f, v))
+            if new and s.change(sid, values=new) is not None:
+                s.report["asset_fix"] += len(new)
+    if bad:
+        raise RuntimeError("asset_fix: missing mesh in %d fields (map them in rules/streams/fix.json asset_fix.map): %s" % (len(bad), "; ".join(bad[:8])))
 
 
 def ruins_fill(ctx, s, RU, lair_sids):

@@ -142,12 +142,25 @@ def write_dds(im, pf, dst):
     return len(levels)
 
 
+GROUP_DIRS = {"character": os.path.join("character", "textures"), "animal": os.path.join("character", "textures"),
+              "particles": os.path.join("particles", "textures")}
+
+
+def group_dir(t):
+    """The engine puts a mod folder into a resource group by its first folder (character/animal -> Characters,
+    particles -> Particles, else General) and looks a texture up in its material's group first, so a copy wins
+    only from a folder of the same group (19.11: Whipbot_NRM, Sailback_DIF still 4096 from 'textures')."""
+    first = t["rel"].replace(chr(92), "/").split("/")[0].lower()
+    return GROUP_DIRS.get(first, "textures")
+
+
 def shrink_one(name, t, R):
     src = source_path(t)
     if not src or not os.path.exists(src):
         return None, "source missing"
     ext = os.path.splitext(name)[1].lower()
-    dst = os.path.join(OUT, "textures", name)
+    os.makedirs(os.path.join(OUT, group_dir(t)), exist_ok=True)
+    dst = os.path.join(OUT, group_dir(t), name)
     im = Image.open(src)
     im.load()
     w0, h0 = im.size
@@ -209,12 +222,14 @@ def main():
         if r is None:
             skipped.append(f"{name}: {why}")
             continue
-        keep.add(name.lower())
+        keep.add(os.path.join(group_dir(t), name).lower())
         saved += r["mb_from"] - r["mb_to"]
         rep.append(f"  {r['mb_from']:6.1f} -> {r['mb_to']:5.1f} МБ  {r['from']} -> {r['to']}  {t['mod']}  {name}")
-    for f in os.listdir(os.path.join(OUT, "textures")):   # снятые из реестра — убрать из сборки
-        if f.lower() not in keep:
-            os.remove(os.path.join(OUT, "textures", f))
+    for d in sorted(set(GROUP_DIRS.values()) | {"textures"}):   # снятые из реестра или из другой группы — убрать из сборки
+        if os.path.isdir(os.path.join(OUT, d)):
+            for f in os.listdir(os.path.join(OUT, d)):
+                if os.path.join(d, f).lower() not in keep:
+                    os.remove(os.path.join(OUT, d, f))
     e = kmod.ModFile(kmod.FILE_MOD17, kmod.Header(author="KMM", description="KMM VRAM: lighter copies of the heaviest textures"), 0, [])
     kmod.write(e, os.path.join(OUT, MOD + ".mod"))
     txt = [f"KMM_Vram: {len(keep)} текстур, экономия ~{saved:.0f} МБ видеопамяти; пропущено {len(skipped)}"] + rep + \
