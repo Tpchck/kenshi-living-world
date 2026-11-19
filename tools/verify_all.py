@@ -217,6 +217,11 @@ def build_checks(fails, info):
         errs = [f"нет отчёта сборки: {e}"]
     if r.returncode != 0 or errs:
         fails.append(f"kmm_build холостой: код {r.returncode}, errors={len(errs)} {errs[:3]} {_last(r)[:150]}")
+    r = py([os.path.join(b, "campaign_starts.py")])   # волна 2 (18.11): у каждой кампании KMM есть достижимый запуск
+    if r.returncode != 0:
+        fails.append("campaign_starts: " + _last(r))
+    else:
+        info.append(_last(r))
 
 
 def run(quiet=False):

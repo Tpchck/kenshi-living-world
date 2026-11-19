@@ -241,6 +241,17 @@ def checks():
               and [r.target for r in tl[0].refs.get("trigger campaign", [])] == [c.sid] and trig[0].sid in attached_any,
               f"{c.name!r} has no encounter that starts it")
     check(all(any(c.refs["world state"][0].target == w for c in hunts) for w in hunt_wes), "orphan hunt state")
+    # wave 2: revenge reaches a player with no base: the hostile line of the victim's faction triggers his revenge campaign
+    rev_by_wes = {c.refs["world state"][0].target: c.sid for c in revenge}
+    trig = 0
+    for d in (i for i in new if i.type_name == "DIALOGUE" and i.name.startswith("KMM react hostile")):
+        ln = items.get(d.refs["lines"][0].target)
+        tc = ln.refs.get("trigger campaign", []) if ln is not None else []
+        want = rev_by_wes.get(d.refs["world state"][0].target)
+        if R["reactions"].get("revenge_trigger", {}).get("enabled") and want:
+            check([r.target for r in tc] == [want], f"{d.name!r} does not trigger its revenge")
+            trig += bool(tc)
+    check(trig > 0, "no revenge trigger lines")
 
     # another world seed ranks the bosses differently: the registry keeps every record of the first build
     other = copy.deepcopy(R)

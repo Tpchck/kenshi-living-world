@@ -306,7 +306,7 @@ def apply(ctx, s):
     acts = {}   # DIALOG_ACTION per (condition, who), shared by every part that writes dialogue conditions
     ra = R["reactions"]
     if ra.get("enabled") and wes_of:
-        _reactions(ctx, s, R, ra, fac_of, wes_of, fac_squads, rank, reg, acts)
+        _reactions(ctx, s, R, ra, fac_of, wes_of, fac_squads, rank, reg, acts, camp_of)
 
     # --- parts 7-8 (wave 2): gang recognition and hunts --------------------------------------------------------------------
     rc, hu = R.get("recognition", {}), R.get("hunts", {})
@@ -751,7 +751,7 @@ def _hunts(ctx, s, hu, gangs, reg, acts):
         s.report["syn_hunts_triggers"] += 1
 
 
-def _reactions(ctx, s, R, ra, fac_of, wes_of, fac_squads, rank, reg, acts):
+def _reactions(ctx, s, R, ra, fac_of, wes_of, fac_squads, rank, reg, acts, camp_of):
     M = ctx.M
     taken = _taken_packages()   # packages another stream already extends
 
@@ -793,6 +793,12 @@ def _reactions(ctx, s, R, ra, fac_of, wes_of, fac_squads, rank, reg, acts):
             lines = s.new("DIALOGUE_LINE", "DIALOGUE_LINE", sid=reg.sid(f"line:{kind}:{sid}"), values=dict(
                 {"chance permanent": F32(100.0), "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0,
                  "speaker": T_ME, "target is type": 0}, **{f"text{i}": t.format(name=name) for i, t in enumerate(ra[kind])}))
+            rt = ra.get("revenge_trigger") or {}
+            if kind == "hostile" and rt.get("enabled") and sid in camp_of:
+                # wave 2: the victim's faction meets his killer -> his revenge campaign (as vanilla "Noble interrupted by player");
+                # the territorial start of the campaign needs a player base, this one reaches a player without one
+                lines.refs["trigger campaign"] = [Ref(camp_of[sid], rt["hours"][0], rt["hours"][1], int(rt["chance"]))]
+                s.report["syn_reactions_revenge_triggers"] += 1
             for ev, key in zip(events, keys):
                 d = s.new("DIALOGUE", f"KMM react {kind}: {name}" + ("" if ev == events[0] else " (neutral)"), sid=reg.sid(key), values={
                     "for enemies": ev == EV_SEE_ENEMY_PLAYER, "locked": False, "monologue": True, "one at a time": True,

@@ -58,7 +58,16 @@
    "So you ended {name}. Few would dare. I will not stand in your way.",
    "{name} is gone, and I will not mourn. Mind where you walk, though.",
    "You killed {name}? Good. Just keep that blade pointed elsewhere."
-  ]
+  ],
+  "revenge_trigger": {
+   "enabled": true,
+   "_doc": "wave 2: the hostile line (victim's faction sees the killer) triggers the victim's revenge campaign after hours, chance %: revenge reaches a player with no base (its territorial start needs one)",
+   "hours": [
+    12,
+    72
+   ],
+   "chance": 25
+  }
  },
  "recognition": {
   "enabled": true,
