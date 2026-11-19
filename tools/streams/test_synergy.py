@@ -24,6 +24,7 @@ import kmm_build  # noqa: E402
 import fcsdef  # noqa: E402
 import kmod  # noqa: E402
 import synergy  # noqa: E402
+import fix  # noqa: E402
 
 ROOT = r"C:\KenshiModMap"
 FAILS = []
@@ -57,6 +58,13 @@ def run(ctx, rules=None):
         s = kmm_build.Stream("fix", "KMM_Fix", ctx)
         ids = [int(sid.split("-", 1)[0]) for sid in ctx.M if sid.endswith("-KMM_Fix.mod") and sid.split("-", 1)[0].isdigit()]
         s.mb.last_id = max(ids, default=0)   # records of KMM_Fix written earlier in the build are already in the context
+        fx = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
+        s0 = kmm_build.Stream("fix", "KMM_Fix", ctx)   # as in the fix stream: names are English before synergy
+        fix.rename_auto(ctx, s0, fx["junk_unlink"].get("rename_auto") or {})
+        for sid, it in s0.mb.items.items():
+            if sid in ctx.M and it.name and it.name != ctx.M[sid].name:
+                ctx.M[sid] = copy.copy(ctx.M[sid])
+                ctx.M[sid].name = it.name
         synergy.apply(ctx, s)
         return s, s.mb.build()
     finally:

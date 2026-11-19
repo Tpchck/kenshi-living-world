@@ -243,11 +243,22 @@ def build(ctx, s, rules):
         for sid, v in newv.items():
             s.change(sid, values={"icon": v})
         # icon file exists nowhere: empty icon -> the game renders it from the item's 3D model (as for vanilla items)
+        fmap = {k: v for k, v in (IF.get("map") or {}).items() if not k.startswith("_")}
         for sid in ist.pop("lost_sids", []):
             vv = ctx.M[sid].values
-            if any(isinstance(vv.get(k), str) and vv.get(k).strip() for k in ("ground mesh", "mesh")):
+            if sid not in fmap and any(isinstance(vv.get(k), str) and vv.get(k).strip() for k in ("ground mesh", "mesh")):
                 s.change(sid, values={"icon": ""})
+                newv[sid] = ""
                 s.report["icon_fix_auto"] += 1
+        # 19.11: any other icon the game cannot find (MyGUI 'default_icon.png' not found): rules map, '.png' added, or the
+        # vanilla fallback icon (rules icon_fix.fallback), copied into KMM_Fix/icons
+        fb = os.path.join(icon_fix.KENSHI, *IF.get("fallback", "data/items/icons/default_icon2.png").split("/"))
+        for sid, ic in sorted(pairs):
+            if sid in newv or icon_fix.exists(ic):
+                continue
+            nv, how = icon_fix.rescue(sid, ic, fmap, r"C:\KenshiModMap\build\KMM_Fix\icons", fb)
+            if s.change(sid, values={"icon": nv}) is not None:
+                s.report["icon_fix_rescue_" + how] += 1
         for k, v in ist.items():
             s.report["icon_fix_" + k] = v
         if ist["failed"]:
@@ -270,6 +281,7 @@ def build(ctx, s, rules):
     elite_trophy.apply(ctx, s, off_shelf)   # rules/elite_trophy.json, off by default; must stay the last step (new records at the end)
     import synergy
     synergy.apply(ctx, s)   # rules/synergy.json; after elite_trophy so every other stream's output is visible; new records go after all existing ones
+    font_fold(ctx, s, rules)   # last: sees every text written above, changes values only (no new records)
 
 
 def ruins_fill(ctx, s, RU, lair_sids):
@@ -620,6 +632,96 @@ def rename_auto(ctx, s, RA, done=frozenset()):
         vals = {"description": desc} if desc is not None else None
         if (new != n or vals) and s.change(sid, rename=new if new != n else None, values=vals) is not None:
             s.report["rename_auto:" + how] += 1
+
+
+def _font_ok(ch):
+    o = ord(ch)
+    return 32 <= o <= 126 or 8127 <= o <= 8217 or ch in "\n\r\t"
+
+
+def font_text(t, punct):
+    """Text the game font can draw (data/gui/fonts/kenshi_fonts.xml: codes 32-126 and 8127-8217, else a square):
+    punct map first (“” -> ", … -> ...), then the compatibility form without accents (é -> e, full-width -> ASCII);
+    other symbols are dropped. -> (text, letters left outside the font)."""
+    import unicodedata
+    out, left = [], []
+    for ch in t:
+        if _font_ok(ch):
+            out.append(ch)
+            continue
+        r = punct.get(ch)
+        if r is None:
+            n = "".join(c for c in unicodedata.normalize("NFKD", unicodedata.normalize("NFKC", ch)) if not unicodedata.combining(c))
+            r = n if n and all(_font_ok(c) for c in n) else None
+        if r is None and not ch.isalpha():
+            r = ""
+        if r is None:
+            left.append(ch)
+            r = ch
+        out.append(r)
+    return "".join(out), left
+
+
+def font_fold(ctx, s, rules):
+    """FONT (19.11): every visible text in the font's range. Fields: name and description of the visible types
+    (fix.json font.types), text* of DIALOGUE_LINE. The value as the game gets it: this stream's own change first, then the
+    world. A letter that stays outside the font (Cyrillic, kanji) fails the build: it needs rename_auto / text_en."""
+    FF = rules.get("font") or {}
+    if not FF.get("enabled"):
+        return
+    punct = dict((rules.get("junk_unlink") or {}).get("rename_auto", {}).get("punct", {}))
+    punct.update({k: v for k, v in FF.get("punct", {}).items() if not k.startswith("_")})
+    types = set(FF["types"])
+    left = []
+    for sid in sorted(set(ctx.M) | set(s.mb.items)):
+        own = s.mb.items.get(sid)
+        it = ctx.M.get(sid) or own
+        if not ctx.in_game(sid) or (own is not None and own.values.get("DELETED")):
+            continue
+        tn = it.type_name
+        vals = dict(it.values)
+        if own is not None and own is not it:
+            vals.update(own.values)
+        if vals.get("REMOVED") is True:
+            continue
+        name = own.name if own is not None and own.name else it.name
+        fields = {}
+        if tn in types:
+            fields["name"] = name or ""
+            if isinstance(vals.get("description"), str):
+                fields["description"] = vals["description"]
+        elif tn == "DIALOGUE_LINE":
+            fields = {k: v for k, v in vals.items() if k.startswith("text") and isinstance(v, str)}
+        new_vals, rename = {}, None
+        for k, v in fields.items():
+            if all(_font_ok(ch) for ch in v):
+                continue
+            t, lf = font_text(v, punct)
+            if lf:
+                left.append(f"{tn} {sid} {k}: {v[:60]!r}")
+            if t == v:
+                continue
+            if k == "name":
+                rename = t
+            else:
+                new_vals[k] = t
+            s.report["font:" + tn + "|" + ("text" if k.startswith("text") else k)] += 1
+        if not (new_vals or rename):
+            continue
+        if own is not None and own.change == kmod_new():
+            own.values.update(new_vals)
+            if rename:
+                own.name = rename
+        else:
+            s.change(sid, values=new_vals or None, rename=rename)
+    if left:
+        raise RuntimeError("font: %d visible texts with letters outside the game font (rename_auto dict / rules/lore/text_en.json): %s"
+                           % (len(left), "; ".join(left[:5])))
+
+
+def kmod_new():
+    import kmod as _km
+    return _km.CHANGE_NEW
 
 
 def production_cap(ctx, s, rules):

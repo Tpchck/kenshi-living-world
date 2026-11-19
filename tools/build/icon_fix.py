@@ -133,3 +133,35 @@ def run(items, out_dir, limit=1024, target=512):
         new[sid] = OUT_REL + mod + "/" + rel
     st["lost_sids"] = lost
     return new, st
+
+
+def exists(icon):
+    """The game finds an icon by its path from the game folder, else by file name in any resource folder (workshop and
+    Kenshi/mods folders; KMM_Fix/icons is one too). False: the item shows the engine's fallback ('default_icon.png' not found)."""
+    p = (icon or "").replace("\\", "/")
+    if not p.strip():
+        return True
+    rel = p[2:] if p.startswith("./") else p
+    if os.path.isfile(os.path.join(KENSHI, *rel.split("/"))):
+        return True
+    by_name("x.png")
+    return os.path.basename(p).lower() in _FILES
+
+
+def rescue(sid, icon, fmap, out_dir, fallback):
+    """Icon whose file is nowhere -> (new icon, how): a file named in rules (fmap: sid -> file name in some mod),
+    the same name with '.png' added (a path saved without its extension), or the vanilla fallback icon; copied to KMM_Fix."""
+    p = (icon or "").replace("\\", "/")
+    src, how = None, None
+    if sid in fmap:
+        src, how = by_name(fmap[sid]), "map"
+    if src is None and not os.path.splitext(p)[1].lower() in (".png", ".dds"):
+        src, how = by_name(os.path.basename(p) + ".png"), "ext"
+    if src is None:
+        src, how = fallback, "fallback"
+    d = "_vanilla" if how == "fallback" else "_rescue"
+    dst = os.path.join(out_dir, d, os.path.basename(src))
+    if not (os.path.isfile(dst) and os.path.getmtime(dst) >= os.path.getmtime(src)):
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(src, dst)
+    return OUT_REL + d + "/" + os.path.basename(src), how

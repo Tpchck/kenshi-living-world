@@ -37,6 +37,7 @@ Deterministic: sorted iteration, no random. Stable across builds: the fix stream
 changes (relations, garrisons), so every created record takes its sid from rules/synergy_sids.json and a chosen victim stays chosen
 (the registry is append-only, as rules/elite_trophy_sids.json): the campaign save never sees a record renumbered or renamed."""
 import collections
+import copy
 import json
 import os
 import re
@@ -57,6 +58,24 @@ COPY_REFS = ("inherits from", "squads to use", "pt1 AI leader", "pt1 AI others",
              "retreat AI leader", "retreat AI others", "victory AI leader", "victory AI others")
 SKIP_VALUES = ("display name", "repetition limit")
 LOOT_CATS = ("enable armour", "enable weapon type", "enable weapon model", "enable crossbow")
+
+
+def _named(ctx, s):
+    """The world with names as this stream (fix) renamed them (rename_auto: 流血掠夺者 -> Reaver Blooded), so no line
+    quotes a name the game no longer shows."""
+    M = dict(ctx.M)
+    for sid, it in s.mb.items.items():
+        if sid in M and it.name and it.name != M[sid].name:
+            M[sid] = copy.copy(M[sid])
+            M[sid].raw_name = M[sid].name
+            M[sid].name = it.name
+    return M
+
+
+def _raw(it, default):
+    """The name a record had before this stream renamed it: KMM records keep it in their own (internal) names, which
+    the save guard (tools/build/sid_lock.py) locks; only the texts the player reads take the new name."""
+    return getattr(it, "raw_name", None) or it.name or default
 
 
 def _live(refs):
@@ -138,7 +157,7 @@ def apply(ctx, s):
     R = json.load(open(RULES, encoding="utf-8"))
     if not R.get("enabled"):
         return
-    M = ctx.M
+    M = _named(ctx, s)
     squads, towns = spawned_squads(ctx)
     pf = set(R["revenge"].get("skip_factions", []))
 
@@ -240,10 +259,10 @@ def apply(ctx, s):
             c = M[sid]
             name = c.name or sid
             fac_of[sid] = f
-            w = s.new("WORLD_EVENT_STATE", f"{name} is not alive (player)", sid=reg.sid("wes:" + sid),
+            w = s.new("WORLD_EVENT_STATE", f"{_raw(c, sid)} is not alive (player)", sid=reg.sid("wes:" + sid),
                       values={"player involvement": True, "notes": MARK}, refs={"NPC is NOT": [Ref(sid, 1, 0, 0)]})
             wes_of[sid] = w.sid
-            ann = _announce(s, reg, sid, rv["announce"], _clean(name))
+            ann = _announce(s, reg, sid, rv["announce"], _clean(name), rec=_clean(_raw(c, sid)))
             leader, how = _special_leader(M, c)
             s.report["syn_revenge_leader_" + how] += 1
             vals = dict(tmpl["revenge_values"])
@@ -253,7 +272,7 @@ def apply(ctx, s):
             refs["dialog announcement"] = [Ref(ann.sid, 0, 0, 0)]
             if leader:
                 refs["special leader"] = [Ref(leader, 0, 0, 0)]
-            camp = s.new("FACTION_CAMPAIGN", f"KMM revenge: {name}", values=vals, refs=refs, sid=reg.sid("camp:" + sid))
+            camp = s.new("FACTION_CAMPAIGN", f"KMM revenge: {_raw(c, sid)}", values=vals, refs=refs, sid=reg.sid("camp:" + sid))
             camp_of[sid] = camp.sid
             s.add_refs(f, "campaigns", [Ref(camp.sid, 0, 0, 0)])
             new_camps.append((sid, f, camp.sid, w.sid))
@@ -279,7 +298,7 @@ def apply(ctx, s):
             trib = _tribute(ctx, f, tre)
             if trib:
                 refs["victory trigger"] = [Ref(trib, ld["win_hours_ladder"][0], ld["win_hours_ladder"][1], 100)]
-            lad = s.new("FACTION_CAMPAIGN", f"KMM revenge ladder: {name}", values=vals, refs=refs, sid=reg.sid("ladder:" + sid))
+            lad = s.new("FACTION_CAMPAIGN", f"KMM revenge ladder: {_raw(c, sid)}", values=vals, refs=refs, sid=reg.sid("ladder:" + sid))
             ladder_of[sid] = lad.sid
             camp.refs["loss trigger"] = [Ref(lad.sid, ld["loss_hours"][0], ld["loss_hours"][1], int(ld["loss_chance"]))]
             s.report["syn_ladder_follow_ups"] += 1
@@ -395,7 +414,7 @@ def _tribute(ctx, f, tre):
 
 def _loot(ctx, s, lo, bosses):
     import arms_audit
-    M = ctx.M
+    M = _named(ctx, s)
     tier = {sid: p.get("t1") for sid, p in arms_audit.plan(ctx)["plan"].items()}
     skip = set(lo.get("skip_tiers", ["RELIC"]))
     unlock, banned = collections.defaultdict(set), set()
@@ -453,7 +472,7 @@ def _homes(ctx):
 
 
 def _posters(ctx, s, po, bosses, reg):
-    M = ctx.M
+    M = _named(ctx, s)
     def words(x):
         return set(re.sub(r"[^a-z0-9 ]", " ", x.lower().replace("-", " ")).split())
 
@@ -553,8 +572,8 @@ def _special_leader(M, c):
     return None, "none"
 
 
-def _announce(s, reg, victim, texts, name, title="KMM revenge announce"):
-    d = s.new("DIALOGUE", f"{title}: {name}", sid=reg.sid("ann:" + victim), values={
+def _announce(s, reg, victim, texts, name, title="KMM revenge announce", rec=None):
+    d = s.new("DIALOGUE", f"{title}: {rec or name}", sid=reg.sid("ann:" + victim), values={
         "for enemies": True, "locked": False, "monologue": True, "one at a time": True, "chance permanent": F32(100.0),
         "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0, "target is type": 0, "tag": "KMM_Synergy"})
     ln = s.new("DIALOGUE_LINE", "DIALOGUE_LINE", sid=reg.sid("annline:" + victim), values=dict(
@@ -592,7 +611,7 @@ def _gangs(ctx, s, R, fac_squads, pf):
     """Hostile gangs: faction -> {"squads": [squad sid with a leader], "packages": [leader packages], "rel": relation}.
     A gang is a faction the world spawns at least min_squads squads of, at relation_max or worse to the player faction, whose
     leaders exist; its packages are the leader packages outside the ones diplo extends and said by gangs only."""
-    M = ctx.M
+    M = _named(ctx, s)
     G = R["gangs"]
     pfac = G["player_faction"]
     skip = re.compile(G.get("skip_name_rx") or "$^", re.I)
@@ -669,7 +688,7 @@ def _recognition(ctx, s, rc, gangs, reg, acts):
 
 def _hunts(ctx, s, hu, gangs, reg, acts):
     """A gang with no campaign aimed at characters hunts the player while it is his enemy (see the module doc)."""
-    M = ctx.M
+    M = _named(ctx, s)
     tpl = sorted([c for c in ctx.all("FACTION_CAMPAIGN") if c.name == hu["template"]], key=_key)
     if not tpl:
         s.report["syn_hunts_template_missing"] = 1
@@ -712,13 +731,14 @@ def _hunts(ctx, s, hu, gangs, reg, acts):
     for f in sorted(chosen, key=_numkey):
         g = gangs[f]
         name = _clean(M[f].name or f)
+        rname = _clean(_raw(M[f], f))
         ws = enemy_wes.get(f)
         if ws is None:
-            ws = s.new("WORLD_EVENT_STATE", f"Player Enemy of {name}", sid=reg.sid("huntwes:" + f),
+            ws = s.new("WORLD_EVENT_STATE", f"Player Enemy of {rname}", sid=reg.sid("huntwes:" + f),
                        values={"player involvement": False, "notes": MARK}, refs={"player enemy": [Ref(f, 1, 0, 0)]}).sid
             s.report["syn_hunts_states_new"] += 1
         sq = sorted(g["squads"], key=lambda q: (-len(_live(M[q].refs.get("squad", []))), _numkey(q)))[:int(hu["max_squads"])]
-        ann = _announce(s, reg, "hunt:" + f, hu["announce"], name, "KMM hunt announce")
+        ann = _announce(s, reg, "hunt:" + f, hu["announce"], name, "KMM hunt announce", rec=rname)
         vals = {k: v for k, v in tpl.values.items() if k not in SKIP_VALUES}
         vals.update({"display name": hu["display"].format(name=name), "chance per day": F32(0.0),
                      "num forces": int(hu["num_forces"]), "target characters": True, "territorial triggers": False, "is hostile": True})
@@ -727,7 +747,7 @@ def _hunts(ctx, s, hu, gangs, reg, acts):
         refs.update({"squads to use": [Ref(q, 100, 0, 0) for q in sq], "world state": [Ref(ws, 1, 0, 0)],
                      "dialog announcement": [Ref(ann.sid, 0, 0, 0)],
                      "loss trigger": [Ref(csid, hu["loss_hours"][0], hu["loss_hours"][1], int(hu["loss_chance"]))]})
-        s.new("FACTION_CAMPAIGN", f"KMM hunt: {name}", values=vals, refs=refs, sid=csid)
+        s.new("FACTION_CAMPAIGN", f"KMM hunt: {rname}", values=vals, refs=refs, sid=csid)
         s.add_refs(f, "campaigns", [Ref(csid, 0, 0, 0)])
         s.report["syn_hunts_campaigns"] += 1
         # the encounter that starts it: a gang member who met the player before sees him as an enemy
@@ -736,7 +756,7 @@ def _hunts(ctx, s, hu, gangs, reg, acts):
             {"chance permanent": F32(100.0), "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0,
              "speaker": T_ME, "target is type": 0}, **{f"text{i}": t for i, t in enumerate(tr["texts"])}),
             refs={"trigger campaign": [Ref(csid, tr["hours"][0], tr["hours"][1], int(tr["campaign_chance"]))]})
-        d = s.new("DIALOGUE", f"KMM hunt trigger: {name}", sid=reg.sid("hunttrig:" + f), values={
+        d = s.new("DIALOGUE", f"KMM hunt trigger: {rname}", sid=reg.sid("hunttrig:" + f), values={
             "for enemies": True, "locked": False, "monologue": True, "one at a time": True,
             "chance permanent": F32(float(tr["chance_permanent"])), "chance temporary": F32(float(tr["chance"])),
             "repetition limit": int(tr["repetition_limit"]), "score bonus": int(tr["score_bonus"]), "target is type": 0,
@@ -752,7 +772,7 @@ def _hunts(ctx, s, hu, gangs, reg, acts):
 
 
 def _reactions(ctx, s, R, ra, fac_of, wes_of, fac_squads, rank, reg, acts, camp_of):
-    M = ctx.M
+    M = _named(ctx, s)
     taken = _taken_packages()   # packages another stream already extends
 
     def cond(d, cname, who, val):
@@ -783,6 +803,7 @@ def _reactions(ctx, s, R, ra, fac_of, wes_of, fac_squads, rank, reg, acts, camp_
     for sid in sorted(wes_of, key=lambda x: rank[x]):
         f = fac_of[sid]
         name = _clean(M[sid].name or sid)
+        rname = _clean(_raw(M[sid], sid))
         en = enemies(f)
         for kind, fl, events in (("hostile", [f], (EV_SEE_ENEMY_PLAYER, EV_SEE_NEUTRAL)), ("grateful", en, (EV_SEE_NEUTRAL,))):
             pk = sorted({p for x in fl for p in packages(x)})
@@ -800,7 +821,7 @@ def _reactions(ctx, s, R, ra, fac_of, wes_of, fac_squads, rank, reg, acts, camp_
                 lines.refs["trigger campaign"] = [Ref(camp_of[sid], rt["hours"][0], rt["hours"][1], int(rt["chance"]))]
                 s.report["syn_reactions_revenge_triggers"] += 1
             for ev, key in zip(events, keys):
-                d = s.new("DIALOGUE", f"KMM react {kind}: {name}" + ("" if ev == events[0] else " (neutral)"), sid=reg.sid(key), values={
+                d = s.new("DIALOGUE", f"KMM react {kind}: {rname}" + ("" if ev == events[0] else " (neutral)"), sid=reg.sid(key), values={
                     "for enemies": ev == EV_SEE_ENEMY_PLAYER, "locked": False, "monologue": True, "one at a time": True,
                     "chance permanent": F32(100.0), "chance temporary": F32(float(ra["chance"])),
                     "repetition limit": int(ra["repetition_limit"]), "score bonus": 20, "target is type": 0, "tag": "KMM_Synergy"})

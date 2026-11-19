@@ -6,19 +6,259 @@
  "max_side": 2048,
  "png_side": 1024,
  "level2": {
-  "_doc": "второй уровень (ARCH 19.11): включать, если в сессии снова nvlddmkm 153 или DEVICE_HUNG; ландшафт и здания не трогаются",
-  "enabled": false,
+  "_doc": "второй уровень (ARCH 19.11): включён до вылета — вылет хуже, чем 1024 на броне при камере Kenshi; ландшафт, здания и частицы не трогаются",
+  "enabled": true,
   "max_side": 1024,
   "path_rx": "(^|[^a-z])(items|character|characters|armour|armor|weapons?|clothing|heads?|hair)([^a-z]|$)",
   "skip_rx": "buildings|newland|terrain|foliage|particles|land[^a-z]"
  },
  "textures": {
+  "00-nomadcape_d-AnimalSkin.dds": {
+   "mod": "Vanila Aesthetic Patch - Nomad Cape",
+   "rel": "Item\\armor\\texture\\00-nomadcape_d-AnimalSkin.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "00-nomadcape_d-DustLeather.dds": {
+   "mod": "Vanila Aesthetic Patch - Nomad Cape",
+   "rel": "Item\\armor\\texture\\00-nomadcape_d-DustLeather.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "00-nomadcape_d-RagCloth.dds": {
+   "mod": "Vanila Aesthetic Patch - Nomad Cape",
+   "rel": "Item\\armor\\texture\\00-nomadcape_d-RagCloth.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "00-RoninArmour.dds": {
+   "mod": "Vanilla Aesthetic Patch - Azuchi Armour",
+   "rel": "items\\armour\\material\\00-RoninArmour.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "00-RoninArmourBlack.dds": {
+   "mod": "Vanilla Aesthetic Patch - Azuchi Armour",
+   "rel": "items\\armour\\material\\00-RoninArmourBlack.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Armored Coat_c.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\Sandglass Zukin\\Armored Coat_c.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Armored Dust Coat.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\armored coat\\Armored Dust Coat.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Armored Leather Coat.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\Old World Raimant\\Armored Leather Coat.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Armored Leather Coat_n.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\Sandglass Zukin\\Armored Leather Coat_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Armored Ranger Coat.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\Sandglass Zukin\\Armored Ranger Coat.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
   "asasinrobo_N.dds": {
    "mod": "Robotics Limb Base Skeletons",
    "rel": "character\\asasinrobo_N.dds",
    "w": 2048,
    "h": 4096,
    "ifmt": "PF_DXT3"
+  },
+  "Assassin1_d - Copy (2).dds": {
+   "mod": "data",
+   "rel": "items\\armour\\textures\\Assassin1_d - Copy (2).dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "AssassinHelm_D.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\Mask Type IV\\AssassinHelm_D.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "AssassinHelm_N.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\Mask Type IV\\AssassinHelm_N.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "AssassinRagMerge.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Assassin\\AssassinRagMerge.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "AssassinRagMerge_n.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Assassin\\AssassinRagMerge_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "AzuchiArmorFullNML.dds": {
+   "mod": "Vanilla Aesthetic Patch - Azuchi Armour",
+   "rel": "items\\armour\\material\\AzuchiArmorFullNML.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "bandit_cape.dds": {
+   "mod": "wheat staw cape",
+   "rel": "items\\texture\\bandit_cape.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "bandit_cape_n.dds": {
+   "mod": "wheat staw cape",
+   "rel": "items\\texture\\bandit_cape_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "bandit_hat.dds": {
+   "mod": "wheat staw cape",
+   "rel": "items\\texture\\bandit_hat.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "bandit_hat_n.dds": {
+   "mod": "wheat staw cape",
+   "rel": "items\\texture\\bandit_hat_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "banditarmorsEVA.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Plate\\banditarmorsEVA.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "banditarmorsEVA_n.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Plate\\banditarmorsEVA_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "BanditSkirt.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Rags\\BanditSkirt.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT3",
+   "level": 2
+  },
+  "barb armour_d.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\textures\\barb armour_d.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "barb armour_n.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\textures\\barb armour_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "barb.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Leather\\barb.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "barb_n.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Leather\\barb_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "barbaric_c.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\barbaric\\barbaric_c.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "barbaric_d.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\barbaric\\barbaric_d.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "barbaric_n.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\barbaric\\barbaric_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
   },
   "BH_leather.dds": {
    "mod": "Bounty Hunter Armor",
@@ -125,6 +365,102 @@
    "h": 2048,
    "ifmt": "PF_A8R8G8B8"
   },
+  "bodyFemaleBoneDiffuse.dds": {
+   "mod": "ChildrenOfKenshi",
+   "rel": "character\\skins\\shek\\bodyFemaleBoneDiffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "bodyFemaleBoneMask.dds": {
+   "mod": "ChildrenOfKenshi",
+   "rel": "character\\skins\\shek\\bodyFemaleBoneMask.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "bodyFemaleBoneNormal.dds": {
+   "mod": "ChildrenOfKenshi",
+   "rel": "character\\skins\\shek\\bodyFemaleBoneNormal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "bodyFemaleChildDiffuse.dds": {
+   "mod": "ChildrenOfKenshi",
+   "rel": "character\\skins\\human\\bodyFemaleChildDiffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "bodyFemaleChildMask.dds": {
+   "mod": "ChildrenOfKenshi",
+   "rel": "character\\skins\\human\\bodyFemaleChildMask.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "bodyFemaleChildNormal.dds": {
+   "mod": "ChildrenOfKenshi",
+   "rel": "character\\skins\\human\\bodyFemaleChildNormal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "bodyMaleChildDiffuse.dds": {
+   "mod": "ChildrenOfKenshi",
+   "rel": "character\\skins\\human\\bodyMaleChildDiffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "bodyMaleChildMask.dds": {
+   "mod": "ChildrenOfKenshi",
+   "rel": "character\\skins\\human\\bodyMaleChildMask.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "bodyMaleChildNormal.dds": {
+   "mod": "ChildrenOfKenshi",
+   "rel": "character\\skins\\human\\bodyMaleChildNormal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Boots.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\boots.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Boots_c.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Police\\Boots_c.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "Boots_n.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Police\\Boots_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
   "Camps02_Diff.dds": {
    "mod": "data",
    "rel": "newland\\Assets\\Textures\\Camps02_Diff.dds",
@@ -167,6 +503,134 @@
    "h": 2048,
    "ifmt": "PF_A8R8G8B8"
   },
+  "city_clothes_blue.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\city_clothes_blue.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "city_clothes_colormask.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\city_clothes_colormask.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "city_clothes_green.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\city_clothes_green.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "city_clothes_norm.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\city_clothes_norm.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "city_clothes_red.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\city_clothes_red.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "city_clothes_white.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\city_clothes_white.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "city_hats_black.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\city_hats_black.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "city_hats_norm.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\city_hats_norm.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "city_hats_white.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\city_hats_white.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "city_shoes_norm.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\city_shoes_norm.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "city_shoes_text.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\city_shoes_text.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "CombatArmor_c.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Police\\CombatArmor_c.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "CombatArmor_d.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Police\\CombatArmor_d.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "CombatArmor_n.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Police\\CombatArmor_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "conscript_chosen_diffuse.dds": {
+   "mod": "Custom Personal Armour Pack",
+   "rel": "Conscript Chosen Armour\\conscript_chosen_diffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "conscript_chosen_normal.dds": {
+   "mod": "Custom Personal Armour Pack",
+   "rel": "Conscript Chosen Armour\\conscript_chosen_normal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
   "Darkwrap.dds": {
    "mod": "Cannibal_Expansion",
    "rel": "items\\armour\\textures\\Darkwrap.dds",
@@ -180,6 +644,30 @@
    "w": 2048,
    "h": 2048,
    "ifmt": "PF_A8R8G8B8"
+  },
+  "dCuisse.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Plate\\dCuisse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "dCuisse_c.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Plate\\dCuisse_c.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "dCuisse_n.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Plate\\dCuisse_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
   },
   "DesertCloudStorm_Mite.png": {
    "mod": "data",
@@ -195,12 +683,156 @@
    "h": 1024,
    "ifmt": "PF_A8R8G8B8"
   },
+  "enforcer_male_body_diffuse.dds": {
+   "mod": "Leviathan Ronin (Reloaded)",
+   "rel": "character\\skins\\enforcer_male\\enforcer_male_body_diffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "farmer_hats_normal.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\farmer_hats_normal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "farmer_hats_text.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\farmer_hats_text.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "farmers_clothes_blue.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\farmers_clothes_blue.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "farmers_clothes_brown.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\farmers_clothes_brown.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "farmers_clothes_normal.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\farmers_clothes_normal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "farmers_clothes_red.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\farmers_clothes_red.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "farmers_clothes_white.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\farmers_clothes_white.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "farmers_pack_normal.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\farmers_pack_normal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "farmers_pack_text.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\farmers_pack_text.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "feded gi_D.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\feded robe\\feded gi_D.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "feded gi_N.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\feded robe\\feded gi_N.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
   "FlameBall_01.png": {
    "mod": "data",
    "rel": "particles\\textures\\FlameBall_01.png",
    "w": 2048,
    "h": 2048,
    "ifmt": "PF_A8B8G8R8"
+  },
+  "flesh_insect_Armour_diffuse.dds": {
+   "mod": "Lolu_Spider Armour",
+   "rel": "items\\armour\\textures\\flesh_insect_Armour_diffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "flesh_insect_Armour_normal.dds": {
+   "mod": "Lolu_Spider Armour",
+   "rel": "items\\armour\\textures\\flesh_insect_Armour_normal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "flesh_insect_Armour_red_diffuse.dds": {
+   "mod": "Lolu_Spider Armour",
+   "rel": "items\\armour\\textures\\flesh_insect_Armour_red_diffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "FlotsamMail_color.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Holy\\FlotsamMail_color.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "FlotsamMail_diff.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Holy\\FlotsamMail_diff.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "FlotsamMail_nrm.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Holy\\FlotsamMail_nrm.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
   },
   "Footsplash[A].png": {
    "mod": "data",
@@ -222,6 +854,14 @@
    "w": 2048,
    "h": 2048,
    "ifmt": "PF_A8R8G8B8"
+  },
+  "fullmask2_diffuse_HI_N.dds": {
+   "mod": "Full Face Vanilla Helmet",
+   "rel": "items\\armour\\textures\\fullmask2_diffuse_HI_N.dds",
+   "w": 1024,
+   "h": 2048,
+   "ifmt": "PF_DXT3",
+   "level": 2
   },
   "Gate4_Diff.dds": {
    "mod": "data",
@@ -314,12 +954,68 @@
    "h": 4096,
    "ifmt": "PF_DXT5"
   },
+  "helmets_D_LO.dds": {
+   "mod": "Compressed Textures Project",
+   "rel": "items\\armour\\textures\\helmets_D_LO.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "helmets_N_LO.dds": {
+   "mod": "Compressed Textures Project",
+   "rel": "items\\armour\\textures\\helmets_N_LO.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
   "helmetsDark_D_LO.dds": {
    "mod": "Unholy Headgear",
    "rel": "helmetsDark_D_LO.dds",
    "w": 4096,
    "h": 4096,
    "ifmt": "PF_DXT5"
+  },
+  "Hive_Princess_body_diffuse (South).dds": {
+   "mod": "Hivers - Collection Pack",
+   "rel": "character\\skins\\stick_person\\Hive_Princess_body_diffuse (South).dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Hive_Princess_body_diffuse.dds": {
+   "mod": "Hivers - Collection Pack",
+   "rel": "character\\skins\\stick_person\\Hive_Princess_body_diffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Hive_Princess_body_mask.dds": {
+   "mod": "Hivers - Collection Pack",
+   "rel": "character\\skins\\stick_person\\Hive_Princess_body_mask.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "Hive_Princess_body_normal (Dark).dds": {
+   "mod": "Hivers - Collection Pack",
+   "rel": "character\\skins\\stick_person\\Hive_Princess_body_normal (Dark).dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Hive_Princess_body_normal.dds": {
+   "mod": "Hivers - Collection Pack",
+   "rel": "character\\skins\\stick_person\\Hive_Princess_body_normal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
   },
   "HiveChestPaint.dds": {
    "mod": "Hiver_Expansion",
@@ -398,12 +1094,92 @@
    "h": 2048,
    "ifmt": "PF_A8R8G8B8"
   },
+  "HiverLegsPaint2.dds": {
+   "mod": "Hives expanded new armor colormap",
+   "rel": "items\\armour\\textures\\HiverLegsPaint2.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
   "HiverLegsPaint3.dds": {
    "mod": "Hiver_Expansion",
    "rel": "items\\armour\\textures\\HiverLegsPaint3.dds",
    "w": 2048,
    "h": 2048,
    "ifmt": "PF_A8R8G8B8"
+  },
+  "HolyCoat_diff.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Holy\\HolyCoat_diff.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "HolyCoat_nrm.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Holy\\HolyCoat_nrm.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "HolyMail_color.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Holy\\HolyMail_color.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "HolyMail_color2.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Holy\\HolyMail_color2.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "HolyMail_color3.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Holy\\HolyMail_color3.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "HolyMail_diff.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Holy\\HolyMail_diff.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "HolyMail_diff2.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Holy\\HolyMail_diff2.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "HolyMail_nrm.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Holy\\HolyMail_nrm.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "HolyMailbutEvil_diff.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Holy\\HolyMailbutEvil_diff.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
   },
   "ILAM.dds": {
    "mod": "Robotics Limb Base Skeletons",
@@ -425,6 +1201,102 @@
    "w": 2048,
    "h": 4096,
    "ifmt": "PF_DXT3"
+  },
+  "items_1_dif.dds": {
+   "mod": "Pretty Stuff",
+   "rel": "textures\\items_1_dif.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "items_1_nrm.dds": {
+   "mod": "Pretty Stuff",
+   "rel": "textures\\items_1_nrm.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "items_2_dif.dds": {
+   "mod": "Pretty Stuff",
+   "rel": "textures\\items_2_dif.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "items_2_nrm.dds": {
+   "mod": "Pretty Stuff",
+   "rel": "textures\\items_2_nrm.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "items_3_dif.dds": {
+   "mod": "Pretty Stuff",
+   "rel": "textures\\items_3_dif.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "items_3_nrm.dds": {
+   "mod": "Pretty Stuff",
+   "rel": "textures\\items_3_nrm.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "items_4_dif.dds": {
+   "mod": "Pretty Stuff",
+   "rel": "textures\\items_4_dif.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "items_4_nrm.dds": {
+   "mod": "Pretty Stuff",
+   "rel": "textures\\items_4_nrm.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "items_t1_dif.dds": {
+   "mod": "Pretty Stuff",
+   "rel": "textures\\items_t1_dif.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "items_t1_nrm.dds": {
+   "mod": "Pretty Stuff",
+   "rel": "textures\\items_t1_nrm.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Jonin Armour_D.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\jonin\\Jonin Armour_D.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Jonin Armour_N.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\jonin\\Jonin Armour_N.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
   },
   "Kenshi_Rain_RED.png": {
    "mod": "data",
@@ -475,6 +1347,62 @@
    "h": 4096,
    "ifmt": "PF_DXT5"
   },
+  "mab_d.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\mab\\mab_d.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "mab_n.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\mab\\mab_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Male_undershirt_handwrap_D.dds": {
+   "mod": "Saxon_merc",
+   "rel": "items\\undershirt\\Male_undershirt_handwrap_D.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Male_undershirts_handwrap_N.dds": {
+   "mod": "Saxon_merc",
+   "rel": "items\\undershirt\\Male_undershirts_handwrap_N.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "mercarmor.dds": {
+   "mod": "merc armor bundle",
+   "rel": "data\\items\\armour\\textures\\mercarmor.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "mercarmor_colormap.dds": {
+   "mod": "merc armor bundle",
+   "rel": "data\\items\\armour\\textures\\mercarmor_colormap.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "mercarmor_normal.dds": {
+   "mod": "merc armor bundle",
+   "rel": "data\\items\\armour\\textures\\mercarmor_normal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
   "MetalHouse_DIF.dds": {
    "mod": "data",
    "rel": "newland\\Assets\\Textures\\MetalHouse_DIF.dds",
@@ -488,6 +1416,30 @@
    "w": 4096,
    "h": 2048,
    "ifmt": "PF_DXT1"
+  },
+  "noble_generic_norm.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\noble_generic_norm.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "noble_generic_text.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\noble_generic_text.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "nomadcape_n.dds": {
+   "mod": "nomad cape",
+   "rel": "armor\\texture\\nomadcape_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
   },
   "Oni_Body_5_NRM.dds": {
    "mod": "Oni",
@@ -510,6 +1462,46 @@
    "h": 4096,
    "ifmt": "PF_DXT1"
   },
+  "Oni_Head_5_NRM.dds": {
+   "mod": "Oni",
+   "rel": "character\\skins\\robot\\Oni_Head_5_NRM.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Oni_Head_DIF.dds": {
+   "mod": "Oni",
+   "rel": "character\\skins\\robot\\Oni_Head_DIF.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Oni_Head_MASK.dds": {
+   "mod": "Oni",
+   "rel": "character\\skins\\robot\\Oni_Head_MASK.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "PA armor_D.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\patchwork\\PA armor_D.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "PA armor_N.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\patchwork\\PA armor_N.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
   "pack_beast_diffuse_HI 1.dds": {
    "mod": "Colorfull Animals",
    "rel": "Skins\\Garru\\pack_beast_diffuse_HI 1.dds",
@@ -530,6 +1522,38 @@
    "w": 4096,
    "h": 2048,
    "ifmt": "PF_DXT5"
+  },
+  "Plague mask_D.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\Dust Beak Mask\\Plague mask_D.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Plague mask_N.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\Dust Beak Mask\\Plague mask_N.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Plated_Footman_normalmap.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\Plated Footman Boots\\textures\\Plated_Footman_normalmap.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Plated_Footman_texturemap.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\Plated Footman Boots\\textures\\Plated_Footman_texturemap.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
   },
   "RadiantPropsAtlas_worn.dds": {
    "mod": "Radiant Buildings Textures Tweaks",
@@ -552,6 +1576,70 @@
    "h": 4096,
    "ifmt": "PF_DXT5"
   },
+  "ragbag_D.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\accessories\\ragbag_D.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "ragbag_N.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\accessories\\ragbag_N.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Rags.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Samurai\\Rags.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Rags2.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Samurai\\Rags2.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Rags2_n.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Samurai\\Rags2_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "Rags_n.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Samurai\\Rags_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "Raider_Set_Diffuse.dds": {
+   "mod": "Custom Personal Armour Pack",
+   "rel": "Raider Armour\\Raider_Set_Diffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Raider_Set_Normal.dds": {
+   "mod": "Custom Personal Armour Pack",
+   "rel": "Raider Armour\\Raider_Set_Normal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
   "robot_diffuse_KLR4.dds": {
    "mod": "Robotics Limb Base Skeletons",
    "rel": "character\\robot_diffuse_KLR4.dds",
@@ -573,6 +1661,118 @@
    "h": 4096,
    "ifmt": "PF_DXT3"
   },
+  "Ronin Armour_D.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\ronin\\Ronin Armour_D.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Ronin Armour_N.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\ronin\\Ronin Armour_N.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "ronin_armor_clr.dds": {
+   "mod": "Sacred Trash",
+   "rel": "items\\armor\\Full Body\\Texture\\ronin_armor_clr.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "ronin_armor_clr_vipers.dds": {
+   "mod": "Sacred Trash",
+   "rel": "items\\armor\\Full Body\\Texture\\ronin_armor_clr_vipers.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "ronin_armor_dif.dds": {
+   "mod": "Sacred Trash",
+   "rel": "items\\armor\\Full Body\\Texture\\ronin_armor_dif.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "ronin_armor_nml.dds": {
+   "mod": "Sacred Trash",
+   "rel": "items\\armor\\Full Body\\Texture\\ronin_armor_nml.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "ronin_clothes_normal.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\ronin_clothes_normal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "ronin_clothes_text3.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\ronin_clothes_text3.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "ronin_clothes_texture.dds": {
+   "mod": "cats clothing overhaul",
+   "rel": "data\\items\\armour\\textures\\ronin_clothes_texture.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Ronin_Set_Black_Diffuse.dds": {
+   "mod": "Custom Personal Armour Pack",
+   "rel": "Ronin Armour Black\\Ronin_Set_Black_Diffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Ronin_Set_Black_Normal.dds": {
+   "mod": "Custom Personal Armour Pack",
+   "rel": "Ronin Armour Black\\Ronin_Set_Black_Normal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Ronin_Set_Light_Diffuse.dds": {
+   "mod": "Custom Personal Armour Pack",
+   "rel": "Ronin Armour Black\\Ronin_Set_Light_Diffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Ronin_Set_Light_Normal.dds": {
+   "mod": "Custom Personal Armour Pack",
+   "rel": "Ronin Armour Black\\Ronin_Set_Light_Normal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "S@NY_diffuse.dds": {
+   "mod": "Vanilla Aesthetic Patch - Azuchi Armour",
+   "rel": "character\\Skeleton\\S@NY_diffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
   "Sailback_01_NRM.dds": {
    "mod": "Sailback",
    "rel": "animal\\textures\\Sailback_01_NRM.dds",
@@ -586,6 +1786,46 @@
    "w": 4096,
    "h": 4096,
    "ifmt": "PF_DXT5"
+  },
+  "Savage_Armour_diffuse.dds": {
+   "mod": "Custom Personal Armour Pack",
+   "rel": "Savage Armour\\Savage_Armour_diffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Savage_Armour_normal.dds": {
+   "mod": "Custom Personal Armour Pack",
+   "rel": "Savage Armour\\Savage_Armour_normal.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Scraphead_normalmap.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\Scraphead\\textures\\Scraphead_normalmap.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Scraphead_texturemap.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\Scraphead\\textures\\Scraphead_texturemap.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "shirt_dragonfucker_m.dds": {
+   "mod": "Sacred Trash",
+   "rel": "items\\armor\\Joke\\shirt_dragonfucker_m.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
   },
   "Skeleton SL-M_N.dds": {
    "mod": "RLBS Light Colors",
@@ -601,12 +1841,36 @@
    "h": 4096,
    "ifmt": "PF_DXT5"
   },
+  "Skeleton_Basic_LogheadMkII_Head_Diffuse.dds": {
+   "mod": "RadiantFaces",
+   "rel": "Textures\\Skeleton\\Log-Head MkII\\Skeleton_Basic_LogheadMkII_Head_Diffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Skeleton_Basic_P4MkI_Head_Diffuse.dds": {
+   "mod": "RadiantFaces",
+   "rel": "Textures\\Skeleton\\P4 MkI\\Skeleton_Basic_P4MkI_Head_Diffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
   "Skeleton_Basic_P4MkII_Body_Diffuse.dds": {
    "mod": "RadiantFaces",
    "rel": "Textures\\Skeleton\\P4 MkII\\Skeleton_Basic_P4MkII_Body_Diffuse.dds",
    "w": 4096,
    "h": 4096,
    "ifmt": "PF_DXT5"
+  },
+  "Skeleton_Basic_P4MkII_Head_Diffuse.dds": {
+   "mod": "RadiantFaces",
+   "rel": "Textures\\Skeleton\\P4 MkII\\Skeleton_Basic_P4MkII_Head_Diffuse.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
   },
   "Skeleton_MarkII_DIF_C4.dds": {
    "mod": "Robotics Limb Base Skeletons",
@@ -615,12 +1879,92 @@
    "h": 4096,
    "ifmt": "PF_DXT3"
   },
+  "Skeleton_ST_DIF_HI.dds": {
+   "mod": "Robotics Limb Base Skeletons",
+   "rel": "character\\Skeleton_ST_DIF_HI.dds",
+   "w": 1024,
+   "h": 2048,
+   "ifmt": "PF_DXT3",
+   "level": 2
+  },
   "Snake-Wisps01.png": {
    "mod": "data",
    "rel": "particles\\textures\\Snake-Wisps01.png",
    "w": 2048,
    "h": 1024,
    "ifmt": "PF_A8R8G8B8"
+  },
+  "SUNABOUZU_D.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\Ashguard Kasa\\SUNABOUZU_D.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "SUNABOUZU_N.dds": {
+   "mod": "Side Quest",
+   "rel": "items\\armour\\Ashguard Kasa\\SUNABOUZU_N.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "texture.dds": {
+   "mod": "Dark Leather Vest Hive",
+   "rel": "items\\undershirt\\texture.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_BC7_UNORM",
+   "level": 2
+  },
+  "Thief Armour_D.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\thief\\Thief Armour_D.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Thief Armour_N.dds": {
+   "mod": "OMO'S ARMOUR for the World",
+   "rel": "items\\armour\\textures\\thief\\Thief Armour_N.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Tied.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Samurai\\Tied.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT5",
+   "level": 2
+  },
+  "Tied_n.dds": {
+   "mod": "Expanded Vanilla Armor",
+   "rel": "items\\deoEVA\\armor\\textures\\Samurai\\Tied_n.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT1",
+   "level": 2
+  },
+  "VG_NINJA_01.dds": {
+   "mod": "Vanguad_mercenares",
+   "rel": "items\\armour\\textures\\VG_NINJA_01.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT3",
+   "level": 2
+  },
+  "VG_NINJA_nomal01.dds": {
+   "mod": "Vanguad_mercenares",
+   "rel": "items\\armour\\textures\\VG_NINJA_nomal01.dds",
+   "w": 2048,
+   "h": 2048,
+   "ifmt": "PF_DXT3",
+   "level": 2
   },
   "Wall3_D.dds": {
    "mod": "data",

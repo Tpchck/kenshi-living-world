@@ -1,41 +1,41 @@
-# STATUS (2026-11-19, утро). Читать первым; переписывается целиком.
+# STATUS (2026-11-19, день). Читать первым; переписывается целиком.
 
-Установлено 19.11 09:24 (mods.cfg 663 мода, verify_all OK, 97 тестов). Kenshi 1.0.65 Steam, RE_Kenshi 0.3.5, KenshiLua,
+Установлено 19.11 13:00 (mods.cfg 663 мода, verify_all OK, 97 тестов). Kenshi 1.0.65 Steam, RE_Kenshi 0.3.5, KenshiLua,
 KMM_Native 2.6.0. Кампания Horus (Castaway): сейвы Horus 3–7. Сейв совместим: VERSION не поднят, sid на месте,
 слоты состояния (S.town, S.ext, S.base.ore) остаются в сейве и не читаются. Семя мира закреплено (794933059).
 
-## Курс (18.11)
-Рантайм — на данные волнами по docs/core/ARCH.md: runtime_off → сессия без ошибок → удаление и закрытие путей.
+Курс (18.11): рантайм — на данные волнами по docs/core/ARCH.md: runtime_off → сессия → удаление и закрытие путей.
 
 ## Волна 1 — удалена (установка 19.11 09:10; сессия 18.11 13:24–13:52 «чисто»)
-Удалены: KMM_Fates, KMM_Herds, KMM_Veterans (init дирижёра), kmm_town.lua (данные KMM_Town.mod остаются), моды KMM_Rumors
-и KMM_Ore (load_order disabled, папки сняты из Kenshi\mods при установке, снимок pre_install).
-Закрытые пути: Outlaws→Fates (найм главаря, охотник-герой, экспорты add_bounty/native_bounty); Diplo→Fates (вызов на
-поединок героям); Nemesis→Rumors (journaled, chronicled, greet_said); рудник игрока ORE4 в дирижёре (player_mined,
-town_mined, base_ore, ore_claim, налог tax_try, мотив рейда «ore», ценность рудника в Nemesis/Traces; параметры
-ore.claim/raid/tax/worth вычищены); Stock: приём изделий Town (made, vis_made, take/add/workshop/put_item/pick_item);
-поток town больше не пишет kmm_town_data.lua; Probe: пробы ore_nodes, ore_module, carrier_api и mod_* удалённых модулей
-сняты; session_report: маркеры fates/rumors/U3; save_replay, test_runtime, smoke, herds.json, gen_herds.py.
-Замены данными (с 18.11): торговля — shoppingecon + ванильное пополнение; добыча — ванильная; реакции мира — synergy;
-стада — биомные спавны; ветераны — «KMM <фракция> Veterans» в bar squads 75 городов (25 %).
+Удалены: KMM_Fates, KMM_Herds, KMM_Veterans, kmm_town.lua (KMM_Town.mod остаётся), моды KMM_Rumors и KMM_Ore (disabled).
+Закрытые пути — коммит a4f55e1 (Outlaws/Diplo/Nemesis → Fates/Rumors, рудник ORE4, приём изделий Town в Stock, пробы).
+Замены: shoppingecon, ванильная добыча, synergy, биомные спавны, «KMM <фракция> Veterans» в барах 75 городов.
 
 ## Волна 2 — этап runtime_off (установлено 19.11 09:10)
 runtime_off: nemesis, outlaws, recruitrace, elite (хук преступлений Outlaws тоже молчит).
 Данные synergy: узнавание (монологи met/hate в 58 пакетах лидеров банд); 29 охот «KMM hunt: <банда>» — старт
 монологом встречавшего игрока врага (trigger campaign 12–72 ч, 50 %); месть за босса — враждебная реплика фракции
 жертвы запускает её кампанию мести (12–72 ч, 25 %, 41 из 42), игроку без базы тоже.
-Элита (вариант В ARCH 19.11): замок special squads «KMM Elite Phoenix Seraphs / Tenka Gusoku Guard» — ванильное
-«player enemy» своей фракции (Holy Nation / United Cities), без ws_set. Сейвы Horus 5/7: слоты sq0/sq1 фракций есть,
-бойцов элиты нет — движок держит замок отряда сам. sid KMM_Elite.mod не сдвинуты.
+Элита (вариант В): замок special squads — ванильное «player enemy» HN/UC, без ws_set; сейвы Horus 5/7: движок держит
+замок сам (слоты есть, бойцов нет). sid KMM_Elite.mod не сдвинуты.
 Инвариант сборки campaign_starts (verify_all): 113 кампаний KMM, у каждой есть запуск.
 
-## Видеопамять — KMM_Vram (установлено 19.11 09:24)
+## Видеопамять — KMM_Vram (1-й уровень 09:24, 2-й 13:00)
 Вылет 18.11 13:52: nvlddmkm 153 → DEVICE_HUNG. Аудит kenshi.log (tools/vram/audit.py): 2051 текстура, ~4946 МБ с мипами;
 тяжёлых 104 (56 со стороной 4096, 48 несжатых 2048), 1854 МБ. При одинаковом имени движок берёт последний путь ресурса
 (90 из 94 дублей), KMM_Vram стоит после KMM_Fix. 96 ужатых копий (tools/vram/shrink.py, реестр rules/vram.json):
 DDS 4096 → 2048 тем же DXT, несжатые DDS 2048 → DXT5/DXT1, PNG 2048 → 1024, мипы полные; экономия ~1292 МБ.
-Второй уровень (rules/vram.json level2.enabled, выкл.): броня/оружие/персонажи 2048 → 1024, 209 текстур, ~−1170 МБ —
-включить, если в сессии снова nvlddmkm 153 / DEVICE_HUNG. Ландшафт и здания не трогаются; бинарники вне git. settings.cfg: «texture resolution gimping=1» (файл игрока, не правится; ужимает вдвое только ~350 DDS с _hi).
+Второй уровень включён сразу (ARCH: вылет хуже потери детали): броня/оружие/персонажи по пути в моде → 1024; всего 262
+копии, ~−2024 МБ, ожидаемо ~2,9 ГБ. Ландшафт, здания, частицы не трогаются; бинарники вне git. settings.cfg: «texture resolution gimping=1» (файл игрока, не правится; ужимает вдвое только ~350 DDS с _hi).
+
+## Шрифт и иконки (установлено 19.11 13:00)
+Шрифт игры рисует коды 32–126 и 8127–8217. fix.font_fold (последний шаг потока fix): имя и описание видимых типов, text*
+реплик — … → ..., “ ” → ", é → e, прочие символы снимаются; 160 записей. Буква вне шрифта (кириллица, иероглифы) роняет
+сборку — инвариант в verify_all через холостую сборку. synergy берёт имена после rename_auto (реплики мести 710159/
+710305/710308: «Reaver Blooded», не 流血掠夺者); внутренние имена записей прежние (sid_lock); добавились охота банды
+KillerRobot и плакат Reaver Blooded (новые sid в конце). Иконки, которых нет ни в одном моде (icon_fix.rescue): map
+в fix.json (3 книги Believer, PonchoG, FishSticks), имя + .png (Tamago-yaki), иначе default_icon2.png (Tight Rags 4, GenMod 2,
+EXTRAS 2, Strangers 1); копии в KMM_Fix/icons. Тестовый старт Severin скрыт REMOVED (было в данных).
 
 ## Признаки для проверки (следующая сессия)
 | что | признак |
@@ -45,8 +45,8 @@ DDS 4096 → 2048 тем же DXT, несжатые DDS 2048 → DXT5/DXT1, PNG 
 | Охоты и месть | «KMM hunt» / «KMM revenge» кампания в сейве после встречи с бандой |
 | Элита | отряд «KMM Elite …» в мире только при вражде игрока с HN/UC |
 | Состояние мира | KenshiLua.log «world state loaded via …»; «deserialize failed» — только если не сработали и запасные файлы |
-| Ветераны | отряд «KMM … Veterans» в баре города (сейв, kmod.py) |
-| Видеопамять | audit.py: сумма МБ ниже ~3650; kenshi.log «Texture: Wall4_Diff.dds … 2048x2048»; нет nvlddmkm 153 |
+| Видеопамять | audit.py: сумма ~2,9 ГБ; нет nvlddmkm 153 и DEVICE_HUNG |
+| Иконки | MyGUI.log: нет «Texture 'default_icon.png' not found» (18.11: 209) |
 
 ## Слои
 | слой | статус |
@@ -56,5 +56,5 @@ DDS 4096 → 2048 тем же DXT, несжатые DDS 2048 → DXT5/DXT1, PNG 
 | Deeds, Stock/цены, хроника, пленники, свидетели; Diplo, Self, Tempo, Siege, RelicRace | признаки 17.11 / установлено |
 
 ## Открыто
-- Очередь архитектора 19.11: шрифт (знаки вне 32–126/8127–8217), тестовый старт, битые иконки, инвариант в verify_all.
+- Волна 3 (Diplo на ванильные отношения; runtime_off traces, siege, relicrace, stock, conductor) — подготовка без установки.
 - FallDamage (сторонний) пишет ~19 тыс. строк в RE_Kenshi_log.
