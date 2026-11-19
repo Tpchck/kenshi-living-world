@@ -7,9 +7,12 @@ Part of the WARDROBE stream (rules/streams/wardrobe.json "medkits"), data only:
   elite (combat stats >= elite) Advanced x1, top (>= top) Advanced x1-2; other fighters Basic x1 at ~70 %, their
   leaders and elite Standard x1-2, top Advanced. Hives get the Beeswax kit of their hive in place of Basic/Standard.
   A template that already carries a kit of the same or a better grade gets nothing (no duplicate, no downgrade).
-- first aid: the STATS record of a patrol character gets medic raised to medic_min (leaders and elite medic_min_lead);
-  only upward, and only in a STATS record no character outside these factions uses. Templates without a STATS record
-  keep the engine's own derivation (no per-character skill field).
+- first aid (CHARACTER «stats» -> STATS, fcs.def; 81 of 119 vanilla characters use one): a patrol character's STATS gets
+  medic raised to medic_min (leaders and elite medic_min_lead), only upward, when no character outside these factions
+  uses it; a STATS shared with others is cloned with medic raised and only the patrol templates move to the clone; a
+  patrol template without STATS (skills derived from its combat/ranged/unarmed/stealth levels) gets a new STATS with
+  those levels (melee skills, toughness2 and strength at combat stats, bow/turrets, unarmed/dodge, stealth/assassin from
+  their fields, the rest 1 as in the vanilla level templates 5..80) and the medic wanted.
 Deterministic: sorted, rng seeded by the stream seed and the character sid. Saved NPCs keep their inventory.
 """
 import collections
@@ -79,6 +82,7 @@ def apply(ctx, s, rules):
     after = collections.Counter()
     total = collections.Counter()
     medic = {}
+    need = {}   # patrol sid -> (medic wanted, its STATS records)
     for sid in sorted(role):
         x, ch = role[sid], M[sid]
         fac = x["fac"]
@@ -114,23 +118,61 @@ def apply(ctx, s, rules):
             after[fac] += 1
         if x["patrol"]:
             want = R["medic_min_lead"] if (x["lead"] or elite or top) else R["medic_min"]
-            sts = ch.refs.get("stats", [])
-            if sts:
-                for r in sts:
-                    if r.target in M and ctx.in_game(r.target):
-                        medic[r.target] = max(medic.get(r.target, 0.0), float(want))
-            else:
-                s.report["medic_no_stats_record"] += 1
+            sts = [r.target for r in ch.refs.get("stats", []) if r.target in M and ctx.in_game(r.target)]
+            need[sid] = (want, sts)
+            for st in sts:
+                medic[st] = max(medic.get(st, 0.0), float(want))
     users = collections.defaultdict(set)   # a STATS record shared with characters outside these factions (bandits too) stays as is
     for c in ctx.all("CHARACTER"):
         for r in c.refs.get("stats", []):
             users[r.target].add(c.sid)
+    shared = set()
     for st in sorted(medic):
         if not users[st] <= set(role):
-            s.report["medic_shared_stats_skipped"] += 1
+            shared.add(st)
             continue
         if s.raise_values(st, {"medic": F32(medic[st])}):
             s.report["medic_raised_stats"] += 1
+    # shared STATS: a clone with medic raised, only the patrol templates move to it (others keep the original)
+    clones = {}
+    for sid in sorted(need):
+        want, sts = need[sid]
+        for st in sts:
+            if st not in shared or float(M[st].values.get("medic", 0) or 0) >= want:
+                continue
+            key = (st, want)
+            if key not in clones:
+                clones[key] = s.new("STATS", "%s (field medic %d)" % (M[st].name, want), template=st, values={"medic": F32(want)}).sid
+                s.report["medic_stats_cloned"] += 1
+            s.change(sid, del_refs={"stats": [st]}, set_refs={"stats": [Ref(clones[key], 0, 0, 0)]})
+            s.report["medic_rebound_templates"] += 1
+    # no STATS: the engine derives skills from the template levels; a STATS record keeps those levels and adds medic
+    made = {}
+    melee = R["stats_melee"]
+    for sid in sorted(need):
+        want, sts = need[sid]
+        if sts:
+            continue
+        v = M[sid].values
+        cs, rs, us, ss, sg = (int(v.get(k, 0) or 0) for k in ("combat stats", "ranged stats", "unarmed stats", "stealth stats", "strength"))
+        if cs <= 0:
+            s.report["medic_no_levels"] += 1
+            continue
+        prof = (cs, rs, us, ss, sg, want)
+        if prof not in made:
+            vals = {k: F32(1) for k in R["stats_rest"]}
+            vals.update({k: F32(cs) for k in melee})
+            vals.update({"toughness2": F32(cs), "strength": F32(sg or cs), "medic": F32(want)})
+            if rs > 0:
+                vals.update({"bow": F32(rs), "turrets": F32(rs)})
+            if us > 0:
+                vals.update({"unarmed": F32(us), "dodge": F32(us)})
+            if ss > 0:
+                vals.update({"stealth": F32(ss), "assassin": F32(ss)})
+            made[prof] = s.new("STATS", "KMM patrol %d medic %d" % (cs, want), values=vals).sid
+            s.report["medic_stats_made"] += 1
+        s.change(sid, set_refs={"stats": [Ref(made[prof], 0, 0, 0)]})
+        s.report["medic_bound_templates"] += 1
     s.report["medkit_templates"] = sum(total.values())
     s.report["medkit_share_before"] = round(sum(before.values()) / max(1, sum(total.values())), 3)
     s.report["medkit_share_after"] = round(sum(after.values()) / max(1, sum(total.values())), 3)

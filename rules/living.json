@@ -1,0 +1,92 @@
+{
+  "_doc": "Курс 19.11 «живой мир на ядре», волны А и Б: строки таблицы ARCH.md данными (tools/streams/living.py, шаг потока fix после synergy). У каждой строки свой enabled; выключенная строка не создаёт записей. sid новых записей — в rules/synergy_sids.json (ключи liv:*, только дописывать).",
+  "enabled": true,
+  "medicine": {
+    "enabled": true,
+    "_doc": "heals strangers: поле есть в exe, у 10 ванильных фракций True. Включается тем, у кого нет; реплики при перевязке игрока чужим NPC.",
+    "heal_factions": ["The Holy Nation", "United Cities", "Shek Kingdom", "Western Hive", "Southern Hive"],
+    "dialog_factions": ["The Holy Nation", "United Cities", "Shek Kingdom", "Western Hive", "Southern Hive", "Tech Hunters", "Anti-Slavers", "Traders Guild"],
+    "chance": 80, "repetition_limit": 2,
+    "texts_start": ["Hold still, stranger. You're not dying on my watch.", "Easy now. Let me see that wound.", "Don't move. I've patched up worse."],
+    "texts_done": ["There. Walk it off, slowly.", "You'll live. Try not to bleed on the road again.", "That'll hold. Find a bed soon."]
+  },
+  "rumors": {
+    "enabled": true,
+    "_doc": "Торговцы и бармены (пакеты trade из diplo.json) говорят о настоящих событиях: босс мёртв (состояние мести synergy), игрок враг большой фракции (ванильное состояние).",
+    "packages_role": "trade", "chance": 25, "repetition_limit": 6,
+    "boss_dead": ["Heard the news? {name} is dead. Somebody finally did it.", "They say {name} won't be giving orders anymore.", "{name}'s crew is scattered. The roads might get quieter. Or worse."],
+    "player_enemy": {
+      "The Holy Nation": ["Keep your head down. The Holy Nation wants yours.", "Paladins were asking about people like you."],
+      "United Cities": ["Samurai have your description. Don't linger in the cities.", "The Lords want you found. I never saw you."],
+      "Shek Kingdom": ["The Shek speak of you. Not kindly.", "If you're heading north, the Shek will be waiting."],
+      "Traders Guild": ["The Guild has put the word out on you. Pay in cash.", "Traders Guild men were here. Asking about you."],
+      "Western Hive": ["The Hive drones stop talking when your name comes up.", "Hivers won't trade with your kind now."]
+    }
+  },
+  "aftermath": {
+    "enabled": true,
+    "_doc": "После смерти босса банды (состояние мести) в биомах, где бродят её отряды, появляются мародёры и бродяги. Большие фракции пропускаются; регион шире max_biomes — пропуск.",
+    "skip_factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Anti-Slavers", "United Heroes League"],
+    "max_biomes": 8,
+    "marauders": "1307-gamedata.base", "drifters": "3950-gamedata.base",
+    "weight": 0.5
+  },
+  "bars": {
+    "enabled": true,
+    "_doc": "Выжившие из отряда мёртвого босса сидят в барах фракций-хозяев как бродяги с ванильным пакетом наёмника (нанимаются по-ванильному). Побитый боец банды, который уже встречал игрока, просится в отряд.",
+    "skip_factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Anti-Slavers", "United Heroes League"],
+    "host_factions": ["United Cities", "Shek Kingdom", "Tech Hunters", "Free Traders"],
+    "remnant_faction": "51707-rebirth.mod", "remnant_package": "16151-Dialogue.mod", "chance": 30,
+    "join": {
+      "enabled": true, "chance": 35, "repetition_limit": 4, "score_bonus": 40,
+      "ask": ["You beat me fair. My crew is done for anyway... Got room for one more?", "I've seen you before. Twice now you've put me down. Maybe I should be fighting with you."],
+      "yes": ["Get up. You're with us now."],
+      "no": ["Crawl back to your gang."],
+      "ok": ["I'll follow. You won't regret it."],
+      "bye": ["Your loss."]
+    }
+  },
+  "law": {
+    "enabled": true,
+    "_doc": "Уличные патрули обыскивают: ванильный обыск стражи ворот (HN, UC, Shek) запускается и у патруля, когда у игрока запрещённый товар его культуры. Охотники за головами бродят в биомах больших фракций.",
+    "chance": 30, "repetition_limit": 4, "score_bonus": 30,
+    "searches": [
+      {"package": "15760-Dialogue.mod", "dialogue": "52700-Dialogue.mod"},
+      {"package": "9831-Dialogue.mod", "dialogue": "6697-Dialogue.mod"},
+      {"package": "5210-gamedata.base", "dialogue": "6697-Dialogue.mod"},
+      {"package": "41685-Dialogue.mod", "dialogue": "9553-Dialogue.mod"}
+    ],
+    "bounty_hunters": {"enabled": true, "squad": "5337-gamedata.base", "factions": ["United Cities", "The Holy Nation", "Shek Kingdom"], "weight": 5}
+  },
+  "prices": {
+    "enabled": true,
+    "_doc": "Ценовой градиент: дешевле то, что земля фракции производит, дороже то, чего у неё нет (процент в val0, как в ванили). Уже указанный в культуре товар не трогается.",
+    "cultures": {
+      "holy": {"Wheatstraw": 70, "Bread": 80, "Cactus Rum": 140, "Steel Bars": 125, "Armour Plating": 120},
+      "empire": {"Rice Bowl": 80, "Fabrics": 85, "Bread": 115, "Iron Plates": 110},
+      "shek": {"Iron Plates": 80, "Steel Bars": 85, "Armour Plating": 85, "Bread": 125, "Fabrics": 120},
+      "Western Hive": {"Bread": 85, "Wheatstraw": 85, "Steel Bars": 130, "Leather": 120}
+    }
+  },
+  "slavery": {
+    "enabled": true,
+    "_doc": "Аболиционисты отвечают: территориальный штурм Anti-Slavers на игрока-союзника работорговцев (копия ванильного Anti Slaver Assault (Enemy), условие «игрок враг Anti-Slavers» заменено на «игрок союзник Slave Traders»).",
+    "faction": "Anti-Slavers", "campaign": "64409-Dialogue.mod", "world_state": "64400-Dialogue.mod",
+    "drop_state_rx": "enemy of Anti|Bo, Grey",
+    "name": "KMM abolitionists answer slavers' ally", "chance_per_day": 0.2
+  },
+  "raids": {
+    "enabled": true,
+    "_doc": "Рейды по силе базы: враждебная территориальная кампания на малую базу получает копию для крепости (уровень города игрока >= tech_level, население >= population_min, больше сил).",
+    "skip_name_rx": "tribute|visit|tax|merchant|trader|protection|demands|kidnap|hunts|bounty",
+    "max_campaigns": 24, "tech_level": 2, "population_min": 15, "force_mult": 2, "forces_min": 30,
+    "display": "{name} (full force)"
+  },
+  "bridge": {
+    "enabled": true,
+    "_doc": "Р-мост: зарезервированные WORLD_EVENT_STATE KMM (по ванили всегда ложны: союзник и враг одной фракции сразу) отвечает build/KMM_Native/scripts/init/kmm_bridge.lua через хук ws_set из живого ядра (getFactionForce), в памяти, не в сейве. При загрузке проверка себя: «ws bridge ok» / «ws bridge fail» (fail — мост молчит, данные ванильные).",
+    "anchor_faction": "The Holy Nation", "player_faction": "204-gamedata.base",
+    "weak": {"enabled": true, "_doc": "банда слаба: мёртвых платунов >= ratio от всех (не меньше min_total): её бродячие отряды не спавнятся, в её биомах мародёры", "max_factions": 30, "max_biomes": 8, "marauders": "1307-gamedata.base", "weight": 0.5, "period_s": 30, "ratio": 0.5, "min_total": 4},
+    "ripple": {"enabled": true, "_doc": "рябь: игрок вредит большой фракции (колбэк FactionRelations::affectRelations) — её союзники (отношение >= ally_min) получают тот же вызов движка с множителем mult; дельта, не абсолют; на фракцию раз в cooldown_s", "factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Tech Hunters", "Anti-Slavers"], "ally_min": 50, "mult": 0.5, "cooldown_s": 20, "harm_events": [0, 1, 2, 3, 4, 5, 6, 12]}
+  }
+}

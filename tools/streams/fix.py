@@ -280,7 +280,9 @@ def build(ctx, s, rules):
     off_shelf = {x["sid"] for x in (rules.get("junk_unlink") or {}).get("unlink", []) if x.get("shop_copies")}
     elite_trophy.apply(ctx, s, off_shelf)   # rules/elite_trophy.json, off by default; must stay the last step (new records at the end)
     import synergy
-    synergy.apply(ctx, s)   # rules/synergy.json; after elite_trophy so every other stream's output is visible; new records go after all existing ones
+    syn = synergy.apply(ctx, s)   # rules/synergy.json; after elite_trophy so every other stream's output is visible; new records go after all existing ones
+    import living
+    living.apply(ctx, s, syn)   # rules/living.json (course 19.11); after synergy: its world states and registry
     child_unlink(ctx, s, rules)   # refs only (no new records); after every step that adds squads or characters
     asset_fix(ctx, s, rules)   # values only (no new records)
     font_fold(ctx, s, rules)   # last: sees every text written above, changes values only (no new records)

@@ -329,6 +329,7 @@ def apply(ctx, s):
 
     # --- parts 7-8 (wave 2): gang recognition and hunts --------------------------------------------------------------------
     rc, hu = R.get("recognition", {}), R.get("hunts", {})
+    gangs = {}
     if rc.get("enabled") or hu.get("enabled"):
         gangs = _gangs(ctx, s, R, fac_squads, pf)
         if rc.get("enabled"):
@@ -347,6 +348,9 @@ def apply(ctx, s):
         _posters(ctx, s, po, bosses, reg)
     if reg.sids:
         reg.save()
+    # what the living stream (tools/streams/living.py) builds on: same registry, same condition records
+    return {"reg": reg, "acts": acts, "wes_of": wes_of, "fac_of": fac_of, "bosses": bosses, "gangs": gangs,
+            "fac_squads": fac_squads, "squads": squads, "towns": towns}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------

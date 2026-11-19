@@ -1,0 +1,157 @@
+-- KMM_Bridge (course 19.11, R-bridge): reserved KMM world states answered from the live core.
+-- Data (rules/living.json, row bridge; generated scripts/kmm_bridge_data.lua) holds WORLD_EVENT_STATE records that vanilla
+-- never finds true; this script turns them on through the KMM_Native ws_set hook from what the engine reports right now:
+--   weak    a gang whose dead platoons reach ratio of all its platoons (KMM_Native.getFactionForce, read only) is weak:
+--           its homeless squads stop spawning and marauders take its biomes (both by data, gated by the state).
+--   ripple  the player harms a big faction (engine callback FactionRelations::affectRelations): its allies get the same
+--           engine call with a smaller multiplier (a delta, never an absolute relation).
+-- Nothing is stored in the save; overrides live in the plugin's memory and are recomputed after every load.
+-- Self-check on the first tick of a world: "ws bridge ok" (probe state set and read back) or "ws bridge fail" (then the
+-- bridge stays silent and every state keeps its vanilla answer).
+local TAG = "[KMM_Bridge] "
+local B = { ok = nil, gen = 0, checked = -1, t_weak = -1e9, weak = {}, cool = {}, busy = false,
+            stats = { weak_on = 0, weak_off = 0, ripple = 0, ripple_fail = 0 } }
+local D = nil
+
+local function dlog(msg)   -- KenshiLua.log and logs/debug.log
+  msg = TAG .. tostring(msg)
+  if not (KenshiLua and pcall(function() KenshiLua.log(msg) end)) then print(msg) end
+  local ok, f = pcall(io.open, "C:/KenshiModMap/logs/debug.log", "a")
+  if ok and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " ", msg, "\n"); f:close() end
+end
+
+local function load_data()
+  local ok, d = pcall(require, "kmm_bridge_data")
+  if ok and type(d) == "table" then return d end
+  for _, p in ipairs({ "C:/Program Files (x86)/Steam/steamapps/common/Kenshi/mods/KMM_Native/scripts/kmm_bridge_data.lua",
+                       "C:/KenshiModMap/build/KMM_Native/scripts/kmm_bridge_data.lua" }) do
+    local f = loadfile(p)
+    if f then local ok2, d2 = pcall(f); if ok2 and type(d2) == "table" then return d2 end end
+  end
+  return nil
+end
+
+local function N() local n = rawget(_G, "KMM_Native"); if type(n) == "table" then return n end end
+
+local function self_check()
+  local n = N()
+  local ok, res = pcall(function()
+    if not (n and n.available) then return "native module or hook missing" end
+    if not n.is_own_ws(D.probe) then return "probe sid refused" end
+    if not n.ws_set(D.probe, true) then return "ws_set refused" end
+    if n.ws_get(D.probe) ~= true then return "probe not read back" end
+    return true
+  end)
+  if ok and res == true then
+    B.ok = true
+    dlog("ws bridge ok (probe " .. tostring(D.probe) .. ")")
+    -- the force read is a native read of engine fields: trusted only if it sees the player's own squads
+    local okf, ff = pcall(n.getFactionForce, D.player_faction)
+    B.force_ok = okf and type(ff) == "table" and (tonumber(ff.squads) or 0) >= 1
+    dlog(B.force_ok and string.format("bridge force read ok (player platoons %d, chars %d)", ff.squads, ff.chars or 0)
+        or "bridge force read fail: weak states stay vanilla")
+  else
+    B.ok = false
+    dlog("ws bridge fail: " .. tostring(ok and res or res))
+  end
+end
+
+local function weak_step()
+  local P = D.weak_params or {}
+  if not (P.enabled and B.force_ok) then return end
+  local n = N()
+  for fid, w in pairs(D.weak or {}) do
+    local okf, ff = pcall(n.getFactionForce, fid)
+    if okf and type(ff) == "table" then
+      local alive, dead = tonumber(ff.squads) or 0, tonumber(ff.dead_squads) or 0
+      local total = alive + dead
+      local is_weak = total >= (P.min_total or 4) and dead >= (P.ratio or 0.5) * total
+      if B.weak[fid] ~= is_weak then
+        local oks, set = pcall(n.ws_set, w.ws, is_weak)
+        if oks and set then
+          if B.weak[fid] ~= nil or is_weak then
+            dlog(string.format("bridge weak %s = %s (platoons alive %d, dead %d)", w.name, tostring(is_weak), alive, dead))
+          end
+          B.weak[fid] = is_weak
+          if is_weak then B.stats.weak_on = B.stats.weak_on + 1 else B.stats.weak_off = B.stats.weak_off + 1 end
+        end
+      end
+    end
+  end
+end
+
+local function fid_of(f)
+  if not f then return nil end
+  local gd = f:getData() or f.data
+  return gd and gd.stringID
+end
+
+local function on_rel(rels, other, et, mult)
+  local R = D and D.ripple
+  if not (B.ok and R and R.enabled) or B.busy then return end
+  local harm = false
+  for _, e in ipairs(R.harm_events or {}) do if e == et then harm = true; break end end
+  if not harm then return end
+  local okb, me = pcall(function() return rels.me end)
+  if not okb or not me then return end
+  local victim, actor = fid_of(me), fid_of(other)
+  if actor ~= D.player_faction or not (victim and R.factions[victim]) then return end
+  local now = os.clock()
+  if (B.cool[victim] or -1e9) + (R.cooldown_s or 20) > now then return end
+  B.cool[victim] = now
+  B.busy = true   -- our own engine calls come back through this callback
+  local ok, err = pcall(function()
+    local fm = getGameWorld().factionMgr
+    local vf = fm:getFactionByStringID(victim)
+    for afid, aname in pairs(R.factions) do
+      if afid ~= victim then
+        local af = fm:getFactionByStringID(afid)
+        if af and vf and vf.relations:getFactionRelation(af) >= (R.ally_min or 50) then
+          af.relations:affectRelations(other, et, (tonumber(mult) or 1) * (R.mult or 0.5))
+          B.stats.ripple = B.stats.ripple + 1
+          dlog(string.format("bridge ripple: %s heard of the attack on %s (event %s)", aname, R.factions[victim], tostring(et)))
+        end
+      end
+    end
+  end)
+  B.busy = false
+  if not ok then
+    B.stats.ripple_fail = B.stats.ripple_fail + 1
+    R.enabled = false
+    dlog("bridge ripple fail, ripple off for this session: " .. tostring(err))
+  end
+end
+
+local function tick()
+  if not D then D = load_data(); if not D then return end end
+  if B.checked ~= B.gen then B.checked = B.gen; self_check() end
+  if not B.ok then return end
+  local now = os.clock()
+  if now - B.t_weak >= ((D.weak_params or {}).period_s or 30) then B.t_weak = now; weak_step() end
+end
+
+local function gated(fn)
+  return function(...)
+    local G = rawget(_G, "KMM_Gov")
+    if G and G.busy and G.busy() then return end   -- LOAD GATE: vanilla while loading
+    if G and G.run then return G.run("bridge", fn, ...) end
+    return fn(...)
+  end
+end
+
+if Events and Events.on then
+  pcall(Events.on, "GameWorld::charsUpdate", gated(function() local ok, e = pcall(tick); if not ok then B.ok = false; dlog("bridge tick error, bridge off: " .. tostring(e)) end end))
+  pcall(Events.on, "FactionRelations::affectRelations", function(rels, other, et, mult)
+    local G = rawget(_G, "KMM_Gov")
+    if G and G.busy and G.busy() then return end
+    if G and G.off and G.off("bridge") then return end
+    local ok, e = pcall(on_rel, rels, other, et, mult)
+    if not ok then B.busy = false; dlog("bridge ripple error: " .. tostring(e)) end
+  end)
+  pcall(Events.on, "PlayerInterface::loadFromSerialise", function()   -- a loaded world: check again, recompute every state
+    B.gen = B.gen + 1; B.weak = {}; B.cool = {}; B.t_weak = -1e9
+  end)
+end
+
+rawset(_G, "KMM_Bridge", { stats = function() return B.stats end, ok = function() return B.ok end, weak = function() return B.weak end,
+                           _tick = tick, _on_rel = on_rel, _set_data = function(d) D = d end })
