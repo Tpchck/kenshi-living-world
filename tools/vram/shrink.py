@@ -10,6 +10,8 @@ rules/vram.json:
   skip_rx   — пути, которые не трогаем (ландшафт: overlaymaps, water, flowmap — размер завязан на тайлы мира);
   max_side  — DDS: сторона не больше (4096 -> 2048), формат DXT тот же; несжатый DDS -> DXT5 (есть альфа) или DXT1;
   png_side  — PNG/TGA остаются своим форматом (расширение задаёт кодек движка), сторона не больше png_side.
+  level2    — второй уровень одной правкой (enabled): броня, оружие, персонажи (path_rx по пути в моде, кроме skip_rx)
+              ужимаются до max_side, включая сжатые 2048 из последнего аудита (их дописывает этот же запуск).
 Каждая DDS-копия с полной цепочкой мипов (Pillow кодирует уровень, заголовок собирается здесь).
 python -I -X utf8 tools/vram/shrink.py [--select]  -> build/KMM_Vram/textures/*, build/KMM_Vram/KMM_Vram.mod, отчёт"""
 import io
@@ -46,6 +48,32 @@ def select(R):
             continue
         if t["name"].lower() not in {k.lower() for k in R["textures"]}:
             R["textures"][t["name"]] = {"mod": t["mod"], "rel": t["rel"], "w": t["w"], "h": t["h"], "ifmt": t["ifmt"]}
+            n += 1
+    R["textures"] = dict(sorted(R["textures"].items(), key=lambda kv: kv[0].lower()))
+    open(RULES, "w", encoding="utf-8", newline="\n").write(json.dumps(R, ensure_ascii=False, indent=1) + "\n")
+    return n
+
+
+def level2_rx(R):
+    L2 = R.get("level2") or {}
+    if not L2.get("enabled"):
+        return None
+    inc, exc = re.compile(L2["path_rx"], re.I), re.compile(L2["skip_rx"], re.I)
+    return lambda rel: bool(inc.search(rel)) and not exc.search(rel)
+
+
+def select2(R):
+    """Второй уровень: сжатые 2048 брони/оружия/персонажей из последнего аудита — в реестр."""
+    pick = level2_rx(R)
+    if pick is None or not os.path.exists(AUDIT):
+        return 0
+    A = json.load(open(AUDIT, encoding="utf-8"))
+    have = {k.lower() for k in R["textures"]}
+    n = 0
+    for t in A["textures"]:
+        if (t.get("path") and t["mod"] != MOD and max(t["w"], t["h"]) > R["level2"]["max_side"] and pick(t["rel"])
+                and t["name"].lower() not in have):
+            R["textures"][t["name"]] = {"mod": t["mod"], "rel": t["rel"], "w": t["w"], "h": t["h"], "ifmt": t["ifmt"], "level": 2}
             n += 1
     R["textures"] = dict(sorted(R["textures"].items(), key=lambda kv: kv[0].lower()))
     open(RULES, "w", encoding="utf-8", newline="\n").write(json.dumps(R, ensure_ascii=False, indent=1) + "\n")
@@ -134,7 +162,8 @@ def shrink_one(name, t, R):
             pf = "DXT5" if rgba.getchannel("A").getextrema()[0] < 250 else "DXT1"
         else:
             return None, f"format {cc} not handled"
-        w, h = fit(w0, h0, R["max_side"])
+        pick = level2_rx(R)
+        w, h = fit(w0, h0, R["level2"]["max_side"] if pick and pick(t["rel"]) else R["max_side"])
         if (w, h) == (w0, h0) and cc in ("DXT1", "DXT3", "DXT5"):
             return None, "already small"
         img = im.convert("RGBA")
@@ -165,6 +194,9 @@ def main():
     R_GLOBAL.update(R)
     if "--select" in sys.argv:
         print("vram: в реестр добавлено", select(R))
+        R = load_rules()
+    if level2_rx(R):
+        print("vram: второй уровень, в реестр добавлено", select2(R))
         R = load_rules()
     os.makedirs(os.path.join(OUT, "textures"), exist_ok=True)
     keep = set()

@@ -5,6 +5,13 @@
  "skip_rx": "newland\\\\land\\\\|overlaymaps|flowmap|\\\\water\\.",
  "max_side": 2048,
  "png_side": 1024,
+ "level2": {
+  "_doc": "второй уровень (ARCH 19.11): включать, если в сессии снова nvlddmkm 153 или DEVICE_HUNG; ландшафт и здания не трогаются",
+  "enabled": false,
+  "max_side": 1024,
+  "path_rx": "(^|[^a-z])(items|character|characters|armour|armor|weapons?|clothing|heads?|hair)([^a-z]|$)",
+  "skip_rx": "buildings|newland|terrain|foliage|particles|land[^a-z]"
+ },
  "textures": {
   "asasinrobo_N.dds": {
    "mod": "Robotics Limb Base Skeletons",
