@@ -283,32 +283,44 @@ def build(ctx, s, rules):
     syn = synergy.apply(ctx, s)   # rules/synergy.json; after elite_trophy so every other stream's output is visible; new records go after all existing ones
     import living
     living.apply(ctx, s, syn)   # rules/living.json (course 19.11); after synergy: its world states and registry
-    child_unlink(ctx, s, rules)   # refs only (no new records); after every step that adds squads or characters
+    race_unlink(ctx, s, rules)   # refs only (no new records); after every step that adds squads or characters
     asset_fix(ctx, s, rules)   # values only (no new records)
     font_fold(ctx, s, rules)   # last: sees every text written above, changes values only (no new records)
 
 
-def child_unlink(ctx, s, rules):
-    """Playtest 19.11: no children in the game. The child race records stay (children already in the save load by
-    them); every spawn path loses them: child races leave the race lists that make characters (CHARACTER race,
-    FACTION races, RACE_GROUP races, squad race override, start force race) and lose playable; characters of child
-    races only leave squads, unique replacement spawns and every other non-condition list; squads left with no
-    member leave towns, bars, biomes, housemates and starts. Dialogue and world-state conditions that name a child
-    are kept (they test, not spawn). CK's init scripts (race change at runtime) are counted in the report while
-    they stay in the workshop folder (copies in backup/). Any spawn-path ref to a child left over fails the build."""
+def race_unlink(ctx, s, rules):
+    """Playtest 19.11: forbidden races (rules race_unlink.groups: children; soul bodies of Soulbody and Crystal City) are
+    not spawned any more. Their race records stay (characters already in the save load by them); every spawn path loses
+    them: they leave the race lists that make characters (CHARACTER race, FACTION races, RACE_GROUP races, squad race
+    override, start force race) and lose playable; characters of forbidden races only, and race groups of forbidden races
+    only, leave squads, unique replacement spawns, campaigns, starts and every other non-condition list; squads left with
+    no member leave towns, bars, biomes, housemates, prisoners and starts. Dialogue and world-state conditions that name
+    them are kept (they test, not spawn). CK's init scripts (race change at runtime) are counted in the report while they
+    stay in the workshop folder (copies in backup/). Any spawn-path ref to a forbidden race, character or emptied squad
+    left over fails the build."""
     import re
     import kmod
-    CU = rules.get("child_unlink") or {}
-    if not CU.get("enabled"):
+    RU = rules.get("race_unlink") or {}
+    if not RU.get("enabled"):
         return
     M = ctx.M
-    rx = re.compile(CU["race_rx"], re.I)
-    keep = set(CU.get("race_keep") or [])
-    kid = {r.sid for r in ctx.all("RACE") if (rx.search(r.name or "") or any(r.sid.endswith(x) for x in CU.get("race_sid_suffix", [])))
-           and r.sid not in keep}
-    race_cats = CU["race_cats"]
-    cond_types = set(CU["condition_types"])
-    members = CU["squad_members"]
+    group_of = {}
+    for g, G in sorted(RU["groups"].items()):
+        if not G.get("enabled", True):
+            continue
+        rx = re.compile(G["race_rx"], re.I) if G.get("race_rx") else None
+        keep = set(G.get("race_keep") or [])
+        for r in ctx.all("RACE"):
+            hit = r.sid in set(G.get("races") or []) or (rx and rx.search(r.name or "")) or                 any(r.sid.endswith(x) for x in G.get("race_sid_suffix", []))
+            if hit and r.sid not in keep:
+                group_of.setdefault(r.sid, g)
+        miss = [x for x in G.get("races") or [] if x not in M or M[x].type_name != "RACE"]
+        if miss:
+            raise RuntimeError("race_unlink: group %s names races that do not exist: %s" % (g, miss))
+    bad = set(group_of)
+    race_cats = RU["race_cats"]
+    cond_types = set(RU["condition_types"])
+    members = RU["squad_members"]
 
     def eff(it):   # refs of a record with this stream's own earlier changes
         own = s.mb.items.get(it.sid)
@@ -316,9 +328,10 @@ def child_unlink(ctx, s, rules):
             return it.refs
         return own.refs if own.change == kmod.CHANGE_NEW else it.refs
 
-    for sid in sorted(kid):
+    for sid in sorted(bad):
+        s.report["race_unlink_races:" + group_of[sid]] += 1
         if M[sid].values.get("playable") and s.change(sid, values={"playable": False}) is not None:
-            s.report["child_race_unplayable"] += 1
+            s.report["race_unlink_unplayable"] += 1
     items = list(M.values()) + [i for i in s.mb.items.values() if i.change == kmod.CHANGE_NEW and i.sid not in M]
     items.sort(key=lambda i: i.sid)
     items = [i for i in items if ctx.in_game(i.sid)]
@@ -336,21 +349,20 @@ def child_unlink(ctx, s, rules):
             s.overrides.update((it.sid, "r:%s>%s" % (cat, t)) for t in targets)   # removal wins over earlier reweighting
         gone.setdefault(it.sid, {}).setdefault(cat, set()).update(targets)
 
-    pure = set()
+    pure = set()   # characters and race groups made of forbidden races only
     for it in items:
         for cat in race_cats.get(it.type_name, []):
             rs = [r.target for r in eff(it).get(cat, [])]
-            hit = [t for t in rs if t in kid]
+            hit = [t for t in rs if t in bad]
             if not hit:
                 continue
-            if len(hit) == len(rs):
+            if len(hit) == len(rs) and it.type_name in ("CHARACTER", "RACE_GROUP"):
+                pure.add(it.sid)
                 if it.type_name == "CHARACTER":
-                    pure.add(it.sid)
-                    continue
-                if it.type_name == "RACE_GROUP":
-                    raise RuntimeError("child_unlink: race group %s «%s» has child races only" % (it.sid, it.name))
+                    s.report["race_unlink_characters:" + group_of[hit[0]]] += 1
+                continue
             drop(it, cat, hit)
-            s.report["child_race_refs"] += len(hit)
+            s.report["race_unlink_race_refs"] += len(hit)
     for it in items:
         if it.type_name in cond_types or it.sid in pure:
             continue
@@ -358,7 +370,7 @@ def child_unlink(ctx, s, rules):
             hit = [r.target for r in rs if r.target in pure]
             if hit:
                 drop(it, cat, hit)
-                s.report["child_char_refs"] += len(hit)
+                s.report["race_unlink_char_refs"] += len(hit)
     empty = set()
     for it in items:
         if it.type_name != "SQUAD_TEMPLATE":
@@ -373,11 +385,11 @@ def child_unlink(ctx, s, rules):
             hit = [r.target for r in rs if r.target in empty]
             if hit:
                 drop(it, cat, hit)
-                s.report["child_squad_refs"] += len(hit)
-    s.report["child_races"] = len(kid)
-    s.report["child_characters"] = len(pure)
-    s.report["child_squads"] = len(empty)
-    # guard: no spawn path still names a child race, a child character or an emptied squad
+                s.report["race_unlink_squad_refs"] += len(hit)
+                s.report["race_unlink_squad_refs:%s.%s" % (it.type_name, cat)] += len(hit)
+    s.report["race_unlink_pure"] = len(pure)
+    s.report["race_unlink_squads"] = len(empty)
+    # guard: no spawn path still names a forbidden race, a forbidden-only character/race group or an emptied squad
     left = []
     for it in items:
         if it.type_name in cond_types:
@@ -388,16 +400,14 @@ def child_unlink(ctx, s, rules):
                 t = r.target
                 if t in dropped:
                     continue
-                if (t in pure and it.sid not in pure) or t in empty or (t in kid and cat in race_cats.get(it.type_name, []) and it.sid not in pure):
+                if (t in pure and it.sid not in pure) or t in empty or (t in bad and cat in race_cats.get(it.type_name, []) and it.sid not in pure):
                     left.append("%s %s %s -> %s" % (it.type_name, it.sid, cat, t))
     import icon_fix
-    init = os.path.join(icon_fix.WORKSHOP, CU["ck_workshop_id"], "scripts", "init")
+    init = os.path.join(icon_fix.WORKSHOP, RU["ck_workshop_id"], "scripts", "init")
     back = [f for f in (os.listdir(init) if os.path.isdir(init) else []) if f.lower().endswith(".lua")]
-    s.report["ck_init_scripts_left"] = len(back)   # copies in backup/; removal from the workshop folder is a manual step
-    if back:
-        print("child_unlink: Children of Kenshi init scripts still load from %s: %s" % (init, ", ".join(sorted(back))))
+    s.report["ck_init_scripts_left"] = len(back)   # kept by decision: growing up turns the children left into adults
     if left:
-        raise RuntimeError("child_unlink: %d spawn paths still lead to children: %s" % (len(left), "; ".join(left[:8])))
+        raise RuntimeError("race_unlink: %d spawn paths still lead to forbidden races: %s" % (len(left), "; ".join(left[:8])))
 
 
 _ASSETS = None

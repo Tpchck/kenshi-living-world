@@ -9,7 +9,8 @@
 -- Self-check on the first tick of a world: "ws bridge ok" (probe state set and read back) or "ws bridge fail" (then the
 -- bridge stays silent and every state keeps its vanilla answer).
 local TAG = "[KMM_Bridge] "
-local B = { ok = nil, gen = 0, checked = -1, t_weak = -1e9, weak = {}, cool = {}, busy = false,
+local B = { ok = nil, gen = 0, checked = -1, t_weak = -1e9,   -- times: os.time() (wall seconds), not os.clock() (CPU time)
+            weak = {}, cool = {}, busy = false,
             stats = { weak_on = 0, weak_off = 0, ripple = 0, ripple_fail = 0 } }
 local D = nil
 
@@ -96,7 +97,7 @@ local function on_rel(rels, other, et, mult)
   if not okb or not me then return end
   local victim, actor = fid_of(me), fid_of(other)
   if actor ~= D.player_faction or not (victim and R.factions[victim]) then return end
-  local now = os.clock()
+  local now = os.time()
   if (B.cool[victim] or -1e9) + (R.cooldown_s or 20) > now then return end
   B.cool[victim] = now
   B.busy = true   -- our own engine calls come back through this callback
@@ -126,7 +127,7 @@ local function tick()
   if not D then D = load_data(); if not D then return end end
   if B.checked ~= B.gen then B.checked = B.gen; self_check() end
   if not B.ok then return end
-  local now = os.clock()
+  local now = os.time()
   if now - B.t_weak >= ((D.weak_params or {}).period_s or 30) then B.t_weak = now; weak_step() end
 end
 

@@ -1,5 +1,5 @@
 {
-"stamp": "20261119_154044",
+"stamp": "20261119_164717",
 "count": 662,
 "mods": {
 "More Combat Stance MIA+.mod": {
@@ -2579,7 +2579,7 @@
 "src": "build"
 },
 "KMM_Relics.mod": {
-"md5": "9e27dd05a039713be07a542f4092c379",
+"md5": "8be50d819028f2324f09ac24a12ab659",
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
@@ -2639,7 +2639,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "1c6e314751bada9f3fe0f86022be12c3",
+"md5": "71bcd28f820194e49e41f9ef28c0c75c",
 "src": "build"
 },
 "KMM_Vram.mod": {

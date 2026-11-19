@@ -464,10 +464,10 @@
   }
  },
  "soul_echo": {
-  "_doc": "S1 (2026-11-15) ЭХО ПАВШИХ: Soul World (Soulbody.mod), фракция Soulbodies — светящиеся тела душ. Не случайный спавн: в BIOME_GROUP их записи weight_mult (x0.3) от итогового веса, веса целые: масса шаблона round(W*mult) раздаётся по биомам методом наибольшего остатка, запись с 0 снимается из биома. pkg_from 42157-rebirth.mod «animal patrol aggressive» (signal func 0, unloaded 0: Patrol без маршрута — звериный пакет у людей, стоят на месте ?) , и его копия 14-Soulbody Tweaks.mod «Patrol Aggressive with Medic» (тоже signal 0/unloaded 0, +Medic/Robotics; Robotics теряется) -> pkg_to 3949-gamedata.base «Patrol map: Aggressive (short range)» (ванильный пакет бродячих агрессивных отрядов: SIG_START_PATROL=6, UPJOB_PATROL_SHORTRANGE=2, Patrol + attack enemies and neutrals); только шаблоны с членами CHARACTER.",
+  "_doc": "Плейтест 19.11: тела душ не спавнятся — weight_mult 0 снимает все записи отрядов Soulbodies (Soulbodies, Faint/Weak Soulbodies, Shek, Hive, Human, 2) из homeless spawns биомов; персонажей и отряды soul-рас из прочих путей снимает fix.race_unlink. S1 (2026-11-15) ЭХО ПАВШИХ: Soul World (Soulbody.mod), фракция Soulbodies — светящиеся тела душ. Не случайный спавн: в BIOME_GROUP их записи weight_mult (x0.3) от итогового веса, веса целые: масса шаблона round(W*mult) раздаётся по биомам методом наибольшего остатка, запись с 0 снимается из биома. pkg_from 42157-rebirth.mod «animal patrol aggressive» (signal func 0, unloaded 0: Patrol без маршрута — звериный пакет у людей, стоят на месте ?) , и его копия 14-Soulbody Tweaks.mod «Patrol Aggressive with Medic» (тоже signal 0/unloaded 0, +Medic/Robotics; Robotics теряется) -> pkg_to 3949-gamedata.base «Patrol map: Aggressive (short range)» (ванильный пакет бродячих агрессивных отрядов: SIG_START_PATROL=6, UPJOB_PATROL_SHORTRANGE=2, Patrol + attack enemies and neutrals); только шаблоны с членами CHARACTER.",
   "enabled": true,
   "faction": "5007288-Soulbody.mod",
-  "weight_mult": 0.3,
+  "weight_mult": 0,
   "cats": [
    "homeless spawns"
   ],
