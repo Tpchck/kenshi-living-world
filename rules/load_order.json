@@ -7,7 +7,8 @@
   "KMM_Economy",
   "KMM_Behavior",
   "KMM_Traces",
-  "KMM_Tech", "KMM_Build",
+  "KMM_Tech",
+  "KMM_Build",
   "KMM_Diplo",
   "KMM_Town",
   "KMM_Elite",
@@ -16,13 +17,13 @@
   "KMM_Stock",
   "KMM_Conductor",
   "KMM_Tempo",
-  "KMM_Rumors",
-  "KMM_Ore",
   "KMM_Fix",
   "KMM_Cleanup"
  ],
  "disabled": {
-  "KMM_Glue": "заменён потоками (архив build/KMM_Glue)"
+  "KMM_Glue": "заменён потоками (архив build/KMM_Glue)",
+  "KMM_Rumors": "волна 1 (18.11): слухи сняты, реакции мира — synergy reactions",
+  "KMM_Ore": "волна 1 (18.11): рудное хозяйство снято, добыча ванильная"
  },
  "new_game": {
   "_doc": "Моды только для НОВОЙ игры: true — ставится и пишется в mods.cfg; false — собран, но не включён. 2026-11-14 плейтест: сейвы держать не нужно — KMM_Cleanup включён (нужна новая игра).",

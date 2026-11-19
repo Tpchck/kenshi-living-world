@@ -2,7 +2,7 @@
 Часть A (дирижёр): stock_glut -> рейд за излишком + скидка, stock_shortage -> trade_for, stock_sacked -> недовольство, drug_bust/smuggle_run/
 contraband_caught -> Holy Nation и цели рейда, бог Хаоса по причине (отряды только из traces.json), события Self (заглушка {fid, n}),
 профиль орков (правила), кампания за руду (заглушка FactionWarMgr), API stock_spend/town_mood/towns().lv.
-Часть B (KMM_Elite): полки брони и металла, трата полки при спавне. Часть C (KMM_Town): население, беспорядки, голод.
+Часть B (KMM_Elite): полки брони и металла, трата полки при спавне. Часть C (KMM_Town) снята с модулем в волне 1 (18.11).
 python -I -X utf8 build/KMM_Conductor/_dev/test_links2.py -> OK, код 1 при провале."""
 import ctypes
 import json
@@ -368,84 +368,6 @@ elite("setlv({ armor = 1.0, metal = 1.0 }); TICK(30); assert_eq(API.spawn, 1, '�
       "assert(SPENT[1][2] == 'armor' and SPENT[2][2] == 'metal', 'броня и металл'); assert(SPENT[1][3] >= 0.05 and SPENT[1][3] <= 0.08, 'доля 5-8%'); assert_eq(SPENT[1][1], 't1', 'город')", "full_shelf_spawns_and_spends")
 elite("setlv(nil); TICK(30); assert_eq(API.spawn, 1, 'нет данных склада - как раньше'); assert_eq(#SPENT, 0, 'без lv ничего не списываем')", "no_stock_data_backward_compatible")
 elite("setlv({ armor = 1.0, metal = 1.0 }); KMM_Conductor.stock_spend = function() error('boom') end; TICK(30); assert_eq(API.spawn, 1, 'сбой списания не мешает спавну')", "spend_error_is_not_fatal")
-
-# ============================================================ C. KMM_Town
-src = open(r"C:\KenshiModMap\build\KMM_Town\_dev\test_town.py", encoding="utf-8").read()
-TSTUBS = re.search(r'STUBS = r"""(.*?)"""', src, re.S).group(1)
-TL = "C:/KenshiModMap/build/KMM_Town/scripts/init/kmm_town.lua"
-TSC = "C:/KenshiModMap/build/KMM_Town/scripts"
-
-
-def town(code, name):
-    s = new_state()
-    tmp = tempfile.mkdtemp(prefix="kmm_l2t_").replace("\\", "/")
-    try:
-        run(s, TSTUBS % {"tmp": tmp, "scripts": TSC}, "tstubs")
-        run(s, f'SCRIPT_PATH = "{TL}"\n' + """
-install_stock(); STOCKQ = 500
-P = mkchar({ pc = true }); PCS = { P }
-M = mkmachine(MACHINE, 99)
-W1 = mkchar({ work = M }); W2 = mkchar({ work = M }); W3 = mkchar({ work = M }); C1 = mkchar({}); C2 = mkchar({}); C3 = mkchar({}); S1 = mkchar({ trader = true, resident = true })
-MOOD = nil
-KMM_Conductor.town_mood = function(t) return MOOD end
-dofile(SCRIPT_PATH)
-""" + code, name)
-        print("OK   town:", name)
-    except Exception as e:
-        print("FAIL town:", name, e)
-        FAILED.append("town " + name)
-    finally:
-        L.lua_close(s)
-
-
-NUM = {}
-
-
-def town_n(mood, name, extra=""):
-    code = (f"MOOD = {mood}; TICK(60, 2.5); local f = io.open(TMP .. '/n.txt', 'w'); f:write(KMM_Town.stats().crafted .. ' ' .. count_ev('town_alarm')); f:close()" + extra)
-    s2 = new_state()
-    tmp = tempfile.mkdtemp(prefix="kmm_l2t_").replace("\\", "/")
-    try:
-        run(s2, TSTUBS % {"tmp": tmp, "scripts": TSC}, "tstubs")
-        run(s2, f'SCRIPT_PATH = "{TL}"' + chr(10) + TOWN_SETUP + code, name)
-        a, b = map(int, open(tmp + "/n.txt").read().split())
-        NUM[name] = (a, b)
-    except Exception as e:
-        print("FAIL town:", name, e)
-        FAILED.append("town " + name)
-    finally:
-        L.lua_close(s2)
-
-
-TOWN_SETUP = """
-install_stock(); STOCKQ = 500
-P = mkchar({ pc = true }); PCS = { P }
-M = mkmachine(MACHINE, 99)
-W1 = mkchar({ work = M }); W2 = mkchar({ work = M }); W3 = mkchar({ work = M }); C1 = mkchar({}); C2 = mkchar({}); C3 = mkchar({}); S1 = mkchar({ trader = true, resident = true })
-MOOD = nil
-KMM_Conductor.town_mood = function(t) return MOOD end
-dofile(SCRIPT_PATH)
-"""
-town_n("nil", "none")
-town_n("{ pop = 100, pop0 = 100, unrest = 0, food = 1 }", "healthy")
-town_n("{ pop = 100, pop0 = 100, unrest = 0.6, food = 1 }", "unrest")
-town_n("{ pop = 100, pop0 = 100, unrest = 0, food = 0.1 }", "famine")
-town_n("{ pop = 30, pop0 = 100, unrest = 0, food = 1 }", "lowpop")
-town_n("{ pop = 30, pop0 = 100, unrest = 0.8, food = 1 }", "riot")
-print("town crafted/alarms:", NUM)
-if len(NUM) == 6:
-    n = {k: v[0] for k, v in NUM.items()}
-    checks = [(n["none"] >= 3, "без данных дирижёра работа как раньше"), (n["healthy"] == n["none"], "здоровый город = без данных"),
-              (n["unrest"] < n["healthy"] and n["unrest"] >= 1, "беспорядки режут работу, но не в ноль"),
-              (n["famine"] < n["healthy"] and n["famine"] >= 1, "голод: меньше закупок сырья"),
-              (n["lowpop"] < n["healthy"] and n["lowpop"] >= 1, "малое население: работа пропорционально"),
-              (n["riot"] == 0, "беспорядки + вымирание: работы нет"),
-              (NUM["riot"][1] == 1 and NUM["unrest"][1] == 1 and NUM["healthy"][1] == 0 and NUM["famine"][1] == 0, "town_alarm только при беспорядках, раз в кулдаун")]
-    for ok, what in checks:
-        print(("OK   town: " if ok else "FAIL town: ") + what)
-        if not ok:
-            FAILED.append("town " + what)
-town("KMM_Conductor.town_mood = function() error('boom') end; TICK(60, 2.5); assert(KMM_Town.stats().crafted >= 3, 'сбой дирижёра: работа как раньше'); assert(KMM_Town.disabled().conductor_link, 'ссылка отключена')", "mood_error_is_not_fatal")
 
 print("OK" if not FAILED and nf == 0 else "FAILED")
 sys.exit(1 if (FAILED or nf) else 0)

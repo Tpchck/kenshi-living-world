@@ -29,7 +29,7 @@ try:
       T.q.food = 0
       p = KMM_Stock.price_x("A")
       assert(math.abs(p.x.food - 1.6) < 1e-6 and p.sig:find("food" .. "d"), "empty food -> 1.6, deficit bucket: " .. p.x.food .. " " .. p.sig)
-      T.q.food = 1e9; KMM_Stock.add("A", "food", 1e9)
+      T.q.food = 1e9; package.loaded.kmm_stock_model.add(st, "A", "food", 1e9)
       p = KMM_Stock.price_x("A")
       assert(p.x.food < 0.8 and p.sig:find("foodg"), "glut food cheaper: " .. p.x.food .. " " .. p.sig)
       local w0 = p.x.weapons

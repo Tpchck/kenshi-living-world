@@ -26,7 +26,6 @@ run(re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1).replace("TMPDIR", TMP)
 run("math.randomseed(20261113)", "seed")
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
 run(open(B + r"\KMM_Traces.lua", encoding="utf-8").read(), "KMM_Traces.lua")
-run(open(B + r"\KMM_Fates.lua", encoding="utf-8").read(), "KMM_Fates.lua")
 run(open(B + r"\KMM_Outlaws.lua", encoding="utf-8").read(), "KMM_Outlaws.lua")
 run(r'''
 N, FAILS = 0, {}
@@ -75,9 +74,6 @@ end
 local D = O._M.data(C)
 check(D and #D.homes >= 5, "outlaws.json loaded, homes: " .. tostring(D and #D.homes))
 OEV = {}
-ADOPTED = 0
-local _ad = KMM_Fates.adopt
-KMM_Fates.adopt = function(o) local h = _ad(o); if h and h.n == o.n and h.r == "mercenary" then ADOPTED = ADOPTED + 1 end; return h end
 C.subscribe("*", function(ev) if tostring(ev.type):sub(1, 7) == "outlaw_" then OEV[#OEV + 1] = ev end end)
 -- 1) посев
 tick(500)
@@ -100,22 +96,13 @@ local st = O.stats()
 check(st.racket > 0 and st.raid > 0 and st.roam > 0, "racket/raid/roam happened: " .. st.racket .. "/" .. st.raid .. "/" .. st.roam)
 check(st.dead > 0 and st.born > 10, "world justice kills and replacements: dead=" .. st.dead .. " born=" .. st.born)
 check(st.jail > 0, "someone jailed: " .. st.jail)
-check((st.hunted or 0) > 0, "Fates mercenary collected a bounty: " .. tostring(st.hunted))
-local hev = false; for _, e in ipairs(OEV) do if e.type == "outlaw_dead" and tostring(e.text):find("collected the bounty", 1, true) then hev = true end end
-check(hev, "hunter named in outlaw_dead rumor")
+check((st.hunted or 0) == 0, "wave 1: no Fates hunter collects a bounty: " .. tostring(st.hunted))
 check(st.rise > 0, "someone rose in tier: " .. st.rise)
 check(nw() + #O.state().q >= 10 and nw() <= 10, "roster kept at 10 (incl. queue): " .. nw() .. "+" .. #O.state().q)
 check(#OEV >= 10, "outlaw_* events: " .. #OEV)
 local tys = {}; for _, e in ipairs(OEV) do tys[e.type] = (tys[e.type] or 0) + 1 end
 check((tys.outlaw_manhunt or 0) > 0 and (st.manhunt or 0) > 0, "manhunt happened: " .. tostring(st.manhunt))
--- найм ветерана вероятностный, а ход симуляции зависит от os.clock-троттлинга: проверяем инвариант, а не факт найма
-if (st.hired or 0) > 0 then
-  check((tys.outlaw_hired or 0) > 0, "a veteran outlaw hired into a faction: " .. tostring(st.hired))
-  check(ADOPTED == st.hired, "hired outlaw became a Fates hero: " .. ADOPTED)
-else
-  print("NOTE: no veteran hired in this run (probabilistic)")
-  check(ADOPTED == 0, "no hire -> no Fates adoption: " .. ADOPTED)
-end
+check((st.hired or 0) == 0 and (tys.outlaw_hired or 0) == 0, "wave 1: no hire into a faction (KMM_Fates heroes removed)")
 local ev; for i = #C.state().events, 1, -1 do local e = C.state().events[i]; if tostring(e.type):sub(1, 7) == "outlaw_" then ev = e; break end end
 check(ev and ev.text and #ev.text > 10 and ev.leader_name, "event has text + leader_name")
 check((st.epithet or 0) > 0 and (tys.outlaw_epithet or 0) > 0, "earned epithets: " .. tostring(st.epithet))

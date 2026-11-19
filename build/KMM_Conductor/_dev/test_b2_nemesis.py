@@ -276,29 +276,10 @@ check(q:find("Raid one.", 1, true) and q:find("Raid two.", 1, true) and not q:fi
 local n1 = 0; for _ in q:gmatch("Raid one%.") do n1 = n1 + 1 end
 check(n1 == 1, "same text once")
 check(not q:find("Caravan gone.", 1, true) and not q:find("Loot moved.", 1, true), "far event and noise types skipped")
-local rid; for _, e in ipairs(S.events) do if e.text == "Raid one." then rid = rid or e.id end end
-local s0, q0 = NM.chronicled(rid)
-check(s0 == false and q0 == true, "chronicled: queued, not yet sent")
 MSGS = {}
 ManagementScreen = { getSingleton = function() return { addMessage = function(_, o, l) MSGS[#MSGS + 1] = l end } end }
 CLOCK = CLOCK + 100; NN.chronicle(C, S)
-local s1, q1 = NM.chronicled(rid)
-check(#MSGS == 1 and MSGS[1]:find("Raid one.", 1, true) and s1 == true and q1 == false, "chronicled: sent via addMessage")
-check(NM.chronicled(-5) == false and NM.chronicled(nil) == false, "chronicled: unknown id -> false")
--- Rumors уже записал событие в журнал -> хроника Nemesis его пропускает
-em("raid", "Raid four."); em("caravan_lost", "Caravan near.")
-local cid; for _, e in ipairs(S.events) do if e.text == "Caravan near." then cid = e.id end end
-CLOCK = CLOCK + 100; NN.chronicle(C, S)   -- в очередь (raid-лимит дня исчерпан: Raid four. не встаёт)
-KMM_Rumors = { journaled = function(id) return id == cid end }
-local m0 = #MSGS
-for i = 1, 4 do CLOCK = CLOCK + 100; NN.chronicle(C, S) end
-local dup = false; for i = m0 + 1, #MSGS do if MSGS[i]:find("Caravan near.", 1, true) then dup = true end end
-check(not dup and NM.chronicled(cid) == true and logged("already in the journal via Rumors"), "journaled by Rumors: no second line")
-KMM_Rumors = { journaled = function() error("boom") end }
-em("caravan_lost", "Caravan two."); CLOCK = CLOCK + 100; NN.chronicle(C, S); CLOCK = CLOCK + 100; NN.chronicle(C, S)
-local seen2 = false; for _, l in ipairs(MSGS) do if l:find("Caravan two.", 1, true) then seen2 = true end end
-check(seen2, "Rumors.journaled error -> written as before")
-KMM_Rumors = nil
+check(#MSGS == 1 and MSGS[1]:find("Raid one.", 1, true), "chronicle: sent via addMessage")
 ManagementScreen = nil
 check(next(NM.disabled()) == nil and not NN.beat_off and not NN.appr_off, "nothing disabled")
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))

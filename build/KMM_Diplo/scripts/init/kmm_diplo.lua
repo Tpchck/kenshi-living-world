@@ -17,7 +17,7 @@
 -- Коды разговора посланника (договор, дань, решение) ставит мост реплик — вместо жетонов, пока перехват жив; перехват молчит,
 -- отключён или ответ по условию не прозвучал (реплика «изложите письменно») → прежние жетоны-предметы.
 -- Соперникам (живые отряды KMM_Outlaws с pg) в рантайме добавляется разговор-угроза: Dialogue:addConversation(DIALOGUE, EV).
--- X3 (пакет 6, вызов на поединок): лидерам отрядов-конкурентов (главари KMM_Outlaws и соперники Nemesis, герои KMM_Fates, rival-отряды Q1
+-- X3 (пакет 6, вызов на поединок): лидерам отрядов-конкурентов (главари KMM_Outlaws и соперники Nemesis, rival-отряды Q1
 -- рядом с игроком по снимку KMM_Gov) в рантайме добавляется разговор вызова (EV_PLAYER_TALK_TO_ME), открыт по коду duel_open.
 -- Ответ лидера (duel_accept / duel_refuse) решает Lua: кулдаун на лидера и трус (лидер намного слабее вызвавшего по общему навыку ядра).
 -- Принятие — ванильные эффекты данных DA_FLAG_TEMP_ENEMY + DA_ATTACK_CHASE_FOREVER: временная вражда без войны фракций.
@@ -638,10 +638,10 @@ function X3.scan()   -- раз в world_refresh_seconds: кому добавит
   local w = D.world
   if not (HK.on and w and w.duel_dialogue and P.duel ~= false) then return end
   local s = S()
-  local O_, F_ = rawget(_G, "KMM_Outlaws"), rawget(_G, "KMM_Fates")
+  local O_ = rawget(_G, "KMM_Outlaws")
   if X3.world ~= s then   -- другой мир: указатели прошлого не трогаем, ключи и поединок сбрасываются
     if X3.world ~= nil then
-      for _, M_ in ipairs({ O_, F_ }) do
+      for _, M_ in ipairs({ O_ }) do
         if type(M_) == "table" and M_.live then
           local ok, lv = pcall(M_.live)
           if ok and type(lv) == "table" then for _, x in pairs(lv) do if type(x) == "table" then X3.stale[x] = true end end end
@@ -653,7 +653,6 @@ function X3.scan()   -- раз в world_refresh_seconds: кому добавит
     X3.world, X3.keys, X3.dk = s, {}, {}
   end
   if type(O_) == "table" and O_.live and O_.state then X3.live_scan(O_, "L", function(o) return o.pg and "nemesis" or "outlaw" end) end
-  if type(F_) == "table" and F_.live and F_.state then X3.live_scan(F_, "H", function() return "fate" end) end
   local G = rawget(_G, "KMM_Gov")
   local RF = D.duel and D.duel.rival_factions
   if not (type(G) == "table" and G.snapshot) then return end

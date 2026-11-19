@@ -58,7 +58,7 @@ run(re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1).replace("TMPDIR", TMP)
 run("math.randomseed(20261115)", "seed")
 for f in sorted(glob.glob(INIT + r"\KMM_Conductor*.lua")):
     run(open(f, encoding="utf-8").read(), os.path.basename(f))
-for f in (INIT + r"\KMM_Gov.lua", INIT + r"\KMM_Traces.lua", INIT + r"\KMM_Outlaws.lua", INIT + r"\KMM_Nemesis.lua", B + r"\KMM_Rumors\scripts\init\KMM_Rumors.lua"):
+for f in (INIT + r"\KMM_Gov.lua", INIT + r"\KMM_Traces.lua", INIT + r"\KMM_Outlaws.lua", INIT + r"\KMM_Nemesis.lua"):
     run(open(f, encoding="utf-8").read(), os.path.basename(f))
 
 # мир и шпионы записи: всё, что проба не должна вызывать или писать, увеличивает WR.n
@@ -131,11 +131,10 @@ getGameWorld = function()
   w.gamedata = { getData = function(self, sid, t) if FAULT.gd then return nil end; return gd0:getData(sid, t) end }
   return setmetatable({}, { __index = w, __newindex = function(_, k) W("gw." .. tostring(k)) end })
 end
-KMM_Ore = { status = function() return "v3 stub nodes=1" end, disabled = function() return {} end }
 -- журнал: два события дирижёра, одно рассказано слухом
 local e1 = C.emit({ type = "probe_test", a = FID, text = "one" })
 local e2 = C.emit({ type = "probe_test", a = FID, text = "two" })
-KMM_Rumors.told[tostring(e1.id) .. "|Town"] = true
+KMM_Gov._off = {}   -- runtime_off репозитория не влияет на офлайн-мир (проверка off — в конце)
 KMM_Nemesis._N.state(S)   -- слот Nemesis в модели создаёт сам Nemesis на своём такте; проба его не создаёт
 MKPCS = function() PCS = { pc("Nameless", 1234, { item(100), item(50) }, false), pc("Beep", 1234, {}, true) } end
 ''', "world")
@@ -152,7 +151,7 @@ SER0 = KMM_Conductor.serialize(); SETREL0, SPAWNS0 = SETREL, #SPAWNS
 local ts = KMM_Traces.tier_stats(); PICKS0 = ts and ts.picks''', "probe handles")
 
 LOG = os.path.join(TMP, "probe.log")
-LINE = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} PROBE (\S+) (ok|fail|absent) (.+)$")
+LINE = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} PROBE (\S+) (ok|fail|absent|off) (.+)$")
 SUMM = re.compile(r"PROBE summary ok=(\d+) fail=(\d+) absent=(\d+) pass=(\d+)")
 
 
@@ -186,7 +185,7 @@ def others_snapshot():
 NAMES = val('table.concat(KMM_Probe.names(), " ")').split()
 check(len(NAMES) >= 25 and len(set(NAMES)) == len(NAMES), f"проб {len(NAMES)}, имена уникальны")
 for need in ("money", "item_value", "management_screen", "defeated_by", "medical", "combat_mode", "squad_template", "update_list", "bounty",
-             "ore_nodes", "ore_module", "ruin_containers", "carrier_api", "journal", "mod_Nemesis", "mod_Traces", "mod_Rumors",
+             "ruin_containers", "journal", "mod_Nemesis", "mod_Traces",
              "mod_Outlaws", "mod_Diplo", "health_registry"):
     check(need in NAMES, f"проба {need} есть")
 
@@ -224,15 +223,16 @@ for name, rx in [("players", r"n=2 alive=2"), ("money", r"money=1234 via=Charact
                  ("nemesis_worth", r"money=1234"), ("management_screen", r"addMessage=function"), ("defeated_by", r"set=2 who=Bandit Boss"),
                  ("medical", r"n=2 reallyHungry=1 hungerKO=0"), ("combat_mode", r"n=2 in_combat=0"), ("squad_template", r"templates found: \S+"),
                  ("update_list", r"n=3 has\(player\)=true"), ("bounty", r"total=500 highest=" + re.escape(val("FID"))), ("game_time", r"days="),
-                 ("world_model", r"alive=\d+"), ("ore_nodes", r"buildings=5 production=2 mining=1 tpl=ore_iron_node"),
-                 ("ore_module", r"v3 stub"), ("ruin_containers", r"faction=3 no_faction=2 containers=1 free_containers=1 shops=1"),
-                 ("carrier_api", r"present"), ("journal", r"events_24h=\d+ rumored=1"),
+                 ("world_model", r"alive=\d+"), ("ruin_containers", r"faction=3 no_faction=2 containers=1 free_containers=1 shops=1"),
+                 ("journal", r"events_24h=\d+ total=\d+"),
                  ("mod_Nemesis", r"nothing disabled"), ("mod_Traces", r"nothing disabled"), ("health_registry", r"mechanics=\d+ ok=\d+ pause=0 retry=0 off=0"),
                  ("mod_Gov", r"nothing disabled")]:
     ok, what = st_of(name, rx)
     check(ok, "смысл: " + what[:170])
 check(got.get("mod_Diplo", ("",))[0] == "absent", "не загруженный модуль -> absent")
 check("mod_Predators" not in NAMES, "снятый Predators без пробы")
+for gone in ("mod_Fates", "mod_Herds", "mod_Veterans", "mod_Rumors", "mod_Town", "mod_Ore", "ore_nodes", "ore_module", "carrier_api"):
+    check(gone not in NAMES, f"удалённый в волне 1 {gone} без пробы")
 
 # (4) ничего не записано
 check(val("WR.n") == "0", f"проба ничего не вызвала и не записала в мир: {val('table.concat(WR.what, \",\")')}")
@@ -275,15 +275,19 @@ check(val("next(KMM_Probe.disabled())") == "nil", "модуль пробы жи�
 check(val("WR.n") == "0", "и при сбоях ничего не записано")
 
 # (7) крэш-сторож: lock «прошлой сессии»
-open(os.path.join(TMP, "probe_kmmprobe.lock"), "w").write("carrier_api")
+open(os.path.join(TMP, "probe_kmmprobe.lock"), "w").write("ruin_containers")
 run('FAULT = {}; KMM_Probe._P.lock_checked = false; KMM_Probe._P.offc = {}; LH(nil, nil); PTICK(30, 1.0); PTICK(80, 0.016)', "crash guard")
 P = passes(log_lines())
 got4 = {LINE.match(l).group(1): (LINE.match(l).group(2), LINE.match(l).group(3)) for l in (P[-1][0] if P else []) if LINE.match(l)}
-s, v = got4.get("carrier_api", ("?", ""))
-check(s == "fail" and "crashed" in v and "probe_kmmprobe_carrier_api.off" in v, f"lock -> проба пропущена с fail: {s} {v[:110]}")
-check(os.path.exists(os.path.join(TMP, "probe_kmmprobe_carrier_api.off")) and not os.path.exists(os.path.join(TMP, "probe_kmmprobe.lock")),
-      "lock -> state/probe_kmmprobe_carrier_api.off, lock снят")
-check(got4.get("ore_nodes", ("",))[0] == "ok" and got4.get("money", ("",))[0] == "ok", "остальные пробы идут")
+s, v = got4.get("ruin_containers", ("?", ""))
+check(s == "fail" and "crashed" in v and "probe_kmmprobe_ruin_containers.off" in v, f"lock -> проба пропущена с fail: {s} {v[:110]}")
+check(os.path.exists(os.path.join(TMP, "probe_kmmprobe_ruin_containers.off")) and not os.path.exists(os.path.join(TMP, "probe_kmmprobe.lock")),
+      "lock -> state/probe_kmmprobe_ruin_containers.off, lock снят")
+check(got4.get("players", ("",))[0] == "ok" and got4.get("money", ("",))[0] == "ok", "остальные пробы идут")
+
+# (8) модуль, выключенный конфигом (runtime_off), -> off, не fail
+run('for _, p in ipairs(KMM_Probe._probes) do if p.name == "mod_Outlaws" then KMM_Gov._off = { outlaws = true }; OFFST, OFFV = p.fn(); KMM_Gov._off = {} end end', "off")
+check(val("OFFST") == "off" and "runtime_off" in val("OFFV"), f"runtime_off -> off: {val('OFFST')} {val('OFFV')}")
 
 print("FAILS:", len(FAILS))
 print("OK" if not FAILS else "FAIL")

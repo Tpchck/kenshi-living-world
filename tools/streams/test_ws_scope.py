@@ -131,7 +131,10 @@ for sid in W + wes:
     check(bool(mm) and mm.group(1) != "KMM_Merged", f"sid {sid}: формат своего WS (белый список адаптера)")
     it = elite.get(sid)
     check(it is not None and it.type_name == "WORLD_EVENT_STATE" and it.change == kmod.CHANGE_NEW, f"{sid}: новая запись WORLD_EVENT_STATE в KMM_Elite")
-    if it is not None:
+    if it is not None and sid in wes:   # волна 2 (19.11): замок элиты — ванильное «player enemy» своей фракции, без ws_set
+        pe = it.refs.get("player enemy", [])
+        check(len(pe) == 1 and pe[0].v0 == 1 and set(it.refs) == {"player enemy"}, f"{sid}: замок элиты = player enemy фракции")
+    elif it is not None:
         check(is_false(it), f"{sid}: запрос ложен без ws_set (X жив И X НЕ жив)")
         check(not it.values.get("player involvement") and not it.refs.get("player ally") and not it.refs.get("player enemy"),
               f"{sid}: без условий игрока")

@@ -1,4 +1,4 @@
-"""Офлайн-бенчмарк PERF фаза 2: KMM_Stock / KMM_Town / KMM_Elite / KMM_Self / KMM_Conductor (scan_loaded) до и после перевода на KMM_Gov.snapshot.
+"""Офлайн-бенчмарк PERF фаза 2: KMM_Stock / KMM_Elite / KMM_Self / KMM_Conductor (scan_loaded) до и после перевода на KMM_Gov.snapshot.
 Мир-заглушка: 200 загруженных NPC. Метрики на окно: вызовы API персонажей (каждый метод NPC обёрнут счётчиком), обходы getCharacterUpdateList, мс Lua (стенные часы).
 Варианты: BEFORE (резервные *_pre_perf2.lua.txt, без Gov), AFTER_GOV (новый код + Gov), AFTER_FALLBACK (новый код без Gov), AFTER_BROKEN_GOV (Gov.snapshot падает).
 Поведение сверяется: события/спавны/покупки/счётчики модуля должны совпасть с BEFORE во всех вариантах.
@@ -161,43 +161,6 @@ CAPI = 0; WALKS = 0; SHARED = 0; MODT = 0; SHAREDT = 0
         print(name, getv(m, lua, "table.concat(RND, ' ', 1, math.min(#RND, 60))"))
     dis = getv(m, lua, "(function() local t = {}; for k in pairs(KMM_Stock.disabled()) do t[#t + 1] = k end; return table.concat(t, ',') end)()")
     r = dict(name=name, api=float(getv(m, lua, "CAPI")) / 2, walks=float(getv(m, lua, "WALKS")) / 2, shared=float(getv(m, lua, "SHARED")) / 2, ms=ms, sms=sms, sig=sig, dis=dis or "")
-    lua.close()
-    return r
-
-
-# ------------------------------------------------------------------------------------------------ Town
-def town_variant(name, script, gov, broken=False, maxscan=1000):
-    m = load(ROOT + r"\KMM_Town\_dev\test_town.py", "tt_" + name)
-    tmp = tempfile.mkdtemp(prefix="kmm_perf2_").replace("\\", "/")
-    lua = m.Lua(tmp)
-    add_gov(m, lua, tmp, gov, broken)
-    lua.run(ORD_CHARS + COUNT, "count")
-    lua.run(r'''
-package.preload["town_config"] = function() return { max_scan_chars = %d } end
-install_stock()
-P = mkchar({ pc = true }); PCS = { P }
-M = mkmachine(MACHINE, 99)
-for i = 1, 3 do mkchar({ work = M, x = i * 10 }) end
-mkchar({ trader = true, resident = true, x = 50 })
-mkchar({ trader = true, resident = false, x = 60 })
-for i = 1, %d - 5 do
-  local intown = (i %% 5 == 0)   -- каждый пятый в городе, остальные в диком поле
-  mkchar({ x = (i * 37) %% 2000, z = (i * 91) %% 2000 - 1000, intown = intown })
-end
-for _, c in ipairs(CHARS) do COUNT(c) end
-math.randomseed(1)
-dofile("%s")
-TICK(20, 2.5)   -- старт
-WRAP_SHARED('GameWorld::charsUpdate')
-CAPI = 0; WALKS = 0; SHARED = 0; MODT = 0; SHAREDT = 0
-''' % (maxscan, N_NPC, script), "setup")
-    lua.run("TICK(240, 2.5)", "measure")
-    ms = float(getv(m, lua, "MODT")) * 1000; sms = float(getv(m, lua, "SHAREDT")) * 1000
-    sig = dict(
-        stats=getv(m, lua, "(function() local s = KMM_Town.stats(); return s.cycles .. '/' .. s.crafted .. '/' .. s.hauled .. '/' .. s.delivered .. '/' .. s.to_caravan .. '/' .. s.shortages end)()"),
-        stockq=getv(m, lua, "STOCKQ"), ev=getv(m, lua, "EVSIG()"))
-    dis = getv(m, lua, "(function() local t = {}; for k in pairs(KMM_Town.disabled()) do t[#t + 1] = k end; return table.concat(t, ',') end)()")
-    r = dict(name=name, api=float(getv(m, lua, "CAPI")), walks=float(getv(m, lua, "WALKS")), shared=float(getv(m, lua, "SHARED")), ms=ms, sms=sms, sig=sig, dis=dis or "")
     lua.close()
     return r
 
@@ -427,17 +390,6 @@ stock_rows = [
 report(f"KMM_Stock: N={N_NPC} NPC, окно 600 с (traders/sales)", stock_rows, ["stats", "created"])
 verdicts("Stock", stock_rows, ["stats", "created", "food", "ev"])
 check(stock_rows[0]["sig"]["stats"].split("/")[4] != "0", "Stock: сценарий реально обслуживает торговцев (" + stock_rows[0]["sig"]["stats"] + ")")
-
-TW = ROOT + r"\KMM_Town"
-town_rows = [
-    town_variant("BEFORE", (TW + r"\_dev\kmm_town_pre_perf2.lua.txt").replace("\\", "/"), False),
-    town_variant("AFTER_GOV", (TW + r"\scripts\init\kmm_town.lua").replace("\\", "/"), True),
-    town_variant("AFTER_FALLBACK", (TW + r"\scripts\init\kmm_town.lua").replace("\\", "/"), False),
-    town_variant("AFTER_BROKEN_GOV", (TW + r"\scripts\init\kmm_town.lua").replace("\\", "/"), True, True),
-]
-report(f"KMM_Town: N={N_NPC} NPC, окно 600 с (~8 циклов)", town_rows, ["stats"])
-verdicts("Town", town_rows, ["stats", "stockq", "ev"])
-check(int(town_rows[0]["sig"]["stats"].split("/")[1]) >= 1 and int(town_rows[0]["sig"]["stats"].split("/")[3]) >= 1, "Town: цепочка сработала (" + town_rows[0]["sig"]["stats"] + ")")
 
 EL = ROOT + r"\KMM_Elite"
 for alive in (True, False):

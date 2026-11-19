@@ -1,60 +1,54 @@
-# STATUS (2026-11-18, день). Читать первым; переписывается целиком.
+# STATUS (2026-11-19, утро). Читать первым; переписывается целиком.
 
-Установлено 18.11 13:04 (mods.cfg 664 мода, verify_all OK, 109 тестов). Kenshi 1.0.65 Steam, RE_Kenshi 0.3.5, KenshiLua,
-KMM_Native 2.6.0. Кампания Horus (Castaway, 17.11 ~17:46): сейвы Horus 3–5 (Horus 5 — день 6.7, Horus+Luu). Новая игра
-«Relic Test» (герой тоже Horus): сейвы Horus, Horus 2 (перезаписан 17.11 23:33), quicksave.
-Сейв совместим: VERSION не поднят, sid на месте. Семя мира закреплено (world_seed fixed 794933059).
+Установлено 19.11 09:10 (mods.cfg 662 мода, verify_all OK, 97 тестов). Kenshi 1.0.65 Steam, RE_Kenshi 0.3.5, KenshiLua,
+KMM_Native 2.6.0. Кампания Horus (Castaway): сейвы Horus 3–7. Сейв совместим: VERSION не поднят, sid на месте,
+слоты состояния (S.town, S.ext, S.base.ore) остаются в сейве и не читаются. Семя мира закреплено (794933059).
 
-## Курс (CLAUDE.md 18.11)
-Механики не углублять; чинить и переводить рантайм на данные волнами по docs/core/ARCH.md. Волна = runtime_off →
-одна сессия без ошибок → удаление кода и закрытие путей (п.11) → следующая волна. Игроку: docs/PLAYER_GUIDE.md.
+## Курс (18.11)
+Механики не углублять; рантайм переводить на данные волнами по docs/core/ARCH.md: runtime_off → сессия без ошибок →
+удаление кода и закрытие путей (п.11) → следующая волна.
 
-## Волна 1 — этап runtime_off (установлено 13:04)
-runtime_off: town, ore, rumors, herds, fates, veterans — тики не вызываются, код и данные модулей на месте.
-Замены: торговля — shoppingecon + FixShoppingWages + ванильное пополнение; добыча — ванильная; реакции мира — synergy
-reactions; стада и хищники — биомные спавны модов. Ветераны — данными: шаблон «KMM <фракция> Veterans» (калеки) в
-«bar squads» 75 городов и деревень фракции, шанс 25 % (поток traces, rules/streams/traces.json veteran.bar_chance).
-KMM_Veterans теперь проверяет runtime_off (раньше обходил KMM_Gov).
-Условие перехода к удалению: в сессии нет «Destroy Error», нет ошибок KMM в health; логи town/ore/rumors/herds/fates/
-veterans не пополняются. Признак ветеранов: отряд «KMM … Veterans» в баре города (сейв, kmod.py).
-U3 Town: в state-файлах изъято 0. Сессия владельца с 18.11 ~13:30. rumors.log VISIBILITY на сейвах — обработчик сохранения, не тик.
+## Волна 1 — удалена (установка 19.11 09:10; сессия 18.11 13:24–13:52 «чисто»)
+Удалены: KMM_Fates, KMM_Herds, KMM_Veterans (init дирижёра), kmm_town.lua (данные KMM_Town.mod остаются), моды KMM_Rumors
+и KMM_Ore (load_order disabled, папки сняты из Kenshi\mods при установке, снимок pre_install).
+Закрытые пути: Outlaws→Fates (найм главаря, охотник-герой, экспорты add_bounty/native_bounty); Diplo→Fates (вызов на
+поединок героям); Nemesis→Rumors (journaled, chronicled, greet_said); рудник игрока ORE4 в дирижёре (player_mined,
+town_mined, base_ore, ore_claim, налог tax_try, мотив рейда «ore», ценность рудника в Nemesis/Traces; параметры
+ore.claim/raid/tax/worth вычищены); Stock: приём изделий Town (made, vis_made, take/add/workshop/put_item/pick_item);
+поток town больше не пишет kmm_town_data.lua; Probe: пробы ore_nodes, ore_module, carrier_api и mod_* удалённых модулей
+сняты; session_report: маркеры fates/rumors/U3; save_replay, test_runtime, smoke, herds.json, gen_herds.py.
+Замены данными (с 18.11): торговля — shoppingecon + ванильное пополнение; добыча — ванильная; реакции мира — synergy;
+стада — биомные спавны; ветераны — «KMM <фракция> Veterans» в bar squads 75 городов (25 %).
 
-## Волна 2 — данные собраны, НЕ установлено (ставить после «чисто» по волне 1, при закрытой игре)
-Сейвы: память отрядов (PLATOON tags/taglong, маска 1<<LT) несёт LT 128/256 только между NPC; ни одна из 90 записей об
-отряде игрока LT-бита не имеет → узнавание на DC_MET_TARGET_BEFORE и DC_I_HATE_THIS_GUY. Рост на сильных — xp_curve с 15.11.
-synergy: recognition — 4 монолога «KMM recognition met/hate» в 58 пакетах лидеров 45 банд (только пакеты, которыми говорят
-одни банды; без найма/торговцев). hunts — 29 кампаний «KMM hunt: <банда>» (цель персонажи, до 3 своих отрядов, условие
-«player enemy») для банд без своей кампании на персонажей; случайно не стартуют (chance per day работает только у
-территориальных, нужна база игрока): запуск — монолог банды «KMM hunt trigger» у встречавшего игрока врага, trigger campaign
-12–72 ч, 50 %; монолог 50 %×30 %. Ожидание: ~1 охота на 25 таких встреч, 0 без встреч. Признак: «KMM hunt» в сейве.
-runtime_off в rules/features.json уже + nemesis, outlaws, recruitrace, elite (уйдёт той же установкой); хук преступлений
-Outlaws теперь тоже слушает runtime_off. verify_all: 109 тестов OK; «живые logs» красный, пока игра запущена.
+## Волна 2 — этап runtime_off (установлено 19.11 09:10)
+runtime_off: nemesis, outlaws, recruitrace, elite (хук преступлений Outlaws тоже молчит).
+Данные synergy: узнавание (монологи met/hate в 58 пакетах лидеров банд); 29 охот «KMM hunt: <банда>» — старт
+монологом встречавшего игрока врага (trigger campaign 12–72 ч, 50 %); месть за босса — враждебная реплика фракции
+жертвы запускает её кампанию мести (12–72 ч, 25 %, 41 из 42), игроку без базы тоже.
+Элита (вариант В ARCH 19.11): замок special squads «KMM Elite Phoenix Seraphs / Tenka Gusoku Guard» — ванильное
+«player enemy» своей фракции (Holy Nation / United Cities), без ws_set. Сейвы Horus 5/7: слоты sq0/sq1 фракций есть,
+бойцов элиты нет — движок держит замок отряда сам. sid KMM_Elite.mod не сдвинуты.
+Инвариант сборки campaign_starts (verify_all): 113 кампаний KMM, у каждой есть запуск.
 
-## Состояние мира в сейве (волна 0)
-Состояние пишется частями по 4000 байт + индекс с меткой сейва; запасной файл — только под именем записываемого сейва,
-берётся при совпадении метки, у старого сейва — при совпадении первых 4095 байт. state/*.kmmstate восстановлены из
-сейвов (прежние — backup/state_20261118/). Признак: KenshiLua.log «world state loaded via index (N parts)» или
-«via file:<имя> (prefix ok)», без «deserialize failed».
-
-## Включено (в игре не проверено) — признаки
-| механика | признак |
+## Признаки для проверки (следующая сессия)
+| что | признак |
 |---|---|
-| Волна 1 runtime_off | health без ошибок KMM; town.log, ore.log, veterans.log не растут |
-| Ветераны данными | отряд «KMM … Veterans» в баре города (сейв) |
-| FPS: бюджет кадра 2 мс, нативный снимок | debug.log `native snapshot reader on`, summary `def N, native N/M`, нет `native off` |
-| Сапоги на протезах | debug.log `[KMM_Limbs] boots slot unlocked` |
+| Волна 1 удалена | KenshiLua.log без «KMM_Fates/Herds/Veterans/Rumors/kmm_town/kmm_ore»; health без ошибок KMM |
+| Волна 2 runtime_off | probe.log: mod_Nemesis/Outlaws/RecruitRace off (статус off, не fail); логи этих модулей не растут |
+| Охоты и месть | «KMM hunt» / «KMM revenge» кампания в сейве после встречи с бандой |
+| Элита | отряд «KMM Elite …» в мире только при вражде игрока с HN/UC |
+| Состояние мира | KenshiLua.log «world state loaded via …»; «deserialize failed» — только если не сработали и запасные файлы |
+| Ветераны | отряд «KMM … Veterans» в баре города (сейв, kmod.py) |
 
 ## Слои
 | слой | статус |
 |---|---|
 | Сборка, плагин, атмосфера, Formations, заслонка загрузки | подтверждено |
-| Состояние мира в сейве | чтение исправлено 18.11 — не проверено |
-| Ловушка вылета KMM_Native | сработала 17.11 23:49 (logs/crash.txt) |
+| Волна 1 runtime_off | подтверждено (сессия 18.11 13:24–13:52) |
+| Волна 1 удаление, волна 2 runtime_off, элита данными | установлено 19.11, не проверено |
 | Deeds, Stock/цены, хроника, пленники, свидетели | признаки в логе 17.11 |
-| Town, Ore, Rumors, Herds, Fates, Veterans | runtime_off 18.11 (волна 1), удаление после сессии |
-| Nemesis, Outlaws, RecruitRace, Elite | установлено; runtime_off волны 2 в репозитории, ждёт установки |
 | Diplo, Self, Tempo, Siege, RelicRace, WANTED | установлено |
-| Снимок порциями, KMM_Limbs, FPS 18.11 | установлено, не проверено |
 
 ## Открыто
-- FallDamage (сторонний) пишет ~19 тыс. строк в RE_Kenshi_log; test_roads/test_s6_fates_links иногда падают под нагрузкой.
+- Вылет 18.11 13:52: nvlddmkm 153, DEVICE_HUNG (GTX 1650 4 ГБ, ~5 ГБ текстур) — следующая задача: видеопамять (ARCH).
+- FallDamage (сторонний) пишет ~19 тыс. строк в RE_Kenshi_log.

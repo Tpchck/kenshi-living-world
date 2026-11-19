@@ -85,7 +85,6 @@ local guild = FIGHTER("Guild Merc", "1214-gamedata.base", 750, 0, false, 30)
 KMM_Conductor.read_json = function(name) if name == "rivals.json" then return { prospectors = { TPL1 = { name = "Treasure hunters" } } } end end
 KMM_Outlaws = { live = function() return { o1 = { pl = PL(boss) }, o2 = { pl = PL(rival) }, o3 = { pl = PL(coward) } } end,
                 state = function() return { L = { o1 = { n = "Grit", st = "a" }, o2 = { n = "Ash", st = "a", pg = {} }, o3 = { n = "Mole", st = "a" } } } end }
-KMM_Fates = { live = function() return { h1 = { pl = PL(hero) } } end, state = function() return { H = { h1 = { n = "Vera", st = "a" } } } end }
 SNAP = {
   { fid = data.duel.rival_factions[1], pkey = "pk1", tsid = "TPL1", x = 900, z = 0, dead = false, pl = PL(drifter), ch = drifter },
   { fid = data.duel.rival_factions[1], pkey = "pk2", tsid = "TPL1", x = 90000, z = 0, dead = false, pl = PL(far), ch = far },

@@ -2,7 +2,7 @@ r"""Единый вход перед установкой (RELY): python -I -X u
 
 1. окружение: kenshi_x64.exe == откатанный 1.0.65 (rules/env_baseline.json), RE_Kenshi.dll / KenshiLib.dll на месте и совпадают с эталоном,
    KenshiLua (3817000612) на диске, md5 модов из mods.cfg против rules/installed_manifest.json (изменённые Steam-моды - предупреждение);
-2. все test_*.py (build/**/_dev, KMM_Rumors/tools, tools/cpp/kmm_native, tools/conductor, tools/test) параллельно, каждый из своей папки,
+2. все test_*.py (build/**/_dev, tools/cpp/kmm_native, tools/conductor, tools/test) параллельно, каждый из своей папки,
    через tools/test/log_sandbox.py (logs/ теста -> своя временная папка); живые logs/ до и после прогона сверяются (рост = FAIL);
 3. lua_lint; mods_cfg check; test_conflict (ДОЛЖЕН остановить сборку: «СБОРКА ОСТАНОВЛЕНА»/EXIT 1 = успех); kmm_build холостой (errors == []).
 Итог последней строкой: OK / OK, предупреждений: N / FAIL (N). Код выхода 0 только при OK.
@@ -33,7 +33,7 @@ BASELINE = os.path.join(ROOT, "rules", "env_baseline.json")
 MANIFEST = os.path.join(ROOT, "rules", "installed_manifest.json")
 EXE_BACKUP = os.path.join(ROOT, "backup", "pre_rekenshi", "kenshi_x64.exe")
 ENV = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
-TEST_GLOBS = ["build/*/_dev/test_*.py", "build/KMM_Rumors/tools/test_rumors_world.py", "tools/cpp/kmm_native/test_adapter.py",
+TEST_GLOBS = ["build/*/_dev/test_*.py", "tools/cpp/kmm_native/test_adapter.py",
               "tools/conductor/test_*.py", "tools/test/test_*.py", "tools/streams/test_synergy.py"]
 
 

@@ -579,6 +579,8 @@ function KC.PST.adopt_last(day)
   local fp = KC.PST.fp()
   if #fp == 0 then return end   -- персонажи ещё не загружены: ждём следующий тик
   KC.PST.want_last = nil
+  local derr = KC.PST.deser_err; KC.PST.deser_err = nil
+  if derr then KC.log(derr .. " (save and state files; last-file is the last fallback)") end   -- запасные пути сейва не помогли
   local fs = KC.read_file(KC.PST.DIR .. "last.kmmstate")
   local v = fs and KC.deserialize(fs) or nil
   if not (v and v.version == KC.VERSION) then KC.log("last.kmmstate: none or old version — keeping new world state"); return end
@@ -621,20 +623,24 @@ function KC.PST.on_load(_, gameData)
   local sp, I, pwhy = KC.PST.parts_get(gameData)
   KC.PST.want_tok = I and I.tok ~= "" and I.tok or nil
   KC.PST.want_prefix = nil
+  KC.PST.deser_err = nil
+  local derr   -- «deserialize failed» пишется, только если запасные пути тоже не дали состояние (adopt_last)
   if sp then
-    v = KC.deserialize(sp)
+    v, derr = KC.deserialize(sp, true)
     how = string.format("index (%d parts)", I.n)
   end
   if not v then   -- сейв до SAVE-PARTS: ключ целиком (читается, только если он короче 4096 байт)
     local s, h = KC.PST.sdata_get(gameData, KC.STATE_KEY)
-    v = s and KC.deserialize(s) or nil
+    local e2
+    if s then v, e2 = KC.deserialize(s, true); derr = derr or e2 end
     how = v and "whole key (" .. tostring(h) .. ")" or nil
     if not v and not KC.PST.want_tok and type(s) == "string" and #s > 0 then KC.PST.want_prefix = s end
     if not v then
       local diag = "parts: " .. tostring(pwhy) .. "; key: " .. tostring(h)
       for _, id in ipairs(KC.PST.save_ids()) do
         local fs = KC.read_file(KC.PST.DIR .. id .. ".kmmstate")
-        local fv = fs and KC.deserialize(fs) or nil
+        local fv, e3
+        if fs then fv, e3 = KC.deserialize(fs, true); derr = derr or e3 end
         if fv and KC.PST.want_tok and fv.tok ~= KC.PST.want_tok then
           KC.log("state file " .. id .. " belongs to another save (tag " .. tostring(fv.tok) .. "), skipped")
         elseif fv and not KC.PST.prefix_ok(fs) then
@@ -645,7 +651,7 @@ function KC.PST.on_load(_, gameData)
           break
         end
       end
-      if not v then how = "none (" .. diag .. ")" end
+      if not v then how = "none (" .. diag .. ")"; KC.PST.deser_err = derr end
     end
   end
   if v and v.version == KC.VERSION then KC.S = v; KC.ensure_slots(KC.S); KC.log(string.format("world state loaded via %s: %d events, %d treaties", how, #KC.S.events, KC.count(KC.S.treaties)))

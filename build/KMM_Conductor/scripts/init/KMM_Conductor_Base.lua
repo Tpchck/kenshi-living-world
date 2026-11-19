@@ -99,7 +99,7 @@ function KC.ser(v, out)
   else out[#out + 1] = "nil" end
 end
 function KC.serialize(v) local out = {}; KC.ser(v, out); return table.concat(out) end
-function KC.deserialize(s)
+function KC.deserialize(s, quiet)   -- quiet: ошибку не писать, вернуть вторым значением (есть запасной путь)
   if type(s) ~= "string" or s == "" then return nil end
   -- PARSER (2026-11-13): в игре загрузка дала «none (index)» — строка из сейва прочитана, но loadstring её не превратил в таблицу
   -- (в KenshiLua loadstring, по-видимому, ограничен; офлайн та же строка грузится). Свой разбор формата ser() без loadstring.
@@ -159,7 +159,9 @@ function KC.deserialize(s)
     local ok, lv = pcall(f)
     if ok and type(lv) == "table" then return lv end
   end
-  KC.log(string.format("deserialize failed: len=%d head=%q parser=%s loadstring=%s", n, s:sub(1, 40), tostring(perr), tostring(lerr)))
+  local msg = string.format("deserialize failed: len=%d head=%q parser=%s loadstring=%s", n, s:sub(1, 40), tostring(perr), tostring(lerr))
+  if quiet then return nil, msg end
+  KC.log(msg)
   return nil
 end
 

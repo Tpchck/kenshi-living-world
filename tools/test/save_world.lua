@@ -410,7 +410,6 @@ function SIM(ticks, dt, dday)
         if d <= step then c.x, c.z = t.x, t.z; ri = ri % #route + 1 else c.x, c.z = c.x + dx / d * step, c.z + dz / d * step end
         for _, q in ipairs(PCS) do q._c.x, q._c.z = c.x, c.z end
         PLAYER_STEPS = (PLAYER_STEPS or 0) + 1
-        if ORE_REASSIGN then ORE_REASSIGN(p) end
       end
       RECOMPUTE(LOAD_RADIUS)
       -- INV: стычки рядом с игроком (бой, часть отряда лежит) - для самосохранения/следов; раз в ~4 игровых часа, на ~2 часа

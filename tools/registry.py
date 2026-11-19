@@ -105,7 +105,6 @@ char_races = {c: [r.target for r in ch.refs.get("race", [])] for c, ch in CHARS.
 # ---------- города ----------
 cond = jload("build/KMM_Conductor/conductor.json") or jload("rules/conductor.json") or {}
 outl = jload("build/KMM_Conductor/outlaws.json") or {}
-herds = jload("build/KMM_Conductor/herds.json") or {}
 tinfo = cond.get("town_info", {})
 cfac = cond.get("factions", {})
 cleanup = jload("rules/cleanup.json") or {}

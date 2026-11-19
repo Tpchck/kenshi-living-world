@@ -40,7 +40,7 @@ def writers(logname):
     if logname == "debug.log":
         return [p for p, (t, _) in SRC.items() if "debug.log" in t or "debug_log" in t]
     if logname == "chronicle.log":
-        return [p for p, (t, _) in SRC.items() if "chronicle" in t]
+        return [p for p, (t, _) in SRC.items() if "chronicle" in t or "KC.emit(" in t]   # KC.emit пишет chronicle.log (Base)
     return [p for p, (t, _) in SRC.items() if logname in t]
 
 

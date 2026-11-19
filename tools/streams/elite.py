@@ -85,7 +85,7 @@ def build(ctx, s, rules):
         out["units"][fid] = {"squad": q.sid, "name": u["name"], "key": u["key"]}
         ns = rules.get("native_special")
         if ns and ns.get("enabled"):
-            native_special(ctx, s, ns, fid, u, q, chars, base, out["units"][fid], rules.get("own_ws"))
+            native_special(ctx, s, ns, fid, u, q, chars, base, out["units"][fid])
     s.report["units"] = len(out["units"])
     if rules.get("personal_guard", {}).get("enabled"):
         personal_guard(ctx, s, rules["personal_guard"])
@@ -201,21 +201,19 @@ def personal_guard(ctx, s, R):
         s.report["vip_squads"] += 1
 
 
-def native_special(ctx, s, R, fid, u, q, chars, base, rec, rules_own_ws=None):
+def native_special(ctx, s, R, fid, u, q, chars, base, rec):
     """Родной механизм: UNIQUE_SQUAD_TEMPLATE в FACTION."special squads" (движок сам держит и респавнит отряд, replacement time).
-    Открывается WORLD_EVENT_STATE-замком (по умолчанию ложен: «жив уник», которого нет); Lua kmm_elite включает его через
-    KMM_Native.ws_set, когда фракция богата. Только новые записи + добавленная ссылка в FACTION (сейв-безопасно)."""
+    Замок — WORLD_EVENT_STATE отряда (fcs.def: «AND condition for this squad to spawn»): ванильное «player enemy» = фракция
+    (волна 2, 19.11): элита выходит, когда игрок стал врагом фракции, без рантайма. Сейвы 18.11 подтверждают, что движок
+    держит замок отряда сам (слоты sq0/sq1 фракций есть, бойцов элиты нет). Персонаж-«ворота» остаётся записью ради
+    стабильных sid KMM_Elite.mod (на последующие sid ссылаются отряды в сейве). Только новые записи + ссылка в FACTION."""
     M = ctx.M
     tpl = R["template"]
     if tpl not in M or M[tpl].type_name != "UNIQUE_SQUAD_TEMPLATE":
         raise KeyError(f"elite native: шаблон {tpl} не UNIQUE_SQUAD_TEMPLATE")
     gate = s.new("CHARACTER", f"KMM Elite Gate {u['name']}", template=base.sid)   # никогда не спавнится: «NPC is alive» ложно
-    ws = s.new("WORLD_EVENT_STATE", f"KMM Elite open {u['name']}", values={"notes": "KMM_Elite gate: Lua ws_set"})
-    ws.refs["NPC is"] = [Ref(gate.sid, 1, 0, 0)]
-    fn = (rules_own_ws or {}).get("false_npc")
-    if fn and fn in M and M[fn].type_name == "CHARACTER":   # ложь при любом ответе движка о неизвестном NPC: «X жив» И «X НЕ жив» (ванильный уникал)
-        import ws_own
-        ws.refs.update(ws_own.false_refs(fn, extra_is=[gate.sid]))
+    ws = s.new("WORLD_EVENT_STATE", f"KMM Elite open {u['name']}", values={"notes": "KMM_Elite gate: player enemy of the faction"})
+    ws.refs["player enemy"] = [Ref(fid, 1, 0, 0)]
     uq = s.new("UNIQUE_SQUAD_TEMPLATE", f"KMM Elite {u['name']}", template=tpl, values={
         "replacement time": R["replacement_hours"], "persistent": R.get("persistent", True)})
     for k in ("leader", "squad", "squad2", "missions", "world state", "faction"):

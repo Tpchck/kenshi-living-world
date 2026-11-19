@@ -120,16 +120,12 @@ MARKERS = [
     ("debug.log", "native error:", "ВНИМАНИЕ: ошибка в ведении отрядов Traces ядром"),
     ("debug.log", "campaign: base outcome", "рейд на базу: исход кампании (repelled/sacked/unattended)"),
     ("debug.log", "-> Traces raid", "рейд на базу: кампания не пошла — старый спавн"),
-    ("stock.log", "U3 starve", "голод города: производственная постройка остановлена (ванильный STARVED)"),
-    ("stock.log", "U3 restore", "голод города: постройка снова работает (изобилие/уход игрока)"),
-    ("stock.log", "kept=", "голод города: держит ли движок записанное состояние (kept/flipped)"),
     ("stock.log", "U3 off", "ВНИМАНИЕ: голод построек выключился ошибкой"),
     ("tempo.log", "RESTOCK shift", "лавки: пополнение ускорено/замедлено по богатству города"),
     ("tempo.log", "RESTOCK day", "лавки: сводка за день (restamped>0 — ваниль переставляет таймер)"),
     ("tempo.log", "DISABLED restock", "ВНИМАНИЕ: управление пополнением лавок выключилось ошибкой"),
     ("outlaws.log", "persistent orphan", "постоянный отряд-сирота отпущен/забыт"),
     ("outlaws.log", "world changed", "смена мира: живые отряды и таймеры подхвата сброшены"),
-    ("fates.log", "world changed", "судьбы: смена мира, живые отряды сброшены"),
     ("KenshiLua.log", "DIPLO_RIVAL world changed", "диалоги: смена мира, отряды прошлого мира не вызываются"),
     ("debug.log", "[KMM_Gov] summary:", "нагрузка: сводка снимка NPC (сборки/с, стоимость, переиспользование)"),
     ("debug.log", "[KMM_Gov] modules:", "нагрузка по модулям: средняя/пик мс и доля троттлинга"),
@@ -146,10 +142,6 @@ MARKERS = [
     ("outlaws.log", "package FAIL", "ванильный пакет ИИ банде не задан — смотреть причину"),
     ("nemesis.log", "persistent ok", "соперник стал постоянным отрядом движка"),
     ("nemesis.log", "package ok", "соперник получил ванильный пакет охоты на игрока"),
-    ("fates.log", "deed bounty +", "судьбы: дело конкурента подняло его награду"),
-    ("fates.log", "justice:", "судьбы: конкурент пойман, награда закрыта"),
-    ("fates.log", "memory LT_", "судьбы: конкурент запомнил игрока при повторной встрече"),
-    ("fates.log", "link idle", "ВНИМАНИЕ: связка судеб с Outlaws/Nemesis не активна"),
     ("debug.log", "CORESYNC steps=", "модель мира сверяется с ядром: сила/процветание/владельцы городов"),
     ("debug.log", "CORESYNC town owner differs", "расхождение владельца города: модель дирижёра vs ядро"),
     ("debug.log", "CORESYNC disabled until restart", "ВНИМАНИЕ: сверка с ядром выключилась ошибкой — модель живёт сама"),
@@ -157,10 +149,6 @@ MARKERS = [
     ("debug.log", "TGM write FAIL", "цены города: запись не прошла — работает старый множитель торговца"),
     ("debug.log", "TGM town", "цены города изменились от склада (дефицит/избыток/осада)"),
     ("debug.log", "TGM persist", "цены города: сохраняет ли движок их в сейве"),
-    ("rumors.log", "VISIBILITY day=", "заметность слухов: доля событий мира, дошедших до игрока (последняя строка ниже)", r"VISIBILITY day=\d+ events=\d+ shown=(\d+)"),
-    ("rumors.log", "journal: addMessage ok", "слухи: услышанное записано в журнал сообщений окна управления"),
-    ("rumors.log", "smalltalk town=", "слухи: мелочь города при входе (житель сказал о месте)"),
-    ("rumors.log", "merge kind=", "слухи: шум однотипных событий слит в один слух"),
     ("tempo.log", "TILL town", "касса: богатство города посчитано (pop/беспорядки/еда/осада/процветание)"),
     ("tempo.log", "TILL poor", "касса: торговец бедного города обеднел — игроку искать другой рынок"),
     ("tempo.log", "TILL probe", "касса: ванильное процветание фракции прочитано"),
@@ -441,11 +429,6 @@ def modules(t0):
         out.append(f"  [{st}] {m[2]}: {n}{note}")
         if st in ("!", "0"):
             broken.append(f"  [{st}] {m[0]}: {m[2]}{note}")
-    vis = [l for l in session_lines("rumors.log", t0)[0] if "VISIBILITY day=" in l]
-    if vis:
-        mv = re.search(r"events=(\d+) shown=(\d+) merged=(\d+) pct=([\d.]+).*?types=(\S*)", vis[-1])
-        if mv:
-            out.append(f"заметность слухов (последняя VISIBILITY): событий {mv.group(1)}, дошло {mv.group(2)} ({mv.group(4)}%), слито {mv.group(3)}; types={mv.group(5)[:200]}")
     if broken:
         out.insert(0, "СЛОМАНО / БЕЗ ЭФФЕКТА (%d):" % len(broken))
         for i, b in enumerate(broken):
@@ -460,7 +443,7 @@ def modules(t0):
     return out
 
 
-PROBE_LINE = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) PROBE (\S+) (ok|fail|absent) ?(.*)$")
+PROBE_LINE = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) PROBE (\S+) (ok|fail|absent|off) ?(.*)$")
 PROBE_SUMM = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) PROBE summary ok=(\d+) fail=(\d+) absent=(\d+) pass=(\d+)(.*)$")
 
 
@@ -514,16 +497,18 @@ def probe_section(t0):
     if not cur:
         return ["за сессию строк самопроверки нет (сессия короче start_s ~20 с после появления персонажей, или игра упала до прохода)"]
     res = _probe_merge(cur)
-    n = {s: sorted(k for k, v in res.items() if v[0] == s) for s in ("ok", "fail", "absent")}
-    out = [f"итог: ok={len(n['ok'])} fail={len(n['fail'])} absent={len(n['absent'])} (проб {len(res)}, проходов {len(cur)}: "
+    n = {s: sorted(k for k, v in res.items() if v[0] == s) for s in ("ok", "fail", "absent", "off")}
+    out = [f"итог: ok={len(n['ok'])} fail={len(n['fail'])} absent={len(n['absent'])} off={len(n['off'])} (проб {len(res)}, проходов {len(cur)}: "
            + "; ".join(f"{p['t'].strftime('%H:%M:%S') if p['t'] else '?'} {p['summ']}" for p in cur) + ")"]
     for k in n["fail"]:
         out.append(f"  [!] FAIL {k}: {res[k][1][:200]}")
     for k in n["absent"]:
         out.append(f"  [?] absent {k}: {res[k][1][:160]}")
+    if n["off"]:
+        out.append("  выключены конфигом (runtime_off): " + ", ".join(n["off"]))
     if prev:
         pr = _probe_merge(prev)
-        broke = sorted(k for k, v in res.items() if k in pr and pr[k][0] == "ok" and v[0] != "ok")
+        broke = sorted(k for k, v in res.items() if k in pr and pr[k][0] == "ok" and v[0] not in ("ok", "off"))
         fixed = sorted(k for k, v in res.items() if k in pr and pr[k][0] != "ok" and v[0] == "ok")
         new = sorted(k for k in res if k not in pr)
         gone = sorted(k for k in pr if k not in res)

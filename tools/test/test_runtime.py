@@ -1,6 +1,6 @@
 """Юнит-тесты рантайма KMM на заглушках игрового API (LuaJIT из KenshiLua, без игры).
-Грузит KMM_Conductor, KMM_Self, KMM_Traces, KMM_Rumors, kmm_ore как в игре (несколько обработчиков одного события),
-гоняет такты, проверяет следы рядом с игроком, самосохранение, руду, и правило безотказности (сбой одной функции
+Грузит KMM_Conductor, KMM_Self, KMM_Traces и модули дирижёра как в игре (несколько обработчиков одного события),
+гоняет такты, проверяет следы рядом с игроком, самосохранение и правило безотказности (сбой одной функции
 отключает только её, причина пишется в debug.log). python -I -X utf8 tools/test/test_runtime.py"""
 import ctypes
 import os
@@ -10,12 +10,9 @@ import tempfile
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
 B = r"C:\KenshiModMap\build"
 SCRIPTS = [*sorted(__import__("glob").glob(B + r"\KMM_Conductor\scripts\init\KMM_Conductor*.lua")), B + r"\KMM_Conductor\scripts\init\KMM_Self.lua",
-           B + r"\KMM_Conductor\scripts\init\KMM_Traces.lua", B + r"\KMM_Conductor\scripts\init\KMM_Gov.lua", B + r"\KMM_Rumors\scripts\init\KMM_Rumors.lua",
-           B + r"\KMM_Ore\scripts\init\kmm_ore.lua",
-           B + r"\KMM_Conductor\scripts\init\KMM_Fates.lua", B + r"\KMM_Conductor\scripts\init\KMM_RelicRace.lua",
-           B + r"\KMM_Conductor\scripts\init\KMM_Siege.lua",
-           B + r"\KMM_Conductor\scripts\init\KMM_Herds.lua",
-           B + r"\KMM_Conductor\scripts\init\KMM_Veterans.lua", B + r"\KMM_Conductor\scripts\init\KMM_Outlaws.lua"]
+           B + r"\KMM_Conductor\scripts\init\KMM_Traces.lua", B + r"\KMM_Conductor\scripts\init\KMM_Gov.lua",
+           B + r"\KMM_Conductor\scripts\init\KMM_RelicRace.lua", B + r"\KMM_Conductor\scripts\init\KMM_Siege.lua",
+           B + r"\KMM_Conductor\scripts\init\KMM_Outlaws.lua"]   # волна 1 (18.11): Rumors, Ore, Fates, Herds, Veterans удалены
 TMP = tempfile.mkdtemp(prefix="kmm_rt_").replace("\\", "/")
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p
@@ -54,7 +51,6 @@ end
 KMM_TEST = true   -- офлайн-тест: Conductor не режет фазы по os.clock и не пересевает RNG от os.time (детерминизм под нагрузкой verify_all)
 local real_open = io.open
 io.open = function(p, m) p = tostring(p):gsub("^C:/KenshiModMap/logs/", "TMPDIR/"):gsub("^C:/KenshiModMap/state/", "TMPDIR/"); return real_open(p, m) end; local __rr = os.remove; os.remove = function(p) p = tostring(p):gsub("^C:/KenshiModMap/state/", "TMPDIR/"); return __rr(p) end
-package.path = "C:/KenshiModMap/build/KMM_Ore/scripts/?.lua;" .. package.path
 KenshiLua = { log = function(s) LOGS = (LOGS or "") .. s .. "\n" end }
 Events = { h = {} }
 function Events.on(n, f) Events.h[n] = Events.h[n] or {}; table.insert(Events.h[n], f); return n .. "#" .. #Events.h[n] end
@@ -235,14 +231,6 @@ p1 = n('PLATOONS["traders1"].priceMultWhenITrade')
 ticks(200, 1.0, 0.0)
 p2 = n('PLATOONS["traders1"].priceMultWhenITrade')
 check(p1 is not None and abs(p1 - p2) < 1e-6 and 0.79 <= p2 <= 1.46, f"цена стабильна между проходами: {p1} → {p2}")
-
-# руда v2: хуков движка нет (добычу считает опрос шахтёров на тике — проверяет build/KMM_Ore/_dev/test_ore.py)
-run(r'''
-ORE_HOOKS = #(Events.h["ProductionBuilding::_NV_operate"] or {}) + #(Events.h["Building::_NV_onBuildingLoaded"] or {})
-ORE_API = (KMM_Ore and KMM_Ore.version) and 1 or 0
-''', "ore")
-check(n("ORE_HOOKS") == 0, f"руда v2: нет хуков _NV_operate/_NV_onBuildingLoaded ({lua_val('ORE_HOOKS')})")
-check(n("ORE_API") == 1, "руда v2: модуль загружен (KMM_Ore.version)")
 
 # безотказность: движок отказывает в спавне → отключается только spawn следов, причина в debug.log, остальное работает
 run(r'''

@@ -138,8 +138,8 @@ def build_world(save):
         c["animal"] = any(a in c.get("racen", "").lower() for a in ("garru", "bonedog", "beak thing", "leviathan", "gorillo", "raptor", "crab", "spider", "goat", "bull", "swampy", "boneyard", "hound"))   # INV: эвристика по имени расы
     town_items = []
     try:
-        td = open(B + r"\KMM_Town\scripts\kmm_town_data.lua", encoding="utf-8").read()
-        town_items = re.findall(r'"(\d+-[^"]+\.(?:mod|base))"', td.split('["cat_items"]', 1)[1].split('["machines"]', 1)[0])
+        td = open(os.path.join(B, "KMM_Stock", "scripts", "kmm_stock_items.lua"), encoding="utf-8").read()   # товары лавок (данные Town сняты в волне 1)
+        town_items = sorted(set(re.findall(r'"(\d+-[^"]+\.(?:mod|base))"', td)))
     except Exception:
         pass
     fn = dict(w["fnames"])
@@ -241,16 +241,15 @@ MODULES = [  # (метка, файл, лежит в KMM_*\scripts\init); пор�
     *[(f[4:-4], "KMM_Conductor/scripts/init/" + f) for f in sorted(p.split("\\")[-1] for p in __import__("glob").glob(B + r"\KMM_Conductor\scripts\init\KMM_Conductor_*.lua"))],   # части дирижёра (T1)
     ("Gov", "KMM_Conductor/scripts/init/KMM_Gov.lua"),
     ("Self", "KMM_Conductor/scripts/init/KMM_Self.lua"), ("Traces", "KMM_Conductor/scripts/init/KMM_Traces.lua"),
-    ("Fates", "KMM_Conductor/scripts/init/KMM_Fates.lua"), ("RelicRace", "KMM_Conductor/scripts/init/KMM_RelicRace.lua"),
+    ("RelicRace", "KMM_Conductor/scripts/init/KMM_RelicRace.lua"),
     ("Siege", "KMM_Conductor/scripts/init/KMM_Siege.lua"),
-    ("Herds", "KMM_Conductor/scripts/init/KMM_Herds.lua"), ("Veterans", "KMM_Conductor/scripts/init/KMM_Veterans.lua"), ("Outlaws", "KMM_Conductor/scripts/init/KMM_Outlaws.lua"),
+    ("Outlaws", "KMM_Conductor/scripts/init/KMM_Outlaws.lua"),
     ("Diplo", "KMM_Diplo/scripts/init/kmm_diplo.lua"), ("Elite", "KMM_Elite/scripts/init/kmm_elite.lua"),
-    ("Native", "KMM_Native/scripts/init/KMM_Native.lua"), ("Ore", "KMM_Ore/scripts/init/kmm_ore.lua"),
-    ("Rumors", "KMM_Rumors/scripts/init/KMM_Rumors.lua"), ("Stock", "KMM_Stock/scripts/init/kmm_stock.lua"),
-    ("Tempo", "KMM_Tempo/scripts/init/kmm_tempo.lua"), ("Town", "KMM_Town/scripts/init/kmm_town.lua")]
+    ("Native", "KMM_Native/scripts/init/KMM_Native.lua"), ("Stock", "KMM_Stock/scripts/init/kmm_stock.lua"),
+    ("Tempo", "KMM_Tempo/scripts/init/kmm_tempo.lua")]   # волна 1 (18.11): Fates, Herds, Veterans, Ore, Rumors, Town удалены
 GLOBAL_OF = {"Conductor": "KMM_Conductor", "Gov": "KMM_Gov", "Self": "KMM_Self", "Traces": "KMM_Traces", "Diplo": "KMM_Diplo", "Elite": "KMM_Elite",
-             "Native": "KMM_Native", "Ore": "KMM_Ore", "Rumors": "KMM_Rumors", "Stock": "KMM_Stock", "Tempo": "KMM_Tempo", "Town": "KMM_Town",
-             "Fates": "KMM_Fates", "RelicRace": "KMM_RelicRace", "Siege": "KMM_Siege", "Herds": "KMM_Herds", "Veterans": "KMM_Veterans", "Outlaws": "KMM_Outlaws"}
+             "Native": "KMM_Native", "Stock": "KMM_Stock", "Tempo": "KMM_Tempo",
+             "RelicRace": "KMM_RelicRace", "Siege": "KMM_Siege", "Outlaws": "KMM_Outlaws"}
 
 
 
@@ -259,27 +258,10 @@ GLOBAL_OF = {"Conductor": "KMM_Conductor", "Gov": "KMM_Gov", "Self": "KMM_Self",
 PROBES = {  # метка -> выражение, чей размер (DEEPSIZE) наблюдаем по суткам; рост = подозрение на утечку/бесконечную очередь
     "Conductor.state": "KMM_Conductor.state()", "Conductor.all": "KMM_Conductor", "Traces": "KMM_Traces", "Traces.stats": "KMM_Traces.stats()",
     "Self": "KMM_Self", "Self.stats": "KMM_Self.stats()", "Gov.snap": "KMM_Gov.snapshot_stats()", "Stock": "KMM_Stock", "Tempo": "KMM_Tempo",
-    "Town": "KMM_Town", "Ore": "KMM_Ore", "Rumors": "KMM_Rumors", "Elite": "KMM_Elite", "Diplo": "KMM_Diplo",
+    "Elite": "KMM_Elite", "Diplo": "KMM_Diplo",
     "Ext": "KMM_Conductor.state().ext"}
 
-WORKERS_LUA = r'''
-local DATA = dofile("@B@/KMM_Town/scripts/kmm_town_data.lua")
-local OC = dofile("@B@/KMM_Ore/scripts/ore_config.lua")
-local ore_tpl; for k, v in pairs(OC.templates) do if v == "surface" then ore_tpl = k; break end end
-local mach; for k, m in pairs(DATA.machines) do if m.item then mach = k; break end end
-local wt = 87; for _, v in pairs(DATA.work_tasks or {}) do wt = v; break end
-function ORE_REASSIGN(p) ASSIGN_WORK(p, ore_tpl, 87, nil) end
-for _, p in ipairs(PCS_PUB) do ORE_REASSIGN(p) end
-WORKERS = 0
-for i, ch in ipairs(CHARS_PUB) do
-  local c = ch._c
-  if not c.player and not c.dead and i % 3 == 0 then
-    local t = nearest_town_pub(c.x, c.z)
-    if t then ASSIGN_WORK(ch, mach, wt, t.sid); WORKERS = WORKERS + 1 end
-  end
-end
-PLAN_ROUTE()
-'''
+WORKERS_LUA = 'PLAN_ROUTE()'   # маршрут игрока (рабочие Town/Ore сняты в волне 1)
 
 ACTIVITY_LUA = r'''
 local function compact(v, d)
@@ -298,7 +280,7 @@ local function compact(v, d)
   return "{" .. table.concat(out, " ") .. "}"
 end
 local probes = { Traces = "KMM_Traces.stats()", Self = "KMM_Self.stats()", Gov = "KMM_Gov.snapshot_stats()", Stock = "KMM_Stock.stats()", Tempo = "KMM_Tempo.status()",
-  Town = "KMM_Town.stats()", Ore = "KMM_Ore.stats()", Elite = "KMM_Elite.stats()", Diplo = "KMM_Diplo.stats()", Rumors = "KMM_Rumors.status()" }
+  Elite = "KMM_Elite.stats()", Diplo = "KMM_Diplo.stats()" }
 local names = {}; for k in pairs(probes) do names[#names + 1] = k end; table.sort(names)
 local out = {}
 for _, k in ipairs(names) do
@@ -320,7 +302,7 @@ def replay(save, days, tick_s, radius):
     R = {"save": save, "errors": [], "disabled": [], "load_errors": [], "unknown": {}, "growth": [], "days": 0}
     lua = Lua()
     bj = B.replace("\\", "/")
-    paths = ";".join(f"{bj}/{d}/scripts/?.lua" for d in ("KMM_Ore", "KMM_Stock", "KMM_Town", "KMM_Diplo", "KMM_Elite", "KMM_Rumors", "KMM_Native"))
+    paths = ";".join(f"{bj}/{d}/scripts/?.lua" for d in ("KMM_Stock", "KMM_Diplo", "KMM_Elite", "KMM_Native"))
     lua.run(f'TMP = "{tmp}"; package.path = "{paths};" .. package.path\nREFM = {lua_lit({m: True for m in refm})}\nWORLD = {lua_lit(W)}', "world")
     lua.run("REAL_CLOCK = os.clock", "rc")
     lua.run(open(os.path.join(HERE, "save_world.lua"), encoding="utf-8").read(), "save_world.lua", chunk=os.path.join(HERE, "save_world.lua"))
@@ -335,7 +317,6 @@ def replay(save, days, tick_s, radius):
                   "items": sum(len(c["items"]) for c in W["chars"]), "with_items": sum(1 for c in W["chars"] if c["items"])}
     lua.run(f"LOAD_RADIUS = {radius}", "radius")
     lua.run(WORKERS_LUA.replace("@B@", bj), "workers")
-    R["world"]["workers"] = int(lua.num("WORKERS") or 0)
     per_day = int(1440 / tick_s)
     sizes, day_t = [], []
     for d in range(days):

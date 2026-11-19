@@ -30,7 +30,7 @@ def run(code, name="chunk"):
 rt = open(r"C:\KenshiModMap\tools\test\test_runtime.py", encoding="utf-8").read()
 run(re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1).replace("TMPDIR", TMP), "stubs")
 run("math.randomseed(20261115)", "seed")
-for f in [p.split(chr(92))[-1][:-4] for p in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua"))] + ["KMM_Traces", "KMM_Fates", "KMM_Outlaws", "KMM_Nemesis"]:
+for f in [p.split(chr(92))[-1][:-4] for p in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua"))] + ["KMM_Traces", "KMM_Outlaws", "KMM_Nemesis"]:
     run(open(B + "\\" + f + ".lua", encoding="utf-8").read(), f + ".lua")
 run(r'''
 N, FAILS = 0, {}
@@ -231,10 +231,9 @@ check(r3.pk == nil and logged("persistent FAIL " .. r3.n .. ": cap 2"), "persist
 r.x, r.z = 1e7, 1e7
 NN.day_step(M, O, D, C, S, DAYV + 1)
 check(r.x == 1e7 and r.z == 1e7, "persistent rival is not relocated by our follow model")
--- (9) экспорты для KMM_Fates
-check(type(O_.add_bounty) == "function" and type(O_.native_bounty) == "function" and type(O_.lawful) == "function", "Outlaws exports")
+-- (9) экспорты (lawful читает Nemesis; add_bounty/native_bounty для KMM_Fates сняты в волне 1)
+check(O_.add_bounty == nil and O_.native_bounty == nil and type(O_.lawful) == "function", "Outlaws exports")
 check(type(KMM_Nemesis.remember) == "function", "Nemesis export remember")
-local b0 = r3.b; O_.add_bounty(r3, r3.g, 100); check(r3.b > b0, "add_bounty export works")
 check(type(O_.lawful(r3.g)) == "boolean", "lawful export returns boolean")
 -- (10) H3: другой сейв (новая таблица состояния) -> указатели прошлого мира сброшены
 M.live["o" .. r.i] = { pl = p5, t = CLOCK, pk = true }

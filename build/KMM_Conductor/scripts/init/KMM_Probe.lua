@@ -2,8 +2,8 @@
 -- Отдельных тестовых прогонов игры нет: начало каждой его сессии становится тестом. Через start_s секунд после того, как у игрока
 -- появились персонажи (загрузка сейва или новая игра), модуль один раз проверяет вызовы движка, на которых стоят механики
 -- сборки, и пишет по строке на пробу в logs/probe.log:
---   <дата время> PROBE <имя> ok|fail|absent <значение или причина>
---   <дата время> PROBE summary ok=N fail=M absent=K pass=P ms=<сумма> slow=<имя>:<мс>
+--   <дата время> PROBE <имя> ok|fail|absent|off <значение или причина>   (off: модуль выключен конфигом, runtime_off)
+--   <дата время> PROBE summary ok=N fail=M absent=K pass=P ms=<сумма> slow=<имя>:<мс> off=O
 -- Через repeat_s секунд второй проход — только пробы с warm (зависят от прогрева: окно сообщений, модель дирижёра, зоны,
 -- самоотключения модулей). Дальше молчит до следующей загрузки (PlayerInterface::loadFromSerialise).
 -- Что нельзя: спавн, createItem, addItem, addMessage, say, setRelation, запись полей движка, запись в сейв. Только чтение
@@ -363,22 +363,6 @@ add("world_model", function()
   return "ok", string.format("factions=%d alive=%d day=%s events=%d", n, alive, tostring(C.day and C.day() or S.last_day), #(S.events or {}))
 end, true, false)
 
--- KMM_Ore: что видит движок — производственные здания с _resourceMiningLevel у персонажа игрока (без записи)
-add("ore_nodes", function()
-  local S = P.do_scan()
-  if S.absent then return "absent", S.absent end
-  if S.err then return "fail", "getObjectsWithinSphere scan: " .. S.err end
-  return "ok", string.format("buildings=%d production=%d mining=%d tpl=%s r=%d", S.n, S.prod, S.mining, #S.tpl > 0 and table.concat(S.tpl, ",") or "-", P.cfg.scan_r)
-end, true)
-
--- статус модуля руды (его файлы ведёт отдельный поток: только чтение KMM_Ore.status под pcall)
-add("ore_module", function()
-  local O = mod("KMM_Ore")
-  if not O then return "absent", "KMM_Ore not loaded" end
-  if type(O.status) ~= "function" then return "absent", "KMM_Ore.status missing" end
-  return "ok", tostring(O.status())
-end, true, false)
-
 -- RelicRace разбор руин («free containers 0, owned 123»): здания у игрока с фракцией/без, контейнеры не-лавки
 add("ruin_containers", function()
   local S = P.do_scan()
@@ -388,46 +372,18 @@ add("ruin_containers", function()
     S.errs > 0 and (" hasFaction_err=" .. S.errs) or "")
 end, true)
 
--- KMM_Town ремесло/носильщики («carrier addItem failed»): API инвентаря и фабрики есть (ничего не вызывается)
-add("carrier_api", function()
-  local pc = first_pc()
-  if not pc then return "absent", "no live player character" end
-  local inv = pc:getInventory()
-  if inv == nil then return "fail", "Character:getInventory() = nil" end
-  local miss = {}
-  for _, k in ipairs({ "addItem", "tryAddItem", "getItem", "removeItemDontDestroy_returnsItem", "getAllItems" }) do
-    local okk, v = pcall(function() return inv[k] end)
-    if not (okk and v ~= nil) then miss[#miss + 1] = "Inventory." .. k end
-  end
-  local okf, cf = pcall(function() local fa = getGameWorld().theFactory; return fa and fa.createItem end)
-  if not (okf and cf ~= nil) then miss[#miss + 1] = "theFactory.createItem" end
-  local TW = mod("KMM_Town")
-  local tst = ""
-  if TW and type(TW.status) == "function" then local oks, s = pcall(TW.status); tst = " town: " .. (oks and tostring(s) or ("status error " .. tostring(s))) end
-  if #miss > 0 then return "fail", "missing " .. table.concat(miss, ",") .. tst end
-  return "ok", "Inventory addItem/tryAddItem/getItem/removeItemDontDestroy_returnsItem present, createItem present (not called)" .. tst
-end, true)
-
--- журнал дирижёра за последние сутки игры и сколько из них ушло в слухи (KMM_Rumors: say/merged)
+-- журнал дирижёра за последние сутки игры
 add("journal", function()
   local C = mod("KMM_Conductor")
   local S = C and C.state and C.state()
   if type(S) ~= "table" then return "absent", "conductor state not loaded" end
   local day = num(C.day and C.day()) or num(S.last_day) or 0
-  local R = mod("KMM_Rumors")
-  local idx
-  if R and type(R.fn) == "table" and type(R.fn.told) == "function" then local okt, t = pcall(R.fn.told); idx = okt and type(t) == "table" and t or nil end
-  local n, told, all = 0, 0, 0
+  local n, all = 0, 0
   for _, ev in ipairs(S.events or {}) do
     all = all + 1
-    if type(ev) == "table" and num(ev.day) and ev.day >= day - 1 then
-      n = n + 1
-      local v = idx and idx[tostring(ev.id)]
-      if v == "say" or v == "merged" then told = told + 1 end
-    end
+    if type(ev) == "table" and num(ev.day) and ev.day >= day - 1 then n = n + 1 end
   end
-  local jn = (R and type(R.vstat) == "table") and R.vstat.journal or nil
-  return "ok", string.format("day=%.1f events_24h=%d rumored=%s total=%d rumors_journal=%s", day, n, idx and tostring(told) or "n/a (no KMM_Rumors)", all, tostring(jn or "n/a"))
+  return "ok", string.format("day=%.1f events_24h=%d total=%d", day, n, all)
 end, true, false)
 
 -- реестр здоровья механик ядра (KMM_Gov.health_list: пауза/повтор вместо «выкл до перезапуска»): сколько механик, какие не ok и почему
@@ -454,9 +410,9 @@ add("health_registry", function()
 end, true, false)
 
 -- живы ли модули: глобал, disabled(), флаги *off* (самоотключение ошибкой), причина, если модуль её хранит
-local MODS = { "KMM_Conductor", "KMM_Gov", "KMM_Traces", "KMM_Self", "KMM_Nemesis", "KMM_Outlaws", "KMM_Fates", "KMM_Deeds",
-               "KMM_Herds", "KMM_RelicRace", "KMM_RecruitRace", "KMM_Siege", "KMM_Veterans", "KMM_Rumors", "KMM_Diplo", "KMM_Town",
-               "KMM_Stock", "KMM_Tempo", "KMM_Elite", "KMM_Native", "KMM_Ore" }
+-- (волна 1, 18.11: Fates, Herds, Veterans, Rumors, Town, Ore удалены — без проб, как снятый Predators)
+local MODS = { "KMM_Conductor", "KMM_Gov", "KMM_Traces", "KMM_Self", "KMM_Nemesis", "KMM_Outlaws", "KMM_Deeds",
+               "KMM_RelicRace", "KMM_RecruitRace", "KMM_Siege", "KMM_Diplo", "KMM_Stock", "KMM_Tempo", "KMM_Elite", "KMM_Native" }
 local function off_flags(m)
   local out, seen = {}, {}
   local function put(s) if not seen[s] then seen[s] = true; out[#out + 1] = s end end
@@ -484,6 +440,9 @@ for _, name in ipairs(MODS) do
     if m == nil then return "absent", "not loaded (no global " .. name .. ")" end
     if type(m) ~= "table" then return "fail", "global " .. name .. " is " .. type(m) end
     if rawget(m, "retired") == true then return "ok", "retired by design" end
+    local G = rawget(_G, "KMM_Gov")   -- выключен конфигом (runtime_off волны ARCH): не сбой
+    local okg, gv = pcall(function() return G and G.off and G.off(string.lower((name:gsub("^KMM_", "")))) end)
+    if okg and gv == true then return "off", "runtime_off (config)" end
     local off = off_flags(m)
     if #off > 0 then return "fail", "self-disabled: " .. table.concat(off, ",") end
     return "ok", "loaded, nothing disabled"
@@ -530,7 +489,7 @@ function P.run_one(pr)
   local dt = (os.clock() - t0) * 1000
   if pr.lock then pcall(os.remove, lock_path()) end
   if not ok then st, val = "fail", "error: " .. tostring(st)
-  elseif st ~= "ok" and st ~= "fail" and st ~= "absent" then st, val = "fail", "probe returned " .. tostring(st) end
+  elseif st ~= "ok" and st ~= "fail" and st ~= "absent" and st ~= "off" then st, val = "fail", "probe returned " .. tostring(st) end
   if val == nil then val = "-" end
   P.emit(pr.name, st, val)
   P.cnt[st] = P.cnt[st] + 1
@@ -543,7 +502,7 @@ function P.start_pass(n)
   P.pass = n
   P.q, P.qi = {}, 1
   for _, pr in ipairs(PROBES) do if n == 1 or pr.warm then P.q[#P.q + 1] = pr end end
-  P.cnt = { ok = 0, fail = 0, absent = 0 }
+  P.cnt = { ok = 0, fail = 0, absent = 0, off = 0 }
   P.ms, P.slow, P.scan = 0, nil, nil
   P.phase = "run"
 end
@@ -557,8 +516,8 @@ function P.step()   -- порция проб на этот кадр
     if k >= P.cfg.per_frame or (os.clock() - t0) * 1000 >= P.cfg.frame_ms then break end
   end
   if P.qi > #P.q then
-    P.buf[#P.buf + 1] = string.format("%s PROBE summary ok=%d fail=%d absent=%d pass=%d ms=%.1f slow=%s", stamp(), P.cnt.ok, P.cnt.fail, P.cnt.absent,
-      P.pass, P.ms, P.slow and string.format("%s:%.1f", P.slow[1], P.slow[2]) or "-")
+    P.buf[#P.buf + 1] = string.format("%s PROBE summary ok=%d fail=%d absent=%d pass=%d ms=%.1f slow=%s off=%d", stamp(), P.cnt.ok, P.cnt.fail, P.cnt.absent,
+      P.pass, P.ms, P.slow and string.format("%s:%.1f", P.slow[1], P.slow[2]) or "-", P.cnt.off)
     P.q = nil
     if P.pass == 1 then P.phase, P.t_next = "between", os.clock() + P.cfg.repeat_s else P.phase = "done" end
   end

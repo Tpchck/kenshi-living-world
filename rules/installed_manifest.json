@@ -1,6 +1,6 @@
 {
-"stamp": "20261118_130407",
-"count": 664,
+"stamp": "20261119_091040",
+"count": 662,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -2619,7 +2619,7 @@
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "1b972eb9e13f1efbce2970dc3fd8c933",
+"md5": "d93cb047e303895724020f6ddddcb443",
 "src": "build"
 },
 "KMM_Atlas.mod": {
@@ -2642,16 +2642,8 @@
 "md5": "a725a2809ae2a18089841a2be6dc1f73",
 "src": "build"
 },
-"KMM_Rumors.mod": {
-"md5": "81422c1124dcaf1b61c0a2bcb0cbd29d",
-"src": "build"
-},
-"KMM_Ore.mod": {
-"md5": "56e3396d46b7b0fb242e353a588c8d60",
-"src": "build"
-},
 "KMM_Fix.mod": {
-"md5": "eb28631b65ac3f694b69ed1d04e177c9",
+"md5": "9b80c533404077b1760cce076438909d",
 "src": "build"
 },
 "KMM_Cleanup.mod": {

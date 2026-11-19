@@ -55,7 +55,10 @@ RELIC.update({n: c["relic"] for n, c in CHAPTERS.items()})   # ордена — 
 DEAD_PARAMS = [("attacker_weight", "town_strength"), ("attacker_weight", "min_strength"), ("economy", "income_per_town"),
                ("relic", "mobilize_triggers"), ("materialize", "apply_to_player_characters"), ("materialize", "relation_write_min_delta"),
                ("materialize", "gear_enabled"), ("materialize", "gear_swaps_per_day"), ("materialize", "gear_elite_slowdown"),
-               ("player_base", "join_raid_min_rel"), ("traces", "column_size"), ("roads", "ambient"), ("roads", "ambient_seconds")]
+               ("player_base", "join_raid_min_rel"), ("traces", "column_size"), ("roads", "ambient"), ("roads", "ambient_seconds"),
+               # волна 1 (18.11): рудник игрока (ORE4, писал KMM_Ore) снят с модулем
+               ("ore", "claim"), ("ore", "raid"), ("ore", "tax"), ("ore", "worth"), ("ore", "_doc_ore4"), ("ore", "player_drain_mult"),
+               ("ore", "town_drain_mult")]
 
 
 def prune_params(params):   # ключи без читателя (DEADCODE A2-A5): убираем и из сохранённых ручных params
