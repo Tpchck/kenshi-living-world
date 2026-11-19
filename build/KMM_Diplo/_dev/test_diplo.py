@@ -1,21 +1,26 @@
-"""Офлайн-проверки KMM_Diplo на LuaJIT из KenshiLua (lua51.dll), без игры. ≤ нескольких секунд.
-1) синтаксис: kmm_diplo.lua, мост dialogue/kmm_diplo_line.lua, сгенерированный kmm_diplo_data.lua, дирижёр с патчем _dev/conductor_patch.lua;
-2) оценка интереса на сценариях (чистая функция evaluate);
-3) рантайм на заглушках: «нет персонажей» → ничего; полный разговор (жетоны → очередь → договор у дирижёра); письмо (запасной
-   канал); дань вассала; измена игрока; «ошибка API» → отключается только функция, причина в debug.log; путь через патч дирижёра.
+"""Офлайн-проверки KMM_Diplo (волна 3: ванильные отношения, без модели дирижёра) на LuaJIT из KenshiLua (lua51.dll), без игры, ~1 с.
+1) синтаксис: kmm_diplo.lua, мост dialogue/kmm_diplo_line.lua, сгенерированный kmm_diplo_data.lua;
+2) оценка интереса на сценариях (чистая функция evaluate: отношения, сила, угроза, общий враг, деньги, надоедание);
+3) рантайм на заглушках: «нет персонажей» → ничего; печать; разговор на жетонах (предложение → жетон → исход → сообщение,
+   кулдаун); ошибка API → отключается только функция, причина в debug.log; отношения Lua не пишет;
+4) S4: горячий путь перехвата (чужие условия → ваниль), город игрока: хозяин враждебен (ванильные отношения) / захвачен;
+   ответ по условию без жетонов; «не сегодня» → назад к жетонам; ошибка перехвата → жетоны; скорость 200k проверок;
+5) X3: вызов на поединок лидерам отрядов-искателей рядом (снимок KMM_Gov), трус/город/кулдаун, победа/поражение/таймаут,
+   снятие вражды со всего отряда, загрузка сейва;
+6) реальный конфиг (rules/conductor.json как стартовые ванильные отношения): ответы различаются по фракциям.
 python -I -X utf8 build/KMM_Diplo/_dev/test_diplo.py"""
 import ctypes
-import os
+import json
+import re
 import sys
 import tempfile
+import time
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
 B = r"C:\KenshiModMap\build"
 MAIN = B + r"\KMM_Diplo\scripts\init\kmm_diplo.lua"
 LINE = B + r"\KMM_Diplo\scripts\dialogue\kmm_diplo_line.lua"
 DATA = B + r"\KMM_Diplo\scripts\kmm_diplo_data.lua"
-COND = B + r"\KMM_Conductor\scripts\init\KMM_Conductor.lua"
-PATCH = B + r"\KMM_Diplo\_dev\conductor_patch.lua"
 TMP = tempfile.mkdtemp(prefix="kmm_diplo_").replace("\\", "/")
 
 L = ctypes.CDLL(DLL)
@@ -58,32 +63,30 @@ FAILS, PASSES = [], []
 
 # ---- 1. синтаксис ---------------------------------------------------------------------------------------------
 st = new_state()
-cond_src = read(COND)
-patch = read(PATCH)
-body = patch.split("-- >>> BEGIN KMM_Diplo patch", 1)[1].split("-- <<< END KMM_Diplo patch", 1)[0]
-anchor = "KMM_Conductor = {"
-assert anchor in cond_src, "anchor not found in conductor"
-i = cond_src.index(anchor)
-j = cond_src.index("\n", i) + 1
-patched = cond_src[:j] + body + cond_src[j:] + "\n_G.KMM_Conductor = KMM_Conductor\n"
-for name, src in [("kmm_diplo.lua", read(MAIN)), ("kmm_diplo_line.lua", read(LINE)), ("kmm_diplo_data.lua", read(DATA)),
-                  ("KMM_Conductor.lua + patch", patched)]:
+for name, src in [("kmm_diplo.lua", read(MAIN)), ("kmm_diplo_line.lua", read(LINE)), ("kmm_diplo_data.lua", read(DATA))]:
     e = compile_only(st, src, name)
     (FAILS if e else PASSES).append(e or f"syntax {name}")
-print("patch lines:", len([x for x in body.splitlines() if x.strip()]))
+src_main = read(MAIN)
+for bad in ("KMM_Conductor", "add_rel", "player_sign", "KMM_Outlaws", "KMM_Nemesis", "KMM_Stock"):
+    (FAILS if bad in src_main else PASSES).append(f"no conductor model in kmm_diplo.lua: {bad}")
 
-# ---- 2–3. заглушки и сценарии -----------------------------------------------------------------------------------
+# ---- 2–5. заглушки движка ---------------------------------------------------------------------------------------
 STUBS = r'''
 local real_open = io.open
-io.open = function(p, m) p = tostring(p):gsub("^C:/KenshiModMap/logs/", "TMPDIR/"):gsub("^C:/KenshiModMap/state/", "TMPDIR/"); return real_open(p, m) end; local __rr = os.remove; os.remove = function(p) p = tostring(p):gsub("^C:/KenshiModMap/state/", "TMPDIR/"); return __rr(p) end
+io.open = function(p, m) p = tostring(p):gsub("^C:/KenshiModMap/logs/", "TMPDIR/"); return real_open(p, m) end
 package.path = "C:/KenshiModMap/build/KMM_Diplo/scripts/?.lua;" .. package.path
 KenshiLua = { log = function(s) LOGS = (LOGS or "") .. s .. "\n" end }
 Events = { h = {} }
 function Events.on(n, f) Events.h[n] = Events.h[n] or {}; table.insert(Events.h[n], f) end
 function FIRE(n, ...) for _, f in ipairs(Events.h[n] or {}) do f(...) end end
 CLOCK = 0; os.clock = function() return CLOCK end
-MSGS, PCS, LOADED, MONEY = {}, {}, {}, 3000
+DAYS = 100
+MSGS, PCS, MONEY = {}, {}, 3000
 FAIL_GETDATA, FAIL_INV = false, false
+-- ванильные отношения: REL[a][b], фракции ядра FX[fid] (нет — фракции нет в мире)
+REL, FX = {}, {}
+function SETREL(a, b, v) REL[a] = REL[a] or {}; REL[b] = REL[b] or {}; REL[a][b] = v; REL[b][a] = v end
+local function fac(fid) return { sid = fid, relations = { getFactionRelation = function(_, o) return (REL[fid] or {})[o.sid] or 0 end } } end
 function CH(id, fid, x, z, player)
   local ch = { id = id, fid = fid, x = x, z = z, items = {}, player = player }
   local inv = {
@@ -93,219 +96,303 @@ function CH(id, fid, x, z, player)
   }
   ch.getInventory = function() if FAIL_INV then error("getInventory exploded") end; return inv end
   ch.isPlayerCharacter = function() return player end
-  ch.getFaction = function() return { getData = function() return { stringID = fid } end } end
-  ch.getGameData = function() return { stringID = id } end
+  ch.getFaction = function() return { getData = function() return { stringID = ch.fid } end } end
   ch.getPosition = function() return { x = ch.x, y = 0, z = ch.z } end
-  ch.getOwnerships = function() return { getMoney = function() return MONEY end } end   -- деньги — у персонажа (Character:getOwnerships)
+  ch.getOwnerships = function() return { getMoney = function() return MONEY end } end
+  ch.getCurrentTownLocation = function() return nil end
   return ch
 end
+function TOWNOBJ(sid, owner) return { getGameData = function() return { stringID = sid } end, getFaction = function() return { getData = function() return { stringID = owner } end } end } end
 GW = {
-  gamedata = { getData = function(_, sid, t) if FAIL_GETDATA then error("getData exploded") end; return { sid = sid } end },
+  gamedata = { getData = function(_, sid, t) if FAIL_GETDATA then error("getData exploded") end; return { sid = sid, stringID = sid } end },
   theFactory = { createItem = function(_, gd) return { sid = gd.sid } end },
-  getCharacterUpdateList = function() local s = {}; for _, c in ipairs(LOADED) do s[c] = true end; return s end,
   showPlayerAMessage_withLog = function(_, t) MSGS[#MSGS + 1] = t end,
+  factionMgr = { getFactionByStringID = function(_, fid) if FX[fid] then return fac(fid) end end },
+  getTimeStamp_inGameHours = function() return { getTotalDays = function() return DAYS end } end,
 }
 function getGameWorld() return GW end
-function getPlayerInterface() return { getAllPlayerCharacters = function() return PCS end,   -- как в игре: у PlayerInterface нет getOwnerships
+function getPlayerInterface() return { getAllPlayerCharacters = function() return PCS end,
   getOwnerships = function() error("PlayerInterface has no getOwnerships (not bound)") end } end
--- состояние и конфиг дирижёра (как в KMM_Conductor: S.F/rel/treaties/events, CFG.params.treaties/bus/relic)
-function FRESH()
-  local F = function(str, w, amb, extra) local f = { alive = true, strength = str, strength0 = str, wealth = w, wealth0 = w, ambition = amb,
-    towns = { t1 = true }, trust = {}, opp = {} }; for k, v in pairs(extra or {}) do f[k] = v end; return f end
-  S = { last_day = 100, next_id = 1, next_tid = 1, events = {}, treaties = {}, dirty_rel = {}, stats = { signed = 0 }, rel = {},
-        F = { P = F(40, 300, "survival", { player = true }), WEAK = F(12, 200, "survival"), BIG = F(400, 900, "expansion", { towns = { a = true, b = true, c = true, d = true } }),
-              FRIEND = F(120, 400, "survival"), POOR = F(80, 300, "enrichment", { wealth = 60, hunger = 0.6, stress = 1.5 }),
-              ENEMY = F(300, 500, "expansion"), RICH = F(100, 300, "faith", { wealth = 600 }) } }
-  for a in pairs(S.F) do S.rel[a] = {} end
-  local function R(a, b, v) S.rel[a][b] = v; S.rel[b][a] = v end
-  R("WEAK", "P", 0); R("WEAK", "ENEMY", -60); R("BIG", "P", -70); R("FRIEND", "P", 50); R("FRIEND", "ENEMY", -70); R("P", "ENEMY", -80)
-  R("POOR", "P", 10); R("RICH", "P", 0)
-  S.F.FRIEND.trust.P = 30
-  CFG = { player_faction = "P", params = { bus = { radius = 120000 }, relic = { mobilized_strength_mult = 1.6 }, chronicle_path = "TMPDIR/chronicle.log",
-          treaties = { term_days = { nonaggression = 360, trade = 240, defense = 360, military = 180, vassal = 720 }, relation_on_sign = { nonaggression = 10, trade = 15, defense = 25, military = 40, vassal = 20 },
-                       min_trust = -20, trust_betrayal = -60, relation_on_betrayal = -60 } },
-          factions = { WEAK = { name = "Weaklings", near = { { "ENEMY", 50000 } } }, BIG = { name = "Big Empire", near = {} }, FRIEND = { name = "Friends", near = { { "ENEMY", 60000 } } },
-                       POOR = { name = "Poor Folk", near = {} }, ENEMY = { name = "Enemy", near = {} }, RICH = { name = "Rich Monks", near = {} }, P = { name = "Nameless", player = true } } }
-end
-FRESH()
-SIGNED = {}
-KMM_Conductor = { state = function() return S end, cfg = function() return CFG end }
--- API дирижёра (как в KMM_Conductor.lua: emit/add_rel/add_trust_one/player_sign/player_break) — заглушка пишет в S, как ядро
-do
-  local K = KMM_Conductor
-  local function cl(x) return math.max(-100, math.min(100, x)) end
-  local function nm(f) return (CFG.factions[f] or {}).name or tostring(f) end
-  local function today() return S.last_day or 0 end
-  function K.emit(ev)
-    ev.id = S.next_id; S.next_id = S.next_id + 1; ev.day = ev.day or today()
-    S.events[#S.events + 1] = ev
-    return ev
-  end
-  function K.add_rel(a, b, dv)
-    local v = cl(math.floor(((S.rel[a] or {})[b] or 0) + dv + 0.5))
-    S.rel[a] = S.rel[a] or {}; S.rel[b] = S.rel[b] or {}
-    if S.rel[a][b] ~= v or S.rel[b][a] ~= v then S.rel[a][b], S.rel[b][a] = v, v; S.dirty_rel[a .. "|" .. b] = true end
-  end
-  function K.add_trust_one(a, b, dv) local f = S.F[a]; if f then f.trust = f.trust or {}; f.trust[b] = cl((f.trust[b] or 0) + dv) end end
-  function K.player_sign(fid, ttype, why, ps)
-    local pf, T = CFG.player_faction, CFG.params.treaties
-    for _, t in pairs(S.treaties) do
-      if t.active and t.type == ttype and ((t.a == fid and t.b == pf) or (t.a == pf and t.b == fid)) then t.term = today() + (T.term_days[ttype] or 360); return t end
-    end
-    local a, b = fid, pf
-    if ttype == "vassal" and ps then a, b = pf, fid end
-    local t = { id = S.next_tid, type = ttype, a = a, b = b, since = today(), term = today() + (T.term_days[ttype] or 360), active = true, why = why }
-    S.next_tid = S.next_tid + 1; S.treaties[t.id] = t
-    K.add_rel(a, b, T.relation_on_sign[ttype] or 10)
-    S.stats.signed = (S.stats.signed or 0) + 1
-    K.emit({ type = "treaty_signed", a = a, b = b, treaty = ttype, text = nm(a) .. " and " .. nm(b) .. " sealed a " .. ttype .. " pact" })
-    return t
-  end
-  function K.player_break(fid, why, by_player)
-    local pf, T, n = CFG.player_faction, CFG.params.treaties, 0
-    for _, t in pairs(S.treaties) do
-      if t.active and ((t.a == fid and t.b == pf) or (t.a == pf and t.b == fid)) then
-        t.active = false; n = n + 1
-        if by_player then K.add_trust_one(fid, pf, T.trust_betrayal or -60); K.add_rel(fid, pf, T.relation_on_betrayal or -60) end
-        K.emit({ type = by_player and "betrayal" or "treaty_broken", a = t.a, b = t.b, treaty = t.type, text = why })
-      end
-    end
-    return n
-  end
-end
 '''.replace("TMPDIR", TMP)
+
+# тестовые фракции: P — игрок; WEAK слаб и под угрозой ENEMY; BIG силён и враждебен; FRIEND дружит и враждует с ENEMY
+WORLD = r'''
+local data = require("kmm_diplo_data")
+TD = {}
+for k, v in pairs(data) do TD[k] = v end
+TD.player_faction = "P"
+TD.factions = { WEAK = { name = "Weaklings", strength = 6, near = { { "ENEMY", 50000 } } }, BIG = { name = "Big Empire", strength = 400, near = {} },
+  FRIEND = { name = "Friends", strength = 60, near = { { "ENEMY", 60000 } } }, POOR = { name = "Poor Folk", strength = 40, near = {} },
+  ENEMY = { name = "Enemy", strength = 300, near = {} }, RICH = { name = "Rich Monks", strength = 100, near = {} } }
+TD.town_owner = { T1 = "WEAK" }
+for _, f in ipairs({ "P", "WEAK", "BIG", "FRIEND", "POOR", "ENEMY", "RICH" }) do FX[f] = true end
+SETREL("WEAK", "P", 0); SETREL("WEAK", "ENEMY", -60); SETREL("BIG", "P", -70); SETREL("FRIEND", "P", 50); SETREL("FRIEND", "ENEMY", -70)
+SETREL("P", "ENEMY", -80); SETREL("POOR", "P", 10); SETREL("RICH", "P", 0)
+'''
 
 TESTS = r'''
 local R = {}
 local function OK(name, cond, info) R[#R + 1] = (cond and "PASS " or "FAIL ") .. name .. (info and (" | " .. tostring(info)) or "") end
 local Dm = KMM_Diplo
-local data = require("kmm_diplo_data")
-local function line_of(role, kind, outcome)
-  for sid, m in pairs(data.lines) do if m.role == role and (not kind or m.kind == kind) and (not outcome or m.outcome == outcome) then return sid end end
+local W = TD.world
+local function line_of(role, kind, outcome, twin)
+  for sid, m in pairs(TD.lines) do
+    if m.role == role and (not kind or m.kind == kind) and (not outcome or m.outcome == outcome) and (twin == nil or (not twin == not m.twin)) then return sid end
+  end
 end
+local function vrel(a, b) return (REL[a] or {})[b] or 0 end
 local function ev(fid, kind, extra)
-  local ctx = { pf = "P", nchars = 3, money = 3000, day = 100, asked = 0, jitter = 0 }
+  local ctx = { pf = "P", rel = vrel, alive = function(f) return FX[f] ~= nil end, factions = TD.factions, nchars = 3, money = 3000, asked = 0, jitter = 0 }
   for k, v in pairs(extra or {}) do ctx[k] = v end
-  return Dm.evaluate(S, CFG, data.params, fid, kind, ctx)
+  return Dm.evaluate(TD.params, fid, kind, ctx)
 end
--- без API дирижёра модуль не стартует (прямой записи в обход дирижёра больше нет)
-do
-  local K = KMM_Conductor; local ps = K.player_sign; K.player_sign = nil
-  local pc0 = CH("pc0", "P", 0, 0, true); PCS = { pc0 }; LOADED = { pc0 }
-  Dm._set_data({ params = {}, counter_kinds = {} })
-  for i = 1, 10 do CLOCK = CLOCK + 1; FIRE("GameWorld::charsUpdate") end
-  OK("no conductor API: module idle", not Dm.ready() and next(Dm.disabled()) == nil, tostring(Dm.ready()))
-  K.player_sign = ps; PCS, LOADED = {}, {}
-end
--- 0. «нет персонажей» → ничего (до данных и без ошибок)
+-- 0. нет персонажей → ничего
 Dm._set_data({ params = {}, counter_kinds = {} })
 for i = 1, 20 do CLOCK = CLOCK + 1; FIRE("GameWorld::charsUpdate") end
 OK("no player chars: idle", not Dm.ready() and #Dm.queue() == 0 and next(Dm.disabled()) == nil, tostring(Dm.ready()))
-Dm._set_data(data)
+Dm._set_data(TD)
+-- 1. данные волны 3: закрытые виды не предлагаются, отношения — эффектом реплики
+local kinds, dead_lines = {}, 0
+for _, m in pairs(TD.lines) do if m.kind then kinds[m.kind] = true end end
+OK("data: closed kinds absent from Lua map", not kinds.fealty and not kinds.submission and not kinds.renounce and not kinds.liege_tribute and not kinds.vassal_tribute)
+OK("data: faction data and town owners", TD.factions and next(TD.factions) and TD.town_owner and TD.duel and TD.duel.prospectors)
 -- 2. оценка интереса
-local o, U, why, tt = ev("WEAK", "nonaggression"); OK("weak+threatened accepts non-aggression", o == "accept", string.format("%s U=%.2f %s", o, U, why))
+local o, U, why = ev("WEAK", "nonaggression"); OK("weak+threatened accepts non-aggression", o == "accept", string.format("%s U=%.2f %s", o, U, why))
 o, U, why = ev("WEAK", "tribute"); OK("weak pays tribute to stronger player", o == "accept", string.format("%s U=%.2f %s", o, U, why))
-o, U, why = ev("BIG", "nonaggression"); OK("big hostile expansionist refuses peace", o == "refuse", string.format("%s U=%.2f %s", o, U, why))
-o, U, why = ev("BIG", "submission"); OK("big power never submits", o == "refuse", string.format("%s U=%.2f %s", o, U, why))
+o, U, why = ev("BIG", "nonaggression"); OK("big hostile power refuses peace", o == "refuse", string.format("%s U=%.2f %s", o, U, why))
 o, U, why = ev("BIG", "tribute"); OK("big power refuses tribute", o == "refuse", string.format("%s U=%.2f %s", o, U, why))
-o, U, why, tt = ev("FRIEND", "alliance"); OK("friend with common enemy → military alliance", o == "accept" and tt == "military", string.format("%s %s U=%.2f %s", o, tostring(tt), U, why))
+o, U, why = ev("FRIEND", "alliance"); OK("friend with common enemy → alliance", o == "accept", string.format("%s U=%.2f %s", o, U, why))
 o, U, why = ev("ENEMY", "alliance"); OK("enemy refuses alliance", o == "refuse", string.format("%s U=%.2f %s", o, U, why))
-o, U, why = ev("POOR", "trade", { money = 30000 }); OK("poor hungry faction + rich player → trade", o == "accept", string.format("%s U=%.2f %s", o, U, why))
-local o2, U2 = ev("RICH", "trade", { money = 0 }); OK("rich faith faction, poor player → no free trade", o2 ~= "accept", string.format("%s U=%.2f", o2, U2))
-OK("counter is a priced middle ground", (function() for _, f in ipairs({ "RICH", "POOR", "FRIEND", "WEAK" }) do for _, k in ipairs({ "trade", "nonaggression", "fealty" }) do
-  local x = ev(f, k, { money = 0 }); if x == "counter_s" or x == "counter_l" then return true end end end end)())
+o, U, why = ev("POOR", "trade", { money = 30000 }); OK("rich player → trade", o == "accept", string.format("%s U=%.2f %s", o, U, why))
+local o2, U2 = ev("RICH", "trade", { money = 0 }); OK("poor player, neutral faction → no free trade", o2 ~= "accept", string.format("%s U=%.2f", o2, U2))
+OK("counter is a priced middle ground", (function() for _, f in ipairs({ "RICH", "POOR", "FRIEND", "WEAK" }) do for _, k in ipairs({ "trade", "nonaggression", "alliance" }) do
+  for _, m in ipairs({ 0, 3000, 10000 }) do local x = ev(f, k, { money = m }); if x == "counter_s" or x == "counter_l" then return true end end end end end)())
 local _, Ua = ev("WEAK", "nonaggression"); local _, Ub = ev("WEAK", "nonaggression", { asked = 2 }); OK("pestering lowers interest", Ub < Ua, string.format("%.2f → %.2f", Ua, Ub))
-o, U, why = ev("BIG", "fealty"); OK("big expansionist takes the player as vassal (or prices it)", o ~= "refuse" or U > 0, string.format("%s U=%.2f %s", o, U, why))
-S.treaties[99] = { id = 99, type = "trade", a = "RICH", b = "P", active = true, since = 90, term = 400 }
-o, U, why = ev("RICH", "trade"); OK("existing treaty → confirmed", o == "accept" and why == "already bound", why); S.treaties[99] = nil
+SETREL("BIG", "P", 80); local ob = ev("BIG", "nonaggression"); SETREL("BIG", "P", -70)
+OK("vanilla relation decides: friendly big power accepts peace", ob == "accept", ob)
 o = ev("GHOST", "trade"); OK("unknown faction → refuse", o == "refuse")
--- 3. рантайм: появились персонажи → ленивый старт
-local pc = CH("pc1", "P", 0, 0, true); PCS = { pc }
-local npc = CH("envoy1", "WEAK", 100, 0, false); LOADED = { npc, pc }
+FX.RICH = nil; o = ev("RICH", "trade", { money = 30000 }); FX.RICH = true; OK("faction gone from the world → refuse", o == "refuse")
+o = ev("WEAK", "fealty"); OK("closed kind → refuse", o == "refuse")
+-- 3. рантайм: ленивый старт, печать, разговор на жетонах (перехват ещё не живой)
+local pc = CH("pc1", "P", 0, 0, true); PCS = { pc, CH("pc2", "P", 9000, 0, true), CH("pc3", "P", 9000, 0, true) }
+local npc = CH("envoy1", "WEAK", 100, 0, false)
 for i = 1, 10 do CLOCK = CLOCK + 1; FIRE("GameWorld::charsUpdate") end
 OK("lazy start after chars appear", Dm.ready())
-OK("seal given once", (pc.items[data.items.seal] or 0) == 1)
-local DLG = { me = npc, getSpeaker = function(_, who, line, w) return pc end }
-local function LINE(sid) return { getStringID = function() return sid end } end
-Dm.on_line(DLG, LINE(line_of("open")))
-Dm.on_line(DLG, LINE(line_of("propose", "nonaggression")))
-OK("propose → accept token", (pc.items[data.items.accept] or 0) == 1)
-Dm.on_line(DLG, LINE(line_of("commit", "nonaggression", "accept")))
-OK("commit removes token, queues", (pc.items[data.items.accept] or 0) == 0 and #Dm.queue() == 1)
+OK("seal given once", (pc.items[TD.items.seal] or 0) == 1)
+local DLG = { me = npc, getSpeaker = function() return pc end }
+local function LN(sid) return { getStringID = function() return sid end } end
+local rel0 = vrel("WEAK", "P")
+Dm.on_line(DLG, LN(line_of("open")))
+Dm.on_line(DLG, LN(line_of("propose", "nonaggression")))
+OK("propose → accept token", (pc.items[TD.items.accept] or 0) == 1)
+Dm.on_line(DLG, LN(line_of("commit", "nonaggression", "accept", false)))
+OK("commit removes token, queues", (pc.items[TD.items.accept] or 0) == 0 and #Dm.queue() == 1)
 CLOCK = CLOCK + 2; FIRE("GameWorld::charsUpdate")
-local t; for _, x in pairs(S.treaties) do if x.type == "nonaggression" and x.a == "WEAK" and x.b == "P" then t = x end end
-OK("treaty signed via conductor API", t ~= nil and #S.events > 0 and S.rel.WEAK.P == 10, S.rel.WEAK.P)
--- противник: отказ + требование дани → отношения падают
-local big = CH("envoy2", "BIG", 50, 0, false); LOADED = { npc, big, pc }
+OK("accept → message, relations untouched by Lua (data effect does it)", #Dm.queue() == 0 and (MSGS[#MSGS] or ""):find("agreed to the non%-aggression pact") and vrel("WEAK", "P") == rel0, MSGS[#MSGS])
+local big = CH("envoy2", "BIG", 50, 0, false)
 local DLG2 = { me = big, getSpeaker = function() return pc end }
-Dm.on_line(DLG2, LINE(line_of("open"))); Dm.on_line(DLG2, LINE(line_of("propose", "tribute")))
-OK("big → refuse token", (pc.items[data.items.refuse] or 0) == 1)
-Dm.on_line(DLG2, LINE(line_of("commit", "tribute", "refuse"))); CLOCK = CLOCK + 2; FIRE("GameWorld::charsUpdate")
-OK("refused demand hurts relations", S.rel.BIG.P == -80, S.rel.BIG.P)
--- вассалитет: игрок присягает BIG (если не принято — подписываем напрямую через commit paid)
-Dm.on_line(DLG2, LINE(line_of("open"))); Dm.on_line(DLG2, LINE(line_of("commit", "fealty", "paid")))
-CLOCK = CLOCK + 2; FIRE("GameWorld::charsUpdate")
-local vt; for _, x in pairs(S.treaties) do if x.type == "vassal" and x.a == "BIG" and x.b == "P" then vt = x end end
-OK("paid counter → player becomes vassal", vt ~= nil)
-S.last_day = 100 + 31; Dm.on_line(DLG2, LINE(line_of("open")))
-OK("tribute due → liege_due token", (pc.items[data.items.liege_due] or 0) == 1 and (pc.items[data.items.has_pact] or 0) == 1)
-S.last_day = 100 + 31 + 25; CLOCK = CLOCK + 6; FIRE("GameWorld::charsUpdate")
-OK("missed tribute → relations/trust down", (S.F.BIG.trust.P or 0) <= -20, S.F.BIG.trust.P)
--- письмо (запасной канал): мост не сработал, у игрока письмо «торговля»
-pc.items[data.letters.trade] = 1; MONEY = 30000
-local poor = CH("x", "POOR", 300, 0, false); LOADED = { poor, pc }
-CLOCK = CLOCK + 4; FIRE("GameWorld::charsUpdate")
-local tt2; for _, x in pairs(S.treaties) do if x.type == "trade" and x.a == "POOR" then tt2 = x end end
-OK("letter → decision → trade treaty + message", (pc.items[data.letters.trade] or 0) == 0 and tt2 ~= nil and #MSGS > 0, MSGS[#MSGS])
--- измена: игрок напал на партнёра (событие дирижёра player_raid)
-S.events[#S.events + 1] = { id = S.next_id, type = "player_raid", a = "P", b = "POOR" }; S.next_id = S.next_id + 1
-CLOCK = CLOCK + 6; FIRE("GameWorld::charsUpdate")
-OK("player raid on partner → pact broken as betrayal", tt2 and not tt2.active, tt2 and tostring(tt2.active))
--- ошибка API → отключается только диалог, причина в debug.log, такт продолжает работу
+Dm.on_line(DLG2, LN(line_of("open"))); Dm.on_line(DLG2, LN(line_of("propose", "tribute")))
+OK("big → refuse token", (pc.items[TD.items.refuse] or 0) == 1)
+Dm.on_line(DLG2, LN(line_of("commit", "tribute", "refuse", false))); CLOCK = CLOCK + 2; FIRE("GameWorld::charsUpdate")
+local d0 = Dm.stats().decisions
+Dm.on_line(DLG2, LN(line_of("open"))); Dm.on_line(DLG2, LN(line_of("propose", "tribute")))
+OK("refusal remembered: asked again in cooldown → decision logged", Dm.stats().decisions == d0 + 1 and Dm.stats().by_outcome.refuse == 1)
+Dm.on_line(DLG2, LN(line_of("close")))
+OK("close removes tokens", (pc.items[TD.items.refuse] or 0) <= 0)
+-- 3b. ошибка API → отключается только диалог, такт работает, причина в debug.log
 FAIL_INV = true
-Dm.on_line(DLG, LINE(line_of("open")))
+Dm.on_line(DLG, LN(line_of("open")))
 OK("API error disables only 'dialogue'", Dm.disabled().dialogue == true and not Dm.disabled().apply and not Dm.disabled().tick)
 FAIL_INV = false
 CLOCK = CLOCK + 6; FIRE("GameWorld::charsUpdate")
-OK("tick keeps running after dialogue failure", not Dm.disabled().tick and not Dm.disabled().letters)
+OK("tick keeps running after dialogue failure", not Dm.disabled().tick and not Dm.disabled().world)
 local f = io.open("C:/KenshiModMap/logs/debug.log", "r"); local dl = f and f:read("*a") or ""; if f then f:close() end
-OK("reason in debug.log", dl:find("dialogue disabled until restart: .-getInventory exploded") ~= nil)
--- вызов дирижёра подменён: kmm_diplo не пишет договор сам, а зовёт player_sign/emit
-KMM_Conductor.player_sign = function(fid, ttype, why, ps) SIGNED[#SIGNED + 1] = fid .. ":" .. ttype .. ":" .. tostring(ps); return { id = 500 } end
-KMM_Conductor.emit = function(ev) return ev end
-Dm.queue()[#Dm.queue() + 1] = { fid = "WEAK", kind = "submission", outcome = "accept" }
+OK("reason in debug.log", dl:find("dialogue disabled until restart: .-getInventory exploded") ~= nil or dl:find("dialogue failed, retry") ~= nil)
+Dm.disabled().dialogue = nil
+-- 4. S4: перехват и город игрока
+OK("hook registered", Dm.hook().on and Events.h["Dialogue::_checkCondition"] ~= nil)
+local HOOK = Events.h["Dialogue::_checkCondition"][1]
+local function Q(code) return HOOK(nil, W.cond, 0, W.base + W.codes[code], nil, nil, false) end
+OK("vanilla condition untouched", HOOK(nil, 2, 2, 100) == nil and HOOK(nil, W.cond, 0, 5) == nil and HOOK(nil, W.cond, 0, W.base + 500) == nil)
+TOWN = TOWNOBJ("T1", "BIG")
+pc.getCurrentTownLocation = function() return TOWN end
+CLOCK = CLOCK + 5; FIRE("GameWorld::charsUpdate")
+OK("owner hostile (vanilla relation) + captured (engine owner != data owner)", Q("owner_hostile") == true and Q("owner_captured") == true,
+   (function() local t = {}; for k in pairs(Dm.disabled()) do t[#t + 1] = k end; return table.concat(t, ",") .. " | " .. (LOGS or ""):sub(-400) end)())
+TOWN = TOWNOBJ("T1", "WEAK"); CLOCK = CLOCK + 5; FIRE("GameWorld::charsUpdate")
+OK("own owner, neutral: flags off", Q("owner_hostile") == false and Q("owner_captured") == false)
+TOWN = nil; CLOCK = CLOCK + 5; FIRE("GameWorld::charsUpdate")
+OK("outside towns: town flags off", Q("owner_hostile") == false and Q("owner_captured") == false)
+OK("dead world codes stay off", not Q("town_hungry") and not Q("town_siege") and not Q("player_title") and not Q("rival_here"))
+OK("cond mode on (hook seen)", Dm.cond_mode())
+local t0 = Dm.stats().tokens
+Dm.on_line(DLG, LN(line_of("open")))
+Dm.on_line(DLG, LN(line_of("propose", "nonaggression")))
+local any = Q("dec_accept") or Q("dec_refuse") or Q("dec_counter_s") or Q("dec_counter_l")
+OK("propose: decision by condition, no token", any and Dm.stats().tokens == t0, Dm.stats().tokens - t0)
+Dm.on_line(DLG, LN(line_of("commit", "nonaggression", "accept", true)))
+OK("commit (twin) queues and clears decision", #Dm.queue() >= 1 and not Q("dec_accept") and not Q("dec_refuse"))
 CLOCK = CLOCK + 2; FIRE("GameWorld::charsUpdate")
-OK("patched conductor: player_sign(vassal, player suzerain)", SIGNED[1] == "WEAK:vassal:true", SIGNED[1])
+Dm.on_line(DLG, LN(line_of("open"))); Dm.on_line(DLG, LN(line_of("propose", "trade"))); Dm.on_line(DLG, LN(line_of("deferred", "trade")))
+OK("deferred after cond reply → tokens again", not Dm.cond_mode() and Dm.hook().fail == 1)
+Dm.on_line(DLG, LN(line_of("open"))); Dm.on_line(DLG, LN(line_of("propose", "trade")))
+OK("token mode gives token again", Dm.stats().tokens > t0)
+Dm.on_line(DLG, LN(line_of("close")))
+Dm.hook().fail = 0
+-- деньги игрока: через персонажа; мёртвый пропускается; платун — запасной путь
+do
+  local sp, sm = PCS, MONEY
+  local dead = CH("pcd", "P", 0, 0, true); dead.isDead = function() return true end
+  local alive = CH("pca", "P", 0, 0, true); MONEY = 4321
+  PCS = { dead, alive }
+  OK("money: Character:getOwnerships of a live player char", Dm._money() == 4321, Dm._money())
+  local plat = CH("pcp", "P", 0, 0, true); plat.getOwnerships = function() error("no ownerships") end
+  plat.getPlatoon = function() return { me = { getOwnerships = function() return { getMoney = function() return 777 end } end } } end
+  PCS = { plat }
+  OK("money: platoon ownerships fallback", Dm._money() == 777, Dm._money())
+  PCS = {}
+  OK("money: no player chars → 0", Dm._money() == 0)
+  PCS, MONEY = sp, sm
+end
+-- маркеры мира в debug.log (session_report читает debug.log)
+local df = io.open("C:/KenshiModMap/logs/debug.log", "r"); local DL = df and df:read("*a") or ""; if df then df:close() end
+OK("debug.log: DIPLO_WORLD / hook live / asked / stats", DL:find("DIPLO_WORLD town=T1 owner=BIG flags=owner_hostile,owner_captured", 1, true)
+   and DL:find("DIPLO_COND hook live", 1, true) and DL:find("DIPLO_COND asked owner_hostile", 1, true) and DL:find("DIPLO_COND stats: calls=", 1, true), #DL)
+-- 5. X3: поединок
+local HN = 0
+local function FIGHTER(id, fid, x, z, player, skill)
+  local c = CH(id, fid, x, z, player)
+  HN = HN + 1; local h = "H" .. HN
+  c.skill, c.dead, c.down, c.cleared, c.conv, c.lists, c.rethink = skill or 30, false, false, {}, {}, {}, 0
+  c.hd = { toString = function() return h end, isValid = function() return not c.gone end, getCharacter = function() return c end }
+  c.getHandle = function() if c.gone then error("dangling character") end; return c.hd end
+  c.reThinkCurrentAIAction = function() c.rethink = c.rethink + 1 end
+  c.isDead = function() if c.gone then error("dangling character") end; return c.dead end
+  c.isDown = function() return c.down end
+  c.isUnconcious = function() return false end
+  c.getStats = function() return { getOverallSkillLevel_0_100 = function() return c.skill end } end
+  c.getName = function() return id end
+  c.clearTempEnemyStatus = function(_, other) c.cleared[#c.cleared + 1] = other.id end
+  c.dialogue = { addConversation = function(_, gd, e) c.conv[#c.conv + 1] = tostring(gd.sid) .. "@" .. tostring(e)
+                   c.lists[e] = c.lists[e] or { conversationChoices = {} }; table.insert(c.lists[e].conversationChoices, { data = gd }) end,
+                 getConversationList = function(_, e) return c.lists[e] end }
+  return c
+end
+local fpc = FIGHTER("pc1", "P", 0, 0, true, 40)
+local fpc2 = FIGHTER("pc2", "P", 5000, 0, true, 20)
+PCS = { fpc, fpc2 }
+fpc.getCurrentTownLocation = function() return TOWN end
+local TPL = TD.duel.prospectors[1] or "TPL1"
+local RF = TD.duel.rival_factions[1]
+local boss = FIGHTER("Grit", "WEAK", 300, 0, false, 55)
+local mate = FIGHTER("Grit's mate", "WEAK", 320, 0, false, 30)
+boss.getPlatoon = function() return { me = { getPlatoonStringID = function() return "pk3" end } } end
+local coward = FIGHTER("Mole", "ENEMY", 200, 0, false, 10)
+local hero = FIGHTER("Vera", "FRIEND", 500, 0, false, 35)
+local far = FIGHTER("Far Away", "POOR", 90000, 0, false, 30)
+local trader = FIGHTER("Trader Bob", "POOR", 700, 0, false, 30)
+local other = FIGHTER("Not a prospector", "POOR", 750, 0, false, 30)
+local function PL(ch) return { getSquadLeader = function() return ch end } end
+SNAP = {
+  { fid = "WEAK", pkey = "pk3", tsid = TPL, x = 300, z = 0, dead = false, pl = PL(boss), ch = boss },
+  { fid = "WEAK", pkey = "pk3", tsid = TPL, x = 320, z = 0, dead = false, pl = PL(boss), ch = mate },
+  { fid = "ENEMY", pkey = "pk8", tsid = TPL, x = 200, z = 0, dead = false, pl = PL(coward), ch = coward },
+  { fid = "FRIEND", pkey = "pk7", tsid = TPL, x = 500, z = 0, dead = false, pl = PL(hero), ch = hero },
+  { fid = "POOR", pkey = "pk2", tsid = TPL, x = 90000, z = 0, dead = false, pl = PL(far), ch = far },
+  { fid = "POOR", pkey = "pk4", tsid = TPL, trader = true, x = 700, z = 0, dead = false, pl = PL(trader), ch = trader },
+  { fid = "POOR", pkey = "pk6", tsid = "NOT_A_PROSPECTOR", x = 750, z = 0, dead = false, pl = PL(other), ch = other } }
+KMM_Gov = { run = function(_, fn, ...) return fn(...) end, snapshot = function()
+  local bp = {}; for _, r in ipairs(SNAP) do bp[r.pkey] = bp[r.pkey] or {}; table.insert(bp[r.pkey], r) end
+  return { list = SNAP, by_pkey = bp } end }
+local function T(n) for _ = 1, n do CLOCK = CLOCK + 1; FIRE("GameWorld::charsUpdate") end end
+T(5); T(5)
+local ev1 = tostring(W.duel_dialogue) .. "@" .. tostring((W.duel_events or { 1 })[1])
+local function nd(c) local n = 0; for _, x in ipairs(c.conv) do if x == ev1 then n = n + 1 end end; return n end
+OK("offer: prospector leaders near (once each)", nd(boss) == 1 and nd(coward) == 1 and nd(hero) == 1 and #far.conv == 0, table.concat({ nd(boss), nd(coward), nd(hero), #far.conv }, ","))
+OK("offer: no traders, no other templates", #trader.conv == 0 and #other.conv == 0)
+OK("duel_open on, answers off", Q("duel_open") == true and Q("duel_accept") == false and Q("duel_refuse") == false)
+FIRE("PlayerInterface::loadFromSerialise"); T(5)
+OK("save load: no duplicate addConversation", nd(boss) == 1 and nd(hero) == 1 and (LOGS or ""):find("DUEL offer kept: Grit already has it", 1, true))
+local function TALK(n, role) for sid, m in pairs(TD.lines) do if m.role == role then Dm.on_line({ me = n, getSpeaker = function() return fpc end }, LN(sid)); return end end end
+TALK(coward, "duel_ask")
+OK("coward (much weaker) refuses", Q("duel_refuse") == true and Q("duel_accept") == false)
+TALK(coward, "duel_refused")
+OK("refusal clears answer codes", Q("duel_refuse") == false and Dm.duel() == nil)
+TOWN = TOWNOBJ("T1", "WEAK")
+TALK(hero, "duel_ask")
+OK("in town: leader refuses", Q("duel_refuse") == true and (LOGS or ""):find("refuse, in town", 1, true)); TALK(hero, "duel_refused")
+TOWN = nil
+TALK(boss, "duel_ask")
+OK("strong boss accepts", Q("duel_accept") == true)
+TALK(boss, "duel_start")
+local d = Dm.duel()
+OK("duel started (faction, diff, handles, squad key)", d and d.fid == "WEAK" and d.diff == 15 and d.hn == boss.hd and d.hp == fpc.hd and d.pk == "pk3")
+T(5)
+OK("duel_open off while fighting", Q("duel_open") == false)
+boss.down = true; T(1)
+OK("win: temp enemy cleared both ways for the whole squad, duel closed", #boss.cleared == 2 and #mate.cleared == 2 and fpc.cleared[1] == "Grit" and Dm.duel() == nil
+   and boss.rethink == 1 and mate.rethink == 1)
+OK("win: player message", (MSGS[#MSGS] or ""):find("better fighter", 1, true), MSGS[#MSGS])
+boss.down = false; T(5)
+OK("duel_open again after the duel", Q("duel_open") == true)
+TALK(boss, "duel_ask")
+OK("cooldown: same leader refuses next time", Q("duel_refuse") == true); TALK(boss, "duel_refused")
+DAYS = DAYS + 10
+TALK(boss, "duel_ask"); OK("cooldown ends with engine days", Q("duel_accept") == true); TALK(boss, "duel_refused")
+TALK(hero, "duel_ask"); TALK(hero, "duel_start")
+fpc.down = true; T(1)
+OK("loss: hostility kept during loot window", #hero.cleared == 0 and Dm.duel() ~= nil and (MSGS[#MSGS] or ""):find("purse emptied", 1, true))
+T(TD.params.duel_loot_s + 2)
+OK("loss: hostility cleared after loot window", #hero.cleared == 2 and Dm.duel() == nil)
+fpc.down = false
+DAYS = DAYS + 10
+TALK(hero, "duel_ask"); TALK(hero, "duel_start")
+T(TD.params.duel_timeout_s + 2)
+OK("timeout: duel void", Dm.duel() == nil and Dm.duel_stats().void == 1)
+DAYS = DAYS + 10
+TALK(boss, "duel_ask"); TALK(boss, "duel_start")
+boss.gone = true; T(1); boss.gone = false
+OK("dangling leader: duel void, step alive", Dm.duel() == nil and not Dm.disabled().duel_step and Dm.duel_stats().void == 2)
+DAYS = DAYS + 10
+TALK(hero, "duel_ask"); TALK(hero, "duel_start")
+OK("duel on before save load", Dm.duel() ~= nil)
+hero.gone = true; fpc.gone = true
+FIRE("PlayerInterface::loadFromSerialise"); T(2)
+hero.gone = false; fpc.gone = false
+OK("save load drops duel, no dangling access", Dm.duel() == nil and not Dm.disabled().duel_step)
+-- ошибка перехвата → отключается только он, жетоны
+local bad = setmetatable({}, { __index = function() error("hook exploded") end })
+local save = Dm.hook().asked; Dm.hook().asked = bad
+HOOK(nil, W.cond, 0, W.base + W.codes.owner_hostile)
+Dm.hook().asked = save
+OK("hook error disables only 'cond' → tokens", Dm.disabled().cond == true and not Dm.cond_mode() and not Dm.disabled().tick)
+local Lg = LOGS or ""
+OK("markers: DUEL offer / ask / start / end / clear", Lg:find("DUEL offer added: Grit", 1, true) and Lg:find("DUEL ask Mole: diff -30 -> refuse, coward", 1, true)
+   and Lg:find("DUEL start: Grit (faction WEAK)", 1, true) and Lg:find("DUEL end: Grit -> won", 1, true) and Lg:find("DUEL clear: temp enemy status cleared", 1, true))
 local st = Dm.stats()
-R[#R + 1] = string.format("INFO decisions=%d applied=%d letters=%d tokens=%d", st.decisions, st.applied, st.letters, st.tokens)
+R[#R + 1] = string.format("INFO decisions=%d applied=%d tokens=%d", st.decisions, st.applied, st.tokens)
 return table.concat(R, "\n")
 '''
 
-# реальный конфиг дирижёра (стартовый мир rules/conductor.json): распределение ответов по видам — не «всегда да/нет»
-import json  # noqa: E402
-import re  # noqa: E402
-sys.path.insert(0, r"C:\KenshiModMap\tools")
-sys.path.insert(0, r"C:\KenshiModMap\tools\streams")
-from diplo import lua_lit  # noqa: E402
-cj = json.load(open(r"C:\KenshiModMap\rules\conductor.json", encoding="utf-8"))
-RF = {fid: {"alive": not f.get("sleeper"), "strength": f.get("strength") or 0, "strength0": f.get("strength") or 0, "wealth": f.get("wealth") or 0,
-            "wealth0": max(1, f.get("wealth") or 1), "ambition": f.get("ambition"), "relic": f.get("relic"), "towns": {t: True for t in f.get("towns") or []},
-            "trust": {}, "player": bool(f.get("player"))} for fid, f in cj["factions"].items()}
-RREL = {fid: dict(f.get("rel") or {}) for fid, f in cj["factions"].items()}
-for a, d in list(RREL.items()):
-    for b, v in d.items():
-        RREL.setdefault(b, {})[a] = v
-RCFG = {"player_faction": cj["player_faction"], "params": {k: cj["params"][k] for k in ("bus", "relic", "treaties")},
-        "factions": {fid: {"name": f["name"], "near": f.get("near") or []} for fid, f in cj["factions"].items()}}
-NL = chr(10)
-REAL = "RS = { last_day = 0, treaties = {}, events = {}, F = " + lua_lit(RF) + ", rel = " + lua_lit(RREL) + " }" + NL + "RCFG = " + lua_lit(RCFG) + NL + r'''
+PERF = r'''
+local Dm = KMM_Diplo
+local W = TD.world
+local N = 0
+for i = 1, 200000 do if Dm._check(nil, (i % 3 == 0) and W.cond or 23, 0, (i % 2 == 0) and (W.base + 1) or 1) ~= nil then N = N + 1 end end
+return tostring(N)
+'''
+
+# реальный конфиг: стартовые отношения rules/conductor.json как ванильные, распределение ответов — не «всегда да/нет»
+REAL = r'''
 local data = require("kmm_diplo_data")
-KMM_Diplo._set_data(data)
-local cnt, kinds = {}, { "nonaggression", "trade", "alliance", "fealty", "submission", "tribute" }
+local cnt, kinds = {}, { "nonaggression", "trade", "alliance", "tribute" }
 for _, k in ipairs(kinds) do cnt[k] = { accept = 0, counter_s = 0, counter_l = 0, refuse = 0 } end
-for fid, f in pairs(RS.F) do
-  if f.alive and not f.player then
-    for _, k in ipairs(kinds) do local o = KMM_Diplo.evaluate(RS, RCFG, data.params, fid, k, { pf = RCFG.player_faction, nchars = 4, money = 2000, day = 0, asked = 0, jitter = 0 }); cnt[k][o] = cnt[k][o] + 1 end
+local pf = data.player_faction
+local function rel(a, b) return ((RREL[a] or {})[b]) or 0 end
+for fid in pairs(data.factions) do
+  for _, k in ipairs(kinds) do
+    local o = KMM_Diplo.evaluate(data.params, fid, k, { pf = pf, rel = rel, alive = function() return true end, factions = data.factions, nchars = 4, money = 2000, asked = 0, jitter = 0 })
+    cnt[k][o] = cnt[k][o] + 1
   end
 end
 local out = {}
@@ -313,18 +400,39 @@ for _, k in ipairs(kinds) do local c = cnt[k]; out[#out + 1] = string.format("%s
 return table.concat(out, ";")
 '''
 
+
+def lua_lit(v):
+    if isinstance(v, dict):
+        return "{" + ", ".join("[%s] = %s" % (lua_lit(k), lua_lit(x)) for k, x in v.items()) + "}"
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return repr(v)
+    return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+cj = json.load(open(r"C:\KenshiModMap\rules\conductor.json", encoding="utf-8"))
+RREL = {fid: dict(f.get("rel") or {}) for fid, f in cj["factions"].items()}
+for a, d in list(RREL.items()):
+    for b, v in d.items():
+        RREL.setdefault(b, {})[a] = v
+
 st = new_state()
 try:
     run(st, STUBS, "stubs")
     run(st, read(MAIN), "kmm_diplo.lua")
+    run(st, WORLD, "world")
     out = run(st, TESTS, "tests", ret=True)
+    t = time.perf_counter()
+    n = run(st, PERF, "perf", ret=True)
+    dt = time.perf_counter() - t
+    out += "\n" + ("PASS" if dt < 1.0 else "FAIL") + f" hot path: 200k checks in {dt * 1000:.0f} ms (answered {n})"
+    run(st, "RREL = " + lua_lit(RREL), "real rel")
     real = run(st, REAL, "real config", ret=True).split(";")
-    print("start-of-world answers to a 4-character player band (all factions):")
+    print("start-of-world answers to a 4-character player band (all factions, start relations as vanilla):")
     for ln in real:
         print("  ", ln)
     nums = {ln.split(":")[0]: [int(x) for x in re.findall(r"\d+", ln)] for ln in real}
-    vary = 0 < nums["nonaggression"][0] < sum(nums["nonaggression"]) and nums["submission"][0] < sum(nums["submission"]) // 3
-    out += NL + ("PASS" if vary else "FAIL") + " real config: answers vary by faction (not a fixed script)"
+    vary = 0 < nums["nonaggression"][0] < sum(nums["nonaggression"]) and nums["alliance"][0] < sum(nums["alliance"]) // 2
+    out += "\n" + ("PASS" if vary else "FAIL") + " real config: answers vary by faction (not a fixed script)"
 except RuntimeError as e:
     out = "FAIL runtime: " + str(e)
 for ln in out.splitlines():

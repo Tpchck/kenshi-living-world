@@ -160,6 +160,8 @@ class Lua:
 
     def load_module(self):
         self.run(f'dofile("{SCRIPT}")', "load kmm_tempo.lua")
+        # 19.11: town hunger, till, shelves and slave caravans are off in the game (cfg); their code is still tested until removal
+        self.run("for _, k in ipairs({'npc_hunger', 'npc_feed', 'slave_hunger', 'npc_starve', 'till', 'restock', 'slave_caravan'}) do KMM_Tempo.cfg[k] = true end", "cfg on")
 
     def close(self):
         L.lua_close(self.st)

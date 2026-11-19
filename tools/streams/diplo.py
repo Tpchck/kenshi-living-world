@@ -3,25 +3,28 @@
 Новые записи (существующие не трогаем, кроме ОДНОЙ категории ссылок):
 - DIALOGUE «KMM Diplomacy» (PLAYER_TALK_TO_ME) — доступен, только если у говорящего персонажа игрока есть «Envoy's Seal»
   (условие «target has item»), поэтому ванильные разговоры лидеров не перекрываются;
-- дерево DIALOGUE_LINE: приветствие → 4 реплики игрока (подменю «договоры» / подменю «дань» / разрыв договора / прощание); предложения: 6 (ненападение, торговля, союз, присяга игрока = игрок-вассал,
-  требование покорности = игрок-сюзерен, требование дани) + выплата/сбор дани вассалитета + разрыв договора;
+- дерево DIALOGUE_LINE: приветствие → подменю «договоры» / «дань» / прощание; предложения игрока: ненападение, торговля, союз,
+  требование дани. Волна 3 (2026-11-19): присяга, требование покорности, выплата/сбор дани вассалитета и разрыв договора сняты
+  с родительских реплик (CLOSED_KINDS; записи остаются для сейва), письма-предметы больше не выдаются;
   ответы фракции: согласие / встречное требование дани (2 яруса) / отказ — по жетонам-предметам, которые выдаёт Lua
-  (условие «target has item»); запасной ответ без жетона — «изложите условия письменно» + письмо-предмет (give item);
-- DIALOG_ACTION: условия (DC_PLAYERMONEY) и действия (DA_TAKE_MONEY / DA_GIVE_MONEY) — суммы в данных;
-- ITEM: печать посланника, 7 жетонов, 6 писем (клоны ванильного письма);
+  (условие «target has item»); запасной ответ без жетона — «не сегодня»;
+- исход меняет отношения ванильным эффектом реплики DA_AFFECT_RELATIONS (rules rel_effects); решение Lua читает ванильные
+  отношения (FactionRelations) и данные фракций (сила, соседи из rules/conductor.json) — своей модели нет;
+- DIALOG_ACTION: условия (DC_PLAYERMONEY) и действия (DA_TAKE_MONEY / DA_GIVE_MONEY / DA_AFFECT_RELATIONS) — суммы в данных;
+- ITEM: печать посланника, жетоны (письма — записи для сейва);
 - LUA_SCRIPT (тип 322 KenshiLua): «run lua script» на репликах → scripts/dialogue/kmm_diplo_line.lua (мост диалогов).
 Существующие CHARACTER: только категория ссылок «dialogue» (доп. PLAYER_TALK_TO_ME) — её не меняет ни один поток.
 S4 (условия мира, rules/streams/diplo.json «world»): одно зарезервированное условие DC_FACTION_VARIABLE «KMM_WORLD» = base+код,
 на него отвечает перехват Dialogue::_checkCondition в kmm_diplo.lua (O(1) по таблице флагов). Им:
 - ответы посланника продублированы «близнецами» без жетона (условие вместо «target has item»; при живом перехвате Lua жетоны не выдаёт);
-- реплики-монологи торговцев/барменов/стражи (EV_I_SEE_NEUTRAL_SQUAD) по состоянию города, где стоит игрок: голод, изобилие, осада,
-  беспорядки, опустение, хозяин враждебен/сменился, прозвище игрока, соперник рядом; награда игрока — ванильным DC_BOUNTY_AMOUNT_ACTUAL;
-  существующие DIALOGUE_PACKAGE: только доп. ссылки «dialogs»;
-- угрозы соперника (DIALOGUE для addConversation в рантайме, EV_I_SEE_ENEMY_PLAYER / EV_I_SEE_NEUTRAL_SQUAD).
+- реплики-монологи торговцев/барменов/стражи (EV_I_SEE_NEUTRAL_SQUAD) по городу, где стоит игрок: хозяин враждебен игроку
+  (ванильные отношения) / хозяин сменился; награда игрока — ванильным DC_BOUNTY_AMOUNT_ACTUAL; коды прежней модели
+  (DEAD_WORLD_CODES: голод, изобилие, осада, беспорядки, прозвище, соперник) к пакетам не цепляются;
+  существующие DIALOGUE_PACKAGE: только доп. ссылки «dialogs».
 X3 (вызов на поединок, rules «duel»): DIALOGUE для addConversation в рантайме лидерам отрядов-конкурентов (EV_PLAYER_TALK_TO_ME), условие
 duel_open; вызов игрока → ответ лидера по условию duel_accept / duel_refuse (решает Lua); принятие — ванильные эффекты нападения
 DA_FLAG_TEMP_ENEMY + DA_ATTACK_CHASE_FOREVER (как ванильное «Beat him down. Strip his stuff.»); без перехвата — запасной отказ.
-Карта реплик/жетонов/посланников для Lua → build/KMM_Diplo/scripts/kmm_diplo_data.lua."""
+Карта реплик/жетонов/посланников, фракции (сила, соседи), хозяева городов и шаблоны-искатели для Lua → build/KMM_Diplo/scripts/kmm_diplo_data.lua."""
 import collections
 import json
 import os
@@ -39,8 +42,13 @@ DC_PLAYERMONEY, CE_EQUALS, CE_MORE_THAN = 2, 0, 2
 DC_TARGET_IN_TALKING_RANGE, DC_IN_MY_BUILDING, DC_IS_ENEMY, DC_IS_PLAYER, DC_BOUNTY_AMOUNT_ACTUAL = 16, 17, 25, 36, 47   # DialogConditionEnum
 DA_TAKE_MONEY, DA_GIVE_MONEY = 8, 9
 DA_ATTACK_CHASE_FOREVER, DA_FLAG_TEMP_ENEMY = 6, 21   # DialogActionEnum (X3: вызов на поединок)
+DA_AFFECT_RELATIONS = 4        # DialogActionEnum: ванильная правка отношений фракции говорящего с фракцией собеседника (v0)
 
 KINDS = ["nonaggression", "trade", "alliance", "fealty", "submission", "tribute"]
+# Волна 3 (ARCH): договоров дирижёра больше нет. Присяга и покорность (вассалитет), дань вассалитета, разрыв договора, письма и
+# реплики мира от модулей дирижёра закрыты: записи остаются (sid), ссылки на них из дерева и пакетов сняты.
+CLOSED_KINDS = {"fealty", "submission", "liege_tribute", "vassal_tribute", "renounce"}
+DEAD_WORLD_CODES = {"town_hungry", "town_plenty", "town_siege", "town_unrest", "town_emptied", "player_title", "rival_alive", "rival_here"}
 COUNTER_KINDS = {"nonaggression", "trade", "alliance", "fealty"}
 TOKENS = ["accept", "refuse", "counter_s", "counter_l", "liege_due", "vassal_due", "has_pact"]
 
@@ -78,8 +86,8 @@ TXT = {
     "decline": "Too steep. Forget it.",
     "paid_ack": ["Then it is agreed.", "Good. We have a pact."],
     "declined_ack": ["Then we have nothing more to discuss.", "Your loss."],
-    "consider": ["I cannot answer that today. Leave your terms in writing, and you will hear from us.",
-                 "Put it in writing. Our answer will reach you."],
+    "consider": ["I cannot answer that today. Come back another time.",
+                 "Not today. Ask us again when the dust settles."],
     "pay_tribute": "Our tribute, as agreed. ({n} cats)",
     "pay_tribute_ack": ["Your loyalty is noted.", "Good. You keep your word."],
     "collect": "I've come for the tribute you owe us.",
@@ -394,6 +402,7 @@ def build(ctx, s, rules):
     for k in KINDS:
         parent = sub_treaty if k in COUNTER_KINDS else sub_tribute
         p = run(child(parent, line(T_TARGET, TXT["propose"][k])), "propose", kind=k)
+        props[k] = (parent, p)
         acc = run(child(p, line(T_ME, TXT["accept"][k], score=100)), "commit", kind=k, outcome="accept")
         needs(acc, tok["accept"].sid)
         twins.append((acc, p, "dec_accept"))
@@ -414,7 +423,6 @@ def build(ctx, s, rules):
         needs(ref, tok["refuse"].sid)
         twins.append((ref, p, "dec_refuse"))
         cons = child(p, line(T_ME, TXT["consider"], score=0))   # запасной ответ без жетона/условия: мост диалогов не сработал
-        cons.refs["give item"] = [Ref(letters[k].sid, 1, 0, 0)]
         run(cons, "deferred", kind=k)   # S4: если прозвучал при ответе по условию — Lua возвращается к жетонам
     pt = run(child(sub_tribute, line(T_TARGET, TXT["pay_tribute"], n=money["liege_tribute"])), "commit", kind="liege_tribute", outcome="paid",
              cats=money["liege_tribute"])
@@ -450,14 +458,26 @@ def build(ctx, s, rules):
             lines_map[t.sid] = dict(lines_map[ln.sid])
         return t
 
+    twin_of = {}
     for orig, parent, code in twins:
         t = clone(orig)
+        twin_of[orig.sid] = t.sid
         t.refs.pop("target has item", None)
         world_cond(t, code)
         lst = parent.refs["lines"]
         lst.insert(next(i for i, r in enumerate(lst) if r.target == orig.sid) + 1, Ref(t.sid, 0, 0, 0))
         lines_map.setdefault(t.sid, {"role": "reply"})["twin"] = True
         s.report["twin_lines"] += 1
+    def unlink(parent, ln):   # волна 3: путь закрыт, запись остаётся (sid)
+        gone = {ln.sid, twin_of.get(ln.sid)}
+        parent.refs["lines"] = [r for r in parent.refs["lines"] if r.target not in gone]
+        s.report["closed_lines"] += 1
+
+    for k in ("fealty", "submission"):
+        unlink(*props[k])
+    unlink(sub_tribute, pt)
+    unlink(sub_tribute, col)
+    unlink(greet, ren)
     s.report["root_player_lines_visible"] = len([r for r in greet.refs["lines"] if not lines_map.get(r.target, {}).get("twin")])
 
     # ---- S4: реплики мира у торговцев/барменов/стражи (монологи на EV_I_SEE_NEUTRAL_SQUAD) + угрозы соперника ------------------
@@ -482,7 +502,9 @@ def build(ctx, s, rules):
     world_dlg = collections.defaultdict(list)
     for role in ("trade", "guard"):
         for code, (score, txts) in TXT_WORLD[role].items():
-            world_dlg[role].append(world_dialogue(role, code, score, txts, chance=W["chance"][role]))
+            wd = world_dialogue(role, code, score, txts, chance=W["chance"][role])
+            if code not in DEAD_WORLD_CODES:   # волна 3: коды от Stock/дирижёра/Nemesis больше никто не ставит — в пакеты не идут
+                world_dlg[role].append(wd)
     pk_ok, pk_bad = [], []
     for role, pks in W["packages"].items():
         for psid, pname in pks.items():
@@ -648,7 +670,18 @@ def build(ctx, s, rules):
     child(nv, line(T_ME, TXT_DUEL["never_ack"]))
     s.report["duel_dialogue"] = 1
     voices_build(ctx, s, M, T_ME, T_TARGET, line, child, trader_why)   # last records of the stream: ids of earlier ones stay
+    # ---- волна 3: исход разговора меняет отношения ванильным эффектом реплики (запись в конце потока: прежние sid на месте)
+    lines_map = {sid: m for sid, m in lines_map.items() if m.get("kind") not in CLOSED_KINDS}
+    RE = rules["rel_effects"]
+    rel_act = s.new("DIALOG_ACTION", "DIALOG_ACTION", values={"action name": DA_AFFECT_RELATIONS})
+    for sid, m in sorted(lines_map.items()):
+        v = (RE.get(m.get("kind")) or {}).get(m.get("outcome")) if m.get("role") == "commit" else None
+        if v:
+            s.mb.items[sid].refs.setdefault("effects", []).append(Ref(rel_act.sid, v, 0, 0))
+            s.report["rel_effect_lines"] += 1
     # ---- данные для Lua -----------------------------------------------------------------------------------
+    fx = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
+    prospectors = sorted((fx.get("rivals") or {}).get("prospectors") or {})   # X3: шаблоны отрядов-искателей (как rivals.json потока fix)
     data = {
         "version": 1,
         "dialogue": dlg.sid,
@@ -662,7 +695,11 @@ def build(ctx, s, rules):
         "params": {k: v for k, v in rules["lua"].items() if not k.startswith("_")},
         "world": {"cond": W["condition"], "base": W["base"], "codes": dict(WCODE), "rival_dialogue": rival.sid,
                   "rival_events": list(W["rival_events"]), "duel_dialogue": duel.sid, "duel_events": list(W["duel_events"])},
-        "duel": {"rival_factions": list(rules["duel"]["rival_factions"])},
+        "duel": {"rival_factions": list(rules["duel"]["rival_factions"]), "prospectors": prospectors},
+        "player_faction": pf,
+        "factions": {fid: {"name": f["name"], "strength": f.get("strength") or 0, "near": [list(x) for x in f.get("near") or []]}
+                     for fid, f in sorted(F.items()) if fid != pf},
+        "town_owner": {tsid: fid for fid, f in sorted(F.items()) for tsid in (f.get("towns") or [])},
     }
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(os.path.join(OUT_DIR, "kmm_diplo_data.lua"), "w", encoding="utf-8", newline="\n") as f:

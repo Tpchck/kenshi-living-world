@@ -53,6 +53,7 @@ end
 local hs = Events.h['GameWorld::charsUpdate']
 hs[#hs + 1] = METER_WRAP("other", function(...) return KMM_Gov.run("other", other, ...) end)
 if KMM_Gov.cfg then KMM_Gov.cfg.report_s = 30 end
+pcall(function() KMM_Conductor.cfg().params.runtime_off = {} end); KMM_Gov._off = nil   -- modules under test run even when the build switches them off
 '''
 MODS = ("traces", "self", "other")
 EXTRA = ["FPEAK", "CAPI", "OTHER.pl", "M.other.peak"]

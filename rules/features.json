@@ -12,5 +12,5 @@
  "links2": true,
  "traces": true,
  "self": true,
- "runtime_off": ["nemesis", "outlaws", "recruitrace", "elite"]
+ "runtime_off": ["nemesis", "outlaws", "recruitrace", "elite", "traces", "siege", "relicrace", "stock", "conductor", "deeds"]
 }

@@ -504,6 +504,7 @@ if rawget(_G, "Events") and Events.on and not M._hooked then
     local now = os.clock()
     if now - LASTCLK < 5 then return end
     local GVm = rawget(_G, "KMM_Gov"); if GVm and GVm.busy and GVm.busy() then return end   -- LOAD GATE
+    if GVm and GVm.off and GVm.off("siege") then return end   -- runtime_off (wave 3)
     LASTCLK = now
     if GVm and GVm.mark then GVm.mark("siege") end 
     M._tick()

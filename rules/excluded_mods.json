@@ -1,6 +1,7 @@
 {
  "_doc": "Исключения сборки. Читают: tools/fast/lo.py (моды вне load order), tools/catalog.py (вещи вне пулов), tools/build/mods_cfg.py (проверка перед сборкой). Добавлять сюда, а не править списки в коде.",
  "mods": {
+  "ChildrenOfKenshi_Bloodlines.mod": "плейтест 19.11: детей в игре быть не должно; мод даёт рождение детей (кровать Couple Bed, исследование, диалоги, шаблоны младенцев, скрипты CKBloodlines/BLTab), записей мода в сейве 19.11 нет (только имя в списке модов)",
   "Deathstroke.mod": "свои дефолтные маски тела (character/skins/masks) поверх Community Part Map → пропадают кисти у всех рас и ноги под куртками (аудит 2026-11-11, баг владельца 2026-11-12)",
   "Ashigaru Chest.mod": "броня не грузится на персонажах — требует отсутствующий мод Ashigaru Armour (баг владельца 2026-11-12)",
   "Vanilla Aesthetic Patch - Azuchi Armour - Compatibility Addition For Ashigaru Armour.mod": "патч к отсутствующему Ashigaru Armour (баг владельца 2026-11-12)",

@@ -1,60 +1,60 @@
-# STATUS (2026-11-19, вечер). Читать первым; переписывается целиком.
+# STATUS (2026-11-19, 15:06). Читать первым; переписывается целиком.
 
-Установлено 19.11 вечером (mods.cfg 663 мода, verify_all OK, 97 тестов). Kenshi 1.0.65 Steam, RE_Kenshi 0.3.5, KenshiLua,
-KMM_Native 2.6.0. Кампания Horus (Castaway): сейвы Horus 3–7. Сейв совместим: VERSION не поднят, sid на месте,
-слоты состояния (S.town, S.ext, S.base.ore) остаются в сейве и не читаются. Семя мира закреплено (794933059).
+Установлено 19.11 15:06 (mods.cfg 662 мода, verify_all OK, 95 тестов). Kenshi 1.0.65 Steam, RE_Kenshi 0.3.5, KenshiLua,
+KMM_Native 2.6.0. Кампания Horus (Castaway). Сейв совместим: VERSION не поднят, sid на месте; заспавненные NPC, отношения
+фракций и города живут в сейве, правка данных их не сбрасывает. Курс: docs/core/ARCH.md (волны; «Курс 19.11» — следующий).
 
-Курс (18.11): рантайм — на данные волнами по docs/core/ARCH.md: runtime_off → сессия → удаление и закрытие путей.
+## Дети убраны (плейтест 19.11; KMM_Fix child_unlink, инвариант в сборке)
+Квиксейв 19.11 13:26:10: 11 детей из 923 персонажей (Greenlander 6, Scorchlander 4, Shek 1); остаются детьми.
+Закрытые пути: 30 детских рас (имя child/juvenile/hatchling/kid или sid ChildrenOfKenshi) сняты со 163 списков рас
+(CHARACTER race, FACTION races, RACE_GROUP, race override отряда, force race старта), 8 рас без playable; 30 персонажей
+только детских рас сняты из 103 ссылок (squad/squad2/leader/choosefrom, unique replacement spawn); 11 отрядов из одних
+детей сняты из 45 ссылок (bar squads городов и фракций, homeless spawns биомов, housemates, старт Orphans).
+Условия диалогов и world state с детьми оставлены. Оставшаяся ссылка пути спавна на ребёнка роняет сборку.
+ChildrenOfKenshi_Bloodlines (рождение: Couple Bed, исследование, диалоги, шаблоны, скрипты) вне mods.cfg: записей в сейве нет.
+Скрипты CK (GrowthManager — setRace на лету, CKRace*) скопированы в backup/ChildrenOfKenshi_3792417331_scripts_init_20261119;
+из папки workshop не удалены: удаление запрещено правами сессии. Пока они там, отчёт сборки считает ck_init_scripts_left.
+Фракция Hollow Feast (5007715) осталась в conductor.json: в её отрядах детей нет, снятие ломает sid_lock KMM_Traces.
+Правило повторного вылета (архитектор): +0x35892F или подъём/переноска тела ребёнком CK → убрать детей-воров
+(Shinobi Thieves с расой CK) записью KMM_Fix (уже сделано общим снятием), CK не трогать, запись сюда по п.10.
 
-## Волна 1 — удалена (установка 19.11 09:10; сессия 18.11 13:24–13:52 «чисто»)
-Удалены KMM_Fates, KMM_Herds, KMM_Veterans, kmm_town.lua, моды KMM_Rumors и KMM_Ore (disabled); пути — коммит a4f55e1.
+## Аптечки и first aid (плейтест 19.11; поток wardrobe, tools/streams/medkits.py)
+Фракции: HN, UC, Shek, Western/Southern Hive, Tech Hunters, Anti-Slavers, Flotsam/Trade Ninjas, Traders Guild, Police.
+Патруль (имя patrol/guard/police или residents/roaming городов): Basic x1 100 %, лидер Standard x2–3, элита Advanced;
+прочие бойцы Basic 70 %, ульи — Beeswax-аптечка своего улья. 328 шаблонов: доля с аптечкой 0.73 → 1.0.
+medic у патрулей: 25, у лидеров и элиты 32. Поднят в 7 записях STATS; 14 общих STATS (ими пользуются бандиты и другие)
+не тронуты; у 96 патрульных шаблонов нет записи STATS — навык выводит движок, поля на персонаже нет.
 
-## Волна 2 — этап runtime_off (установлено 19.11 09:10)
-runtime_off: nemesis, outlaws, recruitrace, elite (хук преступлений Outlaws тоже молчит).
-Данные synergy: узнавание (58 пакетов лидеров), 30 охот «KMM hunt», месть за босса (41 из 42), игроку без базы тоже.
-Элита: замок special squads — ванильное «player enemy» HN/UC. Инвариант campaign_starts: 113 кампаний с запуском.
-
-## Видеопамять — KMM_Vram (1-й уровень 09:24, 2-й 13:00)
-Вылет 18.11: nvlddmkm 153 → DEVICE_HUNG. Копии тяжёлых текстур под теми же именами (tools/vram/shrink.py, реестр
-rules/vram.json): DDS 4096 → 2048, несжатые → DXT, 2-й уровень (броня/оружие/персонажи) → 1024. Сессия 19.11: 242 копии
-загружены, GPU-сбоев нет. Ландшафт и здания не трогаются; бинарники вне git.
-
-## Вылет 19.11 13:26 (сессия 13:03–13:26 на 08b87ab)
-0xC0000005 Kenshi_x64+0x35892F, главный поток, обновление тела персонажа. Код собирает имя анимации «shoulder lift <сторона>»
-(подъём тела на плечо) и берёт null из виртуального вызова. Аварийный сейв: Child Thief (Shinobi Thieves, раса
-1535099-ChildrenOfKenshi) несёт Beansprout (Dark Hive); в квиксейве за 20 с до этого — нет. WorkForCats, RentTower и
-SquadAutonomy в стеке — сквозные хуки обновления. Причина до конца не доказана: подъём тела ребёнком (CK меняет расу
-setRace на лету). Данных-рычага нет; сторонний мод не правится. Если вылет повторится на подъёме — разбирать CK.
-Починено данными (fix.asset_fix, инвариант в verify_all: путь mesh у MAP_FEATURES и RACE в игре должен существовать):
-Fractal_Distiller_Feature → Tarsand_Fractal_Distiller01_Tower.mesh (ошибка mesh за 1 с до вылета), AshDomeComplex →
-AshDome-RUIN-WallS-EXT01.mesh, 4 дубля «Greenlander Child» → меши ChildrenOfKenshi, Behemoth Arm female → свой male.
-KMM_Vram: копии из character/animal не побеждали (группа ресурсов Characters ищется раньше General): копия кладётся в
-папку той же группы (character/textures, particles/textures). +25 текстур из лога 19.11 (Machinists 123/123 n,
-RadiantWindmill и др.): 286 копий, ~−2217 МБ.
-
-## Шрифт и иконки (установлено 19.11 13:00; default_icon в сессии 19.11: 11 против 209)
-fix.font_fold: видимые тексты сведены к кодам шрифта 32–126, 8127–8217 (160 записей); буква вне шрифта роняет сборку.
-Иконки, которых нет ни в одном моде, — icon_fix.rescue (map, имя + .png, default_icon2.png).
+## Волна 3 — runtime_off (установлено 19.11 15:06)
+runtime_off: nemesis, outlaws, recruitrace, elite, traces, siege, relicrace, stock, conductor, deeds. Закрыто:
+тики под KMM_Gov; хук ударов и событие разрушения у дирижёра; сохранение и загрузка состояния дирижёра (в сейве остаётся,
+не читается и не пишется); Siege и RelicRace — свои заслонки; Deeds без потребителя (шина дирижёра). Цены — ванильные
+(FixShoppingWages, shoppingecon). Tempo: голод, кормёжка, смерть от голода, касса, полки и караваны рабов выключены;
+усталость и шаг NPC в городе остаются.
+Diplo на ванильных отношениях: решение по FactionRelations (только чтение) и данным фракции (сила, соседи); исход меняет
+отношения эффектом реплики DA_AFFECT_RELATIONS (22 реплики). Закрыто: присяга, покорность, дань вассалитета, разрыв
+(5 реплик сняты с родителей), письма, сверка договоров, измена, разговор-угроза соперника, амнистия поединка,
+коды мира голод/изобилие/осада/беспорядки/прозвище/соперник. Поединок — лидерам отрядов-искателей (данные).
 
 ## Признаки для проверки (следующая сессия)
 | что | признак |
 |---|---|
-| Волна 1 удалена | KenshiLua.log без «KMM_Fates/Herds/Veterans/Rumors/kmm_town/kmm_ore»; health без ошибок KMM |
-| Волна 2 runtime_off | probe.log: mod_Nemesis/Outlaws/RecruitRace off (статус off, не fail); логи этих модулей не растут |
-| Охоты и месть | «KMM hunt» / «KMM revenge» кампания в сейве после встречи с бандой |
-| Элита | отряд «KMM Elite …» в мире только при вражде игрока с HN/UC |
-| Состояние мира | KenshiLua.log «world state loaded via …»; «deserialize failed» — только если не сработали и запасные файлы |
-| Видеопамять | kenshi.log: Whipbot_NRM, Sailback_DIF, 123.dds грузятся ≤2048; нет nvlddmkm 153 и DEVICE_HUNG |
-| Вылет 13:26 | kenshi_info: нет «Loaded mesh doesn't exist»; crash.txt без +0x35892F |
+| Волна 3 | KenshiLua.log без RELSYNC, CORESYNC, «state saved», TGM, trace; probe.log: Conductor/Traces/Siege/RelicRace/Stock/Deeds — off |
+| Gov | debug.log: рамка кадра KMM_Gov ниже прошлой сессии |
+| Diplo | debug.log «decision … [rel…]», «DIPLO_WORLD town=… owner=…»; Envoy's Seal у первого персонажа |
+| Дети | новых персонажей детских рас нет в сейве (kmod.py, CHARACTER_APPEARANCE race); 11 старых остаются |
+| Аптечки | у убитых стражников/патрулей HN/UC аптечка в инвентаре; патрульные сами делают first aid после драки |
+| Видеопамять | kenshi.log: Whipbot_NRM, Sailback_DIF, 123.dds ≤2048; нет nvlddmkm 153 и DEVICE_HUNG |
+| Вылет 13:26 | crash.txt без +0x35892F; нет «Loaded mesh doesn't exist» |
 
 ## Слои
 | слой | статус |
 |---|---|
 | Сборка, плагин, атмосфера, Formations, заслонка загрузки; волна 1 runtime_off; KMM_Vram (242 копии загружены 19.11) | подтверждено |
-| Волна 1 удаление, волна 2 runtime_off, элита данными | установлено 19.11, не проверено |
-| Deeds, Stock/цены, хроника, пленники, свидетели; Diplo, Self, Tempo, Siege, RelicRace | признаки 17.11 / установлено |
+| Волна 1 удаление, волна 2 runtime_off, элита данными, шрифт, asset_fix | установлено 19.11, не проверено |
+| Волна 3 runtime_off, Diplo на ваниль, дети, аптечки | установлено 19.11 15:06 |
 
 ## Открыто
-- Волна 3 (Diplo на ванильные отношения; runtime_off traces, siege, relicrace, stock, conductor) — подготовка без установки
-  (заслонки Siege/RelicRace/хуков дирижёра в git stash «wave3 gates»).
-- FallDamage (сторонний) пишет ~19 тыс. строк в RE_Kenshi_log.
+- Скрипты CK в workshop 3792417331/scripts/init: удалить вручную (копия в backup/).
+- «Курс 19.11: живой мир на ядре» (ARCH.md): волны А, Б и Р-мост — следующая установка.
+- Код выключенных модулей удаляется после сессии на волне 3 (порядок ARCH.md). FallDamage пишет ~19 тыс. строк в RE_Kenshi_log.

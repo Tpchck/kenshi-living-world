@@ -85,6 +85,7 @@ class Stream:
         self.name, self.mod, self.ctx = name, mod, ctx
         self.mb = kmod.ModBuilder(f"{mod}.mod", ctx.M, author="KMM", description=f"KMM stream: {name}")
         self.report = collections.Counter()
+        self.overrides = set()   # (sid, "r:<cat>><target>"): refs this stream removes on purpose over an earlier stream
 
     def new(self, *a, **k):
         return self.mb.new(*a, **k)
@@ -148,8 +149,9 @@ def run(write=(), install=False):
         print("маски тела Community Part Map → build/KMM_Fix:", mods_cfg.reassert(cfg_lines))
     ctx = Ctx()
     sch = fcsdef.load(KENSHI)
-    touched = collections.defaultdict(list)  # (sid, поле) -> [поток]; поле = «v:<значение>» или «r:<категория ссылок>»; только изменения существующих записей
+    touched = collections.defaultdict(list)  # (sid, поле) -> [поток]; поле = «v:<значение>» или «r:<категория>><цель>» (движок сводит ссылки по цели); только изменения существующих записей
     built = []
+    overrides = set()
     for name, mod in DATA_STREAMS:
         rp = os.path.join(ROOT, "rules", "streams", f"{name}.json")
         if not os.path.exists(rp):
@@ -157,6 +159,7 @@ def run(write=(), install=False):
         rules = json.load(open(rp, encoding="utf-8"))
         s = Stream(name, mod, ctx)
         importlib.import_module(name).build(ctx, s, rules)
+        overrides |= s.overrides
         m = s.mb.build()
         if not m.items:
             continue
@@ -164,8 +167,9 @@ def run(write=(), install=False):
             if it.change != kmod.CHANGE_NEW:
                 for k in it.values:
                     touched[(it.sid, "v:" + k)].append(name)
-                for cat in it.refs:
-                    touched[(it.sid, "r:" + cat)].append(name)
+                for cat, rs in it.refs.items():   # the engine merges a ref list by target: one ref = one field
+                    for r in rs:
+                        touched[(it.sid, "r:" + cat + ">" + r.target)].append(name)
                 if it.change & kmod.CHANGE_RENAMED:
                     touched[(it.sid, "name")].append(name)
         # зависимости заголовка: моды, чьи записи меняем или на которые ссылаемся
@@ -200,7 +204,7 @@ def run(write=(), install=False):
     # --- проверки -------------------------------------------------------------------
     errors = []
     # правило (DECISIONS 2026-11-11): конфликт = два потока меняют ОДНО ПОЛЕ одной записи (разные поля — можно)
-    conflicts = {key: st for key, st in touched.items() if len(set(st)) > 1}
+    conflicts = {key: st for key, st in touched.items() if len(set(st)) > 1 and key not in overrides}
     for (sid, field), st in sorted(conflicts.items()):
         errors.append(f"КОНФЛИКТ: {sid} «{ctx.M[sid].name if sid in ctx.M else '?'}» поле {field[2:] if field[1] == ':' else field} меняют потоки {sorted(set(st))}")
     # сейв: созданные записи установленных KMM_* сохраняют sid, тип и имя (tools/build/sid_lock.py)

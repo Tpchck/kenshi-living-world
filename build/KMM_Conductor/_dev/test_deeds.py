@@ -38,6 +38,7 @@ rt = open(r"C:\KenshiModMap\tools\test\test_runtime.py", encoding="utf-8").read(
 run(re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1).replace("TMPDIR", TMP), "stubs")
 run("math.randomseed(20261115)", "seed")
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
+run("KMM_Conductor.cfg().params.runtime_off = {}", "runtime_off cleared")   # modules under test run even when the build switches them off
 run(open(B + r"\KMM_Gov.lua", encoding="utf-8").read(), "KMM_Gov.lua")
 run(open(B + r"\KMM_Deeds.lua", encoding="utf-8").read(), "KMM_Deeds.lua")
 run(r'''

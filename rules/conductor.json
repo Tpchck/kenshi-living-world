@@ -1069,7 +1069,13 @@
    "nemesis": true,
    "outlaws": true,
    "recruitrace": true,
-   "elite": true
+   "elite": true,
+   "traces": true,
+   "siege": true,
+   "relicrace": true,
+   "stock": true,
+   "conductor": true,
+   "deeds": true
   }
  },
  "player_faction": "204-gamedata.base",

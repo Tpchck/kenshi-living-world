@@ -151,6 +151,7 @@ for p in SCRIPTS:
 # мир у игрока: игрок рядом с центром первой фракции с отрядами-следами
 run(r'''
 local C = KMM_Conductor
+C.cfg().params.runtime_off = {}; if KMM_Gov then KMM_Gov._off = nil end   -- modules under test run even when the build switches them off (rules/features.json)
 C.reset()
 local S = C.state()
 local tr = C.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json")
@@ -175,6 +176,7 @@ def ticks(n, dt=1.0, dday=0.02):
 ticks(600, 1.0, 0.01)
 run(r'''
 local C = KMM_Conductor
+C.cfg().params.runtime_off = {}; if KMM_Gov then KMM_Gov._off = nil end   -- modules under test run even when the build switches them off (rules/features.json)
 local S = C.state()
 -- форсируем события рядом с игроком: захват, рейд, голод (дирижёр сам их порождает тоже)
 local fid = PICK

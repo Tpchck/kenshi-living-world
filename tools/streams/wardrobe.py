@@ -1332,3 +1332,5 @@ def build(ctx, s, rules):
     json.dump({"_doc": "WARDROBE: пулы фракций по тирам (своё+торговля), для будущего переключения дирижёром по богатству", "factions": tiers_data},
               open(r"C:\KenshiModMap\data\wardrobe_tiers.json", "w", encoding="utf-8"), ensure_ascii=False)
     s.report["factions_with_tiers"] = len(tiers_data)
+    import medkits
+    medkits.apply(ctx, s, rules)   # playtest 19.11: kits and first aid for patrols and guards of the big factions

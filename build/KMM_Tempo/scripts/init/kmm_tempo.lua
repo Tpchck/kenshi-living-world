@@ -30,19 +30,20 @@ local CFG = {
   log_day_summary = true,
   -- HUNGER (NPC): живой голод через ваниль. Поле MedicalSystem.hunger/fed читается и пишется; шкала: hunger_dir=-1 значит «hunger падает, когда голоден», 0..hunger_full.
   -- Направление шкалы справка не указывает: первые hunger_probe_log замеров пишутся в tempo.log (HUNGER probe), при выходе за 0..1.5*full модуль выключается сам.
-  npc_hunger = true, npc_feed = true, slave_hunger = true, protect_unique = true, npc_starve = true,
+  -- 19.11 (docs/core/ARCH.md, волна 3): голод городов, касса и полки — своя формула богатства города, выключены; усталость и шаг остаются
+  npc_hunger = false, npc_feed = false, slave_hunger = false, protect_unique = true, npc_starve = false,
   hunger_dir = -1, cal_hours = 1, soft_floor = 0.5, hunger_full = 300, starve_hours = 72, vanilla_drain_ok = 0.25,   -- starve_hours = 3 x CONSTANTS.starvation time (FCS: 24 ч на 100 очков; «x3 — время до смерти»), т.е. родная скорость 100/24 в ч; сама константа недоступна из Lua. vanilla_drain_ok: ваниль тратит >= этой доли ожидаемого -> своего расхода нет
   hunger_seconds = 3.0, hunger_per_tick = 24, hunger_min_dt = 0.25, hunger_max_dt = 6.0, hunger_probe_log = 5,
   eat_below = 0.35, meal_restore = 0.45, meal_units = 1,   -- ест, если fed < eat_below*full; порция возвращает meal_restore*full, на складе города -meal_units
   wild_floor = 0.12,                                       -- вне города и не раб: падает до «голоден», не ниже (смерти нет)
   slave_floor = 0.18, slave_ration_units = 0.5,             -- хозяин кормит минимально: «голоден, но жив»
-  slave_caravan = true, slave_loss_days = 3, slave_loss_min = 3, slave_caravan_cd_days = 5, slave_demand_days = 4,   -- убыль рабов фракции-хозяина >= min за days суток -> событие slave_caravan + метка спроса (T.slave_demand), кулдаун cd суток
+  slave_caravan = false, slave_loss_days = 3, slave_loss_min = 3, slave_caravan_cd_days = 5, slave_demand_days = 4,   -- убыль рабов фракции-хозяина >= min за days суток -> событие slave_caravan + метка спроса (T.slave_demand), кулдаун cd суток
   starve_grace_h = 6, kill_method = "blood",                -- «blood»: кровь ниже pointOfNoReturn (ваниль-смерть от кровопотери); «declare»: Character:declareDead()
   death_cap_town = 2, death_cap_day = 6,                    -- смертей от голода на город / всего в игровые сутки
   prot_min = 0.25, prot_meal = 0.8, prot_trigger = 0.5,     -- уникальные/торговцы: не ниже prot_min; раз в сутки паёк до prot_meal
   supply_min = 2, supply_max = 4,                           -- порций еды в инвентаре уникального (раз в сутки)
   -- КАССА (R3): касса торговца = богатство города (ванильные деньги отряда, Ownerships:getMoney/setMoney). Заменяет прежнюю подкачку money_min.
-  till = true, till_seconds = 4.0, till_per_tick = 12,
+  till = false, till_seconds = 4.0, till_per_tick = 12,
   till_base = { city = 8000, town = 4000 }, till_base_cap = 2.5,   -- база кассы: по виду города, но не ниже/выше этого от кассы торговца при первой встрече (? ваниль-касса обычно 2-10 тыс.)
   till_rate = 0.35, till_down_rate = 0.2,                   -- доля разрыва до цели за игровые сутки: вверх (подвоз денег) / вниз (налоги, расходы города)
   till_visit_days = 1, till_max_gap = 5,                    -- первая встреча в сессии = визит игрока: шаг за till_visit_days суток; догон за пропуск не больше till_max_gap суток
@@ -51,7 +52,7 @@ local CFG = {
   till_poor = 0.35, till_probe_log = 3,                     -- касса ниже till_poor*базы -> маркер TILL poor; первые N значений процветания фракции -> TILL probe
   till_goods = { "lux", "metal", "weapons", "armor", "med", "drugs" },   -- товарные полки KMM_Stock: избыток = торговый город богаче
   -- ПОЛКИ (U4): темп пополнения лавки торговца-жителя = богатство города w (как у кассы); двигаем только ванильную метку Platoon.traderInventoryRefreshTime.
-  restock = true, restock_seconds = 5.0, restock_per_tick = 12,
+  restock = false, restock_seconds = 5.0, restock_per_tick = 12,
   restock_period_h = 16,                                    -- vendors refresh time торговцев (economy.json vendor_turnover: 24 -> 16 ч); из Lua шаблон не читаем
   restock_m_min = 0.25, restock_m_max = 1.5, restock_dead = 0.1,   -- темп: 0.25 = вчетверо реже (~64 ч), 1.5 = в полтора раза чаще (~11 ч); |m-1| < dead -> ваниль
   restock_smooth = 0.5, restock_min_shift_h = 1.0,          -- доля шага темпа города к цели за сутки; сдвиг мельче часа не пишем

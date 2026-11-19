@@ -270,6 +270,7 @@ function getGameWorld() local g = gw0(); local f = g.getCharacterUpdateList; if 
 
 SELF_SETUP = r'''
 local C = KMM_Conductor
+C.cfg().params.runtime_off = {}; if KMM_Gov then KMM_Gov._off = nil end   -- modules under test run even when the build switches them off (rules/features.json)
 local P = C.cfg().params
 C._set("tick_days", 1e9); C._set("first_event_after_days", 1e9)
 C.reset()
@@ -325,6 +326,7 @@ local d = {}; for k in pairs(KMM_Self.disabled()) do d[#d + 1] = k end; DIS = ta
 
 COND_SETUP = r'''
 local C = KMM_Conductor
+C.cfg().params.runtime_off = {}; if KMM_Gov then KMM_Gov._off = nil end   -- modules under test run even when the build switches them off (rules/features.json)
 local P = C.cfg().params
 C._set("tick_days", 1e9); C._set("first_event_after_days", 1e9)
 C.reset()

@@ -678,7 +678,7 @@ M.run = function()
 end
 
 local function guarded(nm, fn) return function(...) local ok, e = pcall(fn, ...); if not ok then log(nm .. " " .. why_p(down(M, "off", "KMM_RelicRace.module", e)) .. ": " .. tostring(e)) end end end
-if Events and Events.on then Events.on("GameWorld::charsUpdate", guarded("tick", function() local GVm = rawget(_G, "KMM_Gov"); if GVm and GVm.busy and GVm.busy() then return end if GVm and GVm.mark then GVm.mark("relicrace") end M.run(); if GVm and GVm.mark then GVm.mark("-") end end)) end
+if Events and Events.on then Events.on("GameWorld::charsUpdate", guarded("tick", function() local GVm = rawget(_G, "KMM_Gov"); if GVm and GVm.busy and GVm.busy() then return end if GVm and GVm.off and GVm.off("relicrace") then return end if GVm and GVm.mark then GVm.mark("relicrace") end M.run(); if GVm and GVm.mark then GVm.mark("-") end end)) end
 KMM_RelicRace = M
 
 -- PUBLISH (2026-11-16): KenshiLua runs each init script in its own sandbox; a plain global stays inside it.

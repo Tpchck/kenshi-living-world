@@ -592,6 +592,7 @@ function KC.PST.adopt_last(day)
   KC.log(string.format("world state loaded via last-file (fingerprint %d names): %d events, %d treaties", #fp, #KC.S.events, KC.count(KC.S.treaties)))
 end
 function KC.PST.on_serialise(_, gameData)
+  local GVs = rawget(_G, "KMM_Gov"); if GVs and GVs.off and GVs.off("conductor") then return end   -- волна 3: модель выключена, сейв её не пишет
   if not KC.S then return end
   local fp = KC.PST.fp(); if #fp > 0 then KC.S.fp = fp end
   local tok = string.format("%x-%x", os.time(), math.random(0, 0x3fffffff))
@@ -619,6 +620,7 @@ function KC.PST.on_serialise(_, gameData)
 end
 function KC.PST.on_load(_, gameData)
   pcall(function() local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.quiet then GVb.quiet("save loaded") end end)   -- LOAD GATE
+  local GVl = rawget(_G, "KMM_Gov"); if GVl and GVl.off and GVl.off("conductor") then return end   -- волна 3: состояние в сейве остаётся и не читается
   local v, how
   local sp, I, pwhy = KC.PST.parts_get(gameData)
   KC.PST.want_tok = I and I.tok ~= "" and I.tok or nil

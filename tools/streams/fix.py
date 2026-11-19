@@ -281,8 +281,121 @@ def build(ctx, s, rules):
     elite_trophy.apply(ctx, s, off_shelf)   # rules/elite_trophy.json, off by default; must stay the last step (new records at the end)
     import synergy
     synergy.apply(ctx, s)   # rules/synergy.json; after elite_trophy so every other stream's output is visible; new records go after all existing ones
+    child_unlink(ctx, s, rules)   # refs only (no new records); after every step that adds squads or characters
     asset_fix(ctx, s, rules)   # values only (no new records)
     font_fold(ctx, s, rules)   # last: sees every text written above, changes values only (no new records)
+
+
+def child_unlink(ctx, s, rules):
+    """Playtest 19.11: no children in the game. The child race records stay (children already in the save load by
+    them); every spawn path loses them: child races leave the race lists that make characters (CHARACTER race,
+    FACTION races, RACE_GROUP races, squad race override, start force race) and lose playable; characters of child
+    races only leave squads, unique replacement spawns and every other non-condition list; squads left with no
+    member leave towns, bars, biomes, housemates and starts. Dialogue and world-state conditions that name a child
+    are kept (they test, not spawn). CK's init scripts (race change at runtime) are counted in the report while
+    they stay in the workshop folder (copies in backup/). Any spawn-path ref to a child left over fails the build."""
+    import re
+    import kmod
+    CU = rules.get("child_unlink") or {}
+    if not CU.get("enabled"):
+        return
+    M = ctx.M
+    rx = re.compile(CU["race_rx"], re.I)
+    keep = set(CU.get("race_keep") or [])
+    kid = {r.sid for r in ctx.all("RACE") if (rx.search(r.name or "") or any(r.sid.endswith(x) for x in CU.get("race_sid_suffix", [])))
+           and r.sid not in keep}
+    race_cats = CU["race_cats"]
+    cond_types = set(CU["condition_types"])
+    members = CU["squad_members"]
+
+    def eff(it):   # refs of a record with this stream's own earlier changes
+        own = s.mb.items.get(it.sid)
+        if own is None or own is it:
+            return it.refs
+        return own.refs if own.change == kmod.CHANGE_NEW else it.refs
+
+    for sid in sorted(kid):
+        if M[sid].values.get("playable") and s.change(sid, values={"playable": False}) is not None:
+            s.report["child_race_unplayable"] += 1
+    items = list(M.values()) + [i for i in s.mb.items.values() if i.change == kmod.CHANGE_NEW and i.sid not in M]
+    items.sort(key=lambda i: i.sid)
+    items = [i for i in items if ctx.in_game(i.sid)]
+    gone = {}   # sid -> {cat: [targets]} removed by this step
+
+    def drop(it, cat, targets):
+        targets = sorted(set(targets))
+        if not targets:
+            return
+        if it.change == kmod.CHANGE_NEW and s.mb.items.get(it.sid) is it:
+            it.refs[cat] = [r for r in it.refs.get(cat, []) if r.target not in targets]
+        elif s.change(it.sid, del_refs={cat: targets}) is None:
+            return
+        else:
+            s.overrides.update((it.sid, "r:%s>%s" % (cat, t)) for t in targets)   # removal wins over earlier reweighting
+        gone.setdefault(it.sid, {}).setdefault(cat, set()).update(targets)
+
+    pure = set()
+    for it in items:
+        for cat in race_cats.get(it.type_name, []):
+            rs = [r.target for r in eff(it).get(cat, [])]
+            hit = [t for t in rs if t in kid]
+            if not hit:
+                continue
+            if len(hit) == len(rs):
+                if it.type_name == "CHARACTER":
+                    pure.add(it.sid)
+                    continue
+                if it.type_name == "RACE_GROUP":
+                    raise RuntimeError("child_unlink: race group %s «%s» has child races only" % (it.sid, it.name))
+            drop(it, cat, hit)
+            s.report["child_race_refs"] += len(hit)
+    for it in items:
+        if it.type_name in cond_types or it.sid in pure:
+            continue
+        for cat, rs in eff(it).items():
+            hit = [r.target for r in rs if r.target in pure]
+            if hit:
+                drop(it, cat, hit)
+                s.report["child_char_refs"] += len(hit)
+    empty = set()
+    for it in items:
+        if it.type_name != "SQUAD_TEMPLATE":
+            continue
+        mem = [r.target for c in members for r in eff(it).get(c, [])]
+        if mem and all(t in pure for t in mem):
+            empty.add(it.sid)
+    for it in items:
+        if it.type_name in cond_types:
+            continue
+        for cat, rs in eff(it).items():
+            hit = [r.target for r in rs if r.target in empty]
+            if hit:
+                drop(it, cat, hit)
+                s.report["child_squad_refs"] += len(hit)
+    s.report["child_races"] = len(kid)
+    s.report["child_characters"] = len(pure)
+    s.report["child_squads"] = len(empty)
+    # guard: no spawn path still names a child race, a child character or an emptied squad
+    left = []
+    for it in items:
+        if it.type_name in cond_types:
+            continue
+        for cat, rs in eff(it).items():
+            dropped = gone.get(it.sid, {}).get(cat, set())
+            for r in rs:
+                t = r.target
+                if t in dropped:
+                    continue
+                if (t in pure and it.sid not in pure) or t in empty or (t in kid and cat in race_cats.get(it.type_name, []) and it.sid not in pure):
+                    left.append("%s %s %s -> %s" % (it.type_name, it.sid, cat, t))
+    import icon_fix
+    init = os.path.join(icon_fix.WORKSHOP, CU["ck_workshop_id"], "scripts", "init")
+    back = [f for f in (os.listdir(init) if os.path.isdir(init) else []) if f.lower().endswith(".lua")]
+    s.report["ck_init_scripts_left"] = len(back)   # copies in backup/; removal from the workshop folder is a manual step
+    if back:
+        print("child_unlink: Children of Kenshi init scripts still load from %s: %s" % (init, ", ".join(sorted(back))))
+    if left:
+        raise RuntimeError("child_unlink: %d spawn paths still lead to children: %s" % (len(left), "; ".join(left[:8])))
 
 
 _ASSETS = None
