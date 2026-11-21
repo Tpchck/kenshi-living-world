@@ -39,13 +39,13 @@ BUD = json.load(open(os.path.join(ROOT, "rules", "budget.json"), encoding="utf-8
 lo, van, base, wh = _ctx.load()
 M = {}
 for _, m, _ in van + base + wh:
-    kmod.apply(M, m)
+    kmod.apply(M, m, removed=False)   # the flag stays a value: the camps must carry REMOVED
 src = open(os.path.join(ROOT, "tools", "build", "kmm_build.py"), encoding="utf-8").read()
 streams = [m for _, m in eval(src.split("DATA_STREAMS = ", 1)[1].split("\n", 1)[0])] + ["KMM_Cleanup"]
 for mod in streams:
     p = os.path.join(ROOT, "build", mod, mod + ".mod")
     if os.path.exists(p):
-        kmod.apply(M, kmod.read(p))
+        kmod.apply(M, kmod.read(p), removed=False)
 DEL = kmod.DELETED_REF
 live = lambda r: (r.v0, r.v1, r.v2) != DEL and r.v0 > 0  # noqa: E731
 fac_by = {}

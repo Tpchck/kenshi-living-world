@@ -5,31 +5,29 @@ KMM_Native 2.6.0. Сессий плейтеста после 996e688 (19.11 20:0
 Курс: docs/core/ARCH.md («Внешние оверхолы мира — разбор 21.11»).
 
 ## Дети сняты полностью (плейтест 21.11): Children of Kenshi (3792417331) вне mods.cfg
-Закрытые пути (п.11):
-- записи мода, диалоги, 281 AI_TASK, правки отрядов, биомов и фракций, 2 старта, рекруты CK (Slaver Rookie в отрядах
-  работорговцев): мод снят через rules/excluded_mods.json; CBT Hair Fix+Children of Kenshi (правил только 2 расы CK)
-  снят и ушёл из KMM_Merged;
-- скрипты GrowthManager, CKRace*, CK_Config: KenshiLua грузит скрипты только активных модов (19.11 Bloodlines снят, ни
-  одного его скрипта в KenshiLua.log);
-- спавн: race_unlink (группа children, 30 рас) остаётся; сборка падает, если он выключен;
-- ссылки KMM: CK стоит в обзоре потоков на прежнем месте (excluded_mods view_only), sid KMM не сдвинуты; при записи
-  вырезаны ссылки на записи CK и правки их (KMM_Fix 147/19, Traces 12, Relics 18/2, Atlas 7/1, Wardrobe 27, Economy 33…);
-- меши: asset_fix для 1535099-Children, 15580242 Rideable Bull Race, 1535357 GenMod, 11 Kenshi Bloodlines — взрослые
-  human_male/human_female; юбка Mutilator (5008018) без overlap mesh из папки CK; сборка падает на пути ./mods/ChildrenOfKenshi;
-- расы других модов: 5 детских рас с sid CK создаёт Animation - Collection Pack (живые, вне спавна по race_unlink).
-Сейв (tools/streams/ck_off.py, fix.json ck_off): Horus mian и quicksave 19.11 держат 9 фракций CK (The Hollow Feast,
-Orphans и 7 квестовых) и шаблон Slaver Rookie (взрослый Greenlander, живой NPC в Slave Traders_25) — заглушки NEW в
-KMM_Fix с тем же sid. Детей в кампании 0 (ни одна из 30 детских рас не встречается). В тестовых и автосейвах 15–17.11
-есть Greenlander Child, Scorchlander Child, Shek Child (CK): 3 расы переназначены на взрослые ванильные (Greenlander,
-Scorchlander, Shek: меши, скелет, анимации), без playable. Охота synergy на The Hollow Feast спит (sid те же, без отрядов).
+Закрыто: записи, диалоги, 281 AI_TASK, правки отрядов/биомов/фракций, старты, рекруты (excluded_mods); скрипты
+GrowthManager, CKRace*, CK_Config (KenshiLua грузит только активные моды); CBT Hair Fix+CK снят; спавн — race_unlink
+children (30 рас, без него сборка падает); ссылки KMM на CK вырезаются при записи (CK в обзоре потоков, view_only, sid
+KMM целы); меши — asset_fix 4 рас на взрослые human_*, юбка Mutilator без меша CK; путь ./mods/ChildrenOfKenshi роняет
+сборку. 5 детских рас с sid CK живут в Animation - Collection Pack (вне спавна). Сейв (tools/streams/ck_off.py): 9 фракций
+CK (The Hollow Feast, Orphans, 7 квестовых) и шаблон Slaver Rookie — заглушки в KMM_Fix с тем же sid; детей в кампании 0;
+Greenlander/Scorchlander/Shek Child (есть в старых сейвах) — данные взрослых ванильных рас. Охота на The Hollow Feast спит.
 
 ## Reactive World (34405c8, 16:02): RW, патчи FASTR (слит в KMM_Merged) и CATO, до KMM_*
 Поздний мир: потоки RW не видят. Kaizo снят с 27 городов RW (62 ссылки), 70 пар Elite отвязаны, UPK Blister Hill и Side
 Quest оставлены. Удаления RW: 13 применено, 5 восстановлено (4 гнезда Painted Tribe Camp, Cannibal scrawny в Dreg).
 94 города RW приняты; Distant Hive Village ванильный (16 отрядов Western Hive). 33 спорных инстанса зон — ранним правщикам.
 
-## Следующий коммит
-kmod.apply: REMOVED как удаление, пропуск по change & 1; фильтр merge_mods; сравнение выходов потоков до и после.
+## kmod: удаление REMOVED, пропуск по change & 1 (собрано, НЕ установлено: идёт сессия плейтеста)
+Флаг удаления в данных — "REMOVED": True (1921 запись); игра пропускает правку несуществующей записи с битом 1 в change
+(1, 3), change 0 и 2 создают. strict_check по 19.11 (backup/releases/20261119_200712_pre_install): 54 из 54 предупреждений.
+Обзор потоков держит REMOVED-записи (иначе сдвигаются sid KMM: Traces 336–345, Fix 710901–710902); при записи правки
+удалённых раньше в цепочке записей и ссылки на них вырезаются (kmm_build removed_cut), в игре они и так пустые:
+Wardrobe 273 записи, Traces 87 (+1 правка Astartes outpost), Elite 29, Fix 25 и 13 правок (The Desert, Money, Potatoes,
+Skeleton MkII… — 7 из них были в логе 19.11), Atlas 1. Находка: Wardrobe, Traces, Elite и Fix выдают NPC рюкзаки
+Old Traders (1017/1018/1019) и Potatoes (1960), а ванильный rebirth.mod их удаляет — NPC их не получают.
+merge_mods: моды с REMOVED не сливаются (удаление срабатывало на позиции KMM_Merged): вне слияния 10, среди них
+RemoveTestStart - LOWER, Strategic Ambiguity, More Respect for Healing; mods.cfg 674.
 
 ## Признаки для проверки (следующая сессия)
 | что | признак |
@@ -55,5 +53,5 @@ kmod.apply: REMOVED как удаление, пропуск по change & 1; ф�
 | Иконки ITEM по классу; Reactive World | установлено 21.11 12:54; 16:02 |
 | Дети сняты вместе с Children of Kenshi | установлено 21.11 16:32 |
 
-В очереди: исправление kmod, затем слой модулей (docs/core/MODULES.md). Ждёт сигнала: удаление кода волны 2.
+В очереди: установка kmod после разбора сессии, затем слой модулей (docs/core/MODULES.md). Ждёт сигнала: удаление кода волны 2.
 Открыто: NORMAL.dds «Unsupported FourCC» — сторонний workshop 2810262017. FallDamage ~19 тыс. строк в RE_Kenshi_log.

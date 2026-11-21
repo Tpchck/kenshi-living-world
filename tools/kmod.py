@@ -359,22 +359,32 @@ def _copy(it: Item) -> Item:
                 [Instance(i.id, i.target, i.pos, i.rot, list(i.states)) for i in it.instances])
 
 
-def apply(merged: dict, mod: ModFile, strict: bool = False) -> list:
+REMOVED_DELETES = True   # семантика игры; обзор потоков сборки (tools/build/kmm_build.py Ctx) ставит False
+
+
+def apply(merged: dict, mod: ModFile, strict: bool = False, removed: bool | None = None) -> list:
     """Накладывает мод на словарь sid->Item.
 
-    strict=True — семантика игры (проверено по kenshi_info.log 2026-11-11): изменение (change != NEW) записи,
-    которой нет, игра пропускает с предупреждением «Item X modified by M does not exist». Для core-файлов
+    Удаление записи: флаг "REMOVED": True (так его пишут моды и FCS, 1921 запись в 740 файлах) или "DELETED": True
+    (ModBuilder.delete). Запись с REMOVED уходит из мира; правка её позже — как правка несуществующей.
+    removed=False (по умолчанию REMOVED_DELETES): REMOVED остаётся обычным значением — так видят мир потоки сборки,
+    чтобы их последовательные sid не сдвигались (что игра удаляет, вырезает при записи kmm_build.ghost_filter).
+    strict=True — семантика игры (kenshi_info.log 2026-11-19: прогноз совпал на 54 из 54): изменение записи, которой нет,
+    с битом 1 в change (1 CHANGED, 3 CHANGED|RENAMED) игра пропускает с предупреждением «Item X modified by M does not
+    exist»; change 0 и 2 запись создают. Для core-файлов
     (gamedata.base/Newwworld/Dialogue/rebirth) strict не используем: там все записи помечены как изменённые.
     Возвращает список пропущенных sid.
     """
     skipped = []
     for it in mod.items:
         cur = merged.get(it.sid)
-        if it.values.get("DELETED") is True:
+        if it.values.get("DELETED") is True or (it.values.get("REMOVED") is True and (REMOVED_DELETES if removed is None else removed)):
+            if cur is None and strict and it.change & CHANGE_CHANGED:
+                skipped.append(it.sid)
             merged.pop(it.sid, None)
             continue
         if cur is None:
-            if strict and it.change != CHANGE_NEW:
+            if strict and it.change & CHANGE_CHANGED:
                 skipped.append(it.sid)
                 continue
             merged[it.sid] = _copy(it)
@@ -438,7 +448,7 @@ class ModBuilder:
         if base is None or d.change == CHANGE_NEW:
             return d
         merged = {sid: _copy(base)}
-        apply(merged, ModFile(items=[d]))
+        apply(merged, ModFile(items=[d]), removed=False)   # a pending REMOVED stays a value of the resolved record
         return merged.get(sid)
 
     def new(self, tname: str, name: str, values=None, refs=None, template: str | None = None,

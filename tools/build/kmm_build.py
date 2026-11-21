@@ -38,6 +38,10 @@ f32 = lambda v: struct.unpack("<f", struct.pack("<f", v))[0]  # noqa: E731
 
 class Ctx:
     def __init__(self):
+        # The streams' view keeps records flagged REMOVED (kmod.REMOVED_DELETES = False): sequential KMM sids keep their
+        # meaning for the running save. What the game removes is tracked in self.removed; removed_cut drops written edits
+        # of such records and refs to them (both do nothing in game).
+        kmod.REMOVED_DELETES = False
         self.lo, self.van, self.base, self.wh = _ctx.load()
         # Late world mods (rules/late_world.json: Reactive World and its patches) load after every stream input in game, but
         # stay out of the streams' view: KMM records keep their sid and meaning for the running save (new squads and towns of
@@ -80,6 +84,11 @@ class Ctx:
                       if not it.change & 1} - made - self.ghost_keep
         for sid in self.ghost_keep:   # stubs live in KMM_Fix (loads last): a ref to them needs no header dependency
             self.origin.pop(sid, None)
+        self.removed = set()
+        for n, m, _ in self.layers:
+            if m is not None and n not in self.ghost_mods:
+                track_removed(self.removed, m.items)
+        self.removed_found = collections.defaultdict(list)   # mod -> samples of cut edits and refs (report)
         self.rejected = set(json.load(open(os.path.join(ROOT, "rules", "game_rejected_sids.json"), encoding="utf-8"))["sids"])
         ws = json.load(open(os.path.join(ROOT, "rules", "world_seed.json"), encoding="utf-8"))
         import time
@@ -109,6 +118,39 @@ class Ctx:
 
     def all(self, tname):
         return [i for i in self.M.values() if i.type_name == tname and self.in_game(i.sid)]
+
+
+def track_removed(removed, items):
+    """Game semantics: REMOVED/DELETED takes a record out; only a creating record (change 0 or 2) brings the sid back."""
+    for it in items:
+        if it.values.get("REMOVED") is True or it.values.get("DELETED") is True:
+            removed.add(it.sid)
+        elif not it.change & 1:
+            removed.discard(it.sid)
+
+
+def removed_cut(ctx, mod, m, rep):
+    """Written output only: edits of records the game removed earlier in the chain and refs to them go (skipped in game,
+    «modified by … does not exist»; a ref to a removed record leads nowhere). Returns the uncut items for the view."""
+    view = [kmod._copy(it) for it in m.items]
+    out = []
+    for it in m.items:
+        if it.sid in ctx.removed and it.change != kmod.CHANGE_NEW:
+            rep["removed_edits_cut"] += 1
+            ctx.removed_found[mod].append(f"edit {it.sid} {it.name}")
+            continue
+        for cat in list(it.refs):
+            keep = [r for r in it.refs[cat] if r.target not in ctx.removed]
+            if len(keep) != len(it.refs[cat]):
+                rep["removed_refs_cut"] += len(it.refs[cat]) - len(keep)
+                ctx.removed_found[mod] += [f"ref {it.sid} {cat} -> {r.target}" for r in it.refs[cat] if r.target in ctx.removed]
+                if keep:
+                    it.refs[cat] = keep
+                else:
+                    del it.refs[cat]
+        out.append(it)
+    m.items = out
+    return view
 
 
 def ghost_filter(ctx, name, m, rep):
@@ -226,7 +268,10 @@ def run(write=(), install=False):
         held = ghost_filter(ctx, name, m, s.report)
         if held:
             kmod.apply(ctx.M, kmod.ModFile(items=held))
+        view = removed_cut(ctx, mod, m, s.report)
+        track_removed(ctx.removed, view)
         if not m.items:
+            kmod.apply(ctx.M, kmod.ModFile(items=view))
             continue
         for it in m.items:
             if it.change != kmod.CHANGE_NEW:
@@ -253,7 +298,7 @@ def run(write=(), install=False):
         for it in m.items:
             if it.sid in ctx.M:
                 pre |= set(fcsdef.validate(ctx.M[it.sid], sch, resolve=ctx.M.get)[0])
-        kmod.apply(ctx.M, m)
+        kmod.apply(ctx.M, kmod.ModFile(items=view))   # the view keeps what removed_cut dropped from the written file
         for sid, nm in ctx.view_names.items():   # the late name a stream wrote back stays out of the view (see Ctx)
             if sid in ctx.M:
                 ctx.M[sid].name = nm
@@ -262,6 +307,8 @@ def run(write=(), install=False):
         ctx._reindex()
         built.append((name, mod, m, s.report, pre))
 
+    for mod, xs in sorted(ctx.removed_found.items()):
+        print(f"НАХОДКА: {mod}: {len(xs)} правок и ссылок на записи, удалённые раньше в цепочке (вырезаны): {xs[:4]}")
     # верхний ярус по итоговым тирам сборки -> build/elite_trophy_top.json -> таблица рантайма Stock без T5/RELIC
     if "all" in write or "stock" in write:
         sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
@@ -306,10 +353,18 @@ def run(write=(), install=False):
         assert kmod.write(back) == data, f"{mod}: round-trip"
         ours = []
         warns = 0
+        gone = []   # edits of records the game removes by then (REMOVED/DELETED earlier in the chain): skipped in game
         for it in back.items:
+            if it.sid not in ctx.M:
+                if not (it.values.get("REMOVED") is True or it.values.get("DELETED") is True):
+                    gone.append(it.sid)
+                continue
             e, w = fcsdef.validate(ctx.M[it.sid], sch, resolve=ctx.M.get)
             ours += [x for x in e if x not in pre]
             warns += len(w)
+        if gone:
+            rep["edits_of_removed_records"] = len(gone)
+            print(f"НАХОДКА: {mod} правит {len(gone)} записей, удалённых раньше в цепочке (игра пропустит): {sorted(gone)[:6]}")
         missing = [(it.sid, c, r.target) for it in back.items for c, rs in it.refs.items() for r in rs
                    if (r.v0, r.v1, r.v2) != kmod.DELETED_REF and r.target not in ctx.M]
         rej = [it.sid for it in back.items if it.sid in ctx.rejected]

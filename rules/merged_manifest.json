@@ -1,18 +1,18 @@
 {
  "_doc": "Манифест KMM_Merged (tools/build/merge_mods.py). md5 исходников: при расхождении генератор возвращает мод в mods.cfg и предупреждает.",
- "built": "2026-11-21 16:31:23",
+ "built": "2026-11-21 16:42:29",
  "mode": "last",
  "slot": "FASTR Reactive World.mod",
  "insert_after": "Reactive World.mod",
  "insert_before": "CATO Reactive World.mod",
  "merged_file": "build/KMM_Merged/KMM_Merged.mod",
- "merged_md5": "0c6b95d696588750ac20efc9fc7cb8d8",
- "merged_records": 3271,
- "source_records": 3354,
+ "merged_md5": "2b4aee7acd8ce301ec71907699d2168d",
+ "merged_records": 2491,
+ "source_records": 2572,
  "verify": {
-  "sids": 3271,
-  "fields_compared": 91188,
-  "source_field_writes": 11972,
+  "sids": 2491,
+  "fields_compared": 88176,
+  "source_field_writes": 10180,
   "diffs": 0
  },
  "sources": [
@@ -65,12 +65,6 @@
    "records": 24
   },
   {
-   "name": "Heavy weapon combat stance [MCS patch].mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2374039537/Heavy weapon combat stance [MCS patch].mod",
-   "md5": "0ec94d096dbf1c83c413a19ee5273504",
-   "records": 1
-  },
-  {
    "name": "Faster Stand-Up Animation.mod",
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/1391766984/Faster Stand-Up Animation.mod",
    "md5": "5d038f875f05092d577d3dece73b57d6",
@@ -113,12 +107,6 @@
    "records": 44
   },
   {
-   "name": "Goat is strong animal PATCH.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3814146656/Goat is strong animal PATCH.mod",
-   "md5": "c01fc4f5a7afe7b9643db8a7b639a181",
-   "records": 8
-  },
-  {
    "name": "Oni-Nerf.mod",
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/1910723550/Oni-Nerf.mod",
    "md5": "dcb7877fff8cc85dd041d0130621eb81",
@@ -129,12 +117,6 @@
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2701536008/Wander Set Seed.mod",
    "md5": "acb0628f34e42a7bbd246a1f7e6593ad",
    "records": 30
-  },
-  {
-   "name": "RecruitPrisoners_StarvingBanditPatch.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3630827922/RecruitPrisoners_StarvingBanditPatch.mod",
-   "md5": "8aca5366d301932b496e921c73c9f24b",
-   "records": 8
   },
   {
    "name": "No_generic_recruits_now_unique.mod",
@@ -239,28 +221,10 @@
    "records": 233
   },
   {
-   "name": "Strategic Ambiguity.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2894978661/Strategic Ambiguity.mod",
-   "md5": "11f9322c5bc309e2763b9a6ec13a7e9e",
-   "records": 254
-  },
-  {
-   "name": "More Respect for Healing.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/1540237333/More Respect for Healing.mod",
-   "md5": "8060ac7f2d816db26bc7750da12ab5b9",
-   "records": 170
-  },
-  {
    "name": "Idle Farmers.mod",
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/1393228841/Idle Farmers.mod",
    "md5": "125dc3c5007c4b5a503431246a59fb35",
    "records": 2
-  },
-  {
-   "name": "ExSlaverPlus.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3006827384/ExSlaverPlus.mod",
-   "md5": "97f76e0d11009ead085a28bdf76867ce",
-   "records": 110
   },
   {
    "name": "Sensible Slavers.mod",
@@ -341,12 +305,6 @@
    "records": 28
   },
   {
-   "name": "2PN8BuildingsCategoryMedical.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3586806232/2PN8BuildingsCategoryMedical.mod",
-   "md5": "0deb781f187a0362f2fd5b0649016d50",
-   "records": 29
-  },
-  {
    "name": "Snowii's Weaponsmith Clutter Reduction.mod",
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2164425925/Snowii's Weaponsmith Clutter Reduction.mod",
    "md5": "630a68fcd57779a8f8c05e4c374192f2",
@@ -375,18 +333,6 @@
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2164081763/HarderPrisonerLocks.mod",
    "md5": "8ca00af26803337a31b6e1c0b37bf809",
    "records": 5
-  },
-  {
-   "name": "TradeWithThieves.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/1677155066/TradeWithThieves.mod",
-   "md5": "29df4f12799af75fb0fd4cb047599fd3",
-   "records": 77
-  },
-  {
-   "name": "Trade While Disguised.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3632920670/Trade While Disguised.mod",
-   "md5": "ba26459ae214ea6f5c8de07828072101",
-   "records": 79
   },
   {
    "name": "HiveTradePermit.mod",
@@ -429,12 +375,6 @@
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3549419288/Soulbody No Crater Terrain Edits.mod",
    "md5": "fac19519973b1acbcc4e4c5909562561",
    "records": 4
-  },
-  {
-   "name": "RemoveTestStart - LOWER.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3401610869/RemoveTestStart - LOWER.mod",
-   "md5": "16df90299cf8d28f6a43d651249056b7",
-   "records": 46
   },
   {
    "name": "wh40k_imperial_forces_EN.mod",

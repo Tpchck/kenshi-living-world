@@ -147,7 +147,7 @@ def candidates(layers, ex):
             why[n] = "на мод ссылаются"
         elif m.header.tail or m.header.delete_requests:
             why[n] = "нестандартный заголовок"
-        elif any(it.values.get("DELETED") is True for it in m.items):
+        elif any(it.values.get("DELETED") is True or it.values.get("REMOVED") is True for it in m.items):   # REMOVED: так моды удаляют записи
             why[n] = "удаление записей"
         else:
             bad = False
