@@ -242,23 +242,50 @@ def build(ctx, s, rules):
         newv, ist = icon_fix.run(pairs, r"C:\KenshiModMap\build\KMM_Fix\icons", IF.get("limit", 1024), IF.get("target", 512))
         for sid, v in newv.items():
             s.change(sid, values={"icon": v})
-        # icon file exists nowhere: empty icon -> the game renders it from the item's 3D model (as for vanilla items)
+        # 19.11 (MyGUI 106x 'default_icon.png' not found): a 2D ITEM with no icon has nothing to draw (vanilla ITEMs all
+        # carry one; ARMOUR/WEAPON are drawn from the model). An ITEM gets the vanilla icon of its class (item function:
+        # the most common ./data icon of vanilla ITEMs), else the fallback icon (rules icon_fix.fallback).
+        import collections as _col
+        out_icons = r"C:\KenshiModMap\build\KMM_Fix\icons"
+        fb = os.path.join(icon_fix.KENSHI, *IF.get("fallback", "data/items/icons/default_icon2.png").split("/"))
+        vsrc = ("gamedata.base", "rebirth.mod", "Newwworld.mod", "Dialogue.mod")
+        cls = _col.defaultdict(_col.Counter)
+        for it in ctx.all("ITEM"):
+            ic = (it.values.get("icon") or "").replace("/", "\\")
+            if it.sid.split("-", 1)[-1] in vsrc and ic.lower().startswith(".\\data\\") and icon_fix.exists(ic):
+                cls[it.values.get("item function")][ic] += 1
+        best = {f: sorted(c.items(), key=lambda x: (-x[1], x[0]))[0][0] for f, c in cls.items() if f not in (0, None)}
+        # icon file exists nowhere: ARMOUR, WEAPON and the like with a model get an empty icon (the game renders the
+        # model, as for vanilla ones); an ITEM goes to the rescue below
         fmap = {k: v for k, v in (IF.get("map") or {}).items() if not k.startswith("_")}
         for sid in ist.pop("lost_sids", []):
             vv = ctx.M[sid].values
-            if sid not in fmap and any(isinstance(vv.get(k), str) and vv.get(k).strip() for k in ("ground mesh", "mesh")):
+            if ctx.M[sid].type_name != "ITEM" and sid not in fmap and any(isinstance(vv.get(k), str) and vv.get(k).strip() for k in ("ground mesh", "mesh")):
                 s.change(sid, values={"icon": ""})
                 newv[sid] = ""
                 s.report["icon_fix_auto"] += 1
-        # 19.11: any other icon the game cannot find (MyGUI 'default_icon.png' not found): rules map, '.png' added, or the
-        # vanilla fallback icon (rules icon_fix.fallback), copied into KMM_Fix/icons
-        fb = os.path.join(icon_fix.KENSHI, *IF.get("fallback", "data/items/icons/default_icon2.png").split("/"))
+        # any other icon the game cannot find: rules map, '.png' added, the class icon of an ITEM, or the fallback icon,
+        # copied into KMM_Fix/icons
         for sid, ic in sorted(pairs):
             if sid in newv or icon_fix.exists(ic):
                 continue
-            nv, how = icon_fix.rescue(sid, ic, fmap, r"C:\KenshiModMap\build\KMM_Fix\icons", fb)
+            nv, how = icon_fix.rescue(sid, ic, fmap, out_icons, fb)
+            if how == "fallback" and ctx.M[sid].type_name == "ITEM" and best.get(ctx.M[sid].values.get("item function")):
+                nv, how = best[ctx.M[sid].values.get("item function")], "class"
             if s.change(sid, values={"icon": nv}) is not None:
+                newv[sid] = nv
                 s.report["icon_fix_rescue_" + how] += 1
+        # an ITEM that never had an icon
+        for it in sorted(ctx.all("ITEM"), key=lambda x: x.sid):
+            cur = newv.get(it.sid, it.values.get("icon"))
+            if not ctx.in_game(it.sid) or (isinstance(cur, str) and cur.strip()):
+                continue
+            nv = best.get(it.values.get("item function"))
+            how = "class"
+            if nv is None:
+                nv, how = icon_fix.rescue(it.sid, "none.png", {}, out_icons, fb)
+            if s.change(it.sid, values={"icon": nv}) is not None:
+                s.report["icon_fix_empty_item_" + how] += 1
         for k, v in ist.items():
             s.report["icon_fix_" + k] = v
         if ist["failed"]:

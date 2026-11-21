@@ -1,6 +1,6 @@
 {
-"stamp": "20261119_200719",
-"count": 662,
+"stamp": "20261121_125451",
+"count": 661,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -335,7 +335,7 @@
 "src": "workshop:1898900430"
 },
 "ChildrenOfKenshi.mod": {
-"md5": "cd1ad515a6b182bdeb45d33998cdde5b",
+"md5": "107a16b230e81f8965b79f2a39edacc0",
 "src": "workshop:3792417331"
 },
 "Young_Shek.mod": {
@@ -1938,10 +1938,6 @@
 "md5": "396960cd80e2fb81d232d372a917477c",
 "src": "workshop:1785070501"
 },
-"More Respect for Healing.mod": {
-"md5": "8060ac7f2d816db26bc7750da12ab5b9",
-"src": "workshop:1540237333"
-},
 "Not lowering relation by battle.mod": {
 "md5": "ec9b98df7789df52be3b5dffb814eec4",
 "src": "workshop:2862079329"
@@ -2559,7 +2555,7 @@
 "src": "workshop:3778343242"
 },
 "KMM_Merged.mod": {
-"md5": "e078ee27375e7ca5ff035b231631c315",
+"md5": "f249e303f4ada141aa74a62bad7aab92",
 "src": "build"
 },
 "Towns Expansion.mod": {
@@ -2639,7 +2635,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "62f844fef3c4da215952058637a06193",
+"md5": "044a6cf65f4f7c2f80472f2a622e2eeb",
 "src": "build"
 },
 "KMM_Vram.mod": {
