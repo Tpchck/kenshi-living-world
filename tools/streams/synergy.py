@@ -715,6 +715,18 @@ def _hunts(ctx, s, hu, gangs, reg, acts):
         return False
 
     chosen = [f for f in sorted(gangs, key=_numkey) if reg.has("hunt:" + f)]   # chosen in an earlier build: kept for good
+    for f in sorted({k[5:] for k in reg.sids if k.startswith("hunt:")} - set(gangs), key=_numkey):
+        # registered gang that is no gang any more (Children of Kenshi out: The Hollow Feast has no squads): the save keeps
+        # the sids, so the records stay, asleep: no squads, not in the faction's campaigns, the trigger on no package
+        if f not in M:
+            continue
+        rname = _clean(_raw(M[f], f))
+        for key, t, nm in (("ann:hunt:", "DIALOGUE", f"KMM hunt announce: {rname}"), ("annline:hunt:", "DIALOGUE_LINE", "DIALOGUE_LINE"),
+                           ("hunt:", "FACTION_CAMPAIGN", f"KMM hunt: {rname}"), ("hunttrigline:", "DIALOGUE_LINE", "DIALOGUE_LINE"),
+                           ("hunttrig:", "DIALOGUE", f"KMM hunt trigger: {rname}"), ("huntwes:", "WORLD_EVENT_STATE", f"Player Enemy of {rname}")):
+            if reg.has(key + f):
+                s.new(t, nm, sid=reg.sid(key + f), values={"notes": MARK + ": asleep, the gang has no squads in game"} if t in ("FACTION_CAMPAIGN", "WORLD_EVENT_STATE") else {})
+        s.report["syn_hunts_asleep"] += 1
     cands = []
     for f, g in gangs.items():
         if f in chosen:

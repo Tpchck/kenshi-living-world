@@ -317,6 +317,8 @@ def build(ctx, s, rules):
     race_unlink(ctx, s, rules)   # refs only (no new records); after every step that adds squads or characters
     living.guard_bars(ctx, s)   # bar and Drifters squads of KMM: no RELIC, no power armour, no forbidden race
     asset_fix(ctx, s, rules)   # values only (no new records)
+    import ck_off
+    ck_off.apply(ctx, s, rules.get("ck_off") or {})   # Children of Kenshi out of the game: stubs with sids of the save (no sequential sids)
     font_fold(ctx, s, rules)   # last: sees every text written above, changes values only (no new records)
 
 
@@ -351,8 +353,7 @@ def race_unlink(ctx, s, rules):
     override, start force race) and lose playable; characters of forbidden races only, and race groups of forbidden races
     only, leave squads, unique replacement spawns, campaigns, starts and every other non-condition list; squads left with
     no member leave towns, bars, biomes, housemates, prisoners and starts. Dialogue and world-state conditions that name
-    them are kept (they test, not spawn). CK's init scripts (race change at runtime) are counted in the report while they
-    stay in the workshop folder (copies in backup/). Any spawn-path ref to a forbidden race, character or emptied squad
+    them are kept (they test, not spawn). CK's init scripts go with the mod (21.11: CK out of mods.cfg, tools/streams/ck_off.py). Any spawn-path ref to a forbidden race, character or emptied squad
     left over fails the build."""
     import re
     import kmod
@@ -449,7 +450,8 @@ def race_unlink(ctx, s, rules):
     import icon_fix
     init = os.path.join(icon_fix.WORKSHOP, RU["ck_workshop_id"], "scripts", "init")
     back = [f for f in (os.listdir(init) if os.path.isdir(init) else []) if f.lower().endswith(".lua")]
-    s.report["ck_init_scripts_left"] = len(back)   # kept by decision: growing up turns the children left into adults
+    # KenshiLua loads init scripts of active mods only (19.11: Bloodlines out of mods.cfg, none of its 3 scripts loaded)
+    s.report["ck_init_scripts_active" if RU["ck_workshop_id"] and "ChildrenOfKenshi.mod" not in getattr(ctx, "ghost_mods", []) else "ck_init_scripts_off_with_mod"] = len(back)
     if left:
         raise RuntimeError("race_unlink: %d spawn paths still lead to forbidden races: %s" % (len(left), "; ".join(left[:8])))
 

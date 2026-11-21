@@ -45,6 +45,15 @@ class Ctx:
         LATE = set(json.load(open(os.path.join(ROOT, "rules", "late_world.json"), encoding="utf-8"))["mods"])
         self.late = [(n, m) for n, m, _ in self.wh if n in LATE and m is not None]
         self.wh = [x for x in self.wh if x[0] not in LATE]
+        # View-only mods (rules/excluded_mods.json view_only: Children of Kenshi): out of mods.cfg, but the streams see them
+        # at their old place, so sequential KMM sids keep their meaning for the running save. ctx.ghost = the records only
+        # they create; ghost_filter cuts KMM refs to them and KMM edits of them before a stream's output is written.
+        have = {n: (n, m, e) for n, m, e in self.base}
+        view = self.lo.get("base_view") or []
+        self.ghost_mods = [b["file"] for b in view if b.get("view_only")]
+        if self.ghost_mods:
+            extra = {n: (n, m, e) for n, m, e in _ctx.mods([(b["file"], b["path"]) for b in view if b.get("view_only")])}
+            self.base = [have.get(b["file"]) or extra[b["file"]] for b in view]
         self.layers = self.van + self.base + self.wh
         self.M = {}
         for _, m, _ in self.layers:
@@ -63,6 +72,14 @@ class Ctx:
         for n, m, _ in self.layers:
             for it in m.items:
                 self.origin.setdefault(it.sid, n)
+        made = {it.sid for n, m, _ in self.layers if m is not None and n not in self.ghost_mods for it in m.items
+                if not it.change & 1 and it.values.get("REMOVED") is not True}   # change 0 and 2 create a record in game
+        CK = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8")).get("ck_off") or {}
+        self.ghost_keep = {x["sid"] for x in CK.get("keep", [])} | set(CK.get("races", {})) if CK.get("enabled") else set()
+        self.ghost = {it.sid for n, m, _ in self.layers if n in self.ghost_mods and m is not None for it in m.items
+                      if not it.change & 1} - made - self.ghost_keep
+        for sid in self.ghost_keep:   # stubs live in KMM_Fix (loads last): a ref to them needs no header dependency
+            self.origin.pop(sid, None)
         self.rejected = set(json.load(open(os.path.join(ROOT, "rules", "game_rejected_sids.json"), encoding="utf-8"))["sids"])
         ws = json.load(open(os.path.join(ROOT, "rules", "world_seed.json"), encoding="utf-8"))
         import time
@@ -92,6 +109,32 @@ class Ctx:
 
     def all(self, tname):
         return [i for i in self.M.values() if i.type_name == tname and self.in_game(i.sid)]
+
+
+def ghost_filter(ctx, name, m, rep):
+    """Cut what a view-only mod (Ctx.ghost) would leave dangling in game from a stream's output: edits of its records go,
+    refs to them go. Edits of the stubs (Ctx.ghost_keep, NEW in KMM_Fix, which loads last) by earlier streams stay in the
+    view (the fix stream copies the record from the view into the stub) but are not written: returned as `held`."""
+    held, out = [], []
+    for it in m.items:
+        if it.sid in ctx.ghost and it.change != kmod.CHANGE_NEW:
+            rep["ghost_edits_cut"] += 1
+            continue
+        for cat in list(it.refs):
+            keep = [r for r in it.refs[cat] if r.target not in ctx.ghost]
+            if len(keep) != len(it.refs[cat]):
+                rep["ghost_refs_cut"] += len(it.refs[cat]) - len(keep)
+                if keep:
+                    it.refs[cat] = keep
+                else:
+                    del it.refs[cat]
+        if it.sid in ctx.ghost_keep and it.change != kmod.CHANGE_NEW and name != "fix":
+            rep["ghost_keep_edits_folded"] += 1
+            held.append(it)
+            continue
+        out.append(it)
+    m.items = out
+    return held
 
 
 class Stream:
@@ -180,6 +223,9 @@ def run(write=(), install=False):
         importlib.import_module(name).build(ctx, s, rules)
         overrides |= s.overrides
         m = s.mb.build()
+        held = ghost_filter(ctx, name, m, s.report)
+        if held:
+            kmod.apply(ctx.M, kmod.ModFile(items=held))
         if not m.items:
             continue
         for it in m.items:
@@ -233,6 +279,17 @@ def run(write=(), install=False):
     import sid_lock
     for name, mod, m, rep, pre in built:
         errors += sid_lock.check(mod, m)
+    # view-only mods (Children of Kenshi): no written KMM record refs their records or their files; children stay unlinked
+    if ctx.ghost_mods:
+        import re as _re
+        rx = _re.compile(r"mods[\\/]+(%s)[\\/]" % "|".join(_re.escape(os.path.splitext(g)[0]) for g in ctx.ghost_mods), _re.I)
+        for name, mod, m, rep, pre in built:
+            for it in m.items:
+                errors += [f"VIEW-ONLY: {mod} {it.sid} {cat} -> {r.target}" for cat, rs in it.refs.items() for r in rs if r.target in ctx.ghost]
+                errors += [f"VIEW-ONLY: {mod} {it.sid} {k} = {v}" for k, v in it.values.items() if isinstance(v, str) and rx.search(v)]
+        _ru = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8")).get("race_unlink") or {}
+        if not (_ru.get("enabled") and (_ru.get("groups") or {}).get("children", {}).get("enabled", True) and "children" in (_ru.get("groups") or {})):
+            errors.append("VIEW-ONLY: race_unlink children group must stay on")
     # снаряжение верхнего яруса остаётся в мире (rules/gear_guard.json): пороги и «снято с продажи — есть где взять»
     import gear_reach
     errors += gear_reach.guard(ctx)

@@ -1,6 +1,6 @@
 {
-"stamp": "20261121_160300",
-"count": 665,
+"stamp": "20261121_163221",
+"count": 664,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -333,10 +333,6 @@
 "Oni.mod": {
 "md5": "cc2f8fe64625213015a3ec9410e19e22",
 "src": "workshop:1898900430"
-},
-"ChildrenOfKenshi.mod": {
-"md5": "107a16b230e81f8965b79f2a39edacc0",
-"src": "workshop:3792417331"
 },
 "Young_Shek.mod": {
 "md5": "d863df0a63a33e8bcdb29e8eb98145f4",
@@ -2575,7 +2571,7 @@
 "src": "workshop:1358096888"
 },
 "KMM_Merged.mod": {
-"md5": "7913f2808ce37fcc2fef7e16a35583a8",
+"md5": "0c6b95d696588750ac20efc9fc7cb8d8",
 "src": "build"
 },
 "CATO Reactive World.mod": {
@@ -2591,23 +2587,23 @@
 "src": "build"
 },
 "KMM_Relics.mod": {
-"md5": "8be50d819028f2324f09ac24a12ab659",
+"md5": "bc5996ff5198483eb9cf7c4ccc918fd8",
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "9b1af4c62d223ebb78c32cc503bdc49a",
+"md5": "886b4483affe92498f946337d13802a8",
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "c785197024ebe369c317bc014a65ee91",
+"md5": "bd4203f0de443efe41f09f04296ff1f8",
 "src": "build"
 },
 "KMM_Behavior.mod": {
-"md5": "3e513564392cd5a40cde20f1e262997d",
+"md5": "4eba1cf402c9ee02146255794469d69f",
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "fe5d7eba21bac1658772d746df027545",
+"md5": "4092e7cbb8d49663a53e03c219f71997",
 "src": "build"
 },
 "KMM_Tech.mod": {
@@ -2619,19 +2615,19 @@
 "src": "build"
 },
 "KMM_Diplo.mod": {
-"md5": "eb1c13c749ccadc547f8984f83344d52",
+"md5": "8fb7fbc0d36e3dab0e50fc7cbd3b4c76",
 "src": "build"
 },
 "KMM_Town.mod": {
-"md5": "401a2aeaa495b8fc353d33e5f34159f8",
+"md5": "3c994a39755a65d3f7d8dba5327c26df",
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "c2a740749df3a78d9145249af9c50fa2",
+"md5": "1595d4e74ee0f586b4597f34bdb88064",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "643ca9762b5a1febb9b3d7a00ef07545",
+"md5": "f8a12b5555c63f03fa2b77d62f2760e4",
 "src": "build"
 },
 "KMM_Native.mod": {
@@ -2651,7 +2647,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "08baf76a57fe25bd40167740572c65a7",
+"md5": "96f83744fdba737bbc3165cc868e025f",
 "src": "build"
 },
 "KMM_Vram.mod": {

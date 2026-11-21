@@ -40,7 +40,8 @@ EXTRA = [("3186440323", "Hell Bringer"), ("3183230127", "Hell Stalker"), ("31931
          ("3436658018", "CATO + Reactive World Patch", "Reactive World.mod"),   # third field: patch goes off with its parent
           ("3795714050", "Formations")]   # плагин RE_Kenshi: строй, точка сбора; данных нет (плейтест 2026-11-16)
 GLUE = "KMM_Glue.mod"
-EXCLUDED = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "rules", "excluded_mods.json"), encoding="utf-8"))["mods"]   # исключённые по аудиту/багам
+_EX = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "rules", "excluded_mods.json"), encoding="utf-8"))
+EXCLUDED = _EX["mods"]   # исключённые по аудиту/багам
 
 
 def build():
@@ -54,7 +55,8 @@ def build():
     lo = json.load(open(os.path.join(OUT, "lo_official.json"), encoding="utf-8"))
     by_file = {f: i for i, fs in scan.items() for f in fs}
     collset = set(coll)
-    base, skipped = [], []
+    base, skipped, view = [], [], []
+    VIEW_ONLY = set(_EX.get("view_only", {}))
     for line in lo:
         if not line.endswith(".mod"):
             skipped.append((line, "не мод (заголовок в тексте автора)")); continue
@@ -64,8 +66,12 @@ def build():
         if wid not in collset:
             skipped.append((line, f"{wid} не входит в коллекцию")); continue
         if line in EXCLUDED:
-            skipped.append((line, "исключён: " + EXCLUDED[line][:80])); continue
+            skipped.append((line, "исключён: " + EXCLUDED[line][:80]))
+            if line in VIEW_ONLY:   # out of the game, kept in the streams' view at its place (tools/build/kmm_build.py Ctx)
+                view.append({"file": line, "id": wid, "path": W + wid + "/" + line, "view_only": True})
+            continue
         base.append({"file": line, "id": wid, "path": W + wid + "/" + line})
+        view.append(base[-1])
     in_lo = {b["id"] for b in base}
     coll_not_in_lo = [c for c in coll if c in scan and c not in in_lo]
     wh = [{"file": scan[i][0], "id": i, "title": t, "path": W + i + "/" + scan[i][0]} for i, t in WH]
@@ -78,7 +84,7 @@ def build():
     off = lambda x: x["file"] in EXCLUDED or x["parent"] in EXCLUDED   # noqa: E731
     skipped += [(x["file"], "исключён: " + EXCLUDED.get(x["file"], EXCLUDED.get(x["parent"], ""))[:80]) for x in extra if off(x)]
     extra = [{k: v for k, v in x.items() if k != "parent"} for x in extra if not off(x)]   # EXTRA: excluded_mods switches a mod (and its patches) off
-    res = {"base": base, "wh": wh, "extra": extra, "glue": GLUE, "skipped_lo_lines": skipped,
+    res = {"base": base, "base_view": view, "wh": wh, "extra": extra, "glue": GLUE, "skipped_lo_lines": skipped,
            "collection_missing_on_disk": [c for c in coll if c not in scan],
            "collection_not_in_lo": coll_not_in_lo,
            "unused_subs": sorted(set(scan) - collset - {i for i, _ in WH} - {e[0] for e in EXTRA})}

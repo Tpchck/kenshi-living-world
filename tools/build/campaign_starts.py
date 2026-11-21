@@ -33,7 +33,8 @@ def main():
             else:
                 items[it.sid] = it
     tn = lambda it: kmod.type_name(it.type)   # noqa: E731
-    camps = {s: it for s, it in items.items() if tn(it) == "FACTION_CAMPAIGN" and it.change == kmod.CHANGE_NEW}
+    camps = {s: it for s, it in items.items() if tn(it) == "FACTION_CAMPAIGN" and it.change == kmod.CHANGE_NEW
+             and "asleep" not in (it.values.get("notes") or "")}   # asleep: kept for the save's sids, on no faction, nothing starts it
     listed = {r.target for it in items.values() if tn(it) == "FACTION" for r in live(it.refs.get("campaigns", []))}
     attached = {r.target for it in items.values() if tn(it) == "DIALOGUE_PACKAGE" for r in live(it.refs.get("dialogs", []))}
     parent = {}

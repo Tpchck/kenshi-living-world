@@ -155,6 +155,9 @@ def check(lines, paths=None, live=None):
                 continue
             if d in merged_src:   # зависимость на слитый мод = на KMM_Merged (он стоит на их месте)
                 d = "KMM_Merged.mod"
+            if d not in pos and d in ex.get("removed_deps", {}):   # снят намеренно: правки этого мода по его записям игра пропустит
+                warns.append(f"{l}: зависимость {d} снята ({ex['removed_deps'][d]})")
+                continue
             if d not in pos:
                 errors.append(f"{l}: нет зависимости {d}" + (" (на диске есть, но не в mods.cfg)" if d in paths else " (нет на диске)"))
             elif d not in seen:

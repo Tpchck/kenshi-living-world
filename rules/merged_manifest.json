@@ -1,18 +1,18 @@
 {
  "_doc": "Манифест KMM_Merged (tools/build/merge_mods.py). md5 исходников: при расхождении генератор возвращает мод в mods.cfg и предупреждает.",
- "built": "2026-11-21 16:02:01",
+ "built": "2026-11-21 16:31:23",
  "mode": "last",
  "slot": "FASTR Reactive World.mod",
  "insert_after": "Reactive World.mod",
  "insert_before": "CATO Reactive World.mod",
  "merged_file": "build/KMM_Merged/KMM_Merged.mod",
- "merged_md5": "7913f2808ce37fcc2fef7e16a35583a8",
- "merged_records": 3273,
- "source_records": 3356,
+ "merged_md5": "0c6b95d696588750ac20efc9fc7cb8d8",
+ "merged_records": 3271,
+ "source_records": 3354,
  "verify": {
-  "sids": 3273,
-  "fields_compared": 101926,
-  "source_field_writes": 12150,
+  "sids": 3271,
+  "fields_compared": 91188,
+  "source_field_writes": 11972,
   "diffs": 0
  },
  "sources": [
@@ -273,12 +273,6 @@
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/1616003450/Weaklings give XP.mod",
    "md5": "436e97c8e62e352264910524bbe565da",
    "records": 1
-  },
-  {
-   "name": "CBT Hair Fix+Children of Kenshi.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3811462056/CBT Hair Fix+Children of Kenshi.mod",
-   "md5": "d8c192aaf43d7e734620b67d378e8c32",
-   "records": 2
   },
   {
    "name": "Holy Villages - Kaizo Patch.mod",

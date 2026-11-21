@@ -227,7 +227,7 @@ def checks():
               f"{d.name!r} conditions")
     rec_pk = {it.sid for it in chg if it.type_name == "DIALOGUE_PACKAGE" and any(items.get(r.target) in recog for r in it.refs["dialogs"])}
     check(rec_pk, "recognition reaches no package")
-    hunts = [c for c in camps if c.name.startswith("KMM hunt: ")]
+    hunts = [c for c in camps if c.name.startswith("KMM hunt: ") and "asleep" not in (c.values.get("notes") or "")]
     attached_any = {r.target for it in chg if it.type_name == "DIALOGUE_PACKAGE" for r in it.refs["dialogs"]}
     check(0 < len(hunts) <= R["hunts"]["max_campaigns"], f"hunts: {len(hunts)}")
     for c in hunts:
