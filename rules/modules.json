@@ -1,0 +1,5406 @@
+{
+ "mods": {
+  "2PN8BackpackCraftingPlus.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Крафт рюкзаков, колчанов и вьючных сумок из кожи"
+  },
+  "2PN8Beds.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Две продвинутые медицинские койки для быстрого лечения"
+  },
+  "2PN8BuildingsCategoryMedical.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce",
+    "start"
+   ],
+   "purpose": "Категория больничной мебели, отдельное исследование, старт/отряды"
+  },
+  "2PN8CraftingReduxEVA.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research",
+    "item.armour"
+   ],
+   "purpose": "Armor Crafting Redux для Expanded Vanilla Armor: верстаки и исследования"
+  },
+  "2PN8CraftingReduxOMO.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research",
+    "item.armour"
+   ],
+   "purpose": "Armor Crafting Redux для OMO: верстаки и исследования брони OMO"
+  },
+  "2PN8CraftingReduxVanilla.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research",
+    "item.armour"
+   ],
+   "purpose": "Armor Crafting Redux Core: перераспределение крафта брони по специализированным верстакам с исследованиями"
+  },
+  "2PN8CraftingResearchPatch.mod": {
+   "module": "research",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Фикс Armor Crafting Redux: не платить за одно исследование дважды"
+  },
+  "2PN8Fishing.mod": {
+   "module": "econ.produce",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Полная система рыбалки: удочки, сети, сушка, рыбное рагу"
+  },
+  "2PN8MoistureFarmingEnhanced.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "Сбор влаги из воздуха для фермерства в сухом климате, водяные баки"
+  },
+  "2PN8RoboticsRedux.mod": {
+   "module": "research",
+   "also": [
+    "item.misc",
+    "econ.trade"
+   ],
+   "purpose": "Исследования крафта протезов скелетов, выравнивание цены с торговцами"
+  },
+  "2PN8RoboticsStorageAndLimbs.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "Robotics Crafting Redux Plus: автоматизация крафта конечностей скелетов, хранилища"
+  },
+  "2PN8ShinobiTrader.mod": {
+   "module": "faction.rework",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Переработка Shinobi Thieves: персонажи, торговцы, отряды"
+  },
+  "2PN8SlingbowEnhanced.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research",
+    "econ.produce"
+   ],
+   "purpose": "Рогатка-слингбоу стреляет камнями, улучшенные арбалеты"
+  },
+  "2PN8SlingbowVanilla.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "Ванильная праща-лук: бросать камни как боеприпасы"
+  },
+  "2PN8WeaponSmithing.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "Расширение Weapon Smithing Redux: оружие Edge 4 через исследование и крит-крафт"
+  },
+  "2PN8WeaponSmithingCore.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research",
+    "item.weapon"
+   ],
+   "purpose": "Weapon Smithing Redux Core: кузни и исследования оружия"
+  },
+  "40K Necrons EN.mod": {
+   "module": "translation",
+   "also": [
+    "race",
+    "faction.new"
+   ],
+   "purpose": "Английская локализация 40K Necrons"
+  },
+  "40K Necrons.mod": {
+   "module": "race",
+   "also": [
+    "faction.new",
+    "item.armour",
+    "start"
+   ],
+   "purpose": "Некроны 40k: раса с регенерацией, броня, фракция, старт"
+  },
+  "=T=.mod": {
+   "module": "other",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "По записям и без описания: правка 47 зданий и частей зданий мода =Trash=, ZONE_MAP, вендоры"
+  },
+  "A Standalone Gaussbow Mod.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "Гауссов арбалет, вынесенный из Endgame Research"
+  },
+  "A Standalone Musket Mod.mod": {
+   "module": "item.weapon",
+   "also": [
+    "start",
+    "world.map"
+   ],
+   "purpose": "Мушкеты, кремнёвые пистолеты и производство, Ash Dome V, старты"
+  },
+  "Add blow motions.mod": {
+   "module": "combat",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Новые анимации отбрасывания"
+  },
+  "Advanced Camping.mod": {
+   "module": "econ.produce",
+   "also": [
+    "item.misc",
+    "research"
+   ],
+   "purpose": "Расширенный кемпинг: палатки, кухня, колодец, фермы, припасы"
+  },
+  "Advanced Outpost Buildings Plus.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Более высокие варианты аванпоста s-III/IV с доп. этажом"
+  },
+  "Adventurers Guild - Extra Selection Criteria.mod": {
+   "module": "people",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Расширенный набор рекрутов Гильдии авантюристов"
+  },
+  "Adventurers Guild - Lore Friendly Recruitment.mod": {
+   "module": "people",
+   "also": [
+    "faction.new",
+    "ai"
+   ],
+   "purpose": "Гильдия приключенцев: платный поиск рекрутов"
+  },
+  "AgnuGenderFix.mod": {
+   "module": "core.fix",
+   "also": [
+    "people"
+   ],
+   "purpose": "Правильные местоимения для Agnu в диалоге"
+  },
+  "All those stickman things.mod": {
+   "module": "item.misc",
+   "also": [
+    "item.armour",
+    "world.map"
+   ],
+   "purpose": "Разные предметы для хайва: одежда, оружие, палатки; правит TOWN"
+  },
+  "Ally Mongrel.mod": {
+   "module": "faction.rework",
+   "also": [
+    "world.react",
+    "ai"
+   ],
+   "purpose": "Союз с Mongrel, охотники на туманных людей"
+  },
+  "Aminals - Ogre Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Фикс логова Winged Beak Ogre, чтобы NPC туда не ходили"
+  },
+  "Aminals.mod": {
+   "module": "fauna",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Шесть новых животных, зверь из клетки гуляет по миру"
+  },
+  "Amputation Table.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Стол ампутации с тихой проволочной пилой для пациента"
+  },
+  "Animal Variations.mod": {
+   "module": "fauna",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "13 подвидов животных, боссы, шерсть, продажа у торговцев"
+  },
+  "Animation - Collection Pack.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual",
+    "race",
+    "econ.produce"
+   ],
+   "purpose": "Мега-патч совместимости рас, анимаций и брони между модами"
+  },
+  "AnimationOverhaul.mod": {
+   "module": "visual",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Анимации крафта на станках"
+  },
+  "AnnexFishmanIsland.mod": {
+   "module": "world.react",
+   "also": [
+    "faction.rework",
+    "world.map"
+   ],
+   "purpose": "Остров рыболюдей можно захватить после убийства короля Gurgle: замена зданий, диалоги"
+  },
+  "Anti Stun for more Attack Slots.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "Меньше оглушений и спотыканий при ударах, под 2x+ слотов атаки"
+  },
+  "Aquarium.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Аквариум как мебель; описания нет, по записям"
+  },
+  "ArmOfOkranClouds.mod": {
+   "module": "visual",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "Облака и ветер для Arm of Okran, ветряки работают"
+  },
+  "Armor & Weapon Smith Recruits Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "people"
+   ],
+   "purpose": "Исправляет диалог кузнеца Forj и добавляет шека-кузнеца Lucy"
+  },
+  "Armor & Weapon Smith Recruits.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Пять рекрутов-кузнецов оружия и брони в городах"
+  },
+  "Armour_SamuraiDragon.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Самурайские шлемы Dragon/Vixen и расширенная броня, продаются в магазинах"
+  },
+  "Armoured Direwolf - Chainmail version.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Кольчуга-рюкзак для бонедогов и волков"
+  },
+  "AttachmentOptimization.mod": {
+   "module": "core.plugin",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Ограничивает дальность прорисовки экипировки на дальних персонажах"
+  },
+  "Auto-Doc.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Кровать с кибердоктором, лечение в 5 раз быстрее"
+  },
+  "Azuchi.mod": {
+   "module": "item.armour",
+   "also": [
+    "race",
+    "world.map"
+   ],
+   "purpose": "Тяжёлая броня Azuchi (шлемы, латы, штаны, обувь), крошечный город и раса-робот; чертежи у торговца WorldEnd"
+  },
+  "BBGoatsBeastforge.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.produce",
+    "research"
+   ],
+   "purpose": "Броня из частей животных, крафт и исследования"
+  },
+  "BBgoatsBeastforge_worldadditions.mod": {
+   "module": "faction.new",
+   "also": [
+    "item.armour",
+    "econ.trade"
+   ],
+   "purpose": "Фракция Poachers, охотники в броне Beastforge, продажа в магазинах"
+  },
+  "Baap.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Рекрут Baap, смесь Agnu и Beep"
+  },
+  "Backpack Distribution.mod": {
+   "module": "faction.rework",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Раздаёт рюкзаки караванам, наёмникам, кочевникам"
+  },
+  "Baka Things.mod": {
+   "module": "fauna",
+   "also": [
+    "people",
+    "visual"
+   ],
+   "purpose": "Текстура и диалоги Beak Things"
+  },
+  "Band of Exiles.mod": {
+   "module": "people",
+   "also": [
+    "world.map",
+    "econ.trade"
+   ],
+   "purpose": "Пак изгоев-рекрутов с городами и сюжетами"
+  },
+  "Bandana (Undumbed).mod": {
+   "module": "item.armour",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Новая модель бандана и варианты"
+  },
+  "Bandit Livestock.mod": {
+   "module": "faction.rework",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Бандитам добавлен скот"
+  },
+  "Barbarian's cloak and sack.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Плащ и мешок-рюкзак варвара только для шеков"
+  },
+  "Barbarian's horn wrap.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Украшение-рог и бандана только для шеков"
+  },
+  "Beak Thing_Hair.mod": {
+   "module": "visual",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Волосы Beak Thing"
+  },
+  "BeakThingEggFoods.mod": {
+   "module": "item.misc",
+   "also": [
+    "research"
+   ],
+   "purpose": "Омурайс и тамагояки из яйца клювоголова"
+  },
+  "BeakThingEggRecipes.mod": {
+   "module": "item.misc",
+   "also": [
+    "research"
+   ],
+   "purpose": "Рецепты из яиц клювоголова"
+  },
+  "Beak_Thing_Scarf.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Шарфы и шляпы для beak thing как рюкзаки"
+  },
+  "Beam Thing Bot.mod": {
+   "module": "fauna",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Beam Thing как бот, лучевая атака"
+  },
+  "BeautifulBodiesAndFaces.mod": {
+   "module": "race",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Ограничения рандомизатора для красивых персонажей (записей нет, по описанию)"
+  },
+  "Believer + Book Craft.mod": {
+   "module": "item.misc",
+   "also": [
+    "research",
+    "people"
+   ],
+   "purpose": "Крафт книг, обучение по Святому Пламени и Кралю"
+  },
+  "Better Looking Crab Helm+Fem.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour",
+    "core.fix"
+   ],
+   "purpose": "Высота крабового шлема для женщин"
+  },
+  "Better Night Sky and Planet Textures.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Новые текстуры ночного неба и планет"
+  },
+  "Better Storage System.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research",
+    "econ.trade"
+   ],
+   "purpose": "Полная переработка хранилищ: уровни вместимости и особые хранилища"
+  },
+  "BetterBuildingPreview.mod": {
+   "module": "ui.qol",
+   "also": [
+    "core.plugin"
+   ],
+   "purpose": "Улучшенное превью стен на неровной местности (требует RE_Kenshi); по описанию, записей нет"
+  },
+  "BetterLanterns.mod": {
+   "module": "visual",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Фонарь с более мягким светом и иконкой"
+  },
+  "BetterPhysics.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Better Physics: правки физики полёта"
+  },
+  "Billyro Masks.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Новые маски для людей, шеков и хайверов (3 варианта)"
+  },
+  "BlackPowder.mod": {
+   "module": "core.plugin",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "Black Powder: мушкеты, аркебузы, бландербасы и эффекты выстрела через DLL"
+  },
+  "Blood Carrier.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "Робот-комар Blood Carrier, лечит и истекает"
+  },
+  "BodyMorphCap.mod": {
+   "module": "core.plugin",
+   "also": [
+    "race",
+    "visual"
+   ],
+   "purpose": "BodyMorphCap: потолок раздувания тела от силы"
+  },
+  "Bodyguard Finish Dialogue Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "people"
+   ],
+   "purpose": "Исправление диалога продления контракта телохранителей"
+  },
+  "Bog Hat.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Болотная шляпа, версия Sandogasa для болота"
+  },
+  "Books+.mod": {
+   "module": "item.misc",
+   "also": [
+    "people",
+    "world.map"
+   ],
+   "purpose": "70 новых книг, заметок, писем и объявлений; 7 карт"
+  },
+  "Boop.mod": {
+   "module": "people",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Рекрут Boop, южный аналог Beep, со взаимодействиями"
+  },
+  "BouncingDancePrisonersDanceAction.mod": {
+   "module": "other",
+   "also": [
+    "econ.produce",
+    "visual"
+   ],
+   "purpose": "Шест для пленников, танец с анимацией (контент 18+; в категории нет подходящей)"
+  },
+  "Bounties Galore.mod": {
+   "module": "people",
+   "also": [
+    "faction.rework",
+    "world.map",
+    "item.misc"
+   ],
+   "purpose": "Охота за головами: доски, награды, уникальные цели"
+  },
+  "Bounties.mod": {
+   "module": "faction.rework",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Небольшие награды за головы обычных врагов"
+  },
+  "Bounty Hunter Armor.mod": {
+   "module": "item.armour",
+   "also": [
+    "start",
+    "econ.trade"
+   ],
+   "purpose": "10 предметов брони охотников за головами, старт с 4 персонажами, распространение по миру"
+  },
+  "Box Stephouse.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Здания Box Stephouse со ступенчатой крышей"
+  },
+  "Broken Skeleton Limbs.mod": {
+   "module": "item.misc",
+   "also": [
+    "combat",
+    "race"
+   ],
+   "purpose": "Отрубленные конечности скелетов летят и подбираются"
+  },
+  "Brotherhood of Flesh.mod": {
+   "module": "faction.rework",
+   "also": [
+    "people",
+    "world.react"
+   ],
+   "purpose": "Brotherhood of Flesh: углубляет скинов-бандитов, кампании"
+  },
+  "Bugmaster Lab.mod": {
+   "module": "world.map",
+   "also": [
+    "ai"
+   ],
+   "purpose": "Логово Bugmaster как лаборатория с пауками"
+  },
+  "Building Category Tweaks - Signs.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Знаки Useful Signs в категорию EXTERIOR - Signs"
+  },
+  "Buildings Category Tweaks - Bars.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Мебель Lively Bars в категорию FURNITURE - Bars"
+  },
+  "Buildings Category Tweaks - Becky.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Категории мебели и статуй Beak Thing, GUTTER переименована"
+  },
+  "Buildings Category Tweaks - CMKillingTime.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Сортировка и переименование мебели CMKillingTime, душ как стул"
+  },
+  "Buildings Category Tweaks - Cattrina's Furniture.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce",
+    "research"
+   ],
+   "purpose": "Категории меню строительства для мебели Cattrina, правки стоимости исследований"
+  },
+  "Buildings Category Tweaks - Clutter.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Категория «Мебель - Clutter» для всего хлама"
+  },
+  "Buildings Category Tweaks - Forgotten Buildings.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Категории для Forgotten Buildings и Random Furniture"
+  },
+  "Buildings Category Tweaks - Glass.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Стеклянная мебель в одну категорию, строится где угодно"
+  },
+  "Buildings Category Tweaks - Grave.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Захоронения в категорию EXTERIOR - Burial"
+  },
+  "Buildings Category Tweaks - Hives.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Постройки хайверов в категории INTERIOR/BUILDING - Hive"
+  },
+  "Buildings Category Tweaks - Japanese.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Японские постройки: 6 категорий сведены в 2"
+  },
+  "Buildings Category Tweaks - Origin.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Переразбивка категорий меню строительства (оригинальные)"
+  },
+  "Buildings Category Tweaks - Primitive.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Группы кемпинга в меню строительства"
+  },
+  "Buildings Category Tweaks - Prison.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Мебель Prison House в категорию FURNITURE - Prison"
+  },
+  "Buildings Category Tweaks - Sitting.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Группы построек для анимаций сидения"
+  },
+  "Buildings Category Tweaks - Torture.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Новая категория FURNITURE - Torture для устройств пыток"
+  },
+  "Bull's_Lantern.mod": {
+   "module": "item.armour",
+   "also": [
+    "start"
+   ],
+   "purpose": "Фонарь для Bull как снаряжение"
+  },
+  "Buzzing EN.mod": {
+   "module": "translation",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Английский перевод Buzzing"
+  },
+  "Buzzing.mod": {
+   "module": "econ.produce",
+   "also": [
+    "people",
+    "fauna"
+   ],
+   "purpose": "Пчеловодство: ульи, виды пчёл, продукты, NPC-пчеловоды (китайский)"
+  },
+  "CAI Anti-Assassinate.mod": {
+   "module": "ai",
+   "also": [
+    "people",
+    "combat"
+   ],
+   "purpose": "Реакции NPC на неудачное покушение (закрывает эксплойт с Cat-Lon)"
+  },
+  "CATO Reactive World.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "Патч CATO + Reactive World: убирает дубль иконки карты в Fishing Village (Outlands)"
+  },
+  "CATO V4.mod": {
+   "module": "world.map",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Переработка архитектуры 120+ локаций: 84 TOWN, постройки, foliage"
+  },
+  "CBT Barge House.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Дом Barge по мотивам руин у побережья"
+  },
+  "CBT Coconut Farm.mod": {
+   "module": "econ.produce",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Кокосовые фермы с растущими пальмами"
+  },
+  "CBT Cozy Furniture.mod": {
+   "module": "econ.produce",
+   "also": [
+    "race"
+   ],
+   "purpose": "Уютная мебель: кровати, стулья, камины, ковры с анимациями"
+  },
+  "CBT Cozy-Faction Furniture Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Патч совместимости Cozy и Faction Furniture"
+  },
+  "CBT Did Hear No Bell.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Варианты фразы 'I heard no bell' при вставании после нокаута"
+  },
+  "CBT Execution Muffler.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Спальник как место казни врагов, потом разбирается"
+  },
+  "CBT Faction Furniture.mod": {
+   "module": "econ.produce",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Мебель для крупных фракций в отдельном стиле каждой"
+  },
+  "CBT Goat Retexture.mod": {
+   "module": "visual",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Новая текстура коз"
+  },
+  "CBT Gym Training Tools.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Тренажёры для атлетики, стойкости и силы с анимациями"
+  },
+  "CBT Horse Facepaint for all Shek.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Раскраска лица Horse для всех шеков"
+  },
+  "CBT Leisure Objects and Furniture.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Музыкальные инструменты, кальян, настольные игры; игры тренируют науку"
+  },
+  "CBT Martial Arts Bindings for Hive.mod": {
+   "module": "item.armour",
+   "also": [
+    "race"
+   ],
+   "purpose": "Бинты боевых искусств для хайва"
+  },
+  "CBT Personality Test.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Гадалка в Hub рассказывает личности членов отряда"
+  },
+  "CBT Prison House.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Дом-тюрьма с камерами для пленников (игра не считает их заключёнными)"
+  },
+  "CBT Room Dividers.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Три межкомнатные перегородки"
+  },
+  "CBT Surgical Med Bay.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat",
+    "item.armour"
+   ],
+   "purpose": "Хирургический медотсек без крика боли, хирургическая одежда"
+  },
+  "CBT Vanilla Hair Fix.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Переделка ванильных причёсок без дыр в сетке"
+  },
+  "CBT YANM & Community Part Map -  Invisible Arms Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual",
+    "race"
+   ],
+   "purpose": "Исправление невидимых рук при YANM и Community Part Map"
+  },
+  "CMDarkside.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "По записям: тёмные пыточные постройки с анимациями"
+  },
+  "CMDarksideAddOn.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "По записям: аддон к CMDarkside, био-танк, замена конечностей"
+  },
+  "CMGlassPartition.mod": {
+   "module": "econ.produce",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Стеклянная перегородка; по записям: правка CMKillingTimeExt1"
+  },
+  "CMGrave.mod": {
+   "module": "econ.produce",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "По записям: надгробия, мемориальные постройки и 43 предмета, анимации посетителей"
+  },
+  "CMKillingTime.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Предметы досуга: душ, смотровая, бар"
+  },
+  "Campfire with Stand.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Костёр со стойкой и мелкие аксессуары"
+  },
+  "Cannibal Pretend Work.mod": {
+   "module": "ai",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Каннибалы используют мясницкие столы"
+  },
+  "Cannibal expansion weapon fix standalone.mod": {
+   "module": "core.fix",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Лёгкая правка оружия Cannibals Expanded (данных в паспорте нет)"
+  },
+  "Cannibal_Expansion.mod": {
+   "module": "faction.rework",
+   "also": [
+    "item.armour",
+    "item.weapon"
+   ],
+   "purpose": "Каннибалы расширены: 21 броня, характеристики, вожди и отряды"
+  },
+  "Carved Prosthetics.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "Резные костяные протезы"
+  },
+  "Cat-Lon's Gun Framework.mod": {
+   "module": "core.plugin",
+   "also": [
+    "item.weapon",
+    "econ.produce"
+   ],
+   "purpose": "Каркас огнестрела: порох, перезарядка, порт из Cowboys In Dreg"
+  },
+  "Cats Clothing Overhaul Fixes.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.armour",
+    "faction.rework"
+   ],
+   "purpose": "Исправления для Cat's Clothing Overhaul (отряды, фракции, биомы)"
+  },
+  "ChaosDaemonsStandalone.mod": {
+   "module": "fauna",
+   "also": [
+    "start",
+    "faction.new"
+   ],
+   "purpose": "Демоны Хаоса из Warhammer (Нургл, Слаанеш, Кхорн) как животные в мире, старт с демонами"
+  },
+  "ChaosDaemonsStandalone_English.mod": {
+   "module": "translation",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Английский перевод Chaos Demons"
+  },
+  "Character Edit Tweaks.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Расширения редактора персонажа: undo/redo и др."
+  },
+  "CitizensRedux.mod": {
+   "module": "ai",
+   "also": [
+    "world.map",
+    "people"
+   ],
+   "purpose": "Populated Cities Redux: живые горожане с ИИ-пакетами в городах"
+  },
+  "City Tax Collector.mod": {
+   "module": "faction.rework",
+   "also": [
+    "econ.trade",
+    "ai"
+   ],
+   "purpose": "Сборщики дани в городах Объединённых Городов"
+  },
+  "Clown.mod": {
+   "module": "people",
+   "also": [
+    "race"
+   ],
+   "purpose": "Клоун Steady в Clownsteady, одежда, оружие"
+  },
+  "Clutter.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Сотни декоративных предметов-мебели в виде оружия, брони, еды"
+  },
+  "Coffin.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Погребения и гробы: гроб и могила как кровати"
+  },
+  "Colorfull Animals.mod": {
+   "module": "fauna",
+   "also": [
+    "visual",
+    "item.armour"
+   ],
+   "purpose": "Три новых окраски почти всех животных, рюкзак для всех"
+  },
+  "Combat Tweaks.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "Боевые твики: кровотечение требует аптечки и др., константы"
+  },
+  "Community Part Map.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Community Part Map: ресурс для моддеров, тестовые части"
+  },
+  "Companion Quest - Morse.mod": {
+   "module": "people",
+   "also": [
+    "start",
+    "item.armour",
+    "faction.new"
+   ],
+   "purpose": "Квест компаньона Morse"
+  },
+  "Compressed Textures Project.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Сжатые текстуры для ускорения загрузки и экономии VRAM"
+  },
+  "Concrete Block.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Бетонные блоки как внешние объекты"
+  },
+  "Copper drill.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "Медные буры I-III, открываются исследованием"
+  },
+  "Copperplate Sandogasa.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Медная Sandogasa: слабая головная броня (без CRE)"
+  },
+  "Corsair_Pants.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Отдельные штаны корсара из другого мода"
+  },
+  "Crab Soldier Helmet.mod": {
+   "module": "item.armour",
+   "also": [
+    "race"
+   ],
+   "purpose": "Шлем краба, подогнанный под хайв-солдат"
+  },
+  "Crabarmor Dog Pack.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Крабовая броня-рюкзак для бонедогов"
+  },
+  "Craftable Ancient Tech.mod": {
+   "module": "research",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Крафт древних компонентов (конденсаторы, ядра, ИИ-ядра) и ремонтных комплектов скелетов"
+  },
+  "Crossbow Bolt Stackinator.mod": {
+   "module": "item.weapon",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Портативный ящик для болтов, чтобы они стакались"
+  },
+  "Crucifixion.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Крест для демонстративной казни/подвешивания"
+  },
+  "CrunkTweakCompilation.mod": {
+   "module": "core.fix",
+   "also": [
+    "ai",
+    "race"
+   ],
+   "purpose": "Мелкие твики и фиксы логики игры, дополнение к UPK"
+  },
+  "Cuddling.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Кровать для обнимашек и более естественная анимация сна"
+  },
+  "Custom Personal Armour Pack.mod": {
+   "module": "item.armour",
+   "also": [
+    "start"
+   ],
+   "purpose": "Наборы брони, шляп и очков для игрока"
+  },
+  "Dangerous Hazards.mod": {
+   "module": "world.react",
+   "also": [
+    "fauna",
+    "race"
+   ],
+   "purpose": "Усиливает природные опасности: ядовитый газ, песчаные бури, молнии"
+  },
+  "Danny Boy.mod": {
+   "module": "people",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Уникальный Daniel в Heng: болтает, дарит вещи, вступает если игрок силён"
+  },
+  "Dark Hive.mod": {
+   "module": "faction.new",
+   "also": [
+    "race",
+    "people",
+    "item.armour"
+   ],
+   "purpose": "Dark Hive: скрытая раса Hive, королева, отряды, город"
+  },
+  "Dark Hive_Gloweye addon.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Светящиеся глаза Dark Hive"
+  },
+  "Dark Hive_Queens Squad Extension.mod": {
+   "module": "faction.rework",
+   "also": [
+    "ai"
+   ],
+   "purpose": "Охранный отряд для королевы Dark Hive"
+  },
+  "Dark Leather Shirt is Dark Gray.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Тёмная кожаная рубашка серая вместо зелёной"
+  },
+  "Dark Leather Vest Hive.mod": {
+   "module": "item.armour",
+   "also": [
+    "race"
+   ],
+   "purpose": "Тёмный кожаный жилет для хайверов с бонусом скрытности 10%"
+  },
+  "Dark Turtleneck.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Тёмная кожаная водолазка"
+  },
+  "DarkHiveBirthing.mod": {
+   "module": "core.plugin",
+   "also": [
+    "people",
+    "race"
+   ],
+   "purpose": "Тёмная королева улья может рожать, берётся в отряд"
+  },
+  "DeadlandsClouds.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Туман и ветер для погоды Мёртвых земель"
+  },
+  "Death Korps of Krieg.mod": {
+   "module": "item.armour",
+   "also": [
+    "item.weapon",
+    "research",
+    "start"
+   ],
+   "purpose": "Броня Death Korps 40k, лазган, крафт, старт"
+  },
+  "Deep Foundations + Forgotten Buildings.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Патч совместимости: варианты Forgotten Buildings встают на глубокие фундаменты"
+  },
+  "Deep Foundations for Flipped Buildings.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Фундаменты для зеркальных построек"
+  },
+  "Deep Foundations.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Фундаментные расширения для ванильных построек Шторма"
+  },
+  "Defeated Raider.mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "Defeated Raider Start"
+  },
+  "Desert Ninja Rags.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Пустынные лохмотья ниндзя: правка ванильной брони и продаж"
+  },
+  "Desert divers.mod": {
+   "module": "faction.new",
+   "also": [
+    "item.weapon",
+    "item.armour",
+    "econ.trade"
+   ],
+   "purpose": "Фракция Desert Divers: торговцы, оружие, шлем"
+  },
+  "DigCombatAnimation.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "GROUNDED: 6 базовых атак"
+  },
+  "DigCombat_skill_limits.mod": {
+   "module": "combat",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Требует уровни навыка 10/20/30 для техник GROUNDED Animations"
+  },
+  "Dog Scarf.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Платки для бонедогов в роли рюкзаков"
+  },
+  "Dread Limbs.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "Два полных набора протезов Dread (ранняя версия)"
+  },
+  "Dread Pirate Roberts.mod": {
+   "module": "faction.new",
+   "also": [
+    "people"
+   ],
+   "purpose": "По записям: пират Dread Pirate Roberts, фракция и оружие"
+  },
+  "Dread's Gear.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Два комплекта брони из комбинации готовых деталей (плащи, пыльники) с крафтом"
+  },
+  "Dreadnought Strider.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "Огромный железный паук-ходок Dreadnought Strider"
+  },
+  "Dropped in Style.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Новые модели на земле для всей ванильной брони, одежды, рюкзаков, арбалетов, конечностей"
+  },
+  "DruidHelm.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Шлем друида с бафами, продаётся в магазинах брони"
+  },
+  "Dust.mod": {
+   "module": "visual",
+   "also": [
+    "core.plugin"
+   ],
+   "purpose": "Dust: фреймворк рендеринга (bloom, DOF, DLSS/FSR и т.д.)"
+  },
+  "Dustcoat revamp.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Текстура дастаута (записей нет)"
+  },
+  "EaglesCrossFix.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "Исправление позиции арбалета Eagle's Cross"
+  },
+  "Electrical Powered Armour - E_Armor Overhaul.mod": {
+   "module": "item.armour",
+   "also": [
+    "research",
+    "econ.produce"
+   ],
+   "purpose": "Полная переработка мода Electrical Powered Armour: материалы, исследования, здания"
+  },
+  "Errorcode Player Dialogue.mod": {
+   "module": "core.fix",
+   "also": [
+    "people"
+   ],
+   "purpose": "Диалоги для игрока за Errorcode-скелетов"
+  },
+  "Errorcodes Play Nice.mod": {
+   "module": "core.fix",
+   "also": [
+    "ai",
+    "faction.rework"
+   ],
+   "purpose": "Errorcodes Play Nice: правки AI/диалога Errorcode (описания нет, по записям)"
+  },
+  "Escort Mission.mod": {
+   "module": "people",
+   "also": [
+    "ai",
+    "econ.trade"
+   ],
+   "purpose": "Миссии сопровождения купцов и странников"
+  },
+  "ExSlaverPlus.mod": {
+   "module": "ai",
+   "also": [
+    "people",
+    "faction.rework"
+   ],
+   "purpose": "Освобождение рабов веселее: бунты, рабы могут сразу вступить в отряд"
+  },
+  "Exile Camp Expanded.mod": {
+   "module": "world.map",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Лагерь Exile превращён в деревню с казармой и магазином"
+  },
+  "Expanded Lighting.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Новые источники света для ранней базы (газовые фонари, столбы)"
+  },
+  "Expanded Vanilla Armor.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework",
+    "research",
+    "econ.trade"
+   ],
+   "purpose": "Расширение ванильной брони из готовых моделей (191 предмет)"
+  },
+  "Extra Inventory Sections Plugin.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "DLL-плагин дополнительных секций инвентаря (RE_Kenshi 0.3.0+)"
+  },
+  "Extra Node for Flipped Buildings.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Дополнительные узлы турелей для Flipped Buildings"
+  },
+  "Extra Node.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Дополнительные узлы турелей на ванильных штормовых зданиях"
+  },
+  "FASTR Reactive World.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.map",
+    "visual"
+   ],
+   "purpose": "Патч: зоны без растительности в городах Reactive World для совместимости с FASTR"
+  },
+  "FASTR.mod": {
+   "module": "visual",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "Полная переработка растительности и камней (FASTR)"
+  },
+  "FSM (Little Edition).mod": {
+   "module": "ui.qol",
+   "also": [],
+   "purpose": "Полноэкранная карта, лёгкая версия"
+  },
+  "Faction Caravans.mod": {
+   "module": "econ.trade",
+   "also": [
+    "ai",
+    "faction.rework"
+   ],
+   "purpose": "Караваны разных фракций около их баз"
+  },
+  "Faction Relations - Law and Order.mod": {
+   "module": "faction.rework",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "Переработка отношений и сосуществования фракций, меньше резни в городах"
+  },
+  "FallDamage.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Realistic Falls: урон от падения"
+  },
+  "Farmers Start.mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "Farmers Start: 12 фермеров"
+  },
+  "Faster Stand-Up Animation.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "Ускоренная анимация вставания после нокаута"
+  },
+  "Female_Crab_Fix.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour",
+    "core.fix"
+   ],
+   "purpose": "по записям: женская крабовая броня"
+  },
+  "Firefly.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Мушки на трупах заменены светящимися частицами"
+  },
+  "Fishman Helmets.mod": {
+   "module": "item.armour",
+   "also": [
+    "race",
+    "research"
+   ],
+   "purpose": "Два шлема для рыболюдей, чертёж у короля рыболюдей (китайский мод)"
+  },
+  "FishmanArmour.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna",
+    "race"
+   ],
+   "purpose": "Броня для рыболюдей (Gurgler) и правка их рас и отрядов"
+  },
+  "Fishwich.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Рыбный сэндвич и корзина для него"
+  },
+  "Fishy Pretend Work.mod": {
+   "module": "ai",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "NPC взаимодействуют с рыбацкими сетями и удочками"
+  },
+  "FixShoppingWages.mod": {
+   "module": "core.plugin",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "NPC получают дневное пособие, чтобы покупать в магазинах игрока"
+  },
+  "Fixed Ninja mask.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Маска ниндзя надета правильно"
+  },
+  "Fixed Skimmer Ragdoll Physics.mod": {
+   "module": "core.plugin",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Скиммер не отлетает вперёд (RE_Kenshi), записей нет"
+  },
+  "Fixing Clipping Issues.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Облегающие меши штанов, юбок и шапок против клиппинга под плащом"
+  },
+  "Flat Topper New Mesh.mod": {
+   "module": "visual",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "Новый меш Flat Topper (записей нет)"
+  },
+  "FlavorText+.mod": {
+   "module": "item.misc",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Добавляет описания предметам без текста"
+  },
+  "Flipped Buildings.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Зеркальные версии построек Шторма"
+  },
+  "Fog Hunt.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Головы фогменов для продажи в Mongrel"
+  },
+  "Forgotten Buildings - Reduced Texture Size.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Уменьшенные текстуры для Forgotten Buildings"
+  },
+  "Forgotten Buildings - Stackable Storage.mod": {
+   "module": "econ.produce",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Убирает узлы использования с бочек и ящиков, их можно штабелировать"
+  },
+  "Forgotten Buildings.mod": {
+   "module": "econ.produce",
+   "also": [
+    "faction.rework",
+    "econ.trade",
+    "research"
+   ],
+   "purpose": "Огромная коллекция старых и городских построек для строительства (400+)"
+  },
+  "Formations.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Построение отряда стиля Bannerlord: формы, марш колонной (DLL)"
+  },
+  "Foulhounds.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "По записям: новые псы Foulhound и Blackhound"
+  },
+  "Fractured Bonds by Calis_.mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "Fractured Bonds: старт двух калек"
+  },
+  "Freelance Hunter.mod": {
+   "module": "item.armour",
+   "also": [
+    "start"
+   ],
+   "purpose": "Броня Freelance Hunter из SWtOR, добывается двумя путями, есть старт"
+  },
+  "Full Face Vanilla Helmet.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Версии ванильных шлемов с полным покрытием лица"
+  },
+  "GROUNDED 2 Remove Blowbacks.mod": {
+   "module": "combat",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Отключает урон и отбрасывание у blowback-анимаций GROUNDED 2"
+  },
+  "GROUNDED2 Combat Animations.mod": {
+   "module": "combat",
+   "also": [
+    "visual"
+   ],
+   "purpose": "GROUNDED 2: 75+ боевых анимаций"
+  },
+  "Gambling - Dice Odds and Evens.mod": {
+   "module": "people",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Азартная игра в кости у торговцев городов UC"
+  },
+  "Ganondrf.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "Боковой удар Side Smash (навык тяжёлого оружия 75)"
+  },
+  "GatePushFix.mod": {
+   "module": "core.plugin",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Не даёт толпе вытолкнуть персонажей через закрытые ворота игрока"
+  },
+  "Genzee.mod": {
+   "module": "people",
+   "also": [
+    "start",
+    "race"
+   ],
+   "purpose": "Уникальный рекрут скелет Genzee, старт, фракция"
+  },
+  "Glass Furnitures.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Мебель со стеклом (стол, перегородки)"
+  },
+  "Goat is strong animal PATCH.mod": {
+   "module": "core.fix",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Патч совместимости Goat is strong animal: возвращены рапторы, оружие для коз"
+  },
+  "Goat is strong animal.mod": {
+   "module": "fauna",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Боевые анимации коз"
+  },
+  "GorilloScarf.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Шарф из шкуры гориллы (отдельная вещь из другого мода)"
+  },
+  "GotGear_V1.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Коллекция брони/одежды/рюкзаков из Driftmetal Remnants без лора, исследуется на техуровне 4-5"
+  },
+  "Grazing.mod": {
+   "module": "econ.produce",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Пастбищные ресурсы и корм: животные могут пастись"
+  },
+  "Great Animations missing anims disabled.mod": {
+   "module": "core.fix",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Отключает техники без анимаций для женских персонажей в Great Animations"
+  },
+  "Great Anims Mod.mod": {
+   "module": "combat",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Great Animations: 56 боевых анимаций Mixamo"
+  },
+  "Great Anims_Rebalance.mod": {
+   "module": "combat",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Перебалансировка боевых техник Great Animations под 3 слота атаки"
+  },
+  "Great Beak Things.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "По записям и описанию: более крупные и сильные beak thing"
+  },
+  "GreatDirewolf.mod": {
+   "module": "fauna",
+   "also": [
+    "item.armour",
+    "item.weapon"
+   ],
+   "purpose": "Бронированный Direwolf с историей и снаряжением"
+  },
+  "Green Crab.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "Моховые крабы в болоте"
+  },
+  "Greenfruit Hooch.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Зелёный самогон из гринфрута"
+  },
+  "Grid Tool.mod": {
+   "module": "econ.produce",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Сетки и линии как мебель для разметки при строительстве"
+  },
+  "Grievewraiths.mod": {
+   "module": "fauna",
+   "also": [
+    "race"
+   ],
+   "purpose": "Нежить Grievewraith из легенд Святой Нации"
+  },
+  "Griffin Unbounded.mod": {
+   "module": "people",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Гриффин больше не привязан к Святой Нации, его можно вербовать"
+  },
+  "GuardBreakBash.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat"
+   ],
+   "purpose": "По DLL и названию: пробитие блока и удары щитом (описания нет)"
+  },
+  "Guild of Surgeons.mod": {
+   "module": "faction.new",
+   "also": [
+    "combat",
+    "people",
+    "econ.trade"
+   ],
+   "purpose": "Гильдия хирургов: врачи, протезы, пластика"
+  },
+  "Gutter Headgear.mod": {
+   "module": "item.armour",
+   "also": [
+    "people"
+   ],
+   "purpose": "Головной убор Gutter Head (кража или крафт), правка отрядов"
+  },
+  "H.N+CBT Hair Fix.mod": {
+   "module": "visual",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Бороды из Vanilla Hair Fix для Святой Нации"
+  },
+  "HM - CATO patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "Патч совместимости Holy Mines и CATO (записей нет)"
+  },
+  "HTDEnforcers.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new",
+    "people"
+   ],
+   "purpose": "Черновик новой роботов-врагов Old Empire Enforcers как животное, встречаются там же где железные пауки"
+  },
+  "HTT_Cloaks.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.produce",
+    "faction.rework"
+   ],
+   "purpose": "Плащи в слот пояса, верстак для плащей; правит 55 шаблонов отрядов"
+  },
+  "HTT_Cloaks_ReKenshiNECK.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.armour",
+    "core.plugin"
+   ],
+   "purpose": "Переносит плащи мода Cloaks с пояса в слот шеи (нужны RE_Kenshi 0.3.0+ и плагин Extra Inventory Sections)"
+  },
+  "HV-CATO patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "Патч совместимости Holy Villages и CATO/Crop Fences (записей нет)"
+  },
+  "Handturrets.mod": {
+   "module": "item.weapon",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Три переносные гарпунные турели (здания и стартовый набор)"
+  },
+  "Hapless's Waste Creatures.mod": {
+   "module": "fauna",
+   "also": [
+    "item.armour",
+    "econ.trade"
+   ],
+   "purpose": "Сборка Hapless: Tyrants, Fiends, Iron Fortress в одном моде"
+  },
+  "HarderPrisonerLocks.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Замки на кандалах и клетках сложнее взломать, тренировка отмычек"
+  },
+  "HarvestOrgans.mod": {
+   "module": "core.plugin",
+   "also": [
+    "item.misc",
+    "econ.trade"
+   ],
+   "purpose": "Сбор органов с тел: DLL-плагин RE_Kenshi и 4 предмета"
+  },
+  "Hats.mod": {
+   "module": "ui.qol",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Шапки, маски и очки можно носить вместе за счёт уменьшенных копий"
+  },
+  "HeatCoilCleaver Crafting Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.weapon",
+    "econ.produce"
+   ],
+   "purpose": "Патч крафта для Heat Coil Cleaver: верстак и кузнец"
+  },
+  "HeatCoilCleaver.mod": {
+   "module": "item.weapon",
+   "also": [
+    "people",
+    "econ.trade"
+   ],
+   "purpose": "Два тяжёлых оружия Heat Coil Cleaver, оружейник Errol с 98 строками диалога"
+  },
+  "Heavy weapon combat stance [MCS patch].mod": {
+   "module": "core.fix",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Патч совместимости стойки тяжёлого оружия с More Combat Stance"
+  },
+  "Heavy weapon combat stance.mod": {
+   "module": "visual",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Стойка тяжёлого оружия на плече"
+  },
+  "Heightmap Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual",
+    "world.map"
+   ],
+   "purpose": "Исправляет ошибки карты высот Kenshi"
+  },
+  "Hell Bringer.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Комплект брони Hell Bringer (исследование ур.4, для Ashlands)"
+  },
+  "Hell Buster.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Комплект брони Hell Buster (исследование ур.4, для Ashlands)"
+  },
+  "Hell Hound.mod": {
+   "module": "item.armour",
+   "also": [
+    "research",
+    "start"
+   ],
+   "purpose": "Комплект брони Hell Hound (исследование ур.4, для Ashlands) и стартовый отряд"
+  },
+  "Hell Pathfinder.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Комплект брони Hell Pathfinder (исследование ур.4, для Ashlands)"
+  },
+  "Hell Stalker.mod": {
+   "module": "item.armour",
+   "also": [
+    "research",
+    "start"
+   ],
+   "purpose": "Комплект брони Hell Stalker (исследование ур.4, для Ashlands) и стартовый отряд"
+  },
+  "Hell Survivor.mod": {
+   "module": "item.armour",
+   "also": [
+    "research",
+    "start"
+   ],
+   "purpose": "Комплект брони Hell Survivor (исследование ур.4, для Ashlands) и стартовый отряд"
+  },
+  "Hesh's Hive Cooking.mod": {
+   "module": "item.misc",
+   "also": [
+    "people",
+    "faction.rework"
+   ],
+   "purpose": "Рыбные блюда Улья, персонажи и диалоги Hesh"
+  },
+  "Hidden-Faction-Relations.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol",
+    "world.react"
+   ],
+   "purpose": "Панель скрытых отношений фракций в Options"
+  },
+  "Hive Cybernetics.mod": {
+   "module": "research",
+   "also": [
+    "race",
+    "item.armour",
+    "econ.produce"
+   ],
+   "purpose": "Hive Cybernetics: киберимпланты и станок"
+  },
+  "Hive Equipment Overhaul.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Полная переработка брони обеих фракций Улья"
+  },
+  "Hive Prosthetics.mod": {
+   "module": "combat",
+   "also": [
+    "race",
+    "research"
+   ],
+   "purpose": "Расширенная хайв-робототехника: 22 протеза"
+  },
+  "Hive Soldiers++.mod": {
+   "module": "faction.rework",
+   "also": [
+    "race",
+    "item.armour"
+   ],
+   "purpose": "Hive Soldiers++: баланс воинов Hive"
+  },
+  "HiveBuildings.mod": {
+   "module": "econ.produce",
+   "also": [
+    "faction.rework",
+    "research"
+   ],
+   "purpose": "Постройки Улья для игрока, хижины в стиле людских"
+  },
+  "HiveTradePermit.mod": {
+   "module": "econ.trade",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Книга-разрешение для торговли хайверов с торговцами улья"
+  },
+  "Hive_Princess.mod": {
+   "module": "race",
+   "also": [
+    "people",
+    "ai"
+   ],
+   "purpose": "Новая подраса улья Принцесса: расы, отряды, диалоги, протезы"
+  },
+  "Hive_Princess_Edit.mod": {
+   "module": "core.fix",
+   "also": [
+    "race",
+    "item.armour"
+   ],
+   "purpose": "Принцесс улья реже встречают (баланс частоты)"
+  },
+  "Hive_hats.mod": {
+   "module": "item.armour",
+   "also": [
+    "race"
+   ],
+   "purpose": "Шляпы хайверов из другого мода (отдельно)"
+  },
+  "Hive_princess_remade.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Новые текстуры и shape keys принцессы улья"
+  },
+  "Hiver Expansion Alliances.mod": {
+   "module": "faction.rework",
+   "also": [
+    "people"
+   ],
+   "purpose": "Дипломатия для Hives Expanded: диалоги, дружба, случайные рекруты"
+  },
+  "Hiver Expansion Assault Sequence Fix.mod": {
+   "module": "world.react",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Фиксит последовательность атак Hives Expanded (кампании, состояния побеждённых)"
+  },
+  "Hiver Expansion Craftable Faction Armor.mod": {
+   "module": "research",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Крафт уникальной брони Hives Expanded через исследования"
+  },
+  "Hiver_Expansion.mod": {
+   "module": "faction.rework",
+   "also": [
+    "item.armour",
+    "race",
+    "people"
+   ],
+   "purpose": "Расширение трёх хайв-фракций: 43 брони, 19 персонажей, кампании фракций"
+  },
+  "Hivers - Collection Pack.mod": {
+   "module": "visual",
+   "also": [
+    "race",
+    "core.fix"
+   ],
+   "purpose": "Визуальный сводный патч рас улья (Cute and Shredded Hivers)"
+  },
+  "Hives expanded gear fix standalone.mod": {
+   "module": "core.fix",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Лёгкая правка оружия Hives Expanded (данных в паспорте нет)"
+  },
+  "Hives expanded new armor colormap.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Новая цветовая карта белой брони Hives Expanded"
+  },
+  "Holy Courtship.mod": {
+   "module": "people",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "Священные жрецы могут выбрать игрока-женщину как невесту, появляется рекрут Suitor"
+  },
+  "Holy Literature Overhaul.mod": {
+   "module": "item.misc",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "13 новых книг Holy Literature; правит 36 персонажей"
+  },
+  "Holy Mines.mod": {
+   "module": "world.map",
+   "also": [
+    "faction.rework",
+    "ai"
+   ],
+   "purpose": "Переработка Holy Mines: 15 городов, отряды, ИИ-пакет"
+  },
+  "Holy Nation Brides.mod": {
+   "module": "people",
+   "also": [
+    "ai"
+   ],
+   "purpose": "Свадьба и вербовка невесты в Святой Нации"
+  },
+  "Holy Scorchlanders.mod": {
+   "module": "faction.rework",
+   "also": [
+    "race"
+   ],
+   "purpose": "Скорчлендеры в Святой Нации"
+  },
+  "Holy Villages - Kaizo Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "Совместимость Holy Villages с мировыми состояниями Kaizo: Meridin, Bell Cow, Cork"
+  },
+  "Holy Villages.mod": {
+   "module": "world.map",
+   "also": [
+    "faction.rework",
+    "people"
+   ],
+   "purpose": "Переработка Holy Farms: 31 город, жители и диалоги"
+  },
+  "Hoser_Hive_Buildings.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "Две новые постройки Улья, ограда, ворота; открывает Hive Commune Hut"
+  },
+  "HungerWars.mod": {
+   "module": "world.react",
+   "also": [
+    "faction.new",
+    "start"
+   ],
+   "purpose": "Голодные мигранты и бандитские лагеря, новые старты"
+  },
+  "Hydraulic Knight Equipment.mod": {
+   "module": "item.armour",
+   "also": [
+    "start"
+   ],
+   "purpose": "Снаряжение для Hydraulic Knight: пояс для Log-Head MKII и большой щит-рюкзак"
+  },
+  "Hydroponic Station Habitation.mod": {
+   "module": "people",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Фермер и охранник в гидропонике, воровать нельзя"
+  },
+  "Ideal Fortress Start.mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "Ideal Fortress Start: мощный старт"
+  },
+  "Idle Farmers.mod": {
+   "module": "ai",
+   "also": [],
+   "purpose": "Фермеры в простое отдыхают, гуляют и спят вместо имитации работы"
+  },
+  "Idle Stands Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "ai"
+   ],
+   "purpose": "Метки Idle Stands переведены с BF_Gate на BF_Chair, чтобы персонажи сами занимали их в простое"
+  },
+  "Idle Stands.mod": {
+   "module": "econ.produce",
+   "also": [
+    "ai",
+    "visual"
+   ],
+   "purpose": "Idle Stands: позы стойки для персонажей (расширение Guardpost)"
+  },
+  "Immersive non-combat animations.mod": {
+   "module": "visual",
+   "also": [
+    "ai"
+   ],
+   "purpose": "Небоевые анимации: сидение, позы"
+  },
+  "Improved Samurai Colormap.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Самурайские штаны красятся цветом фракции"
+  },
+  "Interior Door.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Межкомнатные двери (без коллизий)"
+  },
+  "Interior Plus - Exterior Edition.mod": {
+   "module": "econ.produce",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Exterior Plus: обновление Interior Plus с хранилищами и заборами"
+  },
+  "Interior Plus.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Interior Plus: деревянные стены, палатки, столы"
+  },
+  "Iron Skimmer.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "Железный скиммер рядом с железными пауками"
+  },
+  "Iron Spider Arm Weapon.mod": {
+   "module": "item.weapon",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Оружие из руки Iron Spider"
+  },
+  "Iron Spider Arm.mod": {
+   "module": "combat",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Рука Security Spider как протез; правит ANIMAL_CHARACTER"
+  },
+  "Iron Wasp.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "Железные осы и ульи"
+  },
+  "Iron_Hounds.mod": {
+   "module": "fauna",
+   "also": [
+    "race"
+   ],
+   "purpose": "Железные гончие K9 Unit и Swamp Lurker"
+  },
+  "Islands Inkarnate Map Regions.mod": {
+   "module": "ui.qol",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "Карта мира Inkarnate с регионами (картинка)"
+  },
+  "It. Tickles. Me.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Плагин снижает спам лёгкого оглушения от мелких ударов"
+  },
+  "KMM_Atlas.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Behavior.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Build.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Cleanup.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Conductor.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Core.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Diplo.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Economy.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Elite.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Fix.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Merged.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Native.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Relics.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Stock.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Tech.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Tempo.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Town.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Traces.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Vram.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KMM_Wardrobe.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
+  "KPM_LEM.mod": {
+   "module": "visual",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "Низкополигональные модели окружения для производительности"
+  },
+  "KPM_Performance_Particles.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "По описанию: оптимизация частиц (записей нет, вероятно ресурсные файлы)"
+  },
+  "KS-DeadlandsVibeMerge.mod": {
+   "module": "world.react",
+   "also": [
+    "start"
+   ],
+   "purpose": "Death In the Deadlands: патч-связка Ghastly Deadlands и Dangerous Hazards, старт"
+  },
+  "Kaizo cannibal neck fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual",
+    "race"
+   ],
+   "purpose": "Правит шов на шее каннибалов в Kaizo"
+  },
+  "Kaizo.mod": {
+   "module": "faction.rework",
+   "also": [
+    "ai",
+    "people",
+    "world.react"
+   ],
+   "purpose": "Оверхол динамики мира: тысячи диалогов, слова-подмены, 65 отрядов, правит Bandit Variety"
+  },
+  "Katanas and Firelock CN.mod": {
+   "module": "item.weapon",
+   "also": [
+    "faction.rework",
+    "start"
+   ],
+   "purpose": "Катаны и огнестрел, самураи, турели, старт, диалоги (китайская версия)"
+  },
+  "Katanas and Firelock EN.mod": {
+   "module": "translation",
+   "also": [
+    "item.weapon",
+    "faction.rework"
+   ],
+   "purpose": "Английская версия Katanas and Firelocks (самурайские мечи и ружья)"
+  },
+  "Kenshi Community Loading Screens.mod": {
+   "module": "ui.qol",
+   "also": [],
+   "purpose": "Загрузочные экраны сообщества (50+ картинок)"
+  },
+  "Kenshi Vibes.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Мемные реплики персонажей при потере конечности"
+  },
+  "KenshiExtensionPlugin.mod": {
+   "module": "core.plugin",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Исправления и новые функции RE_Kenshi (Extension Plugin)"
+  },
+  "KenshiLua.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "KenshiLua: Lua-скриптинг через LuaJIT"
+  },
+  "KenshiRotate.mod": {
+   "module": "ui.qol",
+   "also": [
+    "core.plugin"
+   ],
+   "purpose": "Поворот предметов в инвентаре (RE_Kenshi, DLL)"
+  },
+  "Kenshi_rewritten.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.produce",
+    "research",
+    "item.misc",
+    "item.armour"
+   ],
+   "purpose": "Kenshi Rewritten: переработка зданий, предметов, исследований, брони, диалогов"
+  },
+  "KillCounter.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat",
+    "ui.qol"
+   ],
+   "purpose": "Счётчик убийств, нокаутов и отрубленных конечностей игрока"
+  },
+  "KillerRobot.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new",
+    "start",
+    "world.react"
+   ],
+   "purpose": "Mech-Husk Subjects: новая раса животных-механизмов, фракции, кампании, мировые состояния, диалоги"
+  },
+  "Kit's Weapon Pack.mod": {
+   "module": "item.weapon",
+   "also": [
+    "people"
+   ],
+   "purpose": "Два оружия: Industrial Blade и Foreign Greatsword, плюс NPC с диалогом"
+  },
+  "LFW - INFINITE.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research",
+    "econ.trade"
+   ],
+   "purpose": "Сборка всех пяти томов Lore Friendly Weapons + новое оружие; правит 83 персонажа"
+  },
+  "Large Thieves Backpack.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Большая версия рюкзака вора в магазинах"
+  },
+  "Leather Armor Reverant.mod": {
+   "module": "item.armour",
+   "also": [
+    "research",
+    "people"
+   ],
+   "purpose": "Модульная кожаная броня Reverant с крафтом и 6 персонажами"
+  },
+  "Leather Bag for Dogs.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Кожаный рюкзак для бонедогов"
+  },
+  "Leather Turtleneck Icon.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour",
+    "ui.qol"
+   ],
+   "purpose": "Отдельная иконка для кожаной водолазки"
+  },
+  "Legendary Katana Statue.mod": {
+   "module": "world.map",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "Статуя в мире с мечом Meitou от Sugoi Nagai Katana"
+  },
+  "Less Early Raids.mod": {
+   "module": "econ.produce",
+   "also": [
+    "world.react",
+    "research"
+   ],
+   "purpose": "Примитивные постройки, не создающие город игрока, меньше ранних рейдов"
+  },
+  "Let's Talk.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Диалоги повторяются, а не говорятся один раз"
+  },
+  "Leviathan Ronin (Reloaded).mod": {
+   "module": "faction.new",
+   "also": [
+    "faction.rework",
+    "race",
+    "item.armour",
+    "world.react"
+   ],
+   "purpose": "Переработка Leviathan Ronin: фракции, раса, оружие, броня"
+  },
+  "Limbs Retexture_Limb Icons Fix.mod": {
+   "module": "visual",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Новые текстуры и иконки роботизированных конечностей"
+  },
+  "Limbs of Sekiro.mod": {
+   "module": "combat",
+   "also": [
+    "start"
+   ],
+   "purpose": "Протезы Sekiro и старт с ними"
+  },
+  "Little Better Farm Fences.mod": {
+   "module": "visual",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Заменяет меш заборов ферм"
+  },
+  "Little Garden.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Садовая мебель: скамьи, чайный сервиз, декор"
+  },
+  "Live Streets ENG.mod": {
+   "module": "ai",
+   "also": [
+    "people",
+    "econ.trade",
+    "world.map"
+   ],
+   "purpose": "Оживляет улицы: торговцы, водоносы, NPC в городах"
+  },
+  "Lively Bars Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "ai"
+   ],
+   "purpose": "Фикс Lively Bars (по записям: шаблоны отрядов и файл анимаций)"
+  },
+  "Lively Bars.mod": {
+   "module": "ai",
+   "also": [
+    "econ.produce",
+    "econ.trade"
+   ],
+   "purpose": "Оживлённые бары: разные анимации питья и AI-пакет круглосуточного продавца"
+  },
+  "Lolu_Customized Headgear Collection.mod": {
+   "module": "item.armour",
+   "also": [
+    "visual"
+   ],
+   "purpose": "32 головных убора, сохраняющих внешность персонажа"
+  },
+  "Lolu_Leather_Expansion.mod": {
+   "module": "econ.produce",
+   "also": [
+    "econ.trade",
+    "item.misc"
+   ],
+   "purpose": "Кожевенный верстак и изделия для торговли"
+  },
+  "Lolu_Robot Limbs Height Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Подгоняет рост персонажа при разных роботизированных конечностях"
+  },
+  "Lolu_Spider Armour.mod": {
+   "module": "item.armour",
+   "also": [
+    "start"
+   ],
+   "purpose": "Паучья броня, выдаётся Bugmaster, есть старт Bugmaster"
+  },
+  "Lolu_Support Drone.mod": {
+   "module": "item.armour",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Дроны поддержки, парящие над владельцем (пояс/рюкзак)"
+  },
+  "Lolu_Table_Figures.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Маленькие фигурки для расстановки на мебели (204 вида)"
+  },
+  "Lolu_Whistler Suit.mod": {
+   "module": "item.armour",
+   "also": [
+    "combat",
+    "race"
+   ],
+   "purpose": "Костюм и конечности расы Whistler (вырезанная раса), крафт"
+  },
+  "Lolulile Customized Headgear integration.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Патч: 32 версии для слота пояса и интеграция Customized Headgear"
+  },
+  "Longer Creature Distance.mod": {
+   "module": "race",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Увеличивает дальность видимости NPC и существ (правки рас)"
+  },
+  "Lore Starts.mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "Lore Starts: 9 лорных стартов"
+  },
+  "LorrMoreConversations.mod": {
+   "module": "people",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Диалоги лавочников в городах"
+  },
+  "Lost Armoury Loot and Difficulty Enhancements.mod": {
+   "module": "world.map",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Лучше добыча и сложнее охрана в Lost Armoury (город, артефакты, отряд)"
+  },
+  "Lvely Gutter English Edition.mod": {
+   "module": "fauna",
+   "also": [
+    "world.react",
+    "people"
+   ],
+   "purpose": "Beak Things зовут друзей, едят людей, ведут вторжения"
+  },
+  "MCA Battle Fury.mod": {
+   "module": "combat",
+   "also": [
+    "ai"
+   ],
+   "purpose": "MCA Battle Fury: боец меньше стоит в блоке при многих врагах"
+  },
+  "MEGA - Armour and Weapon Integration Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.armour",
+    "item.weapon",
+    "econ.trade"
+   ],
+   "purpose": "Редкость брони и оружия ниже, торговцы заполнены больше"
+  },
+  "MEGA - Item Integration Patch - Upgradeable Tiers.mod": {
+   "module": "econ.produce",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Улучшаемые хранилища Better Storage System"
+  },
+  "MEGA - Item Integration Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.produce",
+    "faction.rework",
+    "world.react"
+   ],
+   "purpose": "Ядро MEGA Kaizo/Vanilla+: склады, животные, предметы, диалоги, мировые состояния"
+  },
+  "MEGA - Training Mods Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "combat",
+    "econ.produce"
+   ],
+   "purpose": "Унификация тренировочных модов: категории, уровни"
+  },
+  "MNG_CrysisLimbs.mod": {
+   "module": "combat",
+   "also": [
+    "research"
+   ],
+   "purpose": "Руки Nanosuit из Crysis как протезы"
+  },
+  "MN_Pet Ashland Hat.mod": {
+   "module": "item.armour",
+   "also": [
+    "core.plugin"
+   ],
+   "purpose": "Шляпа-фонарь для питомцев"
+  },
+  "MVRobotic Limbs Extended.mod": {
+   "module": "combat",
+   "also": [
+    "research",
+    "faction.rework"
+   ],
+   "purpose": "Много вариантов протезов (80 новых), верстак; правит 89 персонажей"
+  },
+  "Machine Oil and Coolant.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "10 технических торговых предметов (масло, охладитель)"
+  },
+  "Machinist University.mod": {
+   "module": "people",
+   "also": [
+    "start",
+    "research"
+   ],
+   "purpose": "Переработка университета машинистов: диалоги, продавец, инженер, старт"
+  },
+  "Machinists armor.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Броня механиков в стиле Warhammer 40k для механиков и техо-охотников, новая запись исследования"
+  },
+  "Manageable Weapons Weight.mod": {
+   "module": "item.weapon",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Вес оружия уменьшен примерно вдвое"
+  },
+  "Many More Beards.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "34 новые бороды"
+  },
+  "Many More Hairs.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "10 новых причёсок"
+  },
+  "Market Stalls Pretend Work.mod": {
+   "module": "ai",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "NPC у лотков изображают торговлю"
+  },
+  "Mech-Leviathan.mod": {
+   "module": "fauna",
+   "also": [
+    "race"
+   ],
+   "purpose": "Три механических левиафана в Deadlands"
+  },
+  "MedicalBeds.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat",
+    "item.misc"
+   ],
+   "purpose": "Медицинские койки и спальники для быстрого лечения, требуют аптечки"
+  },
+  "Mediocre Hairstyles.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "8 причёсок и 21 борода"
+  },
+  "Mercenary Full Plate.mod": {
+   "module": "item.armour",
+   "also": [
+    "research",
+    "start"
+   ],
+   "purpose": "Тяжёлая версия наёмничьей латной брони, исследование, отряды, старт"
+  },
+  "Metabolic Traversal.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat"
+   ],
+   "purpose": "DLL: делает ходьбу и бег осмысленным выбором по расходу еды"
+  },
+  "Metal Fencing.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Металлические ограды и ворота, как у Древней Цитадели"
+  },
+  "Metal Framework.mod": {
+   "module": "visual",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Металлический каркас вместо голограммы при строительстве"
+  },
+  "Metro.mod": {
+   "module": "start",
+   "also": [
+    "faction.new",
+    "item.weapon"
+   ],
+   "purpose": "По записям и без описания: тематика Метро 2033, старт беженца, арбалеты/оружие, диалоги, фракция"
+  },
+  "Minor Mesh Fixes.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Исправление мелких косяков сеток шлемов и головных уборов"
+  },
+  "Mist Ghouls.mod": {
+   "module": "fauna",
+   "also": [
+    "race",
+    "faction.new"
+   ],
+   "purpose": "Туманные гули у Святой Нации, новые расы и атаки"
+  },
+  "Mist Ghouls_Icon Fix and Tweaks.mod": {
+   "module": "core.fix",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "по записям: иконки и мелкие правки Mist Ghouls"
+  },
+  "Modded Furnace.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "Печи для оружия и брони, дают железные плиты вместо руды, под задание доставки"
+  },
+  "Modified Samurai Armor.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Усиленная самурайская броня и шлем-жук; правит 25 персонажей"
+  },
+  "Mollusk Meat.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Моллюски: сушёное мясо для вендоров рыбацких мест"
+  },
+  "Money theft.mod": {
+   "module": "combat",
+   "also": [
+    "people",
+    "econ.trade"
+   ],
+   "purpose": "Бандиты крадут деньги у упавшего игрока"
+  },
+  "Mongrel_Undertaker.mod": {
+   "module": "item.armour",
+   "also": [
+    "people",
+    "faction.rework"
+   ],
+   "purpose": "Броня и чертежи Mongrel Undertaker, 4 персонажа"
+  },
+  "Monster_Helmet.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Шлем MonsterPlant у Shrieking Bandit, правит биомы"
+  },
+  "MoodLighting.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Более цветные и разнообразные источники света"
+  },
+  "MoodShadows.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Цветные и разнообразные ambient-тени"
+  },
+  "MoodWaves.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Улучшает вид воды: волны, реки, озёра (правит биомы)"
+  },
+  "MoodWeather.mod": {
+   "module": "visual",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "Новая красивая погода: облака, туман, чёрный дождь в Deadlands"
+  },
+  "More Birds.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "Больше птиц в биомах"
+  },
+  "More Bountys.mod": {
+   "module": "faction.rework",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Более высокие награды за головы"
+  },
+  "More Combat Animation.mod": {
+   "module": "combat",
+   "also": [
+    "visual"
+   ],
+   "purpose": "More Combat Animation: 96 новых боевых приёмов"
+  },
+  "More Combat Stance MIA+.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Японский мод: новые боевые стойки, бег и позы по типам оружия, плюс ninjarun"
+  },
+  "More Detailed Landbat Fur.mod": {
+   "module": "visual",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Более детальный мех ландбатов"
+  },
+  "More Dogs.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "13 новых видов собак, дикие и домашние"
+  },
+  "More Names.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Больше случайных имён NPC (~700)"
+  },
+  "More Respect for Healing.mod": {
+   "module": "faction.rework",
+   "also": [
+    "people",
+    "combat"
+   ],
+   "purpose": "Рост отношений за лечение людей (кроме негодяев, скелеты тоже)"
+  },
+  "More Sitting Animation.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Мебель с разными позами сидения"
+  },
+  "More Travel Dialogue EN.mod": {
+   "module": "people",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Больше болтовни отряда в пути (английская версия)"
+  },
+  "More Workmen.mod": {
+   "module": "ai",
+   "also": [
+    "world.map",
+    "econ.produce"
+   ],
+   "purpose": "Больше работников у машин, ферм и каменоломен"
+  },
+  "MoreBeakAttacks.mod": {
+   "module": "combat",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Новые атаки клювоголовых"
+  },
+  "MoreSmoke.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Дым у костров и уличных фонарей"
+  },
+  "MotokoTheHuntress.mod": {
+   "module": "people",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "Наёмная охотница Motoko с костяными псами в Black Scratch"
+  },
+  "Mud and Clay.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research",
+    "item.misc"
+   ],
+   "purpose": "Новый ресурс глина/грязь, ветка техник и кустарные предметы"
+  },
+  "Muskets for Gun Framework.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "Мушкеты для Gun Framework из Endgame Research"
+  },
+  "Muskets of Kenshi.mod": {
+   "module": "item.weapon",
+   "also": [
+    "start",
+    "econ.trade"
+   ],
+   "purpose": "Мушкеты из Dawn of Sigmar у фракций, патрулей, торговцев, исследование, старт"
+  },
+  "My Custom Animals.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "Гибрид болотная черепаха и beak thing в болоте"
+  },
+  "MysteriousWanderer.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Загадочный странник, встречается в неожиданных местах"
+  },
+  "NPCs Do Repairing.mod": {
+   "module": "ai",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "NPC чинят роботов (конечности скелетов) через AI-пакеты"
+  },
+  "NPCs Equip Robot Limbs UPK Compatibility.mod": {
+   "module": "core.fix",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Совместимость NPCs Equip Robot Limbs и UPK: отряд Shinobi Thieves Святой Нации"
+  },
+  "NPCs Equip Robot Limbs.mod": {
+   "module": "faction.rework",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Часть NPC получает роботизированные конечности"
+  },
+  "NPCs Have Skeleton Repair Kits.mod": {
+   "module": "faction.rework",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "NPC носят скелетные ремкомплекты"
+  },
+  "Neep-a.mod": {
+   "module": "people",
+   "also": [
+    "start"
+   ],
+   "purpose": "Новый NPC Neep (двоюродный брат Бипа), рекрут и стартовый персонаж"
+  },
+  "NewItemsGoR.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.trade",
+    "ai"
+   ],
+   "purpose": "51 предмет Junk Collection, есть отладочные записи GoRDebugSquad"
+  },
+  "Nitoryu.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat",
+    "item.weapon"
+   ],
+   "purpose": "Система боя с двумя мечами: 38 боевых техник, DLL-плагин"
+  },
+  "No raids for small bases.mod": {
+   "module": "world.react",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Отключает налёты на самые маленькие базы игрока"
+  },
+  "No_generic_recruits_now_unique.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Превращает все обычные рекруты в уникальных (36 ванильных CHARACTER)"
+  },
+  "Nomad Shelter1.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Тканевая кочевая палатка на 4-5 спальных мест; по записям: правит Nomad Shelter.mod"
+  },
+  "Not lowering relation by battle.mod": {
+   "module": "faction.rework",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Отношения не падают из-за боёв и плена: важность фракции у части персонажей = 0"
+  },
+  "OMO'S ARMOUR for the World Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Фикс к OMO armour"
+  },
+  "OMO'S ARMOUR for the World.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework",
+    "econ.trade"
+   ],
+   "purpose": "Раздаёт новую броню и аксессуары NPC по всему миру"
+  },
+  "ORA attack animation.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "Серия ударов ORA (безоружный навык 75)"
+  },
+  "Old_ironsides_merged.mod": {
+   "module": "fauna",
+   "also": [
+    "combat",
+    "item.armour"
+   ],
+   "purpose": "Old Ironsides: креатуры-машины и каркасы, приёмы боя"
+  },
+  "Oni-Nerf.mod": {
+   "module": "core.fix",
+   "also": [
+    "combat",
+    "faction.rework"
+   ],
+   "purpose": "Ослабляет Hazard Unit (Oni): броня, раса, статы, кампании"
+  },
+  "Oni.mod": {
+   "module": "faction.new",
+   "also": [
+    "race",
+    "item.armour",
+    "people"
+   ],
+   "purpose": "Hazards Unit: новая раса скелетов и фракция"
+  },
+  "OrcRaceReview.mod": {
+   "module": "race",
+   "also": [
+    "start",
+    "faction.new",
+    "world.map",
+    "core.plugin"
+   ],
+   "purpose": "Играбельные орки Waaagh!, город Трон Гокка, старт, кампания"
+  },
+  "OrcRaceReview_English.mod": {
+   "module": "translation",
+   "also": [
+    "race",
+    "faction.new"
+   ],
+   "purpose": "Английская локализация Waaagh! (орки)"
+  },
+  "Organize-the-Crafting-Stations.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol",
+    "econ.produce"
+   ],
+   "purpose": "Упорядочивает меню станков (по имени, без описания)"
+  },
+  "PAK_Unit.mod": {
+   "module": "fauna",
+   "also": [
+    "people",
+    "econ.trade"
+   ],
+   "purpose": "Роботизированный вьючный мул Processor Unit, его можно приручить"
+  },
+  "Pathfinding - Collection Pack.mod": {
+   "module": "core.fix",
+   "also": [
+    "ai",
+    "race"
+   ],
+   "purpose": "Поиск пути SCARaw для всех модовых рас"
+  },
+  "PersistentPrisoners.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ai",
+    "combat"
+   ],
+   "purpose": "Пленники в клетках игрока не исчезают при уходе из региона"
+  },
+  "Persistent_Palettes.mod": {
+   "module": "visual",
+   "also": [
+    "people",
+    "faction.rework"
+   ],
+   "purpose": "Фиксирует фракционные цвета на 300+ шаблонах NPC"
+  },
+  "Personalities EXPANDED.mod": {
+   "module": "people",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Расширяет набор личностей NPC"
+  },
+  "Pizza_Time.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.produce",
+    "econ.trade"
+   ],
+   "purpose": "Пицца: печь, ингредиенты, торговля в городах"
+  },
+  "Please Okran!.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Новые реплики пыток Holy Nation"
+  },
+  "Pocket Change 3.0.mod": {
+   "module": "econ.trade",
+   "also": [
+    "people"
+   ],
+   "purpose": "Деньги (коты) в инвентаре ~100 дополнительных NPC"
+  },
+  "Poncho.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Пончо на пояс, срезают 30% песчаных бурь, продаются у барменов и в лавках"
+  },
+  "Porta-Medicrate.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Портативный медящик объединяет частично использованные аптечки"
+  },
+  "Portable Crossbow Turret kit.mod": {
+   "module": "item.weapon",
+   "also": [
+    "econ.produce",
+    "research"
+   ],
+   "purpose": "Переносной арбалетный турель-набор"
+  },
+  "PortableCots.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat",
+    "item.misc"
+   ],
+   "purpose": "Переносные койки для более быстрого лечения в поле"
+  },
+  "Power Station Occupation.mod": {
+   "module": "people",
+   "also": [
+    "econ.produce",
+    "faction.rework"
+   ],
+   "purpose": "Техники на электростанциях, приватные здания"
+  },
+  "Praetorian fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "race"
+   ],
+   "purpose": "Правка преторианцев из Hives Expanded"
+  },
+  "Pretty Stuff.mod": {
+   "module": "visual",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Замена моделей предметов на авторские в стиле иконок"
+  },
+  "PrimitiveMill.mod": {
+   "module": "econ.produce",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Каменная мельница для муки, можно ставить внутри здания"
+  },
+  "Prisoner_Food.mod": {
+   "module": "econ.produce",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Бочка с едой для пленников (Dip Barrel)"
+  },
+  "Project Weapon Sharpening.mod": {
+   "module": "item.weapon",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Баланс ближнего боя: оружие сильнее выделяется в бою"
+  },
+  "QueenBirth.mod": {
+   "module": "start",
+   "also": [
+    "core.plugin",
+    "race"
+   ],
+   "purpose": "Кнопка «Родить» у Королевы улья, стартовый ход изгнанной королевы"
+  },
+  "QuickerGameStartSelection.mod": {
+   "module": "core.plugin",
+   "also": [
+    "start",
+    "ui.qol"
+   ],
+   "purpose": "Быстрый выбор старта (описания нет, по имени)"
+  },
+  "REALISTIC BLOOD RETEX.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Реалистичные текстуры крови"
+  },
+  "RE_KeepInterior.mod": {
+   "module": "core.plugin",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Дом в городе при покупке сохраняет предметы и интерьер"
+  },
+  "RLBS Adventurers Guild Combination.mod": {
+   "module": "people",
+   "also": [
+    "race"
+   ],
+   "purpose": "Скелеты RLBS в списке найма Гильдии авантюристов"
+  },
+  "RLBS Light Colors.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "RLBS Light Colors: светящиеся цвета акцентов"
+  },
+  "Race_Flying machine.mod": {
+   "module": "race",
+   "also": [],
+   "purpose": "Железный дрон как играбельная раса"
+  },
+  "Racial Diversity.mod": {
+   "module": "faction.rework",
+   "also": [
+    "race"
+   ],
+   "purpose": "Больше рас в отрядах всех фракций, шансы зависят от расстояния до родины"
+  },
+  "RackingResearch.mod": {
+   "module": "research",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Компактные исследовательские верстаки стеллажного типа"
+  },
+  "Radiant Ancient Hive.mod": {
+   "module": "race",
+   "also": [
+    "faction.new",
+    "people"
+   ],
+   "purpose": "Radiant Primordial Hive: новая раса Hive"
+  },
+  "Radiant Animal Sub Species.mod": {
+   "module": "fauna",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Новые подвиды существующих животных с ручными текстурами"
+  },
+  "Radiant Buildings Textures Tweaks.mod": {
+   "module": "visual",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Новые текстуры построек для высоких уровней"
+  },
+  "Radiant Master Explorer Bag.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Сумки Sentry с большой вместимостью"
+  },
+  "Radiant Primordial Hive - Praetorian Patch.mod": {
+   "module": "race",
+   "also": [],
+   "purpose": "Primordial Hive Praetorian: добавляет преторианца"
+  },
+  "Radiant Robot Limbs.mod": {
+   "module": "combat",
+   "also": [
+    "research",
+    "item.misc"
+   ],
+   "purpose": "Расширение протезов: недостающие конечности, 12 новых, исследования"
+  },
+  "Radiant Unique Recruits New Stats.mod": {
+   "module": "people",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Уникальные рекруты получают свои таблицы статов вместо общих"
+  },
+  "RadiantFaces.mod": {
+   "module": "visual",
+   "also": [
+    "people",
+    "race"
+   ],
+   "purpose": "Переработанные глаза и лица, новые лица"
+  },
+  "RadiantFacesFixes.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Исправления к Radiant Faces: возврат рас, недоделки"
+  },
+  "RadiantFacesHN.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Radiant Faces Expanded: 254 новых лица"
+  },
+  "RadiantHiveBirthing.mod": {
+   "module": "core.plugin",
+   "also": [
+    "race"
+   ],
+   "purpose": "Королевы Radiant Primordial Hive рожают дронов"
+  },
+  "Rag Scarf.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Простой шарф-тряпка и красимый вариант в слот пояса"
+  },
+  "Random Furniture.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Случайная мебель: книжные шкафы, койки, ковры, факелы"
+  },
+  "Random Senario Start.mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "Random Scenario Start: случайный сценарий"
+  },
+  "Reactive World.mod": {
+   "module": "world.react",
+   "also": [
+    "world.map",
+    "faction.rework",
+    "people",
+    "ai"
+   ],
+   "purpose": "Reactive World: достраивает мировые реакции на локации и фракции без них, 128 мировых состояний, 37 кампаний, диалоги"
+  },
+  "Realistic Property Prices.mod": {
+   "module": "econ.trade",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Цены на недвижимость зависят от города и фракции"
+  },
+  "Reaver_Female Armor Fix.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour",
+    "core.fix"
+   ],
+   "purpose": "Исправление женского меша брони Hack Stopper"
+  },
+  "RecruitPrisoners - Tweaks.mod": {
+   "module": "people",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Патч: делает вербуемыми остальных ванильных персонажей через пакеты Recruitable Prisoners"
+  },
+  "RecruitPrisoners.mod": {
+   "module": "people",
+   "also": [
+    "faction.rework",
+    "ai"
+   ],
+   "purpose": "Позволяет вербовать пленных и врагов через диалоги после боя"
+  },
+  "RecruitPrisoners_StarvingBanditPatch.mod": {
+   "module": "core.fix",
+   "also": [
+    "people"
+   ],
+   "purpose": "По записям: патч диалогов RecruitPrisoners (голодные бандиты едят всё)"
+  },
+  "Recruitable Foreign Swordsman.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Делает вербуемым Foreign Swordsman (Guts) за 200000 кошек"
+  },
+  "Relatable Bandits.mod": {
+   "module": "people",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Relatable Bandits: имена бандитам"
+  },
+  "RemoveNobleStove.mod": {
+   "module": "core.fix",
+   "also": [
+    "ai"
+   ],
+   "purpose": "Убирает кухонную печь в домах знати, чтобы ИИ не бил рабов (записей нет, по описанию)"
+  },
+  "Rent Hous in Your Town Mod.mod": {
+   "module": "econ.trade",
+   "also": [
+    "people",
+    "ai",
+    "core.plugin"
+   ],
+   "purpose": "Аренда домов в городах: диалоги, жильцы, договоры"
+  },
+  "Resort Island Liberation.mod": {
+   "module": "world.react",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "Зависимость острова от смерти Custodian и Tinfist: освобождение или руины"
+  },
+  "Resort Island TWEAKS.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Резко уменьшает количество кошек в магазинах Resort Island, чтобы не богатеть мгновенно"
+  },
+  "Resort Island.mod": {
+   "module": "world.map",
+   "also": [
+    "faction.new",
+    "econ.trade"
+   ],
+   "purpose": "Новый город Resort Island с фракцией"
+  },
+  "Return to Main Menu.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Кнопка возврата в главное меню без выхода из игры"
+  },
+  "Robotics Limb Base Skeletons.mod": {
+   "module": "race",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Robotics Limb Base Skeletons: 12 моделей скелетов, NPC-отряд"
+  },
+  "Rogue2.mod": {
+   "module": "world.map",
+   "also": [
+    "people"
+   ],
+   "purpose": "Патч Rogue: диалоги и отряды города у Shun"
+  },
+  "Rusty Raiders FACTION.mod": {
+   "module": "faction.new",
+   "also": [
+    "race",
+    "world.map",
+    "ai",
+    "world.react",
+    "people"
+   ],
+   "purpose": "Новая фракция Rusty Raiders: рейдеры-скелеты Чёрной пустыни, города, диалоги, кампании, расы"
+  },
+  "SCAR's Better ai for NPCes.mod": {
+   "module": "ai",
+   "also": [
+    "fauna",
+    "race"
+   ],
+   "purpose": "Умнее NPC: охрана города, помощь, открытие ворот, укладывание в кровать"
+  },
+  "SCAR's pathfinding fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "ai",
+    "race"
+   ],
+   "purpose": "Исправление поиска пути для рас (18 RACE)"
+  },
+  "STARTS STARTS AND MORE STARTS ENGLISH TRAD.mod": {
+   "module": "start",
+   "also": [
+    "translation"
+   ],
+   "purpose": "STARTS STARTS AND MORE: 11 стартов (англ.)"
+  },
+  "Sacred Trash.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework",
+    "research"
+   ],
+   "purpose": "Броня-«подпись» персонажа: головные уборы и броня, NPC-спавны"
+  },
+  "Sahilarious's Feminine Clothes Part 1.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Женская одежда Sahilarious часть 1 (правка материалов)"
+  },
+  "Sahilarious's Feminine Clothes Part 2.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Wanderer's Garb: 14 новых вещей, продаются в магазинах"
+  },
+  "Sahilarious's Feminine Upgrades 1.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Утяжелённые версии женской одежды Sahilarious"
+  },
+  "Sahilarious's Herder's Dress.mod": {
+   "module": "item.armour",
+   "also": [
+    "people"
+   ],
+   "purpose": "Платья Herder's Dress в нескольких вариантах, 6 персонажей"
+  },
+  "Sailback.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new",
+    "econ.trade",
+    "econ.produce"
+   ],
+   "purpose": "Механические вьючные звери, караваны Skeleton Sultans, здания и исследования"
+  },
+  "Samurai Legplates Recolor.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Песочный цвет наголенников самурая (записей нет)"
+  },
+  "Samurai soldier helmets.mod": {
+   "module": "item.armour",
+   "also": [
+    "race",
+    "start"
+   ],
+   "purpose": "Два шлема самурай-солдат улья; правит 27 ARMOUR и 3 RACE, есть тестовый отряд и старт (китайский мод)"
+  },
+  "Sand Ninjas wear Desert Rags.mod": {
+   "module": "faction.rework",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Патч-компаньон: Sand Ninjas носят Desert Rags"
+  },
+  "Saxon_merc.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Набор брони Saxon (шлем, броня, штаны, ботинки, рубаха) в стиле дизельпанк, продаётся у торговцев"
+  },
+  "ScarierSpiders - Fix Cannot Shoot.mod": {
+   "module": "core.fix",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Фикс: пауков ScarierSpiders можно стрелять из арбалета"
+  },
+  "ScarierSpiders.mod": {
+   "module": "fauna",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Усиленные охранные пауки, Butcher Spider и Jester"
+  },
+  "Search bar.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol",
+    "econ.produce"
+   ],
+   "purpose": "Окно поиска построек в меню строительства"
+  },
+  "Sensible Martial Arts.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "Перебалансировка боевых искусств: сильнее на низких уровнях, слабее на высоких"
+  },
+  "Sensible Nomadism.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "Палатки и стоянки без аванпоста для кочевого стиля"
+  },
+  "Sensible Nutrition.mod": {
+   "module": "item.misc",
+   "also": [
+    "fauna",
+    "research"
+   ],
+   "purpose": "Переработка питательности и цены еды по четырёхуровневой системе"
+  },
+  "Sensible Slavers.mod": {
+   "module": "ai",
+   "also": [
+    "people"
+   ],
+   "purpose": "Работорговцы не принимают сильный отряд игрока за беглых рабов"
+  },
+  "Sensible Training.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Переработка тренировочных манекенов и новые тренажёры"
+  },
+  "ServingAlcoholAndHashish.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Варианты наркотиков как подаваемая еда в кухне"
+  },
+  "Settled Nomads Expanded V2.mod": {
+   "module": "world.map",
+   "also": [
+    "econ.trade",
+    "start"
+   ],
+   "purpose": "Укрепляет деревни осевших кочевников в Dreg и Shem: магазины, стража, старты"
+  },
+  "SheeshSkins x FemaleGreenlanderFace.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Faces: 24 лица для женщин Greenlander"
+  },
+  "SheeshSkins x FemaleScorchlanderFace.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Faces: 24 лица для Scorchlander"
+  },
+  "SheeshSkins x MaleGreenlanderFace.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Faces: 30 лиц для мужчин Greenlander"
+  },
+  "Shek Desert Grub.mod": {
+   "module": "econ.trade",
+   "also": [
+    "item.misc",
+    "faction.rework"
+   ],
+   "purpose": "Еда пустыни Шека: вендорлисты и NPC"
+  },
+  "Shek Statue.mod": {
+   "module": "econ.produce",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Статуя шека, замена статуи императора для королевства Шек"
+  },
+  "Shinobi Thieves - Repair Relations.mod": {
+   "module": "faction.rework",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Платой боссу воров улучшаются отношения с Shinobi"
+  },
+  "Shoddy Butcher Limbs.mod": {
+   "module": "combat",
+   "also": [
+    "start"
+   ],
+   "purpose": "Колющие протезы Butcher и старт Exiled Assassin"
+  },
+  "Shower in the bar.mod": {
+   "module": "ai",
+   "also": [
+    "people"
+   ],
+   "purpose": "По записям: правит 20 шаблонов отрядов и одно здание (душ в баре)"
+  },
+  "ShriekingBandit expansion weapon fix standalone.mod": {
+   "module": "core.fix",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Лёгкая правка оружия Shrieking Bandits Expanded (данных нет)"
+  },
+  "ShriekingBandit_Expansion.mod": {
+   "module": "faction.rework",
+   "also": [
+    "item.armour",
+    "research"
+   ],
+   "purpose": "Shrieking Bandits расширены: 47 брони, 18 персонажей, крафт"
+  },
+  "Side Quest.mod": {
+   "module": "world.react",
+   "also": [
+    "people",
+    "core.fix"
+   ],
+   "purpose": "Побочные квесты и состояния мира; правит 577 персонажей, диалоги, Great Frontiers"
+  },
+  "Simple Game Starts - Shinobi Thief [Solo].mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "Simple Game Starts: соло синоби-вор"
+  },
+  "SimpleCannibalism.mod": {
+   "module": "faction.new",
+   "also": [
+    "start",
+    "research",
+    "econ.produce",
+    "people"
+   ],
+   "purpose": "Simple Cannibalism: каннибализм, исследование, старт Exiled Cannibals"
+  },
+  "Skimmer Broods.mod": {
+   "module": "fauna",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "Гнёзда скиммеров с маткой в Heng и пустыне"
+  },
+  "Skull Collectors.mod": {
+   "module": "faction.new",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "Фракция Skull Collectors, налёты и база"
+  },
+  "Slave traders sell confiscated goods [EN].mod": {
+   "module": "econ.trade",
+   "also": [
+    "people"
+   ],
+   "purpose": "Работорговцы торгуют конфискатом"
+  },
+  "Slave traders sell mined resources [EN].mod": {
+   "module": "econ.trade",
+   "also": [],
+   "purpose": "Работорговцы продают добытые ресурсы"
+  },
+  "Slaver Barmen.mod": {
+   "module": "people",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Бармены в барах рабовладельцев"
+  },
+  "Sleepe well.mod": {
+   "module": "econ.produce",
+   "also": [
+    "race",
+    "visual"
+   ],
+   "purpose": "Казни, сожжение и мучения: столбы и кресты с анимациями (описание на русском)"
+  },
+  "Slightly Adjusted Blunt Weapons.mod": {
+   "module": "visual",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "Новые меши дубинок и цзиттэ"
+  },
+  "Snowii's Weaponsmith Clutter Reduction.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Скрывает варианты оружия ниже Mk III в меню кузни"
+  },
+  "Social Lives (Holy Nation) ENG.mod": {
+   "module": "faction.rework",
+   "also": [
+    "people",
+    "translation",
+    "ai"
+   ],
+   "purpose": "Социальная жизнь Святой Нации: храмы, настоятели, молитвы"
+  },
+  "Social lives (Hive) ENG.mod": {
+   "module": "faction.rework",
+   "also": [
+    "people",
+    "translation"
+   ],
+   "purpose": "Социальная жизнь Западного Улья"
+  },
+  "Social lives (United Cities) ENG.mod": {
+   "module": "faction.rework",
+   "also": [
+    "people",
+    "econ.trade",
+    "translation"
+   ],
+   "purpose": "Социальная жизнь Объединённых Городов: налоги, союзы, дворянство"
+  },
+  "Soulbody No Crater Terrain Edits.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Откат правок рельефа, сезонов и звука Crater в Soul World (для слабых ПК)"
+  },
+  "Soulbody Tweaks.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.map",
+    "research"
+   ],
+   "purpose": "Правки и новые здания к Soul World"
+  },
+  "Soulbody.mod": {
+   "module": "world.map",
+   "also": [
+    "race",
+    "faction.new",
+    "econ.produce",
+    "ai"
+   ],
+   "purpose": "Soul World: переработка кратера, бродящие персонажи, расы душ, здания"
+  },
+  "Sparring.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat"
+   ],
+   "purpose": "По DLL и названию: спарринг, тренировочные бои (описания нет)"
+  },
+  "Springbat_Mk2.mod": {
+   "module": "item.weapon",
+   "also": [],
+   "purpose": "Новый арбалет Spring-Bat MkII"
+  },
+  "SquadAutonomy.mod": {
+   "module": "ai",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Автономия отряда: охрана аванпоста, рабочая бригада, блуждание, расписание"
+  },
+  "StackSort.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Умная сортировка инвентаря"
+  },
+  "SteadyArmAddon.mod": {
+   "module": "combat",
+   "also": [
+    "start",
+    "research"
+   ],
+   "purpose": "Дополнение к Steady Arm: старт Seasoned Wanderer и исследование"
+  },
+  "SteadyArmRemodel.mod": {
+   "module": "visual",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Новая модель и текстуры Steady Arm"
+  },
+  "Steel Legion Armor Mod.mod": {
+   "module": "item.armour",
+   "also": [
+    "start",
+    "race"
+   ],
+   "purpose": "Броня Steel Legion, отряды, старт"
+  },
+  "Stop shouting at your allies.mod": {
+   "module": "ai",
+   "also": [
+    "people"
+   ],
+   "purpose": "Стража сначала вежливо прогоняет союзника, вошедшего в личное здание, вместо нападения"
+  },
+  "Storm Buildings Plus.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Двухэтажный Stack House"
+  },
+  "Storm Walls.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Каменные Storm-стены в стиле построек Шторма"
+  },
+  "Strangers N' Freaks - Hive Princesses.mod": {
+   "module": "people",
+   "also": [
+    "race"
+   ],
+   "purpose": "Три уникальных персонажа-принцессы улья"
+  },
+  "Strangers and Freaks Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "people",
+    "world.map"
+   ],
+   "purpose": "Патч Strangers and Freaks: возвращает магазины и дома в Mongrel, Drifter's Last и др."
+  },
+  "Strangers and Freaks.mod": {
+   "module": "people",
+   "also": [
+    "econ.trade",
+    "world.map"
+   ],
+   "purpose": "Двадцать уникальных рекрутов с диалогами и историями по всему миру"
+  },
+  "Strategic Ambiguity.mod": {
+   "module": "world.react",
+   "also": [
+    "people",
+    "faction.rework"
+   ],
+   "purpose": "Убирает блокировку квестов и диалогов фракций при союзе с другой"
+  },
+  "Strength Training Equipment.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Скамья для тренировки силы"
+  },
+  "Subspecies.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new"
+   ],
+   "purpose": "Wildlife+ Crocuta: гиены и две новые фракции"
+  },
+  "Sugoi Nagai Katana.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "Слишком длинная катана Sugoi Nagai, продаётся в Mongrel и World's End"
+  },
+  "SuperWell.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Гигантский сверхэффективный колодец"
+  },
+  "Survival Shelter.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Укрытие от погоды: спальные места и сундук"
+  },
+  "Survival shelter addon.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Ремонтная кровать и дополнения к Survival Shelter"
+  },
+  "Swamp Turtle Harness.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Упряжь для болотной черепахи"
+  },
+  "Swimming_Limbs.mod": {
+   "module": "combat",
+   "also": [
+    "research"
+   ],
+   "purpose": "Плавательные протезы-ласты (японский мод, автор мало тестировал)"
+  },
+  "Symbiosis - Beak Turtles.mod": {
+   "module": "fauna",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Патч Symbiosis для Beak Turtles: стаи, гнёзда"
+  },
+  "Symbiosis - Grievewraiths.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new",
+    "start"
+   ],
+   "purpose": "Патч Symbiosis для Grievewraiths: фракция, биомы, диалоги, старт"
+  },
+  "Symbiosis - Hyaenidae.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new",
+    "core.fix"
+   ],
+   "purpose": "Патч Symbiosis для гиен Wildlife+: фракции, кампания, отряды"
+  },
+  "Symbiosis - More Animal Colors.mod": {
+   "module": "core.fix",
+   "also": [
+    "fauna",
+    "visual"
+   ],
+   "purpose": "Патч совместимости Symbiosis с More Animal Colors"
+  },
+  "Symbiosis - More Dogs.mod": {
+   "module": "fauna",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Патч Symbiosis для More Dogs: статы, отряды, биомы"
+  },
+  "Symbiosis - Moss Crabs.mod": {
+   "module": "fauna",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Патч Symbiosis для Moss Crabs"
+  },
+  "Symbiosis - Waste Fiends.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new",
+    "people"
+   ],
+   "purpose": "Патч Symbiosis для Waste Fiends: гнёзда, яйца, диалоги"
+  },
+  "Symbiosis Master Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Сводный патч Symbiosis для нескольких мод-существ"
+  },
+  "Symbiosis UPK Compatibility.mod": {
+   "module": "core.fix",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Совместимость Symbiosis с UPK: болотные рапторы в своей фракции"
+  },
+  "Symbiosis.mod": {
+   "module": "fauna",
+   "also": [
+    "ai",
+    "faction.rework",
+    "race"
+   ],
+   "purpose": "Переработка экосистемы: поведение, фракции и межвидовые отношения животных"
+  },
+  "TEXT TEXTURE EN.mod": {
+   "module": "translation",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Английский перевод TEXT TEXTURE (машинный)"
+  },
+  "TEXT TEXTURE.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.new",
+    "people",
+    "world.react",
+    "start"
+   ],
+   "purpose": "Пак 40k Mark-X: броня, фракции, кампании, сюжет Night Lord"
+  },
+  "TIHYD_Zoo.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new"
+   ],
+   "purpose": "16 новых лорных животных по всему миру"
+  },
+  "TK Clean Fix.mod": {
+   "module": "people",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Очищенная версия Talkative Kenshi"
+  },
+  "Talkative Kenshi.mod": {
+   "module": "people",
+   "also": [
+    "ai",
+    "world.react",
+    "faction.rework"
+   ],
+   "purpose": "Talkative Kenshi: оверхол амбиент-диалогов NPC"
+  },
+  "Talking Beak Things.mod": {
+   "module": "fauna",
+   "also": [
+    "people"
+   ],
+   "purpose": "Beak Things разговаривают"
+  },
+  "Tech hunter and sailback.mod": {
+   "module": "start",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Старт: техо-охотник, Sailback (нужен мод Sailbacks), 100 котов"
+  },
+  "Terrain Fog Overhaul.mod": {
+   "module": "visual",
+   "also": [
+    "core.plugin"
+   ],
+   "purpose": "Переработка объёмного тумана по миру"
+  },
+  "Thanks you based Okran.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Рабы Святой Нации иногда отвечают 'Thank you based Okran' (юмор)"
+  },
+  "ThanksChumbo.mod": {
+   "module": "people",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Лечение/ремонт редкого NPC открывает диалог вербовки"
+  },
+  "The Central Imperial Bank English.mod": {
+   "module": "econ.trade",
+   "also": [
+    "people",
+    "faction.rework"
+   ],
+   "purpose": "Банковская система для союзника Торговой гильдии"
+  },
+  "The Forgotten Ones.mod": {
+   "module": "people",
+   "also": [
+    "race",
+    "faction.new"
+   ],
+   "purpose": "Робот-взвод из забытых руин, вербовка по диалогам"
+  },
+  "The Shoddy Firearm Mod.mod": {
+   "module": "item.weapon",
+   "also": [
+    "race",
+    "faction.new"
+   ],
+   "purpose": "Огнестрел Shoddy: пистолеты, мушкеты, снаряды, анимации, отряды и фракция"
+  },
+  "Thief Arm Redux.mod": {
+   "module": "visual",
+   "also": [
+    "combat",
+    "start"
+   ],
+   "purpose": "Новая модель и текстуры Thief Arm, старт"
+  },
+  "Thrasher Sultan Seller.mod": {
+   "module": "faction.rework",
+   "also": [
+    "econ.trade",
+    "faction.new"
+   ],
+   "purpose": "Расширение Skeleton Sultans: торговый форпост, караваны, карта"
+  },
+  "Thrasher_Warbot.mod": {
+   "module": "fauna",
+   "also": [
+    "race"
+   ],
+   "purpose": "Thrashers: старые боевые машины с гарпунами"
+  },
+  "Three Shots Ranger.mod": {
+   "module": "item.weapon",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Трёхзарядный Ranger Crossbow; правит 12 персонажей, vendor-списки"
+  },
+  "Throes of Obedience.mod": {
+   "module": "fauna",
+   "also": [
+    "ai"
+   ],
+   "purpose": "Новые враги (Behemoth Arm) для Obedience, анимации, боевые техники"
+  },
+  "Tilted Spotlight.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Наклонные прожекторы и сторожевые лучи как постройки"
+  },
+  "Tombs and Memorialization.mod": {
+   "module": "econ.produce",
+   "also": [
+    "ai"
+   ],
+   "purpose": "Захоронения и мемориалы: гробницы, надгробия, тайники"
+  },
+  "Town of Shem.mod": {
+   "module": "world.map",
+   "also": [
+    "faction.new",
+    "people"
+   ],
+   "purpose": "Новый город Sukui в Shem с баром"
+  },
+  "Towns Expansion.mod": {
+   "module": "world.map",
+   "also": [
+    "faction.new",
+    "ai",
+    "econ.trade"
+   ],
+   "purpose": "По записям и без описания: новые города, 83 отряда, фракции, мировые состояния, замены зданий"
+  },
+  "Trade While Disguised.mod": {
+   "module": "econ.trade",
+   "also": [
+    "people",
+    "combat"
+   ],
+   "purpose": "Торговля с лавочниками в маскировке: им выдан дипломатический статус"
+  },
+  "TradeWithThieves.mod": {
+   "module": "econ.trade",
+   "also": [
+    "people"
+   ],
+   "purpose": "Позволяет торговать с торговцами, которых вы обокрали"
+  },
+  "Traditional Japanese Buildings.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Японские дома, фонари, стены и ворота"
+  },
+  "Traditional Japanese Interiors.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Татами, японские стены и интерьер"
+  },
+  "Travelling Civilians.mod": {
+   "module": "ai",
+   "also": [
+    "people",
+    "world.react"
+   ],
+   "purpose": "Путешествующие гражданские отряды с диалогами"
+  },
+  "Trecherous Southern Hive.mod": {
+   "module": "people",
+   "also": [
+    "race",
+    "faction.rework"
+   ],
+   "purpose": "Вербовка предателей Южного Улья, диалоги покупки и рабства"
+  },
+  "Tribal Hiver Face Paint.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Tribal Hiver Face Paint: боевая раскраска Hive (бета-версия)"
+  },
+  "Twinblades Organ Economy.mod": {
+   "module": "econ.trade",
+   "also": [
+    "item.misc",
+    "people"
+   ],
+   "purpose": "Торговля органами по миру: культуры предметов, торговец Flesh Broker"
+  },
+  "UPK Thief Fences Buy Hashish.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Отряды воров-скупщиков покупают запрещёнку (хашиш, кровавый ром)"
+  },
+  "UWE - Items Integration Patch - Limbs.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.misc",
+    "econ.trade"
+   ],
+   "purpose": "Интеграция протезов разных модов в UWE"
+  },
+  "Underwear tops and hand wraps.mod": {
+   "module": "item.armour",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Нательные топы и обмотки для nude-модов; правит 130 CHARACTER ради совместимости"
+  },
+  "Unholy Headgear - Dispersal Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Патч: Unholy Bucket Zukin шире распределён по миру"
+  },
+  "Unholy Headgear.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Нечестивые варианты Heavy Hachigane и Bucket Zukin"
+  },
+  "Unique Recruits Traditional Colors.mod": {
+   "module": "visual",
+   "also": [
+    "people"
+   ],
+   "purpose": "По записям: цветовые схемы уникальных рекрутов (COLOR_DATA, правка 51 персонажа)"
+  },
+  "Unofficial Patches for Kenshi.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.react",
+    "econ.produce",
+    "ai",
+    "faction.rework",
+    "ui.qol"
+   ],
+   "purpose": "Unofficial Patches: сборник исправлений и QoL (диалоги, города, здания, кампании)"
+  },
+  "Useful Signs.mod": {
+   "module": "econ.produce",
+   "also": [
+    "race"
+   ],
+   "purpose": "Полезные знаки и клетки с анимациями (танцующий скелет и т.п.)"
+  },
+  "VC Alpha Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Исправление прозрачности листвы (шейдер)"
+  },
+  "VC Shadow Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Исправление теней на крутых скалах (шейдер)"
+  },
+  "Vain revert patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "Убирает кислотный эффект Red Rain в Vain из Dangerous Hazards"
+  },
+  "Vanguad_mercenares.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Только броня Vanguard Mercenaries (перенос из чужого мода) с чертежами"
+  },
+  "Vanila Aesthetic Patch - Nomad Cape.mod": {
+   "module": "item.armour",
+   "also": [
+    "visual",
+    "econ.trade"
+   ],
+   "purpose": "Патч Nomad Cape: новые текстуры, выдача NPC, иконки"
+  },
+  "Vanilla Aesthetic Friendly Fixes - Oni Hat.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade",
+    "visual"
+   ],
+   "purpose": "Шляпа Они: выдача NPC, продажа, вариант на пояс"
+  },
+  "Vanilla Aesthetic Patch - Azuchi Armour.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade",
+    "people"
+   ],
+   "purpose": "Азучи-броня: ретекстур, выдача NPC и торговцам, диалоги"
+  },
+  "Vanilla Aesthetic Patch - Oni Hat - Belt Slot hats addition.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Шляпы Они на пояс 2x2: продажа и крафт"
+  },
+  "Vanilla Aesthetic Patch - Oni Hat - Release the hair addon.mod": {
+   "module": "visual",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Шляпа Oni не скрывает волосы"
+  },
+  "Vanilla Martial Artist Bindings.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual",
+    "item.armour"
+   ],
+   "purpose": "Возврат бинтов Martial Artist при Nude Mod HD"
+  },
+  "VerticalGeneratorEasy.mod": {
+   "module": "econ.produce",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Вертикальный генератор с чётной мощностью и совместимостью с Amplification; патч Vertical Generator"
+  },
+  "Vital-Sense.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "DLL-плагин Vital-Sense (описания нет, по имени: показ здоровья/состояния)"
+  },
+  "Volcano Replacement.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Более тонкий дым вулканов"
+  },
+  "Wandering Swordmen.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Редкий бродячий соперник-мечник Южного Улья, спавн по карте"
+  },
+  "Wanted Men Start.mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "Старт в болотах с четырьмя бандитами и большой наградой за головы"
+  },
+  "Warrior Moon - Weapon Overhaul AIO.mod": {
+   "module": "item.weapon",
+   "also": [
+    "econ.trade",
+    "faction.rework"
+   ],
+   "purpose": "Лор-френдли переработка всех классов оружия: 60 оружий, 72 персонажа"
+  },
+  "Waste Fiends - Creature mod.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new"
+   ],
+   "purpose": "Динозавры Waste Fiends: Bone Fiend, Fog Fiend и др."
+  },
+  "Weapon Smith Training.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat",
+    "research"
+   ],
+   "purpose": "Ручной станок обработки железа, тренирует навык оружейника"
+  },
+  "Weapon statue.mod": {
+   "module": "econ.produce",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "Статуэтки ванильного оружия, работают как сундук/гробница"
+  },
+  "Weapon2_Grausam.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "Оружие Grausam с исследованием и продажей"
+  },
+  "WeaponRetexMetalness.mod": {
+   "module": "visual",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "Металлический блеск всех ближних оружий через материалы"
+  },
+  "Weapon_Buster_Jitte.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "Оружие Buster Jitte с исследованием и самураем-йорики"
+  },
+  "Weird recruit.mod": {
+   "module": "people",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "Пак необычных уникальных рекрутов с диалогами"
+  },
+  "Wheatstraw Cape - Revision Patch.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "по записям: правка Wheatstraw Cape, выдача NPC и торговцам"
+  },
+  "Wheel Spider.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "Железные пауки, катящиеся при движении и бое"
+  },
+  "Wolf_Headgear.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Волчий головной убор, продаётся в магазине брони"
+  },
+  "Wooden Dexterity Training Dummy.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Деревянный манекен для ловкости (анимированный)"
+  },
+  "Wooden Handles.mod": {
+   "module": "item.weapon",
+   "also": [],
+   "purpose": "Деревянные древковые оружия хайверов (4 штуки)"
+  },
+  "Work for Cats - Get Hired at NPC Workbenches.mod": {
+   "module": "core.plugin",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Наём на верстаки NPC: почасовая оплата и тренировка навыка без выпуска предметов"
+  },
+  "Working Slave Camp.mod": {
+   "module": "ai",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Надсмотрщики лагерей переносят добычу на склад"
+  },
+  "WorkingSimulators.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Симуляторы работы для прокачки навыков рабочих"
+  },
+  "Workshop Severin Instagram ENG.mod": {
+   "module": "people",
+   "also": [
+    "item.weapon",
+    "faction.rework"
+   ],
+   "purpose": "Razor Boss: мечник и длинный тесак качества мейто, диалоги у каннибалов"
+  },
+  "Xbow_Female_Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Исправление клиппинга арбалета у женщин при прицеливании"
+  },
+  "YAKNM - Collection Pack.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual",
+    "item.armour"
+   ],
+   "purpose": "Исправление штанов для nude-модов"
+  },
+  "Yet More Idle Animations AGO BC Patch.mod": {
+   "module": "visual",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Патч совместимости YMIA AGO с Better Combat"
+  },
+  "Yet More Idle Animations AGO Edition.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "YMIA AGO Edition: простойные анимации"
+  },
+  "Yet More Idle Animations.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Yet More Idle Animations: 146 простойных анимаций"
+  },
+  "Young_Shek.mod": {
+   "module": "race",
+   "also": [],
+   "purpose": "Young Shek: молодая шекка"
+  },
+  "Your sold items will disappear.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.trade",
+    "ai"
+   ],
+   "purpose": "Исправление магазинов: обновление товара в барах, проданное оружие исчезает"
+  },
+  "[Restored Cut Content] Twisters of Fire.mod": {
+   "module": "world.react",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Вырезанный контент: огненные смерчи в Чёрной пустыне (погода)"
+  },
+  "add_hive_mutant.mod": {
+   "module": "race",
+   "also": [
+    "people"
+   ],
+   "purpose": "Раса Hive Mutant и уникальный NPC Luu"
+  },
+  "aura_lob_dialogue.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Реплики в бою одиночки против отряда"
+  },
+  "beakthing statue plus.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Стоимость строительства статуй Beak Thing (камень, материалы, плиты)"
+  },
+  "beakthing statue.mod": {
+   "module": "econ.produce",
+   "also": [
+    "world.map",
+    "visual"
+   ],
+   "purpose": "Статуи и каменная мебель Beak Thing"
+  },
+  "beltonion.mod": {
+   "module": "item.misc",
+   "also": [],
+   "purpose": "Предмет Belt Onion (по записям: правка предмета и vendor-списков)"
+  },
+  "bull armor.mod": {
+   "module": "item.armour",
+   "also": [
+    "research",
+    "econ.produce"
+   ],
+   "purpose": "Броня и рюкзак для быка, исследование и крафт"
+  },
+  "cats clothing overhaul.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework",
+    "visual"
+   ],
+   "purpose": "Крупная переработка гражданской одежды: правит 74 персонажа, 73 брони, 39 шаблонов отрядов"
+  },
+  "clankers.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Реплики NPC называют скелетов 'clankers' (шанс замены слова)"
+  },
+  "cook_set ENG.mod": {
+   "module": "translation",
+   "also": [
+    "item.misc",
+    "people"
+   ],
+   "purpose": "Английский перевод мода Cook Set (повар, броня, диалоги)"
+  },
+  "cook_set.mod": {
+   "module": "people",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Набор повара: поварская одежда, 158 строк диалога, 14 персонажей (японский)"
+  },
+  "crimper_limbs.mod": {
+   "module": "combat",
+   "also": [
+    "start"
+   ],
+   "purpose": "Протезы из Lifter units (Crimper), тестовые записи Crimper_Limb Test"
+  },
+  "deathstill.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "Дистиллятор смерти по мотивам Дюны: получение воды"
+  },
+  "esata.mod": {
+   "module": "item.armour",
+   "also": [
+    "start",
+    "research"
+   ],
+   "purpose": "Броня Esata the Stone Golem / Shek Queen с крафтом и стартом"
+  },
+  "external_muscle_suit.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Киберкостюм для боевых искусств (External Muscle Suit) с крафтом"
+  },
+  "external_muscle_suit_sexy.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Внешний мускульный костюм с другой normalmap"
+  },
+  "gasraincustom.mod": {
+   "module": "world.react",
+   "also": [
+    "faction.rework",
+    "ai"
+   ],
+   "purpose": "Ghastly Deadlands: делает Мёртвые земли опасными, новые отряды и погода"
+  },
+  "gastrokaktus.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Блюда из кактуса и уксус (дополнение к Гастромоду)"
+  },
+  "gastronom.mod": {
+   "module": "item.misc",
+   "also": [
+    "fauna",
+    "people",
+    "research"
+   ],
+   "purpose": "Гастромод: новые блюда и ингредиенты (описание на русском)"
+  },
+  "gastronomecookies.mod": {
+   "module": "item.misc",
+   "also": [],
+   "purpose": "Выпечка (дополнение к Гастромоду)"
+  },
+  "ghillie_billie.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Маскировочные костюмы Ghillie с крафтом в нескольких цветах"
+  },
+  "heavy seath weapons.mod": {
+   "module": "visual",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "Ножны для оружия без ножен (по записям: 6 WEAPON)"
+  },
+  "hevy_downcut_swing_limiter.mod": {
+   "module": "combat",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Ограничивает тяжёлые замахи для лёгкого оружия при росте навыка (патч MCA)"
+  },
+  "hippity hoppity you're now my property.mod": {
+   "module": "people",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "Диалоги по всей карте, от шутливых до серьёзных"
+  },
+  "holy order redux.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework",
+    "start"
+   ],
+   "purpose": "Косметический лор-френдли ребилд брони Holy Order"
+  },
+  "holy_lord_phoenix.mod": {
+   "module": "item.armour",
+   "also": [
+    "start",
+    "research"
+   ],
+   "purpose": "Броня Holy Lord Phoenix с крафтом и стартом"
+  },
+  "holybeepstatuefix.mod": {
+   "module": "econ.produce",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "Статуя Бипа в меню строительства"
+  },
+  "kep-devtools.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Инструменты разработчика (F12): спавн персонажей и предметов"
+  },
+  "lostnpcs.mod": {
+   "module": "people",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "Лорд-командир Epson охраняет Tengu's Vault"
+  },
+  "lostnpcs2.mod": {
+   "module": "people",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "General Screamer внутри Narko's Trap"
+  },
+  "megakick_anim_fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Исправление анимации MegaKick"
+  },
+  "merc armor bundle.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Набор брони наёмников (15 вещей) с крафтом"
+  },
+  "monkefurfix.mod": {
+   "module": "visual",
+   "also": [
+    "fauna",
+    "core.fix"
+   ],
+   "purpose": "Исправление меха белых горилл"
+  },
+  "nomad cape.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Плащ кочевника, носит фракция кочевников"
+  },
+  "shinobipassport.mod": {
+   "module": "faction.rework",
+   "also": [
+    "item.misc",
+    "econ.trade"
+   ],
+   "purpose": "Предмет Shinobi Passport для прекращения затянувшихся войн фракций"
+  },
+  "shoppingecon.mod": {
+   "module": "econ.trade",
+   "also": [
+    "ai"
+   ],
+   "purpose": "Enhanced Shopping Economy: переработка экономики покупок NPC"
+  },
+  "sideways wall ramp FB.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Совместимость пандусов с Forgotten Buildings"
+  },
+  "sideways wall ramp.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "Пандусы для оборонительных стен II-IV"
+  },
+  "sleepanim.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Новые анимации ранений и сна"
+  },
+  "tengu.mod": {
+   "module": "item.armour",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "Одежда и оружие Tengu (робы, очки)"
+  },
+  "test_mod.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Шляпа Oni (первый предмет автора, имя файла test_mod)"
+  },
+  "training wear en.mod": {
+   "module": "item.armour",
+   "also": [
+    "translation"
+   ],
+   "purpose": "Тренировочная одежда (EN-патч)"
+  },
+  "training_swords_gariba.mod": {
+   "module": "item.weapon",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Тренировочные мечи без урона"
+  },
+  "weapons.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "Исследование Edgewalkers 2: крафт оружия Edge 2 с критом до Edge 3, +10% урона"
+  },
+  "wh40k_imperial_forces.mod": {
+   "module": "item.armour",
+   "also": [
+    "item.weapon",
+    "econ.produce",
+    "start"
+   ],
+   "purpose": "по записям: Имперская гвардия 40k: броня, оружие, здания, старт"
+  },
+  "wh40k_imperial_forces_EN.mod": {
+   "module": "translation",
+   "also": [
+    "item.armour",
+    "faction.new"
+   ],
+   "purpose": "Английская локализация мода (40k) Imperial Forces: броня, оружие, постройки"
+  },
+  "wheat staw cape.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Соломенный плащ и шляпа"
+  },
+  "wild_fit.mod": {
+   "module": "item.armour",
+   "also": [
+    "item.weapon",
+    "race"
+   ],
+   "purpose": "Дикарское снаряжение и два оружия, есть версии для женщин"
+  },
+  "wooden_staff.mod": {
+   "module": "item.weapon",
+   "also": [
+    "race"
+   ],
+   "purpose": "Деревянный посох хайвера"
+  },
+  "workes Weapon Outfit II.mod": {
+   "module": "item.weapon",
+   "also": [
+    "econ.trade",
+    "world.map"
+   ],
+   "purpose": "Сборка 7 свежих оружейных модов workes; правит TOWN и персонажей"
+  },
+  "workes's Weapon Outfit I.mod": {
+   "module": "item.weapon",
+   "also": [
+    "econ.trade",
+    "faction.rework"
+   ],
+   "purpose": "Сборка первых 6 оружейных модов workes; правит 38 персонажей и отряды"
+  }
+ },
+ "dup_ok": {
+  "KMM_Vram.mod": {
+   "Vanila Aesthetic Patch - Nomad Cape.mod": "00-nomadcape_d-animalskin.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Vanilla Aesthetic Patch - Azuchi Armour.mod": "00-roninarmour.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Machinists armor.mod": "123 n.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "OMO'S ARMOUR for the World.mod": "armored coat_c.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Side Quest.mod": "armored coat_c.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Robotics Limb Base Skeletons.mod": "asasinrobo_n.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Expanded Vanilla Armor.mod": "assassinragmerge.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Azuchi.mod": "azuchiarmorfullnml.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "wheat staw cape.mod": "bandit_cape.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Bounty Hunter Armor.mod": "bh_leather.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "TEXT TEXTURE.mod": "blacktem-champion-head.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Compressed Textures Project.mod": "boots_n.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Cannibal_Expansion.mod": "cbody2.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "cats clothing overhaul.mod": "city_clothes_blue.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Custom Personal Armour Pack.mod": "conscript_chosen_diffuse.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Animal Variations.mod": "driftercoat_bush.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Leviathan Ronin (Reloaded).mod": "enforcer_male_body_diffuse.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Lolu_Spider Armour.mod": "flesh_insect_armour_diffuse.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Full Face Vanilla Helmet.mod": "fullmask2_diffuse_hi_n.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "GotGear_V1.mod": "hazmat_diff.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Hell Bringer.mod": "hell bringer.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Hell Hound.mod": "hell hound.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Hell Stalker.mod": "hell stalker.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Hell Survivor.mod": "hell survivor.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Unholy Headgear.mod": "helmetsdark_d_lo.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Hivers - Collection Pack.mod": "hive_princess_body_diffuse (south).dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Hiver_Expansion.mod": "hivechestpaint.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Hives expanded new armor colormap.mod": "hivechestpaint2.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "RLBS Light Colors.mod": "ilam_n.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Pretty Stuff.mod": "items_1_dif.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Dangerous Hazards.mod": "lightning_bolt2b.png: уменьшенная копия текстуры (KMM_Vram)",
+   "Lolu_Customized Headgear Collection.mod": "lolu_combine-helmets_d_lo.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Saxon_merc.mod": "male_undershirt_handwrap_d.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "merc armor bundle.mod": "mercarmor.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "nomad cape.mod": "nomadcape_n.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Oni.mod": "oni_body_5_nrm.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Colorfull Animals.mod": "pack_beast_diffuse_hi 1.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Radiant Buildings Textures Tweaks.mod": "radiantpropsatlas_worn.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Sacred Trash.mod": "ronin_armor_clr.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Sailback.mod": "sailback_01_nrm.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Thrasher_Warbot.mod": "shooter_03_nrm_hi.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "RadiantFaces.mod": "skeleton_basic_logheadmkii_body_diffuse.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "tengu.mod": "tengus_clothes_normal.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "Vanguad_mercenares.mod": "vg_ninja_01.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "PAK_Unit.mod": "whipbot_chomp_dif.dds: уменьшенная копия текстуры (KMM_Vram)"
+  },
+  "Forgotten Buildings - Reduced Texture Size.mod": {
+   "Forgotten Buildings.mod": "20051009_0052_0001.dds: visual — Уменьшенные текстуры для Forgotten Buildings",
+   "Compressed Textures Project.mod": "atlas1.dds: visual — Уменьшенные текстуры для Forgotten Buildings"
+  },
+  "KMM_Fix.mod": {
+   "Metro.mod": "7.62.png: эталон или исправленная копия KMM_Fix (маски тела, иконки)",
+   "TEXT TEXTURE.mod": "bkbzidicon.png: эталон или исправленная копия KMM_Fix (маски тела, иконки)",
+   "MEGA - Item Integration Patch.mod": "bugmaster.png: эталон или исправленная копия KMM_Fix (маски тела, иконки)",
+   "Community Part Map.mod": "femalemask_default.png: эталон или исправленная копия KMM_Fix (маски тела, иконки)",
+   "Death Korps of Krieg.mod": "femalemask_default.png: эталон или исправленная копия KMM_Fix (маски тела, иконки)",
+   "Buzzing.mod": "fogbee.png: эталон или исправленная копия KMM_Fix (маски тела, иконки)",
+   "Hivers - Collection Pack.mod": "hivermask_default.png: эталон или исправленная копия KMM_Fix (маски тела, иконки)",
+   "40K Necrons.mod": "icon-necrons055cc.png: эталон или исправленная копия KMM_Fix (маски тела, иконки)",
+   "Companion Quest - Morse.mod": "morses_ring.png: эталон или исправленная копия KMM_Fix (маски тела, иконки)"
+  },
+  "Vanilla Aesthetic Patch - Azuchi Armour.mod": {
+   "Azuchi.mod": "98840-azuchi.mod.98841-azuchi.mod.png: item.armour — Азучи-броня: ретекстур, выдача NPC и торговцам, диалоги"
+  },
+  "Improved Samurai Colormap.mod": {
+   "Samurai Legplates Recolor.mod": "alt_samurai_masks_hi.dds: visual — Самурайские штаны красятся цветом фракции"
+  },
+  "Soulbody.mod": {
+   "Unofficial Patches for Kenshi.mod": "areasmap.tga: world.map — Soul World: переработка кратера, бродящие персонажи, расы душ, здания"
+  },
+  "ShriekingBandit expansion weapon fix standalone.mod": {
+   "ShriekingBandit_Expansion.mod": "axe sabre.mesh: core.fix — Лёгкая правка оружия Shrieking Bandits Expanded (данных нет)"
+  },
+  "Beam Thing Bot.mod": {
+   "Aminals.mod": "beakbot.mesh: fauna — Beam Thing как бот, лучевая атака; разные моды, общее имя файла: вероятно случайное совпадение (разбор)"
+  },
+  "Sleepe well.mod": {
+   "Crucifixion.mod": "beams.mesh: econ.produce — Казни, сожжение и мучения: столбы и кресты с анимациями (описание на русском); разные моды, общее имя файла: вероятно случайное совпадение (разбор)"
+  },
+  "Clown.mod": {
+   "CBT Vanilla Hair Fix.mod": "beardbasehead_01_lo.dds: people — Клоун Steady в Clownsteady, одежда, оружие; разные моды, общее имя файла: вероятно случайное совпадение (разбор)"
+  },
+  "Hives expanded gear fix standalone.mod": {
+   "Hiver_Expansion.mod": "bone1.dds: core.fix — Лёгкая правка оружия Hives Expanded (данных в паспорте нет)"
+  },
+  "Side Quest.mod": {
+   "Clutter.mod": "boots.dds: world.react — Побочные квесты и состояния мира; правит 577 персонажей, диалоги, Great Frontiers; разные моды, общее имя файла: вероятно случайное совпадение (разбор)",
+   "Expanded Vanilla Armor.mod": "boots.dds: world.react — Побочные квесты и состояния мира; правит 577 персонажей, диалоги, Great Frontiers; разные моды, общее имя файла: вероятно случайное совпадение (разбор)"
+  },
+  "Advanced Outpost Buildings Plus.mod": {
+   "Forgotten Buildings.mod": "bravo-base.mesh: econ.produce — Более высокие варианты аванпоста s-III/IV с доп. этажом"
+  },
+  "Kaizo cannibal neck fix.mod": {
+   "Kaizo.mod": "cannibal_female_body_3_diffuse.dds: core.fix — Правит шов на шее каннибалов в Kaizo"
+  },
+  "Cannibal expansion weapon fix standalone.mod": {
+   "Cannibal_Expansion.mod": "ccleaver.mesh: core.fix — Лёгкая правка оружия Cannibals Expanded (данных в паспорте нет)"
+  },
+  "CBT Surgical Med Bay.mod": {
+   "CBT Cozy Furniture.mod": "ceilinglampstexture.dds: econ.produce — Хирургический медотсек без крика боли, хирургическая одежда"
+  },
+  "=T=.mod": {
+   "Metal Framework.mod": "construction.dds: other — По записям и без описания: правка 47 зданий и частей зданий мода =Trash=, ZONE_MAP, вендор; разные моды, общее имя файла: вероятно случайное совпадение (разбор)"
+  },
+  "Crabarmor Dog Pack.mod": {
+   "Colorfull Animals.mod": "crab-monster_dif_hi.dds: item.armour — Крабовая броня-рюкзак для бонедогов"
+  },
+  "crimper_limbs.mod": {
+   "Compressed Textures Project.mod": "crimper_dif_hi.dds: combat — Протезы из Lifter units (Crimper), тестовые записи Crimper_Limb Test"
+  },
+  "ShriekingBandit_Expansion.mod": {
+   "Cannibal_Expansion.mod": "darkwrap.png: faction.rework — Shrieking Bandits расширены: 47 брони, 18 персонажей, крафт; разные моды, общее имя файла: вероятно случайное совпадение (разбор)"
+  },
+  "MEGA - Item Integration Patch.mod": {
+   "GreatDirewolf.mod": "direwolfarmor.mesh: core.fix — Ядро MEGA Kaizo/Vanilla+: склады, животные, предметы, диалоги, мировые состояния",
+   "Sensible Nutrition.mod": "foodcube.png: core.fix — Ядро MEGA Kaizo/Vanilla+: склады, животные, предметы, диалоги, мировые состояния",
+   "Minor Mesh Fixes.mod": "iron clad hat_f.mesh: core.fix — Ядро MEGA Kaizo/Vanilla+: склады, животные, предметы, диалоги, мировые состояния",
+   "Leviathan Ronin (Reloaded).mod": "purplefoodcube.png: core.fix — Ядро MEGA Kaizo/Vanilla+: склады, животные, предметы, диалоги, мировые состояния",
+   "Better Looking Crab Helm+Fem.mod": "iron clad hat_f.mesh: core.fix — MEGA несёт свой женский крабовый шлем; запись +Fem (mesh female) остаётся"
+  },
+  "Hivers - Collection Pack.mod": {
+   "Hive_princess_remade.mod": "editor_data_princess.xml: visual — Визуальный сводный патч рас улья (Cute and Shredded Hivers)",
+   "Hive_Princess.mod": "hive_princess_left_arm_replacement.mesh: visual — Визуальный сводный патч рас улья (Cute and Shredded Hivers)"
+  },
+  "RadiantHiveBirthing.mod": {
+   "Hiver_Expansion.mod": "editor_data_stick_praetorian.xml: core.plugin — Королевы Radiant Primordial Hive рожают дронов"
+  },
+  "external_muscle_suit_sexy.mod": {
+   "external_muscle_suit.mod": "ex_muscle_suit_n.dds: visual — Внешний мускульный костюм с другой normalmap"
+  },
+  "Dark Leather Shirt is Dark Gray.mod": {
+   "Compressed Textures Project.mod": "female_undershirts02_leatherdark_d_hi.dds: visual — Тёмная кожаная рубашка серая вместо зелёной"
+  },
+  "Vanilla Martial Artist Bindings.mod": {
+   "Compressed Textures Project.mod": "femalebandages_d_hi.dds: core.fix — Возврат бинтов Martial Artist при Nude Mod HD",
+   "Underwear tops and hand wraps.mod": "femalebandages_d_hi.dds: core.fix — Возврат бинтов Martial Artist при Nude Mod HD"
+  },
+  "Fog Hunt.mod": {
+   "Unofficial Patches for Kenshi.mod": "fog_head_prince.mesh: item.misc — Головы фогменов для продажи в Mongrel"
+  },
+  "UWE - Items Integration Patch - Limbs.mod": {
+   "Hive Cybernetics.mod": "hive cyborg arm (r).png: core.fix — Интеграция протезов разных модов в UWE"
+  },
+  "LFW - INFINITE.mod": {
+   "Bounties Galore.mod": "kanabo.mesh: item.weapon — Сборка всех пяти томов Lore Friendly Weapons + новое оружие; правит 83 персонажа"
+  },
+  "KS-DeadlandsVibeMerge.mod": {
+   "[Restored Cut Content] Twisters of Fire.mod": "kenshi_mist_cloud.material: world.react — Death In the Deadlands: патч-связка Ghastly Deadlands и Dangerous Hazards, старт"
+  },
+  "Death Korps of Krieg.mod": {
+   "wh40k_imperial_forces.mod": "lasgun.mesh: item.armour — Броня Death Korps 40k, лазган, крафт, старт"
+  },
+  "Dark Hive_Queens Squad Extension.mod": {
+   "Dark Hive.mod": "main.jpg: faction.rework — Охранный отряд для королевы Dark Hive"
+  },
+  "Underwear tops and hand wraps.mod": {
+   "Compressed Textures Project.mod": "malebandages_d_hi.dds: item.armour — Нательные топы и обмотки для nude-модов; правит 130 CHARACTER ради совместимости"
+  },
+  "KPM_Performance_Particles.mod": {
+   "KS-DeadlandsVibeMerge.mod": "mist_cloud.dds: visual — По описанию: оптимизация частиц (записей нет, вероятно ресурсные файлы)"
+  },
+  "A Standalone Musket Mod.mod": {
+   "Muskets for Gun Framework.mod": "musket.dds: item.weapon — Мушкеты, кремнёвые пистолеты и производство, Ash Dome V, старты",
+   "The Shoddy Firearm Mod.mod": "musket.mesh: item.weapon — Мушкеты, кремнёвые пистолеты и производство, Ash Dome V, старты",
+   "Muskets of Kenshi.mod": "musket.mesh: item.weapon — Мушкеты, кремнёвые пистолеты и производство, Ash Dome V, старты"
+  },
+  "2PN8WeaponSmithing.mod": {
+   "sleepanim.mod": "normal.dds: item.weapon — Расширение Weapon Smithing Redux: оружие Edge 4 через исследование и крит-крафт; разные моды, общее имя файла: вероятно случайное совпадение (разбор)"
+  },
+  "Katanas and Firelock CN.mod": {
+   "Believer + Book Craft.mod": "oodachi bare.mesh: item.weapon — Катаны и огнестрел, самураи, турели, старт, диалоги (китайская версия)",
+   "Sugoi Nagai Katana.mod": "sugoi nagai katana_bare.mesh: item.weapon — Катаны и огнестрел, самураи, турели, старт, диалоги (китайская версия)"
+  },
+  "Colorfull Animals.mod": {
+   "Compressed Textures Project.mod": "pack_beast_diffuse_hi.dds: fauna — Три новых окраски почти всех животных, рюкзак для всех",
+   "Animal Variations.mod": "thumbnail.jpg: fauna — Три новых окраски почти всех животных, рюкзак для всех"
+  },
+  "Mercenary Full Plate.mod": {
+   "Expanded Vanilla Armor.mod": "platepantsf.mesh: item.armour — Тяжёлая версия наёмничьей латной брони, исследование, отряды, старт"
+  },
+  "Buzzing EN.mod": {
+   "Buzzing.mod": "preview image.jpg: translation — Английский перевод Buzzing"
+  },
+  "BlackPowder.mod": {
+   "Sparring.mod": "preview.png: core.plugin — Black Powder: мушкеты, аркебузы, бландербасы и эффекты выстрела через DLL",
+   "Not lowering relation by battle.mod": "preview.png: core.plugin — Black Powder: мушкеты, аркебузы, бландербасы и эффекты выстрела через DLL"
+  },
+  "Hive Equipment Overhaul.mod": {
+   "Expanded Vanilla Armor.mod": "raglegplates1f.mesh: item.armour — Полная переработка брони обеих фракций Улья"
+  },
+  "Hives expanded new armor colormap.mod": {
+   "Hiver_Expansion.mod": "roninpaint.dds: visual — Новая цветовая карта белой брони Hives Expanded"
+  },
+  "Clutter.mod": {
+   "Forgotten Buildings - Reduced Texture Size.mod": "sacks_d.dds: econ.produce — Сотни декоративных предметов-мебели в виде оружия, брони, еды; разные моды, общее имя файла: вероятно случайное совпадение (разбор)"
+  },
+  "Hive Cybernetics.mod": {
+   "Compressed Textures Project.mod": "stick_people_body_normal.dds: research — Hive Cybernetics: киберимпланты и станок"
+  },
+  "Interior Plus - Exterior Edition.mod": {
+   "Forgotten Buildings.mod": "tent1.xml: econ.produce — Exterior Plus: обновление Interior Plus с хранилищами и заборами",
+   "Interior Plus.mod": "woodwall.xml: econ.produce — Exterior Plus: обновление Interior Plus с хранилищами и заборами"
+  },
+  "Lolu_Whistler Suit.mod": {
+   "Compressed Textures Project.mod": "whistler_003_default_color.dds: item.armour — Костюм и конечности расы Whistler (вырезанная раса), крафт"
+  }
+ },
+ "rollback_ok": {
+  "Vain revert patch.mod": {
+   "Dangerous Hazards.mod": "намеренный откат части Dangerous Hazards"
+  },
+  "KS-DeadlandsVibeMerge.mod": {
+   "gasraincustom.mod": "сводка погоды Deadlands поверх gasraincustom"
+  },
+  "TK Clean Fix.mod": {
+   "Talkative Kenshi.mod": "фикс Talkative Kenshi: убирает его поломанные правки диалогов"
+  },
+  "Great Anims_Rebalance.mod": {
+   "Great Anims Mod.mod": "ребаланс Great Anims Mod"
+  },
+  "Goat is strong animal PATCH.mod": {
+   "Goat is strong animal.mod": "патч к Goat is strong animal"
+  },
+  "Strangers and Freaks Fix.mod": {
+   "Strangers and Freaks.mod": "фикс автора к Strangers and Freaks"
+  },
+  "Shower in the bar.mod": {
+   "Lively Bars.mod": "совместимость с Lively Bars"
+  },
+  "Cats Clothing Overhaul Fixes.mod": {
+   "cats clothing overhaul.mod": "фикс к cats clothing overhaul"
+  },
+  "RadiantFacesFixes.mod": {
+   "Hive Cybernetics.mod": "совместимость RadiantFaces с Hive Cybernetics (лица рас)",
+   "Brotherhood of Flesh.mod": "совместимость RadiantFaces с Brotherhood of Flesh",
+   "Lore Starts.mod": "совместимость RadiantFaces с Lore Starts (лица персонажей)",
+   "RecruitPrisoners.mod": "совместимость RadiantFaces с RecruitPrisoners",
+   "RadiantFaces.mod": "фикс к RadiantFaces"
+  },
+  "Symbiosis UPK Compatibility.mod": {
+   "Unofficial Patches for Kenshi.mod": "патч совместимости Symbiosis с UPK"
+  },
+  "Symbiosis - More Dogs.mod": {
+   "More Dogs.mod": "патч Symbiosis для More Dogs"
+  },
+  "Symbiosis - Hyaenidae.mod": {
+   "Subspecies.mod": "патч Symbiosis для Subspecies (гиены)"
+  },
+  "Buildings Category Tweaks - Forgotten Buildings.mod": {
+   "Forgotten Buildings.mod": "патч категорий построек Forgotten Buildings"
+  },
+  "2PN8BuildingsCategoryMedical.mod": {
+   "Cuddling.mod": "категории построек: медицинская мебель"
+  },
+  "MEGA - Training Mods Patch.mod": {
+   "Sensible Training.mod": "патч совместимости тренировочных модов: свои группы построек"
+  },
+  "Soulbody No Crater Terrain Edits.mod": {
+   "Soulbody.mod": "патч к Soulbody: без правок рельефа кратера"
+  },
+  "Soulbody Tweaks.mod": {
+   "Soulbody.mod": "твики Soulbody"
+  }
+ },
+ "_doc": "rules/modules.json\n  mods         mod -> {module, also, purpose}: every mod of mods.cfg and every KMM_Merged source; a mod without one fails\n               the build (mods_cfg.check);\n  dup_ok       winner -> {loser: why}: a resource file name (Ogre finds files by name, the last location in mods.cfg wins)\n               shipped with other content by an earlier mod; any other pair fails the build (mods_cfg.check);\n  rollback_ok  late -> {earlier: why}: a third-party mod setting a field of another third-party mod back to vanilla\n               (intentional fixes and patches); any other rollback fails verify_all, unless KMM_Fix gives the field back\n               to its owner (rules/streams/fix.json owner_restore)."
+}

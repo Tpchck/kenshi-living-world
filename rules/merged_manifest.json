@@ -1,18 +1,18 @@
 {
  "_doc": "Манифест KMM_Merged (tools/build/merge_mods.py). md5 исходников: при расхождении генератор возвращает мод в mods.cfg и предупреждает.",
- "built": "2026-11-21 16:42:29",
+ "built": "2026-11-21 17:20:42",
  "mode": "last",
  "slot": "FASTR Reactive World.mod",
  "insert_after": "Reactive World.mod",
  "insert_before": "CATO Reactive World.mod",
  "merged_file": "build/KMM_Merged/KMM_Merged.mod",
- "merged_md5": "2b4aee7acd8ce301ec71907699d2168d",
- "merged_records": 2491,
- "source_records": 2572,
+ "merged_md5": "271bdc3565a5695829f9ca0b0e651c04",
+ "merged_records": 2454,
+ "source_records": 2534,
  "verify": {
-  "sids": 2491,
-  "fields_compared": 88176,
-  "source_field_writes": 10180,
+  "sids": 2454,
+  "fields_compared": 87567,
+  "source_field_writes": 9889,
   "diffs": 0
  },
  "sources": [
@@ -33,12 +33,6 @@
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3552198769/DeadlandsClouds.mod",
    "md5": "421e6a653ae3050da5b95841af3700fe",
    "records": 3
-  },
-  {
-   "name": "UPK No Swamp Distant Towns.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3343675820/UPK No Swamp Distant Towns.mod",
-   "md5": "ef0e70e0e60e6841b827a7d08bcd33be",
-   "records": 5
   },
   {
    "name": "UPK Thief Fences Buy Hashish.mod",
@@ -111,12 +105,6 @@
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/1910723550/Oni-Nerf.mod",
    "md5": "dcb7877fff8cc85dd041d0130621eb81",
    "records": 16
-  },
-  {
-   "name": "Wander Set Seed.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2701536008/Wander Set Seed.mod",
-   "md5": "acb0628f34e42a7bbd246a1f7e6593ad",
-   "records": 30
   },
   {
    "name": "No_generic_recruits_now_unique.mod",
@@ -233,12 +221,6 @@
    "records": 9
   },
   {
-   "name": "Weaklings give XP.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/1616003450/Weaklings give XP.mod",
-   "md5": "436e97c8e62e352264910524bbe565da",
-   "records": 1
-  },
-  {
    "name": "Holy Villages - Kaizo Patch.mod",
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3774466274/Holy Villages - Kaizo Patch.mod",
    "md5": "90bfb2380b77a8e7e9405b8f147f7028",
@@ -309,12 +291,6 @@
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2164425925/Snowii's Weaponsmith Clutter Reduction.mod",
    "md5": "630a68fcd57779a8f8c05e4c374192f2",
    "records": 3
-  },
-  {
-   "name": "Unleash the hair.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/789210069/Unleash the hair.mod",
-   "md5": "ee01f1764bdb806be344278079d98174",
-   "records": 2
   },
   {
    "name": "Vanilla Aesthetic Patch - Oni Hat - Release the hair addon.mod",

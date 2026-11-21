@@ -6,6 +6,7 @@
   2) у каждого есть все зависимости — из заголовка .mod и rules/excluded_mods.json → required_items — и они стоят раньше;
   3) нет модов, исключённых по аудиту (rules/excluded_mods.json → mods);
   4) никто, кроме владельцев (Community Part Map и её фикс), не поставляет файлы тела основы (маски, скелеты) — Ogre ищет по имени;
+  3в) слой модулей (rules/modules.json): у каждого мода есть модуль, перекрытия ресурсов по имени — из белого списка;
   5) реестр лаунчера (data/__mods.list) знает все моды на диске — иначе лаунчер сам допишет новые подписки в конец mods.cfg
      (так вернулся Deathstroke и попали Crafting Redux / RobolimbNPCs 2026-11-12); при записи недостающие имена дописываются в реестр.
 python -I -X utf8 tools/build/mods_cfg.py check        # проверить сгенерированный список и живой mods.cfg (ничего не пишет)
@@ -172,6 +173,13 @@ def check(lines, paths=None, live=None):
             t = _re.search(r"<title>([^<]*)</title>", open(info[0], encoding="utf-8", errors="replace").read()) if info else None
             if t and any(r.search(t.group(1).strip()) for r in brx):
                 errors.append(f"«не брать» по принятым решениям: {l} ({t.group(1).strip()})")
+    # 3в) слой модулей (rules/modules.json, tools/build/modules.py): у каждого мода и исходника KMM_Merged есть модуль;
+    # ресурс с тем же именем и другим содержимым перекрывает ранний мод только из белого списка dup_ok
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import modules
+    mm = modules.load()
+    errors += modules.cover(lines, merged_src, mm)
+    errors += modules.dups(lines, paths, mm)
     # 4) файлы тела основы: побеждает последний поставщик файла с этим именем; он должен совпадать с версией владельца
     for e in body_resources(lines, paths, ex)[1]:
         errors.append(e)

@@ -17,6 +17,7 @@ def build(ctx, s, rules):
     text_en(ctx, s, rules)
     vendor_cash_cap(ctx, s, rules)
     production_cap(ctx, s, rules)
+    owner_restore(ctx, s, rules)
     for spec in rules["race_own_animations"]["items"]:
         race = ctx.find(*spec["race"])
         af = ctx.find(*spec["animation_file"])
@@ -1009,6 +1010,63 @@ def production_cap(ctx, s, rules):
                     s.report[f"production:{b.name} {round(float(b.values['output rate']), 3)} -> {float(nv)} ({M[fsid].name})"] = 1
 
 
+def owner_restore(ctx, s, rules):
+    """OWNER_RESTORE (21.11, module layer, docs/core/MODULES.md): MEGA - Item Integration Patch carries full copies of other
+    mods' records and so sets their fields back to vanilla (Kaizo AI goals and residents, Better Storage categories and
+    enable buildings, Machine Oil prices...). Each listed field gets its owner's own edit back from the owner's .mod: a value,
+    a ref tuple or the ref's deletion. A field equal to neither the owner's edit nor the over mod's fails the build."""
+    R = rules.get("owner_restore") or {}
+    if not R.get("enabled"):
+        return
+    import kmod
+    import mods_cfg
+    paths, cache, errors = mods_cfg.mod_paths(), {}, []
+
+    def edit(mod, sid):
+        if mod not in cache:
+            cache[mod] = {it.sid: it for it in kmod.read(paths[mod]).items}
+        return cache[mod].get(sid)
+
+    def ref_of(it, cat, t):
+        r = next((x for x in it.refs.get(cat, []) if x.target == t), None) if it is not None else None
+        return None if r is None else (r.v0, r.v1, r.v2)
+
+    for x in R["items"]:
+        sid, field = x["sid"], x["field"]
+        cur, own, over = ctx.M.get(sid), edit(x["owner"], sid), edit(x["over"], sid)
+        if cur is None or own is None or over is None:
+            errors.append(f"{sid}: нет записи в обзоре, у {x['owner']} или у {x['over']}")
+            continue
+        if field.startswith("v:"):
+            k = field[2:]
+            want, now = own.values.get(k), cur.values.get(k)
+            if k not in own.values or now not in (want, over.values.get(k)):
+                errors.append(f"{sid} {k}: сейчас {now!r}, у {x['owner']} {want!r}, у {x['over']} {over.values.get(k)!r}")
+                continue
+            if now == want:
+                s.report["owner_restore_already"] += 1
+                continue
+            s.change(sid, values={k: want})
+        else:
+            cat, t = field[2:].split(">", 1)
+            want, now, theirs = ref_of(own, cat, t), ref_of(cur, cat, t), ref_of(over, cat, t)
+            gone = want == kmod.DELETED_REF
+            if want is None or (now != theirs and not (gone and now is None) and now != want):
+                errors.append(f"{sid} {cat}>{t}: сейчас {now}, у {x['owner']} {want}, у {x['over']} {theirs}")
+                continue
+            if (gone and now is None) or now == want:
+                s.report["owner_restore_already"] += 1
+                continue
+            if gone:
+                s.change(sid, del_refs={cat: [t]})
+            else:
+                s.change(sid, set_refs={cat: [Ref(t, *want)]})
+        s.report["owner_restored"] += 1
+        s.report[f"owner_restore:{x['owner']} {sid} {field}"] = 1
+    if errors:
+        raise RuntimeError("owner_restore: %d stale rules: %s" % (len(errors), "; ".join(errors[:6])))
+
+
 def vendor_cash_cap(ctx, s, rules):
     """VENDOR CASH CAP (2026-11-17): a few mod traders carry millions of cats ("vendor money" up to 50 000 000), so any amount of
     loot can be sold in one visit. Trader squads above "max" are set to "max" (the top vanilla value, Thieves Guild 100 000)."""
@@ -1113,7 +1171,7 @@ def homeless_faction(ctx, s, rules):
 
 def xp_curve(ctx, s, rules):
     """XP_CURVE (2026-11-15, BACKLOG P5): нелинейная прокачка через ванильную кривую разницы навыков (CONSTANTS, fcs.def «xp»).
-    KMM_Fix — единственный поток-владелец xp-полей CONSTANTS; грузится после KMM_Merged (там «Weaklings give XP»: penalty 50)."""
+    KMM_Fix — единственный поток-владелец xp-полей CONSTANTS (Weaklings give XP снят 21.11, слой модулей)."""
     XC = rules.get("xp_curve") or {}
     if not XC.get("enabled"):
         return

@@ -1,48 +1,51 @@
-# STATUS (2026-11-21, 16:32). Читать первым; переписывается целиком.
+# STATUS (2026-11-21, 18:00). Читать первым; переписывается целиком.
 
-Установлено 21.11 в 16:32 (mods.cfg 664 мода, verify_all OK, 96 тестов). Kenshi 1.0.65 Steam, RE_Kenshi 0.3.5, KenshiLua,
-KMM_Native 2.6.0. Сессий плейтеста после 996e688 (19.11 20:07) не было. Сейв совместим: VERSION не поднят, sid на месте.
-Курс: docs/core/ARCH.md («Внешние оверхолы мира — разбор 21.11»).
+Установлено 21.11 в 16:32 (6e894bf, mods.cfg 664 мода). Kenshi 1.0.65 Steam, RE_Kenshi 0.3.5, KenshiLua, KMM_Native 2.6.0.
+Собрано, НЕ установлено (ждёт разбора сессии плейтеста): kmod 278d36e и слой модулей; mods.cfg станет 669.
+Сейв совместим: VERSION не поднят, sid на месте (sid_lock). Курс: docs/core/ARCH.md.
 
-## Дети сняты полностью (плейтест 21.11): Children of Kenshi (3792417331) вне mods.cfg
-Закрыто: записи, диалоги, 281 AI_TASK, правки отрядов/биомов/фракций, старты, рекруты (excluded_mods); скрипты
-GrowthManager, CKRace*, CK_Config (KenshiLua грузит только активные моды); CBT Hair Fix+CK снят; спавн — race_unlink
-children (30 рас, без него сборка падает); ссылки KMM на CK вырезаются при записи (CK в обзоре потоков, view_only, sid
-KMM целы); меши — asset_fix 4 рас на взрослые human_*, юбка Mutilator без меша CK; путь ./mods/ChildrenOfKenshi роняет
-сборку. 5 детских рас с sid CK живут в Animation - Collection Pack (вне спавна). Сейв (tools/streams/ck_off.py): 9 фракций
-CK (The Hollow Feast, Orphans, 7 квестовых) и шаблон Slaver Rookie — заглушки в KMM_Fix с тем же sid; детей в кампании 0;
-Greenlander/Scorchlander/Shek Child (есть в старых сейвах) — данные взрослых ванильных рас. Охота на The Hollow Feast спит.
+## Слой модулей (docs/core/MODULES.md, tools/build/modules.py, rules/modules.json)
+rules/modules.json: мод → модуль (733: сторонние моды карты docs/core/modules.json + 19 слоёв KMM_*), правится руками.
+Инварианты: мод из mods.cfg или исходник KMM_Merged без модуля роняет сборку (mods_cfg check); ресурс с тем же именем
+файла и другим содержимым перекрывает ранний мод только из dup_ok (113 пар: KMM_Vram, KMM_Fix, фиксы и текстурные паки;
+9 пар помечены «вероятно случайное совпадение имени» — normal.dds 2PN8WeaponSmithing/sleepanim, борода Clown/CBT Hair Fix,
+boots.dds Side Quest, beams.mesh Sleepe well/Crucifixion и др.); откат к ванили между сторонними модами, который доживает до
+итогового мира, — только из rollback_ok (21 пара намеренных фиксов: TK Clean Fix, Soulbody No Crater, RadiantFacesFixes…)
+или с возвратом владельцу (verify_all, modules check; откатов 275).
+Сняты (rules/excluded_mods.json; записей в сейве нет, итоговый мир без них тот же, кроме стартов, их и так скрывает KMM_Fix):
+Sacred Trash player only (пустой), FSM (его layout перекрывает FSM (Little Edition)), Better Looking Crab Helm (его меш
+перекрывает MEGA - Item Integration Patch), UPK No Swamp Distant Towns, Unleash the hair, Weaklings give XP (перекрыт
+xp_curve), Wander Set Seed (30 стартов), RemoveTestStart - UPPER и LOWER (KMM_Fix сам скрывает чужие старты: 145).
+Better Looking Crab Helm+Fem остаётся: его запись mesh female у Crab Helmet доходит до мира.
+Возврат владельцу (fix.json owner_restore, KMM_Fix): MEGA - Item Integration Patch полными копиями записей возвращал к ванили
+31 поле чужих модов: Kaizo 12 (жители 18921 Rebirth 12 → 10; цели ИИ лидера и отряда 42899, 65273), Better Storage 7
+(категория 869 STORAGE → Furniture; enable buildings 2051, 1886, 97245 снова удалены), Machine Oil 5 (цены 43393 2000,
+43396 300, 43397 1000 и profitability 1.0, 42318 600), Animal Variations 3, Radiant Animal Sub Species 2 (Crab Village Shop),
+Side Quest 1 (18029 weather protection 0.75), More Dogs 1. Все 31 проверены в итоговом мире. 46995 clothing>557 не трогали:
+его удаляет MEGA - Armour and Weapon Integration Patch (поздний владелец).
 
-## Reactive World (34405c8, 16:02): RW, патчи FASTR (слит в KMM_Merged) и CATO, до KMM_*
-Поздний мир: потоки RW не видят. Kaizo снят с 27 городов RW (62 ссылки), 70 пар Elite отвязаны, UPK Blister Hill и Side
-Quest оставлены. Удаления RW: 13 применено, 5 восстановлено (4 гнезда Painted Tribe Camp, Cannibal scrawny в Dreg).
-94 города RW приняты; Distant Hive Village ванильный (16 отрядов Western Hive). 33 спорных инстанса зон — ранним правщикам.
+## kmod: удаление REMOVED, пропуск по change & 1 (278d36e)
+Флаг удаления — "REMOVED": True; игра пропускает правку несуществующей записи с битом 1 в change. strict_check по 19.11:
+54 из 54 предупреждений. Прогноз даёт ещё 2, которых в логе нет: 1033-TEXT TEXTURE (Astartes outpost) у KMM_Atlas и
+KMM_Cleanup — запись удалена раньше в цепочке, правки пустые. Обзор потоков держит REMOVED-записи (sid KMM не сдвигаются),
+при записи правки удалённых и ссылки на них вырезаются (removed_cut): Wardrobe 288, Traces 88, Elite 32, Fix 38, Atlas 1.
+NPC не получают рюкзаки Old Traders (1017/1018/1019) и Potatoes (1960) — их удаляет ванильный rebirth.mod; замену не ищем.
 
-## kmod: удаление REMOVED, пропуск по change & 1 (собрано, НЕ установлено: идёт сессия плейтеста)
-Флаг удаления в данных — "REMOVED": True (1921 запись); игра пропускает правку несуществующей записи с битом 1 в change
-(1, 3), change 0 и 2 создают. strict_check по 19.11 (backup/releases/20261119_200712_pre_install): 54 из 54 предупреждений.
-Обзор потоков держит REMOVED-записи (иначе сдвигаются sid KMM: Traces 336–345, Fix 710901–710902); при записи правки
-удалённых раньше в цепочке записей и ссылки на них вырезаются (kmm_build removed_cut), в игре они и так пустые:
-Wardrobe 273 записи, Traces 87 (+1 правка Astartes outpost), Elite 29, Fix 25 и 13 правок (The Desert, Money, Potatoes,
-Skeleton MkII… — 7 из них были в логе 19.11), Atlas 1. Находка: Wardrobe, Traces, Elite и Fix выдают NPC рюкзаки
-Old Traders (1017/1018/1019) и Potatoes (1960), а ванильный rebirth.mod их удаляет — NPC их не получают.
-merge_mods: моды с REMOVED не сливаются (удаление срабатывало на позиции KMM_Merged): вне слияния 10, среди них
-RemoveTestStart - LOWER, Strategic Ambiguity, More Respect for Healing; mods.cfg 674.
+## Дети сняты (6e894bf), Reactive World (34405c8)
+Children of Kenshi вне mods.cfg: записи, скрипты, спавн (race_unlink children), меши; 9 фракций CK и Slaver Rookie —
+заглушки в KMM_Fix с тем же sid. RW, FASTR, CATO до KMM_*; поздний мир потокам не виден.
 
 ## Признаки для проверки (следующая сессия)
 | что | признак |
 |---|---|
-| дети | kenshi_info.log: нет «Loaded mod: ChildrenOfKenshi», нет HumanChild_*_Mesh в kenshi.log; KenshiLua.log без @ChildrenOfKenshi |
-| дети, ожидаемо | 22 «modified by … does not exist» по записям CK: MEGA - Item Integration Patch 19, Pathfinding - Collection Pack 3 |
-| сейв | Slave Traders с Slaver Rookie на месте; фракции The Hollow Feast и Orphans в сейве |
-| RW, варианты | сейв: GAMESTATE_TOWN.replacementTown у городов RW (сейчас ни одного; Hamlet ×4 и Endin в 'ded') |
-| RW, лагеря | 11 включённых лагерей: 10 лагерей Cannibals/Canhead Exiles и Dust Bandit Camp (пока Dust Boss жив) |
-| RW, Hamlet | у 5 Ravaged Hamlet пропадает отметка «открыт» |
-| RW, бары | выжившие банд («KMM survivors of …») исчезают из бара, если город ушёл в вариант RW |
-| Distant Hive Village | на прежнем месте, 16 отрядов Western Hive дома; копии RW рядом нет |
-| иконки | MyGUI.log: «default_icon.png not found» около 0 (было 106 за 1 ч 53 мин) |
+| модули | kenshi_info.log: нет «Loaded mod» у FSM, Sacred Trash player only, Better Looking Crab Helm, RemoveTestStart - UPPER |
+| owner_restore | у торговцев цены Machine Oil: Capacitor 2000; ванильные хранилища снова в категории Furniture |
+| дети | kenshi_info.log: нет «Loaded mod: ChildrenOfKenshi»; KenshiLua.log без @ChildrenOfKenshi |
+| kmod | «modified by … does not exist» — только 22 строки по записям CK |
+| сейв | Slave Traders с Slaver Rookie; фракции The Hollow Feast и Orphans в сейве |
+| RW | GAMESTATE_TOWN.replacementTown у городов RW; 11 лагерей Cannibals/Canhead Exiles и Dust Bandit Camp |
+| иконки | MyGUI.log: «default_icon.png not found» около 0 (было 106) |
 | калибровка | «Vengeance for …»/«… manhunt» реже раза в неделю; просьб вступить единицы |
-| probe, Р-мост | PROBE world_model и journal = off; «bridge ripple» не чаще раза в 5 мин на фракцию |
 
 ## Слои
 | слой | статус |
@@ -50,8 +53,8 @@ RemoveTestStart - LOWER, Strategic Ambiguity, More Respect for Healing; mods.cfg
 | Сборка, плагин, атмосфера, Formations, заслонка загрузки, KMM_Vram; самопроверка Р-моста; волна 3 молчит | подтверждено |
 | Волны 1–2 runtime_off, Diplo на ваниль, soul, аптечки, medic, шрифт, asset_fix, Курс 19.11 А/Б | установлено, признаков ещё нет |
 | Выжившие по ступени главаря, калибровка шансов, probe off | установлено 19.11 20:07 |
-| Иконки ITEM по классу; Reactive World | установлено 21.11 12:54; 16:02 |
-| Дети сняты вместе с Children of Kenshi | установлено 21.11 16:32 |
+| Иконки ITEM по классу; Reactive World; дети сняты | установлено 21.11 12:54; 16:02; 16:32 |
+| kmod REMOVED; слой модулей | собрано, ждёт сигнала архитектора на установку |
 
-В очереди: установка kmod после разбора сессии, затем слой модулей (docs/core/MODULES.md). Ждёт сигнала: удаление кода волны 2.
-Открыто: NORMAL.dds «Unsupported FourCC» — сторонний workshop 2810262017. FallDamage ~19 тыс. строк в RE_Kenshi_log.
+Ждёт сигнала: установка; удаление кода волны 2. Дальше по MODULES.md: один владелец спорных записей механики по модулю.
+Открыто: NORMAL.dds «Unsupported FourCC» — workshop 2810262017. FallDamage ~19 тыс. строк в RE_Kenshi_log.

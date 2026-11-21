@@ -4,7 +4,7 @@ r"""Единый вход перед установкой (RELY): python -I -X u
    KenshiLua (3817000612) на диске, md5 модов из mods.cfg против rules/installed_manifest.json (изменённые Steam-моды - предупреждение);
 2. все test_*.py (build/**/_dev, tools/cpp/kmm_native, tools/conductor, tools/test) параллельно, каждый из своей папки,
    через tools/test/log_sandbox.py (logs/ теста -> своя временная папка); живые logs/ до и после прогона сверяются (рост = FAIL);
-3. lua_lint; mods_cfg check; test_conflict (ДОЛЖЕН остановить сборку: «СБОРКА ОСТАНОВЛЕНА»/EXIT 1 = успех); kmm_build холостой (errors == []).
+3. lua_lint; mods_cfg check; modules check (rules/modules.json); test_conflict (ДОЛЖЕН остановить сборку: «СБОРКА ОСТАНОВЛЕНА»/EXIT 1 = успех); kmm_build холостой (errors == []).
 Итог последней строкой: OK / OK, предупреждений: N / FAIL (N). Код выхода 0 только при OK.
   --init-env        записать текущие хэши exe/dll как эталон rules/env_baseline.json
   --init-manifest   записать rules/installed_manifest.json по живому mods.cfg (kmm_build --install делает это сам)
@@ -205,6 +205,11 @@ def build_checks(fails, info):
     r = py([os.path.join(b, "mods_cfg.py"), "check"])
     if r.returncode != 0:
         fails.append("mods_cfg check: " + _last(r))
+    r = py([os.path.join(b, "modules.py"), "check"])   # слой модулей: модуль у каждого мода, дубли ресурсов и откаты к ванили по белым спискам
+    if r.returncode != 0:
+        fails.append("modules check: " + _last(r))
+    else:
+        info.append(_last(r))
     r = py([os.path.join(b, "test_conflict.py")], cwd=b)
     out = r.stdout + r.stderr
     if "СБОРКА ОСТАНОВЛЕНА" not in out or "EXIT 1" not in out:
