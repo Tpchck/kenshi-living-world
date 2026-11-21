@@ -36,15 +36,18 @@
   ]
  },
  "survival_start": {
-  "_doc": "Старт выживания владельца (2026-11-15): один человек, все навыки 1 (ванильный минимум), только набедренная повязка, без оружия, рюкзака и денег; точка в Великой пустыне (регион Heng) через родной force start pos (как Rock Bottom), ближайшее поселение South Stone Camp ~8 км, Heng ~14 км. Без увечья Rock Bottom.",
+  "_doc": "Старт выживания владельца (2026-11-15; плейтест 21.11: в The Hub и с разбросом навыков): один человек, только набедренная повязка, без оружия, рюкзака и денег; город The Hub (ванильный, ссылка town, как у ванильного Wanderer). Навыки: боевые (combat_fields: attack, defence, dodge, unarmed, katana, sabres, hackers, heavy weapons, blunt, poles, bow, ff, turrets) — combat_value, атрибуты и прочие — stat_value; CHARACTER stats randomise (fcs.def: «Randomises characters stats by +/- this amount», одно значение на все поля STATS) даёт каждому новому старту свой разброс: боевые 12-30 в границах 7-35, прочие 4-22 в границах 4-23. Действует только на новую игру. Без увечья Rock Bottom.",
   "enabled": true,
   "name": "Castaway",
-  "description": "Left in the Great Desert with a loincloth and nothing else. No money, no weapon, no skills. Survive.",
+  "description": "Washed up in The Hub with a loincloth and nothing else. No money, no weapon. Survive.",
   "difficulty": "Hardest",
   "style": "Survival",
-  "force_pos": [57024, -52416],
   "money": 0,
-  "stat_value": 1,
+  "town": ["TOWN", null, "18919-Newwworld.mod"],
+  "stat_value": 13,
+  "combat_fields": ["attack", "defence", "dodge", "unarmed", "katana", "sabres", "hackers", "heavy weapons", "blunt", "poles", "bow", "ff", "turrets"],
+  "combat_value": 21,
+  "stats_randomise": 9,
   "char_template": ["CHARACTER", "Naked dude", null],
   "char_name": "Castaway",
   "stats_template": ["STATS", "hire medic", null],
@@ -54,10 +57,10 @@
   "malnourished": true
  },
  "test_start":{
-  "_doc": "Тестовый старт (плейтест 2026-11-17): там же, где Castaway; все навыки 120; броня RELIC во всех слотах (набор Iron Warrior Unyielding Terminator + лайнер Terminator; пояс, плащ, очки, рюкзак — лучшие в своём слоте), качество брони 5 (как у Lord Ohta); двуручный Deathwatch - Relic Chainsaw Sword качества Meitou (мастер Cross); протезы Soul Tube Overlord на все 4 конечности, качество 100. sids постоянные (не сдвигают sid KMM_Fix сейва кампании).",
+  "_doc": "Тестовый старт (плейтест 2026-11-17): точка в Великой пустыне (регион Heng), где был Castaway до 21.11; все навыки 120; броня RELIC во всех слотах (набор Iron Warrior Unyielding Terminator + лайнер Terminator; пояс, плащ, очки, рюкзак — лучшие в своём слоте), качество брони 5 (как у Lord Ohta); двуручный Deathwatch - Relic Chainsaw Sword качества Meitou (мастер Cross); протезы Soul Tube Overlord на все 4 конечности, качество 100. sids постоянные (не сдвигают sid KMM_Fix сейва кампании).",
   "enabled": true,
   "name": "Relic Test",
-  "description": "Test start: all skills 120, full relic armour, a relic two-handed chainsword, top prosthetics on every limb. Same spot as Castaway.",
+  "description": "Test start: all skills 120, full relic armour, a relic two-handed chainsword, top prosthetics on every limb. In the Great Desert.",
   "difficulty": "Test",
   "style": "Test",
   "force_pos": [

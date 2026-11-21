@@ -104,8 +104,9 @@ def build(ctx, s, rules):
     def make_start(T):   # один персонаж, свой отряд, город или точка force_pos; возвращает sid NEW_GAME_STARTOFF
         SD = T.get("sids") or {}   # постоянные sid (второй старт): не сдвигают порядковые sid остальных новых записей KMM_Fix
         st_t = get(T["stats_template"])
-        stats = s.new("STATS", T["char_name"] + " stats", values={k: F32(T["stat_value"]) for k, v in st_t.values.items() if isinstance(v, float)},
-                      sid=SD.get("stats"))
+        combat = set(T.get("combat_fields") or [])   # combat skills have their own base value
+        stats = s.new("STATS", T["char_name"] + " stats", sid=SD.get("stats"),
+                      values={k: F32(T["combat_value"] if k in combat else T["stat_value"]) for k, v in st_t.values.items() if isinstance(v, float)})
         tpl = get(T["char_template"])
         refs = {"stats": [Ref(stats.sid, 0, 0, 0)], "clothing": [Ref(get(x).sid, 1, 100, 0) for x in T.get("clothing", [])]}
         # weapons: val0 количество, val1 слот (0 пояс, 1 спина), val2 абсолютный шанс (0 = оружия не будет)
@@ -117,7 +118,8 @@ def build(ctx, s, rules):
         if T.get("backpack"):
             refs["backpack"] = [Ref(get(T["backpack"]).sid, 1, 100, 0)]
         vals = dict(tpl.values)
-        vals.update({"armour grade": int(T.get("armour_grade", 0)), "armour upgrade chance": 0, "stats randomise": 0, "unique": False, "named": True})
+        vals.update({"armour grade": int(T.get("armour_grade", 0)), "armour upgrade chance": 0, "unique": False, "named": True,
+                     "stats randomise": int(T.get("stats_randomise", 0))})   # fcs.def: +/- this amount on every STATS field
         ch = s.new("CHARACTER", T["char_name"], values=vals, refs=refs, sid=SD.get("char"))
         sq_t = ctx.M["46039-rebirth.mod"]   # отряд старта Rock Bottom — значения отряда игрока
         sq = s.new("SQUAD_TEMPLATE", "start- " + T["char_name"], values=dict(sq_t.values, **{"malnourished": bool(T.get("malnourished", False))}),
