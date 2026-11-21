@@ -4,7 +4,8 @@
 2) 4 фракции-ордена: not real=false, раса Astartes, отряды master/captain/sergeant, у master-отряда уникальный лидер со своим именем;
 3) отношения (итог после behavior): UC/HN/Shek в [-20..0] с обеих сторон, ордена между собой и с союзниками +80, хаос/некроны/орки <= -100,
    каннибалы/туманники <= -40; ни одна сильная фракция (UC/HN/Shek) не враждебна ордену;
-4) спавны орденов — только в биомах своего региона, у каждого отряда есть запись; веса > 0;
+4) спавны орденов — в биомах своего региона; с 21.11 (pa_zone, rules/streams/fix.json) отряд, которому не хватило бюджета силовой
+   брони своего биома, — в одном биоме без городов цивилизованных фракций с весом 1; у каждого отряда есть запись; веса > 0;
 5) экипировка: у клонов-рангов сохранена силовая броня тела исходника (гардероб не снял), раса задана;
 6) диалог «KMM Order: <орден>» с условием my faction = орден и цепочкой >= 9 реплик есть у всех членов отрядов ордена;
 7) дирижёр (rules/conductor.json): орден — реликтовая фракция архетипа imperium с лагерем модели в своём регионе;
@@ -53,6 +54,27 @@ for it in M.values():
     if it.type_name == "FACTION":
         fac_by.setdefault(it.name, []).append(it)
 nm = lambda sid: M[sid].name if sid in M else sid  # noqa: E731
+_civ = []
+
+
+def civ_biomes():
+    """Biomes with a town of a civilized faction (rules/streams/fix.json pa_zone)."""
+    if not _civ:
+        sys.path.insert(0, os.path.join(ROOT, "tools", "conductor"))
+        import gen_conductor
+        PZ = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))["pa_zone"]
+        civ = {it.sid for it in M.values() if it.type_name == "FACTION" and it.name in set(PZ["civilized_factions"])}
+        pos, rm = gen_conductor.town_positions(lo), areas.RegionMap(M)
+        out = set()
+        for t in M.values():
+            f = [r for r in t.refs.get("faction", []) if (r.v0, r.v1, r.v2) != DEL] if t.type_name == "TOWN" else []
+            if f and f[0].target in civ and t.values.get("type", 2) in PZ["town_types"] and t.sid in pos \
+                    and t.values.get("REMOVED") is not True:
+                b = rm.at(*pos[t.sid])
+                if b is not None:
+                    out.add(b.name)
+        _civ.append(out)
+    return _civ[0]
 
 # 1. лагеря и случайные спавны
 for sid, why in A["remove_camps"]:
@@ -106,8 +128,10 @@ for ch in A["chapters"]:
         check(lead is not None and lead.type_name == "CHARACTER", f"{q.name}: leader")
         if spec["role"] == "master":
             check(lead.values.get("unique") is True and lead.name == ch["ranks"]["master"]["name"], f"{q.name}: master unique/name")
-        where = {b.name for b in M.values() if b.type_name == "BIOME_GROUP" for r in b.refs.get("homeless spawns", []) if r.target == q.sid and live(r)}
-        check(where and where <= home, f"{q.name}: spawns {sorted(where)} not in {sorted(home)}")
+        hs = [(b.name, r.v0) for b in M.values() if b.type_name == "BIOME_GROUP" for r in b.refs.get("homeless spawns", []) if r.target == q.sid and live(r)]
+        where = {b for b, _ in hs}
+        moved = len(hs) == 1 and hs[0][1] == 1 and hs[0][0] not in civ_biomes()   # pa_zone: out of budget at home
+        check(where and (where <= home or moved), f"{q.name}: spawns {sorted(hs)} not in {sorted(home)}")
         for c in ("leader", "squad", "squad2"):
             for r in q.refs.get(c, []):
                 m_ = M.get(r.target)

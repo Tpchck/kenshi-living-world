@@ -315,8 +315,11 @@ def build(ctx, s, rules):
     syn = synergy.apply(ctx, s)   # rules/synergy.json; after elite_trophy so every other stream's output is visible; new records go after all existing ones
     import living
     living.apply(ctx, s, syn)   # rules/living.json (course 19.11); after synergy: its world states and registry
+    import pa_zone
+    pa_zone.apply(ctx, s, rules.get("pa_zone") or {})   # power armour out of civilization (playtest 21.11); refs only
     race_unlink(ctx, s, rules)   # refs only (no new records); after every step that adds squads or characters
     living.guard_bars(ctx, s)   # bar and Drifters squads of KMM: no RELIC, no power armour, no forbidden race
+    pa_zone.guard(ctx, s, rules.get("pa_zone") or {})   # no power-armour squad in civilized towns and biomes
     asset_fix(ctx, s, rules)   # values only (no new records)
     import ck_off
     ck_off.apply(ctx, s, rules.get("ck_off") or {})   # Children of Kenshi out of the game: stubs with sids of the save (no sequential sids)

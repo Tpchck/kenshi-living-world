@@ -1,6 +1,6 @@
 {
-"stamp": "20261121_163221",
-"count": 664,
+"stamp": "20261121_191141",
+"count": 669,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -9,10 +9,6 @@
 "Animation - Collection Pack.mod": {
 "md5": "2718e5d8e7f2ed82dbe48ed94018bea4",
 "src": "workshop:3066628535"
-},
-"RemoveTestStart - UPPER.mod": {
-"md5": "de4969c2ba8ae3995745def01ecb11df",
-"src": "workshop:3401611733"
 },
 "Kenshi Community Loading Screens.mod": {
 "md5": "9421a33183b3a2b4fc77b245c6dc2545",
@@ -29,10 +25,6 @@
 "Islands Inkarnate Map Regions.mod": {
 "md5": "963160ec1ee7b656e2e61baffb535a6a",
 "src": "workshop:3016310403"
-},
-"FSM.mod": {
-"md5": "4ed2cb8087a044db1c80b4142c04d10c",
-"src": "workshop:2931184188"
 },
 "FSM (Little Edition).mod": {
 "md5": "3934859937b3c4b20d1d523b8cbcf17f",
@@ -258,6 +250,10 @@
 "md5": "c36d896746f42c0a7364f4dc699f449b",
 "src": "workshop:2374040943"
 },
+"Heavy weapon combat stance [MCS patch].mod": {
+"md5": "0ec94d096dbf1c83c413a19ee5273504",
+"src": "workshop:2374039537"
+},
 "CMKillingTime.mod": {
 "md5": "aa5261868a68d65cfded649b31401763",
 "src": "workshop:1870773796"
@@ -321,6 +317,10 @@
 "Goat is strong animal.mod": {
 "md5": "4d8597e3e8495e8373fa8211b2daed8c",
 "src": "workshop:1582169807"
+},
+"Goat is strong animal PATCH.mod": {
+"md5": "c01fc4f5a7afe7b9643db8a7b639a181",
+"src": "workshop:3814146656"
 },
 "Robotics Limb Base Skeletons.mod": {
 "md5": "a1f0bb0232fb77a8217c6d0ab34abf63",
@@ -493,6 +493,10 @@
 "RecruitPrisoners - Tweaks.mod": {
 "md5": "31b25ebae38479fd225119a8b4f3e3a1",
 "src": "workshop:3779334302"
+},
+"RecruitPrisoners_StarvingBanditPatch.mod": {
+"md5": "8aca5366d301932b496e921c73c9f24b",
+"src": "workshop:3630827922"
 },
 "ThanksChumbo.mod": {
 "md5": "5dbb6a0fbb449c52f2250104612c9130",
@@ -1422,10 +1426,6 @@
 "md5": "60fa80e3eeb503403d91ddb0a860abf0",
 "src": "workshop:3556712059"
 },
-"Sacred Trash player only.mod": {
-"md5": "2b94082b3f80aba50312540021e58cd1",
-"src": "workshop:3675704039"
-},
 "Hive Equipment Overhaul.mod": {
 "md5": "b690bae9eb0b43071ee697950388a689",
 "src": "workshop:3731003215"
@@ -1938,9 +1938,21 @@
 "md5": "396960cd80e2fb81d232d372a917477c",
 "src": "workshop:1785070501"
 },
+"Strategic Ambiguity.mod": {
+"md5": "11f9322c5bc309e2763b9a6ec13a7e9e",
+"src": "workshop:2894978661"
+},
+"More Respect for Healing.mod": {
+"md5": "8060ac7f2d816db26bc7750da12ab5b9",
+"src": "workshop:1540237333"
+},
 "Not lowering relation by battle.mod": {
 "md5": "ec9b98df7789df52be3b5dffb814eec4",
 "src": "workshop:2862079329"
+},
+"ExSlaverPlus.mod": {
+"md5": "97f76e0d11009ead085a28bdf76867ce",
+"src": "workshop:3006827384"
 },
 "SquadAutonomy.mod": {
 "md5": "8ebe181badb1629ea33558da695ed8ad",
@@ -2066,6 +2078,10 @@
 "md5": "2ef6c28f9eec6adfbb1681b830b0c02b",
 "src": "workshop:2993070307"
 },
+"2PN8BuildingsCategoryMedical.mod": {
+"md5": "0deb781f187a0362f2fd5b0649016d50",
+"src": "workshop:3586806232"
+},
 "RemoveNobleStove.mod": {
 "md5": "8f0a0d07a576b4552d3094442f59c7f8",
 "src": "workshop:3404677792"
@@ -2101,10 +2117,6 @@
 "Female_Crab_Fix.mod": {
 "md5": "e145215a45dcad8e253666b914a5741e",
 "src": "workshop:2922950619"
-},
-"Better Looking Crab Helm.mod": {
-"md5": "b16f8d09cb1f8030d407180950d94229",
-"src": "workshop:3032520554"
 },
 "Better Looking Crab Helm+Fem.mod": {
 "md5": "b35ec4615531b35f56123a0c1282b589",
@@ -2217,6 +2229,14 @@
 "Your sold items will disappear.mod": {
 "md5": "71184f95f812cad357538e62246aff74",
 "src": "workshop:1859237878"
+},
+"TradeWithThieves.mod": {
+"md5": "29df4f12799af75fb0fd4cb047599fd3",
+"src": "workshop:1677155066"
+},
+"Trade While Disguised.mod": {
+"md5": "ba26459ae214ea6f5c8de07828072101",
+"src": "workshop:3632920670"
 },
 "Slave traders sell mined resources [EN].mod": {
 "md5": "cd1e9702cf6f611135c295bcc6372945",
@@ -2571,7 +2591,7 @@
 "src": "workshop:1358096888"
 },
 "KMM_Merged.mod": {
-"md5": "0c6b95d696588750ac20efc9fc7cb8d8",
+"md5": "271bdc3565a5695829f9ca0b0e651c04",
 "src": "build"
 },
 "CATO Reactive World.mod": {
@@ -2591,7 +2611,7 @@
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "886b4483affe92498f946337d13802a8",
+"md5": "b08b59ea7d20cf60f28ac172664657dc",
 "src": "build"
 },
 "KMM_Economy.mod": {
@@ -2603,7 +2623,7 @@
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "4092e7cbb8d49663a53e03c219f71997",
+"md5": "398a1629048d676ec5f2533e275de57e",
 "src": "build"
 },
 "KMM_Tech.mod": {
@@ -2623,11 +2643,11 @@
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "1595d4e74ee0f586b4597f34bdb88064",
+"md5": "c5b115c9d7f6ca95e9cb3b392df6a9d7",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "f8a12b5555c63f03fa2b77d62f2760e4",
+"md5": "bb4de39902884d3bb0b9dab05ec54b6d",
 "src": "build"
 },
 "KMM_Native.mod": {
@@ -2647,7 +2667,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "96f83744fdba737bbc3165cc868e025f",
+"md5": "f3c59c8d8637289cf04ab9831b854cbc",
 "src": "build"
 },
 "KMM_Vram.mod": {

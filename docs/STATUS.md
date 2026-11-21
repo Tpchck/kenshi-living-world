@@ -1,45 +1,44 @@
-# STATUS (2026-11-21, 18:00). Читать первым; переписывается целиком.
+# STATUS (2026-11-21, 19:15). Читать первым; переписывается целиком.
 
-Установлено 21.11 в 16:32 (6e894bf, mods.cfg 664 мода). Kenshi 1.0.65 Steam, RE_Kenshi 0.3.5, KenshiLua, KMM_Native 2.6.0.
-Собрано, НЕ установлено (ждёт разбора сессии плейтеста): kmod 278d36e и слой модулей; mods.cfg станет 669.
+Установлено 21.11 в 19:11 одной установкой: kmod REMOVED (278d36e), слой модулей (55956eb, 346ad8f), силовая броня вне
+цивилизации (этот коммит); mods.cfg 669 модов. Kenshi 1.0.65 Steam, RE_Kenshi 0.3.5, KenshiLua, KMM_Native 2.6.0.
 Сейв совместим: VERSION не поднят, sid на месте (sid_lock). Курс: docs/core/ARCH.md.
 
-## Слой модулей (docs/core/MODULES.md, tools/build/modules.py, rules/modules.json)
-rules/modules.json: мод → модуль (733: сторонние моды карты docs/core/modules.json + 19 слоёв KMM_*), правится руками.
-Инварианты: мод из mods.cfg или исходник KMM_Merged без модуля роняет сборку (mods_cfg check); ресурс с тем же именем
-файла и другим содержимым перекрывает ранний мод только из dup_ok (113 пар: KMM_Vram, KMM_Fix, фиксы и текстурные паки;
-9 пар помечены «вероятно случайное совпадение имени» — normal.dds 2PN8WeaponSmithing/sleepanim, борода Clown/CBT Hair Fix,
-boots.dds Side Quest, beams.mesh Sleepe well/Crucifixion и др.); откат к ванили между сторонними модами, который доживает до
-итогового мира, — только из rollback_ok (21 пара намеренных фиксов: TK Clean Fix, Soulbody No Crater, RadiantFacesFixes…)
-или с возвратом владельцу (verify_all, modules check; откатов 275).
-Сняты (rules/excluded_mods.json; записей в сейве нет, итоговый мир без них тот же, кроме стартов, их и так скрывает KMM_Fix):
-Sacred Trash player only (пустой), FSM (его layout перекрывает FSM (Little Edition)), Better Looking Crab Helm (его меш
-перекрывает MEGA - Item Integration Patch), UPK No Swamp Distant Towns, Unleash the hair, Weaklings give XP (перекрыт
-xp_curve), Wander Set Seed (30 стартов), RemoveTestStart - UPPER и LOWER (из 23 целей пары 17 скрывает KMM_Fix, 6
-удаляют Symbiosis - Grievewraiths, 2PN8BuildingsCategoryMedical, MEGA Armour and Weapon; в меню Castaway и Relic Test).
-Инвариант removed: снятые на старом месте не меняют итоговую цепочку записей (без LOWER ловит 21 копию UPPER).
-Better Looking Crab Helm+Fem остаётся: его запись mesh female у Crab Helmet доходит до мира.
-Возврат владельцу (fix.json owner_restore, KMM_Fix): MEGA - Item Integration Patch полными копиями записей возвращал к ванили
-31 поле чужих модов: Kaizo 12 (жители 18921 Rebirth 12 → 10; цели ИИ лидера и отряда 42899, 65273), Better Storage 7
-(категория 869 STORAGE → Furniture; enable buildings 2051, 1886, 97245 снова удалены), Machine Oil 5 (цены 43393 2000,
-43396 300, 43397 1000 и profitability 1.0, 42318 600), Animal Variations 3, Radiant Animal Sub Species 2 (Crab Village Shop),
-Side Quest 1 (18029 weather protection 0.75), More Dogs 1. Все 31 проверены в итоговом мире. 46995 clothing>557 не трогали:
-его удаляет MEGA - Armour and Weapon Integration Patch (поздний владелец).
+## Силовая броня вне цивилизации (плейтест 21.11; tools/streams/pa_zone.py, rules/streams/fix.json pa_zone)
+Причина: Drifters в силовой броне вырезали город UC. Разбор quicksave 18:23: Drifters_11, 12, 40 (World Eater: Mad Berserker,
+Strong Cannibal Paladin, Cannibalistic slaves) и 44, 79 (6 x Iron Warrior - Unyielding Terminator 115-TEXT TEXTURE) — старые
+клоны строки bars до 996e688 (крупнейший отряд банды с фракцией Drifters и её же бойцами, 30 % в барах); все пятеро есть в
+«Horus 7» 19.11 19:15, до установки 996e688 в 20:07. Наших копий 7108xx в них нет. Награда UC (bountyfac
+defaultEmpireFactionSID, crimes 32/36, суммы 500-5500 растут между сейвами) получена в игре; в данных у копий и шаблонов 0.
+Новых таких не появится; эти пятеро живут до смерти, скриптом не удаляются.
+Правило (все отряды): отряд нецивилизованной фракции, у бойца которого силовая броня (power_rx или наборы pa_sets) с долей
+веса в слоте >= 0.5, не стоит в списках отрядов городов 13 цивилизованных фракций (outpost/town/village/slave camp/military/
+prison), в их FACTION bar squads и в homeless spawns 32 биомов с такими городами. В 41 отдалённом биоме суммарный вес не
+больше max(1, 0.2 % остальных спавнов). Отряды цивилизованных фракций и без фракции дома (реликтовые наборы лидеров).
+Сделано рычагом: из городов 0 (сторонних там не было), из цивилизованных биомов 7 спавнов (Stobe's Gamble, Rebirth, Okran's
+Pride: World Eater patrol, Midnight Lord, Imperial Remnant), в отдалённых снято 30 и понижено 10, 11 отрядов без места
+переехали в ближайший свободный отдалённый биом с весом 1 (снаряжение осталось в мире, замок RELIC цел). Итог: вес 1 в 23
+биомах, 2 в The Eye. Сборку роняет pa_zone.guard; тест A1 принимает перенос ордена из своего биома.
+Выжившие банд: в барах только снаряжение ниже силовой брони; returners и veterans в силовой броне или RELIC — редкий отряд
+Drifters (Patrol map (short range), в города не заходит) в ближайшем свободном отдалённом биоме: Adidan -> Wend, Baron Samedi
+-> Floodlands, Wulfs returners -> Cannibal Plains, Iron Warrior - Collector veterans -> Obedience, returners -> The
+Shrieking Forest. Конфликт: «тот же шанс 3-2 %» против «изредка»; вес 1 в пределах бюджета биома.
 
-## kmod: удаление REMOVED, пропуск по change & 1 (278d36e)
-Флаг удаления — "REMOVED": True; игра пропускает правку несуществующей записи с битом 1 в change. strict_check по 19.11:
-54 из 54 предупреждений. Прогноз даёт ещё 2, которых в логе нет: 1033-TEXT TEXTURE (Astartes outpost) у KMM_Atlas и
-KMM_Cleanup — запись удалена раньше в цепочке, правки пустые. Обзор потоков держит REMOVED-записи (sid KMM не сдвигаются),
-при записи правки удалённых и ссылки на них вырезаются (removed_cut): Wardrobe 288, Traces 88, Elite 32, Fix 38, Atlas 1.
-NPC не получают рюкзаки Old Traders (1017/1018/1019) и Potatoes (1960) — их удаляет ванильный rebirth.mod; замену не ищем.
+## Слой модулей и kmod (подробно в docs/core/MODULES.md)
+rules/modules.json: мод -> модуль (733); dup_ok 113 пар; rollback_ok 21 пара; 31 поле возвращено владельцам от MEGA - Item
+Integration Patch (fix.json owner_restore); 9 модов без вклада сняты (excluded_mods.json), итоговый мир без них тот же.
+kmod: "REMOVED": True удаляет запись; правку несуществующей с change & 1 игра пропускает. strict_check сессии 18:05-18:59:
+76 из 76 строк предсказаны. Прогноз на установке 19:11: 58 строк «does not exist» (было 76); наших 2 — KMM_Cleanup
+1724 и 947 (снятые лагеря Астартес), 56 сторонних (MEGA 16, Social lives UC 9, Kaizo 8, cats clothing 6 и др.).
 
 ## Признаки для проверки (следующая сессия)
 | что | признак |
 |---|---|
-| модули | kenshi_info.log: нет «Loaded mod» у FSM, Sacred Trash player only, Better Looking Crab Helm, RemoveTestStart - UPPER |
-| owner_restore | у торговцев цены Machine Oil: Capacitor 2000; ванильные хранилища снова в категории Furniture |
-| дети (6e894bf) | kenshi_info.log: нет «Loaded mod: ChildrenOfKenshi»; KenshiLua.log без @ChildrenOfKenshi |
-| kmod | «modified by … does not exist» — только 22 строки по записям CK |
+| kmod | kenshi_info.log: «modified by … does not exist» около 58, из KMM_* только KMM_Cleanup (2) |
+| броня | новых платунов с силовой бронёй в городах UC/HN/Shek нет; Drifters_11/12/40/44/79 доживают |
+| модули | нет «Loaded mod» у FSM, Sacred Trash player only, Better Looking Crab Helm, RemoveTestStart - UPPER |
+| owner_restore | у торговцев цены Machine Oil: Capacitor 2000; ванильные хранилища в категории Furniture |
+| дети | нет «Loaded mod: ChildrenOfKenshi»; KenshiLua.log без @ChildrenOfKenshi |
 | сейв | Slave Traders с Slaver Rookie; фракции The Hollow Feast и Orphans в сейве |
 | RW | GAMESTATE_TOWN.replacementTown у городов RW; 11 лагерей Cannibals/Canhead Exiles и Dust Bandit Camp |
 | иконки | MyGUI.log: «default_icon.png not found» около 0 (было 106) |
@@ -49,10 +48,12 @@ NPC не получают рюкзаки Old Traders (1017/1018/1019) и Potatoe
 | слой | статус |
 |---|---|
 | Сборка, плагин, атмосфера, Formations, заслонка загрузки, KMM_Vram; самопроверка Р-моста; волна 3 молчит | подтверждено |
+| RW и патч CATO загружены; сессия 18:05-18:59 без вылетов, Lua-ошибок 0, bridge ok | подтверждено |
 | Волны 1–2 runtime_off, Diplo на ваниль, soul, аптечки, medic, шрифт, asset_fix, Курс 19.11 А/Б | установлено, признаков ещё нет |
 | Выжившие по ступени главаря, калибровка шансов, probe off | установлено 19.11 20:07 |
-| Иконки ITEM по классу; Reactive World; дети сняты | установлено 21.11 12:54; 16:02; 16:32 |
-| kmod REMOVED; слой модулей | собрано, ждёт сигнала архитектора на установку |
+| Иконки ITEM по классу; дети сняты | установлено 21.11 12:54; 16:32 |
+| kmod REMOVED; слой модулей; силовая броня вне цивилизации | установлено 21.11 19:11 |
 
-Ждёт сигнала: установка; удаление кода волны 2. Дальше по MODULES.md: один владелец спорных записей механики по модулю.
+Ждёт сигнала: удаление кода волны 2. Дальше по MODULES.md: один владелец спорных записей механики по модулю.
 Открыто: NORMAL.dds «Unsupported FourCC» — workshop 2810262017. FallDamage ~19 тыс. строк в RE_Kenshi_log.
+Оценка «изредка» (0.2 % веса, вес 1) не проверена частотой спавнов в игре: признак — число платунов фракций 40k в сейвах.

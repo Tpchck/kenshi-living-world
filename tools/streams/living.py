@@ -395,7 +395,10 @@ def _bars(L, R):
     towns, pos = _bar_towns(L, S)
     hb = _homeless_biomes(L)
     fsq = L.syn.get("fac_squads", {})
-    V = S["variants"]
+    V, RM = S["variants"], S["remote"]
+    import pa_zone
+    PZ = pa_zone.load_rules()
+    PW = pa_zone.World(L.ctx, s, PZ) if PZ.get("enabled") else None
     L.bar_plan = {}
     for v, f, wes in _gang_victims(L, R):
         name = SY._clean(M[v].name or v)
@@ -416,43 +419,64 @@ def _bars(L, R):
         for kind in ("recruits", "seasoned", "veterans", "returners"):
             P = V[kind]
             key = f"sq:bar:{v}" if kind == "recruits" else f"sq:bar:{kind}:{v}"   # recruits: the record already in the save
-            chance = int(P["chance"].get(f"T{tier}", 0)) if k and near else 0
+            chance = int(P["chance"].get(f"T{tier}", 0)) if k else 0
             if kind == "returners" and not boss_pa:
                 chance = 0
+            srcs = []
+            for grp, lo, hi in P["members"]:
+                g = groups[grp]
+                if g:
+                    srcs.append((grp, lo, hi, M[g[0][1]] if grp == "recruit" else M[g[-1][1]] if grp == "veteran" else M[g[len(g) // 2][1]]))
+            # power armour or RELIC (pa_zone, playtest 21.11): the returners and veterans who wear it leave the bars for a
+            # remote biome near the gang (homeless spawn, weight 1, patrol without towns); with pa_zone off they stay out
+            remote = kind == "returners" or (kind == "veterans" and PW is not None and any(PW.wears(x[3].sid, relic=True) for x in srcs))
+            far = []
+            if not remote and not near:
+                chance = 0
+            if chance and remote:
+                far = PW.remote_near(center)[:1] if PW is not None and center is not None else []
+                if not far:
+                    chance = 0
+                    L.rep("bars", "remote_no_biome")
             if not chance and not L.reg.has("liv:" + key):
                 continue
             # the record keeps its sid and name for the save; an unused variant stays with no member and no bar
             q = s.new("SQUAD_TEMPLATE", f"KMM survivors of {name}" + ("" if kind == "recruits" else f" ({kind})"),
                       template=S["ai_from"], sid=L.sid(key))
             q.refs = {"world state": [Ref(wes, 1, 0, 0)], "faction": [Ref(drifters, 0, 0, 0)],
-                      "AI packages": [Ref(r.target, r.v0, r.v1, r.v2) for r in ai],
+                      "AI packages": ([Ref(RM["ai"], 0, 0, 0)] if remote else [Ref(r.target, r.v0, r.v1, r.v2) for r in ai]),
                       "dialog squad": [Ref(pkg, 0, 0, 0)], "dialog leader": [Ref(pkg, 0, 0, 0)]}
+            if remote:
+                q.values["patrol approaches towns"] = False
             if not chance:
                 L.rep("bars", "variant_empty")
                 continue
             members = []
-            for grp, lo, hi in P["members"]:
-                g = groups[grp]
-                if not g:
-                    continue
-                src = M[g[0][1]] if grp == "recruit" else M[g[-1][1]] if grp == "veteran" else M[g[len(g) // 2][1]]
+            for grp, lo, hi, src in srcs:
                 c = s.new("CHARACTER", src.name, template=src.sid, sid=L.sid(f"ch:bar:{kind}:{grp}:{v}"),
                           values={"bounty amount": 0, "bounty amount fuzz": 0, "bounty chance": 0, "unique": False})
-                for cat in GEAR_CATS:
-                    if cat in c.refs:
-                        c.refs[cat] = [r for r in SY._live(c.refs[cat]) if r.target in M and not _bad_gear(L, P["max_tier"], S, r.target)]
-                        L.rep("bars", "gear_dropped", len(SY._live(src.refs.get(cat, []))) - len(c.refs[cat]))
+                if not remote:   # bar variants: gear below power armour, up to the variant's tier
+                    for cat in GEAR_CATS:
+                        if cat in c.refs:
+                            c.refs[cat] = [r for r in SY._live(c.refs[cat]) if r.target in M and not _bad_gear(L, P["max_tier"], S, r.target)]
+                            L.rep("bars", "gear_dropped", len(SY._live(src.refs.get(cat, []))) - len(c.refs[cat]))
                 if kind == "returners":   # the dead boss's own relic or power armour on his returning men
                     c.refs["clothing"] = [Ref(r.target, r.v0, r.v1, r.v2) for r in boss_pa] + c.refs.get("clothing", [])
                 for cat in ("dialogue package", "dialogue package player", "faction", "blueprints"):
                     c.refs.pop(cat, None)
                 members.append(Ref(c.sid, int(lo), int(hi), 0))
             q.refs["squad"] = members
-            for t in near:
-                s.add_refs(t[0], "bar squads", [Ref(q.sid, 1, chance, 0)])
-                L.rep("bars", "bar_refs")
+            if remote:
+                for b in far:
+                    s.add_refs(b, "homeless spawns", [Ref(q.sid, int(RM["weight"]), 0, 0)])
+                    L.rep("bars", "remote_refs")
+                plan["remote"] = plan.get("remote", []) + [(kind, far)]
+            else:
+                for t in near:
+                    s.add_refs(t[0], "bar squads", [Ref(q.sid, 1, chance, 0)])
+                    L.rep("bars", "bar_refs")
             plan["variants"][kind] = (q.sid, chance, sum(m.v1 for m in members))
-            L.rep("bars", "variants_" + kind)
+            L.rep("bars", "variants_" + kind + ("_remote" if remote else ""))
         if not near:
             L.rep("bars", "skip_no_region")
         L.rep("bars", "bosses")
@@ -483,8 +507,9 @@ def _bars(L, R):
 def guard_bars(ctx, s):
     """Build invariant (playtest 19.11, Sho-Battai): a KMM squad that sits in the bar of another faction (TOWN or FACTION
     bar squads) or fights for the Drifters on a data spawn path has no RELIC gear, no power armour and no member of a
-    forbidden race; the only exception is the "returners" variant of a T4 boss (his own armour), held to its size and
-    bar chance caps. Runs after race_unlink."""
+    forbidden race. Since 21.11 (pa_zone) no variant wears its armour in a bar; a Drifters squad whose only spawn path is
+    the homeless spawns of remote biomes (returners, veterans in power armour) may wear it: pa_zone.guard holds where and
+    how often, its size cap stays here. Runs after race_unlink."""
     import kmod
     import fix
     R = json.load(open(RULES, encoding="utf-8"))
@@ -513,7 +538,15 @@ def guard_bars(ctx, s):
     kmm = lambda sid: re.search(r"-KMM_\w+\.mod$", sid) is not None   # noqa: E731
     drifters = {f.sid for f in ctx.all("FACTION") if (f.name or "") == "Drifters"} | {R["bars"]["remnant_faction"]}
     sids = set(M) | set(s.mb.items)
-    used = {r.target for it in list(M.values()) + list(s.mb.items.values()) for rs in it.refs.values() for r in SY._live(rs)}
+    import pa_zone
+    PZ = pa_zone.load_rules()
+    remote = set(pa_zone.World(ctx, s, PZ).zones()[2]) if PZ.get("enabled") else set()
+    held = collections.defaultdict(set)   # squad -> (holder, category) of every live ref
+    for it in list(M.values()) + list(s.mb.items.values()):
+        for c, rs in it.refs.items():
+            for r in SY._live(rs):
+                held[r.target].add((it.sid, c))
+    used = set(held)
     scope = set()
     for sid in sids:
         t = typ(sid)
@@ -522,22 +555,21 @@ def guard_bars(ctx, s):
             scope.update(q for q in refs(sid, "bar squads") if kmm(q) and not set(refs(q, "faction")) & home)
         elif t == "SQUAD_TEMPLATE" and kmm(sid) and sid in used and set(refs(sid, "faction")) & drifters:
             scope.add(sid)   # a Drifters squad on a data spawn path (runtime-only tables are not)
-    # the T4 "returners" variant wears the dead boss's relic or power armour on purpose: rare (chance cap) and few (size cap)
+    # a squad held only by remote biomes' homeless spawns may wear power armour (pa_zone); the returners stay few (size cap)
+    far = {q for q in scope if held[q] and all(h in remote and c == "homeless spawns" for h, c in held[q])}
     RV = S["variants"]["returners"]
     ret = {sid for k, sid in L.reg.sids.items() if k.startswith("liv:sq:bar:returners:")}
-    cap = max(RV["chance"].values() or [0])
     bad = []
     for q in sorted(scope):
         if q in ret:
             size = sum(r.v1 for r in SY._live((s.mb.items.get(q) or M.get(q)).refs.get("squad", [])))
-            hi = [r.v1 for t in sids if typ(t) == "TOWN" for r in SY._live(((s.mb.items.get(t) or M.get(t)).refs.get("bar squads", []))) if r.target == q]
-            if size > RV["max_size"] or any(x > cap for x in hi):
-                bad.append("%s returners: size %d, bar chance %s (caps %d, %d)" % (q, size, hi, RV["max_size"], cap))
+            if size > RV["max_size"] or q not in far:
+                bad.append("%s returners: size %d (cap %d), only in remote biomes: %s" % (q, size, RV["max_size"], q in far))
         for cat in ("squad", "squad2", "leader"):
             for ch in refs(q, cat):
                 if typ(ch) != "CHARACTER":
                     continue
-                gear = [] if q in ret else [g for c in GEAR_CATS for g in refs(ch, c)
+                gear = [] if q in far else [g for c in GEAR_CATS for g in refs(ch, c)
                                             if g in M and (_tiers(L).get(g) == "RELIC" or re.search(S["power_rx"], M[g].name or "", re.I))]
                 race = [r for r in refs(ch, "race") if r in forbidden]
                 if gear or race:
