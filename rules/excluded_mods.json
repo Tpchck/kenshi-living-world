@@ -132,7 +132,6 @@
   "Recruitable Foreign Swordsman.mod": "слит в KMM_Merged (rules/merged_manifest.json); отличие от аудита: возвращается в mods.cfg при смене md5",
   "Anti Stun for more Attack Slots.mod": "слит в KMM_Merged (rules/merged_manifest.json); отличие от аудита: возвращается в mods.cfg при смене md5",
   "Sensible Martial Arts.mod": "слит в KMM_Merged (rules/merged_manifest.json); отличие от аудита: возвращается в mods.cfg при смене md5",
-  "Hiver Expansion Assault Sequence Fix.mod": "слит в KMM_Merged (rules/merged_manifest.json); отличие от аудита: возвращается в mods.cfg при смене md5",
   "Combat Tweaks.mod": "слит в KMM_Merged (rules/merged_manifest.json); отличие от аудита: возвращается в mods.cfg при смене md5",
   "Stop shouting at your allies.mod": "слит в KMM_Merged (rules/merged_manifest.json); отличие от аудита: возвращается в mods.cfg при смене md5",
   "Strategic Ambiguity.mod": "слит в KMM_Merged (rules/merged_manifest.json); отличие от аудита: возвращается в mods.cfg при смене md5",
@@ -175,8 +174,8 @@
   "ChaosDaemonsStandalone_English.mod": "слит в KMM_Merged (rules/merged_manifest.json); отличие от аудита: возвращается в mods.cfg при смене md5",
   "2PN8CraftingResearchPatch.mod": "слит в KMM_Merged (rules/merged_manifest.json); отличие от аудита: возвращается в mods.cfg при смене md5",
   "2PN8RoboticsStorageAndLimbs.mod": "слит в KMM_Merged (rules/merged_manifest.json); отличие от аудита: возвращается в mods.cfg при смене md5",
-  "Katanas and Firelock EN.mod": "слит в KMM_Merged (rules/merged_manifest.json); отличие от аудита: возвращается в mods.cfg при смене md5",
-  "HTT_Cloaks_ReKenshiNECK.mod": "слит в KMM_Merged (rules/merged_manifest.json); отличие от аудита: возвращается в mods.cfg при смене md5"
+  "HTT_Cloaks_ReKenshiNECK.mod": "слит в KMM_Merged (rules/merged_manifest.json); отличие от аудита: возвращается в mods.cfg при смене md5",
+  "FASTR Reactive World.mod": "слит в KMM_Merged (rules/merged_manifest.json); отличие от аудита: возвращается в mods.cfg при смене md5"
  },
  "_doc_merged": "Секция merged — исходники KMM_Merged (tools/build/merge_mods.py); читает только tools/build/mods_cfg.py, в catalog/lo не участвует.",
  "items": {

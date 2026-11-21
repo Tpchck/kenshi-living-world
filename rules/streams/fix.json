@@ -352,6 +352,8 @@
  "atmosphere": {"_doc": "2026-11-16 плейтест: «песок в пустынях выжигающе жёлтый — мрачнее; атмосфера — мрачный посткиберпанк». Только данные погоды, сезонов и биомов (вариант 13.11 был охристый гримдарк +2–13 %). Свет холоднее и тусклее: солнце −8 % яркости, −22 % насыщенности, красный −8 %, зелёный −4 %; небо −12 %/−25 %, стальной сдвиг; туман — холодный смог −12 %/−35 %, красный −10 %; дымка ближе на 15 %; облачность +15 %; пыль +5 %. biomes: у биомов с песчаной базовой текстурой яркость земли −20 %, солнце −8 %. Выключение: enabled=false (биомы отдельно: biomes.enabled=false).", "enabled": true, "sunlight": {"bright": 0.92, "desat": 0.22, "tint": [0.84, 0.92, 1.0], "tint_mix": 0.5}, "sky": {"bright": 0.88, "desat": 0.25, "tint": [0.84, 0.94, 1.0], "tint_mix": 0.4}, "fog": {"bright": 0.88, "desat": 0.35, "tint": [0.8, 0.93, 1.0], "tint_mix": 0.5}, "fog_distance_mult": 0.85, "clouds_mult": 1.15, "dust_mult": 1.05, "biomes": {"enabled": true, "texture_rx": "sand", "exclude_rx": "grey|gray|dark", "brightness_mult": 0.8, "sun_mult": 0.92}},
  "zone_fix": {
   "enabled": true,
+  "late_losers": ["Reactive World.mod"],
+  "_late_losers_doc": "2026-11-21: в спорном инстансе (намеренная правка позднего мода поверх намеренной правки раннего не-ванильного) повторяется ранняя: Reactive World уступает планировку CATO V4, HM - CATO patch, Bounties Galore, Towns Expansion (33 инстанса в 13 зонах; свои 304 правки RW остаются).",
   "_doc": "2026-11-13: наложение зданий в Heng — Towns Expansion копиями ванили воскрешал 119 зданий, удалённых CATO V4 (и откатывал 9 переносов); то же в 22 зонах (6 городов TE, OrcRaceReview/Shoddy Firearm против CATO, CATO против Exile Camp). KMM_Fix/leveldata повторяет намеренное состояние; см. tools/build/zone_fix.py."
  },
  "race_link": {
@@ -760,5 +762,21 @@
    "5008234-Sailback.mod": "Samurai with Horse (уже бар, сильный)",
    "28-Leviathan Overhaul.mod": "Leviathan Hunter (уже бар, сильный)"
   }
+ },
+ "reactive_world": {
+  "enabled": true,
+  "_doc": "Reactive World (Shidan, workshop 1358096888; tools/streams/rw_world.py, ARCH.md «Внешние оверхолы мира — разбор 21.11»). RW побеждает только в своих намеренных правках (снимков поверх чужих значений нет: 195 полей проверены). 1) Город, где RW ставит override town, — город RW: варианты strip_from (Kaizo: старые world reactions того же автора) с него снимаются, LINKN-варианты KMM_Elite к нему не привязываются (sid сохранены). UPK (Blister Hill, UC takeover — триггер, которого у RW нет) и Side Quest (квестовые состояния) остаются. 2) Явное удаление RW чужой ссылки: биом (homeless spawns, nests) — удаление остаётся, только если RW ставит в том же биоме и списке замену, условную по world state (имя цели начинается с имени удалённой, у неё есть world state); персонаж (weapons, clothing) — только если в слоте остаётся предмет; прочие — удаление RW. Каждая возвращённая ссылка — строка restore; сборка падает, если правило даёт другой список. 3) keep_towns: ванильный инстанс города остаётся, копия RW убирается (build/KMM_Fix/leveldata/leveldata.level), если в сейве на нём что-то есть (отряды с домом там, постройки, пленные игрока). Выключатель целиком: rules/excluded_mods.json «Reactive World.mod» (патчи уходят с ним).",
+  "strip_from": ["Kaizo.mod"],
+  "restore": [
+   {"sid": "48746-rebirth.mod", "cat": "nests", "target": "48752-rebirth.mod", "why": "Northern Coast: Painted Tribe Camp (Kaizo сделал из гнезда Cannibals лагерь Painted Tribe; замены у RW нет — его гнёзда Cannibals)"},
+   {"sid": "42254-rebirth.mod", "cat": "nests", "target": "48752-rebirth.mod", "why": "Cannibal Plains: Painted Tribe Camp"},
+   {"sid": "48748-rebirth.mod", "cat": "nests", "target": "48752-rebirth.mod", "why": "Hidden Forest: Painted Tribe Camp"},
+   {"sid": "55659-rebirth.mod", "cat": "nests", "target": "48752-rebirth.mod", "why": "Darkfinger: Painted Tribe Camp"},
+   {"sid": "42094-rebirth.mod", "cat": "homeless spawns", "target": "50520-rebirth.mod", "why": "Dreg: Cannibal scrawny (у RW там Cannibal scrawny exiles без world state)"}
+  ],
+  "keep_towns": [
+   {"instance": "297-rebirth-INGAME", "why": "Distant Hive Village: в сейве Horus mian (19.11) к ней приписаны 16 отрядов Western Hive; у 81 другого города из 94 в сейве нет ни отрядов с домом там, ни построек, вещей, персонажей и пленных игрока"}
+  ],
+  "copy_radius": 300
  }
 }

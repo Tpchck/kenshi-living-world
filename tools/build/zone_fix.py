@@ -55,20 +55,23 @@ def _same(a, b):
             and all(abs(x - y) < 1e-3 for x, y in zip(a.rot, b.rot)))
 
 
-def plan():
-    """{зона: [(Instance намеренного состояния, путь файла-источника)]}, отчёт."""
+def plan(losers=()):
+    """{зона: [(Instance намеренного состояния, путь файла-источника)]}, отчёт.
+    losers: поздние моды, которые уступают спорный инстанс (их намеренная правка поверх намеренной правки раннего мода
+    не-ванили) — повторяется ранняя правка (Reactive World против планировки CATO V4 и др., rules zone_fix.late_losers)."""
     L = layers()
     by_zone = collections.defaultdict(list)
     for name, zs in L:
         for z, f in zs.items():
             by_zone[z].append((name, f))
     res, rep = {}, {"layers_with_zones": len(L), "zones_multi": 0, "zones": 0, "deletions": 0, "restored_edits": 0,
-                    "by_pair": collections.Counter(), "bad": []}
+                    "lost_by_late": 0, "by_pair": collections.Counter(), "bad": []}
+    losers = set(losers)
     for z, chain in sorted(by_zone.items()):
         if len(chain) < 2:
             continue
         rep["zones_multi"] += 1
-        orig, intended, actual = {}, {}, {}
+        orig, intended, actual, hist = {}, {}, {}, collections.defaultdict(list)
         for name, f in chain:
             try:
                 m = kmod.read(f)
@@ -86,9 +89,19 @@ def plan():
                         continue
                     if not ins.target or not _same(ins, orig[ins.id]):
                         intended[ins.id] = (name, ins, f)
+                        hist[ins.id].append((name, ins, f))
                     actual[ins.id] = (name, ins, f)
         fix = []
         for k, (iname, ins, f) in intended.items():
+            aname = actual[k][0]
+            if aname in losers and iname == aname:
+                early = [x for x in hist[k] if x[0] not in losers and not x[0].startswith("vanilla")]
+                if early:
+                    ename, eins, ef = early[-1]
+                    fix.append((eins, ef))
+                    rep["by_pair"][f"late: {ename} <- {aname}"] += 1
+                    rep["lost_by_late"] += 1
+                continue
             aname, ains, _ = actual[k]
             if aname != iname and ains.target and _same(ains, orig[k]):
                 fix.append((ins, f))
@@ -101,8 +114,8 @@ def plan():
     return res, rep
 
 
-def write(out_dir=os.path.join(ROOT, "build", "KMM_Fix", "leveldata")):
-    res, rep = plan()
+def write(out_dir=os.path.join(ROOT, "build", "KMM_Fix", "leveldata"), losers=()):
+    res, rep = plan(losers)
     if os.path.isdir(out_dir):
         shutil.rmtree(out_dir)
     if not res:

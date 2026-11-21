@@ -297,12 +297,16 @@ def build(ctx, s, rules):
         if _d not in _sys.path:
             _sys.path.insert(0, _d)
         import zone_fix
-        zr = zone_fix.write(_os.path.join(r"C:\KenshiModMap", "build", "KMM_Fix", "leveldata"))
+        zr = zone_fix.write(_os.path.join(r"C:\KenshiModMap", "build", "KMM_Fix", "leveldata"), rules["zone_fix"].get("late_losers", []))
         if zr.get("bad"):
             raise RuntimeError("zone_fix: нечитаемые zone-файлы: " + "; ".join(zr["bad"][:5]))
         s.report["zone_fix_zones"] = zr["zones"]
         s.report["zone_fix_deletions"] = zr["deletions"]
         s.report["zone_fix_restored_edits"] = zr["restored_edits"]
+        s.report["zone_fix_lost_by_late"] = zr.get("lost_by_late", 0)
+    import rw_world
+    rw_world.apply(ctx, s, rules.get("reactive_world") or {})        # Reactive World: one owner per town override, explicit deletions
+    rw_world.keep_towns(ctx, s, rules.get("reactive_world") or {})   # after zone_fix (it clears build/KMM_Fix/leveldata)
     import elite_trophy
     off_shelf = {x["sid"] for x in (rules.get("junk_unlink") or {}).get("unlink", []) if x.get("shop_copies")}
     elite_trophy.apply(ctx, s, off_shelf)   # rules/elite_trophy.json, off by default; must stay the last step (new records at the end)

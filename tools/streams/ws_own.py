@@ -144,6 +144,8 @@ def build(ctx, s, R):
     cand = candidates(M, ctx.in_game, info, cfac, orig)
     reg = load_reg()
     pairs = reg.get("pairs", {})
+    import rw_world
+    rw_owned = rw_world.owned_towns(ctx)   # town overrides of Reactive World: our variant keeps its sid, the town does not link it
     rows = collections.defaultdict(list)
     max_id = 0
     for key in sorted(pairs):
@@ -164,6 +166,9 @@ def build(ctx, s, R):
         t = s.new("TOWN", M[src].name, template=src, sid=town_sid)
         t.refs.pop("override town", None)
         t.refs["world state"] = [Ref(ws_sid, 1, 0, 0)]
+        if bt in rw_owned:
+            s.report["ws_own_unlinked_rw"] += 1
+            continue
         s.add_refs(bt, "override town", [Ref(town_sid, 0, 0, 0)])
         rows[bt].append((f, ws_sid))
         s.report["ws_own_pairs"] += 1

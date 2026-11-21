@@ -1,18 +1,18 @@
 {
  "_doc": "Манифест KMM_Merged (tools/build/merge_mods.py). md5 исходников: при расхождении генератор возвращает мод в mods.cfg и предупреждает.",
- "built": "2026-11-21 12:53:55",
+ "built": "2026-11-21 16:02:01",
  "mode": "last",
- "slot": "HTT_Cloaks_ReKenshiNECK.mod",
- "insert_after": "Barbarian's cloak and sack.mod",
- "insert_before": "Towns Expansion.mod",
+ "slot": "FASTR Reactive World.mod",
+ "insert_after": "Reactive World.mod",
+ "insert_before": "CATO Reactive World.mod",
  "merged_file": "build/KMM_Merged/KMM_Merged.mod",
- "merged_md5": "f249e303f4ada141aa74a62bad7aab92",
- "merged_records": 3476,
- "source_records": 3562,
+ "merged_md5": "7913f2808ce37fcc2fef7e16a35583a8",
+ "merged_records": 3273,
+ "source_records": 3356,
  "verify": {
-  "sids": 3476,
-  "fields_compared": 103142,
-  "source_field_writes": 12310,
+  "sids": 3273,
+  "fields_compared": 101926,
+  "source_field_writes": 12150,
   "diffs": 0
  },
  "sources": [
@@ -225,12 +225,6 @@
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2412456723/Sensible Martial Arts.mod",
    "md5": "7818612232acdc0c272ffb8db7725b7d",
    "records": 10
-  },
-  {
-   "name": "Hiver Expansion Assault Sequence Fix.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3215316631/Hiver Expansion Assault Sequence Fix.mod",
-   "md5": "c33f1619638d2a3ce885193e3499c2f6",
-   "records": 19
   },
   {
    "name": "Combat Tweaks.mod",
@@ -485,16 +479,16 @@
    "records": 20
   },
   {
-   "name": "Katanas and Firelock EN.mod",
-   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3262178905/Katanas and Firelock EN.mod",
-   "md5": "efed029e36358241d4db40bf492e3ca4",
-   "records": 202
-  },
-  {
    "name": "HTT_Cloaks_ReKenshiNECK.mod",
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3698596380/HTT_Cloaks_ReKenshiNECK.mod",
    "md5": "74913588fc11abb1b2abd5869cc212ab",
    "records": 23
+  },
+  {
+   "name": "FASTR Reactive World.mod",
+   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3402165999/FASTR Reactive World.mod",
+   "md5": "b6721bbaef8e83e3524465c745798308",
+   "records": 15
   }
  ]
 }

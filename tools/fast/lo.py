@@ -34,6 +34,10 @@ EXTRA = [("3186440323", "Hell Bringer"), ("3183230127", "Hell Stalker"), ("31931
          ("1942123109", "Poncho"), ("3778343242", "Barbarian's cloak and sack"), ("3698596380", "HTT Cloaks ReKenshi NECK"),
          # 2026-11-13 подписки владельца: Towns Expansion после CATO (его 14 общих зон с CATO выигрывают целиком — 6 городов TE), Mech-Husk (раса-животное + плагин AnimalArmor)
          ("3012631009", "Towns Expansion"), ("3820786403", "Mech-Husk Subjects"),
+         # 2026-11-21 Reactive World (Shidan): world states and town overrides, late as the author asks, after every mod that edits
+         # the world, before KMM_*; its FASTR and CATO patches right after it. Off as a whole: one line "Reactive World.mod" in rules/excluded_mods.json
+         ("1358096888", "Reactive World"), ("3402165999", "FASTR + Reactive World Patch", "Reactive World.mod"),
+         ("3436658018", "CATO + Reactive World Patch", "Reactive World.mod"),   # third field: patch goes off with its parent
           ("3795714050", "Formations")]   # плагин RE_Kenshi: строй, точка сбора; данных нет (плейтест 2026-11-16)
 GLUE = "KMM_Glue.mod"
 EXCLUDED = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "rules", "excluded_mods.json"), encoding="utf-8"))["mods"]   # исключённые по аудиту/багам
@@ -67,13 +71,17 @@ def build():
     wh = [{"file": scan[i][0], "id": i, "title": t, "path": W + i + "/" + scan[i][0]} for i, t in WH]
     LOC = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "rules", "local_mods.json"), encoding="utf-8"))["mods"]
     GM = "C:/Program Files (x86)/Steam/steamapps/common/Kenshi/mods/"
-    extra = [({"file": i[6:], "id": i, "title": t, "path": GM + LOC[i[6:]] + "/" + i[6:]} if i.startswith("local:") else
-              {"file": scan[i][0], "id": i, "title": t, "path": W + i + "/" + scan[i][0]}) for i, t in EXTRA]
-    assert not [x["file"] for x in wh + extra if x["file"] in EXCLUDED], "исключённый мод в WH/EXTRA"
+    extra = [dict(({"file": i[6:], "id": i, "title": e[1], "path": GM + LOC[i[6:]] + "/" + i[6:]} if i.startswith("local:") else
+                   {"file": scan[i][0], "id": i, "title": e[1], "path": W + i + "/" + scan[i][0]}), parent=e[2] if len(e) > 2 else None)
+             for e in EXTRA for i in [e[0]]]
+    assert not [x["file"] for x in wh if x["file"] in EXCLUDED], "исключённый мод в WH"
+    off = lambda x: x["file"] in EXCLUDED or x["parent"] in EXCLUDED   # noqa: E731
+    skipped += [(x["file"], "исключён: " + EXCLUDED.get(x["file"], EXCLUDED.get(x["parent"], ""))[:80]) for x in extra if off(x)]
+    extra = [{k: v for k, v in x.items() if k != "parent"} for x in extra if not off(x)]   # EXTRA: excluded_mods switches a mod (and its patches) off
     res = {"base": base, "wh": wh, "extra": extra, "glue": GLUE, "skipped_lo_lines": skipped,
            "collection_missing_on_disk": [c for c in coll if c not in scan],
            "collection_not_in_lo": coll_not_in_lo,
-           "unused_subs": sorted(set(scan) - collset - {i for i, _ in WH} - {i for i, _ in EXTRA})}
+           "unused_subs": sorted(set(scan) - collset - {i for i, _ in WH} - {e[0] for e in EXTRA})}
     json.dump(res, open(os.path.join(OUT, "final_lo.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return res
 

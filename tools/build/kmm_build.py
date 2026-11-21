@@ -39,10 +39,26 @@ f32 = lambda v: struct.unpack("<f", struct.pack("<f", v))[0]  # noqa: E731
 class Ctx:
     def __init__(self):
         self.lo, self.van, self.base, self.wh = _ctx.load()
+        # Late world mods (rules/late_world.json: Reactive World and its patches) load after every stream input in game, but
+        # stay out of the streams' view: KMM records keep their sid and meaning for the running save (new squads and towns of
+        # the late mod would shift every sequential sid). ctx.late keeps them; tools/streams/rw_world.py reads them.
+        LATE = set(json.load(open(os.path.join(ROOT, "rules", "late_world.json"), encoding="utf-8"))["mods"])
+        self.late = [(n, m) for n, m, _ in self.wh if n in LATE and m is not None]
+        self.wh = [x for x in self.wh if x[0] not in LATE]
         self.layers = self.van + self.base + self.wh
         self.M = {}
         for _, m, _ in self.layers:
             kmod.apply(self.M, m)
+        # names the late mods give (Cannibals -> Canhead Exiles, 15 records): Stream.change writes them back, so a KMM
+        # change of such a record does not undo the rename in game
+        full = {}
+        for _, m in self.late:
+            for it in m.items:
+                if it.sid in self.M and it.sid not in full:
+                    full[it.sid] = kmod._copy(self.M[it.sid])
+            kmod.apply(full, m)
+        self.late_names = {sid: it.name for sid, it in full.items() if sid in self.M and it.name != self.M[sid].name}
+        self.view_names = {sid: self.M[sid].name for sid in self.late_names}
         self.origin = {}
         for n, m, _ in self.layers:
             for it in m.items:
@@ -94,7 +110,10 @@ class Stream:
         if not self.ctx.in_game(sid):
             self.report["skipped_rejected_sid"] += 1
             return None
-        return self.mb.change(sid, **k)
+        it = self.mb.change(sid, **k)
+        if sid in self.ctx.late_names and not k.get("rename"):
+            it.name = self.ctx.late_names[sid]   # the late mod's name stays in game (see Ctx)
+        return it
 
     def add_refs(self, sid, cat, refs):
         """Добавить ссылки, которых ещё нет (в существующую запись — дельтой, в свою новую — напрямую)."""
@@ -189,6 +208,9 @@ def run(write=(), install=False):
             if it.sid in ctx.M:
                 pre |= set(fcsdef.validate(ctx.M[it.sid], sch, resolve=ctx.M.get)[0])
         kmod.apply(ctx.M, m)
+        for sid, nm in ctx.view_names.items():   # the late name a stream wrote back stays out of the view (see Ctx)
+            if sid in ctx.M:
+                ctx.M[sid].name = nm
         for it in m.items:  # новые записи потока видны следующим потокам
             ctx.origin.setdefault(it.sid, f"{mod}.mod")
         ctx._reindex()

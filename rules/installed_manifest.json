@@ -1,6 +1,6 @@
 {
-"stamp": "20261121_125451",
-"count": 661,
+"stamp": "20261121_160300",
+"count": 665,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -1870,6 +1870,10 @@
 "md5": "ff773151a6e16048a9bd8cf4fe81f5b2",
 "src": "workshop:3316087250"
 },
+"Hiver Expansion Assault Sequence Fix.mod": {
+"md5": "c33f1619638d2a3ce885193e3499c2f6",
+"src": "workshop:3215316631"
+},
 "Hiver Expansion Craftable Faction Armor.mod": {
 "md5": "7fe5082de23a4f9987ac1c024515c2ee",
 "src": "workshop:3037325329"
@@ -2542,6 +2546,10 @@
 "md5": "feef448c0144210dc86100772e34f876",
 "src": "workshop:3239840151"
 },
+"Katanas and Firelock EN.mod": {
+"md5": "efed029e36358241d4db40bf492e3ca4",
+"src": "workshop:3262178905"
+},
 "BlackPowder.mod": {
 "md5": "7629ce5c613f4e0c39261ba16f6da16c",
 "src": "workshop:3832765442"
@@ -2554,10 +2562,6 @@
 "md5": "c1fc7b10deb4f17f019c711c380f06aa",
 "src": "workshop:3778343242"
 },
-"KMM_Merged.mod": {
-"md5": "f249e303f4ada141aa74a62bad7aab92",
-"src": "build"
-},
 "Towns Expansion.mod": {
 "md5": "0653ff3bcabf6821a1d16f21a7ef8a79",
 "src": "workshop:3012631009"
@@ -2565,6 +2569,18 @@
 "KillerRobot.mod": {
 "md5": "a1e4b570b6563b1b15ddc85c6f20cfa9",
 "src": "workshop:3820786403"
+},
+"Reactive World.mod": {
+"md5": "79f399bea134e8ddf9d771ee1799aa17",
+"src": "workshop:1358096888"
+},
+"KMM_Merged.mod": {
+"md5": "7913f2808ce37fcc2fef7e16a35583a8",
+"src": "build"
+},
+"CATO Reactive World.mod": {
+"md5": "492340352eb4f1a743502ed817ed15f7",
+"src": "workshop:3436658018"
 },
 "Formations.mod": {
 "md5": "2b9cb806c1cb248f575d190677353c36",
@@ -2587,7 +2603,7 @@
 "src": "build"
 },
 "KMM_Behavior.mod": {
-"md5": "a6b3feafc54b8c52bd3cf3a13899b58c",
+"md5": "3e513564392cd5a40cde20f1e262997d",
 "src": "build"
 },
 "KMM_Traces.mod": {
@@ -2611,11 +2627,11 @@
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "9709368b424ae86548367b6adeecef85",
+"md5": "c2a740749df3a78d9145249af9c50fa2",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "04481da97d85de66da8536f62a8df754",
+"md5": "643ca9762b5a1febb9b3d7a00ef07545",
 "src": "build"
 },
 "KMM_Native.mod": {
@@ -2635,7 +2651,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "044a6cf65f4f7c2f80472f2a622e2eeb",
+"md5": "08baf76a57fe25bd40167740572c65a7",
 "src": "build"
 },
 "KMM_Vram.mod": {

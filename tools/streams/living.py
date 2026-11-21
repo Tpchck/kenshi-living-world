@@ -317,9 +317,9 @@ def _gang_center(L, f, squads, pos, hb):
         if own or spawns:
             pts.append(pos[t.sid])
     if not pts and hb.get(f):
+        import areas
         rm = getattr(L, "_rm", None)
         if rm is None:
-            import areas
             rm = L._rm = areas.RegionMap(M)
         want = set(hb[f])
         for x in range(rm.W):
