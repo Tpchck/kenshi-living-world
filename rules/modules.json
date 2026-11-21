@@ -5402,5 +5402,35 @@
    "Soulbody.mod": "твики Soulbody"
   }
  },
- "_doc": "rules/modules.json\n  mods         mod -> {module, also, purpose}: every mod of mods.cfg and every KMM_Merged source; a mod without one fails\n               the build (mods_cfg.check);\n  dup_ok       winner -> {loser: why}: a resource file name (Ogre finds files by name, the last location in mods.cfg wins)\n               shipped with other content by an earlier mod; any other pair fails the build (mods_cfg.check);\n  rollback_ok  late -> {earlier: why}: a third-party mod setting a field of another third-party mod back to vanilla\n               (intentional fixes and patches); any other rollback fails verify_all, unless KMM_Fix gives the field back\n               to its owner (rules/streams/fix.json owner_restore)."
+ "_doc": "rules/modules.json\n  mods         mod -> {module, also, purpose}: every mod of mods.cfg and every KMM_Merged source; a mod without one fails\n               the build (mods_cfg.check);\n  dup_ok       winner -> {loser: why}: a resource file name (Ogre finds files by name, the last location in mods.cfg wins)\n               shipped with other content by an earlier mod; any other pair fails the build (mods_cfg.check);\n  rollback_ok  late -> {earlier: why}: a third-party mod setting a field of another third-party mod back to vanilla\n               (intentional fixes and patches); any other rollback fails verify_all, unless KMM_Fix gives the field back\n               to its owner (rules/streams/fix.json owner_restore).",
+ "_doc_removed": "Сняты как «без вклада» (rules/excluded_mods.json mods): after — место в mods.cfg до снятия (слитые — перед KMM_Merged). modules.py check возвращает их на место и сравнивает итоговую цепочку записей с текущей: она должна совпасть (ловит пары «создать + удалить»); запись, которая есть только с модами, допустима, лишь если это NEW_GAME_STARTOFF (KMM_Fix скрывает все чужие старты).",
+ "removed": {
+  "Sacred Trash player only.mod": {
+   "after": "Sacred Trash.mod"
+  },
+  "FSM.mod": {
+   "after": "Islands Inkarnate Map Regions.mod"
+  },
+  "Better Looking Crab Helm.mod": {
+   "after": "Female_Crab_Fix.mod"
+  },
+  "UPK No Swamp Distant Towns.mod": {
+   "after": "Reactive World.mod"
+  },
+  "Unleash the hair.mod": {
+   "after": "Reactive World.mod"
+  },
+  "Weaklings give XP.mod": {
+   "after": "Reactive World.mod"
+  },
+  "Wander Set Seed.mod": {
+   "after": "Reactive World.mod"
+  },
+  "RemoveTestStart - UPPER.mod": {
+   "after": "Animation - Collection Pack.mod"
+  },
+  "RemoveTestStart - LOWER.mod": {
+   "after": "Reactive World.mod"
+  }
+ }
 }

@@ -15,7 +15,9 @@ boots.dds Side Quest, beams.mesh Sleepe well/Crucifixion и др.); откат �
 Сняты (rules/excluded_mods.json; записей в сейве нет, итоговый мир без них тот же, кроме стартов, их и так скрывает KMM_Fix):
 Sacred Trash player only (пустой), FSM (его layout перекрывает FSM (Little Edition)), Better Looking Crab Helm (его меш
 перекрывает MEGA - Item Integration Patch), UPK No Swamp Distant Towns, Unleash the hair, Weaklings give XP (перекрыт
-xp_curve), Wander Set Seed (30 стартов), RemoveTestStart - UPPER и LOWER (KMM_Fix сам скрывает чужие старты: 145).
+xp_curve), Wander Set Seed (30 стартов), RemoveTestStart - UPPER и LOWER (из 23 целей пары 17 скрывает KMM_Fix, 6
+удаляют Symbiosis - Grievewraiths, 2PN8BuildingsCategoryMedical, MEGA Armour and Weapon; в меню Castaway и Relic Test).
+Инвариант removed: снятые на старом месте не меняют итоговую цепочку записей (без LOWER ловит 21 копию UPPER).
 Better Looking Crab Helm+Fem остаётся: его запись mesh female у Crab Helmet доходит до мира.
 Возврат владельцу (fix.json owner_restore, KMM_Fix): MEGA - Item Integration Patch полными копиями записей возвращал к ванили
 31 поле чужих модов: Kaizo 12 (жители 18921 Rebirth 12 → 10; цели ИИ лидера и отряда 42899, 65273), Better Storage 7
@@ -31,16 +33,12 @@ KMM_Cleanup — запись удалена раньше в цепочке, пр
 при записи правки удалённых и ссылки на них вырезаются (removed_cut): Wardrobe 288, Traces 88, Elite 32, Fix 38, Atlas 1.
 NPC не получают рюкзаки Old Traders (1017/1018/1019) и Potatoes (1960) — их удаляет ванильный rebirth.mod; замену не ищем.
 
-## Дети сняты (6e894bf), Reactive World (34405c8)
-Children of Kenshi вне mods.cfg: записи, скрипты, спавн (race_unlink children), меши; 9 фракций CK и Slaver Rookie —
-заглушки в KMM_Fix с тем же sid. RW, FASTR, CATO до KMM_*; поздний мир потокам не виден.
-
 ## Признаки для проверки (следующая сессия)
 | что | признак |
 |---|---|
 | модули | kenshi_info.log: нет «Loaded mod» у FSM, Sacred Trash player only, Better Looking Crab Helm, RemoveTestStart - UPPER |
 | owner_restore | у торговцев цены Machine Oil: Capacitor 2000; ванильные хранилища снова в категории Furniture |
-| дети | kenshi_info.log: нет «Loaded mod: ChildrenOfKenshi»; KenshiLua.log без @ChildrenOfKenshi |
+| дети (6e894bf) | kenshi_info.log: нет «Loaded mod: ChildrenOfKenshi»; KenshiLua.log без @ChildrenOfKenshi |
 | kmod | «modified by … does not exist» — только 22 строки по записям CK |
 | сейв | Slave Traders с Slaver Rookie; фракции The Hollow Feast и Orphans в сейве |
 | RW | GAMESTATE_TOWN.replacementTown у городов RW; 11 лагерей Cannibals/Canhead Exiles и Dust Bandit Camp |

@@ -7,7 +7,9 @@ rules/modules.json
                shipped with other content by an earlier mod; any other pair fails the build (mods_cfg.check);
   rollback_ok  late -> {earlier: why}: a third-party mod setting a field of another third-party mod back to vanilla
                (intentional fixes and patches); any other rollback fails verify_all, unless KMM_Fix gives the field back
-               to its owner (rules/streams/fix.json owner_restore).
+               to its owner (rules/streams/fix.json owner_restore);
+  removed      mods removed as having no contribution, with their old place: put back, the final record chain must not
+               change (verify_all).
 
 python -I -X utf8 tools/build/modules.py init    # rules/modules.json from docs/core/modules.json + the current state;
                                                  # keeps every entry already in rules (hand edits win)
@@ -156,6 +158,51 @@ def check_rollbacks(lines, paths, M=None):
              for e in bad] + [f"owner_restore: отката {x[1]} {x[0]} от {x[3]} больше нет" for x in stale]), len(ev)
 
 
+def _world(lines, paths, cache):
+    W = {}
+    for n in CORE + lines:
+        if n not in cache:
+            cache[n] = kmod.read(os.path.join(GAME, "data", n) if n in CORE else paths[n])
+        kmod.apply(W, cache[n])
+    return W
+
+
+def _same(a, b):
+    refs = lambda it: {k: sorted((r.target, r.v0, r.v1, r.v2) for r in v) for k, v in it.refs.items() if v}
+    inst = lambda it: sorted((i.id, i.target) for i in it.instances)
+    return a.name == b.name and a.values == b.values and refs(a) == refs(b) and inst(a) == inst(b)
+
+
+def check_removed(lines, paths, M=None):
+    """Mods removed as having no contribution (rules/modules.json removed): back at their old place, the final record chain
+    (game rule, with the built KMM layers) must equal the current one; this catches create + delete pairs. A record only
+    with them is allowed only as a NEW_GAME_STARTOFF (KMM_Fix hides every start but its own)."""
+    M = M or load()
+    R = M.get("removed", {})
+    if not R:
+        return [], 0
+    back = list(lines)
+    for m, x in R.items():
+        if m not in paths:
+            continue
+        i = back.index(x["after"]) + 1 if x["after"] in back else len(back)
+        while i < len(back) and back[i] in R:
+            i += 1
+        back.insert(i, m)
+    cache = {}
+    A, B = _world(lines, paths, cache), _world(back, paths, cache)
+    errs = []
+    for sid in sorted(set(A) | set(B)):
+        a, b = A.get(sid), B.get(sid)
+        if a is None and b.type_name == "NEW_GAME_STARTOFF":
+            continue
+        if a is None or b is None:
+            errs.append(f"снятые моды: {sid} {(a or b).type_name} «{(a or b).name}» есть только {'без них' if b is None else 'с ними'}")
+        elif not _same(a, b):
+            errs.append(f"снятые моды: {sid} {a.type_name} «{a.name}» отличается без них")
+    return errs, len(R)
+
+
 def _third(mods_cfg):
     return [n for n in mods_cfg.generate(merge=False) if not n.startswith("KMM_")]
 
@@ -202,10 +249,11 @@ def check():
     M = load()
     errs = cover(lines, merged, M) + dups(lines, paths, M)
     rb, n = check_rollbacks(_third(mods_cfg), paths, M)
-    errs += rb
+    rm, nr = check_removed(lines, paths, M)
+    errs += rb + rm
     for e in errs:
         print("ОШИБКА:", e)
-    print(f"модули: {len(lines)} модов в mods.cfg, {len(merged)} в KMM_Merged, откатов к ванили {n}, ошибок {len(errs)}")
+    print(f"модули: {len(lines)} модов в mods.cfg, {len(merged)} в KMM_Merged, откатов к ванили {n}, снятых без вклада {nr}, ошибок {len(errs)}")
     return 1 if errs else 0
 
 
