@@ -39,7 +39,7 @@
   "_doc": "Старт выживания владельца (2026-11-15; плейтест 21.11: в The Hub и с разбросом навыков): один человек, только набедренная повязка, без оружия, рюкзака и денег; город The Hub (ванильный, ссылка town, как у ванильного Wanderer). Навыки: боевые (combat_fields: attack, defence, dodge, unarmed, katana, sabres, hackers, heavy weapons, blunt, poles, bow, ff, turrets) — combat_value, атрибуты и прочие — stat_value; CHARACTER stats randomise (fcs.def: «Randomises characters stats by +/- this amount», одно значение на все поля STATS) даёт каждому новому старту свой разброс: боевые 12-30 в границах 7-35, прочие 4-22 в границах 4-23. Действует только на новую игру. Без увечья Rock Bottom.",
   "enabled": true,
   "name": "Castaway",
-  "description": "Washed up in The Hub with a loincloth and nothing else. No money, no weapon. Survive.",
+  "description": "Washed up in The Hub with nothing at all: no clothes, no money, no weapon, and a price on your head. Dust Bandits prowl around the town.",
   "difficulty": "Hardest",
   "style": "Survival",
   "money": 0,
@@ -51,10 +51,19 @@
   "char_template": ["CHARACTER", "Naked dude", null],
   "char_name": "Castaway",
   "stats_template": ["STATS", "hire medic", null],
-  "clothing": [["ARMOUR", null, "2308-clothes_v1.mod"]],
+  "clothing": [],
   "weapons": [],
+  "bounty": {"amount": 6000, "fuzz": 4000, "chance": 100},
   "armour_grade": 0,
-  "malnourished": true
+  "malnourished": false
+ },
+ "castaway_world": {
+  "_doc": "Мир старта Castaway (плейтест 21.11; tools/streams/castaway.py): флаг мира — фракция-метка без членов (default relation 0) и WORLD_EVENT_STATE «player ally: метка»; старт Castaway ставит метке отношение 100 (faction relations), поэтому флаг истинен только в игре, начатой этим стартом, и идущая кампания не меняется. За флагом: копия ванильного Dust Bandit Camp в nests биома Хаба (Border Zone; без override и захвата, The Hub и его лидеры не тронуты); кампания Dust Bandits с target characters и территориальным запуском (цель кампании — персонажи или база игрока, город NPC целью быть не может, fcs.def): бандиты приходят за игроком в Хаб; отряд из 2-3 рекрутов (копия living bars recruits банды Хаба: награда 0, снаряжение ниже силовой брони, без RELIC, Drifters) в bar squads The Hub.",
+  "enabled": true,
+  "marker": {"name": "Castaways", "state": "KMM Castaway start"},
+  "nest": {"template": "16842-gamedata.base", "biome": "Border Zone", "weight": 300},
+  "raid": {"faction": "200-gamedata.base", "name": "KMM Castaway: Dust Bandit raid on the Hub", "display": "Dust Bandit raid", "inherits": "BASE- standard cannibal raid", "squads": [["Dust Bandit squad", 100], ["Dust bandit 1st contact", 50]], "world_state": [["player is ally of Dust Bandits", 0]], "announce": "KMM hunt announce: Dust Bandits", "chance_per_day": 0.15, "range": [8000, 20000], "repeat_days": 5, "num_forces": 6},
+  "rival": {"from": "KMM survivors of Four-Teeth' Milton", "name": "KMM Castaway rivals", "members": [2, 3], "town": "18919-Newwworld.mod", "bar_chance": 100}
  },
  "test_start":{
   "_doc": "Тестовый старт (плейтест 2026-11-17): точка в Великой пустыне (регион Heng), где был Castaway до 21.11; все навыки 120; броня RELIC во всех слотах (набор Iron Warrior Unyielding Terminator + лайнер Terminator; пояс, плащ, очки, рюкзак — лучшие в своём слоте), качество брони 5 (как у Lord Ohta); двуручный Deathwatch - Relic Chainsaw Sword качества Meitou (мастер Cross); протезы Soul Tube Overlord на все 4 конечности, качество 100. sids постоянные (не сдвигают sid KMM_Fix сейва кампании).",

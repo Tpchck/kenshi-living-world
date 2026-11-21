@@ -120,6 +120,9 @@ def build(ctx, s, rules):
         vals = dict(tpl.values)
         vals.update({"armour grade": int(T.get("armour_grade", 0)), "armour upgrade chance": 0, "unique": False, "named": True,
                      "stats randomise": int(T.get("stats_randomise", 0))})   # fcs.def: +/- this amount on every STATS field
+        if T.get("bounty"):   # fcs.def CHARACTER bounty: amount +/- fuzz, chance 0-100; the engine posts it for its default faction
+            B = T["bounty"]
+            vals.update({"bounty amount": int(B["amount"]), "bounty amount fuzz": int(B["fuzz"]), "bounty chance": int(B["chance"])})
         ch = s.new("CHARACTER", T["char_name"], values=vals, refs=refs, sid=SD.get("char"))
         sq_t = ctx.M["46039-rebirth.mod"]   # отряд старта Rock Bottom — значения отряда игрока
         sq = s.new("SQUAD_TEMPLATE", "start- " + T["char_name"], values=dict(sq_t.values, **{"malnourished": bool(T.get("malnourished", False))}),
@@ -136,6 +139,7 @@ def build(ctx, s, rules):
 
     # --- старты владельца (rules/streams/fix.json survival_start, test_start); прочие NEW_GAME_STARTOFF скрыты флагом REMOVED ---
     mine = [make_start(T) for T in (rules.get("survival_start") or {}, rules.get("test_start") or {}) if T.get("enabled")]
+    ctx._castaway_start = mine[0] if mine and (rules.get("survival_start") or {}).get("enabled") else None
     if mine:
         for it in list(ctx.M.values()):
             if it.type_name == "NEW_GAME_STARTOFF" and it.sid not in mine and it.values.get("REMOVED") is not True:
@@ -317,6 +321,8 @@ def build(ctx, s, rules):
     syn = synergy.apply(ctx, s)   # rules/synergy.json; after elite_trophy so every other stream's output is visible; new records go after all existing ones
     import living
     living.apply(ctx, s, syn)   # rules/living.json (course 19.11); after synergy: its world states and registry
+    import castaway
+    castaway.apply(ctx, s, rules.get("castaway_world") or {}, ctx._castaway_start, syn)   # after living: copies its Hub bar recruits
     import pa_zone
     pa_zone.apply(ctx, s, rules.get("pa_zone") or {})   # power armour out of civilization (playtest 21.11); refs only
     race_unlink(ctx, s, rules)   # refs only (no new records); after every step that adds squads or characters
