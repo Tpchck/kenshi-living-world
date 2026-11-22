@@ -101,35 +101,59 @@ def build(ctx, s, rules):
             return ctx.M[sid]
         return ctx.find(tname, name, sid if sid and not name else None)
 
-    def make_start(T):   # один персонаж, свой отряд, город или точка force_pos; возвращает sid NEW_GAME_STARTOFF
+    def make_start(T):   # отряд старта, город или точка force_pos; возвращает sid NEW_GAME_STARTOFF
         SD = T.get("sids") or {}   # постоянные sid (второй старт): не сдвигают порядковые sid остальных новых записей KMM_Fix
         st_t = get(T["stats_template"])
         combat = set(T.get("combat_fields") or [])   # combat skills have their own base value
-        stats = s.new("STATS", T["char_name"] + " stats", sid=SD.get("stats"),
-                      values={k: F32(T["combat_value"] if k in combat else T["stat_value"]) for k, v in st_t.values.items() if isinstance(v, float)})
         tpl = get(T["char_template"])
-        refs = {"stats": [Ref(stats.sid, 0, 0, 0)], "clothing": [Ref(get(x).sid, 1, 100, 0) for x in T.get("clothing", [])]}
-        # weapons: val0 количество, val1 слот (0 пояс, 1 спина), val2 абсолютный шанс (0 = оружия не будет)
-        refs["weapons"] = [Ref(get(x).sid, 1, int(T.get("weapon_slot", 0)), 100) for x in T.get("weapons", [])]
+        refs = {"clothing": [Ref(get(x).sid, 1, 100, 0) for x in T.get("clothing", [])]}
+        # weapons: val0 количество, val1 слот (0 пояс, 1 спина), val2 абсолютный шанс (fcs.def: сумма < 100 — шанс остаться без оружия);
+        # спецификация [тип, имя, sid] или [тип, имя, sid, слот, шанс]: несколько с суммой 100 — одно случайное
+        refs["weapons"] = [Ref(get(x[:3]).sid, 1, int(x[3]) if len(x) > 3 else int(T.get("weapon_slot", 0)), int(x[4]) if len(x) > 4 else 100)
+                           for x in T.get("weapons", [])]
         if T.get("robot_limbs"):   # robot limbs: val0 качество, val1 относительный шанс; без «своей конечности» в списке — протез всегда
             refs["robot limbs"] = [Ref(get(x).sid, int(T.get("limb_quality", 100)), 100, 0) for x in T["robot_limbs"]]
         if T.get("weapon_level"):
             refs["weapon level"] = [Ref(get(T["weapon_level"]).sid, 100, 0, 0)]   # val0 — относительный шанс
         if T.get("backpack"):
             refs["backpack"] = [Ref(get(T["backpack"]).sid, 1, 100, 0)]
-        vals = dict(tpl.values)
-        vals.update({"armour grade": int(T.get("armour_grade", 0)), "armour upgrade chance": 0, "unique": False, "named": True,
-                     "stats randomise": int(T.get("stats_randomise", 0))})   # fcs.def: +/- this amount on every STATS field
-        if T.get("bounty"):   # fcs.def CHARACTER bounty: amount +/- fuzz, chance 0-100; the engine posts it for its default faction
-            B = T["bounty"]
-            vals.update({"bounty amount": int(B["amount"]), "bounty amount fuzz": int(B["fuzz"]), "bounty chance": int(B["chance"])})
-        ch = s.new("CHARACTER", T["char_name"], values=vals, refs=refs, sid=SD.get("char"))
+        # members: one CHARACTER + STATS per template, count of each in the squad; the first keeps the start's own sids,
+        # the others have fixed sids; without members - one template from the start's own fields
+        P = T.get("members") or [{"char_name": T["char_name"], "count": 1, "combat_value": T.get("combat_value", T["stat_value"]),
+                                  "stat_value": T["stat_value"], "stats_randomise": T.get("stats_randomise", 0)}]
+        lim = T.get("combat_limits")
+        chars = []
+        for n, P1 in enumerate(P):
+            MS = SD if n == 0 else (P1.get("sids") or {})
+            cv, sv0, rnd = P1.get("combat_value", P1["stat_value"]), P1["stat_value"], int(P1.get("stats_randomise", 0))
+            if lim and combat and not (lim[0] <= cv - rnd and cv + rnd <= lim[1]):   # guard: combat skills after the spread in the limits
+                raise RuntimeError(f"start {T['name']}: {P1['char_name']} combat {cv} +/- {rnd} out of {lim}")
+            stats = s.new("STATS", P1["char_name"] + " stats", sid=MS.get("stats"),
+                          values={k: F32(cv if k in combat else sv0) for k, v in st_t.values.items() if isinstance(v, float)})
+            vals = dict(tpl.values)
+            vals.update({"armour grade": int(T.get("armour_grade", 0)), "armour upgrade chance": 0, "unique": False, "named": True,
+                         "money min": 0, "money max": 0,
+                         "stats randomise": rnd})   # fcs.def: +/- this amount on every STATS field
+            if T.get("bounty"):   # fcs.def CHARACTER bounty: amount +/- fuzz, chance 0-100; the engine posts it for its default faction
+                B = T["bounty"]
+                vals.update({"bounty amount": int(B["amount"]), "bounty amount fuzz": int(B["fuzz"]), "bounty chance": int(B["chance"])})
+            r1 = {k: [Ref(r.target, r.v0, r.v1, r.v2) for r in v] for k, v in refs.items()}
+            r1["stats"] = [Ref(stats.sid, 0, 0, 0)]
+            chars.append((s.new("CHARACTER", P1["char_name"], values=vals, refs=r1, sid=MS.get("char")), int(P1.get("count", 1))))
+            s.report["start_member_templates"] += 1
+        # the last template leads (one of it); the rest of every template goes in squad with its count
+        lead = chars[-1][0]
+        rest = [Ref(ch.sid, k - (ch is lead), k - (ch is lead), 0) for ch, k in chars if k - (ch is lead) > 0]
+        if T.get("squad_size", 1) > 1 and len(chars) == 1:   # one template: the leader and squad_size - 1 more of it
+            rest = [Ref(lead.sid, int(T["squad_size"]) - 1, int(T["squad_size"]) - 1, 0)]
+        sq_refs = dict({"leader": [Ref(lead.sid, 1, 0, 0)]}, **({"squad": rest} if rest else {}))
         sq_t = ctx.M["46039-rebirth.mod"]   # отряд старта Rock Bottom — значения отряда игрока
         sq = s.new("SQUAD_TEMPLATE", "start- " + T["char_name"], values=dict(sq_t.values, **{"malnourished": bool(T.get("malnourished", False))}),
-                   refs={"leader": [Ref(ch.sid, 1, 0, 0)]}, sid=SD.get("squad"))
+                   refs=sq_refs, sid=SD.get("squad"))
         so_t = next(i for i in ctx.M.values() if i.type_name == "NEW_GAME_STARTOFF" and i.name == "Rock Bottom")
         sv = dict(so_t.values, **{"force start pos": False, "money": int(T["money"]), "description": T["description"],
-                                  "difficulty": T.get("difficulty", "Test"), "style": T.get("style", "Test"), "REMOVED": False})
+                                  "difficulty": T.get("difficulty", "Test"), "style": T.get("style", "Test"),
+                                  "REMOVED": bool(T.get("hidden"))})   # hidden: the records stay for the save, the menu does not show it
         srefs = {"squad": [Ref(sq.sid, 0, 0, 0)]}
         if T.get("force_pos"):   # родной механизм Rock Bottom: точка в мире вместо города
             sv.update({"force start pos": True, "start pos X": int(T["force_pos"][0]), "start pos Z": int(T["force_pos"][1])})

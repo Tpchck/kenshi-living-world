@@ -1,16 +1,17 @@
-# STATUS (2026-11-21, 20:05). Читать первым; переписывается целиком.
+# STATUS (2026-11-22, 23:55). Читать первым; переписывается целиком.
 
-Установлено 21.11 в 20:04: мир старта Castaway (этот коммит); в 19:46 старт в The Hub (ef54a64); в 19:11 kmod REMOVED (278d36e), слой модулей (55956eb,
-346ad8f), силовая броня вне цивилизации (ef8cd80); mods.cfg 669. Kenshi 1.0.65 Steam, RE_Kenshi 0.3.5, KenshiLua, KMM_Native 2.6.0.
+Установлено 22.11 в 23:52: старт Castaway в Flats Lagoon (этот коммит); 21.11: мир старта (482e3d8), kmod REMOVED, модули,
+силовая броня (19:11); mods.cfg 669. Kenshi 1.0.65 Steam, RE_Kenshi 0.3.5, KenshiLua, KMM_Native 2.6.0.
 
-## Старт Castaway (плейтест 21.11; fix.json survival_start, castaway_world; tools/streams/castaway.py) — только новая игра
-The Hub (ссылка town, как у ванильного Wanderer). STATS: 13 боевых 21, прочие 13, stats randomise 9: боевые 12-30, прочие 4-22.
-Без травм, сыт, ни одной вещи, денег 0; награда 6000 +/-4000 (2000-10000) от фракции по умолчанию движка (United Cities),
-случайной фракции движок не выбирает. Флаг мира: фракция-метка Castaways (без членов) + WES «KMM Castaway start» (player ally);
-отношение 100 ставит только этот старт. За флагом: Dust Bandit Camp в nests Border Zone (вес 300, без override/захвата Хаба),
-кампания Dust Bandits с target characters, территориальная 8-20 км, 0.15/день, повтор 5 дней (цель — игрок: город NPC целью
-кампании быть не может), рекруты 2-3 Twinblade (копия living recruits банды Four-Teeth' Milton) в баре Хаба. В идущем сейве у
-Хаба только лишняя ссылка в bar squads, отряд за флагом не появляется.
+## Старт Castaway (плейтест 22.11; fix.json survival_start, castaway_world; tools/streams/castaway.py) — только новая игра
+Единственный старт в меню (Relic Test скрыт REMOVED, его записи и sid 790001-790004 остались: они в установленном KMM_Fix).
+Отряд 6: ведёт Castaway old hand (боевые 55 +/-5 = 50-60), Castaway veteran (45 +/-10 = 35-55), 4 Castaway (30 +/-10 = 20-40);
+прочие и атрибуты 26 с разбросом шаблона (16-36, у old hand 21-31). Сборку роняет выход боевых за 20-60 (combat_limits).
+Точка (19462, 47373): Flats Lagoon, 500 м к востоку от центра ванильного города Flats Lagoon (Tech Hunters), суша ~175 м по
+fullmap.tif. Денег 50000; у каждого награда 20000 +/-10000 (фракция движка по умолчанию — UC), без травм, сыт; Dyed Rag Shirt
+и Halfpants (ragged), одно случайное из 5 ванильных клинков/дубин (val2 20 x 5), weapon level Unknown; без рюкзака.
+Флаг мира (метка Castaways, WES «KMM Castaway start») ставит этот старт; за ним, как 21.11: Dust Bandit Camp в Border Zone,
+рейд Dust Bandits на игрока у их городов (target characters), рекруты 2-3 Twinblade в баре Хаба. Новые sid 790005-790008.
 Сейв совместим: VERSION не поднят, sid на месте (sid_lock, реестр synergy_sids). Курс: docs/core/ARCH.md.
 
 ## Силовая броня вне цивилизации (плейтест 21.11; tools/streams/pa_zone.py, rules/streams/fix.json pa_zone)
@@ -40,7 +41,7 @@ kmod: "REMOVED": True удаляет запись; правку несущест
 | что | признак |
 |---|---|
 | kmod | kenshi_info.log: «modified by … does not exist» около 58, из KMM_* только KMM_Cleanup (2) |
-| Castaway | новая игра: The Hub, навыки разные; награда UC 2000-10000; «Dust Bandit raid» на игрока; рекруты Drifters в баре |
+| Castaway | новая игра: 6 в Flats Lagoon, у каждого свои навыки в пределах шаблона, награда UC 10-30k, 50000 денег |
 | броня | новых платунов с силовой бронёй в городах UC/HN/Shek нет; Drifters_11/12/40/44/79 доживают |
 | модули | нет «Loaded mod» у FSM, Sacred Trash player only, Better Looking Crab Helm, RemoveTestStart - UPPER |
 | сейв | Slave Traders с Slaver Rookie; фракции The Hollow Feast и Orphans в сейве |
@@ -54,7 +55,6 @@ kmod: "REMOVED": True удаляет запись; правку несущест
 | RW и патч CATO загружены; сессия 18:05-18:59 без вылетов, Lua-ошибок 0, bridge ok | подтверждено |
 | Волны 1–2 runtime_off, Diplo на ваниль, soul, аптечки, medic, шрифт, asset_fix, Курс 19.11 А/Б | установлено, признаков ещё нет |
 | Выжившие по ступени главаря, калибровка шансов, probe off | установлено 19.11 20:07 |
-| Иконки ITEM, дети сняты (12:54, 16:32); kmod REMOVED, модули, силовая броня (19:11); Castaway в The Hub (19:46), мир старта (20:04) | установлено 21.11 |
+| Иконки ITEM, дети сняты (12:54, 16:32); kmod REMOVED, модули, силовая броня (19:11); мир старта (20:04) | установлено 21.11 |
 Ждёт сигнала: удаление кода волны 2. Дальше по MODULES.md: один владелец спорных записей механики по модулю.
 Открыто: NORMAL.dds «Unsupported FourCC» — workshop 2810262017. FallDamage ~19 тыс. строк в RE_Kenshi_log.
-Оценка «изредка» (0.2 % веса) не проверена в игре: признак — число платунов фракций 40k в сейвах.
