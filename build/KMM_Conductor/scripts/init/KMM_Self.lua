@@ -8,7 +8,7 @@
 
 local TAG = "[KMM_Self] "
 local DISABLED = {}
-local P, TIER, CFG
+local P, TIER, CFG, FLEE
 local function log(msg) msg = TAG .. tostring(msg); if not (KenshiLua and pcall(function() KenshiLua.log(msg) end)) then print(msg) end end
 local function dlog(msg)
   local path = (CFG and CFG.params and CFG.params.guard and CFG.params.guard.debug_log) or "C:/KenshiModMap/logs/debug.log"
@@ -156,7 +156,11 @@ local function init()
   CFG = C.cfg()
   if not (CFG and CFG.params) then return false end
   P = CFG.params.self or { enabled = false }
-  log(string.format("loaded: enabled=%s (item tiers on first use)", tostring(P.enabled)))
+  -- T-001 E (плейтест 22.11): порог бегства — run away ratio of squad size фракции из данных (flee.json <- tools/streams/behavior.py)
+  local okf, fj = pcall(function() return C.read_json and C.read_json("flee.json", "C:/KenshiModMap/build/KMM_Conductor/flee.json") end)
+  FLEE = (okf and type(fj) == "table" and type(fj.factions) == "table") and fj.factions or {}
+  local nf = 0; for _ in pairs(FLEE) do nf = nf + 1 end
+  log(string.format("loaded: enabled=%s flee_factions=%d (item tiers on first use)", tostring(P.enabled), nf))
   return true
 end
 -- S5: тиры вещей (traces.json, ~110 КБ) — лениво при первой оценке тира, а не в первом тике (пик старта под Gov);
@@ -318,6 +322,11 @@ local g_favoid = guarded("faction_avoid", faction_avoid)
 -- B3: одно окно на персонажа — одно окно на персонажа.
 -- Ошибка в override или в скане окна -> все отпущены, обработчик снят в следующем такте, окно выключено до перезапуска.
 -- Маркеры debug.log: «KO hold:» / «KO release:» (asks = сколько раз ядро спросило за удержание — замер частоты override в игре).
+-- 23.11 (плейтест 22.11: 7 удержаний, asks=0): ядро зовёт canGetUpWakeUp на рабочем потоке, а KenshiLua туда Lua не пускает и оставляет
+-- ответ движка (CallbacksReference, Threading). Удержание отвечает плагин: KMM_Native.ko_hold(medical, секунды) кладёт MedicalSystem в
+-- потокобезопасный набор с дедлайном, хук canGetUpWakeUp в KMM_Native отвечает «ещё не встаёт» до дедлайна; отпуск — ko_release.
+-- В «KO release:» native=<ответов хука за удержание> (рост счётчика хука; при одновременных удержаниях — общий). Нет хука (старая DLL,
+-- rules/features.json native.ko_hook=false) — запасной рычаг ядра MedicalSystem:knockoutForceTimer(окно) в момент взятия (ko_force_timer).
 -- S1 (2026-11-15): одно удержание на персонажа за бой — KO.once[hand:toString()] = момент взятия, повтор не раньше ko_once_s (120) реальных
 -- секунд, что бы ни случилось с записью seen (смена мира, сбой). В строке «KO hold:» — key=<хвост ключа>: одноимённые (орда «Fogman») различимы.
 local KO = { hold = {}, n = 0, seen = {}, fight = {}, up = {}, once = {}, hook = nil, perm = false, off = false, S = nil,
@@ -355,16 +364,27 @@ local function ko_now()
   if KO.lh then return h * KO.lh end
   return os.clock()
 end
+local function ko_nat() local n = rawget(_G, "KMM_Native"); if type(n) == "table" and type(n.ko_hold) == "function" then return n end end
+local function ko_nasks() local n = ko_nat(); local st = n and n.ko_stats(); return st and st.asks or nil, st end
 local function ko_release(k, e, why, gnow)
   KO.hold[k] = nil; KO.n = KO.n - 1
   KO.seen[k] = { t = os.clock(), n = 0, done = true }
   stats.ko_release = stats.ko_release + 1
-  ko_log(string.format("KO release: %s why=%s held=%.0fs asks=%d (override calls=%d miss_me=%d miss_key=%d)", tostring(e.nm), why, (gnow and gnow >= e.g0) and (gnow - e.g0) or -1, e.asks,
+  local na = nil
+  if e.native then
+    local n = ko_nat()
+    if n then pcall(n.ko_release, e.med) end
+    local a1 = ko_nasks()
+    na = (a1 and e.na0) and (a1 - e.na0) or nil
+  end
+  ko_log(string.format("KO release: %s why=%s held=%.0fs asks=%d native=%s via=%s (override calls=%d miss_me=%d miss_key=%d)", tostring(e.nm), why,
+    (gnow and gnow >= e.g0) and (gnow - e.g0) or -1, e.asks + (na or 0), na and tostring(na) or "-", e.via or "lua",
     KO.calls or 0, KO.miss_me or 0, KO.miss_key or 0))
 end
 local function ko_reset(why, gnow)
   for k, e in pairs(KO.hold) do ko_release(k, e, why, gnow) end
   KO.hold = {}; KO.n = 0
+  local n = ko_nat(); if n then pcall(n.ko_release) end
 end
 local function ko_shutdown(reason)
   if KO.off then return end
@@ -525,12 +545,23 @@ local function ko_step(kc, px, pz, now)
             if not ko_hook_on() then return end
             local _, nm = pcall(function() return r.ch:getName() end)
             local _, wn = pcall(function() return w:getName() end)
-            KO.hold[k] = { hd = hd, g0 = gnow, hard = now + math.max(ko_p("ko_hard_real_s", 90), lim + 15), asks = 0, why = why, nm = nm or k }
+            local e = { hd = hd, g0 = gnow, hard = now + math.max(ko_p("ko_hard_real_s", 90), lim + 15), asks = 0, why = why, nm = nm or k }
+            -- плагин держит на рабочем потоке (окно в реальных секундах при 1x — предел lim, тот же, что у скана); нет хука — таймер ядра
+            local okm, med = pcall(function() return r.ch:getMedical() end)
+            local nat = okm and med and ko_nat()
+            if nat and ko_p("ko_native", true) ~= false then
+              local okh2, held = pcall(nat.ko_hold, med, lim)
+              if okh2 and held then e.native, e.med, e.via = true, med, "native"; e.na0 = ko_nasks() end
+            end
+            if not e.native and okm and med and ko_p("ko_force_timer", true) ~= false then
+              if pcall(function() med:knockoutForceTimer(lim) end) then e.via = "timer" end
+            end
+            KO.hold[k] = e
             KO.n = KO.n + 1; KO.once[k] = now
             if KO.g_last == nil or KO.n == 1 then KO.g_last = gnow end   -- шаг скана меряется от взятия, а не от прошлого окна
             stats.ko_hold = stats.ko_hold + 1
-            ko_log(string.format("KO hold: %s (%s) by %s why=%s limit=%ds key=%s", tostring(nm or k), tostring(r.fid), tostring(wn or "?"), why, lim,
-                                 tostring(k):sub(-24)))
+            ko_log(string.format("KO hold: %s (%s) by %s why=%s limit=%ds via=%s key=%s", tostring(nm or k), tostring(r.fid), tostring(wn or "?"), why, lim,
+                                 e.via or "lua", tostring(k):sub(-24)))
           else
             KO.seen[k] = { t = now, n = (sn and not sn.done and sn.n or 0) + 1 }
           end
@@ -541,6 +572,22 @@ local function ko_step(kc, px, pz, now)
 end
 local g_ko = guarded("ko_hold", ko_step, function(err) ko_shutdown("ko_hold: " .. tostring(err)) end)
 
+
+-- T-001 E: бегство по данным фракции. squad > 0: бежим, когда осталось меньше этой доли отряда (потеря >= 1 - squad, как в ядре);
+-- never (ярус fanatic потока BEHAVIOR) — не бежим; нет значения — правило Lua params.self.flee_loss_share.
+-- Возвращает ключ счётчика stats (flee_data | flee_rule) и подпись источника для debug.log, или false.
+local function flee_by_data(fid, loss)
+  local d = FLEE and fid and FLEE[fid]
+  if d and d.never then return false end
+  local r = d and tonumber(d.squad)
+  if r and r > 0 and r < 1 then
+    if loss >= 1 - r then return "flee_data", string.format("data %.2f", r) end
+    return false
+  end
+  local share = P.flee_loss_share or 0.5
+  if loss >= share then return "flee_rule", string.format("rule %.2f", share) end
+  return false
+end
 local function scan()
   local pcs = getPlayerInterface():getAllPlayerCharacters()
   local px, pz = nil, nil
@@ -620,8 +667,9 @@ local function scan()
     if g.combat and g.n >= 2 and #g.standing > 0 and (not acted[key] or now - acted[key] > (P.cooldown_seconds or 60)) then
       local loss = g.down / g.n
       local action
+      local fl, fsrc = flee_by_data(g.fid, loss)
       if weak[g.ftype] and not g.uniq and g.leader_down and loss >= (P.surrender_loss_share or 0.75) then action = "surrender"
-      elseif loss >= (P.flee_loss_share or 0.5) then action = "flee"
+      elseif fl then action = "flee"; stats[fl] = (stats[fl] or 0) + 1
       elseif weak[g.ftype] and #g.standing > 0 and player_tier() then
         local okt, mt = pcall(char_tier, g.standing[1], key .. "#1")
         if okt and mt and ptier - mt >= (P.weak_tier_gap or 1.5) and g.n <= 2 * math.max(1, pn) then action = "avoid" end
@@ -641,7 +689,7 @@ local function scan()
         end
         emit_ev(ev)
         logged[key] = logged[key] or {}
-        if not logged[key][action] then logged[key][action] = true; player_tier(); dlog(string.format("%s: %s squad %s (%d/%d down%s)", action, tostring(g.fid), key, g.down, g.n, ptier and string.format(", player tier %.1f", ptier) or "")) end
+        if not logged[key][action] then logged[key][action] = true; player_tier(); dlog(string.format("%s: %s squad %s (%d/%d down%s%s)", action, tostring(g.fid), key, g.down, g.n, ptier and string.format(", player tier %.1f", ptier) or "", (action == "flee" and fsrc) and (", by " .. fsrc) or "")) end
       end
     end
   end

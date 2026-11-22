@@ -255,6 +255,35 @@ def align_twins(ctx, s, plan, TW, min_delta):
             s.report["twins:" + canon.name.strip() + " <- " + t.split("-", 1)[-1]] = n
 
 
+
+FLEE_OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "build", "KMM_Conductor", "flee.json")
+FLEE_KEYS = ("run away ratio of squad size", "run away ratio relative to enemy")
+
+
+def export_flee(ctx, s, tier_of, rules):
+    """T-001 E: пороги бегства фракций для KMM_Self (build/KMM_Conductor/flee.json). Значение — итог данных: исходное поле
+    записи, поднятое ярусом (как raise_values). KMM_Self бежит по доле потерь 1 - squad, правило Lua flee_loss_share —
+    только у фракций без значения (0 = поле не задано). Ярус без значений (fanatic) — «бьются до конца»: never."""
+    out = {}
+    for f in sorted(ctx.all("FACTION"), key=lambda x: x.sid):
+        if not ctx.in_game(f.sid) or f.values.get("not real"):
+            continue
+        tier = tier_of.get(f.name) if f.values.get("fundamental type") == rules["weak_fundamental_type"] else None
+        if tier is None and f.values.get("fundamental type") == rules["weak_fundamental_type"]:
+            tier = rules["default_tier"]
+        tv = rules["tiers"][tier]["values"] if tier else {}
+        sq, en = (max(float(f.values.get(k, 0) or 0), float(tv.get(k, 0) or 0)) for k in FLEE_KEYS)
+        e = {"squad": round(sq, 3), "enemy": round(en, 3)}
+        if tier and not tv:
+            e["never"] = True
+        if sq > 0 or e.get("never"):
+            out[f.sid] = e
+            s.report["flee_json_" + ("never" if e.get("never") else "ratio")] += 1
+    json.dump({"_doc": "T-001 E (tools/streams/behavior.py export_flee): FACTION run away ratio of squad size / relative to enemy "
+                       "после потока BEHAVIOR; KMM_Self бежит при потере >= 1 - squad, never — не бежит; нет фракции — params.self.flee_loss_share",
+               "factions": out}, open(FLEE_OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
+
+
 def build(ctx, s, rules):
     weak = {f.name: f for f in ctx.all("FACTION")
             if f.values.get("fundamental type") == rules["weak_fundamental_type"] and not f.values.get("not real", False)}
@@ -272,6 +301,7 @@ def build(ctx, s, rules):
         s.report[f"tier:{tier}"] += 1
         if vals and s.raise_values(f.sid, {k: F32(v) for k, v in vals.items()}):
             s.report[f"changed:{tier}"] += 1
+    export_flee(ctx, s, tier_of, rules)
 
     # --- единый мир: архетипная матрица (до дрожания семени) -------------------------------------------------------
     wr = rules.get("world_relations")

@@ -23,7 +23,7 @@
 #include "snapread.h"
 #include <tlhelp32.h>
 
-#define KMM_VERSION "2.6.0"
+#define KMM_VERSION "2.7.0"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -956,6 +956,146 @@ void Kmm_FrameBeat()
     }
 }
 
+// ---------------------------------------------------------------- 2.7: KO hold (KMM_Self) and a high-resolution clock (KMM_Gov)
+// MedicalSystem::canGetUpWakeUp runs on a worker thread, where KenshiLua does not let Lua answer (CallbacksReference: Threading):
+// the Lua override saw calls only from the main thread and never during a hold (22.11: asks=0 in 7 holds). The hook answers here:
+// Lua puts the MedicalSystem pointers it holds with a deadline into a small set (ko_hold / ko_release); the hook returns false
+// ("not yet") for a held one until its deadline, otherwise the engine's own answer. It only compares pointers, never reads them.
+static bool InKenshiLib(const void* p);   // defined with the init code below
+struct KoEntry { const void* med; ULONGLONG until; };
+static const int KO_MAX = 16;
+static KoEntry g_ko[KO_MAX];
+static volatile LONG g_koN = 0;
+static SRWLOCK g_koLock = SRWLOCK_INIT;
+static volatile LONG g_koCalls = 0, g_koAsks = 0, g_koHooked = 0;
+typedef bool (*CanGetUpFn)(void* self);
+static CanGetUpFn g_canGetUpOrig = NULL;
+
+static bool canGetUp_hook(void* self)
+{
+    InterlockedIncrement(&g_koCalls);
+    if (g_koN > 0)
+    {
+        bool held = false;
+        ULONGLONG now = GetTickCount64();
+        AcquireSRWLockShared(&g_koLock);
+        for (int i = 0; i < KO_MAX; ++i)
+            if (g_ko[i].med == self && now < g_ko[i].until) { held = true; break; }
+        ReleaseSRWLockShared(&g_koLock);
+        if (held) { InterlockedIncrement(&g_koAsks); return false; }
+    }
+    return g_canGetUpOrig ? g_canGetUpOrig(self) : true;
+}
+
+static bool InstallKoHook()
+{
+    HMODULE kl = GetModuleHandleA("KenshiLib.dll");
+    void* p = kl ? (void*)GetProcAddress(kl, "?canGetUpWakeUp@MedicalSystem@@QEAA_NXZ") : NULL;
+    if (!p || !InKenshiLib(p)) { Log("ko_hook: MedicalSystem::canGetUpWakeUp export not found, hook skipped", true); return false; }
+    intptr_t real = KenshiLib::GetRealAddress(p);
+    if (!real) { Log("ko_hook: GetRealAddress returned 0, hook skipped", true); return false; }
+    if (KenshiLib::AddHook((void*)real, (void*)&canGetUp_hook, (void**)&g_canGetUpOrig) != KenshiLib::SUCCESS || !g_canGetUpOrig)
+    {
+        g_canGetUpOrig = NULL;
+        Log("ko_hook: AddHook(canGetUpWakeUp) failed", true);
+        return false;
+    }
+    InterlockedExchange(&g_koHooked, 1);
+    return true;
+}
+
+static const void* ArgMedical(KenshiLua_ApiV1* a, lua_State* L, int idx)
+{
+    if (!a->testObject) return NULL;
+    void* p = a->testObject(L, idx, "KenshiLua.MedicalSystem");
+    return (p && ((uintptr_t)p & 7) == 0) ? p : NULL;
+}
+
+// ko_hold(medical, seconds) -> true | false, reason
+static int L_ko_hold(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try
+    {
+        if (!g_koHooked) { a->pushBoolean(L, 0); a->pushString(L, "no hook"); return 2; }
+        const void* med = ArgMedical(a, L, 1);
+        if (!med) { a->pushBoolean(L, 0); a->pushString(L, "not a MedicalSystem"); return 2; }
+        double s = a->type(L, 2) == 3 ? a->toNumber(L, 2) : 0;
+        if (!(s > 0 && s <= 120)) { a->pushBoolean(L, 0); a->pushString(L, "seconds out of range"); return 2; }
+        ULONGLONG until = GetTickCount64() + (ULONGLONG)(s * 1000.0);
+        int slot = -1;
+        ULONGLONG now = GetTickCount64();
+        AcquireSRWLockExclusive(&g_koLock);
+        for (int i = 0; i < KO_MAX && slot < 0; ++i) if (g_ko[i].med == med) slot = i;
+        for (int i = 0; i < KO_MAX && slot < 0; ++i) if (!g_ko[i].med || now >= g_ko[i].until) slot = i;
+        if (slot >= 0) { g_ko[slot].med = med; g_ko[slot].until = until; }
+        LONG n = 0;
+        for (int i = 0; i < KO_MAX; ++i) if (g_ko[i].med && now < g_ko[i].until) ++n;
+        InterlockedExchange(&g_koN, n);
+        ReleaseSRWLockExclusive(&g_koLock);
+        if (slot < 0) { a->pushBoolean(L, 0); a->pushString(L, "full"); return 2; }
+        a->pushBoolean(L, 1);
+        return 1;
+    }
+    catch (...) { a->pushBoolean(L, 0); return 1; }
+}
+
+// ko_release(medical) -> true if it was held; ko_release() -> every hold dropped
+static int L_ko_release(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try
+    {
+        const void* med = a->getTop(L) >= 1 ? ArgMedical(a, L, 1) : NULL;
+        bool all = a->getTop(L) < 1, hit = false;
+        ULONGLONG now = GetTickCount64();
+        AcquireSRWLockExclusive(&g_koLock);
+        LONG n = 0;
+        for (int i = 0; i < KO_MAX; ++i)
+        {
+            if (g_ko[i].med && (all || g_ko[i].med == med)) { hit = hit || now < g_ko[i].until; g_ko[i].med = NULL; g_ko[i].until = 0; }
+            if (g_ko[i].med && now < g_ko[i].until) ++n;
+        }
+        InterlockedExchange(&g_koN, n);
+        ReleaseSRWLockExclusive(&g_koLock);
+        a->pushBoolean(L, hit ? 1 : 0);
+        return 1;
+    }
+    catch (...) { a->pushBoolean(L, 0); return 1; }
+}
+
+// ko_stats() -> {hook, calls, asks, held}
+static int L_ko_stats(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try
+    {
+        a->newTable(L);
+        SetNum(a, L, "hook", (double)g_koHooked);
+        SetNum(a, L, "calls", (double)g_koCalls);
+        SetNum(a, L, "asks", (double)g_koAsks);
+        SetNum(a, L, "held", (double)g_koN);
+    }
+    catch (...) { a->pushNil(L); }
+    return 1;
+}
+
+// clock() -> seconds from QueryPerformanceCounter (sub-microsecond; os.clock in the game has 1 ms steps)
+static int L_clock(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    static LARGE_INTEGER f = { 0 };
+    LARGE_INTEGER t;
+    if (!f.QuadPart && !QueryPerformanceFrequency(&f)) f.QuadPart = 0;
+    if (!f.QuadPart || !QueryPerformanceCounter(&t)) { a->pushNil(L); return 1; }
+    a->pushNumber(L, (double)t.QuadPart / (double)f.QuadPart);
+    return 1;
+}
+
 static int L_beat(lua_State* L)
 {
     Kmm_FrameBeat();
@@ -977,6 +1117,10 @@ static const KenshiLua_Reg g_funcs[] = {
     { "memory_lt", L_memory_lt },
     { "beat", L_beat },
     { "snap_read", L_snap_read },
+    { "ko_hold", L_ko_hold },
+    { "ko_release", L_ko_release },
+    { "ko_stats", L_ko_stats },
+    { "clock", L_clock },
     { NULL, NULL }
 };
 
@@ -1203,6 +1347,12 @@ static void StartPluginImpl()
         if (InstallWsHook()) Log("WorldEventStateQuery::isTrue hook installed", false);
     }
     else Log("ws_hook=false, hook not installed", false);
+
+    if (JsonToken(js, "ko_hook") != "false")   // default true: KMM_Self KO hold (rules/features.json ko_hold switches its use in Lua)
+    {
+        if (InstallKoHook()) Log("MedicalSystem::canGetUpWakeUp hook installed (ko_hold)", false);
+    }
+    else Log("ko_hook=false in kmm_native.json, KO hook not installed", false);
 
     if (g_ttWanted) InstallTooltipHooks();
     else Log("tooltip_compact=false, tooltip hooks not installed", false);

@@ -3,5 +3,6 @@
 	"ws_hook": true,
 	"faction_force": true,
 	"game_version": "1.0.65",
-	"tooltip_compact": true
+	"tooltip_compact": true,
+	"ko_hook": true
 }

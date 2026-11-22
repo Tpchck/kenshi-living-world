@@ -18,13 +18,16 @@ local CFG = {
   start_delay_seconds = 8, start_delay_polls = 8,
   poll_seconds = 1.0, npc_seconds = 2.0, npc_per_tick = 16,
   max_dt_hours = 2.0,
-  -- усталость, единиц/игровой час
-  run_rate = 0.30, jog_rate = 0.02, walk_rate = -0.20, rest_rate = -0.30,
+  -- усталость, единиц/игровой час. 23.11 (плейтест 22.11: полная усталость за ~3 ч бега): полный набор — ~16 ч чистого бега без груза
+  -- (около суток пути с редкими привалами), груз и раны ускоряют; отдых снимает полную за ~4 ч, шаг — за ~12 ч
+  run_rate = 0.06, jog_rate = 0.01, walk_rate = -0.08, rest_rate = -0.25,
+  grouped_moving = true, grouped_run_share = 0.8,          -- приказ GROUPED/NO_SPEED_CHANGE в движении: скорость >= доли наблюдённого бега -> бег, иначе трусца (не отдых)
   weight_ref = 80, weight_gain = 0.5, wound_gain = 1.0,    -- множитель накопления: 1 + weight_gain*min(1,вес/ref) + wound_gain*(1-injMult)
   move_threshold = 0.3,                                    -- getMovementSpeed() ниже -> стоит
   -- эффект
   slow_threshold = 0.5, slow_max = 0.12,                    -- <= 0.15 жёстко
-  hunger_extra = 1.0, hunger_floor = 0.33,                 -- единиц hunger/игровой час при полной усталости (ваниль ~4/ч); не ниже доли шкалы
+  hunger_extra = 0.02, hunger_floor = 0.33,                -- доля шкалы hunger/игровой час при полной усталости (ваниль ~4%/ч); не ниже доли шкалы
+  hunger_scale_obs = true,                                 -- 23.11: шкала голода — наблюдённый максимум у персонажей игрока (в игре ~3, не 300); до калибровки свой расход не идёт
   -- NPC
   town_speed = 0,                                          -- MoveSpeed.WALK в городе
   log_day_summary = true,
@@ -151,11 +154,18 @@ local function player_one(ch, dt)
         local oki, im = pcall(function() return ch:getMedical():getMovementSpeedInjuryMultiplier() end)
         if oki and type(im) == "number" then mult = mult + CFG.wound_gain * clamp(1 - im, 0, 1) end
         rate = CFG.run_rate * mult
+        if spd > (s.vrun or 0) then s.vrun = spd end   -- наблюдённая скорость бега этого персонажа
       elseif ord == 1 then rate = CFG.jog_rate
+      elseif (ord == 3 or ord == 4) and CFG.grouped_moving ~= false then
+        -- в строю (GROUPED) и NO_SPEED_CHANGE отряд идёт темпом приказа вожака: по своей скорости против наблюдённого бега
+        rate = (s.vrun and spd >= CFG.grouped_run_share * s.vrun) and CFG.run_rate or CFG.jog_rate
+        RT.stats.grouped_h = (RT.stats.grouped_h or 0) + dt
       else rate = CFG.walk_rate end
       s.f = clamp(s.f + rate * dt, 0, 1)
       if rate > 0 then RT.stats.run_h = RT.stats.run_h + dt else RT.stats.rest_h = RT.stats.rest_h + dt end
       if s.f > RT.stats.max_fat then RT.stats.max_fat = s.f end
+      RT.stats.ch_h = (RT.stats.ch_h or 0) + dt
+      if s.f > CFG.slow_threshold then RT.stats.slow_ch_h = (RT.stats.slow_ch_h or 0) + dt end
     end)
     if not ok then disable("player_fatigue", err); return end
   end
@@ -181,7 +191,7 @@ local function player_one(ch, dt)
       pcall(function() if s.written and s.base then ch:getStats().moveSpeed = s.base end end)
     end
   end
-  if on("player_hunger") and CFG.hunger_extra ~= 0 and s.f > CFG.slow_threshold then
+  if on("player_hunger") and CFG.hunger_extra ~= 0 and s.f > CFG.slow_threshold and (RT.hcal or CFG.hunger_scale_obs == false) then
     local ok, err = pcall(function()
       local med = ch:getMedical()
       local h = med.hunger
@@ -191,7 +201,7 @@ local function player_one(ch, dt)
       local floor = CFG.hunger_floor * full
       if fed <= floor then return end
       local x = (s.f - CFG.slow_threshold) / (1 - CFG.slow_threshold)
-      local v = math.max(floor, fed - CFG.hunger_extra * x * dt)
+      local v = math.max(floor, fed - CFG.hunger_extra * full * x * dt)
       med.hunger = CFG.hunger_dir < 0 and v or (full - v)
     end)
     if not ok then disable("player_hunger", err) end
@@ -426,13 +436,17 @@ local function calibrate(h)
       local d = v - o.last; o.last = v
       if math.abs(d) < 1e-6 then return end
       local sg = d > 0 and 1 or -1
-      if (o.sign ~= 0 and sg ~= o.sign) or math.abs(d) > CFG.hunger_full * 0.3 then HG.pobs[key] = { h0 = h, v0 = v, last = v, sign = 0, max = v }; return end
+      if (o.sign ~= 0 and sg ~= o.sign) or math.abs(d) > 0.3 * math.max(o.max, 1e-6) then HG.pobs[key] = { h0 = h, v0 = v, last = v, sign = 0, max = v }; return end
       o.sign = sg
       if h - o.h0 >= CFG.cal_hours and (v - o.v0) * sg > 0 then
-        HG.cal = (sg < 0) and -1 or 1
+        HG.cal = (sg < 0) and -1 or 1; RT.hcal = true
         CFG.hunger_dir = HG.cal
-        if o.max > CFG.hunger_full then CFG.hunger_full = math.ceil(o.max) end
-        tlog(string.format("HUNGER calibrated dir=%d from player (hunger %s over %.1f h, max seen %.0f, full=%d)", HG.cal, sg < 0 and "falls" or "rises", h - o.h0, o.max, CFG.hunger_full))
+        -- шкала по наблюдению, в обе стороны (плейтест 22.11: max seen 3 при hunger_full=300 — 300 держало пол 99 выше любой сытости)
+        local mx = o.max
+        for _, q in pairs(HG.pobs) do if q.max and q.max > mx then mx = q.max end end
+        if CFG.hunger_scale_obs ~= false and mx > 0 then CFG.hunger_full = math.ceil(mx * 10) / 10
+        elseif mx > CFG.hunger_full then CFG.hunger_full = math.ceil(mx) end
+        tlog(string.format("HUNGER calibrated dir=%d from player (hunger %s over %.1f h, max seen %.2f, full=%.1f)", HG.cal, sg < 0 and "falls" or "rises", h - o.h0, mx, CFG.hunger_full))
       end
     end)
     if not ok and not HG.cal_err then HG.cal_err = true; tlog("HUNGER calibration read failed: " .. tostring(err)) end
@@ -971,12 +985,14 @@ local function summary(h)
   if CFG.log_day_summary then
     local s, n = RT.stats, 0
     for _ in pairs(RT.npc) do n = n + 1 end
-    tlog(string.format("day %d: max_fatigue=%.2f min_speed_mult=%.3f run_h=%.1f rest_h=%.1f npc_set=%d npc_restore=%d npc_tracked=%d disabled=%s",
-      day, s.max_fat, s.min_mult, s.run_h, s.rest_h, s.npc_set, s.npc_restore, n, next(DISABLED) and "yes" or "none"))
-    s.max_fat, s.min_mult, s.run_h, s.rest_h = 0, 1, 0, 0
+    local chh = s.ch_h or 0
+    tlog(string.format("day %d: max_fatigue=%.2f min_speed_mult=%.3f run_h=%.1f rest_h=%.1f grouped_h=%.1f slow_share=%.2f (%.1f of %.1f char-h above %.2f) npc_set=%d npc_restore=%d npc_tracked=%d disabled=%s",
+      day, s.max_fat, s.min_mult, s.run_h, s.rest_h, s.grouped_h or 0, chh > 0 and (s.slow_ch_h or 0) / chh or 0, s.slow_ch_h or 0, chh, CFG.slow_threshold,
+      s.npc_set, s.npc_restore, n, next(DISABLED) and "yes" or "none"))
+    s.max_fat, s.min_mult, s.run_h, s.rest_h, s.grouped_h, s.ch_h, s.slow_ch_h = 0, 1, 0, 0, 0, 0, 0
     local g = HG.stats
-    tlog(string.format("HUNGER day %d: visited=%d drained=%.0f ate=%d town_meals=%d slave_rations=%d supplies=%d starved=%d vanilla_ate=%d",
-      day, g.visited, g.drained, g.ate, g.town_meals, g.slave_rations, g.supplies, g.starved, g.vanilla_ate))
+    if on("npc_hunger") or on("npc_feed") or on("slave_hunger") or on("npc_starve") then tlog(string.format("HUNGER day %d: visited=%d drained=%.0f ate=%d town_meals=%d slave_rations=%d supplies=%d starved=%d vanilla_ate=%d",
+      day, g.visited, g.drained, g.ate, g.town_meals, g.slave_rations, g.supplies, g.starved, g.vanilla_ate)) end
     for fn, c in pairs(HG.fed_by) do tlog("HUNGER: slaves fed by " .. tostring(fn) .. " (" .. c .. ")") end
     HG.fed_by = {}
     for k in pairs(g) do g[k] = 0 end
@@ -1006,6 +1022,13 @@ local function g_tick()
     RT.pre = (RT.pre or 0) + 1
     if now - RT.t_start < CFG.start_delay_seconds or RT.pre < CFG.start_delay_polls then return end
     RT.ready = true; RT.last_h = game_hours()
+    -- выключатели и темпы из rules/conductor.json params.tempo (тот же тип, только существующие ключи CFG)
+    pcall(function()
+      local C = rawget(_G, "KMM_Conductor"); local cf = C and C.cfg and C.cfg()
+      local tp = cf and cf.params and cf.params.tempo
+      if type(tp) ~= "table" then return end
+      for k, v in pairs(tp) do if k ~= "_doc" and CFG[k] ~= nil and type(CFG[k]) == type(v) then CFG[k] = v end end
+    end)
     tlog("start v1 (fatigue=" .. tostring(CFG.player_fatigue) .. " slow_max=" .. CFG.slow_max .. " hunger_extra=" .. CFG.hunger_extra .. " npc=" .. tostring(CFG.npc_pace) .. " till=" .. tostring(CFG.till) .. " restock=" .. tostring(CFG.restock) .. ")")
     return
   end
@@ -1020,7 +1043,7 @@ local function g_tick()
     local ok, err = pcall(npc_tick)
     if not ok then disable("npc_pace", err) end
   end
-  if h and on("npc_hunger") and not HG.cal then
+  if h and (on("npc_hunger") or on("player_hunger")) and not HG.cal then
     local okc, errc = pcall(calibrate, h)
     if not okc then HG.cal_err = true; tlog("HUNGER calibration failed: " .. tostring(errc)) end
   end

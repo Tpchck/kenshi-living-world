@@ -360,15 +360,19 @@ local function guarded(name, fn, flag)   -- сбой колбэка ядра в�
     elseif not D.off then h_ok("KMM_Deeds.module") end
   end
 end
-function D.hooks()   -- колбэк ядра регистрируется из первого тика (не при загрузке файла)
+-- T-001 H (23.11): колбэки ядра регистрируются при загрузке файла (низ файла), а не из первого тика: под runtime_off тик не
+-- идёт, и шина дел молчала; первый тик остаётся запасным путём. Пока модуль выключен (KMM_Gov.off("deeds")) или идёт загрузка
+-- (busy), обработчики сразу возвращаются — окно не копится.
+local function quiet() local GVb = rawget(_G, "KMM_Gov"); return GVb and ((GVb.busy and GVb.busy()) or (GVb.off and GVb.off("deeds"))) end
+function D.hooks()
   if D.hooked or not (Events and Events.on) then return end
   D.hooked = true
   local ok, err = pcall(function()
-    Events.on("FactionRelations::affectRelations", guarded("affectRelations", function(rels, other, et, mult) local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; D.on_rel(rels, other, et, mult) end, "hook_off"))
+    Events.on("FactionRelations::affectRelations", guarded("affectRelations", function(rels, other, et, mult) if quiet() then return end; D.on_rel(rels, other, et, mult) end, "hook_off"))
   end)
   D.log(ok and "affectRelations hook registered" or ("hook registration failed: " .. tostring(err)))
   local okw, errw = pcall(function()   -- Y1: свидетель преступления (ванильный механизм розыска)
-    Events.on("BountyManager::notifyCrimeWitnessed", guarded("notifyCrimeWitnessed", function(bm, fac, who, exp, cr) local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; D.on_crime(bm, fac, who, exp, cr) end, "crime_off"))
+    Events.on("BountyManager::notifyCrimeWitnessed", guarded("notifyCrimeWitnessed", function(bm, fac, who, exp, cr) if quiet() then return end; D.on_crime(bm, fac, who, exp, cr) end, "crime_off"))
   end)
   if not okw then forever(D, "crime_off", "KMM_Deeds.notifyCrimeWitnessed", "Events.on: " .. tostring(errw), "noapi") end
   D.log(okw and "witness: notifyCrimeWitnessed hook registered" or ("witness: hook registration failed: " .. tostring(errw)))
@@ -413,6 +417,7 @@ KMM_Deeds = {
   _D = D,
 }
 if Events and Events.on then pcall(function() Events.on("GameWorld::charsUpdate", guarded("tick", function() D.gov_tick() end)) end) end
+pcall(D.hooks)   -- T-001 H: affectRelations / notifyCrimeWitnessed при загрузке
 
 -- PUBLISH (2026-11-16): KenshiLua runs each init script in its own sandbox; a plain global stays inside it.
 if KMM_Deeds ~= nil then rawset(_G, "KMM_Deeds", KMM_Deeds) end

@@ -405,7 +405,14 @@ function M.ruin_items(c, site, py, R)
         local oki, inv = pcall(function()
           if b:isAShop() then return nil end
           local i = b:getInventory()
-          return (i and i:isAContainer()) and i or nil
+          -- T-001 H (22.11: containers=0 на 2424 зданиях): Inventory::isAContainer у ящиков зданий не true; ящик руин — хранилище
+          -- (Building:getFunctionStuff -> StorageBuilding). Признак: есть инвентарь и (isAContainer или хранилище).
+          if not i then return nil end
+          if i:isAContainer() then return i end
+          local okf, fs = pcall(function() return b:getFunctionStuff() end)
+          if not (okf and fs ~= nil) then return nil end
+          local okp, pb = pcall(function() return b:getProductionBuilding() end)   -- станок/ферма — не ящик
+          return (okp and pb == nil) and i or nil
         end)
         local okh, h = pcall(function() return o:getHandle():toString() end)
         if oki and inv and okh and type(h) == "string" and h ~= "" then boxes[#boxes + 1] = { inv, h } end

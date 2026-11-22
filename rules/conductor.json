@@ -301,6 +301,21 @@
    "herald_ttl_seconds": 900,
    "herald_max": 6
   },
+  "gov": {
+   "_doc": "KMM_Gov: qpc — замер таймером QueryPerformanceCounter плагина (иначе os.clock, шаг 1 мс); win_runs — окно среднего модуля для троттлинга и сводки",
+   "qpc": true,
+   "win_runs": 20
+  },
+  "tempo": {
+   "_doc": "KMM_Tempo (kmm_tempo.lua CFG): переопределения при старте модуля; 23.11 калибровка усталости и шкалы голода",
+   "run_rate": 0.06,
+   "jog_rate": 0.01,
+   "walk_rate": -0.08,
+   "rest_rate": -0.25,
+   "grouped_moving": true,
+   "hunger_extra": 0.02,
+   "hunger_scale_obs": true
+  },
   "self": {
    "_doc": "самосохранение NPC (KMM_Self.lua)",
    "enabled": true,
@@ -312,7 +327,9 @@
    "surrender_factions_ftype": [
     8
    ],
-   "cooldown_seconds": 60
+   "cooldown_seconds": 60,
+   "ko_native": true,
+   "ko_force_timer": true
   },
   "guard": {
    "_doc": "безотказность: каждая рантайм-функция в pcall, при первой ошибке отключается до конца сессии",
@@ -1065,18 +1082,7 @@
    "worth_item_guess": 500,
    "chron_type_day": 2
   },
-  "runtime_off": {
-   "nemesis": true,
-   "outlaws": true,
-   "recruitrace": true,
-   "elite": true,
-   "traces": true,
-   "siege": true,
-   "relicrace": true,
-   "stock": true,
-   "conductor": true,
-   "deeds": true
-  }
+  "runtime_off": {}
  },
  "player_faction": "204-gamedata.base",
  "factions": {

@@ -83,10 +83,10 @@ function CRIME(fid, crime, who) FIRE("BountyManager::notifyCrimeWitnessed", { me
 function last() return GOT[#GOT] end
 ''', "setup")
 run(r'''
--- 1. оба колбэка — из первого тика
-check(Events.h["BountyManager::notifyCrimeWitnessed"] == nil, "no witness hook at load")
+-- 1. оба колбэка — при загрузке файла (T-001 H), тик второго не добавляет
+check(Events.h["BountyManager::notifyCrimeWitnessed"] and #Events.h["BountyManager::notifyCrimeWitnessed"] == 1, "witness hook registered at load")
 pump(1)
-check(Events.h["BountyManager::notifyCrimeWitnessed"] and #Events.h["BountyManager::notifyCrimeWitnessed"] == 1, "witness hook registered on first tick")
+check(Events.h["BountyManager::notifyCrimeWitnessed"] and #Events.h["BountyManager::notifyCrimeWitnessed"] == 1, "first tick does not register a second witness hook")
 check(Events.h["FactionRelations::affectRelations"] and #Events.h["FactionRelations::affectRelations"] == 1, "deeds hook still registered")
 -- 2. стража заметила убийство игрока (CRIME_MURDER=4) против FB -> дело killed видели
 CRIME(FB, 4)

@@ -285,6 +285,31 @@ local function tier_sid(fid, shift, adj)
 end
 
 local stats = { spawned = 0, by_kind = {} }
+-- T-001 H (одна петля — один исполнитель, ARCH 22.11): охота на игрока, которую уже ведёт ванильная кампания этой фракции (synergy:
+-- месть за босса, «… manhunt», лестница; движок — FactionWarMgr.activeCampaigns с enemy = фракция игрока), второй копией не спавнится.
+-- Только чтение движка; кэш на фракцию 30 с; ошибка чтения -> «кампании нет» (поведение прежнее). Счётчик stats.vanilla_hunt.
+local VH = {}
+local function vanilla_hunt(fid)
+  if not fid then return false end
+  local now = os.clock()
+  local e = VH[fid]
+  if e and now - e.t < 30 and now >= e.t then return e.v end
+  local pf = C and C.cfg and C.cfg().player_faction
+  local ok, v = pcall(function()
+    local fo = getGameWorld().factionMgr:getFactionByStringID(fid)
+    local l = fo and fo.warMgr and fo.warMgr.activeCampaigns
+    if not (l and pf) then return false end
+    for i = 1, #l do
+      local en = l[i] and l[i].enemy
+      local es = en and ((en.data and en.data.stringID) or en.id)
+      if es == pf then return true end
+    end
+    return false
+  end)
+  v = ok and v == true
+  VH[fid] = { t = now, v = v }
+  return v
+end
 local function null_hand()   -- в игре createRandomSquad требует hand (nil -> "KenshiLua.hand expected", лог 2026-11-12); конструктора нет.
   -- getCarryingObject/getMySlaveOwner возвращают hand ПО ЗНАЧЕНИЮ (копия) — её можно обнулить. getHandle() отдаёт const& — его не трогать.
   for _, c in pairs(getPlayerInterface():getAllPlayerCharacters()) do
@@ -847,6 +872,7 @@ function BNT.step()
   local okl, low = pcall(function() return C.alive and C.alive(bf) == false end)
   if okl and low then return end
   if math.random() >= (B.chance or 0.5) then return end
+  if vanilla_hunt(bf) then stats.vanilla_hunt = (stats.vanilla_hunt or 0) + 1; return end   -- T-001 H: фракция уже идёт ванильной кампанией
   BNT.last_hunt = d
   enqueue({ kind = "bounty_hunt", fid = bf, amount = ba, why = "bounty", ev = 0 })
 end
@@ -2327,6 +2353,9 @@ KMM_Traces = {
   -- EXT API: request{tag, fid, sid|shift, n<=3, size, from_x/from_z (сторона прихода), to_fid/to_x/to_z (цель-город), target="player", on_spawn(pls,x,z)}
   -- спавн вне видимости рядом с игроком через общую очередь (лимиты Traces); дальний мир внешний модуль ведёт сам в C.state()
   request = function(job) if type(job) ~= "table" or not job.fid or not init() then return false end
+    if job.target == "player" and job.tag ~= "ally_dispatch" and vanilla_hunt(job.fid) then   -- T-001 H: охоту уже ведёт ванильная кампания
+      stats.vanilla_hunt = (stats.vanilla_hunt or 0) + 1; return false
+    end
     -- EXT-бюджет (2026-11-13, replay: 28 из 45 спавнов за 8 дн были ext): ≤ ext_per_day в игровой день на все модули, ≤ ext_per_tag на тег
     local dk = math.floor((C.state() and C.state().last_day) or 0)
     if EXTB.day ~= dk then EXTB.day, EXTB.n, EXTB.tag = dk, 0, {} end

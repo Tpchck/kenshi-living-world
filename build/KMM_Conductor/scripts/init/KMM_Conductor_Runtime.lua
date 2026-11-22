@@ -591,8 +591,31 @@ function KC.PST.adopt_last(day)
   KC.S = v; KC.ensure_slots(KC.S)
   KC.log(string.format("world state loaded via last-file (fingerprint %d names): %d events, %d treaties", #fp, #KC.S.events, KC.count(KC.S.treaties)))
 end
+-- T-001 G (23.11): save/load открыты всегда — аварийный выключатель модуля (runtime_off) на сессию не теряет его состояние в сейве.
+-- Признаки в debug.log: «state saved N parts tag=… name=… currentGame=…» и «loaded via index (N parts) tag=…». Имя сейва
+-- (SaveManager.name) в колбэке serialise не проверить (колбэка SaveManager::save в KenshiLua нет; 17.11 quicksave писался как
+-- «Horus 2»): рядом с файлом состояния пишется <имя>.kmmtok с меткой; при загрузке метка файла <currentGame> сверяется с меткой
+-- сейва -> «name check … match|lag|none». Файл состояния и так берётся только при совпадении метки (PST.on_load).
+function KC.PST.sm_names()
+  local nm, cg = "?", "?"
+  pcall(function()
+    local sm = SaveManager and SaveManager.getSingleton and SaveManager.getSingleton()
+    if not sm then return end
+    local ok1, a = pcall(function() return sm.name end); if ok1 and type(a) == "string" then nm = a end
+    local ok2, b = pcall(function() return sm.currentGame end); if ok2 and type(b) == "string" then cg = b end
+  end)
+  return nm, cg
+end
+function KC.PST.name_check(I)
+  local _, cg = KC.PST.sm_names()
+  local id = tostring(cg):gsub("[^%w%-_ ]", "_")
+  local ft = KC.read_file(KC.PST.DIR .. id .. ".kmmtok")
+  ft = type(ft) == "string" and ft:match("^%s*([%w%-]+)") or nil
+  local st = I and I.tok ~= "" and I.tok or nil
+  local verdict = (not st or not ft) and "none" or (ft == st and "match" or "lag")
+  KC.guard_log(string.format("name check: currentGame=%s file tag=%s save tag=%s -> %s", tostring(cg), tostring(ft or "-"), tostring(st or "-"), verdict))
+end
 function KC.PST.on_serialise(_, gameData)
-  local GVs = rawget(_G, "KMM_Gov"); if GVs and GVs.off and GVs.off("conductor") then return end   -- волна 3: модель выключена, сейв её не пишет
   if not KC.S then return end
   local fp = KC.PST.fp(); if #fp > 0 then KC.S.fp = fp end
   local tok = string.format("%x-%x", os.time(), math.random(0, 0x3fffffff))
@@ -612,17 +635,21 @@ function KC.PST.on_serialise(_, gameData)
     if ids[id] == "name" then   -- только записываемый сейв; currentGame — прошлая загруженная игра (17.11: «Horus 5» получил чужой мир)
       local okf, f = pcall(io.open, KC.PST.DIR .. id .. ".kmmstate", "w")
       if okf and f then pcall(function() f:write(str) end); f:close(); wrote[#wrote + 1] = ids[id] .. "=" .. id end
+      local okt, ft = pcall(io.open, KC.PST.DIR .. id .. ".kmmtok", "w")
+      if okt and ft then pcall(function() ft:write(tok) end); ft:close() end
     end
   end
   local okl, fl = pcall(io.open, KC.PST.DIR .. "last.kmmstate", "w")
   if okl and fl then pcall(function() fl:write(str) end); fl:close(); wrote[#wrote + 1] = "last" end
   KC.log(string.format("state saved: %d bytes in %s parts, tag %s, files=[%s]", #str, ok and tostring(np) or "no", tok, table.concat(wrote, ", ")))
+  local nm, cg = KC.PST.sm_names()
+  KC.guard_log(string.format("state saved %s parts tag=%s name=%s currentGame=%s bytes=%d files=[%s]", ok and tostring(np) or "no", tok, nm, cg, #str, table.concat(wrote, ", ")))
 end
 function KC.PST.on_load(_, gameData)
   pcall(function() local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.quiet then GVb.quiet("save loaded") end end)   -- LOAD GATE
-  local GVl = rawget(_G, "KMM_Gov"); if GVl and GVl.off and GVl.off("conductor") then return end   -- волна 3: состояние в сейве остаётся и не читается
   local v, how
   local sp, I, pwhy = KC.PST.parts_get(gameData)
+  pcall(KC.PST.name_check, I)
   KC.PST.want_tok = I and I.tok ~= "" and I.tok or nil
   KC.PST.want_prefix = nil
   KC.PST.deser_err = nil
@@ -658,6 +685,9 @@ function KC.PST.on_load(_, gameData)
   end
   if v and v.version == KC.VERSION then KC.S = v; KC.ensure_slots(KC.S); KC.log(string.format("world state loaded via %s: %d events, %d treaties", how, #KC.S.events, KC.count(KC.S.treaties)))
   else KC.S = KC.fresh_state(); KC.PST.want_last = true; KC.log("no v1 state in this save — new world state; " .. tostring(how)) end
+  local nm, cg = KC.PST.sm_names()
+  KC.guard_log(string.format("loaded via %s tag=%s name=%s currentGame=%s%s", tostring(how), tostring(I and I.tok or "-"), nm, cg,
+    (v and v.version == KC.VERSION) and "" or " (new world state)"))
 end
 end
 if KC._BOOT then KC._BOOT() end

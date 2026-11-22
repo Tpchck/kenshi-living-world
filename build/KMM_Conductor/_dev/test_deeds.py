@@ -68,10 +68,10 @@ function REL(victim, doer, et, k, mult) for i = 1, (k or 1) do FIRE("FactionRela
 function deeds_in_state() local n = 0; for _, e in ipairs(C.state().events) do if e.type == "deed" then n = n + 1 end end; return n end
 ''', "setup")
 run(r'''
--- 1. хук регистрируется из первого тика, не при загрузке
-check(Events.h["FactionRelations::affectRelations"] == nil, "no hook at load")
+-- 1. хук регистрируется при загрузке файла (T-001 H), тик второго не добавляет
+check(Events.h["FactionRelations::affectRelations"] and #Events.h["FactionRelations::affectRelations"] == 1, "hook registered at load (T-001 H)")
 pump(1)
-check(Events.h["FactionRelations::affectRelations"] and #Events.h["FactionRelations::affectRelations"] == 1, "hook registered on first tick")
+check(Events.h["FactionRelations::affectRelations"] and #Events.h["FactionRelations::affectRelations"] == 1, "first tick does not register a second hook")
 pump(1)
 check(#Events.h["FactionRelations::affectRelations"] == 1, "hook registered once")
 -- 2. NPC <-> NPC: FA напал (1) x5 и убил (4) x2 людей FB -> одно событие deed, kind killed, у города игрока

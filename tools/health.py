@@ -1,6 +1,7 @@
 r"""Разбор логов после сессии игрока (RELY): python -I -X utf8 tools\health.py   (<= 10 с, только чтение, в папку игры ничего не пишет)
 
-Читает: Kenshi\RE_Kenshi_log.txt, Kenshi\kenshi.log, ...\workshop\content\233860\3817000612\logs\KenshiLua.log.
+Читает: Kenshi\RE_Kenshi_log.txt, Kenshi\kenshi.log, ...\workshop\content\233860\3817000612\logs\KenshiLua.log,
+C:\KenshiModMap\logs\debug.log (троттлинг KMM_Gov за сессию).
 Выводит краткий отчёт по-русски: время сессии, плагины RE_Kenshi, строки KMM_Native, ошибки Lua, отключённые модули KMM_*
 («disabled until restart»), троттлинг KMM_Gov, исключения/краш в kenshi.log. Пользователю логи присылать не нужно.
 """
@@ -20,6 +21,7 @@ GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 LUA_LOG = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\logs\KenshiLua.log"
 RE_LOG = os.path.join(GAME, "RE_Kenshi_log.txt")
 K_LOG = os.path.join(GAME, "kenshi.log")
+DEBUG_LOG = r"C:\KenshiModMap\logs\debug.log"
 MODS = os.path.join(GAME, "mods")
 
 
@@ -97,10 +99,13 @@ def main():
         out.append(f"прочие проблемы KMM ({len(other)}):")
         out += ["  " + short(l[24:]) for l in other[:6]]
     out.append(f"предупреждений [WARN]: {len(warns)}")
-    gov = [l for l in lua if "KMM_Gov" in l and ("throttle" in l or "recover" in l or "disabled" in l)]
+    # T-001 F: KMM_Gov пишет смену режима в logs/debug.log (G.cfg.debug_log), не в KenshiLua.log: берём строки этой сессии оттуда
+    gtxt = lambda l: "KMM_Gov" in l and ("throttle" in l or "recover" in l or "disabled" in l)
+    dbg = [l for l in (rd(DEBUG_LOG) or []) if gtxt(l) and (t_first == "?" or l[:19] >= t_first)]
+    gov = dbg + [l for l in lua if gtxt(l)]
     if gov:
-        cnt = collections.Counter(re.sub(r"^\S+ \S+ ", "", re.sub(r"\d+(\.\d+)?", "N", l[24:]))[:90] for l in gov)
-        out.append(f"KMM_Gov троттлинг ({len(gov)} строк):")
+        cnt = collections.Counter(re.sub(r"\d+(\.\d+)?", "N", l[l.find("[KMM_Gov]"):] if "[KMM_Gov]" in l else l[24:])[:90] for l in gov)
+        out.append(f"KMM_Gov троттлинг ({len(gov)} строк, debug.log {len(dbg)}):")
         out += [f"  {n}x {k}" for k, n in cnt.most_common(5)]
     else:
         out.append("KMM_Gov: троттлинга в логе нет")

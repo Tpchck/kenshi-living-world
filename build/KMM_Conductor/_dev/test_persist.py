@@ -153,6 +153,30 @@ check(logged("does not match this save (prefix)") and logged("no v1 state"), "ol
 PARTY = { "Beep", "Ruka", "Hamut" }
 DAY = 22; tick()
 check(logged("last.kmmstate: does not match this save (prefix)"), "old save: last.kmmstate of another save rejected")
+-- 9) T-001 G: состояние ~650 КБ (как в кампании) туда и обратно через части при чтении по 4095 байт; признаки в debug.log
+local S9 = KMM_Conductor.state()
+S9._t001 = {}
+for i = 1, 3200 do S9._t001[i] = string.format("%05d", i) .. string.rep("abcdefghij", 20) end
+local g9 = trunc_gd()
+SAVENAME = "SlotB"
+save(nil, g9)
+local n9, len9 = (g9.store[KEY .. ".idx"] or ""):match("n=(%d+);len=(%d+)")
+check(tonumber(len9 or 0) >= 640000 and tonumber(n9 or 0) == math.ceil(tonumber(len9 or 0) / 4000), "650 KB state split into 4000-byte parts: " .. tostring(g9.store[KEY .. ".idx"]))
+KMM_Conductor.state()._t001 = nil
+LOGS = {}
+SaveManager = { getSingleton = function() return { name = "SlotB", currentGame = "SlotB" } end }
+load(nil, g9)
+local S9b = KMM_Conductor.state()
+check(type(S9b._t001) == "table" and #S9b._t001 == 3200 and S9b._t001[3200] == "03200" .. string.rep("abcdefghij", 20), "650 KB state read back whole")
+local dbg = rd(TMP .. "/debug.log") or ""
+check(dbg:find("state saved " .. tostring(n9) .. " parts tag=", 1, true) and dbg:find("name=SlotB currentGame=OtherGame", 1, true), "debug.log: state saved with name and currentGame")
+check(dbg:find("loaded via index (" .. tostring(n9) .. " parts) tag=", 1, true), "debug.log: loaded via index")
+check(dbg:find("name check: currentGame=SlotB file tag=", 1, true) and dbg:find("-> match", 1, true), "debug.log: name check match")
+SaveManager = { getSingleton = function() return { name = "SlotB", currentGame = "SlotA" } end }
+load(nil, g9)
+dbg = rd(TMP .. "/debug.log") or ""
+check(dbg:find("-> lag", 1, true), "debug.log: name check lag when the file under currentGame has another tag")
+S9b._t001 = nil
 os.clock = real_clock
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 """, "test")

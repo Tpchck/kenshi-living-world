@@ -1,0 +1,218 @@
+{
+"_doc": "T-001 E (tools/streams/behavior.py export_flee): FACTION run away ratio of squad size / relative to enemy после потока BEHAVIOR; KMM_Self бежит при потере >= 1 - squad, never — не бежит; нет фракции — params.self.flee_loss_share",
+"factions": {
+"1-KMM_Relics.mod": {
+"enemy": 0.4,
+"squad": 0.2
+},
+"1083-gamedata.base": {
+"enemy": 0.3,
+"squad": 0.3
+},
+"1085-gamedata.base": {
+"enemy": 1.0,
+"squad": 0.4
+},
+"117-Towns Expansion.mod": {
+"enemy": 1.0,
+"squad": 0.4
+},
+"1305-gamedata.base": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"14491-rebirth.mod": {
+"enemy": 0.3,
+"squad": 0.6
+},
+"1532482-__May 18 2.mod": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"1532900-__world reactions NE.mod": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"1535736-Bounties Galore.mod": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"1536411-Bounties Galore.mod": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"16860-gamedata.base": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"177-Great Frontiers - World Overhaul.mod": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"18-Towns Expansion.mod": {
+"enemy": 1.0,
+"squad": 0.4
+},
+"18007-rebirth.mod": {
+"enemy": 1.0,
+"squad": 0.6
+},
+"18011-rebirth.mod": {
+"enemy": 1.0,
+"squad": 0.6
+},
+"200-gamedata.base": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"2607-gamedata.base": {
+"enemy": 0.3,
+"squad": 0.3
+},
+"39-Sacred Trash.mod": {
+"enemy": 1.0,
+"squad": 0.4
+},
+"42257-rebirth.mod": {
+"enemy": 0.0,
+"never": true,
+"squad": 0.0
+},
+"5003620-Bandit Variety.mod": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"5003624-Bandit Variety.mod": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"5003626-Bandit Variety.mod": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"5007294-Skull Collectors.mod": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"5007306-Oni.mod": {
+"enemy": 0.0,
+"never": true,
+"squad": 0.0
+},
+"5007308-Kit's Weapon Pack.mod": {
+"enemy": 0.0,
+"never": true,
+"squad": 0.0
+},
+"5007474-Lovely Gutter.mod": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"5007715-ChildrenOfKenshi.mod": {
+"enemy": 0.0,
+"never": true,
+"squad": 0.0
+},
+"5007931-Oni.mod": {
+"enemy": 1.0,
+"squad": 0.4
+},
+"5008123-Kaizo.mod": {
+"enemy": 0.5,
+"squad": 0.5
+},
+"5008295-Sailback.mod": {
+"enemy": 1.5,
+"squad": 0.8
+},
+"5008718-Kaizo.mod": {
+"enemy": 0.3,
+"squad": 0.3
+},
+"513-gamedata.base": {
+"enemy": 0.5,
+"squad": 0.25
+},
+"5131014-Dark Hive.mod": {
+"enemy": 1.0,
+"squad": 0.4
+},
+"5131935-Dark Hive.mod": {
+"enemy": 1.0,
+"squad": 0.4
+},
+"5132108-Dark Hive.mod": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"51357-rebirth.mod": {
+"enemy": 0.0,
+"never": true,
+"squad": 0.0
+},
+"51638-rebirth.mod": {
+"enemy": 1.0,
+"squad": 0.4
+},
+"51652-rebirth.mod": {
+"enemy": 1.0,
+"squad": 0.4
+},
+"53-Animal Variations.mod": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"54297-rebirth.mod": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"5442-gamedata.base": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"55101-rebirth.mod": {
+"enemy": 1.0,
+"squad": 0.4
+},
+"56595-Dialogue.mod": {
+"enemy": 0.0,
+"never": true,
+"squad": 0.0
+},
+"62792-rebirth.mod": {
+"enemy": 0.0,
+"never": true,
+"squad": 0.0
+},
+"62805-rebirth.mod": {
+"enemy": 0.0,
+"never": true,
+"squad": 0.0
+},
+"62806-rebirth.mod": {
+"enemy": 0.0,
+"never": true,
+"squad": 0.0
+},
+"63028-Dialogue.mod": {
+"enemy": 1.0,
+"squad": 0.4
+},
+"66292-rebirth.mod": {
+"enemy": 1.0,
+"squad": 0.4
+},
+"96175-rebirth.mod": {
+"enemy": 1.5,
+"squad": 0.6
+},
+"96261-rebirth.mod": {
+"enemy": 1.0,
+"squad": 0.4
+},
+"defaultEmpireFactionSID": {
+"enemy": 0.6,
+"squad": 0.4
+}
+}
+}

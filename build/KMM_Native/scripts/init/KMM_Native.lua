@@ -149,6 +149,33 @@ function M.version()
   return call(function(m) return m.version() end, nil)
 end
 
+-- v2.7: KO hold through the plugin (MedicalSystem::canGetUpWakeUp is asked on a worker thread, where Lua is not let in).
+--   KMM_Native.ko_hold(medical, seconds) -> true | false, reason   (medical = ch:getMedical(); held until the deadline or release)
+--   KMM_Native.ko_release(medical)       -> true if it was held;  KMM_Native.ko_release() drops every hold
+--   KMM_Native.ko_stats()                -> {hook, calls, asks, held} or nil (older DLL)
+function M.ko_hold(med, seconds)
+  if med == nil or type(seconds) ~= "number" then return false, "bad args" end
+  local r, why = call2("ko_hold", med, seconds)
+  return r == true, why
+end
+function M.ko_release(med)
+  if med == nil then return call2("ko_release") == true end
+  return call2("ko_release", med) == true
+end
+function M.ko_stats()
+  local r = call2("ko_stats")
+  return type(r) == "table" and r or nil
+end
+-- v2.7: seconds from QueryPerformanceCounter (os.clock in the game steps by 1 ms) -> function or nil (older DLL / no module)
+function M.clock_fn()
+  if state.dead then return nil end
+  local m = try_load()
+  local f = m and m.clock
+  if type(f) ~= "function" then return nil end
+  local ok, v = pcall(f)
+  return (ok and type(v) == "number") and f or nil
+end
+
 setmetatable(M, { __index = function(_, k)
   if k == "available" then return M.is_available() end
   return nil

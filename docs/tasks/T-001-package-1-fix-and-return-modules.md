@@ -1,6 +1,6 @@
 ---
 id: T-001
-status: in progress (previous implementer stopped 2026-11-23 ~00:05; work is uncommitted in the tree)
+status: committed 2026-11-23, waiting for architect review; not installed
 decision: docs/decisions/0001-fix-modules-do-not-disable.md
 install: only after architect review of the commit
 ---

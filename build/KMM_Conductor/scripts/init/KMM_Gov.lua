@@ -42,8 +42,10 @@ G.cfg = G.cfg or {
   module_budget = 0.0006, -- скользящее среднее одного модуля, сек
   peak = 0.008,           -- пик одного вызова, сек
   peak_hits = 3,          -- столько пиков подряд -> эскалация
-  alpha = 0.2,            -- вес нового замера в скользящем среднем
+  alpha = 0.2,            -- (не используется с 23.11: среднее — по окну win_runs замеров)
   min_runs = 5,           -- минимум замеров между сменами режима
+  win_runs = 20,          -- окно среднего модуля: сумма/число последних замеров (половинится при заполнении)
+  qpc = true,             -- замер таймером QueryPerformanceCounter плагина (KMM_Native.clock); нет плагина — os.clock (шаг 1 мс)
   calm_runs = 10,         -- замеров с низким средним для отката на ступень
   max_n = 8,
   frame_cap = 0.002,      -- FRAME: бюджет кадра на все G.run, сек (0 = выкл)
@@ -60,6 +62,8 @@ do
               native = true, native_check = 300 }
   for k, v in pairs(d) do if G.cfg.snap[k] == nil then G.cfg.snap[k] = v end end
   if G.cfg.report_s == nil then G.cfg.report_s = 300 end
+  if G.cfg.win_runs == nil then G.cfg.win_runs = 20 end
+  if G.cfg.qpc == nil then G.cfg.qpc = true end
   if G.cfg.frame_cap == nil then G.cfg.frame_cap = 0.002 end
   if G.cfg.gc == nil then G.cfg.gc = { enabled = true, grow = 1.8, kb = 16, steps = 4 } end
 end
@@ -95,6 +99,13 @@ function G.off(name)
     if not ok then return false end
     t = type(p) == "table" and p or {}
     G._off = t
+    -- 23.11: выключатели Gov из rules/conductor.json params.gov (qpc, win_runs)
+    pcall(function()
+      local g = rawget(_G, "KMM_Conductor").cfg().params.gov
+      if type(g) ~= "table" then return end
+      if type(g.qpc) == "boolean" then G.cfg.qpc = g.qpc end
+      if type(g.win_runs) == "number" and g.win_runs >= 2 then G.cfg.win_runs = g.win_runs end
+    end)
   end
   return t[name] == true
 end
@@ -170,6 +181,25 @@ local function pre(name)   -- true, если этот тик пропустит�
   return false
 end
 
+-- 23.11 (плейтест 22.11: «bridge avg 250000000000000000.00», «diplo avg 633241812232881784.44» при пике 1-2 мс): EMA по замерам
+-- os.clock (шаг 1 мс: почти все замеры 0, редкий 1 мс) уходила в субнормальные числа, %.2f печатал мусор, а троттлинг гонял шум
+-- квантования (один замер 3 мс). Теперь: замер таймером высокого разрешения (QPC плагина), среднее — сумма/число замеров окна
+-- (win_runs), значения меньше 1e-9 с — ноль; троттлинг и сводка читают это среднее.
+local CLK = { f = nil, tried = -1e9, src = "os.clock" }
+local function clock_fn()
+  if CLK.f then return CLK.f end
+  local now = os.clock()
+  if G.cfg.qpc ~= false and now - CLK.tried >= 10 then   -- плагин грузится позже Gov: спрашиваем раз в 10 с, пока не найдём
+    CLK.tried = now
+    local n = rawget(_G, "KMM_Native")
+    local ok, f = pcall(function() return type(n) == "table" and type(n.clock_fn) == "function" and n.clock_fn() or nil end)
+    if ok and type(f) == "function" then CLK.f = f; CLK.src = "qpc"; return f end
+  end
+  return os.clock
+end
+local function tiny0(v) if type(v) ~= "number" or v ~= v or v < 1e-9 then return 0 end; return v end
+local function wavg(st) local n = st.wc or 0; if n <= 0 then return 0 end; return tiny0((st.wt or 0) / n) end
+
 local function total_avg()
   local t = 0
   for _, s in pairs(S) do t = t + s.avg / (s.n > 1 and s.n or 1) end
@@ -179,7 +209,12 @@ end
 local function post(name, dt)
   local c, st = G.cfg, S[name]
   st.runs = st.runs + 1; st.since = st.since + 1
-  st.avg = (st.runs == 1) and dt or (st.avg + c.alpha * (dt - st.avg))
+  dt = tiny0(dt)
+  st.wt = (st.wt or 0) + dt; st.wc = (st.wc or 0) + 1   -- окно троттлинга
+  st.rt = (st.rt or 0) + dt; st.rc = (st.rc or 0) + 1   -- окно сводки
+  st.avg = wavg(st)
+  local wn = c.win_runs or 20
+  if st.wc >= wn then st.wt, st.wc = st.wt / 2, st.wc / 2 end
   if dt > st.peak then st.peak = dt end
   if dt > (st.wpeak or 0) then st.wpeak = dt end
   if dt > c.peak then st.hits = st.hits + 1 else st.hits = 0 end
@@ -192,14 +227,14 @@ local function post(name, dt)
     if worst then why = string.format("frame sum %.2f ms > %.2f ms", total_avg() * 1000, c.frame_budget * 1000) end
   end
   if why and st.n < c.max_n and st.since >= c.min_runs then
-    st.n = st.n * 2; st.since = 0; st.hits = 0; st.calm = 0; st.ctr = 0
+    st.n = st.n * 2; st.since = 0; st.hits = 0; st.calm = 0; st.ctr = 0; st.wt, st.wc = 0, 0
     st.reason = why
     st.thr = (st.thr or 0) + 1
     dlog(st, name, "throttle 1/" .. st.n .. " (" .. why .. ")")
   elseif st.n > 1 then
     if st.avg < c.module_budget * 0.5 then st.calm = st.calm + 1 else st.calm = 0 end
     if st.calm >= c.calm_runs then
-      st.n = math.max(1, math.floor(st.n / 2)); st.calm = 0; st.since = 0; st.ctr = 0
+      st.n = math.max(1, math.floor(st.n / 2)); st.calm = 0; st.since = 0; st.ctr = 0; st.wt, st.wc = 0, 0
       dlog(st, name, "recover -> " .. (st.n > 1 and ("1/" .. st.n) or "full") .. string.format(" (avg %.2f ms)", st.avg * 1000))
     end
   end
@@ -235,14 +270,15 @@ local function report(now)
   for _, k in ipairs(names) do
     local s = S[k]
     local dr, dk = s.runs - (s.r0 or 0), s.skipped - (s.k0 or 0)
-    parts[#parts + 1] = string.format("%s avg %.2f peak %.2f ms thr %d%% 1/%d def %d", k, s.avg * 1000, (s.wpeak or 0) * 1000, (dr + dk) > 0 and math.floor(dk * 100 / (dr + dk) + 0.5) or 0, s.n,
+    local ra = (s.rc or 0) > 0 and tiny0(s.rt / s.rc) or 0   -- среднее замеров за окно сводки
+    parts[#parts + 1] = string.format("%s avg %.3f peak %.2f ms thr %d%% 1/%d def %d", k, ra * 1000, tiny0(s.wpeak) * 1000, (dr + dk) > 0 and math.floor(dk * 100 / (dr + dk) + 0.5) or 0, s.n,
       (s.deferred or 0) - (s.d0 or 0))
-    s.r0, s.k0, s.wpeak, s.d0 = s.runs, s.skipped, 0, s.deferred or 0
+    s.r0, s.k0, s.wpeak, s.d0, s.rt, s.rc = s.runs, s.skipped, 0, s.deferred or 0, 0, 0
   end
   local fh = io.open(G.cfg.debug_log, "a")
   if fh then
     local ts = os.date("%Y-%m-%d %H:%M:%S")
-    fh:write(ts, " [KMM_Gov] ", s1, "\n", ts, " [KMM_Gov] modules: ", (#parts > 0 and table.concat(parts, "; ") or "-"), "\n")
+    fh:write(ts, " [KMM_Gov] ", s1, "\n", ts, " [KMM_Gov] modules: ", (#parts > 0 and table.concat(parts, "; ") or "-"), "; clock ", CLK.src, "\n")
     local hl = G.health_line and G.health_line()
     if hl then fh:write(ts, " [KMM_Gov] health: ", hl, "\n") end
     fh:close()
@@ -313,21 +349,21 @@ function G.mark(what)
   if nat and nat.beat then pcall(nat.beat) end
 end
 
-local function prep(name) return pre(name), os.clock(), SN.acc end
-local function fin(name, t0, a0)
+local function prep(name) local f = clock_fn(); return pre(name), f(), SN.acc, f end
+local function fin(name, t0, a0, f)
   local now = os.clock()
-  local full = now - t0
+  local full = (f or os.clock)() - t0
   if full > 0 then FR.spent = FR.spent + full end   -- FRAME: в бюджет кадра — всё время тика, со снимком
   local dt = full - (SN.acc - a0)   -- снимок, собранный/проверенный внутри fn, — на счёт gov:snapshot, не модуля
   post(name, dt > 0 and dt or 0)
   report(now)
 end
 function G.run(name, fn, ...)
-  local ok, skip, t0, a0 = pcall(prep, name)
+  local ok, skip, t0, a0, f = pcall(prep, name)
   if not ok then return fn(...) end
   if skip then return end
   local a, b = fn(...)
-  pcall(fin, name, t0, a0)
+  pcall(fin, name, t0, a0, f)
   return a, b
 end
 

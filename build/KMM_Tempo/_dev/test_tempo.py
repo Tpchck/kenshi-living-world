@@ -224,15 +224,19 @@ def t_fatigue(lua, tmp):
       local function fat() return KMM_Tempo.fatigue()["A"] end
       p.speed, p.orders = 5, 2
       TICK(10, 1, 0.1)                      -- 1 игровой час бега
-      local f1 = fat(); assert(f1 > 0.2 and f1 < 0.4, "1h run f=" .. f1)
+      local f1 = fat(); assert(f1 > 0.04 and f1 < 0.08, "1h run f=" .. f1)   -- 23.11: полный набор ~16 ч бега
       TICK(40, 1, 0.1)                      -- ещё 4 часа
+      assert(fat() < 0.4, "5h run far from full: " .. fat())
+      TICK(130, 1, 0.1)                     -- ещё 13 часов
       assert(fat() > 0.95, "saturates: " .. fat())
       local mult = p.stats.moveSpeed / 10.0
       assert(mult >= 0.85 - 1e-9 and mult < 0.9, "slow within cap: " .. mult)
       p.orders = 1; local before = fat(); TICK(10, 1, 0.1)
       assert(math.abs(fat() - before) < 0.1, "jog neutral: " .. before .. " -> " .. fat())
-      p.orders = 0; TICK(30, 1, 0.1)         -- 3 ч ходьбы
+      p.orders = 0; TICK(70, 1, 0.1)         -- 7 ч ходьбы
       assert(fat() < 0.5, "walk recovers: " .. fat())
+      p.speed = 0; TICK(25, 1, 0.1)          -- 2.5 ч стоянки: отдых быстрее набора
+      assert(fat() < 0.1, "rest recovers fast: " .. fat())
       assert(math.abs(p.stats.moveSpeed - 10.0) < 1e-6, "speed restored: " .. p.stats.moveSpeed)
       for _, f in ipairs({0, 0.3, 0.5, 0.75, 1}) do assert(KMM_Tempo.slow_mult(f) >= 0.85 - 1e-9, "cap at " .. f) end
       KMM_Tempo.cfg.slow_max = 0.9; assert(KMM_Tempo.slow_mult(1) >= 0.85 - 1e-9, "hard cap ignores cfg")
@@ -267,7 +271,7 @@ def t_no_field(lua, tmp):
     lua.run("""
       local p = mkplayer("A"); p.stats = {}; PCS = { p }; warm()
       p.speed, p.orders = 5, 2
-      TICK(10, 1, 0.1)
+      TICK(40, 1, 0.1)
       local d = KMM_Tempo.status().disabled
       assert(d.player_slow and d.player_slow:find("moveSpeed"), "slow disabled")
       assert(not d.player_fatigue and KMM_Tempo.fatigue()["A"] > 0.2, "fatigue alive")
@@ -282,7 +286,7 @@ def t_write_ignored(lua, tmp):
       local p = mkplayer("A")
       p.stats = setmetatable({}, { __index = function(_, k) if k == "moveSpeed" then return 10.0 end end, __newindex = function() end })
       PCS = { p }; warm(); p.speed, p.orders = 5, 2
-      TICK(60, 1, 0.1)
+      TICK(150, 1, 0.1)
       assert(KMM_Tempo.status().disabled.player_slow, "disabled on ignored write")
     """)
 
@@ -292,14 +296,51 @@ def t_hunger(lua, tmp):
     lua.load_module()
     lua.run("""
       local p = mkplayer("A"); PCS = { p }; warm(); p.speed, p.orders = 5, 2
-      KMM_Tempo.cfg.hunger_extra = 10
-      TICK(60, 1, 0.1)
+      KMM_Tempo.cfg.hunger_extra = 0.05; KMM_Tempo.cfg.hunger_scale_obs = false   -- шкала задана (300), без калибровки
+      TICK(150, 1, 0.1)
       p.med.hunger = 300; TICK(5, 1, 0.1)
       assert(p.med.hunger < 300, "hunger drained from full: " .. p.med.hunger)
       p.med.hunger = 50; TICK(5, 1, 0.1)
       assert(p.med.hunger == 50, "below the floor: untouched (no starvation spiral): " .. p.med.hunger)
       p.med.hunger = nil; TICK(3, 1, 0.1)
       assert(KMM_Tempo.status().disabled.player_hunger, "hunger disabled without field")
+    """)
+
+
+@case("23.11: в строю (GROUPED) и NO_SPEED_CHANGE в движении — не отдых: бег по наблюдённой скорости, иначе трусца; доля усталых часов в строке дня")
+def t_grouped(lua, tmp):
+    lua.load_module()
+    lua.run("""
+      local p = mkplayer("A"); PCS = { p }; warm()
+      local function fat() return KMM_Tempo.fatigue()["A"] end
+      p.speed, p.orders = 5, 2; TICK(10, 1, 0.1)
+      local f1 = fat()
+      p.orders = 3; TICK(20, 1, 0.1)                       -- строй на скорости бега
+      assert(fat() > f1 + 0.08, "grouped at run speed accumulates: " .. f1 .. " -> " .. fat())
+      local f2 = fat(); p.speed = 2; TICK(20, 1, 0.1)      -- строй медленнее бега: трусца
+      assert(fat() >= f2, "grouped slow is not rest: " .. f2 .. " -> " .. fat())
+      p.orders = 4; p.speed = 5; local f3 = fat(); TICK(10, 1, 0.1)
+      assert(fat() > f3, "NO_SPEED_CHANGE moving accumulates")
+      KMM_Tempo.cfg.grouped_moving = false; p.orders = 3; local f4 = fat(); TICK(10, 1, 0.1)
+      assert(fat() < f4, "switch off: grouped counts as walk")
+    """)
+
+
+@case("23.11: шкала голода — наблюдённый максимум игрока (~3), в обе стороны; до калибровки расхода у игрока нет; калибровка без npc_hunger")
+def t_hunger_scale(lua, tmp):
+    lua.load_module()
+    lua.run("""
+      local p = mkplayer("A"); PCS = { p }; warm(); p.speed, p.orders = 5, 2
+      p.med.hunger = 3.0
+      KMM_Tempo.cfg.npc_hunger = false
+      TICK(150, 1, 0.1)                                    -- 15 ч бега: усталость выше порога, калибровки ещё нет
+      local lg = read_tmp("tempo.log") or ""
+      if not lg:find("HUNGER calibrated") then assert(p.med.hunger == 3.0, "no player drain before calibration: " .. p.med.hunger) end
+      for i = 1, 30 do p.med.hunger = p.med.hunger - 0.02; TICK(1, 1, 0.1) end   -- ванильный расход игрока
+      lg = read_tmp("tempo.log") or ""
+      assert(lg:find("HUNGER calibrated dir=%-1"), "calibrated without npc_hunger")
+      local full = KMM_Tempo.cfg.hunger_full
+      assert(full >= 3 and full <= 3.1, "full from observation, not 300: " .. full)
     """)
 
 

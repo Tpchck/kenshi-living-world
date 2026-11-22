@@ -4,7 +4,8 @@
   "enabled": true,
   "ws_hook": true,
   "faction_force": true,
-  "tooltip_compact": true
+  "tooltip_compact": true,
+  "ko_hook": true
  },
  "slots_ext": true,
  "dedup_pools": true,
@@ -12,5 +13,5 @@
  "links2": true,
  "traces": true,
  "self": true,
- "runtime_off": ["nemesis", "outlaws", "recruitrace", "elite", "traces", "siege", "relicrace", "stock", "conductor", "deeds"]
+ "runtime_off": []
 }

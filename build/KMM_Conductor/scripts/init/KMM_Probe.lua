@@ -91,7 +91,7 @@ function P.do_scan()
   local pc = first_pc()
   if not pc then P.scan = { pass = P.pass, absent = "no player character" }; return P.scan end
   if not P.lbuf then P.lbuf = lk.new("RootObject*") end   -- один буфер на сессию (ContainersReference)
-  local S = { pass = P.pass, n = 0, prod = 0, mining = 0, tpl = {}, fac = 0, nofac = 0, cont = 0, cont_free = 0, shops = 0, errs = 0 }
+  local S = { pass = P.pass, n = 0, prod = 0, mining = 0, tpl = {}, fac = 0, nofac = 0, cont = 0, cont_free = 0, shops = 0, errs = 0, inv = 0, isc = 0, fstuff = 0 }
   local buf = P.lbuf
   buf:clear()
   local ok, err = pcall(function()
@@ -117,7 +117,18 @@ function P.do_scan()
         if okf and hf == true then S.fac = S.fac + 1 elseif okf and hf == false then S.nofac = S.nofac + 1 else S.errs = S.errs + 1 end
         local oks, shop = pcall(function() return b:isAShop() end)
         if oks and shop == true then S.shops = S.shops + 1 end
-        local oki, cont = pcall(function() local inv = b:getInventory(); return inv and inv:isAContainer() end)
+        -- T-001 H: ящик = инвентарь и (isAContainer или хранилище getFunctionStuff), как KMM_RelicRace; счётчики inv/isc/fstuff — корень containers=0
+        local oki, cont = pcall(function()
+          local inv = b:getInventory()
+          if not inv then return false end
+          S.inv = S.inv + 1
+          local c1 = inv:isAContainer() == true
+          if c1 then S.isc = S.isc + 1 end
+          local okf, fs = pcall(function() return b:getFunctionStuff() end)
+          local c2 = okf and fs ~= nil and not (okp and pb)   -- хранилище, не станок (pb — getProductionBuilding выше)
+          if c2 then S.fstuff = S.fstuff + 1 end
+          return c1 or c2
+        end)
         if oki and cont == true and not (oks and shop == true) then
           S.cont = S.cont + 1
           if okf and hf == false then S.cont_free = S.cont_free + 1 end
@@ -135,6 +146,13 @@ end
 -- { имя, функция -> (ok|fail|absent, значение), warm = второй проход тоже, lock = крэш-сторож (вызовы движка) }
 local PROBES = {}
 local function add(name, fn, warm, lock) PROBES[#PROBES + 1] = { name = name, fn = fn, warm = warm and true or false, lock = lock ~= false } end
+-- модуль выключен конфигом (runtime_off; T-001 F: определён до первой пробы, его зовут и nemesis_worth/squad_template): не сбой
+local function gov_off(name)
+  local G = rawget(_G, "KMM_Gov")
+  local ok, v = pcall(function() return G and G.off and G.off(name) end)
+  return ok and v == true
+end
+
 
 -- все механики: список персонажей игрока (getAllPlayerCharacters, isDead, getName)
 add("players", function()
@@ -194,6 +212,7 @@ end)
 
 -- сам Nemesis.worth (то, что видят contempt, Traces и Herds)
 add("nemesis_worth", function()
+  if gov_off("nemesis") then return "off", "runtime_off (config)" end
   local NM = mod("KMM_Nemesis")
   if not (NM and type(NM.worth) == "function") then return "absent", "KMM_Nemesis.worth missing" end
   local C = mod("KMM_Conductor")
@@ -280,6 +299,7 @@ end)
 
 -- Traces/Sync/Outlaws спавн: шаблон отряда KMM_Traces.tier_pick -> gamedata:getData(sid, SQUAD_TEMPLATE); createRandomSquad НЕ зовётся
 add("squad_template", function()
+  if gov_off("traces") then return "off", "runtime_off (config)" end
   local T, C = mod("KMM_Traces"), mod("KMM_Conductor")
   if not (T and type(T.tier_pick) == "function") then return "absent", "KMM_Traces.tier_pick missing" end
   local S = C and C.state and C.state()
@@ -352,13 +372,6 @@ add("game_time", function()
   return "ok", string.format("days=%.2f", d)
 end)
 
--- модуль выключен конфигом (runtime_off волны ARCH): не сбой
-local function gov_off(name)
-  local G = rawget(_G, "KMM_Gov")
-  local ok, v = pcall(function() return G and G.off and G.off(name) end)
-  return ok and v == true
-end
-
 -- модель дирижёра поднята из сейва/новой игры
 add("world_model", function()
   if gov_off("conductor") then return "off", "runtime_off (config)" end
@@ -376,7 +389,8 @@ add("ruin_containers", function()
   local S = P.do_scan()
   if S.absent then return "absent", S.absent end
   if S.err then return "fail", "getObjectsWithinSphere scan: " .. S.err end
-  return "ok", string.format("buildings=%d faction=%d no_faction=%d containers=%d free_containers=%d shops=%d%s", S.n, S.fac, S.nofac, S.cont, S.cont_free, S.shops,
+  return "ok", string.format("buildings=%d faction=%d no_faction=%d containers=%d free_containers=%d shops=%d inv=%d isAContainer=%d storage=%d%s", S.n, S.fac, S.nofac, S.cont, S.cont_free, S.shops,
+    S.inv, S.isc, S.fstuff,
     S.errs > 0 and (" hasFaction_err=" .. S.errs) or "")
 end, true)
 

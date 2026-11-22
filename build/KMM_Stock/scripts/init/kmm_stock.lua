@@ -18,8 +18,10 @@ local DEFAULTS = {
   debug_log = "C:/KenshiModMap/logs/debug.log", log_path = "C:/KenshiModMap/logs/stock.log",
   start_delay_seconds = 10, start_delay_polls = 10, start_delay_hours = 0.05, poll_seconds = 1.0,
   max_days_per_tick = 2, max_gap_days = 60,
+  -- T-001 H (пик Stock 52-79 мс за вызов, 17-18.11): проход по зданиям (до 3 зданий, 12 операций) шёл одним кадром. Теперь проход тот же,
+  -- но одно здание за квант (остаток — следующими кадрами, как у торговцев); один запрос сферы на проход. slow_ms — признак в stock.log.
   materialize = true, scan_seconds = 6, scan_radius = 1800, max_objects = 60, max_buildings_per_pass = 3,
-  max_ops_per_pass = 12, revisit_days = 1,
+  max_ops_per_pass = 12, revisit_days = 1, slow_ms = 8,
   traders = true, max_traders_per_pass = 2,
   native_refresh = true,        -- NATIVE: перед нашей раздачей торговцу - родной ActivePlatoon:refreshInventory(false) (по vendors refresh time), под крэш-сторожем
   storage = true, storage_cats = { "food", "metal", "scrap", "med" },
@@ -402,6 +404,15 @@ local function apply_rot(S, inv, tsid, budget)
 end
 
 ---------------------------------------------------------------------------------------------- проходы рядом с игроком
+-- T-001 H: ящик-хранилище — Inventory::isAContainer или Building:getFunctionStuff (StorageBuilding); isAContainer у ящиков зданий
+-- в игре не true (проба 22.11: containers=0 на 2424 зданиях), склад города до полок не доходил
+local function is_storage(b, inv)
+  if inv:isAContainer() then return true end
+  local ok, fs = pcall(function() return b:getFunctionStuff() end)
+  if not (ok and fs ~= nil) then return false end
+  local okp, pb = pcall(function() return b:getProductionBuilding() end)   -- ProductionBuilding тоже StorageBuilding: станки и фермы — не склад
+  return okp and pb == nil
+end
 local BUF
 local function nearby_buildings(pc)
   if not BUF then BUF = lektor.new("RootObject*") end   -- один буфер на сессию (ContainersReference: не аллоцировать в тике)
@@ -412,13 +423,27 @@ local function nearby_buildings(pc)
   return out
 end
 
+-- T-001 H: проход = список зданий одного запроса сферы (хендлы, не указатели: здание может выгрузиться между кадрами) и общий бюджет;
+-- за квант — до первого обработанного здания, остаток прохода в RT.sc_pass (pump ставит scan в очередь снова).
 local function scan(S, pcs, day)
-  if not (cfg.materialize and ITEMS) then return end
+  if not (cfg.materialize and ITEMS) then RT.sc_pass = nil; return end
   local pc = pcs[1]
   local pf = (ccfg() or {}).player_faction
-  local budget, nb = cfg.max_ops_per_pass, 0
-  for _, b in ipairs(nearby_buildings(pc)) do
+  local P = RT.sc_pass
+  RT.sc_pass = nil
+  if not P then
+    local hs = {}
+    for _, b in ipairs(nearby_buildings(pc)) do local okh, h = pcall(function() return b:getHandle() end); if okh and h then hs[#hs + 1] = h end end
+    P = { hs = hs, i = 1, budget = cfg.max_ops_per_pass, nb = 0 }
+  end
+  local budget, nb = P.budget, P.nb
+  while P.i <= #P.hs do
+    local h = P.hs[P.i]
+    P.i = P.i + 1
     if nb >= cfg.max_buildings_per_pass or budget <= 0 then break end
+    local okb, b = pcall(function() if h.isValid and not h:isValid() then return nil end; return h:getBuilding() end)   -- выгружено — пропуск
+    if not (okb and b) then b = nil end
+    if b then
     local k = key_of(b)
     if RT.nvisited > 3000 then RT.visited, RT.nvisited = {}, 0 end
     if day - (RT.visited[k] or -1e9) >= cfg.revisit_days then
@@ -429,7 +454,7 @@ local function scan(S, pcs, day)
         local tsid = town_of_building(b)
         local inv = tsid and S.stock.towns[tsid] and b:getInventory()
         if inv then
-          local kind = b:isAShop() and "shop" or (cfg.storage and inv:isAContainer() and "storage") or nil
+          local kind = b:isAShop() and "shop" or (cfg.storage and is_storage(b, inv) and "storage") or nil
           if kind then
             local a0, r0 = RT.stats.added, RT.stats.removed
             if kind == "shop" and not off("rot_apply") then   -- TOWNLIFE: своя защита - ошибка отключает только ротацию, не склад
@@ -443,9 +468,11 @@ local function scan(S, pcs, day)
             end
             nb = nb + 1
             RT.stats.buildings = RT.stats.buildings + 1
+            if P.i <= #P.hs and nb < cfg.max_buildings_per_pass and budget > 0 then RT.sc_pass = { hs = P.hs, i = P.i, budget = budget, nb = nb }; return end
           end
         end
       end
+    end
     end
   end
 end
@@ -758,6 +785,15 @@ end
 -- FPS 2026-11-18: проходы по NPC по-прежнему вместе в первом кадре такта (общий снимок и одна проверка has() на кадр),
 -- но легче: торговец — один за такт (traders ставит себя в очередь снова), лавки-здания (sales) — отдельным кадром вне такта.
 local NPC_JOB = { traders = true, sales_npc = true, buy = true }
+RT.slow, RT.slow_t = {}, {}
+local QF
+local function qclock()   -- T-001: таймер кванта — QPC плагина (KMM_Native.clock_fn), иначе os.clock
+  if QF then return QF end
+  local n = rawget(_G, "KMM_Native")
+  local ok, f = pcall(function() return type(n) == "table" and type(n.clock_fn) == "function" and n.clock_fn() or nil end)
+  if ok and type(f) == "function" then QF = f; return f end
+  return os.clock
+end
 local function pump(bf)   -- true, если квант выполнен; bf — первый кадр такта снимка
   if RT.dctx then
     if off("model") or RT.S ~= (conductor() and conductor().state()) then RT.dctx = nil
@@ -778,7 +814,22 @@ local function pump(bf)   -- true, если квант выполнен; bf — 
   local pcs = player_chars()
   local day = game_day()
   if not (S and S.stock and S.stock.towns and pcs and #pcs > 0 and day) then return false end
-  for _, nm in ipairs(pick) do JOBS[nm](S, pcs, day) end
+  for _, nm in ipairs(pick) do
+    local f = qclock()
+    local t0 = f()
+    JOBS[nm](S, pcs, day)
+    local ms = (f() - t0) * 1000
+    local q = RT.slow[nm]
+    if ms > (q or 0) then RT.slow[nm] = ms end
+    if ms >= (cfg.slow_ms or 8) and os.clock() - (RT.slow_t[nm] or -1e9) >= 300 then   -- признак: <= 1 строки на проход за 5 мин
+      RT.slow_t[nm] = os.clock()
+      slog(string.format("slow quantum %s %.1f ms (peak %.1f, clock %s)", nm, ms, RT.slow[nm], f == os.clock and "os.clock" or "qpc"))
+    end
+  end
+  if RT.sc_pass then   -- T-001 H: проход по зданиям не закончен — следующее здание следующим квантом
+    push_job("scan")
+    if not stamp_mode() then table.insert(RT.jobs, 1, table.remove(RT.jobs)) end
+  end
   if RT.tr_pass then   -- проход торговцев не закончен: следующий торговец — в следующем такте (офлайн — следующим квантом)
     push_job("traders")
     if not stamp_mode() then table.insert(RT.jobs, 1, table.remove(RT.jobs)) end

@@ -1,6 +1,6 @@
 """Рубильники: rules/features.json -> существующие места (Lua-код не меняется).
 
-native.enabled/ws_hook/faction_force/tooltip_compact -> build/KMM_Native/kmm_native.json
+native.enabled/ws_hook/faction_force/tooltip_compact/ko_hook -> build/KMM_Native/kmm_native.json
 links2 / traces / self                -> conductor params.links2.enabled / params.traces.enabled / params.self.enabled
    (conductor: rules/conductor.json; копия build/KMM_Conductor/conductor.json, которую читает Lua, выравнивается по rules целиком)
 runtime_off (список имён модулей)     -> conductor params.runtime_off {имя: true}: KMM_Gov не вызывает тик этих модулей
@@ -78,7 +78,7 @@ def apply():
     out = []
     n = f.get("native", {})
     out += _set(os.path.join(ROOT, "build", "KMM_Native", "kmm_native.json"),
-                lambda d: sum((_key(d, k, bool(n[k]), k) for k in ("enabled", "ws_hook", "faction_force", "tooltip_compact") if k in n), []))
+                lambda d: sum((_key(d, k, bool(n[k]), k) for k in ("enabled", "ws_hook", "faction_force", "tooltip_compact", "ko_hook") if k in n), []))
 
     def cond(d):
         p = d["params"]

@@ -57,10 +57,11 @@ def activity(t0):
                 tags[m.group(1) + " " + m.group(2)] += 1
     out.append("debug.log за сессию: " + (", ".join(f"{k} x{v}" for k, v in tags.most_common(14)) or "пусто"))
     out += health_registry(t0)
-    p = os.path.join(LOGS, "chronicle.log")
-    if os.path.exists(p):
-        kinds = collections.Counter(l.split("\t")[2] for l in open(p, encoding="utf-8", errors="replace") if l.count("\t") >= 3)
-        out.append("хроника мира (типы событий): " + ", ".join(f"{k} {v}" for k, v in kinds.most_common(12)))
+    if os.path.exists(os.path.join(LOGS, "chronicle.log")):   # T-001 F: только строки этой сессии (лог без меток режется по смещению)
+        cl, cmode = session_lines("chronicle.log", t0)
+        kinds = collections.Counter(l.split("\t")[2] for l in cl if l.count("\t") >= 3)
+        out.append("хроника мира за сессию (типы событий" + (", ≈ весь файл" if cmode == "approx" else "") + "): "
+                   + (", ".join(f"{k} {v}" for k, v in kinds.most_common(12)) or "пусто"))
     lua = "\n".join(session_lines("KenshiLua.log", t0)[0])
     out.append(f"KenshiLua: реплик диалогового моста {lua.count('DialogueScriptBridge: Triggered')}, решений дипломатии {lua.count('[KMM_Diplo] decision')}, "
                f"ошибок {len(re.findall(r'(?i)error|attempt to|bad argument', lua))}")
@@ -92,6 +93,17 @@ MARKERS = [
     ("relicrace.log", "free containers", "руины: ящиков без хозяина у места (0 при owned>0 — разбор руин пуст)", r"free containers (\d+)"),
     ("debug.log", "KO hold:", "окно после нокаута: побеждённый не встаёт (связать/обыскать/добить)"),
     ("debug.log", "KO release:", "окно после нокаута: отпущен (asks= — частота override ядра)", r"asks=(\d+)"),
+    ("debug.log", "via=native (override", "T-001 A: окно нокаута держит хук canGetUpWakeUp плагина (native= — ответов хука за удержание; > 0 — держит)", r"native=(\d+)"),
+    ("debug.log", "via=timer", "T-001 A: окно нокаута держит запасной рычаг ядра knockoutForceTimer (хука нет)"),
+    ("debug.log", "; clock qpc", "T-001 D: KMM_Gov меряет таймером QPC плагина (не os.clock 1 мс)"),
+    ("debug.log", ", by data ", "T-001 E: бегство по run away ratio фракции (данные)"),
+    ("debug.log", ", by rule ", "T-001 E: бегство по правилу Lua flee_loss_share (у фракции нет значения)"),
+    ("debug.log", "state saved ", "T-001 G: дирижёр записал состояние частями (name= должно совпасть с папкой сейва)"),
+    ("debug.log", "loaded via index (", "T-001 G: дирижёр прочитал состояние из частей сейва"),
+    ("debug.log", "-> match", "T-001 G: имя сейва в момент записи совпало с загруженным"),
+    ("debug.log", "-> lag", "ВНИМАНИЕ: T-001 G: имя сейва в момент записи отстаёт (SaveManager.name) — смотреть строку name check"),
+    ("stock.log", "slow quantum", "T-001 H: квант склада дольше 8 мс — какой проход (scan/traders/sales)"),
+    ("debug.log", "native gate open", "элита: замок special squads открыт по богатству фракции (KMM_Elite)"),
     ("KenshiLua.log", "DUEL offer added", "поединок: лидерам-конкурентам добавлена реплика вызова"),
     ("KenshiLua.log", "DUEL start", "поединок: вызов принят, бой до нокаута"),
     ("KenshiLua.log", "DUEL end", "поединок: исход (победа/поражение/убийство/таймаут)"),

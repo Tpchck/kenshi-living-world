@@ -290,5 +290,25 @@ check(log_of(tmp).count("KO hold: b2 ") == 1, "S1: одна строка KO hold
 run("CLOCK = CLOCK + 130; KOS().seen = {}; BY.b2.O.down = false; TICK(); BY.b2.O.down = true; TICK()")
 check(get('HELD("b2")') == "true" and log_of(tmp).count("KO hold: b2 ") == 2, "S1: новый бой после 120 с — новое удержание")
 
+# 23.11: удержание отвечает плагин (canGetUpWakeUp на рабочем потоке не доходит до Lua): ko_hold(medical, окно) при взятии,
+#        ko_release при отпуске, в «KO release:» native=<ответов хука>, via=native; без плагина — запасной knockoutForceTimer (via=timer)
+NAT = '''NH = {}; NREL = 0; NASK = 0
+KMM_Native = { ko_hold = function(med, s) NH[med] = s; return true end,
+               ko_release = function(med) NREL = NREL + 1; if med then NH[med] = nil else NH = {} end; return true end,
+               ko_stats = function() return { hook = 1, calls = 0, asks = NASK, held = 0 } end }
+rawset(_G, "KMM_Native", KMM_Native)'''
+run, get, tmp = scenario(NAT + '''
+CHARS = { MK("b1", "bs"), MK("b2", "bs", { down = true, by = PC }) }''')
+run("NHN = 0; NHS = nil; for _, s in pairs(NH) do NHN = NHN + 1; NHS = s end")
+check(get('HELD("b2")') == "true" and get("NHN") == "1" and get("NHS") == "30", "плагин: ko_hold(medical, 30) при взятии (%s x%s)" % (get("NHS"), get("NHN")))
+check("via=native" in log_of(tmp), "плагин: в «KO hold:» via=native")
+run("NASK = 7; for i = 1, 40 do if not HELD('b2') then break end; TICK() end")
+lg = log_of(tmp)
+run("NHN = 0; for _ in pairs(NH) do NHN = NHN + 1 end")
+check(get('HELD("b2")') == "false" and get("NHN") == "0" and int(get("NREL")) >= 1, "плагин: отпуск снимает удержание в плагине")
+check("native=7 via=native" in lg and "asks=7" in lg, "плагин: в «KO release:» ответы хука (native=7, asks=7)")
+run, get, tmp = scenario('''CHARS = { MK("b1", "bs"), MK("b2", "bs", { down = true, by = PC }) }''', "PARAMS.ko_native = false")
+check(get('HELD("b2")') == "true" and "via=timer" in log_of(tmp), "ko_native=false: окно держится таймером ядра (via=timer)")
+
 print("\nFAIL: %d" % len(FAILS) if FAILS else "\nALL OK")
 sys.exit(1 if FAILS else 0)
