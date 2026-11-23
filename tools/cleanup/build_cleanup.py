@@ -2,6 +2,9 @@
 Читает: rules/cleanup.json, Ctx (kmm_build.Ctx — только чтение), зоны слоёв (zone_fix.layers). Пишет только build/KMM_Cleanup,
 build/cleanup_report.json и docs/generated/CLEANUP_PLAN.md.
 python -I -X utf8 tools/cleanup/build_cleanup.py [--write]   # без --write — только проверки и отчёт (мод не пишется)"""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import glob
 import json
@@ -10,7 +13,7 @@ import os
 import shutil
 import sys
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 for _p in ("", "build", "fast", "streams"):
     sys.path.insert(0, os.path.join(ROOT, "tools", _p))
 import kmod  # noqa: E402

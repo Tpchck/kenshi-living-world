@@ -1,11 +1,14 @@
 """Замер памяти Kenshi во время игре (разрешено 2026-11-12): раз в 60 с, только tasklist, почти без нагрузки.
 Ждёт запуска игры до 2 ч, пишет logs\\mem.csv (время, рабочий набор МБ), выходит через 2 мин после закрытия игры."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import os
 import re
 import subprocess
 import time
 
-OUT = r"C:\KenshiModMap\logs\mem.csv"
+OUT = (KMM_ROOT + r"\logs\mem.csv")
 WAIT_S = int(os.environ.get("KMM_MEMWATCH_WAIT", "7200"))   # сколько ждать запуска игры владельцем (с)
 
 

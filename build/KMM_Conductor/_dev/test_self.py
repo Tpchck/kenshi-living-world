@@ -1,13 +1,16 @@
 """Офлайн-тест KMM_Self (P2: B6 + B3) на заглушках, без дирижёра.
 B6: бой и «бесстрашие» оценивают гуманоиды отряда (вьючный зверь не решает и не считается); сдача — runAway.
 python -I -X utf8 build/KMM_Conductor/_dev/test_self.py -> OK / FAIL, код 1 при провале."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes
 import sys
 import tempfile
-sys.path.insert(0, r"C:\KenshiModMap\tools\test"); import log_sandbox; log_sandbox.install()  # noqa: E402,E702  KMM_Self пишет в debug.log при загрузке, до cfg -> песочница логов
+sys.path.insert(0, (KMM_ROOT + r"\tools\test")); import log_sandbox; log_sandbox.install()  # noqa: E402,E702  KMM_Self пишет в debug.log при загрузке, до cfg -> песочница логов
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-SELF = r"C:\KenshiModMap\build\KMM_Conductor\scripts\init\KMM_Self.lua"
+SELF = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init\KMM_Self.lua")
 FAILS = []
 
 

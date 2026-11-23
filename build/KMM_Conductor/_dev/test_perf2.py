@@ -3,6 +3,9 @@
 Варианты: BEFORE (резервные *_pre_perf2.lua.txt, без Gov), AFTER_GOV (новый код + Gov), AFTER_FALLBACK (новый код без Gov), AFTER_BROKEN_GOV (Gov.snapshot падает).
 Поведение сверяется: события/спавны/покупки/счётчики модуля должны совпасть с BEFORE во всех вариантах.
 python -I -X utf8 build/KMM_Conductor/_dev/test_perf2.py -> OK / FAIL, код 1 при провале."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes
 import importlib.util
 import os
@@ -11,7 +14,7 @@ import sys
 import tempfile
 import time
 
-ROOT = r"C:\KenshiModMap\build"
+ROOT = (KMM_ROOT + r"\build")
 GOV = ROOT + r"\KMM_Conductor\scripts\init\KMM_Gov.lua"
 FAILS = []
 N_NPC = 200
@@ -207,7 +210,7 @@ CAPI = 0; WALKS = 0; SHARED = 0; MODT = 0; SHAREDT = 0
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
 INIT = ROOT + r"\KMM_Conductor\scripts\init"
 DEV = ROOT + r"\KMM_Conductor\_dev"
-rt = open(r"C:\KenshiModMap\tools\test\test_runtime.py", encoding="utf-8").read()
+rt = open((KMM_ROOT + r"\tools\test\test_runtime.py"), encoding="utf-8").read()
 STUBS_SRC = re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1)
 
 

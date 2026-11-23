@@ -3,6 +3,7 @@
 -- Здесь: STORY (акты мира), безотказность (guarded, debug.log), такт on_tick, удар on_hit, PERSIST (PST).
 -- Код части выполняется не при загрузке файла, а в KC._BOOT() в порядке KC._PARTS (как шёл бы единый файл),
 -- когда загружены все части — порядок загрузки файлов KenshiLua не важен.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local KC = rawget(_G, "KMM_C_INT")   -- общее пространство имён частей дирижёра (бывшие локали главного чанка: KC.<имя>)
 if type(KC) ~= "table" then KC = { _SEG = {} }; _G.KMM_C_INT = KC end
 if KC._booted then KC._SEG, KC._booted = {}, false end   -- повторная загрузка скриптов: собрать части заново
@@ -326,7 +327,7 @@ function KC.advance(day, staged)
 end
 
 ---------------------------------------------------------------------------------------------- debug.log
-KC.DEBUG_LOG = "C:/KenshiModMap/logs/debug.log"
+KC.DEBUG_LOG = KMM_ROOT("C:/KenshiModMap/logs/debug.log")
 function KC.dlog(msg)
   local line = string.format("%s day=%.3f %s", os.date("%Y-%m-%d %H:%M:%S"), KC.DAY or -1, tostring(msg))
   KC.append_file(KC.DEBUG_LOG, line)
@@ -366,7 +367,7 @@ KC.GL.chain_owner = function(ch, fid, prefer, radius)
 end
 KC.DISABLED = {}
 function KC.guard_log(msg)
-  KC.append_file((KC.P and KC.P.guard and KC.P.guard.debug_log) or "C:/KenshiModMap/logs/debug.log", os.date("%Y-%m-%d %H:%M:%S") .. " [KMM_Conductor] " .. msg)
+  KC.append_file((KC.P and KC.P.guard and KC.P.guard.debug_log) or KMM_ROOT("C:/KenshiModMap/logs/debug.log"), os.date("%Y-%m-%d %H:%M:%S") .. " [KMM_Conductor] " .. msg)
   KC.log(msg)
 end
 -- HEALTH (2026-11-15): отказ -> пауза реестра KMM_Gov (KMM_Conductor.<nm>) и повтор; KC.DISABLED[nm] = true на время паузы
@@ -452,7 +453,7 @@ end
 -- PERSIST (2026-11-13): в игровой сессии 21:00:40 загрузка сейва дала «no v1 state», хотя ключ в quick.save есть
 -- (600 КБ, офлайн loadstring читает его без ошибок). Поэтому: (1) три способа чтения sdata + диагностика в лог;
 -- (2) запасная копия в файле по имени сейва (SaveManager) — читается, если из сейва достать не удалось.
-KC.PST = { DIR = "C:/KenshiModMap/state/" }   -- (local объявлен перед on_tick) одна локаль: в главном чанке предел 200 локалей Lua 5.1
+KC.PST = { DIR = KMM_ROOT("C:/KenshiModMap/state/") }   -- (local объявлен перед on_tick) одна локаль: в главном чанке предел 200 локалей Lua 5.1
 function KC.PST.save_ids()
   local ids = {}
   pcall(function()

@@ -7,6 +7,9 @@
 - «разорённый караван» (клон торгового отряда без лавки) — Lua убивает его сразу после спавна: тела и вьючные на дороге.
 Клоны не наследуют «world state» образца: отряды-следы спавнит Lua по модели дирижёра, условие ванильного мира (жив ли NPC) к ним не относится.
 Экзотика (WH/реликт) — только у своих WH-фракций (бюджет 2 %). Карта шаблонов для Lua → build/KMM_Conductor/traces.json."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import json
 import os
@@ -16,7 +19,7 @@ import zlib
 
 from kmod import Ref
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 TIERS = ["T0", "T1", "T2", "T3"]
 
 

@@ -9,6 +9,9 @@ python -I -X utf8 tools/build/lua_lint.py [корень=C:/KenshiModMap/build]  
   data_string — нет обращения к data_string (такого поля нет; сейв — gameData.sdata).
 Верхний уровень = вне тела любой function (блоки if/do на верхнем уровне — тоже верхний уровень).
 Комментарии и строки в проверке токенов не участвуют."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes
 import glob
 import os
@@ -16,7 +19,7 @@ import re
 import sys
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-ROOT = sys.argv[1] if len(sys.argv) > 1 else r"C:\KenshiModMap\build"
+ROOT = sys.argv[1] if len(sys.argv) > 1 else (KMM_ROOT + r"\build")
 ALLOWED_TOP_EVENTS = (
     "GameWorld::charsUpdate",
     "PlayerInterface::serialise",

@@ -12,6 +12,9 @@ runs synergy.apply on a KMM_Fix stream with a scratch copy of rules/synergy_sids
   aims at characters, uses its own faction's squads, is gated by a "player enemy" state of that faction, is listed by it and
   is started only by a monologue of that faction ("trigger campaign"), never at random.
 python -I -X utf8 tools/streams/test_synergy.py  -> OK, exit code 1 on failure."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import copy
 import json
 import os
@@ -19,14 +22,14 @@ import shutil
 import sys
 import tempfile
 
-sys.path[:0] = [r"C:\KenshiModMap\tools", r"C:\KenshiModMap\tools\build", r"C:\KenshiModMap\tools\streams"]
+sys.path[:0] = [(KMM_ROOT + r"\tools"), (KMM_ROOT + r"\tools\build"), (KMM_ROOT + r"\tools\streams")]
 import kmm_build  # noqa: E402
 import fcsdef  # noqa: E402
 import kmod  # noqa: E402
 import synergy  # noqa: E402
 import fix  # noqa: E402
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 FAILS = []
 
 

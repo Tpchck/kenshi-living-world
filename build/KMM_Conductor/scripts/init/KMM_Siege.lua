@@ -11,6 +11,7 @@
 --   только рядом с игроком), привязка к новому CampaignInstance в warMgr.activeCampaigns осаждающего (uniqueID, enemy = защитник),
 --   исход из currentPhase (Phase: VICTORY 3 -> город пал, RETREATING 2 -> осада снята, ASSAULT_2_HAPPY 4 -> откуп; исчезла -> по последней фазе).
 --   Пока кампания жива, своих отрядов Traces не ставим (на поле силы движка). Кампания недоступна -> прежний бросок силы (маркер "fallback roll").
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local M = rawget(_G, "KMM_Siege") or {}
 _G.KMM_Siege = M
 M.cfg = M.cfg or {
@@ -20,8 +21,8 @@ M.cfg = M.cfg or {
   food_drain = 0.05, med_drain = 0.03, weapons_drain = 0.02,   -- доля нормы склада в сутки
   defender_mult = 1.2, hunger_bonus = 0.5, storm_ratio = 1.0,  -- штурм удаётся, если сила осады >= storm_ratio * сила защиты
   vis_radius = 70000, atk_squads = 2, def_squads = 1, squad_size = 5, storm_squads = 3,
-  progress_every = 2, native_alarm = true, alarm_pulse = 30, sdir = "C:/KenshiModMap/state/",
-  log = "C:/KenshiModMap/logs/siege.log",
+  progress_every = 2, native_alarm = true, alarm_pulse = 30, sdir = KMM_ROOT("C:/KenshiModMap/state/"),
+  log = KMM_ROOT("C:/KenshiModMap/logs/siege.log"),
   native = true,     -- осада через родную кампанию; false = только своя модель (бросок)
   camp_tries = 3,    -- попыток запуска на осаду (по дням, когда игрок рядом с городом)
   camp_radius = nil, -- «игрок рядом» для запуска; nil = load_radius дирижёра (params.campaign)

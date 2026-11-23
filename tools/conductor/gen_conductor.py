@@ -8,6 +8,9 @@ T-002: мир (factions/towns/town_info/sites/...) — отслеживаемы�
 поэтому перезапуск меняет мир кампании (23.11: +59 мест, +79 владений после Reactive World) — запускать сознательно, не из сборки.
 python -I -X utf8 tools/conductor/gen_conductor.py [--prune-params]   (--prune-params: только убрать DEAD_PARAMS из params)
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import glob
 import json
@@ -15,7 +18,7 @@ import math
 import os
 import sys
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "fast"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
@@ -115,7 +118,7 @@ DEFAULT_PARAMS = {
                     "use_on_screen": True, "use_line_of_sight": True, "los_max_distance": 4000,
                     "relations_enabled": True,
                     "dispatch_enabled": True, "dispatch_max_per_day": 1, "dispatch_squad_size": 6},
-    "chronicle_path": "C:/KenshiModMap/logs/chronicle.log",
+    "chronicle_path": (KMM_ROOT + "/logs/chronicle.log"),
     # --- шаг 1 офлайн-билда (2026-11-12) ---
     "seed": {"_doc": "семя мира: случайное лорное стартовое состояние каждой новой игры (WORLD_FLOW §1)",
              "strength_jitter": 0.25, "wealth_jitter": 0.3, "rel_jitter": 12, "rel_lock": 50, "ambition_shuffle": 0.15,
@@ -158,7 +161,7 @@ DEFAULT_PARAMS = {
                        "patrol": {"raid": 1.2, "recruit": 1.4, "alliance": 1.2}, "scavenge": {"expedition": 3.0, "raid_surplus": 1.2}, "hunt": {"raid": 1.8, "capture": 1.4},
                        "spread": {"raid": 1.6, "capture": 1.5, "waylay": 1.3}, "survive": {"hide": 1.8, "recruit": 1.4, "alliance": 1.4}, "revenge": {"raid": 1.8, "waylay": 1.5, "capture": 1.3}}},
     "guard": {"_doc": "безотказность: каждая рантайм-функция в pcall, при первой ошибке отключается до конца сессии",
-              "debug_log": "C:/KenshiModMap/logs/debug.log"},
+              "debug_log": (KMM_ROOT + "/logs/debug.log")},
 }
 
 # лорные осколки (LORE_MAP): родитель → кандидаты; плюс общий пул варлордов и остатков разбитых армий

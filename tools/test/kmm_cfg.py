@@ -5,12 +5,15 @@ python -I -X utf8 tools/test/kmm_cfg.py without KMM_Relics,KMM_Economy   # бе�
 python -I -X utf8 tools/test/kmm_cfg.py only KMM_Core,KMM_Conductor      # из KMM_* только указанные
 python -I -X utf8 tools/test/kmm_cfg.py restore                  # вернуть backup/mods.cfg.pre_test1
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import subprocess
 import sys
 
 CFG = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data\mods.cfg"
-FULL = r"C:\KenshiModMap\backup\mods.cfg.test2"
-PRE = r"C:\KenshiModMap\backup\mods.cfg.pre_test1"
+FULL = (KMM_ROOT + r"\backup\mods.cfg.test2")
+PRE = (KMM_ROOT + r"\backup\mods.cfg.pre_test1")
 
 if "kenshi_x64.exe" in subprocess.run(["tasklist"], capture_output=True, text=True).stdout.lower():
     sys.exit("Kenshi запущен — закройте игру")

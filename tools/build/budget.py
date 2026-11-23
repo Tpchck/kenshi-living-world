@@ -4,11 +4,14 @@ spawn_share(ctx)   — доля NPC WH-фракций в спавнах биом
 item_share(...)    — доля вещей «Империум / Хаос / ксенос / реликт T3» в выдачах гардероба и у торговцев
 Генератор (kmm_build.py) вызывает check() после сборки: превышение → ошибка, факт — в отчёт.
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import json
 import os
 import re
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 RULES = json.load(open(os.path.join(ROOT, "rules", "budget.json"), encoding="utf-8"))
 WH_MODS = set(RULES["wh_mods"])
 

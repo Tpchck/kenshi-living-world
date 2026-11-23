@@ -14,6 +14,9 @@ rules/vram.json:
               ужимаются до max_side, включая сжатые 2048 из последнего аудита (их дописывает этот же запуск).
 Каждая DDS-копия с полной цепочкой мипов (Pillow кодирует уровень, заголовок собирается здесь).
 python -I -X utf8 tools/vram/shrink.py [--select]  -> build/KMM_Vram/textures/*, build/KMM_Vram/KMM_Vram.mod, отчёт"""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import io
 import json
 import os
@@ -26,7 +29,7 @@ from PIL import Image
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import kmod  # noqa: E402
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 RULES = os.path.join(ROOT, "rules", "vram.json")
 AUDIT = os.path.join(ROOT, "logs", "vram_audit.json")
 OUT = os.path.join(ROOT, "build", "KMM_Vram")

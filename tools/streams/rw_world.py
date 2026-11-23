@@ -18,6 +18,9 @@ RW wins only in its intended edits (values that differ from vanilla). What this 
      build/KMM_Fix/leveldata/leveldata.level (written after zone_fix, which clears that folder).
 RW is a late world mod (rules/late_world.json): streams do not see it, so KMM sids keep their meaning; this step reads it
 from ctx.late. Off: rules/excluded_mods.json "Reactive World.mod" (the patches go with it) - then this step does nothing."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import os
 
@@ -26,7 +29,7 @@ from kmod import Ref
 
 RW = "Reactive World.mod"
 VANILLA = ("gamedata.base", "Newwworld.mod", "Dialogue.mod", "rebirth.mod")
-LEVEL_OUT = os.path.join(r"C:\KenshiModMap", "build", "KMM_Fix", "leveldata", "leveldata.level")
+LEVEL_OUT = os.path.join(KMM_ROOT, "build", "KMM_Fix", "leveldata", "leveldata.level")
 W = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
 
 

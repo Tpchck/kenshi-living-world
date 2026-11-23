@@ -1,6 +1,9 @@
 """Поток D RELICS: WH-фракции и отряды в мире — остатки Империума (фракция + патрули в опасных зонах), варбанда орков.
 Тиры снаряжения, клоны-тиры и T0-предметы перенесены в WARDROBE (DECISIONS 2026-11-11): снаряжение персонажам выдаёт он.
 Владение: BIOME_GROUP, военные/WH SQUAD_TEMPLATE, WEAPON/ARMOUR/CROSSBOW/WEAPON_MANUFACTURER (поля самих предметов)."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 from kmod import F32, Ref
 
 
@@ -49,7 +52,7 @@ def build(ctx, s, rules):
     AR = rules.get("arms") or {}
     if AR.get("enabled"):
         import sys as _sys2
-        _sys2.path.insert(0, "C:/KenshiModMap/tools")
+        _sys2.path.insert(0, (KMM_ROOT + "/tools"))
         import arms_audit as _aa
         P = _aa.plan(ctx, AR)
         # item_scale (владелец 2026-11-13: «Корону Императора в 2 раза ослабить»): поверх ARMS эффект вещи × scale —
@@ -89,7 +92,7 @@ def build(ctx, s, rules):
             s.report["arms_relic_uplift" if v_["info"]["relic"] else "arms_outlier_clamped"] += 1
         # носители силовой брони и реликтов: бродячие отряды только в опасных краевых биомах (lore_hard power_armor + реликтовые фракции дирижёра)
         import json as _j2
-        _w = _j2.load(open("C:/KenshiModMap/rules/streams/wardrobe.json", encoding="utf-8"))
+        _w = _j2.load(open((KMM_ROOT + "/rules/streams/wardrobe.json"), encoding="utf-8"))
         _c = __import__("conductor_data").load()
         rnames = set(_w["context"]["lore_hard"]["power_armor"]["factions"]) | {f_["name"] for f_ in _c["factions"].values() if f_.get("relic")} | set(AR["relic_faction_extra"])
         rf = {f_.sid for f_ in ctx.all("FACTION") if f_.name in rnames} | {fac.sid}
@@ -176,10 +179,10 @@ def build(ctx, s, rules):
         import statistics as _st
         import json as _js
         import sys as _sys
-        _sys.path.insert(0, r"C:\KenshiModMap\tools")
+        _sys.path.insert(0, (KMM_ROOT + r"\tools"))
         import balance_lib as _bl
         import kmod as _km
-        wr = _js.load(open(r"C:\KenshiModMap\rules\streams\behavior.json", encoding="utf-8"))["world_relations"]
+        wr = _js.load(open((KMM_ROOT + r"\rules\streams\behavior.json"), encoding="utf-8"))["world_relations"]
         vmods = set(FB["vanilla_mods"])
         Mv = {}
         for _n, _m, _ in ctx.layers:
@@ -292,7 +295,7 @@ def build(ctx, s, rules):
                       dict(shares=shares, fc=fc_f, uc=uc_f, Mv=Mv, tol=tol, floor=floor) if FB.get("enabled") else None,
                       FB.get("vanilla_mods", []))
     import sys
-    sys.path.insert(0, r"C:\KenshiModMap\tools\build")
+    sys.path.insert(0, (KMM_ROOT + r"\tools\build"))
     import budget
     target = budget.RULES["share_max"] * 0.92
     whf = budget.wh_factions(ctx) | {fac.sid}
@@ -548,13 +551,13 @@ def _rival_danger(ctx, s, RD, relic_biomes, fb_ref, fb, vanilla_mods):
     биома умножаются на общее целое Q <= max_upscale (относительные шансы прочих записей не меняются)."""
     import json as _j
     import sys as _sys
-    _sys.path.insert(0, r"C:\KenshiModMap\tools\build")
+    _sys.path.insert(0, (KMM_ROOT + r"\tools\build"))
     import budget
     import _shared
     import kmod as _km
     MAXI, cat = 2147483647, "homeless spawns"
     M = ctx.M
-    RV = _j.load(open(r"C:\KenshiModMap\rules\streams\fix.json", encoding="utf-8"))["rivals"]
+    RV = _j.load(open((KMM_ROOT + r"\rules\streams\fix.json"), encoding="utf-8"))["rivals"]
     tier = {}
     for sid in list(RV["prospectors"]) + list(RV["wanderers"]):
         sq = M.get(sid)

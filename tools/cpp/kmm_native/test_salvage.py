@@ -2,9 +2,12 @@
 python -I -X utf8 tools/cpp/kmm_native/test_salvage.py -> OK, exit 1 on failure.
 Checks: same parse rules as salvage.cpp (sections, clamps), every sid is a vanilla ITEM in data/items_audit.json,
 expected value per order stays under the cap, race rule order (first substring match wins) for the races in data/registry.json."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import json, sys
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 CAP = {"robot": 1500, "animal": 1500}          # cats per order, ~ one small vanilla carcass / robot death drop
 CAP_RACE = 3500                                 # leviathan-size rules
 TASKS = {"KILL_CAGE_OCCUPANT", "MELEE_ATTACK_ANIMAL", "MELEE_ATTACK", "FOCUSED_MELEE_ATTACK", "UNPROVOKED_FOCUSED_MELEE_ATTACK"}

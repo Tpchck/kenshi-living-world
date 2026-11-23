@@ -15,6 +15,7 @@
 -- и этот файл (конфиг, экспорт KMM_Conductor.*, регистрация событий). Бывшие top-level local — поля KC.<имя> общей
 -- таблицы _G.KMM_C_INT (внутреннее, не API: внешним модулям — только KMM_Conductor.*). Новый общий символ: KC.<имя> = ...
 -- в любой части. Каждая часть — функция KC._SEG.<имя>; KC._BOOT() выполняет их по KC._PARTS, когда загружены все файлы.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 
 local KC = rawget(_G, "KMM_C_INT")   -- общее пространство имён частей дирижёра (бывшие локали главного чанка: KC.<имя>)
 if type(KC) ~= "table" then KC = { _SEG = {} }; _G.KMM_C_INT = KC end
@@ -31,7 +32,7 @@ KC._SEG.Main = function()
 local guarded = KC.guarded   -- безотказность (часть Runtime); обработчики Events.on - guarded(...) (правило lua_lint)
 ---------------------------------------------------------------------------------------------- регистрация
 KC.ROOT = KC.mod_root()
-KC.CFG = KC.load_json("conductor.json", "C:/KenshiModMap/build/KMM_Conductor/conductor.json")
+KC.CFG = KC.load_json("conductor.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/conductor.json"))
 if KC.CFG and KC.CFG.params then
   KC.P = KC.CFG.params
   KC.P.contra = KC.P.contra or {   -- ЗАКОННОСТЬ товаров по фракциям (CONTRA): pat — Lua-паттерн по "fid имя"; <cat> = false (незаконно) | множитель спроса
@@ -42,7 +43,7 @@ if KC.CFG and KC.CFG.params then
   }
   KC.P.campaign = KC.P.campaign or {   -- NATIVE_MAP п.2/п.5: родные кампании движка и флаги RelationData (консервативно; enabled=false выключает)
     enabled = true, p_raid = 0.15, p_capture = 0.25, q_reinforce = 0.4, ally_rel = 30, fac_cooldown = 30, world_max = 3, world_days = 10, max_forces = 30,
-    load_radius = 15000, min_time = 0, max_time = 0, relflags = true, war_rel = -60, war_days = 60, sdir = "C:/KenshiModMap/state/",
+    load_radius = 15000, min_time = 0, max_time = 0, relflags = true, war_rel = -60, war_days = 60, sdir = KMM_ROOT("C:/KenshiModMap/state/"),
   }
   KC.P.links2 = KC.P.links2 or {   -- LINKS2: связки механик (подробности и числа - rules\conductor.json, params.links2)
     enabled = true,
@@ -68,7 +69,7 @@ if KC.CFG and KC.CFG.params then
     joint_cost = 0.4, joint_trust = 4, joint_loot = 0.25,            -- совместные рейды союзников
     base_def_gain = 6, base_def_cap = 40, base_repel_rel = 3, base_plunder = 0.1, base_plunder_cap = 20, base_unattended_rel = 2,
   }
-  KC.TIERS = KC.load_json("wardrobe_tiers.json", "C:/KenshiModMap/data/wardrobe_tiers.json")
+  KC.TIERS = KC.load_json("wardrobe_tiers.json", KMM_ROOT("C:/KenshiModMap/data/wardrobe_tiers.json"))
   KC.pairs_index()
   Events.on("GameWorld::charsUpdate", guarded("tick", function(...) if _G.KMM_Gov then return KMM_Gov.run("conductor", KC.on_tick, ...) else return KC.on_tick(...) end end))
   Events.on("PlayerInterface::serialise", guarded("save", KC.PST.on_serialise))

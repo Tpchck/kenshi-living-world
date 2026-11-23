@@ -1,5 +1,8 @@
 """Аудит предметов итоговой цепочки кроме брони/оружия (ITEM, MAP_ITEM, CONTAINER) -> data/items_audit.json. Только чтение.
 python -I -X utf8 tools\\items_audit.py   (Ctx грузится ~минуты). Поля: группы, цены, мёртвые, дубли, выбросы, проверка ассетов (как audit_classes A)."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import glob
 import json
@@ -7,14 +10,14 @@ import os
 import statistics
 import sys
 
-sys.path[:0] = [r"C:\KenshiModMap\tools", r"C:\KenshiModMap\tools\build", r"C:\KenshiModMap\tools\streams", r"C:\KenshiModMap\tools\fast"]
+sys.path[:0] = [(KMM_ROOT + r"\tools"), (KMM_ROOT + r"\tools\build"), (KMM_ROOT + r"\tools\streams"), (KMM_ROOT + r"\tools\fast")]
 import kmm_build  # noqa: E402
 import _items  # noqa: E402
 
 G = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 W = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
 ASSET_EXT = (".mesh", ".dds", ".png", ".tga", ".jpg")
-OUT = r"C:\KenshiModMap\data\items_audit.json"
+OUT = (KMM_ROOT + r"\data\items_audit.json")
 
 
 def asset_names():

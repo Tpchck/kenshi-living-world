@@ -8,14 +8,17 @@ with no base). Starts, as fcs.def describes them:
   chain         "victory trigger" / "loss trigger" of another campaign that is started itself (a vanilla one counts as started).
 Only our mods can point at our campaigns (their sids are ours), so only they are read.
 python -I -X utf8 tools/build/campaign_starts.py  -> exit 1 and the list of campaigns without a start."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import glob
 import os
 import sys
 
-sys.path.insert(0, r"C:\KenshiModMap\tools")
+sys.path.insert(0, (KMM_ROOT + r"\tools"))
 import kmod  # noqa: E402
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 
 
 def live(refs):

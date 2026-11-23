@@ -1,6 +1,9 @@
 """Слитый контекст: ваниль → основа (713) → WH."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import json, os, pickle, sys, time
-sys.path.insert(0, r"C:\KenshiModMap\tools")
+sys.path.insert(0, (KMM_ROOT + r"\tools"))
 import kmod
 OUT = os.path.join(os.path.dirname(__file__), "out")
 DATA = "C:/Program Files (x86)/Steam/steamapps/common/Kenshi/data/"

@@ -11,12 +11,15 @@ KMM_Native.ws_set(sid, want) для каждого world state из O.world_stat
 
 python -I -X utf8 tools/cpp/ws_town_map.py [--out путь]
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import json
 import os
 import sys
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "fast"))
 import kmod  # noqa: E402

@@ -10,8 +10,9 @@
 -- которого в инвентаре и надета реальная реликтовая вещь (createItem+addItem+equipItem, как в Conductor try_gear); убил - забрал.
 -- Лимиты: <=1 чемпион на фракцию, <=4 в мире, <=2 экспедиции одновременно, кулдауны. Состояние: S.ext.relicrace (мелкое, лениво).
 -- Всё под pcall; ошибка -> модуль самоотключается до перезапуска (logs/relicrace.log). Lua 5.1.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local M = {}
-local LOG = "C:/KenshiModMap/logs/relicrace.log"
+local LOG = KMM_ROOT("C:/KenshiModMap/logs/relicrace.log")
 local P = {
   check_s = 15, start_s = 45,
   first_gap = { 4, 12 }, gap = { 14, 28 },            -- дней до первой / между экспедициями (глобально)
@@ -24,7 +25,7 @@ local P = {
   loot = true, loot_s = 30, ruin_near = 8000, ruin_r = 2500, ruin_max_obj = 80, ruin_max_bld = 12,
   live_take = 3, live_cd = 0.5, dig_take = 6, site_cap = 12, ruin_win = 30, dug_ttl = 40, session_max = 40, stash_max = 8, loot_give_max = 12,
   fp_box = 12, fp_sid = 8,   -- отпечаток исходного лута: ящиков на руины, sid на ящик (R.fp)
-  sdir = "C:/KenshiModMap/state/",
+  sdir = KMM_ROOT("C:/KenshiModMap/state/"),
 }
 M.P = P
 M.off = false
@@ -84,7 +85,7 @@ local function dist(ax, az, bx, bz) return math.sqrt((ax - bx) ^ 2 + (az - bz) ^
 
 local function data(c)
   if D == nil then
-    D = c.read_json("relicrace.json", "C:/KenshiModMap/build/KMM_Conductor/relicrace.json") or false
+    D = c.read_json("relicrace.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/relicrace.json")) or false
     if D and not (D.sites and D.relics and #D.sites > 0 and #D.relics > 0) then D = false end
     if not D then log("relicrace.json missing/empty - module idle") end
   end
@@ -339,7 +340,7 @@ end
 
 local function rivals(c)
   if RV == nil then
-    RV = c.read_json("rivals.json", "C:/KenshiModMap/build/KMM_Conductor/rivals.json") or false
+    RV = c.read_json("rivals.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/rivals.json")) or false
     if RV and type(RV.prospectors) ~= "table" then RV = false end
     if not RV then log("rivals.json missing - live ruin looting by Q1 prospectors off (expeditions still loot)") end
   end

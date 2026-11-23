@@ -1,10 +1,13 @@
 """Offline test KMM_RecruitRace (V1): выбор бар-рекрута, намёки, перенос к rival-фракции (setFaction + постоянный отряд + пакет),
 отмена наймом игрока (хук и запасной путь), лимит недели, провал пробы -> самоотключение, крэш-сторож, промахи, сироты, смена мира.
 Стабы — свои (без дирижёра). python -I -X utf8 build/KMM_Conductor/_dev/test_recruit_race.py -> OK."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes, os, sys, tempfile
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-MOD = r"C:\KenshiModMap\build\KMM_Conductor\scripts\init\KMM_RecruitRace.lua"
+MOD = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init\KMM_RecruitRace.lua")
 TMP = tempfile.mkdtemp(prefix="kmm_rrace_").replace("\\", "/") + "/"
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p

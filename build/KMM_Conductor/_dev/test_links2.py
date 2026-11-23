@@ -4,6 +4,9 @@ contraband_caught -> Holy Nation и цели рейда, бог Хаоса по 
 профиль орков (правила), кампания за руду (заглушка FactionWarMgr), API stock_spend/town_mood/towns().lv.
 Часть B (KMM_Elite): полки брони и металла, трата полки при спавне. Часть C (KMM_Town) снята с модулем в волне 1 (18.11).
 python -I -X utf8 build/KMM_Conductor/_dev/test_links2.py -> OK, код 1 при провале."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes
 import json
 import re
@@ -11,7 +14,7 @@ import sys
 import tempfile
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-B = r"C:\KenshiModMap\build\KMM_Conductor\scripts\init"
+B = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init")
 MODEL = "C:/KenshiModMap/build/KMM_Stock/scripts/kmm_stock_model.lua"
 TRACES = "C:/KenshiModMap/build/KMM_Conductor/traces.json"
 TMP = tempfile.mkdtemp(prefix="kmm_links2_").replace("\\", "/")
@@ -40,7 +43,7 @@ def run(st, code, name="chunk"):
 
 # ============================================================ A. дирижёр
 st = new_state()
-rt = open(r"C:\KenshiModMap\tools\test\test_runtime.py", encoding="utf-8").read()
+rt = open((KMM_ROOT + r"\tools\test\test_runtime.py"), encoding="utf-8").read()
 stubs = re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1).replace("TMPDIR", TMP)
 run(st, stubs, "stubs")
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(st, open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
@@ -340,7 +343,7 @@ for x in res[1:]:
         FAILED.append(x)
 
 # ============================================================ B. KMM_Elite
-src = open(r"C:\KenshiModMap\build\KMM_Elite\_dev\test_elite.py", encoding="utf-8").read()
+src = open((KMM_ROOT + r"\build\KMM_Elite\_dev\test_elite.py"), encoding="utf-8").read()
 ESTUBS = re.search(r'STUBS = r"""(.*?)"""', src, re.S).group(1)
 EL = "C:/KenshiModMap/build/KMM_Elite/scripts/init/kmm_elite.lua"
 ESC = "C:/KenshiModMap/build/KMM_Elite/scripts"

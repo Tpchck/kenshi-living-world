@@ -7,6 +7,7 @@
 -- (isDead / isDown через pcall), рождение соперника (запись разыскиваемого с полем pg), преследование, реплики, события.
 -- Состояние: S.ext.nemesis + поле pg у записи разыскиваемого (сейв дирижёра). Лог: C:/KenshiModMap/logs/nemesis.log.
 -- Всё под pcall; ошибка -> модуль выключается до перезапуска. Kenshi Lua 5.1; всё — поля таблицы N (лимит локалей).
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local TAG = "[KMM_Nemesis] "
 local N = { off = false, cand = {}, last = -1000, nlog = 0, said = {} }
 
@@ -410,7 +411,7 @@ N.SYL_B = { "rek", "dan", "sh", "ro", "mok", "zel", "ga", "th", "vin", "lo" }
 function N.log(msg)
   if N.nlog >= N.DEF.log_max then return end
   N.nlog = N.nlog + 1
-  local ok, f = pcall(io.open, "C:/KenshiModMap/logs/nemesis.log", "a")
+  local ok, f = pcall(io.open, KMM_ROOT("C:/KenshiModMap/logs/nemesis.log"), "a")
   if ok and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " ", tostring(msg), "\n"); f:close() end
   pcall(function() if KenshiLua and KenshiLua.log then KenshiLua.log(TAG .. tostring(msg)) end end)
 end

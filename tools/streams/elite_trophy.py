@@ -15,12 +15,15 @@ Save: a trader already in the save keeps the stock it rolled; the new list appli
 
 python -I -X utf8 tools\streams\elite_trophy.py      dry run on the current build (reads build/KMM_*.mod, writes nothing)
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import json
 import os
 import sys
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 RULES = os.path.join(ROOT, "rules", "elite_trophy.json")
 DROPS = os.path.join(ROOT, "build", "elite_trophy_drops.json")
 REG = os.path.join(ROOT, "rules", "elite_trophy_sids.json")   # source list sid -> sid of its shop copy, kept forever

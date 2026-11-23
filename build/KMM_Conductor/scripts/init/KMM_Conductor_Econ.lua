@@ -4,6 +4,7 @@
 -- реакции на события, LINKS2 (связки механик), выбор и исполнение действий фракций (choose_action/act).
 -- Код части выполняется не при загрузке файла, а в KC._BOOT() в порядке KC._PARTS (как шёл бы единый файл),
 -- когда загружены все части — порядок загрузки файлов KenshiLua не важен.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local KC = rawget(_G, "KMM_C_INT")   -- общее пространство имён частей дирижёра (бывшие локали главного чанка: KC.<имя>)
 if type(KC) ~= "table" then KC = { _SEG = {} }; _G.KMM_C_INT = KC end
 if KC._booted then KC._SEG, KC._booted = {}, false end   -- повторная загрузка скриптов: собрать части заново
@@ -1037,7 +1038,7 @@ local TR_SQUADS   -- множество отрядов Chaos Demons из traces.
 local function chaos_squads()
   if TR_SQUADS == nil then
     TR_SQUADS = false
-    local tj = KC.load_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json")
+    local tj = KC.load_json("traces.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/traces.json"))
     if tj and tj.daemons and type(tj.daemons.squads) == "table" then
       TR_SQUADS = {}
       for _, sq in ipairs(tj.daemons.squads) do TR_SQUADS[sq] = true end

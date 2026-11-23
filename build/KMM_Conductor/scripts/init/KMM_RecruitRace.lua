@@ -19,6 +19,7 @@
 -- X2 (пакет 6, блок «X2» ниже): merc hired / contract FAIL / merc contract ended / merc watch dropped; slave rumor, slave scan;
 --   lever <merc|slave> disabled. Шина: recruit_merc_hired/_left, recruit_slave_eyed.
 --   Всё под pcall; ошибка -> модуль выключается до перезапуска. Lua 5.1, всё полями M.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local M = { off = false, rt = {}, S = nil, PROBE = {}, tname = {}, stats = { races = 0, kept = 0, lapsed = 0, taken = 0, fail = 0, errors = 0 } }
 M.P = {
   tick_s = 4, start_s = 30, pick_s = 20, house_s = 60,
@@ -36,8 +37,8 @@ M.P = {
   tpl = "2206-gamedata.base", -- «Drifter solo» (SQUAD_TEMPLATE)
   pkg = "2675-gamedata.base", -- «Wandering from town to town» (AI_PACKAGE)
   persist_max = 6, lost_miss = 3, orph_days = 30, scan = 1500,
-  sdir = "C:/KenshiModMap/state/",
-  log = "C:/KenshiModMap/logs/recruitrace.log",
+  sdir = KMM_ROOT("C:/KenshiModMap/state/"),
+  log = KMM_ROOT("C:/KenshiModMap/logs/recruitrace.log"),
 }
 M.SAY_START = {
   "Drifters bought my drinks tonight. Hire me soon, or I walk with them.",

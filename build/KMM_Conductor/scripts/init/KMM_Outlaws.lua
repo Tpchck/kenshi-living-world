@@ -13,6 +13,7 @@
 -- Состояние: S.ext.outlaws (сейв дирижёра, ленивое создание, ~4 КБ). Данные: build/KMM_Conductor/outlaws.json (tools/conductor/gen_outlaws.py).
 -- Всё под pcall; ошибка -> модуль выключается до перезапуска; нативный вызов награды — под крэш-сторожем state/probe_bounty_add.*.
 -- Лог: C:/KenshiModMap/logs/outlaws.log. Kenshi Lua 5.1; всё — поля таблицы M (лимит локалей).
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local TAG = "[KMM_Outlaws] "
 local M = { off = false, live = {}, last = -1000, pend = nil, nlog = 0, DAY_EMITS = 0, PROBE = {}, adopt_t = {} }
 
@@ -36,7 +37,7 @@ M.DEF = {
   manhunt_heat = 2.5,      -- поборов в одном городе (с затуханием 15 %/день) до облавы закона
   manhunt_days = 5, manhunt_mult = 2.5,   -- облава: столько дней правосудие в регионе сильнее
   local_r = 45000, local_min = 2, local_p = 0.7,   -- PACE: держать 2 разыскиваемых в родных регионах рядом с игроком (новые имена — «местные»)         -- T2+ в день: нанялся во фракцию региона (уходит в KMM_Fates героем)
-  sdir = "C:/KenshiModMap/state/",
+  sdir = KMM_ROOT("C:/KenshiModMap/state/"),
   log_max = 400,
   -- Q2: дела банды (шина KMM_Deeds) против фракций с законом -> ванильная награда главаря растёт сама
   deed_bounty = true, deed_r = 30000, deed_day = 2, deed_cap = 70000,
@@ -97,7 +98,7 @@ M.CRIME = { racket = "extortion", raid = "caravan robbery", murder = "murder" }
 function M.log(msg)
   if M.nlog >= M.DEF.log_max then return end
   M.nlog = M.nlog + 1
-  local ok, f = pcall(io.open, "C:/KenshiModMap/logs/outlaws.log", "a")
+  local ok, f = pcall(io.open, KMM_ROOT("C:/KenshiModMap/logs/outlaws.log"), "a")
   if ok and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " ", tostring(msg), "\n"); f:close() end
   pcall(function() if KenshiLua and KenshiLua.log then KenshiLua.log(TAG .. tostring(msg)) end end)
 end
@@ -197,7 +198,7 @@ end
 -- данные и состояние ------------------------------------------------------------------------------------------------------
 function M.data(C)
   if M.D ~= nil then return M.D or nil end
-  local d = C.read_json("outlaws.json", "C:/KenshiModMap/build/KMM_Conductor/outlaws.json")
+  local d = C.read_json("outlaws.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/outlaws.json"))
   if type(d) ~= "table" or type(d.regions) ~= "table" then M.D = false; M.log("outlaws.json missing - module idle"); return nil end
   d.homes = {}
   local names = {}
@@ -208,7 +209,7 @@ function M.data(C)
     r.gangs = r.gangs or {}; r.towns = r.towns or {}; r.spots = r.spots or {}; r.adj = r.adj or {}
     if #r.gangs > 0 and (#r.towns > 0 or #r.spots > 0) then d.homes[#d.homes + 1] = nm end
   end
-  local tr = C.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json")
+  local tr = C.read_json("traces.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/traces.json"))
   d.tr = (tr and tr.factions) or {}
   M.D = d
   return d

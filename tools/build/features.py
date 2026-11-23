@@ -15,13 +15,16 @@ check() -> список противоречий (verify_all): модуль и �
 apply(), правлено руками; в load_order.disabled мод с Lua-рантаймом (disabled — только для модов данных).
 python tools\build\features.py          — показать/разложить;  python tools\build\features.py check  — только проверить.
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import glob
 import json
 import os
 import re
 import sys
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 FEATURES = os.path.join(ROOT, "rules", "features.json")
 
 

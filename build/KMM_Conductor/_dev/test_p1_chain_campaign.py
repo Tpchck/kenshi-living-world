@@ -1,10 +1,13 @@
 """Offline test P1: B4 хозяин оков (Character:setChainedMode(on, owner)) = пленитель, не сам пленник; самотест читает isChainedMode();
 B8 маркер «campaign: triggerCampaign ok|FAIL» в debug.log для tools/session_report.py.
 python -I -X utf8 build/KMM_Conductor/_dev/test_p1_chain_campaign.py -> OK."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes, os, re, sys, tempfile
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-B = r"C:\KenshiModMap\build\KMM_Conductor\scripts\init"
+B = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init")
 TMP = tempfile.mkdtemp(prefix="kmm_p1_").replace("\\", "/")
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p
@@ -24,7 +27,7 @@ def run(code, name="chunk"):
         raise RuntimeError(f"{name}: {msg.decode('utf-8', 'replace') if msg else '?'}")
 
 
-rt = open(r"C:\KenshiModMap\tools\test\test_runtime.py", encoding="utf-8").read()
+rt = open((KMM_ROOT + r"\tools\test\test_runtime.py"), encoding="utf-8").read()
 run(re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1).replace("TMPDIR", TMP), "stubs")
 run("math.randomseed(20261115)", "seed")
 src = ""   # SRC ниже - весь текст дирижёра (главный файл + части)
@@ -90,7 +93,7 @@ print(r)
 if not r.startswith("OK"):
     L.lua_getfield(st, -10002, b"DBGL"); print(L.lua_tolstring(st, -1, None).decode("utf-8", "replace"))
 # маркеры есть в списке session_report
-sr = open(r"C:\KenshiModMap\tools\session_report.py", encoding="utf-8").read()
+sr = open((KMM_ROOT + r"\tools\session_report.py"), encoding="utf-8").read()
 mk = all(m in sr for m in ("campaign: triggerCampaign ok", "campaign: triggerCampaign FAIL"))
 print("session_report markers:", "OK" if mk else "MISSING")
 sys.exit(0 if r.startswith("OK") and mk else 1)

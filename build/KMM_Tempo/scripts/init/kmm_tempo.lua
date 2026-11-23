@@ -10,11 +10,12 @@
 -- КАССА (R3): касса торговца (ванильные деньги отряда) идёт к цели «богатство города» (население, беспорядки, еда, осада, товар, процветание фракции) — блок till.
 -- ПОЛКИ (U4): торговцы-жители города пополняют лавку реже в бедном/осаждённом/голодном городе и чаще в богатом — сдвиг ванильной метки traderInventoryRefreshTime (блок restock).
 -- Безотказность: ленивый старт, pcall везде, каждая функция отключается сама (причина -> logs/tempo.log), наружу ошибок нет.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local TAG = "[KMM_Tempo] "
 local CFG = {
   enabled = true,
   player_fatigue = true, player_slow = true, player_hunger = true, npc_pace = true,
-  log_path = "C:/KenshiModMap/logs/tempo.log", debug_log = "C:/KenshiModMap/logs/debug.log",
+  log_path = KMM_ROOT("C:/KenshiModMap/logs/tempo.log"), debug_log = KMM_ROOT("C:/KenshiModMap/logs/debug.log"),
   start_delay_seconds = 8, start_delay_polls = 8,
   poll_seconds = 1.0, npc_seconds = 2.0, npc_per_tick = 16,
   max_dt_hours = 2.0,

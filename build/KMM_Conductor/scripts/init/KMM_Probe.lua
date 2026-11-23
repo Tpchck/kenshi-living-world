@@ -14,6 +14,7 @@
 -- lock удаляется. Lock при старте = прошлая сессия упала в этой пробе -> state/probe_kmmprobe_<имя>.off, проба пропускается
 -- навсегда (строка fail с причиной; удалить .off — проба снова включится). В сейв модуль ничего не пишет.
 -- Разбор: tools/session_report.py, раздел «Самопроверка» (fail/absent, сравнение с прошлой сессией).
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 
 local P = {
   cfg = {
@@ -27,8 +28,8 @@ local P = {
     scan_r = 3000,       -- радиус скана зданий (руда, руины), как у KMM_Ore
     scan_max = 80,
     list_cap = 5000,     -- предел счёта getCharacterUpdateList
-    log = "C:/KenshiModMap/logs/probe.log",
-    sdir = "C:/KenshiModMap/state/",
+    log = KMM_ROOT("C:/KenshiModMap/logs/probe.log"),
+    sdir = KMM_ROOT("C:/KenshiModMap/state/"),
   },
   phase = "wait", pass = 0, t_chk = -1e9, t_seen = nil, t_next = nil, q = nil, qi = 1,
   res = {}, cnt = nil, buf = {}, offc = {}, lock_checked = false, dead = false, loads = 0, scan = nil, ms = 0, slow = nil,

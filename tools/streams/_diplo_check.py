@@ -1,13 +1,16 @@
 """Проверка потока DIPLO без правки tools/build/kmm_build.py: подставляет ("diplo", "KMM_Diplo") в DATA_STREAMS перед KMM_Fix,
 гоняет общий build() (конфликты полей, fcsdef, битые ссылки, бюджет) и пишет только build/KMM_Diplo/KMM_Diplo.mod.
 build/kmm_build_report.json интегратора восстанавливается как был.  python -I -X utf8 tools/streams/_diplo_check.py"""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import os
 import re
 import sys
 import time
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import fcsdef  # noqa: E402

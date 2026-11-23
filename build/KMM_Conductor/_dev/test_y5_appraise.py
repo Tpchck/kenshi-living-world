@@ -5,10 +5,13 @@
 M6: повторный отход того же соперника в окне appr_withdraw_days - без нового события; KMM_Nemesis.withdrew_recent для Outlaws.
 M7: оценка выключилась - соперник с пакетом «бродить» сразу получает охоту; регрупп идёт и при выключенной оценке.
 python -I -X utf8 build/KMM_Conductor/_dev/test_y5_appraise.py -> OK."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes, re, sys, tempfile
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-B = r"C:\KenshiModMap\build\KMM_Conductor\scripts\init"
+B = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init")
 TMP = tempfile.mkdtemp(prefix="kmm_y5_").replace("\\", "/")
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p
@@ -27,7 +30,7 @@ def run(code, name="chunk"):
         raise RuntimeError(f"{name}: {msg.decode('utf-8', 'replace') if msg else '?'}")
 
 
-rt = open(r"C:\KenshiModMap\tools\test\test_runtime.py", encoding="utf-8").read()
+rt = open((KMM_ROOT + r"\tools\test\test_runtime.py"), encoding="utf-8").read()
 run(re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1).replace("TMPDIR", TMP), "stubs")
 run("math.randomseed(20261115)", "seed")
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])

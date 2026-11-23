@@ -25,6 +25,9 @@ X3 (вызов на поединок, rules «duel»): DIALOGUE для addConver
 duel_open; вызов игрока → ответ лидера по условию duel_accept / duel_refuse (решает Lua); принятие — ванильные эффекты нападения
 DA_FLAG_TEMP_ENEMY + DA_ATTACK_CHASE_FOREVER (как ванильное «Beat him down. Strip his stuff.»); без перехвата — запасной отказ.
 Карта реплик/жетонов/посланников, фракции (сила, соседи), хозяева городов и шаблоны-искатели для Lua → build/KMM_Diplo/scripts/kmm_diplo_data.lua."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import json
 import os
@@ -33,7 +36,7 @@ import re
 import kmod
 from kmod import F32, FilePath, Ref
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 OUT_DIR = os.path.join(ROOT, "build", "KMM_Diplo", "scripts")
 LUA_SCRIPT_TYPE = 322          # itemType.LUA_SCRIPT (KenshiLua fcs.def)
 SCRIPT_FILE = "dialogue/kmm_diplo_line.lua"

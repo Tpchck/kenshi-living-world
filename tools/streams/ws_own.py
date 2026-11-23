@@ -14,12 +14,15 @@ sid стабильны между сборками: номера берутся 
 не перенумеровывать: сейв хранит sid варианта в GAMESTATE_TOWN.replacementTown). Пара без номера в реестре пропускается
 (отчёт ws_own_unregistered); дописать номера:  python -I -X utf8 tools/streams/ws_own.py --register
 Таблица для дирижёра пишется здесь же: build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua (формат v=1, c={W,1})."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import json
 import os
 import sys
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 REG = os.path.join(ROOT, "rules", "ws_own_ids.json")
 LUT_OUT = os.path.join(ROOT, "build", "KMM_Conductor", "scripts", "modules", "kmm_ws_lut.lua")
 CONF = os.path.join(ROOT, "rules", "conductor.json")

@@ -9,6 +9,9 @@
 Поля (DECISIONS 2026-11-11): CHARACTER clothing/weapons/crossbows/weapon level/armour grade/armour upgrade chance;
 VENDOR_LIST clothing. Только добавление — существующие варианты не удаляются (кроме слота опознавательной вещи элиты).
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import json
 import random
@@ -49,7 +52,7 @@ def build(ctx, s, rules):
         cat = [x for x in cat if x["type"] != "ARMOUR" or ctx.origin.get(x["sid"]) in van_names or x["sid"] in sx_src
                or (x["tier"] == br_["tier"] and x["group"] == br_["slot"]) or own_mesh(M[x["sid"]])]
         s.report["no_own_mesh_excluded"] = n0 - len(cat)
-    LOOT = json.load(open(r"C:\KenshiModMap\data\catalog_loot.json", encoding="utf-8"))["items"]
+    LOOT = json.load(open((KMM_ROOT + r"\data\catalog_loot.json"), encoding="utf-8"))["items"]
     LOOT = [x for x in LOOT if x["sid"] in M and M[x["sid"]].type_name == "ITEM"]
     CLOAK = re.compile(rules["cloak_rx"], re.I)
     slots = rules["slots"]
@@ -462,7 +465,7 @@ def build(ctx, s, rules):
     LT = rules["loot"]
     # Е3 ЛИЧНЫЕ ВЕЩИ: архетип фракции (тот же, что у матрицы отношений behavior.json) -> набор быта; заменяет часть общего лута, не сверху
     PB = LT.get("belongings") or {}
-    WRB = json.load(open(r"C:\KenshiModMap\rules\streams\behavior.json", encoding="utf-8"))["world_relations"] if PB.get("enabled") else None
+    WRB = json.load(open((KMM_ROOT + r"\rules\streams\behavior.json"), encoding="utf-8"))["world_relations"] if PB.get("enabled") else None
     FAC_N = {f.name: f for f in ctx.all("FACTION")} if PB.get("enabled") else {}
     ARCH = {}
 
@@ -1064,7 +1067,7 @@ def build(ctx, s, rules):
                             "items": [p_["name"] for p_ in got]})
         s.report["unique_candidates"] = len(cands)
         json.dump({"_doc": "WARDROBE unique_relics: что получили уникальные (генерируется сборкой)", "count": len(uq_rows), "rows": uq_rows, "left_unchanged": uq_skipped},
-                  open(r"C:\KenshiModMap\data\unique_relics.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+                  open((KMM_ROOT + r"\data\unique_relics.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
     # --- торговцы: те же пулы ---------------------------------------------------------------------
     vrule = rules["vendors"]
@@ -1104,7 +1107,7 @@ def build(ctx, s, rules):
                 s.report["vendor_lists"] += 1
 
     # --- бюджет происхождения (rules/budget.json): экзотика ≤ share_max всех выдач, в основном у своих фракций ---------
-    bud = json.load(open(r"C:/KenshiModMap/rules/budget.json", encoding="utf-8"))
+    bud = json.load(open((KMM_ROOT + r"/rules/budget.json"), encoding="utf-8"))
     XC = {x["sid"]: x for x in cat}
     exotic = lambda sid: sid in XC and is_exotic(XC[sid])  # noqa: E731
     wh_names = {n for v in whmap.values() for n in v}
@@ -1299,7 +1302,7 @@ def build(ctx, s, rules):
                  "distinct_groups": len(fin_g), "acp_share": round(acp_n / max(1, sum(fin.values())), 4),
                  "top10_groups": [[nm_g(k), v] for k, v in fin_g.most_common(10)], "dedup_enabled": bool(BK),
                  "dedup_group_max": max((v for k, v in fin_g.items() if k in set(BK.values())), default=0)}
-    json.dump(stats_out, open(r"C:\KenshiModMap\data\wardrobe_repeat_stats.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump(stats_out, open((KMM_ROOT + r"\data\wardrobe_repeat_stats.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     for k in ("max", "distinct", "share_with_backpack", "share_with_extra_weapon", "share_with_loot", "cloaks_max"):
         s.report["rs:" + k] = stats_out[k]
 
@@ -1330,7 +1333,7 @@ def build(ctx, s, rules):
         tiers_data[fn] = {t: {g: [x["sid"] for x in by_group(P["own"] + P["trade"], g, [t]) if tier_ok(x)][:40]
                               for g in slots if not (pa_fac and g in set_sl)} for t in TIERS}
     json.dump({"_doc": "WARDROBE: пулы фракций по тирам (своё+торговля), для будущего переключения дирижёром по богатству", "factions": tiers_data},
-              open(r"C:\KenshiModMap\data\wardrobe_tiers.json", "w", encoding="utf-8"), ensure_ascii=False)
+              open((KMM_ROOT + r"\data\wardrobe_tiers.json"), "w", encoding="utf-8"), ensure_ascii=False)
     s.report["factions_with_tiers"] = len(tiers_data)
     import medkits
     medkits.apply(ctx, s, rules)   # playtest 19.11: kits and first aid for patrols and guards of the big factions

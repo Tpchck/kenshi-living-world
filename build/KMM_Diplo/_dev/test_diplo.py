@@ -9,6 +9,9 @@
    снятие вражды со всего отряда, загрузка сейва;
 6) реальный конфиг (rules/conductor.json как стартовые ванильные отношения): ответы различаются по фракциям.
 python -I -X utf8 build/KMM_Diplo/_dev/test_diplo.py"""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes
 import json
 import re
@@ -17,7 +20,7 @@ import tempfile
 import time
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-B = r"C:\KenshiModMap\build"
+B = (KMM_ROOT + r"\build")
 MAIN = B + r"\KMM_Diplo\scripts\init\kmm_diplo.lua"
 LINE = B + r"\KMM_Diplo\scripts\dialogue\kmm_diplo_line.lua"
 DATA = B + r"\KMM_Diplo\scripts\kmm_diplo_data.lua"
@@ -409,7 +412,7 @@ def lua_lit(v):
     return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-cj = __import__("sys").path.insert(0, r"C:\KenshiModMap\tools\build") or __import__("conductor_data").load()
+cj = __import__("sys").path.insert(0, (KMM_ROOT + r"\tools\build")) or __import__("conductor_data").load()
 RREL = {fid: dict(f.get("rel") or {}) for fid, f in cj["factions"].items()}
 for a, d in list(RREL.items()):
     for b, v in d.items():

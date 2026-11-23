@@ -18,6 +18,7 @@
 --   KMM_Native.remember_lt(npc, who, tag) -> true | false, reason   (tag = CharacterPerceptionTags_LongTerm number 1..10)
 --   KMM_Native.memory_lt(npc, who, tag)   -> true | false | nil, reason
 -- Overrides live in memory only (not in the save): the caller re-applies them after loading.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local M = {}
 local state = { tried = false, mod = nil, dead = false, t_try = nil }
 
@@ -208,7 +209,7 @@ rawset(_G, "KMM_Native", M)
 -- Смоук-тест (tools\smoke.py --world): только если smoke.py положил C:/KenshiModMap/logs/smoke_load.txt (имя сейва).
 -- В обычной игре файла нет: одна проверка io.open при загрузке скрипта, больше ничего.
 do
-  local okf, fh = pcall(io.open, "C:/KenshiModMap/logs/smoke_load.txt", "r")
+  local okf, fh = pcall(io.open, KMM_ROOT("C:/KenshiModMap/logs/smoke_load.txt"), "r")
   if okf and fh then
     local name = (fh:read("*l") or ""):gsub("%s+$", ""); fh:close()
     local t0, done = nil, false
@@ -222,7 +223,7 @@ do
           done = true
           local mod = try_load()
           local r = mod and mod.smoke_load and mod.smoke_load(name)
-          pcall(os.remove, "C:/KenshiModMap/logs/smoke_load.txt")   -- одноразово: следующий запуск игры обычный
+          pcall(os.remove, KMM_ROOT("C:/KenshiModMap/logs/smoke_load.txt"))   -- одноразово: следующий запуск игры обычный
           if KenshiLua and KenshiLua.log then KenshiLua.log("[KMM_Native] smoke_load(" .. name .. ") -> " .. tostring(r)) end
         end)
         if not ok then done = true end

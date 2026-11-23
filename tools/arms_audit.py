@@ -8,11 +8,14 @@ python -I -X utf8 tools\arms_audit.py  -> data\arms_audit.json
    доля прошедшего урона = 1 - clamp(сумма - pen, 0, 0.85).
  * Части тела: 7 (голова, грудь, живот, 2 руки, 2 ноги), вес попадания равный.
  * base[] и grade_mult[] — предположения."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import json
 import re
 import sys
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 sys.path.insert(0, ROOT + r"\tools")
 sys.path.insert(0, ROOT + r"\tools\build")
 RULES = ROOT + r"\rules\streams\relics.json"

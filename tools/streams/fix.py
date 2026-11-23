@@ -1,4 +1,7 @@
 """Поток FIX (интегратор): точечные исправления совместимости (rules/streams/fix.json)."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import json
 import os
@@ -263,21 +266,21 @@ def build(ctx, s, rules):
     # ICON_FIX (2026-11-16): huge mod icons (1600-2500 px) render blank -> downscaled copies in KMM_Fix (tools/build/icon_fix.py)
     if rules.get("icon_fix", {}).get("enabled", True):
         import sys as _sys2
-        if r"C:\KenshiModMap\tools\build" not in _sys2.path:
-            _sys2.path.insert(0, r"C:\KenshiModMap\tools\build")
+        if (KMM_ROOT + r"\tools\build") not in _sys2.path:
+            _sys2.path.insert(0, (KMM_ROOT + r"\tools\build"))
         import icon_fix
         IF = rules.get("icon_fix", {})
         pairs = [(it.sid, it.values.get("icon")) for it in ctx.M.values()
                  if it.type_name == "ITEM" or isinstance(it.values.get("icon"), str)]
         pairs = [(sid, ic) for sid, ic in pairs if isinstance(ic, str) and ic and ctx.in_game(sid)]
-        newv, ist = icon_fix.run(pairs, r"C:\KenshiModMap\build\KMM_Fix\icons", IF.get("limit", 1024), IF.get("target", 512))
+        newv, ist = icon_fix.run(pairs, (KMM_ROOT + r"\build\KMM_Fix\icons"), IF.get("limit", 1024), IF.get("target", 512))
         for sid, v in newv.items():
             s.change(sid, values={"icon": v})
         # 19.11 (MyGUI 106x 'default_icon.png' not found): a 2D ITEM with no icon has nothing to draw (vanilla ITEMs all
         # carry one; ARMOUR/WEAPON are drawn from the model). An ITEM gets the vanilla icon of its class (item function:
         # the most common ./data icon of vanilla ITEMs), else the fallback icon (rules icon_fix.fallback).
         import collections as _col
-        out_icons = r"C:\KenshiModMap\build\KMM_Fix\icons"
+        out_icons = (KMM_ROOT + r"\build\KMM_Fix\icons")
         fb = os.path.join(icon_fix.KENSHI, *IF.get("fallback", "data/items/icons/default_icon2.png").split("/"))
         vsrc = ("gamedata.base", "rebirth.mod", "Newwworld.mod", "Dialogue.mod")
         cls = _col.defaultdict(_col.Counter)
@@ -324,11 +327,11 @@ def build(ctx, s, rules):
     if rules.get("zone_fix", {}).get("enabled", True):
         import os as _os
         import sys as _sys
-        _d = r"C:\KenshiModMap\tools\build"
+        _d = (KMM_ROOT + r"\tools\build")
         if _d not in _sys.path:
             _sys.path.insert(0, _d)
         import zone_fix
-        zr = zone_fix.write(_os.path.join(r"C:\KenshiModMap", "build", "KMM_Fix", "leveldata"), rules["zone_fix"].get("late_losers", []))
+        zr = zone_fix.write(_os.path.join(KMM_ROOT, "build", "KMM_Fix", "leveldata"), rules["zone_fix"].get("late_losers", []))
         if zr.get("bad"):
             raise RuntimeError("zone_fix: нечитаемые zone-файлы: " + "; ".join(zr["bad"][:5]))
         s.report["zone_fix_zones"] = zr["zones"]
@@ -1280,7 +1283,7 @@ def rivals(ctx, s, rules):
         s.report[f"rivals:{sq.name} [{tier} {pw}] w{users[sid]}" + (" longrange" if rm else "") + (" +bar" if any(a.target == bar for a in add) else "")] = 1
         if sid in RV["prospectors"]:
             looters[sid] = {"name": sq.name or sid, "tier": tier, "pw": pw}
-    dst = os.path.join(r"C:\KenshiModMap", "build", "KMM_Conductor", "rivals.json")
+    dst = os.path.join(KMM_ROOT, "build", "KMM_Conductor", "rivals.json")
     json.dump({"_doc": "RIVALS Q1 (fix.py rivals): шаблоны отрядов-искателей с пакетом LOOTING, по ним KMM_RelicRace узнаёт грабителей руин (X4)",
                "prospectors": looters}, open(dst, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
     s.report["rivals_looters_json"] = len(looters)

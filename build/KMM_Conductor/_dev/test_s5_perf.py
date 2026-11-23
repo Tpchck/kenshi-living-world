@@ -12,6 +12,9 @@ getTimeStamp растёт на кадр, обработчики charsUpdate ид
 T2 (2026-11-15): набор getCharacterUpdateList с has() как ogre_unordered_set в игре — снимок Gov живёт до ttl_rt с проверкой has() в новом
 кадре; «снимок» модуля = кадры, где он оплатил сборку ИЛИ проверку (их вызовы API — в колонке снимка). Стоимость Gov — test_t2_gov.py.
 python -I -X utf8 build/KMM_Conductor/_dev/test_s5_perf.py -> OK / FAIL, код 1 при провале."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes
 import importlib.util
 import os
@@ -19,13 +22,13 @@ import re
 import sys
 import tempfile
 
-ROOT = r"C:\KenshiModMap\build"
+ROOT = (KMM_ROOT + r"\build")
 INIT = ROOT + r"\KMM_Conductor\scripts\init"
 DEV = ROOT + r"\KMM_Conductor\_dev"
 GOV = INIT + r"\KMM_Gov.lua"
 ST = ROOT + r"\KMM_Stock"
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-rt = open(r"C:\KenshiModMap\tools\test\test_runtime.py", encoding="utf-8").read()
+rt = open((KMM_ROOT + r"\tools\test\test_runtime.py"), encoding="utf-8").read()
 STUBS_SRC = re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1)
 N_NPC = 200
 FPS = 10

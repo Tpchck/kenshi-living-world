@@ -2,6 +2,9 @@
 
 python tools\\smoke.py [--report]   — разбор логов последней игровой сессии (RE_Kenshi, KenshiLua) → logs\\smoke_last.txt
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import os
 import re
 import sys
@@ -11,7 +14,7 @@ try:
 except Exception:
     pass
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 RELOG = os.path.join(GAME, "RE_Kenshi_log.txt")
 LUALOG = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\logs\KenshiLua.log"

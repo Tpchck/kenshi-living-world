@@ -4,10 +4,11 @@
 -- кулдаун фракции и лимит живых отрядов. Тогда у её города появляется элитный отряд (шаблон из потока ELITE) и уходит в событие elite_seen.
 -- Данные: kmm_elite_data.lua (tools/streams/elite.py). Ничего не делает при загрузке; ленивый старт после появления персонажей игрока.
 -- Безотказность: первая ошибка функции отключает только её до конца сессии, причина -> logs/debug.log.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 
 local TAG = "[KMM_Elite] "
 local SQUAD_TYPE = 52   -- itemType.SQUAD_TEMPLATE
-local DEBUG_LOG = "C:/KenshiModMap/logs/debug.log"
+local DEBUG_LOG = KMM_ROOT("C:/KenshiModMap/logs/debug.log")
 
 local DATA, C, P, SIDS
 local DISABLED = {}
@@ -100,7 +101,7 @@ local function load_data()
   local ok, d = pcall(require, "kmm_elite_data")
   if ok and type(d) == "table" then return d end
   for _, p in ipairs({ "C:/Program Files (x86)/Steam/steamapps/common/Kenshi/mods/KMM_Elite/scripts/kmm_elite_data.lua",
-                       "C:/KenshiModMap/build/KMM_Elite/scripts/kmm_elite_data.lua" }) do
+                       KMM_ROOT("C:/KenshiModMap/build/KMM_Elite/scripts/kmm_elite_data.lua") }) do
     local f = loadfile(p)
     if f then local ok2, d2 = pcall(f); if ok2 and type(d2) == "table" then return d2 end end
   end

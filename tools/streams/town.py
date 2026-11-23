@@ -10,13 +10,16 @@
 - PCR (CitizensRedux.mod): 4 отряда, явные варианты (rules.pcr).
 Ванильные здания, мебель, BUILDING_FUNCTIONALITY, TOWN и чужие town override не меняются.
 Lua-часть («город за работой», kmm_town.lua) снята в волне 1 (18.11): поток пишет только данные."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import re
 import zlib
 
 import kmod
 from kmod import Ref
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 ENUMS = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\fcs_enums.def"
 GOAL_CATS = ("Leader AI Goals", "Squad AI Goals", "Squad2 AI Goals")
 

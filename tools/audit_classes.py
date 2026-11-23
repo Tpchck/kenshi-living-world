@@ -4,6 +4,9 @@ B. утечка WH-экзотики: персонажи не-WH фракций �
 C. анимации рас: раса используется персонажами, меш/скелет человеческий, а список animation files заметно короче, чем у Greenlander
 D. перекосы спавна: в биоме один шаблон (nests / homeless spawns) с весом > 8x медианы и >= 100
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import glob
 import json
@@ -12,8 +15,8 @@ import re
 import statistics
 import sys
 
-sys.path.insert(0, r"C:\KenshiModMap\tools")
-sys.path.insert(0, r"C:\KenshiModMap\tools\build")
+sys.path.insert(0, (KMM_ROOT + r"\tools"))
+sys.path.insert(0, (KMM_ROOT + r"\tools\build"))
 import kmod  # noqa: E402
 import kmm_build  # noqa: E402
 
@@ -29,8 +32,8 @@ ASSET_EXT = (".mesh", ".dds", ".png", ".tga", ".jpg")
 def main():
     ctx = kmm_build.Ctx()
     M = dict(ctx.M)
-    for d in sorted(os.listdir(r"C:\KenshiModMap\build")):
-        p = os.path.join(r"C:\KenshiModMap\build", d, d + ".mod")
+    for d in sorted(os.listdir((KMM_ROOT + r"\build"))):
+        p = os.path.join((KMM_ROOT + r"\build"), d, d + ".mod")
         if d.startswith("KMM_") and os.path.exists(p):
             kmod.apply(M, kmod.read(p))
     out = {}
@@ -42,7 +45,7 @@ def main():
     for r in set(roots):
         for dp, _, fs in os.walk(r):
             names |= {f.lower() for f in fs}
-    cat = json.load(open(r"C:\KenshiModMap\data\catalog.json", encoding="utf-8"))["items"]
+    cat = json.load(open((KMM_ROOT + r"\data\catalog.json"), encoding="utf-8"))["items"]
     miss = []
     for x in cat:
         it = M.get(x["sid"])
@@ -58,12 +61,12 @@ def main():
             miss.append({"sid": x["sid"], "name": x["name"], "mod": x["mod"], "group": x["group"], "missing": bad[:4]})
     out["A_missing_assets"] = miss
     # ---- B: экзотика у не-WH
-    wh = json.load(open(r"C:\KenshiModMap\rules\streams\wardrobe.json", encoding="utf-8"))["wh_origin_factions"]
+    wh = json.load(open((KMM_ROOT + r"\rules\streams\wardrobe.json"), encoding="utf-8"))["wh_origin_factions"]
     whn = {n for v in wh.values() for n in v}
     org = {x["sid"]: x["origin"] for x in cat}
-    wmod = kmod.read(r"C:\KenshiModMap\build\KMM_Wardrobe\KMM_Wardrobe.mod")
+    wmod = kmod.read((KMM_ROOT + r"\build\KMM_Wardrobe\KMM_Wardrobe.mod"))
     fac_of, fac_all = {}, {}
-    wj = json.load(open("C:/KenshiModMap/rules/streams/wardrobe.json", encoding="utf-8"))
+    wj = json.load(open((KMM_ROOT + "/rules/streams/wardrobe.json"), encoding="utf-8"))
     UR = wj.get("unique_relics", {})
     uniq = [re.compile(e[0], re.I) for e in (UR.get("by_name") or [])]
     ufac = set((UR.get("by_faction") or {}).keys()); uchars = set()   # задуманные реликты уников (Феникс, Валтена, Тенгу...)
@@ -117,7 +120,7 @@ def main():
                 if w >= 100 and w > 8 * med:
                     sk.append({"biome": bg.name, "cat": cat_, "target": M[t].name if t in M else t, "weight": w, "median": med})
     out["D_spawn_skew"] = sorted(sk, key=lambda e: -e["weight"] / max(1, e["median"]))
-    json.dump(out, open(r"C:\KenshiModMap\data\audit_classes.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump(out, open((KMM_ROOT + r"\data\audit_classes.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"A вещи в пулах с ненайденными файлами: {len(miss)}")
     for e in miss[:12]:
         print("   ", e["name"], "|", e["mod"], "|", e["missing"])

@@ -4,6 +4,9 @@ python -I -X utf8 tools/test/analyze_test.py [run_dir]
 Источники: logs/test_done.json (наблюдатель), run_dir/{kenshi_info.log,kenshi.log,RE_Kenshi_log.txt,*.dmp,app_events.json,mem.csv},
 logs/ref_vanilla_spike1_1946 (эталонный «шум» ванили), Kenshi/data/mods.cfg, папки Workshop (привязка файлов к модам).
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import csv
 import datetime as dt
@@ -14,7 +17,7 @@ import re
 import struct
 import sys
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 LOGS = os.path.join(ROOT, "logs")
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 WS = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"

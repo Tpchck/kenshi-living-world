@@ -6,6 +6,9 @@ M.day(stock, cstate, day, emit); stock = cstate.stock), модель вызыв�
 M.bounds(stock, cstate, sid, cat) → lo, hi (дефицит/переполнение); без них — goods-таблицы и 0.2×/3× стартового запаса.
 Пути C:/KenshiModMap/logs/ перенаправлены во временную папку (реальная хроника не трогается).
 Синтетическая база игрока ставится в центр карты на 1-м году (проверка мотивированных рейдов)."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes
 import json
 import os
@@ -15,8 +18,8 @@ import tempfile
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 YEARS = int(ARGS[0]) if len(ARGS) > 0 else 15
 SEED = int(ARGS[1]) if len(ARGS) > 1 else 2026
-STOCK_MODEL = r"C:\KenshiModMap\build\KMM_Stock\scripts\kmm_stock_model.lua"
-STOCK_STUB = r"C:\KenshiModMap\tools\conductor\stock_stub_model.lua"
+STOCK_MODEL = (KMM_ROOT + r"\build\KMM_Stock\scripts\kmm_stock_model.lua")
+STOCK_STUB = (KMM_ROOT + r"\tools\conductor\stock_stub_model.lua")
 if "--no-stock" in sys.argv:
     MODEL = None
 elif "--stub" in sys.argv or not os.path.exists(STOCK_MODEL):
@@ -27,8 +30,8 @@ RAWP = ("pairs = ORIG_PAIRS" + chr(10)) if "--rawpairs" in sys.argv else ""   # 
 NOGOALS = ("KMM_Conductor.cfg().params.goals.enabled = false" + chr(10)) if "--nogoals" in sys.argv else ""
 MODEL_LUA = "nil" if MODEL is None else '"' + MODEL.replace("\\", "/") + '"'
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-SCRIPT = r"C:\KenshiModMap\build\KMM_Conductor\scripts\init\KMM_Conductor.lua"
-OUT = r"C:\KenshiModMap\tools\conductor\out"
+SCRIPT = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init\KMM_Conductor.lua")
+OUT = (KMM_ROOT + r"\tools\conductor\out")
 os.makedirs(OUT, exist_ok=True)
 TMP = tempfile.mkdtemp(prefix="kmm_sim_").replace("\\", "/")
 
@@ -231,7 +234,7 @@ fh:write(JSON({{ rot = (M and M.rot_stats) and M.rot_stats(S.stock) or nil, snap
 
 RAW = json.load(open(os.path.join(TMP, "sim_snap.json"), encoding="utf-8"))
 snaps = RAW["snaps"]
-cfg = __import__("sys").path.insert(0, r"C:\KenshiModMap\tools\build") or __import__("conductor_data").load()
+cfg = __import__("sys").path.insert(0, (KMM_ROOT + r"\tools\build")) or __import__("conductor_data").load()
 nm = lambda fid: cfg["factions"].get(fid, {}).get("name", fid)  # noqa: E731
 total_cities = sum(1 for v in cfg["town_info"].values() if v["kind"] == "city")
 chron = open(os.path.join(TMP, "chronicle.log"), encoding="utf-8").read().splitlines()

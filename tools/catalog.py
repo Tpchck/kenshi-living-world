@@ -6,18 +6,21 @@
 Кандидаты из Workshop, которых нет на диске, сюда не попадают — их считаем после подписки.
 python -I -X utf8 tools/catalog.py
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import json
 import os
 import re
 import sys
 
-sys.path.insert(0, r"C:\KenshiModMap\tools")
-sys.path.insert(0, r"C:\KenshiModMap\tools\fast")
+sys.path.insert(0, (KMM_ROOT + r"\tools"))
+sys.path.insert(0, (KMM_ROOT + r"\tools\fast"))
 import ctx  # noqa: E402
 import kmod  # noqa: E402
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 ATTACH = ["weapon", "back", "hair", "hat", "eyes", "body", "legs", "none", "shirt", "boots", "gloves", "neck", "backpack", "beard", "belt"]
 WEAPON_CAT = {0: "katana", 1: "sabre", 2: "hacker", 3: "blunt", 4: "heavy", 5: "polearm", 6: "unarmed", 7: "bow", 8: "turret", 9: "ninja"}
 WH_IMPERIAL = {"wh40k_imperial_forces.mod", "Death Korps of Krieg.mod", "Steel Legion Armor Mod.mod", "KMM_Relics.mod"}

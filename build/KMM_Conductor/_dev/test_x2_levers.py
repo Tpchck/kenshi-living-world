@@ -2,10 +2,13 @@
 проверка hasContractJob, конец контракта -> recruit_merc_left, лимит недели, отказы) и рычаг slave (работорговец положил глаз на
 самого сильного раба лавки: только слух recruit_slave_eyed, хозяин не меняется). M1: занятые нашими модулями наёмники, M6: хендлы :toString().
 Стабы свои (без дирижёра). python -I -X utf8 build/KMM_Conductor/_dev/test_x2_levers.py -> OK."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes, tempfile
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-MOD = r"C:\KenshiModMap\build\KMM_Conductor\scripts\init\KMM_RecruitRace.lua"
+MOD = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init\KMM_RecruitRace.lua")
 TMP = tempfile.mkdtemp(prefix="kmm_x2_").replace("\\", "/") + "/"
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p

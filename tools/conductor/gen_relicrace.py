@@ -1,11 +1,14 @@
 """RELICRACE: точки (логова реликтов из fix.json treasure.edge_lairs: сайты и города conductor.json с координатами) и реликтовые вещи по тирам
 (data/catalog.json, только чтение) -> build/KMM_Conductor/relicrace.json. python -I -X utf8 tools/conductor/gen_relicrace.py"""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import json
 import os
 import re
 import sys
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import kmod  # noqa: E402
 

@@ -1,8 +1,11 @@
 """Разведка для чистки карты (ТОЛЬКО ЧТЕНИЕ): Ctx + зоны -> кэш scratch pickle.
 python -I -X utf8 tools/cleanup/scan_world.py <out.pkl>
 Сохраняет: towns (sid,name,mod,pos,owner,REMOVED,squads по видам), zone-инстансы по слоям, фракции."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import os, sys, pickle, collections
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 for _p in ("", "build", "fast"):
     sys.path.insert(0, os.path.join(ROOT, "tools", _p))
 import kmod, zone_fix, kmm_build as kb  # noqa: E402

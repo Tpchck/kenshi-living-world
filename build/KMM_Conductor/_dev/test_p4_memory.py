@@ -1,8 +1,11 @@
 """Offline test P4 (B2/B8): N.remember пишет долгую память ядра только через KMM_Native.remember_lt (числа LT_* из Character.h), без плагина — маркер «remember: no native» и НИ ОДНОГО вызова Lua rememberCharacter; ошибки плагина в лог; адаптер KMM_Native.remember_lt/memory_lt/has_memory на заглушке модуля; маркер B8 «chronicle: addMessage ok». python -I -X utf8 build/KMM_Conductor/_dev/test_p4_memory.py -> OK."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes, re, sys, tempfile
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-B = r"C:\KenshiModMap\build\KMM_Conductor\scripts\init"
+B = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init")
 TMP = tempfile.mkdtemp(prefix="kmm_outlaws_").replace("\\", "/")
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p
@@ -21,19 +24,19 @@ def run(code, name="chunk"):
         raise RuntimeError(f"{name}: {msg.decode('utf-8', 'replace') if msg else '?'}")
 
 
-rt = open(r"C:\KenshiModMap\tools\test\test_runtime.py", encoding="utf-8").read()
+rt = open((KMM_ROOT + r"\tools\test\test_runtime.py"), encoding="utf-8").read()
 run(re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1).replace("TMPDIR", TMP), "stubs")
 run("math.randomseed(20261113)", "seed")
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
 run(open(B + r"\KMM_Traces.lua", encoding="utf-8").read(), "KMM_Traces.lua")
 run(open(B + r"\KMM_Outlaws.lua", encoding="utf-8").read(), "KMM_Outlaws.lua")
 run(open(B + r"\KMM_Nemesis.lua", encoding="utf-8").read(), "KMM_Nemesis.lua")
-NATIVE_SRC = open(r"C:\KenshiModMap\build\KMM_Native\scripts\init\KMM_Native.lua", encoding="utf-8").read()
+NATIVE_SRC = open((KMM_ROOT + r"\build\KMM_Native\scripts\init\KMM_Native.lua"), encoding="utf-8").read()
 L.lua_pushstring = getattr(L, "lua_pushstring"); L.lua_pushstring.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
 L.lua_setfield.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_char_p]
 L.lua_pushstring(st, NATIVE_SRC.encode("utf-8")); L.lua_setfield(st, -10002, b"NATIVE_SRC")
 run("function run_native() local f = assert(loadstring(NATIVE_SRC, 'KMM_Native.lua')); f() end", "helper")
-run(open(r"C:\KenshiModMap\build\KMM_Native\scripts\init\KMM_Native.lua", encoding="utf-8").read(), "KMM_Native.lua")
+run(open((KMM_ROOT + r"\build\KMM_Native\scripts\init\KMM_Native.lua"), encoding="utf-8").read(), "KMM_Native.lua")
 run(r'''
 N, FAILS = 0, {}
 function check(c, what) N = N + 1; if not c then FAILS[#FAILS + 1] = what end end

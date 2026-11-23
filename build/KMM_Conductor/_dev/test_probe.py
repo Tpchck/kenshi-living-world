@@ -8,6 +8,9 @@
 (6) проход 2 через repeat_s — только warm-пробы, потом тишина; загрузка сейва -> снова проход 1;
 (7) крэш-сторож: lock от «прошлой сессии» -> .off, проба пропущена с fail, lock снят.
 python -I -X utf8 tools/test/log_sandbox.py test_probe.py (из build/KMM_Conductor/_dev) -> OK."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes
 import glob
 import os
@@ -16,7 +19,7 @@ import sys
 import tempfile
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-B = r"C:\KenshiModMap\build"
+B = (KMM_ROOT + r"\build")
 INIT = B + r"\KMM_Conductor\scripts\init"
 TMP = tempfile.mkdtemp(prefix="kmm_probe_").replace("\\", "/")
 L = ctypes.CDLL(DLL)
@@ -53,7 +56,7 @@ def check(c, msg):
         FAILS.append(msg)
 
 
-rt = open(r"C:\KenshiModMap\tools\test\test_runtime.py", encoding="utf-8").read()
+rt = open((KMM_ROOT + r"\tools\test\test_runtime.py"), encoding="utf-8").read()
 run(re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1).replace("TMPDIR", TMP), "stubs")
 run("math.randomseed(20261115)", "seed")
 for f in sorted(glob.glob(INIT + r"\KMM_Conductor*.lua")):

@@ -4,14 +4,17 @@
 (5) поэтапный режим (advance_staged + ws_pump по времени) даёт те же фазы, что синхронный, и ни один вызов не делает больше одной фазы за slice=0;
 (6) отключение params.goals.enabled возвращает множители 1.0.
 python -I -X utf8 build/KMM_Conductor/_dev/test_goals.py -> OK / FAIL, код 1 при провале."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes
 import json
 import sys
 import tempfile
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-SCRIPT = r"C:\KenshiModMap\build\KMM_Conductor\scripts\init\KMM_Conductor.lua"
-CONF = r"C:\KenshiModMap\rules\conductor.json"
+SCRIPT = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init\KMM_Conductor.lua")
+CONF = (KMM_ROOT + r"\rules\conductor.json")
 TMP = tempfile.mkdtemp(prefix="kmm_goals_").replace("\\", "/")
 FAILS = []
 
@@ -22,7 +25,7 @@ def check(c, m):
         FAILS.append(m)
 
 
-cfg = __import__("sys").path.insert(0, r"C:\KenshiModMap\tools\build") or __import__("conductor_data").load()
+cfg = __import__("sys").path.insert(0, (KMM_ROOT + r"\tools\build")) or __import__("conductor_data").load()
 tl = {k: v for k, v in cfg["factions"].items() if v.get("townless")}
 check(len(tl) >= 20, f"конфиг: безгородских участников {len(tl)} (>=20)")
 check(all(v.get("arch") and v.get("x") is not None and v.get("camp") for v in tl.values()), "конфиг: у каждого бездомного есть архетип, центр и лагерь")

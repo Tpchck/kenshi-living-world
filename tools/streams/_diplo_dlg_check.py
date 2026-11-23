@@ -1,11 +1,14 @@
 """Офлайн-проверка потока DIPLO после правки отбора посланников и дерева (журнал docs/journal/DIPLO_DLG.md).
 python -I -X utf8 tools/streams/_diplo_dlg_check.py   (читает собранный build/KMM_Diplo/KMM_Diplo.mod и kmm_diplo_data.lua; ~1 мин на загрузку цепочки)"""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import os
 import re
 import sys
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 for sub in ("tools", r"tools\build", r"tools\fast", r"tools\streams"):
     sys.path.insert(0, os.path.join(ROOT, sub))
 import kmm_build  # noqa: E402

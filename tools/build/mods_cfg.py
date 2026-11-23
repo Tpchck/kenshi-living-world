@@ -12,6 +12,9 @@
 python -I -X utf8 tools/build/mods_cfg.py check        # проверить сгенерированный список и живой mods.cfg (ничего не пишет)
 python -I -X utf8 tools/build/mods_cfg.py write        # проверить и записать mods.cfg (+ бэкап, + реестр лаунчера)
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import glob
 import hashlib
 import json
@@ -21,7 +24,7 @@ import subprocess
 import sys
 import time
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 W = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
 CFG = os.path.join(GAME, "data", "mods.cfg")

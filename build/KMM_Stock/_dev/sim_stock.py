@@ -2,6 +2,9 @@
 python -I -X utf8 build/KMM_Stock/_dev/sim_stock.py [years=15] [seed ...]
 Критерии: нет снежного кома (доля склада города/фракции ограничена), доли дней в дефиците/переполнении по категориям
 в разумных пределах, металл падает в рудный кризис. Пути C:/KenshiModMap/logs/ → временная папка."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes
 import json
 import os
@@ -11,7 +14,7 @@ import tempfile
 YEARS = int(sys.argv[1]) if len(sys.argv) > 1 else 15
 SEEDS = [int(x) for x in sys.argv[2:]] or [2026, 7, 4242]
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-COND = r"C:\KenshiModMap\build\KMM_Conductor\scripts\init\KMM_Conductor.lua"
+COND = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init\KMM_Conductor.lua")
 MODEL = "C:/KenshiModMap/build/KMM_Stock/scripts/kmm_stock_model.lua"
 
 LIM = {  # доля город-дней (города) — допустимые пределы

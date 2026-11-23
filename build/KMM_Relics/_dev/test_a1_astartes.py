@@ -11,11 +11,14 @@
 7) дирижёр (rules/conductor.json): орден — реликтовая фракция архетипа imperium с лагерем модели в своём регионе;
 8) отчёт сборки: errors [], fcs_errors 0, доля WH в спавнах в бюджете.
 python -I -X utf8 build/KMM_Relics/_dev/test_a1_astartes.py -> OK"""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import json
 import os
 import sys
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 for _p in ("", "fast", "build"):
     sys.path.insert(0, os.path.join(ROOT, "tools", _p))
 import kmod  # noqa: E402
@@ -33,7 +36,7 @@ def check(cond, what):
 
 A = json.load(open(os.path.join(ROOT, "rules", "streams", "relics.json"), encoding="utf-8"))["astartes_chapters"]
 D = json.load(open(os.path.join(ROOT, "rules", "streams", "diplo.json"), encoding="utf-8"))["astartes_orders"]
-COND = __import__("sys").path.insert(0, r"C:\KenshiModMap\tools\build") or __import__("conductor_data").load()
+COND = __import__("sys").path.insert(0, (KMM_ROOT + r"\tools\build")) or __import__("conductor_data").load()
 REP = json.load(open(os.path.join(ROOT, "build", "kmm_build_report.json"), encoding="utf-8"))
 BUD = json.load(open(os.path.join(ROOT, "rules", "budget.json"), encoding="utf-8"))
 

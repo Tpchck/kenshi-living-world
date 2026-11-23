@@ -10,6 +10,9 @@ os.remove / os.rename. Пути под C:/KenshiModMap/logs/ (любой рег�
   1) обёртка запуска (так делает verify_all):  python -I -X utf8 tools/test/log_sandbox.py <test.py> [args]
   2) в самом тесте до ctypes.CDLL:  sys.path.insert(0, r"C:\KenshiModMap\tools\test"); import log_sandbox; log_sandbox.install()
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes
 import os
 import runpy
@@ -17,7 +20,7 @@ import sys
 import tempfile
 
 ENV_DIR = "KMM_TEST_LOG_DIR"
-LIVE_LOGS = r"C:\KenshiModMap\logs"
+LIVE_LOGS = (KMM_ROOT + r"\logs")
 _ORIG_CDLL = getattr(ctypes, "_kmm_orig_CDLL", ctypes.CDLL)
 _HELPERS = {}
 

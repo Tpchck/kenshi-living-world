@@ -1,4 +1,7 @@
 """Культовые моды: пересечения популярных коллекций Workshop. Вывод — сводка в stdout + data\cults.json."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import json, sys, time, urllib.request, urllib.parse, collections, os
 
 API = "https://api.steampowered.com/ISteamRemoteStorage/"
@@ -41,4 +44,4 @@ for c in CANDS + [OUR]:
         kids = []
     cols[c] = set(kids)
     print(f"{c} | {m.get('title','?')[:50]} | subs {m.get('subscriptions','?')} | fav {m.get('favorited','?')} | upd {time.strftime('%Y-%m-%d', time.gmtime(m.get('time_updated',0)))} | mods {len(kids)}")
-json.dump({k: sorted(v) for k, v in cols.items()}, open(r"C:\KenshiModMap\data\collections.json", "w"), indent=0)
+json.dump({k: sorted(v) for k, v in cols.items()}, open((KMM_ROOT + r"\data\collections.json"), "w"), indent=0)

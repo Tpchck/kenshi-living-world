@@ -8,6 +8,9 @@ python tools\\release.py list              — список снимков
 
 kmm_build.py --install сам делает snapshot перед копированием. Ванильные файлы не трогаются.
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import os
 import shutil
 import subprocess
@@ -19,7 +22,7 @@ try:
 except Exception:
     pass
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 MODS = os.path.join(GAME, "mods")
 CFG = os.path.join(GAME, "data", "mods.cfg")

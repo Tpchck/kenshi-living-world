@@ -1,8 +1,11 @@
 """Offline test погоды в KMM_Traces: плохая погода -> arrive ускоряется, ext режется, после бури волна; нет API -> без эффекта.
 python -I -X utf8 build/KMM_Conductor/_dev/test_weather.py -> OK."""
-src = open(r"C:\KenshiModMap\build\KMM_Conductor\_dev\test_townlife_arrive.py", encoding="utf-8").read()
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+src = open((KMM_ROOT + r"\build\KMM_Conductor\_dev\test_townlife_arrive.py"), encoding="utf-8").read()
 head = src[:src.index('exec(compile')]
-head_py = open(r"C:\KenshiModMap\build\KMM_Conductor\_dev\test_traces_visible.py", encoding="utf-8").read()
+head_py = open((KMM_ROOT + r"\build\KMM_Conductor\_dev\test_traces_visible.py"), encoding="utf-8").read()
 head_py = head_py[:head_py.index("run(r'''\nN, FAILS")]
 body = r"""run(r'''
 N, FAILS = 0, {}

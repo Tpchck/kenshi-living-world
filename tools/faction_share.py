@@ -2,15 +2,18 @@ r"""Доли спавна по фракциям/архетипам по биом
 python tools\faction_share.py [--cache]  -> печать + data\faction_share.json
 Спавн биома = BIOME_GROUP «homeless spawns» (отряды) и «nests» (логова/звери): вес v0 x размер отряда (как budget.spawn_share).
 Логово (nests) = TOWN: вес x размеры отрядов residents/roaming/bar. Архетип фракции — behavior.archetype_of (rules\streams\behavior.json world_relations); fundamental type 0 / monster -> «fauna/monster»."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import json
 import os
 import pickle
 import sys
 
-sys.path.insert(0, r"C:\KenshiModMap\tools")
-sys.path.insert(0, r"C:\KenshiModMap\tools\build")
-sys.path.insert(0, r"C:\KenshiModMap\tools\streams")
+sys.path.insert(0, (KMM_ROOT + r"\tools"))
+sys.path.insert(0, (KMM_ROOT + r"\tools\build"))
+sys.path.insert(0, (KMM_ROOT + r"\tools\streams"))
 import kmod  # noqa: E402
 import balance_lib  # noqa: E402
 
@@ -18,7 +21,7 @@ try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 except Exception:
     pass
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 VANILLA = ("gamedata.base", "rebirth.mod", "Newwworld.mod", "Dialogue.mod")
 CACHE = os.path.join(ROOT, "state", "fs_cache.pkl")
 DEL = 2147483647

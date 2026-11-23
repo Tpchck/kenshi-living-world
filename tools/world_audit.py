@@ -1,14 +1,17 @@
 r"""Аудит связности фракций: используемые отрядами/городами FACTION итоговой цепочки (ctx.M + build/KMM_*/*.mod).
 Считает до (без KMM_*) и после (с KMM_*): число отношений, связь с ключевыми ванильными, изолированные, противоречия матрицы.
 python toolsworld_audit.py  -> печать + data\world_audit.json (только чтение)"""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import json
 import os
 import sys
 
-sys.path.insert(0, r"C:\KenshiModMap\tools")
-sys.path.insert(0, r"C:\KenshiModMap\tools\build")
-sys.path.insert(0, r"C:\KenshiModMap\tools\streams")
+sys.path.insert(0, (KMM_ROOT + r"\tools"))
+sys.path.insert(0, (KMM_ROOT + r"\tools\build"))
+sys.path.insert(0, (KMM_ROOT + r"\tools\streams"))
 import kmod  # noqa: E402
 import kmm_build  # noqa: E402
 import behavior  # noqa: E402
@@ -71,12 +74,12 @@ def snapshot(M, origin, rejected, wr):
 
 def main():
     ctx = kmm_build.Ctx()
-    wr = json.load(open(r"C:\KenshiModMap\rules\streams\behavior.json", encoding="utf-8"))["world_relations"]
+    wr = json.load(open((KMM_ROOT + r"\rules\streams\behavior.json"), encoding="utf-8"))["world_relations"]
     before, rows_b = snapshot(ctx.M, ctx.origin, ctx.rejected, wr)
     M = dict(ctx.M)
     origin = dict(ctx.origin)
-    for d in sorted(os.listdir(r"C:\KenshiModMap\build")):
-        p = os.path.join(r"C:\KenshiModMap\build", d, d + ".mod")
+    for d in sorted(os.listdir((KMM_ROOT + r"\build"))):
+        p = os.path.join((KMM_ROOT + r"\build"), d, d + ".mod")
         if d.startswith("KMM_") and os.path.exists(p):
             m = kmod.read(p)
             kmod.apply(M, m)
@@ -84,7 +87,7 @@ def main():
                 origin.setdefault(it.sid, d)
     after, rows_a = snapshot(M, origin, ctx.rejected, wr)
     out = {"key_vanilla": KEY, "before_KMM": before, "after_KMM": after, "factions_after": rows_a}
-    json.dump(out, open(r"C:\KenshiModMap\data\world_audit.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump(out, open((KMM_ROOT + r"\data\world_audit.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     for k, v in (("до KMM", before), ("после KMM", after)):
         print(f"{k}: используемых {v['used_factions']}, участвуют {v['participants']}, изолированных {len(v['isolated'])}, "
               f"без отношений {len(v['zero_relations_participants'])}, противоречий {v['contradictions']}")

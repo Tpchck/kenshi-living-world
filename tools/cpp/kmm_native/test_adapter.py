@@ -1,8 +1,11 @@
 """Offline test of KMM_Native.lua v2 adapter (lua51.dll from KenshiLua): no module, old module, fake v2 module, throwing module.
 python -I -X utf8 tools/cpp/kmm_native/test_adapter.py -> OK, exit 1 on failure."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes, sys
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-AD = r"C:\KenshiModMap\build\KMM_Native\scripts\init\KMM_Native.lua"
+AD = (KMM_ROOT + r"\build\KMM_Native\scripts\init\KMM_Native.lua")
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p
 for fn, at in [("luaL_openlibs", [ctypes.c_void_p]), ("luaL_loadstring", [ctypes.c_void_p, ctypes.c_char_p]),

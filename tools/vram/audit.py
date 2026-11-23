@@ -7,6 +7,9 @@
 Вес в видеопамяти: W*H*байт на пиксель внутреннего формата * 4/3 (мипы); DXT1/BC4 0.5, DXT3/DXT5/BC5/BC7 1, прочее 4.
 Тяжёлые: сторона >= 4096, или сторона >= 2048 без сжатия (PNG/TGA/RGBA).
 python -I -X utf8 tools/vram/audit.py  -> logs/vram_audit.txt, logs/vram_audit.json (вход для tools/vram/shrink.py)"""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import json
 import os
@@ -14,7 +17,7 @@ import re
 
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 WORK = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 LOC = re.compile(r"Added resource location '([^']+)' of type 'FileSystem' to resource group '(\w+)'")
 TEX = re.compile(r"Texture: (.+?): Loading (\d+) faces\((PF_\w+),(\d+)x(\d+)x\d+\).*?Internal format is (PF_\w+),")
 EXT = (".dds", ".png", ".tga", ".jpg", ".jpeg", ".bmp")

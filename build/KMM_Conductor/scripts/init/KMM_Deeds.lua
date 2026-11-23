@@ -23,6 +23,7 @@
 --   Отдельный ключ дедупликации (невиданное, потом увиденное в тот же день — два события). API: KMM_Deeds.crime_seen(fid, within_s).
 -- Состояние: S.ext.deeds (сейв дирижёра, дни и дедупликация). Лог: C:/KenshiModMap/logs/deeds.log. Всё под pcall;
 -- ошибка колбэка выключает только колбэк, ошибка тика — модуль до перезапуска. Kenshi Lua 5.1; всё — поля таблицы D.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local TAG = "[KMM_Deeds] "
 local D = { off = false, hook_off = false, crime_off = false, hooked = false, crime = {}, ncrime_log = 0, last = -1000, last_flush = -1000, nlog = 0,
             agg = {}, nagg = 0, sec = -1, sec_n = 0, seen_first = false,
@@ -48,7 +49,7 @@ D.DEF = {
   wit_pcs = 3,           -- о скольких персонажах игрока спрашивать
   wit_need_see = true,   -- второй аргумент amIAwareOfThisGuy (видит или слышит сейчас)
   log_max = 800,
-  log = "C:/KenshiModMap/logs/deeds.log",
+  log = KMM_ROOT("C:/KenshiModMap/logs/deeds.log"),
 }
 -- FactionEvent (K/FactionRelations.h:39-56, EnumsReference FactionRelations.FactionEvent): имя, тон, тяжесть, агрессивно
 D.KIND = {

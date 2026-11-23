@@ -1,10 +1,13 @@
 """Сверка вызовов API в наших Lua (KMM_*) со справочником KenshiLua (BindingsReference.md).
 Ловит класс ошибок «метода нет в игре» (getGameData у Faction и т.п.) офлайн. Только чтение. До 5 с."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import glob, os, re, sys, collections
 try: sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 except Exception: pass
 DOC = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\docs\BindingsReference.md"
-ROOT = os.environ.get("KMM_AUDIT_ROOT") or r"C:\KenshiModMap\build"   # KMM_AUDIT_ROOT: самопроверка на фикстурах (tools/test/test_api_contract.py)
+ROOT = os.environ.get("KMM_AUDIT_ROOT") or (KMM_ROOT + r"\build")   # KMM_AUDIT_ROOT: самопроверка на фикстурах (tools/test/test_api_contract.py)
 cls, methods, fields = None, collections.defaultdict(set), collections.defaultdict(set)
 sect = None
 for line in open(DOC, encoding="utf-8"):
@@ -38,7 +41,7 @@ for k in ("getGameData",):
         if re.match(r"(f|fac|faction|f0|fo|fobj)\w*$", obj, re.I): print(f"  ВНИМАНИЕ {k} на '{obj}' {f}:{i} (у Faction нет getGameData)")
 
 # --- сверка с учётом класса: тип по имени переменной, наследование из заголовков KenshiLib
-HDR = r"C:\KenshiModMap\tools\ref\KenshiLib\Include"
+HDR = (KMM_ROOT + r"\tools\ref\KenshiLib\Include")
 parents = collections.defaultdict(list)
 for h in glob.glob(HDR + r"\**\*.h", recursive=True):
     for m in re.finditer(r"^class\s+(?:KENSHILIB_API\s+)?(\w+)\s*:\s*([^{\n]+)", open(h, encoding="utf-8", errors="replace").read(), re.M):
@@ -69,7 +72,7 @@ for b in bad: print(f"  {b[0]}:{b[1]}  {b[2]}:{b[4]}()  — {b[3]} не имее
 stub_bad = collections.defaultdict(list)
 OURMOD = re.compile(r"^(KMM_|kmm_|_)")
 GLOBALS = {"getGameWorld", "getPlayerInterface"}   # глобальные функции KenshiLua (работают в игре, лог 2026-11-12)
-for p in glob.glob(ROOT + r"\*\_dev\test_*.py") + glob.glob(r"C:\KenshiModMap\tools\test\test_*.py") + glob.glob(r"C:\KenshiModMap\tools\conductor\test_*.py"):
+for p in glob.glob(ROOT + r"\*\_dev\test_*.py") + glob.glob((KMM_ROOT + r"\tools\test\test_*.py")) + glob.glob((KMM_ROOT + r"\tools\conductor\test_*.py")):
     src = open(p, encoding="utf-8", errors="replace").read()
     for m in re.finditer(r"\b(get\w+|is\w+|set\w+|has\w+)\s*=\s*function", src):
         nm = m.group(1)

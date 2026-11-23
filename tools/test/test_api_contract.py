@@ -2,12 +2,15 @@
 Фикстура KMM_X: литеральный nil в squad (createRandomSquad #6, как Runtime до 2026-11-15) и строка вместо GameData -> нарушение (код 1);
 «local gd = nil» с присваиванием только внутри if -> предупреждение; правильные вызовы (как Elite/createItem с nil в weaponMesh) -> чисто.
 На живом build/ нарушений сигнатур 0. python -I -X utf8 tools/test/test_api_contract.py -> ALL OK / FAIL (код 1)."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import os
 import subprocess
 import sys
 import tempfile
 
-AUDIT = r"C:\KenshiModMap\tools\api_audit.py"
+AUDIT = (KMM_ROOT + r"\tools\api_audit.py")
 FAILS = []
 
 

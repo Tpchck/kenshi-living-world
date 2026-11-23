@@ -5,6 +5,9 @@
 - vendor_turnover — торговцы обновляют ассортимент чаще.
 - items — ITEMS-блок: цены предметов (кроме брони/оружия/патронов), цены записок/книг, мёртвые предметы в списки торговцев по тематике, дубли в пулах (tools/streams/_items.py, rules items).
 Владение: CHARACTER, торговые/воровские/караванные SQUAD_TEMPLATE, TOWN, VENDOR_LIST, ITEMS_CULTURE (DECISIONS.md)."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import json
 import re
 import struct
@@ -36,11 +39,11 @@ def _items_block(ctx, s, rules):
     rows = [r for r in _items.build_rows(ctx) if not r["sid"].endswith(".mod") or "-KMM_" not in r["sid"]]
     byid = {r["sid"]: r for r in rows}
     bad_assets = {}
-    ap = r"C:\KenshiModMap\data\items_audit.json"
+    ap = (KMM_ROOT + r"\data\items_audit.json")
     if os.path.exists(ap):
         for x in json.load(open(ap, encoding="utf-8"))["items"]:
             bad_assets[x["sid"]] = bool(x.get("missing_assets"))
-    wh = set(json.load(open(r"C:\KenshiModMap\rules\budget.json", encoding="utf-8"))["wh_mods"])
+    wh = set(json.load(open((KMM_ROOT + r"\rules\budget.json"), encoding="utf-8"))["wh_mods"])
     skip_g, skip_n = set(R["skip_groups"]), re.compile(R["skip_name_rx"], re.I)
     O, B = R["outlier"], R["books"]
     rare = re.compile(O["rare_rx"], re.I)
@@ -166,7 +169,7 @@ def _items_block(ctx, s, rules):
 def _gun_geo(ctx, s, rules):
     """География огнестрела в лавках (B4 Н9/И8; ручки: rules/streams/wardrobe.json context.firearms.geo): пороховой ствол и боеприпас
     в списке лавки остаётся с вероятностью mult(расстояние города лавки до ближайшей мастерской), иначе ссылка снимается (записи целы)."""
-    wr = json.load(open(r"C:/KenshiModMap/rules/streams/wardrobe.json", encoding="utf-8"))
+    wr = json.load(open((KMM_ROOT + r"/rules/streams/wardrobe.json"), encoding="utf-8"))
     geo = wr["context"]["firearms"].get("geo") or {}
     if not geo.get("enabled") or not geo.get("vendor_prune"):
         return

@@ -2,9 +2,12 @@
 """REGISTRY: единый реестр мира (фракции, расы, города, персонажи) + как слои KMM их касаются.
 Только чтение. python -I -X utf8 tools\\registry.py  ->  data/registry.json + docs/generated/REGISTRY.md
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import sys, os, json, glob, time, collections, re
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
 import kmm_build, kmod
@@ -103,7 +106,7 @@ for c, ch in CHARS.items():
 char_races = {c: [r.target for r in ch.refs.get("race", [])] for c, ch in CHARS.items()}
 
 # ---------- города ----------
-cond = jload("build/KMM_Conductor/conductor.json") or (__import__("sys").path.insert(0, r"C:\KenshiModMap\tools\build") or __import__("conductor_data").load()) or {}
+cond = jload("build/KMM_Conductor/conductor.json") or (__import__("sys").path.insert(0, (KMM_ROOT + r"\tools\build")) or __import__("conductor_data").load()) or {}
 outl = jload("build/KMM_Conductor/outlaws.json") or {}
 tinfo = cond.get("town_info", {})
 cfac = cond.get("factions", {})

@@ -6,11 +6,14 @@ New records may be added; existing ones may not disappear, move to another sid o
 Called from tools/build/kmm_build.py before writing; also standalone (compares build/ with the installed mods):
     python -I -X utf8 tools\build\sid_lock.py
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import glob
 import os
 import sys
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 KENSHI = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import kmod  # noqa: E402

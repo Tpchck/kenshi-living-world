@@ -19,6 +19,7 @@
 -- лидера (при поражении — после окна ограбления duel_loot_s). Рост навыка — ванильная кривая XP. Маркеры: DUEL offer/ask/start/end/clear.
 -- Безотказность: ленивый старт после появления персонажей игрока; каждая функция в pcall, первая ошибка отключает только её
 -- (реестр здоровья KMM_Gov), причина → C:/KenshiModMap/logs/debug.log.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 
 local TAG = "[KMM_Diplo] "
 local ITEM_TYPE = 4          -- itemType.ITEM
@@ -49,7 +50,7 @@ local X3 = { dk = {}, keys = {}, cur = nil, ask = nil, gen = 0, gd = nil, rv = n
 
 local function log(msg) msg = TAG .. tostring(msg); if not (KenshiLua and pcall(function() KenshiLua.log(msg) end)) then print(msg) end end
 local function dlog(msg)
-  local path = (P and P.debug_log) or "C:/KenshiModMap/logs/debug.log"
+  local path = (P and P.debug_log) or KMM_ROOT("C:/KenshiModMap/logs/debug.log")
   local ok, f = pcall(io.open, path, "a")
   if ok and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " [KMM_Diplo] ", tostring(msg), "\n"); f:close() end
   log(msg)
@@ -91,7 +92,7 @@ local function load_data()
   local ok, d = pcall(require, "kmm_diplo_data")
   if ok and type(d) == "table" then return d end
   for _, p in ipairs({ "C:/Program Files (x86)/Steam/steamapps/common/Kenshi/mods/KMM_Diplo/scripts/kmm_diplo_data.lua",
-                       "C:/KenshiModMap/build/KMM_Diplo/scripts/kmm_diplo_data.lua" }) do
+                       KMM_ROOT("C:/KenshiModMap/build/KMM_Diplo/scripts/kmm_diplo_data.lua") }) do
     local f = loadfile(p)
     if f then local ok2, d2 = pcall(f); if ok2 and type(d2) == "table" then return d2 end end
   end

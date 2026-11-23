@@ -5,13 +5,14 @@
 -- 3) сдача: разбитая банда (лидер лежит, потери ≥ surrender_loss_share) бросает бой и разбегается (Blackboard:runAway).
 -- Пороги бегства по численности в данных — поток BEHAVIOR (FACTION run away ratio). Оценка силы до боя — задача C++-плагина.
 -- Безотказность: всё в pcall; при первой ошибке функция отключается до конца сессии, причина → logs/debug.log.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 
 local TAG = "[KMM_Self] "
 local DISABLED = {}
 local P, TIER, CFG, FLEE
 local function log(msg) msg = TAG .. tostring(msg); if not (KenshiLua and pcall(function() KenshiLua.log(msg) end)) then print(msg) end end
 local function dlog(msg)
-  local path = (CFG and CFG.params and CFG.params.guard and CFG.params.guard.debug_log) or "C:/KenshiModMap/logs/debug.log"
+  local path = (CFG and CFG.params and CFG.params.guard and CFG.params.guard.debug_log) or KMM_ROOT("C:/KenshiModMap/logs/debug.log")
   local ok, f = pcall(io.open, path, "a")
   if ok and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " [KMM_Self] ", tostring(msg), "\n"); f:close() end
   log(msg)
@@ -157,7 +158,7 @@ local function init()
   if not (CFG and CFG.params) then return false end
   P = CFG.params.self or { enabled = false }
   -- T-001 E (плейтест 22.11): порог бегства — run away ratio of squad size фракции из данных (flee.json <- tools/streams/behavior.py)
-  local okf, fj = pcall(function() return C.read_json and C.read_json("flee.json", "C:/KenshiModMap/build/KMM_Conductor/flee.json") end)
+  local okf, fj = pcall(function() return C.read_json and C.read_json("flee.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/flee.json")) end)
   FLEE = (okf and type(fj) == "table" and type(fj.factions) == "table") and fj.factions or {}
   local nf = 0; for _ in pairs(FLEE) do nf = nf + 1 end
   log(string.format("loaded: enabled=%s flee_factions=%d (item tiers on first use)", tostring(P.enabled), nf))
@@ -172,7 +173,7 @@ local function tiers()
   if ok and type(t) == "table" then TIER = t
   else
     local C = KMM_Conductor
-    local tr = C.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json") or {}
+    local tr = C.read_json("traces.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/traces.json")) or {}
     TIER = tr.item_tiers or {}
   end
   local n = 0; for _ in pairs(TIER) do n = n + 1 end

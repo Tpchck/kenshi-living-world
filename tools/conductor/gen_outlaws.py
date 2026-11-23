@@ -10,6 +10,9 @@
   (есть тир-шаблоны для спавна) и враждебны игроку по умолчанию (бандиты, а не караваны/звери).
 - города для рэкета = публичные города региона с фракцией-владельцем (data/atlas_cleanup.json), без лагерей KMM_Cleanup.
 Выход: build/KMM_Conductor/outlaws.json = { regions: {name: {adj, gangs, towns:[{sid,name,fid,x,z}], spots:[[x,z]...]}}, gangs: {fid: name} }"""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import json
 import math
@@ -17,7 +20,7 @@ import os
 import random
 import sys
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 for _p in ("", "build", "fast"):
     sys.path.insert(0, os.path.join(ROOT, "tools", _p))
 OUT = os.path.join(ROOT, "build", "KMM_Conductor", "outlaws.json")

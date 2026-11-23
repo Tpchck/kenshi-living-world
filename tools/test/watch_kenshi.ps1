@@ -3,7 +3,7 @@
 # Если игра перезапустилась в течение $IdleExitSec после выхода — следит и за новым процессом.
 # В конце: копирует логи игры, новые .dmp и события журнала Application в logs\run_<время>\ и пишет test_done.json.
 param(
-    [string]$Out = 'C:\KenshiModMap\logs',
+    [string]$Out = (Join-Path $PSScriptRoot '..\..\logs'),
     [int]$Interval = 5,
     [int]$IdleExitSec = 120,
     [int]$MaxWaitStartMin = 720,

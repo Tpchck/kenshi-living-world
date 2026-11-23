@@ -36,6 +36,7 @@
 --     из середины тиков модулей в начало кадра. Нет collectgarbage в песочнице — выключено (сводка: gc n/a).
 --   Снимок: ttl_rt оставлен 0.75 — замер (Traces+Self+Stock, 200 NPC) не показал выигрыша от 2.0, а проверку модулей сдвигал.
 --   Сводка: «… def N» (тиков отложено бюджетом кадра), «gc heap X MB, cycles N, step avg/peak ms».
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local G = rawget(_G, "KMM_Gov") or {}
 G.cfg = G.cfg or {
   frame_budget = 0.002,   -- сумма средних по всем модулям, сек
@@ -52,7 +53,7 @@ G.cfg = G.cfg or {
   gc = { enabled = true, grow = 1.8, kb = 16, steps = 4 },   -- GC: порции сборки в начале кадра
   log_gap = 60,           -- сек между строками лога на модуль
   report_s = 300,         -- сек между сводками нагрузки в debug.log (0 = выкл)
-  debug_log = "C:/KenshiModMap/logs/debug.log",
+  debug_log = KMM_ROOT("C:/KenshiModMap/logs/debug.log"),
   snap = { enabled = true, ttl = 2.0, ttl_rt = 0.75, same_frame = 0.25, max_chars = 3000, fail_pause = 20, slice = 300, stale_max = 4.0,
            native = true, native_check = 300 },
 }
@@ -717,7 +718,7 @@ local function hnow()
 end
 local function hlog(msg)
   pcall(function()
-    local fh = io.open((G.cfg and G.cfg.debug_log) or "C:/KenshiModMap/logs/debug.log", "a")
+    local fh = io.open((G.cfg and G.cfg.debug_log) or KMM_ROOT("C:/KenshiModMap/logs/debug.log"), "a")
     if fh then fh:write(os.date("%Y-%m-%d %H:%M:%S"), " [KMM_Gov] health ", msg, "\n"); fh:close() end
   end)
 end

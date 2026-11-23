@@ -36,6 +36,9 @@ bosses that have none), DIALOGUE_PACKAGE "dialogs" (add), VENDOR_LIST "items" an
 Deterministic: sorted iteration, no random. Stable across builds: the fix stream sees atlas output, which the per-build world seed
 changes (relations, garrisons), so every created record takes its sid from rules/synergy_sids.json and a chosen victim stays chosen
 (the registry is append-only, as rules/elite_trophy_sids.json): the campaign save never sees a record renumbered or renamed."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import copy
 import json
@@ -45,7 +48,7 @@ import re
 import kmod
 from kmod import F32, Ref
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 RULES = os.path.join(ROOT, "rules", "synergy.json")
 REG = os.path.join(ROOT, "rules", "synergy_sids.json")
 REG_BASE = 710000   # synergy sids in KMM_Fix.mod start here (elite_trophy shop copies use 700000+)

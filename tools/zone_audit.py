@@ -3,6 +3,9 @@
 разных модов-авторов (OBB SAT в XZ, проникновение > 2 м); (4) «снимковые откаты», не покрытые zone_fix.
 python -I -X utf8 tools/zone_audit.py [--strict] [--pen 2.0] [--cache файл.pkl]  → data/zone_audit.json
 --strict: код 1, если (1) или (4) > 0. --cache: кэш габаритов зданий (ускоряет повторные прогоны; Ctx грузится минуты)."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import glob
 import json
@@ -14,7 +17,7 @@ import struct
 import sys
 import time
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 WORKSHOP = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
 for _p in ("", "build", "fast"):

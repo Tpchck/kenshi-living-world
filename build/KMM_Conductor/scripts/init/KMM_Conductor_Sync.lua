@@ -4,6 +4,7 @@
 -- запись отношений, смерть/плен лидеров вне видимости, союзные отряды, scan_loaded.
 -- Код части выполняется не при загрузке файла, а в KC._BOOT() в порядке KC._PARTS (как шёл бы единый файл),
 -- когда загружены все части — порядок загрузки файлов KenshiLua не важен.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local KC = rawget(_G, "KMM_C_INT")   -- общее пространство имён частей дирижёра (бывшие локали главного чанка: KC.<имя>)
 if type(KC) ~= "table" then KC = { _SEG = {} }; _G.KMM_C_INT = KC end
 if KC._booted then KC._SEG, KC._booted = {}, false end   -- повторная загрузка скриптов: собрать части заново
@@ -27,7 +28,7 @@ function CA.log(msg) pcall(function() _G.KMM_Conductor.guard_log("campaign: " ..
 function CA.probe_ok(x)
   local st = CA.PROBE[x]
   if st == nil then
-    local sd = CA.CP().sdir or "C:/KenshiModMap/state/"
+    local sd = CA.CP().sdir or KMM_ROOT("C:/KenshiModMap/state/")
     local lock, offp = sd .. "probe_" .. x .. ".lock", sd .. "probe_" .. x .. ".off"
     st = true
     pcall(function()
@@ -47,7 +48,7 @@ function CA.probe_ok(x)
 end
 function CA.probe_call(x, fn, ctx)   -- ctx: строка -> одна строка лога «campaign: <x> ok|FAIL <ctx>» (B8, маркер session_report)
   if not CA.probe_ok(x) then return false end
-  local lock = (CA.CP().sdir or "C:/KenshiModMap/state/") .. "probe_" .. x .. ".lock"
+  local lock = (CA.CP().sdir or KMM_ROOT("C:/KenshiModMap/state/")) .. "probe_" .. x .. ".lock"
   local first = not CA.PROBE[x .. "#done"]
   if first then pcall(function() local f = io.open(lock, "w"); if f then f:write(tostring(os.time())); f:close() end end) end
   local ok, er = pcall(fn)
@@ -60,7 +61,7 @@ function CA.probe_call(x, fn, ctx)   -- ctx: строка -> одна строк
 end
 function CA.data()
   if CA.D == nil then
-    local ok, d = pcall(KC.load_json, "campaigns.json", "C:/KenshiModMap/build/KMM_Conductor/campaigns.json")
+    local ok, d = pcall(KC.load_json, "campaigns.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/campaigns.json"))
     CA.D = (ok and type(d) == "table" and type(d.factions) == "table" and type(d.campaigns) == "table") and d or false
     if not CA.D then CA.log("campaigns.json missing/invalid - native campaigns idle") end
   end
@@ -384,7 +385,7 @@ function KC.GL.rs_cfg()
   return (m and type(m.relsync) == "table") and m.relsync or {}
 end
 function KC.GL.rs_log(msg)
-  pcall(KC.append_file, (KC.P and KC.P.guard and KC.P.guard.debug_log) or "C:/KenshiModMap/logs/debug.log", os.date("%Y-%m-%d %H:%M:%S") .. " [KMM_Conductor] " .. msg)
+  pcall(KC.append_file, (KC.P and KC.P.guard and KC.P.guard.debug_log) or KMM_ROOT("C:/KenshiModMap/logs/debug.log"), os.date("%Y-%m-%d %H:%M:%S") .. " [KMM_Conductor] " .. msg)
   KC.log(msg)
 end
 function KC.GL.rs_fail(err)

@@ -9,13 +9,14 @@
 --     вещи добавляются только при наличии места (hasRoomForItem, destroyOnFail), товар списывается со склада города;
 --   * каждая функция под guard: первая ошибка отключает только её до конца сессии, причина → logs/debug.log; наружу не выходит.
 -- Реликты, «божественное», Crafting Redux и дерево Relics в лавки не кладутся (списки kmm_stock_items.lua, tools/streams/stock.py).
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 
 local TAG = "[KMM_Stock] "
 local VERSION = "v1"
 
 local DEFAULTS = {
   enabled = true,
-  debug_log = "C:/KenshiModMap/logs/debug.log", log_path = "C:/KenshiModMap/logs/stock.log",
+  debug_log = KMM_ROOT("C:/KenshiModMap/logs/debug.log"), log_path = KMM_ROOT("C:/KenshiModMap/logs/stock.log"),
   start_delay_seconds = 10, start_delay_polls = 10, start_delay_hours = 0.05, poll_seconds = 1.0,
   max_days_per_tick = 2, max_gap_days = 60,
   -- T-001 H (пик Stock 52-79 мс за вызов, 17-18.11): проход по зданиям (до 3 зданий, 12 операций) шёл одним кадром. Теперь проход тот же,
@@ -548,7 +549,7 @@ end
 
 -- NATIVE: крэш-сторож нативного вызова (pcall не ловит краш движка): lock до первого вызова; lock при старте = прошлая сессия упала -> .off навсегда
 local PROBE = {}
-local PDIR = "C:/KenshiModMap/state/"
+local PDIR = KMM_ROOT("C:/KenshiModMap/state/")
 local function probe_ok(x)
   if PROBE[x] == nil then
     local st = true

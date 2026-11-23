@@ -13,6 +13,9 @@
 python -I -X utf8 tools/build/merge_mods.py            # посчитать и проверить, ничего не писать
 python -I -X utf8 tools/build/merge_mods.py --write    # записать мод, манифест, секцию merged
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import hashlib
 import json
@@ -20,7 +23,7 @@ import os
 import sys
 import time
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "fast"))

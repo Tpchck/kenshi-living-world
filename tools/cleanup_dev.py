@@ -1,6 +1,9 @@
 """Чистка папки разработки: старые бэкапы *.pre_*, _bak, логи прогонов, старые релизы (кроме 3 последних) -> один zip; __pycache__ удаляется."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import os, zipfile, shutil, re, glob, sys
-R = r'C:\KenshiModMap'
+R = KMM_ROOT
 os.chdir(R)
 N = lambda p: os.path.normpath(p).replace(os.sep, '/')
 skip = ('tools/ref', 'tools/cpp', 'backup/archive', 'tools/rekenshi', 'backup/releases', 'backup/cfg')

@@ -4,6 +4,7 @@
 -- договоры и обязательства, экономика и режимы реликтовых, индекс пар «город — лидер».
 -- Код части выполняется не при загрузке файла, а в KC._BOOT() в порядке KC._PARTS (как шёл бы единый файл),
 -- когда загружены все части — порядок загрузки файлов KenshiLua не важен.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local KC = rawget(_G, "KMM_C_INT")   -- общее пространство имён частей дирижёра (бывшие локали главного чанка: KC.<имя>)
 if type(KC) ~= "table" then KC = { _SEG = {} }; _G.KMM_C_INT = KC end
 if KC._booted then KC._SEG, KC._booted = {}, false end   -- повторная загрузка скриптов: собрать части заново
@@ -355,7 +356,7 @@ function KC.chronicle_line(ev)
   local f = { string.format("%.2f", ev.day or 0), tostring(ev.id), ev.type, ev.town_sid or "", ev.town_name or "",
               ev.a and KC.name(ev.a) or "", ev.b and KC.name(ev.b) or "", ev.leader_sid or "", ev.leader_name or "", ev.status or "applied", ev.text or "" }
   for i = 1, #f do f[i] = tostring(f[i]):gsub("[\t\r\n]", " ") end
-  KC.append_file(KC.P.chronicle_path or "C:/KenshiModMap/logs/chronicle.log", table.concat(f, "\t"))
+  KC.append_file(KC.P.chronicle_path or KMM_ROOT("C:/KenshiModMap/logs/chronicle.log"), table.concat(f, "\t"))
 end
 
 KC.bus = nil  -- forward
@@ -368,7 +369,7 @@ KC.SUBS, KC.SUB_NEXT, KC.SUB_DEPTH = {}, 1, 0
 KC.RECENT, KC.RECENT_MAX = {}, 64
 function KC.sub_log(msg)
   local line = os.date("%Y-%m-%d %H:%M:%S") .. " [KMM_Conductor] " .. msg
-  pcall(KC.append_file, (KC.P and KC.P.guard and KC.P.guard.debug_log) or "C:/KenshiModMap/logs/debug.log", line)
+  pcall(KC.append_file, (KC.P and KC.P.guard and KC.P.guard.debug_log) or KMM_ROOT("C:/KenshiModMap/logs/debug.log"), line)
   KC.log(msg)
 end
 function KC.sub_match(pat, t)

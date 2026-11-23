@@ -1,10 +1,13 @@
 """ROBBERY: компактная таблица sid -> [stat_score, group, flags] из data/catalog.json (только чтение) -> build/KMM_Conductor/gear_scores.json.
 flags: 1 = WH (imperial/chaos/xenos), 2 = расовый замок (Whistler). KMM_Traces сравнивает добытую броню/оружие с надетым по этому score.
 python -I -X utf8 tools/conductor/gen_gear_scores.py"""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import json
 import os
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 cat = json.load(open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8"))["items"]
 out = {}
 for it in cat:

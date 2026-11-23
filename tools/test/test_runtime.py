@@ -2,13 +2,16 @@
 Грузит KMM_Conductor, KMM_Self, KMM_Traces и модули дирижёра как в игре (несколько обработчиков одного события),
 гоняет такты, проверяет следы рядом с игроком, самосохранение и правило безотказности (сбой одной функции
 отключает только её, причина пишется в debug.log). python -I -X utf8 tools/test/test_runtime.py"""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes
 import os
 import sys
 import tempfile
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-B = r"C:\KenshiModMap\build"
+B = (KMM_ROOT + r"\build")
 SCRIPTS = [*sorted(__import__("glob").glob(B + r"\KMM_Conductor\scripts\init\KMM_Conductor*.lua")), B + r"\KMM_Conductor\scripts\init\KMM_Self.lua",
            B + r"\KMM_Conductor\scripts\init\KMM_Traces.lua", B + r"\KMM_Conductor\scripts\init\KMM_Gov.lua",
            B + r"\KMM_Conductor\scripts\init\KMM_RelicRace.lua", B + r"\KMM_Conductor\scripts\init\KMM_Siege.lua",

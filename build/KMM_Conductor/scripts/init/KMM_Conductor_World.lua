@@ -4,6 +4,7 @@
 -- WS (world_step фазами под бюджет KMM_Gov), LINKN (смена владельца города -> вариант города через KMM_Native).
 -- Код части выполняется не при загрузке файла, а в KC._BOOT() в порядке KC._PARTS (как шёл бы единый файл),
 -- когда загружены все части — порядок загрузки файлов KenshiLua не важен.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local KC = rawget(_G, "KMM_C_INT")   -- общее пространство имён частей дирижёра (бывшие локали главного чанка: KC.<имя>)
 if type(KC) ~= "table" then KC = { _SEG = {} }; _G.KMM_C_INT = KC end
 if KC._booted then KC._SEG, KC._booted = {}, false end   -- повторная загрузка скриптов: собрать части заново
@@ -1118,7 +1119,7 @@ do
     local cands = {}
     if KC.P.ws and KC.P.ws.lut_path then cands[#cands + 1] = KC.P.ws.lut_path end
     if KC.ROOT then cands[#cands + 1] = KC.ROOT .. "/scripts/modules/kmm_ws_lut.lua" end
-    cands[#cands + 1] = "C:/KenshiModMap/build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua"
+    cands[#cands + 1] = KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua")
     for _, p in ipairs(cands) do
       local txt = KC.read_file(p)
       local LS = rawget(_G, "loadstring") or rawget(_G, "load")

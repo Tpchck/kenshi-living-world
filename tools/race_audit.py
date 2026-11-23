@@ -5,13 +5,16 @@ python -I -X utf8 tools\race_audit.py  -> печать + data\race_audit.json
 Родные списки движка, где участвуют расы: условия диалогов (my race / my subrace / target race / no target race), запреты вещей
 (races / races exclude), бонус урона (race damage), группы рас (RACE_GROUP races), фракции (races). Для модовой расы с ванильной
 основой считаем «пропуски»: список содержит основу, но не её. Это кандидаты для потока связки (ничего не пишет)."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import json
 import os
 import sys
 
-sys.path.insert(0, r"C:\KenshiModMap\tools")
-sys.path.insert(0, r"C:\KenshiModMap\tools\build")
+sys.path.insert(0, (KMM_ROOT + r"\tools"))
+sys.path.insert(0, (KMM_ROOT + r"\tools\build"))
 import kmm_build  # noqa: E402
 
 try:
@@ -97,7 +100,7 @@ def main():
                      "used_in": dict(usage.get(r.sid, {})), "gaps": dict(gap_by_race.get(r.sid, {}))})
     out = {"_doc": __doc__, "races": len(races), "vanilla": sum(is_van.values()), "mod": len(races) - sum(is_van.values()),
            "mod_with_base": len(base), "dupes": dupes, "gaps_total": dict(gaps), "rows": rows}
-    json.dump(out, open(r"C:\KenshiModMap\data\race_audit.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump(out, open((KMM_ROOT + r"\data\race_audit.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"рас в игре {len(races)}: ваниль {out['vanilla']}, моды {out['mod']}, с ванильной основой {len(base)}")
     print("дубли:", len(dupes))
     for g in dupes[:15]:

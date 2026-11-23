@@ -1,5 +1,8 @@
 """Поток ATLAS: фракции у обитаемых локаций TOWN без фракции + отчёт по локациям (rules/streams/atlas.json).
 Расстановка и координаты не трогаются. Пишет data/atlas_report.json."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import json
 import os
@@ -10,7 +13,7 @@ import zlib
 import kmod
 from kmod import Ref
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 POP = ("residents", "roaming squads", "bar squads")
 
 

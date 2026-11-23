@@ -4,6 +4,9 @@
 3) test_y3_ko_hold (KMM_Self пишет «KO hold: override registered at load» при загрузке, до cfg) пишет в песочницу, живой debug.log не растёт;
 4) verify_all гоняет тесты через log_sandbox и сверяет logs/ до/после; тесты, грузящие KMM_Self.lua, подключают песочницу.
 python -I -X utf8 tools/test/test_log_sandbox.py -> OK / FAIL (код 1)."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes
 import glob
 import os
@@ -15,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import log_sandbox  # noqa: E402
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 LIVE = os.path.join(ROOT, "logs")
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
 FAILS = []

@@ -1,8 +1,11 @@
 """Офлайн-тест TOWNLIFE (Traces): постепенный приход в город первые 3 игровых дня района. Заглушки - как в test_traces_visible.py.
 python -I -X utf8 build/KMM_Conductor/_dev/test_townlife_arrive.py -> «OK»."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import re
 
-src = open(r"C:\KenshiModMap\build\KMM_Conductor\_dev\test_traces_visible.py", encoding="utf-8").read()
+src = open((KMM_ROOT + r"\build\KMM_Conductor\_dev\test_traces_visible.py"), encoding="utf-8").read()
 head = src[:src.index("run(r'''\nN, FAILS")]
 body = r"""run(r'''
 N, FAILS = 0, {}

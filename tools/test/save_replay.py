@@ -4,6 +4,9 @@ python -I -X utf8 tools/test/save_replay.py [сейв=quicksave,KMM_Test2 ...] [
 build/KMM_Conductor/conductor.json. Выдуманное (деньги, торговцы, здания, рабочие, ход игрока...) перечислено в шапке tools/test/save_world.lua.
 Ловит: ошибки Lua (traceback из обработчиков), самоотключения (debug.log 'disabled until restart', реестр KMM_Gov 'OFF (' и паузы 'failed, retry in'/'-> pause'/'PAUSED', .disabled()), обращения к неизвестным полям заглушки
 (UNKNOWN: ключ -> модуль:строка; помечено, есть ли метод в BindingsReference), рост таблиц и очередей. Код возврата 0 при отсутствии ошибок Lua, самоотключений и пауз реестра."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import ctypes
 import glob
@@ -25,7 +28,7 @@ except Exception:
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
 REFDOC = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\docs\BindingsReference.md"
-B = r"C:\KenshiModMap\build"
+B = (KMM_ROOT + r"\build")
 SAVES = os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save")
 PLAYER_FID = "204-gamedata.base"
 CACHE = os.environ.get("KMM_REPLAY_CACHE") or tempfile.gettempdir()

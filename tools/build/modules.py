@@ -15,13 +15,16 @@ python -I -X utf8 tools/build/modules.py init    # rules/modules.json from rules
                                                  # keeps every entry already in rules (hand edits win)
 python -I -X utf8 tools/build/modules.py check   # all three invariants (verify_all)
 """
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import collections
 import hashlib
 import json
 import os
 import sys
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 RULES = os.path.join(ROOT, "rules", "modules.json")
 DOCS = os.path.join(ROOT, "rules", "modules_seed.json")

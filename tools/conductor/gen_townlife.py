@@ -3,12 +3,15 @@ python -I -X utf8 tools/conductor/gen_townlife.py
 Источники: build/KMM_Conductor/conductor.json (town_info), data/atlas_report.json ключ townlife.shops (доли гильдий/специализаций после сборки).
 Лавка = (гильдия, специализация). Гильдия не меняется (физически владельца/здание сменить нельзя), меняется специализация.
 Детерминированно (seed фиксирован)."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import json
 import os
 import random
 import re
 
-ROOT = r"C:\KenshiModMap"
+ROOT = KMM_ROOT
 OUT = os.path.join(ROOT, "build", "KMM_Stock", "scripts", "kmm_townlife.lua")
 ci = json.load(open(os.path.join(ROOT, "build", "KMM_Conductor", "conductor.json"), encoding="utf-8"))["town_info"]
 sh = json.load(open(os.path.join(ROOT, "data", "atlas_report.json"), encoding="utf-8"))["townlife"]["shops"]

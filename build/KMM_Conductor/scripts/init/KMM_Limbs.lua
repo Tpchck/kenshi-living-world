@@ -8,9 +8,10 @@
 -- Признак: logs/debug.log "[KMM_Limbs] boots slot unlocked: <имя> (total N)" — не чаще log_gap с на персонажа.
 -- Безотказность: вызовы движка под pcall; ошибка у отдельного персонажа -> он пропускается до перезапуска; ошибка у всех ->
 --   пауза реестра KMM_Gov (ключ KMM_Limbs.boots) и повтор, без Gov — до перезапуска.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local M = rawget(_G, "KMM_Limbs") or {}
 rawset(_G, "KMM_Limbs", M)
-M.cfg = M.cfg or { enabled = true, tick_gap = 1.5, log_gap = 60, log = "C:/KenshiModMap/logs/debug.log" }
+M.cfg = M.cfg or { enabled = true, tick_gap = 1.5, log_gap = 60, log = KMM_ROOT("C:/KenshiModMap/logs/debug.log") }
 M.stats = M.stats or { unlocked = 0, checks = 0, skipped_chars = 0 }
 local CF = M.cfg
 local BOOTS = 9                 -- AttachSlot.ATTACH_BOOTS (Enums.h)

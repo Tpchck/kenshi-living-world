@@ -8,6 +8,7 @@
 -- Nothing is stored in the save; overrides live in the plugin's memory and are recomputed after every load.
 -- Self-check on the first tick of a world: "ws bridge ok" (probe state set and read back) or "ws bridge fail" (then the
 -- bridge stays silent and every state keeps its vanilla answer).
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local TAG = "[KMM_Bridge] "
 local B = { ok = nil, gen = 0, checked = -1, t_weak = -1e9,   -- times: os.time() (wall seconds), not os.clock() (CPU time)
             weak = {}, cool = {}, busy = false,
@@ -17,7 +18,7 @@ local D = nil
 local function dlog(msg)   -- KenshiLua.log and logs/debug.log
   msg = TAG .. tostring(msg)
   if not (KenshiLua and pcall(function() KenshiLua.log(msg) end)) then print(msg) end
-  local ok, f = pcall(io.open, "C:/KenshiModMap/logs/debug.log", "a")
+  local ok, f = pcall(io.open, KMM_ROOT("C:/KenshiModMap/logs/debug.log"), "a")
   if ok and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " ", msg, "\n"); f:close() end
 end
 
@@ -25,7 +26,7 @@ local function load_data()
   local ok, d = pcall(require, "kmm_bridge_data")
   if ok and type(d) == "table" then return d end
   for _, p in ipairs({ "C:/Program Files (x86)/Steam/steamapps/common/Kenshi/mods/KMM_Native/scripts/kmm_bridge_data.lua",
-                       "C:/KenshiModMap/build/KMM_Native/scripts/kmm_bridge_data.lua" }) do
+                       KMM_ROOT("C:/KenshiModMap/build/KMM_Native/scripts/kmm_bridge_data.lua") }) do
     local f = loadfile(p)
     if f then local ok2, d2 = pcall(f); if ok2 and type(d2) == "table" then return d2 end end
   end

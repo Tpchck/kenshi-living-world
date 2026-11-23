@@ -4,16 +4,19 @@ N=200 загруженных NPC в заглушке, счёт вызовов AP
 AFTER_BROKEN_GOV (Gov.snapshot бросает исключение -> модули идут своим обходом).
 Проверяет и поведение: runAway, caravan_lost, события self_* на шине, отсутствие отключённых функций.
 python -I -X utf8 build/KMM_Conductor/_dev/test_perf.py -> OK / FAIL, код 1 при провале."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes
 import re
 import sys
 import tempfile
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-B = r"C:\KenshiModMap\build\KMM_Conductor"
+B = (KMM_ROOT + r"\build\KMM_Conductor")
 INIT = B + r"\scripts\init"
 DEV = B + r"\_dev"
-rt = open(r"C:\KenshiModMap\tools\test\test_runtime.py", encoding="utf-8").read()
+rt = open((KMM_ROOT + r"\tools\test\test_runtime.py"), encoding="utf-8").read()
 STUBS_SRC = re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1)
 N_NPC = 200
 FAILS = []

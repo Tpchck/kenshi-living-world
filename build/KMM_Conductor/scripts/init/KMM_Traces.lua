@@ -4,6 +4,7 @@
 -- цены у ближайших торговцев. Первый час новой игры — несколько следов из стартового (семенного) состояния мира.
 -- Шаблоны отрядов — поток данных KMM_Traces (tools/streams/traces.py) → traces.json.
 -- Безотказность: каждая функция в pcall; при первой ошибке отключается до конца сессии, причина → logs/debug.log.
+local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 
 local TAG = "[KMM_Traces] "
 local SQUAD_TYPE = 52   -- itemType.SQUAD_TEMPLATE
@@ -14,7 +15,7 @@ local C, CFG, P, TR      -- KMM_Conductor API, его конфиг, params.trace
 local DISABLED = {}
 local function log(msg) msg = TAG .. tostring(msg); if not (KenshiLua and pcall(function() KenshiLua.log(msg) end)) then print(msg) end end
 local function dlog(msg)
-  local path = (CFG and CFG.params and CFG.params.guard and CFG.params.guard.debug_log) or "C:/KenshiModMap/logs/debug.log"
+  local path = (CFG and CFG.params and CFG.params.guard and CFG.params.guard.debug_log) or KMM_ROOT("C:/KenshiModMap/logs/debug.log")
   local ok, f = pcall(io.open, path, "a")
   if ok and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " [KMM_Traces] ", tostring(msg), "\n"); f:close() end
   log(msg)
@@ -240,7 +241,7 @@ local function init()
   CFG = C.cfg()
   if not (CFG and CFG.params) then return false end
   P = CFG.params.traces or {}
-  TR = C.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json") or { factions = {}, caravans = {}, dead_caravan_sids = {} }
+  TR = C.read_json("traces.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/traces.json")) or { factions = {}, caravans = {}, dead_caravan_sids = {} }
   TR.dead = {}
   for _, sid in ipairs(TR.dead_caravan_sids or {}) do TR.dead[sid] = true end
   local n = 0; for _ in pairs(TR.factions or {}) do n = n + 1 end
@@ -344,7 +345,7 @@ end
 -- NATIVE2 (2026-11-13): крэш-сторож нативного вызова (pcall не ловит краш): lock до первого вызова, снимается после успеха; lock при старте = прошлая сессия упала -> .off навсегда.
 local PROBE = {}
 local function probe_call(x, fn)
-  local sd = "C:/KenshiModMap/state/"
+  local sd = KMM_ROOT("C:/KenshiModMap/state/")
   local lock, offp = sd .. "probe_" .. x .. ".lock", sd .. "probe_" .. x .. ".off"
   if PROBE[x] == nil then
     PROBE[x] = true
@@ -1862,7 +1863,7 @@ local cat_memo, ncm = {}, 0
 local function gear_scores()
   if GS or GS_TRIED then return GS end
   GS_TRIED = true
-  local t = C.read_json("gear_scores.json", "C:/KenshiModMap/build/KMM_Conductor/gear_scores.json")
+  local t = C.read_json("gear_scores.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/gear_scores.json"))
   GS = (type(t) == "table" and t.s) or nil
   return GS
 end

@@ -8,12 +8,15 @@ r"""T2 (2026-11-15): KMM_Gov — снимок NPC с TTL по реальному
   2) юнит-проверки снимка на мини-заглушках: удалённый персонаж не отдаётся и не трогается, ap/pl/town в позднем кадре заново, без has —
      правило одного кадра, без метки — правило ttl, кэши потребителя на снимке живут кадр, учёт gov:snapshot, маркеры сводки.
 python -I -X utf8 build/KMM_Conductor/_dev/test_t2_gov.py -> OK / FAIL, код 1 при провале."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import importlib.util
 import os
 import sys
 import tempfile
 
-DEV = r"C:\KenshiModMap\build\KMM_Conductor\_dev"
+DEV = (KMM_ROOT + r"\build\KMM_Conductor\_dev")
 spec = importlib.util.spec_from_file_location("s5bench", DEV + r"\test_s5_perf.py")
 B = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(B)

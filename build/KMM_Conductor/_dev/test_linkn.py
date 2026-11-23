@@ -2,6 +2,9 @@
 Применение, отказ при конфликте, отказ рискованного, снятие со счётом ссылок, повторное применение после «загрузки», нет плагина,
 самоотключение при сбое, лидер убит/не убит, реальная таблица modules/kmm_ws_lut.lua и реальный адаптер KMM_Native.lua.
 python -I -X utf8 build/KMM_Conductor/_dev/test_linkn.py -> OK, код 1 при провале."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import ctypes
 import os
 import re
@@ -9,9 +12,9 @@ import sys
 import tempfile
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-B = r"C:\KenshiModMap\build\KMM_Conductor\scripts\init"
-LUT = r"C:\KenshiModMap\build\KMM_Conductor\scripts\modules\kmm_ws_lut.lua"
-ADAPTER = r"C:\KenshiModMap\build\KMM_Native\scripts\init\KMM_Native.lua"
+B = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init")
+LUT = (KMM_ROOT + r"\build\KMM_Conductor\scripts\modules\kmm_ws_lut.lua")
+ADAPTER = (KMM_ROOT + r"\build\KMM_Native\scripts\init\KMM_Native.lua")
 TMP = tempfile.mkdtemp(prefix="kmm_linkn_").replace("\\", "/")
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p
@@ -30,7 +33,7 @@ def run(code, name="chunk"):
         raise RuntimeError(f"{name}: {msg.decode('utf-8', 'replace') if msg else '?'}")
 
 
-rt = open(r"C:\KenshiModMap\tools\test\test_runtime.py", encoding="utf-8").read()
+rt = open((KMM_ROOT + r"\tools\test\test_runtime.py"), encoding="utf-8").read()
 stubs = re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1).replace("TMPDIR", TMP)
 run(stubs, "stubs")
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
