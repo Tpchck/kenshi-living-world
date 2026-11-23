@@ -289,7 +289,7 @@ def step(write=False, quiet=False):
     slot = lines.index(layers[P][0])
     before = next((l for l in reversed(lines[:slot]) if l not in S), None)
     after = next((l for l in lines[slot + 1:] if l not in S), None)
-    man = {"_doc": "Манифест KMM_Merged (tools/build/merge_mods.py). md5 исходников: при расхождении генератор возвращает мод в mods.cfg и предупреждает.",
+    man = {"_generated": "tools/build/merge_mods.py, do not edit", "_doc": "Манифест KMM_Merged (tools/build/merge_mods.py). md5 исходников: при расхождении генератор возвращает мод в mods.cfg и предупреждает.",
            "built": time.strftime("%Y-%m-%d %H:%M:%S"), "mode": mode, "slot": layers[P][0],
            "insert_after": before, "insert_before": after,
            "merged_file": "build/KMM_Merged/KMM_Merged.mod", "merged_md5": hashlib.md5(data).hexdigest(),

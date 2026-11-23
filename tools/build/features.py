@@ -1,12 +1,12 @@
 """Рубильники: rules/features.json -> существующие места (Lua-код не меняется).
 
 native.enabled/ws_hook/faction_force/tooltip_compact/ko_hook -> build/KMM_Native/kmm_native.json
-links2 (часть дирижёра, не модуль)    -> conductor params.links2.enabled
-runtime_off (список имён модулей)     -> conductor params.runtime_off {имя: true}: KMM_Gov не вызывает тик этих модулей
+links2 (часть дирижёра, не модуль)    -> rules/conductor_params.json params.links2.enabled
+runtime_off (список имён модулей)     -> rules/conductor_params.json params.runtime_off {имя: true}: KMM_Gov не вызывает тик этих модулей
    (имена как в KMM_Gov.run/off; пустой список — всё включено; код модулей и их состояние в сейве не трогаются).
    T-002: единственный выключатель модуля. params.traces.enabled / params.self.enabled выводятся из него (модуль не в runtime_off),
    руками их не пишут; ключи traces/self в features.json — противоречие (check).
-   (conductor: rules/conductor.json; копия build/KMM_Conductor/conductor.json, которую читает Lua, выравнивается по rules целиком)
+   (T-002: build/KMM_Conductor/conductor.json, которую читает Lua, — выход сборки: conductor_params + conductor_world, tools/build/conductor_data.py)
 slots_ext / dedup_pools               -> rules/streams/wardrobe.json (ключ enabled в секции)
 merge                                 -> rules/merge.json enabled
 
@@ -105,16 +105,11 @@ def apply(write=True):
                 ch.append(f"runtime_off {sorted(p.get('runtime_off') or {})} -> {sorted(want)}")
                 p["runtime_off"] = want
         return ch
-    out += _set(os.path.join(ROOT, "rules", "conductor.json"), cond, write)
-
-    def sync(d):   # копия, которую читает Lua, = rules/conductor.json целиком (17.11: правки params до игры не доходили)
-        src = json.load(open(os.path.join(ROOT, "rules", "conductor.json"), encoding="utf-8"))
-        if d == src:
-            return []
-        d.clear()
-        d.update(src)
-        return ["<- rules/conductor.json"]
-    out += _set(os.path.join(ROOT, "build", "KMM_Conductor", "conductor.json"), sync, write)
+    out += _set(os.path.join(ROOT, "rules", "conductor_params.json"), cond, write)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import conductor_data   # копия, которую читает Lua: params + world (17.11: правки params до игры не доходили)
+    if conductor_data.write_build(dry=not write):
+        out.append("build\\KMM_Conductor\\conductor.json: <- rules/conductor_params.json + rules/conductor_world.json")
     out += _set(os.path.join(ROOT, "rules", "streams", "wardrobe.json"),
                 lambda d: sum((_key(d[k], "enabled", bool(f[k]), k) for k in ("slots_ext", "dedup_pools") if k in f and k in d), []), write)
     if "merge" in f:
@@ -142,6 +137,8 @@ def check():
         if k in f:
             bad.append(f"features.json: ключ «{k}» дублирует runtime_off (модуль выключается только списком runtime_off)")
     for c in apply(write=False):
+        if "KMM_Conductor" in c:   # выход сборки: его перепишет kmm_build, руками его не правят
+            continue
         bad.append("место не совпадает с features.json (правлено руками или сборка не запускалась; kmm_build перепишет): " + c)
     lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
     for mod in sorted(lo.get("disabled") or {}):

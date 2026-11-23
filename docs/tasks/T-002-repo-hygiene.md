@@ -1,6 +1,6 @@
 ---
 id: T-002
-status: ready
+status: in progress
 block: C (repo hygiene)
 install: allowed after verify_all, only if build outputs changed; outputs are expected to stay identical
 ---

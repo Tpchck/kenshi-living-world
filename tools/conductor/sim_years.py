@@ -231,7 +231,7 @@ fh:write(JSON({{ rot = (M and M.rot_stats) and M.rot_stats(S.stock) or nil, snap
 
 RAW = json.load(open(os.path.join(TMP, "sim_snap.json"), encoding="utf-8"))
 snaps = RAW["snaps"]
-cfg = json.load(open(r"C:\KenshiModMap\rules\conductor.json", encoding="utf-8"))
+cfg = __import__("sys").path.insert(0, r"C:\KenshiModMap\tools\build") or __import__("conductor_data").load()
 nm = lambda fid: cfg["factions"].get(fid, {}).get("name", fid)  # noqa: E731
 total_cities = sum(1 for v in cfg["town_info"].values() if v["kind"] == "city")
 chron = open(os.path.join(TMP, "chronicle.log"), encoding="utf-8").read().splitlines()

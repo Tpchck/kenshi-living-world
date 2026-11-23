@@ -3,7 +3,7 @@ name: Gov
 kind: runtime
 pillar: infra
 status: on
-switch: "rules/features.json runtime_off (checked through KMM_Gov.off(name)); rules/conductor.json params.gov (qpc, win_runs)"
+switch: "rules/features.json runtime_off (checked through KMM_Gov.off(name)); rules/conductor_params.json params.gov (qpc, win_runs)"
 files:
   - "build/KMM_Conductor/scripts/init/KMM_Gov.lua"
 

@@ -409,7 +409,7 @@ def lua_lit(v):
     return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-cj = json.load(open(r"C:\KenshiModMap\rules\conductor.json", encoding="utf-8"))
+cj = __import__("sys").path.insert(0, r"C:\KenshiModMap\tools\build") or __import__("conductor_data").load()
 RREL = {fid: dict(f.get("rel") or {}) for fid, f in cj["factions"].items()}
 for a, d in list(RREL.items()):
     for b, v in d.items():

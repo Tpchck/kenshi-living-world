@@ -1046,7 +1046,7 @@ def production_cap(ctx, s, rules):
 
 
 def owner_restore(ctx, s, rules):
-    """OWNER_RESTORE (21.11, module layer, docs/core/MODULES.md): MEGA - Item Integration Patch carries full copies of other
+    """OWNER_RESTORE (21.11, module layer, rules/modules_seed.json): MEGA - Item Integration Patch carries full copies of other
     mods' records and so sets their fields back to vanilla (Kaizo AI goals and residents, Better Storage categories and
     enable buildings, Machine Oil prices...). Each listed field gets its owner's own edit back from the owner's .mod: a value,
     a ref tuple or the ref's deletion. A field equal to neither the owner's edit nor the over mod's fails the build."""

@@ -31,7 +31,7 @@ KC._SEG.Main = function()
 local guarded = KC.guarded   -- безотказность (часть Runtime); обработчики Events.on - guarded(...) (правило lua_lint)
 ---------------------------------------------------------------------------------------------- регистрация
 KC.ROOT = KC.mod_root()
-KC.CFG = KC.load_json("conductor.json", "C:/KenshiModMap/rules/conductor.json")
+KC.CFG = KC.load_json("conductor.json", "C:/KenshiModMap/build/KMM_Conductor/conductor.json")
 if KC.CFG and KC.CFG.params then
   KC.P = KC.CFG.params
   KC.P.contra = KC.P.contra or {   -- ЗАКОННОСТЬ товаров по фракциям (CONTRA): pat — Lua-паттерн по "fid имя"; <cat> = false (незаконно) | множитель спроса

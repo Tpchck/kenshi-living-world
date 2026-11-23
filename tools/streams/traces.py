@@ -22,7 +22,7 @@ TIERS = ["T0", "T1", "T2", "T3"]
 
 def build(ctx, s, rules):
     M = ctx.M
-    cond = json.load(open(os.path.join(ROOT, "rules", "conductor.json"), encoding="utf-8"))
+    cond = __import__("conductor_data").load()
     tiers_data = json.load(open(os.path.join(ROOT, "data", "wardrobe_tiers.json"), encoding="utf-8"))["factions"]
     wr = json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8"))
     cat = {x["sid"]: x for x in json.load(open(os.path.join(ROOT, wr["catalog"]) if not os.path.isabs(wr["catalog"]) else wr["catalog"], encoding="utf-8"))["items"]}

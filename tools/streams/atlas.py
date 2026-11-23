@@ -62,7 +62,7 @@ def build(ctx, s, rules):
 
     # связь с дирижёром/складами: обитаемые не-override города с реальной фракцией, которых нет в conductor.json town_info
     try:
-        ci = json.load(open(os.path.join(ROOT, "rules", "conductor.json"), encoding="utf-8")).get("town_info", {})
+        ci = __import__("conductor_data").load().get("town_info", {})
         variant = {r.target for t in ctx.all("TOWN") for r in t.refs.get("override town", [])}
         for t in ctx.all("TOWN"):
             if t.sid in variant or t.sid in ci or "(override)" in (t.name or "").lower():

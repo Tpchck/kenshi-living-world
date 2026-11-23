@@ -3,7 +3,7 @@ name: Tempo
 kind: runtime
 pillar: infra
 status: on
-switch: "rules/features.json runtime_off \"tempo\"; rules/conductor.json params.tempo (run_rate, jog_rate, walk_rate, rest_rate, hunger_*)"
+switch: "rules/features.json runtime_off \"tempo\"; rules/conductor_params.json params.tempo (run_rate, jog_rate, walk_rate, rest_rate, hunger_*)"
 files:
   - "build/KMM_Tempo/scripts/init/kmm_tempo.lua"
   - "logs/tempo.log"

@@ -311,7 +311,7 @@ def astartes_build(ctx, s, M, T_ME, T_TARGET, line, child, extra_dlg, A):
 
 def build(ctx, s, rules):
     M = ctx.M
-    cond = json.load(open(os.path.join(ROOT, "rules", "conductor.json"), encoding="utf-8"))
+    cond = __import__("conductor_data").load()   # rules/conductor_params.json + rules/conductor_world.json
     pf = cond["player_faction"]
     money = rules["money"]
     E = rules["envoys"]

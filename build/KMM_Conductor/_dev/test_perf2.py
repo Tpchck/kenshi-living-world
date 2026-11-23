@@ -360,7 +360,8 @@ def cond_variant(name, gov, broken=False, script=None, pend=0):
     run(WORLD, "world")
     if gov:
         run(open(GOV, encoding="utf-8").read().replace("C:/KenshiModMap/logs/", tmp + "/"), "Gov")
-    for _f in ([script] if script else sorted(__import__("glob").glob(INIT + r"\KMM_Conductor*.lua"))): run(open(_f, encoding="utf-8").read(), "Conductor")
+    for _f in ([script] if script else sorted(__import__("glob").glob(INIT + r"\KMM_Conductor*.lua"))):   # T-002: the frozen "before" copy still names rules/conductor.json
+        run(open(_f, encoding="utf-8").read().replace("C:/KenshiModMap/rules/conductor.json", "C:/KenshiModMap/build/KMM_Conductor/conductor.json"), "Conductor")
     run(COND_SETUP % {"N": N_NPC, "pend": pend}, "setup")
     if broken:
         run("KMM_Gov.snapshot = function() error('snapshot broken') end", "break")

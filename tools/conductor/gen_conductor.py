@@ -1,10 +1,12 @@
-"""CONDUCTOR v1 — данные дирижёра → rules/conductor.json (+ копия build/KMM_Conductor/conductor.json, её читает Lua).
+"""CONDUCTOR v1 — данные дирижёра → rules/conductor_world.json (+ сборка build/KMM_Conductor/conductor.json, её читает Lua).
 
 Фракции: все с базовыми городами (LORE_MAP) + реликтовые WH-фракции + игрок. Для каждой: города, центр (по координатам
 городов из leveldata.level ванили и модов), отношения, соседи по расстоянию, стартовые богатство/сила, амбиция, реликтовая цель.
 Пары «город — лидер» (смерть/плен лидера → ванильный world state меняет владельца) — как в v0.
-Параметры симуляции — секция "params" (правится руками; генератор её сохраняет, если она уже есть).
-python -I -X utf8 tools/conductor/gen_conductor.py [--prune-params]   (--prune-params: только убрать DEAD_PARAMS из готового json)
+Параметры симуляции — rules/conductor_params.json (правится руками; генератор только дополняет новые ключи и чистит DEAD_PARAMS).
+T-002: мир (factions/towns/town_info/sites/...) — отслеживаемый снимок rules/conductor_world.json. Генератор читает текущие данные игры,
+поэтому перезапуск меняет мир кампании (23.11: +59 мест, +79 владений после Reactive World) — запускать сознательно, не из сборки.
+python -I -X utf8 tools/conductor/gen_conductor.py [--prune-params]   (--prune-params: только убрать DEAD_PARAMS из params)
 """
 import collections
 import glob
@@ -20,7 +22,9 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
 import ctx as _ctx  # noqa: E402
 import kmod  # noqa: E402
 
-OUT = os.path.join(ROOT, "rules", "conductor.json")
+import conductor_data  # noqa: E402  (tools/build)
+OUT = conductor_data.WORLD
+PARAMS = conductor_data.PARAMS
 W = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
 DATA = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data"
 
@@ -70,11 +74,11 @@ def prune_params(params):   # ключи без читателя (DEADCODE A2-A5
     return n
 
 
-def prune_only():   # --prune-params: только вычистить DEAD_PARAMS в готовом conductor.json, без перегенерации фракций/городов
-    out = json.load(open(OUT, encoding="utf-8"))
+def prune_only():   # --prune-params: только вычистить DEAD_PARAMS в ручных params, без перегенерации фракций/городов
+    out = json.load(open(PARAMS, encoding="utf-8"))
     n = prune_params(out["params"])
-    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    json.dump(out, open(os.path.join(ROOT, "build", "KMM_Conductor", "conductor.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump(out, open(PARAMS, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    conductor_data.write_build()
     print("pruned params:", n)
 
 
@@ -396,7 +400,8 @@ def main():
     # пары «город — лидер» из v0 (смерть/плен лидера → ванильный override меняет владельца)
     old = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
     pairs = old.get("towns", [])
-    params = old.get("params") or DEFAULT_PARAMS
+    hand = json.load(open(PARAMS, encoding="utf-8")) if os.path.exists(PARAMS) else {}
+    params = hand.get("params") or DEFAULT_PARAMS
     for k, v in DEFAULT_PARAMS.items():   # новые ключи дополняем, ручные правки сохраняем
         params.setdefault(k, v)
     prune_params(params)
@@ -564,9 +569,10 @@ def main():
            "version": 1, "params": params, "player_faction": player, "factions": facs, "towns": pairs, "town_info": town_info,
            "shards": shards, "warlords": warlords, "roles": roles, "sites": sites, "throes": throes, "vassals": vassals_out,
            "cohab": sorted(list(p) for p in cohab)}
-    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    dst = os.path.join(ROOT, "build", "KMM_Conductor", "conductor.json")
-    json.dump(out, open(dst, "w", encoding="utf-8"), ensure_ascii=False)
+    conductor_data.write_world(out)
+    hand.update({"_doc": out["_doc"], "version": out["version"], "params": params})
+    json.dump(hand, open(PARAMS, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    conductor_data.write_build()
     print(f"cities {sum(1 for v in town_info.values() if v['kind'] == 'city')}, holdings {sum(1 for v in town_info.values() if v['kind'] == 'holding')}")
     print(f"factions {len(facs)} (relic {sum(1 for f in facs.values() if f['relic'])}, with pos {sum(1 for f in facs.values() if f['x'] is not None)}), "
           f"town positions {len(pos)}, pairs {len(pairs)}, player {player}")

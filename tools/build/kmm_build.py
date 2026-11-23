@@ -9,6 +9,8 @@ python -I -X utf8 tools/build/kmm_build.py --write merged   # пересобра
 python -I -X utf8 tools/build/kmm_build.py --write economy  # записать только свой мод (для потоков)
 python -I -X utf8 tools/build/kmm_build.py --write all --install   # ТОЛЬКО интегратор: сначала tools/verify_all.py (при FAIL не ставит; --no-verify только для отладки), запись + копия в Kenshi/mods + mods.cfg (tools/build/mods_cfg.py) + rules/installed_manifest.json
 Рубильники (rules/features.json) раскладываются features.py при каждом запуске.
+T-002: build/KMM_Conductor/conductor.json = rules/conductor_params.json + rules/conductor_world.json (tools/build/conductor_data.py);
+campaigns/outlaws/relicrace.json пишет стадия GEN_STAGES после потоков (их входы: данные игры, traces.json, conductor.json).
 """
 import collections
 import importlib
@@ -32,6 +34,10 @@ KENSHI = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 # порядок важен: поздние потоки видят новые записи ранних (могут ссылаться, но не менять их)
 DATA_STREAMS = [("core", "KMM_Core"), ("relics", "KMM_Relics"), ("wardrobe", "KMM_Wardrobe"), ("economy", "KMM_Economy"), ("behavior", "KMM_Behavior"), ("traces", "KMM_Traces"), ("tech", "KMM_Tech"), ("build", "KMM_Build"), ("diplo", "KMM_Diplo"), ("town", "KMM_Town"), ("elite", "KMM_Elite"), ("atlas", "KMM_Atlas"), ("fix", "KMM_Fix")]
 ASSET_MODS = ["KMM_Vram"]   # без потока: ужатые копии тяжёлых текстур (видеопамять, вылет 18.11)
+# T-002: генераторы данных дирижёра — стадия сборки (выходы не в git); порядок: outlaws читает traces.json потока traces,
+# relicrace — conductor.json. gen_conductor (мир), gen_gear_scores и gen_townlife сюда не входят: их снимки отстали от
+# текущих данных игры, перезапуск меняет мир кампании (запускать сознательно).
+GEN_STAGES = ["gen_campaigns.py", "gen_outlaws.py", "gen_relicrace.py"]
 LUA_STREAMS = [("conductor", "KMM_Conductor"), ("stock", "KMM_Stock"), ("tempo", "KMM_Tempo"), ("native", "KMM_Native")]   # native: Lua-адаптер + DLL (tools/cpp/kmm_native/build.bat кладёт DLL в build/KMM_Native)
 f32 = lambda v: struct.unpack("<f", struct.pack("<f", v))[0]  # noqa: E731
 
@@ -377,6 +383,14 @@ def run(write=(), install=False):
             out = os.path.join(ROOT, "build", mod)
             os.makedirs(out, exist_ok=True)
             open(os.path.join(out, f"{mod}.mod"), "wb").write(data)
+    if ("all" in write or "conductor" in write) and not errors:
+        import subprocess as _sg
+        for g in GEN_STAGES:
+            r = _sg.run([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "tools", "conductor", g)], capture_output=True, text=True, encoding="utf-8")
+            if r.returncode != 0:
+                errors.append(f"стадия {g}: код {r.returncode} {(r.stdout + r.stderr).strip()[-300:]}")
+            else:
+                print(f"стадия {g}: {(r.stdout.strip().splitlines() or ['ok'])[-1][:150]}")
     # Lua-потоки: пустой .mod рядом со scripts/
     for name, mod in LUA_STREAMS:
         d = os.path.join(ROOT, "build", mod)

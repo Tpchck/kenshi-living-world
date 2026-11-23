@@ -23,7 +23,7 @@ last_verified: 2026-11-23
 - Dialogue "KMM Diplomacy" (data KMM_Diplo.mod) is open while the speaking player character carries the seal. Player lines run Lua through the
   KenshiLua dialogue bridge ("run lua script" -> kmm_diplo_line.lua -> `KMM_Diplo.on_line`).
 - Decision of the faction (wave 3): interest from vanilla relations (`FactionRelations`, read only) and faction data (strength, neighbours in
-  kmm_diplo_data.lua from rules/conductor.json): relation, threat of a strong hostile neighbour, common enemy, weakness against the player squad,
+  kmm_diplo_data.lua from rules/conductor_world.json): relation, threat of a strong hostile neighbour, common enemy, weakness against the player squad,
   the player's money, boredom. Kinds: non-aggression, trade, alliance, tribute demand.
 - Outcome by the vanilla reply effect `DA_AFFECT_RELATIONS` (rules/streams/diplo.json `rel_effects`) and `DA_TAKE_MONEY` / `DA_GIVE_MONEY`;
   Lua writes nothing into relations. The faction answer is a twin reply on a reserved condition (intercept of `Dialogue::_checkCondition`,

@@ -86,7 +86,8 @@ def write_manifest(lines=None, paths=None, stamp=None):
         p = paths.get(n)
         if p and os.path.exists(p):
             mods[n] = {"md5": _h(p, "md5"), "src": _kind(p)}
-    json.dump({"stamp": stamp or time.strftime("%Y%m%d_%H%M%S"), "count": len(mods), "mods": mods},
+    json.dump({"_generated": "tools/verify_all.py write_manifest (after install), do not edit",
+               "stamp": stamp or time.strftime("%Y%m%d_%H%M%S"), "count": len(mods), "mods": mods},
               open(MANIFEST, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     return len(mods)
 

@@ -3,7 +3,7 @@ name: Conductor
 kind: runtime
 pillar: P1
 status: on
-switch: "rules/features.json runtime_off entry \"conductor\" (+ params links2, traces, self in rules/conductor.json)"
+switch: "rules/features.json runtime_off entry \"conductor\" (+ params.links2 in rules/conductor_params.json; params.traces/self.enabled are derived from runtime_off)"
 files:
   - "build/KMM_Conductor/scripts/init/KMM_Conductor.lua"
   - "build/KMM_Conductor/scripts/init/KMM_Conductor_Base.lua"
@@ -11,7 +11,7 @@ files:
   - "build/KMM_Conductor/scripts/init/KMM_Conductor_Sync.lua"
   - "build/KMM_Conductor/scripts/init/KMM_Conductor_World.lua"
   - "build/KMM_Conductor/scripts/init/KMM_Conductor_Runtime.lua"
-  - "build/KMM_Conductor/conductor.json (copy of rules/conductor.json)"
+  - "build/KMM_Conductor/conductor.json (build output: rules/conductor_params.json + rules/conductor_world.json, tools/build/conductor_data.py)"
   - "tools/conductor/ (generators of the json data)"
   - "build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua"
 
@@ -41,7 +41,7 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
   under the Gov budget), LINKN (town owner change: `KMM_Native.ws_set` of the town-variant states made by tools/streams/ws_own.py).
 - Part Runtime: STORY (turns of the world, about 5 years, phase multipliers over params), guarded wrapper (`guarded`, failures to logs/debug.log),
   `on_tick`, `on_hit` (hook `Character::_NV_hitByMeleeAttack`), PERSIST (`on_serialise` / load of the model).
-- Data read: rules/conductor.json (factions, towns, shards, warlords, roles, sites, throes, vassals), flee.json, outlaws.json, rivals.json,
+- Data read: rules/conductor_world.json (factions, towns, shards, warlords, roles, sites, throes, vassals), flee.json, outlaws.json, rivals.json,
   campaigns.json, traces.json, wardrobe_tiers.json, relicrace.json.
 - Chronicle contract: logs/chronicle.log, TAB separated, one line per event (game_day, event_id, event_type, town_sid, town_name, factions,
   leader, status, text).

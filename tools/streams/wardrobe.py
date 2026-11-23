@@ -1,4 +1,4 @@
-"""Поток G WARDROBE (rules/streams/wardrobe.json, модель — docs/streams/WARDROBE.md §3).
+"""Поток G WARDROBE (rules/streams/wardrobe.json, модель — docs/generated/WARDROBE.md §3).
 
 Пул фракции = своё производство (вещи её культуры по каталогу + неиспользуемые вещи по сродству стиля)
             + торговля с соседями (пулы фракций с отношением ≥ trade_min) + трофеи с врагов (≤ trophy_max)

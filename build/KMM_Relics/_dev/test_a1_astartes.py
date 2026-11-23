@@ -33,7 +33,7 @@ def check(cond, what):
 
 A = json.load(open(os.path.join(ROOT, "rules", "streams", "relics.json"), encoding="utf-8"))["astartes_chapters"]
 D = json.load(open(os.path.join(ROOT, "rules", "streams", "diplo.json"), encoding="utf-8"))["astartes_orders"]
-COND = json.load(open(os.path.join(ROOT, "rules", "conductor.json"), encoding="utf-8"))
+COND = __import__("sys").path.insert(0, r"C:\KenshiModMap\tools\build") or __import__("conductor_data").load()
 REP = json.load(open(os.path.join(ROOT, "build", "kmm_build_report.json"), encoding="utf-8"))
 BUD = json.load(open(os.path.join(ROOT, "rules", "budget.json"), encoding="utf-8"))
 

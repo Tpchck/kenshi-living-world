@@ -27,7 +27,7 @@ last_verified: 2026-11-23
   the squad persistent (`setPersistentSquad`) so it lives on after the player leaves.
 - TGM prices: writes price multipliers to nearby traders (markers `TGM probe OK`, `TGM write FAIL`).
 - PACE: when the player squad is down, hostile encounters wait (`PACE: player squad down`).
-- Queue limits (rules/conductor.json params.traces): `max_per_day` 8, `max_queue` 12, `min_gap_seconds` 75, radius 70000.
+- Queue limits (rules/conductor_params.json params.traces): `max_per_day` 8, `max_queue` 12, `min_gap_seconds` 75, radius 70000.
 
 ## State and switches
 - Runtime state is per session (queue, cooldowns); persistent squads live in the game save. Switch: `runtime_off` entry `traces`.

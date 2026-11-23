@@ -22,7 +22,7 @@ def check(c, m):
         FAILS.append(m)
 
 
-cfg = json.load(open(CONF, encoding="utf-8"))
+cfg = __import__("sys").path.insert(0, r"C:\KenshiModMap\tools\build") or __import__("conductor_data").load()
 tl = {k: v for k, v in cfg["factions"].items() if v.get("townless")}
 check(len(tl) >= 20, f"конфиг: безгородских участников {len(tl)} (>=20)")
 check(all(v.get("arch") and v.get("x") is not None and v.get("camp") for v in tl.values()), "конфиг: у каждого бездомного есть архетип, центр и лагерь")

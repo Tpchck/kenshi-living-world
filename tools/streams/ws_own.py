@@ -44,7 +44,7 @@ def false_refs(npc, extra_is=()):
 
 
 def load_conf():
-    cf = json.load(open(CONF, encoding="utf-8"))
+    cf = __import__("conductor_data").load()
     orig = {}
     for fid, f in cf["factions"].items():
         for t in f.get("towns", []):

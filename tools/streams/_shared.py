@@ -50,7 +50,7 @@ class GunGeo:
         import os
         root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         self.g, self.M, self.fire = geo, ctx.M, set(firearm_sids)
-        ti = json.load(open(os.path.join(root, "rules", "conductor.json"), encoding="utf-8")).get("town_info", {})
+        ti = (__import__("sys").path.insert(0, os.path.join(root, "tools", "build")) or __import__("conductor_data").load()).get("town_info", {})
         camps = {c["camp"]: c["host"] for c in json.load(open(os.path.join(root, "rules", "cleanup.json"), encoding="utf-8")).get("camps", [])}
         self.pos = {k: (v["x"], v["z"]) for k, v in ti.items() if v.get("x") is not None}
         for camp, host in camps.items():

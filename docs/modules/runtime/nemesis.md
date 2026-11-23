@@ -3,7 +3,7 @@ name: Nemesis
 kind: runtime
 pillar: P4
 status: on
-switch: "rules/features.json runtime_off \"nemesis\"; rules/conductor.json params.nemesis (N.DEF overrides)"
+switch: "rules/features.json runtime_off \"nemesis\"; rules/conductor_params.json params.nemesis (N.DEF overrides)"
 files:
   - "build/KMM_Conductor/scripts/init/KMM_Nemesis.lua"
   - "logs/nemesis.log"

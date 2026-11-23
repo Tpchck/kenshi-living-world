@@ -1,4 +1,4 @@
-"""Module layer of the build (docs/core/MODULES.md): every mod belongs to a module, one owner per record field.
+"""Module layer of the build (rules/modules_seed.json): every mod belongs to a module, one owner per record field.
 
 rules/modules.json
   mods         mod -> {module, also, purpose}: every mod of mods.cfg and every KMM_Merged source; a mod without one fails
@@ -11,7 +11,7 @@ rules/modules.json
   removed      mods removed as having no contribution, with their old place: put back, the final record chain must not
                change (verify_all).
 
-python -I -X utf8 tools/build/modules.py init    # rules/modules.json from docs/core/modules.json + the current state;
+python -I -X utf8 tools/build/modules.py init    # rules/modules.json from rules/modules_seed.json + the current state;
                                                  # keeps every entry already in rules (hand edits win)
 python -I -X utf8 tools/build/modules.py check   # all three invariants (verify_all)
 """
@@ -24,7 +24,7 @@ import sys
 ROOT = r"C:\KenshiModMap"
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 RULES = os.path.join(ROOT, "rules", "modules.json")
-DOCS = os.path.join(ROOT, "docs", "core", "modules.json")
+DOCS = os.path.join(ROOT, "rules", "modules_seed.json")
 CORE = ["gamedata.base", "Newwworld.mod", "Dialogue.mod", "rebirth.mod"]
 EXT = (".dds", ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".mesh", ".skeleton", ".material", ".program", ".hlsl", ".cg",
        ".glsl", ".layout", ".xml", ".ttf", ".fontdef", ".particle", ".compositor", ".overlay")
@@ -42,7 +42,7 @@ def load():
 def cover(lines, merged_src, M=None):
     """Errors: mods of mods.cfg and KMM_Merged sources without a module."""
     M = M or load()
-    return [f"{n}: нет модуля в rules/modules.json (слой модулей, docs/core/MODULES.md)"
+    return [f"{n}: нет модуля в rules/modules.json (слой модулей, rules/modules_seed.json)"
             for n in list(lines) + sorted(merged_src) if n not in M["mods"]]
 
 
@@ -215,7 +215,7 @@ def _cfg():
 
 
 def init():
-    """rules/modules.json: mods from docs/core/modules.json (KMM layers: module kmm), dup_ok and rollback_ok from the
+    """rules/modules.json: mods from rules/modules_seed.json (KMM layers: module kmm), dup_ok and rollback_ok from the
     current state; entries already in rules are kept."""
     mods_cfg, lines, merged = _cfg()
     paths = mods_cfg.mod_paths()

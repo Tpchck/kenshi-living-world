@@ -3,7 +3,7 @@ name: Outlaws
 kind: runtime
 pillar: P4
 status: on
-switch: "rules/features.json runtime_off \"outlaws\"; rules/conductor.json params.outlaws (M.DEF overrides, b1_*)"
+switch: "rules/features.json runtime_off \"outlaws\"; rules/conductor_params.json params.outlaws (M.DEF overrides, b1_*)"
 files:
   - "build/KMM_Conductor/scripts/init/KMM_Outlaws.lua"
   - "build/KMM_Conductor/outlaws.json"

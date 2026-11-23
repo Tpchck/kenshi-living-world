@@ -90,7 +90,7 @@ def build(ctx, s, rules):
         # носители силовой брони и реликтов: бродячие отряды только в опасных краевых биомах (lore_hard power_armor + реликтовые фракции дирижёра)
         import json as _j2
         _w = _j2.load(open("C:/KenshiModMap/rules/streams/wardrobe.json", encoding="utf-8"))
-        _c = _j2.load(open("C:/KenshiModMap/rules/conductor.json", encoding="utf-8"))
+        _c = __import__("conductor_data").load()
         rnames = set(_w["context"]["lore_hard"]["power_armor"]["factions"]) | {f_["name"] for f_ in _c["factions"].values() if f_.get("relic")} | set(AR["relic_faction_extra"])
         rf = {f_.sid for f_ in ctx.all("FACTION") if f_.name in rnames} | {fac.sid}
         allow_b = set(AR["relic_biomes"])

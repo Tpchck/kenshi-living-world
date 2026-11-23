@@ -84,7 +84,7 @@ def ws_need(state, want):
 
 def main():
     wm = json.load(open(MAP, encoding="utf-8"))
-    cf = json.load(open(CONF, encoding="utf-8"))
+    cf = __import__("sys").path.insert(0, r"C:\KenshiModMap\tools\build") or __import__("conductor_data").load()
     info = cf["town_info"]
     cfac = cf["factions"]
     leaders = {c["leader_sid"] for c in cf.get("towns", []) if c.get("enabled")}
