@@ -457,7 +457,7 @@ end, true, false)
 -- (волна 1, 18.11: Fates, Herds, Veterans, Rumors, Town, Ore удалены — без проб, как снятый Predators)
 local MODS = { "KMM_Conductor", "KMM_Gov", "KMM_Traces", "KMM_Self", "KMM_Nemesis", "KMM_Outlaws", "KMM_Deeds",
                "KMM_RelicRace", "KMM_RecruitRace", "KMM_Siege", "KMM_Diplo", "KMM_Stock", "KMM_Tempo", "KMM_Elite", "KMM_Native",
-               "KMM_Veterans" }
+               "KMM_Veterans", "KMM_Fates" }
 local function off_flags(m)
   local out, seen = {}, {}
   local function put(s) if not seen[s] then seen[s] = true; out[#out + 1] = s end end

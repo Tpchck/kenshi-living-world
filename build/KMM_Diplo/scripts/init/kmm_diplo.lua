@@ -433,7 +433,7 @@ function X3.offer(leader, key, rec)   -- разговор вызова лиде�
   end
 end
 
-function X3.scan()   -- раз в world_refresh_seconds: rival-отряды Q1 рядом с игроком
+function X3.scan()   -- раз в world_refresh_seconds: rival-отряды Q1 и отряды героев KMM_Fates (T-003) рядом с игроком
   local w = D.world
   if not (HK.on and w and w.duel_dialogue and P.duel ~= false) then return end
   if X3.gen ~= GEN then   -- другой мир: указатели прошлого не трогаем, ключи и поединок сбрасываются
@@ -455,14 +455,17 @@ function X3.scan()   -- раз в world_refresh_seconds: rival-отряды Q1 �
   local okp, px, pz = pcall(pos, pc)
   if not (okp and px) then return end
   local r2, n = (P.duel_scan_r or 6000) ^ 2, 0
+  local F_ = rawget(_G, "KMM_Fates")   -- T-003: платуны героев (ключ -> имя) получают вызов, как rival-отряды
+  local okf, FK = pcall(function() return type(F_) == "table" and F_.keys and F_.keys() or nil end)
+  if not (okf and type(FK) == "table") then FK = nil end
   for _, rec in ipairs(snap.list) do
     local key = "q|" .. tostring(rec.pkey)
     if rec.pkey and rec.pkey ~= "" and rec.x and not rec.dead and not X3.keys[key] and (rec.x - px) ^ 2 + (rec.z - pz) ^ 2 <= r2
-       and ((X3.rv and X3.rv[rec.tsid or ""]) or (not X3.rv and rec.fid and X3.rf[rec.fid])) then
+       and ((FK and FK[rec.pkey]) or (X3.rv and X3.rv[rec.tsid or ""]) or (not X3.rv and rec.fid and X3.rf[rec.fid])) then
       X3.keys[key] = true
       if not (rec.trader or rec.town) then   -- торговцы и отряды в городе (бар, найм) вызова не получают
         local okg, leader = pcall(function() return rec.pl:getSquadLeader() end)
-        if okg and leader then X3.offer(leader, key, { n = name_of(leader) or "a drifter" }) end
+        if okg and leader then X3.offer(leader, key, { n = (FK and FK[rec.pkey]) or name_of(leader) or "a drifter" }) end
       end
       n = n + 1
       if n >= (P.duel_scan_max or 4) then break end

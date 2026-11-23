@@ -221,9 +221,9 @@ for name, rx in [("players", r"n=2 alive=2"), ("money", r"money=1234 via=Charact
     check(ok, "смысл: " + what[:170])
 check(got.get("mod_Diplo", ("",))[0] == "absent", "не загруженный модуль -> absent")
 check("mod_Predators" not in NAMES, "снятый Predators без пробы")
-for gone in ("mod_Fates", "mod_Herds", "mod_Rumors", "mod_Town", "mod_Ore", "ore_nodes", "ore_module", "carrier_api"):
+for gone in ("mod_Herds", "mod_Rumors", "mod_Town", "mod_Ore", "ore_nodes", "ore_module", "carrier_api"):
     check(gone not in NAMES, f"удалённый в волне 1 {gone} без пробы")
-for back in ("mod_Veterans", "veterans_gate"):   # T-003: returned modules get their probes back
+for back in ("mod_Veterans", "veterans_gate", "mod_Fates"):   # T-003: returned modules get their probes back
     check(back in NAMES, f"вернувшийся в T-003 {back} с пробой")
 
 # (4) ничего не записано

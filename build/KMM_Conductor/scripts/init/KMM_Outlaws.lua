@@ -36,6 +36,7 @@ M.DEF = {
   native_bounty = true,
   manhunt_heat = 2.5,      -- поборов в одном городе (с затуханием 15 %/день) до облавы закона
   manhunt_days = 5, manhunt_mult = 2.5,   -- облава: столько дней правосудие в регионе сильнее
+  hire_p = 0.07,
   local_r = 45000, local_min = 2, local_p = 0.7,   -- PACE: держать 2 разыскиваемых в родных регионах рядом с игроком (новые имена — «местные»)         -- T2+ в день: нанялся во фракцию региона (уходит в KMM_Fates героем)
   sdir = KMM_ROOT("C:/KenshiModMap/state/"),
   log_max = 400,
@@ -424,6 +425,8 @@ function M.act(C, O, D, cfg, o, day)
     if o.t >= 1 and math.random() < 0.35 then M.emit(C, D, o, "outlaw_raid", string.format("A caravan was robbed on the roads of %s; witnesses name %s. Bounty now %d cats.", o.r, o.n, o.b),
            t and { town_sid = t.sid, town_name = t.name, b = t.fid } or nil) end
     M.stats.raid = M.stats.raid + 1
+  elseif o.t >= 2 and x < cfg.w_roam + cfg.w_racket + cfg.w_raid + cfg.hire_p and M.hire(C, O, D, cfg, o, r, day) then
+    return
   elseif x < cfg.w_roam + cfg.w_racket + cfg.w_raid + cfg.w_join then
     local cand = {}
     for _, g in ipairs(r.gangs) do if g ~= o.g then cand[#cand + 1] = g end end
@@ -456,6 +459,26 @@ function M.hunted(O, rg)   -- облава идёт в регионе?
   for _, h in pairs(O.hunt) do if h.r == rg then return true end end
   return false
 end
+function M.hire(C, O, D, cfg, o, r, day)   -- матёрый преступник нанимается к хозяину города региона, где его не ищут
+  local F = rawget(_G, "KMM_Fates")
+  if not (F and F.adopt) then return false end
+  local cand = {}
+  for _, t in ipairs(r.towns) do
+    local lf = M.law(t.fid)
+    if t.fid ~= o.g and not o.bb[lf] and not o.bb[t.fid] then cand[#cand + 1] = t end
+  end
+  if #cand == 0 then return false end
+  local t = M.pick(cand)
+  local ok, h = pcall(F.adopt, { n = o.n, f = t.fid, r = "mercenary", t = o.t, rep = -15, x = t.x, z = t.z, s = t.sid })
+  if not (ok and h) then return false end
+  M.emit(C, D, o, "outlaw_hired", string.format("%s, wanted for %d cats, has signed on as a mercenary captain with the %s in %s.", o.n, o.b,
+         tostring(C.name and C.name(t.fid) or t.fid), t.name), { town_sid = t.sid, town_name = t.name, b = t.fid, status = "hired" })
+  M.remove(O, o)
+  M.queue(O, cfg, day, o)
+  M.stats.hired = (M.stats.hired or 0) + 1
+  return true
+end
+
 -- правосудие мира и замена ------------------------------------------------------------------------------------------------------
 function M.remove(O, o) pcall(M.release, o); O.L["o" .. o.i] = nil; M.live["o" .. o.i] = nil end
 function M.queue(O, cfg, day, o)
@@ -470,6 +493,19 @@ function M.die(C, O, D, cfg, o, day, how)
   M.queue(O, cfg, day, o)
   M.stats.dead = M.stats.dead + 1
 end
+function M.hunter(o)   -- охотник из KMM_Fates (наёмник в силе) забирает награду: репутация и шаг к повышению; имя идёт в слух
+  if math.random() >= (M.cfg().hunter_p or 0.5) then return nil end
+  local F = rawget(_G, "KMM_Fates")
+  local ok, hs = pcall(function() return F and F.heroes() end)
+  if not (ok and type(hs) == "table") then return nil end
+  local cand = {}
+  for _, h in ipairs(hs) do if h.r == "mercenary" and h.st == "a" and (h.t or 0) >= o.t - 1 then cand[#cand + 1] = h end end
+  if #cand == 0 then return nil end
+  local h = M.pick(cand)
+  h.rep = math.min(100, (h.rep or 0) + 5 + 3 * o.t); h.w = (h.w or 0) + 1
+  M.stats.hunted = (M.stats.hunted or 0) + 1
+  return h.n
+end
 function M.justice(C, O, D, cfg, o, day)
   local p = math.min(cfg.justice_max, cfg.justice_base + o.b * cfg.justice_per) * (1 - 0.15 * o.t)
   if M.hunted(O, o.r) then p = p * cfg.manhunt_mult end
@@ -482,8 +518,12 @@ function M.justice(C, O, D, cfg, o, day)
     M.emit(C, D, o, "outlaw_jailed", string.format("%s was taken alive by bounty hunters near %s and handed to the law.", o.n, o.r), { status = "jailed" })
     M.stats.jail = M.stats.jail + 1
   else
-    M.die(C, O, D, cfg, o, day, M.pick({ "was hunted down by bounty hunters in " .. o.r, "was cut down by a town watch in " .. o.r,
-                                         "was knifed by their own crew in " .. o.r }))   -- волна 1: герои-охотники KMM_Fates сняты
+    local hn = M.hunter(o)
+    if hn then M.die(C, O, D, cfg, o, day, "was hunted down in " .. o.r .. " by " .. hn .. ", who collected the bounty")
+    else
+      M.die(C, O, D, cfg, o, day, M.pick({ "was hunted down by bounty hunters in " .. o.r, "was cut down by a town watch in " .. o.r,
+                                           "was knifed by their own crew in " .. o.r }))
+    end
   end
   return true
 end
@@ -1586,6 +1626,8 @@ KMM_Outlaws = {
   stats = function() return M.stats end,
   disabled = function() return M.off and { outlaws = true } or {} end,
   live = function() return M.live end,
+  add_bounty = function(rec, victim_fid, amt) return M.add_bounty(rec, victim_fid, amt) end,   -- обёртки для KMM_Fates (без своей логики)
+  native_bounty = function(rec, leader) return M.native_bounty(rec, leader) end,
   lawful = function(fid) local C = rawget(_G, "KMM_Conductor"); local D = C and M.data(C); return D and M.lawful(D, fid) or false end,
   _tick = function() M.last = -1000; M.tick() end,
   b1 = function() local C = rawget(_G, "KMM_Conductor"); local S = C and C.state and C.state(); return S and S.ext and S.ext.outlaws and S.ext.outlaws.pb end,

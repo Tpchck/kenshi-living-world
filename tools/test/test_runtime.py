@@ -15,7 +15,8 @@ B = (KMM_ROOT + r"\build")
 SCRIPTS = [*sorted(__import__("glob").glob(B + r"\KMM_Conductor\scripts\init\KMM_Conductor*.lua")), B + r"\KMM_Conductor\scripts\init\KMM_Self.lua",
            B + r"\KMM_Conductor\scripts\init\KMM_Traces.lua", B + r"\KMM_Conductor\scripts\init\KMM_Gov.lua",
            B + r"\KMM_Conductor\scripts\init\KMM_RelicRace.lua", B + r"\KMM_Conductor\scripts\init\KMM_Siege.lua",
-           B + r"\KMM_Conductor\scripts\init\KMM_Outlaws.lua"]   # волна 1 (18.11): Rumors, Ore, Fates, Herds, Veterans удалены
+           B + r"\KMM_Conductor\scripts\init\KMM_Outlaws.lua", B + r"\KMM_Conductor\scripts\init\KMM_Fates.lua",
+           B + r"\KMM_Conductor\scripts\init\KMM_Veterans.lua"]   # T-003: Fates, Veterans back
 TMP = tempfile.mkdtemp(prefix="kmm_rt_").replace("\\", "/")
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p

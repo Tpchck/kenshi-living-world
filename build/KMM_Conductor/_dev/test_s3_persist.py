@@ -222,8 +222,8 @@ check(r3.pk == nil and logged("persistent FAIL " .. r3.n .. ": cap 2"), "persist
 r.x, r.z = 1e7, 1e7
 NN.day_step(M, O, D, C, S, DAYV + 1)
 check(r.x == 1e7 and r.z == 1e7, "persistent rival is not relocated by our follow model")
--- (9) экспорты (lawful читает Nemesis; add_bounty/native_bounty для KMM_Fates сняты в волне 1)
-check(O_.add_bounty == nil and O_.native_bounty == nil and type(O_.lawful) == "function", "Outlaws exports")
+-- (9) экспорты (lawful читает Nemesis; add_bounty/native_bounty — для KMM_Fates, вернулись в T-003)
+check(type(O_.add_bounty) == "function" and type(O_.native_bounty) == "function" and type(O_.lawful) == "function", "Outlaws exports")
 check(type(KMM_Nemesis.remember) == "function", "Nemesis export remember")
 check(type(O_.lawful(r3.g)) == "boolean", "lawful export returns boolean")
 -- (10) H3: другой сейв (новая таблица состояния) -> указатели прошлого мира сброшены
