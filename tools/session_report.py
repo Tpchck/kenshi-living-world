@@ -106,7 +106,7 @@ MARKERS = [
     ("debug.log", "-> match", "T-001 G: имя сейва в момент записи совпало с загруженным"),
     ("debug.log", "-> lag", "ВНИМАНИЕ: T-001 G: имя сейва в момент записи отстаёт (SaveManager.name) — смотреть строку name check"),
     ("stock.log", "slow quantum", "T-001 H: квант склада дольше 8 мс — какой проход (scan/traders/sales)"),
-    ("debug.log", "native gate open", "элита: замок special squads открыт по богатству фракции (KMM_Elite)"),
+    ("debug.log", "native gate open", "T-003 элита: модуль открыл замок special squads (фракция богата И игрок её враг; один замок)"),
     ("KenshiLua.log", "DUEL offer added", "поединок: лидерам-конкурентам добавлена реплика вызова"),
     ("KenshiLua.log", "DUEL start", "поединок: вызов принят, бой до нокаута"),
     ("KenshiLua.log", "DUEL end", "поединок: исход (победа/поражение/убийство/таймаут)"),

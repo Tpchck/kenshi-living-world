@@ -164,9 +164,12 @@ def _rumors(L, R):
     pe = _player_enemy_states(L)
     for fname, texts in sorted(R["player_enemy"].items()):
         fid = L.faction(fname)
-        if fid not in pe:
-            L.rep("rumors", "enemy_state_missing")
-            continue
+        if fid not in pe:   # T-003: the Elite lock is no longer a pure "player enemy" state; the rumor keeps its own
+            w = s.new("WORLD_EVENT_STATE", f"KMM rumor state: player enemy of {fname}", sid=L.sid(f"ws:rumor:enemy:{fid}"),
+                      values={"notes": "KMM rumor: the player is an enemy of the faction (vanilla condition)"},
+                      refs={"player enemy": [Ref(fid, 1, 0, 0)]})
+            pe[fid] = w.sid
+            L.rep("rumors", "enemy_state_own")
         d = L.dialogue(f"rumor:enemy:{fid}", f"KMM rumor: player is enemy of {fname}", R["chance"], R["repetition_limit"])
         L.cond(d, DC_IS_PLAYER, T_TARGET, 1)
         L.cond(d, DC_TARGET_IN_TALKING_RANGE, T_TARGET, 1)

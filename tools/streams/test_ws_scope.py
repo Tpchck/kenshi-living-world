@@ -3,15 +3,20 @@
 Собирает все потоки данных в памяти (как kmm_build, без features/mods_cfg; записи файлов под C:\\KenshiModMap и Steam
 уходят во временную папку, удаление/переименование/копирование вне неё запрещено) и проверяет:
   1. каждый sid в LUT ws_set (kmm_ws_lut.lua) и в замках Elite (kmm_elite_data.lua wes) — наш: <n>-KMM_Elite.mod,
-     WORLD_EVENT_STATE из KMM_Elite, заведомо ложный без ws_set («X жив» И «X НЕ жив»), белый список адаптера его пропускает;
-  2. ни одна запись не из KMM (ваниль, основа, Kaizo, WH) не ссылается на наши подменяемые WS;
+     WORLD_EVENT_STATE из KMM_Elite, заведомо ложный без ws_set («X жив» И «X НЕ жив»), без условий игрока (T-003: и замок
+     элиты — вражду с игроком решает модуль), белый список адаптера его пропускает;
+  2. ни одна запись не из KMM (ваниль, основа, Kaizo, WH) не ссылается на наши подменяемые WS; на замок элиты ссылается
+     только её уникальный отряд (слухи KMM_Fix держат свой WS);
   3. наши TOWN-варианты ссылаются только на свой WS (один WS = один вариант), без вложенных override town, владелец = LUT,
-     базовый город ссылается на вариант; в LUT нет ни одного из 45 прежних общих WS;
-  4. шаблоны KMM_Traces не несут «world state»; новые записи без ошибок схемы (сверх ошибок образца);
+     базовый город ссылается на вариант; в LUT нет ни одного из 45 прежних общих WS; спящие пары (город Reactive World,
+     ws_own_unlinked_rw) — свой ложный WS, вне LUT, базовый город на вариант не ссылается;
+  4. шаблоны KMM_Traces несут «world state» только свой ложный WS ветеранов (KMM_Traces, открывает KMM_Veterans через
+     ws_set), и только шаблоны отрядов; новые записи без ошибок схемы (сверх ошибок образца);
   5. LUT в build/ совпадает со сгенерированным (данные и таблица дирижёра согласованы); Lua не зовёт ws_set с чужим литералом.
 python -I -X utf8 tools/streams/test_ws_scope.py  -> OK, код 1 при провале.
-23.11 (T-002 шаг 7): 72 провала по данным Elite (20 вариантов городов ссылаются на свои WS вне LUT ws_set; замки 13-/6-KMM_Elite
-читает и диалог KMM_Fix 710911/710758). Ждёт починки в T-003 (пункт Elite); после неё тест входит в шлюз verify_all."""
+23.11 (T-002 шаг 7): 72 провала по данным Elite (варианты городов со своими WS вне LUT ws_set — спящие пары Reactive World;
+замки 13-/6-KMM_Elite читал и диалог KMM_Fix 710911/710758; ветераны Traces с world state). T-003 починил данные (один замок
+элиты) и правила теста (спящие пары, WS ветеранов); тест в шлюзе verify_all."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -136,10 +141,7 @@ for sid in W + wes:
     check(bool(mm) and mm.group(1) != "KMM_Merged", f"sid {sid}: формат своего WS (белый список адаптера)")
     it = elite.get(sid)
     check(it is not None and it.type_name == "WORLD_EVENT_STATE" and it.change == kmod.CHANGE_NEW, f"{sid}: новая запись WORLD_EVENT_STATE в KMM_Elite")
-    if it is not None and sid in wes:   # волна 2 (19.11): замок элиты — ванильное «player enemy» своей фракции, без ws_set
-        pe = it.refs.get("player enemy", [])
-        check(len(pe) == 1 and pe[0].v0 == 1 and set(it.refs) == {"player enemy"}, f"{sid}: замок элиты = player enemy фракции")
-    elif it is not None:
+    if it is not None:   # T-003: замок элиты тоже ложен по данным — богатство и вражду решает модуль (один замок)
         check(is_false(it), f"{sid}: запрос ложен без ws_set (X жив И X НЕ жив)")
         check(not it.values.get("player involvement") and not it.refs.get("player ally") and not it.refs.get("player enemy"),
               f"{sid}: без условий игрока")
@@ -161,6 +163,21 @@ for w in wes:
 # --- 3. наши TOWN-варианты
 reg = json.load(_open(ws_own.REG, encoding="utf-8"))["pairs"]
 by_ws = {ws_own.own_sid(e["ws"]): (k, ws_own.own_sid(e["town"])) for k, e in reg.items()}
+dormant = {w: kt for w, kt in by_ws.items() if w in elite and w not in set(W)}   # спящие пары (город Reactive World)
+d_refs = collections.defaultdict(list)
+for it in M.values():
+    for cat, rs in it.refs.items():
+        for r in rs:
+            if r.target in dormant and (r.v0, r.v1, r.v2) != kmod.DELETED_REF:
+                d_refs[r.target].append(it.sid)
+for w, (key, tsid) in sorted(dormant.items()):
+    bt = key.split("|", 1)[0]
+    check(is_false(elite[w]), f"{w}: спящий WS ложен без ws_set")
+    check(d_refs.get(w, []) == [tsid], f"{w}: на спящий WS ссылается только его вариант ({d_refs.get(w, [])[:3]})")
+    check(bt not in rows, f"{bt}: город спящей пары не в LUT")
+    check(tsid not in {r.target for r in M[bt].refs.get("override town", []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF},
+          f"{bt}: базовый город не ссылается на спящий вариант {tsid}")
+own_all = own | set(dormant)
 old_shared = set()
 old = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_ws_scope_old_shared.json")
 if os.path.isfile(old):
@@ -189,11 +206,18 @@ for bt, lst in rows.items():
         check([x[0] for x in rl] == [tsid], f"{w}: на WS ссылается только его вариант ({[x[0] for x in rl][:3]})")
 our_towns = [it for it in elite.values() if it.type_name == "TOWN" and it.change == kmod.CHANGE_NEW]
 for t in our_towns:
-    check(all(r.target in own for r in t.refs.get("world state", [])), f"{t.sid}: наш вариант ссылается только на свои WS")
+    check(all(r.target in own_all for r in t.refs.get("world state", [])), f"{t.sid}: наш вариант ссылается только на свои WS")
 
-# --- 4. Traces без world state; схема новых записей
-tr_ws = [it.name for it in mods["traces"].items if it.refs.get("world state")]
-check(not tr_ws, f"KMM_Traces: шаблоны с world state: {tr_ws[:5]}")
+# --- 4. Traces: world state только свой ложный WS ветеранов (T-003 KMM_Veterans); схема новых записей
+traces = {it.sid: it for it in mods["traces"].items}
+tr_bad = []
+for it in traces.values():
+    for r in it.refs.get("world state", []):
+        w = traces.get(r.target)
+        if not (it.type_name == "SQUAD_TEMPLATE" and w is not None and w.type_name == "WORLD_EVENT_STATE"
+                and w.change == kmod.CHANGE_NEW and is_false(w) and (w.name or "").startswith("KMM veterans in ")):
+            tr_bad.append((it.name, r.target))
+check(not tr_bad, f"KMM_Traces: world state не свой ложный WS ветеранов: {tr_bad[:5]}")
 sch = fcsdef.load(kmm_build.KENSHI)
 src_of = {ws_own.own_sid(e["town"]): e.get("src") for e in reg.values()}
 bad = []

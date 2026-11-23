@@ -195,9 +195,28 @@ local function nearest_own_town(fid, px, pz, towns)
   return best, bd
 end
 
+-- T-003 (P4): one gate. The data lock of the native squad is false by itself (no "player enemy" in it any more); the module
+-- decides both halves: the faction is rich (wealth_mult of its start) AND the player is its enemy. The engine relation
+-- (FactionRelations:isEnemy) first, the conductor relation (rel <= enemy_rel) when the engine call is not there.
+local function player_enemy(fid)
+  local cf = type(C.cfg) == "function" and C.cfg() or nil
+  local pf = cf and cf.player_faction
+  if not pf then return false end
+  local ok, e = pcall(function()
+    local fm = getGameWorld().factionMgr
+    local fo, po = fm:getFactionByStringID(fid), fm:getFactionByStringID(pf)
+    if not (fo and po and fo.relations) then return nil end
+    return fo.relations:isEnemy(po)
+  end)
+  if ok and type(e) == "boolean" then return e end
+  local okr, r = pcall(C.rel, fid, pf)
+  return okr and type(r) == "number" and r <= (P.enemy_rel or -50)
+end
+
 local function eligible(fid, S, day)
   local f = S.F and S.F[fid]
   if not (f and f.alive) then return nil end
+  if not player_enemy(fid) then stats.not_enemy = (stats.not_enemy or 0) + 1; return nil end
   local w0 = f.wealth0 or 0
   if w0 <= 0 or (f.wealth or 0) < (P.wealth_mult or 1.5) * w0 then return nil end
   if f.know ~= nil and f.know < (P.know_min or 1.5) then return nil end
@@ -242,7 +261,8 @@ end
 local g_spawn = guarded("spawn", try_spawn)
 
 -- NATIVE (2026-11-13): отряд - родной UNIQUE_SQUAD_TEMPLATE в FACTION."special squads" (движок сам спавнит и респавнит по replacement time).
--- Наш мозг - только богатство: открываем замок WORLD_EVENT_STATE (KMM_Native.ws_set) на gate_open_days дней; закрываем после. Нет плагина - старый спавн.
+-- T-003: замок ложен по данным; модуль решает (eligible: богатство И вражда с игроком) и открывает его KMM_Native.ws_set на
+-- gate_open_days дней, потом закрывает. Подмена не сохраняется: после загрузки замок снова закрыт. Нет плагина - старый спавн (тот же eligible).
 local open_day = {}   -- fid -> день открытия замка
 local function native_on()
   if not (P and P.native_special ~= false) then return false end

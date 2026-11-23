@@ -2,12 +2,13 @@
 name: Elite
 kind: runtime
 pillar: P4
-status: on
+status: written (T-003)
 switch: "rules/features.json runtime_off \"elite\"; rules/streams/elite.json native_special.enabled (data gate)"
 files:
   - "build/KMM_Elite/scripts/init/kmm_elite.lua"
   - "build/KMM_Elite/scripts/kmm_elite_data.lua (generated)"
   - "tools/streams/elite.py"
+  - "tools/streams/test_ws_scope.py (verify_all gate)"
 
 depends_on: ["KMM_Conductor", "KMM_Gov", "stream elite"]
 last_verified: 2026-11-23
@@ -20,17 +21,22 @@ last_verified: 2026-11-23
 
 ## How it works
 - Tick of `GameWorld::charsUpdate` (guarded, under Gov). Gate: `min_years` of game time passed, the player has characters, a faction town within
-  `radius_max`, the faction alive, `wealth >= wealth_mult * wealth0`, `know >= know_min` when the field exists, faction cooldown, live squad limit.
+  `radius_max`, the faction alive, the player is its enemy (engine `FactionRelations:isEnemy`, conductor `rel <= enemy_rel` when the call is
+  missing), `wealth >= wealth_mult * wealth0`, `know >= know_min` when the field exists, faction cooldown, live squad limit.
 - Spawn: squad template from kmm_elite_data.lua (faction -> template) near the faction town; event `elite_seen` on the conductor bus.
-- Data side: special squads of the faction open on the vanilla "player enemy: <faction>" state (a4f55e1); stream elite also makes `personal_guard`
-  and `own_ws` town-variant states (LINKN).
+- Native path (plugin alive): the faction's UNIQUE_SQUAD_TEMPLATE in `special squads` waits behind its own lock WORLD_EVENT_STATE, false by its
+  data (`NPC is` AND `NPC is NOT` of own_ws.false_npc). The module opens it with `KMM_Native.ws_set` for `gate_open_days`, then closes it; the
+  engine spawns and respawns the squad. The override is not saved: after a load the lock is closed. No plugin: the Lua spawn, same gate.
+- Stream elite also makes `personal_guard` and `own_ws` town-variant states (LINKN). Rumors "player is enemy of <faction>" (KMM_Fix, living.py)
+  read their own pure "player enemy" state, not the elite lock.
 
 ## State and switches
 - Session state `last_spawn[fid]`. Switch `runtime_off` entry `elite`; data gates `native_special`, `personal_guard`, `own_ws` in rules/streams/elite.json.
 
 ## Known defects and their root cause
-- ARCH.md 19.11 chose variant "B" (world state "player enemy"), the Lua gate by wealth stayed in code: two gates for one squad.
-  Marker "elite: special squads gate opened by faction wealth" exists in session_report; the owner of the loop has to be chosen (docs/architecture.md).
+- Two gates for one squad (19.11 variant "B": data lock "player enemy", Lua opened the same lock by wealth): without the plugin the elite came
+  out on enmity alone, with it on wealth alone; the lock was also read by the KMM_Fix rumor dialogues. T-003: one gate, the module decides both
+  halves; the lock keeps its sid, type and name (save). test_ws_scope checks it with the other own states and is in the verify_all gate.
 - Wealth comes from the conductor model (class S).
 
 ## Signs in save/log

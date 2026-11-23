@@ -41,7 +41,11 @@ SPAWNS, CHARS = {}, {}
 local gd = {}
 local gw = { theFactory = {}, gamedata = {}, factionMgr = {} }
 function gw.gamedata:getData(sid, ty) gd[sid] = gd[sid] or { stringID = sid }; return gd[sid] end
-function gw.factionMgr:getFactionByStringID(f) return { id = f, warMgr = { getNearestTown = function() return { town = true } end } } end
+ENEMY = {}   -- T-003: fid -> false = the player is not its enemy (FactionRelations:isEnemy of the stub)
+function gw.factionMgr:getFactionByStringID(f)
+  return { id = f, warMgr = { getNearestTown = function() return { town = true } end },
+           relations = { isEnemy = function(_, other) return other.id == "pf" and ENEMY[f] ~= false end } }
+end
 function gw.theFactory:createRandomSquad(fobj, pos, a, n, b, tmpl, c, d, e, f, tgt, town, g, h, i)
   API.spawn = API.spawn + 1
   if BREAK_SPAWN then error("createRandomSquad: binding changed") end
@@ -69,6 +73,7 @@ if FID2 then STATE.F[FID2] = { alive = true, wealth = 100, wealth0 = 100, know =
 KMM_Conductor = {
   emit = function(ev) EVENTS[#EVENTS + 1] = ev end,
   state = function() return STATE end,
+  cfg = function() return { player_faction = "pf" } end,
   day = function() return DAY end,
   towns = function() return { { sid = "t1", name = "Testville", owner = FID, x = TOWNX, z = TOWNZ } } end,
 }
@@ -139,6 +144,14 @@ STATE.F[FID].wealth = 300; STATE.F[FID].know = 1.0
 TICK(30); assert_eq(API.spawn, 0, "неучёная фракция")
 STATE.F[FID].know = nil
 TICK(30); assert_eq(API.spawn, 1, "без know - только по богатству")
+""",
+    "not_player_enemy_nothing": SETUP + """
+-- T-003 one gate: a rich faction that is not the player's enemy keeps its elite home
+ENEMY[FID] = false
+TICK(30); assert_eq(API.spawn, 0, "не враг игрока"); assert_eq(#EVENTS, 0, "события без вражды")
+assert((KMM_Elite.stats().not_enemy or 0) > 0, "отказ по вражде не засчитан")
+ENEMY[FID] = nil
+TICK(30); assert_eq(API.spawn, 1, "враг игрока и богат: спавн")
 """,
     "dead_or_far_nothing": SETUP + """
 STATE.F[FID].alive = false; TICK(30); assert_eq(API.spawn, 0, "мёртвая фракция")

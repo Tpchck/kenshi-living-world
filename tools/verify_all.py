@@ -38,9 +38,8 @@ EXE_BACKUP = os.path.join(ROOT, "backup", "pre_rekenshi", "kenshi_x64.exe")
 ENV = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
 TEST_GLOBS = ["build/*/_dev/test_*.py", "build/KMM_Rumors/tools/test_rumors_world.py", "tools/cpp/kmm_native/test_adapter.py", "tools/cpp/kmm_native/test_salvage.py",
               "tools/conductor/test_*.py", "tools/test/test_*.py", "tools/streams/test_synergy.py",
-              "tools/streams/test_build_menu.py", "tools/streams/test_culture.py", "tools/streams/test_rename_auto.py"]
-# T-002 шаг 7: tools/streams/test_ws_scope.py вне шлюза, пока не починены данные Elite (72 провала: варианты городов Elite
-# ссылаются на свои WS вне LUT ws_set, замки Elite читает и диалог KMM_Fix); ждёт починки в T-003 (пункт Elite)
+              "tools/streams/test_build_menu.py", "tools/streams/test_culture.py", "tools/streams/test_rename_auto.py",
+              "tools/streams/test_ws_scope.py"]   # T-003: Elite one gate, the test is back in the gate
 NATIVE_DLL = os.path.join(ROOT, "build", "KMM_Native", "KMM_Native.dll")
 NATIVE_SRC = os.path.join(ROOT, "tools", "cpp", "kmm_native", "src")
 

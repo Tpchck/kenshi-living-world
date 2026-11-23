@@ -24,7 +24,7 @@ medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_
 | RecruitRace | runtime | P4 | on | [runtime/recruitrace.md](runtime/recruitrace.md) |
 | Stock | runtime | P1 | on | [runtime/stock.md](runtime/stock.md) |
 | Diplo | runtime | P1 | on | [runtime/diplo.md](runtime/diplo.md) |
-| Elite | runtime | P4 | on | [runtime/elite.md](runtime/elite.md) |
+| Elite | runtime | P4 | written (T-003) | [runtime/elite.md](runtime/elite.md) |
 | Tempo | runtime | infra | on | [runtime/tempo.md](runtime/tempo.md) |
 | Self | runtime | P2 | on | [runtime/self.md](runtime/self.md) |
 | Deeds | runtime | P3 | on | [runtime/deeds.md](runtime/deeds.md) |

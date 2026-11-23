@@ -88,7 +88,7 @@ def build(ctx, s, rules):
         out["units"][fid] = {"squad": q.sid, "name": u["name"], "key": u["key"]}
         ns = rules.get("native_special")
         if ns and ns.get("enabled"):
-            native_special(ctx, s, ns, fid, u, q, chars, base, out["units"][fid])
+            native_special(ctx, s, ns, fid, u, q, chars, base, out["units"][fid], rules["own_ws"]["false_npc"])
     s.report["units"] = len(out["units"])
     if rules.get("personal_guard", {}).get("enabled"):
         personal_guard(ctx, s, rules["personal_guard"])
@@ -204,19 +204,24 @@ def personal_guard(ctx, s, R):
         s.report["vip_squads"] += 1
 
 
-def native_special(ctx, s, R, fid, u, q, chars, base, rec):
+def native_special(ctx, s, R, fid, u, q, chars, base, rec, npc):
     """Родной механизм: UNIQUE_SQUAD_TEMPLATE в FACTION."special squads" (движок сам держит и респавнит отряд, replacement time).
-    Замок — WORLD_EVENT_STATE отряда (fcs.def: «AND condition for this squad to spawn»): ванильное «player enemy» = фракция
-    (волна 2, 19.11): элита выходит, когда игрок стал врагом фракции, без рантайма. Сейвы 18.11 подтверждают, что движок
-    держит замок отряда сам (слоты sq0/sq1 фракций есть, бойцов элиты нет). Персонаж-«ворота» остаётся записью ради
-    стабильных sid KMM_Elite.mod (на последующие sid ссылаются отряды в сейве). Только новые записи + ссылка в FACTION."""
+    Замок — WORLD_EVENT_STATE отряда (fcs.def: «AND condition for this squad to spawn»). T-003 (P4, соперники растут вместе с
+    миром): один замок. Волна 2 (19.11) дала замку ванильное «player enemy», а рантайм открывал его же по богатству через
+    ws_set — две двери у одного отряда (без плагина элита шла по одной вражде, с плагином по одному богатству), и тот же WS
+    читали слухи KMM_Fix. Теперь замок ложен по своим данным («npc жив» И «npc НЕ жив», npc = own_ws.false_npc), решает модуль
+    (богатство И вражда фракции с игроком) и открывает его ws_set; слухи о вражде держат свой чистый WS (living.py).
+    sid, тип и имя замка прежние (сейв). Персонаж-«ворота» остаётся записью ради стабильных sid KMM_Elite.mod."""
     M = ctx.M
     tpl = R["template"]
     if tpl not in M or M[tpl].type_name != "UNIQUE_SQUAD_TEMPLATE":
         raise KeyError(f"elite native: шаблон {tpl} не UNIQUE_SQUAD_TEMPLATE")
     gate = s.new("CHARACTER", f"KMM Elite Gate {u['name']}", template=base.sid)   # никогда не спавнится: «NPC is alive» ложно
-    ws = s.new("WORLD_EVENT_STATE", f"KMM Elite open {u['name']}", values={"notes": "KMM_Elite gate: player enemy of the faction"})
-    ws.refs["player enemy"] = [Ref(fid, 1, 0, 0)]
+    ws = s.new("WORLD_EVENT_STATE", f"KMM Elite open {u['name']}", values={
+        "notes": "KMM_Elite lock: false by its data, the module opens it (wealth and player enemy) via KMM_Native.ws_set",
+        "player involvement": False})
+    import ws_own
+    ws.refs.update(ws_own.false_refs(npc))
     uq = s.new("UNIQUE_SQUAD_TEMPLATE", f"KMM Elite {u['name']}", template=tpl, values={
         "replacement time": R["replacement_hours"], "persistent": R.get("persistent", True)})
     for k in ("leader", "squad", "squad2", "missions", "world state", "faction"):
