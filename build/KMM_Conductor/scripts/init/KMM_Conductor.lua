@@ -249,6 +249,12 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   cities = function() local out = {}; for fid, f in pairs(KC.S.F) do if f.alive then out[fid] = KC.ncities(f) end end; return out end,
   set_base = function(x, z, value, defense) if KC.S then KC.S.base = KC.S.base or {}; local B = KC.S.base; B.known, B.x, B.z, B.value, B.defense = true, x, z, value, defense or B.defense or 30 end end,
   tier_shift = function(fid) return KC.TIER_SHIFT(fid) end,
+  player_mined = function(amount, x, z) if KC.S then KC.PLAYER_MINED(amount, x, z) end end,
+  region_ore = function(x, z) return KC.S and KC.REGION_ORE(x, z) or 1 end,
+  -- ORE4: рудник игрока для читателей (Traces base_track, Nemesis worth): { recent, auto, x, z, value, cats } | nil
+  base_ore = function() return KC.S and KC.BASE_ORE() or nil end,
+  -- ORE4: шахтёры загруженного города (KMM_Town) черпают жилу города; -> сколько вынуто
+  town_mined = function(tsid, amount) if not KC.S then return 0 end; KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.TOWN_MINED(tsid, amount) end,
   -- ORE4: цена руды и слитков (TGM категории metal в Traces) относительно price_mult фракции: metal_price x (1 + def_w x metal_def),
   -- пределы ore.price.min..max; делится на металлическую часть price_mult (0.85 + 0.15 x metal_price), чтобы не считать дважды
   metal_mult = function(fid)

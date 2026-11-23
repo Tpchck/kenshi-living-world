@@ -18,7 +18,7 @@ ROOT = KMM_ROOT
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 RELOG = os.path.join(GAME, "RE_Kenshi_log.txt")
 LUALOG = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\logs\KenshiLua.log"
-KMM_SCRIPTS = ("KMM_Conductor", "KMM_Traces", "KMM_Stock", "KMM_Native", "KMM_Diplo", "KMM_Rumors", "kmm_town", "kmm_elite")
+KMM_SCRIPTS = ("KMM_Conductor", "KMM_Traces", "KMM_Stock", "KMM_Native", "KMM_Diplo", "KMM_Rumors", "kmm_town", "kmm_ore", "kmm_elite")
 
 
 def read(p):

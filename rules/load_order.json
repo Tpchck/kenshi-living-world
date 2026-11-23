@@ -18,13 +18,12 @@
   "KMM_Conductor",
   "KMM_Tempo",
   "KMM_Rumors",
+  "KMM_Ore",
   "KMM_Fix",
   "KMM_Vram",
   "KMM_Cleanup"
  ],
- "disabled": {
-  "KMM_Ore": "волна 1 (18.11): рудное хозяйство снято, добыча ванильная"
- },
+ "disabled": {},
  "new_game": {
   "_doc": "Моды только для НОВОЙ игры: true — ставится и пишется в mods.cfg; false — собран, но не включён. 2026-11-14 плейтест: сейвы держать не нужно — KMM_Cleanup включён (нужна новая игра).",
   "KMM_Cleanup": true

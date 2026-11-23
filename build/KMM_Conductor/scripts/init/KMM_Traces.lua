@@ -826,7 +826,8 @@ local function on_event(ev, px, pz)
   local cf = COLUMN_OF[ev.type] and ev[COLUMN_OF[ev.type]]
   if cf and TR.factions[cf] then
     local target = (ev.type == "base_raid") and "player" or ev.b
-    enqueue({ kind = (ev.type == "base_raid") and "base_raid" or "column", fid = cf, enemy = target, ev = ev.id, tx = ex, tz = ez, why = ev.type, day = ev.day })
+    enqueue({ kind = (ev.type == "base_raid") and "base_raid" or "column", fid = cf, enemy = target, ev = ev.id, tx = ex, tz = ez, why = ev.type, day = ev.day,
+              gx = (ev.type == "base_raid") and tonumber(ev.ox) or nil, gz = (ev.type == "base_raid") and tonumber(ev.oz) or nil })   -- ORE4: рейд за железом - к руднику
   end
   if ev.type == "mobilized" and ev.a and TR.factions[ev.a] and roads_on("couriers") then   -- ROADS: перед большой войной - гонцы между городами фракции
     local dup = false
@@ -1502,7 +1503,9 @@ local function base_track()
   local money = own:getMoney() or 0
   local nchars = 0
   pcall(function() for _ in pairs(getPlayerInterface():getAllPlayerCharacters()) do nchars = nchars + 1 end end)
-  C.set_base(x, z, 40 + money / 200 + nchars * 4, 10 + nchars * 6)
+  local ov = 0   -- ORE4: работающий рудник делает аванпост богаче для бандитов (C.base_ore: recent/4 + 10 x автобуры, с затуханием)
+  pcall(function() local O = C.base_ore and C.base_ore(); if O and tonumber(O.value) then ov = O.value end end)
+  C.set_base(x, z, 40 + money / 200 + nchars * 4 + ov, 10 + nchars * 6)
 end
 
 ---------------------------------------------------------------------------------------------- первый час новой игры
@@ -2146,8 +2149,11 @@ local t_beat   -- S5: номер такта снимка
 -- не дождались за base_hold_days → абстрактный исход «пусто» (добыча рейдеров), реальная кража из контейнеров базы — плагин (NEEDS_REKENSHI REV2).
 local function base_gate(job, pcs_xz)
   local B = C.state().base
-  if not (B and B.known and B.x) then return "go" end
-  local gx, gz = B.x, B.z
+  local gx, gz = job.gx, job.gz   -- ORE4: рейд за железом ждёт игрока у рудника
+  if not gx then
+    if not (B and B.known and B.x) then return "go" end
+    gx, gz = B.x, B.z
+  end
   for _, p in ipairs(pcs_xz) do if dist(p[1], p[2], gx, gz) <= (P.base_near or 7000) then return "go" end end
   if vday() - (job.day or vday()) > (P.base_hold_days or 10) then return "expired" end
   return "wait"
@@ -2157,10 +2163,10 @@ local function scout_step(job, now)   -- "go" | "hold" | "spawned"
   if not roads_on("scouts") then return "go" end
   if job.rel_day then return (vday() >= job.rel_day) and "go" or "hold" end
   local B = C.state().base
-  local sid = (B and B.x) and tier_sid(job.fid, -9)
+  local sid = ((B and B.x) or job.gx) and tier_sid(job.fid, -9)
   if not sid then job.rel_day = vday(); return "go" end
   local pcs = pc_xz()
-  local bx, bz = B.x, B.z
+  local bx, bz = job.gx or B.x, job.gz or B.z
   local rmin = P.scout_r_min or 2500
   local sx, sz = pick_unseen(pcs, function() local a = math.random() * 2 * math.pi; local r = rmin + math.random() * 2000; return bx + r * math.cos(a), bz + r * math.sin(a) end)
   if not sx then

@@ -2,20 +2,23 @@
 name: Ore
 kind: runtime
 pillar: P1
-status: deleted-planned-back
-switch: "planned: rules/features.json key ore (T-003)"
+status: written (T-003)
+switch: "rules/features.json runtime_off: ore"
 files:
-  - "git show a4f55e1^:build/KMM_Ore/scripts/init/kmm_ore.lua"
-  - "git show a4f55e1^:build/KMM_Ore/scripts/ore_config.lua"
-  - "git show a4f55e1^:build/KMM_Ore/scripts/ore_templates.lua"
-  - "git show a4f55e1^:build/KMM_Ore/_dev/gen_ore_templates.py"
+  - "build/KMM_Ore/scripts/init/kmm_ore.lua"
+  - "build/KMM_Ore/scripts/ore_config.lua"
+  - "build/KMM_Ore/scripts/ore_templates.lua (build/KMM_Ore/_dev/gen_ore_templates.py)"
+  - "build/KMM_Conductor/scripts/init/KMM_Conductor_World.lua (PLAYER_MINED, TOWN_MINED, ore_claim, BASE_ORE, ore_motive)"
+  - "build/KMM_Conductor/scripts/init/KMM_Conductor_Sync.lua (tax_try)"
+  - "rules/conductor_params.json params.ore"
+  - "build/KMM_Ore/_dev/test_ore.py, test_ore_world.py"
 
 depends_on: ["KMM_Conductor", "KMM_Gov"]
 last_verified: 2026-11-23
 ---
 # Ore
 
-Source: parent of a4f55e1 (v3, moved to disabled, then deleted). Engine side: docs/engine/items-trade-dialogue-saves.md (mining).
+Returned in T-003 from the parent of a4f55e1 (v3, moved to disabled, then deleted). Engine side: docs/engine/items-trade-dialogue-saves.md (mining).
 
 ## Purpose
 - Ore nodes of the player are part of the vein of the region: NPC and player draw the same finite vein; yield falls as the vein is mined out.
@@ -31,16 +34,22 @@ Source: parent of a4f55e1 (v3, moved to disabled, then deleted). Engine side: do
   game).
 
 ## State and switches
-- Node state in conductor `S.ore_nodes` (plus fallback file logs/ore_nodes_<world>.tsv). Planned switch with T-003.
+- Node state in conductor `S.ore_nodes` (plus fallback file logs/ore_nodes_<world>.tsv). Switch `runtime_off: ore` (KMM_Gov).
 
 ## Known defects and their root cause
-- `nodes=0 machines_seen=0` in every session (ore.log `CHAIN not_production=26 task_other=354 ...`): the scan finds no node. Probable root: the building class
-  filter (production machine vs storage) is wrong, the same root as RelicRace containers (T-001 H); to be proven with one probe before return (T-003).
-- Conductor ore model and ore campaigns were cut in a4f55e1 (player_mined, town_mined, base_ore, ore_claim, ore tax campaign, raid motive); return needs them
-  back or a rewrite on vanilla mining.
+- `nodes=0 machines_seen=0` (17.11, every CHAIN line): the chain stopped at the target building. `target_building` took the first field
+  (`subject`, then `currentSubTarget`) that held any building, and a target that was not a ProductionBuilding was dropped without a line
+  (`CHAIN not_production=26` on OPERATE_MACHINERY 87, no SKIP, no NEW). T-003: the field whose building is a ProductionBuilding wins; an ore
+  template without one still counts the work against the vein (no level write, `NOPB` once per template); any other non-production target is
+  named once (`SKIP target <tpl> (<name>) task= field= class=`). The building class of the mined node is read from that line in the next
+  session. getProductionBuilding itself works in game (U3 `starve` lines, 81 in stock.log).
+- 18.11: the module stood in runtime_off (probe `ore_module ... ready=false polls=0`), so no CHAIN lines that day.
+- Conductor ore model and ore campaigns (player_mined, town_mined, base_ore, ore_claim, ore tax campaign, raid motive, mine worth in Nemesis and
+  Traces, params ore.claim/raid/tax/worth) are back from a4f55e1^; KMM_Town ORE4 miners draw the town vein through `town_mined` again.
 
 ## Signs in save/log
-- Planned: logs/ore.log `active`, `NEW`, `MINE`, `AUTO`, `ORDER/LEARN`, `CHAIN` with nodes > 0, `DEPLETED`; save: node reserves.
+- logs/ore.log `active`, `NEW`, `MINE`, `AUTO`, `ORDER/LEARN`, `CHAIN` with nodes > 0, `NOPB`, `SKIP target`, `DEPLETED`; debug.log
+  `tax sent`; probes `ore_nodes`, `ore_module`; save: node reserves `S.ore_nodes`.
 
 ## Duplicates
 - Vanilla mining and the ore economy of third-party mods (Sensible, Better Storage) run the same loop; the vein model decides how much, vanilla `operate`

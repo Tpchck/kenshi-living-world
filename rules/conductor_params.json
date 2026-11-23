@@ -201,16 +201,45 @@
    "metal_price_base": 1.0,
    "crisis_reserve_share": 0.55,
    "crisis_stress": 1.05,
+   "player_drain_mult": 1.0,
    "ruin_raid_gain": 120,
    "vein_regen_per_year": 0.015,
    "regen_told_share": 0.25,
    "_doc_regen": "ORE3: жила, из которой за тик не черпали ни фракции, ни игрок (2 тика), восстанавливает vein_regen_per_year доли R0 в год; 0 — выключено",
+   "claim": {
+    "_doc": "ORE3: владелец жилы и добыча игрока: каждые share*R0 руды мира, добытой игроком у жилы (не чаще cooldown_days), отношение владельца к игроку -rel*(1+стресс по металлу до 2), не ниже rel_floor; договор с игроком — без претензии; событие ore_claim",
+    "enabled": true,
+    "share": 0.03,
+    "cooldown_days": 20,
+    "rel": 1.5,
+    "rel_floor": -30
+   },
+   "_doc_ore4": "ORE4 (2026-11-16): рудник игрока в мире. raid - мотив «ore» рейда на базу (голод фракции по металлу > player_base.need_stress, вес x min(2, recent/recent_norm), цель - рудник); tax - ванильный сборщик налога владельца жилы (TaxMan/Tribute из campaigns.json) при отношении <= rel, не чаще cooldown_days; worth - рудник в ценности базы (value = recent/value_div + value_auto x автобуры) и в богатстве игрока для Nemesis (cats = value x cats_mult), затухание recent_days; price - цена руды и слитков (TGM metal) = clamp(metal_price x (1 + def_w x metal_def владельца), min, max); town_drain_mult - шахтёры загруженного города (KMM_Town) черпают жилу города",
+   "raid": {
+    "enabled": true,
+    "weight": 1.0,
+    "recent_norm": 24,
+    "min_recent": 6
+   },
+   "tax": {
+    "enabled": true,
+    "rel": -15,
+    "cooldown_days": 60
+   },
+   "worth": {
+    "recent_days": 10,
+    "auto_days": 10,
+    "value_div": 4,
+    "value_auto": 10,
+    "cats_mult": 25
+   },
    "price": {
     "enabled": true,
     "def_w": 0.5,
     "min": 0.7,
     "max": 2.5
-   }
+   },
+   "town_drain_mult": 1.0
   },
   "flows": {
    "_doc": "потоки WORLD_FLOW §3: наркотики, рабы, краденое, еда; влияют на богатство, цены и слухи",

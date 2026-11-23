@@ -477,6 +477,22 @@ add("carrier_api", function()
   return "ok", "Inventory addItem/tryAddItem/getItem/removeItemDontDestroy_returnsItem present, createItem present (not called)" .. tst
 end, true)
 
+-- KMM_Ore: что видит движок — производственные здания с _resourceMiningLevel у персонажа игрока (без записи)
+add("ore_nodes", function()
+  local S = P.do_scan()
+  if S.absent then return "absent", S.absent end
+  if S.err then return "fail", "getObjectsWithinSphere scan: " .. S.err end
+  return "ok", string.format("buildings=%d production=%d mining=%d tpl=%s r=%d", S.n, S.prod, S.mining, #S.tpl > 0 and table.concat(S.tpl, ",") or "-", P.cfg.scan_r)
+end, true)
+
+-- статус модуля руды (его файлы ведёт отдельный поток: только чтение KMM_Ore.status под pcall)
+add("ore_module", function()
+  local O = mod("KMM_Ore")
+  if not O then return "absent", "KMM_Ore not loaded" end
+  if type(O.status) ~= "function" then return "absent", "KMM_Ore.status missing" end
+  return "ok", tostring(O.status())
+end, true, false)
+
 -- журнал дирижёра за последние сутки игры
 add("journal", function()
   if gov_off("conductor") then return "off", "runtime_off (config)" end
@@ -524,10 +540,10 @@ add("health_registry", function()
 end, true, false)
 
 -- живы ли модули: глобал, disabled(), флаги *off* (самоотключение ошибкой), причина, если модуль её хранит
--- (волна 1, 18.11: Ore удалён — без проб; T-003 вернул Fates, Herds, Veterans, Predators, Rumors, Town)
+-- (T-003 вернул удалённые в волне 1 18.11: Fates, Herds, Veterans, Predators, Rumors, Town, Ore)
 local MODS = { "KMM_Conductor", "KMM_Gov", "KMM_Traces", "KMM_Self", "KMM_Nemesis", "KMM_Outlaws", "KMM_Deeds",
                "KMM_RelicRace", "KMM_RecruitRace", "KMM_Siege", "KMM_Diplo", "KMM_Stock", "KMM_Tempo", "KMM_Elite", "KMM_Native",
-               "KMM_Veterans", "KMM_Fates", "KMM_Herds", "KMM_Predators", "KMM_Rumors", "KMM_Town" }
+               "KMM_Veterans", "KMM_Fates", "KMM_Herds", "KMM_Predators", "KMM_Rumors", "KMM_Town", "KMM_Ore" }
 local function off_flags(m)
   local out, seen = {}, {}
   local function put(s) if not seen[s] then seen[s] = true; out[#out + 1] = s end end

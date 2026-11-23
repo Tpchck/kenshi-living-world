@@ -13,7 +13,7 @@ import tempfile
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
 B = (KMM_ROOT + r"\build")
 SCRIPTS = [*sorted(__import__("glob").glob(B + r"\KMM_Conductor\scripts\init\KMM_Conductor*.lua")), B + r"\KMM_Conductor\scripts\init\KMM_Self.lua",
-           B + r"\KMM_Conductor\scripts\init\KMM_Traces.lua", B + r"\KMM_Conductor\scripts\init\KMM_Gov.lua", B + r"\KMM_Rumors\scripts\init\KMM_Rumors.lua", B + r"\KMM_Town\scripts\init\kmm_town.lua",
+           B + r"\KMM_Conductor\scripts\init\KMM_Traces.lua", B + r"\KMM_Conductor\scripts\init\KMM_Gov.lua", B + r"\KMM_Rumors\scripts\init\KMM_Rumors.lua", B + r"\KMM_Town\scripts\init\kmm_town.lua", B + r"\KMM_Ore\scripts\init\kmm_ore.lua",
            B + r"\KMM_Conductor\scripts\init\KMM_RelicRace.lua", B + r"\KMM_Conductor\scripts\init\KMM_Siege.lua",
            B + r"\KMM_Conductor\scripts\init\KMM_Outlaws.lua", B + r"\KMM_Conductor\scripts\init\KMM_Fates.lua",
            B + r"\KMM_Conductor\scripts\init\KMM_Veterans.lua", B + r"\KMM_Conductor\scripts\init\KMM_Herds.lua",
