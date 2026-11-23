@@ -46,6 +46,8 @@ No gameplay change: the built `.mod` files and the installed Lua must stay byte-
    `tools/spike1/`, `build/KMM_Glue/` (and its `load_order` entry), `build/*/_dev/*_pre_*.lua.txt`, the empty
    `_retired/`, `tools/streams/_ws_scope_old_shared.json`, `tools/cpp/ws_town_lut.py`, and every other tracked script
    that nothing imports or calls (grep code, `.bat`, docs commands). Keep anything a test or doc command uses.
+   Also: `rules/glue_rules.json` with KMM_Glue; code comments and `_doc` keys that point to removed docs
+   (docs/history.md lists them) → point to docs/modules/<name>.md or docs/engine/<topic>.md, or drop the pointer.
 9. Entry point. `tools/kmm.py` with subcommands `build` (write, no install), `check` (verify_all), `install`,
    `report` (session_report), `save <name>` (save summary via kmod.py), `state` (writes `docs/state.md`, see 10).
    Old commands keep working.

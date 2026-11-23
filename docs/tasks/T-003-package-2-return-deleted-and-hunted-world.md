@@ -26,7 +26,9 @@ next to the player.
 | Herds, Predators | P2 | Predators cut 16.11 after a crash: find the crash in logs/crash history; `addSmell` is forbidden (crashes in ZoneSmell). Herds/Predators hunt any weak squad, not only the player |
 | Fates | P3 | no defect recorded; its heroes must be persistent squads with vanilla AI |
 | Veterans | P3 | data already puts "KMM <faction> Veterans" in 75 bars: the module decides who enters (from real events), the data rows execute — one owner, no second spawn |
-| Scenario | P1/P3 | no defect recorded; read its header, keep only what serves a pillar, report what it does |
+| Scenario | — | it is an in-game test harness, not a mechanic; test starts for the owner are forbidden (project rules): do not return it as a start; move any world logic it holds that serves a pillar into the owning module and list it |
+| Elite (live) | P4 | two gates for one squad (Lua wealth gate and the elite stream ws "player enemy"): one gate — the module decides (wealth and player enemy) and opens the one ws lock; the data row keeps only that ws |
+| Siege, RelicRace (live) | P1/P3 | they spawn through Traces; make sure every squad they bring is persistent with a vanilla AI package (concept rule 2), or say why not |
 
 ## Part 2. The hunted world
 1. Data, shelter: add vanilla AI package `RETREAT_AND_REFRESH` (SIG_SQUAD_NOT_INTACT → go home, medic, pick up the
