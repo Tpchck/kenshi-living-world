@@ -110,8 +110,17 @@ def write_manifest(lines=None, paths=None, stamp=None):
         p = paths.get(n)
         if p and os.path.exists(p):
             mods[n] = {"md5": _h(p, "md5"), "src": _kind(p)}
+    commit, dirty = "", False
+    try:   # which commit went into the game (tools/state_md.py shows it); the build manifest rewrites itself each build
+        r = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
+        commit = r.stdout.strip() if r.returncode == 0 else ""
+        st = subprocess.run(["git", "-C", ROOT, "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True).stdout
+        dirty = any(ln[3:].strip() != "rules/merged_manifest.json" for ln in st.splitlines() if ln.strip())
+    except OSError:
+        pass
     json.dump({"_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-               "stamp": stamp or time.strftime("%Y%m%d_%H%M%S"), "count": len(mods), "mods": mods},
+               "stamp": stamp or time.strftime("%Y%m%d_%H%M%S"), "commit": commit, "dirty": dirty,
+               "count": len(mods), "mods": mods},
               open(MANIFEST, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     return len(mods)
 

@@ -6,10 +6,24 @@ rule: the part above the marker is generated (tools/state_md.py); edit only belo
 # State
 
 <!-- generated: begin (tools/state_md.py writes this part: modules on/off, installed commit, last session signs) -->
-Installed 2026-11-23 01:03: T-001 package 1 (d6999f6 + 9d47cca). mods.cfg 669. Kenshi 1.0.65 Steam, RE_Kenshi 0.3.5,
-KenshiLua, KMM_Native 2.7.0. Snapshot before install: backup/releases/20261123_010329_pre_install.
-Runtime modules: all on (`rules/features.json` runtime_off = []).
-Last analysed session: 2026-11-22 21:56–23:30, no crash, Lua errors 0, probe 17 ok / 0 fail.
+Installed 2026-11-23 01:03: commit d6999f6 (by time) (Package 1 (T-001): fix runtime modules at the cause and bring back the). mods.cfg 669. KMM_Native 2.7.0 (source).
+Snapshot before install: backup/releases/20261123_010329_pre_install.
+Runtime modules (23 KMM_Gov names): all on (`rules/features.json` runtime_off). Build switches off: none.
+Last analysed session (report 2026-11-23 00:38): 2026-11-22 21:56:08 .. 2026-11-22 23:22:37 (before the last install). Verdict: критичного в логах нет. Lua errors: нет. Crash watch: чисто. Probe: ok=17 fail=0 absent=2 off=12.
+Signs seen (13, text as in the report):
+- самопроверка: проход завершён (итог ok/fail/absent — раздел «Самопроверка») — 2
+- побеждённый лежит: перехват ядра зарегистрирован при загрузке — 1
+- побеждённый лежит: сколько раз ядро спросило (calls>0 и asks>0 — окно работает) — 5
+- окно после нокаута: побеждённый не встаёт (связать/обыскать/добить) — 7
+- поединок: лидерам-конкурентам добавлена реплика вызова — 4
+- нагрузка: сводка снимка NPC (сборки/с, стоимость, переиспользование) — 17
+- нагрузка по модулям: средняя/пик мс и доля троттлинга — 17
+- диалоги: перехват условий ядра работает (реплики по состоянию мира) — 1
+- диалоги: флаги мира для города игрока (голод/осада/беспорядки/соперник) — 22
+- диалоги: счётчики перехвата условий (calls/cond6/reserved) — 10
+- диалоги: ядро спросило зарезервированный код условия мира — 3
+- Р-мост: самопроверка прошла, состояния мира KMM отвечают из ядра — 1
+- Р-мост: чтение силы фракций видит отряды игрока — 1
 <!-- generated: end -->
 
 ## Tasks
