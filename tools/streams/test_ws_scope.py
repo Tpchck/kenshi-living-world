@@ -9,7 +9,9 @@
      базовый город ссылается на вариант; в LUT нет ни одного из 45 прежних общих WS;
   4. шаблоны KMM_Traces не несут «world state»; новые записи без ошибок схемы (сверх ошибок образца);
   5. LUT в build/ совпадает со сгенерированным (данные и таблица дирижёра согласованы); Lua не зовёт ws_set с чужим литералом.
-python -I -X utf8 tools/streams/test_ws_scope.py  -> OK, код 1 при провале."""
+python -I -X utf8 tools/streams/test_ws_scope.py  -> OK, код 1 при провале.
+23.11 (T-002 шаг 7): 72 провала по данным Elite (20 вариантов городов ссылаются на свои WS вне LUT ws_set; замки 13-/6-KMM_Elite
+читает и диалог KMM_Fix 710911/710758). Ждёт починки в T-003 (пункт Elite); после неё тест входит в шлюз verify_all."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)

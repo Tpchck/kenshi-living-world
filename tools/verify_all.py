@@ -36,8 +36,29 @@ BASELINE = os.path.join(ROOT, "rules", "env_baseline.json")
 MANIFEST = os.path.join(ROOT, "rules", "installed_manifest.json")
 EXE_BACKUP = os.path.join(ROOT, "backup", "pre_rekenshi", "kenshi_x64.exe")
 ENV = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
-TEST_GLOBS = ["build/*/_dev/test_*.py", "tools/cpp/kmm_native/test_adapter.py",
-              "tools/conductor/test_*.py", "tools/test/test_*.py", "tools/streams/test_synergy.py"]
+TEST_GLOBS = ["build/*/_dev/test_*.py", "tools/cpp/kmm_native/test_adapter.py", "tools/cpp/kmm_native/test_salvage.py",
+              "tools/conductor/test_*.py", "tools/test/test_*.py", "tools/streams/test_synergy.py",
+              "tools/streams/test_build_menu.py", "tools/streams/test_culture.py", "tools/streams/test_rename_auto.py"]
+# T-002 шаг 7: tools/streams/test_ws_scope.py вне шлюза, пока не починены данные Elite (72 провала: варианты городов Elite
+# ссылаются на свои WS вне LUT ws_set, замки Elite читает и диалог KMM_Fix); ждёт починки в T-003 (пункт Elite)
+NATIVE_DLL = os.path.join(ROOT, "build", "KMM_Native", "KMM_Native.dll")
+NATIVE_SRC = os.path.join(ROOT, "tools", "cpp", "kmm_native", "src")
+
+
+def native_stale():
+    """KMM_Native.dll старше своих исходников (src/*.cpp, *.h, кроме тестов) -> текст причины, иначе None."""
+    if not os.path.exists(NATIVE_DLL):
+        return None
+    src = [p for p in glob.glob(os.path.join(NATIVE_SRC, "*")) if p.endswith((".cpp", ".h"))
+           and not os.path.basename(p).startswith(("test_", "verify_"))]
+    if not src:
+        return None
+    newest = max(src, key=os.path.getmtime)
+    if os.path.getmtime(newest) > os.path.getmtime(NATIVE_DLL) + 1:
+        return (f"build/KMM_Native/KMM_Native.dll ({time.strftime('%m-%d %H:%M', time.localtime(os.path.getmtime(NATIVE_DLL)))}) "
+                f"старше {os.path.basename(newest)} ({time.strftime('%m-%d %H:%M', time.localtime(os.path.getmtime(newest)))}): "
+                "пересобрать tools/cpp/kmm_native/build.bat")
+    return None
 
 
 def _h(path, algo):
@@ -185,12 +206,17 @@ def _last(r):
     return t[-1][:200] if t else "код %d" % r.returncode
 
 
-def build_checks(fails, info):
-    """Последовательно (общий build/kmm_build_report.json): lua_lint, mods_cfg check, test_conflict, затем холостой kmm_build."""
+def build_checks(fails, info, built=False):
+    """Последовательно (общий build/kmm_build_report.json): lua_lint, mods_cfg check, test_conflict, затем холостой kmm_build.
+    built=True (kmm_build --install после настоящей сборки): lua_lint и холостая сборка уже прошли в ней — не повторяются."""
     b = os.path.join(ROOT, "tools", "build")
-    r = py([os.path.join(b, "lua_lint.py")])
-    if r.returncode != 0:
-        fails.append("lua_lint: " + _last(r))
+    st = native_stale()
+    if st:
+        fails.append("KMM_Native: " + st)
+    if not built:
+        r = py([os.path.join(b, "lua_lint.py")])
+        if r.returncode != 0:
+            fails.append("lua_lint: " + _last(r))
     r = py([os.path.join(ROOT, "tools", "api_audit.py")])   # вызовы API и заглушки тестов против BindingsReference
     if r.returncode != 0:
         fails.append("api_audit: " + _last(r))
@@ -221,14 +247,15 @@ def build_checks(fails, info):
     out = r.stdout + r.stderr
     if "СБОРКА ОСТАНОВЛЕНА" not in out or "EXIT 1" not in out:
         fails.append("test_conflict: искусственный конфликт потоков НЕ остановил сборку (защита сломана)")
-    r = py([os.path.join(b, "kmm_build.py")], cwd=b)     # холостой: без --write
-    rep = os.path.join(ROOT, "build", "kmm_build_report.json")
-    try:
-        errs = json.load(open(rep, encoding="utf-8"))["errors"]
-    except Exception as e:
-        errs = [f"нет отчёта сборки: {e}"]
-    if r.returncode != 0 or errs:
-        fails.append(f"kmm_build холостой: код {r.returncode}, errors={len(errs)} {errs[:3]} {_last(r)[:150]}")
+    if not built:
+        r = py([os.path.join(b, "kmm_build.py")], cwd=b)     # холостой: без --write
+        rep = os.path.join(ROOT, "build", "kmm_build_report.json")
+        try:
+            errs = json.load(open(rep, encoding="utf-8"))["errors"]
+        except Exception as e:
+            errs = [f"нет отчёта сборки: {e}"]
+        if r.returncode != 0 or errs:
+            fails.append(f"kmm_build холостой: код {r.returncode}, errors={len(errs)} {errs[:3]} {_last(r)[:150]}")
     r = py([os.path.join(b, "campaign_starts.py")])   # волна 2 (18.11): у каждой кампании KMM есть достижимый запуск
     if r.returncode != 0:
         fails.append("campaign_starts: " + _last(r))
@@ -236,14 +263,14 @@ def build_checks(fails, info):
         info.append(_last(r))
 
 
-def run(quiet=False):
+def run(quiet=False, built=False):
     t0 = time.time()
     fails, warns, info = [], [], []
     check_env(fails, warns, info)
     files = sorted({f for g in TEST_GLOBS for f in glob.glob(os.path.join(ROOT, g))})
     logs0 = logs_snapshot()
     with cf.ThreadPoolExecutor(1) as bex, cf.ThreadPoolExecutor(8) as tex:
-        bfut = bex.submit(build_checks, fails, info)       # сборочные проверки идут последовательно в своём потоке
+        bfut = bex.submit(build_checks, fails, info, built)   # сборочные проверки идут последовательно в своём потоке
         results = list(tex.map(run_test, files))
         bfut.result()
     changed = logs_changed(logs0, logs_snapshot())

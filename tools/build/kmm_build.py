@@ -234,6 +234,9 @@ class Stream:
         return out
 
 
+_LAST = {}   # последняя сборка этого процесса: для install_built после verify_all
+
+
 def run(write=(), install=False):
     # автопроверка перед сборкой (tools/build/mods_cfg.py): моды на диске, зависимости, исключённые, файлы тела, Dust
     import mods_cfg
@@ -421,55 +424,67 @@ def run(write=(), install=False):
         if os.path.exists(os.path.join(d, f"{mod}.mod")):
             summary.append({"stream": "assets", "mod": mod, "files": sum(len(f) for _, _, f in os.walk(d))})
     rep = {"errors": errors, "budget": bres, "world_seed": ctx.world_seed, "streams": summary}
+    _LAST["summary"], _LAST["merged_src"] = summary, merged_src
     json.dump(rep, open(os.path.join(ROOT, "build", "kmm_build_report.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(json.dumps(rep, ensure_ascii=False, indent=1)[:6000])
     if errors:
         print(f"\nСБОРКА ОСТАНОВЛЕНА: {len(errors)} ошибок")
         sys.exit(1)
     if install:
-        sys.path.insert(0, os.path.join(ROOT, "tools"))
-        import release                      # снимок установленного перед заменой: откат одной командой
-        release.snapshot("pre_install")
-        _lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
-        for m in _lo.get("disabled", {}):   # снятые моды (волна 1: KMM_Rumors, KMM_Ore): папка уходит из Kenshi\mods, снимок выше
-            dst = os.path.join(KENSHI, "mods", m)
-            if m.startswith("KMM_") and os.path.isdir(dst):
-                shutil.rmtree(dst)
-                print("removed →", dst)
-        if merged_src:
-            summary.append({"stream": "merged", "mod": "KMM_Merged"})   # слитые малые моды (merge_mods.py)
-        for s in summary:
-            src = os.path.join(ROOT, "build", s["mod"])
-            dst = os.path.join(KENSHI, "mods", s["mod"])
+        install_built(summary, merged_src)
+    return rep
+
+
+def install_built(summary, merged_src):
+    """Установка уже собранного (run(write=all)): снимок, копия в Kenshi\\mods, mods.cfg, манифест."""
+    import mods_cfg
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import release                      # снимок установленного перед заменой: откат одной командой
+    release.snapshot("pre_install")
+    _lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
+    for m in _lo.get("disabled", {}):   # снятые моды (волна 1: KMM_Rumors, KMM_Ore): папка уходит из Kenshi\mods, снимок выше
+        dst = os.path.join(KENSHI, "mods", m)
+        if m.startswith("KMM_") and os.path.isdir(dst):
+            shutil.rmtree(dst)
+            print("removed →", dst)
+    if merged_src:
+        summary.append({"stream": "merged", "mod": "KMM_Merged"})   # слитые малые моды (merge_mods.py)
+    for s in summary:
+        src = os.path.join(ROOT, "build", s["mod"])
+        dst = os.path.join(KENSHI, "mods", s["mod"])
+        if os.path.isdir(dst):
+            shutil.rmtree(dst)
+        shutil.copytree(src, dst, ignore=shutil.ignore_patterns("_dev", "tools", "__pycache__", "*.txt"))
+        print("installed →", dst)
+    _lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
+    for m, on in _lo.get("new_game", {}).items():   # моды новой игры (KMM_Cleanup): ставим только включённые
+        src, dst = os.path.join(ROOT, "build", m), os.path.join(KENSHI, "mods", m)
+        if on is True and os.path.isdir(src):
             if os.path.isdir(dst):
                 shutil.rmtree(dst)
             shutil.copytree(src, dst, ignore=shutil.ignore_patterns("_dev", "tools", "__pycache__", "*.txt"))
-            print("installed →", dst)
-        _lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
-        for m, on in _lo.get("new_game", {}).items():   # моды новой игры (KMM_Cleanup): ставим только включённые
-            src, dst = os.path.join(ROOT, "build", m), os.path.join(KENSHI, "mods", m)
-            if on is True and os.path.isdir(src):
-                if os.path.isdir(dst):
-                    shutil.rmtree(dst)
-                shutil.copytree(src, dst, ignore=shutil.ignore_patterns("_dev", "tools", "__pycache__", "*.txt"))
-                print("installed (new game) →", dst)
-        cfg_lines = mods_cfg.generate()   # с учётом только что собранных модов
-        cerr, _, unknown = mods_cfg.check(cfg_lines)
-        if cerr:
-            sys.exit("mods.cfg не записан: " + "; ".join(cerr))
-        stamp = mods_cfg.write(cfg_lines, unknown)
-        import verify_all   # манифест установленного (md5 .mod) для следующих проверок
-        print("rules/installed_manifest.json:", verify_all.write_manifest(cfg_lines), "модов")
-        print(f"mods.cfg записан: {len(cfg_lines)} модов (бэкап backup/cfg/mods.cfg.{stamp}), реестр лаунчера +{len(unknown)}")
-    return rep
+            print("installed (new game) →", dst)
+    cfg_lines = mods_cfg.generate()   # с учётом только что собранных модов
+    cerr, _, unknown = mods_cfg.check(cfg_lines)
+    if cerr:
+        sys.exit("mods.cfg не записан: " + "; ".join(cerr))
+    stamp = mods_cfg.write(cfg_lines, unknown)
+    import verify_all   # манифест установленного (md5 .mod) для следующих проверок
+    print("rules/installed_manifest.json:", verify_all.write_manifest(cfg_lines), "модов")
+    print(f"mods.cfg записан: {len(cfg_lines)} модов (бэкап backup/cfg/mods.cfg.{stamp}), реестр лаунчера +{len(unknown)}")
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if "--install" in args and "--no-verify" not in args:   # единый вход перед установкой (tools/verify_all.py); --no-verify только для отладки
+    w = args[args.index("--write") + 1].split(",") if "--write" in args else []
+    if "--install" in args and "--no-verify" not in args:
+        # T-002 шаг 7: одна сборка — настоящая сборка, затем проверки на её выходе (verify_all без холостой сборки и lua_lint),
+        # затем установка того же собранного; --no-verify только для отладки
+        _rep = run(write=w, install=False)
         sys.path.insert(0, os.path.join(ROOT, "tools"))
         import verify_all
-        if not verify_all.run()[0]:
+        if not verify_all.run(built=True)[0]:
             sys.exit("УСТАНОВКА ОТМЕНЕНА: verify_all FAIL")
-    w = args[args.index("--write") + 1].split(",") if "--write" in args else []
-    run(write=w, install="--install" in args)
+        install_built(_LAST["summary"], _LAST["merged_src"])
+    else:
+        run(write=w, install="--install" in args)
