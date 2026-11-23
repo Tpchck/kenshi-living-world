@@ -250,12 +250,13 @@ MODULES = [  # (метка, файл, лежит в KMM_*\scripts\init); пор�
     ("Fates", "KMM_Conductor/scripts/init/KMM_Fates.lua"), ("Veterans", "KMM_Conductor/scripts/init/KMM_Veterans.lua"),
     ("Herds", "KMM_Conductor/scripts/init/KMM_Herds.lua"),
     ("Predators", "KMM_Conductor/scripts/init/KMM_Predators.lua"),
+    ("Rumors", "KMM_Rumors/scripts/init/KMM_Rumors.lua"),
     ("Diplo", "KMM_Diplo/scripts/init/kmm_diplo.lua"), ("Elite", "KMM_Elite/scripts/init/kmm_elite.lua"),
     ("Native", "KMM_Native/scripts/init/KMM_Native.lua"), ("Stock", "KMM_Stock/scripts/init/kmm_stock.lua"),
-    ("Tempo", "KMM_Tempo/scripts/init/kmm_tempo.lua")]   # T-003: Fates, Veterans, Herds, Predators back; Ore, Rumors, Town follow
+    ("Tempo", "KMM_Tempo/scripts/init/kmm_tempo.lua")]   # T-003: Fates, Veterans, Herds, Predators, Rumors back; Ore, Town follow
 GLOBAL_OF = {"Conductor": "KMM_Conductor", "Gov": "KMM_Gov", "Self": "KMM_Self", "Traces": "KMM_Traces", "Diplo": "KMM_Diplo", "Elite": "KMM_Elite",
              "Native": "KMM_Native", "Stock": "KMM_Stock", "Tempo": "KMM_Tempo",
-             "RelicRace": "KMM_RelicRace", "Siege": "KMM_Siege", "Outlaws": "KMM_Outlaws", "Fates": "KMM_Fates", "Veterans": "KMM_Veterans", "Herds": "KMM_Herds", "Predators": "KMM_Predators"}
+             "RelicRace": "KMM_RelicRace", "Siege": "KMM_Siege", "Outlaws": "KMM_Outlaws", "Fates": "KMM_Fates", "Veterans": "KMM_Veterans", "Herds": "KMM_Herds", "Predators": "KMM_Predators", "Rumors": "KMM_Rumors"}
 
 
 
@@ -286,7 +287,7 @@ local function compact(v, d)
   return "{" .. table.concat(out, " ") .. "}"
 end
 local probes = { Traces = "KMM_Traces.stats()", Self = "KMM_Self.stats()", Gov = "KMM_Gov.snapshot_stats()", Stock = "KMM_Stock.stats()", Tempo = "KMM_Tempo.status()",
-  Elite = "KMM_Elite.stats()", Diplo = "KMM_Diplo.stats()" }
+  Elite = "KMM_Elite.stats()", Diplo = "KMM_Diplo.stats()", Rumors = "KMM_Rumors.status()" }
 local names = {}; for k in pairs(probes) do names[#names + 1] = k end; table.sort(names)
 local out = {}
 for _, k in ipairs(names) do
@@ -308,7 +309,7 @@ def replay(save, days, tick_s, radius):
     R = {"save": save, "errors": [], "disabled": [], "load_errors": [], "unknown": {}, "growth": [], "days": 0}
     lua = Lua()
     bj = B.replace("\\", "/")
-    paths = ";".join(f"{bj}/{d}/scripts/?.lua" for d in ("KMM_Stock", "KMM_Diplo", "KMM_Elite", "KMM_Native"))
+    paths = ";".join(f"{bj}/{d}/scripts/?.lua" for d in ("KMM_Stock", "KMM_Diplo", "KMM_Elite", "KMM_Rumors", "KMM_Native"))
     lua.run(f'TMP = "{tmp}"; package.path = "{paths};" .. package.path\nREFM = {lua_lit({m: True for m in refm})}\nWORLD = {lua_lit(W)}', "world")
     lua.run("REAL_CLOCK = os.clock", "rc")
     lua.run(open(os.path.join(HERE, "save_world.lua"), encoding="utf-8").read(), "save_world.lua", chunk=os.path.join(HERE, "save_world.lua"))

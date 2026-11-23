@@ -2335,6 +2335,11 @@
    "also": [],
    "purpose": "слой сборки (tools/build, rules/streams)"
   },
+  "KMM_Rumors.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "слой сборки (tools/build, rules/streams)"
+  },
   "KMM_Stock.mod": {
    "module": "kmm",
    "also": [],

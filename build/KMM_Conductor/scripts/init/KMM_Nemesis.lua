@@ -117,7 +117,7 @@ N.DEF = {
   chron_gap_s = 15,
   chron_queue = 12,
   chron_owner = "Chronicle",
-  chron_near_r = 5000,     -- дальние вести не идут; в журнал сразу — только то, что рядом или про игрока
+  chron_near_r = 5000,     -- дальние вести несёт KMM_Rumors (с задержкой пути); в журнал сразу — только то, что рядом или про игрока
   greet = true,
   greet_delay_s = 25,
   greet_cd_days = 1.5,
@@ -337,13 +337,16 @@ function N.chronicle(C, S)
   local last = E[#E] and E[#E].id or 0
   if not X.chron_id then X.chron_id = last; return end   -- первая загрузка: историю не вываливаем
   N.chron_q = N.chron_q or {}
+  if #N.chron_q == 0 or not N.chron_qi then N.chron_qi = {} end   -- id строк очереди (для KMM_Nemesis.chronicled)
   if last > X.chron_id then
     for i = math.max(1, #E - 200), #E do
       local ev = E[i]
       if ev.id and ev.id > X.chron_id and (N.CHRON_EV[ev.type] or N.CHRON_NEAR[ev.type]) and ev.text and ev.text ~= "" and N.chron_known(C, ev)
          and N.chron_room(ev, cfg) then
         N.chron_q[#N.chron_q + 1] = string.format("Day %d. %s", math.floor(ev.day or 0), ev.text)
-        if #N.chron_q > cfg.chron_queue then table.remove(N.chron_q, 1) end
+        N.chron_qi = N.chron_qi or {}
+        N.chron_qi[#N.chron_q] = ev.id
+        if #N.chron_q > cfg.chron_queue then table.remove(N.chron_q, 1); table.remove(N.chron_qi, 1) end
       end
     end
     X.chron_id = last
@@ -354,6 +357,17 @@ function N.chronicle(C, S)
   local ok, ms = pcall(function() return MS and MS.getSingleton() end)
   if not (ok and ms) then return end   -- окно ещё не создано (ранняя загрузка) — строки ждут в очереди
   local line = table.remove(N.chron_q, 1)
+  local lid = N.chron_qi and table.remove(N.chron_qi, 1) or nil
+  if lid then   -- то же событие Rumors уже записал в журнал (KMM_Rumors.journaled): второй строки не пишем; нет функции — как раньше
+    local R = rawget(_G, "KMM_Rumors")
+    local okj, jd = false, false
+    if type(R) == "table" and type(R.journaled) == "function" then okj, jd = pcall(R.journaled, lid) end
+    if okj and jd == true then
+      N.chron_sent = N.chron_sent or {}; N.chron_sent[lid] = true
+      N.log("chronicle: skip event " .. tostring(lid) .. " - already in the journal via Rumors")
+      return
+    end
+  end
   local col = rawget(_G, "MessageLogColor")
   local okc, c2 = pcall(function() return col and col.ML_SYSTEM end)
   local oka, ea = pcall(function() ms:addMessage(cfg.chron_owner, line, (okc and c2) or 2) end)
@@ -361,6 +375,11 @@ function N.chronicle(C, S)
   -- B8: маркер вызова движка (успех — один раз за сессию, ошибка — всегда) для session_report
   if not oka then N.hbad(N, "chron_off", "KMM_Nemesis.chronicle", "chronicle", "addMessage FAILED: " .. tostring(ea)); return end
   if not N.chron_ok_logged then N.chron_ok_logged = true; N.log("chronicle: addMessage ok (ManagementScreen message log)") end
+  if lid then   -- KMM_Nemesis.chronicled(id): это событие уже во вкладке сообщений (Rumors не пишет его второй раз)
+    N.chron_sent = N.chron_sent or {}; N.chron_sn = (N.chron_sn or 0) + 1
+    if N.chron_sn > 400 then N.chron_sent, N.chron_sn = {}, 1 end
+    N.chron_sent[lid] = true
+  end
   N.log("chronicle: " .. line)
 end
 N.MOURN = { leader_killed = { "We buried %s not long ago. Show some respect.", "%s is dead. Nobody knows who is in charge now.", "They killed %s. The whole town is holding its breath." },
@@ -783,8 +802,8 @@ function N.greet(C, S)
     end
   end)
   local now = os.clock()
-  if not (pc and tsid) then N.greet_town = nil; return end
-  if N.greet_town ~= tsid then N.greet_town = tsid; N.greet_at = now + cfg.greet_delay_s; return end
+  if not (pc and tsid) then N.greet_town, N.greet_visit = nil, nil; return end
+  if N.greet_town ~= tsid then N.greet_town, N.greet_visit = tsid, nil; N.greet_at = now + cfg.greet_delay_s; return end
   if not N.greet_at or now < N.greet_at then return end
   if now - (N.talk_t or -1e9) < 30 then return end
   local X = N.state(S)
@@ -797,7 +816,7 @@ function N.greet(C, S)
   if not (okp and p) then return end
   local who = N.town_speaker(p.x, p.z, owner)
   if not who then N.greet_at = now + 20; return end   -- никого рядом — повтор через 20 с
-  N.greet_at = nil; X.greet[tsid] = day; N.talk_t = now
+  N.greet_at = nil; X.greet[tsid] = day; N.talk_t = now; N.greet_visit = tsid   -- за этот визит город уже сказал (KMM_Nemesis.greet_said)
   if tag == "legend" then X.legend = X.legend or {}; X.legend[tsid] = true end
   if tag == "deed" and dref then dref.said = day end   -- то же дело town_talk уже не повторит
   N.said[#N.said + 1] = { leader = who, line = line, t = now + 1, talk = true, greet = true }
@@ -2359,6 +2378,19 @@ KMM_Nemesis = {
   ambient_off = function() return N.amb_off end,
   trait_of = function(nm) return N.trait_of(nm) end,
   greet_off = function() return N.greet_off end,
+  -- событие хроники дирижёра (ev.id) уже записано хроникой Nemesis во вкладку сообщений (addMessage ok): true; второе значение — стоит в очереди
+  chronicled = function(id)
+    if id == nil then return false, false end
+    local sent = N.chron_sent ~= nil and N.chron_sent[id] == true
+    local q = false
+    for _, x in ipairs(N.chron_qi or {}) do if x == id then q = true end end
+    return sent, q
+  end,
+  -- greet за ТЕКУЩИЙ визит в город tsid: said = житель уже сказал (реплика в очереди/сказана); pending = игрок в этом городе и greet ещё может
+  -- сказать (ждёт greet_delay_s или жителя рядом). Визит кончается, когда игрок вышел из города. Для KMM_Rumors: не говорить вторым подряд.
+  greet_said = function(tsid)   -- Nemesis выключен (ошибка/greet_off) — greet не скажет: false, false (иначе «ждём» навсегда глушит мелочь Rumors)
+    if N.off or N.greet_off then return false, false end
+    return N.greet_visit ~= nil and N.greet_visit == tsid, (N.greet_town == tsid and N.greet_at ~= nil and N.greet_visit == nil) end,
   chronicle_off = function() return N.chron_off end,
   on_trade = function(a, b) return N.on_trade(a, b) end,
   player_title = function() local C = rawget(_G, "KMM_Conductor"); return C and N.title(C) end,

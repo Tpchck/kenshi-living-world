@@ -2,12 +2,12 @@
 name: Fates
 kind: runtime
 pillar: P3
-status: deleted-planned-back
-switch: "planned: rules/features.json key fates (T-003)"
+status: written (T-003)
+switch: "rules/features.json runtime_off: fates"
 files:
-  - "git show a4f55e1^:build/KMM_Conductor/scripts/init/KMM_Fates.lua"
-  - "git show a4f55e1^:build/KMM_Conductor/_dev/test_fates.py"
-  - "git show a4f55e1^:build/KMM_Conductor/_dev/test_s6_fates_links.py"
+  - "build/KMM_Conductor/scripts/init/KMM_Fates.lua"
+  - "build/KMM_Conductor/_dev/test_fates.py"
+  - "build/KMM_Conductor/_dev/test_s6_fates_links.py"
 
 depends_on: ["KMM_Conductor", "KMM_Traces", "KMM_Outlaws", "KMM_Nemesis", "KMM_Deeds"]
 last_verified: 2026-11-23

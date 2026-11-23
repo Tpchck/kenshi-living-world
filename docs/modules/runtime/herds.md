@@ -2,12 +2,12 @@
 name: Herds
 kind: runtime
 pillar: P2
-status: deleted-planned-back
-switch: "planned: rules/features.json key herds (T-003)"
+status: written (T-003)
+switch: "rules/features.json runtime_off: herds"
 files:
-  - "git show a4f55e1^:build/KMM_Conductor/scripts/init/KMM_Herds.lua"
-  - "git show a4f55e1^:build/KMM_Conductor/herds.json"
-  - "git show a4f55e1^:tools/conductor/gen_herds.py"
+  - "build/KMM_Conductor/scripts/init/KMM_Herds.lua"
+  - "tools/conductor/gen_herds.py (build stage -> build/KMM_Conductor/herds.json)"
+  - "build/KMM_Conductor/_dev/test_herds.py"
 
 depends_on: ["KMM_Conductor", "KMM_Traces", "KMM_Stock"]
 last_verified: 2026-11-23

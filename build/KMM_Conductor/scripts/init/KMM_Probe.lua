@@ -456,12 +456,20 @@ add("journal", function()
   local S = C and C.state and C.state()
   if type(S) ~= "table" then return "absent", "conductor state not loaded" end
   local day = num(C.day and C.day()) or num(S.last_day) or 0
-  local n, all = 0, 0
+  local R = mod("KMM_Rumors")   -- T-003: how many of them went into rumours (say/merged)
+  local idx
+  if R and type(R.fn) == "table" and type(R.fn.told) == "function" then local okt, t = pcall(R.fn.told); idx = okt and type(t) == "table" and t or nil end
+  local n, told, all = 0, 0, 0
   for _, ev in ipairs(S.events or {}) do
     all = all + 1
-    if type(ev) == "table" and num(ev.day) and ev.day >= day - 1 then n = n + 1 end
+    if type(ev) == "table" and num(ev.day) and ev.day >= day - 1 then
+      n = n + 1
+      local v = idx and idx[tostring(ev.id)]
+      if v == "say" or v == "merged" then told = told + 1 end
+    end
   end
-  return "ok", string.format("day=%.1f events_24h=%d total=%d", day, n, all)
+  local jn = (R and type(R.vstat) == "table") and R.vstat.journal or nil
+  return "ok", string.format("day=%.1f events_24h=%d total=%d rumored=%s rumors_journal=%s", day, n, all, idx and tostring(told) or "n/a (no KMM_Rumors)", tostring(jn or "n/a"))
 end, true, false)
 
 -- реестр здоровья механик ядра (KMM_Gov.health_list: пауза/повтор вместо «выкл до перезапуска»): сколько механик, какие не ok и почему
@@ -488,10 +496,10 @@ add("health_registry", function()
 end, true, false)
 
 -- живы ли модули: глобал, disabled(), флаги *off* (самоотключение ошибкой), причина, если модуль её хранит
--- (волна 1, 18.11: Rumors, Town, Ore удалены — без проб; T-003 вернул Fates, Herds, Veterans, Predators)
+-- (волна 1, 18.11: Town, Ore удалены — без проб; T-003 вернул Fates, Herds, Veterans, Predators, Rumors)
 local MODS = { "KMM_Conductor", "KMM_Gov", "KMM_Traces", "KMM_Self", "KMM_Nemesis", "KMM_Outlaws", "KMM_Deeds",
                "KMM_RelicRace", "KMM_RecruitRace", "KMM_Siege", "KMM_Diplo", "KMM_Stock", "KMM_Tempo", "KMM_Elite", "KMM_Native",
-               "KMM_Veterans", "KMM_Fates", "KMM_Herds", "KMM_Predators" }
+               "KMM_Veterans", "KMM_Fates", "KMM_Herds", "KMM_Predators", "KMM_Rumors" }
 local function off_flags(m)
   local out, seen = {}, {}
   local function put(s) if not seen[s] then seen[s] = true; out[#out + 1] = s end end

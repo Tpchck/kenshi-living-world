@@ -206,6 +206,13 @@ MARKERS = [
     ("debug.log", "TGM write FAIL", "цены города: запись не прошла — работает старый множитель торговца"),
     ("debug.log", "TGM town", "цены города изменились от склада (дефицит/избыток/осада)"),
     ("debug.log", "TGM persist", "цены города: сохраняет ли движок их в сейве"),
+    ("rumors.log", "VISIBILITY day=", "заметность слухов: доля событий мира, дошедших до игрока (последняя строка ниже)", r"VISIBILITY day=\d+ events=\d+ shown=(\d+)"),
+    ("rumors.log", "VISIBILITY skipped", "слухи: при сохранении журнал мира ни разу не читался (модуль выключен или не стартовал)"),
+    ("rumors.log", "told event=", "T-003 слухи: житель рассказал о событии мира (Character:say)"),
+    ("rumors.log", "journal: addMessage ok", "слухи: услышанное записано в журнал сообщений окна управления"),
+    ("rumors.log", "smalltalk town=", "слухи: мелочь города при входе (житель сказал о месте)"),
+    ("rumors.log", "merge kind=", "слухи: шум однотипных событий слит в один слух"),
+    ("rumors.log", "disabled until restart", "ВНИМАНИЕ: слухи выключились ошибкой"),
     ("tempo.log", "TILL town", "касса: богатство города посчитано (pop/беспорядки/еда/осада/процветание)"),
     ("tempo.log", "TILL poor", "касса: торговец бедного города обеднел — игроку искать другой рынок"),
     ("tempo.log", "TILL probe", "касса: ванильное процветание фракции прочитано"),
@@ -486,6 +493,11 @@ def modules(t0):
         out.append(f"  [{st}] {m[2]}: {n}{note}")
         if st in ("!", "0"):
             broken.append(f"  [{st}] {m[0]}: {m[2]}{note}")
+    vis = [l for l in session_lines("rumors.log", t0)[0] if "VISIBILITY day=" in l]
+    if vis:
+        mv = re.search(r"events=(\d+) shown=(\d+) merged=(\d+) pct=([\d.]+).*?types=(\S*)", vis[-1])
+        if mv:
+            out.append(f"заметность слухов (последняя VISIBILITY): событий {mv.group(1)}, дошло {mv.group(2)} ({mv.group(4)}%), слито {mv.group(3)}; types={mv.group(5)[:200]}")
     if broken:
         out.insert(0, "СЛОМАНО / БЕЗ ЭФФЕКТА (%d):" % len(broken))
         for i, b in enumerate(broken):

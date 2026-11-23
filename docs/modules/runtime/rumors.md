@@ -2,19 +2,19 @@
 name: Rumors
 kind: runtime
 pillar: P3
-status: deleted-planned-back
-switch: "planned: rules/features.json key rumors (T-003); data twin: rules/living.json row rumors"
+status: written (T-003)
+switch: "rules/features.json runtime_off: rumors; data twin: rules/living.json row rumors"
 files:
-  - "git show a4f55e1^:build/KMM_Rumors/scripts/init/KMM_Rumors.lua"
-  - "git show a4f55e1^:build/KMM_Rumors/scripts/kmm_rumors_towns.lua"
-  - "git show a4f55e1^:build/KMM_Rumors/tools/gen_towns.py"
+  - "build/KMM_Rumors/scripts/init/KMM_Rumors.lua"
+  - "build/KMM_Rumors/scripts/kmm_rumors_towns.lua (build/KMM_Rumors/tools/gen_towns.py)"
+  - "build/KMM_Rumors/_dev/test_forms.py, test_news.py, test_visibility.py; build/KMM_Rumors/tools/test_rumors_world.py"
 
 depends_on: ["KMM_Conductor chronicle", "stream living"]
 last_verified: 2026-11-23
 ---
 # Rumors
 
-Source: parent of a4f55e1 (v0 with V2 to V6). Reads logs/chronicle.log written by the conductor.
+Returned in T-003 from the parent of a4f55e1 (v0 with V2 to V6). Reads the conductor journal in memory (chronicle.log is the fallback).
 
 ## Purpose
 - Barmen and traders speak of real events: a town fell, a caravan was robbed, a boss is dead; a journal line records what the player heard.
@@ -27,14 +27,14 @@ Source: parent of a4f55e1 (v0 with V2 to V6). Reads logs/chronicle.log written b
 - Told rumours are kept in the save (`kmm_rumors_told`) and mirrored to logs/rumors_told.tsv.
 
 ## State and switches
-- Told-list in the save. Planned switch with T-003. Language `LANG` "en".
+- Told-list in the save. Switch `runtime_off: rumors` (KMM_Gov). Language `LANG` "en". Mod KMM_Rumors in rules/load_order.json.
 
 ## Known defects and their root cause
-- `VISIBILITY day=3 events=0 shown=0 ...` in every session (rumors.log, 428 lines): no event reached the player. In those sessions chronicle.log held no new
-  event
-  lines; root cause not determined offline. To check: chronicle path and read offset, event types in the pool, town coordinates in kmm_rumors_towns.lua.
-- Own text outside dialogue (`say`) is the pillar risk; T-003 asks for lines through vanilla dialogue (say / I_SEE) where possible.
-- Nemesis journal check against Rumors (journaled, chronicled, greet_said) was cut in a4f55e1 and must be re-wired.
+- `VISIBILITY day=3 events=0 shown=0` (18.11, 21 lines): not a defect of the module. Rumors stood in runtime_off then (98fb998), the tick never read the
+  conductor journal (chronicle.log of that session holds 40 events) and the only lines were written by the save hook. On 16–17.11, with the tick on, 18.5 %
+  of the events reached the player (`told event=`, `journal: addMessage ok`). T-003: a save without a read in the session writes `VISIBILITY skipped`.
+- Own text through `say` (a vanilla speech bubble) and the vanilla message log; lines in vanilla dialogue for fixed events stay with the living stream.
+- T-003 re-wired the Nemesis journal check (journaled, chronicled, greet_said); the module publishes with rawset and reads the conductor with rawget.
 
 ## Signs in save/log
 - rumors.log `VISIBILITY ... shown > 0`, `journal: addMessage ok`; a rumour line said by a barman with a real event text.

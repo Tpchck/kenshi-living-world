@@ -2,11 +2,12 @@
 name: Veterans
 kind: runtime
 pillar: P3
-status: deleted-planned-back
-switch: "planned: rules/features.json key veterans (T-003)"
+status: written (T-003)
+switch: "rules/features.json runtime_off: veterans"
 files:
-  - "git show a4f55e1^:build/KMM_Conductor/scripts/init/KMM_Veterans.lua"
-  - "tools/streams/traces.py (veteran templates, bar rows)"
+  - "build/KMM_Conductor/scripts/init/KMM_Veterans.lua"
+  - "tools/streams/traces.py (veteran gates, bar rows)"
+  - "build/KMM_Conductor/_dev/test_veterans.py"
 
 depends_on: ["KMM_Conductor", "KMM_Traces"]
 last_verified: 2026-11-23

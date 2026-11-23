@@ -41,7 +41,7 @@ ASSET_MODS = ["KMM_Vram"]   # без потока: ужатые копии тя�
 # relicrace — conductor.json. gen_conductor (мир), gen_gear_scores и gen_townlife сюда не входят: их снимки отстали от
 # текущих данных игры, перезапуск меняет мир кампании (запускать сознательно).
 GEN_STAGES = ["gen_campaigns.py", "gen_outlaws.py", "gen_relicrace.py", "gen_herds.py"]   # T-003: herds.json for KMM_Herds
-LUA_STREAMS = [("conductor", "KMM_Conductor"), ("stock", "KMM_Stock"), ("tempo", "KMM_Tempo"), ("native", "KMM_Native")]   # native: Lua-адаптер + DLL (tools/cpp/kmm_native/build.bat кладёт DLL в build/KMM_Native)
+LUA_STREAMS = [("conductor", "KMM_Conductor"), ("rumors", "KMM_Rumors"), ("stock", "KMM_Stock"), ("tempo", "KMM_Tempo"), ("native", "KMM_Native")]   # native: Lua-адаптер + DLL (tools/cpp/kmm_native/build.bat кладёт DLL в build/KMM_Native)
 f32 = lambda v: struct.unpack("<f", struct.pack("<f", v))[0]  # noqa: E731
 
 
@@ -442,7 +442,7 @@ def install_built(summary, merged_src):
     import release                      # снимок установленного перед заменой: откат одной командой
     release.snapshot("pre_install")
     _lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
-    for m in _lo.get("disabled", {}):   # снятые моды (волна 1: KMM_Rumors, KMM_Ore): папка уходит из Kenshi\mods, снимок выше
+    for m in _lo.get("disabled", {}):   # снятые моды (волна 1: KMM_Ore; KMM_Rumors вернулся в T-003): папка уходит из Kenshi\mods, снимок выше
         dst = os.path.join(KENSHI, "mods", m)
         if m.startswith("KMM_") and os.path.isdir(dst):
             shutil.rmtree(dst)
