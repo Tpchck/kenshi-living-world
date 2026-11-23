@@ -1,5 +1,5 @@
 {
- "_doc": "Поток G WARDROBE (docs/streams/WARDROBE.md §3): гардероб фракций = своё производство по богатству + торговля с соседями + трофеи с врагов (LORE_MAP). Поглощает тиры потока D (уровни качества, T0-предметы WH) и трофеи бандитов из ECONOMY. Владение полями — DECISIONS.md.",
+ "_doc": "Поток G WARDROBE (docs/streams/WARDROBE.md §3): гардероб фракций = своё производство по богатству + торговля с соседями + трофеи с врагов (LORE_MAP). Поглощает тиры потока D (уровни качества, T0-предметы WH) и трофеи бандитов из ECONOMY. Владение полями — docs/decisions/.",
  "seed": 2026,
  "catalog": "C:/KenshiModMap/data/catalog.json",
  "slots": [
@@ -323,7 +323,7 @@
   ]
  },
  "t0": {
-  "_doc": "CORE.md §7: T0 «обноски» — те же модели, хуже статы и цена. Раздаём остаткам Империума и (редко) бандитам как трофей с павших.",
+  "_doc": "docs/engine/data-fcs.md §7: T0 «обноски» — те же модели, хуже статы и цена. Раздаём остаткам Империума и (редко) бандитам как трофей с павших.",
   "items": [
    {
     "src": [
@@ -512,7 +512,7 @@
    "strip_rx": "\\bcats\\b|money|bread|meat|food|ration|dried|rice|wheat|fish|cheese|sausage|noodle|chewstick|sandwich|cake|dumpling|jerky"
   },
   "belongings": {
-   "_doc": "Е3 (docs/RESEARCH_BELONGINGS.md): быт в карманах по архетипу фракции (archetype_of из behavior.json; имя фракции by_name_rx важнее). Ref(ITEM, 1, шанс %, 0); до max вещей, заменяют хвост общего лута (итог не больше loot.items[1]). value_cap против продажи «личных вещей» за тысячи. Письма Dialogue.mod с value 0 и quest=False: мрачные находки без дохода. Нет у монстров, роботов, хаоса, xeno, imperium.",
+   "_doc": "Е3 (docs/history.md): быт в карманах по архетипу фракции (archetype_of из behavior.json; имя фракции by_name_rx важнее). Ref(ITEM, 1, шанс %, 0); до max вещей, заменяют хвост общего лута (итог не больше loot.items[1]). value_cap против продажи «личных вещей» за тысячи. Письма Dialogue.mod с value 0 и quest=False: мрачные находки без дохода. Нет у монстров, роботов, хаоса, xeno, imperium.",
    "enabled": true,
    "max": 2,
    "value_cap": 800,
@@ -1631,7 +1631,7 @@
  },
  "palette": {
   "enabled": true,
-  "_doc": "яркие перекраски (red/yellow/white/purple/cyan/dyed…) в добавленных пулах и при выборе цвета семейства — только фракциям из faction_bright_ok; своё фракции не фильтруется. Цвета: tools/palette_audit.py → data/palette_audit.json; разбор docs/PALETTE.md",
+  "_doc": "яркие перекраски (red/yellow/white/purple/cyan/dyed…) в добавленных пулах и при выборе цвета семейства — только фракциям из faction_bright_ok; своё фракции не фильтруется. Цвета: tools/palette_audit.py → data/palette_audit.json; разбор docs/history.md",
   "item_colors": "C:\\KenshiModMap\\data\\palette_audit.json",
   "faction_bright_ok": {
    "United Cities": [

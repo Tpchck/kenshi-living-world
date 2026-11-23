@@ -1,4 +1,4 @@
-"""KMM_Merged: слияние малых чистых data-модов в один .mod (DEDUP.md п.4, журнал docs/journal/MERGE.md).
+"""KMM_Merged: слияние малых чистых data-модов в один .mod (DEDUP.md п.4, журнал docs/history.md).
 
 Отбор (каждый раз заново по генератору mods.cfg без слияния): мод не KMM_ и не ядро; в папке только .mod/.info/.img и превью
 (.png/.jpg/.txt) в корне — ни ресурсов, ни dll/json/lua, ни подпапок; 1..499 записей; нет удалений записей (DELETED);
@@ -26,7 +26,7 @@ import time
 ROOT = KMM_ROOT
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-sys.path.insert(0, os.path.join(ROOT, "tools", "fast"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
 import kmod  # noqa: E402
 

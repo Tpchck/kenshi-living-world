@@ -10,7 +10,7 @@ import os
 import statistics
 import sys
 
-sys.path[:0] = [(KMM_ROOT + r"\tools"), (KMM_ROOT + r"\tools\build"), (KMM_ROOT + r"\tools\streams"), (KMM_ROOT + r"\tools\fast")]
+sys.path[:0] = [(KMM_ROOT + r"\tools"), (KMM_ROOT + r"\tools\build"), (KMM_ROOT + r"\tools\streams"), (KMM_ROOT + r"\tools\build")]
 import kmm_build  # noqa: E402
 import _items  # noqa: E402
 

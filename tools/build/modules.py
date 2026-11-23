@@ -31,7 +31,7 @@ DOCS = os.path.join(ROOT, "rules", "modules_seed.json")
 CORE = ["gamedata.base", "Newwworld.mod", "Dialogue.mod", "rebirth.mod"]
 EXT = (".dds", ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".mesh", ".skeleton", ".material", ".program", ".hlsl", ".cg",
        ".glsl", ".layout", ".xml", ".ttf", ".fontdef", ".particle", ".compositor", ".overlay")
-sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "tools", "build"), os.path.join(ROOT, "tools", "fast")]
+sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "tools", "build"), os.path.join(ROOT, "tools", "build")]
 import kmod  # noqa: E402
 
 

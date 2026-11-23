@@ -1,5 +1,5 @@
 """A1 (2026-11-15, docs/core/ASTARTES.md): офлайн-проверка орденов космодесанта по СОБРАННЫМ модам (build/KMM_*), без игры, ~15 с.
-Контекст: ваниль + основа + WH-слой (tools/fast/ctx) + потоки в порядке DATA_STREAMS + KMM_Cleanup (как в mods.cfg).
+Контекст: ваниль + основа + WH-слой (tools/build/ctx.py) + потоки в порядке DATA_STREAMS + KMM_Cleanup (как в mods.cfg).
 1) лагеря космодесанта (remove_camps) REMOVED; ни одной живой записи homeless spawns/nests у отрядов Astartes survivors;
 2) 4 фракции-ордена: not real=false, раса Astartes, отряды master/captain/sergeant, у master-отряда уникальный лидер со своим именем;
 3) отношения (итог после behavior): UC/HN/Shek в [-20..0] с обеих сторон, ордена между собой и с союзниками +80, хаос/некроны/орки <= -100,
@@ -19,7 +19,7 @@ import os
 import sys
 
 ROOT = KMM_ROOT
-for _p in ("", "fast", "build"):
+for _p in ("", "build"):
     sys.path.insert(0, os.path.join(ROOT, "tools", _p))
 import kmod  # noqa: E402
 import ctx as _ctx  # noqa: E402

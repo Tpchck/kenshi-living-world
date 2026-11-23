@@ -6,7 +6,7 @@
 
 Проверка на меш: веса вершин (чанки 0x4100/0x7000 по 16 байт) → использованные индексы костей → имена по скелету,
 на который ссылается меш (0x6000), → сравнение с ванильным скелетом того же индекса.
-python -I -X utf8 tools/fast/mesh_skel.py <папка мода> [...]   (или импорт: check_mesh(path, search_dirs))
+python -I -X utf8 tools/build/mesh_skel.py <папка мода> [...]   (или импорт: check_mesh(path, search_dirs))
 """
 import functools
 import os

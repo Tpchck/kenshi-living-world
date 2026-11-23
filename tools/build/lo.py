@@ -1,16 +1,16 @@
 """Итоговый load order: официальный LO коллекции 2839009285 (только реально скачанные моды коллекции)
-→ WH-слой (оригинал, затем EN) → KMM_Glue. Пишет out/final_lo.json."""
+→ WH-слой (оригинал, затем EN). Пишет out/final_lo.json."""
 import json, os
 OUT = os.path.join(os.path.dirname(__file__), "out")
 W = "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/"
 COLL = "2839009285"
-# WH-слой из FAST_PLAN.md (Chaos Demons отложен до RE_Kenshi). Порядок: Империум → орки → некроны → Mark-X.
+# WH-слой из docs/history.md (Chaos Demons отложен до RE_Kenshi). Порядок: Империум → орки → некроны → Mark-X.
 WH = [("3785967794", "Imperial Forces"), ("3787053769", "Imperial Forces EN"),
       ("2204309112", "Death Korps"), ("2614426282", "Steel Legion Armoury"),
       ("3835702545", "Waaagh! (OrcRaceReview — база расы орков)"), ("3836356922", "Waaagh! EN"),
       ("3595693319", "40K Necrons"), ("3596387634", "40K Necrons EN"),
       ("3475091710", "40k Mark-X"), ("3596387397", "40k Mark-X EN")]
-# Доп. моды после WH-слоя (аудит tools/fast/audit_mods.py, 2026-11-11): волна 1 WARDROBE + культовые (docs/CULTS.md).
+# Доп. моды после WH-слоя (аудит 2026-11-11): волна 1 WARDROBE + культовые (docs/CULTS.md).
 # Deathstroke 2206047200 исключён: свои дефолтные маски тела вместо Community Part Map.
 EXTRA = [("3186440323", "Hell Bringer"), ("3183230127", "Hell Stalker"), ("3193127902", "Hell Buster"), ("3178870697", "Hell Hound"),
          ("3192272492", "Hell Pathfinder"), ("3174666919", "Hell Survivor"), ("3344149018", "Machinist armor"), ("3416362194", "Metro2033"),
@@ -22,7 +22,7 @@ EXTRA = [("3186440323", "Hell Bringer"), ("3183230127", "Hell Stalker"), ("31931
          ("3263005742", "Dropped in Style"),
          ("3821854793", "Chaos Demons"), ("3821856574", "Chaos Demons EN"), ("766462696", "Racial Diversity"),
          ("3653182101", "Populated Cities Redux"),   # аудит 2026-11-12: +16 записей, 9 TOWN/8 FACTION дописывают ссылки, 0 перезаписей основы
-         # Crafting Redux (аудит TECH 2026-11-12, docs/streams/TECH.md): без CraftingReduxPlus (25 заглушек «MISSING MOD» поверх брони основы)
+         # Crafting Redux (аудит TECH 2026-11-12, docs/modules/data/stream-tech.md): без CraftingReduxPlus (25 заглушек «MISSING MOD» поверх брони основы)
          ("3585383286", "Armor Crafting Redux - Core"), ("3585385588", "Armor Crafting Redux - Research Fix"), ("3585385029", "Armor Crafting Redux - OMO"),
          ("3585385287", "Armor Crafting Redux - EVA"), ("3585386517", "Weapon Smithing Redux - Core"), ("3585386805", "Weapon Smithing Redux - Edge"),
          ("3589917614", "Robotics Crafting Redux: Core"), ("2760310007", "Robotics Crafting Redux: Plus"),
@@ -39,7 +39,6 @@ EXTRA = [("3186440323", "Hell Bringer"), ("3183230127", "Hell Stalker"), ("31931
          ("1358096888", "Reactive World"), ("3402165999", "FASTR + Reactive World Patch", "Reactive World.mod"),
          ("3436658018", "CATO + Reactive World Patch", "Reactive World.mod"),   # third field: patch goes off with its parent
           ("3795714050", "Formations")]   # плагин RE_Kenshi: строй, точка сбора; данных нет (плейтест 2026-11-16)
-GLUE = "KMM_Glue.mod"
 _EX = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "rules", "excluded_mods.json"), encoding="utf-8"))
 EXCLUDED = _EX["mods"]   # исключённые по аудиту/багам
 
@@ -84,7 +83,7 @@ def build():
     off = lambda x: x["file"] in EXCLUDED or x["parent"] in EXCLUDED   # noqa: E731
     skipped += [(x["file"], "исключён: " + EXCLUDED.get(x["file"], EXCLUDED.get(x["parent"], ""))[:80]) for x in extra if off(x)]
     extra = [{k: v for k, v in x.items() if k != "parent"} for x in extra if not off(x)]   # EXTRA: excluded_mods switches a mod (and its patches) off
-    res = {"base": base, "base_view": view, "wh": wh, "extra": extra, "glue": GLUE, "skipped_lo_lines": skipped,
+    res = {"base": base, "base_view": view, "wh": wh, "extra": extra, "skipped_lo_lines": skipped,
            "collection_missing_on_disk": [c for c in coll if c not in scan],
            "collection_not_in_lo": coll_not_in_lo,
            "unused_subs": sorted(set(scan) - collset - {i for i, _ in WH} - {e[0] for e in EXTRA})}

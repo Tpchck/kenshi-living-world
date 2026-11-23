@@ -4,7 +4,7 @@
 - caravans — караваны гильдии/ульев выходят из торговых городов (TOWN roaming squads);
 - vendor_turnover — торговцы обновляют ассортимент чаще.
 - items — ITEMS-блок: цены предметов (кроме брони/оружия/патронов), цены записок/книг, мёртвые предметы в списки торговцев по тематике, дубли в пулах (tools/streams/_items.py, rules items).
-Владение: CHARACTER, торговые/воровские/караванные SQUAD_TEMPLATE, TOWN, VENDOR_LIST, ITEMS_CULTURE (DECISIONS.md)."""
+Владение: CHARACTER, торговые/воровские/караванные SQUAD_TEMPLATE, TOWN, VENDOR_LIST, ITEMS_CULTURE (docs/decisions/)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)

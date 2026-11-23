@@ -12,7 +12,7 @@ import sys
 
 ROOT = KMM_ROOT
 OUT_DIR = os.path.join(ROOT, "build", "KMM_Elite", "scripts")
-for _p in ("build", "fast", ""):
+for _p in ("build", ""):
     sys.path.insert(0, os.path.join(ROOT, "tools", _p))
 from kmod import Ref  # noqa: E402
 

@@ -383,7 +383,7 @@ w = L.append
 c = REG["counts"]
 w("# REGISTRY - реестр мира\n")
 w(f"Генерация: `python -I -X utf8 tools\\registry.py` ({REG['generated']}), только чтение. Полные данные: `data/registry.json`.")
-w("Слои и механики: [STATUS.md](STATUS.md), [MECHANICS.md](MECHANICS.md). Данные «до» = 662 мода без наших слоёв, «после» = с KMM-слоями (без Cleanup, он для новой игры).\n")
+w("Слои и механики: [docs/state.md](docs/state.md), [docs/modules/README.md](docs/modules/README.md). Данные «до» = 662 мода без наших слоёв, «после» = с KMM-слоями (без Cleanup, он для новой игры).\n")
 w("## Сводка\n")
 w("| что | число |\n|---|---|")
 for k, v in c.items():

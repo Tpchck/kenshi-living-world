@@ -1,6 +1,6 @@
 """Покрытие API KenshiLua нашим Lua (офлайн, только чтение).
 python -I -X utf8 tools/engine_api_usage.py [корень build] -> сводка по B (BindingsReference) и C (CallbacksReference).
-Грубо: совпадение имён после '.'/':' (верхняя граница). Подробности и список целевых привязок: docs/ENGINE_MAP.md."""
+Грубо: совпадение имён после '.'/':' (верхняя граница). Подробности и список целевых привязок: docs/engine/lua-and-native.md."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)

@@ -1,6 +1,6 @@
 """Свои WORLD_EVENT_STATE для смены владельцев городов (LINKN) — вызывается из потока elite (записи живут в KMM_Elite.mod).
 
-Зачем (docs/OVERHAUL_PATTERNS.md §3, §4 п.2): KMM_Native.ws_set подменяет ответ WorldEventStateQuery::isTrue по stringID.
+Зачем (docs/engine/world.md §3, §4 п.2): KMM_Native.ws_set подменяет ответ WorldEventStateQuery::isTrue по stringID.
 Раньше дирижёр подменял 45 ОБЩИХ состояний («Tengu is alive», «Esata is alive»...), их читают ваниль и Kaizo (кампании,
 реплики, шаблоны) -> побочки. Теперь на каждую пару «город модели -> новый владелец» свой WS и свой TOWN-вариант:
   WS  «KMM town <город> -> <владелец>»: запрос всегда ложен сам по себе (противоречие «NPC is X alive» И «NPC is NOT X alive»
@@ -187,7 +187,7 @@ def build(ctx, s, R):
 
 def register():
     """Дописать в реестр номера для новых пар (старые не трогаются). Читает данные только для чтения."""
-    for _p in ("build", "fast", ""):
+    for _p in ("build", ""):
         sys.path.insert(0, os.path.join(ROOT, "tools", _p))
     import kmm_build as kb
     ctx = kb.Ctx()

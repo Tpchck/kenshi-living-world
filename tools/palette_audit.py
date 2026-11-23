@@ -183,7 +183,7 @@ for key, mem in fams.items():
         keep = sorted(mem)[0]; fam_keep[key] = {"keep": [keep], "drop": [s for s in mem if s in dropset and s != keep], "note": "все варианты яркие: оставлен один"}
         dropset.discard(keep)
 drop = sorted(dropset)
-prop = {"_doc": "Лорная палитра (предложение, не применено). Подключение: docs/PALETTE.md. Источник: tools/palette_audit.py",
+prop = {"_doc": "Лорная палитра (предложение, не применено). Подключение: docs/history.md. Источник: tools/palette_audit.py",
         "default_allowed": ["dark", "neutral"], "faction_bright_ok": allow, "families_keep": fam_keep,
         "bright_item_sids_to_drop_from_pools": drop, "bright_item_sids_faction_only": fonly}
 json.dump(prop, open(R + r"\data\palette_proposal.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)

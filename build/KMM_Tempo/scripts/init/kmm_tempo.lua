@@ -34,7 +34,7 @@ local CFG = {
   log_day_summary = true,
   -- HUNGER (NPC): живой голод через ваниль. Поле MedicalSystem.hunger/fed читается и пишется; шкала: hunger_dir=-1 значит «hunger падает, когда голоден», 0..hunger_full.
   -- Направление шкалы справка не указывает: первые hunger_probe_log замеров пишутся в tempo.log (HUNGER probe), при выходе за 0..1.5*full модуль выключается сам.
-  -- 19.11 (docs/core/ARCH.md, волна 3): голод городов, касса и полки — своя формула богатства города, выключены; усталость и шаг остаются
+  -- 19.11 (docs/architecture.md, волна 3): голод городов, касса и полки — своя формула богатства города, выключены; усталость и шаг остаются
   npc_hunger = false, npc_feed = false, slave_hunger = false, protect_unique = true, npc_starve = false,
   hunger_dir = -1, cal_hours = 1, soft_floor = 0.5, hunger_full = 300, starve_hours = 72, vanilla_drain_ok = 0.25,   -- starve_hours = 3 x CONSTANTS.starvation time (FCS: 24 ч на 100 очков; «x3 — время до смерти»), т.е. родная скорость 100/24 в ч; сама константа недоступна из Lua. vanilla_drain_ok: ваниль тратит >= этой доли ожидаемого -> своего расхода нет
   hunger_seconds = 3.0, hunger_per_tick = 24, hunger_min_dt = 0.25, hunger_max_dt = 6.0, hunger_probe_log = 5,

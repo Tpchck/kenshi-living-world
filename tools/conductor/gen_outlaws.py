@@ -21,7 +21,7 @@ import random
 import sys
 
 ROOT = KMM_ROOT
-for _p in ("", "build", "fast"):
+for _p in ("", "build"):
     sys.path.insert(0, os.path.join(ROOT, "tools", _p))
 OUT = os.path.join(ROOT, "build", "KMM_Conductor", "outlaws.json")
 AREAS = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data\newland\land\areasmap.tga"

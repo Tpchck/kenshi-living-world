@@ -16,7 +16,7 @@ import re
 import sys
 
 sys.path.insert(0, (KMM_ROOT + r"\tools"))
-sys.path.insert(0, (KMM_ROOT + r"\tools\fast"))
+sys.path.insert(0, (KMM_ROOT + r"\tools\build"))
 import ctx  # noqa: E402
 import kmod  # noqa: E402
 

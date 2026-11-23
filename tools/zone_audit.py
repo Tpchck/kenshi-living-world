@@ -20,7 +20,7 @@ import time
 ROOT = KMM_ROOT
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 WORKSHOP = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
-for _p in ("", "build", "fast"):
+for _p in ("", "build"):
     _d = os.path.join(ROOT, "tools", _p)
     if _d not in sys.path:
         sys.path.insert(0, _d)

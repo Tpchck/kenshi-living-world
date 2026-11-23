@@ -957,7 +957,7 @@ end
 
 local function l2_selfhit(ev, w)
   local G, l = L2P().self or {}, l2()
-  local fid = ev.a or ev.fid   -- KMM_Self (PERF.md): a = фракция отряда; fid - запасное имя поля
+  local fid = ev.a or ev.fid   -- KMM_Self (docs/modules/runtime/gov.md): a = фракция отряда; fid - запасное имя поля
   local f = l2_alive(fid)
   if not f or f.player or fid == KC.CFG.player_faction then return end
   local n = math.max(1, tonumber(ev.n) or 1)

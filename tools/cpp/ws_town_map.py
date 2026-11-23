@@ -1,7 +1,7 @@
 """Офлайн-карта «город -> какие world state (WORLD_EVENT_STATE) включают его town override» для KMM_Native.
 
-Читает ТОЛЬКО ванильные data\\*.base/.mod (VANILLA в tools/fast/ctx.py) и моды основы из mods.cfg
-(tools/fast/out/final_lo.json -> "base"); WH-слой и KMM_* не берёт. Ничего не пишет, кроме rules/ws_town_map.json.
+Читает ТОЛЬКО ванильные data\\*.base/.mod (VANILLA в tools/build/ctx.py) и моды основы из mods.cfg
+(tools/build/out/final_lo.json -> "base"); WH-слой и KMM_* не берёт. Ничего не пишет, кроме rules/ws_town_map.json.
 
 Модель Kenshi (fcs.def, [TOWN]): у базового города T есть ссылки «override town» -> города-замены O.
 У O есть «world state» (WORLD_EVENT_STATE, v0: 1 = состояние должно быть истинным, 0 = ложным; условия связаны через AND)
@@ -21,7 +21,7 @@ import sys
 
 ROOT = KMM_ROOT
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-sys.path.insert(0, os.path.join(ROOT, "tools", "fast"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
 import kmod  # noqa: E402
 import ctx  # noqa: E402
 

@@ -11,7 +11,7 @@
  "production_cap": {"_doc": "Mod drills and refineries scaled down to the best vanilla building of the same function (output per day = production mult x output rate). Off: enabled=false.", "enabled": true, "vanilla_mods": ["gamedata.base", "rebirth.mod", "Newwworld.mod", "Dialogue.mod"], "function_words": ["mine", "ore", "drill", "iron plates", "copper alloy"], "equivalent": {"5008203-Soulbody.mod": "42251-gamedata.base"}},
  "vendor_cash_cap": {"_doc": "Trader squads with vendor money above max are set to max (mod outliers up to 50 000 000; top vanilla value 100 000). Off: enabled=false.", "enabled": true, "max": 100000},
  "race_own_animations": {
-  "_doc": "Расе — её собственный ANIMATION_FILE как override (RACE «animation files»). Waaagh!/OrcRaceReview: файл orc_review.skeleton подключён только глобально, у расы ссылки нет → ходьба орков ломается. docs/TEST_V1.md",
+  "_doc": "Расе — её собственный ANIMATION_FILE как override (RACE «animation files»). Waaagh!/OrcRaceReview: файл orc_review.skeleton подключён только глобально, у расы ссылки нет → ходьба орков ломается. docs/history.md",
   "items": [
    {
     "race": [
@@ -438,7 +438,7 @@
  },
  "junk_unlink": {
   "enabled": true,
-  "_doc": "аудит мусора 2026-11-14 (docs/JUNK_AUDIT.md): unlink — снять ссылки на отладочную запись (cats — только в этих категориях); rename — дать заглушке нормальное имя",
+  "_doc": "аудит мусора 2026-11-14 (docs/history.md): unlink — снять ссылки на отладочную запись (cats — только в этих категориях); rename — дать заглушке нормальное имя",
   "unlink": [
    {
     "sid": "5008937-Vanguad_mercenares.mod",
@@ -782,7 +782,7 @@
  },
  "reactive_world": {
   "enabled": true,
-  "_doc": "Reactive World (Shidan, workshop 1358096888; tools/streams/rw_world.py, ARCH.md «Внешние оверхолы мира — разбор 21.11»). RW побеждает только в своих намеренных правках (снимков поверх чужих значений нет: 195 полей проверены). 1) Город, где RW ставит override town, — город RW: варианты strip_from (Kaizo: старые world reactions того же автора) с него снимаются, LINKN-варианты KMM_Elite к нему не привязываются (sid сохранены). UPK (Blister Hill, UC takeover — триггер, которого у RW нет) и Side Quest (квестовые состояния) остаются. 2) Явное удаление RW чужой ссылки: биом (homeless spawns, nests) — удаление остаётся, только если RW ставит в том же биоме и списке замену, условную по world state (имя цели начинается с имени удалённой, у неё есть world state); персонаж (weapons, clothing) — только если в слоте остаётся предмет; прочие — удаление RW. Каждая возвращённая ссылка — строка restore; сборка падает, если правило даёт другой список. 3) keep_towns: ванильный инстанс города остаётся, копия RW убирается (build/KMM_Fix/leveldata/leveldata.level), если в сейве на нём что-то есть (отряды с домом там, постройки, пленные игрока). Выключатель целиком: rules/excluded_mods.json «Reactive World.mod» (патчи уходят с ним).",
+  "_doc": "Reactive World (Shidan, workshop 1358096888; tools/streams/rw_world.py, docs/architecture.md «Внешние оверхолы мира — разбор 21.11»). RW побеждает только в своих намеренных правках (снимков поверх чужих значений нет: 195 полей проверены). 1) Город, где RW ставит override town, — город RW: варианты strip_from (Kaizo: старые world reactions того же автора) с него снимаются, LINKN-варианты KMM_Elite к нему не привязываются (sid сохранены). UPK (Blister Hill, UC takeover — триггер, которого у RW нет) и Side Quest (квестовые состояния) остаются. 2) Явное удаление RW чужой ссылки: биом (homeless spawns, nests) — удаление остаётся, только если RW ставит в том же биоме и списке замену, условную по world state (имя цели начинается с имени удалённой, у неё есть world state); персонаж (weapons, clothing) — только если в слоте остаётся предмет; прочие — удаление RW. Каждая возвращённая ссылка — строка restore; сборка падает, если правило даёт другой список. 3) keep_towns: ванильный инстанс города остаётся, копия RW убирается (build/KMM_Fix/leveldata/leveldata.level), если в сейве на нём что-то есть (отряды с домом там, постройки, пленные игрока). Выключатель целиком: rules/excluded_mods.json «Reactive World.mod» (патчи уходят с ним).",
   "strip_from": ["Kaizo.mod"],
   "restore": [
    {"sid": "48746-rebirth.mod", "cat": "nests", "target": "48752-rebirth.mod", "why": "Northern Coast: Painted Tribe Camp (Kaizo сделал из гнезда Cannibals лагерь Painted Tribe; замены у RW нет — его гнёзда Cannibals)"},

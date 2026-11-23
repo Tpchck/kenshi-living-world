@@ -1,4 +1,4 @@
-"""Генератор rules/dedup_canonical.json (DEDUP-POOLS, docs/journal/DEDUP_POOLS.md).
+"""Генератор rules/dedup_canonical.json (DEDUP-POOLS, docs/history.md).
 python -I -X utf8 tools/dedup_canonical.py
 Берёт вещи каталога гардероба (data/catalog.json: ARMOUR и рюкзаки CONTAINER), читает итоговое состояние записей
 цепочки модов (без KMM_*, порядок как у генератора mods.cfg) и строит:
@@ -19,7 +19,7 @@ import sys
 ROOT = KMM_ROOT
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
-sys.path.insert(0, os.path.join(ROOT, "tools", "fast"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
 import kmod  # noqa: E402
 import mods_cfg as M  # noqa: E402
 

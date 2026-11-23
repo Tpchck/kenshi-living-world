@@ -1,5 +1,5 @@
 {
-  "_doc": "Поток TECH: путь к реликтам через технологии поверх Crafting Redux (docs/streams/TECH.md, LATE_GAME.md §9). Только новые записи: дерево исследований «Relics», 3 станка, компонент «Relic AI Core». Существующие записи не меняются.",
+  "_doc": "Поток TECH: путь к реликтам через технологии поверх Crafting Redux (docs/modules/data/stream-tech.md, docs/concept.md §9). Только новые записи: дерево исследований «Relics», 3 станка, компонент «Relic AI Core». Существующие записи не меняются.",
   "catalog": "C:\\KenshiModMap\\data\\catalog.json",
   "origins": [
     "imperial"

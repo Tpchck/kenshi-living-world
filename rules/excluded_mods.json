@@ -1,9 +1,9 @@
 {
- "_doc": "Исключения сборки. Читают: tools/fast/lo.py (моды вне load order), tools/catalog.py (вещи вне пулов), tools/build/mods_cfg.py (проверка перед сборкой). Добавлять сюда, а не править списки в коде.",
+ "_doc": "Исключения сборки. Читают: tools/build/lo.py (моды вне load order), tools/catalog.py (вещи вне пулов), tools/build/mods_cfg.py (проверка перед сборкой). Добавлять сюда, а не править списки в коде.",
  "view_only": {
   "ChildrenOfKenshi.mod": "плейтест 21.11: вне игры, но в обзоре потоков на прежнем месте — sid записей KMM сохраняют смысл для сейва; ссылки KMM на записи CK вырезаются при записи, записи, которые держит сейв, — заглушки в KMM_Fix (fix.json ck_off)"
  },
- "_doc_view_only": "Моды вне mods.cfg, которые потоки видят на их месте (tools/fast/lo.py base_view, tools/build/kmm_build.py Ctx.ghost). Каждый такой мод должен стоять и в mods.",
+ "_doc_view_only": "Моды вне mods.cfg, которые потоки видят на их месте (tools/build/lo.py base_view, tools/build/kmm_build.py Ctx.ghost). Каждый такой мод должен стоять и в mods.",
  "removed_deps": {
   "ChildrenOfKenshi.mod": "плейтест 21.11: дети сняты; MEGA - Item Integration Patch правит 16 записей CK (change 1), игра их пропускает с предупреждением does not exist"
  },

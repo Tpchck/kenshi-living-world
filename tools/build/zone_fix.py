@@ -19,7 +19,7 @@ import sys
 
 ROOT = KMM_ROOT
 GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
-for _p in ("", "build", "fast"):
+for _p in ("", "build"):
     _d = os.path.join(ROOT, "tools", _p)
     if _d not in sys.path:
         sys.path.insert(0, _d)

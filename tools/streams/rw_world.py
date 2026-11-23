@@ -1,5 +1,5 @@
-"""Reactive World (Shidan, workshop 1358096888) in the build: one owner for every record (playtest 21.11, ARCH.md
-"Внешние оверхолы мира - разбор 21.11"). RW loads late (tools/fast/lo.py EXTRA), its FASTR and CATO patches right after it.
+"""Reactive World (Shidan, workshop 1358096888) in the build: one owner for every record (playtest 21.11, docs/architecture.md
+"Внешние оверхолы мира - разбор 21.11"). RW loads late (tools/build/lo.py EXTRA), its FASTR and CATO patches right after it.
 
 RW wins only in its intended edits (values that differ from vanilla). What this step does in KMM_Fix:
   1. owned towns: a TOWN where RW sets "override town" refs is owned by RW. Overrides that the strip_from mods (Kaizo) add

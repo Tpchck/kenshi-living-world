@@ -432,7 +432,7 @@ def build(ctx, s, rules):
     by_group = lambda lst, g, tiers: [x for x in lst if x["group"] == g and x["tier"] in tiers]  # noqa: E731
 
     def is_exotic(x):
-        """«Божественное» (DESIGN.md): WH-происхождение или реликт = T3 без ванильной культуры (не элитная броня Holy Nation и т.п.)."""
+        """«Божественное» (docs/concept.md): WH-происхождение или реликт = T3 без ванильной культуры (не элитная броня Holy Nation и т.п.)."""
         return x["origin"] in ("imperial", "chaos", "xenos") or (x["tier"] == "T3" and not x["origin"].startswith("culture:"))
     COMMON = [x for x in cat if x["type"] == "ARMOUR" and x["sid"] not in LOCK and not is_exotic(x) and x["group"] in slots]   # общий пул без привязки к фракции
     BP_OK = [x for x in cat if x["group"] == "armour:backpack" and not is_exotic(x) and x["sid"] not in LOCK]
@@ -508,7 +508,7 @@ def build(ctx, s, rules):
                     van_unique[it_.sid] = bool(it_.values["unique"])
     SVF = set((CX["lore_hard"].get("savage") or {}).get("factions", []))
     PA_FAC_N, PA_FAC_ALL = collections.Counter(), collections.Counter()
-    # SET_PACKAGES (2026-11-14, docs/SLOTS_PLAN.md): Kenshi выбирает вещь в каждом слоте отдельно — комплекты рассыпаются.
+    # SET_PACKAGES (2026-11-14, docs/history.md): Kenshi выбирает вещь в каждом слоте отдельно — комплекты рассыпаются.
     # Части персонажей выдаётся «пакет»: один комплект (префикс имени + мод), его вещь в слоте весит mult × остальных добавок,
     # родные вещи в этих слотах не поднимаются. Случайность остаётся: прочие варианты слота и оригиналы на месте.
     SP = rules.get("set_packages") or {}

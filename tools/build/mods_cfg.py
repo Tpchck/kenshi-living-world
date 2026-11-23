@@ -1,6 +1,6 @@
 """Генератор Kenshi/data/mods.cfg + автопроверка перед сборкой (владелец — интегратор).
 
-Порядок: основа (официальный LO, tools/fast/lo.py) → WH-слой → EXTRA → наши KMM_* (rules/load_order.json).
+Порядок: основа (официальный LO, tools/build/lo.py) → WH-слой → EXTRA → наши KMM_* (rules/load_order.json).
 Проверки (любая ошибка останавливает сборку):
   1) каждый мод есть на диске (Workshop, Kenshi/mods или build/ для своих);
   2) у каждого есть все зависимости — из заголовка .mod и rules/excluded_mods.json → required_items — и они стоят раньше;
@@ -31,7 +31,7 @@ CFG = os.path.join(GAME, "data", "mods.cfg")
 REG = os.path.join(GAME, "data", "__mods.list")
 VANILLA = {"gamedata.base", "Newwworld.mod", "Dialogue.mod", "rebirth.mod"}
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-sys.path.insert(0, os.path.join(ROOT, "tools", "fast"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
 import kmod  # noqa: E402
 
 

@@ -14,7 +14,7 @@ import shutil
 import sys
 
 ROOT = KMM_ROOT
-for _p in ("", "build", "fast", "streams"):
+for _p in ("", "build", "streams"):
     sys.path.insert(0, os.path.join(ROOT, "tools", _p))
 import kmod  # noqa: E402
 import fcsdef  # noqa: E402

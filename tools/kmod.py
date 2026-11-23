@@ -1,6 +1,6 @@
 """kmod — чтение/запись файлов данных Kenshi (.mod / .base), формат типов 16 и 17.
 
-Спайк 1 (CORE.md §12). Формат сверен с OpenConstructionSet 4.1.0 (IO/OcsReader.cs, OcsWriter.cs)
+Спайк 1 (docs/engine/data-fcs.md §12). Формат сверен с OpenConstructionSet 4.1.0 (IO/OcsReader.cs, OcsWriter.cs)
 и проверен побайтовым round-trip на ванильных gamedata.base / rebirth.mod / Newwworld.mod / Dialogue.mod.
 
 Ключевые свойства:

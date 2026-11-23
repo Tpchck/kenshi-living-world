@@ -67,7 +67,7 @@ shutil.rmtree = lambda p, *a, **k: _rmt(_redir(p), ignore_errors=True) if _in_tm
 for _n in ("copy", "copy2", "copyfile", "copytree", "move"):
     setattr(shutil, _n, _blocked("shutil." + _n))
 
-for _p in ("build", "fast", "streams", ""):
+for _p in ("build", "streams", ""):
     sys.path.insert(0, os.path.join(ROOT, "tools", _p))
 import kmm_build  # noqa: E402
 import kmod  # noqa: E402

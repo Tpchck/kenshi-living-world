@@ -62,7 +62,7 @@ if KC.CFG and KC.CFG.params then
   }
   KC.P.famine = KC.P.famine or { enabled = true, below = 0.35, days = 6, cooldown = 30, max_groups = 2, chance = 0.5, share = 0.06, min_n = 4, friend_rel = 1, dest_food = 0.8 }   -- FAMINE: голод города -> беженцы
   KC.P.ws = KC.P.ws or { enabled = true }   -- LINKN: связка смены владельца города с вариантами через KMM_Native (lut_path - только для тестов)
-  KC.P.rev2 = KC.P.rev2 or {   -- REV2: ревизия видения (см. docs\DECISIONS.md)
+  KC.P.rev2 = KC.P.rev2 or {   -- REV2: ревизия видения (см. docs/decisions/)
     betrayal_trust = -10, betrayal_ally_rel = -8,                     -- репутация предателя у соседей
     avoid_ratio = 0.4, avoid_revenge_days = 90, low_days = 40, low_tell_days = 120,        -- слабые избегают сильных
     joint_enabled = true, joint_chance = 0.4, joint_cooldown = 40, joint_min_power = 0.2, joint_max_rel = 20, joint_weight = 0.5,

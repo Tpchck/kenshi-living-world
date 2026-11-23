@@ -20,7 +20,7 @@ import sys
 
 ROOT = KMM_ROOT
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-sys.path.insert(0, os.path.join(ROOT, "tools", "fast"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
 import ctx as _ctx  # noqa: E402
 import kmod  # noqa: E402
@@ -33,7 +33,7 @@ DATA = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data"
 
 EXTRA_TOWN_MODS = ["The Shoddy Firearm Mod.mod", "BlackPowder.mod"]
 CITY_TYPES = {2, 5, 6, 7}   # TownType: 2 город, 5 крупный комплекс (Rebirth, Port North), 6 крепость, 7 столица/убежище; остальное — владения
-RELIC = {  # реликтовые фракции: узкая цель, focused/mobilized (DESIGN.md)
+RELIC = {  # реликтовые фракции: узкая цель, focused/mobilized (docs/concept.md)
     "Imperial Expedition Remnants": "hunt_chaos", "Astartes survivors": "hunt_chaos", "The Lost Black Sanctuary": "hunt_xenos",
     "Death Watch": "hunt_xenos", "Grey Knight": "hunt_chaos", "Space Necromancer - Sora Dynasty": "guard_tomb",
     "Lost Chaos Space Marines": "spread_chaos", "World Devourer War Gang": "spread_chaos", "Midnight Lord": "spread_chaos"}
@@ -58,7 +58,7 @@ def _astartes():   # A1 (docs/core/ASTARTES.md): ордена космодеса
 
 CHAPTERS, CHAPTER_GONE = _astartes()
 RELIC.update({n: c["relic"] for n, c in CHAPTERS.items()})   # ордена — реликтовые фракции: узкая цель (охота на хаос/ксеносов), архетип imperium
-# ключи params без читателя в Lua/тестах (DEADCODE.md A2-A5, W1 2026-11-15): генератор вычищает их из сохранённого params
+# ключи params без читателя в Lua/тестах (docs/history.md A2-A5, W1 2026-11-15): генератор вычищает их из сохранённого params
 DEAD_PARAMS = [("attacker_weight", "town_strength"), ("attacker_weight", "min_strength"), ("economy", "income_per_town"),
                ("relic", "mobilize_triggers"), ("materialize", "apply_to_player_characters"), ("materialize", "relation_write_min_delta"),
                ("materialize", "gear_enabled"), ("materialize", "gear_swaps_per_day"), ("materialize", "gear_elite_slowdown"),
@@ -123,14 +123,14 @@ DEFAULT_PARAMS = {
     "seed": {"_doc": "семя мира: случайное лорное стартовое состояние каждой новой игры (WORLD_FLOW §1)",
              "strength_jitter": 0.25, "wealth_jitter": 0.3, "rel_jitter": 12, "rel_lock": 50, "ambition_shuffle": 0.15,
              "ore_city": [2500, 6000], "ore_holding": [1200, 4000], "ore_mine": [3000, 8000], "mine_flow": [25, 60], "ruin_scrap": [2000, 6000]},
-    "ore": {"_doc": "Пик руды (LATE_GAME.md): жилы конечны (yield ∝ (R/R0)^k), рудники — поток с содержанием, переплавка из войны",
+    "ore": {"_doc": "Пик руды (docs/concept.md): жилы конечны (yield ∝ (R/R0)^k), рудники — поток с содержанием, переплавка из войны",
             "k": 1.5, "base_yield": 0.035, "demand_per_strength": 0.55, "mine_upkeep": 3, "mine_decay_unpaid": 0.15, "scrap_per_loss": 0.6,
             "smelt_share": 0.5, "stress_wealth_cost": 2.5, "stress_strength_cost": 0.01, "comp_wear_focused": 0.04, "comp_wear_mobilized": 0.3, "metal_price_base": 1.0,
             "crisis_reserve_share": 0.55, "crisis_stress": 1.05, "player_drain_mult": 1.0, "ruin_raid_gain": 120},
     "flows": {"_doc": "потоки WORLD_FLOW §3: наркотики, рабы, краденое, еда; влияют на богатство, цены и слухи",
               "drugs_income": 5, "slaves_income": 6, "stolen_take": 0.03, "fence_cut": 0.3, "food_per_village": 3, "food_per_city": 2,
               "famine_unrest": 0.25, "famine_level": 0.45, "city_self_food": 1, "food_per_holding": 1.2, "bust_chance": 0.08, "slave_raid_chance": 0.1, "theft_chance": 0.25},
-    "succession": {"_doc": "смерть/плен лидера → кризис преемственности, а не мгновенное переключение (DESIGN.md World states)",
+    "succession": {"_doc": "смерть/плен лидера → кризис преемственности, а не мгновенное переключение (docs/concept.md World states)",
                    "days": [45, 120], "strength_cost": 0.15, "act_mult": 0.4, "split_chance": 0.05, "split_share": 0.3},
     "shards": {"_doc": "спящие фракции-осколки активирует дирижёр (расколы, варлорды, остатки армий)", "warlord_chance": 0.03,
                "warlord_min_strength": 120, "start_rel": -50, "sleepers_max_active": 6},
@@ -485,7 +485,7 @@ def main():
         if t.values.get("type") in (4, 9):
             sites.append({"sid": t.sid, "name": t.name, "kind": "ruins" if t.values.get("type") == 4 else "poi",
                           "x": round(pos[t.sid][0]), "z": round(pos[t.sid][1])})
-    # VASSALS (2026-11-14, rules/vassals.json, docs/VASSALS.md): стартовые вассалы и региональные союзы по лору/географии,
+    # VASSALS (2026-11-14, rules/vassals.json, docs/history.md): стартовые вассалы и региональные союзы по лору/географии,
     # жёсткие запреты (мятежники не договариваются с государством, против которого восстали, и с его вассалами/союзниками),
     # чёрные рынки — нейтральные хабы, где бандиты сбывают рабов/краденое/дурь, а крупные фракции скупают без договора.
     VS = json.load(open(os.path.join(ROOT, "rules", "vassals.json"), encoding="utf-8"))

@@ -1,4 +1,4 @@
--- KMM_RecruitRace (V1, пакет 5, 2026-11-15): гонка за рекрутами, вариант A из docs/core/RECRUIT_RACE.md.
+-- KMM_RecruitRace (V1, пакет 5, 2026-11-15): гонка за рекрутами, вариант A из docs/modules/runtime/recruitrace.md.
 -- Игрок стоит в городе, рядом бар-рекрут (отряд из шаблона «Recruits list …», не уникальный, не раб, не игрок).
 -- Лучший по навыку (CharStats:getOverallSkillLevel_0_100) получает таймер гонки в игровых часах, рекрут говорит мрачный намёк (say).
 -- Игрок нанял его сам (Notify PlayerInterface::recruit или рекрут уже среди персонажей игрока): гонка снята, на шину recruit_kept.
@@ -451,7 +451,7 @@ function M.hook()
   M.log(ok and M.hooked and "recruit hook ok" or ("recruit hook unavailable (" .. tostring(e) .. "), fallback: player roster check"))
 end
 
--- ===== X2 (пакет 6): ещё два рычага конкуренции за людей, docs/core/RECRUIT_RACE.md §4 п.2 и п.3 =====
+-- ===== X2 (пакет 6): ещё два рычага конкуренции за людей, docs/modules/runtime/recruitrace.md §4 п.2 и п.3 =====
 -- merc: rival-отряд рядом с игроком нанимает отряд Mercenary Guild. Вызов Blackboard:setContractJob(реплика найма, хендл лидера),
 --   реплика берётся ванильная («Two days [4000 cats]»: AI contract -> пакет Bodyguard, 48 ч). Если контракт не появился,
 --   второй путь: Blackboard:_setContractJob(Bodyguard, 48, хендл). Проверка сразу: hasContractJob(). Кончился контракт -> наёмники

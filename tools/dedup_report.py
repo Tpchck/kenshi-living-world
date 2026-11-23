@@ -17,7 +17,7 @@ import time
 ROOT = KMM_ROOT
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
-sys.path.insert(0, os.path.join(ROOT, "tools", "fast"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
 import kmod  # noqa: E402
 import mods_cfg as M  # noqa: E402
 

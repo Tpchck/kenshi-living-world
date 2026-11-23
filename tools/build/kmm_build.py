@@ -26,7 +26,7 @@ import sys
 
 ROOT = KMM_ROOT
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-sys.path.insert(0, os.path.join(ROOT, "tools", "fast"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
 import ctx as _ctx  # noqa: E402
@@ -247,7 +247,7 @@ def run(write=(), install=False):
     mrep = merge_mods.step(write=("all" in write or "merged" in write))
     if mrep.get("enabled") and not mrep.get("ok"):
         sys.exit("ПРОВЕРКА ПЕРЕД СБОРКОЙ НЕ ПРОЙДЕНА: слияние KMM_Merged (эквивалентность/чтение)")
-    cfg_lines = mods_cfg.generate()   # заодно обновляет tools/fast/out/final_lo.json для контекста
+    cfg_lines = mods_cfg.generate()   # заодно обновляет tools/build/out/final_lo.json для контекста
     cerr, cwarn, unknown = mods_cfg.check(cfg_lines)
     merged_src = set(mods_cfg.merge_state(cfg_lines)["ok"])   # слитые моды: зависимость на них = зависимость на KMM_Merged
     for w_ in cwarn:
