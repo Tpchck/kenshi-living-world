@@ -1,0 +1,55 @@
+---
+name: Native
+kind: native
+pillar: infra
+status: on
+switch: "rules/features.json native.{enabled, ws_hook, faction_force, tooltip_compact, ko_hook} -> build/KMM_Native/kmm_native.json"
+files:
+  - "tools/cpp/kmm_native/src/kmm_native.cpp"
+  - "tools/cpp/kmm_native/src/kenshi_decl.h"
+  - "tools/cpp/kmm_native/src/salvage.cpp"
+  - "tools/cpp/kmm_native/src/snapread.cpp"
+  - "tools/cpp/kmm_native/src/tooltip_compact.h"
+  - "build/KMM_Native/KMM_Native.dll"
+  - "build/KMM_Native/kmm_native.json"
+  - "build/KMM_Native/scripts/init/KMM_Native.lua"
+  - "rules/salvage.json"
+
+depends_on: ["RE_Kenshi 0.3.5", "KenshiLua", "KenshiLib (headers of the GOG build)"]
+last_verified: 2026-11-23
+---
+# Native
+
+Plugin version 2.7.0 (`KMM_VERSION`); Lua module name `kmm_native`; Lua adapter KMM_Native.lua.
+
+## Purpose
+- Things Lua cannot do: answer a world state query, hold a knocked-out man down, read faction force, compact item tooltips, add right-click salvage and
+  butcher.
+- A crash catcher writes logs/crash.txt and crash.dmp for stack overflow, heap corruption and unhandled exceptions.
+
+## How it works
+- Hook `WorldEventStateQuery::isTrue` (KenshiLib::AddHook): per-stringID override from Lua (`ws_set`, `ws_get`, `ws_clear`, `ws_clear_all`);
+  only sids of own mods `<n>-KMM_<Name>.mod` (not KMM_Merged) are accepted; `refused()` counts the rest. Hook never touches Lua.
+- `getFactionForce(fid)`: squads, chars, active, unloaded counts, read only. `remember_lt` / `memory_lt`: LongTerm memory of an NPC about a character.
+- KO hook (2.7.0): `MedicalSystem::canGetUpWakeUp` runs on a worker thread; `ko_hold(med, seconds)` / `ko_release(med)` / `ko_stats()`, SRW lock, pointer
+  compare only.
+- `clock_fn()`: high-resolution QPC clock for Gov; `snap_reader()`: native read of the character update list.
+- Tooltip compaction (merges per-race lines "Damage vs <race>" into at most 3 family lines); salvage parts and butcher in the context menu
+  (`ContextMenu::showContextMenu`, loot tables in rules/salvage.json).
+- Lua adapter: lazy `require("kmm_native")` (retry every 5 s, fallback `package.loadlib("KMM_Native.dll", "luaopen_kmm_native")`); first error disables only
+  the adapter.
+
+## State and switches
+- Switches in rules/features.json `native` block. Memory overrides are not saved. `RE_Kenshi.json` registers the plugin.
+
+## Known defects and their root cause
+- KenshiLib headers carry GOG addresses; Steam is shifted (about +0x4B0): a native call with no trace in the game is not trusted (project rules).
+- Module latched empty for the session when the plugin loaded late: fixed in 9d47cca (search retried every 5 s).
+- The comment header of kmm_native.cpp still says v2.4 while `KMM_VERSION` is 2.7.0; the 22.11 session ran 2.6.0 (before the install).
+
+## Signs in save/log
+- RE_Kenshi log: `KMM_Native: starting v2.7.0`, `crash catcher on`, `WorldEventStateQuery::isTrue hook installed`, `Lua module kmm_native registered`,
+  `tooltip compaction hooks installed`, `ko_hook` lines; debug.log `KO release ... native=N`.
+
+## Duplicates
+- Other RE_Kenshi plugins share `GameWorld::mainLoop_GPUSensitiveStuff` through the multihook (each detour calls the original first).

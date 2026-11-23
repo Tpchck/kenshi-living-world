@@ -1,0 +1,41 @@
+---
+name: Deeds
+kind: runtime
+pillar: P3
+status: on
+switch: "rules/features.json runtime_off \"deeds\""
+files:
+  - "build/KMM_Conductor/scripts/init/KMM_Deeds.lua"
+  - "logs/deeds.log"
+
+depends_on: ["KMM_Gov", "KMM_Conductor"]
+last_verified: 2026-11-23
+---
+# Deeds
+
+## Purpose
+- The world reacts to deeds, not dice: every attack, win, kill, execution, help, first aid, rescue to bed and capture the engine sees becomes
+  one event per pair of factions per game day.
+- Witnessed crimes of the player are marked seen or unseen, so rumours, memory and bounties need a witness.
+
+## How it works
+- Engine callback `FactionRelations::affectRelations(self, otherFaction, eventType, multiplier)` (self = faction whose relation changes,
+  other = who did it) counts into an aggregate window; every `flush_s` the window goes to `KMM_Conductor.emit` as
+  `{type="deed", kind, tone="harm|help", a, b, by_player, to_player, n, w, counts, x, z, town_sid, text}`.
+- `BountyManager::notifyCrimeWitnessed(self, faction, againstWho, expiryTime, crimeType)` gives witnesses; a deed against faction b inside `wit_s`
+  counts as seen (`src=crime`).
+- Player attacks on a faction already go as `player_raid` / `attack_on_player` (melee hit hook), so `attacked` with the player is not emitted.
+- Callbacks are registered at load (T-001 H), the tick is only a fallback; silent when KMM_Gov is missing.
+
+## State and switches
+- Per-window counters, per-session. Switch `runtime_off` entry `deeds`. Caps of events per day for NPC and player deeds.
+
+## Known defects and their root cause
+- Callbacks were registered from the tick and the module stayed quiet when off: fixed in d6999f6 / 9d47cca (quiet Deeds without Gov).
+- Direction of `self` / `otherFaction` was marked "?" until the game log; first callback seen 19.11 (`first callback: event 1 (attacked)`).
+
+## Signs in save/log
+- deeds.log: `affectRelations hook registered`, `witness: notifyCrimeWitnessed hook registered`, `first callback: event ...`; chronicle.log deed lines.
+
+## Duplicates
+- Class Ч (read only). Revenge and reactions to deeds are data (synergy, `reactions`, `recognition`); Deeds only feeds the model and Nemesis.

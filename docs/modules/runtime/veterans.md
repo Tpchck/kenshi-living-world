@@ -1,0 +1,41 @@
+---
+name: Veterans
+kind: runtime
+pillar: P3
+status: deleted-planned-back
+switch: "planned: rules/features.json key veterans (T-003)"
+files:
+  - "git show a4f55e1^:build/KMM_Conductor/scripts/init/KMM_Veterans.lua"
+  - "tools/streams/traces.py (veteran templates, bar rows)"
+
+depends_on: ["KMM_Conductor", "KMM_Traces"]
+last_verified: 2026-11-23
+---
+# Veterans
+
+Source: parent of a4f55e1 (190 lines).
+
+## Purpose
+- Survivors of the conductor's battles stay in a town as veterans; sitting in a bar, some are maimed.
+
+## How it works
+- Far world: `S.ext.veterans`, at most `pool_max` 6 records per town, aging (`max_age` 45 days), leave chance 0.04 per day. Added by events
+  (raid, attack_repelled, town_captured, siege_lifted, siege_progress, fate_wounded) by chance table.
+- Visible: `KMM_Traces.request` 1 squad of 1 to 2 men of the host faction with tag `veteran`; events `veteran_settled`, `veteran_seen`.
+- Maimed: no runtime `amputate`; a squad template with a negative limb value in the FCS CHARACTER (e.g. -150) gives a man without a limb; templates in
+  traces.json `factions[fid].veteran`.
+- Recruiting: no safe way (`Player:recruit` without dialogue changes squad ownership), not done.
+
+## State and switches
+- `S.ext.veterans`. Planned switch with T-003.
+
+## Known defects and their root cause
+- Since 98fb998 data puts "KMM <faction> Veterans" squads into the bar squads of 75 towns at 25 % (stream traces). The module and the data would spawn twice:
+  T-003 rule: the module decides who enters from real events, the data rows execute, one owner.
+- `Vector3` from Lua can be passed as `{x=,y=,z=}` (note from the header: the old "cannot create" claim was wrong).
+
+## Signs in save/log
+- Past: logs/veterans.log. Planned: veteran squads in the bars of towns where a real battle happened (kmod.py bar squads).
+
+## Duplicates
+- Data: stream traces writes the bar rows and the maimed templates; stream living `bars` handles gang survivors. Do not run a second spawn.

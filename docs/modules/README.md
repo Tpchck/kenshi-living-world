@@ -1,0 +1,60 @@
+# Module and stream index
+
+One file per runtime module (Lua, plugin) and per data stream (tools/streams). Pillars P1..P4 are defined in docs/concept.md; `infra` serves none directly.
+Each file has the same sections: Purpose, How it works, State and switches, Known defects and their root cause, Signs in save/log, Duplicates.
+Status: `on` = in the build and running (runtime_off is empty), `deleted-planned-back` = deleted in a4f55e1 / 44459e8 and returns with T-003.
+"on" is not "confirmed in game": a status is confirmed only by the signs listed in each file (docs/STATUS.md).
+
+Switch keys: runtime modules are stopped with an entry in `runtime_off` of rules/features.json (the name as given to `KMM_Gov.run`, lower case);
+data parts use the `enabled` flags of rules/streams/*.json, rules/living.json and rules/synergy.json.
+
+Files live in two folders: `runtime/` (Lua modules, the plugin and the deleted modules) and `data/` (streams; helper scripts are grouped into the stream that
+calls them:
+medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_trophy` into elite, `ck_off` into fix).
+
+| name | kind | pillar | status | file |
+|---|---|---|---|---|
+| Conductor | runtime | P1 | on | [runtime/conductor.md](runtime/conductor.md) |
+| Traces | runtime | P1 | on | [runtime/traces.md](runtime/traces.md) |
+| Nemesis | runtime | P4 | on | [runtime/nemesis.md](runtime/nemesis.md) |
+| Outlaws | runtime | P4 | on | [runtime/outlaws.md](runtime/outlaws.md) |
+| Siege | runtime | P1 | on | [runtime/siege.md](runtime/siege.md) |
+| RelicRace | runtime | P3 | on | [runtime/relicrace.md](runtime/relicrace.md) |
+| RecruitRace | runtime | P4 | on | [runtime/recruitrace.md](runtime/recruitrace.md) |
+| Stock | runtime | P1 | on | [runtime/stock.md](runtime/stock.md) |
+| Diplo | runtime | P1 | on | [runtime/diplo.md](runtime/diplo.md) |
+| Elite | runtime | P4 | on | [runtime/elite.md](runtime/elite.md) |
+| Tempo | runtime | infra | on | [runtime/tempo.md](runtime/tempo.md) |
+| Self | runtime | P2 | on | [runtime/self.md](runtime/self.md) |
+| Deeds | runtime | P3 | on | [runtime/deeds.md](runtime/deeds.md) |
+| Limbs | runtime | infra | on | [runtime/limbs.md](runtime/limbs.md) |
+| Gov | runtime | infra | on | [runtime/gov.md](runtime/gov.md) |
+| Probe | runtime | infra | on | [runtime/probe.md](runtime/probe.md) |
+| Bridge | runtime | P3 | on | [runtime/bridge.md](runtime/bridge.md) |
+| Native | native | infra | on | [runtime/native.md](runtime/native.md) |
+| Town | runtime | P1 | deleted-planned-back | [runtime/town.md](runtime/town.md) |
+| Ore | runtime | P1 | deleted-planned-back | [runtime/ore.md](runtime/ore.md) |
+| Rumors | runtime | P3 | deleted-planned-back | [runtime/rumors.md](runtime/rumors.md) |
+| Herds | runtime | P2 | deleted-planned-back | [runtime/herds.md](runtime/herds.md) |
+| Predators | runtime | P2 | deleted-planned-back | [runtime/predators.md](runtime/predators.md) |
+| Fates | runtime | P3 | deleted-planned-back | [runtime/fates.md](runtime/fates.md) |
+| Veterans | runtime | P3 | deleted-planned-back | [runtime/veterans.md](runtime/veterans.md) |
+| Scenario | runtime | P1 | deleted-planned-back | [runtime/scenario.md](runtime/scenario.md) |
+| stream core | data | infra | on | [data/stream-core.md](data/stream-core.md) |
+| stream relics | data | P4 | on | [data/stream-relics.md](data/stream-relics.md) |
+| stream wardrobe | data | P4 | on | [data/stream-wardrobe.md](data/stream-wardrobe.md) |
+| stream economy | data | P1 | on | [data/stream-economy.md](data/stream-economy.md) |
+| stream behavior | data | P2 | on | [data/stream-behavior.md](data/stream-behavior.md) |
+| stream traces | data | P1 | on | [data/stream-traces.md](data/stream-traces.md) |
+| stream tech | data | P3 | on | [data/stream-tech.md](data/stream-tech.md) |
+| stream build | data | infra | on | [data/stream-build.md](data/stream-build.md) |
+| stream diplo | data | P1 | on | [data/stream-diplo.md](data/stream-diplo.md) |
+| stream town | data | P1 | on | [data/stream-town.md](data/stream-town.md) |
+| stream elite | data | P4 | on | [data/stream-elite.md](data/stream-elite.md) |
+| stream atlas | data | P1 | on | [data/stream-atlas.md](data/stream-atlas.md) |
+| stream fix | data | infra | on | [data/stream-fix.md](data/stream-fix.md) |
+| stream synergy | data | P3 | on | [data/stream-synergy.md](data/stream-synergy.md) |
+| stream living | data | P3 | on | [data/stream-living.md](data/stream-living.md) |
+| stream castaway | data | P1 | on | [data/stream-castaway.md](data/stream-castaway.md) |
+| stream pa_zone | data | P2 | on | [data/stream-pa_zone.md](data/stream-pa_zone.md) |
+| stream rw_world | data | infra | on | [data/stream-rw_world.md](data/stream-rw_world.md) |

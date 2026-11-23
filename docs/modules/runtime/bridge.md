@@ -1,0 +1,42 @@
+---
+name: Bridge
+kind: runtime
+pillar: P3
+status: on
+switch: "rules/living.json row bridge.enabled; rules/features.json runtime_off \"bridge\""
+files:
+  - "build/KMM_Native/scripts/init/kmm_bridge.lua"
+  - "build/KMM_Native/scripts/kmm_bridge_data.lua (generated)"
+  - "tools/streams/living.py"
+
+depends_on: ["KMM_Native", "KMM_Gov", "stream living"]
+last_verified: 2026-11-23
+---
+# Bridge
+
+## Purpose
+- Reserved KMM world states answer from the live core, so data (spawns, bars, dialogues, campaigns) can react to a changing world without the model.
+- `weak`: a gang with many dead platoons is weak; its homeless squads stop spawning and marauders take its biomes (both by data gated by the state).
+- `ripple`: the player harms a big faction and its allies feel it.
+
+## How it works
+- WORLD_EVENT_STATE records live in the data (rules/living.json row bridge); this script turns them on through `KMM_Native.ws_set` from engine facts:
+  `KMM_Native.getFactionForce` (read only: dead platoons ratio of all platoons).
+- Ripple: engine callback `FactionRelations::affectRelations` of a big faction; allies get the same engine call with a smaller multiplier (a delta, never
+  absolute).
+- Timers use wall clock `os.time()`, not CPU `os.clock()` (34f9101). Self-check on the first tick of a world: `ws bridge ok` (probe state set and read back)
+  or `ws bridge fail` (then the bridge stays silent and every state keeps its vanilla answer).
+
+## State and switches
+- Nothing stored in the save; overrides live in plugin memory and are recomputed after every load. Switch: data row `bridge`, `runtime_off` entry `bridge`.
+
+## Known defects and their root cause
+- `bridge: throttle` once in the 22.11 session: Gov timer noise, fixed in d6999f6.
+- No log of a first `ws bridge ok` line was found in the repo logs; sign still to be seen after the 23.11 install.
+
+## Signs in save/log
+- debug.log `[KMM_Bridge] ws bridge ok`, counters `weak_on`, `weak_off`, `ripple`, `ripple_fail`.
+
+## Duplicates
+- Vanilla world states are fixed in data; this module is the only runtime source of the reserved KMM states. The model of the conductor must not set the same
+  states.

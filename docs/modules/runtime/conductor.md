@@ -1,0 +1,71 @@
+---
+name: Conductor
+kind: runtime
+pillar: P1
+status: on
+switch: "rules/features.json runtime_off entry \"conductor\" (+ params links2, traces, self in rules/conductor.json)"
+files:
+  - "build/KMM_Conductor/scripts/init/KMM_Conductor.lua"
+  - "build/KMM_Conductor/scripts/init/KMM_Conductor_Base.lua"
+  - "build/KMM_Conductor/scripts/init/KMM_Conductor_Econ.lua"
+  - "build/KMM_Conductor/scripts/init/KMM_Conductor_Sync.lua"
+  - "build/KMM_Conductor/scripts/init/KMM_Conductor_World.lua"
+  - "build/KMM_Conductor/scripts/init/KMM_Conductor_Runtime.lua"
+  - "build/KMM_Conductor/conductor.json (copy of rules/conductor.json)"
+  - "tools/conductor/ (generators of the json data)"
+  - "build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua"
+
+depends_on: ["KMM_Gov", "KMM_Native", "KMM_Traces", "KMM_Stock"]
+last_verified: 2026-11-23
+---
+# Conductor
+
+Six files share one namespace table `KMM_C_INT` (KC) and run as segments through `KC._BOOT` once all files are loaded:
+Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `KMM_Conductor.*` export, event registration).
+
+## Purpose
+- Factions have wealth, strength, territory and ambition in numbers; they sign treaties, trade, raid, recruit, hide or take towns on their own.
+- The player meets the result near him: refugees, columns, wrecked caravans, sieges, reinforced garrisons, price changes (shown through Traces).
+- A leader who dies or is captured while his zone is not visible is declared dead or chained in the engine, so vanilla world states follow.
+- Relations between factions move in the engine (`setRelation`), campaigns start in the engine (`triggerCampaign`).
+
+## How it works
+- Part Base: JSON and serialisation, config, world state `S`, chronicle, event bus (`emit` / `subscribe`), treaties and obligations, town-leader index.
+- Part Econ: CORE loop (town stock to conductor), population and knowledge, ROADS (travellers, cargo, memory of the player's roads), ROBBERY
+  (ambushes, fence), LINKS2 (links between mechanics: glut, shortage, sacked, contraband, chaos, self events), choice of faction action by
+  utility (`choose_action` / `act`: raid, trade, alliance, recruit, hide, capture).
+- Part Sync: materialisation. `FactionRelations:setRelation`, `FactionWarMgr:triggerCampaign` (L2.camp), RELSYNC and CORESYNC (read vanilla
+  relations and force back into the model), `declareDead` / `setChainedMode` for unloaded leaders, allied squads to the player via
+  `RootObjectFactory:createRandomSquad`, equipment by faction wealth (`createItem`, `Inventory:addItem`, `equipItem`; data wardrobe_tiers.json).
+- Part World: world step, world v2 (unrest, seed, ore, flows, succession, shards, chaos), GOALS (faction goals, strongholds), WS (world_step by phases
+  under the Gov budget), LINKN (town owner change: `KMM_Native.ws_set` of the town-variant states made by tools/streams/ws_own.py).
+- Part Runtime: STORY (turns of the world, about 5 years, phase multipliers over params), guarded wrapper (`guarded`, failures to logs/debug.log),
+  `on_tick`, `on_hit` (hook `Character::_NV_hitByMeleeAttack`), PERSIST (`on_serialise` / load of the model).
+- Data read: rules/conductor.json (factions, towns, shards, warlords, roles, sites, throes, vassals), flee.json, outlaws.json, rivals.json,
+  campaigns.json, traces.json, wardrobe_tiers.json, relicrace.json.
+- Chronicle contract: logs/chronicle.log, TAB separated, one line per event (game_day, event_id, event_type, town_sid, town_name, factions,
+  leader, status, text).
+
+## State and switches
+- State `S` (about 640 KB) is stored in `gameData.sdata` in parts of 4000 bytes with an index and a save tag (`.kmmtok`); extension slots `S.ext.*`
+  belong to other modules (nemesis, outlaws, siege, relicrace, recruitrace). `KC.VERSION = 4` must not be raised.
+- Switch: `runtime_off` in rules/features.json (empty now). Save/load stay open under `runtime_off` (T-001 G); only ticks are skipped.
+- Feature flags written by tools/build/features.py: `links2`, `traces`, `self` into conductor params; params.materialize.* flags cut single paths.
+- Everything is guarded: the first error disables one function, the reason goes to logs/debug.log.
+
+## Known defects and their root cause
+- State from the save was never seen restored in game: save/load were closed under `runtime_off` from 19.11. Fixed in d6999f6 (T-001 G): always open,
+  parts with index and tag. Not confirmed in game: whether `SaveManager.name` lags one save behind (17.11 quicksave written as "Horus 2").
+- Model without engine counterpart (class S in docs/core/ARCH.md): wealth, strength, treaties, roads exist only in numbers; their visible face is Traces.
+  Pillar P1 needs the effects to be real engine state (relations, campaigns, town owners).
+- Gov timer noise made the conductor throttle on quantisation: fixed in d6999f6 (see Gov).
+
+## Signs in save/log
+- logs/debug.log: `state saved N parts tag=... name=... currentGame=...`, `loaded via index (N parts)`, `name check ... match`.
+- logs/chronicle.log gets lines from the first game days; kmod.py shows changed faction relations and campaigns in the save.
+- `[KMM_Conductor]` lines in debug.log; probe `mod_Conductor` ok (not "off").
+
+## Duplicates
+- Revenge, hunts and posters: data (synergy) executes, Nemesis / Outlaws decide who is wanted. One owner per loop.
+- Town trade: shoppingecon, FixShoppingWages and vanilla restock (data) against the Stock model (runtime). Stock decides, data executes.
+- Relations: vanilla `FactionRelations` are the truth; the model reads them back (RELSYNC) and writes deltas only.

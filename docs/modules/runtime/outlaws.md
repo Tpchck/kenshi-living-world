@@ -1,0 +1,48 @@
+---
+name: Outlaws
+kind: runtime
+pillar: P4
+status: on
+switch: "rules/features.json runtime_off \"outlaws\"; rules/conductor.json params.outlaws (M.DEF overrides, b1_*)"
+files:
+  - "build/KMM_Conductor/scripts/init/KMM_Outlaws.lua"
+  - "build/KMM_Conductor/outlaws.json"
+  - "tools/conductor/gen_outlaws.py"
+  - "logs/outlaws.log"
+
+depends_on: ["KMM_Conductor", "KMM_Traces", "KMM_Gov", "KMM_Native"]
+last_verified: 2026-11-23
+---
+# Outlaws
+
+## Purpose
+- 8 to 14 wanted criminals live in the world, each in his region and its neighbours, with a gang taken from the region's homeless spawns.
+- A criminal shakes down a town, robs caravans, changes gang, grows in tier T0..T3; the world kills or arrests him as his bounty grows;
+  a fallen one is replaced by a new name on the posters.
+- Near the player the gang appears, its leader carries the criminal's name and a native bounty; guards and bounty hunters react to it.
+
+## How it works
+- Daily step in the model (`S.ext.outlaws`, about 4 KB). Near the player `KMM_Traces.request` spawns the gang to the racket town.
+- Bounty: `Character.crimes:unfairAddToBounty(lawFaction, sum)` under a crash guard (state/probe_bounty_add.*); engine `AI:findBounty` and bounty hunters
+  follow.
+- S3: the gang is made persistent (`setPersistentSquad`), key `o.pk` finds the same squad on the next meeting; markers `persistent
+  ok/FAIL/adopt/lost/released/orphan`,
+  `package ok/FAIL` (vanilla AI package of the mission).
+- X1: a hunter carrying a wanted man alive gives events `outlaw_captive_carried`, `outlaw_captive_taken` (needs `KMM_Gov.snapshot`).
+- B1 (docs/core/people.md): price of a head by weights (`b1_w_law`, `b1_w_unique`, ...) and caps (`b1_add_max` 15000).
+
+## State and switches
+- Conductor save slot `S.ext.outlaws`; data build/KMM_Conductor/outlaws.json. Switch `runtime_off` entry `outlaws`; the crime hook honours it.
+- The native bounty call has a crash guard; failure disables it for the session.
+
+## Known defects and their root cause
+- Hire into a faction and the Fates hunter bounty were cut in a4f55e1 together with Fates; they come back with Fates (T-003).
+- `world changed: live squads and adopt timers dropped` on a world switch is by design (pointers are not kept between ticks).
+
+## Signs in save/log
+- logs/outlaws.log: `outlaw_racket`, `outlaw_new` (last lines 18.11); debug.log `[KMM_Outlaws]`: `manhunt patrol from`, `captive scan idle`.
+- Save: unique leader with a bounty at the law faction; probe.log lines for outlaws.
+
+## Duplicates
+- Posters: stream synergy `posters` makes WANTED posters for bosses; Outlaws owns the 8-14 model criminals only.
+- Vanilla bounty hunters execute; Outlaws spawns no hunters of its own.

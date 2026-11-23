@@ -1,0 +1,50 @@
+---
+name: Stock
+kind: runtime
+pillar: P1
+status: on
+switch: "rules/features.json runtime_off \"stock\""
+files:
+  - "build/KMM_Stock/scripts/init/kmm_stock.lua"
+  - "build/KMM_Stock/scripts/kmm_stock_model.lua"
+  - "build/KMM_Stock/scripts/kmm_stock_items.lua"
+  - "build/KMM_Stock/scripts/kmm_townlife.lua (generated)"
+  - "tools/streams/stock.py"
+  - "tools/conductor/gen_townlife.py"
+  - "logs/stock.log"
+
+depends_on: ["KMM_Conductor", "KMM_Gov"]
+last_verified: 2026-11-23
+---
+# Stock
+
+## Purpose
+- Every town has a store of food, metal, weapons, armour, medicine and luxury that production, caravans, sieges and famine move.
+- Shops and traders near the player are refilled from that store, so a town at war or hungry shows empty shelves and dearer goods.
+- A trader's cash follows town wealth; traders of a poor, besieged or hungry town restock less often.
+
+## How it works
+- Model: `kmm_stock_model.lua` keeps `S.stock` inside the conductor state (no save of its own). Once per game day `M.day` (catch-up in portions)
+  and events `stock_*` go to `KMM_Conductor.emit`.
+- Materialisation only near the player: nearest shops and storage buildings, traders every `revisit_days`; limit of buildings and operations per
+  pass (3 buildings, 12 operations per 6 s, one building per frame quantum, T-001 H). Items go in only when `hasRoomForItem`
+  (`destroyOnFail` off); goods are written off from the town store. Crate = `isAContainer` or StorageBuilding.
+- Lists of items that never go to shops (relics, "divine", Crafting Redux, tree Relics): kmm_stock_items.lua from tools/streams/stock.py.
+- Town life map (guild and specialisation of non-unique shops per town): kmm_townlife.lua from tools/conductor/gen_townlife.py.
+
+## State and switches
+- State `S.stock` in the conductor save. Switch `runtime_off` entry `stock`. Every function is guarded, the first error disables it until restart.
+- Intake of town products (Town) was cut in a4f55e1; it returns with Town (T-003).
+
+## Known defects and their root cause
+- Frame peak 52-79 ms (old timer) in one building pass: fixed in d6999f6 (T-001 H) by passes per frame; which pass is slow shows in stock.log `slow quantum`
+  (scan / traders / sales). Not confirmed in game.
+- Crates were found by the wrong class (production machine counted as crate): fixed in d6999f6 / 9d47cca.
+
+## Signs in save/log
+- logs/stock.log: `TRADE restock shop in <town>: +N -M (stock food=.. metal=..)`, `slow quantum` rare.
+- Save: shop inventories change after restock; kmod.py shows trader inventories.
+
+## Duplicates
+- Vanilla restock, shoppingecon and FixShoppingWages (data) move prices and stock too. Stock decides how much a town can give; data executes the vanilla
+  restock.
