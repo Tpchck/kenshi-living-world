@@ -1,5 +1,5 @@
 ---
-status: draft v1 (2026-11-23), waits for playtest approval
+status: accepted v1 (2026-11-23, playtest: "do all six blocks")
 changes: only through an ADR in docs/decisions/
 ---
 # Concept: a living Kenshi where the player is one squad among many
@@ -12,7 +12,7 @@ Every runtime module and data stream serves at least one pillar. A part that ser
 | # | Pillar | Means in play | Parts that serve it |
 |---|---|---|---|
 | P1 | The world lives without the player | factions trade, hunt, take cover and meet each other out of the player's sight | Conductor, Siege, Stock, Traces (persistent squads only), Self (shelter) |
-| P2 | Outside the walls is dangerous for everyone | slavers, cannibals, bounty hunters and beasts hunt anyone weak: wounded, alone, loaded | Self, Herds, Predators, hunt data, Outlaws |
+| P2 | Outside the walls is dangerous for everyone | slavers, cannibals, bounty hunters and beasts hunt anyone weak: wounded, alone, loaded | Self, Herds, Predators, hunt data, Outlaws (also P4) |
 | P3 | Consequences stay | a dead boss, a capture or a rout changes the region: survivors, marauders, revenge, prices, talk | synergy data, Deeds, Rumors, Fates, Veterans, RelicRace |
 | P4 | Growth through rivals | a strong enemy remembers, comes back; the player grows by surviving him | Nemesis, Outlaws, RecruitRace, Elite |
 

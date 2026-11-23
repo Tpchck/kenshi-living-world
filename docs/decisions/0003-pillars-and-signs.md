@@ -1,6 +1,6 @@
 ---
 date: 2026-11-23
-status: proposed (accepted when docs/concept.md v1 is approved)
+status: accepted (2026-11-23, with docs/concept.md v1)
 ---
 # 0003. Pillars and signs decide what a part is for
 

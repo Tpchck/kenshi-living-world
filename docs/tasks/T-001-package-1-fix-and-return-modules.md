@@ -10,14 +10,12 @@ install: only after architect review of the commit
 Fix the root causes found in the 22.11 playtest logs and switch the 10 modules in `rules/features.json`
 `runtime_off` back on. One install, each item behind its own switch.
 
-## State of the tree (uncommitted, 11 files; check with `git diff -w --stat`)
-Seems done, verify it:
+## Items (all done in d6999f6 + 9d47cca)
 - A. KO hold: `canGetUpWakeUp` hook in KMM_Native 2.7.0 (`ko_hold`/`ko_release`/`ko_stats`, SRW lock, pointer compare
   only), Lua side in KMM_Self (`via=native|timer|lua`), fallback `MedicalSystem:knockoutForceTimer`. DLL rebuilt 23.11 00:01.
   Switch `native.ko_hook` (features.json → kmm_native.json via features.py).
 - B. Tempo fatigue calibration (run 0.06/h, rest -0.25/h, GROUPED in motion counts as run or jog, share of character-hours
   above threshold), hunger drain scaled by the observed hunger scale (`hunger_scale_obs`).
-Partly done or not started:
 - C. Tempo `HUNGER day N` line is written without `on(...)` (kmm_tempo.lua `summary()`): write it only when the part is on.
 - D. KMM_Gov: `os.clock` has 1 ms resolution, the EMA sinks into subnormal numbers and prints as ~1e17; throttling reacts
   to quantisation noise. Use a high-resolution clock (KMM_Native 2.7 adds one: check), clamp below 1e-9, throttle on a
@@ -42,7 +40,7 @@ Partly done or not started:
 - Save compatible: KC.VERSION unchanged, S.ext slots read as they are (no state in saves since 19.11: a clean start is normal).
 - Line endings: keep each file's endings as in HEAD; `git diff --stat` must equal `git diff -w --stat`.
 - Commit only these paths with an explicit pathspec, no amend. Body: one line per item A–I. Subject ≤ 100 chars.
-- No install. Report: commit hash, `git diff -w --stat HEAD~1`, the list for H.
+- Install after the architect review (done 2026-11-23 01:03). Report: commit hash, `git diff -w --stat HEAD~1`, the list for H.
 
 ## Acceptance signs (first playtest after install)
 - debug.log: `KO release … native=N` with N > 0; the downed NPC stays down for the window.
