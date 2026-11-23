@@ -1,6 +1,8 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261123_010336",
+"stamp": "20261123_060600",
+"commit": "14984df",
+"dirty": false,
 "count": 669,
 "mods": {
 "More Combat Stance MIA+.mod": {

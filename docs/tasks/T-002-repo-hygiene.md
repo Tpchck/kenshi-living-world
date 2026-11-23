@@ -1,6 +1,6 @@
 ---
 id: T-002
-status: in progress
+status: installed 2026-11-23 06:06 (14984df)
 block: C (repo hygiene)
 install: allowed after verify_all, only if build outputs changed; outputs are expected to stay identical
 ---
@@ -65,3 +65,16 @@ Docs content (the architect rewrites docs), gameplay, module logic.
 - Build outputs identical to the baseline except steps 5–6 (explained).
 - verify_all green; time of `--install` reported before/after.
 - Report to the architect: commit hashes per step, list of deleted paths, verify_all time before/after.
+
+## Result (implementer, 2026-11-23)
+- Commits: step 1 670e2a0, 93cefba; step 3 c38a30b; step 4 4de9584 (part in 0ebfa99); step 5 330f846; step 6 dc8e82f;
+  step 7 a7418be; step 8 7458fc3; step 9 c4aa956; step 10 2217d5f; step 11 14984df. Step 2 has no commit of its own.
+- Deleted paths: the body of 7458fc3 (tools/fast except ctx/lo/mesh_skel, tools/archive, rules/glue_rules.json,
+  tools/cpp/ws_town_lut.py, 11 orphan scripts; untracked build/KMM_Glue, build/spike1, 7 frozen _pre_ copies).
+  Kept: tools/spike1/ref_ocs (untracked clone of a third-party repo), _ws_scope_old_shared.json (test_ws_scope reads it).
+- verify_all: 186 s / 96 tests before; 188 s / 100 tests after (the gate grew by test_salvage and three stream tests).
+- Install: one run of `tools/kmm.py install` 211 s (one build, verify_all without the dry build: 128 s inside it).
+  Before: verify_all with its dry build 186 s + the real build 64–81 s, about 250–270 s (sum of parts, not one timed run).
+- Build outputs: identical to the baseline except step 5 (generated files untracked and built as stages) and step 6
+  (kmm_paths.lua, KMM_ROOT wrappers in Lua); step 8 changed only comments and _doc strings.
+- Open: test_ws_scope stays out of the gate (72 failures, Elite data) until T-003.

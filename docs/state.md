@@ -1,13 +1,13 @@
 ---
 topic: current state of the build (the only status file)
-updated: 2026-11-23 06:00
+updated: 2026-11-23 06:10
 rule: the part above the marker is generated (tools/state_md.py); edit only below it; rewrite, do not append
 ---
 # State
 
 <!-- generated: begin (tools/state_md.py writes this part: modules on/off, installed commit, last session signs) -->
-Installed 2026-11-23 01:03: commit d6999f6 (by time) (Package 1 (T-001): fix runtime modules at the cause and bring back the). mods.cfg 669. KMM_Native 2.7.0 (source).
-Snapshot before install: backup/releases/20261123_010329_pre_install.
+Installed 2026-11-23 06:06: commit 14984df (Tests: shared Lua harness tools/test/lua_harness.py; 67 copied boilerp). mods.cfg 669. KMM_Native 2.7.0 (source).
+Snapshot before install: backup/releases/20261123_060553_pre_install.
 Runtime modules (23 KMM_Gov names): all on (`rules/features.json` runtime_off). Build switches off: none.
 Last analysed session (report 2026-11-23 00:38): 2026-11-22 21:56:08 .. 2026-11-22 23:22:37 (before the last install). Verdict: критичного в логах нет. Lua errors: нет. Crash watch: чисто. Probe: ok=17 fail=0 absent=2 off=12.
 Signs seen (13, text as in the report):
@@ -30,8 +30,8 @@ Signs seen (13, text as in the report):
 | id | what | status |
 |---|---|---|
 | T-001 | package 1: modules fixed at the cause, ten back on | installed 23.11 01:03, signs pending |
-| T-002 | repo hygiene (line endings, one switch source, generated apart, dead code, entry point) | in progress (step 1 done: 670e2a0, 93cefba) |
-| T-003 | package 2: deleted modules back with fixes; the hunted world | ready, after T-002 |
+| T-002 | repo hygiene (line endings, one switch source, generated apart, dead code, entry point) | installed 23.11 06:06 (14984df); tooling only, no game sign needed |
+| T-003 | package 2: deleted modules back with fixes; the hunted world (includes the Elite fix for test_ws_scope) | ready, next |
 
 ## Signs to check in the next normal session
 | item | sign |
