@@ -384,6 +384,12 @@ def run(write=(), install=False):
             os.makedirs(out, exist_ok=True)
             open(os.path.join(out, f"{mod}.mod"), "wb").write(data)
     if ("all" in write or "conductor" in write) and not errors:
+        # T-002 шаг 5: KC.load_json читает wardrobe_tiers.json из папки мода; поток wardrobe пишет свежую таблицу в data/ —
+        # в мод идёт она (раньше в моде лежала копия 12.11)
+        _wt, _wd = os.path.join(ROOT, "data", "wardrobe_tiers.json"), os.path.join(ROOT, "build", "KMM_Conductor", "wardrobe_tiers.json")
+        if os.path.exists(_wt) and (not os.path.exists(_wd) or open(_wt, "rb").read() != open(_wd, "rb").read()):
+            shutil.copyfile(_wt, _wd)
+            print("wardrobe_tiers.json -> build/KMM_Conductor (из data/, поток wardrobe)")
         import subprocess as _sg
         for g in GEN_STAGES:
             r = _sg.run([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "tools", "conductor", g)], capture_output=True, text=True, encoding="utf-8")
