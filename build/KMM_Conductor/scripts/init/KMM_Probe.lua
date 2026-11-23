@@ -415,6 +415,20 @@ add("veterans_gate", function()
   return "ok", string.format("gates=%d own=%d open=%d", n, own, open)
 end, true, false)
 
+-- T-003 Herds (P2): KMM_Traces.prey reads the NPC snapshot and a handle (read only, no spawn): weak NPC squads near the player
+add("prey_scan", function()
+  if gov_off("herds") then return "off", "runtime_off (config)" end
+  local T = mod("KMM_Traces")
+  if not (T and T.prey) then return "absent", "KMM_Traces.prey missing" end
+  local c = first_pc()
+  if not c then return "absent", "no player character" end
+  local p = xyz(c)
+  local h, info = T.prey(p.x, p.z, 20000, 2, nil)
+  if not h then return "ok", "no weak NPC squad within 20000" end
+  return "ok", string.format("weak squad %s of %s: %d/%d standing at %d", tostring(info and info.pkey), tostring(info and info.fid),
+    info and info.standing or -1, info and info.n or -1, info and info.d or -1)
+end, true)
+
 -- журнал дирижёра за последние сутки игры
 add("journal", function()
   if gov_off("conductor") then return "off", "runtime_off (config)" end
@@ -457,7 +471,7 @@ end, true, false)
 -- (волна 1, 18.11: Fates, Herds, Veterans, Rumors, Town, Ore удалены — без проб, как снятый Predators)
 local MODS = { "KMM_Conductor", "KMM_Gov", "KMM_Traces", "KMM_Self", "KMM_Nemesis", "KMM_Outlaws", "KMM_Deeds",
                "KMM_RelicRace", "KMM_RecruitRace", "KMM_Siege", "KMM_Diplo", "KMM_Stock", "KMM_Tempo", "KMM_Elite", "KMM_Native",
-               "KMM_Veterans", "KMM_Fates" }
+               "KMM_Veterans", "KMM_Fates", "KMM_Herds" }
 local function off_flags(m)
   local out, seen = {}, {}
   local function put(s) if not seen[s] then seen[s] = true; out[#out + 1] = s end end

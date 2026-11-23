@@ -138,6 +138,36 @@ local function get_snap(ttl)
   return own_snapshot(ttl)
 end
 local function snap_ttl() return (P and P.snap_ttl) or 4 end   -- устаревание снимка для сканов следов, сек
+-- T-003 (P2: outside the walls is dangerous for everyone): the weakest loaded NPC squad near (x, z) for a hunter squad to go after.
+-- Weak = at most maxn members still standing, or half of the squad down. Players are not in the snapshot (the player squad is never
+-- prey here); squads of the factions in skip (the hunter's own) are left alone. -> handle of a standing member (or of any member),
+-- info {fid, pkey, n, standing, d}; nil when no weak squad is near. Used in the same frame as the snapshot (pointers stay valid).
+local function prey(x, z, r, maxn, skip)
+  local snap = get_snap(snap_ttl())
+  if not (snap and snap.by_pkey) then return nil end
+  local best, bi, r2 = nil, nil, (r or 8000) ^ 2
+  maxn = maxn or 2
+  for pk, recs in pairs(snap.by_pkey) do
+    local n, up, fid, cx, cz, hrec = 0, 0, nil, nil, nil, nil
+    for _, rc in ipairs(recs) do
+      if not rc.dead then
+        n = n + 1; fid = fid or rc.fid; cx, cz = cx or rc.x, cz or rc.z
+        if not rc.down then up = up + 1; hrec = hrec or rc end
+      end
+    end
+    if n > 0 and cx and not (skip and fid and skip[fid]) and (up <= maxn or up * 2 <= n) then
+      local d2 = (cx - x) ^ 2 + (cz - z) ^ 2
+      if d2 <= r2 and (not bi or d2 < bi.d2) then
+        bi = { fid = fid, pkey = pk, n = n, standing = up, d2 = d2, rec = hrec or recs[1] }
+      end
+    end
+  end
+  if not bi then return nil end
+  local okh, h = pcall(function() return bi.rec.ch:getHandle() end)
+  if not (okh and h) then return nil end
+  best = { fid = bi.fid, pkey = bi.pkey, n = bi.n, standing = bi.standing, d = math.floor(math.sqrt(bi.d2)) }
+  return h, best
+end
 -- S5 (2026-11-15): в игре снимок Gov живёт один кадр (метка getTimeStamp), и каждый вызов в новом кадре — полная перестройка (~5 вызовов API
 -- на NPC), которую Gov.run записывает позвавшему модулю. Сканы по снимку Traces/Self/Stock идут только в первом кадре общего «такта»
 -- floor(os.clock() / SNAP_BEAT): все три модуля зовут снимок в одном кадре и делят одну перестройку (было: каждый скан в своём кадре).
@@ -976,7 +1006,7 @@ local function do_job(job, px, pz, py, pc)
     local bx, bz = sx, sz
     if job.from_x then local lx, lz = pick_unseen(pcs, line_gen(pcs, job.from_x, job.from_z)); if lx then bx, bz = lx, lz end end
     local tt = job.to_fid and town_of(job.to_fid, job.to_x or px, job.to_z or pz) or nil
-    local h = (job.target == "player" and pc) and pc:getHandle() or nil
+    local h = (job.target == "player" and pc) and pc:getHandle() or job.target_handle or nil   -- T-003: заказчик может дать цель-NPC (T.prey)
     local pls = {}
     for _ = 1, math.max(1, math.min(job.n or 1, 3)) do
       local jx, jz = jit(bx, bz, 150, pcs)
@@ -2368,6 +2398,7 @@ KMM_Traces = {
   _native_step = function() NAT.t = -1e9; return NAT.g() end,
   _enqueue = function(job) enqueue(job) end,
   persistent = function(k) return NAT.has(k) end,   -- T-003: ключ платуна ещё в реестре постоянных (жив или не потерян)
+  prey = function(x, z, r, maxn, skip) if not init() then return nil end; return prey(x, z, r, maxn, skip) end,   -- T-003 P2: слабый NPC-отряд рядом
   -- EXT API: request{tag, fid, sid|shift, n<=3, size, from_x/from_z (сторона прихода), to_fid/to_x/to_z (цель-город), target="player", on_spawn(pls,x,z,keys)}
   --   persist=true: постоянный отряд на срок задачи (пул ext, отпуск через nat_persist_days); keep=true: постоянный до гибели (пул keep)
   -- спавн вне видимости рядом с игроком через общую очередь (лимиты Traces); дальний мир внешний модуль ведёт сам в C.state()
