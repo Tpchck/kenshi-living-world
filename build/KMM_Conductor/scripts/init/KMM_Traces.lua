@@ -629,12 +629,18 @@ end
 -- kept squads (keep_max: Fates heroes; no release by age, the slot frees when the squad dies or is lost).
 function NAT.pool_of(kind, keep) if keep then return "keep" end; if tostring(kind):sub(1, 4) == "ext:" then return "ext" end; return "own" end
 NAT.CAP = { own = { "persist_max", 4 }, ext = { "ext_persist_max", 12 }, keep = { "keep_max", 16 } }
+function NAT.used(pool)   -- записей пула в реестре, лимит пула
+  local used = 0
+  for _, x in ipairs(NAT.reg().L) do if (x.pool or "own") == pool then used = used + 1 end end
+  return used, NAT.cfg(NAT.CAP[pool][1], NAT.CAP[pool][2])
+end
+-- T-003 review S6: the engine reuses platoon keys "<Faction>_<N>" (Yabuta Outlaws_0 was two squads, 16 and 17.11): the entry keeps the
+-- squad template sid, NAT.find takes a platoon under that key only with the same template
+local function plat_tsid(pl) local ok, s = pcall(function() local tp = pl.squadTemplate; return tp and tp.stringID end); return ok and type(s) == "string" and s ~= "" and s or nil end
 function NAT.persist(pl, fid, kind, keep)   -- ключ платуна | nil, причина
   local R = NAT.reg()
   local pool = NAT.pool_of(kind, keep)
-  local used = 0
-  for _, x in ipairs(R.L) do if (x.pool or "own") == pool then used = used + 1 end end
-  local cap = NAT.cfg(NAT.CAP[pool][1], NAT.CAP[pool][2])
+  local used, cap = NAT.used(pool)
   if used >= cap then return nil, "cap " .. (pool == "own" and "" or (pool .. " ")) .. used end
   local k = plat_key(pl)
   if not (type(k) == "string" and k ~= "") then return nil, "no platoon key (could not find it again)" end
@@ -644,7 +650,7 @@ function NAT.persist(pl, fid, kind, keep)   -- ключ платуна | nil, п
     pcall(function() pl:setPersistentSquad(false) end)   -- полупостоянный не оставлять
     return nil, "isPersistentSquad " .. tostring(v)
   end
-  R.L[#R.L + 1] = { k = k, f = fid, kind = kind, d = NAT.day(), pool = pool ~= "own" and pool or nil, keep = keep and true or nil }
+  R.L[#R.L + 1] = { k = k, f = fid, kind = kind, d = NAT.day(), pool = pool ~= "own" and pool or nil, keep = keep and true or nil, t = plat_tsid(pl) }
   return k
 end
 -- pl: платун от spawn; pk: ключ NAT.PKG или sid пакета (nil — пакет шаблона); persist: просить постоянный отряд.
@@ -663,8 +669,9 @@ function NAT.apply0(pl, kind, fid, pk, persist, keep)
     if k then
       led, key = true, k; NAT.n.persist = NAT.n.persist + 1
       local pool = NAT.pool_of(kind, keep)
+      local used, cap = NAT.used(pool)
       parts[#parts + 1] = string.format("persistent ok key %s (%s%d/%d%s): engine keeps the squad off-screen", k, pool == "own" and "" or (pool .. " "),
-        #NAT.reg().L, NAT.cfg(NAT.CAP[pool][1], NAT.CAP[pool][2]), keep and ", kept until it dies" or "")
+        used, cap, keep and ", kept until it dies" or "")
     else NAT.n.persist_fail = NAT.n.persist_fail + 1; parts[#parts + 1] = "persistent FAIL " .. tostring(why) .. " - temporary squad as before" end
   end
   if led and not key then NAT.track(pl) end   -- временный под пакетом ядра: в счёт живых у игрока
@@ -689,10 +696,24 @@ function NAT.find(x)   -- платун, загружен?, фракция най
     if ok and lst then listed = true; pcall(function() n = #lst end) end
     for i = 1, math.min(n, cap) do
       local p = lst[i]
-      if p and plat_key(p) == x.k then return p, m == "getActivePlatoons", true end
+      if p and plat_key(p) == x.k then
+        local ts = x.t and plat_tsid(p)
+        if not (ts and ts ~= x.t) then return p, m == "getActivePlatoons", true end
+        if not x.reused then x.reused = true; dlog(string.format("native %s key %s reused by the engine for another squad (template %s, ours %s): not ours, counted as a miss", tostring(x.kind), x.k, ts, x.t)) end
+      end
     end
   end
   return nil, nil, listed
+end
+function NAT.unkeep(k)   -- T-003 review S2: keep -> ext (срок отсчитывается заново); true, если ключ был в реестре
+  if not k then return false end
+  for _, x in ipairs(NAT.reg().L) do
+    if x.k == k then
+      if x.keep then x.keep, x.pool, x.d = nil, "ext", NAT.day(); dlog(string.format("native unkeep %s key %s: owner gone, the squad ages out (ext pool)", tostring(x.kind), k)) end
+      return true
+    end
+  end
+  return false
 end
 function NAT.has(k)   -- ключ — постоянный отряд из реестра U1
   if not k then return false end
@@ -1007,6 +1028,14 @@ local function do_job(job, px, pz, py, pc)
     if job.from_x then local lx, lz = pick_unseen(pcs, line_gen(pcs, job.from_x, job.from_z)); if lx then bx, bz = lx, lz end end
     local tt = job.to_fid and town_of(job.to_fid, job.to_x or px, job.to_z or pz) or nil
     local h = (job.target == "player" and pc) and pc:getHandle() or job.target_handle or nil   -- T-003: заказчик может дать цель-NPC (T.prey)
+    if (job.persist or job.keep) and NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false then   -- review S3: пул мог заполниться, пока заявка ждала
+      local used, cap = NAT.used(job.keep and "keep" or "ext")
+      if used + math.max(1, math.min(job.n or 1, 3)) > cap then
+        stats.pool_full = (stats.pool_full or 0) + 1
+        dlog(string.format("ext %s dropped at spawn: persistent pool %s full (%d/%d), no temporary squad instead", tostring(job.tag), job.keep and "keep" or "ext", used, cap))
+        return false, "pool"
+      end
+    end
     local pls = {}
     for _ = 1, math.max(1, math.min(job.n or 1, 3)) do
       local jx, jz = jit(bx, bz, 150, pcs)
@@ -2398,11 +2427,21 @@ KMM_Traces = {
   _native_step = function() NAT.t = -1e9; return NAT.g() end,
   _enqueue = function(job) enqueue(job) end,
   persistent = function(k) return NAT.has(k) end,   -- T-003: ключ платуна ещё в реестре постоянных (жив или не потерян)
+  unkeep = function(k) local ok, r = pcall(NAT.unkeep, k); return ok and r end,   -- T-003 review S2: хозяин банды ушёл из мира
   prey = function(x, z, r, maxn, skip) if not init() then return nil end; return prey(x, z, r, maxn, skip) end,   -- T-003 P2: слабый NPC-отряд рядом
   -- EXT API: request{tag, fid, sid|shift, n<=3, size, from_x/from_z (сторона прихода), to_fid/to_x/to_z (цель-город), target="player", on_spawn(pls,x,z,keys)}
   --   persist=true: постоянный отряд на срок задачи (пул ext, отпуск через nat_persist_days); keep=true: постоянный до гибели (пул keep)
   -- спавн вне видимости рядом с игроком через общую очередь (лимиты Traces); дальний мир внешний модуль ведёт сам в C.state()
   request = function(job) if type(job) ~= "table" or not job.fid or not init() then return false end
+    if (job.persist or job.keep) and NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false then   -- T-003 review S3 (concept rule 2)
+      local pool = job.keep and "keep" or "ext"
+      local okn, used, cap = pcall(NAT.used, pool)
+      if okn and used + math.max(1, math.min(job.n or 1, 3)) > cap then
+        stats.pool_full = (stats.pool_full or 0) + 1
+        dlog(string.format("ext %s refused: persistent pool %s full (%d/%d), no temporary squad instead", tostring(job.tag), pool, used, cap))
+        return false
+      end
+    end
     if job.target == "player" and VH_TAGS[job.tag] and vanilla_hunt(job.fid) then   -- T-001 H: охоту уже ведёт ванильная кампания
       stats.vanilla_hunt = (stats.vanilla_hunt or 0) + 1; return false
     end

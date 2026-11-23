@@ -412,7 +412,11 @@ add("veterans_gate", function()
   if n == 0 then return "fail", "no gates" end
   if not (NV and NV.available) then return "absent", "KMM_Native ws hook not available, gates=" .. n end
   if own < n then return "fail", string.format("gates=%d own=%d (ws_set refuses the rest, e.g. %s)", n, own, tostring(first)) end
-  return "ok", string.format("gates=%d own=%d open=%d", n, own, open)
+  -- review S8: the gate works only if the engine asks the plugin about our states (hits) when it rolls a bar squad
+  local okst, stt = pcall(function() return NV.stats and NV.stats() end)
+  local hits = okst and type(stt) == "table" and tonumber(stt.hits) or -1
+  local unm = okst and type(stt) == "table" and tonumber(stt.unmapped_calls) or -1
+  return "ok", string.format("gates=%d own=%d open=%d hits=%d unmapped=%d", n, own, open, hits, unm)
 end, true, false)
 
 -- T-003 Herds (P2): KMM_Traces.prey reads the NPC snapshot and a handle (read only, no spawn): weak NPC squads near the player

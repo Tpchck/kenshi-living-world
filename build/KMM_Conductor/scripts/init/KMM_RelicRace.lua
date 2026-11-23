@@ -224,6 +224,11 @@ function M.visible_exp(c, R, day, e)
   if day - e.lastvis < P.vis_cd or math.random() > P.vis_chance then return end
   local x, z, ph = path_pos(e, day)
   if not tr.near(x, z, P.vis_r) then return end
+  if e.pk and tr.persistent then   -- T-003 review S5: the expedition squad is still in the world (persistent): no second one
+    local okp, v = pcall(tr.persistent, e.pk)
+    if okp and v == true then return end
+    e.pk = nil
+  end
   local shift
   for _, sh in ipairs({ 2, 1, 0 }) do if tr.tier_pick(e.fid, sh) then shift = sh; break end end
   if not shift then return end
@@ -231,7 +236,8 @@ function M.visible_exp(c, R, day, e)
   local tx, tz = e.sx, e.sz
   if ph == "back" then tx, tz = e.hx, e.hz end
   local fx, fz = (ph == "back") and e.sx or e.hx, (ph == "back") and e.sz or e.hz
-  local ok = tr.request({ tag = "relic_exp", fid = e.fid, shift = shift, n = 1, size = 4, from_x = fx, from_z = fz, to_fid = e.fid, to_x = tx, to_z = tz, target = "player", persist = true })   -- T-003 rule 2: persistent, template package
+  local ok = tr.request({ tag = "relic_exp", fid = e.fid, shift = shift, n = 1, size = 4, from_x = fx, from_z = fz, to_fid = e.fid, to_x = tx, to_z = tz, target = "player", persist = true,
+                          on_spawn = function(_, _, _, keys) e.pk = keys and keys[1] or nil end })   -- T-003 rule 2: persistent, template package
   if ok and not e.seen then
     e.seen = true; M.stats.seen = M.stats.seen + 1
     emit(c, R, { type = "relic_expedition_seen", a = e.fid, text = string.format("Отряд экспедиции %s за реликтом замечен на дороге (%s)", c.name(e.fid), ph == "out" and "к руинам" or "домой") })
@@ -252,6 +258,14 @@ function M.visible_champ(c, R, day, fid, ch)
     elseif ok then return end
     M.rt.champ[fid] = nil   -- ссылка протухла (отряд выгружен): можно выставить снова в пределах лимита
   end
+  if ch.pk and tr and tr.persistent then   -- T-003 review S5: the champion's squad is persistent and still in the world (unloaded or after a load,
+    local okp, v = pcall(tr.persistent, ch.pk)   -- the leader ref is gone, the relic is not): no reissue while the key is registered
+    if okp and v == true then return end
+    -- the squad left the registry (died out of sight, lost or released): the relic went with it; no second copy
+    log("relic champion " .. tostring(fid) .. ": squad key " .. tostring(ch.pk) .. " left the registry - champion ends, no reissue")
+    R.champ[fid] = nil; M.rt.champ[fid] = nil; R.fcd[fid] = day + P.faction_cd
+    return
+  end
   if not (tr and tr.request and tr.near and tr.tier_pick) then return end
   if ch.spawns >= P.champ_max_spawns or day - ch.last < P.champ_spawn_cd or math.random() > 0.6 then return end
   -- реликт выдаётся при первом выставлении; повтор (лидер выгружен без подтверждённой смерти, живым найти нельзя - ссылки нет) - не чаще
@@ -269,8 +283,9 @@ function M.visible_champ(c, R, day, fid, ch)
   local last0, sp0 = ch.last, ch.spawns
   ch.last = day; ch.spawns = ch.spawns + 1   -- считаем заявку, а не выдачу: очередь Traces асинхронна, дублей реликта не будет сверх лимита
   local okr, acc = pcall(tr.request, { tag = "relic_champ", fid = fid, shift = shift, n = 1, size = 3, from_x = hx, from_z = hz, to_fid = fid, to_x = hx, to_z = hz, target = "player", persist = true,
-    on_spawn = function(pls)
+    on_spawn = function(pls, _, _, keys)
       local pl = pls and pls[1]
+      ch.pk = keys and keys[1] or nil   -- review S5: saved with the champion record
       local leader = pl and select(2, pcall(function() return pl:getSquadLeader() end))
       if not (leader and type(leader) ~= "string") then ch.fails = ch.fails + 1; return end
       if M.give(leader, rel) then

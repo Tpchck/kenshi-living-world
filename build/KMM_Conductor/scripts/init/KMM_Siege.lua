@@ -391,10 +391,29 @@ local function visible(s, day)
   if s.nat == "fired" or s.nat == "bound" then return end   -- на поле силы родной кампании: своих отрядов не ставим
   local ax, az = c.fpos(s.a)
   local storm = day >= s.day_end
-  T.request({ tag = storm and "siege_storm" or "siege_besiegers", fid = s.a, shift = 0, n = storm and CF.storm_squads or CF.atk_squads, size = CF.squad_size,
-              from_x = ax, from_z = az, to_fid = s.b, to_x = t.x, to_z = t.z, persist = true })   -- T-003 rule 2: persistent, vanilla package travel
-  T.request({ tag = "siege_defenders", fid = s.b, shift = 0, n = CF.def_squads, size = CF.squad_size,
-              from_x = t.x, from_z = t.z, to_fid = s.b, to_x = t.x, to_z = t.z, persist = true })
+  -- T-003 review S4: the squads of earlier days are still in the world (persistent): order only the missing ones
+  s.keys = type(s.keys) == "table" and s.keys or {}
+  local function alive(side)
+    local keep = {}
+    for _, k in ipairs(type(s.keys[side]) == "table" and s.keys[side] or {}) do
+      local okp, v = pcall(T.persistent or function() return false end, k)
+      if okp and v == true then keep[#keep + 1] = k end
+    end
+    s.keys[side] = keep
+    return #keep
+  end
+  local function got(side) return function(_, _, _, keys) for _, k in ipairs(keys or {}) do if k then table.insert(s.keys[side], k) end end end end
+  local na = (storm and CF.storm_squads or CF.atk_squads) - alive("a")
+  local nd = CF.def_squads - alive("d")
+  if na > 0 then
+    T.request({ tag = storm and "siege_storm" or "siege_besiegers", fid = s.a, shift = 0, n = na, size = CF.squad_size,
+                from_x = ax, from_z = az, to_fid = s.b, to_x = t.x, to_z = t.z, persist = true, on_spawn = got("a") })   -- T-003 rule 2: persistent, vanilla package travel
+  end
+  if nd > 0 then
+    T.request({ tag = "siege_defenders", fid = s.b, shift = 0, n = nd, size = CF.squad_size,
+                from_x = t.x, from_z = t.z, to_fid = s.b, to_x = t.x, to_z = t.z, persist = true, on_spawn = got("d") })
+  end
+  if na <= 0 or nd <= 0 then log(string.format("squads in the world %s: besiegers %d, defenders %d (ordered %d/%d)", s.town, #s.keys.a, #s.keys.d, math.max(na, 0), math.max(nd, 0))) end
 end
 
 local function day_step(s, day, x)

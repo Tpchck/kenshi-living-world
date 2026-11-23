@@ -245,6 +245,27 @@ NT._native_step()
 check(#R.L == 0 and dbg():find("native orphan dropped refugees key ghost2", 1, true), "списки фракции недоступны: сирота до orph_days")
 NT._native_step(); check(true, "пустой реестр: шаг без ошибки")
 
+-- 9b) T-003 review S6: the engine reused our key for another squad (other template): not ours -> misses -> slot freed, the squad untouched
+local px = rich("reused1"); px.persist = true; px.loaded = true; px.squadTemplate = { stringID = "TPL_OTHER" }
+R.L[1] = { k = "reused1", f = F, kind = "ext:fate", d = S.last_day, keep = true, pool = "keep", t = "TPL_OURS" }
+for _ = 1, 4 do NT._native_step() end
+check(#R.L == 0 and px.persist == true and dbg():find("key reused1 reused by the engine", 1, true) and dbg():find("native lost ext:fate key reused1", 1, true),
+      "S6: reused key is a miss, the vanilla squad keeps its persistence")
+local py = rich("same1"); py.persist = true; py.loaded = true; py.squadTemplate = { stringID = "TPL_OURS" }
+R.L[1] = { k = "same1", f = F, kind = "ext:fate", d = S.last_day, keep = true, pool = "keep", t = "TPL_OURS" }
+NT._native_step()
+check(#R.L == 1 and R.L[1].k == "same1", "S6: same key and template: still ours")
+check(NT.unkeep("same1") == true and R.L[1].keep == nil and R.L[1].pool == "ext", "S2: unkeep moves the squad to the ext pool")
+R.L[1] = nil
+-- 9c) review S3: a persistent request is refused while its pool is full (no temporary squad at the player)
+TP.nat_ext_persist_max = 0
+local s9 = (NT.stats().by_tag or {}).siege_defenders or 0
+check(NT.request({ tag = "siege_defenders", fid = F, shift = 0, n = 1, size = 2, to_fid = F, to_x = TX, to_z = TZ, persist = true }) == false
+      and dbg():find("ext siege_defenders refused: persistent pool ext full", 1, true), "S3: full ext pool -> request refused")
+pump(3)
+check(((NT.stats().by_tag or {}).siege_defenders or 0) == s9, "S3: nothing spawned")
+TP.nat_ext_persist_max = nil
+
 -- 10) смена мира: реестр — в новом состоянии, старые ключи не тянутся
 C.reset()
 local _, L10 = nat()

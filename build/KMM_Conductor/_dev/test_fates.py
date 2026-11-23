@@ -25,6 +25,7 @@ local C = KMM_Conductor
 C.reset()
 local TP = C.cfg().params.traces
 TP.first_hour_traces = 0; TP.max_per_day = 1000; TP.max_queue = 1000; TP.arrive_enabled = false
+TP.ext_per_day = 1000; TP.ext_per_tag = 1000; TP.wx_ext_reject = 0   -- the shared ext budget and the weather are not what this test checks
 TP.bounty = { enabled = false }
 TP.nat_step_seconds = 1e9   -- the stub factions do not list our platoons: no registry walk (the band would look lost)
 local pf = C.cfg().player_faction
@@ -88,7 +89,7 @@ check(txt and txt.text and #txt.text > 10 and txt.leader_name, "event has text +
 -- 3) материализация: игрок у героя, остальные герои далеко
 local hs = F.heroes()
 local hero
-for _, h in ipairs(hs) do if h.st == "a" then hero = h; break end end
+for _, h in ipairs(hs) do if h.st == "a" and not h.pk then hero = h; break end end
 for _, h in ipairs(hs) do if h ~= hero then h.x = (h.x or 0) + 9e6 end end
 hero.sp = -1000
 F._M.live = {}; F._M.pend = nil
@@ -116,9 +117,9 @@ check(F.state().H["h" .. hero.i] and hero.st == "a", "T-003: the model does not 
 -- 4) the engine lost the band out of sight -> the hero falls
 local _, REG = T.native()
 for i = #REG, 1, -1 do if REG[i].k == hero.pk then table.remove(REG, i) end end
-local ev1 = evcount("fate_death")
+local ev1 = F.stats().deaths   -- the chronicle is a ring (MAX_EVENTS): count deaths, not lines
 for i = 1, 3 do CLOCK = CLOCK + 80; FIRE("GameWorld::charsUpdate", {}) end
-check(not F.state().H["h" .. hero.i] and evcount("fate_death") == ev1 + 1, "T-003: band gone from the registry -> hero fell")
+check(not F.state().H["h" .. hero.i] and F.stats().deaths == ev1 + 1, "T-003: band gone from the registry -> hero fell")
 -- 5) гибель лидера рядом с игроком (второй герой)
 for _, h in ipairs(F.heroes()) do if h.st == "a" and not h.pk then hero = h; break end end
 hero.x, hero.z, hero.sp = pc.x or 0, pc.z or 0, -1000
@@ -136,6 +137,11 @@ made.leader.dead = true
 for i = 1, 5 do CLOCK = CLOCK + 80; FIRE("GameWorld::charsUpdate", {}) end
 check(F.stats().slain == nd + 1, "slain recorded")
 check(evcount("fate_death") >= ev0 and not F.state().H["h" .. hero.i], "hero removed from fates after leader death")
+do   -- review S2: the band outlives its hero -> it leaves the keep pool and ages out with the module squads (ext)
+  local _, REG2 = T.native(); local e
+  for _, x in ipairs(REG2) do if made.pl and x.k == made.pl.key then e = x end end
+  check(e ~= nil and e.keep == nil and e.pool == "ext", "S2: dead hero's band is unkept: " .. tostring(e and e.pool) .. "/" .. tostring(e and e.keep))
+end
 check(nh() >= 20, "hero replaced: " .. nh())
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 ''', "test")

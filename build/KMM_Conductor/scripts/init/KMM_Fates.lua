@@ -167,7 +167,7 @@ end
 function M.faction_pick(C, W, role, not_fid)
   local best, tot = {}, 0
   for _, fid in ipairs(W.cand) do
-    if fid ~= not_fid then
+    if fid ~= not_fid and M.tier_sid(W, fid, 1) then   -- a hero of a faction without a squad template could never be met
       local nm = string.lower(tostring(C.name(fid) or ""))
       local w = 1
       local owns = W.own[fid] ~= nil
@@ -452,7 +452,14 @@ function M.on_meet(C, cfg, h, lv)   -- отряд героя у игрока: р
 end
 
 -- шаг судьбы -------------------------------------------------------------------------------------------------------------
-function M.remove(F, h) F.H["h" .. h.i] = nil; M.live["h" .. h.i] = nil end
+function M.remove(F, h)
+  F.H["h" .. h.i] = nil; M.live["h" .. h.i] = nil
+  if h.pk then   -- T-003 review S2: the band outlives its hero -> it leaves the keep pool and ages out (ext pool), the slot is not lost
+    local T = rawget(_G, "KMM_Traces")
+    if T and T.unkeep then local ok, r = pcall(T.unkeep, h.pk); M.log(string.format("band of %s: key %s %s", h.n, tostring(h.pk), (ok and r) and "back to the engine (ages out)" or "not in the registry")) end
+    h.pk = nil
+  end
+end
 function M.die(C, F, W, h, day, how)
   local fn = C.name(h.f)
   local bt = (h.b and h.b > 0) and string.format(" The %d-cat bounty is closed.", h.b) or ""
@@ -579,12 +586,12 @@ function M.vis(C, F, W, cfg, T)
   local nl = 0; for _ in pairs(M.live) do nl = nl + 1 end
   if nl >= cfg.max_live then return end
   local hrs = M.hours(C)
+  if M.nkept(T, F) >= (cfg.max_kept or 12) then return end   -- review N3: once per tick
   for _, h in ipairs(M.hero_list(F)) do
-    if h.st == "a" and h.x and h.z and (hrs - (h.sp or -1000)) >= cfg.cd_h and not M.live["h" .. h.i] and not M.kept(T, h)
-       and M.nkept(T, F) < (cfg.max_kept or 12) and M.near(T, h.x, h.z, cfg.vis_r) then
+    local sid = h.st == "a" and h.x and h.z and M.tier_sid(W, h.f, h.t)   -- no squad template in the game: the hero is never met, the next one is
+    if sid and (hrs - (h.sp or -1000)) >= cfg.cd_h and not M.live["h" .. h.i] and not M.kept(T, h) and M.near(T, h.x, h.z, cfg.vis_r) then
       if math.random() < cfg.spawn_p then
-        local sid = M.tier_sid(W, h.f, h.t)
-        if sid then
+        do
           local t = h.s and W.by[h.s]
           local id = "h" .. h.i
           local hostile = M.hostile(C, cfg, h)
@@ -592,12 +599,12 @@ function M.vis(C, F, W, cfg, T)
           h.sp = hrs
           local job = { tag = "fate", fid = h.f, sid = sid, n = 1, size = 3 + h.t, from_x = h.x, from_z = h.z, to_fid = h.f,
                         to_x = t and t.x or h.x, to_z = t and t.z or h.z,
-                        target = hostile and "player" or nil, keep = true, pkg = (not hostile) and PKG[h.r] or nil,
+                        target = hostile and "player" or nil, keep = not hostile, persist = hostile, pkg = (not hostile) and PKG[h.r] or nil,
                         on_spawn = function(pls, _, _, keys)
                           if M.live_S ~= S0 then return end   -- заявка из прошлого мира/сейва
                           M.pend = nil
                           local pl = pls and pls[1]
-                          h.pk = keys and keys[1] or nil   -- T-003: ключ постоянного отряда героя (nil — ядро не взяло)
+                          if not hostile then h.pk = keys and keys[1] or nil end   -- T-003: ключ постоянного отряда героя (nil — ядро не взяло); враждебная банда стареет в ext-пуле
                           if pl then
                             local lv = { pl = pl, t = os.clock(), hostile = hostile }
                             M.live[id] = lv
@@ -606,7 +613,8 @@ function M.vis(C, F, W, cfg, T)
                             if not okm then M.log("meet link error: " .. tostring(em)) end
                             M.stats.spawn = M.stats.spawn + 1
                             M.log(string.format("squad of %s (%s T%d) spawned near player, %s", h.n, h.r, h.t,
-                              h.pk and ("persistent key " .. tostring(h.pk) .. " (kept until it dies)") or "NOT persistent (Traces refused)"))
+                              h.pk and ("persistent key " .. tostring(h.pk) .. " (kept until it dies)")
+                                or (hostile and keys and keys[1]) and ("hostile, persistent key " .. tostring(keys[1]) .. " (ages out)") or "NOT persistent (Traces refused)"))
                           end
                         end }
           local okq, acc = pcall(T.request, job)
@@ -630,8 +638,12 @@ function M.nkept(T, F)
 end
 function M.lost(C, F, W, T)   -- постоянный отряд героя ядро потеряло (погиб вне видимости / исчез из списков фракции): судьба героя
   if not (T and T.persistent) then return end
-  for id, h in pairs(F.H) do
-    if h.pk and not M.live[id] then
+  local ids = {}
+  for id, h in pairs(F.H) do if h.pk and not M.live[id] then ids[#ids + 1] = id end end   -- review S1: M.die adds a hero; walk a copy
+  table.sort(ids)
+  for _, id in ipairs(ids) do
+    local h = F.H[id]
+    if h and h.pk then
       local ok, v = pcall(T.persistent, h.pk)
       if ok and v == false then
         M.log(string.format("band of %s gone: key %s left the persistent registry (dead or lost out of sight)", h.n, tostring(h.pk)))

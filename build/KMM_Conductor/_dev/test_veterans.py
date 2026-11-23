@@ -1,6 +1,6 @@
 """Offline test KMM_Veterans (T-003): a battle event settles veterans in the town pool (capped, aged out); the module
 opens the town's own veterans state through KMM_Native.ws_set while the pool is not empty and closes it when the pool
-empties; towns without a gate (no bar) take nobody; nothing spawns from Lua.
+empties; towns without a gate (no bar) take nobody; nothing spawns from Lua; every gate of traces.json is a town_info town.
 python -I -X utf8 build/KMM_Conductor/_dev/test_veterans.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -66,5 +66,15 @@ RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 '''.replace("TMPDIR", TMP), "test")
 L.lua_getfield(st, -10002, b"RESULT")
 r = (L.lua_tolstring(st, -1, None) or b"no RESULT").decode()
+# review S7: a gate only for a town of the conductor's town_info (others never get a battle event, the gate would never open)
+import json  # noqa: E402
+_tj = _kp_os.path.join(KMM_ROOT, "build", "KMM_Conductor", "traces.json")
+if _kp_os.path.exists(_tj):
+    _kp_sys.path.append(_kp_os.path.join(KMM_ROOT, "tools", "build"))
+    _ti = __import__("conductor_data").load().get("town_info", {})
+    _gates = json.load(open(_tj, encoding="utf-8")).get("veteran_ws", {})
+    _bad = sorted(k for k in _gates if k not in _ti)
+    if not _gates or _bad:
+        r = f"FAIL: veteran gates outside town_info: {_bad[:5]} (gates {len(_gates)})" if r.startswith("OK") else r
 print(r)
 sys.exit(0 if r.startswith("OK") else 1)
