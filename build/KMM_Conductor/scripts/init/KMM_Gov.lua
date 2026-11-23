@@ -349,7 +349,7 @@ function G.mark(what)
   if nat and nat.beat then pcall(nat.beat) end
 end
 
-local function prep(name) local f = clock_fn(); return pre(name), f(), SN.acc, f end
+local function prep(name) local f = clock_fn(); SN.clk = f; return pre(name), f(), SN.acc, f end   -- SN.clk: снимок меряется тем же таймером
 local function fin(name, t0, a0, f)
   local now = os.clock()
   local full = (f or os.clock)() - t0
@@ -611,7 +611,7 @@ function G.snapshot(ttl)
     local C = G.cfg.snap
     if not C or C.enabled == false then return nil end
     local now = os.clock()
-    t0 = now
+    t0 = (SN.clk or os.clock)()   -- ревью 23.11: SN.acc вычитается из замера модуля (fin) — тем же таймером
     SN.calls = SN.calls + 1
     if now < SN.pause_until then SN.skipped = SN.skipped + 1; return nil end
     local cur = SN.cur
@@ -686,7 +686,7 @@ function G.snapshot(ttl)
     local v = view(snap, stamp, now); SN.view = v; SN.vstamp = stamp
     return v
   end)
-  pcall(function() if t0 then local d = os.clock() - t0; if d > 0 then SN.acc = SN.acc + d end end end)
+  pcall(function() if t0 then local d = (SN.clk or os.clock)() - t0; if d > 0 then SN.acc = SN.acc + d end end end)
   if ok then return res end
   return nil
 end

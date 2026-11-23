@@ -683,7 +683,7 @@ function KC.PST.on_load(_, gameData)
       if not v then how = "none (" .. diag .. ")"; KC.PST.deser_err = derr end
     end
   end
-  if v and v.version == KC.VERSION then KC.S = v; KC.ensure_slots(KC.S); KC.log(string.format("world state loaded via %s: %d events, %d treaties", how, #KC.S.events, KC.count(KC.S.treaties)))
+  if v and v.version == KC.VERSION then KC.S = v; KC.ensure_slots(KC.S); pcall(function() KC.log(string.format("world state loaded via %s: %d events, %d treaties", how, #KC.S.events, KC.count(KC.S.treaties))) end)
   else KC.S = KC.fresh_state(); KC.PST.want_last = true; KC.log("no v1 state in this save — new world state; " .. tostring(how)) end
   local nm, cg = KC.PST.sm_names()
   KC.guard_log(string.format("loaded via %s tag=%s name=%s currentGame=%s%s", tostring(how), tostring(I and I.tok or "-"), nm, cg,

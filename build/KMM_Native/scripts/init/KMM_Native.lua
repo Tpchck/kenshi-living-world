@@ -19,10 +19,15 @@
 --   KMM_Native.memory_lt(npc, who, tag)   -> true | false | nil, reason
 -- Overrides live in memory only (not in the save): the caller re-applies them after loading.
 local M = {}
-local state = { tried = false, mod = nil, dead = false }
+local state = { tried = false, mod = nil, dead = false, t_try = nil }
 
+-- 23.11 (T-001 review): the module is cached only once found. KMM_Gov asks for the clock from the first tick, before the plugin may have
+-- registered its module; a miss is retried every 5 s instead of being latched as "no plugin" for the whole session (ws, ko, memory).
 local function try_load()
-  if state.tried then return state.mod end
+  if state.mod then return state.mod end
+  local now = os.clock()
+  if state.t_try and now - state.t_try < 5 and now >= state.t_try then return nil end
+  state.t_try = now
   state.tried = true
   local ok, mod = pcall(require, "kmm_native")
   if ok and type(mod) == "table" then
@@ -159,7 +164,14 @@ function M.ko_hold(med, seconds)
   return r == true, why
 end
 function M.ko_release(med)
-  if med == nil then return call2("ko_release") == true end
+  if med == nil then   -- release all: the native call must get no arguments at all (call2 passes three nils -> getTop 3 -> not "all")
+    if state.dead then return false end
+    local mod = try_load()
+    if not (mod and type(mod.ko_release) == "function") then return false end
+    local ok, r = pcall(mod.ko_release)
+    if not ok then state.dead = true; return false end
+    return r == true
+  end
   return call2("ko_release", med) == true
 end
 function M.ko_stats()

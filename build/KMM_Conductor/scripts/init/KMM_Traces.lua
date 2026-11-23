@@ -288,7 +288,9 @@ local stats = { spawned = 0, by_kind = {} }
 -- T-001 H (одна петля — один исполнитель, ARCH 22.11): охота на игрока, которую уже ведёт ванильная кампания этой фракции (synergy:
 -- месть за босса, «… manhunt», лестница; движок — FactionWarMgr.activeCampaigns с enemy = фракция игрока), второй копией не спавнится.
 -- Только чтение движка; кэш на фракцию 30 с; ошибка чтения -> «кампании нет» (поведение прежнее). Счётчик stats.vanilla_hunt.
-local VH = {}
+-- Подавляются только охоты на игрока (ревью 23.11: экспедиции и чемпионы RelicRace тоже ходят с target="player"): список тегов VH_TAGS
+-- (соперник Nemesis через Outlaws) и проход охотников за наградой (BNT.step).
+local VH, VH_TAGS = {}, { nemesis = true }
 local function vanilla_hunt(fid)
   if not fid then return false end
   local now = os.clock()
@@ -2353,7 +2355,7 @@ KMM_Traces = {
   -- EXT API: request{tag, fid, sid|shift, n<=3, size, from_x/from_z (сторона прихода), to_fid/to_x/to_z (цель-город), target="player", on_spawn(pls,x,z)}
   -- спавн вне видимости рядом с игроком через общую очередь (лимиты Traces); дальний мир внешний модуль ведёт сам в C.state()
   request = function(job) if type(job) ~= "table" or not job.fid or not init() then return false end
-    if job.target == "player" and job.tag ~= "ally_dispatch" and vanilla_hunt(job.fid) then   -- T-001 H: охоту уже ведёт ванильная кампания
+    if job.target == "player" and VH_TAGS[job.tag] and vanilla_hunt(job.fid) then   -- T-001 H: охоту уже ведёт ванильная кампания
       stats.vanilla_hunt = (stats.vanilla_hunt or 0) + 1; return false
     end
     -- EXT-бюджет (2026-11-13, replay: 28 из 45 спавнов за 8 дн были ext): ≤ ext_per_day в игровой день на все модули, ≤ ext_per_tag на тег

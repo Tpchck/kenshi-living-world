@@ -1,6 +1,6 @@
 ---
 id: T-001
-status: committed 2026-11-23, waiting for architect review; not installed
+status: installed 2026-11-23 01:03 (d6999f6 + review fixes); acceptance signs pending
 decision: docs/decisions/0001-fix-modules-do-not-disable.md
 install: only after architect review of the commit
 ---

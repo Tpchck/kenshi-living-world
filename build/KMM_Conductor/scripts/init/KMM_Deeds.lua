@@ -363,7 +363,11 @@ end
 -- T-001 H (23.11): колбэки ядра регистрируются при загрузке файла (низ файла), а не из первого тика: под runtime_off тик не
 -- идёт, и шина дел молчала; первый тик остаётся запасным путём. Пока модуль выключен (KMM_Gov.off("deeds")) или идёт загрузка
 -- (busy), обработчики сразу возвращаются — окно не копится.
-local function quiet() local GVb = rawget(_G, "KMM_Gov"); return GVb and ((GVb.busy and GVb.busy()) or (GVb.off and GVb.off("deeds"))) end
+local function quiet()   -- нет KMM_Gov (заслонки загрузки и выключателя не видно) — молчим
+  local GVb = rawget(_G, "KMM_Gov")
+  if type(GVb) ~= "table" then return true end
+  return (GVb.busy and GVb.busy()) or (GVb.off and GVb.off("deeds")) or false
+end
 function D.hooks()
   if D.hooked or not (Events and Events.on) then return end
   D.hooked = true

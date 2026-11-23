@@ -1,9 +1,10 @@
-# STATUS (2026-11-23). Читать первым; переписывается целиком.
+# STATUS (2026-11-23, 01:05). Читать первым; переписывается целиком.
 
-Установлено 22.11 в 23:52: старт Castaway в Flats Lagoon (f54d97b); 21.11: мир старта, kmod REMOVED, модули, силовая броня;
-mods.cfg 669. Kenshi 1.0.65 Steam, RE_Kenshi 0.3.5, KenshiLua, KMM_Native 2.6.0 (в игре). Курс: docs/core/ARCH.md, 0001.
+Установлено 23.11 в 01:03: T-001 пакет 1 (d6999f6 + правки ревью); 22.11: старт Castaway в Flats Lagoon (f54d97b); 21.11: мир
+старта, kmod REMOVED, модули, силовая броня. mods.cfg 669. Kenshi 1.0.65 Steam, RE_Kenshi 0.3.5, KenshiLua, KMM_Native 2.7.0.
+Курс: docs/core/ARCH.md, docs/decisions/0001. Снимок до установки: backup/releases/20261123_010329_pre_install.
 
-## T-001 пакет 1 (docs/tasks/T-001): в сборке, НЕ установлено — ждёт ревью архитектора
+## T-001 пакет 1 (docs/tasks/T-001): установлено, признаков ещё нет
 Модули чинятся по причине, runtime_off = [] (Conductor, Deeds, Nemesis, Outlaws, RecruitRace, Elite, Traces, Siege,
 RelicRace, Stock снова работают). Сейв совместим: KC.VERSION не поднят, слоты S.ext читаются как есть.
 | пункт | что сделано | выключатель | признак в логе |
@@ -15,8 +16,9 @@ RelicRace, Stock снова работают). Сейв совместим: KC.V
 | E бегство | порог — run away ratio фракции (flee.json из потока behavior: 149 фракций), Lua 0.5 — где данных нет; ярус fanatic не бежит | conductor self.flee_loss_share | «flee: … by data 0.40» / «by rule 0.50» |
 | F отчёты | health.py берёт троттлинг из logs/debug.log; Probe nemesis_worth/squad_template уважают runtime_off; хроника за сессию | — | session_report |
 | G сейв | save/load дирижёра открыты всегда; признаки в debug.log; метка <имя>.kmmtok | — | «state saved N parts tag=… name=… currentGame=…», «loaded via index (N parts)», «name check … match» |
-| H возврат | Deeds: колбэки при загрузке; RelicRace/Stock/Probe: ящик = isAContainer или StorageBuilding (не станок); Stock: проход по зданиям (3 здания, 12 операций раз в 6 с) идёт по кадрам, одно здание за квант; Traces: охоту на игрока не спавнит, если фракция уже идёт ванильной кампанией | features.json runtime_off | probe ruin_containers storage>0; relicrace «free containers N>0»; stock.log «slow quantum» редко |
+| H возврат | Deeds: колбэки при загрузке (без KMM_Gov молчат); RelicRace/Stock/Probe: ящик = isAContainer или StorageBuilding (не станок); Stock: проход по зданиям (3 здания, 12 операций раз в 6 с) идёт по кадрам, одно здание за квант; Traces: охоту на игрока (тег nemesis, охотники за наградой) не спавнит, если фракция уже идёт на игрока ванильной кампанией; экспедиции и чемпионы RelicRace не затронуты | features.json runtime_off | probe ruin_containers storage>0; relicrace «free containers N>0»; stock.log «slow quantum» редко |
 | I | маркеры вернувшихся модулей и признаков T-001 в session_report | — | раздел маркеров |
+| ревью | KMM_Native: модуль плагина ищется повторно раз в 5 с, а не латчится пустым на сессию; release-all снимает все удержания нокаута; снимок Gov меряется тем же таймером | — | «KO release … why=world»; нет «no module» при живом плагине |
 
 Не подтверждено офлайн (смотреть в первой сессии после установки):
 - G: отстаёт ли SaveManager.name при сохранении (17.11 quicksave как «Horus 2»). Колбэка SaveManager::save в KenshiLua нет;
@@ -48,5 +50,5 @@ RelicRace, Stock снова работают). Сейв совместим: KC.V
 | Сборка, плагин, атмосфера, Formations, заслонка загрузки, KMM_Vram, Р-мост | подтверждено |
 | RW и CATO; сессия 18:05-18:59 без вылетов | подтверждено |
 | Castaway Flats Lagoon, силовая броня, kmod REMOVED | установлено, признаков ещё нет |
-| T-001 пакет 1 | в сборке, ждёт ревью |
+| T-001 пакет 1 | установлено 23.11 01:03, признаков ещё нет |
 Открыто: NORMAL.dds «Unsupported FourCC» — workshop 2810262017. FallDamage ~19 тыс. строк в RE_Kenshi_log. Пакет 2 — по ARCH.
