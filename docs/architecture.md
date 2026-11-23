@@ -1,0 +1,68 @@
+---
+topic: build map, call classes, owners of each loop, risks
+replaces: docs/core/ARCH.md (last version in git 5f40079)
+last_verified: 2026-11-23
+---
+# Architecture
+
+## Flow
+Data (FCS records in ~15 KMM_* mods over 669 mods) give the engine its world → the engine runs it (squads, campaigns,
+shops, relations, bounties) → the Lua runtime (~28k lines) and KMM_Native read engine state and pull vanilla levers.
+A module decides with its own logic; the engine executes (docs/decisions/0001, docs/concept.md rules 1–5).
+
+## Call classes (used in reviews)
+- R0 read: engine state only.
+- LV vanilla lever: relations (delta), AI package, campaign, bounty, world state, speed, run away.
+- OBJ object change: items between inventories, squad spawn, faction or name change. A new OBJ call needs a review and a probe.
+- OWN own numbers the engine does not have (Conductor model). Allowed as a decision input; its result must go through LV or OBJ.
+
+## Layers
+| layer | where | owner doc |
+|---|---|---|
+| mod chain and merge | tools/build (kmm_build, merge_mods, mods_cfg), rules/load_order.json, rules/excluded_mods.json | docs/modules/data/stream-core.md |
+| data streams | tools/streams/*.py + rules/streams/*.json, rules/living.json, rules/synergy.json | docs/modules/data/ |
+| runtime modules | build/KMM_*/scripts/init/*.lua, switches in rules/features.json `runtime_off` | docs/modules/runtime/ |
+| native plugin | tools/cpp/kmm_native → build/KMM_Native/KMM_Native.dll | docs/modules/runtime/native.md, docs/engine/lua-and-native.md |
+| checks | tools/verify_all.py (tests, lua_lint, guards), tools/session_report.py, KMM_Probe | docs/modules/runtime/probe.md |
+Index of every module and stream with pillar and status: docs/modules/README.md.
+
+## One loop, one owner
+The module decides; the data rows execute; no second copy of the same squad or event.
+| loop | decides (runtime) | executes (data / engine) | open work |
+|---|---|---|---|
+| rival and revenge on the player | Nemesis, Outlaws | synergy revenge + ladder campaigns, vanilla bounties, posters | Traces skips a hunt when a vanilla campaign already runs (T-001 H) |
+| wanted men | Outlaws | synergy posters, `unfairAddToBounty`, HUNT_BOUNTIES hunters | — |
+| elite squads | Elite (faction wealth → ws lock) | FACTION special squads, ws "player enemy" in the elite stream | two gates for one squad: merge into one (T-003) |
+| town trade | Stock, Town (porters) | shoppingecon, FixShoppingWages, vanilla restock | Town back in T-003 |
+| squads in the world | Traces, Siege, RelicRace, Herds, Fates, Veterans | biome homeless spawns, Faction Caravans, campaigns | persistent squads only (concept rule 2): Siege and RelicRace spawn through Traces — check (T-003) |
+| bars and survivors | Veterans (who enters, from real events) | living survivors rows, 75 bar squad rows | T-003 |
+| world reaction in words | Rumors (which event) | synergy reactions, BAR_TALK / I_SEE dialogue with world states | T-003 |
+| flee and shelter | Self (when, where to) | faction run away ratios (flee.json from the behavior stream), RETREAT_AND_REFRESH | T-003 part 2 |
+
+## Risks, by priority
+1. Conductor state from the save is unconfirmed in game (open since T-001 G): every module with S.ext state depends on it.
+2. Crashes: of five on 17.11 one was proven runtime (Town addItem with destroy, fixed 80958e1). Ticks during save import
+   are closed by the KMM_Gov load gate. Data caused two (template copies, empty shops): their invariants live in verify_all.
+3. The main loop (growth through rivals) is unconfirmed in game: its modules were off 19.11–23.11.
+4. VRAM: GTX 1650 4 GB; KMM_Vram (96 reduced textures, level 2 on) answered the 18.11 crash; sign — no nvlddmkm 153.
+
+## Deepening vanilla: levers by mechanic (catalogue; each row needs its own switch and sign)
+| mechanic | felt result | lever |
+|---|---|---|
+| combat growth | a strong rival is the way to grow | CONSTANTS SKILL_DIFFERENCE_XP_RATIO_MULT_BONUS, XP_HIT_*; hunts by DC_SQUAD_SIZE / PLAYER_TECH_LEVEL |
+| recognition | a beaten enemy knows you | DC_HAS_TAG LT_DEFEATED_MY_SQUAD_ONCE / LT_SQUAD_LOST_TO_ME_ONCE, DC_MET_TARGET_BEFORE, DC_I_HATE_THIS_GUY |
+| revenge without a base | hunts start by dialogue | trigger campaign from a monologue (pattern: vanilla "Noble interrupted by player"); chance per day works only for territorial campaigns |
+| medicine | passers-by heal the wounded | FACTION heals strangers, FIRST_AID between factions, doctors in bars |
+| hunger | a hungry town shows it | ws "town starving" → override town; DC_STARVING lines |
+| law | each culture has its own bans | ITEMS_CULTURE illegal/forbidden, fences in bars, HUNT_BOUNTIES by region |
+| slavery | markets fill with the world's prisoners | Anti-Slaver campaigns on ws "player ally", slave caravan templates |
+| trade | prices differ by region | ITEMS_CULTURE trade prices by regional production |
+| consequences | after a boss dies the region changes | SQUAD_TEMPLATE ws "boss dead" in homeless spawns (278 of 754 already on ws) |
+| bases and raids | the raid matches the base | territorial campaigns by target population / tech level |
+| daily life | work by day, bar at night | AI_PACKAGE hour windows |
+| travel | the squad speaks of the land | arrival dialog with ws player ally/enemy |
+| research | tech is taken from the strong or from ruins | blueprint only + carriers (bosses, ruins) |
+Survivors in bars (playtest 19.11): survivor strength follows the dead leader's tier T1–T4; bar chances 5–8 % common,
+2–4 % veteran, 3 % "returners" only at T4; bars of the 2–3 nearest towns of the leader's region; records 710803–710815.
+Reactive World (Shidan, 1358096888) with its FASTR and CATO patches is the only external world overhaul taken: pure data
+(world states, override town). Not taken: Realpolitik, Living World, UWE, Genesis, Faction Upgrade, SentientSands.

@@ -15,4 +15,4 @@ where the player is not the center and where everyone, not only the player, is h
 - "Done" means its pillar sign was seen in a save or vanilla log of an ordinary playtest.
 
 ## Consequences
-Package 2 (deleted modules and the hunted world) is planned per pillar. docs/STATUS.md reports signs per pillar.
+Package 2 (deleted modules and the hunted world) is planned per pillar. docs/state.md reports signs per pillar.

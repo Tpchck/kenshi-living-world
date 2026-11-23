@@ -3,7 +3,7 @@
 One file per runtime module (Lua, plugin) and per data stream (tools/streams). Pillars P1..P4 are defined in docs/concept.md; `infra` serves none directly.
 Each file has the same sections: Purpose, How it works, State and switches, Known defects and their root cause, Signs in save/log, Duplicates.
 Status: `on` = in the build and running (runtime_off is empty), `deleted-planned-back` = deleted in a4f55e1 / 44459e8 and returns with T-003.
-"on" is not "confirmed in game": a status is confirmed only by the signs listed in each file (docs/STATUS.md).
+"on" is not "confirmed in game": a status is confirmed only by the signs listed in each file (docs/state.md).
 
 Switch keys: runtime modules are stopped with an entry in `runtime_off` of rules/features.json (the name as given to `KMM_Gov.run`, lower case);
 data parts use the `enabled` flags of rules/streams/*.json, rules/living.json and rules/synergy.json.

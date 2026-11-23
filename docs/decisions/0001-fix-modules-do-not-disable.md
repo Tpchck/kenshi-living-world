@@ -13,11 +13,11 @@ crash (Town, 17.11 23:49) was fixed in 80958e1, and the module was deleted 33 h 
 
 ## Decision
 - A module with no effect or a bad effect gets a root-cause fix.
-- A switch is an emergency stop for one session (crash, broken save), with a repair task in docs/STATUS.md.
+- A switch is an emergency stop for one session (crash, broken save), with a repair task in docs/state.md.
 - A module and data that run the same loop are merged: the module decides, the data executes.
 - Modules off since 18–19.11 come back (package 1). Modules deleted in a4f55e1 and 44459e8 come back with fixes
   for their known defects (package 2).
 
 ## Consequences
-docs/core/ARCH.md sections on removal waves are history. Checks in the build and the reviewer ask "what is broken
+docs/architecture.md sections on removal waves are history. Checks in the build and the reviewer ask "what is broken
 and how to fix it", not "what to remove".

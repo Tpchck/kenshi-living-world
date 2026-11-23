@@ -15,7 +15,7 @@ last_verified: 2026-11-23
 ---
 # Ore
 
-Source: parent of a4f55e1 (v3, moved to disabled, then deleted). Design in docs/core/economy_player.md, section "Ore".
+Source: parent of a4f55e1 (v3, moved to disabled, then deleted). Engine side: docs/engine/items-trade-dialogue-saves.md (mining).
 
 ## Purpose
 - Ore nodes of the player are part of the vein of the region: NPC and player draw the same finite vein; yield falls as the vein is mined out.

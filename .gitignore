@@ -21,7 +21,21 @@ build/**/*.pdb
 *.exp
 *.ilk
 
-# third-party code and binaries (fetched separately, see docs/TOOLCHAIN.md)
+# T-002: written by the build (kmm_build streams and stages, tools/build/conductor_data.py); first line or _doc names the tool
+build/KMM_Conductor/conductor.json
+build/KMM_Conductor/campaigns.json
+build/KMM_Conductor/flee.json
+build/KMM_Conductor/outlaws.json
+build/KMM_Conductor/relicrace.json
+build/KMM_Conductor/rivals.json
+build/KMM_Conductor/traces.json
+build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua
+build/KMM_Diplo/scripts/kmm_diplo_data.lua
+build/KMM_Elite/scripts/kmm_elite_data.lua
+build/KMM_Native/scripts/kmm_bridge_data.lua
+build/KMM_Stock/scripts/kmm_stock_items.lua
+
+# third-party code and binaries (fetched separately, see docs/engine/lua-and-native.md)
 tools/ref/
 tools/rekenshi/
 tools/cpp/deps/

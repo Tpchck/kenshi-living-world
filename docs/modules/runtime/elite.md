@@ -30,7 +30,7 @@ last_verified: 2026-11-23
 
 ## Known defects and their root cause
 - ARCH.md 19.11 chose variant "B" (world state "player enemy"), the Lua gate by wealth stayed in code: two gates for one squad.
-  Marker "elite: special squads gate opened by faction wealth" exists in session_report; the owner of the loop has to be chosen (docs/core/ARCH.md).
+  Marker "elite: special squads gate opened by faction wealth" exists in session_report; the owner of the loop has to be chosen (docs/architecture.md).
 - Wealth comes from the conductor model (class S).
 
 ## Signs in save/log

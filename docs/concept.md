@@ -22,7 +22,7 @@ Every runtime module and data stream serves at least one pillar. A part that ser
 2. No spawn that exists only for the player. A squad a module creates is persistent and runs vanilla AI, so it
    lives on out of sight.
 3. A module that shows a problem is fixed at its cause. A switch is an emergency stop for one session (crash,
-   broken save), with a repair task in docs/STATUS.md.
+   broken save), with a repair task in docs/state.md.
 4. One loop, one owner. Where a module and data run the same loop, the module decides and the data executes.
 5. Proof of work is in the save (kmod.py) or a vanilla log, not in our own log line.
 

@@ -29,7 +29,7 @@ last_verified: 2026-11-23
   ok/FAIL/adopt/lost/released/orphan`,
   `package ok/FAIL` (vanilla AI package of the mission).
 - X1: a hunter carrying a wanted man alive gives events `outlaw_captive_carried`, `outlaw_captive_taken` (needs `KMM_Gov.snapshot`).
-- B1 (docs/core/people.md): price of a head by weights (`b1_w_law`, `b1_w_unique`, ...) and caps (`b1_add_max` 15000).
+- B1 (docs/engine/characters.md, bounties): price of a head by weights (`b1_w_law`, `b1_w_unique`, ...) and caps (`b1_add_max` 15000).
 
 ## State and switches
 - Conductor save slot `S.ext.outlaws`; data build/KMM_Conductor/outlaws.json. Switch `runtime_off` entry `outlaws`; the crime hook honours it.
