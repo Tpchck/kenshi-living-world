@@ -3,6 +3,7 @@
 One file per runtime module (Lua, plugin) and per data stream (tools/streams). Pillars P1..P4 are defined in docs/concept.md; `infra` serves none directly.
 Each file has the same sections: Purpose, How it works, State and switches, Known defects and their root cause, Signs in save/log, Duplicates.
 Status: `on` = in the build and running (runtime_off is empty), `deleted-planned-back` = deleted in a4f55e1 / 44459e8 and returns with T-003.
+`written (T-003)` = back in the tree with its fix, not yet installed; `not returned (T-003)` = a test harness without world logic.
 "on" is not "confirmed in game": a status is confirmed only by the signs listed in each file (docs/state.md).
 
 Switch keys: runtime modules are stopped with an entry in `runtime_off` of rules/features.json (the name as given to `KMM_Gov.run`, lower case);
@@ -39,7 +40,7 @@ medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_
 | Predators | runtime | P2 | written (T-003) | [runtime/predators.md](runtime/predators.md) |
 | Fates | runtime | P3 | written (T-003) | [runtime/fates.md](runtime/fates.md) |
 | Veterans | runtime | P3 | written (T-003) | [runtime/veterans.md](runtime/veterans.md) |
-| Scenario | runtime | P1 | deleted-planned-back | [runtime/scenario.md](runtime/scenario.md) |
+| Scenario | runtime | P1 | not returned (T-003) | [runtime/scenario.md](runtime/scenario.md) |
 | stream core | data | infra | on | [data/stream-core.md](data/stream-core.md) |
 | stream relics | data | P4 | on | [data/stream-relics.md](data/stream-relics.md) |
 | stream wardrobe | data | P4 | on | [data/stream-wardrobe.md](data/stream-wardrobe.md) |
