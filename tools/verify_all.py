@@ -202,6 +202,9 @@ def build_checks(fails, info):
             fails.append("zone_audit: снимковых откатов после KMM_Fix %s (код %d)" % (nleft, r.returncode))
     except Exception as e:
         fails.append("zone_audit: отчёт не прочитан: %s" % e)
+    r = py([os.path.join(b, "features.py"), "check"])   # T-002: один источник выключателей, без противоречий
+    if r.returncode != 0:
+        fails.append("features check: " + _last(r))
     r = py([os.path.join(b, "mods_cfg.py"), "check"])
     if r.returncode != 0:
         fails.append("mods_cfg check: " + _last(r))
