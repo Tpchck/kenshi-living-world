@@ -1,0 +1,50 @@
+---
+id: T-003
+status: ready (after T-002)
+block: F (package 2)
+decision: docs/decisions/0001, 0003; concept: docs/concept.md
+install: after architect review of the commits
+---
+# T-003. Package 2: bring back the deleted modules with their fixes; the hunted world
+
+## Goal
+Every module deleted in `a4f55e1` (Town, Rumors, Herds, Fates, Veterans, Ore) and `44459e8` (Predators, Scenario)
+comes back from the parent commit, fixed at the cause of its known defect, serving a pillar of docs/concept.md.
+Then the hunted world (P1, P2): NPC squads, not only the player, are hunted and take cover.
+Each item has its own switch in `rules/features.json`. Save compatible (KC.VERSION unchanged, new S.ext slots only).
+
+## Part 1. Return the deleted modules (one commit per module)
+For each: restore code, data, tests, report markers from the parent commit; re-wire what was cut (exports, Conductor
+bus, Nemesis/Traces/Stock links listed in the deletion commit body); fix the defect; name its pillar in the module
+header; persistent squads only (concept rule 2: `setPersistentSquad`, vanilla AI package), no spawn that lives only
+next to the player.
+| module | pillar | known defect → required fix |
+|---|---|---|
+| Town (porters) | P1 | 17.11 23:49 heap corruption from `addItem(…, true)` with destroy: keep fix `80958e1`; porters must be visible NPCs carrying items (16.11 review: "log says delivered, nobody carries") |
+| Ore | P1 | `nodes=0 machines_seen=0` in every session: find why the lever finds no node (wrong building class? same root as RelicRace containers in T-001 — StorageBuilding/ProductionBuilding) |
+| Rumors | P3 | `VISIBILITY events=0 shown=0`: find why no event reaches the player; lines go through vanilla dialogue (say/I_SEE) where possible |
+| Herds, Predators | P2 | Predators cut 16.11 after a crash: find the crash in logs/crash history; `addSmell` is forbidden (crashes in ZoneSmell). Herds/Predators hunt any weak squad, not only the player |
+| Fates | P3 | no defect recorded; its heroes must be persistent squads with vanilla AI |
+| Veterans | P3 | data already puts "KMM <faction> Veterans" in 75 bars: the module decides who enters (from real events), the data rows execute — one owner, no second spawn |
+| Scenario | P1/P3 | no defect recorded; read its header, keep only what serves a pillar, report what it does |
+
+## Part 2. The hunted world
+1. Data, shelter: add vanilla AI package `RETREAT_AND_REFRESH` (SIG_SQUAD_NOT_INTACT → go home, medic, pick up the
+   leader) with high priority to roaming non-hostile squad templates (caravans, Drifters, Nomads, bounty hunters),
+   `Leads to` → `14499` "hang out in a bar". Pattern: `tools/streams/economy.py:216`, `fix.py:1276`. Check homeless
+   squads without a home town (they must still go somewhere: next item).
+2. Runtime, where to run: KMM_Self after `runAway()` picks the nearest town, outpost, village or ruin
+   (`Faction.warMgr:getNearestTown(pos)` / `myTowns` by `townType`; if `getSharedKing()` works, `TownList:getRetreatTown`
+   / `getNearestTown(pos, …, 4)`), then `bb.targetTown = town` and `bb:replaceAIPackage(14545 | 16849)`. One probe per
+   unconfirmed call (write targetTown, town lookup). Log `shelter: <squad> -> <town> (<type>, <dist>)`.
+3. Data, hunters: raise BIOME_GROUP `homeless spawns` weights of vanilla manhunter patrol / slave hunters
+   (63476, 55017), cannibal patrol (2674), LOOTING (5201), reavers (65273) in biomes with roads and towns, inside the
+   biome spawn budget (`rules/budget*`); keep `patrol approaches towns` true. Target: hunters ≈ 25–30 % of humanoid
+   spawn weight (now ~15 % slavers, ~14 % cannibals by weight, ~56 % bandits).
+4. Signs (session_report): NPC captured by NPC, squads in shelter after retreat, hunter squads near roads.
+
+## Acceptance
+- verify_all green; each module has its marker in session_report and a probe where it calls the engine.
+- Reviewer pass by the architect before install.
+- First playtest: no crash; signs of P1/P2 in the save (kmod.py): NPC squads in towns/ruins after retreat, NPC
+  prisoners carried by hunters, returned modules' markers.
