@@ -36,6 +36,8 @@ Last analysed session: 2026-11-22 21:56–23:30, no crash, Lua errors 0, probe 1
 
 ## Open problems
 - Not confirmable offline (T-001): SaveManager.name lag at save time; RelicRace containers=0 root (isAContainer vs StorageBuilding); Stock peak pass.
+- Conductor world snapshot (rules/conductor_world.json, 19.11 data) is behind the game data: a fresh gen_conductor run changes 271/159
+  relations and +59 places (Reactive World). Refresh = separate task with a save decision (saved S.F follows the faction set).
 - NORMAL.dds `Unsupported FourCC` from workshop 2810262017. FallDamage ~19k lines in RE_Kenshi_log.
 - Balance at day 8 (22.11 save): player squad (atk+def)/2 = 16 against Dust Bandits 20, Tech Hunters 39, Cyber Punks 66; outside the walls does not feel dangerous (playtest 22.11) — T-003 part 2.
 
