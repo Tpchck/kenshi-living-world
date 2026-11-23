@@ -37,6 +37,7 @@ build/KMM_Diplo/scripts/kmm_diplo_data.lua
 build/KMM_Elite/scripts/kmm_elite_data.lua
 build/KMM_Native/scripts/kmm_bridge_data.lua
 build/KMM_Stock/scripts/kmm_stock_items.lua
+build/KMM_Town/scripts/kmm_town_data.lua
 
 # third-party code and binaries (fetched separately, see docs/engine/lua-and-native.md)
 tools/ref/

@@ -212,7 +212,7 @@ def t_model_basic(lua):
     """)
 
 
-@case("мастерская модели: куёт из металла, темп растёт с запасом металла")
+@case("LINK2: видимое изделие (M.made) = +1 на склад и не дублируется мастерской модели в тот же день; приток металла ускоряет ковку")
 def t_link2(lua):
     lua.run(MODEL_PRE + """
       run_days(M, ST, CS, 0, 20, EMIT)
@@ -224,6 +224,15 @@ def t_link2(lua):
       M.day(ST, CS, 20, EMIT)
       local base = (s1.q.armor - 0.1) + (s1.q.weapons - 0.1)
       assert(base > 0, "модель не ковала")
+      -- 2) то же, но видимая цепочка сделала часть: made() даёт +1 и модель вычитает
+      local sv = ST.towns.A; local ST2 = snap; local s2 = ST2.towns.A
+      local m0 = s2.q.metal
+      local got = M.made(ST2, "A", "armor", 0.05)
+      assert(math.abs(got - 0.05) < 1e-9 and s2.vis_made.armor, "made -> склад +")
+      M.day(ST2, cs2, 20, EMIT)
+      local total = (s2.q.armor - 0.1) + (s2.q.weapons - 0.1)
+      assert(math.abs(total - base) < 0.01, "двойной счёт: " .. total .. " vs " .. base)
+      assert(s2.vis_made == nil, "дневной зачёт не сброшен")
       -- 3) бонус металла: больше запаса -> быстрее
       local function rate(q) local S2, c3 = copy(snap), copy(cs2); local x = S2.towns.A; x.q.metal = q * M.T(S2, x, "metal"); x.q.armor = 0.1; x.q.weapons = 0.1; M.day(S2, c3, 21, EMIT); return x.ws_rate, x.ws end
       assert(rate(2.5) > 1.3 * rate(0.5), "темп мастерской не растёт с металлом: " .. table.concat({rate(2.5)}, "/") .. " vs " .. table.concat({rate(0.5)}, "/"))
@@ -335,9 +344,9 @@ def t_load(lua):
     lua.run("""
       assert(#REG == 1 and REG[1] == "GameWorld::charsUpdate", "registered: " .. table.concat(REG, ","))
       assert(#OPEN_LOG == 0 and API_CALLS == 0, "no IO/API at load")
-      assert(_G.KMM_Stock and KMM_Stock.level and KMM_Stock.stock and KMM_Stock.take == nil and KMM_Stock.made == nil)
+      assert(_G.KMM_Stock and KMM_Stock.level and KMM_Stock.take and KMM_Stock.add and KMM_Stock.workshop and KMM_Stock.put_item)
       assert(package.loaded.kmm_stock_model == nil, "model not loaded at start")
-      assert(KMM_Stock.level("A", "food") == nil and KMM_Stock.stock("A") == nil, "API safe before start")
+      assert(KMM_Stock.level("A", "food") == nil and KMM_Stock.take("A", "food", 1) == 0, "API safe before start")
     """)
 
 
@@ -372,7 +381,9 @@ def t_happy(lua):
       for _ = 1, 12 do TICK(1, 1, 0); DRAIN() end
       assert(CS.stock.last_day == math.floor(DAY), "caught up")
       assert(KMM_Stock.level("A", "food") > 0, "API level")
-      local sq = KMM_Stock.stock("A"); assert(sq and sq.q and sq.q.food, "API stock")
+      local got = KMM_Stock.take("A", "food", 3); assert(got == 3, "take " .. tostring(got))
+      assert(KMM_Stock.add("A", "food", 2) == 2, "add")
+      local w = KMM_Stock.workshop("A"); assert(w and w.making and w.rate, "workshop")
       -- новое состояние дирижёра (загрузка другого сейва): склад пересоздаётся внутри него
       local old = CS; CS = mkworld(); TICK(3, 1, 0.01)
       assert(CS.stock and CS.stock ~= old.stock, "re-init on new conductor state")
@@ -498,8 +509,8 @@ def t_api_error(lua):
       CS.F = { f1 = setmetatable({}, { __index = function() error("state broken") end }) }
       DAY = DAY + 3; TICK(5, 1, 0.1)
       assert(KMM_Stock.disabled().model, "model disabled")
-      -- API с мусором не бросает
-      assert(KMM_Stock.level(nil, nil) == nil and KMM_Stock.stock({}) == nil, "API robust")
+      -- API от TOWN с мусором не бросает
+      assert(KMM_Stock.level(nil, nil) == nil and KMM_Stock.take({}, 5, "x") == 0, "API robust")
     """)
 
 

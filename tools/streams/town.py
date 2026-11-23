@@ -9,10 +9,13 @@
   торговые/караванные отряды (is trader, roaming squads — ECONOMY) и записи KMM_* не трогаются;
 - PCR (CitizensRedux.mod): 4 отряда, явные варианты (rules.pcr).
 Ванильные здания, мебель, BUILDING_FUNCTIONALITY, TOWN и чужие town override не меняются.
-Lua-часть («город за работой», kmm_town.lua) снята в волне 1 (18.11): поток пишет только данные."""
+Для Lua пишет build/KMM_Town/scripts/kmm_town_data.lua: номера taskType работы, машина → категория склада/продукт, города
+(T-003: kmm_town.lua вернулся, носильщик идёт к лавке)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import collections
+import os
 import re
 import zlib
 
@@ -20,8 +23,11 @@ import kmod
 from kmod import Ref
 
 ROOT = KMM_ROOT
+OUT_DIR = os.path.join(ROOT, "build", "KMM_Town", "scripts")
 ENUMS = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\fcs_enums.def"
 GOAL_CATS = ("Leader AI Goals", "Squad AI Goals", "Squad2 AI Goals")
+WORK_TASKS = ("AUTO_LABOURING_MINES", "AUTO_LABOURING_MINES_PRETEND", "OPERATE_MACHINERY", "PRETEND_TO_OPERATE_MACHINERY",
+              "OPERATE_AUTOMATIC_MACHINERY")
 
 
 def task_enum():
@@ -40,8 +46,23 @@ def task_enum():
     return vals
 
 
+def _lua(v, ind=""):
+    if isinstance(v, dict):
+        inner = ",\n".join(f"{ind}  [{_lua(k)}] = {_lua(x, ind + '  ')}" for k, x in sorted(v.items(), key=lambda kv: str(kv[0])))
+        return "{\n" + inner + "\n" + ind + "}" if v else "{}"
+    if isinstance(v, (list, tuple)):
+        return "{ " + ", ".join(_lua(x, ind) for x in v) + " }"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
 def build(ctx, s, rules):
     TE = task_enum()
+    if TE.get("OPERATE_MACHINERY") != 87:
+        raise ValueError("town: taskType сдвинут — проверь разбор fcs_enums.def")
     # --- задачи ---------------------------------------------------------------------------------------------------
     bt = rules["bar_task"]
     if TE.get("GO_TO_THE_BAR_AND_DRINK") != bt["enum"]:
@@ -133,3 +154,42 @@ def build(ctx, s, rules):
         if all(r.target != src for r in q.refs.get("AI packages", [])):
             raise KeyError(f"town: у отряда PCR {sid} нет пакета {src}")
         swap(q, src, variant_pkg(src, f"pcr:{vname}", rules["pcr"]["variants"][vname]), "pcr")
+
+    # --- данные для Lua -------------------------------------------------------------------------------------------
+    ch = rules["chain"]
+    item_by_name = collections.defaultdict(list)
+    for it in ctx.all("ITEM"):
+        item_by_name[it.name].append(it)
+    prio, cat_items = {}, {}
+    for cat, names in ch["items"].items():
+        cat_items[cat] = []
+        for i, nm in enumerate(names):
+            vs = sorted(item_by_name.get(nm, []), key=lambda x: (ctx.origin.get(x.sid) not in ("gamedata.base", "rebirth.mod"), x.sid))
+            if vs:
+                prio[vs[0].sid] = (cat, i)
+                cat_items[cat].append(vs[0].sid)
+    machines = {}
+    for b in ctx.all("BUILDING"):
+        for fr in b.refs.get("functionality", []):
+            f = ctx.M.get(fr.target)
+            if f is None:
+                continue
+            best = None
+            for c in ("produces", "item crafts"):
+                for r in f.refs.get(c, []):
+                    if r.target in prio and (best is None or prio[r.target][1] < prio[best][1]):
+                        best = r.target
+            if best:
+                machines[b.sid] = {"cat": prio[best][0], "item": best}
+            else:
+                for c, cat in ch["bench_categories"].items():
+                    if f.refs.get(c):
+                        machines[b.sid] = {"cat": cat}
+                        break
+    towns = {t.sid: t.name for t in ctx.all("TOWN") if t.refs.get("residents") or t.refs.get("bar squads")}
+    data = {"version": 1, "work_tasks": {k: TE[k] for k in WORK_TASKS}, "machines": machines, "cat_items": cat_items, "towns": towns}
+    s.report["lua_machines"] = len(machines)
+    s.report["lua_towns"] = len(towns)
+    os.makedirs(OUT_DIR, exist_ok=True)
+    with open(os.path.join(OUT_DIR, "kmm_town_data.lua"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("-- KMM_Town data (сгенерировано tools/streams/town.py — не править руками)\nreturn " + _lua(data) + "\n")

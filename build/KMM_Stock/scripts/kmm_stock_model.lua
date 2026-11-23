@@ -300,15 +300,20 @@ local function produce(stock, cs, cfg, t, s, f, fid, day, oreK, ore_norm, mm)
   local want = math.min(cap, needW + needA)
   local reserve = P(stock, "deficit") * Tc(stock, s, "metal")
   local use = math.min(want, math.max(0, s.q.metal - reserve))
+  -- видимая цепочка KMM_Town уже сковала и доставила вещи за день (металл списан, изделия на складе) — модель их не дублирует
+  local vm = s.vis_made or {}
+  local vw, va = vm.weapons or 0, vm.armor or 0
   if want > 0 and use <= 0.05 * want then s.ws = "no_metal"
   elseif use > 0 then
     local wshare = (needW + needA > 0) and (needW / (needW + needA)) or 0.5
-    local uw, ua = use * wshare, use * (1 - wshare)
+    local uw, ua = math.max(0, use * wshare - vw), math.max(0, use * (1 - wshare) - va)
+    use = uw + ua
     take(s, "metal", use)
     add(stock, s, "weapons", uw)
     add(stock, s, "armor", ua)
     s.ws = (wshare >= 0.5) and "weapons" or "armor"
   end
+  s.vis_made = nil
   s.ws_rate = use
   if s.city then
     if not legality(stock, fid, "med") then add(stock, s, "med", P(stock, "med_city") * T * eff * (0.7 + 0.3 * wf)) end
@@ -714,6 +719,12 @@ function M.bounds(stock, cs, t, c)
   return P(stock, "deficit") * T, P(stock, "overflow") * T
 end
 function M.take(stock, t, c, v) local s = stock.towns and stock.towns[t]; if not s or not s.q[c] then return 0 end; return take(s, c, v) end
+function M.made(stock, t, c, v)   -- изделие, сделанное видимой цепочкой: на склад + в дневной зачёт (модель не дублирует)
+  local s = stock.towns and stock.towns[t]; if not s or not s.q[c] then return 0 end
+  local r = add(stock, s, c, v)
+  if c == "weapons" or c == "armor" then s.vis_made = s.vis_made or {}; s.vis_made[c] = (s.vis_made[c] or 0) + r end
+  return r
+end
 function M.add(stock, t, c, v) local s = stock.towns and stock.towns[t]; if not s or not s.q[c] then return 0 end; return add(stock, s, c, v) end
 
 return M

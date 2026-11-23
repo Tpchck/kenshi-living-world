@@ -643,5 +643,53 @@
     ]
    }
   }
+ },
+ "chain": {
+  "_doc": "данные для Lua-цепочки (scripts/kmm_town_data.lua): машина (BUILDING stringID) → категория склада KMM_Stock + предмет-продукт (ITEM), по выходу её BUILDING_FUNCTIONALITY (produces / item crafts) и по скамьям крафта. Порядок имён = приоритет продукта.",
+  "items": {
+   "food": [
+    "Bread",
+    "Dried Meat",
+    "Foodcube",
+    "Rice Bowl",
+    "Gohan",
+    "Chewsticks",
+    "Cooked Vegetables",
+    "Meatwrap",
+    "Dustwich",
+    "Ration Pack"
+   ],
+   "metal": [
+    "Iron Plates",
+    "Steel Bars",
+    "Copper Alloy Plates"
+   ],
+   "med": [
+    "Basic First Aid Kit",
+    "Standard First Aid Kit",
+    "Splint Kit"
+   ],
+   "drugs": [
+    "Hashish",
+    "Grog"
+   ],
+   "lux": [
+    "Sake",
+    "Cactus Rum",
+    "Fabrics",
+    "Leather",
+    "Purple Beer"
+   ],
+   "scrap": [
+    "Electrical Components",
+    "Building Material"
+   ]
+  },
+  "bench_categories": {
+   "weapon crafts": "weapons",
+   "crossbow crafts": "weapons",
+   "armour crafts": "armor",
+   "robotics crafts": "scrap"
+  }
  }
 }

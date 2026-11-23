@@ -32,7 +32,7 @@ medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_
 | Probe | runtime | infra | on | [runtime/probe.md](runtime/probe.md) |
 | Bridge | runtime | P3 | on | [runtime/bridge.md](runtime/bridge.md) |
 | Native | native | infra | on | [runtime/native.md](runtime/native.md) |
-| Town | runtime | P1 | deleted-planned-back | [runtime/town.md](runtime/town.md) |
+| Town | runtime | P1 | written (T-003) | [runtime/town.md](runtime/town.md) |
 | Ore | runtime | P1 | deleted-planned-back | [runtime/ore.md](runtime/ore.md) |
 | Rumors | runtime | P3 | written (T-003) | [runtime/rumors.md](runtime/rumors.md) |
 | Herds | runtime | P2 | written (T-003) | [runtime/herds.md](runtime/herds.md) |

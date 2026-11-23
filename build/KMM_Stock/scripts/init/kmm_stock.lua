@@ -934,6 +934,36 @@ KMM_Stock.stock = safe("stock", function(tsid)
   local q = {}; for k, v in pairs(s.q) do q[k] = v end
   return { q = q, T = M.T(st, s), owner = s.owner, city = s.city, siege = (s.siege or -1) >= (st.last_day or 0) }
 end)
+-- списать / добавить единицы (TOWN: грузчик унёс в лавку, караван увёз, мастер положил продукт). Возвращает фактическое количество.
+KMM_Stock.take = safe("take", function(tsid, cat, units) local st = stock_ready(); return st and M.take(st, tsid, cat, units) or 0 end)
+KMM_Stock.add = safe("add", function(tsid, cat, units) local st = stock_ready(); return st and M.add(st, tsid, cat, units) or 0 end)
+-- изделие видимой цепочки доставлено (TOWN): +на склад и в дневной зачёт мастерских модели (без двойного счёта)
+KMM_Stock.made = safe("made", function(tsid, cat, units) local st = stock_ready(); return st and M.made(st, tsid, cat, units) or 0 end)
+-- какую вещь категории (броня; оружие — нет) выковать городу по ярусу владельца: sid, itemType или nil (без побочных эффектов)
+KMM_Stock.pick_item = safe("pick_item", function(tsid, cat)
+  local st, S = stock_ready(); local s = st and st.towns[tsid]
+  if not (s and ITEMS) or cat ~= "armor" then return nil end
+  return pick_sid(S, s.owner, cat)
+end)
+-- что сейчас производит мастерская города: { making = "weapons"|"armor"|"idle"|"no_metal", rate = единиц/день }
+KMM_Stock.workshop = safe("workshop", function(tsid)
+  local st = stock_ready(); local s = st and st.towns[tsid]
+  if not s then return nil end
+  return { making = s.ws or "idle", rate = s.ws_rate or 0 }
+end)
+-- одна реальная вещь категории в инвентарь (ящик мастерской, лавка, ноша грузчика) со списанием со склада;
+-- true при успехе; false если нет места/запаса. Оружие — нет.
+KMM_Stock.put_item = safe("put_item", function(inv, tsid, cat)
+  local st, S = stock_ready(); local s = st and st.towns[tsid]
+  if not (s and ITEMS and inv) or cat == "weapons" then return false end
+  local units = cfg.units_per_item[cat] or 1
+  if (s.q[cat] or 0) < units then return false end
+  local sid, ty = pick_sid(S, s.owner, cat)
+  if not sid or not create_into(inv, sid, ty) then return false end
+  M.take(st, tsid, cat, units); RT.stats.added = RT.stats.added + 1
+  RT.rebase_town[tsid] = true   -- наша вещь в лавке города: следующий снимок продаж берётся заново
+  return true
+end)
 -- ROBBERY: категория вещи по её sid (списки kmm_stock_items) или по itemType (2 оружие, 3 броня); nil — неизвестное (рантайм решит: scrap/lux по цене)
 KMM_Stock.item_cat = safe("item_cat", function(sid, ty)
   if not ITEMS then local okI, it = pcall(require, "kmm_stock_items"); if okI and type(it) == "table" then ITEMS = it end end

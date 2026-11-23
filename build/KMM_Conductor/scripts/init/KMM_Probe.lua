@@ -449,6 +449,34 @@ add("prey_scan", function()
     info and info.standing or -1, info and info.n or -1, info and info.d or -1)
 end, true)
 
+-- KMM_Town ремесло/носильщики («carrier addItem failed»): API инвентаря и фабрики есть (ничего не вызывается);
+-- T-003: носильщики с приказом идти доходят до торговца (walks/arrived из KMM_Town.stats)
+add("carrier_api", function()
+  local pc = first_pc()
+  if not pc then return "absent", "no live player character" end
+  local inv = pc:getInventory()
+  if inv == nil then return "fail", "Character:getInventory() = nil" end
+  local miss = {}
+  for _, k in ipairs({ "addItem", "tryAddItem", "getItem", "removeItemDontDestroy_returnsItem", "getAllItems" }) do
+    local okk, v = pcall(function() return inv[k] end)
+    if not (okk and v ~= nil) then miss[#miss + 1] = "Inventory." .. k end
+  end
+  local okf, cf = pcall(function() local fa = getGameWorld().theFactory; return fa and fa.createItem end)
+  if not (okf and cf ~= nil) then miss[#miss + 1] = "theFactory.createItem" end
+  local TW = mod("KMM_Town")
+  local tst = ""
+  if TW and type(TW.status) == "function" then local oks, s = pcall(TW.status); tst = " town: " .. (oks and tostring(s) or ("status error " .. tostring(s))) end
+  if TW and type(TW.stats) == "function" then   -- T-003: носильщики идут ногами; приказы есть, а прихода нет — рычаг без эффекта
+    local okw, s = pcall(TW.stats)
+    if okw and type(s) == "table" and (s.walks or 0) >= 4 and (s.arrived or 0) == 0 then
+      return "fail", string.format("porters ordered to walk never reached a trader: walks=%d arrived=%d timeout=%d (MOVE_CUS_ORDERED without effect?)",
+        s.walks or 0, s.arrived or 0, s.walk_timeout or 0) .. tst
+    end
+  end
+  if #miss > 0 then return "fail", "missing " .. table.concat(miss, ",") .. tst end
+  return "ok", "Inventory addItem/tryAddItem/getItem/removeItemDontDestroy_returnsItem present, createItem present (not called)" .. tst
+end, true)
+
 -- журнал дирижёра за последние сутки игры
 add("journal", function()
   if gov_off("conductor") then return "off", "runtime_off (config)" end
@@ -496,10 +524,10 @@ add("health_registry", function()
 end, true, false)
 
 -- живы ли модули: глобал, disabled(), флаги *off* (самоотключение ошибкой), причина, если модуль её хранит
--- (волна 1, 18.11: Town, Ore удалены — без проб; T-003 вернул Fates, Herds, Veterans, Predators, Rumors)
+-- (волна 1, 18.11: Ore удалён — без проб; T-003 вернул Fates, Herds, Veterans, Predators, Rumors, Town)
 local MODS = { "KMM_Conductor", "KMM_Gov", "KMM_Traces", "KMM_Self", "KMM_Nemesis", "KMM_Outlaws", "KMM_Deeds",
                "KMM_RelicRace", "KMM_RecruitRace", "KMM_Siege", "KMM_Diplo", "KMM_Stock", "KMM_Tempo", "KMM_Elite", "KMM_Native",
-               "KMM_Veterans", "KMM_Fates", "KMM_Herds", "KMM_Predators", "KMM_Rumors" }
+               "KMM_Veterans", "KMM_Fates", "KMM_Herds", "KMM_Predators", "KMM_Rumors", "KMM_Town" }
 local function off_flags(m)
   local out, seen = {}, {}
   local function put(s) if not seen[s] then seen[s] = true; out[#out + 1] = s end end

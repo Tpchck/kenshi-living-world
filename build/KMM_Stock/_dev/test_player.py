@@ -72,6 +72,18 @@ def t_restock(lua):
     """)
 
 
+@case("наше пополнение лавки (put_item) не считается продажей игрока")
+def t_own_add(lua):
+    boot(lua)
+    lua.run("""
+      local inv = shop_at(2, 2)
+      TICK(40, 1, 0.001)
+      KMM_Stock.put_item(inv, "A", "food")
+      TICK(30, 1, 0.0001)
+      assert(sold() == 0, "own put_item not a sale: " .. sold())
+    """)
+
+
 @case("реликтовая кузня: один раз за мир, флаг в состоянии; «персонажей нет» — ничего")
 def t_relic(lua):
     boot(lua)

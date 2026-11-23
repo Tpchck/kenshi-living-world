@@ -2,20 +2,21 @@
 name: Town
 kind: runtime
 pillar: P1
-status: deleted-planned-back
-switch: "planned: rules/features.json key town (T-003); today none (module absent)"
+status: written (T-003)
+switch: "rules/features.json runtime_off: town"
 files:
-  - "git show a4f55e1^:build/KMM_Town/scripts/init/kmm_town.lua"
-  - "git show a4f55e1^:build/KMM_Town/scripts/kmm_town_data.lua"
-  - "build/KMM_Town/KMM_Town.mod (data, stays)"
+  - "build/KMM_Town/scripts/init/kmm_town.lua"
+  - "build/KMM_Town/scripts/kmm_town_data.lua (written by tools/streams/town.py from rules/streams/town.json chain)"
+  - "build/KMM_Town/KMM_Town.mod (data, stream town)"
   - "tools/streams/town.py"
+  - "build/KMM_Town/_dev/test_town.py, test_u3_famine.py"
 
 depends_on: ["KMM_Stock", "KMM_Conductor", "stream town"]
 last_verified: 2026-11-23
 ---
 # Town
 
-Source: parent of a4f55e1 (deleted 19.11). Data part (AI packages of residents) stayed alive as stream town.
+Returned in T-003 from the parent of a4f55e1 (deleted 19.11). Data part (AI packages of residents) stayed alive as stream town.
 
 ## Purpose
 - A town at work: master at a machine, crate, porter, shop or caravan; goods are seen in the crate, in the porter's inventory, then on the shop shelf.
@@ -25,23 +26,29 @@ Source: parent of a4f55e1 (deleted 19.11). Data part (AI packages of residents) 
 - Only in a loaded town near the player. Master = NPC whose action is machine work (`AUTO_LABOURING_MINES`, `OPERATE_*`); machine known to data
   gives store category and product; if `KMM_Stock.take` gives a unit the product is created in the machine crate, else in the master's inventory;
   no stock -> event `town_shortage`.
-- Porter = free NPC of the town: the item moves from the crate to him; after `carry_seconds` 40 it goes to the shopkeeper or a caravan trader.
-- No walk orders (reliable orders are the plugin's task); visibility is the item lying in the crate, with the porter, in the shop.
+- Porter = the free NPC of the town nearest to the crate: the item moves from the crate to him, he gets a vanilla move order
+  (`Character:addOrder(nil, MOVE_CUS_ORDERED 29, nil, false, true, trader position)`) to the nearest shopkeeper or caravan trader;
+  the item goes to the trader only when he stands within `arrive_r` 300 of him (not before `carry_seconds` 40); no progress for
+  30 s -> the order is repeated (twice at most); not there in `carry_max_seconds` 240 -> the item stays his, nothing credited.
+- Visibility: the item lies in the crate, the porter walks with it, then it lies on the shop shelf; arrival is checked every poll (2 s).
 - U3: vanilla `PRODUCTION_STARVED` by the Stock shelf, smooth, with rollback on abundance.
 
 ## State and switches
-- No save of its own: counters in conductor slot `S.town[sid].vis`. Planned switch with T-003; guard per function.
+- No save of its own: counters in conductor slot `S.town[sid].vis`. Switch `runtime_off: town` (KMM_Gov); guard per function.
 
 ## Known defects and their root cause
 - Heap corruption 17.11 23:49: `addItem(item, 1, false, true)` destroyed the item when a stall was full; the code then tried the next stall with the destroyed
   item ("Item already has destroy reason" x4 in kenshi_info.log). Fixed in 80958e1: add without destroy on failure, refused item goes back with drop on
   failure;
   a relic is equipped only after `addItem` succeeded. Keep this fix on return.
-- 16.11 review: "log says delivered, nobody carries": porters must be visible NPC carrying items (T-003 acceptance).
-- Removed with its Stock intake (made, vis_made, take, add, workshop, put_item, pick_item exports) in a4f55e1; they must be re-wired.
+- 16.11 review "log says delivered, nobody carries": root cause, the porter got the item and `carry_seconds` later the item jumped to
+  the shop by a timer while he stood where he was (the module gave no walk order). T-003: move order, delivery on arrival only.
+- Removed with its Stock intake (made, vis_made, take, add, workshop, put_item, pick_item exports) in a4f55e1; T-003 re-wired them.
+- ORE4 (town miners draw the town vein) waits for `KMM_Conductor.town_mined`, which returns with Ore; until then the step is silent.
 
 ## Signs in save/log
-- Planned: logs/stock.log `U3 ...` markers, session_report marker for porters, a porter NPC with an item in the inventory (kmod.py).
+- logs/stock.log `TRADE porter carried …` (walked to the trader), `TRADE porter did not reach …`, `U3 starve/restore`; probe
+  `carrier_api` fails when porters were ordered 4+ times and none arrived; a porter NPC with an item in the inventory (kmod.py).
 - Past lines: stock.log and debug.log `[KMM_Town]`.
 
 ## Duplicates
