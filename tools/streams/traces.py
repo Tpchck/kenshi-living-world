@@ -23,6 +23,35 @@ ROOT = KMM_ROOT
 TIERS = ["T0", "T1", "T2", "T3"]
 
 
+def veteran_gates(ctx, s, rules, vet_bars):
+    """T-003 (P3, one owner): veterans sit in a bar only where a real battle left them. Per bar town: an own
+    WORLD_EVENT_STATE "KMM veterans in <town>", false by its data ("NPC is" and "NPC is NOT" of the same never-spawned
+    NPC, as the own town-owner states of ws_own), true only through KMM_Native.ws_set from KMM_Veterans while the
+    town's veteran pool is not empty; and a copy of the faction's veteran squad gated by that state ("world state", AND
+    condition for the squad to spawn) in the town's "bar squads". The engine spawns the bar squad; the module only opens
+    the gate. These records are made after every other record of the stream, so the older sids stay where they are.
+    -> {town sid: state sid} for KMM_Veterans (traces.json "veteran_ws")."""
+    vcfg = rules.get("veteran") or {}
+    npc = vcfg.get("false_npc", "51751-Dialogue.mod")
+    if not vet_bars:
+        return {}
+    if npc not in ctx.M or ctx.M[npc].type_name != "CHARACTER":
+        raise KeyError(f"traces veteran: false_npc {npc} is not a CHARACTER")
+    gates = {}
+    for fname, vq_sid, t in vet_bars:
+        ws = s.new("WORLD_EVENT_STATE", f"KMM veterans in {t.name}",
+                   values={"notes": "KMM_Veterans gate: true only via KMM_Native.ws_set while the town keeps veterans",
+                           "player involvement": False})
+        ws.refs["NPC is"] = [Ref(npc, 1, 0, 0)]
+        ws.refs["NPC is NOT"] = [Ref(npc, 1, 0, 0)]
+        q = s.new("SQUAD_TEMPLATE", f"KMM {fname} Veterans of {t.name}", template=vq_sid)
+        q.refs["world state"] = [Ref(ws.sid, 1, 0, 0)]
+        s.add_refs(t.sid, "bar squads", [Ref(q.sid, 1, vcfg["bar_chance"], 0)])
+        gates[t.sid] = ws.sid
+        s.report["veteran_bar_towns"] += 1
+    return gates
+
+
 def build(ctx, s, rules):
     M = ctx.M
     cond = __import__("conductor_data").load()
@@ -56,6 +85,7 @@ def build(ctx, s, rules):
         if f and t.refs.get("bar squads") and t.values.get("type", 2) in vt and "(override)" not in (t.name or "").lower():
             bar_towns[f].append(t)
     drifter = ctx.find(*rules["refugee_ai_from"])
+    vet_bars = []   # (faction name, veteran squad sid, bar town): gated per town after every other record of the stream
     out = {"factions": {}, "caravans": {}, "dead_caravan_sids": [], "live_caravans": {}}
     rng_for = lambda key: random.Random(rules["seed"] + zlib.crc32(key.encode()))  # noqa: E731
 
@@ -165,10 +195,9 @@ def build(ctx, s, rules):
             vq.refs["squad"] = [Ref(c.sid, 1, 1, 0) for c in vch]
             entry["veteran"] = vq.sid
             s.report["veteran_squads"] += 1
-            if vcfg.get("bar_chance"):
+            if vcfg.get("bar_chance"):   # T-003: the town's own gated copy goes into its bar (records made after the loop)
                 for t in sorted(bar_towns.get(fid, []), key=lambda x: x.sid):
-                    s.add_refs(t.sid, "bar squads", [Ref(vq.sid, 1, vcfg["bar_chance"], 0)])
-                    s.report["veteran_bar_towns"] += 1
+                    vet_bars.append((fd["name"], vq.sid, t))
         if entry["tiers"] or entry.get("refugees"):
             out["factions"][fid] = entry
         # разорённый караван: торговый отряд фракции без лавки
@@ -189,6 +218,7 @@ def build(ctx, s, rules):
         dfac = next((fac_of(q) for q in dm if fac_of(q)), None)
         out["daemons"] = {"faction": dfac, "squads": sorted(q.sid for q in dm if fac_of(q) == dfac)}
         s.report["daemon_squads"] = len(out["daemons"]["squads"])
+    out["veteran_ws"] = veteran_gates(ctx, s, rules, vet_bars)
     out["item_tiers"] = {sid: TIERS.index(x["tier"]) for sid, x in cat.items() if x.get("tier") in TIERS}   # для KMM_Self: тир снаряжения противника
     dst = os.path.join(ROOT, "build", "KMM_Conductor", "traces.json")
     json.dump(out, open(dst, "w", encoding="utf-8"), ensure_ascii=False)

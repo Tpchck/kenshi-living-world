@@ -395,6 +395,26 @@ add("ruin_containers", function()
     S.errs > 0 and (" hasFaction_err=" .. S.errs) or "")
 end, true)
 
+-- T-003 Veterans: bar gates from traces.json, the ws hook of the plugin is up and accepts these states (read only: no ws_set)
+add("veterans_gate", function()
+  if gov_off("veterans") then return "off", "runtime_off (config)" end
+  local V = mod("KMM_Veterans")
+  if not (V and V.gates) then return "absent", "KMM_Veterans missing" end
+  local g = V.gates()
+  if type(g) ~= "table" then return "fail", "traces.json has no veteran_ws" end
+  local n, own, open, first = 0, 0, 0, nil
+  local NV = mod("KMM_Native")
+  for _, ws in pairs(g) do
+    n = n + 1; first = first or ws
+    if NV and NV.is_own_ws and NV.is_own_ws(ws) then own = own + 1 end
+    if NV and NV.ws_get and NV.ws_get(ws) == true then open = open + 1 end
+  end
+  if n == 0 then return "fail", "no gates" end
+  if not (NV and NV.available) then return "absent", "KMM_Native ws hook not available, gates=" .. n end
+  if own < n then return "fail", string.format("gates=%d own=%d (ws_set refuses the rest, e.g. %s)", n, own, tostring(first)) end
+  return "ok", string.format("gates=%d own=%d open=%d", n, own, open)
+end, true, false)
+
 -- журнал дирижёра за последние сутки игры
 add("journal", function()
   if gov_off("conductor") then return "off", "runtime_off (config)" end
@@ -436,7 +456,8 @@ end, true, false)
 -- живы ли модули: глобал, disabled(), флаги *off* (самоотключение ошибкой), причина, если модуль её хранит
 -- (волна 1, 18.11: Fates, Herds, Veterans, Rumors, Town, Ore удалены — без проб, как снятый Predators)
 local MODS = { "KMM_Conductor", "KMM_Gov", "KMM_Traces", "KMM_Self", "KMM_Nemesis", "KMM_Outlaws", "KMM_Deeds",
-               "KMM_RelicRace", "KMM_RecruitRace", "KMM_Siege", "KMM_Diplo", "KMM_Stock", "KMM_Tempo", "KMM_Elite", "KMM_Native" }
+               "KMM_RelicRace", "KMM_RecruitRace", "KMM_Siege", "KMM_Diplo", "KMM_Stock", "KMM_Tempo", "KMM_Elite", "KMM_Native",
+               "KMM_Veterans" }
 local function off_flags(m)
   local out, seen = {}, {}
   local function put(s) if not seen[s] then seen[s] = true; out[#out + 1] = s end end

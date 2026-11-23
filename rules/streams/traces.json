@@ -16,7 +16,7 @@
  ],
  "max_caravans": 12,
  "veteran": {
-  "_bar": "волна 1 (18.11): шаблон ветеранов фракции в bar squads её городов с баром, шанс bar_chance % (вместо рантайма KMM_Veterans)",
+  "_bar": "T-003: per bar town (TownType in bar_town_types) an own WORLD_EVENT_STATE \"KMM veterans in <town>\" (false by data, false_npc) and a copy of the faction veteran squad gated by it in the town bar squads at bar_chance %; KMM_Veterans opens the gate through KMM_Native.ws_set while veterans of a real battle sit in the town (traces.json veteran_ws)",
   "bar_chance": 25,
   "bar_town_types": [2, 3],
   "limbs": {
