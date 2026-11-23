@@ -231,7 +231,7 @@ function M.visible_exp(c, R, day, e)
   local tx, tz = e.sx, e.sz
   if ph == "back" then tx, tz = e.hx, e.hz end
   local fx, fz = (ph == "back") and e.sx or e.hx, (ph == "back") and e.sz or e.hz
-  local ok = tr.request({ tag = "relic_exp", fid = e.fid, shift = shift, n = 1, size = 4, from_x = fx, from_z = fz, to_fid = e.fid, to_x = tx, to_z = tz, target = "player" })
+  local ok = tr.request({ tag = "relic_exp", fid = e.fid, shift = shift, n = 1, size = 4, from_x = fx, from_z = fz, to_fid = e.fid, to_x = tx, to_z = tz, target = "player", persist = true })   -- T-003 rule 2: persistent, template package
   if ok and not e.seen then
     e.seen = true; M.stats.seen = M.stats.seen + 1
     emit(c, R, { type = "relic_expedition_seen", a = e.fid, text = string.format("Отряд экспедиции %s за реликтом замечен на дороге (%s)", c.name(e.fid), ph == "out" and "к руинам" or "домой") })
@@ -268,7 +268,7 @@ function M.visible_champ(c, R, day, fid, ch)
   if not rel then R.champ[fid] = nil; return end
   local last0, sp0 = ch.last, ch.spawns
   ch.last = day; ch.spawns = ch.spawns + 1   -- считаем заявку, а не выдачу: очередь Traces асинхронна, дублей реликта не будет сверх лимита
-  local okr, acc = pcall(tr.request, { tag = "relic_champ", fid = fid, shift = shift, n = 1, size = 3, from_x = hx, from_z = hz, to_fid = fid, to_x = hx, to_z = hz, target = "player",
+  local okr, acc = pcall(tr.request, { tag = "relic_champ", fid = fid, shift = shift, n = 1, size = 3, from_x = hx, from_z = hz, to_fid = fid, to_x = hx, to_z = hz, target = "player", persist = true,
     on_spawn = function(pls)
       local pl = pls and pls[1]
       local leader = pl and select(2, pcall(function() return pl:getSquadLeader() end))

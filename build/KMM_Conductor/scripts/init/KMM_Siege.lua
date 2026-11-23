@@ -392,9 +392,9 @@ local function visible(s, day)
   local ax, az = c.fpos(s.a)
   local storm = day >= s.day_end
   T.request({ tag = storm and "siege_storm" or "siege_besiegers", fid = s.a, shift = 0, n = storm and CF.storm_squads or CF.atk_squads, size = CF.squad_size,
-              from_x = ax, from_z = az, to_fid = s.b, to_x = t.x, to_z = t.z })
+              from_x = ax, from_z = az, to_fid = s.b, to_x = t.x, to_z = t.z, persist = true })   -- T-003 rule 2: persistent, vanilla package travel
   T.request({ tag = "siege_defenders", fid = s.b, shift = 0, n = CF.def_squads, size = CF.squad_size,
-              from_x = t.x, from_z = t.z, to_fid = s.b, to_x = t.x, to_z = t.z })
+              from_x = t.x, from_z = t.z, to_fid = s.b, to_x = t.x, to_z = t.z, persist = true })
 end
 
 local function day_step(s, day, x)

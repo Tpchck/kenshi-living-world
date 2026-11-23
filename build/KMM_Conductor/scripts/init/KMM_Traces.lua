@@ -594,9 +594,18 @@ function NAT.pkg(pl, sid)   -- true, имя текущего пакета | fals
   local okn, nm = pcall(function() return board:getCurrentAIPackageName() end)
   return true, tostring(okn and nm or "?")
 end
-function NAT.persist(pl, fid, kind)   -- ключ платуна | nil, причина
+-- T-003 (concept rule 2): squads other modules order (T.request persist/keep) are persistent too. Three pools with their own caps:
+-- own travellers (persist_max), module squads for their task (ext_persist_max, released after persist_days like travellers),
+-- kept squads (keep_max: Fates heroes; no release by age, the slot frees when the squad dies or is lost).
+function NAT.pool_of(kind, keep) if keep then return "keep" end; if tostring(kind):sub(1, 4) == "ext:" then return "ext" end; return "own" end
+NAT.CAP = { own = { "persist_max", 4 }, ext = { "ext_persist_max", 12 }, keep = { "keep_max", 16 } }
+function NAT.persist(pl, fid, kind, keep)   -- ключ платуна | nil, причина
   local R = NAT.reg()
-  if #R.L >= NAT.cfg("persist_max", 4) then return nil, "cap " .. #R.L end
+  local pool = NAT.pool_of(kind, keep)
+  local used = 0
+  for _, x in ipairs(R.L) do if (x.pool or "own") == pool then used = used + 1 end end
+  local cap = NAT.cfg(NAT.CAP[pool][1], NAT.CAP[pool][2])
+  if used >= cap then return nil, "cap " .. (pool == "own" and "" or (pool .. " ")) .. used end
   local k = plat_key(pl)
   if not (type(k) == "string" and k ~= "") then return nil, "no platoon key (could not find it again)" end
   if not probe_call("persist", function() pl:setPersistentSquad(true) end) then return nil, "setPersistentSquad failed" end
@@ -605,12 +614,12 @@ function NAT.persist(pl, fid, kind)   -- ключ платуна | nil, прич
     pcall(function() pl:setPersistentSquad(false) end)   -- полупостоянный не оставлять
     return nil, "isPersistentSquad " .. tostring(v)
   end
-  R.L[#R.L + 1] = { k = k, f = fid, kind = kind, d = NAT.day() }
+  R.L[#R.L + 1] = { k = k, f = fid, kind = kind, d = NAT.day(), pool = pool ~= "own" and pool or nil, keep = keep and true or nil }
   return k
 end
 -- pl: платун от spawn; pk: ключ NAT.PKG или sid пакета (nil — пакет шаблона); persist: просить постоянный отряд.
 -- -> true, если отряд ведёт ядро (пакет поставлен или отряд постоянный); второе значение — ключ постоянного отряда.
-function NAT.apply0(pl, kind, fid, pk, persist)
+function NAT.apply0(pl, kind, fid, pk, persist, keep)
   if not pl or NAT.cfg("enabled", true) == false then return false end
   local parts, led, key = {}, false, nil
   local sid = pk and (NAT.PKG[pk] or pk)
@@ -620,10 +629,12 @@ function NAT.apply0(pl, kind, fid, pk, persist)
     else NAT.n.pkg_fail = NAT.n.pkg_fail + 1; parts[#parts + 1] = "pkg FAIL " .. sid .. ": " .. why .. " - template package as before" end
   end
   if persist and NAT.cfg("persist", true) ~= false then
-    local k, why = NAT.persist(pl, fid, kind)
+    local k, why = NAT.persist(pl, fid, kind, keep)
     if k then
       led, key = true, k; NAT.n.persist = NAT.n.persist + 1
-      parts[#parts + 1] = string.format("persistent ok key %s (%d/%d): engine keeps the squad off-screen", k, #NAT.reg().L, NAT.cfg("persist_max", 4))
+      local pool = NAT.pool_of(kind, keep)
+      parts[#parts + 1] = string.format("persistent ok key %s (%s%d/%d%s): engine keeps the squad off-screen", k, pool == "own" and "" or (pool .. " "),
+        #NAT.reg().L, NAT.cfg(NAT.CAP[pool][1], NAT.CAP[pool][2]), keep and ", kept until it dies" or "")
     else NAT.n.persist_fail = NAT.n.persist_fail + 1; parts[#parts + 1] = "persistent FAIL " .. tostring(why) .. " - temporary squad as before" end
   end
   if led and not key then NAT.track(pl) end   -- временный под пакетом ядра: в счёт живых у игрока
@@ -676,7 +687,7 @@ function NAT.step()
     x.miss = nil
     local okd, dead = pcall(function() return p.isDead end)   -- у выгруженного платуна персонажей нет: верим только флагу isDead
     if okd and dead == true then NAT.n.dropped = NAT.n.dropped + 1; dlog(string.format("native release %s key %s: squad is dead - slot freed", tostring(x.kind), x.k)); return end
-    if age >= NAT.cfg("persist_days", 3) then
+    if age >= NAT.cfg("persist_days", 3) and not x.keep then
       if loaded then
         local ok = probe_call("persist", function() p:setPersistentSquad(false) end)
         NAT.n.released = NAT.n.released + 1
@@ -973,8 +984,11 @@ local function do_job(job, px, pz, py, pc)
     end
     if #pls == 0 then return false, "notemplate" end   -- заказчику не отдаём пустой список
     local xpk = job.pkg or NAT.EXT[job.tag or ""]   -- U1: пакет по тегу/заявке до on_spawn (модуль-заказчик может поставить свой поверх)
-    if xpk and ((xpk == "assault" and h) or (xpk ~= "assault" and tt)) then for _, pl in ipairs(pls) do NAT.apply(pl, "ext:" .. tostring(job.tag), job.fid, xpk, false) end end
-    if job.on_spawn then local okc, e = pcall(job.on_spawn, pls, bx, bz); if not okc then dlog("ext on_spawn error (" .. tostring(job.tag) .. "): " .. tostring(e)) end end
+    if xpk and not ((xpk == "assault" and h) or (xpk ~= "assault" and tt)) then xpk = nil end   -- пакету нужна цель
+    local want = (job.persist or job.keep) and true or false   -- T-003 rule 2: заказчик просит постоянный отряд (keep — без срока)
+    local keys = {}
+    if xpk or want then for i, pl in ipairs(pls) do local _, k = NAT.apply(pl, "ext:" .. tostring(job.tag), job.fid, xpk, want, job.keep); keys[i] = k end end
+    if job.on_spawn then local okc, e = pcall(job.on_spawn, pls, bx, bz, keys); if not okc then dlog("ext on_spawn error (" .. tostring(job.tag) .. "): " .. tostring(e)) end end
     stats.by_tag = stats.by_tag or {}; stats.by_tag[job.tag or "?"] = (stats.by_tag[job.tag or "?"] or 0) + 1
   elseif job.kind == "slave_caravan" then   -- SLAVES: караван (живой шаблон) + охрана тира фракции, цель — город хозяина рабов
     if not TR.caravans[job.fid] then stats.no_template = (stats.no_template or 0) + 1; return false, "notemplate" end
@@ -2353,7 +2367,9 @@ KMM_Traces = {
   native = function() if not init() then return nil end; return NAT.n, NAT.reg().L, NAT.PKG, NAT.alive, NAT.tmp end,   -- U1: счётчики, реестр постоянных, пакеты
   _native_step = function() NAT.t = -1e9; return NAT.g() end,
   _enqueue = function(job) enqueue(job) end,
-  -- EXT API: request{tag, fid, sid|shift, n<=3, size, from_x/from_z (сторона прихода), to_fid/to_x/to_z (цель-город), target="player", on_spawn(pls,x,z)}
+  persistent = function(k) return NAT.has(k) end,   -- T-003: ключ платуна ещё в реестре постоянных (жив или не потерян)
+  -- EXT API: request{tag, fid, sid|shift, n<=3, size, from_x/from_z (сторона прихода), to_fid/to_x/to_z (цель-город), target="player", on_spawn(pls,x,z,keys)}
+  --   persist=true: постоянный отряд на срок задачи (пул ext, отпуск через nat_persist_days); keep=true: постоянный до гибели (пул keep)
   -- спавн вне видимости рядом с игроком через общую очередь (лимиты Traces); дальний мир внешний модуль ведёт сам в C.state()
   request = function(job) if type(job) ~= "table" or not job.fid or not init() then return false end
     if job.target == "player" and VH_TAGS[job.tag] and vanilla_hunt(job.fid) then   -- T-001 H: охоту уже ведёт ванильная кампания
