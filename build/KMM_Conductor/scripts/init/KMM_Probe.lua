@@ -419,6 +419,22 @@ add("veterans_gate", function()
   return "ok", string.format("gates=%d own=%d open=%d hits=%d unmapped=%d", n, own, open, hits, unm)
 end, true, false)
 
+-- T-003 Predators (P2): the ambush holds the road through the engine squad job (Blackboard:addSquadJob, Y4); read only:
+-- the method is there on the player's squad blackboard (no call). No smell probe: addSmell is gone with the smell.
+add("ambush_squadjob", function()
+  if gov_off("predators") then return "off", "runtime_off (config)" end
+  local Pr = mod("KMM_Predators")
+  if not Pr then return "absent", "KMM_Predators missing" end
+  local c = first_pc()
+  if not c then return "absent", "no player character" end
+  local okb, bb = pcall(function() local ap = c:getPlatoon(); local pl = ap and ap.me; return pl and pl:getBlackboard() end)
+  if not (okb and bb) then return "absent", "no squad blackboard" end
+  local okm, fn = pcall(function() return bb.addSquadJob end)
+  local okc, cl = pcall(function() return bb.clearAllTheJobs end)
+  if not (okm and fn ~= nil) then return "fail", "Blackboard.addSquadJob missing (ambush falls back to addOrder)" end
+  return "ok", string.format("addSquadJob=yes clearAllTheJobs=%s", (okc and cl ~= nil) and "yes" or "no")
+end, true, false)
+
 -- T-003 Herds (P2): KMM_Traces.prey reads the NPC snapshot and a handle (read only, no spawn): weak NPC squads near the player
 add("prey_scan", function()
   if gov_off("herds") then return "off", "runtime_off (config)" end
@@ -472,10 +488,10 @@ add("health_registry", function()
 end, true, false)
 
 -- живы ли модули: глобал, disabled(), флаги *off* (самоотключение ошибкой), причина, если модуль её хранит
--- (волна 1, 18.11: Fates, Herds, Veterans, Rumors, Town, Ore удалены — без проб, как снятый Predators)
+-- (волна 1, 18.11: Rumors, Town, Ore удалены — без проб; T-003 вернул Fates, Herds, Veterans, Predators)
 local MODS = { "KMM_Conductor", "KMM_Gov", "KMM_Traces", "KMM_Self", "KMM_Nemesis", "KMM_Outlaws", "KMM_Deeds",
                "KMM_RelicRace", "KMM_RecruitRace", "KMM_Siege", "KMM_Diplo", "KMM_Stock", "KMM_Tempo", "KMM_Elite", "KMM_Native",
-               "KMM_Veterans", "KMM_Fates", "KMM_Herds" }
+               "KMM_Veterans", "KMM_Fates", "KMM_Herds", "KMM_Predators" }
 local function off_flags(m)
   local out, seen = {}, {}
   local function put(s) if not seen[s] then seen[s] = true; out[#out + 1] = s end end

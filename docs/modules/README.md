@@ -36,7 +36,7 @@ medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_
 | Ore | runtime | P1 | deleted-planned-back | [runtime/ore.md](runtime/ore.md) |
 | Rumors | runtime | P3 | deleted-planned-back | [runtime/rumors.md](runtime/rumors.md) |
 | Herds | runtime | P2 | deleted-planned-back | [runtime/herds.md](runtime/herds.md) |
-| Predators | runtime | P2 | deleted-planned-back | [runtime/predators.md](runtime/predators.md) |
+| Predators | runtime | P2 | written (T-003) | [runtime/predators.md](runtime/predators.md) |
 | Fates | runtime | P3 | deleted-planned-back | [runtime/fates.md](runtime/fates.md) |
 | Veterans | runtime | P3 | deleted-planned-back | [runtime/veterans.md](runtime/veterans.md) |
 | Scenario | runtime | P1 | deleted-planned-back | [runtime/scenario.md](runtime/scenario.md) |

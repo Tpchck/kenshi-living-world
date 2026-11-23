@@ -2,18 +2,18 @@
 name: Predators
 kind: runtime
 pillar: P2
-status: deleted-planned-back
-switch: "planned: rules/features.json key predators (T-003)"
+status: written (T-003)
+switch: "rules/features.json runtime_off: predators"
 files:
-  - "git show 44459e8^:build/KMM_Conductor/scripts/init/KMM_Predators.lua"
-  - "git show 44459e8^:build/KMM_Conductor/_dev/_retired/test_predators.py"
+  - "build/KMM_Conductor/scripts/init/KMM_Predators.lua"
+  - "build/KMM_Conductor/_dev/test_predators.py, test_y4_ambush.py, test_s1_soul.py"
 
 depends_on: ["KMM_Conductor", "KMM_Traces", "KMM_Herds"]
 last_verified: 2026-11-23
 ---
 # Predators
 
-Source: parent of 44459e8 (1070 lines, no-op since 16.11, deleted 17.11).
+Returned in T-003 from the parent of 44459e8 (no-op since 16.11, deleted 17.11), without the smell.
 
 ## Purpose
 - Roads with caravans and the player's route attract bandits: a "nest" ambush appears on the hot section, caravans lose cargo, the host town sends a cleaning
@@ -24,13 +24,13 @@ Source: parent of 44459e8 (1070 lines, no-op since 16.11, deleted 17.11).
   Near the player: ambush through `KMM_Traces.request` (tier by nest strength); the patrol clears it after `patrol_days`. Y4: the ambush holds the section for
   `hold_h`
   hours through `Blackboard:addSquadJob`, then a vanilla package.
-- R4 (smell): fights and wrecked caravans near the player called `ZoneSmell:addSmell(blood or corpse message, key, point)` so that vanilla predators come by
-  `HUNTING_BLOODSMELL`.
-  Soul echo (S1) used the same call.
+- T-003: every squad it orders is persistent (`persist = true`). The ambush goes after the weakest loaded NPC squad near the nest (`KMM_Traces.prey`,
+  vanilla "Assault target squad"); with none it holds the road (Y4). The patrol keeps its template package plus the engine patrol order.
+- The smell (R4) is gone: no `ZoneSmell` call at all. Soul echo (S1) counts deaths from the conductor deed bus; its squads are persistent.
 - State `S.ext.predators` (under 4 KB), left in old saves.
 
 ## State and switches
-- Whole module was a no-op by `RETIRED = true`. Planned switch with T-003. `addSmell` is forbidden (project rules).
+- `RETIRED` removed; switch `runtime_off: predators` (KMM_Gov). `addSmell` is forbidden (project rules) and not called. Probe `ambush_squadjob`.
 
 ## Known defects and their root cause
 - Crash 0xC0000005 in `ZoneSmell::periodicUpdate` after our `addSmell` (16.11). Exact cause inside the zone not found; the call `addSmell` itself is the
@@ -39,7 +39,7 @@ Source: parent of 44459e8 (1070 lines, no-op since 16.11, deleted 17.11).
 - Bandit spawn in Lua is unavailable (`_spawnASquad`): the ambush used own spawn near the player only.
 
 ## Signs in save/log
-- Past: logs/predators.log (`predators: retired (2026-11-16)`). Planned: nest and patrol squads persistent, seen away from the player.
+- logs/predators.log: `ambush … goes after`, `squadjob ok|drift|release|FAIL`, `soul echo: death`, `soul echo spawned`; debug.log `native ext:predator_…`.
 
 ## Duplicates
 - Vanilla manhunter patrols, slave hunters, cannibal patrols, LOOTING and reavers in biome `homeless spawns` run the same loop by data (T-003 part 2 item 3
