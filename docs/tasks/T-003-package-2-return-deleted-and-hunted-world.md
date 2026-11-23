@@ -27,7 +27,7 @@ next to the player.
 | Fates | P3 | no defect recorded; its heroes must be persistent squads with vanilla AI |
 | Veterans | P3 | data already puts "KMM <faction> Veterans" in 75 bars: the module decides who enters (from real events), the data rows execute — one owner, no second spawn |
 | Scenario | — | it is an in-game test harness, not a mechanic; test starts for the owner are forbidden (project rules): do not return it as a start; move any world logic it holds that serves a pillar into the owning module and list it |
-| Elite (live) | P4 | two gates for one squad (Lua wealth gate and the elite stream ws "player enemy"): one gate — the module decides (wealth and player enemy) and opens the one ws lock; the data row keeps only that ws |
+| Elite (live) | P4 | two gates for one squad (Lua wealth gate and the elite stream ws "player enemy"): one gate — the module decides (wealth and player enemy) and opens the one ws lock; the data row keeps only that ws | Also fix `tools/streams/test_ws_scope.py` (72 failures, T-002 step 7): 20 Elite town variants point to their own world states outside the ws_set LUT (locks 13-/6-KMM_Elite, read also by KMM_Fix dialogue 710911/710758); likely the conductor world snapshot lag — find the cause, then put the test into the verify_all gate |
 | Siege, RelicRace (live) | P1/P3 | they spawn through Traces; make sure every squad they bring is persistent with a vanilla AI package (concept rule 2), or say why not |
 
 ## Part 2. The hunted world
