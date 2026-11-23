@@ -4,32 +4,20 @@ python -I -X utf8 build/KMM_Conductor/_dev/test_conductor_bus.py   → «OK n ch
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+_kp_sys.path.append(_kp_os.path.join(KMM_ROOT, "tools", "test")); import lua_harness as _lh  # noqa: E402,E702  (T-002 step 11)
 import ctypes
 import os
 import sys
 import tempfile
 
-DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
+DLL = _lh.DLL
 SCRIPT = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init\KMM_Conductor.lua")
 TMP = tempfile.mkdtemp(prefix="kmm_bus_").replace("\\", "/")
 
-L = ctypes.CDLL(DLL)
-L.luaL_newstate.restype = ctypes.c_void_p
-L.luaL_openlibs.argtypes = [ctypes.c_void_p]
-L.luaL_loadstring.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
-L.lua_pcall.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int]
-L.lua_tolstring.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p]
-L.lua_tolstring.restype = ctypes.c_char_p
-L.lua_settop.argtypes = [ctypes.c_void_p, ctypes.c_int]
-st = L.luaL_newstate()
-L.luaL_openlibs(st)
+L, st = _lh.open_lua(DLL)
 
 
-def run(code, name="chunk"):
-    if L.luaL_loadstring(st, code.encode("utf-8")) or L.lua_pcall(st, 0, 0, 0):
-        msg = L.lua_tolstring(st, -1, None)
-        L.lua_settop(st, 0)
-        raise RuntimeError(f"{name}: {msg.decode('utf-8', 'replace') if msg else '?'}")
+run = _lh.runner(L, st, settop=True)
 
 
 run(f'''

@@ -11,6 +11,7 @@ python -I -X utf8 tools/test/log_sandbox.py test_probe.py (из build/KMM_Conduc
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+_kp_sys.path.append(_kp_os.path.join(KMM_ROOT, "tools", "test")); import lua_harness as _lh  # noqa: E402,E702  (T-002 step 11)
 import ctypes
 import glob
 import os
@@ -18,28 +19,15 @@ import re
 import sys
 import tempfile
 
-DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
+DLL = _lh.DLL
 B = (KMM_ROOT + r"\build")
 INIT = B + r"\KMM_Conductor\scripts\init"
 TMP = tempfile.mkdtemp(prefix="kmm_probe_").replace("\\", "/")
-L = ctypes.CDLL(DLL)
-L.luaL_newstate.restype = ctypes.c_void_p
-for fn, at in [("luaL_openlibs", [ctypes.c_void_p]), ("luaL_loadstring", [ctypes.c_void_p, ctypes.c_char_p]),
-               ("lua_pcall", [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int])]:
-    getattr(L, fn).argtypes = at
-L.lua_tolstring.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p]
-L.lua_tolstring.restype = ctypes.c_char_p
-L.lua_getfield.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_char_p]
-L.lua_settop.argtypes = [ctypes.c_void_p, ctypes.c_int]
-st = L.luaL_newstate()
-L.luaL_openlibs(st)
+L, st = _lh.open_lua(DLL)
 FAILS = []
 
 
-def run(code, name="chunk"):
-    if L.luaL_loadstring(st, code.encode("utf-8")) or L.lua_pcall(st, 0, 0, 0):
-        msg = L.lua_tolstring(st, -1, None)
-        raise RuntimeError(f"{name}: {msg.decode('utf-8', 'replace') if msg else '?'}")
+run = _lh.runner(L, st)
 
 
 def val(expr):
@@ -56,8 +44,7 @@ def check(c, msg):
         FAILS.append(msg)
 
 
-rt = open((KMM_ROOT + r"\tools\test\test_runtime.py"), encoding="utf-8").read()
-run(re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1).replace("TMPDIR", TMP), "stubs")
+run(_lh.stubs(TMP), "stubs")
 run("math.randomseed(20261115)", "seed")
 for f in sorted(glob.glob(INIT + r"\KMM_Conductor*.lua")):
     run(open(f, encoding="utf-8").read(), os.path.basename(f))

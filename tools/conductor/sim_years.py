@@ -9,6 +9,7 @@ M.bounds(stock, cstate, sid, cat) → lo, hi (дефицит/переполне�
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+_kp_sys.path.append(_kp_os.path.join(KMM_ROOT, "tools", "test")); import lua_harness as _lh  # noqa: E402,E702  (T-002 step 11)
 import ctypes
 import json
 import os
@@ -29,21 +30,13 @@ else:
 RAWP = ("pairs = ORIG_PAIRS" + chr(10)) if "--rawpairs" in sys.argv else ""   # только замер времени: без сортировки pairs (быстрее, недетерминированно)
 NOGOALS = ("KMM_Conductor.cfg().params.goals.enabled = false" + chr(10)) if "--nogoals" in sys.argv else ""
 MODEL_LUA = "nil" if MODEL is None else '"' + MODEL.replace("\\", "/") + '"'
-DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
+DLL = _lh.DLL
 SCRIPT = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init\KMM_Conductor.lua")
 OUT = (KMM_ROOT + r"\tools\conductor\out")
 os.makedirs(OUT, exist_ok=True)
 TMP = tempfile.mkdtemp(prefix="kmm_sim_").replace("\\", "/")
 
-L = ctypes.CDLL(DLL)
-L.luaL_newstate.restype = ctypes.c_void_p
-for fn, at in [("luaL_openlibs", [ctypes.c_void_p]), ("luaL_loadstring", [ctypes.c_void_p, ctypes.c_char_p]),
-               ("lua_pcall", [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int])]:
-    getattr(L, fn).argtypes = at
-L.lua_tolstring.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p]
-L.lua_tolstring.restype = ctypes.c_char_p
-st = L.luaL_newstate()
-L.luaL_openlibs(st)
+L, st = _lh.open_lua(DLL)
 
 
 def run(code, name):
