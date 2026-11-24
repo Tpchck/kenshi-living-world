@@ -1,6 +1,6 @@
 ---
 id: T-003
-status: ready (after T-002)
+status: in progress (part 1 committed; part 2 step 1 in the working tree)
 block: F (package 2)
 decision: docs/decisions/0001, 0003; concept: docs/concept.md
 install: after architect review of the commits
@@ -44,6 +44,15 @@ next to the player.
    biome spawn budget (`rules/budget*`); keep `patrol approaches towns` true. Target: hunters ≈ 25–30 % of humanoid
    spawn weight (now ~15 % slavers, ~14 % cannibals by weight, ~56 % bandits).
 4. Signs (session_report): NPC captured by NPC, squads in shelter after retreat, hunter squads near roads.
+
+## Progress (24.11)
+- Part 1 committed: Veterans 9e1d381, Traces persistent squads 2d2ffdd, Fates 7586983, Herds efde3cb, review fixes 32709eb,
+  Predators 54ea877, Rumors b2bdf3f, Town 9ae3438, Ore 251f982, Scenario not returned a0c7e1a, Elite one gate 83726e0.
+- Part 2 step 1 (shelter data) is written and not committed: `rules/streams/behavior.json` "shelter",
+  `tools/streams/behavior.py` shelter(). Before the commit check: the meaning of the `AI packages` ref values on a
+  SQUAD_TEMPLATE (v0 priority, v1 = signal?) against vanilla templates that already carry RETREAT_AND_REFRESH; the stream
+  report counts; that no squad loses a package (set_refs only adds).
+- Next: part 2 steps 2–4, then the architect review of the whole package, then install.
 
 ## Acceptance
 - verify_all green; each module has its marker in session_report and a probe where it calls the engine.
