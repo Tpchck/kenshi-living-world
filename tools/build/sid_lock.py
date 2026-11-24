@@ -25,11 +25,32 @@ def created(m, fname):
             if it.change == kmod.CHANGE_NEW and it.sid.endswith("-" + fname)}
 
 
+ACCEPT = os.path.join(ROOT, "rules", "sid_lock_accept.json")
+
+
+def accepted(mod, p):
+    """A shift accepted on purpose (docs/decisions/0005): rules/sid_lock_accept.json names the mod with the sha1 of the
+    installed copy it replaces. The entry holds only against that copy: after the next install the lock is whole again."""
+    import hashlib
+    import json
+    try:
+        e = json.load(open(ACCEPT, encoding="utf-8")).get("accept", {}).get(mod)
+    except (OSError, ValueError):
+        return None
+    if not e:
+        return None
+    return e if hashlib.sha1(open(p, "rb").read()).hexdigest() == e.get("installed_sha1") else None
+
+
 def check(mod, m):
     """Errors for one built mod (ModFile in memory) against its installed copy; no installed copy -> no errors."""
     fname = mod + ".mod"
     p = os.path.join(KENSHI, "mods", mod, fname)
     if not os.path.exists(p):
+        return []
+    acc = accepted(mod, p)
+    if acc:
+        print(f"sid_lock: {mod} shift accepted against the installed copy ({acc.get('why', '?')})")
         return []
     old, new = created(kmod.read(p), fname), created(m, fname)
     errs = []

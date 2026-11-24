@@ -2,6 +2,7 @@
 "_doc": "Shop copies of vendor lists (tools/streams/elite_trophy.py): source list sid -> copy sid in KMM_Fix.mod. A copy keeps its sid for good, so a list leaving or joining the plan never renumbers the others (the campaign save stays valid). Append only; do not edit by hand.",
 "sids": {
 "1006-gamedata.base": "700001-KMM_Fix.mod",
+"1007-gamedata.base": "700103-KMM_Fix.mod",
 "1008-gamedata.base": "700002-KMM_Fix.mod",
 "1026-gamedata.base": "700003-KMM_Fix.mod",
 "1027-gamedata.base": "700004-KMM_Fix.mod",
@@ -97,6 +98,7 @@
 "65824-rebirth.mod": "700092-KMM_Fix.mod",
 "66-Thrasher Sultan Seller.mod": "700093-KMM_Fix.mod",
 "67-Resort Island.mod": "700094-KMM_Fix.mod",
+"74-Resort Island.mod": "700104-KMM_Fix.mod",
 "81-The Leviathan Ronin.mod": "700095-KMM_Fix.mod",
 "91-HTT_Cloaks.mod": "700096-KMM_Fix.mod",
 "95829-__december17.mod": "700097-KMM_Fix.mod",

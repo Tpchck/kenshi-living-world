@@ -24,7 +24,7 @@ import kmod  # noqa: E402
 
 ROOT = KMM_ROOT
 ATTACH = ["weapon", "back", "hair", "hat", "eyes", "body", "legs", "none", "shirt", "boots", "gloves", "neck", "backpack", "beard", "belt"]
-WEAPON_CAT = {0: "katana", 1: "sabre", 2: "hacker", 3: "blunt", 4: "heavy", 5: "polearm", 6: "unarmed", 7: "bow", 8: "turret", 9: "ninja"}
+WEAPON_CAT = {0: "katana", 1: "sabre", 2: "blunt", 3: "heavy", 4: "hacker", 5: "unarmed", 6: "bow", 7: "turret", 8: "polearm"}   # engine enum WeaponCategory (KenshiLib Enums.h)
 WH_IMPERIAL = {"wh40k_imperial_forces.mod", "Death Korps of Krieg.mod", "Steel Legion Armor Mod.mod", "KMM_Relics.mod"}
 WH_XENOS = {"OrcRaceReview.mod", "40K Necrons.mod"}
 WH_MIXED = {"TEXT TEXTURE.mod"}  # Mark-X: Astartes + Chaos — по ключевым словам
