@@ -3,8 +3,10 @@
 Для каждого ARMOUR / WEAPON / CROSSBOW: слот, тир (перцентиль силы по статам внутри слота/категории, 80 %; цена — поправка 20 %), происхождение
 (WH-имперское / ксенос / хаос / культура ванильной фракции по тем, кто это носит и продаёт / самоделка / общее),
 стиль (ключевые слова), мод-источник, носители (фракции) и торговые списки.
+`arms`: tier on the one arms scale T0..T5 | RELIC (T-006 step 1, arms_scale below); `tier` stays the old catalog T0..T3.
 Кандидаты из Workshop, которых нет на диске, сюда не попадают — их считаем после подписки.
-python -I -X utf8 tools/catalog.py
+python -I -X utf8 tools/catalog.py           full rebuild of the catalog from the mods on disk
+python -I -X utf8 tools/catalog.py --arms    only add the arms tier to data/catalog.json (other fields kept)
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
@@ -77,7 +79,51 @@ def ctx_in_game(sid):
     return sid not in REJ
 
 
+def arms_scale(out, pctl):
+    """T-006 step 1: one tier scale for rules and checks (ADR 0004). Every item gets `arms` (T0..T5 | RELIC): the arms tier
+    after the ARMS normalisation (tools/arms_audit.py plan, t1; the same call living, pa_zone and gear_reach make), and
+    `arms_by` = "plan". Items the arms scale does not grade (belt, neck, backpack, crossbow) get the tier of their catalog
+    percentile inside their group on the arms percentile bounds (armour or weapon bounds), `arms_by` = "pct"; never RELIC."""
+    import arms_audit
+    import kmm_build
+    A = arms_audit.load_rules()
+    P = arms_audit.plan(kmm_build.Ctx(), A, cat=out)["plan"]
+    for x in out:
+        p = P.get(x["sid"])
+        if p is not None:
+            x["arms"], x["arms_by"] = p["t1"], "plan"
+            continue
+        b = A["tier_percentiles"] if x["type"] == "ARMOUR" or x["type"] == "CONTAINER" else A["tier_percentiles_weapon"]
+        v = pctl.get(x["sid"], 0.0)
+        x["arms"], x["arms_by"] = next((arms_audit.TIERS[k] for k, t in enumerate(b) if v < t), "T5"), "pct"
+
+
+def arms_only():
+    """--arms: add `arms` to the catalog on disk and keep every other field as it is (a full rerun refreshes worn_by, origin
+    and the item set from today's mods, which shifts sequential KMM sids: a refresh is its own decision). The percentile of
+    an item outside the arms plan is recomputed in its group from the stored stat_score and value, as main() does."""
+    p = os.path.join(ROOT, "data", "catalog.json")
+    d = json.load(open(p, encoding="utf-8"))
+    by = collections.defaultdict(list)
+    for x in d["items"]:
+        by[x["group"]].append(x)
+
+    def pct(vals, v):
+        return (sum(1 for x in vals if x < v) + 0.5 * sum(1 for x in vals if x == v)) / max(1, len(vals))
+    pctl = {}
+    for lst in by.values():
+        sv, pv = sorted(x["stat_score"] for x in lst), sorted(float(x["value"]) for x in lst)
+        for x in lst:
+            pctl[x["sid"]] = 0.8 * pct(sv, x["stat_score"]) + 0.2 * pct(pv, float(x["value"]))
+    arms_scale(d["items"], pctl)
+    json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    print(json.dumps({"items": len(d["items"]), "by_arms": collections.Counter(x["arms"] for x in d["items"]).most_common(),
+                      "by_arms_by": collections.Counter(x["arms_by"] for x in d["items"]).most_common()}, ensure_ascii=False))
+
+
 def main():
+    if "--arms" in sys.argv:
+        return arms_only()
     lo, van, base, wh = ctx.load()
     layers = van + base + wh   # без KMM_*: свои вещи потоки создают сами (sid KMM-модов меняются между сборками)
     # источник: мод из суффикса sid (если загружен), иначе первый определивший мод, кроме патчей совместимости
@@ -172,13 +218,14 @@ def main():
         n = len(vals)
         return (sum(1 for x in vals if x < v) + 0.5 * sum(1 for x in vals if x == v)) / max(1, n)
 
-    tier, score_of = {}, {}
+    tier, score_of, pctl = {}, {}, {}
     for g, lst in groups.items():
         st = {i.sid: stat_score(i) for i in lst}
         pr = {i.sid: float(i.values.get("value", 0) or 0) for i in lst}
         sv, pv = sorted(st.values()), sorted(pr.values())
         for i in lst:
             p = 0.8 * pct(sv, st[i.sid]) + 0.2 * pct(pv, pr[i.sid])   # статы, цена — поправка
+            pctl[i.sid] = p
             score_of[i.sid] = round(st[i.sid], 3)
             tier[i.sid] = "T3" if p >= 0.97 else "T2" if p >= 0.70 else "T1" if p >= 0.30 else "T0"
             m = re.search(r"\[T(\d)", i.name)
@@ -267,6 +314,7 @@ def main():
                     "worn_by": dict(fac.most_common(5)), "sold_in": sorted(set(sold.get(i.sid, [])))[:6]})
         if i.sid in race_lock:
             out[-1]["race_lock"] = race_lock[i.sid]
+    arms_scale(out, pctl)
     json.dump({"_doc": "вещи, не попавшие в каталог/пулы: меш без файла или скелет не как у основы (растяжка на анимациях)",
                "items": excluded_items}, open(os.path.join(ROOT, "data", "catalog_excluded.json"), "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
@@ -303,7 +351,7 @@ def main():
     def C(key):
         return collections.Counter(key(x) for x in out)
     summ = {"total": len(out), "loot": len(loot), "crossbow_ranged": dict(collections.Counter(x["ranged"] for x in out if x["type"] == "CROSSBOW")), "nonlatin": sum(1 for x in out if x.get("nonlatin")), "excluded_mesh": len(excluded_items), "race_locked": sum(1 for x in out if "race_lock" in x), "phantom_compat_stubs_excluded": len(phantom), "by_group": C(lambda x: x["group"]).most_common(),
-            "by_tier": C(lambda x: x["tier"]).most_common(), "by_origin_class": C(lambda x: x["origin"].split(":")[0]).most_common(),
+            "by_tier": C(lambda x: x["tier"]).most_common(), "by_arms": C(lambda x: x["arms"]).most_common(), "by_origin_class": C(lambda x: x["origin"].split(":")[0]).most_common(),
             "top_cultures": C(lambda x: x["origin"]).most_common(25),
             "by_style": collections.Counter(s for x in out for s in x["styles"]).most_common(),
             "unworn_unsold": sum(1 for x in out if not x["worn_by"] and not x["sold_in"]),

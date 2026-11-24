@@ -115,3 +115,82 @@ class GunGeo:
                 for r in sq.refs.get("vendors", []):
                     lists.setdefault(r.target, []).append(p)
         return chars, lists
+
+
+# --- one tier scale (T-006 step 1, ADR 0004): arms tier per item, weapon maker rank -----------------------------------
+ARMS = ("T0", "T1", "T2", "T3", "T4", "T5", "RELIC")   # tools/arms_audit.py TIERS, weakest first
+_CAT = KMM_ROOT + r"\data\catalog.json"
+_WARD = KMM_ROOT + r"\rules\streams\wardrobe.json"
+_arms = None
+_makers = None
+
+
+def arms_rank(tier):
+    """Index of an arms tier on the scale (T0 = 0 .. RELIC = 6); None for None or an unknown name."""
+    return ARMS.index(tier) if tier in ARMS else None
+
+
+def arms_tier(sid):
+    """Arms tier (T0..T5 | RELIC) of an item: field `arms` of data/catalog.json (tools/catalog.py arms_scale: arms_audit.plan t1,
+    or the group percentile for slots the arms scale does not grade). None: the item is not in the catalog."""
+    global _arms
+    if _arms is None:
+        _arms = {x["sid"]: x.get("arms") for x in json.load(open(_CAT, encoding="utf-8"))["items"]}
+    return _arms.get(sid)
+
+
+def _maker_order():
+    global _makers
+    if _makers is None:
+        rows = json.load(open(_WARD, encoding="utf-8"))["weapon_level_order"]
+        _makers = {r["sid"]: (k, r) for k, r in enumerate(rows)}
+    return _makers
+
+
+def maker_rank(sid):
+    """Quality rank of a WEAPON_MANUFACTURER: its index in rules/streams/wardrobe.json weapon_level_order (0 = worst).
+    An unlisted maker raises KeyError (the build check maker_check names it first)."""
+    return _maker_order()[sid][0]
+
+
+def maker_info(sid):
+    """The weapon_level_order entry of a maker (sid, name, mod, level, max, grades); KeyError if unlisted."""
+    return _maker_order()[sid][1]
+
+
+def maker_entry(ctx, it):
+    """weapon_level_order entry of a WEAPON_MANUFACTURER record from the build view: level = mean overall level of its weapon
+    models (ref val0, weighted by val1 chance), max = best model level, grades = [model name, level, chance]."""
+    ms = [(ctx.M[r.target].name if r.target in ctx.M else r.target, int(r.v0), int(r.v1)) for r in it.refs.get("weapon models", [])]
+    w = sum(m[2] for m in ms)
+    lvl = round(sum(m[1] * m[2] for m in ms) / w, 1) if w else 0.0
+    return {"sid": it.sid, "name": it.name, "mod": ctx.origin.get(it.sid, "?"), "level": lvl, "max": max([m[1] for m in ms] or [0]),
+            "grades": [list(m) for m in sorted(ms, key=lambda m: (m[1], m[0]))]}
+
+
+def maker_key(e):
+    return (e["level"], e["max"], e["sid"])
+
+
+def scale_check(ctx):
+    """Build check (T-006 step 1). Errors: a WEAPON_MANUFACTURER of the build missing from weapon_level_order (the message
+    prints the entry and its place), a listed maker gone from the build, a catalog item without `arms`."""
+    errors = []
+    order = _maker_order()
+    have = {it.sid: it for it in ctx.M.values() if it.type_name == "WEAPON_MANUFACTURER"}
+    rows = sorted((r for _, r in order.values()), key=lambda r: order[r["sid"]][0])
+    for sid, it in sorted(have.items()):
+        if sid not in order:
+            e = maker_entry(ctx, it)
+            after = [r["sid"] for r in rows if maker_key(r) <= maker_key(e)]
+            errors.append("SCALE: weapon maker %s \"%s\" not in rules/streams/wardrobe.json weapon_level_order; add after %s: %s"
+                          % (sid, it.name, after[-1] if after else "(first)", json.dumps(e, ensure_ascii=False)))
+    errors += ["SCALE: weapon_level_order lists %s \"%s\", not in the build" % (sid, r["name"]) for sid, (_, r) in sorted(order.items()) if sid not in have]
+    try:
+        miss = [x["sid"] for x in json.load(open(_CAT, encoding="utf-8"))["items"] if x.get("arms") not in ARMS]
+    except (OSError, ValueError, KeyError) as e:
+        miss = ["catalog unreadable: %s" % e]
+    if miss:
+        errors.append("SCALE: %d catalog items without an arms tier (run python -I -X utf8 tools/catalog.py): %s" % (len(miss), miss[:5]))
+    return errors
+

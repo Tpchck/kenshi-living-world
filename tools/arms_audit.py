@@ -101,13 +101,16 @@ def _r3(x):
     return round(float(x), 3)
 
 
-def plan(ctx, A=None):
-    """{sid: {S0,S1,ch,x0,x1,t0,t1,info}} — нормализация значений существующих ARMOUR/WEAPON (только чтение ctx)."""
+def plan(ctx, A=None, cat=None):
+    """{sid: {S0,S1,ch,x0,x1,t0,t1,info}} — нормализация значений существующих ARMOUR/WEAPON (только чтение ctx).
+    cat: items of the catalog being written (tools/catalog.py, T-006 step 1); None reads data/catalog.json."""
     A = A or load_rules()
     ward = json.load(open(WARD, encoding="utf-8"))
     RT = ward["relic_tier"]["sets"]
     pa_rx = re.compile(ward["context"]["lore_hard"]["power_armor"]["name_rx"] + "|" + A["pa_extra_rx"], re.I)
-    cat = {x["sid"]: x for x in json.load(open(ROOT + r"\data\catalog.json", encoding="utf-8"))["items"]}
+    if cat is None:
+        cat = json.load(open(ROOT + r"\data\catalog.json", encoding="utf-8"))["items"]
+    cat = {x["sid"]: x for x in cat}
     M = ctx.M
     wh_mods = set(json.load(open(ROOT + r"\rules\budget.json", encoding="utf-8"))["wh_mods"])
     set_rx = [(s["id"], g, re.compile(rx, re.I)) for s in RT for g, rx in s["slots"].items()]

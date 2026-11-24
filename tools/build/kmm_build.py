@@ -352,6 +352,10 @@ def run(write=(), install=False):
     # снаряжение верхнего яруса остаётся в мире (rules/gear_guard.json): пороги и «снято с продажи — есть где взять»
     import gear_reach
     errors += gear_reach.guard(ctx)
+    # one tier scale (T-006 step 1): every weapon maker ranked, every catalog item on the arms scale
+    sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
+    import _shared
+    errors += _shared.scale_check(ctx)
     # бюджет происхождения (rules/budget.json): доля WH в спавнах и экзотики в выдачах гардероба
     import budget
     wrep = next((dict(rep) for name, mod, m, rep, pre in built if name == "wardrobe"), {})

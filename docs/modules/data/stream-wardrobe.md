@@ -33,6 +33,9 @@ last_verified: 2026-11-23
   (a shared STATS is cloned); Hives get the Beeswax kit.
 - `slots_ext` and `dedup_pools` are laid out from rules/features.json; `_items.py` is the shared item classifier for economy and audits.
 - Writes wardrobe_tiers.json for the conductor (equipment by wealth).
+- One tier scale (T-006 step 1): data/catalog.json `arms` (T0..T5 | RELIC, tools/catalog.py from arms_audit.plan t1; belt, neck, backpack and
+  crossbow by group percentile), read with `_shared.arms_tier(sid)`; weapon makers ranked in `weapon_level_order` (`_shared.maker_rank(sid)`).
+  The build fails on a maker missing from the list or a catalog item without `arms` (`_shared.scale_check`).
 
 ## State and switches
 - Per-part `enabled` in rules/streams/wardrobe.json (11 flags); features.json keys `slots_ext`, `dedup_pools`. Saves: new variants apply to newly spawned
