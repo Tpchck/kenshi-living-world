@@ -267,6 +267,16 @@ function D.town_near(CFG, x, z, r)
   end
   return best, best and (CFG.town_info[best].name or best)
 end
+function D.in_walls(a, b, day)   -- T-007: драка этой пары фракций внутри стен за этот игровой день (см. KC.PST.brawl) -> имя города
+  local ok, t = pcall(function()
+    local KC = rawget(_G, "KMM_C_INT")
+    local lo, hi = a, b
+    if lo > hi then lo, hi = hi, lo end
+    local w = KC and KC.PST and KC.PST.walls and KC.PST.walls[lo .. "|" .. hi]
+    return w and w.day == day and w.town or nil
+  end)
+  return ok and t or nil
+end
 function D.flush(C, S, c)
   if D.nagg == 0 then return end
   local agg = D.agg
@@ -333,7 +343,9 @@ function D.flush(C, S, c)
         local oke, ee = pcall(C.emit, ev)
         if oke then
           D.st.emitted = D.st.emitted + 1
-          D.log(string.format("deed: %s %s %s>%s n=%d %s", r.top, bp and "by_player" or (tp and "to_player" or "npc"), r.a, r.b, r.n, text))
+          local inw = D.in_walls(r.a, r.b, day)
+          D.log(string.format("deed: %s %s %s>%s n=%d %s%s", r.top, bp and "by_player" or (tp and "to_player" or "npc"), r.a, r.b, r.n, text,
+            inw and (" in_town " .. inw) or ""))
           if bp then
             local sk = wit == true and "wit_yes" or (wit == false and "wit_no" or "wit_nil")
             D.st[sk] = D.st[sk] + 1

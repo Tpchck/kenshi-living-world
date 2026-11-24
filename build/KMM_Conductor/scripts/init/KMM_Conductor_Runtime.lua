@@ -534,6 +534,23 @@ end
 -- BRAWL (2026-11-14, плейтест: в Монгреле избили Guild of Surgeons и Iron Company — кто?): драки NPC с NPC пишутся в debug.log,
 -- не чаще раза в 0.5 с и раза в игровой день на пару фракций. Только лог, на мир не влияет.
 KC.PST.brawl_last, KC.PST.brawl_seen = 0, {}
+KC.PST.walls = {}   -- T-007: пара фракций (по алфавиту) -> { day, town } — драка внутри стен в этот игровой день (для строки дела в KMM_Deeds)
+-- T-007 (шаг 1, замер): in_town <город> — обе стороны в радиусе стен города из town_info (params.walls_r; getRadius() движка пробуется в KMM_Traces gate_point)
+function KC.PST.in_walls(x1, z1, x2, z2)   -- -> имя города или nil
+  local ti = KC.CFG and KC.CFG.town_info
+  if not (ti and x1 and x2) then return nil end
+  local r = tonumber(KC.CFG.params and KC.CFG.params.walls_r) or 1500
+  local best, bd
+  for _, t in pairs(ti) do
+    if t.x then
+      local d1 = (t.x - x1) ^ 2 + (t.z - z1) ^ 2
+      local d2 = (t.x - x2) ^ 2 + (t.z - z2) ^ 2
+      local d = math.max(d1, d2)
+      if d <= r * r and (not bd or d < bd) then bd, best = d, t.name or "?" end
+    end
+  end
+  return best
+end
 function KC.PST.brawl(victim, attacker)
   local now = os.clock()
   if now - KC.PST.brawl_last < 0.5 then return end
@@ -543,10 +560,17 @@ function KC.PST.brawl(victim, attacker)
   local af, an = fid(attacker)
   if not (vf and af) or vf == af then return end
   local day = math.floor(KC.game_day() or KC.DAY or 0)
-  local key = af .. ">" .. vf
+  local okx, x, z = pcall(function() return KC.xz(victim:getPosition()) end)
+  local oka, ax, az = pcall(function() return KC.xz(attacker:getPosition()) end)
+  local inw = (okx and oka) and KC.PST.in_walls(x, z, ax, az) or nil
+  local key = af .. ">" .. vf .. (inw and ("@" .. inw) or "")
   if KC.PST.brawl_seen[key] == day then return end
   KC.PST.brawl_seen[key] = day
-  local okx, x, z = pcall(function() return KC.xz(victim:getPosition()) end)
+  if inw then
+    local lo, hi = af, vf
+    if lo > hi then lo, hi = hi, lo end
+    KC.PST.walls[lo .. "|" .. hi] = { day = day, town = inw }
+  end
   local near = "?"
   if okx and x and KC.CFG.town_info then
     local bd
@@ -555,7 +579,8 @@ function KC.PST.brawl(victim, attacker)
     end
   end
   local okr, r = pcall(function() return KC.rel(af, vf) end)
-  KC.sub_log(string.format("brawl: %s hit %s near %s (model rel %s)", tostring(an), tostring(vn), tostring(near), tostring(okr and r or "?")))
+  KC.sub_log(string.format("brawl: %s hit %s near %s (model rel %s)%s", tostring(an), tostring(vn), tostring(near), tostring(okr and r or "?"),
+    inw and (" in_town " .. inw) or ""))
 end
 function KC.PST.fp()   -- отпечаток партии: имена персонажей игрока (отсортированы); нужен, чтобы last.kmmstate не подхватил чужую партию
   local names = {}
