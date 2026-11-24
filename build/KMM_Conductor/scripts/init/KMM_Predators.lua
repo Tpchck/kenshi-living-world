@@ -238,7 +238,7 @@ function SQ.release(r, why)
       pcall(function() gd = getGameWorld().gamedata:getData(r.p, enum("itemType", "AI_PACKAGE", 72)) end)
       src = r.p
     end
-    if not gd then
+    if not gd and r.m ~= "pkg" then   -- review 3 S3: in package mode the current package is the hold package itself, never "current"
       pcall(function() gd = board:getCurrentPackage().packageData end)
       src = "current" .. (r.p and (" (" .. r.p .. " no data)") or "")
     end
@@ -289,6 +289,7 @@ function SQ.hold(pl, x, z, hours, fid, C)
   local list = sq_list(C); if not list then return "skip", "no state" end
   local psid
   pcall(function() local s = board:getCurrentPackage().packageData.stringID; if type(s) == "string" and s ~= "" then psid = s end end)
+  if not job and not psid then return "skip", "no current package" end   -- review 3 S3: nothing to give back -> no package hold
   local y = 0
   pcall(function() y = leader:getPosition().y or 0 end)
   local _, ai = leader_ai(pl)
@@ -383,6 +384,13 @@ local function sq_verify(r, pl, d)
     end
   end
 end
+-- review 3 S3: the ambush squads are persistent squads of Traces (T.request persist): registered = alive or not lost yet
+local function sq_alive(k)
+  local T = rawget(_G, "KMM_Traces")
+  if not (T and T.persistent) then return false end
+  local ok, has = pcall(T.persistent, k)
+  return ok and has == true
+end
 function SQ.tick(C)
   local list = sq_list(C)
   if not list or #list == 0 then return end
@@ -393,14 +401,17 @@ function SQ.tick(C)
     local t = SQ.try[r]   -- повтор снятия (отряд не найден) не чаще gap
     local due = not t or now - t >= gap or now < t
     local why = fresh and "time" or "load"
-    if d < r.t0 then   -- откат часов: снять сейчас, не нашли — забыть
-      drop = true; SQ.st.drop = SQ.st.drop + 1
-      if not SQ.release(r, "clock") then dlog("squadjob: clock went back, squad " .. r.k .. " not loaded - hold dropped") end
+    if d < r.t0 then   -- откат часов: снять сейчас, не нашли — забыть (пакетный наряд: ждать, см. ниже)
+      if SQ.release(r, "clock") then drop = true; SQ.st.drop = SQ.st.drop + 1
+      elseif r.m == "pkg" then r.t0, r.till = d, d; SQ.fresh[r] = true   -- review 3 S3: the hold package stays on the squad until it is given back
+      else drop = true; SQ.st.drop = SQ.st.drop + 1; dlog("squadjob: clock went back, squad " .. r.k .. " not loaded - hold dropped") end
     elseif d >= r.till or not fresh then
       if due then
         SQ.try[r] = now
         if SQ.release(r, why) then
           drop = true; if not fresh then SQ.st.load = SQ.st.load + 1 end
+        elseif r.m == "pkg" and sq_alive(r.k) then   -- review 3 S3: a package hold is kept until the squad is found or Traces says dead/lost
+          if not r.w then r.w = true; dlog(string.format("hold release key=%s (%s): squad not loaded - kept until found (persistent squad of Traces)", r.k, why)) end
         elseif d > r.till + grace then
           drop = true; SQ.st.gone = SQ.st.gone + 1
           dlog(string.format("squadjob release key=%s (%s): squad gone (unloaded/dead) %d days past the end, nothing to undo", r.k, why, grace))

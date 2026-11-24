@@ -32,7 +32,9 @@ last_verified: 2026-11-23
 - World seed (rules/world_seed.json): starting relations jitter inside the lore: |relation| >= `lock_abs` untouched, the rest +-`jitter` for a share of pairs,
   sign never changes.
 - Shelter (T-003): own AI_PACKAGE `KMM Retreat and refresh` (1-KMM_Behavior.mod), a copy of vanilla RETREAT_AND_REFRESH (signal 5
-  SIG_SQUAD_NOT_INTACT, no squad used it) with `Leads to` 14499 hang out in a bar. Given to 110 spawned squads (homeless spawns, town roaming
+  SIG_SQUAD_NOT_INTACT, no squad used it); review 3: no `Leads to` (S2), leader goal 14547 "travel to target town slow" (0, 24, 0) right after
+  Go Home Town 1617 (B1), so a homeless squad walks to the town KMM_Self writes and the package ends by itself. The template sids go to
+  build/KMM_Conductor/flee.json `shelter` (KMM_Self shelters only them). Given to 110 spawned squads (homeless spawns, town roaming
   squads) of factions with default relation >= 0 whose packages wander town to town (16) or hang out at bars (17): caravans, drifters, nomads,
   bounty hunters. Slavers (signals 10/11/24/28) are skipped (13). Priority = the squad's top package + 1; refs only added. 104 of them have no
   home town (homeless spawns): their target town comes from KMM_Self after runAway.
@@ -49,7 +51,8 @@ last_verified: 2026-11-23
 
 ## Signs in save/log
 - debug.log `flee: ... by data 0.40`; kmod.py FACTION values after a new build.
-- Shelter: save, NPC squads of the 110 templates in towns/bars after a fight; debug.log `shelter: <squad> -> <town>` (KMM_Self).
+- Shelter: save, NPC squads of the 110 templates in towns after a fight; debug.log `shelter: <squad> -> <town>`, `shelter walk:` (KMM_Self).
+- Hold the road (`hold_road`, 2-KMM_Behavior.mod): review 3 S3 unloaded func 2 (PATROL_SHORTRANGE) instead of 0.
 
 ## Duplicates
 - Runtime Self executes the data threshold; the Lua value is only a fallback. Vanilla retreat packages (`Normal Raid Retreat`, `Leader flees while guards

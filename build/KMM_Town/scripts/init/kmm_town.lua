@@ -460,6 +460,10 @@ end
 -- T-003: носильщик идёт ногами. Приказ — ванильный Character:addOrder(nil, MOVE_CUS_ORDERED, nil, shift=false, clear=true, pos)
 -- (форма вызова засады KMM_Predators, там в игре); pos — позиция торговца из движка (Vector3). Ошибка вызова -> шаг walk на
 -- паузе в KMM_Gov (вещь остаётся у носильщика, доставки по таймеру нет).
+local function item_hkey(it)   -- handle of an item as a string (hand:toString), nil when unreadable
+  local ok, s = pcall(function() return it:getHandle():toString() end)
+  return ok and type(s) == "string" and s ~= "" and s or nil
+end
 local function pos_d2(a, b) local ax, az = xz(a); local bx, bz = xz(b); return (ax - bx) ^ 2 + (az - bz) ^ 2 end
 -- review 2 R3: addOrder on NPCs is new in game -> the shared crash lock of KMM_Gov.probe_call("addOrder") (state/probe_addOrder.lock,
 -- the same lock as the Predators ambush order): a session that crashed inside the call leaves .off and the walk stays off.
@@ -538,7 +542,7 @@ local function haul(tsid, sc)
       local now = os.clock()
       local d0 = dch and math.sqrt(pos_d2(cch:getPosition(), dch:getPosition())) or 0
       if dch and walk(cch, dch) then RT.stats.walks = RT.stats.walks + 1 end
-      RT.jobs[carrier.k] = { carrier = carrier.k, h = carrier.hd, gd = c.gd, sid = c.sid, cat = c.cat, dst = dh, src = c,
+      RT.jobs[carrier.k] = { carrier = carrier.k, h = carrier.hd, gd = c.gd, sid = c.sid, cat = c.cat, dst = dh, src = c, ih = item_hkey(got),
                              to = to_caravan and "caravan" or "shop", t_due = now + cfg.carry_seconds,
                              t_max = now + cfg.carry_max_seconds, t_ord = now, d0 = d0, best = d0, nord = 0, alts = alts }
       used[carrier.k] = true
@@ -575,7 +579,11 @@ end
 -- walked to; nothing piles up in porters' inventories. Not credited to the shop. -> "crate" | "trader" | "kept" | "none"
 local function give_back(j, ch)
   local inv = ch:getInventory()
-  local it = inv and inv:getItem(j.gd)
+  if not inv then return "none" end
+  local it
+  if j.ih then   -- review 3 N2: his own item of this job (handle kept at pick-up), never another item of the same type
+    pcall(function() for _, x in ipairs(inv:getAllItems()) do if item_hkey(x) == j.ih then it = x; break end end end)
+  else it = inv:getItem(j.gd) end
   if not it then return "none" end
   local got = inv:removeItemDontDestroy_returnsItem(it, 1, true)
   if not got then error("removeItemDontDestroy_returnsItem nil (give back)") end

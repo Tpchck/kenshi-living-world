@@ -22,7 +22,8 @@ last_verified: 2026-11-23
 ## How it works
 - Tick of `GameWorld::charsUpdate` (guarded, under Gov). Gate (review 2 R8, no calendar): the player's squad has grown to the faction's ordinary
   heavy soldier, average (melee attack + defence) / 2 of the player characters >= `player_vs_base` 0.6 x `base_cs` (combat stats of the base
-  fighter: Holy Nation 50, United Cities 58; log `elite gate … player level …`), the player has characters, a faction town within
+  fighter: Holy Nation 50, United Cities 58; CharStats `__meleeAttack` (two underscores) and `_meleeDefence`, review 3 S4; once per session
+  per faction `elite gate <name>: player level N (source), need M (…) -> open|below`), the player has characters, a faction town within
   `radius_max`, the faction alive, the player is its enemy (engine `FactionRelations:isEnemy`, conductor `rel <= enemy_rel` when the call is
   missing), `wealth >= wealth_mult * wealth0`, `know >= know_min` when the field exists, faction cooldown, live squad limit.
 - Spawn: squad template from kmm_elite_data.lua (faction -> template) near the faction town; event `elite_seen` on the conductor bus.

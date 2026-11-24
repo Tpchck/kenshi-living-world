@@ -25,7 +25,10 @@ Returned in T-003 from the parent of 44459e8 (no-op since 16.11, deleted 17.11),
   `hold_h`
   hours. Review 2 R7: the hold is a vanilla lever that works in game, `replaceAIPackage` with the own package `2-KMM_Behavior.mod`
   "KMM hold the road" (stream behavior `hold_road`: the vanilla looting patrol with the leader goal Hold position); at the end the package of
-  the spawn comes back. `Blackboard:addSquadJob` stays only behind params `squadjob = true` (never ran in game). R1: a hold row keeps the
+  the spawn comes back. Review 3 S3: no current package at the hold -> `skip (no current package)` (addOrder fallback); the release never
+  falls back to "current" in package mode (that is the hold package); a package row not loaded at the end is kept while
+  `KMM_Traces.persistent` still has the squad (`hold release … kept until found`), dropped when Traces says dead or lost.
+  `Blackboard:addSquadJob` stays only behind params `squadjob = true` (never ran in game). R1: a hold row keeps the
   squad template sid, a platoon with the same reused key and another template is never touched. Crash locks go through `KMM_Gov.probe_call`.
 - T-003: every squad it orders is persistent (`persist = true`). The ambush goes after the weakest loaded NPC squad near the nest (`KMM_Traces.prey`,
   vanilla "Assault target squad"); with none it holds the road (Y4). The patrol keeps its template package plus the engine patrol order.

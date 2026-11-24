@@ -6,7 +6,9 @@ python -I -X utf8 tools/build/lua_lint.py [корень=C:/KenshiModMap/build]  
   top_event  — Events.on на верхнем уровне файла (вне функций) только для ALLOWED_TOP_EVENTS;
   guarded    — второй аргумент каждого Events.on — вызов guarded(…) (ошибка обработчика отключает только его);
   top_io     — нет io.open / os.* на верхнем уровне (побочные эффекты при загрузке мода);
-  data_string — нет обращения к data_string (такого поля нет; сейв — gameData.sdata).
+  data_string — нет обращения к data_string (такого поля нет; сейв — gameData.sdata);
+  late_local — имя `local function NAME` не используется выше своего определения без более раннего `local NAME`
+               (T-003 review 3 B2: там это пустой глобал, вызов падает nil-ошибкой).
 Верхний уровень = вне тела любой function (блоки if/do на верхнем уровне — тоже верхний уровень).
 Комментарии и строки в проверке токенов не участвуют."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
@@ -114,6 +116,55 @@ def lint_tokens(path, toks):
     return viol
 
 
+def late_locals(path, toks):
+    """T-003 review 3 B2: a name used above its `local function NAME` with no earlier declaration of that name (local list,
+    function parameter, local or global function definition) is a nil global at that point."""
+    n = len(toks)
+    later = {}   # name -> index of its `local function NAME`
+    for i in range(n - 2):
+        if toks[i][1] == "local" and toks[i + 1][1] == "function" and toks[i + 2][0] == "name":
+            later.setdefault(toks[i + 2][1], i + 2)
+    declared, viol, seen = set(), [], set()
+    i = 0
+    while i < n:
+        kind, text, line = toks[i]
+        prev = toks[i - 1][1] if i > 0 else ""
+        if text == "local" and kind == "name":
+            j = i + 1
+            if j < n and toks[j][1] == "function":
+                if j + 1 < n:
+                    declared.add(toks[j + 1][1])
+            else:
+                while j < n and toks[j][0] == "name":
+                    declared.add(toks[j][1])
+                    if j + 1 < n and toks[j + 1][1] == ",":
+                        j += 2
+                    else:
+                        break
+        elif text == "for" and kind == "name":   # loop variables: for a, b in / for i =
+            j = i + 1
+            while j < n and toks[j][1] not in ("in", "="):
+                if toks[j][0] == "name":
+                    declared.add(toks[j][1])
+                j += 1
+        elif text == "function" and kind == "name":
+            j = i + 1
+            if j < n and toks[j][0] == "name" and prev != "local":
+                declared.add(toks[j][1])   # function NAME(...) assigns the visible local or the global
+            while j < n and toks[j][1] != "(":
+                j += 1
+            j += 1
+            while j < n and toks[j][1] != ")":
+                if toks[j][0] == "name":
+                    declared.add(toks[j][1])
+                j += 1
+        elif kind == "name" and text in later and i < later[text] and text not in declared and prev not in (".", ":")                 and not (prev in ("{", ",") and i + 1 < n and toks[i + 1][1] == "=") and (text, line) not in seen:
+            seen.add((text, line))
+            viol.append((path, line, "late_local", f"'{text}' used above its local function (line {toks[later[text]][2]}) with no earlier 'local {text}'"))
+        i += 1
+    return viol
+
+
 def compile_check(L, st, src):
     if L is None:
         return None
@@ -145,7 +196,9 @@ def main():
         err = compile_check(L, st, src)
         if err:
             viol.append((rel, 0, "syntax", err))
-        viol.extend(lint_tokens(rel, tokens(src)))
+        tk = tokens(src)
+        viol.extend(lint_tokens(rel, tk))
+        viol.extend(late_locals(rel, tk))
     if L is not None:
         L.lua_close(st)
     for p, line, rule, msg in viol:

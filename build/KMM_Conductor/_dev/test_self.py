@@ -50,12 +50,12 @@ def make_state():
 
 STUBS = r'''
 CLOCK = 100; os.clock = function() return CLOCK end
-EVS = {}; RUNAWAY = {}; KO = {}; MEDW = 0; PKG = {}; TOWNS = {}; CTOWNS = {}; REL = {}
+EVS = {}; RUNAWAY = {}; KO = {}; MEDW = 0; PKG = {}; TOWNS = {}; CTOWNS = {}; REL = {}; SHELTER = {}; CSTATE = { rel = REL, ext = {} }
 local plats = {}
 function PLAT(key)
   local p = plats[key]
   if p then return p end
-  p = { key = key }
+  p = { key = key, squadTemplate = { stringID = "tpl_" .. key } }
   function p:getPlatoonStringID() return key end
   p.bb = { runAway = function() RUNAWAY[key] = (RUNAWAY[key] or 0) + 1 end,
            replaceAIPackage = function(self, gd) PKG[key] = gd.stringID end }
@@ -104,7 +104,8 @@ Events = { on = function() end }
 PARAMS = { enabled = true, scan_seconds = 3, cooldown_seconds = 60, faction_avoid = false }
 KMM_Conductor = {
   cfg = function() return { params = { self = PARAMS, guard = { debug_log = "TMPDIR/debug.log" } }, factions = { Bandits = { ftype = 8 } }, player_faction = "player" } end,
-  read_json = function() return { item_tiers = {} } end,
+  read_json = function(f) if f == "flee.json" then return { factions = {}, shelter = SHELTER } end return { item_tiers = {} } end,
+  state = function() return CSTATE end,
   emit = function(ev) EVS[#EVS + 1] = ev end,
   towns = function() return CTOWNS end,
   rel = function(a, b) return (REL[a] and REL[a][b]) or 0 end,
@@ -149,8 +150,9 @@ CHARS = { MK("s1", "sk", { robot = true, down = true }), MK("s2", "sk", { robot 
 check(get("RUNAWAY.sk") == "nil", "большинство роботов — без страха")
 check(get("RUNAWAY.mx") == "1", "один робот не решает за людей — отход")
 
-# 4. T-003 укрытие. Через shelter_delay_s после runAway: свой город фракции -> targetTown и пакет 14545; бездомная фракция ->
-# ближайший город невраждебного владельца из модели дирижёра; гнездо (townType 0) — не укрытие; враждебный владелец — не укрытие.
+# 4. T-003 укрытие. Через shelter_delay_s после runAway: свой город фракции -> только targetTown (review 3 B1: пакет не меняется);
+# бездомная фракция -> ближайший город владельца, известного модели как невраждебный (S1); гнездо (townType 0) — не укрытие;
+# враждебный владелец — не укрытие; не шаблон укрытия, засада Predators, постоянный Traces, кампания — не трогаются (B1 a).
 SH_SETUP = '''
 KMM_Gov = { probe_call = function(x, fn, ...) PROBES[x] = (PROBES[x] or 0) + 1; return pcall(fn, ...) end }
 PROBES = {}
@@ -158,7 +160,16 @@ PARAMS.surrender_factions_ftype = {}
 CHARS = { MK("a1", "own", { down = true, fac = "Holy" }), MK("a2", "own", { down = true, fac = "Holy" }), MK("a3", "own", { fac = "Holy" }),
           MK("b1", "drift", { down = true, fac = "Drifters" }), MK("b2", "drift", { down = true, fac = "Drifters" }), MK("b3", "drift", { fac = "Drifters" }),
           MK("c1", "nest", { down = true, fac = "Beaks" }), MK("c2", "nest", { down = true, fac = "Beaks" }), MK("c3", "nest", { fac = "Beaks" }),
-          MK("d1", "foe", { down = true, fac = "Raiders" }), MK("d2", "foe", { down = true, fac = "Raiders" }), MK("d3", "foe", { fac = "Raiders" }) }
+          MK("d1", "foe", { down = true, fac = "Raiders" }), MK("d2", "foe", { down = true, fac = "Raiders" }), MK("d3", "foe", { fac = "Raiders" }),
+          MK("e1", "guard", { down = true, fac = "Holy" }), MK("e2", "guard", { down = true, fac = "Holy" }), MK("e3", "guard", { fac = "Holy" }),
+          MK("f1", "amb", { down = true, fac = "Holy" }), MK("f2", "amb", { down = true, fac = "Holy" }), MK("f3", "amb", { fac = "Holy" }),
+          MK("g1", "nat", { down = true, fac = "Holy" }), MK("g2", "nat", { down = true, fac = "Holy" }), MK("g3", "nat", { fac = "Holy" }),
+          MK("h1", "camp", { down = true, fac = "Holy" }), MK("h2", "camp", { down = true, fac = "Holy" }), MK("h3", "camp", { fac = "Holy" }),
+          MK("i1", "unk", { down = true, fac = "Nomads" }), MK("i2", "unk", { down = true, fac = "Nomads" }), MK("i3", "unk", { fac = "Nomads" }) }
+for _, k in ipairs({ "own", "drift", "nest", "foe", "amb", "nat", "camp", "unk" }) do SHELTER["tpl_" .. k] = k end   -- "guard" is not a shelter template
+CSTATE.ext.pred_sq = { { k = "amb" } }
+KMM_Traces = { persistent = function(k) return k == "nat" end }
+PLAT("camp").hasCampaign = function() return { campaign = true } end
 TOWNS.Holy = TOWN("Bad Teeth", 2, 900, 100)
 TOWNS.Beaks = TOWN("Beak nest", 0, 300, 100)
 TOWNS.Traders = TOWN("Stack", 3, 2000, 2000)
@@ -168,18 +179,24 @@ REL.Drifters = { Traders = 10 }; REL.Raiders = { Traders = -40 }; REL.Beaks = { 
 run, get, tmp = scenario(SH_SETUP)
 check(get("RUNAWAY.own") == "1" and get("PKG.own") == "nil", "укрытие не сразу: сначала бегство (pkg=%s)" % get("PKG.own"))
 run("TICK(); TICK()", "ticks")
-check(get("PKG.own") == "14545-gamedata.base" and get("PLAT('own').bb.targetTown.name") == "Bad Teeth", "свой город: targetTown и пакет 14545")
-check(get("PKG.drift") == "14545-gamedata.base" and get("PLAT('drift').bb.targetTown.name") == "Stack", "бездомные: город невраждебного владельца")
-check(get("PKG.nest") == "nil" and get("PLAT('nest').bb.targetTown") == "nil", "гнездо не укрытие")
-check(get("PKG.foe") == "nil", "враждебный владелец не укрытие")
-check(get("KMM_Self.stats().shelter") == "2" and get("KMM_Self.stats().shelter_none") == "2",
-      "счётчики укрытия 2/2 (%s/%s)" % (get("KMM_Self.stats().shelter"), get("KMM_Self.stats().shelter_none")))
+check(get("PLAT('own').bb.targetTown.name") == "Bad Teeth", "свой город: targetTown")
+check(get("PLAT('drift').bb.targetTown.name") == "Stack", "бездомные: город невраждебного владельца")
+check(all(get("PKG.%s" % k) == "nil" for k in ("own", "drift", "nest", "foe", "guard", "amb", "nat", "camp", "unk")), "review 3 B1: пакет не меняется никому")
+check(get("PLAT('nest').bb.targetTown") == "nil", "гнездо не укрытие")
+check(all(get("PLAT('%s').bb.targetTown" % k) == "nil" for k in ("foe", "guard", "amb", "nat", "camp", "unk")),
+      "не укрытие: враждебный владелец, не шаблон укрытия, засада, постоянный Traces, кампания, владелец вне модели (S1)")
+check(get("KMM_Self.stats().shelter_skip") == "4", "review 3 B1: пропущено 4 чужих отряда (%s)" % get("KMM_Self.stats().shelter_skip"))
+check(get("KMM_Self.stats().shelter") == "2" and get("KMM_Self.stats().shelter_none") == "3",
+      "счётчики укрытия 2/3 (%s/%s)" % (get("KMM_Self.stats().shelter"), get("KMM_Self.stats().shelter_none")))
 check(get("PROBES.shelter_target") == "2" and int(get("PROBES.shelter_town") or 0) >= 3, "вызовы движка под крэш-сторожем")
 log = open(tmp + "/debug.log", encoding="utf-8").read()
 check("shelter: own -> Bad Teeth (town, 800)" in log and "shelter: drift -> Stack (village, " in log, "лог: shelter: <squad> -> <town> (<type>, <dist>)")
 check("squad nest has none" in log, "лог: нет укрытия")
 run("TICK(); TICK(); TICK()", "more")
 check(get("KMM_Self.stats().shelter") == "2", "укрытие одно на бегство")
+run("for i = 1, 12 do TICK() end", "walk")
+log = open(tmp + "/debug.log", encoding="utf-8").read()
+check("shelter walk: own d0 800 -> 800 to Bad Teeth after" in log, "review 3 S5: строка shelter walk через 60-120 с")
 check(get("DIS()") in ("", None), "ничего не отключено (%s)" % get("DIS()"))
 
 print("\nFAIL: %d" % len(FAILS) if FAILS else "\nALL OK")

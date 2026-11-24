@@ -399,7 +399,7 @@
   "_doc_underworld": "2026-11-14 баг Mongrel: городской криминал, который в ванили живёт в городах рядом со стражей и лавками (Shinobi Thieves, Slave Traders +100 к Traders Guild/UC, Slave Hunters, Bar Thugs). Как «bandit» матрица дописывала им −60 ко всем модовым торговцам → драки в городах. Свой архетип: с торговцами, государствами, поселенцами — ничего не дописываем (ванильные явные отношения и default)."
  },
  "shelter": {
-  "_doc": "T-003 укрытие (tools/streams/behavior.py shelter): своя копия ванильного RETREAT_AND_REFRESH (signal 5 SIG_SQUAD_NOT_INTACT: домой, медик, подобрать лидера) с Leads to = hang out in a bar; бродячим небоевым отрядам (фракция default relation >= min_default_relation, пакет со signal из roam_signals: 16 town to town, 17 bar) с приоритетом на 1 выше их старшего пакета. skip_signals — охотники (10/24 собрать пленных, 11/28 отвезти рабов), они остаются охотниками.",
+  "_doc": "T-003 укрытие (tools/streams/behavior.py shelter): своя копия ванильного RETREAT_AND_REFRESH (signal 5 SIG_SQUAD_NOT_INTACT: домой, медик, подобрать лидера) без Leads to (ревью 3 S2: сигнальный пакет кончается сам, отряд возвращается к своему), цель лидера walk_task (travel to target town slow) после after_goal (Go Home Town): бездомный идёт к Blackboard.targetTown, который пишет только KMM_Self (ревью 3 B1); шаблоны — в build/KMM_Conductor/flee.json, ключ shelter; бродячим небоевым отрядам (фракция default relation >= min_default_relation, пакет со signal из roam_signals: 16 town to town, 17 bar) с приоритетом на 1 выше их старшего пакета. skip_signals — охотники (10/24 собрать пленных, 11/28 отвезти рабов), они остаются охотниками.",
   "enabled": true,
   "name": "KMM Retreat and refresh",
   "package": [
@@ -407,10 +407,20 @@
    "Retreat and refresh",
    "RETREAT_AND_REFRESH"
   ],
-  "leads_to": [
-   "AI_PACKAGE",
-   "hang out in a bar",
-   "14499-gamedata.base"
+  "walk_task": [
+   "AI_TASK",
+   "travel to target town slow",
+   "14547-gamedata.base"
+  ],
+  "after_goal": [
+   "AI_TASK",
+   "Go Home Town",
+   "1617-gamedata.base"
+  ],
+  "walk_values": [
+   0,
+   24,
+   0
   ],
   "signal": 5,
   "roam_signals": [
@@ -426,7 +436,7 @@
   "min_default_relation": 0
  },
  "hold_road": {
-  "_doc": "T-003 ревью 2 R7 (tools/streams/behavior.py hold_road): свой AI_PACKAGE засады Predators — копия ванильного Patrol map (short range) LOOTING, цель лидера Patrol заменена ванильной задачей Hold position, signal 0, unloaded func 0. sid фиксирован (KMM_Predators hold_package читает его); сборка проверяет.",
+  "_doc": "T-003 ревью 2 R7 (tools/streams/behavior.py hold_road): свой AI_PACKAGE засады Predators — копия ванильного Patrol map (short range) LOOTING, цель лидера Patrol заменена ванильной задачей Hold position, signal 0, unloaded func unloaded_func (ревью 3 S3: 2 PATROL_SHORTRANGE, не 0). sid фиксирован (KMM_Predators hold_package читает его); сборка проверяет.",
   "enabled": true,
   "name": "KMM hold the road",
   "sid": "2-KMM_Behavior.mod",
@@ -444,6 +454,7 @@
    "AI_TASK",
    "Patrol",
    "202-gamedata.base"
-  ]
+  ],
+  "unloaded_func": 2
  }
 }

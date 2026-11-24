@@ -31,7 +31,7 @@ Signs seen (13, text as in the report):
 |---|---|---|
 | T-001 | package 1: modules fixed at the cause, ten back on | installed 23.11 01:03, signs pending |
 | T-002 | repo hygiene (line endings, one switch source, generated apart, dead code, entry point) | installed 23.11 06:06 (14984df); tooling only |
-| T-003 | package 2: deleted modules back with fixes; the hunted world; review 2 fixes | written, committed up to 9118dbd, waits for the architect review, then install |
+| T-003 | package 2: deleted modules back with fixes; the hunted world; review 2 and 3 fixes | written, review 3 committed, waits for the architect review, then install |
 
 ## Signs to check in the next normal session
 | item | sign |
@@ -41,10 +41,10 @@ Signs seen (13, text as in the report):
 | T-001 D Gov / E flee | `modules: … ; clock qpc`, no averages ~1e17; `flee: … by data 0.40` / `by rule 0.50` |
 | T-001 G conductor state | `state saved N parts tag=…`, after a load `loaded via index (N parts)`, `name check … match` (or `lag`: fix the name source) |
 | T-001 H RelicRace / Stock | probe ruin_containers storage > 0; relicrace `free containers N>0`; stock.log `slow quantum` rare |
-| T-003 shelter (after install) | debug.log `shelter: <squad> -> <town> (…)`; save: NPC squads in towns/ruins after a retreat |
+| T-003 shelter (after install) | debug.log `shelter: <squad> -> <town> (…)`, then `shelter walk: … d0 -> d1` with d1 < d0; save: NPC squads in towns/ruins after a retreat, own package kept |
 | T-003 hunters (after install) | deeds.log `deed: captured npc`; probe `hunters_near ok … hunters=N`; save: NPC prisoners carried by hunters |
 | T-003 ambush (after install) | predators.log `hold (package 2-KMM_Behavior.mod) registered`, `hold ok key=` |
-| T-003 rumors / town / elite | rumors.log `told list moved into the conductor state` once, then `taken from`; stock.log `porter … back to the crate`; debug.log `elite gate …` |
+| T-003 rumors / town / elite | rumors.log `told list moved into the conductor state` once, then `taken from`; stock.log `porter … back to the crate`; debug.log `elite gate <name>: player level … -> open|below` |
 | Castaway start (new game only) | 6 in Flats Lagoon (19462, 47373), skills in template ranges, UC bounty 10–30k |
 | power armour / kmod REMOVED | no new power-armour platoons in UC/HN/Shek towns; kenshi_info.log `does not exist` ≈ 58, of KMM_* only KMM_Cleanup (2) |
 | revenge calibration | `Vengeance for …` / `… manhunt` less than once a week |

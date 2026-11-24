@@ -368,15 +368,20 @@ def build(ctx, s, rules):
 
 def shelter(ctx, s, R):
     """T-003 (P1): a roaming non-hostile squad that lost men goes to shelter instead of wandering on half dead.
-    Own copy of vanilla RETREAT_AND_REFRESH (SIG_SQUAD_NOT_INTACT: go home, medic, pick up the leader; no squad used it)
-    with `Leads to` = hang out in a bar, so the squad ends in a town where vanilla meetings resolve (bar, heal, trade).
+    Own copy of vanilla RETREAT_AND_REFRESH (SIG_SQUAD_NOT_INTACT: go home, medic, pick up the leader; no squad used it).
+    Review 3 B1/S2: no `Leads to` (vanilla never chains a retreat into a bar; a bar package above the squad's own would hold a
+    caravan in the bar for good): the signal package ends by itself and the squad goes back to its own package. The leader
+    goal "travel to target town slow" (vanilla AI_TASK 14547, as in 14545 and as "travel to target town fast" in vanilla
+    Cannibal Raid Retreat) follows Go Home Town: a homeless squad walks to Blackboard.targetTown, which only KMM_Self writes.
+    The picked template sids go to flee.json "shelter" (build output): KMM_Self shelters only squads of these templates.
     Given to spawned squads (homeless spawns, town roaming squads) of factions not hostile by default whose packages
     wander town to town or hang out at bars (caravans, drifters, nomads, bounty hunters); hunters (slaver signals) keep
     theirs. Priority one above the squad's highest package (fcs.def: a higher package overrides a lower one until it
     is completed). Homeless squads have no home town: KMM_Self gives the runaway a target town (next item)."""
     M = ctx.M
     src = ctx.find(*R["package"])
-    bar = ctx.find(*R["leads_to"])
+    walk = ctx.find(*R["walk_task"])
+    home = ctx.find(*R["after_goal"])
     if src.values.get("signal func") != R["signal"]:
         raise ValueError(f"shelter: {src.sid} signal func {src.values.get('signal func')} != {R['signal']}")
     spawn, road = collections.Counter(), collections.Counter()
@@ -414,7 +419,14 @@ def shelter(ctx, s, R):
     if not pick:
         raise RuntimeError("shelter: no roaming non-hostile squad found")
     pkg = s.new("AI_PACKAGE", R["name"], template=src.sid)
-    pkg.refs["Leads to"] = [Ref(bar.sid, 0, 0, 0)]
+    pkg.refs.pop("Leads to", None)
+    goals = list(pkg.refs.get("Leader AI Goals", []))
+    at = [i for i, r in enumerate(goals) if r.target == home.sid]
+    if not at:
+        raise RuntimeError(f"shelter: {src.name} has no leader goal {home.name}")
+    if not any(r.target == walk.sid for r in goals):
+        goals.insert(at[0] + 1, Ref(walk.sid, *R["walk_values"]))
+    pkg.refs["Leader AI Goals"] = goals
     for q, top in pick:
         s.change(q.sid, set_refs={"AI packages": [Ref(pkg.sid, top + 1, 0, 0)]})   # fcs.def: only val0 (priority); vanilla v1 is 0 or arbitrary
         s.report["shelter_squads"] += 1
@@ -422,6 +434,9 @@ def shelter(ctx, s, R):
         if not road[q.sid]:
             s.report["shelter_homeless_only"] += 1
     s.report["shelter_package"] = pkg.sid
+    fj = json.load(open(FLEE_OUT, encoding="utf-8"))   # export_flee ran before: one build output for KMM_Self
+    fj["shelter"] = {q.sid: q.name or q.sid for q, _ in pick}
+    json.dump(fj, open(FLEE_OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
 
 
 def hold_road(ctx, s, R):
@@ -433,7 +448,7 @@ def hold_road(ctx, s, R):
     src = ctx.find(*R["template"])
     hold = ctx.find(*R["hold_task"])
     drop = ctx.find(*R["replace_task"])
-    pkg = s.new("AI_PACKAGE", R["name"], template=src.sid, values={"signal func": 0, "unloaded func": 0, "clears existing jobs": False})
+    pkg = s.new("AI_PACKAGE", R["name"], template=src.sid, values={"signal func": 0, "unloaded func": R.get("unloaded_func", 2), "clears existing jobs": False})
     goals = pkg.refs.get("Leader AI Goals", [])
     if not any(r.target == drop.sid for r in goals):
         raise RuntimeError(f"hold_road: {src.name} has no leader goal {drop.name}")

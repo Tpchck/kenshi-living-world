@@ -41,12 +41,14 @@ function mkinv(cap)
   function inv:getItem(gd) for _, it in ipairs(self.items) do if it.gd == gd then return it end end; return nil end
   function inv:removeItemDontDestroy_returnsItem(it, k, c) for i, x in ipairs(self.items) do if x == it then table.remove(self.items, i); return x end end; return nil end
   function inv:count() return n() end
+  function inv:getAllItems() return self.items end
   return inv
 end
 local GDS = {}
 local gw = { theFactory = {}, gamedata = {} }
 function gw.gamedata:getData(sid, ty) GDS[sid] = GDS[sid] or { stringID = sid }; return GDS[sid] end
-function gw.theFactory:createItem(gd) return { gd = gd } end
+NITEM = 0
+function gw.theFactory:createItem(gd) NITEM = NITEM + 1; local k = "it" .. NITEM; return { gd = gd, getHandle = function() return { toString = function() return k end } end } end
 local ts = { getTotalDays = function() return DAY end }
 function gw:getTimeStamp_inGameHours() return ts end
 CHARS = {}
@@ -390,7 +392,13 @@ KMM_Stock.made = function(t, c, v) MADE = MADE + v; return v end
 NOWALK = true
 W = mkchar({ work = M }); C = mkchar({ x = 40 }); S = mkchar({ trader = true, resident = true, x = 1500 })
 dofile(SCRIPT_PATH)
+local k = 0
+while KMM_Town._rt.stats.hauled == 0 do TICK(1, 2.5); k = k + 1; if k > 300 then error("нет носильщика") end end
+local OWN = { gd = C.inv.items[1].gd, getHandle = function() return { toString = function() return "his_own" end } end }
+table.insert(C.inv.items, 1, OWN)   -- review 3 N2: an item of the same type that is his, not the job's
 TICK(160, 2.5)
+local kept = false; for _, x in ipairs(C.inv.items) do if x == OWN then kept = true end end
+assert(kept, "N2: give back took his own item of the same type")
 assert_eq(KMM_Town._rt.stats.delivered, 0, "доставка без прихода")
 assert_eq(S.inv:count(), 0, "вещь у лавки без прихода")
 assert_eq(MADE, 0, "складу засчитано без доставки")

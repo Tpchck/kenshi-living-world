@@ -136,6 +136,9 @@ check(gd.sdata.kmm_rumors_told == "", "старый ключ sdata пуст")
 FIRE("PlayerInterface::loadFromSerialise", nil, gd)
 R.fn.bind()
 check(R.told["1|TownA"] and R.heard["2"] and C.state().ext.rumors.told == R.told, "восстановлено из состояния дирижёра")
+C.state().ext.rumors.heard = { [1234567] = true }; R.boundS = nil   -- review 3 N3: a number key of an earlier build
+R.fn.bind()
+check(R.heard["1234567"] and R.heard[1234567] == nil, "heard: один вид ключа (строка)")
 local gd2 = { sdata = { kmm_rumors_told = "1|TownA\n2|TownB" } }      -- старый сейв без heard и без ext.rumors
 FIRE("PlayerInterface::loadFromSerialise", nil, gd2)
 check(R.fn.bind() == "moved", "старый сейв: список переезжает в состояние дирижёра")

@@ -1,6 +1,6 @@
 ---
 id: T-003
-status: written, ready for the architect review (parts 1, 2 and review 2 committed)
+status: written, ready for the architect review (parts 1, 2, review 2 and review 3 committed)
 block: F (package 2)
 decision: docs/decisions/0001, 0003; concept: docs/concept.md
 install: after architect review of the commits
@@ -57,7 +57,16 @@ next to the player.
 - Notes for the review: 9118dbd and 251f982 each re-indent lines moved into a new block (diff --stat differs from -w by
   those lines). test_links2 (need_cat) and test_u1_native ("путник помечен") fail now and then under the parallel verify
   load and also on HEAD before this package; not reproduced alone.
-- Next: architect review of the package, then install with the game closed.
+- Review 3 committed ("T-003 review 3 fixes"): B1 shelter only for the 110 shelter templates (flee.json `shelter`, build
+  output of stream behavior), skips Traces persistent squads, Predators rows and campaign squads, writes only targetTown;
+  "KMM Retreat and refresh" has leader goals 1617 Go Home Town, 14547 travel to target town slow (0,24,0), 2791 …, no
+  Leads to (S2). B2 forward `local sh_queue`; lua_lint rule `late_local` (catches the old line 293, clean on the tree).
+  S1 fallback owner known to the model (pair present, rel >= 0) and not isEnemy. S3 no psid -> skip "no current package";
+  package release never "current"; package rows kept while KMM_Traces.persistent(k) (NAT.has) holds the squad; hold
+  package unloaded func 2. S4 `__meleeAttack`, `elite gate <name>: player level … -> open|below` once per faction.
+  S5 `shelter walk:` line 60-120 s later (first 20). N1 world change clears SH.pend/walk; N2 give_back by the item
+  handle kept at pick-up; N3/N4 heard keys strings only, number keys converted on adoption. verify_all OK (116 tests).
+- Next: architect review of review 3, then install with the game closed.
 
 ## Review 2 (24.11, commits 54ea877..83726e0): fix before install
 No blocker; these go in one commit "T-003 review 2 fixes" after part 2.

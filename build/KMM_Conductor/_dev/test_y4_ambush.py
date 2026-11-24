@@ -36,7 +36,7 @@ function MKPL(key, fid, opt)
     JOBS[#JOBS + 1] = { k = key, ty = ty, tk = tk, subj = subj, pri = pri, w = w, tg = tg, tee = tee, t0 = t0, t1 = t1 }
     if JOB_MODE == "ok" then local l = (ty == 2) and self.leaderJobs or self.squadJobs; l[#l + 1] = true end
   end
-  function board:getCurrentPackage() return { packageData = { stringID = opt.pkg or "pkgA" } } end
+  function board:getCurrentPackage() if opt.nopkg then return nil end return { packageData = { stringID = opt.pkg or "pkgA" } } end
   function board:clearAllTheJobs() BCALLS[#BCALLS + 1] = { k = key, m = "clear" } end
   function board:replaceAIPackage(gd) BCALLS[#BCALLS + 1] = { k = key, m = "pkg", sid = gd.stringID, t = gd.t } end
   local p = { key = key }
@@ -260,6 +260,19 @@ local pt = MKPL("KT", "fT", { nots = true })
 o0 = #ORDERS
 Pr.ambush_hold({ pt }, 0, 0, 6, "fT")
 check(#ORDERS == o0 + 1 and rd("TMPDIR/predators.log"):find("squadjob fallback addOrder 1/1 squads (no squad template)", 1, true), "no template -> addOrder fallback")
+-- 12. review 3 S3: package mode needs the spawn package (nothing to give back -> no hold); a package row waits for its squad
+-- while Traces keeps it persistent, and is never released to "current" (that is the hold package itself)
+o0 = #ORDERS; b1 = #BCALLS
+Pr.ambush_hold({ MKPL("KP0", "fP", { nopkg = true }) }, 0, 0, 6, "fP")
+check(#ORDERS == o0 + 1 and #BCALLS == b1 and rd("TMPDIR/predators.log"):find("(no current package)", 1, true), "no current package -> addOrder, no hold package")
+KMM_Traces.persistent = function(k) return k == "KP1" end
+Pr.ambush_hold({ MKPL("KP1", "fP1") }, 0, 0, 6, "fP1")
+FPL.fP1 = {}
+DAYV = DAYV + 4; pump(4)
+check(#SQ.live == 1 and rd("TMPDIR/predators.log"):find("hold release key=KP1 (time): squad not loaded - kept until found", 1, true), "persistent squad not loaded: row kept past the grace")
+KMM_Traces.persistent = function() return false end
+CLOCK = CLOCK + 100; pump(1)
+check(#SQ.live == 0, "Traces says dead or lost: row dropped")
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 '''.replace("TMPDIR", TMP).replace("PREDPATH", (B + "/KMM_Predators.lua").replace("\\", "/")), "test")
 L.lua_getfield(st, -10002, b"RESULT")

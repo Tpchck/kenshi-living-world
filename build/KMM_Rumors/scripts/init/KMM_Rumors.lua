@@ -460,9 +460,10 @@ local function scanHeralds(lx, lz)
       if ox then
         for _, id in ipairs(R.order) do
           local e = R.events[id]
-          if e and not R.heard[id] then
+          local hk = tostring(id)   -- review 3 N3/N4: heard keys are strings only (a number key goes through KC.ser %.6g)
+          if e and not R.heard[hk] then
             local ex, ez = eventXZ(e)
-            if ex and (ex - ox) ^ 2 + (ez - oz) ^ 2 <= CFG.HERALD_NEWS_RADIUS ^ 2 then R.heard[id] = true; n = n + 1 end
+            if ex and (ex - ox) ^ 2 + (ez - oz) ^ 2 <= CFG.HERALD_NEWS_RADIUS ^ 2 then R.heard[hk] = true; n = n + 1 end
           end
         end
       end
@@ -996,7 +997,7 @@ local function tryTell()
       if e and not idx[tostring(e.id)] and tellable(e) then
         local ex, ez = eventXZ(e)
         local delay, dist = newsDelay(e, ex, ez, lx, lz)
-        local herald = R.heard[e.id] and true or false
+        local herald = R.heard[tostring(e.id)] and true or false
         if herald then delay = 0 end
         local ageDays = dayNow - (e.day or 0)
         if ageDays >= delay and ageDays <= CFG.MAX_AGE_DAYS then
@@ -1233,6 +1234,9 @@ function bindState()   -- -> "kept" | "adopted" | "moved" | nil (no conductor st
   local e, how = S.ext.rumors, "kept"
   if R.boundS ~= S and type(e) == "table" and type(e.told) == "table" then
     R.told, R.heard, R.forms = e.told, type(e.heard) == "table" and e.heard or {}, type(e.forms) == "table" and e.forms or {}
+    local nk = {}   -- review 3 N3: number keys of an earlier build become strings (one key form)
+    for k in pairs(R.heard) do if type(k) ~= "string" then nk[#nk + 1] = k end end
+    for _, k in ipairs(nk) do R.heard[k] = nil; R.heard[tostring(k)] = true end
     how = "adopted"
     local n = 0
     for _ in pairs(R.told) do n = n + 1 end

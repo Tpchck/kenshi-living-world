@@ -215,10 +215,11 @@ end
 
 -- T-003 review 2 R8 (P4: the player grows by meeting rivals): no calendar gate (min_years x 360 kept P4 asleep until day 720).
 -- The elite of a faction comes when the player's squad has grown to its ordinary heavy soldier: the average (melee attack +
--- melee defence) / 2 of the living player characters (CharStats _meleeAttack/_meleeDefence; unreadable -> getOverallSkillLevel_0_100,
+-- melee defence) / 2 of the living player characters (CharStats __meleeAttack (two underscores, CharStats.h:141) and _meleeDefence;
+-- unreadable -> getOverallSkillLevel_0_100,
 -- [game] in Nemesis worth) >= params.player_vs_base x units[fid].base_cs ("combat stats" of the faction's base fighter, from the
 -- data stream). The same numbers as the balance note: player 16 at day 8 against base fighters 50 (Holy Nation) / 58 (United Cities).
-local PL = { t = -1e9, noted = {} }
+local PL = { t = -1e9, noted = {}, seen = {} }
 local function player_level()
   local now = os.clock()
   if PL.v and now >= PL.t and now - PL.t < (P.level_ttl_s or 30) then return PL.v, PL.how end
@@ -228,7 +229,7 @@ local function player_level()
       if n >= 30 then break end
       local okd, dead = pcall(function() return pc:isDead() end)
       if not (okd and dead == true) then
-        local ok, v = pcall(function() local st = pc:getStats(); return (st._meleeAttack + st._meleeDefence) / 2 end)
+        local ok, v = pcall(function() local st = pc:getStats(); return (st.__meleeAttack + st._meleeDefence) / 2 end)
         if not (ok and type(v) == "number") then
           ok, v = pcall(function() return pc:getStats():getOverallSkillLevel_0_100() end)
           how = "overall"
@@ -243,6 +244,12 @@ end
 local function strong_enough(fid, u)
   local lv, how = player_level()
   local need = (P.player_vs_base or 0.6) * (u.base_cs or 50)
+  if not PL.seen[fid] then   -- review 3 S4: once per session the level, its source and the need, also below it
+    PL.seen[fid] = true
+    dlog(string.format("elite gate %s: player level %s (%s), need %.1f (%.2f x base fighter %s) -> %s", tostring(u.name),
+         lv and string.format("%.1f", lv) or "unread", tostring(how), need, P.player_vs_base or 0.6, tostring(u.base_cs),
+         (lv and lv >= need) and "open" or "below"))
+  end
   if not lv or lv < need then stats.weak = (stats.weak or 0) + 1; PL.noted[fid] = nil; return false end
   if not PL.noted[fid] then
     PL.noted[fid] = true

@@ -62,7 +62,7 @@ function getPlayerInterface() API.pi = API.pi + 1; return pi end
 PLV = 60   -- T-003 review 2 R8: (melee attack + defence) / 2 of the player characters
 function mkchar(x, z, sid, dead)
   local c = {}
-  function c:getStats() return { _meleeAttack = PLV, _meleeDefence = PLV } end
+  function c:getStats() return { __meleeAttack = PLV, _meleeDefence = PLV } end   -- review 3 S4: two underscores in CharStats.h
   function c:getPosition() return { x = x, y = 0, z = z } end
   function c:isDead() return dead or false end
   function c:getPlatoon() return { me = { squadTemplate = { stringID = sid } } } end
@@ -131,7 +131,8 @@ TICK(50)
 assert_eq(API.spawn, 0, "спавн при слабом отряде игрока"); assert_eq(#EVENTS, 0, "события при слабом отряде")
 DAY = 30; PLV = 60; CLOCK = CLOCK + 100; TICK(10)
 assert_eq(API.spawn, 1, "R8: no calendar gate, the grown squad meets the elite on day 30")
-assert(read_tmp("debug.log"):find("elite gate .*player level 60.0 %(melee%)"), "marker elite gate")
+assert(read_tmp("debug.log"):find("elite gate .*player level 20.0 %(melee%), need %d+%.%d .*%-> below"), "S4: the level is logged also below the need")
+assert(read_tmp("debug.log"):find("elite gate .*player level 60.0 %(melee%) >= "), "marker elite gate open")
 """,
     "rich_knowing_faction_spawns_once": SETUP + """
 TICK(30)
