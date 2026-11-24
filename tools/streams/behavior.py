@@ -1,7 +1,8 @@
 """Поток E BEHAVIOR: пороги бегства бандитских фракций по ярусам лора (rules/streams/behavior.json).
 Только повышение значений; coexistence не трогаем. Имя из правил, которого нет среди слабых фракций, — ошибка.
 Семя пересборки (rules/world_seed.json): стартовые отношения фракций дрожат в рамках лора — сильная вражда/дружба
-(|v| ≥ lock_abs) не трогается, остальные ±jitter у доли share пар; знак не меняется."""
+(|v| ≥ lock_abs) не трогается, остальные ±jitter у доли share пар; знак не меняется.
+T-003 (P1, охотничий мир): укрытие — бродячие небоевые отряды получают ванильный пакет отступления (shelter)."""
 import collections
 import json
 import os
@@ -359,3 +360,63 @@ def build(ctx, s, rules):
         if new:
             s.change(f.sid, set_refs={"relations": new})
     s.report["world_seed"] = ctx.world_seed
+    if rules.get("shelter", {}).get("enabled"):
+        shelter(ctx, s, rules["shelter"])
+
+
+def shelter(ctx, s, R):
+    """T-003 (P1): a roaming non-hostile squad that lost men goes to shelter instead of wandering on half dead.
+    Own copy of vanilla RETREAT_AND_REFRESH (SIG_SQUAD_NOT_INTACT: go home, medic, pick up the leader; no squad used it)
+    with `Leads to` = hang out in a bar, so the squad ends in a town where vanilla meetings resolve (bar, heal, trade).
+    Given to spawned squads (homeless spawns, town roaming squads) of factions not hostile by default whose packages
+    wander town to town or hang out at bars (caravans, drifters, nomads, bounty hunters); hunters (slaver signals) keep
+    theirs. Priority one above the squad's highest package (fcs.def: a higher package overrides a lower one until it
+    is completed). Homeless squads have no home town: KMM_Self gives the runaway a target town (next item)."""
+    M = ctx.M
+    src = ctx.find(*R["package"])
+    bar = ctx.find(*R["leads_to"])
+    if src.values.get("signal func") != R["signal"]:
+        raise ValueError(f"shelter: {src.sid} signal func {src.values.get('signal func')} != {R['signal']}")
+    spawn, road = collections.Counter(), collections.Counter()
+    for bg in ctx.all("BIOME_GROUP"):
+        for r in bg.refs.get("homeless spawns", []):
+            if 0 < r.v0 < 2147483647:
+                spawn[r.target] += r.v0
+    for t in ctx.all("TOWN"):
+        for r in t.refs.get("roaming squads", []):
+            road[r.target] += 1
+    roam, skip = set(R["roam_signals"]), set(R["skip_signals"])
+
+    def sig(sid):
+        it = M.get(sid)
+        return it.values.get("signal func") if it is not None and it.type_name == "AI_PACKAGE" else None
+
+    pick = []
+    for sid in sorted(set(spawn) | set(road)):
+        q = M.get(sid)
+        if q is None or q.type_name != "SQUAD_TEMPLATE" or not ctx.in_game(sid) or sid in getattr(ctx, "ghost", ()):
+            continue   # ghost = records of a view-only mod out of the game (ChildrenOfKenshi): the writer cuts edits of them
+        pk = q.refs.get("AI packages", [])
+        sigs = {sig(r.target) for r in pk}
+        fr = q.refs.get("faction", [])
+        f = M.get(fr[0].target) if fr else None
+        if f is None or f.values.get("default relation", 0) < R["min_default_relation"] or not (sigs & roam):
+            continue
+        if sigs & skip:
+            s.report["shelter_skip_hunter"] += 1
+            continue
+        if R["signal"] in sigs:
+            s.report["shelter_has_retreat"] += 1
+            continue
+        pick.append((q, max([r.v0 for r in pk] + [0])))
+    if not pick:
+        raise RuntimeError("shelter: no roaming non-hostile squad found")
+    pkg = s.new("AI_PACKAGE", R["name"], template=src.sid)
+    pkg.refs["Leads to"] = [Ref(bar.sid, 0, 0, 0)]
+    for q, top in pick:
+        s.change(q.sid, set_refs={"AI packages": [Ref(pkg.sid, top + 1, 0, 0)]})   # fcs.def: only val0 (priority); vanilla v1 is 0 or arbitrary
+        s.report["shelter_squads"] += 1
+        s.report["shelter_weight"] += spawn[q.sid] + road[q.sid]
+        if not road[q.sid]:
+            s.report["shelter_homeless_only"] += 1
+    s.report["shelter_package"] = pkg.sid
