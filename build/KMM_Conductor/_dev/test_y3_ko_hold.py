@@ -295,21 +295,25 @@ check(get('HELD("b2")') == "true" and log_of(tmp).count("KO hold: b2 ") == 2, "S
 
 # 23.11: удержание отвечает плагин (canGetUpWakeUp на рабочем потоке не доходит до Lua): ko_hold(medical, окно) при взятии,
 #        ko_release при отпуске, в «KO release:» native=<ответов хука>, via=native; без плагина — запасной knockoutForceTimer (via=timer)
-NAT = '''NH = {}; NREL = 0; NASK = 0
+NAT = '''NH = {}; NREL = 0; NASK = 0; NCALL = 0; NMISS = 0
 KMM_Native = { ko_hold = function(med, s) NH[med] = s; return true end,
                ko_release = function(med) NREL = NREL + 1; if med then NH[med] = nil else NH = {} end; return true end,
-               ko_stats = function() return { hook = 1, calls = 0, asks = NASK, held = 0 } end }
+               ko_stats = function() return { hook = 1, calls = NCALL, asks = NASK, miss = NMISS, held = 0 } end }
 rawset(_G, "KMM_Native", KMM_Native)'''
 run, get, tmp = scenario(NAT + '''
 CHARS = { MK("b1", "bs"), MK("b2", "bs", { down = true, by = PC }) }''')
 run("NHN = 0; NHS = nil; for _, s in pairs(NH) do NHN = NHN + 1; NHS = s end")
 check(get('HELD("b2")') == "true" and get("NHN") == "1" and get("NHS") == "30", "плагин: ko_hold(medical, 30) при взятии (%s x%s)" % (get("NHS"), get("NHN")))
-check("via=native" in log_of(tmp), "плагин: в «KO hold:» via=native")
-run("NASK = 7; for i = 1, 40 do if not HELD('b2') then break end; TICK() end")
+check("via=native+timer" in log_of(tmp), "плагин: в «KO hold:» via=native+timer (T-008: рычаг ядра тоже)")
+run("NASK = 7; NCALL = 12; NMISS = 5; for i = 1, 40 do if not HELD('b2') then break end; TICK() end")
 lg = log_of(tmp)
 run("NHN = 0; for _ in pairs(NH) do NHN = NHN + 1 end")
 check(get('HELD("b2")') == "false" and get("NHN") == "0" and int(get("NREL")) >= 1, "плагин: отпуск снимает удержание в плагине")
-check("native=7 via=native" in lg and "asks=7" in lg, "плагин: в «KO release:» ответы хука (native=7, asks=7)")
+check("native=7 via=native+timer" in lg and "asks=7" in lg and "hook_calls=12 hook_miss=5" in lg, "плагин: в «KO release:» ответы хука, calls/miss (native=7)")
+run, get, tmp = scenario(NAT + '''
+CHARS = { MK("b1", "bs"), MK("b2", "bs", { down = true, by = PC }) }''')
+run("NCALL = 3; for i = 1, 40 do if not HELD('b2') then break end; TICK() end")
+check("native=0 via=native-idle+timer hook_calls=3 hook_miss=0" in log_of(tmp), "плагин молчал: via=native-idle+timer, calls/miss в строке")
 run, get, tmp = scenario('''CHARS = { MK("b1", "bs"), MK("b2", "bs", { down = true, by = PC }) }''', "PARAMS.ko_native = false")
 check(get('HELD("b2")') == "true" and "via=timer" in log_of(tmp), "ko_native=false: окно держится таймером ядра (via=timer)")
 

@@ -967,7 +967,7 @@ static const int KO_MAX = 16;
 static KoEntry g_ko[KO_MAX];
 static volatile LONG g_koN = 0;
 static SRWLOCK g_koLock = SRWLOCK_INIT;
-static volatile LONG g_koCalls = 0, g_koAsks = 0, g_koHooked = 0;
+static volatile LONG g_koCalls = 0, g_koAsks = 0, g_koMiss = 0, g_koHooked = 0;
 typedef bool (*CanGetUpFn)(void* self);
 static CanGetUpFn g_canGetUpOrig = NULL;
 
@@ -983,6 +983,7 @@ static bool canGetUp_hook(void* self)
             if (g_ko[i].med == self && now < g_ko[i].until) { held = true; break; }
         ReleaseSRWLockShared(&g_koLock);
         if (held) { InterlockedIncrement(&g_koAsks); return false; }
+        InterlockedIncrement(&g_koMiss);   // asked during a hold about a pointer we do not hold (T-008: tells a pointer mismatch from no asks)
     }
     return g_canGetUpOrig ? g_canGetUpOrig(self) : true;
 }
@@ -1066,7 +1067,7 @@ static int L_ko_release(lua_State* L)
     catch (...) { a->pushBoolean(L, 0); return 1; }
 }
 
-// ko_stats() -> {hook, calls, asks, held}
+// ko_stats() -> {hook, calls, asks, miss, held}
 static int L_ko_stats(lua_State* L)
 {
     KenshiLua_ApiV1* a = Api();
@@ -1077,6 +1078,7 @@ static int L_ko_stats(lua_State* L)
         SetNum(a, L, "hook", (double)g_koHooked);
         SetNum(a, L, "calls", (double)g_koCalls);
         SetNum(a, L, "asks", (double)g_koAsks);
+        SetNum(a, L, "miss", (double)g_koMiss);
         SetNum(a, L, "held", (double)g_koN);
     }
     catch (...) { a->pushNil(L); }

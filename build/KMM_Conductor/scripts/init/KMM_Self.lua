@@ -539,16 +539,22 @@ local function ko_release(k, e, why, gnow)
   KO.hold[k] = nil; KO.n = KO.n - 1
   KO.seen[k] = { t = os.clock(), n = 0, done = true }
   stats.ko_release = stats.ko_release + 1
-  local na = nil
+  local na, nc, nm = nil, nil, nil
+  local via = e.via or "lua"
   if e.native then
     local n = ko_nat()
     if n then pcall(n.ko_release, e.med) end
-    local a1 = ko_nasks()
+    local a1, st1 = ko_nasks()
+    local s0 = e.st0
     na = (a1 and e.na0) and (a1 - e.na0) or nil
+    -- T-008: calls/miss of the hook during the hold separate "engine never asked" from "asked about another pointer"
+    if st1 and s0 then nc = (st1.calls or 0) - (s0.calls or 0); nm = (st1.miss or 0) - (s0.miss or 0) end
+    -- the label names the path that really answered: asks=0 means the plugin held nothing
+    if na == 0 then via = (e.timer and "native-idle+timer" or "native-idle") end
   end
-  ko_log(string.format("KO release: %s why=%s held=%.0fs asks=%d native=%s via=%s (override calls=%d miss_me=%d miss_key=%d)", tostring(e.nm), why,
-    (gnow and gnow >= e.g0) and (gnow - e.g0) or -1, e.asks + (na or 0), na and tostring(na) or "-", e.via or "lua",
-    KO.calls or 0, KO.miss_me or 0, KO.miss_key or 0))
+  ko_log(string.format("KO release: %s why=%s held=%.0fs asks=%d native=%s via=%s hook_calls=%s hook_miss=%s (override calls=%d miss_me=%d miss_key=%d)", tostring(e.nm), why,
+    (gnow and gnow >= e.g0) and (gnow - e.g0) or -1, e.asks + (na or 0), na and tostring(na) or "-", via,
+    nc and tostring(nc) or "-", nm and tostring(nm) or "-", KO.calls or 0, KO.miss_me or 0, KO.miss_key or 0))
 end
 local function ko_reset(why, gnow)
   for k, e in pairs(KO.hold) do ko_release(k, e, why, gnow) end
@@ -720,10 +726,17 @@ local function ko_step(kc, px, pz, now)
             local nat = okm and med and ko_nat()
             if nat and ko_p("ko_native", true) ~= false then
               local okh2, held = pcall(nat.ko_hold, med, lim)
-              if okh2 and held then e.native, e.med, e.via = true, med, "native"; e.na0 = ko_nasks() end
+              if okh2 and held then
+                e.native, e.med, e.via = true, med, "native"
+                local a0, st0 = ko_nasks(); e.na0, e.st0 = a0, st0
+              end
             end
-            if not e.native and okm and med and ko_p("ko_force_timer", true) ~= false then
-              if pcall(function() med:knockoutForceTimer(lim) end) then e.via = "timer" end
+            -- T-008: the pointer given to the plugin is not proven to be the one the engine asks about, so the core's own lever is pulled as well
+            if okm and med and ko_p("ko_force_timer", true) ~= false then
+              if pcall(function() med:knockoutForceTimer(lim) end) then
+                e.timer = true
+                e.via = e.native and "native+timer" or "timer"
+              end
             end
             KO.hold[k] = e
             KO.n = KO.n + 1; KO.once[k] = now
