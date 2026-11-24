@@ -294,6 +294,8 @@ def build(ctx, s, rules):
         _rival_danger(ctx, s, RD, set((rules.get("arms") or {}).get("relic_biomes", [])), fb_ref,
                       dict(shares=shares, fc=fc_f, uc=uc_f, Mv=Mv, tol=tol, floor=floor) if FB.get("enabled") else None,
                       FB.get("vanilla_mods", []))
+    # --- T-003 HUNTERS (P1, the hunted world): hunter squads take a fixed share of the humanoid road spawns; before the WH budget ---
+    _hunters(ctx, s, rules.get("hunters") or {})
     import sys
     sys.path.insert(0, (KMM_ROOT + r"\tools\build"))
     import budget
@@ -685,6 +687,98 @@ def _rival_danger(ctx, s, RD, relic_biomes, fb_ref, fb, vanilla_mods):
                 s.report["rival_danger_entries_set"] += 1
         s.report["rival_danger_biomes"] += 1
         s.report["rival_danger_upscaled_biomes"] += Q > 1
+
+
+def _hunters(ctx, s, HR):
+    """T-003 part 2 step 3 (P1): outside the walls a weak squad is prey. In every biome that holds a placed town (outpost, town,
+    village: where the roads run) the homeless spawns of hunter squads (templates carrying a hunter package of HR["packages"]:
+    manhunters patrol, slaver delivery, cannibal patrol, looting patrol, reavers) are raised to HR["target"] of the biome's
+    humanoid spawn weight (squads with members; animal squads have only "animals"). Raise only, by one factor per biome, at most
+    HR["max_factor"]; a biome without hunter entries gets none (no new spawn places). The WH budget pass runs after this one.
+    Report: hunters_share_before/after over the town biomes, hunters_biomes_raised, hunters_patrol_no_towns (templates whose
+    "patrol approaches towns" is false: left as they are)."""
+    if not HR.get("enabled"):
+        return
+    import collections as _co
+    import sys as _sys
+    _sys.path.insert(0, _kp_os.path.join(KMM_ROOT, "tools"))
+    _sys.path.insert(0, _kp_os.path.join(KMM_ROOT, "tools", "conductor"))
+    import areas
+    import gear_reach
+    import gen_conductor
+    MAXI, cat = 2147483647, "homeless spawns"
+    M = ctx.M
+    pk = set(HR["packages"])
+    for sid in pk:
+        if sid not in M or M[sid].type_name != "AI_PACKAGE":
+            raise KeyError(f"hunters: AI_PACKAGE {sid} not found")
+    rm = getattr(ctx, "_pa_rm", None) or areas.RegionMap(M)
+    ctx._pa_rm = rm
+    pos = gen_conductor.town_positions(ctx.lo)
+    placed = gear_reach.placed_towns(ctx)
+    tb = _co.defaultdict(list)
+    for sid in sorted(placed):
+        tw = M.get(sid)
+        if tw is None or tw.type_name != "TOWN" or sid not in pos or tw.values.get("type", 2) not in HR["town_types"]:
+            continue
+        b = rm.at(*pos[sid])
+        if b is not None and (b.name or "") != "NONE":
+            tb[b.sid].append(tw.name)
+
+    def dead(r):
+        return (r.v0, r.v1, r.v2) == (MAXI, MAXI, MAXI) or not (0 < r.v0 < MAXI)
+
+    def members(q):   # humanoid squad: people in leader/squad/squad2 (an animal squad lists only "animals")
+        return any((x.v0, x.v1, x.v2) != (MAXI, MAXI, MAXI) for c in ("leader", "squad", "squad2") for x in q.refs.get(c, []))
+
+    def hunter(q):
+        return any(r.target in pk and (r.v0, r.v1, r.v2) != (MAXI, MAXI, MAXI) for r in q.refs.get("AI packages", []))
+
+    def live(b):
+        own = s.mb.items.get(b.sid)
+        m = {r.target: r for r in b.refs.get(cat, [])}
+        for r in (own.refs.get(cat, []) if own else []):
+            m[r.target] = r
+        return [r for r in m.values() if not dead(r)]
+
+    T, KMAX = float(HR["target"]), float(HR["max_factor"])
+    h0 = H0 = h1 = H1 = 0
+    nopat = set()
+    for bsid in sorted(tb):
+        b = M[bsid]
+        rs = [r for r in live(b) if r.target in M and M[r.target].type_name == "SQUAD_TEMPLATE" and ctx.in_game(r.target)
+              and members(M[r.target])]
+        hs = [r for r in rs if hunter(M[r.target])]
+        H, h = sum(r.v0 for r in rs), sum(r.v0 for r in hs)
+        h0 += h; H0 += H
+        for r in hs:
+            if M[r.target].values.get("patrol approaches towns") is False:
+                nopat.add(r.target)
+        if not hs or H <= 0 or h / H >= T:
+            h1 += h; H1 += H
+            continue
+        k = min(KMAX, T * (H - h) / (h * (1 - T)))
+        add = 0
+        for r in hs:
+            nv = max(r.v0, int(round(r.v0 * k)))
+            if nv == r.v0:
+                continue
+            add += nv - r.v0
+            own = s.mb.items.get(bsid)
+            mine = [x for x in (own.refs.get(cat, []) if own else []) if x.target == r.target and not dead(x)]
+            if mine:
+                mine[0].v0 = nv
+            else:
+                s.change(bsid, set_refs={cat: [Ref(r.target, nv, r.v1, r.v2)]})
+            s.report["hunters_entries_raised"] += 1
+        h1 += h + add; H1 += H + add
+        if add:
+            s.report["hunters_biomes_raised"] += 1
+            s.report[f"hunters:{b.name} {h}/{H} -> {h + add}/{H + add} k{k:.2f}"] = 1
+    s.report["hunters_town_biomes"] = len(tb)
+    s.report["hunters_share_before"] = round(h0 / max(1, H0), 3)
+    s.report["hunters_share_after"] = round(h1 / max(1, H1), 3)
+    s.report["hunters_patrol_no_towns"] = len(nopat)
 
 
 def _expeditions(ctx, s, EX):

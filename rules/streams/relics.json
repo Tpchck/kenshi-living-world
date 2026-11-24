@@ -1315,5 +1315,23 @@
     ]
    }
   ]
+ },
+ "hunters": {
+  "_doc": "T-003 охотничий мир (tools/streams/relics.py _hunters): в биомах с городами (TOWN type из town_types: 1 outpost, 2 town, 3 village) веса homeless spawns охотничьих отрядов (шаблон несёт пакет из packages: 55017 manhunters patrol, 63476 slaver deliver to nearest depot, 2674 cannibal patrol, 5201 patrol LOOTING, 65273 reavers) поднимаются до доли target от веса гуманоидных спавнов биома, одним множителем не больше max_factor; только подъём, новых мест спавна нет. До бюджета WH.",
+  "enabled": true,
+  "packages": [
+   "55017-rebirth.mod",
+   "63476-rebirth.mod",
+   "2674-gamedata.base",
+   "5201-gamedata.base",
+   "65273-rebirth.mod"
+  ],
+  "town_types": [
+   1,
+   2,
+   3
+  ],
+  "target": 0.275,
+  "max_factor": 3.0
  }
 }
