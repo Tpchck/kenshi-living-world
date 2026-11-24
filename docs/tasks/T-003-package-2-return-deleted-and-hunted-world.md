@@ -54,6 +54,34 @@ next to the player.
   report counts; that no squad loses a package (set_refs only adds).
 - Next: part 2 steps 2–4, then the architect review of the whole package, then install.
 
+## Review 2 (24.11, commits 54ea877..83726e0): fix before install
+No blocker; these go in one commit "T-003 review 2 fixes" after part 2.
+- R1 Predators `sq_find` / `SQ.release` (KMM_Predators.lua ~194, ~216): match by key only; the engine reuses "<Faction>_<N>".
+  Store the template sid in the pred_sq row and compare it (as NAT.find does); a foreign squad is never released or cleared.
+- R2 Rumors told/heard list (KMM_Rumors.lua ~1247) is read from gd.sdata, cut at 4095 bytes; the cut string skips the file
+  fallback. Move it to `C.state().ext.rumors` (saved in parts by the conductor, one save owner); read the old key only once.
+- R3 Town `addOrder(MOVE_CUS_ORDERED)` on NPCs (kmm_town.lua ~464) is new in game: guard it with the same crash lock as
+  Predators (`probe_call` with state/probe_*.lock) through one shared helper.
+- R4 Town porter timeout (kmm_town.lua ~567, arrive_r ~50): on timeout call reThinkCurrentAIAction and give the item back
+  to the crate or trader stock (nothing piles up in porters' inventories); measure arrival to the shop building or
+  arrive_r ≈ 600. Log the missed distance in `TRADE porter did not reach … N from it`.
+- R5 `KMM_Traces.prey` (~158): skip animals and squads not hostile to the hunter (conductor rel < 0 or isEnemy).
+- R6 Traces base_raid (~1018): the ore motive feeds 2 temporary squads 3.5–6 km from the player (concept rule 2). Send
+  the ore raid as a vanilla campaign at the mine (CA.fire, as tax_try); the Traces path only as fallback with persist=true.
+- R7 Predators road hold (~287): addSquadJob never ran in game. Hold the road with a vanilla package via replaceAIPackage
+  (confirmed in game); keep addSquadJob only behind a probe that has logged `squadjob ok`.
+- R8 Elite age gate (kmm_elite.lua 229, 287): min_years 2 × 360 = nothing before day 720, P4 is dormant in this campaign.
+  Replace the day gate with the player's strength against the faction (conductor model, the same numbers state.md quotes),
+  params in rules; keep the one gate (rich + player enemy). Clear open_day when the loaded day is lower (N1).
+- Nits: N4 Nemesis chron_qi stores false, not nil; N3 comment on the craft addItem with destroy; N6 engine docs tags
+  (squads-ai.md addOrder [?] until a log line; lua-and-native.md addMessage and getProductionBuilding [game]).
+
+## Not in this package (next tasks)
+- T-004: Predators pred_sq and Traces traces_nat register the same squad twice.
+- T-005 (one loop, one owner): Predators nests spawn their own bandits beside part 2 step 3 hunter weights — give the
+  vanilla squads already there the package instead; Rumors owns message-log news (Nemesis chronicle through it); Rumors
+  speech through KMM_Fix dialogue on reserved condition codes; Stock owns the shop supply loop (porters, restock).
+
 ## Acceptance
 - verify_all green; each module has its marker in session_report and a probe where it calls the engine.
 - Reviewer pass by the architect before install.
