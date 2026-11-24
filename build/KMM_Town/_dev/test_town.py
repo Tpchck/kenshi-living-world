@@ -381,7 +381,7 @@ assert(S.inv:count() >= 1 and KMM_Town._rt.stats.arrived >= 1, "дошёл, а �
 assert((C.rethink or 0) >= 1, "после доставки нет reThinkCurrentAIAction")
 assert(read_tmp("stock.log"):find("porter carried", 1, true), "нет строки porter carried")
 """,
-    "porter_who_does_not_walk_keeps_the_item": SETUP_TOWN + """
+    "porter_who_does_not_walk_gives_the_item_back": SETUP_TOWN + """
 for sid, m in pairs(DATA.machines) do if m.cat == "armor" then MACHINE = sid; break end end
 M = mkmachine(MACHINE, 99)
 KMM_Stock.pick_item = function(t, c) return "plate_sid", 3 end
@@ -396,8 +396,10 @@ assert_eq(S.inv:count(), 0, "вещь у лавки без прихода")
 assert_eq(MADE, 0, "складу засчитано без доставки")
 assert(KMM_Town._rt.stats.walk_timeout >= 1, "нет walk_timeout")
 assert(KMM_Town._rt.stats.reorders >= 1, "приказ не повторялся")
-assert(C.inv:count() >= 1, "вещь пропала у носильщика")
-assert(read_tmp("stock.log"):find("porter did not reach", 1, true), "нет строки porter did not reach")
+assert(C.inv:count() + W.inv:count() >= 1, "вещь пропала")   -- review 2 R4: back to the master (crate) or taken again by the next haul
+local lg = read_tmp("stock.log")
+assert(lg:find("porter did not reach the shop in 240 s (1460 from it, started 1460): the armor item back to the crate", 1, true), "нет строки porter did not reach … back to the crate: " .. lg:sub(-400))
+assert((KMM_Town._rt.stats.back_crate or 0) >= 1 and (C.rethink or 0) >= 1, "таймаут: вещь не вернулась в ящик или нет reThinkCurrentAIAction")
 """,
 }
 

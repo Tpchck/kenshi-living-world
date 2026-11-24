@@ -195,6 +195,11 @@ C.state().base = nil
 NT._enqueue({ kind = "base_raid", fid = E, enemy = "player", ev = 4, tx = TX, tz = TZ, why = "base_raid", day = 0 }); pump(3)
 local b7 = SP[s7 + 1]
 check(b7 and b7.pl.bb.pkg == "2957-gamedata.base" and b7.target ~= nil, "рейд на базу: Assault target squad, AItarget = игрок")
+do   -- review 2 R6: the fallback raid squads are persistent in the module pool; case 9 below counts own travellers only
+  local _, L7 = nat(); local nb = 0
+  for i = #L7, 1, -1 do if L7[i].kind == "ext:base_raid" then nb = nb + 1; table.remove(L7, i) end end
+  check(nb == 2, "рейд на базу: два постоянных отряда в пуле модулей (" .. nb .. ")")
+end
 
 -- 8) заявка T.request: пакет по тегу ставится до on_spawn (заказчик может поставить свой поверх)
 local seen

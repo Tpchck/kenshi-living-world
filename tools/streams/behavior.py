@@ -362,6 +362,8 @@ def build(ctx, s, rules):
     s.report["world_seed"] = ctx.world_seed
     if rules.get("shelter", {}).get("enabled"):
         shelter(ctx, s, rules["shelter"])
+    if rules.get("hold_road", {}).get("enabled"):   # after shelter: its record keeps the next sid (KMM_Predators reads it)
+        hold_road(ctx, s, rules["hold_road"])
 
 
 def shelter(ctx, s, R):
@@ -420,3 +422,22 @@ def shelter(ctx, s, R):
         if not road[q.sid]:
             s.report["shelter_homeless_only"] += 1
     s.report["shelter_package"] = pkg.sid
+
+
+def hold_road(ctx, s, R):
+    """T-003 review 2 R7 (P2): the Predators ambush holds the road by a vanilla lever. Blackboard:addSquadJob never ran in game;
+    replaceAIPackage does ("pkg ok" 15-18.11). Own AI_PACKAGE: a copy of the vanilla looting patrol (fight, protect, medic, loot
+    the fallen) whose leader goal Patrol is replaced by the vanilla task Hold position; no signal, off-screen job NONE (the squad
+    stays where it stands). KMM_Predators gives it to an ambush squad at spawn and gives the old package back at release; the
+    record sid is fixed in the rules ("sid") and checked here, because the runtime names it."""
+    src = ctx.find(*R["template"])
+    hold = ctx.find(*R["hold_task"])
+    drop = ctx.find(*R["replace_task"])
+    pkg = s.new("AI_PACKAGE", R["name"], template=src.sid, values={"signal func": 0, "unloaded func": 0, "clears existing jobs": False})
+    goals = pkg.refs.get("Leader AI Goals", [])
+    if not any(r.target == drop.sid for r in goals):
+        raise RuntimeError(f"hold_road: {src.name} has no leader goal {drop.name}")
+    pkg.refs["Leader AI Goals"] = [Ref(hold.sid, r.v0, r.v1, r.v2) if r.target == drop.sid else r for r in goals]
+    if pkg.sid != R["sid"]:
+        raise RuntimeError(f"hold_road: record got sid {pkg.sid}, the runtime (KMM_Predators hold_package) names {R['sid']}")
+    s.report["hold_road_package"] = pkg.sid

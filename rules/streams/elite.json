@@ -131,8 +131,8 @@
   }
  ],
  "lua": {
-  "year_days": 360,
-  "min_years": 2,
+  "player_vs_base": 0.6,
+  "level_ttl_s": 30,
   "wealth_mult": 1.5,
   "know_min": 1.5,
   "faction_cooldown_days": 20,

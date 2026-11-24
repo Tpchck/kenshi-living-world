@@ -28,8 +28,10 @@ Returned in T-003 from the parent of a4f55e1 (deleted 19.11). Data part (AI pack
   no stock -> event `town_shortage`.
 - Porter = the free NPC of the town nearest to the crate: the item moves from the crate to him, he gets a vanilla move order
   (`Character:addOrder(nil, MOVE_CUS_ORDERED 29, nil, false, true, trader position)`) to the nearest shopkeeper or caravan trader;
-  the item goes to the trader only when he stands within `arrive_r` 300 of him (not before `carry_seconds` 40); no progress for
-  30 s -> the order is repeated (twice at most); not there in `carry_max_seconds` 240 -> the item stays his, nothing credited.
+  the item goes to the trader only when he stands within `arrive_r` 600 of him (not before `carry_seconds` 40); no progress for
+  30 s -> the order is repeated (twice at most); not there in `carry_max_seconds` 240 -> review 2 R4: `reThinkCurrentAIAction`, the item
+  goes back to its crate (or master), else to the trader, nothing credited; log `porter did not reach the shop in 240 s (N from it, …): the
+  … item back to the crate|trader|kept`. R3: `addOrder` runs under the shared crash lock `KMM_Gov.probe_call("addOrder")`.
 - Visibility: the item lies in the crate, the porter walks with it, then it lies on the shop shelf; arrival is checked every poll (2 s).
 - U3: vanilla `PRODUCTION_STARVED` by the Stock shelf, smooth, with rollback on abundance.
 

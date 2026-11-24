@@ -22,7 +22,7 @@ local LOGP = KMM_ROOT("C:/KenshiModMap/logs/predators.log")
 local CFGP = { max_nests = 6, daily_chance = 0.4, hit_radius = 7000, vis_radius = 45000, bandit_range = 140000, rel_max = -10,
                patrol_min = 4, patrol_span = 4, patrol_days = 3, max_age = 22, cool_days = 14, max_per_fid = 2, vis_gap = 900, vis_per_day = 1, tick_gap = 5,
                loss_base = 0.15, loss_per_power = 0.12, loss_cap = 0.6, min_score = 1.0, cell_cool = 0.4, prey_r = 7000, prey_n = 2, sdir = KMM_ROOT("C:/KenshiModMap/state/"),
-                              squadjob = true, hold_h = 6, hold_pp = 1, sq_max = 9, sq_scan = 800, sq_retry_s = 30, sq_grace_d = 3, sq_verify_h = 1, sq_drift_r = 3000 }
+                              squadjob = false, hold_package = "2-KMM_Behavior.mod", hold_h = 6, hold_pp = 1, sq_max = 9, sq_scan = 800, sq_retry_s = 30, sq_grace_d = 3, sq_verify_h = 1, sq_drift_r = 3000 }
 M.P = CFGP
 local RT = {}      -- runtime: {[ключ] = os.clock последнего вызова Traces}
 local STARTED = false
@@ -60,7 +60,11 @@ local function guarded(nm, fn) return function(...) if is_off() then return end;
 -- крэш-сторож нативного вызова (pcall не ловит нативный краш): lock до вызова, удаляется после успеха.
 -- Lock при старте = прошлая сессия упала на этом вызове -> метод отключён навсегда (.off).
 local PROBE = {}
+-- review 2 R3: one crash lock helper. With KMM_Gov loaded the probes go through KMM_Gov.probe_ok / probe_call (the same
+-- state/probe_<x>.lock / .off files, shared with KMM_Town addOrder and KMM_Self shelter); without it the own copy below.
+local function GP() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.probe_ok) == "function" and type(g.probe_call) == "function" then return g end end
 local function probe_ok(x)
+  local g = GP(); if g then return g.probe_ok(x) end
   local st = PROBE[x]
   if st == nil then
     local sd = CFGP.sdir; local lock, offp = sd .. "probe_" .. x .. ".lock", CFGP.sdir .. "probe_" .. x .. ".off"
@@ -82,6 +86,7 @@ local function probe_ok(x)
 end
 local function probe_call(x, fn)
   if not probe_ok(x) then return false end
+  local g = GP(); if g then return g.probe_call(x, fn) end
   local lock = CFGP.sdir .. "probe_" .. x .. ".lock"
   local first = not PROBE[x .. "#done"]
   if first then pcall(function() local f = io.open(lock, "w"); if f then f:write(tostring(os.time())); f:close() end end) end
@@ -191,7 +196,12 @@ local function sq_list(C)
   SQ.live = S.ext.pred_sq
   return SQ.live
 end
-local function sq_find(fid, key)   -- загруженный платун фракции по ключу (≤ sq_scan) или nil
+-- T-003 review 2 R1: the engine reuses platoon keys "<Faction>_<N>": a row keeps the squad template sid (ts) and a platoon is
+-- ours only with the same template (as NAT.find in Traces); a row without ts (an older save) matches nothing, so a foreign squad
+-- is never cleared, its hold just ends at its hour and the row goes after sq_grace_d.
+local function plat_tsid(pl) local ok, s = pcall(function() local tp = pl.squadTemplate; return tp and tp.stringID end); return ok and type(s) == "string" and s ~= "" and s or nil end
+local function sq_find(fid, key, ts, loose)   -- загруженный платун фракции по ключу и шаблону (≤ sq_scan) или nil
+  if not ts and not loose then return nil end   -- loose: only a liveness count (soul echo), a row without the template matches by key
   local fo = fobj(fid); if not fo then return nil end
   local ok, lst = pcall(function() return fo:getActivePlatoons() end)
   if not (ok and lst) then return nil end
@@ -201,7 +211,7 @@ local function sq_find(fid, key)   -- загруженный платун фра
     local okp, pl = pcall(function() return lst[i] end)
     if okp and pl then
       local okk, k = pcall(function() return pl:getPlatoonStringID() end)
-      if okk and k == key then return pl end
+      if okk and k == key and (ts == nil or plat_tsid(pl) == ts) then return pl end
     end
   end
 end
@@ -214,13 +224,15 @@ local function leader_ai(pl)   -- лидер и его AI (или nil)
 end
 -- снять наряд с загруженного отряда: true; отряд не найден -> false (вызовов движка нет)
 function SQ.release(r, why)
-  local pl = sq_find(r.f, r.k)
+  local pl = sq_find(r.f, r.k, r.ts)
   if not pl then return false end
   local parts = {}
   local okb, board = pcall(function() return pl:getBlackboard() end)
   if okb and board and type(board) ~= "string" then
-    local okc = probe_call("clearJobs", function() board:clearAllTheJobs() end)
-    parts[#parts + 1] = "jobs " .. (okc and "cleared" or "FAIL")
+    if r.m ~= "pkg" then   -- a package hold added no squad jobs: nothing to clear
+      local okc = probe_call("clearJobs", function() board:clearAllTheJobs() end)
+      parts[#parts + 1] = "jobs " .. (okc and "cleared" or "FAIL")
+    end
     local gd, src
     if r.p then
       pcall(function() gd = getGameWorld().gamedata:getData(r.p, enum("itemType", "AI_PACKAGE", 72)) end)
@@ -257,8 +269,13 @@ function SQ.release(r, why)
   return true
 end
 -- -> "ok" | "skip" (отряд не готов: фолбэк без отключения) | "fail" (API: наряд выключен до перезапуска), причина
+-- T-003 review 2 R7: addSquadJob never ran in game (no "squadjob ok" line). The road is held by a vanilla lever that works in game:
+-- replaceAIPackage(hold_package) = own AI_PACKAGE "KMM hold the road" of stream behavior (vanilla looting patrol with the leader goal
+-- Hold position, off-screen NONE); release gives the package of the spawn back (row p). The squad job path stays only behind
+-- params squadjob = true (to be set after a "squadjob ok" line). Row mode m = "pkg" | "job".
 function SQ.hold(pl, x, z, hours, fid, C)
-  if live(SQ, "off") or CFGP.squadjob == false then return "skip", "off" end
+  if live(SQ, "off") then return "skip", "off" end
+  local job = CFGP.squadjob == true
   local okl, leader = pcall(function() return pl:getSquadLeader() end)
   if not (okl and leader and type(leader) ~= "string") then return "skip", "no leader" end
   local okb, board = pcall(function() return pl:getBlackboard() end)
@@ -267,6 +284,8 @@ function SQ.hold(pl, x, z, hours, fid, C)
   if not (okk and type(key) == "string" and key ~= "") then return "skip", "no platoon key" end
   local okh, h = pcall(function() return leader:getHandle() end)
   if not (okh and h) then return "skip", "no leader handle" end
+  local ts = plat_tsid(pl)
+  if not ts then return "skip", "no squad template" end
   local list = sq_list(C); if not list then return "skip", "no state" end
   local psid
   pcall(function() local s = board:getCurrentPackage().packageData.stringID; if type(s) == "string" and s ~= "" then psid = s end end)
@@ -281,14 +300,28 @@ function SQ.hold(pl, x, z, hours, fid, C)
   local d = C.day()
   local h0 = math.floor((d % 1) * 24) % 24
   local h1 = (h0 + math.max(1, math.ceil(hours))) % 24
-  local n0 = sq_jobs(board)
+  local n0, n1
+  if not job then
+    local gd
+    pcall(function() gd = getGameWorld().gamedata:getData(CFGP.hold_package, enum("itemType", "AI_PACKAGE", 72)) end)
+    if not gd or type(gd) == "string" then return "skip", "no hold package " .. tostring(CFGP.hold_package) end
+    local okr, er = probe_call("pred_pkg", function() board:replaceAIPackage(gd) end)
+    if not okr then
+      SQ.st.fail = SQ.st.fail + 1
+      local why = tostring(er or "probe off (state/probe_pred_pkg.off)")
+      dlog(string.format("hold FAIL key=%s fid=%s: replaceAIPackage %s: %s -> addOrder fallback", key, tostring(fid), tostring(CFGP.hold_package), why))
+      return "fail", why
+    end
+  end
   local tt, pri, tee = enum("TaskType", "HOLD_POSITION", 30), enum("taskPriority", "TP_URGENT", 3), enum("TaskEndEvent", "TEE_REMOVE_WHOLE_SQUADS", 2)
-  local ok, er = probe_call("squadJob", function()
+  if job then n0 = sq_jobs(board) end
+  local ok, er = true, nil
+  if job then ok, er = probe_call("squadJob", function()
     board:addSquadJob(enum("SquadMemberType", "SQUAD_LEADER", 2), tt, h, pri, 1.0, enum("TaskTargetType", "TARGET_SELF", 1), tee, h0, h1)
     board:addSquadJob(enum("SquadMemberType", "SQUAD_1", 0), tt, h, pri, 1.0, enum("TaskTargetType", "TARGET_LEADER", 2), tee, h0, h1)
-  end)
-  local n1 = ok and sq_jobs(board) or nil
-  if not ok or (n0 and n1 and n1 <= n0) then
+  end) end
+  n1 = (job and ok) and sq_jobs(board) or nil
+  if job and (not ok or (n0 and n1 and n1 <= n0)) then
     SQ.st.fail = SQ.st.fail + 1
     local why = ok and string.format("jobs on board %d -> %d (not registered)", n0, n1) or tostring(er or "probe off (state/probe_squadJob.off)")
     local p
@@ -297,7 +330,7 @@ function SQ.hold(pl, x, z, hours, fid, C)
          p and ("paused " .. p .. " s") or "off until restart"))
     return "fail", why
   end
-  h_ok("KMM_Predators.squadjob")
+  if job then h_ok("KMM_Predators.squadjob") end
   local cm = "off"
   if not live(SQ, "cm_off") then
     if ai then
@@ -313,15 +346,16 @@ function SQ.hold(pl, x, z, hours, fid, C)
       end
     else cm = "no ai" end
   end
-  local r = { k = key, f = fid, p = psid, t0 = d, till = d + hours / 24, x = x, z = z, cm = (cm == "ok") or nil, cx = cx, cy = cy, cz = cz, mv = mv }
+  local r = { k = key, f = fid, ts = ts, m = job and "job" or "pkg", p = psid, t0 = d, till = d + hours / 24, x = x, z = z, cm = (cm == "ok") or nil,
+              cx = cx, cy = cy, cz = cz, mv = mv }
   list[#list + 1] = r; SQ.fresh[r] = true
   while #list > (CFGP.sq_max or 9) do   -- потолок: старейший наряд снимается, а не забывается
     local old = table.remove(list, 1); SQ.st.drop = SQ.st.drop + 1
     if not SQ.release(old, "cap") then dlog("squadjob: cap " .. tostring(CFGP.sq_max) .. ", squad " .. tostring(old.k) .. " not loaded - hold left to its end hour") end
   end
   SQ.st.reg = SQ.st.reg + 1
-  dlog(string.format("squadjob registered key=%s fid=%s hold=%.1fh hours %d-%d jobs=%s->%s center=%s prev=%s pkg=%s", key, tostring(fid), hours, h0, h1,
-       tostring(n0 or "?"), tostring(n1 or "?"), cm, (cx and string.format("%d,%d", math.floor(cx), math.floor(cz)) or "?") .. "/" .. tostring(mv or "?"),
+  dlog(string.format("%s registered key=%s fid=%s hold=%.1fh hours %d-%d jobs=%s->%s center=%s prev=%s pkg=%s", job and "squadjob" or "hold (package " .. tostring(CFGP.hold_package) .. ")",
+       key, tostring(fid), hours, h0, h1, tostring(n0 or "-"), tostring(n1 or "-"), cm, (cx and string.format("%d,%d", math.floor(cx), math.floor(cz)) or "?") .. "/" .. tostring(mv or "?"),
        tostring(psid or "?")))
   return "ok"
 end
@@ -335,11 +369,13 @@ local function sq_verify(r, pl, d)
   local hh = (d - r.t0) * 24
   if dd <= (CFGP.sq_drift_r or 3000) then
     r.v = "ok"; SQ.st.work = SQ.st.work + 1
-    dlog(string.format("squadjob ok key=%s fid=%s: leader %.0f from the point after %.1fh (job holds)", r.k, tostring(r.f), dd, hh))
+    dlog(string.format("%s ok key=%s fid=%s: leader %.0f from the point after %.1fh (%s holds)", r.m == "pkg" and "hold" or "squadjob", r.k, tostring(r.f), dd, hh,
+         r.m == "pkg" and "package" or "job"))
   else
     r.v = "drift"; SQ.st.drift = SQ.st.drift + 1
     local n = order_squad({ pl }, r.x, r.z, "hold"); SQ.st.fb = SQ.st.fb + 1
-    dlog(string.format("squadjob drift key=%s fid=%s: leader %.0f from the point after %.1fh -> addOrder HOLD_POSITION %d/1", r.k, tostring(r.f), dd, hh, n))
+    dlog(string.format("%s drift key=%s fid=%s: leader %.0f from the point after %.1fh -> addOrder HOLD_POSITION %d/1", r.m == "pkg" and "hold" or "squadjob",
+         r.k, tostring(r.f), dd, hh, n))
     if SQ.st.drift >= 2 and SQ.st.work == 0 and not SQ.off then
       local why = "jobs register but do not hold (" .. SQ.st.drift .. " drifts, 0 ok)"
       local p = down(SQ, "off", "KMM_Predators.squadjob", why)
@@ -375,7 +411,7 @@ function SQ.tick(C)
       end
     elseif not r.v and d >= r.t0 + (CFGP.sq_verify_h or 1) / 24 and (not SQ.vt[r] or now - SQ.vt[r] >= gap or now < SQ.vt[r]) then
       SQ.vt[r] = now
-      local pl = sq_find(r.f, r.k)
+      local pl = sq_find(r.f, r.k, r.ts)
       if pl then sq_verify(r, pl, d) end
     end
     if not drop then keep[#keep + 1] = r end
@@ -727,7 +763,7 @@ function EC.alive(s, d, now)   -- живые группы эха: запись �
   local keep, n = {}, 0
   for _, r in ipairs(s.live) do
     if type(r) == "table" and type(r.d) == "number" and d - r.d < CFGP.echo_live_d and d >= r.d then
-      if not r.k or sq_find(CFGP.echo_fid, r.k) then keep[#keep + 1] = r; n = n + 1 end
+      if not r.k or sq_find(CFGP.echo_fid, r.k, r.ts, true) then keep[#keep + 1] = r; n = n + 1 end
     end
   end
   s.live = keep
@@ -742,7 +778,7 @@ function EC.spawned(pls, site)
   local keys = {}
   for _, pl in ipairs(pls or {}) do
     local ok, k = pcall(function() return pl:getPlatoonStringID() end)
-    s.live[#s.live + 1] = { k = (ok and type(k) == "string" and k ~= "") and k or nil, d = d }
+    s.live[#s.live + 1] = { k = (ok and type(k) == "string" and k ~= "") and k or nil, d = d, ts = plat_tsid(pl) }   -- R1: template of the squad
     keys[#keys + 1] = ok and tostring(k) or "?"
   end
   while #s.live > 4 do table.remove(s.live, 1) end

@@ -59,8 +59,10 @@ local function _hand_stub() local h = { null = false }; function h:setNull() sel
 local function _with_hands(list) for _, c in pairs(list or {}) do if type(c) == "table" and not c.getCarryingObject then c.getCarryingObject = function() return _hand_stub() end end end; return list end
 local pi = { getAllPlayerCharacters = function() return _with_hands(PCS) end }
 function getPlayerInterface() API.pi = API.pi + 1; return pi end
+PLV = 60   -- T-003 review 2 R8: (melee attack + defence) / 2 of the player characters
 function mkchar(x, z, sid, dead)
   local c = {}
+  function c:getStats() return { _meleeAttack = PLV, _meleeDefence = PLV } end
   function c:getPosition() return { x = x, y = 0, z = z } end
   function c:isDead() return dead or false end
   function c:getPlatoon() return { me = { squadTemplate = { stringID = sid } } } end
@@ -123,10 +125,13 @@ dofile(SCRIPT_PATH)
 TICK(50)
 assert_eq(API.spawn, 0, "спавн без персонажей"); assert_eq(API.scan, 0, "скан без персонажей"); assert_eq(#EVENTS, 0, "события без персонажей")
 """,
-    "too_early_nothing": SETUP + """
-DAY = 719
+    "weak_player_nothing": SETUP + """
+PLV = 20
 TICK(50)
-assert_eq(API.spawn, 0, "спавн раньше 2 лет"); assert_eq(#EVENTS, 0, "события раньше срока")
+assert_eq(API.spawn, 0, "спавн при слабом отряде игрока"); assert_eq(#EVENTS, 0, "события при слабом отряде")
+DAY = 30; PLV = 60; CLOCK = CLOCK + 100; TICK(10)
+assert_eq(API.spawn, 1, "R8: no calendar gate, the grown squad meets the elite on day 30")
+assert(read_tmp("debug.log"):find("elite gate .*player level 60.0 %(melee%)"), "marker elite gate")
 """,
     "rich_knowing_faction_spawns_once": SETUP + """
 TICK(30)

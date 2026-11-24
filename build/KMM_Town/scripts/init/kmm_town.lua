@@ -47,7 +47,7 @@ local DEFAULTS = {
   near_radius = 2500,             -- NPC дальше от персонажа игрока не трогаем
   carry_seconds = 40,             -- T-003: раньше этого носильщик не сдаёт вещь (даже стоя рядом с лавкой)
   carry_max_seconds = 240,        -- T-003: не дошёл за это время — вещь остаётся у него, складу не засчитано (walk_timeout)
-  arrive_r = 300,                 -- T-003: носильщик сдаёт вещь, только стоя не дальше этого от торговца
+  arrive_r = 600,                 -- T-003: носильщик сдаёт вещь, только стоя не дальше этого от торговца (review 2 R4: 300 was inside the stall, porters stopped at the counter)
   walk_task = 29,                 -- T-003: TaskType.MOVE_CUS_ORDERED — ванильный приказ «иди сюда»
   walk_reorder_seconds = 30, walk_reorders = 2,   -- T-003: не приблизился за это время — приказ повторяется (не больше walk_reorders)
   units_per_item = 1,             -- единиц склада на предмет
@@ -400,6 +400,8 @@ local function craft(tsid, sc, day)
           local wch = fresh(w.hd)
           if not wch then error("worker gone after stock take") end
           inv = wch:getInventory(); where, owner = "worker", w.hd
+          -- review 2 N3: destroyOnFail = true only here: the item was just made by the factory and is in no inventory; a refused item
+          -- is destroyed and never referenced again (the 17.11 crash was a destroyed item put back into an inventory, see haul)
           if not inv:addItem(item, 1, false, true) then   -- 2026-11-15 игра: ящик и мастер полны — не ошибка, цикл ремесла на этом заканчивается
             RT.stats.craft_full = (RT.stats.craft_full or 0) + 1
             return made
@@ -459,9 +461,20 @@ end
 -- (форма вызова засады KMM_Predators, там в игре); pos — позиция торговца из движка (Vector3). Ошибка вызова -> шаг walk на
 -- паузе в KMM_Gov (вещь остаётся у носильщика, доставки по таймеру нет).
 local function pos_d2(a, b) local ax, az = xz(a); local bx, bz = xz(b); return (ax - bx) ^ 2 + (az - bz) ^ 2 end
+-- review 2 R3: addOrder on NPCs is new in game -> the shared crash lock of KMM_Gov.probe_call("addOrder") (state/probe_addOrder.lock,
+-- the same lock as the Predators ambush order): a session that crashed inside the call leaves .off and the walk stays off.
 local function walk(ch, dst)
   if off("walk") then return false end
-  local ok, err = pcall(function() ch:addOrder(nil, cfg.walk_task, nil, false, true, dst:getPosition()) end)
+  local g = rawget(_G, "KMM_Gov")
+  local fn = function() ch:addOrder(nil, cfg.walk_task, nil, false, true, dst:getPosition()) end
+  local ok, err
+  if type(g) == "table" and type(g.probe_call) == "function" then
+    if not g.probe_ok("addOrder") then
+      if not DISABLED.walk then DISABLED.walk = true; dlog("walk disabled until restart: crash lock state/probe_addOrder.off (a session crashed in addOrder)") end
+      return false
+    end
+    ok, err = g.probe_call("addOrder", fn)
+  else ok, err = pcall(fn) end
   if not ok then RT.stats.walk_fail = RT.stats.walk_fail + 1; fail("walk", err); return false end
   h_ok("walk")
   return true
@@ -525,7 +538,7 @@ local function haul(tsid, sc)
       local now = os.clock()
       local d0 = dch and math.sqrt(pos_d2(cch:getPosition(), dch:getPosition())) or 0
       if dch and walk(cch, dch) then RT.stats.walks = RT.stats.walks + 1 end
-      RT.jobs[carrier.k] = { carrier = carrier.k, h = carrier.hd, gd = c.gd, sid = c.sid, cat = c.cat, dst = dh,
+      RT.jobs[carrier.k] = { carrier = carrier.k, h = carrier.hd, gd = c.gd, sid = c.sid, cat = c.cat, dst = dh, src = c,
                              to = to_caravan and "caravan" or "shop", t_due = now + cfg.carry_seconds,
                              t_max = now + cfg.carry_max_seconds, t_ord = now, d0 = d0, best = d0, nord = 0, alts = alts }
       used[carrier.k] = true
@@ -548,8 +561,7 @@ local function arrived(j, ch, now)   -- -> true (дошёл), false (ещё ид
   local d = math.sqrt(pos_d2(ch:getPosition(), dch:getPosition()))
   if d <= cfg.arrive_r then return now >= j.t_due end
   if now >= j.t_max then
-    tlog(string.format("porter did not reach the %s in %d s (%.0f from it, started %.0f): keeps the %s item", j.to,
-      cfg.carry_max_seconds, d, j.d0 or 0, j.cat))
+    j.miss = d   -- review 2 R4: deliver() gives the item back and logs the missed distance
     return nil
   end
   if d < j.best - 50 then j.best, j.t_ord = d, now
@@ -559,14 +571,36 @@ local function arrived(j, ch, now)   -- -> true (дошёл), false (ещё ид
   end
   return false
 end
+-- review 2 R4: a porter who gave up (timeout or no trader) hands the item back: to its crate (or master), else to the trader he
+-- walked to; nothing piles up in porters' inventories. Not credited to the shop. -> "crate" | "trader" | "kept" | "none"
+local function give_back(j, ch)
+  local inv = ch:getInventory()
+  local it = inv and inv:getItem(j.gd)
+  if not it then return "none" end
+  local got = inv:removeItemDontDestroy_returnsItem(it, 1, true)
+  if not got then error("removeItemDontDestroy_returnsItem nil (give back)") end
+  local cinv = j.src and crate_inv(j.src)
+  if cinv and cinv:addItem(got, 1, false, false) then return "crate" end   -- без уничтожения при отказе (см. haul)
+  local dch = j.dst and fresh(j.dst)
+  if dch and dch:getInventory():addItem(got, 1, false, false) then return "trader" end
+  inv:addItem(got, 1, true, false)   -- nowhere to go: back to the porter (dropped at his feet if full), never destroyed
+  return "kept"
+end
 local function deliver(tsid, sc)
   local now, done = os.clock(), 0
   for k, j in pairs(RT.jobs) do
     local ch = fresh(j.h)
     local at = ch and arrived(j, ch, now)
-    if at == nil then   -- носильщик ушёл / торговца нет / не дошёл: вещь остаётся у носильщика (его собственность)
+    if at == nil then   -- носильщик ушёл / торговца нет / не дошёл: вещь назад в ящик или торговцу (review 2 R4)
       RT.jobs[k] = nil
-      if ch then RT.stats.walk_timeout = RT.stats.walk_timeout + 1 end
+      if ch then
+        RT.stats.walk_timeout = RT.stats.walk_timeout + 1
+        local back = give_back(j, ch)
+        RT.stats["back_" .. back] = (RT.stats["back_" .. back] or 0) + 1
+        pcall(function() ch:reThinkCurrentAIAction() end)   -- back to his own routine, the move order is dropped
+        tlog(string.format("porter did not reach the %s in %d s (%s from it, started %.0f): the %s item back to the %s", j.to,
+          cfg.carry_max_seconds, j.miss and string.format("%.0f", j.miss) or "no trader", j.d0 or 0, j.cat, back))
+      end
     elseif at then
       RT.jobs[k] = nil
       RT.stats.arrived = RT.stats.arrived + 1

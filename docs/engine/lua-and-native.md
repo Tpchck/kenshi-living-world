@@ -100,7 +100,7 @@ Evidence abbreviations: "brawl", "restock", "Gov snapshot", "trace column" are l
 | Events.on / Events.off | Pr | game | C | all |
 | lektor.new("RootObject*"), :clear() | Ch | game | restock shop | Stock |
 | require("kmm_native") / package.loadlib(dll,"luaopen_kmm_native") | Ch | ? | module registered; no Lua call logged; loadlib untested | Native adapter |
-| ManagementScreen.getSingleton():addMessage(owner,msg,color) | Mu | ? | B; no "chronicle:" lines in nemesis log | Nemesis |
+| ManagementScreen.getSingleton():addMessage(owner,msg,color) | Mu | game | nemesis.log "chronicle: addMessage ok" (17.11), rumors.log "journal: addMessage ok" | Nemesis, Rumors |
 | currentDialogue / currentDialogueLine | Ch | game | Diplo "decision ... trade -> counter_l" | Diplo |
 | kenshi.checkLuaScriptReferences() | Ch | bad | global `kenshi` absent | Diplo (lookup) |
 | getSharedKing, getGlobalConstants, getInputHandler, getOptions | Ch | ? | strings in DLL, not in B | none |
@@ -120,7 +120,7 @@ Evidence abbreviations: "brawl", "restock", "Gov snapshot", "trace column" are l
 | getStringID (DialogLineData), Dialogue.me | Ch | game | Diplo decision (bridge) | Diplo |
 | getNearestTown (FactionWarMgr, 1 arg), FactionWarMgr.myTowns | Ch | ? | TownList variant (5 args) unreachable | Conductor, Siege, Traces, Elite |
 | getBuilding, getTown, hasFaction, isAShop, getObjectsWithinSphere (6 args) | Ch | game | restock shop in <town> | Stock |
-| getProductionBuilding, isValid, key(), isTown, isResident, isATrader, getItem | Ch | ? | no trace | Ore, Town, Diplo |
+| getProductionBuilding, isValid, key(), isTown, isResident, isATrader, getItem | Ch | game | stock.log "U3 town=… starved=0/6" (15.11: production buildings found through it), Town craft cycles | Ore, Town, Diplo |
 | toString (hand key) | Ch | game | hand keys in logs | Ore, Stock, Town |
 | getAllItems, getNumItems, removeItemAutoDestroy, removeItemDontDestroy_returnsItem, tryAddItem | Mu | game | restock; Town cycle | Stock, Town, Diplo |
 | createItem (hand nil ok), addItem | Mu | game | Envoy Seal; restock +N | Conductor, RelicRace, Diplo, Stock |

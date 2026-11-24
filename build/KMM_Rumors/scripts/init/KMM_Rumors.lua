@@ -1137,6 +1137,7 @@ local function pruneTold(dayNow)
 end
 R.prune = pruneTold   -- офлайн-тест
 
+local bindState   -- R2: defined at the save section, used by the tick
 local function resetWorld()
   R.told, R.townLastHour, R.heard, R.townCount, R.smallHour = {}, {}, {}, {}, {}
   R.visit, R.spk, R.noisyDay, R.smallLast, R.lastTellClock, R.visSig = nil, nil, nil, nil, nil, nil
@@ -1146,6 +1147,7 @@ end
 
 local function onTick()
   if h_live(R, "disabled", "KMM_Rumors.tick") then return end
+  pcall(bindState)   -- R2: the lists of the current world (cheap when already bound)
   local t = os.clock()
   if t - R.lastCheck < CFG.CHECK_INTERVAL_SEC then return end
   R.lastCheck = t
@@ -1200,6 +1202,11 @@ R.tickHandler = Events.on("GameWorld::charsUpdate", guarded("tick_hook", functio
 end))
 
 -- Список рассказанного живёт в сейве мира (как журнал KMM_Conductor): новая игра = пустой список, загрузка = список этого сейва.
+-- T-003 review 2 R2: one save owner. gd.sdata strings are cut at 4095 bytes when read in KenshiLua (the cut string also skipped
+-- the file fallback), so R.told / R.heard / R.forms live in the conductor state: C.state().ext.rumors = { v, told, heard, forms }
+-- (the same tables, saved in parts by KMM_Conductor). bindState() ties them to the current world: a new world with ext.rumors ->
+-- its lists are taken; without it (an older save) -> the lists read once from the old keys at load move in. Without the conductor
+-- the old path stays (sdata key + state/<save>.rumors).
 local TOLD_KEY = "kmm_rumors_told"
 local FORMS_KEY = "kmm_rumors_forms"   -- B1: годовой учёт форм «тип#номер<TAB>день»; необязательное поле: старый сейв без него = пустой учёт
 if R.saveHandler then pcall(Events.off, R.saveHandler) end
@@ -1219,8 +1226,37 @@ function R.save_ids()
   end)
   return ids
 end
+function bindState()   -- -> "kept" | "adopted" | "moved" | nil (no conductor state)
+  local okc, S = pcall(function() local C = rawget(_G, "KMM_Conductor"); return C and C.state and C.state() end)
+  if not (okc and type(S) == "table") then return nil end
+  if type(S.ext) ~= "table" then S.ext = {} end
+  local e, how = S.ext.rumors, "kept"
+  if R.boundS ~= S and type(e) == "table" and type(e.told) == "table" then
+    R.told, R.heard, R.forms = e.told, type(e.heard) == "table" and e.heard or {}, type(e.forms) == "table" and e.forms or {}
+    how = "adopted"
+    local n = 0
+    for _ in pairs(R.told) do n = n + 1 end
+    log("told list taken from the conductor state: " .. n)
+  elseif R.boundS ~= S then
+    how = "moved"
+    local n = 0
+    for _ in pairs(R.told) do n = n + 1 end
+    log("told list moved into the conductor state: " .. n .. " (older save or new world)")
+  end
+  if type(e) ~= "table" then e = {}; S.ext.rumors = e end
+  e.v, e.told, e.heard, e.forms = 1, R.told, R.heard, R.forms   -- a reset (time went back) replaces the tables: ext follows
+  R.boundS = S
+  return how
+end
 R.saveHandler = Events.on("PlayerInterface::serialise", guarded("save", function(_, gd)
   pcall(function() local h = gameHours(); pruneTold(h and h / 24) end)   -- в сейв — только нужное
+  local okb, bound = pcall(bindState)
+  if okb and bound == "kept" then   -- the conductor saves the lists; the old keys are emptied (read only once, at the load of an older save)
+    pcall(function() gd.sdata[TOLD_KEY] = "" end)
+    pcall(function() gd.sdata[FORMS_KEY] = "" end)
+    pcall(visLog, true)
+    return
+  end   -- no conductor, or the first bind of this world happens in this save (the conductor may have saved before): old path too
   local keys = {}
   for k in pairs(R.told) do keys[#keys + 1] = k end
   for id in pairs(R.heard) do keys[#keys + 1] = "@" .. tostring(id) end   -- NEWS: старый код прочтёт это как безвредный ключ told
@@ -1244,6 +1280,7 @@ R.saveHandler = Events.on("PlayerInterface::serialise", guarded("save", function
 end))
 R.loadHandler = Events.on("PlayerInterface::loadFromSerialise", guarded("load", function(_, gd)
   resetWorld(); R.lastHours = nil
+  R.boundS = nil   -- the next bind (tick or save) takes the lists of the loaded world, whichever load handler ran first
   local ok, v = pcall(function() return gd.sdata[TOLD_KEY] end)
   local how = "index"
   if not (ok and type(v) == "string" and v ~= "") then
@@ -1307,7 +1344,7 @@ end
 R.CFG = CFG
 
 R.news = { townXZ = townXZ, eventXZ = eventXZ, delay = newsDelay, heralds = scanHeralds }
-R.fn = { tellable = tellable, compose = compose, small = smallLines, told = toldIndex, journal = journalFlush, vislog = visLog }   -- B1: офлайн-тест
+R.fn = { bind = bindState, tellable = tellable, compose = compose, small = smallLines, told = toldIndex, journal = journalFlush, vislog = visLog }   -- B1: офлайн-тест
 R.T = T   -- тексты (только читать; офлайн-тест форм)
 log("loaded v1: chronicle=" .. CFG.CHRONICLE_PATH .. " news_speed=" .. CFG.NEWS_SPEED .. " max_days=" .. CFG.NEWS_MAX_DAYS .. " lang=" .. CFG.LANG .. 
   " town_window_h=" .. CFG.TOWN_COOLDOWN_HOURS .. " per_town=" .. CFG.MAX_PER_TOWN .. " journal=" .. tostring(CFG.JOURNAL_ON) .. " smalltalk=" .. tostring(CFG.SMALLTALK_ON))

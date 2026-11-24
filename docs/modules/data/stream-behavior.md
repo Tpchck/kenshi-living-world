@@ -22,6 +22,9 @@ last_verified: 2026-11-23
 - T-003 (P1, the hunted world): a roaming non-hostile squad that lost men goes to shelter (home, medic, leader, then a bar).
 
 ## How it works
+- `hold_road` (T-003 review 2 R7): own AI_PACKAGE `2-KMM_Behavior.mod` "KMM hold the road" = copy of the vanilla "Patrol map (short range)
+  LOOTING" with the leader goal Patrol replaced by the vanilla task Hold position, signal 0, off-screen NONE. KMM_Predators gives it to an
+  ambush squad (replaceAIPackage) and gives the spawn package back; the sid is fixed in the rules and checked by the build.
 - FACTION `run away ratio of squad size` and `run away ratio relative to enemy` raised per tier: poor 0.6 / 1.5, gang 0.4 / 1.0, fanatic unchanged; 41 bandit
   factions
   (OT_BANDIT, real). Raise only. Name in rules that is not a weak faction is an error.

@@ -40,6 +40,7 @@ function MKPL(key, fid, opt)
   function board:clearAllTheJobs() BCALLS[#BCALLS + 1] = { k = key, m = "clear" } end
   function board:replaceAIPackage(gd) BCALLS[#BCALLS + 1] = { k = key, m = "pkg", sid = gd.stringID, t = gd.t } end
   local p = { key = key }
+  if not opt.nots then p.squadTemplate = { stringID = opt.ts or "tplA" } end   -- review 2 R1: the row keeps the template sid
   function p:getPlatoonStringID() return key end
   function p:getSquadLeader() if opt.noleader then return nil end return leader end
   function p:getBlackboard() if opt.noboard then error("no board") end return board end
@@ -70,6 +71,7 @@ C.reset()
 C.advance(10); C.advance(16); DAYV = 16.25   -- 06:00
 local P = Pr.P
 P.tick_gap = 0; P.daily_chance = 0; P.smell = false
+P.squadjob = true   -- cases 1-9: the squad job path (review 2 R7: off by default, only after "squadjob ok"); case 10: the package path
 local TP = C.cfg().params.traces
 TP.first_hour_traces = 0; TP.max_per_day = 1000; TP.max_queue = 1000; TP.arrive_enabled = false; TP.bounty = { enabled = false }
 TaskType = TaskType or { HOLD_POSITION = 30, PATROL_TOWN = 36 }
@@ -78,6 +80,7 @@ PCS = {}; CHARS = {}
 local ch = MKCH("PC1", pf or "player", 9e6, 9e6, { player = true, platoon = "player_squad" })
 PCS[1] = ch; CHARS[1] = ch
 local SQ = Pr.sq
+Pr0 = Pr
 local function pump(n) for i = 1, n do CLOCK = CLOCK + 10; FIRE("GameWorld::charsUpdate", {}) end end
 local function rd(p) local f = io.open(p, "r"); if not f then return "" end local s = f:read("*a"); f:close(); return s end
 local function cnt(t, k, m) local n = 0; for _, c in ipairs(t) do if (not k or c.k == k) and (not m or c.m == m) then n = n + 1 end end; return n end
@@ -216,17 +219,47 @@ e.nests["ya|yb"] = nil; FACTORY_PL = nil
 -- 9. крэш-сторож: lock при старте -> addSquadJob не вызывается, .off, addOrder
 local fh = io.open("TMPDIR/probe_squadJob.lock", "w"); fh:write("x"); fh:close()
 assert(loadfile("PREDPATH"))()
-Pr = KMM_Predators; Pr.P.sdir = "TMPDIR/"
+Pr = KMM_Predators; Pr.P.sdir = "TMPDIR/"; Pr.P.squadjob = true
 jn = #JOBS; o0 = #ORDERS
 Pr.ambush_hold({ MKPL("KA", "fE") }, 5, 6, 6, "fE")
 check(#JOBS == jn and #ORDERS == o0 + 1 and Pr.sq.off, "после упавшей сессии наряд не вызывается, addOrder")
 check(io.open("TMPDIR/probe_squadJob.off", "r") ~= nil and io.open("TMPDIR/probe_squadJob.lock", "r") == nil, ".off создан, lock убран")
--- 10. выключатель конфига
+-- 10. review 2 R7: by default (squadjob false) the road is held by the own package (replaceAIPackage), no squad jobs
+for _, old in ipairs({ Pr0, Pr }) do old.sq.tick_off = true end   -- earlier instances in this Lua state would tick the same saved rows
 assert(loadfile("PREDPATH"))()
-Pr = KMM_Predators; Pr.P.sdir = "TMPDIR/"; Pr.P.squadjob = false
+Pr = KMM_Predators; Pr.P.sdir = "TMPDIR/"; Pr.P.tick_gap = 0; Pr.P.daily_chance = 0; Pr.P.smell = false
+SQ = Pr.sq
+check(Pr.P.squadjob == false and Pr.P.hold_package == "2-KMM_Behavior.mod", "default: squad job off, hold package 2-KMM_Behavior.mod")
+o0, jn = #ORDERS, #JOBS
+local b1 = #BCALLS
+Pr.ambush_hold({ MKPL("KB", "fE", { pkg = "pkgB" }) }, 5, 6, 6, "fE")
+local hb = BCALLS[b1 + 1] or {}
+check(#ORDERS == o0 and #JOBS == jn and hb.m == "pkg" and hb.sid == "2-KMM_Behavior.mod" and hb.t == 72 and not SQ.off, "hold = replaceAIPackage(hold package), no addOrder, no squad jobs")
+local rb = SQ.live[#SQ.live] or {}
+check(rb.k == "KB" and rb.m == "pkg" and rb.ts == "tplA" and rb.p == "pkgB", "row: mode pkg, template, package of the spawn")
+check(rd("TMPDIR/predators.log"):find("hold (package 2-KMM_Behavior.mod) registered key=KB fid=fE hold=6.0h", 1, true), "marker hold registered")
+DAYV = DAYV + 1.2 / 24; pump(1)
+check(rd("TMPDIR/predators.log"):find("hold ok key=KB fid=fE", 1, true), "verify: hold ok (package holds)")
+DAYV = DAYV + 0.3; pump(1)
+check(cnt(BCALLS, "KB", "clear") == 0 and cnt(BCALLS, "KB", "pkg") == 2 and (BCALLS[#BCALLS] or {}).sid == "pkgB" and #SQ.live == 0,
+      "release: no clearAllTheJobs, the package of the spawn back")
+-- 11. review 2 R1: a reused platoon key with another template is not ours; a row without the template (older save) finds nothing
+local pr = MKPL("KR", "fR")
+Pr.ambush_hold({ pr }, 0, 0, 6, "fR")
+FPL.fR = { MKPL("KR", "fR2", { ts = "tplOther" }) }
+b1 = #BCALLS
+DAYV = DAYV + 0.3; pump(1)
+check(#BCALLS == b1 and #SQ.live == 1, "same key, other template: nothing released")
+DAYV = DAYV + 3.1; pump(4)
+check(#BCALLS == b1 and #SQ.live == 0 and rd("TMPDIR/predators.log"):find("KR (time): squad gone", 1, true), "row forgotten after the grace, foreign squad untouched")
+FPL.fR3 = { MKPL("KO", "fR3") }
+C.state().ext.pred_sq[#C.state().ext.pred_sq + 1] = { k = "KO", f = "fR3", t0 = C.day() - 1, till = C.day() - 0.5 }   -- an older row: no ts
+SQ.S = {}; b1 = #BCALLS; pump(1)
+check(#BCALLS == b1 and #SQ.live == 1, "row without template: the platoon with that key is not touched")
+local pt = MKPL("KT", "fT", { nots = true })
 o0 = #ORDERS
-Pr.ambush_hold({ MKPL("KB", "fE") }, 5, 6, 6, "fE")
-check(#ORDERS == o0 + 1 and not Pr.sq.off, "squadjob=false -> addOrder")
+Pr.ambush_hold({ pt }, 0, 0, 6, "fT")
+check(#ORDERS == o0 + 1 and rd("TMPDIR/predators.log"):find("squadjob fallback addOrder 1/1 squads (no squad template)", 1, true), "no template -> addOrder fallback")
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 '''.replace("TMPDIR", TMP).replace("PREDPATH", (B + "/KMM_Predators.lua").replace("\\", "/")), "test")
 L.lua_getfield(st, -10002, b"RESULT")

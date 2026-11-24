@@ -42,11 +42,16 @@ assert(R.order[1] == "1" and R.events["1"].town == "Bark", "conductor journal no
 R.told["1|Bark"] = true
 local gd = { sdata = {} }
 Events.h["PlayerInterface::serialise"](nil, gd)
-assert(gd.sdata["kmm_rumors_told"] == "1|Bark", "told not saved: " .. tostring(gd.sdata["kmm_rumors_told"]))
+-- review 2 R2: the told list lives in the conductor state (ext.rumors, saved by the conductor), the old sdata key is emptied
+assert(JOURNAL.ext and JOURNAL.ext.rumors and JOURNAL.ext.rumors.told == R.told and JOURNAL.ext.rumors.told["1|Bark"], "told not in the conductor state")
+assert(gd.sdata["kmm_rumors_told"] == "", "old key not emptied: " .. tostring(gd.sdata["kmm_rumors_told"]))
 R.told = {}
 Events.h["PlayerInterface::loadFromSerialise"](nil, gd)
+R.fn.bind()
 assert(R.told["1|Bark"], "told not restored")
+JOURNAL.ext.rumors = nil   -- another save: its conductor state has no lists (this stub keeps one state table)
 Events.h["PlayerInterface::loadFromSerialise"](nil, { sdata = {} })
+R.fn.bind()
 assert(next(R.told) == nil, "told not reset for save without key")
 R.told["1|Bark"] = true; HOURS = 500; tick(); HOURS = 10; tick()
 assert(next(R.told) == nil, "told not reset when time went back")

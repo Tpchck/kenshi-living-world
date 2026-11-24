@@ -142,7 +142,27 @@ local function snap_ttl() return (P and P.snap_ttl) or 4 end   -- устарев
 -- Weak = at most maxn members still standing, or half of the squad down. Players are not in the snapshot (the player squad is never
 -- prey here); squads of the factions in skip (the hunter's own) are left alone. -> handle of a standing member (or of any member),
 -- info {fid, pkey, n, standing, d}; nil when no weak squad is near. Used in the same frame as the snapshot (pointers stay valid).
-local function prey(x, z, r, maxn, skip)
+-- Review 2 R5: animals are never prey (Character:isAnimal, [game]), and only a squad hostile to the hunter faction hfid (default:
+-- the one faction in skip) is: conductor relation < 0 or the engine FactionRelations:isEnemy. Checked only for a squad that would
+-- become the best, so the engine is asked a few times per call. No hunter faction known -> any weak human squad (as before).
+local function prey_hostile(hf, fid)
+  if not (hf and fid) then return true end
+  if hf == fid then return false end
+  local okr, rv = pcall(function() return C.rel(hf, fid) end)
+  if okr and type(rv) == "number" and rv < 0 then return true end
+  local oke, en = pcall(function()
+    local fm = getGameWorld().factionMgr
+    local a, b = fm:getFactionByStringID(hf), fm:getFactionByStringID(fid)
+    return a and b and a.relations and a.relations:isEnemy(b)
+  end)
+  return oke and en == true
+end
+local function prey_animal(rc)
+  local ok, an = pcall(function() return rc.ch:isAnimal() end)
+  return ok and an == true
+end
+local function prey(x, z, r, maxn, skip, hfid)
+  if not hfid and skip then local only; for k in pairs(skip) do if only then only = false; break end; only = k end; if only then hfid = only end end
   local snap = get_snap(snap_ttl())
   if not (snap and snap.by_pkey) then return nil end
   local best, bi, r2 = nil, nil, (r or 8000) ^ 2
@@ -157,8 +177,9 @@ local function prey(x, z, r, maxn, skip)
     end
     if n > 0 and cx and not (skip and fid and skip[fid]) and (up <= maxn or up * 2 <= n) then
       local d2 = (cx - x) ^ 2 + (cz - z) ^ 2
-      if d2 <= r2 and (not bi or d2 < bi.d2) then
-        bi = { fid = fid, pkey = pk, n = n, standing = up, d2 = d2, rec = hrec or recs[1] }
+      local rec = hrec or recs[1]
+      if d2 <= r2 and (not bi or d2 < bi.d2) and not prey_animal(rec) and prey_hostile(hfid, fid) then
+        bi = { fid = fid, pkey = pk, n = n, standing = up, d2 = d2, rec = rec }
       end
     end
   end
@@ -1014,10 +1035,21 @@ local function do_job(job, px, pz, py, pc)
     local bx, bz = sx, sz   -- REV2: рейдеры приходят со стороны своей фракции (та же функция выбора точки вне видимости)
     local fx, fz = C.fpos(job.fid)
     if fx then local lx, lz = pick_unseen(pcs, line_gen(pcs, fx, fz)); if lx then bx, bz = lx, lz end end
+    -- review 2 R6 (concept rule 2): this is only the fallback of the vanilla campaign (KC.L2.camp.base_try: the ore raid goes to the
+    -- mine as a FACTION_CAMPAIGN); its two squads are persistent in the module pool (ext), not temporary. Pool full -> no raid.
+    local want = NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false
+    if want then
+      local used, cap = NAT.used("ext")
+      if used + 2 > cap then
+        stats.pool_full = (stats.pool_full or 0) + 1
+        dlog(string.format("base_raid %s dropped at spawn: persistent pool ext full (%d/%d), no temporary squads instead", tostring(job.fid), used, cap))
+        return false, "pool"
+      end
+    end
     local keys = {}
     for _ = 1, 2 do
       local pl = spawn(job.fid, sid, bx, py, bz, P.tier_squad_size or 5, h, nil); local k = pl and plat_key(pl); if k then keys[#keys + 1] = k end
-      NAT.apply(pl, "base_raid", job.fid, "assault", false)   -- U1: штурм цели (AItarget = персонаж игрока) ведёт ядро
+      NAT.apply(pl, "ext:base_raid", job.fid, "assault", want)   -- U1: штурм цели (AItarget = персонаж игрока) ведёт ядро; R6: постоянный отряд
     end
     if #keys == 0 and (stats.spawn_calls or 0) == sc0 then return false, "notemplate" end
     BR[#BR + 1] = { fid = job.fid, keys = keys, t0 = os.clock(), x = bx, z = bz }
@@ -2434,7 +2466,7 @@ KMM_Traces = {
   _enqueue = function(job) enqueue(job) end,
   persistent = function(k) return NAT.has(k) end,   -- T-003: ключ платуна ещё в реестре постоянных (жив или не потерян)
   unkeep = function(k) local ok, r = pcall(NAT.unkeep, k); return ok and r end,   -- T-003 review S2: хозяин банды ушёл из мира
-  prey = function(x, z, r, maxn, skip) if not init() then return nil end; return prey(x, z, r, maxn, skip) end,   -- T-003 P2: слабый NPC-отряд рядом
+  prey = function(x, z, r, maxn, skip, hfid) if not init() then return nil end; return prey(x, z, r, maxn, skip, hfid) end,   -- T-003 P2: слабый NPC-отряд рядом
   -- EXT API: request{tag, fid, sid|shift, n<=3, size, from_x/from_z (сторона прихода), to_fid/to_x/to_z (цель-город), target="player", on_spawn(pls,x,z,keys)}
   --   persist=true: постоянный отряд на срок задачи (пул ext, отпуск через nat_persist_days); keep=true: постоянный до гибели (пул keep)
   -- спавн вне видимости рядом с игроком через общую очередь (лимиты Traces); дальний мир внешний модуль ведёт сам в C.state()

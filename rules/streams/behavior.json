@@ -424,5 +424,26 @@
    28
   ],
   "min_default_relation": 0
+ },
+ "hold_road": {
+  "_doc": "T-003 ревью 2 R7 (tools/streams/behavior.py hold_road): свой AI_PACKAGE засады Predators — копия ванильного Patrol map (short range) LOOTING, цель лидера Patrol заменена ванильной задачей Hold position, signal 0, unloaded func 0. sid фиксирован (KMM_Predators hold_package читает его); сборка проверяет.",
+  "enabled": true,
+  "name": "KMM hold the road",
+  "sid": "2-KMM_Behavior.mod",
+  "template": [
+   "AI_PACKAGE",
+   "Patrol map (short range) LOOTING",
+   "5201-gamedata.base"
+  ],
+  "hold_task": [
+   "AI_TASK",
+   "Hold position",
+   "1010-gamedata.base"
+  ],
+  "replace_task": [
+   "AI_TASK",
+   "Patrol",
+   "202-gamedata.base"
+  ]
  }
 }

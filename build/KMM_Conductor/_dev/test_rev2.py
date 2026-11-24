@@ -302,6 +302,7 @@ do
   setp(bx + 30000, bz)   -- игрок далеко от базы
   CLOCK = CLOCK + 5000; ticks(2)
   local n0 = #SPAWNS
+  local NN0 = KMM_Traces.native() or {}; NP0 = (NN0.persist or 0) + (NN0.persist_fail or 0)
   C.emit({ type = "base_raid", a = R, b = pf, why = "greed", day = S.last_day, text = "t" })
   drain(2)
   check(#SPAWNS == n0, "игрока нет на базе: рейдеры не спавнятся (ждут)")
@@ -316,6 +317,8 @@ do
   drain(2)
   check(#SPAWNS == n0 + 2 and SPAWNS[#SPAWNS].fid == R, "игрок у базы: два отряда рейдеров")
   check(TARGETS[#SPAWNS] == "h_Nameless", "рейдеры идут на персонажа игрока")
+  local NN = KMM_Traces.native() or {}
+  check((NN.persist or 0) + (NN.persist_fail or 0) - NP0 == 2, "review 2 R6: the fallback raid asks the engine for persistent squads (module pool), not temporary")
   local ux, uz = SPAWNS[#SPAWNS].x, SPAWNS[#SPAWNS].z
   check(math.sqrt((ux - (bx + 1000)) ^ 2 + (uz - bz) ^ 2) >= 3500 - 1, "рейдеры вне видимости игрока (>= 3500)")
   -- рейдеров разбили

@@ -118,7 +118,8 @@ Headers carry GOG 1.0.65 addresses; the installed game is Steam 1.0.65 (currentV
   270. [code] E 1025
 - Other TaskTypes: FIND_AND_KIDNAP, LOOT_THE_DEAD, HUNT_MY_THIEF, FIND_CAGE_AND_PUT_IN_IF_BOUNTY, HOLD_POSITION. [code] E
 - `TaskData::isResultsComplete` and `findTarget` are not bound. [code] UnboundReference 517-528
-- `addOrder(nil, PATROL_TOWN | HOLD_POSITION, nil, false, true, pos)` is used for ambush squads, behind a crash guard. [game] KMM_Predators
+- `addOrder(nil, PATROL_TOWN | HOLD_POSITION, nil, false, true, pos)` is used for ambush squads, behind a crash guard. [?] KMM_Predators
+  (no log line shows the order taking effect yet; KMM_Town porters use MOVE_CUS_ORDERED under the shared lock state/probe_addOrder)
 - Ambush target is set via `AItarget` of the factory. [game] STATUS
 - Other character commands: `attackTarget`, `removeJob`, `clearAllAIGoals`, `reThinkCurrentAIAction`, `Character:setFaction(faction, activePlatoon)`.
   [code] B 3205-3337

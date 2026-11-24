@@ -152,13 +152,15 @@ check(R.formsfn.pick(4, "x", "guard", 11) == nil and R.formsfn.pick(4, "x", "gua
 reset_state(); at(800)
 R.forms = { ["raid#1"] = 799.5, ["fate_death#3"] = 790 }
 R.told = {}
+R.fn.bind()   -- review 2 R2: the ledger lives in the conductor state
 local gd = { sdata = {} }
 FIRE("PlayerInterface::serialise", nil, gd)
-check(type(gd.sdata.kmm_rumors_forms) == "string" and gd.sdata.kmm_rumors_forms:find("raid#1\t799.50", 1, true), "учёт форм в сейве: " .. tostring(gd.sdata.kmm_rumors_forms))
-R.forms = {}
+check(C.state().ext.rumors.forms == R.forms and gd.sdata.kmm_rumors_forms == "", "учёт форм в состоянии дирижёра, старый ключ пуст")
 FIRE("PlayerInterface::loadFromSerialise", nil, gd)
+R.fn.bind()
 check(R.forms["raid#1"] == 799.5 and R.forms["fate_death#3"] == 790, "учёт форм восстановлен")
 FIRE("PlayerInterface::loadFromSerialise", nil, { sdata = { kmm_rumors_told = "1|TownA\n@2" } })
+R.fn.bind()
 check(next(R.forms) == nil and R.told["1|TownA"] and R.heard["2"], "старый сейв без поля форм читается")
 check(logtext():find("forms ledger loaded from save: 0", 1, true), "маркер forms ledger loaded")
 

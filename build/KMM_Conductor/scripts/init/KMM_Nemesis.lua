@@ -337,7 +337,10 @@ function N.chronicle(C, S)
   local last = E[#E] and E[#E].id or 0
   if not X.chron_id then X.chron_id = last; return end   -- первая загрузка: историю не вываливаем
   N.chron_q = N.chron_q or {}
-  if #N.chron_q == 0 or not N.chron_qi then N.chron_qi = {} end   -- id строк очереди (для KMM_Nemesis.chronicled)
+  if #N.chron_q == 0 or not N.chron_qi then   -- id строк очереди (для KMM_Nemesis.chronicled); review 2 N4: false, not nil, so the two
+    N.chron_qi = {}                            -- arrays stay aligned (a nil hole breaks table.remove(N.chron_qi, 1))
+    for i = 1, #N.chron_q do N.chron_qi[i] = false end
+  end
   if last > X.chron_id then
     for i = math.max(1, #E - 200), #E do
       local ev = E[i]
@@ -345,7 +348,7 @@ function N.chronicle(C, S)
          and N.chron_room(ev, cfg) then
         N.chron_q[#N.chron_q + 1] = string.format("Day %d. %s", math.floor(ev.day or 0), ev.text)
         N.chron_qi = N.chron_qi or {}
-        N.chron_qi[#N.chron_q] = ev.id
+        N.chron_qi[#N.chron_q] = ev.id or false
         if #N.chron_q > cfg.chron_queue then table.remove(N.chron_q, 1); table.remove(N.chron_qi, 1) end
       end
     end

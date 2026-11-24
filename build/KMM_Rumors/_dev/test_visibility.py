@@ -285,7 +285,9 @@ R.CFG.TOLD_MAX = 3000
 -- на сохранении — тоже; источник не дирижёр — не трогаем
 R.told = { ["2|TownA"] = true, ["77|Gone"] = true }; R.heard = {}
 local gd2 = { sdata = {} }; FIRE("PlayerInterface::serialise", nil, gd2)
-check(gd2.sdata.kmm_rumors_told == "2|TownA", "в сейв — только нужное: " .. tostring(gd2.sdata.kmm_rumors_told))
+local ERt = ((KMM_Conductor.state().ext or {}).rumors or {}).told or {}   -- review 2 R2: the lists are saved by the conductor
+local ek = {}; for k in pairs(ERt) do ek[#ek + 1] = k end
+check(ERt == R.told and #ek == 1 and ek[1] == "2|TownA" and gd2.sdata.kmm_rumors_told == "", "в сейв — только нужное: " .. table.concat(ek, ","))
 local src = R.src; R.src = "file"; R.told = { ["77|Gone"] = true }
 check(R.prune(300.2) == 0 and R.told["77|Gone"], "источник-файл: чистки нет")
 R.src = src

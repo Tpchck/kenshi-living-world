@@ -20,7 +20,9 @@ last_verified: 2026-11-23
 - Meeting one is a mark of a strong rival: the player grows by surviving it.
 
 ## How it works
-- Tick of `GameWorld::charsUpdate` (guarded, under Gov). Gate: `min_years` of game time passed, the player has characters, a faction town within
+- Tick of `GameWorld::charsUpdate` (guarded, under Gov). Gate (review 2 R8, no calendar): the player's squad has grown to the faction's ordinary
+  heavy soldier, average (melee attack + defence) / 2 of the player characters >= `player_vs_base` 0.6 x `base_cs` (combat stats of the base
+  fighter: Holy Nation 50, United Cities 58; log `elite gate … player level …`), the player has characters, a faction town within
   `radius_max`, the faction alive, the player is its enemy (engine `FactionRelations:isEnemy`, conductor `rel <= enemy_rel` when the call is
   missing), `wealth >= wealth_mult * wealth0`, `know >= know_min` when the field exists, faction cooldown, live squad limit.
 - Spawn: squad template from kmm_elite_data.lua (faction -> template) near the faction town; event `elite_seen` on the conductor bus.
@@ -31,7 +33,7 @@ last_verified: 2026-11-23
   read their own pure "player enemy" state, not the elite lock.
 
 ## State and switches
-- Session state `last_spawn[fid]`. Switch `runtime_off` entry `elite`; data gates `native_special`, `personal_guard`, `own_ws` in rules/streams/elite.json.
+- Session state `last_spawn[fid]`, `open_day[fid]`; both dropped when an earlier save is loaded (day lower). Switch `runtime_off` entry `elite`; data gates `native_special`, `personal_guard`, `own_ws` in rules/streams/elite.json.
 
 ## Known defects and their root cause
 - Two gates for one squad (19.11 variant "B": data lock "player enemy", Lua opened the same lock by wealth): without the plugin the elite came
@@ -43,4 +45,4 @@ last_verified: 2026-11-23
 - debug.log `[KMM_Elite]` spawn lines; save: an elite squad template alive near a faction town (kmod.py).
 
 ## Duplicates
-- Vanilla special squads (FACTION `special squads`) run the same loop by data. Module decides (wealth, years), data executes (template and gate).
+- Vanilla special squads (FACTION `special squads`) run the same loop by data. Module decides (wealth, enmity, the player's growth), data executes (template and gate).

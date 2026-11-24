@@ -118,6 +118,25 @@ check(H.stats().pred >= 1, "pred stat")
 for _, j in ipairs(JOBS) do if j.target == "player" then check(false, "nobody aims at the player: " .. tostring(j.tag)) end end
 T.prey = realprey
 T.request = realreq
+-- review 2 R5: the real T.prey skips animals and squads not hostile to the hunter faction (conductor rel < 0 or engine isEnemy)
+do
+  local function mk(an) local h = { toString = function() return "h" end }; return { ch = { isAnimal = function() return an end, getHandle = function() return h end } } end
+  local function sq(fid, x, an) local a, b = mk(an), mk(an); a.fid, a.x, a.z = fid, x, 0; b.fid, b.x, b.z, b.down = fid, x, 0, true; return { a, b } end
+  local G0 = rawget(_G, "KMM_Gov")
+  local SN = { by_pkey = { beast = sq("fBeast", 100, true), friend = sq("fFriend", 200, false), foe = sq("fFoe", 900, false) } }
+  rawset(_G, "KMM_Gov", { snapshot = function() return SN end })
+  local rel0 = C.rel
+  C.rel = function(a, b) if b == "fFoe" then return -60 end return 20 end
+  local h, info = T.prey(0, 0, 5000, 2, { fHunter = true })
+  check(h and info and info.pkey == "foe", "prey: animals and friends skipped, the hostile squad is taken: " .. tostring(info and info.pkey))
+  C.rel = function() return 20 end
+  local h2 = T.prey(0, 0, 5000, 2, { fHunter = true })
+  check(h2 == nil, "prey: nobody hostile to the hunter -> none")
+  local h3, i3 = T.prey(0, 0, 5000, 2, nil)
+  check(h3 and i3.pkey == "friend", "prey without a hunter faction: the nearest weak human squad")
+  C.rel = rel0
+  rawset(_G, "KMM_Gov", G0)
+end
 -- 4. самоотключение: сломанный Traces.request
 local oldreq = T.request
 T.request = function() error("boom") end

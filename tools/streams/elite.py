@@ -85,7 +85,10 @@ def build(ctx, s, rules):
         q.refs["squad"] = [Ref(chars["guard"], *rules["squad_size"]["guard"], 0), Ref(chars["veteran"], *rules["squad_size"]["veteran"], 0)]
         q.refs["faction"] = [Ref(fid)]
         s.report["squads"] += 1
-        out["units"][fid] = {"squad": q.sid, "name": u["name"], "key": u["key"]}
+        bcs = base.values.get("combat stats")
+        if not isinstance(bcs, (int, float)) or bcs <= 0:
+            raise ValueError(f"elite {u['key']}: base fighter {base.name} has no combat stats (the runtime gate compares the player to it)")
+        out["units"][fid] = {"squad": q.sid, "name": u["name"], "key": u["key"], "base_cs": int(bcs)}   # T-003 review 2 R8
         ns = rules.get("native_special")
         if ns and ns.get("enabled"):
             native_special(ctx, s, ns, fid, u, q, chars, base, out["units"][fid], rules["own_ws"]["false_npc"])

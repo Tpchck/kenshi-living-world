@@ -1,5 +1,5 @@
 -- KMM_Elite - элитная гвардия богатой фракции рядом с игроком (шаг 1 офлайн-билда, 2026-11-12)
--- Раз в несколько секунд (тик GameWorld::charsUpdate, guarded) проверяем: прошло >= min_years игровых лет, у игрока есть персонажи,
+-- Раз в несколько секунд (тик GameWorld::charsUpdate, guarded) проверяем: отряд игрока дорос до рядового бойца фракции (review 2 R8), у игрока есть персонажи,
 -- рядом (<= radius_max) город фракции, фракция жива, богата (wealth >= wealth_mult * wealth0) и знающая (know >= know_min, если поле есть),
 -- кулдаун фракции и лимит живых отрядов. Тогда у её города появляется элитный отряд (шаблон из потока ELITE) и уходит в событие elite_seen.
 -- Данные: kmm_elite_data.lua (tools/streams/elite.py). Ничего не делает при загрузке; ленивый старт после появления персонажей игрока.
@@ -213,9 +213,49 @@ local function player_enemy(fid)
   return okr and type(r) == "number" and r <= (P.enemy_rel or -50)
 end
 
+-- T-003 review 2 R8 (P4: the player grows by meeting rivals): no calendar gate (min_years x 360 kept P4 asleep until day 720).
+-- The elite of a faction comes when the player's squad has grown to its ordinary heavy soldier: the average (melee attack +
+-- melee defence) / 2 of the living player characters (CharStats _meleeAttack/_meleeDefence; unreadable -> getOverallSkillLevel_0_100,
+-- [game] in Nemesis worth) >= params.player_vs_base x units[fid].base_cs ("combat stats" of the faction's base fighter, from the
+-- data stream). The same numbers as the balance note: player 16 at day 8 against base fighters 50 (Holy Nation) / 58 (United Cities).
+local PL = { t = -1e9, noted = {} }
+local function player_level()
+  local now = os.clock()
+  if PL.v and now >= PL.t and now - PL.t < (P.level_ttl_s or 30) then return PL.v, PL.how end
+  local s, n, how = 0, 0, "melee"
+  pcall(function()
+    for _, pc in pairs(getPlayerInterface():getAllPlayerCharacters()) do
+      if n >= 30 then break end
+      local okd, dead = pcall(function() return pc:isDead() end)
+      if not (okd and dead == true) then
+        local ok, v = pcall(function() local st = pc:getStats(); return (st._meleeAttack + st._meleeDefence) / 2 end)
+        if not (ok and type(v) == "number") then
+          ok, v = pcall(function() return pc:getStats():getOverallSkillLevel_0_100() end)
+          how = "overall"
+        end
+        if ok and type(v) == "number" then s, n = s + v, n + 1 end
+      end
+    end
+  end)
+  PL.t, PL.v, PL.how = now, n > 0 and s / n or nil, how
+  return PL.v, how
+end
+local function strong_enough(fid, u)
+  local lv, how = player_level()
+  local need = (P.player_vs_base or 0.6) * (u.base_cs or 50)
+  if not lv or lv < need then stats.weak = (stats.weak or 0) + 1; PL.noted[fid] = nil; return false end
+  if not PL.noted[fid] then
+    PL.noted[fid] = true
+    dlog(string.format("elite gate %s: player level %.1f (%s) >= %.1f (%.2f x base fighter %s)", tostring(u.name), lv, tostring(how), need,
+         P.player_vs_base or 0.6, tostring(u.base_cs)))
+  end
+  return true
+end
+
 local function eligible(fid, S, day)
   local f = S.F and S.F[fid]
   if not (f and f.alive) then return nil end
+  if last_spawn[fid] and day < last_spawn[fid] then last_spawn[fid] = nil end   -- N1: an earlier save was loaded
   if not player_enemy(fid) then stats.not_enemy = (stats.not_enemy or 0) + 1; return nil end
   local w0 = f.wealth0 or 0
   if w0 <= 0 or (f.wealth or 0) < (P.wealth_mult or 1.5) * w0 then return nil end
@@ -226,14 +266,13 @@ end
 
 local function try_spawn(px, pz, py)
   local day = C.day()
-  if day < (P.min_years or 2) * (P.year_days or 360) then return false end
   local S = C.state()
   if not S then return false end
   local towns = C.towns()
   local cand
   for fid, u in pairs(DATA.units) do
     local r = eligible(fid, S, day)
-    if r then
+    if r and strong_enough(fid, u) then
       local t, d = nearest_own_town(fid, px, pz, towns)
       if t and d <= (P.radius_max or 6000) and (not cand or r > cand.r) then cand = { fid = fid, u = u, t = t, r = r } end
     end
@@ -280,13 +319,14 @@ local function native_step(px, pz)
   for fid, u in pairs(DATA.units) do
     if u.wes then
       local od = open_day[fid]
+      if od and day < od then open_day[fid], od = nil, nil end   -- N1: an earlier save was loaded (the ws_set override is not saved: the lock is closed)
       if od then
         if day - od >= (P.gate_open_days or 2) then
           if N.ws_set(u.wes, false) then open_day[fid] = nil end
         end
-      elseif day >= (P.min_years or 2) * (P.year_days or 360) then
+      else
         local r = eligible(fid, S, day)
-        if r and math.random() <= (P.chance or 0.1) then
+        if r and strong_enough(fid, u) and math.random() <= (P.chance or 0.1) then
           local t = nearest_own_town(fid, px, pz, towns)
           if t and N.ws_set(u.wes, true) then
             open_day[fid] = day; last_spawn[fid] = day

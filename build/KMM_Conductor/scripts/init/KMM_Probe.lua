@@ -431,6 +431,16 @@ add("ambush_squadjob", function()
   if not (okb and bb) then return "absent", "no squad blackboard" end
   local okm, fn = pcall(function() return bb.addSquadJob end)
   local okc, cl = pcall(function() return bb.clearAllTheJobs end)
+  -- review 2 R7: by default the road is held by the own package (Pr.P.hold_package) through replaceAIPackage
+  local P = Pr.P or {}
+  if P.squadjob ~= true then
+    local okr, rp = pcall(function() return bb.replaceAIPackage end)
+    local gd
+    pcall(function() gd = getGameWorld().gamedata:getData(P.hold_package, 72) end)
+    if not (okr and rp ~= nil) then return "fail", "Blackboard.replaceAIPackage missing (ambush falls back to addOrder)" end
+    if not gd or type(gd) == "string" then return "fail", "hold package " .. tostring(P.hold_package) .. " not in game data (ambush falls back to addOrder)" end
+    return "ok", string.format("hold package %s loaded, replaceAIPackage=yes (squad job off)", tostring(P.hold_package))
+  end
   if not (okm and fn ~= nil) then return "fail", "Blackboard.addSquadJob missing (ambush falls back to addOrder)" end
   return "ok", string.format("addSquadJob=yes clearAllTheJobs=%s", (okc and cl ~= nil) and "yes" or "no")
 end, true, false)

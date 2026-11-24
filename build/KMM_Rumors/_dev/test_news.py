@@ -126,18 +126,24 @@ check(#SAID == 2 and SAID[2]:find("Far", 1, true), "потом дальнее")
 -- 5. сейв: heard пишется отдельными строками "@id"; старый формат читается; повторная загрузка
 reset_state()
 R.told["1|TownA"] = true; R.heard["2"] = true   -- id есть в журнале дирижёра (раздел 4): сохранение чистит только исчезнувшие
+-- review 2 R2: the lists live in the conductor state (C.state().ext.rumors), the old sdata key is emptied
+R.fn.bind()
 local gd = { sdata = {} }
 FIRE("PlayerInterface::serialise", nil, gd)
-local blob = gd.sdata.kmm_rumors_told
-check(blob and blob:find("@2", 1, true) and blob:find("1|TownA", 1, true), "сохранено в sdata")
-R.told, R.heard = {}, {}
+local ER = (C.state().ext or {}).rumors or {}
+check(ER.told == R.told and ER.heard == R.heard and ER.told["1|TownA"] and ER.heard["2"], "сохранено в состоянии дирижёра")
+check(gd.sdata.kmm_rumors_told == "", "старый ключ sdata пуст")
 FIRE("PlayerInterface::loadFromSerialise", nil, gd)
-check(R.told["1|TownA"] and R.heard["2"], "восстановлено")
-R.told, R.heard = {}, {}
-gd.sdata.kmm_rumors_told = "1|TownA\n2|TownB"      -- старый сейв без heard
-FIRE("PlayerInterface::loadFromSerialise", nil, gd)
-check(R.told["1|TownA"] and R.told["2|TownB"] and next(R.heard) == nil, "старый сейв читается")
+R.fn.bind()
+check(R.told["1|TownA"] and R.heard["2"] and C.state().ext.rumors.told == R.told, "восстановлено из состояния дирижёра")
+local gd2 = { sdata = { kmm_rumors_told = "1|TownA\n2|TownB" } }      -- старый сейв без heard и без ext.rumors
+FIRE("PlayerInterface::loadFromSerialise", nil, gd2)
+check(R.fn.bind() == "moved", "старый сейв: список переезжает в состояние дирижёра")
+check(R.told["1|TownA"] and R.told["2|TownB"] and next(R.heard) == nil and C.state().ext.rumors.told == R.told, "старый сейв читается")
 check(not R.told["@2"], "heard не попал в told")
+R.fn.bind(); C.state().ext.rumors = nil
+FIRE("PlayerInterface::serialise", nil, gd2)
+check(C.state().ext.rumors and C.state().ext.rumors.told == R.told, "ext.rumors restored at the save")
 
 io.write(string.format("checks=%d fails=%d\n", N, #FAILS))
 for _, f in ipairs(FAILS) do io.write("FAIL: " .. f .. "\n") end
