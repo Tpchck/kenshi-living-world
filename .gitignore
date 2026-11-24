@@ -49,7 +49,7 @@ build/**/character/
 build/**/leveldata/
 *.log
 tools/spike1/ref_ocs/
-data/
+/data/
 docs/archive/
 *_pre_*.txt
 _bak_*

@@ -1,0 +1,37 @@
+---
+name: stream-atlas
+kind: data
+pillar: P1
+status: on
+switch: "rules/streams/atlas.json: stronghold.enabled, townlife.enabled"
+files:
+  - "tools/streams/atlas.py"
+  - "rules/streams/atlas.json"
+  - "build/KMM_Atlas/KMM_Atlas.mod"
+  - "data/atlas_report.json"
+
+depends_on: ["tools/areas.py"]
+last_verified: 2026-11-23
+---
+# Stream atlas
+
+## Purpose
+- Inhabited TOWN locations without a faction get one; strongholds and shops get a place in the town life map.
+
+## How it works
+- `build()` reads TOWN records with `residents`, `roaming squads`, `bar squads`, assigns a faction to locations without one, writes data/atlas_report.json
+  (location report).
+  Placement and coordinates are not touched. `stronghold` and `townlife` parts feed runtime GOALS (strongholds) and Stock (guild / specialisation of shops).
+
+## State and switches
+- Two flags in rules/streams/atlas.json. Output of the report is read by the conductor generators.
+
+## Known defects and their root cause
+- Output depends on the world seed (relations, garrisons) which changes per build; records created later (fix, synergy) therefore take sids from append-only
+  registries.
+
+## Signs in save/log
+- data/atlas_report.json; towns with a faction in kmod.py.
+
+## Duplicates
+- Reactive World owns the towns it overrides (rw_world); atlas does not touch those.

@@ -1,0 +1,52 @@
+---
+name: stream-wardrobe
+kind: data
+pillar: P4
+status: on
+switch: "rules/streams/wardrobe.json: vanilla_reweight, medkits, slots_ext, dedup_pools, stat_tiers, unique_relics, identity, coherence, disguise, palette,
+  set_packages"
+files:
+  - "tools/streams/wardrobe.py"
+  - "tools/streams/medkits.py"
+  - "tools/streams/_items.py"
+  - "rules/streams/wardrobe.json"
+  - "build/KMM_Wardrobe/KMM_Wardrobe.mod"
+  - "data/catalog.json"
+  - "build/KMM_Conductor/wardrobe_tiers.json"
+
+depends_on: ["stream relics", "tools/items_audit.py", "tools/arms_audit.py"]
+last_verified: 2026-11-23
+---
+# Stream wardrobe
+
+## Purpose
+- Characters dress by what their faction owns, makes, trades or loots; the rich look rich, bandits rarely carry a relic (1 in 45000).
+- Patrols and guards of big factions can heal after the first fight (medkits and first aid skill).
+
+## How it works
+- Faction pool = own production (items of the culture by catalog plus unused items by style affinity) + trade with neighbours (relation >= `trade_min`)
+  + trophies of enemies (<= `trophy_max`) + homemade for the poor. Tiers by stats (data/catalog.json), range of tiers by faction wealth.
+- Adds variants to the CHARACTER slots they already have (silhouette kept), weights by wealth class; elite gets 1 to 2 faction marks (slot replaced whole).
+  Fields: CHARACTER clothing, weapons, crossbows, weapon level, armour grade, armour upgrade chance; VENDOR_LIST clothing. Add only, no removal.
+- `medkits` (medkits.py): kits into CHARACTER inventory of patrols (Basic x1 at 100 %, leader Standard x2-3, elite Advanced); STATS `medic` raised to
+  `medic_min`
+  (a shared STATS is cloned); Hives get the Beeswax kit.
+- `slots_ext` and `dedup_pools` are laid out from rules/features.json; `_items.py` is the shared item classifier for economy and audits.
+- Writes wardrobe_tiers.json for the conductor (equipment by wealth).
+
+## State and switches
+- Per-part `enabled` in rules/streams/wardrobe.json (11 flags); features.json keys `slots_ext`, `dedup_pools`. Saves: new variants apply to newly spawned
+  characters only.
+
+## Known defects and their root cause
+- Terminator armour on Drifters in bars razed a United Cities town (19.11 / 21.11): armour reached non-civilised squads; fixed by pa_zone and the living bar
+  guards (996e688, ef8cd80).
+- Patrols could not heal (19.11): few kits and low first aid; fixed by `medkits` (9671644). Effect on healing between fights not confirmed in game.
+
+## Signs in save/log
+- kmod.py: worn items on NPC (see memory "save file evidence"); patrol with kit in inventory; session reports of `heal` lines in deeds.log (FIRST_AID between
+  factions).
+
+## Duplicates
+- Stream relics owned tiers before 11.11; wardrobe absorbed them. Stream economy `items` owns prices, not wear. Third-party armour mods (OMO, Expanded Vanilla
+  Armor) hand out gear too; weights here only add.

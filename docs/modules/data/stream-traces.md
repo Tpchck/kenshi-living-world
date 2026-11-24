@@ -1,0 +1,41 @@
+---
+name: stream-traces
+kind: data
+pillar: P1
+status: on
+switch: "rules/streams/traces.json (seed, refugee_ai_from, tier_squad, refugees, max_caravans, veteran); no enabled flag"
+files:
+  - "tools/streams/traces.py"
+  - "rules/streams/traces.json"
+  - "build/KMM_Traces/KMM_Traces.mod"
+  - "build/KMM_Conductor/traces.json"
+  - "data/wardrobe_tiers.json"
+
+depends_on: ["stream wardrobe", "stream economy"]
+last_verified: 2026-11-23
+---
+# Stream traces
+
+## Purpose
+- Squad templates for the visible traces of world events (see runtime Traces) and bar rows of veterans.
+
+## How it works
+- Only new records. Per faction squads by gear tier T0..T3 (clone of the main fighter, clothes from the tier pool); refugees (T0 fighters without weapons with
+  Drifter
+  AI); a "wrecked caravan" (clone of a trade squad without a shop, killed by Lua right after spawn); exotic gear only for WH factions (budget 2 %).
+- `veteran`: maimed templates (negative limb value) and, since 98fb998, "KMM <faction> Veterans" in the bar squads of 75 towns at 25 %.
+- Writes build/KMM_Conductor/traces.json (template map) for KMM_Traces.
+
+## State and switches
+- Rules only. File size about 2 MB of template data.
+
+## Known defects and their root cause
+- Clones do not inherit the "NPC alive" world state of their source; Lua decides by the model (by design).
+- Bar veterans and the planned Veterans module would double up unless one owner is chosen (see runtime Veterans).
+
+## Signs in save/log
+- Squads of template names "<faction> T<n>" or "Refugees" in the save; probe `squad_template` ok.
+
+## Duplicates
+- Runtime Traces spawns them; vanilla biome spawns and Faction Caravans fill the world in parallel. Bar veterans overlap stream living `bars` (gang
+  survivors).

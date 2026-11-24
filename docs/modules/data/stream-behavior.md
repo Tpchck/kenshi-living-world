@@ -1,0 +1,53 @@
+---
+name: stream-behavior
+kind: data
+pillar: P2
+status: on
+switch: "rules/streams/behavior.json (tiers, default_tier, world_relations, shelter.enabled); rules/world_seed.json"
+files:
+  - "tools/streams/behavior.py"
+  - "rules/streams/behavior.json"
+  - "rules/world_seed.json"
+  - "build/KMM_Behavior/KMM_Behavior.mod"
+  - "build/KMM_Conductor/flee.json"
+
+depends_on: ["stream core", "rules/glue_rules.json"]
+last_verified: 2026-11-23
+---
+# Stream behavior
+
+## Purpose
+- Weak bandits flee from strong squads and do not fight to the last man; fanatics fight on. The roads stop being a slaughter of passers-by.
+- Each new game starts with slightly different faction relations inside the lore.
+- T-003 (P1, the hunted world): a roaming non-hostile squad that lost men goes to shelter (home, medic, leader, then a bar).
+
+## How it works
+- FACTION `run away ratio of squad size` and `run away ratio relative to enemy` raised per tier: poor 0.6 / 1.5, gang 0.4 / 1.0, fanatic unchanged; 41 bandit
+  factions
+  (OT_BANDIT, real). Raise only. Name in rules that is not a weak faction is an error.
+- Writes flee.json (149 factions) for KMM_Self.
+- World seed (rules/world_seed.json): starting relations jitter inside the lore: |relation| >= `lock_abs` untouched, the rest +-`jitter` for a share of pairs,
+  sign never changes.
+- Shelter (T-003): own AI_PACKAGE `KMM Retreat and refresh` (1-KMM_Behavior.mod), a copy of vanilla RETREAT_AND_REFRESH (signal 5
+  SIG_SQUAD_NOT_INTACT, no squad used it) with `Leads to` 14499 hang out in a bar. Given to 114 spawned squads (homeless spawns, town roaming
+  squads) of factions with default relation >= 0 whose packages wander town to town (16) or hang out at bars (17): caravans, drifters, nomads,
+  bounty hunters. Slavers (signals 10/11/24/28) are skipped (13). Priority = the squad's top package + 1; refs only added. 108 of them have no
+  home town (homeless spawns): their target town comes from KMM_Self after runAway.
+
+## State and switches
+- Rules only. Relations live in the save, so a changed seed does not reach a running game.
+
+## Known defects and their root cause
+- Shelter in game [?]: whether the signal-5 package waits for SIG_SQUAD_NOT_INTACT or overrides the lower package at once (fcs.def: a higher
+  package overrides until completed) is not confirmed; a sign in the save answers it (caravans still on roads, shelter squads in bars).
+- Vanilla values 0 / 0 for most bandits ("never flee") caused the slaughter on roads; fixed here. Lua Self used a fixed 0.5 over this data: fixed in d6999f6
+  (T-001 E).
+- rules/glue_rules.json `weak_flee` is a second source of the same field: T-001 E says keep one.
+
+## Signs in save/log
+- debug.log `flee: ... by data 0.40`; kmod.py FACTION values after a new build.
+- Shelter: save, NPC squads of the 114 templates in towns/bars after a fight; debug.log `shelter: <squad> -> <town>` (KMM_Self).
+
+## Duplicates
+- Runtime Self executes the data threshold; the Lua value is only a fallback. Vanilla retreat packages (`Normal Raid Retreat`, `Leader flees while guards
+  fight`) are untouched.
