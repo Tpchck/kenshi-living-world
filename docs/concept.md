@@ -1,5 +1,5 @@
 ---
-status: accepted v1 (2026-11-23, playtest: "do all six blocks")
+status: accepted v2 (2026-11-24, P5 and rule 6: docs/decisions/0004); v1 2026-11-23
 changes: only through an ADR in docs/decisions/
 ---
 # Concept: a living Kenshi where the player is one squad among many
@@ -15,6 +15,7 @@ Every runtime module and data stream serves at least one pillar. A part that ser
 | P2 | Outside the walls is dangerous for everyone | slavers, cannibals, bounty hunters and beasts hunt anyone weak: wounded, alone, loaded | Self, Herds, Predators, hunt data, Outlaws (also P4) |
 | P3 | Consequences stay | a dead boss, a capture or a rout changes the region: survivors, marauders, revenge, prices, talk | synergy data, Deeds, Rumors, Fates, Veterans, RelicRace |
 | P4 | Growth through rivals | a strong enemy remembers, comes back; the player grows by surviving him | Nemesis, Outlaws, RecruitRace, Elite |
+| P5 | The town is a shelter under pressure | inside the walls: order, guards, no overpowered visitors, no relics in bars; at the walls: raids and sieges; inside fights only after a breakthrough | Siege, Traces columns, Outlaws racket, town and atlas data, wardrobe by place |
 
 ## Rules
 1. A module decides with its own logic; the engine executes: vanilla AI packages and goals, campaigns, bounties,
@@ -25,6 +26,8 @@ Every runtime module and data stream serves at least one pillar. A part that ser
    broken save), with a repair task in docs/state.md.
 4. One loop, one owner. Where a module and data run the same loop, the module decides and the data executes.
 5. Proof of work is in the save (kmod.py) or a vanilla log, not in our own log line.
+6. Gear by place and role: every strong item has a lore reason for its carrier and place; the stronger the item, the
+   farther from towns or the higher in rank its carrier (elite, unique, remote zones). One tier scale: arms.
 
 ## Signs per pillar (read passively from saves and logs after a playtest)
 | Pillar | Sign |
@@ -33,3 +36,4 @@ Every runtime module and data stream serves at least one pillar. A part that ser
 | P2 | Hunter squads (slavers, cannibals, bounty hunters) near roads; NPCs captured or carried by them |
 | P3 | Region roster changes after a boss dies: survivor squads in bars, marauders, a revenge campaign started |
 | P4 | A defeated rival meets the player again; the player's combat skills rise after fights with stronger squads |
+| P5 | Bars and town staff carry no RELIC/T5/power armour; hostile columns and besiegers patrol outside the walls; fewer fights inside the walls |
