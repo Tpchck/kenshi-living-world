@@ -81,6 +81,39 @@ No blocker; these go in one commit "T-003 review 2 fixes" after part 2.
 - Nits: N4 Nemesis chron_qi stores false, not nil; N3 comment on the craft addItem with destroy; N6 engine docs tags
   (squads-ai.md addOrder [?] until a log line; lua-and-native.md addMessage and getProductionBuilding [game]).
 
+## Review 3 (24.11, commits b089758..9118dbd): fix before install
+One commit "T-003 review 3 fixes". B1 is a blocker: it writes into the running save what a data edit cannot undo.
+- B1 Shelter replaces the package of every squad that fled (KMM_Self.lua shelter, queued at ~293 and ~783): guards,
+  residents, bandits, Traces and Predators squads too. 14545 "travel to target town (slow)" has signal func 0 and no
+  Leads to, so it never ends, and the replacement lives in the saved Blackboard: guards that lost a brawl stand in their
+  town for good, caravans stop trading. Fix, one owner (the module decides where, the data package executes):
+  (a) shelter only squads of the shelter templates: stream behavior exports their sids (build output, as rivals.json);
+      skip NAT.has(key), Predators pred_sq rows and campaign squads;
+  (b) no replaceAIPackage in shelter: the module writes only `bb.targetTown` (under probe_call); "KMM Retreat and refresh"
+      gets leader goal 14547 "travel to target town slow" (AI_TASK, as in 14545) as the fallback after Go Home Town
+      (1617), so the signal package ends by itself (SIG_SQUAD_NOT_INTACT) and the squad returns to its own package,
+      as vanilla Cannibal Raid Retreat does. Check the goal order of vanilla packages before choosing the slot.
+- B2 (architect) KMM_Self.lua:293: faction_avoid calls `sh_queue` before its `local function` at ~387 (nil global →
+  error after every runAway of faction_avoid, its event lost). Forward-declare `local sh_queue` above faction_avoid.
+  Gate: lua_lint gets a rule "local function called above its definition without an earlier `local NAME`".
+- S1 Shelter fallback "non-hostile owner" (~343): KC.rel gives 0 for pairs the model does not know, so nearly every town
+  passes. Require the pair in the model (KC.S.rel[fid][owner] ~= nil) and the engine not an enemy (isEnemy false, as
+  Traces prey_hostile); a faction not in the model gets no fallback town.
+- S2 Shelter data: drop `Leads to` = 14499 (vanilla never chains a retreat into a bar; a bar package at top+1 can hold a
+  caravan in the bar for good). The squad reaches the bar through its own roaming package.
+- S3 Predators package mode (KMM_Predators.lua ~238, ~291): with psid unread, release falls back to the current package,
+  which is "KMM hold the road" itself → holds forever. In package mode hold returns "skip","no current package" when
+  psid is nil, release never uses "current"; keep package-mode rows until NAT.find says dead or lost, and give the hold
+  package unloaded func 2 (PATROL_SHORTRANGE) instead of 0.
+- S4 Elite strength (kmm_elite.lua ~231): the field is `__meleeAttack` (two underscores, CharStats.h:141; a working
+  workshop mod reads the same name), `_meleeDefence` one. Read `st.__meleeAttack`; log once per session the level, the
+  source used and the need, also when below it.
+- S5 Sign that the squad really walks: one line per sheltered squad 60–120 s later, `shelter walk: <squad> d0 -> d1,
+  package <getCurrentAIPackageName>` (first N only).
+- Nits: N1 clear SH.pend in the load path (reused platoon keys); N2 give_back takes the job's own item (by the handle kept
+  at pick-up), not any item of the same type; N3+N4 Rumors heard ids: one key form through save and load (string keys,
+  lookups by tostring(e.id)); KC.ser %.6g would cut ids above 999999.
+
 ## Not in this package (next tasks)
 - T-004: Predators pred_sq and Traces traces_nat register the same squad twice.
 - T-005 (one loop, one owner): Predators nests spawn their own bandits beside part 2 step 3 hunter weights — give the
