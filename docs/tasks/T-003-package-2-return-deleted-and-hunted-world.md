@@ -1,6 +1,6 @@
 ---
 id: T-003
-status: written, ready for the architect review (parts 1, 2, review 2 and review 3 committed)
+status: installed 24.11 09:48 (8b2fc3b), signs pending
 block: F (package 2)
 decision: docs/decisions/0001, 0003; concept: docs/concept.md
 install: after architect review of the commits
@@ -66,7 +66,8 @@ next to the player.
   package unloaded func 2. S4 `__meleeAttack`, `elite gate <name>: player level … -> open|below` once per faction.
   S5 `shelter walk:` line 60-120 s later (first 20). N1 world change clears SH.pend/walk; N2 give_back by the item
   handle kept at pick-up; N3/N4 heard keys strings only, number keys converted on adoption. verify_all OK (116 tests).
-- Next: architect review of review 3, then install with the game closed.
+- Review 3 OK (architect). Sign added 8b2fc3b: `shelter skip: <reason> …; by reason: …` (only "not a shelter template" = squadTemplate
+  read wrong). Installed 24.11 09:48 (8b2fc3b), snapshot backup/releases/20261124_094758_pre_install. Next: signs in the owner's session.
 
 ## Review 2 (24.11, commits 54ea877..83726e0): fix before install
 No blocker; these go in one commit "T-003 review 2 fixes" after part 2.
