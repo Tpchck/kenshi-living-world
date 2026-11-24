@@ -30,22 +30,23 @@ Signs seen (13, text as in the report):
 | id | what | status |
 |---|---|---|
 | T-001 | package 1: modules fixed at the cause, ten back on | installed 23.11 01:03, signs pending |
-| T-002 | repo hygiene (line endings, one switch source, generated apart, dead code, entry point) | installed 23.11 06:06 (14984df); tooling only, no game sign needed |
-| T-003 | package 2: deleted modules back with fixes; the hunted world (includes the Elite fix for test_ws_scope) | ready, next |
+| T-002 | repo hygiene (line endings, one switch source, generated apart, dead code, entry point) | installed 23.11 06:06 (14984df); tooling only |
+| T-003 | package 2: deleted modules back with fixes; the hunted world; review 2 fixes | written, committed up to 9118dbd, waits for the architect review, then install |
 
 ## Signs to check in the next normal session
 | item | sign |
 |---|---|
 | T-001 A KO hold | debug.log `KO release … native=N via=native`, N > 0; downed NPC stays down for the window |
 | T-001 B tempo | tempo.log slow share < 1.00 per day; `HUNGER calibrated full≈3`; no `HUNGER day` with npc_hunger off |
-| T-001 D Gov | `modules: … ; clock qpc`, no averages ~1e17, fewer throttle lines |
-| T-001 E flee | `flee: … by data 0.40` / `by rule 0.50` |
-| T-001 G conductor state | `state saved N parts tag=… name=… currentGame=…`, after a load `loaded via index (N parts)`, `name check … match` (or `lag`: then fix the name source) |
+| T-001 D Gov / E flee | `modules: … ; clock qpc`, no averages ~1e17; `flee: … by data 0.40` / `by rule 0.50` |
+| T-001 G conductor state | `state saved N parts tag=…`, after a load `loaded via index (N parts)`, `name check … match` (or `lag`: fix the name source) |
 | T-001 H RelicRace / Stock | probe ruin_containers storage > 0; relicrace `free containers N>0`; stock.log `slow quantum` rare |
-| T-001 review fixes | `KO release … why=world`; no `no module` while the plugin is alive |
+| T-003 shelter (after install) | debug.log `shelter: <squad> -> <town> (…)`; save: NPC squads in towns/ruins after a retreat |
+| T-003 hunters (after install) | deeds.log `deed: captured npc`; probe `hunters_near ok … hunters=N`; save: NPC prisoners carried by hunters |
+| T-003 ambush (after install) | predators.log `hold (package 2-KMM_Behavior.mod) registered`, `hold ok key=` |
+| T-003 rumors / town / elite | rumors.log `told list moved into the conductor state` once, then `taken from`; stock.log `porter … back to the crate`; debug.log `elite gate …` |
 | Castaway start (new game only) | 6 in Flats Lagoon (19462, 47373), skills in template ranges, UC bounty 10–30k |
-| power armour out of civilization | no new platoons in power armour in UC/HN/Shek towns |
-| kmod REMOVED | kenshi_info.log `does not exist` ≈ 58, of KMM_* only KMM_Cleanup (2) |
+| power armour / kmod REMOVED | no new power-armour platoons in UC/HN/Shek towns; kenshi_info.log `does not exist` ≈ 58, of KMM_* only KMM_Cleanup (2) |
 | revenge calibration | `Vengeance for …` / `… manhunt` less than once a week |
 
 ## Open problems
@@ -53,7 +54,11 @@ Signs seen (13, text as in the report):
 - Conductor world snapshot (rules/conductor_world.json, 19.11 data) is behind the game data: a fresh gen_conductor run changes 271/159
   relations and +59 places (Reactive World). Refresh = separate task with a save decision (saved S.F follows the faction set).
 - NORMAL.dds `Unsupported FourCC` from workshop 2810262017. FallDamage ~19k lines in RE_Kenshi_log.
-- Balance at day 8 (22.11 save): player squad (atk+def)/2 = 16 against Dust Bandits 20, Tech Hunters 39, Cyber Punks 66; outside the walls does not feel dangerous (playtest 22.11) — T-003 part 2.
+- Balance at day 8 (22.11 save): player squad (atk+def)/2 = 16 against Dust Bandits 20, Tech Hunters 39, Cyber Punks 66; outside the walls
+  did not feel dangerous (playtest 22.11). T-003 answers it with hunters (share 0.344 -> 0.372 in town biomes), ambushes holding roads and
+  elites gated by the player's growth (0.6 x base fighter 50/58), not by the calendar.
+- Flaky under the parallel verify load (also before T-003): test_links2 need_cat, test_u1_native traveller mark; not reproduced alone.
+- Next tasks noted in T-003: T-004 (one squad in two registries), T-005 (one loop, one owner: Predators nests vs hunter weights, Rumors news).
 
 ## Layers confirmed in game
 Build, plugin, atmosphere, Formations, load gate, KMM_Vram, data bridge; Reactive World and CATO.

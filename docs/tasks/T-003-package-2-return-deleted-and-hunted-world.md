@@ -1,6 +1,6 @@
 ---
 id: T-003
-status: in progress (part 1 committed; part 2 step 1 in the working tree)
+status: written, ready for the architect review (parts 1, 2 and review 2 committed)
 block: F (package 2)
 decision: docs/decisions/0001, 0003; concept: docs/concept.md
 install: after architect review of the commits
@@ -48,11 +48,16 @@ next to the player.
 ## Progress (24.11)
 - Part 1 committed: Veterans 9e1d381, Traces persistent squads 2d2ffdd, Fates 7586983, Herds efde3cb, review fixes 32709eb,
   Predators 54ea877, Rumors b2bdf3f, Town 9ae3438, Ore 251f982, Scenario not returned a0c7e1a, Elite one gate 83726e0.
-- Part 2 step 1 (shelter data) is written and not committed: `rules/streams/behavior.json` "shelter",
-  `tools/streams/behavior.py` shelter(). Before the commit check: the meaning of the `AI packages` ref values on a
-  SQUAD_TEMPLATE (v0 priority, v1 = signal?) against vanilla templates that already carry RETREAT_AND_REFRESH; the stream
-  report counts; that no squad loses a package (set_refs only adds).
-- Next: part 2 steps 2–4, then the architect review of the whole package, then install.
+- Part 2 committed: shelter data b089758 (110 squads get "KMM Retreat and refresh" 1-KMM_Behavior.mod, priority top+1, leads to
+  the bar 14499; ghost ChildrenOfKenshi squads skipped), shelter runtime 2d0cfca (KMM_Self after runAway: own or nearest friendly
+  town of types 1-4 within 12000, targetTown + 14545 under probe "shelter_target"), hunters data 062e423 (19 of 47 town biomes
+  raised, 112 entries; hunter share over the town biomes 0.344 -> 0.372: biomes already above 0.275 keep their weights, the
+  task's ~15 %/14 % counted town slaver caravans), signs 9a30585 (deeds `captured npc`, probe hunters_near, shelter_town).
+- Review 2 committed 9118dbd (R1-R8, N3, N4, N6). R7 adds own AI_PACKAGE 2-KMM_Behavior.mod "KMM hold the road".
+- Notes for the review: 9118dbd and 251f982 each re-indent lines moved into a new block (diff --stat differs from -w by
+  those lines). test_links2 (need_cat) and test_u1_native ("путник помечен") fail now and then under the parallel verify
+  load and also on HEAD before this package; not reproduced alone.
+- Next: architect review of the package, then install with the game closed.
 
 ## Review 2 (24.11, commits 54ea877..83726e0): fix before install
 No blocker; these go in one commit "T-003 review 2 fixes" after part 2.
