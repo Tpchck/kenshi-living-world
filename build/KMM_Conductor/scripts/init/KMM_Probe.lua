@@ -480,6 +480,36 @@ add("shelter_town", function()
     tostring(best.name), bd, cnt, locks)
 end, true)
 
+-- T-003 hunters (P1, stream relics hunters): loaded NPC squads near the player whose current vanilla package is a hunter one
+-- (read only: Gov snapshot + Blackboard:getCurrentAIPackageName per platoon, at most 60 platoons)
+local HUNT_PKG = { ["manhunters patrol"] = true, ["Slaver deliver to nearest depot"] = true, ["Cannibal patrol map (short range)"] = true,
+                   ["Patrol map (short range) LOOTING"] = true, ["Patrol map reavers"] = true }
+add("hunters_near", function()
+  local G = mod("KMM_Gov")
+  if not (G and G.snapshot) then return "absent", "KMM_Gov.snapshot missing" end
+  local c = first_pc()
+  if not c then return "absent", "no player character" end
+  local p = xyz(c)
+  local snap = G.snapshot(3.5)
+  if type(snap) ~= "table" or type(snap.list) ~= "table" then
+    local st = G.snapshot_stats and G.snapshot_stats() or {}
+    return "fail", "no NPC snapshot: " .. tostring(st.last_err)
+  end
+  local seen, n, hunt, names = {}, 0, 0, {}
+  for _, r in ipairs(snap.list) do
+    local k = r.pkey
+    if k and k ~= "" and not seen[k] and r.pl and r.x and (r.x - p.x) ^ 2 + (r.z - p.z) ^ 2 <= 8000 ^ 2 and n < 60 then
+      seen[k] = true; n = n + 1
+      local ok, nm = pcall(function() return r.pl:getBlackboard():getCurrentAIPackageName() end)
+      if ok and HUNT_PKG[tostring(nm)] then hunt = hunt + 1; names[tostring(nm)] = (names[tostring(nm)] or 0) + 1 end
+    end
+  end
+  local parts = {}
+  for k, v in pairs(names) do parts[#parts + 1] = k .. "=" .. v end
+  table.sort(parts)
+  return "ok", string.format("squads=%d hunters=%d within 8000 [%s]", n, hunt, table.concat(parts, ", "))
+end, true)
+
 -- KMM_Town ремесло/носильщики («carrier addItem failed»): API инвентаря и фабрики есть (ничего не вызывается);
 -- T-003: носильщики с приказом идти доходят до торговца (walks/arrived из KMM_Town.stats)
 add("carrier_api", function()

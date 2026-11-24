@@ -164,6 +164,8 @@ MARKERS = [
     ("veterans.log", "gate closed", "T-003 ветераны: пул города опустел — замок закрыт"),
     ("veterans.log", "ws_set refused", "ВНИМАНИЕ: T-003 ветераны: плагин не принял замок бара"),
     ("veterans.log", "disabled until restart", "ВНИМАНИЕ: ветераны выключились ошибкой"),
+    ("probe.log", "PROBE hunters_near ok", "T-003 охотничий мир: охотничьи отряды (пакет охотника) около игрока при старте сессии", r"hunters=(\d+)"),
+    ("probe.log", "PROBE shelter_town ok", "T-003 укрытие: поиск города ядром работает (FactionWarMgr:getNearestTown, тип города)"),
     ("probe.log", "PROBE veterans_gate ok", "T-003 ветераны: ядро спрашивает плагин о замках (hits>0 при открытом замке — замок действует на спавн)", r"hits=(\d+)"),
     ("fates.log", "persistent key", "T-003 судьбы: отряд героя стал постоянным (живёт вне видимости)"),
     ("fates.log", "NOT persistent", "ВНИМАНИЕ: T-003 судьбы: отряд героя не стал постоянным (Traces отказал)"),
@@ -308,6 +310,7 @@ MARKERS = [
     ("deeds.log", "affectRelations hook registered", "дела: колбэк FactionRelations::affectRelations принят ядром"),
     ("deeds.log", "first callback:", "дела: ядро вызвало колбэк (строка: код события, кто > кому — проверить направление a/b)"),
     ("deeds.log", "deed:", "дела: событие deed ушло в шину дирижёра (кто кого убил/пленил/спас)"),
+    ("deeds.log", "deed: captured npc ", "T-003 охотничий мир: NPC взяли в плен людей другой фракции (NPC против NPC, не игрок)"),
     ("deeds.log", "disabled until restart", "ВНИМАНИЕ: шина дел (или её колбэк) выключилась ошибкой — смотреть deeds.log"),
 ]
 

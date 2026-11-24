@@ -220,7 +220,7 @@ for name, rx in [("players", r"n=2 alive=2"), ("money", r"money=1234 via=Charact
     ok, what = st_of(name, rx)
     check(ok, "смысл: " + what[:170])
 check(got.get("mod_Diplo", ("",))[0] == "absent", "не загруженный модуль -> absent")
-for back in ("mod_Veterans", "veterans_gate", "mod_Fates", "mod_Herds", "prey_scan", "mod_Predators", "ambush_squadjob", "mod_Rumors", "mod_Town", "carrier_api", "mod_Ore", "ore_nodes", "ore_module", "shelter_town"):   # T-003: returned modules get their probes back (+ shelter)
+for back in ("mod_Veterans", "veterans_gate", "mod_Fates", "mod_Herds", "prey_scan", "mod_Predators", "ambush_squadjob", "mod_Rumors", "mod_Town", "carrier_api", "mod_Ore", "ore_nodes", "ore_module", "shelter_town", "hunters_near"):   # T-003: returned modules get their probes back (+ shelter)
     check(back in NAMES, f"вернувшийся в T-003 {back} с пробой")
 
 # (4) ничего не записано
@@ -254,12 +254,12 @@ P = passes(log_lines())
 check(len(P) == 3 and "pass=1" in P[-1][1], "загрузка сейва -> новый проход 1")
 got3 = {LINE.match(l).group(1): (LINE.match(l).group(2), LINE.match(l).group(3)) for l in (P[-1][0] if P else []) if LINE.match(l)}
 for name, rx in [("money", r"no money binding"), ("update_list", r"update list boom"), ("management_screen", r"no window"),
-                 ("squad_template", r"createRandomSquad would get nil #6"), ("prey_scan", r"update list boom"), ("health_registry", r"pause=1 .*KMM_Town\.haul=pause\(error.*carrier addItem failed")]:
+                 ("squad_template", r"createRandomSquad would get nil #6"), ("prey_scan", r"update list boom"), ("hunters_near", r"update list boom"), ("health_registry", r"pause=1 .*KMM_Town\.haul=pause\(error.*carrier addItem failed")]:
     s, v = got3.get(name, ("?", ""))
     check(s == "fail" and re.search(rx, v) is not None, f"сбой -> fail с причиной: {name} {s} {v[:120]}")
 okn = [k for k, v in got3.items() if v[0] == "ok"]
 check(got3.get("nemesis_worth", ("",))[0] == "fail", "Nemesis.worth без денег ядра -> fail (money unread)")
-check(len(got3) == len(NAMES) and len(okn) == cnt["ok"] - 7, f"остальные пробы ok ({len(okn)} = {cnt['ok']} - 7)")
+check(len(got3) == len(NAMES) and len(okn) == cnt["ok"] - 8, f"остальные пробы ok ({len(okn)} = {cnt['ok']} - 8)")
 check(val("next(KMM_Probe.disabled())") == "nil", "модуль пробы жив после сбоев")
 check(val("WR.n") == "0", "и при сбоях ничего не записано")
 
