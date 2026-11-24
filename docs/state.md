@@ -41,7 +41,7 @@ Signs seen (13, text as in the report):
 | T-001 D Gov / E flee | `modules: … ; clock qpc`, no averages ~1e17; `flee: … by data 0.40` / `by rule 0.50` |
 | T-001 G conductor state | `state saved N parts tag=…`, after a load `loaded via index (N parts)`, `name check … match` (or `lag`: fix the name source) |
 | T-001 H RelicRace / Stock | probe ruin_containers storage > 0; relicrace `free containers N>0`; stock.log `slow quantum` rare |
-| T-003 shelter (after install) | debug.log `shelter: <squad> -> <town> (…)`, then `shelter walk: … d0 -> d1` with d1 < d0; save: NPC squads in towns/ruins after a retreat, own package kept |
+| T-003 shelter (after install) | debug.log `shelter: <squad> -> <town> (…)`, then `shelter walk: … d0 -> d1` with d1 < d0; `shelter skip: … by reason:` not only `not a shelter template` (else squadTemplate read wrong); save: NPC squads in towns/ruins after a retreat, own package kept |
 | T-003 hunters (after install) | deeds.log `deed: captured npc`; probe `hunters_near ok … hunters=N`; save: NPC prisoners carried by hunters |
 | T-003 ambush (after install) | predators.log `hold (package 2-KMM_Behavior.mod) registered`, `hold ok key=` |
 | T-003 rumors / town / elite | rumors.log `told list moved into the conductor state` once, then `taken from`; stock.log `porter … back to the crate`; debug.log `elite gate <name>: player level … -> open|below` |

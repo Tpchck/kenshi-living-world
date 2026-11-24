@@ -107,6 +107,7 @@ MARKERS = [
     ("debug.log", "-> lag", "ВНИМАНИЕ: T-001 G: имя сейва в момент записи отстаёт (SaveManager.name) — смотреть строку name check"),
     ("stock.log", "slow quantum", "T-001 H: квант склада дольше 8 мс — какой проход (scan/traders/sales)"),
     ("debug.log", "shelter: ", "T-003 укрытие: отряд после бегства ищет город (-> город (тип, дистанция) = только targetTown, пакет свой; has none / failed — причина)"),
+    ("debug.log", "shelter skip: ", "T-003 укрытие: пропуски по причине (все not a shelter template — шаблон отряда читается неверно)"),
     ("debug.log", "shelter walk: ", "T-003 укрытие: через 60-120 с отряд идёт к городу (d0 -> d1, d1 < d0) и какой пакет на нём"),
     ("debug.log", "native call shelter_", "T-003 укрытие: вызов движка выключен крэш-сторожем (прошлая сессия упала в нём)"),
     ("debug.log", "native gate open", "T-003 элита: модуль открыл замок special squads (фракция богата И игрок её враг; один замок)"),

@@ -55,7 +55,8 @@ last_verified: 2026-11-23
 ## Signs in save/log
 - debug.log `[KMM_Self] KO release ... native=N` with N > 0; `flee: ... by data`; `fearless: squad ...`.
 - debug.log `shelter: <squad> -> <town> (<type>, <dist>)` / `has none (<why>)` / `failed (<step>)`; `shelter walk: … d0 -> d1 …, package …`
-  (d1 < d0 = it walks); probe `shelter_town`; save: NPC squads in towns and ruins after a retreat, their own package kept.
+  (d1 < d0 = it walks); `shelter skip: <reason> (squad, template); by reason: …` at the 1st/10th/100th/1000th skip of a reason (only
+  "not a shelter template" = Platoon.squadTemplate read wrong); probe `shelter_town`; save: NPC squads in towns and ruins after a retreat, their own package kept.
 
 ## Duplicates
 - Stream behavior raises vanilla `run away ratio` per faction; Self executes it and decides only where data has no value. Same for rules/glue_rules.json

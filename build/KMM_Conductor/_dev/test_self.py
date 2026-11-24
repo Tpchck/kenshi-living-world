@@ -192,6 +192,8 @@ check(get("PROBES.shelter_target") == "2" and int(get("PROBES.shelter_town") or 
 log = open(tmp + "/debug.log", encoding="utf-8").read()
 check("shelter: own -> Bad Teeth (town, 800)" in log and "shelter: drift -> Stack (village, " in log, "лог: shelter: <squad> -> <town> (<type>, <dist>)")
 check("squad nest has none" in log, "лог: нет укрытия")
+check("shelter skip: not a shelter template (squad guard, template tpl_guard)" in log and "by reason: " in log and "campaign squad=1" in log,
+      "признак: пропуски укрытия по причине")
 run("TICK(); TICK(); TICK()", "more")
 check(get("KMM_Self.stats().shelter") == "2", "укрытие одно на бегство")
 run("for i = 1, 12 do TICK() end", "walk")

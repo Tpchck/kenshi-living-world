@@ -319,7 +319,7 @@ local g_favoid = guarded("faction_avoid", faction_avoid)
 -- conductor model as not hostile and not an engine enemy (S1). The town lookup and the targetTown write are new in game: each
 -- under the shared crash lock KMM_Gov.probe_call (state/probe_shelter_town, probe_shelter_target). Log: debug.log
 -- "shelter: <squad> -> <town> (<type>, <dist>)" and 60-120 s later "shelter walk: <squad> d0 -> d1, package <name>" (S5).
-local SH = { pend = {}, logs = 0, walk = {}, nwalk = 0, S = nil }
+local SH = { pend = {}, logs = 0, walk = {}, nwalk = 0, S = nil, skip = {} }
 local SH_TYPE = { [1] = "outpost", [2] = "town", [3] = "village", [4] = "ruins" }
 local function sh_gov() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.probe_call) == "function" then return g end end
 local function sh_log(msg) if SH.logs < (P.shelter_log_max or 60) then SH.logs = SH.logs + 1; dlog(msg) end end
@@ -385,7 +385,7 @@ end
 -- review 3 B1 (a): whose squad may be sheltered -> true | false, why
 local function sh_ours(key, g)
   local okt, ts = pcall(function() local tp = g.pl.squadTemplate; return tp and tp.stringID end)
-  if not (okt and type(ts) == "string" and SHT and SHT[ts]) then return false, "not a shelter template" end
+  if not (okt and type(ts) == "string" and SHT and SHT[ts]) then return false, "not a shelter template", okt and ts or nil end
   local T = rawget(_G, "KMM_Traces")
   if T and T.persistent then local okn, has = pcall(T.persistent, key); if okn and has then return false, "persistent squad of Traces" end end
   local C = KMM_Conductor
@@ -397,8 +397,18 @@ local function sh_ours(key, g)
   return true
 end
 local function shelter(key, g)
-  local mine, why = sh_ours(key, g)
-  if not mine then stats.shelter_skip = (stats.shelter_skip or 0) + 1; return end
+  local mine, why, ts = sh_ours(key, g)
+  if not mine then
+    stats.shelter_skip = (stats.shelter_skip or 0) + 1
+    local n = (SH.skip[why] or 0) + 1; SH.skip[why] = n
+    if n == 1 or n == 10 or n == 100 or n == 1000 then   -- sign: skips by reason (all "not a shelter template" = squadTemplate read wrong)
+      local parts = {}
+      for w, c in pairs(SH.skip) do parts[#parts + 1] = w .. "=" .. c end
+      table.sort(parts)
+      dlog(string.format("shelter skip: %s (squad %s, template %s); by reason: %s", why, key, tostring(ts), table.concat(parts, ", ")))
+    end
+    return
+  end
   local t, ty, nm, d, tx, tz = sh_pick(g.fid, g.x, g.z)
   if not t then
     stats.shelter_none = stats.shelter_none + 1
