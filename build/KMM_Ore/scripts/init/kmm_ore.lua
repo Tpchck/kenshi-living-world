@@ -40,7 +40,7 @@ local DEFAULTS = {
   state_path = KMM_ROOT("C:/KenshiModMap/logs/ore_nodes_%s.tsv"), world_key = "conductor", state_in_save = true,
   start_delay_seconds = 8, start_delay_polls = 8, start_delay_hours = 0.05,
   poll_seconds = 1.0, chars_per_poll = 4, work_radius = 800, max_dt_hours = 2.0, work_task_types = { 87, 152, 189 },
-  pretend_task_types = { 190, 221 }, subject_fields = { "subject", "currentSubTarget" }, diag_task_checks = 3,
+  pretend_task_types = { 190, 221 }, subject_fields = { "subject", "currentSubTarget" }, diag_task_checks = 3, diag_char_s = 120,
   learn_orders = true, learn_max = 4,
   scan_enabled = true, scan_seconds = 30, scan_radius = 3000, scan_max_objects = 250, auto_rate = 1.0, auto_max_hours = 6,
   region_live = true, region_k = 1.0, region_floor = 0.2, region_refresh_hours = 6,
@@ -56,7 +56,7 @@ local TPL, FUNCS = {}, {}   -- stringID -> { cls, res, auto } | false (не ру
 local DISABLED = {}
 local RT = {         -- состояние сессии (не сейва)
   t_poll = {}, ready = false, polls = 0, seen_clock = nil, seen_day = nil,
-  world = nil, S = false, nodes = {}, view = {}, dirty = false, t_save = 0, rr = 0, char_day = {}, diag_task = {}, diag_tpl = {},
+  world = nil, S = false, nodes = {}, view = {}, dirty = false, t_save = 0, rr = 0, char_day = {}, diag_task = {}, diag_char = {}, diag_tpl = {},
   feed = {}, feed_day = nil, t_scan = -1e9, scan_rr = 0, buf = nil, hooked = nil, order_seen = {},
   chain = {}, chain_keys = {}, chain_day = nil, src = "?",
   stats = { polls = 0, work_hours = 0, auto_hours = 0, writes = 0, nodes_new = 0, saves = 0, orders = 0, scans = 0, fed = 0 },
@@ -479,9 +479,15 @@ local function work_of(ch)
   local k = act:key()
   local counted = type(k) ~= "number" or ((TASKS[k] or LEARNED[k]) and not PRETEND[k])
   if not counted then   -- чужая задача проверяется до diag_task_checks раз за сессию — не стоит ли персонаж с ней у рудного узла
+    -- T-008: the budget is per character and time, not per task type for the whole session: a mining task type met three times away
+    -- from a node used to be dropped for good. Once a type was settled by an SKIP line (diag_task = max) it is not re-read.
     local n = RT.diag_task[k] or 0
     if n >= cfg.diag_task_checks then return nil, "task_other", k end
-    RT.diag_task[k] = n + 1
+    local now = os.clock()
+    local ck = char_key(ch) or ch
+    local lt = RT.diag_char[ck]
+    if lt and now >= lt and now - lt < cfg.diag_char_s then return nil, "task_other", k end
+    RT.diag_char[ck] = now
   end
   local b, fld = target_building(act)
   if not b then return nil, counted and "no_target" or "task_other", k end
@@ -505,12 +511,13 @@ local function work_of(ch)
     end
     return nil, counted and "not_ore" or "task_other", k
   end
+  if not counted then RT.stats.at_node = (RT.stats.at_node or 0) + 1 end   -- T-008: a foreign task type at an ore node
   local bx, bz = xz(b:getPosition())
   local cx, cz = xz(ch:getPosition())
   if not (bx and cx) then return nil, "no_pos", k end
   if (bx - cx) ^ 2 + (bz - cz) ^ 2 > cfg.work_radius ^ 2 then return nil, "far", k end
   if not counted then
-    RT.diag_task[k] = cfg.diag_task_checks
+    RT.diag_task[k] = cfg.diag_task_checks   -- settled: named once, no more reads of this type
     olog(string.format("SKIP task=%s at ore node %s: TaskType not counted (pretend/haul?)", tostring(k), tpl))
     return nil, "task_other", k
   end
@@ -527,6 +534,7 @@ local function step(pcs, day)
     RT.char_day[ck] = day
     local w, stage, k = work_of(ch)
     chain_note(stage, k)
+    if type(k) == "number" and TASKS[k] and not PRETEND[k] then RT.stats.workers = (RT.stats.workers or 0) + 1 end
     if w then
       local hours = (last and day > last) and math.min(cfg.max_dt_hours, (day - last) * 24) or 0
       work(w.b, w.pb, w.tpl, w.t, w.x, w.z, hours, day, "char")
@@ -551,8 +559,9 @@ local function chain_report(day)
   local lt = {}
   for kk in pairs(LEARNED) do lt[#lt + 1] = tostring(kk) end
   table.sort(lt)
-  olog(string.format("CHAIN %s tasks=%s learned=%s nodes=%d machines_seen=%d", table.concat(parts, " "), table.concat(kt, ","),
-    #lt > 0 and table.concat(lt, ",") or "-", count(RT.nodes), RT.stats.machines or 0))
+  olog(string.format("CHAIN %s tasks=%s learned=%s nodes=%d machines_seen=%d workers=%d at_node=%d", table.concat(parts, " "), table.concat(kt, ","),
+    #lt > 0 and table.concat(lt, ",") or "-", count(RT.nodes), RT.stats.machines or 0, RT.stats.workers or 0, RT.stats.at_node or 0))
+  RT.stats.workers, RT.stats.at_node = 0, 0
   RT.chain, RT.chain_keys = {}, {}
 end
 

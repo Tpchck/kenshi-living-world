@@ -43,6 +43,11 @@ Returned in T-003 from the parent of a4f55e1 (v3, moved to disabled, then delete
   template without one still counts the work against the vein (no level write, `NOPB` once per template); any other non-production target is
   named once (`SKIP target <tpl> (<name>) task= field= class=`). The building class of the mined node is read from that line in the next
   session. getProductionBuilding itself works in game (U3 `starve` lines, 81 in stock.log).
+- `nodes=0 machines_seen=0` (24.11, new game): not a broken chain. CHAIN showed tasks 31 (STAY_CLOSE_TO_TARGET) and 29 (MOVE_CUS_ORDERED), no mining task,
+  and a Castaway start has no drill (`machines_seen` counts player-owned auto drills only). Real weakness found and fixed in T-008: a foreign TaskType was
+  inspected for its target only 3 times per session in total, so a mining type first met away from a node was never read again. Now the budget is per
+  character and time (`diag_char_s` 120 s); a type is settled by its one `SKIP task=` line. CHAIN carries `workers=` (characters on 87/152/189) and
+  `at_node=` (foreign task at an ore node) per report window, which names the empty link next time.
 - 18.11: the module stood in runtime_off (probe `ore_module ... ready=false polls=0`), so no CHAIN lines that day.
 - Conductor ore model and ore campaigns (player_mined, town_mined, base_ore, ore_claim, ore tax campaign, raid motive, mine worth in Nemesis and
   Traces, params ore.claim/raid/tax/worth) are back from a4f55e1^; KMM_Town ORE4 miners draw the town vein through `town_mined` again.
