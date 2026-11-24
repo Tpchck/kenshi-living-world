@@ -1,5 +1,6 @@
 """Офлайн-тест KMM_Self (P2: B6 + B3) на заглушках, без дирижёра.
 B6: бой и «бесстрашие» оценивают гуманоиды отряда (вьючный зверь не решает и не считается); сдача — runAway.
+T-003 укрытие: после runAway отряд получает город (свой, иначе невраждебного владельца), targetTown и пакет 14545.
 python -I -X utf8 build/KMM_Conductor/_dev/test_self.py -> OK / FAIL, код 1 при провале."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -49,14 +50,16 @@ def make_state():
 
 STUBS = r'''
 CLOCK = 100; os.clock = function() return CLOCK end
-EVS = {}; RUNAWAY = {}; KO = {}; MEDW = 0
+EVS = {}; RUNAWAY = {}; KO = {}; MEDW = 0; PKG = {}; TOWNS = {}; CTOWNS = {}; REL = {}
 local plats = {}
 function PLAT(key)
   local p = plats[key]
   if p then return p end
   p = { key = key }
   function p:getPlatoonStringID() return key end
-  function p:getBlackboard() return { runAway = function() RUNAWAY[key] = (RUNAWAY[key] or 0) + 1 end } end
+  p.bb = { runAway = function() RUNAWAY[key] = (RUNAWAY[key] or 0) + 1 end,
+           replaceAIPackage = function(self, gd) PKG[key] = gd.stringID end }
+  function p:getBlackboard() return p.bb end
   function p:getSquadLeader() return p.leader end
   plats[key] = p
   return p
@@ -92,14 +95,19 @@ CHARS = {}
 local PC = { getPosition = function() return { x = 0, y = 0, z = 0 } end, getHandle = function() return "pc" end,
              getInventory = function() return { getAllItems = function() return {} end } end }
 function getPlayerInterface() return { getAllPlayerCharacters = function() return { PC } end } end
+function TOWN(name, ty, x, z) return { name = name, townType = ty, getPosition = function() return { x = x, y = 0, z = z } end } end
 function getGameWorld() return { getTimeStamp = function() return CLOCK end,
-  getCharacterUpdateList = function() local t = {}; for _, c in ipairs(CHARS) do t[c] = true end; return t end } end
+  getCharacterUpdateList = function() local t = {}; for _, c in ipairs(CHARS) do t[c] = true end; return t end,
+  factionMgr = { getFactionByStringID = function(_, f) return { warMgr = { getNearestTown = function(_, pos) return TOWNS[f] end } } end },
+  gamedata = { getData = function(_, sid) return { stringID = sid } end } } end
 Events = { on = function() end }
 PARAMS = { enabled = true, scan_seconds = 3, cooldown_seconds = 60, faction_avoid = false }
 KMM_Conductor = {
   cfg = function() return { params = { self = PARAMS, guard = { debug_log = "TMPDIR/debug.log" } }, factions = { Bandits = { ftype = 8 } }, player_faction = "player" } end,
   read_json = function() return { item_tiers = {} } end,
   emit = function(ev) EVS[#EVS + 1] = ev end,
+  towns = function() return CTOWNS end,
+  rel = function(a, b) return (REL[a] and REL[a][b]) or 0 end,
 }
 function TICK() CLOCK = CLOCK + 5; KMM_Self._tick() end
 function EV(key) for _, e in ipairs(EVS) do if e.squad == key then return e.type .. ":" .. tostring(e.why or e.mode) .. ":" .. e.n .. ":" .. e.down end end return "none" end
@@ -140,6 +148,39 @@ CHARS = { MK("s1", "sk", { robot = true, down = true }), MK("s2", "sk", { robot 
                          'PARAMS.surrender_factions_ftype = {}')
 check(get("RUNAWAY.sk") == "nil", "большинство роботов — без страха")
 check(get("RUNAWAY.mx") == "1", "один робот не решает за людей — отход")
+
+# 4. T-003 укрытие. Через shelter_delay_s после runAway: свой город фракции -> targetTown и пакет 14545; бездомная фракция ->
+# ближайший город невраждебного владельца из модели дирижёра; гнездо (townType 0) — не укрытие; враждебный владелец — не укрытие.
+SH_SETUP = '''
+KMM_Gov = { probe_call = function(x, fn, ...) PROBES[x] = (PROBES[x] or 0) + 1; return pcall(fn, ...) end }
+PROBES = {}
+PARAMS.surrender_factions_ftype = {}
+CHARS = { MK("a1", "own", { down = true, fac = "Holy" }), MK("a2", "own", { down = true, fac = "Holy" }), MK("a3", "own", { fac = "Holy" }),
+          MK("b1", "drift", { down = true, fac = "Drifters" }), MK("b2", "drift", { down = true, fac = "Drifters" }), MK("b3", "drift", { fac = "Drifters" }),
+          MK("c1", "nest", { down = true, fac = "Beaks" }), MK("c2", "nest", { down = true, fac = "Beaks" }), MK("c3", "nest", { fac = "Beaks" }),
+          MK("d1", "foe", { down = true, fac = "Raiders" }), MK("d2", "foe", { down = true, fac = "Raiders" }), MK("d3", "foe", { fac = "Raiders" }) }
+TOWNS.Holy = TOWN("Bad Teeth", 2, 900, 100)
+TOWNS.Beaks = TOWN("Beak nest", 0, 300, 100)
+TOWNS.Traders = TOWN("Stack", 3, 2000, 2000)
+CTOWNS = { { sid = "t_stack", name = "Stack", owner = "Traders", x = 2000, z = 2000 }, { sid = "t_far", name = "Far", owner = "Traders", x = 90000, z = 0 } }
+REL.Drifters = { Traders = 10 }; REL.Raiders = { Traders = -40 }; REL.Beaks = { Traders = -40 }
+'''
+run, get, tmp = scenario(SH_SETUP)
+check(get("RUNAWAY.own") == "1" and get("PKG.own") == "nil", "укрытие не сразу: сначала бегство (pkg=%s)" % get("PKG.own"))
+run("TICK(); TICK()", "ticks")
+check(get("PKG.own") == "14545-gamedata.base" and get("PLAT('own').bb.targetTown.name") == "Bad Teeth", "свой город: targetTown и пакет 14545")
+check(get("PKG.drift") == "14545-gamedata.base" and get("PLAT('drift').bb.targetTown.name") == "Stack", "бездомные: город невраждебного владельца")
+check(get("PKG.nest") == "nil" and get("PLAT('nest').bb.targetTown") == "nil", "гнездо не укрытие")
+check(get("PKG.foe") == "nil", "враждебный владелец не укрытие")
+check(get("KMM_Self.stats().shelter") == "2" and get("KMM_Self.stats().shelter_none") == "2",
+      "счётчики укрытия 2/2 (%s/%s)" % (get("KMM_Self.stats().shelter"), get("KMM_Self.stats().shelter_none")))
+check(get("PROBES.shelter_target") == "2" and int(get("PROBES.shelter_town") or 0) >= 3, "вызовы движка под крэш-сторожем")
+log = open(tmp + "/debug.log", encoding="utf-8").read()
+check("shelter: own -> Bad Teeth (town, 800)" in log and "shelter: drift -> Stack (village, " in log, "лог: shelter: <squad> -> <town> (<type>, <dist>)")
+check("squad nest has none" in log, "лог: нет укрытия")
+run("TICK(); TICK(); TICK()", "more")
+check(get("KMM_Self.stats().shelter") == "2", "укрытие одно на бегство")
+check(get("DIS()") in ("", None), "ничего не отключено (%s)" % get("DIS()"))
 
 print("\nFAIL: %d" % len(FAILS) if FAILS else "\nALL OK")
 sys.exit(1 if FAILS else 0)

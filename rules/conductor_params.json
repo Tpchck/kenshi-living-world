@@ -358,7 +358,13 @@
    ],
    "cooldown_seconds": 60,
    "ko_native": true,
-   "ko_force_timer": true
+   "ko_force_timer": true,
+   "_shelter_doc": "T-003 укрытие (KMM_Self shelter): через shelter_delay_s после runAway (flee/avoid/faction_avoid) отряд получает город-укрытие (свой ближайший город фракции, иначе ближайший город невраждебного владельца из модели дирижёра; тип outpost/town/village/ruins, не дальше shelter_max_dist), targetTown и ванильный пакет shelter_package (14545 travel to target town)",
+   "shelter": true,
+   "shelter_delay_s": 8,
+   "shelter_max_dist": 12000,
+   "shelter_package": "14545-gamedata.base",
+   "shelter_log_max": 60
   },
   "guard": {
    "_doc": "безотказность: каждая рантайм-функция в pcall, при первой ошибке отключается до конца сессии",

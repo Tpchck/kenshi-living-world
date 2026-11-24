@@ -220,7 +220,7 @@ for name, rx in [("players", r"n=2 alive=2"), ("money", r"money=1234 via=Charact
     ok, what = st_of(name, rx)
     check(ok, "смысл: " + what[:170])
 check(got.get("mod_Diplo", ("",))[0] == "absent", "не загруженный модуль -> absent")
-for back in ("mod_Veterans", "veterans_gate", "mod_Fates", "mod_Herds", "prey_scan", "mod_Predators", "ambush_squadjob", "mod_Rumors", "mod_Town", "carrier_api", "mod_Ore", "ore_nodes", "ore_module"):   # T-003: returned modules get their probes back
+for back in ("mod_Veterans", "veterans_gate", "mod_Fates", "mod_Herds", "prey_scan", "mod_Predators", "ambush_squadjob", "mod_Rumors", "mod_Town", "carrier_api", "mod_Ore", "ore_nodes", "ore_module", "shelter_town"):   # T-003: returned modules get their probes back (+ shelter)
     check(back in NAMES, f"вернувшийся в T-003 {back} с пробой")
 
 # (4) ничего не записано

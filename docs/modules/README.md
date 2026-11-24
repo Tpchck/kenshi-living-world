@@ -26,7 +26,7 @@ medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_
 | Diplo | runtime | P1 | on | [runtime/diplo.md](runtime/diplo.md) |
 | Elite | runtime | P4 | written (T-003) | [runtime/elite.md](runtime/elite.md) |
 | Tempo | runtime | infra | on | [runtime/tempo.md](runtime/tempo.md) |
-| Self | runtime | P2 | on | [runtime/self.md](runtime/self.md) |
+| Self | runtime | P2 | written (T-003) | [runtime/self.md](runtime/self.md) |
 | Deeds | runtime | P3 | on | [runtime/deeds.md](runtime/deeds.md) |
 | Limbs | runtime | infra | on | [runtime/limbs.md](runtime/limbs.md) |
 | Gov | runtime | infra | on | [runtime/gov.md](runtime/gov.md) |

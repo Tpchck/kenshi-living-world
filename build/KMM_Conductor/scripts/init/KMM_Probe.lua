@@ -449,6 +449,37 @@ add("prey_scan", function()
     info and info.standing or -1, info and info.n or -1, info and info.d or -1)
 end, true)
 
+-- T-003 shelter (P1): the town lookup KMM_Self uses after runAway (read only, no squad touched): the nearest town of the owner
+-- nearest to the player in the conductor model, through that owner's FactionWarMgr:getNearestTown; plus the shelter counters and
+-- the crash locks of the two new calls (state/probe_shelter_town, probe_shelter_target).
+add("shelter_town", function()
+  if gov_off("self") then return "off", "runtime_off (config)" end
+  local S, C = mod("KMM_Self"), mod("KMM_Conductor")
+  if not (S and S.stats) then return "absent", "KMM_Self missing" end
+  if not (C and C.towns) then return "absent", "conductor towns missing" end
+  local c = first_pc()
+  if not c then return "absent", "no player character" end
+  local p = xyz(c)
+  local best, bd
+  for _, i in ipairs(C.towns()) do
+    if i.owner and i.x and i.z then
+      local d = math.sqrt((i.x - p.x) ^ 2 + (i.z - p.z) ^ 2)
+      if not bd or d < bd then best, bd = i, d end
+    end
+  end
+  if not best then return "absent", "no owned town in the model" end
+  local t = getGameWorld().factionMgr:getFactionByStringID(best.owner).warMgr:getNearestTown({ x = best.x, y = 0, z = best.z })
+  local G = mod("KMM_Gov")
+  local locks = (G and G.probe_ok) and string.format("town=%s target=%s", tostring(G.probe_ok("shelter_town")), tostring(G.probe_ok("shelter_target"))) or "no Gov.probe_ok"
+  local st = S.stats()
+  local cnt = string.format("shelter=%s none=%s fail=%s", tostring(st.shelter), tostring(st.shelter_none), tostring(st.shelter_fail))
+  if not t then return "fail", string.format("getNearestTown of %s at %s gave nil; %s; %s", tostring(best.owner), tostring(best.name), cnt, locks) end
+  local okn, nm = pcall(function() return t.name end)
+  local okt, ty = pcall(function() return t.townType end)
+  return "ok", string.format("%s -> %s (type %s, model %s at %.0f); %s; %s", tostring(best.owner), tostring(okn and nm), tostring(okt and ty),
+    tostring(best.name), bd, cnt, locks)
+end, true)
+
 -- KMM_Town ремесло/носильщики («carrier addItem failed»): API инвентаря и фабрики есть (ничего не вызывается);
 -- T-003: носильщики с приказом идти доходят до торговца (walks/arrived из KMM_Town.stats)
 add("carrier_api", function()

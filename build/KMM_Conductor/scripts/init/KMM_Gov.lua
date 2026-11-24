@@ -844,4 +844,44 @@ function G.snapshot_stats()
            slices = SN.slices, sliced = SN.sliced, pending = SN.pend and true or false }
 end
 
+-- T-003 (review 2 R3): one crash lock for an engine call that is new in game (pcall does not catch a crash). Before the
+-- first call of a session state/probe_<x>.lock is written and removed after the call returns; a lock found at the first
+-- call = the previous session crashed inside it -> state/probe_<x>.off, the call stays off for good (health "off", one
+-- line in debug.log). Same files as the modules' own locks (Traces, Predators, Sync), so an old .off keeps its meaning.
+-- G.probe_call(x, fn, ...) -> ok, result | false, "off"; G.probe_ok(x) -> the call is allowed.
+local PB = G._pb or {}
+G._pb = PB
+local function pb_dir() return G.cfg.state_dir or KMM_ROOT("C:/KenshiModMap/state/") end
+function G.probe_ok(x)
+  local st = PB[x]
+  if st == nil then
+    st = true
+    pcall(function()
+      local d = pb_dir()
+      local lock, offp = d .. "probe_" .. x .. ".lock", d .. "probe_" .. x .. ".off"
+      local f = io.open(offp, "r")
+      if f then f:close(); st = false; return end
+      f = io.open(lock, "r")
+      if f then
+        f:close(); st = false
+        local o = io.open(offp, "w"); if o then o:write("disabled: previous session crashed in ", x); o:close() end
+        os.remove(lock)
+        dlog({}, "probe", "native call " .. x .. " DISABLED forever: previous session crashed during the call (state/probe_" .. x .. ".off)")
+        pcall(G.h_off, "probe." .. x, "previous session crashed in " .. x, "crash")
+      end
+    end)
+    PB[x] = st
+  end
+  return st
+end
+function G.probe_call(x, fn, ...)
+  if not G.probe_ok(x) then return false, "off" end
+  local first = not PB[x .. "#done"]
+  local lock = pb_dir() .. "probe_" .. x .. ".lock"
+  if first then pcall(function() local f = io.open(lock, "w"); if f then f:write(tostring(os.time())); f:close() end end) end
+  local res = (function(...) return { n = select("#", ...), ... } end)(pcall(fn, ...))
+  if first then pcall(os.remove, lock); PB[x .. "#done"] = true end
+  return unpack(res, 1, res.n)
+end
+
 rawset(_G, "KMM_Gov", G)

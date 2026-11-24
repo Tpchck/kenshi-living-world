@@ -270,7 +270,8 @@ end
 
 local acted = {}   -- ключ отряда → время последнего решения
 local logged = {}  -- одна строка в debug.log на отряд и вид решения за сессию
-local stats = { flee = 0, avoid = 0, surrender = 0, faction_avoid = 0, ko_hold = 0, ko_release = 0 }
+local stats = { flee = 0, avoid = 0, surrender = 0, faction_avoid = 0, ko_hold = 0, ko_release = 0,
+                shelter = 0, shelter_none = 0, shelter_fail = 0 }
 -- REV2: слабые избегают сильных между фракциями. Отряд в бою, чья фракция по оценке дирижёра (KMM_Conductor.power) слабее ratio от силы
 -- враждебной фракции из отряда рядом (<= avoid_dist), отходит (runAway), если не превосходит врага числом вдвое. Оценка силы по месту боя — плагин.
 local function faction_avoid(groups, now)
@@ -289,6 +290,7 @@ local function faction_avoid(groups, now)
             acted[key] = now
             g.pl:getBlackboard():runAway()
             stats.faction_avoid = stats.faction_avoid + 1
+            sh_queue(key, "faction_avoid")
             emit_ev({ type = "self_retreat", a = g.fid, b = h.fid, squad = key, why = "faction_avoid", n = g.n, down = g.down, loss = g.n > 0 and g.down / g.n or 0, pa = pg, pb = ph, x = g.x, z = g.z })
             logged[key] = logged[key] or {}
             if not logged[key].faction_avoid then logged[key].faction_avoid = true; dlog(string.format("faction_avoid: %s squad %s backs off from %s (power %.0f vs %.0f)", tostring(g.fid), key, tostring(h.fid), pg, ph)) end
@@ -300,6 +302,101 @@ local function faction_avoid(groups, now)
   end
 end
 local g_favoid = guarded("faction_avoid", faction_avoid)
+
+-- T-003 (P1, the hunted world), part 2 step 2: a squad that ran has a place to run to. runAway alone leaves a homeless squad
+-- (drifters, caravans of the homeless spawns: 104 of the 110 shelter templates of stream behavior) running nowhere.
+-- shelter_delay_s after its runAway (flee / avoid / faction_avoid; a surrender scatters) the squad, found again by its platoon
+-- key in a later scan (no pointer kept between scans), gets a shelter town: its own faction's nearest town
+-- (FactionWarMgr:getNearestTown), else the nearest town of a non-hostile owner from the conductor model (that owner's
+-- getNearestTown at the town position gives the object); type outpost / town / village / ruins (TownBase.townType 1-4), not
+-- farther than shelter_max_dist. Then Blackboard.targetTown = town and replaceAIPackage(shelter_package, vanilla 14545
+-- "travel to target town"): the engine walks the squad there, off-screen too (UPJOB_TRAVEL_TARGET_FAST); in town the
+-- vanilla meetings resolve (bar, heal, trade). The town lookup and the targetTown write are new in game: each under the
+-- shared crash lock KMM_Gov.probe_call (state/probe_shelter_town, probe_shelter_target); replaceAIPackage works in game
+-- ("pkg ok" 15-18.11), pcall only. Log: debug.log "shelter: <squad> -> <town> (<type>, <dist>)", first shelter_log_max.
+local SH = { pend = {}, logs = 0 }
+local SH_TYPE = { [1] = "outpost", [2] = "town", [3] = "village", [4] = "ruins" }
+local function sh_gov() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.probe_call) == "function" then return g end end
+local function sh_log(msg) if SH.logs < (P.shelter_log_max or 60) then SH.logs = SH.logs + 1; dlog(msg) end end
+local function sh_town_of(fo, x, z)   -- TownBase | nil (inside probe_call)
+  return fo and fo.warMgr and fo.warMgr:getNearestTown({ x = x, y = 0, z = z }) or nil
+end
+local function sh_desc(t, x, z)   -- type name | nil (wrong type), name, distance
+  local okt, ty = pcall(function() return t.townType end)
+  local tn = okt and tonumber(ty) or nil
+  if tn ~= nil and not SH_TYPE[tn] then return nil end
+  local okn, nm = pcall(function() return t.name end)
+  local okp, tx, tz = pcall(function() local p = t:getPosition(); return p.x, p.z end)
+  local d = (okp and tx) and math.sqrt((tx - x) ^ 2 + (tz - z) ^ 2) or nil
+  return tn and SH_TYPE[tn] or "?", (okn and nm) and tostring(nm) or "?", d
+end
+local function sh_pick(fid, x, z)   -- town, type, name, dist | nil, why
+  local Gv = sh_gov()
+  if not Gv then return nil, "no Gov" end
+  local maxd = P.shelter_max_dist or 12000
+  local ok, t = Gv.probe_call("shelter_town", function()
+    return fid and sh_town_of(getGameWorld().factionMgr:getFactionByStringID(fid), x, z) or nil
+  end)
+  if ok == false and t == "off" then return nil, "lookup off" end
+  if ok and t then
+    local ty, nm, d = sh_desc(t, x, z)
+    if ty and (not d or d <= maxd) then return t, ty, nm, d end
+  end
+  -- homeless faction: nearest town of an owner not hostile to it (conductor model), the object through that owner's war manager
+  local C = KMM_Conductor
+  if not (C and C.towns and C.rel and C.cfg) then return nil, "no own town" end
+  local pf = C.cfg().player_faction
+  local best, bd
+  for _, i in ipairs(C.towns()) do
+    if i.owner and i.owner ~= pf and i.x and i.z and (not fid or i.owner == fid or C.rel(fid, i.owner) >= 0) then
+      local d = math.sqrt((i.x - x) ^ 2 + (i.z - z) ^ 2)
+      if d <= maxd and (not bd or d < bd) then best, bd = i, d end
+    end
+  end
+  if not best then return nil, "no town in reach" end
+  local ok2, t2 = Gv.probe_call("shelter_town", function()
+    return sh_town_of(getGameWorld().factionMgr:getFactionByStringID(best.owner), best.x, best.z)
+  end)
+  if not (ok2 and t2) then return nil, "no town object" end
+  local ty, nm, d = sh_desc(t2, x, z)
+  if not ty then return nil, "wrong town type" end
+  return t2, ty, nm, d or bd
+end
+local function shelter(key, g)
+  local t, ty, nm, d = sh_pick(g.fid, g.x, g.z)
+  if not t then
+    stats.shelter_none = stats.shelter_none + 1
+    sh_log(string.format("shelter: %s squad %s has none (%s)", tostring(g.fid), key, tostring(ty)))
+    return
+  end
+  local okb, board = pcall(function() return g.pl:getBlackboard() end)
+  if not (okb and board) then stats.shelter_fail = stats.shelter_fail + 1; return end
+  local okw = sh_gov().probe_call("shelter_target", function() board.targetTown = t end)
+  local gd
+  pcall(function() gd = getGameWorld().gamedata:getData(P.shelter_package or "14545-gamedata.base", (rawget(_G, "itemType") and itemType.AI_PACKAGE) or 72) end)
+  local okp = okw and gd and pcall(function() board:replaceAIPackage(gd) end)
+  if not okp then
+    stats.shelter_fail = stats.shelter_fail + 1
+    sh_log(string.format("shelter: %s -> %s failed (%s)", key, nm, not okw and "targetTown" or (gd and "package" or "no package data")))
+    return
+  end
+  stats.shelter = stats.shelter + 1
+  sh_log(string.format("shelter: %s -> %s (%s, %.0f)", key, nm, ty, d or -1))
+end
+local g_shelter = guarded("shelter", shelter)
+local function sh_queue(key, why)   -- after runAway: the squad gets its shelter in a later scan
+  if P.shelter ~= false and why ~= "surrender" and not SH.pend[key] then SH.pend[key] = os.clock() end
+end
+local function sh_step(groups, now)
+  local delay = P.shelter_delay_s or 8
+  for key, t0 in pairs(SH.pend) do
+    if now < t0 or now - t0 > delay * 10 then SH.pend[key] = nil   -- clock jump, or the squad stayed out of the scan radius: forget
+    elseif now - t0 >= delay then
+      local g = groups[key]
+      if g and g.pl and g.x then SH.pend[key] = nil; g_shelter(key, g) end
+    end
+  end
+end
 
 -- Y3 (пакет 7): ОКНО ПОБЕЖДЁННОГО. Побеждённый рядом с игроком не вскакивает сразу: у игрока есть короткое окно — связать, обыскать,
 -- добить или уйти (отпустить). Кто победил — ядро: поле Character.lastGuyWhoDefeatedMe (hand, BindingsReference «Character»).
@@ -661,6 +758,7 @@ local function scan()
     end
     g.recs = nil
   end
+  if next(SH.pend) then sh_step(groups, now) end
   g_favoid(groups, now)
   local weak = {}
   for _, t in ipairs(P.surrender_factions_ftype or { 8 }) do weak[t] = true end
@@ -685,6 +783,7 @@ local function scan()
         else
           g.pl:getBlackboard():runAway()
           stats[action] = stats[action] + 1
+          sh_queue(key, action)
           ev.type, ev.why = "self_retreat", action
           if action == "avoid" then ev.player_tier = ptier end
         end
