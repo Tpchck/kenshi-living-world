@@ -2063,8 +2063,9 @@ local function loot_finish(key, e)
     if n > 0 then pcall(C.loot_add, e.fid, c, n * (upi[c] or 1), e.victim) end
   end
   gstat.carried = gstat.carried + 1
-  C.emit({ type = "loot_carried", a = e.fid, b = e.victim, n = total,
-           text = string.format("A band of %s hauls plunder from a fight and heads for a market.", C.name(e.fid)) })
+  local lname = (C.name_known or C.name)(e.fid)   -- an event without a faction name is not told (T-011 A1)
+  if lname then C.emit({ type = "loot_carried", a = e.fid, b = e.victim, n = total,
+           text = string.format("A band of %s hauls plunder from a fight and heads for a market.", lname) }) end
   -- TRADE: куда понесут добычу - ближайший НЕвраждебный город с лавкой (только лог/диагностика: приказов отряду API не даёт)
   local dest = "?"
   pcall(function()

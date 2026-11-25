@@ -558,9 +558,10 @@ local function found(C, e, day, tm, list)
       e.nests[c.key] = { a = c.a, b = c.b, x = nx, z = nz, fid = bf, owner = owner, power = 1, born = day, loot = 0, raids = 0,
                          pw = CFGP.patrol_min + math.floor(math.random() * CFGP.patrol_span) }
       stat(e, "nests")
-      local txt = string.format("A band of %s has taken the road between %s and %s.", C.name(bf), A.name or A.sid, B.name or B.sid)
+      local bname = (C.name_known or C.name)(bf)   -- no faction name: the nest stays, the news is not told (T-011 A1)
+      local txt = string.format("A band%s has taken the road between %s and %s.", bname and (" of " .. bname) or "", A.name or A.sid, B.name or B.sid)
       hist(e, day, "nest", txt)
-      C.emit({ type = "predator_nest", a = bf, b = owner, town_sid = near.sid, town_name = near.name, text = txt })
+      if bname then C.emit({ type = "predator_nest", a = bf, b = owner, town_sid = near.sid, town_name = near.name, text = txt }) end
       return
     end
   end

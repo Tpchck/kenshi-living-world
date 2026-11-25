@@ -1147,7 +1147,7 @@ function N.npc_win(C, S, D, a, f, v, dead)
     if dead then
       R[vkey] = nil
       if vr.pk then pcall(function() v:getPlatoon():setPersistentSquad(false) end) end
-      N.npc_ev(C, "nemesis_npc_fell", vr, f.af, string.format("%s fell to %s of the %s near %s.", vr.n, an, N.fname(C, f.af), vr.at or "the wastes"), f.x, f.z)
+      N.npc_ev(C, "nemesis_npc_fell", vr, f.af, string.format("%s fell to %s of %s near %s.", vr.n, an, N.fthe(C, f.af), vr.at or "the wastes"), f.x, f.z)
     end
   end
   local key = f.af .. "|" .. an
@@ -1173,8 +1173,8 @@ function N.npc_win(C, S, D, a, f, v, dead)
     r.r = nr
     if nr >= 2 then N.npc_persist(S, a, r) end
     local txt = nr >= 3
-      and string.format("%s of the %s is spoken of as a legend now: %d beaten, %d dead, the last near %s.", r.n, N.fname(C, r.f), r.w, r.k, r.at or "the wastes")
-      or string.format("%s of the %s keeps winning: %d beaten near %s. People step aside now.", r.n, N.fname(C, r.f), r.w, r.at or "the wastes")
+      and string.format("%s of %s is spoken of as a legend now: %d beaten, %d dead, the last near %s.", r.n, N.fthe(C, r.f), r.w, r.k, r.at or "the wastes")
+      or string.format("%s of %s keeps winning: %d beaten near %s. People step aside now.", r.n, N.fthe(C, r.f), r.w, r.at or "the wastes")
     N.npc_ev(C, "nemesis_npc_rise", r, f.vf, txt, f.x, f.z)
   end
 end
@@ -1195,8 +1195,8 @@ function N.npc_name(C, S, D, a, an, f, t, R)
   local r = { n = nn, e = (not gen) and epi or nil, f = f.af, w = t.w, k = t.k, r = 1, d = deed, at = (town and town.name) or "the wastes", day = N.day(C) }
   R[f.af .. "|" .. nn] = r
   local shown = gen and nn or (nn .. ", called " .. epi .. ",")
-  N.npc_ev(C, "nemesis_npc_named", r, f.vf, string.format("%s of the %s earned a name near %s: %d of the %s beaten so far.", shown, N.fname(C, f.af), r.at,
-           t.w, N.fname(C, f.vf)), f.x, f.z)
+  N.npc_ev(C, "nemesis_npc_named", r, f.vf, string.format("%s of %s earned a name near %s: %d of %s beaten so far.", shown, N.fthe(C, f.af), r.at,
+           t.w, N.fthe(C, f.vf)), f.x, f.z)
   return r
 end
 function N.npc_persist(S, a, r)   -- ранг 2: отряд постоянный — ядро держит его вне экрана, опыт боёв не пропадает
@@ -1266,7 +1266,7 @@ function N.on_hunt(pl, hfid, client, amount)   -- зовёт KMM_Traces: отр�
   N.said[#N.said + 1] = { leader = leader, line = line, t = os.clock() + N.cfg().say_delay_s, ev = hev }
   if (h.wins or 0) > 0 then N.remember(leader, "LT_DEFEATED_MY_SQUAD_ONCE") end
   local okn, fname = pcall(C.name, hfid)
-  N.emit(C, nil, "nemesis_hunter", string.format("%s, hunter of %s, is on the trail of the Nameless again.", h.n, okn and fname or hfid),
+  N.emit(C, nil, "nemesis_hunter", string.format("%s, hunter of %s, is on the trail of the Nameless again.", h.n, okn and fname or "a band"),
          { leader_name = h.n, a = hfid, b = client, met = h.met, amount = amount })
 end
 function N.hunter_cand(C, S, D, hk, key, c, dead, near, down_now)   -- исход боя с именным охотником
@@ -1316,8 +1316,8 @@ function N.resolve(M, O, D, C, S)
       local fr = N.npc_reg(S)[c.fid .. "|" .. c.n]
       if fr then
         N.npc_reg(S)[c.fid .. "|" .. c.n] = nil
-        N.npc_ev(C, "nemesis_npc_fell", fr, c.fid, string.format("%s, who beat %d in the %s's name, was cut down by the Nameless near %s.", fr.n, fr.w or 0,
-                 N.fname(C, fr.f), fr.at or "the wastes"), c.x, c.z)
+        N.npc_ev(C, "nemesis_npc_fell", fr, c.fid, string.format("%s, who beat %d in %s's name, was cut down by the Nameless near %s.", fr.n, fr.w or 0,
+                 N.fthe(C, fr.f), fr.at or "the wastes"), c.x, c.z)
       end
       local r = O and N.find(O, c.n)
       if r then
@@ -2030,7 +2030,7 @@ function N.rescue(C, S, v)
   local okq, acc = pcall(T.request, job)
   if not (okq and acc) then return false end
   local okn, fname = pcall(C.name, v.fid)
-  N.emit(C, nil, "nemesis_rescue", string.format("%s sent men to take back %s from the Nameless.", okn and fname or v.fid, base),
+  N.emit(C, nil, "nemesis_rescue", string.format("%s sent men to take back %s from the Nameless.", okn and fname or "a band", base),
          { leader_name = base, a = v.fid })
   return true
 end
@@ -2132,7 +2132,11 @@ function N.helper(fid, x, z, cfg)   -- живой NPC фракции fid ряд�
   end
   return best
 end
-function N.fname(C, fid) local ok, n = pcall(C.name, fid); return (ok and n and n ~= "") and n or tostring(fid) end
+function N.fname(C, fid) local ok, n = pcall(C.name, fid); return (ok and type(n) == "string" and n ~= "") and n or "a band" end
+function N.fthe(C, fid)
+  local ok, n = pcall(C.the or function(f) return "the " .. C.name(f) end, fid)
+  return (ok and type(n) == "string" and n ~= "") and n or "a band"
+end
 function N.deed_aid(C, S, ev, cfg)   -- фракция помогла игроку: долг перед игроком закрыт или игрок теперь должен
   local X = N.state(S)
   local day = N.day(C)

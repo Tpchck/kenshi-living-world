@@ -252,7 +252,31 @@ function KC.fresh_state()
   return s
 end
 
-function KC.name(fid) local f = KC.CFG.factions[fid]; return f and f.name or tostring(fid) end
+-- Display name of a faction for texts the player sees (T-011 A1). One helper for every module: the engine/FCS name first (the
+-- game's own word, e.g. "Canhead Exiles"), then the model name, else nil. A raw sid ("5007288-Soulbody.mod") is never a name.
+KC.GENERIC_BAND = "a band"
+local ENGINE_NAMES = {}
+function KC.sid_like(s) return type(s) == "string" and (s:find("%.mod$") ~= nil or s:find("%.base$") ~= nil or s:find("^%d+%-[%w_]+%.") ~= nil) end
+function KC.name_known(fid)
+  if fid == nil then return nil end
+  local hit = ENGINE_NAMES[fid]
+  if hit then return hit end
+  local ok, n = pcall(function() return getGameWorld().factionMgr:getFactionByStringID(fid):getName() end)
+  if ok and type(n) == "string" and n ~= "" and not KC.sid_like(n) then ENGINE_NAMES[fid] = n; return n end
+  local f = KC.CFG and KC.CFG.factions and KC.CFG.factions[fid]
+  if f and type(f.name) == "string" and f.name ~= "" and not KC.sid_like(f.name) then return f.name end
+  return nil
+end
+function KC.name(fid) return KC.name_known(fid) or KC.GENERIC_BAND end
+-- "the Holy Nation" / "the Hive" / "a band": the article for mid-sentence use; a name that already starts with "The" is not doubled.
+function KC.the(fid)
+  local n = KC.name_known(fid)
+  if not n then return KC.GENERIC_BAND end
+  if n:find("^[Tt]he ") then return "the " .. n:sub(5) end
+  return "the " .. n
+end
+-- plural of a faction name (United Cities, Reavers): for the verb. Names that end in "s" but not "ss" or "us" are plural.
+function KC.plural(n) return type(n) == "string" and n:find("[^s]s$") ~= nil and not n:find("us$") end
 function KC.rel(a, b) return (KC.S.rel[a] and KC.S.rel[a][b]) or 0 end
 function KC.set_rel(a, b, v)
   v = KC.clamp(math.floor(v + 0.5), -100, 100)
@@ -428,6 +452,7 @@ KC.react_impl, KC.REACT_OFF = nil   -- реакции CORE (определены
 function KC.emit(ev)   -- ev.type обязателен; stock_*/town_* (KMM_Stock/KMM_Town) идут той же дорогой: журнал, chronicle.log, шина, подписчики
   if type(ev) ~= "table" or type(ev.type) ~= "string" then error("emit(ev): ev.type must be a string", 2) end
   ev.day = ev.day or KC.DAY
+  if type(ev.text) == "string" then ev.text = ev.text:gsub("^%l", string.upper) end
   local nc = KC.P._ncur   -- родная кампания запущена для этой пары в этот день: событие помечено native (колонна Traces не нужна)
   if nc and nc.day == KC.DAY and ev.a == nc.a and ev.b == nc.b and ev.native == nil then ev.native = true end
   ev.attacker, ev.defender = ev.a and KC.name(ev.a) or "", ev.b and KC.name(ev.b) or ""

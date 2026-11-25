@@ -1076,9 +1076,9 @@ function M.cap_dest(D, hfid, x, z)   -- куда несут (?): ближайш�
   end
   return own or any
 end
-function M.cap_fname(C, fid)
-  local nm = tostring(fid)
-  pcall(function() local v = C.name and C.name(fid); if v and v ~= "" then nm = v end end)
+function M.cap_fthe(C, fid)
+  local nm = "a band"
+  pcall(function() local v = C.the and C.the(fid) or ("the " .. C.name(fid)); if v and v ~= "" then nm = v end end)
   return nm
 end
 function M.cap_outlaw(O, who)   -- пленник — наш разыскиваемый? (только для текста; судьбу записи не меняем: оплату и тюрьму ведёт ядро)
@@ -1124,8 +1124,8 @@ function M.cap_seen(C, O, D, cfg, K, r, day)
   end
   K.n = K.n + 1; K.names[who] = day
   local o = M.cap_outlaw(O, who)
-  local txt = string.format("%s of the %s carries %s alive toward %s. %d cats on that head, paid to whoever hands it in.",
-                            hn, M.cap_fname(C, hfid), o and ("the wanted " .. who) or who, e.town, e.b)
+  local txt = string.format("%s of %s carries %s alive toward %s. %d cats on that head, paid to whoever hands it in.",
+                            hn, M.cap_fthe(C, hfid), o and ("the wanted " .. who) or who, e.town, e.b)
   pcall(C.emit, { type = "outlaw_captive_carried", a = hfid, b = cfid, who = who, hunter = hn, town_name = e.town, town_sid = e.tsid,
                   x = t and t.x or x, z = t and t.z or z, bounty = e.b, oi = o and o.i or nil, text = txt })
   M.dstat("cap_carried")
@@ -1157,8 +1157,8 @@ function M.cap_taken(C, K, cfg, e, pc)
   M.dstat("cap_taken")
   pcall(C.emit, { type = "outlaw_captive_taken", a = e.hf, b = e.cf, who = e.who, hunter = e.hn, town_name = e.town, town_sid = e.tsid,
                   by_player = true, bounty = e.b,
-                  text = string.format("%s snatched %s from %s of the %s on the road to %s. The %d cats now go to whoever reaches a cage first.",
-                                       pn, e.who, e.hn, M.cap_fname(C, e.hf), e.town, e.b) })
+                  text = string.format("%s snatched %s from %s of %s on the road to %s. The %d cats now go to whoever reaches a cage first.",
+                                       pn, e.who, e.hn, M.cap_fthe(C, e.hf), e.town, e.b) })
   if cfg.cap_memory == false then return end
   local NM = rawget(_G, "KMM_Nemesis")
   if not (NM and NM.remember) then return end

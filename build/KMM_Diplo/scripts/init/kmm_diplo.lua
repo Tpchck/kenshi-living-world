@@ -99,7 +99,13 @@ local function load_data()
   return nil
 end
 local function PF() return D and D.player_faction end
-local function fname(fid) local f = D and D.factions and D.factions[fid]; return f and f.name or tostring(fid) end
+local function fname(fid)   -- engine/FCS name first, then the model name, else a generic phrase (never a raw sid; T-011 A1)
+  local ok, n = pcall(function() return getGameWorld().factionMgr:getFactionByStringID(fid):getName() end)
+  if ok and type(n) == "string" and n ~= "" and not n:find("%.mod$") and not n:find("%.base$") then return n end
+  local f = D and D.factions and D.factions[fid]
+  if f and type(f.name) == "string" and f.name ~= "" then return f.name end
+  return "a faction"
+end
 local function day()   -- игровые сутки движка
   local ok, d = pcall(function() return getGameWorld():getTimeStamp_inGameHours():getTotalDays() end)
   return (ok and type(d) == "number" and d == d) and d or 0
