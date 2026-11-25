@@ -928,12 +928,13 @@ function M.orph_step(C, O, cfg)   -- одна сирота за проход: н
   local p = M.find_pl({ pk = x.k, pf = x.f, g = x.f, n = x.n }, true)
   local why = p and M.held(p)
   if why then
-    M.log(string.format("persistent orphan %s (key %s) kept: leader %s", tostring(x.n), tostring(x.k), why))
+    x.d = M.today(C)   -- review: a held prisoner is not "not seen": the age counts from the last time he was found caged
+    M.log(string.format("persistent orphan %s (key %s) kept: %s", tostring(x.n), tostring(x.k), why))
     or_[#or_ + 1] = x   -- asked again after the cage is open
   elseif p then
     local ok = M.probe_call("persist", function() p:setPersistentSquad(false) end)
     M.log(string.format("persistent orphan released %s (key %s): %s", tostring(x.n), tostring(x.k), ok and "ok" or "FAIL"))
-  elseif M.today(C) - (x.d or 0) > (cfg.orph_days or 30) then
+  elseif M.today(C) - (x.d or 0) > (cfg.orph_days or 30) then   -- not in the faction lists (active or unloaded) for orph_days after the last sighting (a caged one refreshes x.d each pass)
     M.log(string.format("persistent orphan dropped %s (key %s): not seen for %d days", tostring(x.n), tostring(x.k), cfg.orph_days or 30))
   else
     or_[#or_ + 1] = x
@@ -963,8 +964,8 @@ function M.release(o)   -- главарь пал/в тюрьме/нанялся:
   if why then   -- T-010 (16): the leader sits in a cage: keep the squad persistent, the orphan list asks again later
     local C = rawget(_G, "KMM_Conductor")
     local S = C and C.state and C.state()
-    M.mlog(o, string.format("persistent release %s (key %s) held: leader %s", o.n, tostring(key), why))
-    if type(S) == "table" then M.lose(C, M.O(S), o, "release held: leader " .. why) else o.pk = nil end
+    M.mlog(o, string.format("persistent release %s (key %s) held: %s", o.n, tostring(key), why))
+    if type(S) == "table" then M.lose(C, M.O(S), o, "release held: " .. why) else o.pk = nil end
   elseif p then
     o.pk, o.pk_miss = nil, nil
     local ok = M.probe_call("persist", function() p:setPersistentSquad(false) end)

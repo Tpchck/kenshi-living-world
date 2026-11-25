@@ -265,7 +265,7 @@ function M.stat(k) M.stats[k] = (M.stats[k] or 0) + 1 end
 function M.OM()   -- механика награды KMM_Outlaws (add_bounty, lawful, probe_call, native_bounty): переиспользуем, не дублируем
   local O = rawget(_G, "KMM_Outlaws")
   local OM = type(O) == "table" and O._M
-  if type(OM) == "table" and OM.add_bounty and OM.probe_call and OM.DEED_B and not OM.off then
+  if type(OM) == "table" and OM.add_bounty and OM.engine_add and OM.probe_call and OM.DEED_B and not OM.off then
     if M.om_warn then M.om_warn = nil; M.log("bounty link back: KMM_Outlaws available") end
     return OM
   end

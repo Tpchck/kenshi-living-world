@@ -376,6 +376,7 @@ local function null_hand()   -- в игре createRandomSquad требует han
 end
 -- нет шаблона отряда (sid пуст или не найден в gamedata) -> nil без вызова движка: createRandomSquad с nil 6-м аргументом в игре даёт
 -- «bad argument #6» и выключает весь спавн до перезапуска. Вызывающий видит nil (do_job: «notemplate», задание снято без счёта спавна).
+local NAT   -- declared before spawn(): a later `local NAT` left spawn() reading the global NAT (nil) and switched all spawns off; assigned in the U1 section
 local function spawn(fid, squad_sid, x, y, z, maxnum, target_handle, target_town)
   local town = NAT.GEAR and NAT.GEAR.at and NAT.GEAR.at(x, z)
   local variants = TR and TR.place_cap and TR.place_cap.templates
@@ -619,7 +620,7 @@ local function plat_key(pl) local ok, k = pcall(function() return pl:getPlatoonS
 -- ядро уберёт его при выгрузке). Реестр — ключи платунов (getPlatoonStringID) в C.state().ext.traces_nat, указателей между тактами нет.
 -- Ключ не прочитан -> отряд не делается постоянным; «потерян» — только после nat_lost_miss промахов и срока nat_orph_days (сирота
 -- остаётся в лимите, пока не забыта). Любой сбой шага -> прежнее поведение (временный отряд, пакет шаблона, свой деспавн/приказ).
-local NAT = { n = { pkg = 0, pkg_fail = 0, persist = 0, persist_fail = 0, released = 0, dropped = 0, arrive = 0 }, t = -1e9 }
+NAT = { n = { pkg = 0, pkg_fail = 0, persist = 0, persist_fail = 0, released = 0, dropped = 0, arrive = 0 }, t = -1e9 }
 NAT.PKG = {
   travel = "14545-gamedata.base",    -- «base- travel to target town (slow)»: цель travel to target town, вне экрана UPJOB_TRAVEL_TARGET_FAST
   refugee = "16849-gamedata.base",   -- «disband / refugee»: SIG_REFUGEE_DISBAND, travel to mission target, вне экрана TRAVEL_TARGET_FAST
@@ -865,15 +866,30 @@ function NAT.unkeep(k)   -- T-003 review S2: keep -> ext (срок отсчит�
   end
   return false
 end
-function NAT.held(p)   -- T-010 (16): the squad leader sits in a cage/prison, in shackles or is kidnapped (a player cage keeps him): the squad stays persistent
-  local okl, ch = pcall(function() return p:getSquadLeader() end)
-  if not (okl and ch) then return nil end
+-- T-010 (16): a squad with ANY member in a cage/prison, in shackles or kidnapped (a player cage keeps him) stays persistent. Platoon-level
+-- flags first (they cover non-leader members and a free squadmate promoted to leader), then the leader as a fallback. The engine reads have no
+-- in-game trace yet: the first call logs every raw reading once (NAT.held_seen), later positive answers log the reason where the caller does.
+function NAT.held(p)
   local function yes(fn) local ok, r = pcall(fn); return ok and r == true end
+  local why
+  if yes(function() return p.imprisoned end) then why = "prison (squad flag)" end
+  if not why and yes(function() return p:getActivePlatoon():isAnyoneCaptured() end) then why = "a member is captured" end
+  local okl, ch = pcall(function() return p:getSquadLeader() end)
   local US = rawget(_G, "UseStuffState")
-  if yes(function() return ch.inSomething == ((US and US.IN_PRISON) or 2) end) then return "prison" end
-  if yes(function() return ch.isChained == true end) then return "chained" end
-  if yes(function() return ch:isKidnapped() end) then return "kidnapped" end
-  return nil
+  if not why and okl and ch then
+    if yes(function() return ch.inSomething == ((US and US.IN_PRISON) or 2) end) then why = "prison"
+    elseif yes(function() return ch.isChained == true end) then why = "chained"
+    elseif yes(function() return ch:isKidnapped() end) then why = "kidnapped" end
+  end
+  if not NAT.held_seen then
+    NAT.held_seen = true
+    local function rd(fn) local ok, r = pcall(fn); return ok and tostring(r) or "ERR" end
+    dlog(string.format("native held read (first): imprisoned=%s anyCaptured=%s leader=%s UseStuffState=%s inSomething=%s(%s) isChained=%s kidnapped=%s -> %s",
+      rd(function() return p.imprisoned end), rd(function() return p:getActivePlatoon():isAnyoneCaptured() end), tostring(okl and ch ~= nil),
+      tostring(US ~= nil), rd(function() return ch.inSomething end), rd(function() return type(ch.inSomething) end),
+      rd(function() return ch.isChained end), rd(function() return ch:isKidnapped() end), tostring(why)))
+  end
+  return why
 end
 function NAT.has(k)   -- ключ — постоянный отряд из реестра U1
   if not k then return false end
@@ -901,7 +917,7 @@ function NAT.step()
     if age >= NAT.cfg("persist_days", 3) and not x.keep then
       local why = loaded and NAT.held(p)
       if why then   -- T-010 (16): never release a squad with a member in a cage; asked again on the next pass
-        if not x.held then x.held = true; dlog(string.format("native release %s key %s held: leader %s", tostring(x.kind), x.k, why)) end
+        if not x.held then x.held = true; dlog(string.format("native release %s key %s held: %s", tostring(x.kind), x.k, why)) end
       elseif loaded then
         x.held = nil
         local ok = probe_call("persist", function() p:setPersistentSquad(false) end)
@@ -2790,7 +2806,7 @@ KMM_Traces = {
   native = function() if not init() then return nil end; return NAT.n, NAT.reg().L, NAT.PKG, NAT.alive, NAT.tmp end,   -- U1: счётчики, реестр постоянных, пакеты
   _native_step = function() NAT.t = -1e9; return NAT.g() end,
   _enqueue = function(job) enqueue(job) end,
-  held = function(p) return NAT.held(p) end,   -- T-010 (16): reason a persistent squad must not be released now (leader caged, chained, kidnapped)
+  held = function(p) return NAT.held(p) end,   -- T-010 (16): reason a persistent squad must not be released now (a member caged, chained, kidnapped)
   persistent = function(k) return NAT.has(k) end,   -- T-003: ключ платуна ещё в реестре постоянных (жив или не потерян)
   unkeep = function(k) local ok, r = pcall(NAT.unkeep, k); return ok and r end,   -- T-003 review S2: хозяин банды ушёл из мира
   prey = function(x, z, r, maxn, skip, hfid) if not init() then return nil end; return prey(x, z, r, maxn, skip, hfid) end,   -- T-003 P2: слабый NPC-отряд рядом
