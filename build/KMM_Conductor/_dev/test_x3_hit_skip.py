@@ -1,4 +1,4 @@
-"""Offline test X3-hook: удары в честном поединке (KMM_Diplo.duel_active + конечный duel_until) не дают player_raid/attack_on_player и памяти Nemesis.
+"""Offline test X3-hook: удары в честном поединке (KMM_Diplo.duel) не дают player_raid/attack_on_player и памяти Nemesis.
 python -I -X utf8 build/KMM_Conductor/_dev/test_x3_hit_skip.py -> OK N."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -38,8 +38,7 @@ C.subscribe("attack_on_player", function(e) EV[#EV + 1] = e.type end)
 local hits = 0
 KMM_Nemesis = { on_player_hit = function() hits = hits + 1 end, on_player_attacked = function() hits = hits + 1 end }
 local DUEL = true
-UNTIL = function() return os.clock() + 300 end
-KMM_Diplo = { duel_active = function(fid) return DUEL and fid == vf end, duel_until = function() return UNTIL() end }
+KMM_Diplo = { duel = function() return DUEL and { fid = vf } or nil end }
 -- поединок: игрок бьёт лидера и лидер бьёт игрока
 KC.last_hit = {}
 KC.on_hit(ch(false, vf), nil, nil, ch(true, pf))
@@ -52,22 +51,20 @@ KC.on_hit(ch(false, vf), nil, nil, ch(true, pf))
 KC.on_hit(ch(true, pf), nil, nil, ch(false, vf))
 check(#EV == 2, "normal hits emit raid+attack: " .. #EV)
 check(hits == 2, "normal hits reach Nemesis: " .. hits)
--- Diplo без API / с ошибкой: обычное поведение, без падения
-KMM_Diplo = { duel_active = function() error("boom") end }; EV = {}; KC.last_hit = {}
+-- Diplo с ошибкой: обычное поведение, без падения
+KMM_Diplo = { duel = function() error("boom") end }; EV = {}; KC.last_hit = {}
 C.subscribe("player_raid", function(e) EV[#EV + 1] = e.type end)
 KC.on_hit(ch(false, vf), nil, nil, ch(true, pf))
 check(#EV >= 1, "diplo error -> normal path")
 KMM_Diplo = nil
 check(KC.duel(vf) == false, "no Diplo -> not a duel")
--- ревью batch6 H1: дирижёр сам сверяет срок амнистии (Diplo мог умереть с флагом)
-KMM_Diplo = { duel_active = function() return true end, duel_until = function() return os.clock() + 120 end }
-check(KC.duel(vf) == true, "finite amnesty -> duel")
-KMM_Diplo.duel_until = function() return math.huge end
-check(KC.duel(vf) == false, "endless amnesty -> not a duel")
-KMM_Diplo.duel_until = function() return os.clock() - 1 end
-check(KC.duel(vf) == false, "expired amnesty -> not a duel")
-KMM_Diplo.duel_until = nil
-check(KC.duel(vf) == false, "no duel_until -> not a duel")
+KMM_Diplo = { duel = function() return { fid = vf } end }
+check(KC.duel(vf) == true, "active duel for the faction")
+check(KC.duel(pf) == false, "active duel does not match another faction")
+KMM_Diplo.duel = function() return nil end
+check(KC.duel(vf) == false, "no active duel")
+KMM_Diplo.duel = nil
+check(KC.duel(vf) == false, "missing duel accessor")
 KMM_Diplo = nil
 '''
 run(TEST.replace("TMPDIR", TMP), "test")

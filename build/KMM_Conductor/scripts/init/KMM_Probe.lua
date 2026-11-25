@@ -373,6 +373,28 @@ add("game_time", function()
   return "ok", string.format("days=%.2f", d)
 end)
 
+add("campaign_factions", function()
+  if gov_off("conductor") then return "off", "runtime_off (config)" end
+  local C = mod("KMM_Conductor")
+  local S = C and C.state and C.state()
+  if type(S) ~= "table" or type(S.F) ~= "table" then return "absent", "conductor state not loaded" end
+  local ok, facs = pcall(function() return getGameWorld().factionMgr:getAllFactions() end)
+  if not ok then return "fail", "getAllFactions error; fallback=KC.S.F: " .. tostring(facs) end
+  if not facs then return "fail", "getAllFactions returned nil; fallback=KC.S.F" end
+  local seen, count, identified = {}, 0, 0
+  local oki, err = pcall(function()
+    for _, fo in pairs(facs) do
+      count = count + 1
+      local okf, fid = pcall(function() local gd = fo:getData() or fo.data; return gd and gd.stringID end)
+      if okf and type(fid) == "string" then seen[fid] = true; identified = identified + 1 end
+    end
+  end)
+  if not oki then return "fail", "getAllFactions iteration error; fallback=KC.S.F: " .. tostring(err) end
+  local fallback = 0
+  for fid in pairs(S.F) do if fid ~= (C.cfg().player_faction or "") and not seen[fid] then fallback = fallback + 1 end end
+  return "ok", string.format("getAllFactions=%d identified=%d fallback=KC.S.F:%d", count, identified, fallback)
+end, true)
+
 -- T-010 (13): read-only probe for FactionRelations:getFactionRelation and delta-only relsync (never calls setRelation)
 add("faction_relations", function()
   if gov_off("conductor") then return "off", "runtime_off (config)" end
@@ -422,7 +444,7 @@ add("town_owners", function()
     end
   end
   table.sort(ids)
-  local checked, towns, fac_ok, repl_ok, sample, err = 0, 0, 0, 0, nil, nil
+  local checked, towns, fac_ok, repl_ok, sample, err, repl_err = 0, 0, 0, 0, nil, nil, nil
   for i = 1, math.min(4, #ids) do
     local fid = ids[i]
     local okf, fo = pcall(function() return fm:getFactionByStringID(fid) end)
@@ -432,18 +454,25 @@ add("town_owners", function()
       local okn, n = pcall(function() return #list end)
       if okn and num(n) then
         checked = checked + 1; towns = towns + n
-        if n > 0 and not sample then
-          local okt, t = pcall(function() return list[1] end)
-          if okt and t then
-            local okg, sid = pcall(function() local gd = t:getGameData() or t.data; return gd and gd.stringID end)
-            local oko, ofid = pcall(function() local f = t:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.stringID end)
-            if oko and type(ofid) == "string" then fac_ok = fac_ok + 1 end
-            local okr, town_ok, repl = pcall(function()
-              local tw = t:isTown()
-              return tw ~= nil, tw and tw.replacementTown and tw.replacementTown.stringID or "-"
-            end)
-            if okr and town_ok then repl_ok = repl_ok + 1 end
-            sample = string.format("%s:fac=%s:repl=%s", tostring(okg and sid or "?"), tostring(oko and ofid or "-"), tostring(okr and repl or "-"))
+        if n > 0 then
+          for j = 1, math.min(n, 8) do
+            if repl_ok > 0 then break end
+            local okt, t = pcall(function() return list[j] end)
+            if okt and t then
+              local okg, sid = pcall(function() local gd = t:getGameData() or t.data; return gd and gd.stringID end)
+              local oko, ofid = pcall(function() local f = t:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.stringID end)
+              if oko and type(ofid) == "string" then fac_ok = fac_ok + 1 end
+              local okr, tw, repl = pcall(function()
+                local tw = t:isTown()
+                return tw, tw and tw.replacementTown and tw.replacementTown.stringID or "-"
+              end)
+              if okr and tw ~= nil then repl_ok = repl_ok + 1
+              elseif not okr then repl_err = repl_err or tostring(tw) end
+              if not sample then sample = string.format("%s:fac=%s:repl=%s", tostring(okg and sid or "?"),
+                tostring(oko and ofid or "-"), tostring(okr and repl or "-")) end
+            elseif not okt then
+              repl_err = repl_err or tostring(t)
+            end
           end
         end
       else
@@ -453,7 +482,10 @@ add("town_owners", function()
   end
   if checked == 0 then return err and "fail" or "absent", err or "FactionWarMgr.myTowns unavailable" end
   if towns > 0 and fac_ok == 0 then return "fail", "TownBase:getFaction unreadable" end
-  if towns > 0 and repl_ok == 0 then return "fail", "Town:isTown/replacementTown unreadable" end
+  if towns > 0 and repl_ok == 0 then
+    if repl_err then return "fail", "Town:isTown/replacementTown error: " .. repl_err end
+    return "absent", "no Town sample (isTown returned nil)"
+  end
   local ws = C.ws_stats and C.ws_stats() or {}
   local R = mod("KMM_Rumors")
   local cskip = (R and type(R.vstat) == "table" and R.vstat.cap_skip) or 0

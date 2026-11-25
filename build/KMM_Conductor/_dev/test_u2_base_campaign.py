@@ -202,10 +202,12 @@ do
   check(lvl == 2 and src == "engine", "target_base:isTown() -> playerTownLevel engine read")
   local minor_fac = FAC("minor_bandit_fac")
   minor_fac.warMgr = { activeCampaigns = { { uniqueID = 950, enemy = FAC(pf), currentPhase = 0 } } }
+  local minor_userdata = newproxy(true)
+  getmetatable(minor_userdata).__index = function(_, key) return minor_fac[key] end
   local orig_gw = getGameWorld
   local fake_fm = {
     getFactionByStringID = function(self, id) return FAC(id) end,
-    getAllFactions = function() return { minor_fac } end,
+    getAllFactions = function() return { minor_userdata } end,
   }
   getGameWorld = function()
     local gw = orig_gw()
@@ -213,7 +215,7 @@ do
     return gw
   end
   local vp = CA.vs_player()
-  check(vp >= 1, "vs_player scans getAllFactions for non-S.F factions")
+  check(type(minor_userdata) == "userdata" and vp >= 1, "vs_player scans userdata factions outside S.F")
   getGameWorld = orig_gw
   -- When player is far, but vs_player >= vs_player_max: dropped before anything is spent
   fresh(); PCS = { far }; CHARS = { far }

@@ -1547,7 +1547,7 @@ end
 -- engine read: the towns a faction holds (stringIDs). nil when there is no engine or the call fails
 function TR.held(fid)
   local function probe(status, n, sid, source)
-    if TR.probed then return end
+    if TR.probed or (status == "ok" and n == 0) then return end
     TR.probed = true
     KC.sub_log(string.format("tribes: myTowns probe faction=%s status=%s count=%s sample=%s source=%s",
       tostring(KC.name(fid)), tostring(status), tostring(n), tostring(sid or "-"), tostring(source or "-")))
@@ -1561,8 +1561,9 @@ function TR.held(fid)
   local out = {}
   local sample, source
   for i = 1, math.min(n, 48) do
+    local t
     local okt, sid, from = pcall(function()
-      local t = list[i]
+      t = list[i]
       if not t then return nil, nil end
       local okg, gd = pcall(function() return t:getGameData() end)
       if okg and gd and gd.stringID then return gd.stringID, "getGameData" end
@@ -1572,6 +1573,11 @@ function TR.held(fid)
     end)
     if not sample and okt then sample, source = sid or (n > 0 and "no-stringID" or "empty"), from end
     if okt and sid then out[sid] = true end
+    local okr, replacement_sid = pcall(function()
+      local tw = t:isTown()
+      return tw and tw.replacementTown and tw.replacementTown.stringID
+    end)
+    if okr and type(replacement_sid) == "string" then out[replacement_sid] = true end
   end
   probe("ok", n, sample or (n > 0 and "no-stringID" or "empty"), source or "-")
   return out

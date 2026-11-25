@@ -204,7 +204,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
     local a = ev.a
     local app = KC.WSL.applied and KC.WSL.applied()
     if a and type(app) == "table" and app[t] == a then return true, "ws_applied" end
-    local owner = KC.owner_of(t)
+    local owner = KC.S and KC.owner_of(t) or nil
     if (ty == "revolt" or ty == "town_rejoined") and a and KC.ORIG_OWNER and KC.ORIG_OWNER[t] == a and owner == a then
       return true, "model_returned"
     end
