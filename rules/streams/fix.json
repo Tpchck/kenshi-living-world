@@ -364,6 +364,18 @@
    {"from": ["RACE", "Green Hive Prince", "16055015-Strangers and Freaks.mod"], "to": ["RACE", "Hive Prince", "5346-stick_people.mod"], "_why": "Strangers and Freaks copy of Hive Prince (same mesh, flags and lists); one character uses it"}
   ]
  },
+ "race_slots": {
+  "_doc": "T-012 step 4: every race gets every clothing slot that fits its body. Fit follows the body mesh, not the race record: the three RACE flags (no hats, no shirts, no shoes) and the item lists (races, races exclude) decide. Mod races with a base are written into every list of the base (race_link all_origin_types) and take the base's three flags (race_traits), so mod = base per slot, plus their own exclusions; data/race_slots.json reports allowed items per slot against the base and the build fails when a base item is closed to a mod race. Eyes and neck come from KMM_Wardrobe slots_ext (rules/streams/wardrobe.json human_mesh_rx covers human, Shek and hive meshes).",
+  "enabled": true,
+  "groups": {
+   "people": {"_why": "human_male.mesh bodies (Greenlander, Scorchlander, Cannibal, Flayed, Astartes, Clown, Enforcer): all slots, flags as the base"},
+   "shek": {"_why": "bone_male.mesh: all slots, goggles and neck items fit (horns are not modelled, noted only)"},
+   "hive": {"_why": "Cute_Hive_* meshes: all slots except boots (the base race flag `no shoes` stays), goggles and scarves fit"},
+   "robots": {"_why": "skeletons and robots keep the three vanilla flags (hats, shirts, shoes closed); eyes and neck are not offered"}
+  },
+  "monster_rx": "fishman|^zombie mist|^mist (ghoul|executioner|punisher)|^lizard bird$|^thrasher",
+  "monsters": {"_why": "Monsters without culture stay bare: Fishmen, the Mist creatures, the Lizard Bird and Thrashers keep every item made for them (their race alone in the item's `races` list: Gurgler helmets, Thrasher armour) and every item their own characters wear in the mods' data (Fishman armband, leg plates, fishnet cap and skirt; the Mist rags), and lose generic people's gear: the RACE flag closes hats, shirts and shoes when no own item exists in that slot, `races exclude` closes the open slots (hat, eyes, body, legs, shirt, boots, gloves, neck, belt) to every other item, and their characters lose clothing that is not their own (weapons stay)."}
+ },
  "race_traits": {
   "_doc": "T-012 step 3: live mod races take from their vanilla body: gigantic (vanilla humans, hives and robots are gigantic, every mod copy was not: they vanished at range); the three slot flags of the base race; extra heads of the base on a race with one head and the same male mesh (Kaizo cannibals, cyborg hives).",
   "enabled": true,
@@ -395,6 +407,8 @@
  "race_link": {
   "_doc": "RACE_LINK 2026-11-14 (владелец: связать модовые расы с ванильными, «как будто изначально вместе»). Модовая раса, которая живёт в мире (персонаж/отряд/фракция/старт), с ванильной основой (тот же male mesh / editor limits / набор анимаций, либо base_by_name) вписывается во все ВАНИЛЬНЫЕ списки, где стоит основа: условия диалогов (my race, my subrace, target race, no target race), вещи (races, races exclude), бонус урона (race damage), группы рас. Значения ссылки копируются с основы. Только добавления. Отдельные расы (дети, зомби, орки, некроны, трешеры) не связываются: exclude_rx.",
   "enabled": true,
+ "all_origin_types": ["ARMOUR", "ITEM"],
+ "_all_origin_why": "T-012 step 4: for ARMOUR and ITEM the `races` / `races exclude` lists are completed on every item in the game, mod items and KMM clones too; the other list types only on records a vanilla file made.",
   "cats": {
    "DIALOGUE": [
     "my race",

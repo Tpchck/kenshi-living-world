@@ -11,7 +11,7 @@ from _shared import rival_tier
 
 
 def build(ctx, s, rules):
-    race_link(ctx, s, rules)
+    race_state = race_link(ctx, s, rules)
     faction_merge(ctx, s, rules)
     junk_unlink(ctx, s, rules)
     homeless_faction(ctx, s, rules)
@@ -342,7 +342,14 @@ def build(ctx, s, rules):
     castaway.apply(ctx, s, rules.get("castaway_world") or {}, ctx._castaway_start, syn)   # after living: copies its Hub bar recruits
     import pa_zone
     pa_zone.apply(ctx, s, rules.get("pa_zone") or {})   # power armour out of civilization (playtest 21.11); refs only
+    RSr = rules.get("race_slots") or {}
+    mon_rep = {}
+    if race_state is not None and RSr.get("enabled"):
+        import races
+        mon_rep = races.monsters(ctx, s, RSr, race_state["forbidden"])   # T-012 step 4: monsters bare except their own gear (after every step that adds characters)
     race_unlink(ctx, s, rules)   # refs only (no new records); after every step that adds squads or characters
+    if race_state is not None and RSr.get("enabled"):
+        races.report(ctx, s, race_state, mon_rep)   # per-race slot report data/race_slots.json; fails when a mod race lacks an item of its base
     living.guard_bars(ctx, s)   # bar and Drifters squads of KMM: no RELIC, no power armour, no forbidden race
     pa_zone.guard(ctx, s, rules.get("pa_zone") or {})   # no power-armour squad in civilized towns and biomes
     asset_fix(ctx, s, rules)   # values only (no new records)

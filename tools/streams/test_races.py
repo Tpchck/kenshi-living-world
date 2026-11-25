@@ -206,6 +206,72 @@ def test_anim_auto_donor_by_mesh_and_name():
     assert "7-An.mod" not in got                                                # animals keep their own skeleton moves
 
 
+class A:
+    """ARMOUR stub."""
+
+    def __init__(self, sid, slot, allow=(), excl=()):
+        self.sid, self.name, self.type_name = sid, sid, "ARMOUR"
+        self.values = {"slot": slot}
+        self.refs = {"races": [Ref(x) for x in allow], "races exclude": [Ref(x) for x in excl]}
+
+
+def test_slot_gaps_planted_violation():
+    items = [("goggles", 4, {"B"}, set()), ("hat", 3, set(), set()), ("belt", 14, set(), {"B"})]
+    miss, extra = races.slot_gaps(items, "R", "B", {}, {})
+    assert miss == ["goggles"] and extra == ["belt"]                # R is not on the goggles list, nor on the belt's exclude list; the hat is open to both
+    items = [("goggles", 4, {"B", "R"}, set()), ("belt", 14, set(), {"B", "R"})]
+    assert races.slot_gaps(items, "R", "B", {}, {}) == ([], [])             # R written beside B in both lists: equal
+    miss, _ = races.slot_gaps([("hat", 3, set(), set())], "R", "B", {"no hats": True}, {})
+    assert miss == ["hat"]                                                  # a flag the base does not have shuts the slot
+
+
+def test_report_fails_when_a_mod_race_lacks_a_base_item():
+    base, mod = R("1-b", "Base"), R("2-m", "Mod")
+    for r in (base, mod):
+        r.values["playable"] = True
+    arm = A("a1", 4, allow=["1-b"])
+    w = W([base, mod, arm], {"1-b": "gamedata.base"})
+    st = {"base": {"2-m": "1-b"}, "how": {"2-m": "m"}, "before": {}}
+    try:
+        races.report(w, S(), st, {}, write=False)
+        assert False, "report must fail: Mod is not on the goggles list of Base"
+    except RuntimeError as e:
+        assert "Mod" in str(e)
+    arm.refs["races"].append(Ref("2-m"))
+    out = races.report(w, S(), st, {}, write=False)
+    assert out["races"][0]["missing"] == 0 and out["races"][0]["after"] == out["races"][0]["base_after"]
+    st["how"]["2-m"] = "a"   # a loose base is listed, not enforced
+    arm.refs["races"].pop()
+    assert races.report(w, S(), st, {}, write=False)["races"][0]["missing"] == 1
+
+
+def test_monsters_keep_own_gear_and_lose_generic():
+    fish = R("1-f", "Fishman", playable=False)
+    fish.values.update({"no hats": False, "no shirts": False, "no shoes": False})
+    own_hat = A("own_hat", 3, allow=["1-f"])                  # made for Fishmen: only they are on the list
+    worn_legs = A("worn_legs", 6)                              # worn by a Fishman character in a mod's file
+    body, hat, shirt, belt = A("body", 5), A("hat", 3), A("shirt", 8), A("belt", 14)
+    shared = A("shared_hat", 3, allow=["1-f", "2-g"])         # generic: lists a human race too
+    kmm_legs = A("kmm_legs", 6)                                # added by a KMM stream, not in the mods' files
+    ch = Ch("c1", "1-f")
+    ch.refs["clothing"] = [Ref("worn_legs"), Ref("kmm_legs"), Ref("own_hat")]
+    ch.refs["weapons"] = [Ref("sword")]
+    w = W([fish, own_hat, worn_legs, body, hat, shirt, belt, shared, kmm_legs], {}, [ch])
+    orig = Ch("c1", "1-f")
+    orig.refs["clothing"] = [Ref("worn_legs")]
+    w.layers = [("Armour.mod", type("MF", (), {"items": [orig]})(), None)]
+    s = S()
+    RS = {"monster_rx": "^fishman$"}
+    rep = races.monsters(w, s, RS, set())
+    ex = {a[0] for a in s.added if a[1] == "races exclude"}
+    assert ex == {"body", "hat", "belt", "shared_hat", "kmm_legs"}          # the shirt slot is shut by the flag, no exclude needed
+    assert "own_hat" not in ex and "worn_legs" not in ex                   # own gear stays open
+    assert s.vals["1-f"] == {"no shirts": True, "no shoes": True}          # no own shirt or boots: the flags close them
+    assert ("shared_hat", "races", ["1-f"]) in s.dels                      # the generic allow-list entry goes
+    assert ("c1", "clothing", ["kmm_legs"]) in s.dels                      # the character loses what is not its own
+    assert rep["1-f"]["own"] == {"hat": 1, "legs": 1}
+
+
 if __name__ == "__main__":
     fails = 0
     for k, f in sorted(globals().items()):

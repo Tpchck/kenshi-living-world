@@ -53,6 +53,13 @@ stream-pa_zone, stream-rw_world).
   same mesh (Steel Legion Screamer MkI) or of a named donor (Thrashers: Screamer MkI, same robot folder; Primordial Hive Praetorian: Hive Soldier Drone);
   `race_traits`: mod races get `gigantic` like the vanilla body (vanilla humans, hives and robots are gigantic, the copies vanished at range), the three
   slot flags of a base found by name or mesh, and the base's heads when they have one head and the same mesh and the name holds the base's name.
+- Every fitting slot (T-012 step 4, races.py, rules fix.json `race_slots`): a mod race with a base is written into every `races` / `races exclude` list of
+  the base on every ARMOUR and ITEM of the game (mod items and KMM clones too, `race_link.all_origin_types`) and takes the base's three RACE flags, so
+  mod = base per slot plus its own exclusions. data/race_slots.json lists allowed items per slot for each mod race against its base (before and after,
+  vanilla bodies too); the build fails when a base item is closed to a mod race linked by name or mesh. Monsters (Fishmen, Mist creatures, Lizard Bird,
+  Thrashers; `race_slots.monster_rx`) keep items made for them and items their own characters wear in the mods' data, lose the generic gear: RACE flags
+  close hat/shirt/boots when no own item exists in the slot, `races exclude` closes the open slots, their characters lose clothing that is not their own
+  (weapons stay).
 - Build fails on: a letter outside the font, an unmapped missing mesh of a MAP_FEATURES or RACE record, a Castaway skill outside 20-60, a pa_zone violation, a
   KMM campaign without a start.
 
