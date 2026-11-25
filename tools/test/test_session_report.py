@@ -41,7 +41,7 @@ def writers(logname):
     if logname == "KenshiLua.log":   # все модули: KC.log и local log() каждого пишут туда
         return list(SRC)
     if logname == "debug.log":
-        return [p for p, (t, _) in SRC.items() if "debug.log" in t or "debug_log" in t]
+        return [p for p, (t, _) in SRC.items() if "debug.log" in t or "debug_log" in t or "KC.sub_log" in t]
     if logname == "chronicle.log":
         return [p for p, (t, _) in SRC.items() if "chronicle" in t or "KC.emit(" in t]   # KC.emit пишет chronicle.log (Base)
     return [p for p, (t, _) in SRC.items() if logname in t]
@@ -298,6 +298,111 @@ open(os.path.join(tmp, "stock.log"), "w", encoding="utf-8").write(f"{pt}\tslow q
 S._CACHE.clear()
 pf_ok = "\n".join(S.perf_section(t0))
 check("проходы > 16 мс: нет" in pf_ok, f"perf: без проходов > 16 мс -> нет: {pf_ok}")
+
+# --- 9. приёмка задач T-004..T-013 (found / missing / contradicted, <= 3 строки-доказательства на задачу)
+at = ts(t0 + datetime.timedelta(minutes=25))
+for fn in ("debug.log", "deeds.log", "ore.log", "outlaws.log", "recruitrace.log", "nemesis.log",
+           "siege.log", "rumors.log", "chronicle.log", "relicrace.log", "probe.log"):
+    p = os.path.join(tmp, fn)
+    if os.path.exists(p):
+        os.remove(p)
+
+# 9a. runtime-форматы из модулей и положительные/отрицательные acceptance-signs
+open(os.path.join(tmp, "debug.log"), "w", encoding="utf-8").write("\n".join([
+    f"{at} [KMM_Traces] pool outlaws 3/12",
+    f"{at} [KMM_Traces] gate Heng ok d=1820 radius=1500",
+    f"{at} [KMM_Conductor] brawl: United Cities hit Tech Hunters near Heng (model rel -10) in_town Heng",
+    f"{at} [KMM_Conductor] cohab floor 4 pairs",
+    f"{at} [KMM_Self] KO hold: Dust Boss (11-gamedata.base) by Ruka why=knockout limit=30s via=native+timer timer=2.0->30.0 key=abc123",
+    f"{at} [KMM_Self] KO release: Dust Boss why=timeout held=30s asks=5 native=5 via=native+timer hook_calls=12 hook_miss=0 near=0 (override calls=5 miss_me=0 miss_key=0)",
+    f"{at} [KMM_Traces] bounty hunt of United Cities skipped: 2 living hunter squads already near the player",
+    f"{at} [KMM_Traces] native held read (first): imprisoned=true anyCaptured=false leader=ok UseStuffState=0 inSomething=false(-) isChained=false kidnapped=false -> imprisoned",
+    f"{at} [KMM_Conductor] tribes: Bone Eater-Blood Reaver 15->7 why=raid",
+    f"{at} [KMM_Traces] gear by place: 123-gamedata.base capped template (spawn Heng)",
+]) + "\n")
+open(os.path.join(tmp, "nemesis.log"), "w", encoding="utf-8").write(f"{at} npc persistent ok Krell (key 99-1)\n")
+open(os.path.join(tmp, "ore.log"), "w", encoding="utf-8").write("\n".join([
+    f"{at} KMM_Ore v3 active: world=W1 nodes in state=2 source=conductor write_level=true templates=14",
+    f"{at} LINK worker=Ruka action=29 task=87 source=permajobs field=subject node=iron_1 class=mine building_class=ProductionBuilding",
+    f"{at} CHAIN ok=10 tasks=87:10 learned=- nodes=2 machines_seen=1 workers=1 at_node=1",
+]) + "\n")
+open(os.path.join(tmp, "siege.log"), "w", encoding="utf-8").write(f"{at} [KMM_Siege] siege Heng phase=camp\n")
+open(os.path.join(tmp, "rumors.log"), "w", encoding="utf-8").write(f"{at} told event=12 text=United Cities marched on Bast.\n")
+open(os.path.join(tmp, "chronicle.log"), "w", encoding="utf-8").write("2.0\t2\trelic_found\tTech Hunters\tExpedition found a relic.\n")
+open(os.path.join(tmp, "probe.log"), "w", encoding="utf-8").write("\n".join([
+    f"{at} PROBE faction_relations ok reads=3 sample=[0/0] delta=1 abs=0 skip=0 aligned=3",
+    f"{at} PROBE town_owners ok checked=4 towns=12 fac_ok=1 repl_ok=1",
+]) + "\n")
+S._CACHE.clear()
+orig_scan = S._scan_save_acceptance
+orig_saves = S._session_saves
+S._session_saves = lambda t0_, save_root=None: [(now, "test_save", tmp)]
+S._scan_save_acceptance = lambda d: {
+    "save": "test_save", "persistent_total": 12, "persistent_non_res": 5,
+    "bar_overcap": 0, "bar_overcap_ev": None, "relic_remote": 4,
+    "racket_in": 0, "racket_in_ev": None, "racket_out": 2,
+    "column_patrols": 1, "column_patrol_ev": "War Column (KMM): 1820m from Heng (radius 1500m)",
+    "young_shek": 0, "young_shek_ev": None, "shek_hive_ext": 6,
+    "shek_hive_goggles": 3, "shek_hive_scarves": 3,
+    "monster_hats": 0, "monster_hats_ev": None,
+    "runtime_town_overcap": 0, "runtime_town_ev": None, "town_coords_available": True, "elite_gate": 3,
+    "castaway_bounties": [("Leader", 25000), ("Mate", 1500)], "castaway_start": True,
+    "gear_freq": {"clashes": {}, "clash_total": 0, "monotony_flags": [], "factions": {"United Cities": {"npcs": 30, "clashes": {}}}},
+}
+acc = S.acceptance_signs(t0)
+acc_txt = "\n".join(acc)
+for tid in ("T-004", "T-005", "T-006", "T-007", "T-008", "T-009", "T-010", "T-011", "T-012", "T-013"):
+    hdr = [i for i, l in enumerate(acc) if l.startswith(tid + " ")]
+    check(len(hdr) == 1, f"приёмка {tid}: одна сводная строка")
+    if hdr:
+        i0 = hdr[0]
+        evs = []
+        for l in acc[i0 + 1:]:
+            if re.match(r"^T-\d{3} ", l):
+                break
+            evs.append(l)
+        check(len(evs) <= 3, f"приёмка {tid}: не более 3 строк-доказательств ({len(evs)})")
+        if tid == "T-004":
+            check("contradicted 1" in acc[i0], "T-004 mismatch: KMM_Nemesis npc persistent ok is quoted as contradictory")
+        else:
+            check("contradicted 0" in acc[i0], f"приёмка {tid} позитив: contradicted 0 ({acc[i0][:90]})")
+check("pool outlaws 3/12" in acc_txt and "gate Heng ok d=1820" in acc_txt and "cohab floor 4 pairs" in acc_txt, "приёмка: цитирует строки T-004/T-007")
+check("KO release: Dust Boss" in acc_txt and "CHAIN ok=10 tasks=87:10 learned=- nodes=2 machines_seen=1" in acc_txt, "приёмка: цитирует KO/Ore T-008")
+check("tribes: Bone Eater-Blood Reaver 15->7 why=raid" in acc_txt and "siege Heng phase=camp" in acc_txt, "приёмка: цитирует T-012/T-013")
+check("npc persistent ok Krell" in acc_txt and "asks=5 native=5" in acc_txt, "приёмка: точные runtime-форматы T-004/T-008")
+check("T-005 (task file unavailable)" in acc_txt and "has no Acceptance section" in acc_txt, "приёмка: пробелы в файлах T-005/T-010/T-011")
+
+# 9b. негативный проход (contradicted): шторм cap, чужие persistent-строки, KO native-idle/miss, Ore nodes=0, утечки текста T-011, нарушения в сейве
+open(os.path.join(tmp, "debug.log"), "w", encoding="utf-8").write("\n".join(
+    [f"{ts(t0 + datetime.timedelta(minutes=26, seconds=i))} [KMM_Traces] native ext:x: persistent FAIL cap outlaws 12" for i in range(6)] + [
+        f"{at} [KMM_Self] KO release: Guard why=timeout held=28s asks=0 native=0 via=native-idle hook_calls=40 hook_miss=12 near=0 (override calls=0 miss_me=0 miss_key=0)",
+    ]
+) + "\n")
+open(os.path.join(tmp, "outlaws.log"), "w", encoding="utf-8").write(f"{at} persistent ok Skeda\n")
+open(os.path.join(tmp, "ore.log"), "w", encoding="utf-8").write(f"{at} CHAIN task_other=100 idle=50 tasks=31:50 learned=- nodes=0 machines_seen=0 workers=0 at_node=0\n")
+open(os.path.join(tmp, "rumors.log"), "w", encoding="utf-8").write(f"{at} told event=1 text=A band of 5007288-Soulbody.mod hit the The Hub (KMM Patrol).\n")
+open(os.path.join(tmp, "relicrace.log"), "w", encoding="utf-8").write(f"{at} Отряд нашёл реликвию\n")
+open(os.path.join(tmp, "probe.log"), "w", encoding="utf-8").write(f"{at} PROBE town_owners fail TownBase:getFaction unreadable\n")
+S._scan_save_acceptance = lambda d: {
+    "save": "bad_save", "persistent_total": 10, "persistent_non_res": 2,
+    "bar_overcap": 2, "bar_overcap_ev": "Bar_1: Power Armour [RELIC]", "relic_remote": 0,
+    "racket_in": 1, "racket_in_ev": "Outlaws_1 in Heng", "racket_out": 0,
+    "column_patrols": 0, "column_patrol_ev": None,
+    "young_shek": 1, "young_shek_ev": "Shek_1: race=10-Young_Shek.mod", "shek_hive_ext": 0,
+    "shek_hive_goggles": 0, "shek_hive_scarves": 0,
+    "monster_hats": 1, "monster_hats_ev": "Fish_1: Straw Hat",
+    "runtime_town_overcap": 1, "runtime_town_ev": "Traces_1 in Heng: Relic Sword [RELIC]", "town_coords_available": True, "elite_gate": 0,
+    "castaway_bounties": [("A", 25000), ("B", 24000)], "castaway_start": True,
+    "gear_freq": {"clashes": {"excluded": 3}, "clash_total": 3, "monotony_flags": [{"faction": "Bandits", "slot": "weapon", "monotony": 0.9, "item": "Iron Club"}],
+                  "factions": {"United Cities": {"npcs": 30, "clashes": {"foreign_culture": 3}}}},
+}
+S._CACHE.clear()
+acc_bad = "\n".join(S.acceptance_signs(t0))
+for tid in ("T-004", "T-006", "T-007", "T-008", "T-009", "T-012", "T-013"):
+    line = next(l for l in acc_bad.splitlines() if l.startswith(tid + " "))
+    check("contradicted 0" not in line, f"приёмка {tid} негатив: противоречие поймано ({line[:90]})")
+S._scan_save_acceptance = orig_scan
+S._session_saves = orig_saves
 
 print("ALL OK" if not FAILS else "FAIL %d" % len(FAILS))
 sys.exit(1 if FAILS else 0)
