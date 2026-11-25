@@ -407,7 +407,8 @@ local function visible(s, day)
   local nd = CF.def_squads - alive("d")
   if na > 0 then
     T.request({ tag = storm and "siege_storm" or "siege_besiegers", fid = s.a, shift = 0, n = na, size = CF.squad_size,
-                from_x = ax, from_z = az, to_fid = s.b, to_x = t.x, to_z = t.z, persist = true, on_spawn = got("a") })   -- T-003 rule 2: persistent, vanilla package travel
+                from_x = ax, from_z = az, to_fid = s.b, to_x = t.x, to_z = t.z, persist = true, on_spawn = got("a"),
+                gate = not storm })   -- T-003 rule 2: persistent; T-007: besiegers patrol at the walls (vanilla 5201), the storm walks in (breakthrough)
   end
   if nd > 0 then
     T.request({ tag = "siege_defenders", fid = s.b, shift = 0, n = nd, size = CF.squad_size,

@@ -33,6 +33,10 @@ last_verified: 2026-11-23
 - Marked "remove" in wave 3 (ARCH 19.11) as a duplicate of the vanilla campaign; ADR 0001 reverses it: the module decides, the campaign executes.
 - No `setPersistentSquad` in this file: squads come only through Traces requests, which make them persistent.
 
+## At the walls (T-007 step 2)
+- Besieger squads are requested with `gate = true`: Traces spawns them near the gate point of the besieged town with the vanilla patrol package 5201 and no target town; they fight only what the engine
+  brings to them. The storm request stays as before (walks into the town: the breakthrough).
+
 ## Signs in save/log
 - logs/siege.log (not yet present in the repo logs): `storm`, `lifted`, `owner changed`, `campaign stalled`, `campaign not started`.
 - Save: `CampaignInstance` of the attacker with the defender as enemy; town owner change in GAMESTATE_TOWN.

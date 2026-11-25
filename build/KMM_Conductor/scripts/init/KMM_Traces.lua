@@ -622,8 +622,64 @@ NAT.PKG = {
   refugee = "16849-gamedata.base",   -- «disband / refugee»: SIG_REFUGEE_DISBAND, travel to mission target, вне экрана TRAVEL_TARGET_FAST
   wander = "2675-gamedata.base",     -- «Wandering from town to town»: wandering trader, SIG_WANDERING_TOWN_TO_TOWN, UPJOB_TRAVEL_TARGET
   assault = "2957-gamedata.base",    -- «Assault target squad»: SIG_DEFEAT_SQUAD, цель = AItarget фабрики
+  patrol = "5201-gamedata.base",     -- T-007: «Patrol map (short range) LOOTING»: patrol + attack enemies + protect allies, signal 6, вне экрана PATROL_SHORTRANGE; цель не нужна
 }
-NAT.EXT = { siege_besiegers = "travel", siege_storm = "travel", siege_defenders = "travel" }   -- заявки T.request: пакет по тегу (иначе job.pkg)
+NAT.EXT = { siege_besiegers = "patrol", siege_storm = "travel", siege_defenders = "travel" }   -- заявки T.request: пакет по тегу (иначе job.pkg)
+-- T-007 (ADR 0004): враждебные отряды наших модулей встают у стен, а не в центре. Точка у ворот: TownBase:hasGates() ->
+-- getPositionOutsideTownGates(d) (в игре ни разу не вызывались, смысл d из документации KenshiLua: расстояние от ворот наружу [?]);
+-- без ворот или при сбое — точка на радиусе города (getRadius(), иначе params.walls_r) + gate_margin на линии от центра к нападающему.
+-- Вызовы движка под крэш-сторожем probe_call "town_gate" (state/probe_town_gate.lock); одна строка в debug.log на город за сессию.
+NAT.GATE = {}
+function NAT.town_name_at(tx, tz)
+  local best, bd
+  for _, t in pairs((CFG and CFG.town_info) or {}) do
+    if t.x and tx then local d = dist(t.x, t.z, tx, tz); if not bd or d < bd then bd, best = d, t.name end end
+  end
+  return best or "?"
+end
+function NAT.gate_point(tt, tx, tz, fx, fz)   -- -> x, z, как ("gate"|"radius"); nil — точку не получить
+  if not (tt and tx and tz) then return nil end
+  local key = string.format("%d,%d", math.floor(tx), math.floor(tz))
+  local g = NAT.GATE[key]
+  if not g then
+    g = { name = NAT.town_name_at(tx, tz) }
+    NAT.GATE[key] = g
+    local why
+    local ran = probe_call("town_gate", function()
+      local okr, rad = pcall(function() return tt:getRadius() end)
+      if okr and type(rad) == "number" and rad > 0 then g.r = rad end
+      local okh, hg = pcall(function() return tt:hasGates() end)
+      if not okh then why = "hasGates call failed"; return end
+      if hg ~= true then why = "no gates"; return end
+      local okp, v = pcall(function() return tt:getPositionOutsideTownGates(P.gate_dist or 600) end)
+      if not okp then why = "getPositionOutsideTownGates call failed"; return end
+      local x, z = xz(v)
+      if type(x) == "number" and type(z) == "number" and x == x and z == z then g.gx, g.gz = x, z
+      else why = "bad vector" end
+    end)
+    if not ran then why = why or "probe_call refused (crash lock or error)" end
+    if g.gx then
+      dlog(string.format("gate %s ok d=%.0f radius=%s", g.name, dist(g.gx, g.gz, tx, tz), g.r and string.format("%.0f", g.r) or "?"))
+    else
+      dlog(string.format("gate %s FAIL %s; radius point r=%s", g.name, tostring(why), g.r and string.format("%.0f", g.r) or ("params " .. tostring((CFG.params and CFG.params.walls_r) or 1500))))
+    end
+  end
+  if g.gx then return g.gx, g.gz, "gate" end
+  local r = g.r or (CFG.params and tonumber(CFG.params.walls_r)) or 1500
+  local dx, dz = (fx or tx) - tx, (fz or tz) - tz
+  local n = math.sqrt(dx * dx + dz * dz)
+  if n < 1 then dx, dz, n = 1, 0, 1 end
+  local m = r + (P.gate_margin or 300)
+  return tx + dx / n * m, tz + dz / n * m, "radius"
+end
+function NAT.gate_gen(pcs, gx, gz)   -- кольцо 300-900 вокруг точки у стен
+  local lo, hi = (P and P.gate_ring_min) or 300, (P and P.gate_ring_max) or 900
+  return function()
+    local a, r = math.random() * 2 * math.pi, lo + math.random() * (hi - lo)
+    return gx + r * math.cos(a), gz + r * math.sin(a)
+  end
+end
+
 function NAT.cfg(k, d) local v = P and P["nat_" .. k]; if v == nil then return d end; return v end
 function NAT.reg()
   local S = C.state()
@@ -1021,10 +1077,22 @@ local function do_job(job, px, pz, py, pc)
     local n = (job.kind == "band") and (job.n or 2) or ((job.kind == "column") and 2 or 1)
     local wplan = (job.kind == "band") and roads_on("wanderers") and C.road_wanderer(job.fid) and C.road_plan("wanderer", job.fid) or nil   -- наёмники/бродяги идут в бар богатого города
     if wplan then tt = dest_town(wplan, job.fid) or tt end
+    -- T-007: колонна войны встаёт у стен города-цели и патрулирует там (пакет 5201, без targetTown); в город входит только боем
+    local gate = false
+    if job.kind == "column" and tt and P.column_at_gate ~= false then
+      local ax, az = C.fpos(job.fid)
+      local gx, gz, how = NAT.gate_point(tt, job.tx or px, job.tz or pz, ax, az)
+      if gx then
+        local bx, bz = pick_unseen(pcs, NAT.gate_gen(pcs, gx, gz))
+        if not bx then stats.gate_wait = (stats.gate_wait or 0) + 1; return false, "nopoint" end   -- у стен точка видна игроку/не загружена: ждём
+        sx, sz, tt, gate = bx, bz, nil, how
+      end
+    end
     for i = 1, n do
       local jx, jz = jit(sx, sz, 200, pcs)
       local pl = spawn(job.fid, sid, jx, py, jz, P.tier_squad_size or 5, nil, tt)
       if i == 1 then PACE.label(pl, job.kind, job.fid, { enemy = job.enemy, ev = job.ev }) end
+      if gate then NAT.apply(pl, "ext:column", job.fid, "patrol", true) end   -- T-003 rule 2: постоянный отряд, ванильный патруль вокруг точки спавна
       local led = tt and NAT.apply(pl, job.kind, job.fid, wplan and "wander" or (job.kind ~= "band" and "travel" or nil), false)   -- U1: колонна/гарнизон — к городу-цели, бродяги — по городам
       if wplan and i == 1 then trv_register("wanderer", job.fid, pl, jx, jz, wplan, C.road_depart(wplan), nil, nil, led) end
     end
@@ -1058,8 +1126,17 @@ local function do_job(job, px, pz, py, pc)
     local sid = job.sid or (job.fid and tier_sid(job.fid, job.shift))
     if not sid or not job.fid then return false end
     local bx, bz = sx, sz
-    if job.from_x then local lx, lz = pick_unseen(pcs, line_gen(pcs, job.from_x, job.from_z)); if lx then bx, bz = lx, lz end end
     local tt = job.to_fid and town_of(job.to_fid, job.to_x or px, job.to_z or pz) or nil
+    local at_gate = false
+    if job.gate and tt and P.siege_at_gate ~= false then   -- T-007: осаждающие встают у стен (кольцо 300-900 вокруг точки), без targetTown
+      local gx, gz = NAT.gate_point(tt, job.to_x or px, job.to_z or pz, job.from_x, job.from_z)
+      if gx then
+        local lx, lz = pick_unseen(pcs, NAT.gate_gen(pcs, gx, gz))
+        if not lx then stats.gate_wait = (stats.gate_wait or 0) + 1; return false, "nopoint" end
+        bx, bz, tt, at_gate = lx, lz, nil, true
+      end
+    end
+    if not at_gate and job.from_x then local lx, lz = pick_unseen(pcs, line_gen(pcs, job.from_x, job.from_z)); if lx then bx, bz = lx, lz end end
     local h = (job.target == "player" and pc) and pc:getHandle() or job.target_handle or nil   -- T-003: заказчик может дать цель-NPC (T.prey)
     if (job.persist or job.keep) and NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false then   -- review S3: пул мог заполниться, пока заявка ждала
       local used, cap = NAT.used(job.keep and "keep" or "ext")
@@ -1076,7 +1153,8 @@ local function do_job(job, px, pz, py, pc)
     end
     if #pls == 0 then return false, "notemplate" end   -- заказчику не отдаём пустой список
     local xpk = job.pkg or NAT.EXT[job.tag or ""]   -- U1: пакет по тегу/заявке до on_spawn (модуль-заказчик может поставить свой поверх)
-    if xpk and not ((xpk == "assault" and h) or (xpk ~= "assault" and tt)) then xpk = nil end   -- пакету нужна цель
+    if at_gate then xpk = "patrol" end   -- T-007: у стен — патруль вокруг точки спавна, цель не нужна
+    if xpk and not (xpk == "patrol" or (xpk == "assault" and h) or (xpk ~= "assault" and xpk ~= "patrol" and tt)) then xpk = nil end   -- пакету нужна цель
     local want = (job.persist or job.keep) and true or false   -- T-003 rule 2: заказчик просит постоянный отряд (keep — без срока)
     local keys = {}
     if xpk or want then for i, pl in ipairs(pls) do local _, k = NAT.apply(pl, "ext:" .. tostring(job.tag), job.fid, xpk, want, job.keep); keys[i] = k end end

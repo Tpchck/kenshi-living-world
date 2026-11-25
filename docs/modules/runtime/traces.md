@@ -37,6 +37,14 @@ last_verified: 2026-11-23
 - Runtime state is per session (queue, cooldowns); persistent squads live in the game save. Switch: `runtime_off` entry `traces`.
 - Each function disables itself on first error until restart; `herald off until restart` if no liveness character.
 
+## Pressure at the walls (T-007 step 2, ADR 0004)
+- War columns and siege besiegers (tag `siege_besiegers`; the storm still walks in) spawn unseen in a ring 300-900 around `gate_point` and
+  run the vanilla package 5201 (patrol around the spawn point, signal 6, unloaded PATROL_SHORTRANGE), no targetTown, persistent (pool ext).
+- `gate_point(town, ...)`: `TownBase:hasGates()` then `getPositionOutsideTownGates(gate_dist = 600)`, else `getRadius()` (else params.walls_r) + `gate_margin` 300 on the
+  line centre -> attacker. Engine calls under `probe_call "town_gate"` (state/probe_town_gate.lock). Log, once per town and session:
+  `gate <town> ok d=<distance to centre> radius=<r>` or `gate <town> FAIL <why>; radius point r=...`.
+- No unseen point near the walls: the job waits (`nopoint`, stats.gate_wait). Switches: params.traces column_at_gate, siege_at_gate (false = old path).
+
 ## Known defects and their root cause
 - Concept rule 2 (no spawn that exists only for the player): squads are made persistent in the spawn path (4 `setPersistentSquad` calls);
   traces that die at once on purpose (wrecked caravan) are the only non-persistent ones.

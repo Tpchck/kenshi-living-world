@@ -96,6 +96,21 @@ ticks(5)
 local NT = KMM_Traces
 local function nat() local n, L = NT.native(); return n, L end
 
+-- 0) T-007: колонна войны встаёт у стен (точка у города, кольцо 300-900), без targetTown, постоянная, пакет 5201
+do
+  local keep = PCS[1]
+  PCS = { MKCH("Far", C.cfg().player_faction or "player", TX + 5200, TZ, { player = true, platoon = "player_squad" }) }; CHARS = { PCS[1] }
+  TP.column_at_gate = true
+  local g0 = #SPAWNS
+  NT._enqueue({ kind = "column", fid = F, enemy = E, ev = 1, tx = TX, tz = TZ, why = "raid" }); pump(3)
+  check(#SPAWNS >= g0 + 1, "T-007 колонна у стен заспавнена (" .. (#SPAWNS - g0) .. ")")
+  local sp = SP[g0 + 1]
+  check(sp and sp.pl and sp.pl.bb and sp.pl.bb.pkg == "5201-gamedata.base", "T-007 колонна: патруль 5201 (" .. tostring(sp and sp.pl and sp.pl.bb and sp.pl.bb.pkg) .. ")")
+  check(sp and sp.ttown == nil, "T-007 колонна без targetTown")
+  local n0, L0 = nat(); n0.pkg, n0.persist = 0, 0; for i = #L0, 1, -1 do if L0[i].kind == "ext:column" then table.remove(L0, i) end end
+  PCS = { keep }; CHARS = { keep }
+  TP.column_at_gate = false   -- прежние проверки ниже — путь «к городу-цели»
+end
 -- 1) колонна на врага: пакет «travel to target town», цель-город фабрики; не постоянная
 local s0 = #SPAWNS
 NT._enqueue({ kind = "column", fid = F, enemy = E, ev = 1, tx = TX, tz = TZ, why = "raid" })
@@ -206,7 +221,7 @@ local seen
 local okr = NT.request({ tag = "siege_besiegers", fid = F, shift = 0, n = 1, size = 3, to_fid = E, to_x = TX, to_z = TZ,
                          on_spawn = function(pls) seen = pls[1] and pls[1].bb and pls[1].bb.pkg end })
 pump(3)
-check(okr and seen == "14545-gamedata.base", "T.request siege_besiegers: travel to target town до on_spawn (" .. tostring(seen) .. ")")
+check(okr and seen == "5201-gamedata.base", "T.request siege_besiegers: patrol (T-007) до on_spawn (" .. tostring(seen) .. ")")
 local seen2
 NT.request({ tag = "veteran", fid = F, shift = 0, n = 1, size = 2, to_fid = F, to_x = TX, to_z = TZ, on_spawn = function(pls) seen2 = pls[1] and pls[1].bb and (pls[1].bb.pkg or "none") end })
 pump(3)
