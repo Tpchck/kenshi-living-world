@@ -671,69 +671,15 @@ def ruins_fill(ctx, s, RU, lair_sids):
 
 
 def race_link(ctx, s, rules):
-    """RACE_LINK (2026-11-14): модовые подрасы в ванильных списках рядом со своей основой (см. rules fix.json race_link)."""
-    import re
+    """RACE_LINK (2026-11-14): mod races beside their vanilla base in the lists that hold the base (rules fix.json race_link);
+    vanilla = loaded first by a vanilla file (T-012 step 2, tools/streams/races.py). Returns the state for the later race steps."""
+    import races
     RL = rules.get("race_link") or {}
     if not RL.get("enabled"):
-        return
-    M = ctx.M
-    van = {n for n, _, _ in ctx.van}
-    creator = lambda sid: sid.split("-", 1)[1] if "-" in sid else sid  # noqa: E731
-    races = ctx.all("RACE")
-    is_van = {r.sid: creator(r.sid) in van for r in races}
-    van_by_name = {(r.name or "").strip().lower(): r for r in races if is_van[r.sid]}
-    # живые: раса у персонажа / отряда / фракции / старта
-    live = set()
-    for it in M.values():
-        if not ctx.in_game(it.sid):
-            continue
-        for c in {"CHARACTER": ("race",), "SQUAD_TEMPLATE": ("race override",), "UNIQUE_SQUAD_TEMPLATE": ("race override",),
-                  "NEW_GAME_STARTOFF": ("force race",), "FACTION": ("races",)}.get(it.type_name, ()):
-            live.update(x.target for x in it.refs.get(c, []))
-    norm = lambda v: str(v or "").strip().lower().replace("/", "\\")  # noqa: E731
-    keyf = {"m": lambda r: norm(r.values.get("male mesh")), "e": lambda r: norm(r.values.get("editor limits")),
-            "a": lambda r: tuple(sorted(x.target for x in r.refs.get("animation files", [])))}
-    idx = {k: {} for k in keyf}
-    for r in races:
-        if is_van[r.sid]:
-            for k, f in keyf.items():
-                v = f(r)
-                if v:
-                    idx[k].setdefault(v, []).append(r)
-    ex = re.compile(RL["exclude_rx"], re.I)
-    base = {}
-    for r in races:
-        if is_van[r.sid] or r.sid not in live or ex.search(r.name or ""):
-            continue
-        b = None
-        for rx, bn in RL.get("base_by_name", []):
-            if re.search(rx, r.name or "", re.I) and bn.lower() in van_by_name:
-                b = van_by_name[bn.lower()]
-                break
-        if b is None:
-            for k, f in keyf.items():
-                v = f(r)
-                if v and idx[k].get(v):
-                    tok = (r.name or "").split(" ")[0].lower()
-                    cands = idx[k][v]
-                    b = next((c for c in cands if (c.name or "").split(" ")[0].lower() == tok), cands[0])
-                    break
-        if b is not None:
-            base[r.sid] = b.sid
-    s.report["race_link_mod_races"] = len(base)
-    for it in list(M.values()):
-        cats = RL["cats"].get(it.type_name)
-        if not cats or not ctx.in_game(it.sid) or creator(it.sid) not in van:
-            continue
-        for c in cats:
-            xs = it.refs.get(c)
-            if not xs:
-                continue
-            have = {x.target: x for x in xs}
-            add = [Ref(rs, have[bs].v0, have[bs].v1, have[bs].v2) for rs, bs in sorted(base.items()) if bs in have and rs not in have]
-            if add:
-                s.add_refs(it.sid, c, add)
-                s.report["race_link_refs:" + it.type_name + "." + c] += len(add)
+        return None
+    st = races.begin(ctx, s, rules, set(forbidden_races(ctx, rules.get("race_unlink") or {})))
+    races.link_lists(ctx, s, RL, st["base"])
+    return st
 
 
 def faction_merge(ctx, s, rules):

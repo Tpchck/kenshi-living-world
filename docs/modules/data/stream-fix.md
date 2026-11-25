@@ -44,6 +44,9 @@ stream-pa_zone, stream-rw_world).
   spawns.
 - Children (T-012 step 1): race_unlink group `children` = name rx (child, juvenile/juvenille, hatchling, kid, teen, names starting with Young) plus the
   race `10-Young_Shek.mod`; the build fails when a spawn path still names such a race, or when one stays playable (`playable_left`, tools/streams/test_races.py).
+- Vanilla race by origin (T-012 step 2): `_shared.is_vanilla(ctx, sid)` = a vanilla file loads the record first, not the sid suffix (Greenlander
+  17-gamedata.quack, Shek 5276-chareditor, Hive Prince 5346-stick_people were counted as mod races). `race_link` lives in tools/streams/races.py: bases of
+  mod races (closest name among races of the same body), then the lists that hold a base get the mod race too; 38 -> 52 mod races linked.
 - Build fails on: a letter outside the font, an unmapped missing mesh of a MAP_FEATURES or RACE record, a Castaway skill outside 20-60, a pa_zone violation, a
   KMM campaign without a start.
 

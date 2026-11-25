@@ -8,6 +8,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 import fix  # noqa: E402
+import races  # noqa: E402
+import _shared  # noqa: E402
+from kmod import Ref  # noqa: E402
 
 FIX = json.load(open(os.path.join(HERE, "..", "..", "rules", "streams", "fix.json"), encoding="utf-8"))
 
@@ -58,6 +61,60 @@ def test_playable_left_fails_on_planted_race():
     off = R("10-Young_Shek.mod", "Young Shek", playable=False)
     assert fix.playable_left(M, {young.sid: off}, {young.sid}) == []                      # this stream switched it off
     assert fix.playable_left(M, {}, set()) == []
+
+
+class W(C):
+    """World stub: races with origins, characters that use them."""
+
+    def __init__(self, rs, origin, chars=()):
+        super().__init__(rs)
+        self.origin = origin
+        self.van = [("gamedata.base", None, None), ("rebirth.mod", None, None)]
+        self.M.update({c.sid: c for c in chars})
+
+    def in_game(self, sid):
+        return True
+
+
+class Ch:
+    def __init__(self, sid, race):
+        self.sid, self.name, self.type_name, self.values = sid, sid, "CHARACTER", {}
+        self.refs = {"race": [Ref(race, 0, 0, 0)]}
+
+
+def _world():
+    rs = [R("17-gamedata.quack", "Greenlander", male_mesh=1), R("5276-chareditor.mod", "Shek"), R("5346-stick_people.mod", "Hive Prince"),
+          R("57770-Newwworld.mod", "Hive Prince South Hive"), R("9-Dark.mod", "Dark Hive Prince"), R("8-Mod.mod", "Astartes Fan"),
+          R("43675-rebirth.mod", "Whistler")]
+    for r in rs:
+        r.values["male mesh"] = {"Greenlander": "a/human.mesh", "Astartes Fan": "A/Human.mesh", "Shek": "a/bone.mesh"}.get(r.name, "a/hive.mesh")
+    origin = {"17-gamedata.quack": "gamedata.base", "5276-chareditor.mod": "gamedata.base", "5346-stick_people.mod": "gamedata.base",
+              "57770-Newwworld.mod": "gamedata.base", "9-Dark.mod": "Dark.mod", "8-Mod.mod": "Mod.mod", "43675-rebirth.mod": "Pack.mod"}
+    chars = [Ch("c1", "9-Dark.mod"), Ch("c2", "8-Mod.mod"), Ch("c3", "43675-rebirth.mod")]
+    return W(rs, origin, chars)
+
+
+def test_vanilla_by_first_loader_not_suffix():
+    w = _world()
+    assert _shared.is_vanilla(w, "17-gamedata.quack")        # suffix says mod, the first loader is gamedata.base
+    assert _shared.is_vanilla(w, "5276-chareditor.mod")
+    assert not _shared.is_vanilla(w, "43675-rebirth.mod")    # suffix says rebirth, a mod pack made it
+    assert not _shared.is_vanilla(w, "9-Dark.mod")
+
+
+def test_bases_for_odd_suffix_races():
+    w = _world()
+    RL = {"exclude_rx": "zzz", "base_by_name": []}
+    base = races.link_bases(w, RL)
+    assert base["8-Mod.mod"] == "17-gamedata.quack"          # human mesh -> Greenlander (suffix .quack)
+    assert base["9-Dark.mod"] == "5346-stick_people.mod"     # not the South Hive variant: fewest extra words
+    assert "17-gamedata.quack" not in base and "5346-stick_people.mod" not in base
+
+
+def test_pick_base_prefers_close_name():
+    cs = [R("2-x", "Hive Prince South Hive", playable=False), R("1-x", "Hive Prince", playable=True)]
+    assert races.pick_base("Dark Hive Prince", cs).sid == "1-x"
+    assert races.pick_base("Greenlander Soul", [R("1-a", "Shek"), R("2-a", "Greenlander")]).sid == "2-a"
 
 
 if __name__ == "__main__":

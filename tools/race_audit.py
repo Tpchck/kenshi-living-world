@@ -15,6 +15,8 @@ import sys
 
 sys.path.insert(0, (KMM_ROOT + r"\tools"))
 sys.path.insert(0, (KMM_ROOT + r"\tools\build"))
+sys.path.insert(0, (KMM_ROOT + r"\tools\streams"))
+import _shared  # noqa: E402
 import kmm_build  # noqa: E402
 
 try:
@@ -36,9 +38,8 @@ def norm(v):
 def main():
     ctx = kmm_build.Ctx()
     M = ctx.M
-    van = {n for n, _, _ in ctx.van}
     races = ctx.all("RACE")
-    is_van = {r.sid: ctx.origin.get(r.sid) in van for r in races}
+    is_van = {r.sid: _shared.is_vanilla(ctx, r.sid) for r in races}   # first loader, not the sid suffix (T-012 step 2)
     body = {}
     for r in races:
         anims = tuple(sorted(x.target for x in r.refs.get("animation files", [])))

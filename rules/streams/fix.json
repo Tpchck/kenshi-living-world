@@ -407,7 +407,7 @@
     "races"
    ]
   },
-  "exclude_rx": "child|juvenile|hatchling|zombie|^dead |\bsoul\b|debug|necromancer|necron|\borc\b|thrasher|ogre|primordial|daemon|demon|astartes|marine",
+  "exclude_rx": "child|juvenile|hatchling|zombie|^dead |\\bsoul\\b|debug|necromancer|necron|\\borc\\b|thrasher|ogre|primordial|daemon|demon|astartes|marine",
   "base_by_name": [
    [
     "^crystal hive prince",
