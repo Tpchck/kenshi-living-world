@@ -174,6 +174,11 @@ C.road_plan = function(kind, fid, opt) if kind == "caravan" or (kind == "courier
 C.road_depart = function(plan) return "rid" .. #SPAWNS end
 C.road_arrive = function(id, how) ARRIVED[#ARRIVED + 1] = id end
 local s1 = #SPAWNS
+-- город назначения тестового плана тот же, что и у игрока: случайная точка спавна могла лечь в arrive_radius и путник
+-- «прибывал» до проверок (шатание теста); прибытие проверяется в разделе 3 явно
+local RR = C.cfg().params.roads
+local ar0 = RR and RR.arrive_radius
+if RR then RR.arrive_radius = 1 end
 NT._enqueue({ kind = "trader", why = "ambient", ev = 0 })
 pump(2)
 local k1 = SP[s1 + 1]
@@ -205,6 +210,7 @@ check(SP[#SPAWNS].pl.persist == false and dbg():find("persistent FAIL cap 2 - te
 local tl; for _, t in ipairs(NT.travelers()) do if t.key == "u" .. #SPAWNS then tl = t end end
 check(tl and not tl.nat, "сверх лимита: путник на прежнем деспавне")
 TP.nat_persist_max = 10
+if RR then RR.arrive_radius = ar0 end
 
 -- 5) ключ не прочитан -> не постоянный (setPersistentSquad не звали); isPersistentSquad ложь -> флаг снят
 KEYFAIL = true

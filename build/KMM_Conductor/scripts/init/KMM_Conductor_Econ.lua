@@ -1170,6 +1170,15 @@ end
 return { consider = links2_consider, step = links2_step, pick = chaos_pick, install = l2_install, P = L2P, state = l2 }
 end)()
 
+-- Соседи по городу (cfg.cohab) не воюют (T-007, пол 0 в движке): войну им не выбираем, иначе она объявляется и тут же гасится.
+-- Строка в лог - раз на пару за сессию.
+function KC.cohab_peace(a, b, act)
+  if not (a and b and KC.GL.rs_target) or not select(2, KC.GL.rs_target(a, b, -1)) then return false end
+  KC.GL.cohab_told = KC.GL.cohab_told or {}
+  local k = KC.GL.rs_key(a, b)
+  if not KC.GL.cohab_told[k] then KC.GL.cohab_told[k] = true; KC.GL.rs_log(string.format("war skipped (town neighbours): %s %s %s", a, act or "?", b)) end
+  return true
+end
 function KC.choose_action(fid)
   local f = KC.S.F[fid]
   local U = KC.P.utility
@@ -1181,7 +1190,10 @@ function KC.choose_action(fid)
   end
   local best, bu, barg = nil, 0, nil
   local myp = KC.power(fid)
-  local function consider(a, u, arg) u = u * (0.8 + 0.4 * math.random()) * KC.GL.mult(fid, f, a, arg); if u > bu then best, bu, barg = a, u, arg end end
+  local function consider(a, u, arg)
+    if (a == "raid" or a == "capture" or a == "raid_surplus") and KC.cohab_peace(fid, arg, a) then return end
+    u = u * (0.8 + 0.4 * math.random()) * KC.GL.mult(fid, f, a, arg); if u > bu then best, bu, barg = a, u, arg end
+  end
   local function peek() return best, bu, barg end
   local l2cat   -- LINKS2: категория победившего кандидата из причин шины
   local cands = KC.near(fid, KC.P.bus.radius * 1.5)
@@ -1320,6 +1332,7 @@ function KC.joint_allies(fid, o)
     local t, al = e.t, e.other
     local A = KC.S.F[al]
     if A and A.alive and not A.player and al ~= o and not KC.treaty_between(al, o) and KC.rel(al, o) < (R.joint_max_rel or 20)
+       and not KC.cohab_peace(al, o, "joint")
        and not (A.relic and A.mode ~= "mobilized") and KC.DAY - (t.last_joint or -1000) >= (R.joint_cooldown or 40)
        and KC.power(al) >= (R.joint_min_power or 0.2) * KC.power(fid) and math.random() < (R.joint_chance or 0.6) then
       out[#out + 1] = { al = al, t = t }
@@ -1484,7 +1497,8 @@ function KC.maybe_betrayal(fid)
   if f.ambition ~= "expansion" and f.ambition ~= "enrichment" then return end
   for _, e in ipairs(KC.allies_of(fid, { nonaggression = true, trade = true, defense = true })) do
     local o = e.other
-    if KC.S.F[o].alive and not KC.S.F[o].player and KC.power(o) < 0.35 * KC.power(fid) and math.random() < (KC.P.utility.betrayal_chance or 0.03) then
+    if KC.S.F[o].alive and not KC.S.F[o].player and KC.power(o) < 0.35 * KC.power(fid) and math.random() < (KC.P.utility.betrayal_chance or 0.03)
+       and not KC.cohab_peace(fid, o, "betrayal") then
       KC.break_treaty(e.t, "seized an opportunity", fid)
       KC.act(fid, "raid", o)
       return

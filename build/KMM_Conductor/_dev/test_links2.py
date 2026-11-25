@@ -153,7 +153,8 @@ check(nu >= 1 and nu <= 2 and self_u == nil, "всплеск недовольс�
 local HN1, HN2 = "1083-gamedata.base", "42022-rebirth.mod"
 check(S.F[HN1] and S.F[HN2], "Holy Nation и Outlaws в данных")
 local Q
-for _, a in ipairs(ids) do if ok_f(a) and a ~= HN1 and a ~= HN2 and a ~= X and CFG.factions[HN1].near then
+local function cohab_pair(p, q) for _, e in ipairs(CFG.cohab or {}) do if (e[1] == p and e[2] == q) or (e[1] == q and e[2] == p) then return true end end return false end
+for _, a in ipairs(ids) do if ok_f(a) and a ~= HN1 and a ~= HN2 and a ~= X and not cohab_pair(HN1, a) and CFG.factions[HN1].near then   -- соседи по городу не воюют (T-007): цель рейда не из cohab
   for _, e in ipairs(CFG.factions[HN1].near) do if e[1] == a and e[2] <= P.bus.radius then Q = a end end
 end if Q then break end end
 check(Q ~= nil, "источник контрабанды рядом с Holy Nation")

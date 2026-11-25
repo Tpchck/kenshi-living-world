@@ -72,3 +72,5 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
 
 ## Cohab floor (T-007 step 5)
 - `KC.GL.cohab_refloor` (KMM_Conductor_Sync): once per game day every pair of `cfg.cohab` with an engine relation below 0 goes into dirty_rel; rs_write merges the drift and writes the floor 0. Log `cohab floor N pairs`.
+- Neighbours never war (concept P5): `KC.cohab_peace` keeps them out of the war choice (raid, capture, raid for surplus, joint allies,
+  betrayal). One debug.log line per pair per session: `war skipped (town neighbours): <a> <action> <b>`.

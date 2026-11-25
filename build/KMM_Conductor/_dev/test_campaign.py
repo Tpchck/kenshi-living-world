@@ -113,8 +113,17 @@ local lk2 = io.open("TMPDIR/probe_triggerCampaign.lock", "r"); check(lk2 == nil,
 CA.PROBE = {}; S.ncamp = nil
 C.act_test(ATT, "raid", VIC)
 check(#TRIG == 3, ".off persists across sessions")
--- 8. флаги RelationData
+-- 8. флаги RelationData (пара не из соседей по городу: cohab из снимка мира не воюет)
+local function neighbours(a, b) for _, p in ipairs(C.cfg().cohab or {}) do if (p[1] == a and p[2] == b) or (p[1] == b and p[2] == a) then return true end end return false end
 local A, B = ATT, ALLY
+if neighbours(A, B) then
+  for _, fid in ipairs(ids) do
+    if fid ~= A and S.F[fid] and S.F[fid].alive and not S.F[fid].player and not neighbours(A, fid) then B = fid; break end
+  end
+end
+check(not neighbours(A, B), "pair for the war flags is not cohab")
+PF(B); S.rel[A] = S.rel[A] or {}; S.rel[B] = S.rel[B] or {}
+local snap_cohab = C.cfg().cohab
 S.dirty_rel = {}; S.treaties = {}
 S.treaties[910] = { id = 910, type = "defense", a = A, b = B, since = 0, term = 99999, active = true, why = "t" }
 S.dirty_rel[A .. "|" .. B] = true
@@ -142,6 +151,42 @@ local fo = FAC(A); check(fo.rel and (fo.rel[B] or 0) >= 0, "cohab: engine relati
 C.cfg().cohab = nil
 S.dirty_rel[A .. "|" .. B] = true; C.write_rel_test()
 check((FAC(A).rel[B] or 0) == -80, "not neighbours: model value written as is")
+-- 10. соседям по городу война не выбирается (без cohab та же пара выбирается: проверка не пустая)
+do
+  local keep = {}
+  for o in pairs(S.F) do if o ~= A then keep[o] = S.rel[A][o]; S.rel[A][o] = 10 end end
+  local function picks(X, tries)
+    local n = 0
+    for _ = 1, tries do
+      local a, o = C.choose(A)
+      if (a == "raid" or a == "capture" or a == "raid_surplus") and o == X then n = n + 1 end
+    end
+    return n
+  end
+  C.cfg().cohab = nil
+  local U = C.cfg().params.utility
+  local wm = U.raid_weight_mult
+  U.raid_weight_mult = 1e6   -- рейд перевешивает прочие дела: проверяется выбор цели, а не вес действия
+  local lw = S.F[A].last_war
+  S.F[A].last_war = -1000    -- без усталости от войны (иначе вес рейда 0)
+  local X, free = nil, 0
+  for _, fid in ipairs(ids) do   -- цель, которую выбор берёт: рядом с A и по силам
+    if not X and fid ~= A and S.F[fid] and S.F[fid].alive and not S.F[fid].player then
+      S.rel[A][fid] = -80
+      if picks(fid, 60) > 0 then X, free = fid, picks(fid, 400) else S.rel[A][fid] = 10 end
+    end
+  end
+  check(X ~= nil and free > 0, "a war target is found for faction " .. tostring(A))
+  if X then
+    C.cfg().cohab = { { A, X } }
+    local kept = picks(X, 400)
+    check(kept == 0, "cohab pair is never chosen for war: free " .. free .. " cohab " .. kept)
+  end
+  U.raid_weight_mult = wm
+  S.F[A].last_war = lw
+  for o, v in pairs(keep) do S.rel[A][o] = v end
+end
+C.cfg().cohab = snap_cohab
 DBGL = DBG7 .. (LOGS or ""):sub(-300)
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 '''
