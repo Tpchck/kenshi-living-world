@@ -557,7 +557,7 @@ def t_foreign_budget(lua, tmp):
       TICK(100, 1, 0.05)
       local ol = read_tmp("ore.log") or ""
       assert(ol:find("SKIP task=113 at ore node 42248%-gamedata%.base"), "5th char of a foreign type still inspected: " .. ol)
-      assert(ol:find("CHAIN [^\\n]*workers=%d+ at_node=%d+"), "chain line has workers/at_node: " .. ol)
+      assert(ol:find("CHAIN [^\\n]*workers=1 at_node=1"), "chain line has workers/at_node: " .. ol)
     """)
 
 

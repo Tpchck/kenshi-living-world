@@ -24,8 +24,10 @@ last_verified: 2026-11-23
 - Scan every `scan_seconds` 3 in `radius` 6000 around the player. Flee threshold: faction data `run away ratio` (flee.json from stream behavior,
   149 factions); Lua `flee_loss_share` 0.5 only where data has none; tier `fanatic` does not flee. Tier of the player read from worn items
   (`Inventory:getAllItems`, data/catalog.json); `weak_tier_gap` 1.5.
-- KO hold: plugin hook of `MedicalSystem::canGetUpWakeUp` (KMM_Native 2.7.0, worker thread, `KMM_Native.ko_hold` / `ko_release`); fallback
-  `MedicalSystem:knockoutForceTimer`. Log `KO release ... native=N via=native|timer|lua`.
+- KO hold: plugin hook of `MedicalSystem::canGetUpWakeUp` (KMM_Native 2.7.1, worker thread, `KMM_Native.ko_hold` / `ko_release`); fallback
+  `MedicalSystem:knockoutForceTimer`, also pulled beside the plugin hold when `knockoutTimer` is shorter than the window (T-008). Log `KO hold ... via=native+timer timer=<before>-><after>`;
+  `KO release ... native=N via=native|native-idle|native?|timer|lua [+timer] hook_calls=C hook_miss=M near=D` (`-` when the DLL lacks the field;
+  `native-idle`: the plugin answered 0 times; `native?`: no number from the plugin).
 - Shelter (T-003): `shelter_delay_s` 8 after a runAway (flee, avoid, faction_avoid; not surrender) the squad, found again by its platoon key
   in a later scan, gets a town. Review 3 B1: only squads of the shelter templates (build/KMM_Conductor/flee.json `shelter`, written by stream
   behavior), never a persistent squad of Traces (`KMM_Traces.persistent`), a Predators hold row (`ext.pred_sq`) or a campaign squad

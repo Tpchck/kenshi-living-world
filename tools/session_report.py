@@ -96,7 +96,7 @@ MARKERS = [
     ("relicrace.log", "free containers", "руины: ящиков без хозяина у места (0 при owned>0 — разбор руин пуст)", r"free containers (\d+)"),
     ("debug.log", "KO hold:", "окно после нокаута: побеждённый не встаёт (связать/обыскать/добить)"),
     ("debug.log", "KO release:", "окно после нокаута: отпущен (asks= — частота override ядра)", r"asks=(\d+)"),
-    ("debug.log", " hook_calls=", "T-001 A: окно нокаута держит хук canGetUpWakeUp плагина (native= — ответов хука за удержание; > 0 — держит)", r"native=(\d+)"),
+    ("debug.log", "via=native", "T-001 A: окно нокаута держит хук canGetUpWakeUp плагина (native= — ответов хука за удержание; > 0 — держит)", r"native=(\d+)"),
     ("debug.log", "via=timer", "T-001 A: окно нокаута держит запасной рычаг ядра knockoutForceTimer (хука нет)"),
     ("debug.log", "; clock qpc", "T-001 D: KMM_Gov меряет таймером QPC плагина (не os.clock 1 мс)"),
     ("debug.log", ", by data ", "T-001 E: бегство по run away ratio фракции (данные)"),

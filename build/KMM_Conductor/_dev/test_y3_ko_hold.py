@@ -94,7 +94,7 @@ function MK(nm, key, opt)
   function c:getPlatoon() return { me = pl } end
   function c:isAnimal() if opt.animal then return { animal = true } end return nil end
   function c:getRace() return { robot = false, data = { name = "Greenlander" } } end
-  function c:getMedical() return { knockoutForceTimer = function(_, sec) KO[#KO + 1] = nm .. ":" .. tostring(sec); opt.down = true end } end
+  function c:getMedical() return { knockoutTimer = opt.kt or 0, knockoutForceTimer = function(self, sec) KO[#KO + 1] = nm .. ":" .. tostring(sec); self.knockoutTimer = sec; opt.down = true end } end
   function c:getInventory() return { getAllItems = function() return {} end } end
   if opt.by then c.lastGuyWhoDefeatedMe = HAND(opt.by.nm, opt.by) end
   if opt.leader then pl.leader = c end
@@ -295,9 +295,9 @@ check(get('HELD("b2")') == "true" and log_of(tmp).count("KO hold: b2 ") == 2, "S
 
 # 23.11: удержание отвечает плагин (canGetUpWakeUp на рабочем потоке не доходит до Lua): ko_hold(medical, окно) при взятии,
 #        ko_release при отпуске, в «KO release:» native=<ответов хука>, via=native; без плагина — запасной knockoutForceTimer (via=timer)
-NAT = '''NH = {}; NREL = 0; NASK = 0; NCALL = 0; NMISS = 0
+NAT = '''NH = {}; NREL = 0; NASK = 0; NCALL = 0; NMISS = 0; NRASK = nil; NNEAR = nil
 KMM_Native = { ko_hold = function(med, s) NH[med] = s; return true end,
-               ko_release = function(med) NREL = NREL + 1; if med then NH[med] = nil else NH = {} end; return true end,
+               ko_release = function(med) NREL = NREL + 1; if med then NH[med] = nil else NH = {}; return true end; return true, NRASK, NNEAR end,
                ko_stats = function() return { hook = 1, calls = NCALL, asks = NASK, miss = NMISS, held = 0 } end }
 rawset(_G, "KMM_Native", KMM_Native)'''
 run, get, tmp = scenario(NAT + '''
@@ -316,6 +316,28 @@ run("NCALL = 3; for i = 1, 40 do if not HELD('b2') then break end; TICK() end")
 check("native=0 via=native-idle+timer hook_calls=3 hook_miss=0" in log_of(tmp), "плагин молчал: via=native-idle+timer, calls/miss в строке")
 run, get, tmp = scenario('''CHARS = { MK("b1", "bs"), MK("b2", "bs", { down = true, by = PC }) }''', "PARAMS.ko_native = false")
 check(get('HELD("b2")') == "true" and "via=timer" in log_of(tmp), "ko_native=false: окно держится таймером ядра (via=timer)")
+
+# T-008 review: per-entry asks and near from the plugin, old DLL ("-"), pcall of ko_stats, core timer only when shorter than the window
+NAT2 = '''NH = {}; NRASK = 4; NNEAR = 16; STERR = false; OLD = false
+KMM_Native = { ko_hold = function(med, s) NH[med] = s; return true end,
+               ko_release = function(med) if med then NH[med] = nil; if OLD then return true end; return true, NRASK, NNEAR end; return true end,
+               ko_stats = function() if STERR then error("stats boom") end
+                 if OLD then return { hook = 1, calls = 9, asks = 2, held = 0 } end
+                 return { hook = 1, calls = 9, asks = 2, miss = 3, near = 16, held = 0 } end }
+rawset(_G, "KMM_Native", KMM_Native)'''
+SC = '''CHARS = { MK("b1", "bs"), MK("b2", "bs", { down = true, by = PC }) }'''
+DRAIN = "for i = 1, 40 do if not HELD('b2') then break end; TICK() end"
+run, get, tmp = scenario(NAT2 + "\n" + SC)
+run(DRAIN)
+check("asks=4 native=4 via=native+timer" in log_of(tmp) and "near=16" in log_of(tmp), "S2/S3: asks и near из записи плагина (asks=4, near=16)")
+run, get, tmp = scenario(NAT2 + "\nOLD = true\n" + SC)
+run(DRAIN)
+check("hook_miss=- near=-" in log_of(tmp) and "native=0 via=native-idle" in log_of(tmp), "S1: старая DLL, hook_miss/near печатаются «-», asks по разности (native=0)")
+run, get, tmp = scenario(NAT2 + "\nSTERR = true\n" + SC)
+run(DRAIN)
+check(get('HELD("b2")') == "false" and "native=4 via=native+timer hook_calls=- hook_miss=-" in log_of(tmp), "N1: ko_stats падает, pcall, окно отпущено, asks из записи плагина")
+run, get, tmp = scenario(SC.replace('MK("b2", "bs", { down = true, by = PC })', 'MK("b2", "bs", { down = true, by = PC, kt = 50 })'))
+check("timer=50.0->50.0" in log_of(tmp) and get("#KO") == "0", "S4: таймер ядра длиннее окна, knockoutForceTimer не зовётся")
 
 print("\nFAIL: %d" % len(FAILS) if FAILS else "\nALL OK")
 sys.exit(1 if FAILS else 0)

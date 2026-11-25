@@ -40,7 +40,9 @@ local DEFAULTS = {
   state_path = KMM_ROOT("C:/KenshiModMap/logs/ore_nodes_%s.tsv"), world_key = "conductor", state_in_save = true,
   start_delay_seconds = 8, start_delay_polls = 8, start_delay_hours = 0.05,
   poll_seconds = 1.0, chars_per_poll = 4, work_radius = 800, max_dt_hours = 2.0, work_task_types = { 87, 152, 189 },
-  pretend_task_types = { 190, 221 }, subject_fields = { "subject", "currentSubTarget" }, diag_task_checks = 3, diag_char_s = 120,
+  pretend_task_types = { 190, 221 }, subject_fields = { "subject", "currentSubTarget" }, diag_task_checks = 3,
+  diag_char_s = 120,   -- T-008: a foreign task type is inspected for its target at most once per character per this many seconds (os.clock)
+ 
   learn_orders = true, learn_max = 4,
   scan_enabled = true, scan_seconds = 30, scan_radius = 3000, scan_max_objects = 250, auto_rate = 1.0, auto_max_hours = 6,
   region_live = true, region_k = 1.0, region_floor = 0.2, region_refresh_hours = 6,
@@ -56,7 +58,7 @@ local TPL, FUNCS = {}, {}   -- stringID -> { cls, res, auto } | false (не ру
 local DISABLED = {}
 local RT = {         -- состояние сессии (не сейва)
   t_poll = {}, ready = false, polls = 0, seen_clock = nil, seen_day = nil,
-  world = nil, S = false, nodes = {}, view = {}, dirty = false, t_save = 0, rr = 0, char_day = {}, diag_task = {}, diag_char = {}, diag_tpl = {},
+  world = nil, S = false, nodes = {}, view = {}, dirty = false, t_save = 0, rr = 0, char_day = {}, diag_task = {}, diag_char = {}, at_node_ck = {}, workers_ck = {}, diag_tpl = {},
   feed = {}, feed_day = nil, t_scan = -1e9, scan_rr = 0, buf = nil, hooked = nil, order_seen = {},
   chain = {}, chain_keys = {}, chain_day = nil, src = "?",
   stats = { polls = 0, work_hours = 0, auto_hours = 0, writes = 0, nodes_new = 0, saves = 0, orders = 0, scans = 0, fed = 0 },
@@ -262,6 +264,7 @@ local function ensure_world()
   local S = cstate() or false
   if key ~= RT.world or S ~= RT.S then
     RT.scan_q = nil   -- порция скана прошлого мира не доигрывается
+    RT.diag_char, RT.workers_ck, RT.at_node_ck = {}, {}, {}   -- characters of the old world
     if RT.world then RT.feed = {}; if RT.dirty then g_save() end end   -- other save loaded: unsent labour (<= feed_every_hours) belongs to the old world, drop it
     RT.world, RT.S = key, S
     local src, n
@@ -470,7 +473,7 @@ local function target_building(act)
 end
 local function bclass(b) local ok, c = pcall(function() return b:getBuildingClass() end); return ok and tostring(c) or "?" end
 -- рудный узел, на котором персонаж сейчас работает: w | nil, стадия обрыва. Ошибки API не глотаются — их ловит guard тика.
-local function work_of(ch)
+local function work_of(ch, ck)
   if type(ch.getBody) ~= "function" then return nil, "no_body" end   -- не персонаж с телом (у Character getBody есть: BindingsReference)
   local body = ch:getBody()
   if not body then return nil, "no_body" end
@@ -484,7 +487,6 @@ local function work_of(ch)
     local n = RT.diag_task[k] or 0
     if n >= cfg.diag_task_checks then return nil, "task_other", k end
     local now = os.clock()
-    local ck = char_key(ch) or ch
     local lt = RT.diag_char[ck]
     if lt and now >= lt and now - lt < cfg.diag_char_s then return nil, "task_other", k end
     RT.diag_char[ck] = now
@@ -511,11 +513,11 @@ local function work_of(ch)
     end
     return nil, counted and "not_ore" or "task_other", k
   end
-  if not counted then RT.stats.at_node = (RT.stats.at_node or 0) + 1 end   -- T-008: a foreign task type at an ore node
   local bx, bz = xz(b:getPosition())
   local cx, cz = xz(ch:getPosition())
   if not (bx and cx) then return nil, "no_pos", k end
   if (bx - cx) ^ 2 + (bz - cz) ^ 2 > cfg.work_radius ^ 2 then return nil, "far", k end
+  if not counted then RT.at_node_ck[ck] = true end   -- T-008: a foreign task type at an ore node, within the work radius
   if not counted then
     RT.diag_task[k] = cfg.diag_task_checks   -- settled: named once, no more reads of this type
     olog(string.format("SKIP task=%s at ore node %s: TaskType not counted (pretend/haul?)", tostring(k), tpl))
@@ -532,9 +534,9 @@ local function step(pcs, day)
     local ck = char_key(ch) or ("#" .. RT.rr)
     local last = RT.char_day[ck]
     RT.char_day[ck] = day
-    local w, stage, k = work_of(ch)
+    local w, stage, k = work_of(ch, ck)
     chain_note(stage, k)
-    if type(k) == "number" and TASKS[k] and not PRETEND[k] then RT.stats.workers = (RT.stats.workers or 0) + 1 end
+    if type(k) == "number" and TASKS[k] and not PRETEND[k] then RT.workers_ck[ck] = true end   -- distinct characters
     if w then
       local hours = (last and day > last) and math.min(cfg.max_dt_hours, (day - last) * 24) or 0
       work(w.b, w.pb, w.tpl, w.t, w.x, w.z, hours, day, "char")
@@ -560,8 +562,8 @@ local function chain_report(day)
   for kk in pairs(LEARNED) do lt[#lt + 1] = tostring(kk) end
   table.sort(lt)
   olog(string.format("CHAIN %s tasks=%s learned=%s nodes=%d machines_seen=%d workers=%d at_node=%d", table.concat(parts, " "), table.concat(kt, ","),
-    #lt > 0 and table.concat(lt, ",") or "-", count(RT.nodes), RT.stats.machines or 0, RT.stats.workers or 0, RT.stats.at_node or 0))
-  RT.stats.workers, RT.stats.at_node = 0, 0
+    #lt > 0 and table.concat(lt, ",") or "-", count(RT.nodes), RT.stats.machines or 0, count(RT.workers_ck), count(RT.at_node_ck)))
+  RT.workers_ck, RT.at_node_ck = {}, {}
   RT.chain, RT.chain_keys = {}, {}
 end
 
@@ -716,6 +718,7 @@ local g_summary = guarded("summary", summary)
 local function reset_ready()
   RT.ready, RT.polls, RT.seen_clock, RT.seen_day = false, 0, nil, nil
   RT.char_day = {}
+  RT.diag_char, RT.workers_ck, RT.at_node_ck = {}, {}, {}
   RT.scan_q = nil
 end
 

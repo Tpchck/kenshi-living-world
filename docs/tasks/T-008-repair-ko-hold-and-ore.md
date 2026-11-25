@@ -26,7 +26,8 @@ install: after architect review with the reviewer agent (runtime and native)
 
 ## Acceptance
 - verify_all green; reviewer pass.
-- New game: debug.log `KO release ... native=N` with N > 0 for holds that lasted (asks > 0); ore.log `nodes in state=N`,
+- New game: debug.log `KO hold ... via=... timer=<before>-><after>` and `KO release ... native=N via=... hook_calls=C hook_miss=M near=D`
+  (reading in docs/modules/runtime/native.md: native=N with N > 0 for holds that lasted; N = 0 with miss > 0 and a small near = pointer mismatch; calls flat = not asked); ore.log `nodes in state=N`,
   N > 0, `machines_seen > 0`.
 
 ## Progress
