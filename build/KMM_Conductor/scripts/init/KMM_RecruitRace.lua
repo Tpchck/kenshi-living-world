@@ -211,6 +211,9 @@ function M.rivalset()   -- уже у искателей (в т.ч. забран�
 end
 function M.eligible(rec, pf)
   if rec.dead or (pf and rec.fid == pf) or M.rivalset()[rec.fid or ""] or not M.is_recruit_tpl(rec) then return false end
+  local tr = rawget(_G, "KMM_Traces")   -- T-013: a recruit of an off-world template is not handed to a rival in a town
+  local oko, away = pcall(function() return tr and tr.offworld and rec.tsid and tr.offworld(rec.tsid) end)
+  if oko and away then return false end
   if not rec.town or rec.down or rec.unique or rec.combat then return false end
   local ok, bad = pcall(function()
     local ch = rec.ch
@@ -303,6 +306,8 @@ function M.take(c, R, rec, hours)
     if not okt then return M.finish(R, hours, M.P.cd_h, "race lapsed: town variant lookup failed: " .. tostring(vt)) end
     if vt then tpl = vt end
   end
+  local okw, away = pcall(function() return tr and tr.offworld and (tr.offworld(M.P.tpl) or tr.offworld(race.rtsid)) end)   -- an off-world template never goes into a town
+  if (okx and vsid == false) or (okw and away) then return M.finish(R, hours, M.P.cd_h, "race lapsed: off-world template stays out of the town") end
   local okp, pl = M.probe_call("platoon", function() return fo:createNewEmptyActivePlatoon(tpl, false, pos) end)
   local ap = okp and pl and select(2, pcall(function() return pl:getActivePlatoon() end))
   if not (okp and pl and ap and type(ap) ~= "string") then
