@@ -1136,7 +1136,16 @@ local function do_job(job, px, pz, py, pc)
         bx, bz, tt, at_gate = lx, lz, nil, true
       end
     end
-    if not at_gate and job.from_x then local lx, lz = pick_unseen(pcs, line_gen(pcs, job.from_x, job.from_z)); if lx then bx, bz = lx, lz end end
+    local ring = type(job.ring) == "table" and job.ring or nil
+    if ring and ring.x and ring.z and P.racket_outside ~= false then   -- T-007: заказчик задал точку у города (банда рэкета снаружи стен): кольцо вокруг неё
+      local lo, hi = ring.min or 0, ring.max or 500
+      local lx, lz = pick_unseen(pcs, function()
+        local a, r = math.random() * 2 * math.pi, lo + math.random() * math.max(1, hi - lo)
+        return ring.x + r * math.cos(a), ring.z + r * math.sin(a)
+      end)
+      if not lx then stats.gate_wait = (stats.gate_wait or 0) + 1; return false, "nopoint" end   -- точка видна игроку / не загружена: ждём
+      bx, bz = lx, lz
+    elseif not at_gate and job.from_x then local lx, lz = pick_unseen(pcs, line_gen(pcs, job.from_x, job.from_z)); if lx then bx, bz = lx, lz end end
     local h = (job.target == "player" and pc) and pc:getHandle() or job.target_handle or nil   -- T-003: заказчик может дать цель-NPC (T.prey)
     if (job.persist or job.keep) and NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false then   -- review S3: пул мог заполниться, пока заявка ждала
       local used, cap = NAT.used(job.keep and "keep" or "ext")

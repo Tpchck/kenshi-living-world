@@ -49,7 +49,7 @@ check(D and next(O.L) ~= nil, "outlaws state ready")
 -- мир ядра: списки отрядов фракций, пакеты ИИ по sid
 LISTS = {}   -- fid -> { act = {}, unl = {} }
 local function lists(fid) LISTS[fid] = LISTS[fid] or { act = {}, unl = {} }; return LISTS[fid] end
-PKG_OK = { ["5504-gamedata.base"] = true, ["2675-gamedata.base"] = true, ["2957-gamedata.base"] = true }
+PKG_OK = { ["5201-gamedata.base"] = true, ["2675-gamedata.base"] = true, ["2957-gamedata.base"] = true }
 local NK = 0
 function MKPL(opt)
   opt = opt or {}
@@ -103,8 +103,10 @@ local p1 = MKPL()
 REQ[1].on_spawn({ p1 })
 check(p1.pers == true and hero.pk == p1.key and hero.pf == hero.g, "squad persistent, key stored: " .. tostring(hero.pk))
 check(logged("persistent ok " .. hero.n), "marker persistent ok")
-local kind = REQ[1].to_fid and "racket" or "roam"
-local want = kind == "racket" and "5504-gamedata.base" or "2675-gamedata.base"
+check(REQ[1].to_fid == nil or REQ[1].ring == nil, "T-007: a racket request has a ring outside the walls and no target town")
+if REQ[1].ring then check(REQ[1].ring.max <= 500 and REQ[1].ring.min == 0, "T-007: racket ring is small, around the point at racket_d") end
+local kind = (REQ[1].to_fid or REQ[1].ring) and "racket" or "roam"
+local want = kind == "racket" and "5201-gamedata.base" or "2675-gamedata.base"
 check(p1.pkgs[1] == want and logged("package ok " .. kind .. " " .. want), "vanilla package " .. kind .. " applied")
 check(M.live["o" .. hero.i] and M.live["o" .. hero.i].pk, "live entry marked persistent")
 local function again() M.live = {}; M.adopt_t = {}; CLOCK = CLOCK + 120 end
@@ -162,7 +164,7 @@ REQ[2].on_spawn({ p2 })
 check(hero.pk == nil and p2._persistentSquad == nil and logged("persistent FAIL " .. hero.n), "M5: persistent FAIL -> temporary, no field bypass")
 check(logged("package FAIL") and #p2.pkgs == 0, "package FAIL when AI_PACKAGE data missing")
 check(M.live["o" .. hero.i] and not M.live["o" .. hero.i].pk, "temporary squad still tracked as before")
-PKG_OK = { ["5504-gamedata.base"] = true, ["2675-gamedata.base"] = true, ["2957-gamedata.base"] = true }
+PKG_OK = { ["5201-gamedata.base"] = true, ["2675-gamedata.base"] = true, ["2957-gamedata.base"] = true }
 -- H2: ключ не читается -> не делать постоянным
 M.live = {}; hero.sp = -1000
 vis()

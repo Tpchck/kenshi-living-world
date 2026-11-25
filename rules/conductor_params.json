@@ -1053,6 +1053,7 @@
   },
   "outlaws": {
    "_doc": "KMM_Outlaws: перекрывает M.DEF ключ за ключом (нет ключа — значение из Lua). B1 — награда за голову (docs/core/people.md).",
+   "pkg_racket": "5201-gamedata.base",
    "b1_price": {
     "murder": 8000,
     "terrorism": 5000,
