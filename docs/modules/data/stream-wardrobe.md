@@ -45,8 +45,12 @@ last_verified: 2026-11-23
   wear nothing above T4, no RELIC, no power armour, makers up to Edgewalkers; town residents except leaders no RELIC. Records held
   only by capped squads are edited in place, shared ones are copied (sid keys `bar:`, `res:`). Cut models move to remote-zone
   carriers of the same origin (`place_caps.move`, keys `move:`). The gear map check fails the build on a violation; the build report
-  build/bar_caps.json lists the cut models. Runtime: KMM_Traces loot re-equip skips items above the bar cap inside `town_radius`
-  of a town (traces.json `place_cap`).
+  build/bar_caps.json lists the cut models. Runtime (T-013 step 1, traces.json `place_cap`): the traces stream clones every runtime
+  squad template whose members wear items or makers above the bar cap (`templates`: sid -> capped sid, dead caravan clones count as dead
+  too). A clothing slot or the weapon list that the cut would empty gets a stand-in of the same slot or group within the cap (same origin first, then style, then the nearest arms tier, then sid); the build fails if a capped character has none. KMM_Traces `spawn` takes the capped variant when the squad is born inside the walls of a civilised town (walled TownType, not a
+  ruin, not a relic-faction town; radius `KC.town_walls_r` per town), or marches to one (`target_town`), or hunts a player character
+  standing in one; KMM_RecruitRace asks `KMM_Traces.gear_variant` for its direct platoon. The loot re-equip skips items above the cap in
+  the same walls. Log sign: `gear by place: <sid> capped template (spawn|town|target)`; counters `gear_checked/kept/capped`.
 
 ## State and switches
 - Per-part `enabled` in rules/streams/wardrobe.json (11 flags); features.json keys `slots_ext`, `dedup_pools`. Saves: new variants apply to newly spawned

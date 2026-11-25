@@ -1,6 +1,6 @@
 ---
 id: T-004
-status: ready (after T-006 and T-007; owner's choice of blocks)
+status: committed 77b85e8 (not installed)
 block: F follow-up
 decision: docs/decisions/0001 (one loop, one owner), 0005 (no save adoption); concept rule 2
 install: after architect review

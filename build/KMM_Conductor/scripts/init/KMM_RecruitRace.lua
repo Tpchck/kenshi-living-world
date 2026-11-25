@@ -288,6 +288,12 @@ function M.take(c, R, rec, hours)
   if not tpl and race.rtsid then tpl = gw.gamedata:getData(race.rtsid, (itemType and itemType.SQUAD_TEMPLATE) or 52) end
   if not tpl then return M.finish(R, hours, M.P.cd_h, "race lapsed: no squad template") end
   local pos = ch:getPosition()
+  local tr = rawget(_G, "KMM_Traces")   -- T-013: in a civilised town the platoon takes the template variant without over-cap gear
+  local okx, vsid = pcall(function() return tr and tr.gear_variant and pos and tr.gear_variant(M.P.tpl, pos.x, pos.z) end)
+  if okx and type(vsid) == "string" and vsid ~= M.P.tpl then
+    local vt = gw.gamedata:getData(vsid, (itemType and itemType.SQUAD_TEMPLATE) or 52)
+    if vt then tpl = vt end
+  end
   local okp, pl = M.probe_call("platoon", function() return fo:createNewEmptyActivePlatoon(tpl, false, pos) end)
   local ap = okp and pl and select(2, pcall(function() return pl:getActivePlatoon() end))
   if not (okp and pl and ap and type(ap) ~= "string") then

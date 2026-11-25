@@ -20,6 +20,10 @@ def _one(ctx, s, tname, name):
     hits = [it for it in list(ctx.M.values()) + [x for x in s.mb.items.values() if x.change == kmod.CHANGE_NEW]
             if it.type_name == tname and (it.name or "").strip() == name and (it.sid in s.mb.items or ctx.in_game(it.sid))]
     sids = sorted({it.sid for it in hits})
+    if len(sids) > 1:   # our capped clones (T-013 step 1 town variants) carry the source name: the source record is meant
+        own = [x for x in sids if not ctx.origin.get(x, "").startswith("KMM_")]
+        if len(own) == 1:
+            sids = own
     if len(sids) != 1:
         raise RuntimeError(f"castaway_world: {tname} '{name}': {len(sids)} records (need 1)")
     return sids[0]
