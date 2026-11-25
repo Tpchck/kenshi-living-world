@@ -382,6 +382,9 @@ local before = f and f:read("*a") or ""
 if f then f:close() end
 if attacker and defender and target then
   C.add_rel(attacker, defender, -100)
+  if target_stock and target_stock.tn and target_stock.tn.food then
+    target_stock.q.food, target_stock.lv.food = target_stock.tn.food * 0.5, 0.5
+  end
   local started = KMM_Siege.begin_manual(attacker, defender, target.sid)
   local siege = slot.active[target.sid]
   TEST.siege_starts_at_camp = started and siege and siege.phase == "camp"
@@ -389,14 +392,13 @@ if attacker and defender and target then
     siege.supply = nil
     siege.day_end = today + 20
     siege.def0 = C.power(defender) * 0.1
-    if target_stock and target_stock.tn and target_stock.tn.food then
-      target_stock.lv = target_stock.lv or {}
-      target_stock.q.food, target_stock.lv.food = target_stock.tn.food * 0.5, 0.5
-    end
     KMM_Siege.daily(today)
     local held_at_camp = siege.phase == "camp"
     KMM_Siege.daily(today + 1)
     local advanced_to_press = siege.phase == "press"
+    if target_stock and target_stock.tn and target_stock.tn.food then
+      target_stock.q.food, target_stock.lv.food = target_stock.tn.food * 0.25, 0.25
+    end
     for d = today + 2, today + 6 do KMM_Siege.daily(d) end
     local breakthrough_reached = siege.phase == "storm"
     if target_stock and target_stock.tn and target_stock.tn.food then

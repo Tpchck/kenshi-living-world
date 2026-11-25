@@ -89,12 +89,19 @@ nextday()
 check(#TRIG == 1 and TRIG[1].tf == FAC(A) and TRIG[1].gd.t == 93 and TRIG[1].target and TRIG[1].home, "campaign fired via conductor path: " .. #TRIG)
 check(s.nat == "bound" and s.cid == LAST.uniqueID, "bound to CampaignInstance: " .. tostring(s.nat))
 check(S.ncamp and S.ncamp.f[A], "conductor world limits noted (CA.note)")
+local attacker_towns = S.F[A].towns
+S.F[A].towns = {}; s.supply = TW.sid
+nextday()
+check(SG.state().active[TW.sid] == s and s.nat == "bound" and s.supply == nil, "lost supply does not terminate a live native campaign")
+S.F[A].towns = attacker_towns
 LAST.currentPhase = 1
 for d = 1, 4 do C.add_rel(A, Bf, -80); S.F[A].strength = 1; nextday() end
 check(SG.state().active[TW.sid] == s, "bound siege outlives day_end (no roll): " .. tostring(SG.state().active[TW.sid]))
 check(sreq() == r0, "no own Traces squads while native campaign holds the field: " .. (sreq() - r0))
 local pr = evs("siege_progress", function(e) return e.native end)
-check(#pr >= 1 and pr[1].phase == "ASSAULTING", "progress carries campaign phase")
+local assaulting = false
+for _, e in ipairs(pr) do if e.phase == "ASSAULTING" then assaulting = true end end
+check(assaulting, "progress carries campaign phase")
 LAST.currentPhase = 3
 pump(2)
 local cap = evs("town_captured", function(e) return e.siege end)

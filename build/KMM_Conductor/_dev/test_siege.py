@@ -43,6 +43,7 @@ end
 for fid, f in pairs(S.F) do if f.alive and not f.player and fid ~= pf and fid ~= B and C.fpos(fid) and T.tier_pick(fid, 0) and T.tier_pick(B, 0) and not A then A = fid end end
 check(A and B and TW, "pair found")
 local bx, bz = TW.x, TW.z
+local far_pc = MKCH("PC2", pf or "player", TW.x + 900000, TW.z, { player = true, platoon = "player_squad" })
 PCS = {}; CHARS = {}
 local ch = MKCH("PC1", pf or "player", bx + 500, bz + 500, { player = true, platoon = "player_squad" })
 PCS[1] = ch; CHARS[1] = ch
@@ -69,6 +70,7 @@ local st = C.stock_state(); st.towns = st.towns or {}
 st.towns[TW.sid] = { q = { food = 50, med = 100, weapons = 100 }, tn = { food = 100, med = 100, weapons = 100 }, lv = { food = 0.5, med = 1, weapons = 1 }, siege = -1 }
 S.F[A].strength = 5000; S.F[B].strength = 100
 SG.cfg.start_chance = 1; SG.cfg.min_days = 5; SG.cfg.max_days = 5
+SG.cfg.native = false
 C.add_rel(A, B, -60)
 pump(3)
 local ntypes = function(ty) local n = 0; for _, e in ipairs(S.events) do if e.type == ty then n = n + 1 end end; return n end
@@ -78,17 +80,44 @@ S.ext = S.ext or {}
 C.emit({ type = "attack_repelled", a = A, b = B, town_sid = TW.sid, town_name = TW.name, text = "t" })
 local x = SG.state(); LOGS = {}
 SG.cfg.start_chance = 0
+PCS, CHARS = { far_pc }, { far_pc }
 check(x and x.active[TW.sid], "siege started: " .. tostring(SG.disabled()))
 check(ntypes("siege_started") == 1, "siege_started event")
 -- второй атакующий этой же осады / тот же город
 check(not SG.begin_manual(A, B, TW.sid), "one siege per attacker")
+-- Отряды у стен появляются, когда игрок входит в окно загрузки, не дожидаясь следующего игрового дня.
+local near_pc = ch
+local old_town_r, old_window, old_request = T.town_r, T.window, T.request
+local radius_sid, window_extra
+local siege_requests = 0
+T.town_r = function(sid) radius_sid = sid; return 2222 end
+T.window = function(extra) window_extra = extra; return old_window(extra) end
+T.request = function(job)
+  if job.tag == "siege_besiegers" or job.tag == "siege_storm" or job.tag == "siege_defenders" then
+    siege_requests = siege_requests + 1
+  end
+  return old_request(job)
+end
+SG.cfg.vis_gap_s = 0
+PCS, CHARS = { far_pc }, { far_pc }
+SG._tick()
+local requests_far = siege_requests
+PCS, CHARS = { near_pc }, { near_pc }
+SG._tick()
+check(siege_requests > requests_far, "siege squads ordered on same-day entry into the player window")
+check(radius_sid == TW.sid and window_extra == 3122, "siege spawn window uses the town radius from KMM_Traces")
+T.town_r, T.window, T.request = old_town_r, old_window, old_request
+SG.cfg.vis_gap_s = 5
 -- 5 дней
 local n0 = #SPAWNS
 local food0 = st.towns[TW.sid].q.food
 -- караван в осаждённый город разворачивается
 local r = C.road_state()
 r.tr = r.tr or {}; r.tr[999] = { id = 999, eta = 99, d0 = 0, k = "caravan", f = B, from = "other_town", to = TW.sid, c = "food", n = 5 }
-for d = 1, 5 do C.add_rel(A, B, -80); S.F[A].strength = 5000; DAYV = math.floor(DAYV) + 1.01; pump(2) end
+for d = 1, 5 do
+  C.add_rel(A, B, -80); S.F[A].strength = 5000; DAYV = math.floor(DAYV) + 1.01; pump(2)
+  if d == 3 then check(x.active[TW.sid] and x.active[TW.sid].phase == "storm", "food loss is measured from the siege's starting stock") end
+end
 check(r.tr[999] == nil or r.tr[999].to == "other_town", "caravan turned back")
 check(st.towns[TW.sid].q.food < food0, "food drained")
 check(st.towns[TW.sid].siege >= 0, "stock siege flag set")
