@@ -44,6 +44,7 @@ CE_EQUALS = 0
 EV_SEE_NEUTRAL, EV_HEAL_START, EV_HEAL_DONE, EV_GET_UP_PEACE = 3, 18, 20, 23
 DC_TARGET_IN_TALKING_RANGE, DC_MET_TARGET_BEFORE, DC_IS_ENEMY, DC_IS_PLAYER = 16, 20, 25, 36
 DC_HAS_ILLEGAL_ITEM, DC_IS_RECRUITABLE = 69, 77
+DC_IS_IMPRISONED, DC_IS_IN_LOCKED_CAGE, DC_WEARING_LOCKED_SHACKLES = 14, 63, 64   # Enums.h DialogConditionEnum (T-010 15)
 DA_JOIN_SQUAD_WITH_EDIT = 3
 
 
@@ -524,6 +525,9 @@ def _bars(L, R):
     L.cond(d, DC_TARGET_IN_TALKING_RANGE, T_TARGET, 1)
     L.cond(d, DC_MET_TARGET_BEFORE, T_ME, 1)
     L.cond(d, DC_IS_RECRUITABLE, T_ME, 1)
+    # T-010 (15): a prisoner (cage, shackles, prison) is RecruitPrisoners' talk (232 leaders); this line is for a fighter who got up free
+    for dc in (DC_IS_IMPRISONED, DC_IS_IN_LOCKED_CAGE, DC_WEARING_LOCKED_SHACKLES):
+        L.cond(d, dc, T_ME, 0)
     ask = L.line("join:ask", T_ME, J["ask"])
     yes, no = L.line("join:yes", T_TARGET, J["yes"]), L.line("join:no", T_TARGET, J["no"])
     ok, bye = L.line("join:ok", T_ME, J["ok"]), L.line("join:bye", T_ME, J["bye"])
