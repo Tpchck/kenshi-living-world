@@ -816,7 +816,7 @@ def apply(ctx, s, syn):
     bad = []
     for it in s.mb.items.values():
         for r in SY._live(it.refs.get("world state", [])):
-            t = L.M.get(r.target) or s.mb.items.get(r.target)
+            t = L.M.get(r.target) or s.mb.items.get(r.target) or ctx.late_items.get(r.target)   # late world mods (Reactive World) named by lorefit retarget_states
             if t is None or t.type_name != "WORLD_EVENT_STATE":
                 bad.append((it.sid, r.target))
     if bad:
