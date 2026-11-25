@@ -45,6 +45,7 @@ import json
 import os
 import re
 
+from plural import is_plural  # noqa: E402
 import kmod
 from kmod import F32, Ref
 
@@ -572,9 +573,8 @@ def _clean(name):
 
 
 def _plural(name):
-    """Is a group name plural in English ("United Cities", "Reavers") as against a body ("Holy Nation", "Hive")."""
-    last = name.split()[-1] if name.split() else ""
-    return last.endswith("s") and not last.endswith(("ss", "us", "is"))
+    """Is a group name plural in English ("United Cities", "Reavers") as against a body ("Holy Nation", "Hive"): tools/plural.py, one owner."""
+    return is_plural(name)
 
 
 def _gram(name):

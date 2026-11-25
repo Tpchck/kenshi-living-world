@@ -38,7 +38,7 @@ function KC.unrest_step()
               if prev and KC.S.F[prev] and KC.S.F[prev].alive then
                 KC.S.F[prev].towns[t] = true
                 KC.emit({ type = "revolt", a = prev, b = fid, town_sid = t, town_name = KC.TOWN_NAME[t] or t,
-                       text = string.format("%s rose against %s and returned to %s.", KC.TOWN_NAME[t] or t, KC.name(fid), KC.name(prev)) })
+                       text = string.format("%s rose against %s and returned to %s.", KC.TOWN_NAME[t] or t, KC.the(fid), KC.the(prev)) })
               else
                 KC.S.free[t] = true
                 KC.S.stats.secessions = (KC.S.stats.secessions or 0) + 1
@@ -328,7 +328,7 @@ function KC.flows_step()
           local loss = f.wealth * 0.1
           f.wealth = f.wealth - loss; KC.S.F[b].wealth = KC.S.F[b].wealth + loss * 0.5
           KC.S.stats.busts = (KC.S.stats.busts or 0) + 1
-          KC.emit({ type = "drug_bust", a = b, b = fid, text = string.format("%s seized a smugglers' hashish cargo belonging to %s.", KC.name(b), KC.name(fid)) })
+          KC.emit({ type = "drug_bust", a = b, b = fid, text = string.format("%s seized a smugglers' hashish cargo belonging to %s.", KC.name(b), KC.the(fid)) })
         end
       end
     end
@@ -348,14 +348,14 @@ function KC.flows_step()
           local o = c[math.random(#c)]
           KC.S.F[o].strength = KC.S.F[o].strength * 0.97; f.wealth = f.wealth + 15 * smult; KC.add_rel(fid, o, -4)
           KC.S.stats.slave_raids = (KC.S.stats.slave_raids or 0) + 1
-          KC.emit({ type = "slave_raid", a = fid, b = o, text = string.format("%s hunters dragged off people of %s in chains.", KC.name(fid), KC.name(o)) })
+          KC.emit({ type = "slave_raid", a = fid, b = o, text = string.format("%s hunters dragged off people of %s in chains.", KC.name(fid), KC.the(o)) })
         end
       end
       for a in pairs(KC.ROLE.anti_slavers) do
         if KC.S.F[a] and KC.S.F[a].alive and math.random() < 0.05 then
           f.wealth = f.wealth * 0.95; KC.S.F[a].strength = KC.S.F[a].strength + 2
           KC.S.stats.freed = (KC.S.stats.freed or 0) + 1
-          KC.emit({ type = "slaves_freed", a = a, b = fid, text = string.format("%s struck a slave column of %s and set the captives free.", KC.name(a), KC.name(fid)) })
+          KC.emit({ type = "slaves_freed", a = a, b = fid, text = string.format("%s struck a slave column of %s and set the captives free.", KC.name(a), KC.the(fid)) })
         end
       end
     end
@@ -409,7 +409,7 @@ function KC.flows_step()
         if fence then KC.S.F[fence].wealth = KC.S.F[fence].wealth + cut end
         KC.S.stats.thefts = (KC.S.stats.thefts or 0) + 1
         if take > 25 then
-          KC.emit({ type = "theft", a = fid, b = best, text = string.format("Thieves of %s emptied storehouses of %s%s.", KC.name(fid), KC.name(best),
+          KC.emit({ type = "theft", a = fid, b = best, text = string.format("Thieves of %s emptied storehouses of %s%s.", KC.the(fid), KC.the(best),
             fence and (" and sold the goods through " .. KC.name(fence)) or "") })
         end
       end
@@ -500,7 +500,7 @@ function KC.succession_step()
           local ok, n = KC.activate(pick, fid, SC.split_share or 0.3)
           if ok then
             KC.S.stats.splits = (KC.S.stats.splits or 0) + 1
-            KC.emit({ type = "faction_split", a = pick, b = fid, text = string.format("%s broke away from %s in the succession struggle%s.", KC.name(pick), KC.name(fid),
+            KC.emit({ type = "faction_split", a = pick, b = fid, text = string.format("%s broke away from %s in the succession struggle%s.", KC.name(pick), KC.the(fid),
               (n or 0) > 0 and string.format(", taking %d holdings", n) or "") })
           end
         end
@@ -521,7 +521,7 @@ function KC.shards_step()
           local ok = KC.activate(pick, fid, 0.15)
           if ok then
             KC.S.stats.warlords = (KC.S.stats.warlords or 0) + 1
-            KC.emit({ type = "warlord_rose", a = pick, b = fid, text = string.format("A warlord rose among the discontented of %s; %s gather under new banners.", KC.name(fid), KC.name(pick)) })
+            KC.emit({ type = "warlord_rose", a = pick, b = fid, text = string.format("A warlord rose among the discontented of %s; %s gather under new banners.", KC.the(fid), KC.name(pick)) })
           end
         end
       end
@@ -539,7 +539,7 @@ KC.REMNANTS = function(dead)   -- остатки разбитой армии: в
       KC.S.F[dead].alive = false
       if ok then
         KC.S.stats.warlords = (KC.S.stats.warlords or 0) + 1
-        KC.emit({ type = "warlord_rose", a = c, b = dead, text = string.format("Survivors of %s rallied under %s.", KC.name(dead), KC.name(c)) })
+        KC.emit({ type = "warlord_rose", a = c, b = dead, text = string.format("Survivors of %s rallied under %s.", KC.the(dead), KC.name(c)) })
       end
       return
     end
@@ -557,7 +557,7 @@ function KC.free_step()
       KC.S.free[t] = nil; KC.S.F[o].towns[t] = true
       KC.S.F[o].unrest = KC.S.F[o].unrest or {}; KC.S.F[o].unrest[t] = { level = 0.4 }
       KC.S.stats.rejoined = (KC.S.stats.rejoined or 0) + 1
-      KC.emit({ type = "town_rejoined", a = o, town_sid = t, town_name = KC.TOWN_NAME[t] or t, text = string.format("%s opened its gates to %s again.", KC.TOWN_NAME[t] or t, KC.name(o)) })
+      KC.emit({ type = "town_rejoined", a = o, town_sid = t, town_name = KC.TOWN_NAME[t] or t, text = string.format("%s opened its gates to %s again.", KC.TOWN_NAME[t] or t, KC.the(o)) })
     elseif math.random() < 0.02 then
       local I = KC.CFG.town_info[t]
       local best, bd

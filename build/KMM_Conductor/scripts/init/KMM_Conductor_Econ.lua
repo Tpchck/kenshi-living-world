@@ -58,7 +58,7 @@ function KC.stock_loop_impl()   -- раз в тик: дефицит еды/ме�
             f.gear_told = KC.DAY
             local cap = KC.capital(fid)
             KC.emit({ type = "gear_worn", a = fid, town_sid = cap, town_name = cap and KC.TOWN_NAME[cap] or nil,
-                   text = string.format("The patrols of %s go about in rusted gear; the armouries run dry.", KC.name(fid)) })
+                   text = string.format("The patrols of %s go about in rusted gear; the armouries run dry.", KC.the(fid)) })
           end
         elseif (f.gear_shift or 0) < 0 and gl > (G.gear_hi or 0.65) then f.gear_shift = 0 end
       end
@@ -474,7 +474,7 @@ function KC.RDS.famine_impl()
           KC.S.stats.famine_groups = (KC.S.stats.famine_groups or 0) + 1
           local nm_, dn = KC.TOWN_NAME[sid] or sid, KC.TOWN_NAME[dest] or dest
           KC.emit({ type = "famine_refugees", a = a, town_sid = sid, town_name = nm_, to = dest, to_name = dn, n = math.floor(n),
-                 text = string.format("Hunger empties the granaries of %s: %d people of %s set out for %s.", nm_, math.floor(n), KC.name(a), dn) })
+                 text = string.format("Hunger empties the granaries of %s: %d people of %s set out for %s.", nm_, math.floor(n), KC.the(a), dn) })
         end
       end
     end
@@ -566,7 +566,7 @@ function KC.raid_surplus_do(fid, o, c)
     O.strength = O.strength * (1 - U.raid_loss * 0.6); f.strength = f.strength * (1 - U.raid_loss * 0.4)
     KC.add_rel(fid, o, -10)
     KC.emit({ type = "raid_surplus", a = fid, b = o, town_sid = best, town_name = tn, cat = c, n = math.floor(take),
-           text = string.format("%s hit the %s caravans of %s near %s.", KC.name(fid), c, KC.name(o), tn) })
+           text = string.format("%s hit the %s caravans of %s near %s.", KC.name(fid), c, KC.the(o), tn) })
   else
     f.strength = f.strength * (1 - U.raid_loss); KC.add_rel(fid, o, -5)
     KC.emit({ type = "attack_repelled", a = fid, b = o, town_sid = best, town_name = tn,
@@ -585,7 +585,7 @@ function KC.trade_for_do(fid, o, c)
     KC.add_rel(fid, o, 3); KC.add_trust(fid, o, 2)
     KC.S.stats.trade_for = (KC.S.stats.trade_for or 0) + 1
     KC.emit({ type = "trade_for", a = fid, b = o, cat = c, n = math.floor(n),
-           text = string.format("%s bought %s from %s to ease their shortage.", KC.name(fid), c, KC.name(o)) })
+           text = string.format("%s bought %s from %s to ease their shortage.", KC.name(fid), c, KC.the(o)) })
   end
 end
 
@@ -612,7 +612,7 @@ function KC.illegal_for(fid, c)   -- копия правила модели STOC
   if c == "drugs" and KC.ROLE.drug_ban and KC.ROLE.drug_ban[fid] then return true end
   local key
   for _, e in ipairs((KC.P.contra or {}).legal or {}) do
-    if e[c] == false then key = key or (fid .. " " .. KC.name(fid)); if key:find(e.pat) then return true end end
+    if e[c] == false then key = key or (fid .. " " .. KC.cfg_name(fid)); if key:find(e.pat) then return true end end
   end
   return false
 end
@@ -697,7 +697,7 @@ function KC.waylay_finish(fid, o, tsid, why)   -- абстрактный исх�
     n = n + keepn
   end
   KC.emit({ type = "waylay", a = fid, b = o, town_sid = tsid, town_name = tn, cat = cat, n = n, why = why,
-         text = string.format("%s %s travellers of %s on the roads%s.", KC.name(fid), KC.verb(fid, "waylays", "waylay"), KC.name(o), tn and (" near " .. tn) or "") })
+         text = string.format("%s %s travellers of %s on the roads%s.", KC.name(fid), KC.verb(fid, "waylays", "waylay"), KC.the(o), tn and (" near " .. tn) or "") })
 end
 function KC.waylay_do(fid, o)
   local f, O, R, U = KC.S.F[fid], KC.S.F[o], KC.RB(), KC.P.utility
@@ -891,7 +891,7 @@ function KC.base_result(kind, fid, nat)   -- REV2: исход рейда на б
     B.def_bonus, B.def_bonus_day = math.min(R.base_def_cap or 40, (KC.base_def() or 30) - (B.defense or 30) + (R.base_def_gain or 6)), KC.DAY
     if pf and KC.S.F[pf] then KC.add_rel(fid, pf, -(R.base_repel_rel or 3)) end
     KC.S.stats.base_repelled = (KC.S.stats.base_repelled or 0) + 1
-    KC.emit({ type = "base_raid_repelled", a = fid, b = pf, native = nat, text = string.format("The raiders of %s were broken at the Nameless settlement.", KC.name(fid)) })
+    KC.emit({ type = "base_raid_repelled", a = fid, b = pf, native = nat, text = string.format("The raiders of %s were broken at the Nameless settlement.", KC.the(fid)) })
   elseif kind == "unattended" then
     local g = math.min(R.base_plunder_cap or 20, (B.value or 0) * (R.base_plunder or 0.1))
     f.wealth = f.wealth + g
@@ -926,7 +926,7 @@ local function l2()
   for _, k in ipairs({ "glut", "need", "price", "tgt", "hot", "selfd", "intr", "famine" }) do if type(l[k]) ~= "table" then l[k] = {} end end
   return l
 end
-local function l2_match(fid, pat) return pat ~= nil and fid ~= nil and (tostring(fid) .. " " .. KC.name(fid)):find(pat) ~= nil end
+local function l2_match(fid, pat) return pat ~= nil and fid ~= nil and (tostring(fid) .. " " .. KC.cfg_name(fid)):find(pat) ~= nil end
 local function l2_profile(fid)
   for _, pr in ipairs(L2P().profiles or {}) do if l2_match(fid, pr.pat) then return pr end end
   return nil
@@ -1343,7 +1343,7 @@ function KC.joint_finish(J, fid, o, success, town_sid, loot)
       KC.S.stats.joint = (KC.S.stats.joint or 0) + 1
       KC.emit({ type = "joint_raid", a = j.al, b = o, lead = fid, town_sid = town_sid, town_name = town_sid and (KC.TOWN_NAME[town_sid] or town_sid) or nil,
              success = success and true or false,
-             text = string.format("%s rode with %s against %s.", KC.name(j.al), KC.name(fid), KC.name(o)) })
+             text = string.format("%s rode with %s against %s.", KC.name(j.al), KC.the(fid), KC.the(o)) })
     end
   end)
 end
@@ -1410,7 +1410,7 @@ function KC.act(fid, a, o)
     if took then
       KMM_Conductor.capture_town(fid, o, town, {})
     else
-      KC.emit({ type = "attack_repelled", a = fid, b = o, town_sid = town, town_name = tname, text = string.format("%s assaulted %s and %s thrown back by %s.", KC.name(fid), tname, KC.verb(fid, "was", "were"), KC.name(o)) })
+      KC.emit({ type = "attack_repelled", a = fid, b = o, town_sid = town, town_name = tname, text = string.format("%s assaulted %s and %s thrown back by %s.", KC.name(fid), tname, KC.verb(fid, "was", "were"), KC.the(o)) })
     end
     KC.joint_finish(J, fid, o, took, town, 0)
   elseif a == "capture_free" then
@@ -1472,7 +1472,7 @@ function KC.act(fid, a, o)
       if not was and o and KC.S.F[o] and KC.DAY - (f.low_told or -1000) >= (KC.R2().low_tell_days or 120) then   -- в журнал не чаще раза в 120 дней на фракцию
         f.low_told = KC.DAY
         KC.S.stats.lie_low = (KC.S.stats.lie_low or 0) + 1
-        KC.emit({ type = "lie_low", a = fid, b = o, text = string.format("%s %s their heads down and avoid %s.", KC.name(fid), KC.verb(fid, "keeps", "keep"), KC.name(o)) })
+        KC.emit({ type = "lie_low", a = fid, b = o, text = string.format("%s %s their heads down and avoid %s.", KC.name(fid), KC.verb(fid, "keeps", "keep"), KC.the(o)) })
       end
     end)
   end

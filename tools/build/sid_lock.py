@@ -42,6 +42,16 @@ def accepted(mod, p):
     return e if hashlib.sha1(open(p, "rb").read()).hexdigest() == e.get("installed_sha1") else None
 
 
+def renames_only(mod):
+    """rules/sid_lock_accept.json entry with "renames_only": true: record names may change, the sid set and the types stay."""
+    import json
+    try:
+        e = json.load(open(ACCEPT, encoding="utf-8")).get("accept", {}).get(mod)
+    except (OSError, ValueError):
+        return None
+    return e if e and e.get("renames_only") else None
+
+
 def check(mod, m):
     """Errors for one built mod (ModFile in memory) against its installed copy; no installed copy -> no errors."""
     fname = mod + ".mod"
@@ -53,7 +63,17 @@ def check(mod, m):
         print(f"sid_lock: {mod} shift accepted against the installed copy ({acc.get('why', '?')})")
         return []
     old, new = created(kmod.read(p), fname), created(m, fname)
+    ro = renames_only(mod)
     errs = []
+    if ro:   # names may change; every installed sid stays with its type (new records at the end are not a shift, as without the mode)
+        for sid, (t, n) in sorted(old.items()):
+            if sid not in new:
+                errs.append(f"СЕЙВ: {sid} «{n}» ({t}) есть в установленном {fname}, а сборка его больше не создаёт")
+            elif new[sid][0] != t:
+                errs.append(f"СЕЙВ: {sid} был {t} «{n}», стал {new[sid][0]} «{new[sid][1]}» — тип записи сменился")
+        if not errs:
+            print(f"sid_lock: {mod} names changed only ({ro.get('why', '?')})")
+        return errs
     for sid, (t, n) in sorted(old.items()):
         if sid not in new:
             errs.append(f"СЕЙВ: {sid} «{n}» ({t}) есть в установленном {fname}, а сборка его больше не создаёт")

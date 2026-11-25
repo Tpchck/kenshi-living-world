@@ -561,7 +561,7 @@ local function found(C, e, day, tm, list)
       local bname = (C.name_known or C.name)(bf)   -- no faction name: the nest stays, the news is not told (T-011 A1)
       local txt = string.format("A band%s has taken the road between %s and %s.", bname and (" of " .. bname) or "", A.name or A.sid, B.name or B.sid)
       hist(e, day, "nest", txt)
-      if bname then C.emit({ type = "predator_nest", a = bf, b = owner, town_sid = near.sid, town_name = near.name, text = txt }) end
+      if bname then C.emit({ type = "predator_nest", a = bf, b = owner, town_sid = near.sid, town_name = near.name, text = txt }) else stat(e, "nest_untold") end
       return
     end
   end

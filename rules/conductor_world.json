@@ -93,7 +93,8 @@
     "122-HTT_Cloaks.mod": -5
    },
    "near": [],
-   "arch": "imperium"
+   "arch": "imperium",
+   "plural": true
   },
   "1034-TEXT TEXTURE.mod": {
    "name": "Astartes survivors",
@@ -191,7 +192,8 @@
     "122-HTT_Cloaks.mod": -5
    },
    "near": [],
-   "arch": "imperium"
+   "arch": "imperium",
+   "plural": true
   },
   "1070-TEXT TEXTURE.mod": {
    "name": "Man-eating shark",
@@ -271,7 +273,8 @@
      27710
     ]
    ],
-   "arch": "savage"
+   "arch": "savage",
+   "plural": false
   },
   "1083-gamedata.base": {
    "name": "The Holy Nation",
@@ -494,7 +497,8 @@
      35925
     ]
    ],
-   "arch": "religion"
+   "arch": "religion",
+   "plural": false
   },
   "1084-gamedata.base": {
    "name": "Slave Traders",
@@ -627,7 +631,8 @@
      39512
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "1085-gamedata.base": {
    "name": "Sand ninjas",
@@ -787,7 +792,8 @@
      47835
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "1088-gamedata.base": {
    "name": "Traders Guild",
@@ -956,7 +962,8 @@
      40632
     ]
    ],
-   "arch": "trader"
+   "arch": "trader",
+   "plural": false
   },
   "11-The Leviathan Ronin.mod": {
    "name": "Levi Ronin",
@@ -1092,7 +1099,8 @@
      46940
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": false
   },
   "11624-Dialogue (10).mod": {
    "name": "Shek Kingdom",
@@ -1252,7 +1260,8 @@
      41651
     ]
    ],
-   "arch": "state"
+   "arch": "state",
+   "plural": false
   },
   "12-The Leviathan Ronin.mod": {
    "name": "Cult of Fluorite",
@@ -1390,7 +1399,8 @@
      44371
     ]
    ],
-   "arch": "religion"
+   "arch": "religion",
+   "plural": false
   },
   "1214-gamedata.base": {
    "name": "Mercenary Guild",
@@ -1490,7 +1500,8 @@
     "227-TEXT TEXTURE.mod": -5
    },
    "near": [],
-   "arch": "state"
+   "arch": "state",
+   "plural": false
   },
   "1233-gamedata.base": {
    "name": "Tech Hunters",
@@ -1667,7 +1678,8 @@
      37939
     ]
    ],
-   "arch": "state"
+   "arch": "state",
+   "plural": true
   },
   "1305-gamedata.base": {
    "name": "Starving Bandits",
@@ -1786,7 +1798,8 @@
     "57737-rebirth.mod": -27
    },
    "near": [],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "143-TEXT TEXTURE.mod": {
    "name": "Lost Chaos Space Marines",
@@ -1977,7 +1990,8 @@
      34817
     ]
    ],
-   "arch": "chaos"
+   "arch": "chaos",
+   "plural": true
   },
   "14491-rebirth.mod": {
    "name": "Shinobi Thieves",
@@ -2050,7 +2064,8 @@
     "5007474-Lovely Gutter.mod": -50
    },
    "near": [],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "14508-gamedata.base": {
    "name": "Bounty Hunters",
@@ -2136,7 +2151,8 @@
     "227-TEXT TEXTURE.mod": -11
    },
    "near": [],
-   "arch": "state"
+   "arch": "state",
+   "plural": true
   },
   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod": {
    "name": "Adventurers Guild",
@@ -2264,7 +2280,8 @@
      31506
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": false
   },
   "1532969-Guild of Surgeons.mod": {
    "name": "Guild of Surgeons",
@@ -2427,7 +2444,8 @@
      32510
     ]
    ],
-   "arch": "trader"
+   "arch": "trader",
+   "plural": true
   },
   "1535736-Bounties Galore.mod": {
    "name": "Sysus Bandits",
@@ -2588,7 +2606,8 @@
      65508
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "1536037-Bounties Galore.mod": {
    "name": "Floodlands Skeletons",
@@ -2723,7 +2742,8 @@
      36830
     ]
    ],
-   "arch": "robot"
+   "arch": "robot",
+   "plural": true
   },
   "1536411-Bounties Galore.mod": {
    "name": "Cult of Goblin",
@@ -2885,7 +2905,8 @@
      70692
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": false
   },
   "1536625-Bounties Galore.mod": {
    "name": "Drug Peddlers",
@@ -3035,7 +3056,8 @@
      47444
     ]
    ],
-   "arch": "trader"
+   "arch": "trader",
+   "plural": true
   },
   "16855-gamedata.base": {
    "name": "Cannibal Hunters",
@@ -3169,7 +3191,8 @@
      70479
     ]
    ],
-   "arch": "state"
+   "arch": "state",
+   "plural": true
   },
   "16860-gamedata.base": {
    "name": "Bloodraiders",
@@ -3295,7 +3318,8 @@
     "5007474-Lovely Gutter.mod": -50
    },
    "near": [],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "18-Towns Expansion.mod": {
    "name": "The Syndicate",
@@ -3454,7 +3478,8 @@
      26059
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": false
   },
   "18000-gamedata.base": {
    "name": "Western Hive",
@@ -3593,7 +3618,8 @@
      32533
     ]
    ],
-   "arch": "state"
+   "arch": "state",
+   "plural": false
   },
   "18007-rebirth.mod": {
    "name": "Black Dragon Ninjas",
@@ -3760,7 +3786,8 @@
      33326
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "18011-rebirth.mod": {
    "name": "White Eyebrow Clan",
@@ -3929,7 +3956,8 @@
      28584
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": false
   },
   "18891-rebirth.mod": {
    "name": "Mongrel",
@@ -4064,7 +4092,8 @@
      30518
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": false
   },
   "1892-TEXT TEXTURE.mod": {
    "name": "World Devourer War Gang",
@@ -4255,7 +4284,8 @@
      46571
     ]
    ],
-   "arch": "chaos"
+   "arch": "chaos",
+   "plural": false
   },
   "1996-TEXT TEXTURE.mod": {
    "name": "Researchers",
@@ -4373,7 +4403,8 @@
      40617
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": true
   },
   "200-gamedata.base": {
    "name": "Dust Bandits",
@@ -4545,7 +4576,8 @@
      29478
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "204-gamedata.base": {
    "name": "Nameless",
@@ -4626,7 +4658,8 @@
     "122-HTT_Cloaks.mod": 15
    },
    "near": [],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": false
   },
   "225-KillerRobot.mod": {
    "name": "Rogue Constructs",
@@ -4760,7 +4793,8 @@
      79247
     ]
    ],
-   "arch": "robot"
+   "arch": "robot",
+   "plural": true
   },
   "25-BlackPowder.mod": {
    "name": "Gunsmiths",
@@ -4904,7 +4938,8 @@
      40636
     ]
    ],
-   "arch": "trader"
+   "arch": "trader",
+   "plural": true
   },
   "2757668-GreatDirewolf.mod": {
    "name": "White Wolves",
@@ -5020,7 +5055,8 @@
      31770
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": true
   },
   "2757843-GreatDirewolf.mod": {
    "name": "The Wolven Order",
@@ -5097,7 +5133,8 @@
     "122-HTT_Cloaks.mod": 4
    },
    "near": [],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": false
   },
   "3152-TEXT TEXTURE.mod": {
    "name": "Midnight Lord",
@@ -5288,7 +5325,8 @@
      61775
     ]
    ],
-   "arch": "chaos"
+   "arch": "chaos",
+   "plural": false
   },
   "3603-TEXT TEXTURE.mod": {
    "name": "Hatred of intelligence",
@@ -5481,7 +5519,8 @@
      73867
     ]
    ],
-   "arch": "chaos"
+   "arch": "chaos",
+   "plural": false
   },
   "39-Sacred Trash.mod": {
    "name": "Blood Wolves",
@@ -5601,7 +5640,8 @@
     "5007474-Lovely Gutter.mod": -50
    },
    "near": [],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "40551-rebirth.mod": {
    "name": "Trade Ninjas",
@@ -5747,7 +5787,8 @@
      32510
     ]
    ],
-   "arch": "trader"
+   "arch": "trader",
+   "plural": true
   },
   "41162-Dialogue.mod": {
    "name": "Swampers",
@@ -5887,7 +5928,8 @@
      25052
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": true
   },
   "42022-rebirth.mod": {
    "name": "Holy Nation Outlaws",
@@ -6037,7 +6079,8 @@
      26427
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": true
   },
   "42088-rebirth.mod": {
    "name": "Skeletons",
@@ -6188,7 +6231,8 @@
      36710
     ]
    ],
-   "arch": "robot"
+   "arch": "robot",
+   "plural": true
   },
   "42097-rebirth.mod": {
    "name": "Nomads",
@@ -6333,7 +6377,8 @@
      34290
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": true
   },
   "42257-rebirth.mod": {
    "name": "Berserkers",
@@ -6527,7 +6572,8 @@
      38732
     ]
    ],
-   "arch": "savage"
+   "arch": "savage",
+   "plural": true
   },
   "42264-gamedata.base": {
    "name": "United Heroes League",
@@ -6658,7 +6704,8 @@
      84704
     ]
    ],
-   "arch": "state"
+   "arch": "state",
+   "plural": false
   },
   "48743-Dialogue.mod": {
    "name": "Blackshifters",
@@ -6779,7 +6826,8 @@
      37105
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": true
   },
   "48753-Dialogue.mod": {
    "name": "Stone Rats",
@@ -6901,7 +6949,8 @@
      22848
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": true
   },
   "48791-Dialogue.mod": {
    "name": "Grayflayers",
@@ -7023,7 +7072,8 @@
      36321
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": true
   },
   "48814-Dialogue.mod": {
    "name": "Hounds",
@@ -7146,7 +7196,8 @@
      30042
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": true
   },
   "49377-rebirth.mod": {
    "name": "Flotsam Ninjas",
@@ -7282,7 +7333,8 @@
      43167
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": true
   },
   "5-KMM_Relics.mod": {
    "name": "Ultramarines (Adeptus Astartes)",
@@ -7429,7 +7481,8 @@
      "13-BBgoatsBeastforge_worldadditions.mod",
      54359
     ]
-   ]
+   ],
+   "plural": false
   },
   "5003620-Bandit Variety.mod": {
    "name": "Dust Raiders",
@@ -7549,7 +7602,8 @@
     "57737-rebirth.mod": -20
    },
    "near": [],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "5003624-Bandit Variety.mod": {
    "name": "Dust Reapers",
@@ -7669,7 +7723,8 @@
     "57737-rebirth.mod": -15
    },
    "near": [],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "5003626-Bandit Variety.mod": {
    "name": "Dust Lords",
@@ -7789,7 +7844,8 @@
     "57737-rebirth.mod": -27
    },
    "near": [],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "5003905-Bandit Variety.mod": {
    "name": "Band of Blades",
@@ -7869,7 +7925,8 @@
     "122-HTT_Cloaks.mod": 7
    },
    "near": [],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": true
   },
   "5007286-Dark Hive.mod": {
    "name": "Dark Hive",
@@ -7993,7 +8050,8 @@
      77998
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": false
   },
   "5007294-Skull Collectors.mod": {
    "name": "Skull Collectors",
@@ -8185,7 +8243,8 @@
      50342
     ]
    ],
-   "arch": "savage"
+   "arch": "savage",
+   "plural": true
   },
   "5007298-Town of Shem.mod": {
    "name": "Shem Residents",
@@ -8317,7 +8376,8 @@
      41296
     ]
    ],
-   "arch": "state"
+   "arch": "state",
+   "plural": true
   },
   "5007306-Oni.mod": {
    "name": "Oni",
@@ -8481,7 +8541,8 @@
      38186
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": false
   },
   "5007308-Kit's Weapon Pack.mod": {
    "name": "Lone Berserker",
@@ -8671,7 +8732,8 @@
      35092
     ]
    ],
-   "arch": "savage"
+   "arch": "savage",
+   "plural": false
   },
   "5007316-Rusty Raiders FACTION.mod": {
    "name": "Rusty Raiders",
@@ -8833,7 +8895,8 @@
      39547
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "5007351-The Eternal Laboratory.mod": {
    "name": "Cyborgs",
@@ -8973,7 +9036,8 @@
      26877
     ]
    ],
-   "arch": "robot"
+   "arch": "robot",
+   "plural": true
   },
   "5007395-The Shoddy Firearm Mod.mod": {
    "name": "Gunsmiths",
@@ -9119,7 +9183,8 @@
      68287
     ]
    ],
-   "arch": "trader"
+   "arch": "trader",
+   "plural": true
   },
   "5007715-ChildrenOfKenshi.mod": {
    "name": "The Hollow Feast",
@@ -9309,7 +9374,8 @@
      38307
     ]
    ],
-   "arch": "savage"
+   "arch": "savage",
+   "plural": false
   },
   "5007931-Oni.mod": {
    "name": "Lost Oni",
@@ -9469,7 +9535,8 @@
      38109
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": false
   },
   "5008121-Soulbody.mod": {
    "name": "Crystal Relics",
@@ -9553,7 +9620,8 @@
      38687
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": true
   },
   "5008243-Sailback.mod": {
    "name": "Skeleton Sultans",
@@ -9700,7 +9768,8 @@
      38684
     ]
    ],
-   "arch": "robot"
+   "arch": "robot",
+   "plural": true
   },
   "5008295-Sailback.mod": {
    "name": "Sailback Poachers",
@@ -9817,7 +9886,8 @@
     "57737-rebirth.mod": -20
    },
    "near": [],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "50358-rebirth.mod": {
    "name": "Machinists",
@@ -9957,7 +10027,8 @@
      42503
     ]
    ],
-   "arch": "robot"
+   "arch": "robot",
+   "plural": true
   },
   "513-gamedata.base": {
    "name": "Deadcat",
@@ -10091,7 +10162,8 @@
      36785
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": false
   },
   "5131014-Dark Hive.mod": {
    "name": "Dark Reavers",
@@ -10259,7 +10331,8 @@
      37614
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "5131935-Dark Hive.mod": {
    "name": "Steel Raiders",
@@ -10421,7 +10494,8 @@
      52251
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "5132108-Dark Hive.mod": {
    "name": "Empire Criminals",
@@ -10582,7 +10656,8 @@
      52723
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "51357-rebirth.mod": {
    "name": "Kral's Chosen",
@@ -10771,7 +10846,8 @@
      48057
     ]
    ],
-   "arch": "savage"
+   "arch": "savage",
+   "plural": true
   },
   "51638-rebirth.mod": {
    "name": "Swamp Ninjas",
@@ -10933,7 +11009,8 @@
      26212
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "51646-Dialogue.mod": {
    "name": "Empire Peasants",
@@ -11074,7 +11151,8 @@
      78534
     ]
    ],
-   "arch": "state"
+   "arch": "state",
+   "plural": true
   },
   "51652-rebirth.mod": {
    "name": "Red Sabres",
@@ -11236,7 +11314,8 @@
      24820
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "51707-rebirth.mod": {
    "name": "Drifters",
@@ -11369,7 +11448,8 @@
      34433
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": true
   },
   "54297-rebirth.mod": {
    "name": "Rebel Farmers",
@@ -11523,7 +11603,8 @@
      87536
     ]
    ],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": true
   },
   "5442-gamedata.base": {
    "name": "Outlaw",
@@ -11686,7 +11767,8 @@
      33452
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": false
   },
   "54587-rebirth.mod": {
    "name": "Manhunters",
@@ -11815,7 +11897,8 @@
      40552
     ]
    ],
-   "arch": "state"
+   "arch": "state",
+   "plural": true
   },
   "56595-Dialogue.mod": {
    "name": "Band of Bones",
@@ -12012,7 +12095,8 @@
      29478
     ]
    ],
-   "arch": "savage"
+   "arch": "savage",
+   "plural": false
   },
   "56644-Dialogue.mod": {
    "name": "Black Dog",
@@ -12171,7 +12255,8 @@
      39478
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": false
   },
   "56777-Dialogue.mod": {
    "name": "Southern Hive",
@@ -12317,7 +12402,8 @@
      48993
     ]
    ],
-   "arch": "state"
+   "arch": "state",
+   "plural": false
   },
   "58229-Dialogue.mod": {
    "name": "Anti-Slavers",
@@ -12471,7 +12557,8 @@
      44184
     ]
    ],
-   "arch": "state"
+   "arch": "state",
+   "plural": true
   },
   "6-KMM_Relics.mod": {
    "name": "Space Wolves (Adeptus Astartes)",
@@ -12619,7 +12706,8 @@
      "58229-Dialogue.mod",
      68076
     ]
-   ]
+   ],
+   "plural": false
   },
   "61-40K Necrons.mod": {
    "name": "Space Necromancer - Sora Dynasty",
@@ -12809,7 +12897,8 @@
      47705
     ]
    ],
-   "arch": "robot"
+   "arch": "robot",
+   "plural": false
   },
   "62792-rebirth.mod": {
    "name": "Skeleton Bandits",
@@ -12969,7 +13058,8 @@
      49481
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "62805-rebirth.mod": {
    "name": "Reavers",
@@ -13159,7 +13249,8 @@
      46705
     ]
    ],
-   "arch": "savage"
+   "arch": "savage",
+   "plural": true
   },
   "62806-rebirth.mod": {
    "name": "Crab Raiders",
@@ -13356,7 +13447,8 @@
      74190
     ]
    ],
-   "arch": "savage"
+   "arch": "savage",
+   "plural": true
   },
   "63028-Dialogue.mod": {
    "name": "Skin Bandits",
@@ -13551,7 +13643,8 @@
      42715
     ]
    ],
-   "arch": "savage"
+   "arch": "savage",
+   "plural": true
   },
   "66292-rebirth.mod": {
    "name": "Black Desert Ninjas",
@@ -13714,7 +13807,8 @@
      31450
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "7-KMM_Relics.mod": {
    "name": "Dark Angels (Adeptus Astartes)",
@@ -13862,7 +13956,8 @@
      "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
      39709
     ]
-   ]
+   ],
+   "plural": false
   },
   "76-Leviathan Ronin (Reloaded).mod": {
    "name": "Final Enforcers",
@@ -14001,7 +14096,8 @@
      60891
     ]
    ],
-   "arch": "state"
+   "arch": "state",
+   "plural": true
   },
   "8-KMM_Relics.mod": {
    "name": "Black Templars (Adeptus Astartes)",
@@ -14148,7 +14244,8 @@
      "1088-gamedata.base",
      34567
     ]
-   ]
+   ],
+   "plural": false
   },
   "840011-OrcRaceReview.mod": {
    "name": "Greenskins",
@@ -14340,7 +14437,8 @@
      33082
     ]
    ],
-   "arch": "xeno"
+   "arch": "xeno",
+   "plural": true
   },
   "95512-rebirth.mod": {
    "name": "Scavengers",
@@ -14500,7 +14598,8 @@
      35830
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "96175-rebirth.mod": {
    "name": "Grass Pirates",
@@ -14620,7 +14719,8 @@
     "5007474-Lovely Gutter.mod": -50
    },
    "near": [],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "96261-rebirth.mod": {
    "name": "The Gorrillo Bandits",
@@ -14780,7 +14880,8 @@
      52943
     ]
    ],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "97072-Dialogue.mod": {
    "name": "Preacher Cult",
@@ -14912,7 +15013,8 @@
      47202
     ]
    ],
-   "arch": "religion"
+   "arch": "religion",
+   "plural": false
   },
   "defaultEmpireFactionSID": {
    "name": "United Cities",
@@ -15115,7 +15217,8 @@
      34112
     ]
    ],
-   "arch": "state"
+   "arch": "state",
+   "plural": true
   },
   "1534558-rebirth.mod": {
    "name": "Bar Thugs",
@@ -15208,7 +15311,8 @@
      "50358-rebirth.mod",
      66591
     ]
-   ]
+   ],
+   "plural": true
   },
   "5000113-Bandit Variety.mod": {
    "name": "Blood Butcher Tribe",
@@ -15400,7 +15504,8 @@
      "13-BBgoatsBeastforge_worldadditions.mod",
      37123
     ]
-   ]
+   ],
+   "plural": false
   },
   "518-gamedata.base": {
    "name": "Cannibals",
@@ -15592,7 +15697,8 @@
      "41162-Dialogue.mod",
      24820
     ]
-   ]
+   ],
+   "plural": true
   },
   "5008721-Kaizo.mod": {
    "name": "Catun",
@@ -15712,7 +15818,8 @@
      "5007715-ChildrenOfKenshi.mod",
      27985
     ]
-   ]
+   ],
+   "plural": false
   },
   "5000114-Bandit Variety.mod": {
    "name": "Charred Skull Tribe",
@@ -15904,7 +16011,8 @@
      "1535182-PAK_Unit.mod",
      41074
     ]
-   ]
+   ],
+   "plural": false
   },
   "5008123-Kaizo.mod": {
    "name": "Clownsteaders",
@@ -16027,7 +16135,8 @@
      "518-gamedata.base",
      30288
     ]
-   ]
+   ],
+   "plural": true
   },
   "1000008-ChaosDaemonsStandalone.mod": {
    "name": "Daemons",
@@ -16216,7 +16325,8 @@
      "48791-Dialogue.mod",
      29922
     ]
-   ]
+   ],
+   "plural": true
   },
   "463-TEXT TEXTURE.mod": {
    "name": "Death Watch",
@@ -16355,7 +16465,8 @@
      "62805-rebirth.mod",
      56838
     ]
-   ]
+   ],
+   "plural": false
   },
   "1535099-Desert divers.mod": {
    "name": "Desert Divers",
@@ -16476,7 +16587,8 @@
      "1088-gamedata.base",
      43258
     ]
-   ]
+   ],
+   "plural": true
   },
   "96359-rebirth.mod": {
    "name": "Fishmen",
@@ -16668,7 +16780,8 @@
      "40551-rebirth.mod",
      35199
     ]
-   ]
+   ],
+   "plural": true
   },
   "18893-rebirth.mod": {
    "name": "Fogmen",
@@ -16860,7 +16973,8 @@
      "42264-gamedata.base",
      79537
     ]
-   ]
+   ],
+   "plural": true
   },
   "5000115-Bandit Variety.mod": {
    "name": "Gnawed Bone Tribe",
@@ -17052,7 +17166,8 @@
      "51638-rebirth.mod",
      72918
     ]
-   ]
+   ],
+   "plural": false
   },
   "759-TEXT TEXTURE.mod": {
    "name": "Grey Knight",
@@ -17191,7 +17306,8 @@
      "48753-Dialogue.mod",
      30216
     ]
-   ]
+   ],
+   "plural": false
   },
   "5007474-Lovely Gutter.mod": {
    "name": "Gutters",
@@ -17383,7 +17499,8 @@
      "58229-Dialogue.mod",
      59789
     ]
-   ]
+   ],
+   "plural": true
   },
   "315-social lives (UC).mod": {
    "name": "Imperial Bank",
@@ -17527,7 +17644,8 @@
      "166-Thrasher Sultan Seller.mod",
      38652
     ]
-   ]
+   ],
+   "plural": false
   },
   "95-TEXT TEXTURE.mod": {
    "name": "Lost Warrior",
@@ -17664,7 +17782,8 @@
      "56777-Dialogue.mod",
      45108
     ]
-   ]
+   ],
+   "plural": false
   },
   "220-Travelling Civilians.mod": {
    "name": "Missionaries",
@@ -17795,7 +17914,8 @@
      "50358-rebirth.mod",
      48059
     ]
-   ]
+   ],
+   "plural": true
   },
   "1535182-PAK_Unit.mod": {
    "name": "Nomadic Skeletons",
@@ -17938,7 +18058,8 @@
      "50358-rebirth.mod",
      34817
     ]
-   ]
+   ],
+   "plural": true
   },
   "42085-rebirth.mod": {
    "name": "Old Machines",
@@ -18080,7 +18201,8 @@
      "96156-rebirth.mod",
      89526
     ]
-   ]
+   ],
+   "plural": true
   },
   "13-BBgoatsBeastforge_worldadditions.mod": {
    "name": "Poachers",
@@ -18198,7 +18320,8 @@
      "96261-rebirth.mod",
      44273
     ]
-   ]
+   ],
+   "plural": true
   },
   "2607-gamedata.base": {
    "name": "Police",
@@ -18329,7 +18452,8 @@
      "5007316-Rusty Raiders FACTION.mod",
      38064
     ]
-   ]
+   ],
+   "plural": false
   },
   "49356-rebirth.mod": {
    "name": "Second Empire",
@@ -18468,7 +18592,8 @@
      "5008121-Soulbody.mod",
      34365
     ]
-   ]
+   ],
+   "plural": false
   },
   "1533874-rebirth.mod": {
    "name": "Second Empire Exile",
@@ -18598,7 +18723,8 @@
      "5008121-Soulbody.mod",
      31763
     ]
-   ]
+   ],
+   "plural": false
   },
   "57737-rebirth.mod": {
    "name": "Skeleton Legion",
@@ -18737,7 +18863,8 @@
      "41162-Dialogue.mod",
      56357
     ]
-   ]
+   ],
+   "plural": false
   },
   "166-Thrasher Sultan Seller.mod": {
    "name": "Sultans Wares",
@@ -18886,7 +19013,8 @@
      "315-social lives (UC).mod",
      38652
     ]
-   ]
+   ],
+   "plural": true
   },
   "227-TEXT TEXTURE.mod": {
    "name": "The Lost Black Sanctuary",
@@ -19072,7 +19200,8 @@
      "18011-rebirth.mod",
      23171
     ]
-   ]
+   ],
+   "plural": false
   },
   "96156-rebirth.mod": {
    "name": "Vagrants",
@@ -19194,7 +19323,8 @@
      "41162-Dialogue.mod",
      26904
     ]
-   ]
+   ],
+   "plural": true
   },
   "122-HTT_Cloaks.mod": {
    "name": "Wandering Cloak Shop",
@@ -19373,7 +19503,8 @@
      "51707-rebirth.mod",
      35396
     ]
-   ]
+   ],
+   "plural": false
   },
   "1532900-__world reactions NE.mod": {
    "name": "Rebel Swordsmen",
@@ -19457,7 +19588,8 @@
    },
    "sleeper": true,
    "near": [],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": false
   },
   "1532482-__May 18 2.mod": {
    "name": "Yabuta Outlaws",
@@ -19577,7 +19709,8 @@
    },
    "sleeper": true,
    "near": [],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "55101-rebirth.mod": {
    "name": "Slave Hunters",
@@ -19624,7 +19757,8 @@
    },
    "sleeper": true,
    "near": [],
-   "arch": "bandit"
+   "arch": "bandit",
+   "plural": true
   },
   "1229-gamedata.base": {
    "name": "Free Traders",
@@ -19725,7 +19859,8 @@
    },
    "sleeper": true,
    "near": [],
-   "arch": "trader"
+   "arch": "trader",
+   "plural": true
   },
   "5004537-Bandit Variety.mod": {
    "name": "Iron Company",
@@ -19808,7 +19943,8 @@
    },
    "sleeper": true,
    "near": [],
-   "arch": "state"
+   "arch": "state",
+   "plural": false
   },
   "1535289-Guild of Surgeons.mod": {
    "name": "Red Hive",
@@ -19891,7 +20027,8 @@
    },
    "sleeper": true,
    "near": [],
-   "arch": "state"
+   "arch": "state",
+   "plural": false
   },
   "48760-Dialogue.mod": {
    "name": "Twinblades",
@@ -19967,7 +20104,8 @@
    },
    "sleeper": true,
    "near": [],
-   "arch": "settler"
+   "arch": "settler",
+   "plural": true
   }
  },
  "towns": [

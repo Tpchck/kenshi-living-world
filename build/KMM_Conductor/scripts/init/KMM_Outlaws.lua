@@ -229,6 +229,11 @@ function M.list(O)
   return out
 end
 function M.gname(D, fid) return (D.gangs and D.gangs[fid]) or "a gang" end
+function M.gthe(D, fid)   -- "the Dust Reavers"; a name that starts with "The" is not doubled; no name: "a gang"
+  local n = M.gname(D, fid)
+  if n == "a gang" then return n end
+  return "the " .. (n:gsub("^[Tt]he ", ""))
+end
 function M.law(fid)   -- правоохранители хозяина города: FACTION «legal system» (Faction.myLawEnforcementFaction через KMM_Traces)
   local T = rawget(_G, "KMM_Traces")
   local ok, b = pcall(function() return T.bounty() end)
@@ -291,9 +296,9 @@ function M.born(C, O, D, day, rg, gang, heir_of)
   O.L["o" .. o.i] = o
   local txt
   if heir_of then
-    txt = string.format("%s, lieutenant of the late %s, now leads the %s in %s. A bounty of %d cats is posted.", o.n, heir_of, M.gname(D, gang), rg, o.b)
+    txt = string.format("%s, lieutenant of the late %s, now leads %s in %s. A bounty of %d cats is posted.", o.n, heir_of, M.gthe(D, gang), rg, o.b)
   else
-    txt = string.format("A new name on the wanted posters of %s: %s of the %s, %d cats.", rg, o.n, M.gname(D, gang), o.b)
+    txt = string.format("A new name on the wanted posters of %s: %s of %s, %d cats.", rg, o.n, M.gthe(D, gang), o.b)
   end
   M.emit(C, D, o, "outlaw_new", txt)
   M.stats.born = M.stats.born + 1
@@ -326,7 +331,7 @@ function M.tier_check(C, D, o, cfg)
   for i, th in ipairs(cfg.tier_b) do if o.b >= th then nt = i end end
   if nt > o.t then
     o.t = nt
-    M.emit(C, D, o, "outlaw_rise", string.format("%s has grown bold: the %s now run with a bigger, better-armed crew. Bounty %d cats.", o.n, M.gname(D, o.g), o.b))
+    M.emit(C, D, o, "outlaw_rise", string.format("%s has grown bold: %s now run with a bigger, better-armed crew. Bounty %d cats.", o.n, M.gthe(D, o.g), o.b))
     M.stats.rise = M.stats.rise + 1
   end
 end
@@ -388,7 +393,7 @@ function M.act(C, O, D, cfg, o, day)
       local moved = nr ~= o.r
       o.r, o.x, o.z, o.s = nr, nx, nz, ns
       if moved and math.random() < 0.5 then
-        M.emit(C, D, o, "outlaw_move", string.format("%s and the %s were seen moving into %s.", o.n, M.gname(D, o.g), nr))
+        M.emit(C, D, o, "outlaw_move", string.format("%s and %s were seen moving into %s.", o.n, M.gthe(D, o.g), nr))
       end
     end
     M.stats.roam = M.stats.roam + 1
@@ -411,7 +416,7 @@ function M.act(C, O, D, cfg, o, day)
       o.s, o.x, o.z = t.sid, t.x + math.random(-2500, 2500), t.z + math.random(-2500, 2500)
       O.heat[t.sid] = (O.heat[t.sid] or 0) + (o.ek == "racket" and 0.5 or 1)   -- «Хозяин» города: дань привычная, терпят дольше
       if O.heat[t.sid] >= cfg.manhunt_heat and not O.hunt[t.sid] then M.manhunt(C, O, D, cfg, t, o, day) end
-      if newtown or o.t >= 2 or math.random() < 0.25 then M.emit(C, D, o, "outlaw_racket", string.format("%s of the %s is shaking down traders in %s. Bounty now %d cats.", o.n, M.gname(D, o.g), t.name, o.b),
+      if newtown or o.t >= 2 or math.random() < 0.25 then M.emit(C, D, o, "outlaw_racket", string.format("%s of %s is shaking down traders in %s. Bounty now %d cats.", o.n, M.gthe(D, o.g), t.name, o.b),
              { town_sid = t.sid, town_name = t.name, b = t.fid }) end
       M.stats.racket = M.stats.racket + 1
     end
@@ -434,7 +439,7 @@ function M.act(C, O, D, cfg, o, day)
       local old = o.g
       o.g = M.pick(cand)
       o.cr.join = (o.cr.join or 0) + 1
-      M.emit(C, D, o, "outlaw_join", string.format("%s has left the %s and joined the %s.", o.n, M.gname(D, old), M.gname(D, o.g)))
+      M.emit(C, D, o, "outlaw_join", string.format("%s has left %s and joined %s.", o.n, M.gthe(D, old), M.gthe(D, o.g)))
       M.stats.join = M.stats.join + 1
     end
   else
@@ -451,8 +456,8 @@ function M.manhunt(C, O, D, cfg, t, o, day)   -- город устал плат�
   local lf = M.law(t.fid)
   O.hunt[t.sid] = { u = day + cfg.manhunt_days, r = o.r, lf = lf, x = t.x, z = t.z, tn = t.name, oi = o.i }
   O.heat[t.sid] = 0
-  M.emit(C, D, o, "outlaw_manhunt", string.format("%s has had enough of %s: patrols of the %s are out hunting the gang in %s.", t.name, o.n,
-         tostring(C.name and C.name(lf) or lf), o.r), { town_sid = t.sid, town_name = t.name, b = lf })
+  M.emit(C, D, o, "outlaw_manhunt", string.format("%s has had enough of %s: patrols of %s are out hunting the gang in %s.", t.name, o.n,
+         M.cap_fthe(C, lf), o.r), { town_sid = t.sid, town_name = t.name, b = lf })
   M.stats.manhunt = (M.stats.manhunt or 0) + 1
 end
 function M.hunted(O, rg)   -- облава идёт в регионе?
@@ -471,8 +476,8 @@ function M.hire(C, O, D, cfg, o, r, day)   -- матёрый преступни�
   local t = M.pick(cand)
   local ok, h = pcall(F.adopt, { n = o.n, f = t.fid, r = "mercenary", t = o.t, rep = -15, x = t.x, z = t.z, s = t.sid })
   if not (ok and h) then return false end
-  M.emit(C, D, o, "outlaw_hired", string.format("%s, wanted for %d cats, has signed on as a mercenary captain with the %s in %s.", o.n, o.b,
-         tostring(C.name and C.name(t.fid) or t.fid), t.name), { town_sid = t.sid, town_name = t.name, b = t.fid, status = "hired" })
+  M.emit(C, D, o, "outlaw_hired", string.format("%s, wanted for %d cats, has signed on as a mercenary captain with %s in %s.", o.n, o.b,
+         M.cap_fthe(C, t.fid), t.name), { town_sid = t.sid, town_name = t.name, b = t.fid, status = "hired" })
   M.remove(O, o)
   M.queue(O, cfg, day, o)
   M.stats.hired = (M.stats.hired or 0) + 1
@@ -487,7 +492,7 @@ function M.queue(O, cfg, day, o)
                     h = heir and o.n or nil }
 end
 function M.die(C, O, D, cfg, o, day, how)
-  M.emit(C, D, o, "outlaw_dead", string.format("%s of the %s %s. The %d-cat bounty is closed.", o.n, M.gname(D, o.g), how, o.b), { status = "dead" })
+  M.emit(C, D, o, "outlaw_dead", string.format("%s of %s %s. The %d-cat bounty is closed.", o.n, M.gthe(D, o.g), how, o.b), { status = "dead" })
   if o.pg then local NM = rawget(_G, "KMM_Nemesis"); if NM and NM.on_dead then pcall(NM.on_dead, o, how) end end   -- NEMESIS: соперник погиб
   M.remove(O, o)
   M.queue(O, cfg, day, o)
@@ -706,8 +711,8 @@ function M.on_deed(ev)
   local vn = tostring(ev.b)
   pcall(function() local nm = C.name and C.name(ev.b); if nm then vn = nm end end)
   M.cur_day = day
-  M.emit(C, D, o, "outlaw_deed", string.format("Witnesses%s name %s: the %s %s. Bounty now %d cats.",
-         ev.town_name and (" near " .. ev.town_name) or "", o.n, M.gname(D, o.g), string.format(M.DEED_T[ev.kind], vn), o.b),
+  M.emit(C, D, o, "outlaw_deed", string.format("Witnesses%s name %s: %s %s. Bounty now %d cats.",
+         ev.town_name and (" near " .. ev.town_name) or "", o.n, M.gthe(D, o.g), string.format(M.DEED_T[ev.kind], vn), o.b),
          { town_sid = ev.town_sid or o.s, town_name = ev.town_name, b = ev.b, deed = ev.kind })
   M.tier_check(C, D, o, cfg)
   M.earn(C, D, o)
@@ -1399,12 +1404,14 @@ function M.b1_tier(C, cfg, r, cur, pf)   -- порог награды игрок
   for i, v in ipairs(cfg.b1_tiers or {}) do if cur >= v then hit = i end end
   if hit <= (r.tr or 0) then return end
   r.tr = hit
-  local ln = r.lf
-  pcall(function() local x = C.name and C.name(r.lf); if x then ln = x end end)
+  local ln = "a band"
+  pcall(function() local x = C.the and C.the(r.lf) or ("the " .. C.name(r.lf)); if x then ln = x end end)
+  local hv = "have"
+  pcall(function() if C.verb then hv = C.verb(r.lf, "has", "have") end end)
   M.log(string.format("b1 tier %d: %s wanted by %s for %d", hit, tostring(r.nm), tostring(r.lf), cur))
   M.b1_stat("tier")
   pcall(C.emit, { type = "outlaw_pc_wanted", a = pf, b = r.lf, by_player = true, bounty = cur, tier = hit, crime = r.cw, who = r.nm,
-                  text = string.format("The %s have raised the price on %s: %d cats, dead or alive.", ln, tostring(r.nm), cur) })
+                  text = string.format("%s %s raised the price on %s: %d cats, dead or alive.", ln, hv, tostring(r.nm), cur) })
 end
 function M.b1_pend_step(C, O, D, cfg, day, pcs)
   local now = os.clock()
@@ -1547,7 +1554,7 @@ function M.b1_npc_day(C, O, D, cfg, o, day)
   if hit > (o.b1t or 0) then
     o.b1t = hit
     M.b1_stat("npc_tier")
-    M.emit(C, D, o, "outlaw_wanted_up", string.format("Nobody has caught %s of the %s, and the price keeps climbing: %d cats now.", o.n, M.gname(D, o.g), o.b),
+    M.emit(C, D, o, "outlaw_wanted_up", string.format("Nobody has caught %s of %s, and the price keeps climbing: %d cats now.", o.n, M.gthe(D, o.g), o.b),
            { status = "wanted" })
   end
   if o.b >= cfg.b1_hunt_at and not o.b1h and not M.hunted(O, o.r) then

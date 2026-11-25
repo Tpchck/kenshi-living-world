@@ -3,11 +3,11 @@
  "accept": {
   "KMM_Traces": {
    "installed_sha1": "12ee5e2e522a70f15d056446ca3257cd5a1a18d0",
-   "why": "T-006 catalog refresh 24.11: origin of 68 items and 8 items gone change the Traces faction set, 612 sequential sids shift (new game); T-011 step 1: record names fitted to lore (announce grammar, quotes in names, squad labels without the KMM prefix); sids are sequential and unchanged (new game)"
+   "why": "T-006 catalog refresh 24.11: origin of 68 items and 8 items gone change the Traces faction set, 612 sequential sids shift (new game)"
   },
   "KMM_Fix": {
-   "installed_sha1": "ca9f49807f5b709ef69109a7d64172211c9200bb",
-   "why": "T-011 step 1: record names fitted to lore (announce grammar, quotes in names, squad labels without the KMM prefix); sids are sequential and unchanged (new game)"
+   "renames_only": true,
+   "why": "T-011 step 1: record names fitted to lore (announce grammar, quotes in names, squad labels without the KMM prefix); the sid set and the types stay"
   }
  }
 }

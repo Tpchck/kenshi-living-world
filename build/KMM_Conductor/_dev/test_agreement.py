@@ -36,6 +36,17 @@ check(C.their("t_reavers") == "their" and C.their("t_hn") == "its" and C.their("
 check(C.name("t_none") == "a band" and C.name("t_raw") == "a band", "generic phrase, never a sid")
 check(C.name_known("t_raw") == nil and C.name_known("t_none") == nil, "no known name")
 check(C.the("t_hn") == "the Holy Nation" and C.the("t_the") == "the Hive" and C.the("t_none") == "a band", "article")
+F["t_fog"] = { name = "Fogmen", plural = true }
+F["t_bones"] = { name = "Band of Bones", plural = false }
+check(C.verb("t_fog", "has", "have") == "have", "flag plural: Fogmen have")
+check(C.verb("t_bones", "has", "have") == "has", "flag singular: Band of Bones has")
+check(C.cfg_name and C.cfg_name("t_hn") == "Holy Nation" and C.cfg_name("t_none") == "", "model name for identity matches")
+local pf = C.cfg().player_faction
+check(C.name_known(pf) == C.cfg().factions[pf].name, "player faction keeps the model name")
+local last
+C.subscribe = C.subscribe
+local ev = C.emit({ type = "t_agree2", a = "t_none", b = "t_hn", text = "x" })
+check(ev and ev.attacker == "" and ev.defender == "Holy Nation", "emit: no name -> empty, not a sid")
 local got
 local ok = pcall(C.emit, { type = "t_agree", a = "t_reavers", text = "a band went by" })
 check(ok, "emit works")

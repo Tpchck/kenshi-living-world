@@ -569,7 +569,7 @@ function N.count(S, k)
       X.title_rel[best] = true
       local pf = C.cfg().player_faction
       for fid in pairs(S.F or {}) do
-        local okn, nm = pcall(C.name, fid)
+        local okn, nm = pcall(function() return C.cfg().factions[fid].name end)   -- the model name, not the display name
         local dv = okn and N.TITLE_REL[best][nm]
         if dv and fid ~= pf then pcall(C.add_rel, fid, pf, dv) end
       end
@@ -1510,7 +1510,7 @@ function N.co_day(M, O, D, C, S, day)   -- компания-соперник: п
     local fid
     for _, want in ipairs(cfg.co_factions) do
       for f in pairs(S.F) do
-        local okn, nm = pcall(C.name, f)
+        local okn, nm = pcall(function() return C.cfg().factions[f].name end)
         if okn and nm == want and M.tier_sid(D, f, 1) and not fid then fid = f end
       end
     end

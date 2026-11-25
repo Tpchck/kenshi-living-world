@@ -259,14 +259,17 @@ local ENGINE_NAMES = {}
 function KC.sid_like(s) return type(s) == "string" and (s:find("%.mod$") ~= nil or s:find("%.base$") ~= nil or s:find("^%d+%-[%w_]+%.") ~= nil) end
 function KC.name_known(fid)
   if fid == nil then return nil end
+  local f = KC.CFG and KC.CFG.factions and KC.CFG.factions[fid]
+  if f and fid == KC.CFG.player_faction and type(f.name) == "string" and f.name ~= "" then return f.name end
   local hit = ENGINE_NAMES[fid]
   if hit then return hit end
   local ok, n = pcall(function() return getGameWorld().factionMgr:getFactionByStringID(fid):getName() end)
   if ok and type(n) == "string" and n ~= "" and not KC.sid_like(n) then ENGINE_NAMES[fid] = n; return n end
-  local f = KC.CFG and KC.CFG.factions and KC.CFG.factions[fid]
   if f and type(f.name) == "string" and f.name ~= "" and not KC.sid_like(f.name) then return f.name end
   return nil
 end
+-- the model (FCS snapshot) name for matching by name: never the display name, which follows the engine (T-011)
+function KC.cfg_name(fid) local f = KC.CFG and KC.CFG.factions and KC.CFG.factions[fid]; return (f and type(f.name) == "string") and f.name or "" end
 function KC.name(fid) return KC.name_known(fid) or KC.GENERIC_BAND end
 -- "the Holy Nation" / "the Hive" / "a band": the article for mid-sentence use; a name that already starts with "The" is not doubled.
 function KC.the(fid)
@@ -278,8 +281,15 @@ end
 -- plural of a faction name (United Cities, Reavers): for the verb. Names that end in "s" but not "ss" or "us" are plural.
 function KC.plural(n) return type(n) == "string" and n:find("[^s]s$") ~= nil and not n:find("us$") and not n:find("is$") end
 -- verb agreement with a faction name: KC.verb(fid, "has", "have"); KC.their(fid) = "its" / "their". An unnamed band is singular.
-function KC.verb(fid, sing, plur) return KC.plural(KC.name_known(fid)) and plur or sing end
-function KC.their(fid) return KC.plural(KC.name_known(fid)) and "their" or "its" end
+function KC.fplural(fid)
+  local f = KC.CFG and KC.CFG.factions and KC.CFG.factions[fid]
+  local n = KC.name_known(fid)
+  if not n then return false end   -- an unnamed band is singular
+  if f and type(f.plural) == "boolean" then return f.plural end
+  return KC.plural(n)
+end
+function KC.verb(fid, sing, plur) return KC.fplural(fid) and plur or sing end
+function KC.their(fid) return KC.fplural(fid) and "their" or "its" end
 function KC.rel(a, b) return (KC.S.rel[a] and KC.S.rel[a][b]) or 0 end
 function KC.set_rel(a, b, v)
   v = KC.clamp(math.floor(v + 0.5), -100, 100)
@@ -458,7 +468,7 @@ function KC.emit(ev)   -- ev.type обязателен; stock_*/town_* (KMM_Stoc
   if type(ev.text) == "string" then ev.text = ev.text:gsub("^%l", string.upper) end
   local nc = KC.P._ncur   -- родная кампания запущена для этой пары в этот день: событие помечено native (колонна Traces не нужна)
   if nc and nc.day == KC.DAY and ev.a == nc.a and ev.b == nc.b and ev.native == nil then ev.native = true end
-  ev.attacker, ev.defender = ev.a and KC.name(ev.a) or "", ev.b and KC.name(ev.b) or ""
+  ev.attacker, ev.defender = ev.a and KC.name_known(ev.a) or "", ev.b and KC.name_known(ev.b) or ""   -- "" = no name: consumers keep their own fallback
   if KC.EPHEMERAL[ev.type] then KC.bus(ev); KC.notify(ev); return ev end   -- частые события видимой цепочки: только шина и подписчики
   ev.id = KC.S.next_id; KC.S.next_id = KC.S.next_id + 1
   KC.S.events[#KC.S.events + 1] = ev
@@ -528,7 +538,7 @@ function KC.sign(ttype, a, b, why)
   KC.S.dirty_rel[a .. "|" .. b] = true   -- NATIVE_MAP п.5: флаги договора пишутся в RelationData
   KC.S.stats.signed = KC.S.stats.signed + 1
   KC.S.stats.signed_by[ttype .. ": " .. why] = (KC.S.stats.signed_by[ttype .. ": " .. why] or 0) + 1
-  KC.emit({ type = "treaty_signed", a = a, b = b, treaty = ttype, text = string.format("%s and %s sealed a %s pact (%s).", KC.name(a), KC.name(b), ttype, why) })
+  KC.emit({ type = "treaty_signed", a = a, b = b, treaty = ttype, text = string.format("%s and %s sealed a %s pact (%s).", KC.name(a), KC.the(b), ttype, why) })
   return t
 end
 function KC.break_treaty(t, why, betrayer)
@@ -542,7 +552,7 @@ function KC.break_treaty(t, why, betrayer)
     KC.S.stats.betrayals = KC.S.stats.betrayals + 1
     KC.emit({ type = "betrayal", a = betrayer, b = other, treaty = t.type, text = string.format("%s betrayed %s and broke their %s pact (%s).", KC.name(betrayer), KC.name(other), t.type, why) })
   else
-    KC.emit({ type = "treaty_broken", a = t.a, b = t.b, treaty = t.type, text = string.format("The %s pact between %s and %s has ended (%s).", t.type, KC.name(t.a), KC.name(t.b), why) })
+    KC.emit({ type = "treaty_broken", a = t.a, b = t.b, treaty = t.type, text = string.format("The %s pact between %s and %s has ended (%s).", t.type, KC.name(t.a), KC.the(t.b), why) })
   end
 end
 
@@ -561,13 +571,13 @@ function KC.obligations(victim, attacker)
         KC.add_trust(ally, victim, KC.P.treaties.trust_fulfilled)
         KC.add_rel(ally, attacker, -10)
         KC.S.stats.help = KC.S.stats.help + 1
-        KC.emit({ type = "ally_help", a = ally, b = victim, text = string.format("%s honoured %s pact and sent help to %s against %s.", KC.name(ally), KC.their(ally), KC.name(victim), KC.name(attacker)) })
+        KC.emit({ type = "ally_help", a = ally, b = victim, text = string.format("%s honoured %s pact and sent help to %s against %s.", KC.name(ally), KC.their(ally), KC.the(victim), KC.the(attacker)) })
         if KC.S.F[victim].player then KC.S.pending_dispatch = { ally = ally, enemy = attacker, why = "defend" } end
       else
         KC.S.stats.failed_help = KC.S.stats.failed_help + 1
         KC.S.F[victim].trust[ally] = KC.clamp(KC.trust(victim, ally) + KC.P.treaties.trust_unfulfilled, -100, 100)
         if KC.trust(victim, ally) < KC.P.treaties.min_trust and not (t.type == "vassal" and ally == t.b) then KC.break_treaty(t, "unfulfilled obligation", ally)   -- VASSALS: слабость вассала присягу не рвёт
-        else KC.emit({ type = "ally_failed", a = ally, b = victim, text = string.format("%s did not come to the aid of %s.", KC.name(ally), KC.name(victim)) }) end
+        else KC.emit({ type = "ally_failed", a = ally, b = victim, text = string.format("%s did not come to the aid of %s.", KC.name(ally), KC.the(victim)) }) end
       end
     end
   end
@@ -629,7 +639,7 @@ KC.bus = function(ev)
       if KC.S.F[al].alive and KC.rel(al, X) <= -30 and KC.power(al) > 0.3 * KC.power(X) and not KC.S.pending_dispatch then
         KC.S.pending_dispatch = { ally = al, enemy = X, why = "join raid" }
         KC.S.stats.joined = (KC.S.stats.joined or 0) + 1
-        KC.emit({ type = "ally_joins", a = al, b = X, text = string.format("%s sent fighters to join the Nameless against %s.", KC.name(al), KC.name(X)) })
+        KC.emit({ type = "ally_joins", a = al, b = X, text = string.format("%s sent fighters to join the Nameless against %s.", KC.name(al), KC.the(X)) })
         break
       end
     end

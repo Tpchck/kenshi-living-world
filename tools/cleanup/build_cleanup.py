@@ -85,6 +85,14 @@ def main(write):
     hosts_added = collections.defaultdict(list)   # host sid -> [(squad sid, kind)]
     del_by_zone = collections.defaultdict(list)   # zone -> [instance ids]
     radius = R.get("radius", 2000)
+    # one owner check: a host that any KMM layer REMOVES (chapters stream: relics.json remove_camps) is no host
+    try:
+        gone = {x[0] for x in json.load(open(os.path.join(ROOT, "rules", "streams", "relics.json"), encoding="utf-8"))["astartes_chapters"]["remove_camps"]}
+    except (OSError, KeyError, ValueError):
+        gone = set()
+    for c in R["camps"]:
+        if c["host"] in gone:
+            errors.append(f"{c['camp']}: хост {c['host']} снят слоем KMM (relics.json remove_camps)")
     for c in R["camps"]:
         camp, host = M[c["camp"]], M[c["host"]]
         if camp.type_name != "TOWN" or host.type_name != "TOWN":
@@ -239,6 +247,14 @@ def main(write):
     errors += [f"{c['camp']}: REMOVED не применился" for c in R["camps"] if not M2[c["camp"]].values.get("REMOVED")]
     errors += [f"drops: {d['squad']} остался в {d['cat']} города {d['town']}" for d in R.get("drops", [])
                if d["squad"] in {r.target for r in M2[d["town"]].refs.get(d["cat"], [])}]
+    for d in R.get("drops", []):
+        print(f"cleanup check: drop {d['squad']} out of {d['cat']} of {M[d['town']].name}: "
+              f"{'done' if d['squad'] not in {r.target for r in M2[d['town']].refs.get(d['cat'], [])} else 'NOT DONE'}")
+    for c in R["camps"]:
+        if c.get("who", "").startswith(("Midnight Lord - Karl", "Black Shield", "Grey Knight")):
+            hs = c["host"]
+            on = [M[q].name for q, _k in hosts_added.get(hs, [])]
+            print(f"cleanup check: {c['who']}: camp REMOVED, " + (f"host {M[hs].name} gets {on}" if not c.get("mode") == "roam" else f"roams (fallback host {M[hs].name})"))
     for bs, lst in roam_added.items():
         have = {r.target for r in M2[bs].refs.get("homeless spawns", [])}
         errors += [f"регион {M[bs].name}: кочевник {sq} не добавлен" for sq in lst if sq not in have]

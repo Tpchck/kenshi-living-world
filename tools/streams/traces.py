@@ -144,7 +144,7 @@ def build(ctx, s, rules):
                 continue
             ch = s.new("CHARACTER", soldier.name, template=soldier.sid)   # имя видно игроку: без служебных меток (тир — в sid/отчёте)
             ch.refs["clothing"] = clothing
-            q = s.new("SQUAD_TEMPLATE", f"{_pub(fd['name'])} {t} band", template=main_sq.sid)
+            q = s.new("SQUAD_TEMPLATE", f"{_pub(fd['name'])} band", template=main_sq.sid)
             for k in ("leader", "squad", "squad2", "squad3", "vendors", "special", "world state"):   # world state: условие ванильного отряда-образца к следу дирижёра не относится
                 q.refs.pop(k, None)
             q.refs["leader"] = [Ref(ch.sid, 1, 0, 0)]
