@@ -128,6 +128,13 @@ function D.fid_me(rels) return D.fid(rels and rels.me) end
 function D.on_rel(rels, other, et, mult)
   if D.off or D.hook_off then return end
   local st, c = D.st, D.C or D.DEF
+  local BR = rawget(_G, "KMM_Bridge")   -- T-010 (7): Bridge ripple makes its own affectRelations calls in the player's name: not a deed of the player
+  local okbr, brb = pcall(function() return type(BR) == "table" and BR.busy and BR.busy() end)
+  if okbr and brb == true then
+    st.bridge = (st.bridge or 0) + 1
+    if st.bridge == 1 then D.log("bridge ripple calls are not deeds: skipped while KMM_Bridge.busy (counted in stats.bridge)") end
+    return
+  end
   st.calls = st.calls + 1
   local now = os.clock()
   local s = math.floor(now)

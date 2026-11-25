@@ -39,3 +39,4 @@ last_verified: 2026-11-23
 
 ## Duplicates
 - Class Ч (read only). Revenge and reactions to deeds are data (synergy, `reactions`, `recognition`); Deeds only feeds the model and Nemesis.
+- T-010 (7): Bridge ripple makes its own `affectRelations` calls in the player's name; Deeds skips them while `KMM_Bridge.busy()` (stats.bridge, one log line).

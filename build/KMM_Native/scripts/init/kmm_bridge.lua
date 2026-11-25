@@ -156,4 +156,5 @@ if Events and Events.on then
 end
 
 rawset(_G, "KMM_Bridge", { stats = function() return B.stats end, ok = function() return B.ok end, weak = function() return B.weak end,
+                           busy = function() return B.busy == true end,   -- T-010 (7): true while the ripple makes its own affectRelations calls (KMM_Deeds skips them)
                            _tick = tick, _on_rel = on_rel, _set_data = function(d) D = d end })
