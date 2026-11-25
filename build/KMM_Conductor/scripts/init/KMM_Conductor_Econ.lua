@@ -1288,11 +1288,12 @@ function KC.choose_action(fid)
       end
     end
   end
-  local B, PB = KC.S.base, KC.P.player_base or {}
-  if B and B.known and pf and pf ~= fid and (B.value or 0) >= (PB.min_value or 30) and not f.relic and KC.DAY - (B.last_raid or -1000) > (PB.raid_cooldown_days or 15)
+  local B, PB = KC.S.base or {}, KC.P.player_base or {}
+  if pf and pf ~= fid and not f.relic and KC.DAY - (B.last_raid or -1000) > (PB.raid_cooldown_days or 15)
      and not KC.treaty_between(fid, pf) then
     local fx, fz = KC.FPOS(fid)
-    local home = fx and math.sqrt((fx - B.x) ^ 2 + (fz - B.z) ^ 2) <= KC.P.bus.radius * 1.5
+    local home = B.known and (B.value or 0) >= (PB.min_value or 30) and fx
+      and math.sqrt((fx - B.x) ^ 2 + (fz - B.z) ^ 2) <= KC.P.bus.radius * 1.5
     local okm, OM = pcall(KC.ore_motive, fid, f, fx, fz)   -- ORE4: голод по металлу + работающий рудник игрока рядом
     if not okm then OM = nil end
     if home or OM then

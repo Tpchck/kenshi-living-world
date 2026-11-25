@@ -267,6 +267,11 @@ local j = queued(ev.id)
 TEST = TEST or {}
 TEST.base_raid_uses_player_base = j and j.tx == 10000000 and j.tz == 10000000
 clearq()
+ev = { type = "base_raid", why = "ore", a = PICK, b = C.cfg().player_faction, ox = 10010000, oz = 10020000, day = 10000 }
+C.emit(ev); CLOCK = CLOCK + 2; T._tick()
+j = queued(ev.id)
+TEST.ore_raid_uses_mine = j and j.tx == ev.ox and j.tz == ev.oz
+clearq()
 local town
 for _, t in ipairs(C.towns()) do if t.kind == "city" and t.x then town = t; break end end
 if town then
@@ -274,8 +279,42 @@ if town then
   ev = { type = "base_raid", a = PICK, b = C.cfg().player_faction, ox = 10000000, oz = 10000000, day = 10000 }
   C.emit(ev); CLOCK = CLOCK + 2; T._tick()
   TEST.base_raid_skips_town = queued(ev.id) == nil
+  C.set_base(10000000, 10000000, 100, 30)
+  ev = { type = "base_raid", why = "ore", a = PICK, b = C.cfg().player_faction, ox = town.x, oz = town.z, day = 10000 }
+  C.emit(ev); CLOCK = CLOCK + 2; T._tick()
+  j = queued(ev.id)
+  TEST.ore_raid_falls_back_to_unwalled_base = j and j.tx == 10000000 and j.tz == 10000000
+  clearq()
+  ev = { type = "base_raid", a = PICK, b = C.cfg().player_faction, day = 10000 }
+  C.emit(ev); CLOCK = CLOCK + 2; T._tick()
+  local waiting_job = queued(ev.id)
+  local waiting_before_move = waiting_job ~= nil
+  if waiting_job then
+    waiting_job.at = CLOCK + 10000
+    local queue = T.queue()
+    for i = #queue, 1, -1 do if queue[i] ~= waiting_job then table.remove(queue, i) end end
+  end
+  local skipped_before_move = T.stats().skipped_no_base or 0
+  C.set_base(town.x, town.z, 100, 30)
+  CLOCK = CLOCK + (C.cfg().params.traces.min_gap_seconds or 75) + 1; T._tick()
+  TEST.base_raid_waits_before_move = waiting_before_move
+  TEST.base_raid_removed_after_move = queued(ev.id) == nil
+  TEST.base_raid_skipped_after_move = (T.stats().skipped_no_base or 0) > skipped_before_move
+  local player_platoon = PLATOONS["player_squad"]
+  player_platoon.getOwnerships = function()
+    return { _homeTown = { getPosition = function() return { x = town.x, y = 0, z = town.z } end },
+      getMoney = function() return 5000 end }
+  end
+  C.set_base(10000000, 10000000, 100, 30)
+  CLOCK = CLOCK + 31; T._tick()
+  TEST.base_track_rejects_town_home = C.state().base.known == false
 else
   TEST.base_raid_skips_town = false
+  TEST.ore_raid_falls_back_to_unwalled_base = false
+  TEST.base_raid_waits_before_move = false
+  TEST.base_raid_removed_after_move = false
+  TEST.base_raid_skipped_after_move = false
+  TEST.base_track_rejects_town_home = false
 end
 clearq()
 C.state().base.known = false
@@ -288,7 +327,11 @@ for _, t in ipairs(C.towns()) do
   if not target and t.kind == "city" and t.owner and t.owner ~= C.cfg().player_faction then defender, target = t.owner, t end
 end
 for fid, f in pairs(C.state().F) do
-  if f.alive and not f.player and fid ~= defender and next(f.towns) then attacker = attacker or fid end
+  if f.alive and not f.player and fid ~= defender then
+    local owned = 0
+    for _, t in ipairs(C.towns()) do if t.owner == fid and t.sid ~= (target and target.sid) and t.x then owned = owned + 1 end end
+    if owned >= 2 then attacker = attacker or fid end
+  end
 end
 local stock_state = C.state().stock
 if type(stock_state) ~= "table" then stock_state = {}; C.state().stock = stock_state end
@@ -327,15 +370,23 @@ if attacker and defender and target then
   TEST.siege_starts_at_camp = started and siege and siege.phase == "camp"
   if siege then
     siege.supply = nil
+    siege.day_end = today + 20
+    siege.def0 = C.power(defender) * 0.1
     if target_stock and target_stock.tn and target_stock.tn.food then
       target_stock.lv = target_stock.lv or {}
-      target_stock.q.food, target_stock.lv.food = target_stock.tn.food, 1
+      target_stock.q.food, target_stock.lv.food = target_stock.tn.food * 0.5, 0.5
     end
     KMM_Siege.daily(today)
     local held_at_camp = siege.phase == "camp"
-    siege.def0 = 1e20
     KMM_Siege.daily(today + 1)
-    TEST.siege_breakthrough_storm = held_at_camp and siege.phase == "storm"
+    local advanced_to_press = siege.phase == "press"
+    for d = today + 2, today + 6 do KMM_Siege.daily(d) end
+    local breakthrough_reached = siege.phase == "storm"
+    if target_stock and target_stock.tn and target_stock.tn.food then
+      target_stock.q.food, target_stock.lv.food = target_stock.tn.food, 1
+    end
+    for d = today + 7, today + 12 do KMM_Siege.daily(d) end
+    TEST.siege_breakthrough_storm = held_at_camp and advanced_to_press and breakthrough_reached and siege.phase == "storm"
   end
 else
   TEST.siege_starts_at_camp, TEST.siege_breakthrough_storm = false, false
@@ -372,6 +423,52 @@ if attacker and defender and target then
     TEST.siege_duration_by_stock = low_started and high_started and low_days == KMM_Siege.cfg.min_days
       and high and high.day_end - high.day0 == KMM_Siege.cfg.max_days
     slot.active, slot.cd = {}, {}
+    slot.last = today - 1
+    local bound_started = KMM_Siege.begin_manual(attacker, defender, target.sid)
+    local bound = slot.active[target.sid]
+    if bound then
+      bound.nat, bound.day_end = "bound", bound.day0 + 3
+      bound.supply = supply_sid
+      bound.low_supply_days = 1
+      if supply_sid then
+        local supply_stock = ensure_stock(supply_sid)
+        supply_stock.q.food, supply_stock.lv.food = 0, 0
+      end
+      KMM_Siege.daily(today)
+      KMM_Siege.daily(today + 4)
+      TEST.siege_bound_uses_campaign_limit = bound_started and slot.active[target.sid] == bound
+    else
+      TEST.siege_bound_uses_campaign_limit = false
+    end
+    slot.active, slot.cd = {}, {}
+    slot.last = today - 1
+    local captured_started = KMM_Siege.begin_manual(attacker, defender, target.sid)
+    local captured = slot.active[target.sid]
+    local lost_supply, replacement_supply
+    if captured and captured.supply then
+      lost_supply = captured.supply
+      local attacker_towns = C.state().F[attacker].towns
+      for _, t in ipairs(C.towns()) do
+        if t.owner == attacker and t.sid ~= target.sid and t.sid ~= lost_supply and t.x then replacement_supply = replacement_supply or t.sid end
+      end
+      if replacement_supply then
+        local owned_sids = {}
+        for sid in pairs(attacker_towns) do owned_sids[#owned_sids + 1] = sid end
+        attacker_towns[lost_supply] = nil
+        KMM_Siege.daily(today)
+        TEST.siege_reselects_captured_supply = captured_started and captured.supply ~= lost_supply and attacker_towns[captured.supply] == true
+        for _, sid in ipairs(owned_sids) do attacker_towns[sid] = nil end
+        KMM_Siege.daily(today + 1)
+        TEST.siege_lifts_without_supply = slot.active[target.sid] == nil and captured.phase == "lift"
+        for _, sid in ipairs(owned_sids) do attacker_towns[sid] = true end
+      else
+        TEST.siege_reselects_captured_supply, TEST.siege_lifts_without_supply = false, false
+      end
+    else
+      TEST.siege_reselects_captured_supply, TEST.siege_lifts_without_supply = false, false
+    end
+    slot.active, slot.cd = {}, {}
+    slot.last = today - 1
     for _, t in ipairs(C.towns()) do
       if t.owner == attacker and stores[t.sid] then
         local supply_stock = stores[t.sid]
@@ -402,12 +499,28 @@ else
 end
 ''', "T-013 runtime cases")
 check(lua_val("TEST.base_raid_uses_player_base") == "true", "base raid fallback targets the known player base")
+check(lua_val("TEST.ore_raid_uses_mine") == "true", "ore raid fallback targets the mine")
 check(lua_val("TEST.base_raid_skips_town") == "true", "base raid fallback skips bases inside NPC towns")
+check(lua_val("TEST.ore_raid_falls_back_to_unwalled_base") == "true", "ore raid in town falls back to an unwalled base")
+check(lua_val("TEST.base_raid_waits_before_move") == "true", "queued base raid waits while the base is outside town")
+check(lua_val("TEST.base_raid_removed_after_move") == "true", "queued base raid is removed after the base moves into town")
+check(lua_val("TEST.base_raid_skipped_after_move") == "true", "queued base raid records the walled-base rejection")
+check(lua_val("TEST.base_track_rejects_town_home") == "true", "town house is not tracked as a raid base")
 check(lua_val("TEST.base_raid_skips_unknown") == "true", "base raid fallback skips when the player base is unknown")
 check(lua_val("TEST.siege_starts_at_camp") == "true", "siege records its camp phase")
-check(lua_val("TEST.siege_breakthrough_storm") == "true", "siege storms only after a breakthrough")
-check(lua_val("TEST.siege_logs_once") == "true", "siege logs each changed phase once")
+check(lua_val("TEST.siege_breakthrough_storm") == "true", "siege phases advance once over multiple days and remain stormed")
+check(lua_val("TEST.siege_logs_once") == "true", "siege logs each changed phase once over the multi-day path")
 check(lua_val("TEST.siege_duration_by_stock") == "true", "siege duration follows defender supplies")
+check(lua_val("TEST.siege_bound_uses_campaign_limit") == "true", "live campaign siege ignores fallback duration and supply limits")
+check(lua_val("TEST.siege_reselects_captured_supply") == "true", "siege replaces a captured supply town")
+check(lua_val("TEST.siege_lifts_without_supply") == "true", "siege lifts when no replacement supply town remains")
 check(lua_val("TEST.siege_lifts_on_supply") == "true", "siege lifts after besieger supplies fail")
 print("FAILS:", len(FAILS))
-sys.exit(1 if FAILS else 0)
+
+
+def test_runtime_checks():
+    assert not FAILS
+
+
+if __name__ == "__main__":
+    sys.exit(1 if FAILS else 0)

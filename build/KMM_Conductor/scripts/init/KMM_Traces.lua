@@ -961,9 +961,14 @@ local function on_event(ev, px, pz)
   if ev.type == "base_raid" then
     local S = C.state()
     local B = S and S.base
-    if not (B and B.known and B.x and B.z) then return end
-    ex, ez = B.x, B.z
-    if NAT.walled(ex, ez) then return end
+    local ox, oz = tonumber(ev.ox), tonumber(ev.oz)
+    if ev.why == "ore" and ox and oz and ox == ox and oz == oz and not NAT.walled(ox, oz) then
+      ex, ez = ox, oz
+    else
+      if not (B and B.known and B.x and B.z) then return end
+      ex, ez = B.x, B.z
+      if NAT.walled(ex, ez) then return end
+    end
   else
     ex, ez = event_xz(ev)
   end
@@ -982,7 +987,8 @@ local function on_event(ev, px, pz)
   local cf = COLUMN_OF[ev.type] and ev[COLUMN_OF[ev.type]]
   if cf and TR.factions[cf] then
     local target = (ev.type == "base_raid") and "player" or ev.b
-    enqueue({ kind = (ev.type == "base_raid") and "base_raid" or "column", fid = cf, enemy = target, ev = ev.id, tx = ex, tz = ez, why = ev.type, day = ev.day })
+    local why = (ev.type == "base_raid" and ev.why) or ev.type
+    enqueue({ kind = (ev.type == "base_raid") and "base_raid" or "column", fid = cf, enemy = target, ev = ev.id, tx = ex, tz = ez, why = why, day = ev.day })
   end
   if ev.type == "mobilized" and ev.a and TR.factions[ev.a] and roads_on("couriers") then   -- ROADS: перед большой войной - гонцы между городами фракции
     local dup = false
@@ -1769,6 +1775,11 @@ local function base_track()
   pcall(function() for _ in pairs(getPlayerInterface():getAllPlayerCharacters()) do nchars = nchars + 1 end end)
   local ov = 0   -- ORE4: работающий рудник делает аванпост богаче для бандитов (C.base_ore: recent/4 + 10 x автобуры, с затуханием)
   pcall(function() local O = C.base_ore and C.base_ore(); if O and tonumber(O.value) then ov = O.value end end)
+  if NAT.walled(x, z) then
+    local S = C.state()
+    if S and S.base then S.base.known = false end
+    return
+  end
   C.set_base(x, z, 40 + money / 200 + nchars * 4 + ov, 10 + nchars * 6)
 end
 
@@ -2443,10 +2454,20 @@ local last_ev, t_tick, t_prices, t_base, t_tier, t_dead, t_lost, t_loot = 0, 0, 
 local t_beat   -- S5: номер такта снимка
 -- REV2: рейд на базу игрока ждёт, пока кто-то из персонажей игрока рядом с базой (иначе база не загружена и рейдерам некого штурмовать);
 -- не дождались за base_hold_days → абстрактный исход «пусто» (добыча рейдеров), реальная кража из контейнеров базы — плагин (NEEDS_REKENSHI REV2).
-local function base_gate(job, pcs_xz)
+local function base_target(job)
   local B = C.state().base
-  if not (B and B.known and B.x and B.z) then return "invalid" end
-  local gx, gz = B.x, B.z
+  local gx, gz
+  if job.why == "ore" then
+    gx, gz = job.tx, job.tz
+  elseif B and B.known then
+    gx, gz = B.x, B.z
+  end
+  if not (gx and gz) or NAT.walled(gx, gz) then return nil end
+  return gx, gz
+end
+local function base_gate(job, pcs_xz)
+  local gx, gz = base_target(job)
+  if not gx then return "invalid" end
   for _, p in ipairs(pcs_xz) do if dist(p[1], p[2], gx, gz) <= (P.base_near or 7000) then return "go" end end
   if vday() - (job.day or vday()) > (P.base_hold_days or 10) then return "expired" end
   return "wait"
@@ -2455,11 +2476,11 @@ end
 local function scout_step(job, now)   -- "go" | "hold" | "spawned"
   if not roads_on("scouts") then return "go" end
   if job.rel_day then return (vday() >= job.rel_day) and "go" or "hold" end
-  local B = C.state().base
-  local sid = B and B.known and B.x and tier_sid(job.fid, -9)
+  local gx, gz = base_target(job)
+  local sid = gx and tier_sid(job.fid, -9)
   if not sid then job.rel_day = vday(); return "go" end
   local pcs = pc_xz()
-  local bx, bz = B.x, B.z
+  local bx, bz = gx, gz
   local rmin = P.scout_r_min or 2500
   local sx, sz = pick_unseen(pcs, function() local a = math.random() * 2 * math.pi; local r = rmin + math.random() * 2000; return bx + r * math.cos(a), bz + r * math.sin(a) end)
   if not sx then

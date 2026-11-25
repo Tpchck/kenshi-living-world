@@ -66,9 +66,9 @@ local sdir = "C:/KenshiModMap/state/"
 os.remove(sdir .. "probe_setAlarmState.lock"); os.remove(sdir .. "probe_setAlarmState.off")
 -- склад города
 local st = C.stock_state(); st.towns = st.towns or {}
-st.towns[TW.sid] = { q = { food = 100, med = 100, weapons = 100 }, tn = { food = 100, med = 100, weapons = 100 }, lv = { food = 1, med = 1, weapons = 1 }, siege = -1 }
+st.towns[TW.sid] = { q = { food = 50, med = 100, weapons = 100 }, tn = { food = 100, med = 100, weapons = 100 }, lv = { food = 0.5, med = 1, weapons = 1 }, siege = -1 }
 S.F[A].strength = 5000; S.F[B].strength = 100
-SG.cfg.start_chance = 1; SG.cfg.min_days = 3; SG.cfg.max_days = 3
+SG.cfg.start_chance = 1; SG.cfg.min_days = 5; SG.cfg.max_days = 5
 C.add_rel(A, B, -60)
 pump(3)
 local ntypes = function(ty) local n = 0; for _, e in ipairs(S.events) do if e.type == ty then n = n + 1 end end; return n end
@@ -82,7 +82,7 @@ check(x and x.active[TW.sid], "siege started: " .. tostring(SG.disabled()))
 check(ntypes("siege_started") == 1, "siege_started event")
 -- второй атакующий этой же осады / тот же город
 check(not SG.begin_manual(A, B, TW.sid), "one siege per attacker")
--- 3 дня
+-- 5 дней
 local n0 = #SPAWNS
 local food0 = st.towns[TW.sid].q.food
 -- караван в осаждённый город разворачивается

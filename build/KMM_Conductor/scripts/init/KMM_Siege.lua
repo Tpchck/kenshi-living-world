@@ -20,7 +20,7 @@ M.cfg = M.cfg or {
   start_chance = 0.35,       -- доля подходящих атак (raid / attack_repelled), ставшая осадой
   food_drain = 0.05, med_drain = 0.03, weapons_drain = 0.02,   -- доля нормы склада в сутки
   defender_mult = 1.2, hunger_bonus = 0.5, storm_ratio = 1.0,  -- штурм удаётся, если сила осады >= storm_ratio * сила защиты
-  breakthrough_food = 0.5, breakthrough_power = 0.65, supply_low = 0.15, supply_low_days = 2, supply_drain = 0.025,
+  breakthrough_food = 0.25, breakthrough_power = 0.65, supply_low = 0.15, supply_low_days = 2, supply_drain = 0.025,
   vis_radius = 70000, atk_squads = 2, def_squads = 1, squad_size = 5, storm_squads = 3,
   progress_every = 2, native_alarm = true, alarm_pulse = 30, sdir = KMM_ROOT("C:/KenshiModMap/state/"),
   log = KMM_ROOT("C:/KenshiModMap/logs/siege.log"),
@@ -474,12 +474,18 @@ local function day_step(s, day, x)
     st.siege = math.max(st.siege or -1, day + 1); st.cut = math.max(st.cut or -1, day + 1)
     c.stock_spend(s.town, "food", CF.food_drain); c.stock_spend(s.town, "med", CF.med_drain); c.stock_spend(s.town, "weapons", CF.weapons_drain)
   end
+  if s.supply and not fa.towns[s.supply] then
+    local target = tinfo(s.town)
+    s.supply = target and supply_town(s.a, target) or nil
+    s.low_supply_days = 0
+    if not s.supply then return finish(s, day, "stalled", x) end
+  end
   if s.supply then
     c.stock_spend(s.supply, "food", CF.supply_drain)
     local supply_food = food_level(s.supply)
     if supply_food ~= nil and supply_food <= CF.supply_low then s.low_supply_days = (s.low_supply_days or 0) + 1
     else s.low_supply_days = 0 end
-    if s.low_supply_days >= CF.supply_low_days then return finish(s, day, "stalled", x) end
+    if s.nat ~= "bound" and s.nat ~= "fired" and s.low_supply_days >= CF.supply_low_days then return finish(s, day, "stalled", x) end
   end
   -- караваны, идущие в осаждённый город, разворачиваются
   local r = c.road_state and c.road_state()
@@ -490,11 +496,13 @@ local function day_step(s, day, x)
   end
   if camp_step(s, day, x) then return end   -- исход из фазы родной кампании
   local n = day - s.day0
-  if s.nat ~= "bound" and s.nat ~= "fired" then
-    if n > 0 then set_phase(s, "press") end
-    local defender_food = food_level(s.town)
-    local defenders_down = s.def0 and s.def0 > 0 and c.power(s.b) <= s.def0 * CF.breakthrough_power
-    if (defender_food and defender_food <= CF.breakthrough_food) or defenders_down then set_phase(s, "storm") end
+  if s.nat ~= "bound" and s.nat ~= "fired" and n > 0 then
+    if s.phase == nil or s.phase == "camp" then set_phase(s, "press") end
+    if s.phase ~= "storm" then
+      local defender_food = food_level(s.town)
+      local defenders_down = s.def0 and s.def0 > 0 and c.power(s.b) <= s.def0 * CF.breakthrough_power
+      if (defender_food and defender_food <= CF.breakthrough_food) or defenders_down then set_phase(s, "storm") end
+    end
   end
   visible(s, day)
   if n >= 2 and n - s.prog >= CF.progress_every and day < s.day_end then
@@ -510,7 +518,7 @@ local function day_step(s, day, x)
                            or string.format("The siege of %s by %s goes on, day %d.", s.tname, nm(s.a), n) })
   end
   if s.nat == "bound" then   -- живая кампания: исход ждём от её фазы, бросок не нужен; предел против вечной осады
-    local max_days = math.min(CF.camp_max or 20, s.day_end - s.day0)
+    local max_days = CF.camp_max or 20
     if n >= max_days then log("campaign stalled " .. s.town .. " day " .. n); finish(s, day, "stalled", x) end
     return
   end
