@@ -375,15 +375,11 @@ function M.on_deed(ev)
   if lv and inc >= 1 then
     local ocfg = OM.cfg and OM.cfg() or {}
     local okl, leader = pcall(function() return lv.pl:getSquadLeader() end)
-    local fo
-    pcall(function() fo = getGameWorld().factionMgr:getFactionByStringID(lf) end)
     if ocfg.native_bounty == false then nat = "off"
-    elseif okl and leader and fo then
-      local e0 = OM.engine_total(leader)
-      local okc = OM.probe_call("bounty_add", function() leader.crimes:unfairAddToBounty(fo, math.floor(inc)) end)
-      local e1 = OM.engine_total(leader)
-      nat = OM.verdict(okc and 1 or 0, e0, e1) .. " " .. tostring(e0) .. "->" .. tostring(e1)
-    else nat = "FAIL no leader/faction" end
+    else
+      local _, why = OM.engine_add(okl and leader or nil, lf, inc)   -- T-010: the engine bounty is written by Outlaws only
+      nat = why
+    end
   end
   M.log(string.format("deed bounty +%d on %s (%s %s, law %s): native %s", inc, h.n, ev.kind, tostring(ev.b), tostring(lf), nat))
   local vn = tostring(C.name(ev.b) or ev.b)

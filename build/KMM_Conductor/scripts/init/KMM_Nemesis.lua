@@ -1230,10 +1230,10 @@ function N.npc_bounty(C, a, r, f)   -- разбойник убил челове�
   local oka, la = pcall(O.lawful, f.af)
   if not (okl and lv == true and oka and la == false) then return end
   local okf, lf = pcall(OM.law, f.vf)
-  local fo = okf and lf and getGameWorld().factionMgr:getFactionByStringID(lf)
-  if not fo then return end
+  if not (okf and lf) then return end
   local amt = math.floor(N.cfg().npc_bounty * (r.r or 1))
-  if OM.probe_call("bounty_add", function() a.crimes:unfairAddToBounty(fo, amt) end) then
+  local okc = OM.engine_add and OM.engine_add(a, lf, amt)   -- T-010: the engine bounty is written by Outlaws only
+  if okc then
     r.b = (r.b or 0) + amt
     N.log(string.format("npc bounty %s +%d (%s)", r.n, amt, tostring(lf)))
   end

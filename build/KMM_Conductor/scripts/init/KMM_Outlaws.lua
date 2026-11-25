@@ -662,6 +662,15 @@ function M.native_bounty(o, leader, adopted)   -- РОДНАЯ награда я
         M.verdict(n, b0, b1), o.n, n, tried, tostring(b0), tostring(b1), o.b, tostring(okr and thr)))
   return n > 0
 end
+function M.engine_add(leader, lf, amt)   -- T-010: the one writer of engine bounties for NPC wanted men (Outlaws, Fates, Nemesis call it)
+  local fo
+  pcall(function() fo = getGameWorld().factionMgr:getFactionByStringID(lf) end)
+  if not (leader and fo) then return false, "FAIL no leader/faction" end
+  local e0 = M.engine_total(leader)
+  local okc = M.probe_call("bounty_add", function() leader.crimes:unfairAddToBounty(fo, math.floor(amt)) end)
+  local e1 = M.engine_total(leader)
+  return okc and true or false, M.verdict(okc and 1 or 0, e0, e1) .. " " .. tostring(e0) .. "->" .. tostring(e1)
+end
 function M.engine_total(leader)
   local ok, v = pcall(function() return leader.crimes:getTotalBounty() end)
   return ok and type(v) == "number" and v or nil
@@ -732,16 +741,8 @@ function M.on_deed(ev)
   local nat = "later"
   if lv and inc >= 1 and cfg.native_bounty then
     local okl, leader = pcall(function() return lv.pl:getSquadLeader() end)
-    local fo
-    pcall(function() fo = getGameWorld().factionMgr:getFactionByStringID(lf) end)
-    if okl and leader and fo then
-      local e0 = M.engine_total(leader)
-      local okc = M.probe_call("bounty_add", function() leader.crimes:unfairAddToBounty(fo, math.floor(inc)) end)
-      local e1 = M.engine_total(leader)
-      nat = M.verdict(okc and 1 or 0, e0, e1) .. " " .. tostring(e0) .. "->" .. tostring(e1)
-    else
-      nat = "FAIL no leader/faction"
-    end
+    local _, why = M.engine_add(okl and leader or nil, lf, inc)
+    nat = why
   end
   M.log(string.format("deed bounty +%d on %s (%s %s, law %s): native %s", inc, o.n, ev.kind, tostring(ev.b), tostring(lf), nat))
   local vn = tostring(ev.b)
@@ -1672,6 +1673,7 @@ KMM_Outlaws = {
   live = function() return M.live end,
   add_bounty = function(rec, victim_fid, amt) return M.add_bounty(rec, victim_fid, amt) end,   -- обёртки для KMM_Fates (без своей логики)
   native_bounty = function(rec, leader) return M.native_bounty(rec, leader) end,
+  engine_add = function(leader, lf, amt) return M.engine_add(leader, lf, amt) end,   -- T-010: one engine-bounty writer for Fates and Nemesis
   lawful = function(fid) local C = rawget(_G, "KMM_Conductor"); local D = C and M.data(C); return D and M.lawful(D, fid) or false end,
   _tick = function() M.last = -1000; M.tick() end,
   b1 = function() local C = rawget(_G, "KMM_Conductor"); local S = C and C.state and C.state(); return S and S.ext and S.ext.outlaws and S.ext.outlaws.pb end,
