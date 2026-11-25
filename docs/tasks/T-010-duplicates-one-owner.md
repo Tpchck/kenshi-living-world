@@ -1,11 +1,34 @@
 ---
 id: T-010
-status: draft (audit parts 2 and 3 in; part 1 NPC/factions and the lore check pending; owner picks blocks)
+status: draft (audit parts 1-3 in; lore check pending; owner picks blocks)
 block: playtest 24.11 "general duplicate check: NPC, factions, loot, research, buildings, situations, dialogues, role mechanics"
 decision: docs/decisions/0001 (one loop, one owner), concept rule 4
 install: after architect review
 ---
 # T-010. Duplicates: one owner per thing the player sees
+
+## Audit 25.11, part 1: NPCs, factions, squads, races, uniques (merged view, 150 057 records)
+- Faction families split across mods (no merge where Reactive World chains need own sids; rename and give relations):
+  - Dust bandits: "Dust Raiders" twice (Bandit Variety 5003620 canonical; Reactive World 1531924 renamed); RW dust
+    factions get the BV relation set (now 3-5 relations, default -10).
+  - Cannibals: 15 RW tribes with 0 relations (default -100: they fight each other and Canhead Exiles): one relation block
+    for the cannibal family.
+  - Astartes loyalists 10 factions: 4 TEXT TEXTURE ones that never spawn folded into 1034.
+  - Skeletons 5 (Floodlands empty -> 42088), BV Ronin clans 5 stubs -> one Ronin faction, Poachers 2 (align relations).
+- Stub copies with a vanilla name (0 towns): The Holy Nation (cook_set, 15 dialogues), HN Outlaws (Band of Exiles, 2 squads,
+  5 dialogues), Drifters, Second Empire x3, Outlaw (CanyonKillerBounty), Old Machines (HTDEnforcers), Gunsmiths: retarget
+  their squads/dialogues to the real faction; Diplo/Behavior skip same-name stubs.
+- Characters: Shek Retainer copy without race and weapons in 33 towns (Power Station Occupation) -> 43074; Samurai
+  Conscript BV copy -> rebirth 54292; Scavenger -> Minor Faction Overhaul 27; Mercenary Captain RW copy under-geared.
+- Lore uniques twice: "Four-Teeth" Milton (Mud Town and the Hub: keep the Hub), Goat Man (Cornelius and BV Tower of Goats:
+  one), Rust (rename one); White Wolves and Gutters names (rename).
+- Our own: KMM_Fix aftermath squads (identical marauder/drifter copies per dead boss stack spawn weight in shared biomes:
+  one per region or a cap); about 60 KMM records with no remaining reason (Elite orphans 5/12/101-103/111-113, Levi Ronin
+  Elite = source, Traces Crystal Relics = Soulbody Brewing Spider, survivors-of-boss member copies, 3 identical
+  Terminators in one squad, orphan STATS/squads).
+- ACP races: 1 586 unused placeholder races, 475 208 race-list refs (load time, memory): KMM_Cleanup step after a test.
+- Note: build KMM_Traces sids 600-900 differ from the installed ones (1 408 vs 1 414 records): the next install changes
+  their meaning in the running save (accepted, ADR 0005; signs from a new game).
 
 ## Audit 25.11, part 2: items, research, buildings (merged view, installed mods.cfg order)
 - Items: 10 072 records, 4 419 live. Armour clones solved (3 025 clone extras, 6 live). Live ITEM clone extras 335 are
