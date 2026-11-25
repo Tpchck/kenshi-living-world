@@ -245,5 +245,59 @@ if out and out[0].startswith("СЛОМАНО"):
 check(any("OFF (" in l for l in blk) and not any("[~]" in l for l in blk), f"OFF — в блоке СЛОМАНО раздела модулей, паузы туда не попадают ({len(blk)} строк)")
 check(any(l.startswith("  [~]") and "-> pause" in l for l in out), "паузы видны в маркерах как [~]")
 
+# --- 7. T-013 step 5: P4 sign reader (player squad vs rivals met per day)
+if os.path.exists(S.OFFSETS):
+    os.remove(S.OFFSETS)
+p4t = ts(t0 + datetime.timedelta(minutes=15))
+open(os.path.join(tmp, "nemesis.log"), "w", encoding="utf-8").write("\n".join([
+    f"{p4t} nemesis_born: Krell Ironjaw survived near Hub",
+    f"{p4t} nemesis_hunter: Yoth Black Seal, hunter of United Cities, is on the trail of the Nameless again.",
+    f"{p4t} appraise: app=42.0 own=65.0 (x5) ratio=0.65 seen=6 hidden=0 down=0 broken=false rbroken=false -> attack (Krell Ironjaw, 120m)",
+    f"{p4t} appraise: app=48.0 own=60.0 (x5) ratio=0.80 seen=6 hidden=0 down=0 broken=false rbroken=false -> parley (Krell Ironjaw, 90m)",
+    f"{p4t} beaten: Ruby went down to Beak Thing (51812-rebirth.mod) leader",
+]) + "\n")
+open(os.path.join(tmp, "outlaws.log"), "w", encoding="utf-8").write("\n".join([
+    f"{p4t} [day 1] outlaw_new: Skeda",
+    f"{p4t} [day 2] spawned near player: Skeda",
+]) + "\n")
+open(os.path.join(tmp, "fates.log"), "w", encoding="utf-8").write("\n".join([
+    f"{p4t} [day 2] squad of Zenis (mercenary T0) spawned near player",
+    f"{p4t} [day 2] memory LT_RIVAL on Zenis",
+]) + "\n")
+open(os.path.join(tmp, "chronicle.log"), "w", encoding="utf-8").write("1.5\t1\tnemesis_beat_again\ta\tb\n2.4\t2\tblack_market\tc\td\n")
+S._CACHE.clear()
+p4 = S.p4_rivals(t0, save_root=os.path.join(tmp, "no_saves"))
+p4_txt = "\n".join(p4)
+check("всего 5 за 2 (1..2) дн. (2.50/день)" in p4_txt, f"P4: счёт встреч и темп в день: {p4[0]}")
+check("appraise 2, охотники 1, банды 1, герои 1" in p4_txt and "родилось 1, повторных 3, память LT 1" in p4_txt, f"P4: разбивка событий: {p4[0]}")
+check("игрок ср. 45.0 vs соперник ср. 62.5 (ratio 0.73" in p4_txt, f"P4: оценка сил appraise: {p4_txt}")
+check("сейвов за сессию нет" in p4_txt, "P4: без сейвов не падает")
+
+# --- 8. T-013 step 5: performance report (Stock/Traces throttles, quantum > 8 ms, passes > 16 ms named)
+pt = ts(t0 + datetime.timedelta(minutes=20))
+open(os.path.join(tmp, "debug.log"), "w", encoding="utf-8").write("\n".join([
+    f"{pt} [KMM_Gov] stock: throttle 1/2 (avg 0.61 ms > 0.60 ms)",
+    f"{pt} [KMM_Gov] traces: throttle 1/2 (avg 0.69 ms > 0.60 ms)",
+    f"{pt} [KMM_Gov] traces: throttle 1/4 (avg 1.12 ms > 0.60 ms)",
+    f"{pt} [KMM_Gov] modules: stock avg 0.026 peak 6.95 ms thr 15% 1/2 def 2; traces avg 0.026 peak 21.45 ms thr 10% 1/4 def 16; clock qpc",
+]) + "\n")
+open(os.path.join(tmp, "stock.log"), "w", encoding="utf-8").write("\n".join([
+    f"{pt}\tslow quantum scan 14.5 ms (peak 19.9, clock qpc)",
+    f"{pt}\tslow quantum scan 16.1 ms (peak 32.6, clock qpc)",
+    f"{pt}\tslow quantum sales 15.1 ms (peak 15.1, clock qpc)",
+    f"{pt}\tslow quantum traders 9.0 ms (peak 9.0, clock qpc)",
+]) + "\n")
+S._CACHE.clear()
+pf = S.perf_section(t0)
+pf_txt = "\n".join(pf)
+check("stock 1 (макс 1/2, пик 6.95 мс, thr 15%)" in pf_txt and "traces 2 (макс 1/4, пик 21.45 мс, thr 10%)" in pf_txt, f"perf: троттлинг Stock/Traces: {pf[0]}")
+check("кванты > 8 мс (stock.log): 4" in pf_txt and "scan x2" in pf_txt and "sales x1" in pf_txt and "traders x1" in pf_txt, f"perf: кванты > 8 мс: {pf_txt}")
+check("проходы > 16 мс: stock.scan (16.1 мс, пик 32.6 мс), traces (пик 21.45 мс)" in pf_txt, f"perf: проходы > 16 мс поимённо: {pf[-1]}")
+open(os.path.join(tmp, "debug.log"), "w", encoding="utf-8").write(f"{pt} [KMM_Gov] modules: stock avg 0.01 peak 3.00 ms thr 0% 1/1 def 0; traces avg 0.01 peak 4.00 ms thr 0% 1/1 def 0; clock qpc\n")
+open(os.path.join(tmp, "stock.log"), "w", encoding="utf-8").write(f"{pt}\tslow quantum traders 8.5 ms (peak 8.5, clock qpc)\n")
+S._CACHE.clear()
+pf_ok = "\n".join(S.perf_section(t0))
+check("проходы > 16 мс: нет" in pf_ok, f"perf: без проходов > 16 мс -> нет: {pf_ok}")
+
 print("ALL OK" if not FAILS else "FAIL %d" % len(FAILS))
 sys.exit(1 if FAILS else 0)

@@ -17,9 +17,8 @@ last_verified: 2026-11-23
 Part of the fix stream; new game only. The Castaway start is the only start in the menu (Relic Test hidden by REMOVED, records and sids stay for the save).
 
 ## Purpose
-- Six castaways start in the Flats Lagoon (19462, 47373): an old hand (combat 55 +- 5), a veteran (45 +- 10) and four castaways (30 +- 10), 50000 cats, rags
-  and one junk weapon,
-  each with a 20000 +- 10000 bounty. The world has a first pressure: Dust Bandits near The Hub and a first rival in its bar.
+- Six escaped convicts start in the Flats Lagoon (19462, 47373): an old hand (combat 55 +- 5, bounty 20000 +- 5000), a veteran (45 +- 10, bounty 3000 +- 1000) and four castaways (30 +- 10, bounty 1500 +- 500), 50000 cats, rags
+  and one junk weapon. The world has a first pressure: Dust Bandits near The Hub and a first rival in its bar.
 
 ## How it works
 - Flag: a member-less FACTION (relation 0) and WORLD_EVENT_STATE "player ally: marker"; the Castaway NEW_GAME_STARTOFF sets the marker relation to 100, so the
@@ -38,7 +37,7 @@ Part of the fix stream; new game only. The Castaway start is the only start in t
 - Earlier starts (Hub, Great Desert) replaced by the Flats Lagoon start (f54d97b). Signs of this start are not yet seen in game (STATUS).
 
 ## Signs in save/log
-- Squad of 6 in Flats Lagoon, skills inside the template, bounty UC 10-30k (STATUS); Dust Bandit Camp in Border Zone; recruits of the Hub gang in The Hub's
+- Squad of 6 in Flats Lagoon, skills inside the template, leader bounty high (15-25k) and others low (1-4k); Dust Bandit Camp in Border Zone; recruits of the Hub gang in The Hub's
   bar.
 
 ## Duplicates

@@ -680,17 +680,210 @@ def walls_fights(t0):
     return out
 
 
-def world_by_saves(t0):
-    """Мир движка по сейвам сессии: самый ранний и самый поздний сейв, изменённые после начала сессии (tools/save_diff.py)."""
-    root = os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save")
+SAVE_ROOT = os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save")
+_COMBAT_KEYS = ("attack", "defence", "dodge")
+_DAY_BRACKET = re.compile(r"\[day (\d+)\]")
+_APPRAISE = re.compile(r"appraise: app=([\d.]+) own=([\d.]+) \(x(\d+)\) ratio=([\d.]+).*?-> (\w+) \(([^)]*)\)")
+_BEATEN = re.compile(r"beaten: (.+?) went down to (.+)")
+_GOV_THR = re.compile(r"\[KMM_Gov\] (\w+): throttle 1/(\d+) \(([^)]+)\)")
+_GOV_MOD = re.compile(r"(\w+) avg ([\d.]+) peak ([\d.]+) ms thr (\d+)% 1/(\d+) def (\d+)")
+_SLOW_Q = re.compile(r"slow quantum (\S+) ([\d.]+) ms \(peak ([\d.]+)")
+
+
+def _session_saves(t0, save_root=None):
+    """Сейвы сессии (quick.save изменён после t0, без KMM_SMOKE), отсортированные по времени."""
+    root = save_root if save_root is not None else SAVE_ROOT
     dirs = []
-    for d in os.listdir(root) if os.path.isdir(root) else []:
+    for d in os.listdir(root) if root and os.path.isdir(root) else []:
+        if d == "KMM_SMOKE":
+            continue
         q = os.path.join(root, d, "quick.save")
         if os.path.isfile(q):
             t = datetime.datetime.fromtimestamp(os.path.getmtime(q))
             if not t0 or t >= t0:
-                dirs.append((t, d))
+                dirs.append((t, d, os.path.join(root, d)))
     dirs.sort()
+    return dirs
+
+
+def _player_squad_stats(save_dir):
+    """Боевые навыки отряда игрока (Nameless*.platoon -> STATS attack/defence/dodge): (бойцов, среднее, максимум) или None."""
+    pdir = os.path.join(save_dir, "platoon")
+    if not os.path.isdir(pdir):
+        return None
+    files = sorted(glob.glob(os.path.join(pdir, "Nameless*.platoon")))
+    if not files:
+        return None
+    try:
+        import kmod
+    except Exception:
+        return None
+    scores = []
+    for pf in files:
+        try:
+            m = kmod.read(pf, strict=False)
+        except Exception:
+            continue
+        for it in m.items:
+            if it.type_name == "STATS":
+                vals = [float(it.values[k]) for k in _COMBAT_KEYS if isinstance(it.values.get(k), (int, float))]
+                if vals:
+                    scores.append(sum(vals) / len(vals))
+    if not scores:
+        return None
+    return len(scores), sum(scores) / len(scores), max(scores)
+
+
+def p4_rivals(t0, save_root=None):
+    """T-013 P4: рост через соперников — отряд игрока (сейвы сессии) против встреченных соперников в день (логи сессии)."""
+    nem = session_lines("nemesis.log", t0)[0]
+    outl = session_lines("outlaws.log", t0)[0]
+    fat = session_lines("fates.log", t0)[0]
+    chrn = session_lines("chronicle.log", t0)[0]
+
+    days = []
+    for l in outl + fat:
+        m = _DAY_BRACKET.search(l)
+        if m:
+            days.append(int(m.group(1)))
+    for l in chrn:
+        parts = l.split("\t", 1)
+        try:
+            days.append(int(float(parts[0])))
+        except (ValueError, IndexError):
+            pass
+    day_span = max(1, max(days) - min(days) + 1) if days else 1
+    day_note = f"{day_span} ({min(days)}..{max(days)})" if days else "~1 (меток дня нет)"
+
+    born = sum(1 for l in nem if "nemesis_born" in l)
+    dead = sum(1 for l in nem if "nemesis_dead" in l)
+    hunter = sum(1 for l in nem if "nemesis_hunter:" in l)
+    outlaw_met = sum(1 for l in outl if "spawned near player" in l)
+    fate_met = sum(1 for l in fat if "spawned near player" in l)
+    mem_lt = sum(1 for l in fat if "memory LT_" in l) + sum(1 for l in nem if "remember: LT_" in l)
+    beaten = sum(1 for l in nem if _BEATEN.search(l))
+
+    apprs = []
+    appr_dec = collections.Counter()
+    appr_who = collections.Counter()
+    for l in nem:
+        m = _APPRAISE.search(l)
+        if m:
+            app_v, own_v, ratio_v = float(m.group(1)), float(m.group(2)), float(m.group(4))
+            dec, who = m.group(5), m.group(6).split(",", 1)[0].strip()
+            apprs.append((app_v, own_v, ratio_v, dec, who))
+            appr_dec[dec] += 1
+            if who:
+                appr_who[who] += 1
+    rematch = (sum(1 for l in chrn if any(k in l for k in ("\tnemesis_beat_again\t", "\tnemesis_contempt\t", "\tnemesis_withdrew\t")))
+               + sum(1 for l in fat if "memory LT_" in l)
+               + sum(v - 1 for v in appr_who.values() if v > 1))
+
+    met = len(apprs) + hunter + outlaw_met + fate_met
+    rate = met / day_span
+    out = [f"встречи с соперниками: всего {met} за {day_note} дн. ({rate:.2f}/день) — "
+           f"appraise {len(apprs)}, охотники {hunter}, банды {outlaw_met}, герои {fate_met}; "
+           f"родилось {born}, повторных {rematch}, память LT {mem_lt}, убито {dead}, игрок ложился {beaten}"]
+    if apprs:
+        avg_app = sum(x[0] for x in apprs) / len(apprs)
+        avg_own = sum(x[1] for x in apprs) / len(apprs)
+        avg_r = sum(x[2] for x in apprs) / len(apprs)
+        decs = ", ".join(f"{k} {v}" for k, v in appr_dec.most_common())
+        out.append(f"  сила при встрече (appraise): игрок ср. {avg_app:.1f} vs соперник ср. {avg_own:.1f} (ratio {avg_r:.2f}; {decs})")
+
+    saves = _session_saves(t0, save_root=save_root)
+    if not saves:
+        out.append("  отряд игрока: сейвов за сессию нет")
+    else:
+        st_a = _player_squad_stats(saves[0][2])
+        st_b = _player_squad_stats(saves[-1][2]) if len(saves) > 1 else st_a
+        if not st_a or not st_b:
+            out.append(f"  отряд игрока: навыки в сейве {saves[-1][1]} не прочитаны")
+        elif len(saves) > 1 and saves[0][1] != saves[-1][1]:
+            da = st_b[1] - st_a[1]
+            out.append(f"  отряд игрока ({saves[0][1]} -> {saves[-1][1]}): бойцов {st_a[0]} -> {st_b[0]}, "
+                       f"бой (atk/def/dodge) ср. {st_a[1]:.1f} -> {st_b[1]:.1f} ({da:+.1f}), макс {st_a[2]:.1f} -> {st_b[2]:.1f}")
+        else:
+            out.append(f"  отряд игрока ({saves[-1][1]}): бойцов {st_b[0]}, "
+                       f"бой (atk/def/dodge) ср. {st_b[1]:.1f}, макс {st_b[2]:.1f}")
+    return out
+
+
+def perf_section(t0):
+    """T-013 производительность: троттлинг Stock и Traces за сессию, число квантов > 8 мс, все проходы > 16 мс поимённо."""
+    dbg = session_lines("debug.log", t0)[0]
+    stk = session_lines("stock.log", t0)[0]
+
+    thr_cnt = collections.Counter()
+    thr_max_n = collections.Counter()
+    mod_peak = {}
+    mod_thr_pct = collections.Counter()
+    mod_gt8 = collections.Counter()
+    for l in dbg:
+        m = _GOV_THR.search(l)
+        if m:
+            mod, n = m.group(1), int(m.group(2))
+            thr_cnt[mod] += 1
+            if n > thr_max_n[mod]:
+                thr_max_n[mod] = n
+            continue
+        if "[KMM_Gov] modules:" in l:
+            for mm in _GOV_MOD.finditer(l):
+                mod, pk, pct, n = mm.group(1), float(mm.group(3)), int(mm.group(4)), int(mm.group(5))
+                if pk > mod_peak.get(mod, 0.0):
+                    mod_peak[mod] = pk
+                if pct > mod_thr_pct[mod]:
+                    mod_thr_pct[mod] = pct
+                if n > thr_max_n[mod]:
+                    thr_max_n[mod] = n
+                if pk > 8.0:
+                    mod_gt8[mod] += 1
+
+    q_cnt = collections.Counter()
+    q_max_ms = {}
+    q_max_pk = {}
+    for l in stk:
+        m = _SLOW_Q.search(l)
+        if m:
+            nm, ms, pk = m.group(1), float(m.group(2)), float(m.group(3))
+            q_cnt[nm] += 1
+            if ms > q_max_ms.get(nm, 0.0):
+                q_max_ms[nm] = ms
+            if pk > q_max_pk.get(nm, 0.0):
+                q_max_pk[nm] = pk
+
+    def _fmt_mod(mod):
+        n = thr_max_n.get(mod, 1)
+        pk = mod_peak.get(mod, 0.0)
+        return f"{mod} {thr_cnt[mod]} (макс 1/{n}, пик {pk:.2f} мс, thr {mod_thr_pct[mod]}%)"
+
+    others = sorted(m for m in thr_cnt if m not in ("stock", "traces"))
+    out = ["троттлинг KMM_Gov за сессию: " + _fmt_mod("stock") + "; " + _fmt_mod("traces")
+           + ("; прочие: " + ", ".join(f"{m} {thr_cnt[m]}" for m in others) if others else "")]
+
+    q_total = sum(q_cnt.values())
+    if q_total:
+        by_p = ", ".join(f"{nm} x{c} (до {q_max_ms[nm]:.1f} мс, пик {q_max_pk[nm]:.1f})" for nm, c in q_cnt.most_common())
+        out.append(f"кванты > 8 мс (stock.log): {q_total} — {by_p}")
+    else:
+        out.append("кванты > 8 мс (stock.log): 0")
+    if mod_gt8:
+        out.append("окна сводки KMM_Gov с пиком > 8 мс: " + ", ".join(f"{m} x{c} (пик {mod_peak[m]:.2f} мс)" for m, c in mod_gt8.most_common()))
+
+    over16 = []
+    for nm in sorted(q_cnt):
+        if q_max_ms[nm] > 16.0 or q_max_pk[nm] > 16.0:
+            over16.append(f"stock.{nm} ({q_max_ms[nm]:.1f} мс, пик {q_max_pk[nm]:.1f} мс)")
+    for mod in sorted(mod_peak):
+        if mod_peak[mod] > 16.0:
+            over16.append(f"{mod} (пик {mod_peak[mod]:.2f} мс)")
+    out.append("проходы > 16 мс: " + (", ".join(over16) if over16 else "нет"))
+    return out
+
+
+def world_by_saves(t0):
+    """Мир движка по сейвам сессии: самый ранний и самый поздний сейв, изменённые после начала сессии (tools/save_diff.py)."""
+    dirs = _session_saves(t0)
     if not dirs:
         return ["сейвов за сессию нет"]
     args = [dirs[0][1], dirs[-1][1]] if len(dirs) > 1 and dirs[0][1] != dirs[-1][1] else [dirs[-1][1]]
@@ -719,6 +912,8 @@ def main():
     parts += ["--- активность модулей ---"] + activity(t0)
     parts += ["--- модули KMM (логи за сессию, маркеры, крэш-сторож) ---"] + modules(t0)
     parts += ["--- драки внутри стен (T-007) ---"] + walls_fights(t0)
+    parts += ["--- P4: рост через соперников (T-013) ---"] + p4_rivals(t0)
+    parts += ["--- производительность: Stock / Traces / кванты (T-013) ---"] + perf_section(t0)
     parts += ["--- память ---"] + memory(t0)
     parts += ["--- одежда NPC (свежий сейв) ---", run("save_report.py").strip()]
     parts += ["--- мир движка по сейвам сессии ---"] + runtime_off() + world_by_saves(t0)
