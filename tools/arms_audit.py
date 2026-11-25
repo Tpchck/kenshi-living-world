@@ -11,6 +11,7 @@ python -I -X utf8 tools\arms_audit.py  -> data\arms_audit.json
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import collections
 import json
 import re
 import sys
@@ -156,9 +157,30 @@ def plan(ctx, A=None, cat=None):
     bounds = [pcs(xs, p) for p in A["tier_percentiles"]]
     wb = [pcs(wx, p) for p in A["tier_percentiles_weapon"]]
 
+    # T-006 step 2 calibration (save review 24.11: Samurai Boots, Topper, Spiked Club were T5 on the pooled bounds, each the
+    # top vanilla model of its slot): with tier_by_group, T0..T4 are percentiles of the slot's own vanilla models
+    # (group_percentiles), T5 starts above the vanilla ceiling of the slot (x >= t5_from), RELIC above ceil_slack as before.
+    gb = {}
+    if A.get("tier_by_group"):
+        vx = collections.defaultdict(list)
+        for s, r in info.items():
+            if r["van"] and ceil.get(r["group"], 0) > 0:
+                i = M[s]
+                sc = armour_score(i, A, None, r["group"]) if r["type"] == "ARMOUR" else weapon_score(i)
+                vx[r["group"]].append(sc / ceil[r["group"]])
+        for g, arr in vx.items():
+            arr.sort()
+            gb[g] = [pcs(arr, p) for p in A["group_percentiles"]]
+
     def tier(x, b):
         if x > A["ceil_slack"]:
             return "RELIC"
+        if b is None:
+            return None
+        if len(b) == 4:   # per-slot vanilla bounds: T0..T4, T5 only above the vanilla ceiling
+            if x >= A["t5_from"]:
+                return "T5"
+            return next((TIERS[k] for k, t in enumerate(b) if x < t), "T4")
         for k, t in enumerate(b):
             if x < t:
                 return TIERS[k]
@@ -249,10 +271,10 @@ def plan(ctx, A=None, cat=None):
                         if v > 0:
                             ch[f] = _r3(v * k)
             S1 = weapon_score(i, ch)
-        b = bounds if r["type"] == "ARMOUR" else wb
+        b = gb.get(g) if A.get("tier_by_group") else (bounds if r["type"] == "ARMOUR" else wb)
         out[sid] = {"S0": S0, "S1": S1, "ch": ch, "x0": S0 / ceil[g], "x1": S1 / ceil[g], "info": r}
         out[sid]["t0"], out[sid]["t1"] = tier(out[sid]["x0"], b), tier(out[sid]["x1"], b)
-    return {"plan": out, "mcap": mcap, "ceil": ceil, "bounds": bounds, "wbounds": wb, "pen_ceil": pen_ceil, "A": A}
+    return {"plan": out, "mcap": mcap, "ceil": ceil, "bounds": bounds, "wbounds": wb, "gbounds": gb, "pen_ceil": pen_ceil, "A": A}
 
 
 def sets_report(ctx, P, A):

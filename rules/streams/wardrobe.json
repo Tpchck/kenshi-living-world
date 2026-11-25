@@ -1778,6 +1778,16 @@
    ]
   }
  },
+ "gear_map": {
+  "_doc": "T-006 step 2: roles of the gear map (tools/gear_map.py). A town squad with a shop AI package (staff_ai_rx) or a staff name (staff_name_rx) is town staff; barman_rx / surgeon_rx name the kind, else shopkeeper. soldier_ai_rx / traveller_ai_rx: AI package names of patrols and of squads on the road.",
+  "staff_ai_rx": "^(\\(LB\\) )?shop(-24hr)?$|^farm shop$|^merchant \\(mod\\)$",
+  "staff_name_rx": "surgeon|doctor|clinic",
+  "barman_rx": "\\bbar\\b|barman|bartender|innkeeper",
+  "surgeon_rx": "surgeon|doctor|clinic",
+  "soldier_ai_rx": "patrol map|military|assault|occupy|raid|army|siege|attack",
+  "traveller_ai_rx": "wandering|travel|caravan|refugee|disband|deliver|smuggl",
+  "elite_mod": "KMM_Elite.mod"
+ },
  "_weapon_level_order_doc": "T-006 step 1: every WEAPON_MANUFACTURER of the build in quality order (index = maker_rank, 0 = worst; tools/streams/_shared.py). level = mean of its weapon models' overall level (val0 1..100, weighted by val1 chance), max = best model it can roll, grades = [model, level, chance]: the vanilla grade each maker gives (fcs.def WEAPON_MANUFACTURER weapon models). Sorted by level, then max. A maker of the build missing here (or a listed one gone) fails the build; the error prints the entry.",
  "weapon_level_order": [
   {"sid": "43917-rebirth.mod", "name": "animal", "mod": "rebirth.mod", "level": 0.0, "max": 0, "grades": [["animal", 0, 100]]},

@@ -194,3 +194,19 @@ def scale_check(ctx):
         errors.append("SCALE: %d catalog items without an arms tier (run python -I -X utf8 tools/catalog.py): %s" % (len(miss), miss[:5]))
     return errors
 
+# --- town guard (T-006 step 2: moved from atlas.stronghold, one test for atlas and the gear map) ----------------------
+_guard_rx = {}
+
+
+def is_guard(ctx, q, sh=None):
+    """A town guard squad: an AI package matching stronghold guard_ai_regex and not guard_ai_exclude, the squad name not
+    matching guard_name_exclude (rules/streams/atlas.json stronghold; sh = that dict when the caller already holds it)."""
+    if sh is None:
+        sh = json.load(open(KMM_ROOT + r"\rules\streams\atlas.json", encoding="utf-8"))["stronghold"]
+    key = (sh["guard_ai_regex"], sh["guard_ai_exclude"], sh.get("guard_name_exclude") or "$^")
+    rx = _guard_rx.get(key)
+    if rx is None:
+        rx = _guard_rx[key] = tuple(re.compile(x, re.I) for x in key)
+    g_rx, g_ex, n_ex = rx
+    names = [ctx.M[r.target].name or "" for r in q.refs.get("AI packages", []) if r.target in ctx.M]
+    return not n_ex.search(q.name or "") and any(g_rx.search(a) and not g_ex.search(a) for a in names)

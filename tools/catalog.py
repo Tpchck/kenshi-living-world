@@ -83,7 +83,7 @@ def arms_scale(out, pctl):
     """T-006 step 1: one tier scale for rules and checks (ADR 0004). Every item gets `arms` (T0..T5 | RELIC): the arms tier
     after the ARMS normalisation (tools/arms_audit.py plan, t1; the same call living, pa_zone and gear_reach make), and
     `arms_by` = "plan". Items the arms scale does not grade (belt, neck, backpack, crossbow) get the tier of their catalog
-    percentile inside their group on the arms percentile bounds (armour or weapon bounds), `arms_by` = "pct"; never RELIC."""
+    percentile inside their group on group_percentiles (T0..T4), `arms_by` = "pct"; never T5 or RELIC."""
     import arms_audit
     import kmm_build
     A = arms_audit.load_rules()
@@ -93,9 +93,13 @@ def arms_scale(out, pctl):
         if p is not None:
             x["arms"], x["arms_by"] = p["t1"], "plan"
             continue
-        b = A["tier_percentiles"] if x["type"] == "ARMOUR" or x["type"] == "CONTAINER" else A["tier_percentiles_weapon"]
         v = pctl.get(x["sid"], 0.0)
-        x["arms"], x["arms_by"] = next((arms_audit.TIERS[k] for k, t in enumerate(b) if v < t), "T5"), "pct"
+        if A.get("tier_by_group"):   # T-006 step 2: T0..T4 by percentile; above the vanilla ceiling is unknown here, so never T5
+            x["arms"] = next((arms_audit.TIERS[k] for k, t in enumerate(A["group_percentiles"]) if v < t), "T4")
+        else:
+            b = A["tier_percentiles"] if x["type"] == "ARMOUR" or x["type"] == "CONTAINER" else A["tier_percentiles_weapon"]
+            x["arms"] = next((arms_audit.TIERS[k] for k, t in enumerate(b) if v < t), "T5")
+        x["arms_by"] = "pct"
 
 
 def arms_only():

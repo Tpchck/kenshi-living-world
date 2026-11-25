@@ -49,7 +49,8 @@ build/**/character/
 build/**/leveldata/
 *.log
 tools/spike1/ref_ocs/
-/data/
+/data/*
+!/data/gear_map_base.json
 docs/archive/
 *_pre_*.txt
 _bak_*

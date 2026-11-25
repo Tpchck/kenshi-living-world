@@ -356,6 +356,12 @@ def run(write=(), install=False):
     sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
     import _shared
     errors += _shared.scale_check(ctx)
+    # gear map (T-006 step 2): faction x role x place -> worn refs per arms tier; calibration of the scale
+    import gear_map
+    gmap = gear_map.build_map(ctx)
+    gear_map.write(gmap)
+    errors += gear_map.check(gmap)
+    print(gear_map.summary(gmap))
     # бюджет происхождения (rules/budget.json): доля WH в спавнах и экзотики в выдачах гардероба
     import budget
     wrep = next((dict(rep) for name, mod, m, rep, pre in built if name == "wardrobe"), {})
@@ -427,7 +433,7 @@ def run(write=(), install=False):
         d = os.path.join(ROOT, "build", mod)
         if os.path.exists(os.path.join(d, f"{mod}.mod")):
             summary.append({"stream": "assets", "mod": mod, "files": sum(len(f) for _, _, f in os.walk(d))})
-    rep = {"errors": errors, "budget": bres, "world_seed": ctx.world_seed, "streams": summary}
+    rep = {"errors": errors, "budget": bres, "world_seed": ctx.world_seed, "gear_map": gear_map.summary(gmap), "streams": summary}
     _LAST["summary"], _LAST["merged_src"] = summary, merged_src
     json.dump(rep, open(os.path.join(ROOT, "build", "kmm_build_report.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(json.dumps(rep, ensure_ascii=False, indent=1)[:6000])

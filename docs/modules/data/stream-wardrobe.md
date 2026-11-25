@@ -36,6 +36,10 @@ last_verified: 2026-11-23
 - One tier scale (T-006 step 1): data/catalog.json `arms` (T0..T5 | RELIC, tools/catalog.py from arms_audit.plan t1; belt, neck, backpack and
   crossbow by group percentile), read with `_shared.arms_tier(sid)`; weapon makers ranked in `weapon_level_order` (`_shared.maker_rank(sid)`).
   The build fails on a maker missing from the list or a catalog item without `arms` (`_shared.scale_check`).
+- Calibration (T-006 step 2): T0..T4 are percentiles of the slot's own vanilla models, T5 only above the slot's vanilla ceiling
+  (rules/streams/relics.json arms `tier_by_group`, `t5_from`); no vanilla model is above T4. Gear map tools/gear_map.py ->
+  build/gear_map.json (faction x role x place -> worn refs per arms tier, power armour, RELIC, catalog-excluded worn), base of
+  24.11 in data/gear_map_base.json; roles from `gear_map` in rules/streams/wardrobe.json.
 
 ## State and switches
 - Per-part `enabled` in rules/streams/wardrobe.json (11 flags); features.json keys `slots_ext`, `dedup_pools`. Saves: new variants apply to newly spawned

@@ -119,10 +119,9 @@ def stronghold(ctx, s, sh):
     """Оплоты: охрана и путники для крупных городов сильных фракций (см. _doc в rules/streams/atlas.json)."""
     M = ctx.M
     CITY = {2, 5, 6, 7}
-    g_rx, g_ex = re.compile(sh["guard_ai_regex"], re.I), re.compile(sh["guard_ai_exclude"], re.I)
     fb_rx = re.compile(sh["fallback_bar_regex"], re.I)
-    n_ex = re.compile(sh.get("guard_name_exclude") or "$^", re.I)
-    is_guard = lambda q: not n_ex.search(q.name or "") and any(g_rx.search(a) and not g_ex.search(a) for a in _ai_names(ctx, q))  # noqa: E731
+    import _shared
+    is_guard = lambda q: _shared.is_guard(ctx, q, sh)  # noqa: E731  (T-006 step 2: one guard test, the gear map uses it too)
     variant = {r.target for t in ctx.all("TOWN") for r in t.refs.get("override town", [])}
     # исходное состояние TOWN (до потоков KMM): не конфликтовать с полями, уже изменёнными раньше (ECONOMY: семя residents, караваны)
     pri = {}

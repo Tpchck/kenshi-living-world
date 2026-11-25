@@ -351,6 +351,10 @@
    0.9
   ],
   "ceil_slack": 1.1,
+  "_tier_by_group_doc": "T-006 step 2 calibration: T0..T4 = percentiles (group_percentiles) of the slot's own vanilla models, T5 = above the slot's vanilla ceiling by t5_from (x = score / vanilla ceiling of the slot), RELIC above ceil_slack. No vanilla model is above T4 (gear map calibration check). The pooled bounds (tier_percentiles, tier_percentiles_weapon) rated the top vanilla model of each slot T5 (Samurai Boots, Topper, Spiked Club).",
+  "tier_by_group": true,
+  "group_percentiles": [0.2, 0.4, 0.6, 0.8],
+  "t5_from": 1.05,
   "groups": [
    "armour:hat",
    "armour:body",
