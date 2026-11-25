@@ -294,7 +294,11 @@ local function init()
   P = CFG.params.traces or {}
   TR = C.read_json("traces.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/traces.json")) or { factions = {}, caravans = {}, dead_caravan_sids = {} }
   TR.dead = {}
-  for _, sid in ipairs(TR.dead_caravan_sids or {}) do TR.dead[sid] = true end
+  for _, sid in ipairs(TR.dead_caravan_sids or {}) do
+    TR.dead[sid] = true
+    local cv = TR.place_cap and TR.place_cap.templates and TR.place_cap.templates[sid]   -- T-013: the capped clone of a dead caravan is dead too
+    if cv then TR.dead[cv] = true end
+  end
   local n = 0; for _ in pairs(TR.factions or {}) do n = n + 1 end
   log(string.format("loaded: %d factions with trace squads, %d caravan templates, enabled=%s", n, #(TR.dead_caravan_sids or {}), tostring(P.enabled)))
   return true
@@ -377,9 +381,7 @@ end
 -- нет шаблона отряда (sid пуст или не найден в gamedata) -> nil без вызова движка: createRandomSquad с nil 6-м аргументом в игре даёт
 -- «bad argument #6» и выключает весь спавн до перезапуска. Вызывающий видит nil (do_job: «notemplate», задание снято без счёта спавна).
 local function spawn(fid, squad_sid, x, y, z, maxnum, target_handle, target_town)
-  local town = NAT.GEAR and NAT.GEAR.at and NAT.GEAR.at(x, z)
-  local variants = TR and TR.place_cap and TR.place_cap.templates
-  if town and variants and variants[squad_sid] then squad_sid = variants[squad_sid] end
+  squad_sid = NAT.GEAR.pick(squad_sid, x, z, target_handle, target_town)   -- T-013: capped template variant when the squad ends up in a civilised town
   local gw = getGameWorld()
   local gd = squad_sid and gw.gamedata:getData(squad_sid, SQUAD_TYPE) or nil
   if gd == nil then
@@ -2278,33 +2280,98 @@ local function race_name(ch)
   return ok and r:lower() or ""
 end
 
--- T-006: в городе (ближе town_radius к любому городу) не надевать вещь выше потолка бара (rules/streams/wardrobe.json
--- place_caps.bar; список sid - traces.json place_cap.over, его пишет tools/streams/traces.py). Координаты городов статичны:
--- читаются один раз из C.towns().
-NAT.GEAR = {}   -- over: set sid (false - нет данных), towns: { {x, z} }; поле NAT, а не локальная: у главной функции лимит 200 локальных
-function NAT.GEAR.at(x, z)
-  if NAT.GEAR.over == nil then
-    NAT.GEAR.over = false
-    local pc = TR and TR.place_cap
-    if type(pc) == "table" and type(pc.over) == "table" then
-      local set = {}
-      for _, sid in ipairs(pc.over) do set[sid] = true end
-      NAT.GEAR.over = set
-    end
+-- T-006/T-013: в цивилизованном городе (стены KC.town_walls_r; не руины, гнёзда, башни, лагеря, форпосты реликтовых) не надевать вещь выше
+-- потолка бара (rules/streams/wardrobe.json place_caps.bar; список sid - traces.json place_cap.over, его пишет tools/streams/traces.py) и
+-- брать шаблон отряда с урезанным снаряжением (place_cap.templates: sid -> sid варианта). Координаты городов статичны: список строится один раз.
+NAT.GEAR = {}   -- over: set sid (false - нет данных), towns: { {x, z, r, name} }, n: счётчики; поле NAT, а не локальная: у главной функции лимит 200 локальных
+function NAT.GEAR.civil(info, owner)   -- город с жилыми стенами: тип из KC.WALLED, не руина, хозяин не реликтовая фракция
+  if type(info) ~= "table" then return false end
+  local ty = info.type
+  if not (ty == nil or ty == 1 or ty == 2 or ty == 3 or ty == 5 or ty == 6 or ty == 7) then return false end
+  if type(info.name) == "string" and info.name:lower():find("ruin", 1, true) then return false end
+  local f = owner and CFG and CFG.factions and CFG.factions[owner]
+  if f and f.relic then return false end
+  return true
+end
+function NAT.GEAR.list()
+  if NAT.GEAR.towns then return NAT.GEAR.towns end
+  local ok, list = pcall(function() return C.towns() end)
+  if not ok or type(list) ~= "table" or #list == 0 then return nil end
+  local tw = {}
+  for _, t in ipairs(list) do
+    local info = CFG and CFG.town_info and CFG.town_info[t.sid]
+    if t.x and t.z and info and NAT.GEAR.civil(info, t.owner) then tw[#tw + 1] = { t.x, t.z, NAT.walls_r(info), info.name or t.name or t.sid } end
   end
-  if not NAT.GEAR.over or not x then return nil end
-  if not NAT.GEAR.towns then
-    local ok, list = pcall(function() return C.towns() end)
-    if not ok or type(list) ~= "table" or #list == 0 then return nil end
-    local tw = {}
-    for _, t in ipairs(list) do if t.x and t.z then tw[#tw + 1] = { t.x, t.z } end end
-    NAT.GEAR.towns = tw
+  local oks, S = pcall(function() return C.state() end)
+  if oks and S then NAT.GEAR.towns = tw end   -- хозяева городов известны только при живом состоянии дирижёра: до него список не кэшируется
+  return tw
+end
+function NAT.GEAR.init()
+  if NAT.GEAR.over ~= nil then return end
+  NAT.GEAR.over = false
+  local pc = TR and TR.place_cap
+  if type(pc) == "table" and type(pc.over) == "table" then
+    local set = {}
+    for _, sid in ipairs(pc.over) do set[sid] = true end
+    NAT.GEAR.over = set
   end
-  local r = TR.place_cap.town_radius or 6000
-  for _, p in ipairs(NAT.GEAR.towns) do
-    if dist(x, z, p[1], p[2]) < r then return NAT.GEAR.over end
+end
+function NAT.GEAR.civil_at(x, z)   -- запись списка гражданских городов, в чьих стенах точка; nil вне стен
+  if not (x and z) then return nil end
+  local tw = NAT.GEAR.list()
+  if not tw then return nil end
+  for _, p in ipairs(tw) do
+    if dist(x, z, p[1], p[2]) < p[3] then return p end
   end
   return nil
+end
+function NAT.GEAR.at(x, z)   -- -> set sid вещей выше потолка, если точка в стенах гражданского города; иначе nil
+  NAT.GEAR.init()
+  if not NAT.GEAR.over or not (x and z) then return nil end
+  return NAT.GEAR.civil_at(x, z) and NAT.GEAR.over or nil
+end
+-- цель марша - город-хэндл: гражданский ли он. Имя города из движка (probe "town_gate", замок только вокруг первого вызова), затем запись town_info
+-- (ближайший одноимённый к подсказке). Имя не прочиталось или города нет в данных -> считаем гражданским (урезанный вариант безопаснее).
+function NAT.GEAR.dest(tt, hx, hz)
+  local nm
+  probe_call("town_gate", function() nm = tt:getName() end)
+  if type(nm) ~= "string" or nm == "" then return true, "?" end
+  local best, bd, known
+  for _, t in pairs((CFG and CFG.town_info) or {}) do
+    if t.name == nm and t.x then
+      known = true
+      local d = dist(t.x, t.z, hx or t.x, hz or t.z)
+      if (not best or d < bd) and NAT.GEAR.civil(t) then best, bd = t, d end
+    end
+  end
+  if best then return true, nm end
+  return not known, nm
+end
+-- шаблон отряда по месту: вариант без вещей выше потолка, если отряд родился в стенах, идёт в гражданский город (target_town) или к игроку,
+-- стоящему в стенах (target_handle). Без варианта в данных - шаблон как есть. Счётчики и строки лога: stats.gear_*.
+function NAT.GEAR.pick(sid, x, z, th, tt)
+  local variants = TR and TR.place_cap and TR.place_cap.templates
+  local v = variants and sid and variants[sid]
+  if not v or v == sid then return sid end
+  NAT.GEAR.init()
+  if not NAT.GEAR.over then return sid end
+  local why, nm
+  if NAT.GEAR.civil_at(x, z) then why = "spawn"
+  elseif tt ~= nil then
+    local okd, civ, name = pcall(NAT.GEAR.dest, tt, x, z)
+    if not okd or civ then why, nm = "town", okd and name or "?" end
+  elseif th ~= nil then
+    local okp, pos = pcall(function() return th:getPosition() end)
+    local px, pz = nil, nil
+    if okp and pos then px, pz = xz(pos) end
+    local tw = px and NAT.GEAR.civil_at(px, pz)
+    if tw then why, nm = "target", tw[4] end
+  end
+  stats.gear_checked = (stats.gear_checked or 0) + 1
+  if not why then stats.gear_kept = (stats.gear_kept or 0) + 1; return sid end
+  stats.gear_capped = (stats.gear_capped or 0) + 1
+  if stats.gear_capped <= 20 then dlog(string.format("gear by place: %s capped template (%s%s)", tostring(sid), why, nm and (" " .. tostring(nm)) or "")) end
+  return v
 end
 
 -- переодевание: лучше надетого в той же группе на заметный порог → equipItem. Возвращает true, категорию нового и старого.
@@ -2792,6 +2859,7 @@ KMM_Traces = {
   _enqueue = function(job) enqueue(job) end,
   held = function(p) return NAT.held(p) end,   -- T-010 (16): reason a persistent squad must not be released now (leader caged, chained, kidnapped)
   persistent = function(k) return NAT.has(k) end,   -- T-003: ключ платуна ещё в реестре постоянных (жив или не потерян)
+  gear_variant = function(sid, x, z) if not init() then return sid end; local ok, v = pcall(NAT.GEAR.pick, sid, x, z); return (ok and v) or sid end,   -- T-013: KMM_RecruitRace and other direct platoon creators
   unkeep = function(k) local ok, r = pcall(NAT.unkeep, k); return ok and r end,   -- T-003 review S2: хозяин банды ушёл из мира
   prey = function(x, z, r, maxn, skip, hfid) if not init() then return nil end; return prey(x, z, r, maxn, skip, hfid) end,   -- T-003 P2: слабый NPC-отряд рядом
   -- EXT API: request{tag, fid, sid|shift, n<=3, size, from_x/from_z (сторона прихода), to_fid/to_x/to_z (цель-город), target="player", on_spawn(pls,x,z,keys)}

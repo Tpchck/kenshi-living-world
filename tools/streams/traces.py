@@ -38,12 +38,26 @@ def runtime_template_lists(out):
         all_sids.update((out.get(group) or {}).values())
     all_sids.update(out.get("dead_caravan_sids") or [])
     all_sids.update((out.get("daemons") or {}).get("squads") or [])
+    recruit = recruit_race_template()
+    if recruit:
+        all_sids.add(recruit)
     return {
         "traces.json": sorted(all_sids),
         "outlaws.json": tier_sids,
         "nemesis": tier_sids,
         "fates": tier_sids,
     }
+
+
+def recruit_race_template():
+    """The squad template KMM_RecruitRace gives its direct platoon (the Lua default `tpl`); None when not found."""
+    try:
+        text = open(os.path.join(KMM_ROOT, "build", "KMM_Conductor", "scripts", "init", "KMM_RecruitRace.lua"),
+                    encoding="utf-8").read()
+    except OSError:
+        return None
+    m = re.search(r'^\s*tpl\s*=\s*"([^"]+)"', text, re.M)
+    return m.group(1) if m else None
 
 
 def validate_runtime_variants(out, variants):
@@ -57,10 +71,13 @@ def validate_runtime_variants(out, variants):
 ROOT = KMM_ROOT
 TIERS = ["T0", "T1", "T2", "T3"]
 GEAR_CATS = ("clothing", "weapons", "crossbows")
-MEMBER_CATS = ("leader", "squad", "squad2", "squad3")
+MEMBER_CATS = ("leader", "squad", "squad2", "squad3", "choosefrom list")
 
 
-def runtime_town_variants(ctx, s, out, blocked):
+def runtime_town_variants(ctx, s, out, blocked, makers=None, maker_fallback=None):
+    """Capped copies of the runtime templates. `blocked`: item sids above the bar cap; `makers`: WEAPON_MANUFACTURER
+    sids above it (a character left with no maker gets `maker_fallback`, as bar_caps does)."""
+    makers = makers or set()
     records = dict(s.mb.items)
     chars = {}
     squads = {}
@@ -78,14 +95,21 @@ def runtime_town_variants(ctx, s, out, blocked):
         bad = {cat: [r.target for r in src.refs.get(cat, [])
                      if (r.v0, r.v1, r.v2) != kmod.DELETED_REF and r.target in blocked]
                for cat in GEAR_CATS}
+        bad["weapon level"] = [r.target for r in src.refs.get("weapon level", [])
+                               if (r.v0, r.v1, r.v2) != kmod.DELETED_REF and r.target in makers]
         bad = {cat: targets for cat, targets in bad.items() if targets}
         if not bad:
             chars[sid] = sid
             return sid
         clone = s.new("CHARACTER", src.name, template=sid)
         for cat, targets in bad.items():
-            clone.refs[cat] = [Ref(r.target, r.v0, r.v1, r.v2) for r in src.refs.get(cat, [])
-                               if (r.v0, r.v1, r.v2) == kmod.DELETED_REF or r.target not in blocked]
+            kept = [Ref(r.target, r.v0, r.v1, r.v2) for r in src.refs.get(cat, [])
+                    if (r.v0, r.v1, r.v2) == kmod.DELETED_REF or r.target not in targets]
+            if cat == "weapon level" and maker_fallback and not any(
+                    (r.v0, r.v1, r.v2) != kmod.DELETED_REF for r in kept):
+                v0 = max([r.v0 for r in src.refs.get(cat, []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF] or [30])
+                kept.append(Ref(maker_fallback, v0, 0, 0))
+            clone.refs[cat] = kept
         records[clone.sid] = clone
         chars[sid] = clone.sid
         return clone.sid
@@ -131,7 +155,9 @@ def runtime_town_variants(ctx, s, out, blocked):
                 if char is None or char.type_name != "CHARACTER":
                     continue
                 if any((r.v0, r.v1, r.v2) != kmod.DELETED_REF and r.target in blocked
-                       for gear in GEAR_CATS for r in char.refs.get(gear, [])):
+                       for gear in GEAR_CATS for r in char.refs.get(gear, [])) or any(
+                        (r.v0, r.v1, r.v2) != kmod.DELETED_REF and r.target in makers
+                        for r in char.refs.get("weapon level", [])):
                     raise RuntimeError(f"runtime town gear: capped template {variant} still uses over-cap gear")
     return variants
 
@@ -364,7 +390,7 @@ def build(ctx, s, rules):
     if not PC.get("enabled"):
         raise RuntimeError("runtime town gear caps are disabled")
     over = bar_caps.over_items(ctx, PC["bar"])
-    town_templates = runtime_town_variants(ctx, s, out, over)
+    town_templates = runtime_town_variants(ctx, s, out, over, bar_caps.maker_over(PC["bar"]), PC["bar"].get("max_maker"))
     out["place_cap"] = {"over": sorted(over), "town_radius": PC["town_radius"], "templates": town_templates}
     s.report["place_cap_over"] = len(over)
     s.report["runtime_town_templates"] = len(town_templates)
