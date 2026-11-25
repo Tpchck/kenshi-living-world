@@ -295,7 +295,10 @@
    "revenge_rel": -40,
    "need_stress": 1.2,
    "greed_ratio": 1.4,
-   "raid_cooldown_days": 60
+   "raid_cooldown_days": 60,
+   "_doc_t010": "T-010 (3): the native base raid picks a campaign whose target tech level (player town level 0-3, set by the 'No raids for small bases' mod on 35 campaigns) is not above the player's level (engine Town.playerTownLevel, else the model estimate by base value: tech_value = value for level 1, 2, 3); vs_player_max = vanilla and own campaigns already aimed at the player after which no new base raid starts",
+   "tech_value": [60, 110, 180],
+   "vs_player_max": 2
   },
   "traces": {
    "_doc": "видимые следы событий рядом с игроком (KMM_Traces.lua)",
@@ -345,7 +348,7 @@
    "walk_rate": -0.08,
    "rest_rate": -0.25,
    "grouped_moving": true,
-   "hunger_extra": 0.02,
+   "hunger_extra": 0,
    "hunger_scale_obs": true
   },
   "self": {

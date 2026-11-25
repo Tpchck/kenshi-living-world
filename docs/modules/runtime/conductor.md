@@ -69,6 +69,9 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
 - Revenge, hunts and posters: data (synergy) executes, Nemesis / Outlaws decide who is wanted. One owner per loop.
 - Town trade: shoppingecon, FixShoppingWages and vanilla restock (data) against the Stock model (runtime). Stock decides, data executes.
 - Relations: vanilla `FactionRelations` are the truth; the model reads them back (RELSYNC) and writes deltas only.
+- T-010 (3): the native base raid (`CA.base_try`) picks a campaign whose `tech` (player town level, set by "No raids for small bases") is not above the player's
+  level (`Town.playerTownLevel` under pcall, else the base value estimate `player_base.tech_value`) and counts every campaign aimed at the player, vanilla
+  included (`player_base.vs_player_max`); over the limit the raid is dropped, no Traces copy. Log `base raid X picks tech <= N (engine|estimate)`.
 
 ## Cohab floor (T-007 step 5)
 - `KC.GL.cohab_refloor` (KMM_Conductor_Sync): once per game day every pair of `cfg.cohab` with an engine relation below 0 goes into dirty_rel; rs_write merges the drift and writes the floor 0. Log `cohab floor N pairs`.

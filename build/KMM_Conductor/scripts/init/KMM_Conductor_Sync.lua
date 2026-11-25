@@ -67,7 +67,7 @@ function CA.data()
   end
   return CA.D
 end
-function CA.pick(fid, kinds, maxf)   -- sid кампании фракции нужного вида (без world state, не больше maxf бойцов)
+function CA.pick(fid, kinds, maxf, tech)   -- sid кампании фракции нужного вида (без world state, не больше maxf бойцов; tech: не выше уровня города игрока)
   local D = CA.data()
   local e = D and D.factions[fid]
   if not e then return nil end
@@ -75,7 +75,7 @@ function CA.pick(fid, kinds, maxf)   -- sid кампании фракции ну
     local l = {}
     for _, sid in ipairs(e[k] or {}) do
       local c = D.campaigns[sid]
-      if c and (c.forces or 0) <= maxf and (c.ws or 0) == 0 then l[#l + 1] = sid end
+      if c and (c.forces or 0) <= maxf and (c.ws or 0) == 0 and (not tech or (c.tech or 0) <= tech) then l[#l + 1] = sid end
     end
     if #l > 0 then return l[math.random(#l)], k end
   end
@@ -172,6 +172,27 @@ function CA.base_bind(R, list)   -- новая кампания фракции �
   end
   return false
 end
+-- T-010 (3): the player's town level for the base raid: engine field Town.playerTownLevel of the target town (not seen in game: read under pcall),
+-- else the model estimate by base value (player_base.tech_value). Returns level, source.
+function CA.player_tech(target)
+  local PB, B = KC.P.player_base or {}, KC.S.base
+  local ok, v = pcall(function() return target.playerTownLevel end)
+  if ok and type(v) == "number" and v >= 0 and v <= 6 then return v, "engine" end
+  local lvl, tv = 0, PB.tech_value or { 60, 110, 180 }
+  for i, th in ipairs(tv) do if ((B and B.value) or 0) >= th then lvl = i end end
+  return lvl, "estimate"
+end
+-- T-010 (3): campaigns of every faction aimed at the player (vanilla and own) count against the base raid, not only our own
+function CA.vs_player()
+  local pf, n = KC.CFG.player_faction, 0
+  for fid in pairs(KC.S.F) do
+    if fid ~= pf then
+      local ok, l = pcall(CA.camps_of, fid)
+      if ok then for _, e in ipairs(l) do if e.enemy == pf then n = n + 1 end end end
+    end
+  end
+  return n
+end
 function CA.base_try(fid, why)   -- true = кампания запущена (событие даст привязка или фолбэк); false = звать старый путь base_raid
   local G, PB = CA.CP(), KC.P.player_base or {}
   local B, pf = KC.S.base, KC.CFG.player_faction
@@ -184,14 +205,21 @@ function CA.base_try(fid, why)   -- true = кампания запущена (с
     if not CA.limits_ok(fid) then return false, "campaign limits" end
     local D = CA.data()
     if not (D and D.factions[fid]) then return false, "no FACTION_CAMPAIGN" end
-    local sid = CA.pick(fid, { "raid", "assault" }, G.max_forces or 30)
-    if not sid then return false, "no usable campaign" end
     local gw = getGameWorld()
     local fo, po = gw.factionMgr:getFactionByStringID(fid), gw.factionMgr:getFactionByStringID(pf)
     if not (fo and fo.warMgr and po and po.warMgr) then return false, "no warMgr" end
     local target = po.warMgr:getNearestTown({ x = tx, y = 0, z = tz })
     local home = fo.warMgr:getNearestTown(CA.home_pos(fid, tx, tz))
     if not (target and home) then return false, "no target/home town" end
+    local vp = CA.vs_player()   -- T-010 (3): the player already has campaigns on him (vanilla territorial ones too): no new raid, and no Traces copy
+    if vp >= (PB.vs_player_max or 2) then
+      CA.blog(string.format("raid of %s dropped: %d campaigns already aimed at the player (vanilla and own)", tostring(fid), vp))
+      return true, "campaigns on the player"
+    end
+    local tech, tsrc = CA.player_tech(target)
+    local sid = CA.pick(fid, { "raid", "assault" }, G.max_forces or 30, tech)
+    if not sid then CA.blog(string.format("no campaign of %s with tech <= %d (%s)", tostring(fid), tech, tsrc)); return false, "no usable campaign" end
+    CA.blog(string.format("base raid %s picks tech <= %d (%s), campaigns on the player %d", tostring(fid), tech, tsrc, vp))
     local pre = {}
     for _, e in ipairs(CA.camps_of(fid)) do if e.id then pre[#pre + 1] = e.id end end
     if not CA.fire(fid, sid, target, home, "base") then return false, "triggerCampaign failed" end

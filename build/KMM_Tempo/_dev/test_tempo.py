@@ -307,6 +307,19 @@ def t_hunger(lua, tmp):
     """)
 
 
+@case("T-010 (4): hunger_extra 0 (значение в conductor_params): Tempo не тратит голод игрока (один владелец — плагин), усталость и замедление на месте")
+def t_hunger_owner(lua, tmp):
+    lua.load_module()
+    lua.run("""
+      KMM_Tempo.cfg.hunger_extra = 0   -- the value of rules/conductor_params.json tempo (the harness may read another copy)
+      local p = mkplayer("A"); PCS = { p }; warm(); p.speed, p.orders = 5, 2
+      KMM_Tempo.cfg.hunger_scale_obs = false
+      TICK(150, 1, 0.1)
+      p.med.hunger = 300; TICK(8, 1, 0.1)
+      assert(p.med.hunger == 300, "no own hunger drain: " .. p.med.hunger)
+    """)
+
+
 @case("23.11: в строю (GROUPED) и NO_SPEED_CHANGE в движении — не отдых: бег по наблюдённой скорости, иначе трусца; доля усталых часов в строке дня")
 def t_grouped(lua, tmp):
     lua.load_module()

@@ -173,10 +173,29 @@ if Z then
   local n1 = 0; for _, e in ipairs(S.events) do if e.id > E0 and e.type == "base_raid" and e.a == Z then n1 = n1 + 1 end end
   check(n1 == 1 and #TRIG == n0, "no campaign data -> base_raid")
 end
+-- 11. T-010 (3): tech of the campaign <= the player's town level (estimate by base value here: the stub town has no field); campaigns of others count
+do
+  local mine = MKCH("PC4", pf, BX + 200, BZ, { player = true, platoon = "player_squad" })
+  fresh(); PCS = { mine }; CHARS = { mine }
+  C.set_base(BX, BZ, 10, 10)
+  local n0 = #TRIG
+  raid()
+  check(#TRIG == n0 + 1 and dlog():find("picks tech <= 0 (estimate)", 1, true), "weak base: campaign tech <= 0 picked, estimate logged")
+  C.set_base(BX, BZ, 100, 10)
+  -- two campaigns of another faction aimed at the player: vanilla ones count, no new raid and no Traces copy
+  local other; for _, fid in ipairs(ids) do if fid ~= A and fid ~= pf and S.F[fid].alive then other = fid; break end end
+  local fo = FAC(other); fo.warMgr = fo.warMgr or {}
+  fo.warMgr.activeCampaigns = { { uniqueID = 901, enemy = FAC(pf), currentPhase = 1 }, { uniqueID = 902, enemy = FAC(pf), currentPhase = 0 } }
+  fresh(); wa.activeCampaigns = {}
+  local n1, b1 = #TRIG, nbr()
+  raid()
+  check(#TRIG == n1 and nbr() == b1 and evs("base_raid") == 0 and dlog():find("campaigns already aimed at the player", 1, true), "vanilla campaigns on the player stop a new raid")
+  fo.warMgr.activeCampaigns = {}
+end
 check(#C.serialize() > 0, "serialize")
 check(next(C.disabled()) == nil, "conductor not disabled")
 local function blog() local o = {}; for ln in dlog():gmatch("[^\n]+") do if ln:find("campaign: ", 1, true) and not ln:find("not launched", 1, true) then o[#o + 1] = ln:sub(21) end end; return table.concat(o, "\n") end
-RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; ") .. " | log:\n" .. blog():sub(1, 3000))
+RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; ") .. " | log:\n" .. blog():sub(-1500))
 '''
 run(TEST.replace("TMPDIR", TMP), "test")
 L.lua_getfield(st, -10002, b"RESULT")
