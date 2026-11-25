@@ -255,7 +255,7 @@ check(next(NT.disabled()) == nil, "ни одна функция Traces не вы
 
 -- 7) рейд на базу и охотники: пакет «Assault target squad» с целью-персонажем игрока
 local s7 = #SPAWNS
-C.state().base = nil
+C.state().base = { known = true, x = TX + 2500, z = TZ }
 NT._enqueue({ kind = "base_raid", fid = E, enemy = "player", ev = 4, tx = TX, tz = TZ, why = "base_raid", day = 0 }); pump(3)
 local b7 = SP[s7 + 1]
 check(b7 and b7.pl.bb.pkg == "2957-gamedata.base" and b7.target ~= nil, "рейд на базу: Assault target squad, AItarget = игрок")
