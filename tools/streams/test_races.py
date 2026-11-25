@@ -272,6 +272,111 @@ def test_monsters_keep_own_gear_and_lose_generic():
     assert rep["1-f"]["own"] == {"hat": 1, "legs": 1}
 
 
+# ---------------------------------------------------------------- placeholder races (T-010)
+class H:
+    """Any record that holds race refs: an item, a group, a dialogue line, a weapon."""
+
+    def __init__(self, sid, tname, **refs):
+        self.sid, self.name, self.type_name, self.values = sid, sid, tname, {}
+        self.refs = {k: [Ref(x, 0, 0, 0) for x in v] for k, v in refs.items()}
+
+
+class SP(S):
+    def change(self, sid, values=None, del_refs=None, **k):
+        super().change(sid, values=values, del_refs=del_refs, **k)
+        return object()
+
+
+ACP = "Animation - Collection Pack.mod"
+RP = {"enabled": True, "origins": [ACP], "keep": [],
+      "list_cats": {"ARMOUR": ["races", "races exclude"], "CONTAINER": ["races", "races exclude"], "WEAPON": ["races"]},
+      "inert": ["DIALOGUE.*", "DIALOGUE_LINE.*", "WEAPON.race damage"]}
+
+
+def _acp_world():
+    """Greenlander (vanilla), a live placeholder (a character wears it), a playable one, a grouped one, dead ones, a foreign unused race."""
+    names = {"G": "gamedata.base", "L": ACP, "P": ACP, "GR": ACP, "D1": ACP, "D2": ACP, "D3": ACP, "DL": ACP, "F": "Other.mod"}
+    rs = [R(k, k) for k in names]
+    for r in rs:
+        r.values["playable"] = r.sid == "P"
+    org = dict(names)
+    org.update({"c1": "x.mod", "c2": "x.mod", "a1": ACP, "a2": ACP, "a3": ACP, "a4": ACP, "a5": ACP, "w1": ACP, "grp": ACP, "dl": ACP, "co": ACP})
+    w = W(rs, org, [Ch("c1", "G"), Ch("c2", "L")])
+    items = [H("a1", "ARMOUR", **{"races exclude": ["G", "L", "D1", "D2", "DL", "F"], "races": []}),
+             H("a2", "ARMOUR", races=["D1", "D2"]),                         # made only for dead races: stays closed to everybody
+             H("a3", "ARMOUR", races=["G", "D1", "L"], **{"races exclude": ["D3"]}),
+             H("a4", "ARMOUR", races=["P", "D2"]),
+             H("a5", "ARMOUR", races=["F", "GR"]),
+             H("w1", "WEAPON", races=["D3"], **{"race damage": ["D1", "D2"]}),
+             H("grp", "RACE_GROUP", races=["GR", "G"]),
+             H("dl", "DIALOGUE_LINE", **{"my race": ["DL"]}),
+             H("co", "CONTAINER", races=["G", "D1"])]
+    w.M.update({i.sid: i for i in items})
+    return w
+
+
+def _wears(w, dels, race, sid, cat_allow="races", cat_excl="races exclude"):
+    """May `race` use the item after the deletions (the engine's rule: listed in `races exclude` = no, `races` not empty and not listed = no)."""
+    gone = {c: set(t) for s_, c, t in dels if s_ == sid}
+    it = w.M[sid]
+    allow = {r.target for r in it.refs.get(cat_allow, [])} - gone.get(cat_allow, set())
+    excl = {r.target for r in it.refs.get(cat_excl, [])} - gone.get(cat_excl, set())
+    return races.allowed(allow, excl, race, 0, {})
+
+
+def test_placeholders_dead_set():
+    w = _acp_world()
+    holders = [(i.type_name, c, [x.target for x in xs]) for i in w.M.values() if i.type_name != "RACE" for c, xs in i.refs.items()]
+    rows = [(r.sid, w.origin.get(r.sid), races.is_van(w, r.sid), bool(r.values.get("playable"))) for r in w.M.values() if r.type_name == "RACE"]
+    dead = races.dead_races(rows, holders, RP)
+    assert dead == {"D1", "D2", "D3", "DL"}      # not: vanilla G, character's L, playable P, grouped GR, foreign F
+
+
+def test_placeholders_unlink_keeps_every_live_reading():
+    w, s = _acp_world(), SP()
+    out = races.unlink_placeholders(w, s, RP)
+    assert out["dead"] == {"D1", "D2", "D3", "DL"}
+    dels = {(a, b): c for a, b, c in s.dels}
+    assert dels[("a1", "races exclude")] == ["D1", "D2", "DL"]
+    assert dels[("a2", "races")] == ["D2"]                  # the allow list keeps one entry: still closed to every live race
+    assert dels[("a3", "races")] == ["D1"] and dels[("a3", "races exclude")] == ["D3"]
+    assert dels[("a4", "races")] == ["D2"] and dels[("co", "races")] == ["D1"]
+    assert not [k for k in dels if k[0] in ("a5", "grp", "dl", "w1")]    # group, dialogue, damage bonus untouched; w1 allow list holds only a dead race: kept
+    for live in ("G", "L", "P", "GR", "F"):                 # every race that exists in the world reads every item as before
+        for sid in ("a1", "a2", "a3", "a4", "a5", "co"):
+            assert _wears(w, s.dels, live, sid) == _wears(w, [], live, sid), (live, sid)
+    assert s.report["race_placeholder_refs_unlinked"] == 8 and s.report["race_placeholder_races"] == 4
+    assert s.report["race_placeholder_allow_lists_kept_one"] == 2
+    assert ("a1", "r:races exclude>D1") in s.overrides
+
+
+def test_placeholders_character_and_clothing_still_resolve():
+    w, s = _acp_world(), SP()
+    ch = w.M["c2"]
+    ch.refs["clothing"] = [Ref("a3", 0, 0, 0), Ref("a1", 0, 0, 0)]
+    races.unlink_placeholders(w, s, RP)
+    for c in ("c1", "c2"):                                   # character race and worn items are not edited by the step
+        assert not [d for d in s.dels if d[0] == c]
+    assert _wears(w, s.dels, "L", "a3") and _wears(w, s.dels, "G", "a3")      # worn before, worn after
+    assert not _wears(w, s.dels, "L", "a1") and not _wears(w, s.dels, "G", "a1")
+
+
+def test_placeholders_check_catches_planted_violation():
+    before = {("i", "races"): ["D1", "D2"], ("j", "races exclude"): ["L", "D1"]}
+    dead = {"D1", "D2"}
+    assert races.check_unlink(before, races.unlink_plan(before, dead), dead) == []
+    assert races.check_unlink(before, {("i", "races"): ["D1", "D2"]}, dead)                    # emptied allow list
+    assert races.check_unlink(before, {("j", "races exclude"): ["L"]}, dead)                   # live race dropped
+    assert races.check_unlink(before, {("k", "races"): ["D1"]}, dead)                          # plan for a missing list
+
+
+def test_placeholders_off_and_rules():
+    w, s = _acp_world(), SP()
+    assert races.unlink_placeholders(w, s, {"enabled": False}) is None and not s.dels
+    rp = FIX["race_placeholders"]
+    assert rp["enabled"] and rp["origins"] == [ACP] and "RACE_GROUP" not in rp["list_cats"]
+
+
 if __name__ == "__main__":
     fails = 0
     for k, f in sorted(globals().items()):
