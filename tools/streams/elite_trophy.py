@@ -1,4 +1,4 @@
-r"""Top-tier gear leaves the shops: the best armour and weapon models stay on strong squads, in lairs, ruins and the craft tree.
+r"""Town shops have place-based arms ceilings; RELIC stock stays out of shops while loot keeps its source lists.
 
 Rules: rules/elite_trophy.json (enabled=false by default). Runs last in the fix stream (tools/streams/fix.py).
 
@@ -6,11 +6,13 @@ Vanilla reuses one VENDOR_LIST for a shop and for lair or ruin containers ("armo
 and the Fort Armory). So the source list is never edited. For every list a trader squad (SQUAD_TEMPLATE "is trader") sells
 from and that holds top-tier items, a copy "<name> (shop)" is made without them, and the trader squads are pointed at the
 copy. A list on a trader character (CHARACTER vendors) is handled the same way. Lair, ruin and loot containers keep the full list.
-An item is top-tier when its tier after the ARMS normalisation (tools/arms_audit.py plan) is in "tiers".
+Tiers come from `arms` in data/catalog.json (tools/catalog.py, T-006). Town capitals allow T4, ordinary towns T3 and
+outposts/small settlements T2. A list shared by shops inherits the strictest linked-town ceiling. Unmapped traders use
+the T4 ceiling, so no shop sells T5 or RELIC.
 An item leaves the shops only while the world itself still holds it (tools/gear_reach.py): worn by a character of a squad
-the world spawns, in a lair, ruin or storage list, or placed as a vanilla artifact. Craft alone does not count, such
-items stay on sale. "min_left" is counted per trader, not per list: a trader keeps the weakest top-tier
-items when a shop category would go empty. Blueprint categories are copied unchanged.
+the world spawns, in a lair, ruin or storage list, or placed as a vanilla artifact. Craft alone does not count. `min_left`
+may restore an item removed by the world-source rule, but never one above the shop's place ceiling. Blueprint categories
+are copied unchanged.
 Save: a trader already in the save keeps the stock it rolled; the new list applies from its next restock (not checked in game).
 
 python -I -X utf8 tools\streams\elite_trophy.py      dry run on the current build (reads build/KMM_*.mod, writes nothing)
@@ -29,11 +31,12 @@ DROPS = os.path.join(ROOT, "build", "elite_trophy_drops.json")
 REG = os.path.join(ROOT, "rules", "elite_trophy_sids.json")   # source list sid -> sid of its shop copy, kept forever
 REG_BASE = 700000   # copy sids start here, far above the stream's own sequential numbers
 TOP = os.path.join(ROOT, "build", "elite_trophy_top.json")   # all top-tier sids of this build (stock table, guard)
-CATS = ("clothing", "weapons")
 # a manufacturer category only modifies the goods of its stock category; it is not stock itself. A copy whose stock
 # category is gone loses the manufacturers too: the engine rolled shop goods from "weapon manufacturers" with an empty
 # "weapons" and hung the new game when the town loaded (playtest 2026-11-17, Scraphouse / shop heavy weapons).
 MODIFIERS = {"weapon manufacturers": "weapons", "crossbow manufacturers": "crossbows"}
+CATS = ("clothing", "weapons", "crossbows")
+TIER_RANK = {"T0": 0, "T1": 1, "T2": 2, "T3": 3, "T4": 4, "T5": 5, "RELIC": 6}
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import kmod  # noqa: E402
 from kmod import Ref  # noqa: E402
@@ -41,6 +44,11 @@ from kmod import Ref  # noqa: E402
 
 def load_rules():
     return json.load(open(RULES, encoding="utf-8"))
+
+
+def _item_tiers():
+    return {x["sid"]: x.get("arms") for x in
+            json.load(open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8"))["items"]}
 
 
 def cur_refs(ctx, s, sid, cat):
@@ -56,12 +64,67 @@ def cur_refs(ctx, s, sid, cat):
     return list(lst.values())
 
 
+def _shop_caps(ctx, cfg, s=None):
+    """Return each trader list's strictest ceiling among the towns that use it."""
+    spec = cfg.get("shop_caps") or {}
+    type_caps = spec.get("town_types", {})
+    default = TIER_RANK[spec.get("default", "T4")]
+    conductor = json.load(open(os.path.join(ROOT, "rules", "conductor_world.json"), encoding="utf-8"))
+    capitals = {f.get("capital") for f in conductor.get("factions", {}).values() if f.get("capital")}
+    caps = {}
+    for t in ctx.all("TOWN"):
+        cap = TIER_RANK[spec["capital"]] if t.sid in capitals else TIER_RANK.get(type_caps.get(str(t.values.get("type"))))
+        if cap is not None:
+            caps[t.sid] = cap
+    for t in ctx.all("TOWN"):
+        if t.sid in caps:
+            for r in t.refs.get("override town", []):
+                if r.target in ctx.M:
+                    caps[r.target] = min(caps.get(r.target, caps[t.sid]), caps[t.sid])
+
+    owner_caps = collections.defaultdict(list)
+    for t in ctx.all("TOWN"):
+        cap = caps.get(t.sid)
+        if cap is None:
+            continue
+        for cat in ("residents", "bar squads", "roaming squads", "default resident"):
+            for r in cur_refs(ctx, s, t.sid, cat):
+                q = ctx.M.get(r.target)
+                if q is None or q.type_name != "SQUAD_TEMPLATE" or not q.values.get("is trader"):
+                    continue
+                owner_caps[q.sid].append(cap)
+                for member_cat in ("leader", "squad", "squad2", "choosefrom list"):
+                    for member in cur_refs(ctx, s, q.sid, member_cat):
+                        ch = ctx.M.get(member.target)
+                        if ch is not None and ch.type_name == "CHARACTER":
+                            owner_caps[ch.sid].append(cap)
+
+    list_caps = collections.defaultdict(list)
+    for q in ctx.all("SQUAD_TEMPLATE"):
+        if q.values.get("is trader"):
+            cap = min(owner_caps.get(q.sid, [default]))
+            for r in cur_refs(ctx, s, q.sid, "vendors"):
+                list_caps[r.target].append(cap)
+    for ch in ctx.all("CHARACTER"):
+        if ch.sid in owner_caps:
+            cap = min(owner_caps[ch.sid])
+            for r in cur_refs(ctx, s, ch.sid, "vendors"):
+                list_caps[r.target].append(cap)
+    return {sid: min(values) for sid, values in list_caps.items()}
+
+
+def _over_cap(tier, cap):
+    rank = TIER_RANK.get(tier)
+    return rank is not None and rank > cap
+
+
 def plan(ctx, cfg=None, s=None, skip_squads=()):
     """-> ({list sid: {"refs": {cat: [Ref]}, "drop": {cat: [sid]}, "squads": [(squad sid, Ref)]}}, report). Read only."""
-    import arms_audit
     cfg = cfg or load_rules()
     tiers = set(cfg.get("tiers", ("T5", "RELIC")))
-    top = {sid: p["x1"] for sid, p in arms_audit.plan(ctx)["plan"].items() if p["t1"] in tiers}
+    item_tiers = _item_tiers()
+    top = {sid: TIER_RANK[tier] for sid, tier in item_tiers.items() if tier in tiers}
+    shop_caps = _shop_caps(ctx, cfg, s)
     M = ctx.M
     rep = collections.Counter()
     use, loot = collections.defaultdict(list), set()
@@ -95,15 +158,22 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
     min_left = int(cfg.get("min_left", 1))
     rep["shop_lists"] = len(use)
     cand = {}   # list -> {cat: [top-tier sids that may leave the shelf]}
+    forbidden = collections.defaultdict(set)
     for v in sorted(use):
         vl = M.get(v)
-        if vl is None or vl.type_name != "VENDOR_LIST" or "-KMM_" in v or not ctx.in_game(v):
+        if vl is None or vl.type_name != "VENDOR_LIST" or not ctx.in_game(v):
             continue
         drop = {}
+        cap = shop_caps.get(v, TIER_RANK["T4"])
         for cat in CATS:
-            hit = [r.target for r in cur_refs(ctx, s, v, cat) if r.target in top]
-            d = sorted(t for t in hit if t in src)
-            rep["kept_no_other_source"] += len(hit) - len(d)
+            hit = [r.target for r in cur_refs(ctx, s, v, cat)
+                   if _over_cap(item_tiers.get(r.target), cap) or (r.target in top and r.target in src)]
+            d = sorted(set(hit))
+            for sid in d:
+                if _over_cap(item_tiers.get(sid), cap):
+                    forbidden[v].add(sid)
+                elif sid not in src:
+                    rep["kept_no_other_source"] += 1
             if d:
                 drop[cat] = d
         if drop:
@@ -125,7 +195,8 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
             owners[q].append(v)
     for q in sorted(owners):   # a trader is never left with empty shelves: the weakest top-tier items come back
         while sum(left(v) for v in owners[q]) < min_left:
-            opts = [(top[t], t, v, cat) for v in owners[q] for cat, ts in cand.get(v, {}).items() for t in ts]
+            opts = [(top[t], t, v, cat) for v in owners[q] for cat, ts in cand.get(v, {}).items()
+                    for t in ts if t not in forbidden[v]]
             if not opts:
                 break
             _, t, v, cat = min(opts)
@@ -153,27 +224,33 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
     rep["squads_repointed"] = len({q for d in out.values() for q, _ in d["squads"] if M[q].type_name == "SQUAD_TEMPLATE"})
     rep["characters_repointed"] = len({q for d in out.values() for q, _ in d["squads"] if M[q].type_name == "CHARACTER"})
     rep["items_removed"] = len({t for d in out.values() for ts in d["drop"].values() for t in ts})
+    errors = shop_cap_violations(ctx, out, item_tiers, shop_caps, s)
+    if errors:
+        raise RuntimeError("shop tier ceiling violation: " + "; ".join(errors[:8]))
     return out, rep
 
 
+def shop_cap_violations(ctx, out, item_tiers, shop_caps, s=None):
+    errors = []
+    for sid, cap in sorted(shop_caps.items()):
+        d = out.get(sid)
+        for cat in CATS:
+            refs = d["stripped"].get(cat, []) if d else cur_refs(ctx, s, sid, cat)
+            for r in refs:
+                tier = item_tiers.get(r.target)
+                if _over_cap(tier, cap):
+                    errors.append(f"{sid} {cat} -> {r.target} ({tier}, cap T{cap})")
+    return errors
+
+
 def write_top(ctx):
-    """Called by the build after all data streams: every top-tier sid by the final ARMS tiers -> build/elite_trophy_top.json
+    """Called by the build after all data streams: every top-tier sid by catalog arms -> build/elite_trophy_top.json
     (read by tools/streams/stock.py and the build guard in tools/gear_reach.py)."""
-    import arms_audit
     cfg = load_rules()
     top = []
     if cfg.get("enabled"):
         tiers = set(cfg.get("tiers", ("T5", "RELIC")))
-        plan = arms_audit.plan(ctx)["plan"]
-        # values written by a stream are exact here but float32 in the game: an item scored on the T5 boundary flips
-        # between contexts, so anything within 1e-4 of the lowest T5 score of its type counts as top tier too
-        low = {}
-        for p in plan.values():
-            if p["t1"] == "T5":
-                ty = p["info"]["type"]
-                low[ty] = min(low.get(ty, 9e9), p["x1"])
-        top = sorted(sid for sid, p in plan.items() if p["t1"] in tiers
-                     or ("T5" in tiers and p["x1"] >= low.get(p["info"]["type"], 9e9) - 1e-4))
+        top = sorted(sid for sid, tier in _item_tiers().items() if tier in tiers)
     json.dump({"enabled": bool(cfg.get("enabled")), "tiers": cfg.get("tiers"), "sids": top}, open(TOP, "w", encoding="utf-8"), indent=0)
     return top
 

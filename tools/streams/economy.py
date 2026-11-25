@@ -203,10 +203,74 @@ def _gun_geo(ctx, s, rules):
                 s.report["geo_refs_dropped:" + ("ammo" if c == "items" else "gun")] += len(drop)
 
 
+def _relic_buyers(ctx, s, rules):
+    B = rules.get("relic_buyers") or {}
+    if not B.get("enabled"):
+        return
+    catalog = json.load(open(_kp_os.path.join(KMM_ROOT, "data", "catalog.json"), encoding="utf-8"))["items"]
+    relic_sids = sorted(x["sid"] for x in catalog if x.get("arms") == "RELIC")
+    if not relic_sids:
+        raise ValueError("ECONOMY: no RELIC-tier items in data/catalog.json")
+
+    world = json.load(open(_kp_os.path.join(KMM_ROOT, "rules", "conductor_world.json"), encoding="utf-8"))
+    tags = set(B["conductor_relic_tags"])
+    world_factions = list(world.get("factions", {}).values())
+    buyer_names = {f["name"] for f in world_factions if f.get("relic") in tags}
+    buyer_names.discard(B["hq_faction"])
+    cultures = set()
+    hq_world = [f for f in world_factions if f["name"] == B["hq_faction"]]
+    if not hq_world or not hq_world[0].get("capital"):
+        raise KeyError("ECONOMY: relic buyer HQ capital missing: " + B["hq_faction"])
+    hq_town = ctx.M.get(hq_world[0]["capital"])
+    if hq_town is None or hq_town.type_name != "TOWN" or not ctx.in_game(hq_town.sid):
+        raise KeyError("ECONOMY: relic buyer HQ town missing: " + hq_world[0]["capital"])
+    factions = ctx.all("FACTION")
+    hq_factions = [f for f in factions if f.name == B["hq_faction"]]
+    if not hq_factions:
+        raise KeyError("ECONOMY: relic buyer HQ faction missing: " + B["hq_faction"])
+    for faction in factions:
+        if faction.name in buyer_names:
+            cultures.update(r.target for r in faction.refs.get("trade culture", []))
+    hq_cultures = {r.target for r in hq_town.refs.get("trade culture", [])
+                   if r.target in ctx.M and ctx.M[r.target].type_name == "ITEMS_CULTURE"}
+    if not hq_cultures:
+        hq_cultures = {r.target for faction in hq_factions for r in faction.refs.get("trade culture", [])
+                       if r.target in ctx.M and ctx.M[r.target].type_name == "ITEMS_CULTURE"}
+    if not hq_cultures:
+        raise KeyError("ECONOMY: relic buyer HQ has no trade culture: " + B["hq_faction"])
+    cultures.update(hq_cultures)
+    cultures = {sid for sid in cultures if sid in ctx.M and ctx.M[sid].type_name == "ITEMS_CULTURE"}
+    if not cultures:
+        raise KeyError("ECONOMY: WH and Tech Hunters relic buyers have no trade culture")
+
+    premium = int(B["premium_pct"])
+    for sid in sorted(cultures):
+        refs = ctx.M[sid].refs.get("trade prices", [])
+        by_item = {}
+        for r in refs:
+            if r.target in relic_sids:
+                by_item.setdefault(r.target, []).append(r)
+        remove, add = [], []
+        for item_sid in relic_sids:
+            old = by_item.get(item_sid, [])
+            if old and max(r.v0 for r in old) >= premium:
+                continue
+            remove.extend(r.target for r in old)
+            add.append(Ref(item_sid, premium, 0, 0))
+        if remove or add:
+            s.change(sid, del_refs={"trade prices": sorted(set(remove))} if remove else None,
+                     set_refs={"trade prices": add} if add else None)
+        if add:
+            s.report["relic_buyers:price_refs"] += len(add)
+    s.report["relic_buyers:cultures"] = len(cultures)
+    s.report["relic_buyers:items"] = len(relic_sids)
+
+
 def build(ctx, s, rules):
     _money(ctx, s, rules)
     _gun_geo(ctx, s, rules)
     _items_block(ctx, s, rules)
+    _relic_buyers(ctx, s, rules)
     changed_squads = {}  # sid -> (values, refs): одна дельта на отряд
 
     def squad_delta(sid):

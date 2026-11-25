@@ -118,6 +118,18 @@
     "from_hours": 24.0,
     "to_hours": 16.0
   },
+  "relic_buyers": {
+    "_doc": "Trade-culture premium for catalog RELIC gear at WH-faction markets and the Tech Hunters HQ culture (faction-culture fallback if the HQ town has none). The local trade price multiplier makes these buyers pay more when purchasing from the player.",
+    "enabled": true,
+    "premium_pct": 200,
+    "conductor_relic_tags": [
+      "hunt_chaos",
+      "hunt_xenos",
+      "spread_chaos",
+      "guard_tomb"
+    ],
+    "hq_faction": "Tech Hunters"
+  },
   "items": {
     "_doc": "ITEMS-блок: цены предметов (не броня/оружие/патроны) и обороты через списки торговцев. Ваниль-эталон (цены не трогаем, кроме пустых цен лор-записок). Сигналы — data/items_audit.json (ассеты) + _items.py.",
     "skip_groups": [

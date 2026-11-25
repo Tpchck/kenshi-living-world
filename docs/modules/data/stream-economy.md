@@ -25,6 +25,7 @@ last_verified: 2026-11-23
 - `money_by_role`: CHARACTER money min / max by NPC class (raise only; the hungry get a few coins: the single lowering, `cap_by_name_rx`). Single source of
   money norms: `_shared.money_norm`.
 - `thieves`: a second AI package for thieves; `caravans`: TOWN roaming squads from trade towns; `vendor_turnover`: vendors renew stock faster.
+- `relic_buyers`: WH faction and Tech Hunters HQ trade cultures pay a premium for catalog RELIC gear; shop stock ceilings are enforced by the fix stream.
 - `items` block (`_items.py` classification, `items_audit.py`): prices, book and note prices, dead items into thematic vendor lists. Owns CHARACTER money,
   trade / thief / caravan
   SQUAD_TEMPLATE, TOWN, VENDOR_LIST, ITEMS_CULTURE (DECISIONS.md).
