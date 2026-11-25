@@ -201,6 +201,7 @@ def build(ctx, s, rules):
             pool.append((v, it.sid, nm))
         rng = random.Random(TR["seed"])
         lists = []
+        tier_lists = {}   # T-009 step 3: tier id -> (list sid, spawn), for tools/streams/loot_places.py
         for t in TR["tiers"]:
             cand = sorted({p for p in pool if t["vmin"] <= p[0] <= t["vmax"]})
             if not cand:
@@ -211,6 +212,7 @@ def build(ctx, s, rules):
                 vals.update({"money item prob": F32(t["money"][0]), "money item min": t["money"][1], "money item max": t["money"][2]})
             vl = s.new("VENDOR_LIST", "KMM Treasure " + t["id"], values=vals, refs={"items": [Ref(p[1], 100, 0, 0) for p in pick]})
             lists.append((vl.sid, t["spawn"]))
+            tier_lists[t["id"]] = (vl.sid, t)
             s.report["treasure_items:" + t["id"]] = len(pick)
         lrx = re.compile(TR["leader_rx"], re.I)
         def lair_leader(sq):
@@ -220,16 +222,20 @@ def build(ctx, s, rules):
                     return True
             return False
         lair_sids = set()
+        lair_owner = {}   # lair town sid -> faction name of its boss squad
         for town in ctx.all("TOWN"):
             sqs = [ctx.M[r.target] for c in ("residents", "roaming squads", "bar squads") for r in town.refs.get(c, []) if r.target in ctx.M]
             if not any(sq.type_name in ("SQUAD_TEMPLATE", "UNIQUE_SQUAD_TEMPLATE") and lair_leader(sq) for sq in sqs):
                 continue
+            lair_owner[town.sid] = next((ctx.M[r.target].name for sq in sqs if sq.type_name in ("SQUAD_TEMPLATE", "UNIQUE_SQUAD_TEMPLATE") and lair_leader(sq)
+                                         for r in sq.refs.get("faction", []) if r.target in ctx.M), None)
             if town.refs.get("bar squads") or any(sq.values.get("is trader") for sq in sqs):
                 s.report["treasure_skip_city"] += 1   # города с барами/торговцами: у бочек есть хозяева
                 continue
             s.add_refs(town.sid, "loot spawn", [Ref(sid, sp[0], sp[1], 0) for sid, sp in lists])
             s.report["treasure_lairs"] += 1
             lair_sids.add(town.sid)
+        ctx._treasure = {"pool": pool, "tiers": tier_lists, "owner": {k: v for k, v in lair_owner.items() if k in lair_sids}, "rules": TR}
         ruins_fill(ctx, s, TR.get("ruins") or {}, lair_sids)
         # реликтовое оружие в опасных/древних точках (rules treasure.edge_lairs): по одной вещи на точку, шанс малый
         EL = TR.get("edge_lairs") or {}
@@ -347,6 +353,9 @@ def build(ctx, s, rules):
     pa_zone.apply(ctx, s, rules.get("pa_zone") or {})   # power armour out of civilization (playtest 21.11); refs only
     import bar_caps
     bar_caps.apply(ctx, s, syn)   # T-006 step 3: bars and town staff within their place cap; after every step that dresses them
+    import loot_places
+    loot_places.apply_shops(ctx, s, syn)   # T-009 step 3: one shop list per culture for its traders; after elite_trophy so a list is never swapped for a shop copy
+    loot_places.apply(ctx, s, syn)   # T-009 step 3: lair treasure by the owner's loot group (rewrites the refs the treasure step added)
     RSr = rules.get("race_slots") or {}
     mon_rep = {}
     if race_state is not None and RSr.get("enabled"):

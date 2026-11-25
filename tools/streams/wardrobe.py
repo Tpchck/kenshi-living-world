@@ -222,10 +222,12 @@ def build(ctx, s, rules):
         return "mid", "T0", "T1"
 
     rel = collections.defaultdict(dict)
+    rel_dir = collections.defaultdict(dict)   # T-009 step 3: a faction's own relation list only (a trophy source is who it fights, not who fights it)
     for f in facs.values():
         for r in f.refs.get("relations", []):
             if r.target in M and M[r.target].name in facs:
                 rel[f.name][M[r.target].name] = r.v0
+                rel_dir[f.name][M[r.target].name] = r.v0
                 rel[M[r.target].name].setdefault(f.name, r.v0)   # отношения симметризуем для пулов
 
     # --- пулы: своё производство -------------------------------------------------------------
@@ -309,6 +311,25 @@ def build(ctx, s, rules):
         LOCK_GEAR = set(json.load(open(KMM_ROOT + r"\rules\gear_world_lock.json", encoding="utf-8"))["models"])
     except (OSError, ValueError, KeyError):
         LOCK_GEAR = set()
+    import loot_groups as LG   # T-009 step 3: faction loot groups (rules/streams/loot.json)
+    LG_RULES = LG.rules()
+    LG_ON = bool(LG_RULES.get("enabled"))
+    LG_ONE_WAY = LG_ON and bool(LG_RULES.get("trophy_one_way"))
+    s.report["loot_group_errors"] = len(LG.check())
+    LORE_OF = {x["sid"]: x.get("lore_group") for x in XCAT.values()}
+
+    def lg_gear(x, fname, kind="trade"):
+        """True when the catalog row may sit in the faction's loot group (no group: always)."""
+        cid_ = LG.culture_of(fname) if LG_ON else None
+        return cid_ is None or LG.gear_ok(x, cid_, kind)
+
+    def lg_filter(lst, fname, kind="trade", key=lambda x: x):
+        """The rows of lst that fit the faction's group; the whole list when none fit (a group never leaves a slot empty)."""
+        ok_ = [y for y in lst if lg_gear(key(y), fname, kind)]
+        if len(ok_) < len(lst):
+            s.report["loot_group_dropped"] += len(lst) - len(ok_)
+        return ok_ or lst
+
     CAT_BY_ORIG = collections.defaultdict(list)
     if PROF_ON:
         for x in cat:
@@ -317,7 +338,9 @@ def build(ctx, s, rules):
     def pools(fname):
         tr = rules["relations"]
         trade = [y for o, v in rel[fname].items() if v >= tr["trade_min"] for y in own.get(o, [])] + generic
-        trophy = [y for o, v in rel[fname].items() if v <= tr["trophy_max"] for y in own.get(o, [])]
+        trophy = [y for o, v in (rel_dir if LG_ONE_WAY else rel)[fname].items() if v <= tr["trophy_max"] for y in own.get(o, [])]
+        if LG_ON and LG.culture_of(fname):   # the trophy of a faction with a loot group: origins the group makes or loots, plus plain generic/selfmade
+            trophy = [y for y in trophy if LG.gear_ok(y, LG.culture_of(fname), "trophy")]
         if wealth(fname)[0] == "poor":
             trophy += t0_items
         P_ = {"own": own.get(fname, []), "trade": coh(trade, fname), "trophy": trophy, "selfmade": selfmade, "common": coh(COMMON, fname)}
@@ -927,6 +950,7 @@ def build(ctx, s, rules):
                 for _ in range(XB["owner_add_options"] if has_xb else 1):
                     cand = [x for x in cat if x["type"] == "CROSSBOW" and x.get("ranged") == "allow" and not x.get("firearm") and not is_exotic(x) and x["sid"] not in have_x
                             and x["sid"] not in LOCK and rok(x["sid"])]
+                    cand = lg_filter(cand, fname)
                     x = pick(rng, cand, hard=XB["hard_cap"], counter=use_x, cap=30)
                     if x is None:
                         continue
@@ -949,6 +973,7 @@ def build(ctx, s, rules):
                 have_f = {r.target for r in ch.refs.get("crossbows", [])} | {r.target for r in refs.get("crossbows", [])}
                 cf = [x for x in cat if x["type"] == "CROSSBOW" and x.get("ranged") == "allow" and x.get("firearm") and x["origin"] not in ("imperial", "chaos", "xenos")
                       and not is_exotic(x) and x["sid"] not in have_f and x["sid"] not in LOCK and rok(x["sid"])]
+                cf = lg_filter(cf, fname)
                 x = pick(rng, cf, hard=WR["crossbow"]["hard_cap"], counter=use_x, cap=30)
                 if x:
                     refs.setdefault("crossbows", []).append(Ref(x["sid"], 1, FX["chance"], 0))
@@ -964,6 +989,7 @@ def build(ctx, s, rules):
                 ch_p = max(ch_p, BPR["name_chance"])
             wide_t = {"poor": ["T0", "T1"], "mid": ["T0", "T1", "T2"], "rich": TIERS}[cls]
             cand = [x for x in BP_OK if x["tier"] in wide_t and rok(x["sid"])] or [x for x in BP_OK if rok(x["sid"])]
+            cand = lg_filter(cand, fname)
             n_bp = BPR["options"]
             bps = []
             for _ in range(n_bp):
@@ -993,6 +1019,10 @@ def build(ctx, s, rules):
             for _ in range(rng.randint(*(EP["items"] if starving else LT["items"]))):
                 kind = rng.choices(list(kw), weights=list(kw.values()))[0]
                 cand = [x for x in LOOT if x["kind"] == kind and x["value"] <= vcap and x["sid"] not in have_i]
+                if LG_ON and LG.culture_of(fname):   # pockets of the dead: items of the faction's lore groups (unknown lore group of an item: kept out)
+                    cand_g = [x for x in cand if LG.lore_ok(LORE_OF.get(x["sid"]) or "civilian", LG.culture_of(fname), "dead")]
+                    s.report["loot_pocket_dropped"] += len(cand) - len(cand_g)
+                    cand = cand_g or cand
                 x = pick(rng, cand, counter=use_l, cap=LT["cap_soft"]) if cand else None
                 if x:
                     have_i.add(x["sid"])
@@ -1425,11 +1455,9 @@ def build(ctx, s, rules):
                 for c2_ in fac_role_mult.get(fn2_, {}).get(rn2_, {}):
                     plain_floor[c2_] = max(plain_floor[c2_], float(pt2_))
         for fn_ in sorted(FAC_PROF):
-            if fn_ not in facs or fn_ in UNTOUCHED or fn_ not in fac_char_mult or fn_ in WH_NAMES:
+            if fn_ not in facs or fn_ in UNTOUCHED or fn_ not in fac_char_mult:
                 continue
             cid_, PR = FAC_PROF[fn_]
-            if cid_.startswith("wh_"):
-                continue
             f_mult = fac_char_mult[fn_]
             if not f_mult:
                 continue

@@ -407,6 +407,8 @@ def check(gm):
         err.append("GEAR MAP: %d bar/staff/town resident memberships above the place cap (tools/streams/bar_caps.py): %s" % (v["count"], v["first"][:4]))
     _, perrs = profile_check(gm)
     err += perrs
+    import loot_groups
+    err += loot_groups.check()   # T-009 step 3: loot groups name only lore groups the catalog rules know
     return err
 
 

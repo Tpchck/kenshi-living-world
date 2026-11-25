@@ -38,6 +38,9 @@ last_verified: 2026-11-23
   holds a T5/RELIC/locked model is not diluted). A character shared by several profiled factions keeps the strictest plain-clothing floor.
   Build check: `gear_map.profile_check` fails the build on a gap above `corridor` (+-0.05) per band or on a plain-share shortfall; `build/gear_map.json`
   carries `profile_check`, the summary line prints `profiles ok/total`. Factions with fewer than `min_refs` worn refs are not judged.
+- Loot groups (T-009 step 3, tools/loot_groups.py, rules/streams/loot.json): one group per profile culture (what it makes, loots, trades; the lore groups of
+  its pockets). The trophy pool reads a faction's own relation list (not mirrored) and keeps only origins the group makes or loots; crossbows, firearms and
+  backpacks come from origins the group trades; pocket items (CHARACTER inventory) from the group's lore groups. A filter never empties a slot (whole pool kept).
 - `slots_ext` and `dedup_pools` are laid out from rules/features.json; `_items.py` is the shared item classifier for economy and audits.
 - Writes wardrobe_tiers.json for the conductor (equipment by wealth).
 - One tier scale (T-006 step 1): data/catalog.json `arms` (T0..T5 | RELIC, tools/catalog.py from arms_audit.plan t1; belt, neck, backpack and

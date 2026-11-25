@@ -68,6 +68,10 @@ stream-pa_zone, stream-rw_world).
 - Build fails on: a letter outside the font, an unmapped missing mesh of a MAP_FEATURES or RACE record, a Castaway skill outside 20-60, a pa_zone violation, a
   KMM campaign without a start.
 
+- Lair treasure by owner (T-009 step 3, tools/streams/loot_places.py): a boss lair of a faction with a loot group (rules/streams/loot.json) draws its four
+  KMM Treasure lists from the items of that group (catalog lore_group); a tier with fewer than `lair.min_items` fitting items keeps the common list.
+  Sids from the synergy registry (`loot:lair:<culture>:<tier>`, `loot:shop:<culture>`). Ruins stay on the type lists (nearness to a faction needs data/regions.json, open).
+
 ## State and switches
 - Section flags in fix.json. Sids of created records are fixed by append-only registries (synergy_sids.json); KC.VERSION untouched.
 

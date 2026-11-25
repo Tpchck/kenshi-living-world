@@ -2006,7 +2006,7 @@
     "plain_share": {"resident": 0.38},
     "roles": {"resident": {"max_arms": "T3"}, "soldier": {"max_arms": "T4"}, "leader": {"max_arms": "T4"}, "remote": {"max_arms": "T4"}},
     "places": {"town": {"max_arms": "T4"}, "road": {"max_arms": "T4"}, "wastes": {"max_arms": "T4"}, "remote": {"max_arms": "T4"}},
-    "shares": {"low": 0.36, "mid": 0.32, "high": 0.30, "relic": 0.02}
+    "shares": {"low": 0.38, "mid": 0.31, "high": 0.29, "relic": 0.02}
    },
    "manhunters": {
     "_why": "Manhunters are desert slave catchers who ride light in sun leather and masks and keep the heavy plate for a few captains.",
@@ -2018,7 +2018,7 @@
     "plain_share": {"traveller": 0.26},
     "roles": {"traveller": {"max_arms": "T4"}, "soldier": {"max_arms": "T5"}, "leader": {"max_arms": "T5"}},
     "places": {"road": {"max_arms": "T5"}, "wastes": {"max_arms": "T5"}, "town": {"max_arms": "T5"}},
-    "shares": {"low": 0.30, "mid": 0.41, "high": 0.28, "relic": 0.01}
+    "shares": {"low": 0.30, "mid": 0.44, "high": 0.25, "relic": 0.01}
    },
    "slavers": {
     "_why": "Slave Traders equip guards in UC-backed plate and iron masks while drivers and hunters wear lighter leather.",
@@ -2078,7 +2078,7 @@
     "plain_share": {},
     "roles": {"resident": {"max_arms": "RELIC"}, "soldier": {"max_arms": "RELIC"}, "leader": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
     "places": {"remote": {"max_arms": "RELIC"}, "wastes": {"max_arms": "RELIC"}},
-    "shares": {"low": 0.33, "mid": 0.19, "high": 0.22, "relic": 0.26}
+    "shares": {"low": 0.35, "mid": 0.20, "high": 0.22, "relic": 0.23}
    },
    "wh_xenos": {
     "_why": "Greenskin warbands bolt together xenos scrap and looted carapace into mid-heavy armour, with Necrons holding ancient remote tech.",

@@ -31,6 +31,9 @@ last_verified: 2026-11-23
   SQUAD_TEMPLATE, TOWN, VENDOR_LIST, ITEMS_CULTURE (DECISIONS.md).
 - Package patterns: AI package added at economy.py near line 216 (also used for hunted-world item 1 in T-003).
 
+- Shop lists per culture (T-009 step 3, written by the fix stream, tools/streams/loot_places.py): VENDOR_LIST `KMM Loot shop <culture>` with armour, weapons and
+  crossbows the culture makes (arms tier T2 and below, the lowest town shop ceiling), added to the trader squads of its factions after elite_trophy.
+
 ## State and switches
 - Rules only. Prices apply from the next restock of a trader already in a save.
 
