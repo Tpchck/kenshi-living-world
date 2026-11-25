@@ -28,7 +28,7 @@ import kmod  # noqa: E402
 
 import conductor_data  # noqa: E402  (tools/build)
 sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
-from behavior import town_neighbours  # noqa: E402  (T-007 step 5: одно правило соседства для данных и генератора)
+from behavior import town_neighbours, tribe_layout  # noqa: E402  (T-007 step 5: одно правило соседства для данных и генератора; T-012 шаг 5: племена)
 OUT = conductor_data.WORLD
 PARAMS = conductor_data.PARAMS
 W = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
@@ -279,9 +279,145 @@ def cohab_only():
     print(f"COHAB: {len(old)} -> {len(new)} пар (+{len({tuple(x) for x in new} - {tuple(x) for x in old})} новых)")
 
 
+TRIBE_POWER = {"horde": (45, 80), "tribe": (28, 40), "independent": (28, 40), "remnants": (18, 20)}   # (сила, богатство) как у savage, орда крупнее, Остатки слабее
+
+
+def _load_M(lo, van, base, wh):
+    """The merged world view the generator reads (base + workshop + the built KMM_Relics/Behavior/Atlas)."""
+    M = {}
+    for _, m, _ in van + base + wh:
+        kmod.apply(M, m)
+    for mn in EXTRA_TOWN_MODS:
+        hit = glob.glob(os.path.join(W, "*", mn))
+        if hit:
+            kmod.apply(M, kmod.read(hit[0]))
+    for m in ("KMM_Relics", "KMM_Behavior", "KMM_Atlas"):
+        p_ = os.path.join(ROOT, "build", m, m + ".mod")
+        if os.path.exists(p_):
+            kmod.apply(M, kmod.read(p_))
+    return M
+
+
+def add_tribes(M, facs, pos, prefer):
+    """T-012 step 5: the Reactive World cannibal tribes as model factions (townless, savage, like the Canhead bloc) and the
+    'tribes' section the runtime (KC.TR) reads. The start relations are the behavior.json seed (tribe_layout), the same numbers the
+    data stream writes into the game; towards every other model faction the usual townless half of the default relation."""
+    T = json.load(open(os.path.join(ROOT, "rules", "streams", "behavior.json"), encoding="utf-8")).get("tribes") or {}
+    if not T.get("enabled"):
+        return None
+    lay = tribe_layout(M, T, prefer)
+    if lay is None:
+        print("TRIBES: Reactive World tribes not found in the data, section skipped")
+        return None
+    names, hordes = lay["names"], lay["hordes"]
+    role, horde_of = {}, {}
+    for h, ts in hordes.items():
+        role[h] = "horde"
+        for t in ts:
+            role[t], horde_of[t] = "tribe", h
+    for t in lay["independents"]:
+        role[t] = "independent"
+    role[lay["remnants"]] = "remnants"
+    rw = sorted(role)
+
+    def center(sid):
+        towns = lay["villages"].get(sid) or lay["remnant_towns"].get(sid) or []
+        if sid in hordes:
+            towns = [x for x in sum((lay["villages"].get(t, []) for t in hordes[sid]), []) if x in pos]
+        if sid == lay["remnants"]:
+            towns = [x for xs in lay["remnant_towns"].values() for x in xs]
+        pts = [pos[t] for t in towns if t in pos]
+        return (sum(p_[0] for p_ in pts) / len(pts), sum(p_[1] for p_ in pts) / len(pts), towns[0] if towns else None) if pts else (None, None, None)
+
+    for sid in rw:
+        x, z, camp = center(sid)
+        pw = TRIBE_POWER[role[sid]]
+        facs[sid] = {"name": names[sid], "relic": None, "ftype": 8, "cities": [], "capital": None, "ambition": "expansion", "towns": [],
+                     "town_names": [], "x": round(x) if x is not None else None, "z": round(z) if z is not None else None, "wealth": pw[1],
+                     "strength": pw[0], "rel": {}, "townless": True, "arch": "savage", "camp": camp,
+                     "camp_name": (M[camp].name if camp in M else camp) if camp else None, "plural": bool(is_plural(names[sid])),
+                     "tribe": role[sid]}
+        if sid in horde_of:
+            facs[sid]["horde"] = horde_of[sid]
+    for a, b, v, why in lay["seed"]:
+        if a in facs and b in facs:
+            facs[a]["rel"][b] = v
+            facs[b]["rel"][a] = v
+    for sid in rw:   # townless: without a relation record half of the default relation (-100 for cannibals), as for the other townless factions
+        for b in facs:
+            if b != sid and b not in facs[sid]["rel"] and sid not in facs[b]["rel"]:
+                facs[sid]["rel"][b] = -50
+                facs[b]["rel"][sid] = -50
+    dyn = dict(T.get("dynamics") or {})
+    dyn["rival"] = (T.get("values") or {}).get("rival_horde", -60)
+    return {"members": {sid: {"role": role[sid], **({"horde": horde_of[sid]} if sid in horde_of else {})} for sid in rw},
+            "hordes": hordes, "independents": lay["independents"], "remnants": lay["remnants"], "bloc": lay["bloc"],
+            "villages": lay["villages"], "takeovers": lay["takeovers"], "remnant_towns": lay["remnant_towns"], "dynamics": dyn}
+
+
+def refresh_rel(M, facs):
+    """Relations of the model from the current data (as main(): the record of a, else the symmetric one; townless factions without a
+    record get half of the default). Returns the number of changed pairs."""
+    changed = 0
+    for sid, fd in facs.items():
+        if sid not in M or fd.get("tribe"):
+            continue
+        for r in M[sid].refs.get("relations", []):
+            if r.target in facs and r.target != sid and fd["rel"].get(r.target) != r.v0:
+                fd["rel"][r.target] = r.v0
+                changed += 1
+    for a, fa in facs.items():   # symmetry: if B has no record about A, take A's
+        for b, v in list(fa["rel"].items()):
+            if a not in facs[b]["rel"]:
+                facs[b]["rel"][a] = v
+    return changed
+
+
+def refresh_near(facs):
+    for a, fa in facs.items():
+        if fa.get("x") is None:
+            fa["near"] = []
+            continue
+        d = []
+        for b, fb in facs.items():
+            if b != a and fb.get("x") is not None:
+                d.append((math.hypot(fa["x"] - fb["x"], fa["z"] - fb["z"]), b))
+        fa["near"] = [[b, round(dist)] for dist, b in sorted(d)[:10]]
+
+
+def refresh_world():
+    """--refresh-world (T-011 B5-B7 / T-012 step 5): bring the relations of the model snapshot (rules/conductor_world.json) to the
+    current data after KMM_Behavior (python -I -X utf8 tools/build/kmm_build.py --write behavior first), add the cannibal tribes and
+    recompute the town neighbours. The world of the campaign (towns, places, owners) stays as in the snapshot."""
+    lo, van, base, wh = _ctx.load()
+    M = _load_M(lo, van, base, wh)
+    pos = town_positions(lo)
+    world = json.load(open(OUT, encoding="utf-8"))
+    facs = world["factions"]
+    prefer = {it.sid for _, m, _ in van if m is not None for it in m.items}
+    for sid in [k for k, v in facs.items() if v.get("tribe")]:   # a rerun rebuilds the tribes
+        del facs[sid]
+    for fd in facs.values():
+        for k in [b for b in fd["rel"] if b not in facs]:
+            del fd["rel"][k]
+    n_rel = refresh_rel(M, facs)
+    tribes = add_tribes(M, facs, pos, prefer)
+    refresh_near(facs)
+    if tribes:
+        world["tribes"] = tribes
+    old = world.get("cohab", [])
+    new = sorted(list(p_) for p_ in cohab_list(M, facs, world["player_faction"]))
+    world["cohab"] = new
+    json.dump(world, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    conductor_data.write_build()
+    print(f"REFRESH: relations changed {n_rel}, tribes {len((tribes or {}).get('members', {}))}, factions {len(facs)}, cohab {len(old)} -> {len(new)}")
+
+
 def main():
     if "--cohab-only" in sys.argv:
         return cohab_only()
+    if "--refresh-world" in sys.argv:
+        return refresh_world()
     lo, van, base, wh = _ctx.load()
     M = {}
     for _, m, _ in van + base + wh:
@@ -441,6 +577,7 @@ def main():
                 for b in facs:
                     if b != sid and b not in fd["rel"] and not (sid in facs[b]["rel"]):
                         fd["rel"][b] = max(-60, dflt // 2)
+    tribes_cfg = add_tribes(M, facs, pos, {it.sid for _, m, _ in van if m is not None for it in m.items})   # T-012 шаг 5: племена каннибалов RW
     for a, fa in facs.items():   # симметрия: если у B нет записи об A — берём запись A
         for b, v in list(fa["rel"].items()):
             facs[b]["rel"].setdefault(a, v)
@@ -610,6 +747,8 @@ def main():
            "version": 1, "params": params, "player_faction": player, "factions": facs, "towns": pairs, "town_info": town_info,
            "shards": shards, "warlords": warlords, "roles": roles, "sites": sites, "throes": throes, "vassals": vassals_out,
            "cohab": sorted(list(p) for p in cohab)}
+    if tribes_cfg:
+        out["tribes"] = tribes_cfg
     conductor_data.write_world(out)
     hand.update({"_doc": out["_doc"], "version": out["version"], "params": params})
     json.dump(hand, open(PARAMS, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

@@ -1,5 +1,5 @@
 {
- "_doc": "ПРЕДЛОЖЕНИЕ начальных вассалитетов/союзов (не подключено). Имена = conductor.json factions[*].name. Договор vassal: a = сюзерен, b = вассал. tier: vassal | client (мягкий, тип defense) . sleeper=true: фракция спит, договор ждёт раскола. Проверка: python -I -X utf8 tools/vassals_audit.py | Принято 2026-11-14 (из palette… vassals_proposal): Adventurers Guild — нейтральный мост, только nonaggression.",
+ "_doc": "ПРЕДЛОЖЕНИЕ начальных вассалитетов/союзов (не подключено). Имена = conductor.json factions[*].name. Договор vassal: a = сюзерен, b = вассал. tier: vassal | client (мягкий, тип defense) . sleeper=true: фракция спит, договор ждёт раскола. Проверка: python -I -X utf8 tools/vassals_audit.py | Принято 2026-11-14 (из palette… vassals_proposal): Adventurers Guild — нейтральный мост, только nonaggression. | 2026-11-25 (T-011 B6): сняты присяги против лора: Preacher Cult -> The Holy Nation, Berserkers -> Shek Kingdom (ваниль: Berserkers враждебны Shek -100), Kral's Chosen -> Shek Kingdom (нет ванильной присяги; нейтраль 0 в behavior exceptions).",
  "version": 1,
  "vassals": [
   {
@@ -60,23 +60,6 @@
    "vassal": "Missionaries",
    "overlord": "The Holy Nation",
    "why": "миссионеры веры, союзник HN (30), вражда с теми же"
-  },
-  {
-   "vassal": "Preacher Cult",
-   "overlord": "The Holy Nation",
-   "tier": "client",
-   "why": "Stormgap Coast, союз HN (28), общие враги Chaos"
-  },
-  {
-   "vassal": "Kral's Chosen",
-   "overlord": "Shek Kingdom",
-   "why": "осколок Shek (SHARDS), Shek-раса, соседи (-96013,28453 / -87621,32922)"
-  },
-  {
-   "vassal": "Berserkers",
-   "overlord": "Shek Kingdom",
-   "tier": "client",
-   "why": "Berserker Country/Bast, Shek-раса, враги Slave Traders; Shek-клиент"
   },
   {
    "vassal": "Steel Raiders",

@@ -104,9 +104,17 @@ class Ctx:
         import time
         self.world_seed_rules = ws
         self.world_seed = int(time.time()) % 1000000007 if ws.get("mode") == "per_build" else int(ws.get("seed", 2026))
+        # Records of the late world mods that a stream edits without owning them (T-012 step 5: Reactive World cannibal tribes get
+        # relations from KMM_Behavior): sid -> the late record. They stay out of ctx.M (see above); resolve() lets the checks
+        # find them, and the stream's header lists the late mod as a dependency.
+        self.late_items = {}
         self._reindex()
 
+    def resolve(self, sid):
+        return self.M.get(sid) or self.late_items.get(sid)
+
     def _reindex(self):
+        self._rw_full = None
         self.idx = collections.defaultdict(list)
         for it in self.M.values():
             self.idx[(it.type_name, it.name)].append(it)
@@ -198,6 +206,7 @@ class Stream:
         self.mb = kmod.ModBuilder(f"{mod}.mod", ctx.M, author="KMM", description=f"KMM stream: {name}")
         self.report = collections.Counter()
         self.overrides = set()   # (sid, "r:<cat>><target>"): refs this stream removes on purpose over an earlier stream
+        self.late_sids = set()   # records of late world mods this stream edits (ctx.late_items): they leave the view after the stream
 
     def new(self, *a, **k):
         return self.mb.new(*a, **k)
@@ -320,13 +329,15 @@ def run(write=(), install=False):
                     if r.target in ctx.origin:
                         need.add(ctx.origin[r.target])
         need = {"KMM_Merged.mod" if n in merged_src else n for n in need}
-        order = [n for n, _, _ in ctx.layers] + ["KMM_Merged.mod"] + [b[1] + ".mod" for b in built]
+        order = [n for n, _, _ in ctx.layers] + [n for n, _ in ctx.late] + ["KMM_Merged.mod"] + [b[1] + ".mod" for b in built]
         m.header.dependencies = [n for n in order if n in need]
         pre = set()  # ошибки схемы, которые были в записи до потока (огрехи чужих модов) — не наши
         for it in m.items:
             if it.sid in ctx.M:
-                pre |= set(fcsdef.validate(ctx.M[it.sid], sch, resolve=ctx.M.get)[0])
+                pre |= set(fcsdef.validate(ctx.M[it.sid], sch, resolve=ctx.resolve)[0])
         kmod.apply(ctx.M, kmod.ModFile(items=view))   # the view keeps what removed_cut dropped from the written file
+        for sid in s.late_sids:   # a late world record the stream edited is not part of the view (Ctx.late_items)
+            ctx.M.pop(sid, None)
         for sid, nm in ctx.view_names.items():   # the late name a stream wrote back stays out of the view (see Ctx)
             if sid in ctx.M:
                 ctx.M[sid].name = nm
@@ -395,17 +406,19 @@ def run(write=(), install=False):
         gone = []   # edits of records the game removes by then (REMOVED/DELETED earlier in the chain): skipped in game
         for it in back.items:
             if it.sid not in ctx.M:
+                if it.sid in ctx.late_items:
+                    continue
                 if not (it.values.get("REMOVED") is True or it.values.get("DELETED") is True):
                     gone.append(it.sid)
                 continue
-            e, w = fcsdef.validate(ctx.M[it.sid], sch, resolve=ctx.M.get)
+            e, w = fcsdef.validate(ctx.M[it.sid], sch, resolve=ctx.resolve)
             ours += [x for x in e if x not in pre]
             warns += len(w)
         if gone:
             rep["edits_of_removed_records"] = len(gone)
             print(f"НАХОДКА: {mod} правит {len(gone)} записей, удалённых раньше в цепочке (игра пропустит): {sorted(gone)[:6]}")
         missing = [(it.sid, c, r.target) for it in back.items for c, rs in it.refs.items() for r in rs
-                   if (r.v0, r.v1, r.v2) != kmod.DELETED_REF and r.target not in ctx.M]
+                   if (r.v0, r.v1, r.v2) != kmod.DELETED_REF and r.target not in ctx.M and r.target not in ctx.late_items]
         rej = [it.sid for it in back.items if it.sid in ctx.rejected]
         errors += [f"{mod}: {e}" for e in ours] + [f"{mod}: битая ссылка {x}" for x in missing[:20]] + [f"{mod}: отвергнутый игрой sid {x}" for x in rej]
         summary.append({"stream": name, "mod": mod, "records": len(back.items),
