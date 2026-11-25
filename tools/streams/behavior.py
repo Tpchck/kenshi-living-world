@@ -509,11 +509,16 @@ def tribe_layout(M, T, prefer=None):
             stack.extend(link.get(x, ()))
         comps.append(sorted(comp))
     tribes = {t for ts in hordes.values() for t in ts} | set(ind)
-    villages, takeovers, remnant_towns = collections.defaultdict(list), collections.defaultdict(dict), collections.defaultdict(list)
+    villages, components = collections.defaultdict(list), collections.defaultdict(list)
+    takeovers, remnant_towns = collections.defaultdict(dict), collections.defaultdict(list)
+    remnant_components = []
     for comp in comps:
         own = sorted({o for x in comp for o in owner.get(x, ()) if o in tribes})
+        if any(rem in owner.get(x, ()) for x in comp):
+            remnant_components.extend(comp)
         for t in own:
             villages[t] += [x for x in comp if t in owner.get(x, ())]
+            components[t] += comp
             for x in comp:
                 for o in owner.get(x, ()):
                     if o in hordes:
@@ -522,6 +527,8 @@ def tribe_layout(M, T, prefer=None):
                         remnant_towns[t].append(x)
     return {"hordes": hordes, "independents": ind, "remnants": rem, "bloc": bloc, "names": names, "seed": sorted(seed),
             "villages": {k: sorted(set(v)) for k, v in sorted(villages.items())},
+            "components": {k: sorted(set(v)) for k, v in sorted(components.items())},
+            "remnant_components": sorted(set(remnant_components)),
             "takeovers": {k: {h: sorted(set(v)) for h, v in sorted(d.items())} for k, d in sorted(takeovers.items())},
             "remnant_towns": {k: sorted(set(v)) for k, v in sorted(remnant_towns.items())}}
 

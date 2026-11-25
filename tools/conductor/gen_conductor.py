@@ -321,13 +321,16 @@ def add_tribes(M, facs, pos, prefer):
     rw = sorted(role)
 
     def center(sid):
-        towns = lay["villages"].get(sid) or lay["remnant_towns"].get(sid) or []
+        towns = lay["components"].get(sid) or lay["villages"].get(sid) or lay["remnant_towns"].get(sid) or []
         if sid in hordes:
-            towns = [x for x in sum((lay["villages"].get(t, []) for t in hordes[sid]), []) if x in pos]
+            towns = sorted({x for t in hordes[sid] for x in lay["components"].get(t, lay["villages"].get(t, []))})
         if sid == lay["remnants"]:
-            towns = [x for xs in lay["remnant_towns"].values() for x in xs]
-        pts = [pos[t] for t in towns if t in pos]
-        return (sum(p_[0] for p_ in pts) / len(pts), sum(p_[1] for p_ in pts) / len(pts), towns[0] if towns else None) if pts else (None, None, None)
+            towns = lay.get("remnant_components", [])
+            if not any(t in pos for t in towns):
+                towns = sorted({x for t in lay["villages"] for x in lay["components"].get(t, lay["villages"][t])})
+        placed = [t for t in towns if t in pos]
+        pts = [pos[t] for t in placed]
+        return (sum(p_[0] for p_ in pts) / len(pts), sum(p_[1] for p_ in pts) / len(pts), placed[0]) if pts else (None, None, None)
 
     for sid in rw:
         x, z, camp = center(sid)

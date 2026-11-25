@@ -574,6 +574,7 @@ function KC.raid_surplus_do(fid, o, c)
   end
 end
 function KC.trade_for_do(fid, o, c)
+  if KC.GL.banned(fid, o) then return end
   local f, O = KC.S.F[fid], KC.S.F[o]
   local L = KC.P.loop or {}
   f.last_loop = KC.DAY
@@ -1124,7 +1125,7 @@ local function links2_consider_impl(fid, f, cands, consider, peek, avoids, amb)
     for _, o in ipairs(cands) do
       local O = KC.S.F[o]
       local ol = O and O.alive and not O.player and O.lvl and O.lvl[nd.cat]
-      if ol and o ~= fid and ol > (L.surplus_lv or 1.25) and KC.rel(fid, o) >= 0 then
+      if ol and o ~= fid and ol > (L.surplus_lv or 1.25) and KC.rel(fid, o) >= 0 and not KC.GL.banned(fid, o) then
         try("trade_for", (GS.trade_w or 1.0) * (W.trade[amb] or 1) * needv * 3 * math.min(1, ol - 1), o, nd.cat)
       end
     end
@@ -1234,7 +1235,9 @@ function KC.choose_action(fid)
         if not shy and KC.waylay_ok(fid, o) then consider("waylay", KC.RB().weight * (((f.gear_shift or 0) < 0) and KC.RB().gear_weight or 1) * (KC.waylay_motive(fid, o)) * math.min(2, ratio) * (1 + math.max(0, -r) / 100), o) end
         if ratio >= U.capture_min_ratio and KC.ntowns(O) > 0 and (not f.relic or f.mode == "mobilized") then consider("capture", (U.capture_weight_mult or 1) * W.capture[amb] * math.min(3, ratio) / 2 * bonus, o) end
       end
-      if r >= 0 and not KC.treaty_between(fid, o, "trade") and not O.player then consider("trade", W.trade[amb] * 0.6 * math.min(1, O.wealth / 300), o) end
+      if r >= 0 and not KC.treaty_between(fid, o, "trade") and not O.player and not KC.GL.banned(fid, o) then
+        consider("trade", W.trade[amb] * 0.6 * math.min(1, O.wealth / 300), o)
+      end
       if r >= 10 and not KC.treaty_between(fid, o) and not KC.GL.banned(fid, o) then
         local common = 0
         if O.player then   -- враги игрока могут быть далеко: общих врагов с игроком ищем по всем фракциям
@@ -1260,7 +1263,7 @@ function KC.choose_action(fid)
         for _, o in ipairs(cands) do
           local O = KC.S.F[o]
           local ol = O and O.lvl and O.lvl[needc]
-          if O and O.alive and not O.player and o ~= fid and ol and ol > (L.surplus_lv or 1.25) then
+          if O and O.alive and not O.player and o ~= fid and ol and ol > (L.surplus_lv or 1.25) and not KC.GL.banned(fid, o) then
             local sur = math.min(1, ol - 1)
             local r = KC.rel(fid, o)
             if r >= 0 then
@@ -1362,6 +1365,7 @@ function KC.joint_finish(J, fid, o, success, town_sid, loot)
 end
 
 function KC.act(fid, a, o)
+  if (a == "trade" or a == "trade_for") and KC.GL.banned(fid, o) then return end
   local f, U = KC.S.F[fid], KC.P.utility
   local J = {}
   KC.P._ncur = nil
