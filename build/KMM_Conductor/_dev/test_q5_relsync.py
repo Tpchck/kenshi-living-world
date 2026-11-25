@@ -37,29 +37,39 @@ local function w() CLOCK = CLOCK + 2; C.write_rel_test() end
 local function dirty(a, b) S.dirty_rel[a .. "|" .. b] = true end
 local function setm(a, b, v) S.rel[a][b], S.rel[b][a] = v, v end
 local function hint(a, b) C.emit({ type = "deed", kind = "killed", tone = "harm", a = a, b = b, text = "test deed" }) end
-S.dirty_rel = {}
--- 1. первая запись пары - абсолютная (семя/лор), пара согласована
-setm(A, Bf, -30); dirty(A, Bf); w()
-check(FAC(A).rel[Bf] == -30 and FAC(Bf).rel[A] == -30, "first write absolute: " .. tostring(FAC(A).rel[Bf]))
+-- 0. T-010 (13): fresh_state/seed_world leaves dirty_rel empty (data KMM_Behavior is the sole writer of starting relations)
+check(next(S.dirty_rel) == nil, "fresh_state: dirty_rel is empty (no start relation overwrite)")
+-- 1. T-010 (13): first runtime change writes only delta on top of engine's starting relation (no absolute overwrite)
+setm(A, Bf, 0); S.relq = nil
+FAC(A).rel[Bf], FAC(Bf).rel[A] = 15, 15   -- engine/data starting relation differs from model
+C.add_rel(A, Bf, -30); w()
+check(FAC(A).rel[Bf] == -15 and FAC(Bf).rel[A] == -15, "first write delta on engine start (15 - 30 = -15): " .. tostring(FAC(A).rel[Bf]))
 check(S.relq and S.relq[A < Bf and (A .. "|" .. Bf) or (Bf .. "|" .. A)] == -30, "pair aligned (relq)")
+check(C.relsync_stats().awr == 0, "zero absolute writes when core readable")
+check(logtxt():find("RELSYNC first delta write:", 1, true) ~= nil, "first delta write log sign")
+-- 1b. dirty_rel without model change (q == nil) does NOT overwrite engine starting relation
+local D1, E1 = ids[6], ids[7]
+FAC(D1).rel[E1], FAC(E1).rel[D1] = 40, 40
+dirty(D1, E1); w()
+check(FAC(D1).rel[E1] == 40 and FAC(E1).rel[D1] == 40, "dirty without delta preserves engine start: " .. tostring(FAC(D1).rel[E1]))
 -- 2. ядро само уронило отношение (игрок/NPC убил своего): дельта вливается в модель, ядро не затирается
-FAC(A).rel[Bf], FAC(Bf).rel[A] = -42, -40
+FAC(A).rel[Bf], FAC(Bf).rel[A] = -27, -25   -- delta -12 from -15
 hint(A, Bf); w()
 check(S.rel[A][Bf] == -42 and S.rel[Bf][A] == -42, "vanilla delta merged into model: " .. tostring(S.rel[A][Bf]))
-check(FAC(A).rel[Bf] == -42 and FAC(Bf).rel[A] == -40, "core untouched by merge")
+check(FAC(A).rel[Bf] == -27 and FAC(Bf).rel[A] == -25, "core untouched by merge")
 -- 3. дело не считается дважды: ещё сверки без изменений ядра - модель стоит
 hint(A, Bf); w(); w()
 check(S.rel[A][Bf] == -42, "deed not counted twice: " .. tostring(S.rel[A][Bf]))
 -- 4. своё изменение дирижёра (+10) уходит ядру дельтой, свежая ванильная дельта (-5) сохраняется
 setm(A, Bf, S.rel[A][Bf] + 10)
-FAC(A).rel[Bf], FAC(Bf).rel[A] = -47, -45
+FAC(A).rel[Bf], FAC(Bf).rel[A] = -32, -30
 dirty(A, Bf); w()
-check(FAC(A).rel[Bf] == -37 and FAC(Bf).rel[A] == -35, "own change as delta, vanilla kept: " .. tostring(FAC(A).rel[Bf]) .. "/" .. tostring(FAC(Bf).rel[A]))
+check(FAC(A).rel[Bf] == -22 and FAC(Bf).rel[A] == -20, "own change as delta, vanilla kept: " .. tostring(FAC(A).rel[Bf]) .. "/" .. tostring(FAC(Bf).rel[A]))
 check(S.rel[A][Bf] == -37, "model = own + vanilla: " .. tostring(S.rel[A][Bf]))
 -- 5. дробная дельта копится в ядре до целого
-FAC(A).rel[Bf] = -37.4; hint(A, Bf); w()
+FAC(A).rel[Bf] = -22.4; hint(A, Bf); w()
 check(S.rel[A][Bf] == -37, "fraction < 1 not merged yet")
-FAC(A).rel[Bf] = -38.2; hint(A, Bf); w()
+FAC(A).rel[Bf] = -23.2; hint(A, Bf); w()
 check(S.rel[A][Bf] == -38, "accumulated fraction merged: " .. tostring(S.rel[A][Bf]))
 -- 6. пары игрока сверяются по кругу без подсказки
 local pf = C.cfg().player_faction

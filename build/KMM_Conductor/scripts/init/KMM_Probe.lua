@@ -373,6 +373,89 @@ add("game_time", function()
   return "ok", string.format("days=%.2f", d)
 end)
 
+-- T-010 (13): read-only probe for FactionRelations:getFactionRelation and delta-only relsync (never calls setRelation)
+add("faction_relations", function()
+  if gov_off("conductor") then return "off", "runtime_off (config)" end
+  local C = mod("KMM_Conductor")
+  local S = C and C.state and C.state()
+  if type(S) ~= "table" or type(S.F) ~= "table" then return "absent", "conductor state not loaded" end
+  local fm = getGameWorld().factionMgr
+  if not (fm and fm.getFactionByStringID) then return "absent", "factionMgr.getFactionByStringID missing" end
+  local ids = {}
+  for fid, f in pairs(S.F) do if type(f) == "table" and f.alive and not f.player then ids[#ids + 1] = tostring(fid) end end
+  table.sort(ids)
+  if #ids < 2 then return "absent", "fewer than 2 live factions" end
+  local reads, samples, err = 0, {}, nil
+  for i = 1, math.min(3, #ids - 1) do
+    local a, b = ids[i], ids[i + 1]
+    local oka, fa = pcall(function() return fm:getFactionByStringID(a) end)
+    local okb, fb = pcall(function() return fm:getFactionByStringID(b) end)
+    if oka and okb and fa and fb and fa.relations and fb.relations then
+      local ok1, v1 = pcall(function() return fa.relations:getFactionRelation(fb) end)
+      local ok2, v2 = pcall(function() return fb.relations:getFactionRelation(fa) end)
+      if ok1 and ok2 and num(v1) and num(v2) then
+        reads = reads + 1
+        samples[#samples + 1] = string.format("%.0f/%.0f", v1, v2)
+      else
+        err = err or tostring(not ok1 and v1 or v2)
+      end
+    end
+  end
+  if reads == 0 then return err and "fail" or "absent", err or "getFactionRelation unreadable" end
+  local rs = C.relsync_stats and C.relsync_stats() or {}
+  return "ok", string.format("reads=%d sample=[%s] delta=%d abs=%d skip=%d aligned=%d",
+    reads, table.concat(samples, ","), rs.dwr or 0, rs.awr or 0, rs.skip or 0, rs.aligned or 0)
+end, true)
+
+-- T-010 (20): read-only probe for FactionWarMgr.myTowns, TownBase:getFaction, Town.replacementTown and LINKN/capture-news state
+add("town_owners", function()
+  if gov_off("conductor") then return "off", "runtime_off (config)" end
+  local C = mod("KMM_Conductor")
+  local S = C and C.state and C.state()
+  if type(S) ~= "table" or type(S.F) ~= "table" then return "absent", "conductor state not loaded" end
+  local fm = getGameWorld().factionMgr
+  if not (fm and fm.getFactionByStringID) then return "absent", "factionMgr.getFactionByStringID missing" end
+  local ids = {}
+  for fid, f in pairs(S.F) do
+    if type(f) == "table" and f.alive and not f.player and type(f.towns) == "table" and next(f.towns) ~= nil then
+      ids[#ids + 1] = tostring(fid)
+    end
+  end
+  table.sort(ids)
+  local checked, towns, fac_ok, repl_ok, sample, err = 0, 0, 0, 0, nil, nil
+  for i = 1, math.min(4, #ids) do
+    local fid = ids[i]
+    local okf, fo = pcall(function() return fm:getFactionByStringID(fid) end)
+    local okl, list = false, nil
+    if okf and fo then okl, list = pcall(function() return fo.warMgr and fo.warMgr.myTowns end) end
+    if okl and list ~= nil then
+      local okn, n = pcall(function() return #list end)
+      if okn and num(n) then
+        checked = checked + 1; towns = towns + n
+        if n > 0 and not sample then
+          local okt, t = pcall(function() return list[1] end)
+          if okt and t then
+            local okg, sid = pcall(function() local gd = t:getGameData() or t.data; return gd and gd.stringID end)
+            local oko, ofid = pcall(function() local f = t:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.stringID end)
+            if oko and type(ofid) == "string" then fac_ok = fac_ok + 1 end
+            local okr, repl = pcall(function() local tw = t:isTown(); return tw and tw.replacementTown end)
+            if okr then repl_ok = repl_ok + 1 end
+            sample = string.format("%s:fac=%s:repl=%s", tostring(okg and sid or "?"), tostring(oko and ofid or "-"), tostring(okr and repl or "-"))
+          end
+        end
+      else
+        err = err or tostring(n)
+      end
+    end
+  end
+  if checked == 0 then return err and "fail" or "absent", err or "FactionWarMgr.myTowns unavailable" end
+  local ws = C.ws_stats and C.ws_stats() or {}
+  local R = mod("KMM_Rumors")
+  local cskip = (R and type(R.vstat) == "table" and R.vstat.cap_skip) or 0
+  return "ok", string.format("fac=%d myTowns=%d getFaction=%d repl=%d sample=%s ws_active=%s ws_applied=%d no_var=%d cap_skip=%d",
+    checked, towns, fac_ok, repl_ok, tostring(sample or "-"), tostring(ws.active == true), ws.applied_now or 0, ws.no_variant or 0, cskip)
+end, true)
+
 -- модель дирижёра поднята из сейва/новой игры
 add("world_model", function()
   if gov_off("conductor") then return "off", "runtime_off (config)" end

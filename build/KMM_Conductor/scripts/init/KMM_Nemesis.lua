@@ -346,10 +346,17 @@ function N.chronicle(C, S)
       local ev = E[i]
       if ev.id and ev.id > X.chron_id and (N.CHRON_EV[ev.type] or N.CHRON_NEAR[ev.type]) and ev.text and ev.text ~= "" and N.chron_known(C, ev)
          and N.chron_room(ev, cfg) then
-        N.chron_q[#N.chron_q + 1] = string.format("Day %d. %s", math.floor(ev.day or 0), ev.text)
-        N.chron_qi = N.chron_qi or {}
-        N.chron_qi[#N.chron_q] = ev.id or false
-        if #N.chron_q > cfg.chron_queue then table.remove(N.chron_q, 1); table.remove(N.chron_qi, 1) end
+        local cap_ok = true
+        if C and type(C.capture_confirmed) == "function" then
+          local okc, yes = pcall(C.capture_confirmed, ev)
+          if okc and yes == false then cap_ok = false end
+        end
+        if cap_ok then
+          N.chron_q[#N.chron_q + 1] = string.format("Day %d. %s", math.floor(ev.day or 0), ev.text)
+          N.chron_qi = N.chron_qi or {}
+          N.chron_qi[#N.chron_q] = ev.id or false
+          if #N.chron_q > cfg.chron_queue then table.remove(N.chron_q, 1); table.remove(N.chron_qi, 1) end
+        end
       end
     end
     X.chron_id = last

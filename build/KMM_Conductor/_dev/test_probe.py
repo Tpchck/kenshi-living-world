@@ -175,6 +175,7 @@ def others_snapshot():
 NAMES = val('table.concat(KMM_Probe.names(), " ")').split()
 check(len(NAMES) >= 25 and len(set(NAMES)) == len(NAMES), f"проб {len(NAMES)}, имена уникальны")
 for need in ("money", "item_value", "management_screen", "defeated_by", "medical", "combat_mode", "squad_template", "update_list", "bounty",
+             "faction_relations", "town_owners",
              "ruin_containers", "journal", "mod_Nemesis", "mod_Traces",
              "mod_Outlaws", "mod_Diplo", "health_registry"):
     check(need in NAMES, f"проба {need} есть")
@@ -213,6 +214,7 @@ for name, rx in [("players", r"n=2 alive=2"), ("money", r"money=1234 via=Charact
                  ("nemesis_worth", r"money=1234"), ("management_screen", r"addMessage=function"), ("defeated_by", r"set=2 who=Bandit Boss"),
                  ("medical", r"n=2 reallyHungry=1 hungerKO=0"), ("combat_mode", r"n=2 in_combat=0"), ("squad_template", r"templates found: \S+"),
                  ("update_list", r"n=3 has\(player\)=true"), ("bounty", r"total=500 highest=" + re.escape(val("FID"))), ("game_time", r"days="),
+                 ("faction_relations", r"reads=3 .*abs=0"),
                  ("world_model", r"alive=\d+"), ("ruin_containers", r"faction=3 no_faction=2 containers=1 free_containers=1 shops=1"),
                  ("journal", r"events_24h=\d+ total=\d+"),
                  ("mod_Nemesis", r"nothing disabled"), ("mod_Traces", r"nothing disabled"), ("health_registry", r"mechanics=\d+ ok=\d+ pause=0 retry=0 off=0"),
@@ -277,6 +279,19 @@ check(got4.get("players", ("",))[0] == "ok" and got4.get("money", ("",))[0] == "
 # (8) модуль, выключенный конфигом (runtime_off), -> off, не fail
 run('for _, p in ipairs(KMM_Probe._probes) do if p.name == "mod_Outlaws" then KMM_Gov._off = { outlaws = true }; OFFST, OFFV = p.fn(); KMM_Gov._off = {} end end', "off")
 check(val("OFFST") == "off" and "runtime_off" in val("OFFV"), f"runtime_off -> off: {val('OFFST')} {val('OFFV')}")
+
+# (9) T-010 (20): town_owners probe returns ok when FactionWarMgr.myTowns, getFaction, isTown().replacementTown exist
+run(r'''
+local S = KMM_Conductor.state()
+local tfid, tsid
+local fk = {}; for fid, f in pairs(S.F) do if f.alive and not f.player and next(f.towns) then fk[#fk + 1] = fid end end; table.sort(fk)
+tfid = fk[1]; for t in pairs(S.F[tfid].towns) do tsid = t; break end
+local tow = { getGameData = function() return { stringID = tsid } end, getFaction = function() return FAC(tfid) end, isTown = function() return { replacementTown = "none" } end }
+FAC(tfid).warMgr.myTowns = { tow }
+for _, p in ipairs(KMM_Probe._probes) do if p.name == "town_owners" then TOST, TOV = p.fn() end end
+FAC(tfid).warMgr.myTowns = nil
+''', "town_owners ok")
+check(val("TOST") == "ok" and "myTowns=1" in val("TOV") and "getFaction=1" in val("TOV") and "repl=1" in val("TOV"), f"town_owners ok: {val('TOST')} {val('TOV')}")
 
 print("FAILS:", len(FAILS))
 print("OK" if not FAILS else "FAIL")

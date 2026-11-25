@@ -148,6 +148,41 @@ R.fn.bind(); C.state().ext.rumors = nil
 FIRE("PlayerInterface::serialise", nil, gd2)
 check(C.state().ext.rumors and C.state().ext.rumors.told == R.told, "ext.rumors restored at the save")
 
+-- 6. T-010 (20): capture news vs Reactive World towns
+reset_state(); R.capSkip = nil; R.vstat.cap_skip = 0
+local fids = {}; for fid, f in pairs(C.state().F) do if f.alive and not f.player then fids[#fids + 1] = fid end end; table.sort(fids)
+local FA, FB = fids[1], fids[2]
+-- 6a. KMM_Native active, town has no LINKN variant (Reactive World town): capture news is suppressed
+rawset(_G, "KMM_Native", { available = true, ws_set = function() return true end, ws_clear = function() end, ws_clear_all = function() end })
+C.ws_reset()
+C.ws_inject({ v = 1, own = 1, F = { FA }, W = { "900001-KMM_Elite.mod" }, N = {}, T = { [Bn.sid] = { { o = 1, c = { 1, 1 } } } } })
+C.advance(60)
+-- A.sid is NOT in LUT.T (simulates Reactive World town) -> capture news suppressed
+setevents({ { type = "town_captured", day = 60, town_sid = A.sid, town_name = "RWTown", a = FA, b = FB, attacker = "AttA", defender = "DefB" } })
+at(60.05); tick()
+check(#SAID == 0 and (R.vstat.cap_skip or 0) == 1, "RW town without LINKN variant: capture news suppressed (said=" .. #SAID .. " skip=" .. tostring(R.vstat.cap_skip) .. ")")
+-- 6b. Bn.sid IS in LUT.T and LINKN applied it -> capture news IS told
+for fid, f in pairs(C.state().F) do f.towns[Bn.sid] = nil end
+C.state().F[FA].towns[Bn.sid] = true
+C.advance(61)
+check(C.ws_applied()[Bn.sid] == FA, "LINKN applied variant for Bn.sid")
+reset_state(); R.capSkip = nil
+setevents({ { type = "town_captured", day = 61, town_sid = Bn.sid, town_name = "LinknTown", a = FA, b = FB, attacker = "AttA", defender = "DefB" } })
+at(62.0); tick()
+check(#SAID == 1 and SAID[1]:find("AttA", 1, true), "LINKN-applied capture IS told: " .. tostring(SAID[1]))
+-- 6c. CORESYNC engine owner confirms RW town capture -> told; contradicts -> suppressed
+C.coresync().town_owner = { [A.sid] = FA }
+reset_state(); R.capSkip = nil
+setevents({ { type = "town_captured", day = 63, town_sid = A.sid, town_name = "RWTown", a = FA, b = FB, attacker = "AttA", defender = "DefB" } })
+at(63.05); tick()
+check(#SAID == 1 and SAID[1]:find("AttA", 1, true), "engine myTowns confirms RW town capture -> told")
+C.coresync().town_owner = { [A.sid] = FB }
+reset_state(); R.capSkip = nil
+setevents({ { type = "town_captured", day = 64, town_sid = A.sid, town_name = "RWTown", a = FA, b = FB, attacker = "AttA", defender = "DefB" } })
+at(64.05); tick()
+check(#SAID == 0, "engine myTowns contradicts capture -> suppressed")
+rawset(_G, "KMM_Native", nil); C.ws_reset(); C.coresync().town_owner = {}
+
 io.write(string.format("checks=%d fails=%d\n", N, #FAILS))
 for _, f in ipairs(FAILS) do io.write("FAIL: " .. f .. "\n") end
 FAILED = #FAILS
