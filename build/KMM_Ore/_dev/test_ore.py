@@ -65,6 +65,7 @@ function mknode(sid, x, z, lvl, opt)
   local pb = { _resourceMiningLevel = lvl, productionState = opt.state or 2 }
   local b = { pb = pb, sid = sid, x = x, z = z, name = opt.name or "Iron", player = opt.player or false, power = opt.power ~= false, funcs = opt.funcs }
   function b:getProductionBuilding() return self.pb end
+  function b:getBuildingClass() return "ProductionBuilding" end
   function b:getGameData()
     local me = self
     local gd = { stringID = self.sid, name = self.name }
@@ -89,6 +90,7 @@ function mkchar(name, x, z, hand, task, field)
   local c = { name = name, x = x, z = z, hand = hand, task = task or 87, field = field or "subject" }
   function c:getHandle() local s = self.name; return { toString = function() return s end } end
   function c:getPosition() return { x = self.x, y = 0, z = self.z } end
+  function c:getOrdersReciever() return self.receiver end
   function c:getBody()
     BODY_CALLS = BODY_CALLS + 1
     if BREAK then error("getBody: binding changed") end
@@ -101,6 +103,11 @@ function mkchar(name, x, z, hand, task, field)
     end }
   end
   return c
+end
+function mktask(task, hand, field)
+  local t = { key = function() return task end }
+  t[field or "subject"] = hand
+  return t
 end
 function TICK(n, dclock, dday)
   for _ = 1, n do
@@ -558,6 +565,35 @@ def t_foreign_budget(lua, tmp):
       local ol = read_tmp("ore.log") or ""
       assert(ol:find("SKIP task=113 at ore node 42248%-gamedata%.base"), "5th char of a foreign type still inspected: " .. ol)
       assert(ol:find("CHAIN [^\\n]*workers=1 at_node=1"), "chain line has workers/at_node: " .. ol)
+    """)
+
+
+@case("T-008 step 2: work Tasker target is found behind movement action 29")
+def t_work_task_target(lua, tmp):
+    lua.load_module()
+    lua.run("""
+      local _, hstone = mknode("42250-gamedata.base", 0, 0, 1.0, { name = "Stone Resource" })
+      local _, hmine = mknode("2056-gamedata.base", 0, 0, 1.0, { name = "Ore Mine" })
+      local A = mkchar("miner", 0, 0, hstone, 29)
+      local job = mktask(87, hstone); job.currentSubTarget = hmine
+      A.receiver = { permajobs = { job }, jobs = {} }
+      local _, hmine2 = mknode("2056-gamedata.base", 2000, 0, 1.0, { name = "Ore Mine II" })
+      local B = mkchar("ordered-miner", 2000, 0, hmine2, 31)
+      B.receiver = { orders = {
+        getFirstTask = function() return mktask(87, hmine2) end,
+        getSecondTask = function() return nil end,
+        getLastTask = function() return nil end,
+      }, permajobs = {}, jobs = {} }
+      PCS = { A, B }
+      TICK(100, 1, 0.05)
+      local s = hasnode("2056-gamedata.base@")
+      assert(s and s.hours > 0, "mining work is counted from the permajob target")
+      local ol = read_tmp("ore.log") or ""
+      assert(ol:find("LINK worker=miner action=29 task=87 source=permajobs%[1%] field=currentSubTarget node=2056%-gamedata%.base@0,0 class=mine building_class=ProductionBuilding"),
+        "permajob worker-to-node trace: " .. ol)
+      assert(ol:find("LINK worker=ordered%-miner action=31 task=87 source=orders%.getFirstTask field=subject node=2056%-gamedata%.base@2000,0 class=mine building_class=ProductionBuilding"),
+        "order worker-to-node trace: " .. ol)
+      assert(ol:find("CHAIN [^\\n]*nodes=2 machines_seen=2 workers=2"), "chain reports the loaded mines: " .. ol)
     """)
 
 

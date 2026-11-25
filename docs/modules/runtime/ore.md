@@ -24,7 +24,8 @@ Returned in T-003 from the parent of a4f55e1 (v3, moved to disabled, then delete
 - Ore nodes of the player are part of the vein of the region: NPC and player draw the same finite vein; yield falls as the vein is mined out.
 
 ## How it works
-- Counts player work: action -> target (`subject`, `currentSubTarget`) -> building -> ore template; work hours drain the node reserve R.
+- Counts player work from its engine work/order Tasker (`Character:getOrdersReciever().orders/jobs/permajobs`), not only the active movement action;
+  target (`subject`, `currentSubTarget`) -> building -> ore template; work hours drain the node reserve R.
   Automatic drills of the player (templates marked `auto`, scan with `getObjectsWithinSphere`); player order on an ore node
   (`PlayerInterface::newPlayerTaskSelectedCharacters`, task type learned as LEARN).
 - Output: `_resourceMiningLevel = base * max(floor, (R/R0)^k) * region vein`; `base` = vanilla level at first contact; the engine recomputes the field at
@@ -43,11 +44,12 @@ Returned in T-003 from the parent of a4f55e1 (v3, moved to disabled, then delete
   template without one still counts the work against the vein (no level write, `NOPB` once per template); any other non-production target is
   named once (`SKIP target <tpl> (<name>) task= field= class=`). The building class of the mined node is read from that line in the next
   session. getProductionBuilding itself works in game (U3 `starve` lines, 81 in stock.log).
-- `nodes=0 machines_seen=0` (24.11, new game): not a broken chain. CHAIN showed tasks 31 (STAY_CLOSE_TO_TARGET) and 29 (MOVE_CUS_ORDERED), no mining task,
-  and a Castaway start has no drill (`machines_seen` counts player-owned auto drills only). Real weakness found and fixed in T-008: a foreign TaskType was
-  inspected for its target only 3 times per session in total, so a mining type first met away from a node was never read again. Now the budget is per
-  character and time (`diag_char_s` 120 s); a type is settled by its one `SKIP task=` line. CHAIN carries `workers=` (characters on 87/152/189) and
-  `at_node=` (foreign task at an ore node) per report window, which names the empty link next time.
+- `nodes=0 machines_seen=0` (24.11, new game) was wrongly attributed to missing mine data. `getCurrentAction()` returns the active Tasker,
+  which can be a movement task (31/29); the mining job and its target are on the separate `OrdersReceiver.orders/jobs/permajobs` Taskers.
+  T-008 now searches those task lists, prefers a matching ore building across target handles, reports the discovered
+  `LINK worker=... action=... task=... source=... field=... node=... class=... building_class=...`, and counts loaded mine targets in `machines_seen`.
+  The first in-game link still needs confirmation. Foreign-task target inspection remains bounded
+  per character/time (`diag_char_s`); a foreign task targeting an ore node is reported once as `SKIP task=`.
 - 18.11: the module stood in runtime_off (probe `ore_module ... ready=false polls=0`), so no CHAIN lines that day.
 - Conductor ore model and ore campaigns (player_mined, town_mined, base_ore, ore_claim, ore tax campaign, raid motive, mine worth in Nemesis and
   Traces, params ore.claim/raid/tax/worth) are back from a4f55e1^; KMM_Town ORE4 miners draw the town vein through `town_mined` again.

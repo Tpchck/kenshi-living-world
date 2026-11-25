@@ -38,6 +38,9 @@ install: after architect review with the reviewer agent (runtime and native)
   depend on the unproven pointer. The DLL (kmm_native.cpp, g_koMiss) needs a rebuild with tools/cpp/kmm_native/build.bat; Lua alone works with the
   old DLL (hook_miss then shows `0`/`-`). Next, from the owner's log: calls grow and miss grows with asks=0 = pointer mismatch (key by character);
   calls flat = the engine did not ask.
-- Ore (commit 666ba14): the 24.11 chain was not broken. Tasks 31/29 are follow/move orders, a Castaway start has no drill. Fixed the real weakness: foreign
-  task types were inspected 3 times per session in total; now per character and time (`diag_char_s`). CHAIN adds `workers=` and `at_node=`.
-- Ore acceptance (`nodes in state=N`, N > 0, `machines_seen > 0`) needs the owner mining at an ore node or owning a drill; it cannot appear otherwise.
+- Ore step 2: the playtest confirms mines loaded and mining occurred, so zero nodes was a broken task-to-building link, not missing mine data.
+  `CharBody:getCurrentAction()` can be a movement Tasker (31/29); the actual work Tasker is in `Character:getOrdersReciever().orders/jobs/permajobs`.
+  Ore now resolves the engine work target from those sources, prefers the ore building across task handles, and logs
+  `LINK worker=... action=... task=... source=... field=... node=... class=... building_class=...`.
+  The mine output lever remains `ProductionBuilding._resourceMiningLevel` (kmm_ore.lua `apply_level`); loaded mine targets contribute to `machines_seen`.
+  Targeted offline tests cover movement action 29 -> permajob 87 -> Ore Mine and action 31 -> queued work Tasker 87; live confirmation remains pending.
