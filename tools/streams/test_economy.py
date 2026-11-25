@@ -6,7 +6,8 @@ import economy
 from kmod import Ref
 
 
-def _run_relic_buyers(tmp_path, hq_refs, monkeypatch):
+def _run_relic_buyers(tmp_path, hq_refs, monkeypatch, relic_type="ITEM"):
+    tmp_path.mkdir(parents=True, exist_ok=True)
     (tmp_path / "data").mkdir()
     (tmp_path / "rules").mkdir()
     (tmp_path / "data" / "catalog.json").write_text(
@@ -29,7 +30,8 @@ def _run_relic_buyers(tmp_path, hq_refs, monkeypatch):
         SimpleNamespace(name="Tech Hunters", refs={"trade culture": [Ref("fallback-culture")]}),
     ]
     hq_town = SimpleNamespace(sid="hq-town", type_name="TOWN", refs={"trade culture": hq_refs})
-    ctx = SimpleNamespace(M={**cultures, "hq-town": hq_town},
+    relic = SimpleNamespace(sid="relic-item", type_name=relic_type, refs={})
+    ctx = SimpleNamespace(M={**cultures, "hq-town": hq_town, "relic-item": relic},
                           all=lambda type_name: factions if type_name == "FACTION" else [],
                           in_game=lambda sid: True)
 
@@ -63,3 +65,9 @@ def test_relic_buyers_fall_back_to_hq_faction_culture(tmp_path, monkeypatch):
     changes = _run_relic_buyers(tmp_path, [], monkeypatch)
     assert "fallback-culture" in changes
     assert "hq-culture" not in changes
+
+
+def test_relic_buyers_skip_armour_and_weapon_records(tmp_path, monkeypatch):
+    # fcs.def allows only ITEM targets in ITEMS_CULTURE trade prices
+    for kind in ("ARMOUR", "WEAPON"):
+        assert _run_relic_buyers(tmp_path / kind.lower(), [Ref("hq-culture")], monkeypatch, kind) == {}
