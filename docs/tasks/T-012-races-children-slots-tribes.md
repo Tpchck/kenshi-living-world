@@ -53,7 +53,9 @@ install: after architect review (reviewer agent on step 5 if it touches Lua)
    skeletons/robots (vanilla 3 flags kept). wardrobe slots_ext human_mesh_rx extended to the Shek and Hive meshes for
    eyes/neck. Report per race: allowed per slot vs its base (must be equal +- own exclusions). Monsters: Fishman, Alpha
    Fishman, Mist ×4, Lizard Bird, Thrashers get `no hats`/`no shirts`/`no shoes` and are added to `races exclude` of open
-   body/legs/belt/eyes/neck items; their CHARACTER clothing cleared (weapons kept where vanilla gives them). Rules in
+   body/legs/belt/eyes/neck items; playtest 25.11: some monster races have their own culture gear: a monster keeps every item made for it (its race
+   in `races`) or worn by its own characters; only generic people's gear is excluded; RACE no-flags only for slots with no
+   own item; own CHARACTER clothing never cleared. Rules in
    rules/streams/fix.json race_slots with `_why` per group.
 5. Cannibal tribes. Diplo stream reads the late RW factions too. Seed: tribes of one horde (Grand Wizard: Bone Eater,
    Blood Reaver, Rotten Foot, Lost Ear, Flesh Raiders; Meat Lord: Broken Finger, Skull Drinker, Tooth Crusher, Rotmeat, Leg
