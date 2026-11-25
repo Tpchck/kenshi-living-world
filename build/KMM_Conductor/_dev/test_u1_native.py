@@ -127,6 +127,29 @@ do
   check(tcalls > 0, "T-007 центр города прочитан у самого города (getPosition)")
   case("B3 игрок внутри города", TX + 200, TX + 20000, TZ + 20000, 7500)         -- у ворот всё видно: пояс вокруг стен
   case("B3 игрок далеко (вне окна)", TX + 30000, TX, TZ, nil)                     -- колонна не отбрасывается: линия от игрока к воротам
+  -- T-007 review: the real centre is far from every player character -> hasGates / getPositionOutsideTownGates are not called (no crash risk for unloaded towns)
+  local hg, pg = 0, 0
+  FAC(E).warMgr = { getNearestTown = function(self, p)
+    return { getName = function() return "FarTown" end, getPosition = function() return { x = TX + 60000, y = 0, z = TZ } end, getRadius = function() return 900 end,
+             hasGates = function() hg = hg + 1; return true end, getPositionOutsideTownGates = function() pg = pg + 1; return { x = TX, y = 0, z = TZ } end }
+  end }
+  PCS = { MKCH("Near", C.cfg().player_faction or "player", TX + 5200, TZ, { player = true, platoon = "player_squad" }) }; CHARS = { PCS[1] }
+  NT._enqueue({ kind = "column", fid = F, enemy = E, ev = 1, tx = TX, tz = TZ, why = "raid" }); pump(3)
+  check(hg == 0 and pg == 0, "T-007 far centre: hasGates/getPositionOutsideTownGates not called (" .. hg .. "/" .. pg .. ")")
+  do local n0, L0 = nat(); n0.pkg, n0.persist = 0, 0; for i = #L0, 1, -1 do if L0[i].kind == "col:column" then table.remove(L0, i) end end end
+  -- T-007 review: column pool full -> the column waits on a game-day timer (not the 20 s retries)
+  local _, Lp = nat(); local added = {}
+  for i = 1, 8 do Lp[#Lp + 1] = { k = "colfill" .. i, f = F, kind = "col:column", d = 0, pool = "col", t = "TPL" }; added[i] = Lp[#Lp] end
+  local g1 = #SPAWNS
+  NT._enqueue({ kind = "column", fid = F, enemy = E, ev = 2, tx = TX, tz = TZ, why = "raid" }); pump(3)
+  local waiting
+  for _, j in ipairs(NT.queue()) do if j.kind == "column" and j.ev == 2 then waiting = j end end
+  check(#SPAWNS == g1 and waiting and waiting.day_at and waiting.gname and waiting.gname:find("col pool full", 1, true), "T-007 col pool full: the column waits on a day timer (" .. tostring(waiting and waiting.gname) .. ")")
+  local n1 = waiting and waiting.tries or 0
+  pump(5)
+  check(waiting and (waiting.tries or 0) == n1, "T-007 col pool full: no 20 s retries while the day timer runs")
+  for i = #Lp, 1, -1 do if tostring(Lp[i].k):find("^colfill") then table.remove(Lp, i) end end
+  for _, j in ipairs(NT.queue()) do if j.kind == "column" then j.day_at = 1e9 end end   -- the waiting column must not spawn in later cases
   FAC(E).warMgr = nil; FAC(E); FACS[E] = nil
   PCS = { keep }; CHARS = { keep }
   TP.column_at_gate = false   -- прежние проверки ниже — путь «к городу-цели»

@@ -663,7 +663,13 @@ function NAT.town_ref(tt, hx, hz, pcs)
   local g = NAT.GATE[nm]
   if g then return g end
   g = { name = nm }
-  for _, t in pairs((CFG and CFG.town_info) or {}) do if t.name == nm and t.x then g.info, g.cx, g.cz = t, t.x, t.z; break end end
+  local bd   -- одноимённых городов несколько: берём ближайший к подсказке заявки (без подсказки — первый по sid, детерминированно)
+  for sid, t in pairs((CFG and CFG.town_info) or {}) do
+    if t.name == nm and t.x then
+      local d = hx and dist(t.x, t.z, hx, hz) or 0
+      if not bd or d < bd or (d == bd and sid < g.sid) then bd, g.info, g.cx, g.cz, g.sid = d, t, t.x, t.z, sid end
+    end
+  end
   if not g.cx and hx then g.cx, g.cz = hx, hz; g.hint = true end   -- грубая подсказка: хватит для окна, точный центр даст движок
   if not g.cx then return nil end
   NAT.GATE[nm] = g
@@ -678,6 +684,7 @@ function NAT.gate_point(tt, hx, hz, fx, fz, pcs)   -- -> g, x, z, как ("gate"
     local ran = probe_call("town_gate", function()
       local okp, v = pcall(function() return tt:getPosition() end)
       if okp then local x, z = xz(v); if type(x) == "number" and type(z) == "number" and x == x and z == z then g.cx, g.cz, g.hint = x, z, nil end end
+      if not NAT.in_window(g.cx, g.cz, g.r or NAT.walls_r(g.info), pcs or pc_xz()) then g.done = false; why = "far"; return end   -- настоящий центр вне загруженной области: hasGates и ворота не зовём
       local okr, rad = pcall(function() return tt:getRadius() end)
       if okr and type(rad) == "number" and rad > 0 and rad < 20000 then g.r = rad end
       local okh, hg = pcall(function() return tt:hasGates() end)
@@ -691,6 +698,9 @@ function NAT.gate_point(tt, hx, hz, fx, fz, pcs)   -- -> g, x, z, как ("gate"
       if d0 < 0.5 * r0 or d0 > r0 + 3000 then why = string.format("bad vector (d=%.0f, radius %.0f)", d0, r0); return end   -- S7
       g.gx, g.gz = x, z
     end, true)
+    if why == "far" then
+      g.done = false   -- проба повторится, когда игрок подойдёт; сейчас — точка по радиусу без строки в логе
+    else
     if not ran then why = why or "probe_call refused (crash lock or error)" end
     if g.r and g.info then g.info.r = g.r end   -- радиус стен в общую запись (KC.town_walls_r)
     if not g.info then g.info = NAT.info_near(g.cx, g.cz, 1500) end
@@ -698,6 +708,7 @@ function NAT.gate_point(tt, hx, hz, fx, fz, pcs)   -- -> g, x, z, как ("gate"
       dlog(string.format("gate %s ok d=%.0f radius=%s", g.name, dist(g.gx, g.gz, g.cx, g.cz), g.r and string.format("%.0f", g.r) or "?"))
     else
       dlog(string.format("gate %s FAIL %s; radius point r=%.0f%s", g.name, tostring(why), g.r or NAT.walls_r(g.info), g.r and "" or " (not read)"))
+    end
     end
   end
   if g.gx then return g, g.gx, g.gz, "gate" end
@@ -1163,7 +1174,11 @@ local function do_job(job, px, pz, py, pc)
     end
     if gate and NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false then   -- S2: свой пул колонн, ждём место, а не делаем временный отряд
       local used, cap = NAT.used("col")
-      if used + n > cap then stats.pool_full = (stats.pool_full or 0) + 1; return false, "nopoint" end
+      if used + n > cap then   -- ждём игровыми сутками (не 20-секундными повторами); окончательный сброс печатает строку с причиной
+        stats.pool_full = (stats.pool_full or 0) + 1
+        job.gname, job.gd = string.format("col pool full (%d/%d)", used, cap), nil
+        return false, "colpool"
+      end
     end
     for i = 1, n do
       local jx, jz = jit(sx, sz, 200, pcs)
@@ -2495,7 +2510,7 @@ local g_spawn = guarded("spawn", function(px, pz, py, pc)
   local best, bs = nil, -1   -- PACE: лучший готовый не-base_raid по счёту; base_raid обрабатывается по-старому (шлюз/разведка) и важнее всех
   local full = NAT.full()   -- U1: у игрока уже nat_live_max живых временных отрядов ядра — ждут только некритичные
   for i, job in ipairs(Q) do
-    if job.kind ~= "base_raid" and (not job.at or now >= job.at) and not (full and PACE.class(job) ~= "critical") then
+    if job.kind ~= "base_raid" and (not job.at or now >= job.at) and not (job.day_at and NAT.day() < job.day_at) and not (full and PACE.class(job) ~= "critical") then
       if PACE.blocked(job, now) then PACE.waited_host = PACE.waited_host + 1
       else local sc = PACE.score(job, now); if sc > bs then best, bs = i, sc end end
     end
@@ -2518,11 +2533,15 @@ local g_spawn = guarded("spawn", function(px, pz, py, pc)
       table.remove(Q, i)
       local okj, why = do_job(job, px, pz, py, pc)
       if okj then last_spawn = now; day_count = day_count + 1; PACE.took(job, now)
-      elseif why == "nopoint" then   -- нет допустимой точки вне видимости: не спавним ближе, повторим позже
+      elseif why == "nopoint" or why == "colpool" then   -- нет допустимой точки вне видимости: не спавним ближе, повторим позже (пул колонн полон — игровыми сутками)
         job.tries = (job.tries or 0) + 1
-        if job.tries <= (P.unseen_retry_max or 20) then job.at = now + (P.unseen_retry_seconds or 20); table.insert(Q, i, job)
+        local cp = why == "colpool"
+        if job.tries <= (cp and (P.col_pool_max or 6) or (P.unseen_retry_max or 20)) then
+          if cp then job.day_at = NAT.day() + (P.col_pool_days or 0.5) else job.at = now + (P.unseen_retry_seconds or 20) end
+          table.insert(Q, i, job)
         elseif job.gname then   -- T-007: заявка у стен окончательно брошена: причина в лог, EXT-бюджет возвращается
-          dlog(string.format("trace %s dropped: no unseen point at %s (player d=%s)", tostring(job.tag or job.kind), tostring(job.gname), job.gd and string.format("%.0f", job.gd) or "?"))
+          if job.gd then dlog(string.format("trace %s dropped: no unseen point at %s (player d=%s)", tostring(job.tag or job.kind), tostring(job.gname), string.format("%.0f", job.gd)))
+          else dlog(string.format("trace %s dropped: %s", tostring(job.tag or job.kind), tostring(job.gname))) end
           if job.kind == "ext" then
             EXTB.n = math.max(0, EXTB.n - 1)
             local tg = job.tag or "?"; EXTB.tag[tg] = math.max(0, (EXTB.tag[tg] or 1) - 1)
