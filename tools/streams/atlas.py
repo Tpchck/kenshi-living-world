@@ -124,6 +124,7 @@ def stronghold(ctx, s, sh):
     M = ctx.M
     CITY = {2, 5, 6, 7}
     fb_rx = re.compile(sh["fallback_bar_regex"], re.I)
+    g_ex = re.compile(sh["guard_ai_exclude"], re.I)   # was lost when is_guard moved to _shared (T-006 step 2): the stronghold step died on NameError
     import _shared
     is_guard = lambda q: _shared.is_guard(ctx, q, sh)  # noqa: E731  (T-006 step 2: one guard test, the gear map uses it too)
     variant = {r.target for t in ctx.all("TOWN") for r in t.refs.get("override town", [])}
@@ -132,7 +133,7 @@ def stronghold(ctx, s, sh):
     for _, m, _ in ctx.layers:
         if m is not None:
             kmod.apply(pri, types.SimpleNamespace(items=[i for i in m.items if i.type_name == "TOWN"]))
-    sig = lambda t, k: sorted((r.target, r.v0, r.v1, r.v2) for r in t.refs.get(k, []))  # noqa: E731
+    sig = lambda t, k: sorted((r.target, r.v0, r.v1, r.v2) for r in t.refs.get(k, []) if not ctx.origin.get(r.target, "").startswith("KMM_Elite"))   # T-013 step 2: the elite gate squad entry is not a foreign edit  # noqa: E731
     touched = lambda t, k: (t.sid in pri) and sig(t, k) != sig(pri[t.sid], k)  # noqa: E731
 
     def rel(a, b):
@@ -245,7 +246,7 @@ def townlife(ctx, s, tl):
     for _, m, _ in ctx.layers:
         if m is not None:
             kmod.apply(pri, types.SimpleNamespace(items=[i for i in m.items if i.type_name == "TOWN"]))
-    sig = lambda t, k: sorted((r.target, r.v0, r.v1, r.v2) for r in t.refs.get(k, []))  # noqa: E731
+    sig = lambda t, k: sorted((r.target, r.v0, r.v1, r.v2) for r in t.refs.get(k, []) if not ctx.origin.get(r.target, "").startswith("KMM_Elite"))   # T-013 step 2: the elite gate squad entry is not a foreign edit  # noqa: E731
     touched = lambda t, k: (t.sid in pri) and sig(t, k) != sig(pri[t.sid], k)  # noqa: E731
     allt = [t for t in sorted(ctx.all("TOWN"), key=lambda x: x.sid) if not ctx.origin.get(t.sid, "").startswith("KMM")]
     isvar = lambda t: t.sid in variant or "(override)" in (t.name or "").lower()  # noqa: E731

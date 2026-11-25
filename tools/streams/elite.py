@@ -6,6 +6,7 @@
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import collections
 import json
 import os
 import sys
@@ -95,6 +96,8 @@ def build(ctx, s, rules):
     s.report["units"] = len(out["units"])
     if rules.get("personal_guard", {}).get("enabled"):
         personal_guard(ctx, s, rules["personal_guard"])
+    if rules.get("gate_guards", {}).get("enabled"):   # T-013 step 2: one elite gate squad per big civilised town
+        gate_guards(ctx, s, rules)
     if rules.get("own_ws", {}).get("enabled"):   # LINKN: свои WS + TOWN-варианты (явные sid из реестра) — последним, после всех последовательных sid
         import ws_own
         ws_own.build(ctx, s, rules["own_ws"])
@@ -139,12 +142,6 @@ def _check():
         open(os.path.join(ROOT, "build", "KMM_Elite", "KMM_Elite.mod"), "wb").write(data)
         print("written KMM_Elite.mod", len(data))
     sys.exit(1 if (errs or broken or changed) else 0)
-
-
-if __name__ == "__main__":
-    if "--check" in sys.argv:
-        _check()
-    print(__doc__)
 
 
 def personal_guard(ctx, s, R):
@@ -255,3 +252,221 @@ def native_special(ctx, s, R, fid, u, q, chars, base, rec, npc):
 
 def kmod_ref(t, a, b, c):
     return Ref(t, a, b, c)
+
+
+
+# --- T-013 step 2 (block E): elite gate squads in big civilised towns -----------------------------------------------------
+def _gate_cat(rules):
+    cat = {x["sid"]: x for x in json.load(open(rules["catalog"], encoding="utf-8"))["items"]}
+    ex = json.load(open(rules["excluded"], encoding="utf-8"))
+    excl = {x["sid"] if isinstance(x, dict) else x for x in (ex["items"] if isinstance(ex, dict) and "items" in ex else ex)}
+    return cat, excl
+
+
+def _gate_gear(ctx, cat, excl, bad, G, spec, unit):
+    """Gear of one gate unit from the catalog: arms tier <= T4 (T4 first, T3 when a slot has no T4), what the faction wears first
+    (worn_by), the explicit set of the faction's elite unit first of all; one rusted RELIC body piece by the faction's chance."""
+    M = ctx.M
+    wf = spec["gear_factions"]
+    worn = lambda x: sum(x["worn_by"].get(f, 0) for f in wf)  # noqa: E731
+
+    def ok(x):
+        it = M.get(x["sid"])
+        return (it is not None and it.type_name == ("ARMOUR" if x["type"] == "ARMOUR" else "WEAPON") and ctx.in_game(x["sid"])
+                and x["sid"] not in excl and x["origin"] not in bad)
+
+    def pick(group, explicit):
+        got = [s for s in explicit if s in cat and ok(cat[s]) and cat[s]["arms"] in G["gear_tiers"]]
+        for tier in G["gear_tiers"]:
+            pool = [x for x in cat.values() if x["group"] == group and x["arms"] == tier and ok(x) and worn(x) > 0 and x["sid"] not in got]
+            pool.sort(key=lambda x: (-worn(x), -x.get("stat_score", 0), x["sid"]))
+            got += [x["sid"] for x in pool]
+            if len(got) >= G["slot_pick"]:
+                break
+        return got[:G["slot_pick"]]
+
+    ref_u = next((u for u in G["_units"] if u["key"] == spec.get("prefer_unit")), None)
+    clothing = []
+    for slot in SLOT_ORDER:
+        lst = pick("armour:" + slot, (ref_u["slots"][slot] if ref_u else []))
+        if slot == "body":
+            relic = [x for x in cat.values() if x["group"] == "armour:body" and x["arms"] == "RELIC" and ok(x) and worn(x) > 0]
+            relic.sort(key=lambda x: (-worn(x), x["sid"]))
+            if relic and spec["relic_pct"] > 0:
+                clothing.append(Ref(relic[0]["sid"], 1, spec["relic_pct"], 0))
+                unit["relic"] = relic[0]["sid"]
+        for i, sid in enumerate(lst):
+            clothing.append(Ref(sid, 1, 100 if i == len(lst) - 1 else 60, 0))
+    weapons = []
+    prefer_w = ref_u["weapons"] if ref_u else []
+    for group in spec["weapon_groups"]:
+        lst = pick(group, [w for w in prefer_w if cat.get(w, {}).get("group") == group])[:2]
+        for i, sid in enumerate(lst):
+            weapons.append(Ref(sid, 1, 1, 100 if (i == len(lst) - 1) else 45))
+    if not weapons or not any(r.v2 == 100 for r in weapons):
+        raise ValueError(f"gate guard {unit['key']}: no weapon of tier {G['gear_tiers']} for {spec['weapon_groups']}")
+    return clothing, weapons
+
+
+def _gate_towns(ctx, G, fids):
+    """Big towns of the listed factions: type 2/5/6/7, not an override variant, a gate guard squad among the residents or the
+    faction defaults, listed squads (residents + defaults + bar + roaming) >= min_squads. -> {fid: [(town, gate squad sid)]}"""
+    import re
+    M = ctx.M
+    rx = re.compile(G["gate_ai_regex"], re.I)
+    variant = {r.target for t in ctx.all("TOWN") for r in t.refs.get("override town", [])}
+    out = {f: [] for f in fids}
+    for t in sorted(ctx.all("TOWN"), key=lambda x: x.sid):
+        fr = [r for r in t.refs.get("faction", []) if r.target in out]
+        if (not fr or t.values.get("type") not in G["town_types"] or t.sid in variant or "(override)" in (t.name or "").lower()
+                or ctx.origin.get(t.sid, "").startswith("KMM") or t.values.get("REMOVED")):
+            continue
+        fid = fr[0].target
+        res = [r.target for r in t.refs.get("residents", [])]
+        dfl = [] if t.values.get("residents override") else [r.target for r in M[fid].refs.get("residents", [])]
+        n = len(res) + len(dfl) + len(t.refs.get("bar squads", [])) + len(t.refs.get("roaming squads", []))
+        gates = [q for q in res + dfl if q in M and M[q].type_name == "SQUAD_TEMPLATE" and ctx.in_game(q)
+                 and any(rx.search(M[r.target].name or "") for r in M[q].refs.get("AI packages", []) if r.target in M)]
+        if n >= G["min_squads"] and gates:
+            out[fid].append((t, gates[0]))
+    return out
+
+
+def gate_violations(ctx, s, G, info, cat):
+    """Build check: the planted-violation test calls it too. A gate squad has one vanilla gate guard package, gear not above the
+    tier ceiling (a RELIC piece only as one body item with a chance <= relic_max_pct), one squad per town, only listed towns."""
+    import re
+    rx = re.compile(G["gate_ai_regex"], re.I)
+    items = s.mb.items
+    bad = []
+    seen = {}
+    for fid, rec in info.items():
+        q = items.get(rec["squad"])
+        if q is None:
+            bad.append(f"{fid}: gate squad {rec['squad']} missing")
+            continue
+        pk = [ctx.M[r.target].name or "" for r in q.refs.get("AI packages", []) if r.target in ctx.M]
+        if not pk or not all(rx.search(n) for n in pk):
+            bad.append(f"{q.name}: AI packages {pk} are not gate guard packages")
+        for csid in rec["chars"]:
+            ch = items.get(csid)
+            relics = 0
+            for cat_n in ("clothing", "weapons"):
+                for r in ch.refs.get(cat_n, []):
+                    a = (cat.get(r.target) or {}).get("arms")
+                    if a == "RELIC":
+                        relics += 1
+                        if cat_n != "clothing" or (r.v1 > G["relic_max_pct"]):
+                            bad.append(f"{ch.name}: RELIC {r.target} outside the rusted body piece (chance {r.v1})")
+                    elif a is None or a not in ("T0", "T1", "T2", "T3", "T4"):
+                        bad.append(f"{ch.name}: {r.target} arms {a} above the gate ceiling")
+            if relics > 1:
+                bad.append(f"{ch.name}: {relics} RELIC items")
+        for t in rec["towns"]:
+            if t in seen:
+                bad.append(f"town {t}: more than one gate squad ({seen[t]}, {rec['squad']})")
+            seen[t] = rec["squad"]
+            tw = ctx.M.get(t)
+            if tw is None or tw.values.get("type") not in G["town_types"]:
+                bad.append(f"town {t}: not a big town")
+    return bad
+
+
+def gate_guards(ctx, s, rules):
+    """One elite gate squad per big town of a civilised faction (see rules gate_guards): a clone of the faction's own gate guard
+    squad (faction, dialogue, look stay) with a captain and 2-3 guards, gear T4 (rusted relic piece by a small chance), combat
+    stats x mult (guard_stats), vanilla package 'Gate guard -no turrets -arrests'; the TOWN gets it in `residents`, one entry."""
+    G = dict(rules["gate_guards"])
+    if not G.get("enabled"):
+        return None
+    import guard_stats
+    M = ctx.M
+    mult = float(G["stats_mult"])
+    if not 1.10 <= mult <= 1.15:
+        raise ValueError("gate_guards.stats_mult %s outside 1.10-1.15" % mult)
+    pkg = M.get(G["package"])
+    if pkg is None or pkg.type_name != "AI_PACKAGE" or "gate guard" not in (pkg.name or "").lower():
+        raise KeyError(f"gate guard package {G['package']} not found")
+    cat, excl = _gate_cat(rules)
+    bad = tuple(rules["bad_origins"])
+    G["_units"] = rules["units"]
+    fids = [f for f in G["units"] if f in M and M[f].type_name == "FACTION" and ctx.in_game(f)]
+    towns = _gate_towns(ctx, G, fids)
+    stats_clone = {}
+
+    def clone_stats(sid):
+        if sid not in stats_clone:
+            src = guard_stats.game_record(ctx, sid)
+            c = s.new("STATS", src.name or sid, template=sid)
+            c.values = dict(src.values)
+            c.values.update(guard_stats.scaled(src.values, G["stats_fields"], mult, G["cap"]))
+            c.refs = {k: [Ref(r.target, r.v0, r.v1, r.v2) for r in v] for k, v in src.refs.items()}
+            stats_clone[sid] = c.sid
+            s.report["gate_stats_records"] += 1
+        return stats_clone[sid]
+
+    def clone_char(src_sid, name, clothing, weapons):
+        src = guard_stats.game_record(ctx, src_sid)
+        st = [r for r in _shared_live(src.refs.get("stats", [])) if r.target in M]
+        c = s.new("CHARACTER", name, template=src_sid)
+        c.values = dict(src.values)
+        c.refs = {k: [Ref(r.target, r.v0, r.v1, r.v2) for r in v] for k, v in src.refs.items()}
+        if st:
+            c.refs["stats"] = [Ref(clone_stats(st[0].target), st[0].v0, st[0].v1, st[0].v2)]
+        else:
+            c.values.update(guard_stats.scaled(src.values, ("combat stats",), mult, G["cap"]))
+        c.values["wages"] = max(int(c.values.get("wages") or 0), G["wages"])
+        c.refs["clothing"] = list(clothing)
+        c.refs["weapons"] = list(weapons)
+        s.report["gate_characters"] += 1
+        return c.sid
+
+    info = {}
+    for fid in fids:
+        lst = towns.get(fid) or []
+        if not lst:
+            s.report["gate_faction_no_town"] += 1
+            continue
+        spec = G["units"][fid]
+        # the faction's gate squad template: the one most towns use (ties: lower sid)
+        cnt = collections.Counter(q for _, q in lst)
+        gsq = M[sorted(cnt, key=lambda q: (-cnt[q], q))[0]]
+        mem = lambda cat_n: [r for r in _shared_live(gsq.refs.get(cat_n, [])) if r.target in M and M[r.target].type_name == "CHARACTER"]  # noqa: E731
+        lead = (mem("leader") or mem("squad"))[:1]
+        body = [r for r in mem("squad") if not M[r.target].values.get("unique")] or mem("squad")
+        if not lead or not body:
+            raise KeyError(f"gate guard {spec['key']}: template {gsq.name} has no fighters")
+        body = max(body, key=lambda r: (r.v0 if isinstance(r.v0, int) else 1, r.target))
+        unit = {"key": spec["key"], "name": spec["name"], "base": gsq.sid}
+        clothing, weapons = _gate_gear(ctx, cat, excl, bad, G, spec, unit)
+        cap_ = clone_char(lead[0].target, f"{spec['name']} Captain", clothing, weapons)
+        grd = clone_char(body.target, f"{spec['name']} Guard", clothing, weapons)
+        q = s.new("SQUAD_TEMPLATE", f"KMM Gate {spec['name']}", template=gsq.sid)
+        for k in ("leader", "squad", "squad2", "squad3", "vendors", "special items", "world state", "housemates", "choosefrom list"):
+            q.refs.pop(k, None)
+        q.refs["leader"] = [Ref(cap_, 1, 0, 0)]
+        q.refs["squad"] = [Ref(grd, *G["squad_size"], 0)]
+        q.refs["faction"] = [Ref(fid)]
+        ai0 = (_shared_live(gsq.refs.get("AI packages", [])) or [Ref(G["package"], 1, 0, 0)])[0]
+        q.refs["AI packages"] = [Ref(G["package"], ai0.v0, ai0.v1, ai0.v2)]
+        s.report["gate_squads"] += 1
+        info[fid] = {"squad": q.sid, "chars": [cap_, grd], "towns": [t.sid for t, _ in lst], "unit": unit}
+        for t, _ in lst:
+            s.add_refs(t.sid, "residents", [Ref(q.sid, 1, 1, 0)])
+            s.report["gate_towns"] += 1
+    bads = gate_violations(ctx, s, G, info, cat)
+    if bads:
+        raise ValueError("gate guard check failed:\n  " + "\n  ".join(bads[:20]))
+    s.report["gate_units"] = len(info)
+    return info, G, cat
+
+
+def _shared_live(refs):
+    import kmod
+    return [r for r in refs if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
+
+
+if __name__ == "__main__":
+    if "--check" in sys.argv:
+        _check()
+    print(__doc__)

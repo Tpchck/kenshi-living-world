@@ -3,7 +3,7 @@ name: stream-elite
 kind: data
 pillar: P4
 status: on
-switch: "rules/streams/elite.json: personal_guard, native_special, own_ws (enabled flags); rules/elite_trophy.json enabled"
+switch: "rules/streams/elite.json: gate_guards, personal_guard, native_special, own_ws (enabled flags); rules/elite_trophy.json enabled"
 files:
   - "tools/streams/elite.py"
   - "tools/streams/ws_own.py"
@@ -17,7 +17,7 @@ files:
   - "build/KMM_Elite/scripts/kmm_elite_data.lua (generated)"
 
 depends_on: ["runtime Elite", "runtime Conductor LINKN", "tools/arms_audit.py", "tools/gear_reach.py"]
-last_verified: 2026-11-23
+last_verified: 2026-11-25
 ---
 # Stream elite
 
@@ -38,6 +38,13 @@ last_verified: 2026-11-23
   point at the copy; lair, ruin and loot containers keep the full list. Item leaves shops only while the world holds it (worn by spawned squads, lairs, ruins,
   placed).
   Registry rules/elite_trophy_sids.json (append only).
+
+- Gate guards (T-013 step 2, `gate_guards` in elite.json): one elite gate squad per big town (type 2/5/6/7, a gate guard squad among residents or faction defaults,
+  >= 12 listed squads) of UC, HN, Shek, Traders Guild, Tech Hunters: clone of the faction's own gate guard squad with a captain and 2-3 guards (clones of its
+  leader and main fighter, combat x1.12 like the T-007 guards), gear at arms tier <= T4 from the catalog (what the faction wears; UC and HN start from their elite
+  set) and one rusted RELIC body piece by a small chance where the catalog has a lore-fit one (UC, TG, TH; none for HN, Shek), vanilla package "Gate guard -no turrets
+  -arrests" (5216). The TOWN gets one `residents` entry. Build check `gate_violations` (package, tier ceiling, one RELIC piece, one squad per town); test
+  tools/test/test_gate_guards.py. Atlas `touched` ignores this entry, so the stronghold guard step still runs on those towns.
 
 ## State and switches
 - Flags in rules/streams/elite.json; rules/elite_trophy.json `enabled` is true now (its docstring says "false by default": stale). A trader already in a save
