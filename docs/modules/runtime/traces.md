@@ -37,13 +37,19 @@ last_verified: 2026-11-23
 - Runtime state is per session (queue, cooldowns); persistent squads live in the game save. Switch: `runtime_off` entry `traces`.
 - Each function disables itself on first error until restart; `herald off until restart` if no liveness character.
 
-## Pressure at the walls (T-007 step 2, ADR 0004)
-- War columns and siege besiegers (tag `siege_besiegers`; the storm still walks in) spawn unseen in a ring 300-900 around `gate_point` and
-  run the vanilla package 5201 (patrol around the spawn point, signal 6, unloaded PATROL_SHORTRANGE), no targetTown, persistent (pool ext).
-- `gate_point(town, ...)`: `TownBase:hasGates()` then `getPositionOutsideTownGates(gate_dist = 600)`, else `getRadius()` (else params.walls_r) + `gate_margin` 300 on the
-  line centre -> attacker. Engine calls under `probe_call "town_gate"` (state/probe_town_gate.lock). Log, once per town and session:
-  `gate <town> ok d=<distance to centre> radius=<r>` or `gate <town> FAIL <why>; radius point r=...`.
-- No unseen point near the walls: the job waits (`nopoint`, stats.gate_wait). Switches: params.traces column_at_gate, siege_at_gate (false = old path).
+## Pressure at the walls (T-007 step 2, ADR 0004; review fixes)
+- War columns and siege besiegers (tag `siege_besiegers`; the storm still walks in) run the vanilla package 5201 (patrol around the spawn point, signal 6, unloaded PATROL_SHORTRANGE),
+  no targetTown, persistent. Columns have their own pool `col` (column_persist_max 6) and wait for a free place instead of becoming temporary; the other modules keep the `ext` pool.
+- `NAT.gate_point(town, ...)`: the centre comes from the target town itself (`getPosition()` under the probe, else town_info by name), cached per town name in `NAT.GATE`.
+  The engine is asked (`getRadius`, `hasGates`, `getPositionOutsideTownGates(gate_dist 600)`) only for a town whose centre is within unseen_max + radius + 1000 of a player
+  character; the probe `town_gate` writes its lock around EVERY engine call. Gate vector accepted only at 0.5r..r+3000 from the centre, else the radius point
+  (centre + r + gate_margin toward the attacker). Radius goes into town_info.r (`KC.town_walls_r`: town_info.r, else params.walls_r_type by TownType, else walls_r).
+  Log, once per town and session: `gate <town> ok d=<distance to centre> radius=<r>` or `gate <town> FAIL <why>; radius point r=...`.
+- Spawn point (`NAT.wall_pick`): odd tries a ring 300-900 at the gate point, even tries the band r+300..unseen_max around the centre at any angle (the player may stand in the town);
+  never inside any town's walls. A column with no such point spawns on the line from the player toward the gate (`NAT.line_pick`) and is not dropped. Besiegers and racket gangs
+  are requested only when the player is inside the window (`T.window(extra)` = unseen_max + extra); a request that still finds no point is retried 20 times, then
+  `trace <kind> dropped: no unseen point at <town> (player d=...)` and the EXT budget is refunded.
+- first_hour_town_r of a gate column is checked against the target town only. Switches: params.traces column_at_gate, siege_at_gate.
 
 ## Known defects and their root cause
 - Concept rule 2 (no spawn that exists only for the player): squads are made persistent in the spawn path (4 `setPersistentSquad` calls);

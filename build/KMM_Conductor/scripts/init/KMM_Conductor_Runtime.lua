@@ -536,16 +536,14 @@ end
 KC.PST.brawl_last, KC.PST.brawl_seen = 0, {}
 KC.PST.walls = {}   -- T-007: пара фракций (по алфавиту) -> { day, town } — драка внутри стен в этот игровой день (для строки дела в KMM_Deeds)
 -- T-007 (шаг 1, замер): in_town <город> — обе стороны в радиусе стен города из town_info (params.walls_r; getRadius() движка пробуется в KMM_Traces gate_point)
-function KC.PST.in_walls(x1, z1, x2, z2)   -- -> имя города или nil
+function KC.PST.in_walls(x1, z1, x2, z2)   -- -> имя города или nil; только города со стенами (KC.WALLED), радиус — KC.town_walls_r
   local ti = KC.CFG and KC.CFG.town_info
   if not (ti and x1 and x2) then return nil end
-  local r = tonumber(KC.CFG.params and KC.CFG.params.walls_r) or 1500
   local best, bd
   for _, t in pairs(ti) do
-    if t.x then
-      local d1 = (t.x - x1) ^ 2 + (t.z - z1) ^ 2
-      local d2 = (t.x - x2) ^ 2 + (t.z - z2) ^ 2
-      local d = math.max(d1, d2)
+    if t.x and (t.type == nil or KC.WALLED[t.type]) then
+      local r = KC.town_walls_r(t)
+      local d = math.max((t.x - x1) ^ 2 + (t.z - z1) ^ 2, (t.x - x2) ^ 2 + (t.z - z2) ^ 2)
       if d <= r * r and (not bd or d < bd) then bd, best = d, t.name or "?" end
     end
   end
@@ -569,7 +567,7 @@ function KC.PST.brawl(victim, attacker)
   if inw then
     local lo, hi = af, vf
     if lo > hi then lo, hi = hi, lo end
-    KC.PST.walls[lo .. "|" .. hi] = { day = day, town = inw }
+    KC.PST.walls[lo .. "|" .. hi] = { day = day, town = inw, t = os.clock() }
   end
   local near = "?"
   if okx and x and KC.CFG.town_info then

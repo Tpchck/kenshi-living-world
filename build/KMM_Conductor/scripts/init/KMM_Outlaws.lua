@@ -262,20 +262,40 @@ function M.spot(D, rg)   -- точка в регионе: город (окраи
   if #r.spots > 0 then local p = M.pick(r.spots); return p[1] + math.random(-400, 400), p[2] + math.random(-400, 400), nil end
   return nil
 end
-function M.lair_point(D, o, tw)   -- T-007: куда смотрит дорога от города к логову банды: точка отдыха родного региона, иначе другой город региона, иначе где банда была
+function M.lair_point(D, o, tw)   -- T-007: куда смотрит дорога от города к логову банды: точка региона банды, ближайшая к её прежнему месту (o.x), иначе другой город региона
   local r = D.regions[o.hr or o.r] or {}
-  for _, p in ipairs(r.spots or {}) do if p[1] and (math.abs(p[1] - tw.x) + math.abs(p[2] - tw.z)) > 1000 then return p[1], p[2] end end
+  local best, bd
+  for _, p in ipairs(r.spots or {}) do
+    if p[1] and (math.abs(p[1] - tw.x) + math.abs(p[2] - tw.z)) > 1000 then
+      local d = (p[1] - (o.x or tw.x)) ^ 2 + (p[2] - (o.z or tw.z)) ^ 2
+      if not bd or d < bd then bd, best = d, p end
+    end
+  end
+  if best then return best[1], best[2] end
   for _, t in ipairs(r.towns or {}) do if t.sid ~= tw.sid and t.x then return t.x, t.z end end
   return o.x, o.z
 end
-function M.racket_ring(D, cfg, o, tw)   -- -> { x, z, min, max } | nil: кольцо спавна рэкета снаружи стен
+function M.racket_ring(D, cfg, o, tw)   -- -> { x, z, min, max, cx, cz, r, name } | nil: кольцо спавна рэкета снаружи стен (единственный выключатель: racket_out)
   if cfg.racket_out == false or not (tw and tw.x) then return nil end
   local lx, lz = M.lair_point(D, o, tw)
   local dx, dz = (lx or tw.x) - tw.x, (lz or tw.z) - tw.z
   local n = math.sqrt(dx * dx + dz * dz)
   if n < 1 then local a = math.random() * 6.2832; dx, dz, n = math.cos(a), math.sin(a), 1 end
-  local d = cfg.racket_d or 2000
-  return { x = tw.x + dx / n * d, z = tw.z + dz / n * d, min = 0, max = cfg.racket_ring or 500 }
+  local KC = rawget(_G, "KMM_C_INT")
+  local okr, r = pcall(function() return KC.town_walls_r(KC.CFG.town_info[tw.sid]) end)
+  r = okr and r or 1500
+  local d = math.max(cfg.racket_d or 2000, r + 500)
+  return { x = tw.x + dx / n * d, z = tw.z + dz / n * d, min = 0, max = cfg.racket_ring or 500, cx = tw.x, cz = tw.z, r = r, name = tw.name }
+end
+function M.racket_ready(T, D, cfg, o)   -- T-007: рэкет заказываем, только когда игрок в окне загрузки у точки кольца (иначе точки спавна не будет)
+  if o.pg or cfg.racket_out == false or not o.s then return true end
+  local tw
+  for _, t in ipairs((D.regions[o.r] or {}).towns or {}) do if t.sid == o.s then tw = t; break end end
+  if not tw then return true end
+  local ring = M.racket_ring(D, cfg, o, tw)
+  if not ring then return true end
+  local okw, win = pcall(T.window, ring.max + 900)
+  return M.near(T, ring.x, ring.z, okw and win or 9000)
 end
 function M.local_homes(D)   -- родные регионы рядом с игроком (город региона ближе local_r): «местные» плакаты
   local T = rawget(_G, "KMM_Traces")
@@ -955,7 +975,7 @@ function M.vis(C, O, D, cfg, T)
   for _, o in ipairs(M.list(O)) do
     local id = "o" .. o.i
     if o.st == "a" and o.x and not o.pk and (hrs - (o.sp or -1000)) >= cfg.cd_h and not M.live[id] and M.near(T, o.x, o.z, cfg.vis_r)
-       and not M.withdrew(o) then
+       and not M.withdrew(o) and M.racket_ready(T, D, cfg, o) then
       if math.random() < cfg.spawn_p then
         local sid = M.tier_sid(D, o.g, o.t)
         if sid then

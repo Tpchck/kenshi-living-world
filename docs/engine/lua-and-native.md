@@ -174,6 +174,7 @@ Evidence abbreviations: "brawl", "restock", "Gov snapshot", "trace column" are l
 | InventoryItemBase.quantity / isEquipped | Ch | game | restock | Stock, Traces |
 | GameData.stringID / .name | Ch | game | everywhere | all |
 | RaceData.robot, race.data.name | Ch | game | fearless (robot), (race:...) | Self |
+| TownBase:hasGates(), getPositionOutsideTownGates(dist), getRadius(), getPosition(), getName() | Pr | ? | KenshiLua docs B:15417-15568 only; first call in T-007 (KMM_Traces gate_point, probe "town_gate", lock around every call, only for towns in the loaded area); meaning of `dist` and the result for a town without gates unknown | Traces |
 | Tasker.subject (hand) | Ch | ? | no trace | Ore, Town |
 | ProductionBuilding._resourceMiningLevel RW | Pr | ? | engine analysis supports; "nodes in state=0" in all sessions | Ore |
 

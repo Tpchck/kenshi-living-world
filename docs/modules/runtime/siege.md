@@ -34,8 +34,8 @@ last_verified: 2026-11-23
 - No `setPersistentSquad` in this file: squads come only through Traces requests, which make them persistent.
 
 ## At the walls (T-007 step 2)
-- Besieger squads are requested with `gate = true`: Traces spawns them near the gate point of the besieged town with the vanilla patrol package 5201 and no target town; they fight only what the engine
-  brings to them. The storm request stays as before (walks into the town: the breakthrough).
+- Besieger squads are requested (only while the player is within T.window of the town, separately from the defenders: `s.visa`) with `gate = true`: Traces spawns them near the gate point of the besieged town with the vanilla patrol package 5201 and no target town; they fight only what the engine
+  brings to them. Storm squads are counted on their own side (`s.keys.s`). The storm request stays as before (walks into the town: the breakthrough).
 
 ## Signs in save/log
 - logs/siege.log (not yet present in the repo logs): `storm`, `lifted`, `owner changed`, `campaign stalled`, `campaign not started`.

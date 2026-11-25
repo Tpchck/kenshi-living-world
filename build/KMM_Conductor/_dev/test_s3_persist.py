@@ -103,8 +103,14 @@ local p1 = MKPL()
 REQ[1].on_spawn({ p1 })
 check(p1.pers == true and hero.pk == p1.key and hero.pf == hero.g, "squad persistent, key stored: " .. tostring(hero.pk))
 check(logged("persistent ok " .. hero.n), "marker persistent ok")
-check(REQ[1].to_fid == nil or REQ[1].ring == nil, "T-007: a racket request has a ring outside the walls and no target town")
-if REQ[1].ring then check(REQ[1].ring.max <= 500 and REQ[1].ring.min == 0, "T-007: racket ring is small, around the point at racket_d") end
+local rq = REQ[1]
+check(rq.ring ~= nil, "T-007: the scenario gang is a racket (the request carries a ring)")
+if rq.ring then   -- T-007: рэкет снаружи: нет targetTown; точка кольца вне стен (>= радиус + 500) в сторону логова, кольцо небольшое
+  local d = math.sqrt((rq.ring.x - rq.ring.cx) ^ 2 + (rq.ring.z - rq.ring.cz) ^ 2)
+  check(rq.to_fid == nil and d >= rq.ring.r + 499 and rq.ring.min == 0 and rq.ring.max <= 500, "T-007: racket ring outside the walls, no target town (d=" .. math.floor(d) .. ", r=" .. tostring(rq.ring.r) .. ")")
+else
+  check(rq.to_fid == nil, "T-007: a roaming gang has no target town either")
+end
 local kind = (REQ[1].to_fid or REQ[1].ring) and "racket" or "roam"
 local want = kind == "racket" and "5201-gamedata.base" or "2675-gamedata.base"
 check(p1.pkgs[1] == want and logged("package ok " .. kind .. " " .. want), "vanilla package " .. kind .. " applied")

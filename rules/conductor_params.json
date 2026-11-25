@@ -5,6 +5,8 @@
   "_doc": "Параметры CONDUCTOR v1. День = игровые сутки.",
   "tick_days": 5,
   "walls_r": 1500,
+  "walls_r_doc": "Walls radius: town_info.r from TownBase:getRadius() once read (KMM_Traces gate_point), else walls_r_type by TownType (estimate until read in game), else walls_r.",
+  "walls_r_type": {"1": 1000, "2": 1800, "3": 1200, "5": 2200, "6": 1800, "7": 2200},
   "interval": {
    "_doc": "крупное событие (захват/атака на город по парам «город — лидер») раз в base ± jitter дней",
    "base_days": 30,
@@ -1053,7 +1055,6 @@
   },
   "outlaws": {
    "_doc": "KMM_Outlaws: перекрывает M.DEF ключ за ключом (нет ключа — значение из Lua). B1 — награда за голову (docs/core/people.md).",
-   "pkg_racket": "5201-gamedata.base",
    "b1_price": {
     "murder": 8000,
     "terrorism": 5000,

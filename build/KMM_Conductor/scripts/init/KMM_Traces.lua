@@ -395,7 +395,7 @@ end
 
 -- NATIVE2 (2026-11-13): крэш-сторож нативного вызова (pcall не ловит краш): lock до первого вызова, снимается после успеха; lock при старте = прошлая сессия упала -> .off навсегда.
 local PROBE = {}
-local function probe_call(x, fn)
+local function probe_call(x, fn, every)   -- every: lock вокруг КАЖДОГО вызова (вызовы по разным городам, T-007), иначе только вокруг первого за сессию
   local sd = KMM_ROOT("C:/KenshiModMap/state/")
   local lock, offp = sd .. "probe_" .. x .. ".lock", sd .. "probe_" .. x .. ".off"
   if PROBE[x] == nil then
@@ -414,7 +414,7 @@ local function probe_call(x, fn)
     end)
   end
   if not PROBE[x] then return false end
-  local first = not PROBE[x .. "#done"]
+  local first = every or not PROBE[x .. "#done"]
   if first then pcall(function() local f = io.open(lock, "w"); if f then f:write(tostring(os.time())); f:close() end end) end
   local ok = pcall(fn)
   if first then pcall(os.remove, lock); PROBE[x .. "#done"] = true end
@@ -627,57 +627,116 @@ NAT.PKG = {
 NAT.EXT = { siege_besiegers = "patrol", siege_storm = "travel", siege_defenders = "travel" }   -- заявки T.request: пакет по тегу (иначе job.pkg)
 -- T-007 (ADR 0004): враждебные отряды наших модулей встают у стен, а не в центре. Точка у ворот: TownBase:hasGates() ->
 -- getPositionOutsideTownGates(d) (в игре ни разу не вызывались, смысл d из документации KenshiLua: расстояние от ворот наружу [?]);
--- без ворот или при сбое — точка на радиусе города (getRadius(), иначе params.walls_r) + gate_margin на линии от центра к нападающему.
--- Вызовы движка под крэш-сторожем probe_call "town_gate" (state/probe_town_gate.lock); одна строка в debug.log на город за сессию.
+-- без ворот или при сбое — точка на радиусе города (getRadius(), иначе радиус по типу города) + gate_margin на линии от центра к нападающему.
+-- Движок зовётся только для города в загруженной области (центр ближе unseen_max + радиус + 1000 к персонажу игрока) и под
+-- крэш-сторожем probe_call "town_gate" с lock вокруг КАЖДОГО вызова; результат города кэшируется на сессию (NAT.GATE по имени города),
+-- одна строка в debug.log на город. Радиус кладётся в запись town_info (одна величина для стен: KC.town_walls_r).
 NAT.GATE = {}
-function NAT.town_name_at(tx, tz)
+function NAT.walls_r(info) local KC = rawget(_G, "KMM_C_INT"); local ok, r = pcall(function() return KC.town_walls_r(info) end); return ok and r or 1500 end
+function NAT.in_window(cx, cz, r, pcs)   -- центр города в загруженной области хотя бы одного персонажа игрока
+  local lim = (P.unseen_max or 6000) + (r or 1500) + 1000
+  for _, p in ipairs(pcs or {}) do if dist(p[1], p[2], cx, cz) <= lim then return true end end
+  return false
+end
+function NAT.walled(x, z)   -- точка внутри стен какого-либо города (по town_info и радиусу)
+  for _, t in pairs((CFG and CFG.town_info) or {}) do
+    if t.x and dist(x, z, t.x, t.z) <= NAT.walls_r(t) + 100 then
+      local ty = t.type
+      if ty == nil or ty == 1 or ty == 2 or ty == 3 or ty == 5 or ty == 6 or ty == 7 then return true end
+    end
+  end
+  return false
+end
+function NAT.info_near(x, z, lim)   -- запись town_info ближе lim к точке
   local best, bd
   for _, t in pairs((CFG and CFG.town_info) or {}) do
-    if t.x and tx then local d = dist(t.x, t.z, tx, tz); if not bd or d < bd then bd, best = d, t.name end end
+    if t.x then local d = dist(t.x, t.z, x, z); if (not bd or d < bd) and d <= lim then bd, best = d, t end end
   end
-  return best or "?"
+  return best
 end
-function NAT.gate_point(tt, tx, tz, fx, fz)   -- -> x, z, как ("gate"|"radius"); nil — точку не получить
-  if not (tt and tx and tz) then return nil end
-  local key = string.format("%d,%d", math.floor(tx), math.floor(tz))
-  local g = NAT.GATE[key]
-  if not g then
-    g = { name = NAT.town_name_at(tx, tz) }
-    NAT.GATE[key] = g
+-- -> запись города g { name, info, cx, cz, r, gx, gz, done } | nil (центр неизвестен). Центр берётся у САМОГО города (tt), не у подсказки заявки.
+function NAT.town_ref(tt, hx, hz, pcs)
+  if not tt then return nil end
+  local nm
+  probe_call("town_gate", function() nm = tt:getName() end, true)
+  if type(nm) ~= "string" or nm == "" then nm = "@" .. tostring(math.floor(hx or 0)) .. "," .. tostring(math.floor(hz or 0)) end
+  local g = NAT.GATE[nm]
+  if g then return g end
+  g = { name = nm }
+  for _, t in pairs((CFG and CFG.town_info) or {}) do if t.name == nm and t.x then g.info, g.cx, g.cz = t, t.x, t.z; break end end
+  if not g.cx and hx then g.cx, g.cz = hx, hz; g.hint = true end   -- грубая подсказка: хватит для окна, точный центр даст движок
+  if not g.cx then return nil end
+  NAT.GATE[nm] = g
+  return g
+end
+function NAT.gate_point(tt, hx, hz, fx, fz, pcs)   -- -> g, x, z, как ("gate"|"radius"); nil — центр города неизвестен
+  local g = NAT.town_ref(tt, hx, hz, pcs)
+  if not g then return nil end
+  if not g.done and NAT.in_window(g.cx, g.cz, g.r or NAT.walls_r(g.info), pcs or pc_xz()) then
+    g.done = true
     local why
     local ran = probe_call("town_gate", function()
+      local okp, v = pcall(function() return tt:getPosition() end)
+      if okp then local x, z = xz(v); if type(x) == "number" and type(z) == "number" and x == x and z == z then g.cx, g.cz, g.hint = x, z, nil end end
       local okr, rad = pcall(function() return tt:getRadius() end)
-      if okr and type(rad) == "number" and rad > 0 then g.r = rad end
+      if okr and type(rad) == "number" and rad > 0 and rad < 20000 then g.r = rad end
       local okh, hg = pcall(function() return tt:hasGates() end)
       if not okh then why = "hasGates call failed"; return end
       if hg ~= true then why = "no gates"; return end
-      local okp, v = pcall(function() return tt:getPositionOutsideTownGates(P.gate_dist or 600) end)
-      if not okp then why = "getPositionOutsideTownGates call failed"; return end
-      local x, z = xz(v)
-      if type(x) == "number" and type(z) == "number" and x == x and z == z then g.gx, g.gz = x, z
-      else why = "bad vector" end
-    end)
+      local okq, v2 = pcall(function() return tt:getPositionOutsideTownGates(P.gate_dist or 600) end)
+      if not okq then why = "getPositionOutsideTownGates call failed"; return end
+      local x, z = xz(v2)
+      if not (type(x) == "number" and type(z) == "number" and x == x and z == z) then why = "bad vector"; return end
+      local r0, d0 = g.r or NAT.walls_r(g.info), dist(x, z, g.cx, g.cz)
+      if d0 < 0.5 * r0 or d0 > r0 + 3000 then why = string.format("bad vector (d=%.0f, radius %.0f)", d0, r0); return end   -- S7
+      g.gx, g.gz = x, z
+    end, true)
     if not ran then why = why or "probe_call refused (crash lock or error)" end
+    if g.r and g.info then g.info.r = g.r end   -- радиус стен в общую запись (KC.town_walls_r)
+    if not g.info then g.info = NAT.info_near(g.cx, g.cz, 1500) end
     if g.gx then
-      dlog(string.format("gate %s ok d=%.0f radius=%s", g.name, dist(g.gx, g.gz, tx, tz), g.r and string.format("%.0f", g.r) or "?"))
+      dlog(string.format("gate %s ok d=%.0f radius=%s", g.name, dist(g.gx, g.gz, g.cx, g.cz), g.r and string.format("%.0f", g.r) or "?"))
     else
-      dlog(string.format("gate %s FAIL %s; radius point r=%s", g.name, tostring(why), g.r and string.format("%.0f", g.r) or ("params " .. tostring((CFG.params and CFG.params.walls_r) or 1500))))
+      dlog(string.format("gate %s FAIL %s; radius point r=%.0f%s", g.name, tostring(why), g.r or NAT.walls_r(g.info), g.r and "" or " (not read)"))
     end
   end
-  if g.gx then return g.gx, g.gz, "gate" end
-  local r = g.r or (CFG.params and tonumber(CFG.params.walls_r)) or 1500
-  local dx, dz = (fx or tx) - tx, (fz or tz) - tz
+  if g.gx then return g, g.gx, g.gz, "gate" end
+  local r = g.r or NAT.walls_r(g.info)
+  local dx, dz = (fx or g.cx) - g.cx, (fz or g.cz) - g.cz
   local n = math.sqrt(dx * dx + dz * dz)
   if n < 1 then dx, dz, n = 1, 0, 1 end
   local m = r + (P.gate_margin or 300)
-  return tx + dx / n * m, tz + dz / n * m, "radius"
+  return g, g.cx + dx / n * m, g.cz + dz / n * m, "radius"
 end
-function NAT.gate_gen(pcs, gx, gz)   -- кольцо 300-900 вокруг точки у стен
-  local lo, hi = (P and P.gate_ring_min) or 300, (P and P.gate_ring_max) or 900
-  return function()
-    local a, r = math.random() * 2 * math.pi, lo + math.random() * (hi - lo)
-    return gx + r * math.cos(a), gz + r * math.sin(a)
+-- точка спавна у стен: нечётные попытки — кольцо lo..hi вокруг точки у ворот, чётные — пояс r+300..unseen_max вокруг центра под любым
+-- углом (игрок может стоять в самом городе: у ворот всё видно); точка вне стен любого города, допустима по правилам unseen_ok
+function NAT.wall_pick(pcs, g, gx, gz, lo, hi)
+  local tries = P.gate_tries or 24
+  local r = g.r or NAT.walls_r(g.info)
+  local band_lo, band_hi = r + 300, (P.unseen_max or 6000)
+  for i = 1, tries do
+    local x, z
+    if i % 2 == 1 or band_hi <= band_lo then
+      local a, d = math.random() * 2 * math.pi, lo + math.random() * math.max(1, hi - lo)
+      x, z = gx + d * math.cos(a), gz + d * math.sin(a)
+    else
+      local a, d = math.random() * 2 * math.pi, band_lo + math.random() * (band_hi - band_lo)
+      x, z = g.cx + d * math.cos(a), g.cz + d * math.sin(a)
+    end
+    if unseen_ok(x, z, pcs) and not NAT.walled(x, z) then return x, z end
   end
+end
+function NAT.line_pick(pcs, gx, gz)   -- колонна вне окна: от игрока в сторону ворот, не внутри стен
+  local gen = line_gen(pcs, gx, gz)
+  for i = 1, (P.gate_tries or 24) do
+    local x, z = gen(i)
+    if x and unseen_ok(x, z, pcs) and not NAT.walled(x, z) then return x, z end
+  end
+end
+function NAT.drop_note(job, name, pcs)   -- причина последней неудачи у стен для строки «dropped»
+  local dmin
+  for _, p in ipairs(pcs or {}) do local d = dist(p[1], p[2], job.gx or p[1], job.gz or p[2]); if not dmin or d < dmin then dmin = d end end
+  job.gname, job.gd = name, dmin
 end
 
 function NAT.cfg(k, d) local v = P and P["nat_" .. k]; if v == nil then return d end; return v end
@@ -704,8 +763,8 @@ end
 -- T-003 (concept rule 2): squads other modules order (T.request persist/keep) are persistent too. Three pools with their own caps:
 -- own travellers (persist_max), module squads for their task (ext_persist_max, released after persist_days like travellers),
 -- kept squads (keep_max: Fates heroes; no release by age, the slot frees when the squad dies or is lost).
-function NAT.pool_of(kind, keep) if keep then return "keep" end; if tostring(kind):sub(1, 4) == "ext:" then return "ext" end; return "own" end
-NAT.CAP = { own = { "persist_max", 4 }, ext = { "ext_persist_max", 12 }, keep = { "keep_max", 16 } }
+function NAT.pool_of(kind, keep) if keep then return "keep" end; if tostring(kind):sub(1, 4) == "col:" then return "col" end; if tostring(kind):sub(1, 4) == "ext:" then return "ext" end; return "own" end
+NAT.CAP = { own = { "persist_max", 4 }, ext = { "ext_persist_max", 12 }, keep = { "keep_max", 16 }, col = { "column_persist_max", 6 } }   -- col: колонны войны у стен (T-007), свой потолок: Siege/Herds/Nemesis/ally_dispatch не голодают
 function NAT.used(pool)   -- записей пула в реестре, лимит пула
   local used = 0
   for _, x in ipairs(NAT.reg().L) do if (x.pool or "own") == pool then used = used + 1 end end
@@ -1032,7 +1091,18 @@ local function do_job(job, px, pz, py, pc)
   -- в общую драку с наградами десяткам NPC. Игрок ближе first_hour_town_r к городу -> ждём, пока он отойдёт (как «нет точки»).
   if job.ox and (job.kind == "column" or job.kind == "band") and px then
     local okt, list = pcall(function() return C.towns() end)
-    if okt and type(list) == "table" then
+    local only   -- T-007: колонна у стен смотрит только на город-цель (она встанет у его стен, остальные города не мешают)
+    if job.kind == "column" and job.enemy and P.column_at_gate ~= false then
+      local tt0 = town_of(job.enemy, job.tx or px, job.tz or pz)
+      local g0 = tt0 and NAT.town_ref(tt0, job.tx or px, job.tz or pz)
+      if g0 then only = g0 end
+    end
+    if only then
+      if dist(px, pz, only.cx, only.cz) < (P.first_hour_town_r or 8000) then
+        stats.first_hour_town_wait = (stats.first_hour_town_wait or 0) + 1
+        return false, "nopoint"
+      end
+    elseif okt and type(list) == "table" then
       for _, t in ipairs(list) do
         if t.x and dist(px, pz, t.x, t.z) < (P.first_hour_town_r or 8000) then
           stats.first_hour_town_wait = (stats.first_hour_town_wait or 0) + 1
@@ -1077,22 +1147,29 @@ local function do_job(job, px, pz, py, pc)
     local n = (job.kind == "band") and (job.n or 2) or ((job.kind == "column") and 2 or 1)
     local wplan = (job.kind == "band") and roads_on("wanderers") and C.road_wanderer(job.fid) and C.road_plan("wanderer", job.fid) or nil   -- наёмники/бродяги идут в бар богатого города
     if wplan then tt = dest_town(wplan, job.fid) or tt end
-    -- T-007: колонна войны встаёт у стен города-цели и патрулирует там (пакет 5201, без targetTown); в город входит только боем
+    -- T-007: колонна войны встаёт у стен города-цели и патрулирует там (пакет 5201, без targetTown); в город входит только боем.
+    -- Окно (игрок в загруженной области города): кольцо у ворот и пояс вокруг стен; вне окна — на линии от игрока к воротам. Колонну не бросаем.
     local gate = false
     if job.kind == "column" and tt and P.column_at_gate ~= false then
       local ax, az = C.fpos(job.fid)
-      local gx, gz, how = NAT.gate_point(tt, job.tx or px, job.tz or pz, ax, az)
-      if gx then
-        local bx, bz = pick_unseen(pcs, NAT.gate_gen(pcs, gx, gz))
-        if not bx then stats.gate_wait = (stats.gate_wait or 0) + 1; return false, "nopoint" end   -- у стен точка видна игроку/не загружена: ждём
+      local g, gx, gz, how = NAT.gate_point(tt, job.tx or px, job.tz or pz, ax, az, pcs)
+      if g then
+        local bx, bz = NAT.wall_pick(pcs, g, gx, gz, 300, 900)
+        if not bx then bx, bz = NAT.line_pick(pcs, gx, gz) end
+        if not bx and not NAT.walled(sx, sz) then bx, bz = sx, sz end
+        if not bx then job.gx, job.gz = gx, gz; NAT.drop_note(job, g.name, pcs); stats.gate_wait = (stats.gate_wait or 0) + 1; return false, "nopoint" end
         sx, sz, tt, gate = bx, bz, nil, how
       end
+    end
+    if gate and NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false then   -- S2: свой пул колонн, ждём место, а не делаем временный отряд
+      local used, cap = NAT.used("col")
+      if used + n > cap then stats.pool_full = (stats.pool_full or 0) + 1; return false, "nopoint" end
     end
     for i = 1, n do
       local jx, jz = jit(sx, sz, 200, pcs)
       local pl = spawn(job.fid, sid, jx, py, jz, P.tier_squad_size or 5, nil, tt)
       if i == 1 then PACE.label(pl, job.kind, job.fid, { enemy = job.enemy, ev = job.ev }) end
-      if gate then NAT.apply(pl, "ext:column", job.fid, "patrol", true) end   -- T-003 rule 2: постоянный отряд, ванильный патруль вокруг точки спавна
+      if gate then NAT.apply(pl, "col:column", job.fid, "patrol", true) end   -- T-003 rule 2: постоянный отряд, ванильный патруль вокруг точки спавна
       local led = tt and NAT.apply(pl, job.kind, job.fid, wplan and "wander" or (job.kind ~= "band" and "travel" or nil), false)   -- U1: колонна/гарнизон — к городу-цели, бродяги — по городам
       if wplan and i == 1 then trv_register("wanderer", job.fid, pl, jx, jz, wplan, C.road_depart(wplan), nil, nil, led) end
     end
@@ -1128,22 +1205,19 @@ local function do_job(job, px, pz, py, pc)
     local bx, bz = sx, sz
     local tt = job.to_fid and town_of(job.to_fid, job.to_x or px, job.to_z or pz) or nil
     local at_gate = false
-    if job.gate and tt and P.siege_at_gate ~= false then   -- T-007: осаждающие встают у стен (кольцо 300-900 вокруг точки), без targetTown
-      local gx, gz = NAT.gate_point(tt, job.to_x or px, job.to_z or pz, job.from_x, job.from_z)
-      if gx then
-        local lx, lz = pick_unseen(pcs, NAT.gate_gen(pcs, gx, gz))
-        if not lx then stats.gate_wait = (stats.gate_wait or 0) + 1; return false, "nopoint" end
+    if job.gate and tt and P.siege_at_gate ~= false then   -- T-007: осаждающие встают у стен (кольцо у ворот и пояс), без targetTown
+      local g, gx, gz = NAT.gate_point(tt, job.to_x or px, job.to_z or pz, job.from_x, job.from_z, pcs)
+      if g then
+        local lx, lz = NAT.wall_pick(pcs, g, gx, gz, 300, 900)
+        if not lx then job.gx, job.gz = gx, gz; NAT.drop_note(job, g.name, pcs); stats.gate_wait = (stats.gate_wait or 0) + 1; return false, "nopoint" end
         bx, bz, tt, at_gate = lx, lz, nil, true
       end
     end
     local ring = type(job.ring) == "table" and job.ring or nil
-    if ring and ring.x and ring.z and P.racket_outside ~= false then   -- T-007: заказчик задал точку у города (банда рэкета снаружи стен): кольцо вокруг неё
-      local lo, hi = ring.min or 0, ring.max or 500
-      local lx, lz = pick_unseen(pcs, function()
-        local a, r = math.random() * 2 * math.pi, lo + math.random() * math.max(1, hi - lo)
-        return ring.x + r * math.cos(a), ring.z + r * math.sin(a)
-      end)
-      if not lx then stats.gate_wait = (stats.gate_wait or 0) + 1; return false, "nopoint" end   -- точка видна игроку / не загружена: ждём
+    if ring and ring.x and ring.z then   -- T-007: заказчик задал точку у города (банда рэкета снаружи стен)
+      local g = { cx = ring.cx or ring.x, cz = ring.cz or ring.z, r = ring.r, name = tostring(job.tag) }
+      local lx, lz = NAT.wall_pick(pcs, g, ring.x, ring.z, ring.min or 0, ring.max or 500)
+      if not lx then job.gx, job.gz = ring.x, ring.z; NAT.drop_note(job, ring.name or g.name, pcs); stats.gate_wait = (stats.gate_wait or 0) + 1; return false, "nopoint" end
       bx, bz = lx, lz
     elseif not at_gate and job.from_x then local lx, lz = pick_unseen(pcs, line_gen(pcs, job.from_x, job.from_z)); if lx then bx, bz = lx, lz end end
     local h = (job.target == "player" and pc) and pc:getHandle() or job.target_handle or nil   -- T-003: заказчик может дать цель-NPC (T.prey)
@@ -2446,7 +2520,14 @@ local g_spawn = guarded("spawn", function(px, pz, py, pc)
       if okj then last_spawn = now; day_count = day_count + 1; PACE.took(job, now)
       elseif why == "nopoint" then   -- нет допустимой точки вне видимости: не спавним ближе, повторим позже
         job.tries = (job.tries or 0) + 1
-        if job.tries <= (P.unseen_retry_max or 20) then job.at = now + (P.unseen_retry_seconds or 20); table.insert(Q, i, job) end
+        if job.tries <= (P.unseen_retry_max or 20) then job.at = now + (P.unseen_retry_seconds or 20); table.insert(Q, i, job)
+        elseif job.gname then   -- T-007: заявка у стен окончательно брошена: причина в лог, EXT-бюджет возвращается
+          dlog(string.format("trace %s dropped: no unseen point at %s (player d=%s)", tostring(job.tag or job.kind), tostring(job.gname), job.gd and string.format("%.0f", job.gd) or "?"))
+          if job.kind == "ext" then
+            EXTB.n = math.max(0, EXTB.n - 1)
+            local tg = job.tag or "?"; EXTB.tag[tg] = math.max(0, (EXTB.tag[tg] or 1) - 1)
+          end
+        end
       end
       return
     end
@@ -2557,6 +2638,8 @@ KMM_Traces = {
   -- EXT API: request{tag, fid, sid|shift, n<=3, size, from_x/from_z (сторона прихода), to_fid/to_x/to_z (цель-город), target="player", on_spawn(pls,x,z,keys)}
   --   persist=true: постоянный отряд на срок задачи (пул ext, отпуск через nat_persist_days); keep=true: постоянный до гибели (пул keep)
   -- спавн вне видимости рядом с игроком через общую очередь (лимиты Traces); дальний мир внешний модуль ведёт сам в C.state()
+  window = function(extra) return (P and P.unseen_max or 6000) + (extra or 0) end,   -- T-007: заявки у стен имеют смысл, пока игрок ближе этого к точке
+  town_r = function(sid) local i = CFG and CFG.town_info and CFG.town_info[sid]; return NAT.walls_r(i) end,
   request = function(job) if type(job) ~= "table" or not job.fid or not init() then return false end
     if (job.persist or job.keep) and NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false then   -- T-003 review S3 (concept rule 2)
       local pool = job.keep and "keep" or "ext"

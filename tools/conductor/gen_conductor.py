@@ -238,9 +238,21 @@ def cohab_list(M, facs, player):
         fs = sorted(f for f in town_neighbours(M, t) if f in facs and f != player)
         for i, a_ in enumerate(fs):
             for b_ in fs[i + 1:]:
-                if facs[a_]["rel"].get(b_, 0) >= 0 and facs[b_]["rel"].get(a_, 0) >= 0:
+                ra, rb = _rel(M, a_, b_), _rel(M, b_, a_)   # отношения из данных ПОСЛЕ KMM_Behavior; нет записи ни у одной стороны - не >= 0
+                if ra is not None and rb is not None and ra >= 0 and rb >= 0:
                     cohab.add((a_, b_))
     return cohab
+
+
+def _rel(M, a, b):
+    """Отношение a к b из данных: запись a, иначе (симметрия) запись b; нет записи - None."""
+    for x, y in ((a, b), (b, a)):
+        it = M.get(x)
+        if it is not None:
+            for r in it.refs.get("relations", []):
+                if r.target == y:
+                    return r.v0
+    return None
 
 
 def cohab_only():

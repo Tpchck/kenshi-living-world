@@ -2,8 +2,8 @@
 1) town_neighbours counts the owner, traders (residents / default resident), bar squads and roaming squads without the trader filter;
    a resident squad that is not a trader (a prisoner, an invader) is not a neighbour;
 2) cohab_keep: the seed jitter never takes a cohab pair below 0 (0 stays 0, a positive value stays >= 0), other pairs are not touched;
-3) the world snapshot rules/conductor_world.json lists only pairs with relation >= 0 both ways (the generator rule);
-4) planted violations are detected by the same checks (a pair at -3, a jitter that returns -5).
+3) the generator (cohab_list) keeps only pairs with relation >= 0 both ways in the data, a missing relation is not >= 0;
+4) planted violations are detected by the same checks (a pair at -3, a jitter that returns -5, a pair with no relation).
 python -I -X utf8 tools/test/test_cohab.py -> OK, exit code 1 on a failure."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
@@ -58,19 +58,28 @@ check(cohab_keep(0, -5, False) == -5, "not a cohab pair: jitter untouched")
 check(cohab_keep(-20, -25, True) == -25, "a cohab pair that is hostile by data is not floored here (matrix keeps its value)")
 check(cohab_keep(0, -5, True) != -5, "planted: a jitter returning -5 for a cohab pair at 0 is stopped")
 
-# 3. snapshot
-try:
-    W = json.load(open(os.path.join(KMM_ROOT, "rules", "conductor_world.json"), encoding="utf-8"))
-    facs = W["factions"]
-    bad = [p for p in W.get("cohab", []) if p[0] in facs and p[1] in facs and
-           (facs[p[0]]["rel"].get(p[1], 0) < 0 or facs[p[1]]["rel"].get(p[0], 0) < 0)]
-    check(not bad, "snapshot cohab pairs with relation < 0: %s" % bad[:3])
-    check(len(W.get("cohab", [])) > 0, "snapshot has cohab pairs")
-    fake = {"x": {"rel": {"y": -3}}, "y": {"rel": {"x": -3}}}
-    planted = [p for p in [["x", "y"]] if fake[p[0]]["rel"].get(p[1], 0) < 0]
-    check(planted, "planted: a cohab pair at -3 is detected")
-except FileNotFoundError:
-    pass   # the snapshot is a generated file; the build checks it
+# 3. generator: only pairs with a relation >= 0 in the data both ways; a missing relation is not >= 0 (the snapshot rules/conductor_world.json is behind the data)
+sys.path.insert(0, os.path.join(KMM_ROOT, "tools", "conductor"))
+sys.path.insert(0, os.path.join(KMM_ROOT, "tools", "build"))
+import gen_conductor  # noqa: E402
+
+
+def fac(sid, rel):
+    return kmod.Item(type=kmod.type_code("FACTION"), id=0, name=sid, sid=sid, values={},
+                     refs={"relations": [kmod.Ref(t, v) for t, v in rel.items()]})
+
+
+M2 = dict(M)
+for it in [fac("A", {"B": 5, "C": -3}), fac("B", {"A": 0}), fac("C", {"A": -3}), fac("D", {})]:
+    M2[it.sid] = it
+town2 = item("T2", "TOWN", {"faction": ["A"], "bar squads": ["sq_b", "sq_c", "sq_d"]})
+for sid, f in (("sq_b", "B"), ("sq_c", "C"), ("sq_d", "D")):
+    M2[sid] = item(sid, "SQUAD_TEMPLATE", {"faction": [f]})
+M2["T2"] = town2
+pairs = gen_conductor.cohab_list(M2, {"A": {}, "B": {}, "C": {}, "D": {}}, "P")
+check(("A", "B") in pairs, "generator: a pair at >= 0 both ways is a neighbour pair")
+check(("A", "C") not in pairs and ("B", "C") not in pairs, "generator: a pair with a relation < 0 is not (planted violation stays out)")
+check(not any("D" in p for p in pairs), "generator: a missing relation is not >= 0")
 
 if FAILS:
     print("FAIL:", "; ".join(FAILS))

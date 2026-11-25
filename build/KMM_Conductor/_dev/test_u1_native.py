@@ -96,18 +96,38 @@ ticks(5)
 local NT = KMM_Traces
 local function nat() local n, L = NT.native(); return n, L end
 
--- 0) T-007: колонна войны встаёт у стен (точка у города, кольцо 300-900), без targetTown, постоянная, пакет 5201
+-- 0) T-007: колонна войны встаёт у стен города-цели (центр берётся у самого города, не у подсказки заявки), без targetTown, постоянная, пакет 5201
 do
   local keep = PCS[1]
-  PCS = { MKCH("Far", C.cfg().player_faction or "player", TX + 5200, TZ, { player = true, platoon = "player_squad" }) }; CHARS = { PCS[1] }
+  local info = C.cfg().town_info[T]
+  local tcalls = 0
+  FAC(E).warMgr = { getNearestTown = function(self, p)   -- настоящий город-цель: своё имя и центр; hasGates/getRadius нет -> радиус по типу
+    return { getName = function() return info.name end, getPosition = function() tcalls = tcalls + 1; return { x = TX, y = 0, z = TZ } end }
+  end }
   TP.column_at_gate = true
-  local g0 = #SPAWNS
-  NT._enqueue({ kind = "column", fid = F, enemy = E, ev = 1, tx = TX, tz = TZ, why = "raid" }); pump(3)
-  check(#SPAWNS >= g0 + 1, "T-007 колонна у стен заспавнена (" .. (#SPAWNS - g0) .. ")")
-  local sp = SP[g0 + 1]
-  check(sp and sp.pl and sp.pl.bb and sp.pl.bb.pkg == "5201-gamedata.base", "T-007 колонна: патруль 5201 (" .. tostring(sp and sp.pl and sp.pl.bb and sp.pl.bb.pkg) .. ")")
-  check(sp and sp.ttown == nil, "T-007 колонна без targetTown")
-  local n0, L0 = nat(); n0.pkg, n0.persist = 0, 0; for i = #L0, 1, -1 do if L0[i].kind == "ext:column" then table.remove(L0, i) end end
+  local function case(label, px, hx, hz, want_dist)
+    PCS = { MKCH(label, C.cfg().player_faction or "player", px, TZ, { player = true, platoon = "player_squad" }) }; CHARS = { PCS[1] }
+    local g0 = #SPAWNS
+    NT._enqueue({ kind = "column", fid = F, enemy = E, ev = 1, tx = hx, tz = hz, why = "raid" }); pump(3)
+    check(#SPAWNS >= g0 + 1, "T-007 " .. label .. ": колонна заспавнена, не брошена (" .. (#SPAWNS - g0) .. ")")
+    local sp, ch = SP[g0 + 1], SPC[g0 + 1]
+    check(sp and sp.pl and sp.pl.bb and sp.pl.bb.pkg == "5201-gamedata.base", "T-007 " .. label .. ": патруль 5201")
+    check(sp and sp.ttown == nil, "T-007 " .. label .. ": без targetTown")
+    if ch then
+      local pos = ch:getPosition()
+      local dc, dp = math.sqrt((pos.x - TX) ^ 2 + (pos.z - TZ) ^ 2), math.sqrt((pos.x - px) ^ 2 + (pos.z - TZ) ^ 2)
+      local dh = math.sqrt((pos.x - hx) ^ 2 + (pos.z - hz) ^ 2)
+      check(dp >= 3400, "T-007 " .. label .. ": спавн вне видимости игрока (" .. math.floor(dp) .. ")")
+      check(dc > 900, "T-007 " .. label .. ": не в центре города (" .. math.floor(dc) .. ")")
+      if want_dist then check(dc <= want_dist, "T-007 " .. label .. ": у стен города-цели, а не у точки заявки (" .. math.floor(dc) .. " vs подсказка " .. math.floor(dh) .. ")") end
+    end
+    local n0, L0 = nat(); n0.pkg, n0.persist = 0, 0; for i = #L0, 1, -1 do if L0[i].kind == "col:column" then table.remove(L0, i) end end
+  end
+  case("B2 подсказка заявки не центр", TX + 5200, TX + 20000, TZ + 20000, 7500)   -- tx,tz != центр города: точка у ГОРОДА-цели
+  check(tcalls > 0, "T-007 центр города прочитан у самого города (getPosition)")
+  case("B3 игрок внутри города", TX + 200, TX + 20000, TZ + 20000, 7500)         -- у ворот всё видно: пояс вокруг стен
+  case("B3 игрок далеко (вне окна)", TX + 30000, TX, TZ, nil)                     -- колонна не отбрасывается: линия от игрока к воротам
+  FAC(E).warMgr = nil; FAC(E); FACS[E] = nil
   PCS = { keep }; CHARS = { keep }
   TP.column_at_gate = false   -- прежние проверки ниже — путь «к городу-цели»
 end

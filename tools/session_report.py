@@ -651,8 +651,9 @@ _DEED_IN = re.compile(r"deed: \S+ \S+ (?P<a>[^>\s]+)>(?P<b>\S+) n=\d+ .* in_town
 
 
 def walls_fights(t0):
-    """T-007: драки внутри стен (строка brawl с in_town; пара-день на город) и дела с in_town. Первая сессия = база, дальше должно падать."""
-    lines = session_lines("debug.log", t0)[0]
+    """T-007: драки внутри стен (строка brawl в debug.log с in_town; единица счёта - пара x день x место) и дела с in_town (deeds.log).
+    Первая сессия = база, дальше должно падать."""
+    lines = session_lines("debug.log", t0)[0] + session_lines("deeds.log", t0)[0]
     allb, inb = 0, collections.Counter()
     deeds = collections.Counter()
     for l in lines:
@@ -665,7 +666,7 @@ def walls_fights(t0):
         m = _DEED_IN.search(l)
         if m:
             deeds[(m.group("a"), m.group("b"), m.group("town").strip())] += 1
-    out = [f"драк всего (пара-день): {allb}, внутри стен: {sum(inb.values())}"]
+    out = [f"драк всего (пара x день x место): {allb}, внутри стен: {sum(inb.values())}"]
     pairs, towns = collections.Counter(), collections.Counter()
     for (a, b, t), n in inb.items():
         pairs[(a, b)] += n
