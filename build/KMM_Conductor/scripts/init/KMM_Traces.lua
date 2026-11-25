@@ -2010,28 +2010,28 @@ end
 -- T-006: в городе (ближе town_radius к любому городу) не надевать вещь выше потолка бара (rules/streams/wardrobe.json
 -- place_caps.bar; список sid - traces.json place_cap.over, его пишет tools/streams/traces.py). Координаты городов статичны:
 -- читаются один раз из C.towns().
-local CAP = {}   -- over: set sid (false - нет данных), towns: { {x, z} }; одна локальная (лимит 200 у главной функции)
-function CAP.at(x, z)
-  if CAP.over == nil then
-    CAP.over = false
+NAT.GEAR = {}   -- over: set sid (false - нет данных), towns: { {x, z} }; поле NAT, а не локальная: у главной функции лимит 200 локальных
+function NAT.GEAR.at(x, z)
+  if NAT.GEAR.over == nil then
+    NAT.GEAR.over = false
     local pc = TR and TR.place_cap
     if type(pc) == "table" and type(pc.over) == "table" then
       local set = {}
       for _, sid in ipairs(pc.over) do set[sid] = true end
-      CAP.over = set
+      NAT.GEAR.over = set
     end
   end
-  if not CAP.over or not x then return nil end
-  if not CAP.towns then
+  if not NAT.GEAR.over or not x then return nil end
+  if not NAT.GEAR.towns then
     local ok, list = pcall(function() return C.towns() end)
     if not ok or type(list) ~= "table" or #list == 0 then return nil end
     local tw = {}
     for _, t in ipairs(list) do if t.x and t.z then tw[#tw + 1] = { t.x, t.z } end end
-    CAP.towns = tw
+    NAT.GEAR.towns = tw
   end
   local r = TR.place_cap.town_radius or 6000
-  for _, p in ipairs(CAP.towns) do
-    if dist(x, z, p[1], p[2]) < r then return CAP.over end
+  for _, p in ipairs(NAT.GEAR.towns) do
+    if dist(x, z, p[1], p[2]) < r then return NAT.GEAR.over end
   end
   return nil
 end
@@ -2041,7 +2041,7 @@ local function try_equip(ch, inv, now, handle, x, z)
   local gs = gear_scores()
   if not gs then return false end
   if now - (gear_cd[handle] or -1000) < (P.loot_equip_gap or 60) then return false end
-  local over = CAP.at(x, z)   -- nil вне города
+  local over = NAT.GEAR.at(x, z)   -- nil вне города
   local worn, best_new = {}, {}
   local raceN
   for _, it in ipairs(inv:getAllItems()) do
