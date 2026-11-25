@@ -1,7 +1,7 @@
 -- KMM_Conductor_World: part of KMM_Conductor (world conductor), run by KC._BOOT in KMM_Conductor.lua
 -- Часть дирижёра мира (KMM_Conductor.lua собирает части и регистрирует события). 1-я строка ASCII: имя чанка в тестах.
 -- Здесь: шаг мира и мир v2 (беспорядки, семя, руда, потоки, наследование, осколки, хаос), GOALS (цели фракций, оплоты),
--- WS (world_step фазами под бюджет KMM_Gov), LINKN (смена владельца города -> вариант города через KMM_Native).
+-- WS (world_step фазами под бюджет KMM_Gov), LINKN (смена владельца города -> вариант города через KMM_Native), TRIBES (племена каннибалов).
 -- Код части выполняется не при загрузке файла, а в KC._BOOT() в порядке KC._PARTS (как шёл бы единый файл),
 -- когда загружены все части — порядок загрузки файлов KenshiLua не важен.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
@@ -1110,6 +1110,7 @@ function KC.ws_phases(day)
   add("flows", KC.flows_step)
   add("unrest", KC.unrest_step)
   add("succession", KC.succession_step)
+  add("tribes", function() KC.xsafe("tribes_step", KC.TR.step) end)
   add("shards", KC.shards_step)
   add("chaos", KC.chaos_step)
   add("free", KC.free_step)
@@ -1449,6 +1450,177 @@ do
   W.applied = function() local o = {}; for t, a in pairs(APPLIED) do o[t] = a.fid end; return o end
 end
 
+---------------------------------------------------------------------------------------------- TRIBES: племена каннибалов (T-012 шаг 5)
+-- Племена Reactive World - фракции модели (townless, savage; rules/conductor_world.json factions[*].tribe, секция tribes). Старт отношений
+-- пишут данные (KMM_Behavior: tools/streams/behavior.py tribes_seed), а дирижёр пишет только изменения:
+--   * налёт между племенами (действие raid/attack_repelled модели, add_rel -8/-5) - строка `tribes: a-b old->new why=raid`;
+--   * захват деревни ордой: мировое состояние RW «<вождь> Okay» потеряно, пока варлорд жив, и деревня племени уходит варианту орды
+--     (данные: tribes.takeovers = племя -> орда -> варианты городов). Рядом с ядром читается FactionWarMgr.myTowns орды раз в тик [?: что
+--     лежит в myTowns для варианта города, не подтверждено в игре]. Племя встаёт на сторону орды: пара с ордой не ниже takeover_rel,
+--     с остальными племенами орды не ниже takeover_mates, с чужой ордой и её племенами не выше rival (-60). why=takeover;
+--   * смерть варлорда (орда выбыла из модели или её племена потеряли деревни Остаткам): племена орды расходятся друг с другом,
+--     drift_per_week в неделю до drift_floor. why=warlord dead.
+-- Соседи по городу (KC.cohab_peace) не воюют: падение пары ниже 0 для них пропускается. Договоры племена не заключают (KC.GL.banned).
+do
+local TR = {}
+KC.TR = TR
+function TR.cfg() local c = KC.CFG and KC.CFG.tribes; return (type(c) == "table" and type(c.members) == "table") and c or nil end
+function TR.is_member(fid) local c = TR.cfg(); return c ~= nil and fid ~= nil and c.members[fid] ~= nil end
+function TR.dyn() local c = TR.cfg(); local d = c and c.dynamics or {}; return d end
+function TR.st()
+  local S = KC.S
+  if type(S.tribes) ~= "table" then S.tribes = {} end
+  local t = S.tribes
+  if type(t.taken) ~= "table" then t.taken = {} end   -- племя -> орда, которой отошла его деревня
+  if type(t.dead) ~= "table" then t.dead = {} end     -- орда -> игровой день, когда варлорд признан мёртвым
+  if type(t.drift) ~= "table" then t.drift = {} end   -- орда -> день последнего шага расхождения
+  if type(t.seen) ~= "table" then t.seen = {} end     -- пара -> значение при прошлом чтении (для строки old->new)
+  return t
+end
+local function pkey(a, b) if a < b then return a .. "|" .. b end return b .. "|" .. a end
+local function plog(a, b, old, new, why)
+  KC.S.stats.tribe_changes = (KC.S.stats.tribe_changes or 0) + 1
+  KC.sub_log(string.format("tribes: %s-%s %d->%d why=%s", KC.name(a), KC.name(b), old, new, why))
+end
+local function cohab(a, b) return KC.GL and KC.GL.rs_target and select(2, KC.GL.rs_target(a, b, -1)) and true or false end
+-- one pair to value `new` (clamped), a neighbour pair never goes below 0; true when it changed
+function TR.set(a, b, new, why)
+  if not (KC.S.F[a] and KC.S.F[b]) or a == b then return false end
+  new = KC.clamp(math.floor(new + 0.5), -100, 100)
+  if new < 0 and cohab(a, b) then new = 0 end
+  local old = KC.rel(a, b)
+  if old == new then TR.st().seen[pkey(a, b)] = new; return false end
+  KC.set_rel(a, b, new)
+  TR.st().seen[pkey(a, b)] = new
+  plog(a, b, old, new, why)
+  return true
+end
+-- tribes of a horde, and the horde of a tribe
+function TR.horde_of(fid)
+  local m = TR.cfg().members[fid]
+  if not m then return nil end
+  if m.role == "horde" then return fid end
+  return m.horde
+end
+function TR.mates(h) local c = TR.cfg(); return (c.hordes and c.hordes[h]) or {} end
+-- the village of tribe t went to horde h: t stands on the side of h
+function TR.takeover(t, h)
+  local D = TR.dyn()
+  local st = TR.st()
+  if st.taken[t] == h then return end
+  st.taken[t] = h
+  KC.sub_log(string.format("tribes: %s taken by %s (village changed hands)", KC.name(t), KC.name(h)))
+  local n = 0
+  local function up(a, b, v) if KC.rel(a, b) < v and TR.set(a, b, v, "takeover") then n = n + 1 end end
+  local function down(a, b, v) if KC.rel(a, b) > v and TR.set(a, b, v, "takeover") then n = n + 1 end end
+  up(t, h, D.takeover_rel or 30)
+  for _, m in ipairs(TR.mates(h)) do if m ~= t then up(t, m, D.takeover_mates or 15) end end
+  for g in pairs(TR.cfg().hordes or {}) do
+    if g ~= h then
+      down(t, g, D.rival or -60)
+      for _, m in ipairs(TR.mates(g)) do if m ~= t then down(t, m, D.rival or -60) end end
+    end
+  end
+  KC.S.stats.tribe_takeovers = (KC.S.stats.tribe_takeovers or 0) + 1
+  return n
+end
+-- the warlord of horde h is dead: his tribes drift apart
+function TR.warlord_dead(h, src)
+  local st = TR.st()
+  if st.dead[h] then return end
+  st.dead[h] = KC.DAY
+  st.drift[h] = KC.DAY - (TR.dyn().week_days or 7)   -- first step at once
+  KC.sub_log(string.format("tribes: warlord of %s dead (%s)", KC.name(h), tostring(src)))
+end
+function TR.drift_step()
+  local st, D = TR.st(), TR.dyn()
+  local wk, per, floor = D.week_days or 7, D.drift_per_week or -20, D.drift_floor or -60
+  for h, day in pairs(st.dead) do
+    if KC.DAY - (st.drift[h] or day) >= wk then
+      st.drift[h] = KC.DAY
+      local ts = TR.mates(h)
+      for i = 1, #ts do
+        for j = i + 1, #ts do
+          local a, b = ts[i], ts[j]
+          if KC.S.F[a] and KC.S.F[b] and not (st.taken[a] and st.taken[a] ~= h) and not (st.taken[b] and st.taken[b] ~= h) then
+            local cur = KC.rel(a, b)
+            if cur > floor then TR.set(a, b, math.max(floor, cur + per), "warlord dead") end
+          end
+        end
+      end
+    end
+  end
+end
+-- engine read: the towns a faction holds (stringIDs). nil when there is no engine or the call fails
+function TR.held(fid)
+  local fo = KC.faction_obj(fid)
+  if not fo then return nil end
+  local okl, list = pcall(function() return fo.warMgr and fo.warMgr.myTowns end)
+  if not (okl and list) then return nil end
+  local okn, n = pcall(function() return #list end)
+  if not (okn and type(n) == "number") then return nil end
+  local out = {}
+  for i = 1, math.min(n, 48) do
+    local okt, sid = pcall(function() local t = list[i]; local gd = t and (t.data or t:getGameData()); return gd and gd.stringID end)
+    if okt and sid then out[sid] = true end
+  end
+  return out
+end
+function TR.scan_towns()
+  local c, st = TR.cfg(), TR.st()
+  local held = {}
+  for h in pairs(c.hordes or {}) do held[h] = TR.held(h) end
+  for t, byh in pairs(c.takeovers or {}) do
+    if KC.S.F[t] and not st.taken[t] then
+      for h, towns in pairs(byh) do
+        local hs = held[h]
+        if hs then for _, sid in ipairs(towns) do if hs[sid] then TR.takeover(t, h); break end end end
+        if st.taken[t] then break end
+      end
+    end
+  end
+  if c.remnants and next(c.remnant_towns or {}) then   -- the remnants hold a village of a horde's tribe: chief and warlord are gone
+    local rs = TR.held(c.remnants)
+    if rs then
+      for t, towns in pairs(c.remnant_towns) do
+        local h = TR.horde_of(t)
+        if h and not st.dead[h] then
+          for _, sid in ipairs(towns) do if rs[sid] then TR.warlord_dead(h, "remnants hold " .. tostring(sid)); break end end
+        end
+      end
+    end
+  end
+end
+function TR.step()
+  if not (TR.cfg() and KC.S) then return end
+  local c, st = TR.cfg(), TR.st()
+  for h in pairs(c.hordes or {}) do   -- a horde that left the model is a dead warlord
+    local f = KC.S.F[h]
+    if f and f.alive == false and not st.dead[h] and not f.sleeper then TR.warlord_dead(h, "faction fell") end
+  end
+  KC.xsafe("tribes_towns", TR.scan_towns)
+  TR.drift_step()
+  local ids = {}
+  for fid in pairs(c.members) do if KC.S.F[fid] then ids[#ids + 1] = fid end end
+  table.sort(ids)
+  for i = 1, #ids do for j = i + 1, #ids do st.seen[pkey(ids[i], ids[j])] = KC.rel(ids[i], ids[j]) end end
+end
+-- raids between tribes: the model lowered the pair (act raid: -8 won, -5 repelled) before the event
+for _, e in ipairs({ { "raid", 8 }, { "attack_repelled", 5 }, { "joint_raid", 8 } }) do
+  KC.subscribe(e[1], function(ev)
+    if not (TR.cfg() and KC.S and TR.is_member(ev.a) and TR.is_member(ev.b)) then return end
+    local st = TR.st()
+    local now = KC.rel(ev.a, ev.b)
+    local old = st.seen[pkey(ev.a, ev.b)] or math.min(100, now + e[2])
+    if now ~= old then plog(ev.a, ev.b, old, now, "raid") end
+    st.seen[pkey(ev.a, ev.b)] = now
+  end)
+end
+KC.subscribe("faction_fell", function(ev)
+  if TR.cfg() and KC.S and ev.a and TR.cfg().hordes and TR.cfg().hordes[ev.a] then TR.warlord_dead(ev.a, "faction_fell") end
+end)
+end
+
 function KC.ensure_slots(s)   -- старое состояние (до складов/города) получает пустые слоты при загрузке
   if type(s.stock) ~= "table" then s.stock = {} end
   if type(s.town) ~= "table" then s.town = {} end
@@ -1457,6 +1629,7 @@ function KC.ensure_slots(s)   -- старое состояние (до скла�
   if type(s.l2) ~= "table" then s.l2 = {} end
   if type(s.roads) ~= "table" then s.roads = {} end
   for _, k in ipairs({ "danger", "founded", "hire", "shield" }) do if type(s[k]) ~= "table" then s[k] = {} end end   -- GOALS
+  if type(s.tribes) ~= "table" then s.tribes = {} end   -- T-012 step 5: tribes of the cannibals (KC.TR)
 end
 end
 if KC._BOOT then KC._BOOT() end

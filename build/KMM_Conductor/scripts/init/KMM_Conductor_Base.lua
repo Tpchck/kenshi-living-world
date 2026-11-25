@@ -520,6 +520,7 @@ function KC.allies_of(fid, types)
   return out
 end
 function KC.GL.banned(a, b)   -- VASSALS: жёсткий запрет договоров: мятежник ↔ государство, против которого восстал (и его вассалы/союзники), лорные войны, хаос
+  if KC.TR and (KC.TR.is_member(a) or KC.TR.is_member(b)) then return true end   -- T-012 step 5: cannibal tribes sign no pacts
   local V = KC.CFG.vassals
   if not V or not a or not b then return false end
   if not KC.GL.NA then

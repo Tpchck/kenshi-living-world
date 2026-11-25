@@ -8,7 +8,9 @@ import json
 import os
 import random
 import re
+import zlib
 
+import kmod
 from kmod import F32, Ref
 
 
@@ -87,16 +89,132 @@ def cohab_pairs(ctx, wide=False):
     return out
 
 
-def plan_world_relations(factions, origin, used, wr, cohab=frozenset(), cult=None):
+def _sg(v):
+    return (v > 0) - (v < 0)
+
+
+def _is_van(ctx, sid):
+    import _shared
+    return _shared.is_vanilla(ctx, sid)
+
+
+def vanilla_view(ctx):
+    """T-011 B5: what the vanilla files (first loader: ctx.van) say about relations. exp[a][b] = explicit relation of a to b;
+    dflt[a] = default relation of a (only vanilla factions are keys). Cached on ctx."""
+    V = getattr(ctx, "_van_rel", None)
+    if V is None:
+        fac = {}
+        for _, m, _ in ctx.van:
+            if m is not None:
+                kmod.apply(fac, kmod.ModFile(items=[i for i in m.items if i.type_name == "FACTION"]))
+        V = ctx._van_rel = vanilla_tables(fac.values())
+    return V
+
+
+def vanilla_tables(factions):
+    exp, dflt = collections.defaultdict(dict), {}
+    for f in factions:
+        d = f.values.get("default relation", 0)
+        dflt[f.sid] = d if isinstance(d, (int, float)) else 0
+        for r in f.refs.get("relations", []):
+            if isinstance(r.v0, int) and (r.v0, r.v1, r.v2) != kmod.DELETED_REF:
+                exp[f.sid][r.target] = r.v0
+    return {"exp": exp, "dflt": dflt}
+
+
+def stance(V, p, q):
+    """Vanilla attitude of p to q as (value, kind): explicit p->q, else explicit q->p (the pair is authored once), else the
+    default relation of p when p is a vanilla faction (kind 'default'). None when vanilla says nothing."""
+    e = V["exp"]
+    if q in e.get(p, ()):
+        return e[p][q], "explicit"
+    if p in e.get(q, ()):
+        return e[q][p], "explicit"
+    if p in V["dflt"]:
+        return V["dflt"][p], "default"
+    return None
+
+
+def guard(V, x, y, m, is_exc):
+    """T-011 B5: never flip the sign of a vanilla stance. Returns the value to write for the pair (x, y): m itself, 0 when the
+    flipped stance is mild (|stance| < 30), None (leave the pair) when it is strong. The default stance of a vanilla faction
+    toward a mod newcomer yields to an explicit exception (the lore list decides), not to the matrix."""
+    if not m:
+        return m
+    worst = 0
+    for p, q in ((x, y), (y, x)):
+        st = stance(V, p, q)
+        if st is None or st[0] == 0 or _sg(st[0]) == _sg(m):
+            continue
+        if st[1] == "default" and is_exc and not (p in V["dflt"] and q in V["dflt"]):
+            continue
+        worst = max(worst, abs(st[0]))
+    if not worst:
+        return m
+    return 0 if worst < 30 else None
+
+
+class Restore(dict):
+    """{x: {y: value}} of tp_restore; .soft = pairs restored to a default (vanilla says nothing explicit): the matrix treats them as
+    pairs without a relation and may add the lore value on top."""
+    soft = frozenset()
+
+
+def tp_restore(factions, V, R):
+    """T-011 B7: relations a third-party patch (Law and Order, CrunkTweak, MEGA) pushed away from vanilla go back in our layer.
+    {x: {y: value}} for (1) a vanilla pair whose current explicit relation flips the vanilla stance, (2) a pair named in
+    R['pairs'] ([a, b] or [a, '*'], either direction) whose current value is extreme (>= R['extreme']), (3) a pair named in
+    R['explicit_pairs'] that has an explicit vanilla value and now holds another one. The value is the vanilla stance, else the
+    default relation of x."""
+    out = Restore()
+    soft = set()
+    ext = R.get("extreme", 60)
+    pairs = [(a, b) for a, b in R.get("pairs", [])]
+    expl = [(a, b) for a, b in R.get("explicit_pairs", [])]
+    fac = {f.sid: f for f in factions}
+
+    def named(a, b, lst=pairs):
+        for p, q in lst:
+            if (a == p and q in ("*", b)) or (b == p and q in ("*", a)):
+                return True
+        return False
+
+    for x, f in sorted(fac.items()):
+        dflt = f.values.get("default relation", 0)
+        dflt = dflt if isinstance(dflt, (int, float)) else 0
+        for r in f.refs.get("relations", []):
+            if not isinstance(r.v0, int) or r.target == x or r.target not in fac or (r.v0, r.v1, r.v2) == kmod.DELETED_REF:
+                continue
+            st = stance(V, x, r.target)
+            flip = (st is not None and st[0] != 0 and r.v0 != 0 and _sg(st[0]) != _sg(r.v0) and x in V["dflt"] and r.target in V["dflt"])
+            exp_hit = st is not None and st[1] == "explicit" and st[0] != r.v0 and named(f.name, fac[r.target].name, expl)
+            if flip or exp_hit or (abs(r.v0) >= ext and named(f.name, fac[r.target].name)):
+                want = st[0] if st is not None else dflt
+                if want != r.v0:
+                    out.setdefault(x, {})[r.target] = want
+                    if st is None or st[1] == "default":
+                        soft.add((x, r.target))
+    out.soft = soft
+    return out
+
+
+def plan_world_relations(factions, origin, used, wr, cohab=frozenset(), cult=None, van=None, restore=None, exact=None):
     """factions: список записей FACTION (в игре); origin: sid->мод; used: множество sid используемых фракций.
     cult — rules/culture.json (None — читается файл): vs_archetype/vs_name как исключения, only_vs — без матрицы.
+    van — vanilla_view (T-011 B5): знак ванильной позиции не переворачивается (guard); restore — tp_restore (B7): значения, которые
+    стоят в записи вместо правки третьей стороны; exact — множество (x, y), куда попадают пары, записанные точно как в restore.
+    Архетип матрицы берётся из wr['relation_split'] {архетип: [имена]} (расщепление savage: каннибалы / бродяги Шека / бандиты), иначе
+    как archetype_of; расщепление влияет только на матрицу (одежда и баланс читают прежний архетип).
     Возвращает ({sid: {target_sid: значение}}, статистика). Только добавления и исправления противоречий."""
     arch = {}
+    split = {n: a for a, names in (wr.get("relation_split") or {}).items() if not a.startswith("_") for n in names}
     for f in factions:
         if f.sid in used:
-            a = archetype_of(f, origin, wr)
+            a = split.get(f.name) or archetype_of(f, origin, wr)
             if a and a not in wr["skip_archetypes"] and f.values.get("fundamental type", 4) != 0:
                 arch[f.sid] = a
+    restore = restore or {}
+    soft_restore = getattr(restore, "soft", frozenset())
     core = set(wr["core_origins"])
     mat = {}
     for k, v in wr["matrix"].items():
@@ -146,6 +264,9 @@ def plan_world_relations(factions, origin, used, wr, cohab=frozenset(), cult=Non
         if (x, y) in cohab and m <= -40 and is_exc:
             st["cohab_hostile_exception"] += 1
         explicit = {r.target: r.v0 for r in fx.refs.get("relations", []) if isinstance(r.v0, int)}
+        explicit.update(restore.get(x, {}))   # B7: the third party's value is already replaced by the vanilla one
+        if (x, y) in soft_restore:
+            explicit.pop(y, None)
         dflt = fx.values.get("default relation", 0)
         dflt = dflt if isinstance(dflt, (int, float)) else 0
         if y not in explicit:
@@ -176,11 +297,28 @@ def plan_world_relations(factions, origin, used, wr, cohab=frozenset(), cult=Non
             m = e if e is not None else mat.get((arch[x], arch[y]))
             if m is None:
                 continue
+            if van is not None:
+                g = guard(van, x, y, m, e is not None)
+                if g != m:
+                    st["guard_skip" if g is None else "guard_zero"] += 1
+                    st[f"guard:{fac[x].name} | {fac[y].name} ({m})"] += 1
+                    if g is None:
+                        continue
+                    m = g
             for p, q in ((x, y), (y, x)):
                 r = apply(p, q, m, e is not None)
                 if r:
                     st[f"{r}:{min(arch[p], arch[q])}|{max(arch[p], arch[q])}"] += 1
                     st[r] += 1
+    for x, ys in sorted(restore.items()):
+        for y, v in sorted(ys.items()):
+            if y not in plan.get(x, {}):
+                plan[x][y] = v
+                st["tp_restored"] += 1
+                if exact is not None:
+                    exact.add((x, y))
+            elif plan[x][y] == v and exact is not None:
+                exact.add((x, y))
     st["participants"] = len(arch)
     return plan, st, arch
 
@@ -274,6 +412,159 @@ def align_twins(ctx, s, plan, TW, min_delta):
 
 
 
+def _pair_roll(a, b, lo, hi):
+    """Deterministic value in [lo, hi] for a pair of names: one number for the data seed and for the conductor snapshot."""
+    n = "|".join(sorted((a, b)))
+    return lo + zlib.crc32(n.encode("utf-8")) % (hi - lo + 1)
+
+
+def tribe_layout(M, T, prefer=None):
+    """T-012 step 5: the Reactive World cannibal tribes as one table (data seed, conductor model, runtime config).
+    M: the world view with the late mods on top (rw_world.full_view; FACTION and TOWN records), T: rules behavior.json 'tribes',
+    prefer: set of sids chosen first when a name repeats (vanilla). None when the late factions are not there.
+    {'hordes': {horde sid: [tribe sids]}, 'independents': [..], 'remnants': sid, 'bloc': [sids], 'names': {sid: name},
+     'seed': [[a, b, value, why]] (a < b), 'villages': {tribe: [towns it owns]}, 'takeovers': {tribe: {horde: [towns]}},
+     'remnant_towns': {tribe: [towns]}}. Seed precedence per pair: remnants -50, same horde (warlord 20..30, tribes 10..20),
+     rival hordes -60, independents -30, Canhead bloc against the RW tribes -40."""
+    prefer = prefer or set()
+    by_name = collections.defaultdict(list)
+    for sid, it in M.items():
+        if it.type_name == "FACTION":
+            by_name[it.name].append(sid)
+
+    def one(name):
+        c = by_name.get(name) or []
+        return sorted(c, key=lambda x: (x not in prefer, x))[0] if c else None
+
+    V = T["values"]
+    hordes, names = {}, {}
+    for h, tr in T["hordes"].items():
+        hs = one(h)
+        ts = [one(n) for n in tr]
+        if not hs or not all(ts):
+            return None
+        hordes[hs] = ts
+        names[hs] = h
+        names.update(dict(zip(ts, tr)))
+    ind = [one(n) for n in T["independents"]]
+    rem = one(T["remnants"])
+    bloc = [one(n) for n in T["canhead_bloc"]]
+    if not rem or not all(ind) or not all(bloc):
+        return None
+    names.update(dict(zip(ind, T["independents"])))
+    names[rem] = T["remnants"]
+    names.update(dict(zip(bloc, T["canhead_bloc"])))
+    rw = sorted(set(hordes) | {t for ts in hordes.values() for t in ts} | set(ind) | {rem})
+    horde_of = {}
+    for h, ts in hordes.items():
+        horde_of[h] = h
+        for t in ts:
+            horde_of[t] = h
+    seed = []
+
+    def put(a, b, v, why):
+        a, b = sorted((a, b))
+        seed.append([a, b, v, why])
+
+    for i, a in enumerate(rw):
+        for b in rw[i + 1:]:
+            if rem in (a, b):
+                put(a, b, V["remnants"], "remnants")
+            elif horde_of.get(a) and horde_of.get(a) == horde_of.get(b):
+                warlord = a in hordes or b in hordes
+                lo, hi = V["warlord"] if warlord else V["mates"]
+                put(a, b, _pair_roll(names[a], names[b], lo, hi), "warlord" if warlord else "horde")
+            elif horde_of.get(a) and horde_of.get(b):
+                put(a, b, V["rival_horde"], "rival hordes")
+            else:
+                put(a, b, V["independent"], "independent")
+    for c in bloc:
+        for b in rw:
+            put(c, b, V["remnants"] if b == rem else V["bloc"], "remnants" if b == rem else "rival bloc")
+    # villages and takeovers: towns joined by "override town" refs form one place; its owner at the start (tribe) and the owners of
+    # its variants (a horde, the remnants) say who can take it
+    owner = {}
+    link = collections.defaultdict(set)
+    for sid, it in M.items():
+        if it.type_name != "TOWN":
+            continue
+        fr = it.refs.get("faction", [])
+        if fr:
+            owner[sid] = [r.target for r in fr]   # a town can name several owner factions (Suspicious Lab: Gnawed Bone and Lost Ear)
+        for r in it.refs.get("override town", []):
+            if (r.v0, r.v1, r.v2) != kmod.DELETED_REF:
+                link[sid].add(r.target)
+                link[r.target].add(sid)
+    seen, comps = set(), []
+    for t in sorted(owner):
+        if t in seen:
+            continue
+        stack, comp = [t], []
+        while stack:
+            x = stack.pop()
+            if x in seen:
+                continue
+            seen.add(x)
+            comp.append(x)
+            stack.extend(link.get(x, ()))
+        comps.append(sorted(comp))
+    tribes = {t for ts in hordes.values() for t in ts} | set(ind)
+    villages, takeovers, remnant_towns = collections.defaultdict(list), collections.defaultdict(dict), collections.defaultdict(list)
+    for comp in comps:
+        own = sorted({o for x in comp for o in owner.get(x, ()) if o in tribes})
+        for t in own:
+            villages[t] += [x for x in comp if t in owner.get(x, ())]
+            for x in comp:
+                for o in owner.get(x, ()):
+                    if o in hordes:
+                        takeovers[t].setdefault(o, []).append(x)
+                    elif o == rem:
+                        remnant_towns[t].append(x)
+    return {"hordes": hordes, "independents": ind, "remnants": rem, "bloc": bloc, "names": names, "seed": sorted(seed),
+            "villages": {k: sorted(set(v)) for k, v in sorted(villages.items())},
+            "takeovers": {k: {h: sorted(set(v)) for h, v in sorted(d.items())} for k, d in sorted(takeovers.items())},
+            "remnant_towns": {k: sorted(set(v)) for k, v in sorted(remnant_towns.items())}}
+
+
+def tribes_seed(ctx, s, T, plan, exact):
+    """Seed the relations of the cannibal tribes (rules behavior.json 'tribes'): the late Reactive World factions get them in
+    records of their own (Stream.late_sids), the Canhead bloc factions through the plan. Returns the layout (or None)."""
+    import rw_world
+    if not T.get("enabled") or not getattr(ctx, "late", None):
+        s.report["tribes_off"] += 1
+        return None
+    F = rw_world.full_view(ctx)
+    prefer = {sid for sid in ctx.M if ctx.in_game(sid) and _is_van(ctx, sid)}
+    lay = tribe_layout(F, T, prefer)
+    if lay is None:
+        s.report["tribes_missing"] += 1
+        return None
+    late = {sid: [] for sid in lay["names"] if sid not in ctx.M}
+    for a, b, v, why in lay["seed"]:
+        for x, y in ((a, b), (b, a)):
+            if x in ctx.M:
+                plan.setdefault(x, {})[y] = v
+                exact.add((x, y))
+            else:
+                late[x].append(Ref(y, v, 0, 0))
+        s.report["tribes_pairs"] += 1
+        s.report["tribes_pairs:" + why] += 1
+    for sid, refs in sorted(late.items()):
+        src = F[sid]
+        it = kmod.Item(src.type, 0, src.name, sid, kmod.CHANGE_CHANGED | (1 << 4))
+        it.refs["relations"] = refs
+        s.mb.items[sid] = it
+        s.late_sids.add(sid)
+        ctx.late_items[sid] = src
+        ctx.origin.setdefault(sid, sid.split("-", 1)[1])
+    for sid in lay["names"]:   # the targets of the Canhead bloc written through the plan are late records too
+        if sid not in ctx.M and sid not in ctx.late_items:
+            ctx.late_items[sid] = F[sid]
+            ctx.origin.setdefault(sid, sid.split("-", 1)[1])
+    s.report["tribes_records"] = len(late)
+    return lay
+
+
 FLEE_OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "build", "KMM_Conductor", "flee.json")
 FLEE_KEYS = ("run away ratio of squad size", "run away ratio relative to enemy")
 
@@ -324,6 +615,7 @@ def build(ctx, s, rules):
     # --- единый мир: архетипная матрица (до дрожания семени) -------------------------------------------------------
     wr = rules.get("world_relations")
     plan = {}
+    exact = set()   # (x, y): pairs written as they are (vanilla values put back, tribe seeds): no jitter
     if wr:
         used = set()
         for t in ctx.M.values():
@@ -331,10 +623,14 @@ def build(ctx, s, rules):
                 used.update(r.target for r in t.refs.get("faction", []))
         cohab = cohab_pairs(ctx)
         s.report["world:cohab_pairs"] += len(cohab) // 2
-        plan, st, _ = plan_world_relations(ctx.all("FACTION"), ctx.origin, used, wr, cohab)
+        V = vanilla_view(ctx)
+        TP = wr.get("third_party") or {}
+        restore = tp_restore(ctx.all("FACTION"), V, TP) if TP.get("enabled") else {}
+        plan, st, _ = plan_world_relations(ctx.all("FACTION"), ctx.origin, used, wr, cohab, van=V, restore=restore, exact=exact)
         for k, v in sorted(st.items()):
             s.report[f"world:{k}"] += v
         align_twins(ctx, s, plan, culture().get("twins") or {}, wr["min_delta"])
+        tribes_seed(ctx, s, rules.get("tribes") or {}, plan, exact)
 
     # --- семя пересборки: стартовые отношения в рамках лора ------------------------------------------------------
     ws = ctx.world_seed_rules["relations"]
@@ -361,17 +657,17 @@ def build(ctx, s, rules):
                 if v == nv and r.target in orig:
                     continue
                 v = nv
-                if abs(v) < ws["lock_abs"] and rng.random() <= ws["share"] and r.target in ctx.M:
+                if abs(v) < ws["lock_abs"] and rng.random() <= ws["share"] and r.target in ctx.M and (f.sid, r.target) not in exact:
                     v2 = v + rng.randint(-ws["jitter"], ws["jitter"])
-                    if (v2 > 0) == (v > 0) or v2 == 0 and v == 0:
+                    if _sg(v2) == _sg(v):   # T-011 B5: the sign (also 0) never changes by jitter
                         v = max(-100, min(100, cohab_keep(v, v2, (f.sid, r.target) in cohab_seed)))
                 new.append(Ref(r.target, v, r.v1, r.v2))
                 continue
             if f.values.get("not real") or not isinstance(v, int) or abs(v) >= ws["lock_abs"] or r.target not in ctx.M or rng.random() > ws["share"]:
                 continue
             nv = v + rng.randint(-ws["jitter"], ws["jitter"])
-            if v != 0 and (nv > 0) != (v > 0):
-                nv = v // abs(v)
+            if _sg(nv) != _sg(v):   # T-011 B5: neither a sign nor a zero is changed by jitter
+                nv = v // abs(v) if v else 0
             nv = cohab_keep(v, nv, (f.sid, r.target) in cohab_seed)
             if nv != v:
                 new.append(Ref(r.target, nv, r.v1, r.v2))
