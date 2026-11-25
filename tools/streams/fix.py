@@ -129,8 +129,8 @@ def build(ctx, s, rules):
             vals.update({"armour grade": int(T.get("armour_grade", 0)), "armour upgrade chance": 0, "unique": False, "named": True,
                          "money min": 0, "money max": 0,
                          "stats randomise": rnd})   # fcs.def: +/- this amount on every STATS field
-            if T.get("bounty"):   # fcs.def CHARACTER bounty: amount +/- fuzz, chance 0-100; the engine posts it for its default faction
-                B = T["bounty"]
+            B = P1.get("bounty") if "bounty" in P1 else T.get("bounty")   # fcs.def CHARACTER bounty: per-member or start default; amount +/- fuzz, chance 0-100
+            if B:
                 vals.update({"bounty amount": int(B["amount"]), "bounty amount fuzz": int(B["fuzz"]), "bounty chance": int(B["chance"])})
             r1 = {k: [Ref(r.target, r.v0, r.v1, r.v2) for r in v] for k, v in refs.items()}
             r1["stats"] = [Ref(stats.sid, 0, 0, 0)]
