@@ -372,6 +372,21 @@ check("tribes: Bone Eater-Blood Reaver 15->7 why=raid" in acc_txt and "siege Hen
 check("npc persistent ok Krell" in acc_txt and "asks=5 native=5" in acc_txt, "приёмка: точные runtime-форматы T-004/T-008")
 check("T-005 (task file unavailable)" in acc_txt and "has no Acceptance section" in acc_txt, "приёмка: пробелы в файлах T-005/T-010/T-011")
 
+# Additional log readers: native+timer, bridge ripple exclusion, and recruit pool handoff.
+open(os.path.join(tmp, "debug.log"), "a", encoding="utf-8").write(f"{at} [KMM_Self] KO release: Dust Boss via=native+timer\n")
+open(os.path.join(tmp, "deeds.log"), "w", encoding="utf-8").write(f"{at} bridge ripple calls are not deeds: skipped\n")
+open(os.path.join(tmp, "recruitrace.log"), "w", encoding="utf-8").write(
+    f"{at} recruit pool full, waiting for released squads to unload\n{at} squad stays temporary Kang: cap\n")
+S._CACHE.clear()
+for logname, marker in (
+    ("debug.log", "via=native+timer"),
+    ("deeds.log", "bridge ripple calls are not deeds"),
+    ("recruitrace.log", "recruit pool full"),
+    ("recruitrace.log", "squad stays temporary"),
+):
+    status, _, _ = S.marker_status(M[(logname, marker)], t0)
+    check(status == "+", f"session_report reads [{logname}] {marker}")
+
 # 9b. негативный проход (contradicted): шторм cap, чужие persistent-строки, KO native-idle/miss, Ore nodes=0, утечки текста T-011, нарушения в сейве
 open(os.path.join(tmp, "debug.log"), "w", encoding="utf-8").write("\n".join(
     [f"{ts(t0 + datetime.timedelta(minutes=26, seconds=i))} [KMM_Traces] native ext:x: persistent FAIL cap outlaws 12" for i in range(6)] + [
