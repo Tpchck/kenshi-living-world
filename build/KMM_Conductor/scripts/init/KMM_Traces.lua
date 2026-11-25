@@ -377,6 +377,9 @@ end
 -- нет шаблона отряда (sid пуст или не найден в gamedata) -> nil без вызова движка: createRandomSquad с nil 6-м аргументом в игре даёт
 -- «bad argument #6» и выключает весь спавн до перезапуска. Вызывающий видит nil (do_job: «notemplate», задание снято без счёта спавна).
 local function spawn(fid, squad_sid, x, y, z, maxnum, target_handle, target_town)
+  local town = NAT.GEAR and NAT.GEAR.at and NAT.GEAR.at(x, z)
+  local variants = TR and TR.place_cap and TR.place_cap.templates
+  if town and variants and variants[squad_sid] then squad_sid = variants[squad_sid] end
   local gw = getGameWorld()
   local gd = squad_sid and gw.gamedata:getData(squad_sid, SQUAD_TYPE) or nil
   if gd == nil then

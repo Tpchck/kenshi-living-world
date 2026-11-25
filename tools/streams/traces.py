@@ -17,6 +17,7 @@ import random
 import re
 import zlib
 
+import kmod
 from kmod import Ref
 
 
@@ -25,8 +26,114 @@ def _pub(name):
     n = " ".join(str(name).replace("_", " ").replace('"', "").split())
     return n[4:] if n[:4].lower() == "the " and len(n) > 4 else n
 
+
+def runtime_template_lists(out):
+    """Template lists used by Traces and the shared Outlaws, Nemesis and Fates tier selectors."""
+    tier_sids = sorted({sid for entry in (out.get("factions") or {}).values()
+                        for sid in (entry.get("tiers") or {}).values() if sid})
+    all_sids = set(tier_sids)
+    for entry in (out.get("factions") or {}).values():
+        all_sids.update(sid for sid in (entry.get("refugees"), entry.get("veteran")) if sid)
+    for group in ("caravans", "live_caravans"):
+        all_sids.update((out.get(group) or {}).values())
+    all_sids.update(out.get("dead_caravan_sids") or [])
+    all_sids.update((out.get("daemons") or {}).get("squads") or [])
+    return {
+        "traces.json": sorted(all_sids),
+        "outlaws.json": tier_sids,
+        "nemesis": tier_sids,
+        "fates": tier_sids,
+    }
+
+
+def validate_runtime_variants(out, variants):
+    missing = {name: sorted(set(sids) - set(variants)) for name, sids in runtime_template_lists(out).items()}
+    missing = {name: sids for name, sids in missing.items() if sids}
+    if missing:
+        detail = "; ".join(f"{name}: {', '.join(sids[:8])}" for name, sids in sorted(missing.items()))
+        raise RuntimeError("runtime town gear variants missing: " + detail)
+
+
 ROOT = KMM_ROOT
 TIERS = ["T0", "T1", "T2", "T3"]
+GEAR_CATS = ("clothing", "weapons", "crossbows")
+MEMBER_CATS = ("leader", "squad", "squad2", "squad3")
+
+
+def runtime_town_variants(ctx, s, out, blocked):
+    records = dict(s.mb.items)
+    chars = {}
+    squads = {}
+
+    def get(sid):
+        return records.get(sid) or ctx.M.get(sid)
+
+    def cap_character(sid):
+        if sid in chars:
+            return chars[sid]
+        src = get(sid)
+        if src is None or src.type_name != "CHARACTER":
+            chars[sid] = sid
+            return sid
+        bad = {cat: [r.target for r in src.refs.get(cat, [])
+                     if (r.v0, r.v1, r.v2) != kmod.DELETED_REF and r.target in blocked]
+               for cat in GEAR_CATS}
+        bad = {cat: targets for cat, targets in bad.items() if targets}
+        if not bad:
+            chars[sid] = sid
+            return sid
+        clone = s.new("CHARACTER", src.name, template=sid)
+        for cat, targets in bad.items():
+            clone.refs[cat] = [Ref(r.target, r.v0, r.v1, r.v2) for r in src.refs.get(cat, [])
+                               if (r.v0, r.v1, r.v2) == kmod.DELETED_REF or r.target not in blocked]
+        records[clone.sid] = clone
+        chars[sid] = clone.sid
+        return clone.sid
+
+    def cap_squad(sid):
+        if sid in squads:
+            return squads[sid]
+        src = get(sid)
+        if src is None or src.type_name not in ("SQUAD_TEMPLATE", "UNIQUE_SQUAD_TEMPLATE"):
+            raise RuntimeError(f"runtime town gear: missing squad template {sid}")
+        replacements = {}
+        for cat in MEMBER_CATS:
+            refs = src.refs.get(cat, [])
+            updated = []
+            changed = False
+            for r in refs:
+                target = get(r.target)
+                replacement = cap_character(r.target) if target is not None and target.type_name == "CHARACTER" else r.target
+                changed = changed or replacement != r.target
+                updated.append(Ref(replacement, r.v0, r.v1, r.v2))
+            if changed:
+                replacements[cat] = updated
+        if not replacements:
+            squads[sid] = sid
+            return sid
+        clone = s.new(src.type_name, src.name, template=sid)
+        clone.refs.update(replacements)
+        records[clone.sid] = clone
+        squads[sid] = clone.sid
+        return clone.sid
+
+    sources = sorted({sid for rows in runtime_template_lists(out).values() for sid in rows})
+    variants = {sid: cap_squad(sid) for sid in sources}
+    validate_runtime_variants(out, variants)
+
+    for original, variant in variants.items():
+        squad = get(variant)
+        if squad is None or squad.type_name not in ("SQUAD_TEMPLATE", "UNIQUE_SQUAD_TEMPLATE"):
+            raise RuntimeError(f"runtime town gear: invalid capped template {original} -> {variant}")
+        for cat in MEMBER_CATS:
+            for member in squad.refs.get(cat, []):
+                char = get(member.target)
+                if char is None or char.type_name != "CHARACTER":
+                    continue
+                if any((r.v0, r.v1, r.v2) != kmod.DELETED_REF and r.target in blocked
+                       for gear in GEAR_CATS for r in char.refs.get(gear, [])):
+                    raise RuntimeError(f"runtime town gear: capped template {variant} still uses over-cap gear")
+    return variants
 
 
 def veteran_gates(ctx, s, rules, vet_bars, town_info):
@@ -252,10 +359,15 @@ def build(ctx, s, rules):
         s.report["daemon_squads"] = len(out["daemons"]["squads"])
     out["veteran_ws"] = veteran_gates(ctx, s, rules, vet_bars, cond.get("town_info", {}))
     out["item_tiers"] = {sid: TIERS.index(x["tier"]) for sid, x in cat.items() if x.get("tier") in TIERS}   # для KMM_Self: тир снаряжения противника
-    import bar_caps   # T-006 step 3: the loot re-equip in town does not put on gear above the bar cap (KMM_Traces NAT.GEAR.at)
+    import bar_caps   # T-006: runtime squads use a capped template in town and loot stays under the bar cap
     PC = bar_caps.rules()
-    if PC.get("enabled"):
-        out["place_cap"] = {"over": sorted(bar_caps.over_items(ctx, PC["bar"])), "town_radius": PC["town_radius"]}
-        s.report["place_cap_over"] = len(out["place_cap"]["over"])
+    if not PC.get("enabled"):
+        raise RuntimeError("runtime town gear caps are disabled")
+    over = bar_caps.over_items(ctx, PC["bar"])
+    town_templates = runtime_town_variants(ctx, s, out, over)
+    out["place_cap"] = {"over": sorted(over), "town_radius": PC["town_radius"], "templates": town_templates}
+    s.report["place_cap_over"] = len(over)
+    s.report["runtime_town_templates"] = len(town_templates)
+    s.report["runtime_town_templates_cloned"] = sum(1 for sid, town_sid in town_templates.items() if sid != town_sid)
     dst = os.path.join(ROOT, "build", "KMM_Conductor", "traces.json")
     json.dump(out, open(dst, "w", encoding="utf-8"), ensure_ascii=False)
