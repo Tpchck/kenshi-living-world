@@ -502,7 +502,7 @@ end
 -- HEALTH (2026-11-15): отказы связок ядра — в реестр KMM_Gov через KC.GL.h_down/h_live/h_forever (Base, блок GOALS): пауза и повтор.
 KC.GL.rs = { seen = {}, hot = {}, nhot = 0, i = 1, j = 2, pj = 0, last = -1e9, steps = 0 }
 function KC.GL.rs_st0()
-  KC.GL.rs.st = { scan = 0, merged = 0, sum = 0, big = 0, div = 0, maxdiv = 0, maxk = "-", dwr = 0, awr = 0, wrmis = 0, hint = 0 }
+  KC.GL.rs.st = { scan = 0, merged = 0, sum = 0, big = 0, div = 0, maxdiv = 0, maxk = "-", dwr = 0, awr = 0, skip = 0, wrmis = 0, hint = 0 }
 end
 KC.GL.rs_st0()
 function KC.GL.rs_cfg()
@@ -586,7 +586,8 @@ function KC.GL.rs_after(a, b, fa, fb, nab, nba)   -- читаем записан
     if not G.cohab_i and not next(G.cohab_q) then G.cohab_note(G.cohab_raised or 0) end
   end
 end
--- запись пары из очереди dirty_rel: дельтой к ядру, если пара уже согласована; иначе абсолютная (как до Q5)
+-- запись пары из очереди dirty_rel: только дельта к ядру (T-010 п.13: старт отношений пишет KMM_Behavior, рантайм пишет только изменения);
+-- абсолютная запись остаётся только как запасной путь без чтения ядра (офлайн / отключённая сверка).
 function KC.GL.rs_write(a, b, fa, fb)
   local R = KC.GL.rs
   local cab, cba
@@ -600,14 +601,22 @@ function KC.GL.rs_write(a, b, fa, fb)
   KC.S.relq = KC.S.relq or {}
   local k = KC.GL.rs_key(a, b)
   local q = KC.S.relq[k]
-  if cab and cba and q and not R.off then
-    local dm = v - q
+  if cab and cba and not R.off then
+    local dm = q and (v - q) or 0
     local nab, nba = KC.clamp(cab + dm, -100, 100), KC.clamp(cba + dm, -100, 100)
     if fl or member then nab, nba = math.max(nab, 0), math.max(nba, 0) end
-    fa.relations:setRelation(fb, nab)
-    fb.relations:setRelation(fa, nba)
-    R.st.dwr = R.st.dwr + 1
-    if not pcall(KC.GL.rs_after, a, b, fa, fb, nab, nba) then R.seen[a .. ">" .. b], R.seen[b .. ">" .. a] = nil, nil end
+    if (q and dm ~= 0) or nab ~= cab or nba ~= cba then
+      fa.relations:setRelation(fb, nab)
+      fb.relations:setRelation(fa, nba)
+      R.st.dwr = R.st.dwr + 1
+      if not R.first_dwr then
+        R.first_dwr = true
+        KC.GL.rs_log(string.format("RELSYNC first delta write: %s>%s core %.2f->%.2f (%s>%s %.2f->%.2f) dm=%+.2f", a, b, cab, nab, b, a, cba, nba, dm))
+      end
+      if not pcall(KC.GL.rs_after, a, b, fa, fb, nab, nba) then R.seen[a .. ">" .. b], R.seen[b .. ">" .. a] = nil, nil end
+    else
+      R.st.skip = (R.st.skip or 0) + 1
+    end
   else
     fa.relations:setRelation(fb, v)
     fb.relations:setRelation(fa, v)
@@ -619,8 +628,8 @@ function KC.GL.rs_write(a, b, fa, fb)
 end
 function KC.GL.rs_mark()
   local R, s = KC.GL.rs, KC.GL.rs.st
-  KC.GL.rs_log(string.format("RELSYNC steps=%d scanned=%d merged=%d sum=%.1f big=%d diverged=%d maxdiv=%.1f at %s writes delta=%d abs=%d mismatch=%d hints=%d aligned=%d",
-    R.steps, s.scan, s.merged, s.sum, s.big, s.div, s.maxdiv, s.maxk, s.dwr, s.awr, s.wrmis, s.hint, KC.count(KC.S.relq or {})))
+  KC.GL.rs_log(string.format("RELSYNC steps=%d scanned=%d merged=%d sum=%.1f big=%d diverged=%d maxdiv=%.1f at %s writes delta=%d abs=%d skip=%d mismatch=%d hints=%d aligned=%d",
+    R.steps, s.scan, s.merged, s.sum, s.big, s.div, s.maxdiv, s.maxk, s.dwr, s.awr, s.skip or 0, s.wrmis, s.hint, KC.count(KC.S.relq or {})))
   KC.GL.rs_st0()
 end
 -- сверка по кругу: подсказки шины, затем пары игрока, затем все пары; раз в every_s секунд
@@ -685,7 +694,7 @@ end)
 --   Ядра нет (офлайн, методов нет) - чтения дают nil, модель живёт сама. Ошибка в логике - GL.cs.off до перезапуска.
 -- Параметры (необязательно) P.materialize.coresync = { enabled, every_s, batch, hot, w_str, cap_str, jump, floor, src,
 --   w_up, need_hint, ex_keep, w_wealth, cap_wealth, min_pm, pdiv, towns, tbatch, tmax, pop, tlog_max, mark_every }.
-KC.GL.cs = { seen = {}, pm = {}, hot = {}, nhot = 0, hit = {}, cr = {}, ex = {}, sv = {}, tlog = {}, ntlog = 0, i = 0, ti = 0, last = -1e9, steps = 0 }
+KC.GL.cs = { seen = {}, pm = {}, hot = {}, nhot = 0, hit = {}, cr = {}, ex = {}, sv = {}, tlog = {}, ntlog = 0, town_owner = {}, i = 0, ti = 0, last = -1e9, steps = 0 }
 function KC.GL.cs_st0()
   KC.GL.cs.st = { read = 0, sm = 0, up = 0, down = 0, ssum = 0, jump = 0, lost = 0, hot = 0, size = 0, plat = 0,
                pread = 0, pm = 0, pmsum = 0, wm = 0, wsum = 0, pdiv = 0, tf = 0, tchk = 0, tok = 0, tdiv = 0, pop = 0,
@@ -703,7 +712,7 @@ function KC.GL.cs_fail(err)
 end
 function KC.GL.cs_fresh()   -- другой мир/сейв: числа ядра прошлого мира не сравнивать
   local R = KC.GL.cs
-  if R.for_S ~= KC.S then R.for_S = KC.S; R.seen = {}; R.pm = {}; R.hot = {}; R.nhot = 0; R.hit = {}; R.cr = {}; R.ex = {}; R.sv = {}; R.tlog = {}; R.ntlog = 0; R.ids = nil; R.y = nil end
+  if R.for_S ~= KC.S then R.for_S = KC.S; R.seen = {}; R.pm = {}; R.hot = {}; R.nhot = 0; R.hit = {}; R.cr = {}; R.ex = {}; R.sv = {}; R.tlog = {}; R.ntlog = 0; R.town_owner = {}; R.ids = nil; R.y = nil end
 end
 function KC.GL.cs_num(fn)
   local ok, v = pcall(fn)
@@ -812,6 +821,8 @@ function KC.GL.cs_towns(fid)
     local okt, t, sid = pcall(function() local t = list[i]; local gd = t and (t.data or t:getGameData()); return t, gd and gd.stringID end)
     if okt and sid and KC.CFG.town_info and KC.CFG.town_info[sid] then
       st.tchk = st.tchk + 1
+      R.town_owner = R.town_owner or {}
+      R.town_owner[sid] = fid
       local m = KC.owner_of(sid)
       if m == fid then st.tok = st.tok + 1
       else

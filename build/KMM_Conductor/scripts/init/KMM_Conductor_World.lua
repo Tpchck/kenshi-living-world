@@ -71,26 +71,7 @@ KC.seed_world = function(s)
       if f.relic then f.components = KC.rnd(70, 100) end
     end
   end
-  local tribes = KC.TR and KC.TR.cfg()
-  local tribe_members = tribes and tribes.members or {}
-  local tribe_bloc = {}
-  for _, fid in ipairs(tribes and tribes.bloc or {}) do tribe_bloc[fid] = true end
-  local keys = {}
-  for a, row in pairs(s.rel) do for b in pairs(row) do if a < b then keys[#keys + 1] = { a, b } end end end
-  table.sort(keys, function(x, y) return x[1] .. x[2] < y[1] .. y[2] end)
-  for _, k in ipairs(keys) do   -- отношения: дрожание в рамках лора; сильная вражда/дружба почти не двигается и не меняет знак
-    local a, b = k[1], k[2]
-    local v = s.rel[a][b]
-    local data_owned = (tribe_members[a] and tribe_members[b]) or (tribe_members[a] and tribe_bloc[b]) or (tribe_members[b] and tribe_bloc[a])
-    local lock = math.abs(v) >= (Z.rel_lock or 50)
-    local nv = math.floor(v + (lock and KC.rnd(-3, 3) or KC.rnd(-(Z.rel_jitter or 12), Z.rel_jitter or 12)) + 0.5)
-    nv = math.max(-100, math.min(100, nv))
-    if lock and (nv > 0) ~= (v > 0) then nv = v end
-    if not data_owned and nv ~= v then
-      s.rel[a][b] = nv; s.rel[b] = s.rel[b] or {}; s.rel[b][a] = nv
-      s.dirty_rel[a .. "|" .. b] = true
-    end
-  end
+  -- T-010 (13): starting relations belong to data (KMM_Behavior + vanilla, including tribes): runtime writes only changes (deltas).
   s.ore = {}
   local mf = Z.mine_flow or { 25, 60 }
   for t, I in pairs(KC.CFG.town_info or {}) do
@@ -1194,7 +1175,7 @@ do
   local W = KC.WSL
   local ST = { changes = 0, applied = 0, applied_retry = 0, cleared = 0, skip = {}, no_variant = 0, native_fail = 0, syncs = 0, passes = 0 }
   local LUT, lut_tried
-  local APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS = {}, {}, {}, {}, {}, {}
+  local APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS, WAS_APPLIED = {}, {}, {}, {}, {}, {}, {}
   local FOR_S, ACTIVE, OFF, RUNNING, KICK, LAST_DAY, TOWN_KEYS = nil, false, false, false, false, nil, nil
 
   local function native() return rawget(_G, "KMM_Native") end
@@ -1333,6 +1314,7 @@ do
       e.n = e.n + 1
     end
     APPLIED[t] = { fid = fid, ws = set, v = v }
+    WAS_APPLIED[t] = true
     ST.applied = ST.applied + 1
     KC.emit({ type = "ws_applied", town_sid = t, town_name = KC.TOWN_NAME[t] or t, owner = fid, states = n })
     return true
@@ -1402,7 +1384,7 @@ do
   local function sync()   -- новая загрузка / новый мир: переопределения плагина не в сейве - сбрасываем и пересчитываем
     FOR_S = KC.S
     ST.syncs = ST.syncs + 1
-    APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS = {}, {}, {}, {}, {}, {}
+    APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS, WAS_APPLIED = {}, {}, {}, {}, {}, {}, {}
     ACTIVE = nat_ok()
     if not ACTIVE then return end
     pcall(native().ws_clear_all)
@@ -1435,8 +1417,10 @@ do
 
   W.on_event = function() KICK = true end   -- сама сверка - в конце advance (к этому времени leader_outcome уже записал S.pending)
   W.tick = function() run() end
-  W.reset = function() FOR_S, LUT, lut_tried, OFF, KICK = nil, nil, nil, false, false end   -- офлайн-тест
+  W.reset = function() FOR_S, LUT, lut_tried, OFF, KICK = nil, nil, nil, false, false; APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS, WAS_APPLIED = {}, {}, {}, {}, {}, {}, {} end   -- офлайн-тест
   W.inject = function(t) LUT = t; lut_tried = true end
+  W.status = function(t) return STATUS[t] end
+  W.was_applied = function(t) return WAS_APPLIED[t] == true end
   W.stats = function()
     local out = {}
     for k, v in pairs(ST) do if k ~= "skip" then out[k] = v end end

@@ -187,6 +187,42 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   story_reset = function() KC.STORY.off = false; KC.story_restore(); KC.STORY.leaves, KC.STORY.paths = nil, nil end,   -- офлайн-тест
   ws_stats = function() return KC.WSL.stats and KC.WSL.stats() end,   -- LINKN: счётчики; final = статус городов с чужим владельцем (applied | причина пропуска | no_variant)
   ws_applied = function() return KC.WSL.applied and KC.WSL.applied() end,
+  ws_status = function(t) return KC.WSL.status and KC.WSL.status(t) or nil end,
+  core_town_owner = function(t) return KC.GL.cs and KC.GL.cs.town_owner and KC.GL.cs.town_owner[t] or nil end,
+  relsync_stats = function()
+    local R = KC.GL.rs
+    local s = R and R.st or {}
+    return { steps = R and R.steps or 0, off = R and R.off == true or false, scan = s.scan or 0, merged = s.merged or 0,
+             dwr = s.dwr or 0, awr = s.awr or 0, skip = s.skip or 0, wrmis = s.wrmis or 0, aligned = KC.S and KC.count(KC.S.relq or {}) or 0 }
+  end,
+  capture_confirmed = function(ev)   -- T-010 (20): capture news vs Reactive World towns (engine owner / LINKN applied)
+    if type(ev) ~= "table" then return true, "no_ev" end
+    local ty = ev.type
+    if ty ~= "town_captured" and ty ~= "revolt" and ty ~= "town_rejoined" then return true, "other" end
+    local t = ev.town_sid
+    if not t or t == "" then return true, "no_town" end
+    local a = ev.a
+    local core = KC.GL.cs and KC.GL.cs.town_owner and KC.GL.cs.town_owner[t] or nil
+    if core and a then
+      if core == a then return true, "core_owner" end
+      local app = KC.WSL.applied and KC.WSL.applied()
+      if type(app) == "table" and app[t] == a then return true, "ws_applied" end
+      return false, "core_owner:" .. tostring(core)
+    end
+    local st = KC.WSL.stats and KC.WSL.stats()
+    local app = KC.WSL.applied and KC.WSL.applied()
+    local wst = KC.WSL.status and KC.WSL.status(t) or nil
+    if type(st) == "table" and st.active == true then
+      if a and type(app) == "table" and app[t] == a then return true, "ws_applied" end
+      if (ty == "revolt" or ty == "town_rejoined") and a and KC.ORIG_OWNER and a == KC.ORIG_OWNER[t]
+         and KC.WSL.was_applied and KC.WSL.was_applied(t) then
+        return true, "ws_returned"
+      end
+      return false, tostring(wst or "unapplied")
+    end
+    if wst and wst ~= "applied" then return false, tostring(wst) end
+    return true, "offline"
+  end,
   ws_inject = function(t) if KC.WSL.inject then KC.WSL.inject(t) end end,   -- офлайн-тест: подставить таблицу вариантов
   ws_reset = function() if KC.WSL.reset then KC.WSL.reset() end end,        -- офлайн-тест: как после перезапуска игры
   -- шина: подписка (см. notify у emit). pattern: "town_captured" | "stock_*" | "*"; fn(ev) — ev только читать

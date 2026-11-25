@@ -863,8 +863,32 @@ local function townSid(town)
   local ok, sid = pcall(function() local gd = town:getGameData() or town.data; return gd and gd.stringID end)
   return ok and sid or nil
 end
+local function townOwnerFid(town)   -- T-010 (20): live engine owner of the town the player stands in (Reactive World truth)
+  if not town then return nil end
+  local ok, fid = pcall(function()
+    local f = town:getFaction()
+    local gd = f and (f:getData() or f.data)
+    return gd and gd.stringID
+  end)
+  return (ok and type(fid) == "string" and fid ~= "") and fid or nil
+end
+local function captureAllowed(e)   -- T-010 (20): capture news vs Reactive World towns — only tell when confirmed in engine/LINKN
+  local ty = e and e.type
+  if ty ~= "town_captured" and ty ~= "revolt" and ty ~= "town_rejoined" then return true end
+  local C = rawget(_G, "KMM_Conductor")
+  if not (C and type(C.capture_confirmed) == "function") then return true end
+  local ok, yes, why = pcall(C.capture_confirmed, e)
+  if not ok or yes ~= false then return true end
+  R.capSkip = R.capSkip or {}
+  if not R.capSkip[e.id] then
+    R.capSkip[e.id] = true
+    R.vstat.cap_skip = (R.vstat.cap_skip or 0) + 1
+    log("skip event=" .. tostring(e.id) .. " reason=capture_unconfirmed why=" .. tostring(why) .. " town=" .. tostring(e.town_sid))
+  end
+  return false
+end
 local function pickOne(pool) return pool[math.random(#pool)] end
-local function smallLines(tsid, lx, lz)
+local function smallLines(tsid, lx, lz, town)
   local L = T[CFG.LANG] or T.en
   local S = L.small
   local opts = {}
@@ -873,7 +897,7 @@ local function smallLines(tsid, lx, lz)
   local food, unrest, short = nil, 0, false   -- состояние города для весов бытовой болтовни
   if tsid and C and C.town_mood then
     local okm, mood = pcall(C.town_mood, tsid)
-    local owner = okm and type(mood) == "table" and mood.owner
+    local owner = townOwnerFid(town) or (okm and type(mood) == "table" and mood.owner)
     if okm and type(mood) == "table" then
       if type(mood.food) == "number" and mood.food == mood.food then food = mood.food end
       unrest = tonumber(mood.unrest) or 0
@@ -945,8 +969,8 @@ local function smallLines(tsid, lx, lz)
   chat("quiet", (#opts <= 3) and 1 or 0.3)
   return opts
 end
-local function smallTalk(listener, tkey, tsid, now, lx, lz)
-  local opts = smallLines(tsid, lx, lz)
+local function smallTalk(listener, tkey, tsid, now, lx, lz, town)
+  local opts = smallLines(tsid, lx, lz, town)
   local L = T[CFG.LANG] or T.en
   local last = R.smallLast and R.smallLast[tkey]
   local pickFrom, tot = {}, 0
@@ -995,7 +1019,7 @@ local function tryTell()
     local cands, groups = {}, {}
     for i = #R.order, 1, -1 do                       -- свежие события первыми
       local e = R.events[R.order[i]]
-      if e and not idx[tostring(e.id)] and tellable(e) then
+      if e and not idx[tostring(e.id)] and tellable(e) and captureAllowed(e) then
         local ex, ez = eventXZ(e)
         local delay, dist = newsDelay(e, ex, ez, lx, lz)
         local herald = R.heard[tostring(e.id)] and true or false
@@ -1085,7 +1109,7 @@ local function tryTell()
       visit.small = true
       log("smalltalk skip town=" .. tkey .. " reason=greet_said")
     elseif not gpend then
-      local okT, said = pcall(smallTalk, listener, tkey, tsid, now, lx, lz)
+      local okT, said = pcall(smallTalk, listener, tkey, tsid, now, lx, lz, town)
       if not okT then log("smalltalk failed: " .. tostring(said)) end
       if not okT or said ~= nil then visit.small = true end
     end
