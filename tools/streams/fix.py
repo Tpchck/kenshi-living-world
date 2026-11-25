@@ -385,6 +385,17 @@ def forbidden_races(ctx, RU=None):
     return group_of
 
 
+def playable_left(M, mine, bad):
+    """Forbidden races (sids in `bad`) that are still playable once this stream's own changes are laid over the view M."""
+    out = []
+    for sid in sorted(bad):
+        it = mine.get(sid)
+        v = it.values.get("playable") if it is not None and "playable" in it.values else M[sid].values.get("playable")
+        if v:
+            out.append("%s %s" % (sid, M[sid].name))
+    return out
+
+
 def race_unlink(ctx, s, rules):
     """Playtest 19.11: forbidden races (rules race_unlink.groups: children; soul bodies of Soulbody and Crystal City) are
     not spawned any more. Their race records stay (characters already in the save load by them); every spawn path loses
@@ -486,6 +497,9 @@ def race_unlink(ctx, s, rules):
                     continue
                 if (t in pure and it.sid not in pure) or t in empty or (t in bad and cat in race_cats.get(it.type_name, []) and it.sid not in pure):
                     left.append("%s %s %s -> %s" % (it.type_name, it.sid, cat, t))
+    play = playable_left(M, s.mb.items, bad)
+    if play:
+        raise RuntimeError("race_unlink: %d forbidden races are still playable: %s" % (len(play), "; ".join(play[:8])))
     import icon_fix
     init = os.path.join(icon_fix.WORKSHOP, RU["ck_workshop_id"], "scripts", "init")
     back = [f for f in (os.listdir(init) if os.path.isdir(init) else []) if f.lower().endswith(".lua")]

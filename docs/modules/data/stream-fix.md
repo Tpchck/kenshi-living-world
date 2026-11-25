@@ -42,6 +42,8 @@ stream-pa_zone, stream-rw_world).
 - `xp_curve`: CONSTANTS for growth on stronger foes (XP ratio bonus). `rivals`: Q1 rival templates (seekers, rivals.json) and their data.
 - `owner_restore`: 31 fields returned to KMM_Fix after MEGA Item Integration rolled them back. `race_unlink`: forbidden races (soul bodies) removed from
   spawns.
+- Children (T-012 step 1): race_unlink group `children` = name rx (child, juvenile/juvenille, hatchling, kid, teen, names starting with Young) plus the
+  race `10-Young_Shek.mod`; the build fails when a spawn path still names such a race, or when one stays playable (`playable_left`, tools/streams/test_races.py).
 - Build fails on: a letter outside the font, an unmapped missing mesh of a MAP_FEATURES or RACE record, a Castaway skill outside 20-60, a pa_zone violation, a
   KMM campaign without a start.
 
