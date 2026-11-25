@@ -23,12 +23,13 @@ function check(c, what) N = N + 1; if not c then FAILS[#FAILS + 1] = what end en
 local C = KMM_Conductor
 C.reset()
 local TP = C.cfg().params.traces
-TP.first_hour_traces = 0; TP.max_per_day = 1000; TP.max_queue = 1000; TP.arrive_enabled = false
+TP.first_hour_traces = 0; TP.max_per_day = 1000; TP.max_queue = 1000; TP.ext_per_day = 1000; TP.ext_per_tag = 1000; TP.arrive_enabled = false
 TP.bounty = { enabled = false }
 local pf = C.cfg().player_faction or "player"
 C.cfg().params.outlaws = { enabled = false, sdir = "TMPDIR/" }
-C.cfg().params.fates = { watch_s = 1e9 }
+C.cfg().params.fates = { watch_s = 1e9, spawn_p = 0 }
 local F, T, OM = KMM_Fates, KMM_Traces, KMM_Outlaws._M
+local FP = C.cfg().params.fates
 local M = F._M
 LOGS = {}
 M.log = function(m) LOGS[#LOGS + 1] = tostring(m) end
@@ -127,6 +128,7 @@ hero.sp = -1000; M.live = {}; M.pend = nil
 PCS = {}; CHARS = {}
 pc = MKCH("PC1", pf, hero.x + 300, hero.z + 300, { player = true, platoon = "player_squad" })
 PCS[1] = pc; CHARS[1] = pc
+FP.spawn_p = 1
 for i = 1, 40 do tick(500); if M.live["h" .. hero.i] then break end; CLOCK = CLOCK + 80 end
 local lv = M.live["h" .. hero.i]
 check(lv and lv.named, "hero squad live and named")
@@ -148,6 +150,7 @@ check(logged("native ok"), "marker: deed native ok")
 -- на ~12 прогонов (fate_death в логе). Здесь проверяется память при встрече, а не судьба — шаги судьбы на время встречи выключены.
 C.cfg().params.fates.step_p = 0
 M.live = {}; M.pend = nil; hero.sp = -1000
+FP.spawn_p = 1
 for i = 1, 40 do tick(501); if M.live["h" .. hero.i] then break end; CLOCK = CLOCK + 80 end
 C.cfg().params.fates.step_p = nil
 check(hero.met == 2 and #REM == 1 and REM[1][2] == "LT_FRIENDLY_AQUAINTANCE", "repeat meeting -> remember: " .. tostring(REM[1] and REM[1][2]))
@@ -179,9 +182,10 @@ check(logged("bounty link waits: KMM_Outlaws not loaded") and next(F.disabled())
 -- 8) H3: другой сейв — указатели Platoon прошлого мира сброшены
 local oldpl, oldpend = {}, { t = os.clock(), id = "h1" }
 M.live = { h1 = { pl = oldpl, t = os.clock(), named = true } }; M.pend = oldpend
+FP.spawn_p = 0
 C.reset()
 tick(600)
--- после сброса модуль вправе сразу заказать новый отряд (случайный spawn_p): проверяем, что старые указатели ушли
+-- после сброса мир новый; проверяем, что старые указатели ушли
 local stale = false; for _, lv in pairs(M.live) do if lv.pl == oldpl then stale = true end end
 check(not stale and M.pend ~= oldpend and M.live_S == C.state(), "world change drops live squads")
 check(logged("world changed: live squads dropped"), "marker: world changed")
