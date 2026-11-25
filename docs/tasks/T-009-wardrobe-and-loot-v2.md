@@ -35,7 +35,47 @@ A repeatable report from saves shows how often items really appear and flags wha
 - gear_reach sees only ARMOUR and WEAPON (gear_reach.py:41): crossbows, backpacks, belts, necks are a blind spot.
 - Scripts that read saves already exist (scratchpad of 24.11: w1_collect.py, w3_res.py, w7_analyze.py over kmod.read).
 
+## Engine facts for loot (check 25.11: fcs.def + vanilla data + saves "Horus 2", "Ordo Hermeticum")
+- Rolled per spawned NPC: CHARACTER `clothing` (one per slot by weight, v0 < 0 = "nothing" option, fcs.def:585),
+  `weapons` (v2 absolute chance, :599), `crossbows` (v1 chance, :587), `backpack` (v1 chance, :582), `weapon level`,
+  `armour grade` / `armour upgrade chance`, money; and which CHARACTER fills each squad slot (`choosefrom list` v0 weight,
+  `num random chars`, squad min/max, :1656-1680).
+- Fixed per template: CHARACTER `inventory` (every entry given at quantity v0; v1 ignored: all ~14 Dust Bandits carry all
+  five items incl. the "10 %" Hemp), `death items`, `blueprints`. So wardrobe.py:906-945 inventory "chance" and
+  medkits.py `Ref(kit, qty, chance, 0)` do not work as written (medkits "70 %" = 100 %); docs/generated/WARDROBE.md:205 wrong.
+- Bug: wardrobe.py:883 writes crossbows as Ref(x, 1, 0, chance) (chance in v2); by fcs.def v1 is the chance: KMM crossbows
+  never spawn (only vanilla Junkbows seen in saves). gear_reach.py:153 counts a weapon only when v2 > 0 and misses
+  vanilla (1,0,0) rows.
+- Per building / ground / shop, never per NPC: SQUAD `vendors` (shop stock or home-building containers, 202 non-trader
+  squads), `special items`, FACTION `item spawns armoury/bar/HQ/resident/treasure` (:1019-1024, 7 vanilla factions use it),
+  TOWN `loot spawn` (v0..v1 = number of weighted draws from a VENDOR_LIST), ITEM_PLACEMENT_GROUP nodes, artifacts.
+  VENDOR_LIST = N weighted draws (`items count`), not a chance per item.
+- Region context: no single table. Join keyed by BIOME_GROUP: tools/areas.py RegionMap (areasmap.tga) on town positions
+  (conductor_world town_info 254, sites 136, data/atlas_cleanup.json 428 towns with owner/type/loot spawn), BIOME_GROUP
+  homeless spawns (present factions by weight) and nests (with their loot spawn), FACTION.biomes (14 owners),
+  data/faction_share.json, seasons/acid for climate, pa_zone civilized flag (computed in pa_zone.py:141-174, not saved).
+
+## Loot design (architect, from the facts above)
+- Per-NPC variety by data: everything a person wears or wields is a weighted pick per slot (clothing, weapons, crossbows,
+  backpack, maker), drawn from the faction's loot group by role and place; "nothing" options (v0 < 0, chance < 100) keep
+  the poor ragged.
+- Pockets (inventory, junk): fixed per CHARACTER record, so variety comes from (a) several CHARACTER variants per role with
+  different pocket sets, drawn per squad slot through `choosefrom list` weights (data only), and (b) one runtime pass for
+  what data cannot do: when a squad of our list spawns near the player, a few extra junk/food/drug items per character from
+  its loot group (createItem + Inventory:addItem, both confirmed in game by restock and envoy items; fillFromVendorList is
+  [code] only, probe first). The runtime decides how much, the vendor-list-like table in rules executes.
+- Containers, ground, nests, shops: VENDOR_LIST per faction loot group and place (FACTION item spawns, SQUAD vendors,
+  TOWN loot spawn counts), junk included, every item with its weight.
+- Region first: a region table (step 0) gives each region its vanilla owners, present factions, towns, nests, climate;
+  mod content is added to a region only through its loot group and spawn weights, with the share of mod items per region
+  set in rules and printed in the gear map.
+
 ## Steps (one commit each; verify_all green)
+0. Region table. tools/regions.py writes data/regions.json from the join above (region -> vanilla owners, present
+   factions with spawn weight, towns with owner/type, nests and their loot lists, climate, civilized/remote flag, mod share
+   of spawns and items); docs/modules/data/regions.md. Every later step reads it.
+0b. Fix now (small): crossbow chance into v1 (wardrobe.py:883); inventory and medkits without fake chances (quantity only,
+   variety by variants); gear_reach counts vanilla (1,0,0) weapon rows; docs/engine/data-fcs.md:145 `inventory` fixed [game].
 1. Save frequency tool. tools/gear_freq.py (from the 24.11 scripts, kmod.read): per save and over all saves, worn and
    carried items per faction and squad, tier mix on the arms scale, top items per slot, monotony (share of the top item per
    slot), clash flags against the lore groups of step 2, regions covered. Output data/gear_freq.json + a text summary;
