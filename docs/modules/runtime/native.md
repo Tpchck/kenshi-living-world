@@ -20,7 +20,7 @@ last_verified: 2026-11-23
 ---
 # Native
 
-Plugin version 2.7.0 (`KMM_VERSION`); Lua module name `kmm_native`; Lua adapter KMM_Native.lua.
+Plugin version 2.7.1 (`KMM_VERSION`); Lua module name `kmm_native`; Lua adapter KMM_Native.lua.
 
 ## Purpose
 - Things Lua cannot do: answer a world state query, hold a knocked-out man down, read faction force, compact item tooltips, add right-click salvage and
@@ -33,6 +33,10 @@ Plugin version 2.7.0 (`KMM_VERSION`); Lua module name `kmm_native`; Lua adapter 
 - `getFactionForce(fid)`: squads, chars, active, unloaded counts, read only. `remember_lt` / `memory_lt`: LongTerm memory of an NPC about a character.
 - KO hook (2.7.0): `MedicalSystem::canGetUpWakeUp` runs on a worker thread; `ko_hold(med, seconds)` / `ko_release(med)` / `ko_stats()`, SRW lock, pointer
   compare only.
+- 2.7.1 (T-008): every held entry keeps its own `asks`; while a hold is live the hook records the smallest |self - med| it saw for a pointer it does not hold.
+  `ko_release(med)` returns `hit, asks, near` (near -1: none); `ko_stats()` returns `{hook, calls, asks, miss, near, held}` (counters are 64-bit).
+  Reading: calls grow, miss grows, asks 0, near small = the pointer given by Lua is a wrapper or interior pointer next to the real MedicalSystem;
+  calls flat = the engine did not ask during the hold. Needs a DLL rebuild (tools/cpp/kmm_native/build.bat); older DLL: Lua prints `-`.
 - `clock_fn()`: high-resolution QPC clock for Gov; `snap_reader()`: native read of the character update list.
 - Tooltip compaction (merges per-race lines "Damage vs <race>" into at most 3 family lines); salvage parts and butcher in the context menu
   (`ContextMenu::showContextMenu`, loot tables in rules/salvage.json).
@@ -45,7 +49,7 @@ Plugin version 2.7.0 (`KMM_VERSION`); Lua module name `kmm_native`; Lua adapter 
 ## Known defects and their root cause
 - KenshiLib headers carry GOG addresses; Steam is shifted (about +0x4B0): a native call with no trace in the game is not trusted (project rules).
 - Module latched empty for the session when the plugin loaded late: fixed in 9d47cca (search retried every 5 s).
-- The comment header of kmm_native.cpp still says v2.4 while `KMM_VERSION` is 2.7.0; the 22.11 session ran 2.6.0 (before the install).
+- The comment header of kmm_native.cpp still says v2.4 while `KMM_VERSION` is 2.7.1; the 22.11 session ran 2.6.0 (before the install).
 
 ## Signs in save/log
 - RE_Kenshi log: `KMM_Native: starting v2.7.0`, `crash catcher on`, `WorldEventStateQuery::isTrue hook installed`, `Lua module kmm_native registered`,

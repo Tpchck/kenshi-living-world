@@ -260,7 +260,8 @@ RVAs as in the KenshiLib headers (see 4.5 on the Steam offset).
 | faction_force(fid) -> {squads,chars,active_*,unloaded_*,dead_squads,imprisoned_squads} or nil | read-only count of platoon lists | [?] races update thread |
 | remember_lt(npc,who,tag 1..10), memory_lt(npc,who,tag) | native long-term memory write/read (SEH; fault disables it) | [?] |
 | beat() | Lua heartbeat for the hang watchdog (fallback to frame beat) | [code] |
-| ko_hold(medical,seconds), ko_release(medical), ko_stats() | answer `canGetUpWakeUp` false for held pointers until deadline (max 16 entries) | [?] |
+| ko_hold(medical,seconds), ko_release(medical), ko_stats() | answer `canGetUpWakeUp` false for held pointers until deadline (max 16 entries); 2.7.1: per-entry asks, near, miss | [?] |
+| `getMedical().knockoutTimer` read before/after `knockoutForceTimer(lim)` (KMM_Self KO hold, T-008) | unit and effect of the force call unverified: the hold line logs `timer=<before>-><after>`; the call is made only when before < lim | [?] |
 | snap_read(ch) | one snapshot record per call: false for the player, else x,z,dead,fid-or-nil,pkey; nil,reason on fault | [?] |
 | clock() | seconds from QueryPerformanceCounter (os.clock has 1 ms steps) | [?] |
 | version() | "2.7.0" | [game] |

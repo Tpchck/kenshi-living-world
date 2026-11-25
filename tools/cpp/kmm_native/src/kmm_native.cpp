@@ -23,7 +23,7 @@
 #include "snapread.h"
 #include <tlhelp32.h>
 
-#define KMM_VERSION "2.7.0"
+#define KMM_VERSION "2.7.1"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -962,27 +962,47 @@ void Kmm_FrameBeat()
 // Lua puts the MedicalSystem pointers it holds with a deadline into a small set (ko_hold / ko_release); the hook returns false
 // ("not yet") for a held one until its deadline, otherwise the engine's own answer. It only compares pointers, never reads them.
 static bool InKenshiLib(const void* p);   // defined with the init code below
-struct KoEntry { const void* med; ULONGLONG until; };
+struct KoEntry { const void* med; ULONGLONG until; volatile LONG64 asks; volatile LONG64 nearest; };   // asks: hook answers for this hold; nearest: smallest |self - med| the hook saw while it was held
 static const int KO_MAX = 16;
 static KoEntry g_ko[KO_MAX];
 static volatile LONG g_koN = 0;
 static SRWLOCK g_koLock = SRWLOCK_INIT;
-static volatile LONG g_koCalls = 0, g_koAsks = 0, g_koHooked = 0;
+static volatile LONG64 g_koCalls = 0, g_koAsks = 0, g_koMiss = 0;
+static volatile LONG g_koHooked = 0;
 typedef bool (*CanGetUpFn)(void* self);
 static CanGetUpFn g_canGetUpOrig = NULL;
 
 static bool canGetUp_hook(void* self)
 {
-    InterlockedIncrement(&g_koCalls);
+    InterlockedIncrement64(&g_koCalls);
     if (g_koN > 0)
     {
         bool held = false;
         ULONGLONG now = GetTickCount64();
         AcquireSRWLockShared(&g_koLock);
         for (int i = 0; i < KO_MAX; ++i)
-            if (g_ko[i].med == self && now < g_ko[i].until) { held = true; break; }
+            if (g_ko[i].med == self && now < g_ko[i].until) { held = true; InterlockedIncrement64(&g_ko[i].asks); break; }
+        if (!held)
+        {
+            // asked during a hold about a pointer we do not hold: keep the distance to every live entry (a wrapper next to the object
+            // or an interior pointer shows up as a small distance), atomic min
+            for (int i = 0; i < KO_MAX; ++i)
+            {
+                if (!g_ko[i].med || now >= g_ko[i].until) continue;
+                LONG64 d = (LONG64)((intptr_t)self - (intptr_t)g_ko[i].med);
+                if (d < 0) d = -d;
+                LONG64 cur = g_ko[i].nearest;
+                while (d < cur)
+                {
+                    LONG64 prev = InterlockedCompareExchange64(&g_ko[i].nearest, d, cur);
+                    if (prev == cur) break;
+                    cur = prev;
+                }
+            }
+        }
         ReleaseSRWLockShared(&g_koLock);
-        if (held) { InterlockedIncrement(&g_koAsks); return false; }
+        if (held) { InterlockedIncrement64(&g_koAsks); return false; }
+        InterlockedIncrement64(&g_koMiss);
     }
     return g_canGetUpOrig ? g_canGetUpOrig(self) : true;
 }
@@ -1029,7 +1049,11 @@ static int L_ko_hold(lua_State* L)
         AcquireSRWLockExclusive(&g_koLock);
         for (int i = 0; i < KO_MAX && slot < 0; ++i) if (g_ko[i].med == med) slot = i;
         for (int i = 0; i < KO_MAX && slot < 0; ++i) if (!g_ko[i].med || now >= g_ko[i].until) slot = i;
-        if (slot >= 0) { g_ko[slot].med = med; g_ko[slot].until = until; }
+        if (slot >= 0)
+        {
+            if (g_ko[slot].med != med) { g_ko[slot].asks = 0; g_ko[slot].nearest = MAXLONG64; }   // a refresh of the same hold keeps its counts
+            g_ko[slot].med = med; g_ko[slot].until = until;
+        }
         LONG n = 0;
         for (int i = 0; i < KO_MAX; ++i) if (g_ko[i].med && now < g_ko[i].until) ++n;
         InterlockedExchange(&g_koN, n);
@@ -1041,7 +1065,8 @@ static int L_ko_hold(lua_State* L)
     catch (...) { a->pushBoolean(L, 0); return 1; }
 }
 
-// ko_release(medical) -> true if it was held; ko_release() -> every hold dropped
+// ko_release(medical) -> true if it was held, asks (hook answers for this hold), near (smallest |self - med| the hook saw, -1 none);
+// ko_release() -> every hold dropped
 static int L_ko_release(lua_State* L)
 {
     KenshiLua_ApiV1* a = Api();
@@ -1050,23 +1075,33 @@ static int L_ko_release(lua_State* L)
     {
         const void* med = a->getTop(L) >= 1 ? ArgMedical(a, L, 1) : NULL;
         bool all = a->getTop(L) < 1, hit = false;
+        LONG64 asks = 0, nearest = MAXLONG64;
         ULONGLONG now = GetTickCount64();
         AcquireSRWLockExclusive(&g_koLock);
         LONG n = 0;
         for (int i = 0; i < KO_MAX; ++i)
         {
-            if (g_ko[i].med && (all || g_ko[i].med == med)) { hit = hit || now < g_ko[i].until; g_ko[i].med = NULL; g_ko[i].until = 0; }
+            if (g_ko[i].med && (all || g_ko[i].med == med))
+            {
+                hit = hit || now < g_ko[i].until;
+                asks += g_ko[i].asks;
+                if (g_ko[i].nearest < nearest) nearest = g_ko[i].nearest;
+                g_ko[i].med = NULL; g_ko[i].until = 0; g_ko[i].asks = 0; g_ko[i].nearest = MAXLONG64;
+            }
             if (g_ko[i].med && now < g_ko[i].until) ++n;
         }
         InterlockedExchange(&g_koN, n);
         ReleaseSRWLockExclusive(&g_koLock);
         a->pushBoolean(L, hit ? 1 : 0);
-        return 1;
+        if (all) return 1;
+        a->pushNumber(L, (double)asks);
+        a->pushNumber(L, nearest == MAXLONG64 ? -1.0 : (double)nearest);
+        return 3;
     }
     catch (...) { a->pushBoolean(L, 0); return 1; }
 }
 
-// ko_stats() -> {hook, calls, asks, held}
+// ko_stats() -> {hook, calls, asks, miss, near, held}
 static int L_ko_stats(lua_State* L)
 {
     KenshiLua_ApiV1* a = Api();
@@ -1077,6 +1112,14 @@ static int L_ko_stats(lua_State* L)
         SetNum(a, L, "hook", (double)g_koHooked);
         SetNum(a, L, "calls", (double)g_koCalls);
         SetNum(a, L, "asks", (double)g_koAsks);
+        SetNum(a, L, "miss", (double)g_koMiss);
+        LONG64 nearest = MAXLONG64;
+        ULONGLONG now = GetTickCount64();
+        AcquireSRWLockShared(&g_koLock);
+        for (int i = 0; i < KO_MAX; ++i)
+            if (g_ko[i].med && now < g_ko[i].until && g_ko[i].nearest < nearest) nearest = g_ko[i].nearest;
+        ReleaseSRWLockShared(&g_koLock);
+        SetNum(a, L, "near", nearest == MAXLONG64 ? -1.0 : (double)nearest);   // smallest |self - med| over live holds, -1 none seen
         SetNum(a, L, "held", (double)g_koN);
     }
     catch (...) { a->pushNil(L); }

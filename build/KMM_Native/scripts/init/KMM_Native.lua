@@ -157,8 +157,9 @@ end
 
 -- v2.7: KO hold through the plugin (MedicalSystem::canGetUpWakeUp is asked on a worker thread, where Lua is not let in).
 --   KMM_Native.ko_hold(medical, seconds) -> true | false, reason   (medical = ch:getMedical(); held until the deadline or release)
---   KMM_Native.ko_release(medical)       -> true if it was held;  KMM_Native.ko_release() drops every hold
---   KMM_Native.ko_stats()                -> {hook, calls, asks, held} or nil (older DLL)
+--   KMM_Native.ko_release(medical)       -> true if it was held, asks, near (v2.7.1: hook answers for this hold, smallest |self-med| seen);
+--                                          KMM_Native.ko_release() drops every hold
+--   KMM_Native.ko_stats()                -> {hook, calls, asks, miss, near, held} or nil (older DLL: miss/near absent)
 function M.ko_hold(med, seconds)
   if med == nil or type(seconds) ~= "number" then return false, "bad args" end
   local r, why = call2("ko_hold", med, seconds)
@@ -173,7 +174,13 @@ function M.ko_release(med)
     if not ok then state.dead = true; return false end
     return r == true
   end
-  return call2("ko_release", med) == true
+  -- v2.7.1: the plugin also returns asks (hook answers for this hold) and near (smallest |self - med| the hook saw, -1 none); older DLL: nil
+  if state.dead then return false end
+  local mod = try_load()
+  if not (mod and type(mod.ko_release) == "function") then return false end
+  local ok, r, asks, near = pcall(mod.ko_release, med)
+  if not ok then state.dead = true; return false end
+  return r == true, type(asks) == "number" and asks or nil, type(near) == "number" and near or nil
 end
 function M.ko_stats()
   local r = call2("ko_stats")

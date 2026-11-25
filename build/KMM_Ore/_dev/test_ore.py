@@ -546,6 +546,21 @@ def t_target_production(lua, tmp):
     """)
 
 
+@case("T-008: чужой тип задачи проверяется по персонажам, а не три раза на сессию; CHAIN: workers и at_node")
+def t_foreign_budget(lua, tmp):
+    lua.load_module()
+    lua.run("""
+      local _, hfar = mknode("14521-rebirth.mod", 9000, 9000, 1.0)
+      local _, hnear = mknode("42248-gamedata.base", 0, 0, 1.0)
+      PCS = { mkchar("a", 0, 0, hfar, 113), mkchar("b", 0, 0, hfar, 113), mkchar("c", 0, 0, hfar, 113),
+              mkchar("d", 0, 0, hfar, 113), mkchar("e", 0, 0, hnear, 113), mkchar("w", 0, 0, hnear, 87) }
+      TICK(100, 1, 0.05)
+      local ol = read_tmp("ore.log") or ""
+      assert(ol:find("SKIP task=113 at ore node 42248%-gamedata%.base"), "5th char of a foreign type still inspected: " .. ol)
+      assert(ol:find("CHAIN [^\\n]*workers=1 at_node=1"), "chain line has workers/at_node: " .. ol)
+    """)
+
+
 def main():
     if not os.path.exists(_lh.DLL):
         print("SKIP: lua51.dll KenshiLua не найден")

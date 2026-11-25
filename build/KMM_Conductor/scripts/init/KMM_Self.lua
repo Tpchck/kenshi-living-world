@@ -534,21 +534,39 @@ local function ko_now()
   return os.clock()
 end
 local function ko_nat() local n = rawget(_G, "KMM_Native"); if type(n) == "table" and type(n.ko_hold) == "function" then return n end end
-local function ko_nasks() local n = ko_nat(); local st = n and n.ko_stats(); return st and st.asks or nil, st end
+local function ko_nasks()
+  local n = ko_nat(); if not n then return nil end
+  local ok, st = pcall(n.ko_stats)
+  st = ok and type(st) == "table" and st or nil
+  return st and st.asks or nil, st
+end
 local function ko_release(k, e, why, gnow)
   KO.hold[k] = nil; KO.n = KO.n - 1
   KO.seen[k] = { t = os.clock(), n = 0, done = true }
   stats.ko_release = stats.ko_release + 1
-  local na = nil
+  local na, nc, nm, nn = nil, nil, nil, nil
   if e.native then
     local n = ko_nat()
-    if n then pcall(n.ko_release, e.med) end
-    local a1 = ko_nasks()
-    na = (a1 and e.na0) and (a1 - e.na0) or nil
+    local okr, ra, rn = false, nil, nil
+    if n then local _h; okr, _h, ra, rn = pcall(n.ko_release, e.med) end
+    local a1, st1 = ko_nasks()
+    -- T-008: asks of this hold come from the plugin entry itself (v2.7.1); an older DLL gives only the global counter, taken as a difference
+    if okr and type(ra) == "number" then na = ra elseif a1 and e.na0 then na = a1 - e.na0 end
+    if okr and type(rn) == "number" and rn >= 0 then nn = rn end
+    local s0 = e.st0
+    -- calls/miss of the hook during the hold separate "engine never asked" from "asked about another pointer"; "-" when the DLL lacks the field
+    if st1 and s0 and st1.calls and s0.calls then nc = st1.calls - s0.calls end
+    if st1 and s0 and st1.miss and s0.miss then nm = st1.miss - s0.miss end
   end
-  ko_log(string.format("KO release: %s why=%s held=%.0fs asks=%d native=%s via=%s (override calls=%d miss_me=%d miss_key=%d)", tostring(e.nm), why,
-    (gnow and gnow >= e.g0) and (gnow - e.g0) or -1, e.asks + (na or 0), na and tostring(na) or "-", e.via or "lua",
-    KO.calls or 0, KO.miss_me or 0, KO.miss_key or 0))
+  -- the label names the path that really answered: asks=0 means the plugin held nothing, no number means it is unknown
+  local via = "lua"
+  if e.native then
+    via = (na == nil) and "native?" or (na == 0 and "native-idle" or "native")
+    if e.timer then via = via .. "+timer" end
+  elseif e.timer then via = "timer" end
+  ko_log(string.format("KO release: %s why=%s held=%.0fs asks=%d native=%s via=%s hook_calls=%s hook_miss=%s near=%s (override calls=%d miss_me=%d miss_key=%d)", tostring(e.nm), why,
+    (gnow and gnow >= e.g0) and (gnow - e.g0) or -1, e.asks + (na or 0), na and tostring(na) or "-", via,
+    nc and tostring(nc) or "-", nm and tostring(nm) or "-", nn and tostring(nn) or "-", KO.calls or 0, KO.miss_me or 0, KO.miss_key or 0))
 end
 local function ko_reset(why, gnow)
   for k, e in pairs(KO.hold) do ko_release(k, e, why, gnow) end
@@ -720,17 +738,33 @@ local function ko_step(kc, px, pz, now)
             local nat = okm and med and ko_nat()
             if nat and ko_p("ko_native", true) ~= false then
               local okh2, held = pcall(nat.ko_hold, med, lim)
-              if okh2 and held then e.native, e.med, e.via = true, med, "native"; e.na0 = ko_nasks() end
+              if okh2 and held then
+                e.native, e.med, e.via = true, med, "native"
+                local a0, st0 = ko_nasks(); e.na0, e.st0 = a0, st0
+              end
             end
-            if not e.native and okm and med and ko_p("ko_force_timer", true) ~= false then
-              if pcall(function() med:knockoutForceTimer(lim) end) then e.via = "timer" end
+            -- T-008: the pointer given to the plugin is not proven to be the one the engine asks about, so the core's own lever is pulled as well,
+            -- but only when the core timer is shorter than the window (knockoutTimer unit: [?] docs/engine/lua-and-native.md); before->after is logged
+            local tb, ta = nil, nil
+            if okm and med and ko_p("ko_force_timer", true) ~= false then
+              local okt, cur = pcall(function() return med.knockoutTimer end)
+              tb = okt and type(cur) == "number" and cur or nil
+              if tb == nil or tb < lim then
+                if pcall(function() med:knockoutForceTimer(lim) end) then
+                  local oka, aft = pcall(function() return med.knockoutTimer end)
+                  ta = oka and type(aft) == "number" and aft or nil
+                  if ta ~= nil and ta >= lim then e.timer = true end
+                end
+              else ta = tb end
             end
+            e.via = e.native and (e.timer and "native+timer" or "native") or (e.timer and "timer" or "lua")
+            local tl = (tb ~= nil or ta ~= nil) and string.format(" timer=%s->%s", tb and string.format("%.1f", tb) or "?", ta and string.format("%.1f", ta) or "?") or ""
             KO.hold[k] = e
             KO.n = KO.n + 1; KO.once[k] = now
             if KO.g_last == nil or KO.n == 1 then KO.g_last = gnow end   -- шаг скана меряется от взятия, а не от прошлого окна
             stats.ko_hold = stats.ko_hold + 1
-            ko_log(string.format("KO hold: %s (%s) by %s why=%s limit=%ds via=%s key=%s", tostring(nm or k), tostring(r.fid), tostring(wn or "?"), why, lim,
-                                 e.via or "lua", tostring(k):sub(-24)))
+            ko_log(string.format("KO hold: %s (%s) by %s why=%s limit=%ds via=%s%s key=%s", tostring(nm or k), tostring(r.fid), tostring(wn or "?"), why, lim,
+                                 e.via, tl, tostring(k):sub(-24)))
           else
             KO.seen[k] = { t = now, n = (sn and not sn.done and sn.n or 0) + 1 }
           end
