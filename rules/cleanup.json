@@ -12,9 +12,10 @@
   },
   {
    "camp": "1724-TEXT TEXTURE.mod",
-   "host": "1033-TEXT TEXTURE.mod",
+   "host": "18919-Newwworld.mod",
    "who": "Black Shield - Brand Warrior",
-   "why": "Astartes outpost (Astartes survivors, отношение к игроку +20): Black Shield — космодесант-отступник того же мира, убежище для своих."
+   "why": "Loyalist hunter of chaos: the Astartes outpost (1033) is removed by the chapters stream (KMM_Relics), so he is no resident there; he walks his region as a native nomad like the orders' own patrols (T-011 D11). The host entry is only the fallback if roam is impossible.",
+   "mode": "roam"
   },
   {
    "camp": "1535811-Bounties Galore.mod",
@@ -31,16 +32,16 @@
   },
   {
    "camp": "947-TEXT TEXTURE.mod",
-   "host": "1033-TEXT TEXTURE.mod",
+   "host": "18919-Newwworld.mod",
    "who": "Grey Knight - Shield Terminator",
-   "why": "Astartes outpost: Серый Рыцарь — охотник на хаос, как и Astartes survivors (ambition hunt_chaos)."
+   "why": "Loyalist hunter of chaos: the Astartes outpost (1033) is removed by the chapters stream (KMM_Relics), so he is no resident there; he walks his region as a native nomad like the orders' own patrols (T-011 D11). The host entry is only the fallback if roam is impossible.",
+   "mode": "roam"
   },
   {
    "camp": "3198-TEXT TEXTURE.mod",
-   "host": "18919-Newwworld.mod",
+   "host": "794-TEXT TEXTURE.mod",
    "who": "Midnight Lord - Karl",
-   "why": "Разыскиваемый (награда Bounties Galore/мода): не сидит в логове и не в баре хоста, а родным кочевником ходит по своему региону от города к городу и бывает в барах (BIOME_GROUP.homeless spawns + AI «Wandering from town to town»/«hang out in a bar», как Poacher Kingpin в Heng). Убит — исчезает навсегда (уник); замену даёт KMM_Outlaws. Хост в записи — запасной. (решение 2026-11-14 по идее владельца о живых разыскиваемых)",
-   "mode": "roam"
+   "why": "Chaos Astartes: lives in the closed chaos base The Collector's Nest (Lost Chaos Space Marines), not in a vanilla town bar and not roaming among the vanilla bars (T-011 D11); refaction gives him the host faction."
   },
   {
    "camp": "1535808-Bounties Galore.mod",
@@ -114,6 +115,14 @@
    "mode": "shop",
    "who": "Errol — мастерская Errol's Workshop",
    "why": "World's End (Tech Hunters, 27 тыс.): технический город, машинисты уже живут; Errol торгует экспериментальным оружием из бара."
+  }
+ ],
+ "drops": [
+  {
+   "town": "52210-Newwworld.mod",
+   "cat": "bar squads",
+   "squad": "5009726-Rusty Raiders FACTION.mod",
+   "why": "Black Desert City bar: the squad 'debug tool, disabled in this version' of Rusty Raiders FACTION is a developer test squad, not a world character (T-011 D12)."
   }
  ],
  "review": [

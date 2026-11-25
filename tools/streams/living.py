@@ -238,7 +238,7 @@ def _aftermath(L, R):
             if src not in M:
                 L.rep("aftermath", "template_missing")
                 continue
-            q = _clone_squad(L, f"after:{kind}:{v}", src, f"KMM after {name}: {kind}", wes)
+            q = _clone_squad(L, f"after:{kind}:{v}", src, f"Remnants of {name} ({kind})", wes)
             for b, w in sorted(biomes.items()):
                 s.add_refs(b, "homeless spawns", [Ref(q.sid, max(1, int(round(w * float(R["weight"])))), 0, 0)])
                 L.rep("aftermath", "biome_spawns")
@@ -444,7 +444,7 @@ def _bars(L, R):
             if not chance and not L.reg.has("liv:" + key):
                 continue
             # the record keeps its sid and name for the save; an unused variant stays with no member and no bar
-            q = s.new("SQUAD_TEMPLATE", f"KMM survivors of {name}" + ("" if kind == "recruits" else f" ({kind})"),
+            q = s.new("SQUAD_TEMPLATE", f"Survivors of {name}" + ("" if kind == "recruits" else f" ({kind})"),
                       template=S["ai_from"], sid=L.sid(key))
             q.refs = {"world state": [Ref(wes, 1, 0, 0)], "faction": [Ref(drifters, 0, 0, 0)],
                       "AI packages": ([Ref(RM["ai"], 0, 0, 0)] if remote else [Ref(r.target, r.v0, r.v1, r.v2) for r in ai]),
@@ -727,7 +727,7 @@ def _bridge(L, R):
             for q in own:
                 s.add_refs(q, "world state", [Ref(w.sid, 0, 0, 0)])
                 L.rep("bridge", "weak_gated_squads")
-            mq = _clone_squad(L, f"weak:{f}", W["marauders"], f"KMM marauders in {name}'s land", w.sid)
+            mq = _clone_squad(L, f"weak:{f}", W["marauders"], f"Marauders in {name}'s land", w.sid)
             for b, wt in sorted(biomes.items()):
                 s.add_refs(b, "homeless spawns", [Ref(mq.sid, max(1, int(round(wt * float(W["weight"])))), 0, 0)])
             weak[f] = {"ws": w.sid, "name": name}

@@ -329,9 +329,9 @@ function D.flush(C, S, c)
         local tsid, tname = D.town_near(CFG, px, pz, c.town_r)
         local function nm(fid, en)
           if fid == pf then return "the Nameless" end
-          local okn, n = pcall(C.name, fid)
+          local okn, n = pcall(C.name_known or C.name, fid)   -- no raw sid in a text
           if okn and n and n ~= fid then return n end
-          return en or tostring(fid)
+          return (en and en ~= "") and en or "a band"
         end
         local an, bn = nm(r.a, r.an), nm(r.b, r.bn)
         local text = string.format(D.TEXT[r.top] or "%s and %s clashed", an, bn)

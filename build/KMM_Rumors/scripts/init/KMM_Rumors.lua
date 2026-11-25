@@ -533,6 +533,7 @@ end
 -- имя места/фракции/лидера: чистое имя или fallback (описание места, «someone»...)
 local function cleanName(s, fallback)
   if type(s) ~= "string" or s == "" or s == "?" then return fallback, true end
+  if s:find("%.mod$") or s:find("%.base$") or s:find("^%d+%-[%w_]+%.") then return fallback, true end   -- a raw faction/record sid is not a name (T-011 A1)
   local m, dirty = markDirty(s)
   if dirty then return fallback, true end
   m = stripService(m)

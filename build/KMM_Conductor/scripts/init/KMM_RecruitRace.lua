@@ -150,7 +150,15 @@ end
 function M.rnd(r) return r[1] + math.random() * (r[2] - r[1]) end
 function M.dist(ax, az, bx, bz) return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2) end
 function M.emit(c, ev) local ok, e = pcall(c.emit, ev); if not ok then M.log("emit: " .. tostring(e)) end end
-function M.fname(c, fid) local ok, n = pcall(c.name, fid); return (ok and type(n) == "string" and n ~= "") and n or tostring(fid) end
+function M.fname(c, fid) local ok, n = pcall(c.name, fid); return (ok and type(n) == "string" and n ~= "") and n or "a band" end
+function M.verb(c, fid, s, p)   -- verb agreement with the faction name; a stub without the helper keeps the plural
+  if c.verb then local ok, v = pcall(c.verb, fid, s, p); if ok and v then return v end end
+  return p
+end
+function M.fthe(c, fid)
+  local ok, n = pcall(c.the or function(f) return "the " .. c.name(f) end, fid)
+  return (ok and type(n) == "string" and n ~= "") and n or "a band"
+end
 function M.say(ch, line) local ok = pcall(function() ch:say(line) end); return ok end
 -- ключ хендла: hand:toString() (✓игра, ledger ore/stock). tostring(hand) даёт адрес userdata, новый на каждый вызов (ревью batch6 M6),
 --   поэтому ключ записи снимка rec.h (Gov, tostring) здесь не используется: ключ считается заново из rec.ch
@@ -633,7 +641,7 @@ function M.merc_try(c, R, snap, hours, px, pz, pc)
   M.log(string.format("merc hired %s (%s) <- guild squad %s via %s, contract %.0f h near %s", tostring(ln), riv.fid, merc.pkey, via, th, tn))
   M.say(leader, M.SAY_MERC)
   M.emit(c, { type = "recruit_merc_hired", a = riv.fid, b = Q.merc_fid, leader_name = ln, town_name = tn,
-              text = string.format("%s of the %s hired Mercenary Guild blades near %s. Strike when the contract runs out.", tostring(ln), M.fname(c, riv.fid), tn) })
+              text = string.format("%s of %s hired Mercenary Guild blades near %s. Strike when the contract runs out.", tostring(ln), M.fthe(c, riv.fid), tn) })
 end
 function M.merc_watch(c, R, snap, hours)
   local a = R.merc.act
@@ -645,7 +653,7 @@ function M.merc_watch(c, R, snap, hours)
       R.merc.act = nil
       M.log(string.format("merc contract ended %s: guild squad %s left (window open)", tostring(a.ln), a.mk))
       M.emit(c, { type = "recruit_merc_left", a = a.rf, b = M.Q.merc_fid, leader_name = a.ln, town_name = a.town,
-                  text = string.format("The hired blades left %s of the %s. The contract ran out.", tostring(a.ln), M.fname(c, a.rf)) })
+                  text = string.format("The hired blades left %s of %s. The contract ran out.", tostring(a.ln), M.fthe(c, a.rf)) })
     end
     return
   end
@@ -711,7 +719,7 @@ function M.slave_try(c, R, snap, hours, px, pz, pc)
   M.stats.slave_rumor = (M.stats.slave_rumor or 0) + 1
   M.log(string.format("slave rumor %s (skill %d): %s of %s eyes the cages of %s", sn, math.floor(bs + 0.5), tostring(ln), tostring(M.fname(c, buyer.fid)), tn))
   M.emit(c, { type = "recruit_slave_eyed", a = buyer.fid, b = bown.fid, leader_name = sn, town_name = tn,
-              text = string.format("The %s have their eye on %s, the strongest in the cages of %s. They will come back with coin.", M.fname(c, buyer.fid), sn, tn) })
+              text = string.format("%s %s their eye on %s, the strongest in the cages of %s. They will come back with coin.", M.fthe(c, buyer.fid), M.verb(c, buyer.fid, "has", "have"), sn, tn) })
 end
 
 function M.tick()
@@ -744,7 +752,7 @@ function M.tick()
     if M.rt.cancel == race.h or M.player_has(race.h) then
       M.stats.kept = M.stats.kept + 1
       M.emit(c, { type = "recruit_kept", a = race.fid, who = race.name, town_name = race.town,
-                  text = string.format("Someone outbid the %s for %s at the bar in %s.", M.fname(c, race.fid), race.name, race.town) })
+                  text = string.format("Someone outbid %s for %s at the bar in %s.", M.fthe(c, race.fid), race.name, race.town) })
       M.rt.cancel = nil
       return M.finish(R, hours, M.P.cd_kept_h, "recruit cancel by player " .. race.name)
     end

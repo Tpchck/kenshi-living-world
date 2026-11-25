@@ -19,6 +19,12 @@ import zlib
 
 from kmod import Ref
 
+
+def _pub(name):
+    """Faction name as the squad label the player reads: no leading 'The' ('the The ...' in a sentence), no editor marks."""
+    n = " ".join(str(name).replace("_", " ").replace('"', "").split())
+    return n[4:] if n[:4].lower() == "the " and len(n) > 4 else n
+
 ROOT = KMM_ROOT
 TIERS = ["T0", "T1", "T2", "T3"]
 
@@ -47,7 +53,7 @@ def veteran_gates(ctx, s, rules, vet_bars, town_info):
                            "player involvement": False})
         ws.refs["NPC is"] = [Ref(npc, 1, 0, 0)]
         ws.refs["NPC is NOT"] = [Ref(npc, 1, 0, 0)]
-        q = s.new("SQUAD_TEMPLATE", f"KMM {fname} Veterans of {t.name}", template=vq_sid)
+        q = s.new("SQUAD_TEMPLATE", f"{_pub(fname)} veterans of {t.name}", template=vq_sid)
         q.refs["world state"] = [Ref(ws.sid, 1, 0, 0)]
         s.add_refs(t.sid, "bar squads", [Ref(q.sid, 1, vcfg["bar_chance"], 0)])
         if t.sid not in town_info:   # review S7: no conductor town -> no battle event fills its pool -> KMM_Veterans gets no gate
@@ -138,7 +144,7 @@ def build(ctx, s, rules):
                 continue
             ch = s.new("CHARACTER", soldier.name, template=soldier.sid)   # имя видно игроку: без служебных меток (тир — в sid/отчёте)
             ch.refs["clothing"] = clothing
-            q = s.new("SQUAD_TEMPLATE", f"KMM {fd['name']} {t} band", template=main_sq.sid)
+            q = s.new("SQUAD_TEMPLATE", f"{_pub(fd['name'])} band", template=main_sq.sid)
             for k in ("leader", "squad", "squad2", "squad3", "vendors", "special", "world state"):   # world state: условие ванильного отряда-образца к следу дирижёра не относится
                 q.refs.pop(k, None)
             q.refs["leader"] = [Ref(ch.sid, 1, 0, 0)]
@@ -166,7 +172,7 @@ def build(ctx, s, rules):
         rch.refs.pop("crossbows", None)
         if cl:
             rch.refs["clothing"] = cl
-        rq = s.new("SQUAD_TEMPLATE", f"KMM {fd['name']} refugees", template=drifter.sid)
+        rq = s.new("SQUAD_TEMPLATE", f"{_pub(fd['name'])} refugees", template=drifter.sid)
         rq.refs = {k: v for k, v in rq.refs.items() if k in ("AI packages",)}
         rq.refs["faction"] = [Ref(fid)]
         rq.refs["leader"] = [Ref(rch.sid, 1, 0, 0)]
@@ -195,7 +201,7 @@ def build(ctx, s, rules):
                     sh.append(Ref(vcfg["limbs"][k], val, 100, 0))
                 c.refs["starting health"] = sh
                 vch.append(c)
-            vq = s.new("SQUAD_TEMPLATE", f"KMM {fd['name']} Veterans", template=main_sq.sid)
+            vq = s.new("SQUAD_TEMPLATE", f"{_pub(fd['name'])} veterans", template=main_sq.sid)
             for k in ("leader", "squad", "squad2", "squad3", "vendors", "special", "world state"):
                 vq.refs.pop(k, None)
             vq.refs["leader"] = [Ref(vch[0].sid, 1, 0, 0)]
@@ -212,7 +218,7 @@ def build(ctx, s, rules):
         if tr:   # живой торговый отряд фракции (существующий шаблон, не клон) — торговый путь на дороге (KMM_Traces: trade_for)
             out["live_caravans"][fid] = tr[0].sid
         if tr and len(out["caravans"]) < rules["max_caravans"]:
-            dq = s.new("SQUAD_TEMPLATE", f"KMM {fd['name']} ruined caravan", template=tr[0].sid, values={"is trader": False})
+            dq = s.new("SQUAD_TEMPLATE", f"Ruined caravan of {_pub(fd['name'])}", template=tr[0].sid, values={"is trader": False})
             dq.refs.pop("vendors", None)
             dq.refs.pop("world state", None)
             out["caravans"][fid] = dq.sid

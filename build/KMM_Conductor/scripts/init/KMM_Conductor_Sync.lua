@@ -155,8 +155,8 @@ end
 function CA.blog(msg) CA.log("base " .. tostring(msg)) end
 function CA.today() return KC.game_day() or KC.DAY end
 function CA.base_text(fid, why)
-  if why == "ore" then return string.format("%s are marching on the Nameless diggings: they want the iron.", KC.name(fid)) end
-  return string.format("%s are marching on the Nameless settlement (%s).", KC.name(fid),
+  if why == "ore" then return string.format("%s %s marching on the Nameless diggings: they want the iron.", KC.name(fid), KC.verb(fid, "is", "are")) end
+  return string.format("%s %s marching on the Nameless settlement (%s).", KC.name(fid), KC.verb(fid, "is", "are"),
     why == "need" and "they are desperate" or why == "revenge" and "for revenge" or "for its riches")
 end
 function CA.base_bind(R, list)   -- новая кампания фракции против игрока (не из pre); true = привязана, событие base_campaign

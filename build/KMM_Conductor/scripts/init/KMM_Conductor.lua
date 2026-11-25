@@ -267,6 +267,12 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   end,
   fpos = function(fid) return KC.FPOS(fid) end,
   name = function(fid) return KC.name(fid) end,
+  name_known = function(fid) return KC.name_known(fid) end,   -- nil when the faction has no real name (T-011)
+  the = function(fid) return KC.the(fid) end,
+  verb = function(fid, sing, plur) return KC.verb(fid, sing, plur) end,
+  their = function(fid) return KC.their(fid) end,
+  plural = function(n) return KC.plural(n) end,
+  cfg_name = function(fid) return KC.cfg_name(fid) end,   -- model name for identity matches
   rel = function(a, b) return KC.S and KC.rel(a, b) or 0 end,
   disabled = function() return KC.DISABLED end,
   read_json = function(fname, fallback) return KC.load_json(fname, fallback) end,

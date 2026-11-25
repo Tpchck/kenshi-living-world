@@ -511,7 +511,7 @@ end
 -- (getCharacterUpdateList():has — без разыменования); проверить нечем -> вестники выключены, подписи остаются.
 PACE.HER = {}
 function PACE.clean(n) if type(n) == "string" and n ~= "" and not n:find("[\128-\255%(%)%d]") then return n end end
-function PACE.fname(fid) local ok, n = pcall(C.name, fid); return (ok and PACE.clean(n)) or nil end
+function PACE.fname(fid) local ok, n = pcall(C.name_known or C.name, fid); return (ok and PACE.clean(n)) or nil end
 function PACE.tname(sid, fallback)
   local I = sid and CFG.town_info and CFG.town_info[sid]
   return (I and PACE.clean(I.name)) or PACE.clean(fallback)
@@ -2269,8 +2269,10 @@ local function loot_finish(key, e)
     if n > 0 then pcall(C.loot_add, e.fid, c, n * (upi[c] or 1), e.victim) end
   end
   gstat.carried = gstat.carried + 1
-  C.emit({ type = "loot_carried", a = e.fid, b = e.victim, n = total,
-           text = string.format("A band of %s hauls plunder from a fight and heads for a market.", C.name(e.fid)) })
+  local lname = (C.name_known or C.name)(e.fid)   -- an event without a faction name is not told (T-011 A1)
+  if lname then C.emit({ type = "loot_carried", a = e.fid, b = e.victim, n = total,
+           text = string.format("A band of %s hauls plunder from a fight and heads for a market.", lname) })
+  else gstat.carried_untold = (gstat.carried_untold or 0) + 1 end
   -- TRADE: куда понесут добычу - ближайший НЕвраждебный город с лавкой (только лог/диагностика: приказов отряду API не даёт)
   local dest = "?"
   pcall(function()

@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
 import ctx as _ctx  # noqa: E402
+from plural import is_plural  # noqa: E402
 import kmod  # noqa: E402
 
 import conductor_data  # noqa: E402  (tools/build)
@@ -603,6 +604,8 @@ def main():
     for m_ in markets:
         m_["name"] = shown(m_.get("name"))
     throes = any("Throes" in b.get("file", "") or b.get("id") == "1762149693" for b in lo.get("extra", []))
+    for fd_ in facs.values():   # number of the name for texts (tools/plural.py; Lua KC.plural)
+        fd_["plural"] = is_plural(fd_["name"])
     out = {"_doc": "CONDUCTOR v1 (tools/conductor/gen_conductor.py). params — правится руками; factions/towns — генерируются.",
            "version": 1, "params": params, "player_faction": player, "factions": facs, "towns": pairs, "town_info": town_info,
            "shards": shards, "warlords": warlords, "roles": roles, "sites": sites, "throes": throes, "vassals": vassals_out,
