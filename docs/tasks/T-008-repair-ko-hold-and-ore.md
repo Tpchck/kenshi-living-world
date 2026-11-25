@@ -28,7 +28,7 @@ install: after architect review with the reviewer agent (runtime and native)
 - verify_all green; reviewer pass.
 - New game: debug.log `KO hold ... via=... timer=<before>-><after>` and `KO release ... native=N via=... hook_calls=C hook_miss=M near=D`
   (reading in docs/modules/runtime/native.md: native=N with N > 0 for holds that lasted; N = 0 with miss > 0 and a small near = pointer mismatch; calls flat = not asked); ore.log `nodes in state=N`,
-  N > 0, `machines_seen > 0`.
+  N > 0, `LINK ... who=npc|slave via=operators|occupant|task:*` and a `CHAIN ... mines=M linked=L ...` with `api=operators:ok` or `via=task:*`.
 
 ## Progress
 - KO (commit e477ff9): the cause is not provable offline. `via=native` was set when ko_hold returned true, and the hook calls were never read, so
@@ -55,3 +55,12 @@ install: after architect review with the reviewer agent (runtime and native)
   Signs for the next session: `LINK worker=... who=player|npc|slave via=...`, `API operators ok` / `API occupant ok` / `API output ok`,
   `CHAIN ... nodes=N machines_seen=M ... api=...`. Engine reads without an in-game trace (currentOperators, getOccupant, production quantity) run
   under pcall, pause only their own source on error, and report `api=` states in CHAIN and the probe line `ore_module`.
+- Ore step 2, second review (25.11, six should-fix points, commit "T-008 step 2 review fixes"): CHAIN `machines_seen` became `mines=` plus
+  `linked=` (mines with a named, not output, worker) and the acceptance above needs an NPC LINK, so a scan alone no longer passes it; NPC labour
+  next to a mine that resolves to no mine says once per task type what `subject`/`currentSubTarget` name, and `getUseableStuff` reports
+  `API useable ok|nil`; the conductor decides how much a town crew takes (per ore_step at most the vein's yield cap, beyond the owner's need back
+  into the vein, `mine_exhausted` from one helper for both draws), the crew says where; NPC hours no longer lower the node R (the town vein is
+  their one depletion); the scan is four sub-spheres of at most 400 buildings, one per scan poll; KMM_Town marks labour at an ore template as a
+  miner at once (`ore_kind`), `is_miner` window 0.5 h. Also: probed NPCs register a natural node they work, `ore.npc_radius` in
+  conductor_params, near-mine grid, the round-robin no longer skips the entry moved by a drop, own pcall for the auto drill reads, the module
+  table declared before the order hook, `[ore left]` only on the player's or unowned nodes.
