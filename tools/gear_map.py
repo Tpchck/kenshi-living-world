@@ -318,6 +318,7 @@ def build_map(ctx):
            "cap_violations": {"count": len(viol), "first": viol[:40]}}
     prep, _ = profile_check(res)
     res["profile_check"] = prep
+    res["freq_check"] = freq_compare(res)[0]
     return res
 
 
@@ -415,6 +416,77 @@ def profile_check(gm, prof_rules=None):
     return rep, errs
 
 
+def _load_freq(path=None):
+    """(save name, {faction: {"arms": {tier: n}}}) of the newest save in data/gear_freq.json (tools/gear_freq.py), or None."""
+    p = path or os.path.join(ROOT, "data", "gear_freq.json")
+    try:
+        d = json.load(open(p, encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    saves = d.get("saves") or {}
+    name = None
+    try:
+        import gear_freq
+        sv = gear_freq.latest_save()
+        name = os.path.basename(sv) if sv else None
+    except Exception:
+        name = None
+    if name not in saves:
+        name = next(reversed(saves), None) if saves else None
+    rep_ = saves.get(name) if name else d.get("overall")
+    return (name or "overall", (rep_ or {}).get("factions") or {}) if rep_ else None
+
+
+def freq_compare(gm, freq=None, prof_rules=None):
+    """T-009 step 5: each profiled faction's band shares in the newest save (data/gear_freq.json) against the profile corridor and
+    against the gear map of the build. A difference gets its cause: the gear map itself outside the corridor (data, build error in
+    profile_check) or the map inside while the save is outside (engine spawn: rolls, an older build in the save).
+    -> (rows, errors); errors only when profiles.freq.strict is set (a save of an older build must not stop a build)."""
+    P = profile_rules() if prof_rules is None else (prof_rules or {})
+    cfg = P.get("freq") or {}
+    if not P.get("enabled") or not cfg.get("enabled") or not gm.get("cells"):
+        return [], []
+    got = _load_freq() if freq is None else freq
+    if not got:
+        return [], []
+    name, facs = got
+    bands = P.get("bands") or {"low": ["T0", "T1"], "mid": ["T2", "T3"], "high": ["T4", "T5"], "relic": ["RELIC"]}
+    t2b = {t: b for b, ts in bands.items() for t in ts}
+    cor = float(P.get("corridor", 0.05))
+    min_refs = int(cfg.get("min_refs", 60))
+    mp = collections.defaultdict(collections.Counter)
+    for c in gm["cells"]:
+        for t, n in (c.get("refs") or {}).items():
+            if t2b.get(t):
+                mp[c["faction"]][t2b[t]] += n
+    rows, errs = [], []
+    for cid, prof in sorted((P.get("cultures") or {}).items()):
+        target = prof.get("shares") or {}
+        cor = float(prof.get("corridor", P.get("corridor", 0.05)))
+        for fac in prof.get("factions") or []:
+            fd = (facs.get(fac) or {}).get("arms") or {}
+            sv = collections.Counter()
+            for t, n in fd.items():
+                if t2b.get(t):
+                    sv[t2b[t]] += n
+            stot, mtot = sum(sv.values()), sum(mp[fac].values())
+            if stot < min_refs or mtot < min_refs:
+                continue
+            ssh = {b: round(sv[b] / stot, 4) for b in bands}
+            msh = {b: round(mp[fac][b] / mtot, 4) for b in bands}
+            gap_s = {b: round(ssh[b] - target[b], 4) for b in target}
+            gap_m = {b: round(msh[b] - target[b], 4) for b in target}
+            s_out = sorted(b for b, g in gap_s.items() if abs(g) > cor + 1e-9)
+            m_out = sorted(b for b, g in gap_m.items() if abs(g) > cor + 1e-9)
+            cause = ("data: gear map outside the corridor" if m_out else
+                     "engine spawn or older build: gear map inside the corridor, the save outside" if s_out else "")
+            rows.append({"faction": fac, "culture": cid, "save": name, "save_refs": stot, "save_shares": ssh, "map_shares": msh,
+                         "target": target, "save_gap": gap_s, "map_gap": gap_m, "bands_out": s_out, "cause": cause})
+            if s_out and cfg.get("strict"):
+                errs.append("FREQ GAP: %s (%s) save %s bands %s (%s)" % (fac, cid, name, s_out, cause))
+    return rows, errs
+
+
 def check(gm):
     """Build errors of the gear map: a vanilla model rated above T4 (the scale is off for its slot); a bar, town staff or
     town resident membership with gear above its place cap (rules/streams/wardrobe.json place_caps;
@@ -427,6 +499,7 @@ def check(gm):
         err.append("GEAR MAP: %d bar/staff/town resident memberships above the place cap (tools/streams/bar_caps.py): %s" % (v["count"], v["first"][:4]))
     _, perrs = profile_check(gm)
     err += perrs
+    err += freq_compare(gm)[1]
     import loot_groups
     err += loot_groups.check()   # T-009 step 3: loot groups name only lore groups the catalog rules know
     return err
@@ -439,6 +512,9 @@ def summary(gm):
     pc = gm.get("profile_check") or {}
     p_ok = sum(1 for v in pc.values() if v.get("ok"))
     p_str = "; profiles %d/%d ok" % (p_ok, len(pc)) if pc else ""
+    fc = gm.get("freq_check")
+    if fc and pc:
+        p_str += "; save agreement %d/%d (newest save)" % (sum(1 for r in fc if not r["bands_out"]), len(fc))
     return ("gear map: %d squads, %d cells, %d memberships, refs %s, RELIC %d, power armour %d; bar/staff RELIC/T5/PA %s; "
             "catalog-excluded worn %d; vanilla above T4 %d; over place cap %d%s"
             % (gm["squads"], len(gm["cells"]), t["chars"], " ".join("%s=%d" % (b, t["refs"][b]) for b in BUCKETS), t["relic"], t["pa"],

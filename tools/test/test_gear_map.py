@@ -178,6 +178,28 @@ for cid, cprof in (PR_REAL.get("cultures") or {}).items():
     ssum = sum((cprof.get("shares") or {}).values())
     if abs(ssum - 1.0) > 0.011:
         bad.append("profile %s shares sum=%.3f != 1.0" % (cid, ssum))
+# T-009 step 5: save frequencies against the profile corridor and the gear map, with the cause of a difference
+PR_F = dict(PR_TEST, freq={"enabled": True, "min_refs": 50, "strict": False})
+gm_map_ok = {"cells": [{"faction": "Test Faction", "role": "resident", "place": "town",
+                        "refs": {"T0": 15, "T1": 20, "T2": 25, "T3": 20, "T4": 20, "T5": 0, "RELIC": 0}}]}
+fq_in = ("s1", {"Test Faction": {"arms": {"T0": 14, "T1": 17, "T2": 26, "T3": 21, "T4": 22}}})
+fq_out = ("s1", {"Test Faction": {"arms": {"T0": 2, "T1": 3, "T2": 20, "T3": 15, "T4": 60}}})
+rows, fe = gear_map.freq_compare(gm_map_ok, fq_in, PR_F)
+if not (rows and not rows[0]["bands_out"] and not fe):
+    bad.append("agreeing save flagged: %s %s" % (rows, fe))
+rows, fe = gear_map.freq_compare(gm_map_ok, fq_out, PR_F)
+if not (rows and rows[0]["bands_out"] and "engine spawn" in rows[0]["cause"] and not fe):
+    bad.append("save gap with a good map not reported as spawn cause (and not an error): %s %s" % (rows, fe))
+rows, fe = gear_map.freq_compare(gm_map_ok, fq_out, dict(PR_F, freq=dict(PR_F["freq"], strict=True)))
+if not fe:
+    bad.append("strict save gap did not fail")
+gm_map_bad = {"cells": [{"faction": "Test Faction", "role": "resident", "place": "town",
+                         "refs": {"T0": 2, "T1": 3, "T2": 20, "T3": 15, "T4": 60}}]}
+rows, fe = gear_map.freq_compare(gm_map_bad, fq_out, PR_F)
+if not (rows and rows[0]["cause"].startswith("data")):
+    bad.append("map gap not reported as data cause: %s" % rows)
+if gear_map.freq_compare(gm_map_ok, None, PR_F)[0] != [] and gear_map._load_freq("no/such/file.json") is not None:
+    bad.append("missing save report must give no rows")
 # T-009 step 4: role ceiling is reported per faction and role
 PR_R = {"enabled": True, "corridor": 0.05, "min_refs": 50, "min_role_refs": 50,
         "cultures": {"c": {"factions": ["Test Faction"], "shares": {"low": 0.3, "mid": 0.45, "high": 0.25, "relic": 0.0},

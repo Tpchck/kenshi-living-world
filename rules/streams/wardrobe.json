@@ -1811,6 +1811,7 @@
   "_doc": "T-006 step 5 (ADR 0004): lore gear profiles per culture, built from catalog worn_by/origins/styles and gear_map data. Each culture lists what it makes (catalog origins), wears (styles), loots (origins), its arms-tier ceiling, per-role/place ceilings, plain clothing (T0-T1) share for residents and travellers, and target tier-band shares (low=T0-T1, mid=T2-T3, high=T4-T5, relic=RELIC). Wardrobe adds variants and lowers weights to hold each faction inside +-corridor; gear_map.check fails the build on any gap above corridor.",
   "enabled": true,
   "corridor": 0.05,
+  "freq": {"enabled": true, "min_refs": 60, "strict": false, "_why": "T-009 step 5: the newest save (data/gear_freq.json) is compared with the profile corridor and the gear map; a gap prints with its cause (data or engine spawn). strict makes a save gap a build error; off, because a save comes from an older build."},
   "min_refs": 100,
   "min_role_refs": 60,
   "bands": {

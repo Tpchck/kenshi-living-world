@@ -46,6 +46,11 @@ last_verified: 2026-11-23
   the slot has another option); a faction of 20 or more members gets own-culture variants in a slot until the expected share of its top item is at or below
   `monotony_max` (clothing only: weapons stay as they are). Rounds that find no own-culture variant are counted in `clash_monotony_unresolved:<faction>`.
   tools/gear_reach.py also counts crossbows and backpacks (belts and necks were ARMOUR slots already).
+- Balance corridor over the world (T-009 step 5, `profiles.freq`): `gear_map.freq_compare` takes the newest save of data/gear_freq.json (tools/gear_freq.py)
+  and compares each profiled faction's band shares with the profile corridor and with the gear map of the build. A difference prints with its cause: the map
+  outside the corridor (data, already a build error) or the map inside and the save outside (engine spawn or a save of an older build). `build/gear_map.json`
+  carries `freq_check`; the summary line prints `save agreement n/m`. `strict` turns a save gap into a build error (off: the save is older than the build).
+  A culture may carry its own `corridor` (cannibals 0.10, with `_corridor_why`).
 - `slots_ext` and `dedup_pools` are laid out from rules/features.json; `_items.py` is the shared item classifier for economy and audits.
 - Writes wardrobe_tiers.json for the conductor (equipment by wealth).
 - One tier scale (T-006 step 1): data/catalog.json `arms` (T0..T5 | RELIC, tools/catalog.py from arms_audit.plan t1; belt, neck, backpack and
