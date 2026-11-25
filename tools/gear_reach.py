@@ -150,11 +150,11 @@ def reach(ctx):
         for r in cl:
             slot_sum[M[r.target].values.get("slot")] += r.v1
         add("worn", cl, lambda r: r.v1 / max(100.0, slot_sum[M[r.target].values.get("slot")]) >= mc["worn"])
-        wp = [r for r in _live(it.refs.get("weapons", [])) if r.v0 > 0 and r.v2 > 0]
+        wp = [r for r in _live(it.refs.get("weapons", [])) if r.v0 > 0 and (r.v2 > 0 or r.v1 == 0)]
         wsum = collections.Counter()
         for r in wp:
-            wsum[r.v1] += r.v2
-        add("worn", wp, lambda r: r.v2 / max(100.0, wsum[r.v1]) >= mc["worn"])        # quantity, slot, absolute chance
+            wsum[r.v1] += r.v2 or 100        # vanilla (1, 0, 0) row: always carried
+        add("worn", wp, lambda r: (r.v2 or 100) / max(100.0, wsum[r.v1]) >= mc["worn"])        # quantity, slot, absolute chance
         add("worn", it.refs.get("weapon", []))                                        # ANIMAL_CHARACTER
     for kind, lists in (("loot", loot_lists), ("shop", shop_lists)):
         for v in lists:
