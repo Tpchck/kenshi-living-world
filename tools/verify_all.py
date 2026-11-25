@@ -277,10 +277,9 @@ def run(quiet=False, built=False):
     check_env(fails, warns, info)
     files = sorted({f for g in TEST_GLOBS for f in glob.glob(os.path.join(ROOT, g))})
     logs0 = logs_snapshot()
-    with cf.ThreadPoolExecutor(1) as bex, cf.ThreadPoolExecutor(8) as tex:
-        bfut = bex.submit(build_checks, fails, info, built)   # сборочные проверки идут последовательно в своём потоке
+    with cf.ThreadPoolExecutor(8) as tex:
         results = list(tex.map(run_test, files))
-        bfut.result()
+    build_checks(fails, info, built)
     changed = logs_changed(logs0, logs_snapshot())
     if changed:   # B3 И9: рост живого лога от тестов даёт ложные [+] в session_report
         fails.append("прогон изменил живые logs/ (тест пишет мимо песочницы или игра/другой процесс писал во время проверки): " + ", ".join(changed[:10]))

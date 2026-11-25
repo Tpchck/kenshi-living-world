@@ -12,11 +12,23 @@ def build(ctx, s, rules):
 fake.build = build
 sys.modules["zz_fake"] = fake
 p = (KMM_ROOT + r"\rules\streams\zz_fake.json")
-json.dump({}, open(p, "w"))
-kmm_build.DATA_STREAMS.append(("zz_fake", "KMM_ZZFake"))
+report = (KMM_ROOT + r"\build\kmm_build_report.json")
+report_exists = os.path.exists(report)
+report_data = open(report, "rb").read() if report_exists else None
+created = False
 try:
+    with open(p, "x", encoding="utf-8") as f:
+        created = True
+        json.dump({}, f)
+    kmm_build.DATA_STREAMS.append(("zz_fake", "KMM_ZZFake"))
     kmm_build.run()
 except SystemExit as e:
     print("EXIT", e.code)
 finally:
-    os.remove(p)
+    if created and os.path.exists(p):
+        os.remove(p)
+    if report_exists:
+        with open(report, "wb") as f:
+            f.write(report_data)
+    elif os.path.exists(report):
+        os.remove(report)
