@@ -66,6 +66,19 @@ check(#SPAWNS > n0, "охотники заспавнены")
 local found = false
 for _, ev in ipairs(C.state().events) do if ev.type == "bounty_hunters" and ev.fid == F then found = true end end
 check(found, "хроника bounty_hunters")
+-- 6b. T-010 (1): a living hunter squad (vanilla row) near the player -> Traces adds no hunt of its own
+do
+  local hc = MKCH("VanillaHunter", F, 1500, 1500, { platoon = "p_vh" })
+  local pl0 = hc:getPlatoon().me
+  function pl0:getBlackboard() return { getCurrentAIPackageName = function() return "Hunt bounties" end } end
+  CHARS[#CHARS + 1] = hc
+  T.bounty().last_chk = nil; T.bounty().last_hunt = nil; T.bounty().act = {}
+  for i = #T.queue(), 1, -1 do if T.queue()[i].kind == "bounty_hunt" then table.remove(T.queue(), i) end end
+  local sk0 = T.stats().hunters_near_skip or 0
+  adv(30); CLOCK = CLOCK + 60; T.bounty().step()
+  check((T.stats().hunters_near_skip or 0) == sk0 + 1 and count() == 0, "living hunters near -> no Traces hunt")
+  CHARS[#CHARS] = nil
+end
 -- 7. самоотключение при ошибке API
 ch.crimes = { _getHighestBountyFaction = function() error("boom") end }
 T.bounty().last_hunt = nil; T.bounty().act = {}

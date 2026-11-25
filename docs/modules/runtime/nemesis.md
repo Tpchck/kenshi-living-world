@@ -44,3 +44,6 @@ last_verified: 2026-11-23
 ## Duplicates
 - Revenge and hunt campaigns: stream synergy (`revenge`, `ladder`, `hunts`, `recognition`) starts vanilla campaigns; Nemesis owns the personal rival
   and must not start a second campaign for the same gang (T-001 H lists these places).
+- T-010 (1): the named hunter no longer emits its own `nemesis_hunter` event: `on_hunt` returns name, line and counts, Traces puts them into its `bounty_hunters` event.
+- T-010 (2): the avenger for a dead boss is skipped when the data owns the revenge: `build/KMM_Conductor/revenge.json` (written by stream synergy: names with a
+  synergy or vanilla revenge world state). Log `avenger skipped: <name> ...`; switch `params.nemesis.avenger_skip_data=false`.

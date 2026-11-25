@@ -57,3 +57,5 @@ Plugin version 2.7.1 (`KMM_VERSION`); Lua module name `kmm_native`; Lua adapter 
 
 ## Duplicates
 - Other RE_Kenshi plugins share `GameWorld::mainLoop_GPUSensitiveStuff` through the multihook (each detour calls the original first).
+- T-010 (5): body salvage is already split by body type in code, no change: HarvestOrgans offers organs only for a downed non-animal, non-robot race
+  (`CanHarvest`), KMM_Native salvage only for robot races (Salvage Parts) and animals (Butcher) (`ClassifySeh`); a person never gets our entry.

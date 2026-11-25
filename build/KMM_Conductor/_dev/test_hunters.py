@@ -103,7 +103,9 @@ local h1 = hunt()
 local H = NM.hunters()[F]
 check(h1 and H and H.met == 1, "named hunter leads the hunt: " .. tostring(H and H.n))
 check(h1 and h1.leader.said[1] and h1.leader.said[1]:find("12000", 1, true), "hunter names the bounty: " .. tostring(h1 and h1.leader.said[1]))
-check((evs("nemesis_hunter")) == 1, "nemesis_hunter event")
+check((evs("nemesis_hunter")) == 0 and (evs("bounty_hunters")) == 1, "T-010: one hunt event (Traces), no second Nemesis event")
+do local named = false; for _, e in ipairs(KMM_Conductor.state().events or {}) do if e.type == "bounty_hunters" and e.leader_name == H.n and e.text and e.text:find(H.n, 1, true) then named = true end end
+  check(named, "T-010: the Traces event carries the hunter name and line") end
 check(NM.hunt_bonus(F) == 0, "no bonus before defeat")
 -- 2) уложен и оставлен жить
 local name1 = H.n

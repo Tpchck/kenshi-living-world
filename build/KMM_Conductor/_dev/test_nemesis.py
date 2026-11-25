@@ -94,6 +94,15 @@ CLOCK = CLOCK + 5; tick(501)
 local na, ea = evs("nemesis_born")
 local av; for _, r in ipairs(NM.rivals()) do if r.pg.deed == "avenger" then av = r end end
 check(av and av.pg.dead == "Grand Tusk" and av.n:find("Oathsworn"), "avenger sworn for the dead: " .. tostring(av and av.n))
+-- 2b) T-010 (2): the revenge for this boss is a faction campaign in the data -> no avenger of our own
+NM._N.revenge_set = { ["Owned Boss"] = "synergy" }
+local nb2 = #NM.rivals()
+local v2b = MKCH("Owned Boss", gang, town.x + 950, town.z + 950, {})
+NM.on_player_hit(v2b, pc); NM.on_player_hit(v2b, pc); v2b.dead = true
+CLOCK = CLOCK + 5; tick(501.5)
+local av2; for _, r in ipairs(NM.rivals()) do if r.pg.deed == "avenger" and r.pg.dead == "Owned Boss" then av2 = r end end
+check(av2 == nil and #NM.rivals() == nb2 and (NM._N.skipped_avenger or 0) == 1, "T-010: no avenger for a boss whose revenge is in the data")
+NM._N.revenge_set = nil
 -- 3) лимит соперников
 C.cfg().params.nemesis.max_rivals = 2
 local v3 = MKCH("Other Thug", gang, town.x, town.z, { down = true })

@@ -1266,8 +1266,13 @@ function N.on_hunt(pl, hfid, client, amount)   -- зовёт KMM_Traces: отр�
   N.said[#N.said + 1] = { leader = leader, line = line, t = os.clock() + N.cfg().say_delay_s, ev = hev }
   if (h.wins or 0) > 0 then N.remember(leader, "LT_DEFEATED_MY_SQUAD_ONCE") end
   local okn, fname = pcall(C.name, hfid)
-  N.emit(C, nil, "nemesis_hunter", string.format("%s, hunter of %s, is on the trail of the Nameless again.", h.n, okn and fname or "a band"),
-         { leader_name = h.n, a = hfid, b = client, met = h.met, amount = amount })
+  -- T-010 (1): KMM_Traces owns the bounty hunt event; Nemesis gives it the name and the line (no second event on the bus)
+  local text = string.format("%s, hunter of %s, is on the trail of the Nameless again.", h.n, okn and fname or "a band")
+  local ttl = N.title(C)
+  if ttl then text = text:gsub("([Tt]he Nameless)", "%1 they call " .. ttl, 1) end
+  N.log("nemesis_hunter: " .. text)
+  N.banter("nemesis_hunter")
+  return { leader_name = h.n, met = h.met, wins = h.wins, text = text }
 end
 function N.hunter_cand(C, S, D, hk, key, c, dead, near, down_now)   -- исход боя с именным охотником
   local cfg = N.cfg()
@@ -1293,6 +1298,17 @@ function N.hunter_cand(C, S, D, hk, key, c, dead, near, down_now)   -- исхо�
 end
 
 -- исход боя -------------------------------------------------------------------------------------------------------------------
+-- T-010 (2): victims whose revenge world state exists in the data (revenge.json <- tools/streams/synergy.py); no file -> nobody (old behaviour)
+function N.revenge_owned(C, name)
+  if N.cfg().avenger_skip_data == false or not name then return false end
+  if N.revenge_set == nil then
+    local okf, fj = pcall(function() return C.read_json and C.read_json("revenge.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/revenge.json")) end)
+    N.revenge_set = (okf and type(fj) == "table" and type(fj.victims) == "table") and fj.victims or false
+  end
+  if not N.revenge_set then return false end
+  local nm = tostring(name):gsub("_", " "):gsub('"', ""):gsub("^[%s']+", ""):gsub("[%s']+$", ""):gsub("%s+", " ")
+  return N.revenge_set[nm] ~= nil
+end
 function N.resolve(M, O, D, C, S)
   local cfg = N.cfg()
   local now = os.clock()
@@ -1324,6 +1340,9 @@ function N.resolve(M, O, D, C, S)
         M.die(C, O, D, M.cfg(), r, N.day(C), "was cut down by the Nameless")   -- через KMM_Outlaws: замена в очередь + N.on_dead
       elseif N.gone and N.gone[c.n] then
         N.gone[c.n] = nil
+      elseif c.hits >= cfg.min_hits and N.revenge_owned(C, c.n) then
+        N.skipped_avenger = (N.skipped_avenger or 0) + 1   -- T-010 (2): data owns the revenge for this boss (campaign + world state)
+        N.log(string.format("avenger skipped: %s - revenge for him is a faction campaign in the data (synergy), no second avenger", tostring(c.n)))
       elseif c.hits >= cfg.min_hits and math.random() < cfg.avenger_p * (c.lead and cfg.leader_mult or 1) then
         N.make(M, O, D, C, S, c, "avenger")
       end
