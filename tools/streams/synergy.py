@@ -543,7 +543,7 @@ def _posters(ctx, s, po, bosses, reg):
             lines.append("Gender: " + ("Female" if fc == 100 else "Male"))
         f = bosses.get(sid)
         fname = (M[f].name or "").strip() if f in M else ""
-        who = f"The leader of the {fname}." if _plain(fname) else "A dangerous leader of armed men."
+        who = f"The leader of {_gram(fname)['the']}." if _plain(fname) else "A dangerous leader of armed men."
         pnames = sorted({p.name.strip() for p in payers})[:3]
         body = who + " Wanted dead or alive by " + (" and ".join(pnames) if len(pnames) < 3 else ", ".join(pnames[:-1]) + " and " + pnames[-1]) + "."
         where = sorted({h for q in lead.get(sid, ()) for h in homes.get(q, ())})
@@ -567,8 +567,21 @@ def _posters(ctx, s, po, bosses, reg):
 
 
 def _clean(name):
-    """Name as shown in a line of text: no leading/trailing underscores or quotes."""
-    return name.replace("_", " ").strip(" \"'")
+    """Name as shown in a line of text: no underscores, no double quotes (a nickname in quotes would leave a lone one), no edge apostrophes."""
+    return " ".join(name.replace("_", " ").replace('"', "").strip(" '").split())
+
+
+def _plural(name):
+    """Is a group name plural in English ("United Cities", "Reavers") as against a body ("Holy Nation", "Hive")."""
+    last = name.split()[-1] if name.split() else ""
+    return last.endswith("s") and not last.endswith(("ss", "us", "is"))
+
+
+def _gram(name):
+    """One place for the number/article of a group name in a text template: {the} 'the Holy Nation' (no 'the The'), {has} {send} {its} by number."""
+    pl = _plural(name)
+    the = ("the " + name[4:]) if name[:4].lower() == "the " else ("the " + name)
+    return {"the": the, "has": "have" if pl else "has", "send": "send" if pl else "sends", "its": "their" if pl else "its"}
 
 
 def _special_leader(M, c):
@@ -587,7 +600,7 @@ def _announce(s, reg, victim, texts, name, title="KMM revenge announce", rec=Non
         "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0, "target is type": 0, "tag": "KMM_Synergy"})
     ln = s.new("DIALOGUE_LINE", "DIALOGUE_LINE", sid=reg.sid("annline:" + victim), values=dict(
         {"chance permanent": F32(100.0), "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0, "speaker": T_ME,
-         "target is type": 0}, **{f"text{i}": t.format(name=name) for i, t in enumerate(texts)}))
+         "target is type": 0}, **{f"text{i}": t.format(name=name, **_gram(name)) for i, t in enumerate(texts)}))
     d.refs.setdefault("lines", []).append(Ref(ln.sid, 0, 0, 0))
     return d
 

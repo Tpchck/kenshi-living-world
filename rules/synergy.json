@@ -139,9 +139,9 @@
   "loss_chance": 20,
   "display": "{name} manhunt",
   "announce": [
-   "{name} has been looking for you. Here we are.",
-   "You crossed {name} once too often.",
-   "{name} sends its regards."
+   "{name} {has} been looking for you. Here we are.",
+   "You crossed {the} once too often.",
+   "{name} {send} {its} regards."
   ],
   "trigger": {
    "chance_permanent": 50,
