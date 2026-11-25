@@ -294,8 +294,13 @@ def apply(ctx, s, syn):
                 pa_zone._edit(ctx, s, W, q, cat, put=put, drop=[r.target for r in old])
             rep["squads_edited"] += 1
     rep["models_removed"] = len(removed)
-    relocate(ctx, s, W, held, capped, removed, R.get("move") or {}, rep, reg)
     ctx._bar_caps_removed = {k: removed[k] for k in sorted(removed)}
+    moving = collections.defaultdict(list, removed)
+    for sid, gcat in sorted((getattr(ctx, "_shop_stranded", None) or {}).items()):   # cut from every shop, no other source
+        if sid not in moving and W.get(sid) is not None:
+            moving[sid].append((gcat, shop_cut_ref(ctx, sid, gcat)))
+            rep["models_from_shops"] += 1
+    relocate(ctx, s, W, held, capped, moving, R.get("move") or {}, rep, reg)
     import _shared
     W_ = W.get
     json.dump({"_doc": "T-006 step 3: gear cut from bar and town staff characters (tools/streams/bar_caps.py); step 4 moves the "
@@ -307,6 +312,26 @@ def apply(ctx, s, syn):
     for k, v in rep.items():
         s.report["bar_caps_" + k] = v
     return dict(rep)
+
+
+def shop_cut_ref(ctx, sid, gcat):
+    """An outfit entry for a model cut from every shop (the shape of a character's entry: clothing (qty, chance, 0), weapons
+    (qty, slot, chance), crossbows (qty, chance)); two-handed weapons go on the back slot."""
+    if gcat == "weapons":
+        back = (_catalog_group(sid) or "") in ("weapon:heavy", "weapon:polearm")
+        return Ref(sid, 1, 1 if back else 0, 100)
+    return Ref(sid, 1, 100, 0)
+
+
+def _catalog_group(sid):
+    global _CAT_GROUP
+    if _CAT_GROUP is None:
+        _CAT_GROUP = {x["sid"]: x.get("group") for x in
+                      json.load(open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8"))["items"]}
+    return _CAT_GROUP.get(sid)
+
+
+_CAT_GROUP = None
 
 
 def member_cats(kind):
@@ -494,7 +519,9 @@ def relocate(ctx, s, W, held, capped, removed, MV, rep, reg):
         else:
             cand = pool({fam}, True) or pool({"imperial", "chaos"}, True) or pool({"imperial", "chaos", "kenshi"}, False)
         if not cand:   # every model stays in the world: one place over the group share when no carrier has room
-            cand = pool({"imperial", "chaos", "kenshi"}, False, False)[:1]
+            # the least loaded carrier of the slot group: piled on one body the moved weights dilute each other below
+            # the 5 % worn chance the gear check counts
+            cand = sorted(pool({"imperial", "chaos", "kenshi"}, False, False), key=lambda x: used[(x[1], cc, key)])[:1]
             rep["move_over_limit"] += len(cand)
         n = min(len(cuts), len(cand))
         rep["move_short_entries"] += len(cuts) - n

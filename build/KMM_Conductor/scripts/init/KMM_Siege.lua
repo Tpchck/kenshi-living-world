@@ -21,8 +21,9 @@ M.cfg = M.cfg or {
   start_chance = 0.35,       -- доля подходящих атак (raid / attack_repelled), ставшая осадой
   food_drain = 0.05, med_drain = 0.03, weapons_drain = 0.02,   -- доля нормы склада в сутки
   defender_mult = 1.2, hunger_bonus = 0.5, storm_ratio = 1.0,  -- штурм удаётся, если сила осады >= storm_ratio * сила защиты
-  breakthrough_food = 0.25, breakthrough_power = 0.65, supply_low = 0.15, supply_low_days = 2, supply_drain = 0.025,
-  vis_radius = 70000, atk_squads = 2, def_squads = 1, squad_size = 5, storm_squads = 3,
+  breakthrough_food = 0.25, breakthrough_pop_loss = 0.1, breakthrough_unrest_gain = 0.25,
+  supply_low = 0.15, supply_low_days = 2, supply_drain = 0.025,
+  vis_radius = 70000, vis_gap_s = 5, atk_squads = 2, def_squads = 1, squad_size = 5, storm_squads = 3,
   progress_every = 2, native_alarm = true, alarm_pulse = 30, sdir = KMM_ROOT("C:/KenshiModMap/state/"),
   log = KMM_ROOT("C:/KenshiModMap/logs/siege.log"),
   native = true,     -- осада через родную кампанию; false = только своя модель (бросок)
@@ -374,9 +375,15 @@ function M.begin(a, b, hint, day, native)
   local t = pick_town(a, b, hint)
   if not t or x.active[t.sid] or (x.cd[t.sid] or -1) > day then return false end
   local days = siege_days(t.sid)
+  local mood
+  if c.town_mood then
+    local okm, value = pcall(c.town_mood, t.sid)
+    if okm and type(value) == "table" then mood = value end
+  end
   local s = { a = a, b = b, town = t.sid, tname = t.name, day0 = day, day_end = day + days,
               pa = c.power(a), pd = c.power(b) * CF.defender_mult, def0 = c.power(b), supply = supply_town(a, t),
-              prog = -1, vis = -1 }
+              food0 = food_level(t.sid), pop0 = mood and tonumber(mood.pop),
+              unrest0 = mood and tonumber(mood.unrest), prog = -1, vis = -1 }
   if native and CF.native ~= false then s.nat, s.fday, s.cpre = "fired", day, {} end   -- дирижёр уже запустил родную кампанию этой пары сегодня: привязываемся к ней
   x.active[t.sid] = s; x.n = (x.n or 0) + 1
   set_phase(s, "camp")
@@ -461,8 +468,7 @@ local function visible(s, day)
   local side = storm and "s" or "a"
   local na = (storm and CF.storm_squads or CF.atk_squads) - alive(side)
   local nd = first and (CF.def_squads - alive("d")) or 0
-  local kc = rawget(_G, "KMM_C_INT")
-  local okw, win = pcall(function() return T.window((kc and kc.town_walls_r(t) or 1500) + 900) end)   -- игрок ближе этого — у стен есть точка спавна
+  local okw, win = pcall(function() return T.window((T.town_r(s.town) or 1500) + 900) end)   -- игрок ближе этого — у стен есть точка спавна
   local inwin = okw and T.near(t.x, t.z, win)
   if na > 0 and (storm or inwin) then
     T.request({ tag = storm and "siege_storm" or "siege_besiegers", fid = s.a, shift = 0, n = na, size = CF.squad_size,
@@ -493,7 +499,7 @@ local function day_step(s, day, x)
     local target = tinfo(s.town)
     s.supply = target and supply_town(s.a, target) or nil
     s.low_supply_days = 0
-    if not s.supply then return finish(s, day, "stalled", x) end
+    if not s.supply and s.nat ~= "bound" and s.nat ~= "fired" then return finish(s, day, "stalled", x) end
   end
   if s.supply then
     c.stock_spend(s.supply, "food", CF.supply_drain)
@@ -515,12 +521,19 @@ local function day_step(s, day, x)
     if s.phase == nil or s.phase == "camp" then set_phase(s, "press") end
     if s.phase ~= "storm" then
       local defender_food = food_level(s.town)
-      local defenders_down = s.def0 and s.def0 > 0 and c.power(s.b) <= s.def0 * CF.breakthrough_power
-      if (defender_food and defender_food <= CF.breakthrough_food) or defenders_down then set_phase(s, "storm") end
+      local food_break = defender_food ~= nil and s.food0 ~= nil
+        and (s.food0 <= 0 or defender_food <= s.food0 * (1 - CF.breakthrough_food))
+      local okm, mood = false, nil
+      if c.town_mood then okm, mood = pcall(c.town_mood, s.town) end
+      local pop = okm and type(mood) == "table" and tonumber(mood.pop) or nil
+      local unrest = okm and type(mood) == "table" and tonumber(mood.unrest) or nil
+      local population_break = pop and s.pop0 and pop <= s.pop0 * (1 - CF.breakthrough_pop_loss)
+      local unrest_break = unrest and s.unrest0 and unrest >= s.unrest0 + CF.breakthrough_unrest_gain
+      if food_break or population_break or unrest_break then set_phase(s, "storm") end
     end
   end
   visible(s, day)
-  if n >= 2 and n - s.prog >= CF.progress_every and day < s.day_end then
+  if n >= 2 and n - s.prog >= CF.progress_every and (s.nat == "bound" or day < s.day_end) then
     s.prog = n
     local lv = st and st.lv and st.lv.food
     local hungry = lv and lv < 0.5
@@ -593,8 +606,19 @@ local function tick()
   end
   local day = math.floor(c.day() or 0)
   local x = M.slot()
-  if x and next(x.active) then M.alarm_pulse(os.clock()); M.camp_pulse(day) end
-  if x and day > x.last then M.daily(day) end
+  if x and next(x.active) then
+    M.alarm_pulse(os.clock()); M.camp_pulse(day)
+    if day > x.last then M.daily(day) end
+    local now = os.clock()   -- S1: squads at the walls follow the player entering the load window, not only the day rollover (s.vis/s.visa stop double orders)
+    M.vis_t = M.vis_t or {}
+    for _, key in ipairs(sorted_keys(x.active)) do
+      local s = x.active[key]
+      if s and s.nat ~= "fired" and s.nat ~= "bound" and now - (M.vis_t[key] or -1e9) >= (CF.vis_gap_s or 5) then
+        M.vis_t[key] = now
+        visible(s, day)
+      end
+    end
+  end
 end
 
 M._tick = function() guard("tick", tick) end

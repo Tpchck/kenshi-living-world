@@ -58,6 +58,39 @@ function REL(victim, doer, et, k, mult) for i = 1, (k or 1) do FIRE("FactionRela
 function deeds_in_state() local n = 0; for _, e in ipairs(C.state().events) do if e.type == "deed" then n = n + 1 end end; return n end
 ''', "setup")
 run(r'''
+-- Every in-wall NPC hit refreshes the Deeds correlation window before the once-per-day brawl dedupe.
+do
+  local pst = KMM_C_INT.PST
+  local town
+  for _, t in pairs(C.cfg().town_info) do
+    if t.x and pst.in_walls(t.x, t.z, t.x, t.z) then town = t; break end
+  end
+  check(town ~= nil, "walled town exists for NPC deed test")
+  if town then
+    local old_clock, old_seen, old_walls, old_last = os.clock, pst.brawl_seen, pst.walls, pst.brawl_last
+    local now = 100
+    os.clock = function() return now end
+    pst.brawl_seen, pst.walls, pst.brawl_last = {}, {}, 0
+    local function npc(fid)
+      return {
+        getFaction = function() return FAC(fid) end,
+        getPosition = function() return { x = town.x, y = 0, z = town.z } end,
+      }
+    end
+    local victim, attacker = npc(FB), npc(FA)
+    pst.brawl(victim, attacker)
+    local lo, hi = FA, FB
+    if lo > hi then lo, hi = hi, lo end
+    local key = lo .. "|" .. hi
+    local first = pst.walls[key]
+    now = 200
+    pst.brawl(victim, attacker)
+    local latest = pst.walls[key]
+    check(first and latest and latest.t == now and DD._D.in_walls({ a = lo, b = hi, t1 = now }, 10, nil, nil, false) == town.name,
+      "repeated in-wall NPC hit refreshes the Deeds timestamp before daily dedupe")
+    os.clock, pst.brawl_seen, pst.walls, pst.brawl_last = old_clock, old_seen, old_walls, old_last
+  end
+end
 -- 1. хук регистрируется при загрузке файла (T-001 H), тик второго не добавляет
 check(Events.h["FactionRelations::affectRelations"] and #Events.h["FactionRelations::affectRelations"] == 1, "hook registered at load (T-001 H)")
 pump(1)

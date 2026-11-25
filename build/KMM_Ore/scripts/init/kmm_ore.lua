@@ -36,9 +36,10 @@
 -- registry entry (building handle string); its workers come from the mine's own operator set (UseableStuff.currentOperators,
 -- getOccupant), from loaded NPCs near it whose current action is labour on it (KMM_Gov snapshot), from player characters
 -- (action and job Taskers) and, when nobody is named, from its output growth. Every worker runs one clock, so two sources
--- never count one man twice. Player hours drain the node and the nearest world vein; NPC hours drain the node (npc_node_drain)
--- and the nearest town vein (KMM_Conductor.npc_mined); the output lever _resourceMiningLevel follows node x region vein.
--- Switch: runtime_off "ore". Log: logs/ore.log (LINK worker -> node, CHAIN nodes/machines_seen/workers/via, API first reads).
+-- never count one man twice. Player hours drain the node and the nearest world vein; NPC hours only say where the crew works:
+-- the conductor's town vein is their one depletion (KMM_Conductor.npc_mined, capped by the vein's yield and the owner's need),
+-- the node R stays the player's ledger; the output lever _resourceMiningLevel follows node x region vein.
+-- Switch: runtime_off "ore". Log: logs/ore.log (LINK worker -> node, CHAIN nodes/mines/linked/workers/via, API first reads).
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local TAG = "[KMM_Ore] "
 local VERSION = "v3"
@@ -54,13 +55,15 @@ local DEFAULTS = {
   labour_task_types = { 87, 152, 189, 190, 221 },   -- T-008: NPC labour at a mine (town and camp workers mostly run the pretend 190/221)
   approach_task_types = { 1, 29, 31, 62 },          -- T-008: a player's job Taskers are read only while he walks/stands (not fighting)
   learn_orders = true, learn_max = 4,
-  scan_enabled = true, scan_seconds = 20, scan_radius = 3000, scan_max_objects = 1500, scan_chunk = 60, auto_rate = 1.0, auto_max_hours = 6,
-  mines_max = 150, mines_per_pass = 4, npc_chunk = 150, npc_inspect = 6, npc_radius = 800, snap_ttl = 4, link_max = 60, miner_recent_hours = 2,
+  scan_enabled = true, scan_seconds = 20, scan_parts = 4, scan_part_radius = 1500, scan_part_offset = 1060, scan_part_max = 400, scan_chunk = 60,
+  auto_rate = 1.0, auto_max_hours = 6,
+  mines_max = 150, mines_per_pass = 4, npc_chunk = 150, npc_inspect = 6, npc_probe = 2, npc_radius = 800, snap_ttl = 4, link_max = 60,
+  miner_recent_hours = 0.5,
   region_live = true, region_k = 1.0, region_floor = 0.2, region_refresh_hours = 6,
   feed_conductor = true, player_to_world = 0.25, npc_to_world = 0.25, feed_every_hours = 2, recent_days = 10,
   save_every_seconds = 60, log_every_hours = 6, diag_every_hours = 12,
   templates = {},
-  classes = { surface = { R0 = 400, k = 1.5, floor = 0.02, regen_per_day = 0, npc_drain = 0 }, mine = { R0 = 1200, k = 1.0, floor = 0.25, regen_per_day = 24, npc_drain = 0.3 } },
+  classes = { surface = { R0 = 400, k = 1.5, floor = 0.02, regen_per_day = 0 }, mine = { R0 = 1200, k = 1.0, floor = 0.25, regen_per_day = 24 } },
 }
 
 local cfg            -- nil до первого тика
@@ -74,8 +77,9 @@ local RT = {         -- состояние сессии (не сейва)
   feed = {}, feed_day = nil, t_scan = -1e9, scan_rr = 0, buf = nil, hooked = nil, order_seen = {},
   chain = {}, chain_keys = {}, chain_day = nil, src = "?", phase = 0,
   -- T-008: registry of loaded mines (building handle string -> entry), worker clocks and the CHAIN window
-  mines = {}, mine_list = {}, mrr = 0, nrr = 0, wlast = {}, wwho = {}, pkeys = {}, api = {}, api_logged = {}, day = nil,
-  win = { workers = {}, via = {}, npc_tasks = {} },
+  mines = {}, mine_list = {}, mrr = 0, nrr = 0, wlast = {}, wwho = {}, pkeys = {}, api = {}, api_logged = {}, day = nil, grid = nil,
+  npc_miss = {}, scan_part = 0, scan_c = nil,
+  win = { workers = {}, via = {}, npc_tasks = {}, linked = {} },
   stats = { polls = 0, work_hours = 0, auto_hours = 0, npc_hours = 0, writes = 0, nodes_new = 0, saves = 0, orders = 0, scans = 0, fed = 0, npc_fed = 0, links = 0 },
 }
 
@@ -283,7 +287,8 @@ local function ensure_world()
     RT.scan_q = nil   -- порция скана прошлого мира не доигрывается
     RT.diag_char, RT.at_node_ck = {}, {}   -- characters of the old world
     RT.mines, RT.mine_list, RT.wlast, RT.wwho, RT.pkeys, RT.link_seen = {}, {}, {}, {}, {}, {}   -- T-008: mines and workers of the old world
-    RT.win = { workers = {}, via = {}, npc_tasks = {} }
+    RT.grid, RT.scan_part, RT.scan_c = nil, 0, nil
+    RT.win = { workers = {}, via = {}, npc_tasks = {}, linked = {} }
     if RT.world then RT.feed = {}; if RT.dirty then g_save() end end   -- other save loaded: unsent labour (<= feed_every_hours) belongs to the old world, drop it
     RT.world, RT.S = key, S
     local src, n
@@ -443,15 +448,15 @@ local function node_of(pb, tpl, t, x, z, day)
 end
 
 -- труд на узле: часы игрока (hp), NPC (hn) и автобура (ha) списываются с R, уровень и подпись обновляются.
--- T-008: NPC hours drain a mine node by its class npc_drain (town and camp crews work slowly and mostly pretend; a surface node
--- is the player's finite find, NPC crews at camp diggings do not empty it) and go to the nearest town vein; player and auto hours
--- drain fully, go to the nearest world vein and to the player's ore summary (recent).
+-- T-008 review: NPC hours only say where a crew works; the conductor's town vein (npc_mined, capped by the vein's yield and the
+-- owner's need) is their one depletion and reaches this mine through region_factor, so the node R stays the player's ledger and
+-- one mine is never lowered twice. Player and auto hours drain the node, go to the nearest world vein and to the ore summary.
 local function work(b, pb, m, hp, hn, ha, day)
   local s, key = node_of(pb, m.tpl, m.t, m.x, m.z, day)
   regen(s, day)
   local v = view(key)
   local own = hp + ha
-  local drain = own + hn * (cfg.classes[s.cls].npc_drain or 0)
+  local drain = own
   if drain > 0 then s.R = s.R - drain; RT.dirty = true end
   if own > 0 then s.hours = (s.hours or 0) + own; s.recent = (s.recent or 0) + own end
   if hn > 0 then s.npc = (s.npc or 0) + hn end
@@ -465,8 +470,8 @@ local function work(b, pb, m, hp, hn, ha, day)
   if hp > 0 then v.char_day = day end
   local reg = region_factor(key, s, day)
   local after = pb and apply_level(pb, s, reg) or nil   -- T-003: узел без ProductionBuilding — труд считается, уровень не пишется
-  if b and (s.hours or 0) > 0 then show_left(b, key, s, reg) end   -- label only on nodes the player worked
-  if drain > 0 and (day - (v.logged_day or -1e9)) * 24 >= cfg.log_every_hours then
+  if b and (s.hours or 0) > 0 and m.label then show_left(b, key, s, reg) end   -- label only on the player's or unowned nodes he worked
+  if (drain > 0 or hn > 0) and (day - (v.logged_day or -1e9)) * 24 >= cfg.log_every_hours then
     v.logged_day = day
     olog(string.format("%s %s R=%.1f/%.0f coef=%.3f vein=%.2f level=%s worked=%.1fh npc=%.1fh", (ha > 0 and hp + hn == 0) and "AUTO" or "MINE", key,
       s.R, s.R0, coefficient(s, reg), reg, after and string.format("%.3f", after) or "-", s.hours or 0, s.npc or 0))
@@ -513,10 +518,12 @@ local function register(h, hs, tpl, t, x, z)
   m = { h = h, hs = hs, tpl = tpl, t = t, x = x, z = z, key = node_key(tpl, x, z), pend = {} }
   RT.mines[hs] = m
   RT.mine_list[#RT.mine_list + 1] = hs
+  RT.grid = nil
   return m
 end
--- building -> registry entry (classified as an ore or stone template), or nil
-local function mine_of(b, h)
+-- building -> registry entry (classified as an ore or stone template), or nil; near = { x, z, r2 }: only a building that close
+-- (an NPC's labour target is next to him) enters the registry
+local function mine_of(b, h, near)
   h = h or b:getHandle()
   local hs = h and hstr(h)
   if not hs then return nil end
@@ -526,6 +533,7 @@ local function mine_of(b, h)
   if not t then return nil end
   local x, z = xz(b:getPosition())
   if not x then return nil end
+  if near and (x - near[1]) ^ 2 + (z - near[2]) ^ 2 > near[3] then return nil end
   return register(h, hs, tpl, t, x, z)
 end
 local function link_note(m, wkey, who, via, info)
@@ -550,7 +558,7 @@ local function credit(m, wkey, who, via, day, info)
   local slot = (who == "player") and "player" or "npc"
   m.pend[slot] = (m.pend[slot] or 0) + hours
   m.linked = true
-  if via ~= "output" then m.real_day = day end
+  if via ~= "output" then m.real_day = day; RT.win.linked[m.hs] = true end   -- CHAIN linked=: mines with a named (not output) worker
   RT.win.workers[wkey] = who
   local vk = via:match("^[^%[%.]+") or via
   RT.win.via[vk] = (RT.win.via[vk] or 0) + 1
@@ -601,9 +609,13 @@ end
 local function read_machine(m, b, pb, day)
   local named, named_keys = 0, {}
   local us = pb
-  if not us then   -- natural node without ProductionBuilding: its UseableStuff side, if any
+  local okf, fn = pcall(function() return b.getUseableStuff end)
+  if not us and not (okf and type(fn) == "function") then RT.api.useable = RT.api.useable or "none"   -- no binding on this object
+  elseif not us and not is_down("useable") then   -- natural node without ProductionBuilding: its UseableStuff side, if any
     local ok, u = pcall(function() return b:getUseableStuff() end)
-    us = ok and u or nil
+    if not ok then go_down("useable", u, "getUseableStuff")
+    elseif u then us = u; go_ok("useable"); if not RT.api_logged.useable then api_ok("useable", "natural node " .. m.key) end
+    elseif RT.api.useable == nil then RT.api.useable = "nil"; olog("API useable nil: getUseableStuff gave nothing at natural node " .. m.key) end
   end
   if us and not is_down("operators") then
     local ok, list = pcall(op_list, us)
@@ -661,7 +673,11 @@ local function read_machine(m, b, pb, day)
   if m.t.auto and pb and player_building(b) then
     m.own_auto = true
     local v = view(m.key)
-    local running = b:isPowerOn() and not b:isBroken() and pb.productionState == 2   -- ProductionState NORMAL
+    local okp, on = pcall(function() return b:isPowerOn() end)
+    local okb, broken = pcall(function() return b:isBroken() end)
+    local oks, ps = pcall(function() return pb.productionState end)
+    if not (okp and okb and oks) then task_api_fail("auto_drill", not okp and on or not okb and broken or ps) end
+    local running = okp and okb and oks and on and not broken and ps == 2   -- ProductionState NORMAL
     if m.mach_day and day > m.mach_day and running and not (v.char_day and v.char_day >= m.mach_day) then
       m.pend.auto = (m.pend.auto or 0) + math.min(cfg.auto_max_hours, (day - m.mach_day) * 24) * cfg.auto_rate
     end
@@ -684,11 +700,19 @@ local function drop(i, day)
   RT.mine_list[i] = RT.mine_list[#RT.mine_list]
   RT.mine_list[#RT.mine_list] = nil
   if hs then RT.mines[hs] = nil end
+  RT.grid = nil
+end
+-- the label [ore left N%] goes only on a mine the player owns or on an unowned natural node, never on a town's or a camp's mine
+local function may_label(b)
+  if player_building(b) then return true end
+  local ok, f = pcall(function() return b:getFaction() end)
+  return ok and f == nil
 end
 local function pass_mine(m, day)
   local okb, b = pcall(function() return m.h:isValid() and m.h:getBuilding() or nil end)
   if not (okb and b) then return false end
   local pb = b:getProductionBuilding()
+  if m.label == nil then m.label = may_label(b) end
   read_machine(m, b, pb, day)
   flush(m, b, pb, day)
   return true
@@ -699,7 +723,7 @@ local function pass(day)
     if n == 0 then return end
     RT.mrr = RT.mrr % n + 1
     local m = RT.mines[RT.mine_list[RT.mrr]]
-    if not (m and pass_mine(m, day)) then drop(RT.mrr, day) end
+    if not (m and pass_mine(m, day)) then drop(RT.mrr, day); RT.mrr = RT.mrr - 1 end   -- the last entry moved into this slot: visit it next
   end
 end
 local g_pass = guarded("pass", pass)
@@ -880,31 +904,63 @@ end
 
 -- NPC near a loaded mine (KMM_Gov snapshot: town workers, camp slaves): current action is labour (incl. pretend) on the mine.
 -- getCurrentAction().key/subject reads NPC work in game (KMM_Town craftsmen, stock.log "crafted"); the mine match is by handle string.
-local function mine_of_task(act)
+-- the target must stand within npc_radius of the NPC (labour happens next to the mine); a natural node without ProductionBuilding,
+-- which the scan does not enter, is registered here through its worker
+local function mine_of_task(act, x, z)
+  local near = { x, z, cfg.npc_radius ^ 2 }
   for _, f in ipairs(cfg.subject_fields) do
     local h = act[f]
     if h then
       local hs = hstr(h)
       local m = hs and RT.mines[hs]
-      if m then return m, f end
-      local okb, b = pcall(function() return h:isValid() and h:getBuilding() or nil end)
-      if okb and b then
-        local okm, mm = pcall(mine_of, b)
-        if okm and mm then return mm, f end
+      if m then
+        if (m.x - x) ^ 2 + (m.z - z) ^ 2 <= near[3] then return m, f end
+      else
+        local okb, b = pcall(function() return h:isValid() and h:getBuilding() or nil end)
+        if okb and b then
+          local okm, mm = pcall(mine_of, b, nil, near)
+          if okm and mm then return mm, f end
+        end
       end
     end
   end
   return nil
 end
-local function near_mine(x, z)
-  local R2 = cfg.npc_radius ^ 2
-  for _, hs in ipairs(RT.mine_list) do
-    local m = RT.mines[hs]
-    if m and (m.x - x) ^ 2 + (m.z - z) ^ 2 <= R2 then return true end
-  end
-  return false
+-- S2 sign: what the labour task of an NPC next to a mine names, when it resolves to no mine (once per task type per session)
+local function field_class(act, f)
+  local ok, r = pcall(function()
+    local h = act[f]
+    if not h then return "nil" end
+    if not h:isValid() then return "invalid" end
+    local b = h:getBuilding()
+    if not b then return "not_building" end
+    local gd = b:getGameData()
+    return string.format("%s/%s", bclass(b), tostring(gd and gd.stringID))
+  end)
+  return ok and r or ("error:" .. tostring(r))
 end
-local function inspect_npc(r, day)
+-- registered mines by grid cell (cell = npc_radius): an NPC checks his 3x3 cells, not the whole registry
+local function grid_cell(x, z) local c = cfg.npc_radius; return math.floor(x / c) .. ":" .. math.floor(z / c) end
+local function near_mine(x, z)
+  if not RT.grid then
+    RT.grid = {}
+    for _, hs in ipairs(RT.mine_list) do
+      local m = RT.mines[hs]
+      if m then local c = grid_cell(m.x, m.z); local l = RT.grid[c]; if not l then l = {}; RT.grid[c] = l end; l[#l + 1] = m end
+    end
+  end
+  local R2, c = cfg.npc_radius ^ 2, cfg.npc_radius
+  local gx, gz = math.floor(x / c), math.floor(z / c)
+  for dx = -1, 1 do
+    for dz = -1, 1 do
+      local l = RT.grid[(gx + dx) .. ":" .. (gz + dz)]
+      if l then for _, m in ipairs(l) do if (m.x - x) ^ 2 + (m.z - z) ^ 2 <= R2 then return m end end end
+    end
+  end
+  return nil
+end
+-- near: the registered mine next to the NPC, or nil for a probe NPC (registers a labour target next to him, e.g. a natural node)
+local function inspect_npc(r, day, near)
   local ch = r.ch
   local ok, act, k = pcall(function()
     local body = ch:getBody()
@@ -913,10 +969,17 @@ local function inspect_npc(r, day)
   end)
   if not ok then task_api_fail("npc_action", act); return end
   local tk = k or "none"
-  RT.win.npc_tasks[tk] = (RT.win.npc_tasks[tk] or 0) + 1
+  if near then RT.win.npc_tasks[tk] = (RT.win.npc_tasks[tk] or 0) + 1 end
   if not (act and type(k) == "number" and (LABOUR[k] or LEARNED[k])) then return end
-  local m, fld = mine_of_task(act)
-  if not m then return end
+  local m, fld = mine_of_task(act, r.x, r.z)
+  if not m then
+    if near and not RT.npc_miss[k] then
+      RT.npc_miss[k] = true
+      olog(string.format("NPC task=%d near mine %s: subject=%s currentSubTarget=%s (labour resolves to no mine)", k, near.key,
+        field_class(act, "subject"), field_class(act, "currentSubTarget")))
+    end
+    return
+  end
   local wkey = r.h
   if type(wkey) ~= "string" then wkey = char_key(ch) end
   if not wkey then return end
@@ -930,13 +993,13 @@ local function inspect_npc(r, day)
   credit(m, wkey, who, "task:" .. k, day, string.format(" field=%s faction=%s", tostring(fld), tostring(r.fid)))
 end
 local function npcs(day)
-  if #RT.mine_list == 0 then return end
   local G = rawget(_G, "KMM_Gov")
   if not (G and type(G.snapshot) == "function") then RT.api.snap = "none"; return end
   local ok, snap = pcall(G.snapshot, cfg.snap_ttl)
   if not (ok and type(snap) == "table" and type(snap.list) == "table") then RT.api.snap = "nil"; return end
   RT.api.snap = "ok"
   local list = snap.list
+  -- NPCs next to a registered mine (npc_inspect per pass)
   local i, scanned, inspected = RT.nrr, 0, 0
   if i > #list then i = 0 end
   while scanned < cfg.npc_chunk and inspected < cfg.npc_inspect do
@@ -944,12 +1007,23 @@ local function npcs(day)
     if i > #list then i = 0; break end
     scanned = scanned + 1
     local r = list[i]
-    if r and not r.dead and r.x and r.z and near_mine(r.x, r.z) then
-      inspected = inspected + 1
-      inspect_npc(r, day)
+    if r and not r.dead and r.x and r.z then
+      local near = near_mine(r.x, r.z)
+      if near then
+        inspected = inspected + 1
+        inspect_npc(r, day, near)
+      end
     end
   end
   RT.nrr = i
+  -- probes: npc_probe other NPCs per pass (own round-robin) read their action key; only a labour key goes on to the target, which
+  -- registers a mine the scan cannot enter (a natural node without ProductionBuilding)
+  local n = #list
+  for _ = 1, math.min(n, cfg.npc_probe) do
+    RT.prr = (RT.prr or 0) % n + 1
+    local r = list[RT.prr]
+    if r and not r.dead and r.x and r.z and not near_mine(r.x, r.z) then inspect_npc(r, day, nil) end
+  end
 end
 local g_npcs = guarded("npcs", npcs)
 
@@ -976,15 +1050,19 @@ local function chain_report(day)
   local who = { player = 0, npc = 0, slave = 0 }
   for _, w in pairs(RT.win.workers) do who[w] = (who[w] or 0) + 1 end
   local api = {}
-  for _, nm in ipairs({ "operators", "occupant", "output", "snap" }) do api[#api + 1] = nm .. ":" .. tostring(RT.api[nm] or "-") end
-  olog(string.format("CHAIN %s tasks=%s learned=%s nodes=%d machines_seen=%d workers=%d at_node=%d player=%d npc=%d slave=%d via=%s npc_tasks=%s api=%s",
-    table.concat(parts, " "), hist(RT.chain_keys, 6), #lt > 0 and table.concat(lt, ",") or "-", count(RT.nodes), #RT.mine_list,
+  for _, nm in ipairs({ "operators", "occupant", "output", "useable", "part", "snap" }) do api[#api + 1] = nm .. ":" .. tostring(RT.api[nm] or "-") end
+  -- mines= loaded mines in the registry; linked= mines with a named worker in this window (operators, occupant, task, job; not output)
+  olog(string.format("CHAIN %s tasks=%s learned=%s nodes=%d mines=%d linked=%d workers=%d at_node=%d player=%d npc=%d slave=%d via=%s npc_tasks=%s api=%s",
+    table.concat(parts, " "), hist(RT.chain_keys, 6), #lt > 0 and table.concat(lt, ",") or "-", count(RT.nodes), #RT.mine_list, count(RT.win.linked),
     count(RT.win.workers), count(RT.at_node_ck), who.player, who.npc, who.slave, hist(RT.win.via, 6), hist(RT.win.npc_tasks, 6), table.concat(api, ",")))
   RT.at_node_ck = {}
   RT.chain, RT.chain_keys = {}, {}
-  RT.win = { workers = {}, via = {}, npc_tasks = {} }
+  RT.win = { workers = {}, via = {}, npc_tasks = {}, linked = {} }
   for wk, w in pairs(RT.wlast) do if day - w.d > 1 then RT.wlast[wk] = nil end end   -- clocks of workers gone for a day
 end
+
+-- the module table, declared before hook_orders keeps its handler in it (published below with rawset)
+local KMM_Ore = rawget(_G, "KMM_Ore") or {}
 
 ---------------------------------------------------------------------------------------------- приказы игрока (LEARN)
 local function on_order(_, task_type, target)
@@ -1033,8 +1111,11 @@ local scan_one
 local function o_handle(o) return o:getHandle() end
 -- FPS 2026-11-18: скан порциями по опросам. Первый опрос — сфера и handle зданий (указатели буфера дальше не живут),
 -- следующие — по scan_chunk зданий за опрос, здание берётся заново через handle (isValid).
--- T-008: every ore/stone mine of any owner (town, slave camp, player) enters the registry; scan_max_objects 1500 (a town holds
--- ~3000 buildings in 3000 units, probe 24.11), a full buffer is counted (scan_full) and the scan centre rotates over the squad.
+-- T-008: every ore/stone mine of any owner (town, slave camp, player) enters the registry. A town holds ~3000 buildings within
+-- 3000 units (probe 24.11); review 25.11 S4: one sphere of 1500 objects with 1500 getHandle calls in one frame spiked the frame,
+-- so a scan is scan_parts sub-spheres (scan_part_radius, at most scan_part_max objects) around one squad member, one sub-sphere
+-- per scan poll; a full sub-sphere is counted (scan_full). The centre rotates over the squad from scan to scan.
+local PART_DIR = { { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } }
 local function scan(pcs, day)
   if not cfg.scan_enabled then return end
   local Q = RT.scan_q
@@ -1046,30 +1127,47 @@ local function scan(pcs, day)
     if Q.i >= #Q.hs then RT.stats.machines = Q.seen; RT.scan_q = nil end
     return
   end
-  local t = os.clock()
-  if t - RT.t_scan < cfg.scan_seconds then return end
-  RT.t_scan = t
+  if RT.scan_part == 0 then
+    local t = os.clock()
+    if t - RT.t_scan < cfg.scan_seconds then return end
+    RT.t_scan = t
+    RT.scan_rr = RT.scan_rr % #pcs + 1
+    local okp, p = pcall(function() return pcs[RT.scan_rr]:getPosition() end)
+    local x, z = xz(okp and p or nil)
+    if not x then return end
+    RT.scan_c = { x = x, y = p.y or p[2] or 0, z = z, pos = p }
+    RT.scan_part = 1
+    RT.pf = player_faction()
+  end
   RT.scan_did = true
   local gw = rawget(_G, "getGameWorld") and getGameWorld()
   local lk = rawget(_G, "lektor")
   if not (gw and lk and lk.new) then DISABLED.scan, DISABLED_P.scan = true, nil; local g = HG(); if g and type(g.h_off) == "function" then pcall(g.h_off, "KMM_Ore.scan", "no lektor/getObjectsWithinSphere", "noapi") end; olog("scan unavailable: no lektor/getObjectsWithinSphere, mines found only through workers"); return end
   if not RT.buf then RT.buf = lk.new("RootObject*") end   -- один буфер на сессию (ContainersReference)
-  RT.scan_rr = RT.scan_rr % #pcs + 1
-  local pc = pcs[RT.scan_rr]
+  local part, c = RT.scan_part, RT.scan_c
+  RT.scan_part = (part >= cfg.scan_parts) and 0 or part + 1
+  local d = PART_DIR[(part - 1) % #PART_DIR + 1]
   RT.buf:clear()
-  -- буфер первым аргументом — та же форма, что в KMM_Stock и ContainersReference «Spatial Queries» (в игре работает у KMM_Stock)
-  -- every second scan takes half the radius: a full buffer in a big town still covers the mines next to the squad
-  local radius = (RT.stats.scans % 2 == 1) and cfg.scan_radius * 0.5 or cfg.scan_radius
-  getGameWorld():getObjectsWithinSphere(RT.buf, pc:getPosition(), radius, 0, cfg.scan_max_objects, nil)   -- 0 = itemType.BUILDING
+  -- буфер первым аргументом — та же форма, что в KMM_Stock и ContainersReference «Spatial Queries» (в игре работает у KMM_Stock).
+  -- The sub-sphere centre is a table {x,y,z} (accepted as Vector3 by createRandomSquad in game, KMM_Traces; not yet seen for this
+  -- call): if the engine refuses it, the scan keeps the squad member's own position (the in-game form) and says so once.
+  local ok = false
+  if not RT.part_refused then
+    local pos = { x = c.x + d[1] * cfg.scan_part_offset, y = c.y, z = c.z + d[2] * cfg.scan_part_offset }
+    local err
+    ok, err = pcall(function() getGameWorld():getObjectsWithinSphere(RT.buf, pos, cfg.scan_part_radius, 0, cfg.scan_part_max, nil) end)   -- 0 = itemType.BUILDING
+    if ok then if not RT.api_logged.part then api_ok("part", string.format("sub-sphere %d of %d at %.0f,%.0f", part, cfg.scan_parts, pos.x, pos.z)) end
+    else RT.part_refused = true; RT.api.part = "refused"; olog("scan sub-sphere: table centre refused (" .. tostring(err) .. "), centre on the squad member"); RT.buf:clear() end
+  end
+  if not ok then RT.scan_part = 0; getGameWorld():getObjectsWithinSphere(RT.buf, c.pos, cfg.scan_part_radius, 0, cfg.scan_part_max, nil) end
   RT.stats.scans = RT.stats.scans + 1
   local hs = {}
   for _, o in ipairs(RT.buf) do
     local okh, h = pcall(o_handle, o)
     if okh and h then hs[#hs + 1] = h end
   end
-  if #hs >= cfg.scan_max_objects then RT.stats.scan_full = (RT.stats.scan_full or 0) + 1 end
+  if #hs >= cfg.scan_part_max then RT.stats.scan_full = (RT.stats.scan_full or 0) + 1 end
   RT.buf:clear()
-  RT.pf = player_faction()
   RT.scan_q = { hs = hs, i = 0, seen = 0 }
 end
 -- одно здание скана; 1 — шахта (руда или камень) в реестре
@@ -1168,7 +1266,6 @@ end
 local g_tick = guarded("tick", tick)
 
 ---------------------------------------------------------------------------------------------- регистрация: только общий тик
-local KMM_Ore = rawget(_G, "KMM_Ore") or {}
 KMM_Ore.version = VERSION
 KMM_Ore.tick = function() g_tick(true) end            -- для вызова из тика дирижёра (cfg.tick_source = "conductor")
 KMM_Ore.disabled = function() return DISABLED end
@@ -1194,7 +1291,7 @@ KMM_Ore.status = function()
   for k in pairs(DISABLED) do d[#d + 1] = k end
   table.sort(d)
   local api = {}
-  for _, nm in ipairs({ "operators", "occupant", "output", "snap" }) do api[#api + 1] = nm .. ":" .. tostring(RT.api[nm] or "-") end
+  for _, nm in ipairs({ "operators", "occupant", "output", "useable", "part", "snap" }) do api[#api + 1] = nm .. ":" .. tostring(RT.api[nm] or "-") end
   return string.format("%s enabled=%s ready=%s world=%s src=%s nodes=%d mines=%d polls=%d work=%.1fh npc=%.1fh auto=%.1fh links=%d writes=%d orders=%d scans=%d scan_full=%d api=%s disabled=%s",
     VERSION, tostring(cfg and cfg.ore_enabled), tostring(RT.ready), tostring(RT.world), tostring(RT.src), count(RT.nodes), #RT.mine_list,
     RT.stats.polls, RT.stats.work_hours, RT.stats.npc_hours, RT.stats.auto_hours, RT.stats.links, RT.stats.writes, RT.stats.orders,

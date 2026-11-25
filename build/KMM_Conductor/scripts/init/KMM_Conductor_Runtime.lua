@@ -558,14 +558,14 @@ function KC.PST.brawl(victim, attacker)
   local okx, x, z = pcall(function() return KC.xz(victim:getPosition()) end)
   local oka, ax, az = pcall(function() return KC.xz(attacker:getPosition()) end)
   local inw = (okx and oka) and KC.PST.in_walls(x, z, ax, az) or nil
-  local key = af .. ">" .. vf .. (inw and ("@" .. inw) or "")
-  if KC.PST.brawl_seen[key] == day then return end
-  KC.PST.brawl_seen[key] = day
   if inw then
     local lo, hi = af, vf
     if lo > hi then lo, hi = hi, lo end
     KC.PST.walls[lo .. "|" .. hi] = { day = day, town = inw, t = os.clock() }
   end
+  local key = af .. ">" .. vf .. (inw and ("@" .. inw) or "")
+  if KC.PST.brawl_seen[key] == day then return end
+  KC.PST.brawl_seen[key] = day
   local near = "?"
   if okx and x and KC.CFG.town_info then
     local bd

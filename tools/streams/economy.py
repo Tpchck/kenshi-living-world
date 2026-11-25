@@ -225,9 +225,15 @@ def _relic_buyers(ctx, s, rules):
     if not B.get("enabled"):
         return
     catalog = json.load(open(_kp_os.path.join(KMM_ROOT, "data", "catalog.json"), encoding="utf-8"))["items"]
-    relic_sids = sorted(x["sid"] for x in catalog if x.get("arms") == "RELIC")
-    if not relic_sids:
+    relic_all = sorted(x["sid"] for x in catalog if x.get("arms") == "RELIC")
+    if not relic_all:
         raise ValueError("ECONOMY: no RELIC-tier items in data/catalog.json")
+    # fcs.def ITEMS_CULTURE "trade prices" takes ITEM records only (no ARMOUR/WEAPON targets): the premium is
+    # limited to RELIC records of type ITEM; armour and weapon relics have no per-record buyer price lever.
+    relic_sids = [sid for sid in relic_all if sid in ctx.M and ctx.M[sid].type_name == "ITEM"]
+    s.report["relic_buyers:items_no_lever"] = len(relic_all) - len(relic_sids)
+    if not relic_sids:
+        return
 
     world = json.load(open(_kp_os.path.join(KMM_ROOT, "rules", "conductor_world.json"), encoding="utf-8"))
     tags = set(B["conductor_relic_tags"])

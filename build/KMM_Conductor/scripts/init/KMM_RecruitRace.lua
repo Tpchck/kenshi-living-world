@@ -14,7 +14,7 @@
 --   рантайм (H3); нет фолбэка прямой записью поля _persistentSquad (M5); у выгруженного платуна гибель только по isDead (M4).
 -- Лимиты: 1 гонка одновременно, ≤1 потеря в игровую неделю, ≤persist_max постоянных отрядов модуля (записи + сироты).
 -- Состояние: S.ext.recruitrace (сейв дирижёра). Опрос раз в tick_s по снимку KMM_Gov.snapshot, выбор кандидата раз в pick_s.
--- Маркеры (logs/recruitrace.log): race start, recruit cancel by player, race lapsed, setFaction ok/FAIL, persistent ok/FAIL, package ok/FAIL,
+-- Маркеры (logs/recruitrace.log): race start, recruit cancel by player, race lapsed, setFaction ok/FAIL, package ok/FAIL,
 --   recruit taken, recruit pool full, squad stays temporary, disabled.
 -- X2 (пакет 6, блок «X2» ниже): merc hired / contract FAIL / merc contract ended / merc watch dropped; slave rumor, slave scan;
 --   lever <merc|slave> disabled. Шина: recruit_merc_hired/_left, recruit_slave_eyed.
@@ -251,7 +251,7 @@ function M.find(snap, race)   -- запись рекрута в свежем с�
 end
 
 function M.start(c, R, rec, skill, hours, snap, px, pz)
-  if not M.pool_ok(R) then return end
+  if not M.pool_ok(R, hours) then return end
   local fid, tsid = M.rival(snap, px, pz)
   if not fid then R.next_h = hours + M.P.cd_h; return end
   local okn, nm = pcall(function() return rec.ch:getName() end)
@@ -281,17 +281,26 @@ function M.take(c, R, rec, hours)
   local ch = rec.ch
   local okd, dead = pcall(function() return ch:isDead() or ch:isPlayerCharacter() end)
   if not okd or dead then return M.finish(R, hours, M.P.cd_h, "race lapsed: recruit dead or not takeable") end
-  local gw = getGameWorld()
-  local fo = gw.factionMgr:getFactionByStringID(race.fid)
+  local okw, gw = pcall(getGameWorld)
+  if not okw or not gw then return M.finish(R, hours, M.P.cd_h, "race lapsed: game world unavailable") end
+  local okf, fo = pcall(function() return gw.factionMgr:getFactionByStringID(race.fid) end)
+  if not okf then return M.finish(R, hours, M.P.cd_h, "race lapsed: faction lookup failed: " .. tostring(fo)) end
   if not fo then return M.finish(R, hours, M.P.cd_h, "race lapsed: faction " .. tostring(race.fid) .. " not found") end
-  local tpl = gw.gamedata:getData(M.P.tpl, (itemType and itemType.SQUAD_TEMPLATE) or 52)
-  if not tpl and race.rtsid then tpl = gw.gamedata:getData(race.rtsid, (itemType and itemType.SQUAD_TEMPLATE) or 52) end
+  local okd1, tpl = pcall(function() return gw.gamedata:getData(M.P.tpl, (itemType and itemType.SQUAD_TEMPLATE) or 52) end)
+  if not okd1 then return M.finish(R, hours, M.P.cd_h, "race lapsed: squad template lookup failed: " .. tostring(tpl)) end
+  if not tpl and race.rtsid then
+    local okd2, fallback = pcall(function() return gw.gamedata:getData(race.rtsid, (itemType and itemType.SQUAD_TEMPLATE) or 52) end)
+    if not okd2 then return M.finish(R, hours, M.P.cd_h, "race lapsed: recruit template lookup failed: " .. tostring(fallback)) end
+    tpl = fallback
+  end
   if not tpl then return M.finish(R, hours, M.P.cd_h, "race lapsed: no squad template") end
-  local pos = ch:getPosition()
+  local okpos, pos = pcall(function() return ch:getPosition() end)
+  if not (okpos and pos) then return M.finish(R, hours, M.P.cd_h, "race lapsed: recruit position unavailable") end
   local tr = rawget(_G, "KMM_Traces")   -- T-013: in a civilised town the platoon takes the template variant without over-cap gear
   local okx, vsid = pcall(function() return tr and tr.gear_variant and pos and tr.gear_variant(M.P.tpl, pos.x, pos.z) end)
   if okx and type(vsid) == "string" and vsid ~= M.P.tpl then
-    local vt = gw.gamedata:getData(vsid, (itemType and itemType.SQUAD_TEMPLATE) or 52)
+    local okt, vt = pcall(function() return gw.gamedata:getData(vsid, (itemType and itemType.SQUAD_TEMPLATE) or 52) end)
+    if not okt then return M.finish(R, hours, M.P.cd_h, "race lapsed: town variant lookup failed: " .. tostring(vt)) end
     if vt then tpl = vt end
   end
   local okp, pl = M.probe_call("platoon", function() return fo:createNewEmptyActivePlatoon(tpl, false, pos) end)
@@ -313,6 +322,12 @@ function M.take(c, R, rec, hours)
     M.log(string.format("setFaction FAIL %s -> %s: call failed", race.name, race.fid))
     R.race = nil
     return M.disable("setFaction call failed", true)
+  end
+  if type(tr) == "table" and type(tr.gear_cap_character) == "function" then   -- N2: the recruit himself carries no over-cap gear out of a civilised town
+    local okcap, removed, why = pcall(function() return tr.gear_cap_character(ch, pos.x, pos.z) end)
+    if not okcap or removed == nil then
+      M.log(string.format("town gear cap skipped for %s: %s", race.name, tostring(okcap and why or removed)))
+    end
   end
   local okv, fid2 = pcall(function() local f = ch:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.stringID end)
   R.pend = { h = race.h, key = key, okey = race.pkey, fid = race.fid, name = race.name, skill = race.skill, town = race.town,
@@ -410,13 +425,20 @@ function M.unhold(t)   -- the record stops holding its squad: Traces releases it
   if type(T) == "table" and T.release then pcall(T.release, t.pk) end
   t.pk = nil
 end
-function M.pool_ok(R)   -- T-004: a race starts only when the recruit pool has a free place; full -> the oldest taken recruit is released (once) and the race waits
+function M.pool_ok(R, hours)   -- T-004: a race starts only when the recruit pool has a free place; full -> the oldest taken recruit is released (once) and the race waits
   local T = rawget(_G, "KMM_Traces")
   if type(T) ~= "table" or not T.pool_free then return true end
   local ok, used, cap = pcall(T.pool_free, "recruit")
   if not ok or not used or used < (cap or 0) then return true end
   for _, t in ipairs(R.taken) do
-    if t.pk and t.rel then return false end   -- a release is already pending: wait for the engine to unload it
+    if t.pk and t.rel then   -- a release is already pending: wait for the engine to unload it (one line a day)
+      local day = math.floor((hours or 0) / 24)
+      if R.pool_wait_day ~= day then
+        R.pool_wait_day = day
+        M.log("recruit pool full, waiting for released squads to unload")
+      end
+      return false
+    end
   end
   for _, t in ipairs(R.taken) do
     if t.pk then
@@ -729,8 +751,10 @@ function M.slave_try(c, R, snap, hours, px, pz, pc)
   R.slave.next_h = hours + Q.week_h
   M.stats.slave_rumor = (M.stats.slave_rumor or 0) + 1
   M.log(string.format("slave rumor %s (skill %d): %s of %s eyes the cages of %s", sn, math.floor(bs + 0.5), tostring(ln), tostring(M.fname(c, buyer.fid)), tn))
+  local buyer_name = M.fthe(c, buyer.fid)
+  buyer_name = buyer_name:sub(1, 1):upper() .. buyer_name:sub(2)
   M.emit(c, { type = "recruit_slave_eyed", a = buyer.fid, b = bown.fid, leader_name = sn, town_name = tn,
-              text = string.format("%s %s their eye on %s, the strongest in the cages of %s. They will come back with coin.", M.fthe(c, buyer.fid), M.verb(c, buyer.fid, "has", "have"), sn, tn) })
+              text = string.format("%s %s their eye on %s, the strongest in the cages of %s. They will come back with coin.", buyer_name, M.verb(c, buyer.fid, "has", "have"), sn, tn) })
 end
 
 function M.tick()

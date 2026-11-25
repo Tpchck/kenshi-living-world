@@ -40,7 +40,9 @@ function Events.off(id) end
 BUILDINGS = {}
 local ts = { getTotalDays = function() return DAY end }
 local gw = { getTimeStamp_inGameHours = function() return ts end }
+SPHERES = {}
 function gw:getObjectsWithinSphere(buf, pos, r, typ, maxn, skip)
+  SPHERES[#SPHERES + 1] = { x = pos.x, z = pos.z, r = r, maxn = maxn }
   for _, b in ipairs(BUILDINGS) do
     if (b.x - pos.x) ^ 2 + (b.z - pos.z) ^ 2 <= r * r and #buf < maxn then buf[#buf + 1] = { getHandle = function() return b.h end } end
   end
@@ -91,7 +93,8 @@ function mknode(sid, x, z, lvl, opt)
   local pb = { _resourceMiningLevel = lvl, productionState = opt.state or 2, currentOperators = opt.ops, out = 0, occ = nil }
   function pb:getOccupant() return self.occ end
   function pb:getCurrentProductionQuantity() return self.out end
-  local b = { pb = pb, sid = sid, x = x, z = z, name = opt.name or "Iron", player = opt.player or false, power = opt.power ~= false, funcs = opt.funcs }
+  local b = { pb = pb, sid = sid, x = x, z = z, name = opt.name or "Iron", player = opt.player or false, power = opt.power ~= false, funcs = opt.funcs,
+              faction = opt.faction and { data = { stringID = opt.faction } } or nil }
   function b:getProductionBuilding() return self.pb end
   function b:getBuildingClass() return 4 end   -- BuildingClassType integer (EnumsReference: 4 = BCTYPE_PRODUCTION)
   function b:getGameData()
@@ -105,7 +108,7 @@ function mknode(sid, x, z, lvl, opt)
   function b:getName() return self.name end
   function b:setName(n) self.name = n end
   function b:isThePlayer() return self.player end
-  function b:getFaction() return nil end
+  function b:getFaction() return self.faction end
   function b:isPowerOn() return self.power end
   function b:isBroken() return false end
   NB = NB + 1
@@ -625,7 +628,7 @@ def t_work_task_target(lua, tmp):
         "permajob worker-to-node trace: " .. ol)
       assert(ol:find("LINK worker=ordered%-miner who=player via=orders%.getFirstTask action=31 task=87 field=subject building_class=4 %-> node=2056%-gamedata%.base@2000,0 class=mine res=iron"),
         "order worker-to-node trace: " .. ol)
-      assert(ol:find("CHAIN [^\\n]*nodes=2 machines_seen=2 workers=2"), "chain reports the loaded mines: " .. ol)
+      assert(ol:find("CHAIN [^\\n]*nodes=2 mines=2 linked=2 workers=2"), "chain reports the loaded mines: " .. ol)
     """)
 
 
@@ -650,13 +653,13 @@ def t_npc_miners(lua, tmp):
       assert((ni.hours or 0) == 0 and pm_sum() == 0, "NPC labour is not the player's (no recent, no player_mined)")
       assert(nm_sum() > 0, "town vein drawn through npc_mined")
       assert(math.abs(nm_sum() - 0.25 * ni.npc) <= 0.25 * 2 * 2 + 1e-6, "only iron feeds the world vein: " .. nm_sum() .. " vs " .. ni.npc)
-      assert(ni.R < ni.R0, "mine node drained by npc_drain: " .. ni.R)
+      assert(ni.R == ni.R0 and ns.R == ns.R0, "NPC hours leave the node R (the player's ledger): " .. ni.R)
       assert(pbi._resourceMiningLevel < 1.0, "level follows the region vein on the NPC mine: " .. pbi._resourceMiningLevel)
       local ol = read_tmp("ore.log") or ""
       assert(ol:find("LINK worker=s1 who=slave via=task:190 field=subject faction=npc%-faction %-> node=1509%-gamedata%.base@%-1000,0 class=mine res=stone"), "slave link: " .. ol)
       assert(ol:find("LINK worker=t1 who=npc via=task:221") and ol:find("LINK worker=t2 who=npc via=task:87"), "town crew links")
       assert(not ol:find("LINK worker=guard") and not ol:find("LINK worker=far"), "no guard, no far NPC")
-      assert(ol:find("CHAIN [^\\n]*nodes=2 machines_seen=2 workers=4 at_node=0 player=0 npc=2 slave=2 via=task:%d+[^\\n]*npc_tasks=[^\\n]*api=[^\\n]*snap:ok"), "chain: " .. ol)
+      assert(ol:find("CHAIN [^\\n]*nodes=2 mines=2 linked=2 workers=4 at_node=0 player=0 npc=2 slave=2 via=task:%d+[^\\n]*npc_tasks=[^\\n]*api=[^\\n]*snap:ok"), "chain: " .. ol)
       assert(KMM_Ore.is_miner("s1") and KMM_Ore.is_miner("t1") and not KMM_Ore.is_miner("guard"), "is_miner for KMM_Town")
       assert(count(KMM_Ore.disabled()) == 0, "nothing disabled")
     """)
@@ -699,6 +702,7 @@ def t_output(lua, tmp):
       local n2 = hasnode("2094-gamedata.base@"); assert(n2 and (n2.npc or 0) > 0, "occupant counted")
       local ol = read_tmp("ore.log") or ""
       assert(ol:find("API output ok") and ol:find("via=output") and ol:find("API occupant ok: o1"), "signs: " .. ol)
+      assert(ol:find("CHAIN [^\\n]*mines=2 linked=1 "), "linked= counts only the mine with a named worker (not output growth): " .. ol)
     """)
 
 
@@ -726,6 +730,75 @@ def t_dormant_and_far(lua, tmp):
       assert(pm_sum() > 0, "iron fed")
       local ol = read_tmp("ore.log") or ""
       assert(ol:find("via=permajobs%[2%]"), "bound permajob accessor used: " .. ol)
+    """)
+
+
+@case("T-008 review S2: NPC labour next to a mine that names no mine says what it names, once per task type")
+def t_npc_miss(lua, tmp):
+    lua.load_module()
+    lua.run("""
+      install_gov()
+      local _, hmine = mknode("2056-gamedata.base", 1000, 0, 1.0, { name = "Ore Mine" })
+      local _, htable, btable = mknode("table-x", 1010, 0, 1.0, { name = "Table" }); btable.pb = nil
+      PCS = { mkchar("me", 0, 0, nil) }
+      mknpc("p1", 1005, 0, 221, htable); mknpc("p2", 995, 0, 221, htable)
+      TICK(200, 1, 0.01)
+      local ol = read_tmp("ore.log") or ""
+      assert(ol:find("NPC task=221 near mine 2056%-gamedata%.base@1000,0: subject=4/table%-x currentSubTarget=nil"), "miss line: " .. ol)
+      local k = 0; for _ in ol:gmatch("NPC task=221 near mine") do k = k + 1 end; assert(k == 1, "once per task type: " .. k)
+      assert(not hasnode("table-x"), "no node for the table")
+    """)
+
+
+@case("T-008 review: a natural node without ProductionBuilding (scan skips it) is registered through a probed NPC's labour; NPC hours leave its R")
+def t_natural_probe(lua, tmp):
+    lua.load_module()
+    lua.run("""
+      install_gov()
+      local _, hnat, bnat = mknode("42250-gamedata.base", 2000, 2000, 1.0, { name = "Stone Resource" }); bnat.pb = nil
+      PCS = { mkchar("me", 0, 0, nil) }
+      mknpc("d1", 2005, 2000, 189, hnat, true)
+      mknpc("idle", 100, 0, 1, nil)
+      TICK(300, 1, 0.01)
+      local n = hasnode("42250-gamedata.base@2000,2000")
+      assert(n and (n.npc or 0) > 0 and n.R == n.R0 and n.base == -1, "natural node worked by the slave, R is the player's ledger")
+      local ol = read_tmp("ore.log") or ""
+      assert(ol:find("LINK worker=d1 who=slave via=task:189"), "probe link: " .. ol)
+      assert(nm_sum() == 0, "stone feeds no conductor vein")
+    """)
+
+
+@case("T-008 review S4: a scan is four sub-spheres of at most scan_part_max objects, one per scan poll; a mine 2000 off the squad is found")
+def t_scan_split(lua, tmp):
+    lua.load_module()
+    lua.run("""
+      for i = 1, 600 do mknode("hut-" .. i, (i % 30) * 40, math.floor(i / 30) * 40, 1.0, { name = "Hut" }) end
+      local pb, h = mknode("2056-gamedata.base", -1700, -1700, 1.0, { name = "Ore Mine" })
+      PCS = { mkchar("me", 0, 0, nil) }
+      TICK(200, 1, 0.01)
+      assert(#SPHERES >= 4, "spheres: " .. #SPHERES)
+      local quad = {}
+      for _, sp in ipairs(SPHERES) do
+        assert(sp.maxn <= 400 and sp.r <= 1500, "sub-sphere bounds: " .. sp.maxn .. " " .. sp.r)
+        quad[(sp.x > 0 and "E" or "W") .. (sp.z > 0 and "N" or "S")] = true
+      end
+      assert(quad.EN and quad.WN and quad.WS and quad.ES, "four directions")
+      assert(KMM_Ore.status():find("mines=1 "), "the far-corner mine is registered: " .. KMM_Ore.status())
+      assert(KMM_Ore.status():find("scan_full=[1-9]"), "a full sub-sphere is counted: " .. KMM_Ore.status())
+    """)
+
+
+@case("T-008 review: the label [ore left] goes on the player's or an unowned node, never on a town's mine the player works")
+def t_label_owner(lua, tmp):
+    lua.load_module()
+    lua.run("""
+      local _, hown, bown = mknode("2056-gamedata.base", 0, 0, 1.0, { name = "Ore Mine", faction = "town-faction" })
+      local _, hfree, bfree = mknode("14521-rebirth.mod", 3000, 0, 1.0, { name = "Iron" })
+      PCS = { mkchar("a", 0, 0, hown, 87), mkchar("b", 3000, 0, hfree, 87) }
+      TICK(200, 1, 0.05)
+      assert(hasnode("2056-gamedata.base@0,0").hours > 0 and hasnode("14521-rebirth.mod@3000,0").hours > 0, "both worked")
+      assert(bown.name == "Ore Mine", "town's mine keeps its name: " .. bown.name)
+      assert(bfree.name:find("%[ore left"), "unowned node labelled: " .. bfree.name)
     """)
 
 

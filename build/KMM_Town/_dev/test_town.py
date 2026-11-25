@@ -345,14 +345,18 @@ assert(next(KMM_Town.disabled()) == nil, "что-то отключилось")
     "ore_miners_are_no_porters": SETUP_TOWN + """
 mkchar({ work = M }); S = mkchar({ trader = true, resident = true })
 MINER = mkchar({ x = 0, z = 0 })
-KMM_Ore = { is_miner = function(k) return k == MINER.key end }
+DIGGER = mkchar({ x = 0, z = 0, work = mkmachine("2056-gamedata.base", 99) })   -- labour on an ore template, never sampled by KMM_Ore
+local ORE_CALLS = 0
+KMM_Ore = { is_miner = function(k) return k == MINER.key end,
+            ore_kind = function(sid) ORE_CALLS = ORE_CALLS + 1; return sid == "2056-gamedata.base" and "iron" or nil end }
 dofile(SCRIPT_PATH)
 local carried = false
 for _ = 1, 120 do
   TICK(1, 2.5, 0.01)
-  for _, j in pairs(KMM_Town._rt.jobs) do if j.carrier == MINER.key then carried = true end end
+  for _, j in pairs(KMM_Town._rt.jobs) do if j.carrier == MINER.key or j.carrier == DIGGER.key then carried = true end end
 end
-assert(not carried, "a miner seen by KMM_Ore is no porter")
+assert(not carried, "a miner (seen by KMM_Ore, or at an ore template) is no porter")
+assert(ORE_CALLS > 0 and KMM_Town._rt.sc.out.miners[DIGGER.key], "the ore template marks the digger at once")
 assert(KMM_Town._rt.stats.crafted > 0, "the town worked meanwhile")
 assert(not read_tmp("stock.log"):find("ore=%d"), "town no longer counts ore (KMM_Ore owns the mine loop)")
 assert(next(KMM_Town.disabled()) == nil, "nothing disabled")

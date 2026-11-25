@@ -88,6 +88,20 @@ KC.seed_world = function(s)
 end
 
 -- Пик руды ------------------------------------------------------------------------------------------------
+-- T-008 review: one place tells "the seams ran dry" (abstract draw in ore_step and the draw of a loaded town's crew, TOWN_MINED)
+function KC.ore_exhaust_check(fid, t, n)
+  if n.told or n.R >= 0.05 * n.R0 then return end
+  n.told = true
+  KC.S.stats.exhausted = (KC.S.stats.exhausted or 0) + 1
+  KC.emit({ type = "mine_exhausted", a = fid, town_sid = t, town_name = KC.TOWN_NAME[t] or t,
+         text = string.format("The ore seams at %s have run dry; the miners' camp stands empty.", KC.TOWN_NAME[t] or t) })
+end
+-- yield of a town vein per ore_step: base_yield * R0 * (R/R0)^k (the abstract draw of the owner uses the same cap)
+function KC.ore_cap(n, O)
+  O = O or KC.P.ore or {}
+  if not (n and n.R and n.R > 0 and n.R0 and n.R0 > 0) then return 0 end
+  return (O.base_yield or 0.035) * n.R0 * (n.R / n.R0) ^ (O.k or 1.5)
+end
 function KC.ore_step()
   local O = KC.P.ore or {}
   local k = O.k or 1.5
@@ -108,16 +122,27 @@ function KC.ore_step()
       end
       local sm = (f.scrap or 0) * (O.smelt_share or 0.5)   -- переплавка
       f.scrap = (f.scrap or 0) - sm; supply = supply + sm
-      for t in pairs(f.towns) do   -- ORE4: руда, которую видимые шахтёры города (KMM_Town) уже вынули из жилы, идёт в счёт нужды
+      -- ORE4 / T-008: ore the crews of a loaded town (KMM_Ore, npc_mined) took from its vein counts against need; the conductor
+      -- decides how much: what the crews took beyond the owner's need goes back into the veins it came from, pro rata
+      local acc, asum = {}, 0
+      for t in pairs(f.towns) do
         local n = KC.S.ore[t]
-        if n and (n.npc_acc or 0) > 0 then supply = supply + n.npc_acc; n.npc_acc = nil; drawn[t] = true end
+        if n and (n.npc_acc or 0) > 0 then acc[t] = n.npc_acc; asum = asum + n.npc_acc; n.npc_acc = nil; drawn[t] = true end
+      end
+      if asum > 0 then
+        local back = math.max(0, asum - math.max(0, demand - supply))
+        if back > 0 then
+          for t, a in pairs(acc) do local n = KC.S.ore[t]; n.R = math.min(n.R0, n.R + back * a / asum) end
+        end
+        supply = supply + asum - back
+        KC.S.stats.town_mined_back = (KC.S.stats.town_mined_back or 0) + back
       end
       local need = demand - supply
       if need > 0 then   -- поверхностные жилы: добыча по нужде, выход ∝ (R/R0)^k
         local cap, csum = {}, 0
         for t in pairs(f.towns) do
           local n = KC.S.ore[t]
-          if n and n.R > 0 then local y = (O.base_yield or 0.035) * n.R0 * (n.R / n.R0) ^ k; cap[t] = y; csum = csum + y end
+          if n and n.R > 0 then local y = KC.ore_cap(n, O); cap[t] = y; csum = csum + y end
         end
         if csum > 0 then
           local take = math.min(need, csum)
@@ -127,12 +152,7 @@ function KC.ore_step()
             n.R = math.max(0, n.R - d)
             if d > 0 then drawn[t] = true end
             supply = supply + d
-            if not n.told and n.R < 0.05 * n.R0 then
-              n.told = true
-              KC.S.stats.exhausted = (KC.S.stats.exhausted or 0) + 1
-              KC.emit({ type = "mine_exhausted", a = fid, town_sid = t, town_name = KC.TOWN_NAME[t] or t,
-                     text = string.format("The ore seams at %s have run dry; the miners' camp stands empty.", KC.TOWN_NAME[t] or t) })
-            end
+            KC.ore_exhaust_check(fid, t, n)
           end
         end
       end
@@ -256,15 +276,20 @@ function KC.ore_motive(fid, f, fx, fz)
 end
 -- ORE4: шахтёры загруженного города (T-008: KMM_Ore видит их у шахт, npc_mined) черпают жилу своего города: R падает сразу,
 -- вынутое копится в npc_acc и в ближайшем ore_step идёт фракции-владельцу в счёт нужды (абстрактная добыча меньше на столько же).
+-- T-008 review: the crew says where, the conductor how much: per ore_step a vein gives its crews at most its yield cap (ore_cap),
+-- and ore_step returns what lies beyond the owner's need; the "seams ran dry" news comes from here too.
 function KC.TOWN_MINED(tsid, amount)
   amount = tonumber(amount) or 0
   local n = tsid and KC.S.ore and KC.S.ore[tsid]
   if amount <= 0 or not n then return 0 end
-  local take = math.min(n.R, amount * ((KC.P.ore or {}).town_drain_mult or 1))
+  local room = KC.ore_cap(n) - (n.npc_acc or 0)
+  local take = math.min(n.R, room, amount * ((KC.P.ore or {}).town_drain_mult or 1))
   if take <= 0 then return 0 end
   n.R = n.R - take
   n.npc_acc = (n.npc_acc or 0) + take
   KC.S.stats.town_mined = (KC.S.stats.town_mined or 0) + take
+  local fid = KC.owner_of and KC.owner_of(tsid)
+  if fid then KC.ore_exhaust_check(fid, tsid, n) end
   return take
 end
 -- T-008: труд NPC у загруженной шахты (KMM_Ore: город, лагерь рабов) черпает ближайшую жилу города в радиусе ore.npc_radius

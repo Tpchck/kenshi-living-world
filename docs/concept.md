@@ -1,10 +1,13 @@
 ---
-status: accepted v2 (2026-11-24, P5 and rule 6: docs/decisions/0004); v1 2026-11-23
+status: accepted v3 (2026-11-25, tone: docs/decisions/0006); v2 2026-11-24 (P5 and rule 6: docs/decisions/0004); v1 2026-11-23
 changes: only through an ADR in docs/decisions/
 ---
 # Concept: a living Kenshi where the player is one squad among many
 
 Everything the player sees is the real game world: engine state, not a show staged next to the player.
+
+Tone (docs/decisions/0006): warbands in one world where post-apocalypse and cyberpunk are woven together; the player's
+squad is one warband among many (start: docs/LORE_CASTAWAY.md).
 
 ## Pillars
 Every runtime module and data stream serves at least one pillar. A part that serves none is revised, not switched off.

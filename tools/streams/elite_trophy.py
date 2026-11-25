@@ -13,6 +13,9 @@ An item leaves the shops only while the world itself still holds it (tools/gear_
 the world spawns, in a lair, ruin or storage list, or placed as a vanilla artifact. Craft alone does not count. `min_left`
 may restore an item removed by the world-source rule, but never one above the shop's place ceiling. Blueprint categories
 are copied unchanged.
+An item cut from every shop that no world source holds does not leave the world: a top-tier one (cfg tiers) is handed to
+bar_caps.relocate through ctx._shop_stranded (remote carriers by lore, T-006 step 4); a lower one stays on the shelf of its
+highest-ceiling shop (report kept_over_cap_no_source).
 Save: a trader already in the save keeps the stock it rolled; the new list applies from its next restock (not checked in game).
 
 python -I -X utf8 tools\streams\elite_trophy.py      dry run on the current build (reads build/KMM_*.mod, writes nothing)
@@ -179,6 +182,37 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
         if drop:
             cand[v] = drop
 
+    # An item cut from every shop that no world source holds must not leave the world (T-006 step 4: relics move).
+    # Top-tier models (cfg tiers) are handed to bar_caps.relocate (ctx._shop_stranded, remote carriers); lower models
+    # stay in the shop lists of their highest ceiling (exempt from the ceiling check, report kept_over_cap_no_source).
+    cut = collections.defaultdict(list)   # item -> [(list, cat)] it is cut from
+    for v, drop in cand.items():
+        for cat, ts in drop.items():
+            for t in ts:
+                cut[t].append((v, cat))
+    still = set()   # items that stay on some shelf
+    for v in use:
+        if v in M and M[v].type_name == "VENDOR_LIST":
+            for cat in CATS:
+                gone = set(cand.get(v, {}).get(cat, ()))
+                still.update(r.target for r in cur_refs(ctx, s, v, cat) if r.target not in gone)
+    exempt = collections.defaultdict(set)
+    ctx._shop_stranded = {}
+    for t in sorted(cut):
+        if t in src or t in still or t not in item_tiers:
+            continue
+        if t in top:
+            ctx._shop_stranded[t] = cut[t][0][1]
+            rep["stranded_to_carriers"] += 1
+            continue
+        best = max(shop_caps.get(v, TIER_RANK["T4"]) for v, _ in cut[t])
+        for v, cat in cut[t]:
+            if shop_caps.get(v, TIER_RANK["T4"]) == best:
+                cand[v][cat].remove(t)
+                forbidden[v].discard(t)
+                exempt[v].add(t)
+        rep["kept_over_cap_no_source"] += 1
+
     def cats_of(v):
         cs = set(M[v].refs)
         d0 = s.mb.items.get(v) if s is not None else None
@@ -224,21 +258,22 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
     rep["squads_repointed"] = len({q for d in out.values() for q, _ in d["squads"] if M[q].type_name == "SQUAD_TEMPLATE"})
     rep["characters_repointed"] = len({q for d in out.values() for q, _ in d["squads"] if M[q].type_name == "CHARACTER"})
     rep["items_removed"] = len({t for d in out.values() for ts in d["drop"].values() for t in ts})
-    errors = shop_cap_violations(ctx, out, item_tiers, shop_caps, s)
+    errors = shop_cap_violations(ctx, out, item_tiers, shop_caps, s, exempt)
     if errors:
         raise RuntimeError("shop tier ceiling violation: " + "; ".join(errors[:8]))
     return out, rep
 
 
-def shop_cap_violations(ctx, out, item_tiers, shop_caps, s=None):
+def shop_cap_violations(ctx, out, item_tiers, shop_caps, s=None, exempt=None):
     errors = []
+    exempt = exempt or {}
     for sid, cap in sorted(shop_caps.items()):
         d = out.get(sid)
         for cat in CATS:
             refs = d["stripped"].get(cat, []) if d else cur_refs(ctx, s, sid, cat)
             for r in refs:
                 tier = item_tiers.get(r.target)
-                if _over_cap(tier, cap):
+                if _over_cap(tier, cap) and r.target not in exempt.get(sid, ()):
                     errors.append(f"{sid} {cat} -> {r.target} ({tier}, cap T{cap})")
     return errors
 
