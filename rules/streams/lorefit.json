@@ -101,14 +101,6 @@
   ]
  },
 
- "adjust_refs": {
-  "_doc": "Adjust reference weights. T-011 C8: Necrons capped to 2 % of Sonorous Dark.",
-  "items": [
-   {"parent": "55939-rebirth.mod", "cat": "homeless spawns", "target": "62-40K Necrons.mod", "v0": 4, "why": "Necrons cap 2 % in Sonorous Dark (T-011 C8)"},
-   {"parent": "55939-rebirth.mod", "cat": "homeless spawns", "target": "63-40K Necrons.mod", "v0": 5, "why": "Necrons cap 2 % in Sonorous Dark (T-011 C8)"}
-  ]
- },
-
  "delete_town_instances": {
   "_doc": "Instance ids of towns placed twice on one spot (T-011 C9: Post-Ancient Workshop placed twice by Kenshi Aftermath and Grievewraith world edit).",
   "items": [

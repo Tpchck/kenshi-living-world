@@ -209,25 +209,6 @@ def town_names(ctx, s, TN):
     s.report["lorefit_town_name_groups_left"] += left
 
 
-def adjust_refs(ctx, s, AR):
-    """Adjust weights of specific references (e.g. Necron spawn weights capped in Sonorous Dark)."""
-    M = ctx.M
-    n = 0
-    for x in AR.get("items", []):
-        parent, cat, target = x["parent"], x["cat"], x["target"]
-        if parent not in M:
-            continue
-        cur = [r for r in _live(M[parent].refs.get(cat, [])) if r.target == target]
-        if not cur:
-            continue
-        v0 = int(x.get("v0", cur[0].v0))
-        v1 = int(x.get("v1", cur[0].v1))
-        v2 = int(x.get("v2", cur[0].v2))
-        s.change(parent, set_refs={cat: [Ref(target, v0, v1, v2)]})
-        n += 1
-    s.report["lorefit_refs_adjusted"] += n
-
-
 def drop_town_instances(R):
     """Instance ids of towns placed twice on one spot (rules delete_town_instances), written by rw_world.keep_towns into the KMM_Fix level file."""
     return [kmod.Instance(x["instance"], "", (0.0, 0.0, 0.0), (1.0, 0.0, 0.0, 0.0), []) for x in R.get("delete_town_instances", {}).get("items", [])]
@@ -272,8 +253,6 @@ def build(ctx, s, fix_rules=None):
         s.report["lorefit_member_unlinked"] += hit
     for x in R.get("renames", {}).get("items", []):
         rename(ctx, s, x["sid"], x["name"])
-    if R.get("adjust_refs"):
-        adjust_refs(ctx, s, R["adjust_refs"])
     if R.get("clean_names"):
         clean_names(ctx, s, R["clean_names"])
     if R.get("town_names", {}).get("enabled"):

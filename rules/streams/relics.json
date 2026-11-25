@@ -211,6 +211,13 @@
   "cap_x_median": 4,
   "floor": 10
  },
+ "spawn_ref_weights": {
+  "_doc": "Weights for specific BIOME_GROUP spawn references, applied after relics balancing. T-011 C8: Necrons stay at 2% in Sonorous Dark.",
+  "items": [
+   {"parent": "55939-rebirth.mod", "cat": "homeless spawns", "target": "62-40K Necrons.mod", "v0": 4},
+   {"parent": "55939-rebirth.mod", "cat": "homeless spawns", "target": "63-40K Necrons.mod", "v0": 5}
+  ]
+ },
  "faction_balance": {
   "_doc": "Пропорции фракций по биомам (BALANCE 2026-11-13, tools/faction_share.py). Для каждого биома и категории (homeless spawns / nests) доля архетипа (behavior world_relations, звери/монстры = wild) считается по весу x размер отряда. Ориентир — ванильная структура этого же биома (слои vanilla_mods); если в ваниле в категории < sparse_min записей, ориентир — ванильная структура мира по категории (для nests в таких биомах — без ограничений). Модовые записи архетипа, чья доля выше tol-кратного ориентира (cap = max(ref*(1+tol), floor)), делят вес множителем (общий на архетип, не ниже min_factor, вес >= 1): моды делят долю своего ванильного архетипа, разнообразие сохраняется. Ванильные записи, события (skip_name_rx), KMM-отряды и WH-архетипы (chaos/xeno/imperium — бюджет budget.json) не трогаются. Недопредставленные архетипы (доля < ref*(1-tol)) поднимаются весом их модовых записей не более max_factor (и не выше 3x медианы биома).",
   "enabled": true,

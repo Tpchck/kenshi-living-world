@@ -341,6 +341,16 @@ def build(ctx, s, rules):
     _astartes_chapters(ctx, s, rules.get("astartes_chapters") or {})
     # --- EXPEDITIONS (2026-11-17): strong parties of the big factions in the relic regions. Must stay the last pass (new records at the end).
     _expeditions(ctx, s, rules.get("expeditions") or {})
+    # Keep targeted biome spawn weights after every relics balancing pass.
+    for x in rules.get("spawn_ref_weights", {}).get("items", []):
+        parent, cat, target = x["parent"], x["cat"], x["target"]
+        if parent not in ctx.M:
+            raise KeyError(f"relics spawn_ref_weights: missing parent {parent}")
+        cur = [r for r in ctx.M[parent].refs.get(cat, []) if r.target == target]
+        if not cur:
+            raise KeyError(f"relics spawn_ref_weights: {parent} has no {cat} -> {target}")
+        s.change(parent, set_refs={cat: [Ref(target, int(x["v0"]), cur[0].v1, cur[0].v2)]})
+        s.report["spawn_ref_weights_set"] += 1
 
 
 def _astartes_chapters(ctx, s, AC):
