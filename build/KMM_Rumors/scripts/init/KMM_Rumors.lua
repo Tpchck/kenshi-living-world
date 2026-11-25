@@ -855,6 +855,7 @@ local function visLog(force)
 end
 R.visibility = visibility
 R.journaled = function(id) return R.jdone[tostring(id)] == true end   -- для хроники Nemesis: слух уже в журнале
+R.told_within = function(sec) return R.lastTellClock ~= nil and os.clock() - R.lastTellClock < (tonumber(sec) or 0) end   -- T-010: Rumors decides what the town tells; Nemesis town talk keeps silent after a rumour
 
 ----------------------------------------------------------------------- V4 МЕЛОЧЬ ГОРОДА: в визите не прозвучало новостей — житель говорит о местном
 -- Только чтение модели: хозяин города (KMM_Conductor.town_mood/name), полки (KMM_Stock.level), разыскиваемые рядом
