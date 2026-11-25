@@ -793,21 +793,28 @@ function NAT.used(pool)   -- записей пула в реестре, лими
 end
 -- T-003 review S6: the engine reuses platoon keys "<Faction>_<N>" (Yabuta Outlaws_0 was two squads, 16 and 17.11): the entry keeps the
 -- squad template sid, NAT.find takes a platoon under that key only with the same template
-local function plat_tsid(pl) local ok, s = pcall(function() local tp = pl.squadTemplate; return tp and tp.stringID end); return ok and type(s) == "string" and s ~= "" and s or nil end
+function NAT.plat_tsid(pl) local ok, s = pcall(function() local tp = pl.squadTemplate; return tp and tp.stringID end); return ok and type(s) == "string" and s ~= "" and s or nil end
 function NAT.persist(pl, fid, kind, keep, pool0)   -- ключ платуна | nil, причина
   local R = NAT.reg()
   local pool = NAT.pool_of(kind, keep, pool0)
-  local used, cap = NAT.used(pool)
-  if used >= cap then return nil, "cap " .. (pool == "own" and "" or (pool .. " ")) .. used end
   local k = plat_key(pl)
   if not (type(k) == "string" and k ~= "") then return nil, "no platoon key (could not find it again)" end
+  local stored_pool = pool ~= "own" and pool or nil
+  local x0, i0, R0 = NAT.entry(k)
+  if x0 then
+    if NAT.key_matches(x0, pl, fid, stored_pool) then return k end
+    table.remove(R0.L, i0)
+    NAT.gone(x0, "lost")
+  end
+  local used, cap = NAT.used(pool)
+  if used >= cap then return nil, "cap " .. (pool == "own" and "" or (pool .. " ")) .. used end
   if not probe_call("persist", function() pl:setPersistentSquad(true) end) then return nil, "setPersistentSquad failed" end
   local okv, v = pcall(function() return pl:isPersistentSquad() end)
   if not (okv and v == true) then
     pcall(function() pl:setPersistentSquad(false) end)   -- полупостоянный не оставлять
     return nil, "isPersistentSquad " .. tostring(v)
   end
-  R.L[#R.L + 1] = { k = k, f = fid, kind = kind, d = NAT.day(), pool = pool ~= "own" and pool or nil, keep = keep and true or nil, t = plat_tsid(pl) }
+  R.L[#R.L + 1] = { k = k, f = fid, kind = kind, d = NAT.day(), pool = stored_pool, keep = keep and true or nil, t = NAT.plat_tsid(pl) }
   return k
 end
 -- pl: платун от spawn; pk: ключ NAT.PKG или sid пакета (nil — пакет шаблона); persist: просить постоянный отряд.
@@ -855,7 +862,7 @@ function NAT.find(x)   -- платун, загружен?, фракция най
     for i = 1, math.min(n, cap) do
       local p = lst[i]
       if p and plat_key(p) == x.k then
-        local ts = x.t and plat_tsid(p)
+        local ts = x.t and NAT.plat_tsid(p)
         if not (ts and ts ~= x.t) then return p, m == "getActivePlatoons", true end
         if not x.reused then x.reused = true; dlog(string.format("native %s key %s reused by the engine for another squad (template %s, ours %s): not ours, counted as a miss", tostring(x.kind), x.k, ts, x.t)) end
       end
@@ -933,13 +940,25 @@ function NAT.entry(k)
   for i, x in ipairs(R.L) do if x.k == k then return x, i, R end end
   return nil
 end
+function NAT.key_matches(x, pl, fid, pool)
+  if x.rel or x.reused or x.f ~= fid or x.pool ~= pool then return false end
+  local ts = NAT.plat_tsid(pl)
+  if not ts or x.t ~= ts then return false end
+  local ok, persistent = pcall(function() return pl:isPersistentSquad() end)
+  return ok and persistent == true
+end
 -- owner API (T-004): claim an existing platoon into a module pool -> key | nil, why ("cap ..." when the pool is full: no temporary squad instead)
 function NAT.claim(pl, fid, kind, pool)
   if not (pool and NAT.MOD[pool]) then return nil, "unknown module pool " .. tostring(pool) end
   if NAT.cfg("enabled", true) == false or NAT.cfg("persist", true) == false then return nil, "persistence off (nat_enabled/nat_persist)" end
   local k0 = pl and plat_key(pl)
-  local x0 = k0 and NAT.entry(k0)
-  if x0 then return k0 end   -- already registered (a second claim of the same squad is the same squad)
+  local x0, i0, R0
+  if k0 then x0, i0, R0 = NAT.entry(k0) end
+  if x0 then
+    if NAT.key_matches(x0, pl, fid, pool) then return k0 end
+    table.remove(R0.L, i0)
+    NAT.gone(x0, "lost")
+  end
   local k, why = NAT.persist(pl, fid, kind, nil, pool)
   if k then
     NAT.n.persist = NAT.n.persist + 1
@@ -2446,18 +2465,23 @@ end
 -- (ближайший одноимённый к подсказке). Имя не прочиталось или города нет в данных -> считаем гражданским (урезанный вариант безопаснее).
 function NAT.GEAR.dest(tt, hx, hz)
   local nm
-  probe_call("town_gate", function() nm = tt:getName() end)
+  probe_call("town_gate", function() nm = tt:getName() end, true)
   if type(nm) ~= "string" or nm == "" then return true, "?" end
-  local best, bd, known
-  for _, t in pairs((CFG and CFG.town_info) or {}) do
+  local best, bd, best_sid, known
+  for sid, t in pairs((CFG and CFG.town_info) or {}) do
     if t.name == nm and t.x then
       known = true
       local d = dist(t.x, t.z, hx or t.x, hz or t.z)
-      if (not best or d < bd) and NAT.GEAR.civil(t) then best, bd = t, d end
+      if not best or d < bd or (d == bd and sid < best_sid) then best, bd, best_sid = t, d, sid end
     end
   end
-  if best then return true, nm end
-  return not known, nm
+  if not best then return not known, nm end
+  local owner
+  local ok, towns = pcall(function() return C.towns() end)
+  if ok and type(towns) == "table" then
+    for _, t in ipairs(towns) do if t.sid == best_sid then owner = t.owner; break end end
+  end
+  return NAT.GEAR.civil(best, owner), nm
 end
 -- шаблон отряда по месту: вариант без вещей выше потолка, если отряд родился в стенах, идёт в гражданский город (target_town) или к игроку,
 -- стоящему в стенах (target_handle). Без варианта в данных - шаблон как есть. Счётчики и строки лога: stats.gear_*.
@@ -2661,7 +2685,7 @@ local last_ev, t_tick, t_prices, t_base, t_tier, t_dead, t_lost, t_loot = 0, 0, 
 local t_beat   -- S5: номер такта снимка
 -- REV2: рейд на базу игрока ждёт, пока кто-то из персонажей игрока рядом с базой (иначе база не загружена и рейдерам некого штурмовать);
 -- не дождались за base_hold_days → абстрактный исход «пусто» (добыча рейдеров), реальная кража из контейнеров базы — плагин (NEEDS_REKENSHI REV2).
-local function base_target(job)
+function NAT.base_target(job)
   local B = C.state().base
   local gx, gz
   if job.why == "ore" then
@@ -2672,18 +2696,18 @@ local function base_target(job)
   if not (gx and gz) or NAT.walled(gx, gz) then return nil end
   return gx, gz
 end
-local function base_gate(job, pcs_xz)
-  local gx, gz = base_target(job)
+function NAT.base_gate(job, pcs_xz)
+  local gx, gz = NAT.base_target(job)
   if not gx then return "invalid" end
   for _, p in ipairs(pcs_xz) do if dist(p[1], p[2], gx, gz) <= (P.base_near or 7000) then return "go" end end
   if vday() - (job.day or vday()) > (P.base_hold_days or 10) then return "expired" end
   return "wait"
 end
 -- ROADS: за 1-2 игровых дня до рейда на базу у базы вне видимости появляются разведчики рейдера и уходят обратно; сам рейд ждёт rel_day
-local function scout_step(job, now)   -- "go" | "hold" | "spawned"
+function NAT.scout_step(job, now)   -- "go" | "hold" | "spawned"
   if not roads_on("scouts") then return "go" end
   if job.rel_day then return (vday() >= job.rel_day) and "go" or "hold" end
-  local gx, gz = base_target(job)
+  local gx, gz = NAT.base_target(job)
   local sid = gx and tier_sid(job.fid, -9)
   if not sid then job.rel_day = vday(); return "go" end
   local pcs = pc_xz()
@@ -2710,7 +2734,7 @@ local function scout_step(job, now)   -- "go" | "hold" | "spawned"
   dlog(string.format("raid scout: %s near base, raid in %.1f days", tostring(job.fid), lead))
   return "spawned"
 end
-local function br_scan(px, pz, snap)
+function NAT.br_scan(px, pz, snap)
   if #BR == 0 then return end
   local now = os.clock()
   local info = kinfo(snap or get_snap(snap_ttl()))
@@ -2830,7 +2854,7 @@ local g_spawn = guarded("spawn", function(px, pz, py, pc)
   end
   for i, job in ipairs(Q) do
     if job.kind == "base_raid" or i == best then
-    local gate = (job.kind == "base_raid") and base_gate(job, pc_xz()) or "go"
+    local gate = (job.kind == "base_raid") and NAT.base_gate(job, pc_xz()) or "go"
     if gate == "invalid" then
       table.remove(Q, i)
       stats.skipped_no_base = (stats.skipped_no_base or 0) + 1
@@ -2844,7 +2868,7 @@ local g_spawn = guarded("spawn", function(px, pz, py, pc)
     end
     local sg = "go"
     if gate == "go" and job.kind == "base_raid" and (not job.at or now >= job.at) then
-      sg = scout_step(job, now)
+      sg = NAT.scout_step(job, now)
       if sg == "spawned" then last_spawn = now; day_count = day_count + 1; return end
     end
     if gate == "go" and sg == "go" and (not job.at or now >= job.at) then
@@ -2872,7 +2896,7 @@ local g_spawn = guarded("spawn", function(px, pz, py, pc)
   end
 end)
 local g_bounty = guarded("bounty", function() return BNT.step() end)
-local g_brscan = guarded("base_raid_scan", br_scan)
+local g_brscan = guarded("base_raid_scan", NAT.br_scan)
 local g_dead = guarded("dead_caravans", kill_dead_caravans)
 local g_prices = guarded("prices", prices)
 local g_lost = guarded("caravan_lost", lost_scan)

@@ -1275,8 +1275,12 @@ function N.npc_bounty(C, a, r, f)   -- разбойник убил челове�
   local okf, lf = pcall(OM.law, f.vf)
   if not (okf and lf) then return end
   local amt = math.floor(N.cfg().npc_bounty * (r.r or 1))
-  local okc = OM.engine_add and OM.engine_add(a, lf, amt)   -- T-010: the engine bounty is written by Outlaws only
-  if okc then
+  local okc, added = false, false
+  if OM.engine_add then
+    local oka, result = pcall(OM.engine_add, a, lf, amt)
+    okc, added = oka, result == true
+  end
+  if okc and added then
     r.b = (r.b or 0) + amt
     N.log(string.format("npc bounty %s +%d (%s)", r.n, amt, tostring(lf)))
   end
@@ -1382,6 +1386,7 @@ function N.resolve(M, O, D, C, S)
       local fr = N.npc_reg(S)[c.fid .. "|" .. c.n]
       if fr then
         N.npc_reg(S)[c.fid .. "|" .. c.n] = nil
+        N.npc_unpersist(fr)
         N.npc_ev(C, "nemesis_npc_fell", fr, c.fid, string.format("%s, who beat %d in %s's name, was cut down by the Nameless near %s.", fr.n, fr.w or 0,
                  N.fthe(C, fr.f), fr.at or "the wastes"), c.x, c.z)
       end
@@ -1441,6 +1446,7 @@ function N.make(M, O, D, C, S, c, deed)
   elseif c.famed then   -- прославленный NPC становится соперником игрока со своим именем
     o.n = c.famed.e and (c.n .. " " .. c.famed.e) or c.n
     N.npc_reg(S)[c.fid .. "|" .. c.n] = nil
+    N.npc_unpersist(c.famed)
   else
     o.n = base .. " " .. N.pick(N.EPI[deed])
   end

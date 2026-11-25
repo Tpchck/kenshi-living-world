@@ -944,15 +944,21 @@ function M.vis(C, O, D, cfg, T)
                         target = o.pg and "player" or nil,   -- S3: соперник — AItarget = игрок (цель пакета охоты)
                         pool = (cfg.persist ~= false) and "outlaws" or nil,   -- T-004: постоянный отряд в общем реестре Traces (пул полон — заявка отклонена, повтор через час)
                         on_spawn = function(pls, _, _, keys)
-                          M.pend = nil
+                          local key = keys and keys[1]
+                          if O.L[id] ~= o or o.st ~= "a" then
+                            if M.pend and M.pend.id == id then M.pend = nil end
+                            local Traces = rawget(_G, "KMM_Traces")
+                            if key and type(Traces) == "table" and Traces.release then pcall(Traces.release, key) end
+                            return
+                          end
+                          if M.pend and M.pend.id == id then M.pend = nil end
                           local pl = pls and pls[1]
                           if pl then
                             local lv = { pl = pl, t = os.clock() }
+                            if key then o.pk, o.pk_miss = key, nil; M.stats.persist = (M.stats.persist or 0) + 1 end
                             M.live[id] = lv
                             M.dress(o, lv)
                             M.stats.spawn = M.stats.spawn + 1
-                            local key = keys and keys[1]
-                            if key then o.pk, o.pk_miss = key, nil; M.stats.persist = (M.stats.persist or 0) + 1 end
                             local okm, em = pcall(M.mat, C, O, o, pl, o.pg and "hunt" or (tw and "racket" or "roam"))
                             if not okm then M.mlog(o, "package FAIL " .. o.n .. ": " .. tostring(em)) end
                             lv.pk = o.pk and true or nil

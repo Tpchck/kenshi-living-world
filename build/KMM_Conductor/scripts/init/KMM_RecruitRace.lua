@@ -421,7 +421,12 @@ function M.pool_ok(R)   -- T-004: a race starts only when the recruit pool has a
   for _, t in ipairs(R.taken) do
     if t.pk then
       M.log(string.format("recruit pool full %d/%d: the oldest taken (%s) is released, the race waits for the free place", used, cap, tostring(t.n)))
-      pcall(T.release, t.pk); t.rel = true
+      local key = t.pk
+      pcall(T.release, key); t.rel = true
+      if T.persistent then
+        local okp, persistent = pcall(T.persistent, key)
+        if okp and not persistent then t.pk, t.rel = nil, nil end
+      end
       return false
     end
   end

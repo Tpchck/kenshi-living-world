@@ -135,6 +135,7 @@ KMM_Traces = {
     if e.pl.loaded ~= false and not e.pl.unl then e.pl.persistent = false; TREG[k] = nil end; return true end,
   find = function(k) local e = TREG[k]; if e then return e.pl, not e.pl.unl, "ok" end; return nil, nil, GONE[k] or "gone" end,
   pool_free = function(pool) return tused(), TCAP end,
+  persistent = function(k) return TREG[k] ~= nil end,
   free = function(pl) pl:setPersistentSquad(false); return true end,
 }
 -- дирижёр
@@ -227,7 +228,7 @@ for i = 1, P.persist_max do local pl = MKPL(DRIFT, "OLD" .. i); pl.persistent = 
 local d = MKCH({ name = "Eighth", h = "H11", skill = 60, x = 105, z = 105 })
 R.next_h = nil; R.last_take_h = -1e9; tick()
 check(R.race == nil and RELEASED[1] == "OLD1" and has(readlog(), "recruit pool full 6/6"), "pool full: no race, the oldest taken is released through the registry")
-check(TREG["OLD1"] == nil and R.taken[1].rel == true, "the released squad left the registry")
+check(TREG["OLD1"] == nil and R.taken[1].pk == nil and R.taken[1].rel == nil, "synchronous release clears the taken key immediately")
 R.hi = 0; tick()
 check(R.taken[1].pk == nil and not R.taken[1].rel, "house: the key is gone from the registry -> the record lets it go")
 R.next_h = nil; tick()

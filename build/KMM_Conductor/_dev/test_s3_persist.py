@@ -62,7 +62,8 @@ function MKPL(opt)
   leader.crimes = { unfairAddToBounty = function(_, fo, amt) leader.bty[#leader.bty + 1] = { fo, amt } end,
                     getTotalBounty = function() local t = 0; for _, b in ipairs(leader.bty) do t = t + b[2] end; return t end,
                     getBountyRecognitionThreshold = function() return 500 end }
-  local pl = { isDead = false, key = opt.key or ("plat_" .. NK), pers = false, pos = { x = 100, y = 0, z = 200 }, n = 4, pkgs = {}, cur = "Raiders default" }
+  local pl = { isDead = false, key = opt.key or ("plat_" .. NK), squadTemplate = { stringID = opt.template or ("template_" .. NK) },
+               pers = false, pos = { x = 100, y = 0, z = 200 }, n = 4, pkgs = {}, cur = "Raiders default" }
   function pl:getSquadLeader() return leader end
   function pl:getActivePlatoon() if self.loaded == false then return nil end; return { setName = function() end } end
   function pl:getPlatoonStringID() return self.key end
@@ -101,11 +102,21 @@ vis()
 check(#REQ == 1 and REQ[1].tag == "outlaw" and REQ[1].target == nil, "outlaw request issued")
 local p1 = MKPL()
 local TR = KMM_Traces
+T.release = function(k) return TR.release(k) end
 check(REQ[1].pool == "outlaws", "T-004: the gang request asks for the outlaws pool")
 local k1 = TR.claim(p1, hero.g, "ext:outlaw", "outlaws")   -- what Traces does at spawn for request{pool}
 REQ[1].on_spawn({ p1 }, 0, 0, { k1 })
 check(p1.pers == true and hero.pk == p1.key and TR.persistent(p1.key), "squad persistent in the registry, key stored: " .. tostring(hero.pk))
 local rq = REQ[1]
+local live0 = M.live["o" .. hero.i]
+local stale = MKPL()
+local stale_key = TR.claim(stale, hero.g, "ext:outlaw", "outlaws")
+lists(hero.g).act[#lists(hero.g).act + 1] = stale
+O.L["o" .. hero.i] = nil; M.live["o" .. hero.i] = nil
+rq.on_spawn({ stale }, 0, 0, { stale_key })
+check(not M.live["o" .. hero.i] and not TR.persistent(stale_key) and stale.pers == false, "removed outlaw queued for spawn: no ghost live entry or leaked pool slot")
+O.L["o" .. hero.i] = hero; M.live["o" .. hero.i] = live0
+for i = #lists(hero.g).act, 1, -1 do if lists(hero.g).act[i] == stale then table.remove(lists(hero.g).act, i) end end
 check(rq.ring ~= nil, "T-007: the scenario gang is a racket (the request carries a ring)")
 if rq.ring then   -- T-007: рэкет снаружи: нет targetTown; точка кольца вне стен (>= радиус + 500) в сторону логова, кольцо небольшое
   local d = math.sqrt((rq.ring.x - rq.ring.cx) ^ 2 + (rq.ring.z - rq.ring.cz) ^ 2)
@@ -258,6 +269,18 @@ M.live_S = {}
 O_._tick()
 check(not (M.live["o" .. r.i] and M.live["o" .. r.i].pl == p5), "H3: live squads reset on world change")
 check(M.live_S == C.state() and logged("world changed"), "H3: marker world changed")
+local old_key = "engine_reused_key"
+local old_pl = MKPL({ key = old_key, template = "old-template" })
+local reuse_key = TR.claim(old_pl, hero.g, "ext:outlaw", "outlaws")
+local new_pl = MKPL({ key = old_key, template = "new-template" })
+local new_key = TR.claim(new_pl, hero.g, "ext:outlaw", "outlaws")
+lists(hero.g).act[#lists(hero.g).act + 1] = new_pl
+local found, loaded, found_state = TR.find(new_key)
+check(reuse_key == old_key and new_key == old_key and found == new_pl and loaded and found_state == "ok" and TR.persistent(new_key),
+      "reused engine key: stale registry row replaced by the new platoon")
+TR.release(new_key)
+for i = #lists(hero.g).act, 1, -1 do if lists(hero.g).act[i] == new_pl then table.remove(lists(hero.g).act, i) end end
+check(not TR.persistent(new_key), "reused engine key: release frees its single registry slot")
 check(not M.off and not NN.off, "modules still on")
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 '''.replace("TMPDIR", TMP), "test")
