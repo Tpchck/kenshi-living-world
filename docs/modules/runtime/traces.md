@@ -51,8 +51,22 @@ last_verified: 2026-11-23
   `trace <kind> dropped: no unseen point at <town> (player d=...)` and the EXT budget is refunded.
 - first_hour_town_r of a gate column is checked against the target town only. Switches: params.traces column_at_gate, siege_at_gate.
 
+## One registry of persistent squads (T-004, ADR 0001 and 0005)
+- `setPersistentSquad` is called only in KMM_Traces.lua (verify_all gate). Pools: own, ext, col, keep (Fates), and the module pools outlaws (12), nemesis (6), recruit (6);
+  caps in `NAT.CAP`, overridable by `nat_<pool>_max` in params.traces. Module pools behave as keep: no release by age, the owner releases.
+- API (exported in `KMM_Traces`): `request{pool="outlaws"}` (squad persistent at spawn, key returned in `on_spawn(pls, x, z, keys)`), `claim(pl, fid, kind, pool)` -> key | nil, why
+  (existing platoon; a full pool answers `cap ...`, no temporary squad instead), `release(k)` (now when loaded and no member is caged, else due: NAT.step releases it on load),
+  `find(k)` -> platoon, loaded, state (`ok`, `miss` = registered but not in the lists now, `dead`, `lost` = left the registry, `gone`), `rekey(old, new)`, `pool_free(pool)` -> used, cap,
+  `free(pl)` (a platoon that never got an entry). Lost and dead entries are told to the owner by state for 48 keys (`R.G`).
+- Held squads: `NAT.held` (platoon flag `imprisoned`, `ActivePlatoon:isAnyoneCaptured`, then the leader in prison/shackles/kidnapped); the first call logs every raw reading once
+  (`native held read (first): ...`) as the in-game evidence of these engine reads.
+- debug.log: `pool <name> used/cap` when a pool's fill changes; `native <kind> <fid>: persistent ok key K (<pool> n/cap ...)`; `native release/lost/rekey ...`.
+- Owners: Outlaws (gang job `pool = "outlaws"`, `o.pk` = key, adopt by `find`, `release` on death/jail/hire), Nemesis NPC brain (`claim(.., "nemesis")`; marker `r.pk = "own"` = persistent before us, never
+  released; company / rescue / debt squads ask `persist = true`, ext pool), RecruitRace (`claim(.., "recruit")` at hand-over; a full pool: the race waits and the oldest taken recruit is released),
+  Fates (keep). Old save keys are not adopted.
+
 ## Known defects and their root cause
-- Concept rule 2 (no spawn that exists only for the player): squads are made persistent in the spawn path (4 `setPersistentSquad` calls);
+- Concept rule 2 (no spawn that exists only for the player): squads are made persistent in the spawn path (one owner, `KMM_Traces.lua`; verify_all gate);
   traces that die at once on purpose (wrecked caravan) are the only non-persistent ones.
 - Hunt of the player spawned although the faction already walked on the player by a vanilla campaign: fixed in d6999f6 / 9d47cca (T-001 H):
   tag `nemesis` and bounty hunters are not spawned when a vanilla campaign already targets the player.

@@ -335,6 +335,85 @@ pump(3)
 check(((NT.stats().by_tag or {}).siege_defenders or 0) == s9, "S3: nothing spawned")
 TP.nat_ext_persist_max = nil
 
+-- 9d) T-004: module pools in the one registry: claim / find / rekey / release / pool_free / free, request{pool}, one pool line per change
+do
+  local R4 = C.state().ext.traces_nat
+  R4.L = {}
+  local u0, c0 = NT.pool_free("outlaws")
+  local un, cn = NT.pool_free("nemesis"); local ur, cr = NT.pool_free("recruit")
+  check(u0 == 0 and c0 == 12 and cn == 6 and cr == 6, "T-004: module pool caps default to the former module caps (12/6/6)")
+  TP.nat_nemesis_max = 2
+  local _, cn2 = NT.pool_free("nemesis")
+  check(cn2 == 2, "T-004: nat_<pool>_max overrides the cap")
+  TP.nat_nemesis_max = nil
+  local m1, m2 = rich("mod1"), rich("mod2"); m1.loaded, m2.loaded = true, true
+  local k1, why1 = NT.claim(m1, F, "nemesis_npc", "nemesis")
+  check(k1 == "mod1" and m1.persist == true and NT.persistent("mod1"), "T-004: claim -> key, squad persistent, registered")
+  check(NT.claim(m1, F, "nemesis_npc", "nemesis") == "mod1" and #R4.L == 1, "T-004: a second claim of the same squad is the same entry")
+  check(NT.claim(rich("x"), F, "x", "ext") == nil and NT.claim(rich("x"), F, "x", "nosuch") == nil, "T-004: claim takes module pools only")
+  fe = FAC(F); fe.getActivePlatoons = function() return plist(true) end
+  local fp, floaded, fst = NT.find("mod1")
+  check(fp == m1 and floaded == true and fst == "ok", "T-004: find -> platoon, loaded, ok")
+  local np1, _, nst = NT.find("nosuch")
+  check(np1 == nil and nst == "gone", "T-004: unknown key -> gone")
+  m1.key = "mod1b"; function m1:getPlatoonStringID() return "mod1b" end
+  local _, _, mst = NT.find("mod1")
+  check(mst == "miss" and NT.rekey("mod1", "mod1b") == true and NT.persistent("mod1b") and not NT.persistent("mod1"), "T-004: key changed -> miss, rekey follows")
+  check(NT.rekey("nosuch", "y") == false, "T-004: rekey of an unknown key refused")
+  local used, cap = NT.pool_free("nemesis")
+  check(used == 1 and cap == 6, "T-004: pool_free used/cap")
+  -- pool full: claim refused, no temporary squad instead
+  TP.nat_nemesis_max = 1
+  local k2, why2 = NT.claim(m2, F, "nemesis_npc", "nemesis")
+  check(k2 == nil and tostring(why2):find("cap", 1, true) and m2.persist == false, "T-004: a full pool refuses the claim (" .. tostring(why2) .. ")")
+  TP.nat_nemesis_max = nil
+  -- request{pool}: refused when the pool is full, unknown pool refused, a module pool entry is kept (no release by age)
+  TP.nat_outlaws_max = 0
+  check(NT.request({ tag = "outlaw", fid = F, shift = 0, n = 1, size = 2, to_fid = F, to_x = TX, to_z = TZ, pool = "outlaws" }) == false
+        and dbg():find("ext outlaw refused: persistent pool outlaws full", 1, true), "T-004: request{pool} refused while the pool is full")
+  TP.nat_outlaws_max = nil
+  check(NT.request({ tag = "outlaw", fid = F, shift = 0, n = 1, size = 2, to_fid = F, to_x = TX, to_z = TZ, pool = "nosuch" }) == false, "T-004: unknown pool refused")
+  local gk, gp
+  local okq = NT.request({ tag = "outlaw", fid = F, shift = 0, n = 1, size = 2, to_fid = F, to_x = TX, to_z = TZ, pool = "outlaws",
+                           on_spawn = function(pls, _, _, keys) gp, gk = pls[1], keys and keys[1] end })
+  pump(3)
+  check(okq and gk and gp and gp.persist == true and NT.persistent(gk), "T-004: request{pool} spawn -> key in on_spawn, squad persistent in the registry")
+  check(dbg():find("(outlaws 1/12", 1, true), "T-004: the spawn line names the pool and its fill")
+  -- the age limit does not touch module pools
+  local S4 = C.state(); S4.last_day = (S4.last_day or 0) + 10
+  for _ = 1, 4 do NT._native_step() end
+  check(m1.persist == true and NT.persistent("mod1b") and gp.persist == true, "T-004: module pool entries are not released by age")
+  -- release: now when loaded; held squad stays; unloaded -> due, released on load
+  m1.imprisoned = true
+  check(NT.release("mod1b") == true and m1.persist == true and NT.persistent("mod1b"), "T-004: release of a held squad is deferred (a member in a cage)")
+  m1.imprisoned = false
+  NT._native_step(); NT._native_step(); NT._native_step()
+  check(m1.persist == false and not NT.persistent("mod1b"), "T-004: cage open -> the registry pass releases it")
+  gp.loaded = false
+  check(NT.release(gk) == true and gp.persist == true and NT.persistent(gk), "T-004: release of an unloaded squad waits (due)")
+  gp.loaded = true
+  for _ = 1, 3 do NT._native_step() end
+  check(gp.persist == false and not NT.persistent(gk), "T-004: loaded -> released and removed")
+  check(NT.release("nosuch") == false, "T-004: release of an unknown key -> false")
+  -- lost / dead entries are told to the owner by state
+  R4.L[#R4.L + 1] = { k = "dd1", f = F, kind = "nemesis_npc", d = S4.last_day, pool = "nemesis" }
+  PLATOONS.dd1 = nil
+  local dd = rich("dd1"); dd.persist = true; dd.loaded = true; dd.isDead = true
+  NT._native_step()
+  local _, _, dst = NT.find("dd1")
+  check(dst == "dead" and not NT.persistent("dd1"), "T-004: a dead squad left the registry, the owner learns it by state")
+  R4.L[#R4.L + 1] = { k = "ll1", f = F, kind = "nemesis_npc", d = S4.last_day, pool = "nemesis" }
+  for _ = 1, 4 do NT._native_step() end
+  local _, _, lst = NT.find("ll1")
+  check(lst == "lost", "T-004: a lost key is told as lost (" .. tostring(lst) .. ")")
+  -- free: a platoon without an entry
+  local fr = rich("free1"); fr.persist = true
+  check(NT.free(fr) == true and fr.persist == false, "T-004: free makes an unregistered platoon temporary")
+  -- one pool line per change
+  check(dbg():find("pool outlaws ", 1, true) and dbg():find("pool nemesis ", 1, true), "T-004: debug.log has pool <name> used/cap lines")
+  R4.L = {}
+end
+
 -- 10) смена мира: реестр — в новом состоянии, старые ключи не тянутся
 C.reset()
 local _, L10 = nat()

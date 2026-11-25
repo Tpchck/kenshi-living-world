@@ -26,8 +26,8 @@ last_verified: 2026-11-23
 - T-007: the racket gang spawns outside the walls (ring of racket_ring 500 around a point racket_d 2000 from the town centre toward the lair; Traces job field `ring`, no targetTown) and runs the vanilla patrol 5201 around its spawn point (pkg_racket; 5504 "attack enemies and neutrals" pulled it into the town). The leader keeps his engine bounty. Switch: racket_out=false (old path).
 - Bounty: `Character.crimes:unfairAddToBounty(lawFaction, sum)` under a crash guard (state/probe_bounty_add.*); engine `AI:findBounty` and bounty hunters
   follow.
-- S3: the gang is made persistent (`setPersistentSquad`), key `o.pk` finds the same squad on the next meeting; markers `persistent
-  ok/FAIL/adopt/lost/released/orphan`,
+- S3 + T-004: the gang job asks the Traces registry for a persistent squad (`pool = "outlaws"`, cap 12), key `o.pk` finds the same squad on the next meeting
+  (`KMM_Traces.find`, leader name -> `rekey`); the registry owns release, lost and held squads; marker `persistent adopt` here, the rest in debug.log (`pool outlaws used/cap`),
   `package ok/FAIL` (vanilla AI package of the mission).
 - X1: a hunter carrying a wanted man alive gives events `outlaw_captive_carried`, `outlaw_captive_taken` (needs `KMM_Gov.snapshot`).
 - B1 (docs/engine/characters.md, bounties): price of a head by weights (`b1_w_law`, `b1_w_unique`, ...) and caps (`b1_add_max` 15000).

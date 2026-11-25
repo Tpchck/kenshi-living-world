@@ -8,7 +8,8 @@
 -- ядра (Character.crimes:unfairAddToBounty(фракция закона, сумма)) — её видно в окне персонажа, на неё реагируют стража и охотники ядра
 -- (AI:findBounty), тело/пленника можно сдать по ванильной механике. Смерть лидера -> гибель преступника + хроника + замена.
 -- S3: заспавненная банда становится постоянным отрядом ядра (сейв игры, ход вне видимости по пакету) + ванильный AI_PACKAGE миссии;
--- ключ платуна o.pk в записи — повторная встреча подхватывает тот же отряд (без дублей). Маркеры: persistent ok/FAIL/adopt/lost/released/orphan, package ok/FAIL.
+-- ключ платуна o.pk в записи — повторная встреча подхватывает тот же отряд (без дублей). T-004: постоянство, потолок (пул outlaws), отпуск и
+-- сирот ведёт один реестр KMM_Traces (request{pool}, find, release, rekey); здесь остаются ключ записи, пакет и подхват. Маркеры: persistent adopt, package ok/FAIL.
 -- X1: охотник несёт разыскиваемого живым у игрока -> весть outlaw_captive_carried; игрок отбил -> outlaw_captive_taken (маркеры captive *).
 -- Состояние: S.ext.outlaws (сейв дирижёра, ленивое создание, ~4 КБ). Данные: build/KMM_Conductor/outlaws.json (tools/conductor/gen_outlaws.py).
 -- Всё под pcall; ошибка -> модуль выключается до перезапуска; нативный вызов награды — под крэш-сторожем state/probe_bounty_add.*.
@@ -43,9 +44,9 @@ M.DEF = {
   -- Q2: дела банды (шина KMM_Deeds) против фракций с законом -> ванильная награда главаря растёт сама
   deed_bounty = true, deed_r = 30000, deed_day = 2, deed_cap = 70000,
   hunt_goal = true,      -- патрулю облавы — ванильная цель HUNT_BOUNTIES (охота через findBounty ядра)
-  -- S3: банда/соперник — постоянный отряд ядра (Platoon:setPersistentSquad, живёт в сейве игры, вне видимости его ведёт
+  -- S3: банда/соперник — постоянный отряд ядра (постоянный отряд движка, живёт в сейве игры, вне видимости его ведёт
   -- UnloadedPlatoonJob пакета), миссию задаёт ванильный AI_PACKAGE (Blackboard:replaceAIPackage). Ошибка -> временный отряд, как раньше.
-  persist = true, persist_max = 12, adopt_s = 60, persist_scan = 1500, lost_miss = 3, orph_days = 30,
+  persist = true, adopt_s = 60, persist_scan = 1500,   -- T-004: потолок 12 — пул outlaws в Traces (nat_outlaws_max)
   pkg = true,
   pkg_racket = "5201-gamedata.base",   -- T-007: «Patrol map (short range) LOOTING»: патруль вокруг точки спавна у стен (вне экрана PATROL_SHORTRANGE); 5504 «Patrol map: Raiders» тянул банду в город (attack enemies and neutrals)
   racket_out = true, racket_d = 2000, racket_ring = 500,   -- T-007: рэкет снаружи: точка в racket_d от центра города (ring 1500-2500) в сторону логова
@@ -789,7 +790,6 @@ end
 -- видимости по UnloadedPlatoonJob его пакета; миссию задаёт ванильный AI_PACKAGE. Запись помнит ключ платуна (o.pk) — повторная
 -- материализация сначала ищет уже существующий отряд (ключ, иначе имя главаря у загруженных) и не плодит дубли.
 function M.pkey(p) return p:getPlatoonStringID() end
-function M.pis(p) return p:isPersistentSquad() end
 function M.plead(p) return p:getSquadLeader() end
 function M.pbb(p) return p:getBlackboard() end
 function M.pact(p) return p:getActivePlatoon() end
@@ -805,65 +805,39 @@ function M.mlog(o, msg)   -- маркер S3: outlaws.log, у соперника
   M.log(msg)
   if o and o.pg then local NM = rawget(_G, "KMM_Nemesis"); if NM and NM._N and NM._N.log then pcall(NM._N.log, msg) end end
 end
-function M.find_pl(o, keyonly)   -- (Platoon, загружен?) или nil; keyonly — без поиска по имени главаря (сироты)
+-- T-004: the gang job asks Traces for the persistent squad (request{pool = "outlaws"}): the key comes back to on_spawn as keys[1] and lives in o.pk;
+-- the registry (KMM_Traces) holds the cap, the release (held squads included), the lost/dead entries. Here: find by key, adopt, the package.
+function M.find_pl(o)   -- (Platoon, загружен?, состояние ok|miss|dead|lost|gone|none): ключ ведёт реестр Traces; сменился ключ — главарь по имени у загруженных -> T.rekey
+  local T = rawget(_G, "KMM_Traces")
+  if type(T) ~= "table" or not T.find or not o.pk then return nil, nil, "none" end
+  local ok, p, loaded, st = pcall(T.find, o.pk)
+  if not ok then return nil, nil, "none" end
+  if p then return p, loaded, "ok" end
+  if st ~= "miss" then return nil, nil, st end
   local fo
-  pcall(function() fo = getGameWorld().factionMgr:getFactionByStringID(o.pf or o.g) end)
-  if not fo then return nil end
+  pcall(function() fo = getGameWorld().factionMgr:getFactionByStringID(o.g) end)
+  if not fo then return nil, nil, "miss" end
   local cap = M.cfg().persist_scan or 1500
-  for _, m in ipairs({ "getActivePlatoons", "getUnloadedPlatoons" }) do
-    local ok, lst = pcall(function() return fo[m](fo) end)
-    local n = 0
-    if ok and lst then pcall(function() n = #lst end) end
-    for i = 1, math.min(n, cap) do
-      local p = lst[i]
-      if p then
-        local okk, k = pcall(M.pkey, p)
-        if okk and k and k ~= "" and k == o.pk then return p, m == "getActivePlatoons" end
-        if m == "getActivePlatoons" and not keyonly then   -- ключ сменился: главарь по имени (только у загруженных — у невыгруженных персонажей нет)
-          local okl, leader = pcall(M.plead, p)
-          local okn, nm = false, nil
-          if okl and leader then okn, nm = pcall(function() return leader:getName() end) end
-          if okn and nm == o.n and okk and type(k) == "string" and k ~= "" then
-            o.pk = k
-            return p, true
-          end
-        end
-      end
-    end
-  end
-  return nil
-end
-function M.orph(O) O.orph = O.orph or {}; return O.orph end   -- потерянные постоянные отряды: ключ ещё может всплыть в мире
-function M.npersist(O, except)   -- постоянных сейчас: записи с ключом + сироты (их ещё держит сейв)
-  local np = #M.orph(O)
-  for _, x in pairs(O.L) do if x.pk and x ~= except then np = np + 1 end end
-  return np
-end
-function M.mat(C, O, o, pl, kind)   -- временный спавн -> постоянный отряд + ванильный пакет миссии; при сбое — как раньше
-  local cfg = M.cfg()
-  if cfg.persist ~= false then
-    local np = M.npersist(O, o)
-    local why
-    if np >= (cfg.persist_max or 12) then why = "cap " .. np
-    elseif not M.probe_ok("persist") then why = "probe disabled"
-    else
+  local oka, lst = pcall(function() return fo:getActivePlatoons() end)
+  local nl = 0
+  if oka and lst then pcall(function() nl = #lst end) end
+  for i = 1, math.min(nl, cap) do
+    local pl = lst[i]
+    if pl then   -- ключ сменился: главарь по имени (только у загруженных — у невыгруженных персонажей нет)
       local okk, k = pcall(M.pkey, pl)
-      if not (okk and type(k) == "string" and k ~= "") then why = "no platoon key (could not find it again)"
-      else
-        M.probe_call("persist", function() pl:setPersistentSquad(true) end)
-        local okv, v = pcall(M.pis, pl)
-        if okv and v == true then
-          o.pk, o.pf, o.pk_miss = k, o.g, nil
-          M.mlog(o, string.format("persistent ok %s (%s, key %s): engine keeps the squad off-screen", o.n, tostring(o.g), o.pk))
-        else
-          why = "isPersistentSquad " .. tostring(v)
-          pcall(function() pl:setPersistentSquad(false) end)   -- полупостоянный не оставлять
-        end
+      local okl, leader = pcall(M.plead, pl)
+      local okn, lname = false, nil
+      if okl and leader then okn, lname = pcall(function() return leader:getName() end) end
+      if okn and lname == o.n and okk and type(k) == "string" and k ~= "" then
+        local okr, moved = pcall(T.rekey, o.pk, k)
+        if okr and moved == true then o.pk = k; return pl, true, "ok" end
       end
     end
-    if why then M.mlog(o, string.format("persistent FAIL %s: %s - temporary squad as before", o.n, why)) end
-    M.stats.persist = (M.stats.persist or 0) + (o.pk and 1 or 0)
   end
+  return nil, nil, "miss"
+end
+function M.mat(C, O, o, pl, kind)   -- T-004: постоянство дал реестр Traces (o.pk уже стоит); здесь только ванильный пакет миссии
+  local cfg = M.cfg()
   if cfg.pkg ~= false then
     local sid = cfg["pkg_" .. kind]
     local gd, board
@@ -880,21 +854,14 @@ function M.mat(C, O, o, pl, kind)   -- временный спавн -> пост
     end
   end
 end
-function M.lose(C, O, o, why)   -- запись отпускает ключ; отряд, если всплывёт, отпустит сверка сирот
-  local or_ = M.orph(O)
-  or_[#or_ + 1] = { k = o.pk, f = o.pf or o.g, n = o.n, d = M.today(C) }
-  M.mlog(o, string.format("persistent lost %s (key %s, %s): kept as orphan to release - temporary spawns again", o.n, tostring(o.pk), why))
-  o.pk, o.pk_miss = nil, nil
-end
 function M.adopt(C, O, D, cfg, o)   -- сверка записи с её постоянным отрядом в мире
   local id = "o" .. o.i
-  local p, loaded = M.find_pl(o)
-  if not p then   -- один промах — не потеря (переход active<->unloaded, фракция не отдалась): lost после lost_miss промахов подряд
-    o.pk_miss = (o.pk_miss or 0) + 1
-    if o.pk_miss >= (cfg.lost_miss or 3) then M.lose(C, O, o, o.pk_miss .. " misses") end
+  local p, loaded, st = M.find_pl(o)
+  if not p then   -- один промах — не потеря (переход active<->unloaded): «lost» объявляет реестр после своих промахов
+    if st == "dead" then M.stats.slain = M.stats.slain + 1; M.die(C, O, D, cfg, o, M.today(C), "fell in a fight near " .. o.r)
+    elseif st == "lost" or st == "gone" then o.pk, o.pk_miss = nil, nil end   -- реестр отпустил ключ: банда снова временным спавном
     return
   end
-  o.pk_miss = nil
   if M.pdead(p, loaded) then M.stats.slain = M.stats.slain + 1; M.die(C, O, D, cfg, o, M.today(C), "fell in a fight near " .. o.r); return end
   local okp, pos = pcall(M.ppos, p)
   if okp and pos then
@@ -915,32 +882,6 @@ function M.adopt(C, O, D, cfg, o)   -- сверка записи с её пос�
     if okl and leader and NM and NM.on_spawn then pcall(NM.on_spawn, o, leader) end
   end
 end
-function M.held(p)   -- T-010 (16): reason a persistent squad must not be released now (leader in a cage, shackles, kidnapped): KMM_Traces decides
-  local T = rawget(_G, "KMM_Traces")
-  if type(T) ~= "table" or not T.held then return nil end
-  local ok, why = pcall(T.held, p)
-  return ok and why or nil
-end
-function M.orph_step(C, O, cfg)   -- одна сирота за проход: нашлась по ключу — отпустить; старше orph_days — забыть
-  local or_ = M.orph(O)
-  if #or_ == 0 then return false end
-  local x = table.remove(or_, 1)
-  local p = M.find_pl({ pk = x.k, pf = x.f, g = x.f, n = x.n }, true)
-  local why = p and M.held(p)
-  if why then
-    x.d = M.today(C)   -- review: a held prisoner is not "not seen": the age counts from the last time he was found caged
-    M.log(string.format("persistent orphan %s (key %s) kept: %s", tostring(x.n), tostring(x.k), why))
-    or_[#or_ + 1] = x   -- asked again after the cage is open
-  elseif p then
-    local ok = M.probe_call("persist", function() p:setPersistentSquad(false) end)
-    M.log(string.format("persistent orphan released %s (key %s): %s", tostring(x.n), tostring(x.k), ok and "ok" or "FAIL"))
-  elseif M.today(C) - (x.d or 0) > (cfg.orph_days or 30) then   -- not in the faction lists (active or unloaded) for orph_days after the last sighting (a caged one refreshes x.d each pass)
-    M.log(string.format("persistent orphan dropped %s (key %s): not seen for %d days", tostring(x.n), tostring(x.k), cfg.orph_days or 30))
-  else
-    or_[#or_ + 1] = x
-  end
-  return true
-end
 function M.vis_persist(C, O, D, cfg, T)   -- за тик сверяется не больше одной записи (ближние к игроку первыми), каждая не чаще adopt_s
   if cfg.persist == false then return end
   local now = os.clock()
@@ -953,28 +894,14 @@ function M.vis_persist(C, O, D, cfg, T)   -- за тик сверяется не
       if pnear then break end
     end
   end
-  if pick then M.adopt_t["o" .. pick.i] = now; M.adopt(C, O, D, cfg, pick)
-  elseif now - (M.adopt_t["#orph"] or -1e9) >= (cfg.adopt_s or 60) then M.adopt_t["#orph"] = now; M.orph_step(C, O, cfg) end
+  if pick then M.adopt_t["o" .. pick.i] = now; M.adopt(C, O, D, cfg, pick) end
 end
-function M.release(o)   -- главарь пал/в тюрьме/нанялся: отряд снова временный, ядро уберёт его при выгрузке
+function M.release(o)   -- главарь пал/в тюрьме/нанялся: отряд снова временный; клетку, выгрузку и отложенный отпуск ведёт реестр Traces (T-004)
   if not o.pk then return end
-  local p = M.find_pl(o)
   local key = o.pk
-  local why = p and M.held(p)
-  if why then   -- T-010 (16): the leader sits in a cage: keep the squad persistent, the orphan list asks again later
-    local C = rawget(_G, "KMM_Conductor")
-    local S = C and C.state and C.state()
-    M.mlog(o, string.format("persistent release %s (key %s) held: %s", o.n, tostring(key), why))
-    if type(S) == "table" then M.lose(C, M.O(S), o, "release held: " .. why) else o.pk = nil end
-  elseif p then
-    o.pk, o.pk_miss = nil, nil
-    local ok = M.probe_call("persist", function() p:setPersistentSquad(false) end)
-    M.mlog(o, string.format("persistent released %s (key %s): %s", o.n, tostring(key), ok and "ok" or "FAIL"))
-  else   -- сейчас не найден: в сироты, отпустит orph_step, когда всплывёт
-    local C = rawget(_G, "KMM_Conductor")
-    local S = C and C.state and C.state()
-    if type(S) == "table" then M.lose(C, M.O(S), o, "release while not found") else o.pk = nil end
-  end
+  o.pk = nil; o.pk_miss = nil
+  local T = rawget(_G, "KMM_Traces")
+  if type(T) == "table" and T.release then pcall(T.release, key) end
 end
 function M.near(T, x, z, r) local ok, v = pcall(T.near, x, z, r); return ok and v == true end
 -- Y5/M6: соперник (o.pg - охота на игрока) недавно отошёл, оценив силы игрока (KMM_Nemesis): новый отряд охоты сразу не шлём.
@@ -1015,7 +942,8 @@ function M.vis(C, O, D, cfg, T)
                         to_x = tx, to_z = tz, to_fid = (not o.pg) and tw and (cfg.racket_out == false) and tw.fid or nil,   -- T-007: у рэкета нет targetTown
                         ring = (not o.pg) and M.racket_ring(D, cfg, o, tw) or nil,
                         target = o.pg and "player" or nil,   -- S3: соперник — AItarget = игрок (цель пакета охоты)
-                        on_spawn = function(pls)
+                        pool = (cfg.persist ~= false) and "outlaws" or nil,   -- T-004: постоянный отряд в общем реестре Traces (пул полон — заявка отклонена, повтор через час)
+                        on_spawn = function(pls, _, _, keys)
                           M.pend = nil
                           local pl = pls and pls[1]
                           if pl then
@@ -1023,8 +951,10 @@ function M.vis(C, O, D, cfg, T)
                             M.live[id] = lv
                             M.dress(o, lv)
                             M.stats.spawn = M.stats.spawn + 1
+                            local key = keys and keys[1]
+                            if key then o.pk, o.pk_miss = key, nil; M.stats.persist = (M.stats.persist or 0) + 1 end
                             local okm, em = pcall(M.mat, C, O, o, pl, o.pg and "hunt" or (tw and "racket" or "roam"))
-                            if not okm then M.mlog(o, "persistent FAIL " .. o.n .. ": " .. tostring(em)) end
+                            if not okm then M.mlog(o, "package FAIL " .. o.n .. ": " .. tostring(em)) end
                             lv.pk = o.pk and true or nil
                             if o.pg then
                               o.pg.seen_day = M.today(C)   -- встреча сегодня была: подхват того же отряда её не повторит

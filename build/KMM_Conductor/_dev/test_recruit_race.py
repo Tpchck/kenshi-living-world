@@ -1,5 +1,7 @@
 """Offline test KMM_RecruitRace (V1): выбор бар-рекрута, намёки, перенос к rival-фракции (setFaction + постоянный отряд + пакет),
-отмена наймом игрока (хук и запасной путь), лимит недели, провал пробы -> самоотключение, крэш-сторож, промахи, сироты, смена мира.
+отмена наймом игрока (хук и запасной путь), лимит недели, провал пробы -> самоотключение, крэш-сторож, промахи, смена мира.
+T-004: постоянство, потолок (пул recruit), отпуск и потери ведёт реестр KMM_Traces (здесь его стаб claim/release/find/pool_free/free);
+модуль проверяется как клиент: claim при передаче, пул полон -> гонка ждёт и самый старый отпускается, найден пустой отряд -> release.
 Стабы — свои (без дирижёра). python -I -X utf8 build/KMM_Conductor/_dev/test_recruit_race.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -118,6 +120,23 @@ KMM_Gov = { run = function(name, fn, ...) return fn(...) end, snapshot = functio
   end
   return { list = list, by_pkey = by, n = #list }
 end }
+-- реестр Traces (стаб): claim -> постоянный отряд по ключу, release/find/pool_free/free как у настоящего
+TREG, RELEASED, GONE, TCAP = {}, {}, {}, 6
+function tused() local n = 0; for _ in pairs(TREG) do n = n + 1 end; return n end
+KMM_Traces = {
+  claim = function(pl, fid, kind, pool)
+    if pool ~= "recruit" then return nil, "bad pool" end
+    if tused() >= TCAP then return nil, "cap recruit " .. tused() end
+    local k = pl:getPlatoonStringID()
+    pl:setPersistentSquad(true); TREG[k] = { pl = pl, fid = fid }
+    return k
+  end,
+  release = function(k) local e = TREG[k]; if not e then return false end; RELEASED[#RELEASED + 1] = k
+    if e.pl.loaded ~= false and not e.pl.unl then e.pl.persistent = false; TREG[k] = nil end; return true end,
+  find = function(k) local e = TREG[k]; if e then return e.pl, not e.pl.unl, "ok" end; return nil, nil, GONE[k] or "gone" end,
+  pool_free = function(pool) return tused(), TCAP end,
+  free = function(pl) pl:setPersistentSquad(false); return true end,
+}
 -- дирижёр
 S = { ext = {} }
 KMM_Conductor = { state = function() return S end, emit = function(ev) EVENTS[#EVENTS + 1] = ev end, day = function() return HOURS / 24 end,
@@ -171,7 +190,7 @@ tick()
 local log = readlog()
 check(has(log, "setFaction ok Kang") and R.pend == nil, "marker setFaction ok after confirmation")
 check(b.fac == DRIFT and b.ap.me == LAST_PL, "recruit moved to Drifters platoon")
-check(LAST_PL.persistent and has(log, "persistent ok Kang"), "squad persistent after confirmation")
+check(LAST_PL.persistent and TREG[LAST_PL.key] and TREG[LAST_PL.key].fid == DRIFT.id, "squad persistent after confirmation (claimed in the registry)")
 check(LAST_PL.pkg and LAST_PL.pkg.stringID == "2675-gamedata.base" and has(log, "package ok"), "wandering package set")
 check(evn("recruit_taken") == 1 and has(EVENTS[#EVENTS].text, "Drifters hired Kang") and has(EVENTS[#EVENTS].text, "Squin"), "recruit_taken event with text")
 check(has(b.said[#b.said], "Drifters"), "taken line said")
@@ -202,29 +221,39 @@ for i = 1, P.lapse_miss + 2 do tick() end
 check(R.race and R.race.h == "H10" and has(readlog(), "race waits: recruit unloaded"), "race waits while the recruit is unloaded")
 HOURS = R.race.t1 + P.unseen_h + 1; tick()
 check(R.race == nil and has(readlog(), "race lapsed: recruit not seen again Gone"), "race lapsed when not seen again")
--- сироты: переполнение persist_max -> старейший в сироты, уборка отпускает его
-R.taken = {}
-for i = 1, P.persist_max do local pl = MKPL(DRIFT, "OLD" .. i); pl.persistent = true; pl.chars[{}] = true; DRIFT.active[#DRIFT.active + 1] = pl; R.taken[i] = { n = "old" .. i, f = DRIFT.id, pk = "OLD" .. i, d = 1 } end
+-- пул recruit полон: гонка не начинается, самый старый забранный отпускается через реестр; запись отряда без отряда в мире ключ отдаёт
+R.taken = {}; TREG = {}
+for i = 1, P.persist_max do local pl = MKPL(DRIFT, "OLD" .. i); pl.persistent = true; pl.chars[{}] = true; DRIFT.active[#DRIFT.active + 1] = pl; TREG["OLD" .. i] = { pl = pl, fid = DRIFT.id }; R.taken[i] = { n = "old" .. i, f = DRIFT.id, pk = "OLD" .. i, d = 1 } end
 local d = MKCH({ name = "Eighth", h = "H11", skill = 60, x = 105, z = 105 })
 R.next_h = nil; R.last_take_h = -1e9; tick()
+check(R.race == nil and RELEASED[1] == "OLD1" and has(readlog(), "recruit pool full 6/6"), "pool full: no race, the oldest taken is released through the registry")
+check(TREG["OLD1"] == nil and R.taken[1].rel == true, "the released squad left the registry")
+R.hi = 0; tick()
+check(R.taken[1].pk == nil and not R.taken[1].rel, "house: the key is gone from the registry -> the record lets it go")
+R.next_h = nil; tick()
+check(R.race and R.race.h == "H11", "race starts when the pool has a free place")
 HOURS = R.race.t1 + 1; tick(); tick()
-check(has(readlog(), "persistent FAIL Eighth: cap"), "cap: new squad stays temporary")
-check(#R.taken == P.persist_max and #R.orph == 1 and R.orph[1].k == "OLD1", "oldest moved to orphans")
-local old1; for i, p in ipairs(DRIFT.active) do if p.key == "OLD1" then old1 = p; table.remove(DRIFT.active, i); break end end
-DRIFT.unloaded[1] = old1; tick()
-check(#R.orph == 1 and old1.persistent == true, "unloaded orphan not released (waits for load)")
-DRIFT.unloaded = {}; DRIFT.active[#DRIFT.active + 1] = old1; tick()
-check(#R.orph == 0 and old1.persistent == false and has(readlog(), "orphan released old1"), "orphan released")
--- сгинувший отряд записи -> отпущен
-local t2 = R.taken[1]; local p2
-for _, p in ipairs(DRIFT.active) do if p.key == t2.pk then p2 = p end end
-p2.chars = {}; R.hi = 0; tick()
-check(t2.pk == nil and p2.persistent == false, "empty loaded squad released")
-local t3 = R.taken[2]; local p3
-for i, p in ipairs(DRIFT.active) do if p.key == t3.pk then p3 = p; table.remove(DRIFT.active, i); break end end
-p3.isDead = true; DRIFT.unloaded[1] = p3; R.hi = 1; tick()
-check(t3.pk ~= nil and t3.gone and p3.persistent == true, "dead unloaded squad deferred until load")
-DRIFT.unloaded = {}
+check(R.taken[#R.taken].pk ~= nil and tused() == P.persist_max, "the new squad is claimed into the freed place")
+-- пул полон при передаче (claim отказал): отряд остаётся временным
+TCAP = tused()
+R.next_h = nil; R.last_take_h = -1e9
+local d2 = MKCH({ name = "Ninth", h = "H13", skill = 61, x = 106, z = 106 })
+local n_rel = #RELEASED
+tick()
+check(R.race == nil and #RELEASED == n_rel + 1, "full again: another release, no race")
+TCAP = 6
+-- сгинувший отряд записи -> отпущен через реестр
+local t2 = R.taken[2]; local p2 = TREG[t2.pk].pl
+p2.chars = {}; R.hi = 1; tick()
+check(t2.pk == nil and p2.persistent == false, "empty loaded squad released through the registry")
+local t3 = R.taken[3]; local p3 = TREG[t3.pk].pl
+p3.isDead = true; p3.unl = true; R.hi = 2; tick()
+check(t3.pk ~= nil and p3.persistent == true, "dead unloaded squad deferred until load")
+p3.unl = nil
+-- реестр отдал ключ (погиб/потерян): запись не держит его
+local t4 = R.taken[4]; local k4 = t4.pk
+TREG[k4] = nil; GONE[k4] = "lost"; R.hi = 3; tick()
+check(t4.pk == nil, "registry: lost key -> the record lets it go")
 -- смена мира
 local S_old = S; S = { ext = {} }; tick()
 check(has(readlog(), "world changed"), "world change resets runtime")

@@ -28,7 +28,7 @@ last_verified: 2026-11-23
   faction after `confirm_n` ticks -> off until restart. The squad is temporary until the faction is confirmed.
 
 ## State and switches
-- `S.ext.recruitrace` in the conductor save; one race at a time, at most one loss per game week, `persist_max` persistent squads.
+- `S.ext.recruitrace` in the conductor save; one race at a time, at most one loss per game week, `persist_max` taken records; the squads are in the Traces registry (pool recruit, cap 6: a full pool makes the race wait and releases the oldest taken recruit).
   Switch `runtime_off` entry `recruitrace`.
 
 ## Known defects and their root cause

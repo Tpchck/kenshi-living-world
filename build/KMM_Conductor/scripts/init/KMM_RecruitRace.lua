@@ -4,18 +4,18 @@
 -- Игрок нанял его сам (Notify PlayerInterface::recruit или рекрут уже среди персонажей игрока): гонка снята, на шину recruit_kept.
 -- Таймер истёк: рекрута забирают бродячие искатели (Drifters или другая rival-фракция Q1, которая есть рядом) —
 --   Faction:createNewEmptyActivePlatoon(шаблон Drifter solo, permanent, pos) -> Character:setFaction(fac, ap) (проба: getFaction и ключ
---   платуна после вызова) -> Platoon:setPersistentSquad(true) -> Blackboard:replaceAIPackage(«Wandering from town to town»).
+--   платуна после вызова) -> постоянный отряд через реестр KMM_Traces (пул recruit) -> Blackboard:replaceAIPackage(«Wandering from town to town»).
 --   Отряд живёт в сейве игры, рекрута потом можно встретить в мире. На шину recruit_taken.
 -- Проба setFaction: первый перенос в сессии под крэш-сторожем (state/probe_rr_*.lock/.off). Вызов упал/краш -> выключен навсегда
 --   (state/recruitrace.off); вызов прошёл, но фракция не подтвердилась за confirm_n тактов -> выключен до перезапуска. Отряд создаётся
 --   временным и делается постоянным только после подтверждения; отпуск постоянных — только загруженных (ревью batch5 M3/M8).
 -- Ревью batch34 учтено: ключ платуна не прочитан -> отряд не делается постоянным (H2); потеря записи -> только после N промахов, в сироты,
---   сироты отпускаются setPersistentSquad(false) при находке (H2); указатели между тактами не хранятся, смена мира сбрасывает
+--   T-004: потолок, потери и отпуск постоянных ведёт реестр Traces (T.claim/T.release/T.find); указатели между тактами не хранятся, смена мира сбрасывает
 --   рантайм (H3); нет фолбэка прямой записью поля _persistentSquad (M5); у выгруженного платуна гибель только по isDead (M4).
 -- Лимиты: 1 гонка одновременно, ≤1 потеря в игровую неделю, ≤persist_max постоянных отрядов модуля (записи + сироты).
 -- Состояние: S.ext.recruitrace (сейв дирижёра). Опрос раз в tick_s по снимку KMM_Gov.snapshot, выбор кандидата раз в pick_s.
 -- Маркеры (logs/recruitrace.log): race start, recruit cancel by player, race lapsed, setFaction ok/FAIL, persistent ok/FAIL, package ok/FAIL,
---   recruit taken, orphan released/dropped, disabled.
+--   recruit taken, recruit pool full, squad stays temporary, disabled.
 -- X2 (пакет 6, блок «X2» ниже): merc hired / contract FAIL / merc contract ended / merc watch dropped; slave rumor, slave scan;
 --   lever <merc|slave> disabled. Шина: recruit_merc_hired/_left, recruit_slave_eyed.
 --   Всё под pcall; ошибка -> модуль выключается до перезапуска. Lua 5.1, всё полями M.
@@ -36,7 +36,7 @@ M.P = {
   factions = { "51707-rebirth.mod", "1233-gamedata.base", "14508-gamedata.base", "95512-rebirth.mod", "1214-gamedata.base" },
   tpl = "2206-gamedata.base", -- «Drifter solo» (SQUAD_TEMPLATE)
   pkg = "2675-gamedata.base", -- «Wandering from town to town» (AI_PACKAGE)
-  persist_max = 6, lost_miss = 3, orph_days = 30, scan = 1500,
+  persist_max = 6, scan = 1500,   -- persist_max: records of taken recruits; the squads cap is the recruit pool in Traces (nat_recruit_max)
   sdir = KMM_ROOT("C:/KenshiModMap/state/"),
   log = KMM_ROOT("C:/KenshiModMap/logs/recruitrace.log"),
 }
@@ -138,7 +138,7 @@ function M.st(c)
   S.ext = S.ext or {}
   local R = S.ext.recruitrace
   if type(R) ~= "table" then R = {}; S.ext.recruitrace = R end
-  R.taken, R.orph = R.taken or {}, R.orph or {}
+  R.taken = R.taken or {}
   return R, S
 end
 function M.hours(c)
@@ -251,6 +251,7 @@ function M.find(snap, race)   -- запись рекрута в свежем с�
 end
 
 function M.start(c, R, rec, skill, hours, snap, px, pz)
+  if not M.pool_ok(R) then return end
   local fid, tsid = M.rival(snap, px, pz)
   if not fid then R.next_h = hours + M.P.cd_h; return end
   local okn, nm = pcall(function() return rec.ch:getName() end)
@@ -290,7 +291,7 @@ function M.take(c, R, rec, hours)
   local okp, pl = M.probe_call("platoon", function() return fo:createNewEmptyActivePlatoon(tpl, false, pos) end)
   local ap = okp and pl and select(2, pcall(function() return pl:getActivePlatoon() end))
   if not (okp and pl and ap and type(ap) ~= "string") then
-    if okp and pl then pcall(function() pl:setPersistentSquad(false) end) end
+    if okp and pl then M.free(pl) end
     M.stats.fail = M.stats.fail + 1
     M.log(string.format("setFaction FAIL %s: no new platoon (%s)", race.name, tostring(pl)))
     R.race = nil
@@ -301,7 +302,7 @@ function M.take(c, R, rec, hours)
   key = (okk and type(key) == "string" and key ~= "") and key or nil
   local okc = M.probe_call("setfaction", function() ch:setFaction(fo, ap) end)
   if not okc then
-    pcall(function() pl:setPersistentSquad(false) end)
+    M.free(pl)
     M.stats.fail = M.stats.fail + 1
     M.log(string.format("setFaction FAIL %s -> %s: call failed", race.name, race.fid))
     R.race = nil
@@ -330,7 +331,7 @@ function M.confirm(c, R, snap, hours)
   M.stats.fail = M.stats.fail + 1
   M.log(string.format("setFaction FAIL %s -> %s: faction not confirmed after %d checks", pd.name, pd.fid, pd.tries))
   local p, loaded = M.find_pl(pd.fid, pd.key)
-  if p and loaded then pcall(function() p:setPersistentSquad(false) end) end
+  if p and loaded then M.free(p) end
   R.pend = nil
   R.next_h = hours + M.P.cd_h
   return M.disable("setFaction not confirmed", false)
@@ -344,18 +345,13 @@ function M.finalize(c, R, rec, hours, keyok)
   if keyok then pl, loaded = M.find_pl(pd.fid, pd.key) end
   if pl and not loaded then pl = nil end
   local pk
-  local np = #R.orph
-  for _, t in ipairs(R.taken) do if t.pk then np = np + 1 end end
-  if not pl or np >= M.P.persist_max then
-    M.log(string.format("persistent FAIL %s: %s - temporary squad", pd.name, pl and ("cap " .. np) or "platoon not confirmed/loaded"))
-  else
-    M.probe_call("persist", function() pl:setPersistentSquad(true) end)
-    local okv1, v1 = pcall(function() return pl:isPersistentSquad() end)
-    if okv1 and v1 == true then pk = pd.key; M.log(string.format("persistent ok %s (key %s)", pd.name, pd.key))
-    else
-      pcall(function() pl:setPersistentSquad(false) end)
-      M.log(string.format("persistent FAIL %s: isPersistentSquad %s - temporary squad", pd.name, tostring(v1)))
-    end
+  if not pl then
+    M.log(string.format("squad stays temporary %s: platoon not confirmed/loaded", pd.name))
+  else   -- T-004: постоянство, потолок (пул recruit) и отпуск — реестр Traces; полный пул или отказ — отряд остаётся временным
+    local T = rawget(_G, "KMM_Traces")
+    local okc, k, why = false, nil, "KMM_Traces missing"
+    if type(T) == "table" and T.claim then okc, k, why = pcall(T.claim, pl, pd.fid, "recruit", "recruit"); if not okc then why = k; k = nil end end
+    if k then pk = k else M.log(string.format("squad stays temporary %s: %s", pd.name, tostring(why))) end
   end
   local gd
   pcall(function() gd = getGameWorld().gamedata:getData(M.P.pkg, (itemType and itemType.AI_PACKAGE) or 72) end)
@@ -369,9 +365,9 @@ function M.finalize(c, R, rec, hours, keyok)
   if rec then M.say(rec.ch, string.format(M.SAY_TAKEN, fname)) end
   local okd2, day = pcall(c.day)
   R.taken[#R.taken + 1] = { n = pd.name, s = pd.skill, f = pd.fid, pk = pk, d = okd2 and day or 0, town = pd.town }
-  while #R.taken > M.P.persist_max do
+  while #R.taken > M.P.persist_max do   -- FIFO: the oldest record goes, its squad is released through the registry (the engine drops it on unload)
     local old = table.remove(R.taken, 1)
-    if old.pk then R.orph[#R.orph + 1] = { k = old.pk, f = old.f, n = old.n, d = old.d } end
+    M.unhold(old)
   end
   R.last_take_h = hours
   R.next_h = hours + M.P.cd_h
@@ -398,47 +394,53 @@ function M.find_pl(fid, key)
   end
   return nil
 end
-function M.house(c, R)
-  local okd, day = pcall(c.day)
-  day = okd and day or 0
-  if #R.orph > 0 then
-    local x = table.remove(R.orph, 1)
-    local p, loaded = M.find_pl(x.f, x.k)
-    if p and loaded then   -- отпускать только загруженный: выгруженный «временный» мог бы остаться в сейве (ревью batch5 M3)
-      local ok = M.probe_call("persist", function() p:setPersistentSquad(false) end)
-      M.log(string.format("orphan released %s (key %s): %s", tostring(x.n), tostring(x.k), ok and "ok" or "FAIL"))
-    elseif p then x.d = day; R.orph[#R.orph + 1] = x   -- найден выгруженным: ждём подгрузки
-    elseif day - (x.d or 0) > M.P.orph_days then
-      M.log(string.format("orphan dropped %s (key %s): not seen for %d days", tostring(x.n), tostring(x.k), M.P.orph_days))
-    else R.orph[#R.orph + 1] = x end
-    return
+function M.free(pl)   -- a fresh platoon that never got a registry entry: temporary again (Traces owns the engine call)
+  local T = rawget(_G, "KMM_Traces")
+  if type(T) == "table" and T.free then pcall(T.free, pl) end
+end
+function M.unhold(t)   -- the record stops holding its squad: Traces releases it now if loaded, else when it loads
+  if not (t and t.pk) then return end
+  local T = rawget(_G, "KMM_Traces")
+  if type(T) == "table" and T.release then pcall(T.release, t.pk) end
+  t.pk = nil
+end
+function M.pool_ok(R)   -- T-004: a race starts only when the recruit pool has a free place; full -> the oldest taken recruit is released (once) and the race waits
+  local T = rawget(_G, "KMM_Traces")
+  if type(T) ~= "table" or not T.pool_free then return true end
+  local ok, used, cap = pcall(T.pool_free, "recruit")
+  if not ok or not used or used < (cap or 0) then return true end
+  for _, t in ipairs(R.taken) do
+    if t.pk and t.rel then return false end   -- a release is already pending: wait for the engine to unload it
   end
+  for _, t in ipairs(R.taken) do
+    if t.pk then
+      M.log(string.format("recruit pool full %d/%d: the oldest taken (%s) is released, the race waits for the free place", used, cap, tostring(t.n)))
+      pcall(T.release, t.pk); t.rel = true
+      return false
+    end
+  end
+  return false
+end
+function M.house(c, R)   -- one taken record per pass: the registry says whether its squad is alive; the squad gone (dead, all lost) -> released
+  if #R.taken == 0 then return end
   R.hi = ((R.hi or 0) % math.max(1, #R.taken)) + 1
   local t = R.taken[R.hi]
   if not (t and t.pk) then return end
-  local p, loaded = M.find_pl(t.f, t.pk)
+  local T = rawget(_G, "KMM_Traces")
+  if type(T) ~= "table" or not T.find then return end
+  local ok, p, loaded, st = pcall(T.find, t.pk)
+  if not ok then return end
   if not p then
-    t.miss = (t.miss or 0) + 1
-    if t.miss >= M.P.lost_miss then
-      R.orph[#R.orph + 1] = { k = t.pk, f = t.f, n = t.n, d = day }
-      M.log(string.format("persistent lost %s (key %s): orphan to release", t.n, t.pk))
-      t.pk, t.miss = nil, nil
-    end
+    if st == "dead" or st == "lost" or st == "gone" then t.pk, t.rel = nil, nil end   -- the registry let the key go (Traces logged why)
     return
   end
-  t.miss = nil
   local okd2, isd = pcall(function() return p.isDead end)
   local gone = okd2 and isd == true
   if not gone and loaded then   -- у выгруженного персонажей нет: 0 — не гибель (M4)
     local okc, n = pcall(function() return p:getCharacterCount() end)
     gone = okc and n == 0
   end
-  if gone and not loaded then t.gone = true; return end   -- выгруженный не отпускаем: дождаться подгрузки
-  if gone then
-    local ok = M.probe_call("persist", function() p:setPersistentSquad(false) end)
-    M.log(string.format("persistent released %s (key %s, squad gone): %s", t.n, t.pk, ok and "ok" or "FAIL"))
-    t.pk = nil
-  end
+  if gone and loaded then M.unhold(t) end   -- выгруженный не отпускаем: дождаться подгрузки
 end
 
 function M.on_recruit(_, character)
@@ -465,7 +467,7 @@ end
 --   второй путь: Blackboard:_setContractJob(Bodyguard, 48, хендл). Проверка сразу: hasContractJob(). Кончился контракт -> наёмники
 --   уходят (ядро), модуль пишет recruit_merc_left: окно для атаки.
 --   Наёмник — только «свободный» отряд гильдии в городе (бар): не постоянный (Platoon:isPersistentSquad) и не из реестров наших модулей
---   (V1 taken/orph, Traces NAT reg/tmp, Outlaws L/orph по ключу платуна; лидеры Outlaws/Nemesis по имени) — ревью batch6 M1.
+--   (V1 taken, Traces NAT reg/tmp, Outlaws L по ключу платуна; лидеры Outlaws/Nemesis по имени) — ревью batch6 M1.
 -- slave: игрок в городе, рядом раб (isSlave == IS_SLAVE), хозяин которого торговец или работорговец (лавка), рядом работорговец-конкурент
 --   (Slave Traders / Slave Hunters, другой отряд) -> слух recruit_slave_eyed, хозяин и клетка не меняются. Смена хозяина
 --   (changeSlaveOwner) удалена 17.11: раб оставался в клетке лавки ничьим и непродаваемым навсегда в сейве (ревью batch6 H5).
@@ -550,7 +552,6 @@ function M.busy(R)
   local function key(v) if type(v) == "string" and v ~= "" then B.k[v] = true end end
   local function name(v) if type(v) == "string" and v ~= "" then B.n[v] = true end end
   for _, t in ipairs(R.taken or {}) do key(t.pk) end
-  for _, t in ipairs(R.orph or {}) do key(t.k) end
   pcall(function()
     local T = rawget(_G, "KMM_Traces")
     local _, reg, _, _, tmp = T.native()
@@ -560,7 +561,6 @@ function M.busy(R)
   pcall(function()
     local O = rawget(_G, "KMM_Outlaws").state()
     for _, o in pairs(O.L or {}) do key(o.pk); name(o.n) end
-    for _, x in ipairs(O.orph or {}) do key(x.k) end
   end)
   pcall(function() for _, h in pairs(rawget(_G, "KMM_Nemesis").hunters()) do name(h.n) end end)
   return B
