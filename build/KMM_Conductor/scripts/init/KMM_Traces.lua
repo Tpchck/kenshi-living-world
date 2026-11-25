@@ -2007,11 +2007,41 @@ local function race_name(ch)
   return ok and r:lower() or ""
 end
 
+-- T-006: в городе (ближе town_radius к любому городу) не надевать вещь выше потолка бара (rules/streams/wardrobe.json
+-- place_caps.bar; список sid - traces.json place_cap.over, его пишет tools/streams/traces.py). Координаты городов статичны:
+-- читаются один раз из C.towns().
+local CAP = {}   -- over: set sid (false - нет данных), towns: { {x, z} }; одна локальная (лимит 200 у главной функции)
+function CAP.at(x, z)
+  if CAP.over == nil then
+    CAP.over = false
+    local pc = TR and TR.place_cap
+    if type(pc) == "table" and type(pc.over) == "table" then
+      local set = {}
+      for _, sid in ipairs(pc.over) do set[sid] = true end
+      CAP.over = set
+    end
+  end
+  if not CAP.over or not x then return nil end
+  if not CAP.towns then
+    local ok, list = pcall(function() return C.towns() end)
+    if not ok or type(list) ~= "table" or #list == 0 then return nil end
+    local tw = {}
+    for _, t in ipairs(list) do if t.x and t.z then tw[#tw + 1] = { t.x, t.z } end end
+    CAP.towns = tw
+  end
+  local r = TR.place_cap.town_radius or 6000
+  for _, p in ipairs(CAP.towns) do
+    if dist(x, z, p[1], p[2]) < r then return CAP.over end
+  end
+  return nil
+end
+
 -- переодевание: лучше надетого в той же группе на заметный порог → equipItem. Возвращает true, категорию нового и старого.
-local function try_equip(ch, inv, now, handle)
+local function try_equip(ch, inv, now, handle, x, z)
   local gs = gear_scores()
   if not gs then return false end
   if now - (gear_cd[handle] or -1000) < (P.loot_equip_gap or 60) then return false end
+  local over = CAP.at(x, z)   -- nil вне города
   local worn, best_new = {}, {}
   local raceN
   for _, it in ipairs(inv:getAllItems()) do
@@ -2025,7 +2055,7 @@ local function try_equip(ch, inv, now, handle)
       elseif fl % 2 == 0 then
         local locked = fl >= 2
         if locked then raceN = raceN or race_name(ch) end
-        if not locked or raceN:find("whistler", 1, true) then
+        if (not locked or raceN:find("whistler", 1, true)) and not (over and over[gd.stringID]) then
           if not best_new[grp] or sc > best_new[grp].sc then best_new[grp] = { sc = sc, it = it } end
         end
       end
@@ -2151,7 +2181,7 @@ local function loot_scan(px, pz)
             end
             if armsgain and budget > 0 then
               local inv = c.ch:getInventory()
-              local done, ncat, ocat = g_equip(c.ch, inv, now, c.h)
+              local done, ncat, ocat = g_equip(c.ch, inv, now, c.h, c.x, c.z)
               if done then
                 budget = budget - 1; gstat.equipped = gstat.equipped + 1
                 if ncat then e.gain[ncat] = (e.gain[ncat] or 0) - 1 end     -- надетое не продаётся

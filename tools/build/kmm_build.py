@@ -358,6 +358,7 @@ def run(write=(), install=False):
     errors += _shared.scale_check(ctx)
     # gear map (T-006 step 2): faction x role x place -> worn refs per arms tier; calibration of the scale
     import gear_map
+    ctx.kmm_mods = [m for _, _, m, _, _ in built]   # game order for the gear map view: base, late world mods, KMM
     gmap = gear_map.build_map(ctx)
     gear_map.write(gmap)
     errors += gear_map.check(gmap)

@@ -50,5 +50,31 @@ for q, want in ((squad("UC gate", "g"), True), (squad("shop guards", "b"), False
                 (squad("Daniel", "g"), False), (squad("vagrant", "t"), False)):
     if _shared.is_guard(ctx, q) != want:
         bad.append("is_guard(%s) != %s" % (q.name, want))
+# T-006 step 3: a planted bar/staff/resident cap violation fails the build; the shared squad kind and cap helpers agree
+gm = {"calibration": {"_above_t4": []}, "cap_violations": {"count": 1, "first": ["1-x.mod 2-x.mod (Bar squad, bar): Relic Blade"]}}
+e = gear_map.check(gm)
+if not (e and "Relic Blade" in e[0]):
+    bad.append("cap violation did not fail: %s" % e)
+if gear_map.check({"calibration": {"_above_t4": []}, "cap_violations": {"count": 0, "first": []}}):
+    bad.append("clean caps gave an error")
+rec = {"b": types.SimpleNamespace(name="hang out in a bar"), "s": types.SimpleNamespace(name="Shop-24hr")}
+
+
+def sq(name, *ais):
+    return types.SimpleNamespace(name=name, refs={"AI packages": [types.SimpleNamespace(target=a, v0=0, v1=0, v2=0) for a in ais]})
+
+
+for q, in_bar, in_town, want in ((sq("drinkers"), True, True, "bar"), (sq("traders", "s"), False, True, "staff:shopkeeper"),
+                                 (sq("bar surgeon"), True, True, "staff:surgeon"), (sq("homeless", gear_map.BAR_AI), False, False, None),
+                                 (sq("patrol"), False, True, None)):
+    got = gear_map.squad_kind(rec.get, q, in_bar, in_town, R)
+    if got != want:
+        bad.append("squad_kind(%s, bar %s, town %s) = %s, want %s" % (q.name, in_bar, in_town, got, want))
+import bar_caps  # noqa: E402
+PC = bar_caps.rules()
+if bar_caps.maker_over(PC["town_resident"]) or not bar_caps.maker_over(PC["bar"]):
+    bad.append("maker cap: residents have none, bars cut makers above Edgewalkers")
+if bar_caps.member_cats("resident") == bar_caps.member_cats("bar") or "leader" in bar_caps.member_cats("resident"):
+    bad.append("resident cap must leave the leader")
 print("OK" if not bad else "FAIL " + " | ".join(bad))
 sys.exit(1 if bad else 0)

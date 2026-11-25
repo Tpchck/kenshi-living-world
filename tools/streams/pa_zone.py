@@ -6,8 +6,9 @@ A squad is a power-armour squad when its faction is not civilized and a member (
 list) wears power armour: an item with a power armour name (rules/living.json survivors.power_rx) or of an arms power armour
 set (pa_sets, tools/arms_audit.py), with weight in its slot group (clothing v1 by catalog group; weapons and crossbows v2 over
 the whole list) at least wear_share_min. The whole RELIC tier counts only for KMM squads (living: guard_bars, the survivors'
-veterans): third-party RELIC gear from the wardrobe sits on vanilla barmen and surgeons. Civilized squads and squads with no
-faction (in a town they take its faction) are at home: the leaders wear relic sets on purpose (Holy Lord Phoenix, Tengu).
+veterans). Civilized squads and squads with no faction (in a town they take its faction) are at home: the leaders wear relic
+sets on purpose (Holy Lord Phoenix, Tengu). ADR 0004 (T-006 step 3): bars and town staff of every faction, civilized
+included, wear nothing above the place cap - no RELIC, no power armour (tools/streams/bar_caps.py, the next fix step).
 
   towns    no power-armour squad of another faction in any squad list of a town of a civilized faction (town_types:
            outpost, town, village, slave camp, military, prison) or in a civilized faction's FACTION bar squads;

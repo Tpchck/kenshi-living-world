@@ -39,7 +39,8 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
 
 ## Known defects and their root cause
 - Terminator armour among returners reached other factions' bars (19.11): guard_bars in verify_all fails the build on RELIC, power armour or a forbidden race
-  in a KMM squad of another faction's bar (996e688).
+  in a KMM squad of another faction's bar (996e688). Since T-006 step 3 the gear of bar squads is checked by the gear map
+  (tools/gear_map.py place caps); guard_bars keeps the race and returner checks.
 - `heals strangers` effect is unconfirmed in game (ARCH.md "?").
 
 ## Signs in save/log

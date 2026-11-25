@@ -41,4 +41,5 @@ Part of the fix stream, after living and before the guards.
 - No new platoons with power armour in towns of UC / HN / Shek (STATUS signs); build report pa_zone counters.
 
 ## Duplicates
-- Living `bars` guard (guard_bars) covers the survivors; pa_zone covers the whole squad lists. Both fail the build on violation.
+- Living `bars` guard (guard_bars) covers the survivors' race and returners; pa_zone covers the whole squad lists; gear of bar, staff
+  and town resident squads is capped by bar_caps and checked by the gear map. All fail the build on violation.

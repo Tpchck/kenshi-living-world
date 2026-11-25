@@ -352,6 +352,8 @@ def build(ctx, s, rules):
     castaway.apply(ctx, s, rules.get("castaway_world") or {}, ctx._castaway_start, syn)   # after living: copies its Hub bar recruits
     import pa_zone
     pa_zone.apply(ctx, s, rules.get("pa_zone") or {})   # power armour out of civilization (playtest 21.11); refs only
+    import bar_caps
+    bar_caps.apply(ctx, s, syn)   # T-006 step 3: bars and town staff within their place cap; after every step that dresses them
     race_unlink(ctx, s, rules)   # refs only (no new records); after every step that adds squads or characters
     living.guard_bars(ctx, s)   # bar and Drifters squads of KMM: no RELIC, no power armour, no forbidden race
     pa_zone.guard(ctx, s, rules.get("pa_zone") or {})   # no power-armour squad in civilized towns and biomes

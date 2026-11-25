@@ -512,7 +512,10 @@ def guard_bars(ctx, s):
     bar squads) or fights for the Drifters on a data spawn path has no RELIC gear, no power armour and no member of a
     forbidden race. Since 21.11 (pa_zone) no variant wears its armour in a bar; a Drifters squad whose only spawn path is
     the homeless spawns of remote biomes (returners, veterans in power armour) may wear it: pa_zone.guard holds where and
-    how often, its size cap stays here. Runs after race_unlink."""
+    how often, its size cap stays here. Runs after race_unlink.
+    T-006 step 3: the gear of every bar squad and town staff squad (KMM or not) is held by the gear map check
+    (tools/gear_map.py, place_caps); here the bar squads keep the race check, the Drifters squads on spawn paths outside
+    bars keep the gear check, the returners keep the size cap."""
     import kmod
     import fix
     R = json.load(open(RULES, encoding="utf-8"))
@@ -550,12 +553,14 @@ def guard_bars(ctx, s):
             for r in SY._live(rs):
                 held[r.target].add((it.sid, c))
     used = set(held)
-    scope = set()
+    scope, in_bar = set(), set()
     for sid in sids:
         t = typ(sid)
         if t in ("TOWN", "FACTION"):   # outsiders in a bar; a faction's own veterans in its own camp are at home
             home = {sid} if t == "FACTION" else set(refs(sid, "faction"))
-            scope.update(q for q in refs(sid, "bar squads") if kmm(q) and not set(refs(q, "faction")) & home)
+            sq = {q for q in refs(sid, "bar squads") if kmm(q) and not set(refs(q, "faction")) & home}
+            scope |= sq
+            in_bar |= sq
         elif t == "SQUAD_TEMPLATE" and kmm(sid) and sid in used and set(refs(sid, "faction")) & drifters:
             scope.add(sid)   # a Drifters squad on a data spawn path (runtime-only tables are not)
     # a squad held only by remote biomes' homeless spawns may wear power armour (pa_zone); the returners stay few (size cap)
@@ -572,7 +577,7 @@ def guard_bars(ctx, s):
             for ch in refs(q, cat):
                 if typ(ch) != "CHARACTER":
                     continue
-                gear = [] if q in far else [g for c in GEAR_CATS for g in refs(ch, c)
+                gear = [] if (q in far or q in in_bar) else [g for c in GEAR_CATS for g in refs(ch, c)
                                             if g in M and (_tiers(L).get(g) == "RELIC" or re.search(S["power_rx"], M[g].name or "", re.I))]
                 race = [r for r in refs(ch, "race") if r in forbidden]
                 if gear or race:

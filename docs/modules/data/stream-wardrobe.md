@@ -40,6 +40,12 @@ last_verified: 2026-11-23
   (rules/streams/relics.json arms `tier_by_group`, `t5_from`); no vanilla model is above T4. Gear map tools/gear_map.py ->
   build/gear_map.json (faction x role x place -> worn refs per arms tier, power armour, RELIC, catalog-excluded worn), base of
   24.11 in data/gear_map_base.json; roles from `gear_map` in rules/streams/wardrobe.json.
+- Place caps (T-006 steps 3-4, tools/streams/bar_caps.py, step of the fix stream; rules `place_caps`): bar and town staff squads
+  wear nothing above T4, no RELIC, no power armour, makers up to Edgewalkers; town residents except leaders no RELIC. Records held
+  only by capped squads are edited in place, shared ones are copied (sid keys `bar:`, `res:`). Cut models move to remote-zone
+  carriers of the same origin (`place_caps.move`, keys `move:`). The gear map check fails the build on a violation; the build report
+  build/bar_caps.json lists the cut models. Runtime: KMM_Traces loot re-equip skips items above the bar cap inside `town_radius`
+  of a town (traces.json `place_cap`).
 
 ## State and switches
 - Per-part `enabled` in rules/streams/wardrobe.json (11 flags); features.json keys `slots_ext`, `dedup_pools`. Saves: new variants apply to newly spawned

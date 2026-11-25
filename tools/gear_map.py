@@ -15,7 +15,7 @@ Places (where the squad is spawned; a squad listed in several places counts in e
 Housemates, slaves, prisoners and choose-from lists inherit the place of the squad that lists them.
 Roles, first match wins (rules/streams/wardrobe.json gear_map):
   staff:barman | staff:surgeon | staff:shopkeeper   town squad with a shop AI package or a staff name (surgeon, then barman)
-  bar        squad in a TOWN/FACTION bar squads list or with AI package 14499-gamedata.base (hang out in a bar)
+  bar        squad in a TOWN/FACTION bar squads list, or in a town list with AI package 14499-gamedata.base (hang out in a bar)
   unique     member of an UNIQUE_SQUAD_TEMPLATE or a CHARACTER flagged unique
   elite      squad or character of KMM_Elite.mod
   guard      _shared.is_guard (town guard AI packages, rules/streams/atlas.json stronghold)
@@ -74,10 +74,33 @@ def _world(ctx):
     return pa_zone.World(ctx, s, pa_zone.load_rules())
 
 
+def view(ctx):
+    """The world in game load order: the base, the late world mods (Reactive World), then the KMM mods (ctx.kmm_mods, set
+    by kmm_build after the streams). ctx.M already holds base + KMM; the late mods go over it and the KMM edits are applied
+    again, so a KMM deletion of a late ref stays deleted. Cached per build on the context."""
+    F = getattr(ctx, "_gm_view", None)
+    if F is None or getattr(ctx, "_gm_view_n", None) != len(ctx.M):
+        F = dict(ctx.M)
+        layers = list(getattr(ctx, "late", [])) + [(None, m) for m in getattr(ctx, "kmm_mods", [])]
+        for _, m in layers:
+            for it in m.items:
+                if it.sid in F and F[it.sid] is ctx.M.get(it.sid):
+                    F[it.sid] = kmod._copy(F[it.sid])
+            kmod.apply(F, m, removed=False)
+        ghost = getattr(ctx, "ghost", set())
+        F = {sid: it for sid, it in F.items() if sid not in ghost}   # view-only mods are not in the game
+        ctx._gm_view, ctx._gm_view_n = F, len(ctx.M)
+    return F
+
+
+def _all(ctx, M, tname):
+    return [it for it in M.values() if it.type_name == tname and ctx.in_game(it.sid)]
+
+
 def squad_places(ctx, W):
     """-> ({squad sid: {place}}, {squad sid: faction hint}, {bar squad sid}). Only spawned records, deleted refs skipped."""
     import gear_reach
-    M = ctx.M
+    M = view(ctx)
     towns = gear_reach.placed_towns(ctx)
     _, cb, remote, _ = W.zones()
     remote = set(remote)
@@ -93,7 +116,7 @@ def squad_places(ctx, W):
             if fac and sid not in hint:
                 hint[sid] = fac
     for tname, cats in LISTS.items():
-        for it in ctx.all(tname):
+        for it in _all(ctx, M, tname):
             if tname == "TOWN" and (it.sid not in towns or it.values.get("REMOVED") is True):
                 continue
             fac = next((r.target for r in _live(it.refs.get("faction", []))), None) if tname == "TOWN" else None
@@ -102,13 +125,13 @@ def squad_places(ctx, W):
                     put(r.target, place, fac)
                     if cat == "bar squads" and sq(r.target):
                         bar.add(r.target)
-    for f in ctx.all("FACTION"):
+    for f in _all(ctx, M, "FACTION"):
         for r in _live(f.refs.get("bar squads", [])):
             put(r.target, "town", f.sid)
             if sq(r.target):
                 bar.add(r.target)
     for tname in ("BIOME_GROUP", "BIOMES"):
-        for b in ctx.all(tname):
+        for b in _all(ctx, M, tname):
             place = "wastes" if tname == "BIOMES" else "road" if b.sid in cb else "remote" if b.sid in remote else "wastes"
             for r in _live(b.refs.get("homeless spawns", [])):
                 if 0 < r.v0 < MAXI:
@@ -122,10 +145,31 @@ def squad_places(ctx, W):
                     places[r.target] |= places[q]
                     hint.setdefault(r.target, hint.get(q))
                     todo.append(r.target)
-    for u in ctx.all("UNIQUE_SQUAD_TEMPLATE"):
+    for u in _all(ctx, M, "UNIQUE_SQUAD_TEMPLATE"):
         if u.sid not in places:
             places[u.sid].add("other")
     return places, hint, bar
+
+
+_RX = {}
+
+
+def squad_kind(get, sq, in_bar_list, in_town, R):
+    """Capped kind of a squad (shared with tools/streams/bar_caps.py): "staff:surgeon|barman|shopkeeper" for a town squad
+    with a shop AI package or a staff name, "bar" for a squad in a bar list, or in a town list with AI package 14499, else None."""
+    key = tuple(R[k] for k in ("staff_ai_rx", "staff_name_rx", "barman_rx", "surgeon_rx"))
+    rx = _RX.get(key)
+    if rx is None:
+        rx = _RX[key] = tuple(re.compile(x, re.I) for x in key)
+    staff_ai, staff_nm, barman, surgeon = rx
+    ai = _live(sq.refs.get("AI packages", []))
+    names = [(get(r.target).name or "") for r in ai if get(r.target) is not None]
+    title = sq.name or ""
+    if in_town and (any(staff_ai.search(a) for a in names) or staff_nm.search(title)):
+        return "staff:surgeon" if surgeon.search(title) else "staff:barman" if barman.search(title) else "staff:shopkeeper"
+    if in_bar_list or (in_town and any(r.target == BAR_AI for r in ai)):   # a bar AI package sits in the bar of its town
+        return "bar"
+    return None
 
 
 def build_map(ctx):
@@ -133,12 +177,10 @@ def build_map(ctx):
     import _shared
     import gear_reach
     R = rules()
-    M = ctx.M
+    M = view(ctx)
     W = _world(ctx)
     places, hint, bar = squad_places(ctx, W)
     mc = gear_reach.min_chance()["worn"]
-    staff_ai, staff_nm = re.compile(R["staff_ai_rx"], re.I), re.compile(R["staff_name_rx"], re.I)
-    barman, surgeon = re.compile(R["barman_rx"], re.I), re.compile(R["surgeon_rx"], re.I)
     soldier, travel = re.compile(R["soldier_ai_rx"], re.I), re.compile(R["traveller_ai_rx"], re.I)
     elite_mod = R.get("elite_mod", "KMM_Elite.mod")
     fname = lambda sid: (M[sid].name if sid in M else sid) or sid  # noqa: E731
@@ -172,20 +214,23 @@ def build_map(ctx):
 
     excl = {x["sid"] for x in json.load(open(os.path.join(ROOT, "data", "catalog_excluded.json"), encoding="utf-8"))["items"]}
     excl_worn = collections.Counter()
+    import bar_caps   # T-006 step 3: bar and staff memberships above the place cap (any live ref, any chance)
+    PC = bar_caps.rules()
+    kinds = (("bar", "bar"), ("staff", "town_staff"), ("resident", "town_resident"))
+    over = {k: bar_caps.over_items(ctx, PC[c]) for k, c in kinds} if PC.get("enabled") else {}
+    mk_over = {k: bar_caps.maker_over(PC[c]) for k, c in kinds} if PC.get("enabled") else {}
+    viol = []
     cells = {}
     for q, pls in sorted(places.items()):
         sq = M[q]
         fr = _live(sq.refs.get("faction", []))
         fac = fname(fr[0].target) if fr else (fname(hint[q]) if hint.get(q) else "none")
         ais = ai_names(sq)
-        aid = {r.target for r in _live(sq.refs.get("AI packages", []))}
         in_town = "town" in pls
         trader = bool(sq.values.get("is trader"))
-        staff = None
-        if in_town and (any(staff_ai.search(a) for a in ais) or staff_nm.search(sq.name or "")):
-            nm = sq.name or ""
-            staff = "staff:surgeon" if surgeon.search(nm) else "staff:barman" if barman.search(nm) else "staff:shopkeeper"
-        is_bar = q in bar or BAR_AI in aid
+        sk = squad_kind(M.get, sq, q in bar, in_town, R)
+        staff = sk if sk and sk.startswith("staff:") else None
+        is_bar = sk == "bar"
         guard = _shared.is_guard(ctx, sq)
         sold = any(soldier.search(a) for a in ais)
         trav = trader or any(travel.search(a) for a in ais)
@@ -218,6 +263,15 @@ def build_map(ctx):
                 else:
                     role = "resident"
                 gear = worn(ch)
+                kind = ("bar" if role == "bar" else "staff" if role.startswith("staff:") else
+                        "resident" if role == "resident" and "town" in pls else None)
+                if kind and over:
+                    v = [M[r.target].name or r.target for cat in ("clothing", "weapons", "crossbows") for r in _live(c.refs.get(cat, []))
+                         if r.target in over[kind] and r.target in M]
+                    v += ["maker " + (M[r.target].name or r.target) for r in _live(c.refs.get("weapon level", [])) if r.target in mk_over[kind]
+                          and r.target in M]
+                    if v:
+                        viol.append("%s %s (%s, %s): %s" % (q, ch, sq.name, role, ", ".join(v[:4])))
                 for g, _, _ in gear:
                     if g in excl:
                         excl_worn[g] += 1
@@ -252,7 +306,8 @@ def build_map(ctx):
         d["T5"] += e["refs"]["T5"]
     return {"_doc": __doc__.split("\n\n")[0], "squads": len(places), "cells": rows, "totals": tot,
             "by_role": {k: by_role[k] for k in sorted(by_role)}, "calibration": calibration(ctx),
-            "excluded_worn": {"memberships": sum(excl_worn.values()), "models": {fname(s): n for s, n in excl_worn.most_common()}}}
+            "excluded_worn": {"memberships": sum(excl_worn.values()), "models": {fname(s): n for s, n in excl_worn.most_common()}},
+            "cap_violations": {"count": len(viol), "first": viol[:40]}}
 
 
 def calibration(ctx):
@@ -272,10 +327,16 @@ def calibration(ctx):
 
 
 def check(gm):
-    """Build errors of the gear map: a vanilla model rated above T4 (the scale is off for its slot)."""
+    """Build errors of the gear map: a vanilla model rated above T4 (the scale is off for its slot); a bar, town staff or
+    town resident membership with gear above its place cap (rules/streams/wardrobe.json place_caps;
+    tools/streams/bar_caps.py)."""
     a = gm["calibration"]["_above_t4"]
-    return ["GEAR MAP: %d vanilla models above T4 on the arms scale (rules/streams/relics.json arms group bounds): %s"
-            % (len(a), a[:5])] if a else []
+    err = ["GEAR MAP: %d vanilla models above T4 on the arms scale (rules/streams/relics.json arms group bounds): %s"
+           % (len(a), a[:5])] if a else []  # vanilla calibration
+    v = gm.get("cap_violations") or {}
+    if v.get("count"):
+        err.append("GEAR MAP: %d bar/staff/town resident memberships above the place cap (tools/streams/bar_caps.py): %s" % (v["count"], v["first"][:4]))
+    return err
 
 
 def summary(gm):
@@ -283,10 +344,11 @@ def summary(gm):
     t, br = gm["totals"], gm["by_role"]
     staff = {k: v for k, v in br.items() if k.startswith("staff:") or k == "bar"}
     return ("gear map: %d squads, %d cells, %d memberships, refs %s, RELIC %d, power armour %d; bar/staff RELIC/T5/PA %s; "
-            "catalog-excluded worn %d; vanilla above T4 %d"
+            "catalog-excluded worn %d; vanilla above T4 %d; over place cap %d"
             % (gm["squads"], len(gm["cells"]), t["chars"], " ".join("%s=%d" % (b, t["refs"][b]) for b in BUCKETS), t["relic"], t["pa"],
                ", ".join("%s %d/%d/%d" % (k, v["relic"], v["T5"], v["pa"]) for k, v in sorted(staff.items())),
-               gm["excluded_worn"]["memberships"], len(gm["calibration"]["_above_t4"])))
+               gm["excluded_worn"]["memberships"], len(gm["calibration"]["_above_t4"]),
+               (gm.get("cap_violations") or {}).get("count", 0)))
 
 
 def write(gm, path=OUT):

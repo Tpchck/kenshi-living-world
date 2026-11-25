@@ -227,5 +227,10 @@ def build(ctx, s, rules):
         s.report["daemon_squads"] = len(out["daemons"]["squads"])
     out["veteran_ws"] = veteran_gates(ctx, s, rules, vet_bars, cond.get("town_info", {}))
     out["item_tiers"] = {sid: TIERS.index(x["tier"]) for sid, x in cat.items() if x.get("tier") in TIERS}   # для KMM_Self: тир снаряжения противника
+    import bar_caps   # T-006 step 3: the loot re-equip in town does not put on gear above the bar cap (KMM_Traces CAP.at)
+    PC = bar_caps.rules()
+    if PC.get("enabled"):
+        out["place_cap"] = {"over": sorted(bar_caps.over_items(ctx, PC["bar"])), "town_radius": PC["town_radius"]}
+        s.report["place_cap_over"] = len(out["place_cap"]["over"])
     dst = os.path.join(ROOT, "build", "KMM_Conductor", "traces.json")
     json.dump(out, open(dst, "w", encoding="utf-8"), ensure_ascii=False)

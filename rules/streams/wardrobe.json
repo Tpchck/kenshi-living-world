@@ -1778,6 +1778,15 @@
    ]
   }
  },
+ "place_caps": {
+  "_doc": "T-006 step 3 (ADR 0004): gear caps by place, enforced by tools/streams/bar_caps.py (fix stream) and checked by the gear map. max_arms: highest arms tier a member may wear (RELIC never); power armour never; block_mods: uncatalogued items of these mods count as above the cap; max_maker: highest WEAPON_MANUFACTURER by weapon_level_order (Edgewalkers 1070-gamedata.base), a character left with none gets it. town_radius: the runtime loot re-equip (KMM_Traces) does not put on an item above the bar cap within this distance of a town.",
+  "enabled": true,
+  "bar": {"max_arms": "T4", "max_maker": "1070-gamedata.base", "block_mods": ["KMM_Relics.mod"]},
+  "town_staff": {"max_arms": "T4", "max_maker": "1070-gamedata.base", "block_mods": ["KMM_Relics.mod"]},
+  "town_resident": {"max_arms": "T5", "allow_power": true, "block_mods": ["KMM_Relics.mod"]},
+  "town_radius": 6000,
+  "move": {"_doc": "T-006 step 4 (tools/streams/bar_caps.py relocate): every model cut from bars and town staff goes back, one outfit entry per cut entry, to remote carriers of its origin family; share = worn share in the slot by arms tier; per_carrier = at most this many moved models per character, per_group = per slot group (variants of one slot).", "enabled": true, "share": {"RELIC": 0.15, "T5": 0.25, "other": 0.25}, "per_carrier": 14, "per_group": 6}
+ },
  "gear_map": {
   "_doc": "T-006 step 2: roles of the gear map (tools/gear_map.py). A town squad with a shop AI package (staff_ai_rx) or a staff name (staff_name_rx) is town staff; barman_rx / surgeon_rx name the kind, else shopkeeper. soldier_ai_rx / traveller_ai_rx: AI package names of patrols and of squads on the road.",
   "staff_ai_rx": "^(\\(LB\\) )?shop(-24hr)?$|^farm shop$|^merchant \\(mod\\)$",

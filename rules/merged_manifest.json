@@ -1,19 +1,19 @@
 {
  "_generated": "tools/build/merge_mods.py, do not edit",
  "_doc": "Манифест KMM_Merged (tools/build/merge_mods.py). md5 исходников: при расхождении генератор возвращает мод в mods.cfg и предупреждает.",
- "built": "2026-11-23 05:11:26",
+ "built": "2026-11-25 07:04:17",
  "mode": "last",
  "slot": "FASTR Reactive World.mod",
  "insert_after": "Reactive World.mod",
  "insert_before": "CATO Reactive World.mod",
  "merged_file": "build/KMM_Merged/KMM_Merged.mod",
- "merged_md5": "271bdc3565a5695829f9ca0b0e651c04",
- "merged_records": 2454,
- "source_records": 2534,
+ "merged_md5": "9bc41ee233dcbc8100c7c2eb3347dd91",
+ "merged_records": 2455,
+ "source_records": 2535,
  "verify": {
-  "sids": 2454,
-  "fields_compared": 87566,
-  "source_field_writes": 9889,
+  "sids": 2455,
+  "fields_compared": 87598,
+  "source_field_writes": 9890,
   "diffs": 0
  },
  "sources": [
@@ -130,6 +130,12 @@
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3529011767/Resort Island TWEAKS.mod",
    "md5": "428f4ffc9fc1c2d21c64e6d41a6639af",
    "records": 22
+  },
+  {
+   "name": "lostnpcs.mod",
+   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3342946037/lostnpcs.mod",
+   "md5": "01cbc73974410a695e320e897c8e2e4a",
+   "records": 1
   },
   {
    "name": "Extra Node.mod",
