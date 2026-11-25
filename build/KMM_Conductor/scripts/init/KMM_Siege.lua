@@ -20,6 +20,7 @@ M.cfg = M.cfg or {
   start_chance = 0.35,       -- доля подходящих атак (raid / attack_repelled), ставшая осадой
   food_drain = 0.05, med_drain = 0.03, weapons_drain = 0.02,   -- доля нормы склада в сутки
   defender_mult = 1.2, hunger_bonus = 0.5, storm_ratio = 1.0,  -- штурм удаётся, если сила осады >= storm_ratio * сила защиты
+  breakthrough_food = 0.5, breakthrough_power = 0.65, supply_low = 0.15, supply_low_days = 2, supply_drain = 0.025,
   vis_radius = 70000, atk_squads = 2, def_squads = 1, squad_size = 5, storm_squads = 3,
   progress_every = 2, native_alarm = true, alarm_pulse = 30, sdir = KMM_ROOT("C:/KenshiModMap/state/"),
   log = KMM_ROOT("C:/KenshiModMap/logs/siege.log"),
@@ -37,6 +38,12 @@ local function log(msg)
     local f = io.open(CF.log, "a")
     if f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " [KMM_Siege] ", tostring(msg), "\n"); f:close() end
   end)
+end
+local function set_phase(s, phase)
+  if s.phase ~= phase then
+    s.phase = phase
+    log("siege " .. tostring(s.tname or s.town) .. " phase=" .. phase)
+  end
 end
 local function C() return rawget(_G, "KMM_Conductor") end
 -- HEALTH (2026-11-15): отказы идут в реестр ядра KMM_Gov (ключи KMM_Siege.<механика>): пауза 1/5/30 мин и повтор вместо «до перезапуска».
@@ -95,6 +102,29 @@ end
 local function stock_of(sid)
   local st = C().stock_state()
   return st and st.towns and st.towns[sid]
+end
+local function food_level(sid)
+  local st = sid and stock_of(sid)
+  local v = st and st.lv and tonumber(st.lv.food)
+  return type(v) == "number" and v == v and v or nil
+end
+local function supply_town(fid, target)
+  local tx, tz = target.x, target.z
+  local best, bd
+  if not (tx and tz) then return nil end
+  for _, t in ipairs(C().towns()) do
+    if t.owner == fid and t.sid ~= target.sid and t.x and t.z and food_level(t.sid) ~= nil then
+      local d = (t.x - tx) ^ 2 + (t.z - tz) ^ 2
+      if not bd or d < bd then best, bd = t.sid, d end
+    end
+  end
+  return best
+end
+local function siege_days(sid)
+  local food = food_level(sid)
+  if food == nil then return math.random(CF.min_days, CF.max_days) end
+  local span = CF.max_days - CF.min_days
+  return math.floor(CF.min_days + span * math.max(0, math.min(1, food)) + 0.5)
 end
 local function nm(fid) return C().name(fid) or tostring(fid) end
 
@@ -183,6 +213,8 @@ end
 -- s.nat: nil (не запускали) | "fired" (запущена, ждём экземпляр) | "bound" (s.cid = uniqueID) | "lost" (недоступна -> фолбэк)
 local PH = { GATHERING = 0, ASSAULTING = 1, RETREATING = 2, VICTORY = 3, ASSAULT_2_HAPPY = 4, ASSAULT_2_ANGRY = 5 }
 local PHN = {}; for k, v in pairs(PH) do PHN[v] = k end
+local SIEGE_PHASE = { [PH.GATHERING] = "camp", [PH.ASSAULTING] = "press", [PH.VICTORY] = "storm",
+                      [PH.RETREATING] = "lift", [PH.ASSAULT_2_HAPPY] = "lift", [PH.ASSAULT_2_ANGRY] = "press" }
 M.PH = PH
 local function camp_api()   -- путь дирижёра (L2.camp); nil, если ядро кампаний выключено
   local c = C()
@@ -263,6 +295,7 @@ local function camp_poll(s, day, x)
       if e.id and not pre[e.id] and (e.enemy == nil or e.enemy == s.b) and not claimed(x, e.id, s) then
         s.nat, s.cid, s.ph, s.mp = "bound", e.id, e.ph, e.mp
         x.native = (x.native or 0) + 1
+        if SIEGE_PHASE[e.ph] then set_phase(s, SIEGE_PHASE[e.ph]) end
         log(string.format("campaign bound %s id=%s phase=%s men=%s", s.town, tostring(e.id), tostring(PHN[e.ph or -1] or e.ph), tostring(e.mp)))
         break
       end
@@ -285,6 +318,7 @@ local function camp_poll(s, day, x)
   end
   if cur.ph ~= s.ph then log(string.format("phase %s %s -> %s men=%s", s.town, tostring(PHN[s.ph or -1] or s.ph), tostring(PHN[cur.ph or -1] or cur.ph), tostring(cur.mp))) end
   s.ph, s.mp = cur.ph, cur.mp
+  if SIEGE_PHASE[s.ph] then set_phase(s, SIEGE_PHASE[s.ph]) end
   if s.ph == PH.VICTORY then return "storm" end
   if s.ph == PH.RETREATING then return "withdraw" end
   if s.ph == PH.ASSAULT_2_HAPPY then return "tribute" end
@@ -324,11 +358,13 @@ function M.begin(a, b, hint, day, native)
   for _, s in pairs(x.active) do if s.a == a then return false end end
   local t = pick_town(a, b, hint)
   if not t or x.active[t.sid] or (x.cd[t.sid] or -1) > day then return false end
-  local days = math.random(CF.min_days, CF.max_days)
+  local days = siege_days(t.sid)
   local s = { a = a, b = b, town = t.sid, tname = t.name, day0 = day, day_end = day + days,
-              pa = c.power(a), pd = c.power(b) * CF.defender_mult, prog = -1, vis = -1 }
+              pa = c.power(a), pd = c.power(b) * CF.defender_mult, def0 = c.power(b), supply = supply_town(a, t),
+              prog = -1, vis = -1 }
   if native and CF.native ~= false then s.nat, s.fday, s.cpre = "fired", day, {} end   -- дирижёр уже запустил родную кампанию этой пары сегодня: привязываемся к ней
   x.active[t.sid] = s; x.n = (x.n or 0) + 1
+  set_phase(s, "camp")
   c.emit({ type = "siege_started", a = a, b = b, town_sid = t.sid, town_name = t.name, days = days,
            text = string.format("%s laid siege to %s (%s). Expected to last about %d days.", nm(a), t.name, nm(b), days) })
   log(string.format("start %s -> %s (%s) day %s..%s pa=%.0f pd=%.0f", a, b, t.sid, day, s.day_end, s.pa, s.pd))
@@ -353,6 +389,7 @@ finish = function(s, day, how, x)
   local F = S.F
   local nat = s.nat == "bound" or nil
   if how == "storm" and nat and not cap_guard(s) then how = "sacked" end
+  set_phase(s, (how == "storm" or how == "sacked") and "storm" or "lift")
   x.active[s.town] = nil
   x.cd[s.town] = day + CF.cooldown
   local fa, fb = F[s.a], F[s.b]
@@ -392,7 +429,7 @@ local function visible(s, day)
   if first then s.vis = day; s.apulse = os.clock(); set_alarm(s, true) end
   if s.nat == "fired" or s.nat == "bound" then s.visa = day; return end   -- на поле силы родной кампании: своих отрядов не ставим
   local ax, az = c.fpos(s.a)
-  local storm = day >= s.day_end
+  local storm = s.phase == "storm"
   -- T-003 review S4: the squads of earlier days are still in the world (persistent): order only the missing ones
   s.keys = type(s.keys) == "table" and s.keys or {}
   local function alive(side)
@@ -429,13 +466,20 @@ local function day_step(s, day, x)
   local c = C(); local S = c.state()
   local fa, fb = S.F[s.a], S.F[s.b]
   if not (fa and fb and fa.alive and fb.alive) then return finish(s, day, "dead", x) end
-  if not fb.towns[s.town] then if s.alarm then set_alarm(s, false) end; x.active[s.town] = nil; x.cd[s.town] = day + CF.cooldown; return log("owner changed " .. s.town) end
+  if not fb.towns[s.town] then if s.alarm then set_alarm(s, false) end; set_phase(s, "lift"); x.active[s.town] = nil; x.cd[s.town] = day + CF.cooldown; return log("owner changed " .. s.town) end
   if c.rel(s.a, s.b) > 10 then return finish(s, day, "peace", x) end
   -- склад: закрыт рынок/караваны (native siege/cut), убыль припасов
   local st = stock_of(s.town)
   if st then
     st.siege = math.max(st.siege or -1, day + 1); st.cut = math.max(st.cut or -1, day + 1)
     c.stock_spend(s.town, "food", CF.food_drain); c.stock_spend(s.town, "med", CF.med_drain); c.stock_spend(s.town, "weapons", CF.weapons_drain)
+  end
+  if s.supply then
+    c.stock_spend(s.supply, "food", CF.supply_drain)
+    local supply_food = food_level(s.supply)
+    if supply_food ~= nil and supply_food <= CF.supply_low then s.low_supply_days = (s.low_supply_days or 0) + 1
+    else s.low_supply_days = 0 end
+    if s.low_supply_days >= CF.supply_low_days then return finish(s, day, "stalled", x) end
   end
   -- караваны, идущие в осаждённый город, разворачиваются
   local r = c.road_state and c.road_state()
@@ -445,8 +489,14 @@ local function day_step(s, day, x)
     end
   end
   if camp_step(s, day, x) then return end   -- исход из фазы родной кампании
-  visible(s, day)
   local n = day - s.day0
+  if s.nat ~= "bound" and s.nat ~= "fired" then
+    if n > 0 then set_phase(s, "press") end
+    local defender_food = food_level(s.town)
+    local defenders_down = s.def0 and s.def0 > 0 and c.power(s.b) <= s.def0 * CF.breakthrough_power
+    if (defender_food and defender_food <= CF.breakthrough_food) or defenders_down then set_phase(s, "storm") end
+  end
+  visible(s, day)
   if n >= 2 and n - s.prog >= CF.progress_every and day < s.day_end then
     s.prog = n
     local lv = st and st.lv and st.lv.food
@@ -460,7 +510,8 @@ local function day_step(s, day, x)
                            or string.format("The siege of %s by %s goes on, day %d.", s.tname, nm(s.a), n) })
   end
   if s.nat == "bound" then   -- живая кампания: исход ждём от её фазы, бросок не нужен; предел против вечной осады
-    if n >= (CF.camp_max or 20) then log("campaign stalled " .. s.town .. " day " .. n); finish(s, day, "stalled", x) end
+    local max_days = math.min(CF.camp_max or 20, s.day_end - s.day0)
+    if n >= max_days then log("campaign stalled " .. s.town .. " day " .. n); finish(s, day, "stalled", x) end
     return
   end
   if s.nat == "fired" then return end   -- ждём экземпляр (bind_days), потом "lost" -> бросок
@@ -472,7 +523,7 @@ local function day_step(s, day, x)
     local pd = c.power(s.b) * CF.defender_mult
     local cap = c.cfg().factions[s.b] and c.cfg().factions[s.b].capital
     local ntowns = count(fb.towns)
-    if pa >= CF.storm_ratio * pd and s.town ~= cap and ntowns > 1 then finish(s, day, "storm", x) else finish(s, day, "withdraw", x) end
+    if s.phase == "storm" and pa >= CF.storm_ratio * pd and s.town ~= cap and ntowns > 1 then finish(s, day, "storm", x) else finish(s, day, "withdraw", x) end
   end
 end
 

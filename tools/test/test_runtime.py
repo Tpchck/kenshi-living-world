@@ -251,5 +251,163 @@ dbg = open(os.path.join(TMP, "debug.log"), encoding="utf-8").read() if os.path.e
 check(("spawn failed, retry in" in dbg or "spawn disabled until restart" in dbg), "причина отключения записана в debug.log")
 print("--- debug.log (хвост) ---")
 print("\n".join(dbg.splitlines()[-12:]))
+
+run(r'''
+local C, T = KMM_Conductor, KMM_Traces
+local Q = T.queue()
+local function clearq() for i = #Q, 1, -1 do table.remove(Q, i) end end
+local function queued(id)
+  for _, j in ipairs(Q) do if j.ev == id then return j end end
+end
+clearq()
+C.set_base(10000000, 10000000, 100, 30)
+local ev = { type = "base_raid", a = PICK, b = C.cfg().player_faction, ox = PX, oz = PZ, day = 10000 }
+C.emit(ev); CLOCK = CLOCK + 2; T._tick()
+local j = queued(ev.id)
+TEST = TEST or {}
+TEST.base_raid_uses_player_base = j and j.tx == 10000000 and j.tz == 10000000
+clearq()
+local town
+for _, t in ipairs(C.towns()) do if t.kind == "city" and t.x then town = t; break end end
+if town then
+  C.set_base(town.x, town.z, 100, 30)
+  ev = { type = "base_raid", a = PICK, b = C.cfg().player_faction, ox = 10000000, oz = 10000000, day = 10000 }
+  C.emit(ev); CLOCK = CLOCK + 2; T._tick()
+  TEST.base_raid_skips_town = queued(ev.id) == nil
+else
+  TEST.base_raid_skips_town = false
+end
+clearq()
+C.state().base.known = false
+ev = { type = "base_raid", a = PICK, b = C.cfg().player_faction, day = 10000 }
+C.emit(ev); CLOCK = CLOCK + 2; T._tick()
+TEST.base_raid_skips_unknown = queued(ev.id) == nil
+
+local defender, attacker, target
+for _, t in ipairs(C.towns()) do
+  if not target and t.kind == "city" and t.owner and t.owner ~= C.cfg().player_faction then defender, target = t.owner, t end
+end
+for fid, f in pairs(C.state().F) do
+  if f.alive and not f.player and fid ~= defender and next(f.towns) then attacker = attacker or fid end
+end
+local stock_state = C.state().stock
+if type(stock_state) ~= "table" then stock_state = {}; C.state().stock = stock_state end
+stock_state.towns = type(stock_state.towns) == "table" and stock_state.towns or {}
+local function ensure_stock(sid)
+  local s = stock_state.towns[sid] or {}
+  s.q, s.tn, s.lv = s.q or {}, s.tn or {}, s.lv or {}
+  if s.q.food == nil then s.q.food = 1 end
+  if s.tn.food == nil then s.tn.food = 1 end
+  if s.lv.food == nil then s.lv.food = s.q.food / s.tn.food end
+  stock_state.towns[sid] = s
+  return s
+end
+local target_stock = target and ensure_stock(target.sid)
+local supply_sid
+if attacker then
+  for _, t in ipairs(C.towns()) do
+    if t.owner == attacker then
+      ensure_stock(t.sid)
+      if t.sid ~= (target and target.sid) and t.x then supply_sid = supply_sid or t.sid end
+    end
+  end
+end
+local slot = KMM_Siege.state()
+slot.active, slot.cd = {}, {}
+local today = math.floor(C.day())
+slot.last = today - 1
+KMM_Siege.cfg.native = false
+local f = io.open("C:/KenshiModMap/logs/siege.log", "r")
+local before = f and f:read("*a") or ""
+if f then f:close() end
+if attacker and defender and target then
+  C.add_rel(attacker, defender, -100)
+  local started = KMM_Siege.begin_manual(attacker, defender, target.sid)
+  local siege = slot.active[target.sid]
+  TEST.siege_starts_at_camp = started and siege and siege.phase == "camp"
+  if siege then
+    siege.supply = nil
+    if target_stock and target_stock.tn and target_stock.tn.food then
+      target_stock.lv = target_stock.lv or {}
+      target_stock.q.food, target_stock.lv.food = target_stock.tn.food, 1
+    end
+    KMM_Siege.daily(today)
+    local held_at_camp = siege.phase == "camp"
+    siege.def0 = 1e20
+    KMM_Siege.daily(today + 1)
+    TEST.siege_breakthrough_storm = held_at_camp and siege.phase == "storm"
+  end
+else
+  TEST.siege_starts_at_camp, TEST.siege_breakthrough_storm = false, false
+end
+f = io.open("C:/KenshiModMap/logs/siege.log", "r")
+local after = f and f:read("*a") or ""
+if f then f:close() end
+local added = after:sub(#before + 1)
+local function occurrences(text, needle)
+  local n, pos = 0, 1
+  while true do
+    local a, b = string.find(text, needle, pos, true)
+    if not a then return n end
+    n, pos = n + 1, b + 1
+  end
+end
+TEST.siege_logs_once = target and occurrences(added, "siege " .. target.name .. " phase=camp") == 1
+  and occurrences(added, "siege " .. target.name .. " phase=press") == 1
+  and occurrences(added, "siege " .. target.name .. " phase=storm") == 1
+if attacker and defender and target then
+  local stores = stock_state.towns
+  if target_stock then
+    target_stock.lv = target_stock.lv or {}
+    target_stock.lv.food = 0
+    slot.active, slot.cd = {}, {}
+    slot.last = today - 1
+    local low_started = KMM_Siege.begin_manual(attacker, defender, target.sid)
+    local low = slot.active[target.sid]
+    local low_days = low and low.day_end - low.day0
+    slot.active, slot.cd = {}, {}
+    target_stock.lv.food = 1
+    local high_started = KMM_Siege.begin_manual(attacker, defender, target.sid)
+    local high = slot.active[target.sid]
+    TEST.siege_duration_by_stock = low_started and high_started and low_days == KMM_Siege.cfg.min_days
+      and high and high.day_end - high.day0 == KMM_Siege.cfg.max_days
+    slot.active, slot.cd = {}, {}
+    for _, t in ipairs(C.towns()) do
+      if t.owner == attacker and stores[t.sid] then
+        local supply_stock = stores[t.sid]
+        supply_stock.q.food = 0
+        supply_stock.lv = supply_stock.lv or {}
+        supply_stock.lv.food = 0
+      end
+    end
+    slot.last = today - 1
+    local supply_started = KMM_Siege.begin_manual(attacker, defender, target.sid)
+    local supplied = slot.active[target.sid]
+    if supply_started and supplied and (supplied.supply or supply_sid) then
+      supplied.supply = supplied.supply or supply_sid
+      local supply_stock = ensure_stock(supplied.supply)
+      supply_stock.q.food, supply_stock.lv.food = 0, 0
+      KMM_Siege.daily(today)
+      local holding_on_one_day = slot.active[target.sid] ~= nil and supplied.low_supply_days == 1
+      KMM_Siege.daily(today + 1)
+      TEST.siege_lifts_on_supply = holding_on_one_day and slot.active[target.sid] == nil and supplied.phase == "lift"
+    else
+      TEST.siege_lifts_on_supply = false
+    end
+  else
+    TEST.siege_duration_by_stock, TEST.siege_lifts_on_supply = false, false
+  end
+else
+  TEST.siege_duration_by_stock, TEST.siege_lifts_on_supply = false, false
+end
+''', "T-013 runtime cases")
+check(lua_val("TEST.base_raid_uses_player_base") == "true", "base raid fallback targets the known player base")
+check(lua_val("TEST.base_raid_skips_town") == "true", "base raid fallback skips bases inside NPC towns")
+check(lua_val("TEST.base_raid_skips_unknown") == "true", "base raid fallback skips when the player base is unknown")
+check(lua_val("TEST.siege_starts_at_camp") == "true", "siege records its camp phase")
+check(lua_val("TEST.siege_breakthrough_storm") == "true", "siege storms only after a breakthrough")
+check(lua_val("TEST.siege_logs_once") == "true", "siege logs each changed phase once")
+check(lua_val("TEST.siege_duration_by_stock") == "true", "siege duration follows defender supplies")
+check(lua_val("TEST.siege_lifts_on_supply") == "true", "siege lifts after besieger supplies fail")
 print("FAILS:", len(FAILS))
 sys.exit(1 if FAILS else 0)
