@@ -21,7 +21,7 @@ last_verified: 2026-11-23
 ## Purpose
 - Every town has a store of food, metal, weapons, armour, medicine and luxury that production, caravans, sieges and famine move.
 - Shops and traders near the player are refilled from that store, so a town at war or hungry shows empty shelves and dearer goods.
-- A trader's cash follows town wealth; traders of a poor, besieged or hungry town restock less often.
+- Trader cash is not Stock's: the vanilla income (shoppingecon, FixShoppingWages) runs it; Tempo's optional `till` block is off (T-010 18).
 
 ## How it works
 - Model: `kmm_stock_model.lua` keeps `S.stock` inside the conductor state (no save of its own). Once per game day `M.day` (catch-up in portions)
@@ -48,3 +48,6 @@ last_verified: 2026-11-23
 ## Duplicates
 - Vanilla restock, shoppingecon and FixShoppingWages (data) move prices and stock too. Stock decides how much a town can give; data executes the vanilla
   restock.
+- T-010 (17): Stock does not add items over the vanilla restock. For a trader it first asks the vanilla refresh (`ActivePlatoon:refreshInventory(false)`, by the
+  squad's own refresh time) and only trims or tops the shelf up to what the town store can give; the pace of the vanilla refresh is Tempo's `restock` block
+  (off by default).

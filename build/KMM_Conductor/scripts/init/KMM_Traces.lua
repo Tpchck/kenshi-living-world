@@ -862,6 +862,16 @@ function NAT.unkeep(k)   -- T-003 review S2: keep -> ext (срок отсчит�
   end
   return false
 end
+function NAT.held(p)   -- T-010 (16): the squad leader sits in a cage/prison, in shackles or is kidnapped (a player cage keeps him): the squad stays persistent
+  local okl, ch = pcall(function() return p:getSquadLeader() end)
+  if not (okl and ch) then return nil end
+  local function yes(fn) local ok, r = pcall(fn); return ok and r == true end
+  local US = rawget(_G, "UseStuffState")
+  if yes(function() return ch.inSomething == ((US and US.IN_PRISON) or 2) end) then return "prison" end
+  if yes(function() return ch.isChained == true end) then return "chained" end
+  if yes(function() return ch:isKidnapped() end) then return "kidnapped" end
+  return nil
+end
 function NAT.has(k)   -- ключ — постоянный отряд из реестра U1
   if not k then return false end
   local ok, R = pcall(NAT.reg)
@@ -886,13 +896,16 @@ function NAT.step()
     local okd, dead = pcall(function() return p.isDead end)   -- у выгруженного платуна персонажей нет: верим только флагу isDead
     if okd and dead == true then NAT.n.dropped = NAT.n.dropped + 1; dlog(string.format("native release %s key %s: squad is dead - slot freed", tostring(x.kind), x.k)); return end
     if age >= NAT.cfg("persist_days", 3) and not x.keep then
-      if loaded then
+      local why = loaded and NAT.held(p)
+      if why then   -- T-010 (16): never release a squad with a member in a cage; asked again on the next pass
+        if not x.held then x.held = true; dlog(string.format("native release %s key %s held: leader %s", tostring(x.kind), x.k, why)) end
+      elseif loaded then
+        x.held = nil
         local ok = probe_call("persist", function() p:setPersistentSquad(false) end)
         NAT.n.released = NAT.n.released + 1
         dlog(string.format("native release %s key %s after %.1f days: %s", tostring(x.kind), x.k, age, ok and "ok (temporary again)" or "FAIL"))
         return
-      end
-      if not x.due then x.due = true; dlog(string.format("native release %s key %s deferred: squad unloaded, released when it loads", tostring(x.kind), x.k)) end
+      elseif not x.due then x.due = true; dlog(string.format("native release %s key %s deferred: squad unloaded, released when it loads", tostring(x.kind), x.k)) end
     end
     R.L[#R.L + 1] = x
     return
@@ -953,8 +966,19 @@ local REFUGEE_FROM = { town_captured = "b", revolt = "b", famine = "a", famine_r
                        slave_raid = "b", chaos_cult = "b" }
 local COLUMN_OF = { raid = "a", attack_repelled = "a", town_captured = "a", mobilized = "a", warlord_rose = "a", faction_split = "a",
                     betrayal = "a", ally_help = "a", base_raid = "a", joint_raid = "a", ruin_expedition = "a", chaos_cult = "a", elite_hunger = "a" }
+NAT.SIEGE_TYPES = { raid = true, attack_repelled = true, town_captured = true }   -- T-010 (11)
 local CARAVAN_OF = { raid = "b", theft = "b", slave_raid = "b", black_market = "b" }   -- VASSALS: караван покупателя у чёрного рынка
 
+-- T-010 (11): one raid, one war picture. While KMM_Siege holds the town (or the pair) its besiegers and storm stand at the walls; a Traces
+-- war column for the same raid, or for the capture that ends the siege, would be a second army. Garrison and refugees stay.
+function NAT.siege_owns(ev)
+  if not (NAT.SIEGE_TYPES[ev.type] and ev.a) then return false end
+  if ev.type == "town_captured" and ev.siege == true then return true end
+  local SG = rawget(_G, "KMM_Siege")
+  if type(SG) ~= "table" or not SG.holds then return false end
+  local ok, r = pcall(SG.holds, ev.town_sid, ev.a, ev.b)
+  return ok and r == true
+end
 local function on_event(ev, px, pz)
   if ev.native == true and ev.type ~= "base_raid" then stats.native_skip = (stats.native_skip or 0) + 1; return end   -- CAMPAIGN: атаку ведёт родная кампания движка — своя колонна/беженцы для этой пары не нужны
   local ex, ez
@@ -985,6 +1009,7 @@ local function on_event(ev, px, pz)
     enqueue({ kind = "refugees", fid = rf, ev = ev.id, tx = ex, tz = ez, why = ev.type, sid = ev.town_sid })
   end
   local cf = COLUMN_OF[ev.type] and ev[COLUMN_OF[ev.type]]
+  if cf and NAT.siege_owns(ev) then stats.siege_owned = (stats.siege_owned or 0) + 1; cf = nil end
   if cf and TR.factions[cf] then
     local target = (ev.type == "base_raid") and "player" or ev.b
     local why = (ev.type == "base_raid" and ev.why) or ev.type
@@ -2762,6 +2787,7 @@ KMM_Traces = {
   native = function() if not init() then return nil end; return NAT.n, NAT.reg().L, NAT.PKG, NAT.alive, NAT.tmp end,   -- U1: счётчики, реестр постоянных, пакеты
   _native_step = function() NAT.t = -1e9; return NAT.g() end,
   _enqueue = function(job) enqueue(job) end,
+  held = function(p) return NAT.held(p) end,   -- T-010 (16): reason a persistent squad must not be released now (leader caged, chained, kidnapped)
   persistent = function(k) return NAT.has(k) end,   -- T-003: ключ платуна ещё в реестре постоянных (жив или не потерян)
   unkeep = function(k) local ok, r = pcall(NAT.unkeep, k); return ok and r end,   -- T-003 review S2: хозяин банды ушёл из мира
   prey = function(x, z, r, maxn, skip, hfid) if not init() then return nil end; return prey(x, z, r, maxn, skip, hfid) end,   -- T-003 P2: слабый NPC-отряд рядом

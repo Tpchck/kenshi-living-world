@@ -332,9 +332,9 @@ function M.born(C, O, D, day, rg, gang, heir_of)
   O.L["o" .. o.i] = o
   local txt
   if heir_of then
-    txt = string.format("%s, lieutenant of the late %s, now leads %s in %s. A bounty of %d cats is posted.", o.n, heir_of, M.gthe(D, gang), rg, o.b)
+    txt = string.format("%s, lieutenant of the late %s, now leads %s in %s. The law puts %d cats on his head.", o.n, heir_of, M.gthe(D, gang), rg, o.b)
   else
-    txt = string.format("A new name on the wanted posters of %s: %s of %s, %d cats.", rg, o.n, M.gthe(D, gang), o.b)
+    txt = string.format("Word in %s of a new outlaw: %s of %s, %d cats on his head.", rg, o.n, M.gthe(D, gang), o.b)
   end
   M.emit(C, D, o, "outlaw_new", txt)
   M.stats.born = M.stats.born + 1
@@ -662,6 +662,15 @@ function M.native_bounty(o, leader, adopted)   -- РОДНАЯ награда я
         M.verdict(n, b0, b1), o.n, n, tried, tostring(b0), tostring(b1), o.b, tostring(okr and thr)))
   return n > 0
 end
+function M.engine_add(leader, lf, amt)   -- T-010: the one writer of engine bounties for NPC wanted men (Outlaws, Fates, Nemesis call it)
+  local fo
+  pcall(function() fo = getGameWorld().factionMgr:getFactionByStringID(lf) end)
+  if not (leader and fo) then return false, "FAIL no leader/faction" end
+  local e0 = M.engine_total(leader)
+  local okc = M.probe_call("bounty_add", function() leader.crimes:unfairAddToBounty(fo, math.floor(amt)) end)
+  local e1 = M.engine_total(leader)
+  return okc and true or false, M.verdict(okc and 1 or 0, e0, e1) .. " " .. tostring(e0) .. "->" .. tostring(e1)
+end
 function M.engine_total(leader)
   local ok, v = pcall(function() return leader.crimes:getTotalBounty() end)
   return ok and type(v) == "number" and v or nil
@@ -732,16 +741,8 @@ function M.on_deed(ev)
   local nat = "later"
   if lv and inc >= 1 and cfg.native_bounty then
     local okl, leader = pcall(function() return lv.pl:getSquadLeader() end)
-    local fo
-    pcall(function() fo = getGameWorld().factionMgr:getFactionByStringID(lf) end)
-    if okl and leader and fo then
-      local e0 = M.engine_total(leader)
-      local okc = M.probe_call("bounty_add", function() leader.crimes:unfairAddToBounty(fo, math.floor(inc)) end)
-      local e1 = M.engine_total(leader)
-      nat = M.verdict(okc and 1 or 0, e0, e1) .. " " .. tostring(e0) .. "->" .. tostring(e1)
-    else
-      nat = "FAIL no leader/faction"
-    end
+    local _, why = M.engine_add(okl and leader or nil, lf, inc)
+    nat = why
   end
   M.log(string.format("deed bounty +%d on %s (%s %s, law %s): native %s", inc, o.n, ev.kind, tostring(ev.b), tostring(lf), nat))
   local vn = tostring(ev.b)
@@ -914,12 +915,22 @@ function M.adopt(C, O, D, cfg, o)   -- сверка записи с её пос�
     if okl and leader and NM and NM.on_spawn then pcall(NM.on_spawn, o, leader) end
   end
 end
+function M.held(p)   -- T-010 (16): reason a persistent squad must not be released now (leader in a cage, shackles, kidnapped): KMM_Traces decides
+  local T = rawget(_G, "KMM_Traces")
+  if type(T) ~= "table" or not T.held then return nil end
+  local ok, why = pcall(T.held, p)
+  return ok and why or nil
+end
 function M.orph_step(C, O, cfg)   -- одна сирота за проход: нашлась по ключу — отпустить; старше orph_days — забыть
   local or_ = M.orph(O)
   if #or_ == 0 then return false end
   local x = table.remove(or_, 1)
   local p = M.find_pl({ pk = x.k, pf = x.f, g = x.f, n = x.n }, true)
-  if p then
+  local why = p and M.held(p)
+  if why then
+    M.log(string.format("persistent orphan %s (key %s) kept: leader %s", tostring(x.n), tostring(x.k), why))
+    or_[#or_ + 1] = x   -- asked again after the cage is open
+  elseif p then
     local ok = M.probe_call("persist", function() p:setPersistentSquad(false) end)
     M.log(string.format("persistent orphan released %s (key %s): %s", tostring(x.n), tostring(x.k), ok and "ok" or "FAIL"))
   elseif M.today(C) - (x.d or 0) > (cfg.orph_days or 30) then
@@ -948,7 +959,13 @@ function M.release(o)   -- главарь пал/в тюрьме/нанялся:
   if not o.pk then return end
   local p = M.find_pl(o)
   local key = o.pk
-  if p then
+  local why = p and M.held(p)
+  if why then   -- T-010 (16): the leader sits in a cage: keep the squad persistent, the orphan list asks again later
+    local C = rawget(_G, "KMM_Conductor")
+    local S = C and C.state and C.state()
+    M.mlog(o, string.format("persistent release %s (key %s) held: leader %s", o.n, tostring(key), why))
+    if type(S) == "table" then M.lose(C, M.O(S), o, "release held: leader " .. why) else o.pk = nil end
+  elseif p then
     o.pk, o.pk_miss = nil, nil
     local ok = M.probe_call("persist", function() p:setPersistentSquad(false) end)
     M.mlog(o, string.format("persistent released %s (key %s): %s", o.n, tostring(key), ok and "ok" or "FAIL"))
@@ -1672,6 +1689,7 @@ KMM_Outlaws = {
   live = function() return M.live end,
   add_bounty = function(rec, victim_fid, amt) return M.add_bounty(rec, victim_fid, amt) end,   -- обёртки для KMM_Fates (без своей логики)
   native_bounty = function(rec, leader) return M.native_bounty(rec, leader) end,
+  engine_add = function(leader, lf, amt) return M.engine_add(leader, lf, amt) end,   -- T-010: one engine-bounty writer for Fates and Nemesis
   lawful = function(fid) local C = rawget(_G, "KMM_Conductor"); local D = C and M.data(C); return D and M.lawful(D, fid) or false end,
   _tick = function() M.last = -1000; M.tick() end,
   b1 = function() local C = rawget(_G, "KMM_Conductor"); local S = C and C.state and C.state(); return S and S.ext and S.ext.outlaws and S.ext.outlaws.pb end,

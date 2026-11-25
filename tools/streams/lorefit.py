@@ -5,6 +5,7 @@ record: a stub faction, a character copy or a squad stays in the data (sids) and
 Operations (each one a block of the rules file):
   retarget_factions    every non-FACTION record naming a stub faction names the real one (same values); FACTION relations stay
   retarget_characters  a character copy in squads is replaced by the original (same counts)
+  retarget_states      a world state defined twice: every reference names the one definition (the target may be a late world mod record, late_to)
   unlink               one reference of one record removed
   unlink_town_squads   a squad out of every TOWN list (bars, residents, roaming) in every town variant
   unlink_member        a character out of the squads whose name matches a pattern
@@ -73,10 +74,18 @@ def _swap(ctx, s, sid, cat, hit, remap, rep):
 def retarget(ctx, s, items, kind, skip_types=(), skip_sids=()):
     M = ctx.M
     remap = {}
+    late = None
     for x in items:
-        if x["from"] not in M or x["to"] not in M:
+        tgt = M.get(x["to"])
+        if tgt is None and x.get("late_to"):   # T-010 (21): the one definition lives in a late world mod (Reactive World): the streams see it only as a target
+            if late is None:
+                late = {it.sid: it for _, lm in ctx.late for it in lm.items}
+            tgt = late.get(x["to"])
+            if tgt is not None:
+                ctx.late_items[x["to"]] = tgt
+        if x["from"] not in M or tgt is None:
             raise KeyError(f"lorefit {kind}: {x['from']} or {x['to']} is not in the world")
-        if M[x["from"]].type_name != M[x["to"]].type_name:
+        if M[x["from"]].type_name != tgt.type_name:
             raise ValueError(f"lorefit {kind}: {x['from']} and {x['to']} differ in type")
         remap[x["from"]] = x["to"]
     n = 0
@@ -268,6 +277,9 @@ def build(ctx, s, fix_rules=None):
     RI = R.get("retarget_items", {})
     if RI.get("items"):
         retarget(ctx, s, RI["items"], "items")
+    RS = R.get("retarget_states", {})
+    if RS.get("items"):   # T-010 (21): a world state defined twice (Hiver_Expansion and Reactive World): references name the one in Reactive World
+        retarget(ctx, s, RS["items"], "states")
     for x in R.get("unlink", {}).get("items", []):
         _unlink(ctx, s, x["parent"], x["cat"], x["target"])
     for x in R.get("unlink_town_squads", {}).get("items", []):

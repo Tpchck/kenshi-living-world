@@ -14,6 +14,7 @@
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local M = rawget(_G, "KMM_Siege") or {}
 _G.KMM_Siege = M
+rawset(_G, "KMM_Siege", M)   -- T-010: visible to other init sandboxes (Traces asks M.holds)
 M.cfg = M.cfg or {
   enabled = true,
   max_active = 2, cooldown = 30, min_days = 3, max_days = 7,
@@ -92,6 +93,13 @@ function M.slot()
   return x
 end
 function M.state() return M.slot() end
+function M.holds(sid, a, b)   -- T-010: a siege stands at this town (or between this pair): Traces keeps its war column away
+  local x = M.slot()
+  if not x then return false end
+  if sid and x.active[sid] then return true end
+  if a and b then for _, s in pairs(x.active) do if s.a == a and s.b == b then return true end end end
+  return false
+end
 function M.disabled() return is_off() end
 
 local function count(t) local n = 0; for _ in pairs(t) do n = n + 1 end; return n end

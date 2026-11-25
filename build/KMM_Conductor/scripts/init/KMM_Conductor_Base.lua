@@ -348,6 +348,18 @@ function KC.power(fid)
   if f.morale and f.morale < 1 then mo = 1 - (((KC.P.links2 or {}).self or {}).morale_pen or 0.15) * (1 - f.morale) end   -- LINKS2: поражения отрядов (Self) слегка гасят боевой дух
   return f.strength * ((f.mode == "mobilized") and KC.P.relic.mobilized_strength_mult or 1) * mo
 end
+function KC.engine_weak(fid)   -- T-010 (23): the engine's verdict of KMM_Bridge (dead platoons of a gang) is the one measure of a weak gang; nil = the Bridge has none
+  local BR = rawget(_G, "KMM_Bridge")
+  if type(BR) ~= "table" or not BR.weak then return nil end
+  local ok, w = pcall(BR.weak)
+  if ok and type(w) == "table" and w[fid] ~= nil then return w[fid] == true end
+  return nil
+end
+function KC.is_weak(vic, other, ratio)   -- vic is weak: the Bridge says so for the gangs it watches, the model power ratio for the rest
+  local ew = KC.engine_weak(vic)
+  if ew ~= nil then return ew end
+  return KC.power(vic) < ratio * KC.power(other)
+end
 function KC.near(a, r)
   local out = {}
   local src = KC.CFG.factions[a] and KC.CFG.factions[a].near
@@ -616,7 +628,7 @@ KC.bus = function(ev)
       if f ~= att and f ~= vic then
         local F = KC.S.F[f]
         if KC.power(f) < KC.power(att) and KC.rel(f, att) < 0 then F.strength = F.strength * (1 - B.fear_strength_cost) end   -- страх: оборона
-        if KC.power(vic) < B.weak_ratio * KC.power(f) and KC.rel(f, vic) < 0 then F.opp[vic] = KC.DAY + B.opportunism_days end -- оппортунизм
+        if KC.is_weak(vic, f, B.weak_ratio) and KC.rel(f, vic) < 0 then F.opp[vic] = KC.DAY + B.opportunism_days end -- оппортунизм
         if KC.rel(f, att) <= -50 and KC.rel(vic, att) <= -50 then KC.add_rel(f, vic, B.common_enemy_rel) end                 -- общий враг
       end
     end
@@ -644,7 +656,7 @@ KC.bus = function(ev)
       local vic = (ev.type == "succession_crisis") and ev.a or ev.b
       if not (vic and KC.S.F[vic] and KC.S.F[vic].alive) then return end
       for _, f in ipairs(KC.near(vic, B.radius)) do
-        if f ~= vic and f ~= ev.a and not KC.S.F[f].player and KC.rel(f, vic) < 0 and KC.power(vic) < B.weak_ratio * 1.5 * KC.power(f) then
+        if f ~= vic and f ~= ev.a and not KC.S.F[f].player and KC.rel(f, vic) < 0 and KC.is_weak(vic, f, B.weak_ratio * 1.5) then
           KC.S.F[f].opp[vic] = KC.DAY + B.opportunism_days
         end
       end
