@@ -860,7 +860,7 @@ def build(ctx, s, rules):
                     if x is None:
                         continue
                     have_x.add(x["sid"])
-                    gotx.append(Ref(x["sid"], 1, 0, XB["chance"]))
+                    gotx.append(Ref(x["sid"], 1, XB["chance"], 0))
                 if gotx:
                     refs["crossbows"] = gotx
                     stat["crossbow_chars"] += 1
@@ -880,7 +880,7 @@ def build(ctx, s, rules):
                       and not is_exotic(x) and x["sid"] not in have_f and x["sid"] not in LOCK and rok(x["sid"])]
                 x = pick(rng, cf, hard=WR["crossbow"]["hard_cap"], counter=use_x, cap=30)
                 if x:
-                    refs.setdefault("crossbows", []).append(Ref(x["sid"], 1, 0, FX["chance"]))
+                    refs.setdefault("crossbows", []).append(Ref(x["sid"], 1, FX["chance"], 0))
                     stat["firearm_chars"] += 1
                     s.report["firearm_fac:" + str(fname)] += 1
         # рюкзак: поле CHARACTER «backpack» (CONTAINER slot 12, ссылка предмет/1/шанс %/0); у кого уже есть свой — не трогаем
@@ -925,7 +925,7 @@ def build(ctx, s, rules):
                 x = pick(rng, cand, counter=use_l, cap=LT["cap_soft"]) if cand else None
                 if x:
                     have_i.add(x["sid"])
-                    gl.append(Ref(x["sid"], 1, LT["item_chance"], 0))
+                    gl.append(Ref(x["sid"], 1, 0, 0))
             if PB.get("enabled") and not starving:
                 bkey, bset = belong_set(fname)
                 if bset:
@@ -935,7 +935,7 @@ def build(ctx, s, rules):
                             break
                         if it["sid"] not in have_i:
                             have_i.add(it["sid"])
-                            bl.append(Ref(it["sid"], 1, int(it["chance"]), 0))
+                            bl.append(Ref(it["sid"], 1, 0, 0))
                     if bl:
                         gl = bl + gl[:max(0, LT["items"][1] - len(bl))]
                         stat["belong_chars"] += 1

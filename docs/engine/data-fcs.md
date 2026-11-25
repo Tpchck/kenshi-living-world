@@ -142,7 +142,7 @@ Fields are FCS keys; v0/v1/v2 are ref values. All [code] (fcs.def) unless marked
 - Dialogue records: see items-trade-dialogue-saves.md section 8 (DIALOGUE, DIALOGUE_LINE, DIALOG_ACTION, DIALOGUE_PACKAGE, LUA_SCRIPT 322).
 - VENDOR_LIST / ITEM_PLACEMENT_GROUP / ITEMS_CULTURE / ARTIFACTS / RESEARCH fields: see the same file, sections 3, 2, 6.
 - ARTIFACTS lists: `weapons/armours(hq)/crossbows/robotics/items`; CHARACTER shares them via `gear/item artifacts base value` [code].
-- CHARACTER (template): `blueprints`, `inventory`, `weapons/clothing` (chances), `weapon level`, `armour grade`, `money min/max`, `wages`, `dialogue`,
+- CHARACTER (template): `blueprints`, `inventory` (fixed: every entry is given at quantity v0, v1 ignored [game]), `weapons/clothing` (chances), `weapon level`, `armour grade`, `money min/max`, `wages`, `dialogue`,
   `dialogue package`, `announcement dialogue`, `unique replacement spawn` (14 vanilla), `shopping`, `is trader`, `NPC class` [code].
 - `money min` was not an exe string but the key exists and is read (built from pieces) [?].
 - Locational damage: `CHARACTER."starting health"` -> LOCATIONAL_DAMAGE `val0 < -100` = amputation at start (used for limb replacement) [code].

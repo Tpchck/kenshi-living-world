@@ -460,6 +460,8 @@ def relocate(ctx, s, W, held, capped, removed, MV, rep, reg):
                     g = W.get(r.target)
                     if g is not None and g.values.get("slot") == key:
                         tot += r.v1
+                elif cc == "crossbows":
+                    tot += r.v1
                 elif r.v1 == key:
                     tot += r.v2
             base[k] = max(100, tot)
@@ -499,7 +501,7 @@ def relocate(ctx, s, W, held, capped, removed, MV, rep, reg):
         for q, ch in cand[:n]:
             S = gsum(ch, cc, key)
             w = max(1, int(math.ceil(ms * S / (1 - ms))))
-            put = Ref(sid, max(1, ref0.v0), w, ref0.v2) if cc == "clothing" else Ref(sid, max(1, ref0.v0), ref0.v1, w)
+            put = Ref(sid, max(1, ref0.v0), w, ref0.v2) if cc == "clothing" else Ref(sid, max(1, ref0.v0), w, 0) if cc == "crossbows" else Ref(sid, max(1, ref0.v0), ref0.v1, w)
             plan[(q, ch)].append((cc, put))
             got[ch] += 1
             used[(ch, cc, key)] += 1

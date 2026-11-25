@@ -115,7 +115,7 @@ class World:
             tot, pa = collections.Counter(), collections.Counter()
             for cat in GEAR:
                 for r in _live(ch.refs.get(cat, [])):
-                    w = max(r.v1, 0) if cat == "clothing" else max(r.v2, 0)
+                    w = max(r.v1, 0) if cat in ("clothing", "crossbows") else max(r.v2, 0)
                     g = (grp.get(r.target) or "clothing") if cat == "clothing" else cat
                     tot[g] += w
                     if self.pa_item(r.target, relic):

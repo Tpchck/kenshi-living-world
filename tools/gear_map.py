@@ -205,11 +205,12 @@ def build_map(ctx):
             slot[M[r.target].values.get("slot")] += r.v1
         picked = [r.target for r in cl if r.v1 / max(100.0, slot[M[r.target].values.get("slot")]) >= mc]
         for cat in ("weapons", "crossbows"):
-            wp = [r for r in _live(it.refs.get(cat, [])) if r.target in M and r.v0 > 0 and r.v2 > 0]
+            ch_ = (lambda r: r.v1) if cat == "crossbows" else (lambda r: r.v2)      # crossbows: v1 is the chance (fcs.def)
+            wp = [r for r in _live(it.refs.get(cat, [])) if r.target in M and r.v0 > 0 and ch_(r) > 0]
             ws = collections.Counter()
             for r in wp:
-                ws[r.v1] += r.v2
-            picked += [r.target for r in wp if r.v2 / max(100.0, ws[r.v1]) >= mc]
+                ws[0 if cat == "crossbows" else r.v1] += ch_(r)
+            picked += [r.target for r in wp if ch_(r) / max(100.0, ws[0 if cat == "crossbows" else r.v1]) >= mc]
         for g in picked:
             t = _shared.arms_tier(g) or "none"
             out.append((g, t, bool(W.pa_item(g))))

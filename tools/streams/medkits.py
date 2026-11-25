@@ -3,8 +3,9 @@ Part of the WARDROBE stream (rules/streams/wardrobe.json "medkits"), data only:
 - who: CHARACTER templates in squads (leader/squad/squad2) of the listed factions; the faction is the squad's, else the
   character's own. A squad is a patrol when its name matches patrol_rx or a town of these factions lists it as residents
   or roaming squads.
-- what (CHARACTER «inventory»: ITEM, quantity, chance %, 0): patrol member Basic x1 at 100 %; patrol leader Standard x2-3;
-  elite (combat stats >= elite) Advanced x1, top (>= top) Advanced x1-2; other fighters Basic x1 at ~70 %, their
+- what (CHARACTER «inventory»: ITEM, quantity, 0, 0; the game ignores a chance here, every entry is given at its
+  quantity, fcs.def): patrol member Basic x1; patrol leader Standard x2-3;
+  elite (combat stats >= elite) Advanced x1, top (>= top) Advanced x1-2; other fighters Basic x1, their
   leaders and elite Standard x1-2, top Advanced. Hives get the Beeswax kit of their hive in place of Basic/Standard.
   A template that already carries a kit of the same or a better grade gets nothing (no duplicate, no downgrade).
 - first aid (CHARACTER «stats» -> STATS, fcs.def; 81 of 119 vanilla characters use one): a patrol character's STATS gets
@@ -93,17 +94,17 @@ def apply(ctx, s, rules):
         rng = random.Random(rules["seed"] + zlib.crc32(("medkit:" + sid).encode()))
         top, elite = cs >= R["top"], cs >= R["elite"]
         if top:
-            key, qty, chance = "advanced", rng.randint(1, 2), 100
+            key, qty = "advanced", rng.randint(1, 2)
         elif elite and x["patrol"]:
-            key, qty, chance = "advanced", 1, 100
+            key, qty = "advanced", 1
         elif x["lead"] and x["patrol"]:
-            key, qty, chance = "standard", rng.randint(2, 3), 100
+            key, qty = "standard", rng.randint(2, 3)
         elif x["lead"] or elite:
-            key, qty, chance = "standard", rng.randint(1, 2), 100
+            key, qty = "standard", rng.randint(1, 2)
         elif x["patrol"]:
-            key, qty, chance = "basic", 1, 100
+            key, qty = "basic", 1
         else:
-            key, qty, chance = "basic", 1, R["rank_chance"]
+            key, qty = "basic", 1
         if key in ("basic", "standard") and fac in hive:
             key = hive[fac]
         if key not in kit:
@@ -112,7 +113,7 @@ def apply(ctx, s, rules):
             after[fac] += 1
             s.report["medkit_kept"] += 1
         else:
-            s.change(sid, set_refs={"inventory": [Ref(kit[key], qty, chance, 0)]})
+            s.change(sid, set_refs={"inventory": [Ref(kit[key], qty, 0, 0)]})
             s.report["medkit_given:" + key] += 1
             s.report["medkit_fac:" + fac] += 1
             after[fac] += 1
