@@ -38,6 +38,8 @@ def main(write):
     # --- слои зон: итоговое состояние инстансов и «кто ввёл» ---
     first, final, src_file = {}, {}, {}
     for lname, zs in zone_fix.layers():
+        if lname == "KMM_Cleanup.mod":
+            continue
         for z, f in zs.items():
             try:
                 mm = kmod.read(f)
@@ -81,6 +83,7 @@ def main(write):
         if t.type_name == "AI_PACKAGE" and t.name in dict(AI_ROAM) and t.name not in ai_sid and not t.values.get("REMOVED"):
             ai_sid[t.name] = t.sid
     roam_added = collections.defaultdict(list)    # BIOME_GROUP sid -> [squad sid]
+    spawn_added = collections.defaultdict(list)   # BIOME_GROUP sid -> [squad sid] (mode spawn)
     merch_ai = next((t.sid for t in M.values() if t.type_name == "AI_PACKAGE" and t.name == "Merchant (Mod)" and not t.values.get("REMOVED")), None)
     hosts_added = collections.defaultdict(list)   # host sid -> [(squad sid, kind)]
     del_by_zone = collections.defaultdict(list)   # zone -> [instance ids]
@@ -112,6 +115,8 @@ def main(write):
         if roam:   # разыскиваемый уник: не в бар хоста, а родным кочевником своего региона (BIOME_GROUP.homeless spawns + AI «от города к городу»)
             cx0, cz0 = pos.get(camp.sid, (None, None))
             region = rmap.at(cx0, cz0) if cx0 is not None else None
+            if c.get("region"):   # T-011 C8: a loyalist of the orders walks the WH zone the lore gives him, not the region of his old camp
+                region = next((b for b in M.values() if b.type_name == "BIOME_GROUP" and b.name == c["region"] and not b.values.get("REMOVED")), None)
             if region is None or len(ai_sid) < 2:   # точка вне регионов карты -> запасной путь: хост-город
                 print(f"ВНИМАНИЕ {camp.name}: roam невозможен (регион {region}, AI {len(ai_sid)}) — отряд идёт в хост {host.name}")
                 roam = False
@@ -137,6 +142,31 @@ def main(write):
                 roam_added[region.sid].append(q.sid)
                 moved.append((q.name, "кочует: " + region.name, False))
             sqs = []
+        if c.get("mode") == "spawn":   # T-011 C8: a foreign-universe site leaves the heartland, its fighters live in a WH zone of docs/LORE.md
+            reg = next((b for b in M.values() if b.type_name == "BIOME_GROUP" and b.name == c["region"] and not b.values.get("REMOVED")), None)
+            patrol = next((t_.sid for t_ in M.values() if t_.type_name == "AI_PACKAGE" and t_.name == c.get("ai", "Patrol map (short range)")
+                           and not t_.values.get("REMOVED")), None)
+            if reg is None or patrol is None:
+                errors.append(f"{camp.name}: spawn — регион {c['region']!r} или AI-пакет патруля не найден")
+                continue
+            keep = []
+            for cat, r in sqs:
+                q = M[r.target]
+                if cat == "roaming squads" or q.values.get("is trader") or not q.refs.get("leader"):
+                    moved.append((q.name, "не переезжает (лавка, жильё, прочее)", False))
+                    continue
+                old_ai = [x.target for x in q.refs.get("AI packages", []) if x.target != patrol]
+                mb.change(q.sid, values={"patrol approaches towns": False},
+                          set_refs={"AI packages": [kmod.Ref(patrol, 0, 0, 0)]}, del_refs={"AI packages": old_ai} if old_ai else None)
+                mb.change(reg.sid, set_refs={"homeless spawns": [kmod.Ref(q.sid, int(c.get("weight", 1)), 0, 0)]})
+                spawn_added[reg.sid].append(q.sid)
+                qf = fac(q)
+                refac = bool(R.get("refaction") and qf and hf and qf != hf)
+                if refac:
+                    mb.change(q.sid, set_refs={"faction": [kmod.Ref(hf, 0, 0, 0)]}, del_refs={"faction": [qf]})
+                moved.append((q.name, "homeless spawn: " + reg.name, refac))
+            sqs = []
+            region = reg
         shop = c.get("mode") == "shop"
         if shop:   # одинокая лавка -> уличный торговец в баре хоста (образец Live Street: is trader, без здания, AI «Merchant (Mod)»)
             if not merch_ai:
@@ -184,11 +214,32 @@ def main(write):
         other.sort()
         for d, k in mine:
             del_by_zone[k[0]].append(k[1])
-        rows.append({"camp": camp.name, "camp_sid": camp.sid, "host": ("кочует: " + region.name) if roam else host.name, "roam": roam, "host_sid": host.sid, "host_faction": M[hf].name if hf else None,
+        rows.append({"camp": camp.name, "camp_sid": camp.sid, "host": ("кочует: " + region.name) if roam else (("WH zone: " + region.name) if c.get("mode") == "spawn" else host.name), "roam": roam, "host_sid": host.sid, "host_faction": M[hf].name if hf else None,
                      "who": c["who"], "why": c["why"], "moved": moved, "has_bar": has_bar, "removed_towns": len(rem),
                      "pos": [round(cx), round(cz)], "src": src, "bld": len(mine), "bld_far": round(max([d for d, _ in mine], default=0)),
                      "nearest_other": round(other[0][0]) if other else None, "nearest_other_src": first.get(other[0][1]) if other else None,
                      "alt": c.get("alt")})
+
+    # --- clusters: buildings of a removed site that no camp entry covers (T-011 C8: the model camps of removed Astartes outposts) ---
+    for cl in R.get("clusters", []):
+        cx, cz, rad = cl["x"], cl["z"], cl.get("radius", 2500)
+        mine, other = [], []
+        for k, (l, t, x, zz) in live.items():
+            d = math.hypot(x - cx, zz - cz)
+            if d > 12000:
+                continue
+            (mine if (first.get(k) == cl["mod"] and d <= rad) else other).append((d, k))
+        other.sort()
+        if not mine:
+            errors.append(f"cluster {cl['name']}: no building of {cl['mod']} within {rad} of ({cx}, {cz})")
+            continue
+        for d, k in mine:
+            del_by_zone[k[0]].append(k[1])
+        rows.append({"camp": cl["name"], "camp_sid": None, "host": "(buildings only)", "roam": False, "host_sid": None, "host_faction": None,
+                     "who": cl.get("who", "-"), "why": cl["why"], "moved": [], "has_bar": True, "removed_towns": 0,
+                     "pos": [round(cx), round(cz)], "src": cl["mod"], "bld": len(mine), "bld_far": round(max(d for d, _ in mine)),
+                     "nearest_other": round(other[0][0]) if other else None, "nearest_other_src": first.get(other[0][1]) if other else None,
+                     "alt": None})
 
     # --- drops: developer/test squads out of a town's squad list (T-011 D12) ---
     for d in R.get("drops", []):
@@ -255,6 +306,9 @@ def main(write):
             hs = c["host"]
             on = [M[q].name for q, _k in hosts_added.get(hs, [])]
             print(f"cleanup check: {c['who']}: camp REMOVED, " + (f"host {M[hs].name} gets {on}" if not c.get("mode") == "roam" else f"roams (fallback host {M[hs].name})"))
+    for bs, lst in spawn_added.items():
+        have = {r.target for r in M2[bs].refs.get("homeless spawns", [])}
+        errors += [f"регион {M[bs].name}: боец {sq} не добавлен" for sq in lst if sq not in have]
     for bs, lst in roam_added.items():
         have = {r.target for r in M2[bs].refs.get("homeless spawns", [])}
         errors += [f"регион {M[bs].name}: кочевник {sq} не добавлен" for sq in lst if sq not in have]

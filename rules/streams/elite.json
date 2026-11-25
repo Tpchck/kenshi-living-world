@@ -177,7 +177,9 @@
    "Slave Traders",
    "Slavers"
   ],
-  "max_squad_total": 30
+  "max_squad_total": 30,
+  "skip_dead_squads": true,
+  "skip_no_gain": true
  },
  "native_special": {
   "_doc": "Родной спавн элиты: UNIQUE_SQUAD_TEMPLATE в FACTION.special squads, замок WORLD_EVENT_STATE, ложный по своим данным (own_ws.false_npc); Lua открывает его ws_set, когда фракция богата И игрок её враг (T-003: один замок). template — ванильный уник (2954 General Epson Army) как база значений/fallback AI. replacement_hours = 20 игровых дней.",

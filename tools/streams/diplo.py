@@ -279,9 +279,12 @@ def astartes_build(ctx, s, M, T_ME, T_TARGET, line, child, extra_dlg, A):
     Цепочка без циклов: приветствие → кто вы → чего хотите → враги веры → прощание (и короткое прощание сразу)."""
     if not A or not A.get("enabled"):
         return
+    import lorefit   # folded stub factions do not speak for a name
+    folded = lorefit.folded_factions()
     facs = {}
     for f in ctx.all("FACTION"):
-        facs.setdefault(f.name, f)
+        if f.sid not in folded:
+            facs.setdefault(f.name, f)
     for e in A["orders"]:
         f = facs.get(e["faction"])
         if f is None:

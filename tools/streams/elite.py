@@ -159,6 +159,12 @@ def personal_guard(ctx, s, R):
     not_guard = re.compile(R["not_guard_rx"], re.I)
     skip_fac = set(R.get("skip_factions", []))
     clones = {}
+    inc = None
+    if R.get("skip_dead_squads"):   # T-010 step 6: a squad nothing spawns (no parent record) gets no guard clones
+        inc = set()
+        for it in M.values():
+            for xs in it.refs.values():
+                inc.update(x.target for x in xs)
 
     def fac_name(ch):
         f = ch.refs.get("faction")
@@ -174,6 +180,10 @@ def personal_guard(ctx, s, R):
             return clones[g.sid]
         cs = int(g.values.get("combat stats") or 0)
         new_cs = min(R["cs_cap"], max(cs + R["cs_add"], int(round(cs * R["cs_mult"]))))
+        if R.get("skip_no_gain") and new_cs <= cs:   # the source already stands at the cap: a clone is the same fighter under the same name
+            clones[g.sid] = g.sid
+            s.report["guard_no_gain"] += 1
+            return g.sid
         c = s.new("CHARACTER", g.name, template=g.sid, values={"combat stats": new_cs})
         clones[g.sid] = c.sid
         s.report["guard_clones"] += 1
@@ -181,6 +191,9 @@ def personal_guard(ctx, s, R):
 
     for sq in sorted(M.values(), key=lambda x: x.sid):
         if sq.type_name != "SQUAD_TEMPLATE" or not ctx.in_game(sq.sid) or skip_sq.search(sq.name or ""):
+            continue
+        if inc is not None and (sq.sid not in inc or sq.sid in ctx.removed or sq.values.get("REMOVED")):
+            s.report["guard_skip_dead_squad"] += 1
             continue
         mem = [(c, r) for c in ("leader", "squad", "squad2") for r in sq.refs.get(c, []) if r.target in M and M[r.target].type_name == "CHARACTER"]
         if not any(is_vip(M[r.target]) for _, r in mem):
@@ -199,8 +212,10 @@ def personal_guard(ctx, s, R):
             n0 = max(r.v0, 1)
             add = 0 if total >= R["max_squad_for_growth"] else min(R["add_max"], max(1, math.ceil(n0 * R["add_frac"])))
             v1 = r.v1 + add if r.v1 > 0 else r.v1
-            sets.setdefault(c, []).append(kmod_ref(guard_clone(M[r.target]), r.v0 + add if r.v0 > 0 else r.v0, v1, r.v2))
-            dels.setdefault(c, []).append(r.target)
+            gc = guard_clone(M[r.target])
+            sets.setdefault(c, []).append(kmod_ref(gc, r.v0 + add if r.v0 > 0 else r.v0, v1, r.v2))
+            if gc != r.target:
+                dels.setdefault(c, []).append(r.target)
             s.report["guard_slots"] += 1
             s.report["guard_added_min"] += add if r.v0 > 0 else 0
         s.change(sq.sid, set_refs=sets, del_refs=dels)
@@ -214,12 +229,11 @@ def native_special(ctx, s, R, fid, u, q, chars, base, rec, npc):
     ws_set — две двери у одного отряда (без плагина элита шла по одной вражде, с плагином по одному богатству), и тот же WS
     читали слухи KMM_Fix. Теперь замок ложен по своим данным («npc жив» И «npc НЕ жив», npc = own_ws.false_npc), решает модуль
     (богатство И вражда фракции с игроком) и открывает его ws_set; слухи о вражде держат свой чистый WS (living.py).
-    sid, тип и имя замка прежние (сейв). Персонаж-«ворота» остаётся записью ради стабильных sid KMM_Elite.mod."""
+    sid, тип и имя замка прежние (сейв). Персонаж-«ворота» убран (T-010 step 6: ни одной ссылки, sid сдвинуты по ADR 0005)."""
     M = ctx.M
     tpl = R["template"]
     if tpl not in M or M[tpl].type_name != "UNIQUE_SQUAD_TEMPLATE":
         raise KeyError(f"elite native: шаблон {tpl} не UNIQUE_SQUAD_TEMPLATE")
-    gate = s.new("CHARACTER", f"KMM Elite Gate {u['name']}", template=base.sid)   # никогда не спавнится: «NPC is alive» ложно
     ws = s.new("WORLD_EVENT_STATE", f"KMM Elite open {u['name']}", values={
         "notes": "KMM_Elite lock: false by its data, the module opens it (wealth and player enemy) via KMM_Native.ws_set",
         "player involvement": False})

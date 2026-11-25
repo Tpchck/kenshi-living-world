@@ -12,7 +12,8 @@
   },
   {
    "camp": "1724-TEXT TEXTURE.mod",
-   "host": "18919-Newwworld.mod",
+   "host": "52210-Newwworld.mod",
+   "region": "The Black Desert",
    "who": "Black Shield - Brand Warrior",
    "why": "Loyalist hunter of chaos: the Astartes outpost (1033) is removed by the chapters stream (KMM_Relics), so he is no resident there; he walks his region as a native nomad like the orders' own patrols (T-011 D11). The host entry is only the fallback if roam is impossible.",
    "mode": "roam"
@@ -32,7 +33,8 @@
   },
   {
    "camp": "947-TEXT TEXTURE.mod",
-   "host": "18919-Newwworld.mod",
+   "host": "52210-Newwworld.mod",
+   "region": "Deadlands",
    "who": "Grey Knight - Shield Terminator",
    "why": "Loyalist hunter of chaos: the Astartes outpost (1033) is removed by the chapters stream (KMM_Relics), so he is no resident there; he walks his region as a native nomad like the orders' own patrols (T-011 D11). The host entry is only the fallback if roam is impossible.",
    "mode": "roam"
@@ -41,7 +43,29 @@
    "camp": "3198-TEXT TEXTURE.mod",
    "host": "794-TEXT TEXTURE.mod",
    "who": "Midnight Lord - Karl",
-   "why": "Chaos Astartes: lives in the closed chaos base The Collector's Nest (Lost Chaos Space Marines), not in a vanilla town bar and not roaming among the vanilla bars (T-011 D11); refaction gives him the host faction."
+   "why": "Chaos Astartes: lives in the closed chaos base The Collector's Nest (Lost Chaos Space Marines), not in a vanilla town bar and not roaming among the vanilla bars (T-011 D11); refaction gives him the host faction. T-011 C8: the Nest itself leaves Okran's Gulf, so he walks with its Collector in the Deadlands, where the Dark Angels hunt Chaos (docs/LORE.md).",
+   "mode": "spawn",
+   "region": "Deadlands",
+   "weight": 1
+  },
+  {
+   "camp": "794-TEXT TEXTURE.mod",
+   "host": "794-TEXT TEXTURE.mod",
+   "who": "Collector Squad (Iron Warrior Collector and his Terminators, Lost Chaos Space Marines)",
+   "why": "T-011 C8: a chaos fortress of another universe stood in Okran's Gulf, in the middle of Holy Nation land. The site is closed (town and buildings); its warband walks the Deadlands, the zone of the Dark Angels who hunt Chaos (docs/LORE.md), as a roaming patrol.",
+   "mode": "spawn",
+   "region": "Deadlands",
+   "weight": 1
+  },
+  {
+   "camp": "840010-OrcRaceReview.mod",
+   "host": "840010-OrcRaceReview.mod",
+   "squads": ["900005-OrcRaceReview.mod", "910024-OrcRaceReview.mod", "910021-OrcRaceReview.mod", "910027-OrcRaceReview.mod"],
+   "who": "Grimgor's throne room, gate guards, watch and Prophet (Greenskins)",
+   "why": "T-011 C8: an ork fortress stood in Skinner's Roam beside Holy Nation farms. The site is closed (town and buildings); the Greenskin warband walks the Ashlands, where the Space Wolves hunt xenos (docs/LORE.md). Shops, housing and the bar of the Throne are not re-homed.",
+   "mode": "spawn",
+   "region": "Ashlands",
+   "weight": 1
   },
   {
    "camp": "1535808-Bounties Galore.mod",
@@ -116,6 +140,20 @@
    "who": "Errol — мастерская Errol's Workshop",
    "why": "World's End (Tech Hunters, 27 тыс.): технический город, машинисты уже живут; Errol торгует экспериментальным оружием из бара."
   }
+ ],
+ "clusters": [
+  {"name": "Astartes outpost (Flats Lagoon), model camp", "mod": "TEXT TEXTURE.mod", "x": 20728, "z": 53159, "radius": 2500, "who": "-",
+   "why": "T-011 C8: the town of the outpost is removed by the chapters stream (KMM_Relics remove_camps) but its walls and huts stood on at Flats Lagoon, a Tech Hunter town."},
+  {"name": "Black Sanctuary Camp (Gut), model camp", "mod": "TEXT TEXTURE.mod", "x": 61026, "z": -23255, "radius": 2500, "who": "-",
+   "why": "T-011 C8: the town is removed by the chapters stream, its 35 buildings stood on in the Gut."},
+  {"name": "Death Watch landing point (Howler Maze), model camp", "mod": "TEXT TEXTURE.mod", "x": 90642, "z": -30028, "radius": 2500, "who": "-",
+   "why": "T-011 C8: the town is removed by the chapters stream, its buildings stood on in the Howler Maze."},
+  {"name": "Devil's Hideout (Leviathan Coast), model camp", "mod": "TEXT TEXTURE.mod", "x": -83298, "z": -114062, "radius": 2000, "who": "-",
+   "why": "T-011 C8: the town of the Grey Knight hideout is removed by the chapters stream, its buildings stood on at the Leviathan Coast."},
+  {"name": "Silent Camp of the Grey Knights (Sinkuun, north), model camp", "mod": "TEXT TEXTURE.mod", "x": 14294, "z": -131410, "radius": 3000, "who": "-",
+   "why": "T-011 C8: the camp has no town left (Silent Camp is removed by the chapters stream and the cleanup), its 96 buildings stood on in quiet Sinkuun."},
+  {"name": "Silent Camp of the Grey Knights (Sinkuun, south), model camp", "mod": "TEXT TEXTURE.mod", "x": 19999, "z": -141938, "radius": 2500, "who": "-",
+   "why": "T-011 C8: the second half of the same camp (43 buildings)."}
  ],
  "drops": [
   {

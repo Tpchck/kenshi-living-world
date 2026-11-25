@@ -226,24 +226,52 @@ def _homeless_biomes(L):
 
 
 def _aftermath(L, R):
+    """Remnants of a dead boss spawn where his gang roams. T-010 step 6: identical marauder/drifter copies of many dead bosses stacked their
+    weight in shared biomes, so a biome takes at most `max_per_biome` bosses (in boss order) and all remnants together at most `share_cap`
+    of the biome's spawn weight; a boss with no room anywhere makes no squad."""
     s, M = L.s, L.M
     hb = _homeless_biomes(L)
+    cap_n = int(R.get("max_per_biome", 0))
+    share = float(R.get("share_cap", 0))
+    total, used, placed = {}, collections.Counter(), collections.Counter()
+    if share or cap_n:
+        for b in L.ctx.all("BIOME_GROUP"):
+            total[b.sid] = sum(max(0, r.v0 or 0) for r in SY._live(b.refs.get("homeless spawns", [])))
     for v, f, wes in _gang_victims(L, R):
         biomes = hb.get(f, {})
         if not biomes or len(biomes) > int(R["max_biomes"]):
             L.rep("aftermath", "skip_no_region" if not biomes else "skip_wide_region")
             continue
         name = SY._clean(M[v].name or v)
+        take = {b: w for b, w in sorted(biomes.items()) if not cap_n or used[b] < cap_n}
+        if len(take) < len(biomes):
+            L.rep("aftermath", "biome_full", len(biomes) - len(take))
+        made = False
         for kind in ("marauders", "drifters"):
             src = R[kind]
             if src not in M:
                 L.rep("aftermath", "template_missing")
                 continue
+            plan = []
+            for b, w in take.items():
+                wt = max(1, int(round(w * float(R["weight"]))))
+                if share:
+                    wt = min(wt, int(total.get(b, 0) * share) - placed[b])
+                if wt >= 1:
+                    plan.append((b, wt))
+            if not plan:
+                L.rep("aftermath", "skip_share_cap")
+                continue
             q = _clone_squad(L, f"after:{kind}:{v}", src, f"Remnants of {name} ({kind})", wes)
-            for b, w in sorted(biomes.items()):
-                s.add_refs(b, "homeless spawns", [Ref(q.sid, max(1, int(round(w * float(R["weight"])))), 0, 0)])
+            for b, wt in plan:
+                s.add_refs(b, "homeless spawns", [Ref(q.sid, wt, 0, 0)])
+                placed[b] += wt
                 L.rep("aftermath", "biome_spawns")
             L.rep("aftermath", "squads")
+            made = True
+        if made:
+            for b in take:
+                used[b] += 1
         L.rep("aftermath", "bosses")
 
 
@@ -450,8 +478,14 @@ def _bars(L, R):
             if not chance:
                 L.rep("bars", "variant_empty")
                 continue
-            members = []
+            members, shared = [], {}
             for grp, lo, hi, src in srcs:
+                if src.sid in shared:   # T-010 step 6: two rank groups took the same fighter: one copy, the counts add up
+                    m0 = shared[src.sid]
+                    members[m0] = Ref(members[m0].target, members[m0].v0 + int(lo), members[m0].v1 + int(hi), 0)
+                    L.rep("bars", "member_copy_shared")
+                    continue
+                shared[src.sid] = len(members)
                 c = s.new("CHARACTER", src.name, template=src.sid, sid=L.sid(f"ch:bar:{kind}:{grp}:{v}"),
                           values={"bounty amount": 0, "bounty amount fuzz": 0, "bounty chance": 0, "unique": False})
                 if not remote:   # bar variants: gear below power armour, up to the variant's tier

@@ -203,6 +203,8 @@ def keep_towns(ctx, s, R):
         out.append(kmod.Instance(v.id, v.target, tuple(v.pos), tuple(v.rot), list(v.states)))
         out.append(kmod.Instance(cand[0].id, "", (0.0, 0.0, 0.0), (1.0, 0.0, 0.0, 0.0), []))
         s.report["rw_kept_vanilla_towns"] += 1
+    import lorefit   # T-011 C9: a town placed twice on one spot loses one instance
+    out += lorefit.drop_town_instances(lorefit.rules()) if lorefit.rules().get("enabled") else []
     rw_list.instances = out
     rwl.items = [rw_list]
     os.makedirs(os.path.dirname(LEVEL_OUT), exist_ok=True)
