@@ -203,6 +203,104 @@ def build(ctx, s, rules):
 
     reach = reachable(R, start, bp, lambda k: bp_only[k], lambda k: req[k])
 
+    # --- T-010: одно исследование на одно открытие (владелец, дубли, Redux, одноимённые, категории) -----------------
+    OWN = rules.get("research_owner", {})
+    ucats = tuple(OWN.get("unlock_cats", ()))
+    eadd = collections.defaultdict(lambda: collections.defaultdict(set))   # r -> категория -> цели (не постройки)
+    edel = collections.defaultdict(lambda: collections.defaultdict(set))
+    del_req = collections.defaultdict(set)
+    hidden_r = set()
+
+    def eff(r, cat):
+        cur = {x.target for x in R[r].refs.get(cat, [])}
+        return (cur - edel[r][cat]) | eadd[r][cat]
+
+    def unlocks(r):
+        u = {("enable buildings", b) for b in en[r]}
+        for c in ucats:
+            u |= {(c, t) for t in eff(r, c)}
+        return u
+
+    def hide(r, why):
+        if r not in hidden_r:
+            hidden_r.add(r)
+            bp_only[r] = True
+            vals[r]["blueprint only"] = True
+            rep[why] += 1
+
+    if OWN.get("enabled"):
+        kmm = {r for r in reach if origin.get(r) == RL["anchor"][2]}
+        # R7. реликтовый путь один: открытия KMM_Tech остаются, такие же ссылки модовых технологий снимаются
+        owned = set()
+        for r in kmm:
+            owned |= unlocks(r)
+        for r in sorted(reach):
+            if r in kmm or is_vanilla(origin.get(r, ""), rules):
+                continue
+            for cat, t in sorted(unlocks(r) & owned):
+                if cat == "enable buildings":
+                    en[r].discard(t)
+                else:
+                    edel[r][cat].add(t)
+                    eadd[r][cat].discard(t)
+                rep["relic_double_removed"] += 1
+        rx_redux = re.compile(OWN["redux_origin_rx"])
+        # R8. Crafting Redux: технология, всё открытое которой уже открывает ванильная, — только чертёж; опоры KMM_Tech
+        # и предпосылки видимых технологий остаются
+        van_unl = set()
+        for r in reach:
+            if is_vanilla(origin.get(r, ""), rules):
+                van_unl |= unlocks(r)
+        anchors_ = {q for r in kmm for q in req[r] if q in R}
+        cand = {r for r in reach if rx_redux.search(origin.get(r, "")) and r not in anchors_ and r not in start
+                and unlocks(r) and unlocks(r) <= van_unl}
+        while True:
+            keep = {q for r in reach if r not in cand for q in req[r] if q in cand}
+            if not keep:
+                break
+            cand -= keep
+        for r in sorted(cand):
+            hide(r, "redux_hidden")
+        # R9. одноимённые технологии (Gunsmithing, Tachi, Outpost Type V): один канон, открытия и предпосылки объединены
+        byn = collections.defaultdict(list)
+        for r in reach:
+            if r not in hidden_r and r not in start:
+                byn[re.sub(r"\s+", " ", R[r].name.strip().lower())].append(r)
+        for nm, rs in sorted(byn.items()):
+            if len(rs) < 2:
+                continue
+            rs.sort(key=lambda r: (lvl[r], lo_index.get(origin.get(r, ""), 10 ** 6), r))
+            canon, dups = rs[0], rs[1:]
+            for d_ in dups:
+                for cat, t in sorted(unlocks(d_)):
+                    if cat == "enable buildings":
+                        en[canon].add(t)
+                        en[d_].discard(t)
+                    else:
+                        if t not in {x.target for x in R[canon].refs.get(cat, [])} - edel[canon][cat]:
+                            eadd[canon][cat].add(t)
+                        edel[d_][cat].add(t)
+                        eadd[d_][cat].discard(t)
+                for q in req[d_]:
+                    if q != canon and q not in req[canon]:
+                        req[canon].append(q)
+                        add_req[canon].append(q)
+                for r in R:
+                    if d_ in req[r]:
+                        req[r] = [canon if x == d_ else x for x in req[r]]
+                        if canon not in [x.target for x in R[r].refs.get("requirements", [])]:
+                            add_req[r].append(canon)
+                        del_req[r].add(d_)
+                hide(d_, "samename_merged")
+        reach = reachable(R, start, bp, lambda k: bp_only[k], lambda k: req[k])
+        # R10. карта категорий исследований (как у построек): без CJK и строчных
+        rcm = OWN.get("category_map", {})
+        for r, it in sorted(R.items()):
+            c0 = vals[r].get("category", it.values.get("category"))
+            if c0 in rcm and rcm[c0] != c0:
+                vals[r]["category"] = rcm[c0]
+                rep["research_category_mapped"] += 1
+
     def menu():
         m = collections.defaultdict(set)
         for r in reach:
@@ -282,7 +380,8 @@ def build(ctx, s, rules):
         it = R[r]
         if r in start or vals[r].get("is level upgrade", it.values.get("is level upgrade")) is True or r in required:
             continue
-        if has_content(it, en[r]):
+        if has_content(it, en[r]) and (en[r] or any(eff(r, k) for k in set(it.refs) | set(eadd[r]) if k.startswith("enable"))
+                                       or it.refs.get("improve buildings")):
             continue
         if r in bp:
             rep["dead_research_blueprint_sold"] += 1
@@ -300,6 +399,77 @@ def build(ctx, s, rules):
             bcat[b] = cmap[bcat[b]]
             rep["category_mapped"] += 1
 
+    lc = lambda b: locked.get(b, {}).get("building category", False)   # noqa: E731
+    lg = lambda b: locked.get(b, {}).get("building group", False)      # noqa: E731
+
+    # T-010 шаг 4: сведение ступеней рабочих построек, (old)-двойников и складов еды (>= 80% совпадения)
+    WF = rules.get("working_folds", {})
+    if WF.get("enabled"):
+        # 1. (old)-двойники сводятся к своему канону без (old)
+        by_clean = collections.defaultdict(list)
+        for b in sorted(vis):
+            cl = re.sub(r"\s+\([oO]ld\)", "", B[b].name).strip()
+            by_clean[cl].append(b)
+        for cl, bs in sorted(by_clean.items()):
+            if len(bs) > 1 and any("(old)" in B[b].name.lower() for b in bs):
+                canon = next((b for b in bs if "(old)" not in B[b].name.lower()), bs[0])
+                tg = bgrp[canon] or B[canon].name
+                tc = bcat[canon]
+                for b in bs:
+                    if b != canon:
+                        if bcat[b] != tc:
+                            bcat[b] = tc
+                            rep["fold_moved_category"] += 1
+                        if bgrp[b] != tg:
+                            bgrp[b] = tg
+                            rep["fold_moved_group"] += 1
+                        rep["working_old_folded"] += 1
+
+        # 2. ступени рабочих построек по семействам
+        for fam in WF.get("families", []):
+            rx = re.compile(fam["name_rx"], re.I)
+            matching = [b for b in sorted(vis) if rx.search(B[b].name)]
+            if matching:
+                tg = fam["group"]
+                tc = fam.get("category")
+                for b in matching:
+                    if tc and not lc(b) and bcat[b] != tc:
+                        bcat[b] = tc
+                        rep["fold_moved_category"] += 1
+                    if not lg(b) and bgrp[b] != tg:
+                        bgrp[b] = tg
+                        rep["fold_moved_group"] += 1
+                        rep["working_tier_folded"] += 1
+
+        # 3. склады еды с пересечением >= 80%
+        min_ov = WF.get("food_storage_min_overlap", 0.8)
+        food_storages = [b for b in sorted(vis) if functions(M, B[b]) <= {2} and B[b].refs.get("limit inventory")]
+        food_sets = {b: {r.target for r in B[b].refs["limit inventory"]} for b in food_storages}
+        visited_f = set()
+        for b1 in food_storages:
+            if b1 in visited_f or len(food_sets[b1]) < 2:
+                continue
+            cluster = [b1]
+            for b2 in food_storages:
+                if b2 == b1:
+                    continue
+                s1, s2 = food_sets[b1], food_sets[b2]
+                if len(s1 & s2) / max(len(s1), len(s2)) >= min_ov:
+                    cluster.append(b2)
+            if len(cluster) > 1:
+                visited_f.update(cluster)
+                canon = cluster[0]
+                tg = bgrp[canon] or "Food Store"
+                tc = bcat[canon]
+                for b in cluster:
+                    if not lc(b) and bcat[b] != tc:
+                        bcat[b] = tc
+                        rep["fold_moved_category"] += 1
+                    if not lg(b) and bgrp[b] != tg:
+                        bgrp[b] = tg
+                        rep["fold_moved_group"] += 1
+                        rep["working_food_folded"] += 1
+
     skip = set(rules["fold"]["skip_categories"])
     classes = collections.defaultdict(list)
     for b in vis:
@@ -308,8 +478,6 @@ def build(ctx, s, rules):
         k = fold_key(M, B[b], rules)
         if k is not None:
             classes[k].append(b)
-    lc = lambda b: locked.get(b, {}).get("building category", False)   # noqa: E731
-    lg = lambda b: locked.get(b, {}).get("building group", False)      # noqa: E731
     for k, bs in sorted(classes.items(), key=lambda kv: min(kv[1])):
         if len({(bcat[b], bgrp[b] or "#" + b) for b in bs}) < 2:
             continue
@@ -360,12 +528,23 @@ def build(ctx, s, rules):
             v["level"] = lvl[r]
             rep["research_level_changed"] += 1
         sr = {}
+        dr = {"enable buildings": removed} if removed else {}
         if added:
             sr["enable buildings"] = [Ref(b, 0, 0, 0) for b in added]
         if add_req.get(r):
-            sr["requirements"] = [Ref(q, 0, 0, 0) for q in add_req[r]]
-        if v or sr or removed:
-            s.change(r, values=v or None, set_refs=sr or None, del_refs={"enable buildings": removed} if removed else None)
+            have = {x.target for x in it.refs.get("requirements", [])}
+            ar = [q for q in dict.fromkeys(add_req[r]) if q not in have]
+            if ar:
+                sr["requirements"] = [Ref(q, 0, 0, 0) for q in ar]
+        if del_req.get(r):
+            dr["requirements"] = sorted(del_req[r])
+        for cat in sorted(set(eadd[r]) | set(edel[r])):
+            if eadd[r][cat]:
+                sr[cat] = [Ref(t, 0, 0, 0) for t in sorted(eadd[r][cat])]
+            if edel[r][cat]:
+                dr[cat] = sorted(edel[r][cat])
+        if v or sr or dr:
+            s.change(r, values=v or None, set_refs=sr or None, del_refs=dr or None)
     for b, it in sorted(B.items()):
         v = {}
         if bcat[b] != it.values.get("building category", "misc"):

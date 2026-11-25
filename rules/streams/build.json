@@ -44,6 +44,55 @@
     }
   },
 
+  "research_owner": {
+    "_doc": "T-010. Одно исследование на одно открытие. R7: реликтовый путь один — всё, что открывают достижимые технологии KMM_Tech, снимается из технологий других модов (WH40k Imperial Forces, TEXT TEXTURE, Death Korps of Krieg, Hell Bringer и др.); опустевшие прячет шаг тупиков (R2). Ванильные исследования не трогаются. R8: технология Crafting Redux (redux_origin_rx), всё открытое которой уже открывает ванильное исследование, прячется флагом blueprint only; опоры KMM_Tech (предпосылки технологий KMM_Tech) и предпосылки видимых технологий остаются. R9: технологии с одним именем сводятся в одну (канон: ниже level, раньше в порядке загрузки): открытия и предпосылки переходят канону, остальные прячутся, зависящие от них требуют канон. R10: карта категорий исследований. Выключатель enabled.",
+    "enabled": true,
+    "unlock_cats": ["enable armour", "enable weapon type", "enable item", "enable robotics", "enable backpack", "enable crossbow", "enable weapon model"],
+    "redux_origin_rx": "^2PN8",
+    "category_map": {
+      "Crafting: Redux": "Crafting", "CRAFTING": "Crafting", "Beastforge": "Crafting",
+      "Crafting: Backpacks": "Crafting: Armor", "Cloaks": "Crafting: Armor", "Clothing": "Crafting: Armor", "armor": "Crafting: Armor",
+      "GUNS": "Crafting: Weapons", "Gunsmith": "Crafting: Weapons",
+      "锻造": "Smithing",
+      "Core - Racked": "Core", "Low-tech": "Core", "Camping": "Core", "Burials": "Core", "Trophies": "Core", "CBT Faction Furniture": "Core",
+      "机骸实验体研究": "Industry",
+      "Beekeeping": "Farming"
+    }
+  },
+
+  "working_folds": {
+    "_doc": "T-010 шаг 4. Сведение ступеней рабочих построек в варианты одного пункта меню (building group), как ваниль сводит Stone Mine I-VI. (old)-двойники сводятся к своему канону без (old); хранилища еды с пересечением >= 80% сводятся в группы; ступени столов исследований, генераторов, буров, печей/плавилен, ткацких станков, мельниц, колодцев, гидропоники сводятся по семействам.",
+    "enabled": true,
+    "families": [
+      {"name_rx": "^(?:Small )?Research Bench(?: [IVX]+)?$", "group": "Research Bench", "category": "TECH"},
+      {"name_rx": "^Racking Researcher(?: [IVX]+)?$|^Racking Assistor$", "group": "Racking Researcher", "category": "TECH"},
+      {"name_rx": "^SC Research Bench", "group": "SC Research Bench", "category": "TECH"},
+      {"name_rx": "^(?:Manual |Electric |Hemp Auto-|Cotton Auto-|Wool Auto-)?(?:Fabric )?Loom", "group": "Fabric Loom", "category": "CRAFTING"},
+      {"name_rx": "^(?:Small )?Wind Generator(?: II)?(?: \\([^)]+\\))?$", "group": "Wind Generator", "category": "POWER"},
+      {"name_rx": "^Soul Crystal (?:Small )?Wind Generator", "group": "Soul Crystal Wind Generator", "category": "POWER"},
+      {"name_rx": "^(?:Manual )?Iron Refinery(?: [IVX]+)?$", "group": "Iron Refinery", "category": "INDUSTRY"},
+      {"name_rx": "^Steel Refinery(?: [IVX]+)?$", "group": "Steel Refinery", "category": "INDUSTRY"},
+      {"name_rx": "^SC (?:Auto )?Iron Refinery", "group": "SC Iron Refinery", "category": "INDUSTRY"},
+      {"name_rx": "^SC (?:Auto )?Steel Refinery", "group": "SC Steel Refinery", "category": "INDUSTRY"},
+      {"name_rx": "^SC (?:Auto )?Iron Ore Drill", "group": "SC Iron Ore Drill", "category": "INDUSTRY"},
+      {"name_rx": "^SC (?:Auto )?Copper Ore Drill", "group": "SC Copper Ore Drill", "category": "INDUSTRY"},
+      {"name_rx": "^SC (?:Auto )?Stone Drill", "group": "SC Stone Drill", "category": "INDUSTRY"},
+      {"name_rx": "^(?:Manual |Auto(?:matic)? )?(?:Purple )?Grain Silo.*|^Stone Mill$|^Hand Millstones$", "group": "Grain Silo", "category": "FOOD"},
+      {"name_rx": "^SC (?:Auto )?Grain Silo", "group": "SC Grain Silo", "category": "FOOD"},
+      {"name_rx": "^Well(?: [IVX]+)?$|^SUPERWELL$", "group": "Well", "category": "FARMING"},
+      {"name_rx": "^Soul Crystal Well", "group": "Soul Crystal Well", "category": "FARMING"},
+      {"name_rx": "^Iron Beating Station(?:II)?$|^Plate Beating Station$", "group": "Plate Beating Station", "category": "CRAFTING"},
+      {"name_rx": "^SC Plate Beating Station", "group": "SC Plate Beating Station", "category": "CRAFTING"},
+      {"name_rx": "^Hydroponic (?:Cotton|Wheatstraw|Vegetables|Riceweed|Cactus|Hemp)$", "group": "Hydroponic Farms", "category": "FARMING"},
+      {"name_rx": "^SC Hydroponic (?:Cotton|Wheatstraw|Vegetables|Riceweed|Cactus|Hemp)", "group": "SC Hydroponic Farms", "category": "FARMING"},
+      {"name_rx": "^(?:Large )?Crossbow Locker.*", "group": "Crossbow Locker", "category": "STORAGE"},
+      {"name_rx": "^Soul Crystal Crossbow Locker.*", "group": "Soul Crystal Crossbow Locker", "category": "STORAGE"},
+      {"name_rx": "^Cooking Stove.*|^Old Stove.*", "group": "Cooking Stove", "category": "FOOD"},
+      {"name_rx": "^(?:Hybrid )?Stone Mine.*|^Quarry Mine.*", "group": "Stone Mine", "category": "INDUSTRY"}
+    ],
+    "food_storage_min_overlap": 0.8
+  },
+
   "research_dedupe": {
     "_doc": "R1. Одна постройка — одно исследование. Несколько исследований из ОДНОГО семейства (ваниль = 4 ванильных файла, иначе файл-источник исследования) — замысел автора (как Flour Storage в трёх ванильных), оставляем. Если семейства разные — постройку оставляет самое раннее: старт → меньший level → исследование из мода постройки → ваниль → sid; из остальных она снимается."
   },
