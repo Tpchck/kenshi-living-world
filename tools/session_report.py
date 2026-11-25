@@ -13,6 +13,7 @@ import collections
 import datetime
 import glob
 import json
+import math
 import os
 import re
 import subprocess
@@ -322,6 +323,13 @@ MARKERS = [
     ("deeds.log", "deed:", "дела: событие deed ушло в шину дирижёра (кто кого убил/пленил/спас)"),
     ("deeds.log", "deed: captured npc ", "T-003 охотничий мир: NPC взяли в плен людей другой фракции (NPC против NPC, не игрок)"),
     ("deeds.log", "disabled until restart", "ВНИМАНИЕ: шина дел (или её колбэк) выключилась ошибкой — смотреть deeds.log"),
+    ("debug.log", "cohab floor ", "T-007 соседи по городу: ежедневный пол отношений >= 0 (cohab floor N pairs)"),
+    ("debug.log", "hook_calls=", "T-008 окно нокаута: счётчик вызовов хука в KO release"),
+    ("ore.log", "nodes in state=", "T-008 руда: число рудных узлов в состоянии при старте", r"nodes in state=(\d+)"),
+    ("ore.log", "LINK worker=", "T-008 руда: связь рабочего со зданием шахты найдена"),
+    ("debug.log", "tribes: ", "T-012 племена каннибалов: динамика отношений/захватов/смерти вождя"),
+    ("siege.log", "phase=", "T-013 осада: переход фазы осады (camp/press/storm/lift)"),
+    ("debug.log", "gear by place: ", "T-013 снаряжение по месту: шаблон отряда урезан под потолок города"),
 ]
 
 
@@ -912,6 +920,567 @@ def runtime_off():
         return [f"runtime_off не прочитан: {e}"]
 
 
+_ACC_POOL = re.compile(r"\bpool (own|ext|col|keep|outlaws|nemesis|recruit) (\d+)/(\d+)\b")
+_ACC_OWN_PERSIST = re.compile(r"\bpersistent (?:ok|lost|orphan|released)\b")
+_ACC_GATE_OK = re.compile(r"\bgate (.+?) ok d=(\d+)")
+_ACC_GATE_FAIL = re.compile(r"\bgate (.+?) FAIL (.+?); radius point")
+_ACC_COHAB = re.compile(r"\bcohab floor (\d+) pairs\b")
+_ACC_KO_HOLD = re.compile(r"\bKO hold: .+? via=(\S+)")
+_ACC_KO_REL = re.compile(
+    r"\bKO release: .+? held=(-?\d+)s asks=(\d+) native=(-|\d+) via=(\S+) hook_calls=(-|\d+) hook_miss=(-|\d+) near=(-|\d+)"
+)
+_ACC_ORE_NODES = re.compile(r"\bnodes in state=(\d+)\b")
+_ACC_ORE_CHAIN = re.compile(r"\bCHAIN\b.+?\bnodes=(\d+) machines_seen=(\d+)")
+_ACC_TRIBES = re.compile(r"\btribes: (?:.+?->.+? why=(?:raid|takeover|warlord dead)|.+? taken by |warlord of .+? dead)")
+_ACC_SIEGE_PHASE = re.compile(r"\bsiege .+? phase=(camp|press|storm|lift)\b")
+_ACC_BAR_RX = re.compile(r"bar\b|barman|bartender|surgeon|shopkeeper|tavern", re.I)
+_ACC_RACKET_RX = re.compile(r"racket|outlaw", re.I)
+_ACC_ELITE_GATE_RX = re.compile(r"elite.*gate|gate.*elite|kmm.*gate", re.I)
+_ACC_MONSTER_RX = re.compile(r"fishman|mist\s*(?:ghoul|fiend|horror|mother)", re.I)
+_ACC_SHEK_HIVE_RX = re.compile(r"shek|hive", re.I)
+_ACC_PA_RX = re.compile(r"power\s*armou?r|astartes|terminator|mark\s*[ivx]+", re.I)
+_ACC_CHILD_RACES = {"10-Young_Shek.mod"}
+_ACC_WORN_SLOTS = {"armour", "legs", "shirt", "boots", "head", "belt", "neck", "gloves", "eyes", "eyes_eyes", "eyes_belts", "back", "hip"}
+
+
+def _trim_ev(line, limit=150):
+    s = re.sub(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\s+", "", str(line)).strip()
+    return s if len(s) <= limit else s[: limit - 3] + "..."
+
+
+def _load_town_coords():
+    p = os.path.join(ROOT, "build", "KMM_Conductor", "conductor_world.json")
+    try:
+        data = json.load(open(p, encoding="utf-8"))
+        out = []
+        for t in (data.get("town_info") or {}).values():
+            if isinstance(t, dict) and t.get("x") is not None and t.get("z") is not None:
+                out.append((float(t["x"]), float(t["z"]), float(t.get("r") or 1500.0), str(t.get("name") or "")))
+        return out
+    except Exception:
+        return []
+
+
+def _scan_save_acceptance(save_dir):
+    """Single read-only pass over one save for T-004/T-006/T-007/T-009/T-012/T-013 acceptance facts."""
+    if not save_dir or not os.path.isfile(os.path.join(save_dir, "quick.save")):
+        return None
+    try:
+        import kmod
+    except Exception:
+        return None
+    try:
+        qs = kmod.read(os.path.join(save_dir, "quick.save"), strict=False)
+    except Exception:
+        return None
+
+    states = [it for it in qs.items if it.type_name == "GAMESTATE_FACTION"]
+    castaway_start = False
+    try:
+        start_rules = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
+        marker_name = start_rules["castaway_world"]["marker"]["name"]
+        marker_sids = {
+            str(v)
+            for marker in states if marker.name == marker_name
+            for k, v in marker.values.items()
+            if k.startswith("relationSID")
+            and str(v).endswith("-KMM_Fix.mod")
+            and marker.values.get(k.replace("relationSID", "relation")) == 100
+        }
+        castaway_start = bool(marker_sids) and any(
+            row.name != marker_name
+            and any(
+                k.startswith("relationSID")
+                and str(v) in marker_sids
+                and row.values.get(k.replace("relationSID", "relation")) == 100
+                for k, v in row.values.items()
+            )
+            for row in states
+        )
+    except (OSError, KeyError, TypeError, ValueError):
+        castaway_start = False
+
+    cat = {}
+    try:
+        for x in json.load(open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8")).get("items", []):
+            cat[x["sid"]] = x
+    except Exception:
+        pass
+    towns = _load_town_coords()
+
+    def _in_town(pos):
+        if not (isinstance(pos, (list, tuple)) and len(pos) >= 3):
+            return None
+        px, pz = float(pos[0]), float(pos[2])
+        for tx, tz, tr, tn in towns:
+            if (px - tx) ** 2 + (pz - tz) ** 2 <= tr * tr:
+                return tn or "town"
+        return None
+
+    platoons = {}
+    persistent_total = 0
+    persistent_non_res = 0
+    racket_in, racket_out = 0, 0
+    racket_in_ev = None
+    elite_gate = 0
+    column_patrols, column_patrol_ev = 0, None
+    for it in qs.items:
+        if it.type_name != "PLATOON":
+            continue
+        pid = it.values.get("platoon stringID") or it.name
+        platoons[pid] = it
+        is_per = bool(it.values.get("persistent"))
+        is_res = bool(it.values.get("is resident"))
+        if is_per:
+            persistent_total += 1
+            if not is_res:
+                persistent_non_res += 1
+        sq = str(it.values.get("squad template") or "")
+        pkg = str(it.values.get("currentPackage") or "")
+        pos = it.values.get("position")
+        if ("5201" in pkg and re.search(r"column|siege|besieger", sq + " " + str(pid), re.I)
+                and isinstance(pos, (list, tuple)) and len(pos) >= 3):
+            px, pz = float(pos[0]), float(pos[2])
+            nearest = min(
+                ((math.sqrt((px - tx) ** 2 + (pz - tz) ** 2), tr, tn) for tx, tz, tr, tn in towns),
+                default=None,
+            )
+            if nearest and nearest[0] > nearest[1]:
+                column_patrols += 1
+                column_patrol_ev = column_patrol_ev or f"{pid} ({sq}) {nearest[0]:.0f}m from {nearest[2]} (radius {nearest[1]:.0f}m)"
+        if _ACC_ELITE_GATE_RX.search(sq) or _ACC_ELITE_GATE_RX.search(pid):
+            pos = it.values.get("position")
+            if is_res and isinstance(pos, (list, tuple)) and len(pos) >= 3:
+                px, pz = float(pos[0]), float(pos[2])
+                nearest = min(
+                    ((math.sqrt((px - tx) ** 2 + (pz - tz) ** 2), tr) for tx, tz, tr, _ in towns),
+                    default=None,
+                )
+                if nearest and nearest[0] <= nearest[1]:
+                    elite_gate += 1
+        if _ACC_RACKET_RX.search(sq) or "5504" in pkg:
+            tn = _in_town(it.values.get("position"))
+            if tn:
+                racket_in += 1
+                racket_in_ev = racket_in_ev or f"{pid} ({sq}) in {tn}"
+            elif towns:
+                racket_out += 1
+
+    bar_overcap, bar_overcap_ev = 0, None
+    relic_remote = 0
+    runtime_town_overcap, runtime_town_ev = 0, None
+    young_shek, young_shek_ev = 0, None
+    shek_hive_ext = 0
+    shek_hive_goggles = 0
+    shek_hive_scarves = 0
+    monster_hats, monster_hats_ev = 0, None
+    castaway_bounties = []
+
+    pdir = os.path.join(save_dir, "platoon")
+    for pf in sorted(glob.glob(os.path.join(pdir, "*"))) if os.path.isdir(pdir) else []:
+        pid = os.path.splitext(os.path.basename(pf))[0]
+        pl = platoons.get(pid)
+        is_player = pid.startswith("Nameless") or (pl is not None and pl.values.get("faction stringID") == "10-gamedata.base")
+        sq = str(pl.values.get("squad template") or "") if pl is not None else ""
+        is_bar = bool(_ACC_BAR_RX.search(sq) or _ACC_BAR_RX.search(pid))
+        is_res = bool(pl.values.get("is resident")) if pl is not None else False
+        town_hit = _in_town(pl.values.get("position")) if (pl is not None and not is_res and not is_player) else None
+        try:
+            pm = kmod.read(pf, strict=False)
+        except Exception:
+            continue
+
+        races = []
+        for it in pm.items:
+            if it.type_name == "GAMESTATE_CHARACTER" and is_player and castaway_start:
+                amt = it.values.get("amount0")
+                if isinstance(amt, (int, float)) and amt > 0:
+                    castaway_bounties.append((it.name or "pc", int(amt)))
+            elif it.type_name == "CHARACTER_APPEARANCE":
+                rrefs = (it.refs or {}).get("race") or []
+                rsid = str(rrefs[0].target) if rrefs else ""
+                if rsid:
+                    races.append(rsid)
+                    if rsid in _ACC_CHILD_RACES or "young_shek" in rsid.lower():
+                        young_shek += 1
+                        young_shek_ev = young_shek_ev or f"{pid}: race={rsid}"
+
+        has_shek_hive = any(_ACC_SHEK_HIVE_RX.search(r) and not r.endswith(".base") for r in races)
+        has_monster = any(_ACC_MONSTER_RX.search(r) for r in races)
+        if is_player:
+            continue
+        for it in pm.items:
+            if it.type_name != "INVENTORY_ITEM_STATE":
+                continue
+            sec = str(it.values.get("section") or "")
+            if sec not in _ACC_WORN_SLOTS:
+                continue
+            sid = str(it.values.get("base data sid") or "")
+            if not sid:
+                continue
+            info = cat.get(sid) or {}
+            arms = str(info.get("arms") or "")
+            nm = str(info.get("name") or sid)
+            is_pa = bool(_ACC_PA_RX.search(nm)) or "KMM_Relics.mod" in sid
+            is_over = (arms in ("RELIC", "T5")) or is_pa
+            if is_bar and is_over:
+                bar_overcap += 1
+                bar_overcap_ev = bar_overcap_ev or f"{pid} ({sq}): {nm} [{arms or 'PA'}]"
+            if not is_bar and arms == "RELIC":
+                relic_remote += 1
+            if town_hit and (arms == "RELIC" or is_pa):
+                runtime_town_overcap += 1
+                runtime_town_ev = runtime_town_ev or f"{pid} in {town_hit}: {nm} [{arms or 'PA'}]"
+            if has_shek_hive and sec in ("eyes", "eyes_eyes", "eyes_belts", "neck"):
+                low_nm = nm.lower()
+                if "goggle" in low_nm and sec in ("eyes", "eyes_eyes", "eyes_belts"):
+                    shek_hive_goggles += 1
+                    shek_hive_ext += 1
+                elif "scarf" in low_nm and sec == "neck":
+                    shek_hive_scarves += 1
+                    shek_hive_ext += 1
+            if has_monster and sec == "head":
+                monster_hats += 1
+                monster_hats_ev = monster_hats_ev or f"{pid}: {nm}"
+
+    gf = None
+    gear_freq_error = None
+    try:
+        import gear_freq
+        cat, excluded, wh_mods = gear_freq._load_catalog()
+        raw = gear_freq.scan_save(save_dir, cat, excluded, wh_mods)
+        gf = gear_freq.finalize(raw, cat, excluded)
+    except Exception as e:
+        gear_freq_error = str(e)
+
+    return {
+        "save": os.path.basename(save_dir),
+        "persistent_total": persistent_total,
+        "persistent_non_res": persistent_non_res,
+        "bar_overcap": bar_overcap,
+        "bar_overcap_ev": bar_overcap_ev,
+        "relic_remote": relic_remote,
+        "racket_in": racket_in,
+        "racket_in_ev": racket_in_ev,
+        "racket_out": racket_out,
+        "column_patrols": column_patrols,
+        "column_patrol_ev": column_patrol_ev,
+        "young_shek": young_shek,
+        "young_shek_ev": young_shek_ev,
+        "shek_hive_ext": shek_hive_ext,
+        "shek_hive_goggles": shek_hive_goggles,
+        "shek_hive_scarves": shek_hive_scarves,
+        "monster_hats": monster_hats,
+        "monster_hats_ev": monster_hats_ev,
+        "runtime_town_overcap": runtime_town_overcap,
+        "runtime_town_ev": runtime_town_ev,
+        "town_coords_available": bool(towns),
+        "elite_gate": elite_gate,
+        "castaway_bounties": sorted(castaway_bounties, key=lambda x: -x[1]),
+        "castaway_start": castaway_start,
+        "gear_freq": gf,
+        "gear_freq_error": gear_freq_error,
+    }
+
+
+def acceptance_signs(t0, save_root=None):
+    """Приёмка задач T-004..T-013 (логи сессии + свежий сейв): found / missing / contradicted и до 3 строк-доказательств на задачу."""
+    dbg = session_lines("debug.log", t0)[0]
+    deeds = session_lines("deeds.log", t0)[0]
+    ore = session_lines("ore.log", t0)[0]
+    outl = session_lines("outlaws.log", t0)[0]
+    recr = session_lines("recruitrace.log", t0)[0]
+    nem = session_lines("nemesis.log", t0)[0]
+    siege = session_lines("siege.log", t0)[0]
+
+    saves = _session_saves(t0, save_root=save_root)
+    sv = _scan_save_acceptance(saves[-1][2]) if saves else None
+
+    def _fmt_task(tid, title, items):
+        # items: list of (status: "found"|"missing"|"contradicted", label, evidence_or_None)
+        fnd = [x for x in items if x[0] == "found"]
+        mis = [x for x in items if x[0] == "missing"]
+        con = [x for x in items if x[0] == "contradicted"]
+        tags = (
+            [f"[!] {x[1]}" for x in con]
+            + [f"[+] {x[1]}" for x in fnd]
+            + [f"[ ] {x[1]}" for x in mis]
+        )
+        lines = [f"{tid} ({title}): found {len(fnd)}, missing {len(mis)}, contradicted {len(con)} — " + "; ".join(tags)]
+        evs = []
+        for status, label, evidence in items:
+            if evidence:
+                sym = {"found": "+", "missing": "?", "contradicted": "!"}[status]
+                evs.append((sym, evidence))
+            elif status == "missing":
+                evs.append(("?", f"{label}: no matching log/save evidence in this session"))
+        for sym, ev in evs[:3]:
+            lines.append(f"  {sym} {ev}")
+        return lines
+
+    out = []
+
+    # --- T-004: one persistent squad registry
+    t4 = []
+    pools = [l for l in dbg if _ACC_POOL.search(l)]
+    t4.append(("found" if pools else "missing", f"pool <name> used/cap (x{len(pools)})", f"debug.log: {_trim_ev(pools[-1])}" if pools else None))
+    cap_fails = [l for l in dbg if "persistent FAIL cap" in l]
+    if len(cap_fails) >= 5:
+        t4.append(("contradicted", f"persistent FAIL cap storm (x{len(cap_fails)})", f"debug.log: {_trim_ev(cap_fails[-1])}"))
+    elif dbg:
+        t4.append(("found", f"no persistent FAIL cap storm (x{len(cap_fails)})", f"debug.log: {_trim_ev(cap_fails[-1])}" if cap_fails else None))
+    else:
+        t4.append(("missing", "no persistent FAIL cap storm (debug.log silent)", None))
+    own_p = (
+        [("outlaws.log", l) for l in outl if _ACC_OWN_PERSIST.search(l)]
+        + [("recruitrace.log", l) for l in recr if _ACC_OWN_PERSIST.search(l)]
+        +         [("nemesis.log", l) for l in nem if _ACC_OWN_PERSIST.search(l)]
+    )
+    if own_p:
+        t4.append(("contradicted", f"own persistent lines (x{len(own_p)})", f"{own_p[-1][0]}: {_trim_ev(own_p[-1][1])}"))
+    elif outl or recr or nem:
+        t4.append(("found", "no own persistent lines in module logs", None))
+    else:
+        t4.append(("missing", "module logs (outlaws/recruitrace/nemesis) silent", None))
+    if sv:
+        t4.append(("missing", "KMM persistent count equals Traces registry; killed named residents stay persistent",
+                   f"save {sv['save']}: PLATOON persistent={sv['persistent_total']} (non-res={sv['persistent_non_res']}); scanner cannot associate these rows with Traces keys or a prior death"))
+    else:
+        t4.append(("missing", "KMM/Traces save registry comparison and killed-resident persistence (no session save)", None))
+    out += _fmt_task("T-004", "единый реестр отрядов", t4)
+    out += _fmt_task("T-005", "task file unavailable", [
+        ("missing", "no T-005 task file exists in docs/tasks", "docs/tasks: no T-005*.md file")
+    ])
+
+    # --- T-006: gear by place and role
+    t6 = []
+    if sv:
+        if sv["bar_overcap"] == 0:
+            t6.append(("found", "bar/staff overcap=0", f"save {sv['save']}: bar/staff RELIC/T5/PA=0"))
+        else:
+            t6.append(("contradicted", f"bar/staff overcap (x{sv['bar_overcap']})", f"save {sv['save']}: {sv['bar_overcap_ev']}"))
+        t6.append(("missing", "RELIC/T5/PA on remote-zone and elite carriers",
+                   f"save {sv['save']}: non-bar RELIC={sv['relic_remote']} is not enough to distinguish remote/elite roles"))
+        t6.append(("missing", "faction tier shares inside profile corridors",
+                   f"save {sv['save']}: acceptance needs the role/place gear map; gear_freq has faction totals only"))
+    else:
+        t6.extend([
+            ("missing", "bar/staff cap (no session save)", None),
+            ("missing", "RELIC/T5/PA on remote-zone and elite carriers (no session save)", None),
+            ("missing", "faction tier shares inside profile corridors (no session save)", None),
+        ])
+    out += _fmt_task("T-006", "снаряжение по месту и роли", t6)
+
+    # --- T-007: quiet towns
+    t7 = []
+    g_ok = [l for l in dbg if _ACC_GATE_OK.search(l)]
+    g_fb = [l for l in dbg if _ACC_GATE_FAIL.search(l)]
+    if g_ok:
+        t7.append(("found", f"gate ok (x{len(g_ok)})", f"debug.log: {_trim_ev(g_ok[-1])}"))
+    elif g_fb:
+        t7.append(("found", f"gate fallback radius (x{len(g_fb)})", f"debug.log: {_trim_ev(g_fb[-1])}"))
+    else:
+        t7.append(("missing", "gate <town> ok/FAIL", None))
+    wall_report = walls_fights(t0)
+    wall_pairs = [l for l in wall_report if l.startswith("  пара ")]
+    in_w = [("debug.log", l) for l in dbg if _BRAWL.search(l) and " in_town " in l] + [("deeds.log", l) for l in deeds if _DEED_IN.search(l)]
+    if in_w and wall_pairs:
+        t7.append(("found", f"session_report fights inside walls by pair (x{len(in_w)})", f"session_report: {wall_pairs[0].strip()}"))
+    elif in_w:
+        t7.append(("found", f"brawl/deed in_town (x{len(in_w)})", f"{in_w[-1][0]}: {_trim_ev(in_w[-1][1])}"))
+    else:
+        t7.append(("missing", "session_report fights-inside-walls pair counts", None))
+    coh = [l for l in dbg if _ACC_COHAB.search(l)]
+    t7.append(("found" if coh else "missing", f"cohab floor N pairs (x{len(coh)})", f"debug.log: {_trim_ev(coh[-1])}" if coh else None))
+    if sv:
+        if sv.get("column_patrols", 0):
+            t7.append(("found", f"column/besieger patrols outside town radius (x{sv['column_patrols']})",
+                       f"save {sv['save']}: {sv['column_patrol_ev']}"))
+        else:
+            t7.append(("missing", "column/besieger patrols beyond town radius in save", None))
+        if not sv["town_coords_available"]:
+            t7.append(("missing", "racket gangs outside town radius",
+                       f"save {sv['save']}: town coordinates unavailable for this scan"))
+        elif sv["racket_in"] > 0:
+            t7.append(("contradicted", f"racket inside town (x{sv['racket_in']})", f"save {sv['save']}: {sv['racket_in_ev']}"))
+        elif sv["racket_out"] > 0:
+            t7.append(("found", f"racket outside town (x{sv['racket_out']})", f"save {sv['save']}: racket outside={sv['racket_out']}"))
+        else:
+            t7.append(("missing", "racket gangs in save (0)", None))
+    else:
+        t7.append(("missing", "column/besieger patrols, racket gangs, and cloned guard STATS (no session save)", None))
+    t7.append(("missing", "guard squads use cloned STATS",
+               f"save {sv['save']}: save scan does not compare guard STATS records to their source records" if sv else None))
+    t7.append(("missing", "later-session pair counts below the first-session baseline",
+               "session_report walls_fights has no saved prior-session baseline"))
+    out += _fmt_task("T-007", "тихие города", t7)
+
+    # --- T-008: KO hold and Ore
+    t8 = []
+    ko_h = [l for l in dbg if _ACC_KO_HOLD.search(l)]
+    ko_h_t = [l for l in ko_h if re.search(r"\btimer=[^ ]+->[^ ]+", l)]
+    if ko_h_t:
+        t8.append(("found", f"KO hold with timer (x{len(ko_h_t)})", f"debug.log: {_trim_ev(ko_h_t[-1])}"))
+    elif ko_h:
+        t8.append(("missing", "KO hold timer=before->after", f"debug.log: hold lines lack the requested timer field: {_trim_ev(ko_h[-1])}"))
+    else:
+        t8.append(("missing", "KO hold", None))
+    ko_r_ok, ko_r_bad = [], []
+    for l in dbg:
+        if "KO hold disabled until restart" in l:
+            ko_r_bad.append(l)
+            continue
+        m = _ACC_KO_REL.search(l)
+        if not m:
+            continue
+        held, nat, via, hmiss = int(m.group(1)), m.group(3), m.group(4), m.group(6)
+        nat_n = int(nat) if nat.isdigit() else -1
+        miss_n = int(hmiss) if hmiss.isdigit() else 0
+        if (nat_n == 0 and miss_n > 0) or (via.startswith("native-idle") and held >= 10):
+            ko_r_bad.append(l)
+        elif nat_n > 0 or (via in ("native", "native+timer", "timer") and held > 0):
+            ko_r_ok.append(l)
+    if ko_r_bad:
+        t8.append(("contradicted", f"KO release native miss/idle (x{len(ko_r_bad)})", f"debug.log: {_trim_ev(ko_r_bad[-1])}"))
+    elif ko_r_ok:
+        t8.append(("found", f"KO release native/timer (x{len(ko_r_ok)})", f"debug.log: {_trim_ev(ko_r_ok[-1])}"))
+    else:
+        t8.append(("missing", "KO release hook_calls/native", None))
+    ore_st = [(l, int(m.group(1))) for l in ore for m in [_ACC_ORE_NODES.search(l)] if m]
+    ore_ch = [(l, int(m.group(1)), int(m.group(2))) for l in ore for m in [_ACC_ORE_CHAIN.search(l)] if m]
+    ore_lk = [l for l in ore if "LINK worker=" in l or "NEW node " in l or "MINE " in l]
+    max_n = max([n for _, n in ore_st] + [n for _, n, _ in ore_ch], default=-1)
+    max_m = max([m for _, _, m in ore_ch], default=-1)
+    if max_n > 0 and max_m > 0:
+        ev = ore_ch[-1][0] if ore_ch else ore_st[-1][0]
+        t8.append(("found", f"ore nodes={max_n}, machines_seen={max_m}", f"ore.log: {_trim_ev(ev)}"))
+    elif ore_st or ore_ch:
+        ev = ore_ch[-1][0] if ore_ch else ore_st[-1][0]
+        t8.append(("contradicted", f"ore requires nodes>0 and machines_seen>0 (nodes={max(0, max_n)}, machines_seen={max(0, max_m)})", f"ore.log: {_trim_ev(ev)}"))
+    else:
+        t8.append(("missing", "ore nodes in state / CHAIN", None))
+    out += _fmt_task("T-008", "KO hold и руда", t8)
+
+    # --- T-009: wardrobe and loot v2
+    t9 = []
+    gf = sv["gear_freq"] if sv else None
+    if gf:
+        excl_n = int((gf.get("clashes") or {}).get("excluded", 0))
+        main_factions = [fd for fd in (gf.get("factions") or {}).values() if int(fd.get("npcs", 0)) >= 20]
+        main_clashes = [(fn, fd) for fn, fd in (gf.get("factions") or {}).items()
+                        if int(fd.get("npcs", 0)) >= 20 and fd.get("clashes")]
+        cl_tot = sum(sum(fd.get("clashes", {}).values()) for _, fd in main_clashes)
+        mono_n = len(gf.get("monotony_flags") or [])
+        if excl_n == 0:
+            t9.append(("found", "excluded worn=0", f"save {sv['save']}: gear_freq excluded=0"))
+        else:
+            t9.append(("contradicted", f"excluded worn (x{excl_n})", f"save {sv['save']}: gear_freq excluded={excl_n}"))
+        if not main_factions:
+            t9.append(("missing", "main-faction clashes (no faction with >=20 NPCs)", None))
+        elif cl_tot == 0:
+            t9.append(("found", f"main-faction clashes=0 (factions with >=20 NPCs: {len(main_factions)})",
+                       f"save {sv['save']}: gear_freq main-faction clash flags=0"))
+        else:
+            fn, fd = main_clashes[-1]
+            t9.append(("contradicted", f"main-faction clash flags (x{cl_tot})",
+                       f"save {sv['save']}: {fn} clashes={fd.get('clashes')}"))
+        if not main_factions:
+            t9.append(("missing", "monotony <0.60 (no faction with >=20 NPCs)", None))
+        elif mono_n == 0:
+            t9.append(("found", "monotony <0.60", None))
+        else:
+            m0 = gf["monotony_flags"][0]
+            t9.append(("contradicted", f"monotony >=0.60 (x{mono_n})", f"save {sv['save']}: {m0['faction']} {m0['slot']} {m0['monotony']*100:.0f}% {m0['item']}"))
+    else:
+        error = sv.get("gear_freq_error") if sv else None
+        why = f"gear_freq scan failed: {error}" if error else "gear_freq scan unavailable"
+        t9.extend([
+            ("missing", f"catalog-excluded items ({why})", f"save {sv['save']}: {why}" if sv else None),
+            ("missing", f"main-faction clashes ({why})", f"save {sv['save']}: {why}" if sv else None),
+            ("missing", f"monotony <0.60 ({why})", f"save {sv['save']}: {why}" if sv else None),
+        ])
+    if gf:
+        t9.append(("missing", "dead and shop loot originate from the faction loot group",
+                   f"save {sv['save']}: gear_freq reports worn/carried items but not whether they came from shops or dead NPCs"))
+    else:
+        t9.append(("missing", "dead and shop loot originate from the faction loot group",
+                   f"save {sv['save']}: gear_freq does not expose loot-source provenance" if sv else None))
+    out += _fmt_task("T-009", "гардероб и лут v2", t9)
+
+    # --- T-010: duplicates one owner (runtime probes & guards)
+    t10 = []
+    # T-010 has no Acceptance section; don't infer acceptance from implementation details.
+    t10.append(("missing", "task file defines no post-play Acceptance signs",
+                "docs/tasks/T-010-duplicates-one-owner.md has no Acceptance section"))
+    out += _fmt_task("T-010", "дубли — один хозяин", t10)
+
+    # --- T-011 has no Acceptance section; don't infer acceptance from implementation details.
+    t11 = [("missing", "task file defines no post-play Acceptance signs",
+            "docs/tasks/T-011-lore-fit.md has no Acceptance section")]
+    out += _fmt_task("T-011", "соответствие лору", t11)
+
+    # --- T-012: races, children, slots, cannibal tribes
+    t12 = []
+    trb = [l for l in dbg if _ACC_TRIBES.search(l)]
+    t12.append(("found" if trb else "missing", f"tribes: dynamics (x{len(trb)})", f"debug.log: {_trim_ev(trb[-1])}" if trb else None))
+    if sv:
+        if sv["young_shek"] == 0:
+            t12.append(("found", "no Young Shek in save", f"save {sv['save']}: Young Shek=0"))
+        else:
+            t12.append(("contradicted", f"Young Shek in save (x{sv['young_shek']})", f"save {sv['save']}: {sv['young_shek_ev']}"))
+        if sv["shek_hive_goggles"] > 0:
+            t12.append(("found", f"Shek/Hive mod race goggles (x{sv['shek_hive_goggles']})", f"save {sv['save']}: goggles={sv['shek_hive_goggles']}"))
+        else:
+            t12.append(("missing", "Shek/Hive mod races wearing goggles", None))
+        if sv["shek_hive_scarves"] > 0:
+            t12.append(("found", f"Shek/Hive mod race scarves (x{sv['shek_hive_scarves']})", f"save {sv['save']}: scarves={sv['shek_hive_scarves']}"))
+        else:
+            t12.append(("missing", "Shek/Hive mod races wearing scarves", None))
+        if sv["monster_hats"] == 0:
+            t12.append(("found", "no Fishman/Mist hats", None))
+        else:
+            t12.append(("contradicted", f"Fishman/Mist in hats (x{sv['monster_hats']})", f"save {sv['save']}: {sv['monster_hats_ev']}"))
+    else:
+        t12.append(("missing", "save race checks (no session save)", None))
+    out += _fmt_task("T-012", "расы, дети, слоты, племена", t12)
+
+    # --- T-013: blocks D, E, F and gaps
+    t13 = []
+    sph = [l for l in siege if _ACC_SIEGE_PHASE.search(l)]
+    t13.append(("found" if sph else "missing", f"siege <town> phase= (x{len(sph)})", f"siege.log: {_trim_ev(sph[-1])}" if sph else None))
+    if sv:
+        if not sv["town_coords_available"]:
+            t13.append(("missing", "no RELIC/PA in runtime squads inside towns",
+                        f"save {sv['save']}: town coordinates unavailable for this scan"))
+        elif sv["runtime_town_overcap"] == 0:
+            t13.append(("found", "no RELIC/PA in runtime town squads", f"save {sv['save']}: runtime town RELIC/PA=0"))
+        else:
+            t13.append(("contradicted", f"runtime town RELIC/PA (x{sv['runtime_town_overcap']})", f"save {sv['save']}: {sv['runtime_town_ev']}"))
+        if sv["elite_gate"] > 0:
+            t13.append(("found", f"elite gate squads (x{sv['elite_gate']})", f"save {sv['save']}: elite gate squads={sv['elite_gate']}"))
+        else:
+            t13.append(("missing", "elite gate squads in save (0)", None))
+        cb = sv["castaway_bounties"]
+        if not sv["castaway_start"]:
+            t13.append(("missing", "Castaway bounty split (Castaway start marker not active)",
+                        f"save {sv['save']}: Castaways marker has no player relation=100"))
+        elif len(cb) >= 2:
+            high = [x for x in cb if x[1] >= 15000]
+            low = [x for x in cb if x[1] < 15000]
+            if len(high) == 1 and len(low) == len(cb) - 1:
+                t13.append(("found", f"Castaway one leader high; others low ({high[0][1]})", f"save {sv['save']}: bounties={cb[:4]}"))
+            else:
+                t13.append(("contradicted", f"Castaway bounty split high={len(high)} low={len(low)}", f"save {sv['save']}: bounties={cb[:4]}"))
+        else:
+            t13.append(("missing", "Castaway leader/companion bounty split (fewer than two player bounties)",
+                       f"save {sv['save']}: player bounties={cb}"))
+    else:
+        t13.append(("missing", "save D/E/Castaway checks (no session save)", None))
+    out += _fmt_task("T-013", "блоки D/E/F и пробелы", t13)
+
+    return out
+
+
 def main():
     t0 = session_start()
     parts = [f"=== отчёт сессии (начало {t0}) ==="]
@@ -919,6 +1488,7 @@ def main():
     parts += ["--- самопроверка (logs/probe.log, KMM_Probe) ---"] + probe_section(t0)
     parts += ["--- активность модулей ---"] + activity(t0)
     parts += ["--- модули KMM (логи за сессию, маркеры, крэш-сторож) ---"] + modules(t0)
+    parts += ["--- приёмка задач (T-004..T-013) ---"] + acceptance_signs(t0)
     parts += ["--- драки внутри стен (T-007) ---"] + walls_fights(t0)
     parts += ["--- P4: рост через соперников (T-013) ---"] + p4_rivals(t0)
     parts += ["--- производительность: Stock / Traces / кванты (T-013) ---"] + perf_section(t0)
