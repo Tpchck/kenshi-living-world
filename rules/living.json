@@ -29,7 +29,9 @@
     "skip_factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Anti-Slavers", "United Heroes League"],
     "max_biomes": 8,
     "marauders": "1307-gamedata.base", "drifters": "3950-gamedata.base",
-    "weight": 0.5
+    "weight": 0.5,
+    "max_per_biome": 3, "share_cap": 0.08,
+    "_cap_doc": "T-010 step 6: at most 3 dead bosses make remnants in one biome and all remnants together take at most 8 % of its spawn weight (identical marauder and drifter copies stacked in shared biomes)"
   },
   "bars": {
     "enabled": true,

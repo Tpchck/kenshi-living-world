@@ -377,9 +377,10 @@ def run(write=(), install=False):
         ours = []
         warns = 0
         gone = []   # edits of records the game removes by then (REMOVED/DELETED earlier in the chain): skipped in game
+        late_sids = {x.sid for _, lm in ctx.late for x in lm.items}   # records of the late world mods: the streams do not see them, KMM_Fix edits some (lorefit renames)
         for it in back.items:
             if it.sid not in ctx.M:
-                if not (it.values.get("REMOVED") is True or it.values.get("DELETED") is True):
+                if not (it.values.get("REMOVED") is True or it.values.get("DELETED") is True or it.sid in late_sids):
                     gone.append(it.sid)
                 continue
             e, w = fcsdef.validate(ctx.M[it.sid], sch, resolve=ctx.M.get)
@@ -435,7 +436,7 @@ def run(write=(), install=False):
         if os.path.exists(os.path.join(d, f"{mod}.mod")):
             summary.append({"stream": "assets", "mod": mod, "files": sum(len(f) for _, _, f in os.walk(d))})
     rep = {"errors": errors, "budget": bres, "world_seed": ctx.world_seed, "gear_map": gear_map.summary(gmap), "streams": summary}
-    _LAST["summary"], _LAST["merged_src"] = summary, merged_src
+    _LAST["summary"], _LAST["merged_src"], _LAST["ctx"] = summary, merged_src, ctx
     json.dump(rep, open(os.path.join(ROOT, "build", "kmm_build_report.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(json.dumps(rep, ensure_ascii=False, indent=1)[:6000])
     if errors:

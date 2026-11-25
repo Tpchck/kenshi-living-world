@@ -14,6 +14,8 @@ def build(ctx, s, rules):
     race_state = race_link(ctx, s, rules)
     faction_merge(ctx, s, rules)
     junk_unlink(ctx, s, rules)
+    import lorefit   # T-011 step 3 / T-010 step 6: stubs, copies, names; rules/streams/lorefit.json
+    lorefit.build(ctx, s, rules)
     homeless_faction(ctx, s, rules)
     xp_curve(ctx, s, rules)
     rivals(ctx, s, rules)

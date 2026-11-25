@@ -191,8 +191,10 @@ def twin_groups(ctx):
     van = {n for n, _, _ in ctx.van}
     creator = lambda sid: sid.split("-", 1)[1] if "-" in sid else sid  # noqa: E731
     groups = collections.defaultdict(list)
+    import lorefit
+    folded = lorefit.folded_factions()
     for f in ctx.all("FACTION"):
-        if not creator(f.sid).startswith("KMM_") and (f.name or "").strip():
+        if not creator(f.sid).startswith("KMM_") and (f.name or "").strip() and f.sid not in folded:
             groups[f.name.strip()].append(f)
     groups = {n: fs for n, fs in groups.items() if len(fs) > 1}
     if not groups:
@@ -329,6 +331,8 @@ def build(ctx, s, rules):
         for t in ctx.M.values():
             if t.type_name in ("SQUAD_TEMPLATE", "TOWN") and ctx.in_game(t.sid):
                 used.update(r.target for r in t.refs.get("faction", []))
+        import lorefit   # T-010 step 6: folded stub factions own nothing, the matrix skips them
+        used.difference_update(lorefit.folded_factions())
         cohab = cohab_pairs(ctx)
         s.report["world:cohab_pairs"] += len(cohab) // 2
         plan, st, _ = plan_world_relations(ctx.all("FACTION"), ctx.origin, used, wr, cohab)

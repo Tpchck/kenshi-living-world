@@ -102,8 +102,19 @@ def build(ctx, s, rules):
     out = {"factions": {}, "caravans": {}, "dead_caravan_sids": [], "live_caravans": {}}
     rng_for = lambda key: random.Random(rules["seed"] + zlib.crc32(key.encode()))  # noqa: E731
 
+    import lorefit   # T-010 step 6: folded stub factions own nothing; a real squad stands for a faction whose clones were the wrong creature
+    folded = lorefit.folded_factions()
+    real_squad = (lorefit.rules().get("traces") or {}).get("real_squad", {}) if lorefit.rules().get("enabled") else {}
     for fid, fd in sorted(cond["factions"].items()):
         if fd.get("player") or fid not in M:
+            continue
+        if fid in folded:
+            s.report["folded_faction_skipped"] += 1
+            continue
+        if fid in real_squad:
+            bt = base_tier.get(fd["name"], ("T0", "T1"))[0]
+            out["factions"][fid] = {"name": fd["name"], "tiers": {bt: real_squad[fid]}, "base_tier": bt}
+            s.report["real_squad_factions"] += 1
             continue
         mil = [q for q in squads.get(fid, []) if not q.values.get("is trader") and q.refs.get("squad") and ctx.in_game(q.sid)]
         if not mil:
@@ -192,7 +203,12 @@ def build(ctx, s, rules):
                 if len(vcl) >= 4:
                     break
             vch = []
-            for label, limbs in vcfg["variants"]:
+            variants = vcfg["variants"]
+            single = bool(vcfg.get("single_rx")) and re.search(vcfg["single_rx"], soldier.name or "", re.I)   # T-010 step 6: one Terminator, not three alike
+            if single:
+                variants = variants[:1]
+                s.report["veteran_single"] += 1
+            for label, limbs in variants:
                 c = s.new("CHARACTER", soldier.name, template=soldier.sid)
                 if vcl:
                     c.refs["clothing"] = list(vcl)
@@ -205,7 +221,10 @@ def build(ctx, s, rules):
             for k in ("leader", "squad", "squad2", "squad3", "vendors", "special", "world state"):
                 vq.refs.pop(k, None)
             vq.refs["leader"] = [Ref(vch[0].sid, 1, 0, 0)]
-            vq.refs["squad"] = [Ref(c.sid, 1, 1, 0) for c in vch]
+            if single:
+                vq.refs.pop("squad", None)
+            else:
+                vq.refs["squad"] = [Ref(c.sid, 1, 1, 0) for c in vch]
             entry["veteran"] = vq.sid
             s.report["veteran_squads"] += 1
             if vcfg.get("bar_chance"):   # T-003: the town's own gated copy goes into its bar (records made after the loop)
