@@ -188,7 +188,9 @@ do
   fo.warMgr.activeCampaigns = { { uniqueID = 901, enemy = FAC(pf), currentPhase = 1 }, { uniqueID = 902, enemy = FAC(pf), currentPhase = 0 } }
   fresh(); wa.activeCampaigns = {}
   local n1, b1 = #TRIG, nbr()
+  local rel0 = C.rel(A, pf)
   raid()
+  check(S.base.last_raid == nil and C.rel(A, pf) == rel0 and #S.base_raids == (S.base_raids and #S.base_raids or 0), "dropped raid spends nothing: no cooldown, no relation hit")
   check(#TRIG == n1 and nbr() == b1 and evs("base_raid") == 0 and dlog():find("campaigns already aimed at the player", 1, true), "vanilla campaigns on the player stop a new raid")
   fo.warMgr.activeCampaigns = {}
 end

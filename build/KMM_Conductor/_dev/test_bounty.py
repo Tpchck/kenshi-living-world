@@ -70,7 +70,8 @@ check(found, "хроника bounty_hunters")
 do
   local hc = MKCH("VanillaHunter", F, 1500, 1500, { platoon = "p_vh" })
   local pl0 = hc:getPlatoon().me
-  function pl0:getBlackboard() return { getCurrentAIPackageName = function() return "Hunt bounties" end } end
+  pl0.squadTemplate = { stringID = "5337-gamedata.base" }   -- the vanilla bounty hunters row; its package is a generic one
+  function pl0:getBlackboard() return { getCurrentAIPackageName = function() return "hang out in a bar" end } end
   CHARS[#CHARS + 1] = hc
   T.bounty().last_chk = nil; T.bounty().last_hunt = nil; T.bounty().act = {}
   for i = #T.queue(), 1, -1 do if T.queue()[i].kind == "bounty_hunt" then table.remove(T.queue(), i) end end

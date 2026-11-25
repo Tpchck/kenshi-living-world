@@ -301,6 +301,11 @@
    "vs_player_max": 2
   },
   "traces": {
+   "bounty": {
+    "_why": "T-010 (1): living bounty hunters near the player are found by squad template, not by package: the vanilla 'Bounty hunters wandering between towns' (5337, the row of the living law stream) and the Empire, Shek, low and rebirth bounty-hunter squads run the generic packages 'hang out in a bar' and 'Wandering from town to town' (AI_PACKAGE and SQUAD_TEMPLATE records of the merged world, 25.11), so a package name cannot tell them from a barfly. The package 'manhunters patrol' (55017-rebirth.mod) is the one hunting package, used by manhunter patrols (rebirth and the slavers world-reaction copies).",
+    "hunter_templates": ["5337-gamedata.base", "10778-Dialogue (10).mod", "18403-Dialogue.mod", "18475-Dialogue.mod", "95749-rebirth.mod"],
+    "hunter_packages": ["manhunters patrol"]
+   },
    "_doc": "видимые следы событий рядом с игроком (KMM_Traces.lua)",
    "enabled": true,
    "radius": 70000,

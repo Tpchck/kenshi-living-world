@@ -1448,6 +1448,7 @@ function KC.act(fid, a, o)
     if accept then KC.sign(ttype, fid, o, why) end   -- для вассалитета a = сюзерен, b = вассал
   elseif a == "raid_base" then
     local pf = KC.CFG.player_faction
+    if KC.L2.camp and KC.L2.camp.base_drop and KC.L2.camp.base_drop(fid, o) then return end   -- T-010 (3): a dropped raid spends nothing
     KC.S.base.last_raid = KC.DAY
     f.last_war = KC.DAY
     KC.S.stats.base_raids = (KC.S.stats.base_raids or 0) + 1

@@ -193,6 +193,32 @@ function CA.vs_player()
   end
   return n
 end
+-- T-010 (3): decide the drop BEFORE the raid costs anything (last_raid, relation): returns a reason when the native raid is possible but
+-- must not happen (campaigns already on the player, or every usable campaign needs a higher town level than his); nil otherwise.
+function CA.base_drop(fid, why)
+  local G, PB = CA.CP(), KC.P.player_base or {}
+  local B, pf = KC.S.base, KC.CFG.player_faction
+  if PB.native == false or G.enabled == false or CA.off_now() or CA.PROBE["triggerCampaign"] == false then return nil end
+  if not (B and B.x and pf and KC.S.F[fid]) or KC.S.bcamp then return nil end
+  local tx, tz = B.x, B.z
+  if why == "ore" then local OB = KC.BASE_ORE and KC.BASE_ORE(); if OB and OB.x and OB.z then tx, tz = OB.x, OB.z end end
+  local ok, res = pcall(function()
+    if not CA.near_player(tx, tz, G.load_radius or 15000) or not CA.limits_ok(fid) then return nil end
+    local D = CA.data()
+    if not (D and D.factions[fid]) then return nil end
+    local vp = CA.vs_player()
+    if vp >= (PB.vs_player_max or 2) then return string.format("%d campaigns already aimed at the player (vanilla and own)", vp) end
+    if not CA.pick(fid, { "raid", "assault" }, G.max_forces or 30) then return nil end   -- no data campaign at all: old Traces path
+    local po = getGameWorld().factionMgr:getFactionByStringID(pf)
+    local target = po and po.warMgr and po.warMgr:getNearestTown({ x = tx, y = 0, z = tz })
+    if not target then return nil end
+    local tech, tsrc = CA.player_tech(target)
+    if not CA.pick(fid, { "raid", "assault" }, G.max_forces or 30, tech) then return string.format("no campaign with tech <= %d (%s)", tech, tsrc) end
+    return nil
+  end)
+  if ok and res then CA.blog("raid of " .. tostring(fid) .. " dropped before it cost anything: " .. res) end
+  return ok and res or nil
+end
 function CA.base_try(fid, why)   -- true = кампания запущена (событие даст привязка или фолбэк); false = звать старый путь base_raid
   local G, PB = CA.CP(), KC.P.player_base or {}
   local B, pf = KC.S.base, KC.CFG.player_faction

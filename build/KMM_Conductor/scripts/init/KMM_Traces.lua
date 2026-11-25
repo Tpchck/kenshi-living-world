@@ -1065,10 +1065,13 @@ function BNT.tier(amt)   -- 1..4 (T0..T3) по сумме награды
 end
 -- T-010 (1): Traces is the one owner of bounty hunters on the player. Before its own hunt it counts the living hunters already near the
 -- player (vanilla row "bounty hunters" in homeless spawns, living law row): loaded squads within hunters_near_r whose current vanilla
--- package name holds "bount" or is the law patrol one. Read only (Gov snapshot + Blackboard:getCurrentAIPackageName, as the hunters_near probe).
+-- squad template is a bounty-hunter one (traces.bounty.hunter_templates) or the package is the manhunter patrol (hunter_packages). Read only.
 local function living_hunters_near()
   local B = BP()
   local r = B.hunters_near_r or 8000
+  local HT, HP = {}, {}
+  for _, t in ipairs(B.hunter_templates or { "5337-gamedata.base" }) do HT[t] = true end
+  for _, t in ipairs(B.hunter_packages or { "manhunters patrol" }) do HP[t] = true end
   local pcs = pc_xz()
   if #pcs == 0 then return 0 end
   local okS, snap = pcall(get_snap, snap_ttl())
@@ -1081,9 +1084,13 @@ local function living_hunters_near()
       for _, p in ipairs(pcs) do if dist(rr.x, rr.z, p[1], p[2]) <= r then near = true; break end end
       if near then
         seen[k] = true; n = n + 1
-        local ok, nm = pcall(function() return rr.pl:getBlackboard():getCurrentAIPackageName() end)
-        nm = ok and tostring(nm):lower() or ""
-        if nm:find("bount", 1, true) or nm == "manhunters patrol" then cnt = cnt + 1 end
+        local okt, ts = pcall(function() return rr.pl.squadTemplate.stringID end)   -- real template sid (rules/conductor_params.json traces.bounty._why)
+        local hit = okt and type(ts) == "string" and HT[ts] == true
+        if not hit then
+          local ok, nm = pcall(function() return rr.pl:getBlackboard():getCurrentAIPackageName() end)
+          hit = ok and HP[tostring(nm)] == true
+        end
+        if hit then cnt = cnt + 1 end
       end
     end
   end
