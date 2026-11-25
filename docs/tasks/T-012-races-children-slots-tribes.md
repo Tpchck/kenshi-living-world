@@ -1,6 +1,6 @@
 ---
 id: T-012
-status: ready (owner's request 25.11; data only except step 5 runtime part)
+status: ready (owner 25.11; steps 1-4 data now; step 5 with T-011 step 2; the owner's examples are examples, details by the implementer)
 block: playtest 25.11 "children still visible (young Shek); races checked for duplicates and bugs; every kept race gets every
   slot that fits its body, mod slots included; monsters by lore without clothes; dynamics between the cannibal tribes"
 decision: docs/decisions/0001, 0005; concept P1, rule 6

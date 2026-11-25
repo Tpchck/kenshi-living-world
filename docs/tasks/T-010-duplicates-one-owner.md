@@ -1,6 +1,6 @@
 ---
 id: T-010
-status: draft (audit parts 1-3 in; lore check pending; owner picks blocks)
+status: ready (owner 25.11: all blocks, order by the architect)
 block: playtest 24.11 "general duplicate check: NPC, factions, loot, research, buildings, situations, dialogues, role mechanics"
 decision: docs/decisions/0001 (one loop, one owner), concept rule 4
 install: after architect review
@@ -85,6 +85,10 @@ install: after architect review
     (Hiver_Expansion vs Reactive World); "wanted posters" text without posters; two weak-gang measures (Bridge vs model);
     Elite double gate (done in T-003); biome dialogues edited by 4-6 mods (accept).
 
-## Steps
-Written after part 1 and the lore check; order proposal: situations 1-5, 7 first (small, one owner each, player-visible),
-then research and build menu, then items, then 13 and 20 with probes.
+## Steps (one commit each; verify_all green; reviewer agent on runtime steps)
+1. Situations 1-5, 7 (after T-007 is merged: same Lua files). 2. Situations 6, 8-12, 14-19, 21-23. 3. Research (one relic
+path, Redux 44 hidden, same-name techs, category map). 4. Build menu folds (engine-lookup first: unresearched variants of a
+group hidden). 5. Items (gunpowder cluster, slot-copy renames, same-name pairs, dedup_canonical extended). 6. NPC/factions
+of part 1 (stubs retargeted, Shek Retainer, Conscript, Scavenger, Milton, Goat Man, KMM orphans, aftermath cap) together
+with T-011 C/D. 7. Relations 13 and capture news 20 with probes. ACP races cleanup last, after a test of armour race refs.
+Examples in the owner's words are examples: the implementer decides the details by the concept and the facts.

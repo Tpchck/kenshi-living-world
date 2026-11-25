@@ -1,6 +1,6 @@
 ---
 id: T-011
-status: draft (audit 25.11 in; owner picks blocks)
+status: ready (owner 25.11: all blocks, order by the architect)
 block: playtest 25.11 "our lore fitted to the factions, places and characters fixed in the game; what the player sees linked, no chaos"
 decision: docs/decisions/0001, 0004, 0005; concept P1-P5
 install: after architect review (reviewer agent on runtime text changes)
@@ -62,7 +62,12 @@ Fit: Great Desert, Okran's Pride, Stenn, Shem, Ashlands (declared WH layer), Vai
 (RW cannibal hordes). Clash: Okran's Gulf, Skinner's Roam, Sonorous Dark (Necrons), Border Zone exceptions (Karl, Daemons,
 Rebel Base to Trade Ninjas), Swamp (WH camps, two towers), Fishman Island name.
 
-## Steps
-Written after the owner's choice; proposal: A (runtime text) and D11-12 first (ours, small, visible), then B (relations,
+## Steps (one commit each; verify_all green; reviewer agent on step 1)
+1. A1-A4 runtime text and names (Lua name fallback to the FCS name or no event, cleanName drops sids, RelicRace English,
+   grammar by plural/article, squad templates without "KMM"), D11-12 (Karl out of the Hub bar to a chaos site, debug squad
+   out, orphans of the removed outpost).
+2. B5-B7 relations, together with T-012 step 5 (one agent: diplo/behavior/conductor seed), after T-007 step 5 is merged.
+3. C8-C10 places and D13-14 characters, with T-010 step 6.
+Order rationale: A (runtime text) and D11-12 first (ours, small, visible), then B (relations,
 with the cannibal tribe dynamics of the race audit), then C and D13-14 (renames, re-homing). Overlaps with T-010 (stub
 factions, Milton, Goat Man) are done once, in whichever task runs first.
