@@ -32,6 +32,8 @@ GEAR = ("clothing", "weapons", "crossbows")
 SQ_TYPES = ("SQUAD_TEMPLATE", "UNIQUE_SQUAD_TEMPLATE")
 TOWN_LISTS = ("residents", "default resident", "roaming squads", "bar squads")
 SQUAD_NEXT = ("housemates", "slaves", "prisoners", "choosefrom list")
+FACTION_TOWN_LISTS = ("residents", "bar squads", "default resident", "roaming squads")
+BUILDING_LISTS = ("spawns", "squad")
 
 
 def _live(refs):
@@ -83,6 +85,17 @@ def maker_over(cap):
     return {r["sid"] for k, r in enumerate(rows) if k > top}
 
 
+def copy_record(ctx, s, W, src_sid, sid):
+    """A new record that copies `src_sid` as the game sees it (base + late world mods + this stream so far): live refs only,
+    refs to records that exist only in the late mods dropped (the build cannot write them)."""
+    src = W.get(src_sid)
+    n = s.new(src.type_name, src.name, sid=sid)
+    n.values = dict(src.values)
+    n.refs = {k: [Ref(r.target, r.v0, r.v1, r.v2) for r in _live(v) if r.target in ctx.M or r.target in s.mb.items]
+              for k, v in src.refs.items()}
+    return n
+
+
 def apply(ctx, s, syn):
     """-> report dict. Edits refs of capped squads' members; clones shared members and shared squads."""
     import gear_map
@@ -116,9 +129,14 @@ def apply(ctx, s, syn):
 
     # squads placed in a town: TOWN lists and FACTION residents/bar squads, and (as the gear map does) the housemates, slaves,
     # prisoners and choose-from lists of such a squad
-    def town_hold(h, c):
-        return (typ(h) == "TOWN" and c in TOWN_LISTS) or (typ(h) == "FACTION" and c in ("residents", "bar squads"))
-    in_town = {q for q in held if typ(q) in SQ_TYPES and any(town_hold(h, c) for h, c in held[q])}
+    staff_sq = lambda q: bool(gear_map.squad_kind(W.get, W.get(q), False, True, GM))  # noqa: E731
+
+    def town_hold(h, c, q=None):
+        """TOWN lists, FACTION residents/bar squads/default resident/roaming squads; a BUILDING (sign, shop) spawn list holding a
+        shop or staff squad: the building stands in a town (vanilla shops and bars are placed this way)."""
+        return ((typ(h) == "TOWN" and c in TOWN_LISTS) or (typ(h) == "FACTION" and c in FACTION_TOWN_LISTS)
+                or (typ(h) == "BUILDING" and c in BUILDING_LISTS and q is not None and staff_sq(q)))
+    in_town = {q for q in held if typ(q) in SQ_TYPES and any(town_hold(h, c, q) for h, c in held[q])}
     todo = list(in_town)
     while todo:
         it = W.get(todo.pop())
@@ -138,7 +156,7 @@ def apply(ctx, s, syn):
         sq = W.get(q)
         hs = held[q]
         bar_l = {(h, c) for h, c in hs if c == "bar squads" and typ(h) in ("TOWN", "FACTION")}
-        town_l = {(h, c) for h, c in hs if town_hold(h, c) or (h in in_town and c in SQUAD_NEXT)}
+        town_l = {(h, c) for h, c in hs if town_hold(h, c, q) or (h in in_town and c in SQUAD_NEXT)}
         kind = gear_map.squad_kind(W.get, sq, bool(bar_l), bool(town_l), GM)
         if kind is None:
             if not (town_l and resident_squad(ctx, W, q, sq, GM)):
@@ -205,11 +223,7 @@ def apply(ctx, s, syn):
         if (key(kind), ch) in clones_ch:
             return clones_ch[(key(kind), ch)]
         src = W.get(ch)
-        c = s.new("CHARACTER", src.name, template=ch, sid=reg.sid(key(kind) + ch)) if ch in ctx.M else None
-        if c is None:   # a record only this stream or the late mods hold: copy it by hand
-            c = s.new("CHARACTER", src.name, sid=reg.sid(key(kind) + ch))
-            c.values = dict(src.values)
-            c.refs = {k: [Ref(r.target, r.v0, r.v1, r.v2) for r in _live(v)] for k, v in src.refs.items()}
+        c = copy_record(ctx, s, W, ch, reg.sid(key(kind) + ch))
         for cat, targets in bad.items():
             note_cut(src, cat, targets)
             c.refs[cat] = fixed_refs(src.refs.get(cat, []), cat, targets, kind)
@@ -256,11 +270,7 @@ def apply(ctx, s, syn):
         if not swap:
             continue
         if outside_of(q):   # the squad also spawns elsewhere: a capped copy takes its place in the capped lists only
-            nq = s.new(sq.type_name, sq.name, template=q, sid=reg.sid(key(kind) + q)) if q in ctx.M else None
-            if nq is None:
-                nq = s.new(sq.type_name, sq.name, sid=reg.sid(key(kind) + q))
-                nq.values = dict(sq.values)
-                nq.refs = {k: [Ref(r.target, r.v0, r.v1, r.v2) for r in _live(v)] for k, v in sq.refs.items()}
+            nq = copy_record(ctx, s, W, q, reg.sid(key(kind) + q))
             for cat in member_cats(kind):
                 if cat in nq.refs:
                     nq.refs[cat] = [Ref(swap.get(r.target, r.target), r.v0, r.v1, r.v2) for r in _live(nq.refs[cat])]
@@ -326,21 +336,31 @@ def _family(origin):
 
 def relocate(ctx, s, W, held, capped, removed, MV, rep, reg):
     """T-006 step 4: relics move, they do not leave the world. Every model cut from bars and town staff is added back, one
-    outfit entry per cut entry, to carriers in remote biomes (pa_zone remote: no civilized town) whose worn gear has the same
-    origin family (data/catalog.json origin: imperial, chaos, or the Kenshi cultures). Power armour goes only to squads that
-    already wear it (pa_zone budgets stay as they are). The weight gives the model a worn share of MV["share"][tier] in its
-    slot; a carrier takes at most MV["per_carrier"] models, MV["per_group"] per slot group (variants of one slot).
-    A carrier is a member of a squad that a remote biome spawns. When the squad or the member also spawns elsewhere, the
-    relic goes to a copy (stable sid by key "move:<sid>"): the member copy takes the member's place in the squad (the squad
-    is edited in place when only remote biomes spawn it, else a squad copy replaces it in the remote biomes' lists only)."""
+    outfit entry per cut entry, to a carrier that fits its lore:
+      - Imperial and Chaos models (catalog origin `imperial`, `chaos`) go to members of squads of the relic factions
+        (rules/streams/relics.json arms relic_faction_extra, wardrobe context lore_hard power_armor, conductor relic factions)
+        and of KMM_Relics squads (Astartes chapters, expeditions), of the same family first;
+      - the other models go to human-bodied members (MV["carrier_race_rx"]) of squads that remote biomes spawn, not to slaves,
+        prisoners, children, robots or monsters.
+    Only squads that a remote biome (pa_zone remote: no civilized town) spawns carry. Power armour goes only to squads that
+    already wear it (pa_zone budgets stay as they are). Weights: a moved model takes MV["model_share"] of its slot group
+    (above the 5 % that the gear check counts); the moved models of one slot group together stay within MV["share"][tier].
+    A carrier takes at most MV["per_carrier"] models. When the squad or the member also spawns elsewhere, the relic goes to a
+    copy (stable sid by key "move:<sid>"): the member copy takes the member's place in the squad (the squad is edited in place when
+    only remote biomes spawn it, else a squad copy replaces it in the remote biomes' lists only). Locked models
+    (rules/gear_world_lock.json) go first; a model with no room anywhere takes one place over the group share: no model leaves
+    the world (report move_over_limit)."""
     if not MV.get("enabled") or not removed:
         return
     import hashlib
     import math
     import pa_zone
     cat = {x["sid"]: x for x in json.load(open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8"))["items"]}
+    lock = json.load(open(os.path.join(ROOT, "rules", "gear_world_lock.json"), encoding="utf-8"))["models"]
     _, _, remote, _ = W.zones()
     remote = set(remote)
+    race_ok = re.compile(MV["carrier_race_rx"], re.I)
+    skip_rx = re.compile(MV["carrier_skip_rx"], re.I)
 
     def typ(sid):
         it = W.get(sid)
@@ -349,89 +369,146 @@ def relocate(ctx, s, W, held, capped, removed, MV, rep, reg):
     def far(h, c):
         return h in remote and c == "homeless spawns"
 
-    rsq = sorted(q for q, hs in held.items() if typ(q) == "SQUAD_TEMPLATE" and q not in capped and ctx.in_game(q)
-                 and hs and all(far(h, c) for h, c in hs))
-    only = set(rsq)
+    def name_of(sid):
+        it = W.get(sid)
+        return (it.name or "") if it is not None else ""
+
+    # relic factions as relics.py defines them
+    wd = json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8"))
+    rl = json.load(open(os.path.join(ROOT, "rules", "streams", "relics.json"), encoding="utf-8"))
+    rnames = set(wd["context"]["lore_hard"]["power_armor"]["factions"]) | set(rl["arms"].get("relic_faction_extra", []))
+    try:
+        rnames |= {f_["name"] for f_ in __import__("conductor_data").load()["factions"].values() if f_.get("relic")}
+    except Exception:   # noqa: BLE001 - the conductor data are optional here
+        pass
+    rfac = {sid for sid in W.sids("FACTION") if name_of(sid) in rnames}
+
+    # squads held as slaves or prisoners are not carriers
+    sub = {r.target for it in W.F.values() if it.type_name in SQ_TYPES for c in ("slaves", "prisoners") for r in _live(it.refs.get(c, []))}
+
+    def squad_ok(q):
+        sq = W.get(q)
+        if typ(q) != "SQUAD_TEMPLATE" or q in capped or q in sub or not ctx.in_game(q) or not held.get(q):
+            return False
+        if not any(far(h, c) for h, c in held[q]):
+            return False
+        ais = " ".join(name_of(r.target) for r in _live(sq.refs.get("AI packages", [])))
+        return not skip_rx.search(sq.name or "") and not skip_rx.search(ais)
+
+    only = {q for q in W.sids("SQUAD_TEMPLATE") if squad_ok(q) and all(far(h, c) for h, c in held[q])}
 
     def excl(ch):
         """The character is held only as a member of squads that only remote biomes spawn."""
         return all(h in only and c in MEMBERS for h, c in held.get(ch, ()))
 
     def late_refs(sid):
-        """A copy of this record would carry refs to records only the late world mods have (build check: not found)."""
+        """A copy of this record would carry refs to records only the late world mods have (the build cannot write them)."""
         return any(r.target not in ctx.M and r.target not in s.mb.items for rs in W.get(sid).refs.values() for r in _live(rs))
 
-    slots = []   # (squad, character, family, power armour squad)
+    slots = []   # (squad, character, family, relic squad, power armour squad)
     seen = set()
-    for q in rsq:
-        if q not in only and late_refs(q):
+    skipped = collections.Counter()
+    for q in sorted(W.sids("SQUAD_TEMPLATE")):
+        if not squad_ok(q):
             continue
         sq = W.get(q)
+        fr = [r.target for r in _live(sq.refs.get("faction", []))]
+        own = ctx.origin.get(q, "") == MV.get("relic_mod", "KMM_Relics.mod")
+        if own and q not in only:
+            continue   # KMM_Relics squads keep their spawn entries (chapter and expedition tests); they carry only in place
+        relic_sq = bool(fr and fr[0] in rfac) or own
         pa = W.pa_squad(q)
         for c in MEMBERS:
             for r in _live(sq.refs.get(c, [])):
                 ch = r.target
                 if typ(ch) != "CHARACTER" or ch in seen or not ctx.in_game(ch) or W.get(ch).values.get("unique") is True:
                     continue
-                if not (q in only and excl(ch)) and late_refs(ch):
+                rn = " ".join(name_of(x.target) for x in _live(W.get(ch).refs.get("race", [])))
+                if (rn.strip() and not race_ok.search(rn)) or skip_rx.search(rn) or skip_rx.search(name_of(ch)):   # no race ref = the default human
+                    skipped[rn.strip() or "?"] += 1
+                    continue
+                if not (q in only and excl(ch)) and (late_refs(ch) or (q not in only and late_refs(q))):
+                    skipped["late refs"] += 1
                     continue
                 seen.add(ch)
                 fam = collections.Counter(_family(cat[g.target]["origin"]) for gc in GEAR for g in _live(W.get(ch).refs.get(gc, []))
                                           if g.target in cat)
                 f = "imperial" if fam["imperial"] >= max(1, fam["chaos"]) else "chaos" if fam["chaos"] else "kenshi"
-                slots.append((q, ch, f, pa))
+                slots.append((q, ch, f, relic_sq, pa))
     rep["move_carrier_slots"] = len(slots)
+    rep["move_carrier_skipped"] = sum(skipped.values())
+    if os.environ.get("KMM_DBG_MOVE"):
+        print("MOVEDBG slots", collections.Counter((f, r, p) for _, _, f, r, p in slots), "skipped", skipped.most_common(14))
+
     got = collections.Counter()
-    groups = collections.defaultdict(collections.Counter)
+    used = collections.defaultdict(int)   # (character, category, group key) -> moved models
+    base = {}   # (character, category, group key) -> live weight sum of the group before any move
     plan = collections.defaultdict(list)   # (squad, character) -> [(category, Ref)]
-    per = int(MV.get("per_carrier", 3))
-    per_g = int(MV.get("per_group", 1))
+    per = int(MV.get("per_carrier", 8))
+    ms = float(MV.get("model_share", 0.07))
     share = MV.get("share") or {}
-    lock = json.load(open(os.path.join(ROOT, "rules", "gear_world_lock.json"), encoding="utf-8"))["models"]
-    # locked models first (they must stay in the world), then RELIC, then the rest: a carrier slot goes to what has no other way
-    for sid, cuts in sorted(removed.items(), key=lambda kv: (kv[0] not in lock, cat.get(kv[0], {}).get("arms") != "RELIC", kv[0])):
+
+    def gkey(it, cc, ref0):
+        return it.values.get("slot") if cc == "clothing" else ref0.v1
+
+    def gsum(ch, cc, key):
+        k = (ch, cc, key)
+        if k not in base:
+            tot = 0
+            for r in _live(W.get(ch).refs.get(cc, [])):
+                if cc == "clothing":
+                    g = W.get(r.target)
+                    if g is not None and g.values.get("slot") == key:
+                        tot += r.v1
+                elif r.v1 == key:
+                    tot += r.v2
+            base[k] = max(100, tot)
+        return base[k]
+
+    order = sorted(removed.items(), key=lambda kv: (kv[0] not in lock, cat.get(kv[0], {}).get("arms") != "RELIC", kv[0]))
+    for sid, cuts in order:
         it = W.get(sid)
         if it is None:
             continue
         info = cat.get(sid, {})
         fam = _family(info.get("origin"))
-        grp = info.get("group") or it.type_name
         pa = bool(W.pa_item(sid))
         sh = float(share.get(info.get("arms") or "other", share.get("other", 0.25)))
+        room = max(1, int(sh // ms))
         cc, ref0 = cuts[0]
+        key = gkey(it, cc, ref0)
 
-        def pool(fams, limit=True):
-            out = [(q, ch) for q, ch, f, p in slots if f in fams and (p or not pa) and (not limit or got[ch] < per and groups[ch][grp] < per_g)
-                   and not any(r.target == sid for r in _live(W.get(ch).refs.get(cc, [])))]
-            # carriers needing no copy first, then a stable spread
+        def pool(fams, relic_only, limit=True):
+            out = []
+            for q, ch, f, rsq, p in slots:
+                if f not in fams or (pa and not p) or (relic_only and not rsq) or (limit and (got[ch] >= per or used[(ch, cc, key)] >= room)):
+                    continue
+                if any(r.target == sid for r in _live(W.get(ch).refs.get(cc, []))):
+                    continue
+                out.append((q, ch))
             return sorted(out, key=lambda x: (not (x[0] in only and excl(x[1])), hashlib.sha1((sid + "|" + x[1]).encode()).hexdigest()))
-        cand = pool({fam}) or (pool({"imperial", "chaos"}) if fam != "kenshi" else []) or pool({"imperial", "chaos", "kenshi"})
-        if not cand:   # every fitting carrier is full: the model still takes one place (it must not leave the world)
-            cand = sorted(pool({"imperial", "chaos", "kenshi"}, False), key=lambda x: got[x[1]])[:1]
+        if fam == "kenshi":
+            cand = pool({"kenshi"}, False) or pool({"kenshi", "imperial", "chaos"}, False)
+        else:
+            cand = pool({fam}, True) or pool({"imperial", "chaos"}, True) or pool({"imperial", "chaos", "kenshi"}, False)
+        if not cand:   # every model stays in the world: one place over the group share when no carrier has room
+            cand = pool({"imperial", "chaos", "kenshi"}, False, False)[:1]
             rep["move_over_limit"] += len(cand)
         n = min(len(cuts), len(cand))
         rep["move_short_entries"] += len(cuts) - n
         for q, ch in cand[:n]:
-            refs = _live(W.get(ch).refs.get(cc, [])) + [r for c2, r in plan[(q, ch)] if c2 == cc]
-            if cc == "clothing":
-                slot = it.values.get("slot")
-                S = sum(r.v1 for r in refs if W.get(r.target) is not None and W.get(r.target).values.get("slot") == slot)
-                w = max(ref0.v1, int(math.ceil(sh * 100)), int(math.ceil(sh * S / (1 - sh))))
-                put = Ref(sid, max(1, ref0.v0), w, ref0.v2)
-            else:
-                S = sum(r.v2 for r in refs if r.v1 == ref0.v1)
-                w = max(ref0.v2, int(math.ceil(sh * 100)), int(math.ceil(sh * S / (1 - sh))))
-                put = Ref(sid, max(1, ref0.v0), ref0.v1, w)
+            S = gsum(ch, cc, key)
+            w = max(1, int(math.ceil(ms * S / (1 - ms))))
+            put = Ref(sid, max(1, ref0.v0), w, ref0.v2) if cc == "clothing" else Ref(sid, max(1, ref0.v0), ref0.v1, w)
             plan[(q, ch)].append((cc, put))
             got[ch] += 1
-            groups[ch][grp] += 1
+            used[(ch, cc, key)] += 1
             rep["move_entries"] += 1
             rep["move_entries_" + fam] += 1
         rep["move_models" if n else "move_models_lost"] += 1
 
     # apply: member in place, member copy; squad in place or squad copy in the remote lists
     sq_swap = collections.defaultdict(dict)   # squad -> {member: copy}
-    copies = {}
     for (q, ch), puts in sorted(plan.items()):
         if q in only and excl(ch):
             for cc, r in puts:
@@ -439,17 +516,10 @@ def relocate(ctx, s, W, held, capped, removed, MV, rep, reg):
                 pa_zone._edit(ctx, s, W, ch, cc, put=[r])
             rep["move_chars_edited"] += 1
             continue
-        src = W.get(ch)
-        nsid = reg.sid("move:" + ch)
-        c = s.new("CHARACTER", src.name, template=ch, sid=nsid) if ch in ctx.M else None
-        if c is None:
-            c = s.new("CHARACTER", src.name, sid=nsid)
-            c.values = dict(src.values)
-            c.refs = {k: [Ref(r.target, r.v0, r.v1, r.v2) for r in _live(v)] for k, v in src.refs.items()}
+        c = copy_record(ctx, s, W, ch, reg.sid("move:" + ch))
         for cc, r in puts:
             c.refs[cc] = [x for x in c.refs.get(cc, []) if x.target != r.target] + [r]
-        copies[ch] = nsid
-        sq_swap[q][ch] = nsid
+        sq_swap[q][ch] = c.sid
         rep["move_chars_cloned"] += 1
     for q, swap in sorted(sq_swap.items()):
         sq = W.get(q)
@@ -464,19 +534,14 @@ def relocate(ctx, s, W, held, capped, removed, MV, rep, reg):
                 pa_zone._edit(ctx, s, W, q, cm, put=[Ref(swap[r.target], r.v0, r.v1, r.v2) for r in old], drop=[r.target for r in old])
             rep["move_squads_edited"] += 1
             continue
-        nsid = reg.sid("move:" + q)
-        nq = s.new(sq.type_name, sq.name, template=q, sid=nsid) if q in ctx.M else None
-        if nq is None:
-            nq = s.new(sq.type_name, sq.name, sid=nsid)
-            nq.values = dict(sq.values)
-            nq.refs = {k: [Ref(r.target, r.v0, r.v1, r.v2) for r in _live(v)] for k, v in sq.refs.items()}
+        nq = copy_record(ctx, s, W, q, reg.sid("move:" + q))
         for cm in MEMBERS:
             if cm in nq.refs:
                 nq.refs[cm] = [Ref(swap.get(r.target, r.target), r.v0, r.v1, r.v2) for r in _live(nq.refs[cm])]
         for h, c in sorted(x for x in held[q] if far(*x)):
             old = [r for r in _live(W.get(h).refs.get(c, [])) if r.target == q]
-            for tg in (q, nsid):
+            for tg in (q, nq.sid):
                 s.overrides.add((h, "r:%s>%s" % (c, tg)))
-            pa_zone._edit(ctx, s, W, h, c, put=[Ref(nsid, r.v0, r.v1, r.v2) for r in old[:1]], drop=[q])
+            pa_zone._edit(ctx, s, W, h, c, put=[Ref(nq.sid, r.v0, r.v1, r.v2) for r in old[:1]], drop=[q])
             rep["move_list_swaps"] += 1
         rep["move_squads_cloned"] += 1

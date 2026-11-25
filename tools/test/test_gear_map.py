@@ -76,5 +76,63 @@ if bar_caps.maker_over(PC["town_resident"]) or not bar_caps.maker_over(PC["bar"]
     bad.append("maker cap: residents have none, bars cut makers above Edgewalkers")
 if bar_caps.member_cats("resident") == bar_caps.member_cats("bar") or "leader" in bar_caps.member_cats("resident"):
     bad.append("resident cap must leave the leader")
+# T-006 review fixes:
+# 1. Sign-building shops get town gear cap
+rec_bld = {"s": types.SimpleNamespace(name="Shop-24hr")}
+sq_shop = types.SimpleNamespace(name="Shop clothes", refs={"AI packages": [types.SimpleNamespace(target="s", v0=0, v1=0, v2=0)]})
+if not (gear_map.squad_kind(rec_bld.get, sq_shop, False, True, R) or "").startswith("staff:"):
+    bad.append("sign-building shop squad kind was not staff:*")
+gm = {"calibration": {"_above_t4": []}, "cap_violations": {"count": 1, "first": ["bld 1192 (Shop clothes, staff:shopkeeper): Relic Blade"]}}
+e = gear_map.check(gm)
+if not (e and "Relic Blade" in e[0]):
+    bad.append("sign-building shop cap violation did not fail: %s" % e)
+# 2. Relic carriers fit lore
+MV = PC.get("move", {})
+race_ok = re.compile(MV["carrier_race_rx"], re.I)
+skip_rx = re.compile(MV["carrier_skip_rx"], re.I)
+for rn, nm, want in (("Greenlander", "Nomad", True), ("Scorchlander", "Hunter", True), ("Shek", "Warrior", True),
+                     ("Skeleton", "Drifter", False), ("Iron Drone", "Guard", False),
+                     ("Greenlander", "Holy Slave", False), ("Greenlander", "Kid runaway", False),
+                     ("Beak Thing", "Beak Thing", False), ("Fishman", "Fisher", False)):
+    ok = bool(race_ok.search(rn)) and not bool(skip_rx.search(rn)) and not bool(skip_rx.search(nm))
+    if ok != want:
+        bad.append("carrier lore (%s, %s) = %s, want %s" % (rn, nm, ok, want))
+for origin, want in (("imperial:relic_sword", "imperial"), ("chaos:axe", "chaos"), ("kenshi:katana", "kenshi"), ("vanilla", "kenshi")):
+    got = bar_caps._family(origin)
+    if got != want:
+        bad.append("_family(%s) = %s, want %s" % (origin, got, want))
+# 3. Clones keep source edits (Reactive World edits preserved in copy_record)
+class FakeBuilder:
+    def __init__(self):
+        self.items = {}
+    def new(self, tname, name, sid=None):
+        it = types.SimpleNamespace(type_name=tname, name=name, sid=sid, values={}, refs={})
+        self.items[sid] = it
+        return it
+
+class FakeWorld:
+    def __init__(self, data):
+        self.data = data
+    def get(self, sid):
+        return self.data.get(sid)
+
+src_sid = "100-test.mod"
+rw_src = types.SimpleNamespace(
+    type_name="CHARACTER", name="RW Guy", sid=src_sid,
+    values={"rw_state": 1, "combat stats": 50},
+    refs={"clothing": [types.SimpleNamespace(target="hat", v0=1, v1=100, v2=0)],
+          "weapons": [types.SimpleNamespace(target="late_wp", v0=1, v1=100, v2=0)]}
+)
+fake_b = FakeBuilder()
+fake_s = types.SimpleNamespace(mb=fake_b, new=fake_b.new)
+fake_ctx = types.SimpleNamespace(M={"hat": True})   # hat in base M, late_wp only in late mods
+fake_w = FakeWorld({src_sid: rw_src})
+clone = bar_caps.copy_record(fake_ctx, fake_s, fake_w, src_sid, "clone_rw")
+if clone.values.get("rw_state") != 1 or clone.values.get("combat stats") != 50:
+    bad.append("copy_record dropped Reactive World values: %s" % clone.values)
+if not any(r.target == "hat" for r in clone.refs.get("clothing", [])):
+    bad.append("copy_record dropped live ref: %s" % clone.refs)
+if any(r.target == "late_wp" for r in clone.refs.get("weapons", [])):
+    bad.append("copy_record kept unresolvable late mod ref: %s" % clone.refs)
 print("OK" if not bad else "FAIL " + " | ".join(bad))
 sys.exit(1 if bad else 0)

@@ -101,6 +101,7 @@ def squad_places(ctx, W):
     """-> ({squad sid: {place}}, {squad sid: faction hint}, {bar squad sid}). Only spawned records, deleted refs skipped."""
     import gear_reach
     M = view(ctx)
+    GR = rules()
     towns = gear_reach.placed_towns(ctx)
     _, cb, remote, _ = W.zones()
     remote = set(remote)
@@ -122,10 +123,16 @@ def squad_places(ctx, W):
             fac = next((r.target for r in _live(it.refs.get("faction", []))), None) if tname == "TOWN" else None
             for cat, place in cats:
                 for r in _live(it.refs.get(cat, [])):
-                    put(r.target, place, fac)
+                    pl = place
+                    if tname == "BUILDING" and sq(r.target) and bool(squad_kind(M.get, M[r.target], False, True, GR)):
+                        pl = "town"   # a shop or bar staff squad spawned by a sign building: the building stands in a town
+                    put(r.target, pl, fac)
                     if cat == "bar squads" and sq(r.target):
                         bar.add(r.target)
     for f in _all(ctx, M, "FACTION"):
+        for cat in ("residents", "default resident", "roaming squads"):
+            for r in _live(f.refs.get(cat, [])):
+                put(r.target, "town", f.sid)
         for r in _live(f.refs.get("bar squads", [])):
             put(r.target, "town", f.sid)
             if sq(r.target):
