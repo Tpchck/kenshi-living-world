@@ -1066,7 +1066,7 @@ end
 -- T-010 (1): Traces is the one owner of bounty hunters on the player. Before its own hunt it counts the living hunters already near the
 -- player (vanilla row "bounty hunters" in homeless spawns, living law row): loaded squads within hunters_near_r whose current vanilla
 -- squad template is a bounty-hunter one (traces.bounty.hunter_templates) or the package is the manhunter patrol (hunter_packages). Read only.
-local function living_hunters_near()
+function BNT.living_near()
   local B = BP()
   local r = B.hunters_near_r or 8000
   local HT, HP = {}, {}
@@ -1079,14 +1079,18 @@ local function living_hunters_near()
   local seen, n, cnt = {}, 0, 0
   for _, rr in ipairs(snap.list) do
     local k = rr.pkey
-    if k and k ~= "" and not seen[k] and rr.pl and rr.x and n < 60 then
+    if k and k ~= "" and not seen[k] and rr.x and not rr.dead and n < 60 then
       local near = false
       for _, p in ipairs(pcs) do if dist(rr.x, rr.z, p[1], p[2]) <= r then near = true; break end end
       if near then
         seen[k] = true; n = n + 1
-        local okt, ts = pcall(function() return rr.pl.squadTemplate.stringID end)   -- real template sid (rules/conductor_params.json traces.bounty._why)
-        local hit = okt and type(ts) == "string" and HT[ts] == true
-        if not hit then
+        local ts = rr.tsid
+        if not ts and rr.pl then
+          local okt, sid = pcall(function() return rr.pl.squadTemplate.stringID end)
+          if okt and type(sid) == "string" then ts = sid end
+        end
+        local hit = type(ts) == "string" and HT[ts] == true
+        if not hit and rr.pl then
           local ok, nm = pcall(function() return rr.pl:getBlackboard():getCurrentAIPackageName() end)
           hit = ok and HP[tostring(nm)] == true
         end
@@ -1119,7 +1123,7 @@ function BNT.step()
   if okl and low then return end
   if math.random() >= (B.chance or 0.5) then return end
   if vanilla_hunt(bf) then stats.vanilla_hunt = (stats.vanilla_hunt or 0) + 1; return end   -- T-001 H: фракция уже идёт ванильной кампанией
-  local nh = living_hunters_near()   -- T-010 (1): живые охотники рядом (ванильный ряд закона) — второй отряд не добавляем
+  local nh = BNT.living_near()   -- T-010 (1): живые охотники рядом (ванильный ряд закона) — второй отряд не добавляем
   if nh >= (B.hunters_near_max or 1) then
     stats.hunters_near_skip = (stats.hunters_near_skip or 0) + 1
     if stats.hunters_near_skip <= 20 then dlog(string.format("bounty hunt of %s skipped: %d living hunter squads already near the player", tostring(bf), nh)) end

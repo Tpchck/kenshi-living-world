@@ -1267,7 +1267,7 @@ function N.on_hunt(pl, hfid, client, amount)   -- зовёт KMM_Traces: отр�
   if (h.wins or 0) > 0 then N.remember(leader, "LT_DEFEATED_MY_SQUAD_ONCE") end
   local okn, fname = pcall(C.name, hfid)
   -- T-010 (1): KMM_Traces owns the bounty hunt event; Nemesis gives it the name and the line (no second event on the bus)
-  local text = string.format("%s, hunter of %s, is on the trail of the Nameless again.", h.n, okn and fname or "a band")
+  local text = string.format("%s, hunter of %s, is on the trail of the Nameless%s.", h.n, okn and fname or "a band", h.met > 1 and " again" or "")
   local ttl = N.title(C)
   if ttl then text = text:gsub("([Tt]he Nameless)", "%1 they call " .. ttl, 1) end
   N.log("nemesis_hunter: " .. text)

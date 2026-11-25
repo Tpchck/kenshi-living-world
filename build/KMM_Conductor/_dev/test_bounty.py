@@ -80,6 +80,33 @@ do
   check((T.stats().hunters_near_skip or 0) == sk0 + 1 and count() == 0, "living hunters near -> no Traces hunt")
   CHARS[#CHARS] = nil
 end
+-- 6c. T-010 review: dead hunter corpse near the player does NOT suppress Traces hunts
+do
+  local hc = MKCH("DeadHunter", F, 1500, 1500, { platoon = "p_dh" })
+  hc:declareDead()
+  local pl0 = hc:getPlatoon().me
+  pl0.squadTemplate = { stringID = "5337-gamedata.base" }
+  CHARS[#CHARS + 1] = hc
+  T.bounty().last_chk = nil; T.bounty().last_hunt = nil; T.bounty().act = {}
+  for i = #T.queue(), 1, -1 do if T.queue()[i].kind == "bounty_hunt" then table.remove(T.queue(), i) end end
+  adv(30); CLOCK = CLOCK + 60; T.bounty().step()
+  check(count() == 1, "dead hunter near does NOT suppress hunt")
+  check(T.bounty().living_near() == 0, "BNT.living_near returns 0 for dead hunters")
+  CHARS[#CHARS] = nil
+  for i = #T.queue(), 1, -1 do if T.queue()[i].kind == "bounty_hunt" then table.remove(T.queue(), i) end end
+end
+-- 6d. T-010 review: Nemesis hunter text: first hunt has no 'again', subsequent hunt has 'again'
+do
+  local NM = rawget(_G, "KMM_Nemesis")
+  if NM and NM.on_hunt then
+    local dummy_leader = { setName = function() end }
+    local dummy_pl = { getSquadLeader = function() return dummy_leader end }
+    local r1 = NM.on_hunt(dummy_pl, F, F, 10000)
+    check(r1 and not r1.text:find("again", 1, true), "first hunt does not say again")
+    local r2 = NM.on_hunt(dummy_pl, F, F, 10000)
+    check(r2 and r2.text:find("again", 1, true), "second hunt says again")
+  end
+end
 -- 7. самоотключение при ошибке API
 ch.crimes = { _getHighestBountyFaction = function() error("boom") end }
 T.bounty().last_hunt = nil; T.bounty().act = {}

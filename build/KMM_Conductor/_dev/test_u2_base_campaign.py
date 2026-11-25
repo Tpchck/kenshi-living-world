@@ -194,6 +194,37 @@ do
   check(#TRIG == n1 and nbr() == b1 and evs("base_raid") == 0 and dlog():find("campaigns already aimed at the player", 1, true), "vanilla campaigns on the player stop a new raid")
   fo.warMgr.activeCampaigns = {}
 end
+-- 12. T-010 review: playerTownLevel read via target:isTown(), vs_player scans getAllFactions, base_drop when far
+do
+  local town_mock = { playerTownLevel = 2 }
+  local target_base = { isTown = function() return town_mock end }
+  local lvl, src = CA.player_tech(target_base)
+  check(lvl == 2 and src == "engine", "target_base:isTown() -> playerTownLevel engine read")
+  local minor_fac = FAC("minor_bandit_fac")
+  minor_fac.warMgr = { activeCampaigns = { { uniqueID = 950, enemy = FAC(pf), currentPhase = 0 } } }
+  local orig_gw = getGameWorld
+  local fake_fm = {
+    getFactionByStringID = function(self, id) return FAC(id) end,
+    getAllFactions = function() return { minor_fac } end,
+  }
+  getGameWorld = function()
+    local gw = orig_gw()
+    gw.factionMgr = fake_fm
+    return gw
+  end
+  local vp = CA.vs_player()
+  check(vp >= 1, "vs_player scans getAllFactions for non-S.F factions")
+  getGameWorld = orig_gw
+  -- When player is far, but vs_player >= vs_player_max: dropped before anything is spent
+  fresh(); PCS = { far }; CHARS = { far }
+  local other; for _, fid in ipairs(ids) do if fid ~= A and fid ~= pf and S.F[fid].alive then other = fid; break end end
+  local fo = FAC(other); fo.warMgr = fo.warMgr or {}
+  fo.warMgr.activeCampaigns = { { uniqueID = 911, enemy = FAC(pf), currentPhase = 1 }, { uniqueID = 912, enemy = FAC(pf), currentPhase = 0 } }
+  local rel0 = C.rel(A, pf)
+  raid()
+  check(S.base.last_raid == nil and C.rel(A, pf) == rel0 and evs("base_raid") == 0, "far player: dropped raid spends nothing when vs_player >= max")
+  fo.warMgr.activeCampaigns = {}
+end
 check(#C.serialize() > 0, "serialize")
 check(next(C.disabled()) == nil, "conductor not disabled")
 local function blog() local o = {}; for ln in dlog():gmatch("[^\n]+") do if ln:find("campaign: ", 1, true) and not ln:find("not launched", 1, true) then o[#o + 1] = ln:sub(21) end end; return table.concat(o, "\n") end

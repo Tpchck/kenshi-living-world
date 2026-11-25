@@ -118,7 +118,7 @@ Evidence abbreviations: "brawl", "restock", "Gov snapshot", "trace column" are l
 | getMovementSpeed, getMovementSpeedOrders, getMovementSpeedInjuryMultiplier, getTotalWeight | Ch | ? | no trace | Tempo |
 | getCurrentWeatherAffectStatus/Strength, getValueSingle, getSpeaker, getOriginalGameData | Ch | ? | no trace | Traces, Diplo, Town |
 | getStringID (DialogLineData), Dialogue.me | Ch | game | Diplo decision (bridge) | Diplo |
-| getNearestTown (FactionWarMgr, 1 arg), FactionWarMgr.myTowns | Ch | ? | TownList variant (5 args) unreachable | Conductor, Siege, Traces, Elite |
+| getNearestTown (FactionWarMgr, 1 arg), FactionWarMgr.myTowns | Ch | ? | TownList variant (5 args) unreachable; returns TownBase*, call :isTown() -> Town for playerTownLevel | Conductor, Siege, Traces, Elite |
 | getBuilding, getTown, hasFaction, isAShop, getObjectsWithinSphere (6 args) | Ch | game | restock shop in <town> | Stock |
 | getProductionBuilding, isValid, key(), isTown, isResident, isATrader, getItem | Ch | game | stock.log "U3 town=… starved=0/6" (15.11: production buildings found through it), Town craft cycles | Ore, Town, Diplo |
 | toString (hand key) | Ch | game | hand keys in logs | Ore, Stock, Town |

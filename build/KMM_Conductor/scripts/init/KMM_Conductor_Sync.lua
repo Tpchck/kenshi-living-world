@@ -130,8 +130,8 @@ function CA.phase_num(v)
   local E = rawget(_G, "Phase")
   if type(E) == "table" then for k, ev in pairs(E) do if ev == v and CA.PH[k] then return CA.PH[k] end end end
 end
-function CA.camps_of(fid)   -- { {id, ph, enemy, mp}... } активные кампании фракции (lektor: # и индекс); ошибка движка - наверх
-  local fo = getGameWorld().factionMgr:getFactionByStringID(fid)
+function CA.camps_of(fo_or_fid)   -- { {id, ph, enemy, mp}... } активные кампании фракции (lektor: # и индекс); ошибка движка - наверх
+  local fo = (type(fo_or_fid) == "table" and fo_or_fid) or getGameWorld().factionMgr:getFactionByStringID(fo_or_fid)
   local l = fo and fo.warMgr and fo.warMgr.activeCampaigns
   local out = {}
   if not l then return out end
@@ -176,7 +176,11 @@ end
 -- else the model estimate by base value (player_base.tech_value). Returns level, source.
 function CA.player_tech(target)
   local PB, B = KC.P.player_base or {}, KC.S.base
-  local ok, v = pcall(function() return target.playerTownLevel end)
+  local ok, v = pcall(function()
+    local t = target
+    if t and t.isTown then local tt = t:isTown(); if tt then t = tt end end
+    return t.playerTownLevel
+  end)
   if ok and type(v) == "number" and v >= 0 and v <= 6 then return v, "engine" end
   local lvl, tv = 0, PB.tech_value or { 60, 110, 180 }
   for i, th in ipairs(tv) do if ((B and B.value) or 0) >= th then lvl = i end end
@@ -185,10 +189,22 @@ end
 -- T-010 (3): campaigns of every faction aimed at the player (vanilla and own) count against the base raid, not only our own
 function CA.vs_player()
   local pf, n = KC.CFG.player_faction, 0
-  for fid in pairs(KC.S.F) do
-    if fid ~= pf then
-      local ok, l = pcall(CA.camps_of, fid)
-      if ok then for _, e in ipairs(l) do if e.enemy == pf then n = n + 1 end end end
+  local seen = {}
+  local ok, facs = pcall(function() return getGameWorld().factionMgr:getAllFactions() end)
+  if ok and facs then
+    for _, fo in pairs(facs) do
+      local okf, fid = pcall(function() local gd = fo:getData() or fo.data; return gd and gd.stringID end)
+      if okf and fid and fid ~= pf and not seen[fid] then
+        seen[fid] = true
+        local okc, l = pcall(CA.camps_of, fo)
+        if okc then for _, e in ipairs(l) do if e.enemy == pf then n = n + 1 end end end
+      end
+    end
+  end
+  for fid in pairs((KC.S and KC.S.F) or {}) do
+    if fid ~= pf and not seen[fid] then
+      local okc, l = pcall(CA.camps_of, fid)
+      if okc then for _, e in ipairs(l) do if e.enemy == pf then n = n + 1 end end end
     end
   end
   return n
@@ -199,27 +215,32 @@ function CA.base_drop(fid, why)
   local G, PB = CA.CP(), KC.P.player_base or {}
   local B, pf = KC.S.base, KC.CFG.player_faction
   if PB.native == false or G.enabled == false or CA.off_now() or CA.PROBE["triggerCampaign"] == false then return nil end
-  if not (B and B.x and pf and KC.S.F[fid]) or KC.S.bcamp then return nil end
+  if not (B and B.x and pf and KC.S.F[fid]) then return nil end
+  local vp = CA.vs_player()
+  if vp >= (PB.vs_player_max or 2) then
+    local res = string.format("%d campaigns already aimed at the player (vanilla and own)", vp)
+    CA.blog("raid of " .. tostring(fid) .. " dropped before it cost anything: " .. res)
+    return res, nil, nil, vp
+  end
+  if KC.S.bcamp then return nil end
   local tx, tz = B.x, B.z
   if why == "ore" then local OB = KC.BASE_ORE and KC.BASE_ORE(); if OB and OB.x and OB.z then tx, tz = OB.x, OB.z end end
-  local ok, res = pcall(function()
+  local ok, res, tech, tsrc = pcall(function()
     if not CA.near_player(tx, tz, G.load_radius or 15000) or not CA.limits_ok(fid) then return nil end
     local D = CA.data()
     if not (D and D.factions[fid]) then return nil end
-    local vp = CA.vs_player()
-    if vp >= (PB.vs_player_max or 2) then return string.format("%d campaigns already aimed at the player (vanilla and own)", vp) end
     if not CA.pick(fid, { "raid", "assault" }, G.max_forces or 30) then return nil end   -- no data campaign at all: old Traces path
     local po = getGameWorld().factionMgr:getFactionByStringID(pf)
     local target = po and po.warMgr and po.warMgr:getNearestTown({ x = tx, y = 0, z = tz })
     if not target then return nil end
-    local tech, tsrc = CA.player_tech(target)
-    if not CA.pick(fid, { "raid", "assault" }, G.max_forces or 30, tech) then return string.format("no campaign with tech <= %d (%s)", tech, tsrc) end
-    return nil
+    local t, src = CA.player_tech(target)
+    if not CA.pick(fid, { "raid", "assault" }, G.max_forces or 30, t) then return string.format("no campaign with tech <= %d (%s)", t, src), t, src end
+    return nil, t, src
   end)
   if ok and res then CA.blog("raid of " .. tostring(fid) .. " dropped before it cost anything: " .. res) end
-  return ok and res or nil
+  return ok and res or nil, ok and tech or nil, ok and tsrc or nil, vp
 end
-function CA.base_try(fid, why)   -- true = кампания запущена (событие даст привязка или фолбэк); false = звать старый путь base_raid
+function CA.base_try(fid, why, in_vp, in_tech, in_tsrc)   -- true = кампания запущена (событие даст привязка или фолбэк); false = звать старый путь base_raid
   local G, PB = CA.CP(), KC.P.player_base or {}
   local B, pf = KC.S.base, KC.CFG.player_faction
   if PB.native == false or G.enabled == false or CA.off_now() or CA.PROBE["triggerCampaign"] == false then return false, "native off" end
@@ -237,12 +258,13 @@ function CA.base_try(fid, why)   -- true = кампания запущена (с
     local target = po.warMgr:getNearestTown({ x = tx, y = 0, z = tz })
     local home = fo.warMgr:getNearestTown(CA.home_pos(fid, tx, tz))
     if not (target and home) then return false, "no target/home town" end
-    local vp = CA.vs_player()   -- T-010 (3): the player already has campaigns on him (vanilla territorial ones too): no new raid, and no Traces copy
+    local vp = in_vp or CA.vs_player()   -- T-010 (3): the player already has campaigns on him (vanilla territorial ones too): no new raid, and no Traces copy
     if vp >= (PB.vs_player_max or 2) then
       CA.blog(string.format("raid of %s dropped: %d campaigns already aimed at the player (vanilla and own)", tostring(fid), vp))
       return true, "campaigns on the player"
     end
-    local tech, tsrc = CA.player_tech(target)
+    local tech, tsrc = in_tech, in_tsrc
+    if not tech or not tsrc then tech, tsrc = CA.player_tech(target) end
     local sid = CA.pick(fid, { "raid", "assault" }, G.max_forces or 30, tech)
     if not sid then CA.blog(string.format("no campaign of %s with tech <= %d (%s)", tostring(fid), tech, tsrc)); return false, "no usable campaign" end
     CA.blog(string.format("base raid %s picks tech <= %d (%s), campaigns on the player %d", tostring(fid), tech, tsrc, vp))

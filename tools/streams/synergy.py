@@ -160,10 +160,12 @@ def spawned_squads(ctx):
     return squads, towns
 
 
-def apply(ctx, s):
+def apply(ctx, s, write=None):
     R = json.load(open(RULES, encoding="utf-8"))
     if not R.get("enabled"):
         return
+    if write is None:
+        write = getattr(s, "write", False)
     M = _named(ctx, s)
     squads, towns = spawned_squads(ctx)
     pf = set(R["revenge"].get("skip_factions", []))
@@ -299,8 +301,9 @@ def apply(ctx, s):
         c = M.get(sid)
         if c is not None and c.type_name == "CHARACTER" and c.name:
             names.setdefault(_clean(c.name), "vanilla")
-    json.dump({"_doc": "T-010 (2) (tools/streams/synergy.py): character names whose revenge world state exists; KMM_Nemesis makes no avenger for them.",
-               "victims": names}, open(REVENGE_OUT, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=0, sort_keys=True)
+    if write:
+        doc = "T-010 (2) (tools/streams/synergy.py): character names whose revenge world state exists; KMM_Nemesis makes no avenger for them."
+        json.dump({"_doc": doc, "victims": names}, open(REVENGE_OUT, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=0, sort_keys=True)
     s.report["syn_revenge_victims_exported"] = len(names)
 
     # --- part 2: ladder ---------------------------------------------------------------------------------------------------

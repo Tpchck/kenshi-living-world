@@ -1448,7 +1448,11 @@ function KC.act(fid, a, o)
     if accept then KC.sign(ttype, fid, o, why) end   -- для вассалитета a = сюзерен, b = вассал
   elseif a == "raid_base" then
     local pf = KC.CFG.player_faction
-    if KC.L2.camp and KC.L2.camp.base_drop and KC.L2.camp.base_drop(fid, o) then return end   -- T-010 (3): a dropped raid spends nothing
+    local drop, tech, tsrc, vp
+    if KC.L2.camp and KC.L2.camp.base_drop then
+      drop, tech, tsrc, vp = KC.L2.camp.base_drop(fid, o)
+      if drop then return end   -- T-010 (3): a dropped raid spends nothing
+    end
     KC.S.base.last_raid = KC.DAY
     f.last_war = KC.DAY
     KC.S.stats.base_raids = (KC.S.stats.base_raids or 0) + 1
@@ -1458,7 +1462,7 @@ function KC.act(fid, a, o)
     KC.add_rel(fid, pf, -10)
     -- U2: рейд ведёт родная кампания движка (KC.L2.camp.base_try; событие base_campaign даёт привязка к CampaignInstance, исход - фаза в base_step);
     -- кампания невозможна (игрок далеко, нет FACTION_CAMPAIGN, лимиты, сбой) -> base_raid старым путём Traces. Одно событие на рейд.
-    local nat = KC.L2.camp and KC.L2.camp.base_try and KC.L2.camp.base_try(fid, o)
+    local nat = KC.L2.camp and KC.L2.camp.base_try and KC.L2.camp.base_try(fid, o, vp, tech, tsrc)
     local OB = (o == "ore") and KC.BASE_ORE() or nil   -- ORE4: рейд за железом идёт на рудник (точка для Traces base_gate)
     if not nat then KC.emit({ type = "base_raid", a = fid, b = pf, why = o, ox = OB and OB.x, oz = OB and OB.z, text = KC.L2.camp and KC.L2.camp.base_text(fid, o) or (KC.name(fid) .. " are marching on the Nameless settlement.") }) end
   elseif a == "expedition" then
