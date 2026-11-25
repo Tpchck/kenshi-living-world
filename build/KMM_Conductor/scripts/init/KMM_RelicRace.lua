@@ -93,7 +93,7 @@ local function data(c)
 end
 
 local function relic_by(sid) for _, r in ipairs(D.relics) do if r.sid == sid then return r end end end
-local function relic_text(r) return (r.name and r.name ~= "") and ("«" .. r.name .. "»") or "реликтовое снаряжение" end
+local function relic_text(r) return (r.name and r.name ~= "") and ('"' .. r.name .. '"') or "relic gear" end
 
 -- выбор реликта для логова: из пула группы логова, не «занятые» (на руках у чемпиона/игрока недавно); T3 реже
 function M.pick_relic(R, day, site)
@@ -163,7 +163,7 @@ function M.launch(c, R, S, day)
       R.scd[site.sid] = day + P.site_cd
       R.fcd[fid] = day + P.faction_cd
       M.stats.launched = M.stats.launched + 1
-      emit(c, R, { type = "relic_expedition", a = fid, text = string.format("%s снаряжает экспедицию к руинам у «%s» за реликтом (около %d дн.)", c.name(fid), site.name, days) })
+      emit(c, R, { type = "relic_expedition", a = fid, text = string.format("Expedition of %s sets out for the ruins at %s in search of a relic (about %d days)", c.name(fid), site.name, days) })
       hist(R, string.format("%.0f launch %s -> %s p=%.2f", day, fid, site.name, p))
       return true
     end
@@ -198,13 +198,13 @@ function M.finish(c, R, S, day, e)
     local u = R.ruin[e.site]
     if u and u.stash and u.dfid == e.fid then R.champ[e.fid].loot = u.stash; u.stash = nil end   -- старые сейвы: вынесенное прежней версией несёт чемпион
     M.stats.won = M.stats.won + 1
-    emit(c, R, { type = "relic_found", a = e.fid, text = string.format("Экспедиция %s вернулась с реликтом %s из безымянных руин за «%s»; он у лучшего бойца фракции", c.name(e.fid), relic_text(rel), e.sname) })
+    emit(c, R, { type = "relic_found", a = e.fid, text = string.format("The expedition of %s came back with the relic %s from the nameless ruins beyond %s; it is now with their best fighter", c.name(e.fid), relic_text(rel), e.sname) })
     hist(R, string.format("%.0f win %s %s", day, e.fid, e.relic))
   else
     local f = S.F[e.fid]
     if f and f.alive then f.strength = f.strength * (1 - P.loss) end
     M.stats.lost = M.stats.lost + 1
-    emit(c, R, { type = "relic_lost", a = e.fid, text = string.format("Экспедиция %s к «%s» не вернулась; руины за ним остались при своих тайнах", c.name(e.fid), e.sname) })
+    emit(c, R, { type = "relic_lost", a = e.fid, text = string.format("The expedition of %s to %s never returned; the ruins beyond kept their secrets", c.name(e.fid), e.sname) })
     hist(R, string.format("%.0f lose %s", day, e.fid))
   end
 end
@@ -240,7 +240,7 @@ function M.visible_exp(c, R, day, e)
                           on_spawn = function(_, _, _, keys) e.pk = keys and keys[1] or nil end })   -- T-003 rule 2: persistent, template package
   if ok and not e.seen then
     e.seen = true; M.stats.seen = M.stats.seen + 1
-    emit(c, R, { type = "relic_expedition_seen", a = e.fid, text = string.format("Отряд экспедиции %s за реликтом замечен на дороге (%s)", c.name(e.fid), ph == "out" and "к руинам" or "домой") })
+    emit(c, R, { type = "relic_expedition_seen", a = e.fid, text = string.format("The relic expedition of %s was seen on the road (%s)", c.name(e.fid), ph == "out" and "heading for the ruins" or "heading home") })
   end
 end
 
@@ -252,7 +252,7 @@ function M.visible_champ(c, R, day, fid, ch)
     if ok and dead then
       local rel = relic_by(ch.relic)
       R.champ[fid] = nil; M.rt.champ[fid] = nil; R.fcd[fid] = day + P.faction_cd; M.stats.champ_slain = M.stats.champ_slain + 1
-      emit(c, R, { type = "relic_champion_slain", a = fid, text = string.format("Чемпион %s пал; реликт %s достался тому, кто стоял над телом", c.name(fid), rel and relic_text(rel) or "") })
+      emit(c, R, { type = "relic_champion_slain", a = fid, text = string.format("The champion of %s has fallen%s", c.name(fid), rel and ("; the relic " .. relic_text(rel) .. " went to whoever stood over the body") or "") })
       hist(R, string.format("%.0f slain %s", day, fid))
       return
     elseif ok then return end
@@ -294,7 +294,7 @@ function M.visible_champ(c, R, day, fid, ch)
         if ch.issued > 1 then log("relic reissued " .. tostring(rel.sid) .. " fid=" .. tostring(fid) .. " (leader ref was lost)"); hist(R, "reissue " .. fid .. " " .. rel.sid) end
         M.stats.champ_spawned = M.stats.champ_spawned + 1
         M.rt.champ[fid] = { leader = leader }
-        if not ch.seen then ch.seen = true; emit(c, R, { type = "relic_champion_seen", a = fid, text = string.format("Чемпион %s с реликтом %s замечен вдали от дома", c.name(fid), relic_text(rel)) }) end
+        if not ch.seen then ch.seen = true; emit(c, R, { type = "relic_champion_seen", a = fid, text = string.format("The champion of %s was seen far from home with the relic %s", c.name(fid), relic_text(rel)) }) end
       else ch.fails = ch.fails + 1 end
       if ch.fails >= P.champ_fail_max then ch.untl = 0 end   -- выдать не получается: свернуть чемпиона
     end })
@@ -548,7 +548,7 @@ function M.live_looter(R, site, snap, rv, only_fid)
     if not r.dead and r.x and r.z and dist(r.x, r.z, site.x, site.z) <= P.ruin_r then
       local lab
       local pr = (not only_fid) and rv and r.tsid and rv.prospectors[r.tsid]
-      if pr then lab = pr.name or "искатели" end
+      if pr then lab = pr.name or "seekers" end
       if not lab and r.fid and (not only_fid or r.fid == only_fid) then for _, e in pairs(R.exp) do if e.fid == r.fid and e.site == site.sid then lab = "exp" end end end
       if lab and not r.down and not r.combat then
         local pl = r.pl
@@ -610,8 +610,8 @@ function M.loot_tick(c, R, day)
     local k = M.take(cands, math.min(P.dig_take, room), dest, u, R.fp[site.sid])
     if k > 0 then
       M.stats.ruin_dug = (M.stats.ruin_dug or 0) + k
-      emit(c, R, { type = "relic_ruins_emptied", a = u.dfid, text = string.format("В «%s» до тебя побывали люди %s: лучшее из ящиков унёс %s", site.name, c.name(u.dfid),
-        who == "champ" and "их чемпион" or "их отряд") })
+      emit(c, R, { type = "relic_ruins_emptied", a = u.dfid, text = string.format("People of %s got to the ruins at %s before you; %s carried off the best of the crates", c.name(u.dfid), site.name,
+        who == "champ" and "their champion" or "their party") })
     end
     return
   end
@@ -632,8 +632,8 @@ function M.loot_tick(c, R, day)
     M.stats.ruin_moved = (M.stats.ruin_moved or 0) + k
     if not u.told then
       u.told = true
-      local who = (lab == "exp") and ("экспедиция " .. c.name(fid)) or ("отряд искателей (" .. lab .. ")")
-      emit(c, R, { type = "relic_ruins_looting", a = fid, text = string.format("У «%s» %s выносит добычу из ящиков руин: добро теперь у их вожака", site.name, who) })
+      local who = (lab == "exp") and ("the expedition of " .. c.name(fid)) or ("a party of seekers (" .. lab .. ")")
+      emit(c, R, { type = "relic_ruins_looting", a = fid, text = string.format("At %s, %s hauls loot out of the ruin crates; it now belongs to their leader", site.name, who) })
     end
   end
 end
@@ -646,7 +646,7 @@ function M.day_step(c, R, S, day)
       if not e.dug and day >= (e.t0 + e.t1) / 2 then
         e.dug = true
         if P.loot then local u = M.ruin(R, e.site, day); u.dug, u.dfid, u.done, u.stash = day, e.fid, nil, nil end
-        emit(c, R, { type = "relic_dig", a = e.fid, text = string.format("Люди %s вскрывают руины у «%s»: лучшее из тамошних ящиков скоро вынесут", c.name(e.fid), e.sname) })
+        emit(c, R, { type = "relic_dig", a = e.fid, text = string.format("People of %s are breaking into the ruins at %s; the best of the crates there will soon be carried off", c.name(e.fid), e.sname) })
       end
       if day >= e.t1 then M.finish(c, R, S, day, e) end
     end
@@ -654,7 +654,7 @@ function M.day_step(c, R, S, day)
   for fid, ch in pairs(R.champ) do
     if day >= ch.untl or not c.alive(fid) then
       R.champ[fid] = nil; M.rt.champ[fid] = nil; R.fcd[fid] = day + P.faction_cd
-      emit(c, R, { type = "relic_champion_gone", a = fid, text = string.format("Чемпион %s сложил оружие; реликт вернулся в казну", c.name(fid)) })
+      emit(c, R, { type = "relic_champion_gone", a = fid, text = string.format("The champion of %s has laid down arms; the relic went back to the vault", c.name(fid)) })
     end
   end
   local held = {}
