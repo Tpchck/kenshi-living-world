@@ -281,6 +281,19 @@ check(reuse_key == old_key and new_key == old_key and found == new_pl and loaded
 TR.release(new_key)
 for i = #lists(hero.g).act, 1, -1 do if lists(hero.g).act[i] == new_pl then table.remove(lists(hero.g).act, i) end end
 check(not TR.persistent(new_key), "reused engine key: release frees its single registry slot")
+-- A released unloaded recruit remains registered until it loads, but no longer occupies the recruit pool.
+TP.nat_recruit_max = 1
+local pending = MKPL({ key = "pending_recruit", template = "pending_template" })
+pending.loaded = false
+lists(hero.g).unl[#lists(hero.g).unl + 1] = pending
+local pending_key = TR.claim(pending, hero.g, "recruit", "recruit")
+local pending_used, pending_cap = TR.pool_free("recruit")
+local pending_released = TR.release(pending_key)
+local released_used, released_cap = TR.pool_free("recruit")
+check(pending_key == "pending_recruit" and pending_released and pending_used == 1 and pending_cap == 1
+      and released_used == 0 and released_cap == 1 and TR.persistent(pending_key),
+      "T-004: pending unloaded release frees pool capacity without dropping registry ownership")
+TP.nat_recruit_max = nil
 check(not M.off and not NN.off, "modules still on")
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 '''.replace("TMPDIR", TMP), "test")

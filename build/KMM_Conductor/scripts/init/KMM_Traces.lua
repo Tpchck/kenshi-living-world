@@ -788,7 +788,7 @@ NAT.CAP = { own = { "persist_max", 4 }, ext = { "ext_persist_max", 12 }, keep = 
 NAT.MOD = { outlaws = true, nemesis = true, recruit = true }   -- col: колонны войны у стен (T-007), свой потолок: Siege/Herds/Nemesis/ally_dispatch не голодают
 function NAT.used(pool)   -- записей пула в реестре, лимит пула
   local used = 0
-  for _, x in ipairs(NAT.reg().L) do if (x.pool or "own") == pool then used = used + 1 end end
+  for _, x in ipairs(NAT.reg().L) do if (x.pool or "own") == pool and not x.rel then used = used + 1 end end
   return used, NAT.cfg(NAT.CAP[pool][1], NAT.CAP[pool][2])
 end
 -- T-003 review S6: the engine reuses platoon keys "<Faction>_<N>" (Yabuta Outlaws_0 was two squads, 16 and 17.11): the entry keeps the
@@ -2461,6 +2461,27 @@ function NAT.GEAR.at(x, z)   -- -> set sid вещей выше потолка, �
   if not NAT.GEAR.over or not (x and z) then return nil end
   return NAT.GEAR.civil_at(x, z) and NAT.GEAR.over or nil
 end
+function NAT.GEAR.cap_character(ch, x, z)
+  local over = NAT.GEAR.at(x, z)
+  if not over then return 0 end
+  local oki, inv = pcall(function() return ch:getInventory() end)
+  if not oki then return nil, tostring(inv) end
+  if not inv then return nil, "character inventory unavailable" end
+  local okl, items = pcall(function()
+    local found = {}
+    for _, it in ipairs(inv:getAllItems()) do
+      local gd = it:getGameData()
+      if gd and over[gd.stringID] then found[#found + 1] = it end
+    end
+    return found
+  end)
+  if not okl then return nil, tostring(items) end
+  for _, it in ipairs(items) do
+    local okr, why = pcall(function() return inv:removeItemAutoDestroy(it, tonumber(it.quantity) or 1) end)
+    if not okr then return nil, tostring(why) end
+  end
+  return #items
+end
 -- цель марша - город-хэндл: гражданский ли он. Имя города из движка (probe "town_gate", замок только вокруг первого вызова), затем запись town_info
 -- (ближайший одноимённый к подсказке). Имя не прочиталось или города нет в данных -> считаем гражданским (урезанный вариант безопаснее).
 function NAT.GEAR.dest(tt, hx, hz)
@@ -2995,7 +3016,13 @@ KMM_Traces = {
   _enqueue = function(job) enqueue(job) end,
   held = function(p) return NAT.held(p) end,   -- T-010 (16): reason a persistent squad must not be released now (a member caged, chained, kidnapped)
   persistent = function(k) return NAT.has(k) end,   -- T-003: ключ платуна ещё в реестре постоянных (жив или не потерян)
-  gear_variant = function(sid, x, z) if not init() then return sid end; local ok, v = pcall(NAT.GEAR.pick, sid, x, z); return (ok and v) or sid end,   -- T-013: KMM_RecruitRace and other direct platoon creators
+  gear_variant = function(sid, x, z) if not init() then return sid end; local ok, v = pcall(NAT.GEAR.pick, sid, x, z); return (ok and v) or sid end,   -- T-013: direct platoon creators
+  gear_cap_character = function(ch, x, z)
+    if not init() then return nil, "Traces not ready" end
+    local ok, n, why = pcall(NAT.GEAR.cap_character, ch, x, z)
+    if ok then return n, why end
+    return nil, tostring(n)
+  end,
   unkeep = function(k) local ok, r = pcall(NAT.unkeep, k); return ok and r end,   -- T-003 review S2: хозяин банды ушёл из мира
   -- T-004: the one registry of persistent squads for module owners (pools outlaws, nemesis, recruit; request{pool=} creates them at spawn)
   claim = function(pl, fid, kind, pool) if not init() then return nil, "Traces not ready" end; local ok, k, why = pcall(NAT.claim, pl, fid, kind, pool); if ok then return k, why end; return nil, tostring(k) end,   -- existing platoon -> key | nil, why

@@ -121,8 +121,8 @@ KMM_Gov = { run = function(name, fn, ...) return fn(...) end, snapshot = functio
   return { list = list, by_pkey = by, n = #list }
 end }
 -- реестр Traces (стаб): claim -> постоянный отряд по ключу, release/find/pool_free/free как у настоящего
-TREG, RELEASED, GONE, TCAP = {}, {}, {}, 6
-function tused() local n = 0; for _ in pairs(TREG) do n = n + 1 end; return n end
+TREG, RELEASED, GONE, TCAP, GEAR_CAPPED = {}, {}, {}, 6, nil
+function tused() local n = 0; for _, e in pairs(TREG) do if not e.rel then n = n + 1 end end; return n end
 KMM_Traces = {
   claim = function(pl, fid, kind, pool)
     if pool ~= "recruit" then return nil, "bad pool" end
@@ -131,12 +131,13 @@ KMM_Traces = {
     pl:setPersistentSquad(true); TREG[k] = { pl = pl, fid = fid }
     return k
   end,
-  release = function(k) local e = TREG[k]; if not e then return false end; RELEASED[#RELEASED + 1] = k
+  release = function(k) local e = TREG[k]; if not e then return false end; RELEASED[#RELEASED + 1] = k; e.rel = true
     if e.pl.loaded ~= false and not e.pl.unl then e.pl.persistent = false; TREG[k] = nil end; return true end,
   find = function(k) local e = TREG[k]; if e then return e.pl, not e.pl.unl, "ok" end; return nil, nil, GONE[k] or "gone" end,
   pool_free = function(pool) return tused(), TCAP end,
   persistent = function(k) return TREG[k] ~= nil end,
   free = function(pl) pl:setPersistentSquad(false); return true end,
+  gear_cap_character = function(ch, x, z) GEAR_CAPPED = { ch = ch, x = x, z = z }; return 1 end,
 }
 -- дирижёр
 S = { ext = {} }
@@ -191,6 +192,7 @@ tick()
 local log = readlog()
 check(has(log, "setFaction ok Kang") and R.pend == nil, "marker setFaction ok after confirmation")
 check(b.fac == DRIFT and b.ap.me == LAST_PL, "recruit moved to Drifters platoon")
+check(GEAR_CAPPED and GEAR_CAPPED.ch == b and GEAR_CAPPED.x == b.x and GEAR_CAPPED.z == b.z, "town gear cap applied to the recruit, not only the empty platoon")
 check(LAST_PL.persistent and TREG[LAST_PL.key] and TREG[LAST_PL.key].fid == DRIFT.id, "squad persistent after confirmation (claimed in the registry)")
 check(LAST_PL.pkg and LAST_PL.pkg.stringID == "2675-gamedata.base" and has(log, "package ok"), "wandering package set")
 check(evn("recruit_taken") == 1 and has(EVENTS[#EVENTS].text, "Drifters hired Kang") and has(EVENTS[#EVENTS].text, "Squin"), "recruit_taken event with text")
@@ -243,6 +245,24 @@ local n_rel = #RELEASED
 tick()
 check(R.race == nil and #RELEASED == n_rel + 1, "full again: another release, no race")
 TCAP = 6
+-- отпуск выгруженного отряда освобождает пул-счётчик, но гонка ждёт его фактической выгрузки
+local saved_taken, saved_reg, saved_wait_day = R.taken, TREG, R.pool_wait_day
+R.taken = {}; TREG = {}; TCAP = 1
+local waiting = MKPL(DRIFT, "WAIT")
+waiting.unl = true; waiting.persistent = true
+TREG.WAIT = { pl = waiting, fid = DRIFT.id, rel = true }
+R.taken[1] = { n = "waiting", f = DRIFT.id, pk = "WAIT", rel = true }
+local wait_day = math.floor(HOURS / 24)
+check(M.pool_ok(R, HOURS) and tused() == 0, "pending release no longer consumes the pool: the race may start")
+TREG.FULL = { pl = MKPL(DRIFT, "FULL"), fid = DRIFT.id }
+check(tused() == 1, "another recruit squad fills the pool")
+local wait_marker = "recruit pool full, waiting for released squads to unload"
+local function count_wait_logs()
+  local n = 0; for line in readlog():gmatch("[^\n]+") do if has(line, wait_marker) then n = n + 1 end end; return n
+end
+check(not M.pool_ok(R, HOURS) and count_wait_logs() == 1, "pending release logs once in the day")
+check(not M.pool_ok(R, (wait_day + 1) * 24) and count_wait_logs() == 2, "pending release reminder repeats once on a later day")
+R.taken, TREG, R.pool_wait_day, TCAP = saved_taken, saved_reg, saved_wait_day, 6
 -- сгинувший отряд записи -> отпущен через реестр
 local t2 = R.taken[2]; local p2 = TREG[t2.pk].pl
 p2.chars = {}; R.hi = 1; tick()
