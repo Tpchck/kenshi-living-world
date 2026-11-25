@@ -210,3 +210,13 @@ def is_guard(ctx, q, sh=None):
     g_rx, g_ex, n_ex = rx
     names = [ctx.M[r.target].name or "" for r in q.refs.get("AI packages", []) if r.target in ctx.M]
     return not n_ex.search(q.name or "") and any(g_rx.search(a) and not g_ex.search(a) for a in names)
+
+
+# --- vanilla record by first loader (T-012 step 2) ---------------------------------------------------------------------
+def is_vanilla(ctx, sid):
+    """True when a vanilla file (ctx.van: gamedata.base, Newwworld, Dialogue, rebirth) loads the record first. The sid suffix says
+    nothing: Greenlander is 17-gamedata.quack, Shek 5276-chareditor, Hive Prince 5346-stick_people, all first loaded by gamedata.base."""
+    van = getattr(ctx, "_van_names", None)
+    if van is None:
+        van = ctx._van_names = {n for n, _, _ in ctx.van}
+    return ctx.origin.get(sid) in van

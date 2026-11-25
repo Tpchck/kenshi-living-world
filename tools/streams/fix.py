@@ -11,7 +11,7 @@ from _shared import rival_tier
 
 
 def build(ctx, s, rules):
-    race_link(ctx, s, rules)
+    race_state = race_link(ctx, s, rules)
     faction_merge(ctx, s, rules)
     junk_unlink(ctx, s, rules)
     homeless_faction(ctx, s, rules)
@@ -84,18 +84,8 @@ def build(ctx, s, rules):
                     s.change(b.sid, values=v); s.report["atmos_biomes"] += 1
 
     # --- расы с человеческим мешем без файлов анимаций (audit_classes C, род краша у шамана орков) ---
-    RA = rules.get("race_anim_auto") or {}
-    if RA.get("enabled"):
-        donor = ctx.find(*RA["donor"])
-        dafs = donor.refs.get("animation files", [])
-        used = {r.target for c in ctx.all("CHARACTER") for r in c.refs.get("race", [])}
-        for rc in ctx.all("RACE"):
-            if rc.sid not in used or rc.sid == donor.sid or rc.refs.get("animation files"):
-                continue
-            if RA["mesh_rx"] not in str(rc.values.get("male mesh", "")).lower():
-                continue
-            s.add_refs(rc.sid, "animation files", [Ref(r.target, r.v0, r.v1, r.v2) for r in dafs])
-            s.report["race_anim_auto"] += 1
+    import races
+    races.anim_auto(ctx, s, rules.get("race_anim_auto") or {})   # T-012 step 3: human mesh -> donor list; other robot/humanoid meshes -> vanilla race of the same mesh or a named donor
 
     # --- старт владельца (rules/streams/fix.json survival_start) ---
     def get(spec):
@@ -354,7 +344,14 @@ def build(ctx, s, rules):
     pa_zone.apply(ctx, s, rules.get("pa_zone") or {})   # power armour out of civilization (playtest 21.11); refs only
     import bar_caps
     bar_caps.apply(ctx, s, syn)   # T-006 step 3: bars and town staff within their place cap; after every step that dresses them
+    RSr = rules.get("race_slots") or {}
+    mon_rep = {}
+    if race_state is not None and RSr.get("enabled"):
+        import races
+        mon_rep = races.monsters(ctx, s, RSr, race_state["forbidden"])   # T-012 step 4: monsters bare except their own gear (after every step that adds characters)
     race_unlink(ctx, s, rules)   # refs only (no new records); after every step that adds squads or characters
+    if race_state is not None and RSr.get("enabled"):
+        races.report(ctx, s, race_state, mon_rep)   # per-race slot report data/race_slots.json; fails when a mod race lacks an item of its base
     living.guard_bars(ctx, s)   # bar and Drifters squads of KMM: no RELIC, no power armour, no forbidden race
     pa_zone.guard(ctx, s, rules.get("pa_zone") or {})   # no power-armour squad in civilized towns and biomes
     asset_fix(ctx, s, rules)   # values only (no new records)
@@ -385,6 +382,17 @@ def forbidden_races(ctx, RU=None):
         if miss:
             raise RuntimeError("race_unlink: group %s names races that do not exist: %s" % (g, miss))
     return group_of
+
+
+def playable_left(M, mine, bad):
+    """Forbidden races (sids in `bad`) that are still playable once this stream's own changes are laid over the view M."""
+    out = []
+    for sid in sorted(bad):
+        it = mine.get(sid)
+        v = it.values.get("playable") if it is not None and "playable" in it.values else M[sid].values.get("playable")
+        if v:
+            out.append("%s %s" % (sid, M[sid].name))
+    return out
 
 
 def race_unlink(ctx, s, rules):
@@ -488,6 +496,9 @@ def race_unlink(ctx, s, rules):
                     continue
                 if (t in pure and it.sid not in pure) or t in empty or (t in bad and cat in race_cats.get(it.type_name, []) and it.sid not in pure):
                     left.append("%s %s %s -> %s" % (it.type_name, it.sid, cat, t))
+    play = playable_left(M, s.mb.items, bad)
+    if play:
+        raise RuntimeError("race_unlink: %d forbidden races are still playable: %s" % (len(play), "; ".join(play[:8])))
     import icon_fix
     init = os.path.join(icon_fix.WORKSHOP, RU["ck_workshop_id"], "scripts", "init")
     back = [f for f in (os.listdir(init) if os.path.isdir(init) else []) if f.lower().endswith(".lua")]
@@ -659,69 +670,16 @@ def ruins_fill(ctx, s, RU, lair_sids):
 
 
 def race_link(ctx, s, rules):
-    """RACE_LINK (2026-11-14): модовые подрасы в ванильных списках рядом со своей основой (см. rules fix.json race_link)."""
-    import re
+    """RACE_LINK (2026-11-14): mod races beside their vanilla base in the lists that hold the base (rules fix.json race_link);
+    vanilla = loaded first by a vanilla file (T-012 step 2, tools/streams/races.py). Returns the state for the later race steps."""
+    import races
     RL = rules.get("race_link") or {}
     if not RL.get("enabled"):
-        return
-    M = ctx.M
-    van = {n for n, _, _ in ctx.van}
-    creator = lambda sid: sid.split("-", 1)[1] if "-" in sid else sid  # noqa: E731
-    races = ctx.all("RACE")
-    is_van = {r.sid: creator(r.sid) in van for r in races}
-    van_by_name = {(r.name or "").strip().lower(): r for r in races if is_van[r.sid]}
-    # живые: раса у персонажа / отряда / фракции / старта
-    live = set()
-    for it in M.values():
-        if not ctx.in_game(it.sid):
-            continue
-        for c in {"CHARACTER": ("race",), "SQUAD_TEMPLATE": ("race override",), "UNIQUE_SQUAD_TEMPLATE": ("race override",),
-                  "NEW_GAME_STARTOFF": ("force race",), "FACTION": ("races",)}.get(it.type_name, ()):
-            live.update(x.target for x in it.refs.get(c, []))
-    norm = lambda v: str(v or "").strip().lower().replace("/", "\\")  # noqa: E731
-    keyf = {"m": lambda r: norm(r.values.get("male mesh")), "e": lambda r: norm(r.values.get("editor limits")),
-            "a": lambda r: tuple(sorted(x.target for x in r.refs.get("animation files", [])))}
-    idx = {k: {} for k in keyf}
-    for r in races:
-        if is_van[r.sid]:
-            for k, f in keyf.items():
-                v = f(r)
-                if v:
-                    idx[k].setdefault(v, []).append(r)
-    ex = re.compile(RL["exclude_rx"], re.I)
-    base = {}
-    for r in races:
-        if is_van[r.sid] or r.sid not in live or ex.search(r.name or ""):
-            continue
-        b = None
-        for rx, bn in RL.get("base_by_name", []):
-            if re.search(rx, r.name or "", re.I) and bn.lower() in van_by_name:
-                b = van_by_name[bn.lower()]
-                break
-        if b is None:
-            for k, f in keyf.items():
-                v = f(r)
-                if v and idx[k].get(v):
-                    tok = (r.name or "").split(" ")[0].lower()
-                    cands = idx[k][v]
-                    b = next((c for c in cands if (c.name or "").split(" ")[0].lower() == tok), cands[0])
-                    break
-        if b is not None:
-            base[r.sid] = b.sid
-    s.report["race_link_mod_races"] = len(base)
-    for it in list(M.values()):
-        cats = RL["cats"].get(it.type_name)
-        if not cats or not ctx.in_game(it.sid) or creator(it.sid) not in van:
-            continue
-        for c in cats:
-            xs = it.refs.get(c)
-            if not xs:
-                continue
-            have = {x.target: x for x in xs}
-            add = [Ref(rs, have[bs].v0, have[bs].v1, have[bs].v2) for rs, bs in sorted(base.items()) if bs in have and rs not in have]
-            if add:
-                s.add_refs(it.sid, c, add)
-                s.report["race_link_refs:" + it.type_name + "." + c] += len(add)
+        return None
+    st = races.begin(ctx, s, rules, set(forbidden_races(ctx, rules.get("race_unlink") or {})))
+    races.link_lists(ctx, s, RL, st["base"])
+    races.traits(ctx, s, rules.get("race_traits") or {}, st["base"], st["how"], st["forbidden"] | st["dupes"])
+    return st
 
 
 def faction_merge(ctx, s, rules):

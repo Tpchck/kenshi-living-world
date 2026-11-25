@@ -31,6 +31,7 @@ last_verified: 2026-11-23
 - `medkits` (medkits.py): kits into CHARACTER inventory of patrols (Basic x1 at 100 %, leader Standard x2-3, elite Advanced); STATS `medic` raised to
   `medic_min`
   (a shared STATS is cloned); Hives get the Beeswax kit.
+- `slots_ext` clones (eyes/neck) are offered to races on the human, Shek (bone_male) and hive (Cute_Hive_*, Hivers_PrincessRM) meshes (`human_mesh_rx`, T-012 step 4); queens, progenitors, soul bodies and children stay out (`human_deny_rx`); fix `race_link` then writes the mod races beside their base.
 - `slots_ext` and `dedup_pools` are laid out from rules/features.json; `_items.py` is the shared item classifier for economy and audits.
 - Writes wardrobe_tiers.json for the conductor (equipment by wealth).
 - One tier scale (T-006 step 1): data/catalog.json `arms` (T0..T5 | RELIC, tools/catalog.py from arms_audit.plan t1; belt, neck, backpack and

@@ -42,6 +42,24 @@ stream-pa_zone, stream-rw_world).
 - `xp_curve`: CONSTANTS for growth on stronger foes (XP ratio bonus). `rivals`: Q1 rival templates (seekers, rivals.json) and their data.
 - `owner_restore`: 31 fields returned to KMM_Fix after MEGA Item Integration rolled them back. `race_unlink`: forbidden races (soul bodies) removed from
   spawns.
+- Children (T-012 step 1): race_unlink group `children` = name rx (child, juvenile/juvenille, hatchling, kid, teen, names starting with Young) plus the
+  race `10-Young_Shek.mod`; the build fails when a spawn path still names such a race, or when one stays playable (`playable_left`, tools/streams/test_races.py).
+- Vanilla race by origin (T-012 step 2): `_shared.is_vanilla(ctx, sid)` = a vanilla file loads the record first, not the sid suffix (Greenlander
+  17-gamedata.quack, Shek 5276-chareditor, Hive Prince 5346-stick_people were counted as mod races). `race_link` lives in tools/streams/races.py: bases of
+  mod races (closest name among races of the same body), then the lists that hold a base get the mod race too; 38 -> 52 mod races linked.
+- Broken and copy races (T-012 step 3, races.py): `race_dupes` retargets every list that names a copy (Green Hive Prince = Hive Prince 5346) and hides
+  the copy; `race_unlink` group `props` takes debug/prop races (Rusty Raiders Dead Greenlander, Dead Skeleton, Human, skeleton debug) and the two
+  Enforcer animal-mesh races out of the spawn paths; `race_anim_auto` also gives a race on a robot/hive mesh the animation list of the vanilla race on the
+  same mesh (Steel Legion Screamer MkI) or of a named donor (Thrashers: Screamer MkI, same robot folder; Primordial Hive Praetorian: Hive Soldier Drone);
+  `race_traits`: mod races get `gigantic` like the vanilla body (vanilla humans, hives and robots are gigantic, the copies vanished at range), the three
+  slot flags of a base found by name or mesh, and the base's heads when they have one head and the same mesh and the name holds the base's name.
+- Every fitting slot (T-012 step 4, races.py, rules fix.json `race_slots`): a mod race with a base is written into every `races` / `races exclude` list of
+  the base on every ARMOUR and ITEM of the game (mod items and KMM clones too, `race_link.all_origin_types`) and takes the base's three RACE flags, so
+  mod = base per slot plus its own exclusions. data/race_slots.json lists allowed items per slot for each mod race against its base (before and after,
+  vanilla bodies too); the build fails when a base item is closed to a mod race linked by name or mesh. Monsters (Fishmen, Mist creatures, Lizard Bird,
+  Thrashers; `race_slots.monster_rx`) keep items made for them and items their own characters wear in the mods' data, lose the generic gear: RACE flags
+  close hat/shirt/boots when no own item exists in the slot, `races exclude` closes the open slots, their characters lose clothing that is not their own
+  (weapons stay).
 - Build fails on: a letter outside the font, an unmapped missing mesh of a MAP_FEATURES or RACE record, a Castaway skill outside 20-60, a pa_zone violation, a
   KMM campaign without a start.
 

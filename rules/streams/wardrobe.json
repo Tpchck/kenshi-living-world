@@ -1159,8 +1159,8 @@
    "armour:gloves": 10,
    "armour:neck": 11
   },
-  "human_mesh_rx": "human_male\\.mesh$",
-  "human_deny_rx": "ghoul|zombie|horror|executioner|punisher|fiend|sprinter|golem|dead|real human|queen|strange|progenitor|enforcer",
+  "human_mesh_rx": "human_male\\.mesh$|bone_male\\.mesh$|cute_hive_(prince|soldier|worker)\\.mesh$|hivers_princessrm\\.mesh$",
+  "human_deny_rx": "ghoul|zombie|horror|executioner|punisher|fiend|sprinter|golem|\\bdead\\b|real human|queen|strange|progenitor|enforcer|young|child|juvenil|soul",
   "vendor_cap": 8,
   "tier_max": "T2",
   "weight_rx": {
