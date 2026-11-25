@@ -332,9 +332,9 @@ function M.born(C, O, D, day, rg, gang, heir_of)
   O.L["o" .. o.i] = o
   local txt
   if heir_of then
-    txt = string.format("%s, lieutenant of the late %s, now leads %s in %s. A bounty of %d cats is posted.", o.n, heir_of, M.gthe(D, gang), rg, o.b)
+    txt = string.format("%s, lieutenant of the late %s, now leads %s in %s. The law puts %d cats on his head.", o.n, heir_of, M.gthe(D, gang), rg, o.b)
   else
-    txt = string.format("A new name on the wanted posters of %s: %s of %s, %d cats.", rg, o.n, M.gthe(D, gang), o.b)
+    txt = string.format("Word in %s of a new outlaw: %s of %s, %d cats on his head.", rg, o.n, M.gthe(D, gang), o.b)
   end
   M.emit(C, D, o, "outlaw_new", txt)
   M.stats.born = M.stats.born + 1
