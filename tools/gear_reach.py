@@ -38,7 +38,7 @@ SQUAD_FROM = {"TOWN": ("residents", "bar squads", "default resident", "roaming s
               "SINGLE_DIPLOMATIC_ASSAULT": ("main squad",)}
 SQUAD_NEXT = ("housemates", "slaves", "prisoners", "choosefrom list")
 MEMBERS = ("leader", "squad", "squad2", "choosefrom list")
-GEAR = ("ARMOUR", "WEAPON")
+GEAR = ("ARMOUR", "WEAPON", "CROSSBOW", "CONTAINER")   # T-009 step 4: crossbows and backpacks are seen too (belts and necks are ARMOUR slots)
 
 
 def _live(refs):
@@ -156,6 +156,8 @@ def reach(ctx):
             wsum[r.v1] += r.v2 or 100        # vanilla (1, 0, 0) row: always carried
         add("worn", wp, lambda r: (r.v2 or 100) / max(100.0, wsum[r.v1]) >= mc["worn"])        # quantity, slot, absolute chance
         add("worn", it.refs.get("weapon", []))                                        # ANIMAL_CHARACTER
+        add("worn", it.refs.get("crossbows", []), lambda r: r.v0 > 0 and r.v1 / 100.0 >= mc["worn"])   # crossbows: v1 is the chance (fcs.def)
+        add("worn", it.refs.get("backpack", []), lambda r: r.v0 > 0 and r.v1 / 100.0 >= mc["worn"])   # backpack: v1 is the chance
     for kind, lists in (("loot", loot_lists), ("shop", shop_lists)):
         for v in lists:
             for cat in ("clothing", "weapons"):

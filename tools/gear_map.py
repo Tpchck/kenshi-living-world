@@ -337,6 +337,13 @@ def calibration(ctx):
     return res
 
 
+_ARMS = {"T0": 0, "T1": 1, "T2": 2, "T3": 3, "T4": 4, "T5": 5, "RELIC": 6}
+
+
+def _arms_rank(tier):
+    return _ARMS.get(tier)
+
+
 def profile_rules():
     return json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8")).get("profiles") or {}
 
@@ -354,8 +361,10 @@ def profile_check(gm, prof_rules=None):
     t2b = {t: b for b, ts in bands.items() for t in ts}
     by_f = collections.defaultdict(collections.Counter)
     by_fr = collections.defaultdict(collections.Counter)
+    by_fr_t = collections.defaultdict(collections.Counter)   # (faction, role) -> refs per arms tier
     for c in gm["cells"]:
         fac, role = c["faction"], c["role"]
+        by_fr_t[(fac, role)].update(c.get("refs") or {})
         for t, n in (c.get("refs") or {}).items():
             b = t2b.get(t)
             if b:
@@ -365,6 +374,7 @@ def profile_check(gm, prof_rules=None):
     for cid, prof in sorted((P.get("cultures") or {}).items()):
         target = prof.get("shares") or {}
         plain = prof.get("plain_share") or {}
+        cor = float(prof.get("corridor", P.get("corridor", 0.05)))   # a culture may carry a wider corridor with its _why
         for fac in prof.get("factions") or []:
             cnt = by_f.get(fac)
             tot = sum(cnt.values()) if cnt else 0
@@ -389,8 +399,18 @@ def profile_check(gm, prof_rules=None):
                 if rgap < -(cor + 1e-9):
                     f_errs.append("PROFILE GAP: %s (%s) %s plain=%.3f target>=%.3f gap=%+.3f (corridor +-%.2f, refs=%d)"
                                   % (fac, cid, rname, rlow, pt, rgap, cor, rtot))
+            role_over = {}
+            for rname, rcfg in sorted((prof.get("roles") or {}).items()):
+                mx = _arms_rank(rcfg.get("max_arms"))
+                rc2 = by_fr_t.get((fac, rname))
+                if mx is None or not rc2:
+                    continue
+                rtot2 = sum(v for k, v in rc2.items() if k != "none")
+                over2 = sum(v for k, v in rc2.items() if k != "none" and (9 if _arms_rank(k) is None else _arms_rank(k)) > mx)
+                if rtot2 >= min_role:
+                    role_over[rname] = {"refs": rtot2, "over_share": round(over2 / rtot2, 4), "max_arms": rcfg["max_arms"]}
             rep[fac] = {"culture": cid, "refs": tot, "actual": actual, "target": target, "gaps": gaps,
-                        "plain": role_gaps, "ok": not f_errs}
+                        "plain": role_gaps, "role_over": role_over, "ok": not f_errs}
             errs += f_errs
     return rep, errs
 

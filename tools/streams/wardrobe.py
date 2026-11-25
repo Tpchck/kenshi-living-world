@@ -19,7 +19,7 @@ import re
 import zlib
 from math import ceil as math_ceil
 
-from kmod import F32, Ref
+from kmod import DELETED_REF, F32, Ref
 
 TIERS = ["T0", "T1", "T2", "T3"]
 
@@ -1462,6 +1462,7 @@ def build(ctx, s, rules):
             if not f_mult:
                 continue
             target_sh = PR.get("shares") or {}
+            margin = float(PR.get("corridor", corridor)) * 0.45
             ceil_r = _sh_prof.arms_rank(PR.get("ceiling"))
             if ceil_r is None:
                 ceil_r = 6
@@ -1535,8 +1536,9 @@ def build(ctx, s, rules):
                             tot_[b_] += n_ * m_
                 return tot_
 
-            def _lower_one(csid, bad_bands):
-                """Lower weight of one eligible T0..T4 clothing ref in bad_bands to v1=1 (below 5% when sum>=100)."""
+            def _lower_one(csid, bad_bands, cap_rank=None):
+                """Lower weight of one eligible T0..T4 clothing ref in bad_bands to v1=1 (below 5% when sum>=100). With cap_rank
+                (T-009 step 4: a role ceiling) it lowers any unlocked ref above that arms rank, T5 and RELIC included."""
                 eff_ = eff_cache[csid]
                 for sl_ in sorted(eff_, key=lambda k: -len(eff_[k])):
                     items_ = eff_[sl_]
@@ -1548,11 +1550,15 @@ def build(ctx, s, rules):
                         continue
                     for t_ in sorted(worn_in):
                         at_ = ARMS_OF.get(t_)
-                        if at_ in ("T5", "RELIC") or t_ in LOCK_GEAR:
+                        if t_ in LOCK_GEAR or (cap_rank is None and at_ in ("T5", "RELIC")):
                             continue
                         b_ = BAND_OF.get(at_)
                         v0, v1, v2, is_orig = items_[t_]
-                        if b_ not in bad_bands or v1 == 100 or v1 <= 1:
+                        if cap_rank is not None:
+                            rk_ = _sh_prof.arms_rank(at_) if at_ else None
+                            if rk_ is None or rk_ <= cap_rank or v1 == 100 or v1 <= 1:
+                                continue
+                        elif b_ not in bad_bands or v1 == 100 or v1 <= 1:
                             continue
                         # ensure remaining items in this slot still sum >= 100 (or raise the best kept item to 100)
                         rest_sum = sum(v[1] for k_, v in items_.items() if k_ != t_)
@@ -1594,6 +1600,68 @@ def build(ctx, s, rules):
                 return False
 
             shaped_any = False
+            # --- T-009 step 4: civilians keep to their profile role ceiling; a slot no faction item may dominate ---
+            CL = rules.get("clashes") or {}
+            roles_cfg = PR.get("roles") or {}
+            if CL.get("role_ceiling"):
+                for csid in sorted(c_ for c_ in f_mult if c_ in elig):
+                    rls = char_roles.get(csid) or {}
+                    caps_ = [_sh_prof.arms_rank(roles_cfg[r_].get("max_arms")) for r_ in rls if r_ in roles_cfg and r_ in CL["role_ceiling"]]
+                    if not rls or len(caps_) != len(rls) or None in caps_:
+                        continue   # a character that also serves as guard, soldier or leader keeps its gear
+                    for _ in range(8):
+                        if not _lower_one(csid, (), max(caps_)):
+                            break
+                        shaped_any = True
+                        s.report["clash_role_lowered"] += 1
+            if CL.get("monotony_max") and sum(f_mult.values()) >= int(CL.get("monotony_min_npcs", 20)):
+                own_ids = {x["sid"] for x in P_f["own"]} | {x["sid"] for org_ in (PR.get("makes") or []) for x in CAT_BY_ORIG.get(org_, ())}
+                for _ in range(int(CL.get("monotony_rounds", 6))):
+                    exp_ = collections.defaultdict(collections.Counter)   # slot -> expected worn count per item
+                    for csid, m_ in f_mult.items():
+                        for sl_, items_ in (eff_cache.get(csid) or _eff_clothing(csid)).items():
+                            ssum_ = float(sum(v[1] for v in items_.values())) or 1.0
+                            for t_, v in items_.items():
+                                exp_[sl_][t_] += m_ * v[1] / ssum_
+                    worst = None
+                    for sl_, cnt_ in exp_.items():
+                        tot_ = sum(cnt_.values())
+                        if tot_ < int(CL.get("monotony_min_slot", 10)):
+                            continue
+                        t_, n_ = cnt_.most_common(1)[0]
+                        if n_ / tot_ > float(CL["monotony_max"]) and (worst is None or n_ / tot_ > worst[0]):
+                            worst = (n_ / tot_, sl_, t_)
+                    if worst is None:
+                        break
+                    _, sl_, top_ = worst
+                    band_top = BAND_OF.get(ARMS_OF.get(top_)) or "mid"
+                    added_ = 0
+                    wearers = sorted((c_ for c_ in f_mult if c_ in elig and top_ in (eff_cache.get(c_) or {}).get(sl_, {})), key=lambda c_: -f_mult[c_])
+                    for csid in wearers[:60]:
+                        eff_ = eff_cache[csid]
+                        if len(eff_[sl_]) >= 12 or any(ARMS_OF.get(k_) in ("T5", "RELIC") or k_ in LOCK_GEAR for k_ in eff_[sl_]):
+                            continue
+                        rcs, exp2_ = elig[csid]
+                        bands_ = [band_top] + [b_ for b_ in ("mid", "low", "high") if b_ != band_top]
+                        cands_ = []
+                        for b_ in bands_:
+                            cands_ = [x for x in band_pool[b_].get(sl_, ()) if x["sid"] in own_ids and x["sid"] not in eff_[sl_] and race_ok(x["sid"], rcs, exp2_)]
+                            if cands_:
+                                break
+                        if not cands_:
+                            continue
+                        x = p_rng.choice(cands_)
+                        ssum_ = max(100, sum(v[1] for v in eff_[sl_].values()))
+                        w_ = max(25, int(math_ceil(ssum_ * float(CL.get("monotony_weight", 0.6)))))
+                        eff_[sl_][x["sid"]] = [1, w_, 0, False]
+                        _add_cl_variant(csid, fn_, x["sid"], w_)
+                        cb_cache[csid] = _char_bands(csid, eff_)
+                        added_ += 1
+                        shaped_any = True
+                        s.report["clash_monotony_added"] += 1
+                    if not added_:
+                        s.report["clash_monotony_unresolved:" + fn_] += 1
+                        break
             # Pass A: plain_share (T0-T1) for resident and traveller roles
             for rname, pt in sorted((PR.get("plain_share") or {}).items()):
                 rmap = fac_role_mult[fn_].get(rname)
@@ -1604,7 +1672,7 @@ def build(ctx, s, rules):
                 if rtot < 20 or rcnt["low"] / rtot >= pt:
                     continue
                 r_elig = sorted((c for c in rmap if c in elig), key=lambda c: -rmap[c])
-                for _ in range(12):
+                for _ in range(40):
                     rcnt = _tot_bands(rmap)
                     rtot = sum(rcnt.values())
                     if not rtot or rcnt["low"] / rtot >= pt + 0.03:
@@ -1630,7 +1698,7 @@ def build(ctx, s, rules):
             if ftot >= int(PROF_CFG.get("min_refs", 60)) and target_sh:
                 f_elig = sorted((c for c in f_mult if c in elig), key=lambda c: -f_mult[c])
                 plain_r = PR.get("plain_share") or {}
-                for _ in range(12):
+                for _ in range(40):
                     fcnt = _tot_bands(f_mult)
                     ftot = sum(fcnt.values())
                     if not ftot:
@@ -1670,6 +1738,26 @@ def build(ctx, s, rules):
             if shaped_any:
                 s.report["profile_factions_shaped"] += 1
 
+    # --- T-009 step 4: an item the catalog excludes (missing mesh or skeleton) is worn by nobody: its refs go from every character ---
+    CLX = rules.get("clashes") or {}
+    if PROF_ON and CLX.get("drop_excluded"):
+        try:
+            EXCL_ = {x["sid"] if isinstance(x, dict) else x for x in json.load(open(KMM_ROOT + r"\data\catalog_excluded.json", encoding="utf-8")).get("items", [])}
+        except (OSError, ValueError):
+            EXCL_ = set()
+        rbs_ = {rec["sid"]: rec for rec in pending}
+        for ch_ in sorted(ctx.all("CHARACTER"), key=lambda c_: c_.sid):
+            for cat_ in ("clothing", "weapons", "crossbows", "backpack"):
+                gone_ = [r.target for r in ch_.refs.get(cat_, []) if r.target in EXCL_ and (r.v0, r.v1, r.v2) != DELETED_REF]
+                if not gone_:
+                    continue
+                rec_ = rbs_.get(ch_.sid)
+                if rec_ is None:
+                    rec_ = rbs_[ch_.sid] = {"sid": ch_.sid, "fac": char_fac.get(ch_.sid), "vals": {}, "refs": {}, "dels": {}, "unfit": set()}
+                    pending.append(rec_)
+                have_ = set(rec_["dels"].get(cat_, []))
+                rec_["dels"].setdefault(cat_, []).extend(g_ for g_ in gone_ if g_ not in have_)
+                s.report["clash_excluded_refs_dropped"] += len(gone_)
     for rec in pending:
         refs = {k: v for k, v in rec["refs"].items() if v}
         if rec.get("rew"):

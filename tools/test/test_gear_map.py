@@ -178,5 +178,14 @@ for cid, cprof in (PR_REAL.get("cultures") or {}).items():
     ssum = sum((cprof.get("shares") or {}).values())
     if abs(ssum - 1.0) > 0.011:
         bad.append("profile %s shares sum=%.3f != 1.0" % (cid, ssum))
+# T-009 step 4: role ceiling is reported per faction and role
+PR_R = {"enabled": True, "corridor": 0.05, "min_refs": 50, "min_role_refs": 50,
+        "cultures": {"c": {"factions": ["Test Faction"], "shares": {"low": 0.3, "mid": 0.45, "high": 0.25, "relic": 0.0},
+                           "roles": {"resident": {"max_arms": "T3"}}}}}
+gm_r = {"cells": [{"faction": "Test Faction", "role": "resident", "place": "town",
+                   "refs": {"T0": 15, "T1": 15, "T2": 20, "T3": 20, "T4": 30, "T5": 0, "RELIC": 0}}]}
+rep_r, _ = gear_map.profile_check(gm_r, PR_R)
+if abs(rep_r["Test Faction"]["role_over"]["resident"]["over_share"] - 0.30) > 0.001:
+    bad.append("role_over share: %s" % rep_r)
 print("OK" if not bad else "FAIL " + " | ".join(bad))
 sys.exit(1 if bad else 0)

@@ -1,6 +1,6 @@
 ---
 id: T-009
-status: steps 0-2 merged; step 3 done (commit "T-009 step 3"); steps 4, 5 open
+status: steps 0-3 done (commits "T-009 step 3", "T-009 step 4"); step 5 open
 block: playtest 24.11 "a catalog of all items, a conscious wardrobe down to the smallest detail, loot groups per faction, frequent items from saves against the lore"
 decision: docs/decisions/0004 (rule 6), 0005, 0001
 install: after architect review of each step commit

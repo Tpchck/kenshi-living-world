@@ -1797,6 +1797,16 @@
   "traveller_ai_rx": "wandering|travel|caravan|refugee|disband|deliver|smuggl",
   "elite_mod": "KMM_Elite.mod"
  },
+ "clashes": {
+  "_doc": "T-009 step 4: fixes for what tools/gear_freq.py reports on saves. drop_excluded: refs to items of data/catalog_excluded.json (missing mesh or skeleton, e.g. the Machinists exoskeletons of 2333.mod) leave every character. role_ceiling: a character that serves only in the listed roles is held to the max_arms of its profile role (weights of refs above it go to 1 where the slot has another option). monotony_max: a faction with at least monotony_min_npcs members gets own-culture variants in a slot until the expected share of its top item is at or below it (variant weight = monotony_weight of the slot sum; at most monotony_rounds rounds).",
+  "drop_excluded": true,
+  "role_ceiling": ["resident", "traveller"],
+  "monotony_max": 0.55,
+  "monotony_min_npcs": 20,
+  "monotony_min_slot": 10,
+  "monotony_weight": 0.4,
+  "monotony_rounds": 6
+ },
  "profiles": {
   "_doc": "T-006 step 5 (ADR 0004): lore gear profiles per culture, built from catalog worn_by/origins/styles and gear_map data. Each culture lists what it makes (catalog origins), wears (styles), loots (origins), its arms-tier ceiling, per-role/place ceilings, plain clothing (T0-T1) share for residents and travellers, and target tier-band shares (low=T0-T1, mid=T2-T3, high=T4-T5, relic=RELIC). Wardrobe adds variants and lowers weights to hold each faction inside +-corridor; gear_map.check fails the build on any gap above corridor.",
   "enabled": true,
@@ -1874,7 +1884,7 @@
     "plain_share": {"resident": 0.28, "traveller": 0.25},
     "roles": {"resident": {"max_arms": "T4"}, "traveller": {"max_arms": "T4"}, "guard": {"max_arms": "T5"}, "soldier": {"max_arms": "T5"}, "leader": {"max_arms": "T5"}},
     "places": {"town": {"max_arms": "T5"}, "road": {"max_arms": "T5"}, "wastes": {"max_arms": "T5"}, "remote": {"max_arms": "RELIC"}, "campaign": {"max_arms": "T5"}},
-    "shares": {"low": 0.25, "mid": 0.39, "high": 0.34, "relic": 0.02}
+    "shares": {"low": 0.25, "mid": 0.40, "high": 0.33, "relic": 0.02}
    },
    "tech_hunters": {
     "_why": "Tech Hunters and Machinists outfit expedition crews in mid-tier protective dusters, masks and cybernetics, reserving relics for deep ruins.",
@@ -2006,7 +2016,8 @@
     "plain_share": {"resident": 0.38},
     "roles": {"resident": {"max_arms": "T3"}, "soldier": {"max_arms": "T4"}, "leader": {"max_arms": "T4"}, "remote": {"max_arms": "T4"}},
     "places": {"town": {"max_arms": "T4"}, "road": {"max_arms": "T4"}, "wastes": {"max_arms": "T4"}, "remote": {"max_arms": "T4"}},
-    "shares": {"low": 0.38, "mid": 0.31, "high": 0.29, "relic": 0.02}
+    "corridor": 0.10, "_corridor_why": "The savage lock leaves few high items and the tribes differ widely (Canhead Exiles mostly low, Meat Lord Horde mostly mid).",
+    "shares": {"low": 0.38, "mid": 0.39, "high": 0.21, "relic": 0.02}
    },
    "manhunters": {
     "_why": "Manhunters are desert slave catchers who ride light in sun leather and masks and keep the heavy plate for a few captains.",
@@ -2042,7 +2053,7 @@
     "plain_share": {},
     "roles": {"resident": {"max_arms": "RELIC"}, "guard": {"max_arms": "RELIC"}, "soldier": {"max_arms": "RELIC"}, "leader": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
     "places": {"town": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}, "wastes": {"max_arms": "RELIC"}},
-    "shares": {"low": 0.09, "mid": 0.22, "high": 0.08, "relic": 0.61}
+    "shares": {"low": 0.06, "mid": 0.22, "high": 0.11, "relic": 0.61}
    },
    "wh_imperial_remnants": {
     "_why": "Imperial Expedition Remnants are stranded Guardsmen in weathered flak and carapace armour with a small reserve of expedition relics.",

@@ -41,6 +41,11 @@ last_verified: 2026-11-23
 - Loot groups (T-009 step 3, tools/loot_groups.py, rules/streams/loot.json): one group per profile culture (what it makes, loots, trades; the lore groups of
   its pockets). The trophy pool reads a faction's own relation list (not mirrored) and keeps only origins the group makes or loots; crossbows, firearms and
   backpacks come from origins the group trades; pocket items (CHARACTER inventory) from the group's lore groups. A filter never empties a slot (whole pool kept).
+- Clash fixes (T-009 step 4, rules/streams/wardrobe.json `clashes`): refs to items of data/catalog_excluded.json leave every character (clothing, weapons,
+  crossbows, backpack); a character that serves only as resident or traveller is held to the `roles` max_arms of its profile (weights above it go to 1 where
+  the slot has another option); a faction of 20 or more members gets own-culture variants in a slot until the expected share of its top item is at or below
+  `monotony_max` (clothing only: weapons stay as they are). Rounds that find no own-culture variant are counted in `clash_monotony_unresolved:<faction>`.
+  tools/gear_reach.py also counts crossbows and backpacks (belts and necks were ARMOUR slots already).
 - `slots_ext` and `dedup_pools` are laid out from rules/features.json; `_items.py` is the shared item classifier for economy and audits.
 - Writes wardrobe_tiers.json for the conductor (equipment by wealth).
 - One tier scale (T-006 step 1): data/catalog.json `arms` (T0..T5 | RELIC, tools/catalog.py from arms_audit.plan t1; belt, neck, backpack and
