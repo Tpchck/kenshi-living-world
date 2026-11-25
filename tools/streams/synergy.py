@@ -8,7 +8,8 @@ what vanilla already uses.
               listed in FACTION "campaigns" so the territorial trigger works.
   ladder      revenge.loss trigger -> bigger follow-up campaign (120-180 h, 100%, as "Shek Assault Return"), victory trigger ->
               the faction's tribute/visit campaign when it has one.
-  importance  unique leaders with "faction importance" 0 or unset get the rule value (never lowered, 100 untouched).
+  importance  unique leaders with "faction importance" 0 or unset get the rule value (never lowered, 100 untouched; a leader whose zero a
+              mod sets on purpose, rules importance.respect_zero_of, keeps it).
   reactions   DIALOGUE monologues gated by the new world state and "my faction" (the pattern of the vanilla "you killed X" lines
               and of the KMM_World monologues: package "dialogs" ref, v0 = event): hostile for the victim faction, grateful for
               its enemies.
@@ -342,8 +343,17 @@ def apply(ctx, s, write=None):
     im = R["importance"]
     if im.get("enabled"):
         val = float(im["value"])
+        # T-010 (14): one policy. A mod that zeroes "faction importance" on purpose (battles must not lower relations) keeps its zero;
+        # the raise is only for leaders nobody decided about.
+        zeroed = set()
+        for n, m, _ in ctx.layers:
+            if n in (im.get("respect_zero_of") or []):
+                zeroed.update(it.sid for it in m.items if "faction importance" in it.values)
         for sid in sorted(bosses, key=_numkey):
             c = M[sid]
+            if sid in zeroed:
+                s.report["syn_importance_policy_kept"] += 1
+                continue
             cur = c.values.get("faction importance")
             if cur is None:
                 s.report["syn_importance_unset"] += 1
@@ -889,7 +899,7 @@ def _reactions(ctx, s, R, ra, fac_of, wes_of, fac_squads, rank, reg, acts, camp_
                 d = s.new("DIALOGUE", f"KMM react {kind}: {rname}" + ("" if ev == events[0] else " (neutral)"), sid=reg.sid(key), values={
                     "for enemies": ev == EV_SEE_ENEMY_PLAYER, "locked": False, "monologue": True, "one at a time": True,
                     "chance permanent": F32(100.0), "chance temporary": F32(float(ra["chance"])),
-                    "repetition limit": int(ra["repetition_limit"]), "score bonus": 20, "target is type": 0, "tag": "KMM_Synergy"})
+                    "repetition limit": int(ra["repetition_limit"]), "score bonus": int(ra.get("score_bonus", 20)), "target is type": 0, "tag": "KMM_Synergy"})
                 cond(d, DC_IS_PLAYER, T_TARGET, 1)
                 cond(d, DC_TARGET_IN_TALKING_RANGE, T_TARGET, 1)
                 d.refs["world state"] = [Ref(wes_of[sid], 1, 0, 0)]

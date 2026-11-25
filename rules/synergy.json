@@ -42,7 +42,11 @@
  },
  "importance": {
   "enabled": true,
-  "value": 5.0
+  "value": 5.0,
+  "respect_zero_of": [
+   "Not lowering relation by battle.mod"
+  ],
+  "_doc": "T-010 (14): the mod zeroes faction importance of 28 characters so battles do not lower relations; the raise skips them (one policy)."
  },
  "reactions": {
   "enabled": true,
@@ -51,6 +55,8 @@
   "max_dialogs_per_package": 12,
   "chance": 20,
   "repetition_limit": 4,
+  "score_bonus": 30,
+  "_score_doc": "T-010 (6): reactions are gated (world state, my faction); the bonus puts them above ungated filler lines other mods attach to the same event, like the recognition lines (30)",
   "hostile": [
    "Killer of {name}. You will not leave here easily.",
    "You are the one who killed {name}. We remember.",
