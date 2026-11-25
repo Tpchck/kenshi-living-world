@@ -75,6 +75,9 @@ class W(C):
     def in_game(self, sid):
         return True
 
+    def all(self, tname):
+        return [i for i in self.M.values() if i.type_name == tname]
+
 
 class Ch:
     def __init__(self, sid, race):
@@ -105,7 +108,8 @@ def test_vanilla_by_first_loader_not_suffix():
 def test_bases_for_odd_suffix_races():
     w = _world()
     RL = {"exclude_rx": "zzz", "base_by_name": []}
-    base = races.link_bases(w, RL)
+    base, how = races.link_bases(w, RL)
+    assert how["8-Mod.mod"] == "m"
     assert base["8-Mod.mod"] == "17-gamedata.quack"          # human mesh -> Greenlander (suffix .quack)
     assert base["9-Dark.mod"] == "5346-stick_people.mod"     # not the South Hive variant: fewest extra words
     assert "17-gamedata.quack" not in base and "5346-stick_people.mod" not in base
@@ -115,6 +119,91 @@ def test_pick_base_prefers_close_name():
     cs = [R("2-x", "Hive Prince South Hive", playable=False), R("1-x", "Hive Prince", playable=True)]
     assert races.pick_base("Dark Hive Prince", cs).sid == "1-x"
     assert races.pick_base("Greenlander Soul", [R("1-a", "Shek"), R("2-a", "Greenlander")]).sid == "2-a"
+
+
+class S:
+    """Stream stub: records what races.py asks for."""
+
+    def __init__(self):
+        import collections
+        self.report, self.overrides, self.added, self.dels, self.vals = collections.Counter(), set(), [], [], {}
+        self.mb = type("MB", (), {"items": {}})()
+
+    def add_refs(self, sid, cat, refs):
+        self.added.append((sid, cat, [r.target for r in refs]))
+
+    def change(self, sid, values=None, del_refs=None, **k):
+        if values:
+            self.vals.setdefault(sid, {}).update(values)
+        for cat, ts in (del_refs or {}).items():
+            self.dels.append((sid, cat, list(ts)))
+
+
+def _hive_world():
+    hp = R("5346-stick_people.mod", "Hive Prince", playable=True, gigantic=True)
+    hp.values.update({"male mesh": "a/hp.mesh", "no hats": False, "no shirts": False, "no shoes": True})
+    hp.refs = {"heads male": [Ref("h%d" % i) for i in range(5)], "heads female": [Ref("h%d" % i) for i in range(5)], "animation files": [Ref("anim1")]}
+    cy = R("7-Cyborg.mod", "Cyborg - Hive Prince", playable=True, gigantic=False)
+    cy.values.update({"male mesh": "A/HP.mesh", "no hats": True, "no shirts": False, "no shoes": True})
+    cy.refs = {"heads male": [Ref("h0")], "heads female": [Ref("h0")]}
+    g = R("17-gamedata.quack", "Greenlander", gigantic=True)
+    g.values["male mesh"] = "a/human.mesh"
+    g.refs = {}
+    ast = R("9-Ast.mod", "Astartes (Elite)", gigantic=False)
+    ast.values["male mesh"] = "a/Human.mesh"
+    ast.refs = {}
+    ghp = R("8-Strangers.mod", "Green Hive Prince", playable=True)
+    ghp.values["male mesh"] = "a/hp.mesh"
+    ghp.refs = {}
+    chars = [Ch("c1", "7-Cyborg.mod"), Ch("c2", "9-Ast.mod"), Ch("c3", "8-Strangers.mod")]
+    w = W([hp, cy, g, ast, ghp], {"5346-stick_people.mod": "gamedata.base", "17-gamedata.quack": "gamedata.base", "7-Cyborg.mod": "C.mod",
+                                  "9-Ast.mod": "A.mod", "8-Strangers.mod": "S.mod", "c1": "C.mod", "c2": "A.mod", "c3": "S.mod"}, chars)
+    return w
+
+
+def test_traits_gigantic_flags_heads():
+    w, s = _hive_world(), S()
+    base = {"7-Cyborg.mod": "5346-stick_people.mod"}
+    races.traits(w, s, {"enabled": True, "flags_from_base": True, "head_max": 1}, base, {"7-Cyborg.mod": "m"}, set())
+    assert s.vals["7-Cyborg.mod"] == {"gigantic": True, "no hats": False}      # like the base; shoes already equal
+    assert s.vals["9-Ast.mod"] == {"gigantic": True}                           # no base, but the vanilla Greenlander mesh is gigantic
+    heads = [a for a in s.added if a[0] == "7-Cyborg.mod"]
+    assert [h[2] for h in heads] == [["h1", "h2", "h3", "h4"]] * 2              # four more heads, male and female
+    assert "5346-stick_people.mod" not in s.vals                               # vanilla untouched
+    s2 = S()   # a loose match (same animation set only) keeps its own flags and heads; gigantic still follows the base
+    races.traits(w, s2, {"enabled": True, "flags_from_base": True, "head_max": 1}, base, {"7-Cyborg.mod": "a"}, set())
+    assert s2.vals["7-Cyborg.mod"] == {"gigantic": True} and not [a for a in s2.added if a[0] == "7-Cyborg.mod"]
+
+
+def test_dedupe_retargets_character_and_hides_copy():
+    w, s = _hive_world(), S()
+    w.M["c3"].refs = {"race": [Ref("8-Strangers.mod", 3, 0, 0)]}
+    RD = {"race_cats": {"CHARACTER": ["race"]}, "items": [{"from": ["RACE", "Green Hive Prince", "8-Strangers.mod"], "to": ["RACE", "Hive Prince", "5346-stick_people.mod"]}]}
+    w.find = lambda t, n, sid=None: w.M[sid]
+    races.dedupe(w, s, RD)
+    assert ("c3", "race", ["5346-stick_people.mod"]) in s.added
+    assert ("c3", "race", ["8-Strangers.mod"]) in s.dels
+    assert s.vals["8-Strangers.mod"] == {"playable": False}
+    assert ("c3", "r:race>8-Strangers.mod") in s.overrides
+
+
+def test_anim_auto_donor_by_mesh_and_name():
+    donor = R("17-gamedata.quack", "Greenlander"); donor.values["male mesh"] = "a/human.mesh"; donor.refs = {"animation files": [Ref("A1"), Ref("A2")]}
+    scr = R("57774-Newwworld.mod", "Screamer MkI"); scr.values["male mesh"] = "a/robot/v1.mesh"; scr.refs = {"animation files": [Ref("R1")]}
+    sl = R("5-Steel.mod", "Steel Legion Screamer MkI"); sl.values["male mesh"] = "A/Robot/V1.mesh"; sl.refs = {}
+    th = R("6-Th.mod", "Thrasher"); th.values["male mesh"] = "a/robot/shooter.mesh"; th.refs = {}
+    an = R("7-An.mod", "Wolf"); an.values["male mesh"] = "a/animal/meshes/wolf.mesh"; an.refs = {}
+    old = R("8-Old.mod", "Old Lady"); old.values["male mesh"] = "a/human.mesh"; old.refs = {}
+    chars = [Ch("c%d" % i, r.sid) for i, r in enumerate([sl, th, an, old])]
+    w = W([donor, scr, sl, th, an, old], {"17-gamedata.quack": "gamedata.base", "57774-Newwworld.mod": "gamedata.base"}, chars)
+    w.find = lambda t, n, sid=None: w.M[sid]
+    s = S()
+    RA = {"enabled": True, "donor": ["RACE", "Greenlander", "17-gamedata.quack"], "mesh_rx": "human.mesh",
+          "donors": [["^thrasher", ["RACE", "Screamer MkI", "57774-Newwworld.mod"]]]}
+    races.anim_auto(w, s, RA)
+    got = {a[0]: a[2] for a in s.added}
+    assert got["5-Steel.mod"] == ["R1"] and got["6-Th.mod"] == ["R1"] and got["8-Old.mod"] == ["A1", "A2"]
+    assert "7-An.mod" not in got                                                # animals keep their own skeleton moves
 
 
 if __name__ == "__main__":

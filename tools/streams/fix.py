@@ -84,18 +84,8 @@ def build(ctx, s, rules):
                     s.change(b.sid, values=v); s.report["atmos_biomes"] += 1
 
     # --- расы с человеческим мешем без файлов анимаций (audit_classes C, род краша у шамана орков) ---
-    RA = rules.get("race_anim_auto") or {}
-    if RA.get("enabled"):
-        donor = ctx.find(*RA["donor"])
-        dafs = donor.refs.get("animation files", [])
-        used = {r.target for c in ctx.all("CHARACTER") for r in c.refs.get("race", [])}
-        for rc in ctx.all("RACE"):
-            if rc.sid not in used or rc.sid == donor.sid or rc.refs.get("animation files"):
-                continue
-            if RA["mesh_rx"] not in str(rc.values.get("male mesh", "")).lower():
-                continue
-            s.add_refs(rc.sid, "animation files", [Ref(r.target, r.v0, r.v1, r.v2) for r in dafs])
-            s.report["race_anim_auto"] += 1
+    import races
+    races.anim_auto(ctx, s, rules.get("race_anim_auto") or {})   # T-012 step 3: human mesh -> donor list; other robot/humanoid meshes -> vanilla race of the same mesh or a named donor
 
     # --- старт владельца (rules/streams/fix.json survival_start) ---
     def get(spec):
@@ -679,6 +669,7 @@ def race_link(ctx, s, rules):
         return None
     st = races.begin(ctx, s, rules, set(forbidden_races(ctx, rules.get("race_unlink") or {})))
     races.link_lists(ctx, s, RL, st["base"])
+    races.traits(ctx, s, rules.get("race_traits") or {}, st["base"], st["how"], st["forbidden"] | st["dupes"])
     return st
 
 
