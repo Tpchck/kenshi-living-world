@@ -101,7 +101,45 @@ def pick_replacement(catalog, usable, blocked, removed, taken):
     return best[1] if best else None
 
 
-def runtime_town_variants(ctx, s, out, blocked, makers=None, maker_fallback=None, catalog=None):
+OFFWORLD_ORIGINS = ("imperial", "chaos", "xenos")
+
+
+def _live_targets(rec, cat):
+    return [r.target for r in rec.refs.get(cat, []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF] if rec is not None else []
+
+
+def race_allows(item, race):
+    """ARMOUR `races` (only these) and `races exclude` (never these) against the wearer's race; an unknown race passes."""
+    if not race or item is None:
+        return True
+    allowed, banned = _live_targets(item, "races"), _live_targets(item, "races exclude")
+    return race not in banned and (not allowed or race in allowed)
+
+
+def offworld_templates(get, sids, catalog, wh_templates=()):
+    """Runtime squad templates of off-world factions (WH layer: Astartes, Imperial remnants, Chaos, xenos): the templates of those
+    factions (`wh_templates`) and any template with a member whose catalogued gear is mostly of imperial, chaos or xenos origin.
+    They keep to remote zones (concept rule 6): no town variant, KMM_Traces does not send them into a civilised town."""
+    out = set()
+    for sid in sorted(sids):
+        if sid in wh_templates:
+            out.add(sid)
+            continue
+        sq = get(sid)
+        if sq is None:
+            continue
+        for cat in MEMBER_CATS:
+            for member in _live_targets(sq, cat):
+                ch = get(member)
+                if ch is None or ch.type_name != "CHARACTER":
+                    continue
+                worn = [catalog[t] for c in ("clothing", "weapons") for t in _live_targets(ch, c) if t in catalog]
+                if worn and 2 * sum(1 for it in worn if it.get("origin") in OFFWORLD_ORIGINS) >= len(worn):
+                    out.add(sid)
+    return out
+
+
+def runtime_town_variants(ctx, s, out, blocked, makers=None, maker_fallback=None, catalog=None, wh_templates=()):
     """Capped copies of the runtime templates. `blocked`: item sids above the bar cap; `makers`: WEAPON_MANUFACTURER
     sids above it (a character left with no maker gets `maker_fallback`, as bar_caps does); `catalog`: data/catalog.json items by
     sid, the source of replacements: a clothing slot or the weapon list left empty by the cut gets an item of the same
@@ -118,7 +156,7 @@ def runtime_town_variants(ctx, s, out, blocked, makers=None, maker_fallback=None
     def get(sid):
         return records.get(sid) or ctx.M.get(sid)
 
-    def replacements_for(refs, cat, cut, kept):
+    def replacements_for(refs, cat, cut, kept, race=None):
         """One stand-in per cut slot that the kept refs no longer cover (weapons: only when no weapon is left)."""
         live = [r for r in kept if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
         have = {(catalog.get(r.target) or {}).get("group") for r in live}
@@ -129,7 +167,7 @@ def runtime_town_variants(ctx, s, out, blocked, makers=None, maker_fallback=None
             grp = (catalog.get(r.target) or {}).get("group")
             if not grp or grp in have or (catalog.get(r.target) or {}).get("type") == "CONTAINER":
                 continue
-            pick = pick_replacement(catalog, usable, blocked, r.target, taken)
+            pick = pick_replacement(catalog, lambda sid: usable(sid) and race_allows(get(sid), race), blocked, r.target, taken)
             if pick:
                 have.add(grp)
                 taken.add(pick)
@@ -157,7 +195,7 @@ def runtime_town_variants(ctx, s, out, blocked, makers=None, maker_fallback=None
             kept = [Ref(r.target, r.v0, r.v1, r.v2) for r in src.refs.get(cat, [])
                     if (r.v0, r.v1, r.v2) == kmod.DELETED_REF or r.target not in targets]
             if cat in ("clothing", "weapons"):
-                kept += replacements_for(src.refs.get(cat, []), cat, targets, kept)
+                kept += replacements_for(src.refs.get(cat, []), cat, targets, kept, (_live_targets(src, "race") or [None])[0])
             if cat == "weapon level" and maker_fallback and not any(
                     (r.v0, r.v1, r.v2) != kmod.DELETED_REF for r in kept):
                 v0 = max([r.v0 for r in src.refs.get(cat, []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF] or [30])
@@ -195,7 +233,8 @@ def runtime_town_variants(ctx, s, out, blocked, makers=None, maker_fallback=None
         return clone.sid
 
     sources = sorted({sid for rows in runtime_template_lists(out).values() for sid in rows})
-    variants = {sid: cap_squad(sid) for sid in sources}
+    away = offworld_templates(get, sources, catalog, wh_templates)
+    variants = {sid: (sid if sid in away else cap_squad(sid)) for sid in sources}
     validate_runtime_variants(out, variants)
 
     live_refs = lambda sid, cat: [r for r in get(sid).refs.get(cat, []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
@@ -205,6 +244,8 @@ def runtime_town_variants(ctx, s, out, blocked, makers=None, maker_fallback=None
                 raise RuntimeError(f"runtime town gear: capped {clone} (of {original}) has no {cat} left and no replacement within the cap")
 
     for original, variant in variants.items():
+        if original in away:
+            continue
         squad = get(variant)
         if squad is None or squad.type_name not in ("SQUAD_TEMPLATE", "UNIQUE_SQUAD_TEMPLATE"):
             raise RuntimeError(f"runtime town gear: invalid capped template {original} -> {variant}")
@@ -449,8 +490,15 @@ def build(ctx, s, rules):
     if not PC.get("enabled"):
         raise RuntimeError("runtime town gear caps are disabled")
     over = bar_caps.over_items(ctx, PC["bar"])
-    town_templates = runtime_town_variants(ctx, s, out, over, bar_caps.maker_over(PC["bar"]), PC["bar"].get("max_maker"), cat)
-    out["place_cap"] = {"over": sorted(over), "town_radius": PC["town_radius"], "templates": town_templates}
+    wh_tpl = set((out.get("daemons") or {}).get("squads") or [])   # off-world: templates of the WH factions and the Chaos daemons
+    for fid, entry in out["factions"].items():
+        if entry["name"] in wh_names:
+            wh_tpl.update(x for x in [*entry["tiers"].values(), entry.get("refugees"), entry.get("veteran"),
+                                      out["caravans"].get(fid), out["live_caravans"].get(fid)] if x)
+    town_templates = runtime_town_variants(ctx, s, out, over, bar_caps.maker_over(PC["bar"]), PC["bar"].get("max_maker"), cat, wh_tpl)
+    away = offworld_templates(lambda sid: s.mb.items.get(sid) or M.get(sid), sorted(town_templates), cat, wh_tpl)
+    out["place_cap"] = {"over": sorted(over), "town_radius": PC["town_radius"], "templates": town_templates, "offworld": sorted(away)}
+    s.report["runtime_offworld_templates"] = len(away)
     s.report["place_cap_over"] = len(over)
     s.report["runtime_town_templates"] = len(town_templates)
     s.report["runtime_town_templates_cloned"] = sum(1 for sid, town_sid in town_templates.items() if sid != town_sid)

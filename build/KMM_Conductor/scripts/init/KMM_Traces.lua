@@ -382,7 +382,9 @@ end
 -- «bad argument #6» и выключает весь спавн до перезапуска. Вызывающий видит nil (do_job: «notemplate», задание снято без счёта спавна).
 local NAT   -- declared before spawn(): a later `local NAT` left spawn() reading the global NAT (nil) and switched all spawns off; assigned in the U1 section
 local function spawn(fid, squad_sid, x, y, z, maxnum, target_handle, target_town)
-  squad_sid = NAT.GEAR.pick(squad_sid, x, z, target_handle, target_town)   -- T-013: capped template variant when the squad ends up in a civilised town
+  local skip
+  squad_sid, target_town, skip = NAT.GEAR.pick(squad_sid, x, z, target_handle, target_town)   -- T-013: capped variant in a civilised town; off-world squads keep out of it
+  if skip then return nil end
   local gw = getGameWorld()
   local gd = squad_sid and gw.gamedata:getData(squad_sid, SQUAD_TYPE) or nil
   if gd == nil then
@@ -2504,14 +2506,24 @@ function NAT.GEAR.dest(tt, hx, hz)
   end
   return NAT.GEAR.civil(best, owner), nm
 end
--- шаблон отряда по месту: вариант без вещей выше потолка, если отряд родился в стенах, идёт в гражданский город (target_town) или к игроку,
--- стоящему в стенах (target_handle). Без варианта в данных - шаблон как есть. Счётчики и строки лога: stats.gear_*.
+-- шаблон отряда по месту. Цивилизованный город = родился в стенах (spawn), цель марша (town, target_town) или цель-персонаж игрока в стенах (target).
+-- Обычный отряд там берёт вариант без вещей выше потолка (place_cap.templates). Внемировой отряд (place_cap.offworld: Астартес, имперские
+-- остатки, Хаос, ксеносы; правило 6 концепции: держатся дальних зон) в цивилизованный город не идёт и там не рождается, а вариантов не имеет:
+-- цель-город снимается (отряд идёт без цели в город), рождение в стенах или охота на игрока в стенах пропускается (-> nil, задание снимается).
+-- -> sid, target_town, пропуск (строка причины | nil). Счётчики и первые 20 строк лога: stats.gear_*.
+function NAT.GEAR.offworld(sid)
+  local pc = TR and TR.place_cap
+  if not (sid and type(pc) == "table" and type(pc.offworld) == "table") then return false end
+  if not NAT.GEAR.off then NAT.GEAR.off = {}; for _, x in ipairs(pc.offworld) do NAT.GEAR.off[x] = true end end
+  return NAT.GEAR.off[sid] == true
+end
 function NAT.GEAR.pick(sid, x, z, th, tt)
   local variants = TR and TR.place_cap and TR.place_cap.templates
   local v = variants and sid and variants[sid]
-  if not v or v == sid then return sid end
+  local away = NAT.GEAR.offworld(sid)
+  if not away and (not v or v == sid) then return sid, tt end
   NAT.GEAR.init()
-  if not NAT.GEAR.over then return sid end
+  if not NAT.GEAR.over then return sid, tt end
   local why, nm
   if NAT.GEAR.civil_at(x, z) then why = "spawn"
   elseif tt ~= nil then
@@ -2525,10 +2537,16 @@ function NAT.GEAR.pick(sid, x, z, th, tt)
     if tw then why, nm = "target", tw[4] end
   end
   stats.gear_checked = (stats.gear_checked or 0) + 1
-  if not why then stats.gear_kept = (stats.gear_kept or 0) + 1; return sid end
+  if not why then stats.gear_kept = (stats.gear_kept or 0) + 1; return sid, tt end
+  if away then
+    stats.gear_offworld = (stats.gear_offworld or 0) + 1
+    if stats.gear_offworld <= 20 then dlog(string.format("gear by place: %s off-world template keeps to remote zones (%s%s: %s)", tostring(sid), why, nm and (" " .. tostring(nm)) or "", why == "town" and "no town target" or "skipped")) end
+    if why == "town" then return sid, nil end
+    return nil, tt, why
+  end
   stats.gear_capped = (stats.gear_capped or 0) + 1
   if stats.gear_capped <= 20 then dlog(string.format("gear by place: %s capped template (%s%s)", tostring(sid), why, nm and (" " .. tostring(nm)) or "")) end
-  return v
+  return v, tt
 end
 
 -- переодевание: лучше надетого в той же группе на заметный порог → equipItem. Возвращает true, категорию нового и старого.
@@ -3016,13 +3034,14 @@ KMM_Traces = {
   _enqueue = function(job) enqueue(job) end,
   held = function(p) return NAT.held(p) end,   -- T-010 (16): reason a persistent squad must not be released now (a member caged, chained, kidnapped)
   persistent = function(k) return NAT.has(k) end,   -- T-003: ключ платуна ещё в реестре постоянных (жив или не потерян)
-  gear_variant = function(sid, x, z) if not init() then return sid end; local ok, v = pcall(NAT.GEAR.pick, sid, x, z); return (ok and v) or sid end,   -- T-013: direct platoon creators
+  gear_variant = function(sid, x, z) if not init() then return sid end; local ok, v, _, skip = pcall(NAT.GEAR.pick, sid, x, z); if not ok then return sid end; if skip then return false end; return v end,   -- T-013: direct platoon creators; false = off-world template, not for a town
   gear_cap_character = function(ch, x, z)
     if not init() then return nil, "Traces not ready" end
     local ok, n, why = pcall(NAT.GEAR.cap_character, ch, x, z)
     if ok then return n, why end
     return nil, tostring(n)
   end,
+  offworld = function(sid) if not init() then return false end; local ok, r = pcall(NAT.GEAR.offworld, sid); return ok and r == true end,   -- T-013: template of an off-world faction
   unkeep = function(k) local ok, r = pcall(NAT.unkeep, k); return ok and r end,   -- T-003 review S2: хозяин банды ушёл из мира
   -- T-004: the one registry of persistent squads for module owners (pools outlaws, nemesis, recruit; request{pool=} creates them at spawn)
   claim = function(pl, fid, kind, pool) if not init() then return nil, "Traces not ready" end; local ok, k, why = pcall(NAT.claim, pl, fid, kind, pool); if ok then return k, why end; return nil, tostring(k) end,   -- existing platoon -> key | nil, why

@@ -132,15 +132,15 @@ def _catalog_world():
         return {"sid": sid, "type": type_name, "group": group, "arms": arms, "origin": origin, "styles": list(styles)}
 
     items = {x["sid"]: x for x in (
-        item("pa-body", "ARMOUR", "armour:body", "T5", "imperial", ["plate"]),
-        item("pa-hat", "ARMOUR", "armour:hat", "T5", "imperial"),
-        item("imp-body-b", "ARMOUR", "armour:body", "T4", "imperial", ["plate"]),
-        item("imp-body-a", "ARMOUR", "armour:body", "T4", "imperial", ["plate"]),
-        item("other-body", "ARMOUR", "armour:body", "T4", "chaos", ["plate"]),
-        item("imp-hat", "ARMOUR", "armour:hat", "T3", "imperial"),
-        item("pa-sword", "WEAPON", "weapon:sabre", "T5", "imperial"),
-        item("imp-sabre", "WEAPON", "weapon:sabre", "T4", "imperial"),
-        item("imp-hammer", "WEAPON", "weapon:blunt", "T4", "imperial"),
+        item("pa-body", "ARMOUR", "armour:body", "T5", "culture:X", ["plate"]),
+        item("pa-hat", "ARMOUR", "armour:hat", "T5", "culture:X"),
+        item("imp-body-b", "ARMOUR", "armour:body", "T4", "culture:X", ["plate"]),
+        item("imp-body-a", "ARMOUR", "armour:body", "T4", "culture:X", ["plate"]),
+        item("other-body", "ARMOUR", "armour:body", "T4", "culture:Y", ["plate"]),
+        item("imp-hat", "ARMOUR", "armour:hat", "T3", "culture:X"),
+        item("pa-sword", "WEAPON", "weapon:sabre", "T5", "culture:X"),
+        item("imp-sabre", "WEAPON", "weapon:sabre", "T4", "culture:X"),
+        item("imp-hammer", "WEAPON", "weapon:blunt", "T4", "culture:X"),
     )}
     char = Record("1-char", "CHARACTER", "Marine", {
         "clothing": [traces.Ref("pa-body", 1, 100, 0), traces.Ref("pa-hat", 1, 100, 0)],
@@ -181,3 +181,51 @@ def test_capped_variant_without_replacement_fails_the_build():
         assert "no clothing left" in str(exc) or "no weapons left" in str(exc)
     else:
         raise AssertionError("a capped variant with an empty outfit passed")
+
+
+def test_offworld_templates_get_no_town_variant():
+    items, squad, records = _catalog_world()
+    for it in items.values():
+        it["origin"] = "imperial"   # every item of the marine is imperial: an off-world squad
+    other = Record("3-char", "CHARACTER", "Guard", {"clothing": [traces.Ref("pa-body", 1, 100, 0)]})
+    plain = Record("4-squad", "SQUAD_TEMPLATE", "Guards", {"leader": [traces.Ref(other.sid)]})
+    records.update({other.sid: other, plain.sid: plain})
+
+    class Context:
+        M = records
+
+    out = {"factions": {"faction-a": {"tiers": {"T1": squad.sid}}, "faction-b": {"tiers": {"T1": plain.sid}}}}
+    stream = _stream(records)
+    blocked = {"pa-body", "pa-hat", "pa-sword"}
+    away = traces.offworld_templates(records.get, [squad.sid], items)
+    assert away == {squad.sid}
+    variants = traces.runtime_town_variants(Context(), stream, out, blocked, catalog=items, wh_templates={squad.sid})
+    assert variants[squad.sid] == squad.sid   # kept as is: KMM_Traces keeps it out of civilised towns
+    assert variants[plain.sid] == plain.sid   # the guard also wears imperial gear only: off-world by the gear origin too
+    items["pa-body"] = dict(items["pa-body"], origin="culture:Holy Nation")
+    assert traces.offworld_templates(records.get, [squad.sid, plain.sid], items) == {squad.sid}
+    assert traces.offworld_templates(records.get, [plain.sid], items, {plain.sid}) == {plain.sid}   # by faction
+    variants = traces.runtime_town_variants(Context(), _stream(records), out, blocked, catalog=items)
+    assert variants[plain.sid] != plain.sid   # a normal squad still gets its capped variant
+
+
+def test_stand_ins_respect_the_race_of_the_wearer():
+    items, squad, records = _catalog_world()
+    for it in items.values():
+        it["origin"] = "culture:X"   # not off-world
+    records["imp-body-a"].refs["races exclude"] = [traces.Ref("drone")]   # the best stand-in is not for a drone
+    records["imp-hat"].refs["races"] = [traces.Ref("human")]               # the hat slot is for humans only
+    records["1-char"].refs["race"] = [traces.Ref("drone")]
+
+    class Context:
+        M = records
+
+    out = {"factions": {"faction-a": {"tiers": {"T1": squad.sid}}}}
+    stream = _stream(records)
+    variants = traces.runtime_town_variants(Context(), stream, out, {"pa-body", "pa-hat", "pa-sword"}, catalog=items)
+    assert variants[squad.sid] != squad.sid
+    clone = stream.mb.items[stream.mb.items[variants[squad.sid]].refs["leader"][0].target]
+    assert [r.target for r in clone.refs["clothing"]] == ["imp-body-b"]   # no excluded body, no hat for a drone
+    assert [r.target for r in clone.refs["weapons"]] == ["imp-sabre"]
+    assert traces.race_allows(records["imp-hat"], "human") and not traces.race_allows(records["imp-hat"], "drone")
+    assert traces.race_allows(records["imp-body-a"], "human") and traces.race_allows(records["imp-body-a"], None)
