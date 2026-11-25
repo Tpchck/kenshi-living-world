@@ -895,6 +895,14 @@ def world_by_saves(t0):
         return [f"save_diff не отработал: {e}"]
 
 
+def gear_freq_line():
+    try:
+        import gear_freq
+        return gear_freq.latest_summary_line()
+    except Exception as e:
+        return f"gear_freq: ошибка ({e})"
+
+
 def runtime_off():
     try:
         f = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rules", "features.json"), encoding="utf-8"))
@@ -915,7 +923,7 @@ def main():
     parts += ["--- P4: рост через соперников (T-013) ---"] + p4_rivals(t0)
     parts += ["--- производительность: Stock / Traces / кванты (T-013) ---"] + perf_section(t0)
     parts += ["--- память ---"] + memory(t0)
-    parts += ["--- одежда NPC (свежий сейв) ---", run("save_report.py").strip()]
+    parts += ["--- одежда NPC (свежий сейв) ---", run("save_report.py").strip(), gear_freq_line()]
     parts += ["--- мир движка по сейвам сессии ---"] + runtime_off() + world_by_saves(t0)
     txt = "\n".join(parts)
     open(os.path.join(LOGS, "session_last.txt"), "w", encoding="utf-8").write(txt)
