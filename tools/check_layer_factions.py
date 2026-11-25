@@ -14,7 +14,7 @@ for p in sorted(glob.glob(os.path.join(ROOT, "build", "KMM_*", "*.mod"))):
         print("не читается", layer, e); continue
     for it in m.items:
         if it.type_name in ("SQUAD_TEMPLATE", "CHARACTER") and it.refs.get("faction"):
-            add[it.sid][layer] = {x.target for x in it.refs["faction"] if x.v0 is not None}
+            add[it.sid][layer] = {x.target for x in it.refs["faction"] if (x.v0, x.v1, x.v2) != kmod.DELETED_REF}
 bad = []
 for sid, per in add.items():
     fs = set().union(*per.values())

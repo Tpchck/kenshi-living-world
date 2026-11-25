@@ -66,7 +66,7 @@ def _swap(ctx, s, sid, cat, hit, remap, rep):
     return len(hit)
 
 
-def retarget(ctx, s, items, kind, skip_types=()):
+def retarget(ctx, s, items, kind, skip_types=(), skip_sids=()):
     M = ctx.M
     remap = {}
     for x in items:
@@ -78,7 +78,7 @@ def retarget(ctx, s, items, kind, skip_types=()):
     n = 0
     seen = {}
     for it in sorted(M.values(), key=lambda t: t.sid):
-        if it.sid in remap or not ctx.in_game(it.sid) or it.type_name in skip_types:
+        if it.sid in remap or it.sid in skip_sids or not ctx.in_game(it.sid) or it.type_name in skip_types:
             continue
         for cat, xs in list(it.refs.items()):
             hit = [x for x in _live(xs) if x.target in remap]
@@ -87,6 +87,40 @@ def retarget(ctx, s, items, kind, skip_types=()):
     s.report[f"lorefit_{kind}_refs"] += n
     s.report[f"lorefit_{kind}_records"] += len(seen)
     return remap
+
+
+def _cleanup_refaction_squads(ctx, remap):
+    rules_path = os.path.join(ROOT, "rules", "cleanup.json")
+    rules = json.load(open(rules_path, encoding="utf-8"))
+    if not rules.get("refaction"):
+        return set()
+    M = ctx.M
+    skipped = set()
+    for spec in rules.get("camps", []):
+        mode = spec.get("mode")
+        if mode == "roam":
+            continue
+        camp, host = M.get(spec.get("camp")), M.get(spec.get("host"))
+        if camp is None or host is None:
+            continue
+        host_factions = _live(host.refs.get("faction", []))
+        if not host_factions:
+            continue
+        host_faction = host_factions[0].target
+        wanted = set(spec.get("squads") or [])
+        for cat in ("residents", "bar squads", "roaming squads"):
+            for ref in _live(camp.refs.get(cat, [])):
+                q = M.get(ref.target)
+                if q is None or q.type_name != "SQUAD_TEMPLATE" or (wanted and q.sid not in wanted) or cat == "roaming squads":
+                    continue
+                if mode == "shop" and not q.values.get("is trader"):
+                    continue
+                if mode == "spawn" and (q.values.get("is trader") or not _live(q.refs.get("leader", []))):
+                    continue
+                factions = _live(q.refs.get("faction", []))
+                if factions and factions[0].target in remap and factions[0].target != host_faction:
+                    skipped.add(q.sid)
+    return skipped
 
 
 def _unlink(ctx, s, parent, cat, target):
@@ -221,7 +255,9 @@ def build(ctx, s, fix_rules=None):
     M = ctx.M
     RF = R.get("retarget_factions", {})
     if RF.get("items"):
-        retarget(ctx, s, RF["items"], "factions", skip_types=("FACTION",))
+        remap = {x["from"]: x["to"] for x in RF["items"]}
+        retarget(ctx, s, RF["items"], "factions", skip_types=("FACTION",),
+                 skip_sids=_cleanup_refaction_squads(ctx, remap))
     RC = R.get("retarget_characters", {})
     if RC.get("items"):
         retarget(ctx, s, RC["items"], "characters")
