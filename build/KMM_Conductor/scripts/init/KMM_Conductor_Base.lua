@@ -276,7 +276,10 @@ function KC.the(fid)
   return "the " .. n
 end
 -- plural of a faction name (United Cities, Reavers): for the verb. Names that end in "s" but not "ss" or "us" are plural.
-function KC.plural(n) return type(n) == "string" and n:find("[^s]s$") ~= nil and not n:find("us$") end
+function KC.plural(n) return type(n) == "string" and n:find("[^s]s$") ~= nil and not n:find("us$") and not n:find("is$") end
+-- verb agreement with a faction name: KC.verb(fid, "has", "have"); KC.their(fid) = "its" / "their". An unnamed band is singular.
+function KC.verb(fid, sing, plur) return KC.plural(KC.name_known(fid)) and plur or sing end
+function KC.their(fid) return KC.plural(KC.name_known(fid)) and "their" or "its" end
 function KC.rel(a, b) return (KC.S.rel[a] and KC.S.rel[a][b]) or 0 end
 function KC.set_rel(a, b, v)
   v = KC.clamp(math.floor(v + 0.5), -100, 100)
@@ -558,7 +561,7 @@ function KC.obligations(victim, attacker)
         KC.add_trust(ally, victim, KC.P.treaties.trust_fulfilled)
         KC.add_rel(ally, attacker, -10)
         KC.S.stats.help = KC.S.stats.help + 1
-        KC.emit({ type = "ally_help", a = ally, b = victim, text = string.format("%s honoured its pact and sent help to %s against %s.", KC.name(ally), KC.name(victim), KC.name(attacker)) })
+        KC.emit({ type = "ally_help", a = ally, b = victim, text = string.format("%s honoured %s pact and sent help to %s against %s.", KC.name(ally), KC.their(ally), KC.name(victim), KC.name(attacker)) })
         if KC.S.F[victim].player then KC.S.pending_dispatch = { ally = ally, enemy = attacker, why = "defend" } end
       else
         KC.S.stats.failed_help = KC.S.stats.failed_help + 1
@@ -662,8 +665,8 @@ function KC.economy()
       if f.relic then f.strength = math.max(f.strength, (E.relic_floor or 0.5) * f.strength0 * (((f.components or 100) < ((KC.P.know or {}).weak_below or 12)) and 0.3 or (((f.components or 100) < 30) and 0.6 or 1))) end   -- реликтовые малочисленны, но стойки
       local nt = KC.ntowns(f)
       if f.towns0 > 0 or nt > 0 then   -- подъём / упадок (для слухов): ±2 города от старта, объявляется один раз
-        if nt >= f.towns0 + 2 and not f.rise_told then f.rise_told = true; KC.emit({ type = "faction_rise", a = fid, text = string.format("%s grows strong: %d towns now.", KC.name(fid), nt) }) end
-        if nt <= f.towns0 - 2 and not f.decline_told then f.decline_told = true; KC.emit({ type = "faction_decline", a = fid, text = string.format("%s is losing ground: %d towns left.", KC.name(fid), nt) }) end
+        if nt >= f.towns0 + 2 and not f.rise_told then f.rise_told = true; KC.emit({ type = "faction_rise", a = fid, text = string.format("%s %s strong: %d towns now.", KC.name(fid), KC.verb(fid, "grows", "grow"), nt) }) end
+        if nt <= f.towns0 - 2 and not f.decline_told then f.decline_told = true; KC.emit({ type = "faction_decline", a = fid, text = string.format("%s %s losing ground: %d towns left.", KC.name(fid), KC.verb(fid, "is", "are"), nt) }) end
       end
       local cap = 15 + f.wealth * E.strength_per_wealth * 0.1 + KC.ncities(f) * 10 + (KC.ntowns(f) - KC.ncities(f)) * 3
       if f.metal_cap then cap = math.min(cap, math.max(15, f.metal_cap)) end   -- армию не вооружить без металла: спрос падает → равновесие
@@ -674,7 +677,7 @@ function KC.economy()
         f.alive = false
         KC.S.stats.fell = KC.S.stats.fell + 1
         for _, t in pairs(KC.S.treaties) do if t.active and (t.a == fid or t.b == fid) then t.active = false end end
-        KC.emit({ type = "faction_fell", a = fid, text = string.format("%s is no more: their last bands scattered.", KC.name(fid)) })
+        KC.emit({ type = "faction_fell", a = fid, text = string.format("%s %s no more: their last bands scattered.", KC.name(fid), KC.verb(fid, "is", "are")) })
       end
     end
   end
@@ -694,10 +697,10 @@ function KC.relic_modes()
       if f.mode == "focused" and KC.DAY - f.trigger_day <= R.trigger_memory_days then
         f.mode, f.mode_since = "mobilized", KC.DAY
         KC.S.stats.mobilized = KC.S.stats.mobilized + 1
-        KC.emit({ type = "mobilized", a = fid, text = string.format("%s have mobilised (%s). Their warbands now walk openly.", KC.name(fid), f.trigger_why or "?") })
+        KC.emit({ type = "mobilized", a = fid, text = string.format("%s %s mobilised (%s). Their warbands now walk openly.", KC.name(fid), KC.verb(fid, "has", "have"), f.trigger_why or "?") })
       elseif f.mode == "mobilized" and KC.DAY - f.trigger_day > R.demobilize_after_days then
         f.mode, f.mode_since = "focused", KC.DAY
-        KC.emit({ type = "demobilized", a = fid, text = string.format("%s have withdrawn to their own concerns again.", KC.name(fid)) })
+        KC.emit({ type = "demobilized", a = fid, text = string.format("%s %s withdrawn to their own concerns again.", KC.name(fid), KC.verb(fid, "has", "have")) })
       end
     end
   end

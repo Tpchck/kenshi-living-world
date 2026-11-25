@@ -589,7 +589,7 @@ local function raids(C, e, n, day, tm)
         stat(e, "caravans_lost"); stat(e, "cargo_lost", cnt)
         if not n.said or day - n.said >= 3 then
           n.said = day
-          local txt = string.format("%s ambush caravans between %s and %s.", C.name(n.fid), A.name or n.a, B.name or n.b)
+          local txt = string.format("%s %s caravans between %s and %s.", C.name(n.fid), (C.verb and C.verb(n.fid, "ambushes", "ambush") or "ambush"), A.name or n.a, B.name or n.b)
           C.emit({ type = "predator_raid", a = n.fid, b = victim, town_sid = n.a, town_name = A.name, cat = cat, n = cnt, text = txt })
         end
       end
@@ -641,7 +641,7 @@ local function step_day(C, e, day)
       local age = day - n.born
       if not n.patrol and age >= n.pw and n.owner and C.alive(n.owner) then
         n.patrol = day
-        local txt = string.format("%s sends a patrol to clear the road between %s and %s.", C.name(n.owner), (tm[n.a] or {}).name or n.a, (tm[n.b] or {}).name or n.b)
+        local txt = string.format("%s %s a patrol to clear the road between %s and %s.", C.name(n.owner), (C.verb and C.verb(n.owner, "sends", "send") or "sends"), (tm[n.a] or {}).name or n.a, (tm[n.b] or {}).name or n.b)
         hist(e, day, "patrol", txt)
         C.emit({ type = "predator_patrol", a = n.owner, b = n.fid, town_sid = n.a, town_name = (tm[n.a] or {}).name, text = txt })
       end

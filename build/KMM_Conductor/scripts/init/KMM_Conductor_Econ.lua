@@ -697,7 +697,7 @@ function KC.waylay_finish(fid, o, tsid, why)   -- абстрактный исх�
     n = n + keepn
   end
   KC.emit({ type = "waylay", a = fid, b = o, town_sid = tsid, town_name = tn, cat = cat, n = n, why = why,
-         text = string.format("%s waylay travellers of %s on the roads%s.", KC.name(fid), KC.name(o), tn and (" near " .. tn) or "") })
+         text = string.format("%s %s travellers of %s on the roads%s.", KC.name(fid), KC.verb(fid, "waylays", "waylay"), KC.name(o), tn and (" near " .. tn) or "") })
 end
 function KC.waylay_do(fid, o)
   local f, O, R, U = KC.S.F[fid], KC.S.F[o], KC.RB(), KC.P.utility
@@ -1381,7 +1381,7 @@ function KC.act(fid, a, o)
       f.strength = f.strength * (1 - U.raid_loss); O.strength = O.strength * (1 - U.raid_loss * 0.3)
       KC.add_rel(fid, o, -5)
       war_scrap()
-      KC.emit({ type = "attack_repelled", a = fid, b = o, text = string.format("%s attacked %s, but were driven off.", KC.name(fid), KC.name(o)) })
+      KC.emit({ type = "attack_repelled", a = fid, b = o, text = string.format("%s attacked %s, but %s driven off.", KC.name(fid), KC.name(o), KC.verb(fid, "was", "were")) })
     end
     KC.joint_finish(J, fid, o, won, nil, loot0)
   elseif a == "capture" then
@@ -1410,7 +1410,7 @@ function KC.act(fid, a, o)
     if took then
       KMM_Conductor.capture_town(fid, o, town, {})
     else
-      KC.emit({ type = "attack_repelled", a = fid, b = o, town_sid = town, town_name = tname, text = string.format("%s assaulted %s and were thrown back by %s.", KC.name(fid), tname, KC.name(o)) })
+      KC.emit({ type = "attack_repelled", a = fid, b = o, town_sid = town, town_name = tname, text = string.format("%s assaulted %s and %s thrown back by %s.", KC.name(fid), tname, KC.verb(fid, "was", "were"), KC.name(o)) })
     end
     KC.joint_finish(J, fid, o, took, town, 0)
   elseif a == "capture_free" then
@@ -1472,7 +1472,7 @@ function KC.act(fid, a, o)
       if not was and o and KC.S.F[o] and KC.DAY - (f.low_told or -1000) >= (KC.R2().low_tell_days or 120) then   -- в журнал не чаще раза в 120 дней на фракцию
         f.low_told = KC.DAY
         KC.S.stats.lie_low = (KC.S.stats.lie_low or 0) + 1
-        KC.emit({ type = "lie_low", a = fid, b = o, text = string.format("%s keep their heads down and avoid %s.", KC.name(fid), KC.name(o)) })
+        KC.emit({ type = "lie_low", a = fid, b = o, text = string.format("%s %s their heads down and avoid %s.", KC.name(fid), KC.verb(fid, "keeps", "keep"), KC.name(o)) })
       end
     end)
   end

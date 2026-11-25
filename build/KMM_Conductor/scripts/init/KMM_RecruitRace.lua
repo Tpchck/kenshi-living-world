@@ -151,6 +151,10 @@ function M.rnd(r) return r[1] + math.random() * (r[2] - r[1]) end
 function M.dist(ax, az, bx, bz) return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2) end
 function M.emit(c, ev) local ok, e = pcall(c.emit, ev); if not ok then M.log("emit: " .. tostring(e)) end end
 function M.fname(c, fid) local ok, n = pcall(c.name, fid); return (ok and type(n) == "string" and n ~= "") and n or "a band" end
+function M.verb(c, fid, s, p)   -- verb agreement with the faction name; a stub without the helper keeps the plural
+  if c.verb then local ok, v = pcall(c.verb, fid, s, p); if ok and v then return v end end
+  return p
+end
 function M.fthe(c, fid)
   local ok, n = pcall(c.the or function(f) return "the " .. c.name(f) end, fid)
   return (ok and type(n) == "string" and n ~= "") and n or "a band"
@@ -715,7 +719,7 @@ function M.slave_try(c, R, snap, hours, px, pz, pc)
   M.stats.slave_rumor = (M.stats.slave_rumor or 0) + 1
   M.log(string.format("slave rumor %s (skill %d): %s of %s eyes the cages of %s", sn, math.floor(bs + 0.5), tostring(ln), tostring(M.fname(c, buyer.fid)), tn))
   M.emit(c, { type = "recruit_slave_eyed", a = buyer.fid, b = bown.fid, leader_name = sn, town_name = tn,
-              text = string.format("%s have their eye on %s, the strongest in the cages of %s. They will come back with coin.", M.fthe(c, buyer.fid), sn, tn) })
+              text = string.format("%s %s their eye on %s, the strongest in the cages of %s. They will come back with coin.", M.fthe(c, buyer.fid), M.verb(c, buyer.fid, "has", "have"), sn, tn) })
 end
 
 function M.tick()
