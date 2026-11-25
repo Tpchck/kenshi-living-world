@@ -323,8 +323,8 @@ open(os.path.join(tmp, "debug.log"), "w", encoding="utf-8").write("\n".join([
 open(os.path.join(tmp, "nemesis.log"), "w", encoding="utf-8").write(f"{at} npc persistent ok Krell (key 99-1)\n")
 open(os.path.join(tmp, "ore.log"), "w", encoding="utf-8").write("\n".join([
     f"{at} KMM_Ore v3 active: world=W1 nodes in state=2 source=conductor write_level=true templates=14",
-    f"{at} LINK worker=Ruka action=29 task=87 source=permajobs field=subject node=iron_1 class=mine building_class=ProductionBuilding",
-    f"{at} CHAIN ok=10 tasks=87:10 learned=- nodes=2 machines_seen=1 workers=1 at_node=1",
+    f"{at} LINK worker=Ruka who=npc via=task:221 field=subject faction=12-gamedata.base -> node=2056-gamedata.base@1000,0 class=mine res=iron",
+    f"{at} CHAIN ok=10 tasks=87:10 learned=- nodes=2 mines=1 linked=1 workers=1 at_node=1 player=0 npc=1 slave=0 via=task:16 npc_tasks=221:16 api=operators:read,snap:ok",
 ]) + "\n")
 open(os.path.join(tmp, "siege.log"), "w", encoding="utf-8").write(f"{at} [KMM_Siege] siege Heng phase=camp\n")
 open(os.path.join(tmp, "rumors.log"), "w", encoding="utf-8").write(f"{at} told event=12 text=United Cities marched on Bast.\n")
@@ -367,7 +367,7 @@ for tid in ("T-004", "T-005", "T-006", "T-007", "T-008", "T-009", "T-010", "T-01
         else:
             check("contradicted 0" in acc[i0], f"приёмка {tid} позитив: contradicted 0 ({acc[i0][:90]})")
 check("pool outlaws 3/12" in acc_txt and "gate Heng ok d=1820" in acc_txt and "cohab floor 4 pairs" in acc_txt, "приёмка: цитирует строки T-004/T-007")
-check("KO release: Dust Boss" in acc_txt and "CHAIN ok=10 tasks=87:10 learned=- nodes=2 machines_seen=1" in acc_txt, "приёмка: цитирует KO/Ore T-008")
+check("KO release: Dust Boss" in acc_txt and "LINK worker=Ruka who=npc via=task:221" in acc_txt and "nodes=2 mines=1 linked=1" in acc_txt, "приёмка: цитирует KO/Ore T-008")
 check("tribes: Bone Eater-Blood Reaver 15->7 why=raid" in acc_txt and "siege Heng phase=camp" in acc_txt, "приёмка: цитирует T-012/T-013")
 check("npc persistent ok Krell" in acc_txt and "asks=5 native=5" in acc_txt, "приёмка: точные runtime-форматы T-004/T-008")
 check("T-005 (task file unavailable)" in acc_txt and "has no Acceptance section" in acc_txt, "приёмка: пробелы в файлах T-005/T-010/T-011")
@@ -394,7 +394,7 @@ open(os.path.join(tmp, "debug.log"), "w", encoding="utf-8").write("\n".join(
     ]
 ) + "\n")
 open(os.path.join(tmp, "outlaws.log"), "w", encoding="utf-8").write(f"{at} persistent ok Skeda\n")
-open(os.path.join(tmp, "ore.log"), "w", encoding="utf-8").write(f"{at} CHAIN task_other=100 idle=50 tasks=31:50 learned=- nodes=0 machines_seen=0 workers=0 at_node=0\n")
+open(os.path.join(tmp, "ore.log"), "w", encoding="utf-8").write(f"{at} CHAIN task_other=100 idle=50 tasks=31:50 learned=- nodes=0 mines=0 linked=0 workers=0 at_node=0\n")
 open(os.path.join(tmp, "rumors.log"), "w", encoding="utf-8").write(f"{at} told event=1 text=A band of 5007288-Soulbody.mod hit the The Hub (KMM Patrol).\n")
 open(os.path.join(tmp, "relicrace.log"), "w", encoding="utf-8").write(f"{at} Отряд нашёл реликвию\n")
 open(os.path.join(tmp, "probe.log"), "w", encoding="utf-8").write(f"{at} PROBE town_owners fail TownBase:getFaction unreadable\n")

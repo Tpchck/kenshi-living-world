@@ -284,12 +284,13 @@ local function gov_snap()
   if ok and type(snap) == "table" and snap.list then return snap end
   return nil
 end
--- T-008: KMM_Ore saw this NPC at a mine lately (table lookup, no engine call) -> he is a miner, no porter
-local function is_miner(k)
+-- T-008: a miner is no porter. Labour on an ore or stone template (KMM_Ore.ore_kind, table lookup) marks him at once; a pretend
+-- crew member KMM_Ore saw at a mine lately (KMM_Ore.is_miner, table lookup) too. No engine call here.
+local function ore_call(fn, a)
   local O = rawget(_G, "KMM_Ore")
-  if not (O and type(O.is_miner) == "function") then return false end
-  local ok, r = pcall(O.is_miner, k)
-  return ok and r == true
+  if not (O and type(O[fn]) == "function") then return false end
+  local ok, r = pcall(O[fn], a)
+  return ok and r ~= nil and r ~= false
 end
 -- разбор одного персонажа города: мастер / носильщик-кандидат / торговец
 local function classify(ch, out)
@@ -301,15 +302,15 @@ local function classify(ch, out)
   else
     local act = ch:getBody() and ch:getBody():getCurrentAction()
     local key = act and act:key()
-    local m, h
+    local m, h, gd
     if key and WORK[key] then
       h = act.subject
       local b = h and h:isValid() and h:getBuilding()
-      local gd = b and b:getGameData()
+      gd = b and b:getGameData()
       m = gd and DATA.machines[gd.stringID]
     end
     if m then out.workers[#out.workers + 1] = { hd = hd, h = h, m = m, k = k }
-    elseif is_miner(k) then out.miners[k] = true   -- T-008: a miner (KMM_Ore) is no porter
+    elseif (gd and ore_call("ore_kind", gd.stringID)) or ore_call("is_miner", k) then out.miners[k] = true   -- T-008: a miner is no porter
     elseif not (ch:isInCombatMode(true, true)) then out.idle[#out.idle + 1] = { hd = hd, k = k } end
   end
 end

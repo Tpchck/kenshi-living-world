@@ -217,7 +217,7 @@
     "rel": 1.5,
     "rel_floor": -30
    },
-   "_doc_ore4": "ORE4 (2026-11-16): рудник игрока в мире. raid - мотив «ore» рейда на базу (голод фракции по металлу > player_base.need_stress, вес x min(2, recent/recent_norm), цель - рудник); tax - ванильный сборщик налога владельца жилы (TaxMan/Tribute из campaigns.json) при отношении <= rel, не чаще cooldown_days; worth - рудник в ценности базы (value = recent/value_div + value_auto x автобуры) и в богатстве игрока для Nemesis (cats = value x cats_mult), затухание recent_days; price - цена руды и слитков (TGM metal) = clamp(metal_price x (1 + def_w x metal_def владельца), min, max); town_drain_mult - шахтёры загруженного города (KMM_Town) черпают жилу города",
+   "_doc_ore4": "ORE4 (2026-11-16): рудник игрока в мире. raid - мотив «ore» рейда на базу (голод фракции по металлу > player_base.need_stress, вес x min(2, recent/recent_norm), цель - рудник); tax - ванильный сборщик налога владельца жилы (TaxMan/Tribute из campaigns.json) при отношении <= rel, не чаще cooldown_days; worth - рудник в ценности базы (value = recent/value_div + value_auto x автобуры) и в богатстве игрока для Nemesis (cats = value x cats_mult), затухание recent_days; price - цена руды и слитков (TGM metal) = clamp(metal_price x (1 + def_w x metal_def владельца), min, max); town_drain_mult - труд NPC у загруженной шахты (KMM_Ore: город, лагерь рабов; KMM_Conductor.npc_mined) черпает ближайшую жилу города в радиусе npc_radius, не больше её выхода за тик (base_yield x R0 x (R/R0)^k); сверх нужды владельца ore_step возвращает в жилу",
    "raid": {
     "enabled": true,
     "weight": 1.0,
@@ -242,7 +242,8 @@
     "min": 0.7,
     "max": 2.5
    },
-   "town_drain_mult": 1.0
+   "town_drain_mult": 1.0,
+   "npc_radius": 60000
   },
   "flows": {
    "_doc": "потоки WORLD_FLOW §3: наркотики, рабы, краденое, еда; влияют на богатство, цены и слухи",

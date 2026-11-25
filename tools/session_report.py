@@ -158,9 +158,12 @@ MARKERS = [
     ("ore.log", "LINK worker=", "T-008 руда: рабочий связан с шахтой (who=player/npc/slave, via=operators/occupant/task/output)"),
     ("ore.log", "API operators ok", "T-008 руда: набор операторов шахты (currentOperators) читается в игре"),
     ("ore.log", "API output ok", "T-008 руда: рост выработки шахты читается в игре"),
+    ("ore.log", "NPC task=", "T-008 руда: труд NPC у шахты не привёл ни к одной шахте — что названо в subject/currentSubTarget"),
+    ("ore.log", "API useable", "T-008 руда: Building:getUseableStuff у природного узла (ok — читается, nil — пусто)"),
+    ("ore.log", "scan sub-sphere: table centre refused", "T-008 руда: центр подсферы таблицей не принят — скан вокруг персонажа"),
     ("ore.log", "NOPB ore node", "T-003 руда: рудный узел без ProductionBuilding — труд считается, уровень не пишется"),
     ("ore.log", "SKIP target", "T-003 руда: цель работы не производство (названа: шаблон, класс) — разбор nodes=0"),
-    ("ore.log", "CHAIN ", "руда: узлы, шахты, рабочие и источники (nodes= machines_seen= workers= via= api=; последняя строка)", r"CHAIN .*nodes=(\d+)"),
+    ("ore.log", "CHAIN ", "руда: узлы, шахты, связанные шахты, рабочие и источники (nodes= mines= linked= workers= via= api=; последняя строка)", r"CHAIN .*nodes=(\d+)"),
     ("ore.log", "DEPLETED", "руда: поверхностная жила выработана"),
     ("debug.log", "tax sent ", "T-003 руда: владелец жилы послал ванильных сборщиков налога к поселению игрока"),
     ("stock.log", "TRADE porter carried", "T-003 носильщик донёс вещь мастерской до лавки или каравана ногами"),
@@ -937,7 +940,11 @@ _ACC_KO_REL = re.compile(
     r"\bKO release: .+? held=(-?\d+)s asks=(\d+) native=(-|\d+) via=(\S+) hook_calls=(-|\d+) hook_miss=(-|\d+) near=(-|\d+)"
 )
 _ACC_ORE_NODES = re.compile(r"\bnodes in state=(\d+)\b")
-_ACC_ORE_CHAIN = re.compile(r"\bCHAIN\b.+?\bnodes=(\d+) machines_seen=(\d+)")
+_ACC_ORE_CHAIN = re.compile(r"\bCHAIN\b.+?\bnodes=(\d+) (?:machines_seen|mines)=(\d+)")
+# T-008 review S1: NPC sources really work = a LINK of an NPC or slave through the mine (operators/occupant) or his labour task,
+# and a CHAIN that saw the operator set read or task links
+_ACC_ORE_NPC_LINK = re.compile(r"\bLINK worker=\S+ who=(?:npc|slave) via=(?:operators|occupant|task:\d+)")
+_ACC_ORE_CHAIN_SRC = re.compile(r"\bapi=[^ ]*operators:ok|\bvia=[^ ]*task:\d+")
 _ACC_TRIBES = re.compile(r"\btribes: (?:.+?->.+? why=(?:raid|takeover|warlord dead)|.+? taken by |warlord of .+? dead)")
 _ACC_SIEGE_PHASE = re.compile(r"\bsiege .+? phase=(camp|press|storm|lift)\b")
 _ACC_BAR_RX = re.compile(r"bar\b|barman|bartender|surgeon|shopkeeper|tavern", re.I)
@@ -1355,15 +1362,17 @@ def acceptance_signs(t0, save_root=None):
         t8.append(("missing", "KO release hook_calls/native", None))
     ore_st = [(l, int(m.group(1))) for l in ore for m in [_ACC_ORE_NODES.search(l)] if m]
     ore_ch = [(l, int(m.group(1)), int(m.group(2))) for l in ore for m in [_ACC_ORE_CHAIN.search(l)] if m]
-    ore_lk = [l for l in ore if "LINK worker=" in l or "NEW node " in l or "MINE " in l]
+    ore_npc = [l for l in ore if _ACC_ORE_NPC_LINK.search(l)]
+    ore_src = [l for l, _, _ in ore_ch if _ACC_ORE_CHAIN_SRC.search(l)]
     max_n = max([n for _, n in ore_st] + [n for _, n, _ in ore_ch], default=-1)
     max_m = max([m for _, _, m in ore_ch], default=-1)
-    if max_n > 0 and max_m > 0:
-        ev = ore_ch[-1][0] if ore_ch else ore_st[-1][0]
-        t8.append(("found", f"ore nodes={max_n}, machines_seen={max_m}", f"ore.log: {_trim_ev(ev)}"))
+    if max_n > 0 and max_m > 0 and ore_npc and ore_src:
+        t8.append(("found", f"ore nodes={max_n}, mines={max_m}, NPC links x{len(ore_npc)}",
+                   f"ore.log: {_trim_ev(ore_npc[-1])} | {_trim_ev(ore_src[-1])}"))
     elif ore_st or ore_ch:
         ev = ore_ch[-1][0] if ore_ch else ore_st[-1][0]
-        t8.append(("contradicted", f"ore requires nodes>0 and machines_seen>0 (nodes={max(0, max_n)}, machines_seen={max(0, max_m)})", f"ore.log: {_trim_ev(ev)}"))
+        t8.append(("contradicted", f"ore requires nodes>0, mines>0, LINK who=npc|slave via=operators|occupant|task and CHAIN api=operators:ok or via=task "
+                   f"(nodes={max(0, max_n)}, mines={max(0, max_m)}, npc_links={len(ore_npc)}, chain_src={len(ore_src)})", f"ore.log: {_trim_ev(ev)}"))
     else:
         t8.append(("missing", "ore nodes in state / CHAIN", None))
     out += _fmt_task("T-008", "KO hold и руда", t8)

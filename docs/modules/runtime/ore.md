@@ -25,27 +25,35 @@ Returned in T-003 from the parent of a4f55e1 (v3, moved to disabled, then delete
   draw the same finite vein; yield falls as the vein is mined out.
 
 ## How it works (T-008 step 2: one owner of the mine loop)
-- Registry: a scan around the player's characters (`getObjectsWithinSphere`, 1500 buildings, every second scan half the radius, chunks of 60)
-  enters every ore or stone template of any owner (ore_templates.lua: world resource mining 1 IRON, 2 STONE, 3 COPPER) by its building handle
-  string; a mine found through a worker enters too. `machines_seen` = loaded mines in the registry.
+- Registry: a scan around one squad member every 20 s, split into four sub-spheres (radius 1500, centres 1060 off on the diagonals, at most 400
+  buildings each, one sub-sphere per scan poll, handles processed in chunks of 60; review S4: one 1500-object sphere spiked the frame) enters
+  every ore or stone template of any owner (ore_templates.lua: world resource mining 1 IRON, 2 STONE, 3 COPPER) by its building handle string.
+  A mine found through a worker enters too: a natural node without ProductionBuilding (the scan skips it) through a probed NPC (2 per pass,
+  any position) whose action is labour on it, if it stands within `npc_radius`. CHAIN `mines=` = loaded mines in the registry, `linked=` =
+  mines with a named worker in the window (operators, occupant, task, job; output growth does not count).
 - Workers of a mine, three sources on one per-worker clock (hours since he was last seen at the same mine; first sight 0), so two sources never
   count one man twice:
   1. the mine itself: `UseableStuff.currentOperators` (std::set<hand>) and `getOccupant()`; output growth (`getCurrentProductionQuantity` +
      `productionItem.amount`) with nobody named = one worker-equivalent;
-  2. tasks: loaded NPCs near a registered mine (KMM_Gov snapshot, `npc_radius` 800) whose current action is labour 87/152/189 or the pretend
+  2. tasks: loaded NPCs near a registered mine (KMM_Gov snapshot, `npc_radius` 800, grid of 800 cells) whose current action is labour 87/152/189 or the pretend
      190/221 that town and camp crews run, with the mine as `subject`/`currentSubTarget`; player characters through the action and, only while
      he walks or stands (1/29/31/62), his job Taskers (`OrdersReceiver` orders, `getPermajobCount/getPermajobData`, jobs, `tryToGetCurrentGoal`);
      the target inside `work_radius` wins over a far one;
   3. a player order on an ore node (`PlayerInterface::newPlayerTaskSelectedCharacters`) teaches its task type (LEARN).
-- Hours: player and the player's powered auto drill drain the node fully, feed the nearest world vein (`player_mined`, owner claims, tax) and the
-  player's ore summary (`S.base.ore`); NPC/slave hours drain a mine-class node by `npc_drain` 0.3 (a surface node by 0) and feed the nearest town
-  vein (`KMM_Conductor.npc_mined` -> `TOWN_MINED`, the owner gets it in `ore_step`). Stone mines deplete locally (no conductor vein).
+- Hours: player and the player's powered auto drill drain the node, feed the nearest world vein (`player_mined`, owner claims, tax) and the
+  player's ore summary (`S.base.ore`). NPC/slave hours only say where a crew works (review S6: they lowered one mine twice, node and town vein):
+  they go to the nearest town vein within `params.ore.npc_radius` (`KMM_Conductor.npc_mined` -> `TOWN_MINED`), which is their one depletion and
+  reaches the mine through the region vein factor; node R stays the player's ledger. The conductor decides how much (review S3): per `ore_step` a
+  vein gives its crews at most its yield `base_yield*R0*(R/R0)^k` (`KC.ore_cap`), `ore_step` returns what lies beyond the owner's need to the
+  veins pro rata, and `mine_exhausted` comes from `KC.ore_exhaust_check`, called by both draws. Stone mines feed no conductor vein.
 - Output: `_resourceMiningLevel = base * max(floor, (R/R0)^k) * region vein`, written on every registered mine with a node; `base` = vanilla level at
   first contact; the engine recomputes the field at load or build, so a foreign value becomes the new base (ORE4: lever confirmed by exe analysis,
-  getter reads the field, operate multiplies by it). The label `[ore left N%]` only on nodes the player worked.
-- Load: one source per poll after the player's characters (scan chunk / mine pass of 4 mines / 150 snapshot NPCs with at most 6 task reads), all
-  inside `KMM_Gov.run("ore")`.
-- KMM_Town keeps a miner (`KMM_Ore.is_miner`) out of its porters; its own ORE4 mine step is removed (one loop, one owner).
+  getter reads the field, operate multiplies by it). The label `[ore left N%]` only on nodes the player worked that he owns or that have no
+  owner (never renames a town's or a camp's mine).
+- Load: one source per poll after the player's characters (scan sub-sphere or chunk / mine pass of 4 mines / 150 snapshot NPCs with at most 6
+  task reads near mines plus 2 probes), all inside `KMM_Gov.run("ore")`.
+- KMM_Town keeps a miner out of its porters: labour at an ore template (`KMM_Ore.ore_kind`, table lookup) at once, a pretend crew member seen by
+  this module within 0.5 h (`KMM_Ore.is_miner`); its own ORE4 mine step is removed (one loop, one owner).
 - Start: only function declarations and one `GameWorld::charsUpdate` handler at load (v1 hooked `ProductionBuilding::_NV_operate` at load and crashed the
   game).
 
@@ -57,7 +65,10 @@ Returned in T-003 from the parent of a4f55e1 (v3, moved to disabled, then delete
   only the player's characters were polled, only the player's auto drills were registered, stone mines were no template, and KMM_Town counted
   town miners only on 87/152/189 at an iron template while crews run the pretend 190/221 (no `ore=` ever in stock.log). Fixed in T-008 step 2
   (registry of all loaded mines, operators/NPC tasks/output, review 25.11 points: no `idle` exit before the job Taskers, no dormant job while
-  fighting, near target wins, bound permajob accessors, one NOPB/SKIP block, registry and clocks cleared on a world change).
+  fighting, near target wins, bound permajob accessors, one NOPB/SKIP block, registry and clocks cleared on a world change). Second review
+  25.11: acceptance could pass with NPC sources dead (CHAIN `mines=`/`linked=`, acceptance needs an NPC LINK), unresolved NPC labour was silent
+  (`NPC task=` line), crews over-drained the town vein and lowered a mine twice (vein cap and give-back, node R player-only), the scan frame grew
+  6x (sub-spheres), KMM_Town took real miners as porters until sampled (ore_kind test), the order hook wrote into a global `KMM_Ore`.
 - `nodes=0 machines_seen=0` (17.11, every CHAIN line): the chain stopped at the target building. `target_building` took the first field
   (`subject`, then `currentSubTarget`) that held any building, and a target that was not a ProductionBuilding was dropped without a line
   (`CHAIN not_production=26` on OPERATE_MACHINERY 87, no SKIP, no NEW). T-003: the field whose building is a ProductionBuilding wins; an ore
@@ -77,11 +88,14 @@ Returned in T-003 from the parent of a4f55e1 (v3, moved to disabled, then delete
 ## Signs in save/log
 - logs/ore.log `active`, `NEW`, `MINE ... npc=`, `AUTO`, `ORDER/LEARN`, `LINK worker=<hand> who=player|npc|slave via=operators|occupant|task:<k>|
   output|<job source> ... -> node=<tpl@x,z> class= res=`, `API operators ok` / `API occupant ok` / `API output ok` (first in-game read),
-  `CHAIN ... nodes=N machines_seen=M workers=W at_node= player= npc= slave= via= npc_tasks= api=operators:ok|read|nil|-,occupant:..,output:..,
-  snap:ok`, `NOPB`, `SKIP target`, `DEPLETED`; debug.log `tax sent`, `operators read failed, retry ...`; probes `ore_nodes`, `ore_module`
-  (status: `mines= npc= links= scans= scan_full= api=`); save: node reserves `S.ore_nodes` (field `npc` = NPC hours).
+  `CHAIN ... nodes=N mines=M linked=L workers=W at_node= player= npc= slave= via= npc_tasks= api=operators:ok|read|nil|-,occupant:..,output:..,
+  useable:..,part:ok|refused,snap:ok`, `NPC task=<k> near mine <key>: subject=<class/tpl|nil> currentSubTarget=..`, `API useable ok|nil`,
+  `API part ok` / `scan sub-sphere: table centre refused`, `NOPB`, `SKIP target`, `DEPLETED`; debug.log `tax sent`,
+  `operators read failed, retry ...`; probes `ore_nodes`, `ore_module` (status: `mines= npc= links= scans= scan_full= api=`); save: node
+  reserves `S.ore_nodes` (field `npc` = NPC hours), conductor stats `town_mined`, `town_mined_back`.
+- Acceptance (T-008): `LINK ... who=npc|slave via=operators|occupant|task:*` and a CHAIN with `api=operators:ok` or `via=task:*`, nodes > 0.
 - Reading the next session: `api=operators:nil|read` with `via=task:` only = the engine set is not filled for that labour (task source carries
-  it); `npc_tasks=` lists what NPCs near mines really run; `scan_full` > 0 with few mines = the sphere buffer truncates in big towns.
+  it); `npc_tasks=` lists what NPCs near mines really run; `scan_full` > 0 with few mines = a sub-sphere buffer truncates in big towns; `NPC task=` names what labour points at when it is no mine.
 
 ## Duplicates
 - Vanilla mining and the ore economy of third-party mods (Sensible, Better Storage) run the same loop; the vein model decides how much, vanilla `operate`
