@@ -42,7 +42,6 @@ local DEFAULTS = {
   poll_seconds = 1.0, chars_per_poll = 4, work_radius = 800, max_dt_hours = 2.0, work_task_types = { 87, 152, 189 },
   pretend_task_types = { 190, 221 }, subject_fields = { "subject", "currentSubTarget" }, diag_task_checks = 3,
   diag_char_s = 120,   -- T-008: a foreign task type is inspected for its target at most once per character per this many seconds (os.clock)
- 
   learn_orders = true, learn_max = 4,
   scan_enabled = true, scan_seconds = 30, scan_radius = 3000, scan_max_objects = 250, auto_rate = 1.0, auto_max_hours = 6,
   region_live = true, region_k = 1.0, region_floor = 0.2, region_refresh_hours = 6,
