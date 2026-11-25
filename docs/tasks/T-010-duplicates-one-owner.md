@@ -1,0 +1,67 @@
+---
+id: T-010
+status: draft (audit parts 2 and 3 in; part 1 NPC/factions and the lore check pending; owner picks blocks)
+block: playtest 24.11 "general duplicate check: NPC, factions, loot, research, buildings, situations, dialogues, role mechanics"
+decision: docs/decisions/0001 (one loop, one owner), concept rule 4
+install: after architect review
+---
+# T-010. Duplicates: one owner per thing the player sees
+
+## Audit 25.11, part 2: items, research, buildings (merged view, installed mods.cfg order)
+- Items: 10 072 records, 4 419 live. Armour clones solved (3 025 clone extras, 6 live). Live ITEM clone extras 335 are
+  books/notes with own text (exclude from clone logic). Real clusters:
+  - gunpowder weapons and ammo across 6-7 mods (Flintlock, Musket, Flintlock Pistol, Blunderbuss; ~6 ammo lines);
+  - 14 KMM_Wardrobe slot copies with the vanilla name (Square Goggles, Drifter Goggles (neck), eyepatches, bandanas,
+    scarves): rename with a slot suffix;
+  - Wrench x2, String of Cats x2, Garru Backpack x2, Lasgun x2, Oodachi x2, Dried Grand Fish x2, Dried "Meat" x2:
+    canonical = record with more refs, move vendor/research/crafting refs, never delete records;
+  - recolour families outside the wardrobe (backpacks, Strips of fabric, horn wraps, Plate Jacket, Combat Armor, Soulbody
+    drinks): count each family as one entry in economy vendor fills too.
+  - dedup_canonical: rerun (+2 clone groups, +1 family) and extend to WEAPON/CROSSBOW and same-name rules.
+- Research: 1 258 records, 1 224 reachable. KMM_Tech relic path vs WH40k Imperial Forces / TEXT TEXTURE / DKoK techs:
+  ~300 double unlocks, two Relics paths (29 techs) -> one owner: KMM_Tech keeps the unlocks, matching enable refs removed
+  from the mod techs (empty techs hidden by the dead-research step). Crafting Redux: 44 techs add nothing over vanilla ->
+  hidden (blueprint only), Redux anchors used by KMM_Tech stay. Same-name techs (Gunsmithing, Tachi x2, Outpost Type V) ->
+  one each. Research categories 31 (incl. Chinese and lowercase) -> category map like build.json (~15).
+- Buildings: 1 579 menu entries in 55 categories; ~165 extra working entries: research bench 21 (tiers as variants of one
+  entry per family), food storage 9-10 per food (fold at >= 80 % list overlap), STORAGE - Old 62 entries / 359 buildings
+  ("(old)" folds into its twin), stone mines 11, generators 9, water 12, flour 6, plates/bars, stoves, looms, drills,
+  SC hydroponics vs camping planters, lockers. Only `building group`/`category` and research `enable buildings` change.
+  Check first (engine-lookup): a group does not show unresearched variants.
+
+## Audit 25.11, part 3: situations, dialogues, role mechanics (top, by what the player sees)
+1. Bounty hunters on the player from 5 sources (vanilla, living law row, Traces bounty_hunt, Outlaws manhunt, Nemesis
+   naming + second event): Traces decides (counts vanilla and living hunters near the player first), Outlaws manhunt only on
+   its criminals, Nemesis adds fields to the Traces event (KMM_Traces.lua:940-965, 1091-1120; KMM_Nemesis.lua:1249-1271).
+2. Revenge for a dead boss twice (synergy revenge/hunt campaigns + Nemesis avenger 30 %): data owns it; Nemesis skips the
+   avenger when the synergy revenge world state exists (KMM_Nemesis.lua:1327-1384; synergy.py:5-10).
+3. Raids on the player's base: Conductor ignores campaign `tech` set by "No raids for small bases" (35 campaigns) and counts
+   only its own raids (KMM_Conductor_Sync.lua:70-103, 175-204): pick tech <= player's, count vanilla campaigns at the player.
+4. Player hunger from running in three layers (Tempo hunger_extra, Metabolic Traversal plugin, vanilla): the plugin owns it;
+   Tempo player hunger drain off, fatigue kept (kmm_tempo.lua:195-206; conductor_params.json:345).
+5. Body salvage: KMM_Native salvage/butcher and the rebuilt HarvestOrgans DLL hook the same context menu: one owner per body
+   type (HarvestOrgans people, Native robots/animals).
+6. Greeting lines stacked: 78 vanilla dialogue packages get "I see a neutral squad" lines from KMM_Fix (1 837) and another mod;
+   world-reaction lines diluted (rumors VISIBILITY 5.6 %): gated KMM_Fix lines first, no ungated filler where Talkative
+   Kenshi already fills.
+7. Bridge ripple feeds Deeds as fake player deeds (kmm_bridge.lua:104-114, KMM_Deeds.lua:376): Deeds skips Bridge calls,
+   or ripple removed in favour of the Conductor ally obligations.
+8. Three wanted-men registries adding engine bounties (Outlaws, Fates, Nemesis): Outlaws is the one list; others call it.
+9. "You again" in three layers (synergy recognition, Nemesis, vanilla): Nemesis only for its rival, one line.
+10. Town talk about the same deed (Nemesis town talk, Rumors): Rumors decides what is told.
+11. One raid -> Traces column + Siege besiegers + capture column/garrison/refugees: Traces skips while Siege holds the town.
+12. Bounty values: "More Bountys" and "Bounties" edit the same 13 characters: one source.
+13. Starting relations, three writers (Law and Order mod, KMM_Behavior seed, Conductor first absolute write): runtime
+    writes only changes (needs a probe; own step).
+14. "Not lowering relation by battle" vs synergy importance raise on 28 characters: one policy.
+15. Join after a lost fight: living bars line vs RecruitPrisoners on 232 leaders: living only for those not prisoners.
+16. Squad persistence vs PersistentPrisoners plugin: T-004; never release a squad with members in a player cage.
+17. Trader shelves: Stock adds items over vanilla restock: Stock changes restock instead of adding.
+18. Trader cash claimed by tempo.md and stock.md, run by FixShoppingWages: docs fixed, Tempo cash stays off.
+19-25. Two events per hunter spawn; capture news vs Reactive World towns; queen-dead world state defined twice
+    (Hiver_Expansion vs Reactive World); "wanted posters" text without posters; two weak-gang measures (Bridge vs model);
+    Elite double gate (done in T-003); biome dialogues edited by 4-6 mods (accept).
+
+## Steps
+Written after part 1 and the lore check; order proposal: situations 1-5, 7 first (small, one owner each, player-visible),
+then research and build menu, then items, then 13 and 20 with probes.
