@@ -90,14 +90,17 @@ def check_all(M, origin, layers, rules=RULES, in_game=lambda s: True, base=None)
             k = B_.fold_key(M, Bs[b], rules)
             if k is not None:
                 fc[k].append(b)
+    lo_index = {n: i for i, (n, _, _) in enumerate(layers)}
     for k, bs in fc.items():
         if len({ent(b) for b in bs}) < 2:
             continue
+        bs.sort(key=lambda b: B_.canon_key(Bs[b], origin, rules, locked, lo_index))
         lcs = {cat(b) for b in bs if lc(b)}
         if len(lcs) > 1:
             out["layout_exception"].append(sorted(bs)[:3])
+        allowed = {cat(bs[0])} if B_.is_vanilla(origin.get(bs[0], ""), rules) else lcs
         for b in bs:                                   # V2: свободная категория — среди закреплённых или общая
-            if not lc(b) and ((lcs and cat(b) not in lcs) or (not lcs and len({cat(x) for x in bs}) > 1)):
+            if not lc(b) and ((allowed and cat(b) not in allowed) or (not allowed and len({cat(x) for x in bs}) > 1)):
                 out["dup_fold_category"].append(b)
         for c in {cat(b) for b in bs}:                 # V1/V3: внутри категории свободные группы — одна (или закреплённая)
             mem = [b for b in bs if cat(b) == c]
@@ -162,6 +165,70 @@ def check_all(M, origin, layers, rules=RULES, in_game=lambda s: True, base=None)
                 out["building_changed"].append(sid)
         if now_inb != inb:
             out["inbound_changed"].append(len(set(inb.items()) ^ set(now_inb.items())))
+
+    # 5. T-010 шаг 3: одно исследование на одно открытие (relic double, redux duplicate, samename, bad category)
+    OWN = rules.get("research_owner", {})
+    if OWN.get("enabled"):
+        kmm = {r for r in reach if origin.get(r) == RL["anchor"][2]}
+        kmm_unlocks = set()
+        for r in kmm:
+            for c, rs in R[r].refs.items():
+                if c.startswith("enable"):
+                    kmm_unlocks.update((c, x.target) for x in rs)
+        for r in reach:
+            if r in kmm or origin.get(r) in van:
+                continue
+            for c, rs in R[r].refs.items():
+                if c.startswith("enable"):
+                    for x in rs:
+                        if (c, x.target) in kmm_unlocks:
+                            out["relic_double_unlock"].append((r, c, x.target))
+        rx_redux = re.compile(OWN.get("redux_origin_rx", "^2PN8"))
+        van_unlocks = set()
+        for r in reach:
+            if origin.get(r) in van:
+                for c, rs in R[r].refs.items():
+                    if c.startswith("enable"):
+                        van_unlocks.update((c, x.target) for x in rs)
+        kmm_anchors = {q for r in kmm for q in req[r] if q in R}
+        vis_reqs = {q for r in reach if not bpo[r] for q in req[r]}
+        for r in reach:
+            if rx_redux.search(origin.get(r, "")) and r not in kmm_anchors and r not in start and r not in vis_reqs:
+                u = {(c, x.target) for c, rs in R[r].refs.items() if c.startswith("enable") for x in rs}
+                if u and u <= van_unlocks and not bpo[r]:
+                    out["redux_vanilla_duplicate"].append(r)
+        byn = collections.defaultdict(list)
+        for r in reach:
+            if r not in start and not bpo[r]:
+                byn[re.sub(r"\s+", " ", R[r].name.strip().lower())].append(r)
+        for nm, rs in byn.items():
+            if len(rs) > 1:
+                out["samename_research"].append(rs)
+        rx_cjk = re.compile(r"[\u4e00-\u9fff]")
+        rcm = OWN.get("category_map", {})
+        for r in reach:
+            c = str(R[r].values.get("category", ""))
+            if rx_cjk.search(c) or (c in rcm and rcm[c] != c):
+                out["research_bad_category"].append((r, c))
+
+    # 6. T-010 шаг 4: ступени рабочих построек сведены в одну группу (Research Bench)
+    WF = rules.get("working_folds", {})
+    if WF.get("enabled"):
+        benches = [b for b in menu if B_.functions(M, Bs[b]) == {3}]
+        bench_fams = collections.defaultdict(list)
+        for b in benches:
+            nm = Bs[b].name
+            if "sc research bench" in nm.lower():
+                bench_fams["SC Research Bench"].append(b)
+            elif "racking" in nm.lower():
+                bench_fams["Racking Researcher"].append(b)
+            elif "research bench" in nm.lower() and "camp" not in nm.lower():
+                bench_fams["Research Bench"].append(b)
+        for fam_name, bs in bench_fams.items():
+            grps = {grp(b) for b in bs}
+            if len(grps) > 1 or "" in grps:
+                out["benches_unfolded"].append(fam_name)
+
     stats = {"menu_buildings": len(menu), "menu_entries": len({ent(b) for b in menu}),
              "reachable_research": len(reach)}
     return out, stats
@@ -170,7 +237,9 @@ def check_all(M, origin, layers, rules=RULES, in_game=lambda s: True, base=None)
 FAIL_KEYS = ("dup_clone", "dup_fold_category", "dup_fold_group", "level_below_requirement", "mod_level_upgrade",
              "power_before_generator", "relic_anchor_missing", "relic_not_behind_studies",
              "ore_no_manual_smelt", "ore_manual_after_auto", "dead_unreachable", "dead_empty",
-             "building_lost", "building_changed", "inbound_changed")
+             "building_lost", "building_changed", "inbound_changed",
+             "relic_double_unlock", "redux_vanilla_duplicate", "samename_research", "research_bad_category",
+             "benches_unfolded")
 
 
 # --------------------------------------------------------------------------------------------- заглушки
@@ -211,22 +280,29 @@ class _Mod:
 def _world():
     bv = lambda cat, grp="", **kw: dict({"building category": cat, "building group": grp, "level": 1}, **kw)   # noqa: E731
     items = [
-        _it("BUILDING_FUNCTIONALITY", "1-gamedata.base", "bed fn", {"function": 3}),
-        _it("BUILDING_FUNCTIONALITY", "2-a.mod", "bed fn copy", {"function": 3, "string": "x"}),
+        _it("BUILDING_FUNCTIONALITY", "1-gamedata.base", "bed fn", {"function": 6}),
+        _it("BUILDING_FUNCTIONALITY", "2-a.mod", "bed fn copy", {"function": 6, "string": "x"}),
+        _it("BUILDING_FUNCTIONALITY", "3-gamedata.base", "bench fn", {"function": 3}),
         _it("BUILDING", "10-gamedata.base", "Bed", bv("INTERIOR"), {"functionality": ["1-gamedata.base"], "parts": ["p1"]}),
         _it("BUILDING", "11-a.mod", "Bed", bv("Furniture"), {"functionality": ["1-gamedata.base"], "parts": ["p1"]}),       # точный клон
         _it("BUILDING", "12-a.mod", "Fancy Bed", bv("SC INTERIOR"), {"functionality": ["2-a.mod"], "parts": ["p2"]}),      # почти-дубль
         _it("BUILDING", "13-gamedata.base", "Wind Generator", bv("POWER", **{"power output": 20}), {"parts": ["g"]}),
         _it("BUILDING", "14-gamedata.base", "Lamp", bv("LIGHTS", **{"power output": -5}), {"parts": ["l"]}),
         _it("BUILDING", "15-gamedata.base", "Primitive Smelter", bv("INDUSTRY"), {"parts": ["s"]}),
-        _it("RESEARCH", "5359-gamedata.base", "_Default Start", {"level": 0, "blueprint only": True}, {"enable buildings": ["10-gamedata.base", "15-gamedata.base"]}),
-        _it("RESEARCH", "20-gamedata.base", "Wind", {"level": 2}, {"enable buildings": ["13-gamedata.base"]}),
+        _it("BUILDING", "16-gamedata.base", "Research Bench II", bv("TECH"), {"functionality": ["3-gamedata.base"], "parts": ["bench2"]}),
+        _it("BUILDING", "17-gamedata.base", "Small Research Bench", bv("TECH"), {"functionality": ["3-gamedata.base"], "parts": ["bench1"]}),
+        _it("RESEARCH", "5359-gamedata.base", "_Default Start", {"level": 0, "blueprint only": True}, {"enable buildings": ["10-gamedata.base", "15-gamedata.base", "17-gamedata.base"]}),
+        _it("RESEARCH", "20-gamedata.base", "Wind", {"level": 2}, {"enable buildings": ["13-gamedata.base", "16-gamedata.base"]}),
         _it("RESEARCH", "21-gamedata.base", "Lights", {"level": 1}, {"enable buildings": ["14-gamedata.base"]}),
         _it("RESEARCH", "22-a.mod", "Comfy", {"level": 1}, {"enable buildings": ["11-a.mod", "12-a.mod"]}),
         _it("RESEARCH", "23-a.mod", "Dodge III", {"level": 4, "is level upgrade": True}, {"enable item": ["x"]}),
         _it("RESEARCH", "24-a.mod", "Empty", {"level": 1}, {}),
         _it("RESEARCH", "14-KMM_Tech.mod", "Relic Studies", {"level": 6}, {"enable item": ["y"]}),
         _it("RESEARCH", "30-TEXT TEXTURE.mod", "Bolter", {"level": 1, "category": "40K Related Research"}, {"enable item": ["z"]}),
+        _it("RESEARCH", "31-a.mod", "Extra Relic", {"level": 6}, {"enable item": ["y"]}),
+        _it("RESEARCH", "40-2PN8.mod", "Redux Duplicate", {"level": 1}, {"enable buildings": ["10-gamedata.base"]}),
+        _it("RESEARCH", "50-a.mod", "Lights", {"level": 2}, {"enable buildings": ["14-gamedata.base"]}),
+        _it("RESEARCH", "60-a.mod", "Forging", {"level": 1, "category": "锻造"}, {"enable item": ["w"]}),
     ]
     origin = {it.sid: it.sid.split("-", 1)[1] for it in items}
     layers = [("gamedata.base", _Mod([]), None), ("a.mod", _Mod([]), None)]
@@ -247,6 +323,9 @@ def test_stub_build_then_check():
     before, _ = check_all(ctx.M, origin, layers, rules)
     assert before["dup_clone"] and before["power_before_generator"] and before["mod_level_upgrade"]
     assert before["relic_not_behind_studies"] and before["dead_empty"]
+    assert before["relic_double_unlock"] and before["redux_vanilla_duplicate"]
+    assert before["samename_research"] and before["research_bad_category"]
+    assert before["benches_unfolded"]
     base = snapshot(ctx.M)
     s = Stream(ctx)
     B_.build(ctx, s, rules)
@@ -256,8 +335,11 @@ def test_stub_build_then_check():
     assert not bad, bad
     assert ctx.M["12-a.mod"].values["building category"] == "INTERIOR"          # SC INTERIOR → INTERIOR, к ванильной кровати
     assert ctx.M["12-a.mod"].values["building group"] == ctx.M["10-gamedata.base"].values["building group"] == "Bed"
+    assert ctx.M["16-gamedata.base"].values["building group"] == "Research Bench"
+    assert ctx.M["17-gamedata.base"].values["building group"] == "Research Bench"
     assert ctx.M["21-gamedata.base"].values["level"] == 2                         # лампа не раньше ветряка
     assert ctx.M["30-TEXT TEXTURE.mod"].values["level"] == 6
+    assert ctx.M["60-a.mod"].values["category"] == "Smithing"
     assert "11-a.mod" in ctx.M                                                    # записи не удаляются
 
 

@@ -1,19 +1,19 @@
 {
  "_generated": "tools/build/merge_mods.py, do not edit",
  "_doc": "Манифест KMM_Merged (tools/build/merge_mods.py). md5 исходников: при расхождении генератор возвращает мод в mods.cfg и предупреждает.",
- "built": "2026-11-25 07:04:17",
+ "built": "2026-11-25 15:05:38",
  "mode": "last",
  "slot": "FASTR Reactive World.mod",
  "insert_after": "Reactive World.mod",
  "insert_before": "CATO Reactive World.mod",
  "merged_file": "build/KMM_Merged/KMM_Merged.mod",
- "merged_md5": "9bc41ee233dcbc8100c7c2eb3347dd91",
- "merged_records": 2455,
- "source_records": 2535,
+ "merged_md5": "3cbbc11a6614a7ef94c6f10528c9857d",
+ "merged_records": 2487,
+ "source_records": 2567,
  "verify": {
-  "sids": 2455,
-  "fields_compared": 87598,
-  "source_field_writes": 9890,
+  "sids": 2487,
+  "fields_compared": 100120,
+  "source_field_writes": 9985,
   "diffs": 0
  },
  "sources": [
@@ -352,6 +352,12 @@
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2988882104/Buildings Category Tweaks - Becky.mod",
    "md5": "dffec2378a1569b77bdb73d4a53e751e",
    "records": 93
+  },
+  {
+   "name": "Hive_Princess_Edit.mod",
+   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3141054922/Hive_Princess_Edit.mod",
+   "md5": "16bc3f9504fe7c6cca3f8a74d0da7690",
+   "records": 32
   },
   {
    "name": "Soulbody No Crater Terrain Edits.mod",
