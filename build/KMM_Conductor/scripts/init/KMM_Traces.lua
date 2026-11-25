@@ -953,8 +953,19 @@ local REFUGEE_FROM = { town_captured = "b", revolt = "b", famine = "a", famine_r
                        slave_raid = "b", chaos_cult = "b" }
 local COLUMN_OF = { raid = "a", attack_repelled = "a", town_captured = "a", mobilized = "a", warlord_rose = "a", faction_split = "a",
                     betrayal = "a", ally_help = "a", base_raid = "a", joint_raid = "a", ruin_expedition = "a", chaos_cult = "a", elite_hunger = "a" }
+NAT.SIEGE_TYPES = { raid = true, attack_repelled = true, town_captured = true }   -- T-010 (11)
 local CARAVAN_OF = { raid = "b", theft = "b", slave_raid = "b", black_market = "b" }   -- VASSALS: караван покупателя у чёрного рынка
 
+-- T-010 (11): one raid, one war picture. While KMM_Siege holds the town (or the pair) its besiegers and storm stand at the walls; a Traces
+-- war column for the same raid, or for the capture that ends the siege, would be a second army. Garrison and refugees stay.
+function NAT.siege_owns(ev)
+  if not (NAT.SIEGE_TYPES[ev.type] and ev.a) then return false end
+  if ev.type == "town_captured" and ev.siege == true then return true end
+  local SG = rawget(_G, "KMM_Siege")
+  if type(SG) ~= "table" or not SG.holds then return false end
+  local ok, r = pcall(SG.holds, ev.town_sid, ev.a, ev.b)
+  return ok and r == true
+end
 local function on_event(ev, px, pz)
   if ev.native == true and ev.type ~= "base_raid" then stats.native_skip = (stats.native_skip or 0) + 1; return end   -- CAMPAIGN: атаку ведёт родная кампания движка — своя колонна/беженцы для этой пары не нужны
   local ex, ez
@@ -980,6 +991,7 @@ local function on_event(ev, px, pz)
     enqueue({ kind = "refugees", fid = rf, ev = ev.id, tx = ex, tz = ez, why = ev.type, sid = ev.town_sid })
   end
   local cf = COLUMN_OF[ev.type] and ev[COLUMN_OF[ev.type]]
+  if cf and NAT.siege_owns(ev) then stats.siege_owned = (stats.siege_owned or 0) + 1; cf = nil end
   if cf and TR.factions[cf] then
     local target = (ev.type == "base_raid") and "player" or ev.b
     enqueue({ kind = (ev.type == "base_raid") and "base_raid" or "column", fid = cf, enemy = target, ev = ev.id, tx = ex, tz = ez, why = ev.type, day = ev.day })
