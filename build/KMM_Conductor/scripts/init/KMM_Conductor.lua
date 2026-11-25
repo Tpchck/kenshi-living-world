@@ -238,6 +238,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   act_test = function(fid, a, o) KC.act(fid, a, o) end,   -- офлайн-тест
   chain_owner = function(ch, fid, prefer, radius) return KC.GL.chain_owner(ch, fid, prefer, radius) end,   -- офлайн-тест B4: хозяин оков
   write_rel_test = function() KC.write_relations() end,
+  cohab_refloor_test = function(force) if force then KC.GL.cohab_day = nil end; KC.GL.cohab_refloor() end,   -- офлайн-тест T-007
   coresync_test = function() KC.GL.cs_tick() end,   -- офлайн-тест S2
   coresync = function() return KC.GL.cs end,
   chaos_pick = function(fid) if KC.S then KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.L2.pick(fid) end end,   -- бог, отряд, причина для кризисной фракции (офлайн-тест, консоль)

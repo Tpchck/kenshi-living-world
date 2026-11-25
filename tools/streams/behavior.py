@@ -47,22 +47,39 @@ def archetype_of(f, origin, wr):
     return wr["type_fallback"].get(str(f.values.get("fundamental type", 4)), "settler")
 
 
-def cohab_pairs(ctx):
-    """2026-11-14 баг Mongrel: пары фракций, живущих в одном городе по данным (хозяин TOWN + фракции отрядов residents /
-    bar squads / default resident). Матрица не дописывает им вражду: иначе стража, лавки и бары воюют между собой."""
-    M = ctx.M
+def town_neighbours(M, t, wide=True):
+    """T-007 step 5: фракции, живущие в городе t по данным: хозяин TOWN; лавки и бармены (residents / default resident с is trader);
+    завсегдатаи баров (bar squads) и бродячие жители (roaming squads) — без фильтра торговца. Пленники в клетках и захватчики
+    (residents без is trader) — не соседи. wide=False — прежнее узкое правило (только лавки и бармены): им пользуется матрица отношений,
+    иначе бродячие рейдеры в списках города перестали бы быть врагами (мосты «X is weak» KMM_Fix пропали бы). Один источник правила для матрицы отношений (cohab_pairs) и для генератора дирижёра."""
+    own = {x.target for x in t.refs.get("faction", [])}
+    facs = set(own)
+    for cat in ("residents", "default resident", "bar squads", "roaming squads"):
+        for x in t.refs.get(cat, []):
+            sq = M.get(x.target)
+            if sq is None or (cat == "roaming squads" and not wide):
+                continue
+            if (cat in ("residents", "default resident") or not wide) and not sq.values.get("is trader"):
+                continue
+            facs.update({y.target for y in sq.refs.get("faction", [])} or own)
+    return facs
+
+
+def cohab_keep(v, nv, cohab_pair):
+    """T-007 step 5: дрожание семени не уводит соседей по городу ниже 0: пара с v >= 0 остаётся >= 0, а 0 остаётся 0."""
+    if not cohab_pair or v < 0:
+        return nv
+    return v if v == 0 else max(nv, 0)
+
+
+def cohab_pairs(ctx, wide=False):
+    """2026-11-14 баг Mongrel: пары фракций, живущих в одном городе по данным (town_neighbours). Матрица не дописывает им вражду:
+    иначе стража, лавки и бары воюют между собой."""
     out = set()
     for t in ctx.all("TOWN"):
         if not ctx.in_game(t.sid):
             continue
-        own = {x.target for x in t.refs.get("faction", [])}
-        facs = set(own)
-        for cat in ("residents", "bar squads", "default resident"):
-            for x in t.refs.get(cat, []):
-                sq = M.get(x.target)
-                if sq is not None and sq.values.get("is trader"):   # лавки и бармены; пленники в клетках и захватчики — не соседи
-                    fs = {y.target for y in sq.refs.get("faction", [])}
-                    facs.update(fs or own)
+        facs = town_neighbours(ctx.M, t, wide)
         for a in facs:
             for b in facs:
                 if a != b:
@@ -321,6 +338,7 @@ def build(ctx, s, rules):
 
     # --- семя пересборки: стартовые отношения в рамках лора ------------------------------------------------------
     ws = ctx.world_seed_rules["relations"]
+    cohab_seed = cohab_pairs(ctx, True)   # T-007 step 5: соседи по городу не уходят ниже 0 от дрожания (число вызовов rng прежнее)
     rng = random.Random(ctx.world_seed)
     for f in sorted(ctx.all("FACTION"), key=lambda x: x.sid):
         if f.values.get("not real") and f.sid not in plan:
@@ -346,7 +364,7 @@ def build(ctx, s, rules):
                 if abs(v) < ws["lock_abs"] and rng.random() <= ws["share"] and r.target in ctx.M:
                     v2 = v + rng.randint(-ws["jitter"], ws["jitter"])
                     if (v2 > 0) == (v > 0) or v2 == 0 and v == 0:
-                        v = max(-100, min(100, v2))
+                        v = max(-100, min(100, cohab_keep(v, v2, (f.sid, r.target) in cohab_seed)))
                 new.append(Ref(r.target, v, r.v1, r.v2))
                 continue
             if f.values.get("not real") or not isinstance(v, int) or abs(v) >= ws["lock_abs"] or r.target not in ctx.M or rng.random() > ws["share"]:
@@ -354,6 +372,7 @@ def build(ctx, s, rules):
             nv = v + rng.randint(-ws["jitter"], ws["jitter"])
             if v != 0 and (nv > 0) != (v > 0):
                 nv = v // abs(v)
+            nv = cohab_keep(v, nv, (f.sid, r.target) in cohab_seed)
             if nv != v:
                 new.append(Ref(r.target, nv, r.v1, r.v2))
                 s.report["seed_relations_changed"] += 1

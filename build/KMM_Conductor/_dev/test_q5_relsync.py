@@ -72,6 +72,17 @@ if pf and S.F[pf] then
   for _ = 1, 40 do w() end
   check(((S.rel[pf] and S.rel[pf][o]) or 0) == math.max(-100, m0 - 15), "player pair synced without hint: " .. tostring(S.rel[pf] and S.rel[pf][o]))
 end
+-- 6b. T-007: сосед по городу - раз в день ванильный дрейф ниже 0 снова приводится к 0 («cohab floor N pairs»)
+local D4, E5 = ids[4], ids[5]
+C.cfg().cohab = { { D4, E5 } }
+setm(D4, E5, 0); dirty(D4, E5); w()
+FAC(D4).rel[E5], FAC(E5).rel[D4] = -6, -6
+C.cohab_refloor_test(true); w(); w()
+check((FAC(D4).rel[E5] or -1) >= 0 and (FAC(E5).rel[D4] or -1) >= 0, "cohab re-floor lifts drift below 0: " .. tostring(FAC(D4).rel[E5]) .. "/" .. tostring(FAC(E5).rel[D4]))
+check(logtxt():find("cohab floor 1 pairs", 1, true) ~= nil, "cohab floor line in debug.log")
+C.cohab_refloor_test(false)
+local _, nl = logtxt():gsub("cohab floor 1 pairs", ""); check(nl == 1, "once per day: one cohab floor line, got " .. tostring(nl))
+C.cfg().cohab = nil
 -- 7. маркер расхождения/сверки в debug.log
 check(logtxt():find("RELSYNC steps=", 1, true) ~= nil, "RELSYNC marker in debug.log")
 check(logtxt():find("RELSYNC first merge", 1, true) ~= nil, "first merge marker")

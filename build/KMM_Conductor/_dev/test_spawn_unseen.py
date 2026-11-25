@@ -83,6 +83,7 @@ ticks(5)
 
 -- 1) все виды следов (очередь) и видимые события: не ближе 3500 ни к одному персонажу
 C.cfg().params.traces.base_near = 1e9   -- REV2: рейд на базу ждёт игрока у базы (см. test_rev2); здесь проверяется только точка спавна
+C.cfg().params.traces.column_at_gate = false   -- T-007: this test covers the player-ring spawn point of every kind; the gate path is in test_u1_native
 local s0 = #SPAWNS
 local kinds = { { kind = "refugees", fid = A }, { kind = "column", fid = A, enemy = B, tx = TX, tz = TZ }, { kind = "band", fid = A, n = 2 },
                 { kind = "garrison", fid = A, tx = TX, tz = TZ }, { kind = "base_raid", fid = A, enemy = "player" }, { kind = "caravan", fid = B } }

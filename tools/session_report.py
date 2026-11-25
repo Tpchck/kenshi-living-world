@@ -646,6 +646,40 @@ def memory(t0):
     return [f"память: {len(pts)} мин, старт {mb[0]} МБ, пик {max(mb)} МБ, конец {mb[-1]} МБ"]
 
 
+_BRAWL = re.compile(r"brawl: (?P<a>.+?) hit (?P<b>.+?) near (?P<near>.+?) \(model rel [^)]*\)(?: in_town (?P<town>.+))?$")
+_DEED_IN = re.compile(r"deed: \S+ \S+ (?P<a>[^>\s]+)>(?P<b>\S+) n=\d+ .* in_town (?P<town>.+)$")
+
+
+def walls_fights(t0):
+    """T-007: драки внутри стен (строка brawl в debug.log с in_town; единица счёта - пара x день x место) и дела с in_town (deeds.log).
+    Первая сессия = база, дальше должно падать."""
+    lines = session_lines("debug.log", t0)[0] + session_lines("deeds.log", t0)[0]
+    allb, inb = 0, collections.Counter()
+    deeds = collections.Counter()
+    for l in lines:
+        m = _BRAWL.search(l)
+        if m:
+            allb += 1
+            if m.group("town"):
+                inb[(m.group("a").strip(), m.group("b").strip(), m.group("town").strip())] += 1
+            continue
+        m = _DEED_IN.search(l)
+        if m:
+            deeds[(m.group("a"), m.group("b"), m.group("town").strip())] += 1
+    out = [f"драк всего (пара x день x место): {allb}, внутри стен: {sum(inb.values())}"]
+    pairs, towns = collections.Counter(), collections.Counter()
+    for (a, b, t), n in inb.items():
+        pairs[(a, b)] += n
+        towns[t] += n
+    for (a, b), n in pairs.most_common(10):
+        out.append(f"  пара {a} -> {b}: {n}")
+    for t, n in towns.most_common(10):
+        out.append(f"  город {t}: {n}")
+    if deeds:
+        out.append(f"дел с in_town: {sum(deeds.values())} (" + ", ".join(f"{a}>{b} {t}" for (a, b, t), _ in deeds.most_common(5)) + ")")
+    return out
+
+
 def world_by_saves(t0):
     """Мир движка по сейвам сессии: самый ранний и самый поздний сейв, изменённые после начала сессии (tools/save_diff.py)."""
     root = os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save")
@@ -684,6 +718,7 @@ def main():
     parts += ["--- самопроверка (logs/probe.log, KMM_Probe) ---"] + probe_section(t0)
     parts += ["--- активность модулей ---"] + activity(t0)
     parts += ["--- модули KMM (логи за сессию, маркеры, крэш-сторож) ---"] + modules(t0)
+    parts += ["--- драки внутри стен (T-007) ---"] + walls_fights(t0)
     parts += ["--- память ---"] + memory(t0)
     parts += ["--- одежда NPC (свежий сейв) ---", run("save_report.py").strip()]
     parts += ["--- мир движка по сейвам сессии ---"] + runtime_off() + world_by_saves(t0)

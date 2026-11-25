@@ -267,6 +267,19 @@ function D.town_near(CFG, x, z, r)
   end
   return best, best and (CFG.town_info[best].name or best)
 end
+function D.in_walls(r, day, px, pz, player)   -- T-007: дело внутри стен -> имя города. Дело игрока — по позиции игрока; NPC-пара — драка этой
+  local ok, t = pcall(function()                -- пары внутри стен в тот же день и не дальше 60 с от окна дела (см. KC.PST.brawl)
+    local KC = rawget(_G, "KMM_C_INT")
+    if not (KC and KC.PST) then return nil end
+    if player then return px and KC.PST.in_walls(px, pz, px, pz) or nil end
+    local lo, hi = r.a, r.b
+    if lo > hi then lo, hi = hi, lo end
+    local w = KC.PST.walls and KC.PST.walls[lo .. "|" .. hi]
+    if w and w.day == day and math.abs((r.t1 or w.t) - w.t) <= 60 then return w.town end
+    return nil
+  end)
+  return ok and t or nil
+end
 function D.flush(C, S, c)
   if D.nagg == 0 then return end
   local agg = D.agg
@@ -333,7 +346,9 @@ function D.flush(C, S, c)
         local oke, ee = pcall(C.emit, ev)
         if oke then
           D.st.emitted = D.st.emitted + 1
-          D.log(string.format("deed: %s %s %s>%s n=%d %s", r.top, bp and "by_player" or (tp and "to_player" or "npc"), r.a, r.b, r.n, text))
+          local inw = D.in_walls(r, day, px, pz, player)
+          D.log(string.format("deed: %s %s %s>%s n=%d %s%s", r.top, bp and "by_player" or (tp and "to_player" or "npc"), r.a, r.b, r.n, text,
+            inw and (" in_town " .. inw) or ""))
           if bp then
             local sk = wit == true and "wit_yes" or (wit == false and "wit_no" or "wit_nil")
             D.st[sk] = D.st[sk] + 1

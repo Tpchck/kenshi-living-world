@@ -503,6 +503,12 @@ function KC.GL.rs_after(a, b, fa, fb, nab, nba)   -- читаем записан
     if not R.mis1 then R.mis1 = true; KC.GL.rs_log(string.format("RELSYNC write mismatch: %s>%s set %.2f read %s", a, b, nab, tostring(rab))) end
   end
   R.seen[a .. ">" .. b] = rab or nab; R.seen[b .. ">" .. a] = rba or nba
+  local G = KC.GL
+  if G.cohab_q and G.cohab_q[a .. "|" .. b] then   -- T-007: пара из ежедневного пола — записана; поднята, если ядро держит >= 0
+    G.cohab_q[a .. "|" .. b] = nil
+    if (rab or nab) >= 0 and (rba or nba) >= 0 then G.cohab_raised = (G.cohab_raised or 0) + 1 end
+    if not G.cohab_i and not next(G.cohab_q) then G.cohab_note(G.cohab_raised or 0) end
+  end
 end
 -- запись пары из очереди dirty_rel: дельтой к ядру, если пара уже согласована; иначе абсолютная (как до Q5)
 function KC.GL.rs_write(a, b, fa, fb)
@@ -513,6 +519,7 @@ function KC.GL.rs_write(a, b, fa, fb)
     if ok then cab, cba = x, y else KC.GL.rs_fail(x) end
   end
   local v, fl = KC.GL.rs_target(a, b, KC.rel(a, b))
+  local _, member = KC.GL.rs_target(a, b, -1)   -- T-007 S3: пара из cohab - пол 0 и тогда, когда модель >= 0, а ядро ушло ниже ванильным делом
   if fl then KC.S.stats.cohab_floor = (KC.S.stats.cohab_floor or 0) + 1 end
   KC.S.relq = KC.S.relq or {}
   local k = KC.GL.rs_key(a, b)
@@ -520,7 +527,7 @@ function KC.GL.rs_write(a, b, fa, fb)
   if cab and cba and q and not R.off then
     local dm = v - q
     local nab, nba = KC.clamp(cab + dm, -100, 100), KC.clamp(cba + dm, -100, 100)
-    if fl then nab, nba = math.max(nab, 0), math.max(nba, 0) end
+    if fl or member then nab, nba = math.max(nab, 0), math.max(nba, 0) end
     fa.relations:setRelation(fb, nab)
     fb.relations:setRelation(fa, nba)
     R.st.dwr = R.st.dwr + 1
@@ -935,8 +942,38 @@ function KC.GL.y2_mark()
   end)
   return ok and s or ""
 end
+-- T-007 step 5: соседей по городу (KC.CFG.cohab) раз в игровой день снова прижимаем к 0: ванильный дрейф (дела, кражи) уводит их ниже 0
+-- между записями пары, а запись идёт только по dirty_rel. За такт просматривается до 100 пар (курсор); пара с ядром < 0 в любую сторону
+-- ставится в очередь, rs_write сливает дрейф в модель и пишет пол (по членству в cohab, в том числе в ветке дельты). Строка дня
+-- «cohab floor N pairs» — сколько пар реально поднято (чтение назад в rs_after).
+function KC.GL.cohab_note(raised)
+  KC.GL.rs_log(string.format("cohab floor %d pairs", raised))
+end
+function KC.GL.cohab_refloor()
+  local G = KC.GL
+  local list = KC.CFG.cohab or {}
+  local day = math.floor(KC.game_day() or KC.DAY or 0)
+  if G.cohab_day ~= day then
+    if G.cohab_q and next(G.cohab_q) then G.cohab_note(G.cohab_raised or 0) end   -- вчерашняя очередь не дописана: итог как есть
+    G.cohab_day, G.cohab_i, G.cohab_q, G.cohab_raised = day, 1, {}, 0
+  end
+  if not G.cohab_i then return end
+  local last = math.min(#list, G.cohab_i + 99)
+  for i = G.cohab_i, last do
+    local pr = list[i]
+    local fa, fb = KC.faction_obj(pr[1]), KC.faction_obj(pr[2])
+    local ra, rb = fa and fb and KC.GL.rs_get(fa, fb), fa and fb and KC.GL.rs_get(fb, fa)
+    if (ra and ra < 0) or (rb and rb < 0) then KC.S.dirty_rel[pr[1] .. "|" .. pr[2]] = true; G.cohab_q[pr[1] .. "|" .. pr[2]] = true end
+  end
+  G.cohab_i = last + 1
+  if G.cohab_i > #list then
+    G.cohab_i = nil
+    if not next(G.cohab_q) then G.cohab_note(0) end
+  end
+end
 function KC.write_relations()
   if not KC.P.materialize.relations_enabled then KC.S.dirty_rel = {}; return end
+  pcall(KC.GL.cohab_refloor)
   if not KC.GL.h_live(KC.GL.rs, "off") then local ok, err = pcall(KC.GL.rs_step); if not ok then KC.GL.rs_fail(err) else KC.GL.h_ok("KMM_Conductor.relsync") end end
   if next(KC.S.dirty_rel) == nil then return end   -- PERF2: очередь пуста (почти всегда) - ни подсчёта, ни обхода
   local nd = 0; for _ in pairs(KC.S.dirty_rel) do nd = nd + 1; if nd > 2000 then KC.S.dirty_rel = {}; break end end   -- AUDIT-B: потолок очереди

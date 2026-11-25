@@ -23,6 +23,7 @@ last_verified: 2026-11-23
 
 ## How it works
 - Daily step in the model (`S.ext.outlaws`, about 4 KB). Near the player `KMM_Traces.request` spawns the gang to the racket town.
+- T-007: the racket gang spawns outside the walls (ring of racket_ring 500 around a point racket_d 2000 from the town centre toward the lair; Traces job field `ring`, no targetTown) and runs the vanilla patrol 5201 around its spawn point (pkg_racket; 5504 "attack enemies and neutrals" pulled it into the town). The leader keeps his engine bounty. Switch: racket_out=false (old path).
 - Bounty: `Character.crimes:unfairAddToBounty(lawFaction, sum)` under a crash guard (state/probe_bounty_add.*); engine `AI:findBounty` and bounty hunters
   follow.
 - S3: the gang is made persistent (`setPersistentSquad`), key `o.pk` finds the same squad on the next meeting; markers `persistent

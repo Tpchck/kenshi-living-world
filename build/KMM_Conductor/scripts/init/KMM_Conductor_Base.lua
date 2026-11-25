@@ -253,6 +253,16 @@ function KC.fresh_state()
 end
 
 function KC.name(fid) local f = KC.CFG.factions[fid]; return f and f.name or tostring(fid) end
+-- T-007: радиус стен города — один источник для замера (in_town), Traces (точка у стен) и позже T-006: радиус из движка (getRadius(),
+-- кладётся в запись town_info.r при первом чтении), иначе по типу города (params.walls_r_type, оценка до чтения), иначе params.walls_r.
+function KC.town_walls_r(info)
+  if info and tonumber(info.r) and info.r > 0 then return info.r end
+  local p = (KC.CFG and KC.CFG.params) or {}
+  local bt = p.walls_r_type
+  if info and info.type ~= nil and type(bt) == "table" and tonumber(bt[tostring(info.type)]) then return tonumber(bt[tostring(info.type)]) end
+  return tonumber(p.walls_r) or 1500
+end
+KC.WALLED = { [1] = true, [2] = true, [3] = true, [5] = true, [6] = true, [7] = true }   -- TownType с городскими стенами (остальное: лагеря, убежища, аванпосты)
 function KC.rel(a, b) return (KC.S.rel[a] and KC.S.rel[a][b]) or 0 end
 function KC.set_rel(a, b, v)
   v = KC.clamp(math.floor(v + 0.5), -100, 100)

@@ -96,6 +96,64 @@ ticks(5)
 local NT = KMM_Traces
 local function nat() local n, L = NT.native(); return n, L end
 
+-- 0) T-007: колонна войны встаёт у стен города-цели (центр берётся у самого города, не у подсказки заявки), без targetTown, постоянная, пакет 5201
+do
+  local keep = PCS[1]
+  local info = C.cfg().town_info[T]
+  local tcalls = 0
+  FAC(E).warMgr = { getNearestTown = function(self, p)   -- настоящий город-цель: своё имя и центр; hasGates/getRadius нет -> радиус по типу
+    return { getName = function() return info.name end, getPosition = function() tcalls = tcalls + 1; return { x = TX, y = 0, z = TZ } end }
+  end }
+  TP.column_at_gate = true
+  local function case(label, px, hx, hz, want_dist)
+    PCS = { MKCH(label, C.cfg().player_faction or "player", px, TZ, { player = true, platoon = "player_squad" }) }; CHARS = { PCS[1] }
+    local g0 = #SPAWNS
+    NT._enqueue({ kind = "column", fid = F, enemy = E, ev = 1, tx = hx, tz = hz, why = "raid" }); pump(3)
+    check(#SPAWNS >= g0 + 1, "T-007 " .. label .. ": колонна заспавнена, не брошена (" .. (#SPAWNS - g0) .. ")")
+    local sp, ch = SP[g0 + 1], SPC[g0 + 1]
+    check(sp and sp.pl and sp.pl.bb and sp.pl.bb.pkg == "5201-gamedata.base", "T-007 " .. label .. ": патруль 5201")
+    check(sp and sp.ttown == nil, "T-007 " .. label .. ": без targetTown")
+    if ch then
+      local pos = ch:getPosition()
+      local dc, dp = math.sqrt((pos.x - TX) ^ 2 + (pos.z - TZ) ^ 2), math.sqrt((pos.x - px) ^ 2 + (pos.z - TZ) ^ 2)
+      local dh = math.sqrt((pos.x - hx) ^ 2 + (pos.z - hz) ^ 2)
+      check(dp >= 3400, "T-007 " .. label .. ": спавн вне видимости игрока (" .. math.floor(dp) .. ")")
+      check(dc > 900, "T-007 " .. label .. ": не в центре города (" .. math.floor(dc) .. ")")
+      if want_dist then check(dc <= want_dist, "T-007 " .. label .. ": у стен города-цели, а не у точки заявки (" .. math.floor(dc) .. " vs подсказка " .. math.floor(dh) .. ")") end
+    end
+    local n0, L0 = nat(); n0.pkg, n0.persist = 0, 0; for i = #L0, 1, -1 do if L0[i].kind == "col:column" then table.remove(L0, i) end end
+  end
+  case("B2 подсказка заявки не центр", TX + 5200, TX + 20000, TZ + 20000, 7500)   -- tx,tz != центр города: точка у ГОРОДА-цели
+  check(tcalls > 0, "T-007 центр города прочитан у самого города (getPosition)")
+  case("B3 игрок внутри города", TX + 200, TX + 20000, TZ + 20000, 7500)         -- у ворот всё видно: пояс вокруг стен
+  case("B3 игрок далеко (вне окна)", TX + 30000, TX, TZ, nil)                     -- колонна не отбрасывается: линия от игрока к воротам
+  -- T-007 review: the real centre is far from every player character -> hasGates / getPositionOutsideTownGates are not called (no crash risk for unloaded towns)
+  local hg, pg = 0, 0
+  FAC(E).warMgr = { getNearestTown = function(self, p)
+    return { getName = function() return "FarTown" end, getPosition = function() return { x = TX + 60000, y = 0, z = TZ } end, getRadius = function() return 900 end,
+             hasGates = function() hg = hg + 1; return true end, getPositionOutsideTownGates = function() pg = pg + 1; return { x = TX, y = 0, z = TZ } end }
+  end }
+  PCS = { MKCH("Near", C.cfg().player_faction or "player", TX + 5200, TZ, { player = true, platoon = "player_squad" }) }; CHARS = { PCS[1] }
+  NT._enqueue({ kind = "column", fid = F, enemy = E, ev = 1, tx = TX, tz = TZ, why = "raid" }); pump(3)
+  check(hg == 0 and pg == 0, "T-007 far centre: hasGates/getPositionOutsideTownGates not called (" .. hg .. "/" .. pg .. ")")
+  do local n0, L0 = nat(); n0.pkg, n0.persist = 0, 0; for i = #L0, 1, -1 do if L0[i].kind == "col:column" then table.remove(L0, i) end end end
+  -- T-007 review: column pool full -> the column waits on a game-day timer (not the 20 s retries)
+  local _, Lp = nat(); local added = {}
+  for i = 1, 8 do Lp[#Lp + 1] = { k = "colfill" .. i, f = F, kind = "col:column", d = 0, pool = "col", t = "TPL" }; added[i] = Lp[#Lp] end
+  local g1 = #SPAWNS
+  NT._enqueue({ kind = "column", fid = F, enemy = E, ev = 2, tx = TX, tz = TZ, why = "raid" }); pump(3)
+  local waiting
+  for _, j in ipairs(NT.queue()) do if j.kind == "column" and j.ev == 2 then waiting = j end end
+  check(#SPAWNS == g1 and waiting and waiting.day_at and waiting.gname and waiting.gname:find("col pool full", 1, true), "T-007 col pool full: the column waits on a day timer (" .. tostring(waiting and waiting.gname) .. ")")
+  local n1 = waiting and waiting.tries or 0
+  pump(5)
+  check(waiting and (waiting.tries or 0) == n1, "T-007 col pool full: no 20 s retries while the day timer runs")
+  for i = #Lp, 1, -1 do if tostring(Lp[i].k):find("^colfill") then table.remove(Lp, i) end end
+  for _, j in ipairs(NT.queue()) do if j.kind == "column" then j.day_at = 1e9 end end   -- the waiting column must not spawn in later cases
+  FAC(E).warMgr = nil; FAC(E); FACS[E] = nil
+  PCS = { keep }; CHARS = { keep }
+  TP.column_at_gate = false   -- прежние проверки ниже — путь «к городу-цели»
+end
 -- 1) колонна на врага: пакет «travel to target town», цель-город фабрики; не постоянная
 local s0 = #SPAWNS
 NT._enqueue({ kind = "column", fid = F, enemy = E, ev = 1, tx = TX, tz = TZ, why = "raid" })
@@ -206,7 +264,7 @@ local seen
 local okr = NT.request({ tag = "siege_besiegers", fid = F, shift = 0, n = 1, size = 3, to_fid = E, to_x = TX, to_z = TZ,
                          on_spawn = function(pls) seen = pls[1] and pls[1].bb and pls[1].bb.pkg end })
 pump(3)
-check(okr and seen == "14545-gamedata.base", "T.request siege_besiegers: travel to target town до on_spawn (" .. tostring(seen) .. ")")
+check(okr and seen == "5201-gamedata.base", "T.request siege_besiegers: patrol (T-007) до on_spawn (" .. tostring(seen) .. ")")
 local seen2
 NT.request({ tag = "veteran", fid = F, shift = 0, n = 1, size = 2, to_fid = F, to_x = TX, to_z = TZ, on_spawn = function(pls) seen2 = pls[1] and pls[1].bb and (pls[1].bb.pkg or "none") end })
 pump(3)

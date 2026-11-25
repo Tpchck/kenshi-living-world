@@ -1,6 +1,6 @@
 ---
 id: T-007
-status: ready (after T-006 step 2: shares tools/streams/_shared.py)
+status: steps 1, 2, 3, 5 written (branch worktree-agent-a85c8a24b100f136f), steps 4 and 6 wait for T-006 step 2 (_shared.py)
 block: playtest 24.11 "C: fewer fights inside towns, guards a bit stronger"
 decision: docs/decisions/0004 (P5), 0005 (new game), 0001; concept rules 1, 2, 4
 install: after architect review with the reviewer agent (runtime)
@@ -81,3 +81,11 @@ docs/modules/runtime/{traces,siege,outlaws}.md, docs/modules/data/stream-{town,a
 - New game: debug.log `gate <town> ok d=...` (or FAIL with the radius fallback); column/besieger squads seen patrolling with
   distance to centre > town radius; session_report "fights inside the walls" by pair (first session = base, later sessions
   lower); `cohab floor N pairs`; save (kmod.py): racket gangs outside town radius, guard squads with the cloned STATS.
+
+## Progress
+- Step 1 done (5094f80): `in_town <town>` on brawl and deed lines (walls radius params.walls_r 1500, until getRadius() answers), session_report section "fights inside the walls".
+- Step 2 done (a0f8a5d): `NAT.gate_point` in KMM_Traces (probe "town_gate"), columns and besiegers patrol at the walls with 5201; the storm still walks in.
+- Step 3 done (80b9bf8): racket gang spawns in a ring 1500-2500 from the town toward the lair, 5201 instead of 5504, no targetTown.
+- Step 5 done (26b9d7e): wide neighbour rule for the generator and the seed jitter (cohab 155 -> 563 pairs, list refreshed only), daily `cohab floor N pairs`, test tools/test/test_cohab.py.
+- Steps 4 and 6 pending (T-006 step 2).
+- To read after a new game: debug.log `gate <town> ok d=...` or `FAIL ...; radius point`; `brawl: ... in_town`; `cohab floor N pairs`; save: racket gangs outside the radius.

@@ -26,6 +26,8 @@ import ctx as _ctx  # noqa: E402
 import kmod  # noqa: E402
 
 import conductor_data  # noqa: E402  (tools/build)
+sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
+from behavior import town_neighbours  # noqa: E402  (T-007 step 5: одно правило соседства для данных и генератора)
 OUT = conductor_data.WORLD
 PARAMS = conductor_data.PARAMS
 W = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
@@ -225,7 +227,60 @@ def town_positions(lo):
     return pos
 
 
+def cohab_list(M, facs, player):
+    """Соседи по городу (T-007 step 5): правило town_neighbours (хозяин, лавки, бары, бродячие жители), только пары, что по данным
+    уживаются (rel >= 0 в обе стороны): пленники в клетках и захваченные варианты городов дают «соседей»-лорных врагов
+    (HN-Shek, Mongrel-Fogmen) - их войну не гасим."""
+    cohab = set()
+    for t in M.values():
+        if t.type_name != "TOWN" or t.values.get("REMOVED"):
+            continue
+        fs = sorted(f for f in town_neighbours(M, t) if f in facs and f != player)
+        for i, a_ in enumerate(fs):
+            for b_ in fs[i + 1:]:
+                ra, rb = _rel(M, a_, b_), _rel(M, b_, a_)   # отношения из данных ПОСЛЕ KMM_Behavior; нет записи ни у одной стороны - не >= 0
+                if ra is not None and rb is not None and ra >= 0 and rb >= 0:
+                    cohab.add((a_, b_))
+    return cohab
+
+
+def _rel(M, a, b):
+    """Отношение a к b из данных: запись a, иначе (симметрия) запись b; нет записи - None."""
+    for x, y in ((a, b), (b, a)):
+        it = M.get(x)
+        if it is not None:
+            for r in it.refs.get("relations", []):
+                if r.target == y:
+                    return r.v0
+    return None
+
+
+def cohab_only():
+    """--cohab-only: пересчитать только список cohab в rules/conductor_world.json (мир кампании и отношения остаются как в снимке)."""
+    lo, van, base, wh = _ctx.load()
+    M = {}
+    for _, m, _ in van + base + wh:
+        kmod.apply(M, m)
+    for mn in EXTRA_TOWN_MODS:
+        hit = glob.glob(os.path.join(W, "*", mn))
+        if hit:
+            kmod.apply(M, kmod.read(hit[0]))
+    for m in ("KMM_Relics", "KMM_Behavior", "KMM_Atlas"):
+        p = os.path.join(ROOT, "build", m, m + ".mod")
+        if os.path.exists(p):
+            kmod.apply(M, kmod.read(p))
+    world = json.load(open(OUT, encoding="utf-8"))
+    new = sorted(list(p) for p in cohab_list(M, world["factions"], world["player_faction"]))
+    old = world.get("cohab", [])
+    world["cohab"] = new
+    json.dump(world, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    conductor_data.write_build()
+    print(f"COHAB: {len(old)} -> {len(new)} пар (+{len({tuple(x) for x in new} - {tuple(x) for x in old})} новых)")
+
+
 def main():
+    if "--cohab-only" in sys.argv:
+        return cohab_only()
     lo, van, base, wh = _ctx.load()
     M = {}
     for _, m, _ in van + base + wh:
@@ -532,24 +587,7 @@ def main():
           f"мятежников с замыканием {len(closure)}, рынков {len(markets)}/{len(VS['black_markets'])}")
     # COHAB (баг Mongrel 2026-11-14): фракции, живущие в одном городе (хозяин TOWN + фракции residents/bar squads/default resident).
     # Дирижёр не пишет им в движок вражду (нижняя граница 0): модель может их ссорить, стража и лавки — нет.
-    cohab = set()
-    for t in M.values():
-        if t.type_name != "TOWN" or t.values.get("REMOVED"):
-            continue
-        own = {x.target for x in t.refs.get("faction", [])}
-        fs = set(own)
-        for cat in ("residents", "bar squads", "default resident"):
-            for x in t.refs.get(cat, []):
-                sq = M.get(x.target)
-                if sq is not None and sq.values.get("is trader"):   # лавки и бармены; пленники и захватчики — не соседи
-                    fs.update({y.target for y in sq.refs.get("faction", [])} or own)
-        fs = sorted(f for f in fs if f in facs and f != player)
-        for i, a_ in enumerate(fs):
-            for b_ in fs[i + 1:]:
-                # только пары, что по данным уживаются (rel ≥ 0 в обе стороны): пленники в клетках и захваченные варианты городов
-                # дают «соседей»-лорных врагов (HN↔Shek, Mongrel↔Fogmen) — их войну не гасим
-                if facs[a_]["rel"].get(b_, 0) >= 0 and facs[b_]["rel"].get(a_, 0) >= 0:
-                    cohab.add((a_, b_))
+    cohab = cohab_list(M, facs, player)
     print(f"COHAB: соседей по городу {len(cohab)} пар")
     # видимые имена (B4 Н1/Н2): после всех сопоставлений по имени — как их покажет игра с KMM_Fix
     for fd in facs.values():

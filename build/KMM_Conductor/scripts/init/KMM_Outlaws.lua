@@ -47,7 +47,8 @@ M.DEF = {
   -- UnloadedPlatoonJob пакета), миссию задаёт ванильный AI_PACKAGE (Blackboard:replaceAIPackage). Ошибка -> временный отряд, как раньше.
   persist = true, persist_max = 12, adopt_s = 60, persist_scan = 1500, lost_miss = 3, orph_days = 30,
   pkg = true,
-  pkg_racket = "5504-gamedata.base",   -- «Patrol map: Raiders» (ванильные рейдеры; вне экрана UPJOB_TRAVEL_TARGET)
+  pkg_racket = "5201-gamedata.base",   -- T-007: «Patrol map (short range) LOOTING»: патруль вокруг точки спавна у стен (вне экрана PATROL_SHORTRANGE); 5504 «Patrol map: Raiders» тянул банду в город (attack enemies and neutrals)
+  racket_out = true, racket_d = 2000, racket_ring = 500,   -- T-007: рэкет снаружи: точка в racket_d от центра города (ring 1500-2500) в сторону логова
   pkg_roam = "2675-gamedata.base",     -- «Wandering from town to town» (SIG_WANDERING_TOWN_TO_TOWN, UPJOB_TRAVEL_TARGET)
   pkg_hunt = "2957-gamedata.base",     -- «Assault target squad» (SIG_DEFEAT_SQUAD, цель = AItarget = отряд игрока)
   -- X1: охотник несёт разыскиваемого живым рядом с игроком -> весть (outlaw_captive_carried); игрок отбил -> outlaw_captive_taken
@@ -260,6 +261,41 @@ function M.spot(D, rg)   -- точка в регионе: город (окраи
   end
   if #r.spots > 0 then local p = M.pick(r.spots); return p[1] + math.random(-400, 400), p[2] + math.random(-400, 400), nil end
   return nil
+end
+function M.lair_point(D, o, tw)   -- T-007: куда смотрит дорога от города к логову банды: точка региона банды, ближайшая к её прежнему месту (o.x), иначе другой город региона
+  local r = D.regions[o.hr or o.r] or {}
+  local best, bd
+  for _, p in ipairs(r.spots or {}) do
+    if p[1] and (math.abs(p[1] - tw.x) + math.abs(p[2] - tw.z)) > 1000 then
+      local d = (p[1] - (o.x or tw.x)) ^ 2 + (p[2] - (o.z or tw.z)) ^ 2
+      if not bd or d < bd then bd, best = d, p end
+    end
+  end
+  if best then return best[1], best[2] end
+  for _, t in ipairs(r.towns or {}) do if t.sid ~= tw.sid and t.x then return t.x, t.z end end
+  return o.x, o.z
+end
+function M.racket_ring(D, cfg, o, tw)   -- -> { x, z, min, max, cx, cz, r, name } | nil: кольцо спавна рэкета снаружи стен (единственный выключатель: racket_out)
+  if cfg.racket_out == false or not (tw and tw.x) then return nil end
+  local lx, lz = M.lair_point(D, o, tw)
+  local dx, dz = (lx or tw.x) - tw.x, (lz or tw.z) - tw.z
+  local n = math.sqrt(dx * dx + dz * dz)
+  if n < 1 then local a = math.random() * 6.2832; dx, dz, n = math.cos(a), math.sin(a), 1 end
+  local KC = rawget(_G, "KMM_C_INT")
+  local okr, r = pcall(function() return KC.town_walls_r(KC.CFG.town_info[tw.sid]) end)
+  r = okr and r or 1500
+  local d = math.max(cfg.racket_d or 2000, r + 500)
+  return { x = tw.x + dx / n * d, z = tw.z + dz / n * d, min = 0, max = cfg.racket_ring or 500, cx = tw.x, cz = tw.z, r = r, name = tw.name }
+end
+function M.racket_ready(T, D, cfg, o)   -- T-007: рэкет заказываем, только когда игрок в окне загрузки у точки кольца (иначе точки спавна не будет)
+  if o.pg or cfg.racket_out == false or not o.s then return true end
+  local tw
+  for _, t in ipairs((D.regions[o.r] or {}).towns or {}) do if t.sid == o.s then tw = t; break end end
+  if not tw then return true end
+  local ring = M.racket_ring(D, cfg, o, tw)
+  if not ring then return true end
+  local okw, win = pcall(T.window, ring.max + 900)
+  return M.near(T, ring.x, ring.z, okw and win or 9000)
 end
 function M.local_homes(D)   -- родные регионы рядом с игроком (город региона ближе local_r): «местные» плакаты
   local T = rawget(_G, "KMM_Traces")
@@ -939,7 +975,7 @@ function M.vis(C, O, D, cfg, T)
   for _, o in ipairs(M.list(O)) do
     local id = "o" .. o.i
     if o.st == "a" and o.x and not o.pk and (hrs - (o.sp or -1000)) >= cfg.cd_h and not M.live[id] and M.near(T, o.x, o.z, cfg.vis_r)
-       and not M.withdrew(o) then
+       and not M.withdrew(o) and M.racket_ready(T, D, cfg, o) then
       if math.random() < cfg.spawn_p then
         local sid = M.tier_sid(D, o.g, o.t)
         if sid then
@@ -953,7 +989,8 @@ function M.vis(C, O, D, cfg, T)
             if okp and px then tx, tz = px, pz end
           end
           local job = { tag = o.pg and "nemesis" or "outlaw", fid = o.g, sid = sid, n = 1, size = 2 + o.t, from_x = o.x, from_z = o.z,
-                        to_x = tx, to_z = tz, to_fid = (not o.pg) and tw and tw.fid or nil,
+                        to_x = tx, to_z = tz, to_fid = (not o.pg) and tw and (cfg.racket_out == false) and tw.fid or nil,   -- T-007: у рэкета нет targetTown
+                        ring = (not o.pg) and M.racket_ring(D, cfg, o, tw) or nil,
                         target = o.pg and "player" or nil,   -- S3: соперник — AItarget = игрок (цель пакета охоты)
                         on_spawn = function(pls)
                           M.pend = nil

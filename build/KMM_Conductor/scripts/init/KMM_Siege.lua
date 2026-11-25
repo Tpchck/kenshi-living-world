@@ -382,13 +382,15 @@ end
 
 local function visible(s, day)
   local T = rawget(_G, "KMM_Traces")
-  if not (T and T.request and T.near) or s.vis >= day then return end
+  if not (T and T.request and T.near) then return end
+  local done_a = (s.visa or -1) >= day   -- T-007: осаждающие у стен заказываются отдельно от защитников (только когда игрок в окне загрузки)
+  if s.vis >= day and done_a then return end
   local c = C()
   local t = tinfo(s.town)
   if not (t and t.x and T.near(t.x, t.z, CF.vis_radius)) then return end
-  s.vis = day
-  s.apulse = os.clock(); set_alarm(s, true)
-  if s.nat == "fired" or s.nat == "bound" then return end   -- на поле силы родной кампании: своих отрядов не ставим
+  local first = s.vis < day
+  if first then s.vis = day; s.apulse = os.clock(); set_alarm(s, true) end
+  if s.nat == "fired" or s.nat == "bound" then s.visa = day; return end   -- на поле силы родной кампании: своих отрядов не ставим
   local ax, az = c.fpos(s.a)
   local storm = day >= s.day_end
   -- T-003 review S4: the squads of earlier days are still in the world (persistent): order only the missing ones
@@ -403,17 +405,24 @@ local function visible(s, day)
     return #keep
   end
   local function got(side) return function(_, _, _, keys) for _, k in ipairs(keys or {}) do if k then table.insert(s.keys[side], k) end end end end
-  local na = (storm and CF.storm_squads or CF.atk_squads) - alive("a")
-  local nd = CF.def_squads - alive("d")
-  if na > 0 then
+  -- T-007 review S1: the storm squads are counted on their own side (s.keys.s), so patrolling besiegers (s.keys.a) do not eat the storm strength
+  local side = storm and "s" or "a"
+  local na = (storm and CF.storm_squads or CF.atk_squads) - alive(side)
+  local nd = first and (CF.def_squads - alive("d")) or 0
+  local kc = rawget(_G, "KMM_C_INT")
+  local okw, win = pcall(function() return T.window((kc and kc.town_walls_r(t) or 1500) + 900) end)   -- игрок ближе этого — у стен есть точка спавна
+  local inwin = okw and T.near(t.x, t.z, win)
+  if na > 0 and (storm or inwin) then
     T.request({ tag = storm and "siege_storm" or "siege_besiegers", fid = s.a, shift = 0, n = na, size = CF.squad_size,
-                from_x = ax, from_z = az, to_fid = s.b, to_x = t.x, to_z = t.z, persist = true, on_spawn = got("a") })   -- T-003 rule 2: persistent, vanilla package travel
-  end
+                from_x = ax, from_z = az, to_fid = s.b, to_x = t.x, to_z = t.z, persist = true, on_spawn = got(side),
+                gate = not storm })   -- T-003 rule 2: persistent; T-007: besiegers patrol at the walls (vanilla 5201), the storm walks in (breakthrough)
+    s.visa = day
+  elseif na <= 0 then s.visa = day end
   if nd > 0 then
     T.request({ tag = "siege_defenders", fid = s.b, shift = 0, n = nd, size = CF.squad_size,
                 from_x = t.x, from_z = t.z, to_fid = s.b, to_x = t.x, to_z = t.z, persist = true, on_spawn = got("d") })
   end
-  if na <= 0 or nd <= 0 then log(string.format("squads in the world %s: besiegers %d, defenders %d (ordered %d/%d)", s.town, #s.keys.a, #s.keys.d, math.max(na, 0), math.max(nd, 0))) end
+  if first and (na <= 0 or nd <= 0) then log(string.format("squads in the world %s: besiegers %d, storm %d, defenders %d (ordered %d/%d)", s.town, #(s.keys.a or {}), #(s.keys.s or {}), #s.keys.d, math.max(na, 0), math.max(nd, 0))) end
 end
 
 local function day_step(s, day, x)
