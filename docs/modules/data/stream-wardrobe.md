@@ -27,11 +27,17 @@ last_verified: 2026-11-23
 - Faction pool = own production (items of the culture by catalog plus unused items by style affinity) + trade with neighbours (relation >= `trade_min`)
   + trophies of enemies (<= `trophy_max`) + homemade for the poor. Tiers by stats (data/catalog.json), range of tiers by faction wealth.
 - Adds variants to the CHARACTER slots they already have (silhouette kept), weights by wealth class; elite gets 1 to 2 faction marks (slot replaced whole).
-  Fields: CHARACTER clothing, weapons, crossbows, weapon level, armour grade, armour upgrade chance; VENDOR_LIST clothing. Add only, no removal.
+  Fields: CHARACTER clothing, weapons, crossbows, weapon level, armour grade, armour upgrade chance; VENDOR_LIST clothing.
 - `medkits` (medkits.py): kits into CHARACTER inventory of patrols (Basic x1 at 100 %, leader Standard x2-3, elite Advanced); STATS `medic` raised to
   `medic_min`
   (a shared STATS is cloned); Hives get the Beeswax kit.
 - `slots_ext` clones (eyes/neck) are offered to races on the human, Shek (bone_male) and hive (Cute_Hive_*, Hivers_PrincessRM) meshes (`human_mesh_rx`, T-012 step 4); queens, progenitors, soul bodies and children stay out (`human_deny_rx`); fix `race_link` then writes the mod races beside their base.
+- Lore profiles (T-006 step 5, rules/streams/wardrobe.json `profiles`): one row per culture (`factions`, `makes`/`wears`/`loots`, `ceiling`, `plain_share`
+  for residents and travellers, `shares` per band low T0-T1, mid T2-T3, high T4-T5, relic, `_why`). After the normal pass the stream lowers the weight of
+  over-share clothing refs and adds variants of the under-share band (never T5/RELIC, locked models, unique, slave, power armour characters; a slot that
+  holds a T5/RELIC/locked model is not diluted). A character shared by several profiled factions keeps the strictest plain-clothing floor.
+  Build check: `gear_map.profile_check` fails the build on a gap above `corridor` (+-0.05) per band or on a plain-share shortfall; `build/gear_map.json`
+  carries `profile_check`, the summary line prints `profiles ok/total`. Factions with fewer than `min_refs` worn refs are not judged.
 - `slots_ext` and `dedup_pools` are laid out from rules/features.json; `_items.py` is the shared item classifier for economy and audits.
 - Writes wardrobe_tiers.json for the conductor (equipment by wealth).
 - One tier scale (T-006 step 1): data/catalog.json `arms` (T0..T5 | RELIC, tools/catalog.py from arms_audit.plan t1; belt, neck, backpack and

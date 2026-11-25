@@ -312,10 +312,13 @@ def build_map(ctx):
         d["relic"] += e["relic"]
         d["pa"] += e["pa"]
         d["T5"] += e["refs"]["T5"]
-    return {"_doc": __doc__.split("\n\n")[0], "squads": len(places), "cells": rows, "totals": tot,
-            "by_role": {k: by_role[k] for k in sorted(by_role)}, "calibration": calibration(ctx),
-            "excluded_worn": {"memberships": sum(excl_worn.values()), "models": {fname(s): n for s, n in excl_worn.most_common()}},
-            "cap_violations": {"count": len(viol), "first": viol[:40]}}
+    res = {"_doc": __doc__.split("\n\n")[0], "squads": len(places), "cells": rows, "totals": tot,
+           "by_role": {k: by_role[k] for k in sorted(by_role)}, "calibration": calibration(ctx),
+           "excluded_worn": {"memberships": sum(excl_worn.values()), "models": {fname(s): n for s, n in excl_worn.most_common()}},
+           "cap_violations": {"count": len(viol), "first": viol[:40]}}
+    prep, _ = profile_check(res)
+    res["profile_check"] = prep
+    return res
 
 
 def calibration(ctx):
@@ -334,16 +337,76 @@ def calibration(ctx):
     return res
 
 
+def profile_rules():
+    return json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8")).get("profiles") or {}
+
+
+def profile_check(gm, prof_rules=None):
+    """T-006 step 5: check each profiled faction's arms-tier band shares and resident/traveller plain-clothing share
+    against rules/streams/wardrobe.json `profiles` (+-corridor). -> (report_dict, error_list)."""
+    P = profile_rules() if prof_rules is None else (prof_rules or {})
+    if not P.get("enabled") or not gm.get("cells"):
+        return {}, []
+    bands = P.get("bands") or {"low": ["T0", "T1"], "mid": ["T2", "T3"], "high": ["T4", "T5"], "relic": ["RELIC"]}
+    cor = float(P.get("corridor", 0.05))
+    min_refs = int(P.get("min_refs", 60))
+    min_role = int(P.get("min_role_refs", 60))
+    t2b = {t: b for b, ts in bands.items() for t in ts}
+    by_f = collections.defaultdict(collections.Counter)
+    by_fr = collections.defaultdict(collections.Counter)
+    for c in gm["cells"]:
+        fac, role = c["faction"], c["role"]
+        for t, n in (c.get("refs") or {}).items():
+            b = t2b.get(t)
+            if b:
+                by_f[fac][b] += n
+                by_fr[(fac, role)][b] += n
+    rep, errs = {}, []
+    for cid, prof in sorted((P.get("cultures") or {}).items()):
+        target = prof.get("shares") or {}
+        plain = prof.get("plain_share") or {}
+        for fac in prof.get("factions") or []:
+            cnt = by_f.get(fac)
+            tot = sum(cnt.values()) if cnt else 0
+            if tot < min_refs:
+                continue
+            actual = {b: round(cnt[b] / tot, 4) for b in bands}
+            gaps = {b: round(actual[b] - float(target.get(b, 0.0)), 4) for b in bands if b in target}
+            f_errs = []
+            for b, g in sorted(gaps.items()):
+                if abs(g) > cor + 1e-9:
+                    f_errs.append("PROFILE GAP: %s (%s) %s=%.3f target=%.3f gap=%+.3f (corridor +-%.2f, refs=%d)"
+                                  % (fac, cid, b, actual[b], target[b], g, cor, tot))
+            role_gaps = {}
+            for rname, pt in sorted(plain.items()):
+                rc = by_fr.get((fac, rname))
+                rtot = sum(rc.values()) if rc else 0
+                if rtot < min_role:
+                    continue
+                rlow = round(rc["low"] / rtot, 4)
+                rgap = round(rlow - float(pt), 4)
+                role_gaps[rname] = {"refs": rtot, "low": rlow, "target": float(pt), "gap": rgap}
+                if rgap < -(cor + 1e-9):
+                    f_errs.append("PROFILE GAP: %s (%s) %s plain=%.3f target>=%.3f gap=%+.3f (corridor +-%.2f, refs=%d)"
+                                  % (fac, cid, rname, rlow, pt, rgap, cor, rtot))
+            rep[fac] = {"culture": cid, "refs": tot, "actual": actual, "target": target, "gaps": gaps,
+                        "plain": role_gaps, "ok": not f_errs}
+            errs += f_errs
+    return rep, errs
+
+
 def check(gm):
     """Build errors of the gear map: a vanilla model rated above T4 (the scale is off for its slot); a bar, town staff or
     town resident membership with gear above its place cap (rules/streams/wardrobe.json place_caps;
-    tools/streams/bar_caps.py)."""
+    tools/streams/bar_caps.py); a profiled faction outside its lore profile share corridor (T-006 step 5)."""
     a = gm["calibration"]["_above_t4"]
     err = ["GEAR MAP: %d vanilla models above T4 on the arms scale (rules/streams/relics.json arms group bounds): %s"
            % (len(a), a[:5])] if a else []  # vanilla calibration
     v = gm.get("cap_violations") or {}
     if v.get("count"):
         err.append("GEAR MAP: %d bar/staff/town resident memberships above the place cap (tools/streams/bar_caps.py): %s" % (v["count"], v["first"][:4]))
+    _, perrs = profile_check(gm)
+    err += perrs
     return err
 
 
@@ -351,12 +414,15 @@ def summary(gm):
     """One line for build/kmm_build_report.json."""
     t, br = gm["totals"], gm["by_role"]
     staff = {k: v for k, v in br.items() if k.startswith("staff:") or k == "bar"}
+    pc = gm.get("profile_check") or {}
+    p_ok = sum(1 for v in pc.values() if v.get("ok"))
+    p_str = "; profiles %d/%d ok" % (p_ok, len(pc)) if pc else ""
     return ("gear map: %d squads, %d cells, %d memberships, refs %s, RELIC %d, power armour %d; bar/staff RELIC/T5/PA %s; "
-            "catalog-excluded worn %d; vanilla above T4 %d; over place cap %d"
+            "catalog-excluded worn %d; vanilla above T4 %d; over place cap %d%s"
             % (gm["squads"], len(gm["cells"]), t["chars"], " ".join("%s=%d" % (b, t["refs"][b]) for b in BUCKETS), t["relic"], t["pa"],
                ", ".join("%s %d/%d/%d" % (k, v["relic"], v["T5"], v["pa"]) for k, v in sorted(staff.items())),
                gm["excluded_worn"]["memberships"], len(gm["calibration"]["_above_t4"]),
-               (gm.get("cap_violations") or {}).get("count", 0)))
+               (gm.get("cap_violations") or {}).get("count", 0), p_str))
 
 
 def write(gm, path=OUT):

@@ -134,5 +134,49 @@ if not any(r.target == "hat" for r in clone.refs.get("clothing", [])):
     bad.append("copy_record dropped live ref: %s" % clone.refs)
 if any(r.target == "late_wp" for r in clone.refs.get("weapons", [])):
     bad.append("copy_record kept unresolvable late mod ref: %s" % clone.refs)
+# T-006 step 5: lore profile share check (corridor +-0.05) and plain_share check
+PR_TEST = {
+    "enabled": True, "corridor": 0.05, "min_refs": 50, "min_role_refs": 50,
+    "bands": {"low": ["T0", "T1"], "mid": ["T2", "T3"], "high": ["T4", "T5"], "relic": ["RELIC"]},
+    "cultures": {
+        "test_cult": {
+            "_why": "test culture", "factions": ["Test Faction"],
+            "plain_share": {"resident": 0.35},
+            "shares": {"low": 0.30, "mid": 0.45, "high": 0.25, "relic": 0.00}
+        }
+    }
+}
+gm_ok = {"calibration": {"_above_t4": []}, "cells": [
+    {"faction": "Test Faction", "role": "resident", "place": "town", "refs": {"T0": 15, "T1": 20, "T2": 25, "T3": 20, "T4": 20, "T5": 0, "RELIC": 0}},
+    {"faction": "Test Faction", "role": "soldier", "place": "road", "refs": {"T0": 10, "T1": 15, "T2": 25, "T3": 20, "T4": 30, "T5": 0, "RELIC": 0}},
+]}
+_, pe_ok = gear_map.profile_check(gm_ok, PR_TEST)
+if pe_ok:
+    bad.append("clean profile gave errors: %s" % pe_ok)
+gm_bad_band = {"calibration": {"_above_t4": []}, "cells": [
+    {"faction": "Test Faction", "role": "resident", "place": "town", "refs": {"T0": 15, "T1": 20, "T2": 20, "T3": 15, "T4": 30, "T5": 0, "RELIC": 0}},
+    {"faction": "Test Faction", "role": "soldier", "place": "road", "refs": {"T0": 5, "T1": 5, "T2": 20, "T3": 20, "T4": 50, "T5": 0, "RELIC": 0}},
+]}
+_, pe_band = gear_map.profile_check(gm_bad_band, PR_TEST)
+if not (pe_band and any("high=" in e and "gap=" in e for e in pe_band)):
+    bad.append("planted band gap did not fail: %s" % pe_band)
+gm_bad_plain = {"calibration": {"_above_t4": []}, "cells": [
+    {"faction": "Test Faction", "role": "resident", "place": "town", "refs": {"T0": 10, "T1": 10, "T2": 30, "T3": 25, "T4": 25, "T5": 0, "RELIC": 0}},
+    {"faction": "Test Faction", "role": "soldier", "place": "road", "refs": {"T0": 20, "T1": 20, "T2": 20, "T3": 15, "T4": 25, "T5": 0, "RELIC": 0}},
+]}
+_, pe_plain = gear_map.profile_check(gm_bad_plain, PR_TEST)
+if not (pe_plain and any("resident plain=" in e for e in pe_plain)):
+    bad.append("planted plain_share gap did not fail: %s" % pe_plain)
+# real profiles schema check: every culture has _why, factions, makes, wears, loots, ceiling, shares summing to ~1.0
+PR_REAL = gear_map.profile_rules()
+if not PR_REAL.get("enabled") or len(PR_REAL.get("cultures") or {}) < 12:
+    bad.append("profiles missing or too few cultures")
+for cid, cprof in (PR_REAL.get("cultures") or {}).items():
+    for req_k in ("_why", "factions", "makes", "wears", "loots", "ceiling", "shares"):
+        if req_k not in cprof:
+            bad.append("profile %s missing %s" % (cid, req_k))
+    ssum = sum((cprof.get("shares") or {}).values())
+    if abs(ssum - 1.0) > 0.011:
+        bad.append("profile %s shares sum=%.3f != 1.0" % (cid, ssum))
 print("OK" if not bad else "FAIL " + " | ".join(bad))
 sys.exit(1 if bad else 0)

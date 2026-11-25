@@ -71,7 +71,7 @@ def build(ctx, s, rules):
         it = s.new(src.type_name, src.name + spec["suffix"], template=src.sid, values=vals)
         grp = None
         grp = next((x["group"] for x in cat if x["sid"] == src.sid), None)
-        t0_items.append({"sid": it.sid, "name": it.name, "group": grp, "tier": "T0", "origin": "imperial", "styles": ["scrap"],
+        t0_items.append({"sid": it.sid, "name": it.name, "group": grp, "tier": "T0", "arms": "T0", "origin": "imperial", "styles": ["scrap"],
                          "worn_by": {}, "sold_in": [], "type": it.type_name})
         s.report["t0_items"] += 1
     cat += t0_items
@@ -293,6 +293,27 @@ def build(ctx, s, rules):
         return [y for y in lst if y["origin"] in pr["orig"]
                 or (y["origin"] in ("generic", "selfmade") and set(y["styles"]) & pr["styles"])]
 
+    # --- T-006 step 5: lore profiles per culture (rules/streams/wardrobe.json profiles) --------------------------
+    import _shared as _sh_prof
+    import gear_map as _gm_prof
+    PROF_CFG = rules.get("profiles") or {}
+    PROF_ON = bool(PROF_CFG.get("enabled"))
+    PROF_BANDS = PROF_CFG.get("bands") or {"low": ["T0", "T1"], "mid": ["T2", "T3"], "high": ["T4", "T5"], "relic": ["RELIC"]}
+    BAND_OF = {t_: b_ for b_, ts_ in PROF_BANDS.items() for t_ in ts_}
+    FAC_PROF = {fn_: (cid_, p_) for cid_, p_ in (PROF_CFG.get("cultures") or {}).items() for fn_ in (p_.get("factions") or [])}
+    ARMS_OF = {x["sid"]: x.get("arms") for x in XCAT.values() if x.get("arms")}
+    for x in cat:
+        if x.get("arms"):
+            ARMS_OF[x["sid"]] = x["arms"]
+    try:
+        LOCK_GEAR = set(json.load(open(KMM_ROOT + r"\rules\gear_world_lock.json", encoding="utf-8"))["models"])
+    except (OSError, ValueError, KeyError):
+        LOCK_GEAR = set()
+    CAT_BY_ORIG = collections.defaultdict(list)
+    if PROF_ON:
+        for x in cat:
+            CAT_BY_ORIG[x["origin"]].append(x)
+
     def pools(fname):
         tr = rules["relations"]
         trade = [y for o, v in rel[fname].items() if v >= tr["trade_min"] for y in own.get(o, [])] + generic
@@ -315,7 +336,28 @@ def build(ctx, s, rules):
             for c in ("residents", "bar squads", "roaming squads"):
                 for r in t.refs.get(c, []):
                     town_fac.setdefault(r.target, M[t.refs["faction"][0].target].name)
+    town_sq_set, bar_sq_set = set(), set()
+    for t in ctx.all("TOWN"):
+        if t.values.get("REMOVED") is True:
+            continue
+        for c in ("residents", "default resident", "bar squads", "roaming squads"):
+            for r in t.refs.get(c, []):
+                town_sq_set.add(r.target)
+                if c == "bar squads":
+                    bar_sq_set.add(r.target)
+    for f_ in ctx.all("FACTION"):
+        for c in ("residents", "default resident", "bar squads", "roaming squads"):
+            for r in f_.refs.get(c, []):
+                town_sq_set.add(r.target)
+                if c == "bar squads":
+                    bar_sq_set.add(r.target)
+    GM_R = rules.get("gear_map") or {}
+    gm_sold_rx = re.compile(GM_R.get("soldier_ai_rx", "$^"), re.I)
+    gm_trav_rx = re.compile(GM_R.get("traveller_ai_rx", "$^"), re.I)
     char_fac, leaders, ranks = {}, set(), set()   # ranks: шаблон рядового — фиксированная элитная вещь досталась бы всем
+    fac_char_mult = collections.defaultdict(collections.Counter)   # fname -> {csid: squad memberships}
+    fac_role_mult = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))   # fname -> role -> {csid: count}
+    char_roles = collections.defaultdict(collections.Counter)   # csid -> {role: count}
     for sq in ctx.all("SQUAD_TEMPLATE") + ctx.all("UNIQUE_SQUAD_TEMPLATE"):
         if sq.sid in start_squads:
             continue
@@ -327,6 +369,13 @@ def build(ctx, s, rules):
             continue
         if fn not in facs:
             continue
+        in_t = sq.sid in town_sq_set
+        sk = _gm_prof.squad_kind(M.get, sq, sq.sid in bar_sq_set, in_t, GM_R) if GM_R else None
+        ais_ = [(M[r.target].name or "") for r in sq.refs.get("AI packages", []) if r.target in M]
+        sq_guard = _sh_prof.is_guard(ctx, sq)
+        sq_sold = any(gm_sold_rx.search(a) for a in ais_)
+        sq_trav = bool(sq.values.get("is trader")) or any(gm_trav_rx.search(a) for a in ais_)
+        sq_uniq = sq.type_name == "UNIQUE_SQUAD_TEMPLATE"
         for c in ("leader", "squad", "squad2") + tuple(rules.get("squad_ref_cats_extra", ())):   # WARD_SHARE B: «choosefrom list» (наёмники/рекруты)
             for r in sq.refs.get(c, []):
                 char_fac.setdefault(r.target, fn)
@@ -334,6 +383,27 @@ def build(ctx, s, rules):
                     leaders.add(r.target)
                 else:
                     ranks.add(r.target)
+                if PROF_ON and r.target in M and M[r.target].type_name == "CHARACTER":
+                    ch_ = M[r.target]
+                    if sk and sk.startswith("staff:"):
+                        rl_ = sk
+                    elif sk == "bar":
+                        rl_ = "bar"
+                    elif sq_uniq or ch_.values.get("unique") is True:
+                        rl_ = "unique"
+                    elif sq_guard:
+                        rl_ = "guard"
+                    elif sq_sold:
+                        rl_ = "soldier"
+                    elif c == "leader":
+                        rl_ = "leader"
+                    elif sq_trav:
+                        rl_ = "traveller"
+                    else:
+                        rl_ = "resident"
+                    fac_char_mult[fn][r.target] += 1
+                    fac_role_mult[fn][rl_][r.target] += 1
+                    char_roles[r.target][rl_] += 1
     leaders -= ranks   # 2026-11-15 плейтест: все туманники в одном Armoured Hood — общий шаблон лидера и рядовых
 
     # география огнестрела (B4 Н9/И8): множитель частоты ствола по расстоянию дома шаблона до ближайшей мастерской
@@ -1250,10 +1320,335 @@ def build(ctx, s, rules):
                 rec["rew"] = out
                 s.report["vanilla_reweighted_refs"] += len(out)
                 s.report["vanilla_reweighted_chars"] += 1
+
+    # --- T-006 step 5: profile share shaping (add variants / lower weights to hold each faction in its corridor) ---
+    if PROF_ON and FAC_PROF:
+        import gear_reach as _gr_prof
+        mc_worn = _gr_prof.min_chance()["worn"]
+        corridor = float(PROF_CFG.get("corridor", 0.05))
+        margin = corridor * 0.45
+        rec_by_sid = {rec["sid"]: rec for rec in pending}
+        pa_rx_ = re.compile(CX["lore_hard"]["power_armor"]["name_rx"], re.I)
+
+        def _is_pa_ch(csid):
+            ch_ = M.get(csid)
+            return bool(ch_ and any(r.target in M and pa_rx_.search(M[r.target].name or "")
+                                    for r in ch_.refs.get("clothing", [])))
+
+        def _eff_clothing(csid):
+            """-> {slot_int: {target: [v0, v1, v2, is_orig]}} after pending add/rew/dels."""
+            ch_ = M.get(csid)
+            if ch_ is None:
+                return {}
+            rec_ = rec_by_sid.get(csid)
+            gone_ = set(rec_["dels"].get("clothing", [])) if rec_ else set()
+            by_t = {}
+            for r in ch_.refs.get("clothing", []):
+                if r.target in M and r.target not in gone_ and r.v0 > 0 and r.v1 > 0:
+                    by_t[r.target] = [r.v0, r.v1, r.v2, True]
+            if rec_:
+                for r in rec_.get("rew") or []:
+                    if r.target in M and r.v0 > 0 and r.v1 > 0:
+                        by_t[r.target] = [r.v0, r.v1, r.v2, True]
+                for r in rec_["refs"].get("clothing", []):
+                    if r.target in M and r.v0 > 0 and r.v1 > 0:
+                        by_t[r.target] = [r.v0, r.v1, r.v2, False]
+            by_s = collections.defaultdict(dict)
+            for t_, row_ in by_t.items():
+                sl_ = M[t_].values.get("slot")
+                by_s[sl_][t_] = row_
+            return by_s
+
+        def _char_bands(csid, eff_cl=None):
+            """Worn-ref counts per band (low/mid/high/relic) matching gear_map.py mc_worn."""
+            cnt_ = collections.Counter()
+            eff_ = _eff_clothing(csid) if eff_cl is None else eff_cl
+            for sl_, items_ in eff_.items():
+                ssum = max(100.0, float(sum(v[1] for v in items_.values())))
+                for t_, v in items_.items():
+                    if v[1] / ssum >= mc_worn:
+                        b_ = BAND_OF.get(ARMS_OF.get(t_))
+                        if b_:
+                            cnt_[b_] += 1
+            ch_ = M.get(csid)
+            if ch_ is not None:
+                rec_ = rec_by_sid.get(csid)
+                for cat_ in ("weapons", "crossbows"):
+                    ch_fn = (lambda r: r.v1) if cat_ == "crossbows" else (lambda r: r.v2)
+                    by_t = {r.target: r for r in ch_.refs.get(cat_, []) if r.target in M and r.v0 > 0 and ch_fn(r) > 0}
+                    if rec_:
+                        for r in rec_["refs"].get(cat_, []):
+                            if r.target in M and r.v0 > 0 and ch_fn(r) > 0:
+                                by_t[r.target] = r
+                    ws = collections.Counter()
+                    for r in by_t.values():
+                        ws[0 if cat_ == "crossbows" else r.v1] += ch_fn(r)
+                    for t_, r in by_t.items():
+                        k_ = 0 if cat_ == "crossbows" else r.v1
+                        if ch_fn(r) / max(100.0, float(ws[k_])) >= mc_worn:
+                            b_ = BAND_OF.get(ARMS_OF.get(t_))
+                            if b_:
+                                cnt_[b_] += 1
+            return cnt_
+
+        def _ensure_rec(csid, fn_):
+            rec_ = rec_by_sid.get(csid)
+            if rec_ is None:
+                rec_ = {"sid": csid, "fac": fn_, "vals": {}, "refs": {}, "dels": {}, "unfit": set()}
+                pending.append(rec_)
+                rec_by_sid[csid] = rec_
+            return rec_
+
+        def _set_cl_weight(csid, fn_, target, v0, new_v1, v2, is_orig):
+            rec_ = _ensure_rec(csid, fn_)
+            if is_orig:
+                rew_ = [r for r in (rec_.get("rew") or []) if r.target != target]
+                rew_.append(Ref(target, v0, new_v1, v2))
+                rec_["rew"] = rew_
+            else:
+                cl_ = rec_["refs"].get("clothing", [])
+                cl_ = [r for r in cl_ if r.target != target]
+                cl_.append(Ref(target, v0, new_v1, v2))
+                rec_["refs"]["clothing"] = cl_
+
+        def _add_cl_variant(csid, fn_, target, w):
+            rec_ = _ensure_rec(csid, fn_)
+            cl_ = [r for r in rec_["refs"].get("clothing", []) if r.target != target]
+            cl_.append(Ref(target, 1, w, 0))
+            rec_["refs"]["clothing"] = cl_
+
+        p_rng = random.Random(rules["seed"] + 605)
+        # a character shared by squads of several profiled factions keeps the plain-clothing floor of the strictest role it plays
+        plain_floor = collections.defaultdict(float)
+        for fn2_, (_c2, PR2_) in FAC_PROF.items():
+            for rn2_, pt2_ in (PR2_.get("plain_share") or {}).items():
+                for c2_ in fac_role_mult.get(fn2_, {}).get(rn2_, {}):
+                    plain_floor[c2_] = max(plain_floor[c2_], float(pt2_))
+        for fn_ in sorted(FAC_PROF):
+            if fn_ not in facs or fn_ in UNTOUCHED or fn_ not in fac_char_mult or fn_ in WH_NAMES:
+                continue
+            cid_, PR = FAC_PROF[fn_]
+            if cid_.startswith("wh_"):
+                continue
+            f_mult = fac_char_mult[fn_]
+            if not f_mult:
+                continue
+            target_sh = PR.get("shares") or {}
+            ceil_r = _sh_prof.arms_rank(PR.get("ceiling"))
+            if ceil_r is None:
+                ceil_r = 6
+            is_wh_f = fn_ in WH_NAMES
+            CUR_FAC[0] = fn_
+            P_f = pools(fn_)
+            # uniform / savage lock for this faction so shaping never adds off-lore gear
+            lk_u = None
+            for U_ in [CX["lore_hard"].get("savage") or {}] + CX["lore_hard"].get("uniforms", []):
+                if fn_ in U_.get("factions", []):
+                    lk_u = U_
+                    break
+            PG_ = CX["lore_hard"].get("pagan") or {}
+            cls_f = wealth(fn_)[0]
+            pag_ok = fn_ in PG_.get("factions", []) or (PG_.get("poor_ok") and cls_f == "poor")
+            prof_extra = [y for org_ in (PR.get("makes") or []) + (PR.get("loots") or []) for y in CAT_BY_ORIG.get(org_, ()) if pal_ok(y, fn_)]
+            wear_styles = set(PR.get("wears") or [])
+            if wear_styles:
+                prof_extra += [y for y in COMMON if set(y.get("styles") or []) & wear_styles and pal_ok(y, fn_)]
+            raw_pool = list({x["sid"]: x for x in P_f["own"] + P_f["trade"] + P_f["common"] + prof_extra + (selfmade if cls_f == "poor" else [])}.values())
+            band_pool = {"low": collections.defaultdict(list), "mid": collections.defaultdict(list), "high": collections.defaultdict(list)}
+            for x in raw_pool:
+                if x["type"] != "ARMOUR" or x["group"] not in slots or x["sid"] in LOCK:
+                    continue
+                if not is_wh_f and is_exotic(x):
+                    continue
+                if not pag_ok and PG_ and re.search(PG_["name_rx"], x["name"], re.I):
+                    continue
+                if lk_u is not None:
+                    if re.search(lk_u.get("exclude_rx", "^$"), x["name"], re.I):
+                        continue
+                    if lk_u.get("ban_rx") and re.search(lk_u["ban_rx"], x["name"], re.I) and not re.search(lk_u.get("ban_keep_rx", "^$"), x["name"], re.I):
+                        continue
+                    if not (re.search(lk_u["name_rx"], x["name"], re.I) or fn_ in x.get("worn_by", {})):
+                        continue
+                at_ = x.get("arms") or ARMS_OF.get(x["sid"])
+                if at_ not in ("T0", "T1", "T2", "T3", "T4"):   # shaping only adds T0..T4 (never T5/RELIC)
+                    continue
+                if _sh_prof.arms_rank(at_) > ceil_r:
+                    continue
+                b_ = BAND_OF.get(at_)
+                if b_ in band_pool:
+                    sl_id = M[x["sid"]].values.get("slot") if x["sid"] in M else None
+                    if sl_id is not None:
+                        band_pool[b_][sl_id].append(x)
+
+            # eligible characters for shaping (non-unique, non-slave, non-PA)
+            elig = {}
+            eff_cache = {}
+            cb_cache = {}
+            for csid in sorted(f_mult):
+                ch_ = M.get(csid)
+                if ch_ is None or ch_.type_name != "CHARACTER" or not ctx.in_game(csid):
+                    continue
+                eff_cache[csid] = _eff_clothing(csid)
+                cb_cache[csid] = _char_bands(csid, eff_cache[csid])
+                is_u = bool(ch_.values.get("unique") and (not rules.get("unique_from_vanilla") or van_unique.get(csid, True)))
+                if not is_u and not ch_.values.get("slave", 0) and ch_.values.get("NPC class") != 6 and not _is_pa_ch(csid):
+                    elig[csid] = (race_set(ch_, fn_), csid in RACE_EXPLICIT)
+
+            def _low_share(csid):
+                cb_ = cb_cache.get(csid)
+                tot_ = sum(cb_.values()) if cb_ else 0
+                return cb_["low"] / tot_ if tot_ else 1.0
+
+            def _tot_bands(c_mult_map):
+                tot_ = collections.Counter()
+                for csid, m_ in c_mult_map.items():
+                    if csid in cb_cache:
+                        for b_, n_ in cb_cache[csid].items():
+                            tot_[b_] += n_ * m_
+                return tot_
+
+            def _lower_one(csid, bad_bands):
+                """Lower weight of one eligible T0..T4 clothing ref in bad_bands to v1=1 (below 5% when sum>=100)."""
+                eff_ = eff_cache[csid]
+                for sl_ in sorted(eff_, key=lambda k: -len(eff_[k])):
+                    items_ = eff_[sl_]
+                    if len(items_) < 2:
+                        continue
+                    ssum = max(100.0, float(sum(v[1] for v in items_.values())))
+                    worn_in = [t_ for t_, v in items_.items() if v[1] / ssum >= mc_worn]
+                    if len(worn_in) < 2:
+                        continue
+                    for t_ in sorted(worn_in):
+                        at_ = ARMS_OF.get(t_)
+                        if at_ in ("T5", "RELIC") or t_ in LOCK_GEAR:
+                            continue
+                        b_ = BAND_OF.get(at_)
+                        v0, v1, v2, is_orig = items_[t_]
+                        if b_ not in bad_bands or v1 == 100 or v1 <= 1:
+                            continue
+                        # ensure remaining items in this slot still sum >= 100 (or raise the best kept item to 100)
+                        rest_sum = sum(v[1] for k_, v in items_.items() if k_ != t_)
+                        if rest_sum < 100:
+                            best_k = max((k_ for k_ in items_ if k_ != t_), key=lambda k_: items_[k_][1])
+                            bv = items_[best_k]
+                            bv[1] = max(bv[1], 100)
+                            _set_cl_weight(csid, fn_, best_k, bv[0], bv[1], bv[2], bv[3])
+                        items_[t_][1] = 1
+                        _set_cl_weight(csid, fn_, t_, v0, 1, v2, is_orig)
+                        cb_cache[csid] = _char_bands(csid, eff_)
+                        s.report["profile_lowered"] += 1
+                        return True
+                return False
+
+            def _add_one(csid, want_band):
+                """Add one clothing variant from band_pool[want_band] into a slot of csid with weight >= 12% of slot."""
+                eff_ = eff_cache[csid]
+                if not eff_:
+                    return False
+                rcs, exp_ = elig[csid]
+                for sl_ in sorted(eff_, key=lambda k: len(eff_[k])):
+                    if len(eff_[sl_]) >= 12:
+                        continue
+                    # never dilute a slot that carries a T5, RELIC or locked model
+                    if any(ARMS_OF.get(t_) in ("T5", "RELIC") or t_ in LOCK_GEAR for t_ in eff_[sl_]):
+                        continue
+                    cands_ = [x for x in band_pool[want_band].get(sl_, ()) if x["sid"] not in eff_[sl_] and race_ok(x["sid"], rcs, exp_)]
+                    if not cands_:
+                        continue
+                    x = p_rng.choice(cands_)
+                    ssum = max(100, sum(v[1] for v in eff_[sl_].values()))
+                    w_ = max(25, int(math_ceil(ssum * 0.14)))
+                    eff_[sl_][x["sid"]] = [1, w_, 0, False]
+                    _add_cl_variant(csid, fn_, x["sid"], w_)
+                    cb_cache[csid] = _char_bands(csid, eff_)
+                    s.report["profile_added"] += 1
+                    return True
+                return False
+
+            shaped_any = False
+            # Pass A: plain_share (T0-T1) for resident and traveller roles
+            for rname, pt in sorted((PR.get("plain_share") or {}).items()):
+                rmap = fac_role_mult[fn_].get(rname)
+                if not rmap:
+                    continue
+                rcnt = _tot_bands(rmap)
+                rtot = sum(rcnt.values())
+                if rtot < 20 or rcnt["low"] / rtot >= pt:
+                    continue
+                r_elig = sorted((c for c in rmap if c in elig), key=lambda c: -rmap[c])
+                for _ in range(12):
+                    rcnt = _tot_bands(rmap)
+                    rtot = sum(rcnt.values())
+                    if not rtot or rcnt["low"] / rtot >= pt + 0.03:
+                        break
+                    moved = False
+                    for csid in r_elig:
+                        if _lower_one(csid, ("high",)):
+                            moved = True; shaped_any = True
+                            rcnt = _tot_bands(rmap); rtot = sum(rcnt.values())
+                            if rtot and rcnt["low"] / rtot >= pt + 0.03:
+                                break
+                        if _add_one(csid, "low"):
+                            moved = True; shaped_any = True
+                            rcnt = _tot_bands(rmap); rtot = sum(rcnt.values())
+                            if rtot and rcnt["low"] / rtot >= pt + 0.03:
+                                break
+                    if not moved:
+                        break
+
+            # Pass B: overall faction band shares (low, mid, high)
+            fcnt = _tot_bands(f_mult)
+            ftot = sum(fcnt.values())
+            if ftot >= int(PROF_CFG.get("min_refs", 60)) and target_sh:
+                f_elig = sorted((c for c in f_mult if c in elig), key=lambda c: -f_mult[c])
+                plain_r = PR.get("plain_share") or {}
+                for _ in range(12):
+                    fcnt = _tot_bands(f_mult)
+                    ftot = sum(fcnt.values())
+                    if not ftot:
+                        break
+                    over = sorted([b_ for b_ in ("high", "mid", "low") if b_ in target_sh and fcnt[b_] / ftot > target_sh[b_] + margin],
+                                  key=lambda b_: -(fcnt[b_] / ftot - target_sh[b_]))
+                    under = sorted([b_ for b_ in ("low", "mid", "high") if b_ in target_sh and fcnt[b_] / ftot < target_sh[b_] - margin],
+                                   key=lambda b_: -(target_sh[b_] - fcnt[b_] / ftot))
+                    if not over and not under:
+                        break
+                    moved = False
+                    for b_ in over:
+                        for csid in f_elig:
+                            if b_ == "low" and plain_floor.get(csid) and _low_share(csid) <= plain_floor[csid] + 0.02:
+                                continue
+                            if _lower_one(csid, (b_,)):
+                                moved = True; shaped_any = True
+                                fcnt = _tot_bands(f_mult); ftot = sum(fcnt.values())
+                                if fcnt[b_] / ftot <= target_sh[b_] + margin * 0.5:
+                                    break
+                    for b_ in under:
+                        ord_c = f_elig
+                        if b_ == "high":
+                            ord_c = sorted(f_elig, key=lambda c: (any(fac_role_mult[fn_][rn_].get(c) for rn_ in plain_r), -f_mult[c]))
+                        elif b_ == "low":
+                            ord_c = sorted(f_elig, key=lambda c: (not any(fac_role_mult[fn_][rn_].get(c) for rn_ in plain_r), -f_mult[c]))
+                        for csid in ord_c:
+                            if b_ != "low" and plain_floor.get(csid) and _low_share(csid) <= plain_floor[csid] + 0.02:
+                                continue
+                            if _add_one(csid, b_):
+                                moved = True; shaped_any = True
+                                fcnt = _tot_bands(f_mult); ftot = sum(fcnt.values())
+                                if fcnt[b_] / ftot >= target_sh[b_] - margin * 0.5:
+                                    break
+                    if not moved:
+                        break
+            if shaped_any:
+                s.report["profile_factions_shaped"] += 1
+
     for rec in pending:
         refs = {k: v for k, v in rec["refs"].items() if v}
         if rec.get("rew"):
-            refs["clothing"] = refs.get("clothing", []) + rec["rew"]
+            by_t = {r.target: r for r in refs.get("clothing", [])}
+            for r in rec["rew"]:
+                by_t[r.target] = r
+            refs["clothing"] = list(by_t.values())
         if refs or rec["dels"] or rec["vals"]:
             s.change(rec["sid"], values=rec["vals"], set_refs=refs, del_refs=rec["dels"])
     for rec in pending_v:
