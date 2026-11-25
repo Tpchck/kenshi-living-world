@@ -27,7 +27,7 @@ local CFG = {
   move_threshold = 0.3,                                    -- getMovementSpeed() ниже -> стоит
   -- эффект
   slow_threshold = 0.5, slow_max = 0.12,                    -- <= 0.15 жёстко
-  hunger_extra = 0.02, hunger_floor = 0.33,                -- доля шкалы hunger/игровой час при полной усталости (ваниль ~4%/ч); не ниже доли шкалы
+  hunger_extra = 0, hunger_floor = 0.33,   -- T-010 (4): 0 = Tempo does not drain the player's hunger (the Metabolic Traversal plugin owns hunger from running, vanilla does the rest); fatigue and slowdown stay. >0 = old own drain                -- доля шкалы hunger/игровой час при полной усталости (ваниль ~4%/ч); не ниже доли шкалы
   hunger_scale_obs = true,                                 -- 23.11: шкала голода — наблюдённый максимум у персонажей игрока (в игре ~3, не 300); до калибровки свой расход не идёт
   -- NPC
   town_speed = 0,                                          -- MoveSpeed.WALK в городе

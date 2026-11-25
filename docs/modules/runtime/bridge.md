@@ -40,3 +40,4 @@ last_verified: 2026-11-23
 ## Duplicates
 - Vanilla world states are fixed in data; this module is the only runtime source of the reserved KMM states. The model of the conductor must not set the same
   states.
+- T-010 (7): `KMM_Bridge.busy()` is true while the ripple calls the engine; KMM_Deeds reads it and counts no deeds from these calls.

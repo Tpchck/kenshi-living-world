@@ -147,6 +147,19 @@ t0 = time.perf_counter()
 run(r'''pump(1)''', "flush")
 flush_ms = (time.perf_counter() - t0) * 1000
 run(r'''
+-- 9b. T-010 (7): the Bridge ripple calls (KMM_Bridge.busy) are not deeds of the player
+do
+  local D0 = DD._D
+  local br = false
+  rawset(_G, "KMM_Bridge", { busy = function() return br end })
+  local c0, a0 = D0.st.calls, D0.nagg
+  br = true; REL(FB, FA, 4, 1); REL(FB, FA, 4, 1)
+  check(D0.st.calls == c0 and D0.nagg == a0 and (D0.st.bridge or 0) == 2, "bridge ripple calls skipped, not counted as deeds")
+  br = false; REL(FB, FA, 4, 1)
+  check(D0.st.calls == c0 + 1, "same call outside the ripple is a deed again")
+  rawset(_G, "KMM_Bridge", nil)
+  D0.agg, D0.nagg = {}, 0
+end
 -- 10. сбой колбэка выключает только колбэк; сбой тика — модуль
 local D = DD._D
 local k4 = D.KIND[4]

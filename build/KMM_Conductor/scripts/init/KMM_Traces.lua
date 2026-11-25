@@ -1063,6 +1063,43 @@ function BNT.tier(amt)   -- 1..4 (T0..T3) по сумме награды
   if amt >= (B.t3 or 60000) then return 4 elseif amt >= (B.t2 or 20000) then return 3 elseif amt >= (B.t1 or 8000) then return 2 end
   return 1
 end
+-- T-010 (1): Traces is the one owner of bounty hunters on the player. Before its own hunt it counts the living hunters already near the
+-- player (vanilla row "bounty hunters" in homeless spawns, living law row): loaded squads within hunters_near_r whose current vanilla
+-- squad template is a bounty-hunter one (traces.bounty.hunter_templates) or the package is the manhunter patrol (hunter_packages). Read only.
+function BNT.living_near()
+  local B = BP()
+  local r = B.hunters_near_r or 8000
+  local HT, HP = {}, {}
+  for _, t in ipairs(B.hunter_templates or { "5337-gamedata.base" }) do HT[t] = true end
+  for _, t in ipairs(B.hunter_packages or { "manhunters patrol" }) do HP[t] = true end
+  local pcs = pc_xz()
+  if #pcs == 0 then return 0 end
+  local okS, snap = pcall(get_snap, snap_ttl())
+  if not (okS and type(snap) == "table" and type(snap.list) == "table") then return 0 end
+  local seen, n, cnt = {}, 0, 0
+  for _, rr in ipairs(snap.list) do
+    local k = rr.pkey
+    if k and k ~= "" and not seen[k] and rr.x and not rr.dead and n < 60 then
+      local near = false
+      for _, p in ipairs(pcs) do if dist(rr.x, rr.z, p[1], p[2]) <= r then near = true; break end end
+      if near then
+        seen[k] = true; n = n + 1
+        local ts = rr.tsid
+        if not ts and rr.pl then
+          local okt, sid = pcall(function() return rr.pl.squadTemplate.stringID end)
+          if okt and type(sid) == "string" then ts = sid end
+        end
+        local hit = type(ts) == "string" and HT[ts] == true
+        if not hit and rr.pl then
+          local ok, nm = pcall(function() return rr.pl:getBlackboard():getCurrentAIPackageName() end)
+          hit = ok and HP[tostring(nm)] == true
+        end
+        if hit then cnt = cnt + 1 end
+      end
+    end
+  end
+  return cnt
+end
 function BNT.step()
   local B = BP()
   if B.enabled == false or not BNT.on then return end
@@ -1086,6 +1123,12 @@ function BNT.step()
   if okl and low then return end
   if math.random() >= (B.chance or 0.5) then return end
   if vanilla_hunt(bf) then stats.vanilla_hunt = (stats.vanilla_hunt or 0) + 1; return end   -- T-001 H: фракция уже идёт ванильной кампанией
+  local nh = BNT.living_near()   -- T-010 (1): живые охотники рядом (ванильный ряд закона) — второй отряд не добавляем
+  if nh >= (B.hunters_near_max or 1) then
+    stats.hunters_near_skip = (stats.hunters_near_skip or 0) + 1
+    if stats.hunters_near_skip <= 20 then dlog(string.format("bounty hunt of %s skipped: %d living hunter squads already near the player", tostring(bf), nh)) end
+    return
+  end
   BNT.last_hunt = d
   enqueue({ kind = "bounty_hunt", fid = bf, amount = ba, why = "bounty", ev = 0 })
 end
@@ -1278,7 +1321,7 @@ local function do_job(job, px, pz, py, pc)
     if not sid then return false end
     local h = pc:getHandle()
     local k = (ti >= 3) and 2 or 1
-    local got = 0
+    local got, nmf = 0, nil
     for i = 1, k do
       local jx, jz = jit(sx, sz, 150, pcs)
       local hpl = spawn(hfid, sid, jx, py, jz, P.tier_squad_size or 5, h, nil)
@@ -1286,14 +1329,19 @@ local function do_job(job, px, pz, py, pc)
         got = got + 1
         PACE.label(hpl, "bounty_hunt", hfid)
         NAT.apply(hpl, "bounty_hunt", hfid, "assault", false)   -- U1: охоту на отряд игрока (AItarget) ведёт ядро
-        if got == 1 and NM and NM.on_hunt then pcall(NM.on_hunt, hpl, hfid, job.fid, job.amount) end
+        if got == 1 and NM and NM.on_hunt then local okn, nf = pcall(NM.on_hunt, hpl, hfid, job.fid, job.amount); if okn and type(nf) == "table" then nmf = nf end end   -- T-010 (1): name and line join this one event
       end
     end
     if got == 0 then return false, "notemplate" end   -- без отряда нет ни счёта охоты, ни вести
     BNT.act[#BNT.act + 1] = os.clock(); BNT.n = BNT.n + 1
     if hfid ~= job.fid then name = C.name(hfid) .. " (for " .. C.name(job.fid) .. ")" end
-    C.emit({ type = "bounty_hunters", a = job.fid, fid = job.fid, amount = job.amount, tier = TIERS[ti],
-             text = string.format("%s hunters are after the Nameless for a bounty of %d.", name, job.amount or 0) })
+    local hev = { type = "bounty_hunters", a = job.fid, fid = job.fid, amount = job.amount, tier = TIERS[ti],
+                  text = string.format("%s hunters are after the Nameless for a bounty of %d.", name, job.amount or 0) }
+    if nmf then   -- T-010 (1): named hunter (Nemesis) adds fields to this event, no second event
+      hev.leader_name = nmf.leader_name; hev.met = nmf.met; hev.wins = nmf.wins
+      if nmf.text then hev.text = nmf.text .. string.format(" The bounty is %d.", job.amount or 0) end
+    end
+    C.emit(hev)
   elseif job.kind == "trader" then   -- ROADS: караван из города с избытком в город с дефицитом груза
     local plan = C.road_plan("caravan", nil, { x = px, z = pz, fids = TR.live_caravans })
     local csid = plan and TR.live_caravans and TR.live_caravans[plan.fid]

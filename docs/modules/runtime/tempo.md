@@ -43,3 +43,5 @@ last_verified: 2026-11-23
 ## Duplicates
 - Vanilla hunger and the shoppingecon / vanilla restock run the same economy loop; Tempo only nudges them. Hunger of NPC is vanilla; Tempo drains, does not
   eat.
+- T-010 (4): hunger from running of the player's squad has one owner, the Metabolic Traversal plugin (vanilla below it): `params.tempo.hunger_extra` is 0, Tempo
+  keeps fatigue and the slowdown. A value above 0 brings the old own drain back.

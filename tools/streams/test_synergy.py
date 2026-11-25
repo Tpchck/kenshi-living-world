@@ -316,6 +316,21 @@ def checks():
     _, m = run(ctx, off)
     check(not m.items, "disabled synergy still writes records")
 
+    # T-010 review: revenge.json is not written when write is False
+    rev_tmp = tempfile.mktemp(suffix=".json", prefix="kmm_rev_")
+    old_out = synergy.REVENGE_OUT
+    try:
+        synergy.REVENGE_OUT = rev_tmp
+        s_test = kmm_build.Stream("fix", "KMM_Fix", ctx)
+        synergy.apply(ctx, s_test, write=False)
+        check(not os.path.exists(rev_tmp), "revenge.json written on dry run (write=False)")
+        synergy.apply(ctx, s_test, write=True)
+        check(os.path.exists(rev_tmp), "revenge.json not written when write=True")
+    finally:
+        synergy.REVENGE_OUT = old_out
+        if os.path.exists(rev_tmp):
+            os.remove(rev_tmp)
+
     if FAILS:
         print(f"test_synergy: {len(FAILS)} failures")
         return 1

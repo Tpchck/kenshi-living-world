@@ -65,3 +65,6 @@ last_verified: 2026-11-23
 ## Duplicates
 - Biome spawns of mods and Faction Caravans run the same "squads in the world" loop; Traces is only for model events, not for ambient traffic.
 - Veterans: stream traces also writes `factions[fid].veteran` templates and bar squads "KMM <faction> Veterans" (data owner of the bar rows).
+- T-010 (1): bounty hunters on the player have one owner, Traces. Before a hunt it counts the vanilla campaign of the faction at the player and the living hunter
+  squads near him (`bounty.hunters_near_r` 8000, `hunters_near_max` 1; squad template in `traces.bounty.hunter_templates` or package `manhunters patrol`); log `bounty hunt of X skipped: N living
+  hunter squads already near the player`. Outlaws `manhunt` hunts only its own criminals; Nemesis names the hunter and its line joins the one `bounty_hunters` event.

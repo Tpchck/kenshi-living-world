@@ -97,6 +97,9 @@ def _numkey(sid):
     return (tail, int(head) if head.isdigit() else 0)
 
 
+REVENGE_OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "build", "KMM_Conductor", "revenge.json")
+
+
 class _Reg:
     """Record key -> sid, and chosen victim -> faction; append-only."""
 
@@ -157,10 +160,12 @@ def spawned_squads(ctx):
     return squads, towns
 
 
-def apply(ctx, s):
+def apply(ctx, s, write=None):
     R = json.load(open(RULES, encoding="utf-8"))
     if not R.get("enabled"):
         return
+    if write is None:
+        write = getattr(s, "write", False)
     M = _named(ctx, s)
     squads, towns = spawned_squads(ctx)
     pf = set(R["revenge"].get("skip_factions", []))
@@ -286,6 +291,20 @@ def apply(ctx, s):
         s.report["syn_revenge_states"] = len(wes_of)
     elif rv.get("enabled"):
         s.report["syn_revenge_template_missing"] = 1
+
+    # T-010 (2): one owner of "revenge for a dead boss" is this data. KMM_Nemesis reads this list and makes no avenger of its own for
+    # a victim whose revenge world state exists (ours or the vanilla "player involvement" state of the same character).
+    names = {}
+    for sid in wes_of:
+        names[_clean(M[sid].name or sid)] = "synergy"
+    for sid in sorted(covered):
+        c = M.get(sid)
+        if c is not None and c.type_name == "CHARACTER" and c.name:
+            names.setdefault(_clean(c.name), "vanilla")
+    if write:
+        doc = "T-010 (2) (tools/streams/synergy.py): character names whose revenge world state exists; KMM_Nemesis makes no avenger for them."
+        json.dump({"_doc": doc, "victims": names}, open(REVENGE_OUT, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=0, sort_keys=True)
+    s.report["syn_revenge_victims_exported"] = len(names)
 
     # --- part 2: ladder ---------------------------------------------------------------------------------------------------
     ld = R["ladder"]

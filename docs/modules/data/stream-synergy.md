@@ -58,3 +58,4 @@ vanilla uses.
 
 ## Duplicates
 - Runtime Nemesis and Outlaws cover the personal rival and the model criminals; they must not start campaigns that synergy already starts for the same gang.
+- T-010 (2): the build writes `build/KMM_Conductor/revenge.json` (names with a revenge world state, ours and vanilla); Nemesis makes no avenger for them.

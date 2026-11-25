@@ -295,9 +295,17 @@
    "revenge_rel": -40,
    "need_stress": 1.2,
    "greed_ratio": 1.4,
-   "raid_cooldown_days": 60
+   "raid_cooldown_days": 60,
+   "_doc_t010": "T-010 (3): the native base raid picks a campaign whose target tech level (player town level 0-3, set by the 'No raids for small bases' mod on 35 campaigns) is not above the player's level (engine Town.playerTownLevel, else the model estimate by base value: tech_value = value for level 1, 2, 3); vs_player_max = vanilla and own campaigns already aimed at the player after which no new base raid starts",
+   "tech_value": [60, 110, 180],
+   "vs_player_max": 2
   },
   "traces": {
+   "bounty": {
+    "_why": "T-010 (1): living bounty hunters near the player are found by squad template, not by package: the vanilla 'Bounty hunters wandering between towns' (5337, the row of the living law stream) and the Empire, Shek, low and rebirth bounty-hunter squads run the generic packages 'hang out in a bar' and 'Wandering from town to town' (AI_PACKAGE and SQUAD_TEMPLATE records of the merged world, 25.11), so a package name cannot tell them from a barfly. The package 'manhunters patrol' (55017-rebirth.mod) is the one hunting package, used by manhunter patrols (rebirth and the slavers world-reaction copies).",
+    "hunter_templates": ["5337-gamedata.base", "10778-Dialogue (10).mod", "18403-Dialogue.mod", "18475-Dialogue.mod", "95749-rebirth.mod"],
+    "hunter_packages": ["manhunters patrol"]
+   },
    "_doc": "видимые следы событий рядом с игроком (KMM_Traces.lua)",
    "enabled": true,
    "radius": 70000,
@@ -345,7 +353,7 @@
    "walk_rate": -0.08,
    "rest_rate": -0.25,
    "grouped_moving": true,
-   "hunger_extra": 0.02,
+   "hunger_extra": 0,
    "hunger_scale_obs": true
   },
   "self": {

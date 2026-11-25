@@ -123,6 +123,8 @@ check("bridge weak Gang One = false" in q(st, "table.concat(LOG, '|')"), "weak c
 # ripple: player harms HN; UC is HN's ally, TG is not
 run(st, 'REL.HN = { UC = 60, TG = 10 }; CALLS = {}; EV["FactionRelations::affectRelations"](FAC.HN.relations, FAC.P, 4, 2)', "ripple")
 check(q(st, "#CALLS") == "1", "one ally hears it (engine call, no recursion)")
+run(st, 'BUSY_SEEN = nil; local o = FAC.UC.relations.affectRelations; FAC.UC.relations.affectRelations = function(self, ...) BUSY_SEEN = KMM_Bridge.busy(); return o(self, ...) end; REL.HN = { UC = 60 }; CALLS = {}; EV["FactionRelations::affectRelations"](FAC.HN.relations, FAC.P, 4, 2); FAC.UC.relations.affectRelations = o', "busy during ripple")
+check(q(st, "tostring(BUSY_SEEN)") == "true" and q(st, "tostring(KMM_Bridge.busy())") == "false", "T-010 (7): KMM_Bridge.busy() is true while the ripple calls the engine, false after")
 check(q(st, "CALLS[1][1] .. '>' .. CALLS[1][2] .. ':' .. CALLS[1][3] .. ':' .. CALLS[1][4]") == "UC>204-gamedata.base:4:1", "UC gets event 4 at mult 2*0.5")
 run(st, 'CALLS = {}; EV["FactionRelations::affectRelations"](FAC.HN.relations, FAC.P, 7, 2)', "help event")
 check(q(st, "#CALLS") == "0", "help events do not ripple")

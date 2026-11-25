@@ -66,6 +66,7 @@ Paths: K = tools/ref/KenshiLib/Include/kenshi.
 - `FactionWarMgr::periodicUpdate` rolls campaign starts from `CampaignData.triggerChancePerDay01` and range/population/tech limits. [?] FactionWarMgr.h:41
 - `nextUpdateTime`, `campaignRequests{timeToStart,data,target,homeBase,enemy,numAttempts}`, `getNearestTown`, `getTownsInBiome`,
   `isBiomeHomeTerritory`. [code] FactionWarMgr.h:57-80
+- `FactionWarMgr:getNearestTown` returns `TownBase*`; call `:isTown()` -> `Town*` to read `Town.playerTownLevel`. [code] B 15531, 15351
 - Campaign victory/loss triggers chain campaigns (revenge until win). [code] Campaign.h:110-111
 - Vanilla wars (e.g. bandits vs hubs) run as `activeCampaigns`; readable from all factions. [code] B 6023
 - `CampaignInstance.currentPhase` polled: VICTORY of CONQUER_TOWN is a native capture signal. [?] not tested

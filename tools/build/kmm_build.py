@@ -191,8 +191,9 @@ def ghost_filter(ctx, name, m, rep):
 class Stream:
     """Обёртка ModBuilder для потока: учёт затронутых записей и отчёт."""
 
-    def __init__(self, name, mod, ctx):
+    def __init__(self, name, mod, ctx, write=False):
         self.name, self.mod, self.ctx = name, mod, ctx
+        self.write = write
         self.mb = kmod.ModBuilder(f"{mod}.mod", ctx.M, author="KMM", description=f"KMM stream: {name}")
         self.report = collections.Counter()
         self.overrides = set()   # (sid, "r:<cat>><target>"): refs this stream removes on purpose over an earlier stream
@@ -273,7 +274,7 @@ def run(write=(), install=False):
         if not os.path.exists(rp):
             continue
         rules = json.load(open(rp, encoding="utf-8"))
-        s = Stream(name, mod, ctx)
+        s = Stream(name, mod, ctx, write=bool("all" in write or name in write or "conductor" in write))
         importlib.import_module(name).build(ctx, s, rules)
         overrides |= s.overrides
         m = s.mb.build()
