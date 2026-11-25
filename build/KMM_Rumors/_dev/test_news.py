@@ -42,6 +42,12 @@ for _, sa in ipairs(sids) do
   end
 end
 check(A and Bn and Fr, "towns picked")
+local talk_owner
+for fid, f in pairs(C.state().F) do if f.alive and not f.player then talk_owner = fid; break end end
+local owner_opts = R.fn.small(nil, nil, nil, { getFaction = function() return FAC(talk_owner) end })
+local owner_option = false
+for _, opt in ipairs(owner_opts) do if opt[1] == "owner" then owner_option = true end end
+check(owner_option, "smalltalk can name the live town owner without a town SID")
 SAID = {}
 local town = { getName = function() return "TownA" end }
 local pc = MKCH("PC1", "player", A.x, A.z, { player = true })

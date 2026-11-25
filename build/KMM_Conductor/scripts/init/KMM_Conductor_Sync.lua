@@ -605,7 +605,7 @@ function KC.GL.rs_write(a, b, fa, fb)
     local dm = q and (v - q) or 0
     local nab, nba = KC.clamp(cab + dm, -100, 100), KC.clamp(cba + dm, -100, 100)
     if fl or member then nab, nba = math.max(nab, 0), math.max(nba, 0) end
-    if (q and dm ~= 0) or nab ~= cab or nba ~= cba then
+    if nab ~= cab or nba ~= cba then
       fa.relations:setRelation(fb, nab)
       fb.relations:setRelation(fa, nba)
       R.st.dwr = R.st.dwr + 1
@@ -817,11 +817,14 @@ function KC.GL.cs_towns(fid)
   local nl = KC.GL.cs_num(function() return #list end)
   if not nl then return end
   st.tf = st.tf + 1
-  for i = 1, math.min(nl, c.tmax or 16) do
+  R.town_owner = R.town_owner or {}
+  for sid, owner in pairs(R.town_owner) do
+    if owner == fid then R.town_owner[sid] = nil end
+  end
+  for i = 1, nl do
     local okt, t, sid = pcall(function() local t = list[i]; local gd = t and (t.data or t:getGameData()); return t, gd and gd.stringID end)
     if okt and sid and KC.CFG.town_info and KC.CFG.town_info[sid] then
       st.tchk = st.tchk + 1
-      R.town_owner = R.town_owner or {}
       R.town_owner[sid] = fid
       local m = KC.owner_of(sid)
       if m == fid then st.tok = st.tok + 1

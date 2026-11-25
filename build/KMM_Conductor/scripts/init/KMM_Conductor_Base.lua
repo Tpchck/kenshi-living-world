@@ -306,7 +306,7 @@ function KC.set_rel(a, b, v)
   if not KC.S.rel[a] then KC.S.rel[a] = {} end
   if not KC.S.rel[b] then KC.S.rel[b] = {} end
   local old = KC.S.rel[a][b] or 0
-  if KC.S.rel[a][b] ~= v or KC.S.rel[b][a] ~= v then
+  if old ~= v or (KC.S.rel[b][a] or 0) ~= v then
     -- T-010 (13): starting relations belong to data (KMM_Behavior); record the pre-change baseline once so rs_write applies only our delta
     if KC.GL and KC.GL.rs_key then
       KC.S.relq = KC.S.relq or {}

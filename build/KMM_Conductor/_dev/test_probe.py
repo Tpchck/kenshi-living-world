@@ -286,12 +286,19 @@ local S = KMM_Conductor.state()
 local tfid, tsid
 local fk = {}; for fid, f in pairs(S.F) do if f.alive and not f.player and next(f.towns) then fk[#fk + 1] = fid end end; table.sort(fk)
 tfid = fk[1]; for t in pairs(S.F[tfid].towns) do tsid = t; break end
-local tow = { getGameData = function() return { stringID = tsid } end, getFaction = function() return FAC(tfid) end, isTown = function() return { replacementTown = "none" } end }
+local tow = { getGameData = function() return { stringID = tsid } end, getFaction = function() return FAC(tfid) end, isTown = function() return { replacementTown = { stringID = "none" } } end }
 FAC(tfid).warMgr.myTowns = { tow }
 for _, p in ipairs(KMM_Probe._probes) do if p.name == "town_owners" then TOST, TOV = p.fn() end end
+tow.getFaction = function() error("getFaction unavailable") end
+for _, p in ipairs(KMM_Probe._probes) do if p.name == "town_owners" then TOST_FAC, TOV_FAC = p.fn() end end
+tow.getFaction = function() return FAC(tfid) end
+tow.isTown = function() return nil end
+for _, p in ipairs(KMM_Probe._probes) do if p.name == "town_owners" then TOST_REPL, TOV_REPL = p.fn() end end
 FAC(tfid).warMgr.myTowns = nil
 ''', "town_owners ok")
 check(val("TOST") == "ok" and "myTowns=1" in val("TOV") and "getFaction=1" in val("TOV") and "repl=1" in val("TOV"), f"town_owners ok: {val('TOST')} {val('TOV')}")
+check(val("TOST_FAC") == "fail" and "getFaction unreadable" in val("TOV_FAC"), "town_owners fails when getFaction is unreadable")
+check(val("TOST_REPL") == "fail" and "replacementTown unreadable" in val("TOV_REPL"), "town_owners fails when isTown is unreadable")
 
 print("FAILS:", len(FAILS))
 print("OK" if not FAILS else "FAIL")

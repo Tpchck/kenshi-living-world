@@ -329,6 +329,13 @@ function N.chron_room(ev, cfg)   -- «ближний» тип: лимит за �
   if N.chron_tn > 200 then N.chron_txt, N.chron_tn = {}, 0 end
   return true
 end
+function N.capture_confirmed(C, ev)
+  local ty = ev and ev.type
+  if ty ~= "town_captured" and ty ~= "revolt" and ty ~= "town_rejoined" then return true end
+  if not (C and type(C.capture_confirmed) == "function") then return true end
+  local ok, yes = pcall(C.capture_confirmed, ev)
+  return not ok or yes ~= false
+end
 function N.chronicle(C, S)
   local cfg = N.cfg()
   if not cfg.chronicle or N.hlive(N, "chron_off", "KMM_Nemesis.chronicle") then return end
@@ -336,26 +343,45 @@ function N.chronicle(C, S)
   local E = S.events or {}
   local last = E[#E] and E[#E].id or 0
   if not X.chron_id then X.chron_id = last; return end   -- первая загрузка: историю не вываливаем
+  X.chron_defer = type(X.chron_defer) == "table" and X.chron_defer or {}
+  local defer, today = X.chron_defer, N.day(C)
+  local defer_n = 0
+  for id, at in pairs(defer) do
+    if type(at) ~= "number" or today - at > 2 then defer[id] = nil
+    else defer_n = defer_n + 1 end
+  end
   N.chron_q = N.chron_q or {}
   if #N.chron_q == 0 or not N.chron_qi then   -- id строк очереди (для KMM_Nemesis.chronicled); review 2 N4: false, not nil, so the two
     N.chron_qi = {}                            -- arrays stay aligned (a nil hole breaks table.remove(N.chron_qi, 1))
     for i = 1, #N.chron_q do N.chron_qi[i] = false end
   end
-  if last > X.chron_id then
-    for i = math.max(1, #E - 200), #E do
+  if last > X.chron_id or next(defer) then
+    local first = math.max(1, #E - 200)
+    for i = 1, #E do
       local ev = E[i]
-      if ev.id and ev.id > X.chron_id and (N.CHRON_EV[ev.type] or N.CHRON_NEAR[ev.type]) and ev.text and ev.text ~= "" and N.chron_known(C, ev)
-         and N.chron_room(ev, cfg) then
-        local cap_ok = true
-        if C and type(C.capture_confirmed) == "function" then
-          local okc, yes = pcall(C.capture_confirmed, ev)
-          if okc and yes == false then cap_ok = false end
-        end
-        if cap_ok then
+      local pending = ev.id and defer[ev.id] ~= nil
+      local fresh = ev.id and ev.id > X.chron_id and i >= first
+      if pending or fresh then
+        local eligible = pending or ((N.CHRON_EV[ev.type] or N.CHRON_NEAR[ev.type]) and ev.text and ev.text ~= ""
+          and N.chron_known(C, ev) and N.chron_room(ev, cfg))
+        if eligible and N.capture_confirmed(C, ev) then
           N.chron_q[#N.chron_q + 1] = string.format("Day %d. %s", math.floor(ev.day or 0), ev.text)
           N.chron_qi = N.chron_qi or {}
           N.chron_qi[#N.chron_q] = ev.id or false
           if #N.chron_q > cfg.chron_queue then table.remove(N.chron_q, 1); table.remove(N.chron_qi, 1) end
+          defer[ev.id] = nil
+          if pending then defer_n = math.max(0, defer_n - 1) end
+        elseif eligible and not pending then
+          defer[ev.id] = today
+          defer_n = defer_n + 1
+          if defer_n > 200 then
+            local oldest, oldest_at
+            for id, at in pairs(defer) do
+              if id ~= ev.id and (not oldest_at or at < oldest_at) then oldest, oldest_at = id, at end
+            end
+            if oldest then defer[oldest] = nil; defer_n = defer_n - 1
+            else defer[ev.id] = nil; defer_n = defer_n - 1 end
+          end
         end
       end
     end
@@ -724,10 +750,18 @@ function N.town_speaker(px, pz, fid)   -- живой житель города �
   end
   return own or best
 end
-function N.greet_line(C, S, tsid, day)   -- что скажет город при входе: строка или nil
+local function townOwnerFid(town)
+  local ok, fid = pcall(function()
+    local f = town and town:getFaction()
+    local gd = f and (f:getData() or f.data)
+    return gd and gd.stringID
+  end)
+  return ok and type(fid) == "string" and fid ~= "" and fid or nil
+end
+function N.greet_line(C, S, tsid, day, town)   -- что скажет город при входе: строка или nil
   local cfg = N.cfg()
   local mood = C.town_mood and C.town_mood(tsid) or {}
-  local owner = mood.owner
+  local owner = townOwnerFid(town) or mood.owner
   local pf = C.cfg().player_faction
   if owner and owner == pf then return nil, nil end
   local ttl = N.title(C)
@@ -749,7 +783,8 @@ function N.greet_line(C, S, tsid, day)   -- что скажет город пр�
   local E = S.events or {}
   for i = #E, math.max(1, #E - 300), -1 do
     local ev = E[i]
-    if N.GREET_EV[ev.type] and ev.town_sid == tsid and owner and (ev.day or 0) >= day - cfg.greet_owner_days then
+    if N.GREET_EV[ev.type] and ev.town_sid == tsid and owner and (ev.day or 0) >= day - cfg.greet_owner_days
+       and N.capture_confirmed(C, ev) then
       local okn, on = pcall(C.name, owner)
       if okn and on and on ~= "" then return string.format(N.pick(N.GREET.owner), on), owner end
     end
@@ -808,11 +843,11 @@ end
 function N.greet(C, S)
   local cfg = N.cfg()
   if not cfg.greet or N.hlive(N, "greet_off", "KMM_Nemesis.greet") then return end
-  local pc, tsid
+  local pc, tsid, town
   pcall(function()
     for _, c in pairs(getPlayerInterface():getAllPlayerCharacters()) do
       local t = c:getCurrentTownLocation()
-      if t then local gd = t:getGameData() or t.data; pc, tsid = c, gd and gd.stringID; break end
+      if t then local gd = t:getGameData() or t.data; pc, tsid, town = c, gd and gd.stringID, t; break end
     end
   end)
   local now = os.clock()
@@ -824,7 +859,7 @@ function N.greet(C, S)
   X.greet = X.greet or {}
   local day = N.day(C)
   if day - (X.greet[tsid] or -1000) < cfg.greet_cd_days then N.greet_at = nil; return end
-  local line, owner, tag, dref = N.greet_line(C, S, tsid, day)
+  local line, owner, tag, dref = N.greet_line(C, S, tsid, day, town)
   if not line then N.greet_at = nil; X.greet[tsid] = day; return end
   local okp, p = pcall(function() return pc:getPosition() end)
   if not (okp and p) then return end
@@ -901,7 +936,8 @@ function N.ambient_line(C, S, L)   -- что сказать сейчас: (key, 
       return "wreck", string.format(N.pick(N.AMB.wreck), ev.attacker)
     end
     local I = ev.town_sid and TI[ev.town_sid]
-    if N.AMB_EV[ev.type] and (ev.day or 0) >= day - cfg.amb_site_days and I and I.x and not A["ev" .. tostring(ev.id)] and (I.x - px) ^ 2 + (I.z - pz) ^ 2 < cfg.amb_site_r ^ 2 then
+    if N.AMB_EV[ev.type] and (ev.day or 0) >= day - cfg.amb_site_days and I and I.x and not A["ev" .. tostring(ev.id)]
+       and (I.x - px) ^ 2 + (I.z - pz) ^ 2 < cfg.amb_site_r ^ 2 and N.capture_confirmed(C, ev) then
       A["ev" .. tostring(ev.id)] = true
       return "site", string.format(N.pick(N.AMB.site), ev.town_name or I.name or "this place")
     end

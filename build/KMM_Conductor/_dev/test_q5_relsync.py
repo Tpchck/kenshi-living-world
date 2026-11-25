@@ -39,6 +39,38 @@ local function setm(a, b, v) S.rel[a][b], S.rel[b][a] = v, v end
 local function hint(a, b) C.emit({ type = "deed", kind = "killed", tone = "harm", a = a, b = b, text = "test deed" }) end
 -- 0. T-010 (13): fresh_state/seed_world leaves dirty_rel empty (data KMM_Behavior is the sole writer of starting relations)
 check(next(S.dirty_rel) == nil, "fresh_state: dirty_rel is empty (no start relation overwrite)")
+-- A zero write against absent relations is still a zero-to-zero write.
+S.rel.q5_zero_a, S.rel.q5_zero_b = nil, nil
+KMM_C_INT.set_rel("q5_zero_a", "q5_zero_b", 0)
+check(S.dirty_rel["q5_zero_a|q5_zero_b"] == nil, "nil-to-zero relation does not queue a no-op write")
+-- Core town ownership refresh removes entries no longer in the faction and scans beyond tmax.
+local town_ids = {}; for sid in pairs(C.cfg().town_info) do town_ids[#town_ids + 1] = sid end; table.sort(town_ids)
+local fid = ids[1]
+local own_towns, stale_sid = {}, town_ids[21]
+for i = 1, 20 do local sid = town_ids[i]; own_towns[i] = { data = { stringID = sid } } end
+local war = FAC(fid).warMgr
+local old_towns, old_sync_cfg = war.myTowns, P.materialize.coresync
+P.materialize.coresync = { towns = true, tmax = 16, pop = false }
+C.coresync().town_owner[stale_sid] = fid
+war.myTowns = own_towns
+KMM_C_INT.GL.cs_towns(fid)
+check(C.core_town_owner(town_ids[20]) == fid, "town owner scan includes entries beyond tmax=16")
+check(C.core_town_owner(stale_sid) == nil, "town owner refresh clears towns removed from myTowns")
+war.myTowns, P.materialize.coresync = old_towns, old_sync_cfg
+C.coresync().town_owner = {}
+-- Return/revolt news is model-confirmed even while the core-owner cache still has the captor.
+local orig, returned_sid
+for sid, owner in pairs(KMM_C_INT.ORIG_OWNER) do
+  if S.F[owner] and S.F[owner].towns[sid] then orig, returned_sid = owner, sid; break end
+end
+local stale_owner = ids[1] == orig and ids[2] or ids[1]
+C.coresync().town_owner[returned_sid] = stale_owner
+local ret_ok, ret_why = C.capture_confirmed({ type = "town_rejoined", town_sid = returned_sid, a = orig })
+check(ret_ok and ret_why == "model_returned", "town_rejoined confirmation bypasses stale core owner")
+S.free[returned_sid] = true
+local free_ok = C.capture_confirmed({ type = "revolt", town_sid = returned_sid })
+check(free_ok, "free-town secession confirmation does not require an owner")
+S.free[returned_sid] = nil
 -- 1. T-010 (13): first runtime change writes only delta on top of engine's starting relation (no absolute overwrite)
 setm(A, Bf, 0); S.relq = nil
 FAC(A).rel[Bf], FAC(Bf).rel[A] = 15, 15   -- engine/data starting relation differs from model

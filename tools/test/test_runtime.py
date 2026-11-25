@@ -515,6 +515,83 @@ check(lua_val("TEST.siege_bound_uses_campaign_limit") == "true", "live campaign 
 check(lua_val("TEST.siege_reselects_captured_supply") == "true", "siege replaces a captured supply town")
 check(lua_val("TEST.siege_lifts_without_supply") == "true", "siege lifts when no replacement supply town remains")
 check(lua_val("TEST.siege_lifts_on_supply") == "true", "siege lifts after besieger supplies fail")
+run(open(B + r"\KMM_Conductor\scripts\init\KMM_Nemesis.lua", encoding="utf-8").read(), "KMM_Nemesis.lua")
+run(r'''
+local C, N = KMM_Conductor, KMM_Nemesis._N
+local cfg = C.cfg().params.nemesis
+cfg.chronicle, cfg.chron_gap_s, cfg.chron_queue = true, 0, 20
+local old_capture = C.capture_confirmed
+local confirmed = false
+C.capture_confirmed = function() return confirmed end
+ManagementScreen = { getSingleton = function() return nil end }
+local S = C.state()
+S.events = { { id = 1, type = "raid", day = DAYV, by_player = true, text = "Initial event" } }
+local X = N.state(S)
+X.chron_id, X.chron_defer = nil, nil
+N.chron_q, N.chron_qi, N.chron_t = {}, {}, nil
+N.chronicle(C, S)
+S.events[2] = { id = 2, type = "town_captured", day = DAYV, by_player = true, town_sid = "test_town", text = "Delayed capture" }
+N.chronicle(C, S)
+TEST.chronicle_defers_capture = X.chron_id == 2 and X.chron_defer[2] ~= nil and #N.chron_q == 0
+confirmed = true
+N.chronicle(C, S)
+TEST.chronicle_retries_capture = X.chron_defer[2] == nil and #N.chron_q == 1 and N.chron_qi[1] == 2
+confirmed = false
+S.events[3] = { id = 3, type = "revolt", day = DAYV, by_player = true, town_sid = "test_town", text = "Expiring revolt" }
+N.chronicle(C, S)
+local held_day = X.chron_defer[3]
+DAYV = DAYV + 3
+N.chronicle(C, S)
+TEST.chronicle_defer_ages_out = held_day ~= nil and X.chron_defer[3] == nil
+
+C.reset()
+S = C.state()
+local sid, live
+for tsid, info in pairs(C.cfg().town_info) do
+  if info.x and info.z then
+    for fid, f in pairs(S.F) do if f.alive and not f.player and f.towns[tsid] then sid, live = tsid, fid; break end end
+  end
+  if sid then break end
+end
+local owner
+for fid, f in pairs(S.F) do if f.alive and not f.player and fid ~= live then owner = fid; break end end
+local town = { getFaction = function() return FAC(owner) end }
+function town:getGameData() return { stringID = sid } end
+local old_mood, old_rel, old_name = C.town_mood, C.rel, C.name
+local old_title, old_deed, old_legend = N.title, N.deed_greet, N.legend_line
+C.town_mood = function() return { owner = live, unrest = 0 } end
+C.rel = function() return 0 end
+C.name = function(fid) return "Faction " .. fid end
+N.title, N.deed_greet, N.legend_line = function() end, function() end, function() end
+cfg.greet_cold, cfg.greet_warm, cfg.greet_unrest = -1, 1, 10
+local capture_event = { id = 1, type = "town_captured", town_sid = sid, day = DAYV, text = "A captured town" }
+S.events = { capture_event }
+confirmed = false
+local line, greet_owner = N.greet_line(C, S, sid, DAYV, town)
+TEST.greet_skips_unconfirmed_capture = line == nil and greet_owner == owner
+confirmed = true
+line, greet_owner = N.greet_line(C, S, sid, DAYV, town)
+TEST.greet_uses_live_owner = line ~= nil and greet_owner == owner
+local info = C.cfg().town_info[sid]
+cfg.amb_site_days, cfg.amb_site_r = 100, 1000
+N.state(S).amb = {}
+local pc = MKCH("NewsTest", C.cfg().player_faction, info.x, info.z, { player = true })
+confirmed = false
+local amb = N.ambient_line(C, S, { pc })
+TEST.ambient_skips_unconfirmed_capture = amb ~= "site"
+confirmed = true
+amb = N.ambient_line(C, S, { pc })
+TEST.ambient_uses_confirmed_capture = amb == "site"
+C.capture_confirmed, C.town_mood, C.rel, C.name = old_capture, old_mood, old_rel, old_name
+N.title, N.deed_greet, N.legend_line = old_title, old_deed, old_legend
+''', "T-010 capture news cases")
+check(lua_val("TEST.chronicle_defers_capture") == "true", "Nemesis retains unconfirmed captures for retry")
+check(lua_val("TEST.chronicle_retries_capture") == "true", "Nemesis chronicle queues delayed confirmations")
+check(lua_val("TEST.chronicle_defer_ages_out") == "true", "Nemesis expires stale deferred confirmations")
+check(lua_val("TEST.greet_skips_unconfirmed_capture") == "true", "Nemesis greeting omits unconfirmed captures")
+check(lua_val("TEST.greet_uses_live_owner") == "true", "Nemesis greeting prefers the live town owner")
+check(lua_val("TEST.ambient_skips_unconfirmed_capture") == "true", "Nemesis ambient line omits unconfirmed captures")
+check(lua_val("TEST.ambient_uses_confirmed_capture") == "true", "Nemesis ambient line uses confirmed captures")
 print("FAILS:", len(FAILS))
 
 

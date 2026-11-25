@@ -895,20 +895,21 @@ local function smallLines(tsid, lx, lz, town)
   local function esc(x) return (tostring(x):gsub("%%", "%%%%")) end
   local C = rawget(_G, "KMM_Conductor")
   local food, unrest, short = nil, 0, false   -- состояние города для весов бытовой болтовни
+  local owner = townOwnerFid(town)
   if tsid and C and C.town_mood then
     local okm, mood = pcall(C.town_mood, tsid)
-    local owner = townOwnerFid(town) or (okm and type(mood) == "table" and mood.owner)
+    owner = owner or (okm and type(mood) == "table" and mood.owner)
     if okm and type(mood) == "table" then
       if type(mood.food) == "number" and mood.food == mood.food then food = mood.food end
       unrest = tonumber(mood.unrest) or 0
     end
-    local pf
-    pcall(function() pf = C.cfg().player_faction end)
-    if owner and owner ~= pf and C.name then
-      local okn, on = pcall(C.name, owner)
-      local nm = okn and cleanName(on, nil)
-      if nm and nm ~= owner then opts[#opts + 1] = { "owner", (pickOne(S.owner):gsub("%%OWNER%%", esc((nm:gsub("^The ", "the "))))) } end
-    end
+  end
+  local pf
+  if C then pcall(function() pf = C.cfg().player_faction end) end
+  if owner and owner ~= pf and C and C.name then
+    local okn, on = pcall(C.name, owner)
+    local nm = okn and cleanName(on, nil)
+    if nm and nm ~= owner then opts[#opts + 1] = { "owner", (pickOne(S.owner):gsub("%%OWNER%%", esc((nm:gsub("^The ", "the "))))) } end
   end
   local K = rawget(_G, "KMM_Stock")
   if tsid and K and K.level then

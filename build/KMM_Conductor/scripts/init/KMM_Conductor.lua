@@ -202,22 +202,21 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
     local t = ev.town_sid
     if not t or t == "" then return true, "no_town" end
     local a = ev.a
+    local app = KC.WSL.applied and KC.WSL.applied()
+    if a and type(app) == "table" and app[t] == a then return true, "ws_applied" end
+    local owner = KC.owner_of(t)
+    if (ty == "revolt" or ty == "town_rejoined") and a and KC.ORIG_OWNER and KC.ORIG_OWNER[t] == a and owner == a then
+      return true, "model_returned"
+    end
+    if ty == "revolt" and not a and KC.S and KC.S.free and KC.S.free[t] then return true, "model_free" end
     local core = KC.GL.cs and KC.GL.cs.town_owner and KC.GL.cs.town_owner[t] or nil
     if core and a then
       if core == a then return true, "core_owner" end
-      local app = KC.WSL.applied and KC.WSL.applied()
-      if type(app) == "table" and app[t] == a then return true, "ws_applied" end
       return false, "core_owner:" .. tostring(core)
     end
     local st = KC.WSL.stats and KC.WSL.stats()
-    local app = KC.WSL.applied and KC.WSL.applied()
     local wst = KC.WSL.status and KC.WSL.status(t) or nil
     if type(st) == "table" and st.active == true then
-      if a and type(app) == "table" and app[t] == a then return true, "ws_applied" end
-      if (ty == "revolt" or ty == "town_rejoined") and a and KC.ORIG_OWNER and a == KC.ORIG_OWNER[t]
-         and KC.WSL.was_applied and KC.WSL.was_applied(t) then
-        return true, "ws_returned"
-      end
       return false, tostring(wst or "unapplied")
     end
     if wst and wst ~= "applied" then return false, tostring(wst) end

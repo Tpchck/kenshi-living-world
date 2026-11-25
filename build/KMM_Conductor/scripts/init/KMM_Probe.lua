@@ -438,8 +438,11 @@ add("town_owners", function()
             local okg, sid = pcall(function() local gd = t:getGameData() or t.data; return gd and gd.stringID end)
             local oko, ofid = pcall(function() local f = t:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.stringID end)
             if oko and type(ofid) == "string" then fac_ok = fac_ok + 1 end
-            local okr, repl = pcall(function() local tw = t:isTown(); return tw and tw.replacementTown end)
-            if okr then repl_ok = repl_ok + 1 end
+            local okr, town_ok, repl = pcall(function()
+              local tw = t:isTown()
+              return tw ~= nil, tw and tw.replacementTown and tw.replacementTown.stringID or "-"
+            end)
+            if okr and town_ok then repl_ok = repl_ok + 1 end
             sample = string.format("%s:fac=%s:repl=%s", tostring(okg and sid or "?"), tostring(oko and ofid or "-"), tostring(okr and repl or "-"))
           end
         end
@@ -449,6 +452,8 @@ add("town_owners", function()
     end
   end
   if checked == 0 then return err and "fail" or "absent", err or "FactionWarMgr.myTowns unavailable" end
+  if towns > 0 and fac_ok == 0 then return "fail", "TownBase:getFaction unreadable" end
+  if towns > 0 and repl_ok == 0 then return "fail", "Town:isTown/replacementTown unreadable" end
   local ws = C.ws_stats and C.ws_stats() or {}
   local R = mod("KMM_Rumors")
   local cskip = (R and type(R.vstat) == "table" and R.vstat.cap_skip) or 0
