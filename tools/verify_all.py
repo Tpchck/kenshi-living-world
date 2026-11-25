@@ -214,6 +214,20 @@ def _last(r):
     return t[-1][:200] if t else "код %d" % r.returncode
 
 
+def persistent_squad_owners():
+    """T-004: setPersistentSquad зовёт только KMM_Traces.lua; остальные модули идут через его реестр (claim/request{pool}/release)."""
+    bad = []
+    for f in sorted(glob.glob(os.path.join(ROOT, "build", "KMM_*", "scripts", "**", "*.lua"), recursive=True)):
+        if os.path.basename(f) == "KMM_Traces.lua":
+            continue
+        try:
+            if "setPersistentSquad" in open(f, encoding="utf-8", errors="replace").read():
+                bad.append(os.path.relpath(f, ROOT).replace(os.sep, "/"))
+        except OSError:
+            pass
+    return bad
+
+
 def build_checks(fails, info, built=False):
     """Последовательно (общий build/kmm_build_report.json): lua_lint, mods_cfg check, test_conflict, затем холостой kmm_build.
     built=True (kmm_build --install после настоящей сборки): lua_lint и холостая сборка уже прошли в ней — не повторяются."""
@@ -221,6 +235,9 @@ def build_checks(fails, info, built=False):
     st = native_stale()
     if st:
         fails.append("KMM_Native: " + st)
+    own = persistent_squad_owners()   # T-004: один владелец постоянных отрядов
+    if own:
+        fails.append("setPersistentSquad вне KMM_Traces.lua (T-004: один реестр): " + ", ".join(own[:6]))
     if not built:
         r = py([os.path.join(b, "lua_lint.py")])
         if r.returncode != 0:

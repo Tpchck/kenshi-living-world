@@ -47,7 +47,9 @@ Returned in T-003 from the parent of a4f55e1 (deleted 19.11). Data part (AI pack
 - 16.11 review "log says delivered, nobody carries": root cause, the porter got the item and `carry_seconds` later the item jumped to
   the shop by a timer while he stood where he was (the module gave no walk order). T-003: move order, delivery on arrival only.
 - Removed with its Stock intake (made, vis_made, take, add, workshop, put_item, pick_item exports) in a4f55e1; T-003 re-wired them.
-- ORE4 (town miners draw the town vein) waits for `KMM_Conductor.town_mined`, which returns with Ore; until then the step is silent.
+- ORE4 town miners: never counted in game (no `ore=` in stock.log 12.11-24.11): only 87/152/189 at an ore template counted, while town and
+  camp crews run the pretend 190/221 and stone mines were no template. T-008 step 2: one owner, KMM_Ore counts every mine and its workers
+  and draws the town vein (`npc_mined`); this module only keeps a miner (`KMM_Ore.is_miner`) out of the porters. The `mine` step is gone.
 
 ## Signs in save/log
 - logs/stock.log `TRADE porter carried …` (walked to the trader), `TRADE porter did not reach …`, `U3 starve/restore`; probe

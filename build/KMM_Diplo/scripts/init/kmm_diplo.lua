@@ -99,11 +99,14 @@ local function load_data()
   return nil
 end
 local function PF() return D and D.player_faction end
+local function known_name(n)
+  return type(n) == "string" and n ~= "" and not n:find("%.mod$") and not n:find("%.base$") and not n:find("^%d+%-[%w_]+%.")
+end
 local function fname(fid)   -- engine/FCS name first, then the model name, else a phrase (never a raw sid; T-011 A1). Diplo stays free of the conductor (test_diplo)
   local ok, n = pcall(function() return getGameWorld().factionMgr:getFactionByStringID(fid):getName() end)
-  if ok and type(n) == "string" and n ~= "" and not n:find("%.mod$") and not n:find("%.base$") then return n end
+  if ok and known_name(n) then return n end
   local f = D and D.factions and D.factions[fid]
-  if f and type(f.name) == "string" and f.name ~= "" and not f.name:find("%.mod$") and not f.name:find("%.base$") then return f.name end
+  if f and known_name(f.name) then return f.name end
   return "a faction"
 end
 local function day()   -- игровые сутки движка

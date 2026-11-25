@@ -94,6 +94,13 @@ function M.slot()
 end
 function M.state() return M.slot() end
 function M.holds(sid, a, b)   -- T-010: a siege stands at this town (or between this pair): Traces keeps its war column away
+  -- review: a module that is off (failed, config, runtime_off) runs no siege: stale entries in the save must not hold the war columns back
+  if is_off() or not CF.enabled then return false end
+  local G = rawget(_G, "KMM_Gov")
+  if type(G) == "table" and type(G.off) == "function" then
+    local okg, off = pcall(G.off, "siege")
+    if okg and off == true then return false end
+  end
   local x = M.slot()
   if not x then return false end
   if sid and x.active[sid] then return true end

@@ -409,13 +409,10 @@ end
 KC.last_hit = {}
 function KC.duel(fid)   -- X3: удар в честном поединке (kmm_diplo) — не нападение: ни player_raid/attack_on_player, ни памяти, ни крови
   local D = fid and rawget(_G, "KMM_Diplo")
-  if not (D and D.duel_active and D.duel_until) then return false end
-  local ok, v, u = pcall(function() return D.duel_active(fid), D.duel_until() end)
-  if not (ok and v == true and type(u) == "number") then return false end
-  local now = os.clock()   -- срок сверяем сами: амнистия только до конечного срока не дальше KC.DUEL_MAX_S (Diplo мог умереть с флагом)
-  return u >= now and u - now <= KC.DUEL_MAX_S
+  if not (D and D.duel) then return false end
+  local ok, cur = pcall(D.duel)
+  return ok and type(cur) == "table" and cur.fid == fid
 end
-KC.DUEL_MAX_S = 600   -- поединок Diplo: таймаут + грабёж + пощада (~345 с по умолчанию) с запасом
 function KC.on_hit(self, _, _, attacker)
   if not (KC.S and KC.CFG.player_faction and KC.S.F[KC.CFG.player_faction]) then return end
   local okp, isp = pcall(function() return self:isPlayerCharacter() end)

@@ -49,7 +49,7 @@ N.DEF = {
   hunters = true,
   -- мозг NPC: рост от побед над другими NPC (см. N.on_npc_hit)
   npc_brain = true, npc_track_max = 64, npc_linger_s = 5, npc_forget_s = 90, npc_name_wins = 3, npc_rank2 = 8, npc_rank3 = 15,
-  npc_max = 60, npc_persist_max = 6, npc_bounty = 400, npc_rival_mult = 1.0,
+  npc_max = 60, npc_bounty = 400, npc_rival_mult = 1.0,
   leaders = true,          -- игрок убил/заковал лидера города из пар дирижёра -> кризис наследования, слух, реакции соседей
   banter = true,           -- свой из отряда игрока коротко отзывается о деле (Character:say), не чаще раза в banter_gap_s
   banter_p = 0.6,
@@ -1104,7 +1104,7 @@ end
 -- МОЗГ NPC (2026-11-17, плейтест: «Nemesis — мозги для NPC и их роста независимо от игрока»). Хук дирижёра: NPC бьёт NPC
 -- другой фракции -> N.on_npc_hit (хендлы, не указатели). Тик: жертва легла (isDown) или мертва (isDead), а последний
 -- ударивший стоит -> победа ему. Рост — ванильными рычагами: прозвище (setName) после npc_name_wins побед; на ранге 2
--- постоянный отряд (Platoon:setPersistentSquad) — опыт боёв ядра остаётся в мире и NPC снова встречается; убийство из
+-- постоянный отряд (реестр KMM_Traces, пул nemesis) — опыт боёв ядра остаётся в мире и NPC снова встречается; убийство из
 -- законной фракции разбойником -> награда ядра (crimes:unfairAddToBounty, крэш-проба Outlaws); вести в хронику и слухи.
 -- Гибель прославленного: его слава переходит победителю. Игрок уложил прославленного -> шанс соперника выше на ранг.
 -- Реестр S.ext.nemesis.npc (не больше npc_max). Бой NPC с NPC бывает только в загруженной зоне — то есть рядом с игроком.
@@ -1177,7 +1177,7 @@ function N.npc_trim(R, keep)   -- реестр полон: уходит самы
   for k, r in pairs(R) do
     if r ~= keep and (not wr or (r.r or 1) < (wr.r or 1) or ((r.r or 1) == (wr.r or 1) and (r.ld or 0) < (wr.ld or 0))) then wk, wr = k, r end
   end
-  if wk then R[wk] = nil end
+  if wk then N.npc_unpersist(R[wk]); R[wk] = nil end
 end
 function N.npc_win(C, S, D, a, f, v, dead)
   local cfg = N.cfg()
@@ -1194,7 +1194,7 @@ function N.npc_win(C, S, D, a, f, v, dead)
     gain = gain + 2 * (vr.r or 1)
     if dead then
       R[vkey] = nil
-      if vr.pk then pcall(function() v:getPlatoon():setPersistentSquad(false) end) end
+      N.npc_unpersist(vr)   -- T-004: только свой ключ реестра; "own" (жители города, постоянные до нас) не отпускается
       N.npc_ev(C, "nemesis_npc_fell", vr, f.af, string.format("%s fell to %s of %s near %s.", vr.n, an, N.fthe(C, f.af), vr.at or "the wastes"), f.x, f.z)
     end
   end
@@ -1247,21 +1247,23 @@ function N.npc_name(C, S, D, a, an, f, t, R)
            t.w, N.fthe(C, f.vf)), f.x, f.z)
   return r
 end
-function N.npc_persist(S, a, r)   -- ранг 2: отряд постоянный — ядро держит его вне экрана, опыт боёв не пропадает
+function N.npc_persist(S, a, r)   -- ранг 2: отряд постоянный — ядро держит его вне экрана, опыт боёв не пропадает (реестр Traces, пул nemesis)
   if r.pk then return end
   local okp, pl = pcall(function() return a:getPlatoon() end)
   if not (okp and pl) then return end
   local oki, was = pcall(function() return pl:isPersistentSquad() end)
-  if oki and was == true then r.pk = "own"; return end   -- жители города и постоянные отряды ядра уже держатся
-  local n = 0; for _, x in pairs(N.npc_reg(S)) do if x.pk == "kmm" then n = n + 1 end end
-  if n >= N.cfg().npc_persist_max then return end
-  local O = rawget(_G, "KMM_Outlaws")
-  local OM = type(O) == "table" and O._M
-  local call = (OM and OM.probe_call) or function(_, fn) return pcall(fn) end
-  call("persist", function() pl:setPersistentSquad(true) end)
-  local okv, v = pcall(function() return pl:isPersistentSquad() end)
-  if okv and v == true then r.pk = "kmm"; N.log("npc persistent ok " .. r.n)
-  else N.log("npc persistent FAIL " .. r.n .. ": " .. tostring(v)) end
+  if oki and was == true then r.pk = "own"; return end   -- жители города и постоянные отряды ядра уже держатся: не наши, не отпускаем
+  local T = rawget(_G, "KMM_Traces")
+  if type(T) ~= "table" or not T.claim then return end
+  local okc, k, why = pcall(T.claim, pl, r.f, "nemesis_npc", "nemesis")
+  if okc and k then r.pk = k; N.log("npc persistent ok " .. r.n .. " (key " .. tostring(k) .. ")")
+  else N.log("npc persistent FAIL " .. r.n .. ": " .. tostring(okc and why or k)) end
+end
+function N.npc_unpersist(r)   -- запись ушла из реестра (погиб/вытеснен): ключ реестра отпускается, маркер "own" — нет
+  if not (r and r.pk and r.pk ~= "own") then return end
+  local T = rawget(_G, "KMM_Traces")
+  if type(T) == "table" and T.release then pcall(T.release, r.pk) end
+  r.pk = nil
 end
 function N.npc_bounty(C, a, r, f)   -- разбойник убил человека законной фракции: её стража объявляет награду ядра
   local O = rawget(_G, "KMM_Outlaws")
@@ -1273,8 +1275,12 @@ function N.npc_bounty(C, a, r, f)   -- разбойник убил челове�
   local okf, lf = pcall(OM.law, f.vf)
   if not (okf and lf) then return end
   local amt = math.floor(N.cfg().npc_bounty * (r.r or 1))
-  local okc = OM.engine_add and OM.engine_add(a, lf, amt)   -- T-010: the engine bounty is written by Outlaws only
-  if okc then
+  local okc, added = false, false
+  if OM.engine_add then
+    local oka, result = pcall(OM.engine_add, a, lf, amt)
+    okc, added = oka, result == true
+  end
+  if okc and added then
     r.b = (r.b or 0) + amt
     N.log(string.format("npc bounty %s +%d (%s)", r.n, amt, tostring(lf)))
   end
@@ -1380,6 +1386,7 @@ function N.resolve(M, O, D, C, S)
       local fr = N.npc_reg(S)[c.fid .. "|" .. c.n]
       if fr then
         N.npc_reg(S)[c.fid .. "|" .. c.n] = nil
+        N.npc_unpersist(fr)
         N.npc_ev(C, "nemesis_npc_fell", fr, c.fid, string.format("%s, who beat %d in %s's name, was cut down by the Nameless near %s.", fr.n, fr.w or 0,
                  N.fthe(C, fr.f), fr.at or "the wastes"), c.x, c.z)
       end
@@ -1439,6 +1446,7 @@ function N.make(M, O, D, C, S, c, deed)
   elseif c.famed then   -- прославленный NPC становится соперником игрока со своим именем
     o.n = c.famed.e and (c.n .. " " .. c.famed.e) or c.n
     N.npc_reg(S)[c.fid .. "|" .. c.n] = nil
+    N.npc_unpersist(c.famed)
   else
     o.n = base .. " " .. N.pick(N.EPI[deed])
   end
@@ -1609,6 +1617,7 @@ function N.co_day(M, O, D, C, S, day)   -- компания-соперник: п
       elseif X.title then line = string.format(N.pick(N.SAY.co_title), X.title)
       else line = N.pick(N.SAY.co_plain); co_ev = "EV_I_SEE_NEUTRAL_SQUAD" end   -- безымянная встреча — ванильная реплика
       local job = { tag = "company", fid = co.fid, sid = sid, n = 1, size = 4, from_x = px + math.cos(a) * 2000, from_z = pz + math.sin(a) * 2000, to_x = px, to_z = pz,
+                    persist = true,   -- T-004 (concept rule 2): a squad 2 km from the player is the engine's, not a temporary one (ext pool, ages out)
                     on_spawn = function(pls)
                       local pl = pls and pls[1]
                       local okl, leader = pcall(function() return pl:getSquadLeader() end)
@@ -2087,6 +2096,7 @@ function N.rescue(C, S, v)
   local a = math.random() * 6.2832
   local base = N.base_name(v.n)
   local job = { tag = "rescue", fid = v.fid, sid = sid, n = 1, size = 4, from_x = px + math.cos(a) * 2500, from_z = pz + math.sin(a) * 2500, to_x = px, to_z = pz,
+                persist = true,   -- T-004 (concept rule 2): ext pool, ages out
                 on_spawn = function(pls)
                   local pl = pls and pls[1]
                   local okl, leader = pcall(function() return pl:getSquadLeader() end)
@@ -2143,7 +2153,7 @@ function N.on_player_attacked(attacker_fid)   -- зовёт дирижёр: на
       if sid then
         local a = math.random() * 6.2832
         local job = { tag = "debt", fid = d.fid, sid = sid, n = 1, size = 3, from_x = px + math.cos(a) * 2500, from_z = pz + math.sin(a) * 2500,
-                      to_x = px, to_z = pz,
+                      to_x = px, to_z = pz, persist = true,   -- T-004 (concept rule 2): ext pool, ages out
                       on_spawn = function(pls)
                         local pl = pls and pls[1]
                         local okl, leader = pcall(function() return pl:getSquadLeader() end)

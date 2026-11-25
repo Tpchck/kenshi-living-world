@@ -13,7 +13,7 @@
 -- Своё: h.bb/h.b (персонаж ядра существует только пока отряд у игрока), h.met (лидер каждый раз новый персонаж — память ядра не переживает спавн).
 -- Лог: C:/KenshiModMap/logs/fates.log. Kenshi Lua 5.1; всё — поля таблицы M (лимит локалей).
 -- T-003 (pillar P3, consequences stay; returned from a4f55e1^): a hero's band is a real persistent squad. It appears once,
--- through KMM_Traces.request with keep=true (Platoon:setPersistentSquad, keep pool: no release by age) and a vanilla AI package
+-- through KMM_Traces.request with keep=true (engine persistent squad, keep pool: no release by age) and a vanilla AI package
 -- by role (wandering town to town for mercenaries, traders and relic hunters; travel to the home town for chiefs and captains),
 -- and then lives on out of sight. While its platoon key stays in the Traces registry the hero gets no second squad; when the
 -- engine loses the squad (dead or gone from the faction lists) the hero falls ("fell with his band"). No squad appears if
@@ -265,7 +265,7 @@ function M.stat(k) M.stats[k] = (M.stats[k] or 0) + 1 end
 function M.OM()   -- механика награды KMM_Outlaws (add_bounty, lawful, probe_call, native_bounty): переиспользуем, не дублируем
   local O = rawget(_G, "KMM_Outlaws")
   local OM = type(O) == "table" and O._M
-  if type(OM) == "table" and OM.add_bounty and OM.probe_call and OM.DEED_B and not OM.off then
+  if type(OM) == "table" and OM.add_bounty and OM.engine_add and OM.probe_call and OM.DEED_B and not OM.off then
     if M.om_warn then M.om_warn = nil; M.log("bounty link back: KMM_Outlaws available") end
     return OM
   end

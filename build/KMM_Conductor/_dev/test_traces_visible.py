@@ -54,7 +54,9 @@ ticks(3)
 check(vs() == s0 + 1, "trade_for рядом: один спавн (" .. tostring(vs() - s0) .. ")")
 check(KMM_Traces.stats().by_kind.vcaravan == 1, "тип vcaravan")
 local sp = SPAWNS[#SPAWNS]
-check(sp and sp.sid == tr.live_caravans[OWN], "шаблон — живой караван фракции")
+local live = tr.live_caravans[OWN]
+local capped = tr.place_cap and tr.place_cap.templates and tr.place_cap.templates[live]
+check(sp and (sp.sid == live or sp.sid == capped), "шаблон — живой караван фракции с учетом городского комплекта")
 check(not (tr.dead and false) and tr.live_caravans[OWN] ~= nil, "наш караван не из dead_caravan_sids")
 local isdead = false; for _, d in ipairs(tr.dead_caravan_sids) do if d == tr.live_caravans[OWN] then isdead = true end end
 check(not isdead, "живой караван не в dead_caravan_sids (caravan_lost работает)")

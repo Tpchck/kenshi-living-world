@@ -114,6 +114,7 @@ getGameWorld = function()
   local w = gw0()
   local f0 = w.theFactory
   w.theFactory = { createItem = function() W("createItem"); return {} end, createRandomSquad = function(...) W("createRandomSquad"); return f0.createRandomSquad(...) end }
+  w.factionMgr.getAllFactions = function() return ENGINE_LIST({ FAC(FID) }) end
   w.getCharacterUpdateList = function() if FAULT.ulist then error("update list boom") end; return set end
   w.getObjectsWithinSphere = function(self, buf, pos, r, ty, mx, skip) for i, o in ipairs(OBJS) do if i <= mx then buf[#buf + 1] = o end end end
   w.zoneMgr = ZMGR
@@ -176,6 +177,7 @@ NAMES = val('table.concat(KMM_Probe.names(), " ")').split()
 check(len(NAMES) >= 25 and len(set(NAMES)) == len(NAMES), f"проб {len(NAMES)}, имена уникальны")
 for need in ("money", "item_value", "management_screen", "defeated_by", "medical", "combat_mode", "squad_template", "update_list", "bounty",
              "faction_relations", "town_owners",
+             "campaign_factions",
              "ruin_containers", "journal", "mod_Nemesis", "mod_Traces",
              "mod_Outlaws", "mod_Diplo", "health_registry"):
     check(need in NAMES, f"проба {need} есть")
@@ -197,6 +199,9 @@ bad = [l for l in body if not LINE.match(l)]
 check(not bad, f"формат строк PROBE <имя> ok|fail|absent <значение> ({bad[:2]})")
 got = {LINE.match(l).group(1): (LINE.match(l).group(2), LINE.match(l).group(3)) for l in body if LINE.match(l)}
 check(sorted(got) == sorted(NAMES) and len(body) == len(NAMES), f"проход 1: каждая проба ровно одной строкой ({len(body)} строк, {len(NAMES)} проб)")
+camp_status, camp_value = got.get("campaign_factions", ("?", ""))
+check(camp_status == "ok" and "getAllFactions=1" in camp_value and "fallback=KC.S.F:" in camp_value,
+      f"campaign_factions records API and model fallback: {camp_status} {camp_value}")
 m = SUMM.search(summ)
 cnt = {s: sum(1 for v in got.values() if v[0] == s) for s in ("ok", "fail", "absent")}
 check(bool(m) and (int(m.group(1)), int(m.group(2)), int(m.group(3))) == (cnt["ok"], cnt["fail"], cnt["absent"]) and m.group(4) == "1",
@@ -286,19 +291,24 @@ local S = KMM_Conductor.state()
 local tfid, tsid
 local fk = {}; for fid, f in pairs(S.F) do if f.alive and not f.player and next(f.towns) then fk[#fk + 1] = fid end end; table.sort(fk)
 tfid = fk[1]; for t in pairs(S.F[tfid].towns) do tsid = t; break end
+local non_town = { getGameData = function() return { stringID = tsid } end, getFaction = function() return FAC(tfid) end, isTown = function() return nil end }
 local tow = { getGameData = function() return { stringID = tsid } end, getFaction = function() return FAC(tfid) end, isTown = function() return { replacementTown = { stringID = "none" } } end }
-FAC(tfid).warMgr.myTowns = { tow }
+FAC(tfid).warMgr.myTowns = { non_town, tow }
 for _, p in ipairs(KMM_Probe._probes) do if p.name == "town_owners" then TOST, TOV = p.fn() end end
+FAC(tfid).warMgr.myTowns = { tow }
 tow.getFaction = function() error("getFaction unavailable") end
 for _, p in ipairs(KMM_Probe._probes) do if p.name == "town_owners" then TOST_FAC, TOV_FAC = p.fn() end end
 tow.getFaction = function() return FAC(tfid) end
-tow.isTown = function() return nil end
+tow.isTown = function() error("isTown unavailable") end
 for _, p in ipairs(KMM_Probe._probes) do if p.name == "town_owners" then TOST_REPL, TOV_REPL = p.fn() end end
+FAC(tfid).warMgr.myTowns = { non_town }
+for _, p in ipairs(KMM_Probe._probes) do if p.name == "town_owners" then TOST_NIL, TOV_NIL = p.fn() end end
 FAC(tfid).warMgr.myTowns = nil
 ''', "town_owners ok")
-check(val("TOST") == "ok" and "myTowns=1" in val("TOV") and "getFaction=1" in val("TOV") and "repl=1" in val("TOV"), f"town_owners ok: {val('TOST')} {val('TOV')}")
+check(val("TOST") == "ok" and "myTowns=2" in val("TOV") and "getFaction=2" in val("TOV") and "repl=1" in val("TOV"), f"town_owners scans past isTown=nil: {val('TOST')} {val('TOV')}")
 check(val("TOST_FAC") == "fail" and "getFaction unreadable" in val("TOV_FAC"), "town_owners fails when getFaction is unreadable")
-check(val("TOST_REPL") == "fail" and "replacementTown unreadable" in val("TOV_REPL"), "town_owners fails when isTown is unreadable")
+check(val("TOST_REPL") == "fail" and "isTown/replacementTown error" in val("TOV_REPL"), "town_owners reports isTown errors")
+check(val("TOST_NIL") == "absent" and "isTown returned nil" in val("TOV_NIL"), "town_owners distinguishes nil TownBase from API errors")
 
 print("FAILS:", len(FAILS))
 print("OK" if not FAILS else "FAIL")

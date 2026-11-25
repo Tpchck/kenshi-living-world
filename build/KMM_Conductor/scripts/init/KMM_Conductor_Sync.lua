@@ -131,7 +131,7 @@ function CA.phase_num(v)
   if type(E) == "table" then for k, ev in pairs(E) do if ev == v and CA.PH[k] then return CA.PH[k] end end end
 end
 function CA.camps_of(fo_or_fid)   -- { {id, ph, enemy, mp}... } активные кампании фракции (lektor: # и индекс); ошибка движка - наверх
-  local fo = (type(fo_or_fid) == "table" and fo_or_fid) or getGameWorld().factionMgr:getFactionByStringID(fo_or_fid)
+  local fo = (type(fo_or_fid) == "string") and getGameWorld().factionMgr:getFactionByStringID(fo_or_fid) or fo_or_fid
   local l = fo and fo.warMgr and fo.warMgr.activeCampaigns
   local out = {}
   if not l then return out end
@@ -1058,7 +1058,7 @@ function KC.GL.cohab_refloor()
   G.cohab_i = last + 1
   if G.cohab_i > #list then
     G.cohab_i = nil
-    if not next(G.cohab_q) then G.cohab_note(0) end
+    if not next(G.cohab_q) then G.cohab_note(G.cohab_raised or 0) end
   end
 end
 function KC.write_relations()

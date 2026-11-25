@@ -218,6 +218,23 @@ def lua_val(expr):
     return v.decode("utf-8", "replace") if v else None
 
 
+run(r'''
+local TR, fid = KMM_C_INT.TR, PICK
+local town = { getGameData = function() return { stringID = "base_town" } end,
+  isTown = function() return { replacementTown = { stringID = "active_town" } } end }
+FAC(fid).warMgr.myTowns = { town }
+TR.probed = false
+local held = TR.held(fid)
+TR_TEST = { replacement = held.base_town and held.active_town, probed = TR.probed }
+FAC(fid).warMgr.myTowns = {}
+TR.probed = false
+local empty = TR.held(fid)
+TR_TEST.empty = next(empty) == nil and TR.probed == false
+''', "tribe town samples")
+check(lua_val("TR_TEST.replacement") == "true", "tribal holdings include the active replacement town")
+check(lua_val("TR_TEST.empty") == "true", "an empty myTowns sample does not latch the probe")
+
+
 def n(expr):
     try:
         return float(lua_val(expr))

@@ -155,11 +155,26 @@ local og; for _, r in pairs(D.regions) do for _, g in ipairs(r.gangs) do if not 
 local law; for fid in pairs(S.F) do if fid ~= og and fid ~= pf and O.lawful(fid) then law = fid; break end end
 check(og and law, "outlaw gang and lawful faction for the NPC brain: " .. tostring(og) .. " / " .. tostring(law))
 local gang = og
+PLTS = {}   -- fid -> platoons the stub faction lists (the registry finds the squad by key there)
+local oldw = getGameWorld
+getGameWorld = function()
+  local w = oldw()
+  w.factionMgr = { getFactionByStringID = function(self, sid)
+    local f = FAC(sid)
+    f.getActivePlatoons = function() return PLTS[sid] or {} end
+    f.getUnloadedPlatoons = function() return {} end
+    return f end }
+  return w
+end
+local NPK = 0
 local function HCH(nm, fid, x, z)
   local c = MKCH(nm, fid, x, z, {})
   c.nm = nm
   local h = { toString = function() return "H|" .. tostring(c) end, isValid = function() return true end, getCharacter = function() return c end }
-  local plt = { pers = false }
+  NPK = NPK + 1
+  local plt = { pers = false, key = "npcplt_" .. NPK }
+  PLTS[fid] = PLTS[fid] or {}; PLTS[fid][#PLTS[fid] + 1] = plt
+  function plt:getPlatoonStringID() return self.key end
   function plt:isPersistentSquad() return self.pers end
   function plt:setPersistentSquad(v) self.pers = v end
   function c:getHandle() return h end
@@ -187,7 +202,16 @@ check(rec and champ.nm ~= "Hungry Bandit" and rec.n == champ.nm and rec.w == 3 a
 check((evs("nemesis_npc_named")) == 1, "chronicle: npc named")
 check((champ.bty or 0) == 400, "kill of a lawful man by an outlaw: engine bounty " .. tostring(champ.bty))
 for i = 4, 8 do fight(HCH("Guard " .. i, law, px + 120, pz), false) end
-check(rec.r == 2 and champ.plt.pers == true and rec.pk == "kmm", "rank 2 at 8 wins: squad persistent")
+check(rec.r == 2 and champ.plt.pers == true and rec.pk == champ.plt.key and T.persistent(rec.pk), "rank 2 at 8 wins: squad persistent in the registry (pool nemesis)")
+local nused, ncap = T.pool_free("nemesis")
+check(nused == 1 and ncap == 6, "T-004: pool nemesis 1/6 (" .. tostring(nused) .. "/" .. tostring(ncap) .. ")")
+-- T-004: a squad that was persistent before (town residents) is marked "own" and never released by us
+local town_c = HCH("Resident", gang, px + 100, pz); town_c.plt.pers = true
+local own_rec = { n = "Resident", f = gang, w = 1, k = 0, r = 2 }
+NM._N.npc_persist(S, town_c, own_rec)
+check(own_rec.pk == "own" and town_c.plt.pers == true and nused == 1, "already persistent squad: marker own, no registry entry")
+NM._N.npc_unpersist(own_rec)
+check(town_c.plt.pers == true and own_rec.pk == "own", "own marker: unpersist does not release")
 check((evs("nemesis_npc_rise")) == 1, "chronicle: npc rise")
 -- тот же фракции — не победа; игрок — не NPC-бой
 NM.on_npc_hit(HCH("Brother", gang, px, pz), champ)

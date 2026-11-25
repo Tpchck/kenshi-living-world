@@ -204,7 +204,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
     local a = ev.a
     local app = KC.WSL.applied and KC.WSL.applied()
     if a and type(app) == "table" and app[t] == a then return true, "ws_applied" end
-    local owner = KC.owner_of(t)
+    local owner = KC.S and KC.owner_of(t) or nil
     if (ty == "revolt" or ty == "town_rejoined") and a and KC.ORIG_OWNER and KC.ORIG_OWNER[t] == a and owner == a then
       return true, "model_returned"
     end
@@ -289,8 +289,10 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   region_ore = function(x, z) return KC.S and KC.REGION_ORE(x, z) or 1 end,
   -- ORE4: рудник игрока для читателей (Traces base_track, Nemesis worth): { recent, auto, x, z, value, cats } | nil
   base_ore = function() return KC.S and KC.BASE_ORE() or nil end,
-  -- ORE4: шахтёры загруженного города (KMM_Town) черпают жилу города; -> сколько вынуто
+  -- ORE4: шахтёры загруженного города черпают жилу города; -> сколько вынуто
   town_mined = function(tsid, amount) if not KC.S then return 0 end; KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.TOWN_MINED(tsid, amount) end,
+  -- T-008: NPC labour at a loaded mine (KMM_Ore) draws the nearest town vein; -> how much was taken
+  npc_mined = function(amount, x, z) if not KC.S then return 0 end; KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.NPC_MINED(amount, x, z) end,
   -- ORE4: цена руды и слитков (TGM категории metal в Traces) относительно price_mult фракции: metal_price x (1 + def_w x metal_def),
   -- пределы ore.price.min..max; делится на металлическую часть price_mult (0.85 + 0.15 x metal_price), чтобы не считать дважды
   metal_mult = function(fid)

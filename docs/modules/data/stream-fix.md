@@ -3,7 +3,7 @@ name: stream-fix
 kind: data
 pillar: infra
 status: on
-switch: "rules/streams/fix.json: 23 sections with enabled flags (icon_fix, race_unlink, ck_off, owner_restore, pa_zone, asset_fix, font, text_en,
+switch: "rules/streams/fix.json: 24 sections with enabled flags (icon_fix, race_unlink, race_placeholders, ck_off, owner_restore, pa_zone, asset_fix, font, text_en,
   production_cap, vendor_cash_cap, survival_start, castaway_world, test_start, race_anim_auto, atmosphere, zone_fix, race_link, faction_merge, junk_unlink,
   homeless_faction, xp_curve, rivals, reactive_world)"
 files:
@@ -60,6 +60,11 @@ stream-pa_zone, stream-rw_world).
   Thrashers; `race_slots.monster_rx`) keep items made for them and items their own characters wear in the mods' data, lose the generic gear: RACE flags
   close hat/shirt/boots when no own item exists in the slot, `races exclude` closes the open slots, their characters lose clothing that is not their own
   (weapons stay).
+- Placeholder races (T-010, races.py `unlink_placeholders`, rules fix.json `race_placeholders`, last race step): Animation - Collection Pack races that no
+  character, animal, squad, start, faction, race group or building names and that are not playable (1 574 of 1 878) leave the item `races` / `races exclude`
+  lists (ARMOUR, CONTAINER, WEAPON, CROSSBOW, LIMB_REPLACEMENT): 541 247 refs -> 86 506 in 2 849 lists. Refs are deleted in this layer (the mod's files stay);
+  races and items stay; an allow list never empties (the first dead race stays, 55 lists). Dialogue conditions and the damage bonus are inert and untouched.
+  The build fails when a live race would lose a place in a list. The delta adds about 18.7 MB to KMM_Fix.
 - Build fails on: a letter outside the font, an unmapped missing mesh of a MAP_FEATURES or RACE record, a Castaway skill outside 20-60, a pa_zone violation, a
   KMM campaign without a start.
 

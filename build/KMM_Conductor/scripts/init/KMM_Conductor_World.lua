@@ -254,7 +254,7 @@ function KC.ore_motive(fid, f, fx, fz)
   if math.sqrt((fx - O.x) ^ 2 + (fz - O.z) ^ 2) > KC.P.bus.radius * 1.5 then return nil end
   return { w = (RO.weight or 1) * math.min(2, O.recent / (RO.recent_norm or 24)), x = O.x, z = O.z }
 end
--- ORE4: шахтёры загруженного города (KMM_Town видит их у рудных узлов) черпают жилу своего города: R падает сразу,
+-- ORE4: шахтёры загруженного города (T-008: KMM_Ore видит их у шахт, npc_mined) черпают жилу своего города: R падает сразу,
 -- вынутое копится в npc_acc и в ближайшем ore_step идёт фракции-владельцу в счёт нужды (абстрактная добыча меньше на столько же).
 function KC.TOWN_MINED(tsid, amount)
   amount = tonumber(amount) or 0
@@ -266,6 +266,22 @@ function KC.TOWN_MINED(tsid, amount)
   n.npc_acc = (n.npc_acc or 0) + take
   KC.S.stats.town_mined = (KC.S.stats.town_mined or 0) + take
   return take
+end
+-- T-008: труд NPC у загруженной шахты (KMM_Ore: город, лагерь рабов) черпает ближайшую жилу города в радиусе ore.npc_radius
+-- (как TOWN_MINED: R падает, вынутое идёт владельцу в счёт нужды в ore_step). -> сколько вынуто
+function KC.NPC_MINED(amount, x, z)
+  amount = tonumber(amount) or 0
+  if amount <= 0 or not (x and z) then return 0 end
+  local lim = ((KC.P.ore or {}).npc_radius or 60000) ^ 2
+  local best, bd
+  for t, I in pairs(KC.CFG.town_info or {}) do
+    if I.x and KC.S.ore[t] then
+      local d = (I.x - x) ^ 2 + (I.z - z) ^ 2
+      if d <= lim and (not bd or d < bd or (d == bd and t < best)) then best, bd = t, d end
+    end
+  end
+  if not best then return 0 end
+  return KC.TOWN_MINED(best, amount)
 end
 -- добыча игрока истощает ближайшую жилу мира (вызывает KMM_Ore порциями); владелец жилы реагирует (ore_claim)
 function KC.PLAYER_MINED(amount, x, z)
@@ -672,7 +688,11 @@ function KC.GL.mult_impl(fid, f, a, o)
       local sd = KC.S.shield[o]
       local SH = KC.GP().shield or {}
       if sd and sd > 0 then m = m / (1 + (SH.per_stronghold or 0.35) * sd)
-      elseif O and (KC.engine_weak(o) == true or (KC.engine_weak(o) == nil and O.strength < (SH.weak_ratio or 0.6) * f.strength)) then m = m * (SH.weak_boost or 1.3) end
+      elseif O then
+        local ew = KC.engine_weak(o)   -- one read: the engine's verdict, the model ratio only when the Bridge has none
+        if ew == nil then ew = O.strength < (SH.weak_ratio or 0.6) * f.strength end
+        if ew == true then m = m * (SH.weak_boost or 1.3) end
+      end
     end
   end
   return m
@@ -1543,7 +1563,7 @@ end
 -- engine read: the towns a faction holds (stringIDs). nil when there is no engine or the call fails
 function TR.held(fid)
   local function probe(status, n, sid, source)
-    if TR.probed then return end
+    if TR.probed or (status == "ok" and n == 0) then return end
     TR.probed = true
     KC.sub_log(string.format("tribes: myTowns probe faction=%s status=%s count=%s sample=%s source=%s",
       tostring(KC.name(fid)), tostring(status), tostring(n), tostring(sid or "-"), tostring(source or "-")))
@@ -1557,8 +1577,9 @@ function TR.held(fid)
   local out = {}
   local sample, source
   for i = 1, math.min(n, 48) do
+    local t
     local okt, sid, from = pcall(function()
-      local t = list[i]
+      t = list[i]
       if not t then return nil, nil end
       local okg, gd = pcall(function() return t:getGameData() end)
       if okg and gd and gd.stringID then return gd.stringID, "getGameData" end
@@ -1568,6 +1589,11 @@ function TR.held(fid)
     end)
     if not sample and okt then sample, source = sid or (n > 0 and "no-stringID" or "empty"), from end
     if okt and sid then out[sid] = true end
+    local okr, replacement_sid = pcall(function()
+      local tw = t:isTown()
+      return tw and tw.replacementTown and tw.replacementTown.stringID
+    end)
+    if okr and type(replacement_sid) == "string" then out[replacement_sid] = true end
   end
   probe("ok", n, sample or (n > 0 and "no-stringID" or "empty"), source or "-")
   return out

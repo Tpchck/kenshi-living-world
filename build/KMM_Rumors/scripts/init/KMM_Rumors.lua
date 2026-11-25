@@ -907,8 +907,9 @@ local function smallLines(tsid, lx, lz, town)
   end
   local pf
   if C then pcall(function() pf = C.cfg().player_faction end) end
-  if owner and owner ~= pf and C and C.name then
-    local okn, on = pcall(C.name, owner)
+  local namefn = C and (C.name_known or C.name)
+  if owner and owner ~= pf and namefn then
+    local okn, on = pcall(namefn, owner)
     local nm = okn and cleanName(on, nil)
     if nm and nm ~= owner then opts[#opts + 1] = { "owner", (pickOne(S.owner):gsub("%%OWNER%%", esc((nm:gsub("^The ", "the "))))) } end
   end
@@ -1170,7 +1171,7 @@ local function resetWorld()
   R.told, R.townLastHour, R.heard, R.townCount, R.smallHour = {}, {}, {}, {}, {}
   R.visit, R.spk, R.noisyDay, R.smallLast, R.lastTellClock, R.visSig = nil, nil, nil, nil, nil, nil
   R.jq, R.jday, R.jdone, R.pruneDay = {}, { day = -1, n = 0 }, {}, nil
-  R.forms, R.formSkip = {}, nil   -- B1: годовой учёт форм — свой у каждого мира
+  R.forms, R.formSkip, R.capSkip = {}, nil, {}   -- B1: учёт форм и пропусков — свой у каждого мира
 end
 
 local function onTick()

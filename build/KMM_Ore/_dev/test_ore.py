@@ -20,7 +20,7 @@ SCRIPTS_DIR = _FWD + "/build/KMM_Ore/scripts"
 
 STUBS = r"""
 TMP = "%(tmp)s"
-OPEN_LOG, LOGS, REG, PM = {}, {}, {}, {}
+OPEN_LOG, LOGS, REG, PM, NM = {}, {}, {}, {}, {}
 API_CALLS, BODY_CALLS, BREAK, SEED, REGION_BREAK, REGION = 0, 0, false, 777, false, 0.5
 local real_open = io.open
 io.open = function(p, m)
@@ -42,7 +42,7 @@ local ts = { getTotalDays = function() return DAY end }
 local gw = { getTimeStamp_inGameHours = function() return ts end }
 function gw:getObjectsWithinSphere(buf, pos, r, typ, maxn, skip)
   for _, b in ipairs(BUILDINGS) do
-    if (b.x - pos.x) ^ 2 + (b.z - pos.z) ^ 2 <= r * r then buf[#buf + 1] = { getHandle = function() return { isValid = function() return true end, getBuilding = function() return b end } end } end
+    if (b.x - pos.x) ^ 2 + (b.z - pos.z) ^ 2 <= r * r and #buf < maxn then buf[#buf + 1] = { getHandle = function() return b.h end } end
   end
 end
 function getGameWorld() API_CALLS = API_CALLS + 1; return gw end
@@ -57,15 +57,43 @@ KMM_Conductor = {
   cfg = function() return { player_faction = "204-gamedata.base" } end,
   region_ore = function(x, z) if REGION_BREAK then error("region_ore boom") end; return REGION end,
   player_mined = function(a, x, z) PM[#PM + 1] = a end,
+  npc_mined = function(a, x, z) NM[#NM + 1] = a; return a end,
 }
+function nm_sum() local s = 0; for _, a in ipairs(NM) do s = s + a end; return s end
+-- T-008: loaded NPCs of the KMM_Gov snapshot (town workers, camp slaves); install_gov() switches the snapshot on
+NPCS = {}
+function install_gov() KMM_Gov = { snapshot = function(ttl) return { list = NPCS } end, run = function(n, f, ...) return f(...) end } end
+function mknpc(hs, x, z, task, hand, slave, fid)
+  local c = { hs = hs, x = x, z = z, task = task, hand = hand, slave = slave }
+  function c:getBody()
+    BODY_CALLS = BODY_CALLS + 1
+    local me = self
+    return { getCurrentAction = function()
+      if not me.task then return nil end
+      return { key = function() return me.task end, subject = me.hand }
+    end }
+  end
+  function c:isSlave() return self.slave and 1 or 0 end
+  function c:isPlayerCharacter() return false end
+  function c:getHandle() local s = self.hs; return { toString = function() return s end } end
+  local r = { ch = c, x = x, z = z, h = hs, fid = fid or "npc-faction", dead = false }
+  NPCS[#NPCS + 1] = r
+  return c, r
+end
 function pm_sum() local s = 0; for _, a in ipairs(PM) do s = s + a end; return s end
--- узел: Building (b) с ProductionBuilding (pb). Методы RootObjectBase — у Building; у pb только поле уровня и состояние.
+-- узел: Building (b) с ProductionBuilding (pb). Методы RootObjectBase — у Building; у pb поле уровня, состояние и стороны машины
+-- (T-008): currentOperators (множество hand -> true, как std::set в KenshiLua: pairs даёт элемент ключом), getOccupant, выход.
+NB = 0
+function mkhand(s, ch) return { s = s, ch = ch, toString = function(self) return self.s end, isValid = function() return true end,
+                                getCharacter = function(self) return self.ch end } end
 function mknode(sid, x, z, lvl, opt)
   opt = opt or {}
-  local pb = { _resourceMiningLevel = lvl, productionState = opt.state or 2 }
+  local pb = { _resourceMiningLevel = lvl, productionState = opt.state or 2, currentOperators = opt.ops, out = 0, occ = nil }
+  function pb:getOccupant() return self.occ end
+  function pb:getCurrentProductionQuantity() return self.out end
   local b = { pb = pb, sid = sid, x = x, z = z, name = opt.name or "Iron", player = opt.player or false, power = opt.power ~= false, funcs = opt.funcs }
   function b:getProductionBuilding() return self.pb end
-  function b:getBuildingClass() return "ProductionBuilding" end
+  function b:getBuildingClass() return 4 end   -- BuildingClassType integer (EnumsReference: 4 = BCTYPE_PRODUCTION)
   function b:getGameData()
     local me = self
     local gd = { stringID = self.sid, name = self.name }
@@ -80,9 +108,13 @@ function mknode(sid, x, z, lvl, opt)
   function b:getFaction() return nil end
   function b:isPowerOn() return self.power end
   function b:isBroken() return false end
-  local h = { b = b }
-  function h:isValid() return true end
-  function h:getBuilding() return self.b end
+  NB = NB + 1
+  local h = { b = b, s = "B" .. NB }
+  function h:isValid() return not self.b.gone end
+  function h:getBuilding() if self.b.gone then return nil end; return self.b end
+  function h:toString() return self.s end
+  b.h = h
+  function b:getHandle() return self.h end
   BUILDINGS[#BUILDINGS + 1] = b
   return pb, h, b
 end
@@ -251,14 +283,14 @@ def t_filters(lua, tmp):
     lua.load_module()
     lua.run("""
       local _, h1 = mknode("14521-rebirth.mod", 0, 0, 1.0)
-      local _, h2 = mknode("42250-gamedata.base", 0, 0, 1.0, { name = "Stone Resource" })
-      PCS = { mkchar("far", 5000, 5000, h1), mkchar("haul", 0, 0, h1, 113), mkchar("stone", 0, 0, h2) }
+      local _, h2 = mknode("campfire-x", 0, 0, 1.0, { name = "Campfire" })
+      PCS = { mkchar("far", 5000, 5000, h1), mkchar("haul", 0, 0, h1, 113), mkchar("fire", 0, 0, h2) }
       TICK(100, 1, 0.05)
       assert(KMM_Ore._rt.ready and BODY_CALLS > 0, "polled")
       assert(count(KMM_Ore.nodes()) == 0, "no nodes")
       local ol = read_tmp("ore.log") or ""
       assert(ol:find("CHAIN [^\\n]*far=%d+[^\\n]*not_ore=%d+[^\\n]*task_other=%d+"), "chain line: " .. ol)
-      assert(ol:find("SKIP template 42250%-gamedata%.base"), "stone skipped once")
+      assert(ol:find("SKIP template campfire%-x"), "non-ore production skipped once")
     """)
 
 
@@ -572,10 +604,10 @@ def t_foreign_budget(lua, tmp):
 def t_work_task_target(lua, tmp):
     lua.load_module()
     lua.run("""
-      local _, hstone = mknode("42250-gamedata.base", 0, 0, 1.0, { name = "Stone Resource" })
+      local _, htable, btable = mknode("table-x", 0, 0, 1.0, { name = "Table" }); btable.pb = nil
       local _, hmine = mknode("2056-gamedata.base", 0, 0, 1.0, { name = "Ore Mine" })
-      local A = mkchar("miner", 0, 0, hstone, 29)
-      local job = mktask(87, hstone); job.currentSubTarget = hmine
+      local A = mkchar("miner", 0, 0, htable, 29)
+      local job = mktask(87, htable); job.currentSubTarget = hmine
       A.receiver = { permajobs = { job }, jobs = {} }
       local _, hmine2 = mknode("2056-gamedata.base", 2000, 0, 1.0, { name = "Ore Mine II" })
       local B = mkchar("ordered-miner", 2000, 0, hmine2, 31)
@@ -589,11 +621,111 @@ def t_work_task_target(lua, tmp):
       local s = hasnode("2056-gamedata.base@")
       assert(s and s.hours > 0, "mining work is counted from the permajob target")
       local ol = read_tmp("ore.log") or ""
-      assert(ol:find("LINK worker=miner action=29 task=87 source=permajobs%[1%] field=currentSubTarget node=2056%-gamedata%.base@0,0 class=mine building_class=ProductionBuilding"),
+      assert(ol:find("LINK worker=miner who=player via=permajobs%[1%] action=29 task=87 field=currentSubTarget building_class=4 %-> node=2056%-gamedata%.base@0,0 class=mine res=iron"),
         "permajob worker-to-node trace: " .. ol)
-      assert(ol:find("LINK worker=ordered%-miner action=31 task=87 source=orders%.getFirstTask field=subject node=2056%-gamedata%.base@2000,0 class=mine building_class=ProductionBuilding"),
+      assert(ol:find("LINK worker=ordered%-miner who=player via=orders%.getFirstTask action=31 task=87 field=subject building_class=4 %-> node=2056%-gamedata%.base@2000,0 class=mine res=iron"),
         "order worker-to-node trace: " .. ol)
       assert(ol:find("CHAIN [^\\n]*nodes=2 machines_seen=2 workers=2"), "chain reports the loaded mines: " .. ol)
+    """)
+
+
+@case("T-008 step 2: town miners and camp slaves (KMM_Gov snapshot, pretend labour) link to loaded mines; nodes, town vein, level")
+def t_npc_miners(lua, tmp):
+    lua.load_module()
+    lua.run("""
+      install_gov()
+      local pbi, hiron = mknode("2056-gamedata.base", 1000, 0, 1.0, { name = "Ore Mine" })            -- town iron mine
+      local pbs, hstone = mknode("1509-gamedata.base", -1000, 0, 1.0, { name = "Stone Mine" })       -- slave camp stone mine
+      local _, hfar = mknode("2094-gamedata.base", 60000, 0, 1.0, { name = "Ore Mine II" })         -- not loaded near the squad
+      PCS = { mkchar("me", 0, 0, nil) }                                                                -- the player stands idle in town
+      mknpc("t1", 1010, 0, 221, hiron); mknpc("t2", 990, 5, 87, hiron)                                 -- town crew: pretend + real
+      mknpc("s1", -1005, 0, 190, hstone, true); mknpc("s2", -995, 0, 189, hstone, true)                -- camp slaves
+      mknpc("guard", 1000, 30, 4, hiron)                                                               -- a guard fighting near the mine
+      mknpc("far", 30000, 0, 189, hfar)                                                                -- far from every loaded mine
+      TICK(400, 1, 0.01)
+      local ni, ns = hasnode("2056-gamedata.base@"), hasnode("1509-gamedata.base@")
+      assert(ni and (ni.npc or 0) > 0 and ns and (ns.npc or 0) > 0, "both mines worked by NPCs: " .. tostring(ni and ni.npc) .. " / " .. tostring(ns and ns.npc))
+      assert(ns.res == "stone" and ni.res == "iron", "stone mine is a node of its own resource")
+      assert(not hasnode("2094-gamedata.base@"), "a mine not loaded around the squad stays out")
+      assert((ni.hours or 0) == 0 and pm_sum() == 0, "NPC labour is not the player's (no recent, no player_mined)")
+      assert(nm_sum() > 0, "town vein drawn through npc_mined")
+      assert(math.abs(nm_sum() - 0.25 * ni.npc) <= 0.25 * 2 * 2 + 1e-6, "only iron feeds the world vein: " .. nm_sum() .. " vs " .. ni.npc)
+      assert(ni.R < ni.R0, "mine node drained by npc_drain: " .. ni.R)
+      assert(pbi._resourceMiningLevel < 1.0, "level follows the region vein on the NPC mine: " .. pbi._resourceMiningLevel)
+      local ol = read_tmp("ore.log") or ""
+      assert(ol:find("LINK worker=s1 who=slave via=task:190 field=subject faction=npc%-faction %-> node=1509%-gamedata%.base@%-1000,0 class=mine res=stone"), "slave link: " .. ol)
+      assert(ol:find("LINK worker=t1 who=npc via=task:221") and ol:find("LINK worker=t2 who=npc via=task:87"), "town crew links")
+      assert(not ol:find("LINK worker=guard") and not ol:find("LINK worker=far"), "no guard, no far NPC")
+      assert(ol:find("CHAIN [^\\n]*nodes=2 machines_seen=2 workers=4 at_node=0 player=0 npc=2 slave=2 via=task:%d+[^\\n]*npc_tasks=[^\\n]*api=[^\\n]*snap:ok"), "chain: " .. ol)
+      assert(KMM_Ore.is_miner("s1") and KMM_Ore.is_miner("t1") and not KMM_Ore.is_miner("guard"), "is_miner for KMM_Town")
+      assert(count(KMM_Ore.disabled()) == 0, "nothing disabled")
+    """)
+
+
+@case("T-008 step 2: the mine's operator set names workers (engine side); the same NPC through his task is counted once")
+def t_operators(lua, tmp):
+    lua.load_module()
+    lua.run("""
+      install_gov()
+      local slave = { isPlayerCharacter = function() return false end, isSlave = function() return 1 end }
+      local hs1 = mkhand("s1", slave)
+      local ops = { [hs1] = true }
+      local pb, h = mknode("1509-gamedata.base", 500, 0, 1.0, { name = "Stone Mine", ops = ops })
+      PCS = { mkchar("me", 0, 0, nil) }
+      mknpc("s1", 505, 0, 190, h, true)
+      local d0 = DAY
+      TICK(300, 1, 0.01)
+      local n = hasnode("1509-gamedata.base@")
+      local elapsed = (DAY - d0) * 24
+      assert(n and (n.npc or 0) > elapsed * 0.5, "worked by the operator: " .. tostring(n and n.npc) .. " of " .. elapsed)
+      assert(n.npc <= elapsed + 1e-6, "one man, one clock (operators + task): " .. n.npc .. " > " .. elapsed)
+      local ol = read_tmp("ore.log") or ""
+      assert(ol:find("API operators ok: slave s1 at 1509%-gamedata%.base@500,0"), "first operator read is the in-game sign: " .. ol)
+      assert(ol:find("LINK worker=s1 who=slave via=operators %-> node=1509"), "operator link: " .. ol)
+    """)
+
+
+@case("T-008 step 2: production growth with nobody named counts one worker-equivalent; occupant is a worker")
+def t_output(lua, tmp):
+    lua.load_module()
+    lua.run("""
+      local pb, h = mknode("2056-gamedata.base", 500, 0, 1.0, { name = "Ore Mine" })
+      local pb2, h2 = mknode("2094-gamedata.base", -500, 0, 1.0, { name = "Ore Mine II" })
+      pb2.occ = mkhand("o1", { isPlayerCharacter = function() return false end, isSlave = function() return 0 end })
+      function pb:getCurrentProductionQuantity() self.out = self.out + 0.2; return self.out end
+      PCS = { mkchar("me", 0, 0, nil) }
+      TICK(300, 1, 0.01)
+      local n = hasnode("2056-gamedata.base@"); assert(n and (n.npc or 0) > 0, "output growth counted")
+      local n2 = hasnode("2094-gamedata.base@"); assert(n2 and (n2.npc or 0) > 0, "occupant counted")
+      local ol = read_tmp("ore.log") or ""
+      assert(ol:find("API output ok") and ol:find("via=output") and ol:find("API occupant ok: o1"), "signs: " .. ol)
+    """)
+
+
+@case("T-008 review: a dormant permajob does not count while the player fights; a far job does not mask the near order; stone counts locally")
+def t_dormant_and_far(lua, tmp):
+    lua.load_module()
+    lua.run("""
+      local _, hmine = mknode("2056-gamedata.base", 0, 0, 1.0, { name = "Ore Mine" })
+      local A = mkchar("fighter", 0, 0, nil, 4)
+      A.receiver = { permajobs = { mktask(87, hmine) }, jobs = {} }
+      function A:getBody() return { getCurrentAction = function() return { key = function() return 4 end } end } end
+      local _, hfar = mknode("2094-gamedata.base", 9000, 0, 1.0, { name = "Ore Mine II" })
+      local _, hnear = mknode("2056-gamedata.base", 3000, 0, 1.0, { name = "Ore Mine" })
+      local B = mkchar("walker", 3000, 0, nil, 29)
+      function B:getBody() return { getCurrentAction = function() return { key = function() return 29 end } end } end
+      B.receiver = { permajobs = {}, jobs = {}, getPermajobCount = function(self) return 2 end,
+                     getPermajobData = function(self, i) if i == 0 then return mktask(87, hfar) end; return mktask(87, hnear) end }
+      local _, hstone = mknode("42250-gamedata.base", -3000, 0, 1.0, { name = "Stone Resource" })
+      PCS = { A, B, mkchar("digger", -3000, 0, hstone, 87) }
+      TICK(200, 1, 0.05)
+      assert(not hasnode("2056-gamedata.base@0,0"), "fighting: the permajob mine is not worked")
+      local n = hasnode("2056-gamedata.base@3000,0"); assert(n and n.hours > 0, "near job behind a far one is worked")
+      assert(not hasnode("2094-gamedata.base@"), "far job not worked")
+      local st = hasnode("42250-gamedata.base@"); assert(st and st.res == "stone" and st.hours > 0 and st.R < st.R0, "stone node depletes")
+      assert(pm_sum() > 0, "iron fed")
+      local ol = read_tmp("ore.log") or ""
+      assert(ol:find("via=permajobs%[2%]"), "bound permajob accessor used: " .. ol)
     """)
 
 

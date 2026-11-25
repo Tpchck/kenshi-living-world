@@ -460,3 +460,136 @@ def begin(ctx, s, rules, forbidden=frozenset()):
     if RD.get("enabled"):
         dedupe(ctx, s, RD)
     return st
+
+
+# ---------------------------------------------------------------- placeholder races (T-010)
+def _inert(type_name, cat, inert):
+    return (type_name + "." + cat) in inert or (type_name + ".*") in inert
+
+
+def dead_races(races, holders, RP):
+    """Races of the listed mods that no live record needs. races: [(sid, origin, vanilla, playable)]; holders: iterable of
+    (holder type, category, [target sids]) over the whole view. A race is needed when it is vanilla, playable, or named by a
+    record that is neither an item list (RP.list_cats: unlinked here) nor inert (RP.inert: dialogue conditions, damage bonus):
+    characters, animals, squads, starts, factions, race groups, buildings, other races."""
+    origins = set(RP["origins"])
+    cand = {sid for sid, org, van, play in races if org in origins and not van and not play} - set(RP.get("keep", []))
+    lists = RP["list_cats"]
+    inert = set(RP.get("inert", []))
+    for tname, cat, targets in holders:
+        if cat in lists.get(tname, ()) or _inert(tname, cat, inert):
+            continue
+        cand.difference_update(targets)
+        if not cand:
+            break
+    return cand
+
+
+def unlink_plan(lists, dead, allow_cats=("races",)):
+    """lists: {(sid, cat): [targets]}. Returns {(sid, cat): [targets to drop]}: every dead race leaves every list; an allow list (an item that
+    only the named races may use; empty = everybody) never becomes empty: when only dead races stand in it, the first one stays, so the
+    item stays closed to every live race."""
+    plan = {}
+    for key, targets in lists.items():
+        drop = [t for t in targets if t in dead]
+        if not drop:
+            continue
+        if key[1] in allow_cats and len(drop) == len(targets):
+            drop = drop[1:]
+        if drop:
+            plan[key] = drop
+    return plan
+
+
+def check_unlink(before, plan, dead, allow_cats=("races",)):
+    """Problems of a plan (empty = fine): a live race keeps its place in every list, an allow list that had entries keeps at least one,
+    nothing is dropped that is not there, no plan for a missing list."""
+    bad = []
+    for key, targets in before.items():
+        drop = set(plan.get(key, ()))
+        after = [t for t in targets if t not in drop]
+        lost = [t for t in drop if t not in dead]
+        if lost:
+            bad.append("%s %s: live race dropped %s" % (key[0], key[1], lost[:3]))
+        if key[1] in allow_cats and targets and not after:
+            bad.append("%s %s: allow list emptied (open to every race)" % (key[0], key[1]))
+        if any(t not in targets for t in drop):
+            bad.append("%s %s: drops what is not there" % (key[0], key[1]))
+    for key in plan:
+        if key not in before:
+            bad.append("%s %s: plan for a missing list" % key)
+    return bad
+
+
+def _view_refs(s, it, cat):
+    """Targets of one ref list of a view record with this stream's own changes laid over it (eff() on a record already in hand)."""
+    mine = s.mb.items.get(it.sid)
+    if mine is None or mine is it:
+        return [r.target for r in it.refs.get(cat, [])]
+    if mine.change == kmod.CHANGE_NEW:
+        return [r.target for r in mine.refs.get(cat, [])]
+    out = [r.target for r in it.refs.get(cat, [])]
+    gone = {r.target for r in mine.refs.get(cat, []) if (r.v0, r.v1, r.v2) == kmod.DELETED_REF}
+    out = [t for t in out if t not in gone]
+    have = set(out)
+    out += [r.target for r in mine.refs.get(cat, []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF and r.target not in have]
+    return out
+
+
+def _view_records(ctx, s):
+    """Every in-game record of the view; records this stream created come as they are (they are not in ctx.M yet)."""
+    for it in ctx.M.values():
+        if ctx.in_game(it.sid):
+            yield it
+    for it in list(s.mb.items.values()):
+        if it.change == kmod.CHANGE_NEW and it.sid not in ctx.M:
+            yield it
+
+
+def unlink_placeholders(ctx, s, RP):
+    """T-010: placeholder races of Animation - Collection Pack that no live record needs leave the item race lists (ARMOUR, CONTAINER,
+    WEAPON, CROSSBOW, LIMB_REPLACEMENT `races` / `races exclude`). The races and the items stay; nothing a live race may wear or
+    carry changes (the plan is checked before it is written, the build fails otherwise). The mod's files are not touched: the refs
+    are deleted in this layer."""
+    if not RP or not RP.get("enabled"):
+        return None
+    race_rows = []
+    for r in ctx.all("RACE"):
+        mine = s.mb.items.get(r.sid)
+        play = mine.values.get("playable") if mine is not None and "playable" in mine.values else r.values.get("playable")
+        race_rows.append((r.sid, ctx.origin.get(r.sid), is_van(ctx, r.sid), bool(play)))
+    all_races = {x[0] for x in race_rows}
+    lists_cfg = RP["list_cats"]
+    holders, lists = [], {}
+    kind = {}
+    for it in _view_records(ctx, s):
+        for cat in it.refs:
+            hit = [t for t in _view_refs(s, it, cat) if t in all_races]
+            if not hit:
+                continue
+            if cat in lists_cfg.get(it.type_name, ()):
+                lists[(it.sid, cat)] = hit
+                kind[it.sid] = it.type_name
+            holders.append((it.type_name, cat, hit))
+    dead = dead_races(race_rows, holders, RP)
+    plan = unlink_plan(lists, dead)
+    bad = check_unlink(lists, plan, dead)
+    if bad:
+        raise RuntimeError("race_placeholders: %d problems: %s" % (len(bad), "; ".join(bad[:5])))
+    for (sid, cat), drop in sorted(plan.items()):
+        mine = s.mb.items.get(sid)
+        if mine is not None and mine.change == kmod.CHANGE_NEW:
+            gone = set(drop)
+            mine.refs[cat] = [r for r in mine.refs.get(cat, []) if r.target not in gone]
+        elif s.change(sid, del_refs={cat: drop}) is None:
+            continue
+        else:
+            s.overrides.update((sid, "r:%s>%s" % (cat, t)) for t in drop)
+        s.report["race_placeholder_refs_unlinked"] += len(drop)
+        s.report["race_placeholder_refs_unlinked:%s.%s" % (kind[sid], cat)] += len(drop)
+    s.report["race_placeholder_races"] = len(dead)
+    s.report["race_placeholder_races_of_mods"] = sum(1 for x in race_rows if x[1] in set(RP["origins"]))
+    s.report["race_placeholder_list_refs_before"] = sum(len(v) for v in lists.values())
+    s.report["race_placeholder_lists_changed"] = len(plan)
+    s.report["race_placeholder_allow_lists_kept_one"] = sum(1 for k, v in lists.items() if k[1] == "races" and all(t in dead for t in v))
+    return {"dead": dead, "plan": plan}

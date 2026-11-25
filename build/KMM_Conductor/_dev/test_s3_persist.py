@@ -1,8 +1,8 @@
-"""S3 offline test KMM_Outlaws/KMM_Nemesis: materialized gang/rival becomes an engine persistent squad (setPersistentSquad + check,
-fallback field, FAIL -> temporary as before), vanilla AI_PACKAGE mission (replaceAIPackage: racket/roam/hunt), no duplicates on repeat
-materialization (lookup by platoon key / leader name in faction lists: unloaded -> wait + sync position, loaded -> adopt), lost -> spawn
-again after N misses (orphan released when it resurfaces), release on death, cap with orphans,
-double-bounty / world-change / repeat-meeting / unloaded-death guards; markers persistent ok/FAIL/adopt/lost/released, package ok/FAIL; public exports for KMM_Fates.
+"""S3 + T-004 offline test KMM_Outlaws/KMM_Nemesis: the gang/rival request carries pool outlaws, the persistent squad lives in the one KMM_Traces
+registry (claim/find/rekey/release, FAIL -> temporary as before), vanilla AI_PACKAGE mission (replaceAIPackage: racket/roam/hunt), no duplicates on repeat
+materialization (lookup by registry key / leader name in faction lists: unloaded -> wait + sync position, loaded -> adopt), lost (registry) -> spawn
+again, release on death through the registry (held squad stays), pool cap (nat_outlaws_max),
+double-bounty / world-change / repeat-meeting / unloaded-death guards; markers persistent adopt, package ok/FAIL; public exports for KMM_Fates.
 python -I -X utf8 build/KMM_Conductor/_dev/test_s3_persist.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
@@ -31,7 +31,7 @@ C.reset()
 local TP = C.cfg().params.traces
 TP.first_hour_traces = 0; TP.arrive_enabled = false; TP.bounty = { enabled = false }
 local pf = C.cfg().player_faction or "player"
-C.cfg().params.outlaws = { watch_s = 1e9, sdir = "TMPDIR/", spawn_p = 1, cd_h = 0, native_bounty = false, persist_max = 2 }
+C.cfg().params.outlaws = { watch_s = 1e9, sdir = "TMPDIR/", spawn_p = 1, cd_h = 0, native_bounty = false }
 local O_, M, NN = KMM_Outlaws, KMM_Outlaws._M, KMM_Nemesis._N
 LOGS, NLOGS = {}, {}
 M.log = function(m) LOGS[#LOGS + 1] = tostring(m) end
@@ -62,7 +62,8 @@ function MKPL(opt)
   leader.crimes = { unfairAddToBounty = function(_, fo, amt) leader.bty[#leader.bty + 1] = { fo, amt } end,
                     getTotalBounty = function() local t = 0; for _, b in ipairs(leader.bty) do t = t + b[2] end; return t end,
                     getBountyRecognitionThreshold = function() return 500 end }
-  local pl = { isDead = false, key = opt.key or ("plat_" .. NK), pers = false, pos = { x = 100, y = 0, z = 200 }, n = 4, pkgs = {}, cur = "Raiders default" }
+  local pl = { isDead = false, key = opt.key or ("plat_" .. NK), squadTemplate = { stringID = opt.template or ("template_" .. NK) },
+               pers = false, pos = { x = 100, y = 0, z = 200 }, n = 4, pkgs = {}, cur = "Raiders default" }
   function pl:getSquadLeader() return leader end
   function pl:getActivePlatoon() if self.loaded == false then return nil end; return { setName = function() end } end
   function pl:getPlatoonStringID() return self.key end
@@ -100,10 +101,22 @@ local function vis() M.pend = nil; M.vis(C, O, D, cfg, T) end
 vis()
 check(#REQ == 1 and REQ[1].tag == "outlaw" and REQ[1].target == nil, "outlaw request issued")
 local p1 = MKPL()
-REQ[1].on_spawn({ p1 })
-check(p1.pers == true and hero.pk == p1.key and hero.pf == hero.g, "squad persistent, key stored: " .. tostring(hero.pk))
-check(logged("persistent ok " .. hero.n), "marker persistent ok")
+local TR = KMM_Traces
+T.release = function(k) return TR.release(k) end
+check(REQ[1].pool == "outlaws", "T-004: the gang request asks for the outlaws pool")
+local k1 = TR.claim(p1, hero.g, "ext:outlaw", "outlaws")   -- what Traces does at spawn for request{pool}
+REQ[1].on_spawn({ p1 }, 0, 0, { k1 })
+check(p1.pers == true and hero.pk == p1.key and TR.persistent(p1.key), "squad persistent in the registry, key stored: " .. tostring(hero.pk))
 local rq = REQ[1]
+local live0 = M.live["o" .. hero.i]
+local stale = MKPL()
+local stale_key = TR.claim(stale, hero.g, "ext:outlaw", "outlaws")
+lists(hero.g).act[#lists(hero.g).act + 1] = stale
+O.L["o" .. hero.i] = nil; M.live["o" .. hero.i] = nil
+rq.on_spawn({ stale }, 0, 0, { stale_key })
+check(not M.live["o" .. hero.i] and not TR.persistent(stale_key) and stale.pers == false, "removed outlaw queued for spawn: no ghost live entry or leaked pool slot")
+O.L["o" .. hero.i] = hero; M.live["o" .. hero.i] = live0
+for i = #lists(hero.g).act, 1, -1 do if lists(hero.g).act[i] == stale then table.remove(lists(hero.g).act, i) end end
 check(rq.ring ~= nil, "T-007: the scenario gang is a racket (the request carries a ring)")
 if rq.ring then   -- T-007: рэкет снаружи: нет targetTown; точка кольца вне стен (>= радиус + 500) в сторону логова, кольцо небольшое
   local d = math.sqrt((rq.ring.x - rq.ring.cx) ^ 2 + (rq.ring.z - rq.ring.cz) ^ 2)
@@ -154,20 +167,25 @@ again()
 p1.key = "new_key_after_load"
 vis()
 check(#REQ == 1 and M.live["o" .. hero.i] and hero.pk == "new_key_after_load", "found by leader name, key refreshed")
--- (4) H2: один промах — не потеря; lost после 3 промахов подряд, ключ уходит в сироты
+check(TR.persistent("new_key_after_load") and not TR.persistent("plat_1"), "T-004: the registry entry follows the new key (rekey)")
+-- (4) H2: один промах — не потеря; lost объявляет реестр Traces после 3 промахов, запись отпускает ключ
 lists(hero.g).act[1] = nil
 again(); vis()
-check(hero.pk == "new_key_after_load" and hero.pk_miss == 1 and #REQ == 1, "H2: single miss keeps the key, no spawn")
+check(hero.pk == "new_key_after_load" and #REQ == 1, "H2: a miss keeps the key, no spawn")
+TR._native_step(); TR._native_step()
 again(); vis()
-check(hero.pk ~= nil and #REQ == 1, "H2: second miss keeps the key")
+check(hero.pk ~= nil and #REQ == 1, "H2: two registry misses keep the key")
+TR._native_step()
+check(not TR.persistent("new_key_after_load"), "H2: the registry dropped the lost key after 3 misses")
 again(); vis()
-check(hero.pk == nil and logged("persistent lost " .. hero.n) and #M.orph(O) == 1, "H2: lost after 3 misses, orphan kept")
-check(#REQ == 2, "after lost: normal materialization again (same pass)")
+check(hero.pk == nil and #REQ == 2, "after lost: the record lets the key go, normal materialization again (same pass)")
 -- (5) M5: метод не связан -> FAIL, временный (поле в обход ядра не пишется); пакета нет в данных -> package FAIL
 PKG_OK = {}
 local p2 = MKPL({ nopersist = true })
-REQ[2].on_spawn({ p2 })
-check(hero.pk == nil and p2._persistentSquad == nil and logged("persistent FAIL " .. hero.n), "M5: persistent FAIL -> temporary, no field bypass")
+local k2, why2 = TR.claim(p2, hero.g, "ext:outlaw", "outlaws")
+check(k2 == nil and tostring(why2):find("setPersistentSquad failed", 1, true), "M5: claim FAIL -> temporary, no field bypass (" .. tostring(why2) .. ")")
+REQ[2].on_spawn({ p2 }, 0, 0, {})
+check(hero.pk == nil and p2._persistentSquad == nil, "M5: no key -> the record stays temporary")
 check(logged("package FAIL") and #p2.pkgs == 0, "package FAIL when AI_PACKAGE data missing")
 check(M.live["o" .. hero.i] and not M.live["o" .. hero.i].pk, "temporary squad still tracked as before")
 PKG_OK = { ["5201-gamedata.base"] = true, ["2675-gamedata.base"] = true, ["2957-gamedata.base"] = true }
@@ -175,26 +193,32 @@ PKG_OK = { ["5201-gamedata.base"] = true, ["2675-gamedata.base"] = true, ["2957-
 M.live = {}; hero.sp = -1000
 vis()
 local p3 = MKPL({ key = "" })
-REQ[#REQ].on_spawn({ p3 })
-check(hero.pk == nil and p3.pers == false and logged("no platoon key"), "H2: no key -> not persistent")
--- сирота всплыла в мире -> отпускается
-p1.key = "new_key_after_load"; p1.loaded = false
-lists(hero.g).unl[1] = p1
-M.live = {}; M.adopt_t = {}; CLOCK = CLOCK + 120
-M.vis_persist(C, O, D, cfg, T)
-check(#M.orph(O) == 0 and p1.pers == false and logged("persistent orphan released"), "H2: orphan found by key and released")
-lists(hero.g).unl[1] = nil
+local k3, why3 = TR.claim(p3, hero.g, "ext:outlaw", "outlaws")
+REQ[#REQ].on_spawn({ p3 }, 0, 0, { k3 })
+check(k3 == nil and hero.pk == nil and p3.pers == false and tostring(why3):find("no platoon key", 1, true), "H2: no key -> not persistent")
 -- (6) гибель главаря: отряд отпускается (снова временный)
 M.live = {}; hero.sp = -1000
 vis()
 local p4 = MKPL()
-REQ[#REQ].on_spawn({ p4 })
+REQ[#REQ].on_spawn({ p4 }, 0, 0, { TR.claim(p4, hero.g, "ext:outlaw", "outlaws") })
 check(hero.pk == p4.key, "persistent again")
 lists(hero.g).act[1] = p4
 local nm = hero.n
 p4.leader.dead = true
 M.watch(C, O, D)
-check(O.L["o" .. hero.i] == nil and p4.pers == false and logged("persistent released " .. nm), "release on death")
+check(O.L["o" .. hero.i] == nil and p4.pers == false and not TR.persistent(p4.key), "release on death through the registry")
+lists(hero.g).act[1] = nil
+-- T-010 (16) + T-004: a squad with a caged member stays persistent; the registry asks again and lets it go when the cage is open
+local p7 = MKPL()
+local k7 = TR.claim(p7, hero.g, "ext:outlaw", "outlaws")
+lists(hero.g).act[1] = p7
+p7.imprisoned = true
+check(TR.release(k7) == true and p7.pers == true and TR.persistent(k7), "held squad (platoon flag imprisoned): release is refused, the entry stays")
+TR._native_step()
+check(p7.pers == true, "held squad: the registry pass keeps it")
+p7.imprisoned = false
+TR._native_step()
+check(p7.pers == false and not TR.persistent(k7), "cage open: the registry releases the squad")
 lists(hero.g).act[1] = nil
 -- (7) соперник Nemesis: цель — игрок, пакет охоты, маркер и в nemesis.log; M2: подхват не повторяет встречу в тот же день
 local r = M.born(C, O, D, DAYV, hero.hr, hero.g)
@@ -208,9 +232,10 @@ vis()
 local jr = REQ[#REQ]
 check(jr.tag == "nemesis" and jr.target == "player", "rival request targets player")
 local p5 = MKPL()
-jr.on_spawn({ p5 })
+check(jr.pool == "outlaws", "T-004: the rival request asks for the outlaws pool")
+jr.on_spawn({ p5 }, 0, 0, { TR.claim(p5, r.g, "ext:nemesis", "outlaws") })
 check(r.pk == p5.key and p5.pkgs[1] == "2957-gamedata.base", "rival persistent + hunt package")
-check(logged("persistent ok " .. r.n, NLOGS) and logged("package ok hunt", NLOGS), "markers mirrored to nemesis.log")
+check(logged("package ok hunt", NLOGS), "package marker mirrored to nemesis.log")
 check(MEET == 1, "spawn = one meeting")
 lists(r.g).act[1] = p5
 again(); vis(); again(); vis()
@@ -219,13 +244,17 @@ DAYV = DAYV + 1
 again(); vis()
 check(MEET == 2, "M2: next day the returning rival meets again")
 lists(r.g).act[1] = nil
--- лимит: записи с ключом + сироты
+-- лимит: пул outlaws реестра Traces (nat_outlaws_max); полный пул — claim отказывает, временного отряда вместо него нет
 for k, o in pairs(O.L) do if o ~= r then O.L[k] = nil end end
-M.orph(O)[1] = { k = "lost1", f = r.g, n = "Old", d = DAYV }
 local r3 = M.born(C, O, D, DAYV, hero.hr, hero.g)
+local used0, cap0 = TR.pool_free("outlaws")
+check(cap0 == 12 and used0 >= 1, "T-004: pool outlaws, default cap 12 (used " .. tostring(used0) .. ")")
+TP.nat_outlaws_max = used0
 local p6 = MKPL()
-M.mat(C, O, r3, p6, "roam")
-check(r3.pk == nil and logged("persistent FAIL " .. r3.n .. ": cap 2"), "persist_max counts orphans")
+local k6, why6 = TR.claim(p6, hero.g, "ext:outlaw", "outlaws")
+check(k6 == nil and tostring(why6):find("cap", 1, true) and p6.pers == false, "T-004: a full pool refuses the claim (" .. tostring(why6) .. ")")
+check(not (TR.request({ tag = "outlaw", fid = hero.g, sid = M.tier_sid(D, hero.g, 1), n = 1, pool = "outlaws" })), "T-004: a full pool refuses the request")
+TP.nat_outlaws_max = nil
 -- (8) Nemesis: постоянный соперник не телепортируется по следу игрока
 r.x, r.z = 1e7, 1e7
 NN.day_step(M, O, D, C, S, DAYV + 1)
@@ -240,6 +269,18 @@ M.live_S = {}
 O_._tick()
 check(not (M.live["o" .. r.i] and M.live["o" .. r.i].pl == p5), "H3: live squads reset on world change")
 check(M.live_S == C.state() and logged("world changed"), "H3: marker world changed")
+local old_key = "engine_reused_key"
+local old_pl = MKPL({ key = old_key, template = "old-template" })
+local reuse_key = TR.claim(old_pl, hero.g, "ext:outlaw", "outlaws")
+local new_pl = MKPL({ key = old_key, template = "new-template" })
+local new_key = TR.claim(new_pl, hero.g, "ext:outlaw", "outlaws")
+lists(hero.g).act[#lists(hero.g).act + 1] = new_pl
+local found, loaded, found_state = TR.find(new_key)
+check(reuse_key == old_key and new_key == old_key and found == new_pl and loaded and found_state == "ok" and TR.persistent(new_key),
+      "reused engine key: stale registry row replaced by the new platoon")
+TR.release(new_key)
+for i = #lists(hero.g).act, 1, -1 do if lists(hero.g).act[i] == new_pl then table.remove(lists(hero.g).act, i) end end
+check(not TR.persistent(new_key), "reused engine key: release frees its single registry slot")
 check(not M.off and not NN.off, "modules still on")
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 '''.replace("TMPDIR", TMP), "test")
