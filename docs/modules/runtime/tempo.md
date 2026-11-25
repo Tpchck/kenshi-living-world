@@ -16,7 +16,8 @@ last_verified: 2026-11-23
 ## Purpose
 - Running has a price for the player: fatigue builds on a run, falls on walk and rest, and slows the character a little (at most 15 %).
 - NPC squads walk in towns instead of running; NPC hunger drains through the vanilla hunger scale.
-- Trader cash follows the wealth of the town; traders restock less in a poor, besieged or hungry town.
+- Optional and off by default (`till = false`, `restock = false`): trader cash by town wealth and the vanilla restock pace. Trader cash belongs to the vanilla
+  income (shoppingecon, FixShoppingWages), Tempo cash stays off (T-010 18).
 
 ## How it works
 - Player: fatigue 0..1 per character; run builds (faster with weight and wounds), jog is near neutral, walk and rest relieve. Effect:
@@ -24,8 +25,8 @@ last_verified: 2026-11-23
   (`MedicalSystem.hunger`); direction by `hunger_dir` (calibrated), nothing spent below `hunger_floor`. Time is game time (`getTimeStamp_inGameHours`).
 - NPC: `Platoon.speedOverride` (RW, MoveSpeed): town -> WALK, outside the vanilla speed; combat, wounded and player squads are not touched.
   Data from `KMM_Gov.snapshot` (no snapshot, the NPC part skips the tick).
-- CASH (R3): trader cash goes to a target by town wealth (population, unrest, food, siege, goods, faction prosperity).
-  SHELVES (U4): shifts the vanilla restock label of town traders.
+- CASH (R3, off): trader cash goes to a target by town wealth (population, unrest, food, siege, goods, faction prosperity).
+  SHELVES (U4, off): shifts the vanilla restock label of town traders.
 
 ## State and switches
 - Session state; calibration keys in params.tempo (23.11: `run_rate` 0.06/h, `rest_rate` -0.25/h, `grouped_moving`, `hunger_scale_obs`).
