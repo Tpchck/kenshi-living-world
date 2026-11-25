@@ -672,7 +672,7 @@ function KC.GL.mult_impl(fid, f, a, o)
       local sd = KC.S.shield[o]
       local SH = KC.GP().shield or {}
       if sd and sd > 0 then m = m / (1 + (SH.per_stronghold or 0.35) * sd)
-      elseif O and O.strength < (SH.weak_ratio or 0.6) * f.strength then m = m * (SH.weak_boost or 1.3) end
+      elseif O and (KC.engine_weak(o) == true or (KC.engine_weak(o) == nil and O.strength < (SH.weak_ratio or 0.6) * f.strength)) then m = m * (SH.weak_boost or 1.3) end
     end
   end
   return m
