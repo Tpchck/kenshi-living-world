@@ -1,5 +1,9 @@
 # LORE_FACTIONS — кто есть кто в мире сборки
 
+> Справочник, не канон. Канон мира — LORE.md. Составы, числа городов и регионы ниже сняты 16-17.11 и со временем расходятся
+> со сборкой; точные значения — в rules/ и в итоге сборки. Разделы «Ветви фракций» и «Цели фракций и роль городов» перенесены
+> из STORY.md (13.11) без изменений.
+
 Дополнение к LORE.md. Данные сняты с итоговой цепочки модов (tools/gear_reach.py: отряды, которые мир реально спавнит;
 города только стоящие на карте). Регионы названы по спавнам и гнёздам из данных; где у города в данных нет региона, он не
 указан. Пометка «(толк.)» — интерпретация, в данных её нет. Тексты голосов: rules/lore/diplo_lore.json и
@@ -102,3 +106,25 @@ Spider Plains, Bonefields), Sora (Tomb of the Dead, Sonorous Dark; 4 отряд�
    White Wolves, Gunsmiths по два FACTION с одним названием; голос привязывается к отряду, а не к имени.
 7. Города без региона в данных (большинство ванильных): привязка к карте идёт по названию города, регион в данных не хранится.
 8. Подтверждения в игре у голосов нет; фазы сюжета в голосах намеренно не названы.
+
+## Цели фракций и роль городов (механика дирижёра, GOALS, 2026-11-13)
+Принцип: каждая сознательная фракция (архетип из потока behavior: state, trader, bandit, savage, religion, robot, imperium, chaos, xeno, settler; монстры и животные не участвуют) — участник дирижёра и держит ЦЕЛЬ, которую реально преследует. Приказов NPC в KenshiLua нет, поэтому цель работает через уже существующие механизмы: смещает utility действий, двигает склады и население, порождает события шины (а Traces показывает их рядом с игроком).
+- **Безгородские участники** (28 фракций, `townless` в rules/conductor_world.json): бандиты и дикари без поселений (Cannibals, Fogmen, Fishmen, три племени, Gutters, Bar Thugs), странники и поселенцы (Vagrants, Poachers, Desert Divers, Catun, Clownsteaders), торговцы (Sultans Wares, Imperial Bank, лавка плащей), Police, Second Empire (и Exile), Missionaries, роботы (Old Machines, Skeleton Legion, Nomadic Skeletons), реликтовые WH (Death Watch, Grey Knight, Lost Black Sanctuary, Lost Warrior), Daemons. Лагерь: бандиты/дикари/роботы/Хаос/ксено/империум — руина или точка интереса (TOWN типа 4/9, не ближе 9000 к городам); остальные — рядом с городом фракции, к которой лучше относятся. Лагерь кормит своих (`camp_income`), сила не падает ниже `camp_floor`·старта: бездомные не вымирают, но рейды ранят их.
+- **Цели по архетипам** (выбор по состоянию мира; живёт ≤100 дней; progress от действий и собственных шагов): бандиты — `loot_roads` (засады на караваны), `racket`, `seize_camp`; дикари — `hunt_travelers`, `defend_lands`; торговцы — `trade_route` (реальный перевоз излишка между оплотами, приоритет — оплот в опасности или с нехваткой еды); религии — `pilgrimage` (в дружественный оплот), `crusade`, `convert`; settler — `found` (основание поселения в руинах: до 3, даёт доход) и `grow`; state — `patrol` (гасит опасность у оплота), `grow`; роботы/империум/Хаос/ксено — `scavenge`, `hunt`, `spread`. Для всех: `survive` при слабости/голоде, `revenge` при свежей обиде. Модификаторы: голод и нужда толкают к грабежу, слабость — к выживанию, акты сюжета (`famine` — грабёж, `night` — паломничества и Хаос, `scramble` — руины, `quiet` — рост и торговля).
+- **Роль оплота** (43 города сильных фракций, `town_info.sh`): безопасность + рынок + убежище. Опасность вокруг оплота (`S.danger`: рейды, засады, культы и прорывы Хаоса, голод; фон от акта сюжета) → (1) беженцы из ближайших владений уходят за стены (население и склад растут; Traces — колонны беженцев), (2) караваны торговцев идут именно туда, (3) владелец нанимает охрану за богатство (Traces — гарнизон), (4) бандиты и дикари делят цель на «щит» (число оплотов цели): сильных обходят, слабых без оплотов бьют охотнее. Держава с городами смягчает влияние цели (`city_bias_mult`).
+- **Нагрузка**: тик мира разбит на именованные фазы (`WS`), в игре они выполняются по времени (≈0.4 мс за вызов, минимум одна фаза), очередь целей/оплотов — порциями по 14 записей за вызов (образец — day_chunk склада). Все блоки под pcall и самоотключаются.
+
+## Ветви фракций (LORE, 2026-11-13)
+Принцип: модовая фракция — не «новая сущность», а ветвь/орден/клан ванильной по архетипу и региону; связь работает через уже существующие механики (отношения матрицей behavior, общие города/торговые списки, ветка диалога «What is the word on the world?» у уникальных). Аудит: `tools\lore_audit.py` → `data\lore_audit.json` (618 уникальных, 198 ванильных; 225 фракций в отрядах/городах).
+| Родитель | Ветви (мод) | Почему |
+|---|---|---|
+| The Holy Nation | Cult of Fluorite, Missionaries, Preacher Cult (ересь/странствующая вера); Holy Nation Outlaws (раскол) | вера и закон; реликты «нечисты» |
+| Traders Guild | Guild of Surgeons, Adventurers Guild, Imperial Bank, Sultans Wares, Gunsmiths, Drug Peddlers, Iron Company | богатство и руда; общий рынок |
+| Dust Bandits | Rusty Raiders, Steel Raiders, Sysus Bandits, Dust Raiders/Lords/Reapers, Fallen Gang | пустынные банды, грабят караваны |
+| Cannibals | Blood Butcher, Charred Skull, Gnawed Bone, Skull Collectors, Hollow Feast, Lone Berserker | племена-кланы равнин |
+| Western / Southern Hive | Dark Hive, Red Hive (Western); хивер-экспансия Hiver_Expansion (по сторонам) | ульи, «примитив» |
+| Skeleton Legion / Скелеты | Old Machines, Nomadic Skeletons, Skeleton Sultans, Floodlands Skeletons, Cyber Punks, Second Empire (Вторая Империя) | не зависят от износа реликтов |
+| United Cities | Empire Criminals, Final Enforcers, Death Watch (патруль) | закон городов и его изгои |
+| Black Dragon Ninjas | Levi Ronin, Oni, Lost Oni, ронины Kaizo (Inaba/Nagata/Sanda/Tengu/Yoshinaga Ronin) | самураи/ниндзя без господина |
+| Пришлые (реликтовые) | WH: Black Sanctuary, Grey Knight, Astartes survivors, Lost Warrior (империум); Midnight Lord, Lost Chaos, World Devourer, Daemons (Хаос); Sora/Greenskins (ксено) | упали сюда из чужих войн; их снаряжение изнашивается |
+Реализация в диалогах: ветка «What is the word on the world?» (rules\lore\diplo_lore.json, поток diplo): 86 уникальных с 3 репликами (о месте в хронике и о реликтах/ветви) — шанс 35%, без печати посланника; торговые разговоры не перекрываются. Предложения другим потокам: behavior (точечные exceptions родитель↔ветвь: Rusty/Steel Raiders↔Dust Bandits +60, Guild of Surgeons/Adventurers Guild↔Traders Guild +50, Cult of Fluorite↔Holy Nation −30, Old Machines/Skeleton Sultans↔Skeleton Legion +70), economy (общий vendor-список гильдии для Guild of Surgeons/Adventurers Guild/Imperial Bank).
