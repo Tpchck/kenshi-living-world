@@ -1,15 +1,18 @@
 """Поток TECH: путь к реликтам через технологии (docs/concept.md §9, docs/concept.md «Доля божественного»).
-Дерево исследований «Relics» поверх Crafting Redux: исследование реликтов → комплект экспедиции (T0–T1) →
+Дерево исследований «Relics» поверх Crafting Redux: чертёж из удалённого лута → комплект экспедиции (T0–T1) →
 кузнечная броня (T2) и оружие/стрелковое (T0–T2) → реконструкция когитатора (новый компонент Relic AI Core) →
 реликты T3. Воспроизводится только имперская (человеческая) техника из каталога гардероба (data/catalog.json).
-Только НОВЫЕ записи (RESEARCH, BUILDING, BUILDING_FUNCTIONALITY, ITEM); существующие записи не меняются.
+Новые записи: RESEARCH, BUILDING, BUILDING_FUNCTIONALITY, ITEM; исключение — ссылка чертежа на удалённом персонаже.
 Опоры дерева — исследования Crafting Redux, если они в ctx (lo.py EXTRA), иначе ванильные (rules anchors)."""
 import json
+import os
 
 from kmod import F32, Ref
+from paths import ROOT
 
 
 def build(ctx, s, rules):
+    catalog_path = os.path.join(ROOT, rules["catalog"])
     r_items = rules["items_ref"]
     for k, sid in r_items.items():
         if sid not in ctx.M:
@@ -32,7 +35,7 @@ def build(ctx, s, rules):
     # --- реликтовые вещи из каталога: происхождение × тир × тип ----------------------------------------------
     vanilla_races = {it.sid for _, m, _ in ctx.van for it in m.items if it.type_name == "RACE"}
     pool = {}  # (type, tier) -> [sid]
-    for x in json.load(open(rules["catalog"], encoding="utf-8"))["items"]:
+    for x in json.load(open(catalog_path, encoding="utf-8"))["items"]:
         if x["origin"] not in rules["origins"] or x.get("group") in rules["exclude_groups"]:
             continue
         it = ctx.M.get(x["sid"])
@@ -108,7 +111,7 @@ def build(ctx, s, rules):
                 rq.append(Ref(sid, 0, 0, 0))
         it = s.new("RESEARCH", node["name"], values={
             "level": node["level"], "time": node["time"], "money": node["money"], "category": rules["category"],
-            "description": node["description"], "blueprint only": False, "is level upgrade": False,
+            "description": node["description"], "blueprint only": bool(node.get("blueprint_only")), "is level upgrade": False,
             "repeats": 0, "repeat mult": F32(1.0), "production mult": F32(1.0)})
         it.refs["requirements"] = rq
         it.refs["cost"] = [Ref(own[k], n, 0, 0) for k, n in node["cost"]]
@@ -129,6 +132,15 @@ def build(ctx, s, rules):
             it.refs["enable item"] = [Ref(own[k]) for k in en["items"]]
         it.refs = {k: v for k, v in it.refs.items() if v}
         res[node["key"]] = it.sid
+        carriers = node.get("blueprint_carriers", [])
+        if it.values["blueprint only"] and not carriers:
+            raise ValueError(f"TECH: blueprint-only research {node['name']} has no carrier")
+        for spec in carriers:
+            carrier = ctx.find(*spec)
+            if carrier.type_name != "CHARACTER" or not ctx.in_game(carrier.sid):
+                raise ValueError(f"TECH: blueprint carrier {carrier.sid} is not a live CHARACTER")
+            s.add_refs(carrier.sid, "blueprints", [Ref(it.sid, 1, 0, 0)])
+            s.report["blueprint_carriers"] += 1
         s.report["research_new"] += 1
         for c in ("enable armour", "enable weapon type", "enable crossbow"):
             s.report["unlocks_" + c.split()[-1]] += len(it.refs.get(c, []))

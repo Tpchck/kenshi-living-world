@@ -15,12 +15,13 @@ last_verified: 2026-11-23
 # Stream tech
 
 ## Purpose
-- Relics are reached through a research tree "Relics" over Crafting Redux: research relics -> expedition kit (T0-T1) -> forged armour (T2) and weapons (T0-T2)
+- Relics are reached through a research tree "Relics" over Crafting Redux: remote loot yields Relic Studies -> expedition kit (T0-T1) -> forged armour (T2) and weapons (T0-T2)
   ->
   reconstruction of a cogitator (new component Relic AI Core) -> relic gear T3. Only Imperial (human) gear from the wardrobe catalog.
 
 ## How it works
-- Only new records: RESEARCH, BUILDING, BUILDING_FUNCTIONALITY, ITEM. Anchors are Crafting Redux researches when present, else vanilla ones (`anchors`).
+- Creates new RESEARCH, BUILDING, BUILDING_FUNCTIONALITY and ITEM records; the sole existing-record edit is the remote carrier's blueprint reference. Anchors are Crafting Redux researches when present, else vanilla ones (`anchors`).
+- Relic Studies is blueprint-only and carried by the remote Imperial Remnant Commissar; a town-house research bench cannot open the relic tree directly.
 - Blueprints and crafted items map to catalog items; third-party relic technologies sit behind Relic Studies (stream build).
 
 ## State and switches
