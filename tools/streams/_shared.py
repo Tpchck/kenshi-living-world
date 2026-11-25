@@ -220,3 +220,23 @@ def is_vanilla(ctx, sid):
     if van is None:
         van = ctx._van_names = {n for n, _, _ in ctx.van}
     return ctx.origin.get(sid) in van
+
+
+# --- strength of a template (T-007 step 4: moved from living._level; STATS first) ---------------------------------------
+STAT_F = ("combat stats", "ranged stats", "unarmed stats", "stealth stats", "strength")
+_STATS_SKILLS = ("attack", "defence", "katana", "sabres", "hackers", "heavy weapons", "blunt", "poles", "unarmed", "bow")
+
+
+def live_refs(refs):
+    """Refs of a category without the deleted ones."""
+    import kmod
+    return [r for r in refs if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
+
+
+def level(M, ch):
+    """Strength of a template: its STATS record if it has one (fcs: CHARACTER stats -> STATS), else the stat fields."""
+    st = [M[r.target] for r in live_refs(ch.refs.get("stats", [])) if r.target in M]
+    vals = st[0].values if st else ch.values
+    xs = [float(v) for k, v in vals.items() if isinstance(v, (int, float)) and not isinstance(v, bool)
+          and (not st or k in _STATS_SKILLS) and (st or k in STAT_F)]
+    return max(xs) if xs else 0.0

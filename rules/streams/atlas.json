@@ -105,6 +105,14 @@
   },
   "_diet": "2026-11-13 playtest: too many NPCs in towns at load -> guards +1 squad at most (was 4: Rebirth bar 7->64)."
  },
+ "guard_stats": {
+  "_doc": "T-007 step 6 (ADR 0004 P5): guard squads of big towns (types 2/5/6/7) of civilized factions get cloned fighters whose STATS combat skills (or CHARACTER combat stats without STATS) are x mult (1.10-1.15). Unique, slave and KMM fighters stay. No members added (town load). Code: tools/streams/guard_stats.py.",
+  "enabled": true,
+  "mult": 1.12,
+  "cap": 100,
+  "town_types": [2, 5, 6, 7],
+  "stats_fields": ["attack", "defence", "dodge", "katana", "sabres", "hackers", "heavy weapons", "blunt", "poles", "unarmed", "bow", "strength", "toughness2"]
+ },
  "townlife": {
   "_doc": "TOWNLIFE: жизнь города данными (только TOWN.bar squads / roaming squads / residents и CHARACTER.named; новых записей нет). Ядро (охрана, лавочники, уникальные лавки, Pacifier-вышибалы, сборщики налогов) не трогается. (1) калеки/ветераны-инвалиды Live Streets: в городе остаётся один шаблон из класса с шансом amputee_chance; (2) уличные Live Streets (слепой, водонос, собаки, кости) - шанс не выше street_chance; (3) приходящие (списки рекрутов, бродяги, громилы, путники, наёмники): шанс не выше visitor_chance и число отрядов не выше visitor_cap, лишние типы сверх visitor_types_max убираются (самые частые в мире первыми), если меньше visitor_types_min в городе с баром - добавляются самые редкие из соседних городов той же фракции (шанс added_chance); убранное из бара частично переезжает в roaming squads (вес roaming_v0, до roaming_max на город); (4) уникальные рекруты (CHARACTER unique) остаются максимум в unique_keep барах мира (записи отряда и персонажа не меняются - диалоги живы); (5) CHARACTER.named=true у неуникальных обычных персонажей приходящих/уличных/калек (в игре имя выбирается случайно из списка имён); (6) ротация лавок: у неуникальных лавочников residents (без world state, не KMM) с вероятностью swap_p отряд заменяется торговым отрядом той же фракции и такого же здания/AI-набора другой специализации (самая редкая в мире специализация первой). Города, где residents/bar/roaming уже менял другой поток (ECONOMY), пропускаются (конфликт владения). Семя: ctx.world_seed (новое при каждой пересборке).",
   "enabled": true,

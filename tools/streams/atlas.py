@@ -96,6 +96,10 @@ def build(ctx, s, rules):
             import traceback
             report["townlife"] = {"error": repr(e), "tb": traceback.format_exc()[-1500:]}
             s.report["townlife_error"] += 1
+    gs = rules.get("guard_stats")
+    if gs and gs.get("enabled"):   # T-007 step 6: last, so every earlier sid of this stream stays
+        import guard_stats
+        report["guard_stats"] = guard_stats.apply(ctx, s, gs, sh)
     json.dump(report, open(os.path.join(ROOT, "data", "atlas_report.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 

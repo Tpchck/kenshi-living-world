@@ -36,6 +36,7 @@ import re
 from kmod import F32, Ref
 
 import synergy as SY
+import _shared
 
 RULES = os.path.join(SY.ROOT, "rules", "living.json")
 T_ME, T_TARGET = 0, 1
@@ -247,7 +248,7 @@ def _aftermath(L, R):
 
 
 GEAR_CATS = ("clothing", "weapons", "crossbows")
-STAT_F = ("combat stats", "ranged stats", "unarmed stats", "stealth stats", "strength")
+STAT_F = _shared.STAT_F
 
 
 def _tiers(L):
@@ -271,13 +272,8 @@ TIER_ORDER = ("T0", "T1", "T2", "T3", "T4", "T5", "RELIC")
 
 
 def _level(M, ch):
-    """Strength of a template: its STATS record if it has one (fcs: CHARACTER stats -> STATS), else the stat fields."""
-    st = [M[r.target] for r in SY._live(ch.refs.get("stats", [])) if r.target in M]
-    vals = st[0].values if st else ch.values
-    xs = [float(v) for k, v in vals.items() if isinstance(v, (int, float)) and not isinstance(v, bool)
-          and (not st or k in ("attack", "defence", "katana", "sabres", "hackers", "heavy weapons", "blunt", "poles", "unarmed", "bow"))
-          and (st or k in STAT_F)]
-    return max(xs) if xs else 0.0
+    """Strength of a template (moved to _shared.level, T-007 step 4)."""
+    return _shared.level(M, ch)
 
 
 def _rel(M, a, b):
