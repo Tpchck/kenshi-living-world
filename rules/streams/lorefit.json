@@ -33,6 +33,25 @@
   ]
  },
 
+ "retarget_items": {
+  "_doc": "Item duplicates across mods: vendor lists, research, craft benches and characters referencing the duplicate record are remapped to the canonical record. The duplicate record remains intact in the data.",
+  "items": [
+   {"from": "20-Machine Oil and Coolant.mod", "to": "43862-changes_otto.mod", "why": "Wrench duplicate: changes_otto is canonical (106 incoming refs vs 10)"},
+   {"from": "4199-Band of Exiles.mod", "to": "54549-Newwworld.mod", "why": "String of Cats duplicate: Newwworld is canonical (129 refs vs 2)"},
+   {"from": "254-Symbiosis.mod", "to": "4002-gamedata.base", "why": "Garru Backpack duplicate: base game record is canonical (18 refs vs 9)"},
+   {"from": "5007299-Death Korps of Krieg.mod", "to": "12-astramilitarumkit.mod", "why": "Lasgun duplicate: Astra Militarum Kit is canonical (7 refs vs 4)"},
+   {"from": "72-Believer + Book Craft.mod", "to": "1534128-Oodachi.mod", "why": "Oodachi duplicate: standalone mod is canonical (23 refs vs 9)"},
+   {"from": "5007322-Advanced Camping.mod", "to": "5334349-2PN8Fishing.mod", "why": "Dried Grand Fish duplicate: 2PN8Fishing is canonical (14 refs vs 3)"},
+   {"from": "5007661-Bounties Galore.mod", "to": "5007662-Bounties Galore.mod", "why": "Dried \"Meat\" duplicate within Bounties Galore: 5007662 is canonical (3 refs vs 1)"},
+   {"from": "147-Katanas and Firelock CN.mod", "to": "149-Endgame Building.mod", "why": "Flintlock duplicate: Endgame Building is canonical (8 refs vs 7)"},
+   {"from": "5007344-Dawn of Sigmar.mod", "to": "78-Endgame Building.mod", "why": "Musket duplicate: Endgame Building is canonical (paired with Endgame ammo)"},
+   {"from": "14-BlackPowder.mod", "to": "157-Katanas and Firelock CN.mod", "why": "Flintlock Pistol duplicate: Katanas and Firelock CN is canonical (8 refs vs 5)"},
+   {"from": "22-BlackPowder.mod", "to": "151-Katanas and Firelock CN.mod", "why": "Blunderbuss duplicate: Katanas and Firelock CN is canonical (10 refs vs 5)"},
+   {"from": "81-Endgame Building.mod", "to": "161-Katanas and Firelock CN.mod", "why": "Musket Parts duplicate: Katanas and Firelock CN is canonical (24 refs vs 6)"},
+   {"from": "10-BlackPowder.mod", "to": "82-Endgame Building.mod", "why": "Musket Cartridges duplicate: Endgame Building is canonical (15 refs vs 12)"}
+  ]
+ },
+
  "unlink": {
   "_doc": "parent record, category, target: one reference removed. A record is never deleted. One inquisitor per town: Bandit Variety's inquisitor squad leaves the three towns where Reactive World seats its own.",
   "items": [
@@ -97,7 +116,8 @@
    {"sid": "6-KMM_Relics.mod", "name": "Space Wolves", "why": "suffix (Adeptus Astartes)"},
    {"sid": "7-KMM_Relics.mod", "name": "Dark Angels", "why": "suffix (Adeptus Astartes)"},
    {"sid": "8-KMM_Relics.mod", "name": "Black Templars", "why": "suffix (Adeptus Astartes)"},
-   {"sid": "715-social lives (United Cities).mod", "name": "Elderly Citizen", "why": "non-unique citizen named Elder duplicates the unique Skeleton Bandit leader Elder (D13)"}
+   {"sid": "715-social lives (United Cities).mod", "name": "Elderly Citizen", "why": "non-unique citizen named Elder duplicates the unique Skeleton Bandit leader Elder (D13)"},
+   {"sid": "12-astramilitarumkit.mod", "name": "Lasgun", "why": "canonical Lasgun record has Russian name in source mod"}
   ]
  },
 

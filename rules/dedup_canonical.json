@@ -1,13 +1,20 @@
 {
 "_doc": "Генерируется tools/dedup_canonical.py (не править руками). clone_groups: точные клоны, поток wardrobe берёт canon; families: перекраски, поток считает семейство одной вещью (вес 1), цвет выбирает внутри.",
 "stats": {
-"catalog_items": 2023,
-"clone_groups": 24,
-"clones": 26,
-"families": 42,
-"family_members": 106
+"catalog_items": 2451,
+"clone_groups": 35,
+"clones": 37,
+"families": 73,
+"family_members": 173
 },
 "clone_groups": [
+{
+"canon": "10-Underwear tops and hand wraps.mod",
+"name": "Strips of fabric",
+"clones": [
+"11-Underwear tops and hand wraps.mod"
+]
+},
 {
 "canon": "100-Expanded Vanilla Armor.mod",
 "name": "Armoured Rags - Plate",
@@ -37,6 +44,55 @@
 ]
 },
 {
+"canon": "1273-gamedata.base",
+"name": "Halfpants (colored)",
+"clones": [
+"64492-rebirth.mod"
+]
+},
+{
+"canon": "14-Cut Weapon Restoration.mod",
+"name": "Crude Meat Cleaver",
+"clones": [
+"21-Side Quest - Armoury.mod"
+]
+},
+{
+"canon": "142-HTT_Cloaks.mod",
+"name": "Holy Lord's Cloak(No Symbol)",
+"clones": [
+"145-HTT_Cloaks.mod"
+]
+},
+{
+"canon": "149-Endgame Building.mod",
+"name": "Flintlock",
+"clones": [
+"147-Katanas and Firelock CN.mod"
+]
+},
+{
+"canon": "151-Katanas and Firelock CN.mod",
+"name": "Blunderbuss",
+"clones": [
+"22-BlackPowder.mod"
+]
+},
+{
+"canon": "1534128-Oodachi.mod",
+"name": "Oodachi",
+"clones": [
+"72-Believer + Book Craft.mod"
+]
+},
+{
+"canon": "1535073-Tachi.mod",
+"name": "Tachi",
+"clones": [
+"5007290-Japanese Swords.mod"
+]
+},
+{
 "canon": "1535100-Hats.mod",
 "name": "Turban Small",
 "clones": [
@@ -55,6 +111,13 @@
 "name": "HeavyMotorBottoms",
 "clones": [
 "15583179-Vanguad_mercenares.mod"
+]
+},
+{
+"canon": "157-Katanas and Firelock CN.mod",
+"name": "Flintlock Pistol",
+"clones": [
+"14-BlackPowder.mod"
 ]
 },
 {
@@ -111,6 +174,20 @@
 "name": "Armored Rag Skirt - Heavy",
 "clones": [
 "272-Expanded Vanilla Armor.mod"
+]
+},
+{
+"canon": "304-Expanded Vanilla Armor.mod",
+"name": "Blood Mask",
+"clones": [
+"5007345-Blood Carrier.mod"
+]
+},
+{
+"canon": "398-Expanded Vanilla Armor.mod",
+"name": "Blindfold",
+"clones": [
+"1534070-OMO'S ARMOUR for the World.mod"
 ]
 },
 {
@@ -181,6 +258,23 @@
 ],
 "families": [
 {
+"key": "armour:belt|bandana small",
+"members": [
+{
+"sid": "1535102-Hats.mod",
+"color": ""
+},
+{
+"sid": "5007298-Hats.mod",
+"color": "black"
+},
+{
+"sid": "5007307-Hats.mod",
+"color": "red"
+}
+]
+},
+{
 "key": "armour:belt|chef neckerchief",
 "members": [
 {
@@ -211,6 +305,71 @@
 ]
 },
 {
+"key": "armour:belt|mask (hive prince)",
+"members": [
+{
+"sid": "19-Billyro Masks.mod",
+"color": "black"
+},
+{
+"sid": "25-Billyro Masks.mod",
+"color": "white"
+}
+]
+},
+{
+"key": "armour:belt|mask (hive soldier)",
+"members": [
+{
+"sid": "36-Billyro Masks.mod",
+"color": "black"
+},
+{
+"sid": "38-Billyro Masks.mod",
+"color": "white"
+}
+]
+},
+{
+"key": "armour:belt|mask (hive worker)",
+"members": [
+{
+"sid": "20-Billyro Masks.mod",
+"color": "black"
+},
+{
+"sid": "27-Billyro Masks.mod",
+"color": "white"
+}
+]
+},
+{
+"key": "armour:belt|mask (human)",
+"members": [
+{
+"sid": "10-Billyro Masks.mod",
+"color": "black"
+},
+{
+"sid": "28-Billyro Masks.mod",
+"color": "white"
+}
+]
+},
+{
+"key": "armour:belt|mask (shek)",
+"members": [
+{
+"sid": "17-Billyro Masks.mod",
+"color": "black"
+},
+{
+"sid": "29-Billyro Masks.mod",
+"color": "white"
+}
+]
+},
+{
 "key": "armour:belt|neck scarf",
 "members": [
 {
@@ -233,6 +392,19 @@
 {
 "sid": "68-Expanded Vanilla Armor.mod",
 "color": "colored"
+}
+]
+},
+{
+"key": "armour:body|chef clothes",
+"members": [
+{
+"sid": "15-cook_set.mod",
+"color": ""
+},
+{
+"sid": "35-cook_set.mod",
+"color": "black"
 }
 ]
 },
@@ -275,6 +447,58 @@
 },
 {
 "sid": "24-ronin.mod",
+"color": "yellow"
+}
+]
+},
+{
+"key": "armour:body|howler arm plates",
+"members": [
+{
+"sid": "1535152-ShriekingBandit_Expansion.mod",
+"color": "red"
+},
+{
+"sid": "1535176-ShriekingBandit_Expansion.mod",
+"color": "yellow"
+}
+]
+},
+{
+"key": "armour:body|howler chest plates",
+"members": [
+{
+"sid": "1535147-ShriekingBandit_Expansion.mod",
+"color": "red"
+},
+{
+"sid": "1535178-ShriekingBandit_Expansion.mod",
+"color": "yellow"
+}
+]
+},
+{
+"key": "armour:body|howler left arm plates",
+"members": [
+{
+"sid": "1535154-ShriekingBandit_Expansion.mod",
+"color": "red"
+},
+{
+"sid": "1535180-ShriekingBandit_Expansion.mod",
+"color": "yellow"
+}
+]
+},
+{
+"key": "armour:body|howler right arm plates",
+"members": [
+{
+"sid": "1535153-ShriekingBandit_Expansion.mod",
+"color": "red"
+},
+{
+"sid": "1535182-ShriekingBandit_Expansion.mod",
 "color": "yellow"
 }
 ]
@@ -328,6 +552,23 @@
 {
 "sid": "486-Expanded Vanilla Armor.mod",
 "color": "black"
+}
+]
+},
+{
+"key": "armour:body|plate jacket",
+"members": [
+{
+"sid": "2182-gamedata.base",
+"color": ""
+},
+{
+"sid": "53299-rebirth.mod",
+"color": "black"
+},
+{
+"sid": "53301-rebirth.mod",
+"color": "white"
 }
 ]
 },
@@ -396,6 +637,32 @@
 {
 "sid": "83-Expanded Vanilla Armor.mod",
 "color": "white"
+}
+]
+},
+{
+"key": "armour:body|rag cowl",
+"members": [
+{
+"sid": "43-Expanded Vanilla Armor.mod",
+"color": ""
+},
+{
+"sid": "95-Expanded Vanilla Armor.mod",
+"color": "black"
+}
+]
+},
+{
+"key": "armour:body|rag shirt",
+"members": [
+{
+"sid": "2309-clothes_v1.mod",
+"color": ""
+},
+{
+"sid": "42060-rebirth.mod",
+"color": "black"
 }
 ]
 },
@@ -477,6 +744,19 @@
 ]
 },
 {
+"key": "armour:boots|straw sandals",
+"members": [
+{
+"sid": "1533897-OMO'S ARMOUR for the World.mod",
+"color": ""
+},
+{
+"sid": "54-Custom Personal Armour Pack.mod",
+"color": "black"
+}
+]
+},
+{
 "key": "armour:hat|ashland hat",
 "members": [
 {
@@ -486,6 +766,53 @@
 {
 "sid": "55393-rebirth.mod",
 "color": ""
+}
+]
+},
+{
+"key": "armour:hat|baker hat",
+"members": [
+{
+"sid": "23-cook_set.mod",
+"color": ""
+},
+{
+"sid": "37-cook_set.mod",
+"color": "black"
+}
+]
+},
+{
+"key": "armour:hat|bandana",
+"members": [
+{
+"sid": "2222-chris_r.mod",
+"color": ""
+},
+{
+"sid": "98562-rebirth.mod",
+"color": "red"
+},
+{
+"sid": "98563-rebirth.mod",
+"color": "black"
+}
+]
+},
+{
+"key": "armour:hat|bandana (mask)",
+"members": [
+{
+"sid": "1534052-Bandana (Undumbed).mod",
+"color": ""
+},
+{
+"sid": "1534053-Bandana (Undumbed).mod",
+"color": "black"
+},
+{
+"sid": "1534054-Bandana (Undumbed).mod",
+"color": "red"
 }
 ]
 },
@@ -515,6 +842,58 @@
 {
 "sid": "24-Barbarian's horn wrap.mod",
 "color": "beige"
+}
+]
+},
+{
+"key": "armour:hat|head chef hat",
+"members": [
+{
+"sid": "24-cook_set.mod",
+"color": ""
+},
+{
+"sid": "36-cook_set.mod",
+"color": "black"
+}
+]
+},
+{
+"key": "armour:hat|howler helm",
+"members": [
+{
+"sid": "1535238-ShriekingBandit_Expansion.mod",
+"color": "red"
+},
+{
+"sid": "1535239-ShriekingBandit_Expansion.mod",
+"color": "yellow"
+}
+]
+},
+{
+"key": "armour:hat|howler helmet",
+"members": [
+{
+"sid": "1535150-ShriekingBandit_Expansion.mod",
+"color": "red"
+},
+{
+"sid": "1535179-ShriekingBandit_Expansion.mod",
+"color": "yellow"
+}
+]
+},
+{
+"key": "armour:hat|howler mask",
+"members": [
+{
+"sid": "1535237-ShriekingBandit_Expansion.mod",
+"color": "red"
+},
+{
+"sid": "1535241-ShriekingBandit_Expansion.mod",
+"color": "yellow"
 }
 ]
 },
@@ -588,6 +967,19 @@
 ]
 },
 {
+"key": "armour:hat|rag hood",
+"members": [
+{
+"sid": "224-Expanded Vanilla Armor.mod",
+"color": ""
+},
+{
+"sid": "225-Expanded Vanilla Armor.mod",
+"color": "black"
+}
+]
+},
+{
 "key": "armour:hat|ss helmet",
 "members": [
 {
@@ -622,6 +1014,19 @@
 ]
 },
 {
+"key": "armour:legs|chef pants",
+"members": [
+{
+"sid": "17-cook_set.mod",
+"color": ""
+},
+{
+"sid": "34-cook_set.mod",
+"color": "black"
+}
+]
+},
+{
 "key": "armour:legs|hakama trousers",
 "members": [
 {
@@ -635,19 +1040,6 @@
 {
 "sid": "27-ronin.mod",
 "color": "yellow"
-}
-]
-},
-{
-"key": "armour:legs|halfpants",
-"members": [
-{
-"sid": "1273-gamedata.base",
-"color": "colored"
-},
-{
-"sid": "64492-rebirth.mod",
-"color": "colored"
 }
 ]
 },
@@ -691,6 +1083,32 @@
 ]
 },
 {
+"key": "armour:legs|howler leg plates",
+"members": [
+{
+"sid": "1535149-ShriekingBandit_Expansion.mod",
+"color": "red"
+},
+{
+"sid": "1535181-ShriekingBandit_Expansion.mod",
+"color": "yellow"
+}
+]
+},
+{
+"key": "armour:legs|howler shin plates",
+"members": [
+{
+"sid": "1535151-ShriekingBandit_Expansion.mod",
+"color": "red"
+},
+{
+"sid": "1535183-ShriekingBandit_Expansion.mod",
+"color": "yellow"
+}
+]
+},
+{
 "key": "armour:legs|imperial guard - alarus terminator leg armor",
 "members": [
 {
@@ -699,6 +1117,19 @@
 },
 {
 "sid": "1847-TEXT TEXTURE.mod",
+"color": "black"
+}
+]
+},
+{
+"key": "armour:legs|leather pants",
+"members": [
+{
+"sid": "101-Custom Personal Armour Pack.mod",
+"color": ""
+},
+{
+"sid": "1533861-OMO'S ARMOUR for the World.mod",
 "color": "black"
 }
 ]
@@ -797,6 +1228,75 @@
 },
 {
 "sid": "20-HTT_Cloaks.mod",
+"color": ""
+}
+]
+},
+{
+"key": "armour:shirt|cloth shirt",
+"members": [
+{
+"sid": "1168-gamedata.base",
+"color": ""
+},
+{
+"sid": "18917-gamedata.base",
+"color": "black"
+}
+]
+},
+{
+"key": "armour:shirt|gorillo pelt",
+"members": [
+{
+"sid": "12-GorilloScarf.mod",
+"color": "black"
+},
+{
+"sid": "13-GorilloScarf.mod",
+"color": ""
+}
+]
+},
+{
+"key": "armour:shirt|gorillo pelt [sneaky chain]",
+"members": [
+{
+"sid": "10-GorilloScarf.mod",
+"color": "black"
+},
+{
+"sid": "11-GorilloScarf.mod",
+"color": ""
+}
+]
+},
+{
+"key": "armour:shirt|martial artist bindings",
+"members": [
+{
+"sid": "12-Underwear tops and hand wraps.mod",
+"color": "white"
+},
+{
+"sid": "1535099-Martial Artist Bindings Realistic.mod",
+"color": "black"
+},
+{
+"sid": "2326-gamedata.base",
+"color": ""
+}
+]
+},
+{
+"key": "armour:shirt|martial artist bindings (hive)",
+"members": [
+{
+"sid": "11-CBT Realistict Martial Bindings for Hive Patch.mod",
+"color": "black"
+},
+{
+"sid": "13-CBT Martial Arts Bindings for Hive.mod",
 "color": ""
 }
 ]

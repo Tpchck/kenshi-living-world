@@ -46,6 +46,10 @@ def split_name(name):
     m = re.match(r"^(.+\S)\s+([A-Za-z]+)$", base)   # «SS Armor green»: цвет последним словом
     if m and m.group(2).lower() in PURE and not tags:
         base, tags = m.group(1), [m.group(2).lower()]
+    else:
+        m1 = re.match(r"^([A-Za-z]+)\s+(.+\S)$", base)  # «Red Soul Grog», «Black Bandana»: цвет первым словом
+        if m1 and m1.group(1).lower() in PURE and not tags:
+            base, tags = m1.group(2), [m1.group(1).lower()]
     return base.rstrip(" -").lower(), (tags[0] if tags else "")
 
 
@@ -56,7 +60,7 @@ def clean_rank(name, pos):
 
 def main():
     cat = json.load(open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8"))["items"]
-    want = {x["sid"]: x for x in cat if x["type"] in ("ARMOUR", "CONTAINER")}
+    want = {x["sid"]: x for x in cat if x["type"] in ("ARMOUR", "CONTAINER", "WEAPON", "CROSSBOW")}
     lines = M.generate()
     paths = M.mod_paths()
     chain = [os.path.join(M.GAME, "data", c) for c in ("gamedata.base", "rebirth.mod", "Newwworld.mod", "Dialogue.mod")]
@@ -84,6 +88,33 @@ def main():
         clone_groups.append({"canon": canon, "name": want[canon]["name"], "clones": [t[0] for t in lst[1:]]})
         for t in lst[1:]:
             canon_of[t[0]] = canon
+
+    # ссылки для выбора канона при одинаковых именах (same-name rules)
+    in_refs = collections.Counter()
+    for it in merged.values():
+        for cat_name, rs in it.refs.items():
+            for r in rs:
+                if r.target in want:
+                    in_refs[r.target] += 1
+
+    sn_groups = collections.defaultdict(list)
+    for sid in [s for s in want if s not in canon_of and s in merged]:
+        it = merged[sid]
+        nm = (it.name or "").strip()
+        norm = re.sub(r"[^\w]+", " ", nm.lower(), flags=re.UNICODE).strip()
+        if len(norm) >= 4:
+            sn_groups[(it.type_name, norm)].append(sid)
+
+    for (t, norm), sids in sorted(sn_groups.items()):
+        if len(sids) < 2:
+            continue
+        sids.sort(key=lambda s: (-in_refs[s], clean_rank(merged[s].name, 0)))
+        canon = sids[0]
+        clones = sids[1:]
+        clone_groups.append({"canon": canon, "name": want[canon]["name"], "clones": clones})
+        for c in clones:
+            canon_of[c] = canon
+
     clone_groups.sort(key=lambda g: g["canon"])
     # семейства: сущности = представители (канон клон-группы либо одиночная вещь)
     ents = [sid for sid in want if sid not in canon_of and sid in merged]

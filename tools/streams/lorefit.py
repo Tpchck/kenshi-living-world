@@ -62,6 +62,10 @@ def _swap(ctx, s, sid, cat, hit, remap, rep):
             add.append(Ref(t, x.v0, x.v1, x.v2))
             seen.add(t)
     s.change(sid, del_refs={cat: [x.target for x in hit]}, set_refs={cat: add} if add else None)
+    for x in hit:
+        s.overrides.add((sid, f"r:{cat}>{x.target}"))
+    for r in add:
+        s.overrides.add((sid, f"r:{cat}>{r.target}"))
     rep[sid] = rep.get(sid, 0) + len(hit)
     return len(hit)
 
@@ -224,6 +228,7 @@ def adjust_refs(ctx, s, AR):
         v1 = int(x.get("v1", cur[0].v1))
         v2 = int(x.get("v2", cur[0].v2))
         s.change(parent, set_refs={cat: [Ref(target, v0, v1, v2)]})
+        s.overrides.add((parent, f"r:{cat}>{target}"))
         n += 1
     s.report["lorefit_refs_adjusted"] += n
 
@@ -244,6 +249,9 @@ def build(ctx, s, fix_rules=None):
     RC = R.get("retarget_characters", {})
     if RC.get("items"):
         retarget(ctx, s, RC["items"], "characters")
+    RI = R.get("retarget_items", {})
+    if RI.get("items"):
+        retarget(ctx, s, RI["items"], "items")
     for x in R.get("unlink", {}).get("items", []):
         _unlink(ctx, s, x["parent"], x["cat"], x["target"])
     for x in R.get("unlink_town_squads", {}).get("items", []):
