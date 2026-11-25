@@ -84,19 +84,19 @@ class S:
 
 def test_align_twins():
     hn = F("1083-gamedata.base", "The Holy Nation", rel={"uc": -100, "shek": -100})
-    hn2 = F("352-cook_set.mod", "The Holy Nation", rel={"Raptors": -100, "1083-gamedata.base": 100, "mong": 100}, notreal=True)
+    hn2 = F("hn2", "The Holy Nation", rel={"Raptors": -100, "1083-gamedata.base": 100, "mong": 100}, notreal=True)
     uc = F("uc", "United Cities", rel={"1083-gamedata.base": -100})
     shek = F("shek", "Shek Kingdom", rel={"1083-gamedata.base": -100})
-    mong = F("mong", "Mongrel", rel={"352-cook_set.mod": 50})
+    mong = F("mong", "Mongrel", rel={"hn2": 50})
     om = F("42085-rebirth.mod", "Old Machines", ft=2, dflt=-100)
     om2 = F("5-HTDEnforcers.mod", "Old Machines", ft=2, dflt=0)
     ctx = Ctx([hn, hn2, uc, shek, mong, om, om2], [Sq("q1", "1083-gamedata.base"), Sq("q2", "42085-rebirth.mod")])
     plan, s = {}, S()
     behavior.align_twins(ctx, s, plan, CULT["twins"], WR["min_delta"])
-    t = plan["352-cook_set.mod"]
+    t = plan["hn2"]
     assert t["uc"] == -100 and t["shek"] == -100                       # пекарня HN воюет с UC и Shek как канон
-    assert t.get("mong") == 0 and plan["mong"]["352-cook_set.mod"] == 0   # своя дружба двойника, которой нет у канона — снята
-    assert plan["uc"]["352-cook_set.mod"] == -100 and plan["shek"]["352-cook_set.mod"] == -100
+    assert t.get("mong") == 0 and plan["mong"]["hn2"] == 0               # своя дружба двойника, которой нет у канона — снята
+    assert plan["uc"]["hn2"] == -100 and plan["shek"]["hn2"] == -100
     assert s.ch["5-HTDEnforcers.mod"] == {"default relation": -100}      # default relation как у канона
     assert "1083-gamedata.base" not in s.ch
 
