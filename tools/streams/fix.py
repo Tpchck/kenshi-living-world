@@ -355,6 +355,8 @@ def build(ctx, s, rules):
     race_unlink(ctx, s, rules)   # refs only (no new records); after every step that adds squads or characters
     if race_state is not None and RSr.get("enabled"):
         races.report(ctx, s, race_state, mon_rep)   # per-race slot report data/race_slots.json; fails when a mod race lacks an item of its base
+    import races as _races
+    _races.unlink_placeholders(ctx, s, rules.get("race_placeholders") or {})   # T-010: unused placeholder races leave the item race lists; refs only, after the race report
     living.guard_bars(ctx, s)   # bar and Drifters squads of KMM: no RELIC, no power armour, no forbidden race
     pa_zone.guard(ctx, s, rules.get("pa_zone") or {})   # no power-armour squad in civilized towns and biomes
     import visitor_strength

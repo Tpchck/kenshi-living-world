@@ -382,6 +382,15 @@
   "flags_from_base": true,
   "head_max": 1
  },
+ "race_placeholders": {
+  "_doc": "T-010: Animation - Collection Pack ships about 1 900 placeholder races (colour and name variants of one body) that no character, animal, squad, start, faction, race group or building names, yet every ARMOUR, CONTAINER, WEAPON and LIMB_REPLACEMENT lists them in `races` / `races exclude` (about 440 000 refs). Those refs are deleted in this layer (the mod's files stay as they are); the races and the items stay. A race is kept when it is playable, or any record outside the item lists and the inert refs names it. An allow list (`races`) never becomes empty (an empty list opens the item to every race): the first dead race stays in it. The build fails when a live race would lose a place in a list.",
+  "enabled": true,
+  "origins": ["Animation - Collection Pack.mod"],
+  "keep": [],
+  "list_cats": {"ARMOUR": ["races", "races exclude"], "CONTAINER": ["races", "races exclude"], "WEAPON": ["races"], "CROSSBOW": ["races", "races exclude"], "LIMB_REPLACEMENT": ["races"], "ITEM": ["races", "races exclude"]},
+  "inert": ["DIALOGUE.*", "DIALOGUE_LINE.*", "WEAPON.race damage", "CROSSBOW.race damage"],
+  "_inert_why": "Dialogue conditions and the damage bonus test a race, they never make one: with no character of the race they never fire."
+ },
  "race_anim_auto": {
   "_doc": "2026-11-13 (audit_classes C): раса, которой пользуются персонажи, с человеческим мешем и пустым списком animation files получает список донора (Greenlander) — род краша «нет анимации idle_*-N» при разговоре.",
   "enabled": true,
