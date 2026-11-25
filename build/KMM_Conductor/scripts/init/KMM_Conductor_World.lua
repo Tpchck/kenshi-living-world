@@ -71,17 +71,22 @@ KC.seed_world = function(s)
       if f.relic then f.components = KC.rnd(70, 100) end
     end
   end
+  local tribes = KC.TR and KC.TR.cfg()
+  local tribe_members = tribes and tribes.members or {}
+  local tribe_bloc = {}
+  for _, fid in ipairs(tribes and tribes.bloc or {}) do tribe_bloc[fid] = true end
   local keys = {}
   for a, row in pairs(s.rel) do for b in pairs(row) do if a < b then keys[#keys + 1] = { a, b } end end end
   table.sort(keys, function(x, y) return x[1] .. x[2] < y[1] .. y[2] end)
   for _, k in ipairs(keys) do   -- отношения: дрожание в рамках лора; сильная вражда/дружба почти не двигается и не меняет знак
     local a, b = k[1], k[2]
     local v = s.rel[a][b]
+    local data_owned = (tribe_members[a] and tribe_members[b]) or (tribe_members[a] and tribe_bloc[b]) or (tribe_members[b] and tribe_bloc[a])
     local lock = math.abs(v) >= (Z.rel_lock or 50)
     local nv = math.floor(v + (lock and KC.rnd(-3, 3) or KC.rnd(-(Z.rel_jitter or 12), Z.rel_jitter or 12)) + 0.5)
     nv = math.max(-100, math.min(100, nv))
     if lock and (nv > 0) ~= (v > 0) then nv = v end
-    if nv ~= v then
+    if not data_owned and nv ~= v then
       s.rel[a][b] = nv; s.rel[b] = s.rel[b] or {}; s.rel[b][a] = nv
       s.dirty_rel[a .. "|" .. b] = true
     end
@@ -1542,7 +1547,7 @@ function TR.drift_step()
       for i = 1, #ts do
         for j = i + 1, #ts do
           local a, b = ts[i], ts[j]
-          if KC.S.F[a] and KC.S.F[b] and not (st.taken[a] and st.taken[a] ~= h) and not (st.taken[b] and st.taken[b] ~= h) then
+          if KC.S.F[a] and KC.S.F[b] then
             local cur = KC.rel(a, b)
             if cur > floor then TR.set(a, b, math.max(floor, cur + per), "warlord dead") end
           end
@@ -1553,17 +1558,34 @@ function TR.drift_step()
 end
 -- engine read: the towns a faction holds (stringIDs). nil when there is no engine or the call fails
 function TR.held(fid)
+  local function probe(status, n, sid, source)
+    if TR.probed then return end
+    TR.probed = true
+    KC.sub_log(string.format("tribes: myTowns probe faction=%s status=%s count=%s sample=%s source=%s",
+      tostring(KC.name(fid)), tostring(status), tostring(n), tostring(sid or "-"), tostring(source or "-")))
+  end
   local fo = KC.faction_obj(fid)
-  if not fo then return nil end
+  if not fo then probe("faction-missing", "-", "-", "-"); return nil end
   local okl, list = pcall(function() return fo.warMgr and fo.warMgr.myTowns end)
-  if not (okl and list) then return nil end
+  if not (okl and list) then probe(okl and "missing" or "read-error", "-", "-", "-"); return nil end
   local okn, n = pcall(function() return #list end)
-  if not (okn and type(n) == "number") then return nil end
+  if not (okn and type(n) == "number") then probe("length-error", "-", "-", "-"); return nil end
   local out = {}
+  local sample, source
   for i = 1, math.min(n, 48) do
-    local okt, sid = pcall(function() local t = list[i]; local gd = t and (t.data or t:getGameData()); return gd and gd.stringID end)
+    local okt, sid, from = pcall(function()
+      local t = list[i]
+      if not t then return nil, nil end
+      local okg, gd = pcall(function() return t:getGameData() end)
+      if okg and gd and gd.stringID then return gd.stringID, "getGameData" end
+      local okd, data = pcall(function() return t.data end)
+      if okd and data then return data.stringID, "data" end
+      return nil, okg and "no-stringID" or "getGameData-error"
+    end)
+    if not sample and okt then sample, source = sid or (n > 0 and "no-stringID" or "empty"), from end
     if okt and sid then out[sid] = true end
   end
+  probe("ok", n, sample or (n > 0 and "no-stringID" or "empty"), source or "-")
   return out
 end
 function TR.scan_towns()
@@ -1606,7 +1628,7 @@ function TR.step()
   for i = 1, #ids do for j = i + 1, #ids do st.seen[pkey(ids[i], ids[j])] = KC.rel(ids[i], ids[j]) end end
 end
 -- raids between tribes: the model lowered the pair (act raid: -8 won, -5 repelled) before the event
-for _, e in ipairs({ { "raid", 8 }, { "attack_repelled", 5 }, { "joint_raid", 8 } }) do
+for _, e in ipairs({ { "raid", 8 }, { "attack_repelled", 5 }, { "joint_raid", 6 } }) do
   KC.subscribe(e[1], function(ev)
     if not (TR.cfg() and KC.S and TR.is_member(ev.a) and TR.is_member(ev.b)) then return end
     local st = TR.st()
