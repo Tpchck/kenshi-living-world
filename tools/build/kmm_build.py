@@ -23,6 +23,7 @@ import re
 import shutil
 import struct
 import sys
+import subprocess as _subprocess
 
 ROOT = KMM_ROOT
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -235,6 +236,20 @@ class Stream:
 
 
 _LAST = {}   # последняя сборка этого процесса: для install_built после verify_all
+
+
+def check_install_safety():
+    processes = _subprocess.check_output(["tasklist"], text=True)
+    for line in processes.splitlines():
+        fields = line.split()
+        if fields and fields[0].casefold() == "kenshi_x64.exe":
+            sys.exit("INSTALL REFUSED: kenshi_x64.exe is running; close Kenshi before installing.")
+    git_dir = _subprocess.check_output(["git", "-C", ROOT, "rev-parse", "--git-dir"], text=True).strip()
+    common_dir = _subprocess.check_output(["git", "-C", ROOT, "rev-parse", "--git-common-dir"], text=True).strip()
+    git_dir = os.path.normcase(os.path.abspath(os.path.join(ROOT, git_dir)))
+    common_dir = os.path.normcase(os.path.abspath(os.path.join(ROOT, common_dir)))
+    if git_dir != common_dir:
+        sys.exit("INSTALL REFUSED: linked Git worktree; run installs from the main checkout.")
 
 
 def run(write=(), install=False):
@@ -488,6 +503,8 @@ def install_built(summary, merged_src):
 if __name__ == "__main__":
     args = sys.argv[1:]
     w = args[args.index("--write") + 1].split(",") if "--write" in args else []
+    if "--install" in args:
+        check_install_safety()
     if "--install" in args and "--no-verify" not in args:
         # T-002 шаг 7: одна сборка — настоящая сборка, затем проверки на её выходе (verify_all без холостой сборки и lua_lint),
         # затем установка того же собранного; --no-verify только для отладки
