@@ -828,6 +828,11 @@ def _hunts(ctx, s, hu, gangs, reg, acts):
         d.refs["lines"] = [Ref(ln.sid, 0, 0, 0)]
         for p in g["packages"]:
             s.add_refs(p, "dialogs", [Ref(d.sid, EV_SEE_ENEMY_PLAYER, 0, 0)])
+        if not g["packages"]:
+            pkg = s.new("DIALOGUE_PACKAGE", f"KMM hunt package: {rname}", sid=reg.sid("huntpkg:" + f),
+                        refs={"dialogs": [Ref(d.sid, EV_SEE_ENEMY_PLAYER, 0, 0)]})
+            for q in sq:
+                s.add_refs(q, "dialog leader", [Ref(pkg.sid, 0, 0, 0)])
         s.report["syn_hunts_triggers"] += 1
 
 

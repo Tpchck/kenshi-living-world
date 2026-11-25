@@ -202,6 +202,7 @@ def checks():
     diplo_pk = set()
     for pks in json.load(open(os.path.join(ROOT, "rules", "streams", "diplo.json"), encoding="utf-8"))["world"]["packages"].values():
         diplo_pk.update(pks)
+    hunt_packages = {it.sid for it in new if it.type_name == "DIALOGUE_PACKAGE" and (it.name or "").startswith("KMM hunt package:")}
     for it in chg:
         old_it = ctx.M[it.sid]
         if it.type_name == "FACTION":
@@ -223,6 +224,9 @@ def checks():
             check(not it.values and set(it.refs) == {"dialogs"} and it.sid not in diplo_pk, f"{it.sid} package delta")
             n = len([r for r in it.refs["dialogs"] if (items.get(r.target).name or "").startswith("KMM react")])
             check(n <= R["reactions"]["max_dialogs_per_package"], f"{it.sid} package cap")
+        elif it.type_name == "SQUAD_TEMPLATE":
+            check(not it.values and set(it.refs) == {"dialog leader"}
+                  and all(r.target in hunt_packages for r in it.refs["dialog leader"]), f"{it.sid} hunt package attachment")
         elif it.type_name == "VENDOR_LIST":
             check(not it.values and set(it.refs) == {"items"} and (old_it.name or "").lower().startswith("wanted posters")
                   and all(items.get(r.target) in posters for r in it.refs["items"]), f"{it.sid} poster list delta")
@@ -252,7 +256,8 @@ def checks():
     rec_pk = {it.sid for it in chg if it.type_name == "DIALOGUE_PACKAGE" and any(items.get(r.target) in recog for r in it.refs["dialogs"])}
     check(rec_pk, "recognition reaches no package")
     hunts = [c for c in camps if c.name.startswith("KMM hunt: ") and "asleep" not in (c.values.get("notes") or "")]
-    attached_any = {r.target for it in chg if it.type_name == "DIALOGUE_PACKAGE" for r in it.refs["dialogs"]}
+    attached_any = {r.target for it in chg + new if it.type_name == "DIALOGUE_PACKAGE" for r in it.refs["dialogs"]}
+    squad_changes = {it.sid: it for it in chg if it.type_name == "SQUAD_TEMPLATE"}
     check(0 < len(hunts) <= R["hunts"]["max_campaigns"], f"hunts: {len(hunts)}")
     for c in hunts:
         fl = listed.get(c.sid, [])
@@ -274,6 +279,13 @@ def checks():
         check(len(trig) == 1 and [r.target for r in trig[0].refs.get("my faction", [])] == [f] and tl and tl[0] is not None
               and [r.target for r in tl[0].refs.get("trigger campaign", [])] == [c.sid] and trig[0].sid in attached_any,
               f"{c.name!r} has no encounter that starts it")
+        if len(trig) == 1:
+            dedicated = {p.sid for p in new if p.type_name == "DIALOGUE_PACKAGE"
+                         and any(r.target == trig[0].sid for r in p.refs.get("dialogs", []))}
+            if dedicated:
+                check(any(any(r.target in dedicated for r in squad_changes.get(q.target, p_).refs.get("dialog leader", []))
+                          for q in sq for p_ in [ctx.M[q.target]]),
+                      f"{c.name!r} dedicated hunt package is not on its squads")
     check(all(any(c.refs["world state"][0].target == w for c in hunts) for w in hunt_wes), "orphan hunt state")
     # wave 2: revenge reaches a player with no base: the hostile line of the victim's faction triggers his revenge campaign
     rev_by_wes = {c.refs["world state"][0].target: c.sid for c in revenge}
