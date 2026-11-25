@@ -126,8 +126,12 @@ Callback kinds: Notify = observer (return false stops later Lua handlers only); 
 - Consequence: a decrease written from Lua is reset by load/rebuild (rewrite after load); an increase would persist [code].
 - `ProductionBuilding._resourceMiningLevel` RW from Lua is a working lever [code]; effect in a live game [?].
 - `ProductionBuilding.productionState` NORMAL; `Building:isPowerOn/isBroken/isThePlayer`; auto drills have no miner, character polling does not see them [code].
-- Mining worker chain `getBody():getCurrentAction():key()/Tasker.subject|currentSubTarget -> getBuilding():getProductionBuilding()` [?]; TaskType 87/152/189
-  vs 221 PRETEND_TO_OPERATE_MACHINERY [?].
+- `CharBody:getCurrentAction()` returns the active Tasker; `Character:getOrdersReciever().orders` (ActionDeque), `.jobs` and `.permajobs`
+  expose separate work/order Taskers, whose `key`, `subject` and `currentSubTarget` identify the assigned job and target [code: KenshiLua bindings].
+- Mining workers may have an active movement Tasker (e.g. 29/31), so the work target must be resolved from the job Taskers rather than
+  assuming the current action is the mining job [?]. The live `LINK worker=... action=... task=... source=... field=... node=...`
+  sign in ore.log will confirm this path.
+- Mining TaskType 87/152/189 vs 221 PRETEND_TO_OPERATE_MACHINERY [?].
 - `RootObjectBase:getName/setName` on Building (labels) [code]; `Tasker.subject` read [?].
 - `Notify PlayerInterface::newPlayerTaskSelectedCharacters` reports player orders on nodes [code].
 

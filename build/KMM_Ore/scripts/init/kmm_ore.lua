@@ -57,7 +57,7 @@ local TPL, FUNCS = {}, {}   -- stringID -> { cls, res, auto } | false (не ру
 local DISABLED = {}
 local RT = {         -- состояние сессии (не сейва)
   t_poll = {}, ready = false, polls = 0, seen_clock = nil, seen_day = nil,
-  world = nil, S = false, nodes = {}, view = {}, dirty = false, t_save = 0, rr = 0, char_day = {}, diag_task = {}, diag_char = {}, at_node_ck = {}, workers_ck = {}, diag_tpl = {},
+  world = nil, S = false, nodes = {}, view = {}, dirty = false, t_save = 0, rr = 0, char_day = {}, diag_task = {}, diag_char = {}, at_node_ck = {}, workers_ck = {}, worker_machines_ck = {}, link_seen = {}, task_api_error = {}, diag_tpl = {},
   feed = {}, feed_day = nil, t_scan = -1e9, scan_rr = 0, buf = nil, hooked = nil, order_seen = {},
   chain = {}, chain_keys = {}, chain_day = nil, src = "?",
   stats = { polls = 0, work_hours = 0, auto_hours = 0, writes = 0, nodes_new = 0, saves = 0, orders = 0, scans = 0, fed = 0 },
@@ -419,6 +419,7 @@ end
 -- труд на узле: hours списываются с R (source = "char" | "auto"), уровень и подпись обновляются
 local function work(b, pb, tpl, t, x, z, hours, day, source)
   local s, key = node_of(pb, tpl, t, x, z, day)
+  if source == "char" and s.cls == "mine" then RT.worker_machines_ck[key] = true end
   regen(s, day)
   local v = view(key)
   if hours > 0 then
@@ -454,74 +455,168 @@ local function chain_note(stage, k)
   if k ~= nil and count(RT.chain_keys) < 12 then RT.chain_keys[k] = (RT.chain_keys[k] or 0) + 1
   elseif k ~= nil and RT.chain_keys[k] then RT.chain_keys[k] = RT.chain_keys[k] + 1 end
 end
--- цель действия: здание по subject, иначе по currentSubTarget (Tasker, BindingsReference).
--- T-003: побеждает поле, чьё здание — ProductionBuilding; нет такого — первое здание (для разбора обрыва цепочки)
+-- Из целей Tasker сначала выбирается рудное здание; иначе цель нужна для диагностики обрыва цепочки.
+-- Ore ProductionBuilding wins even when another task handle also names a production building.
 local function target_building(act)
-  local first, ff
+  local first, ff, first_prod, fp
   for _, f in ipairs(cfg.subject_fields) do
     local h = act[f]
     if h and h:isValid() then
       local b = h:getBuilding()
       if b then
-        if b:getProductionBuilding() then return b, f end
-        if not first then first, ff = b, f end
+        if b:getProductionBuilding() then
+          local _, t = classify(b:getGameData())
+          if t then return b, f end
+          if not first_prod then first_prod, fp = b, f end
+        elseif not first then first, ff = b, f end
       end
     end
   end
-  return first, ff
+  return first_prod or first, fp or ff
 end
 local function bclass(b) local ok, c = pcall(function() return b:getBuildingClass() end); return ok and tostring(c) or "?" end
--- рудный узел, на котором персонаж сейчас работает: w | nil, стадия обрыва. Ошибки API не глотаются — их ловит guard тика.
+local function task_api_fail(stage, err)
+  if RT.task_api_error[stage] then return end
+  RT.task_api_error[stage] = true
+  olog(string.format("TASK API %s failed: %s", stage, tostring(err)))
+end
+local function task_candidates(ch, act)
+  local out = { { task = act, source = "action" } }
+  local ok, receiver = pcall(function() return ch:getOrdersReciever() end)
+  if not ok then task_api_fail("orders_receiver", receiver); return out end
+  if not receiver then return out end
+  local ok_orders, orders = pcall(function() return receiver.orders end)
+  if not ok_orders then task_api_fail("orders", orders)
+  elseif orders then
+    for _, method in ipairs({ "getFirstTask", "getSecondTask", "getLastTask" }) do
+      local ok_task, task = pcall(function() return orders[method](orders) end)
+      if ok_task and task then out[#out + 1] = { task = task, source = "orders." .. method }
+      elseif not ok_task then task_api_fail("orders_" .. method, task) end
+    end
+  end
+  for _, name in ipairs({ "permajobs", "jobs" }) do
+    local ok_list, list = pcall(function() return receiver[name] end)
+    if not ok_list then task_api_fail(name, list)
+    elseif list then
+      local ok_n, n = pcall(function() return #list end)
+      if not ok_n then task_api_fail(name .. "_size", n)
+      elseif type(n) == "number" then
+        for i = 1, n do
+          local ok_task, task = pcall(function() return list[i] end)
+          if ok_task and task then out[#out + 1] = { task = task, source = name .. "[" .. i .. "]" }
+          elseif not ok_task then task_api_fail(name .. "_item", task) end
+        end
+      end
+    end
+  end
+  return out
+end
+local function inspect_task(candidate)
+  local ok, result = pcall(function()
+    local task = candidate.task
+    local k = task:key()
+    local b, fld = target_building(task)
+    if not b then return { k = k, source = candidate.source } end
+    local pb = b:getProductionBuilding()
+    local gd = b:getGameData()
+    local tpl, t = classify(gd)
+    return { k = k, source = candidate.source, b = b, pb = pb, gd = gd, tpl = tpl, t = t, field = fld }
+  end)
+  if ok then return result end
+  task_api_fail("task_target", result)
+  return nil
+end
+local function link_note(ck, action_k, w, x, z)
+  local seen = ck .. ":" .. w.source .. ":" .. tostring(w.k)
+  if RT.link_seen[seen] then return end
+  RT.link_seen[seen] = true
+  olog(string.format("LINK worker=%s action=%s task=%s source=%s field=%s node=%s class=%s building_class=%s",
+    tostring(ck), tostring(action_k), tostring(w.k), w.source, tostring(w.field),
+    string.format("%s@%d,%d", w.tpl, math.floor(x + 0.5), math.floor(z + 0.5)),
+    tostring(w.t.cls), bclass(w.b)))
+end
+-- Locate the engine's work Tasker, not only CharBody's active movement action.
 local function work_of(ch, ck)
   if type(ch.getBody) ~= "function" then return nil, "no_body" end   -- не персонаж с телом (у Character getBody есть: BindingsReference)
   local body = ch:getBody()
   if not body then return nil, "no_body" end
   local act = body:getCurrentAction()
   if not act then return nil, "idle" end
-  local k = act:key()
-  local counted = type(k) ~= "number" or ((TASKS[k] or LEARNED[k]) and not PRETEND[k])
-  if not counted then   -- чужая задача проверяется до diag_task_checks раз за сессию — не стоит ли персонаж с ней у рудного узла
-    -- T-008: the budget is per character and time, not per task type for the whole session: a mining task type met three times away
-    -- from a node used to be dropped for good. Once a type was settled by an SKIP line (diag_task = max) it is not re-read.
-    local n = RT.diag_task[k] or 0
-    if n >= cfg.diag_task_checks then return nil, "task_other", k end
-    local now = os.clock()
-    local lt = RT.diag_char[ck]
-    if lt and now >= lt and now - lt < cfg.diag_char_s then return nil, "task_other", k end
-    RT.diag_char[ck] = now
+  local action_k
+  local oka, ak = pcall(function() return act:key() end)
+  if oka then action_k = ak else task_api_fail("action_key", ak) end
+  local found, unknown, non_ore
+  for _, candidate in ipairs(task_candidates(ch, act)) do
+    local key_ok, k = pcall(function() return candidate.task:key() end)
+    if not key_ok then task_api_fail("task_key", k)
+    else
+      local counted = type(k) == "number" and ((TASKS[k] or LEARNED[k]) and not PRETEND[k])
+      local inspect = counted
+      if not counted then
+        local n = RT.diag_task[k] or 0
+        local diag_key = ck .. ":" .. tostring(k)
+        local now, lt = os.clock(), RT.diag_char[diag_key]
+        inspect = n < cfg.diag_task_checks and (not lt or now < lt or now - lt >= cfg.diag_char_s)
+        if inspect then RT.diag_char[diag_key] = now end
+      end
+      if inspect then
+        local target = inspect_task(candidate)
+        if target then
+          target.k = k
+          if counted and target.b and not target.pb and target.tpl and not RT.diag_tpl[target.tpl] then
+            RT.diag_tpl[target.tpl] = true
+            if target.t then
+              olog(string.format("NOPB ore node %s (%s) task=%s field=%s class=%s: not a ProductionBuilding, work counted, level not written",
+                target.tpl, tostring(target.gd and target.gd.name), tostring(k), tostring(target.field), bclass(target.b)))
+            else
+              olog(string.format("SKIP target %s (%s) task=%s field=%s class=%s: not a ProductionBuilding",
+                target.tpl, tostring(target.gd and target.gd.name), tostring(k), tostring(target.field), bclass(target.b)))
+            end
+          end
+          if target.t and counted then found = target; break end
+          if target.t and not counted and not unknown then unknown = target end
+          if target.b and not target.t and counted and not non_ore then non_ore = target end
+          if counted and target.pb and target.tpl and not target.t and not RT.diag_tpl[target.tpl] then
+            RT.diag_tpl[target.tpl] = true
+            olog(string.format("SKIP template %s (%s) task=%s: production node not in ore_templates", target.tpl,
+              tostring(target.gd and target.gd.name), tostring(k)))
+          end
+        end
+      end
+    end
   end
-  local b, fld = target_building(act)
-  if not b then return nil, counted and "no_target" or "task_other", k end
-  local pb = b:getProductionBuilding()
-  local gd = b:getGameData()
-  local tpl, t = classify(gd)
+  if not found and unknown then
+    local k, b, pb, gd, tpl, t = unknown.k, unknown.b, unknown.pb, unknown.gd, unknown.tpl, unknown.t
+    local bx, bz = xz(b:getPosition())
+    local cx, cz = xz(ch:getPosition())
+    if bx and cx and (bx - cx) ^ 2 + (bz - cz) ^ 2 <= cfg.work_radius ^ 2 then
+      RT.at_node_ck[ck] = true
+      if type(k) == "number" and (RT.diag_task[k] or 0) < cfg.diag_task_checks then
+        RT.diag_task[k] = cfg.diag_task_checks
+        olog(string.format("SKIP task=%s at ore node %s: TaskType not counted (pretend/haul?)", tostring(k), tpl))
+      end
+      return nil, "task_other", k
+    end
+  end
+  if not found and non_ore then return nil, non_ore.pb and "not_ore" or "not_production", non_ore.k end
+  if not found then return nil, "task_other", action_k end
+  local b, pb, gd, tpl, t, fld, k = found.b, found.pb, found.gd, found.tpl, found.t, found.field, found.k
   if not pb then   -- T-003: обрыв 17.11 (not_production=26) — назвать цель; рудный шаблон без pb всё равно черпает жилу
-    if counted and tpl and not RT.diag_tpl[tpl] then
+    if tpl and not RT.diag_tpl[tpl] then
       RT.diag_tpl[tpl] = true
       if t then olog(string.format("NOPB ore node %s (%s) task=%s field=%s class=%s: not a ProductionBuilding, work counted, level not written",
                                    tpl, tostring(gd and gd.name), tostring(k), tostring(fld), bclass(b)))
       else olog(string.format("SKIP target %s (%s) task=%s field=%s class=%s: not a ProductionBuilding", tpl, tostring(gd and gd.name),
                               tostring(k), tostring(fld), bclass(b))) end
     end
-    if not t then return nil, counted and "not_production" or "task_other", k end
-  end
-  if not t then
-    if counted and tpl and not RT.diag_tpl[tpl] then
-      RT.diag_tpl[tpl] = true
-      olog(string.format("SKIP template %s (%s) task=%s: production node not in ore_templates", tpl, tostring(gd and gd.name), tostring(k)))
-    end
-    return nil, counted and "not_ore" or "task_other", k
+    if not t then return nil, "not_production", k end
   end
   local bx, bz = xz(b:getPosition())
   local cx, cz = xz(ch:getPosition())
   if not (bx and cx) then return nil, "no_pos", k end
   if (bx - cx) ^ 2 + (bz - cz) ^ 2 > cfg.work_radius ^ 2 then return nil, "far", k end
-  if not counted then RT.at_node_ck[ck] = true end   -- T-008: a foreign task type at an ore node, within the work radius
-  if not counted then
-    RT.diag_task[k] = cfg.diag_task_checks   -- settled: named once, no more reads of this type
-    olog(string.format("SKIP task=%s at ore node %s: TaskType not counted (pretend/haul?)", tostring(k), tpl))
-    return nil, "task_other", k
-  end
+  RT.workers_ck[ck] = true
+  link_note(ck, action_k, found, bx, bz)
   return { b = b, pb = pb, tpl = tpl, t = t, x = bx, z = bz }, "ok", k
 end
 
@@ -535,7 +630,6 @@ local function step(pcs, day)
     RT.char_day[ck] = day
     local w, stage, k = work_of(ch, ck)
     chain_note(stage, k)
-    if type(k) == "number" and TASKS[k] and not PRETEND[k] then RT.workers_ck[ck] = true end   -- distinct characters
     if w then
       local hours = (last and day > last) and math.min(cfg.max_dt_hours, (day - last) * 24) or 0
       work(w.b, w.pb, w.tpl, w.t, w.x, w.z, hours, day, "char")
@@ -561,8 +655,9 @@ local function chain_report(day)
   for kk in pairs(LEARNED) do lt[#lt + 1] = tostring(kk) end
   table.sort(lt)
   olog(string.format("CHAIN %s tasks=%s learned=%s nodes=%d machines_seen=%d workers=%d at_node=%d", table.concat(parts, " "), table.concat(kt, ","),
-    #lt > 0 and table.concat(lt, ",") or "-", count(RT.nodes), RT.stats.machines or 0, count(RT.workers_ck), count(RT.at_node_ck)))
-  RT.workers_ck, RT.at_node_ck = {}, {}
+    #lt > 0 and table.concat(lt, ",") or "-", count(RT.nodes), math.max(RT.stats.machines or 0, count(RT.worker_machines_ck)),
+    count(RT.workers_ck), count(RT.at_node_ck)))
+  RT.workers_ck, RT.worker_machines_ck, RT.at_node_ck = {}, {}, {}
   RT.chain, RT.chain_keys = {}, {}
 end
 
