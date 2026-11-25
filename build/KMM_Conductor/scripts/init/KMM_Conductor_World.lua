@@ -254,7 +254,7 @@ function KC.ore_motive(fid, f, fx, fz)
   if math.sqrt((fx - O.x) ^ 2 + (fz - O.z) ^ 2) > KC.P.bus.radius * 1.5 then return nil end
   return { w = (RO.weight or 1) * math.min(2, O.recent / (RO.recent_norm or 24)), x = O.x, z = O.z }
 end
--- ORE4: шахтёры загруженного города (KMM_Town видит их у рудных узлов) черпают жилу своего города: R падает сразу,
+-- ORE4: шахтёры загруженного города (T-008: KMM_Ore видит их у шахт, npc_mined) черпают жилу своего города: R падает сразу,
 -- вынутое копится в npc_acc и в ближайшем ore_step идёт фракции-владельцу в счёт нужды (абстрактная добыча меньше на столько же).
 function KC.TOWN_MINED(tsid, amount)
   amount = tonumber(amount) or 0
@@ -266,6 +266,22 @@ function KC.TOWN_MINED(tsid, amount)
   n.npc_acc = (n.npc_acc or 0) + take
   KC.S.stats.town_mined = (KC.S.stats.town_mined or 0) + take
   return take
+end
+-- T-008: труд NPC у загруженной шахты (KMM_Ore: город, лагерь рабов) черпает ближайшую жилу города в радиусе ore.npc_radius
+-- (как TOWN_MINED: R падает, вынутое идёт владельцу в счёт нужды в ore_step). -> сколько вынуто
+function KC.NPC_MINED(amount, x, z)
+  amount = tonumber(amount) or 0
+  if amount <= 0 or not (x and z) then return 0 end
+  local lim = ((KC.P.ore or {}).npc_radius or 60000) ^ 2
+  local best, bd
+  for t, I in pairs(KC.CFG.town_info or {}) do
+    if I.x and KC.S.ore[t] then
+      local d = (I.x - x) ^ 2 + (I.z - z) ^ 2
+      if d <= lim and (not bd or d < bd or (d == bd and t < best)) then best, bd = t, d end
+    end
+  end
+  if not best then return 0 end
+  return KC.TOWN_MINED(best, amount)
 end
 -- добыча игрока истощает ближайшую жилу мира (вызывает KMM_Ore порциями); владелец жилы реагирует (ore_claim)
 function KC.PLAYER_MINED(amount, x, z)

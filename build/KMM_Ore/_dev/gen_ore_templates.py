@@ -2,7 +2,9 @@
 python -I -X utf8 build/KMM_Ore/_dev/gen_ore_templates.py [--check]   (~10 с; только чтение данных игры, пишет один .lua)
 
 Источник: слитый контекст tools/build/ctx.py (ваниль → основа → WH, порядок сборки). Рудная функциональность —
-BUILDING_FUNCTIONALITY с итоговым значением «world resource mining» = 1 (IRON) или 3 (COPPER) (EnumsReference MiningResource).
+BUILDING_FUNCTIONALITY с итоговым значением «world resource mining» = 1 (IRON), 2 (STONE) или 3 (COPPER) (EnumsReference MiningResource).
+T-008: stone mines (slave camps, town quarries) are mines of the same loop; a STONE functionality named "oil" (Forgotten Buildings
+oil drill reads the stone map) is no mine.
 Здание — BUILDING, у которого в ссылках «functionality» есть такая функциональность.
 Класс: surface — природный узел (нет ссылки «construction»: игрок его не строит; Iron Rock, Iron/Copper Resource);
        mine — постройка (шахта, бур). auto — постройка с «Auto»/«Automated» в имени: работает без шахтёра от питания.
@@ -18,7 +20,7 @@ import kmod  # noqa: E402
 import ctx  # noqa: E402
 
 OUT = os.path.join(ROOT, "build", "KMM_Ore", "scripts", "ore_templates.lua")
-RES = {1: "iron", 3: "copper"}
+RES = {1: "iron", 2: "stone", 3: "copper"}
 TYPES = ("BUILDING", "BUILDING_FUNCTIONALITY")
 
 
@@ -31,7 +33,8 @@ def collect():
         m.items = [it for it in m.items if it.type_name in TYPES]
         kmod.apply(M, m)
     funcs = {s: RES[it.values.get("world resource mining")] for s, it in M.items()
-             if it.type_name == "BUILDING_FUNCTIONALITY" and it.values.get("world resource mining") in RES}
+             if it.type_name == "BUILDING_FUNCTIONALITY" and it.values.get("world resource mining") in RES
+             and "oil" not in (it.name or "").lower()}
     rows = []
     for s, it in M.items():
         if it.type_name != "BUILDING":
