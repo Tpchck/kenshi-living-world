@@ -108,6 +108,13 @@ class _Reg:
         self.file = mod_file
         self.sids = dict(d.get("sids", {}))
         self.victims = dict(d.get("victims", {}))
+        owners = collections.defaultdict(list)
+        for key, sid in self.sids.items():
+            owners[sid].append(key)
+        collisions = {sid: sorted(keys) for sid, keys in owners.items() if len(keys) > 1}
+        if collisions:
+            detail = "; ".join(f"{sid}: {', '.join(keys)}" for sid, keys in sorted(collisions.items()))
+            raise ValueError(f"synergy SID registry has duplicate assignments: {detail}")
         self.nums = [int(x.split("-", 1)[0]) for x in self.sids.values()]
 
     def has(self, key):

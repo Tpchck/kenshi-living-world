@@ -93,6 +93,26 @@ def main():
 
 
 def checks():
+    duplicate = copy.deepcopy(json.load(open(synergy.REG, encoding="utf-8")))
+    keys = sorted(duplicate["sids"])
+    duplicate["sids"][keys[-1]] = duplicate["sids"][keys[0]]
+    fd, reg_test = tempfile.mkstemp(suffix=".json", prefix="kmm_synreg_duplicate_")
+    os.close(fd)
+    reg_saved = synergy.REG
+    try:
+        with open(reg_test, "w", encoding="utf-8") as f:
+            json.dump(duplicate, f)
+        synergy.REG = reg_test
+        try:
+            synergy._Reg("KMM_Fix.mod")
+        except ValueError as e:
+            check("duplicate assignments" in str(e), "duplicate registry assignment error is unclear")
+        else:
+            check(False, "duplicate registry assignment accepted")
+    finally:
+        synergy.REG = reg_saved
+        os.remove(reg_test)
+
     ctx = build_ctx()
     R = json.load(open(synergy.RULES, encoding="utf-8"))
     sch = fcsdef.load(kmm_build.KENSHI)
@@ -122,7 +142,8 @@ def checks():
     check(len(set(ids)) == len(ids), "duplicate sids")
 
     wes = [it for it in new if it.type_name == "WORLD_EVENT_STATE" and "NPC is NOT" in it.refs]
-    hunt_wes = {it.sid: it for it in new if it.type_name == "WORLD_EVENT_STATE" and "NPC is NOT" not in it.refs}
+    hunt_wes = {it.sid: it for it in new if it.type_name == "WORLD_EVENT_STATE" and "NPC is NOT" not in it.refs
+                and "asleep" not in (it.values.get("notes") or "")}
     camps = [it for it in new if it.type_name == "FACTION_CAMPAIGN"]
     revenge = [c for c in camps if c.name.startswith("KMM revenge: ")]
     ladder = [c for c in camps if c.name.startswith("KMM revenge ladder: ")]
