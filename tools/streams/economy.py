@@ -99,7 +99,15 @@ def _items_block(ctx, s, rules):
     themes = [(t, re.compile(t["rx"], re.I)) for t in I["themes"]]
     cat_of = {"container": "containers", "map": "maps"}
     fill = collections.Counter()
+    vl_fams = collections.defaultdict(set)
     vlcache = {}
+    from dedup_canonical import split_name
+    dp = os.path.join(KMM_ROOT, "rules", "dedup_canonical.json")
+    fam_of = {}
+    if os.path.exists(dp):
+        for fam in json.load(open(dp, encoding="utf-8")).get("families", []):
+            for m in fam.get("members", []):
+                fam_of[m["sid"]] = fam["key"]
 
     def vl_by_name(n):
         if n not in vlcache:
@@ -123,11 +131,20 @@ def _items_block(ctx, s, rules):
             if r["group"] in t["groups"] and rx.search(r["text"]):
                 lists = t["lists"]
                 vl = vl_by_name(lists[sum(map(ord, r["sid"])) % len(lists)])
-                if vl is None or fill[vl.sid] >= t["cap"]:
+                fam_key = fam_of.get(r["sid"])
+                if not fam_key:
+                    base, tag = split_name(r["name"])
+                    if tag:
+                        fam_key = (r["group"], base)
+                is_extra = fam_key is not None and vl is not None and fam_key in vl_fams[vl.sid]
+                if vl is None or (fill[vl.sid] >= t["cap"] and not is_extra):
                     break
                 cat = cat_of.get(r["group"], "items")
                 s.add_refs(vl.sid, cat, [Ref(r["sid"], *dref)])
-                fill[vl.sid] += 1
+                if not is_extra:
+                    fill[vl.sid] += 1
+                    if fam_key is not None:
+                        vl_fams[vl.sid].add(fam_key)
                 s.report["intro:" + t["id"]] += 1
                 placed[r["sid"]] = vl.name
                 break

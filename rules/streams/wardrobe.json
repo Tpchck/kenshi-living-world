@@ -1180,32 +1180,32 @@
    {
     "sid": "2168-gamedata.base",
     "group": "armour:eyes",
-    "name": "Square Goggles"
+    "name": "Square Goggles (Eyes)"
    },
    {
     "sid": "55395-rebirth.mod",
     "group": "armour:eyes",
-    "name": "Ashlander Stormgoggles"
+    "name": "Ashlander Stormgoggles (Eyes)"
    },
    {
     "sid": "1535104-Hats.mod",
     "group": "armour:eyes",
-    "name": "Ashlander Stormgoggles Small"
+    "name": "Ashlander Stormgoggles Small (Eyes)"
    },
    {
     "sid": "1535105-Hats.mod",
     "group": "armour:eyes",
-    "name": "Square Goggles Small"
+    "name": "Square Goggles Small (Eyes)"
    },
    {
     "sid": "319-Expanded Vanilla Armor.mod",
     "group": "armour:eyes",
-    "name": "Drifter's Goggles"
+    "name": "Drifter's Goggles (Eyes)"
    },
    {
     "sid": "449-Expanded Vanilla Armor.mod",
     "group": "armour:eyes",
-    "name": "Tsume Goggles"
+    "name": "Tsume Goggles (Eyes)"
    },
    {
     "sid": "97859-Patchwork Armour.mod",
@@ -1215,67 +1215,67 @@
    {
     "sid": "79-Side Quest.mod",
     "group": "armour:eyes",
-    "name": "Veteran's Eyepatch (belt)"
+    "name": "Veteran's Eyepatch (Eyes)"
    },
    {
     "sid": "80-Side Quest.mod",
     "group": "armour:eyes",
-    "name": "Wanderer's Eyepatch (belt)"
+    "name": "Wanderer's Eyepatch (Eyes)"
    },
    {
     "sid": "1535102-Patchwork Armour.mod",
     "group": "armour:eyes",
-    "name": "Blindfold (belt)"
+    "name": "Blindfold (Eyes)"
    },
    {
     "sid": "1535102-Hats.mod",
     "group": "armour:neck",
-    "name": "Bandana Small"
+    "name": "Bandana Small (Neck)"
    },
    {
     "sid": "5007298-Hats.mod",
     "group": "armour:neck",
-    "name": "Black Bandana Small"
+    "name": "Black Bandana Small (Neck)"
    },
    {
     "sid": "5007307-Hats.mod",
     "group": "armour:neck",
-    "name": "Red Bandana Small"
+    "name": "Red Bandana Small (Neck)"
    },
    {
     "sid": "23-Custom Personal Armour Pack.mod",
     "group": "armour:neck",
-    "name": "Neck Rag"
+    "name": "Neck Rag (Neck)"
    },
    {
     "sid": "37-Custom Personal Armour Pack.mod",
     "group": "armour:neck",
-    "name": "Neck Scarf"
+    "name": "Neck Scarf (Neck)"
    },
    {
     "sid": "38-Custom Personal Armour Pack.mod",
     "group": "armour:neck",
-    "name": "Neck Scarf [dyed]"
+    "name": "Neck Scarf [dyed] (Neck)"
    },
    {
     "sid": "11750571-mybuilding+item.mod",
     "group": "armour:neck",
-    "name": "Rag Scarf"
+    "name": "Rag Scarf (Neck)"
    },
    {
     "sid": "7660246-mybuilding+item.mod",
     "group": "armour:neck",
-    "name": "Rag Scarf (colored)"
+    "name": "Rag Scarf (colored) (Neck)"
    },
    {
     "sid": "97860-Patchwork Armour.mod",
     "group": "armour:neck",
-    "name": "Drifter Goggles (neck)"
+    "name": "Drifter Goggles (Neck)"
    },
    {
     "sid": "25-MotokoTheHuntress.mod",
     "group": "armour:neck",
-    "name": "Square Goggles - Neck (Belt)"
+    "name": "Square Goggles (Neck)"
    },
    {
     "sid": "23-cat's swamp armor redux.mod",

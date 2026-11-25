@@ -62,6 +62,10 @@ def _swap(ctx, s, sid, cat, hit, remap, rep):
             add.append(Ref(t, x.v0, x.v1, x.v2))
             seen.add(t)
     s.change(sid, del_refs={cat: [x.target for x in hit]}, set_refs={cat: add} if add else None)
+    for x in hit:
+        s.overrides.add((sid, f"r:{cat}>{x.target}"))
+    for r in add:
+        s.overrides.add((sid, f"r:{cat}>{r.target}"))
     rep[sid] = rep.get(sid, 0) + len(hit)
     return len(hit)
 
@@ -261,6 +265,9 @@ def build(ctx, s, fix_rules=None):
     RC = R.get("retarget_characters", {})
     if RC.get("items"):
         retarget(ctx, s, RC["items"], "characters")
+    RI = R.get("retarget_items", {})
+    if RI.get("items"):
+        retarget(ctx, s, RI["items"], "items")
     for x in R.get("unlink", {}).get("items", []):
         _unlink(ctx, s, x["parent"], x["cat"], x["target"])
     for x in R.get("unlink_town_squads", {}).get("items", []):

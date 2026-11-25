@@ -103,13 +103,14 @@ def build(ctx, s, rules):
         else:       # данных нет, мэш человеческий — только расы с человеческим телом
             races_ref = [Ref(t_, 0, 0, 0) for t_ in HUMAN_RACES]
             rkind = "human"
-        it = s.new("ARMOUR", src.name, template=src.sid, values={"slot": SX["enum"][spec["group"]]})
+        clone_name = spec.get("name") or src.name
+        it = s.new("ARMOUR", clone_name, template=src.sid, values={"slot": SX["enum"][spec["group"]]})
         if races_ref:
             it.refs["races"] = races_ref
         so = src_cat[spec["sid"]]
         tier = so["tier"] if TIERS.index(so["tier"]) <= TIERS.index(SX["tier_max"]) else SX["tier_max"]
         ent = {**{k: v for k, v in so.items() if k not in ("sid", "group", "tier")}, "sid": it.sid, "group": spec["group"], "tier": tier,
-               "slotx": True, "src": spec["sid"], "rkind": rkind}
+               "name": it.name, "slotx": True, "src": spec["sid"], "rkind": rkind}
         CLONES.append(ent)
         clone_of[it.sid] = spec["sid"]
         s.report[f"slotx_clone:{spec['group']}"] += 1
