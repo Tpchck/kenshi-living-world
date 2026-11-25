@@ -25,6 +25,7 @@ build/**/*.pdb
 build/KMM_Conductor/conductor.json
 build/KMM_Conductor/campaigns.json
 build/KMM_Conductor/flee.json
+build/KMM_Conductor/revenge.json
 build/KMM_Conductor/herds.json
 build/KMM_Conductor/outlaws.json
 build/KMM_Conductor/relicrace.json
