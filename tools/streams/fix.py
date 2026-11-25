@@ -20,6 +20,7 @@ def build(ctx, s, rules):
     xp_curve(ctx, s, rules)
     rivals(ctx, s, rules)
     text_en(ctx, s, rules)
+    bounty_one_source(ctx, s, rules)
     vendor_cash_cap(ctx, s, rules)
     production_cap(ctx, s, rules)
     owner_restore(ctx, s, rules)
@@ -1067,6 +1068,46 @@ def owner_restore(ctx, s, rules):
         s.report[f"owner_restore:{x['owner']} {sid} {field}"] = 1
     if errors:
         raise RuntimeError("owner_restore: %d stale rules: %s" % (len(errors), "; ".join(errors[:6])))
+
+
+def bounty_one_source(ctx, s, rules):
+    """T-010 (12): two mods ("More Bountys", "Bounties") set the same bounty fields of the same characters and the load order mixes them
+    (one takes amount, the other chance). The winner mod is the one source: where it sets a field its value stays, where only the loser
+    sets it the value goes back to what the layers before the loser said. A value another mod changed later is not touched."""
+    BS = rules.get("bounty_one_source") or {}
+    if not BS.get("enabled"):
+        return
+    keys = tuple(BS["keys"])
+    names = [n for n, _, _ in ctx.layers]
+    if BS["winner"] not in names or BS["loser"] not in names:
+        s.report["bounty_src_missing"] += 1
+        return
+    idx = {n: {it.sid: it for it in m.items} for n, m, _ in ctx.layers if n in (BS["winner"], BS["loser"])}
+    win, lose = idx[BS["winner"]], idx[BS["loser"]]
+    li = names.index(BS["loser"])
+    for sid in sorted(set(win) & set(lose)):
+        w, lo = win[sid].values, lose[sid].values
+        if not (any(k in w for k in keys) and any(k in lo for k in keys)) or sid not in ctx.M:
+            continue
+        cur = ctx.M[sid].values
+        out = {}
+        for k in keys:
+            if k in w:
+                want = w[k]
+            elif k in lo:
+                want = None
+                for _, m, _ in ctx.layers[:li]:
+                    for it in m.items:
+                        if it.sid == sid and k in it.values:
+                            want = it.values[k]
+                if want is None:
+                    want = 0
+            else:
+                continue
+            if cur.get(k) in (w.get(k), lo.get(k)) and cur.get(k) != want:
+                out[k] = want
+        if out and s.change(sid, values=out) is not None:
+            s.report["bounty_one_source"] += 1
 
 
 def vendor_cash_cap(ctx, s, rules):
