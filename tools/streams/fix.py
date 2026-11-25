@@ -354,6 +354,8 @@ def build(ctx, s, rules):
         races.report(ctx, s, race_state, mon_rep)   # per-race slot report data/race_slots.json; fails when a mod race lacks an item of its base
     living.guard_bars(ctx, s)   # bar and Drifters squads of KMM: no RELIC, no power armour, no forbidden race
     pa_zone.guard(ctx, s, rules.get("pa_zone") or {})   # no power-armour squad in civilized towns and biomes
+    import visitor_strength
+    visitor_strength.apply(ctx, s)   # T-007 step 4: foreign visitors of civilized towns not stronger than the guards (cull, then fail on the rest)
     asset_fix(ctx, s, rules)   # values only (no new records)
     import ck_off
     ck_off.apply(ctx, s, rules.get("ck_off") or {})   # Children of Kenshi out of the game: stubs with sids of the save (no sequential sids)
@@ -1217,7 +1219,9 @@ def rivals(ctx, s, rules):
         for r in bg.refs.get("homeless spawns", []):
             if 0 < r.v0 < 2147483647:
                 users[r.target] += r.v0
-    for sid in list(RV["prospectors"]) + list(RV["wanderers"]):
+    import re
+    no_bar_rx = re.compile(RV["no_bar"]["name_rx"], re.I) if RV.get("no_bar") else None
+    for sid in list(RV["prospectors"]) + list(RV["wanderers"]) + list((RV.get("no_bar") or {}).get("squads", {})):
         sq = M.get(sid)
         if sq is None or sq.type_name != "SQUAD_TEMPLATE" or not ctx.in_game(sid):
             raise KeyError(f"rivals: SQUAD_TEMPLATE {sid} не найден")
@@ -1233,9 +1237,14 @@ def rivals(ctx, s, rules):
                     rm.append(r.target)
             if not rm:
                 raise RuntimeError(f"rivals: у {sq.name} нет пакета из long_range_clones")
-        if not any(r.target == bar for r in pk):
+        if RV.get("no_bar") and (sid in RV["no_bar"]["squads"] or no_bar_rx.search(sq.name or "")):
+            # T-007 step 4: a strong solo or an aggressive template does not hang out in bars; it keeps its wandering packages
+            if any(r.target == bar for r in pk) and bar not in rm:
+                rm.append(bar)
+                s.report["rivals_no_bar_removed"] += 1
+        elif not any(r.target == bar for r in pk):
             add.append(Ref(bar, 0, 0, 0))
-        if add:
+        if add or rm:
             s.change(sid, set_refs={"AI packages": add}, del_refs={"AI packages": rm} if rm else None)
         tier, pw = rival_tier(M, sq, RV["tiers"])
         s.report["rivals_tier_" + tier] += 1

@@ -15,6 +15,7 @@ import zlib
 
 from kmod import F32, Ref
 from _shared import money_norm, role_of, GunGeo
+import _shared
 import _items
 
 f32 = lambda v: struct.unpack("<f", struct.pack("<f", v))[0]  # noqa: E731
@@ -260,6 +261,9 @@ def seed_towns(ctx, s):
         for r in t.refs["residents"]:
             if isinstance(r.v0, int) and r.v0 >= ws["min_residents"] and r.target in ctx.M and rng.random() < ws["share"]:
                 nv = max(1, r.v0 + rng.randint(-ws["residents_jitter"], ws["residents_jitter"]))
+                if nv < r.v0 and _shared.is_guard(ctx, ctx.M[r.target]):   # T-007 step 6: a guard entry is not lowered (after both draws: the sequence stays)
+                    s.report["seed_guard_kept"] += 1
+                    continue
                 if nv != r.v0:
                     new.append(Ref(r.target, nv, r.v1, r.v2))
         if new:
