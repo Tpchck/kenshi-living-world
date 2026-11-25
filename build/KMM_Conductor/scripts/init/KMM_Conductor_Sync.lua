@@ -935,8 +935,24 @@ function KC.GL.y2_mark()
   end)
   return ok and s or ""
 end
+-- T-007 step 5: соседей по городу (KC.CFG.cohab) раз в игровой день снова прижимаем к 0: ванильный дрейф (дела, кражи) уводит их ниже 0
+-- между записями пары, а запись идёт только по dirty_rel. Пара с ядром < 0 в любую сторону ставится в очередь - rs_write сливает дрейф
+-- в модель и пишет пол через rs_target. Одна строка в день: «cohab floor N pairs».
+function KC.GL.cohab_refloor()
+  local day = math.floor(KC.game_day() or KC.DAY or 0)
+  if KC.GL.cohab_day == day then return end
+  KC.GL.cohab_day = day
+  local n = 0
+  for _, pr in ipairs(KC.CFG.cohab or {}) do
+    local fa, fb = KC.faction_obj(pr[1]), KC.faction_obj(pr[2])
+    local ra, rb = fa and fb and KC.GL.rs_get(fa, fb), fa and fb and KC.GL.rs_get(fb, fa)
+    if (ra and ra < 0) or (rb and rb < 0) then KC.S.dirty_rel[pr[1] .. "|" .. pr[2]] = true; n = n + 1 end
+  end
+  KC.GL.rs_log(string.format("cohab floor %d pairs", n))
+end
 function KC.write_relations()
   if not KC.P.materialize.relations_enabled then KC.S.dirty_rel = {}; return end
+  pcall(KC.GL.cohab_refloor)
   if not KC.GL.h_live(KC.GL.rs, "off") then local ok, err = pcall(KC.GL.rs_step); if not ok then KC.GL.rs_fail(err) else KC.GL.h_ok("KMM_Conductor.relsync") end end
   if next(KC.S.dirty_rel) == nil then return end   -- PERF2: очередь пуста (почти всегда) - ни подсчёта, ни обхода
   local nd = 0; for _ in pairs(KC.S.dirty_rel) do nd = nd + 1; if nd > 2000 then KC.S.dirty_rel = {}; break end end   -- AUDIT-B: потолок очереди

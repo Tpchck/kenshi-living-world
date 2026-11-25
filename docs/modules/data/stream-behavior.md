@@ -57,3 +57,10 @@ last_verified: 2026-11-23
 ## Duplicates
 - Runtime Self executes the data threshold; the Lua value is only a fallback. Vanilla retreat packages (`Normal Raid Retreat`, `Leader flees while guards
   fight`) are untouched.
+
+## Town neighbours (T-007 step 5)
+- `town_neighbours(M, town, wide)`: owner, traders (residents / default resident with `is trader`); wide also bar squads and roaming squads without the trader filter.
+  The relation matrix uses the narrow rule (a wide one would stop roaming raiders from being enemies: the KMM_Fix "X is weak" bridges vanish).
+  The wide rule feeds `tools/conductor/gen_conductor.py` (`cohab` list, only pairs with relation >= 0 both ways; `--cohab-only` refreshes just that list in
+  rules/conductor_world.json) and the seed jitter: a cohab pair at 0 stays 0, a positive one stays >= 0 (`cohab_keep`; rng draw order unchanged).
+- Runtime: KMM_Conductor re-floors cohab pairs once per game day (`cohab floor N pairs` in debug.log; pairs whose engine value is below 0 go back through rs_write).

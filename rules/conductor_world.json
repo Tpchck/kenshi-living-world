@@ -25582,16 +25582,96 @@
  },
  "cohab": [
   [
+   "1034-TEXT TEXTURE.mod",
+   "5004537-Bandit Variety.mod"
+  ],
+  [
+   "1083-gamedata.base",
+   "1088-gamedata.base"
+  ],
+  [
+   "1083-gamedata.base",
+   "1214-gamedata.base"
+  ],
+  [
+   "1083-gamedata.base",
+   "1229-gamedata.base"
+  ],
+  [
+   "1083-gamedata.base",
+   "1233-gamedata.base"
+  ],
+  [
    "1083-gamedata.base",
    "14491-rebirth.mod"
+  ],
+  [
+   "1083-gamedata.base",
+   "14508-gamedata.base"
+  ],
+  [
+   "1083-gamedata.base",
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod"
+  ],
+  [
+   "1083-gamedata.base",
+   "1532900-__world reactions NE.mod"
+  ],
+  [
+   "1083-gamedata.base",
+   "1535099-Desert divers.mod"
+  ],
+  [
+   "1083-gamedata.base",
+   "1536625-Bounties Galore.mod"
+  ],
+  [
+   "1083-gamedata.base",
+   "40551-rebirth.mod"
+  ],
+  [
+   "1083-gamedata.base",
+   "41162-Dialogue.mod"
+  ],
+  [
+   "1083-gamedata.base",
+   "48743-Dialogue.mod"
+  ],
+  [
+   "1083-gamedata.base",
+   "48753-Dialogue.mod"
+  ],
+  [
+   "1083-gamedata.base",
+   "48791-Dialogue.mod"
+  ],
+  [
+   "1083-gamedata.base",
+   "48814-Dialogue.mod"
+  ],
+  [
+   "1083-gamedata.base",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "1083-gamedata.base",
+   "5008121-Soulbody.mod"
   ],
   [
    "1083-gamedata.base",
    "51707-rebirth.mod"
   ],
   [
+   "1083-gamedata.base",
+   "96156-rebirth.mod"
+  ],
+  [
    "1084-gamedata.base",
    "1088-gamedata.base"
+  ],
+  [
+   "1084-gamedata.base",
+   "1214-gamedata.base"
   ],
   [
    "1084-gamedata.base",
@@ -25611,6 +25691,14 @@
   ],
   [
    "1084-gamedata.base",
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod"
+  ],
+  [
+   "1084-gamedata.base",
+   "1534558-rebirth.mod"
+  ],
+  [
+   "1084-gamedata.base",
    "18000-gamedata.base"
   ],
   [
@@ -25627,7 +25715,15 @@
   ],
   [
    "1084-gamedata.base",
+   "42264-gamedata.base"
+  ],
+  [
+   "1084-gamedata.base",
    "48791-Dialogue.mod"
+  ],
+  [
+   "1084-gamedata.base",
+   "5004537-Bandit Variety.mod"
   ],
   [
    "1084-gamedata.base",
@@ -25640,6 +25736,10 @@
   [
    "1084-gamedata.base",
    "51707-rebirth.mod"
+  ],
+  [
+   "1084-gamedata.base",
+   "96156-rebirth.mod"
   ],
   [
    "1084-gamedata.base",
@@ -25651,6 +25751,10 @@
   ],
   [
    "1088-gamedata.base",
+   "1214-gamedata.base"
+  ],
+  [
+   "1088-gamedata.base",
    "1229-gamedata.base"
   ],
   [
@@ -25667,6 +25771,22 @@
   ],
   [
    "1088-gamedata.base",
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod"
+  ],
+  [
+   "1088-gamedata.base",
+   "1532900-__world reactions NE.mod"
+  ],
+  [
+   "1088-gamedata.base",
+   "1534558-rebirth.mod"
+  ],
+  [
+   "1088-gamedata.base",
+   "1535099-Desert divers.mod"
+  ],
+  [
+   "1088-gamedata.base",
    "18000-gamedata.base"
   ],
   [
@@ -25679,11 +25799,35 @@
   ],
   [
    "1088-gamedata.base",
+   "42022-rebirth.mod"
+  ],
+  [
+   "1088-gamedata.base",
    "42088-rebirth.mod"
   ],
   [
    "1088-gamedata.base",
+   "42264-gamedata.base"
+  ],
+  [
+   "1088-gamedata.base",
    "48791-Dialogue.mod"
+  ],
+  [
+   "1088-gamedata.base",
+   "49377-rebirth.mod"
+  ],
+  [
+   "1088-gamedata.base",
+   "5004537-Bandit Variety.mod"
+  ],
+  [
+   "1088-gamedata.base",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "1088-gamedata.base",
+   "5008121-Soulbody.mod"
   ],
   [
    "1088-gamedata.base",
@@ -25699,7 +25843,23 @@
   ],
   [
    "1088-gamedata.base",
+   "96156-rebirth.mod"
+  ],
+  [
+   "1088-gamedata.base",
    "defaultEmpireFactionSID"
+  ],
+  [
+   "11-The Leviathan Ronin.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "1214-gamedata.base"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "1229-gamedata.base"
   ],
   [
    "11624-Dialogue (10).mod",
@@ -25711,11 +25871,231 @@
   ],
   [
    "11624-Dialogue (10).mod",
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "1532969-Guild of Surgeons.mod"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "1534558-rebirth.mod"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "1535099-Desert divers.mod"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "16855-gamedata.base"
+  ],
+  [
+   "11624-Dialogue (10).mod",
    "18000-gamedata.base"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "40551-rebirth.mod"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "42088-rebirth.mod"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "48814-Dialogue.mod"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "49377-rebirth.mod"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "5007286-Dark Hive.mod"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "5008121-Soulbody.mod"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "513-gamedata.base"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "96156-rebirth.mod"
+  ],
+  [
+   "11624-Dialogue (10).mod",
+   "defaultEmpireFactionSID"
+  ],
+  [
+   "12-The Leviathan Ronin.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "1229-gamedata.base"
   ],
   [
    "1214-gamedata.base",
    "1233-gamedata.base"
+  ],
+  [
+   "1214-gamedata.base",
+   "14491-rebirth.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "14508-gamedata.base"
+  ],
+  [
+   "1214-gamedata.base",
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "1532900-__world reactions NE.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "1532969-Guild of Surgeons.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "1534558-rebirth.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "1535099-Desert divers.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "1536625-Bounties Galore.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "16855-gamedata.base"
+  ],
+  [
+   "1214-gamedata.base",
+   "18000-gamedata.base"
+  ],
+  [
+   "1214-gamedata.base",
+   "18891-rebirth.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "315-social lives (UC).mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "40551-rebirth.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "41162-Dialogue.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "42022-rebirth.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "42088-rebirth.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "42264-gamedata.base"
+  ],
+  [
+   "1214-gamedata.base",
+   "48743-Dialogue.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "48753-Dialogue.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "48760-Dialogue.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "48791-Dialogue.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "48814-Dialogue.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "49377-rebirth.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "5003905-Bandit Variety.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "5004537-Bandit Variety.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "5007286-Dark Hive.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "5008121-Soulbody.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "5008123-Kaizo.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "50358-rebirth.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "513-gamedata.base"
+  ],
+  [
+   "1214-gamedata.base",
+   "51646-Dialogue.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "51707-rebirth.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "54297-rebirth.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "58229-Dialogue.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "96156-rebirth.mod"
+  ],
+  [
+   "1214-gamedata.base",
+   "defaultEmpireFactionSID"
   ],
   [
    "1229-gamedata.base",
@@ -25731,11 +26111,27 @@
   ],
   [
    "1229-gamedata.base",
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod"
+  ],
+  [
+   "1229-gamedata.base",
+   "1532900-__world reactions NE.mod"
+  ],
+  [
+   "1229-gamedata.base",
    "1532969-Guild of Surgeons.mod"
   ],
   [
    "1229-gamedata.base",
+   "1534558-rebirth.mod"
+  ],
+  [
+   "1229-gamedata.base",
    "1535099-Desert divers.mod"
+  ],
+  [
+   "1229-gamedata.base",
+   "16855-gamedata.base"
   ],
   [
    "1229-gamedata.base",
@@ -25755,7 +26151,35 @@
   ],
   [
    "1229-gamedata.base",
+   "41162-Dialogue.mod"
+  ],
+  [
+   "1229-gamedata.base",
+   "42022-rebirth.mod"
+  ],
+  [
+   "1229-gamedata.base",
    "42088-rebirth.mod"
+  ],
+  [
+   "1229-gamedata.base",
+   "42097-rebirth.mod"
+  ],
+  [
+   "1229-gamedata.base",
+   "42264-gamedata.base"
+  ],
+  [
+   "1229-gamedata.base",
+   "48743-Dialogue.mod"
+  ],
+  [
+   "1229-gamedata.base",
+   "48753-Dialogue.mod"
+  ],
+  [
+   "1229-gamedata.base",
+   "48760-Dialogue.mod"
   ],
   [
    "1229-gamedata.base",
@@ -25764,6 +26188,22 @@
   [
    "1229-gamedata.base",
    "49377-rebirth.mod"
+  ],
+  [
+   "1229-gamedata.base",
+   "5004537-Bandit Variety.mod"
+  ],
+  [
+   "1229-gamedata.base",
+   "5007286-Dark Hive.mod"
+  ],
+  [
+   "1229-gamedata.base",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "1229-gamedata.base",
+   "5008121-Soulbody.mod"
   ],
   [
    "1229-gamedata.base",
@@ -25783,7 +26223,15 @@
   ],
   [
    "1229-gamedata.base",
+   "54297-rebirth.mod"
+  ],
+  [
+   "1229-gamedata.base",
    "5442-gamedata.base"
+  ],
+  [
+   "1229-gamedata.base",
+   "54587-rebirth.mod"
   ],
   [
    "1229-gamedata.base",
@@ -25796,6 +26244,10 @@
   [
    "1229-gamedata.base",
    "62806-rebirth.mod"
+  ],
+  [
+   "1229-gamedata.base",
+   "96156-rebirth.mod"
   ],
   [
    "1229-gamedata.base",
@@ -25811,7 +26263,19 @@
   ],
   [
    "1233-gamedata.base",
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod"
+  ],
+  [
+   "1233-gamedata.base",
+   "1532900-__world reactions NE.mod"
+  ],
+  [
+   "1233-gamedata.base",
    "1532969-Guild of Surgeons.mod"
+  ],
+  [
+   "1233-gamedata.base",
+   "1534558-rebirth.mod"
   ],
   [
    "1233-gamedata.base",
@@ -25819,11 +26283,31 @@
   ],
   [
    "1233-gamedata.base",
+   "1536625-Bounties Galore.mod"
+  ],
+  [
+   "1233-gamedata.base",
+   "16855-gamedata.base"
+  ],
+  [
+   "1233-gamedata.base",
    "18000-gamedata.base"
   ],
   [
    "1233-gamedata.base",
+   "18891-rebirth.mod"
+  ],
+  [
+   "1233-gamedata.base",
+   "315-social lives (UC).mod"
+  ],
+  [
+   "1233-gamedata.base",
    "40551-rebirth.mod"
+  ],
+  [
+   "1233-gamedata.base",
+   "41162-Dialogue.mod"
   ],
   [
    "1233-gamedata.base",
@@ -25835,7 +26319,31 @@
   ],
   [
    "1233-gamedata.base",
+   "42097-rebirth.mod"
+  ],
+  [
+   "1233-gamedata.base",
+   "42264-gamedata.base"
+  ],
+  [
+   "1233-gamedata.base",
+   "48743-Dialogue.mod"
+  ],
+  [
+   "1233-gamedata.base",
+   "48753-Dialogue.mod"
+  ],
+  [
+   "1233-gamedata.base",
+   "48760-Dialogue.mod"
+  ],
+  [
+   "1233-gamedata.base",
    "48791-Dialogue.mod"
+  ],
+  [
+   "1233-gamedata.base",
+   "48814-Dialogue.mod"
   ],
   [
    "1233-gamedata.base",
@@ -25843,11 +26351,27 @@
   ],
   [
    "1233-gamedata.base",
+   "5003905-Bandit Variety.mod"
+  ],
+  [
+   "1233-gamedata.base",
+   "5004537-Bandit Variety.mod"
+  ],
+  [
+   "1233-gamedata.base",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "1233-gamedata.base",
+   "5008121-Soulbody.mod"
+  ],
+  [
+   "1233-gamedata.base",
    "50358-rebirth.mod"
   ],
   [
    "1233-gamedata.base",
-   "51357-rebirth.mod"
+   "513-gamedata.base"
   ],
   [
    "1233-gamedata.base",
@@ -25859,7 +26383,15 @@
   ],
   [
    "1233-gamedata.base",
+   "54297-rebirth.mod"
+  ],
+  [
+   "1233-gamedata.base",
    "5442-gamedata.base"
+  ],
+  [
+   "1233-gamedata.base",
+   "54587-rebirth.mod"
   ],
   [
    "1233-gamedata.base",
@@ -25871,6 +26403,10 @@
   ],
   [
    "1233-gamedata.base",
+   "96156-rebirth.mod"
+  ],
+  [
+   "1233-gamedata.base",
    "defaultEmpireFactionSID"
   ],
   [
@@ -25879,11 +26415,27 @@
   ],
   [
    "14491-rebirth.mod",
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod"
+  ],
+  [
+   "14491-rebirth.mod",
+   "1532900-__world reactions NE.mod"
+  ],
+  [
+   "14491-rebirth.mod",
+   "1534558-rebirth.mod"
+  ],
+  [
+   "14491-rebirth.mod",
    "1535099-Desert divers.mod"
   ],
   [
    "14491-rebirth.mod",
    "18000-gamedata.base"
+  ],
+  [
+   "14491-rebirth.mod",
+   "18011-rebirth.mod"
   ],
   [
    "14491-rebirth.mod",
@@ -25899,6 +26451,10 @@
   ],
   [
    "14491-rebirth.mod",
+   "41162-Dialogue.mod"
+  ],
+  [
+   "14491-rebirth.mod",
    "42022-rebirth.mod"
   ],
   [
@@ -25907,11 +26463,47 @@
   ],
   [
    "14491-rebirth.mod",
+   "42264-gamedata.base"
+  ],
+  [
+   "14491-rebirth.mod",
+   "48743-Dialogue.mod"
+  ],
+  [
+   "14491-rebirth.mod",
+   "48753-Dialogue.mod"
+  ],
+  [
+   "14491-rebirth.mod",
+   "48760-Dialogue.mod"
+  ],
+  [
+   "14491-rebirth.mod",
    "48791-Dialogue.mod"
   ],
   [
    "14491-rebirth.mod",
+   "48814-Dialogue.mod"
+  ],
+  [
+   "14491-rebirth.mod",
    "49377-rebirth.mod"
+  ],
+  [
+   "14491-rebirth.mod",
+   "5003905-Bandit Variety.mod"
+  ],
+  [
+   "14491-rebirth.mod",
+   "5004537-Bandit Variety.mod"
+  ],
+  [
+   "14491-rebirth.mod",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "14491-rebirth.mod",
+   "5008121-Soulbody.mod"
   ],
   [
    "14491-rebirth.mod",
@@ -25931,6 +26523,10 @@
   ],
   [
    "14491-rebirth.mod",
+   "54297-rebirth.mod"
+  ],
+  [
+   "14491-rebirth.mod",
    "5442-gamedata.base"
   ],
   [
@@ -25943,7 +26539,27 @@
   ],
   [
    "14491-rebirth.mod",
+   "96156-rebirth.mod"
+  ],
+  [
+   "14491-rebirth.mod",
    "defaultEmpireFactionSID"
+  ],
+  [
+   "14508-gamedata.base",
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod"
+  ],
+  [
+   "14508-gamedata.base",
+   "1532900-__world reactions NE.mod"
+  ],
+  [
+   "14508-gamedata.base",
+   "1534558-rebirth.mod"
+  ],
+  [
+   "14508-gamedata.base",
+   "1535099-Desert divers.mod"
   ],
   [
    "14508-gamedata.base",
@@ -25951,7 +26567,15 @@
   ],
   [
    "14508-gamedata.base",
+   "315-social lives (UC).mod"
+  ],
+  [
+   "14508-gamedata.base",
    "40551-rebirth.mod"
+  ],
+  [
+   "14508-gamedata.base",
+   "41162-Dialogue.mod"
   ],
   [
    "14508-gamedata.base",
@@ -25959,7 +26583,27 @@
   ],
   [
    "14508-gamedata.base",
+   "42264-gamedata.base"
+  ],
+  [
+   "14508-gamedata.base",
+   "48743-Dialogue.mod"
+  ],
+  [
+   "14508-gamedata.base",
+   "48753-Dialogue.mod"
+  ],
+  [
+   "14508-gamedata.base",
    "48791-Dialogue.mod"
+  ],
+  [
+   "14508-gamedata.base",
+   "5004537-Bandit Variety.mod"
+  ],
+  [
+   "14508-gamedata.base",
+   "5007298-Town of Shem.mod"
   ],
   [
    "14508-gamedata.base",
@@ -25971,6 +26615,18 @@
   ],
   [
    "14508-gamedata.base",
+   "51707-rebirth.mod"
+  ],
+  [
+   "14508-gamedata.base",
+   "54297-rebirth.mod"
+  ],
+  [
+   "14508-gamedata.base",
+   "58229-Dialogue.mod"
+  ],
+  [
+   "14508-gamedata.base",
    "62805-rebirth.mod"
   ],
   [
@@ -25979,7 +26635,159 @@
   ],
   [
    "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "1532969-Guild of Surgeons.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "1534558-rebirth.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "1535099-Desert divers.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "1536625-Bounties Galore.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "16855-gamedata.base"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "18000-gamedata.base"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "315-social lives (UC).mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "40551-rebirth.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "41162-Dialogue.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "42022-rebirth.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
    "42088-rebirth.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "42264-gamedata.base"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "48743-Dialogue.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "48753-Dialogue.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "48760-Dialogue.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "48791-Dialogue.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "48814-Dialogue.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "49377-rebirth.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "5003905-Bandit Variety.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "5004537-Bandit Variety.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "5007286-Dark Hive.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "5008121-Soulbody.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "50358-rebirth.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "513-gamedata.base"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "51646-Dialogue.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "defaultEmpireFactionSID"
+  ],
+  [
+   "1532900-__world reactions NE.mod",
+   "1534558-rebirth.mod"
+  ],
+  [
+   "1532900-__world reactions NE.mod",
+   "18000-gamedata.base"
+  ],
+  [
+   "1532900-__world reactions NE.mod",
+   "40551-rebirth.mod"
+  ],
+  [
+   "1532900-__world reactions NE.mod",
+   "42088-rebirth.mod"
+  ],
+  [
+   "1532900-__world reactions NE.mod",
+   "42264-gamedata.base"
+  ],
+  [
+   "1532900-__world reactions NE.mod",
+   "48791-Dialogue.mod"
+  ],
+  [
+   "1532900-__world reactions NE.mod",
+   "5004537-Bandit Variety.mod"
+  ],
+  [
+   "1532900-__world reactions NE.mod",
+   "50358-rebirth.mod"
+  ],
+  [
+   "1532900-__world reactions NE.mod",
+   "51646-Dialogue.mod"
+  ],
+  [
+   "1532900-__world reactions NE.mod",
+   "58229-Dialogue.mod"
+  ],
+  [
+   "1532969-Guild of Surgeons.mod",
+   "1534558-rebirth.mod"
   ],
   [
    "1532969-Guild of Surgeons.mod",
@@ -25990,8 +26798,180 @@
    "1535289-Guild of Surgeons.mod"
   ],
   [
+   "1532969-Guild of Surgeons.mod",
+   "16855-gamedata.base"
+  ],
+  [
+   "1532969-Guild of Surgeons.mod",
+   "42088-rebirth.mod"
+  ],
+  [
+   "1532969-Guild of Surgeons.mod",
+   "5007286-Dark Hive.mod"
+  ],
+  [
+   "1532969-Guild of Surgeons.mod",
+   "5008121-Soulbody.mod"
+  ],
+  [
+   "1532969-Guild of Surgeons.mod",
+   "513-gamedata.base"
+  ],
+  [
+   "1532969-Guild of Surgeons.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "1535099-Desert divers.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "1536625-Bounties Galore.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "16855-gamedata.base"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "18000-gamedata.base"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "18011-rebirth.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "200-gamedata.base"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "315-social lives (UC).mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "40551-rebirth.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "41162-Dialogue.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "42022-rebirth.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "42088-rebirth.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "42097-rebirth.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "42264-gamedata.base"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "48743-Dialogue.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "48753-Dialogue.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "48760-Dialogue.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "48791-Dialogue.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "48814-Dialogue.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "49377-rebirth.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "5003905-Bandit Variety.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "5004537-Bandit Variety.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "5007286-Dark Hive.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "5008121-Soulbody.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "5008123-Kaizo.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "5008721-Kaizo.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "50358-rebirth.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "513-gamedata.base"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "51646-Dialogue.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "5442-gamedata.base"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "54587-rebirth.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "58229-Dialogue.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "96156-rebirth.mod"
+  ],
+  [
+   "1534558-rebirth.mod",
+   "defaultEmpireFactionSID"
+  ],
+  [
+   "1535099-Desert divers.mod",
+   "16855-gamedata.base"
+  ],
+  [
    "1535099-Desert divers.mod",
    "40551-rebirth.mod"
+  ],
+  [
+   "1535099-Desert divers.mod",
+   "41162-Dialogue.mod"
   ],
   [
    "1535099-Desert divers.mod",
@@ -25999,7 +26979,35 @@
   ],
   [
    "1535099-Desert divers.mod",
+   "42097-rebirth.mod"
+  ],
+  [
+   "1535099-Desert divers.mod",
+   "48743-Dialogue.mod"
+  ],
+  [
+   "1535099-Desert divers.mod",
+   "48753-Dialogue.mod"
+  ],
+  [
+   "1535099-Desert divers.mod",
+   "48760-Dialogue.mod"
+  ],
+  [
+   "1535099-Desert divers.mod",
    "48791-Dialogue.mod"
+  ],
+  [
+   "1535099-Desert divers.mod",
+   "5007286-Dark Hive.mod"
+  ],
+  [
+   "1535099-Desert divers.mod",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "1535099-Desert divers.mod",
+   "5008121-Soulbody.mod"
   ],
   [
    "1535099-Desert divers.mod",
@@ -26007,11 +27015,95 @@
   ],
   [
    "1535099-Desert divers.mod",
+   "513-gamedata.base"
+  ],
+  [
+   "1535099-Desert divers.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "1535099-Desert divers.mod",
    "5442-gamedata.base"
   ],
   [
    "1535099-Desert divers.mod",
+   "54587-rebirth.mod"
+  ],
+  [
+   "1535099-Desert divers.mod",
    "62806-rebirth.mod"
+  ],
+  [
+   "1535099-Desert divers.mod",
+   "96156-rebirth.mod"
+  ],
+  [
+   "1535099-Desert divers.mod",
+   "defaultEmpireFactionSID"
+  ],
+  [
+   "1536625-Bounties Galore.mod",
+   "41162-Dialogue.mod"
+  ],
+  [
+   "1536625-Bounties Galore.mod",
+   "48743-Dialogue.mod"
+  ],
+  [
+   "1536625-Bounties Galore.mod",
+   "48753-Dialogue.mod"
+  ],
+  [
+   "1536625-Bounties Galore.mod",
+   "48814-Dialogue.mod"
+  ],
+  [
+   "1536625-Bounties Galore.mod",
+   "5007286-Dark Hive.mod"
+  ],
+  [
+   "1536625-Bounties Galore.mod",
+   "50358-rebirth.mod"
+  ],
+  [
+   "1536625-Bounties Galore.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "16855-gamedata.base",
+   "18000-gamedata.base"
+  ],
+  [
+   "16855-gamedata.base",
+   "40551-rebirth.mod"
+  ],
+  [
+   "16855-gamedata.base",
+   "42088-rebirth.mod"
+  ],
+  [
+   "16855-gamedata.base",
+   "5004537-Bandit Variety.mod"
+  ],
+  [
+   "16855-gamedata.base",
+   "5007286-Dark Hive.mod"
+  ],
+  [
+   "16855-gamedata.base",
+   "5008121-Soulbody.mod"
+  ],
+  [
+   "16855-gamedata.base",
+   "513-gamedata.base"
+  ],
+  [
+   "16855-gamedata.base",
+   "51646-Dialogue.mod"
+  ],
+  [
+   "16855-gamedata.base",
+   "51707-rebirth.mod"
   ],
   [
    "18000-gamedata.base",
@@ -26024,6 +27116,14 @@
   [
    "18000-gamedata.base",
    "48791-Dialogue.mod"
+  ],
+  [
+   "18000-gamedata.base",
+   "49377-rebirth.mod"
+  ],
+  [
+   "18000-gamedata.base",
+   "5004537-Bandit Variety.mod"
   ],
   [
    "18000-gamedata.base",
@@ -26043,6 +27143,10 @@
   ],
   [
    "18000-gamedata.base",
+   "51707-rebirth.mod"
+  ],
+  [
+   "18000-gamedata.base",
    "62805-rebirth.mod"
   ],
   [
@@ -26050,8 +27154,20 @@
    "defaultEmpireFactionSID"
   ],
   [
+   "18891-rebirth.mod",
+   "51707-rebirth.mod"
+  ],
+  [
    "315-social lives (UC).mod",
    "48791-Dialogue.mod"
+  ],
+  [
+   "315-social lives (UC).mod",
+   "51646-Dialogue.mod"
+  ],
+  [
+   "315-social lives (UC).mod",
+   "51707-rebirth.mod"
   ],
   [
    "315-social lives (UC).mod",
@@ -26067,11 +27183,39 @@
   ],
   [
    "40551-rebirth.mod",
+   "42097-rebirth.mod"
+  ],
+  [
+   "40551-rebirth.mod",
+   "48753-Dialogue.mod"
+  ],
+  [
+   "40551-rebirth.mod",
+   "48760-Dialogue.mod"
+  ],
+  [
+   "40551-rebirth.mod",
    "48791-Dialogue.mod"
   ],
   [
    "40551-rebirth.mod",
+   "48814-Dialogue.mod"
+  ],
+  [
+   "40551-rebirth.mod",
    "49377-rebirth.mod"
+  ],
+  [
+   "40551-rebirth.mod",
+   "5003905-Bandit Variety.mod"
+  ],
+  [
+   "40551-rebirth.mod",
+   "5004537-Bandit Variety.mod"
+  ],
+  [
+   "40551-rebirth.mod",
+   "5007298-Town of Shem.mod"
   ],
   [
    "40551-rebirth.mod",
@@ -26083,6 +27227,10 @@
   ],
   [
    "40551-rebirth.mod",
+   "513-gamedata.base"
+  ],
+  [
+   "40551-rebirth.mod",
    "51646-Dialogue.mod"
   ],
   [
@@ -26091,11 +27239,23 @@
   ],
   [
    "40551-rebirth.mod",
+   "54587-rebirth.mod"
+  ],
+  [
+   "40551-rebirth.mod",
    "58229-Dialogue.mod"
   ],
   [
    "40551-rebirth.mod",
    "62805-rebirth.mod"
+  ],
+  [
+   "40551-rebirth.mod",
+   "96156-rebirth.mod"
+  ],
+  [
+   "40551-rebirth.mod",
+   "defaultEmpireFactionSID"
   ],
   [
    "41162-Dialogue.mod",
@@ -26114,16 +27274,100 @@
    "48814-Dialogue.mod"
   ],
   [
+   "41162-Dialogue.mod",
+   "5007286-Dark Hive.mod"
+  ],
+  [
+   "41162-Dialogue.mod",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "41162-Dialogue.mod",
+   "50358-rebirth.mod"
+  ],
+  [
+   "41162-Dialogue.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "41162-Dialogue.mod",
+   "58229-Dialogue.mod"
+  ],
+  [
+   "41162-Dialogue.mod",
+   "defaultEmpireFactionSID"
+  ],
+  [
+   "42022-rebirth.mod",
+   "48753-Dialogue.mod"
+  ],
+  [
+   "42022-rebirth.mod",
+   "48760-Dialogue.mod"
+  ],
+  [
    "42022-rebirth.mod",
    "48791-Dialogue.mod"
+  ],
+  [
+   "42022-rebirth.mod",
+   "48814-Dialogue.mod"
+  ],
+  [
+   "42022-rebirth.mod",
+   "5003905-Bandit Variety.mod"
+  ],
+  [
+   "42022-rebirth.mod",
+   "5007298-Town of Shem.mod"
   ],
   [
    "42022-rebirth.mod",
    "51707-rebirth.mod"
   ],
   [
+   "42022-rebirth.mod",
+   "96156-rebirth.mod"
+  ],
+  [
+   "42022-rebirth.mod",
+   "defaultEmpireFactionSID"
+  ],
+  [
+   "42085-rebirth.mod",
+   "49356-rebirth.mod"
+  ],
+  [
+   "42088-rebirth.mod",
+   "42097-rebirth.mod"
+  ],
+  [
+   "42088-rebirth.mod",
+   "42264-gamedata.base"
+  ],
+  [
+   "42088-rebirth.mod",
+   "48760-Dialogue.mod"
+  ],
+  [
    "42088-rebirth.mod",
    "48791-Dialogue.mod"
+  ],
+  [
+   "42088-rebirth.mod",
+   "5004537-Bandit Variety.mod"
+  ],
+  [
+   "42088-rebirth.mod",
+   "5007286-Dark Hive.mod"
+  ],
+  [
+   "42088-rebirth.mod",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "42088-rebirth.mod",
+   "5008121-Soulbody.mod"
   ],
   [
    "42088-rebirth.mod",
@@ -26131,7 +27375,19 @@
   ],
   [
    "42088-rebirth.mod",
+   "513-gamedata.base"
+  ],
+  [
+   "42088-rebirth.mod",
    "51646-Dialogue.mod"
+  ],
+  [
+   "42088-rebirth.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "42088-rebirth.mod",
+   "54587-rebirth.mod"
   ],
   [
    "42088-rebirth.mod",
@@ -26139,11 +27395,183 @@
   ],
   [
    "42088-rebirth.mod",
+   "96156-rebirth.mod"
+  ],
+  [
+   "42088-rebirth.mod",
+   "defaultEmpireFactionSID"
+  ],
+  [
+   "42097-rebirth.mod",
+   "48760-Dialogue.mod"
+  ],
+  [
+   "42097-rebirth.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "42097-rebirth.mod",
+   "54587-rebirth.mod"
+  ],
+  [
+   "42097-rebirth.mod",
+   "96156-rebirth.mod"
+  ],
+  [
+   "42264-gamedata.base",
+   "48791-Dialogue.mod"
+  ],
+  [
+   "42264-gamedata.base",
+   "5004537-Bandit Variety.mod"
+  ],
+  [
+   "42264-gamedata.base",
+   "50358-rebirth.mod"
+  ],
+  [
+   "42264-gamedata.base",
+   "51646-Dialogue.mod"
+  ],
+  [
+   "42264-gamedata.base",
+   "51707-rebirth.mod"
+  ],
+  [
+   "42264-gamedata.base",
+   "96156-rebirth.mod"
+  ],
+  [
+   "42264-gamedata.base",
    "defaultEmpireFactionSID"
   ],
   [
    "48743-Dialogue.mod",
+   "48753-Dialogue.mod"
+  ],
+  [
+   "48743-Dialogue.mod",
+   "48760-Dialogue.mod"
+  ],
+  [
+   "48743-Dialogue.mod",
    "48791-Dialogue.mod"
+  ],
+  [
+   "48743-Dialogue.mod",
+   "48814-Dialogue.mod"
+  ],
+  [
+   "48743-Dialogue.mod",
+   "5007286-Dark Hive.mod"
+  ],
+  [
+   "48743-Dialogue.mod",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "48743-Dialogue.mod",
+   "50358-rebirth.mod"
+  ],
+  [
+   "48743-Dialogue.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "48743-Dialogue.mod",
+   "58229-Dialogue.mod"
+  ],
+  [
+   "48743-Dialogue.mod",
+   "defaultEmpireFactionSID"
+  ],
+  [
+   "48753-Dialogue.mod",
+   "48760-Dialogue.mod"
+  ],
+  [
+   "48753-Dialogue.mod",
+   "48791-Dialogue.mod"
+  ],
+  [
+   "48753-Dialogue.mod",
+   "48814-Dialogue.mod"
+  ],
+  [
+   "48753-Dialogue.mod",
+   "5003905-Bandit Variety.mod"
+  ],
+  [
+   "48753-Dialogue.mod",
+   "5007286-Dark Hive.mod"
+  ],
+  [
+   "48753-Dialogue.mod",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "48753-Dialogue.mod",
+   "50358-rebirth.mod"
+  ],
+  [
+   "48753-Dialogue.mod",
+   "51646-Dialogue.mod"
+  ],
+  [
+   "48753-Dialogue.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "48753-Dialogue.mod",
+   "defaultEmpireFactionSID"
+  ],
+  [
+   "48760-Dialogue.mod",
+   "48791-Dialogue.mod"
+  ],
+  [
+   "48760-Dialogue.mod",
+   "48814-Dialogue.mod"
+  ],
+  [
+   "48760-Dialogue.mod",
+   "5003905-Bandit Variety.mod"
+  ],
+  [
+   "48760-Dialogue.mod",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "48760-Dialogue.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "48760-Dialogue.mod",
+   "54587-rebirth.mod"
+  ],
+  [
+   "48760-Dialogue.mod",
+   "58229-Dialogue.mod"
+  ],
+  [
+   "48760-Dialogue.mod",
+   "96156-rebirth.mod"
+  ],
+  [
+   "48791-Dialogue.mod",
+   "48814-Dialogue.mod"
+  ],
+  [
+   "48791-Dialogue.mod",
+   "5003905-Bandit Variety.mod"
+  ],
+  [
+   "48791-Dialogue.mod",
+   "5004537-Bandit Variety.mod"
+  ],
+  [
+   "48791-Dialogue.mod",
+   "5007298-Town of Shem.mod"
   ],
   [
    "48791-Dialogue.mod",
@@ -26170,8 +27598,144 @@
    "defaultEmpireFactionSID"
   ],
   [
+   "48814-Dialogue.mod",
+   "5003905-Bandit Variety.mod"
+  ],
+  [
+   "48814-Dialogue.mod",
+   "5007286-Dark Hive.mod"
+  ],
+  [
+   "48814-Dialogue.mod",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "48814-Dialogue.mod",
+   "50358-rebirth.mod"
+  ],
+  [
+   "48814-Dialogue.mod",
+   "51707-rebirth.mod"
+  ],
+  [
    "49377-rebirth.mod",
    "51707-rebirth.mod"
+  ],
+  [
+   "49377-rebirth.mod",
+   "96156-rebirth.mod"
+  ],
+  [
+   "49377-rebirth.mod",
+   "defaultEmpireFactionSID"
+  ],
+  [
+   "5003905-Bandit Variety.mod",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "5003905-Bandit Variety.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "5004537-Bandit Variety.mod",
+   "5007286-Dark Hive.mod"
+  ],
+  [
+   "5004537-Bandit Variety.mod",
+   "50358-rebirth.mod"
+  ],
+  [
+   "5004537-Bandit Variety.mod",
+   "51646-Dialogue.mod"
+  ],
+  [
+   "5004537-Bandit Variety.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "5004537-Bandit Variety.mod",
+   "defaultEmpireFactionSID"
+  ],
+  [
+   "5007286-Dark Hive.mod",
+   "5007298-Town of Shem.mod"
+  ],
+  [
+   "5007286-Dark Hive.mod",
+   "5008121-Soulbody.mod"
+  ],
+  [
+   "5007286-Dark Hive.mod",
+   "50358-rebirth.mod"
+  ],
+  [
+   "5007286-Dark Hive.mod",
+   "513-gamedata.base"
+  ],
+  [
+   "5007286-Dark Hive.mod",
+   "51646-Dialogue.mod"
+  ],
+  [
+   "5007286-Dark Hive.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "5007286-Dark Hive.mod",
+   "58229-Dialogue.mod"
+  ],
+  [
+   "5007298-Town of Shem.mod",
+   "5008121-Soulbody.mod"
+  ],
+  [
+   "5007298-Town of Shem.mod",
+   "50358-rebirth.mod"
+  ],
+  [
+   "5007298-Town of Shem.mod",
+   "51646-Dialogue.mod"
+  ],
+  [
+   "5007298-Town of Shem.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "5007298-Town of Shem.mod",
+   "58229-Dialogue.mod"
+  ],
+  [
+   "5007298-Town of Shem.mod",
+   "defaultEmpireFactionSID"
+  ],
+  [
+   "5007316-Rusty Raiders FACTION.mod",
+   "5442-gamedata.base"
+  ],
+  [
+   "5008121-Soulbody.mod",
+   "513-gamedata.base"
+  ],
+  [
+   "5008121-Soulbody.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "5008121-Soulbody.mod",
+   "defaultEmpireFactionSID"
+  ],
+  [
+   "5008123-Kaizo.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "5008721-Kaizo.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "50358-rebirth.mod",
+   "513-gamedata.base"
   ],
   [
    "50358-rebirth.mod",
@@ -26179,7 +27743,19 @@
   ],
   [
    "50358-rebirth.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "50358-rebirth.mod",
+   "54297-rebirth.mod"
+  ],
+  [
+   "50358-rebirth.mod",
    "5442-gamedata.base"
+  ],
+  [
+   "50358-rebirth.mod",
+   "58229-Dialogue.mod"
   ],
   [
    "50358-rebirth.mod",
@@ -26190,8 +27766,28 @@
    "defaultEmpireFactionSID"
   ],
   [
+   "513-gamedata.base",
+   "51707-rebirth.mod"
+  ],
+  [
+   "51646-Dialogue.mod",
+   "51707-rebirth.mod"
+  ],
+  [
+   "51646-Dialogue.mod",
+   "54297-rebirth.mod"
+  ],
+  [
+   "51646-Dialogue.mod",
+   "58229-Dialogue.mod"
+  ],
+  [
    "51646-Dialogue.mod",
    "62805-rebirth.mod"
+  ],
+  [
+   "51646-Dialogue.mod",
+   "96156-rebirth.mod"
   ],
   [
    "51646-Dialogue.mod",
@@ -26199,6 +27795,42 @@
   ],
   [
    "51707-rebirth.mod",
+   "54297-rebirth.mod"
+  ],
+  [
+   "51707-rebirth.mod",
+   "54587-rebirth.mod"
+  ],
+  [
+   "51707-rebirth.mod",
+   "58229-Dialogue.mod"
+  ],
+  [
+   "51707-rebirth.mod",
+   "76-Leviathan Ronin (Reloaded).mod"
+  ],
+  [
+   "51707-rebirth.mod",
+   "96156-rebirth.mod"
+  ],
+  [
+   "51707-rebirth.mod",
+   "defaultEmpireFactionSID"
+  ],
+  [
+   "54297-rebirth.mod",
+   "58229-Dialogue.mod"
+  ],
+  [
+   "54297-rebirth.mod",
+   "defaultEmpireFactionSID"
+  ],
+  [
+   "54587-rebirth.mod",
+   "96156-rebirth.mod"
+  ],
+  [
+   "96156-rebirth.mod",
    "defaultEmpireFactionSID"
   ]
  ]
