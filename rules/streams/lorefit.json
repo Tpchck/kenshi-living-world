@@ -33,6 +33,14 @@
   ]
  },
 
+ "retarget_states": {
+  "_doc": "T-010 (21): the Hive queen dead states exist in Hiver_Expansion and in Reactive World with the same condition (NPC is dead, same queen); Hiver references name the Reactive World states, the Hiver copies stay unused.",
+  "items": [
+   {"from": "1535183-Hiver_Expansion.mod", "to": "4997689-Reactive World.mod", "late_to": true, "why": "South Hive Queen Dead (queen 57334)"},
+   {"from": "1535269-Hiver_Expansion.mod", "to": "4997689-Reactive World.mod", "late_to": true, "why": "south hive queen dead copy (queen 57334)"},
+   {"from": "1535272-Hiver_Expansion.mod", "to": "4997684-Reactive World.mod", "late_to": true, "why": "west hive queen Dead (queen 96351)"}
+  ]
+ },
  "unlink": {
   "_doc": "parent record, category, target: one reference removed. A record is never deleted. One inquisitor per town: Bandit Variety's inquisitor squad leaves the three towns where Reactive World seats its own.",
   "items": [
