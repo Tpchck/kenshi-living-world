@@ -44,3 +44,14 @@ install: after architect review with the reviewer agent (runtime and native)
   `LINK worker=... action=... task=... source=... field=... node=... class=... building_class=...`.
   The mine output lever remains `ProductionBuilding._resourceMiningLevel` (kmm_ore.lua `apply_level`); loaded mine targets contribute to `machines_seen`.
   Targeted offline tests cover movement action 29 -> permajob 87 -> Ore Mine and action 31 -> queued work Tasker 87; live confirmation remains pending.
+- Ore step 2, rework (review 25.11 points B1-B4, SF1-SF3): the first pass still polled only the player's characters, so town crews, camp slaves
+  and a foreign mine stayed out; stone mines were no template; KMM_Town counted town miners only on 87/152/189 while crews run the pretend
+  190/221. Now KMM_Ore keeps a registry of every loaded ore or stone mine (scan of 1500 buildings around the squad, any owner; templates
+  rebuilt with world resource mining 2 STONE, 69 buildings) and links workers from three sources on one per-worker clock: the mine's
+  `currentOperators`/`getOccupant` and output growth, loaded NPCs from the KMM_Gov snapshot whose action is labour or pretend labour at the mine,
+  and the player's job Taskers (bound `getPermajobCount/getPermajobData`, only while walking or standing, the near target wins). NPC hours drain a
+  mine node by `npc_drain` and feed the nearest town vein through the new `KMM_Conductor.npc_mined`; the level is written on every node.
+  KMM_Town's ORE4 mine step is removed (one owner); it keeps a miner (`KMM_Ore.is_miner`) out of its porters.
+  Signs for the next session: `LINK worker=... who=player|npc|slave via=...`, `API operators ok` / `API occupant ok` / `API output ok`,
+  `CHAIN ... nodes=N machines_seen=M ... api=...`. Engine reads without an in-game trace (currentOperators, getOccupant, production quantity) run
+  under pcall, pause only their own source on error, and report `api=` states in CHAIN and the probe line `ore_module`.

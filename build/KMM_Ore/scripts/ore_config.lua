@@ -26,12 +26,20 @@ return {
   work_radius    = 800,        -- персонаж дальше этого от узла — ещё идёт к нему, труд не считается
   max_dt_hours   = 2.0,        -- потолок труда за один опрос персонажа (пауза, сон, перемотка)
   work_task_types = { 87, 152, 189 },   -- TaskType: OPERATE_MACHINERY, OPERATE_AUTOMATIC_MACHINERY, AUTO_LABOURING_MINES
-  pretend_task_types = { 190, 221 },     -- «изображать работу» — не считаются
+  pretend_task_types = { 190, 221 },     -- «изображать работу» — у игрока не считаются
+  -- T-008: labour of NPCs near a mine (KMM_Gov snapshot): town and camp crews mostly run the pretend tasks, their labour still draws the vein
+  labour_task_types = { 87, 152, 189, 190, 221 },
+  approach_task_types = { 1, 29, 31, 62 },   -- job Taskers of a player character are read only while he walks or stands (not in a fight)
   subject_fields = { "subject", "currentSubTarget" },   -- поля Tasker, где искать здание-цель
   learn_orders = true,         -- приказ игрока на рудный узел добавляет его TaskType к рабочим (подписка в первом рабочем тике)
 
-  -- автоматические буры игрока (auto в ore_templates.lua): скан зданий вокруг персонажей
-  scan_enabled = true, scan_seconds = 30, scan_radius = 3000, scan_max_objects = 250,
+  -- T-008: скан всех шахт (руда и камень, любой владелец) вокруг персонажей игрока: реестр загруженных шахт
+  scan_enabled = true, scan_seconds = 20, scan_radius = 3000, scan_max_objects = 1500, scan_chunk = 60,
+  mines_max = 150,             -- шахт в реестре (загруженные; выгруженная выпадает)
+  mines_per_pass = 4,          -- шахт за проход (операторы, выход, уровень)
+  npc_chunk = 150, npc_inspect = 6, npc_radius = 800,   -- NPC снимка KMM_Gov за проход; проверка задачи только у NPC рядом с шахтой
+  link_max = 60,               -- строк LINK за сессию
+  miner_recent_hours = 2,      -- KMM_Ore.is_miner: виден у шахты за столько игровых часов (KMM_Town не берёт его носильщиком)
   auto_rate = 1.0,             -- работо-часов на час работы автобура под питанием
   auto_max_hours = 6,          -- потолок за один скан
 
@@ -45,6 +53,7 @@ return {
   -- связь с дирижёром (всё под pcall; при ошибке отключается только связь)
   feed_conductor  = true,
   player_to_world = 0.25,      -- единиц руды мира дирижёра на работо-час игрока (с ближайшей жилы мира)
+  npc_to_world = 0.25,         -- T-008: на работо-час NPC у шахты (с ближайшей жилы города, KMM_Conductor.npc_mined)
   feed_every_hours = 2,        -- труд уходит в мир порциями раз в N игровых часов
   recent_days = 10,            -- окно «недавней добычи» узла (сводка S.base.ore)
 
@@ -54,8 +63,9 @@ return {
 
   classes = {
     -- поверхностная жила: конечный запас (работо-часы), не восстанавливается, почти «мёртвая» на floor
-    surface = { R0 = 400,  k = 1.5, floor = 0.02, regen_per_day = 0 },
+    -- npc_drain: доля работо-часа NPC, которую узел теряет (поверхностный узел — находка игрока, бригады NPC его не опустошают)
+    surface = { R0 = 400,  k = 1.5, floor = 0.02, regen_per_day = 0, npc_drain = 0 },
     -- рудник/бур: поток, восстанавливается (24/сутки = один шахтёр без потерь), никогда не ниже floor
-    mine    = { R0 = 1200, k = 1.0, floor = 0.25, regen_per_day = 24 },
+    mine    = { R0 = 1200, k = 1.0, floor = 0.25, regen_per_day = 24, npc_drain = 0.3 },
   },
 }

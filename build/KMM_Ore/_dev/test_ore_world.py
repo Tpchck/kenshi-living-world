@@ -129,6 +129,14 @@ local Rb = n.R
 local got = C.town_mined(vt, 10)
 check(math.abs(got - 10) < 1e-9 and math.abs(n.R - (Rb - 10)) < 1e-9 and math.abs((n.npc_acc or 0) - 10) < 1e-9, "town_mined drains the town vein")
 check(C.town_mined("no-such-town", 5) == 0 and C.town_mined(vt, -1) == 0, "town_mined: unknown town / bad amount ignored")
+-- T-008: NPC labour at a loaded mine (KMM_Ore) draws the nearest town vein by position; nothing within ore.npc_radius -> 0
+local accn = n.npc_acc or 0
+local gotn = C.npc_mined(4, I.x + 10, I.z - 10)
+local nearest
+do local bd; for t, J in pairs(CFG.town_info) do if J.x and S.ore[t] then local d = (J.x - I.x - 10) ^ 2 + (J.z - I.z + 10) ^ 2; if not bd or d < bd or (d == bd and t < nearest) then bd, nearest = d, t end end end end
+local nn = S.ore[nearest]
+check(math.abs(gotn - 4) < 1e-9 and nn and math.abs((nn.npc_acc or 0) - ((nearest == vt) and (accn + 4) or 4)) < 1e-9, "npc_mined drains the nearest town vein: " .. tostring(gotn) .. " " .. tostring(nearest))
+check(C.npc_mined(4, 1e9, 1e9) == 0 and C.npc_mined(-1, I.x, I.z) == 0 and C.npc_mined(4, nil, nil) == 0, "npc_mined: out of reach / bad input ignored")
 KC.ore_step()
 check(n.npc_acc == nil, "npc ore credited to the owner in ore_step")
 -- 6) ORE4: сводка рудника игрока с затуханием, мотив рейда «ore», цена металла
