@@ -182,6 +182,15 @@ def main(write):
                      "nearest_other": round(other[0][0]) if other else None, "nearest_other_src": first.get(other[0][1]) if other else None,
                      "alt": c.get("alt")})
 
+    # --- drops: developer/test squads out of a town's squad list (T-011 D12) ---
+    for d in R.get("drops", []):
+        tw = M.get(d["town"])
+        have = [r.target for r in tw.refs.get(d["cat"], [])] if tw is not None and tw.type_name == "TOWN" else []
+        if d["squad"] not in have:
+            errors.append(f"drops: {d['squad']} не в {d['cat']} города {d['town']}")
+            continue
+        mb.change(d["town"], del_refs={d["cat"]: [d["squad"]]})
+
     # --- зоны: удаления (шаблон файла — зона мода-источника) ---
     if write:
         if os.path.isdir(OUT):
@@ -228,6 +237,8 @@ def main(write):
         have = {r.target for cat in ("bar squads", "residents") for r in M2[hs].refs.get(cat, [])}
         errors += [f"хост {M[hs].name}: отряд {sq} не добавлен" for sq, _ in lst if sq not in have]
     errors += [f"{c['camp']}: REMOVED не применился" for c in R["camps"] if not M2[c["camp"]].values.get("REMOVED")]
+    errors += [f"drops: {d['squad']} остался в {d['cat']} города {d['town']}" for d in R.get("drops", [])
+               if d["squad"] in {r.target for r in M2[d["town"]].refs.get(d["cat"], [])}]
     for bs, lst in roam_added.items():
         have = {r.target for r in M2[bs].refs.get("homeless spawns", [])}
         errors += [f"регион {M[bs].name}: кочевник {sq} не добавлен" for sq in lst if sq not in have]

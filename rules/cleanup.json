@@ -37,10 +37,9 @@
   },
   {
    "camp": "3198-TEXT TEXTURE.mod",
-   "host": "18919-Newwworld.mod",
+   "host": "794-TEXT TEXTURE.mod",
    "who": "Midnight Lord - Karl",
-   "why": "Разыскиваемый (награда Bounties Galore/мода): не сидит в логове и не в баре хоста, а родным кочевником ходит по своему региону от города к городу и бывает в барах (BIOME_GROUP.homeless spawns + AI «Wandering from town to town»/«hang out in a bar», как Poacher Kingpin в Heng). Убит — исчезает навсегда (уник); замену даёт KMM_Outlaws. Хост в записи — запасной. (решение 2026-11-14 по идее владельца о живых разыскиваемых)",
-   "mode": "roam"
+   "why": "Chaos Astartes: lives in the closed chaos base The Collector's Nest (Lost Chaos Space Marines), not in a vanilla town bar and not roaming among the vanilla bars (T-011 D11); refaction gives him the host faction."
   },
   {
    "camp": "1535808-Bounties Galore.mod",
@@ -114,6 +113,14 @@
    "mode": "shop",
    "who": "Errol — мастерская Errol's Workshop",
    "why": "World's End (Tech Hunters, 27 тыс.): технический город, машинисты уже живут; Errol торгует экспериментальным оружием из бара."
+  }
+ ],
+ "drops": [
+  {
+   "town": "52210-Newwworld.mod",
+   "cat": "bar squads",
+   "squad": "5009726-Rusty Raiders FACTION.mod",
+   "why": "Black Desert City bar: the squad 'debug tool, disabled in this version' of Rusty Raiders FACTION is a developer test squad, not a world character (T-011 D12)."
   }
  ],
  "review": [
