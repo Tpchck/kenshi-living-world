@@ -208,8 +208,29 @@ class Stream:
         self.overrides = set()   # (sid, "r:<cat>><target>"): refs this stream removes on purpose over an earlier stream
         self.late_sids = set()   # records of late world mods this stream edits (ctx.late_items): they leave the view after the stream
 
+    def _english(self, it, own=False):
+        """A name or description in another script is written in English (fix.EnglishNames, the one owner of the table): a copy of
+        a foreign-named record, or a change that carries the foreign name, never leaves a KMM_* mod with it."""
+        import fix
+        en = fix.english_names(self.ctx)
+        if not en.on or it.type_name not in en.types:
+            return
+        n = it.name or ""
+        d = it.values.get("description")
+        if en.wants(it.type_name, it.sid, n, d if own else None):
+            new, _, _ = en.resolve(it.sid, n)
+            if new and new != n:
+                it.name = new
+                self.report["english_name:" + it.type_name] += 1
+        if own:   # a new record copies the description of its template; a change record writes only the values it changes
+            d2 = en.description(d)
+            if d2 is not None:
+                it.values["description"] = d2
+
     def new(self, *a, **k):
-        return self.mb.new(*a, **k)
+        it = self.mb.new(*a, **k)
+        self._english(it, own=True)
+        return it
 
     def change(self, sid, **k):
         if not self.ctx.in_game(sid):
@@ -218,6 +239,8 @@ class Stream:
         it = self.mb.change(sid, **k)
         if sid in self.ctx.late_names and not k.get("rename"):
             it.name = self.ctx.late_names[sid]   # the late mod's name stays in game (see Ctx)
+        elif not k.get("rename") and it.change != kmod.CHANGE_NEW:
+            self._english(it)
         return it
 
     def add_refs(self, sid, cat, refs):

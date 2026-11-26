@@ -65,7 +65,12 @@ stream-pa_zone, stream-rw_world).
   lists (ARMOUR, CONTAINER, WEAPON, CROSSBOW, LIMB_REPLACEMENT): 541 247 refs -> 86 506 in 2 849 lists. Refs are deleted in this layer (the mod's files stay);
   races and items stay; an allow list never empties (the first dead race stays, 55 lists). Dialogue conditions and the damage bonus are inert and untouched.
   The build fails when a live race would lose a place in a list. The delta adds about 18.7 MB to KMM_Fix.
-- Build fails on: a letter outside the font, an unmapped missing mesh of a MAP_FEATURES or RACE record, a Castaway skill outside 20-60, a pa_zone violation, a
+- English names, one owner: `junk_unlink.rename_auto` (dict by name, dict_sid by sid) through `fix.EnglishNames`. rename_auto applies it to the world;
+  `Stream.new/change` (kmm_build) apply it where any stream writes a record, so no KMM_* mod carries a foreign-script name or description
+  (a copy of a foreign-named record, a change that carries the name). `names_audit` (last step, sees the late world mods) fails the build on any
+  visible name, description or dialogue text in another script unless `names_audit.accept_sids` lists the sid with a reason (empty).
+  Internal names (vendor lists, campaigns, world states, squad templates, dialogue records) are not drawn and not audited.
+- Build fails on: a letter outside the font, a visible text in another script (names_audit), an unmapped missing mesh of a MAP_FEATURES or RACE record, a Castaway skill outside 20-60, a pa_zone violation, a
   KMM campaign without a start.
 
 - Lair treasure by owner (T-009 step 3, tools/streams/loot_places.py): a boss lair of a faction with a loot group (rules/streams/loot.json) draws its four

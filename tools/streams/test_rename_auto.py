@@ -103,6 +103,64 @@ def test_descriptions():
     assert "3-m.mod" not in s.ch
 
 
+def test_homoglyph_and_edges():
+    assert fix.latin_name("Spider legs in sauсe, tasty", {}) == "Spider legs in sauce, tasty"          # Cyrillic с inside a Latin word
+    assert fix.latin_name("Шлем Улья", {}) is None                                                      # whole Cyrillic words stay foreign
+    assert fix.latin_name("猎兵兜帽, A hood that guards", {}) == "A hood that guards"                      # no stray comma in front
+
+
+def test_stream_copies_take_english():
+    """Stream.new / Stream.change (kmm_build) write the English name: a copy of a foreign-named guard, a change of a foreign-named item."""
+    sys.path.insert(0, os.path.join(HERE, "..", "build"))
+    import kmm_build
+
+    class Rep(collections.Counter):
+        pass
+
+    class Item(It):
+        change = 0
+
+    class St:
+        def __init__(self, ctx):
+            self.ctx, self.report = ctx, Rep()
+    over = [It("9-x.mod", "CHARACTER", "终端机械师守卫"), It("5-m.mod", "ITEM", "钢珠")]
+    ctx = Ctx([("x.mod", over)])
+    ctx._english_names = fix.EnglishNames(ctx, RA)
+    new = It("1-KMM_Traces.mod", "CHARACTER", "终端机械师守卫", {"description": "终端的守卫"})
+    kmm_build.Stream._english(St(ctx), new, own=True)
+    assert new.name == "Terminal Mechanic Guard" and new.values["description"] == ""
+    ch = It("5-m.mod", "ITEM", "钢珠")
+    kmm_build.Stream._english(St(ctx), ch)
+    assert ch.name == "Steel Shot"
+    sq = It("7-KMM_Fix.mod", "SQUAD_TEMPLATE", "00-实验体游荡小队")
+    kmm_build.Stream._english(St(ctx), sq, own=True)
+    assert sq.name == "00-实验体游荡小队"                                                                   # an internal type is not renamed
+
+
+def test_names_audit():
+    class Mb:
+        items = {}
+
+    class S2(S):
+        mb = Mb()
+    over = [It("1-m.mod", "ITEM", "钢珠"), It("2-m.mod", "ITEM", "Steel Shot", {"description": "钢珠"}),
+            It("3-m.mod", "VENDOR_LIST", "地铁货单 (shop)"), It("4-m.mod", "DIALOGUE_LINE", "line", {"text0": "你好"}),
+            It("5-m.mod", "ITEM", "Plain", {"description": "plain"})]
+    ctx = Ctx([("m.mod", over)])
+    ctx.late = []
+    ctx.in_game = lambda sid: True
+    rules = {"font": {"types": ["ITEM"]}, "names_audit": {"enabled": True, "accept_sids": {}}}
+    try:
+        fix.names_audit(ctx, S2(), rules)
+        raise AssertionError("foreign texts must fail the audit")
+    except RuntimeError as e:
+        msg = str(e)
+    assert "ITEM 1-m.mod name" in msg and "ITEM 2-m.mod description" in msg and "DIALOGUE_LINE 4-m.mod text0" in msg, msg
+    assert "VENDOR_LIST" not in msg and "5-m.mod" not in msg                                             # internal type and clean record are not listed
+    rules["names_audit"]["accept_sids"] = {"1-m.mod": "r", "2-m.mod": "r", "4-m.mod": "r"}
+    fix.names_audit(ctx, S2(), rules)                                                                    # accepted with a reason: passes
+
+
 def test_disabled():
     ctx = Ctx([("k.mod", [It("3-k.mod", "FACTION", "失控")])])
     assert not run(ctx, dict(RA, enabled=False)).ch

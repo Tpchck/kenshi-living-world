@@ -376,6 +376,7 @@ def build(ctx, s, rules):
     import ck_off
     ck_off.apply(ctx, s, rules.get("ck_off") or {})   # Children of Kenshi out of the game: stubs with sids of the save (no sequential sids)
     font_fold(ctx, s, rules)   # last: sees every text written above, changes values only (no new records)
+    names_audit(ctx, s, rules)   # the check behind it: the final world, late world mods included, has no foreign-script visible text
 
 
 def forbidden_races(ctx, RU=None):
@@ -812,15 +813,95 @@ def foreign_script(text):
     return any(ch.isalpha() and not _LATIN_OK(ch) for ch in (text or ""))
 
 
+_HOMOGLYPH = {"а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "х": "x", "у": "y", "к": "k", "м": "m", "т": "t", "н": "h", "в": "b",
+              "А": "A", "С": "C", "Е": "E", "О": "O", "Р": "P", "Х": "X", "К": "K", "М": "M", "Т": "T", "Н": "H", "В": "B"}
+
+
+def _homoglyphs(t):
+    """A Cyrillic look-alike inside a Latin word ('sauсe', typed on the wrong layout) is that Latin letter; whole Cyrillic words stay."""
+    out = []
+    for i, ch in enumerate(t):
+        near = (i and t[i - 1].isascii() and t[i - 1].isalpha()) or (i + 1 < len(t) and t[i + 1].isascii() and t[i + 1].isalpha())
+        out.append(_HOMOGLYPH[ch] if ch in _HOMOGLYPH and near else ch)
+    return "".join(out)
+
+
 def latin_name(name, punct):
     """Имя без нелатиницы: типографика по словарю punct, остальное снимается. None, если латинского смысла не осталось
     (меньше 4 латинских букв) — такое имя нужно в словарь."""
     import re
-    t = "".join(punct.get(ch, ch) for ch in name)
+    t = "".join(punct.get(ch, ch) for ch in _homoglyphs(name))
     t = "".join(ch if _LATIN_OK(ch) else " " for ch in t)
     t = re.sub(r"\(\s*\)|\[\s*\]", " ", t)
-    t = re.sub(r"\s+", " ", t).strip(" -_|")
+    t = re.sub(r"\s+", " ", t).strip(" -_|,;:")
     return t if sum(ch.isalpha() for ch in t) >= 4 else None
+
+
+class EnglishNames:
+    """The one owner of English names for the player-visible types (rules fix.json junk_unlink.rename_auto): dict_sid, dict (exact
+    name), the Latin name a lower layer gave before a foreign mod overwrote it, the Latin part of a mixed name. rename_auto applies
+    it to the world at the end of the chain; Stream.new/change (kmm_build) apply it where a stream writes a record, so no KMM_* mod
+    carries a name the player must not see. resolve() is the only place the order is written."""
+
+    def __init__(self, ctx, RA):
+        self.on = bool(RA.get("enabled"))
+        self.types = set(RA.get("types", []))
+        self.punct = RA.get("punct", {})
+        self.by_name = RA.get("dict", {})
+        self.by_sid = {k: v for k, v in RA.get("dict_sid", {}).items() if not k.startswith("_")}
+        self.hist = self.history(ctx, {sid for sid, it in ctx.M.items() if is_nonlatin(it.name)}) if self.on else {}
+
+    @staticmethod
+    def history(ctx, sids):
+        """sid -> the last Latin name in the layers below the one that set a foreign-script name."""
+        hist = {}
+        for _, m, _ in ctx.layers:
+            for it in m.items:
+                if it.sid in sids and it.name:
+                    if is_nonlatin(it.name):
+                        hist.setdefault(it.sid + "\0bad", True)
+                    elif it.sid + "\0bad" not in hist:
+                        hist[it.sid] = it.name
+        return hist
+
+    def wants(self, tn, sid, n, d=None):
+        return (tn in self.types and (sid in self.by_sid or n in self.by_name or n.strip() in self.by_name or is_nonlatin(n)
+                                      or (isinstance(d, str) and foreign_script(d))))
+
+    def resolve(self, sid, n):
+        """(English name or None when nothing English is left, how, description spec or None)."""
+        spec = self.by_sid.get(sid)
+        if isinstance(spec, dict):
+            new, desc = spec.get("name"), spec.get("description")
+        else:
+            new, desc = (spec if isinstance(spec, str) else None), None
+        how = "sid"
+        if new is None and (n in self.by_name or n.strip() in self.by_name):
+            new, how = self.by_name.get(n, self.by_name.get(n.strip())), "dict"
+        if new is None and is_nonlatin(n) and sid in self.hist:
+            new, how = self.hist[sid], "restore"
+        if new is None and is_nonlatin(n):
+            new, how = latin_name(n, self.punct), "strip"
+        if new is None and not is_nonlatin(n):
+            new, how = n, "keep"
+        return new, how, desc
+
+    def description(self, od, desc=None):
+        """English text or empty for a description in another script; None when it needs no change."""
+        if desc is None and isinstance(od, str) and foreign_script(od):
+            ld = latin_name(od, self.punct) or ""
+            letters = sum(ch.isalpha() for ch in od) or 1
+            return ld if sum(ch.isalpha() for ch in ld) >= 0.6 * letters else ""
+        return desc
+
+
+def english_names(ctx):
+    """The EnglishNames of this build (rules fix.json), made once from the world as the first stream sees it."""
+    en = getattr(ctx, "_english_names", None)
+    if en is None:
+        RA = json.load(open(os.path.join(KMM_ROOT, "rules", "streams", "fix.json"), encoding="utf-8")).get("junk_unlink", {}).get("rename_auto", {})
+        en = ctx._english_names = EnglishNames(ctx, RA)
+    return en
 
 
 def rename_auto(ctx, s, RA, done=frozenset()):
@@ -829,55 +910,29 @@ def rename_auto(ctx, s, RA, done=frozenset()):
     sid в dict_sid; 2) нелатинское имя, которое поверх ванили/основы переписал другой мод (Metro переименовал Tinfist HQ, медящик) —
     возвращается последнее латинское имя из нижних слоёв; 3) смешанное имя («机械师外骨骼MK1 Machinists exoskeleton MK1») —
     латинская часть; 4) иначе — в отчёт nonlatin_left:<тип>|<имя> (тест падает). Ключ словаря — имя, а не sid: после обновления
-    мода в Workshop переименование не слетает."""
+    мода в Workshop переименование не слетает. Порядок написан в EnglishNames.resolve (его же берёт Stream.new/change)."""
     if not RA.get("enabled"):
         return
     M = ctx.M
-    types = set(RA.get("types", []))
-    punct = RA.get("punct", {})
-    by_name = RA.get("dict", {})
-    by_sid = {k: v for k, v in RA.get("dict_sid", {}).items() if not k.startswith("_")}
+    en = EnglishNames(ctx, RA)
     todo = {}
     for it in M.values():
-        if it.type_name not in types or it.sid in done or not ctx.in_game(it.sid) or it.values.get("REMOVED"):
+        if it.type_name not in en.types or it.sid in done or not ctx.in_game(it.sid) or it.values.get("REMOVED"):
             continue
         n = it.name or ""
-        d = it.values.get("description")
-        if it.sid in by_sid or n in by_name or n.strip() in by_name or is_nonlatin(n) or (isinstance(d, str) and foreign_script(d)):
+        if en.wants(it.type_name, it.sid, n, it.values.get("description")):
             todo[it.sid] = n
-    hist = {}   # sid -> последнее латинское имя в слоях до того, кто поставил нелатиницу
-    for _, m, _ in ctx.layers:
-        for it in m.items:
-            if it.sid in todo and it.name:
-                if is_nonlatin(it.name):
-                    hist.setdefault(it.sid + "\0bad", True)
-                elif it.sid + "\0bad" not in hist:
-                    hist[it.sid] = it.name
     for sid, n in sorted(todo.items()):
         it = M[sid]
-        spec = by_sid.get(sid)
-        if isinstance(spec, dict):
-            new, desc = spec.get("name"), spec.get("description")
-        else:
-            new, desc = (spec if isinstance(spec, str) else None), None
-        how = "sid"
-        if new is None and (n in by_name or n.strip() in by_name):
-            new, how = by_name.get(n, by_name.get(n.strip())), "dict"
-        if new is None and is_nonlatin(n) and sid in hist:
-            new, how = hist[sid], "restore"
-        if new is None and is_nonlatin(n):
-            new, how = latin_name(n, punct), "strip"
-        if new is None and not is_nonlatin(n):
-            new, how = n, "keep"
+        new, how, desc = en.resolve(sid, n)
         if new is None:
             s.report["nonlatin_left:" + it.type_name + "|" + n] += 1
             continue
         od = it.values.get("description")
-        if desc is None and isinstance(od, str) and foreign_script(od):   # описание иероглифами/кириллицей: английский текст или пусто
-            ld = latin_name(od, punct) or ""
-            letters = sum(ch.isalpha() for ch in od) or 1
-            desc = ld if sum(ch.isalpha() for ch in ld) >= 0.6 * letters else ""
+        d2 = en.description(od, desc)
+        if d2 is not desc:   # a description in another script: English text or empty
             s.report["rename_auto:description"] += 1
+        desc = d2
         vals = {"description": desc} if desc is not None else None
         if (new != n or vals) and s.change(sid, rename=new if new != n else None, values=vals) is not None:
             s.report["rename_auto:" + how] += 1
@@ -966,6 +1021,51 @@ def font_fold(ctx, s, rules):
     if left:
         raise RuntimeError("font: %d visible texts with letters outside the game font (rename_auto dict / rules/lore/text_en.json): %s"
                            % (len(left), "; ".join(left[:5])))
+
+
+def names_audit(ctx, s, rules):
+    """NAMES AUDIT: the player-visible world has no name or text in another script. Looks at what the game gets: the world with the
+    late world mods on top (Reactive World records the streams do not own) and this stream's own changes over it; visible types
+    = font.types (names, descriptions), DIALOGUE_LINE text*. A record that stays foreign fails the build unless rules names_audit
+    accept_sids lists it with the reason. Internal records (VENDOR_LIST, DIALOGUE, FACTION_CAMPAIGN, WORLD_EVENT_STATE, SQUAD_TEMPLATE
+    names, materials) are not drawn in game and not audited."""
+    NA = rules.get("names_audit") or {}
+    if not NA.get("enabled"):
+        return
+    import rw_world
+    F = rw_world.full_view(ctx)
+    types = set((rules.get("font") or {}).get("types", []))
+    accept = {k for k in NA.get("accept_sids", {}) if not k.startswith("_")}
+    left = []
+    seen = 0
+    for sid in sorted(set(F) | set(s.mb.items)):
+        own = s.mb.items.get(sid)
+        it = F.get(sid) or own
+        if sid in accept or not ctx.in_game(sid) or (own is not None and own.values.get("DELETED")):
+            continue
+        vals = dict(it.values)
+        if own is not None and own is not it:
+            vals.update(own.values)
+        if vals.get("REMOVED") is True:
+            continue
+        tn = it.type_name
+        if tn in types:
+            fields = {"name": (own.name if own is not None and own.name else it.name) or ""}
+            if isinstance(vals.get("description"), str):
+                fields["description"] = vals["description"]
+        elif tn == "DIALOGUE_LINE":
+            fields = {k: v for k, v in vals.items() if k.startswith("text") and isinstance(v, str)}
+        else:
+            continue
+        seen += 1
+        for k, v in fields.items():
+            if foreign_script(v):
+                left.append(f"{tn} {sid} {k}: {v[:50]!r}")
+    s.report["names_audit_checked"] = seen
+    if left:
+        by = collections.Counter(x.split(" ", 1)[0] for x in left)
+        raise RuntimeError("names audit: %d visible texts in another script %s (rules fix.json junk_unlink.rename_auto.dict / dict_sid, "
+                           "rules/lore/text_en.json, or names_audit.accept_sids with the reason): %s" % (len(left), dict(by), "; ".join(left[:6])))
 
 
 def kmod_new():
