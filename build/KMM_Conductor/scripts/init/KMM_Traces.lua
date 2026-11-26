@@ -816,8 +816,11 @@ NAT.CAP = { own = { "persist_max", 4 }, ext = { "ext_persist_max", 12 }, keep = 
             outlaws = { "outlaws_max", 12 }, nemesis = { "nemesis_max", 6 }, recruit = { "recruit_max", 6 } }
 NAT.MOD = { outlaws = true, nemesis = true, recruit = true }   -- col: колонны войны у стен (T-007), свой потолок: Siege/Herds/Nemesis/ally_dispatch не голодают
 function NAT.used(pool)   -- записей пула в реестре, лимит пула
+  -- T-015 L2: released and due entries count too: until setPersistentSquad(false) has really run the squad is still persistent in the engine and
+  -- still lives in the save; freeing the slot at the owner's release let off-screen outlaws/nemeses pile up past the caps. NAT.due_pass finishes
+  -- them (or gives them up after due_days) so they do not block the pool for ever.
   local used = 0
-  for _, x in ipairs(NAT.reg().L) do if (x.pool or "own") == pool and not x.rel then used = used + 1 end end
+  for _, x in ipairs(NAT.reg().L) do if (x.pool or "own") == pool then used = used + 1 end end
   return used, NAT.cfg(NAT.CAP[pool][1], NAT.CAP[pool][2])
 end
 -- T-003 review S6: the engine reuses platoon keys "<Faction>_<N>" (Yabuta Outlaws_0 was two squads, 16 and 17.11): the entry keeps the
@@ -1036,6 +1039,7 @@ end
 function NAT.release(k)
   local x = NAT.entry(k, true)
   if not x then return false end
+  if not x.rel then x.rel_d = NAT.day() end
   x.rel = true
   local p, loaded = NAT.find(x)
   if p and loaded and NAT.free_entry(x, p, loaded, "(owner asked)") then
@@ -1084,6 +1088,43 @@ function NAT.pool_log()   -- one line per pool when its fill changes (debug.log:
     end
   end
 end
+-- T-015 L2: every step all released (rel) and due entries are looked up (up to due_max per step, the registry is small): a squad that is loaded now
+-- gets setPersistentSquad(false) and leaves the registry; dead or gone ones free their slot; one that stays unloaded for due_days game days is given
+-- up: one last setPersistentSquad(false) on the unloaded handle (the same call, no loaded characters to check), then the slot is freed either way.
+function NAT.due_pass()
+  local R = NAT.reg()
+  local left, lm = NAT.cfg("due_max", 12), NAT.cfg("lost_miss", 3)
+  local d = NAT.day()
+  for i = #R.L, 1, -1 do
+    local x = R.L[i]
+    if left <= 0 then break end
+    if x and (x.rel or x.due) then
+      left = left - 1
+      local p, loaded, fac = NAT.find(x)
+      local since = d - (x.rel_d or x.due_d or d)
+      if p then
+        x.miss = nil
+        local okd, dead = pcall(function() return p.isDead end)
+        if okd and dead == true then
+          table.remove(R.L, i); NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "dead")
+          dlog(string.format("native release %s key %s: squad is dead - slot freed", tostring(x.kind), x.k))
+        elseif loaded then
+          if NAT.free_entry(x, p, loaded, x.rel and "(owner asked)" or string.format("after %.1f days", d - (x.d or d))) then table.remove(R.L, i) end
+        elseif since >= NAT.cfg("due_days", 20) then
+          table.remove(R.L, i); NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "lost")
+          local ok = probe_call("persist", function() p:setPersistentSquad(false) end)
+          dlog(string.format("native release %s key %s given up: still unloaded after %.0f days, setPersistentSquad(false) %s, slot freed", tostring(x.kind), x.k, since, ok and "called" or "FAILED"))
+        end
+      else
+        x.miss = (x.miss or 0) + 1
+        if fac and x.miss >= lm then
+          table.remove(R.L, i); NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "lost")
+          dlog(string.format("native lost %s key %s: not in faction lists %d times - slot freed", tostring(x.kind), x.k, x.miss))
+        end
+      end
+    end
+  end
+end
 -- раз в nat_step_seconds одна запись реестра (по кругу): погиб/исчез -> место в лимите свободно сразу; срок вышел или хозяин просил (rel) -> отпустить,
 -- но только загруженный платун (ядро проверяет постоянство при выгрузке); выгруженный ждёт подгрузки с пометкой due
 function NAT.step()
@@ -1092,8 +1133,10 @@ function NAT.step()
   NAT.t = now
   pcall(NAT.pool_log)
   local R = NAT.reg()
+  pcall(NAT.due_pass)
   local x = table.remove(R.L, 1)
   if not x then return end
+  if x.rel or x.due then R.L[#R.L + 1] = x; return end   -- T-015 L2: due_pass already looked at it this step
   local d = NAT.day()
   local age = d - (x.d or d)
   local p, loaded, fac = NAT.find(x)
@@ -1108,7 +1151,7 @@ function NAT.step()
     if x.rel or (age >= NAT.cfg("persist_days", 3) and NAT.aged(x)) then
       if loaded then
         if NAT.free_entry(x, p, loaded, x.rel and "(owner asked)" or string.format("after %.1f days", age)) then return end
-      elseif not x.due then x.due = true; dlog(string.format("native release %s key %s deferred: squad unloaded, released when it loads", tostring(x.kind), x.k)) end
+      elseif not x.due then x.due = true; x.due_d = d; dlog(string.format("native release %s key %s deferred: squad unloaded, released when it loads", tostring(x.kind), x.k)) end
     end
     R.L[#R.L + 1] = x
     return

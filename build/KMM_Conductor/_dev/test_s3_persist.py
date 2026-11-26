@@ -291,8 +291,27 @@ local pending_used, pending_cap = TR.pool_free("recruit")
 local pending_released = TR.release(pending_key)
 local released_used, released_cap = TR.pool_free("recruit")
 check(pending_key == "pending_recruit" and pending_released and pending_used == 1 and pending_cap == 1
-      and released_used == 0 and released_cap == 1 and TR.persistent(pending_key),
-      "T-004: pending unloaded release frees pool capacity without dropping registry ownership")
+      and released_used == 1 and released_cap == 1 and TR.persistent(pending_key) and pending.pers == true,
+      "T-015 L2: a pending unloaded release keeps its pool slot (the squad is still persistent in the engine)")
+-- the squad loads: the next step (due_pass, every released entry each step) finishes the release and the slot is free
+for i = #lists(hero.g).unl, 1, -1 do if lists(hero.g).unl[i] == pending then table.remove(lists(hero.g).unl, i) end end
+pending.loaded = true; lists(hero.g).act[#lists(hero.g).act + 1] = pending
+TR._native_step()
+local freed_used = TR.pool_free("recruit")
+check(pending.pers == false and not TR.persistent(pending_key) and freed_used == 0, "T-015 L2: loaded -> persistence off and the slot freed in one step")
+lists(hero.g).act[#lists(hero.g).act] = nil
+-- an entry that stays unloaded is given up after due_days: last setPersistentSquad(false), slot freed (not blocked for ever)
+local stuck = MKPL({ key = "stuck_ext", template = "stuck_template" })
+stuck.loaded = false
+lists(hero.g).unl[#lists(hero.g).unl + 1] = stuck
+local stuck_key = TR.claim(stuck, hero.g, "ext:outlaw", "outlaws")
+check(TR.release(stuck_key) == true and TR.persistent(stuck_key) and stuck.pers == true, "T-015 L2: a released unloaded entry waits (due)")
+TR._native_step()
+check(TR.persistent(stuck_key) and stuck.pers == true, "T-015 L2: still within due_days: kept")
+C.state().last_day = (C.state().last_day or 0) + 25
+TR._native_step()
+check(not TR.persistent(stuck_key) and stuck.pers == false, "T-015 L2: due_days passed: given up, persistence off, slot freed")
+lists(hero.g).unl[#lists(hero.g).unl] = nil
 TP.nat_recruit_max = nil
 check(not M.off and not NN.off, "modules still on")
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
