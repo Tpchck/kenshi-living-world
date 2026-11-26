@@ -1,9 +1,9 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261124_094805",
-"commit": "8b2fc3b",
-"dirty": false,
-"count": 671,
+"stamp": "20261126_052621",
+"commit": "e13bdc0",
+"dirty": true,
+"count": 668,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -777,10 +777,6 @@
 "md5": "cec9bf92dd9ee6068b0b90fe9655b68f",
 "src": "workshop:3703057954"
 },
-"No raids for small bases.mod": {
-"md5": "25f95f83f16bc86ea5544cc051f41b9e",
-"src": "workshop:2486101195"
-},
 "NPCs Equip Robot Limbs.mod": {
 "md5": "f0cdb2a76af28abdba6faa80cb51aff1",
 "src": "workshop:1785049811"
@@ -908,10 +904,6 @@
 "Leviathan Ronin (Reloaded).mod": {
 "md5": "e65127fee1be0501a7681bb98172df8f",
 "src": "workshop:3800586219"
-},
-"lostnpcs.mod": {
-"md5": "01cbc73974410a695e320e897c8e2e4a",
-"src": "workshop:3342946037"
 },
 "lostnpcs2.mod": {
 "md5": "517084713468ad58214c1395fd73d144",
@@ -2333,10 +2325,6 @@
 "md5": "9b1fc6349362186ff6fb552f0c20e5f4",
 "src": "workshop:2230597382"
 },
-"Hive_Princess_Edit.mod": {
-"md5": "16bc3f9504fe7c6cca3f8a74d0da7690",
-"src": "workshop:3141054922"
-},
 "Hive_princess_remade.mod": {
 "md5": "7f48b1c036af24d4f96a93883a69ff3f",
 "src": "workshop:2262334748"
@@ -2594,7 +2582,7 @@
 "src": "workshop:1358096888"
 },
 "KMM_Merged.mod": {
-"md5": "271bdc3565a5695829f9ca0b0e651c04",
+"md5": "ca18a4122daa0a4a39acb0418c02a531",
 "src": "build"
 },
 "CATO Reactive World.mod": {
@@ -2610,35 +2598,35 @@
 "src": "build"
 },
 "KMM_Relics.mod": {
-"md5": "519c813a9a23003bab89f068f57569dd",
+"md5": "138ab571dcf06401e2c973007c78fa71",
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "b08b59ea7d20cf60f28ac172664657dc",
+"md5": "331c12104500a368db45a42ed71da090",
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "bd4203f0de443efe41f09f04296ff1f8",
+"md5": "51768f2dce08eeffb50b2d3099c82409",
 "src": "build"
 },
 "KMM_Behavior.mod": {
-"md5": "2d86751f7ef3b6f3ab88ab92a6ec489d",
+"md5": "f9f82f2b40c9031fc954145cf899f737",
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "0546d3c07c72e193ef757d2791dba848",
+"md5": "09f2a2f6555e495891375e86814e4df1",
 "src": "build"
 },
 "KMM_Tech.mod": {
-"md5": "7d97cea46f2c1391d9e58943153d1824",
+"md5": "c386ac2b4852621561780767e9257cb5",
 "src": "build"
 },
 "KMM_Build.mod": {
-"md5": "e813500be9ca5f6055e0fadee79727da",
+"md5": "746a57cf4845bc123d4c168ad03659fc",
 "src": "build"
 },
 "KMM_Diplo.mod": {
-"md5": "8fb7fbc0d36e3dab0e50fc7cbd3b4c76",
+"md5": "295ef9a3a823268e342c0004c3319b1f",
 "src": "build"
 },
 "KMM_Town.mod": {
@@ -2646,11 +2634,11 @@
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "98906f7a59305b181391d839a2fac8f0",
+"md5": "0ba8ef4790e5f9e148539df1dae82825",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "c225e5ca371485d5b3a5bde66be589e9",
+"md5": "6a3e3a65e2f54f7a7d62f2e56b982e65",
 "src": "build"
 },
 "KMM_Native.mod": {
@@ -2678,7 +2666,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "27d256569cb9b0fbcfba5116f96c1502",
+"md5": "c69bc5ad9074ead820271978eaa72e4f",
 "src": "build"
 },
 "KMM_Vram.mod": {
