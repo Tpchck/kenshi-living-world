@@ -33,8 +33,9 @@ Next signs come from a new game (ADR 0005): Castaway start, the owner's normal p
   nest, raid, camp and Hub bar rivals (left from the 21.11 Hub start), the barge, the magistrate's strongbox (50 000 cats as
   money again), the UC recovery party, the wreck and its talk; "UC police in Flats Lagoon" was wrong (Tech Hunters'
   mercenary police). Rule now: a lore or design idea passes an independent check against the data before it becomes a task, data or doc.
-- Next (owner's word 26.11): a world reference generated from the built world each build (towns, owners, residents, bars,
-  biome spawns and nests, factions, starts) with a query command, for fast checks; replaces the 11.11 LORE_MAP snapshot.
+- World reference (26.11): `tools/world_ref.py q TEXT` from data/world_ref.json, written by every build. Lore check of
+  LORE.md and STORY.md done (no new falls in the scramble phase, wear = faction parts, no cartels, no WHF; one rumor line of
+  a new fall removed); LORE_FACTIONS.md and WH_LAYER.md marked as old snapshots.
 - Untraced engine calls, each under its own first-call probe: setPersistentSquad(false) on an unloaded platoon
   (persist_unloaded), Platoon.imprisoned unloaded (held_unloaded), held reads (held), campaigns vs player (vs_player),
   removeItemAutoDestroy on a character (cap_remove). A lock file in state/ after a session = that call crashed.
