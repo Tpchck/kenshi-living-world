@@ -448,11 +448,11 @@ def t_materialize(lua):
       local food0 = CS.stock.towns.A.q.food
       BUILDINGS = { mkbuilding("shop", "A", "f1", true, shop_inv), mkbuilding("box", "A", "f1", false, box_inv),
                     mkbuilding("mine", "A", "PF", false, own_inv), mkbuilding("wild", nil, nil, false, mkinv(100)) }
-      TICK(10, 1, 0.001)
+      TICK(120, 1, 0.001)   -- T-015: 4 operations per pass, an unfinished building goes on next pass (scan_seconds 6)
       assert(#shop_inv.items <= 4, "no overflow: " .. #shop_inv.items)
       assert(#shop_inv.items > 1, "shop restocked from stock: " .. #shop_inv.items)
       for _, it in ipairs(shop_inv.items) do assert(it.gd.ty == nil or it.gd.ty == 4, "shop got only its own category (ITEM)") end
-      assert(#box_inv.items > 0 and #box_inv.items <= 12, "storage filled within ops limit: " .. #box_inv.items)
+      assert(#box_inv.items > 4 and #box_inv.items <= 48, "storage filled over several passes, within its slots (6 x 2 x 4 categories): " .. #box_inv.items)
       assert(#own_inv.items == 0, "player building untouched")
       assert(CS.stock.towns.A.q.food < food0, "stock debited")
       local n = CREATED; TICK(10, 1, 0.001)
