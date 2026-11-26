@@ -557,6 +557,8 @@ local function ko_release(k, e, why, gnow)
     -- calls/miss of the hook during the hold separate "engine never asked" from "asked about another pointer"; "-" when the DLL lacks the field
     if st1 and s0 and st1.calls and s0.calls then nc = st1.calls - s0.calls end
     if st1 and s0 and st1.miss and s0.miss then nm = st1.miss - s0.miss end
+    -- T-015 L2 review: the plugin hold counts as proven only after its hook really answered (asks > 0) in this session; until then the core lever stays on
+    if na and na > 0 and not KO.native_ok then KO.native_ok = true; ko_log(string.format("KO native hold confirmed: the hook answered %d asks, the core timer lever is off now", na)) end
   end
   -- the label names the path that really answered: asks=0 means the plugin held nothing, no number means it is unknown
   local via = "lua"
@@ -743,10 +745,11 @@ local function ko_step(kc, px, pz, now)
                 local a0, st0 = ko_nasks(); e.na0, e.st0 = a0, st0
               end
             end
-            -- T-015 L2: the core's own lever (knockoutForceTimer) is the fallback only: it is pulled when the plugin did not take the hold, and only when
-            -- the core timer is shorter than the window (knockoutTimer unit: [?] docs/engine/lua-and-native.md); before->after is logged
+            -- T-015 L2: the core's own lever (knockoutForceTimer) is the fallback: it is pulled when the plugin did not take the hold, and while the plugin hook
+            -- has not answered a single ask in this session (KO.native_ok; the only sample so far was "asks=0 native=0"), and only when the core timer is
+            -- shorter than the window (knockoutTimer unit: [?] docs/engine/lua-and-native.md); before->after is logged
             local tb, ta = nil, nil
-            if okm and med and not e.native and ko_p("ko_force_timer", true) ~= false then
+            if okm and med and not (e.native and KO.native_ok) and ko_p("ko_force_timer", true) ~= false then
               local okt, cur = pcall(function() return med.knockoutTimer end)
               tb = okt and type(cur) == "number" and cur or nil
               if tb == nil or tb < lim then
