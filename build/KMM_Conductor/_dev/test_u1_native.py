@@ -336,9 +336,18 @@ do
   R.L[1] = { k = "rk1", f = F, kind = "ext:herd", d = S.last_day, keep = true, pool = "keep", t = "TPL_RK" }
   CLOCK = CLOCK + 100; NT._native_step()
   check(R.L[1] and R.L[1].ln == "Herdmaster", "T-015 L2: the leader's name is read once the squad is loaded")
+  -- T-015 L2 review: a vanilla herd of the same template and leader name (not persistent) is never taken; the stamp of the throttle is not saved
+  local pv = rich("rk7"); pv.persist = false; pv.loaded = true; pv.squadTemplate = { stringID = "TPL_RK" }
+  pv.leader = MKCH("Herdmaster", F, 30, 30, { platoon = "rk7" })
+  local foF = FAC(F); local ga0 = foF.getActivePlatoons
+  foF.getActivePlatoons = function() local l = ga0(); table.insert(l, 1, pv); return l end
+  R.L[1].rk = 1e9   -- an older save kept an os.clock stamp from a longer-running process: it must not hold the rekey off
   pk.getPlatoonStringID = function() return "rk2" end
   CLOCK = CLOCK + 100; NT._native_step()
+  foF.getActivePlatoons = ga0
   check(#R.L == 1 and R.L[1].k == "rk2" and dbg():find("native rekey ext:herd: rk1 -> rk2", 1, true), "T-015 L2: renumbered key found by template + leader name, entry rekeyed")
+  check(R.L[1].rk == nil, "T-015 L2 review: the rekey stamp is runtime only (not in the saved entry)")
+  check(R.L[1].k ~= "rk7", "T-015 L2 review: a non-persistent vanilla squad with the same template and leader name is not taken")
   check(pk.persist == true and not dbg():find("native lost ext:herd key rk1", 1, true), "T-015 L2: the squad stays persistent, no lost line")
   local fp, fl, fs = NT.find("rk1")
   check(fp == pk and fl == true and fs == "ok" and NT.persistent("rk1") and NT.persistent("rk2"), "T-015 L2: the old key still finds the entry for its owner (alias)")
@@ -347,6 +356,59 @@ do
   for _ = 1, 4 do CLOCK = CLOCK + 100; NT._native_step() end
   check(#R.L == 0 and dbg():find("native lost ext:herd key rk2", 1, true), "T-015 L2: a vanished squad is still dropped as lost")
   pz.persist = false
+  pv.persist = false
+end
+
+-- 9b3) T-015 L2 review: the leader's name is read for every entry that lacks it (not only the head of the rotation); round-robin due entries on one
+-- faction index per step; an older entry without day stamps is not kept for ever; the unloaded give-up has its own probe and spares a held squad
+do
+  local pa = rich("ln_a"); pa.persist = true; pa.loaded = true; pa.squadTemplate = { stringID = "TPL_LN" }
+  pa.leader = MKCH("Alpha Herd", F, 10, 10, { platoon = "ln_a" })
+  local pb = rich("ln_b"); pb.persist = true; pb.loaded = true; pb.squadTemplate = { stringID = "TPL_LN" }
+  pb.leader = MKCH("Beta Herd", F, 20, 20, { platoon = "ln_b" })
+  R.L = { { k = "ln_a", f = F, kind = "ext:herd", d = S.last_day, keep = true, pool = "keep", t = "TPL_LN", ln = "Alpha Herd" },
+          { k = "ln_b", f = F, kind = "ext:herd", d = S.last_day, keep = true, pool = "keep", t = "TPL_LN" } }
+  CLOCK = CLOCK + 100; NT._native_step()
+  local lnb; for _, e in ipairs(R.L) do if e.k == "ln_b" then lnb = e.ln end end
+  check(lnb == "Beta Herd", "T-015 L2 review: the leader name of a non-head entry is read in the same step")
+  pa.persist = false; pb.persist = false
+
+  -- round-robin: six released entries that are in no list are looked at 3 per step (one index per faction per step)
+  R.L = {}
+  for i = 1, 6 do R.L[i] = { k = "gh" .. i, f = F, kind = "ext:fate", d = S.last_day, rel = true, rel_d = S.last_day, pool = "ext" } end
+  local foF, nact, nunl = FAC(F), 0, 0
+  local ga, gu = foF.getActivePlatoons, foF.getUnloadedPlatoons
+  foF.getActivePlatoons = function() nact = nact + 1; return ga() end
+  foF.getUnloadedPlatoons = function() nunl = nunl + 1; return gu() end
+  CLOCK = CLOCK + 100; NT._native_step()
+  local m1 = 0; for _, e in ipairs(R.L) do if (e.miss or 0) == 1 then m1 = m1 + 1 end end
+  check(m1 == 3 and nact <= 2 and nunl <= 2, "T-015 L2 review: 3 due entries per step, faction lists read once for the step (" .. m1 .. " looked at, lists " .. nact .. "/" .. nunl .. ")")
+  CLOCK = CLOCK + 100; NT._native_step()
+  m1 = 0; for _, e in ipairs(R.L) do if (e.miss or 0) == 1 then m1 = m1 + 1 end end
+  check(m1 == 6, "T-015 L2 review: the next step takes the other three (round-robin, " .. m1 .. ")")
+  foF.getActivePlatoons, foF.getUnloadedPlatoons = ga, gu
+  R.L = {}
+
+  -- an older entry (rel, no rel_d) gets its clock started; an unloaded one is given up after due_days under its own probe key
+  local LOCKS = {}
+  local pu = rich("old_rel"); pu.persist = true; pu.loaded = false
+  function pu:setPersistentSquad(v)
+    for _, nm in ipairs({ "persist", "persist_unloaded" }) do
+      local f = io.open("C:/KenshiModMap/state/probe_" .. nm .. ".lock", "r"); if f then f:close(); LOCKS[#LOCKS + 1] = nm end
+    end
+    pu.persist = v
+  end
+  R.L = { { k = "old_rel", f = F, kind = "ext:fate", d = S.last_day, rel = true, pool = "ext" } }
+  CLOCK = CLOCK + 100; NT._native_step()
+  check(#R.L == 1 and R.L[1].rel_d ~= nil and pu.persist == true, "T-015 L2 review: an entry without rel_d gets the stamp, is kept within due_days")
+  pu.imprisoned = true
+  S.last_day = S.last_day + 25; CLOCK = CLOCK + 100; NT._native_step()
+  check(#R.L == 1 and pu.persist == true and dbg():find("held while unloaded", 1, true), "T-015 L2 review: a held unloaded squad is not given up")
+  pu.imprisoned = false
+  S.last_day = S.last_day + 25; CLOCK = CLOCK + 100; NT._native_step()
+  check(#R.L == 0 and pu.persist == false and #LOCKS == 1 and LOCKS[1] == "persist_unloaded",
+        "T-015 L2 review: given up under its own first-call probe (persist_unloaded), slot freed (" .. table.concat(LOCKS, ",") .. ")")
+  pu.persist = false
 end
 
 -- 9c) review S3: a persistent request is refused while its pool is full (no temporary squad at the player)

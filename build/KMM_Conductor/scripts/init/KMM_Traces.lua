@@ -882,7 +882,53 @@ function NAT.apply(...)   -- ошибка шага не ломает спавн:
   NAT.n.pkg_fail = NAT.n.pkg_fail + 1; dlog("native error: " .. tostring(led) .. " - temporary squad as before")
   return false
 end
-function NAT.find(x)   -- платун, загружен?, фракция найдена? (nil, nil, true — фракция есть, ключа нет ни в одном списке)
+-- T-015 L2 review: one index per faction for a whole step ({key -> candidates}, plus the loaded list for the rekey look): every lookup of the step
+-- (due_pass, the head entry, the leader-name pass) reads the faction lists once instead of walking up to scan platoons per entry.
+function NAT.index(fid, cache)
+  local I = cache and cache[fid]
+  if I then return I end
+  I = { byk = {}, act = {}, listed = false, fo = false }
+  local fo
+  pcall(function() fo = getGameWorld().factionMgr:getFactionByStringID(fid) end)
+  if fo then
+    I.fo = fo
+    local cap = NAT.cfg("scan", 1500)
+    for _, m in ipairs({ "getActivePlatoons", "getUnloadedPlatoons" }) do
+      local ok, lst = pcall(function() return fo[m](fo) end)
+      local n = 0
+      if ok and lst then I.listed = true; pcall(function() n = #lst end) end
+      for i = 1, math.min(n, cap) do
+        local p = lst[i]
+        local k = p and plat_key(p)
+        if type(k) == "string" and k ~= "" then
+          local loaded = m == "getActivePlatoons"
+          local c = I.byk[k]; if not c then c = {}; I.byk[k] = c end
+          c[#c + 1] = { p = p, loaded = loaded }
+          if loaded then I.act[#I.act + 1] = { p = p, k = k } end
+        end
+      end
+    end
+  end
+  if cache then cache[fid] = I end
+  return I
+end
+-- the platoon under x.k is ours only with the same template (the engine reuses keys)
+local function nat_mine(x, p)
+  local ts = x.t and NAT.plat_tsid(p)
+  if not (ts and ts ~= x.t) then return true end
+  if not x.reused then x.reused = true; dlog(string.format("native %s key %s reused by the engine for another squad (template %s, ours %s): not ours, counted as a miss", tostring(x.kind), x.k, ts, x.t)) end
+  return false
+end
+function NAT.find(x, cache)   -- платун, загружен?, фракция найдена? (nil, nil, true — фракция есть, ключа нет ни в одном списке); cache: индекс шага
+  if cache then
+    local I = NAT.index(x.f, cache)
+    if not I.fo then return nil, nil, false end
+    for _, c in ipairs(I.byk[x.k] or {}) do
+      if nat_mine(x, c.p) then return c.p, c.loaded, true end
+    end
+    if I.listed then local rp = NAT.rekey_scan(x, I.fo, false, I); if rp then return rp, true, true end end
+    return nil, nil, I.listed
+  end
   local fo
   pcall(function() fo = getGameWorld().factionMgr:getFactionByStringID(x.f) end)
   if not fo then return nil, nil, false end
@@ -895,9 +941,7 @@ function NAT.find(x)   -- платун, загружен?, фракция най
     for i = 1, math.min(n, cap) do
       local p = lst[i]
       if p and plat_key(p) == x.k then
-        local ts = x.t and NAT.plat_tsid(p)
-        if not (ts and ts ~= x.t) then return p, m == "getActivePlatoons", true end
-        if not x.reused then x.reused = true; dlog(string.format("native %s key %s reused by the engine for another squad (template %s, ours %s): not ours, counted as a miss", tostring(x.kind), x.k, ts, x.t)) end
+        if nat_mine(x, p) then return p, m == "getActivePlatoons", true end
       end
     end
   end
@@ -906,21 +950,33 @@ function NAT.find(x)   -- платун, загружен?, фракция най
 end
 -- T-015 L2: the engine renumbers platoon keys ("native lost ext:herd ... slot freed" minutes after a spawn): a missing key is looked for by the entry's
 -- template + leader name among the faction's loaded platoons (unloaded ones have no characters); found -> the entry follows the new key (the old
--- one stays as an alias for the owner that holds it). Throttled per entry; a squad under another entry's key is never taken.
-function NAT.rekey_scan(x, fo, force)
-  if not (x and x.t and x.ln and fo) then return nil end
+-- one stays as an alias for the owner that holds it). Throttled per entry (runtime stamp NAT.RK, never saved: os.clock restarts with the process);
+-- a squad under another entry's key is never taken, and a candidate must be persistent (a vanilla herd of the same template and leader name nearby is not).
+NAT.RK = setmetatable({}, { __mode = "k" })
+function NAT.rekey_scan(x, fo, force, idx)
+  if not (x and x.t and x.ln and (fo or idx)) then return nil end
+  x.rk = nil   -- an older save carried the os.clock stamp in the entry
   local now = os.clock()
-  if not force and now - (x.rk or -1e9) < NAT.cfg("rekey_seconds", 20) then return nil end
-  x.rk = now
+  local last = NAT.RK[x]
+  if not force and last and now >= last and now - last < NAT.cfg("rekey_seconds", 20) then return nil end
+  NAT.RK[x] = now
+  local function cand(p, k)
+    if type(k) == "string" and k ~= "" and k ~= x.k and NAT.plat_tsid(p) == x.t and not NAT.entry(k) and NAT.leader_name(p) == x.ln then
+      local okp, pers = pcall(function() return p:isPersistentSquad() end)
+      if okp and pers == true then NAT.rekey_apply(x, k, true); return true end
+    end
+    return false
+  end
+  if idx then
+    for _, c in ipairs(idx.act) do if cand(c.p, c.k) then return c.p end end
+    return nil
+  end
   local ok, lst = pcall(function() return fo:getActivePlatoons() end)
   local n = 0
   if ok and lst then pcall(function() n = #lst end) end
   for i = 1, math.min(n, NAT.cfg("scan", 1500)) do
     local p = lst[i]
-    local k = p and plat_key(p)
-    if type(k) == "string" and k ~= "" and k ~= x.k and NAT.plat_tsid(p) == x.t and not NAT.entry(k) and NAT.leader_name(p) == x.ln then
-      NAT.rekey_apply(x, k, true); return p
-    end
+    if p and cand(p, plat_key(p)) then return p end
   end
   return nil
 end
@@ -964,6 +1020,13 @@ end
 function NAT.held(p)
   local why
   local ran = probe_call("held", function() why = NAT.held_read(p) end, false)
+  if not ran then return nil end
+  return why
+end
+-- an UNLOADED platoon has no characters: only the squad-level flag is read (own first-call lock, apart from the loaded reads above)
+function NAT.held_unloaded(p)
+  local why
+  local ran = probe_call("held_unloaded", function() local ok, r = pcall(function() return p.imprisoned end); if ok and r == true then why = "prison (squad flag)" end end, false)
   if not ran then return nil end
   return why
 end
@@ -1088,39 +1151,70 @@ function NAT.pool_log()   -- one line per pool when its fill changes (debug.log:
     end
   end
 end
--- T-015 L2: every step all released (rel) and due entries are looked up (up to due_max per step, the registry is small): a squad that is loaded now
--- gets setPersistentSquad(false) and leaves the registry; dead or gone ones free their slot; one that stays unloaded for due_days game days is given
--- up: one last setPersistentSquad(false) on the unloaded handle (the same call, no loaded characters to check), then the slot is freed either way.
-function NAT.due_pass()
+-- T-015 L2: every step up to due_max released (rel) and due entries (round-robin, the registry is small) are looked up through the step's faction index:
+-- a squad that is loaded now gets setPersistentSquad(false) and leaves the registry; dead or gone ones free their slot; one that stays unloaded for
+-- due_days game days is given up (unless a member is held in a cage): one last setPersistentSquad(false) on the unloaded handle under its own
+-- first-call probe, then the slot is freed either way.
+function NAT.due_pass(cache)
+  cache = cache or {}
   local R = NAT.reg()
-  local left, lm = NAT.cfg("due_max", 12), NAT.cfg("lost_miss", 3)
+  local lm = NAT.cfg("lost_miss", 3)
   local d = NAT.day()
-  for i = #R.L, 1, -1 do
-    local x = R.L[i]
-    if left <= 0 then break end
-    if x and (x.rel or x.due) then
-      left = left - 1
-      local p, loaded, fac = NAT.find(x)
-      local since = d - (x.rel_d or x.due_d or d)
-      if p then
-        x.miss = nil
-        local okd, dead = pcall(function() return p.isDead end)
-        if okd and dead == true then
-          table.remove(R.L, i); NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "dead")
-          dlog(string.format("native release %s key %s: squad is dead - slot freed", tostring(x.kind), x.k))
-        elseif loaded then
-          if NAT.free_entry(x, p, loaded, x.rel and "(owner asked)" or string.format("after %.1f days", d - (x.d or d))) then table.remove(R.L, i) end
-        elseif since >= NAT.cfg("due_days", 20) then
-          table.remove(R.L, i); NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "lost")
-          local ok = probe_call("persist", function() p:setPersistentSquad(false) end)
+  local ds = {}
+  for _, x in ipairs(R.L) do
+    if x.rel or x.due then
+      if x.rel and not x.rel_d then x.rel_d = d end   -- an older save has no day stamps: the clock starts now, the entry is not kept for ever
+      if x.due and not x.due_d then x.due_d = d end
+      ds[#ds + 1] = x
+    end
+  end
+  local n = #ds
+  if n == 0 then return end
+  local left = math.min(NAT.cfg("due_max", 3), n)
+  local start = (NAT.due_rr or 0) % n
+  NAT.due_rr = (NAT.due_rr or 0) + left
+  local function drop(x) for i, y in ipairs(R.L) do if y == x then table.remove(R.L, i); return end end end
+  for j = 0, left - 1 do
+    local x = ds[(start + j) % n + 1]
+    local p, loaded, fac = NAT.find(x, cache)
+    local since = d - (x.rel_d or x.due_d or d)
+    if p then
+      x.miss = nil
+      local okd, dead = pcall(function() return p.isDead end)
+      if okd and dead == true then
+        drop(x); NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "dead")
+        dlog(string.format("native release %s key %s: squad is dead - slot freed", tostring(x.kind), x.k))
+      elseif loaded then
+        if NAT.free_entry(x, p, loaded, x.rel and "(owner asked)" or string.format("after %.1f days", d - (x.d or d))) then drop(x) end
+      elseif since >= NAT.cfg("due_days", 20) then
+        local held = NAT.held_unloaded(p)
+        if held then   -- T-010 (16): a squad with a caged member stays persistent; the waiting clock starts again
+          if x.rel_d then x.rel_d = d end
+          if x.due_d then x.due_d = d end
+          if not x.held then x.held = true; dlog(string.format("native release %s key %s held while unloaded: %s", tostring(x.kind), x.k, held)) end
+        else
+          drop(x); NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "lost")
+          local ok = probe_call("persist_unloaded", function() p:setPersistentSquad(false) end, false)   -- own first-call lock: this is the first call on an unloaded handle
           dlog(string.format("native release %s key %s given up: still unloaded after %.0f days, setPersistentSquad(false) %s, slot freed", tostring(x.kind), x.k, since, ok and "called" or "FAILED"))
         end
-      else
-        x.miss = (x.miss or 0) + 1
-        if fac and x.miss >= lm then
-          table.remove(R.L, i); NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "lost")
-          dlog(string.format("native lost %s key %s: not in faction lists %d times - slot freed", tostring(x.kind), x.k, x.miss))
-        end
+      end
+    else
+      x.miss = (x.miss or 0) + 1
+      if fac and x.miss >= lm then
+        drop(x); NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "lost")
+        dlog(string.format("native lost %s key %s: not in faction lists %d times - slot freed", tostring(x.kind), x.k, x.miss))
+      end
+    end
+  end
+end
+-- T-015 L2 review: the leader's name is read for every entry that lacks it as soon as the squad is found loaded by its key (a herd renumbered minutes
+-- after the spawn has no name yet, and the rekey look needs it); one index per faction per step, only for entries that still lack the name.
+function NAT.ln_pass(cache)
+  for _, x in ipairs(NAT.reg().L) do
+    if x.t and not x.ln and x.k then
+      local I = NAT.index(x.f, cache)
+      for _, c in ipairs(I.byk[x.k] or {}) do
+        if c.loaded and NAT.plat_tsid(c.p) == x.t then x.ln = NAT.leader_name(c.p); break end
       end
     end
   end
@@ -1133,16 +1227,22 @@ function NAT.step()
   NAT.t = now
   pcall(NAT.pool_log)
   local R = NAT.reg()
-  pcall(NAT.due_pass)
-  local x = table.remove(R.L, 1)
+  local cache = {}   -- faction lists read once per step (NAT.index)
+  pcall(NAT.due_pass, cache)
+  pcall(NAT.ln_pass, cache)
+  local x
+  for _ = 1, #R.L do   -- the head entry is the first one that is neither released nor due (due_pass handles those): bounded by the registry size
+    local h = table.remove(R.L, 1)
+    if not h then return end
+    if h.rel or h.due then R.L[#R.L + 1] = h else x = h; break end
+  end
   if not x then return end
-  if x.rel or x.due then R.L[#R.L + 1] = x; return end   -- T-015 L2: due_pass already looked at it this step
   local d = NAT.day()
   local age = d - (x.d or d)
-  local p, loaded, fac = NAT.find(x)
+  local p, loaded, fac = NAT.find(x, cache)
   if p then
     x.miss = nil
-    if loaded and not x.ln then x.ln = NAT.leader_name(p) end   -- T-015 L2: the leader's name is read once a squad is loaded (it is not there at spawn)
+    if loaded and not x.ln then x.ln = NAT.leader_name(p) end   -- T-015 L2: the leader's name is read once a squad is loaded (NAT.ln_pass does it for the rest)
     local okd, dead = pcall(function() return p.isDead end)   -- у выгруженного платуна персонажей нет: верим только флагу isDead
     if okd and dead == true then
       NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "dead")
@@ -1160,8 +1260,8 @@ function NAT.step()
   if fac and x.miss >= NAT.cfg("lost_miss", 3) then   -- фракция отдала списки, ключа нет lost_miss раз подряд: отряд уничтожен
     -- T-015 L2: before the slot is freed one unthrottled look for the squad under a renumbered key (template + leader name): found -> it is ours, keep it.
     -- A squad that cannot be found has no handle to call setPersistentSquad(false) on: the engine drops what nobody holds on unload.
-    local fo0; pcall(function() fo0 = getGameWorld().factionMgr:getFactionByStringID(x.f) end)
-    if NAT.rekey_scan(x, fo0, true) then R.L[#R.L + 1] = x; return end
+    local I0 = NAT.index(x.f, cache)
+    if I0.fo and NAT.rekey_scan(x, I0.fo, true, I0) then R.L[#R.L + 1] = x; return end
     NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "lost")
     dlog(string.format("native lost %s key %s: not in faction lists %d times - slot freed", tostring(x.kind), x.k, x.miss))
   elseif not fac and x.miss >= NAT.cfg("lost_miss", 3) and age >= NAT.cfg("persist_days", 3) + NAT.cfg("orph_days", 30) then
