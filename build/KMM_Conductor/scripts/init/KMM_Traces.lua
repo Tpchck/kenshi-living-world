@@ -381,23 +381,28 @@ end
 -- нет шаблона отряда (sid пуст или не найден в gamedata) -> nil без вызова движка: createRandomSquad с nil 6-м аргументом в игре даёт
 -- «bad argument #6» и выключает весь спавн до перезапуска. Вызывающий видит nil (do_job: «notemplate», задание снято без счёта спавна).
 local NAT   -- declared before spawn(): a later `local NAT` left spawn() reading the global NAT (nil) and switched all spawns off; assigned in the U1 section
-local function spawn(fid, squad_sid, x, y, z, maxnum, target_handle, target_town)
+local function spawn(fid, squad_sid, x, y, z, maxnum, target_handle, target_town, variant_sid)
   local skip
-  squad_sid, target_town, skip = NAT.GEAR.pick(squad_sid, x, z, target_handle, target_town)   -- T-013: capped variant in a civilised town; off-world squads keep out of it
-  if skip then return nil end
+  squad_sid, target_town, skip = NAT.GEAR.pick(squad_sid, x, z, target_handle, target_town, variant_sid)   -- T-013: capped variant in a civilised town; off-world squads keep out of it
+  if skip then   -- off-world template keeps out of a civilised town: no squad, the caller learns why (NAT.GEAR.why_skip)
+    stats.offworld_skip = (stats.offworld_skip or 0) + 1
+    NAT.GEAR.last_skip = skip
+    return nil, target_town, skip
+  end
   local gw = getGameWorld()
   local gd = squad_sid and gw.gamedata:getData(squad_sid, SQUAD_TYPE) or nil
   if gd == nil then
     stats.no_template = (stats.no_template or 0) + 1
     if stats.no_template <= 20 then dlog(string.format("spawn skipped: no squad template for %s (sid %s)", tostring(fid), tostring(squad_sid))) end
-    return nil
+    return nil, target_town
   end
   if target_handle == nil then target_handle = null_hand(); if target_handle == nil then error("no null hand") end end
   local fobj = gw.factionMgr:getFactionByStringID(fid)
   if not fobj then error("no faction object " .. tostring(fid)) end
   stats.spawn_calls = (stats.spawn_calls or 0) + 1
-  return gw.theFactory:createRandomSquad(fobj, { x = x, y = y, z = z }, nil, maxnum or 5, nil, gd, nil, nil, nil, false,
-                                         target_handle, target_town, 1.0, 2, false)
+  local pl = gw.theFactory:createRandomSquad(fobj, { x = x, y = y, z = z }, nil, maxnum or 5, nil, gd, nil, nil, nil, false,
+                                             target_handle, target_town, 1.0, 2, false)
+  return pl, target_town   -- the effective target town: nil when an off-world squad lost it (callers must settle/travel with this one)
 end
 
 
@@ -1352,7 +1357,7 @@ local function do_job(job, px, pz, py, pc)
   local pcs = pc_xz()
   local sx, sz = pick_any(pcs)
   if not sx then return false, "nopoint" end
-  local nt0, sc0 = stats.no_template or 0, stats.spawn_calls or 0
+  local nt0, sc0, os0 = stats.no_template or 0, stats.spawn_calls or 0, stats.offworld_skip or 0
   local r = dist(px, pz, sx, sz)
   local name = (job.kind == "daemons") and "Chaos daemons" or C.name(job.fid)
   if job.kind == "refugees" then
@@ -1363,11 +1368,12 @@ local function do_job(job, px, pz, py, pc)
       if not plan then plan = C.road_plan("refugees", job.fid, { from = job.sid, x = job.tx, z = job.tz }) end
     end
     local tt = dest_town(plan, job.fid) or town_of(job.fid, px + (px - (job.tx or px)), pz + (pz - (job.tz or pz)))
-    local pl = spawn(job.fid, TR.factions[job.fid] and TR.factions[job.fid].refugees, sx, py, sz, P.refugee_size or 4, nil, tt)
+    local pl
+    pl, tt = spawn(job.fid, TR.factions[job.fid] and TR.factions[job.fid].refugees, sx, py, sz, P.refugee_size or 4, nil, tt)
     settle(pl, tt)
     PACE.label(pl, "refugees", job.fid, { town = PACE.tname(job.sid), ev = job.ev })
     local led = tt and NAT.apply(pl, "refugees", job.fid, "refugee", plan ~= nil)   -- U1: ванильные беженцы идут в новый город сами
-    if plan then trv_register("refugees", job.fid, pl, sx, sz, plan, plan.id, nil, nil, led) end
+    if plan and tt then trv_register("refugees", job.fid, pl, sx, sz, plan, plan.id, nil, nil, led) end
   elseif job.kind == "column" or job.kind == "band" or job.kind == "garrison" then
     local sid = tier_sid(job.fid)
     if not sid then return false end
@@ -1401,11 +1407,11 @@ local function do_job(job, px, pz, py, pc)
     end
     for i = 1, n do
       local jx, jz = jit(sx, sz, 200, pcs)
-      local pl = spawn(job.fid, sid, jx, py, jz, P.tier_squad_size or 5, nil, tt)
+      local pl, tte = spawn(job.fid, sid, jx, py, jz, P.tier_squad_size or 5, nil, tt)
       if i == 1 then PACE.label(pl, job.kind, job.fid, { enemy = job.enemy, ev = job.ev }) end
       if gate then NAT.apply(pl, "col:column", job.fid, "patrol", true) end   -- T-003 rule 2: постоянный отряд, ванильный патруль вокруг точки спавна
-      local led = tt and NAT.apply(pl, job.kind, job.fid, wplan and "wander" or (job.kind ~= "band" and "travel" or nil), false)   -- U1: колонна/гарнизон — к городу-цели, бродяги — по городам
-      if wplan and i == 1 then trv_register("wanderer", job.fid, pl, jx, jz, wplan, C.road_depart(wplan), nil, nil, led) end
+      local led = tte and NAT.apply(pl, job.kind, job.fid, wplan and "wander" or (job.kind ~= "band" and "travel" or nil), false)   -- U1: колонна/гарнизон — к городу-цели, бродяги — по городам
+      if wplan and tte and i == 1 then trv_register("wanderer", job.fid, pl, jx, jz, wplan, C.road_depart(wplan), nil, nil, led) end
     end
   elseif job.kind == "base_raid" then
     local sid = tier_sid(job.fid)
@@ -1430,7 +1436,7 @@ local function do_job(job, px, pz, py, pc)
       local pl = spawn(job.fid, sid, bx, py, bz, P.tier_squad_size or 5, h, nil); local k = pl and plat_key(pl); if k then keys[#keys + 1] = k end
       NAT.apply(pl, "ext:base_raid", job.fid, "assault", want)   -- U1: штурм цели (AItarget = персонаж игрока) ведёт ядро; R6: постоянный отряд
     end
-    if #keys == 0 and (stats.spawn_calls or 0) == sc0 then return false, "notemplate" end
+    if #keys == 0 and (stats.spawn_calls or 0) == sc0 then return false, NAT.GEAR.why_skip(os0) or "notemplate" end
     BR[#BR + 1] = { fid = job.fid, keys = keys, t0 = os.clock(), x = bx, z = bz }
     while #BR > 4 do table.remove(BR, 1) end
   elseif job.kind == "ext" then   -- EXT API (2026-11-13): заявка внешнего модуля (KMM_Fates/Relic race/Siege/Herds) через общую очередь и лимиты
@@ -1464,12 +1470,15 @@ local function do_job(job, px, pz, py, pc)
         return false, "pool"
       end
     end
-    local pls = {}
+    local pls, tte = {}, tt
     for _ = 1, math.max(1, math.min(job.n or 1, 3)) do
       local jx, jz = jit(bx, bz, 150, pcs)
-      pls[#pls + 1] = spawn(job.fid, sid, jx, py, jz, job.size or P.tier_squad_size or 5, h, tt)
+      local pl, te = spawn(job.fid, sid, jx, py, jz, job.size or P.tier_squad_size or 5, h, tt)
+      pls[#pls + 1] = pl
+      if pl then tte = te end
     end
-    if #pls == 0 then return false, "notemplate" end   -- заказчику не отдаём пустой список
+    if #pls == 0 then return false, NAT.GEAR.why_skip(os0) or "notemplate" end   -- заказчику не отдаём пустой список
+    tt = tte   -- an off-world squad lost its town target: no travel package toward it
     local xpk = job.pkg or NAT.EXT[job.tag or ""]   -- U1: пакет по тегу/заявке до on_spawn (модуль-заказчик может поставить свой поверх)
     if at_gate then xpk = "patrol" end   -- T-007: у стен — патруль вокруг точки спавна, цель не нужна
     if xpk and not (xpk == "patrol" or (xpk == "assault" and h) or (xpk ~= "assault" and xpk ~= "patrol" and tt)) then xpk = nil end   -- пакету нужна цель
@@ -1509,7 +1518,7 @@ local function do_job(job, px, pz, py, pc)
         if got == 1 and NM and NM.on_hunt then local okn, nf = pcall(NM.on_hunt, hpl, hfid, job.fid, job.amount); if okn and type(nf) == "table" then nmf = nf end end   -- T-010 (1): name and line join this one event
       end
     end
-    if got == 0 then return false, "notemplate" end   -- без отряда нет ни счёта охоты, ни вести
+    if got == 0 then return false, NAT.GEAR.why_skip(os0) or "notemplate" end   -- без отряда нет ни счёта охоты, ни вести
     BNT.act[#BNT.act + 1] = os.clock(); BNT.n = BNT.n + 1
     if hfid ~= job.fid then name = C.name(hfid) .. " (for " .. C.name(job.fid) .. ")" end
     local hev = { type = "bounty_hunters", a = job.fid, fid = job.fid, amount = job.amount, tier = TIERS[ti],
@@ -1524,31 +1533,34 @@ local function do_job(job, px, pz, py, pc)
     local csid = plan and TR.live_caravans and TR.live_caravans[plan.fid]
     if not csid then return false, "noplan" end
     local ctt = dest_town(plan, plan.fid)
-    local pl = spawn(plan.fid, csid, sx, py, sz, 3, nil, ctt)
+    local pl
+    pl, ctt = spawn(plan.fid, csid, sx, py, sz, 3, nil, ctt)
     PACE.label(pl, "caravan", plan.fid)
     local led = ctt and NAT.apply(pl, "caravan", plan.fid, nil, true)   -- U1: живой шаблон каравана (свой ванильный пакет торговца) + постоянный отряд
-    trv_register("caravan", plan.fid, pl, sx, sz, plan, C.road_depart(plan), nil, nil, led)
+    if ctt then trv_register("caravan", plan.fid, pl, sx, sz, plan, C.road_depart(plan), nil, nil, led) end
     name = C.name(plan.fid)
   elseif job.kind == "wanderer" then
     local plan = C.road_plan("wanderer", job.fid, {})
     local wsid = plan and tier_sid(plan.fid, -9)
     if not wsid then return false, "noplan" end
     local wtt = dest_town(plan, plan.fid)
-    local pl = spawn(plan.fid, wsid, sx, py, sz, 2, nil, wtt)
+    local pl
+    pl, wtt = spawn(plan.fid, wsid, sx, py, sz, 2, nil, wtt)
     PACE.label(pl, "wanderer", plan.fid)
     local led = wtt and NAT.apply(pl, "wanderer", plan.fid, "wander", false)
-    trv_register("wanderer", plan.fid, pl, sx, sz, plan, C.road_depart(plan), nil, nil, led)
+    if wtt then trv_register("wanderer", plan.fid, pl, sx, sz, plan, C.road_depart(plan), nil, nil, led) end
     name = C.name(plan.fid)
   elseif job.kind == "courier" then
     local plan = C.road_plan("courier", job.fid, { b = job.b, x = px, z = pz, why = job.why })
     local csid = plan and tier_sid(job.fid, -9)
     if not csid then return false, "noplan" end
     local ctt = dest_town(plan, job.fid)
-    local pl = spawn(job.fid, csid, sx, py, sz, 2, nil, ctt)
-    if not pl then return false, "notemplate" end   -- гонца нет — и вести о нём нет
+    local pl
+    pl, ctt = spawn(job.fid, csid, sx, py, sz, 2, nil, ctt)
+    if not pl then return false, NAT.GEAR.why_skip(os0) or "notemplate" end   -- гонца нет — и вести о нём нет
     PACE.label(pl, "courier", job.fid, { town = PACE.tname(plan.to, plan.to), ev = job.ev })
     local led = ctt and NAT.apply(pl, "courier", job.fid, "travel", false)
-    trv_register("courier", job.fid, pl, sx, sz, plan, nil, nil, nil, led)
+    if ctt then trv_register("courier", job.fid, pl, sx, sz, plan, nil, nil, nil, led) end
     C.emit({ type = "courier", a = job.fid, from = plan.from, to = plan.to, why = job.why })
   elseif job.kind == "daemons" then
     local list = TR.daemons.squads
@@ -1565,6 +1577,11 @@ local function do_job(job, px, pz, py, pc)
     if spawn(job.fid, cs, sx, py, sz, P.caravan_dead or 3, nil, nil) then dead_watch[#dead_watch + 1] = { until_t = os.clock() + 20, x = sx, z = sz } end
   else
     return false
+  end
+  if (stats.spawn_calls or 0) == sc0 and (stats.offworld_skip or 0) > os0 then   -- ни одного отряда: внемировой шаблон не пускают в город
+    local why = NAT.GEAR.why_skip(os0)
+    dlog(string.format("trace %s skipped: %s (%s) - off-world template, %s", job.kind, tostring(name), tostring(job.why), why == "nopoint" and "spawn point inside the walls, another point next time" or "town target"))
+    return false, why
   end
   if (stats.spawn_calls or 0) == sc0 and (stats.no_template or 0) > nt0 then   -- ни одного отряда: шаблона не нашлось
     dlog(string.format("trace %s skipped: %s (%s) - no squad template", job.kind, tostring(name), tostring(job.why)))
@@ -2059,11 +2076,13 @@ local function visible_materialize(px, pz, py)
           if sx then
             local plan = roads_on("caravans") and C.road_plan("caravan", fid, { x = ex, z = ez, fids = TR.live_caravans }) or nil   -- ROADS: груз из избытка в дефицит
             local ctt = dest_town(plan, fid) or town_of(fid, ex, ez)
-            local pl = spawn(fid, sid, sx, py, sz, 3, nil, ctt)
+            local pl, sk
+            pl, ctt, sk = spawn(fid, sid, sx, py, sz, 3, nil, ctt)
             PACE.label(pl, "caravan", fid, { ev = ev.id })
             local led = plan and ctt and NAT.apply(pl, "caravan", fid, nil, true)   -- U1: караван с грузом — постоянный отряд ядра
-            if plan then trv_register("caravan", fid, pl, sx, sz, plan, C.road_depart(plan), nil, nil, led) end
+            if plan and ctt then trv_register("caravan", fid, pl, sx, sz, plan, C.road_depart(plan), nil, nil, led) end
             ok = pl ~= nil
+            if sk == "spawn" then nopoint = true end
           else nopoint = true end
         end
       elseif q.kind == "vrefugees" then
@@ -2074,12 +2093,14 @@ local function visible_materialize(px, pz, py)
             local plan
             if roads_on("refugees") then plan = (ev.town_sid and C.road_claim("refugees", fid, ev.town_sid)) or C.road_plan("refugees", fid, { from = ev.town_sid, x = ex, z = ez }) end
             local rtt = dest_town(plan, fid) or town_of(fid, px + (px - ex), pz + (pz - ez))
-            local pl = spawn(fid, rs, sx, py, sz, P.refugee_size or 4, nil, rtt)
+            local pl, sk
+            pl, rtt, sk = spawn(fid, rs, sx, py, sz, P.refugee_size or 4, nil, rtt)
             settle(pl, rtt)
             PACE.label(pl, "refugees", fid, { town = PACE.tname(ev.town_sid, ev.town_name), ev = ev.id })
             local led = rtt and NAT.apply(pl, "refugees", fid, "refugee", plan ~= nil)
-            if plan then trv_register("refugees", fid, pl, sx, sz, plan, plan.id, nil, nil, led) end
+            if plan and rtt then trv_register("refugees", fid, pl, sx, sz, plan, plan.id, nil, nil, led) end
             ok = pl ~= nil
+            if sk == "spawn" then nopoint = true end
           else nopoint = true end
         end
       elseif q.kind == "vfreed" then   -- освободители ведут отбитых пленников к своему городу: колонна + малый конвой
@@ -2089,25 +2110,27 @@ local function visible_materialize(px, pz, py)
           local sx, sz = at_event(300)
           if sx then
             local rtt = town_of(fid, ex, ez)
-            local pl = spawn(fid, rs, sx, py, sz, P.refugee_size or 4, nil, rtt)
+            local pl, sk
+            pl, rtt, sk = spawn(fid, rs, sx, py, sz, P.refugee_size or 4, nil, rtt)
             settle(pl, rtt)
             PACE.label(pl, "freed", fid, { ev = ev.id })
             if rtt then NAT.apply(pl, "freed", fid, "refugee", false) end
-            if es and pl then local epl = spawn(fid, es, sx + 60, py, sz + 60, 2, nil, rtt); if rtt then NAT.apply(epl, "escort", fid, "travel", false) end end
+            if es and pl then local epl, ett = spawn(fid, es, sx + 60, py, sz + 60, 2, nil, rtt); if ett then NAT.apply(epl, "escort", fid, "travel", false) end end
             ok = pl ~= nil
+            if sk == "spawn" then nopoint = true end
           else nopoint = true end
         end
       elseif q.kind == "vexpedition" then
         local sid = tier_sid(fid, 0, true)
         if sid then
           local sx, sz = at_event(300)
-          if sx then local epl = spawn(fid, sid, sx, py, sz, 3, nil, nil); PACE.label(epl, "expedition", fid, { ev = ev.id }); ok = epl ~= nil else nopoint = true end
+          if sx then local epl, _, sk = spawn(fid, sid, sx, py, sz, 3, nil, nil); PACE.label(epl, "expedition", fid, { ev = ev.id }); ok = epl ~= nil; if sk == "spawn" then nopoint = true end else nopoint = true end
         end
       elseif q.kind == "vsmuggle" then
         local sid = tier_sid(fid, -9)   -- самый бедный тир фракции: малый отряд без блеска
         if sid then
           local sx, sz = at_event(400)
-          if sx then local spl = spawn(fid, sid, sx, py, sz, 2, nil, nil); PACE.label(spl, "smugglers", fid, { ev = ev.id }); ok = spl ~= nil else nopoint = true end
+          if sx then local spl, _, sk = spawn(fid, sid, sx, py, sz, 2, nil, nil); PACE.label(spl, "smugglers", fid, { ev = ev.id }); ok = spl ~= nil; if sk == "spawn" then nopoint = true end else nopoint = true end
         end
       end
       if nopoint then return end   -- нет допустимой точки: остаётся в очереди, повтор в следующем тике (не ближе)
@@ -2302,7 +2325,8 @@ local function arrive_materialize(px, pz, py)
   local sx, sz = pick_any(pc_xz())
   if not sx then return end   -- нет допустимой точки вне видимости: повтор через опрос
   local att = town_of(fid, town.x, town.z)
-  local apl = spawn(fid, sid, sx, py, sz, size, nil, att)
+  local apl
+  apl, att = spawn(fid, sid, sx, py, sz, size, nil, att)
   if not apl then ARR.last = now; return end   -- нет шаблона: без счёта прихода, повтор через обычную паузу
   if kind == "vagrant" and att then NAT.apply(apl, "arrive_vagrant", fid, "travel", false) end   -- U1: бедный отряд идёт в город сам (торговцы — пакет шаблона)
   ARR.n, ARR.last, last_spawn, day_count = ARR.n + 1, now, now, day_count + 1
@@ -2509,17 +2533,23 @@ end
 -- шаблон отряда по месту. Цивилизованный город = родился в стенах (spawn), цель марша (town, target_town) или цель-персонаж игрока в стенах (target).
 -- Обычный отряд там берёт вариант без вещей выше потолка (place_cap.templates). Внемировой отряд (place_cap.offworld: Астартес, имперские
 -- остатки, Хаос, ксеносы; правило 6 концепции: держатся дальних зон) в цивилизованный город не идёт и там не рождается, а вариантов не имеет:
--- цель-город снимается (отряд идёт без цели в город), рождение в стенах или охота на игрока в стенах пропускается (-> nil, задание снимается).
--- -> sid, target_town, пропуск (строка причины | nil). Счётчики и первые 20 строк лога: stats.gear_*.
+-- цель-город снимается (spawn возвращает эффективную цель, её и берут settle/NAT.apply/trv_register вызывающих); рождение в стенах или охота
+-- на игрока в стенах пропускается: spawn возвращает nil и причину, do_job отвечает false,"nopoint" (повтор с другой точкой вне стен) или
+-- false,"offworld" (заявка снята, бюджет EXT возвращается), задание не считается выполненным. stats.offworld_skip считает пропуски.
+-- -> sid, target_town, пропуск ("spawn" | "target" | nil). Счётчики и первые 20 строк лога: stats.gear_*.
 function NAT.GEAR.offworld(sid)
   local pc = TR and TR.place_cap
   if not (sid and type(pc) == "table" and type(pc.offworld) == "table") then return false end
   if not NAT.GEAR.off then NAT.GEAR.off = {}; for _, x in ipairs(pc.offworld) do NAT.GEAR.off[x] = true end end
   return NAT.GEAR.off[sid] == true
 end
-function NAT.GEAR.pick(sid, x, z, th, tt)
+function NAT.GEAR.why_skip(os0)   -- причина пропуска внемирового спавна с момента os0: "nopoint" (точка в стенах: повтор с другой точкой) | "offworld" (цель в городе) | nil
+  if (stats.offworld_skip or 0) <= (os0 or 0) then return nil end
+  return NAT.GEAR.last_skip == "target" and "offworld" or "nopoint"
+end
+function NAT.GEAR.pick(sid, x, z, th, tt, vsid)   -- vsid: the capped variant of a template that is not in traces.json (KMM_Elite data)
   local variants = TR and TR.place_cap and TR.place_cap.templates
-  local v = variants and sid and variants[sid]
+  local v = vsid or (variants and sid and variants[sid])
   local away = NAT.GEAR.offworld(sid)
   if not away and (not v or v == sid) then return sid, tt end
   NAT.GEAR.init()
@@ -2762,7 +2792,8 @@ function NAT.scout_step(job, now)   -- "go" | "hold" | "spawned"
   local fx, fz = C.fpos(job.fid)
   if not fx then for _, t in ipairs(C.towns()) do if t.owner == job.fid and t.x then fx, fz = t.x, t.z; break end end end   -- нет центра фракции: любой её город
   local home = fx and town_of(job.fid, fx, fz) or nil
-  local pl = spawn(job.fid, sid, sx, 0, sz, math.random(1, 2), nil, home)   -- 1-2 разведчика, цель - свой город (уходят обратно)
+  local pl
+  pl, home = spawn(job.fid, sid, sx, 0, sz, math.random(1, 2), nil, home)   -- 1-2 разведчика, цель - свой город (уходят обратно)
   if not pl then job.rel_day = vday(); return "go" end   -- разведчиков нет (шаблон): рейд идёт без предвестника, как при отказе точки
   local led = home and NAT.apply(pl, "scout", job.fid, "travel", false)
   trv_register("scout", job.fid, pl, sx, sz, nil, nil, fx, fz, led)
@@ -2914,6 +2945,12 @@ local g_spawn = guarded("spawn", function(px, pz, py, pc)
       table.remove(Q, i)
       local okj, why = do_job(job, px, pz, py, pc)
       if okj then last_spawn = now; day_count = day_count + 1; PACE.took(job, now)
+      elseif why == "offworld" then   -- T-013: внемировой отряд не идёт к цели в городе: заявка снята, бюджет EXT возвращается
+        stats.offworld_drop = (stats.offworld_drop or 0) + 1
+        if job.kind == "ext" then
+          EXTB.n = math.max(0, EXTB.n - 1)
+          local tg = job.tag or "?"; EXTB.tag[tg] = math.max(0, (EXTB.tag[tg] or 1) - 1)
+        end
       elseif why == "nopoint" or why == "colpool" then   -- нет допустимой точки вне видимости: не спавним ближе, повторим позже (пул колонн полон — игровыми сутками)
         job.tries = (job.tries or 0) + 1
         local cp = why == "colpool"
@@ -3041,6 +3078,7 @@ KMM_Traces = {
     if ok then return n, why end
     return nil, tostring(n)
   end,
+  spawn_place = function(fid, sid, x, y, z, maxnum, tt, variant) if not init() then return nil end; return spawn(fid, sid, x, y, z, maxnum, nil, tt, variant) end,   -- T-013: spawn by place for other modules (KMM_Elite): -> squad, target town, skip reason
   offworld = function(sid) if not init() then return false end; local ok, r = pcall(NAT.GEAR.offworld, sid); return ok and r == true end,   -- T-013: template of an off-world faction
   unkeep = function(k) local ok, r = pcall(NAT.unkeep, k); return ok and r end,   -- T-003 review S2: хозяин банды ушёл из мира
   -- T-004: the one registry of persistent squads for module owners (pools outlaws, nemesis, recruit; request{pool=} creates them at spawn)
