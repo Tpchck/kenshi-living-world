@@ -2510,6 +2510,9 @@ function NAT.GEAR.at(x, z)   -- -> set sid вещей выше потолка, �
   return NAT.GEAR.civil_at(x, z) and NAT.GEAR.over or nil
 end
 function NAT.GEAR.cap_character(ch, x, z)
+  -- T-015 L2: only carried (not equipped) over-cap items go: removeItemAutoDestroy on a worn item was never traced in game (only on shop
+  -- inventories). The removal runs under a crash lock around the first call of the session (probe "cap_remove"); the caller invokes it
+  -- once the faction change is confirmed.
   local over = NAT.GEAR.at(x, z)
   if not over then return 0 end
   local oki, inv = pcall(function() return ch:getInventory() end)
@@ -2519,15 +2522,21 @@ function NAT.GEAR.cap_character(ch, x, z)
     local found = {}
     for _, it in ipairs(inv:getAllItems()) do
       local gd = it:getGameData()
-      if gd and over[gd.stringID] then found[#found + 1] = it end
+      if gd and over[gd.stringID] and not it.isEquipped then found[#found + 1] = it end
     end
     return found
   end)
   if not okl then return nil, tostring(items) end
-  for _, it in ipairs(items) do
-    local okr, why = pcall(function() return inv:removeItemAutoDestroy(it, tonumber(it.quantity) or 1) end)
-    if not okr then return nil, tostring(why) end
-  end
+  if #items == 0 then return 0 end
+  local failed
+  local ran = probe_call("cap_remove", function()
+    for _, it in ipairs(items) do
+      local okr, why = pcall(function() return inv:removeItemAutoDestroy(it, tonumber(it.quantity) or 1) end)
+      if not okr then failed = tostring(why); return end
+    end
+  end, false)
+  if not ran then return nil, "cap_remove probe locked" end
+  if failed then return nil, failed end
   return #items
 end
 -- цель марша - город-хэндл: гражданский ли он. Имя города из движка (probe "town_gate", замок только вокруг первого вызова), затем запись town_info

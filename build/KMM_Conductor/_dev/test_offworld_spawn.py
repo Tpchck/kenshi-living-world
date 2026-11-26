@@ -66,6 +66,23 @@ n0 = #SPAWNS
 pl, tt, skip = T.spawn_place(F, "tplOff", civ.x, 0, civ.z, 3, nil)
 check(pl == nil and skip == "spawn" and #SPAWNS == n0 and (T.stats().offworld_skip or 0) == 1, "off-world template born in the walls: no squad, counted, reason spawn")
 check(T.offworld("tplOff") == true and T.offworld("tplA") == false, "offworld(sid) answers from place_cap.offworld")
+-- T-015 L2: spawn_place runs the engine call under pcall: an error is a nil squad with the reason "error", not a thrown error
+local gw1 = getGameWorld
+getGameWorld = function() local w = gw1(); w.theFactory.createRandomSquad = function() error("binding changed") end; return w end
+local okerr, epl, _, ewhy = pcall(T.spawn_place, F, "tplA", wx, 0, wz, 3, nil, "tplA_cap")
+check(okerr and epl == nil and ewhy == "error" and (T.stats().spawn_err or 0) == 1, "spawn_place: an engine error is caught, counted, nil + error")
+getGameWorld = gw1
+-- T-015 L2: the town gear cap removes carried over-cap items only, never an equipped one, under a probe lock
+local function mkitem(eq) local it = { quantity = 1, isEquipped = eq }; function it:getGameData() return { stringID = "item-over" } end; return it end
+local carried, worn = mkitem(false), mkitem(true)
+local inv = { items = { carried, worn }, removed = 0 }
+function inv:getAllItems() local l = {}; for _, i in ipairs(self.items) do l[#l + 1] = i end; return l end
+function inv:removeItemAutoDestroy(it) self.removed = self.removed + 1; for k, i in ipairs(self.items) do if i == it then table.remove(self.items, k); break end end; return true end
+local rch = { getInventory = function() return inv end }
+local nrem, rwhy = T.gear_cap_character(rch, civ.x, civ.z)
+check(nrem == 1 and inv.removed == 1 and inv.items[1] == worn and #inv.items == 1, "gear cap: the carried item went, the equipped one stayed (" .. tostring(nrem) .. " " .. tostring(rwhy) .. ")")
+local nrem2 = T.gear_cap_character(rch, wx, wz)
+check(nrem2 == 0 and inv.removed == 1, "gear cap: nothing outside the walls")
 -- a job: off-world refugees march toward a town (the engine's nearest town; the stub names it "Town", unknown = treated as civilised)
 local nsp = #SPAWNS
 T._enqueue({ kind = "refugees", fid = F, why = "offworld test", ev = 0 })

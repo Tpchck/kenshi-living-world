@@ -187,6 +187,7 @@ HOURS = R.race.t1 + 0.1; tick()
 check(R.pend and R.race == nil and not has(readlog(), "setFaction ok") and not has(readlog(), "setFaction FAIL"), "setFaction pending confirmation")
 check(LAST_PL.permanent == false and LAST_PL.persistent == false, "new platoon temporary until confirmed")
 tick(); check(R.pend and R.pend.tries == 1 and M.off == false, "key not yet updated: still pending, module on")
+check(GEAR_CAPPED == nil, "T-015 L2: no gear removal before the faction change is confirmed")
 DELAY_AP = false; b.ap.me.chars[b] = nil; b.ap = LAST_PL.ap; LAST_PL.chars[b] = true
 tick()
 local log = readlog()

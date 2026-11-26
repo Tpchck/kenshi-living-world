@@ -330,15 +330,9 @@ function M.take(c, R, rec, hours)
     R.race = nil
     return M.disable("setFaction call failed", true)
   end
-  if type(tr) == "table" and type(tr.gear_cap_character) == "function" then   -- N2: the recruit himself carries no over-cap gear out of a civilised town
-    local okcap, removed, why = pcall(function() return tr.gear_cap_character(ch, pos.x, pos.z) end)
-    if not okcap or removed == nil then
-      M.log(string.format("town gear cap skipped for %s: %s", race.name, tostring(okcap and why or removed)))
-    end
-  end
   local okv, fid2 = pcall(function() local f = ch:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.stringID end)
   R.pend = { h = race.h, key = key, okey = race.pkey, fid = race.fid, name = race.name, skill = race.skill, town = race.town,
-             fidok = okv and fid2 == race.fid, tries = 0 }
+             fidok = okv and fid2 == race.fid, tries = 0, x = pos.x, z = pos.z }
   R.race = nil
   M.log(string.format("setFaction called %s -> %s (platoon %s, faction now %s): confirming", race.name, race.fid, tostring(key), tostring(fid2)))
 end
@@ -369,6 +363,11 @@ function M.finalize(c, R, rec, hours, keyok)
   local pd = R.pend
   R.pend = nil
   M.log(string.format("setFaction ok %s -> %s (platoon %s%s)", pd.name, pd.fid, tostring(pd.key), keyok and "" or ", key unconfirmed"))
+  local tr0 = rawget(_G, "KMM_Traces")   -- N2 / T-015 L2: the recruit carries no over-cap gear out of a civilised town; only now, after the faction change is confirmed
+  if rec and rec.ch and pd.x and type(tr0) == "table" and type(tr0.gear_cap_character) == "function" then
+    local okcap, removed, why = pcall(function() return tr0.gear_cap_character(rec.ch, pd.x, pd.z) end)
+    if not okcap or removed == nil then M.log(string.format("town gear cap skipped for %s: %s", pd.name, tostring(okcap and why or removed))) end
+  end
   local pl, loaded
   if keyok then pl, loaded = M.find_pl(pd.fid, pd.key) end
   if pl and not loaded then pl = nil end
