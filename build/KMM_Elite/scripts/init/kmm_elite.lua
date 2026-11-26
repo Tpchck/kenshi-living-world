@@ -158,7 +158,11 @@ local function null_hand()   -- в игре createRandomSquad требует han
   end
   return nil
 end
-local function spawn(fid, squad_sid, x, y, z, maxnum, target_town)
+local function spawn(fid, squad_sid, x, y, z, maxnum, target_town, town_sid)
+  -- T-013: one owner of runtime spawns - KMM_Traces picks the template by place (capped variant `town_sid` inside the walls of a civilised
+  -- town or when marching to one) and applies the off-world rule; without Traces the squad is made here as before.
+  local tr = rawget(_G, "KMM_Traces")
+  if tr and tr.spawn_place then return tr.spawn_place(fid, squad_sid, x, y, z, maxnum, target_town, town_sid) end
   local gw = getGameWorld()
   local fobj = gw.factionMgr:getFactionByStringID(fid)
   if not fobj then error("no faction object " .. tostring(fid)) end
@@ -289,7 +293,7 @@ local function try_spawn(px, pz, py)
   local sx, sz = pick_point(cand.t, pc_xz())
   if not sx then stats.deferred = (stats.deferred or 0) + 1; return false end   -- нет допустимой точки вне видимости: позже, не ближе
   if math.random() > (P.chance or 0.1) then return false end
-  spawn(cand.fid, cand.u.squad, sx, py, sz, P.squad_size or 5, nearest_town_obj(cand.fid, sx, sz))
+  spawn(cand.fid, cand.u.squad, sx, py, sz, P.squad_size or 5, nearest_town_obj(cand.fid, sx, sz), cand.u.town_squad)
   last_spawn[cand.fid] = day
   if type(C.stock_spend) == "function" and type(cand.t.lv) == "table" then   -- LINKS2: снаряжение отряда списывается с полок города
     local lo, hi = (P.shelf_spend or { 0.05, 0.08 })[1], (P.shelf_spend or { 0.05, 0.08 })[2]
