@@ -1,6 +1,6 @@
 ---
 id: T-006
-status: step 5 committed 9589a03 (step 1 6dd7a83, step 2 6e41813, steps 3+4 in one commit)
+status: installed 2026-11-26 05:26 (main e13bdc0), signs pending (docs/state.md)
 block: playtest 24.11 "B + gear by faction and squad, by lore, with balance control"
 decision: docs/decisions/0004 (P5, gear by place and role), 0005 (new game), 0001
 install: after architect review of each step commit

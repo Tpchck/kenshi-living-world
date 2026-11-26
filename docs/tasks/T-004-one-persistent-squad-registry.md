@@ -1,6 +1,6 @@
 ---
 id: T-004
-status: committed 77b85e8 (not installed)
+status: installed 2026-11-26 05:26 (main e13bdc0), signs pending (docs/state.md)
 block: F follow-up
 decision: docs/decisions/0001 (one loop, one owner), 0005 (no save adoption); concept rule 2
 install: after architect review

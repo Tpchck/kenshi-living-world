@@ -1,6 +1,6 @@
 ---
 id: T-007
-status: steps 1, 2, 3, 5 written (branch worktree-agent-a85c8a24b100f136f), steps 4 and 6 wait for T-006 step 2 (_shared.py)
+status: installed 2026-11-26 05:26 (main e13bdc0), signs pending (docs/state.md)
 block: playtest 24.11 "C: fewer fights inside towns, guards a bit stronger"
 decision: docs/decisions/0004 (P5), 0005 (new game), 0001; concept rules 1, 2, 4
 install: after architect review with the reviewer agent (runtime)

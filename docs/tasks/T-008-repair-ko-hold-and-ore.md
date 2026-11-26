@@ -1,6 +1,6 @@
 ---
 id: T-008
-status: written (KO step 4 waits for the in-game hook_calls/hook_miss numbers; DLL rebuild needed for the miss counter)
+status: installed 2026-11-26 05:26 (main e13bdc0), signs pending (docs/state.md)
 block: repair from session 24.11 (docs/decisions/0001)
 decision: docs/decisions/0001, 0005
 install: after architect review with the reviewer agent (runtime and native)

@@ -1,19 +1,19 @@
 {
  "_generated": "tools/build/merge_mods.py, do not edit",
  "_doc": "Манифест KMM_Merged (tools/build/merge_mods.py). md5 исходников: при расхождении генератор возвращает мод в mods.cfg и предупреждает.",
- "built": "2026-11-25 14:40:33",
+ "built": "2026-11-26 05:14:27",
  "mode": "last",
  "slot": "FASTR Reactive World.mod",
  "insert_after": "Reactive World.mod",
  "insert_before": "CATO Reactive World.mod",
  "merged_file": "build/KMM_Merged/KMM_Merged.mod",
- "merged_md5": "3cbbc11a6614a7ef94c6f10528c9857d",
- "merged_records": 2487,
- "source_records": 2567,
+ "merged_md5": "ca18a4122daa0a4a39acb0418c02a531",
+ "merged_records": 2522,
+ "source_records": 2602,
  "verify": {
-  "sids": 2487,
-  "fields_compared": 100120,
-  "source_field_writes": 9985,
+  "sids": 2522,
+  "fields_compared": 94454,
+  "source_field_writes": 10020,
   "diffs": 0
  },
  "sources": [
@@ -118,6 +118,12 @@
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2762658210/Tech hunter and sailback.mod",
    "md5": "92b2cf480aecb1d76375f705248aba21",
    "records": 5
+  },
+  {
+   "name": "No raids for small bases.mod",
+   "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/2486101195/No raids for small bases.mod",
+   "md5": "25f95f83f16bc86ea5544cc051f41b9e",
+   "records": 35
   },
   {
    "name": "Lost Armoury Loot and Difficulty Enhancements.mod",

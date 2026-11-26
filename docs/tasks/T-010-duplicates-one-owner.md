@@ -1,6 +1,6 @@
 ---
 id: T-010
-status: ready (owner 25.11: all blocks, order by the architect)
+status: installed 2026-11-26 05:26 (main e13bdc0), signs pending (docs/state.md)
 block: playtest 24.11 "general duplicate check: NPC, factions, loot, research, buildings, situations, dialogues, role mechanics"
 decision: docs/decisions/0001 (one loop, one owner), concept rule 4
 install: after architect review

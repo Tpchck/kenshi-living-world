@@ -1,6 +1,6 @@
 ---
 id: T-013
-status: ready (owner 25.11: "all points, everything in parallel, until ideas run out"; blocks D, E, F and the concept gaps)
+status: installed 2026-11-26 05:26 (main e13bdc0), signs pending (docs/state.md)
 block: playtest 24.11 blocks D (runtime spawn gear by place), E (elite gate guards), F (sieges at the walls) + architect's
   concept-gap review 24.11
 decision: docs/decisions/0004 (P5, rule 6), 0005, 0001
