@@ -30,6 +30,8 @@ last_verified: 2026-11-23
 - Native path (plugin alive): the faction's UNIQUE_SQUAD_TEMPLATE in `special squads` waits behind its own lock WORLD_EVENT_STATE, false by its
   data (`NPC is` AND `NPC is NOT` of own_ws.false_npc). The module opens it with `KMM_Native.ws_set` for `gate_open_days`, then closes it; the
   engine spawns and respawns the squad. The override is not saved: after a load the lock is closed. No plugin: the Lua spawn, same gate.
+  With the plugin the module only reports: the shelf is spent and `elite_seen` emitted when a platoon with the unique template is first seen (Gov snapshot,
+  then the faction's active platoons); a gate that closes with no squad seen logs `no squad seen` and costs nothing.
 - Stream elite also makes `personal_guard` and `own_ws` town-variant states (LINKN). Rumors "player is enemy of <faction>" (KMM_Fix, living.py)
   read their own pure "player enemy" state, not the elite lock.
 

@@ -45,8 +45,9 @@ local gd = {}
 local gw = { theFactory = {}, gamedata = {}, factionMgr = {} }
 function gw.gamedata:getData(sid, ty) gd[sid] = gd[sid] or { stringID = sid }; return gd[sid] end
 ENEMY = {}   -- T-003: fid -> false = the player is not its enemy (FactionRelations:isEnemy of the stub)
+ACTIVE = {}   -- T-015 L2 review: fid -> loaded platoons of the faction (native path: the squad is spawned by the data, the module only looks)
 function gw.factionMgr:getFactionByStringID(f)
-  return { id = f, warMgr = { getNearestTown = function() return { town = true } end },
+  return { id = f, getActivePlatoons = function() return ACTIVE[f] or {} end, warMgr = { getNearestTown = function() return { town = true } end },
            relations = { isEnemy = function(_, other) return other.id == "pf" and ENEMY[f] ~= false end } }
 end
 function gw.theFactory:createRandomSquad(fobj, pos, a, n, b, tmpl, c, d, e, f, tgt, town, g, h, i)
@@ -203,6 +204,37 @@ TICK(30); assert(calls > c0, "no cooldown after nil: the next tick tries again")
 rawset(_G, "KMM_Traces", { spawn_place = function() calls = calls + 1; return {}, nil end })
 TICK(30)
 assert_eq(#EVENTS, 1, "event after a real squad"); assert_eq(spent, 2, "shelf spent after a real squad (armor + metal)")
+""",
+    "native_gate_reports_only_a_seen_squad": SETUP + """
+-- T-015 L2 review: with the plugin the data spawns the squad: the gate opening spends no shelf and emits nothing; the first sighting does, once
+local WS, spent = {}, 0
+rawset(_G, "KMM_Native", { is_available = function() return true end, ws_set = function(sid, on) WS[sid] = on; return true end })
+KMM_Conductor.stock_spend = function() spent = spent + 1 end
+KMM_Conductor.towns = function() return { { sid = "t1", name = "Testville", owner = FID, x = TOWNX, z = TOWNZ, lv = { armor = 1, metal = 1 } } } end
+TICK(10)
+assert_eq(WS[U.wes], true, "the gate is opened"); assert_eq(API.spawn, 0, "no Lua spawn with the plugin")
+assert_eq(#EVENTS, 0, "no elite_seen at the gate"); assert_eq(spent, 0, "no shelf spend at the gate"); assert_eq(KMM_Elite.stats().spawned, 0, "not counted at the gate")
+CLOCK = CLOCK + 100
+ACTIVE[FID] = { { squadTemplate = { stringID = "other" } } }
+TICK(10); assert_eq(#EVENTS, 0, "a foreign squad is not the elite")
+ACTIVE[FID] = { { squadTemplate = { stringID = U.uniq } } }
+CLOCK = CLOCK + 100; TICK(10)
+assert_eq(#EVENTS, 1, "elite_seen when the squad is seen"); assert_eq(EVENTS[1].a, FID, "a"); assert_eq(EVENTS[1].town_name, "Testville", "town")
+assert_eq(spent, 2, "shelf spent when the squad is seen (armor + metal)"); assert_eq(KMM_Elite.stats().spawned, 1, "counted once")
+CLOCK = CLOCK + 100; TICK(30); assert_eq(#EVENTS, 1, "no second event for the same gate"); assert_eq(spent, 2, "no second spend")
+""",
+    "native_gate_without_a_squad_costs_nothing": SETUP + """
+local WS, spent = {}, 0
+rawset(_G, "KMM_Native", { is_available = function() return true end, ws_set = function(sid, on) WS[sid] = on; return true end })
+KMM_Conductor.stock_spend = function() spent = spent + 1 end
+KMM_Conductor.towns = function() return { { sid = "t1", name = "Testville", owner = FID, x = TOWNX, z = TOWNZ, lv = { armor = 1, metal = 1 } } } end
+TICK(10); assert_eq(WS[U.wes], true, "the gate is opened")
+DAY = DAY + 2.5; CLOCK = CLOCK + 100; TICK(10)
+assert_eq(WS[U.wes], false, "the gate is closed after gate_open_days")
+DAY = DAY + 1; CLOCK = CLOCK + 100; TICK(10)
+assert_eq(#EVENTS, 0, "no elite_seen without a squad"); assert_eq(spent, 0, "no shelf spend without a squad")
+assert((KMM_Elite.stats().unseen or 0) == 1, "the unseen gate is counted")
+assert(read_tmp("debug.log"):find("no squad seen", 1, true), "the unseen gate is logged")
 """,
     "unseen_all_spawns_far_from_every_pc": SETUP + """
 -- два персонажа игрока: у одного рядом с городом с другой стороны; все спавны >= 3500 от КАЖДОГО и <= 6000 от ближайшего

@@ -327,12 +327,70 @@ local function native_on()
   local ok, a = pcall(N.is_available)
   return ok and a == true
 end
+-- T-015 L2 review: the gate is only a permission; the squad is spawned by the data (the engine) and this module reports it. The shelf is spent and elite_seen
+-- is emitted when a platoon with the unique template of the faction's elite is first seen (Gov snapshot first, then the faction's active platoons),
+-- not when the gate opens: a gate that opens and closes with no squad costs the town nothing and tells the player nothing.
+local pending = {}   -- fid -> { u, t, r, day, nx }: the gate was opened, the squad is not seen yet
+local function uniq_seen(fid, u)
+  if not u.uniq then return false end
+  local g = rawget(_G, "KMM_Gov")
+  if g and g.snapshot and P.use_snapshot ~= false then
+    local oks, snap = pcall(g.snapshot, P.snap_ttl or 4)
+    if oks and type(snap) == "table" and snap.list then
+      for _, r in ipairs(snap.list) do
+        if r.tsid == u.uniq then
+          local okd, dead = pcall(r.ch.isDead, r.ch)
+          if okd and not dead then return true end
+        end
+      end
+    end
+  end
+  local ok, lst = pcall(function() return getGameWorld().factionMgr:getFactionByStringID(fid):getActivePlatoons() end)
+  if not (ok and lst) then return false end
+  local n = 0
+  pcall(function() n = #lst end)
+  for i = 1, math.min(n, P.scan_max or 1500) do
+    local okp, hit = pcall(function()
+      local pl = lst[i]
+      local t = pl and pl.squadTemplate
+      return t and t.stringID == u.uniq and pl.isDead ~= true
+    end)
+    if okp and hit then return true end
+  end
+  return false
+end
+local function settle_pending(day)
+  for fid, w in pairs(pending) do
+    if day < w.day then pending[fid] = nil   -- N1: an earlier save was loaded
+    elseif os.clock() >= w.nx then
+      w.nx = os.clock() + (P.seen_poll_s or 15)
+      local t, u = w.t, w.u
+      if uniq_seen(fid, u) then
+        pending[fid] = nil
+        if type(C.stock_spend) == "function" and type(t.lv) == "table" then
+          local lo, hi = (P.shelf_spend or { 0.05, 0.08 })[1], (P.shelf_spend or { 0.05, 0.08 })[2]
+          local okx, e1 = pcall(function() C.stock_spend(t.sid, "armor", lo + (hi - lo) * math.random()); C.stock_spend(t.sid, "metal", lo + (hi - lo) * math.random()) end)
+          if not okx then dlog("stock_spend failed: " .. tostring(e1)) end
+          stats.spent = (stats.spent or 0) + 1
+        end
+        stats.spawned = stats.spawned + 1
+        C.emit({ type = "elite_seen", a = fid, town_name = t.name, town_sid = t.sid, unit = u.name })
+        dlog(string.format("elite %s seen near %s (the gate opened on day %.0f, wealth x%.2f, now day %.0f)", tostring(u.name), tostring(t.name), w.day, w.r, day))
+      elseif day - w.day >= (P.gate_open_days or 2) + (P.seen_wait_days or 1) then
+        pending[fid] = nil
+        stats.unseen = (stats.unseen or 0) + 1
+        dlog(string.format("elite %s: the gate opened on day %.0f, no squad seen in %.0f days: no event, no shelf spend", tostring(u.name), w.day, day - w.day))
+      end
+    end
+  end
+end
 local function native_step(px, pz)
   local N = KMM_Native
   local day = C.day()
   local S = C.state()
   if not S then return false end
   local towns = C.towns()
+  settle_pending(day)
   for fid, u in pairs(DATA.units) do
     if u.wes then
       local od = open_day[fid]
@@ -347,15 +405,9 @@ local function native_step(px, pz)
           local t = nearest_own_town(fid, px, pz, towns)
           if t and N.ws_set(u.wes, true) then
             open_day[fid] = day; last_spawn[fid] = day
-            if type(C.stock_spend) == "function" and type(t.lv) == "table" then
-              local lo, hi = (P.shelf_spend or { 0.05, 0.08 })[1], (P.shelf_spend or { 0.05, 0.08 })[2]
-              local okx, e1 = pcall(function() C.stock_spend(t.sid, "armor", lo + (hi - lo) * math.random()); C.stock_spend(t.sid, "metal", lo + (hi - lo) * math.random()) end)
-              if not okx then dlog("stock_spend failed: " .. tostring(e1)) end
-              stats.spent = (stats.spent or 0) + 1
-            end
+            pending[fid] = { u = u, t = t, r = r, day = day, nx = os.clock() }
             stats.opened = (stats.opened or 0) + 1
-            C.emit({ type = "elite_seen", a = fid, town_name = t.name, town_sid = t.sid, unit = u.name })
-            dlog(string.format("elite %s native gate open (%s, wealth x%.2f, day %.0f)", tostring(u.name), tostring(t.name), r, day))
+            dlog(string.format("elite %s native gate open (%s, wealth x%.2f, day %.0f): the squad is reported when it is seen", tostring(u.name), tostring(t.name), r, day))
           end
         end
       end
