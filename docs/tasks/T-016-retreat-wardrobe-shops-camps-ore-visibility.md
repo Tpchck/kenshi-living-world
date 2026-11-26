@@ -45,8 +45,8 @@ inventories; no buildings at (20746, 53047); VISIBILITY over deliverable events.
   never returns squads to their task, the lever is data (an end condition on the KMM Retreat package), not Lua.
   Flee by archetype for factions without a run away value is not done: the flat flee_loss_share 0.5 stays as the rule for
   factions whose data has no value (vanilla leaves the field unset for them).
-- Step 2: the trophy pool is emptied only for factions with neither a loot group nor a wardrobe profile (a profiled
-  faction keeps its tier corridor).
+- Step 2: emptying the trophy of every faction without a loot group was dropped (characters are shared across factions, the
+  profiled factions left their tier corridors); Bar Thugs are fixed by their own profile and a loot group that loots nobody.
 - Step 5, paths closed by the retirement (no caller left; the code stays inert in the conductor): player_mined, npc_mined,
   town_mined, base_ore; ore_claim and the ore tax; BASE_ORE and ore_motive; the ore raid on the player's mine (Econ, Sync);
   the mine worth for Nemesis and the base value for Traces. ore_step (demand, supply, stress, famine) runs on.

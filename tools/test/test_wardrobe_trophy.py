@@ -1,5 +1,6 @@
-"""T-016 step 2: a faction without a loot group takes no trophy gear of its enemies (Bar Thugs wore the clothes of HN, UC, Shek and
-Ninja); Bar Thugs have their own group."""
+"""T-016 step 2: Bar Thugs wore the clothes of HN, UC, Shek and Ninja (without a loot group a faction takes its enemies' trophies);
+they now have their own profile and a loot group that loots nobody. Emptying the trophy of every group-less faction was tried
+and dropped: characters are shared across factions, and the profiled factions left their tier corridors."""
 import json
 import os
 import re
@@ -13,8 +14,8 @@ bad = []
 src = open(os.path.join(ROOT, "tools", "streams", "wardrobe.py"), encoding="utf-8").read()
 m = re.search(r"def pools\(fname\):(.*?)P_ = \{", src, re.S)
 body = m.group(1) if m else ""
-if not re.search(r"elif LG_ON and fname not in FAC_PROF:[^\n]*\n\s+trophy = \[\]", body):
-    bad.append("pools(): a faction without a loot group must get an empty trophy pool")
+if "trophy = [y for y in trophy if LG.gear_ok(y, LG.culture_of(fname), \"trophy\")]" not in body:
+    bad.append("pools(): the trophy of a faction with a loot group is filtered by its group")
 
 # the pool rule on stub rows: culture-less faction -> no enemy culture items; a faction with a group keeps what the group loots
 t = LG.build({"always_origins": ["generic", "selfmade"], "groups": {}},
