@@ -405,6 +405,13 @@
    "level bonus"
   ],
   "pa_extra_rx": "power (combat|boots|helm|leg|gaunt|greave|armou?r)|powered? (helmet|boots)|terminator|mark[- ]?x|mkx",
+  "item_set": {
+   "_doc": "T-016 (playtest 26.11: the saxon set bought in HN and UC armour shops looked overpowered): Saxon_merc.mod copies the vanilla Samurai pieces and drops their costs; the vanilla values come back. Ints stay ints.",
+   "12-Saxon_merc.mod": {"_name": "saxon pants = Samurai Clothpants (2159) but plate material at 2 kg: material as the clothpants", "material type": 1},
+   "10-Saxon_merc.mod": {"_name": "saxon armour = Samurai Armour (2122) without its attack and unarmed costs", "combat attk bonus": -8, "unarmed bonus": -10},
+   "13-Saxon_merc.mod": {"_name": "saxon helmet = Samurai Helmet (2145) without its attack cost", "combat attk bonus": -4},
+   "11-Saxon_merc.mod": {"_name": "Saxon Boots = Samurai Boots (549) without the unarmed cost", "unarmed bonus": -5}
+  },
   "item_scale": {
    "_doc": "Точечное ослабление/усиление вещей поверх ARMS (ключ — sid). scale 0.5 = эффект вдвое слабее.",
    "1032-TEXT TEXTURE.mod": {

@@ -345,5 +345,5 @@
     }
   },
  "shop_relic_accept": ["700032-KMM_Fix.mod|12-Saxon_merc.mod", "700099-KMM_Fix.mod|12-Saxon_merc.mod"],
- "_doc_shop_relic_accept": "T-016 step 3 (tools/test/test_shop_excluded.py): RELIC or power armour gear in a shop list of a civilized town fails the check unless listed here as \"list sid|item sid\". Pending the owner's decision: saxon pants (catalog tier RELIC at value 100) in the Holy Nation and UC armor vendor shop copies. Excluded-mod items (rules/excluded_mods.json items) are removed from every vendor list by economy._excluded_shops and are never accepted."
+ "_doc_shop_relic_accept": "T-016 step 3 (tools/test/test_shop_excluded.py): RELIC or power armour gear in a shop list of a civilized town fails the check unless listed here as \"list sid|item sid\". saxon pants: the catalog tag comes from the source record; the build gives them the vanilla Samurai Clothpants material (relics.json arms.item_set), so they stay on sale."
 }

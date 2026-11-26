@@ -82,8 +82,18 @@ def build(ctx, s, rules):
 
         for sid_ in [k for k in SC if k not in P["plan"]]:
             P["plan"][sid_] = {"ch": {}, "info": {"relic": True}}
+        # item_set (T-016, playtest 26.11): a mod item made as a copy of a vanilla piece with its costs cut gets the vanilla values back
+        SET = {k: {f: x for f, x in v.items() if not f.startswith("_")} for k, v in (AR.get("item_set") or {}).items() if not k.startswith("_")}
+        for sid_ in [k for k in SET if k not in P["plan"]]:
+            if sid_ not in ctx.M:
+                raise KeyError(f"arms item_set: {sid_} not in the world")
+            P["plan"][sid_] = {"ch": {}, "info": {}}
         for sid_, v_ in P["plan"].items():
             ch_, typ_ = _scaled(sid_, v_["ch"])
+            if sid_ in SET:
+                ch_ = dict(ch_, **SET[sid_])
+                typ_ = dict(typ_, **{f: isinstance(x, int) for f, x in SET[sid_].items()})
+                s.report["arms_item_set"] += 1
             if not ch_:
                 continue
             fl = {k: (int(x) if typ_.get(k) or (k not in typ_ and k in AR["int_fields"]) else F32(x)) for k, x in ch_.items()}
