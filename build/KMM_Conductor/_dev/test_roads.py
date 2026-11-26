@@ -34,6 +34,7 @@ local function skeys(t) local k = {}; for x in pairs(t) do k[#k + 1] = x end; ta
 C.reset()
 local CFGP = C.cfg().params
 CFGP.traces.first_hour_traces = 0; CFGP.traces.arrive_enabled = false; CFGP.traces.max_per_day = 1000; CFGP.traces.max_queue = 1000; CFGP.ws_slice = 1e9; CFGP.rng_fixed = true; CFGP.traces.column_at_gate = false   -- T-007: old travel path; gate path is in test_u1_native
+CFGP.first_tick_days = nil; CFGP.first_event_after_days = 1e9   -- T-015: world steps on multiples of tick_days, no big events (they enqueue their own road jobs)
 local TP, RPAR = CFGP.traces, CFGP.roads
 check(RPAR and RPAR.enabled and RPAR.refugees and RPAR.caravans and RPAR.wanderers and RPAR.scouts and RPAR.couriers and RPAR.tribute and RPAR.grid ~= nil, "флаги params.roads есть")
 local tr = C.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json")
