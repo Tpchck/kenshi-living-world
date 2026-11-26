@@ -469,7 +469,10 @@ local function work(b, pb, m, hp, hn, ha, day)
   end
   if hp > 0 then v.char_day = day end
   local reg = region_factor(key, s, day)
-  local after = pb and apply_level(pb, s, reg) or nil   -- T-003: узел без ProductionBuilding — труд считается, уровень не пишется
+  -- T-003: a node without ProductionBuilding counts the labour, no level write. T-015 L3: the level field is written (and the name changed)
+  -- only on the player's own and on unowned mines (m.label, see may_label); a town's or a camp's mine keeps its vanilla level, its
+  -- depletion reaches it through the conductor's town vein, never through a write into an NPC building
+  local after = pb and m.label and apply_level(pb, s, reg) or nil
   if b and (s.hours or 0) > 0 and m.label then show_left(b, key, s, reg) end   -- label only on the player's or unowned nodes he worked
   if (drain > 0 or hn > 0) and (day - (v.logged_day or -1e9)) * 24 >= cfg.log_every_hours then
     v.logged_day = day
@@ -1159,7 +1162,15 @@ local function scan(pcs, day)
     if ok then if not RT.api_logged.part then api_ok("part", string.format("sub-sphere %d of %d at %.0f,%.0f", part, cfg.scan_parts, pos.x, pos.z)) end
     else RT.part_refused = true; RT.api.part = "refused"; olog("scan sub-sphere: table centre refused (" .. tostring(err) .. "), centre on the squad member"); RT.buf:clear() end
   end
-  if not ok then RT.scan_part = 0; getGameWorld():getObjectsWithinSphere(RT.buf, c.pos, cfg.scan_part_radius, 0, cfg.scan_part_max, nil) end
+  if not ok then
+    RT.scan_part = 0
+    local okf, errf = pcall(function() getGameWorld():getObjectsWithinSphere(RT.buf, c.pos, cfg.scan_part_radius, 0, cfg.scan_part_max, nil) end)
+    if not okf then   -- T-015 L3: the fallback call is under pcall too; one line per session, the next poll tries again
+      task_api_fail("scan_sphere", errf)
+      pcall(function() RT.buf:clear() end)
+      return
+    end
+  end
   RT.stats.scans = RT.stats.scans + 1
   local hs = {}
   for _, o in ipairs(RT.buf) do

@@ -431,7 +431,7 @@ def t_api_error(lua, tmp):
     """)
 
 
-@case("ошибка скана: отключается только скан, труд персонажей считается")
+@case("ошибка скана (T-015 L3: оба вызова сферы под pcall): тик живёт, ошибка в логе один раз, труд персонажей считается")
 def t_scan_error(lua, tmp):
     lua.load_module()
     lua.run("""
@@ -440,8 +440,12 @@ def t_scan_error(lua, tmp):
       getGameWorld = function() local gw = { getTimeStamp_inGameHours = function() return { getTotalDays = function() return DAY end } end }
         function gw:getObjectsWithinSphere() error("sphere boom") end; return gw end
       TICK(100, 1, 0.05)
-      local d = KMM_Ore.disabled(); assert(d.scan and not d.tick, "only scan disabled")
+      local d = KMM_Ore.disabled(); assert(not d.tick and not d.scan, "the failing sphere call is caught on the spot, nothing disabled")
       assert(first(KMM_Ore.nodes()).hours > 0, "char work counted")
+      TICK(100, 1, 0.05)
+      local ol = read_tmp("ore.log") or ""
+      local _, n = ol:gsub("TASK API scan_sphere failed", "")
+      assert(n == 1, "sphere failure logged once: " .. n)
     """)
 
 
@@ -792,13 +796,15 @@ def t_scan_split(lua, tmp):
 def t_label_owner(lua, tmp):
     lua.load_module()
     lua.run("""
-      local _, hown, bown = mknode("2056-gamedata.base", 0, 0, 1.0, { name = "Ore Mine", faction = "town-faction" })
-      local _, hfree, bfree = mknode("14521-rebirth.mod", 3000, 0, 1.0, { name = "Iron" })
+      local pown, hown, bown = mknode("2056-gamedata.base", 0, 0, 1.0, { name = "Ore Mine", faction = "town-faction" })
+      local pfree, hfree, bfree = mknode("14521-rebirth.mod", 3000, 0, 1.0, { name = "Iron" })
       PCS = { mkchar("a", 0, 0, hown, 87), mkchar("b", 3000, 0, hfree, 87) }
       TICK(200, 1, 0.05)
       assert(hasnode("2056-gamedata.base@0,0").hours > 0 and hasnode("14521-rebirth.mod@3000,0").hours > 0, "both worked")
       assert(bown.name == "Ore Mine", "town's mine keeps its name: " .. bown.name)
       assert(bfree.name:find("%[ore left"), "unowned node labelled: " .. bfree.name)
+      assert(pown._resourceMiningLevel == 1.0, "T-015 L3: a town's mine keeps its vanilla level (no field write): " .. tostring(pown._resourceMiningLevel))
+      assert(pfree._resourceMiningLevel < 1.0, "an unowned node gets the depleted level: " .. tostring(pfree._resourceMiningLevel))
     """)
 
 

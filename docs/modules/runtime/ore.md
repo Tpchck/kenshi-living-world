@@ -46,7 +46,7 @@ Returned in T-003 from the parent of a4f55e1 (v3, moved to disabled, then delete
   reaches the mine through the region vein factor; node R stays the player's ledger. The conductor decides how much (review S3): per `ore_step` a
   vein gives its crews at most its yield `base_yield*R0*(R/R0)^k` (`KC.ore_cap`), `ore_step` returns what lies beyond the owner's need to the
   veins pro rata, and `mine_exhausted` comes from `KC.ore_exhaust_check`, called by both draws. Stone mines feed no conductor vein.
-- Output: `_resourceMiningLevel = base * max(floor, (R/R0)^k) * region vein`, written on every registered mine with a node; `base` = vanilla level at
+- Output: `_resourceMiningLevel = base * max(floor, (R/R0)^k) * region vein`, written (T-015 L3) only on the player's own and on unowned mines (the `label` rule below), never on a town's or a camp's mine: the write is backed by static analysis only and the names persist in the save; `base` = vanilla level at
   first contact; the engine recomputes the field at load or build, so a foreign value becomes the new base (ORE4: lever confirmed by exe analysis,
   getter reads the field, operate multiplies by it). The label `[ore left N%]` only on nodes the player worked that he owns or that have no
   owner (never renames a town's or a camp's mine).
@@ -75,6 +75,10 @@ Returned in T-003 from the parent of a4f55e1 (v3, moved to disabled, then delete
   template without one still counts the work against the vein (no level write, `NOPB` once per template); any other non-production target is
   named once (`SKIP target <tpl> (<name>) task= field= class=`). The building class of the mined node is read from that line in the next
   session. getProductionBuilding itself works in game (U3 `starve` lines, 81 in stock.log).
+- T-015 L3: the fallback `getObjectsWithinSphere` of the scan (centre on the squad member) is under pcall; a failure is one `TASK API scan_sphere failed` line
+  per session and the next poll tries again. `nodes=0` of 24.11 (v3 code, before the registry): a node was created only by a worker seen on a mine through the
+  action chain; of ~3500 NPC task reads none was labour at a mine (31/29 walking, 4, 62, 26) and the player mined nothing, while the probe saw 160+ production
+  buildings in the sphere; no new cause beyond the T-008 step 2 one. With the registry `mines=` counts loaded mines, `nodes=` still rises only when someone works one.
 - `nodes=0 machines_seen=0` (24.11, new game) was wrongly attributed to missing mine data. `getCurrentAction()` returns the active Tasker,
   which can be a movement task (31/29); the mining job and its target are on the separate `OrdersReceiver.orders/jobs/permajobs` Taskers.
   T-008 now searches those task lists, prefers a matching ore building across target handles, reports the discovered
