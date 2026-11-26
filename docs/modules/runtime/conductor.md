@@ -39,7 +39,7 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
   `RootObjectFactory:createRandomSquad`, equipment by faction wealth (`createItem`, `Inventory:addItem`, `equipItem`; data wardrobe_tiers.json).
 - Part World: world step, world v2 (unrest, seed, ore, flows, succession, shards, chaos), GOALS (faction goals, strongholds), WS (world_step by phases
   under the Gov budget), LINKN (town owner change: `KMM_Native.ws_set` of the town-variant states made by tools/streams/ws_own.py).
-- Part Runtime: STORY (turns of the world, about 5 years, phase multipliers over params), guarded wrapper (`guarded`, failures to logs/debug.log),
+- Part Runtime: STORY (turns of the world, about 1.25 years, phase multipliers over params), guarded wrapper (`guarded`, failures to logs/debug.log),
   `on_tick`, `on_hit` (hook `Character::_NV_hitByMeleeAttack`), PERSIST (`on_serialise` / load of the model).
 - Data read: rules/conductor_world.json (factions, towns, shards, warlords, roles, sites, throes, vassals), flee.json, outlaws.json, rivals.json,
   campaigns.json, traces.json, wardrobe_tiers.json, relicrace.json.

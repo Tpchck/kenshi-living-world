@@ -13,6 +13,9 @@ import tempfile
 DLL = _lh.DLL
 SCRIPT = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init\KMM_Conductor.lua")
 TMP = tempfile.mkdtemp(prefix="kmm_story_").replace("\\", "/")
+# params come from the tracked rules (not from a possibly stale build output): the merged file goes to TMP
+_kp_sys.path.append(_kp_os.path.join(KMM_ROOT, "tools", "build")); import conductor_data as _cd  # noqa: E402,E702
+open(TMP + "/conductor.json", "wb").write(_cd.dumps(_cd.load()).encode("utf-8"))
 
 L, st = _lh.open_lua(DLL)
 
@@ -22,7 +25,7 @@ run = _lh.runner(L, st, settop=True)
 
 run(f'''
 local real_open = io.open
-io.open = function(p, m) p = tostring(p):gsub("^C:/KenshiModMap/logs/", "{TMP}/"):gsub("^C:/KenshiModMap/state/", "{TMP}/"); return real_open(p, m) end; local __rr = os.remove; os.remove = function(p) p = tostring(p):gsub("^C:/KenshiModMap/state/", "{TMP}/"); return __rr(p) end
+io.open = function(p, m) p = tostring(p):gsub("^C:/KenshiModMap/logs/", "{TMP}/"):gsub("^C:/KenshiModMap/state/", "{TMP}/"):gsub("^C:/KenshiModMap/build/KMM_Conductor/conductor.json$", "{TMP}/conductor.json"); return real_open(p, m) end; local __rr = os.remove; os.remove = function(p) p = tostring(p):gsub("^C:/KenshiModMap/state/", "{TMP}/"); return __rr(p) end
 KenshiLua = {{ log = function(s) end }}
 Events = {{ h = {{}} }}
 function Events.on(n, f) Events.h[n] = f end
@@ -52,8 +55,8 @@ check(math.abs(P.chaos.incursion_chance - base_inc * (1 + (0.5 - 1) * k)) < 1e-9
 adv(2)
 check(math.abs(P.chaos.incursion_chance - base_inc * (1 + (0.5 - 1) * k)) < 1e-9, "apply is idempotent (no compounding)")
 -- принудительный переход по году: прыжок на 3 года
-d = 365 * 3; adv(2)
-check(st.act ~= "quiet", "act changed after year 3 (state: " .. tostring(st.act) .. ")")
+d = 200; adv(2)
+check(st.act ~= "quiet", "act changed after 200 days (state: " .. tostring(st.act) .. ")")
 check(#st.hist >= 2, "transition recorded")
 local ev = false
 for _, e in ipairs(C.state().events) do if tostring(e.type):find("^story_") then ev = true end end
@@ -91,16 +94,16 @@ local function cycles_ok(stx, tag)   -- каждый законченный об
     if p[1] ~= P.story.start or p[2] ~= Y.rise or not is_crisis(p[3]) or p[#p] ~= Y.recover then ok = false; why = why .. " path" .. i .. "=" .. table.concat(p, ">") end
     if r.len < 365 * Y.min_years - 1 or r.len > 365 * Y.max_years + 1 then ok = false; why = why .. " len" .. i .. "=" .. r.len end
   end
-  check(ok, tag .. ": cycle structure and length 4..6 y" .. why)
+  check(ok, tag .. ": cycle structure and length min..max years" .. why)
 end
 local function first_crises(stx) local out = {}; for i, r in ipairs(stx.cycles) do out[i] = r.cr[1] end; return out end
 
--- 1) ровный мир, 26 лет: обороты идут, возвращаются к началу, повтор того же кризиса подряд гасится
+-- 1) ровный мир, 10 лет: обороты идут, возвращаются к началу, повтор того же кризиса подряд гасится
 fresh(); syn_flat(); math.randomseed(5)
-run_days(0, 365 * 26)
+run_days(0, 365 * 10)
 local s1 = C.story_state()
 check(not KC.STORY.off, "flat: story alive")
-check(#s1.cycles >= 4, "flat: >= 4 full cycles in 26 years (got " .. #s1.cycles .. ")")
+check(#s1.cycles >= 5, "flat: >= 5 full cycles in 10 years (got " .. #s1.cycles .. ")")
 cycles_ok(s1, "flat")
 local fc = first_crises(s1)
 local rep, kinds = 0, {}
@@ -118,7 +121,7 @@ if s1.act == P.story.start then
   local kk = math.max(0.4, math.min(1.6, s1.k[s1.act] * (s1.cur.kx[s1.act] or 1)))
   check(math.abs(P.chaos.incursion_chance - base_inc * (1 + (0.5 - 1) * kk)) < 1e-9, "flat: start multiplier from base in a later cycle")
 else
-  local inc = P.chaos.incursion_chance; run_days(365 * 26 + 1, 365 * 26 + 3)
+  local inc = P.chaos.incursion_chance; run_days(365 * 10 + 1, 365 * 10 + 3)
   check(P.chaos.incursion_chance == inc, "flat: daily re-apply does not compound")
 end
 
@@ -128,7 +131,7 @@ local PLAN = { "famine", "night", "twilight", "night", "famine", "twilight" }
 local SPIKE = { famine = 0, night = 0, twilight = 0 }
 fresh(); syn_flat(); math.randomseed(9)
 local wear = 0
-run_days(0, 365 * 28, function(dd)
+run_days(0, 365 * 9, function(dd)
   local y = dd / 365
   local st = KC.S.story
   local n = st and st.cur and st.cur.n or 1
@@ -145,7 +148,7 @@ run_days(0, 365 * 28, function(dd)
 end)
 local s2 = C.story_state()
 check(not KC.STORY.off, "drift: story alive")
-check(#s2.cycles >= 5, "drift: >= 5 full cycles in 28 years (got " .. #s2.cycles .. ")")
+check(#s2.cycles >= 5, "drift: >= 5 full cycles in 9 years (got " .. #s2.cycles .. ")")
 cycles_ok(s2, "drift")
 local f2 = first_crises(s2)
 print("drift cycles: " .. table.concat(f2, ",") .. " | paths " .. (function() local t = {}; for i, r in ipairs(s2.cycles) do t[i] = table.concat(r.path, ">") .. string.format(" %.2fy", r.len / 365) end; return table.concat(t, " ; ") end)())
@@ -167,33 +170,55 @@ for i = 2, #s2.cycles do
 end
 check(post_night, "drift: some cycle came after a night (recovery mods exercised)")
 
+-- 2b) pace of one campaign: the first quiet ends within 60..110 days, the hunt and a crisis come in the first months
+local function timing(seed, press)
+  fresh(); syn_flat(); math.randomseed(seed)
+  local ent = {}   -- day of entering each phase of the first cycle
+  run_days(0, 400, function(dd)
+    local stx = KC.S.story
+    if press and dd >= 60 then SYN.ore_stress = 1 + math.min(1, (dd - 60) / 90) end   -- ore pressure grows from day 60
+    if stx and stx.act and ent[stx.act] == nil then ent[stx.act] = dd end
+  end)
+  return ent
+end
+for _, sd in ipairs({ 1, 2, 3, 4, 5 }) do
+  local e0 = timing(sd, false)
+  local q = e0[Y.rise]
+  check(q ~= nil and q >= 60 and q <= 110, "timing: first quiet ends within 60..110 days (seed " .. sd .. ", got " .. tostring(q) .. ")")
+  local e1 = timing(sd, true)
+  local cr
+  for _, a in ipairs(Y.crises) do if e1[a] and (not cr or e1[a] < cr) then cr = e1[a] end end
+  check(cr ~= nil and cr <= 240, "timing: a crisis starts before day 240 under pressure (seed " .. sd .. ", got " .. tostring(cr) .. ")")
+  check(e1[Y.rise] ~= nil and e1[Y.rise] <= 120, "timing: hunt phase starts by day 120 (seed " .. sd .. ", got " .. tostring(e1[Y.rise]) .. ")")
+end
+
 -- 3) сейвы: старое состояние (до оборотов), финал «ashes», мусор в полях, сериализация, нет params.story.cycle
 fresh(); syn_flat(); math.randomseed(3)
 KC.S.story = { act = "twilight", since = 1700, shift = 0.3, hk = 1.1, k = { quiet = 1, scramble = 1, famine = 1, twilight = 1, night = 1, forge = 1, ashes = 1 },
                hist = { { "quiet", 0 }, { "scramble", 700 }, { "famine", 1300 }, { "twilight", 1700 } }, last = 1800, m = { y = 4.9 } }
-run_days(1801, 1801 + 365 * 7)
+run_days(1801, 1801 + 365 * 3)
 local s3 = C.story_state()
 check(not KC.STORY.off, "old save: story alive")
 check(#s3.cycles >= 1 and s3.cycles[1].path[1] == "quiet" and s3.cycles[1].cr[1] == "famine", "old save: cycle 1 rebuilt from hist and closed")
 check(s3.cur.n >= 2, "old save: returned to start, new cycle")
 fresh(); syn_flat()
 KC.S.story = { act = "ashes", since = 4600, shift = 0, hk = 1, k = {}, hist = { { "quiet", 0 }, { "forge", 3600 }, { "ashes", 4600 } }, last = 4700 }
-run_days(4701, 4701 + 365 * 2)
+run_days(4701, 4701 + 365)
 check(not KC.STORY.off and C.story_state().cur.n >= 2, "old final ashes: goes on to a new cycle")
 fresh(); syn_flat()
 KC.S.story = { act = "gone_act", k = "x", hist = 5, cycles = "y", cur = 7, e = "z", pt = "w", since = "?" }
-run_days(10, 400)
+run_days(10, 25)
 check(not KC.STORY.off and C.story_state().act == P.story.start, "garbage state: restarts at start, no error")
 local ser = KC.serialize(KC.S.story)
 local back = KC.deserialize(ser)
 check(type(back) == "table" and back.act == C.story_state().act and back.cur.n == C.story_state().cur.n, "state survives serialize/deserialize")
 KC.S.story = back; back.cur.future_field = { a = 1 }; back.future_top = 5
-run_days(401, 800)
+run_days(26, 400)
 check(not KC.STORY.off, "unknown extra fields are ignored")
 local saved_cycle = P.story.cycle
 P.story.cycle = nil
 fresh(); syn_flat()
-run_days(0, 365 * 7)
+run_days(0, 365 * 3)
 check(not KC.STORY.off and #C.story_state().cycles >= 1 and #C.story_state().cycles[1].cr >= 1, "no params.story.cycle (old config): defaults still cycle through a crisis")
 P.story.cycle = saved_cycle
 KC.story_metrics = REAL_METRICS
