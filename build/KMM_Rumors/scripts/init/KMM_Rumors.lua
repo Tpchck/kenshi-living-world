@@ -764,14 +764,18 @@ end
 ----------------------------------------------------------------------- V2 ГЛОБАЛЬНАЯ ПАМЯТЬ РАССКАЗАННОГО
 -- R.told хранит ключи "id|town" (формат сейва прежний); рассказанным считается событие с ЛЮБЫМ ключом своего id —
 -- одно событие не пересказывают в каждом новом городе. Индекс строится заново на каждой проверке (тесты и загрузка меняют R.told целиком).
--- Значение индекса: "say" — сказано, "merged" — слито с рассказанным (V6), "fail" — say() упал (на экран не дошло).
+-- Значение индекса: "say" — сказано, "merged" — слито с рассказанным (V6), "journal" — T-015 L1: дорога без говорящего, строка только
+-- в журнале (ключ "id|~road"; в метрике видимости отдельно от сказанного), "fail" — say() упал (на экран не дошло).
+-- Несколько ключей одного id: берётся старший по рангу say > merged > journal > fail.
+local TOLD_RANK = { say = 4, merged = 3, journal = 2, fail = 1 }
 local function toldIndex()
   local idx = {}
   for k in pairs(R.told) do
     local id, rest = tostring(k):match("^([^|]*)|?(.*)$")
     if id and id ~= "" then
-      local v = (rest:sub(1, 1) == "=") and "merged" or ((rest:sub(1, 1) == "!") and "fail" or "say")
-      if idx[id] ~= "say" then idx[id] = (v == "say" or not idx[id]) and v or idx[id] end
+      local c1 = rest:sub(1, 1)
+      local v = (c1 == "=") and "merged" or ((c1 == "!") and "fail" or ((c1 == "~") and "journal" or "say"))
+      if not idx[id] or TOLD_RANK[v] > TOLD_RANK[idx[id]] then idx[id] = v end
     end
   end
   return idx
@@ -845,15 +849,22 @@ local function journalAdd(id, who, place, text, day)
   while #R.jq > CFG.JOURNAL_QUEUE do table.remove(R.jq, 1) end
   journalFlush()
 end
+-- T-015 L1: can a journal-only line of this event still be filed (journalAdd would not skip it)? Silent; id nil = day cap and switches only
+local function journalRoom(id, day)
+  if not CFG.JOURNAL_ON or R.journalOff then return false end
+  if id ~= nil and chronicled(id) then return false end
+  return not (R.jday.day == day and R.jday.n >= CFG.JOURNAL_MAX_DAY)
+end
 
 ----------------------------------------------------------------------- B1 МЕТРИКА ВИДИМОСТИ
 -- Доля событий текущего мира (журнал дирижёра), дошедших до экрана через слухи (say ok), по типам.
--- Строка в rumors.log: VISIBILITY day=D events=M shown=N merged=K pct=P journal=J smalltalk=S types=type:shown/total,...
+-- Строка в rumors.log: VISIBILITY day=D events=M shown=N merged=K pct=P journal=J smalltalk=S roadj=R src=... types=type:shown/total,...
 -- shown — сказано пузырём (say ok); merged — слито в сказанный слух (видно как часть его); pct = 100*(shown+merged)/events.
+-- roadj — T-015 L1: события, ушедшие на дороге только в журнал (без говорящего); в shown/pct не входят.
 -- types — все типы мира, по убыванию total, при равенстве по имени; shown в типе считает shown+merged.
 local function visibility()
   local idx = toldIndex()
-  local byT, M, N, K = {}, 0, 0, 0
+  local byT, M, N, K, J = {}, 0, 0, 0, 0
   for _, id in ipairs(R.order) do
     local e = R.events[id]
     if e then
@@ -862,7 +873,8 @@ local function visibility()
       byT[ty] = b
       b.t = b.t + 1; M = M + 1
       local v = idx[tostring(id)]
-      if v == "say" then N = N + 1; b.s = b.s + 1 elseif v == "merged" then K = K + 1; b.s = b.s + 1 end
+      if v == "say" then N = N + 1; b.s = b.s + 1 elseif v == "merged" then K = K + 1; b.s = b.s + 1
+      elseif v == "journal" then J = J + 1 end   -- T-015 L1: road line in the journal only — counted apart, not in pct
     end
   end
   local list = {}
@@ -871,7 +883,7 @@ local function visibility()
   local parts = {}
   for _, p in ipairs(list) do parts[#parts + 1] = string.format("%s:%d/%d", p[1], p[2].s, p[2].t) end
   local pct = M > 0 and (100 * (N + K) / M) or 0
-  return { events = M, shown = N, merged = K, pct = pct, types = table.concat(parts, ","), by = byT }
+  return { events = M, shown = N, merged = K, roadj = J, pct = pct, types = table.concat(parts, ","), by = byT }
 end
 local function visLog(force)
   if not R.src then   -- T-003: no read of the conductor journal in this session (module off or not started): no zeros in the metric
@@ -881,11 +893,11 @@ local function visLog(force)
   local okV, v = pcall(visibility)
   if not okV then log("visibility failed: " .. tostring(v)); return end
   local h = gameHours()
-  local sig = string.format("%d|%d|%d|%d|%d", v.events, v.shown, v.merged, R.vstat.journal, R.vstat.small)
+  local sig = string.format("%d|%d|%d|%d|%d|%d", v.events, v.shown, v.merged, R.vstat.journal, R.vstat.small, v.roadj)
   if not force and sig == R.visSig then return end
   R.visSig = sig
-  log(string.format("VISIBILITY day=%d events=%d shown=%d merged=%d pct=%.1f journal=%d smalltalk=%d src=%s types=%s",
-    h and math.floor(h / 24) or -1, v.events, v.shown, v.merged, v.pct, R.vstat.journal, R.vstat.small, tostring(R.src), v.types))
+  log(string.format("VISIBILITY day=%d events=%d shown=%d merged=%d pct=%.1f journal=%d smalltalk=%d roadj=%d src=%s types=%s",
+    h and math.floor(h / 24) or -1, v.events, v.shown, v.merged, v.pct, R.vstat.journal, R.vstat.small, v.roadj, tostring(R.src), v.types))
 end
 R.visibility = visibility
 R.journaled = function(id) return R.jdone[tostring(id)] == true end   -- для хроники Nemesis: слух уже в журнале
@@ -1077,6 +1089,7 @@ end
 local function deliverCand(c, ctx)
   local e, dist, dir, speaker = c.e, c.dist, c.dir, ctx.speaker
   local level, role, rkind = CFG.DEFAULT_LEVEL, "journal", "default"
+  if not speaker and not journalRoom(e.id, ctx.dayI) then return false end   -- journal-only: no room for the line = the event stays unused
   if speaker then local _; level, _, role, rkind = roleOf(speaker) end
   if dist and dist > CFG.FAR_DISTANCE then level = level + 1 end
   local text, kind, fkey = compose(e, level, dist, dir, #c.members, rkind, ctx.dayNow)
@@ -1097,9 +1110,10 @@ local function deliverCand(c, ctx)
       pcall(function() getGameWorld():showPlayerAMessage_withLog(msg, true) end)
     end
   end
-  local key = e.id .. "|" .. (okSay and "" or "!") .. tkey
+  local jmark = speaker and "" or "~"   -- journal-only delivery has its own marker: "id|~road" (not counted as shown)
+  local key = e.id .. "|" .. (okSay and "" or "!") .. jmark .. tkey
   R.told[key] = true
-  for i = 2, #c.members do R.told[c.members[i] .. "|=" .. tkey] = true end
+  for i = 2, #c.members do R.told[c.members[i] .. "|" .. (speaker and "=" or "~") .. tkey] = true end
   R.lastTellClock = clk
   if visit then
     R.townCount[tkey] = (R.townCount[tkey] or 0) + 1
@@ -1152,9 +1166,9 @@ local function findRoadSpeaker(lx, lz)
   if g and g.snapshot then okS, snap = pcall(g.snapshot, 5) end
   if okS and snap and snap.list then
     for _, r in ipairs(snap.list) do
-      if not r.dead and not r.town then
+      if not r.dead then
         local d = math.sqrt((r.x - lx) ^ 2 + (r.z - lz) ^ 2)
-        if d <= CFG.ROAD_TALK_RADIUS and not r.down and not r.combat then
+        if d <= CFG.ROAD_TALK_RADIUS and not r.down and not r.combat and not r.town then   -- distance first: r.town is lazy
           local alive = true
           local okd, dd = pcall(function() return r.ch:isDead() end)   -- the snapshot may be stale
           if okd and dd then alive = false end
@@ -1171,17 +1185,18 @@ local function findRoadSpeaker(lx, lz)
   if not ok or not list then return nil end
   for c in pairs(list) do
     pcall(function()
-      if c:isPlayerCharacter() or c:isDead() or c:getCurrentTownLocation() then return end
+      if c:isPlayerCharacter() or c:isDead() then return end
+      local x, z = vec(c:getPosition())
+      if not x then return end
+      local d = math.sqrt((x - lx) ^ 2 + (z - lz) ^ 2)
+      if d > CFG.ROAD_TALK_RADIUS then return end
+      if c:getCurrentTownLocation() then return end   -- position first: the town lookup only for characters in reach
       for _, nm in ipairs({ "isAnimal", "isDown", "isUnconcious" }) do
         local okf, v = pcall(function() return c[nm](c) end)
         if okf and v then return end
       end
       local okc, fight = pcall(function() return c:isInCombatMode(true, true) end)   -- same call as the Gov snapshot
       if okc and fight then return end
-      local x, z = vec(c:getPosition())
-      if not x then return end
-      local d = math.sqrt((x - lx) ^ 2 + (z - lz) ^ 2)
-      if d > CFG.ROAD_TALK_RADIUS then return end
       local sc = roadScore(c, d, nil)
       if sc and (not bestScore or sc > bestScore) then best, bestScore = c, sc end
     end)

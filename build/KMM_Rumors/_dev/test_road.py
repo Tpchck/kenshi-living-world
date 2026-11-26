@@ -1,5 +1,6 @@
 """Offline test KMM_Rumors T-015 L1 road delivery: outside towns a free NPC within ROAD_TALK_RADIUS tells one fresh event near the player
-(same lines, key id|road); with nobody around a near event goes into the journal only; far, old, fighting and down characters are skipped;
+(same lines, key id|road); with nobody around a near event goes into the journal only (key id|~road, counted apart from shown;
+not used up when the journal day cap or the chronicle refuses the line); far, old, fighting and down characters are skipped;
 heralds are read outside towns too and their squad speaks first; the road has its own gap and day cap.
 python -I -X utf8 tools/test/log_sandbox.py build/KMM_Rumors/_dev/test_road.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
@@ -77,8 +78,26 @@ CHARS = { pc, farw }
 setevents({ raid(1, 99) })
 at(100.2); tick()
 check(#SAID == 0 and #JOUR == 1 and JOUR[1]:find("^Day 100: "), "nobody near: journal line only: said=" .. #SAID .. " journal=" .. #JOUR)
-check(R.told["1|road"] and logtext():find("speaker=journal", 1, true), "journal-only key and log")
+check(R.told["1|~road"] and not R.told["1|road"] and logtext():find("speaker=journal", 1, true), "journal-only has its own marker id|~road, log keeps town=road")
+check(logtext():find("told event=1 town=road speaker=journal", 1, true), "journal-only told line keeps the town=road speaker=journal tokens")
 tick(); check(#JOUR == 1, "no repeat of the told event")
+-- S10a: a journal-only delivery is not "shown": VISIBILITY counts it apart (roadj), pct stays 0
+local V = R.visibility()
+check(V.shown == 0 and V.merged == 0 and V.roadj == 1 and V.pct == 0, "journal-only: shown=" .. V.shown .. " roadj=" .. tostring(V.roadj) .. " pct=" .. V.pct)
+check(R.fn.told()["1"] == "journal", "told index value journal")
+R.fn.vislog(true)
+check(logtext():find("pct=0.0 journal=%d+ smalltalk=%d+ roadj=1 src=", 1) ~= nil, "VISIBILITY line keeps pct= and gets roadj=")
+-- a spoken road line stays "say" (shown) and wins over a journal marker of the same id
+R.told["1|road"] = true
+check(R.fn.told()["1"] == "say" and R.visibility().shown == 1 and R.visibility().roadj == 0, "say beats the journal marker")
+R.told["1|road"] = nil
+-- merged members of a journal-only line are journal too, not merged
+reset_state()
+CHARS = { pc, farw }
+setevents({ { type = "loot_carried", day = 99, att = "A", def = "B", town_name = "Z" }, { type = "loot_carried", day = 99, att = "A", def = "B", town_name = "Z" } })
+at(100.2); tick()
+local V2 = R.visibility()
+check(V2.merged == 0 and V2.roadj >= 1 and V2.shown == 0, "merged into a journal-only line is not shown: merged=" .. V2.merged .. " roadj=" .. V2.roadj)
 
 -- 4. a far event (beyond ROAD_EVENT_RADIUS) and an old one (beyond ROAD_FRESH_DAYS) are not told on the road
 reset_state()
@@ -145,6 +164,40 @@ setevents(many)
 at(100.2)
 for _ = 1, 14 do tick() end
 check(#SAID == R.CFG.ROAD_MAX_DAY, "road day cap: " .. #SAID .. " of " .. R.CFG.ROAD_MAX_DAY)
+
+-- 8b. S10b: the journal day cap / a chronicled event: a journal-only delivery leaves the event unused (not told) and the next one is tried
+reset_state()
+CHARS = { pc, farw }
+setevents({ raid(1, 99), raid(2, 99) })
+at(100.2)
+R.jday = { day = 100, n = R.CFG.JOURNAL_MAX_DAY }
+tick(); tick()
+check(#JOUR == 0 and next(R.told) == nil, "day cap: nothing filed, nothing marked told: " .. tostring(next(R.told)))
+R.jday = { day = 100, n = 0 }
+tick()
+check(#JOUR == 1 and (R.told["1|~road"] or R.told["2|~road"]), "after the cap clears the event is still available")
+reset_state()
+rawset(_G, "KMM_Nemesis", { chronicled = function(id) return tonumber(id) == 1 end })
+setevents({ raid(1, 99), raid(2, 99) })
+at(100.2); tick()
+check(not R.told["1|~road"] and R.told["2|~road"] and #JOUR == 1, "chronicled event is not used up by a journal-only delivery")
+rawset(_G, "KMM_Nemesis", nil)
+
+-- 8c. lazy town lookup: characters out of reach never ask getCurrentTownLocation (both paths)
+reset_state()
+local ASKED = 0
+local lazy = walker("Lazy", 9000); function lazy:getCurrentTownLocation() ASKED = ASKED + 1; return nil end
+CHARS = { pc, lazy }
+setevents({ raid(1, 99) })
+at(100.2); tick()
+check(ASKED == 0, "fallback path: no town lookup for a character beyond ROAD_TALK_RADIUS (asked " .. ASKED .. ")")
+local TL = 0
+local lz2 = setmetatable({ ch = lazy, x = PX + 9000, z = PZ, dead = false, down = false, combat = false, pkey = "sqL" },
+  { __index = function(t, k) if k == "town" then TL = TL + 1; return false end end })
+rawset(_G, "KMM_Gov", { snapshot = function() return { list = { lz2 } } end })
+reset_state(); setevents({ raid(1, 99) }); at(100.2); tick()
+check(TL == 0, "snapshot path: r.town not read for a record beyond ROAD_TALK_RADIUS (read " .. TL .. ")")
+rawset(_G, "KMM_Gov", nil)
 
 -- 9. the switch
 reset_state(); R.CFG.ROAD_ON = false

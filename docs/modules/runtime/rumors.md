@@ -37,7 +37,7 @@ Returned in T-003 from the parent of a4f55e1 (v0 with V2 to V6). Reads the condu
   lock (`FORM_YEAR_DAYS`, no actor). Keys of an earlier build (no actor) expire by the cooldown.
 - Road delivery (outside towns, `ROAD_ON`): the best free NPC within `ROAD_TALK_RADIUS` 700 (a herald squad first, then role, then distance; not in a town,
   not down, not fighting, not an animal; a member stands for its squad's leader, no getSquadLeader call) tells one event not farther than `ROAD_EVENT_RADIUS`
-  and not older than `ROAD_FRESH_DAYS`. Nobody around: a near event (`ROAD_JOURNAL_RADIUS`, `ROAD_JOURNAL_DAYS`) goes into the journal only. Told key `id|road`;
+  and not older than `ROAD_FRESH_DAYS`. Nobody around: a near event (`ROAD_JOURNAL_RADIUS`, `ROAD_JOURNAL_DAYS`) goes into the journal only. Told key `id|road`, journal-only `id|~road` (VISIBILITY `roadj=`, not in `shown`/`pct`; skipped without marking when the journal day cap or the chronicle refuses the line);
   log `told ... town=road`, with `speaker=journal` for the journal-only case; own gap `ROAD_GAP_SEC` and day cap `ROAD_MAX_DAY`.
 - Heralds are scanned wherever the player is (not only inside a town); `HERALD_RADIUS` 4500 against the real arrival distance 1800-3200.
 
