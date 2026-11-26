@@ -209,7 +209,9 @@
  },
  "relations": {
   "trade_min": 50,
-  "trophy_max": -50
+  "trophy_max": -50,
+  "no_trophy": ["Bar Thugs"],
+  "_no_trophy_doc": "T-016 step 2 (playtest 26.11, save: Bar Thugs foreign_culture 70): town brawlers without a culture or loot group took the trophy gear of every enemy at <= -50 (HN, UC, Shek, Ninja clothes). A faction listed here gets no trophy pool. Not a profile: a new profile changes the shared tier shaping of other factions (Starving Bandits, Band of Bones left their corridors)."
  },
  "bandit_relic": {
   "weight": 1,
@@ -1982,18 +1984,6 @@
     "roles": {"resident": {"max_arms": "T2"}, "soldier": {"max_arms": "T3"}, "leader": {"max_arms": "T3"}, "remote": {"max_arms": "T3"}},
     "places": {"town": {"max_arms": "T3"}, "road": {"max_arms": "T3"}, "wastes": {"max_arms": "T3"}, "remote": {"max_arms": "T3"}},
     "shares": {"low": 0.59, "mid": 0.34, "high": 0.07, "relic": 0.00}
-   },
-   "bar_thugs": {
-    "_why": "Bar Thugs are town brawlers in rags, leather and scrap; they own nothing of the great cultures and loot nobody.",
-    "factions": ["Bar Thugs"],
-    "makes": ["culture:Bar Thugs", "selfmade"],
-    "wears": ["rags", "scrap", "leather"],
-    "loots": [],
-    "ceiling": "T3",
-    "plain_share": {"resident": 0.45},
-    "roles": {"resident": {"max_arms": "T2"}, "soldier": {"max_arms": "T3"}, "leader": {"max_arms": "T3"}},
-    "places": {"town": {"max_arms": "T3"}, "road": {"max_arms": "T3"}},
-    "shares": {"low": 0.60, "mid": 0.34, "high": 0.06, "relic": 0.00}
    },
    "bandits_blood": {
     "_why": "Bloodraiders are ruthless desert-swamp marauders in iron masks, spiked scrap and stolen mid-tier plate.",

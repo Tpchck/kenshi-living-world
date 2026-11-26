@@ -1,6 +1,6 @@
 """T-016 step 2: Bar Thugs wore the clothes of HN, UC, Shek and Ninja (without a loot group a faction takes its enemies' trophies);
-they now have their own profile and a loot group that loots nobody. Emptying the trophy of every group-less faction was tried
-and dropped: characters are shared across factions, and the profiled factions left their tier corridors."""
+they are listed in wardrobe.json relations.no_trophy. Emptying the trophy of every group-less faction, and a Bar Thugs profile,
+were tried and dropped: both moved the tier shaping of profiled factions out of their corridors."""
 import json
 import os
 import re
@@ -28,18 +28,12 @@ kept = [y["origin"] for y in enemy if LG.gear_ok(y, LG.culture_of("Alpha", t), "
 if kept != ["culture:Beta", "selfmade"]:
     bad.append("stub: group trophy %s" % kept)
 
-# the real rules: Bar Thugs own a group made of selfmade gear and loot nothing
-real = LG.table()
-cid = LG.culture_of("Bar Thugs", real)
-if cid is None:
-    bad.append("Bar Thugs have no loot group")
-else:
-    g = real["groups"][cid]
-    if g["loot"] or "selfmade" not in g["lore_groups"]:
-        bad.append("Bar Thugs group: loot=%s lore=%s" % (sorted(g["loot"]), sorted(g["lore_groups"])))
-    for o in ("culture:The Holy Nation", "culture:Shek Kingdom", "culture:United Cities"):
-        if LG.gear_ok({"origin": o}, cid, "trophy", real):
-            bad.append("Bar Thugs trophy admits " + o)
+# the real rules: Bar Thugs are listed with no trophy pool, and the pool rule reads that list first
+W = json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8"))
+if "Bar Thugs" not in (W["relations"].get("no_trophy") or []):
+    bad.append("wardrobe.json relations.no_trophy lacks Bar Thugs")
+if 'if fname in (tr.get("no_trophy") or ()):' not in body:
+    bad.append("pools(): relations.no_trophy is not read")
 
 if bad:
     print("FAIL", bad)

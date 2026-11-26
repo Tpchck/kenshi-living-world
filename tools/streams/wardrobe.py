@@ -339,7 +339,9 @@ def build(ctx, s, rules):
         tr = rules["relations"]
         trade = [y for o, v in rel[fname].items() if v >= tr["trade_min"] for y in own.get(o, [])] + generic
         trophy = [y for o, v in (rel_dir if LG_ONE_WAY else rel)[fname].items() if v <= tr["trophy_max"] for y in own.get(o, [])]
-        if LG_ON and LG.culture_of(fname):   # the trophy of a faction with a loot group: origins the group makes or loots, plus plain generic/selfmade
+        if fname in (tr.get("no_trophy") or ()):   # T-016: wardrobe.json relations.no_trophy (Bar Thugs wore the clothes of whoever they hate)
+            trophy = []
+        elif LG_ON and LG.culture_of(fname):   # the trophy of a faction with a loot group: origins the group makes or loots, plus plain generic/selfmade
             trophy = [y for y in trophy if LG.gear_ok(y, LG.culture_of(fname), "trophy")]
         if wealth(fname)[0] == "poor":
             trophy += t0_items
