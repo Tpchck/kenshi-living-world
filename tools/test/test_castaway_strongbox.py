@@ -53,3 +53,9 @@ def test_strongbox_built_records():
     camp = next(it for it in m.items if it.type_name == "FACTION_CAMPAIGN" and it.name == fix["castaway_world"]["recovery"]["name"])
     assert camp.values["target characters"] is True and camp.values["territorial triggers"] is True
     assert any(r.target in items for r in camp.refs["world state"]), "same Castaway world state as the raid"
+
+
+if __name__ == "__main__":   # verify_all runs test files as scripts: hand the test_ functions to pytest
+    import sys as _sys
+    import pytest as _pytest
+    _sys.exit(_pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

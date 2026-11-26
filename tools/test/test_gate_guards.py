@@ -80,3 +80,9 @@ def test_planted_violations(built):
     finally:
         q.refs["AI packages"] = ai
     assert elite.gate_violations(ctx, s, G, info, cat) == []
+
+
+if __name__ == "__main__":   # verify_all runs test files as scripts: hand the test_ functions to pytest
+    import sys as _sys
+    import pytest as _pytest
+    _sys.exit(_pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

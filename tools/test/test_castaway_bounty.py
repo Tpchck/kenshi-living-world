@@ -71,3 +71,9 @@ def test_castaway_bounty_built_mod():
     assert cast.values["bounty amount"] == 1500
     assert cast.values["bounty amount fuzz"] == 500
     assert cast.values["bounty chance"] == 100
+
+
+if __name__ == "__main__":   # verify_all runs test files as scripts: hand the test_ functions to pytest
+    import sys as _sys
+    import pytest as _pytest
+    _sys.exit(_pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

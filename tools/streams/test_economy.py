@@ -1,3 +1,8 @@
+import os as _os
+import sys as _sys
+
+_HERE = _os.path.dirname(_os.path.abspath(__file__))
+_sys.path[:0] = [_HERE, _os.path.join(_HERE, "..")]   # run as a script by verify_all: streams and tools importable
 import collections
 import json
 from types import SimpleNamespace
@@ -71,3 +76,9 @@ def test_relic_buyers_skip_armour_and_weapon_records(tmp_path, monkeypatch):
     # fcs.def allows only ITEM targets in ITEMS_CULTURE trade prices
     for kind in ("ARMOUR", "WEAPON"):
         assert _run_relic_buyers(tmp_path / kind.lower(), [Ref("hq-culture")], monkeypatch, kind) == {}
+
+
+if __name__ == "__main__":   # verify_all runs test files as scripts: hand the test_ functions to pytest
+    import sys as _sys
+    import pytest as _pytest
+    _sys.exit(_pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

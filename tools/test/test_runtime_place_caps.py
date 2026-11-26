@@ -282,3 +282,9 @@ def test_elite_squads_get_a_capped_variant():
     unit = out["units"]["faction-a"]
     assert unit["town_squad"] != unit["squad"]
     assert stream.report["town_squads"] == 1
+
+
+if __name__ == "__main__":   # verify_all runs test files as scripts: hand the test_ functions to pytest
+    import sys as _sys
+    import pytest as _pytest
+    _sys.exit(_pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

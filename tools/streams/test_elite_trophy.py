@@ -1,3 +1,8 @@
+import os as _os
+import sys as _sys
+
+_HERE = _os.path.dirname(_os.path.abspath(__file__))
+_sys.path[:0] = [_HERE, _os.path.join(_HERE, "..")]   # run as a script by verify_all: streams and tools importable
 from types import SimpleNamespace
 
 import elite_trophy
@@ -153,3 +158,9 @@ def test_locked_model_without_a_source_is_handed_to_the_remote_carriers(monkeypa
     assert got == {"lost": "weapons", "other": "weapons"}
     assert "fresh" in seen["sids"] and "gone" not in seen["weapons"]   # the stream's own new records are in the view
     assert bar_caps.lost_locked(Context(), s, lock={}) == {}
+
+
+if __name__ == "__main__":   # verify_all runs test files as scripts: hand the test_ functions to pytest
+    import sys as _sys
+    import pytest as _pytest
+    _sys.exit(_pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

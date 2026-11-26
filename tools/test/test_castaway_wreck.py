@@ -57,3 +57,9 @@ def test_built_mod_wreck():
     assert [r.target for r in var.refs["world state"]] == [reg["cast:state"]]
     assert var.refs["loot spawn"] and "loot spawn" not in base.refs
     assert not base.refs.get("faction") and not base.refs.get("residents")
+
+
+if __name__ == "__main__":   # verify_all runs test files as scripts: hand the test_ functions to pytest
+    import sys as _sys
+    import pytest as _pytest
+    _sys.exit(_pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))
