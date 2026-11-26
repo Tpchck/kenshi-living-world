@@ -225,6 +225,22 @@ for i = 1, P.lapse_miss + 2 do tick() end
 check(R.race and R.race.h == "H10" and has(readlog(), "race waits: recruit unloaded"), "race waits while the recruit is unloaded")
 HOURS = R.race.t1 + P.unseen_h + 1; tick()
 check(R.race == nil and has(readlog(), "race lapsed: recruit not seen again Gone"), "race lapsed when not seen again")
+-- T-015 L2: the race outlives the unload: nothing lapses while he is away (hours past the end of the race included), and it is decided when he is seen again;
+-- a renumbered platoon key does not hide him
+R.race = nil; R.next_h = nil; R.last_take_h = -1e9; HOURS = HOURS + 1
+local rn = MKCH({ name = "Renum", h = "H20", skill = 70, x = 100, z = 100 })
+tick()
+check(R.race and R.race.h == "H20", "race on Renum")
+local lapsed0 = M.stats.lapsed
+for i, ch in ipairs(CHARS) do if ch == rn then table.remove(CHARS, i); break end end
+HOURS = R.race.t1 + 10
+for i = 1, P.lapse_miss + 3 do tick() end
+check(R.race and R.race.h == "H20" and M.stats.lapsed == lapsed0, "T-015 L2: past the end of the race the unloaded recruit's race is kept (no lapse)")
+CHARS[#CHARS + 1] = rn
+rn.ap.me.key = "RENUMBERED"
+M.rt.fscan = nil; tick()
+check(R.race == nil and R.pend ~= nil or has(readlog(), "race follows Renum to platoon key RENUMBERED"), "T-015 L2: seen again under another platoon key: the race follows the handle")
+R.pend = nil; R.race = nil
 -- пул recruit полон: гонка не начинается, самый старый забранный отпускается через реестр; запись отряда без отряда в мире ключ отдаёт
 R.taken = {}; TREG = {}
 for i = 1, P.persist_max do local pl = MKPL(DRIFT, "OLD" .. i); pl.persistent = true; pl.chars[{}] = true; DRIFT.active[#DRIFT.active + 1] = pl; TREG["OLD" .. i] = { pl = pl, fid = DRIFT.id }; R.taken[i] = { n = "old" .. i, f = DRIFT.id, pk = "OLD" .. i, d = 1 } end

@@ -250,6 +250,19 @@ end
 function M.find(snap, race)   -- запись рекрута в свежем снимке по ключу платуна и хендлу (указатели между тактами не храним)
   local b = snap.by_pkey and snap.by_pkey[race.pkey]
   for _, rec in ipairs(b or {}) do if M.chk(rec.ch) == race.h then return rec end end
+  -- T-015 L2: the race lives on while the recruit is unloaded and is decided when he is seen again; a renumbered platoon key must not hide him:
+  -- the handle is looked for in the whole snapshot (throttled: the scan walks every character) and the race follows the new key
+  local now = os.clock()
+  if race.h and snap.list and now - (M.rt.fscan or -1e9) >= (M.P.find_scan_s or 30) then
+    M.rt.fscan = now
+    for _, rec in ipairs(snap.list) do
+      if rec.pkey ~= race.pkey and M.chk(rec.ch) == race.h then
+        M.log(string.format("race follows %s to platoon key %s (was %s)", tostring(race.name), tostring(rec.pkey), tostring(race.pkey)))
+        race.pkey = rec.pkey
+        return rec
+      end
+    end
+  end
   return nil
 end
 
