@@ -676,14 +676,6 @@ add("ore_nodes", function()
   return "ok", string.format("buildings=%d production=%d mining=%d tpl=%s r=%d", S.n, S.prod, S.mining, #S.tpl > 0 and table.concat(S.tpl, ",") or "-", P.cfg.scan_r)
 end, true)
 
--- статус модуля руды (его файлы ведёт отдельный поток: только чтение KMM_Ore.status под pcall)
-add("ore_module", function()
-  local O = mod("KMM_Ore")
-  if not O then return "absent", "KMM_Ore not loaded" end
-  if type(O.status) ~= "function" then return "absent", "KMM_Ore.status missing" end
-  return "ok", tostring(O.status())
-end, true, false)
-
 -- журнал дирижёра за последние сутки игры
 add("journal", function()
   if gov_off("conductor") then return "off", "runtime_off (config)" end
@@ -734,7 +726,7 @@ end, true, false)
 -- (T-003 вернул удалённые в волне 1 18.11: Fates, Herds, Veterans, Predators, Rumors, Town, Ore)
 local MODS = { "KMM_Conductor", "KMM_Gov", "KMM_Traces", "KMM_Self", "KMM_Nemesis", "KMM_Outlaws", "KMM_Deeds",
                "KMM_RelicRace", "KMM_RecruitRace", "KMM_Siege", "KMM_Diplo", "KMM_Stock", "KMM_Tempo", "KMM_Elite", "KMM_Native",
-               "KMM_Veterans", "KMM_Fates", "KMM_Herds", "KMM_Predators", "KMM_Rumors", "KMM_Town", "KMM_Ore" }
+               "KMM_Veterans", "KMM_Fates", "KMM_Herds", "KMM_Predators", "KMM_Rumors", "KMM_Town" }   -- KMM_Ore retired 26.11 (T-016 step 5)
 local function off_flags(m)
   local out, seen = {}, {}
   local function put(s) if not seen[s] then seen[s] = true; out[#out + 1] = s end end

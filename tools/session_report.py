@@ -154,18 +154,6 @@ MARKERS = [
     ("stock.log", "U3 starve", "голод города: производственная постройка остановлена (ванильный STARVED)"),
     ("stock.log", "U3 restore", "голод города: постройка снова работает (изобилие/уход игрока)"),
     ("stock.log", "U3 off", "ВНИМАНИЕ: голод построек выключился ошибкой"),
-    ("ore.log", "NEW node", "T-008 руда: на шахте впервые замечен рабочий (игрок, NPC города, раб лагеря) — узел заведён в жиле"),
-    ("ore.log", "MINE ", "руда: труд на шахте черпает узел и жилу (R падает, уровень выработки пишется; npc= — часы NPC)"),
-    ("ore.log", "LINK worker=", "T-008 руда: рабочий связан с шахтой (who=player/npc/slave, via=operators/occupant/task/output)"),
-    ("ore.log", "API operators ok", "T-008 руда: набор операторов шахты (currentOperators) читается в игре"),
-    ("ore.log", "API output ok", "T-008 руда: рост выработки шахты читается в игре"),
-    ("ore.log", "NPC task=", "T-008 руда: труд NPC у шахты не привёл ни к одной шахте — что названо в subject/currentSubTarget"),
-    ("ore.log", "API useable", "T-008 руда: Building:getUseableStuff у природного узла (ok — читается, nil — пусто)"),
-    ("ore.log", "scan sub-sphere: table centre refused", "T-008 руда: центр подсферы таблицей не принят — скан вокруг персонажа"),
-    ("ore.log", "NOPB ore node", "T-003 руда: рудный узел без ProductionBuilding — труд считается, уровень не пишется"),
-    ("ore.log", "SKIP target", "T-003 руда: цель работы не производство (названа: шаблон, класс) — разбор nodes=0"),
-    ("ore.log", "CHAIN ", "руда: узлы, шахты, связанные шахты, рабочие и источники (nodes= mines= linked= workers= via= api=; последняя строка)", r"CHAIN .*nodes=(\d+)"),
-    ("ore.log", "DEPLETED", "руда: поверхностная жила выработана"),
     ("debug.log", "tax sent ", "T-003 руда: владелец жилы послал ванильных сборщиков налога к поселению игрока"),
     ("stock.log", "TRADE porter carried", "T-003 носильщик донёс вещь мастерской до лавки или каравана ногами"),
     ("stock.log", "TRADE porter did not reach", "T-003 носильщик не дошёл до торговца за срок (вещь осталась у него)"),
@@ -335,8 +323,6 @@ MARKERS = [
     ("deeds.log", "deed: captured npc ", "T-003 охотничий мир: NPC взяли в плен людей другой фракции (NPC против NPC, не игрок)"),
     ("deeds.log", "disabled until restart", "ВНИМАНИЕ: шина дел (или её колбэк) выключилась ошибкой — смотреть deeds.log"),
     ("debug.log", "cohab floor ", "T-007 соседи по городу: ежедневный пол отношений >= 0 (cohab floor N pairs)"),
-    ("ore.log", "nodes in state=", "T-008 руда: число рудных узлов в состоянии при старте", r"nodes in state=(\d+)"),
-    ("ore.log", "LINK worker=", "T-008 руда: связь рабочего со зданием шахты найдена"),
     ("debug.log", "tribes: ", "T-012 племена каннибалов: динамика отношений/захватов/смерти вождя"),
     ("siege.log", "phase=", "T-013 осада: переход фазы осады (camp/press/storm/lift)"),
     ("debug.log", "off-world template keeps to remote zones", "T-013 внемировой отряд: не идёт и не рождается в стенах гражданского города"),
@@ -940,12 +926,8 @@ _ACC_KO_HOLD = re.compile(r"\bKO hold: .+? via=(\S+)")
 _ACC_KO_REL = re.compile(
     r"\bKO release: .+? held=(-?\d+)s asks=(\d+) native=(-|\d+) via=(\S+) hook_calls=(-|\d+) hook_miss=(-|\d+) near=(-|\d+)"
 )
-_ACC_ORE_NODES = re.compile(r"\bnodes in state=(\d+)\b")
-_ACC_ORE_CHAIN = re.compile(r"\bCHAIN\b.+?\bnodes=(\d+) (?:machines_seen|mines)=(\d+)")
 # T-008 review S1: NPC sources really work = a LINK of an NPC or slave through the mine (operators/occupant) or his labour task,
 # and a CHAIN that saw the operator set read or task links
-_ACC_ORE_NPC_LINK = re.compile(r"\bLINK worker=\S+ who=(?:npc|slave) via=(?:operators|occupant|task:\d+)")
-_ACC_ORE_CHAIN_SRC = re.compile(r"\bapi=[^ ]*operators:ok|\bvia=[^ ]*task:\d+")
 _ACC_TRIBES = re.compile(r"\btribes: (?:.+?->.+? why=(?:raid|takeover|warlord dead)|.+? taken by |warlord of .+? dead)")
 _ACC_SIEGE_PHASE = re.compile(r"\bsiege .+? phase=(camp|press|storm|lift)\b")
 _ACC_BAR_RX = re.compile(r"bar\b|barman|bartender|surgeon|shopkeeper|tavern", re.I)
@@ -1202,7 +1184,6 @@ def acceptance_signs(t0, save_root=None):
     """Приёмка задач T-004..T-013 (логи сессии + свежий сейв): found / missing / contradicted и до 3 строк-доказательств на задачу."""
     dbg = session_lines("debug.log", t0)[0]
     deeds = session_lines("deeds.log", t0)[0]
-    ore = session_lines("ore.log", t0)[0]
     outl = session_lines("outlaws.log", t0)[0]
     recr = session_lines("recruitrace.log", t0)[0]
     nem = session_lines("nemesis.log", t0)[0]
@@ -1361,22 +1342,7 @@ def acceptance_signs(t0, save_root=None):
         t8.append(("found", f"KO release native/timer (x{len(ko_r_ok)})", f"debug.log: {_trim_ev(ko_r_ok[-1])}"))
     else:
         t8.append(("missing", "KO release hook_calls/native", None))
-    ore_st = [(l, int(m.group(1))) for l in ore for m in [_ACC_ORE_NODES.search(l)] if m]
-    ore_ch = [(l, int(m.group(1)), int(m.group(2))) for l in ore for m in [_ACC_ORE_CHAIN.search(l)] if m]
-    ore_npc = [l for l in ore if _ACC_ORE_NPC_LINK.search(l)]
-    ore_src = [l for l, _, _ in ore_ch if _ACC_ORE_CHAIN_SRC.search(l)]
-    max_n = max([n for _, n in ore_st] + [n for _, n, _ in ore_ch], default=-1)
-    max_m = max([m for _, _, m in ore_ch], default=-1)
-    if max_n > 0 and max_m > 0 and ore_npc and ore_src:
-        t8.append(("found", f"ore nodes={max_n}, mines={max_m}, NPC links x{len(ore_npc)}",
-                   f"ore.log: {_trim_ev(ore_npc[-1])} | {_trim_ev(ore_src[-1])}"))
-    elif ore_st or ore_ch:
-        ev = ore_ch[-1][0] if ore_ch else ore_st[-1][0]
-        t8.append(("contradicted", f"ore requires nodes>0, mines>0, LINK who=npc|slave via=operators|occupant|task and CHAIN api=operators:ok or via=task "
-                   f"(nodes={max(0, max_n)}, mines={max(0, max_m)}, npc_links={len(ore_npc)}, chain_src={len(ore_src)})", f"ore.log: {_trim_ev(ev)}"))
-    else:
-        t8.append(("missing", "ore nodes in state / CHAIN", None))
-    out += _fmt_task("T-008", "KO hold и руда", t8)
+    out += _fmt_task("T-008", "KO hold (руда снята 26.11, T-016)", t8)
 
     # --- T-009: wardrobe and loot v2
     t9 = []
@@ -1534,7 +1500,6 @@ def wave_signs(t0, save_root=None):
     out = []
     rum = session_lines("rumors.log", t0)[0]
     dbg = session_lines("debug.log", t0)[0]
-    ore = session_lines("ore.log", t0)[0]
     saves = _session_saves(t0, save_root=save_root)
     sv = _t014_save_scan(saves[-1][2]) if saves else None
 
@@ -1571,8 +1536,6 @@ def wave_signs(t0, save_root=None):
     nil_el = [l for l in dbg if re.search(r"elite .*(spawn (?:nil|failed)|no squad)", l)]
     el = [l for l in dbg if re.search(r"elite .+ spawned near ", l)]
     t15.append(("found" if el else "missing", f"elite spawned with a live squad (x{len(el)}, nil {len(nil_el)})", None))
-    ch = [l for l in ore if re.search(r"\bCHAIN\b.*\bmines=([1-9]\d*) linked=([1-9]\d*)", l)]
-    t15.append(("found" if ch else "missing", f"Ore mines= linked= > 0 (x{len(ch)})", ("ore.log: " + ch[-1].split("\t")[-1][:160]) if ch else None))
     fh = [l for l in dbg if "first hour" in l and ("dropped" in l or "spawned" in l)]
     t15.append(("found" if fh else "missing", f"first-hour band spawned or dropped with a reason (x{len(fh)})", fh[-1].split("\t")[-1][:160] if fh else None))
     out += fmt("T-015", "видимость мира и старт", t15)

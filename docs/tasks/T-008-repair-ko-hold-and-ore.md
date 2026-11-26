@@ -1,6 +1,6 @@
 ---
 id: T-008
-status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
+status: closed 2026-11-26 by the playtest word (T-016): the knockout window is not important, the ore module is retired
 block: repair from session 24.11 (docs/decisions/0001)
 decision: docs/decisions/0001, 0005
 install: after architect review with the reviewer agent (runtime and native)

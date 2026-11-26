@@ -70,7 +70,7 @@ Buildings — в одном пункте), а витринное оружие Cl
   Relic Reconstruction → Relic Foundry Rites (KMM_Tech, вершина — ковка реликтов). За Relic Studies: WH40k Imperial Forces,
   Death Korps of Krieg, 40K Related Research (TEXT TEXTURE; цена — найденные чертежи), Necron research. Вкладка меню RELICS.
 
-## Граница с рудой (KMM_Ore, ore_templates.lua)
+## Граница с рудой (KMM_Ore снят 26.11, T-016; список ниже — история)
 
 Место в дереве (sid построек добычи и плавки; выход и истощение — у потока руды):
 - старт: 13-Less Early Raids.mod Primitive Iron Refinery (ручная);

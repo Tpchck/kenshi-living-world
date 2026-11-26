@@ -2,7 +2,7 @@
 name: Ore
 kind: runtime
 pillar: P1
-status: written (T-003)
+status: retired 2026-11-26 (T-016 step 5, playtest 26.11: no economy on real mining; the source is in git history before T-016)
 switch: "rules/features.json runtime_off: ore"
 files:
   - "build/KMM_Ore/scripts/init/kmm_ore.lua"

@@ -42,7 +42,7 @@ ASSET_MODS = ["KMM_Vram"]   # без потока: ужатые копии тя�
 # relicrace — conductor.json. gen_conductor (мир), gen_gear_scores и gen_townlife сюда не входят: их снимки отстали от
 # текущих данных игры, перезапуск меняет мир кампании (запускать сознательно).
 GEN_STAGES = ["gen_campaigns.py", "gen_outlaws.py", "gen_relicrace.py", "gen_herds.py"]   # T-003: herds.json for KMM_Herds
-LUA_STREAMS = [("conductor", "KMM_Conductor"), ("rumors", "KMM_Rumors"), ("ore", "KMM_Ore"), ("stock", "KMM_Stock"), ("tempo", "KMM_Tempo"), ("native", "KMM_Native")]   # native: Lua-адаптер + DLL (tools/cpp/kmm_native/build.bat кладёт DLL в build/KMM_Native)
+LUA_STREAMS = [("conductor", "KMM_Conductor"), ("rumors", "KMM_Rumors"), ("stock", "KMM_Stock"), ("tempo", "KMM_Tempo"), ("native", "KMM_Native")]   # native: Lua-адаптер + DLL (tools/cpp/kmm_native/build.bat кладёт DLL в build/KMM_Native)
 f32 = lambda v: struct.unpack("<f", struct.pack("<f", v))[0]  # noqa: E731
 
 

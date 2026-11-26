@@ -2330,11 +2330,6 @@
    "also": [],
    "purpose": "слой сборки (tools/build, rules/streams)"
   },
-  "KMM_Ore.mod": {
-   "module": "kmm",
-   "also": [],
-   "purpose": "слой сборки (tools/build, rules/streams)"
-  },
   "KMM_Relics.mod": {
    "module": "kmm",
    "also": [],

@@ -367,7 +367,7 @@ for tid in ("T-004", "T-005", "T-006", "T-007", "T-008", "T-009", "T-010", "T-01
         else:
             check("contradicted 0" in acc[i0], f"приёмка {tid} позитив: contradicted 0 ({acc[i0][:90]})")
 check("pool outlaws 3/12" in acc_txt and "gate Heng ok d=1820" in acc_txt and "cohab floor 4 pairs" in acc_txt, "приёмка: цитирует строки T-004/T-007")
-check("KO release: Dust Boss" in acc_txt and "LINK worker=Ruka who=npc via=task:221" in acc_txt and "nodes=2 mines=1 linked=1" in acc_txt, "приёмка: цитирует KO/Ore T-008")
+check("KO release: Dust Boss" in acc_txt, "приёмка: цитирует KO T-008 (руда снята 26.11, T-016)")
 check("tribes: Bone Eater-Blood Reaver 15->7 why=raid" in acc_txt and "siege Heng phase=camp" in acc_txt, "приёмка: цитирует T-012/T-013")
 check("npc persistent ok Krell" in acc_txt and "asks=5 native=5" in acc_txt, "приёмка: точные runtime-форматы T-004/T-008")
 check("T-005 (task file unavailable)" in acc_txt and "has no Acceptance section" in acc_txt, "приёмка: пробелы в файлах T-005/T-010/T-011")
@@ -413,7 +413,7 @@ S._scan_save_acceptance = lambda d: {
 }
 S._CACHE.clear()
 acc_bad = "\n".join(S.acceptance_signs(t0))
-for tid in ("T-004", "T-006", "T-007", "T-008", "T-009", "T-012", "T-013"):
+for tid in ("T-004", "T-006", "T-007", "T-009", "T-012", "T-013"):   # T-008: KO miss is information, ore retired (T-016)
     line = next(l for l in acc_bad.splitlines() if l.startswith(tid + " "))
     check("contradicted 0" not in line, f"приёмка {tid} негатив: противоречие поймано ({line[:90]})")
 S._scan_save_acceptance = orig_scan
