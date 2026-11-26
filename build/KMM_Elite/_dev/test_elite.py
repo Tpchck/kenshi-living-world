@@ -1,12 +1,15 @@
 """Офлайн-тест KMM_Elite на LuaJIT из KenshiLua (lua51.dll) с заглушками API игры и дирижёра. Без игры, < 5 с.
 python -I -X utf8 build/KMM_Elite/_dev/test_elite.py   (сначала: python -I -X utf8 tools/streams/elite.py --check --write)"""
 import ctypes
+import os
 import sys
 import tempfile
 
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))).replace("\\", "/")   # this repository (or a worktree of it), no literal
+
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-SCRIPT = "C:/KenshiModMap/build/KMM_Elite/scripts/init/kmm_elite.lua"
-SCRIPTS_DIR = "C:/KenshiModMap/build/KMM_Elite/scripts"
+SCRIPT = ROOT + "/build/KMM_Elite/scripts/init/kmm_elite.lua"
+SCRIPTS_DIR = ROOT + "/build/KMM_Elite/scripts"
 
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p
@@ -172,15 +175,34 @@ CHARS = { mkchar(100, 0, U.squad, true) }
 DAY = DAY - 25 + 0; TICK(30); assert_eq(API.spawn, 1, "кулдаун 20 дней (прошло 5)")
 DAY = DAY + 20; TICK(30); assert_eq(API.spawn, 2, "после кулдауна и гибели отряда")
 """,
-    "spawn_error_disables_only_itself": SETUP + """
+    "spawn_error_is_caught_and_not_counted": SETUP + """
+-- T-015 L2: pcall around the spawn; a failed spawn spends no shelf, sets no cooldown, emits no event
 BREAK_SPAWN = true
 TICK(30)
-assert_eq(API.spawn, 1, "попытка одна, дальше отключено")
-assert(KMM_Elite.disabled().spawn, "функция spawn не отключена")
-assert(not KMM_Elite.disabled().tick, "тик не должен отключаться")
-TICK(30); assert_eq(API.spawn, 1, "после отключения нет вызовов")
-assert(read_tmp("debug.log"):find("spawn disabled"), "причина не записана в debug.log")
-assert_eq(#EVENTS, 0, "события при ошибке")
+assert(API.spawn >= 1, "the spawn was attempted")
+assert(not KMM_Elite.disabled().tick, "the tick must not be disabled")
+assert_eq(KMM_Elite.stats().spawned, 0, "no spawn counted")
+assert_eq((KMM_Elite.stats().spawn_nil or 0) > 0, true, "failure counted")
+assert_eq(#EVENTS, 0, "no event on error")
+local tried = API.spawn
+BREAK_SPAWN = false
+TICK(30); assert_eq(API.spawn, tried + 1, "no cooldown after a failed spawn: the next tick spawns")
+assert_eq(#EVENTS, 1, "event after the real spawn")
+""",
+    "traces_nil_spawn_spends_nothing": SETUP + """
+-- T-015 L2: KMM_Traces.spawn_place returns nil (off-world template / inside the walls): no spend, no cooldown, no elite_seen
+local spent, calls = 0, 0
+KMM_Conductor.stock_spend = function() spent = spent + 1 end
+KMM_Conductor.towns = function() return { { sid = "t1", name = "Testville", owner = FID, x = TOWNX, z = TOWNZ, lv = { armor = 1, metal = 1 } } } end
+rawset(_G, "KMM_Traces", { spawn_place = function() calls = calls + 1; return nil, nil, "offworld" end })
+TICK(30)
+assert(calls >= 1, "spawn_place not called")
+assert_eq(spent, 0, "shelf spent on a nil spawn"); assert_eq(#EVENTS, 0, "elite_seen on a nil spawn"); assert_eq(KMM_Elite.stats().spawned, 0, "spawned counted")
+local c0 = calls
+TICK(30); assert(calls > c0, "no cooldown after nil: the next tick tries again")
+rawset(_G, "KMM_Traces", { spawn_place = function() calls = calls + 1; return {}, nil end })
+TICK(30)
+assert_eq(#EVENTS, 1, "event after a real squad"); assert_eq(spent, 2, "shelf spent after a real squad (armor + metal)")
 """,
     "unseen_all_spawns_far_from_every_pc": SETUP + """
 -- два персонажа игрока: у одного рядом с городом с другой стороны; все спавны >= 3500 от КАЖДОГО и <= 6000 от ближайшего

@@ -3078,7 +3078,7 @@ KMM_Traces = {
     if ok then return n, why end
     return nil, tostring(n)
   end,
-  spawn_place = function(fid, sid, x, y, z, maxnum, tt, variant) if not init() then return nil end; return spawn(fid, sid, x, y, z, maxnum, nil, tt, variant) end,   -- T-013: spawn by place for other modules (KMM_Elite): -> squad, target town, skip reason
+  spawn_place = function(fid, sid, x, y, z, maxnum, tt, variant) if not init() then return nil end; local ok, pl, town, why = pcall(spawn, fid, sid, x, y, z, maxnum, nil, tt, variant); if not ok then stats.spawn_err = (stats.spawn_err or 0) + 1; dlog("spawn_place failed: " .. tostring(pl)); return nil, nil, "error" end; return pl, town, why end,   -- T-013: spawn by place for other modules (KMM_Elite): -> squad, target town, skip reason
   offworld = function(sid) if not init() then return false end; local ok, r = pcall(NAT.GEAR.offworld, sid); return ok and r == true end,   -- T-013: template of an off-world faction
   unkeep = function(k) local ok, r = pcall(NAT.unkeep, k); return ok and r end,   -- T-003 review S2: хозяин банды ушёл из мира
   -- T-004: the one registry of persistent squads for module owners (pools outlaws, nemesis, recruit; request{pool=} creates them at spawn)

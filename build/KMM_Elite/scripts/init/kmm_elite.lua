@@ -293,7 +293,13 @@ local function try_spawn(px, pz, py)
   local sx, sz = pick_point(cand.t, pc_xz())
   if not sx then stats.deferred = (stats.deferred or 0) + 1; return false end   -- нет допустимой точки вне видимости: позже, не ближе
   if math.random() > (P.chance or 0.1) then return false end
-  spawn(cand.fid, cand.u.squad, sx, py, sz, P.squad_size or 5, nearest_town_obj(cand.fid, sx, sz), cand.u.town_squad)
+  -- T-015 L2: a nil squad (off-world template, point inside the walls, no template) is not a spawn: no shelf spend, no cooldown, no event
+  local oks, sq, _, why = pcall(spawn, cand.fid, cand.u.squad, sx, py, sz, P.squad_size or 5, nearest_town_obj(cand.fid, sx, sz), cand.u.town_squad)
+  if not oks or sq == nil or sq == false then
+    stats.spawn_nil = (stats.spawn_nil or 0) + 1
+    if stats.spawn_nil <= 10 then dlog(string.format("elite %s not spawned: %s", tostring(cand.u.name), tostring(oks and (why or "no squad") or sq))) end
+    return false
+  end
   last_spawn[cand.fid] = day
   if type(C.stock_spend) == "function" and type(cand.t.lv) == "table" then   -- LINKS2: снаряжение отряда списывается с полок города
     local lo, hi = (P.shelf_spend or { 0.05, 0.08 })[1], (P.shelf_spend or { 0.05, 0.08 })[2]
