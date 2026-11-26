@@ -32,6 +32,7 @@
   "nomads": {"_why": "Nomads carry plain travel goods."},
   "drifters": {"lore_groups": ["selfmade"], "_why": "Drifters pocket whatever they scavenge."},
   "bandits_dust": {"lore_groups": ["selfmade", "savage"], "_why": "Dust Bandits loot and scavenge."},
+  "bar_thugs": {"lore_groups": ["selfmade"], "shop": false, "_why": "Bar Thugs pocket what a brawler scavenges and sell nothing."},
   "bandits_starving": {"lore_groups": ["selfmade", "savage"], "shop": false, "_why": "Starving Bandits own scrap and nothing to sell."},
   "bandits_blood": {"lore_groups": ["selfmade", "savage"], "_why": "Bloodraiders loot and scavenge."},
   "bandits_reavers": {"lore_groups": ["selfmade", "savage"], "_why": "Reavers carry looted scrap."},
