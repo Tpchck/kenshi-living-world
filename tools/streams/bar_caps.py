@@ -300,6 +300,10 @@ def apply(ctx, s, syn):
         if sid not in moving and W.get(sid) is not None:
             moving[sid].append((gcat, shop_cut_ref(ctx, sid, gcat)))
             rep["models_from_shops"] += 1
+    for sid, gcat in sorted(lost_locked(ctx, s, moving).items()):   # locked, no world source left: placed like a cut model
+        if W.get(sid) is not None:
+            moving[sid].append((gcat, shop_cut_ref(ctx, sid, gcat)))
+            rep["locked_unsourced"] += 1
     relocate(ctx, s, W, held, capped, moving, R.get("move") or {}, rep, reg)
     import _shared
     W_ = W.get
@@ -312,6 +316,46 @@ def apply(ctx, s, syn):
     for k, v in rep.items():
         s.report["bar_caps_" + k] = v
     return dict(rep)
+
+
+def lost_locked(ctx, s, skip=(), lock=None):
+    """Models of rules/gear_world_lock.json that no world source holds in the view the build guard will see (the stream view
+    plus this stream's own edits so far; tools/gear_reach.py guard): sid -> outfit category ("clothing", "weapons"). The lock
+    is a promise that the world keeps holding the model; a catalog refresh moves the other streams' pools, so a model can be
+    left with no carrier although nothing cut it. relocate() puts it on a lore-fitting remote carrier. skip: sids already
+    moving. lock: {sid: [tier, name]} (default: the lock file)."""
+    import types
+    import gear_reach
+    if lock is None:
+        cfg = json.load(open(gear_reach.GUARD, encoding="utf-8"))
+        lock_p = os.path.join(ROOT, cfg.get("lock_file", "rules/gear_world_lock.json"))
+        if not cfg.get("enabled") or not cfg.get("lock_tiers") or not os.path.exists(lock_p):
+            return {}
+        lock = json.load(open(lock_p, encoding="utf-8"))["models"]
+    M = dict(ctx.M)
+    for sid, own in s.mb.items.items():
+        if own.change == kmod.CHANGE_NEW:
+            M[sid] = own
+        elif sid in ctx.M:
+            m = {sid: kmod._copy(ctx.M[sid])}
+            kmod.apply(m, kmod.ModFile(items=[own]), removed=False)
+            if sid in m:
+                M[sid] = m[sid]
+    by_type = collections.defaultdict(list)
+    for it in M.values():
+        by_type[it.type_name].append(it)
+    view = types.SimpleNamespace(M=M, in_game=ctx.in_game, lo=ctx.lo, _placed_towns=gear_reach.placed_towns(ctx),
+                                 all=lambda t: [i for i in by_type.get(t, ()) if ctx.in_game(i.sid)])
+    R = gear_reach.reach(view)
+    cat_of = {"ARMOUR": "clothing", "WEAPON": "weapons", "CROSSBOW": "crossbows"}
+    out = {}
+    for sid in sorted(lock):
+        it = M.get(sid)
+        if sid in skip or it is None or not ctx.in_game(sid) or it.type_name not in cat_of:
+            continue
+        if not gear_reach.in_world(R.get(sid, {})):
+            out[sid] = cat_of[it.type_name]
+    return out
 
 
 def shop_cut_ref(ctx, sid, gcat):
@@ -360,7 +404,8 @@ def _family(origin):
 
 
 def relocate(ctx, s, W, held, capped, removed, MV, rep, reg):
-    """T-006 step 4: relics move, they do not leave the world. Every model cut from bars and town staff is added back, one
+    """T-006 step 4: relics move, they do not leave the world. Every model cut from bars and town staff (and every locked model
+    that no world source holds, lost_locked) is added back, one
     outfit entry per cut entry, to a carrier that fits its lore:
       - Imperial and Chaos models (catalog origin `imperial`, `chaos`) go to members of squads of the relic factions
         (rules/streams/relics.json arms relic_faction_extra, wardrobe context lore_hard power_armor, conductor relic factions)
