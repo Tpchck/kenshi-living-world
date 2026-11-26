@@ -7,7 +7,8 @@
   },
   "KMM_Traces": {
    "installed_sha1": "12ee5e2e522a70f15d056446ca3257cd5a1a18d0",
-   "why": "T-006 catalog refresh 24.11: origin of 68 items and 8 items gone change the Traces faction set, 612 sequential sids shift (new game)"
+   "renames_only": true,
+   "why": "T-006 catalog refresh 24.11: origin of 68 items and 8 items gone change the Traces faction set, 612 sequential sids shift (new game); three copies of a foreign-named guard take the English name (names only)"
   },
   "KMM_Fix": {
    "installed_sha1": "ca9f49807f5b709ef69109a7d64172211c9200bb",
