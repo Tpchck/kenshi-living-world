@@ -1,7 +1,7 @@
 # State
 
-Installed 2026-11-26 20:45: main 193b2f9 + this status commit (T-016 on top of the 26.11 wave). mods.cfg 667 (KMM_Ore
-retired and removed). KMM_Native 2.7.1. Snapshot before install: backup/releases/20261126_204539_pre_install.
+Installed 2026-11-26 21:57: main 31318b8 + this status commit (T-016 and the Saxon set by its Samurai analog). mods.cfg 667 (KMM_Ore
+retired and removed). KMM_Native 2.7.1. Snapshot before install: backup/releases/20261126_215653_pre_install.
 Build: errors 0; verify_all OK, 138 tests. Runtime modules: all on (`rules/features.json` runtime_off); KMM_Ore gone.
 Last analysed session: 2026-11-26 12:43..13:08, a new game, 2 game days: no crash, no Lua error, probe 49/49; two flee
 decisions; rumors waited on the news delay; Bar Thugs foreign_culture 70; the Alpha backpack bought in a shop; the
@@ -31,8 +31,10 @@ Next signs come from a new game (ADR 0005): the camp removal and the shop cleanu
 | T-016 | retreat/regroup watch, Bar Thugs clothes, excluded items off shops, camp leftovers, ore retired, visibility over ready events | `shelter walk ... d1<d0`, `regroup: ... back on its feet`; save: Bar Thugs foreign_culture down, no Alpha backpack at traders, no buildings at (20746, 53047); VISIBILITY `ready=` |
 
 ## Open problems
-- T-016 open choice for the owner: "saxon pants" (12-Saxon_merc.mod, value 100, catalog tag RELIC) stay in HN and UC armour shops
-  through economy.json shop_relic_accept; the ore paths of the conductor stay inert (list in the T-016 file).
+- Saxon set (Saxon_merc.mod, sold in HN and UC armour shops): pants had plate material at 2 kg, the set had no Samurai costs;
+  relics.json arms.item_set gives the vanilla values back. The ore paths of the conductor stay inert (list in the T-016 file).
+- verify_all: test_townlife_arrive failed twice inside the full run 26.11 21:3x and passed alone 4/4 and in the next run;
+  likely a shared-file race between tests, not traced.
 - Lore check 26.11 (owner): the Castaway canon was written without a check against the data. Removed: the Dust Bandit
   nest, raid, camp and Hub bar rivals (left from the 21.11 Hub start), the barge, the magistrate's strongbox (50 000 cats as
   money again), the UC recovery party, the wreck and its talk; "UC police in Flats Lagoon" was wrong (Tech Hunters'

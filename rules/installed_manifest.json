@@ -1,8 +1,8 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261126_204548",
-"commit": "193b2f9",
-"dirty": true,
+"stamp": "20261126_215701",
+"commit": "31318b8",
+"dirty": false,
 "count": 667,
 "mods": {
 "More Combat Stance MIA+.mod": {
@@ -2598,7 +2598,7 @@
 "src": "build"
 },
 "KMM_Relics.mod": {
-"md5": "138ab571dcf06401e2c973007c78fa71",
+"md5": "bf2133f27f881125a46fbb48c7d33e18",
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
@@ -2662,7 +2662,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "bb53513d27ddc37cd1511693f2f330f3",
+"md5": "0250713269bfc684a0efb8fbd90fbe88",
 "src": "build"
 },
 "KMM_Vram.mod": {
