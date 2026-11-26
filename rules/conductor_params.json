@@ -541,17 +541,17 @@
      1.25
     ]
    },
-   "min_act_days": 120,
+   "min_act_days": 30,
    "cycle": {
-    "_doc": "Оборот: start -> rise -> кризис из crises (выбор по давлению; до max_crises подряд) -> [after_act, если кризис тяжёлый] -> recover -> start. Длина оборота = years × campaign_k (семя) + after.<кризис прошлого оборота>.years ± jitter_years, в пределах min_years..max_years (год = день/365). Срок фазы = share × длина (crisis — на все кризисы оборота; recover добирает до длины оборота); выход возможен с window[0]×срока по состоянию мира, обязателен на window[1]×срока. Давление (0..1.5): famine — ore_stress / его средняя (ratio) + fresh, если рудный кризис начался в этом обороте; twilight — на сколько очков компонентов реликтов ниже их средней (lag; износ быстрее обычного); night — рост heat над средней (rise, /heat_k) + share_w × доля держав в кризисе (share). Средние — скользящие, ema_days. Выбор ветви: давление × шум оборота (noise) × repeat_penalty[i], если этот кризис был i оборотов назад. Переходы: start -> rise при давлении >= restless или ковке игрока в этом обороте; rise -> кризис при счёте >= pick; кризис -> другой кризис при счёте >= escalate, пока потрачено < esc_frac бюджета кризиса; кризис стихает, когда его давление <= recede × давления на входе; after_act/recover -> дальше, когда все давления <= calm. heavy: кризис из crises, или их >= count_ge, или давление >= p_ge -> после кризиса after_act. after.<кризис>.same — доли (share) и сила (k) фаз этого же оборота, .next — следующего; recover сильнее на know_k × рост know за оборот (до know_cap).",
-    "years": 5,
-    "min_years": 4,
-    "max_years": 6,
+    "_doc": "Оборот: start -> rise -> кризис из crises (выбор по давлению; до max_crises подряд) -> [after_act, если кризис тяжёлый] -> recover -> start. Длина оборота = years × campaign_k (семя) + after.<кризис прошлого оборота>.years ± jitter_years, в пределах min_years..max_years (год = день/365; оборот ~1.25 года: 1..1.5, первая Тишина ~70-100 дней). Срок фазы = share × длина (crisis — на все кризисы оборота; recover добирает до длины оборота); выход возможен с window[0]×срока по состоянию мира, обязателен на window[1]×срока. Давление (0..1.5): famine — ore_stress / его средняя (ratio) + fresh, если рудный кризис начался в этом обороте; twilight — на сколько очков компонентов реликтов ниже их средней (lag; износ быстрее обычного); night — рост heat над средней (rise, /heat_k) + share_w × доля держав в кризисе (share). Средние — скользящие, ema_days (150 дней); min_act_days — нижний предел срока фазы (30 дней), кроме выхода к Кузне у потолка оборота. Выбор ветви: давление × шум оборота (noise) × repeat_penalty[i], если этот кризис был i оборотов назад. Переходы: start -> rise при давлении >= restless или ковке игрока в этом обороте; rise -> кризис при счёте >= pick; кризис -> другой кризис при счёте >= escalate, пока потрачено < esc_frac бюджета кризиса; кризис стихает, когда его давление <= recede × давления на входе; after_act/recover -> дальше, когда все давления <= calm. heavy: кризис из crises, или их >= count_ge, или давление >= p_ge -> после кризиса after_act. after.<кризис>.same — доли (share) и сила (k) фаз этого же оборота, .next — следующего; recover сильнее на know_k × рост know за оборот (до know_cap).",
+    "years": 1.25,
+    "min_years": 1,
+    "max_years": 1.5,
     "campaign_k": [
      0.92,
      1.08
     ],
-    "jitter_years": 0.35,
+    "jitter_years": 0.08,
     "rise": "scramble",
     "crises": [
      "famine",
@@ -569,14 +569,14 @@
     },
     "window": [
      0.6,
-     1.5
+     1.3
     ],
     "recover_window": [
      0.85,
      1.2
     ],
     "recover_min": 0.5,
-    "ema_days": 540,
+    "ema_days": 150,
     "pressure": {
      "famine": {
       "ratio": [
@@ -585,7 +585,7 @@
       ],
       "floor": 0.5,
       "fresh": 0.8,
-      "fresh_days": 365
+      "fresh_days": 90
      },
      "twilight": {
       "lag": [
@@ -635,7 +635,7 @@
     "know_cap": 0.3,
     "after": {
      "night": {
-      "years": 0.35,
+      "years": 0.07,
       "same": {
        "share": {
         "ashes": 1.3,
@@ -656,7 +656,7 @@
       }
      },
      "famine": {
-      "years": -0.2,
+      "years": -0.04,
       "same": {
        "k": {
         "forge": 1.1
@@ -688,7 +688,7 @@
     "pick_base": 0.2,
     "first": {
      "share": {
-      "quiet": 1.8
+      "quiet": 1.0
      }
     }
    },

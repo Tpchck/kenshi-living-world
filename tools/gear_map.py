@@ -222,6 +222,13 @@ def build_map(ctx):
 
     excl = {x["sid"] for x in json.load(open(os.path.join(ROOT, "data", "catalog_excluded.json"), encoding="utf-8"))["items"]}
     excl_worn = collections.Counter()
+    import cyber   # T-014 step 2: share of characters with robotic limbs per culture and warband group
+    import loot_groups
+    CY = cyber.rules()
+    fac_group = {f: g for g, G in sorted(((CY.get("warbands") or {}).get("groups") or {}).items()) for f in G["factions"]}
+    limb_tbl = loot_groups.table()
+    limb_cache = {}
+    limb_rows = collections.defaultdict(lambda: [0, 0.0, 0])   # label -> [memberships, sum of limb chance, characters with a limb list]
     import bar_caps   # T-006 step 3: bar and staff memberships above the place cap (any live ref, any chance)
     PC = bar_caps.rules()
     kinds = (("bar", "bar"), ("staff", "town_staff"), ("resident", "town_resident"))
@@ -271,6 +278,14 @@ def build_map(ctx):
                 else:
                     role = "resident"
                 gear = worn(ch)
+                if ch not in limb_cache:
+                    limb_cache[ch] = cyber.limb_p(c, M)
+                lp = limb_cache[ch]
+                for lab in ("culture:" + (loot_groups.culture_of(fac, limb_tbl) or "-"), "group:" + (fac_group.get(fac) or "-")):
+                    row = limb_rows[lab]
+                    row[0] += 1
+                    row[1] += lp
+                    row[2] += 1 if lp > 0 else 0
                 kind = ("bar" if role == "bar" else "staff" if role.startswith("staff:") else
                         "resident" if role == "resident" and "town" in pls else None)
                 if kind and over:
@@ -290,6 +305,7 @@ def build_map(ctx):
                         e = cells[k] = {"faction": fac, "role": role, "place": pl, "chars": 0, "refs": dict.fromkeys(BUCKETS, 0),
                                         "pa": 0, "relic": 0, "squads": set()}
                     e["chars"] += 1
+                    e["limb_p"] = round(e.get("limb_p", 0.0) + lp, 4)
                     e["squads"].add(q)
                     for g, t, pa in gear:
                         e["refs"][t] += 1
@@ -315,7 +331,11 @@ def build_map(ctx):
     res = {"_doc": __doc__.split("\n\n")[0], "squads": len(places), "cells": rows, "totals": tot,
            "by_role": {k: by_role[k] for k in sorted(by_role)}, "calibration": calibration(ctx),
            "excluded_worn": {"memberships": sum(excl_worn.values()), "models": {fname(s): n for s, n in excl_worn.most_common()}},
-           "cap_violations": {"count": len(viol), "first": viol[:40]}}
+           "cap_violations": {"count": len(viol), "first": viol[:40]},
+           "limbs": {"by_culture": {k[8:]: {"chars": v[0], "share": round(v[1] / v[0], 4), "with_list": v[2]}
+                                    for k, v in sorted(limb_rows.items()) if k.startswith("culture:") and k != "culture:-" and v[0]},
+                     "by_group": {k[6:]: {"chars": v[0], "share": round(v[1] / v[0], 4), "with_list": v[2]}
+                                  for k, v in sorted(limb_rows.items()) if k.startswith("group:") and k != "group:-" and v[0]}}}
     prep, _ = profile_check(res)
     res["profile_check"] = prep
     res["freq_check"] = freq_compare(res)[0]
@@ -500,6 +520,8 @@ def check(gm):
     _, perrs = profile_check(gm)
     err += perrs
     err += freq_compare(gm)[1]
+    import cyber
+    err += cyber.check(gm)   # T-014 step 2: limb tiers under the place caps, no warband group above its share ceiling
     import loot_groups
     err += loot_groups.check()   # T-009 step 3: loot groups name only lore groups the catalog rules know
     return err
@@ -515,12 +537,18 @@ def summary(gm):
     fc = gm.get("freq_check")
     if fc and pc:
         p_str += "; save agreement %d/%d (newest save)" % (sum(1 for r in fc if not r["bands_out"]), len(fc))
+    lb = gm.get("limbs") or {}
+    l_str = ""
+    if lb:
+        cu = ["%s %d%%" % (k, round(100 * v["share"])) for k, v in sorted(lb["by_culture"].items()) if v["chars"] >= 10 and v["share"] > 0]
+        gr = ["%s %d%%" % (k, round(100 * v["share"])) for k, v in sorted(lb["by_group"].items())]
+        l_str = "; robotic limbs (expected share of characters) by group: %s; by culture: %s" % (", ".join(gr) or "-", ", ".join(cu) or "-")
     return ("gear map: %d squads, %d cells, %d memberships, refs %s, RELIC %d, power armour %d; bar/staff RELIC/T5/PA %s; "
             "catalog-excluded worn %d; vanilla above T4 %d; over place cap %d%s"
             % (gm["squads"], len(gm["cells"]), t["chars"], " ".join("%s=%d" % (b, t["refs"][b]) for b in BUCKETS), t["relic"], t["pa"],
                ", ".join("%s %d/%d/%d" % (k, v["relic"], v["T5"], v["pa"]) for k, v in sorted(staff.items())),
                gm["excluded_worn"]["memberships"], len(gm["calibration"]["_above_t4"]),
-               (gm.get("cap_violations") or {}).get("count", 0), p_str))
+               (gm.get("cap_violations") or {}).get("count", 0), p_str + l_str))
 
 
 def write(gm, path=OUT):

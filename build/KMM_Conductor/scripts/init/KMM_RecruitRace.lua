@@ -291,7 +291,9 @@ function M.take(c, R, rec, hours)
   if not fo then return M.finish(R, hours, M.P.cd_h, "race lapsed: faction " .. tostring(race.fid) .. " not found") end
   local okd1, tpl = pcall(function() return gw.gamedata:getData(M.P.tpl, (itemType and itemType.SQUAD_TEMPLATE) or 52) end)
   if not okd1 then return M.finish(R, hours, M.P.cd_h, "race lapsed: squad template lookup failed: " .. tostring(tpl)) end
+  local tsid = M.P.tpl   -- the template the platoon is made from: the Drifter solo, on the fallback path the recruit's own
   if not tpl and race.rtsid then
+    tsid = race.rtsid
     local okd2, fallback = pcall(function() return gw.gamedata:getData(race.rtsid, (itemType and itemType.SQUAD_TEMPLATE) or 52) end)
     if not okd2 then return M.finish(R, hours, M.P.cd_h, "race lapsed: recruit template lookup failed: " .. tostring(fallback)) end
     tpl = fallback
@@ -300,13 +302,13 @@ function M.take(c, R, rec, hours)
   local okpos, pos = pcall(function() return ch:getPosition() end)
   if not (okpos and pos) then return M.finish(R, hours, M.P.cd_h, "race lapsed: recruit position unavailable") end
   local tr = rawget(_G, "KMM_Traces")   -- T-013: in a civilised town the platoon takes the template variant without over-cap gear
-  local okx, vsid = pcall(function() return tr and tr.gear_variant and pos and tr.gear_variant(M.P.tpl, pos.x, pos.z) end)
-  if okx and type(vsid) == "string" and vsid ~= M.P.tpl then
+  local okx, vsid = pcall(function() return tr and tr.gear_variant and pos and tr.gear_variant(tsid, pos.x, pos.z) end)
+  if okx and type(vsid) == "string" and vsid ~= tsid then
     local okt, vt = pcall(function() return gw.gamedata:getData(vsid, (itemType and itemType.SQUAD_TEMPLATE) or 52) end)
     if not okt then return M.finish(R, hours, M.P.cd_h, "race lapsed: town variant lookup failed: " .. tostring(vt)) end
     if vt then tpl = vt end
   end
-  local okw, away = pcall(function() return tr and tr.offworld and (tr.offworld(M.P.tpl) or tr.offworld(race.rtsid)) end)   -- an off-world template never goes into a town
+  local okw, away = pcall(function() return tr and tr.offworld and tr.offworld(tsid) end)   -- an off-world template never goes into a town
   if (okx and vsid == false) or (okw and away) then return M.finish(R, hours, M.P.cd_h, "race lapsed: off-world template stays out of the town") end
   local okp, pl = M.probe_call("platoon", function() return fo:createNewEmptyActivePlatoon(tpl, false, pos) end)
   local ap = okp and pl and select(2, pcall(function() return pl:getActivePlatoon() end))

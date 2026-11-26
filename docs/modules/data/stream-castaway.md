@@ -11,14 +11,14 @@ files:
   - "rules/synergy_sids.json"
 
 depends_on: ["stream living", "stream synergy"]
-last_verified: 2026-11-23
+last_verified: 2026-11-26
 ---
 # Stream castaway
 
 Part of the fix stream; new game only. The Castaway start is the only start in the menu (Relic Test hidden by REMOVED, records and sids stay for the save).
 
 ## Purpose
-- Six escaped convicts start in the Flats Lagoon (19462, 47373): an old hand (combat 55 +- 5, bounty 20000 +- 5000), a veteran (45 +- 10, bounty 3000 +- 1000) and four castaways (30 +- 10, bounty 1500 +- 500), 50000 cats, rags
+- Six escaped convicts start in the Flats Lagoon (19462, 47373): an old hand (combat 55 +- 5, bounty 20000 +- 5000), a veteran (45 +- 10, bounty 3000 +- 1000) and four castaways (30 +- 10, bounty 1500 +- 500), 20000 cats and the strongbox (30000), rags
   and one junk weapon. The world has a first pressure: Dust Bandits near The Hub and a first rival in its bar.
 
 ## How it works
@@ -34,11 +34,19 @@ Part of the fix stream; new game only. The Castaway start is the only start in t
   the `loot spawn` (VENDOR_LIST "KMM Castaway barge cargo": rags, ration, scrap; plus the vanilla weapon list "Nest loot weapons low" 0-1). The vanilla town override is the gate.
 - Talk (same step): monologues on EV_I_SEE_NEUTRAL_SQUAD gated by the Castaway state, chance 12, repetition limit 4: shopkeepers and barmen (diplo package role trade), gate guards
   (role guard) and Nomads (their packages, "my faction") speak of the convicts the sea threw up and the magistrate's strongbox. Counters `cast_wreck_*`, `cast_talk_*`.
+  strongbox (T-014 step 3): of the 50000 cats 20000 stay money (`survival_start.money`), the rest is the ITEM "Magistrate's Strongbox" (copy of Armour Plating:
+  value 30000, 15 kg, stack 1, trade item) in the old hand's pack (CHARACTER inventory); it is listed in `illegal goods` of the United Cities cultures (faction
+  culture "empire", town culture "empire SW override") so guards treat it as contraband (fcs.def ITEMS_CULTURE; on a town culture only price mults may work, [?]).
+  recovery (T-014 step 3): the guards who walked away: a United Cities squad (Magistrate's Guard Sergeant + 2-3 Magistrate's Guards, copies of Samurai Police
+  with combat 34 / 26 against 50, armour grade 2 / 1) and a FACTION_CAMPAIGN at the player's characters under the same world state (also "player is ally of UC" = false),
+  territorial trigger (range 4000-12000 from the cities' towns, chance 0.25/day, repeat limit 9999 days as the vanilla Empire Visit TaxMan), listed in the UC
+  faction campaigns; no victory/loss trigger (no chain). The nearest UC town is ~35 km from the start, so the party comes only when the squad walks toward the
+  cities. The engine has no world state for an item: the end is range, repeat limit and the party's death.
 - Stats: CHARACTER stats randomise 9; the build fails when a combat skill leaves 20-60. Start position by the full-map raster calibration on 383 vanilla town
   instances.
 
 ## State and switches
-- `castaway_world.enabled`, `survival_start.enabled`, `test_start.enabled` in fix.json. Records keep sid (registry key `cast:`).
+- `castaway_world.enabled`, `survival_start.enabled`, `test_start.enabled` in fix.json. Records keep sid (registry key `cast:`). Strongbox and recovery have their own blocks `castaway_world.strongbox` and `castaway_world.recovery` (no block, no record).
 
 ## Known defects and their root cause
 - Earlier starts (Hub, Great Desert) replaced by the Flats Lagoon start (f54d97b). Signs of this start are not yet seen in game (STATUS).
@@ -46,6 +54,7 @@ Part of the fix stream; new game only. The Castaway start is the only start in t
 - Wreck: placed town type 9 with debris buildings and no prebuilt layout, the variant gate of a placed town and the loot spawn of such a town are not yet seen in game [?].
 
 ## Signs in save/log
+- Old hand's pack holds "Magistrate's Strongbox", squad money 20000; save: a United Cities squad with the campaign near the cities (not at the shore).
 - Squad of 6 in Flats Lagoon, skills inside the template, leader bounty high (15-25k) and others low (1-4k); Dust Bandit Camp in Border Zone; recruits of the Hub gang in The Hub's
   bar.
 - The wreck near the start: barrels, chests and a cold camp 75 m west of the start, rags/ration/scrap in the containers; a trader, barman, guard or nomad says a line of the convicts

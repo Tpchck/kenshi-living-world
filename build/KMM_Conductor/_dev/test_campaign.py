@@ -149,8 +149,9 @@ S.dirty_rel[A .. "|" .. B] = true; C.write_rel_test()
 check(#WARS == w9 and RD[A .. ">" .. B].war == false, "cohab: no war written to the engine")
 local fo = FAC(A); check(fo.rel and (fo.rel[B] or 0) >= 0, "cohab: engine relation floored at 0: " .. tostring(fo.rel and fo.rel[B]))
 C.cfg().cohab = nil
+local e9 = FAC(A).rel[B] or 0   -- the floored write left the model at 0 for the engine; the engine may differ from the model by the fixture start
 S.dirty_rel[A .. "|" .. B] = true; C.write_rel_test()
-check((FAC(A).rel[B] or 0) == -80, "not neighbours: model value written as is")
+check((FAC(A).rel[B] or 0) == e9 - 80, "not neighbours: the model change (0 -> -80) reaches the engine as is (delta write, T-010 p.13): " .. tostring(FAC(A).rel[B]))
 -- 10. соседям по городу война не выбирается (без cohab та же пара выбирается: проверка не пустая)
 do
   local keep = {}

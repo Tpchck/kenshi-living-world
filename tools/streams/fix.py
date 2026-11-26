@@ -358,6 +358,8 @@ def build(ctx, s, rules):
     import loot_places
     loot_places.apply_shops(ctx, s, syn)   # T-009 step 3: one shop list per culture for its traders; after elite_trophy so a list is never swapped for a shop copy
     loot_places.apply(ctx, s, syn)   # T-009 step 3: lair treasure by the owner's loot group (rewrites the refs the treasure step added)
+    import cyber
+    cyber.apply(ctx, s, syn)   # T-014 step 2: limb prices, limb shops and loot, augmented warbands (rules/streams/cyber.json)
     RSr = rules.get("race_slots") or {}
     mon_rep = {}
     if race_state is not None and RSr.get("enabled"):

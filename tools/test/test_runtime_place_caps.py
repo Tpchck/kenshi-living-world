@@ -198,13 +198,13 @@ def test_offworld_templates_get_no_town_variant():
     stream = _stream(records)
     blocked = {"pa-body", "pa-hat", "pa-sword"}
     away = traces.offworld_templates(records.get, [squad.sid], items)
-    assert away == {squad.sid}
+    assert away == {squad.sid: "gear"}
     variants = traces.runtime_town_variants(Context(), stream, out, blocked, catalog=items, wh_templates={squad.sid})
     assert variants[squad.sid] == squad.sid   # kept as is: KMM_Traces keeps it out of civilised towns
     assert variants[plain.sid] == plain.sid   # the guard also wears imperial gear only: off-world by the gear origin too
     items["pa-body"] = dict(items["pa-body"], origin="culture:Holy Nation")
-    assert traces.offworld_templates(records.get, [squad.sid, plain.sid], items) == {squad.sid}
-    assert traces.offworld_templates(records.get, [plain.sid], items, {plain.sid}) == {plain.sid}   # by faction
+    assert traces.offworld_templates(records.get, [squad.sid, plain.sid], items) == {squad.sid: "gear"}
+    assert traces.offworld_templates(records.get, [plain.sid], items, {plain.sid}) == {plain.sid: "faction"}   # by faction
     variants = traces.runtime_town_variants(Context(), _stream(records), out, blocked, catalog=items)
     assert variants[plain.sid] != plain.sid   # a normal squad still gets its capped variant
 
@@ -229,3 +229,56 @@ def test_stand_ins_respect_the_race_of_the_wearer():
     assert [r.target for r in clone.refs["weapons"]] == ["imp-sabre"]
     assert traces.race_allows(records["imp-hat"], "human") and not traces.race_allows(records["imp-hat"], "drone")
     assert traces.race_allows(records["imp-body-a"], "human") and traces.race_allows(records["imp-body-a"], None)
+
+
+def test_offworld_share_counts_all_members_together():
+    items, squad, records = _catalog_world()
+    for it in items.values():
+        it["origin"] = "culture:X"
+    items["pa-body"]["origin"] = "imperial"
+    items["pa-hat"]["origin"] = "imperial"
+    wh = Record("5-char", "CHARACTER", "Marine", {"clothing": [traces.Ref("pa-body", 1, 100, 0), traces.Ref("pa-hat", 1, 100, 0)]})
+    plain = [Record(f"{i}-char", "CHARACTER", "Guard", {"clothing": [traces.Ref("imp-body-a", 1, 100, 0)] * 3}) for i in (6, 7)]
+    mixed = Record("8-squad", "SQUAD_TEMPLATE", "Mixed", {"leader": [traces.Ref(wh.sid)], "squad": [traces.Ref(c.sid) for c in plain]})
+    alone = Record("9-squad", "SQUAD_TEMPLATE", "Alone", {"leader": [traces.Ref(wh.sid)]})
+    records.update({c.sid: c for c in [wh, *plain, mixed, alone]})
+    away = traces.offworld_templates(records.get, [mixed.sid, alone.sid], items)
+    assert away == {alone.sid: "gear"}   # one marine among six normal fighters does not make the squad off-world
+
+
+def test_race_allows_every_race_of_the_wearer():
+    item = Record("item", "ARMOUR", "Boots", {"races exclude": [traces.Ref("drone")]})
+    assert traces.race_allows(item, ["human", "drone"]) is False
+    assert traces.race_allows(item, ["human", "shek"]) is True
+    assert traces.race_allows(item, "drone") is False and traces.race_allows(item, None) is True
+
+
+def test_elite_squads_get_a_capped_variant():
+    import elite
+    items, squad, records = _catalog_world()
+    for it in items.values():
+        it["origin"] = "culture:X"
+
+    class Context:
+        M = records
+
+    class Rep(dict):
+        def __setitem__(self, k, v):
+            dict.__setitem__(self, k, v)
+
+    stream = _stream(records)
+    stream.report = Rep()
+    stream.mb.items[squad.sid] = squad
+    out = {"units": {"faction-a": {"squad": squad.sid}}}
+    import bar_caps
+    orig = bar_caps.over_items, bar_caps.maker_over, bar_caps.rules
+    bar_caps.over_items = lambda ctx, cap, get=None: {"pa-body", "pa-hat", "pa-sword"}
+    bar_caps.maker_over = lambda cap: set()
+    bar_caps.rules = lambda: {"enabled": True, "bar": {}}
+    try:
+        elite.town_squads(Context(), stream, out, items)
+    finally:
+        bar_caps.over_items, bar_caps.maker_over, bar_caps.rules = orig
+    unit = out["units"]["faction-a"]
+    assert unit["town_squad"] != unit["squad"]
+    assert stream.report["town_squads"] == 1
