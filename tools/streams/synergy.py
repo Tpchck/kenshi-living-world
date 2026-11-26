@@ -40,6 +40,7 @@ changes (relations, garrisons), so every created record takes its sid from rules
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+from paths import write_json  # noqa: E402  (T-015: whole-file JSON writes)
 import collections
 import copy
 import json
@@ -133,7 +134,7 @@ class _Reg:
                        "A record keeps its sid and a victim stays chosen for good, so the campaign save stays valid whatever the "
                        "world seed does. Append only; do not edit by hand.",
                "victims": self.victims, "sids": self.sids}
-        json.dump(out, open(REG, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=0, sort_keys=True)
+        write_json(REG, out, ensure_ascii=False, indent=0, sort_keys=True)
 
 
 def spawned_squads(ctx):
@@ -311,7 +312,7 @@ def apply(ctx, s, write=None):
             names.setdefault(_clean(c.name), "vanilla")
     if write:
         doc = "T-010 (2) (tools/streams/synergy.py): character names whose revenge world state exists; KMM_Nemesis makes no avenger for them."
-        json.dump({"_doc": doc, "victims": names}, open(REVENGE_OUT, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=0, sort_keys=True)
+        write_json(REVENGE_OUT, {"_doc": doc, "victims": names}, ensure_ascii=False, indent=0, sort_keys=True)
     s.report["syn_revenge_victims_exported"] = len(names)
 
     # --- part 2: ladder ---------------------------------------------------------------------------------------------------

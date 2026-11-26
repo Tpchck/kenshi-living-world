@@ -11,6 +11,7 @@ python -I -X utf8 tools/conductor/gen_conductor.py [--prune-params]   (--prune-p
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+from paths import write_json  # noqa: E402  (T-015: whole-file JSON writes)
 import collections
 import glob
 import json
@@ -80,7 +81,7 @@ def prune_params(params):   # ключи без читателя (DEADCODE A2-A5
 def prune_only():   # --prune-params: только вычистить DEAD_PARAMS в ручных params, без перегенерации фракций/городов
     out = json.load(open(PARAMS, encoding="utf-8"))
     n = prune_params(out["params"])
-    json.dump(out, open(PARAMS, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    write_json(PARAMS, out, ensure_ascii=False, indent=1)
     conductor_data.write_build()
     print("pruned params:", n)
 
@@ -274,7 +275,7 @@ def cohab_only():
     new = sorted(list(p) for p in cohab_list(M, world["factions"], world["player_faction"]))
     old = world.get("cohab", [])
     world["cohab"] = new
-    json.dump(world, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    write_json(OUT, world, ensure_ascii=False, indent=1)
     conductor_data.write_build()
     print(f"COHAB: {len(old)} -> {len(new)} пар (+{len({tuple(x) for x in new} - {tuple(x) for x in old})} новых)")
 
@@ -411,7 +412,7 @@ def refresh_world():
     old = world.get("cohab", [])
     new = sorted(list(p_) for p_ in cohab_list(M, facs, world["player_faction"]))
     world["cohab"] = new
-    json.dump(world, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    write_json(OUT, world, ensure_ascii=False, indent=1)
     conductor_data.write_build()
     print(f"REFRESH: relations changed {n_rel}, tribes {len((tribes or {}).get('members', {}))}, factions {len(facs)}, cohab {len(old)} -> {len(new)}")
 
@@ -754,7 +755,7 @@ def main():
         out["tribes"] = tribes_cfg
     conductor_data.write_world(out)
     hand.update({"_doc": out["_doc"], "version": out["version"], "params": params})
-    json.dump(hand, open(PARAMS, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    write_json(PARAMS, hand, ensure_ascii=False, indent=1)
     conductor_data.write_build()
     print(f"cities {sum(1 for v in town_info.values() if v['kind'] == 'city')}, holdings {sum(1 for v in town_info.values() if v['kind'] == 'holding')}")
     print(f"factions {len(facs)} (relic {sum(1 for f in facs.values() if f['relic'])}, with pos {sum(1 for f in facs.values() if f['x'] is not None)}), "

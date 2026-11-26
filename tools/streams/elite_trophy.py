@@ -23,6 +23,7 @@ python -I -X utf8 tools\streams\elite_trophy.py      dry run on the current buil
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+from paths import write_json  # noqa: E402  (T-015: whole-file JSON writes)
 import collections
 import json
 import os
@@ -286,7 +287,7 @@ def write_top(ctx):
     if cfg.get("enabled"):
         tiers = set(cfg.get("tiers", ("T5", "RELIC")))
         top = sorted(sid for sid, tier in _item_tiers().items() if tier in tiers)
-    json.dump({"enabled": bool(cfg.get("enabled")), "tiers": cfg.get("tiers"), "sids": top}, open(TOP, "w", encoding="utf-8"), indent=0)
+    write_json(TOP, {"enabled": bool(cfg.get("enabled")), "tiers": cfg.get("tiers"), "sids": top}, indent=0)
     return top
 
 
@@ -329,8 +330,8 @@ def apply(ctx, s, off_shelf=()):
                 s.report["elite_trophy:kept_unused"] += 1
         for k, n in rep.items():
             s.report["elite_trophy:" + k] = n
-        json.dump(reg, open(REG, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=0, sort_keys=True)
-    json.dump(drops, open(DROPS, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
+        write_json(REG, reg, ensure_ascii=False, indent=0, sort_keys=True)
+    write_json(DROPS, drops, ensure_ascii=False, indent=0, sort_keys=True)
 
 
 def main():

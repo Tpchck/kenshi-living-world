@@ -10,6 +10,7 @@
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+from paths import write_json  # noqa: E402  (T-015: whole-file JSON writes)
 import collections
 import json
 import os
@@ -517,4 +518,4 @@ def build(ctx, s, rules):
     s.report["runtime_town_templates"] = len(town_templates)
     s.report["runtime_town_templates_cloned"] = sum(1 for sid, town_sid in town_templates.items() if sid != town_sid)
     dst = os.path.join(ROOT, "build", "KMM_Conductor", "traces.json")
-    json.dump(out, open(dst, "w", encoding="utf-8"), ensure_ascii=False)
+    write_json(dst, out, ensure_ascii=False)

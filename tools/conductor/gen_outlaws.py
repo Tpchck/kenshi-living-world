@@ -13,6 +13,7 @@
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+from paths import write_json  # noqa: E402  (T-015: whole-file JSON writes)
 import collections
 import json
 import math
@@ -122,7 +123,7 @@ def main(show=False):
     gangs = sorted({f for r in regions.values() for f in r["gangs"]})
     out = {"_doc": __doc__.split("\n")[0], "version": 1, "seed": SEED,
            "regions": dict(sorted(regions.items())), "gangs": {f: M[f].name for f in gangs}}
-    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    write_json(OUT, out, ensure_ascii=False, indent=1)
     home = [r for r, v in regions.items() if v["gangs"] and v["towns"]]
     print(f"outlaws.json: регионов {len(regions)}, с бандами и городами {len(home)}, банд {len(gangs)}, городов {sum(len(v['towns']) for v in regions.values())}")
     if show:

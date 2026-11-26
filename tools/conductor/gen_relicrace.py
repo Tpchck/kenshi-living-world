@@ -3,6 +3,7 @@
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+from paths import write_json  # noqa: E402  (T-015: whole-file JSON writes)
 import json
 import os
 import re
@@ -38,5 +39,5 @@ for g in EL["groups"]:
 out = {"_doc": "RELICRACE (gen_relicrace.py): sites — логова (точки направления экспедиций), relics — реликтовые вещи (it = код itemType для gamedata:getData, tier 2/3).",
        "sites": sites, "relics": sorted(relics.values(), key=lambda r: r["sid"])}
 dst = os.path.join(ROOT, "build", "KMM_Conductor", "relicrace.json")
-json.dump(out, open(dst, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+write_json(dst, out, ensure_ascii=False, separators=(",", ":"))
 print(len(sites), "sites,", len(out["relics"]), "relics ->", dst, os.path.getsize(dst), "bytes")

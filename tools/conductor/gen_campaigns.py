@@ -14,6 +14,7 @@ travel speed, refs pt1/pt2/retreat/victory AI (пакеты ИИ фаз), squads
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+from paths import write_json  # noqa: E402  (T-015: whole-file JSON writes)
 import collections
 import json
 import os
@@ -84,7 +85,7 @@ def main():
     # у кампаний нет заданного человеком типа 93: GameData.type FACTION_CAMPAIGN = 93 (NATIVE_MAP)
     out = {"_doc": "KMM_Conductor campaigns (tools/conductor/gen_campaigns.py). Не править руками.", "gd_type": 93, "campaigns": items,
            "factions": by_fac, "base": base}
-    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    write_json(OUT, out, ensure_ascii=False, indent=1)
     kinds = collections.Counter(i["kind"] for i in items.values())
     print("campaigns", len(items), dict(kinds), "owned", sum(1 for i in items.values() if i["owners"]), "factions", len(by_fac))
     print("top factions", sorted(((len(sum((e[k] for k in ("assault", "raid", "reinforce")), [])), e["name"]) for e in by_fac.values()), reverse=True)[:10])

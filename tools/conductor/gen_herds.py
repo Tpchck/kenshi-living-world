@@ -21,6 +21,7 @@ import sys
 sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build")]
 from paths import ROOT  # noqa: E402  (T-002: repo root from tools/paths.py)
+from paths import write_json  # noqa: E402  (T-015: whole-file JSON writes)
 OUT = os.path.join(ROOT, "build", "KMM_Conductor", "herds.json")
 SEED = 20261113
 AREAS = os.path.join(r"C:/Program Files (x86)/Steam/steamapps/common/Kenshi", "data", "newland", "land", "areasmap.tga")
@@ -196,7 +197,7 @@ def main():
     hunters = [fid for n in HUNTER_NAMES for fid, e in sorted(traces.items()) if e["name"] == n and e.get("tiers")]
     out = {"_doc": "KMM_Herds data (tools/conductor/gen_herds.py). Не править руками, кроме params.", "params": PARAMS, "species": species, "herds": herds,
            "hunters": hunters}
-    json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    write_json(OUT, out, ensure_ascii=False, indent=1)
     print("species (squads, anchors):", {k: (len(v["squads"]), len(v["anchors"])) for k, v in species.items()})
     print("regions:", {k: (len(v["regions"]), len(v["habitat"])) for k, v in species.items()})
     print("herds", len(herds), [(h["id"], h["species"], h["pred"], h["habitat"], [p["name"] for p in h["route"]]) for h in herds], "hunters", hunters)

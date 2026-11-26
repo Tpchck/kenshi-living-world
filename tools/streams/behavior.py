@@ -11,6 +11,7 @@ import re
 import zlib
 
 import kmod
+from paths import write_json  # noqa: E402  (T-015: whole-file JSON writes)
 from kmod import F32, Ref
 
 
@@ -762,7 +763,7 @@ def shelter(ctx, s, R):
     s.report["shelter_package"] = pkg.sid
     fj = json.load(open(FLEE_OUT, encoding="utf-8"))   # export_flee ran before: one build output for KMM_Self
     fj["shelter"] = {q.sid: q.name or q.sid for q, _ in pick}
-    json.dump(fj, open(FLEE_OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
+    write_json(FLEE_OUT, fj, ensure_ascii=False, indent=0, sort_keys=True)
 
 
 def hold_road(ctx, s, R):

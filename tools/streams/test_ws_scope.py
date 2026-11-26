@@ -66,8 +66,8 @@ io.open = _open_
 os.makedirs = lambda p, *a, **k: _mk(_redir(p), *a, **{**k, "exist_ok": True})
 _rm, _ren, _rep, _rmt = os.remove, os.rename, os.replace, shutil.rmtree
 os.remove = os.unlink = lambda p, *a, **k: _rm(p) if _in_tmp(p) else _blocked("remove")()
-os.rename = lambda a, b, *x, **k: _ren(a, b) if _in_tmp(a) and _in_tmp(b) else _blocked("rename")()
-os.replace = lambda a, b, *x, **k: _rep(a, b) if _in_tmp(a) and _in_tmp(b) else _blocked("replace")()
+os.rename = lambda a, b, *x, **k: _ren(_redir(a), _redir(b)) if _in_tmp(_redir(a)) and _in_tmp(_redir(b)) else _blocked("rename")()
+os.replace = lambda a, b, *x, **k: _rep(_redir(a), _redir(b)) if _in_tmp(_redir(a)) and _in_tmp(_redir(b)) else _blocked("replace")()   # paths.write_json: temp + replace, both redirected like open
 shutil.rmtree = lambda p, *a, **k: _rmt(_redir(p), ignore_errors=True) if _in_tmp(_redir(p)) else _blocked("rmtree")()
 for _n in ("copy", "copy2", "copyfile", "copytree", "move"):
     setattr(shutil, _n, _blocked("shutil." + _n))
