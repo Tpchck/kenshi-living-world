@@ -68,7 +68,7 @@ def build(ctx, s, rules):
             v = src.values[k]
             vals[k] = int(round(v * mult)) if isinstance(v, int) and not isinstance(v, bool) else F32(v * mult)
         vals["description"] = (src.values.get("description", "") + " Worn trophy from a fallen expedition.").strip()
-        it = s.new(src.type_name, src.name + spec["suffix"], template=src.sid, values=vals)
+        it = s.new(src.type_name, spec.get("prefix", "") + src.name + spec.get("suffix", ""), template=src.sid, values=vals)   # T-015 D1: a plain leading word, no brackets
         grp = None
         grp = next((x["group"] for x in cat if x["sid"] == src.sid), None)
         t0_items.append({"sid": it.sid, "name": it.name, "group": grp, "tier": "T0", "arms": "T0", "origin": "imperial", "styles": ["scrap"],

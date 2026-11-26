@@ -377,6 +377,7 @@ def build(ctx, s, rules):
     asset_fix(ctx, s, rules)   # values only (no new records)
     import ck_off
     ck_off.apply(ctx, s, rules.get("ck_off") or {})   # Children of Kenshi out of the game: stubs with sids of the save (no sequential sids)
+    field_fold(ctx, s, rules)   # T-015 D1: other visible text fields (unexplored town names, campaign display names) to English
     font_fold(ctx, s, rules)   # last: sees every text written above, changes values only (no new records)
     names_audit(ctx, s, rules)   # the check behind it: the final world, late world mods included, has no foreign-script visible text
 
@@ -968,6 +969,68 @@ def font_text(t, punct):
     return "".join(out), left
 
 
+def text_fields(rules):
+    """Visible text fields besides name/description (fix.json font.field_text): {type: [field, ...]} (names are not the only text
+    the player reads: the unexplored name of a town, the display name of a campaign) and the English text by the foreign one."""
+    FT = (rules.get("font") or {}).get("field_text") or {}
+    fields = {k: list(v) for k, v in (FT.get("fields") or {}).items()}
+    words = {k: v for k, v in (FT.get("dict") or {}).items() if not k.startswith("_")}
+    return fields, words
+
+
+def field_fold(ctx, s, rules):
+    """T-015 D1: a visible text field outside name/description (text_fields) written in another script takes its English text:
+    the dictionary by the exact foreign text, else the Latin part of it (latin_name). What stays foreign fails the build in
+    font_fold / names_audit. The value as the game gets it: this stream's own change first, then the world; records of other
+    KMM streams (copies of a foreign town) are changed the way font_fold changes their names."""
+    FF = rules.get("font") or {}
+    fields, words = text_fields(rules)
+    if not FF.get("enabled") or not fields:
+        return
+    punct = dict((rules.get("junk_unlink") or {}).get("rename_auto", {}).get("punct", {}))
+    punct.update({k: v for k, v in FF.get("punct", {}).items() if not k.startswith("_")})
+    for sid in sorted(set(ctx.M) | set(s.mb.items)):
+        own = s.mb.items.get(sid)
+        it = ctx.M.get(sid) or own
+        if not ctx.in_game(sid) or it.type_name not in fields or (own is not None and own.values.get("DELETED")):
+            continue
+        vals = dict(it.values)
+        if own is not None and own is not it:
+            vals.update(own.values)
+        if vals.get("REMOVED") is True:
+            continue
+        new_vals = {}
+        for k in fields[it.type_name]:
+            v = vals.get(k)
+            if not isinstance(v, str) or all(_font_ok(ch) for ch in v) or not foreign_script(v):
+                continue
+            t = words.get(v) or words.get(v.strip()) or latin_name(v, punct)
+            if t:
+                new_vals[k] = t
+                s.report["field_text:" + it.type_name + "|" + k] += 1
+        if not new_vals:
+            continue
+        if own is not None and own.change == kmod_new():
+            own.values.update(new_vals)
+        else:
+            s.change(sid, values=new_vals)
+
+
+def _text_fields_of(tn, vals, name, fields, types):
+    """{field: text} the player can read for a record: name and description of the visible types, the extra fields of text_fields."""
+    out = {}
+    if tn in types:
+        out["name"] = name or ""
+        if isinstance(vals.get("description"), str):
+            out["description"] = vals["description"]
+    elif tn == "DIALOGUE_LINE":
+        out.update({k: v for k, v in vals.items() if k.startswith("text") and isinstance(v, str)})
+    for k in fields.get(tn, ()):
+        if isinstance(vals.get(k), str):
+            out[k] = vals[k]
+    return out
+
+
 def font_fold(ctx, s, rules):
     """FONT (19.11): every visible text in the font's range. Fields: name and description of the visible types
     (fix.json font.types), text* of DIALOGUE_LINE. The value as the game gets it: this stream's own change first, then the
@@ -978,6 +1041,7 @@ def font_fold(ctx, s, rules):
     punct = dict((rules.get("junk_unlink") or {}).get("rename_auto", {}).get("punct", {}))
     punct.update({k: v for k, v in FF.get("punct", {}).items() if not k.startswith("_")})
     types = set(FF["types"])
+    xfields, _ = text_fields(rules)
     left = []
     for sid in sorted(set(ctx.M) | set(s.mb.items)):
         own = s.mb.items.get(sid)
@@ -991,13 +1055,7 @@ def font_fold(ctx, s, rules):
         if vals.get("REMOVED") is True:
             continue
         name = own.name if own is not None and own.name else it.name
-        fields = {}
-        if tn in types:
-            fields["name"] = name or ""
-            if isinstance(vals.get("description"), str):
-                fields["description"] = vals["description"]
-        elif tn == "DIALOGUE_LINE":
-            fields = {k: v for k, v in vals.items() if k.startswith("text") and isinstance(v, str)}
+        fields = _text_fields_of(tn, vals, name, xfields, types)
         new_vals, rename = {}, None
         for k, v in fields.items():
             if all(_font_ok(ch) for ch in v):
@@ -1037,6 +1095,7 @@ def names_audit(ctx, s, rules):
     import rw_world
     F = rw_world.full_view(ctx)
     types = set((rules.get("font") or {}).get("types", []))
+    xfields, _ = text_fields(rules)
     accept = {k for k in NA.get("accept_sids", {}) if not k.startswith("_")}
     left = []
     seen = 0
@@ -1051,13 +1110,8 @@ def names_audit(ctx, s, rules):
         if vals.get("REMOVED") is True:
             continue
         tn = it.type_name
-        if tn in types:
-            fields = {"name": (own.name if own is not None and own.name else it.name) or ""}
-            if isinstance(vals.get("description"), str):
-                fields["description"] = vals["description"]
-        elif tn == "DIALOGUE_LINE":
-            fields = {k: v for k, v in vals.items() if k.startswith("text") and isinstance(v, str)}
-        else:
+        fields = _text_fields_of(tn, vals, (own.name if own is not None and own.name else it.name), xfields, types)
+        if not fields:
             continue
         seen += 1
         for k, v in fields.items():
