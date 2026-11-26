@@ -1500,61 +1500,31 @@ def acceptance_signs(t0, save_root=None):
 
 
 def _t014_save_scan(save_dir):
-    """T-014 save facts (read-only): strongbox in a player pack, Castaway recovery campaign running, robot limbs on NPC
-    squads, the barge wreck town. Sids come from the built KMM_Fix (names from rules/streams/fix.json) and data/catalog.json."""
+    """T-014 save facts (read-only): robot limbs on NPC squads (sids from data/catalog.json). The strongbox, the recovery party
+    and the barge wreck are gone (26.11 lore check)."""
     if not save_dir or not os.path.isfile(os.path.join(save_dir, "quick.save")):
         return None
     try:
         import kmod
-        rules = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
-        fixm = kmod.read(os.path.join(ROOT, "build", "KMM_Fix", "KMM_Fix.mod"))
-        qs = kmod.read(os.path.join(save_dir, "quick.save"), strict=False)
     except Exception:
         return None
     tn = lambda it: kmod.type_name(it.type) if isinstance(it.type, int) else str(it.type)  # noqa: E731
-    cw = rules.get("castaway_world", {})
-    box_name = (cw.get("strongbox") or {}).get("name")
-    camp_names = {(cw.get("recovery") or {}).get("name"): "recovery"}
-    box = {it.sid for it in fixm.items if tn(it) == "ITEM" and it.name == box_name}
-    camps = {it.sid: camp_names[it.name] for it in fixm.items if tn(it) == "FACTION_CAMPAIGN" and it.name in camp_names}
-    owner = {}   # campaign kind -> faction sids that list it
-    for it in fixm.items:
-        if tn(it) == "FACTION":
-            for r in it.refs.get("campaigns", []):
-                if r.target in camps:
-                    owner.setdefault(camps[r.target], set()).add(it.sid)
     limbs = set()
     try:
         limbs = {x["sid"] for x in json.load(open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8")).get("items", [])
                  if x.get("type") == "LIMB_REPLACEMENT"}
     except Exception:
         pass
-    out = {"save": os.path.basename(os.path.normpath(save_dir)), "box": 0, "camp": {}, "limbs": collections.Counter(), "wreck": False,
-           "camp_known": {k: bool(v) for k, v in owner.items()}}
-    for it in qs.items:
-        t = tn(it)
-        if t == "WAR_SAVESTATE":
-            fac = str(it.values.get("faction") or "")
-            live = int(it.values.get("num actives") or 0) + int(it.values.get("num requests") or 0)
-            named = any(str(v) in camps for k, v in it.values.items() if isinstance(v, str) and not k.startswith("poss"))
-            for kind, facs in owner.items():
-                if fac in facs and (live > 0 or named):
-                    out["camp"][kind] = out["camp"].get(kind, 0) + max(live, 1)
-        elif t == "GAMESTATE_TOWN" and "Barge wreck" in (it.name or ""):
-            out["wreck"] = True
+    out = {"save": os.path.basename(os.path.normpath(save_dir)), "limbs": collections.Counter()}
     for f in glob.glob(os.path.join(save_dir, "platoon", "*.platoon")):
         try:
             m = kmod.read(f)
         except Exception:
             continue
-        player = any(tn(x) == "GAMESTATE_CHARACTER" and x.values.get("owner faction ID") == "204-gamedata.base" for x in m.items)
+        if any(tn(x) == "GAMESTATE_CHARACTER" and x.values.get("owner faction ID") == "204-gamedata.base" for x in m.items):
+            continue
         for x in m.items:
-            if tn(x) != "INVENTORY_ITEM_STATE":
-                continue
-            sid = x.values.get("base data sid")
-            if player and sid in box:
-                out["box"] += 1
-            elif not player and sid in limbs:
+            if tn(x) == "INVENTORY_ITEM_STATE" and x.values.get("base data sid") in limbs:
                 out["limbs"][os.path.basename(f).rsplit("_", 1)[0]] += 1
     return out
 
@@ -1576,18 +1546,12 @@ def wave_signs(t0, save_root=None):
 
     t14 = []
     if sv:
-        t14.append(("found" if sv["box"] else "missing", f"strongbox in a player pack (x{sv['box']})", f"save {sv['save']}"))
-        for kind, label in (("recovery", "UC recovery party campaign"),):
-            n = sv["camp"].get(kind, 0)
-            t14.append(("found" if n else "missing", f"{label} running (x{n})",
-                        None if sv["camp_known"].get(kind) else f"{label}: no faction lists it in the built KMM_Fix"))
         lim = sv["limbs"]
         t14.append(("found" if lim else "missing", f"robot limbs in NPC squads (x{sum(lim.values())})",
                     ", ".join(f"{k} {v}" for k, v in lim.most_common(5)) or None))
-        t14.append(("found" if sv["wreck"] else "missing", "barge wreck town in the save", None))
     else:
         t14.append(("missing", "save checks (no session save)", None))
-    out += fmt("T-014", "сундук, охрана, кибер, обломки", t14)
+    out += fmt("T-014", "кибер", t14)
 
     t15 = []
     vis = [l for l in rum if "VISIBILITY day=" in l]

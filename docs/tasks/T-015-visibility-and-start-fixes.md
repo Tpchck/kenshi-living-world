@@ -87,3 +87,9 @@ S. Serial path:
   - rumors.log VISIBILITY well above 5.6 %;
   - elite_seen only with a live squad;
   - Ore `mines=` `linked=` > 0.
+
+## Lore check 26.11 (owner: ideas only after an independent check)
+An independent lore check read the Castaway start against the game data. Without support, removed: the barge, the convict
+transport, the magistrate's strongbox (the start holds 50 000 cats as money again), the recovery party of UC guards, the
+barge wreck and its talk, the Dust Bandit nest, raid and camp and the Hub bar rivals (left from the 21.11 start in The Hub),
+"UC police in Flats Lagoon" (it is the Tech Hunters' mercenary police). Kept: the six, their bounties, the world flag.

@@ -1,4 +1,4 @@
-"""T-015 D1: the Castaway start (strongbox illegal where the start town trades, castaway text) and what catches
+"""T-015 D1: the Castaway start (only what the data supports, the marker not real) and what catches
 the eye (no RELIC for sale in bars, no foreign-script unexplored names, tier words without brackets). Rule-level checks and stub
 records need no game; checks of a built mod run when build/KMM_Fix/KMM_Fix.mod exists."""
 import collections
@@ -23,20 +23,6 @@ def _built():
     return kmod.read(p, strict=False) if os.path.isfile(p) else None
 
 
-def test_strongbox_illegal_in_the_start_town_cultures():
-    B = _fix()["castaway_world"]["strongbox"]
-    assert {"62854-rebirth.mod", "1532813-rebirth.mod", "62174-rebirth.mod", "1535238-Books+.mod"} <= set(B["cultures"])
-    assert set(B["flats_lagoon_factions"]) == {"Free Traders", "Tech Hunters", "Machinists", "Cyber Punks"}
-    assert B["template"] != "2288-gamedata.base", "not Armour Plating"
-    m = _built()
-    box = next((it for it in m.items if it.type_name == "ITEM" and it.name == B["name"]), None) if m else None
-    if box is None:
-        return
-    for cul in B["cultures"]:
-        it = next((x for x in m.items if x.sid == cul), None)
-        assert it is not None and any(r.target == box.sid for r in it.refs.get("illegal goods", [])), cul
-
-
 def test_marker_faction_is_not_real():
     import castaway
     src = open(castaway.__file__, encoding="utf-8").read()
@@ -49,29 +35,17 @@ def test_marker_faction_is_not_real():
             assert mk.values["not real"] is True and mk.values["default relation"] == 0
 
 
-def test_recovery_guards_have_their_own_stats():
-    """fcs.def: "combat stats" apply only if no STATS record is assigned; the Samurai Police template carries one (50), so the guards
-    get STATS records of their own at the intended level."""
-    C = _fix()["castaway_world"]["recovery"]
-    assert C["stats_template"][0] == "STATS" and C["stat_value"] <= C["sergeant"]["combat"]
-    assert set(C["combat_fields"]) >= {"attack", "defence", "dodge"}
-    m = _built()
-    reg = json.load(open(os.path.join(ROOT, "rules", "synergy_sids.json"), encoding="utf-8"))["sids"]
-    if m is None or "cast:guard:stats" not in reg:
-        return
-    items = {it.sid: it for it in m.items}
-    for key, want in (("guard", C["guard"]["combat"]), ("sergeant", C["sergeant"]["combat"])):
-        ch = items[reg["cast:" + key]]
-        st = items[ch.refs["stats"][0].target]
-        assert ch.refs["stats"][0].target == reg["cast:%s:stats" % key], "own STATS record, not the template's"
-        assert st.values["attack"] == want and st.values["defence"] == want and want < 50
-
-
-def test_castaway_talk_has_no_chains():
-    K = _fix()["castaway_wreck"]["talk"]
-    for text in K["trade"] + K["guard"] + K["nomad"]:
-        assert "chain" not in text.lower() and "shackle" not in text.lower(), text
-    assert "shackle" not in _fix()["castaway_world"]["strongbox"]["description"].lower()
+def test_castaway_start_holds_only_what_the_data_supports():
+    """26.11 lore check: the barge, the magistrate's strongbox, the guards who walked away, the wreck and its talk had no support in
+    the game data and are gone; the start keeps its 50 000 cats as money and only the world flag stays."""
+    F = _fix()
+    assert set(F["castaway_world"]) == {"_doc", "enabled", "marker"}
+    assert "castaway_wreck" not in F
+    S = F["survival_start"]
+    assert S["money"] == 50000
+    low = S["description"].lower()
+    for w in ("barge", "magistrate", "strongbox", "washed", "sea ", "convict"):
+        assert w not in low, w
 
 
 def test_no_relic_in_bar_vendor_lists():

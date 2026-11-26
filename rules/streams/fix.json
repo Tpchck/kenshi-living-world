@@ -41,11 +41,11 @@
   "_doc": "Старт владельца (2026-11-15; плейтест 21.11 и 22.11; T-013 step 5): единственный старт в меню. Отряд из 6 беглых каторжников трёх шаблонов (members: свой CHARACTER, STATS и bounty, count в отряде; ведёт последний): 4 Castaway — боевые 30 +/-10 (20-40), малая награда 1500 +/-500; Castaway veteran — 45 +/-10 (35-55), награда 3000 +/-1000; Castaway old hand (лидер) — 55 +/-5 (50-60), высокая награда 20000 +/-5000; прочие навыки и атрибуты 26 с разбросом шаблона. stats randomise (fcs.def, int) — +/- на каждое поле STATS, у каждого свой. Сборку роняет выход боевых за combat_limits (20-60). Точка force_pos (19462, 47373): биом Flats Lagoon (areas.RegionMap), в 500 м к востоку от центра ванильного города Flats Lagoon (1082-gamedata.base, Tech Hunters, size radius 350), ровная суша ~175 м против ~154 м у города по fullmap.tif (высота откалибрована по 383 ванильным городам, медианная ошибка 11 м). Денег money; награда bounty задаётся по шаблону члена (amount +/- fuzz, chance; фракция — движковая по умолчанию), без травм, сыт; тряпьё (Dyed Rag Shirt, Halfpants (ragged)), armour grade 0; одно случайное оружие ближнего боя: weapons val2 — абсолютный шанс (fcs.def), 5 x 20 = ровно одно; weapon level Unknown (низшее качество, price mod 0.3); без рюкзака и еды. Флаг мира castaway_world ставит этот старт (faction relations). Только новая игра.",
   "enabled": true,
   "name": "Castaway",
-  "description": "Six escaped convicts washed up in the Flats Lagoon with rags, junk blades, 20,000 cats and a locked strongbox worth 30,000 more: a heavy price on the old hand's head and small bounties on the rest. Survive.",
+  "description": "Six fugitives wanted by the United Cities, on the edge of Flats Lagoon with rags, junk blades and 50,000 cats: a heavy price on the old hand's head and small bounties on the rest. Survive.",
   "difficulty": "Hardest",
   "style": "Survival",
   "force_pos": [19462, 47373],
-  "money": 20000,
+  "money": 50000,
   "combat_fields": ["attack", "defence", "dodge", "unarmed", "katana", "sabres", "hackers", "heavy weapons", "blunt", "poles", "bow", "ff", "turrets"],
   "combat_limits": [20, 60],
   "stat_value": 26,
@@ -60,25 +60,9 @@
   "malnourished": false
  },
  "castaway_world": {
-  "_doc": "Мир старта Castaway (плейтест 21.11; tools/streams/castaway.py): флаг мира — фракция-метка без членов (default relation 0) и WORLD_EVENT_STATE «player ally: метка»; старт Castaway ставит метке отношение 100 (faction relations), поэтому флаг истинен только в игре, начатой этим стартом, и идущая кампания не меняется. За флагом: сундук (strongbox) и отряд охраны (recovery). 26.11 сняты гнездо Dust Bandits в Border Zone, рейд Dust Bandits, его лагерь и соперники в баре Хаба: их делали под старт в The Hub (21.11), после переноса старта в Flats Lagoon (22.11) они остались не к месту.",
+  "_doc": "Флаг мира старта Castaway (tools/streams/castaway.py): фракция-метка без членов (default relation 0) и WORLD_EVENT_STATE «player ally: метка»; старт Castaway ставит метке отношение 100, поэтому флаг истинен только в игре, начатой этим стартом (по нему session_report узнаёт старт). 26.11 проверка лора по данным: всё, что висело на флаге (гнездо, рейд, лагерь Dust Bandits и соперники в баре Хаба от старта в The Hub 21.11; баржа, сундук магистрата, охрана, обломки и разговоры о них), опоры в данных игры не имело и снято.",
   "enabled": true,
-  "marker": {"name": "Castaways", "state": "KMM Castaway start"},
-  "strongbox": {
-   "_doc": "T-014 step 3: the rest of the 50 000 cats (survival_start.money + value = 50 000) is an ITEM in the old hand's pack (CHARACTER inventory). trade item True: sold at full price; the weight is felt (no backpack). Listed in illegal goods of the United Cities cultures (faction culture empire and the town culture empire SW override): guards treat it as contraband (fcs.def ITEMS_CULTURE illegal goods).",
-   "name": "Magistrate's Strongbox", "template": "585-gamedata.base", "value": 30000, "weight_kg": 15, "carrier": "Castaway old hand",
-   "description": "Iron-banded and sealed with the magistrate's mark. Payroll for the guards and a down payment for the ore camps, hauled out of a wreck by a convict. Every guard of the United Cities knows its weight and its seal. Fence it, bury it or lose it, but do not carry it through a gate.",
-   "cultures": ["51761-rebirth.mod", "62854-rebirth.mod", "1532813-rebirth.mod", "62174-rebirth.mod", "1535238-Books+.mod"],
-   "flats_lagoon_factions": ["Free Traders", "Tech Hunters", "Machinists", "Cyber Punks"]},
-  "recovery": {
-   "_doc": "T-014 step 3: the guards who walked away. A small United Cities party (3-4 men; the Dust Bandit raid is 8-30) hunts the player's characters. Territorial trigger from the United Cities towns only (range near-far; the nearest UC town is ~35 km from the start): not at the shore but when the squad walks toward the cities, so the start is not a death spiral. repeat_days 9999 as in the vanilla Empire Visit TaxMan: one party in effect, no chain (no victory or loss trigger). No engine world state tests for an item: the campaign ends by range, repeat limit and the party's death. Guards are copies of Samurai Police with lowered stats (combat 26, sergeant 34, against 50; armour grade 1 and 2).",
-   "faction": "defaultEmpireFactionSID", "name": "KMM Castaway: guards who walked away", "display": "Recovery party",
-   "inherits": "59669-Dialogue.mod", "ally_state": "59744-Dialogue.mod", "template": "469-gamedata.base",
-   "stats_template": ["STATS", "hire medic", null], "stat_value": 26,
-   "combat_fields": ["attack", "defence", "dodge", "unarmed", "katana", "sabres", "hackers", "heavy weapons", "blunt", "poles", "bow", "ff", "turrets"],
-   "guard": {"name": "Magistrate's Guard", "combat": 26, "ranged": 0, "unarmed": 15, "armour_grade": 1},
-   "sergeant": {"name": "Magistrate's Guard Sergeant", "combat": 34, "ranged": 0, "unarmed": 20, "armour_grade": 2},
-   "members": [2, 3], "squad_name": "KMM Castaway recovery party", "squad_from": "1173-gamedata.base",
-   "chance_per_day": 0.25, "range": [4000, 12000], "repeat_days": 9999, "num_forces": 3}
+  "marker": {"name": "Castaways", "state": "KMM Castaway start"}
  },
  "test_start":{
   "_doc": "Скрыт плейтестом 22.11 (в меню один старт — Castaway): записи и sid остаются (они в установленном KMM_Fix, сейв), старт скрыт флагом REMOVED, как прочие. Тестовый старт (плейтест 2026-11-17): точка в Великой пустыне (регион Heng), где был Castaway до 21.11; все навыки 120; броня RELIC во всех слотах (набор Iron Warrior Unyielding Terminator + лайнер Terminator; пояс, плащ, очки, рюкзак — лучшие в своём слоте), качество брони 5 (как у Lord Ohta); двуручный Deathwatch - Relic Chainsaw Sword качества Meitou (мастер Cross); протезы Soul Tube Overlord на все 4 конечности, качество 100. sids постоянные (не сдвигают sid KMM_Fix сейва кампании).",
@@ -863,36 +847,5 @@
    {"instance": "297-rebirth-INGAME", "why": "Distant Hive Village: в сейве Horus mian (19.11) к ней приписаны 16 отрядов Western Hive; у 81 другого города из 94 в сейве нет ни отрядов с домом там, ни построек, вещей, персонажей и пленных игрока"}
   ],
   "copy_radius": 300
- },
- "castaway_wreck": {
-  "_doc": "Castaway: обломки баржи на берегу лагуны (tools/streams/castaway_wreck.py, docs/LORE_CASTAWAY.md). Базовое место (TOWN type 9 как Dust King Tower: debris, debris building) ставится в level-файл KMM_Fix (leveldata.level, GAMESTATE_TOWN_INSTANCE_LIST), вариант «override town» с флагом Castaway (cast:state) добавляет loot spawn: ящики, тряпьё, паёк, старый клинок. Разговоры: монологи торговцев, баров, стражи и кочевников о «тех, кого выбросило» и о сундуке (EV_I_SEE_NEUTRAL, флаг Castaway).",
-  "enabled": true,
-  "town": {
-   "template": "Dust King Tower", "name": "Barge wreck", "unexplored_name": "Wreck on the shore", "variant_name": "Barge wreck (convicts' cargo)",
-   "type": 9, "size_radius": 120.0, "no_foliage_range": 60.0, "centrepoints": 2,
-   "instance_id": "1-KMM_Fix-INGAME", "pos": [19395.0, 168.0, 47340.0],
-   "debris": [["Trash", 0, 20, 70], ["Trash2", 0, 20, 70], ["Trash3", 0, 15, 60], ["Bone Fragment", 0, 10, 50], ["nest awning", 1, 5, 25]],
-   "buildings": [["Barrel A", 3, 10, 60], ["Barrel B", 2, 10, 60], ["Secure Wooden Chest", 1, 5, 35], ["Small Crate", 2, 5, 40], ["Broken Small Crate", 2, 5, 45], ["Broken Storage Chest", 1, 5, 45], ["Camp Bed", 2, 25, 55], ["Campfire", 1, 0, 0]],
-   "loot": {"name": "KMM Castaway barge cargo", "items_count": 6, "pick": [2, 4], "weapons": ["Nest loot weapons low", 0, 1],
-    "items": [["Fabrics", 60], ["Cotton", 35], ["Hemp", 25], ["Dried Meat", 25], ["Dried Fish", 20], ["Bread", 10],
-              ["Water Jug", 30], ["Hinge", 25], ["Iron Plates", 20], ["Chainmail Sheets", 5], ["Basic First Aid Kit", 12], ["Damaged Book", 15]]}
-  },
-  "talk": {
-   "chance": 12, "repetition_limit": 4, "packages": ["trade", "guard"], "factions": ["Nomads"],
-   "trade": [
-    "The sea spat six convicts onto the lagoon shore. One of them dragged a magistrate's strongbox out of the surf. Fifty thousand, they say.",
-    "That prison barge never reached the south. Whoever is carrying its strongbox is a dead man. He just has not heard yet.",
-    "Convicts the sea threw up: rags, one rusty blade between six of them, and a heavy price on the old one's head. Nobody likes that kind of money.",
-    "You smell of seawater and prison soap. Off the barge, are you? Keep that strongbox shut. Everyone here can count."
-   ],
-   "guard": [
-    "The wreck on the lagoon still has a bunk and a cold fire. Looks like some of them got out.",
-    "Magistrate's barge went down on the flats. Anyone who walks in with its strongbox answers to the Cities, and to every gang in the dust."
-   ],
-   "nomad": [
-    "Wreck on the lagoon shore: broken crates, a cold fire, rags. Something rich went down with that barge.",
-    "Six men crawled out of the lagoon with a chest the Cities want back. Bandits have smelled it already. Walk fast, stranger."
-   ]
-  }
  }
 }
