@@ -1388,17 +1388,25 @@ local function do_job(job, px, pz, py, pc)
       local tt0 = town_of(job.enemy, job.tx or px, job.tz or pz)
       local g0 = tt0 and NAT.town_ref(tt0, job.tx or px, job.tz or pz)
       if g0 then only = g0 end
+    elseif job.kind == "band" and P.column_at_gate ~= false and not job.nogate then
+      -- T-015 L2: the first-hour band takes the same target-town check and gate-ring spawn: its own faction's nearest town (it will patrol at its
+      -- walls), not every town on the map (near dense towns the player was never 8000 from all of them and the band never came)
+      local tt0 = town_of(job.fid, job.tx or px, job.tz or pz)
+      local g0 = tt0 and NAT.town_ref(tt0, job.tx or px, job.tz or pz)
+      if g0 and not g0.hint then only = g0 end   -- a town the data does not know has no centre yet: the old every-town check stays
     end
     if only then
       if dist(px, pz, only.cx, only.cz) < (P.first_hour_town_r or 8000) then
         stats.first_hour_town_wait = (stats.first_hour_town_wait or 0) + 1
-        return false, "nopoint"
+        job.gname = string.format("player stayed within %d of %s", P.first_hour_town_r or 8000, tostring(only.name))
+        return false, "townwait"
       end
     elseif okt and type(list) == "table" then
       for _, t in ipairs(list) do
         if t.x and dist(px, pz, t.x, t.z) < (P.first_hour_town_r or 8000) then
           stats.first_hour_town_wait = (stats.first_hour_town_wait or 0) + 1
-          return false, "nopoint"
+          job.gname = string.format("player stayed within %d of a town", P.first_hour_town_r or 8000)
+          return false, "townwait"
         end
       end
     end
@@ -1439,11 +1447,12 @@ local function do_job(job, px, pz, py, pc)
     elseif job.kind == "garrison" then tt = town_of(job.fid, job.tx or px, job.tz or pz) end
     local n = (job.kind == "band") and (job.n or 2) or ((job.kind == "column") and 2 or 1)
     local wplan = (job.kind == "band") and roads_on("wanderers") and C.road_wanderer(job.fid) and C.road_plan("wanderer", job.fid) or nil   -- наёмники/бродяги идут в бар богатого города
-    if wplan then tt = dest_town(wplan, job.fid) or tt end
+    if wplan then tt = dest_town(wplan, job.fid) or tt
+    elseif job.kind == "band" and job.ox and P.column_at_gate ~= false and not job.nogate then tt = town_of(job.fid, job.tx or px, job.tz or pz) end   -- T-015 L2: first-hour band: gate ring of its own town
     -- T-007: колонна войны встаёт у стен города-цели и патрулирует там (пакет 5201, без targetTown); в город входит только боем.
     -- Окно (игрок в загруженной области города): кольцо у ворот и пояс вокруг стен; вне окна — на линии от игрока к воротам. Колонну не бросаем.
     local gate = false
-    if job.kind == "column" and tt and P.column_at_gate ~= false then
+    if (job.kind == "column" or (job.kind == "band" and job.ox and not wplan and not job.nogate)) and tt and P.column_at_gate ~= false then
       local ax, az = C.fpos(job.fid)
       local g, gx, gz, how = NAT.gate_point(tt, job.tx or px, job.tz or pz, ax, az, pcs)
       if g then
@@ -1466,7 +1475,7 @@ local function do_job(job, px, pz, py, pc)
       local jx, jz = jit(sx, sz, 200, pcs)
       local pl, tte = spawn(job.fid, sid, jx, py, jz, P.tier_squad_size or 5, nil, tt)
       if i == 1 then PACE.label(pl, job.kind, job.fid, { enemy = job.enemy, ev = job.ev }) end
-      if gate then NAT.apply(pl, "col:column", job.fid, "patrol", true) end   -- T-003 rule 2: постоянный отряд, ванильный патруль вокруг точки спавна
+      if gate then NAT.apply(pl, "col:" .. job.kind, job.fid, "patrol", true) end   -- T-003 rule 2: постоянный отряд, ванильный патруль вокруг точки спавна
       local led = tte and NAT.apply(pl, job.kind, job.fid, wplan and "wander" or (job.kind ~= "band" and "travel" or nil), false)   -- U1: колонна/гарнизон — к городу-цели, бродяги — по городам
       if wplan and tte and i == 1 then trv_register("wanderer", job.fid, pl, jx, jz, wplan, C.road_depart(wplan), nil, nil, led) end
     end
@@ -3017,6 +3026,10 @@ local g_spawn = guarded("spawn", function(px, pz, py, pc)
           EXTB.n = math.max(0, EXTB.n - 1)
           local tg = job.tag or "?"; EXTB.tag[tg] = math.max(0, (EXTB.tag[tg] or 1) - 1)
         end
+      elseif why == "townwait" then   -- T-015 L2: the player stays at the target town: no retry is counted, the job waits until its own deadline
+        job.tw_until = job.tw_until or (now + (P.first_hour_town_wait_seconds or 5400))
+        if now <= job.tw_until then job.at = now + (P.unseen_retry_seconds or 20); table.insert(Q, i, job)
+        else dlog(string.format("trace %s dropped: %s (%s), waited %.0f s", tostring(job.tag or job.kind), tostring(job.why), tostring(job.gname), P.first_hour_town_wait_seconds or 5400)) end
       elseif why == "nopoint" or why == "colpool" then   -- нет допустимой точки вне видимости: не спавним ближе, повторим позже (пул колонн полон — игровыми сутками)
         job.tries = (job.tries or 0) + 1
         local cp = why == "colpool"
@@ -3030,6 +3043,9 @@ local g_spawn = guarded("spawn", function(px, pz, py, pc)
             EXTB.n = math.max(0, EXTB.n - 1)
             local tg = job.tag or "?"; EXTB.tag[tg] = math.max(0, (EXTB.tag[tg] or 1) - 1)
           end
+        else   -- T-015 L2: a job without a reason line was dropped silently after its retries (the first-hour band)
+          stats.dropped_nopoint = (stats.dropped_nopoint or 0) + 1
+          dlog(string.format("trace %s dropped: %s - no unseen point after %d tries", tostring(job.tag or job.kind), tostring(job.why or job.kind), job.tries - 1))
         end
       end
       return

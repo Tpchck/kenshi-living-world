@@ -76,6 +76,8 @@ for _, fid in ipairs(fk) do   -- точка, у которой в радиусе
   end
 end
 local PX, PZ = C.fpos(best)
+-- T-015 L2: the first-hour band looks at its own faction's nearest town only (the stub names it uniquely so the data cannot resolve it elsewhere)
+FAC(best).warMgr.getNearestTown = function(_, p) local x, z = p.x + 100, p.z; return { getPosition = function() return { x = x, y = 0, z = z } end, getName = function() return "@bandtown" end } end
 local pf = C.cfg().player_faction or "player"
 local pc = MKCH("Nameless", pf, PX, PZ, { player = true, platoon = "player_squad" })
 pc.down = false; function pc:isDown() return self.down end
@@ -116,6 +118,42 @@ if away then pc.getPosition = function() return { x = away[1], y = 0, z = away[2
 pump(40, 5)
 check((T.stats().by_kind.band or 0) == nb0 + 1, "player left the town: band comes")
 check(NAMED[#NAMED] and NAMED[#NAMED]:find(" band", 1, true), "band squad labelled: " .. tostring(NAMED[#NAMED]))
+-- T-015 L2: dense towns: another town is within first_hour_town_r of the player, but the band's own town is far: the band comes (gate ring / line point)
+do
+  local other
+  for _, t in ipairs(C.towns()) do if t.x then other = t; break end end
+  pc.getPosition = function() return { x = other.x, y = 0, z = other.z } end
+  local ncount = {}; for _, t in pairs(C.cfg().town_info) do ncount[t.name or ""] = (ncount[t.name or ""] or 0) + 1 end
+  local far, near
+  for _, sid in ipairs((function() local k = {}; for a in pairs(C.cfg().town_info) do k[#k + 1] = a end; table.sort(k); return k end)()) do
+    local t = C.cfg().town_info[sid]
+    if t.x and t.name and ncount[t.name] == 1 then
+      local d = math.sqrt((t.x - other.x) ^ 2 + (t.z - other.z) ^ 2)
+      if d > 25000 and not far then far = t end
+      if d < 3000 and d > 0 and not near then near = t end
+    end
+  end
+  check(far ~= nil, "T-015 L2: a uniquely named town far from the player exists in the data")
+  FAC(best).warMgr.getNearestTown = function(_, p) return { getPosition = function() return { x = far.x, y = 0, z = far.z } end, getName = function() return far.name end } end
+  local nb1 = T.stats().by_kind.band or 0
+  T._enqueue({ kind = "band", fid = best, n = 1, why = "dense test", ox = other.x, oz = other.z })
+  pump(40, 5)
+  check((T.stats().by_kind.band or 0) == nb1 + 1, "T-015 L2: another town near the player no longer blocks the band (own town far)")
+  -- own town at the player: the job waits (no retry counted), and after its deadline it is dropped with a log line
+  local own = near or other
+  FAC(best).warMgr.getNearestTown = function(_, p) return { getPosition = function() return { x = own.x, y = 0, z = own.z } end, getName = function() return own.name or "?" end } end
+  local nb2 = T.stats().by_kind.band or 0
+  T._enqueue({ kind = "band", fid = best, n = 1, why = "dropped test", ox = other.x, oz = other.z })
+  pump(60, 5)
+  local jw; for _, j in ipairs(Q) do if j.why == "dropped test" then jw = j end end
+  check(jw and (jw.tries or 0) == 0 and jw.tw_until ~= nil and (T.stats().by_kind.band or 0) == nb2, "T-015 L2: waiting at its own town does not use up the retries")
+  if jw then jw.tw_until = CLOCK - 1 end
+  pump(10, 5)
+  local gone = true; for _, j in ipairs(Q) do if j.why == "dropped test" then gone = false end end
+  local lf = io.open("TMPDIR/debug.log", "r"); local lt = lf and lf:read("*a") or ""; if lf then lf:close() end
+  check(gone and lt:find("trace band dropped: dropped test (player stayed within", 1, true), "T-015 L2: the dropped band is logged with its reason")
+  pc.getPosition = function() return { x = away and away[1] or PX, y = 0, z = away and away[2] or PZ } end
+end
 -- срок ворот вышел, а отряд всё так же нищ -> отменено
 POOR = true
 T._enqueue({ kind = "band", fid = best, n = 1, why = "gate test", poor_gate = true, pg_until = CLOCK + 10 })
