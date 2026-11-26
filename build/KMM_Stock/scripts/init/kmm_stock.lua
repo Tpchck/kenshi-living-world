@@ -25,6 +25,7 @@ local DEFAULTS = {
   -- T-015 (frame peaks 13-32.6 ms on 24.11 from up to 12 createItem in one building): 4 operations per pass; a building or trader
   -- that used the whole budget is not marked visited, so the next pass (scan_seconds) goes on filling it.
   max_ops_per_pass = 4, revisit_days = 1, slow_ms = 8,
+  continue_filling = true,   -- T-015: off = the old single visit a day with every refusal counted (perf comparison tests)
   traders = true, max_traders_per_pass = 2,
   native_refresh = true,        -- NATIVE: перед нашей раздачей торговцу - родной ActivePlatoon:refreshInventory(false) (по vendors refresh time), под крэш-сторожем
   storage = true, storage_cats = { "food", "metal", "scrap", "med" },
@@ -340,7 +341,7 @@ local function work_inventory(S, inv, tsid, kind, budget)
         local sid, ty = pick_sid(S, s.owner, c)
         if not sid then break end
         local ok, why = create_into(inv, sid, ty)
-        if why ~= "full" then ops = ops + 1 end   -- T-015: a full inventory is a refusal checked before any engine write, not an operation
+        if why ~= "full" or not cfg.continue_filling then ops = ops + 1 end   -- T-015: a full inventory is a refusal checked before any engine write, not an operation
         if not ok then break end
         M.take(st, tsid, c, units)
         RT.rebase_town[tsid] = true
@@ -469,7 +470,7 @@ local function scan(S, pcs, day)
               tlog(string.format("restock %s in %s: +%d -%d (stock food=%.2f metal=%.2f)", kind, tname(tsid), RT.stats.added - a0, RT.stats.removed - r0,
                 M.level(S.stock, tsid, "food") or -1, M.level(S.stock, tsid, "metal") or -1))
             end
-            if budget <= 0 and (RT.stats.added > a0 or RT.stats.removed > r0) then RT.visited[k] = nil end   -- T-015: progress cut by the budget: the next pass goes on here
+            if cfg.continue_filling and budget <= 0 and (RT.stats.added > a0 or RT.stats.removed > r0) then RT.visited[k] = nil end   -- T-015: progress cut by the budget: the next pass goes on here
             nb = nb + 1
             RT.stats.buildings = RT.stats.buildings + 1
             if P.i <= #P.hs and nb < cfg.max_buildings_per_pass and budget > 0 then RT.sc_pass = { hs = P.hs, i = P.i, budget = budget, nb = nb }; return end
@@ -621,7 +622,7 @@ local function traders(S, pcs, day)
           local a0, r0 = RT.stats.added, RT.stats.removed
           native_refresh(ch)
           budget = budget - work_inventory(S, ch:getInventory(), tsid, "trader", budget)
-          if budget <= 0 and (RT.stats.added > a0 or RT.stats.removed > r0) then RT.visited[k] = nil end   -- T-015: progress cut by the budget: the next pass goes on here
+          if cfg.continue_filling and budget <= 0 and (RT.stats.added > a0 or RT.stats.removed > r0) then RT.visited[k] = nil end   -- T-015: progress cut by the budget: the next pass goes on here
           if RT.stats.added > a0 or RT.stats.removed > r0 then
             tlog(string.format("restock trader in %s: +%d -%d", tname(tsid), RT.stats.added - a0, RT.stats.removed - r0))
           end

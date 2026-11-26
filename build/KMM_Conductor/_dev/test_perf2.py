@@ -124,7 +124,7 @@ def stock_variant(name, script, gov, broken=False):
     tmp = tempfile.mkdtemp(prefix="kmm_perf2_").replace("\\", "/")
     lua = m.Lua(tmp)
     add_gov(m, lua, tmp, gov, broken)
-    lua.run('package.loaded["stock_config"] = { npc_buys = false, trade_log = false }', "cfg")   # TRADE: умолчание 12 с; тест сравнивает с эталоном 20 с
+    lua.run('package.loaded["stock_config"] = { npc_buys = false, trade_log = false, max_ops_per_pass = 12, continue_filling = false }', "cfg")   # TRADE: умолчание 12 с; тест сравнивает с эталоном 20 с
     lua.run(f'dofile("{script}")', "stock")
     lua.run(ORD_STOCK + COUNT, "count")
     lua.run(r'''

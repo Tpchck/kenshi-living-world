@@ -316,7 +316,7 @@ def stock_variant(name, script, gov=GOV, pre="", extra=()):
     run(METER, "meter")
     run(open(gov, encoding="utf-8").read().replace("C:/KenshiModMap/logs/", tmp + "/"), "Gov")
     run("METER_GOV()", "metergov")
-    run('package.loaded["stock_config"] = { npc_buys = false, trade_log = false }', "cfg")
+    run('package.loaded["stock_config"] = { npc_buys = false, trade_log = false, max_ops_per_pass = 12, continue_filling = false }', "cfg")
     run(f'dofile("{script}")', "stock")
     run(COUNT, "count")
     run(r'''
