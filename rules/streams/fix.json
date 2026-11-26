@@ -408,6 +408,7 @@
  "zone_fix": {
   "enabled": true,
   "late_losers": ["Reactive World.mod"],
+  "remove_camps": {"enabled": true, "radius_factor": 3.0, "_doc": "T-016 step 4: the camps in relics.json astartes_chapters.remove_camps lose their town instance (leveldata.level, merged after rw_world.keep_towns) and the building instances their own mod added within size radius * town radius mult * radius_factor of the town (zone files); TOWN REMOVED alone left the walls and the engine town standing."},
   "_late_losers_doc": "2026-11-21: в спорном инстансе (намеренная правка позднего мода поверх намеренной правки раннего не-ванильного) повторяется ранняя: Reactive World уступает планировку CATO V4, HM - CATO patch, Bounties Galore, Towns Expansion (33 инстанса в 13 зонах; свои 304 правки RW остаются).",
   "_doc": "2026-11-13: наложение зданий в Heng — Towns Expansion копиями ванили воскрешал 119 зданий, удалённых CATO V4 (и откатывал 9 переносов); то же в 22 зонах (6 городов TE, OrcRaceReview/Shoddy Firearm против CATO, CATO против Exile Camp). KMM_Fix/leveldata повторяет намеренное состояние; см. tools/build/zone_fix.py."
  },
