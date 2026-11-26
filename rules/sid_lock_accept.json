@@ -11,8 +11,8 @@
    "why": "T-006 catalog refresh 24.11: origin of 68 items and 8 items gone change the Traces faction set, 612 sequential sids shift (new game); three copies of a foreign-named guard take the English name (names only)"
   },
   "KMM_Fix": {
-   "installed_sha1": "3c4f5f05bbebd9b6e10a1fec0fac312835800ac3",
-   "why": "26.11: the Castaway Dust Bandit nest, raid, its announcement, its camp and the Hub bar rivals are no longer made (built for the 21.11 start in The Hub, out of place in Flats Lagoon); new game, ADR 0005"
+   "installed_sha1": "a55182dc460790cd97fe1797c8ab81b60c0c6a48",
+   "why": "26.11 lore check: the barge, the magistrate's strongbox, the recovery party of UC guards, the barge wreck and its talk are no longer made (no support in the game data); new game, ADR 0005"
   },
   "KMM_Wardrobe": {
    "renames_only": true,
