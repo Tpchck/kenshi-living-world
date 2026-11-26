@@ -60,14 +60,9 @@
   "malnourished": false
  },
  "castaway_world": {
-  "_doc": "Мир старта Castaway (плейтест 21.11; tools/streams/castaway.py): флаг мира — фракция-метка без членов (default relation 0) и WORLD_EVENT_STATE «player ally: метка»; старт Castaway ставит метке отношение 100 (faction relations), поэтому флаг истинен только в игре, начатой этим стартом, и идущая кампания не меняется. За флагом: копия ванильного Dust Bandit Camp в nests биома Хаба (Border Zone; без override и захвата, The Hub и его лидеры не тронуты); кампания Dust Bandits с target characters и территориальным запуском (цель кампании — персонажи или база игрока, город NPC целью быть не может, fcs.def): бандиты приходят за игроком в Хаб; отряд из 2-3 рекрутов (копия living bars recruits банды Хаба: награда 0, снаряжение ниже силовой брони, без RELIC, Drifters) в bar squads The Hub.",
+  "_doc": "Мир старта Castaway (плейтест 21.11; tools/streams/castaway.py): флаг мира — фракция-метка без членов (default relation 0) и WORLD_EVENT_STATE «player ally: метка»; старт Castaway ставит метке отношение 100 (faction relations), поэтому флаг истинен только в игре, начатой этим стартом, и идущая кампания не меняется. За флагом: сундук (strongbox) и отряд охраны (recovery). 26.11 сняты гнездо Dust Bandits в Border Zone, рейд Dust Bandits, его лагерь и соперники в баре Хаба: их делали под старт в The Hub (21.11), после переноса старта в Flats Lagoon (22.11) они остались не к месту.",
   "enabled": true,
   "marker": {"name": "Castaways", "state": "KMM Castaway start"},
-  "nest": {"template": "16842-gamedata.base", "biome": "Border Zone", "weight": 300},
-  "camp": {"_doc": "T-015 D1: the source of the Dust Bandit raid (a territorial campaign starts only within range near-far of a town of its faction; the only placed Dust Bandit town, Dust King Tower, is 73 km from the start). A camp placed 11 km north of the start (flat ground, raw height 936 on fullmap.tif = y ~150, biome Flats Lagoon): a copy of the vanilla Dust Bandit Camp, base = wreckage, override variant = Castaway state + faction + roaming raiders + loot (the way the barge wreck is placed). Range of the raid 8000-20000 holds it.",
-   "template": "16842-gamedata.base", "name": "Dust Bandit raiders' camp", "variant_name": "Dust Bandit raiders' camp (Castaway)", "unexplored_name": "Smoke on the flats",
-   "type": 9, "size_radius": 200.0, "no_foliage_range": 60.0, "centrepoints": 4, "instance_id": "2-KMM_Fix-INGAME", "pos": [17551.0, 150.0, 36540.0]},
-  "raid": {"faction": "200-gamedata.base", "name": "KMM Castaway: Dust Bandit raid on the Hub", "display": "Dust Bandit raid", "inherits": "BASE normal assault", "squads": [["Dust Bandit squad", 100], ["Dust bandit 1st contact", 50]], "world_state": [["player is ally of Dust Bandits", 0]], "announce": ["Dust Bandits are coming for the castaways. They smelled the wreck.", "Keep your blades close, stranger. The dust is full of raiders tonight."], "chance_per_day": 0.15, "range": [8000, 20000], "repeat_days": 5, "num_forces": 6},
   "strongbox": {
    "_doc": "T-014 step 3: the rest of the 50 000 cats (survival_start.money + value = 50 000) is an ITEM in the old hand's pack (CHARACTER inventory). trade item True: sold at full price; the weight is felt (no backpack). Listed in illegal goods of the United Cities cultures (faction culture empire and the town culture empire SW override): guards treat it as contraband (fcs.def ITEMS_CULTURE illegal goods).",
    "name": "Magistrate's Strongbox", "template": "585-gamedata.base", "value": 30000, "weight_kg": 15, "carrier": "Castaway old hand",
@@ -83,8 +78,7 @@
    "guard": {"name": "Magistrate's Guard", "combat": 26, "ranged": 0, "unarmed": 15, "armour_grade": 1},
    "sergeant": {"name": "Magistrate's Guard Sergeant", "combat": 34, "ranged": 0, "unarmed": 20, "armour_grade": 2},
    "members": [2, 3], "squad_name": "KMM Castaway recovery party", "squad_from": "1173-gamedata.base",
-   "chance_per_day": 0.25, "range": [4000, 12000], "repeat_days": 9999, "num_forces": 3},
-  "rival": {"from": "Survivors of Four-Teeth' Milton", "name": "KMM Castaway rivals", "members": [2, 3], "town": "18919-Newwworld.mod", "bar_chance": 100}
+   "chance_per_day": 0.25, "range": [4000, 12000], "repeat_days": 9999, "num_forces": 3}
  },
  "test_start":{
   "_doc": "Скрыт плейтестом 22.11 (в меню один старт — Castaway): записи и sid остаются (они в установленном KMM_Fix, сейв), старт скрыт флагом REMOVED, как прочие. Тестовый старт (плейтест 2026-11-17): точка в Великой пустыне (регион Heng), где был Castaway до 21.11; все навыки 120; броня RELIC во всех слотах (набор Iron Warrior Unyielding Terminator + лайнер Terminator; пояс, плащ, очки, рюкзак — лучшие в своём слоте), качество брони 5 (как у Lord Ohta); двуручный Deathwatch - Relic Chainsaw Sword качества Meitou (мастер Cross); протезы Soul Tube Overlord на все 4 конечности, качество 100. sids постоянные (не сдвигают sid KMM_Fix сейва кампании).",

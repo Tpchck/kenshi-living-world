@@ -1500,7 +1500,7 @@ def acceptance_signs(t0, save_root=None):
 
 
 def _t014_save_scan(save_dir):
-    """T-014 save facts (read-only): strongbox in a player pack, Castaway raid / recovery campaigns running, robot limbs on NPC
+    """T-014 save facts (read-only): strongbox in a player pack, Castaway recovery campaign running, robot limbs on NPC
     squads, the barge wreck town. Sids come from the built KMM_Fix (names from rules/streams/fix.json) and data/catalog.json."""
     if not save_dir or not os.path.isfile(os.path.join(save_dir, "quick.save")):
         return None
@@ -1514,7 +1514,7 @@ def _t014_save_scan(save_dir):
     tn = lambda it: kmod.type_name(it.type) if isinstance(it.type, int) else str(it.type)  # noqa: E731
     cw = rules.get("castaway_world", {})
     box_name = (cw.get("strongbox") or {}).get("name")
-    camp_names = {(cw.get("raid") or {}).get("name"): "raid", (cw.get("recovery") or {}).get("name"): "recovery"}
+    camp_names = {(cw.get("recovery") or {}).get("name"): "recovery"}
     box = {it.sid for it in fixm.items if tn(it) == "ITEM" and it.name == box_name}
     camps = {it.sid: camp_names[it.name] for it in fixm.items if tn(it) == "FACTION_CAMPAIGN" and it.name in camp_names}
     owner = {}   # campaign kind -> faction sids that list it
@@ -1577,7 +1577,7 @@ def wave_signs(t0, save_root=None):
     t14 = []
     if sv:
         t14.append(("found" if sv["box"] else "missing", f"strongbox in a player pack (x{sv['box']})", f"save {sv['save']}"))
-        for kind, label in (("raid", "Dust Bandit raid campaign"), ("recovery", "UC recovery party campaign")):
+        for kind, label in (("recovery", "UC recovery party campaign"),):
             n = sv["camp"].get(kind, 0)
             t14.append(("found" if n else "missing", f"{label} running (x{n})",
                         None if sv["camp_known"].get(kind) else f"{label}: no faction lists it in the built KMM_Fix"))

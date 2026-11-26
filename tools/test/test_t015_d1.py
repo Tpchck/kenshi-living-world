@@ -1,9 +1,8 @@
-"""T-015 D1: the Castaway start (raid source in range, strongbox illegal where the start town trades, castaway text) and what catches
+"""T-015 D1: the Castaway start (strongbox illegal where the start town trades, castaway text) and what catches
 the eye (no RELIC for sale in bars, no foreign-script unexplored names, tier words without brackets). Rule-level checks and stub
 records need no game; checks of a built mod run when build/KMM_Fix/KMM_Fix.mod exists."""
 import collections
 import json
-import math
 import os
 import sys
 import types
@@ -14,8 +13,6 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
 import kmod  # noqa: E402
 from kmod import Ref  # noqa: E402
 
-START = (19462, 47373)
-
 
 def _fix():
     return json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
@@ -24,36 +21,6 @@ def _fix():
 def _built():
     p = os.path.join(ROOT, "build", "KMM_Fix", "KMM_Fix.mod")
     return kmod.read(p, strict=False) if os.path.isfile(p) else None
-
-
-def test_raid_source_within_range_of_the_start():
-    CW = _fix()["castaway_world"]
-    C, R = CW["camp"], CW["raid"]
-    d = math.hypot(C["pos"][0] - START[0], C["pos"][2] - START[1])
-    assert R["range"][0] <= d <= R["range"][1], d
-    assert C["instance_id"].endswith("-KMM_Fix-INGAME")
-    assert C["instance_id"] != _fix()["castaway_wreck"]["town"]["instance_id"]
-    assert R["inherits"] == "BASE normal assault", "not the cannibal raid with cages and cooking pots"
-    assert isinstance(R["announce"], list) and R["announce"] and all(t.isascii() for t in R["announce"])
-    assert _fix()["survival_start"]["enabled"]
-
-
-def test_raid_source_built():
-    m = _built()
-    reg = json.load(open(os.path.join(ROOT, "rules", "synergy_sids.json"), encoding="utf-8"))["sids"]
-    if m is None or "cast:camp:var" not in reg:
-        return
-    items = {it.sid: it for it in m.items}
-    var = items.get(reg["cast:camp:var"])
-    if var is None:
-        return
-    CW = _fix()["castaway_world"]
-    assert [r.target for r in var.refs["world state"]] == [reg["cast:state"]]
-    assert var.refs["faction"][0].target == CW["raid"]["faction"]
-    camp = items[reg["cast:raid"]]
-    assert camp.refs["dialog announcement"][0].target in items
-    ann = items[camp.refs["dialog announcement"][0].target]
-    assert items[ann.refs["lines"][0].target].values.get("text0")
 
 
 def test_strongbox_illegal_in_the_start_town_cultures():
@@ -84,13 +51,10 @@ def test_marker_faction_is_not_real():
 
 def test_recovery_guards_have_their_own_stats():
     """fcs.def: "combat stats" apply only if no STATS record is assigned; the Samurai Police template carries one (50), so the guards
-    get STATS records of their own at the intended level, below the raid's."""
+    get STATS records of their own at the intended level."""
     C = _fix()["castaway_world"]["recovery"]
     assert C["stats_template"][0] == "STATS" and C["stat_value"] <= C["sergeant"]["combat"]
     assert set(C["combat_fields"]) >= {"attack", "defence", "dodge"}
-    R = _fix()["castaway_world"]["raid"]
-    party = C["sergeant"]["combat"] + C["members"][1] * C["guard"]["combat"]
-    assert party < R["num_forces"] * 28, "the party as a whole is below the raid (a Dust Bandit squad: boss 28, men 10-16, num forces)"
     m = _built()
     reg = json.load(open(os.path.join(ROOT, "rules", "synergy_sids.json"), encoding="utf-8"))["sids"]
     if m is None or "cast:guard:stats" not in reg:

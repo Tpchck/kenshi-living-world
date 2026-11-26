@@ -24,15 +24,13 @@ def test_strongbox_rules_keep_the_total():
 
 def test_recovery_party_is_small_weaker_and_far():
     fix = _fix()
-    C, R = fix["castaway_world"]["recovery"], fix["castaway_world"]["raid"]
+    C = fix["castaway_world"]["recovery"]
     top = 1 + C["members"][1]
     assert top <= 4 and C["num_forces"] <= 4
-    assert top < R["num_forces"], "smaller than the Dust Bandit raid"
     assert C["guard"]["combat"] <= 30 and C["sergeant"]["combat"] <= 40, "below the Samurai Police 50"
     assert C["guard"]["armour_grade"] <= 1 and C["sergeant"]["armour_grade"] <= 2
     assert C["range"][0] >= 3000, "the trigger is away from the start shore (nearest UC town ~35 km)"
     assert C["repeat_days"] >= 999, "one party in effect, no loop"
-    assert C["chance_per_day"] <= R["chance_per_day"] * 2
 
 
 def test_strongbox_built_records():
