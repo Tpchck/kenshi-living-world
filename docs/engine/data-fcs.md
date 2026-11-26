@@ -146,6 +146,7 @@ Fields are FCS keys; v0/v1/v2 are ref values. All [code] (fcs.def) unless marked
   `dialogue package`, `announcement dialogue`, `unique replacement spawn` (14 vanilla), `shopping`, `is trader`, `NPC class` [code].
 - `money min` was not an exe string but the key exists and is read (built from pieces) [?].
 - Locational damage: `CHARACTER."starting health"` -> LOCATIONAL_DAMAGE `val0 < -100` = amputation at start (used for limb replacement) [code].
+- NPC robotic limbs: `CHARACTER."robot limbs"` LIMB_REPLACEMENT (val0 quality, val1 relative chance; quality < 0 keeps the own limb); the engine rolls each limb slot (LIMB_REPLACEMENT `slot` 50-53) among the entries of that slot. 427 vanilla characters use it (Dummy limbs quality -1 weight 940-980 against 2-60 per robotic entry, about 4 % per limb). A slot with no keep entry always gets a prosthesis. `CHARACTER."inventory"` takes ITEM only (no limbs); limbs travel in VENDOR_LIST `robotics` (shops, loot spawns) and in SQUAD_TEMPLATE `vendors` (stock or camp loot) [game: fcs.def, data scan]. Used by tools/streams/cyber.py (T-014).
 - BUILDING_FUNCTIONALITY `world resource mining` (1 IRON, 3 COPPER) sets which map layer a production building reads [code].
 - ITEM: `item function`, `persistent`, `stackable`, `quality`, `charges`, `profitability`, `production time`, `food crop`, `trade item` [code].
 

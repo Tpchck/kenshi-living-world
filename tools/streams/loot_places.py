@@ -75,6 +75,7 @@ def apply(ctx, s, syn):
                 swapped += 1
         if swapped:
             s.report["loot_lair_towns"] += 1
+    ctx._loot_lair_lists = {k: v for k, v in made.items() if v}   # (culture, tier) -> list sid: tools/streams/cyber.py adds limbs to them
     reg.save()
 
 
