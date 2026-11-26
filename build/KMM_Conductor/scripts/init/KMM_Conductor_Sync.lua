@@ -187,7 +187,7 @@ function CA.player_tech(target)
   return lvl, "estimate"
 end
 -- T-010 (3): campaigns of every faction aimed at the player (vanilla and own) count against the base raid, not only our own
-function CA.vs_player()
+function CA.vs_player_raw()
   local pf, n = KC.CFG.player_faction, 0
   local seen = {}
   local ok, facs = pcall(function() return getGameWorld().factionMgr:getAllFactions() end)
@@ -208,6 +208,12 @@ function CA.vs_player()
     end
   end
   return n
+end
+-- T-015 L2: the engine reads in it (getAllFactions, warMgr.activeCampaigns) have no first-call trace in the game: crash lock around the first call of the
+-- session (state/probe_vs_player.lock; a lock found at start = the previous session crashed there -> .off, the count stays 0)
+function CA.vs_player()
+  local ok, n = CA.probe_call("vs_player", CA.vs_player_raw)
+  return (ok and type(n) == "number") and n or 0
 end
 -- T-010 (3): decide the drop BEFORE the raid costs anything (last_raid, relation): returns a reason when the native raid is possible but
 -- must not happen (campaigns already on the player, or every usable campaign needs a higher town level than his); nil otherwise.

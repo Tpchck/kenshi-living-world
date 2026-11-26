@@ -934,7 +934,7 @@ end
 -- T-010 (16): a squad with ANY member in a cage/prison, in shackles or kidnapped (a player cage keeps him) stays persistent. Platoon-level
 -- flags first (they cover non-leader members and a free squadmate promoted to leader), then the leader as a fallback. The engine reads have no
 -- in-game trace yet: the first call logs every raw reading once (NAT.held_seen), later positive answers log the reason where the caller does.
-function NAT.held(p)
+function NAT.held_read(p)
   local function yes(fn) local ok, r = pcall(fn); return ok and r == true end
   local why
   if yes(function() return p.imprisoned end) then why = "prison (squad flag)" end
@@ -954,6 +954,14 @@ function NAT.held(p)
       tostring(US ~= nil), rd(function() return ch.inSomething end), rd(function() return type(ch.inSomething) end),
       rd(function() return ch.isChained end), rd(function() return ch:isKidnapped() end), tostring(why)))
   end
+  return why
+end
+-- T-015 L2: the reads above (Platoon.imprisoned, isAnyoneCaptured, isKidnapped, Character.inSomething) have no first-call trace in the game: the first
+-- call of the session runs under a crash lock (state/probe_held.lock; a lock found at start = the previous session crashed there -> .off, no hold reading).
+function NAT.held(p)
+  local why
+  local ran = probe_call("held", function() why = NAT.held_read(p) end, false)
+  if not ran then return nil end
   return why
 end
 function NAT.has(k)   -- ключ — постоянный отряд из реестра U1

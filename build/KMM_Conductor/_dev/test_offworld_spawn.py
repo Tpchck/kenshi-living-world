@@ -83,6 +83,12 @@ local nrem, rwhy = T.gear_cap_character(rch, civ.x, civ.z)
 check(nrem == 1 and inv.removed == 1 and inv.items[1] == worn and #inv.items == 1, "gear cap: the carried item went, the equipped one stayed (" .. tostring(nrem) .. " " .. tostring(rwhy) .. ")")
 local nrem2 = T.gear_cap_character(rch, wx, wz)
 check(nrem2 == 0 and inv.removed == 1, "gear cap: nothing outside the walls")
+-- T-015 L2: NAT.held reads run under a first-call crash lock; a stale lock at start disables the reading (no hold, no call), and writes .off
+local held_plat = { imprisoned = true }
+local lk = io.open(TMPD .. "/probe_held.lock", "w"); if lk then lk:write("1"); lk:close() end
+check(T.held(held_plat) == nil, "held: a stale crash lock disables the reading")
+local off = io.open(TMPD .. "/probe_held.off", "r")
+check(off ~= nil, "held: .off written after a stale lock"); if off then off:close() end
 -- a job: off-world refugees march toward a town (the engine's nearest town; the stub names it "Town", unknown = treated as civilised)
 local nsp = #SPAWNS
 T._enqueue({ kind = "refugees", fid = F, why = "offworld test", ev = 0 })
@@ -121,6 +127,7 @@ def run_scenario(huge, scenario):
         run(open(f, encoding="utf-8").read(), f.split("\\")[-1])
     run('KMM_C_INT.ROOT = "' + TMP + '"', "root")
     run(open(B + r"\KMM_Traces.lua", encoding="utf-8").read(), "KMM_Traces.lua")
+    run('TMPD = "' + TMP + '"', "tmpd")
     run(("HUGE = true\n" if huge else "HUGE = false\n") + COMMON + scenario +
         "\nRESULT = #FAILS == 0 and ('OK ' .. N) or ('FAIL: ' .. table.concat(FAILS, '; '))\n", "test")
     L.lua_getfield.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_char_p]
