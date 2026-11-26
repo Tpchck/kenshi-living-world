@@ -241,7 +241,7 @@ MARKERS = [
     ("debug.log", "TGM write FAIL", "цены города: запись не прошла — работает старый множитель торговца"),
     ("debug.log", "TGM town", "цены города изменились от склада (дефицит/избыток/осада)"),
     ("debug.log", "TGM persist", "цены города: сохраняет ли движок их в сейве"),
-    ("rumors.log", "VISIBILITY day=", "заметность слухов: доля событий мира, дошедших до игрока (последняя строка ниже)", r"VISIBILITY day=\d+ events=\d+ shown=(\d+)"),
+    ("rumors.log", "VISIBILITY day=", "заметность слухов: доля событий мира, дошедших до игрока (последняя строка ниже)", r"VISIBILITY day=\d+ events=\d+ shown=(\d+) merged=\d+ pct=[\d.]+ ready=[1-9]"),
     ("rumors.log", "VISIBILITY skipped", "слухи: при сохранении журнал мира ни разу не читался (модуль выключен или не стартовал)"),
     ("rumors.log", "told event=", "T-003 слухи: житель рассказал о событии мира (Character:say)"),
     ("rumors.log", "told list taken from the conductor state", "слухи: рассказанное взято из состояния дирижёра после загрузки (одно место сохранения)"),
@@ -1556,9 +1556,11 @@ def wave_signs(t0, save_root=None):
     t15 = []
     vis = [l for l in rum if "VISIBILITY day=" in l]
     if vis:
-        m = re.search(r"pct=([\d.]+)", vis[-1])
+        m = re.search(r"pct=([\d.]+)(?: ready=(\d+))?", vis[-1])
         pct = float(m.group(1)) if m else 0.0
-        t15.append(("found" if pct > 15 else "contradicted" if pct <= 5.6 else "missing", f"rumors VISIBILITY pct={pct}",
+        rdy = int(m.group(2)) if m and m.group(2) else None   # T-016: pct over ready events; none ready yet = nothing to judge
+        t15.append(("missing" if rdy == 0 else "found" if pct > 15 else "contradicted" if pct <= 5.6 else "missing",
+                    f"rumors VISIBILITY pct={pct}" + (f" of {rdy} ready" if rdy is not None else ""),
                     "rumors.log: " + vis[-1].split("\t")[-1][:160]))
     else:
         t15.append(("missing", "rumors VISIBILITY line", None))

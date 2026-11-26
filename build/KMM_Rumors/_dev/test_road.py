@@ -86,7 +86,8 @@ local V = R.visibility()
 check(V.shown == 0 and V.merged == 0 and V.roadj == 1 and V.pct == 0, "journal-only: shown=" .. V.shown .. " roadj=" .. tostring(V.roadj) .. " pct=" .. V.pct)
 check(R.fn.told()["1"] == "journal", "told index value journal")
 R.fn.vislog(true)
-check(logtext():find("pct=0.0 journal=%d+ smalltalk=%d+ roadj=1 src=", 1) ~= nil, "VISIBILITY line keeps pct= and gets roadj=")
+check(logtext():find("pct=0.0 ready=%d+ journal=%d+ smalltalk=%d+ roadj=1 src=", 1) ~= nil, "VISIBILITY line keeps pct=, gets ready= (T-016) and roadj=")
+check(V.ready ~= nil and V.ready >= 0, "T-016: ready count present: " .. tostring(V.ready))
 -- a spoken road line stays "say" (shown) and wins over a journal marker of the same id
 R.told["1|road"] = true
 check(R.fn.told()["1"] == "say" and R.visibility().shown == 1 and R.visibility().roadj == 0, "say beats the journal marker")

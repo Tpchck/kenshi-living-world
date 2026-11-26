@@ -862,9 +862,13 @@ end
 -- shown — сказано пузырём (say ok); merged — слито в сказанный слух (видно как часть его); pct = 100*(shown+merged)/events.
 -- roadj — T-015 L1: события, ушедшие на дороге только в журнал (без говорящего); в shown/pct не входят.
 -- types — все типы мира, по убыванию total, при равенстве по имени; shown в типе считает shown+merged.
+-- T-016: pct counts over ready events (told, or tellable, allowed and past its news delay at the player's last position; a herald
+-- makes the delay 0): on game day 2 every event was still on its way and pct 0 read as a fault. events= stays all events.
 local function visibility()
   local idx = toldIndex()
-  local byT, M, N, K, J = {}, 0, 0, 0, 0
+  local byT, M, N, K, J, D = {}, 0, 0, 0, 0, 0
+  local h = gameHours()
+  local dayNow, lp = h and h / 24 or nil, R.lastXZ
   for _, id in ipairs(R.order) do
     local e = R.events[id]
     if e then
@@ -875,6 +879,13 @@ local function visibility()
       local v = idx[tostring(id)]
       if v == "say" then N = N + 1; b.s = b.s + 1 elseif v == "merged" then K = K + 1; b.s = b.s + 1
       elseif v == "journal" then J = J + 1 end   -- T-015 L1: road line in the journal only — counted apart, not in pct
+      local ready = v == "say" or v == "merged"
+      if not ready and dayNow and lp and tellable(e) and (not R.capAllowed or R.capAllowed(e)) then
+        local ex, ez = eventXZ(e)
+        local delay = R.heard[tostring(id)] and 0 or newsDelay(e, ex, ez, lp[1], lp[2])
+        ready = dayNow - (e.day or 0) >= delay
+      end
+      if ready then D = D + 1 end
     end
   end
   local list = {}
@@ -882,8 +893,8 @@ local function visibility()
   table.sort(list, function(a, b) if a[2].t ~= b[2].t then return a[2].t > b[2].t end return a[1] < b[1] end)
   local parts = {}
   for _, p in ipairs(list) do parts[#parts + 1] = string.format("%s:%d/%d", p[1], p[2].s, p[2].t) end
-  local pct = M > 0 and (100 * (N + K) / M) or 0
-  return { events = M, shown = N, merged = K, roadj = J, pct = pct, types = table.concat(parts, ","), by = byT }
+  local pct = D > 0 and (100 * (N + K) / D) or 0
+  return { events = M, ready = D, shown = N, merged = K, roadj = J, pct = pct, types = table.concat(parts, ","), by = byT }
 end
 local function visLog(force)
   if not R.src then   -- T-003: no read of the conductor journal in this session (module off or not started): no zeros in the metric
@@ -893,11 +904,11 @@ local function visLog(force)
   local okV, v = pcall(visibility)
   if not okV then log("visibility failed: " .. tostring(v)); return end
   local h = gameHours()
-  local sig = string.format("%d|%d|%d|%d|%d|%d", v.events, v.shown, v.merged, R.vstat.journal, R.vstat.small, v.roadj)
+  local sig = string.format("%d|%d|%d|%d|%d|%d|%d", v.events, v.ready, v.shown, v.merged, R.vstat.journal, R.vstat.small, v.roadj)
   if not force and sig == R.visSig then return end
   R.visSig = sig
-  log(string.format("VISIBILITY day=%d events=%d shown=%d merged=%d pct=%.1f journal=%d smalltalk=%d roadj=%d src=%s types=%s",
-    h and math.floor(h / 24) or -1, v.events, v.shown, v.merged, v.pct, R.vstat.journal, R.vstat.small, v.roadj, tostring(R.src), v.types))
+  log(string.format("VISIBILITY day=%d events=%d shown=%d merged=%d pct=%.1f ready=%d journal=%d smalltalk=%d roadj=%d src=%s types=%s",
+    h and math.floor(h / 24) or -1, v.events, v.shown, v.merged, v.pct, v.ready, R.vstat.journal, R.vstat.small, v.roadj, tostring(R.src), v.types))
 end
 R.visibility = visibility
 R.journaled = function(id) return R.jdone[tostring(id)] == true end   -- для хроники Nemesis: слух уже в журнале
@@ -934,6 +945,7 @@ local function captureAllowed(e)   -- T-010 (20): capture news vs Reactive World
   end
   return false
 end
+R.capAllowed = captureAllowed   -- T-016: the visibility count (defined above) uses the same gate
 local function pickOne(pool) return pool[math.random(#pool)] end
 local function smallLines(tsid, lx, lz, town)
   local L = T[CFG.LANG] or T.en
@@ -1246,7 +1258,7 @@ local function tryTell()
   local pcAny = listener or anyPlayer()   -- T-015 L1: heralds are read wherever the player is, not only inside a town
   if pcAny then
     local ax, az = vec(pcAny:getPosition())
-    if ax then pcall(scanHeralds, ax, az) end
+    if ax then R.lastXZ = { ax, az }; pcall(scanHeralds, ax, az) end   -- T-016: the place the visibility count measures delays from
   end
   if not listener then
     R.visit = nil
@@ -1268,18 +1280,22 @@ local function tryTell()
   end
   local lx, lz = vec(listener:getPosition())
   local canTell = (R.townCount[tkey] or 0) < CFG.MAX_PER_TOWN and clk - (R.lastTellClock or -1e9) >= CFG.RUMOR_GAP_SEC
-  local told = 0
+  local told, nospk = 0, false
   if canTell then
     local ctx = { tkey = tkey, place = cleanName(tkey, nil), clk = clk, dayNow = dayNow, dayI = dayI, visit = visit, lx = lx, lz = lz }
     for _, c in ipairs(collectCands(lx, lz, dayNow)) do
       local speaker = findSpeaker(listener)
-      if not speaker then break end
+      if not speaker then nospk = true; break end
       ctx.speaker = speaker
       if deliverCand(c, ctx) then
         told = told + 1
         if told >= CFG.MAX_PER_CHECK then break end
       end
     end
+  end
+  if nospk and told == 0 and CFG.ROAD_ON then   -- T-016: no speaker in this town (an emptied camp): the road branch and its journal still run
+    local okR, errR = pcall(roadTell, listener, now)
+    if not okR then log("road tell failed: " .. tostring(errR)) end
   end
   -- V4: в этом визите новостей не прозвучало — через ENTRY_DELAY_SEC после входа житель скажет о местном
   if told == 0 and CFG.SMALLTALK_ON and visit.told == 0 and not visit.small and clk - visit.t0 >= CFG.ENTRY_DELAY_SEC
