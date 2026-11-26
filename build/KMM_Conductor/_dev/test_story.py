@@ -253,15 +253,26 @@ for _, c in ipairs(CFG.towns or {}) do
 end
 check(near_sid and far_sid, "two pairs far apart found for the event bias test")
 if near_sid and far_sid then
-  local hit = { [near_sid] = 0, [far_sid] = 0 }
-  local sub = KC.subscribe("*", function(ev) if hit[ev.town_sid] then hit[ev.town_sid] = hit[ev.town_sid] + 1 end end)
+  -- share of events in the player's region with the bias on against the same run with it off (attacker power already weights the pool)
   local ti = CFG.town_info[near_sid]
-  for i = 1, 400 do
-    C.reset(); KC.DAY = 10; KC.PPOS = { x = ti.x, z = ti.z, day = 10 }
-    pcall(KC.major_event, 10)
+  local function near(sid) local t = CFG.town_info[sid]; return t and t.x and ((t.x - ti.x) ^ 2 + (t.z - ti.z) ^ 2) <= R.radius ^ 2 end
+  local function share(on)
+    local en, eall = 0, 0
+    local sub = KC.subscribe("*", function(ev) if ev.town_sid and CFG.town_info[ev.town_sid] then eall = eall + 1; if near(ev.town_sid) then en = en + 1 end end end)
+    R.enabled = on
+    math.randomseed(17)
+    for i = 1, 800 do
+      C.reset(); KC.DAY = 10; KC.PPOS = { x = ti.x, z = ti.z, day = 10 }
+      pcall(KC.major_event, 10)
+    end
+    KC.unsubscribe(sub)
+    return en, eall
   end
-  KC.unsubscribe(sub)
-  check(hit[near_sid] > hit[far_sid], "big event falls on the town near the player more often (" .. hit[near_sid] .. " vs " .. hit[far_sid] .. ")")
+  local n0, a0 = share(false)
+  local n1, a1 = share(true)
+  R.enabled = true
+  check(a0 > 40 and a1 > 40, "big events happen in the bias test (" .. a0 .. ", " .. a1 .. ")")
+  check(a0 > 0 and a1 > 0 and n1 / a1 > n0 / a0, string.format("big events fall in the player's region more often with the bias (%d/%d) than without (%d/%d)", n1, a1, n0, a0))
 end
 KC.PPOS = nil
 C.story_reset(); C.reset()
