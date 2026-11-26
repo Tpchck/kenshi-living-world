@@ -39,7 +39,7 @@ def apply(ctx, s, R, start_sid, syn):
     reg = syn["reg"]
     sid = lambda k: reg.sid("cast:" + k)   # noqa: E731
     mk = s.new("FACTION", R["marker"]["name"], sid=sid("marker"),
-               values={"default relation": 0, "not real": False, "offers bounties": False})
+               values={"default relation": 0, "not real": True, "offers bounties": False})
     wes = s.new("WORLD_EVENT_STATE", R["marker"]["state"], sid=sid("state"),
                 values={"notes": "true only in a game begun with the Castaway start (its faction relations)", "player involvement": False},
                 refs={"player ally": [Ref(mk.sid, 1, 0, 0)]})
@@ -61,8 +61,10 @@ def apply(ctx, s, R, start_sid, syn):
     refs = {"world state": [gate] + [Ref(_one(ctx, s, "WORLD_EVENT_STATE", n), int(v), 0, 0) for n, v in C.get("world_state", [])],
             "inherits from": [Ref(_one(ctx, s, "FACTION_CAMPAIGN", C["inherits"]), 0, 0, 0)],
             "squads to use": [Ref(_one(ctx, s, "SQUAD_TEMPLATE", n), int(w), 0, 0) for n, w in C["squads"]]}
-    if C.get("announce"):
-        refs["dialog announcement"] = [Ref(_one(ctx, s, "DIALOGUE", C["announce"]), 0, 0, 0)]
+    if C.get("announce"):   # T-015 D1: its own announcement with a line (the hunt one of this gang is empty: no hunt for Dust Bandits)
+        import synergy
+        ann = synergy._announce(s, reg, "cast:raid", C["announce"], "Dust Bandits", "KMM Castaway announce")
+        refs["dialog announcement"] = [Ref(ann.sid, 0, 0, 0)]
     camp = s.new("FACTION_CAMPAIGN", C["name"], sid=sid("raid"), refs=refs, values={
         "display name": C["display"], "is hostile": True, "target characters": True, "territorial triggers": True,
         "chance per day": F32(C["chance_per_day"]), "range near": F32(C["range"][0]), "range far": F32(C["range"][1]),
@@ -71,6 +73,7 @@ def apply(ctx, s, R, start_sid, syn):
         "travel speed loaded": 4, "travel speed unloaded": 1, "key": 0})
     s.add_refs(fac, "campaigns", [Ref(camp.sid, 0, 0, 0)])
     s.report["cast_raid"] += 1
+    camp_town(ctx, s, R.get("camp") or {}, gate, sid, fac)
 
     V = R["rival"]
     src = s.mb.items.get(_one(ctx, s, "SQUAD_TEMPLATE", V["from"]))
@@ -88,6 +91,34 @@ def apply(ctx, s, R, start_sid, syn):
     strongbox(ctx, s, R.get("strongbox") or {}, st, sid)
     recovery(ctx, s, R.get("recovery") or {}, gate, sid)
     reg.save()
+
+
+def camp_town(ctx, s, T, gate, sid, fac):
+    """T-015 D1: the raid's source. A territorial campaign starts only within range of a town of its faction, and the only placed
+    Dust Bandit town stood 73 km from the start. A Dust Bandit camp (a copy of the vanilla camp: debris, cold fire, loot, roaming
+    raiders) is placed by one instance in the KMM_Fix level file 8-20 km from the start shore (the way the barge wreck is placed).
+    The base record is the bare wreckage; its "override town" variant carries the Castaway world state, the faction and the
+    squads, so only a Castaway game has a bandit town there."""
+    if not T:
+        return
+    import castaway_wreck as W
+    tpl = ctx.M[T["template"]]
+    vals = {"distant mesh": False, "is public": False, "is secret": False, "residents override": False, "spawn in town centre": False,
+            "no-foliage range": F32(T["no_foliage_range"]), "size radius": F32(T["size_radius"]), "num centrepoints": int(T["centrepoints"]),
+            "gear artifacts max value": 0, "gear artifacts min value": 0, "item artifacts max value": 0, "item artifacts min value": 0,
+            "type": int(T["type"]), "unexplored name": T["unexplored_name"]}
+    keep = {k: [Ref(r.target, r.v0, r.v1, r.v2) for r in tpl.refs.get(k, []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
+            for k in ("debris", "debris building")}
+    base = s.new("TOWN", T["name"], template=tpl.sid, sid=sid("camp"), values=vals)
+    base.refs = {k: list(v) for k, v in keep.items()}
+    var = s.new("TOWN", T["variant_name"], template=tpl.sid, sid=sid("camp:var"), values=vals)
+    var.refs = {k: list(v) for k, v in keep.items()}
+    for k in ("loot spawn", "roaming squads", "faction"):
+        var.refs[k] = [Ref(r.target, r.v0, r.v1, r.v2) for r in tpl.refs.get(k, [])]
+    var.refs["world state"] = [gate]
+    base.refs["override town"] = [Ref(var.sid, 0, 0, 0)]
+    W._place(T, base.sid)
+    s.report["cast_camp"] += 1
 
 
 def strongbox(ctx, s, B, st, sid):
@@ -118,9 +149,17 @@ def recovery(ctx, s, C, gate, sid):
     guards = {}
     for key in ("guard", "sergeant"):
         G = C[key]
+        # T-015 D1: the template's STATS record (KMM_Wardrobe points the Samurai Police at "KMM patrol 50 ...") wins over the
+        # "combat stats" fields (fcs.def: they apply only "if no stats data assigned"), so the guards get their own STATS
+        tn, nm, ssid = C["stats_template"]
+        st_t = ctx.M[ssid] if ssid and ssid in ctx.M else ctx.find(tn, nm)
+        fields = set(C["combat_fields"])
+        stats = s.new("STATS", G["name"] + " stats", sid=sid(key + ":stats"),
+                      values={k: F32(G["combat"] if k in fields else C["stat_value"]) for k, v in st_t.values.items() if isinstance(v, float)})
         guards[key] = s.new("CHARACTER", G["name"], template=C["template"], sid=sid(key), values={
             "combat stats": int(G["combat"]), "ranged stats": int(G["ranged"]), "unarmed stats": int(G["unarmed"]),
             "armour grade": int(G["armour_grade"]), "bounty amount": 0, "bounty amount fuzz": 0, "bounty chance": 0})
+        guards[key].refs["stats"] = [Ref(stats.sid, 0, 0, 0)]
     src = ctx.M[C["squad_from"]]
     uc = [Ref(fac, 0, 100, 0)]
     q = s.new("SQUAD_TEMPLATE", C["squad_name"], sid=sid("recovery_squad"),

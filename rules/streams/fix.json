@@ -64,16 +64,22 @@
   "enabled": true,
   "marker": {"name": "Castaways", "state": "KMM Castaway start"},
   "nest": {"template": "16842-gamedata.base", "biome": "Border Zone", "weight": 300},
-  "raid": {"faction": "200-gamedata.base", "name": "KMM Castaway: Dust Bandit raid on the Hub", "display": "Dust Bandit raid", "inherits": "BASE- standard cannibal raid", "squads": [["Dust Bandit squad", 100], ["Dust bandit 1st contact", 50]], "world_state": [["player is ally of Dust Bandits", 0]], "announce": "KMM hunt announce: Dust Bandits", "chance_per_day": 0.15, "range": [8000, 20000], "repeat_days": 5, "num_forces": 6},
+  "camp": {"_doc": "T-015 D1: the source of the Dust Bandit raid (a territorial campaign starts only within range near-far of a town of its faction; the only placed Dust Bandit town, Dust King Tower, is 73 km from the start). A camp placed 11 km north of the start (flat ground, raw height 936 on fullmap.tif = y ~150, biome Flats Lagoon): a copy of the vanilla Dust Bandit Camp, base = wreckage, override variant = Castaway state + faction + roaming raiders + loot (the way the barge wreck is placed). Range of the raid 8000-20000 holds it.",
+   "template": "16842-gamedata.base", "name": "Dust Bandit raiders' camp", "variant_name": "Dust Bandit raiders' camp (Castaway)", "unexplored_name": "Smoke on the flats",
+   "type": 9, "size_radius": 200.0, "no_foliage_range": 60.0, "centrepoints": 4, "instance_id": "2-KMM_Fix-INGAME", "pos": [17551.0, 150.0, 36540.0]},
+  "raid": {"faction": "200-gamedata.base", "name": "KMM Castaway: Dust Bandit raid on the Hub", "display": "Dust Bandit raid", "inherits": "BASE normal assault", "squads": [["Dust Bandit squad", 100], ["Dust bandit 1st contact", 50]], "world_state": [["player is ally of Dust Bandits", 0]], "announce": ["Dust Bandits are coming for the castaways. They smelled the wreck.", "Keep your blades close, stranger. The dust is full of raiders tonight."], "chance_per_day": 0.15, "range": [8000, 20000], "repeat_days": 5, "num_forces": 6},
   "strongbox": {
    "_doc": "T-014 step 3: the rest of the 50 000 cats (survival_start.money + value = 50 000) is an ITEM in the old hand's pack (CHARACTER inventory). trade item True: sold at full price; the weight is felt (no backpack). Listed in illegal goods of the United Cities cultures (faction culture empire and the town culture empire SW override): guards treat it as contraband (fcs.def ITEMS_CULTURE illegal goods).",
-   "name": "Magistrate's Strongbox", "template": "2288-gamedata.base", "value": 30000, "weight_kg": 15, "carrier": "Castaway old hand",
-   "description": "Iron-banded and sealed with the magistrate's mark. Payroll for the guards and a down payment for the ore camps, hauled out of a wreck by a man in shackles. Every guard of the United Cities knows its weight and its seal. Fence it, bury it or lose it, but do not carry it through a gate.",
-   "cultures": ["51761-rebirth.mod", "62854-rebirth.mod"]},
+   "name": "Magistrate's Strongbox", "template": "585-gamedata.base", "value": 30000, "weight_kg": 15, "carrier": "Castaway old hand",
+   "description": "Iron-banded and sealed with the magistrate's mark. Payroll for the guards and a down payment for the ore camps, hauled out of a wreck by a convict. Every guard of the United Cities knows its weight and its seal. Fence it, bury it or lose it, but do not carry it through a gate.",
+   "cultures": ["51761-rebirth.mod", "62854-rebirth.mod", "1532813-rebirth.mod", "62174-rebirth.mod", "1535238-Books+.mod"],
+   "flats_lagoon_factions": ["Free Traders", "Tech Hunters", "Machinists", "Cyber Punks"]},
   "recovery": {
    "_doc": "T-014 step 3: the guards who walked away. A small United Cities party (3-4 men; the Dust Bandit raid is 8-30) hunts the player's characters. Territorial trigger from the United Cities towns only (range near-far; the nearest UC town is ~35 km from the start): not at the shore but when the squad walks toward the cities, so the start is not a death spiral. repeat_days 9999 as in the vanilla Empire Visit TaxMan: one party in effect, no chain (no victory or loss trigger). No engine world state tests for an item: the campaign ends by range, repeat limit and the party's death. Guards are copies of Samurai Police with lowered stats (combat 26, sergeant 34, against 50; armour grade 1 and 2).",
    "faction": "defaultEmpireFactionSID", "name": "KMM Castaway: guards who walked away", "display": "Recovery party",
    "inherits": "59669-Dialogue.mod", "ally_state": "59744-Dialogue.mod", "template": "469-gamedata.base",
+   "stats_template": ["STATS", "hire medic", null], "stat_value": 26,
+   "combat_fields": ["attack", "defence", "dodge", "unarmed", "katana", "sabres", "hackers", "heavy weapons", "blunt", "poles", "bow", "ff", "turrets"],
    "guard": {"name": "Magistrate's Guard", "combat": 26, "ranged": 0, "unarmed": 15, "armour_grade": 1},
    "sergeant": {"name": "Magistrate's Guard Sergeant", "combat": 34, "ranged": 0, "unarmed": 20, "armour_grade": 2},
    "members": [2, 3], "squad_name": "KMM Castaway recovery party", "squad_from": "1173-gamedata.base",
@@ -880,17 +886,17 @@
   "talk": {
    "chance": 12, "repetition_limit": 4, "packages": ["trade", "guard"], "factions": ["Nomads"],
    "trade": [
-    "The sea spat six men in chains onto the lagoon shore. One of them dragged a magistrate's strongbox out of the surf. Fifty thousand, they say.",
+    "The sea spat six convicts onto the lagoon shore. One of them dragged a magistrate's strongbox out of the surf. Fifty thousand, they say.",
     "That prison barge never reached the south. Whoever is carrying its strongbox is a dead man. He just has not heard yet.",
     "Convicts the sea threw up: rags, one rusty blade between six of them, and a heavy price on the old one's head. Nobody likes that kind of money.",
-    "You smell of seawater and chain rust. Off the barge, are you? Keep that strongbox shut. Everyone here can count."
+    "You smell of seawater and prison soap. Off the barge, are you? Keep that strongbox shut. Everyone here can count."
    ],
    "guard": [
-    "The wreck on the lagoon still has chains in it. Looks like some of them got out.",
+    "The wreck on the lagoon still has a bunk and a cold fire. Looks like some of them got out.",
     "Magistrate's barge went down on the flats. Anyone who walks in with its strongbox answers to the Cities, and to every gang in the dust."
    ],
    "nomad": [
-    "Wreck on the lagoon shore: broken crates, empty shackles, rags. Something rich went down with that barge.",
+    "Wreck on the lagoon shore: broken crates, a cold fire, rags. Something rich went down with that barge.",
     "Six men crawled out of the lagoon with a chest the Cities want back. Bandits have smelled it already. Walk fast, stranger."
    ]
   }

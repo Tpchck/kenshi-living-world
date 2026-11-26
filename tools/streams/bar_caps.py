@@ -242,6 +242,7 @@ def apply(ctx, s, syn):
         """The character is held only as a member of capped squads of this kind that spawn nowhere else."""
         return all(h in capped and capped[h] == kind and c in member_cats(kind) and not outside_of(h) for h, c in held.get(ch, ()))
 
+    sq_copy = {}   # capped squad -> its capped copy (the vendor lists of the copy are cut, the original keeps its own)
     # second pass: a bar squad that is also in other town lists is a resident there once its bar copy has left the bar lists
     done = set()
     for q in sorted(capped) + sorted(rest):
@@ -282,6 +283,7 @@ def apply(ctx, s, syn):
                 pa_zone._edit(ctx, s, W, h, c, put=put, drop=[q])
                 rep["list_swaps"] += 1
             rep["squads_cloned"] += 1
+            sq_copy[q] = nq.sid
         else:   # held only by capped lists: the squad takes the capped members itself
             for cat in member_cats(kind):
                 old = [r for r in _live(sq.refs.get(cat, [])) if r.target in swap]
@@ -293,6 +295,7 @@ def apply(ctx, s, syn):
                     s.overrides.add((q, "r:%s>%s" % (cat, swap[r.target])))
                 pa_zone._edit(ctx, s, W, q, cat, put=put, drop=[r.target for r in old])
             rep["squads_edited"] += 1
+    vendor_lists(ctx, s, W, held, capped, sq_copy, over, rep, reg, removed)
     rep["models_removed"] = len(removed)
     ctx._bar_caps_removed = {k: removed[k] for k in sorted(removed)}
     moving = collections.defaultdict(list, removed)
@@ -316,6 +319,78 @@ def apply(ctx, s, syn):
     for k, v in rep.items():
         s.report["bar_caps_" + k] = v
     return dict(rep)
+
+
+VENDOR_CATS = ("clothing", "weapons", "crossbows", "armour blueprints", "weapon blueprints", "crossbow blueprints", "backpack blueprints",
+               "backpacks", "items")
+
+
+def vendor_lists(ctx, s, W, held, capped, sq_copy, over, rep, reg, removed):
+    """T-015 D1: the stock of a bar or staff squad ("vendors" lists, a trader sitting in a bar) is for sale in the bar: no RELIC, T5 or
+    power armour, the same cap as the worn gear (the Strange Merchant squad of Flats Lagoon sold Ultramarines blueprints). A list held
+    only by capped squads of the same kind is cut in place; a list also held elsewhere gets a capped copy (key "barv:<list sid>")
+    that replaces it in the capped squads only. The cut refs go to the remote carriers with the cut worn gear (`removed`)."""
+    power = re.compile(json.load(open(os.path.join(ROOT, "rules", "living.json"), encoding="utf-8"))["bars"]["survivors"]["power_rx"], re.I)
+
+    caps_rules = rules()
+    vmax = {"bar": caps_rules["bar"].get("vendor_item_max"), "staff": caps_rules["town_staff"].get("vendor_item_max")}
+
+    def bad(vl, kind):
+        out = {}
+        for cat, rs in vl.refs.items():
+            b = []
+            for r in _live(rs):
+                it = W.get(r.target)
+                if r.target in over[kind] or (it is not None and it.type_name == "CONTAINER" and power.search(it.name or "")):
+                    b.append(r.target)
+                elif (it is not None and it.type_name in ("ITEM", "MAP_ITEM") and vmax.get(kind)
+                      and (it.values.get("value") or 0) > vmax[kind]):   # a quest relic priced like a fortune is not a bar's stock
+                    b.append(r.target)
+            if b:
+                out[cat] = b
+        return out
+    copies = {}
+    for q in sorted(capped):
+        kind = capped[q]
+        if kind == "resident":
+            continue
+        tgt = sq_copy.get(q, q)
+        sq = W.get(tgt)
+        for r in _live(sq.refs.get("vendors", [])):
+            vl = W.get(r.target)
+            if vl is None or vl.type_name != "VENDOR_LIST":
+                continue
+            b = bad(vl, kind)
+            if not b:
+                continue
+            users = {h for h, c in held.get(r.target, ()) if c == "vendors"}
+            alone = users <= {tgt} if tgt != q else users <= {q}
+            if alone:
+                lst = r.target
+            else:
+                if (kind, r.target) not in copies:
+                    c = copy_record(ctx, s, W, r.target, reg.sid("barv:" + kind + ":" + r.target))
+                    copies[(kind, r.target)] = c.sid
+                    rep["vendor_lists_cloned"] += 1
+                lst = copies[(kind, r.target)]
+                put = [Ref(lst, r.v0, r.v1, r.v2)]
+                s.overrides.add((tgt, "r:vendors>" + r.target))
+                s.overrides.add((tgt, "r:vendors>" + lst))
+                pa_zone_edit(ctx, s, W, tgt, "vendors", put=put, drop=[r.target])
+            for cat, targets in b.items():
+                if lst in s.mb.items and s.mb.items[lst].change == kmod.CHANGE_NEW:
+                    s.mb.items[lst].refs[cat] = [x for x in s.mb.items[lst].refs.get(cat, []) if x.target not in targets]
+                else:
+                    for t_ in targets:
+                        s.overrides.add((lst, "r:%s>%s" % (cat, t_)))
+                    pa_zone_edit(ctx, s, W, lst, cat, drop=targets)
+                rep["vendor_refs_cut"] += len(targets)
+    return rep
+
+
+def pa_zone_edit(ctx, s, W, sid, cat, put=None, drop=None):
+    import pa_zone
+    return pa_zone._edit(ctx, s, W, sid, cat, put=put, drop=drop)
 
 
 def lost_locked(ctx, s, skip=(), lock=None):

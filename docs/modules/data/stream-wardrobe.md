@@ -62,7 +62,7 @@ last_verified: 2026-11-23
   24.11 in data/gear_map_base.json; roles from `gear_map` in rules/streams/wardrobe.json.
 - Place caps (T-006 steps 3-4, tools/streams/bar_caps.py, step of the fix stream; rules `place_caps`): bar and town staff squads
   wear nothing above T4, no RELIC, no power armour, makers up to Edgewalkers; town residents except leaders no RELIC. Records held
-  only by capped squads are edited in place, shared ones are copied (sid keys `bar:`, `res:`). Cut models move to remote-zone
+  only by capped squads are edited in place, shared ones are copied (sid keys `bar:`, `res:`). T-015 D1: the `vendors` lists of bar and staff squads are capped the same way (no RELIC, T5 or power armour for sale in a bar; a shared list gets a capped copy, key `barv:`). Cut models move to remote-zone
   carriers of the same origin (`place_caps.move`, keys `move:`). The gear map check fails the build on a violation; the build report
   build/bar_caps.json lists the cut models. Runtime (T-013 step 1, traces.json `place_cap`): the traces stream clones every runtime
   squad template whose members wear items or makers above the bar cap (`templates`: sid -> capped sid, dead caravan clones count as dead

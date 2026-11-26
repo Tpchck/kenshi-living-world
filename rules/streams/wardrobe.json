@@ -1781,9 +1781,9 @@
  "place_caps": {
   "_doc": "T-006 step 3 (ADR 0004): gear caps by place, enforced by tools/streams/bar_caps.py (fix stream) and checked by the gear map. max_arms: highest arms tier a member may wear (RELIC never); power armour never; block_mods: uncatalogued items of these mods count as above the cap; max_maker: highest WEAPON_MANUFACTURER by weapon_level_order (Edgewalkers 1070-gamedata.base), a character left with none gets it. town_radius: the runtime loot re-equip (KMM_Traces) does not put on an item above the bar cap within this distance of a town.",
   "enabled": true,
-  "bar": {"max_arms": "T4", "max_maker": "1070-gamedata.base", "block_mods": ["KMM_Relics.mod"]},
-  "town_staff": {"max_arms": "T4", "max_maker": "1070-gamedata.base", "block_mods": ["KMM_Relics.mod"]},
-  "town_resident": {"max_arms": "T5", "allow_power": true, "block_mods": ["KMM_Relics.mod"]},
+  "bar": {"max_arms": "T4", "max_maker": "1070-gamedata.base", "block_mods": ["KMM_Relics.mod"], "vendor_item_max": 50000},
+  "town_staff": {"max_arms": "T4", "max_maker": "1070-gamedata.base", "block_mods": ["KMM_Relics.mod"], "vendor_item_max": 50000},
+  "town_resident": {"max_arms": "T5", "allow_power": true, "block_mods": ["KMM_Relics.mod"], "vendor_item_max": 50000},
   "town_radius": 6000,
   "move": {"_doc": "T-006 step 4 (tools/streams/bar_caps.py relocate): every model cut from bars and town staff goes back, one outfit entry per cut entry, to a carrier that fits its lore (Imperial and Chaos models to relic-faction squads, others to human-bodied remote squads). model_share = worn share of one moved model in its slot group (above the 0.05 the gear check counts); share = the moved models of one slot group together stay within this by arms tier; per_carrier = at most this many moved models per character. carrier_race_rx / carrier_skip_rx pick bodies and skip slaves, children, robots and monsters.", "enabled": true, "model_share": 0.07, "share": {"RELIC": 0.15, "T5": 0.25, "other": 0.25}, "per_carrier": 10, "relic_mod": "KMM_Relics.mod", "carrier_race_rx": "^(greenlander|scorchlander|shek|cannibal|flayed|astartes|hive prince|dark hive prince|enforcer|clown|human|space|chaos|imperial)", "carrier_skip_rx": "slave|prisoner|captive|child|kid|robot|skeleton|golem|drone|animal|beast|monster|thrasher|fish|mist|soul"}
  },

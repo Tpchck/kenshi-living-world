@@ -69,6 +69,7 @@ stream-pa_zone, stream-rw_world).
   `Stream.new/change` (kmm_build) apply it where any stream writes a record, so no KMM_* mod carries a foreign-script name or description
   (a copy of a foreign-named record, a change that carries the name). `names_audit` (last step, sees the late world mods) fails the build on any
   visible name, description or dialogue text in another script unless `names_audit.accept_sids` lists the sid with a reason (empty).
+  T-015 D1: `font.field_text` adds the unexplored name of a town and the display name of a campaign to `field_fold`, `font_fold` and `names_audit` (dict of exact foreign text -> English).
   Internal names (vendor lists, campaigns, world states, squad templates, dialogue records) are not drawn and not audited.
 - Build fails on: a letter outside the font, a visible text in another script (names_audit), an unmapped missing mesh of a MAP_FEATURES or RACE record, a Castaway skill outside 20-60, a pa_zone violation, a
   KMM campaign without a start.

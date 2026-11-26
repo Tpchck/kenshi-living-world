@@ -127,7 +127,7 @@ Chaos Demons не подключён (FAST_PLAN: отложен до RE_Kenshi).
 | Слабые избегают сильных | 41 фракция OT_BANDIT: пороги бегства ≥0.5 / ≥1.3; взаимное `coexistence` с 9 сильными (UC, Shek, Tech Hunters, Astartes ×4, Necrons, остатки Империума) | 41 + 9 фракций |
 | Остатки Империума | новая фракция «Imperial Expedition Remnants» (каркас Manhunters, взаимные отношения: враги Greenskins/Necrons/Chaos/Cannibals, друзья Astartes); 2 патруля (Commissar+Guardsmen, Death Korps), спавн весом 1 в Border Zone, Okran's Pride, Heng, Ashlands | 1 фракция, 2 отряда |
 | Варбанда орков | «Greenskin Warband» (Big 'Un + Bolt Boys + Wanderers, AI рейдеров Dust Bandits), спавн весом 2 в Stenn Desert, Spider Plains, Bonefields | 1 отряд |
-| T0 | Guardsman Armor [T0 scavenged], Lasgun [T0 failing], Chainsword [T0 jammed] — те же модели, статы ×0.3–0.7; «worn kit»-бойцы во вторых половинах патрулей; 285 бандитов получают T0-броню в одежду с весом 3 | 3 предмета |
+| T0 | Scavenged Guardsman Armor, Failing Lasgun, Jammed (AM WH40k) Chainsword — те же модели, статы ×0.3–0.7; «worn kit»-бойцы во вторых половинах патрулей; 285 бандитов получают T0-броню в одежду с весом 3 | 3 предмета |
 | Возврат значений основы | 8 значений Pathfinding pack | 4 расы |
 Файл: 2023 записей (9 новых, 2014 дельт), 323 КБ, 166 зависимостей в заголовке. Валидация fcs.def: **0 ошибок**; 946 предупреждений, все про устаревшие поля, унаследованные от исходных записей.
 
