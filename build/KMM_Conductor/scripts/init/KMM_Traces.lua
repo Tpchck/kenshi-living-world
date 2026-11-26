@@ -651,12 +651,34 @@ function NAT.in_window(cx, cz, r, pcs)   -- центр города в загр�
   for _, p in ipairs(pcs or {}) do if dist(p[1], p[2], cx, cz) <= lim then return true end end
   return false
 end
-function NAT.walled(x, z)   -- точка внутри стен какого-либо города (по town_info и радиусу)
-  for _, t in pairs((CFG and CFG.town_info) or {}) do
-    if t.x and dist(x, z, t.x, t.z) <= NAT.walls_r(t) + 100 then
+-- T-015 L2: the walled-town list is built once (centre, squared radius + 100) and refreshed rarely or when a gate read changes a radius
+-- (NAT.walled_dirty); a lookup is a plain loop over it, no engine call and no pcall (it was ~300 pcalls x up to 24 tries per spawn attempt).
+NAT.WL, NAT.WL_src, NAT.WL_t = nil, nil, -1e9
+function NAT.walled_dirty() NAT.WL = nil end
+function NAT.walled_list()
+  local src = CFG and CFG.town_info
+  local now = os.clock()
+  if NAT.WL and NAT.WL_src == src and now - NAT.WL_t < (P.walled_refresh_seconds or 600) then return NAT.WL end
+  local list, n = {}, 0
+  local okb = pcall(function()
+    for _, t in pairs(src or {}) do
       local ty = t.type
-      if ty == nil or ty == 1 or ty == 2 or ty == 3 or ty == 5 or ty == 6 or ty == 7 then return true end
+      if t.x and (ty == nil or ty == 1 or ty == 2 or ty == 3 or ty == 5 or ty == 6 or ty == 7) then
+        local r = NAT.walls_r(t) + 100
+        n = n + 1; list[n] = { t.x, t.z, r * r }
+      end
     end
+  end)
+  if not okb then list = {} end
+  NAT.WL, NAT.WL_src, NAT.WL_t = list, src, now
+  return list
+end
+function NAT.walled(x, z)   -- точка внутри стен какого-либо города (по town_info и радиусу)
+  local L = NAT.walled_list()
+  for i = 1, #L do
+    local e = L[i]
+    local dx, dz = x - e[1], z - e[2]
+    if dx * dx + dz * dz <= e[3] then return true end
   end
   return false
 end
@@ -671,7 +693,7 @@ end
 function NAT.town_ref(tt, hx, hz, pcs)
   if not tt then return nil end
   local nm
-  probe_call("town_gate", function() nm = tt:getName() end, true)
+  probe_call("town_name", function() nm = tt:getName() end, false)   -- T-015 L2: own key, lock around the first call only (town_gate keeps the per-call lock)
   if type(nm) ~= "string" or nm == "" then nm = "@" .. tostring(math.floor(hx or 0)) .. "," .. tostring(math.floor(hz or 0)) end
   local g = NAT.GATE[nm]
   if g then return g end
@@ -715,7 +737,7 @@ function NAT.gate_point(tt, hx, hz, fx, fz, pcs)   -- -> g, x, z, как ("gate"
       g.done = false   -- проба повторится, когда игрок подойдёт; сейчас — точка по радиусу без строки в логе
     else
     if not ran then why = why or "probe_call refused (crash lock or error)" end
-    if g.r and g.info then g.info.r = g.r end   -- радиус стен в общую запись (KC.town_walls_r)
+    if g.r and g.info then g.info.r = g.r; NAT.walled_dirty() end   -- радиус стен в общую запись (KC.town_walls_r)
     if not g.info then g.info = NAT.info_near(g.cx, g.cz, 1500) end
     if g.gx then
       dlog(string.format("gate %s ok d=%.0f radius=%s", g.name, dist(g.gx, g.gz, g.cx, g.cz), g.r and string.format("%.0f", g.r) or "?"))
@@ -2512,7 +2534,7 @@ end
 -- (ближайший одноимённый к подсказке). Имя не прочиталось или города нет в данных -> считаем гражданским (урезанный вариант безопаснее).
 function NAT.GEAR.dest(tt, hx, hz)
   local nm
-  probe_call("town_gate", function() nm = tt:getName() end, true)
+  probe_call("town_name", function() nm = tt:getName() end, false)   -- T-015 L2: own key, first call only
   if type(nm) ~= "string" or nm == "" then return true, "?" end
   local best, bd, best_sid, known
   for sid, t in pairs((CFG and CFG.town_info) or {}) do
@@ -3079,6 +3101,7 @@ KMM_Traces = {
     return nil, tostring(n)
   end,
   spawn_place = function(fid, sid, x, y, z, maxnum, tt, variant) if not init() then return nil end; local ok, pl, town, why = pcall(spawn, fid, sid, x, y, z, maxnum, nil, tt, variant); if not ok then stats.spawn_err = (stats.spawn_err or 0) + 1; dlog("spawn_place failed: " .. tostring(pl)); return nil, nil, "error" end; return pl, town, why end,   -- T-013: spawn by place for other modules (KMM_Elite): -> squad, target town, skip reason
+  walled = function(x, z) if not init() then return false end; local ok, r = pcall(NAT.walled, x, z); return ok and r == true end,   -- T-015 L2: a point inside the walls of a walled town (cached list)
   offworld = function(sid) if not init() then return false end; local ok, r = pcall(NAT.GEAR.offworld, sid); return ok and r == true end,   -- T-013: template of an off-world faction
   unkeep = function(k) local ok, r = pcall(NAT.unkeep, k); return ok and r end,   -- T-003 review S2: хозяин банды ушёл из мира
   -- T-004: the one registry of persistent squads for module owners (pools outlaws, nemesis, recruit; request{pool=} creates them at spawn)

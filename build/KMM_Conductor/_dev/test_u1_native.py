@@ -414,6 +414,28 @@ do
   R4.L = {}
 end
 
+-- T-015 L2: NAT.walled reads a cached list (squared radii), refreshed rarely or when a gate read changes a radius
+do
+  local ti = C.cfg().town_info
+  local wt
+  for _, sid in ipairs(skeys(ti)) do local t = ti[sid]; if t.x and (t.type == nil or t.type == 1 or t.type == 2 or t.type == 3 or t.type == 5 or t.type == 6 or t.type == 7) then wt = t; break end end
+  check(wt ~= nil, "T-015 L2: a walled town exists in the data")
+  if wt then
+    local r = KMM_C_INT and KMM_C_INT.town_walls_r(wt) or 1500
+    check(NT.walled(wt.x, wt.z) == true, "T-015 L2: the town centre is inside the walls")
+    check(NT.walled(wt.x + r + 50, wt.z) == true, "T-015 L2: the walls radius + 100 margin")
+    local fx, fz = wt.x + 5000000, wt.z + 5000000
+    check(NT.walled(fx, fz) == false, "T-015 L2: a far point is outside")
+    local r0 = wt.r
+    wt.r = 9000000
+    check(NT.walled(fx, fz) == false, "T-015 L2: the list is cached, a changed radius is not re-read at once")
+    CLOCK = CLOCK + 700
+    check(NT.walled(fx, fz) == true, "T-015 L2: the list is refreshed after the refresh period")
+    wt.r = r0; CLOCK = CLOCK + 700
+    check(NT.walled(fx, fz) == false, "T-015 L2: and refreshed back")
+  end
+end
+
 -- 10) смена мира: реестр — в новом состоянии, старые ключи не тянутся
 C.reset()
 local _, L10 = nat()
