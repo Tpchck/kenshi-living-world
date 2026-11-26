@@ -341,7 +341,7 @@ def build(ctx, s, rules):
         trophy = [y for o, v in (rel_dir if LG_ONE_WAY else rel)[fname].items() if v <= tr["trophy_max"] for y in own.get(o, [])]
         if LG_ON and LG.culture_of(fname):   # the trophy of a faction with a loot group: origins the group makes or loots, plus plain generic/selfmade
             trophy = [y for y in trophy if LG.gear_ok(y, LG.culture_of(fname), "trophy")]
-        elif LG_ON:   # no loot group: no enemy culture gear (a culture-less faction wore the clothes of whoever it hates)
+        elif LG_ON and fname not in FAC_PROF:   # neither loot group nor profile: no enemy culture gear (Bar Thugs wore the clothes of whoever they hate); a profiled faction keeps its corridor
             trophy = []
         if wealth(fname)[0] == "poor":
             trophy += t0_items

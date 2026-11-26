@@ -39,3 +39,15 @@ The knockout window stays as is: the owner's word 26.11, not important; its sign
 ## Signs (new game)
 `shelter walk ... d1<d0`, `regroup:` lines; save: Bar Thugs foreign_culture near 0; no Alpha backpack in trader
 inventories; no buildings at (20746, 53047); VISIBILITY over deliverable events.
+
+## Notes after review (26.11)
+- Step 1: regroup is watched, not written: the line comes only once the squad has left its retreat package; if the engine
+  never returns squads to their task, the lever is data (an end condition on the KMM Retreat package), not Lua.
+  Flee by archetype for factions without a run away value is not done: the flat flee_loss_share 0.5 stays as the rule for
+  factions whose data has no value (vanilla leaves the field unset for them).
+- Step 2: the trophy pool is emptied only for factions with neither a loot group nor a wardrobe profile (a profiled
+  faction keeps its tier corridor).
+- Step 5, paths closed by the retirement (no caller left; the code stays inert in the conductor): player_mined, npc_mined,
+  town_mined, base_ore; ore_claim and the ore tax; BASE_ORE and ore_motive; the ore raid on the player's mine (Econ, Sync);
+  the mine worth for Nemesis and the base value for Traces. ore_step (demand, supply, stress, famine) runs on.
+  KMM_Town: a character at work on any non-machine building is no porter (it asked KMM_Ore before).

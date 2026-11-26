@@ -284,14 +284,8 @@ local function gov_snap()
   if ok and type(snap) == "table" and snap.list then return snap end
   return nil
 end
--- T-008: a miner is no porter. Labour on an ore or stone template (KMM_Ore.ore_kind, table lookup) marks him at once; a pretend
--- crew member KMM_Ore saw at a mine lately (KMM_Ore.is_miner, table lookup) too. No engine call here.
-local function ore_call(fn, a)
-  local O = rawget(_G, "KMM_Ore")
-  if not (O and type(O[fn]) == "function") then return false end
-  local ok, r = pcall(O[fn], a)
-  return ok and r ~= nil and r ~= false
-end
+-- T-016: a character at work on any building that is not a town machine (a mine, a drill) is busy, never a porter (KMM_Ore,
+-- which named the ore templates, is retired 26.11; the work action itself says enough). No engine call beyond classify's own.
 -- разбор одного персонажа города: мастер / носильщик-кандидат / торговец
 local function classify(ch, out)
   local hd = ch:getHandle()
@@ -310,7 +304,7 @@ local function classify(ch, out)
       m = gd and DATA.machines[gd.stringID]
     end
     if m then out.workers[#out.workers + 1] = { hd = hd, h = h, m = m, k = k }
-    elseif (gd and ore_call("ore_kind", gd.stringID)) or ore_call("is_miner", k) then out.miners[k] = true   -- T-008: a miner is no porter
+    elseif gd then out.miners[k] = true   -- T-016: at work on a building that is no town machine (a mine): no porter
     elseif not (ch:isInCombatMode(true, true)) then out.idle[#out.idle + 1] = { hd = hd, k = k } end
   end
 end

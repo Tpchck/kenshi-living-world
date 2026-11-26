@@ -207,8 +207,11 @@ run, get, tmp = scenario(SH_SETUP + "PLAT('own').bb.getCurrentAIPackageName = fu
 run("TICK(); TICK()", "flee")
 run("UP.a1 = true; UP.a2 = true; CALM.a1 = true; CALM.a2 = true; CALM.a3 = true; PKGNAME = 'KMM Retreat and refresh'; for i = 1, 8 do TICK() end", "stand")
 log = open(tmp + "/debug.log", encoding="utf-8").read()
-check("regroup: own Holy back on its feet 3/3 after" in log and "package Patrol -> KMM Retreat and refresh" in log,
-      "T-016: regroup line with packages at the flight and now")
+check("regroup: own" not in log, "review T-016: standing but still on the retreat package is no regroup")
+run("PKGNAME = 'Patrol'; for i = 1, 2 do TICK() end", "back")
+log = open(tmp + "/debug.log", encoding="utf-8").read()
+check("regroup: own Holy back on its feet 3/3 after" in log and "package Patrol -> Patrol" in log,
+      "T-016: regroup line once the squad is back on its own package")
 check(get("RUNAWAY.own") == "1", "T-016: the watch gives no orders (runAway=%s)" % get("RUNAWAY.own"))
 run("for i = 1, 130 do TICK() end", "lost")
 log = open(tmp + "/debug.log", encoding="utf-8").read()

@@ -6,13 +6,12 @@
    "why": "T-012 step 5: cannibal horde factions replace the aggregated Cannibals owner, old town variants no longer created; T-010 step 6: two gate characters, guard clones nothing spawns and clones without gain no longer made, later sequential sids shift (new game, ADR 0005)"
   },
   "KMM_Traces": {
-   "installed_sha1": "12ee5e2e522a70f15d056446ca3257cd5a1a18d0",
-   "renames_only": true,
-   "why": "T-006 catalog refresh 24.11: origin of 68 items and 8 items gone change the Traces faction set, 612 sequential sids shift (new game); three copies of a foreign-named guard take the English name (names only)"
+   "installed_sha1": "fc76e9708779d5d641698903e151ab4c70ced8d7",
+   "why": "T-016 steps 2-3: excluded items leave the vendor lists and culture-less factions lose enemy trophy gear; Traces clones renumber (new game, ADR 0005)"
   },
   "KMM_Fix": {
-   "installed_sha1": "a55182dc460790cd97fe1797c8ab81b60c0c6a48",
-   "why": "26.11 lore check: the barge, the magistrate's strongbox, the recovery party of UC guards, the barge wreck and its talk are no longer made (no support in the game data); new game, ADR 0005"
+   "installed_sha1": "1b3899f265ac1125a3f010802c3ac75656cbc6eb",
+   "why": "T-016 steps 2-3: shop copies and outfit clones renumber after the excluded items left the vendor lists (new game, ADR 0005)"
   },
   "KMM_Wardrobe": {
    "renames_only": true,

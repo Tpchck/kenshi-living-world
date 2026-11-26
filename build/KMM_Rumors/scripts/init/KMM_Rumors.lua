@@ -880,7 +880,7 @@ local function visibility()
       if v == "say" then N = N + 1; b.s = b.s + 1 elseif v == "merged" then K = K + 1; b.s = b.s + 1
       elseif v == "journal" then J = J + 1 end   -- T-015 L1: road line in the journal only — counted apart, not in pct
       local ready = v == "say" or v == "merged"
-      if not ready and dayNow and lp and tellable(e) and (not R.capAllowed or R.capAllowed(e)) then
+      if not ready and dayNow and lp and tellable(e) then   -- review T-016: no captureAllowed here (it counts skips and logs)
         local ex, ez = eventXZ(e)
         local delay = R.heard[tostring(id)] and 0 or newsDelay(e, ex, ez, lp[1], lp[2])
         ready = dayNow - (e.day or 0) >= delay
@@ -945,7 +945,6 @@ local function captureAllowed(e)   -- T-010 (20): capture news vs Reactive World
   end
   return false
 end
-R.capAllowed = captureAllowed   -- T-016: the visibility count (defined above) uses the same gate
 local function pickOne(pool) return pool[math.random(#pool)] end
 local function smallLines(tsid, lx, lz, town)
   local L = T[CFG.LANG] or T.en

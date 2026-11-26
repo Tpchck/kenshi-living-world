@@ -292,10 +292,10 @@ local function faction_avoid(groups, now)
           local ph = C.power(h.fid)
           if ph > 0 and pg < ratio * ph and C.rel(g.fid, h.fid) <= -30 then
             acted[key] = now
+            rg_mark(key, g, "faction_avoid", now)   -- T-016: before runAway, so the package read is the one the flight interrupts
             g.pl:getBlackboard():runAway()
             stats.faction_avoid = stats.faction_avoid + 1
             sh_queue(key, "faction_avoid")
-            rg_mark(key, g, "faction_avoid", now)
             emit_ev({ type = "self_retreat", a = g.fid, b = h.fid, squad = key, why = "faction_avoid", n = g.n, down = g.down, loss = g.n > 0 and g.down / g.n or 0, pa = pg, pb = ph, x = g.x, z = g.z })
             logged[key] = logged[key] or {}
             if not logged[key].faction_avoid then logged[key].faction_avoid = true; dlog(string.format("faction_avoid: %s squad %s backs off from %s (power %.0f vs %.0f)", tostring(g.fid), key, tostring(h.fid), pg, ph)) end
@@ -482,7 +482,7 @@ local function rg_pkg(pl)
   local ok, pn = pcall(function() return pl:getBlackboard():getCurrentAIPackageName() end)
   return ok and pn ~= nil and tostring(pn) or "?"
 end
-function rg_mark(key, g, why, now)   -- right after runAway; the package read is the one the flight interrupted
+function rg_mark(key, g, why, now)   -- right before runAway; the package read is the one the flight interrupts
   if RG.sq[key] or RG.n >= (P.regroup_watch_max or 40) then return end
   RG.n = RG.n + 1
   RG.sq[key] = { t = now, fid = g.fid, why = why, n = g.n, down = g.down, pkg = rg_pkg(g.pl) }
@@ -493,11 +493,16 @@ local function rg_step(groups, now)
     local g = groups[key]
     if now < w.t or now - w.t > hi then
       RG.sq[key] = nil
-      rg_log(string.format("regroup: %s %s not seen standing within %.0f s (%s; out of the loaded area, scattered or dead)", key, tostring(w.fid), hi, w.why))
+      if w.last then rg_log(string.format("regroup: %s %s still retreating after %.0f s, package %s (%s)", key, tostring(w.fid), hi, w.last, w.why))
+      else rg_log(string.format("regroup: %s %s not seen standing within %.0f s (%s; out of the loaded area, scattered or dead)", key, tostring(w.fid), hi, w.why)) end
     elseif g and not g.combat and g.rg_n and g.rg_n > 0 and now - w.t >= lo and g.rg_up / g.rg_n >= share then
-      RG.sq[key] = nil
-      rg_log(string.format("regroup: %s %s back on its feet %d/%d after %.0f s (ran %s at %d/%d down), package %s -> %s",
-        key, tostring(w.fid), g.rg_up, g.rg_n, now - w.t, w.why, w.down, w.n, w.pkg, rg_pkg(g.pl)))
+      local pk = rg_pkg(g.pl)   -- review T-016: still on the retreat package = still running, not regrouped
+      if pk:find(P.regroup_retreat_rx or "[Rr]etreat") then w.last = pk
+      else
+        RG.sq[key] = nil
+        rg_log(string.format("regroup: %s %s back on its feet %d/%d after %.0f s (ran %s at %d/%d down), package %s -> %s",
+          key, tostring(w.fid), g.rg_up, g.rg_n, now - w.t, w.why, w.down, w.n, w.pkg, pk))
+      end
     end
   end
 end
@@ -932,10 +937,10 @@ local function scan()
           stats.surrender = stats.surrender + 1
           ev.type, ev.mode, ev.leader_down = "self_surrender_attempt", "runaway", true
         else
+          rg_mark(key, g, action, now)   -- T-016: before runAway (the package the flight interrupts)
           g.pl:getBlackboard():runAway()
           stats[action] = stats[action] + 1
           sh_queue(key, action)
-          rg_mark(key, g, action, now)
           ev.type, ev.why = "self_retreat", action
           if action == "avoid" then ev.player_tier = ptier end
         end

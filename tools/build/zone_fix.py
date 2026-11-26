@@ -167,7 +167,8 @@ def camp_plan(camps, factor=3.0, L=None):
             continue
         for lname, ti in mine:
             tmpl = tmpl or next(f for n, f in lvl if n == lname)
-            tdel.append(_empty(ti.id))
+            if not any(d.id == ti.id for d in tdel):   # one deletion per instance id across layers
+                tdel.append(_empty(ti.id))
             sr, mult = 350.0, 1.0
             mp = mods_cfg.mod_paths().get(lname)
             if mp:
@@ -179,6 +180,8 @@ def camp_plan(camps, factor=3.0, L=None):
             r = {"camp": sid, "town_instance": ti.id, "radius": rad, "buildings": 0, "unattributed_in_radius": 0}
             od = [(math.hypot(o.pos[0] - x, o.pos[2] - z0), o.target) for ln, o in towns if o.target != sid and o.id != ti.id]
             r["nearest_other_town"] = min(od) if od else None
+            if od and min(od)[0] <= rad:   # review T-016: the radius must never reach another town's buildings
+                raise RuntimeError(f"zone_fix camps: {sid} radius {rad:.0f} reaches town {min(od)[1]} at {min(od)[0]:.0f}; lower radius_factor")
             if lname in names:
                 idx = names.index(lname)
                 for z, f in L[idx][1].items():

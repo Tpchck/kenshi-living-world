@@ -13,7 +13,7 @@ bad = []
 src = open(os.path.join(ROOT, "tools", "streams", "wardrobe.py"), encoding="utf-8").read()
 m = re.search(r"def pools\(fname\):(.*?)P_ = \{", src, re.S)
 body = m.group(1) if m else ""
-if not re.search(r"elif LG_ON:[^\n]*\n\s+trophy = \[\]", body):
+if not re.search(r"elif LG_ON and fname not in FAC_PROF:[^\n]*\n\s+trophy = \[\]", body):
     bad.append("pools(): a faction without a loot group must get an empty trophy pool")
 
 # the pool rule on stub rows: culture-less faction -> no enemy culture items; a faction with a group keeps what the group loots
