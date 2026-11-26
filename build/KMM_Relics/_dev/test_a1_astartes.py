@@ -56,6 +56,12 @@ fac_by = {}
 for it in M.values():
     if it.type_name == "FACTION":
         fac_by.setdefault(it.name, []).append(it)
+own_fac = {}   # chapter name as KMM_Relics creates it -> sid (lorefit may rename the shown name later, e.g. without the suffix)
+_rp = os.path.join(ROOT, "build", "KMM_Relics", "KMM_Relics.mod")
+if os.path.exists(_rp):
+    for it in kmod.read(_rp).items:
+        if it.type_name == "FACTION":
+            own_fac.setdefault(it.name, []).append(it.sid)
 nm = lambda sid: M[sid].name if sid in M else sid  # noqa: E731
 _civ = []
 
@@ -93,7 +99,7 @@ rmap = areas.RegionMap(M)
 strong = {n: [f.sid for f in fac_by.get(n, [])] for n in ("United Cities", "The Holy Nation", "Shek Kingdom")}
 chap_sids = {}
 for ch in A["chapters"]:
-    fs = fac_by.get(ch["faction"], [])
+    fs = fac_by.get(ch["faction"], []) or [M[x] for x in own_fac.get(ch["faction"], []) if x in M]   # lorefit renames shown names
     check(len(fs) == 1, f"{ch['faction']}: factions {len(fs)}")
     if len(fs) != 1:
         continue

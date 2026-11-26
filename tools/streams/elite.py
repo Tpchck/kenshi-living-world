@@ -33,6 +33,24 @@ def _lua(v, ind=""):
     return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def town_squads(ctx, s, out, cat):
+    """T-013: gear by place. Each elite squad gets a capped variant (`town_squad`: no item above the bar cap, stand-ins from the catalog);
+    KMM_Traces spawns it instead of the full squad inside the walls of a civilised town or when the squad marches to one. Last in the
+    stream: the clones take the sequential sids after every other record."""
+    import bar_caps
+    import traces
+    PC = bar_caps.rules()
+    if not PC.get("enabled") or not out["units"]:
+        return
+    over = bar_caps.over_items(ctx, PC["bar"])
+    squads = {u["squad"] for u in out["units"].values()}
+    variants = traces.runtime_town_variants(ctx, s, {"elite_squads": sorted(squads)}, over, bar_caps.maker_over(PC["bar"]),
+                                            PC["bar"].get("max_maker"), cat)
+    for u in out["units"].values():
+        u["town_squad"] = variants[u["squad"]]
+    s.report["town_squads"] = sum(1 for u in out["units"].values() if u["town_squad"] != u["squad"])
+
+
 def build(ctx, s, rules):
     cat = {x["sid"]: x for x in json.load(open(rules["catalog"], encoding="utf-8"))["items"]}
     ex = json.load(open(rules["excluded"], encoding="utf-8"))
@@ -101,6 +119,7 @@ def build(ctx, s, rules):
     if rules.get("own_ws", {}).get("enabled"):   # LINKN: свои WS + TOWN-варианты (явные sid из реестра) — последним, после всех последовательных sid
         import ws_own
         ws_own.build(ctx, s, rules["own_ws"])
+    town_squads(ctx, s, out, cat)
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(os.path.join(OUT_DIR, "kmm_elite_data.lua"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write("-- KMM_Elite data (сгенерировано tools/streams/elite.py - не править руками)\nreturn " + _lua(out) + "\n")

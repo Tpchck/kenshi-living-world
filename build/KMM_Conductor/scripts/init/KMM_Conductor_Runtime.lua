@@ -79,7 +79,7 @@ function KC.story_press(c, st, m)   -- давление ветвей (0..~2) о�
   local F, T, N = KC.story_tab(PR.famine), KC.story_tab(PR.twilight), KC.story_tab(PR.night)
   local p = {}
   p.famine = KC.story_nrm(m.ore_stress / math.max(KC.story_num(F.floor, 0.5), KC.story_num(e.stress, m.ore_stress)), F.ratio or { 1, 1.5 })
-  if m.ore_since and m.ore_since >= KC.story_num(cur.d0, math.huge) and (KC.DAY or 0) - m.ore_since <= KC.story_num(F.fresh_days, 365) then
+  if m.ore_since and m.ore_since >= KC.story_num(cur.d0, math.huge) and (KC.DAY or 0) - m.ore_since <= KC.story_num(F.fresh_days, 90) then
     p.famine = p.famine + KC.story_num(F.fresh, 0.8)   -- рудный кризис начался в этом обороте
   end
   p.twilight = KC.story_nrm(KC.story_num(e.comp, m.comp) - m.comp, T.lag or { 1.5, 7 })   -- износ быстрее обычного (отставание от средней)
@@ -92,7 +92,7 @@ end
 function KC.story_ema(c, st, m, day)
   local e = KC.story_tab(st.e); st.e = e
   local dt = math.max(0, day - KC.story_num(e.d, day))
-  local a = 1 - math.exp(-dt / math.max(30, KC.story_num(KC.story_Y(c).ema_days, 540)))
+  local a = 1 - math.exp(-dt / math.max(30, KC.story_num(KC.story_Y(c).ema_days, 150)))
   local x = { stress = m.ore_stress, comp = m.comp, heat = m.heat, know = m.know, ci = KC.story_num(m.ci, 0) }
   for _, k in ipairs({ "stress", "comp", "heat", "know", "ci" }) do
     local v = KC.story_num(e[k], nil)
@@ -121,13 +121,13 @@ function KC.story_pick(c, st, p, excl)   -- ветвь кризиса: давл�
 end
 function KC.story_len(c, st)   -- длина оборота в днях: years x семя кампании + след прошлого кризиса + разброс, в пределах min..max
   local Y = KC.story_Y(c)
-  local y = KC.story_num(Y.years, 5) * KC.story_num(st.ck, 1)
+  local y = KC.story_num(Y.years, 1.25) * KC.story_num(st.ck, 1)
   local cyc = KC.story_tab(st.cycles)
   local last = cyc[#cyc]
   if type(last) == "table" then for _, a in ipairs(KC.story_tab(last.cr)) do y = y + KC.story_num(KC.story_tab(KC.story_tab(Y.after)[a]).years, 0) end end
-  local j = KC.story_num(Y.jitter_years, 0.35)
+  local j = KC.story_num(Y.jitter_years, 0.08)
   y = y + KC.rnd(-j, j)
-  return math.floor(365 * KC.clamp(y, KC.story_num(Y.min_years, 4), KC.story_num(Y.max_years, 6)))
+  return math.floor(365 * KC.clamp(y, KC.story_num(Y.min_years, 1), KC.story_num(Y.max_years, 1.5)))
 end
 function KC.story_mods(cur, t)   -- t = { share = {фаза = x}, k = {фаза = x} }: доли срока и сила фаз этого оборота
   t = KC.story_tab(t)
@@ -138,7 +138,7 @@ function KC.story_mods(cur, t)   -- t = { share = {фаза = x}, k = {фаза 
 end
 function KC.story_target(c, st, act, day)   -- плановый срок фазы (дни) от длины оборота
   local Y, cur = KC.story_Y(c), st.cur
-  local sh, L, mind = KC.story_tab(Y.share), KC.story_num(cur.L, 1825), KC.story_num(c.min_act_days, 120)
+  local sh, L, mind = KC.story_tab(Y.share), KC.story_num(cur.L, 456), KC.story_num(c.min_act_days, 30)
   if KC.story_is_crisis(c, act) then
     return math.max(mind, KC.story_num(sh.crisis, 0.34) * L * KC.story_num(cur.sh.crisis, 1) - KC.story_num(cur.cd, 0))
   end
@@ -210,10 +210,14 @@ function KC.story_state(c, day)   -- S.story: создать или дочита
 end
 function KC.story_next(c, st, m, p, day)   -- следующая фаза или nil
   local Y, cur, act = KC.story_Y(c), st.cur, st.act
-  local ad, el, pt = day - st.since, day - cur.d0, KC.story_num(st.pt, 365)
-  if ad < KC.story_num(c.min_act_days, 120) then return nil end
+  local ad, el, pt = day - st.since, day - cur.d0, KC.story_num(st.pt, 90)
+  local mind = KC.story_num(c.min_act_days, 30)
   local rise, after, rec = Y.rise or "scramble", Y.after_act or "ashes", Y.recover or "forge"
-  local Lmin, Lmax = 365 * KC.story_num(Y.min_years, 4), 365 * KC.story_num(Y.max_years, 6)
+  local Lmin, Lmax = 365 * KC.story_num(Y.min_years, 1), 365 * KC.story_num(Y.max_years, 1.5)
+  local fnom = KC.story_num(KC.story_tab(Y.share)[rec], 0.17) * KC.story_num(cur.L, 456)
+  if act ~= rec and el >= Lmax - KC.story_num(Y.recover_min, 0.5) * fnom and c.acts[rec] then return rec end   -- поздно: сразу к Кузне (короткий оборот не обгоняет мин. срок фазы)
+  if act == rec and el >= Lmax then return c.start end   -- потолок оборота не ждёт мин. срок фазы
+  if ad < mind then return nil end
   if act == rec then   -- Кузня закрывает оборот: не раньше min_years, не позже max_years
     local FW = KC.story_tab(Y.recover_window)
     if el < Lmin then return nil end
@@ -221,8 +225,6 @@ function KC.story_next(c, st, m, p, day)   -- следующая фаза или
     if ad >= KC.story_num(FW[1], 0.85) * pt and KC.story_maxp(c, p) <= KC.story_num(Y.calm, 0.6) then return c.start end
     return nil
   end
-  local fnom = KC.story_num(KC.story_tab(Y.share)[rec], 0.17) * KC.story_num(cur.L, 1825)
-  if el >= Lmax - KC.story_num(Y.recover_min, 0.5) * fnom and c.acts[rec] then return rec end   -- поздно: сразу к Кузне
   local W = KC.story_tab(Y.window)
   if ad < KC.story_num(W[1], 0.6) * pt then return nil end
   local hi = ad >= KC.story_num(W[2], 1.5) * pt
@@ -233,7 +235,7 @@ function KC.story_next(c, st, m, p, day)   -- следующая фаза или
     if best and (hi or bs >= KC.story_num(Y.pick, 1)) then return best end
     if hi then return rec end
   elseif KC.story_is_crisis(c, act) then
-    local bud = KC.story_num(KC.story_tab(Y.share).crisis, 0.34) * KC.story_num(cur.L, 1825) * KC.story_num(cur.sh.crisis, 1)
+    local bud = KC.story_num(KC.story_tab(Y.share).crisis, 0.34) * KC.story_num(cur.L, 456) * KC.story_num(cur.sh.crisis, 1)
     if #cur.cr < KC.story_num(Y.max_crises, 2) and cur.cd + ad < KC.story_num(Y.esc_frac, 0.55) * bud then
       local best, bs = KC.story_pick(c, st, p, cur.cr)
       if best and bs >= KC.story_num(Y.escalate, 1.1) then return best end

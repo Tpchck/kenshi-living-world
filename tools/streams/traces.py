@@ -38,7 +38,8 @@ def runtime_template_lists(out):
         all_sids.update((out.get(group) or {}).values())
     all_sids.update(out.get("dead_caravan_sids") or [])
     all_sids.update((out.get("daemons") or {}).get("squads") or [])
-    recruit = recruit_race_template()
+    all_sids.update(out.get("elite_squads") or [])   # KMM_Elite squads (the elite stream asks for their variants)
+    recruit = recruit_race_template() if "factions" in out else None
     if recruit:
         all_sids.add(recruit)
     return {
@@ -108,35 +109,42 @@ def _live_targets(rec, cat):
     return [r.target for r in rec.refs.get(cat, []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF] if rec is not None else []
 
 
-def race_allows(item, race):
-    """ARMOUR `races` (only these) and `races exclude` (never these) against the wearer's race; an unknown race passes."""
-    if not race or item is None:
+def race_allows(item, races):
+    """ARMOUR `races` (only these) and `races exclude` (never these) against the wearer's races (one sid, a list, or None = unknown,
+    passes). A character with several race refs needs an item that every one of them can wear."""
+    if not races or item is None:
         return True
     allowed, banned = _live_targets(item, "races"), _live_targets(item, "races exclude")
-    return race not in banned and (not allowed or race in allowed)
+    return all(r not in banned and (not allowed or r in allowed) for r in ([races] if isinstance(races, str) else races))
 
 
 def offworld_templates(get, sids, catalog, wh_templates=()):
-    """Runtime squad templates of off-world factions (WH layer: Astartes, Imperial remnants, Chaos, xenos): the templates of those
-    factions (`wh_templates`) and any template with a member whose catalogued gear is mostly of imperial, chaos or xenos origin.
-    They keep to remote zones (concept rule 6): no town variant, KMM_Traces does not send them into a civilised town."""
-    out = set()
+    """-> {template sid: "faction" | "gear"}: runtime squad templates of off-world factions (WH layer: Astartes, Imperial remnants, Chaos,
+    xenos). "faction": a template of a WH faction (`wh_templates`); "gear": the catalogued gear of all members together is at least half of
+    imperial, chaos or xenos origin. They keep to remote zones (concept rule 6): no town variant, KMM_Traces does not send them into a
+    civilised town."""
+    out = {}
     for sid in sorted(sids):
         if sid in wh_templates:
-            out.add(sid)
+            out[sid] = "faction"
             continue
         sq = get(sid)
         if sq is None:
             continue
+        worn = []
         for cat in MEMBER_CATS:
             for member in _live_targets(sq, cat):
                 ch = get(member)
-                if ch is None or ch.type_name != "CHARACTER":
-                    continue
-                worn = [catalog[t] for c in ("clothing", "weapons") for t in _live_targets(ch, c) if t in catalog]
-                if worn and 2 * sum(1 for it in worn if it.get("origin") in OFFWORLD_ORIGINS) >= len(worn):
-                    out.add(sid)
+                if ch is not None and ch.type_name == "CHARACTER":
+                    worn += [catalog[t] for c in ("clothing", "weapons") for t in _live_targets(ch, c) if t in catalog]
+        if worn and 2 * sum(1 for it in worn if it.get("origin") in OFFWORLD_ORIGINS) >= len(worn):
+            out[sid] = "gear"
     return out
+
+
+class Variants(dict):
+    """template sid -> capped template sid; `.offworld` = {sid: reason} of the templates left as they are (see offworld_templates)."""
+    offworld = {}
 
 
 def runtime_town_variants(ctx, s, out, blocked, makers=None, maker_fallback=None, catalog=None, wh_templates=()):
@@ -195,7 +203,7 @@ def runtime_town_variants(ctx, s, out, blocked, makers=None, maker_fallback=None
             kept = [Ref(r.target, r.v0, r.v1, r.v2) for r in src.refs.get(cat, [])
                     if (r.v0, r.v1, r.v2) == kmod.DELETED_REF or r.target not in targets]
             if cat in ("clothing", "weapons"):
-                kept += replacements_for(src.refs.get(cat, []), cat, targets, kept, (_live_targets(src, "race") or [None])[0])
+                kept += replacements_for(src.refs.get(cat, []), cat, targets, kept, _live_targets(src, "race") or None)
             if cat == "weapon level" and maker_fallback and not any(
                     (r.v0, r.v1, r.v2) != kmod.DELETED_REF for r in kept):
                 v0 = max([r.v0 for r in src.refs.get(cat, []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF] or [30])
@@ -234,7 +242,8 @@ def runtime_town_variants(ctx, s, out, blocked, makers=None, maker_fallback=None
 
     sources = sorted({sid for rows in runtime_template_lists(out).values() for sid in rows})
     away = offworld_templates(get, sources, catalog, wh_templates)
-    variants = {sid: (sid if sid in away else cap_squad(sid)) for sid in sources}
+    variants = Variants({sid: (sid if sid in away else cap_squad(sid)) for sid in sources})
+    variants.offworld = away
     validate_runtime_variants(out, variants)
 
     live_refs = lambda sid, cat: [r for r in get(sid).refs.get(cat, []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
@@ -496,9 +505,14 @@ def build(ctx, s, rules):
             wh_tpl.update(x for x in [*entry["tiers"].values(), entry.get("refugees"), entry.get("veteran"),
                                       out["caravans"].get(fid), out["live_caravans"].get(fid)] if x)
     town_templates = runtime_town_variants(ctx, s, out, over, bar_caps.maker_over(PC["bar"]), PC["bar"].get("max_maker"), cat, wh_tpl)
-    away = offworld_templates(lambda sid: s.mb.items.get(sid) or M.get(sid), sorted(town_templates), cat, wh_tpl)
-    out["place_cap"] = {"over": sorted(over), "town_radius": PC["town_radius"], "templates": town_templates, "offworld": sorted(away)}
+    away = town_templates.offworld
+    out["place_cap"] = {"over": sorted(over), "town_radius": PC["town_radius"], "templates": dict(town_templates), "offworld": sorted(away)}
     s.report["runtime_offworld_templates"] = len(away)
+    s.report["runtime_offworld_by_faction"] = sum(1 for why in away.values() if why == "faction")
+    s.report["runtime_offworld_by_gear"] = sum(1 for why in away.values() if why == "gear")
+    s.report["runtime_offworld_gear_in_normal_faction"] = sorted(   # a tier template of a non-WH faction in by gear: check its gear or its WH status
+        f"{entry['name']}:{sid}" for entry in out["factions"].values() if entry["name"] not in wh_names
+        for sid in [*entry["tiers"].values(), entry.get("refugees"), entry.get("veteran")] if away.get(sid) == "gear")
     s.report["place_cap_over"] = len(over)
     s.report["runtime_town_templates"] = len(town_templates)
     s.report["runtime_town_templates_cloned"] = sum(1 for sid, town_sid in town_templates.items() if sid != town_sid)

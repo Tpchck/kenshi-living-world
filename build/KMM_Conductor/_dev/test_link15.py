@@ -97,7 +97,9 @@ check(force_waylay() ~= nil and C.ambush_pending() == 1, "игрок рядом:
 check(evs("waylay") == 0 and st.q.food == 200 and st.q.metal == 200, "груз цел, пока бой не решён")
 ticks(3)
 check(#SPAWNS == s0 + 2, "пара: 2 спавна (" .. (#SPAWNS - s0) .. ")")
-check(SPAWNS[s0 + 1].fid == B and SPAWNS[s0 + 1].sid == tr.live_caravans[B], "первым спавнится живой караван жертвы")
+local lc = tr.live_caravans[B]
+local lcv = tr.place_cap and tr.place_cap.templates and tr.place_cap.templates[lc]   -- T-013: in the walls the capped variant of the same caravan
+check(SPAWNS[s0 + 1].fid == B and (SPAWNS[s0 + 1].sid == lc or (lcv ~= nil and SPAWNS[s0 + 1].sid == lcv)), "первым спавнится живой караван жертвы (или его вариант по месту)")
 check(SPAWNS[s0 + 2].fid == A, "вторым — отряд грабителя")
 check(TARGETS[s0 + 2] == "lead" .. (s0 + 1), "грабителям задана цель — лидер каравана")
 check(KMM_Traces.stats().by_kind.vambush == 1, "vambush=1")
