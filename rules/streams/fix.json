@@ -40,11 +40,11 @@
   "_doc": "Старт владельца (2026-11-15; плейтест 21.11 и 22.11; T-013 step 5): единственный старт в меню. Отряд из 6 беглых каторжников трёх шаблонов (members: свой CHARACTER, STATS и bounty, count в отряде; ведёт последний): 4 Castaway — боевые 30 +/-10 (20-40), малая награда 1500 +/-500; Castaway veteran — 45 +/-10 (35-55), награда 3000 +/-1000; Castaway old hand (лидер) — 55 +/-5 (50-60), высокая награда 20000 +/-5000; прочие навыки и атрибуты 26 с разбросом шаблона. stats randomise (fcs.def, int) — +/- на каждое поле STATS, у каждого свой. Сборку роняет выход боевых за combat_limits (20-60). Точка force_pos (19462, 47373): биом Flats Lagoon (areas.RegionMap), в 500 м к востоку от центра ванильного города Flats Lagoon (1082-gamedata.base, Tech Hunters, size radius 350), ровная суша ~175 м против ~154 м у города по fullmap.tif (высота откалибрована по 383 ванильным городам, медианная ошибка 11 м). Денег money; награда bounty задаётся по шаблону члена (amount +/- fuzz, chance; фракция — движковая по умолчанию), без травм, сыт; тряпьё (Dyed Rag Shirt, Halfpants (ragged)), armour grade 0; одно случайное оружие ближнего боя: weapons val2 — абсолютный шанс (fcs.def), 5 x 20 = ровно одно; weapon level Unknown (низшее качество, price mod 0.3); без рюкзака и еды. Флаг мира castaway_world ставит этот старт (faction relations). Только новая игра.",
   "enabled": true,
   "name": "Castaway",
-  "description": "Six escaped convicts washed up in the Flats Lagoon with rags, junk blades and 50,000 cats between them: a heavy price on the old hand's head and small bounties on the rest. Survive.",
+  "description": "Six escaped convicts washed up in the Flats Lagoon with rags, junk blades, 20,000 cats and a locked strongbox worth 30,000 more: a heavy price on the old hand's head and small bounties on the rest. Survive.",
   "difficulty": "Hardest",
   "style": "Survival",
   "force_pos": [19462, 47373],
-  "money": 50000,
+  "money": 20000,
   "combat_fields": ["attack", "defence", "dodge", "unarmed", "katana", "sabres", "hackers", "heavy weapons", "blunt", "poles", "bow", "ff", "turrets"],
   "combat_limits": [20, 60],
   "stat_value": 26,
@@ -64,6 +64,19 @@
   "marker": {"name": "Castaways", "state": "KMM Castaway start"},
   "nest": {"template": "16842-gamedata.base", "biome": "Border Zone", "weight": 300},
   "raid": {"faction": "200-gamedata.base", "name": "KMM Castaway: Dust Bandit raid on the Hub", "display": "Dust Bandit raid", "inherits": "BASE- standard cannibal raid", "squads": [["Dust Bandit squad", 100], ["Dust bandit 1st contact", 50]], "world_state": [["player is ally of Dust Bandits", 0]], "announce": "KMM hunt announce: Dust Bandits", "chance_per_day": 0.15, "range": [8000, 20000], "repeat_days": 5, "num_forces": 6},
+  "strongbox": {
+   "_doc": "T-014 step 3: the rest of the 50 000 cats (survival_start.money + value = 50 000) is an ITEM in the old hand's pack (CHARACTER inventory). trade item True: sold at full price; the weight is felt (no backpack). Listed in illegal goods of the United Cities cultures (faction culture empire and the town culture empire SW override): guards treat it as contraband (fcs.def ITEMS_CULTURE illegal goods).",
+   "name": "Magistrate's Strongbox", "template": "2288-gamedata.base", "value": 30000, "weight_kg": 15, "carrier": "Castaway old hand",
+   "description": "Iron-banded and sealed with the magistrate's mark. Payroll for the guards and a down payment for the ore camps, hauled out of a wreck by a man in shackles. Every guard of the United Cities knows its weight and its seal. Fence it, bury it or lose it, but do not carry it through a gate.",
+   "cultures": ["51761-rebirth.mod", "62854-rebirth.mod"]},
+  "recovery": {
+   "_doc": "T-014 step 3: the guards who walked away. A small United Cities party (3-4 men; the Dust Bandit raid is 8-30) hunts the player's characters. Territorial trigger from the United Cities towns only (range near-far; the nearest UC town is ~35 km from the start): not at the shore but when the squad walks toward the cities, so the start is not a death spiral. repeat_days 9999 as in the vanilla Empire Visit TaxMan: one party in effect, no chain (no victory or loss trigger). No engine world state tests for an item: the campaign ends by range, repeat limit and the party's death. Guards are copies of Samurai Police with lowered stats (combat 26, sergeant 34, against 50; armour grade 1 and 2).",
+   "faction": "defaultEmpireFactionSID", "name": "KMM Castaway: guards who walked away", "display": "Recovery party",
+   "inherits": "59669-Dialogue.mod", "ally_state": "59744-Dialogue.mod", "template": "469-gamedata.base",
+   "guard": {"name": "Magistrate's Guard", "combat": 26, "ranged": 0, "unarmed": 15, "armour_grade": 1},
+   "sergeant": {"name": "Magistrate's Guard Sergeant", "combat": 34, "ranged": 0, "unarmed": 20, "armour_grade": 2},
+   "members": [2, 3], "squad_name": "KMM Castaway recovery party", "squad_from": "1173-gamedata.base",
+   "chance_per_day": 0.25, "range": [4000, 12000], "repeat_days": 9999, "num_forces": 3},
   "rival": {"from": "Survivors of Four-Teeth' Milton", "name": "KMM Castaway rivals", "members": [2, 3], "town": "18919-Newwworld.mod", "bar_chance": 100}
  },
  "test_start":{

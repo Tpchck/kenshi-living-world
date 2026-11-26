@@ -11,6 +11,10 @@ is true only in a game begun as Castaway. Everything below carries it in its "wo
     (a territorial campaign triggers only from there): the bandits come for the castaway at The Hub and fight its guards;
   - rival: a copy of the living bar recruits of a Hub gang (living.json survivors: bounty 0, gear below power armour, no
     RELIC, Drifters with the vanilla mercenary package) with 2-3 members in The Hub's bar squads.
+  - strongbox (T-014 step 3): the start's cats are split: survival_start.money stays money, the rest is the ITEM "Magistrate's
+    Strongbox" in the old hand's pack, contraband in the United Cities cultures (ITEMS_CULTURE illegal goods);
+  - recovery: a small United Cities party (the guards who walked away) with a territorial campaign at the player's characters
+    under the same state: fewer and weaker than the raid, triggered only near the cities' towns, one party in effect.
 A record keeps its sid (synergy registry, key "cast:")."""
 import kmod
 from kmod import Ref, F32
@@ -80,4 +84,57 @@ def apply(ctx, s, R, start_sid, syn):
     town = V["town"]
     s.add_refs(town, "bar squads", [Ref(q.sid, 1, int(V["bar_chance"]), 0)])
     s.report["cast_rival"] += 1
+
+    strongbox(ctx, s, R.get("strongbox") or {}, st, sid)
+    recovery(ctx, s, R.get("recovery") or {}, gate, sid)
     reg.save()
+
+
+def strongbox(ctx, s, B, st, sid):
+    """The rest of the 50 000 cats is an ITEM in the old hand's pack and contraband of the United Cities (fcs.def ITEMS_CULTURE
+    "illegal goods"; the money of the start is lowered by survival_start.money, the item carries the difference as its value)."""
+    if not B:
+        return
+    box = s.new("ITEM", B["name"], template=B["template"], sid=sid("strongbox"),
+                values={"value": int(B["value"]), "weight kg": F32(B["weight_kg"]), "stackable": 1, "trade item": True,
+                        "description": B["description"]})
+    squad = s.mb.items[st.refs["squad"][0].target]
+    hands = [s.mb.items[r.target] for r in squad.refs.get("leader", []) if r.target in s.mb.items]
+    hands = [c for c in hands if c.name == B["carrier"]]
+    if len(hands) != 1:
+        raise RuntimeError(f"castaway_world strongbox: carrier '{B['carrier']}' is not the squad leader of the start")
+    hands[0].refs["inventory"] = list(hands[0].refs.get("inventory", [])) + [Ref(box.sid, 1, 0, 0)]
+    for cul in B["cultures"]:   # faction culture (guards of the cities) and the town culture of the cities' towns
+        s.add_refs(cul, "illegal goods", [Ref(box.sid, 0, 0, 0)])
+    s.report["cast_strongbox"] += 1
+
+
+def recovery(ctx, s, C, gate, sid):
+    """The guards who walked away: a small United Cities party with a territorial campaign at the player's characters (same
+    Castaway world state as the Dust Bandit raid). Lowered stats, 3-4 men, range from the cities' towns, one party in effect."""
+    if not C:
+        return
+    fac = C["faction"]
+    guards = {}
+    for key in ("guard", "sergeant"):
+        G = C[key]
+        guards[key] = s.new("CHARACTER", G["name"], template=C["template"], sid=sid(key), values={
+            "combat stats": int(G["combat"]), "ranged stats": int(G["ranged"]), "unarmed stats": int(G["unarmed"]),
+            "armour grade": int(G["armour_grade"]), "bounty amount": 0, "bounty amount fuzz": 0, "bounty chance": 0})
+    src = ctx.M[C["squad_from"]]
+    uc = [Ref(fac, 0, 100, 0)]
+    q = s.new("SQUAD_TEMPLATE", C["squad_name"], sid=sid("recovery_squad"),
+              values=dict(src.values, **{"building designation": 0}),
+              refs={"faction": uc, "leader": [Ref(guards["sergeant"].sid, 1, 0, 0)],
+                    "squad": [Ref(guards["guard"].sid, int(C["members"][0]), int(C["members"][1]), 0)]})
+    camp = s.new("FACTION_CAMPAIGN", C["name"], sid=sid("recovery"), refs={
+        "world state": [gate, Ref(C["ally_state"], 0, 0, 0)],
+        "inherits from": [Ref(C["inherits"], 0, 0, 0)],
+        "squads to use": [Ref(q.sid, 100, 0, 0)]}, values={
+        "display name": C["display"], "is hostile": True, "target characters": True, "territorial triggers": True,
+        "chance per day": F32(C["chance_per_day"]), "range near": F32(C["range"][0]), "range far": F32(C["range"][1]),
+        "repeat limit": F32(C["repeat_days"]), "num forces": int(C["num_forces"]), "ignores nogo zones": False,
+        "ignores chance mults": False, "can talk before arrival": False, "target population min": 0, "target tech level >=": 0,
+        "travel speed loaded": 4, "travel speed unloaded": 1, "key": 0})
+    s.add_refs(fac, "campaigns", [Ref(camp.sid, 0, 0, 0)])
+    s.report["cast_recovery"] += 1
