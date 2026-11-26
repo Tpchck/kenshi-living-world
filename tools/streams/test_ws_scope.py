@@ -211,12 +211,20 @@ for t in our_towns:
 # --- 4. Traces: world state только свой ложный WS ветеранов (T-003 KMM_Veterans); схема новых записей
 traces = {it.sid: it for it in mods["traces"].items}
 tr_bad = []
-for it in traces.values():
-    for r in it.refs.get("world state", []):
+src_ws = {}   # T-013 step 1: a capped town variant is a copy of its source template (same name) and keeps the source's
+for it in M.values():   # world state conditions; only those inherited refs are allowed besides the own veterans WS
+    if it.type_name == "SQUAD_TEMPLATE" and it.sid not in traces:
+        src_ws.setdefault(it.name, set()).update((r.target, r.v0, r.v1, r.v2) for r in it.refs.get("world state", []))
+for it0 in traces.values():
+    it = M.get(it0.sid, it0) if it0.change == kmod.CHANGE_NEW else it0   # our copy: the final record (lorefit retarget_states in KMM_Fix overrides it)
+    for r in [x for x in it.refs.get("world state", []) if (x.v0, x.v1, x.v2) != kmod.DELETED_REF]:
         w = traces.get(r.target)
         if not (it.type_name == "SQUAD_TEMPLATE" and w is not None and w.type_name == "WORLD_EVENT_STATE"
                 and w.change == kmod.CHANGE_NEW and is_false(w) and (w.name or "").startswith("KMM veterans in ")):
-            tr_bad.append((it.name, r.target))
+            inherited = (it.type_name == "SQUAD_TEMPLATE" and it.change == kmod.CHANGE_NEW and r.target not in own_all
+                         and (r.target, r.v0, r.v1, r.v2) in src_ws.get(it.name, ()))
+            if not inherited:
+                tr_bad.append((it.name, r.target))
 check(not tr_bad, f"KMM_Traces: world state не свой ложный WS ветеранов: {tr_bad[:5]}")
 sch = fcsdef.load(kmm_build.KENSHI)
 src_of = {ws_own.own_sid(e["town"]): e.get("src") for e in reg.values()}
