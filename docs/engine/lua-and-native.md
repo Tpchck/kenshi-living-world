@@ -114,6 +114,7 @@ Evidence abbreviations: "brawl", "restock", "Gov snapshot", "trace column" are l
 | getFactionByStringID, getTimeStamp, getTimeStamp_inGameHours, getTotalDays | Ch | game | trace column; [day N] in logs | Conductor, Gov, Traces |
 | getCurrentTownLocation, getCharacterUpdateList, getBlackboard, getStats, getMedical | Ch | game | restock; Gov; flee:; HUNGER | Gov, Self, Tempo |
 | getSquadLeader, getTotalHours, getActivePlatoon, getBody, getCurrentAction | Ch | ? | no trace | Fates, Nemesis, Outlaws, Ore, Town |
+| Platoon:getSquadLeader | Pl | game | outlaws.log 17.11 "native bounty ok on <leader>", nemesis.log 24.11 leader lines | Outlaws, Nemesis, Traces rekey |
 | isUnique, getOwnerships, getMoney, getRelationData, getFactionRelation, lineOfSightCheck | Ch | ? | no trace | Conductor, Gov, Traces, Tempo |
 | getMovementSpeed, getMovementSpeedOrders, getMovementSpeedInjuryMultiplier, getTotalWeight | Ch | ? | no trace | Tempo |
 | getCurrentWeatherAffectStatus/Strength, getValueSingle, getSpeaker, getOriginalGameData | Ch | ? | no trace | Traces, Diplo, Town |
