@@ -743,10 +743,10 @@ local function ko_step(kc, px, pz, now)
                 local a0, st0 = ko_nasks(); e.na0, e.st0 = a0, st0
               end
             end
-            -- T-008: the pointer given to the plugin is not proven to be the one the engine asks about, so the core's own lever is pulled as well,
-            -- but only when the core timer is shorter than the window (knockoutTimer unit: [?] docs/engine/lua-and-native.md); before->after is logged
+            -- T-015 L2: the core's own lever (knockoutForceTimer) is the fallback only: it is pulled when the plugin did not take the hold, and only when
+            -- the core timer is shorter than the window (knockoutTimer unit: [?] docs/engine/lua-and-native.md); before->after is logged
             local tb, ta = nil, nil
-            if okm and med and ko_p("ko_force_timer", true) ~= false then
+            if okm and med and not e.native and ko_p("ko_force_timer", true) ~= false then
               local okt, cur = pcall(function() return med.knockoutTimer end)
               tb = okt and type(cur) == "number" and cur or nil
               if tb == nil or tb < lim then
