@@ -65,6 +65,7 @@ check(ev, "story_<act> event in journal")
 local snapshot_act = st.act
 -- самоотключение: ломаем S.F, тик падает -> база восстановлена, дальше тишина
 local sF = C.state().F
+C.state().next_tick = 1e9   -- T-015 L3: the world step (first tick day 1.5) would hit the broken S.F first; only the story tick must fail here
 C.state().F = nil
 adv(2)
 C.state().F = sF
@@ -222,6 +223,47 @@ run_days(0, 365 * 3)
 check(not KC.STORY.off and #C.story_state().cycles >= 1 and #C.story_state().cycles[1].cr >= 1, "no params.story.cycle (old config): defaults still cycle through a crisis")
 P.story.cycle = saved_cycle
 KC.story_metrics = REAL_METRICS
+-- T-015 L3: first world step on day 1-2, first big event soon after, events biased toward the player's region
+C.reset(); C.advance(0)
+check(P.first_tick_days and P.first_tick_days <= 2 and KC.S.next_tick <= 2, "first world step on day 1-2 (next_tick " .. tostring(KC.S.next_tick) .. ")")
+check(P.first_event_after_days <= 3 and KC.S.next_event <= 3, "first big event within 3 days (next_event " .. tostring(KC.S.next_event) .. ")")
+check(P.interval.base_days + P.interval.jitter_days <= 30, "big events at most every 30 days")
+local ran = 0
+local real_ws = KC.world_step
+KC.world_step = function(day, staged) ran = ran + 1; return real_ws(day, staged) end
+C.advance(1); check(ran == 0, "no world step before the first tick")
+C.advance(2); check(ran == 1, "first world step ran on day 2")
+C.advance(6.6); check(ran == 2, "second world step tick_days later")
+KC.world_step = real_ws
+KC.DAY = 10; KC.PPOS = { x = 1000, z = 2000, day = 10 }
+local R = P.player_region
+check(math.abs(KC.region_w(1000, 2000, 4) - 4) < 1e-9, "region weight at the player = full multiplier")
+check(KC.region_w(1000 + R.radius, 2000, 4) == 1 and KC.region_w(1000 + 3 * R.radius, 2000, 4) == 1, "region weight 1 outside radius")
+local mid = KC.region_w(1000 + R.radius / 2, 2000, 4)
+check(math.abs(mid - 2.5) < 1e-9, "region weight falls linearly (" .. tostring(mid) .. ")")
+check(KC.region_w(nil, nil, 4) == 1, "region weight 1 without coordinates")
+R.enabled = false; check(KC.region_w(1000, 2000, 4) == 1, "enabled=false: no bias"); R.enabled = true
+KC.PPOS = nil; KC.DAY = 50
+check(KC.region_w(1000, 2000, 4) == 1, "no player position (no squad): weight 1")
+-- the big event picks towns near the player far more often
+local near_sid, far_sid
+for _, c in ipairs(CFG.towns or {}) do
+  local ti = CFG.town_info[c.town_sid]
+  if c.enabled and ti and ti.x then if not near_sid then near_sid = c.town_sid else local a = CFG.town_info[near_sid]; if math.sqrt((ti.x - a.x) ^ 2 + (ti.z - a.z) ^ 2) > 3 * R.radius then far_sid = c.town_sid; break end end end
+end
+check(near_sid and far_sid, "two pairs far apart found for the event bias test")
+if near_sid and far_sid then
+  local hit = { [near_sid] = 0, [far_sid] = 0 }
+  local sub = KC.subscribe("*", function(ev) if hit[ev.town_sid] then hit[ev.town_sid] = hit[ev.town_sid] + 1 end end)
+  local ti = CFG.town_info[near_sid]
+  for i = 1, 400 do
+    C.reset(); KC.DAY = 10; KC.PPOS = { x = ti.x, z = ti.z, day = 10 }
+    pcall(KC.major_event, 10)
+  end
+  KC.unsubscribe(sub)
+  check(hit[near_sid] > hit[far_sid], "big event falls on the town near the player more often (" .. hit[near_sid] .. " vs " .. hit[far_sid] .. ")")
+end
+KC.PPOS = nil
 C.story_reset(); C.reset()
 print(N .. " checks")
 if #FAILS > 0 then print("FAILS: " .. table.concat(FAILS, "; ")); error("story test failed") end

@@ -15,6 +15,35 @@ function KC.next_interval()
   return iv.base_days - iv.jitter_days + 2 * iv.jitter_days * math.random()
 end
 
+-- T-015 L3: the world model works where the player can see it. Player position = mean of the squad's positions, read at most once per
+-- game quarter-day (KC.PPOS = {x, z, day}; tests set it directly). Weight 1 outside radius and without a position.
+function KC.player_xz()
+  local pp = KC.PPOS
+  if pp and pp.day and math.abs((KC.DAY or 0) - pp.day) < 0.25 then return pp.x, pp.z end
+  local pcs = KC.player_chars and KC.player_chars()
+  local sx, sz, n = 0, 0, 0
+  if pcs then
+    pcall(function()
+      for _, pc in pairs(pcs) do
+        local okx, x, z = pcall(function() return KC.xz(pc:getPosition()) end)
+        if okx and x and z then sx, sz, n = sx + x, sz + z, n + 1 end
+      end
+    end)
+  end
+  if n > 0 then KC.PPOS = { x = sx / n, z = sz / n, day = KC.DAY or 0 }; return KC.PPOS.x, KC.PPOS.z end
+  return nil
+end
+function KC.region_w(x, z, mult)   -- 1 .. mult: linear fall-off from the player's position to radius
+  local R = KC.P.player_region
+  if not x or not z or (R and R.enabled == false) then return 1 end
+  local rad = tonumber(R and R.radius) or 60000
+  local px, pz = KC.player_xz()
+  if not px or rad <= 0 then return 1 end
+  local d = math.sqrt((px - x) ^ 2 + (pz - z) ^ 2)
+  if d >= rad then return 1 end
+  return 1 + (math.max(1, mult) - 1) * (1 - d / rad)
+end
+
 -- волнения: захваченный город бунтует (шанс растёт с волнением, расстоянием от столицы и числом городов, гарнизон гасит);
 -- мятеж возвращает город прежнему владельцу (если жив) или город отделяется (свободный, его можно захватить снова)
 function KC.unrest_step()
@@ -1115,7 +1144,9 @@ function KC.acts_phase(order, from)   -- действия фракций пор�
     local last = math.min(#order, from + ((KC.P.goals or {}).act_chunk or 24) - 1)
     for k = from, last do
       local fid = order[k]
-      if KC.S.F[fid].alive and math.random() < U.act_chance * (KC.S.F[fid].succession and ((KC.P.succession or {}).act_mult or 0.4) or 1) then
+      local fx, fz = KC.FPOS(fid)
+      local near_w = KC.region_w(fx, fz, (KC.P.player_region or {}).act_mult or 2)   -- T-015 L3: factions near the player act more often
+      if KC.S.F[fid].alive and math.random() < U.act_chance * near_w * (KC.S.F[fid].succession and ((KC.P.succession or {}).act_mult or 0.4) or 1) then
         local a, o = KC.choose_action(fid)
         if a then KC.act(fid, a, o); KC.GL.note(fid, a, o) end
         KC.maybe_betrayal(fid)
@@ -1183,13 +1214,15 @@ function KC.world_step(day, staged)
   if not staged then KC.ws_pump(true) end
 end
 
-function KC.major_event(day)   -- крупное событие раз в 30±10 дней: удар по паре «город — лидер» с весом по силе атакующего
+function KC.major_event(day)   -- крупное событие раз в interval.base_days ± jitter_days: удар по паре «город — лидер» с весом по силе атакующего
   KC.DAY = day
   local pool, total = {}, 0
   for _, c in ipairs(KC.CFG.towns or {}) do
     if c.enabled and not KC.S.resolved[c.leader_sid] and not KC.S.pending[c.leader_sid] and KC.S.F[c.attacker_sid] and KC.S.F[c.attacker_sid].alive
        and KC.S.F[c.defender_sid] and KC.S.F[c.defender_sid].alive then
       local w = math.max(1, KC.power(c.attacker_sid)) ^ (KC.P.attacker_weight.exponent or 1)
+      local ti = KC.CFG.town_info and KC.CFG.town_info[c.town_sid]
+      if ti then w = w * KC.region_w(ti.x, ti.z, (KC.P.player_region or {}).event_mult or 4) end   -- T-015 L3: the big event falls near the player
       pool[#pool + 1] = { c = c, w = w }; total = total + w
     end
   end

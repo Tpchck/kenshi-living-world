@@ -316,7 +316,7 @@ function KC.advance(day, staged)
     KC.S = KC.fresh_state()
   end
   KC.S.last_day = day
-  if not KC.S.next_tick then KC.S.next_tick = day + KC.P.tick_days end
+  if not KC.S.next_tick then KC.S.next_tick = day + (KC.P.first_tick_days or KC.P.tick_days) end   -- T-015 L3: first world step on day 1-2, then every tick_days
   if not KC.S.next_event then KC.S.next_event = day + (KC.P.first_event_after_days or KC.next_interval()) end
   if not staged and #KC.WS.q > 0 then KC.ws_pump(true) end   -- синхронный режим: сначала доделать очередь игры
   while day >= KC.S.next_tick do KC.world_step(KC.S.next_tick, staged); KC.S.next_tick = KC.S.next_tick + KC.P.tick_days end

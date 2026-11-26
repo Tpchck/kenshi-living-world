@@ -9,10 +9,18 @@
   "walls_r_type": {"1": 1000, "2": 1800, "3": 1200, "5": 2200, "6": 1800, "7": 2200},
   "interval": {
    "_doc": "крупное событие (захват/атака на город по парам «город — лидер») раз в base ± jitter дней",
-   "base_days": 30,
-   "jitter_days": 10
+   "base_days": 15,
+   "jitter_days": 5
   },
-  "first_event_after_days": 10,
+  "first_tick_days": 1.5,
+  "first_event_after_days": 2,
+  "player_region": {
+   "_doc": "T-015 L3: the world model works where the player can see it. Inside radius (map units) of the player's squad the big event picks a town with weight x(1 + (event_mult-1)*(1-d/radius)) and a faction whose centre is there acts with chance x(1 + (act_mult-1)*(1-d/radius)); no player position (offline, no squad) = weight 1. enabled=false switches the bias off.",
+   "enabled": true,
+   "radius": 60000,
+   "event_mult": 4,
+   "act_mult": 2
+  },
   "attacker_weight": {
    "exponent": 1.0
   },

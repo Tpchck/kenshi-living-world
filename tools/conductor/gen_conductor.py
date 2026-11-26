@@ -89,8 +89,11 @@ def prune_only():   # --prune-params: только вычистить DEAD_PARAM
 DEFAULT_PARAMS = {
     "_doc": "Параметры CONDUCTOR v1. День = игровые сутки.",
     "tick_days": 5,
-    "interval": {"_doc": "крупное событие (захват/атака на город по парам «город — лидер») раз в base ± jitter дней", "base_days": 30, "jitter_days": 10},
-    "first_event_after_days": 10,
+    "interval": {"_doc": "крупное событие (захват/атака на город по парам «город — лидер») раз в base ± jitter дней", "base_days": 15, "jitter_days": 5},
+    "first_tick_days": 1.5,
+    "first_event_after_days": 2,
+    "player_region": {"_doc": "T-015 L3: the world model works where the player can see it. Inside radius (map units) of the player's squad the big event picks a town with weight x(1 + (event_mult-1)*(1-d/radius)) and a faction whose centre is there acts with chance x(1 + (act_mult-1)*(1-d/radius)); no player position (offline, no squad) = weight 1. enabled=false switches the bias off.",
+                      "enabled": True, "radius": 60000, "event_mult": 4, "act_mult": 2},
     "attacker_weight": {"exponent": 1.0},
     "outcome": {"base_success": 0.35, "strength_exponent": 1.0, "min_success": 0.05, "max_success": 0.75, "capture_share": 0.4},
     "economy": {"upkeep_per_strength": 0.08, "strength_regen": 0.03, "strength_per_wealth": 0.6,

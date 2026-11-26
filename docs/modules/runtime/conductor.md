@@ -73,6 +73,13 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
   level (`Town.playerTownLevel` under pcall, else the base value estimate `player_base.tech_value`) and counts every campaign aimed at the player, vanilla
   included (`player_base.vs_player_max`); over the limit the raid is dropped, no Traces copy. Log `base raid X picks tech <= N (engine|estimate)`.
 
+## Pace and player region (T-015 L3)
+- The world model's first step runs on day 1.5 (`first_tick_days`), then every `tick_days` (5); the first big event on day 2 (`first_event_after_days`),
+  then every 15 +- 5 days (`interval`). All 8 sessions of 24-26.11 ended before day 13, so the old 10/5/30 timers showed nothing. The story's first quiet is unchanged.
+- `params.player_region` (radius 60000, `event_mult` 4, `act_mult` 2): `KC.player_xz()` (mean position of the squad, read at most every quarter-day, `KC.PPOS`)
+  and `KC.region_w(x, z, mult)` (1 outside the radius, linear to `mult` at the player). `major_event` weights each town pair by it; `acts_phase` multiplies a
+  faction's act chance by it (faction centre). No position (offline, no squad) = weight 1; `enabled=false` switches the bias off.
+
 ## Cohab floor (T-007 step 5)
 - `KC.GL.cohab_refloor` (KMM_Conductor_Sync): once per game day every pair of `cfg.cohab` with an engine relation below 0 goes into dirty_rel; rs_write merges the drift and writes the floor 0. Log `cohab floor N pairs`.
 - Neighbours never war (concept P5): `KC.cohab_peace` keeps them out of the war choice (raid, capture, raid for surplus, joint allies,
