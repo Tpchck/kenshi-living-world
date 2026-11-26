@@ -1,6 +1,6 @@
 ---
 id: T-009
-status: installed 2026-11-26 11:43 (main b2eac08), signs pending (docs/state.md)
+status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
 block: playtest 24.11 "a catalog of all items, a conscious wardrobe down to the smallest detail, loot groups per faction, frequent items from saves against the lore"
 decision: docs/decisions/0004 (rule 6), 0005, 0001
 install: after architect review of each step commit

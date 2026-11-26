@@ -1,6 +1,6 @@
 ---
 id: T-013
-status: installed 2026-11-26 11:43 (main b2eac08), signs pending (docs/state.md)
+status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
 block: playtest 24.11 blocks D (runtime spawn gear by place), E (elite gate guards), F (sieges at the walls) + architect's
   concept-gap review 24.11
 decision: docs/decisions/0004 (P5, rule 6), 0005, 0001

@@ -1,6 +1,6 @@
 ---
 id: T-010
-status: installed 2026-11-26 11:43 (main b2eac08), signs pending (docs/state.md)
+status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
 block: playtest 24.11 "general duplicate check: NPC, factions, loot, research, buildings, situations, dialogues, role mechanics"
 decision: docs/decisions/0001 (one loop, one owner), concept rule 4
 install: after architect review

@@ -1,6 +1,6 @@
 ---
 id: T-004
-status: installed 2026-11-26 11:43 (main b2eac08), signs pending (docs/state.md)
+status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
 block: F follow-up
 decision: docs/decisions/0001 (one loop, one owner), 0005 (no save adoption); concept rule 2
 install: after architect review

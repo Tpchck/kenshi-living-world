@@ -1,6 +1,6 @@
 ---
 id: T-006
-status: installed 2026-11-26 11:43 (main b2eac08), signs pending (docs/state.md)
+status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
 block: playtest 24.11 "B + gear by faction and squad, by lore, with balance control"
 decision: docs/decisions/0004 (P5, gear by place and role), 0005 (new game), 0001
 install: after architect review of each step commit

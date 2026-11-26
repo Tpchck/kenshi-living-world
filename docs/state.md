@@ -1,8 +1,8 @@
 # State
 
-Installed 2026-11-26 11:43: main b2eac08 + this status commit (wave 25-26.11 + T-015, audit 26.11). mods.cfg 668. KMM_Native 2.7.1.
-Snapshot before install: backup/releases/20261126_114334_pre_install.
-Build: errors 0; verify_all OK, 138 tests, 0 flaky warnings.
+Installed 2026-11-26 12:39: main 0055824 + this status commit (wave 25-26.11 + T-015, audit and lore check 26.11). mods.cfg 668. KMM_Native 2.7.1.
+Snapshot before install: backup/releases/20261126_123917_pre_install.
+Build: errors 0; verify_all OK, 136 tests (strongbox and wreck tests gone with them).
 Runtime modules (34 KMM_Gov names): all on (`rules/features.json` runtime_off). Build switches off: none.
 Last analysed session: 2026-11-24 10:26..11:41 (before both waves). Nothing of T-004, T-006..T-015 has been in game.
 Next signs come from a new game (ADR 0005): Castaway start, the owner's normal play. `tools/session_report.py` section
@@ -25,20 +25,22 @@ Next signs come from a new game (ADR 0005): Castaway start, the owner's normal p
 | T-011 | lore fit: names | names_audit = 0 (now with unexplored and display names) |
 | T-012 | races, children, slots, tribes | `tribes:` lines; save race slots |
 | T-013 | gear by place, elite gate, sieges at walls | `gear by place:`, `off-world template keeps to remote zones`, `elite gate` |
-| T-014 | pace ~1.25 y/cycle; cyber layer; strongbox; recovery party; wreck; canon | report: strongbox in a pack, campaigns, limbs, wreck; first quiet ends ~day 70-100 |
-| T-015 | the world the player sees; the start that failed silently (audit 26.11) | VISIBILITY pct well above 5.6 (roadj apart), road delivery spoken, Dust Bandit raid campaign in the save, elite_seen only with a seen squad, no Stock slow quantum > 16 ms |
+| T-014 | pace ~1.25 y/cycle; cyber layer; canon (strongbox, recovery party, wreck removed 26.11) | report: robot limbs in NPC squads; first quiet ends ~day 60-110 |
+| T-015 | the world the player sees; the start that failed silently (audit 26.11) | VISIBILITY pct well above 5.6 (roadj apart), road delivery spoken, elite_seen only with a seen squad, no Stock slow quantum > 16 ms |
 
 ## Open problems
-- Wrong (T-015 D1): a fixed Dust Bandit camp placed by hand 11 km from the start (copy of the nest 16842, a static TOWN
-  with a world-state override). Kenshi camps are nests (TownType 0) that BIOME_GROUP "nests" places and moves itself
-  (16842 in "The Desert"). Its reason, "a territorial campaign needs a faction town in range", is untraced. To redo.
+- Lore check 26.11 (owner): the Castaway canon was written without a check against the data. Removed: the Dust Bandit
+  nest, raid, camp and Hub bar rivals (left from the 21.11 Hub start), the barge, the magistrate's strongbox (50 000 cats as
+  money again), the UC recovery party, the wreck and its talk; "UC police in Flats Lagoon" was wrong (Tech Hunters'
+  mercenary police). Rule now: a lore or design idea passes an independent check against the data before it becomes a task, data or doc.
+- Next (owner's word 26.11): a world reference generated from the built world each build (towns, owners, residents, bars,
+  biome spawns and nests, factions, starts) with a query command, for fast checks; replaces the 11.11 LORE_MAP snapshot.
 - Untraced engine calls, each under its own first-call probe: setPersistentSquad(false) on an unloaded platoon
   (persist_unloaded), Platoon.imprisoned unloaded (held_unloaded), held reads (held), campaigns vs player (vs_player),
   removeItemAutoDestroy on a character (cap_remove). A lock file in state/ after a session = that call crashed.
 - Ore level write `_resourceMiningLevel` and "unowned" = getFaction() nil are untraced; nodes rise only when someone works a mine.
-- Not seen in game: robot limbs from squad vendors on non-traders, the wreck and the raid camp placed in the level file
-  (does the camp count as a Dust Bandit town for the campaign range?), the marker faction with "not real" still taking
-  relation 100 from the start (the Castaway flag; save 24.11: not-real Wildlife/Drifters keep non-zero relations), the strongbox on the Luxury Goods mesh.
+- Not seen in game: robot limbs from squad vendors on non-traders; the marker faction with "not real" still taking
+  relation 100 from the start (save 24.11: not-real Wildlife/Drifters keep non-zero relations).
 - After the playtest: expensive trade items in bar/loot lists (Second Empire Liquor 20 833, Iron Hound kit 70 000; economy
   outlier check by value per kg); town artifact max raised by Towns Expansion; building cost mult 10-20 (Realistic Property
   Prices); limb price cap vs 0.3 margin; Castaway bar rivals only hang out; conductor save state rewritten in full each save

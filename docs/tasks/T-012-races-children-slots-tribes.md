@@ -1,6 +1,6 @@
 ---
 id: T-012
-status: installed 2026-11-26 11:43 (main b2eac08), signs pending (docs/state.md)
+status: installed 2026-11-26 12:39 (main 0055824), signs pending (docs/state.md)
 block: playtest 25.11 "children still visible (young Shek); races checked for duplicates and bugs; every kept race gets every
   slot that fits its body, mod slots included; monsters by lore without clothes; dynamics between the cannibal tribes"
 decision: docs/decisions/0001, 0005; concept P1, rule 6
