@@ -29,8 +29,9 @@ Next signs come from a new game (ADR 0005): Castaway start, the owner's normal p
 | T-015 | the world the player sees; the start that failed silently (audit 26.11) | VISIBILITY pct well above 5.6 (roadj apart), road delivery spoken, Dust Bandit raid campaign in the save, elite_seen only with a seen squad, no Stock slow quantum > 16 ms |
 
 ## Open problems
-- Risk for the owner's choice: a UC police station is in Flats Lagoon, 500 m from the start; all six castaways carry bounties
-  (lore: the old hand big, the rest "for order"), so the first walk into town can end in arrest.
+- Wrong (T-015 D1): a fixed Dust Bandit camp placed by hand 11 km from the start (copy of the nest 16842, a static TOWN
+  with a world-state override). Kenshi camps are nests (TownType 0) that BIOME_GROUP "nests" places and moves itself
+  (16842 in "The Desert"). Its reason, "a territorial campaign needs a faction town in range", is untraced. To redo.
 - Untraced engine calls, each under its own first-call probe: setPersistentSquad(false) on an unloaded platoon
   (persist_unloaded), Platoon.imprisoned unloaded (held_unloaded), held reads (held), campaigns vs player (vs_player),
   removeItemAutoDestroy on a character (cap_remove). A lock file in state/ after a session = that call crashed.
