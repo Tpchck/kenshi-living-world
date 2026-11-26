@@ -24,6 +24,7 @@ A module decides with its own logic; the engine executes (docs/decisions/0001, d
 | runtime modules | build/KMM_*/scripts/init/*.lua, switches in rules/features.json `runtime_off` | docs/modules/runtime/ |
 | native plugin | tools/cpp/kmm_native → build/KMM_Native/KMM_Native.dll | docs/modules/runtime/native.md, docs/engine/lua-and-native.md |
 | checks | tools/verify_all.py (tests, lua_lint, guards), tools/session_report.py, KMM_Probe | docs/modules/runtime/probe.md |
+| world reference | tools/world_ref.py → data/world_ref.json, written by every build; `world_ref.py q TEXT` (who owns, lives, roams, starts where) | tools/world_ref.py docstring |
 Index of every module and stream with pillar and status: docs/modules/README.md.
 
 ## One loop, one owner

@@ -494,6 +494,13 @@ def run(write=(), install=False):
     if errors:
         print(f"\nСБОРКА ОСТАНОВЛЕНА: {len(errors)} ошибок")
         sys.exit(1)
+    if write:   # world reference of this build (data/world_ref.json; query: tools/world_ref.py q TEXT), read only
+        try:
+            import gear_reach as _gr
+            import world_ref
+            print(world_ref.build_and_write(_gr.build_ctx()))
+        except Exception as e:   # a reference, not a build product: a failure is reported, the build stands
+            print(f"world_ref: not written ({type(e).__name__}: {e})")
     if install:
         install_built(summary, merged_src)
     return rep
