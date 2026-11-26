@@ -97,7 +97,6 @@ MARKERS = [
     ("relicrace.log", "free containers", "руины: ящиков без хозяина у места (0 при owned>0 — разбор руин пуст)", r"free containers (\d+)"),
     ("debug.log", "KO hold:", "окно после нокаута: побеждённый не встаёт (связать/обыскать/добить)"),
     ("debug.log", "KO release:", "окно после нокаута: отпущен (asks= — частота override ядра)", r"asks=(\d+)"),
-    ("debug.log", "via=native", "T-001 A: окно нокаута держит хук canGetUpWakeUp плагина (native= — ответов хука за удержание; > 0 — держит)", r"native=(\d+)"),
     ("debug.log", "via=native+timer", "T-001 A: окно нокаута использовало и нативный хук, и запасной таймер"),
     ("debug.log", "via=timer", "T-001 A: окно нокаута держит запасной рычаг ядра knockoutForceTimer (хука нет)"),
     ("debug.log", "; clock qpc", "T-001 D: KMM_Gov меряет таймером QPC плагина (не os.clock 1 мс)"),
@@ -111,6 +110,8 @@ MARKERS = [
     ("debug.log", "shelter: ", "T-003 укрытие: отряд после бегства ищет город (-> город (тип, дистанция) = только targetTown, пакет свой; has none / failed — причина)"),
     ("debug.log", "shelter skip: ", "T-003 укрытие: пропуски по причине (все not a shelter template — шаблон отряда читается неверно)"),
     ("debug.log", "shelter walk: ", "T-003 укрытие: через 60-120 с отряд идёт к городу (d0 -> d1, d1 < d0) и какой пакет на нём"),
+    ("debug.log", "back on its feet", "T-016 перегруппировка: бежавший отряд снова на ногах вне боя (пакет при бегстве -> сейчас)"),
+    ("debug.log", "not seen standing within", "T-016 перегруппировка: бежавший отряд не встал за окно (ушёл из зоны, рассеян или погиб)"),
     ("debug.log", "native call shelter_", "T-003 укрытие: вызов движка выключен крэш-сторожем (прошлая сессия упала в нём)"),
     ("debug.log", "native gate open", "T-003 элита: модуль открыл замок special squads (фракция богата И игрок её враг; один замок)"),
     ("KenshiLua.log", "DUEL offer added", "поединок: лидерам-конкурентам добавлена реплика вызова"),
@@ -334,7 +335,6 @@ MARKERS = [
     ("deeds.log", "deed: captured npc ", "T-003 охотничий мир: NPC взяли в плен людей другой фракции (NPC против NPC, не игрок)"),
     ("deeds.log", "disabled until restart", "ВНИМАНИЕ: шина дел (или её колбэк) выключилась ошибкой — смотреть deeds.log"),
     ("debug.log", "cohab floor ", "T-007 соседи по городу: ежедневный пол отношений >= 0 (cohab floor N pairs)"),
-    ("debug.log", "hook_calls=", "T-008 окно нокаута: счётчик вызовов хука в KO release"),
     ("ore.log", "nodes in state=", "T-008 руда: число рудных узлов в состоянии при старте", r"nodes in state=(\d+)"),
     ("ore.log", "LINK worker=", "T-008 руда: связь рабочего со зданием шахты найдена"),
     ("debug.log", "tribes: ", "T-012 племена каннибалов: динамика отношений/захватов/смерти вождя"),
@@ -1355,8 +1355,8 @@ def acceptance_signs(t0, save_root=None):
             ko_r_bad.append(l)
         elif nat_n > 0 or (via in ("native", "native+timer", "timer") and held > 0):
             ko_r_ok.append(l)
-    if ko_r_bad:
-        t8.append(("contradicted", f"KO release native miss/idle (x{len(ko_r_bad)})", f"debug.log: {_trim_ev(ko_r_bad[-1])}"))
+    if ko_r_bad:   # T-016: the owner 26.11 — the knockout window is not important; a hook miss is information, not a fault
+        t8.append(("found", f"KO release by the vanilla timer (hook idle x{len(ko_r_bad)}; not required, owner 26.11)", f"debug.log: {_trim_ev(ko_r_bad[-1])}"))
     elif ko_r_ok:
         t8.append(("found", f"KO release native/timer (x{len(ko_r_ok)})", f"debug.log: {_trim_ev(ko_r_ok[-1])}"))
     else:

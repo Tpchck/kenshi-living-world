@@ -385,7 +385,13 @@
    "shelter_max_dist": 12000,
    "shelter_log_max": 60,
    "shelter_walk_s": 60,
-   "shelter_walk_max": 20
+   "shelter_walk_max": 20,
+   "_regroup_doc": "T-016 перегруппировка (KMM_Self, только наблюдение): отряд после runAway (flee/avoid/faction_avoid) снова вне боя и на ногах >= regroup_share людей не раньше regroup_min_s -> строка regroup: ... back on its feet (пакет при бегстве -> сейчас); не встал за regroup_max_s -> одна строка; возврат к задаче делает сам движок (runAway кончается, сигнальный пакет KMM Retreat and refresh кончается сам)",
+   "regroup_share": 0.6,
+   "regroup_min_s": 30,
+   "regroup_max_s": 600,
+   "regroup_watch_max": 40,
+   "regroup_log_max": 40
   },
   "guard": {
    "_doc": "безотказность: каждая рантайм-функция в pcall, при первой ошибке отключается до конца сессии",

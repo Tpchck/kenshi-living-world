@@ -49,7 +49,8 @@ def make_state():
 
 
 STUBS = r'''
-CLOCK = 100; os.clock = function() return CLOCK end
+CLOCK = 100; DRIFT = 0; os.clock = function() DRIFT = DRIFT + 0.001; return CLOCK + DRIFT end   -- T-016: real clocks move inside a scan
+UP = {}; CALM = {}
 EVS = {}; RUNAWAY = {}; KO = {}; MEDW = 0; PKG = {}; TOWNS = {}; CTOWNS = {}; REL = {}; SHELTER = {}; CSTATE = { rel = REL, ext = {} }
 local plats = {}
 function PLAT(key)
@@ -75,11 +76,11 @@ function MK(nm, key, opt)
   MEDW = 0
   function c:getPosition() return { x = 100, y = 0, z = 100 } end
   function c:isDead() return false end
-  function c:isDown() return opt.down or false end
+  function c:isDown() return (opt.down and not UP[nm]) or false end
   function c:isUnconcious() return false end
   function c:isUnique() return false end
   function c:isPlayerCharacter() return false end
-  function c:isInCombatMode() return true end
+  function c:isInCombatMode() return not CALM[nm] end
   function c:getHandle() return "h_" .. nm end
   function c:getFaction() return fac(opt.fac or "Bandits") end
   function c:getPlatoon() return { me = pl } end
@@ -95,7 +96,7 @@ CHARS = {}
 local PC = { getPosition = function() return { x = 0, y = 0, z = 0 } end, getHandle = function() return "pc" end,
              getInventory = function() return { getAllItems = function() return {} end } end }
 function getPlayerInterface() return { getAllPlayerCharacters = function() return { PC } end } end
-function TOWN(name, ty, x, z) return { name = name, townType = ty, getPosition = function() return { x = x, y = 0, z = z } end } end
+function TOWN(name, ty, x, z) return { name = name, getName = function() return name end, townType = ty, getPosition = function() return { x = x, y = 0, z = z } end } end
 function getGameWorld() return { getTimeStamp = function() return CLOCK end,
   getCharacterUpdateList = function() local t = {}; for _, c in ipairs(CHARS) do t[c] = true end; return t end,
   factionMgr = { getFactionByStringID = function(_, f) return { warMgr = { getNearestTown = function(_, pos) return TOWNS[f] end } } end },
@@ -110,7 +111,7 @@ KMM_Conductor = {
   towns = function() return CTOWNS end,
   rel = function(a, b) return (REL[a] and REL[a][b]) or 0 end,
 }
-function TICK() CLOCK = CLOCK + 5; KMM_Self._tick() end
+function TICK() CLOCK = CLOCK + 5; DRIFT = 0; KMM_Self._tick() end
 function EV(key) for _, e in ipairs(EVS) do if e.squad == key then return e.type .. ":" .. tostring(e.why or e.mode) .. ":" .. e.n .. ":" .. e.down end end return "none" end
 function DIS() local d = {}; for k in pairs(KMM_Self.disabled()) do d[#d + 1] = k end; table.sort(d); return table.concat(d, ",") end
 '''
@@ -199,6 +200,19 @@ check(get("KMM_Self.stats().shelter") == "2", "укрытие одно на бе
 run("for i = 1, 12 do TICK() end", "walk")
 log = open(tmp + "/debug.log", encoding="utf-8").read()
 check("shelter walk: own d0 800 -> 800 to Bad Teeth after" in log, "review 3 S5: строка shelter walk через 60-120 с")
+check("not in the scan after" not in log, "T-016: the walk check does not drop itself in the scan that wrote it (clock moves inside a scan)")
+
+# 5. T-016 regroup watch: a squad that ran and stands again out of combat logs regroup with its packages; nothing is written to it.
+run, get, tmp = scenario(SH_SETUP + "PLAT('own').bb.getCurrentAIPackageName = function() return PKGNAME or 'Patrol' end\n")
+run("TICK(); TICK()", "flee")
+run("UP.a1 = true; UP.a2 = true; CALM.a1 = true; CALM.a2 = true; CALM.a3 = true; PKGNAME = 'KMM Retreat and refresh'; for i = 1, 8 do TICK() end", "stand")
+log = open(tmp + "/debug.log", encoding="utf-8").read()
+check("regroup: own Holy back on its feet 3/3 after" in log and "package Patrol -> KMM Retreat and refresh" in log,
+      "T-016: regroup line with packages at the flight and now")
+check(get("RUNAWAY.own") == "1", "T-016: the watch gives no orders (runAway=%s)" % get("RUNAWAY.own"))
+run("for i = 1, 130 do TICK() end", "lost")
+log = open(tmp + "/debug.log", encoding="utf-8").read()
+check("regroup: drift Drifters not seen standing within 600 s" in log, "T-016: a squad that never stands is logged once when the watch ends")
 check(get("DIS()") in ("", None), "ничего не отключено (%s)" % get("DIS()"))
 
 print("\nFAIL: %d" % len(FAILS) if FAILS else "\nALL OK")

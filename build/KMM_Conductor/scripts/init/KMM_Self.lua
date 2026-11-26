@@ -275,6 +275,8 @@ local stats = { flee = 0, avoid = 0, surrender = 0, faction_avoid = 0, ko_hold =
                 shelter = 0, shelter_none = 0, shelter_fail = 0 }
 -- REV2: слабые избегают сильных между фракциями. Отряд в бою, чья фракция по оценке дирижёра (KMM_Conductor.power) слабее ratio от силы
 -- враждебной фракции из отряда рядом (<= avoid_dist), отходит (runAway), если не превосходит врага числом вдвое. Оценка силы по месту боя — плагин.
+local RG = { sq = {}, n = 0, logs = 0 }   -- T-016 regroup watch (sh_world clears it, so it is declared before)
+local rg_mark    -- T-016: the regroup watch, defined below the shelter block (faction_avoid calls it too)
 local sh_queue   -- review 3 B2: defined in the shelter block below; faction_avoid calls it (a later local function is a nil global here)
 local function faction_avoid(groups, now)
   local C = KMM_Conductor
@@ -293,6 +295,7 @@ local function faction_avoid(groups, now)
             g.pl:getBlackboard():runAway()
             stats.faction_avoid = stats.faction_avoid + 1
             sh_queue(key, "faction_avoid")
+            rg_mark(key, g, "faction_avoid", now)
             emit_ev({ type = "self_retreat", a = g.fid, b = h.fid, squad = key, why = "faction_avoid", n = g.n, down = g.down, loss = g.n > 0 and g.down / g.n or 0, pa = pg, pb = ph, x = g.x, z = g.z })
             logged[key] = logged[key] or {}
             if not logged[key].faction_avoid then logged[key].faction_avoid = true; dlog(string.format("faction_avoid: %s squad %s backs off from %s (power %.0f vs %.0f)", tostring(g.fid), key, tostring(h.fid), pg, ph)) end
@@ -319,7 +322,7 @@ local g_favoid = guarded("faction_avoid", faction_avoid)
 -- conductor model as not hostile and not an engine enemy (S1). The town lookup and the targetTown write are new in game: each
 -- under the shared crash lock KMM_Gov.probe_call (state/probe_shelter_town, probe_shelter_target). Log: debug.log
 -- "shelter: <squad> -> <town> (<type>, <dist>)" and 60-120 s later "shelter walk: <squad> d0 -> d1, package <name>" (S5).
-local SH = { pend = {}, logs = 0, walk = {}, nwalk = 0, S = nil, skip = {} }
+local SH = { pend = {}, logs = 0, walk = {}, nwalk = 0, S = nil, skip = {}, now = nil }   -- now: the current scan's clock (T-016)
 local SH_TYPE = { [1] = "outpost", [2] = "town", [3] = "village", [4] = "ruins" }
 local function sh_gov() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.probe_call) == "function" then return g end end
 local function sh_log(msg) if SH.logs < (P.shelter_log_max or 60) then SH.logs = SH.logs + 1; dlog(msg) end end
@@ -330,7 +333,7 @@ local function sh_desc(t, x, z)   -- type name | nil (wrong type), name, distanc
   local okt, ty = pcall(function() return t.townType end)
   local tn = okt and tonumber(ty) or nil
   if tn ~= nil and not SH_TYPE[tn] then return nil end
-  local okn, nm = pcall(function() return t.name end)
+  local okn, nm = pcall(function() return t:getName() end)   -- T-016: the field read gave "?"; getName as Rumors/Traces
   local okp, tx, tz = pcall(function() local p = t:getPosition(); return p.x, p.z end)
   local d = (okp and tx) and math.sqrt((tx - x) ^ 2 + (tz - z) ^ 2) or nil
   return tn and SH_TYPE[tn] or "?", (okn and nm) and tostring(nm) or "?", d, okp and tx or nil, okp and tz or nil
@@ -427,18 +430,18 @@ local function shelter(key, g)
   sh_log(string.format("shelter: %s -> %s (%s, %.0f)", key, nm, ty, d or -1))
   if tx and tz and SH.nwalk < (P.shelter_walk_max or 20) then   -- S5: does the squad really walk there
     SH.nwalk = SH.nwalk + 1
-    SH.walk[key] = { t = os.clock(), d0 = d or -1, x = tx, z = tz, town = nm }
+    SH.walk[key] = { t = SH.now or os.clock(), d0 = d or -1, x = tx, z = tz, town = nm }   -- T-016: the scan's time, not a later clock
   end
 end
 local g_shelter = guarded("shelter", shelter)
 function sh_queue(key, why)   -- after runAway: the squad gets its shelter in a later scan (the local declared above faction_avoid)
-  if P.shelter ~= false and why ~= "surrender" and not SH.pend[key] then SH.pend[key] = os.clock() end
+  if P.shelter ~= false and why ~= "surrender" and not SH.pend[key] then SH.pend[key] = SH.now or os.clock() end
 end
 local function sh_world()   -- review 3 N1: another world (load without restart): platoon keys are reused, forget pending ones
   local C = KMM_Conductor
   local okS, S = pcall(function() return C and C.state and C.state() end)
   S = okS and S or nil
-  if S ~= nil and SH.S ~= nil and S ~= SH.S then SH.pend, SH.walk = {}, {} end
+  if S ~= nil and SH.S ~= nil and S ~= SH.S then SH.pend, SH.walk = {}, {}; RG.sq, RG.n = {}, 0 end
   if S ~= nil then SH.S = S end
 end
 local function sh_walk(groups, now)   -- S5: one line per sheltered squad 60-120 s after the target town was written
@@ -468,6 +471,37 @@ local function sh_step(groups, now)
     end
   end
 end
+
+-- T-016 (owner 26.11: panic, flight, retreat and regroup must work): the regroup after a flight is the engine's own — runAway
+-- ends, the squad's signal package (KMM Retreat and refresh of stream behavior for the shelter templates: home town, medic,
+-- pick up the leader) ends by itself and the squad returns to its own package. Nothing is written here; this watches it:
+-- a squad that ran (flee / avoid / faction_avoid) and is seen again out of combat with regroup_share of its people on their
+-- feet logs "regroup: <squad> ..." with its package at the flight and now; seen no more in regroup_max_s -> one line why.
+local function rg_log(msg) if RG.logs < (P.regroup_log_max or 40) then RG.logs = RG.logs + 1; dlog(msg) end end
+local function rg_pkg(pl)
+  local ok, pn = pcall(function() return pl:getBlackboard():getCurrentAIPackageName() end)
+  return ok and pn ~= nil and tostring(pn) or "?"
+end
+function rg_mark(key, g, why, now)   -- right after runAway; the package read is the one the flight interrupted
+  if RG.sq[key] or RG.n >= (P.regroup_watch_max or 40) then return end
+  RG.n = RG.n + 1
+  RG.sq[key] = { t = now, fid = g.fid, why = why, n = g.n, down = g.down, pkg = rg_pkg(g.pl) }
+end
+local function rg_step(groups, now)
+  local lo, hi, share = P.regroup_min_s or 30, P.regroup_max_s or 600, P.regroup_share or 0.6
+  for key, w in pairs(RG.sq) do
+    local g = groups[key]
+    if now < w.t or now - w.t > hi then
+      RG.sq[key] = nil
+      rg_log(string.format("regroup: %s %s not seen standing within %.0f s (%s; out of the loaded area, scattered or dead)", key, tostring(w.fid), hi, w.why))
+    elseif g and not g.combat and g.rg_n and g.rg_n > 0 and now - w.t >= lo and g.rg_up / g.rg_n >= share then
+      RG.sq[key] = nil
+      rg_log(string.format("regroup: %s %s back on its feet %d/%d after %.0f s (ran %s at %d/%d down), package %s -> %s",
+        key, tostring(w.fid), g.rg_up, g.rg_n, now - w.t, w.why, w.down, w.n, w.pkg, rg_pkg(g.pl)))
+    end
+  end
+end
+local g_regroup = guarded("regroup", rg_step)
 
 -- Y3 (пакет 7): ОКНО ПОБЕЖДЁННОГО. Побеждённый рядом с игроком не вскакивает сразу: у игрока есть короткое окно — связать, обыскать,
 -- добить или уйти (отпустить). Кто победил — ядро: поле Character.lastGuyWhoDefeatedMe (hand, BindingsReference «Character»).
@@ -864,11 +898,18 @@ local function scan()
     if ft and now - ft <= kwin and now >= ft then
       for _, r in ipairs(g.recs) do if (r.x - px) ^ 2 + (r.z - pz) ^ 2 <= khr2 then kc[#kc + 1] = r end end
     end
+    if RG.sq[key] then   -- T-016 regroup watch: people (not pack animals) standing now
+      local up, n = 0, 0
+      for _, r in ipairs(g.recs) do if not is_animal(r) then n = n + 1; if not r.down then up = up + 1 end end end
+      g.rg_up, g.rg_n = up, n
+    end
     g.recs = nil
   end
   sh_world()
-  if next(SH.pend) then sh_step(groups, now) end
+  SH.now = now   -- T-016: shelter stamps use the scan's time; the walk check runs before a new walk is written
   if next(SH.walk) then sh_walk(groups, now) end
+  if next(SH.pend) then sh_step(groups, now) end
+  if next(RG.sq) then g_regroup(groups, now) end
   g_favoid(groups, now)
   local weak = {}
   for _, t in ipairs(P.surrender_factions_ftype or { 8 }) do weak[t] = true end
@@ -894,6 +935,7 @@ local function scan()
           g.pl:getBlackboard():runAway()
           stats[action] = stats[action] + 1
           sh_queue(key, action)
+          rg_mark(key, g, action, now)
           ev.type, ev.why = "self_retreat", action
           if action == "avoid" then ev.player_tier = ptier end
         end
