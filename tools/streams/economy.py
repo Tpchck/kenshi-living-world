@@ -117,6 +117,7 @@ def _items_block(ctx, s, rules):
                 s.report["intro_missing_list:" + n] += 1
         return vlcache[n]
 
+    EXCLUDED_ITEMS = set(excluded_items())
     placed = {}
     cands = sorted((r for r in rows if r["dead"] and not r["quest"]), key=lambda r: r["sid"])
     seen = set()
@@ -125,7 +126,7 @@ def _items_block(ctx, s, rules):
             continue
         seen.add(r["sid"])
         val = newval.get(r["sid"], r["value"])
-        if r["vanilla"] or val <= 0 or not r["icon"] or bad_assets.get(r["sid"]) or skip_n.search(r["name"]) or keep0.search(r["name"]):
+        if r["sid"] in EXCLUDED_ITEMS or r["vanilla"] or val <= 0 or not r["icon"] or bad_assets.get(r["sid"]) or skip_n.search(r["name"]) or keep0.search(r["name"]):
             continue
         for t, rx in themes:
             if r["group"] in t["groups"] and rx.search(r["text"]):
@@ -220,6 +221,45 @@ def _gun_geo(ctx, s, rules):
                 s.report["geo_refs_dropped:" + ("ammo" if c == "items" else "gun")] += len(drop)
 
 
+def excluded_items():
+    """{item sid: stays_in_own_mod_lists} from rules/excluded_mods.json "items". A reason that says the item stays in its mod
+    ("остаётся") keeps it in the vendor lists of that mod only; every other excluded item leaves every vendor list."""
+    ex = json.load(open(_kp_os.path.join(KMM_ROOT, "rules", "excluded_mods.json"), encoding="utf-8"))["items"]
+    return {sid: ("остаётся" in str(why)) for sid, why in ex.items()}
+
+
+def _list_mod(sid):
+    return sid.split("-", 1)[1] if "-" in sid else sid
+
+
+def _excluded_shops(ctx, s, rules):
+    """Items of rules/excluded_mods.json keep off NPC gear (catalog); here they also leave every VENDOR_LIST (shop and loot
+    lists, the source lists and the KMM copies). TEXT TEXTURE put the unfinished Alpha Power Backpack into the vanilla
+    'adventure shop' list. Items that stay in their own mod's shops are removed from the lists of other mods only."""
+    ex = excluded_items()
+    n = 0
+    seen = set()
+    for vl in sorted(ctx.all("VENDOR_LIST"), key=lambda v: v.sid):
+        drop = {}
+        for cat, refs in vl.refs.items():
+            hit = [r.target for r in refs if r.target in ex and (r.v0, r.v1, r.v2) != kmod_deleted()
+                   and not (ex[r.target] and _list_mod(r.target) == _list_mod(vl.sid))]
+            if hit:
+                drop[cat] = sorted(set(hit))
+        if drop:
+            s.change(vl.sid, del_refs=drop)
+            for hs in drop.values():
+                n += len(hs)
+                seen.update(hs)
+    s.report["excluded_shop_refs_removed"] = n
+    s.report["excluded_shop_items"] = len(seen)
+
+
+def kmod_deleted():
+    import kmod
+    return kmod.DELETED_REF
+
+
 def _relic_buyers(ctx, s, rules):
     B = rules.get("relic_buyers") or {}
     if not B.get("enabled"):
@@ -294,6 +334,7 @@ def build(ctx, s, rules):
     _gun_geo(ctx, s, rules)
     _items_block(ctx, s, rules)
     _relic_buyers(ctx, s, rules)
+    _excluded_shops(ctx, s, rules)
     changed_squads = {}  # sid -> (values, refs): одна дельта на отряд
 
     def squad_delta(sid):
