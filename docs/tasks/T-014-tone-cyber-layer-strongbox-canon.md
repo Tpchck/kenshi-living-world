@@ -17,7 +17,7 @@ Architect's remarks 25.11, accepted by the owner:
 
 ## Steps (one commit each; targeted tests; the owner's words are a direction, details by the implementer)
 1. Chronology. Falls of off-world shards recur: each story cycle's "Hunt for wreckage" phase is a new fall (the relic
-   faction multiplier of that phase already exists in rules/conductor.json story params). Old arrivals are worn out or
+   faction multiplier of that phase already exists in rules/conductor_params.json story params). Old arrivals are worn out or
    dead (Skeleton-guarded relic lairs), recent ones still fight. Fix docs/STORY.md and docs/LORE.md; no mechanics change
    unless a log/news line names the fall (then one rumor line per fall, English, through the existing story act line).
 2. Cyber layer in data (P1/P4, tone). Data first, vanilla levers:

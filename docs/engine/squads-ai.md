@@ -145,7 +145,9 @@ Headers carry GOG 1.0.65 addresses; the installed game is Steam 1.0.65 (currentV
 - `campaignRequests` is typed `unknown` in Lua; the queue cannot be read. [code] B 6023
 - Territorial campaigns start by themselves: `triggersRandomly_territorial`, `triggerChancePerDay01`, `triggerRangeNear/Furthest`,
   `triggerTargetTechLevel/Population`. [code] Campaign.h:73-82
-- Chance per day works only for territorial campaigns, which start only when the player has a base nearby. [game] 18.11 data analysis; fcs.def
+- Chance per day works only for territorial campaigns. Those with `target characters` hunt the player's characters without a base
+  (35 vanilla, e.g. 95483 Empire elite bounty hunter); range near/far is measured from the faction's own towns, so a faction
+  with no town within range never starts it (Castaway raid, save 24.11: listed, 0 started). [code] fcs.def; [game] save 24.11
 - Start condition: `worldStateRequirements` (WorldEventStateQueryList). [code] Campaign.h:83
 - Forces come from towns with population: `getAllTheForces`, `_generateForcesForTown`, `getMyTownsWithEnoughFreePopulation`. [code] FactionWarMgr.h:59
 - `Phase`: GATHERING 0, ASSAULTING 1, RETREATING 2, VICTORY 3, ASSAULT_2_HAPPY 4, ASSAULT_2_ANGRY 5. [code] Campaign.h:15-23
