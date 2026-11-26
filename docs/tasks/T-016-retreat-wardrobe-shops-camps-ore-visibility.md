@@ -1,6 +1,6 @@
 ---
 id: T-016
-status: written 2026-11-26
+status: installed 2026-11-26 20:45 (main 193b2f9), signs pending (docs/state.md)
 block: playtest 26.11 12:43..13:08 (new game, 2 game days) and the owner's word 26.11 evening
 decision: docs/decisions/0001 (fix at the cause), 0005; the owner's word on ore (below)
 install: one build after all steps, game closed
