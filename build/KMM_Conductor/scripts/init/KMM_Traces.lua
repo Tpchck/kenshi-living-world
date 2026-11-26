@@ -823,6 +823,7 @@ end
 -- T-003 review S6: the engine reuses platoon keys "<Faction>_<N>" (Yabuta Outlaws_0 was two squads, 16 and 17.11): the entry keeps the
 -- squad template sid, NAT.find takes a platoon under that key only with the same template
 function NAT.plat_tsid(pl) local ok, s = pcall(function() local tp = pl.squadTemplate; return tp and tp.stringID end); return ok and type(s) == "string" and s ~= "" and s or nil end
+function NAT.leader_name(pl) local ok, n = pcall(function() local l = pl:getSquadLeader(); return l and l:getName() end); return ok and type(n) == "string" and n ~= "" and n or nil end   -- loaded squads only
 function NAT.persist(pl, fid, kind, keep, pool0)   -- ключ платуна | nil, причина
   local R = NAT.reg()
   local pool = NAT.pool_of(kind, keep, pool0)
@@ -843,7 +844,7 @@ function NAT.persist(pl, fid, kind, keep, pool0)   -- ключ платуна | 
     pcall(function() pl:setPersistentSquad(false) end)   -- полупостоянный не оставлять
     return nil, "isPersistentSquad " .. tostring(v)
   end
-  R.L[#R.L + 1] = { k = k, f = fid, kind = kind, d = NAT.day(), pool = stored_pool, keep = keep and true or nil, t = NAT.plat_tsid(pl) }
+  R.L[#R.L + 1] = { k = k, f = fid, kind = kind, d = NAT.day(), pool = stored_pool, keep = keep and true or nil, t = NAT.plat_tsid(pl), ln = NAT.leader_name(pl) }
   return k
 end
 -- pl: платун от spawn; pk: ключ NAT.PKG или sid пакета (nil — пакет шаблона); persist: просить постоянный отряд.
@@ -897,7 +898,28 @@ function NAT.find(x)   -- платун, загружен?, фракция най
       end
     end
   end
+  if listed then local rp = NAT.rekey_scan(x, fo); if rp then return rp, true, true end end
   return nil, nil, listed
+end
+-- T-015 L2: the engine renumbers platoon keys ("native lost ext:herd ... slot freed" minutes after a spawn): a missing key is looked for by the entry's
+-- template + leader name among the faction's loaded platoons (unloaded ones have no characters); found -> the entry follows the new key (the old
+-- one stays as an alias for the owner that holds it). Throttled per entry; a squad under another entry's key is never taken.
+function NAT.rekey_scan(x, fo, force)
+  if not (x and x.t and x.ln and fo) then return nil end
+  local now = os.clock()
+  if not force and now - (x.rk or -1e9) < NAT.cfg("rekey_seconds", 20) then return nil end
+  x.rk = now
+  local ok, lst = pcall(function() return fo:getActivePlatoons() end)
+  local n = 0
+  if ok and lst then pcall(function() n = #lst end) end
+  for i = 1, math.min(n, NAT.cfg("scan", 1500)) do
+    local p = lst[i]
+    local k = p and plat_key(p)
+    if type(k) == "string" and k ~= "" and k ~= x.k and NAT.plat_tsid(p) == x.t and not NAT.entry(k) and NAT.leader_name(p) == x.ln then
+      NAT.rekey_apply(x, k, true); return p
+    end
+  end
+  return nil
 end
 function NAT.unkeep(k)   -- T-003 review S2: keep -> ext (срок отсчитывается заново); true, если ключ был в реестре
   if not k then return false end
@@ -939,7 +961,7 @@ function NAT.has(k)   -- ключ — постоянный отряд из ре�
   local ok, R = pcall(NAT.reg)
   if not ok then return false end
   for _, x in ipairs(R.L) do if x.k == k then return true end end
-  return false
+  return NAT.entry(k, true) ~= nil
 end
 -- T-004: why a registry entry left (dead | lost), kept for owners that ask by key (NAT.pfind): short list in the registry, newest last
 function NAT.gone(x, why)
@@ -962,11 +984,14 @@ function NAT.free_entry(x, p, loaded, why)
   dlog(string.format("native release %s key %s %s: %s", tostring(x.kind), x.k, why, ok and "ok (temporary again)" or "FAIL"))
   return true
 end
-function NAT.entry(k)
+function NAT.entry(k, alias)   -- alias: owner lookups also accept an old key of a rekeyed entry (never the spawn/claim paths: the engine reuses keys)
   if not k then return nil end
   local ok, R = pcall(NAT.reg)
   if not ok then return nil end
   for i, x in ipairs(R.L) do if x.k == k then return x, i, R end end
+  if alias then for i, x in ipairs(R.L) do   -- T-015 L2: an old key of a rekeyed entry still finds it (the owner holds the old one)
+    if x.al then for _, a in ipairs(x.al) do if a == k then return x, i, R end end end
+  end end
   return nil
 end
 function NAT.key_matches(x, pl, fid, pool)
@@ -1001,7 +1026,7 @@ function NAT.claim(pl, fid, kind, pool)
 end
 -- owner API: release now when loaded (and not held), else the entry is due and NAT.step releases it when it loads -> true when the key is in the registry
 function NAT.release(k)
-  local x = NAT.entry(k)
+  local x = NAT.entry(k, true)
   if not x then return false end
   x.rel = true
   local p, loaded = NAT.find(x)
@@ -1013,19 +1038,24 @@ function NAT.release(k)
 end
 -- owner API: platoon, loaded, state ("ok" | "miss" - in the registry, not in the lists now | "dead" | "lost" - left the registry | "gone" - never or long ago)
 function NAT.pfind(k)
-  local x = NAT.entry(k)
+  local x = NAT.entry(k, true)
   if not x then local ok, R = pcall(NAT.reg); return nil, nil, (ok and R.G and R.G[k]) or "gone" end
   local p, loaded = NAT.find(x)
   if p then return p, loaded, "ok" end
   return nil, nil, "miss"
 end
-function NAT.rekey(old, new)   -- the engine renumbered the platoon key: the entry follows
-  if not (old and new and type(new) == "string" and new ~= "") then return false end
-  local x = NAT.entry(old)
-  if not x or NAT.entry(new) then return false end
-  x.k, x.miss = new, nil
-  dlog(string.format("native rekey %s: %s -> %s", tostring(x.kind), old, new))
+function NAT.rekey_apply(x, new, auto)   -- the entry x (possibly taken out of the list by NAT.step) follows the new key
+  local was = x.k
+  if auto then x.al = x.al or {}; x.al[#x.al + 1] = was; if #x.al > 4 then table.remove(x.al, 1) end end
+  x.k, x.miss, x.reused = new, nil, nil
+  dlog(string.format("native rekey %s: %s -> %s%s", tostring(x.kind), was, new, auto and " (by template + leader name)" or ""))
   return true
+end
+function NAT.rekey(old, new)   -- the engine renumbered the platoon key and the owner knows it: the entry follows
+  if not (old and new and type(new) == "string" and new ~= "") then return false end
+  local x = NAT.entry(old, true)
+  if not x or NAT.entry(new) then return false end
+  return NAT.rekey_apply(x, new, false)
 end
 function NAT.free(pl)   -- a platoon that is not in the registry (a failed hand-over): temporary again; a registered one is released through its entry
   local k = pl and plat_key(pl)
@@ -1061,6 +1091,7 @@ function NAT.step()
   local p, loaded, fac = NAT.find(x)
   if p then
     x.miss = nil
+    if loaded and not x.ln then x.ln = NAT.leader_name(p) end   -- T-015 L2: the leader's name is read once a squad is loaded (it is not there at spawn)
     local okd, dead = pcall(function() return p.isDead end)   -- у выгруженного платуна персонажей нет: верим только флагу isDead
     if okd and dead == true then
       NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "dead")
@@ -1076,6 +1107,10 @@ function NAT.step()
   end
   x.miss = (x.miss or 0) + 1   -- один промах — не потеря (переход active<->unloaded)
   if fac and x.miss >= NAT.cfg("lost_miss", 3) then   -- фракция отдала списки, ключа нет lost_miss раз подряд: отряд уничтожен
+    -- T-015 L2: before the slot is freed one unthrottled look for the squad under a renumbered key (template + leader name): found -> it is ours, keep it.
+    -- A squad that cannot be found has no handle to call setPersistentSquad(false) on: the engine drops what nobody holds on unload.
+    local fo0; pcall(function() fo0 = getGameWorld().factionMgr:getFactionByStringID(x.f) end)
+    if NAT.rekey_scan(x, fo0, true) then R.L[#R.L + 1] = x; return end
     NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "lost")
     dlog(string.format("native lost %s key %s: not in faction lists %d times - slot freed", tostring(x.kind), x.k, x.miss))
   elseif not fac and x.miss >= NAT.cfg("lost_miss", 3) and age >= NAT.cfg("persist_days", 3) + NAT.cfg("orph_days", 30) then

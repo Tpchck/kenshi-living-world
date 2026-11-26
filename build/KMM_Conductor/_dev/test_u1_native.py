@@ -326,6 +326,29 @@ NT._native_step()
 check(#R.L == 1 and R.L[1].k == "same1", "S6: same key and template: still ours")
 check(NT.unkeep("same1") == true and R.L[1].keep == nil and R.L[1].pool == "ext", "S2: unkeep moves the squad to the ext pool")
 R.L[1] = nil
+-- 9b2) T-015 L2: the engine renumbered a platoon key: the entry follows by template + leader name; the old key stays an alias for its owner;
+-- a squad that is really gone is still dropped as lost
+do
+  local pk = rich("rk1"); pk.persist = true; pk.loaded = true; pk.squadTemplate = { stringID = "TPL_RK" }
+  pk.leader = MKCH("Herdmaster", F, 10, 10, { platoon = "rk1" })
+  local pz = rich("rk9"); pz.persist = true; pz.loaded = true; pz.squadTemplate = { stringID = "TPL_RK" }   -- same template, another leader
+  pz.leader = MKCH("Stranger", F, 20, 20, { platoon = "rk9" })
+  R.L[1] = { k = "rk1", f = F, kind = "ext:herd", d = S.last_day, keep = true, pool = "keep", t = "TPL_RK" }
+  CLOCK = CLOCK + 100; NT._native_step()
+  check(R.L[1] and R.L[1].ln == "Herdmaster", "T-015 L2: the leader's name is read once the squad is loaded")
+  pk.getPlatoonStringID = function() return "rk2" end
+  CLOCK = CLOCK + 100; NT._native_step()
+  check(#R.L == 1 and R.L[1].k == "rk2" and dbg():find("native rekey ext:herd: rk1 -> rk2", 1, true), "T-015 L2: renumbered key found by template + leader name, entry rekeyed")
+  check(pk.persist == true and not dbg():find("native lost ext:herd key rk1", 1, true), "T-015 L2: the squad stays persistent, no lost line")
+  local fp, fl, fs = NT.find("rk1")
+  check(fp == pk and fl == true and fs == "ok" and NT.persistent("rk1") and NT.persistent("rk2"), "T-015 L2: the old key still finds the entry for its owner (alias)")
+  -- the squad dies without a trace: three misses and the forced look finds nothing -> lost, slot free
+  pk.persist = false
+  for _ = 1, 4 do CLOCK = CLOCK + 100; NT._native_step() end
+  check(#R.L == 0 and dbg():find("native lost ext:herd key rk2", 1, true), "T-015 L2: a vanished squad is still dropped as lost")
+  pz.persist = false
+end
+
 -- 9c) review S3: a persistent request is refused while its pool is full (no temporary squad at the player)
 TP.nat_ext_persist_max = 0
 local s9 = (NT.stats().by_tag or {}).siege_defenders or 0
