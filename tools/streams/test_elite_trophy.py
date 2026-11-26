@@ -114,3 +114,42 @@ def test_low_tier_item_with_no_other_shop_is_kept_not_lost(monkeypatch):
     out, rep = elite_trophy.plan(Context(), {"tiers": ["T5", "RELIC"], "min_left": 0})
     assert out == {}   # nothing cut: the only copy of the T3 item stays on the shelf
     assert rep["kept_over_cap_no_source"] == 1
+
+
+def test_locked_model_without_a_source_is_handed_to_the_remote_carriers(monkeypatch):
+    import collections
+    import gear_reach
+    import bar_caps
+    import kmod
+
+    def item(sid, type_name):
+        return SimpleNamespace(sid=sid, type_name=type_name, refs={}, values={}, name=sid, change=kmod.CHANGE_NEW)
+
+    items = {x.sid: x for x in (item("lost", "WEAPON"), item("held", "ARMOUR"), item("moving", "WEAPON"),
+                                item("other", "WEAPON"), item("gone", "WEAPON"))}
+
+    class Context:
+        M = items
+        lo = None
+        rejected = {"gone"}
+
+        def in_game(self, sid):
+            return sid not in self.rejected
+
+    seen = {}
+
+    def reach(view):
+        seen["sids"] = sorted(view.M)
+        seen["weapons"] = sorted(i.sid for i in view.all("WEAPON"))
+        return {"held": collections.Counter(worn=1), "other": collections.Counter(craft=1)}
+
+    monkeypatch.setattr(gear_reach, "reach", reach)
+    monkeypatch.setattr(gear_reach, "placed_towns", lambda ctx: set())
+    lock = {k: ["RELIC", k] for k in ("lost", "held", "moving", "other", "gone", "absent")}
+    s = SimpleNamespace(mb=SimpleNamespace(items={"fresh": item("fresh", "WEAPON")}))
+    got = bar_caps.lost_locked(Context(), s, skip={"moving"}, lock=lock)
+    # no source: placed (weapon -> weapons); held: stays; moving: already handled; craft only is not a world source;
+    # rejected and absent models are not ours
+    assert got == {"lost": "weapons", "other": "weapons"}
+    assert "fresh" in seen["sids"] and "gone" not in seen["weapons"]   # the stream's own new records are in the view
+    assert bar_caps.lost_locked(Context(), s, lock={}) == {}
