@@ -113,7 +113,7 @@ KMM_Gov = { run = function(name, fn, ...) return fn(...) end, snapshot = functio
     if not ch.player then
       local fd = ch.fac and ch.fac:getData()
       local r = { ch = ch, x = ch.x, z = ch.z, fid = fd and fd.stringID, dead = ch.dead, pkey = ch.ap.me.key, tsid = "T:" .. ch.tname, pl = ch.ap.me,
-                  town = ch.town, down = ch.down, unique = ch.unique, h = tostring(HND(ch.h)), combat = ch.combat }
+                  town = ch.town, down = ch.down, unique = ch.unique, h = HND(ch.h):toString(), combat = ch.combat }
       list[#list + 1] = r
       by[r.pkey] = by[r.pkey] or {}; table.insert(by[r.pkey], r)
     end
@@ -321,6 +321,27 @@ check(LAST_PL.persistent == false, "failed call: platoon not persistent")
 f = io.open("TMP" .. "recruitrace.off", "r"); check(f ~= nil, "off flag written for failed call"); if f then f:close() end
 M._reset(); tick(); check(M.off == true, "off flag keeps module disabled")
 os.remove("TMP" .. "recruitrace.off"); SF_THROW = false
+-- T-015 L2 review: the town gear cap is retried while the recruit is missing from the snapshot, uses the squad's position for an older entry
+-- without one, and gives up with one line after cap_retry ticks
+do
+  M._reset(); S = { ext = {} }
+  local c0 = KMM_Conductor
+  local function pend() return { h = "H30", fid = "51707-rebirth.mod", name = "Capt", skill = 40, town = "Town", fidok = true, tries = 3 } end
+  local R3 = { taken = {} }
+  R3.pend = pend(); GEAR_CAPPED = nil
+  M.finalize(c0, R3, nil, 100, false)
+  check(R3.pend ~= nil and GEAR_CAPPED == nil and not has(readlog(), "setFaction ok Capt"), "T-015 L2 review: no record in the snapshot: the cap waits, the transfer stays pending")
+  M.finalize(c0, R3, { ch = b, x = 555, z = 666 }, 100, false)
+  check(R3.pend == nil and GEAR_CAPPED and GEAR_CAPPED.ch == b and GEAR_CAPPED.x == 555 and GEAR_CAPPED.z == 666,
+        "T-015 L2 review: the recruit is back next tick: cap applied at his own position (an entry from an older save has no town position)")
+  R3.pend = pend(); GEAR_CAPPED = nil
+  for _ = 1, P.cap_retry do M.finalize(c0, R3, nil, 100, false) end
+  check(R3.pend ~= nil, "T-015 L2 review: still waiting within cap_retry")
+  M.finalize(c0, R3, nil, 100, false)
+  local lg3 = readlog()
+  check(R3.pend == nil and GEAR_CAPPED == nil and has(lg3, "town gear cap skipped for Capt: recruit not in the snapshot") and has(lg3, "setFaction ok Capt"),
+        "T-015 L2 review: gives up after cap_retry ticks with one 'skipped' line, the transfer still completes")
+end
 -- крэш-сторож: lock прошлой сессии -> вызов выключен навсегда
 M._reset(); S = { ext = {} }
 local lf = io.open("TMP" .. "probe_rr_setfaction.lock", "w"); lf:write("1"); lf:close()

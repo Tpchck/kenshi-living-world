@@ -31,6 +31,7 @@ M.P = {
   rival_r = 40000,            -- rival-отряд, который «видел» рекрута
   min_skill = 8,
   confirm_n = 3,              -- тактов на подтверждение setFaction (фракция/ключ платуна могут обновиться не сразу)
+  cap_retry = 3,              -- тактов подряд ждать рекрута в снимке для снятия лишнего снаряжения (T-015 L2 review), потом строка «skipped»
   lapse_miss = 15,            -- опросов подряд без рекрута в снимке: дальше гонка ждёт его возвращения в снимок
   unseen_h = 168,             -- рекрут не появился в снимке столько часов после срока гонки -> гонка тихо снята
   factions = { "51707-rebirth.mod", "1233-gamedata.base", "14508-gamedata.base", "95512-rebirth.mod", "1214-gamedata.base" },
@@ -161,13 +162,20 @@ function M.fthe(c, fid)
 end
 function M.say(ch, line) local ok = pcall(function() ch:say(line) end); return ok end
 -- ключ хендла: hand:toString() (✓игра, ledger ore/stock). tostring(hand) даёт адрес userdata, новый на каждый вызов (ревью batch6 M6),
---   поэтому ключ записи снимка rec.h (Gov, tostring) здесь не используется: ключ считается заново из rec.ch
+--   rec.h снимка Gov теперь тоже hand:toString() (M.rh берёт его, а при отсутствии считает заново из rec.ch)
 function M.hk(hand)
   if hand == nil then return nil end
   local ok, s = pcall(function() return hand:toString() end)
   return (ok and type(s) == "string" and s ~= "") and s or nil
 end
 function M.chk(ch) local ok, hd = pcall(function() return ch:getHandle() end); return ok and M.hk(hd) or nil end
+-- T-015 L2 review: the handle key of a snapshot record is its lazy rec.h (Gov: hand:toString(), computed once per record and cached for the snapshot's life);
+-- the per-record getHandle + toString here walked the whole snapshot on every scan. Without rec.h (older Gov) the key is computed from the character.
+function M.rh(rec)
+  local ok, h = pcall(function() return rec.h end)
+  if ok and type(h) == "string" and h ~= "" then return h end
+  return M.chk(rec.ch)
+end
 
 function M.player()   -- первая позиция игрока, его персонаж
   local ok, x, z, pc = pcall(function()
@@ -249,14 +257,14 @@ function M.rival(snap, px, pz)   -- rival-фракция: та, чей отря�
 end
 function M.find(snap, race)   -- запись рекрута в свежем снимке по ключу платуна и хендлу (указатели между тактами не храним)
   local b = snap.by_pkey and snap.by_pkey[race.pkey]
-  for _, rec in ipairs(b or {}) do if M.chk(rec.ch) == race.h then return rec end end
+  for _, rec in ipairs(b or {}) do if M.rh(rec) == race.h then return rec end end
   -- T-015 L2: the race lives on while the recruit is unloaded and is decided when he is seen again; a renumbered platoon key must not hide him:
   -- the handle is looked for in the whole snapshot (throttled: the scan walks every character) and the race follows the new key
   local now = os.clock()
   if race.h and snap.list and now - (M.rt.fscan or -1e9) >= (M.P.find_scan_s or 30) then
     M.rt.fscan = now
     for _, rec in ipairs(snap.list) do
-      if rec.pkey ~= race.pkey and M.chk(rec.ch) == race.h then
+      if rec.pkey ~= race.pkey and M.rh(rec) == race.h then
         M.log(string.format("race follows %s to platoon key %s (was %s)", tostring(race.name), tostring(rec.pkey), tostring(race.pkey)))
         race.pkey = rec.pkey
         return rec
@@ -355,7 +363,7 @@ function M.confirm(c, R, snap, hours)
   pd.tries = pd.tries + 1
   local rec
   for _, k in ipairs({ pd.key or "", pd.okey or "" }) do
-    for _, r in ipairs((snap and snap.by_pkey and snap.by_pkey[k]) or {}) do if M.chk(r.ch) == pd.h then rec = r end end
+    for _, r in ipairs((snap and snap.by_pkey and snap.by_pkey[k]) or {}) do if M.rh(r) == pd.h then rec = r end end
     if rec then break end
   end
   local fidok = rec and rec.fid == pd.fid
@@ -374,13 +382,25 @@ end
 -- шаг 3: постоянный отряд (живёт в сейве игры) + пакет; без подтверждённого ключа или сверх потолка — временный (H2)
 function M.finalize(c, R, rec, hours, keyok)
   local pd = R.pend
+  local tr0 = rawget(_G, "KMM_Traces")   -- N2 / T-015 L2: the recruit carries no over-cap gear out of a civilised town; only now, after the faction change is confirmed
+  if type(tr0) == "table" and type(tr0.gear_cap_character) == "function" and not pd.cap_done then
+    -- T-015 L2 review: the recruit may be missing from this try's snapshot, and an entry from an older save has no town position: the cap is retried on the
+    -- next confirm ticks (the entry stays pending, pd.h keeps finding him), the squad's own position stands in for a missing town position, and
+    -- only a recruit that never shows up ends with one "skipped" line
+    local cx, cz = pd.x, pd.z
+    if rec and (cx == nil or cz == nil) then cx, cz = rec.x, rec.z end
+    if rec and rec.ch and cx and cz then
+      pd.cap_done = true
+      local okcap, removed, why = pcall(function() return tr0.gear_cap_character(rec.ch, cx, cz) end)
+      if not okcap or removed == nil then M.log(string.format("town gear cap skipped for %s: %s", pd.name, tostring(okcap and why or removed))) end
+    else
+      pd.cap_wait = (pd.cap_wait or 0) + 1
+      if pd.cap_wait <= (M.P.cap_retry or 3) then return end
+      M.log(string.format("town gear cap skipped for %s: %s", pd.name, rec and "no position" or "recruit not in the snapshot"))
+    end
+  end
   R.pend = nil
   M.log(string.format("setFaction ok %s -> %s (platoon %s%s)", pd.name, pd.fid, tostring(pd.key), keyok and "" or ", key unconfirmed"))
-  local tr0 = rawget(_G, "KMM_Traces")   -- N2 / T-015 L2: the recruit carries no over-cap gear out of a civilised town; only now, after the faction change is confirmed
-  if rec and rec.ch and pd.x and type(tr0) == "table" and type(tr0.gear_cap_character) == "function" then
-    local okcap, removed, why = pcall(function() return tr0.gear_cap_character(rec.ch, pd.x, pd.z) end)
-    if not okcap or removed == nil then M.log(string.format("town gear cap skipped for %s: %s", pd.name, tostring(okcap and why or removed))) end
-  end
   local pl, loaded
   if keyok then pl, loaded = M.find_pl(pd.fid, pd.key) end
   if pl and not loaded then pl = nil end
