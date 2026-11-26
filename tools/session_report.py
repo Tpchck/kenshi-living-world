@@ -1598,8 +1598,10 @@ def wave_signs(t0, save_root=None):
                     "rumors.log: " + vis[-1].split("\t")[-1][:160]))
     else:
         t15.append(("missing", "rumors VISIBILITY line", None))
-    road = [l for l in rum if "town=road" in l or "speaker=journal" in l]
-    t15.append(("found" if road else "missing", f"road delivery told (x{len(road)})", ("rumors.log: " + road[-1].split("\t")[-1][:160]) if road else None))
+    road = [l for l in rum if "town=road" in l and "speaker=journal" not in l]
+    roadj = [l for l in rum if "speaker=journal" in l]
+    t15.append(("found" if road else "missing", f"road delivery spoken (x{len(road)}, journal only x{len(roadj)})",
+                ("rumors.log: " + road[-1].split("\t")[-1][:160]) if road else None))
     nil_el = [l for l in dbg if re.search(r"elite .*(spawn (?:nil|failed)|no squad)", l)]
     el = [l for l in dbg if re.search(r"elite .+ spawned near ", l)]
     t15.append(("found" if el else "missing", f"elite spawned with a live squad (x{len(el)}, nil {len(nil_el)})", None))
