@@ -434,6 +434,23 @@ def t_trade_log(lua):
     """)
 
 
+@case("T-015: a full shop does not eat the pass budget; the storage next to it fills in the first passes")
+def t_full_shop_no_starve(lua):
+    lua.load_runtime()
+    lua.run("""
+      install_conductor()
+      PCS = { mkchar("P", 0, 0, { player = true }) }
+      local shop_inv = mkinv(4, { mkitem("1946-gamedata.base", 1), mkitem("209-gamedata.base", 1), mkitem("1866-gamedata.base", 1), mkitem("42164-gamedata.base", 1) })   -- full, four categories short
+      local box_inv = mkinv(100)
+      TICK(30, 1, 0.01)
+      assert(KMM_Stock._rt.ready, "ready")
+      BUILDINGS = { mkbuilding("shop", "A", "f1", true, shop_inv), mkbuilding("box", "A", "f1", false, box_inv) }
+      TICK(13, 1, 0.001)
+      assert(#shop_inv.items == 4, "full shop unchanged: " .. #shop_inv.items)
+      assert(#box_inv.items > 0, "storage filled while the full shop sits first in the pass: " .. #box_inv.items)
+    """)
+
+
 @case("рантайм: лавка и склад рядом наполняются по складу города, списание, лимит операций, без переполнения")
 def t_materialize(lua):
     lua.load_runtime()

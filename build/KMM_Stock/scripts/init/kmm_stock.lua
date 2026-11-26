@@ -340,7 +340,7 @@ local function work_inventory(S, inv, tsid, kind, budget)
         local sid, ty = pick_sid(S, s.owner, c)
         if not sid then break end
         local ok, why = create_into(inv, sid, ty)
-        ops = ops + 1
+        if why ~= "full" then ops = ops + 1 end   -- T-015: a full inventory is a refusal checked before any engine write, not an operation
         if not ok then break end
         M.take(st, tsid, c, units)
         RT.rebase_town[tsid] = true
@@ -469,7 +469,7 @@ local function scan(S, pcs, day)
               tlog(string.format("restock %s in %s: +%d -%d (stock food=%.2f metal=%.2f)", kind, tname(tsid), RT.stats.added - a0, RT.stats.removed - r0,
                 M.level(S.stock, tsid, "food") or -1, M.level(S.stock, tsid, "metal") or -1))
             end
-            if budget <= 0 then RT.visited[k] = nil end   -- T-015: budget used up here: the next pass continues this building
+            if budget <= 0 and (RT.stats.added > a0 or RT.stats.removed > r0) then RT.visited[k] = nil end   -- T-015: progress cut by the budget: the next pass goes on here
             nb = nb + 1
             RT.stats.buildings = RT.stats.buildings + 1
             if P.i <= #P.hs and nb < cfg.max_buildings_per_pass and budget > 0 then RT.sc_pass = { hs = P.hs, i = P.i, budget = budget, nb = nb }; return end
@@ -621,7 +621,7 @@ local function traders(S, pcs, day)
           local a0, r0 = RT.stats.added, RT.stats.removed
           native_refresh(ch)
           budget = budget - work_inventory(S, ch:getInventory(), tsid, "trader", budget)
-          if budget <= 0 then RT.visited[k] = nil end   -- T-015: budget used up: the next pass continues this trader
+          if budget <= 0 and (RT.stats.added > a0 or RT.stats.removed > r0) then RT.visited[k] = nil end   -- T-015: progress cut by the budget: the next pass goes on here
           if RT.stats.added > a0 or RT.stats.removed > r0 then
             tlog(string.format("restock trader in %s: +%d -%d", tname(tsid), RT.stats.added - a0, RT.stats.removed - r0))
           end
