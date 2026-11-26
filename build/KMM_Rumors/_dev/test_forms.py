@@ -1,5 +1,6 @@
-"""Offline test KMM_Rumors B1 формы речи: у каждого типа ≥4 формы разной манеры; форма (тип#номер) не звучит дважды за 365 игровых дней,
-через 366 — снова можно; все формы типа за год сказаны — берётся другое событие или мелочь города; бытовая болтовня повторяется свободно;
+"""Offline test KMM_Rumors B1 формы речи: у каждого типа ≥4 формы разной манеры; T-015 L1: форма (тип#номер@действующий) не звучит дважды
+за FORM_COOLDOWN_DAYS игровых дней, у другого действующего — свободна; story_* — годовой замок без действующего; все формы типа заняты —
+берётся другое событие или мелочь города; бытовая болтовня повторяется свободно;
 вес формы по роли рассказчика; учёт в сейве (старый сейв без поля читается), чистка старше года и потолок размера.
 python -I -X utf8 tools/test/log_sandbox.py build/KMM_Rumors/_dev/test_forms.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
@@ -82,30 +83,53 @@ for ty, pool in pairs(R.T.en) do
 end
 check(#bad == 0, "compose всех форм без остатков меток: " .. table.concat(bad, " | "))
 
--- 2. одна форма — не дважды за год: 4 события одного типа (4 формы) -> 4 разные формы, пятое молчит
+-- 2. T-015 L1: одна форма одного действующего — не дважды за срок: 5 событий одного типа и одного действующего (4 формы) -> 4 разные формы, пятое молчит
 reset_state()
 local list = {}
-for i = 1, 5 do list[#list + 1] = { type = "revolt", day = 100, attacker = "A" .. i, defender = "D" .. i, town_name = "Town" .. i } end
+for i = 1, 5 do list[#list + 1] = { type = "revolt", day = 100, attacker = "A", defender = "D" .. i, town_name = "Town" .. i } end
 setevents(list)
 at(100.2); for _ = 1, 7 do tick() end
-check(#SAID == 4 and formsOf("revolt") == 4, "4 формы revolt за год, пятого нет: said=" .. #SAID .. " forms=" .. formsOf("revolt"))
+check(#SAID == 4 and formsOf("revolt") == 4, "4 формы revolt для одного действующего, пятого нет: said=" .. #SAID .. " forms=" .. formsOf("revolt"))
+check(R.forms["revolt#1@A"] or R.forms["revolt#2@A"], "ключ формы с действующим: тип#номер@действующий")
 local uniq = {}; for _, s in ipairs(SAID) do uniq[s] = true end
 local nu = 0; for _ in pairs(uniq) do nu = nu + 1 end
 check(nu == 4, "все 4 фразы разные")
 check(logtext():find("reason=forms_used type=revolt", 1, true), "маркер skip reason=forms_used")
--- 3. через 364 дня ещё нельзя, через 366 — можно
-at(100.2 + 364); tick()
-check(#SAID == 4, "через 364 дня форма ещё занята")
--- исчерпание -> другое событие
-setevents({ list[1], list[2], list[3], list[4], list[5], { type = "famine", day = 464, attacker = "Hungry", town_name = "Bread" } })
-at(464.3); tick()
-check(#SAID == 5 and SAID[5]:find("Bread", 1, true) or (SAID[5] and SAID[5]:find("Hungry", 1, true)), "формы revolt заняты — сказано другое событие: " .. tostring(SAID[5]))
-setevents({ { type = "revolt", day = 466, attacker = "New", defender = "Old", town_name = "Fresh" } })
-at(466.5); R.told = {}; tick()
-check(#SAID == 6 and SAID[6]:find("Fresh", 1, true), "через 366 дней форма снова свободна: " .. tostring(SAID[6]))
+-- через 3 дня ещё занято, через 5 — свободно (срок FORM_COOLDOWN_DAYS=4)
+at(100.2 + 3); tick()
+check(#SAID == 4, "через 3 дня форма ещё занята")
+at(100.2 + 5); tick()
+check(#SAID == 5, "через 5 дней форма свободна: " .. #SAID)
+-- другие действующие: те же формы свободны для каждого
+reset_state()
+list = {}
+for i = 1, 5 do list[#list + 1] = { type = "revolt", day = 100, attacker = "A" .. i, defender = "D" .. i, town_name = "Town" .. i } end
+setevents(list)
+at(100.2); for _ = 1, 7 do tick() end
+check(#SAID == 5, "5 действующих — пять слухов одного типа: " .. #SAID)
+-- без действующего в событии (поле пустое) ключ берётся из города; story_*: годовой замок без действующего
+check(R.formsfn.actor({ type = "outlaw_new", leader = "Bob Knife" }) == "Bob Knife", "действующий: имя вожака, когда нет фракции")
+check(R.formsfn.actor({ type = "story_famine", att = "X" }) == "" and R.formsfn.key("story_famine", 2, "X") == "story_famine#2", "story_*: без действующего")
+R.forms = { ["story_scramble#1"] = 300, ["raid#1@A"] = 300 }
+check(not R.formsfn.free("story_scramble#1", 300 + 364) and R.formsfn.free("story_scramble#1", 300 + 366), "story_*: годовой замок 365 дней")
+check(not R.formsfn.free("raid#1@A", 303) and R.formsfn.free("raid#1@A", 305) and R.formsfn.free("raid#1@B", 301), "обычный тип: срок 4 дня, другой действующий свободен")
+reset_state()
+list = {}
+local nst = #R.T.en.story_scramble
+for i = 1, nst + 1 do list[#list + 1] = { type = "story_scramble", day = 300, attacker = "S" .. i } end
+setevents(list); at(300.2); for _ = 1, nst + 3 do tick() end
+check(#SAID == nst and formsOf("story_scramble") == nst, "story_scramble: все формы за год и ни одной сверх, при разных атакующих: " .. #SAID .. "/" .. nst)
+-- все формы заняты -> другое событие
+reset_state()
+for i = 1, 4 do R.forms["revolt#" .. i .. "@A"] = 200 end
+setevents({ { type = "revolt", day = 200, attacker = "A", defender = "D", town_name = "Town1" }, { type = "famine", day = 200, attacker = "Hungry", town_name = "Bread" } })
+at(200.3); for _ = 1, 3 do tick() end
+check(#SAID == 1 and (SAID[1]:find("Bread", 1, true) or SAID[1]:find("Hungry", 1, true)), "формы revolt заняты — сказано другое событие: " .. tostring(SAID[1]))
+at(205); tick()
+check(#SAID == 2 and SAID[2]:find("Town1", 1, true) or (SAID[2] and SAID[2]:find("D", 1, true)), "срок вышел — revolt сказан: " .. tostring(SAID[2]))
 -- 4. исчерпание -> мелочь города (новостей больше нет)
 reset_state(); R.CFG.SMALLTALK_ON = true; TOWNNAME = "Exhausted"
-for i = 1, 4 do R.forms["revolt#" .. i] = 500 end
+for i = 1, 4 do R.forms["revolt#" .. i .. "@X"] = 500 end
 setevents({ { type = "revolt", day = 500, attacker = "X", defender = "Y", town_name = "Z" } })
 at(500.2); tick(); CLOCK = CLOCK + R.CFG.ENTRY_DELAY_SEC; tick()
 check(#SAID == 1 and logtext():find("smalltalk town=Exhausted", 1, true), "формы заняты — мелочь города: " .. tostring(SAID[1]))
@@ -165,14 +189,15 @@ check(next(R.forms) == nil and R.told["1|TownA"] and R.heard["2"], "старый
 check(logtext():find("forms ledger loaded from save: 0", 1, true), "маркер forms ledger loaded")
 
 -- 9. чистка: старше года — долой; потолок размера — остаются свежие
-R.forms = { ["a#1"] = 100, ["b#1"] = 400, ["c#1"] = 466 }
+R.forms = { ["story_a#1"] = 100, ["story_b#1"] = 400, ["story_c#1"] = 466, ["b#1@X"] = 460, ["c#1@X"] = 466, ["d#1"] = 400 }
 R.formsfn.prune(466.5)
-check(R.forms["a#1"] == nil and R.forms["b#1"] == 400 and R.forms["c#1"] == 466, "старше 365 дней удалено")
+check(R.forms["story_a#1"] == nil and R.forms["story_b#1"] == 400 and R.forms["story_c#1"] == 466, "story_*: старше 365 дней удалено")
+check(R.forms["b#1@X"] == nil and R.forms["c#1@X"] == 466 and R.forms["d#1"] == nil, "обычные: старше срока и ключи без действующего прежней сборки удалены")
 R.forms = {}
-for i = 1, 2600 do R.forms["t" .. i .. "#1"] = 100 + i * 0.1 end
+for i = 1, 2600 do R.forms["t" .. i .. "#1@A"] = 398 + i * 0.001 end
 local cut = R.formsfn.prune(400)
 local nk = 0; for _ in pairs(R.forms) do nk = nk + 1 end
-check(nk == R.CFG.FORMS_MAX and cut == 600 and R.forms["t2600#1"] and not R.forms["t1#1"], "потолок: " .. nk .. " cut=" .. tostring(cut))
+check(nk == R.CFG.FORMS_MAX and cut == 600 and R.forms["t2600#1@A"] and not R.forms["t1#1@A"], "потолок: " .. nk .. " cut=" .. tostring(cut))
 -- время назад (новый мир) — учёт сброшен
 R.forms = { ["raid#1"] = 900 }; R.lastHours = 900 * 24; at(5); tick()
 check(next(R.forms) == nil, "новый мир — учёт форм пуст")

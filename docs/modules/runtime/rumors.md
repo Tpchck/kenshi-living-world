@@ -7,7 +7,7 @@ switch: "rules/features.json runtime_off: rumors; data twin: rules/living.json r
 files:
   - "build/KMM_Rumors/scripts/init/KMM_Rumors.lua"
   - "build/KMM_Rumors/scripts/kmm_rumors_towns.lua (build/KMM_Rumors/tools/gen_towns.py)"
-  - "build/KMM_Rumors/_dev/test_forms.py, test_news.py, test_visibility.py; build/KMM_Rumors/tools/test_rumors_world.py"
+  - "build/KMM_Rumors/_dev/test_forms.py, test_news.py, test_visibility.py, test_road.py; build/KMM_Rumors/tools/test_rumors_world.py"
 
 depends_on: ["KMM_Conductor chronicle", "stream living"]
 last_verified: 2026-11-23
@@ -29,6 +29,17 @@ Returned in T-003 from the parent of a4f55e1 (v0 with V2 to V6). Reads the condu
 - Told rumours, heralds' news and the forms ledger live in the conductor state `C.state().ext.rumors` (review 2 R2: one save owner,
   saved in parts; the old sdata keys were cut at 4095 bytes). An older save: the old keys are read once at load and move in
   (`told list moved into the conductor state`); after that the old keys are written empty. Mirror: logs/rumors_told.tsv.
+
+## T-015 L1 (visibility)
+- Audit 26.11: 18 world events in the session of 24.11, 1 reached the player (VISIBILITY pct 5.6). Causes: the form key `type#form` was locked for a year
+  (each type could be told 4 times a year), delivery only in towns, heralds read only inside the town check, outlaw_new 0 of 10 told.
+- Form key is now `type#form@actor` (faction, else leader, else attached faction id, else town); cooldown `FORM_COOLDOWN_DAYS` 4. Only `story_*` keep the yearly
+  lock (`FORM_YEAR_DAYS`, no actor). Keys of an earlier build (no actor) expire by the cooldown.
+- Road delivery (outside towns, `ROAD_ON`): the best free NPC within `ROAD_TALK_RADIUS` 700 (a herald squad first, then role, then distance; not in a town,
+  not down, not fighting, not an animal; a member stands for its squad's leader, no getSquadLeader call) tells one event not farther than `ROAD_EVENT_RADIUS`
+  and not older than `ROAD_FRESH_DAYS`. Nobody around: a near event (`ROAD_JOURNAL_RADIUS`, `ROAD_JOURNAL_DAYS`) goes into the journal only. Told key `id|road`;
+  log `told ... town=road`, with `speaker=journal` for the journal-only case; own gap `ROAD_GAP_SEC` and day cap `ROAD_MAX_DAY`.
+- Heralds are scanned wherever the player is (not only inside a town); `HERALD_RADIUS` 4500 against the real arrival distance 1800-3200.
 
 ## State and switches
 - Told-list in the conductor state (`ext.rumors`). Switch `runtime_off: rumors` (KMM_Gov). Language `LANG` "en". Mod KMM_Rumors in rules/load_order.json.

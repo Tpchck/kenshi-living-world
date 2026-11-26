@@ -27,7 +27,7 @@ local CFG = {
   NEWS_MAX_DAYS        = 7,        -- потолок задержки
   NEWS_NOCOORD_DAYS    = 1,        -- события без координат (руда, сюжет): общая задержка
   BIG_SPEED_MULT       = { faction_fell = 4, town_captured = 3, faction_split = 2, leader_killed = 2, succession_crisis = 2, chaos_incursion = 3, faction_rise = 1.5 },  -- крупные события идут быстрее
-  HERALD_RADIUS        = 4000,     -- путник (беженцы/караван из Traces.travelers) ближе стольких ед. к игроку = вестник
+  HERALD_RADIUS        = 4500,     -- путник (беженцы/караван из Traces.travelers) ближе стольких ед. к игроку = вестник; T-015 L1: путники появляются в 1800-3200 от игрока и идут к нему, радиус с запасом
   HERALD_NEWS_RADIUS   = 45000,    -- вестник приносит вести о событиях не дальше стольких ед. от места, откуда он идёт
   MAX_AGE_DAYS         = 90,       -- старше — уже не новость
   FAR_DISTANCE         = 150000,   -- дальше — искажение +1 уровень
@@ -80,9 +80,23 @@ local CFG = {
   DEFAULT_LEVEL        = 1,
   -- B1 формы речи: вес формы по манере рассказчика (номер формы: 1 прямо, 2 слух, 3 коротко/грубо, 4 с оценкой; 5+ как 2)
   MANNER = { barman = { 1, 3, 1, 3 }, trader = { 3, 1, 1, 3 }, guard = { 3, 1, 3, 1 }, low = { 1, 2, 3, 1 }, default = { 2, 3, 2, 1 } },
-  -- одна форма (ключ «тип#номер») — не чаще раза в FORM_YEAR_DAYS игровых дней; учёт в сейве (kmm_rumors_forms), потолок FORMS_MAX
+  -- T-015 L1: the form key is type#form@actor (the event's main faction or person); one form of one type for one actor is not
+  -- repeated for FORM_COOLDOWN_DAYS game days. The yearly lock (FORM_YEAR_DAYS, key type#form) stays for story_* types only.
+  -- Ledger in the save (kmm_rumors_forms), ceiling FORMS_MAX; keys of an earlier build (no actor) simply expire.
+  FORM_COOLDOWN_DAYS   = 4,
   FORM_YEAR_DAYS       = 365,
   FORMS_MAX            = 2000,
+  -- T-015 L1 road delivery: outside towns the nearest free NPC of the nearest squad within ROAD_TALK_RADIUS tells one fresh
+  -- event near the player; with nobody around, a near event goes into the journal only.
+  ROAD_ON              = true,
+  ROAD_TALK_RADIUS     = 700,
+  ROAD_EVENT_RADIUS    = 30000,    -- the speaker tells events no farther than this from the player
+  ROAD_FRESH_DAYS      = 12,       -- ... and no older than this
+  ROAD_GAP_SEC         = 90,       -- real seconds between two road bubbles
+  ROAD_JOURNAL_RADIUS  = 20000,    -- the journal line for a near event when no speaker is around
+  ROAD_JOURNAL_DAYS    = 8,
+  ROAD_JOURNAL_GAP_SEC = 120,
+  ROAD_MAX_DAY         = 8,        -- road tellings (bubbles + journal lines) per game day
 }
 
 local TAG = "[KMM_Rumors] "
@@ -446,15 +460,18 @@ local function newsDelay(e, ex, ez, px, pz)
 end
 
 -- вестники: путники Traces рядом с игроком; их место-источник (город from, иначе точка выхода) знает новости в радиусе HERALD_NEWS_RADIUS
+R.heraldNear = R.heraldNear or {}  -- T-015 L1: platoon keys of the travellers near the player (the road speaker prefers them)
 local function scanHeralds(lx, lz)
+  R.heraldNear = {}
   local T = rawget(_G, "KMM_Traces")
   if not (T and T.travelers and lx) then return 0 end
   local ok, list = pcall(T.travelers)
   if not (ok and type(list) == "table") then return 0 end
   local n = 0
   for _, t in ipairs(list) do
-    local x, z = t.lx or t.sx, t.lz or t.sz
-    if type(t) == "table" and x and (x - lx) ^ 2 + (z - lz) ^ 2 <= CFG.HERALD_RADIUS ^ 2 then
+    local x, z = type(t) == "table" and (t.lx or t.sx), type(t) == "table" and (t.lz or t.sz)
+    if x and z and (x - lx) ^ 2 + (z - lz) ^ 2 <= CFG.HERALD_RADIUS ^ 2 then
+      if type(t.key) == "string" and t.key ~= "" then R.heraldNear[t.key] = true end
       local ox, oz = townXZ(t.from)
       if not ox then ox, oz = t.sx, t.sz end
       if ox then
@@ -570,15 +587,30 @@ end
 -- R.forms[key] = игровой день, когда форма прозвучала. Свободна, если не звучала FORM_YEAR_DAYS (или время ушло назад).
 -- Выбор среди свободных — с весом по манере рассказчика (CFG.MANNER). Свободных нет — слух этого типа не говорится (nil).
 R.forms = R.forms or {}
+local function isStory(kind) return tostring(kind):sub(1, 6) == "story_" end
+local function formDays(key) return isStory(key) and CFG.FORM_YEAR_DAYS or CFG.FORM_COOLDOWN_DAYS end
 local function formFree(key, day)
   local last = R.forms[key]
-  return not (last and day and day >= last and day - last < CFG.FORM_YEAR_DAYS)
+  return not (last and day and day >= last and day - last < formDays(key))
 end
-local function pickForm(n, kind, rkind, day)
+-- the main actor of an event: its faction, else the leader, else the attached faction id, else the town; "" = none (story types never carry one)
+local function actorOf(e)
+  if type(e) ~= "table" or isStory(e.type) then return "" end
+  local c = { e.att, e.leader_sid, e.leader, e.a, e.def, e.town_sid }
+  for i = 1, 6 do   -- not ipairs: the list has holes
+    local v = c[i]
+    if v ~= nil and tostring(v) ~= "" then return (tostring(v):gsub("[%c|]", " "):sub(1, 40)) end
+  end
+  return ""
+end
+local function formKey(kind, i, actor)
+  return kind .. "#" .. i .. ((actor and actor ~= "" and not isStory(kind)) and ("@" .. actor) or "")
+end
+local function pickForm(n, kind, rkind, day, actor)
   local w = CFG.MANNER[rkind or "default"] or CFG.MANNER.default
   local opts, tot = {}, 0
   for i = 1, n do
-    if formFree(kind .. "#" .. i, day) then
+    if formFree(formKey(kind, i, actor), day) then
       local wi = w[i] or w[2] or 1
       opts[#opts + 1] = { i, wi }; tot = tot + wi
     end
@@ -588,11 +620,11 @@ local function pickForm(n, kind, rkind, day)
   for _, o in ipairs(opts) do r = r - o[2]; if r <= 0 then return o[1] end end
   return opts[#opts][1]
 end
--- годовой учёт: старше года — долой, сверх FORMS_MAX — самые старые
+-- учёт: форма старше своего срока (cooldown; story_* — год) — долой, сверх FORMS_MAX — самые старые
 local function pruneForms(day)
   local keys = {}
   for k, d in pairs(R.forms) do
-    if type(d) ~= "number" or (day and (day - d >= CFG.FORM_YEAR_DAYS or d > day + 1)) then R.forms[k] = nil else keys[#keys + 1] = k end
+    if type(d) ~= "number" or (day and (day - d >= formDays(k) or d > day + 1)) then R.forms[k] = nil else keys[#keys + 1] = k end
   end
   local cut = 0
   if #keys > CFG.FORMS_MAX then
@@ -601,7 +633,7 @@ local function pruneForms(day)
   end
   return cut
 end
-R.formsfn = { free = formFree, pick = pickForm, prune = pruneForms }   -- офлайн-тест
+R.formsfn = { free = formFree, pick = pickForm, prune = pruneForms, actor = actorOf, key = formKey }   -- офлайн-тест
 
 -- текст слуха: (текст, тип, ключ формы) или nil, reason ("forms_used" — все формы типа звучали за год)
 local function compose(e, level, dist, dir, merged, rkind, day)
@@ -618,14 +650,16 @@ local function compose(e, level, dist, dir, merged, rkind, day)
   if type(pool) ~= "table" or NON_TYPE[kind] then   -- ЖИВОЙ МИР (2026-11-13): типы внешних модулей без шаблона — готовый текст события (en) в форме-обёртке
     if not tellable({ type = kind, text = e.text }) then return nil end
     local wrap = L.wrap or T.en.wrap
-    local fi = pickForm(#wrap, kind, rkind, day)
+    local actor = actorOf(e)
+    local fi = pickForm(#wrap, kind, rkind, day, actor)
     if not fi then return nil, "forms_used" end
     local s0 = wrap[fi]:gsub("%%TEXT%%", esc(cleanText(e.text, dir)))
     s0 = s0 .. tail
     if level >= 1 and L.hedge and fi ~= 2 then s0 = s0 .. L.hedge[math.random(#L.hedge)] end
-    return s0, kind, kind .. "#" .. fi
+    return s0, kind, formKey(kind, fi, actor)
   end
-  local fi = pickForm(#pool, kind, rkind, day)
+  local actor = actorOf(e)
+  local fi = pickForm(#pool, kind, rkind, day, actor)
   if not fi then return nil, "forms_used" end
   local s = pool[fi]
   local leader = cleanName(e.leader, L.some_leader)
@@ -640,7 +674,7 @@ local function compose(e, level, dist, dir, merged, rkind, day)
   s = s:gsub("%%CAT%%", esc(cats[e.cat or ""] or cats.goods or "goods"))
   s = cleanText(s, dir) .. tail   -- страховка: в шаблон ничего грязного не просочилось
   if level >= 1 and fi ~= 2 then s = s .. L.hedge[math.random(#L.hedge)] end
-  return s, kind, kind .. "#" .. fi
+  return s, kind, formKey(kind, fi, actor)
 end
 
 ----------------------------------------------------------------------- ДОСТАВКА
@@ -996,20 +1030,224 @@ local function smallTalk(listener, tkey, tsid, now, lx, lz, town)
   return okSay
 end
 
+-- T-015 L1: candidate list shared by the town and the road. o.maxDist / o.maxAge cut the list for the road (heralds are exempt from the distance cut)
+local function collectCands(lx, lz, dayNow, o)
+  o = o or {}
+  local idx = toldIndex()
+  local cands, groups = {}, {}
+  for i = #R.order, 1, -1 do                       -- свежие события первыми
+    local e = R.events[R.order[i]]
+    if e and not idx[tostring(e.id)] and tellable(e) and captureAllowed(e) then
+      local ex, ez = eventXZ(e)
+      local delay, dist = newsDelay(e, ex, ez, lx, lz)
+      local herald = R.heard[tostring(e.id)] and true or false
+      if herald then delay = 0 end
+      local ageDays = dayNow - (e.day or 0)
+      local inReach = (not o.maxDist) or herald or (dist and dist <= o.maxDist)
+      if inReach and ageDays >= delay and ageDays <= (o.maxAge or CFG.MAX_AGE_DAYS) then
+        local noisy = CFG.NOISY[e.type]
+        local gkey = noisy and table.concat({ e.type, e.att or "", e.def or "", tostring(e.kind or ""), tostring(e.by_player or ""),
+                                              tostring(math.floor((e.day or 0) / CFG.MERGE_DAYS)) }, "|")
+        if gkey and groups[gkey] then
+          local g = groups[gkey].members
+          g[#g + 1] = e.id                           -- V6: старшее однотипное событие той же пары — в группу свежего
+        elseif not (noisy and not e.by_player and (R.noisyDay.n[e.type] or 0) >= noisy.cap) then
+          local w = (noisy and not e.by_player) and noisy.weight or (CFG.BIG_SPEED_MULT[e.type] and CFG.BIG_WEIGHT) or 1
+          if herald then w = w * CFG.HERALD_WEIGHT end
+          local score = w / (1 + math.max(0, ageDays) / CFG.FRESH_DAYS) * (dist and 1 / (1 + dist / CFG.NEAR_SCALE) or 0.5)
+          local c = { e = e, dist = dist, herald = herald, dir = (dist and direction(lx, lz, ex, ez)) or nil, ord = #cands, score = score,
+                      members = { e.id } }
+          cands[#cands + 1] = c
+          if gkey then groups[gkey] = c end
+        end
+      end
+    end
+  end
+  table.sort(cands, function(p, q)                 -- вес x свежесть x близость; тай-брейк — ближе, потом свежее
+    if p.score ~= q.score then return p.score > q.score end
+    local dp, dq = p.dist or 1e9, q.dist or 1e9
+    if dp ~= dq then return dp < dq end
+    return p.ord < q.ord
+  end)
+  return cands
+end
+
+-- T-015 L1: say / journal one candidate. ctx = { tkey, place (name for the journal or nil), clk, dayNow, dayI, visit (town only),
+-- speaker (nil = journal only), lx, lz }. -> true when the event was used (told or filed), false otherwise
+local function deliverCand(c, ctx)
+  local e, dist, dir, speaker = c.e, c.dist, c.dir, ctx.speaker
+  local level, role, rkind = CFG.DEFAULT_LEVEL, "journal", "default"
+  if speaker then local _; level, _, role, rkind = roleOf(speaker) end
+  if dist and dist > CFG.FAR_DISTANCE then level = level + 1 end
+  local text, kind, fkey = compose(e, level, dist, dir, #c.members, rkind, ctx.dayNow)
+  if not text and kind == "forms_used" then   -- B1: все формы типа заняты — берём другое событие (или мелочь города)
+    R.formSkip = R.formSkip or {}
+    if not R.formSkip[e.id] then R.formSkip[e.id] = true; log("skip event=" .. tostring(e.id) .. " reason=forms_used type=" .. tostring(e.type)) end
+  end
+  if not text then return false end
+  if c.herald then text = ((T[CFG.LANG] or T.en).herald or "") .. text end
+  local tkey, clk, visit = ctx.tkey, ctx.clk, ctx.visit
+  local okSay, errSay, who = true, nil, "journal"
+  if speaker then
+    okSay, errSay = pcall(function() speaker:say(text) end)
+    who = speakerName(speaker)
+    if CFG.SHOW_IN_MESSAGE_LOG and rawget(_G, "ManagementScreen") then   -- прежний дубль строкой сверху (по умолчанию выкл.; журнал — V3)
+      local L = T[CFG.LANG] or T.en
+      local msg = L.msg:gsub("%%WHO%%", (tostring(who):gsub("%%", "%%%%"))):gsub("%%TEXT%%", (text:gsub("%%", "%%%%")))
+      pcall(function() getGameWorld():showPlayerAMessage_withLog(msg, true) end)
+    end
+  end
+  local key = e.id .. "|" .. (okSay and "" or "!") .. tkey
+  R.told[key] = true
+  for i = 2, #c.members do R.told[c.members[i] .. "|=" .. tkey] = true end
+  R.lastTellClock = clk
+  if visit then
+    R.townCount[tkey] = (R.townCount[tkey] or 0) + 1
+    visit.told = visit.told + 1
+    visit.spk[who] = (visit.spk[who] or 0) + 1
+  end
+  if speaker then R.spk.n[who] = (R.spk.n[who] or 0) + 1 end
+  if CFG.NOISY[e.type] and not e.by_player then R.noisyDay.n[e.type] = (R.noisyDay.n[e.type] or 0) + 1 end
+  local okF, f = pcall(io.open, CFG.TOLD_PATH, "a")
+  if okF and f then f:write(key .. "\n"); f:close() end
+  log(string.format("told event=%s town=%s speaker=%s role=%s level=%d dist=%s herald=%s kind=%s merged=%d score=%.3f form=%s say=%s text=%s",
+    e.id, tkey, who, role, level, dist and string.format("%.0f", dist) or "?", tostring(c.herald), kind, #c.members - 1, c.score, tostring(fkey),
+    speaker and (okSay and "ok" or tostring(errSay)) or "journal", text))
+  if #c.members > 1 then log(string.format("merge kind=%s n=%d event=%s", tostring(e.type), #c.members, e.id)) end
+  if okSay then
+    if fkey then R.forms[fkey] = ctx.dayNow end   -- B1: форма прозвучала — не повторять до конца её срока
+    journalAdd(e.id, speaker and who or nil, ctx.place, text, ctx.dayI)   -- V3: услышанное остаётся в журнале
+  end
+  return true
+end
+
+local function dayState(dayNow, dayI)
+  if not (R.spk and R.spk.day == dayI) then R.spk = { day = dayI, n = {} } end
+  if not (R.noisyDay and R.noisyDay.day == dayI) then R.noisyDay = { day = dayI, n = {} } end
+end
+
+-- T-015 L1 road: the first living player character, in town or not
+local function anyPlayer()
+  local ok, chars = pcall(function() return getPlayerInterface():getAllPlayerCharacters() end)
+  if not ok or not chars then return nil end
+  for _, c in pairs(chars) do
+    local okD, dead = pcall(function() return c:isDead() end)
+    if not (okD and dead) then return c end
+  end
+  return nil
+end
+
+-- T-015 L1 road speaker: the best free NPC outside towns (a traveller squad first, then role, then distance) within ROAD_TALK_RADIUS.
+-- A member of a squad stands for its leader: no getSquadLeader call (no in-game trace). Down, fighting and animal characters never speak.
+local function roadScore(ch, d, pkey)
+  local pen = speakerPenalty(ch)
+  if not pen then return nil end
+  local _, prefer = roleOf(ch)
+  return prefer * 10000 - d - pen + ((pkey and pkey ~= "" and R.heraldNear[pkey]) and 50000 or 0)
+end
+local function findRoadSpeaker(lx, lz)
+  local best, bestScore
+  local g = rawget(_G, "KMM_Gov")
+  local okS, snap = false, nil
+  if g and g.snapshot then okS, snap = pcall(g.snapshot, 5) end
+  if okS and snap and snap.list then
+    for _, r in ipairs(snap.list) do
+      if not r.dead and not r.town then
+        local d = math.sqrt((r.x - lx) ^ 2 + (r.z - lz) ^ 2)
+        if d <= CFG.ROAD_TALK_RADIUS and not r.down and not r.combat then
+          local alive = true
+          local okd, dd = pcall(function() return r.ch:isDead() end)   -- the snapshot may be stale
+          if okd and dd then alive = false end
+          local oka, an = pcall(function() return r.ch:isAnimal() end)
+          if oka and an then alive = false end
+          local sc = alive and roadScore(r.ch, d, r.pkey)
+          if sc and (not bestScore or sc > bestScore) then best, bestScore = r.ch, sc end
+        end
+      end
+    end
+    return best
+  end
+  local ok, list = pcall(function() return getGameWorld():getCharacterUpdateList() end)
+  if not ok or not list then return nil end
+  for c in pairs(list) do
+    pcall(function()
+      if c:isPlayerCharacter() or c:isDead() or c:getCurrentTownLocation() then return end
+      for _, nm in ipairs({ "isAnimal", "isDown", "isUnconcious" }) do
+        local okf, v = pcall(function() return c[nm](c) end)
+        if okf and v then return end
+      end
+      local okc, fight = pcall(function() return c:isInCombatMode(true, true) end)   -- same call as the Gov snapshot
+      if okc and fight then return end
+      local x, z = vec(c:getPosition())
+      if not x then return end
+      local d = math.sqrt((x - lx) ^ 2 + (z - lz) ^ 2)
+      if d > CFG.ROAD_TALK_RADIUS then return end
+      local sc = roadScore(c, d, nil)
+      if sc and (not bestScore or sc > bestScore) then best, bestScore = c, sc end
+    end)
+  end
+  return best
+end
+
+-- T-015 L1: the player is outside towns. An NPC close by tells one fresh event near the player; with nobody around a near event goes
+-- into the journal. Same candidate list, same lines, same journal path as in a town.
+local function roadTell(pc, now)
+  local lx, lz = vec(pc:getPosition())
+  if not lx then return end
+  local clk = os.clock()
+  local dayNow = now / 24
+  local dayI = math.floor(dayNow)
+  dayState(dayNow, dayI)
+  if not (R.roadDay and R.roadDay.day == dayI) then R.roadDay = { day = dayI, n = 0 } end
+  if R.roadDay.n >= CFG.ROAD_MAX_DAY then return end
+  if clk - (R.lastRoadClock or -1e9) < CFG.ROAD_GAP_SEC or clk - (R.lastTellClock or -1e9) < CFG.RUMOR_GAP_SEC then return end
+  local speaker = findRoadSpeaker(lx, lz)
+  local ctx = { tkey = "road", place = nil, clk = clk, dayNow = dayNow, dayI = dayI, speaker = speaker, lx = lx, lz = lz }
+  if not speaker then
+    if not CFG.JOURNAL_ON or R.journalOff or clk - (R.lastRoadJournal or -1e9) < CFG.ROAD_JOURNAL_GAP_SEC then return end
+    for _, c in ipairs(collectCands(lx, lz, dayNow, { maxDist = CFG.ROAD_JOURNAL_RADIUS, maxAge = CFG.ROAD_JOURNAL_DAYS })) do
+      if deliverCand(c, ctx) then
+        R.lastRoadJournal, R.lastRoadClock = clk, clk; R.roadDay.n = R.roadDay.n + 1
+        R.vstat.road_journal = (R.vstat.road_journal or 0) + 1
+        return
+      end
+    end
+    return
+  end
+  for _, c in ipairs(collectCands(lx, lz, dayNow, { maxDist = CFG.ROAD_EVENT_RADIUS, maxAge = CFG.ROAD_FRESH_DAYS })) do
+    if deliverCand(c, ctx) then
+      R.lastRoadClock = clk; R.roadDay.n = R.roadDay.n + 1
+      R.vstat.road_said = (R.vstat.road_said or 0) + 1
+      return
+    end
+  end
+end
+
 local function tryTell()
   local now = gameHours()
   if not now then return end
   journalFlush()
   local listener, town = playerInTown()
-  if not listener then R.visit = nil; return end
+  local pcAny = listener or anyPlayer()   -- T-015 L1: heralds are read wherever the player is, not only inside a town
+  if pcAny then
+    local ax, az = vec(pcAny:getPosition())
+    if ax then pcall(scanHeralds, ax, az) end
+  end
+  if not listener then
+    R.visit = nil
+    if CFG.ROAD_ON and pcAny then
+      local okR, errR = pcall(roadTell, pcAny, now)
+      if not okR then log("road tell failed: " .. tostring(errR)) end
+    end
+    return
+  end
   local tkey = townKey(town)
   local clk = os.clock()
   if not (R.visit and R.visit.town == tkey) then R.visit = { town = tkey, t0 = clk, told = 0, small = false, spk = {} } end
   local visit = R.visit
   local dayNow = now / 24
   local dayI = math.floor(dayNow)
-  if not (R.spk and R.spk.day == dayI) then R.spk = { day = dayI, n = {} } end
-  if not (R.noisyDay and R.noisyDay.day == dayI) then R.noisyDay = { day = dayI, n = {} } end
+  dayState(dayNow, dayI)
   if not R.townLastHour[tkey] or now - R.townLastHour[tkey] >= CFG.TOWN_COOLDOWN_HOURS or now < R.townLastHour[tkey] then
     R.townLastHour[tkey], R.townCount[tkey] = now, 0          -- новое окно города
   end
@@ -1017,81 +1255,12 @@ local function tryTell()
   local canTell = (R.townCount[tkey] or 0) < CFG.MAX_PER_TOWN and clk - (R.lastTellClock or -1e9) >= CFG.RUMOR_GAP_SEC
   local told = 0
   if canTell then
-    pcall(scanHeralds, lx, lz)
-    local idx = toldIndex()
-    local cands, groups = {}, {}
-    for i = #R.order, 1, -1 do                       -- свежие события первыми
-      local e = R.events[R.order[i]]
-      if e and not idx[tostring(e.id)] and tellable(e) and captureAllowed(e) then
-        local ex, ez = eventXZ(e)
-        local delay, dist = newsDelay(e, ex, ez, lx, lz)
-        local herald = R.heard[tostring(e.id)] and true or false
-        if herald then delay = 0 end
-        local ageDays = dayNow - (e.day or 0)
-        if ageDays >= delay and ageDays <= CFG.MAX_AGE_DAYS then
-          local noisy = CFG.NOISY[e.type]
-          local gkey = noisy and table.concat({ e.type, e.att or "", e.def or "", tostring(e.kind or ""), tostring(e.by_player or ""),
-                                                tostring(math.floor((e.day or 0) / CFG.MERGE_DAYS)) }, "|")
-          if gkey and groups[gkey] then
-            local g = groups[gkey].members
-            g[#g + 1] = e.id                           -- V6: старшее однотипное событие той же пары — в группу свежего
-          elseif not (noisy and not e.by_player and (R.noisyDay.n[e.type] or 0) >= noisy.cap) then
-            local w = (noisy and not e.by_player) and noisy.weight or (CFG.BIG_SPEED_MULT[e.type] and CFG.BIG_WEIGHT) or 1
-            if herald then w = w * CFG.HERALD_WEIGHT end
-            local score = w / (1 + math.max(0, ageDays) / CFG.FRESH_DAYS) * (dist and 1 / (1 + dist / CFG.NEAR_SCALE) or 0.5)
-            local c = { e = e, dist = dist, herald = herald, dir = (dist and direction(lx, lz, ex, ez)) or nil, ord = #cands, score = score,
-                        members = { e.id } }
-            cands[#cands + 1] = c
-            if gkey then groups[gkey] = c end
-          end
-        end
-      end
-    end
-    table.sort(cands, function(p, q)                 -- вес x свежесть x близость; тай-брейк — ближе, потом свежее
-      if p.score ~= q.score then return p.score > q.score end
-      local dp, dq = p.dist or 1e9, q.dist or 1e9
-      if dp ~= dq then return dp < dq end
-      return p.ord < q.ord
-    end)
-    for _, c in ipairs(cands) do
-      local e, dist, dir = c.e, c.dist, c.dir
+    local ctx = { tkey = tkey, place = cleanName(tkey, nil), clk = clk, dayNow = dayNow, dayI = dayI, visit = visit, lx = lx, lz = lz }
+    for _, c in ipairs(collectCands(lx, lz, dayNow)) do
       local speaker = findSpeaker(listener)
       if not speaker then break end
-      local level, _, role, rkind = roleOf(speaker)
-      if dist and dist > CFG.FAR_DISTANCE then level = level + 1 end
-      local text, kind, fkey = compose(e, level, dist, dir, #c.members, rkind, dayNow)
-      if not text and kind == "forms_used" then   -- B1: все формы типа звучали за год — берём другое событие (или мелочь города)
-        R.formSkip = R.formSkip or {}
-        if not R.formSkip[e.id] then R.formSkip[e.id] = true; log("skip event=" .. tostring(e.id) .. " reason=forms_used type=" .. tostring(e.type)) end
-      end
-      if text then
-        if c.herald then text = ((T[CFG.LANG] or T.en).herald or "") .. text end
-        local okSay, errSay = pcall(function() speaker:say(text) end)
-        local who = speakerName(speaker)
-        if CFG.SHOW_IN_MESSAGE_LOG and rawget(_G, "ManagementScreen") then   -- прежний дубль строкой сверху (по умолчанию выкл.; журнал — V3)
-          local L = T[CFG.LANG] or T.en
-          local msg = L.msg:gsub("%%WHO%%", (tostring(who):gsub("%%", "%%%%"))):gsub("%%TEXT%%", (text:gsub("%%", "%%%%")))
-          pcall(function() getGameWorld():showPlayerAMessage_withLog(msg, true) end)
-        end
-        local key = e.id .. "|" .. (okSay and "" or "!") .. tkey
-        R.told[key] = true
-        for i = 2, #c.members do R.told[c.members[i] .. "|=" .. tkey] = true end
-        R.townCount[tkey] = (R.townCount[tkey] or 0) + 1
-        R.lastTellClock = clk
-        visit.told = visit.told + 1
-        visit.spk[who] = (visit.spk[who] or 0) + 1
-        R.spk.n[who] = (R.spk.n[who] or 0) + 1
-        if CFG.NOISY[e.type] and not e.by_player then R.noisyDay.n[e.type] = (R.noisyDay.n[e.type] or 0) + 1 end
-        local okF, f = pcall(io.open, CFG.TOLD_PATH, "a")
-        if okF and f then f:write(key .. "\n"); f:close() end
-        log(string.format("told event=%s town=%s speaker=%s role=%s level=%d dist=%s herald=%s kind=%s merged=%d score=%.3f form=%s say=%s text=%s",
-          e.id, tkey, who, role, level, dist and string.format("%.0f", dist) or "?", tostring(c.herald), kind, #c.members - 1, c.score, tostring(fkey),
-          okSay and "ok" or tostring(errSay), text))
-        if #c.members > 1 then log(string.format("merge kind=%s n=%d event=%s", tostring(e.type), #c.members, e.id)) end
-        if okSay then
-          if fkey then R.forms[fkey] = dayNow end   -- B1: форма прозвучала — год не повторять
-          journalAdd(e.id, who, cleanName(tkey, nil), text, dayI)   -- V3: услышанное остаётся в журнале
-        end
+      ctx.speaker = speaker
+      if deliverCand(c, ctx) then
         told = told + 1
         if told >= CFG.MAX_PER_CHECK then break end
       end
