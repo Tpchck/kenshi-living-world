@@ -80,7 +80,7 @@ end
 SETUP = r'''
 local C = KMM_Conductor
 local P = C.cfg().params
-C._set("tick_days", 1e9); C._set("first_event_after_days", 1e9)
+C._set("tick_days", 1e9); C._set("first_tick_days", 1e9); C._set("first_event_after_days", 1e9)
 P.traces.first_hour_traces = 0
 C.reset()
 local S = C.state()

@@ -32,7 +32,7 @@ N, FAILS = 0, {}
 function check(c, what) N = N + 1; if not c then FAILS[#FAILS + 1] = what end end
 local C = KMM_Conductor
 local P = C.cfg().params
-C._set("tick_days", 1e9); C._set("first_event_after_days", 1e9)
+C._set("tick_days", 1e9); C._set("first_tick_days", 1e9); C._set("first_event_after_days", 1e9)
 C.reset()
 
 -- фейковый плагин с записью вызовов

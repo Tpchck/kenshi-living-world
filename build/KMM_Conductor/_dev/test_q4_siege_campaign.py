@@ -30,6 +30,8 @@ local TP = P.traces
 TP.first_hour_traces = 0; TP.max_per_day = 1000; TP.max_queue = 1000; TP.arrive_enabled = false; TP.bounty = { enabled = false }
 P.campaign.sdir = "TMPDIR/"
 P.campaign.p_raid, P.campaign.p_capture = 0, 0          -- сам дирижёр в тесте кампаний не запускает
+C._set("first_event_after_days", 1e9)   -- T-015: big events (from day 2, every 15) do not touch the siege towns of this test
+C._set("first_tick_days", nil)   -- T-015: world steps on multiples of tick_days, as the siege windows below (day 24..27) assume
 SG.cfg.log = "TMPDIR/siege.log"; SG.cfg.native_alarm = false
 SG.cfg.start_chance = 0; SG.cfg.min_days = 3; SG.cfg.max_days = 3
 local S = C.state()

@@ -54,7 +54,7 @@ function check(c, what) N = N + 1; if not c then FAILS[#FAILS + 1] = what end en
 local C = KMM_Conductor
 local CFG = C.cfg()
 local P = CFG.params
-C._set("tick_days", 1e9); C._set("first_event_after_days", 1e9)
+C._set("tick_days", 1e9); C._set("first_tick_days", 1e9); C._set("first_event_after_days", 1e9)
 C.reset(); C.advance(10)
 local S = C.state()
 check(P.links2 and P.links2.enabled, "params.links2 есть в правилах")
@@ -213,7 +213,7 @@ check(g == "tzeentch" and sq == nil and cause == "intrigue", "предатель
 -- через мир: массовые прорывы
 reset_l2()
 C._set("chaos", { crisis_threshold = -5, cooldown_days = 0, incursion_chance = 1, incursion_extra = -10, rift_chance = 1, cult_wealth_drain = 0, foothold_strength = 0 })
-C._set("tick_days", 5)
+C._set("tick_days", 5); C._set("first_tick_days", nil)
 C.reset(); C.advance(100); S = C.state()
 INC = {}
 C.subscribe("chaos_incursion", function(e) INC[#INC + 1] = e end)
@@ -237,7 +237,7 @@ if sq_ev then check(C.chaos_squad(sq_ev.id) == sq_ev.squad, "chaos_squad(ev.id) 
 check(next(gods_seen) == nil or S.stats["chaos_god_" .. next(gods_seen)] ~= nil, "счётчики богов")
 
 -- 6) события Self (заглушка {fid, n})
-C._set("tick_days", 1e9)
+C._set("tick_days", 1e9); C._set("first_tick_days", 1e9)
 C.reset(); C.advance(10); S = C.state()
 local A = X
 S.F[A].strength = 100
@@ -262,11 +262,11 @@ local st1 = S.F[A].strength
 C.emit({ type = "self_retreat", a = A, n = 5 })
 check(S.F[A].strength < st1, "на следующие сутки кап обновился")
 -- восстановление духа в тике мира
-C._set("tick_days", 5); C.reset(); C.advance(100); S = C.state()
+C._set("tick_days", 5); C._set("first_tick_days", nil); C.reset(); C.advance(100); S = C.state()
 S.F[A].morale = 0.5
 for d = 106, 130, 6 do C.advance(d) end
 check(S.F[A].morale > 0.5 and S.F[A].morale <= 1, "боевой дух медленно восстанавливается")
-C._set("tick_days", 1e9)
+C._set("tick_days", 1e9); C._set("first_tick_days", 1e9)
 
 -- 7) профиль орков (правила) и Waaagh
 C.reset(); C.advance(10); S = C.state()

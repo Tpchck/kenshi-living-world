@@ -31,7 +31,7 @@ function check(c, what) N = N + 1; if not c then FAILS[#FAILS + 1] = what end en
 function ticks(n) for i = 1, n do CLOCK = CLOCK + 1; DAYV = DAYV + 0.001; FIRE("GameWorld::charsUpdate", {}) end end
 local C = KMM_Conductor
 local P = C.cfg().params
-C._set("tick_days", 1e9); C._set("first_event_after_days", 1e9)   -- без случайных шагов мира: события только наши
+C._set("tick_days", 1e9); C._set("first_tick_days", 1e9); C._set("first_event_after_days", 1e9)   -- без случайных шагов мира: события только наши
 P.traces.first_hour_traces = 0; P.traces.arrive_enabled = false; P.traces.max_per_day = 1000; P.traces.column_at_gate = false   -- T-007: these checks cover the old travel path; the gate path is in test_u1_native
 C.reset()
 C.cfg().params.roads.scouts = false   -- ROADS: предвестники проверяются в test_roads.py
