@@ -1,6 +1,6 @@
 ---
 id: T-011
-status: installed 2026-11-26 05:26 (main e13bdc0), signs pending (docs/state.md)
+status: installed 2026-11-26 11:43 (main b2eac08), signs pending (docs/state.md)
 block: playtest 25.11 "our lore fitted to the factions, places and characters fixed in the game; what the player sees linked, no chaos"
 decision: docs/decisions/0001, 0004, 0005; concept P1-P5
 install: after architect review (reviewer agent on runtime text changes)

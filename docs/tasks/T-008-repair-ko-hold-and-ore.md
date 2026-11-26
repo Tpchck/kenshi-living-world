@@ -1,6 +1,6 @@
 ---
 id: T-008
-status: installed 2026-11-26 05:26 (main e13bdc0), signs pending (docs/state.md)
+status: installed 2026-11-26 11:43 (main b2eac08), signs pending (docs/state.md)
 block: repair from session 24.11 (docs/decisions/0001)
 decision: docs/decisions/0001, 0005
 install: after architect review with the reviewer agent (runtime and native)

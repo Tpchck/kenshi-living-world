@@ -1,6 +1,6 @@
 ---
 id: T-014
-status: installed 2026-11-26 05:26 (main e13bdc0), signs pending (docs/state.md)
+status: installed 2026-11-26 11:43 (main b2eac08), signs pending (docs/state.md)
 block: tone (docs/decisions/0006) and the Castaway start (docs/LORE_CASTAWAY.md)
 decision: docs/decisions/0006, 0004, 0005
 install: with the current wave, after review
