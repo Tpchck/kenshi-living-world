@@ -6,6 +6,7 @@ status: on
 switch: "rules/streams/fix.json castaway_world.enabled and survival_start.enabled"
 files:
   - "tools/streams/castaway.py"
+  - "tools/streams/castaway_wreck.py"
   - "rules/streams/fix.json"
   - "rules/synergy_sids.json"
 
@@ -27,6 +28,12 @@ Part of the fix stream; new game only. The Castaway start is the only start in t
   nest (copy of the Dust Bandit Camp in the nests of Border Zone, weight `nest.weight`), raid (Dust Bandits FACTION_CAMPAIGN at the player's characters with
   territorial triggers),
   rival (copy of the living bar recruits of a Hub gang, 2-3 members in The Hub's bar). No override of The Hub.
+- Wreck (`tools/streams/castaway_wreck.py`, rules fix.json `castaway_wreck`, after castaway.apply): a TOWN of type 9 (the format of the vanilla Dust King Tower, no faction, no
+  residents) with debris and debris buildings (barrels, chests, a cold camp), placed by one instance (`1-KMM_Fix-INGAME`, (19395, 168, 47340), 75 m from the start) in
+  the KMM_Fix level file `leveldata.level` (the file keep_towns writes; GAMESTATE_TOWN_INSTANCE_LIST). Its `override town` variant carries the Castaway world state and
+  the `loot spawn` (VENDOR_LIST "KMM Castaway barge cargo": rags, ration, scrap; plus the vanilla weapon list "Nest loot weapons low" 0-1). The vanilla town override is the gate.
+- Talk (same step): monologues on EV_I_SEE_NEUTRAL_SQUAD gated by the Castaway state, chance 12, repetition limit 4: shopkeepers and barmen (diplo package role trade), gate guards
+  (role guard) and Nomads (their packages, "my faction") speak of the convicts the sea threw up and the magistrate's strongbox. Counters `cast_wreck_*`, `cast_talk_*`.
 - Stats: CHARACTER stats randomise 9; the build fails when a combat skill leaves 20-60. Start position by the full-map raster calibration on 383 vanilla town
   instances.
 
@@ -36,9 +43,13 @@ Part of the fix stream; new game only. The Castaway start is the only start in t
 ## Known defects and their root cause
 - Earlier starts (Hub, Great Desert) replaced by the Flats Lagoon start (f54d97b). Signs of this start are not yet seen in game (STATUS).
 
+- Wreck: placed town type 9 with debris buildings and no prebuilt layout, the variant gate of a placed town and the loot spawn of such a town are not yet seen in game [?].
+
 ## Signs in save/log
 - Squad of 6 in Flats Lagoon, skills inside the template, leader bounty high (15-25k) and others low (1-4k); Dust Bandit Camp in Border Zone; recruits of the Hub gang in The Hub's
   bar.
+- The wreck near the start: barrels, chests and a cold camp 75 m west of the start, rags/ration/scrap in the containers; a trader, barman, guard or nomad says a line of the convicts
+  (`say` bubble) in the Castaway game. Level file: `build/KMM_Fix/leveldata/leveldata.level` holds `1-KMM_Fix-INGAME`.
 
 ## Duplicates
 - None; it is the single owner of the Castaway world flag. Reactive World towns are not touched.

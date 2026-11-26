@@ -849,5 +849,36 @@
    {"instance": "297-rebirth-INGAME", "why": "Distant Hive Village: в сейве Horus mian (19.11) к ней приписаны 16 отрядов Western Hive; у 81 другого города из 94 в сейве нет ни отрядов с домом там, ни построек, вещей, персонажей и пленных игрока"}
   ],
   "copy_radius": 300
+ },
+ "castaway_wreck": {
+  "_doc": "Castaway: обломки баржи на берегу лагуны (tools/streams/castaway_wreck.py, docs/LORE_CASTAWAY.md). Базовое место (TOWN type 9 как Dust King Tower: debris, debris building) ставится в level-файл KMM_Fix (leveldata.level, GAMESTATE_TOWN_INSTANCE_LIST), вариант «override town» с флагом Castaway (cast:state) добавляет loot spawn: ящики, тряпьё, паёк, старый клинок. Разговоры: монологи торговцев, баров, стражи и кочевников о «тех, кого выбросило» и о сундуке (EV_I_SEE_NEUTRAL, флаг Castaway).",
+  "enabled": true,
+  "town": {
+   "template": "Dust King Tower", "name": "Barge wreck", "unexplored_name": "Wreck on the shore", "variant_name": "Barge wreck (convicts' cargo)",
+   "type": 9, "size_radius": 120.0, "no_foliage_range": 60.0, "centrepoints": 2,
+   "instance_id": "1-KMM_Fix-INGAME", "pos": [19395.0, 168.0, 47340.0],
+   "debris": [["Trash", 0, 20, 70], ["Trash2", 0, 20, 70], ["Trash3", 0, 15, 60], ["Bone Fragment", 0, 10, 50], ["nest awning", 1, 5, 25]],
+   "buildings": [["Barrel A", 3, 10, 60], ["Barrel B", 2, 10, 60], ["Secure Wooden Chest", 1, 5, 35], ["Small Crate", 2, 5, 40], ["Broken Small Crate", 2, 5, 45], ["Broken Storage Chest", 1, 5, 45], ["Camp Bed", 2, 25, 55], ["Campfire", 1, 0, 0]],
+   "loot": {"name": "KMM Castaway barge cargo", "items_count": 6, "pick": [2, 4], "weapons": ["Nest loot weapons low", 0, 1],
+    "items": [["Fabrics", 60], ["Cotton", 35], ["Hemp", 25], ["Dried Meat", 25], ["Dried Fish", 20], ["Bread", 10],
+              ["Water Jug", 30], ["Hinge", 25], ["Iron Plates", 20], ["Chainmail Sheets", 5], ["Basic First Aid Kit", 12], ["Damaged Book", 15]]}
+  },
+  "talk": {
+   "chance": 12, "repetition_limit": 4, "packages": ["trade", "guard"], "factions": ["Nomads"],
+   "trade": [
+    "The sea spat six men in chains onto the lagoon shore. One of them dragged a magistrate's strongbox out of the surf. Fifty thousand, they say.",
+    "That prison barge never reached the south. Whoever is carrying its strongbox is a dead man. He just has not heard yet.",
+    "Convicts the sea threw up: rags, one rusty blade between six of them, and a heavy price on the old one's head. Nobody likes that kind of money.",
+    "You smell of seawater and chain rust. Off the barge, are you? Keep that strongbox shut. Everyone here can count."
+   ],
+   "guard": [
+    "The wreck on the lagoon still has chains in it. Looks like some of them got out.",
+    "Magistrate's barge went down on the flats. Anyone who walks in with its strongbox answers to the Cities, and to every gang in the dust."
+   ],
+   "nomad": [
+    "Wreck on the lagoon shore: broken crates, empty shackles, rags. Something rich went down with that barge.",
+    "Six men crawled out of the lagoon with a chest the Cities want back. Bandits have smelled it already. Walk fast, stranger."
+   ]
+  }
  }
 }

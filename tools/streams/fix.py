@@ -349,6 +349,8 @@ def build(ctx, s, rules):
     living.apply(ctx, s, syn)   # rules/living.json (course 19.11); after synergy: its world states and registry
     import castaway
     castaway.apply(ctx, s, rules.get("castaway_world") or {}, ctx._castaway_start, syn)   # after living: copies its Hub bar recruits
+    import castaway_wreck
+    castaway_wreck.apply(ctx, s, rules.get("castaway_wreck") or {}, syn)   # after castaway: needs its world flag; the level file is written above
     import pa_zone
     pa_zone.apply(ctx, s, rules.get("pa_zone") or {})   # power armour out of civilization (playtest 21.11); refs only
     import bar_caps
