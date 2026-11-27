@@ -369,8 +369,10 @@ local function road_short_impl(e)
   local day = math.max(KC.DAY, (KC.S.stock and tonumber(KC.S.stock.last_day)) or 0)
   local untl = day + lo + (hi - lo) * math.random()
   if type(s.short) ~= "table" then s.short = {} end
-  s.short[e.c] = math.max(tonumber(s.short[e.c]) or 0, untl)   -- a second loss extends the mark, never shortens it
+  local prev = tonumber(s.short[e.c]) or 0
+  s.short[e.c] = math.max(prev, untl)   -- a second loss extends the mark, never shortens it
   rd_stat("lost_short")
+  if prev >= day then return untl end   -- the town is already short of it: one piece of news per mark, a run of ambushes does not flood the chronicle
   KC.emit({ type = "caravan_short", a = KC.owner_of(e.to), town_sid = e.to, town_name = KC.TOWN_NAME and KC.TOWN_NAME[e.to] or nil, cat = e.c, n = e.n })
   return untl
 end

@@ -58,7 +58,7 @@ local m1 = sh.metal
 put(9002, { k = "caravan", f = "x", from = src, to = dst, c = "metal", n = 5, d0 = d0, eta = d0 + 3 })
 C.road_lost(9002)
 check(S.stock.towns[dst].short.metal >= m1, "second loss does not shorten the mark")
-check(journal_count("caravan_short") == 2, "one event per lost caravan")
+check(journal_count("caravan_short") == 1, "a second loss under a live mark adds no news (one piece of news per mark)")
 
 -- 3) no destination, not a caravan, unknown town or category: only the old behaviour (record removed, stat), no mark, no event
 for _, s in pairs(S.stock.towns) do s.short = nil end
