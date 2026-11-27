@@ -18,15 +18,18 @@ about 1 s after a second in-session world reload. KenshiLog of that window is lo
   hired fighters flee, limb prices, player texts. Signs in the task file.
 
 ## Now (27.11 evening, playtest word)
-Understand before changing (docs/decisions/0011): docs/vanilla/ is being written from player guides (primary), then the
-gameplay pipeline, then where to improve or connect, then the engine. No design, data or runtime changes and no installs.
+Understand before changing (docs/decisions/0011): the game map is written (docs/vanilla/map.md, entry page; seven files in
+docs/vanilla/ref/ plus the first-pass notes, all from public guides and the game's own texts, numbers unchecked in game
+files; second reading of the large Steam guides still open). Next: where to improve or connect, then the engine. No
+design, data or runtime changes and no installs.
 Paused, not to be installed as is (copy logs/paused_work_2711_evening.patch): faction temper and cruelty data,
 extortionists near the start, race rules (Astartes Elite part health x1.5, character creator list; the vanilla combat
 returns are switched off in the tree but still on in the last commit).
 Committed, not installed: weapon variety, rare heavy gear, crown relic, start healing kit, behaviour given to squads
 (switched off), fate-of-the-beaten observation and the relation fix (runtime review not finished).
 
-## Next, after docs/vanilla/
+## Next, from the game map
+0. Read the map, then list where our changes meet or break what it describes (evaluation starts here, not before).
 1. Recheck ADR 0010 and the paused and committed work against the descriptions; keep, change or drop each.
 2. First session on the current build: tools/session_report.py.
 

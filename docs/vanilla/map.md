@@ -99,11 +99,28 @@ settlement and defence -> factions, bosses, world states -> self-set goals (reli
 - base -> food, goods, training; base -> raids and taxes. race, relations -> where one may go, who attacks, who serves.
 - leaders removed -> world states -> towns, patrols, goods, raids.
 
-## Detail files
-- ref/npc-behaviour.md, ref/body-combat.md, ref/factions-world.md, ref/economy-base.md, ref/places-creatures.md, ref/play-styles.md.
+## 14. How the world acts on its own (what the sources describe)
+- Squads patrol, escort lone travellers, collect tolls and food, hunt escaped slaves and bounty targets, raid towns and
+  bases by faction rules (distance, relations, living leaders), pick up and carry off the fallen, bandage their own, and
+  fight each other where relations are hostile. Details and open gaps: ref/npc-behaviour.md, ref/factions-world.md.
+- Beasts keep to biomes and hours (night hunters, nests that refill and send patrols).
+- Towns change only through named characters (world states); factions rarely vanish, they leave remnants and strongholds.
+
+## 15. What players say about the whole
+- No scripted ending; routes differ by start, race and taste (guards-and-town, thief, slave-start training, skeleton
+  economy, settle-and-wander). Self-imposed rules are common. Reported late game: bosses, faction leaders, raids on
+  strongholds, self-set goals; players report few milestones there. Detail: ref/play-styles.md.
+
+## Detail files (docs/vanilla/)
+- ref/body-combat.md - melee flow, weapons, armour, martial arts, ranged, wounds, medicine, hunger, skills.
+- ref/economy-base.md - money, prices, shops, caravans, research, crafting, farming, base, recruitment.
+- ref/factions-world.md - relations, diplomats, every large and small faction, world states, raids, law, slavery.
+- ref/places-creatures.md - regions, towns, ruins, creatures and nests, races, starts.
+- ref/npc-behaviour.md - how NPC groups act; ref/play-styles.md - how people play.
 - First pass: body-and-survival.md, combat-and-ai.md, world-and-economy.md, progression-and-races.md,
   gameplay-pipeline.md, ingame-instructions.md (the game's own texts), reading-notes.md.
 
 ## Sources of this page
-The game's tutorial and help texts; kenshi.zone (game mechanics, world, getting started); the Steam guides listed in
-reading-notes.md and the first-pass files.
+The game's tutorial and help texts; kenshi.zone pages; Steam, GOG and Russian guides, forums and blogs listed in the
+ref/ files. Not read: the fan wikis on Fandom and reddit (they refuse automated reading). All numbers are claims of those
+sources, not checked in the game files.
