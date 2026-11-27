@@ -25,13 +25,22 @@
   },
   "aftermath": {
     "enabled": true,
-    "_doc": "После смерти босса банды (состояние мести) в биомах, где бродят её отряды, появляются мародёры и бродяги. Большие фракции пропускаются; регион шире max_biomes — пропуск.",
+    "_doc": "После смерти босса банды (состояние мести) в биомах, где бродят её отряды, появляются остатки банды: копии самых слабых собственных бродячих отрядов его фракции (marauders — самый слабый, drifters — следующий; нет отряда или региона — пропуск). Большие фракции пропускаются; регион шире max_biomes — пропуск.",
     "skip_factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Anti-Slavers", "United Heroes League"],
     "max_biomes": 8,
-    "marauders": "1307-gamedata.base", "drifters": "3950-gamedata.base",
     "weight": 0.5,
     "max_per_biome": 3, "share_cap": 0.08,
     "_cap_doc": "T-010 step 6: at most 3 dead bosses make remnants in one biome and all remnants together take at most 8 % of its spawn weight (identical marauder and drifter copies stacked in shared biomes)"
+  },
+  "arrival": {
+    "enabled": true,
+    "_doc": "Вход отряда игрока в биом, где бродит банда погибшего босса: ванильный arrival dialog (монолог бойца игрока, пакеты Player THUG, Player Miu, Player CIVILIAN), условие — состояние мести босса. Имя и регион берутся из данных (биомы бродячих отрядов его фракции), как в aftermath.",
+    "packages": ["Player THUG", "Player Miu", "Player CIVILIAN"],
+    "skip_factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Anti-Slavers", "United Heroes League"],
+    "max_biomes": 8, "max_per_biome": 2, "region_names": 3,
+    "chance": 35, "repetition_limit": 2,
+    "texts": ["They say {name}'s crew is scattered here.", "{name} is dead. His people are still out here somewhere."],
+    "region_texts": ["{name}'s crew is scattered across {region}. Keep your eyes open."]
   },
   "bars": {
     "enabled": true,

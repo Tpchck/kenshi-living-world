@@ -1,0 +1,191 @@
+"""Offline test for the living rows "aftermath" (E3) and "arrival" (E8) of tools/streams/living.py (rules/living.json).
+
+Builds the in-memory context as test_synergy does, runs synergy.apply and then living.apply with a scratch copy of
+rules/synergy_sids.json and a scratch copy of rules/living.json in which only these two rows are on (the other rows write
+files under build/; this test writes nothing outside the temp folder). Checks:
+  E3  every remnant squad ("Remnants of X (marauders|drifters)") is a copy of an own roaming squad of the boss's faction
+      (the weakest one for marauders, the next for drifters, the same when there is one), never of the old faceless
+      templates 1307/3950; it keeps no unique member, the faction of the boss and the boss's world state; every biome
+      spawn of it is a vanilla-style homeless spawn; a faction without such a squad makes none.
+  E8  every arrival dialogue is linked from the biomes of the boss's region through "arrival dialog", is a monologue with a
+      line carrying the Player packages and the boss's world state, the text holds the boss's name from the data, no
+      placeholder is left, a biome gets at most max_per_biome of them, and the records validate against fcs.def.
+  Both: two runs give the same bytes; the arrival row has its own switch.
+python -I -X utf8 tools/streams/test_living.py  -> OK, exit code 1 on failure."""
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import copy
+import json
+import os
+import shutil
+import sys
+import tempfile
+
+sys.path[:0] = [(KMM_ROOT + r"\tools"), (KMM_ROOT + r"\tools\build"), (KMM_ROOT + r"\tools\streams")]
+import kmm_build  # noqa: E402
+import fcsdef  # noqa: E402
+import kmod  # noqa: E402
+import synergy  # noqa: E402
+import fix  # noqa: E402
+import living  # noqa: E402
+import test_synergy as TS  # noqa: E402
+
+FAILS = []
+OLD_SRC = {"1307-gamedata.base", "3950-gamedata.base"}
+
+
+def check(ok, msg):
+    if not ok:
+        FAILS.append(msg)
+        print("FAIL:", msg)
+
+
+def run(ctx, rules_path):
+    s = kmm_build.Stream("fix", "KMM_Fix", ctx)
+    ids = [int(sid.split("-", 1)[0]) for sid in ctx.M if sid.endswith("-KMM_Fix.mod") and sid.split("-", 1)[0].isdigit()]
+    s.mb.last_id = max(ids, default=0)
+    fx = json.load(open(os.path.join(KMM_ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
+    s0 = kmm_build.Stream("fix", "KMM_Fix", ctx)
+    fix.rename_auto(ctx, s0, fx["junk_unlink"].get("rename_auto") or {})
+    for sid, it in s0.mb.items.items():
+        if sid in ctx.M and it.name and it.name != ctx.M[sid].name:
+            ctx.M[sid] = copy.copy(ctx.M[sid])
+            ctx.M[sid].name = it.name
+    syn = synergy.apply(ctx, s)
+    saved = living.RULES
+    living.RULES = rules_path
+    try:
+        living.apply(ctx, s, syn)
+    finally:
+        living.RULES = saved
+    return s, s.mb.build(), syn
+
+
+def main():
+    reg_real = synergy.REG
+    tmp = tempfile.mkdtemp(prefix="kmm_living_")
+    synergy.REG = os.path.join(tmp, "synergy_sids.json")
+    if os.path.exists(reg_real):
+        shutil.copyfile(reg_real, synergy.REG)
+    try:
+        return checks(tmp, reg_real)
+    finally:
+        synergy.REG = reg_real
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def checks(tmp, reg_real):
+    R = json.load(open(living.RULES, encoding="utf-8"))
+    for row in ("medicine", "rumors", "bars", "law", "prices", "slavery", "raids", "bridge"):
+        R[row]["enabled"] = False
+    check(R["aftermath"]["enabled"] and R["arrival"]["enabled"], "aftermath and arrival are on in rules/living.json")
+    rp = os.path.join(tmp, "living.json")
+    json.dump(R, open(rp, "w", encoding="utf-8"))
+
+    ctx = TS.build_ctx()
+    s1, m1, syn = run(ctx, rp)
+    s2, m2, _ = run(ctx, rp)
+    check(kmod.write(m1) == kmod.write(m2), "two runs give different output")
+    print("report:", json.dumps({k: v for k, v in sorted(s1.report.items()) if k.startswith("liv_")}))
+    sch = fcsdef.load(kmm_build.KENSHI)
+    items = {it.sid: it for it in m1.items}
+    res = lambda sid: items.get(sid) or ctx.M.get(sid)   # noqa: E731
+    new = [it for it in m1.items if it.change == kmod.CHANGE_NEW]
+    for it in new:
+        if it.name.startswith(("Remnants of ", "KMM arrival")) or it.type_name == "DIALOGUE_LINE":
+            e, _ = fcsdef.validate(it, sch, resolve=res)
+            for x in e:
+                check(False, "schema: " + x)
+    for it in m1.items:
+        for cat, refs in it.refs.items():
+            for r in refs:
+                if (r.v0, r.v1, r.v2) != kmod.DELETED_REF:
+                    check(res(r.target) is not None, f"{it.sid} {cat} -> {r.target} missing")
+
+    # ---- E3 ----
+    wes_of, fac_of = syn["wes_of"], syn["fac_of"]
+    M = ctx.M
+    hb = living._homeless_biomes(living._Ctx(ctx, kmm_build.Stream("fix", "KMM_Fix", ctx), syn))
+    rem = [it for it in new if it.type_name == "SQUAD_TEMPLATE" and it.name.startswith("Remnants of ")]
+    check(rem, "no remnant squads")
+    L = living._Ctx(ctx, kmm_build.Stream("fix", "KMM_Fix", ctx), syn)
+    by_boss = {}
+    for q in rem:
+        by_boss.setdefault(q.name.split(" (")[0], []).append(q)
+    for boss, f in sorted(fac_of.items()):
+        name = "Remnants of " + synergy._clean(M[boss].name or boss)
+        qs = by_boss.get(name, [])
+        if not qs:
+            continue
+        own = living._own_squads(L, f, hb.get(f, {}))
+        check(own, f"{name}: remnants made for a faction without an own roaming squad")
+        for q in qs:
+            kind = q.name.rsplit("(", 1)[1].rstrip(")")
+            want = own[min(("marauders", "drifters").index(kind), len(own) - 1)][1]
+            src = M[want]
+            check(want not in OLD_SRC, f"{q.name}: source is a faceless template")
+            for cat in ("leader", "squad", "squad2"):
+                a = sorted((r.target, r.v0, r.v1) for r in synergy._live(q.refs.get(cat, [])))
+                b = sorted((r.target, r.v0, r.v1) for r in synergy._live(src.refs.get(cat, [])))
+                check(a == b, f"{q.name}: {cat} differs from {want}")
+                for r in synergy._live(q.refs.get(cat, [])):
+                    check(not M[r.target].values.get("unique"), f"{q.name}: unique member {r.target}")
+            check([r.target for r in q.refs.get("faction", [])] == [f], f"{q.name}: faction")
+            check([(r.target, r.v0) for r in q.refs.get("world state", [])] == [(wes_of[boss], 1)], f"{q.name}: world state")
+            check(sum(1 for b in m1.items if b.type_name == "BIOME_GROUP" and any(r.target == q.sid for r in b.refs.get("homeless spawns", []))) > 0,
+                  f"{q.name}: no biome spawn")
+        k = {q.name.rsplit("(", 1)[1] for q in qs}
+        check(len(qs) == 2 and k == {"marauders)", "drifters)"}, f"{name}: kinds {k}")
+    check(s1.report.get("liv_aftermath_skip_no_squad", 0) >= 0, "report key")
+    print("E3 bosses with remnants:", len(by_boss), "skipped no squad:", s1.report.get("liv_aftermath_skip_no_squad", 0))
+
+    # ---- E8 ----
+    arr = [it for it in new if it.type_name == "DIALOGUE" and it.name.startswith("KMM arrival: ")]
+    check(arr, "no arrival dialogues")
+    A = R["arrival"]
+    pk = {p.sid for p in ctx.all("DIALOGUE_PACKAGE") if p.name in A["packages"] and ctx.in_game(p.sid)}
+    check(len(pk) == len(A["packages"]), "Player packages not found")
+    links = {}
+    for it in m1.items:
+        if it.type_name == "BIOME_GROUP":
+            for r in it.refs.get("arrival dialog", []):
+                if r.target in {d.sid for d in arr}:
+                    links.setdefault(r.target, []).append(it.sid)
+                    check(it.sid in {b for b in hb.get(fac_of_of(arr, r.target, wes_of, fac_of), {})}, f"{r.target} linked to a foreign biome {it.sid}")
+    per_biome = {}
+    for d in arr:
+        check(d.values.get("monologue") is True and d.refs.get("lines"), f"{d.name}: not a monologue with a line")
+        ln = res(d.refs["lines"][0].target)
+        check({r.target for r in ln.refs.get("has package", [])} == pk, f"{d.name}: packages")
+        wes = [r.target for r in ln.refs.get("world state", [])]
+        check(len(wes) == 1 and wes[0] in wes_of.values() and [r.target for r in d.refs.get("world state", [])] == wes, f"{d.name}: world state")
+        boss = next(b for b, w in wes_of.items() if w == wes[0])
+        nm = synergy._clean(M[boss].name or boss)
+        texts = [v for k, v in sorted(ln.values.items()) if k.startswith("text")]
+        check(texts and all(nm in t for t in texts) and not any("{" in t or "}" in t for t in texts), f"{d.name}: text {texts}")
+        check(links.get(d.sid), f"{d.name}: not linked to a biome")
+        for b in links.get(d.sid, []):
+            per_biome[b] = per_biome.get(b, 0) + 1
+    check(all(n <= int(A["max_per_biome"]) for n in per_biome.values()), "max_per_biome exceeded")
+    off = copy.deepcopy(R)
+    off["arrival"]["enabled"] = False
+    json.dump(off, open(rp, "w", encoding="utf-8"))
+    s3, m3, _ = run(TS.build_ctx(), rp)
+    check(not any(it.name.startswith("KMM arrival") for it in m3.items) and s3.report.get("liv_arrival_on") is None, "switch does not turn arrival off")
+    print("E8 dialogues:", len(arr), "biomes:", len(per_biome))
+    for d in arr[:3]:
+        print("  sample:", [v for k, v in sorted(res(d.refs["lines"][0].target).values.items()) if k.startswith("text")])
+    print(len(FAILS) and "FAILED" or "OK")
+    return 1 if FAILS else 0
+
+
+def fac_of_of(arr, dsid, wes_of, fac_of):
+    d = next(x for x in arr if x.sid == dsid)
+    w = d.refs["world state"][0].target
+    boss = next(b for b, x in wes_of.items() if x == w)
+    return fac_of[boss]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -13,6 +13,9 @@ Wave A
              world state), the player is an enemy of a big faction (vanilla "Player is enemy of ..." states).
   aftermath  a dead gang boss changes his region: marauders and drifters spawn in the biomes where his faction's squads
              roam (BIOME_GROUP homeless spawns, gated by the boss's world state, as 278 of 754 vanilla spawns are).
+  arrival    the player's own people comment when the squad enters a biome where a dead boss's crew roams (vanilla
+             BIOME_GROUP "arrival dialog", a monologue of a Player package, gated by the boss's world state; the region is
+             the biomes of his faction's homeless spawns).
   bars       survivors of a dead boss's crew drink in the bars of the host factions (FACTION bar squads, gated by the same
              state) as drifters with the vanilla merc package (they can be hired the vanilla way); a gang fighter who met
              the player and gets up after a lost fight may ask to join (EV_GET_UP_PEACE, DC_MET_TARGET_BEFORE,
@@ -226,10 +229,44 @@ def _homeless_biomes(L):
     return out
 
 
+def _squad_force(L, q):
+    """Strength of a squad template: members x their level (the count rule of _boss_tier). None when it holds a unique
+    character, a trader or nobody: such a squad is never copied (a copy would double a unique character)."""
+    M, tot, n = L.M, 0.0, 0
+    sq = M[q]
+    if sq.values.get("is trader"):
+        return None
+    for c in ("squad", "squad2", "leader"):
+        for r in SY._live(sq.refs.get(c, [])):
+            ch = M.get(r.target)
+            if ch is None or ch.type_name != "CHARACTER" or ch.values.get("unique"):
+                return None
+            k = 1 if c == "leader" else max(r.v0, r.v1, 1)
+            n += k
+            tot += k * _level(M, ch)
+    return tot if n else None
+
+
+def _own_squads(L, f, biomes):
+    """The faction's own roaming squads (homeless spawns of its biomes, faction f), weakest first: [(force, squad sid)]."""
+    M, out = L.M, {}
+    for b in biomes:
+        for r in SY._live(M[b].refs.get("homeless spawns", [])):
+            q = M.get(r.target)
+            if q is None or q.type_name != "SQUAD_TEMPLATE" or not any(x.target == f for x in SY._live(q.refs.get("faction", []))):
+                continue
+            force = _squad_force(L, q.sid)
+            if force is not None:
+                out[q.sid] = force
+    return sorted(((v, k) for k, v in out.items()), key=lambda x: (x[0], SY._numkey(x[1])))
+
+
 def _aftermath(L, R):
-    """Remnants of a dead boss spawn where his gang roams. T-010 step 6: identical marauder/drifter copies of many dead bosses stacked their
-    weight in shared biomes, so a biome takes at most `max_per_biome` bosses (in boss order) and all remnants together at most `share_cap`
-    of the biome's spawn weight; a boss with no room anywhere makes no squad."""
+    """Remnants of a dead boss spawn where his gang roams, copied from the weakest own roaming squads of his faction (E3: the
+    faceless marauder and drifter templates are gone; "marauders" takes the weakest squad, "drifters" the next one, or the same
+    when the faction has one; a faction with no such squad or no region makes none). T-010 step 6: identical copies of many dead
+    bosses stacked their weight in shared biomes, so a biome takes at most `max_per_biome` bosses (in boss order) and all
+    remnants together at most `share_cap` of the biome's spawn weight; a boss with no room anywhere makes no squad."""
     s, M = L.s, L.M
     hb = _homeless_biomes(L)
     cap_n = int(R.get("max_per_biome", 0))
@@ -243,16 +280,17 @@ def _aftermath(L, R):
         if not biomes or len(biomes) > int(R["max_biomes"]):
             L.rep("aftermath", "skip_no_region" if not biomes else "skip_wide_region")
             continue
+        own = _own_squads(L, f, biomes)
+        if not own:
+            L.rep("aftermath", "skip_no_squad")
+            continue
         name = SY._clean(M[v].name or v)
         take = {b: w for b, w in sorted(biomes.items()) if not cap_n or used[b] < cap_n}
         if len(take) < len(biomes):
             L.rep("aftermath", "biome_full", len(biomes) - len(take))
         made = False
-        for kind in ("marauders", "drifters"):
-            src = R[kind]
-            if src not in M:
-                L.rep("aftermath", "template_missing")
-                continue
+        for i, kind in enumerate(("marauders", "drifters")):
+            src = own[min(i, len(own) - 1)][1]
             plan = []
             for b, w in take.items():
                 wt = max(1, int(round(w * float(R["weight"]))))
@@ -274,6 +312,56 @@ def _aftermath(L, R):
             for b in take:
                 used[b] += 1
         L.rep("aftermath", "bosses")
+
+
+def _region_names(L, biomes, limit):
+    """Readable biome names of a region, most common spawn first (a placeholder name like NONE is no name)."""
+    out = []
+    for b, _w in sorted(biomes.items(), key=lambda x: (-x[1], SY._numkey(x[0]))):
+        n = SY._clean(L.M[b].name or "").strip()
+        if n and n.upper() != "NONE" and n not in out:
+            out.append(n)
+    return out[:int(limit)]
+
+
+def _arrival(L, R):
+    """The squad of the player speaks when it enters a biome where a dead boss's crew roams: a vanilla arrival dialog
+    (BIOME_GROUP "arrival dialog": a monologue said by a Player package character, package and state on the line as
+    in the vanilla ones) gated by the boss's world state. Boss and region as in _aftermath; name and region words come
+    from the data."""
+    s, M = L.s, L.M
+    pks = [p.sid for n in R["packages"] for p in sorted(L.ctx.all("DIALOGUE_PACKAGE"), key=SY._key)
+           if p.name == n and L.ctx.in_game(p.sid)]
+    if not pks:
+        L.rep("arrival", "package_missing")
+        return
+    hb = _homeless_biomes(L)
+    cap_n = int(R["max_per_biome"])
+    used = collections.Counter()
+    for v, f, wes in _gang_victims(L, R):
+        biomes = hb.get(f, {})
+        if not biomes or len(biomes) > int(R["max_biomes"]):
+            L.rep("arrival", "skip_no_region" if not biomes else "skip_wide_region")
+            continue
+        take = [b for b in sorted(biomes, key=SY._numkey) if used[b] < cap_n]
+        if not take:
+            L.rep("arrival", "biome_full")
+            continue
+        name = SY._clean(M[v].name or v)
+        region = _region_names(L, biomes, R["region_names"])
+        texts = list(R["texts"]) + (list(R["region_texts"]) if region else [])
+        words = ", ".join(region[:-1]) + (" and " if len(region) > 1 else "") + region[-1] if region else ""
+        d = L.dialogue(f"arrival:{v}", f"KMM arrival: {SY._raw(M[v], v)} is dead", R["chance"], R["repetition_limit"])
+        d.refs["world state"] = [Ref(wes, 1, 0, 0)]
+        ln = L.line(f"arrival:{v}", T_ME, texts, name=name, region=words)
+        ln.refs["has package"] = [Ref(p, 0, 0, 0) for p in pks]
+        ln.refs["world state"] = [Ref(wes, 1, 0, 0)]
+        d.refs["lines"] = [Ref(ln.sid, 0, 0, 0)]
+        for b in take:
+            s.add_refs(b, "arrival dialog", [Ref(d.sid, 0, 0, 0)])
+            used[b] += 1
+            L.rep("arrival", "biome_links")
+        L.rep("arrival", "dialogues")
 
 
 GEAR_CATS = ("clothing", "weapons", "crossbows")
@@ -799,7 +887,7 @@ def _write_lua(path, data):
         open(path, "w", encoding="utf-8", newline="\n").write(txt)
 
 
-ROWS = (("medicine", _medicine), ("rumors", _rumors), ("aftermath", _aftermath), ("bars", _bars),
+ROWS = (("medicine", _medicine), ("rumors", _rumors), ("aftermath", _aftermath), ("arrival", _arrival), ("bars", _bars),
         ("law", _law), ("prices", _prices), ("slavery", _slavery), ("raids", _raids), ("bridge", _bridge))
 
 
