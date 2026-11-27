@@ -1,6 +1,6 @@
 ---
 id: T-017
-status: ready
+status: committed c20868f (main 8d8038e..677fc49 + c20868f), not installed
 block: crash of the playtest session 26.11 22:39..23:03 (new game, 2 game days)
 decision: docs/decisions/0001 (fix at the cause), 0005
 install: one build after all steps, game closed
@@ -64,3 +64,21 @@ refreshed `lv.t` through the same pointer. pcall does not catch engine access vi
 - outlaws.log: after "native lost ext:outlaw key K" the same outlaw can appear again (no frozen live entry).
 - First held-handle use after a new epoch: one debug.log line "epoch N: held hands valid k/n" (handle behaviour after a
   reload is not observed yet).
+
+## Review 27.11 (time-boxed) and what followed
+- Blocker raised: a held `hand` could be a reference into the Character. Not confirmed: of the 11 `getHandle` bindings in
+  KenshiLua.dll, 9 build a new `hand` with its copy constructor before the value reaches Lua, among them the
+  RootObjectBase and Inventory ones; the 2 without a copy belong to PortraitData and NavMesh. Which binding Character
+  uses was not traced, but none it could use hands out a reference. Read from the bytes (imports and calls), not from a game.
+- Fixed (c20868f): after a once stuck loading flag the epoch no longer advanced on later loads. Not reviewed again.
+- Open, sign only: the epoch needs one tick to see the load flag. Check: each "Unloading unused resources" in kenshi.log
+  has its "load gate: closed ... epoch N" in debug.log.
+- Open, sign only: relic champion death counts only if a dead character stays in getCharacterUpdateList
+  (`champ_slain` > 0 after such a death). No reissue freeze found in the code: nothing after the handle block reads rt.
+- NOT reviewed (time box): Diplo (step 6) and GUI / dialogue callbacks; the Stock, Town, Rumors, Econ and Base edits;
+  the lua_lint rule and test_stale_pointers.py; RelicRace reissue in full. Take these in a second pass before install.
+- From the author: queued Nemesis lines whose speaker no longer resolves are dropped; KMM_Self keeps a MedicalSystem
+  pointer that only goes to the plugin, which compares it without reading; cached GameData pointers are assumed to
+  survive a reload (not verified); N.appr and PACE.HER keep a Character behind set:has; the lint rule is a heuristic.
+- Tests: test_stale_pointers 45 checks (18 of the first 44 fail on 6cb69b1). test_a1_astartes failed in a partial
+  checkout on the base commit and passes on main; test_roads, test_siege, test_town_talk are flaky.

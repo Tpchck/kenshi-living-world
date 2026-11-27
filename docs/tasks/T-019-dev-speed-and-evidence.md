@@ -1,6 +1,6 @@
 ---
 id: T-019
-status: in progress (steps 1 and 5 committed; 2-4 in work)
+status: committed 7e4bf35 (steps 1-3 and 5), not installed; step 4 postponed
 block: process audit 27.11 (build and check speed, report completeness, flaky tests, crash evidence)
 decision: docs/decisions/0001, 0002
 install: steps 1-4 change tools only (no install of their own); step 5 changes the plugin and installs with a game build
@@ -36,3 +36,16 @@ only the last launch, so the relaunch after the crash of 26.11 hid the played wi
 - verify_all wall time under 480 s on this machine, same pass/fail verdicts.
 - logs/session_last.txt lists each launch since the previous report.
 - Step 5: after a session with a relaunch, the earlier launch's logs are readable in logs/.
+
+## Done 27.11
+- Step 1 (b70dfb4). Fix stream measured by the step author: 162 s before, 30 s after in one run, 13 mods and report
+  byte-identical; later timings varied from 46 to 251 s under load. verify_all wall time is not measured.
+- Step 2 (f32d141, 24d8b87). Step 3 (21d8436): the cause of the flakes is LuaJIT 2.1 changing pairs() order per process;
+  repeat runs 60/60, 100/100, 40/40. Removing the Fates cooldown does not fail test_fates (it did not before either).
+- Step 5 (117da03, 7e4bf35). The time-boxed review found a copy under the loader lock and a large copy before the
+  minidump; 7e4bf35 moves the copy to the watchdog thread and the large file after the dump. 7e4bf35 is not reviewed
+  again; no path is traced in game.
+- Left: tools/state_md.py takes its verdict from the latest launch only; combined report sections read only the live
+  KenshiLua.log.
+- Step 4 unfinished, kept as logs/T-019_step4.patch: tools/build/dry_run.py, test_conflict as one dry build, parallel
+  build checks, world_ref.py -h. No full verify_all, timing and verdicts unproven.
