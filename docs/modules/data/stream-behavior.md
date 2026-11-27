@@ -41,6 +41,16 @@ last_verified: 2026-11-23
   bounty hunters. Slavers (signals 10/11/24/28) are skipped (13). Priority = the squad's top package + 1; refs only added. 104 of them have no
   home town (homeless spawns): their target town comes from KMM_Self after runAway.
 
+- `brains` (rules behavior.json, `brains.enabled` false until a later install; each item has its own `enabled`): existing
+  tasks and dialogs go to existing records. `guard_help`, `gate_open`, `downed_pickup`, `skeleton_repair`: SCAR and repair
+  tasks to guard, patrol, caravan and trader AI packages, non-urgent, player-faction packages untouched. `civil_witness`:
+  peaceful characters without a reaction to a witnessed assault (event 41) get own DIALOGUE_PACKAGE "KMM civilian witness"
+  (61 listed, dialog 12566: crime alarm and run) or "KMM shopkeeper witness" (6 listed, dialog 18628: crime alarm only),
+  both inheriting "npc basic human"; squads with a dialog override are out of reach of a character ref. `formation`: seven
+  law, mercenary and slaver factions get squad formation 2 (military). `retreat_pickup`: the shelter package also gets
+  SCAR "Find and help" in its squad goals, still without `Leads to`. The witness packages are the only new records (sids
+  after shelter and hold_road); once installed, switching them off needs a sid lock acceptance.
+
 ## State and switches
 - Rules only. Relations live in the save, so a changed seed does not reach a running game.
 

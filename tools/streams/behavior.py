@@ -709,7 +709,7 @@ def build(ctx, s, rules):
         shelter(ctx, s, rules["shelter"])
     if rules.get("hold_road", {}).get("enabled"):   # after shelter: its record keeps the next sid (KMM_Predators reads it)
         hold_road(ctx, s, rules["hold_road"])
-    if rules.get("brains", {}).get("enabled"):   # references only: no new record, the sids above stay
+    if rules.get("brains", {}).get("enabled"):   # last: its new records (witness packages) take the next sids
         brains(ctx, s, rules["brains"])
 
 
@@ -808,7 +808,7 @@ def hold_road(ctx, s, R):
 def goals(s, M, sid, cat, seen=None):
     """Goals a package holds in one category, own and inherited, with this stream's pending changes."""
     seen = set() if seen is None else seen
-    if sid in seen or sid not in M:
+    if sid in seen or (sid not in M and sid not in s.mb.items):   # a record this stream made is not in M yet
         return []
     seen.add(sid)
     it = s.mb.resolve(sid)
@@ -834,7 +834,8 @@ def may_be_robot(M, squad, robots):
 
 
 def brains(ctx, s, R):
-    """Hands tasks that already exist in the build to existing AI packages (rules behavior.json 'brains'). References only.
+    """Hands tasks that already exist in the build to existing AI packages (rules behavior.json 'brains'). Items with a
+    "kind" are separate levers (witness, formation, shelter_pickup); the rest are task grants, references only.
     A category is left alone when the package, own or inherited, already holds a task of the same engine type, or (squad
     categories) has no goals there at all. The value copies the package's Medic goal (hours and weight), else all day at
     weight 0, and stays under the positive weights of the fight goals."""
@@ -852,6 +853,26 @@ def brains(ctx, s, R):
 
     for item, spec in R["items"].items():
         if not spec.get("enabled"):
+            continue
+        if spec.get("kind") == "witness":
+            civil_witness(ctx, s, spec, R["player_faction"])
+            continue
+        if spec.get("kind") == "formation":
+            formation(ctx, s, spec)
+            continue
+        if spec.get("kind") == "shelter_pickup":
+            sid = s.report.get("shelter_package")
+            if not sid:   # shelter switched off: there is no retreating package to extend
+                s.report[f"brains_skip_no_shelter:{item}"] += 1
+                continue
+            task = ctx.find("AI_TASK", None, spec["task"])
+            for cat in spec["categories"]:
+                have = goals(s, M, sid, cat)
+                if any(kind.get(r.target) == task.values.get("enum") for r in have):
+                    s.report[f"brains_has:{item}"] += 1
+                    continue
+                s.add_refs(sid, cat, [Ref(task.sid, *grant_value(R, kind, have))])
+                s.report[f"brains_goals:{item}"] += 1
             continue
         got = set()
         for g in spec["grants"]:
@@ -873,13 +894,85 @@ def brains(ctx, s, R):
                     if any(kind.get(r.target) == want for r in have):
                         s.report[f"brains_has:{item}"] += 1
                         continue
-                    like = next((r for r in have if kind.get(r.target) == R["like_task_type"]), None)
-                    v0, v1, w = (like.v0, like.v1, like.v2) if like else (0, 24, 0)
-                    fight = [r.v2 for r in have if kind.get(r.target) in R["fight_task_types"] and r.v2 > 0]
-                    if fight:
-                        w = max(0, min(w, min(fight) - 1))
-                    s.change(sid, set_refs={cat: [Ref(task.sid, v0, v1, w)]})
+                    s.change(sid, set_refs={cat: [Ref(task.sid, *grant_value(R, kind, have))]})
                     got.add(sid)
                     s.report[f"brains_goals:{item}"] += 1
         s.report[f"brains_packages:{item}"] = len(got)
         s.report[f"brains_squads:{item}"] = len({q.sid for sid in got for q in users.get(sid, [])})
+
+
+def grant_value(R, kind, have):
+    """(start hour, end hour, weight) of a granted task among the goals `have`: the Medic goal's, else all day at weight 0,
+    under the positive weights of the fight goals."""
+    like = next((r for r in have if kind.get(r.target) == R["like_task_type"]), None)
+    v0, v1, w = (like.v0, like.v1, like.v2) if like else (0, 24, 0)
+    fight = [r.v2 for r in have if kind.get(r.target) in R["fight_task_types"] and r.v2 > 0]
+    if fight:
+        w = max(0, min(w, min(fight) - 1))
+    return v0, v1, w
+
+
+def civil_witness(ctx, s, R, player):
+    """Peaceful characters without a reaction to a witnessed assault (dialog event R["event"]) get an own DIALOGUE_PACKAGE
+    that holds an existing dialog. fcs.def: "dialog squad" / "dialog leader" of a squad override the character's packages,
+    and a faction's "dialog default" serves only characters without one; so a character listed in the rules is skipped when
+    it is unique, belongs to a player or start squad, has no placed squad without an override, already reacts, or has no
+    package of its own and a faction default other than base_package (which the new package inherits)."""
+    M, ev = ctx.M, R["event"]
+    base = ctx.find("DIALOGUE_PACKAGE", None, R["base_package"][0]).sid
+
+    def live(it, cat):
+        return [r for r in it.refs.get(cat, []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF and r.target in M]
+
+    def reacts(sid, seen=()):
+        if sid in seen:
+            return False
+        return any(r.v0 == ev for r in live(M[sid], "dialogs")) or any(
+            reacts(r.target, seen + (sid,)) for r in live(M[sid], "inheritsFrom"))
+
+    start = {r.target for t in ctx.all("NEW_GAME_STARTOFF") for r in live(t, "squad")}
+    placed = {r.target for it in M.values() if it.type_name != "NEW_GAME_STARTOFF"
+              for rs in it.refs.values() for r in rs if (r.v0, r.v1, r.v2) != kmod.DELETED_REF}
+    users = collections.defaultdict(list)
+    for q in ctx.all("SQUAD_TEMPLATE"):
+        for cat in ("leader", "squad", "squad2", "choosefrom list", "slaves"):
+            for r in live(q, cat):
+                users[r.target].append((q, cat))
+    for p in R["packages"]:
+        take = []
+        for sid, _ in p["characters"]:
+            c = ctx.find("CHARACTER", None, sid)
+            us = users.get(sid, [])
+            own = [r.target for r in live(c, "dialogue package")]
+            free = [q for q, cat in us if not live(q, "dialog leader" if cat == "leader" else "dialog squad")]
+            why = None
+            if c.values.get("unique"):
+                why = "unique"
+            elif any(q.sid in start or any(r.target == player for r in live(q, "faction")) for q, _ in us):
+                why = "player"
+            elif not any(q.sid in placed for q in free):
+                why = "no_free_squad"
+            elif any(reacts(x) for x in own):
+                why = "reacts"
+            elif not own and any(d.target != base for q in free for f in live(q, "faction") for d in live(M[f.target], "dialog default")):
+                why = "faction_default"
+            if why:
+                s.report[f"brains_witness_skip:{why}"] += 1
+            else:
+                take.append(c.sid)
+        if not take:
+            continue
+        dialog = ctx.find("DIALOGUE", None, p["dialog"][0])
+        pkg = s.new("DIALOGUE_PACKAGE", p["name"], refs={"dialogs": [Ref(dialog.sid, ev, 0, 0)], "inheritsFrom": [Ref(base, 0, 0, 0)]})
+        for sid in take:
+            s.add_refs(sid, "dialogue package", [Ref(pkg.sid, 0, 0, 0)])
+        s.report[f"brains_witness:{p['name']}"] = len(take)
+
+
+def formation(ctx, s, R):
+    """FACTION "squad formation" of the listed factions (rules), written only where it differs."""
+    for sid, _ in R["factions"]:
+        f = ctx.find("FACTION", None, sid)
+        if f.values.get("squad formation") != R["value"]:
+            s.change(f.sid, values={"squad formation": R["value"]})
+            s.report["brains_formation"] += 1

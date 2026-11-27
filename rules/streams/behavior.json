@@ -632,7 +632,7 @@
   }
  },
  "brains": {
-  "_doc": "Existing AI tasks handed to existing packages (tools/streams/behavior.py brains): references only, no new records. enabled=false until the second install. A goal is skipped where the package (own or inherited) already holds a task of the same engine type. Value = (start hour, end hour, weight): copied from the package's Medic goal (else 0-24, 0) and kept under the weights of its fight goals. The added tasks are non-urgent, so combat stays above them. Packages of player-faction squads are never touched.",
+  "_doc": "Existing AI tasks handed to existing packages (tools/streams/behavior.py brains): references to existing tasks and dialogs; the only new records are the witness packages. enabled=false until the second install. A goal is skipped where the package (own or inherited) already holds a task of the same engine type. Value = (start hour, end hour, weight): copied from the package's Medic goal (else 0-24, 0) and kept under the weights of its fight goals. The added tasks are non-urgent, so combat stays above them. Packages of player-faction squads are never touched.",
   "enabled": false,
   "like_task_type": 58,
   "fight_task_types": [
@@ -810,6 +810,116 @@
       ]
      }
     ]
+   },
+   "civil_witness": {
+    "kind": "witness",
+    "enabled": true,
+    "_doc": "Peaceful characters with no assault witness reaction get one (own packages, existing dialogs, event 41). First package: vanilla 'Police! Police!' (alarm and run). Second, for traders: alarm only, since no data shows that a shopkeeper comes back after running. Explicit list: not unique, no player or start squad, at least one placed squad without a squad dialog override; a character that already reacts, or would lose a faction default package, is skipped.",
+    "event": 41,
+    "base_package": ["3137-gamedata.base", "npc basic human"],
+    "packages": [
+     {
+      "name": "KMM civilian witness",
+      "dialog": ["12566-gamedata.base", "civ witness crime"],
+      "characters": [
+          ["96-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Hive Worker Cook"],
+          ["98-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Hive Worker Engineer"],
+          ["99-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Hive Worker Farmer"],
+          ["97-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Hive Worker Medic"],
+          ["28-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Greenlander Female"],
+          ["154-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Greenlander MF"],
+          ["29-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Greenlander Male"],
+          ["35-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Mixed Female"],
+          ["156-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Mixed MF"],
+          ["36-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Mixed Male"],
+          ["32-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Scorchlander Female"],
+          ["155-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Scorchlander MF"],
+          ["33-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Scorchlander Male"],
+          ["31-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Greenlander Female"],
+          ["157-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Greenlander MF"],
+          ["38-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Greenlander Male"],
+          ["43-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Mixed Female"],
+          ["159-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Mixed MF"],
+          ["44-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Mixed Male"],
+          ["40-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Scorchlander Female"],
+          ["158-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Scorchlander MF"],
+          ["41-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Scorchlander Male"],
+          ["47-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Greenlander Female"],
+          ["160-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Greenlander MF"],
+          ["48-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Greenlander Male"],
+          ["52-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Mixed Female"],
+          ["162-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Mixed MF"],
+          ["53-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Mixed Male"],
+          ["46-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Scorchlander Female"],
+          ["161-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Scorchlander MF"],
+          ["50-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Scorchlander Male"],
+          ["55-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Greenlander Female"],
+          ["163-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Greenlander MF"],
+          ["56-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Greenlander Male"],
+          ["61-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Mixed Female"],
+          ["165-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Mixed MF"],
+          ["62-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Mixed Male"],
+          ["58-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Scorchlander Female"],
+          ["164-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Scorchlander MF"],
+          ["59-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Scorchlander Male"],
+          ["71-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Cook Female"],
+          ["150-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Cook MF"],
+          ["72-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Cook Male"],
+          ["74-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Engineer Female"],
+          ["151-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Engineer MF"],
+          ["75-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Engineer Male"],
+          ["77-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Farmer Female"],
+          ["78-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Farmer Male"],
+          ["152-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Farner MF"],
+          ["80-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Medic Female"],
+          ["153-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Medic MF"],
+          ["81-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Medic Male"],
+          ["90-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Skeleton Worker Cook"],
+          ["91-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Skeleton Worker Engineer"],
+          ["89-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Skeleton Worker Farmer"],
+          ["92-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Skeleton Worker Medic"],
+          ["14468-rebirth.mod", "Doctor"],
+          ["1533126-Guild of Surgeons.mod", "Guild Doctor"],
+          ["1531883-rebirth.mod", "Lost Hiver"],
+          ["1205-gamedata.base", "Miner"],
+          ["13-More Workers.mod", "Swamper Peasant"]
+      ]
+     },
+     {
+      "name": "KMM shopkeeper witness",
+      "dialog": ["18628-Dialogue.mod", "Noble witnesses crime"],
+      "characters": [
+          ["123-HTT_Cloaks.mod", "Cloak Trader"],
+          ["5007472-The Eternal Laboratory.mod", "Limb Medicus"],
+          ["5007413-The Eternal Laboratory.mod", "Medicus"],
+          ["150-Buzzing.mod", "Southern Hive Bee Trader"],
+          ["52892-rebirth.mod", "Swamper Mech Shop"],
+          ["50388-rebirth.mod", "tech hunter shopkeeper"]
+      ]
+     }
+    ]
+   },
+   "formation": {
+    "kind": "formation",
+    "enabled": true,
+    "_doc": "Law, mercenary and slaver factions march in formation (fcs.def SquadFormation: 0 RANDOM, 1 CARAVAN, 2 MILITARY).",
+    "value": 2,
+    "factions": [
+     ["2607-gamedata.base", "Police"],
+     ["1171-gamedata.base", "Mercenary Police"],
+     ["1214-gamedata.base", "Mercenary Guild"],
+     ["14508-gamedata.base", "Bounty Hunters"],
+     ["1084-gamedata.base", "Slave Traders"],
+     ["54587-rebirth.mod", "Manhunters"],
+     ["58229-Dialogue.mod", "Anti-Slavers"]
+    ]
+   },
+   "retreat_pickup": {
+    "kind": "shelter_pickup",
+    "enabled": true,
+    "_doc": "The shelter package picks up every fallen mate, not only the leader: the SCAR task of downed_pickup in its squad goals.",
+    "task": "5025162-SCAR's Better ai for NPCes.mod",
+    "categories": ["Squad AI Goals"]
    }
   }
  }
