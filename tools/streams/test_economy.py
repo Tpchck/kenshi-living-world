@@ -78,6 +78,45 @@ def test_relic_buyers_skip_armour_and_weapon_records(tmp_path, monkeypatch):
         assert _run_relic_buyers(tmp_path / kind.lower(), [Ref("hq-culture")], monkeypatch, kind) == {}
 
 
+def _run_farm_pace(rules_over=None):
+    cfg = {"enabled": True, "growth_mult": 5, "harvest_mult": 2, "touched_by_rx": "^MEGA - ",
+           "skip_name_rx": "^(Wood Farm|SC crystal Farm|Pasture)"}
+    cfg.update(rules_over or {})
+
+    def farm(sid, name, g, h):
+        return SimpleNamespace(sid=sid, name=name, type_name="FARM_DATA", values={"growth time": g, "harvest time": h})
+
+    farms = [farm("1-A.mod", "FM Wheat Farm 25", 22.0, 48.0), farm("2-B.mod", "Wheat Farm 25", 110.0, 96.0),
+             farm("3-C.mod", "Wood Farm", 120.0, 4800.0), farm("4-D.mod", "SC crystal Farm", 96.0, 48.0),
+             farm("5-E.mod", "Pasture 10", 22.0, 96.0), farm("6-KMM_X.mod", "New", 10.0, 10.0)]
+    mega = SimpleNamespace(items=[SimpleNamespace(sid="2-B.mod", type_name="FARM_DATA")])
+    ctx = SimpleNamespace(layers=[("MEGA - Item Integration Patch.mod", mega, None), ("Other.mod", None, None)],
+                          all=lambda t: farms if t == "FARM_DATA" else [])
+
+    class Stream:
+        def __init__(self):
+            self.report = collections.Counter()
+            self.changes = {}
+
+        def change(self, sid, **kwargs):
+            self.changes[sid] = kwargs
+
+    st = Stream()
+    economy._farm_pace(ctx, st, {"farm_pace": cfg})
+    return st
+
+
+def test_farm_pace_slows_only_untouched_farms():
+    st = _run_farm_pace()
+    assert set(st.changes) == {"1-A.mod"}
+    assert st.changes["1-A.mod"]["values"] == {"growth time": 110.0, "harvest time": 96.0}
+    assert st.report["farm_pace:mega_kept"] == 1 and st.report["farm_pace:skipped"] == 3
+
+
+def test_farm_pace_switch_off():
+    assert _run_farm_pace({"enabled": False}).changes == {}
+
+
 if __name__ == "__main__":   # verify_all runs test files as scripts: hand the test_ functions to pytest
     import sys as _sys
     import pytest as _pytest

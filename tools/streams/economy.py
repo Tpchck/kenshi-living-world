@@ -3,6 +3,7 @@
 - thieves — воры ходят между городами (второй AI-пакет), контрабандисты скупают краденое;
 - caravans — караваны гильдии/ульев выходят из торговых городов (TOWN roaming squads);
 - vendor_turnover — торговцы обновляют ассортимент чаще.
+- farm_pace — фермы, которых не коснулся MEGA Item Integration Patch, растут x5 и собираются x2 медленнее (как MEGA-аналоги).
 - items — ITEMS-блок: цены предметов (кроме брони/оружия/патронов), цены записок/книг, мёртвые предметы в списки торговцев по тематике, дубли в пулах (tools/streams/_items.py, rules items).
 Владение: CHARACTER, торговые/воровские/караванные SQUAD_TEMPLATE, TOWN, VENDOR_LIST, ITEMS_CULTURE (docs/decisions/)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
@@ -337,8 +338,41 @@ def _relic_buyers(ctx, s, rules):
     s.report["relic_buyers:items"] = len(relic_sids)
 
 
+def _farm_pace(ctx, s, rules):
+    """Farm pace: MEGA Item Integration Patch slowed FARM_DATA 'growth time' x5 and 'harvest time' about x2; farms of other mods
+    it never touched stayed fast, so a player-built farm out-earned any town. Untouched farms get the same factors
+    (rules farm_pace; skip_rx names the exceptions). Records created by KMM streams are not ours to scale."""
+    R = rules.get("farm_pace") or {}
+    if not R.get("enabled"):
+        return
+    mega = re.compile(R["touched_by_rx"])
+    skip = re.compile(R["skip_name_rx"])
+    touched = set()
+    for lname, m, _ in ctx.layers:
+        if m is not None and mega.search(lname):
+            touched.update(it.sid for it in m.items if it.type_name == "FARM_DATA")
+    for it in sorted(ctx.all("FARM_DATA"), key=lambda x: x.sid):
+        if re.search(r"-KMM_\w+\.mod$", it.sid):
+            continue
+        if it.sid in touched:
+            s.report["farm_pace:mega_kept"] += 1
+            continue
+        if skip.search(it.name or ""):
+            s.report["farm_pace:skipped"] += 1
+            continue
+        vals = {}
+        for key, mult in (("growth time", R["growth_mult"]), ("harvest time", R["harvest_mult"])):
+            cur = it.values.get(key)
+            if cur:
+                vals[key] = F32(float(cur) * mult)
+        if vals:
+            s.change(it.sid, values=vals)
+            s.report["farm_pace:slowed"] += 1
+
+
 def build(ctx, s, rules):
     _money(ctx, s, rules)
+    _farm_pace(ctx, s, rules)
     _gun_geo(ctx, s, rules)
     _items_block(ctx, s, rules)
     _relic_buyers(ctx, s, rules)

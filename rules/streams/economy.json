@@ -118,6 +118,14 @@
     "from_hours": 24.0,
     "to_hours": 16.0
   },
+  "farm_pace": {
+    "_doc": "FARM_DATA pace. MEGA Item Integration Patch raised growth time x5 and harvest time about x2 on 42 farms; 38 farms of other mods stayed fast (FM Wheat 22 vs MEGA 110), so a built farm out-earned any town. Farms no MEGA layer touches get the same factors. skip_name_rx keeps Wood Farm (harvest 4800), SC crystal Farm and Pasture as they are.",
+    "enabled": true,
+    "growth_mult": 5,
+    "harvest_mult": 2,
+    "touched_by_rx": "^MEGA - ",
+    "skip_name_rx": "^(Wood Farm|SC crystal Farm|Pasture)"
+  },
   "relic_buyers": {
     "_doc": "Trade-culture premium for catalog RELIC records of type ITEM at WH-faction markets and the Tech Hunters HQ culture (faction-culture fallback if the HQ town has none). ITEMS_CULTURE trade prices accept ITEM targets only (fcs.def), so ARMOUR/WEAPON relics are skipped.",
     "enabled": true,
