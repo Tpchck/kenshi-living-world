@@ -1841,6 +1841,336 @@ def _t014_save_scan(save_dir):
     return out
 
 
+# ---- 27.11: летопись мира вне глаз игрока и сверка установленного (T-016, T-018, T-023); только чтение сейвов и логов ----
+_PLAYER_FID = "10-gamedata.base"
+_CHR_FIGHT = ("raid", "attack_repelled", "caravan_lost", "slave_raid", "ally_help", "outlaw_manhunt", "deed")
+_CHR_TAKE = ("settlement_founded", "fate_enslaved", "outlaw_captive_carried", "slaves_freed")
+_CHR_RISEFALL = ("fate_death", "fate_rise", "fate_defect", "fate_wounded", "outlaw_rise", "outlaw_dead", "hunger_starved")
+_CHR_PLAYER = ("attack_on_player", "player_raid")
+_SHELTER_WALK = re.compile(r"shelter walk: (\S+) d0 (-?\d+) -> (-?\d+) to ")
+
+
+def _top(counter, n=4):
+    return ", ".join(f"{k} {v}" for k, v in counter.most_common(n)) or "-"
+
+
+def _mod_sources():
+    """имя файла мода -> путь: мастерская, установленные моды, data игры, затем сборка (для KMM_*, которых нет в игре)."""
+    src = {}
+    w = os.path.dirname(os.path.dirname(os.path.dirname(LUALOG)))
+    for p in glob.glob(os.path.join(w, "*", "*.mod")) + glob.glob(os.path.join(GAME_DIR, "mods", "*", "*.mod")):
+        src.setdefault(os.path.basename(p), p)
+    for n in ("gamedata.base", "rebirth.mod", "Newwworld.mod", "Dialogue.mod"):
+        src.setdefault(n, os.path.join(GAME_DIR, "data", n))
+    for p in glob.glob(os.path.join(ROOT, "build", "KMM_*", "KMM_*.mod")):
+        src.setdefault(os.path.basename(p), p)
+    return src
+
+
+def _template_names(sids):
+    """sid шаблона отряда (в сейве это только sid) -> имя; читаются лишь те файлы модов, на которые ссылается сейв (~3 с)."""
+    cache = _CACHE.setdefault("tpl_names", {})
+    need = {s for s in sids if s and s not in cache}
+    if not need:
+        return cache
+    try:
+        import kmod
+    except Exception:
+        return cache
+    src = _mod_sources()
+    by_file = collections.defaultdict(set)
+    for s in need:
+        by_file[s.split("-", 1)[-1]].add(s)
+    for fn, group in by_file.items():
+        p = src.get(fn)
+        if not p or not os.path.isfile(p):
+            continue
+        try:
+            sids_map = kmod.read(p, strict=False).by_sid()
+        except Exception:
+            continue
+        for s in group:
+            it = sids_map.get(s)
+            if it is not None and it.type_name == "SQUAD_TEMPLATE":
+                cache[s] = it.name or ""
+    return cache
+
+
+def _world_ref():
+    try:
+        return json.load(open(os.path.join(ROOT, "data", "world_ref.json"), encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _install_scan(save_dir):
+    """Сейв для сверки установленного: отряды ворот, остатки павших боссов, реликты/Т5/силовая броня у жителей баров по городам
+    (надето и в карманах). Имя шаблона берётся из данных модов: sid шаблона в сейве имён не несёт."""
+    if not save_dir or not os.path.isfile(os.path.join(save_dir, "quick.save")):
+        return None
+    try:
+        import kmod
+        qs = kmod.read(os.path.join(save_dir, "quick.save"), strict=False)
+    except Exception:
+        return None
+    pls = [it for it in qs.items if it.type_name == "PLATOON" and it.values.get("faction stringID") != _PLAYER_FID]
+    names = _template_names({str(p.values.get("squad template") or "") for p in pls})
+    wr = _world_ref()
+    towns = wr.get("towns") or {}
+    bar_names = {n for t in towns.values() for n in (t.get("bar") or [])}
+    gate_towns = sorted({t["name"] for t in towns.values() if any(str(r).startswith("KMM Gate") for r in (t.get("residents") or []))})
+    start_town = None
+    sp = ((wr.get("starts") or {}).get("Castaway") or {}).get("pos")
+    cands = [t for t in towns.values() if t.get("pos") and t.get("bar")]
+    if sp and cands:
+        start_town = min(cands, key=lambda t: (t["pos"][0] - sp[0]) ** 2 + (t["pos"][1] - sp[1]) ** 2)["name"]
+    cat = {}
+    try:
+        for x in json.load(open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8")).get("items", []):
+            cat[x["sid"]] = x
+    except Exception:
+        pass
+    out = {"save": os.path.basename(os.path.normpath(save_dir)), "squads": len(pls), "named": 0, "gate_towns": gate_towns,
+           "start_town": start_town, "gates": [], "remnants": [], "bar_squads": collections.Counter(),
+           "bar_over": [], "have_world_ref": bool(towns)}
+    for p in pls:
+        key = p.values.get("platoon stringID") or p.name
+        nm = names.get(str(p.values.get("squad template") or ""))
+        if nm is None:
+            continue
+        out["named"] += 1
+        tname = (towns.get(str(p.values.get("basetown") or "")) or {}).get("name") or "?"
+        if nm.startswith("KMM Gate"):
+            out["gates"].append((key, nm, tname))
+        m = re.match(r"Remnants of (.+) \((\w+)\)$", nm)
+        if m:
+            out["remnants"].append((key, m.group(1), m.group(2)))
+        if nm in bar_names:
+            out["bar_squads"][tname] += 1
+            pf = os.path.join(save_dir, "platoon", str(key) + ".platoon")
+            try:
+                items = kmod.read(pf, strict=False).items if os.path.isfile(pf) else []
+            except Exception:
+                items = []
+            for it in items:
+                if it.type_name != "INVENTORY_ITEM_STATE":
+                    continue
+                sid = str(it.values.get("base data sid") or "")
+                info = cat.get(sid) or {}
+                arms, iname = str(info.get("arms") or ""), str(info.get("name") or sid)
+                if arms in ("RELIC", "T5") or _ACC_PA_RX.search(iname) or "KMM_Relics.mod" in sid:
+                    out["bar_over"].append((tname, key, nm, iname, arms or "PA", str(it.values.get("section") or "")))
+    return out
+
+
+def _remnant_bosses():
+    """имена боссов, для которых сборка делает остатки (шаблоны «Remnants of X (...)» в KMM_Fix)."""
+    try:
+        import kmod
+        p = _mod_sources().get("KMM_Fix.mod")
+        return sorted({re.match(r"Remnants of (.+) \(", it.name).group(1) for it in kmod.read(p, strict=False).items
+                       if it.type_name == "SQUAD_TEMPLATE" and (it.name or "").startswith("Remnants of ")})
+    except Exception:
+        return []
+
+
+def _chronicle_unseen(t0):
+    """Хроника сессии без событий с игроком: (число событий, дни, счётчики по группам, пары набегов, тексты смертей, режим чтения)."""
+    lines, mode = session_lines("chronicle.log", t0)
+    cnt, pairs, days, deaths, rows = collections.Counter(), collections.Counter(), [], [], 0
+    for l in lines:
+        c = l.split("\t")
+        if len(c) < 7:
+            continue
+        rows += 1
+        try:
+            days.append(float(c[0]))
+        except ValueError:
+            pass
+        typ = c[2]
+        cnt[typ] += 1
+        if typ == "raid" and c[5] and c[6]:
+            pairs[f"{c[5]}>{c[6]}"] += 1
+        if typ in ("fate_death", "outlaw_dead"):
+            deaths.append(c[-1] if c[-1] else " ".join(c[5:8]))
+    return {"rows": rows, "days": (min(days), max(days)) if days else None, "cnt": cnt, "pairs": pairs, "deaths": deaths, "mode": mode}
+
+
+def _unseen_core(t0, save_root=None):
+    key = ("unseen", t0, save_root)
+    if key in _CACHE:
+        return _CACHE[key]
+    res = {"chr": _chronicle_unseen(t0), "saves": [], "diff": None, "same": None}
+    saves = _session_saves(t0, save_root=save_root)
+    res["saves"] = [s[1] for s in saves]
+    try:
+        import save_diff as SD
+        a = SD.Save(saves[0][2]) if len(saves) > 1 and saves[0][1] != saves[-1][1] else None
+        b = SD.Save(saves[-1][2]) if saves else None
+    except Exception as e:
+        res["err"] = str(e)
+        a = b = None
+    if a and b:
+        pa = {k: p for k, p in a.plat.items() if p.values.get("faction stringID") != _PLAYER_FID}
+        pb = {k: p for k, p in b.plat.items() if p.values.get("faction stringID") != _PLAYER_FID}
+        res["same"] = len(set(pa) & set(pb)) / max(1, min(len(pa), len(pb)))
+        fa = collections.Counter(p.values.get("faction name") for p in pa.values())
+        fb = collections.Counter(p.values.get("faction name") for p in pb.values())
+        new, gone = set(pb) - set(pa), set(pa) - set(pb)
+        delta = {f: fb.get(f, 0) - fa.get(f, 0) for f in set(fa) | set(fb) if f}
+        names = {k: it.name for k, it in b.fac.items()}
+        owners = []
+        for k in set(a.town) & set(b.town):
+            va, vb = a.town[k].values, b.town[k].values
+            if va.get("faction") != vb.get("faction"):
+                owners.append(f"{SD.town_name(b.town[k])}: {names.get(va.get('faction'), va.get('faction'))} -> {names.get(vb.get('faction'), vb.get('faction'))}")
+            if not va.get("ded") and vb.get("ded"):
+                owners.append(f"{SD.town_name(b.town[k])}: разрушен")
+
+        def rels(it):
+            return {v: it.values.get("relation" + k[11:]) for k, v in it.values.items() if k.startswith("relationSID")}
+        war, peace = set(), set()
+        for k in set(a.fac) & set(b.fac):
+            ra, rb = rels(a.fac[k]), rels(b.fac[k])
+            for sid, y in rb.items():
+                x = ra.get(sid)
+                if isinstance(x, (int, float)) and isinstance(y, (int, float)):
+                    pr = tuple(sorted((str(names.get(k, k)), str(names.get(sid, sid)))))
+                    if x > -50 >= y:
+                        war.add(pr)
+                    elif x <= -50 < y:
+                        peace.add(pr)
+        res["diff"] = {"a": os.path.basename(os.path.normpath(a.name)), "b": os.path.basename(os.path.normpath(b.name)), "n_a": len(pa), "n_b": len(pb),
+                       "new": collections.Counter(pb[k].values.get("faction name") for k in new),
+                       "gone": collections.Counter(pa[k].values.get("faction name") for k in gone),
+                       "gone_persistent": sum(1 for k in gone if pa[k].values.get("persistent")),
+                       "rise": sorted(((d, f) for f, d in delta.items() if d >= 3), reverse=True),
+                       "fall": sorted((d, f) for f, d in delta.items() if d <= -3),
+                       "extinct": sorted(f for f in fa if f and fb.get(f, 0) == 0),
+                       "owners": owners, "war": sorted(war), "peace": sorted(peace)}
+    _CACHE[key] = res
+    return res
+
+
+def world_unseen(t0, save_root=None):
+    """Летопись мира вне глаз игрока: что произошло без игрока между двумя сейвами одной кампании (сейвы сессии) и по хронике."""
+    r = _unseen_core(t0, save_root=save_root)
+    c, d = r["chr"], r["diff"]
+    out = []
+    if d:
+        warn = "" if (r["same"] or 0) >= 0.3 else f" ВНИМАНИЕ: общих отрядов лишь {100 * (r['same'] or 0):.0f} %, сейвы похожи на разные кампании"
+        out.append(f"летопись мира вне глаз игрока: сейвы {d['a']} -> {d['b']} (отрядов не игрока {d['n_a']} -> {d['n_b']}){warn}")
+        out.append(f"  отряды: появилось {sum(d['new'].values())} ({_top(d['new'])}); пропало {sum(d['gone'].values())} ({_top(d['gone'])}), "
+                   f"из них постоянных {d['gone_persistent']} (ключ мог смениться — не обязательно гибель)")
+        out.append("  фракции: выросли " + (", ".join(f"{f} +{x}" for x, f in d["rise"][:4]) or "-") + "; упали "
+                   + (", ".join(f"{f} {x}" for x, f in d["fall"][:4]) or "-") + "; без единого отряда " + (", ".join(d["extinct"][:4]) or "-"))
+        out.append("  захваты и падения городов: " + ("; ".join(d["owners"][:5]) or "нет")
+                   + f"; новые вражды {len(d['war'])}" + (" (" + ", ".join(f"{x}/{y}" for x, y in d["war"][:2]) + ")" if d["war"] else "")
+                   + f", примирения {len(d['peace'])}")
+    else:
+        why = r.get("err") or ("сейв один за сессию: отряды сравнивать не с чем" if r["saves"] else "сейвов за сессию нет")
+        out.append(f"летопись мира вне глаз игрока: {why}; ниже только хроника")
+    if c["rows"]:
+        cnt = c["cnt"]
+        gr = lambda keys: sum(cnt[k] for k in keys)  # noqa: E731
+        span = f"дни {c['days'][0]:.0f}..{c['days'][1]:.0f}" if c["days"] else "дни ?"
+        mode = " (≈ лог без меток времени: весь файл)" if c["mode"] == "approx" else ""
+        out.append(f"  хроника ({c['rows']} событий, {span}){mode}: бои {gr(_CHR_FIGHT)} (набеги {cnt['raid']}, отбито {cnt['attack_repelled']}, "
+                   f"рабовладельцы {cnt['slave_raid']}, караванов потеряно {cnt['caravan_lost']}, драки {cnt['deed']}); "
+                   f"пары набегов: {_top(c['pairs'], 3)}")
+        out.append(f"  хроника: захваты и пленные {gr(_CHR_TAKE)} (поселений основано {cnt['settlement_founded']}, в рабство {cnt['fate_enslaved']}, "
+                   f"освобождено {cnt['slaves_freed']}); подъёмы и падения: погибло {cnt['fate_death'] + cnt['outlaw_dead']}, "
+                   f"выросло {cnt['fate_rise'] + cnt['outlaw_rise']}, ушло {cnt['fate_defect']}, умерло с голоду {cnt['hunger_starved']}; "
+                   f"договоров {cnt['treaty_signed']}; с игроком (не в счёт) {gr(_CHR_PLAYER)}")
+    else:
+        out.append("  хроника: событий за сессию нет")
+    return out
+
+
+def install_signs(t0, dbg, save_root=None):
+    """Сверка установленного 27.11 (T-016, T-018, T-023): список (статус, подпись, доказательство). «пассивный» виден в любой игре,
+    «случайный» засчитывается, когда событие произошло."""
+    items = []
+    saves = _session_saves(t0, save_root=save_root)
+    sc = _install_scan(saves[-1][2]) if saves else None
+    if not sc:
+        items += [("missing", "отряд ворот у города с воротами (пассивный): нет сейва сессии", None),
+                  ("missing", "бары городов без реликтов, Т5 и силовой брони (пассивный): нет сейва сессии", None)]
+    elif not sc["named"]:
+        items += [("missing", "отряд ворот, бары (пассивный): имена шаблонов отрядов не прочитаны из данных модов", f"save {sc['save']}: отрядов {sc['squads']}, имён 0")]
+    else:
+        gt = sc["gate_towns"]
+        have = sorted({t for _, _, t in sc["gates"]})
+        cover = [t for t in gt if t in have]
+        ev = f"save {sc['save']}: " + (", ".join(f"{k} [{n}] в {t}" for k, n, t in sc["gates"][:3]) or "отрядов KMM Gate нет") \
+            + f"; города с воротами по данным: {', '.join(gt[:6]) or '-'}"
+        if sc["gates"]:
+            items.append(("found", f"живой отряд ворот в сейве (x{len(sc['gates'])}; городов с воротами по данным {len(gt)}, с отрядом {len(cover)}) (пассивный)", ev))
+        else:
+            items.append(("missing", f"отряда ворот в сейве нет (по данным ворота в {len(gt)} городах, напр. Flats Lagoon) (пассивный)", ev))
+        nb, over = sum(sc["bar_squads"].values()), sc["bar_over"]
+        st = sc["start_town"]
+        if not nb:
+            items.append(("missing", "бары: ни одного бар-отряда не опознано в сейве (пассивный)", f"save {sc['save']}: списки баров из data/world_ref.json не нашли отрядов"))
+        elif over:
+            by_t = collections.Counter(o[0] for o in over)
+            items.append(("contradicted", f"в барах реликты/Т5/силовая броня (x{len(over)}; {_top(by_t)}) (пассивный)",
+                          f"save {sc['save']}: " + "; ".join(f"{o[0]} {o[1]}: {o[3]} [{o[4]}, {o[5]}]" for o in over[:3])))
+        else:
+            items.append(("found", f"бары без реликтов, Т5 и силовой брони, надето и в карманах (бар-отрядов {nb} в {len(sc['bar_squads'])} городах; "
+                          f"стартовый {st}: {sc['bar_squads'].get(st, 0)}) (пассивный)", None))
+    # остатки павшего босса и реплика при входе в его край
+    rem = sc["remnants"] if sc else []
+    chr_ = _unseen_core(t0, save_root=save_root)["chr"]
+    bosses = _remnant_bosses()
+    dead_b = sorted({b for b in bosses for tx in chr_["deaths"] if b in tx})
+    if rem:
+        items.append(("found", f"остатки павшего босса в мире (x{len(rem)}: {', '.join(sorted({r[1] for r in rem})[:4])}) (случайный)",
+                      f"save {sc['save']}: " + ", ".join(f"{k} <- {b}" for k, b, _ in rem[:3])))
+    elif dead_b:
+        items.append(("missing", f"босс погиб ({', '.join(dead_b[:3])}), остатков в сейве нет (случайный)",
+                      "хроника: смерть названа, а сейв не содержит шаблонов «Remnants of»; фракция может быть в skip_factions или отряд появится позже"))
+    else:
+        items.append(("missing", f"павших боссов нет, остатков нет (случайный; боссов с остатками в данных {len(bosses)})", None))
+    items.append(("missing", "реплика бойца игрока при входе в край павшего босса (случайный): не измеряется, у диалога нет лога; признак только в игре", None))
+    # потерянные постоянные отряды: причина названа
+    lost = [l for l in dbg if "native lost " in l or "native orphan dropped " in l]
+    unnamed = [l for l in lost if "native lost " in l and "faction lists hold" not in l]
+    if unnamed:
+        items.append(("contradicted", f"потерянный постоянный отряд без названной причины (x{len(unnamed)} из {len(lost)}) (случайный)", f"debug.log: {_trim_ev(unnamed[-1])}"))
+    elif lost:
+        items.append(("found", f"потерянный постоянный отряд с названной причиной (x{len(lost)}) (случайный)", f"debug.log: {_trim_ev(lost[-1], 230)}"))
+    else:
+        items.append(("missing", "потерянных постоянных отрядов за сессию нет (случайный)", None))
+    # укрытия
+    sw = [l for l in dbg if _SHELTER_WALK.search(l)]
+    sw_ok = [l for l in sw if int(_SHELTER_WALK.search(l).group(3)) < int(_SHELTER_WALK.search(l).group(2))]
+    sh = [l for l in dbg if "] shelter: " in l]
+    if sw_ok:
+        items.append(("found", f"укрытие: отряд дошёл ближе к городу (x{len(sw_ok)} из {len(sw)} проверок) (случайный)", f"debug.log: {_trim_ev(sw_ok[-1], 200)}"))
+    elif sh or sw:
+        items.append(("missing", f"укрытие запрошено (x{len(sh)}), шаг к городу не подтверждён (проверок {len(sw)}) (случайный)", f"debug.log: {_trim_ev((sw or sh)[-1], 200)}"))
+    else:
+        items.append(("missing", "укрытий за сессию не было (случайный)", None))
+    rg = [l for l in dbg if "] regroup: " in l]
+    rg_ok = [l for l in rg if "back on its feet" in l]
+    if rg_ok:
+        items.append(("found", f"сбор после бегства: отряд вернулся к делу (x{len(rg_ok)}) (случайный)", f"debug.log: {_trim_ev(rg_ok[-1], 200)}"))
+    else:
+        items.append(("missing", f"сбора после бегства нет (строк regroup {len(rg)}) (случайный)", f"debug.log: {_trim_ev(rg[-1], 200)}" if rg else None))
+    # захваты
+    trb = [l for l in dbg if _ACC_TRIBES.search(l)]
+    d = _unseen_core(t0, save_root=save_root)["diff"]
+    own = d["owners"] if d else []
+    found_n = len(trb) + len(own) + chr_["cnt"]["settlement_founded"]
+    if found_n:
+        ev = (f"debug.log: {_trim_ev(trb[-1])}" if trb else None) or (f"сейвы: {own[0]}" if own else None)
+        items.append(("found", f"захват или смена владельца (племена x{len(trb)}, города по сейвам x{len(own)}, поселений в хронике x{chr_['cnt']['settlement_founded']}) (случайный)", ev))
+    else:
+        items.append(("missing", "захватов за сессию не было (случайный)", None))
+    return items
+
+
 def wave_signs(t0, save_root=None):
     """T-014 / T-015 (wave 26.11): signs from the session logs and the newest session save. found / missing / contradicted."""
     out = []
@@ -1849,10 +2179,10 @@ def wave_signs(t0, save_root=None):
     saves = _session_saves(t0, save_root=save_root)
     sv = _t014_save_scan(saves[-1][2]) if saves else None
 
-    def fmt(tid, title, items):
+    def fmt(tid, title, items, cap=4):
         tags = [("[!] " if st == "contradicted" else "[+] " if st == "found" else "[ ] ") + lab for st, lab, _ in items]
         lines = [f"{tid} ({title}): " + "; ".join(tags)]
-        lines += [f"  {'+' if st == 'found' else '!' if st == 'contradicted' else '?'} {ev}" for st, _, ev in items if ev][:4]
+        lines += [f"  {'+' if st == 'found' else '!' if st == 'contradicted' else '?'} {ev}" for st, _, ev in items if ev][:cap]
         return lines
 
     t14 = []
@@ -1891,6 +2221,7 @@ def wave_signs(t0, save_root=None):
     t17 = [("found" if closed else "missing", f"load gate closings with epochs ({len(closed)})", ("epochs " + ", ".join(closed[:8])) if closed else None),
            ("found" if held else "missing", f"held hands checked after a new epoch ({len(held)})", "; ".join(held[:3]) if held else None)]
     out += fmt("T-017", "указатели движка", t17)
+    out += fmt("T-016/T-018/T-023", "сверка установленного 27.11", install_signs(t0, dbg, save_root=save_root), cap=9)
     return out
 
 def main():
@@ -1910,13 +2241,13 @@ def main():
     parts += ["--- активность модулей ---"] + activity(t0)
     parts += ["--- модули KMM (логи за сессию, маркеры, крэш-сторож) ---"] + modules(t0)
     parts += ["--- приёмка задач (T-004..T-013) ---"] + acceptance_signs(t0)
-    parts += ["--- волна 26.11 (T-014, T-015) ---"] + wave_signs(t0)
+    parts += ["--- волна 26.11 (T-014, T-015, T-017) и сверка установленного 27.11 (T-016, T-018, T-023) ---"] + wave_signs(t0)
     parts += ["--- драки внутри стен (T-007) ---"] + walls_fights(t0)
     parts += ["--- P4: рост через соперников (T-013) ---"] + p4_rivals(t0)
     parts += ["--- производительность: Stock / Traces / кванты (T-013) ---"] + perf_section(t0)
     parts += ["--- журнал Windows: драйвер и крэши ---"] + driver_events(t0)
     parts += ["--- одежда NPC (свежий сейв) ---", run_tool("save_report.py").strip(), gear_freq_line()]
-    parts += ["--- мир движка по сейвам сессии ---"] + runtime_off() + world_by_saves(t0)
+    parts += ["--- мир движка по сейвам сессии ---"] + runtime_off() + world_unseen(t0) + world_by_saves(t0)
     txt = "\n".join(parts)
     open(os.path.join(LOGS, "session_last.txt"), "w", encoding="utf-8").write(txt)
     if "--no-offsets" not in sys.argv:
