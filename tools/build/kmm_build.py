@@ -514,13 +514,15 @@ def install_built(summary, merged_src):
     import release                      # снимок установленного перед заменой: откат одной командой
     release.require_game_closed()
     # список модов проверяется до замены папок: mod_paths() берёт свои моды из build/ - это то, что будет установлено
+    if merged_src:
+        summary.append({"stream": "merged", "mod": "KMM_Merged"})   # слитые малые моды (merge_mods.py)
     cfg_lines = mods_cfg.generate()
     cerr, _, unknown = mods_cfg.check(cfg_lines)
     if cerr:
         sys.exit("установка не начата, игра не тронута: " + "; ".join(cerr))
     release.backup_save("pre_install")   # без копии сейва установка не идёт
+    release.require_game_closed()        # сборка и проверки идут минуты: игра проверяется перед самым снимком и заменой
     before = release.snapshot("pre_install")
-    release.require_game_closed()        # сборка и проверки идут минуты: игра проверяется перед самой заменой
 
     def replace():
         _lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
@@ -529,8 +531,6 @@ def install_built(summary, merged_src):
             if m.startswith("KMM_") and os.path.isdir(dst):
                 shutil.rmtree(dst)
                 print("removed →", dst)
-        if merged_src:
-            summary.append({"stream": "merged", "mod": "KMM_Merged"})   # слитые малые моды (merge_mods.py)
         for s in summary:
             src = os.path.join(ROOT, "build", s["mod"])
             dst = os.path.join(KENSHI, "mods", s["mod"])

@@ -112,6 +112,33 @@ def test_bad_source_is_refused_before_anything_is_removed():
         assert w.version() == "current"
 
 
+def test_first_install_snapshot_can_restore_but_is_not_the_default():
+    with World() as w:
+        write(release.CFG, "base.mod\r\n")
+        snapshot_as("20260101_000001")   # nothing of ours installed yet
+        name = "20260101_000001_pre_install"
+        assert not release.source_errors(name)
+        assert release.default_snapshot() is None
+        w.install("first")
+        release.replace_with_restore(name, lambda: None)   # no error: nothing to restore
+        try:
+            release.replace_with_restore(name, lambda: (_ for _ in ()).throw(OSError("x")))
+        except OSError:
+            pass
+        assert release._kmm_dirs() == [], "a failed first install must leave no KMM folders"
+
+
+def test_test_saves_are_not_the_campaign():
+    with World() as w:
+        w.save("Ordo Hermeticum", "real", 1_000_000)
+        w.save("24days_KMMTEST", "test", 2_000_000)
+        w.save("KMM_Test2", "test2", 3_000_000)
+        assert release.latest_campaign() == "Ordo Hermeticum"
+        write(os.path.join(release.STATE, "Ordo Hermeticum.rumors"), "r")
+        dst = release.backup_save("pre_install")
+        assert os.path.isfile(os.path.join(dst, "state", "Ordo Hermeticum.rumors"))
+
+
 def test_unfinished_snapshot_is_never_picked():
     with World() as w:
         w.install("good")

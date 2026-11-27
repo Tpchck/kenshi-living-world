@@ -98,9 +98,8 @@ def source_errors(name):
     if name.endswith(PART) or not os.path.isdir(src):
         return [f"нет снимка {name}"]
     errs = []
-    mods = os.path.join(src, "mods")
-    if not os.path.isdir(mods) or not any(d.startswith("KMM_") for d in os.listdir(mods)):
-        errs.append("в снимке нет папок KMM_*")
+    if not os.path.isdir(os.path.join(src, "mods")):
+        errs.append("в снимке нет папки mods")   # пустая папка допустима: снимок первой установки не содержит KMM_*
     if not os.path.isfile(os.path.join(src, os.path.basename(CFG))):
         errs.append("в снимке нет mods.cfg")
     return errs
@@ -144,6 +143,8 @@ def latest_campaign():
     best, when = None, -1.0
     if os.path.isdir(SAVES):
         for d in os.listdir(SAVES):
+            if "kmm" in d.lower():   # тестовые и смоук-сейвы (KMMTEST, KMM_Test2) не кампания
+                continue
             q = os.path.join(SAVES, d, "quick.save")
             if os.path.isfile(q) and os.path.getmtime(q) > when:
                 best, when = d, os.path.getmtime(q)
@@ -178,10 +179,9 @@ def backup_save(tag):
     dst = os.path.join(SAVE_COPIES, stamp)
     shutil.copytree(os.path.join(SAVES, name), os.path.join(dst + PART, "save", name))
     os.makedirs(os.path.join(dst + PART, "state"))
-    for f in (f"{name}.kmmstate", f"{name}.kmmtok", "last.kmmstate"):
-        p = os.path.join(STATE, f)
-        if os.path.isfile(p):
-            shutil.copy2(p, os.path.join(dst + PART, "state", f))
+    for f in sorted(os.listdir(STATE)) if os.path.isdir(STATE) else []:
+        if f.startswith(name + ".") or f == "last.kmmstate":
+            shutil.copy2(os.path.join(STATE, f), os.path.join(dst + PART, "state", f))
     json.dump(dict(mark, tag=tag), open(os.path.join(dst + PART, "copy.json"), "w", encoding="utf-8"), ensure_ascii=False)
     os.rename(dst + PART, dst)
     for old_copy in _copies()[:-SAVE_KEEP]:
@@ -201,7 +201,7 @@ def _try_backup_save(tag):
 def default_snapshot():
     """Последний годный снимок состояния до установки | None."""
     for name in reversed(_list()):
-        if "_pre_install" in name and not source_errors(name):
+        if "_pre_install" in name and not source_errors(name) and                 any(d.startswith("KMM_") for d in os.listdir(os.path.join(SNAP, name, "mods"))):
             return name
     return None
 

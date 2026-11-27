@@ -605,6 +605,7 @@ end
 local function new_world(why)   -- поединок, разговор и жетоны прошлого мира забыты
   GEN = GEN + 1; X3.drop(why); X3.keys, X3.dk = {}, {}
   GIVEN, CUR, PENDING = {}, nil, nil
+  GD, X3.gd = {}, nil   -- cached GameData pointers are not assumed to survive a world reload; one getData call refills them
   conv_clear(); duel_codes_clear()
 end
 local function world_sync()   -- новая эпоха ворот загрузки (перезагрузка мира без loadFromSerialise) — другой мир
