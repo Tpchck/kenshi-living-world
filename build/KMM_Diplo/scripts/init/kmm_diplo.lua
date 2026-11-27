@@ -33,12 +33,13 @@ local CONV_CODES = { "dec_accept", "dec_refuse", "dec_counter_s", "dec_counter_l
 
 local D, P                    -- данные (kmm_diplo_data.lua) и их params
 local DISABLED = {}
-local CUR = nil               -- текущий разговор: { npc, pc, fid, at, tok }
+local CUR = nil               -- текущий разговор: { hn, hp (хендлы лидера и персонажа игрока), fid, at, tok }
 local PENDING = nil           -- последнее решение: { fid, kind, outcome, U, why, at, tok }
 local QUEUE = {}              -- подтверждённые исходы → сообщения и кулдауны в такте
-local GIVEN = {}              -- выданные жетоны: { pc, key, at }
+local GIVEN = {}              -- выданные жетоны: { hp (хендл персонажа игрока), key, at }
 local DS = { cool = {}, asked = {}, duel = { cd = {} } }   -- на сессию; сброс при загрузке сейва
-local GEN = 0                 -- поколение мира: +1 при загрузке сейва (указатели прошлого мира не трогаем)
+local GEN = 0                 -- поколение мира: +1 при загрузке сейва и при новой эпохе ворот загрузки (прошлый мир не трогаем)
+local EPOCH = nil             -- T-017: эпоха ворот загрузки (KMM_Gov.epoch), в которой взяты хендлы разговора и поединка
 local stats = { decisions = 0, applied = 0, tokens = 0, by_outcome = {} }
 -- S4: перехват условий. WV[код] = true/false — единственное, что читает горячий путь.
 local WV = {}
@@ -191,6 +192,10 @@ local function evaluate(prm, fid, kind, ctx)
 end
 
 ---------------------------------------------------------------------------------------------- движок игры: персонажи и предметы
+-- T-017: между тактами держим только хендлы (значения); Character берётся заново перед вызовом. pcall не ловит обращение
+-- к освобождённому движком объекту.
+local function handle_of(ch) local ok, h = pcall(function() return ch:getHandle() end); return ok and h or nil end
+local function fresh(hd) local ok, c = pcall(function() if hd and hd:isValid() then return hd:getCharacter() end end); return ok and c or nil end
 local function player_chars()
   local out = {}
   pcall(function() for _, c in pairs(getPlayerInterface():getAllPlayerCharacters()) do out[#out + 1] = c end end)
@@ -231,7 +236,7 @@ local function clear_tokens(ch)
 end
 local function give_token(ch, key)
   give_item(ch, D.items[key])
-  GIVEN[#GIVEN + 1] = { pc = ch, key = key, at = os.clock() }
+  GIVEN[#GIVEN + 1] = { hp = handle_of(ch), key = key, at = os.clock() }
   stats.tokens = stats.tokens + 1
 end
 -- деньги игрока: у PlayerInterface нет getOwnerships (BindingsReference) — берём у живого персонажа игрока
@@ -377,8 +382,6 @@ end
 
 ---------------------------------------------------------------------------------------------- X3: вызов на поединок
 local function hstr(ch) local ok, h = pcall(function() local hd = ch:getHandle(); return hd and hd:toString() end); return (ok and type(h) == "string") and h or nil end
-local function handle_of(ch) local ok, h = pcall(function() return ch:getHandle() end); return ok and h or nil end
-local function fresh(hd) local ok, c = pcall(function() if hd and hd:isValid() then return hd:getCharacter() end end); return ok and c or nil end
 local function pkey_of(ch)   -- ключ платуна (как f_plat в KMM_Gov): по нему отряд лидера ищется в свежем снимке
   local ok, k = pcall(function() local ap = ch:getPlatoon(); local me = ap and (ap.me or ap); return me and me:getPlatoonStringID() end)
   return (ok and type(k) == "string" and k ~= "") and k or nil
@@ -499,7 +502,7 @@ function X3.on_ask(npc, pc)   -- игрок бросил вызов: лидер 
     wset("duel_refuse", true); X3.ask = nil
   else
     wset("duel_accept", true)
-    X3.ask = { npc = npc, pc = pc, rec = rec, diff = diff, at = os.clock() }
+    X3.ask = { hn = handle_of(npc), hp = handle_of(pc), rec = rec, diff = diff, at = os.clock() }
   end
   log(string.format("DUEL ask %s: diff %+.0f -> %s", tostring(rec and rec.n), diff, why and ("refuse, " .. why) or "accept"))
 end
@@ -508,9 +511,9 @@ function X3.on_start(npc, pc)   -- лидер принял: временная �
   local a = X3.ask
   duel_codes_clear(); X3.ask = nil
   if not (a and os.clock() - a.at <= (P.duel_ask_ttl_s or 60)) then log("DUEL start without ask: ignored"); return end
-  npc, pc = npc or a.npc, pc or a.pc
+  npc, pc = npc or fresh(a.hn), pc or fresh(a.hp)
   local okf, fid = pcall(fid_of, npc)
-  X3.cur = { npc = npc, pc = pc, hn = handle_of(npc), hp = handle_of(pc), pk = pkey_of(npc), rec = a.rec, diff = a.diff, t0 = os.clock(),
+  X3.cur = { hn = handle_of(npc), hp = handle_of(pc), pk = pkey_of(npc), rec = a.rec, diff = a.diff, t0 = os.clock(),
              fid = okf and fid or nil, gen = GEN }
   wset("duel_open", false)
   DS.duel.cd[a.rec.key] = day()
@@ -518,10 +521,10 @@ function X3.on_start(npc, pc)   -- лидер принял: временная �
   log(string.format("DUEL start: %s (faction %s), skill diff %+.0f", tostring(a.rec.n), tostring(X3.cur.fid), a.diff))
 end
 
-function X3.clear(d)   -- снять временную вражду ванильно со всего отряда лидера: clearTempEnemyStatus в обе стороны + reThinkCurrentAIAction
+function X3.clear(d, npc)   -- снять временную вражду ванильно со всего отряда лидера: clearTempEnemyStatus в обе стороны + reThinkCurrentAIAction
   local squad, seen = {}, {}
   local function add(c) if c and not seen[c] then seen[c] = true; squad[#squad + 1] = c end end
-  add(d.npc)   -- свежий указатель этого такта (X3.step), nil — лидер не читается
+  add(npc)   -- лидер этого такта (X3.step), nil — не читается
   local G = rawget(_G, "KMM_Gov")
   if d.pk and type(G) == "table" and G.snapshot then   -- товарищи по отряду: только из свежего снимка (живой набор движка)
     local ok, snap = pcall(G.snapshot, P.world_refresh_seconds or 4)
@@ -531,7 +534,7 @@ function X3.clear(d)   -- снять временную вражду ванил�
   local n, m = 0, 0
   for _, pc in ipairs(player_chars()) do
     for _, c in ipairs(squad) do
-      if pcall(function() c:clearTempEnemyStatus(pc) end) and c == d.npc then n = n + 1 end
+      if pcall(function() c:clearTempEnemyStatus(pc) end) and c == npc then n = n + 1 end
       pcall(function() pc:clearTempEnemyStatus(c) end)
     end
   end
@@ -539,12 +542,12 @@ function X3.clear(d)   -- снять временную вражду ванил�
   log(string.format("DUEL clear: temp enemy status cleared for %d player characters, squad %d, rethink %d (%s)", n, #squad, m, tostring(d.rec.n)))
 end
 
-function X3.finish(d, outcome)
+function X3.finish(d, outcome, npc, pc)
   local now = os.clock()
   local helpers = 0
   if outcome == "won" or outcome == "won_kill" then
     for _, c in ipairs(player_chars()) do
-      if c ~= d.pc and not down_of(c) then local ok, dd = pcall(dist, c, d.npc); if ok and dd <= (P.duel_help_r or 800) then helpers = helpers + 1 end end
+      if c ~= pc and not down_of(c) then local ok, dd = pcall(dist, c, npc); if ok and dd <= (P.duel_help_r or 800) then helpers = helpers + 1 end end
     end
   end
   local n, strong = tostring(d.rec.n), (d.diff or 0) >= (P.duel_strong_diff or 8)
@@ -568,7 +571,7 @@ function X3.finish(d, outcome)
   end
   log(string.format("DUEL end: %s -> %s (diff %+.0f, helpers %d, %.0f s)", n, outcome, d.diff or 0, helpers, now - d.t0))
   if outcome == "lost" then d.phase, d.t_end = "loot", now + (P.duel_loot_s or 45)   -- ванильное ограбление победителем, потом мир
-  else X3.clear(d); X3.cur = nil end
+  else X3.clear(d, npc); X3.cur = nil end
 end
 
 function X3.step()   -- раз в секунду, только при активном поединке
@@ -576,14 +579,14 @@ function X3.step()   -- раз в секунду, только при актив
   if not d then return end
   if d.gen ~= GEN then X3.drop("world changed"); return end
   local now = os.clock()
-  d.npc, d.pc = fresh(d.hn), fresh(d.hp)   -- указатель прошлого такта не разыменовываем: только свежий из handle
+  local npc, pc = fresh(d.hn), fresh(d.hp)   -- только свежие из handle, в таблице поединка их нет
   if d.phase == "loot" then
-    if now >= d.t_end then X3.clear(d); X3.cur = nil end
+    if now >= d.t_end then X3.clear(d, npc); X3.cur = nil end
     return
   end
   local ln, pn = "gone", "gone"
-  if d.npc then ln = down_of(d.npc) end
-  if d.pc then pn = down_of(d.pc) end
+  if npc then ln = down_of(npc) end
+  if pc then pn = down_of(pc) end
   local out
   if ln == "gone" or pn == "gone" then out = "void"
   elseif ln == "dead" then out = "won_kill"
@@ -592,10 +595,30 @@ function X3.step()   -- раз в секунду, только при актив
   elseif pn then out = "lost"
   elseif now - d.t0 > (P.duel_timeout_s or 240) then out = "void"
   else
-    local ok, dd = pcall(dist, d.npc, d.pc)
+    local ok, dd = pcall(dist, npc, pc)
     if not ok or dd > (P.duel_leash or 6000) then out = "void" end
   end
-  if out then X3.finish(d, out) end
+  if out then X3.finish(d, out, npc, pc) end
+end
+
+---------------------------------------------------------------------------------------------- другой мир (T-017)
+local function new_world(why)   -- поединок, разговор и жетоны прошлого мира забыты
+  GEN = GEN + 1; X3.drop(why); X3.keys, X3.dk = {}, {}
+  GIVEN, CUR, PENDING = {}, nil, nil
+  conv_clear(); duel_codes_clear()
+end
+local function world_sync()   -- новая эпоха ворот загрузки (перезагрузка мира без loadFromSerialise) — другой мир
+  local ep = 0
+  pcall(function() ep = rawget(_G, "KMM_Gov").epoch() end)
+  if EPOCH ~= nil and ep ~= EPOCH then
+    local hands = {}
+    local function add(h) if h then hands[#hands + 1] = h end end
+    for _, t in ipairs({ X3.cur or false, X3.ask or false, CUR or false }) do if t then add(t.hn); add(t.hp) end end
+    for _, g in ipairs(GIVEN) do add(g.hp) end
+    pcall(function() rawget(_G, "KMM_Gov").held_report(hands) end)
+    new_world("new world epoch")
+  end
+  EPOCH = ep
 end
 
 ---------------------------------------------------------------------------------------------- мост диалога
@@ -608,7 +631,7 @@ local function resolve_speakers(dlg, line)
   if a and is_player(a) then pc, npc = a, b else npc, pc = a, b end
   if pc and not is_player(pc) then pc = nil end
   if npc and is_player(npc) then npc = nil end
-  if CUR and os.clock() - CUR.at < 600 then npc = npc or CUR.npc; pc = pc or CUR.pc end
+  if CUR and os.clock() - CUR.at < 600 then npc = npc or fresh(CUR.hn); pc = pc or fresh(CUR.hp) end
   if not pc and npc then   -- ближайший персонаж игрока к собеседнику
     local best, bd = nil, nil
     for _, c in ipairs(player_chars()) do local d = dist(c, npc); if not bd or d < bd then best, bd = c, d end end
@@ -620,7 +643,7 @@ end
 local function on_open(dlg, line)
   local npc, pc = resolve_speakers(dlg, line)
   if not (npc and pc) then error("open: speakers not resolved") end
-  CUR = { npc = npc, pc = pc, fid = fid_of(npc), at = os.clock(), tok = not cond_mode() }
+  CUR = { hn = handle_of(npc), hp = handle_of(pc), fid = fid_of(npc), at = os.clock(), tok = not cond_mode() }
   clear_tokens(pc)
   conv_clear()
 end
@@ -660,6 +683,7 @@ end
 
 local g_line = guarded("dialogue", function(dlg, line)
   if not D then return end
+  world_sync()
   local sid = line:getStringID()
   local m = D.lines[sid]
   if not m then return end
@@ -677,7 +701,8 @@ end)
 local function token_sweep()   -- жетоны не должны пережить разговор
   local now, keep = os.clock(), {}
   for _, g in ipairs(GIVEN) do
-    if now - g.at >= (P.token_ttl_seconds or 90) then pcall(take_item, g.pc, D.items[g.key]) else keep[#keep + 1] = g end
+    if now - g.at >= (P.token_ttl_seconds or 90) then local pc = fresh(g.hp); if pc then pcall(take_item, pc, D.items[g.key]) end
+    else keep[#keep + 1] = g end
   end
   GIVEN = keep
 end
@@ -722,6 +747,7 @@ end
 local g_init = guarded("init", init)
 
 local function tick()
+  world_sync()
   if not g_init() then return end
   local now = os.clock()
   if now - t_fast >= 1 then t_fast = now; g_apply(); if X3.cur then g_dstep() end end
@@ -732,7 +758,7 @@ end
 if Events and Events.on then Events.on("GameWorld::charsUpdate", guarded("tick", function(...) local G = rawget(_G, "KMM_Gov"); if G and G.run then return G.run("diplo", tick, ...) else return tick(...) end end)) end
 -- загружен сейв: поединок, кулдауны и разговоры прошлого мира забыты (handle/указатели прошлого не трогаем)
 if Events and Events.on then Events.on("PlayerInterface::loadFromSerialise", guarded("duel_load", function()
-  GEN = GEN + 1; X3.drop("save loaded"); X3.keys, X3.dk = {}, {}; DS = { cool = {}, asked = {}, duel = { cd = {} } }
+  new_world("save loaded"); DS = { cool = {}, asked = {}, duel = { cd = {} } }
 end)) end
 
 local API = {
