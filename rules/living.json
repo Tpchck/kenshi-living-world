@@ -84,12 +84,14 @@
   },
   "prices": {
     "enabled": true,
-    "_doc": "Ценовой градиент: дешевле то, что земля фракции производит, дороже то, чего у неё нет (процент в val0, как в ванили). Уже указанный в культуре товар не трогается.",
+    "_doc": "Ценовой градиент: дешевле то, что земля фракции производит, дороже то, чего у неё нет (процент в val0, как в ванили). Уже указанный в культуре товар не трогается. empire lawless (по жителям базовых городов): гидропоника The Free City даёт Greenfruit, руины и мастерские техников (Expedition 4/5, The Old Prison, World's Ruin, The Free City) дают детали; пекарни и фермерской лавки как жителя там нет. empire but more worldly (города Free Traders: Holy Mines и Slave Farm S в их захвате): фермерские жители и пекарня, кузнецов и бронников нет.",
     "cultures": {
       "holy": {"Wheatstraw": 70, "Bread": 80, "Cactus Rum": 140, "Steel Bars": 125, "Armour Plating": 120},
       "empire": {"Rice Bowl": 80, "Fabrics": 85, "Bread": 115, "Iron Plates": 110},
       "shek": {"Iron Plates": 80, "Steel Bars": 85, "Armour Plating": 85, "Bread": 125, "Fabrics": 120},
-      "Western Hive": {"Bread": 85, "Wheatstraw": 85, "Steel Bars": 130, "Leather": 120}
+      "Western Hive": {"Bread": 85, "Wheatstraw": 85, "Steel Bars": 130, "Leather": 120},
+      "empire lawless": {"Greenfruit": 90, "Electrical Components": 90, "Gears": 90, "Bread": 115, "Wheatstraw": 115},
+      "empire but more worldly": {"Wheatstraw": 85, "Bread": 90, "Iron Plates": 110, "Steel Bars": 115}
     }
   },
   "slavery": {

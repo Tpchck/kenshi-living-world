@@ -11,7 +11,7 @@ import economy
 from kmod import Ref
 
 
-def _run_relic_buyers(tmp_path, hq_refs, monkeypatch, relic_type="ITEM"):
+def _run_relic_buyers(tmp_path, hq_refs, monkeypatch, relic_type="ITEM", extra_rules=None):
     tmp_path.mkdir(parents=True, exist_ok=True)
     (tmp_path / "data").mkdir()
     (tmp_path / "rules").mkdir()
@@ -36,8 +36,10 @@ def _run_relic_buyers(tmp_path, hq_refs, monkeypatch, relic_type="ITEM"):
     ]
     hq_town = SimpleNamespace(sid="hq-town", type_name="TOWN", refs={"trade culture": hq_refs})
     relic = SimpleNamespace(sid="relic-item", type_name=relic_type, refs={})
-    ctx = SimpleNamespace(M={**cultures, "hq-town": hq_town, "relic-item": relic},
-                          all=lambda type_name: factions if type_name == "FACTION" else [],
+    lawless = SimpleNamespace(sid="lawless-culture", name="lawless", type_name="ITEMS_CULTURE", refs={})
+    rare = SimpleNamespace(sid="rare-item", type_name="ITEM", refs={})
+    ctx = SimpleNamespace(M={**cultures, "lawless-culture": lawless, "hq-town": hq_town, "relic-item": relic, "rare-item": rare},
+                          all=lambda type_name: factions if type_name == "FACTION" else [lawless] if type_name == "ITEMS_CULTURE" else [],
                           in_game=lambda sid: True)
 
     class Stream:
@@ -54,6 +56,7 @@ def _run_relic_buyers(tmp_path, hq_refs, monkeypatch, relic_type="ITEM"):
         "premium_pct": 200,
         "conductor_relic_tags": ["hunt_chaos"],
         "hq_faction": "Tech Hunters",
+        **(extra_rules or {}),
     }})
     return stream.changes
 
@@ -76,6 +79,22 @@ def test_relic_buyers_skip_armour_and_weapon_records(tmp_path, monkeypatch):
     # fcs.def allows only ITEM targets in ITEMS_CULTURE trade prices
     for kind in ("ARMOUR", "WEAPON"):
         assert _run_relic_buyers(tmp_path / kind.lower(), [Ref("hq-culture")], monkeypatch, kind) == {}
+
+
+def test_relic_buyers_price_rare_items_for_named_cultures(tmp_path, monkeypatch):
+    # an ARMOUR-only RELIC catalog still gets prices through rare_items, in the named culture too
+    changes = _run_relic_buyers(tmp_path, [Ref("hq-culture")], monkeypatch, "ARMOUR",
+                                {"rare_items": {"rare-item": "Rare"}, "extra_cultures": ["lawless"]})
+    assert set(changes) == {"wh-culture", "hq-culture", "lawless-culture"}
+    for change in changes.values():
+        assert [(r.target, r.v0) for r in change["set_refs"]["trade prices"]] == [("rare-item", 200)]
+
+
+def test_caravans_reach_other_regions_once():
+    with open(_os.path.join(_HERE, "..", "..", "rules", "streams", "economy.json"), encoding="utf-8") as f:
+        guild = json.load(f)["caravans"]["roaming"][0]
+    assert {"Flats Lagoon", "Catun", "Settled Nomads", "Shark", "Heng", "Black Scratch"} <= set(guild["towns"])
+    assert len(guild["towns"]) == len(set(guild["towns"]))
 
 
 def _run_farm_pace(rules_over=None):

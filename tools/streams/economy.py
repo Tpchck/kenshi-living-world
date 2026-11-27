@@ -281,6 +281,12 @@ def _relic_buyers(ctx, s, rules):
     # limited to RELIC records of type ITEM; armour and weapon relics have no per-record buyer price lever.
     relic_sids = [sid for sid in relic_all if sid in ctx.M and ctx.M[sid].type_name == "ITEM"]
     s.report["relic_buyers:items_no_lever"] = len(relic_all) - len(relic_sids)
+    # rare tech goods are not catalog records (the catalog holds gear): rules relic_buyers.rare_items names them by sid
+    rare = B.get("rare_items") or {}
+    bad = sorted(sid for sid in rare if sid not in ctx.M or ctx.M[sid].type_name != "ITEM")
+    if bad:
+        raise KeyError("ECONOMY: relic buyer rare item is missing or not an ITEM: " + ", ".join(bad))
+    relic_sids = sorted(set(relic_sids) | set(rare))
     if not relic_sids:
         return
 
@@ -311,6 +317,11 @@ def _relic_buyers(ctx, s, rules):
     if not hq_cultures:
         raise KeyError("ECONOMY: relic buyer HQ has no trade culture: " + B["hq_faction"])
     cultures.update(hq_cultures)
+    for name in B.get("extra_cultures", []):
+        named = {c.sid for c in ctx.all("ITEMS_CULTURE") if c.name == name and ctx.in_game(c.sid)}
+        if not named:
+            raise KeyError("ECONOMY: relic buyer culture missing: " + name)
+        cultures.update(named)
     cultures = {sid for sid in cultures if sid in ctx.M and ctx.M[sid].type_name == "ITEMS_CULTURE"}
     if not cultures:
         raise KeyError("ECONOMY: WH and Tech Hunters relic buyers have no trade culture")
