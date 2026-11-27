@@ -1,8 +1,8 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261127_061424",
-"commit": "4fb6bdc",
-"dirty": true,
+"stamp": "20261127_135511",
+"commit": "c8ce7b9",
+"dirty": false,
 "count": 667,
 "mods": {
 "More Combat Stance MIA+.mod": {
@@ -1950,7 +1950,7 @@
 "src": "workshop:3006827384"
 },
 "SquadAutonomy.mod": {
-"md5": "c5ba23860d8167bde496ef37681cc3e1",
+"md5": "54cefbd354a4e781e62576eeb2abbbeb",
 "src": "workshop:3800729618"
 },
 "RadiantFaces.mod": {
@@ -2606,11 +2606,11 @@
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "afcdca7f0b92e648c86e0988cbb0bb09",
+"md5": "89d593ef10c4f3de8d36e2d592c6b5ef",
 "src": "build"
 },
 "KMM_Behavior.mod": {
-"md5": "f9f82f2b40c9031fc954145cf899f737",
+"md5": "1af2da6d6ed8513ceac67627e9c32d7b",
 "src": "build"
 },
 "KMM_Traces.mod": {
@@ -2662,7 +2662,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "d719c8641e0eb5e1283d84653a6d967c",
+"md5": "c79cb10c408a8a2c7384fd61d9b15d59",
 "src": "build"
 },
 "KMM_Vram.mod": {
