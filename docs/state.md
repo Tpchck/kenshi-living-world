@@ -12,6 +12,8 @@ KenshiLua.log of that window is lost (a relaunch overwrote it). Save "Ordo Herme
 - T-017: debug.log "load gate: closed" with a growing epoch; "epoch N: held hands valid k/n"; no new crashDump after an
   in-session load. T-019 step 5: plugin copies logs and keeps the first crash record. T-020: next install shows the copy.
 - The 26.11 crash counts as repaired only after a session with an in-session load.
+- T-022 (committed, install with the next build) and the living-world step (arrival dialog, aftermath from the faction's own squads) wait for the next install.
+- Audit verdicts of 27.11 (what was dropped and why): docs/tasks/T-022-data-hygiene.md.
 - Review leftovers (no task yet): plugin log copy via a temp file (DLL rebuild), epoch cache per tick (if Stock lags).
 
 ## Next work, in the chosen order
