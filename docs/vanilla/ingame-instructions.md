@@ -63,3 +63,13 @@ Acid rain and poison gas need covering gear.
 - Chance of death: affects players and NPCs; scales wound degeneration and blood loss.
 - Global damage multiplier: speed of battles.
 - Performance: view distance, textures (not enough video memory causes random crashes), shadows.
+
+## Rules hidden in item descriptions and in-world books (data texts of the game)
+- Splint kit: restores some function; splinted damage counts against amputation; how much can be splinted depends on medic
+  skill and kit quality.
+- Tools cut locks and slave shackles, slower and noisier than picking, and break often.
+- Wolves hunt mostly at night and are drawn by the smell of blood: keep the base free of blood and corpses (incinerator).
+- Leviathans mostly leave small groups (two or three) alone; lone males are the most aggressive.
+- Narcotics are illegal in most towns; the Traders Guild does not touch them; popular in borderland towns.
+- Bounty posters name wanted people, rewards, whereabouts and whether they must be delivered alive.
+- A safehouse near Rebirth waits for escapees with food, shackle tools, beds and clothes.
