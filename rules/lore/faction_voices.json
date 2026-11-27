@@ -244,6 +244,56 @@
    "hook": "Keep your voice down. The walls have ears.",
    "world": "We fight for the farms and against the chains. The cities call us rebels. The slaves call us something else.",
    "relics": "I would trade every strange blade for a good plain one and another honest man. Relics do not hold a line. Men do."
+  },
+  {
+   "faction": "Cyber Punks",
+   "characters": [
+    "75-Towns Expansion.mod",
+    "66-KMM_Elite.mod",
+    "67-KMM_Elite.mod"
+   ],
+   "names": [
+    "Cyborg Jonin",
+    "Cyborg Jonin",
+    "Cyborg"
+   ],
+   "hook": "Flesh, then. I have a minute. Make it short.",
+   "world": "I swapped flesh for steel and the steel has outlasted the flesh. The Hunters, the Machinists and the Free Traders deal with us. The rest look at the arm and decide.",
+   "relics": "I would take the joints and the wire and let someone else swing the sword."
+  },
+  {
+   "faction": "Desert Divers",
+   "characters": [
+    "1535101-Desert divers.mod",
+    "711569-KMM_Fix.mod"
+   ],
+   "names": [
+    "Desert Diver",
+    "Desert Diver"
+   ],
+   "hook": "Dust on your coat. You have been out there too.",
+   "world": "I have walked the Deadlands, the Iron Valleys and the Crater. The dunes keep what they bury. The Hunters and the Crab Raiders drink with us.",
+   "relics": "Out there everything is scrap that somebody once paid for. Strange gear too. I would rather keep a plain blade and a full water jug."
+  },
+  {
+   "faction": "Shem Residents",
+   "characters": [
+    "5007378-Town of Shem.mod",
+    "5007307-Town of Shem.mod",
+    "711369-KMM_Fix.mod",
+    "5007304-Town of Shem.mod",
+    "5007313-Town of Shem.mod"
+   ],
+   "names": [
+    "Shem Pacifier",
+    "Shem Town Guard",
+    "Shem Town Guard",
+    "Shem Citizen",
+    "Shem Leader"
+   ],
+   "hook": "Sukui is not hard to find. Say what you want.",
+   "world": "Dust Bandits, Dust Lords and Black Dragon ninjas all walk our dust. The Hunters and the nomads stand with us. We keep the gate manned and the sabres sharp.",
+   "relics": "I would rather carry a sabre I can replace than a blade I cannot."
   }
  ]
 }
