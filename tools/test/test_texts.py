@@ -139,6 +139,7 @@ eq(C.tidy("I ride with the The Hub now."), "I ride with the Hub now.", "doubled 
 eq(C.tidy("Hunters go toward Ruined Mine ."), "Hunters go toward Ruined Mine.", "space before period")
 eq(C.tidy("They eye Hungry Scavenger , the best."), "They eye Hungry Scavenger, the best.", "space before comma")
 eq(C.tidy("herds are leaving Bark for 失控的武士实验室."), "Herds are leaving Bark for a town.", "unreadable segment")
+eq(C.tidy("Witnesses name 失控, the best."), "Witnesses name someone, the best.", "unreadable person")
 local ev = C.emit({ type = "herd_move", text = "a band of The Holy Nation left Ruined Mine ." })
 eq(ev.text, "A band of the Holy Nation left Ruined Mine.", "emit applies the pass")
 eq(R.clean.text("A band of The Holy Nation went by ."), "A band of the Holy Nation went by.", "rumours use the same pass")

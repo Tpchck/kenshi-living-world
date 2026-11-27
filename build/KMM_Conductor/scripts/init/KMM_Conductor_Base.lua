@@ -277,9 +277,11 @@ end
 -- a name in the middle of a sentence: "The Holy Nation" -> "the Holy Nation"
 function KC.mid(n) return type(n) == "string" and (n:gsub("^The ", "the ")) or n end
 -- the last pass over a finished English text: "The" inside a sentence, doubled article, stray spaces, unreadable names
+local PLACE_BEFORE = { to = true, near = true, toward = true, towards = true, from = true, at = true, ["in"] = true, ["for"] = true }
 function KC.tidy(s)
   if type(s) ~= "string" then return s end
-  s = mark_unreadable(s):gsub("\1", "someone")   -- places are cleaned where they are inserted; what is left is a person or a band
+  s = mark_unreadable(s):gsub("([%a]+) \1", function(w) return w .. (PLACE_BEFORE[w:lower()] and " a town" or " someone") end)
+  s = s:gsub("\1", "someone")   -- after "to", "near", "for" and the like it reads as a place, elsewhere as a person or a band
   s = s:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
   s = s:gsub("%f[%a]([Tt]he) [Tt]he ", "%1 ")
   s = s:gsub("([%l,'] )The (%u)", "%1the %2")
