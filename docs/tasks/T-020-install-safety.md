@@ -1,6 +1,6 @@
 ---
 id: T-020
-status: in progress
+status: installed 2026-11-27 04:58 (main 75ee82c); the install log shows the campaign copy and the snapshot
 block: project order, step 1 (playtest 27.11): the game and the campaign are protected before anything else changes
 decision: docs/decisions/0001, 0005
 install: tools only; no install of its own, it guards the next one

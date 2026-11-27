@@ -1,6 +1,6 @@
 ---
 id: T-019
-status: committed 7e4bf35 (steps 1-3 and 5), not installed; step 4 postponed
+status: installed 2026-11-27 04:58 (steps 1-3 and 5, main 75ee82c); step 4 postponed; plugin signs wait for a session
 block: process audit 27.11 (build and check speed, report completeness, flaky tests, crash evidence)
 decision: docs/decisions/0001, 0002
 install: steps 1-4 change tools only (no install of their own); step 5 changes the plugin and installs with a game build

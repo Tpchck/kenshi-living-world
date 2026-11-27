@@ -1,20 +1,22 @@
 # State
 
-Installed 2026-11-26 21:57: main 31318b8 + status commit cf44540 (T-016 and the Saxon set). mods.cfg 667. KMM_Native
-2.7.1. Snapshot before install: backup/releases/20261126_215653_pre_install. Build then: errors 0; verify_all OK, 138
-tests. Runtime modules: all on (`rules/features.json` runtime_off).
+Installed 2026-11-27 04:58: main 75ee82c. mods.cfg 667. KMM_Native 2.7.2. Snapshot before install:
+backup/releases/20261127_045827_pre_install; campaign copy backup/saves/20261127_045827_pre_install. Build: verify_all OK,
+140 tests. Runtime modules: all on (`rules/features.json` runtime_off). Installed in this build: T-016 and the Saxon set
+(earlier), T-017 crash repair, T-019 steps 1-3 and 5, T-020 install safety.
 Last analysed session: 2026-11-26 22:39..23:03, new Castaway game, to game day 2. CRASH 23:03:35: access violation in a
 Platoon method called from Lua, about 1 s after the load gate reopened following the second in-session world reload.
 KenshiLua.log of that window is lost (a relaunch overwrote it). Save "Ordo Hermeticum" (23:03:33) is readable.
 
-## In main, not installed (27.11; install held by the playtest word for the handover)
-- T-017 crash repair 8d8038e..677fc49 + c20868f. T-019 steps 1-3 and 5: b70dfb4, f32d141, 24d8b87, 21d8436, 117da03,
-  7e4bf35. build/KMM_Native/KMM_Native.dll is rebuilt as 2.7.2.
-- Checked on main: all tests except tools/streams/test_ws_scope.py, and lua_lint. NOT run: full verify_all, dry build.
-- Before install: a green verify_all (`kmm_build.py --write all --install` runs it); the review gaps listed in T-017.
-- Until installed the crash can recur, above all after loading a save in a session.
+## Installed 27.11, no sign read yet
+- T-017: debug.log "load gate: closed" with a growing epoch; "epoch N: held hands valid k/n"; no new crashDump after an
+  in-session load. T-019 step 5: plugin copies logs and keeps the first crash record. T-020: next install shows the copy.
+- The 26.11 crash counts as repaired only after a session with an in-session load.
+- Review leftovers (no task yet): plugin log copy via a temp file (DLL rebuild), epoch cache per tick (if Stock lags).
 
 ## Next work, in the chosen order
+- Order 27.11: session_report mini task (driver resets from the Windows log, drop the dead mem.csv section, lua_lint
+  pointer names), then T-018 in one build, then a minimal scenarist (corpus reader, player-view page, role file).
 - T-019 step 4 (check tail speed): postponed. Its unfinished code is kept as logs/T-019_step4.patch (outside git).
 - T-018 (ready): session defects. Then economy and combat, living world, lore: no task files yet; digest with sources in
   logs/audit_2026-11-27.md (blocks F, E, D; findings are leads until checked, ideas pass lore-check).

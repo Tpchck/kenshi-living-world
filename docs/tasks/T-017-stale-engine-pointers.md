@@ -1,6 +1,6 @@
 ---
 id: T-017
-status: committed c20868f (main 8d8038e..677fc49 + c20868f), not installed
+status: installed 2026-11-27 04:58 (main 75ee82c); acceptance signs wait for a session
 block: crash of the playtest session 26.11 22:39..23:03 (new game, 2 game days)
 decision: docs/decisions/0001 (fix at the cause), 0005
 install: one build after all steps, game closed
