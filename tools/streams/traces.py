@@ -19,6 +19,7 @@ import re
 import zlib
 
 import kmod
+import weapon_share
 from kmod import Ref
 
 
@@ -205,6 +206,10 @@ def runtime_town_variants(ctx, s, out, blocked, makers=None, maker_fallback=None
                     if (r.v0, r.v1, r.v2) == kmod.DELETED_REF or r.target not in targets]
             if cat in ("clothing", "weapons"):
                 kept += replacements_for(src.refs.get(cat, []), cat, targets, kept, _live_targets(src, "race") or None)
+            if cat == "weapons" and sid in getattr(ctx, "weapon_dealt", ()):
+                live_ = lambda rs: [r for r in rs if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]  # noqa: E731
+                new_ = weapon_share.refill(live_(src.refs.get(cat, [])), live_(kept))
+                kept = [new_.get(r.target, r) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF else r for r in kept]
             if cat == "weapon level" and maker_fallback and not any(
                     (r.v0, r.v1, r.v2) != kmod.DELETED_REF for r in kept):
                 v0 = max([r.v0 for r in src.refs.get(cat, []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF] or [30])

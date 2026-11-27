@@ -32,6 +32,17 @@ last_verified: 2026-11-23
   `medic_min`
   (a shared STATS is cloned); Hives get the Beeswax kit.
 - `slots_ext` clones (eyes/neck) are offered to races on the human, Shek (bone_male) and hive (Cute_Hive_*, Hivers_PrincessRM) meshes (`human_mesh_rx`, T-012 step 4); queens, progenitors, soul bodies and children stay out (`human_deny_rx`); fix `race_link` then writes the mod races beside their base.
+- Weapon variants (tools/streams/weapon_share.py, rules `weapons.share`: `enabled`, `added_share` 35): the engine rolls once per
+  CHARACTER weapon slot (val1) and walks the list in merge order adding up val2, so a ref past 100 never comes out (checked on
+  saves). Per slot with added variants the armed chance stays min(100, old sum plus variants), the variants get at least
+  `added_share` percent of it, old live refs shrink to the rest and never grow, old dead refs go to 0; refs keep their place.
+  Not dealt: a slot with a live T5 or relic model, a unique with one weapon at 100, a slot with nothing armed before. A later cut
+  of a dealt list (place caps, town copies, bar variants) refills the armed chance. Test tools/test/test_weapon_share.py.
+- Gear balance (tools/streams/gear_balance.py, change records only): `guard_heavy` (ordinary caravan and shop guards by
+  `name_rx`: T5 or relic armour with cut bonus >= `min_cut` worn at most `max_share` percent per character, weight moves to the
+  slot's heaviest other item; leaders and uniques untouched; weapons have no cut bonus field). The Imperial Crown is capped by its owner, stream relics
+  (rules/streams/relics.json `arms.item_scale` entry, `caps`: multipliers 1.35, attack 25, defence 15, unarmed 10, the highest
+  of the other relic hats). Test tools/test/test_gear_balance.py.
 - Lore profiles (T-006 step 5, rules/streams/wardrobe.json `profiles`): one row per culture (`factions`, `makes`/`wears`/`loots`, `ceiling`, `plain_share`
   for residents and travellers, `shares` per band low T0-T1, mid T2-T3, high T4-T5, relic, `_why`). After the normal pass the stream lowers the weight of
   over-share clothing refs and adds variants of the under-share band (never T5/RELIC, locked models, unique, slave, power armour characters; a slot that

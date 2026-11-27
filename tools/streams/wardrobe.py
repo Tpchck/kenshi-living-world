@@ -1237,6 +1237,22 @@ def build(ctx, s, rules):
     s.report["exotic_own_share"] = round(sum(1 for x in ex_after if x[3]) / max(1, len(ex_after)), 3)
     s.report["exotic_removed_for_budget"] = removed
     s.report["placements"] = tot_after
+    # --- the added weapon variants take a real share of the engine's one roll per slot (weapon_share.py); before the profile
+    # shaping, whose band counts read the final weapon chances ---
+    import rw_world
+    import weapon_share
+    import _shared
+    GONE_W = set()   # items the clash step takes off every character: no part of a slot
+    if (rules.get("profiles") or {}).get("enabled") and (rules.get("clashes") or {}).get("drop_excluded"):
+        try:
+            rows_ = json.load(open(KMM_ROOT + r"\data\catalog_excluded.json", encoding="utf-8")).get("items", [])
+            GONE_W = {x["sid"] if isinstance(x, dict) else x for x in rows_}
+        except (OSError, ValueError):
+            pass
+    ctx.weapon_dealt = weapon_share.apply(pending, rw_world.full_view(ctx),   # the late world mods load before KMM in game
+                       lambda t_: t_ in M and t_ not in ctx.removed and t_ not in ctx.ghost and t_ not in GONE_W,
+                       lambda t_: _shared.arms_tier(t_) in ("T5", "RELIC"), WR.get("share") or {}, s.report)
+
     # --- WARD_SHARE A: ванильные ссылки clothing слота, где персонаж получил ≥ min_mods наших вариантов, перезаписываем (тот же target,
     # v1 меньше) — в Kenshi v1 = вес внутри слота. Не удаляем, вес не повышаем; суммарный вес ванили ≤ (1-share)/share от веса наших.
     RW = rules.get("vanilla_reweight", {})
@@ -1412,6 +1428,11 @@ def build(ctx, s, rules):
                         for r in rec_["refs"].get(cat_, []):
                             if r.target in M and r.v0 > 0 and ch_fn(r) > 0:
                                 by_t[r.target] = r
+                        for r in rec_.get("wrew", []) if cat_ == "weapons" else []:
+                            if r.v2:
+                                by_t[r.target] = r
+                            else:
+                                by_t.pop(r.target, None)
                     ws = collections.Counter()
                     for r in by_t.values():
                         ws[0 if cat_ == "crossbows" else r.v1] += ch_fn(r)
@@ -1762,6 +1783,8 @@ def build(ctx, s, rules):
                 s.report["clash_excluded_refs_dropped"] += len(gone_)
     for rec in pending:
         refs = {k: v for k, v in rec["refs"].items() if v}
+        if rec.get("wrew"):
+            refs["weapons"] = rec["wrew"] + refs.get("weapons", [])
         if rec.get("rew"):
             by_t = {r.target: r for r in refs.get("clothing", [])}
             for r in rec["rew"]:
@@ -1774,6 +1797,8 @@ def build(ctx, s, rules):
             s.add_refs(rec["sid"], "clothing", rec["refs"]["clothing"])
     for vsid, vref in vendor_clone:   # SLOTS: клоны в тех же лавках, что исходники
         s.add_refs(vsid, "clothing", [vref])
+    import gear_balance
+    gear_balance.apply(ctx, s, rules, _shared.arms_tier)   # rare heavy armour on ordinary guards
 
     # --- статистика повторов по итоговым выдачам (после подрезки бюджетом)
     fin, fin_w, fin_bp, fin_loot, fin_xb = (collections.Counter() for _ in range(5))

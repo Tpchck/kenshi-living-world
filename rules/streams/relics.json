@@ -415,6 +415,21 @@
   "item_scale": {
    "_doc": "Точечное ослабление/усиление вещей поверх ARMS (ключ — sid). scale 0.5 = эффект вдвое слабее.",
    "1032-TEXT TEXTURE.mod": {
+    "caps": {
+     "enabled": true,
+     "_doc": "Applied after the scale: far above every other relic hat of the build. Attack 25, defence 15 and unarmed 10 are the highest of those hats; multipliers 1.35.",
+     "max": {
+      "athletics mult": 1.35,
+      "combat speed mult": 1.35,
+      "damage output mult": 1.35,
+      "dexterity mult": 1.35,
+      "dodge mult": 1.35,
+      "ranged skill mult": 1.35,
+      "combat attk bonus": 25,
+      "combat def bonus": 15,
+      "unarmed bonus": 10
+     }
+    },
     "_name": "Imperial Crown (帝皇冠冕, TEXT TEXTURE) — корона Императора Тэнгу (wardrobe royal_crown); владелец 2026-11-13: ослабить в 2 раза",
     "scale": 0.5,
     "mult_fields": [

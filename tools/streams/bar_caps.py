@@ -24,6 +24,7 @@ import os
 import re
 
 import kmod
+import weapon_share
 from kmod import Ref
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -223,12 +224,20 @@ def apply(ctx, s, syn):
             rep["maker_fallback"] += 1
         return keep
 
+    def refilled(sid, src_refs, bad):
+        """{target: ref} that restores the armed chance of a character whose weapon chances stream wardrobe dealt."""
+        if sid not in getattr(ctx, "weapon_dealt", ()):
+            return {}
+        return weapon_share.refill(_live(src_refs), [r for r in _live(src_refs) if r.target not in bad])
+
     def cut_in_place(ch, bad, kind):
         it = W.get(ch)
         for cat, targets in bad.items():
             put = []
             if cat == "weapon level" and not [r for r in _live(it.refs.get(cat, [])) if r.target not in targets]:
                 put = fixed_refs(it.refs.get(cat, []), cat, targets, kind)
+            if cat == "weapons":
+                put = list(refilled(ch, it.refs.get(cat, []), targets).values())
             for t in targets + [r.target for r in put]:
                 s.overrides.add((ch, "r:%s>%s" % (cat, t)))
             note_cut(it, cat, targets)
@@ -249,6 +258,11 @@ def apply(ctx, s, syn):
         for cat, targets in bad.items():
             note_cut(src, cat, targets)
             c.refs[cat] = fixed_refs(src.refs.get(cat, []), cat, targets, kind)
+            if cat == "weapons":
+                new_ = refilled(ch, src.refs.get(cat, []), targets)
+                c.refs[cat] = [new_.get(r.target, r) for r in c.refs[cat]]
+        if ch in getattr(ctx, "weapon_dealt", ()):
+            ctx.weapon_dealt.add(c.sid)
             rep["refs_cut_" + cat.replace(" ", "_")] += len(targets)
         if bad.get("weapons") and not c.refs.get("weapons"):
             rep["left_unarmed"] += 1

@@ -243,6 +243,11 @@
    "weapon:polearm"
   ],
   "hard_cap": 30,
+  "share": {
+   "enabled": true,
+   "added_share": 35,
+   "_doc": "The engine rolls once per weapon slot and walks the list adding up chances, so a ref past 100 never comes out. Per slot with added variants: armed chance stays min(100, old sum plus variants), the variants get at least added_share percent of it, old live refs shrink to the rest and never grow, old dead refs go to 0. Slots with a live T5 or relic model and a unique with one weapon at 100 are not dealt anew (tools/streams/weapon_share.py)."
+  },
   "crossbow": {
    "owner_add_options": 2,
    "new_share": 0.08,
@@ -253,6 +258,14 @@
  "vendors": {
   "clothing_items": 10,
   "weight": 30
+ },
+ "guard_heavy": {
+  "enabled": true,
+  "name_rx": "^(caravan guard|shop guard|shem caravan guard|fluorite guard)$",
+  "tiers": ["T5", "RELIC"],
+  "min_cut": 0.5,
+  "max_share": 3,
+  "_doc": "Ordinary guards of caravans and shops wore heavy elite armour about one time in five. Per character all refs of these tiers with cut def bonus >= min_cut together are worn at most max_share percent of the time; weight taken from a slot goes to its heaviest other item. Leaders and uniques are left alone; the items stay in the game (tools/streams/gear_balance.py)."
  },
  "wh_origin_factions": {
   "imperial": [

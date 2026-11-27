@@ -94,6 +94,12 @@ def build(ctx, s, rules):
                 ch_ = dict(ch_, **SET[sid_])
                 typ_ = dict(typ_, **{f: isinstance(x, int) for f, x in SET[sid_].items()})
                 s.report["arms_item_set"] += 1
+            cap_ = (SC.get(sid_) or {}).get("caps") or {}
+            if cap_.get("enabled") and sid_ in ctx.M:
+                over_ = {k: x for k, x in cap_["max"].items() if ch_.get(k, ctx.M[sid_].values.get(k, 0)) > x + 1e-6}
+                ch_ = dict(ch_, **over_)
+                typ_ = dict(typ_, **{k: isinstance(ctx.M[sid_].values.get(k), int) for k in over_})
+                s.report["arms_item_capped_fields"] += len(over_)
             if not ch_:
                 continue
             fl = {k: (int(x) if typ_.get(k) or (k not in typ_ and k in AR["int_fields"]) else F32(x)) for k, x in ch_.items()}

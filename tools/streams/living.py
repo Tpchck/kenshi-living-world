@@ -42,6 +42,7 @@ from kmod import F32, Ref
 
 import synergy as SY
 import _shared
+import weapon_share
 
 RULES = os.path.join(SY.ROOT, "rules", "living.json")
 T_ME, T_TARGET = 0, 1
@@ -608,7 +609,11 @@ def _bars(L, R):
                 if not remote:   # bar variants: gear below power armour, up to the variant's tier
                     for cat in GEAR_CATS:
                         if cat in c.refs:
-                            c.refs[cat] = [r for r in SY._live(c.refs[cat]) if r.target in M and not _bad_gear(L, P["max_tier"], S, r.target)]
+                            had = SY._live(c.refs[cat])
+                            c.refs[cat] = [r for r in had if r.target in M and not _bad_gear(L, P["max_tier"], S, r.target)]
+                            if cat == "weapons" and src.sid in getattr(L.ctx, "weapon_dealt", ()):
+                                new = weapon_share.refill(had, c.refs[cat])
+                                c.refs[cat] = [new.get(r.target, r) for r in c.refs[cat]]
                             L.rep("bars", "gear_dropped", len(SY._live(src.refs.get(cat, []))) - len(c.refs[cat]))
                 if kind == "returners":   # the dead boss's own relic or power armour on his returning men
                     c.refs["clothing"] = [Ref(r.target, r.v0, r.v1, r.v2) for r in boss_pa] + c.refs.get("clothing", [])
