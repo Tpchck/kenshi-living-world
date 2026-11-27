@@ -40,6 +40,13 @@ def _live(refs):
     return [r for r in refs if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
 
 
+def _power_rx():
+    return re.compile(json.load(open(os.path.join(ROOT, "rules", "living.json"), encoding="utf-8"))["bars"]["survivors"]["power_rx"], re.I)
+
+
+POWER_RX = _power_rx()
+
+
 def rules():
     return json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8"))["place_caps"]
 
@@ -190,6 +197,21 @@ def apply(ctx, s, syn):
         b = [r.target for r in wl if r.target in mk_over[kind]]
         if b:
             out["weapon level"] = b
+        # pockets and the backpack: a quest relic priced like a fortune (the Terminator blueprint of the Strange Merchant) and a
+        # power backpack are not a bar's goods (T-018 step 1; the vendor lists carry the same cut)
+        vmax = caps[kind].get("vendor_item_max")
+        b = []
+        for r in _live(it.refs.get("inventory", [])):
+            g = W.get(r.target)
+            if vmax and g is not None and g.type_name in ("ITEM", "MAP_ITEM") and (g.values.get("value") or 0) > vmax:
+                b.append(r.target)
+        if b:
+            out["inventory"] = b
+        if not caps[kind].get("allow_power"):
+            b = [r.target for r in _live(it.refs.get("backpack", []))
+                 if W.get(r.target) is not None and W.get(r.target).type_name == "CONTAINER" and POWER_RX.search(W.get(r.target).name or "")]
+            if b:
+                out["backpack"] = b
         return out
 
     def fixed_refs(src_refs, cat, bad, kind):
@@ -486,7 +508,7 @@ def relocate(ctx, s, W, held, capped, removed, MV, rep, reg):
         (rules/streams/relics.json arms relic_faction_extra, wardrobe context lore_hard power_armor, conductor relic factions)
         and of KMM_Relics squads (Astartes chapters, expeditions), of the same family first;
       - the other models go to human-bodied members (MV["carrier_race_rx"]) of squads that remote biomes spawn, not to slaves,
-        prisoners, children, robots or monsters.
+        prisoners, children, robots or monsters, and not to squads whose AI packages send them to town bars (MV["carrier_town_rx"]).
     Only squads that a remote biome (pa_zone remote: no civilized town) spawns carry. Power armour goes only to squads that
     already wear it (pa_zone budgets stay as they are). Weights: a moved model takes MV["model_share"] of its slot group
     (above the 5 % that the gear check counts); the moved models of one slot group together stay within MV["share"][tier].
@@ -506,6 +528,7 @@ def relocate(ctx, s, W, held, capped, removed, MV, rep, reg):
     remote = set(remote)
     race_ok = re.compile(MV["carrier_race_rx"], re.I)
     skip_rx = re.compile(MV["carrier_skip_rx"], re.I)
+    town_rx = re.compile(MV["carrier_town_rx"], re.I) if MV.get("carrier_town_rx") else None   # AI packages that send a squad to town bars
 
     def typ(sid):
         it = W.get(sid)
@@ -538,7 +561,7 @@ def relocate(ctx, s, W, held, capped, removed, MV, rep, reg):
         if not any(far(h, c) for h, c in held[q]):
             return False
         ais = " ".join(name_of(r.target) for r in _live(sq.refs.get("AI packages", [])))
-        return not skip_rx.search(sq.name or "") and not skip_rx.search(ais)
+        return not skip_rx.search(sq.name or "") and not skip_rx.search(ais) and not (town_rx and town_rx.search(ais))
 
     only = {q for q in W.sids("SQUAD_TEMPLATE") if squad_ok(q) and all(far(h, c) for h, c in held[q])}
 
