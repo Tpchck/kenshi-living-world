@@ -419,5 +419,78 @@ for tid in ("T-004", "T-006", "T-007", "T-009", "T-012", "T-013"):   # T-008: KO
 S._scan_save_acceptance = orig_scan
 S._session_saves = orig_saves
 
+# 10. T-019: каждый запуск после прошлого отчёта со своим окном, здоровьем и следами краша; переписанное названо потерянным
+run_dir = tempfile.mkdtemp(prefix="kmm_srlaunch_")
+S.LOGS = S.STATE = run_dir
+S.OFFSETS = os.path.join(run_dir, "session_offsets.json")
+S.GAME_DIR = os.path.join(run_dir, "game")
+S.LUALOG = os.path.join(run_dir, "lua", "KenshiLua.log")
+os.makedirs(S.GAME_DIR)
+os.makedirs(os.path.dirname(S.LUALOG))
+S.run_tool = lambda script: "HEALTH " + script
+A = datetime.datetime(2026, 11, 26, 22, 39, 20)    # запуск 1: упал в A+24 мин
+B = datetime.datetime(2026, 11, 26, 23, 3, 51)     # запуск 2: перезапуск через 16 с после краша
+crash = datetime.datetime(2026, 11, 26, 23, 3, 35)
+
+
+def put(path, text, when=None):
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    if when:
+        os.utime(path, (when.timestamp(), when.timestamp()))
+
+
+def sec_(base, n):
+    return ts(base + datetime.timedelta(seconds=n))
+
+
+put(os.path.join(run_dir, "deeds.log"), f"{sec_(A, 9)} affectRelations hook registered\n{sec_(B, 4)} affectRelations hook registered\n")
+put(os.path.join(run_dir, "debug.log"), "\n".join([
+    f"{sec_(A, 12)} [KMM_Self] KO hold: override registered at load",
+    f"{sec_(A, 600)} [KMM_Gov] health shelter: OFF (crash)",
+    f"{sec_(A, 1450)} [KMM_Gov] load gate: open",
+    f"{sec_(B, 7)} [KMM_Self] KO hold: override registered at load"]) + "\n")
+put(os.path.join(run_dir, "probe.log"), f"{sec_(A, 500)} PROBE summary ok=47 fail=0 absent=0 pass=1 ms=1.0\n")
+put(S.LUALOG, f"{ts(B)}.480 [LOG] KenshiLua logger initialized\n", B + datetime.timedelta(seconds=9))
+put(os.path.join(S.GAME_DIR, "kenshi.log"), "23:03:40: Creating resource group General\n", B - datetime.timedelta(seconds=6))
+put(os.path.join(S.GAME_DIR, "RE_Kenshi_log.txt"), "0.000 RE_Kenshi: RE_Kenshi 0.3.5\n", B + datetime.timedelta(seconds=10))
+put(os.path.join(S.GAME_DIR, "crashDump1.0.65_x64.zip"), "zip", crash)
+put(os.path.join(run_dir, "crash.txt"), f"{ts(crash)} crash (heap corruption) code 0xC0000374\nstack\n", crash)
+put(os.path.join(run_dir, "crash.dmp"), "", crash)
+S._CACHE.clear()
+runs = S.launches()
+check(len(runs) == 2 and runs[0]["start"] == A + datetime.timedelta(seconds=9) and runs[1]["start"] == B - datetime.timedelta(seconds=11)
+      and runs[0]["next"] == runs[1]["start"] and runs[0]["last"] == A + datetime.timedelta(seconds=1450),
+      f"запуски: два окна, начало последнего — старт процесса из kenshi.log ({[(r['start'], r['last']) for r in runs]})")
+put(S.OFFSETS, json.dumps({"debug.log": [[ts(A - datetime.timedelta(hours=1)), 0]]}))
+sel, _ = S.select_launches(runs, S.last_report_time())
+check(len(sel) == 2, "запуски: после прошлого отчёта берутся оба, перезапуск не прячет сыгранное окно")
+check(S.select_launches(runs, runs[1]["start"])[0] == runs[1:] and S.select_launches(runs, B + datetime.timedelta(days=1))[0] == runs[1:]
+      and S.select_launches(runs, None)[0] == runs[1:], "запуски: граница отсекает старые; без новых и без отчёта — последний")
+check(S.since_arg(["--since", "2026-11-26 22:00"]) == datetime.datetime(2026, 11, 26, 22, 0)
+      and S.since_arg(["--since=2026-11-26"]) == datetime.datetime(2026, 11, 26) and S.since_arg(["--no-offsets"]) is None,
+      "--since разбирается")
+one, two = "\n".join(S.launch_section(runs[0], 2)), "\n".join(S.launch_section(runs[1], 2))
+check("краш: КРАШ" in one and "crashDump1.0.65_x64.zip" in one and "code 0xC0000374" in one and "(пустой)" in one,
+      "запуск 1: краш с тремя следами")
+lost = next((l for l in one.splitlines() if l.startswith("ПОТЕРЯНО (")), "")
+check(all(n in lost for n in ("KenshiLua.log", "kenshi.log", "RE_Kenshi_log.txt")), "запуск 1: переписанные логи названы потерянными")
+check("СЛОМАНО 1" in one and "ok=47" in one and "HEALTH" not in one, "запуск 1: своё здоровье из логов окна, без health последнего")
+check("краш: записей о краше нет" in two and "ПОТЕРЯНО" not in two and "HEALTH health.py" in two and "СЛОМАНО 0" in two,
+      "запуск 2: без краша, чужой отказ и дамп не приписаны")
+put(os.path.join(run_dir, "crash.txt"), f"{sec_(B, 30)} crash (access violation)\n", B + datetime.timedelta(seconds=30))
+one, two = "\n".join(S.launch_section(runs[0], 2)), "\n".join(S.launch_section(runs[1], 2))
+check("logs/crash.txt: ПОТЕРЯНО" in one and "crash (access violation)" in two and "краш: КРАШ" in two,
+      "crash.txt переписан поздним крашем: у раннего запуска запись названа потерянной")
+os.remove(os.path.join(run_dir, "crash.txt"))
+os.remove(os.path.join(run_dir, "crash.dmp"))
+put(os.path.join(S.GAME_DIR, "crashDump1.0.65_x64.zip"), "zip", B + datetime.timedelta(seconds=30))
+check("краш: неизвестно" in "\n".join(S.launch_section(runs[0], 2)), "только поздний дамп: падал ли ранний запуск — неизвестно")
+put(os.path.join(S.GAME_DIR, "kenshi.log"), "23:30:00: Creating resource group General\n", B + datetime.timedelta(minutes=27))
+S._CACHE.clear()
+runs = S.launches()
+check(len(runs) == 3 and runs[2]["bare"] and "до загрузки скриптов" in "\n".join(S.launch_section(runs[2], 3)),
+      "процесс без строк KMM — отдельный запуск")
+
 print("ALL OK" if not FAILS else "FAIL %d" % len(FAILS))
 sys.exit(1 if FAILS else 0)

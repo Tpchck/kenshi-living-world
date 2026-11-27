@@ -1,14 +1,18 @@
 """Отчёт после игровой сессии (только чтение, игру не запускает): одна команда вместо ручного разбора.
 python tools\\session_report.py   -> печать + logs\\session_last.txt
-Разделы: health (логи, краши, отключения модулей); самопроверка (KMM_Probe: fail/absent, итог, сравнение с прошлой сессией); активность модулей по debug.log/chronicle за последнюю сессию;
+Отчёт берёт все запуски после прошлого отчёта: у каждого окно, здоровье и следы краша; что переписал более поздний запуск,
+названо потерянным. Остальные разделы считаются с начала первого из этих запусков.
+Разделы: запуски; health (логи, краши, отключения модулей); самопроверка (KMM_Probe: fail/absent, итог, сравнение с прошлой сессией); активность модулей по debug.log/chronicle за последнюю сессию;
 память (logs\\mem.csv); одежда NPC по свежему сейву (save_report).
 Маркеры: [+] подтверждено, [!] СЛОМАНО (явный отказ в логе), [0] строки есть, но значение везде 0, [ ] строк нет; ≈ — лог без меток
 времени посчитан целиком. Логи без меток (chronicle) режутся по размеру на момент прошлого отчёта (logs/session_offsets.json).
 Всплески >= 5 одинаковых строк в секунду (офлайн-тесты) в счёт не идут. Маркеры сверяет с исходниками tools/test/test_session_report.py.
+  --since "ГГГГ-ММ-ДД ЧЧ:ММ"   запуски с этого времени (вместо «после прошлого отчёта»)
   --no-offsets   не записывать размеры логов (повторный разбор той же сессии)"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import bisect
 import collections
 import datetime
 import glob
@@ -26,11 +30,12 @@ except Exception:
 
 ROOT = KMM_ROOT
 LOGS = os.path.join(ROOT, "logs")
+GAME_DIR = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 LUALOG = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\logs\KenshiLua.log"
 PY = [sys.executable, "-I", "-X", "utf8"]
 
 
-def run(script):
+def run_tool(script):
     r = subprocess.run(PY + [os.path.join(ROOT, "tools", script)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     return (r.stdout or "") + (r.stderr or "")
 
@@ -42,6 +47,213 @@ def session_start():
         return datetime.datetime.strptime(first[:19], "%Y-%m-%d %H:%M:%S")
     except Exception:
         return None
+
+
+# --- launches (T-019): every launch since the previous report, each with its own window, health and crash evidence ----------
+# one line per launch, written while the game loads the scripts; KenshiLua.log holds only the latest launch
+LAUNCH_MARKS = (("deeds.log", "affectRelations hook registered"), ("rumors.log", "loaded v1:"),
+                ("debug.log", "KO hold: override registered at load"))
+LUA_INIT = "KenshiLua logger initialized"
+LAUNCH_GAP = 60      # marks further apart than this belong to two launches; a repeated source starts a new launch too
+LOAD_LIMIT = 600     # a process start at most this long before the first mark is the same launch
+
+
+def launch_starts():
+    """Start time of every launch the logs still show, oldest first."""
+    marks = set()
+    for name, sub in LAUNCH_MARKS:
+        marks.update((_ts(l), name) for l in session_lines(name, None)[0] if sub in l and _ts(l))
+    try:
+        with open(LUALOG, encoding="utf-8", errors="replace") as f:
+            marks.update((_ts(l), "KenshiLua.log") for i, l in enumerate(f) if (i == 0 or LUA_INIT in l) and _ts(l))
+    except OSError:
+        pass
+    starts, seen, prev = [], set(), None
+    for t, src in sorted(marks):
+        if prev is None or src in seen or (t - prev).total_seconds() > LAUNCH_GAP:
+            starts.append(t)
+            seen = set()
+        seen.add(src)
+        prev = t
+    return starts
+
+
+def engine_start():
+    """Process start of the launch kenshi.log holds: the time of day of its first line, dated by the file. None: no log."""
+    path = os.path.join(GAME_DIR, "kenshi.log")
+    try:
+        mtime = datetime.datetime.fromtimestamp(os.path.getmtime(path))
+        with open(path, encoding="utf-8", errors="replace") as f:
+            t = datetime.datetime.combine(mtime.date(), datetime.datetime.strptime(f.readline()[:8], "%H:%M:%S").time())
+    except (OSError, ValueError):
+        return None
+    return t - datetime.timedelta(days=1) if t > mtime else t
+
+
+def launches():
+    """[{n, start, next (start of the following launch or None), last (latest log line of the window), bare}], oldest first.
+    kenshi.log moves the start of the latest launch back to the process start (its crash or engine logs can be older than the
+    first KMM mark); a process younger than the latest mark is a launch of its own that ended before any KMM script (bare)."""
+    starts = launch_starts()
+    if not starts:
+        return []
+    bare = False
+    t = engine_start()
+    if t and t > starts[-1]:
+        starts.append(t)
+        bare = True
+    elif t and (starts[-1] - t).total_seconds() <= LOAD_LIMIT and (len(starts) < 2 or t > starts[-2]):
+        starts[-1] = t
+    out = [{"n": i + 1, "start": t, "next": starts[i + 1] if i + 1 < len(starts) else None, "last": t, "bare": False}
+           for i, t in enumerate(starts)]
+    out[-1]["bare"] = bare
+    for name in _kmm_logs() + ["KenshiLua.log"]:
+        lines, mode = session_lines(name, starts[0])
+        if mode != "ts":
+            continue
+        for l in lines:
+            t = _ts(l)
+            if t and t >= starts[0]:
+                run = out[bisect.bisect_right(starts, t) - 1]
+                run["last"] = max(run["last"], t)
+    return out
+
+
+def _file_time(path):
+    """Time of the record a file holds: the stamp in its first line (crash.txt), else its modification time. None: no file."""
+    try:
+        mtime = datetime.datetime.fromtimestamp(os.path.getmtime(path)).replace(microsecond=0)
+        if path.endswith((".txt", "KenshiLua.log")):
+            with open(path, encoding="utf-8", errors="replace") as f:
+                return _ts(f.readline()) or mtime
+        return mtime
+    except OSError:
+        return None
+
+
+def _place(t, run):
+    """Where a record of time t stands against a launch window: "in", "earlier" or "later"."""
+    if t < run["start"]:
+        return "earlier"
+    return "later" if run["next"] and t >= run["next"] else "in"
+
+
+def crash_evidence(run):
+    """-> lines. The newest crashDump zip of the game folder, logs/crash.txt and logs/crash.dmp: each holds one crash only, so a
+    record newer than the window means this launch's record, if there was one, is gone."""
+    dumps = sorted(glob.glob(os.path.join(GAME_DIR, "crashDump*.zip")), key=os.path.getmtime)
+    files = [("crashDump zip", dumps[-1] if dumps else None), ("logs/crash.txt", os.path.join(LOGS, "crash.txt")),
+             ("logs/crash.dmp", os.path.join(LOGS, "crash.dmp"))]
+    found, lost, rest = [], [], []
+    for label, path in files:
+        t = _file_time(path) if path else None
+        if t is None:
+            rest.append(f"{label}: нет файла")
+            continue
+        where = _place(t, run)
+        if where == "in":
+            size = os.path.getsize(path)
+            note = f"{os.path.basename(path)} {t:%Y-%m-%d %H:%M:%S}, {size} байт" + (" (пустой)" if not size else "")
+            if label.endswith(".txt"):
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    note += ": " + f.readline().strip()[:200]
+            found.append(f"{label}: {note}")
+        elif where == "later":
+            lost.append(f"{label}: ПОТЕРЯНО — перезаписан позже ({t:%Y-%m-%d %H:%M:%S}), падал ли этот запуск, по нему не узнать")
+        else:
+            rest.append(f"{label}: в этом окне не писался (последний {t:%Y-%m-%d %H:%M:%S})")
+    verdict = "КРАШ" if found else "неизвестно (записи перезаписаны)" if lost else "записей о краше нет"
+    return [f"краш: {verdict}"] + ["  " + x for x in found + lost + rest]
+
+
+def game_logs(run):
+    """-> (KenshiLua.log still holds this launch, lines about the logs every launch truncates)."""
+    files = [("KenshiLua.log", LUALOG), ("kenshi.log", os.path.join(GAME_DIR, "kenshi.log")),
+             ("RE_Kenshi_log.txt", os.path.join(GAME_DIR, "RE_Kenshi_log.txt"))]
+    held, lost, missing = [], [], []
+    for name, path in files:
+        t = _file_time(path)
+        where = _place(t, run) if t else None
+        if where == "in":
+            held.append(name)
+        elif where == "later":
+            lost.append(name)
+        else:
+            missing.append(name)
+    out = []
+    if lost:
+        out.append("ПОТЕРЯНО (перезаписано более поздним запуском): " + ", ".join(lost)
+                   + " — ошибки Lua, строки плагина и движка этого окна неизвестны")
+    if missing:
+        out.append("в этом окне не писались или их нет: " + ", ".join(missing))
+    return "KenshiLua.log" in held, out
+
+
+def launch_section(run, total):
+    """One launch: window, crash evidence, health."""
+    t0, t1 = run["start"], run["next"]
+    mins = (run["last"] - t0).total_seconds() / 60
+    out = [f"--- запуск {run['n']}/{total}: {t0:%Y-%m-%d %H:%M:%S} .. {run['last']:%Y-%m-%d %H:%M:%S} (строки логов за {mins:.0f} мин"
+           + (f"; следующий запуск {t1:%H:%M:%S}" if t1 else "; последний запуск") + ") ---"]
+    if run["bare"]:
+        out.append("строк логов KMM нет: запуск закончился до загрузки скриптов")
+    out += crash_evidence(run)
+    has_lua, notes = game_logs(run)
+    out += notes
+    if not t1:   # health.py reads whatever the truncated logs hold: that is the latest launch
+        if not has_lua:
+            out.append("в health ниже KenshiLua.log — более раннего запуска")
+        out.append(run_tool("health.py").strip())
+    elif has_lua:   # the next launch ended before KenshiLua started: its log is still this one
+        out.append("KenshiLua.log ещё держит этот запуск (следующий его не переписал)")
+    out += health_registry(t0, t1)
+    err = [f"{f}: {l.strip()[:200]}" for f in _kmm_logs() for l in window_lines(f, t0, t1)
+           if re.search(r"(?i)\berror\b|traceback|attempt to", l)]
+    out.append(f"строки с ошибками в логах KMM за окно: {len(err)}")
+    out += ["    ! " + x for x in err[:5]]
+    ps = [p for p in probe_passes() if p["t"] and p["t"] >= t0 and (not t1 or p["t"] < t1)]
+    out.append("самопроверка за окно: " + ("; ".join(f"{p['t']:%H:%M:%S} {p['summ']}" for p in ps[-4:]) if ps else "проходов нет"))
+    return out
+
+
+def last_report_time():
+    """When the previous report saved the log sizes (a run with --no-offsets leaves no mark)."""
+    seen = []
+    for rows in _offsets().values():
+        for row in rows:
+            try:
+                seen.append(datetime.datetime.strptime(row[0], "%Y-%m-%d %H:%M:%S"))
+            except (ValueError, TypeError, IndexError):
+                pass
+    return max(seen) if seen else None
+
+
+def since_arg(argv):
+    """--since "YYYY-MM-DD[ HH:MM[:SS]]" (or --since=...) -> datetime, None when absent; a bad value stops the run."""
+    val = None
+    for i, a in enumerate(argv):
+        if a.startswith("--since="):
+            val = a.split("=", 1)[1]
+        elif a == "--since":
+            val = argv[i + 1] if i + 1 < len(argv) else ""
+    if val is None:
+        return None
+    try:
+        return datetime.datetime.fromisoformat(val.strip())
+    except ValueError:
+        sys.exit(f"--since: не разобрать «{val}», нужно \"ГГГГ-ММ-ДД ЧЧ:ММ\"")
+
+
+def select_launches(runs, since):
+    """-> (launches with anything at or after `since`, note). Without a bound, or when nothing is that new: the latest one."""
+    if not runs:
+        return [], "запусков в логах не найдено"
+    if since is None:
+        return runs[-1:], "прошлого отчёта нет: показан последний запуск"
+    sel = [r for r in runs if r["last"] >= since or r["start"] >= since]
+    if not sel:
+        return runs[-1:], f"запусков после {since:%Y-%m-%d %H:%M:%S} нет: показан последний"
+    return sel, f"запуски после {since:%Y-%m-%d %H:%M:%S}: {len(sel)}"
 
 
 def activity(t0):
@@ -415,6 +627,27 @@ def session_lines(name, t0):
     return _CACHE[key]
 
 
+def window_lines(name, t0, t1):
+    """Строки лога с метками времени в окне [t0, t1); лог без меток в окно не разложить -> []."""
+    lines, mode = session_lines(name, t0)
+    if mode != "ts":
+        return []
+    out, cur = [], None
+    for l in lines:
+        cur = _ts(l) or cur
+        if not (t1 and cur and cur >= t1):
+            out.append(l)
+    return out
+
+
+def _kmm_logs():
+    """Имена логов KMM в logs/ (без служебных)."""
+    try:
+        return sorted(f for f in os.listdir(LOGS) if f.endswith(".log") and not f.startswith(("_", "verify_fail_", "install")))
+    except OSError:
+        return []
+
+
 def since(path, t0):
     """Совместимость: строки сессии лога по пути."""
     return session_lines(os.path.basename(path) if os.path.dirname(path) != os.path.dirname(LUALOG) else "KenshiLua.log", t0)[0]
@@ -464,12 +697,12 @@ def _reg_key(m):
     return re.sub(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ", "", next((g for g in m.groups() if g), "?")).strip()[-60:]
 
 
-def health_registry(t0):
-    """Отказы механик за сессию по всем логам KMM: СЛОМАНО (OFF / до перезапуска), ПАУЗА (отказ с повтором), ВОССТАНОВЛЕНО."""
-    names = sorted(f for f in os.listdir(LOGS) if f.endswith(".log") and not f.startswith(("_", "verify_fail_", "install")))
+def health_registry(t0, t1=None):
+    """Отказы механик за сессию по всем логам KMM: СЛОМАНО (OFF / до перезапуска), ПАУЗА (отказ с повтором), ВОССТАНОВЛЕНО.
+    t1: конец окна (только строки с метками времени до него)."""
     off, pause, rec, summ = [], {}, {}, None
-    for f in names:
-        for l in session_lines(f, t0)[0]:
+    for f in _kmm_logs():
+        for l in (window_lines(f, t0, t1) if t1 else session_lines(f, t0)[0]):
             if REG_SUMMARY in l:
                 summ = l.strip()
                 continue
@@ -498,7 +731,7 @@ def health_registry(t0):
 def modules(t0):
     """По каждому логу KMM: строк за сессию, самоотключения, ошибки, последняя строка; маркеры работы; крэш-сторож state/."""
     out = []
-    names = sorted(f for f in os.listdir(LOGS) if f.endswith(".log") and not f.startswith(("_", "verify_fail_", "install")))
+    names = _kmm_logs()
     silent, spikes = [], []
     for f in names:
         ls, mode = session_lines(f, t0)
@@ -1542,9 +1775,18 @@ def wave_signs(t0, save_root=None):
     return out
 
 def main():
-    t0 = session_start()
-    parts = [f"=== отчёт сессии (начало {t0}) ==="]
-    parts += ["--- health ---", run("health.py").strip()]
+    since_t = since_arg(sys.argv[1:]) or last_report_time()
+    every = launches()
+    sel, note = select_launches(every, since_t)
+    t0 = sel[0]["start"] if sel else session_start()
+    parts = [f"=== отчёт сессии (начало {t0}; {note}) ==="]
+    for r in sel:
+        parts += launch_section(r, len(every))
+    if not sel:
+        parts += ["--- health ---", run_tool("health.py").strip()]
+    if len(sel) > 1:
+        parts.append(f"Разделы ниже — по всем этим запускам вместе (с {t0:%Y-%m-%d %H:%M:%S}); "
+                     "строки KenshiLua.log в них — только последнего запуска.")
     parts += ["--- самопроверка (logs/probe.log, KMM_Probe) ---"] + probe_section(t0)
     parts += ["--- активность модулей ---"] + activity(t0)
     parts += ["--- модули KMM (логи за сессию, маркеры, крэш-сторож) ---"] + modules(t0)
@@ -1554,7 +1796,7 @@ def main():
     parts += ["--- P4: рост через соперников (T-013) ---"] + p4_rivals(t0)
     parts += ["--- производительность: Stock / Traces / кванты (T-013) ---"] + perf_section(t0)
     parts += ["--- память ---"] + memory(t0)
-    parts += ["--- одежда NPC (свежий сейв) ---", run("save_report.py").strip(), gear_freq_line()]
+    parts += ["--- одежда NPC (свежий сейв) ---", run_tool("save_report.py").strip(), gear_freq_line()]
     parts += ["--- мир движка по сейвам сессии ---"] + runtime_off() + world_by_saves(t0)
     txt = "\n".join(parts)
     open(os.path.join(LOGS, "session_last.txt"), "w", encoding="utf-8").write(txt)
