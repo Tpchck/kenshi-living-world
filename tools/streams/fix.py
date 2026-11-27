@@ -6,6 +6,7 @@ import collections
 import json
 import os
 
+import kmod
 from kmod import Ref, F32
 from _shared import rival_tier
 
@@ -382,11 +383,75 @@ def build(ctx, s, rules):
     import visitor_strength
     visitor_strength.apply(ctx, s)   # T-007 step 4: foreign visitors of civilized towns not stronger than the guards (cull, then fail on the rest)
     asset_fix(ctx, s, rules)   # values only (no new records)
+    vanilla_combat(ctx, s, rules.get("vanilla_combat") or {})   # values and ref values only; before ck_off, whose child stubs copy adult races
     import ck_off
     ck_off.apply(ctx, s, rules.get("ck_off") or {})   # Children of Kenshi out of the game: stubs with sids of the save (no sequential sids)
     field_fold(ctx, s, rules)   # T-015 D1: other visible text fields (unexplored town names, campaign display names) to English
     font_fold(ctx, s, rules)   # last: sees every text written above, changes values only (no new records)
     names_audit(ctx, s, rules)   # the check behind it: the final world, late world mods included, has no foreign-script visible text
+
+
+def vanilla_combat(ctx, s, VC):
+    """VANILLA COMBAT (playtest 27.11): combat mechanics other mods moved go back, as change records of KMM_Fix over them; the
+    mods are not touched. constants: CONSTANTS keys, each value must equal what the vanilla files give. hit_chances: for every
+    race whose combat anatomy the layer `mod` edits, val0 (chance to be hit) returns to the value the race had right before
+    that layer; val1 (part health) and val2 stay as they ended up. races: named values of the three Astartes races."""
+    if not VC.get("enabled"):
+        return
+    C = VC.get("constants") or {}
+    if C.get("enabled"):
+        vanilla = {}
+        for _, m, _ in ctx.van:
+            kmod.apply(vanilla, kmod.ModFile(items=[i for i in m.items if i.type_name == "CONSTANTS"]), removed=False)
+        found = ctx.all("CONSTANTS")
+        if len(found) != 1 or found[0].sid not in vanilla:
+            raise RuntimeError("vanilla_combat: need exactly one CONSTANTS record that the vanilla files define")
+        base, out = vanilla[found[0].sid].values, {}
+        for k, v in sorted(C["values"].items()):
+            if k not in base or kb_f32(base[k]) != kb_f32(v):
+                raise RuntimeError("vanilla_combat: %r = %r in rules, the vanilla files give %r" % (k, v, base.get(k)))
+            cur = s.mb.resolve(found[0].sid).values[k]
+            if kb_f32(cur) != kb_f32(v):
+                out[k] = int(v) if isinstance(base[k], int) else F32(v)
+                s.report["vanilla_combat:%s %g -> %g" % (k, cur, v)] = 1
+        if out:
+            s.change(found[0].sid, values=out)
+    H = VC.get("hit_chances") or {}
+    if H.get("enabled"):
+        cat, old, touched = "combat anatomy", {}, None
+        for n, m, _ in ctx.layers:
+            if m is None or n in ctx.ghost_mods:
+                continue
+            races_of = [i for i in m.items if i.type_name == "RACE"]
+            if n == H["mod"]:
+                touched = sorted(i.sid for i in races_of if cat in i.refs and i.sid in old)
+                break
+            kmod.apply(old, kmod.ModFile(items=races_of), removed=False)
+        if not touched:
+            raise RuntimeError("vanilla_combat: layer %r is missing or edits no combat anatomy" % H["mod"])
+        for sid in touched:
+            now = s.mb.resolve(sid)
+            if now is None:
+                continue
+            was = {r.target: r.v0 for r in old[sid].refs.get(cat, [])}
+            back = [Ref(r.target, was[r.target], r.v1, r.v2) for r in now.refs.get(cat, [])
+                    if r.target in was and r.v0 != was[r.target]]
+            if back and s.change(sid, set_refs={cat: back}) is not None:
+                s.report["vanilla_combat_races"] += 1
+                s.report["vanilla_combat_hit_chances"] += len(back)
+    A = VC.get("astartes") or {}
+    if A.get("enabled"):
+        for sid, spec in sorted(A["races"].items()):
+            now = s.mb.resolve(ctx.find("RACE", spec["name"], sid).sid)
+            out = {}
+            for k, v in sorted(spec["values"].items()):
+                if k not in now.values:
+                    raise RuntimeError("vanilla_combat: race %s has no field %r" % (spec["name"], k))
+                if kb_f32(now.values[k]) != kb_f32(v):
+                    out[k] = F32(v)
+                    s.report["vanilla_combat:%s %s %g -> %g" % (spec["name"], k, now.values[k], v)] = 1
+            if out:
+                s.change(sid, values=out)
 
 
 def forbidden_races(ctx, RU=None):

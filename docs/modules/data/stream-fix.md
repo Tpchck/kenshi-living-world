@@ -3,9 +3,9 @@ name: stream-fix
 kind: data
 pillar: infra
 status: on
-switch: "rules/streams/fix.json: 24 sections with enabled flags (icon_fix, race_unlink, race_placeholders, ck_off, owner_restore, pa_zone, asset_fix, font, text_en,
+switch: "rules/streams/fix.json: 25 sections with enabled flags (icon_fix, race_unlink, race_placeholders, ck_off, owner_restore, pa_zone, asset_fix, font, text_en,
   production_cap, vendor_cash_cap, survival_start, castaway_world, test_start, race_anim_auto, atmosphere, zone_fix, race_link, faction_merge, junk_unlink,
-  homeless_faction, xp_curve, rivals, reactive_world)"
+  homeless_faction, xp_curve, rivals, reactive_world, vanilla_combat)"
 files:
   - "tools/streams/fix.py"
   - "tools/streams/ck_off.py"
@@ -39,6 +39,9 @@ stream-pa_zone, stream-rw_world).
   atmosphere (seasons, weather, biomes); starts (Castaway, test_start); icon_fix, zone_fix (zone leveldata), asset_fix (maps mesh paths found nowhere),
   font_fold (text into the game font range
   32-126 and 8127-8217), forbidden_races, ck_off (Children of Kenshi out of the game), rw_world, synergy, living, pa_zone, elite_trophy last.
+- `vanilla_combat` (playtest 27.11; just before ck_off): six CONSTANTS moved by Combat Tweaks back to vanilla; combat anatomy hit chance (val0) of the 78 races
+  MEGA - Item Integration Patch edits back to the value before that layer (part health stays); blood, heal and bleed rate of the three Astartes races.
+  Test: tools/test/test_vanilla_combat.py.
 - `xp_curve`: CONSTANTS for growth on stronger foes (XP ratio bonus). `rivals`: Q1 rival templates (seekers, rivals.json) and their data.
 - `owner_restore`: 31 fields returned to KMM_Fix after MEGA Item Integration rolled them back. `race_unlink`: forbidden races (soul bodies) removed from
   spawns.
