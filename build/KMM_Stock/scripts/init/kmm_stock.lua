@@ -441,6 +441,7 @@ local function scan(S, pcs, day)
     local hs = {}
     for _, b in ipairs(nearby_buildings(pc)) do local okh, h = pcall(function() return b:getHandle() end); if okh and h then hs[#hs + 1] = h end end
     P = { hs = hs, i = 1, budget = cfg.max_ops_per_pass, nb = 0 }
+    if #hs > 0 then RT.sc_pass = P; return end   -- T-018 6: the sphere query is one quantum, the first building the next (a pass was one 20..34 ms hitch)
   end
   local budget, nb = P.budget, P.nb
   while P.i <= #P.hs do
