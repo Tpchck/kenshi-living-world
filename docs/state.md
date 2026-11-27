@@ -17,21 +17,18 @@ about 1 s after a second in-session world reload. KenshiLog of that window is lo
 - T-025 (feel pack): news only from events, caravan shortage, gang racket and scatter, hooks in rumours, trade depth,
   hired fighters flee, limb prices, player texts. Signs in the task file.
 
-## Paused 27.11 evening (playtest word): no installs, no further changes until the mechanics are collected
-- First: docs/vanilla/ from player guides (primary) checked against game files. Only research runs.
-- Unfinished, uncommitted in the tree (copy: logs/paused_work_2711_evening.patch): faction temper and cruelty data,
-  extortionists near the start, race rules (Astartes Elite part health, character creator list; the vanilla combat
-  returns are switched off in the tree but still on in the last commit). Not to be installed as it is.
-- Committed, not installed: weapon variety, rare heavy gear, crown relic, start healing kit, behaviour given to squads
-  (switched off), fate-of-the-beaten observation and the relation fix (runtime review not finished).
+## Now (27.11 evening, playtest word)
+Understand before changing (docs/decisions/0011): docs/vanilla/ is being written from player guides (primary), then the
+gameplay pipeline, then where to improve or connect, then the engine. No design, data or runtime changes and no installs.
+Paused, not to be installed as is (copy logs/paused_work_2711_evening.patch): faction temper and cruelty data,
+extortionists near the start, race rules (Astartes Elite part health x1.5, character creator list; the vanilla combat
+returns are switched off in the tree but still on in the last commit).
+Committed, not installed: weapon variety, rare heavy gear, crown relic, start healing kit, behaviour given to squads
+(switched off), fate-of-the-beaten observation and the relation fix (runtime review not finished).
 
-## Next work, in this order
-1. In work: vanilla combat (slots, resistance, carry weight, medkit, hit chances, Astartes), weapon variety, rare heavy
-   gear on ordinary guards, one over-strong relic; behaviour given to squads (second install).
-2. First session on the current build: tools/session_report.py; compare combat signs.
-3. The world reacting (townsfolk flee or call guards, night danger, formations, money sinks): reads in progress.
-4. Postponed: world phases made visible; T-019 step 4; plugin log copy through a temp file.
-- World decline over years is a possible outcome, not a defect (playtest word 27.11).
+## Next, after docs/vanilla/
+1. Recheck ADR 0010 and the paused and committed work against the descriptions; keep, change or drop each.
+2. First session on the current build: tools/session_report.py.
 
 ## Course
 ADR 0008 (27.11): mechanics and NPC behaviour before news and looks; vanilla combat back first, then behaviour given
