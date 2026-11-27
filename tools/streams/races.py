@@ -421,11 +421,12 @@ def report(ctx, s, st, monster_rep, write=True):
     s.report["race_slots_races"] = len(rows)
     s.report["race_slots_missing"] = sum(x["missing"] for x in rows if x["base_by"] in ("name", "m"))
     s.report["race_slots_extra"] = sum(x["extra"] for x in rows)
+    live = live_races(ctx)   # one pass over the whole view: never per race
     out = {"_doc": "T-012 step 4: ARMOUR items each mod race may wear per slot (after) against its base; `before` is the view before the fix stream; "
                    "`missing` = the base may wear it and the race may not (a build error); `extra` = only the race may (own lists).",
            "races": rows, "monsters": monster_rep,
            "vanilla": {r.name: slot_counts(items, r.sid, {f: bool(eff_value(ctx, s, r.sid, f, False)) for f in FLAGS})
-                       for r in sorted(ctx.all("RACE"), key=lambda x: x.sid) if r.sid in live_races(ctx) and is_van(ctx, r.sid)}}
+                       for r in sorted(ctx.all("RACE"), key=lambda x: x.sid) if r.sid in live and is_van(ctx, r.sid)}}
     if write:
         from paths import DATA
         json.dump(out, open(os.path.join(DATA, "race_slots.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
