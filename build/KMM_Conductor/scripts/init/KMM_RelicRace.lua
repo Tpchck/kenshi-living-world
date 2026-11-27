@@ -244,11 +244,25 @@ function M.visible_exp(c, R, day, e)
   end
 end
 
+-- лидер ещё в живом наборе движка (getCharacterUpdateList:has - без разыменования, как Nemesis); nil - проверить нечем
+local function live_ref(ch)
+  local ok, live = pcall(function() return getGameWorld():getCharacterUpdateList():has(ch) end)
+  if ok and type(live) == "boolean" then return live end
+end
+-- T-017: the champion is kept as a handle { hd, ep = world epoch }. His Character is used only when the handle resolves and
+-- the live set has it, and that check comes before any call on him (pcall does not stop an access violation).
+function M.champ_ch(rt)
+  if not (rt and rt.hd and rt.ep == M.epoch()) then return nil end
+  local ok, ch = pcall(function() if rt.hd:isValid() then return rt.hd:getCharacter() end end)
+  if ok and ch and live_ref(ch) == true then return ch end
+end
+
 function M.visible_champ(c, R, day, fid, ch)
   local tr = T()
   local rt = M.rt.champ[fid]
-  if rt and rt.leader then   -- жив ли уже выставленный лидер
-    local ok, dead = pcall(function() return rt.leader:isDead() end)
+  if rt then   -- жив ли уже выставленный лидер
+    local champ = M.champ_ch(rt)
+    local ok, dead = pcall(function() return champ:isDead() end)   -- no champion in the live world -> the read fails
     if ok and dead then
       local rel = relic_by(ch.relic)
       R.champ[fid] = nil; M.rt.champ[fid] = nil; R.fcd[fid] = day + P.faction_cd; M.stats.champ_slain = M.stats.champ_slain + 1
@@ -256,7 +270,7 @@ function M.visible_champ(c, R, day, fid, ch)
       hist(R, string.format("%.0f slain %s", day, fid))
       return
     elseif ok then return end
-    M.rt.champ[fid] = nil   -- ссылка протухла (отряд выгружен): можно выставить снова в пределах лимита
+    -- not in the live world now (unloaded or gone): the handle stays, the registry and the reissue limits below decide
   end
   if ch.pk and tr and tr.persistent then   -- T-003 review S5: the champion's squad is persistent and still in the world (unloaded or after a load,
     local okp, v = pcall(tr.persistent, ch.pk)   -- the leader ref is gone, the relic is not): no reissue while the key is registered
@@ -293,7 +307,10 @@ function M.visible_champ(c, R, day, fid, ch)
         ch.issued = (ch.issued or 0) + 1; ch.iday = c.day and c.day() or ch.last
         if ch.issued > 1 then log("relic reissued " .. tostring(rel.sid) .. " fid=" .. tostring(fid) .. " (leader ref was lost)"); hist(R, "reissue " .. fid .. " " .. rel.sid) end
         M.stats.champ_spawned = M.stats.champ_spawned + 1
-        M.rt.champ[fid] = { leader = leader }
+        local okh, hd = pcall(function() return leader:getHandle() end)
+        local oks, S = pcall(function() return c.state() end)
+        if oks and S then M.sync(S) end   -- the entry belongs to the world the champion was made in
+        M.rt.champ[fid] = { hd = okh and hd or nil, ep = M.epoch() }
         if not ch.seen then ch.seen = true; emit(c, R, { type = "relic_champion_seen", a = fid, text = string.format("The champion of %s was seen far from home with the relic %s", c.name(fid), relic_text(rel)) }) end
       else ch.fails = ch.fails + 1 end
       if ch.fails >= P.champ_fail_max then ch.untl = 0 end   -- выдать не получается: свернуть чемпиона
@@ -559,16 +576,12 @@ function M.live_looter(R, site, snap, rv, only_fid)
   end
 end
 
--- лидер ещё в живом наборе движка (getCharacterUpdateList:has - без разыменования, как Nemesis); nil - проверить нечем
-local function live_ref(ch)
-  local ok, live = pcall(function() return getGameWorld():getCharacterUpdateList():has(ch) end)
-  if ok and type(live) == "boolean" then return live end
-end
 -- H4: получатель вскрытого логова - загруженный живой чемпион фракции экспедиции или её отряд у этих руин; иначе nil (ничего не трогать)
 function M.dig_dest(R, u, site)
   local rt = u.dfid and M.rt.champ[u.dfid]
-  if rt and rt.leader and live_ref(rt.leader) ~= false then
-    local ok, dead, inv = pcall(function() return rt.leader:isDead(), rt.leader:getInventory() end)
+  local champ = rt and M.champ_ch(rt)
+  if champ then
+    local ok, dead, inv = pcall(function() return champ:isDead(), champ:getInventory() end)
     if ok and not dead and inv then return inv, "champ" end
   end
   local g = rawget(_G, "KMM_Gov")
@@ -673,7 +686,13 @@ end
 function M.epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- T-017: world epoch of the load gate
 function M.sync(S)   -- другой мир (загрузка сейва; T-017: новая эпоха ворот загрузки): прошлый мир не трогать (класс H3 batch34)
   local ep = M.epoch()
-  if M.rt.S ~= S or M.rt.E ~= ep then M.rt.S, M.rt.E = S, ep; M.rt.champ = {} end
+  if M.rt.S == S and M.rt.E == ep then return end
+  if M.rt.E ~= nil and M.rt.E ~= ep then
+    local hands = {}
+    for _, x in pairs(M.rt.champ) do if x.hd then hands[#hands + 1] = x.hd end end
+    pcall(function() rawget(_G, "KMM_Gov").held_report(hands) end)
+  end
+  M.rt.S, M.rt.E = S, ep; M.rt.champ = {}
 end
 
 function M.tick()

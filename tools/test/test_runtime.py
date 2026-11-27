@@ -108,6 +108,8 @@ function IN_WORLD(pl, leader, fid, pos)
   leader.getHandle = leader.getHandle or function() return hd end
   CHARS = CHARS or {}; CHARS[#CHARS + 1] = leader
 end
+-- the engine's set of loaded characters with has(): a lookup by pointer that does not touch the object
+function SET_WITH_HAS(set) return setmetatable(set, { __index = { has = function(_, c) return rawget(set, c) == true end } }) end
 function WITH_HAND(ch, s)   -- a stub character of a test's own: give it the handle every Character has in the game
   local hd = HAND(ch, s or tostring(ch))
   ch.getHandle = ch.getHandle or function() return hd end

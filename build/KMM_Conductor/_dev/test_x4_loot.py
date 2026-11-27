@@ -179,8 +179,16 @@ local uu = RR.ruin(R(), site.sid, day); uu.dug, uu.dfid = day, fid
 tick(); tick()
 check(nbox() == 12 and not uu.done and (DESTROYED or 0) == 0, "dig without champion/expedition squad -> boxes untouched")
 -- 4б. чемпион фракции загружен: лучшие стопки переносятся ему, без уничтожения
-local CHI = INV({}); local CHL = { isDead = function() return false end, getInventory = function() return CHI end }
-RR.rt.champ[fid] = { leader = CHL }
+local CHI = INV({}); local CHL = WITH_HAND({ isDead = function() return false end, getInventory = function() return CHI end })
+local gwh = getGameWorld
+getGameWorld = function()   -- the champion is in the engine's live set (has)
+  local w = gwh()
+  local base = w.getCharacterUpdateList
+  w.getCharacterUpdateList = function(self) local set = base(self); set[CHL] = true; return SET_WITH_HAS(set) end
+  return w
+end
+local function CHAMP() return { hd = CHL:getHandle(), ep = RR.epoch() } end
+RR.rt.champ[fid] = CHAMP()
 local O0 = OBJS; OBJS = {}; tick()
 check(not uu.done and nbox() == 12, "dig waits until ruin boxes are loaded"); OBJS = O0
 tick()
@@ -193,7 +201,7 @@ RR.rt.champ[fid] = nil
 -- 4в. рядом база игрока: руины не трогаются ни вскрытием, ни живыми искателями
 fresh(true); DAYV = DAYV + P.ruin_win + 1; R().ruin[site.sid] = nil
 uu = RR.ruin(R(), site.sid, C.day()); uu.dug, uu.dfid = C.day(), fid
-RR.rt.champ[fid] = { leader = CHL }; LEADER_INV = INV({}); SNAP.list = { looter(pros) }
+RR.rt.champ[fid] = CHAMP(); LEADER_INV = INV({}); SNAP.list = { looter(pros) }
 tick(); DAYV = DAYV + 1; tick()
 check(nbox() == 12 and #LEADER_INV.items == 0 and #CHI.items == P.dig_take, "player base nearby -> nothing taken")
 RR.rt.champ[fid] = nil
@@ -253,7 +261,8 @@ local sph0 = SPH
 DAYV = DAYV + 1; tick()
 check(SPH == sph0 and #LEADER_INV.items == 0, "far player -> no scan")
 -- 8. смена мира сбрасывает указатели чемпионов
-RR.rt.champ.x = { leader = {} }
+RR.rt.champ.x = { hd = CHL:getHandle(), ep = RR.epoch() }
+getGameWorld = gwh
 C.reset(); tick()
 check(next(RR.rt.champ) == nil, "world change clears leader refs")
 check((DESTROYED or 0) == 0, "removeItemAutoDestroy never called")

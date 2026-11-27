@@ -42,7 +42,7 @@ local ch = MKCH("PC1", pf or "player", ox + 500, oz + 500, { player = true, plat
 PCS[1] = ch; CHARS[1] = ch
 -- платформа: createRandomSquad возвращает отряд с лидером, у которого видны addItem/equipItem
 GIVEN, EQUIPPED = {}, {}
-LEADER = { dead = false }
+LEADER = WITH_HAND({ dead = false })
 function LEADER:isDead() return self.dead end
 function LEADER:getInventory() return { addItem = function(_, it) GIVEN[#GIVEN + 1] = it; return true end, equipItem = function(_, it) EQUIPPED[#EQUIPPED + 1] = it end } end
 local old = getGameWorld
@@ -51,6 +51,8 @@ getGameWorld = function()
   local f0 = w.theFactory.createRandomSquad
   w.theFactory.createRandomSquad = function(...) f0(...); return { getSquadLeader = function() return LEADER end } end
   w.theFactory.createItem = function(_, gd) return { gd = gd } end
+  local base = w.getCharacterUpdateList
+  w.getCharacterUpdateList = function(self) local set = base(self); set[LEADER] = true; return SET_WITH_HAS(set) end   -- the champion is loaded
   return w
 end
 local function pump(n, dd) for i = 1, n do CLOCK = CLOCK + 80; DAYV = DAYV + (dd or 0.25); FIRE("GameWorld::charsUpdate", {}) end end
