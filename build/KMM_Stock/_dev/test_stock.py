@@ -592,6 +592,19 @@ def t_short_price(lua):
       T.short = { metal = "bad" }
       KMM_Stock.price_x("A")
       assert(T.short == nil, "a corrupt mark is dropped")
+      -- the day step drops expired marks in a town whose price nobody reads; live ones (last day included) stay
+      local d = st.last_day
+      local U = st.towns.B
+      assert(U, "second town")
+      U.short = { metal = d, food = d + 5, med = "bad" }; U.racket, U.racket_by = d, 7
+      T.short = { metal = d + 1 }; T.racket, T.racket_by = d + 1, 8
+      DAY = d + 1.5; for _ = 1, 12 do TICK(1, 1, 0); DRAIN() end
+      assert(st.last_day == d + 1, "a day passed: " .. d .. " -> " .. st.last_day)
+      assert(U.short and U.short.metal == nil and U.short.med == nil and U.short.food == d + 5, "expired and corrupt short marks dropped")
+      assert(U.racket == nil and U.racket_by == nil, "expired racket dropped")
+      assert(T.short and T.short.metal == d + 1 and T.racket == d + 1 and T.racket_by == 8, "marks on their last day stay")
+      DAY = d + 6.5; for _ = 1, 40 do TICK(1, 1, 0); DRAIN() end
+      assert(st.last_day == d + 6 and U.short == nil and T.short == nil and T.racket == nil and T.racket_by == nil, "empty short table removed")
       assert(count(KMM_Stock.disabled()) == 0, "nothing disabled")
     """, "short price")
 

@@ -88,7 +88,7 @@ M.SYL_C = { "a", "o", "u", "ek", "ar", "en", "ak", "ra", "is", "on", "ug" }
 M.EPI = { "the Knife", "Two-Fingers", "the Butcher", "Sandrat", "the Smiler", "Coldeye", "the Tax", "Gravel", "the Leech", "Rustjaw",
           "the Snake", "Bonecutter", "the Debt", "Scald", "the Collector", "Mudfoot", "the Grin", "Saltcrow", "the Widow", "Blackhand" }
 M.PRIO = { outlaw_dead = true, outlaw_jailed = true, outlaw_escape = true, outlaw_hired = true, outlaw_manhunt = true, outlaw_new = true,
-           outlaw_epithet = true }
+           outlaw_epithet = true, outlaw_scattered = true }
 -- личность по делам: первое дело, ставшее привычкой, даёт заслуженное прозвище (вместо случайного с рождения) и склонность.
 -- k — счётчик в o.cr, n — порог; town — в прозвище город поборов. Порядок — приоритет при одновременном пороге.
 M.EARN = {
@@ -608,14 +608,18 @@ function M.queue(O, cfg, day, o, D)   -- D (необязательно): упа�
   O.q[#O.q + 1] = e
   return e
 end
+function M.born_queued(C, O, D, day, q)   -- замена из очереди; q.dc: весть о разбежавшейся банде звучит, только когда замена родилась
+  local o = M.born(C, O, D, day, q.r, q.g, q.h)
+  if o and q.dc and M.gname(D, q.dc) ~= "a gang" and M.gname(D, q.g) ~= "a gang" then
+    M.emit(C, D, o, "outlaw_scattered", string.format("The crew of %s scattered, the men drift to %s.", M.gthe(D, q.dc), M.gthe(D, q.g)))
+  end
+  return o
+end
 function M.die(C, O, D, cfg, o, day, how)
   M.emit(C, D, o, "outlaw_dead", string.format("%s of %s %s. The %d-cat bounty is closed.", o.n, M.gthe(D, o.g), how, o.b), { status = "dead" })
   if o.pg then local NM = rawget(_G, "KMM_Nemesis"); if NM and NM.on_dead then pcall(NM.on_dead, o, how) end end   -- NEMESIS: соперник погиб
   M.remove(O, o)
-  local qe = M.queue(O, cfg, day, o, D)
-  if qe and qe.dc and M.gname(D, qe.dc) ~= "a gang" and M.gname(D, qe.g) ~= "a gang" then
-    M.emit(C, D, o, "outlaw_scattered", string.format("The crew of %s scattered, the men drift to %s.", M.gthe(D, qe.dc), M.gthe(D, qe.g)))
-  end
+  M.queue(O, cfg, day, o, D)
   M.stats.dead = M.stats.dead + 1
 end
 function M.hunter(o)   -- охотник из KMM_Fates (наёмник в силе) забирает награду: репутация и шаг к повышению; имя идёт в слух
@@ -692,7 +696,7 @@ function M.day_step(C, O, D, day)
   local n = 0; for _ in pairs(O.L) do n = n + 1 end
   for _, q in ipairs(O.q) do
     if day >= q.d and n < cfg.count then
-      if M.born(C, O, D, day, q.r, q.g, q.h) then n = n + 1 end
+      if M.born_queued(C, O, D, day, q) then n = n + 1 end
     else keep[#keep + 1] = q end
   end
   O.q = keep

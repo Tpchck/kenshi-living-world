@@ -175,14 +175,25 @@ local function kill(hr, i)
   local ev2; for k = n0 + 1, #OEV do if OEV[k].type == "outlaw_scattered" then ev2 = OEV[k] end end
   return Os.q[1], ev2
 end
+local function birth(q, d)   -- замена из очереди -> родившийся (или nil), новость о разбежавшейся банде (или nil)
+  local n0 = #OEV; Mo.DAY_EMITS = Mo.cfg().max_emits_day or 4   -- дневной лимит исчерпан: весть всё равно звучит
+  local o2 = Mo.born_queued(C, Os, d or D2, 901, q)
+  local ev2; for k = n0 + 1, #OEV do if OEV[k].type == "outlaw_scattered" then ev2 = OEV[k] end end
+  return o2, ev2
+end
 P.heir_p = 0; P.scatter_p = 1
 local q1, ev1 = kill("RA", 9001)
 check(q1 and q1.g == "gb" and q1.r == "RA" and q1.dc == "ga", "scatter: replacement takes the neighbouring gang label in the same region")
-check(ev1 and ev1.text == "The crew of the Dust Reavers scattered, the men drift to the Rust Wolves.", "scatter: news text " .. tostring(ev1 and ev1.text))
-local bo = Mo.born(C, Os, D2, 901, q1.r, q1.g, q1.h)
+check(ev1 == nil, "scatter: no news on the day the leader falls")
+local nobody, evn = birth(q1, { gangs = D2.gangs, homes = {}, regions = {} })
+check(nobody == nil and evn == nil, "scatter: no replacement born -> no news")
+local bo, evb = birth(q1)
 check(bo and bo.g == "gb" and bo.hr == "RA", "scatter: the born one leads the new gang in the same region")
+check(evb and evb.text == "The crew of the Dust Reavers scattered, the men drift to the Rust Wolves.", "scatter: news told at birth " .. tostring(evb and evb.text))
 local q2, ev2 = kill("RB", 9002)
 check(q2 and q2.g == nil and q2.dc == nil and ev2 == nil, "scatter: no other gang in the region -> old behaviour, no news")
+local _, evb2 = birth({ r = "RA" })
+check(evb2 == nil, "scatter: an ordinary replacement carries no scatter news")
 P.scatter_enabled = false
 local q3, ev3 = kill("RA", 9003)
 check(q3 and q3.g == nil and q3.dc == nil and ev3 == nil, "scatter: switch off -> old behaviour")

@@ -51,6 +51,7 @@ check(S.stock.towns[dst].q.metal == q0, "destination stock is not written off a 
 local ev
 for _, e in ipairs(S.events) do if e.type == "caravan_short" then ev = e end end
 check(ev and ev.town_sid == dst and ev.cat == "metal" and ev.n == 12, "event caravan_short carries town_sid, cat, n")
+check(ev and ev.sender == "x", "event caravan_short names the sender (Rumors: one rumour per loss): " .. tostring(ev and ev.sender))
 check(C.road_off().short == nil, "road_short did not disable itself")
 
 -- 2) a second loss in the same category extends, never shortens

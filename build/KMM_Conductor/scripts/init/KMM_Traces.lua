@@ -1915,7 +1915,7 @@ local function lost_scan(px, pz, snap)
         end
       end
       if by == "player" and not amid then killer = nil end   -- the player was at the wreck and no ambush: nobody else is accused (rumour and grudge)
-      C.emit({ type = "caravan_lost", a = e.fid, town_sid = ts, to_sid = nil, by = by, killer = killer, ambush = amid, x = e.x, z = e.z })   -- x,z: место остова (реплика отряда Nemesis)
+      C.emit({ type = "caravan_lost", a = e.fid, town_sid = ts, by = by, killer = killer, ambush = amid, x = e.x, z = e.z })   -- x,z: место остова (реплика отряда Nemesis)
       dlog(string.format("caravan lost: %s by=%s near %s killer=%s", tostring(e.fid), by, tostring(ts), tostring(killer)))
     end
   end

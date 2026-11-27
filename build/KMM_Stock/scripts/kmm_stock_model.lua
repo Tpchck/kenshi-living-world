@@ -251,7 +251,6 @@ local function on_event(stock, cs, cfg, ev, day, emit)
       for _, c in ipairs({ "food", "metal", "weapons", "armor", "med" }) do take(s, c, (s.q[c] or 0) * P(stock, "caravan_lost_take")) end
     end
     s.cut = day + P(stock, "caravan_cut_days")
-    if ev.to_sid and T[ev.to_sid] then T[ev.to_sid].cut = day + math.floor(P(stock, "caravan_cut_days") / 2) end
     stock.metrics.caravans_lost_ev = (stock.metrics.caravans_lost_ev or 0) + 1
   elseif ty == "chaos_incursion" and ev.town_sid and T[ev.town_sid] then
     plunder(stock, T[ev.town_sid], 0.2, nil)
@@ -434,6 +433,17 @@ local function caravans(stock, cs, cfg, day, emit)
   end
 end
 
+-- Marks other modules leave on a town (short[cat]: a lost caravan; racket, racket_by: a gang) live up to their last day inclusive.
+local function expire_marks(s, day)
+  if s.short ~= nil then
+    if type(s.short) == "table" then
+      for c, last in pairs(s.short) do if type(last) ~= "number" or last < day then s.short[c] = nil end end
+    end
+    if type(s.short) ~= "table" or next(s.short) == nil then s.short = nil end
+  end
+  if s.racket ~= nil and (type(s.racket) ~= "number" or s.racket < day) then s.racket, s.racket_by = nil, nil end
+end
+
 local function account(stock, cfg, day, emit)
   local Mx = stock.metrics
   Mx.days = Mx.days + 1
@@ -443,6 +453,7 @@ local function account(stock, cfg, day, emit)
   for t, s in pairs(stock.towns) do
     do
       s.lv, s.tn = s.lv or {}, s.tn or {}   -- публикуются для дирижёра: уровень (доля нормы) и норма по категориям
+      expire_marks(s, day)
       for _, c in ipairs(CATS) do
         local Tn = Tc(stock, s, c)
         local q = tonumber(s.q[c]) or 0

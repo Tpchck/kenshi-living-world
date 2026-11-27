@@ -423,6 +423,7 @@ local function readConductor()
                    att = ev.attacker or "", def = ev.defender or "", leader_sid = ev.leader_sid or "", leader = ev.leader_name or "",   -- ptr: key (a name)
                    status = ev.status or "", cat = ev.cat or "", text = (type(ev.text) == "string" and #ev.text < 300) and ev.text or "", a = ev.a, b = ev.b, fid = ev.fid,
                    x = tonumber(ev.x), z = tonumber(ev.z),    -- R2: точка события (место боя и т.п.) для метки на карте
+                   sender = ev.sender,    -- caravan_short: the faction that sent the lost caravan
                    killer = ev.killer,    -- caravan_lost: the faction of the nearest foreign NPC at the wreck (a faction id; ev.attacker is the victim's name)
                    kind = ev.kind, by_player = ev.by_player and true or nil }   -- V6: вид дела ядра (слияние однотипного шума)
     order[#order + 1] = id
@@ -850,6 +851,28 @@ local function toldIndex()
   return idx
 end
 
+-- One loss, one rumour: caravan_lost (the wreck was seen) and caravan_short (the destination goes without) of one sender on one day
+-- are the same loss. The shortage line is silent while such a loss is known; once the shortage line was told, the loss is silent.
+local function lossKey(who, day)
+  if who == nil or who == "" then return "" end
+  return tostring(who) .. "|" .. math.floor(tonumber(day) or 0)
+end
+local function sameLoss(idx)   -- -> function(e) -> true: e is the second half of a loss and is not told
+  local lost, short = {}, {}
+  for _, id in ipairs(R.order) do
+    local e = R.events[id]
+    local ty = e and e.type
+    if ty == "caravan_lost" then lost[lossKey(e.a, e.day)] = true
+    elseif ty == "caravan_short" and idx[tostring(id)] then short[lossKey(e.sender, e.day)] = true end
+  end
+  lost[""], short[""] = nil, nil   -- no known sender: never paired
+  return function(e)
+    if e.type == "caravan_short" then return lost[lossKey(e.sender, e.day)] == true end
+    if e.type == "caravan_lost" then return short[lossKey(e.a, e.day)] == true end
+    return false
+  end
+end
+
 ----------------------------------------------------------------------- V3 ЖУРНАЛ УСЛЫШАННОГО
 -- ManagementScreen.getSingleton():addMessage(owner, msg, MessageLogColor.ML_NORMAL) — вкладка сообщений окна управления (✓код, BindingsReference ManagementScreen).
 -- Окна нет (ранняя загрузка) — строка ждёт в очереди; класса нет и SHOW_IN_MESSAGE_LOG — showPlayerAMessage_withLog. Ошибка вызова выключает только журнал.
@@ -938,6 +961,7 @@ local function visibility()
   local byT, M, N, K, J, D = {}, 0, 0, 0, 0, 0
   local h = gameHours()
   local dayNow, lp = h and h / 24 or nil, R.lastXZ
+  local silent = sameLoss(idx)
   for _, id in ipairs(R.order) do
     local e = R.events[id]
     if e then
@@ -949,7 +973,7 @@ local function visibility()
       if v == "say" then N = N + 1; b.s = b.s + 1 elseif v == "merged" then K = K + 1; b.s = b.s + 1
       elseif v == "journal" then J = J + 1 end   -- T-015 L1: road line in the journal only — counted apart, not in pct
       local ready = v == "say" or v == "merged"
-      if not ready and dayNow and lp and tellable(e) then   -- review T-016: no captureAllowed here (it counts skips and logs)
+      if not ready and dayNow and lp and tellable(e) and not silent(e) then   -- review T-016: no captureAllowed here (it counts skips and logs)
         local ex, ez = eventXZ(e)
         local delay = R.heard[tostring(id)] and 0 or newsDelay(e, ex, ez, lp[1], lp[2])
         ready = dayNow - (e.day or 0) >= delay
@@ -1130,9 +1154,10 @@ local function collectCands(lx, lz, dayNow, o)
   o = o or {}
   local idx = toldIndex()
   local cands, groups = {}, {}
+  local silent = sameLoss(idx)
   for i = #R.order, 1, -1 do                       -- свежие события первыми
     local e = R.events[R.order[i]]
-    if e and not idx[tostring(e.id)] and tellable(e) and captureAllowed(e) then
+    if e and not idx[tostring(e.id)] and not silent(e) and tellable(e) and captureAllowed(e) then
       local ex, ez = eventXZ(e)
       local delay, dist = newsDelay(e, ex, ez, lx, lz)
       local herald = R.heard[tostring(e.id)] and true or false

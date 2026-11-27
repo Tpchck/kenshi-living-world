@@ -213,6 +213,33 @@ local sru = R.fn.compose({ type = "caravan_short", town = "Bark", cat = "metal" 
 R.CFG.LANG = lang0
 check(type(sru) == "string" and sru:find("Bark", 1, true) and not sru:find("%", 1, true), "caravan_short ru branch composes: " .. tostring(sru))
 
+-- one loss, one rumour: caravan_lost and caravan_short of one sender on one day
+do
+  local function lostEv(day) return { type = "caravan_lost", day = day, a = "f1", attacker = "Traders Guild", x = A.x, z = A.z } end
+  local function shortEv(day, who) return { type = "caravan_short", day = day, sender = who, a = "f2", town_name = "Bark", cat = "metal" } end
+  local function run_ticks() for _ = 1, 5 do tick() end end
+  local function said(word) local n = 0; for _, t in ipairs(SAID) do if t:find(word, 1, true) then n = n + 1 end end; return n end
+  for _, order in ipairs({ "lost first", "short first" }) do
+    reset_state()
+    local l, s = lostEv(100), shortEv(100, "f1")
+    setevents(order == "lost first" and { l, s } or { s, l })
+    at(101); run_ticks()
+    check(#SAID == 1 and said("Bark") == 0 and said("Traders Guild") == 1, "pair (" .. order .. "): only the loss is told: " .. table.concat(SAID, " / "))
+  end
+  -- the shortage line was already told when the wreck is seen: the loss stays silent
+  reset_state()
+  setevents({ shortEv(100, "f1") }); at(100.2); run_ticks()
+  check(#SAID == 1 and said("Bark") == 1, "short alone is told")
+  setevents({ shortEv(100, "f1"), lostEv(100) }); at(101); run_ticks()
+  check(#SAID == 1, "the loss after a told shortage is not told again: " .. table.concat(SAID, " / "))
+  -- another sender or another day: two losses, two rumours
+  for _, case in ipairs({ { 100, "f9", "another sender" }, { 99, "f1", "another day" }, { 100, nil, "unknown sender" } }) do
+    reset_state()
+    setevents({ lostEv(100), shortEv(case[1], case[2]) }); at(101); run_ticks()
+    check(#SAID == 2 and said("Bark") == 1, case[3] .. ": both told: " .. table.concat(SAID, " / "))
+  end
+end
+
 -- caravan_lost: the address (nearest town + side, no coordinates), the killer only from the event field, far/garbled rumour keeps no town
 reset_state()
 do

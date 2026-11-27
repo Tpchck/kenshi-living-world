@@ -373,7 +373,7 @@ local function road_short_impl(e)
   s.short[e.c] = math.max(prev, untl)   -- a second loss extends the mark, never shortens it
   rd_stat("lost_short")
   if prev >= day then return untl end   -- the town is already short of it: one piece of news per mark, a run of ambushes does not flood the chronicle
-  KC.emit({ type = "caravan_short", a = KC.owner_of(e.to), town_sid = e.to, town_name = KC.TOWN_NAME and KC.TOWN_NAME[e.to] or nil, cat = e.c, n = e.n })
+  KC.emit({ type = "caravan_short", a = KC.owner_of(e.to), sender = e.f, town_sid = e.to, town_name = KC.TOWN_NAME and KC.TOWN_NAME[e.to] or nil, cat = e.c, n = e.n })
   return untl
 end
 for k, v in pairs({ROADS_OFF = ROADS_OFF, road_short_impl = road_short_impl, rd_on = rd_on, rsafe = rsafe, rd_add = rd_add, rd_travel = rd_travel, roads_step = roads_step, road_plan_impl = road_plan_impl, road_depart_impl = road_depart_impl, road_claim_impl = road_claim_impl, rd_arrive = rd_arrive, rd_slot = rd_slot, rd_stat = rd_stat, rd_wanderer_ok = rd_wanderer_ok, road_visit_impl = road_visit_impl, road_heat_impl = road_heat_impl, road_route_heat_impl = road_route_heat_impl, road_grid_list = road_grid_list}) do KC.RDS[k] = v end
