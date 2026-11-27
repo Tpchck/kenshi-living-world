@@ -1,6 +1,6 @@
 ---
 id: T-018
-status: ready (waits for the playtest choice)
+status: ready
 block: signs of the playtest session 26.11 22:39..23:03 (new game, save "Ordo Hermeticum")
 decision: docs/decisions/0001 (fix at the cause), 0004, 0005
 install: one build after all steps, game closed

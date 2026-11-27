@@ -17,7 +17,9 @@ Save "Ordo Hermeticum" (23:03:33) is complete and readable.
 ## Course
 - ADR 0004 (P5 shelter, gear by place and role), 0005 (save compatibility lowest), 0006 (tone). Lore canon: docs/LORE.md;
   the start: docs/LORE_CASTAWAY.md.
-- Scope was frozen until this playtest. It has happened: T-017 first, then the blocks the playtest chooses.
+- Scope was frozen until this playtest. 27.11 the playtest chose every audit block, run in this order: crash (T-017),
+  process (T-019), session defects (T-018), economy and combat, living world, lore (their task files follow the data
+  check). Race hit chances: vanilla values for every race.
 
 ## Signs of this session (installed tasks)
 | task | found (confirmed in game) | missing, failed or no event |
