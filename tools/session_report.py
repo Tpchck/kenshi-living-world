@@ -997,6 +997,216 @@ def driver_events(t0):
     return [f"журнал Windows (драйвер, крэши kenshi), {len(rows)} событий:"] + ["  " + l for l in rows[:12]]
 
 
+# --- защиты кампании и сборки (27.11): кладовая сейва, расхождения чужих модов, здоровье ----------------------------------------
+WORKSHOP = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
+INSTALLED = os.path.join(ROOT, "rules", "installed_manifest.json")
+MERGED = os.path.join(ROOT, "rules", "merged_manifest.json")
+MOD_STAT = os.path.join(LOGS, "mod_stat.json")     # path -> [size, mtime_ns, md5]: когда размер и mtime те же, md5 не считается
+TREND = os.path.join(LOGS, "trend.tsv")
+TREND_HEAD = "date\tcampaign\tsave_bytes\tzone_files\tstate_bytes"
+
+
+def vault_section():
+    """Копия свежей кампании в backup/saves (тег session) в начале разбора; ошибка печатается, разбор идёт дальше."""
+    import contextlib
+    import io
+    buf = io.StringIO()
+    try:
+        import release
+        with contextlib.redirect_stdout(buf):
+            release.vault()
+    except Exception as e:   # noqa: BLE001
+        buf.write(f"ВНИМАНИЕ: кладовая кампании не скопирована ({type(e).__name__}: {e})\n")
+    return [l for l in buf.getvalue().splitlines() if l.strip()]
+
+
+def mod_sources(installed=None, merged=None, work=None):
+    """-> [(имя, путь, ожидаемый md5)] Workshop-модов, на которых собрана сборка: installed_manifest (src workshop:ID)
+    и merged_manifest (sources с путями)."""
+    out, seen = [], set()
+    try:
+        for n, v in json.load(open(installed or INSTALLED, encoding="utf-8")).get("mods", {}).items():
+            if str(v.get("src", "")).startswith("workshop:"):
+                out.append((n, os.path.join(work or WORKSHOP, v["src"].split(":", 1)[1], n), v.get("md5")))
+    except (OSError, ValueError):
+        pass
+    try:
+        for v in json.load(open(merged or MERGED, encoding="utf-8")).get("sources", []):
+            out.append((v.get("name") or os.path.basename(v.get("path", "")), v.get("path", ""), v.get("md5")))
+    except (OSError, ValueError):
+        pass
+    res = []
+    for n, p, m in out:
+        k = (os.path.normcase(os.path.normpath(p)), m)
+        if p and m and k not in seen:
+            seen.add(k)
+            res.append((n, p, m))
+    return res
+
+
+def _md5(path):
+    import hashlib
+    h = hashlib.md5()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def foreign_mods_changed(sources=None, stat_path=None):
+    """Чужие моды сверяются с md5 установки: размер и mtime как в прошлый раз -> прошлый md5 без чтения файла, иначе md5
+    заново. Чужие файлы только читаются. -> одна строка."""
+    sources = mod_sources() if sources is None else sources
+    stat_path = stat_path or MOD_STAT
+    if not sources:
+        return "чужие моды: манифесты установки не прочитаны, сверка невозможна"
+    try:
+        cache = json.load(open(stat_path, encoding="utf-8"))
+    except (OSError, ValueError):
+        cache = {}
+    changed, missing = [], []
+    for n, p, want in sources:
+        try:
+            st = os.stat(p)
+            c = cache.get(p)
+            if c and c[0] == st.st_size and c[1] == st.st_mtime_ns:
+                got = c[2]
+            else:
+                got = _md5(p)
+                cache[p] = [st.st_size, st.st_mtime_ns, got]
+        except OSError:
+            missing.append(n)
+            continue
+        if got != want:
+            changed.append(n)
+    try:
+        json.dump(cache, open(stat_path, "w", encoding="utf-8"))
+    except OSError:
+        pass
+    bits = []
+    if changed:
+        bits.append(f"чужие моды изменились с установки: {len(changed)} ({', '.join(changed[:10])}{', ...' if len(changed) > 10 else ''})")
+    else:
+        bits.append(f"чужие моды: без изменений (сверено {len(sources) - len(missing)})")
+    if missing:
+        bits.append(f"источник недоступен: {len(missing)} ({', '.join(missing[:5])}{', ...' if len(missing) > 5 else ''})")
+    return "; ".join(bits)
+
+
+def _tree(path):
+    """-> (байт, файлов) папки; нечитаемое пропускается."""
+    size = files = 0
+    for d, _, fs in os.walk(path):
+        for f in fs:
+            try:
+                size += os.path.getsize(os.path.join(d, f))
+                files += 1
+            except OSError:
+                pass
+    return size, files
+
+
+def _conductor_bytes(path=None):
+    """Размер состояния дирижёра из последней строки 'state saved ... bytes=N' debug.log (читается хвост файла)."""
+    path = path or os.path.join(LOGS, "debug.log")
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 4_000_000))
+            tail = f.read().decode("utf-8", "replace")
+    except OSError:
+        return None
+    hits = re.findall(r"state saved .*? bytes=(\d+)", tail)
+    return int(hits[-1]) if hits else None
+
+
+def _latest_in(root):
+    best, when = None, -1.0
+    for d in os.listdir(root) if os.path.isdir(root) else []:
+        q = os.path.join(root, d, "quick.save")
+        if "kmm" not in d.lower() and os.path.isfile(q) and os.path.getmtime(q) > when:
+            best, when = d, os.path.getmtime(q)
+    return best
+
+
+def trend_row(save_root=None, debug_log=None, now=None):
+    """-> {date, campaign, save_bytes, zone_files, state_bytes} | None (кампании нет)."""
+    if save_root is None:
+        import release
+        save_root = release.SAVES
+    name = _latest_in(save_root)
+    if not name:
+        return None
+    size, _ = _tree(os.path.join(save_root, name))
+    zones = 0
+    zdir = os.path.join(save_root, name, "zone")
+    if os.path.isdir(zdir):
+        zones = sum(1 for f in os.listdir(zdir) if os.path.isfile(os.path.join(zdir, f)))
+    return {"date": (now or datetime.datetime.now()).strftime("%Y-%m-%d %H:%M"), "campaign": name, "save_bytes": size,
+            "zone_files": zones, "state_bytes": _conductor_bytes(debug_log)}
+
+
+def trend_update(row, path=None, write=True):
+    """Дописывает строку в logs/trend.tsv (write=False — только сравнение). -> прошлая строка той же кампании | None."""
+    path = path or TREND
+    prev = None
+    try:
+        for l in open(path, encoding="utf-8").read().splitlines()[1:]:
+            c = l.split("\t")
+            if len(c) >= 5 and c[1] == row["campaign"]:
+                prev = {"date": c[0], "save_bytes": int(c[2]), "zone_files": int(c[3]), "state_bytes": int(c[4]) if c[4].isdigit() else None}
+    except (OSError, ValueError):
+        pass
+    if write:
+        try:
+            new = not os.path.isfile(path)
+            with open(path, "a", encoding="utf-8", newline="\n") as f:
+                if new:
+                    f.write(TREND_HEAD + "\n")
+                f.write("\t".join("-" if row[k] is None else str(row[k]) for k in ("date", "campaign", "save_bytes", "zone_files", "state_bytes")) + "\n")
+        except OSError:
+            pass
+    return prev
+
+
+def _delta(now, before, unit=1, suffix=""):
+    if now is None or before is None:
+        return "?"
+    d = (now - before) / unit
+    return f"{d:+.1f}{suffix}" if unit != 1 else f"{int(d):+d}{suffix}"
+
+
+def health_section(drv_lines, write=True, dumps_dir=None, save_root=None, trend_path=None):
+    """Здоровье в двух строках: падения (crashDump игры, crash_keep плагина), сбросы драйвера, рост сейва между разборами."""
+    dumps = sorted(glob.glob(os.path.join(dumps_dir or GAME_DIR, "crashDump*.zip")), key=os.path.getmtime)
+    keeps = sorted(glob.glob(os.path.join(LOGS, "crash_keep", "*")))
+    last_d = datetime.datetime.fromtimestamp(os.path.getmtime(dumps[-1])).strftime("%Y-%m-%d %H:%M") if dumps else "-"
+    last_k = os.path.basename(keeps[-1])[:15] if keeps else "-"
+    first = drv_lines[0] if drv_lines else ""
+    m = re.search(r"(\d+) событий", first)
+    drv = "журнал не прочитан" if "не прочитан" in first else (m.group(1) if m else "нет")
+    out = [f"падения: crashDump {len(dumps)} (последний {last_d}), crash_keep {len(keeps)} (последний {last_k}); "
+           f"события драйвера и крэши kenshi в журнале Windows за сессию: {drv}"]
+    try:
+        row = trend_row(save_root)
+        if row is None:
+            out.append("сейв кампании: не найден")
+        else:
+            prev = trend_update(row, path=trend_path, write=write)
+            st = row["state_bytes"]
+            line = (f"сейв «{row['campaign']}»: {row['save_bytes'] / 1e6:.1f} МБ, файлов зон {row['zone_files']}, "
+                    f"состояние дирижёра {st if st is not None else '?'} байт")
+            if prev:
+                line += (f"; с разбора {prev['date']}: {_delta(row['save_bytes'], prev['save_bytes'], 1e6, ' МБ')}, "
+                         f"зоны {_delta(row['zone_files'], prev['zone_files'])}, дирижёр {_delta(st, prev['state_bytes'])} байт")
+            else:
+                line += "; прошлых разборов в logs/trend.tsv нет"
+            out.append(line)
+    except Exception as e:   # noqa: BLE001
+        out.append(f"сейв кампании: не измерен ({type(e).__name__}: {e})")
+    return out
+
+
 _BRAWL = re.compile(r"brawl: (?P<a>.+?) hit (?P<b>.+?) near (?P<near>.+?) \(model rel [^)]*\)(?: in_town (?P<town>.+))?$")
 _DEED_IN = re.compile(r"deed: \S+ \S+ (?P<a>[^>\s]+)>(?P<b>\S+) n=\d+ .* in_town (?P<town>.+)$")
 
@@ -2225,6 +2435,7 @@ def wave_signs(t0, save_root=None):
     return out
 
 def main():
+    vault_lines = vault_section()
     since_t = since_arg(sys.argv[1:]) or last_report_time()
     every = launches()
     sel, note = select_launches(every, since_t)
@@ -2245,7 +2456,10 @@ def main():
     parts += ["--- драки внутри стен (T-007) ---"] + walls_fights(t0)
     parts += ["--- P4: рост через соперников (T-013) ---"] + p4_rivals(t0)
     parts += ["--- производительность: Stock / Traces / кванты (T-013) ---"] + perf_section(t0)
-    parts += ["--- журнал Windows: драйвер и крэши ---"] + driver_events(t0)
+    drv = driver_events(t0)
+    parts += ["--- журнал Windows: драйвер и крэши ---"] + drv
+    parts += ["--- здоровье и защиты (кладовая сейва, чужие моды, рост сейва) ---"] + vault_lines
+    parts += [foreign_mods_changed()] + health_section(drv, write="--no-offsets" not in sys.argv)
     parts += ["--- одежда NPC (свежий сейв) ---", run_tool("save_report.py").strip(), gear_freq_line()]
     parts += ["--- мир движка по сейвам сессии ---"] + runtime_off() + world_unseen(t0) + world_by_saves(t0)
     txt = "\n".join(parts)

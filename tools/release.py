@@ -5,6 +5,7 @@ python tools\\release.py rollback          — вернуть состояние
                                             повторный запуск даёт то же самое состояние
 python tools\\release.py rollback <имя>    — вернуть конкретный снимок
 python tools\\release.py safe              — аварийный режим: mods.cfg без KMM_* (наши моды выключены, основа сборки остаётся)
+python tools\\release.py vault             — кладовая: копия свежей кампании с тегом session в backup\\saves (5 штук, игра может идти)
 python tools\\release.py list              — список снимков
 
 kmm_build.py --install сам делает snapshot перед копированием. Ванильные файлы не трогаются.
@@ -36,7 +37,11 @@ SNAP = os.path.join(ROOT, "backup", "releases")
 SAVES = os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save")
 STATE = os.path.join(ROOT, "state")
 SAVE_COPIES = os.path.join(ROOT, "backup", "saves")
-SAVE_KEEP = 3
+SAVE_KEEP = 3          # копий перед установкой/откатом/safe (любые теги, кроме session)
+SESSION_TAG = "session"
+SESSION_KEEP = 5       # копий кладовой кампании (python tools/release.py vault), считаются отдельно от SAVE_KEEP
+VAULT_TRIES = 3        # сейв открыт игрой на запись (идёт сохранение): повторы с паузой
+VAULT_PAUSE = 5.0
 SNAP_NOTE = 8          # от стольких снимков печатается напоминание о месте на диске
 PART = ".part"         # недописанный снимок или копия сейва: такой папкой не восстанавливают
 
@@ -158,18 +163,38 @@ def _copies():
                   and os.path.isfile(os.path.join(SAVE_COPIES, d, "copy.json")))
 
 
+def _copy_tag(name):
+    try:
+        return json.load(open(os.path.join(SAVE_COPIES, name, "copy.json"), encoding="utf-8")).get("tag", "")
+    except (OSError, ValueError):
+        return ""
+
+
+def _trim_copies(tag):
+    """Кладовая (session) и копии перед операциями считаются порознь: одни не вытесняют другие."""
+    mine = [c for c in _copies() if (_copy_tag(c) == SESSION_TAG) == (tag == SESSION_TAG)]
+    for old_copy in mine[:-(SESSION_KEEP if tag == SESSION_TAG else SAVE_KEEP)]:
+        shutil.rmtree(os.path.join(SAVE_COPIES, old_copy))
+
+
+def _mark_of(name):
+    st = os.stat(os.path.join(SAVES, name, "quick.save"))
+    return {"campaign": name, "size": st.st_size, "mtime_ns": st.st_mtime_ns}
+
+
 def backup_save(tag):
     """Копия самой свежей кампании и её state/ в backup/saves/ -> путь копии | None (сейвов нет).
-    Тот же сейв повторно не копируется; хранятся SAVE_KEEP разных копий (только созданные этой функцией)."""
+    Тот же сейв повторно не копируется (кладовая session сверяется со всеми копиями, остальные — с последней).
+    Хранятся SAVE_KEEP копий перед операциями и SESSION_KEEP копий кладовой, отдельно друг от друга.
+    Сейв только читается; если quick.save изменился за время копирования (игра сохраняла), копия отбрасывается."""
     name = latest_campaign()
     if name is None:
         print("копия сейва: сейвов нет")
         return None
-    st = os.stat(os.path.join(SAVES, name, "quick.save"))
-    mark = {"campaign": name, "size": st.st_size, "mtime_ns": st.st_mtime_ns}
+    mark = _mark_of(name)
     have = _copies()
-    if have:
-        last = os.path.join(SAVE_COPIES, have[-1])
+    for cand in (reversed(have) if tag == SESSION_TAG else have[-1:]):
+        last = os.path.join(SAVE_COPIES, cand)
         old = json.load(open(os.path.join(last, "copy.json"), encoding="utf-8"))
         if {k: old.get(k) for k in mark} == mark:
             print(f"копия сейва: «{name}» не менялся, копия {last}")
@@ -177,17 +202,37 @@ def backup_save(tag):
     os.makedirs(SAVE_COPIES, exist_ok=True)
     stamp = _free_name(SAVE_COPIES, time.strftime("%Y%m%d_%H%M%S") + f"_{tag}")
     dst = os.path.join(SAVE_COPIES, stamp)
-    shutil.copytree(os.path.join(SAVES, name), os.path.join(dst + PART, "save", name))
-    os.makedirs(os.path.join(dst + PART, "state"))
-    for f in sorted(os.listdir(STATE)) if os.path.isdir(STATE) else []:
-        if f.startswith(name + ".") or f == "last.kmmstate":
-            shutil.copy2(os.path.join(STATE, f), os.path.join(dst + PART, "state", f))
-    json.dump(dict(mark, tag=tag), open(os.path.join(dst + PART, "copy.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    os.rename(dst + PART, dst)
-    for old_copy in _copies()[:-SAVE_KEEP]:
-        shutil.rmtree(os.path.join(SAVE_COPIES, old_copy))
+    try:
+        shutil.copytree(os.path.join(SAVES, name), os.path.join(dst + PART, "save", name))
+        os.makedirs(os.path.join(dst + PART, "state"))
+        for f in sorted(os.listdir(STATE)) if os.path.isdir(STATE) else []:
+            if f.startswith(name + ".") or f == "last.kmmstate":
+                shutil.copy2(os.path.join(STATE, f), os.path.join(dst + PART, "state", f))
+        if _mark_of(name) != mark:
+            raise OSError("сейв менялся во время копирования (идёт сохранение)")
+        json.dump(dict(mark, tag=tag), open(os.path.join(dst + PART, "copy.json"), "w", encoding="utf-8"), ensure_ascii=False)
+        os.rename(dst + PART, dst)
+    except BaseException:
+        shutil.rmtree(dst + PART, ignore_errors=True)
+        raise
+    _trim_copies(tag)
     print(f"копия сейва «{name}»: {dst}")
     return dst
+
+
+def vault():
+    """Кладовая кампании: копия сейва с тегом session (можно при запущенной игре, сейв только читается).
+    -> путь копии | None; ошибка не бросается, а печатается (после повторов, если сейв занят записью)."""
+    err = None
+    for i in range(VAULT_TRIES):
+        try:
+            return backup_save(SESSION_TAG)
+        except Exception as e:   # noqa: BLE001
+            err = e
+            if i + 1 < VAULT_TRIES:
+                time.sleep(VAULT_PAUSE)
+    print(f"ВНИМАНИЕ: кладовая кампании не скопирована ({type(err).__name__}: {err}); повторите позже: python tools\\release.py vault")
+    return None
 
 
 def _try_backup_save(tag):
@@ -240,5 +285,7 @@ if __name__ == "__main__":
         rollback(a[1] if len(a) > 1 else None)
     elif a[0] == "safe":
         safe()
+    elif a[0] == "vault":
+        vault()
     else:
         print("\n".join(_list()) or "снимков нет")

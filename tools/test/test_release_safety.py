@@ -199,6 +199,138 @@ def test_no_saves_is_not_an_error():
         assert release.backup_save("pre_install") is None
 
 
+def _vault_stamps(n, w, start=0):
+    for i in range(n):
+        w.save("played", "v" + "x" * (start + i), 5_000_000 + start + i)
+        with mock.patch.object(release.time, "strftime", lambda fmt, i=i: f"2999020{start + i}_000000"):
+            release.backup_save(release.SESSION_TAG)
+
+
+def test_vault_keeps_five_sessions_and_never_deletes_pre_install():
+    with World() as w:
+        w.save("played", "p", 1_000_000)
+        pre = [release.backup_save(t) for t in ("pre_install",)]
+        for i in range(3):
+            w.save("played", "p" + "y" * (i + 1), 2_000_000 + i)
+            with mock.patch.object(release.time, "strftime", lambda fmt, i=i: f"2998010{i}_000000"):
+                pre.append(release.backup_save("pre_install"))
+        _vault_stamps(7, w)
+        tags = [release._copy_tag(c) for c in release._copies()]
+        assert tags.count("session") == release.SESSION_KEEP, tags
+        assert tags.count("pre_install") == release.SAVE_KEEP, tags
+        assert all(os.path.isdir(p) for p in pre[1:]), "vault removed a pre_install copy"
+        last = [c for c in release._copies() if release._copy_tag(c) == "session"][-1]
+        assert read(os.path.join(release.SAVE_COPIES, last, "save", "played", "quick.save")) == "v" + "x" * 6
+
+
+def test_vault_does_not_copy_the_same_save_twice_and_reports_errors():
+    with World() as w:
+        w.save("played", "a", 1_000_000)
+        first = release.vault()
+        assert release.vault() == first and len(release._copies()) == 1
+        w.save("played", "bb", 2_000_000)
+        with mock.patch.object(release.shutil, "copytree", side_effect=PermissionError("locked")), \
+                mock.patch.object(release, "VAULT_PAUSE", 0):
+            assert release.vault() is None, "a failed copy must not raise"
+        assert len(release._copies()) == 1 and not [d for d in os.listdir(release.SAVE_COPIES) if d.endswith(release.PART)]
+
+
+def test_vault_drops_a_copy_torn_by_a_save_in_progress():
+    with World() as w:
+        w.save("played", "a", 1_000_000)
+        real = release.shutil.copytree
+
+        def torn(src, dst, *a, **k):
+            real(src, dst, *a, **k)
+            w.save("played", "changed", 3_000_000)   # the game saved while the copy ran
+        with mock.patch.object(release.shutil, "copytree", torn):
+            try:
+                release.backup_save("session")
+            except OSError:
+                pass
+            else:
+                raise AssertionError("a torn copy was kept")
+        assert release._copies() == []
+
+
+def test_vault_without_saves():
+    with World():
+        assert release.vault() is None
+
+
+def _import_report():
+    import session_report
+    return session_report
+
+
+def test_foreign_mods_check_uses_cache_and_reports_changes():
+    S = _import_report()
+    d = tempfile.mkdtemp(prefix="kmm_mods_")
+    try:
+        import hashlib
+        files = {}
+        for n in ("a.mod", "b.mod"):
+            p = os.path.join(d, n)
+            write(p, "data " + n)
+            files[n] = (p, hashlib.md5(open(p, "rb").read()).hexdigest())
+        src = [(n, p, m) for n, (p, m) in files.items()] + [("gone.mod", os.path.join(d, "gone.mod"), "0" * 32)]
+        stat = os.path.join(d, "stat.json")
+        line = S.foreign_mods_changed(src, stat)
+        assert "без изменений (сверено 2)" in line and "источник недоступен: 1 (gone.mod)" in line, line
+        with mock.patch.object(S, "_md5", side_effect=AssertionError("md5 read although size and mtime are unchanged")):
+            assert "без изменений" in S.foreign_mods_changed(src, stat)
+        write(files["b.mod"][0], "other content!")
+        line = S.foreign_mods_changed(src, stat)
+        assert "изменились с установки: 1 (b.mod)" in line, line
+        assert read(files["a.mod"][0]) == "data a.mod", "a foreign file must not be touched"
+        assert "сверка невозможна" in S.foreign_mods_changed([], stat)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_mod_sources_reads_both_manifests():
+    S = _import_report()
+    import json
+    d = tempfile.mkdtemp(prefix="kmm_man_")
+    try:
+        write(os.path.join(d, "i.json"), json.dumps({"mods": {"x.mod": {"md5": "1", "src": "workshop:77"}, "y.mod": {"md5": "2", "src": "build"}}}))
+        write(os.path.join(d, "m.json"), json.dumps({"sources": [{"name": "z.mod", "path": "P/z.mod", "md5": "3"},
+                                                                  {"name": "x.mod", "path": os.path.join("W", "77", "x.mod"), "md5": "1"}]}))
+        got = S.mod_sources(os.path.join(d, "i.json"), os.path.join(d, "m.json"), "W")
+        assert [g[0] for g in got] == ["x.mod", "z.mod"], got
+        assert S.mod_sources(os.path.join(d, "no.json"), os.path.join(d, "no2.json")) == []
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_health_trend_row_and_growth():
+    S = _import_report()
+    import datetime
+    d = tempfile.mkdtemp(prefix="kmm_health_")
+    try:
+        sv = os.path.join(d, "saves")
+        write(os.path.join(sv, "camp", "quick.save"), "12345")
+        write(os.path.join(sv, "camp", "zone", "tile1.hkt"), "z")
+        write(os.path.join(sv, "camp", "zone", "tile2.hkt"), "zz")
+        write(os.path.join(sv, "KMM_Test", "quick.save"), "ignored")
+        dbg = os.path.join(d, "debug.log")
+        write(dbg, "t [KMM_Conductor] state saved 1 parts tag=a name=q bytes=100 files=[x]\nt [KMM_Conductor] state saved 2 parts tag=b name=q bytes=250 files=[x]\n")
+        tr = os.path.join(d, "trend.tsv")
+        row = S.trend_row(sv, dbg, datetime.datetime(2026, 11, 27, 12, 0))
+        assert row["campaign"] == "camp" and row["zone_files"] == 2 and row["state_bytes"] == 250 and row["save_bytes"] == 5 + 1 + 2, row
+        assert S.trend_update(row, tr) is None
+        write(os.path.join(sv, "camp", "zone", "tile3.hkt"), "zzz")
+        row2 = S.trend_row(sv, dbg, datetime.datetime(2026, 11, 27, 13, 0))
+        prev = S.trend_update(row2, tr, write=False)
+        assert prev["zone_files"] == 2 and row2["zone_files"] == 3, prev
+        assert len(read(tr).splitlines()) == 2, "write=False must not add a row"
+        lines = S.health_section(["журнал Windows (драйвер, крэши kenshi), 3 событий:"], write=False, dumps_dir=d, save_root=sv, trend_path=tr)
+        assert len(lines) == 2 and "crashDump 0" in lines[0] and "журнале Windows за сессию: 3" in lines[0] and "зоны +1" in lines[1], lines
+        assert S.health_section([], write=False, dumps_dir=d, save_root=os.path.join(d, "none"), trend_path=tr)[1].startswith("сейв кампании: не найден")
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
