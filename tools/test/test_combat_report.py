@@ -31,19 +31,19 @@ def test_constants_follow_the_load_order_and_the_ini():
         vanilla = {k: float(v) for k, v in keys.items()}
         mod(os.path.join(game, "data", "gamedata.base"), [item("CONSTANTS", "c", vanilla)])
         mod(os.path.join(work, "1", "Other.mod"), [item("CONSTANTS", "c", {"max num attack slots": 5, "carry person weight": 80.0})])
-        mod(os.path.join(game, "mods", "KMM_Fix", "KMM_Fix.mod"), [item("CONSTANTS", "c", {"max num attack slots": 1})])
+        mod(os.path.join(game, "mods", "KMM_Fix", "KMM_Fix.mod"), [item("CONSTANTS", "c", {"medkit drain 1": 20.0})])
         with open(os.path.join(game, "data", "mods.cfg"), "w", encoding="utf-8", newline="") as h:
             h.write("Other.mod\r\nKMM_Fix.mod\r\nGone.mod\r\n")
         values, read, absent = S.installed_constants(sorted(keys), game=game, work=work)
-        assert values["max num attack slots"] == (1, "KMM_Fix.mod"), values
+        assert values["medkit drain 1"] == (20.0, "KMM_Fix.mod"), values
         assert values["carry person weight"][1] == "Other.mod" and "Gone.mod" in absent and read == 3, (values, read, absent)
         text = "\n".join(S.combat_constants_lines(game=game, work=work))
-        assert "[!] carry person weight = 80" in text and "[+] max num attack slots = 1" in text, text
+        assert "[!] carry person weight = 80" in text and "[+] medkit drain 1 = 20" in text, text
         assert "AttackSlots не читается" in text, text
         with open(os.path.join(game, "RE_Kenshi.ini"), "w", encoding="utf-8") as h:
             json.dump({"AttackSlots": 5, "AttackSlotsOverride": True}, h)
         last = S.combat_constants_lines(game=game, work=work)[-1]
-        assert "[!]" in last and "действует значение плагина 5" in last, last
+        assert "действует значение плагина 5" in last and "сборка не меняет" in last, last
     finally:
         shutil.rmtree(d, ignore_errors=True)
 

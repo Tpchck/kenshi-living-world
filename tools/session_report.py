@@ -2429,7 +2429,7 @@ def installed_constants(keys, game=None, work=None):
     return values, read, absent
 
 
-def combat_constants_lines(game=None, work=None, ini_rules=None):
+def combat_constants_lines(game=None, work=None):
     game = game or GAME_DIR
     out, rules = [], _combat_rules()
     got = installed_constants(sorted(rules), game=game, work=work) if rules else None
@@ -2447,21 +2447,14 @@ def combat_constants_lines(game=None, work=None, ini_rules=None):
             same = abs(float(v) - float(want)) < 1e-4
             out.append(f"  [{'+' if same else '!'}] {k} = {v:g} (задал {mod}; по правилу {want:g})")
     try:
-        with open(ini_rules or os.path.join(ROOT, "rules", "engine_ini.json"), encoding="utf-8") as h:
-            rule = json.load(h)
-        want = (rule.get("RE_Kenshi.ini") or {}) if rule.get("enabled") else {}
-    except (OSError, ValueError):
-        want = {}
-    try:
         with open(os.path.join(game, "RE_Kenshi.ini"), encoding="utf-8-sig") as h:
             ini = json.load(h)
         slots, over = ini["AttackSlots"], ini["AttackSlotsOverride"]
     except (OSError, ValueError, KeyError, TypeError):
         return out + ["RE_Kenshi.ini: AttackSlots не читается"]
-    mark = " " if not want else "+" if all(ini.get(k) == v for k, v in want.items()) else "!"
     acts = f"действует значение плагина {slots}" if over else "действует значение данных (плагин не переопределяет)"
-    return out + [f"  [{mark}] RE_Kenshi.ini: AttackSlots = {slots}, AttackSlotsOverride = {json.dumps(over)} -> {acts}"
-                  + (f" (по правилу {json.dumps(want)})" if want else "")]
+    return out + [f"  RE_Kenshi.ini: AttackSlots = {slots}, AttackSlotsOverride = {json.dumps(over)} -> {acts} "
+                  "(настраивается в игре, сборка не меняет)"]
 
 
 def _hand(values, prefix):

@@ -1,6 +1,5 @@
-"""Offline tests for rollback, failed-install restore, the campaign copy and the plugin settings (tools/release.py, T-020).
+"""Offline tests for rollback, failed-install restore and the campaign copy (tools/release.py, T-020).
 Everything runs on temporary folders; the game folder and the live saves are never touched."""
-import json
 import os
 import shutil
 import sys
@@ -30,8 +29,7 @@ class World:
         self.dir = tempfile.mkdtemp(prefix="kmm_release_")
         j = lambda *a: os.path.join(self.dir, *a)  # noqa: E731
         names = {"MODS": j("game", "mods"), "CFG": j("game", "data", "mods.cfg"), "REG": j("game", "data", "__mods.list"),
-                 "SNAP": j("releases"), "SAVES": j("saves"), "STATE": j("state"), "SAVE_COPIES": j("save_copies"),
-                 "INI": j("game", "RE_Kenshi.ini"), "ENGINE_INI_RULES": j("rules", "engine_ini.json")}
+                 "SNAP": j("releases"), "SAVES": j("saves"), "STATE": j("state"), "SAVE_COPIES": j("save_copies")}
         os.makedirs(names["MODS"])
         os.makedirs(os.path.dirname(names["CFG"]))
         self.patches = [mock.patch.object(release, k, v) for k, v in names.items()]
@@ -260,100 +258,6 @@ def test_vault_without_saves():
         assert release.vault() is None
 
 
-PLUGIN_INI = ('{\r\n    "CheckUpdates": true,\r\n    "AttackSlots": 5,\r\n    "AttackSlotsOverride": true,\r\n    "MaxSquads": -1,\r\n'
-              '    "GameSpeeds": [\r\n        1.0,\r\n        3.0\r\n    ]\r\n}')
-
-
-def ini_rules(values=None, enabled=True):
-    write(release.ENGINE_INI_RULES, json.dumps({"_doc": "x", "enabled": enabled,
-          "RE_Kenshi.ini": values or {"AttackSlots": 1, "AttackSlotsOverride": True}}))
-
-
-def test_engine_ini_changes_only_the_named_values():
-    with World():
-        write(release.INI, PLUGIN_INI)
-        ini_rules()
-        wanted = PLUGIN_INI.replace('"AttackSlots": 5', '"AttackSlots": 1')
-        assert release.apply_engine_ini() == ["AttackSlots: 5 -> 1"]
-        assert read(release.INI) == wanted, read(release.INI)
-        stamp = os.stat(release.INI).st_mtime_ns
-        assert release.apply_engine_ini() == [] and os.stat(release.INI).st_mtime_ns == stamp
-        write(release.INI, PLUGIN_INI.replace('"AttackSlotsOverride": true', '"AttackSlotsOverride": false'))
-        assert len(release.apply_engine_ini()) == 2
-        assert read(release.INI) == wanted
-        assert not os.path.exists(release.INI + ".kmm_tmp")
-
-
-def test_engine_ini_refusals_leave_the_file_alone():
-    with World():
-        write(release.INI, PLUGIN_INI)
-        assert release.apply_engine_ini() == []          # no rules file
-        ini_rules(enabled=False)
-        assert release.apply_engine_ini() == []
-        ini_rules({"NoSuchKey": 1})
-        expect_exit(release.apply_engine_ini)
-        ini_rules()
-        with mock.patch.object(release, "_game_running", lambda: True):
-            expect_exit(release.apply_engine_ini)
-        with mock.patch.object(release.os, "replace", side_effect=PermissionError("locked")):
-            try:
-                release.apply_engine_ini()
-            except PermissionError:
-                pass
-            else:
-                raise AssertionError("the write error was swallowed")
-        assert read(release.INI) == PLUGIN_INI and not os.path.exists(release.INI + ".kmm_tmp")
-        write(release.INI, "not json")
-        expect_exit(release.apply_engine_ini)
-        assert read(release.INI) == "not json"
-        os.remove(release.INI)
-        expect_exit(release.engine_ini_plan)
-        assert not os.path.exists(release.INI)
-
-
-def test_rollback_and_failed_install_bring_the_ini_back():
-    with World() as w:
-        w.install("good")
-        write(release.INI, PLUGIN_INI)
-        ini_rules()
-        before = snapshot_as("20260101_000001")
-
-        def failing():
-            release.apply_engine_ini()
-            assert read(release.INI) != PLUGIN_INI
-            raise OSError("mods.cfg")
-
-        try:
-            release.replace_with_restore(before, failing)
-        except OSError:
-            pass
-        assert read(release.INI) == PLUGIN_INI
-        release.apply_engine_ini()
-        release.rollback(before)
-        assert read(release.INI) == PLUGIN_INI
-
-
-def test_old_snapshot_without_the_ini_leaves_it_alone():
-    with World() as w:
-        w.install("good")
-        before = snapshot_as("20260101_000001")   # no RE_Kenshi.ini yet
-        name = before
-        assert not os.path.exists(os.path.join(release.SNAP, name, "RE_Kenshi.ini"))
-        write(release.INI, PLUGIN_INI)
-        w.install("new")
-        release.rollback(name)
-        assert w.version() == "good" and read(release.INI) == PLUGIN_INI
-
-
-def test_the_tracked_ini_rule_fits_the_plugin_file():
-    with World():
-        write(release.INI, PLUGIN_INI)
-        write(release.ENGINE_INI_RULES, read(os.path.join(ROOT, "rules", "engine_ini.json")))
-        data, changes = release.engine_ini_plan()
-        got = json.loads(data.decode("utf-8"))
-        assert got["AttackSlots"] == 1 and got["AttackSlotsOverride"] is True and changes == ["AttackSlots: 5 -> 1"]
-
-
 def _import_report():
     import session_report
     return session_report
@@ -386,6 +290,7 @@ def test_foreign_mods_check_uses_cache_and_reports_changes():
 
 def test_mod_sources_reads_both_manifests():
     S = _import_report()
+    import json
     d = tempfile.mkdtemp(prefix="kmm_man_")
     try:
         write(os.path.join(d, "i.json"), json.dumps({"mods": {"x.mod": {"md5": "1", "src": "workshop:77"}, "y.mod": {"md5": "2", "src": "build"}}}))

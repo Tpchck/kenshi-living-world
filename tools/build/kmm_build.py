@@ -523,7 +523,6 @@ def install_built(summary, merged_src):
     cerr, _, unknown = mods_cfg.check(cfg_lines)
     if cerr:
         sys.exit("установка не начата, игра не тронута: " + "; ".join(cerr))
-    release.engine_ini_plan()           # настройки плагина (rules/engine_ini.json) проверяются до первого изменения
     release.backup_save("pre_install")   # без копии сейва установка не идёт
     release.require_game_closed()        # сборка и проверки идут минуты: игра проверяется перед самым снимком и заменой
     before = release.snapshot("pre_install")
@@ -549,7 +548,6 @@ def install_built(summary, merged_src):
                     shutil.rmtree(dst)
                 shutil.copytree(src, dst, ignore=shutil.ignore_patterns("_dev", "tools", "__pycache__", "*.txt"))
                 print("installed (new game) →", dst)
-        release.apply_engine_ini()   # только названные ключи RE_Kenshi.ini; прежний файл — в снимке выше
         return mods_cfg.write(cfg_lines, unknown)
 
     stamp = release.replace_with_restore(before, replace)

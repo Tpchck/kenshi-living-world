@@ -84,7 +84,8 @@ def test_values_return_and_part_health_stays():
     c = s.mb.resolve("c").values
     for k, v in RULES["constants"]["values"].items():
         assert abs(c[k] - v) < 1e-6, k
-    assert type(c["max num attack slots"]) is int and "bleed rate" not in s.mb.items["c"].values
+    assert "max num attack slots" not in s.mb.items["c"].values and c["max num attack slots"] == 5   # the player's setting stays
+    assert "bleed rate" not in s.mb.items["c"].values
     assert anatomy(s) == {"head": (80, 200), "chest": (140, 100), "arm": (40, 100)}   # val0 of right before the layer, val1 final
     assert sorted(r.target for r in s.mb.items["r"].refs[CAT]) == ["chest", "head"]
     assert ctx.M["r"].refs[CAT][0].v0 == 60   # the view and the mods' records are not edited in place
