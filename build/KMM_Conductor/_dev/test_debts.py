@@ -49,6 +49,7 @@ getGameWorld = function()
     function leader:getPosition() return { x = pos.x, y = 0, z = pos.z } end
     local pl = { isDead = false }
     function pl:getSquadLeader() return leader end
+    WITH_HAND(leader)
     function pl:getActivePlatoon() return { setName = function() end } end
     MADE[#MADE + 1] = { pl = pl, leader = leader, x = pos.x, z = pos.z, fid = f.id }
     return pl

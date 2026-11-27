@@ -49,6 +49,7 @@ getGameWorld = function()
     function leader:getPosition() return { x = pos.x, y = 0, z = pos.z } end
     local pl = { isDead = false }
     function pl:getSquadLeader() return leader end
+    WITH_HAND(leader)
     function pl:getActivePlatoon() return { setName = function() end } end
     MADE[#MADE + 1] = { pl = pl, leader = leader, x = pos.x, z = pos.z, fid = f.id }
     return pl
@@ -98,7 +99,7 @@ local epi = false
 for _, e in ipairs(NM._N.EPI.escaped) do if r and r.n:find(e, 1, true) then epi = true end end
 check(r and epi and r.pg.place, "escaped epithet and place: " .. tostring(r and r.n))
 -- 3) встреча: реплика и родная память «мой тюремщик»
-local lead = { name = r.n, said = {}, mem = {} }
+local lead = WITH_HAND({ name = r.n, said = {}, mem = {} })
 function lead:say(s) self.said[#self.said + 1] = s end
 function lead:rememberCharacter(who, tag) self.lua_mem = true end
 NM.on_spawn(r, lead)

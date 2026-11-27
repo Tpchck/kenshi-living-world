@@ -114,7 +114,7 @@ local cnt = 0; local mt = getmetatable(NN.cfg()); check(mt and NN.cfg() == NN.cf
 local PKG = {}
 local RB = { moraleIsBroken = false }
 function RB:replaceAIPackage(gd) PKG[#PKG + 1] = gd.stringID end
-local lead = { size = 3 }
+local lead = WITH_HAND({ size = 3 })
 function lead:getName() return "Kadan Sandscar" end
 function lead:getPosition() return { x = TX, y = 0, z = TZ } end
 function lead:isDead() return false end

@@ -123,15 +123,15 @@ local sp = npc("Rival", other, 50).ch
 local SENT = {}
 function sp:sendDialogEvent(tgt, what) SENT[#SENT + 1] = { tgt, what }; return self.ans end
 sp.ans = true
-NN.said[#NN.said + 1] = { leader = sp, line = "own line", t = CLOCK, ev = "EV_BOUNTY_SPOTTED" }
+NN.say_q(sp, { line = "own line", t = CLOCK, ev = "EV_BOUNTY_SPOTTED" })
 flush()
 check(#SENT == 1 and SENT[1][1] == pc and SENT[1][2] == 44 and #sp.said == 0 and logged("said_ev: EV_BOUNTY_SPOTTED"), "vanilla line used, own line not said")
 sp.ans = false
-NN.said[#NN.said + 1] = { leader = sp, line = "own line", t = CLOCK, ev = "EV_I_SEE_ENEMY_PLAYER" }
+NN.say_q(sp, { line = "own line", t = CLOCK, ev = "EV_I_SEE_ENEMY_PLAYER" })
 flush()
 check(#SENT == 2 and sp.said[1] == "own line" and logged("not answered by dialogue package"), "vanilla not answered -> own line")
 function sp:sendDialogEvent() error("boom") end
-for i = 1, 4 do NN.said[#NN.said + 1] = { leader = sp, line = "own " .. i, t = CLOCK, ev = "EV_I_SEE_ENEMY_PLAYER" }; flush() end
+for i = 1, 4 do NN.say_q(sp, { line = "own " .. i, t = CLOCK, ev = "EV_I_SEE_ENEMY_PLAYER" }); flush() end
 check(#sp.said == 5 and logged("own lines only until restart") and (NN.ev_fail or 0) == 3, "errors -> own lines, vanilla path off after the cap")
 NN.ev_fail = 0
 local o2 = { n = "Kadan Sandscar", pg = { deed = "spared", place = "Squin", met = 1 } }
@@ -140,7 +140,7 @@ NN.on_spawn(o2, sp)
 check(NN.said[cnt + 1] and NN.said[cnt + 1].ev == nil, "first meeting after the deed: own contextual line")
 local cnt2 = #NN.said
 NN.on_spawn(o2, sp)
-local rep; for i = cnt2 + 1, #NN.said do if NN.said[i].leader == sp then rep = NN.said[i] end end   -- реплика банды игрока (banter) может встать следом
+local rep; for i = cnt2 + 1, #NN.said do if NN.said[i].hd == sp:getHandle() then rep = NN.said[i] end end   -- реплика банды игрока (banter) может встать следом
 check(rep and rep.ev == "EV_I_SEE_ENEMY_PLAYER", "repeat meeting: vanilla enemy line")
 o2.pg.met = 2; NN.on_spawn(o2, sp)
 check(NN.said[#NN.said].ev == nil, "new deed (spared again): own line once more")

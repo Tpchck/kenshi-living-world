@@ -838,7 +838,7 @@ function N.on_trade(a, b)
   N.shop_t = now
   local line = N.shop_line(C, tsid, id.fid)
   X.shop[key] = day
-  if line then N.said[#N.said + 1] = { leader = tr, line = line, t = now + 0.5, shop = true } end
+  if line then N.say_q(tr, { line = line, t = now + 0.5, shop = true }) end
 end
 function N.greet(C, S)
   local cfg = N.cfg()
@@ -868,7 +868,7 @@ function N.greet(C, S)
   N.greet_at = nil; X.greet[tsid] = day; N.talk_t = now; N.greet_visit = tsid   -- за этот визит город уже сказал (KMM_Nemesis.greet_said)
   if tag == "legend" then X.legend = X.legend or {}; X.legend[tsid] = true end
   if tag == "deed" and dref then dref.said = day end   -- то же дело town_talk уже не повторит
-  N.said[#N.said + 1] = { leader = who, line = line, t = now + 1, talk = true, greet = true }
+  N.say_q(who, { line = line, t = now + 1, talk = true, greet = true })
 end
 function N.town_talk(C, S)
   local cfg = N.cfg()
@@ -902,14 +902,14 @@ function N.town_talk(C, S)
   N.talk_t = now
   if intel then
     X.intel_day = day
-    N.said[#N.said + 1] = { leader = best, line = intel, t = now + 2, talk = true }
+    N.say_q(best, { line = intel, t = now + 2, talk = true })
     return
   end
   dd.said = day
   local line = string.format(N.pick(N.TALK[dd.k]), dd.who)
   local ttl = N.title(C)
   if ttl and math.random() < 0.5 then line = ttl:gsub("^%l", string.upper) .. ", is it? " .. line end
-  N.said[#N.said + 1] = { leader = best, line = line, t = now + 2, talk = true }
+  N.say_q(best, { line = line, t = now + 2, talk = true })
 end
 function N.squad_alive()   -- живые свои: список персонажей
   local L = {}
@@ -1022,7 +1022,7 @@ function N.scars(C, S, D)   -- опрос своих: упал/встал; шр�
             local n = 0; for _ in pairs(X.scars) do n = n + 1 end
             if n < cfg.scar_max then X.scars[nm] = { place = was.place, day = day } end
           end
-          if os.clock() - (N.up_t or -1e9) > 60 and math.random() < cfg.scar_up_p then N.up_t = os.clock(); N.said[#N.said + 1] = { leader = pc, line = N.pick(N.AMB.up), t = os.clock() + 2, banter = true, amb = "up" } end
+          if os.clock() - (N.up_t or -1e9) > 60 and math.random() < cfg.scar_up_p then N.up_t = os.clock(); N.say_q(pc, { line = N.pick(N.AMB.up), t = os.clock() + 2, banter = true, amb = "up" }) end
         end
       end
     end
@@ -1040,7 +1040,7 @@ function N.ambient(C, S)
   local k, line, who = N.ambient_line(C, S, L)
   if not line then return end
   N.amb_t = now
-  N.said[#N.said + 1] = { leader = who or L[math.random(#L)], line = line, t = now + 1, banter = true, amb = k }
+  N.say_q(who or L[math.random(#L)], { line = line, t = now + 1, banter = true, amb = k })
 end
 function N.banter(typ, deed)   -- свой из отряда отзывается о деле; говорит не тот, кого назвали в событии, — любой живой рядом
   local cfg = N.cfg()
@@ -1069,7 +1069,7 @@ function N.banter(typ, deed)   -- свой из отряда отзываетс�
   elseif L then line = N.pick(L) end
   if not (pick and line) then return end
   N.banter_t = now
-  N.said[#N.said + 1] = { leader = pick, line = line, t = now + cfg.banter_delay_s, banter = true, trait = tp == pick or nil }
+  N.say_q(pick, { line = line, t = now + cfg.banter_delay_s, banter = true, trait = tp == pick or nil })
 end
 
 function N.epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- T-017: world epoch of the load gate
@@ -1089,7 +1089,7 @@ function N.on_player_hit(victim, attacker)
       if nc >= 40 then return end
       local okl, lead = pcall(function() local pl = victim:getPlatoon(); return pl and pl:getSquadLeader() == victim end)
       local okp, p = pcall(function() return victim:getPosition() end)
-      c = { ch = victim, n = nm, fid = fid, first = now, hits = 0, lead = okl and lead == true, x = okp and p and p.x, z = okp and p and p.z,
+      c = { hd = N.hand_of(victim), n = nm, fid = fid, first = now, hits = 0, lead = okl and lead == true, x = okp and p and p.x, z = okp and p and p.z,
             pn = nil }
       local oka, an = pcall(function() return attacker:getName() end)
       c.pn = oka and an or nil
@@ -1118,6 +1118,24 @@ N.nf, N.nf_n, N.nw = {}, 0, {}   -- бои сессии: [хендл жертв�
 function N.hstr(hd) local ok, s = pcall(function() return hd:toString() end); return (ok and type(s) == "string" and s ~= "") and s or nil end
 function N.fid_of(ch) local ok, f = pcall(function() local fo = ch:getFaction(); local gd = fo and (fo:getData() or fo.data); return gd and gd.stringID end); return ok and f or nil end
 function N.npc_char(hd) local ok, ch = pcall(function() return hd and hd:isValid() and hd:getCharacter() end); return (ok and ch) or nil end
+-- T-017: nothing kept between ticks holds a Character: queued lines and fight candidates hold the handle (a value), resolved
+-- at use. pcall does not stop an access violation on an object the engine has freed.
+function N.hand_of(ch) local ok, hd = pcall(function() return ch:getHandle() end); return (ok and hd) or nil end
+function N.say_q(speaker, e)   -- queue a line: e = { line, t, ev, ... }
+  e.hd = N.hand_of(speaker)
+  if e.hd then N.said[#N.said + 1] = e end
+end
+function N.sync(S)   -- another save or world (new state table or new load-gate epoch): queued lines, candidates and fights are forgotten
+  local ep = N.epoch()
+  if N.live_S == S and N.live_E == ep then return end
+  if N.live_E ~= nil and N.live_E ~= ep then
+    local hands = {}
+    for _, s in ipairs(N.said) do hands[#hands + 1] = s.hd end
+    for _, c in pairs(N.cand) do if c.hd then hands[#hands + 1] = c.hd end end
+    pcall(function() rawget(_G, "KMM_Gov").held_report(hands) end)
+  end
+  N.said, N.cand, N.live_S, N.live_E, N.nf, N.nf_n, N.nw = {}, {}, S, ep, {}, 0, {}
+end
 function N.on_npc_hit(victim, attacker)
   if N.dn() or N.cfg().npc_brain == false or N.hlive(N, "npc_off", "KMM_Nemesis.npc") then return end
   local ok, err = pcall(function()
@@ -1319,7 +1337,7 @@ function N.on_hunt(pl, hfid, client, amount)   -- зовёт KMM_Traces: отр�
   elseif (h.wins or 0) > 0 and h.place then line = string.format(N.pick(N.SAY.hunt_again), h.place)
   else line = string.format(N.pick(N.SAY.hunt_first), math.floor(tonumber(amount) or 0)); hev = "EV_BOUNTY_SPOTTED" end   -- общий повод — ванильная реплика
   h.met = h.met + 1; h.last = day
-  N.said[#N.said + 1] = { leader = leader, line = line, t = os.clock() + N.cfg().say_delay_s, ev = hev }
+  N.say_q(leader, { line = line, t = os.clock() + N.cfg().say_delay_s, ev = hev })
   if (h.wins or 0) > 0 then N.remember(leader, "LT_DEFEATED_MY_SQUAD_ONCE") end
   local okn, fname = pcall(C.name, hfid)
   -- T-010 (1): KMM_Traces owns the bounty hunt event; Nemesis gives it the name and the line (no second event on the bus)
@@ -1374,8 +1392,9 @@ function N.resolve(M, O, D, C, S)
     local near = px and c.x and ((px - c.x) ^ 2 + (pz - c.z) ^ 2) < cfg.near_r ^ 2 and now - c.first < cfg.max_wait_s
     local dead, down_now = false, false
     if near then
-      local okd, d = pcall(function() return c.ch:isDead() end)
-      local okw, w = pcall(function() return c.ch:isDown() end)
+      local who = N.npc_char(c.hd)   -- T-017: unloaded or gone -> both reads fail, the fight is decided by what is already known
+      local okd, d = pcall(function() return who:isDead() end)
+      local okw, w = pcall(function() return who:isDown() end)
       dead = okd and d == true
       down_now = okw and w == true
       if down_now then c.down = true end
@@ -1552,7 +1571,7 @@ function N.player_lost(pc, px, pz, now)
     if nc >= 40 then return end
     local okl, lead = pcall(function() local pl = w:getPlatoon(); return pl and pl:getSquadLeader() == w end)
     local oks, sid = pcall(function() local gd = w:getGameData(); return gd and gd.stringID end)
-    c = { ch = w, n = wn, fid = wf, first = now, hits = 0, lead = okl and lead == true, x = wx, z = wz, pn = pname, sid = oks and sid or nil }
+    c = { hd = N.hand_of(w), n = wn, fid = wf, first = now, hits = 0, lead = okl and lead == true, x = wx, z = wz, pn = pname, sid = oks and sid or nil }
     N.cand[key] = c
   end
   c.beat, c.plost, c.last = true, true, now
@@ -1625,7 +1644,7 @@ function N.co_day(M, O, D, C, S, day)   -- компания-соперник: п
                       if not (okl and leader) then return end
                       pcall(function() leader:setName(co.cap) end)
                       pcall(function() pl:getActivePlatoon():setName(co.n) end)
-                      N.said[#N.said + 1] = { leader = leader, line = line, t = os.clock() + cfg.say_delay_s, ev = co_ev }
+                      N.say_q(leader, { line = line, t = os.clock() + cfg.say_delay_s, ev = co_ev })
                       if co.last_kill then co.told_kill = true end
                     end }
       local okq, acc = pcall(T.request, job)
@@ -1684,7 +1703,7 @@ function N.on_spawn(o, leader)
   local met = o.pg.met or 1
   local sev = (o.pg.told == met) and "EV_I_SEE_ENEMY_PLAYER" or nil   -- о новом деле — наша строка один раз, дальше ванильная реплика врага
   o.pg.told = met
-  N.said[#N.said + 1] = { leader = leader, line = line, t = os.clock() + N.cfg().say_delay_s, ev = sev }
+  N.say_q(leader, { line = line, t = os.clock() + N.cfg().say_delay_s, ev = sev })
   N.remember(leader, deed == "avenger" and "LT_KILLED_MY_FRIEND" or deed == "escaped" and "LT_MY_CAPTOR" or deed == "beat" and "LT_SQUAD_LOST_TO_ME_ONCE"
              or "LT_DEFEATED_MY_SQUAD_ONCE")   -- родная память ядра (beat: «его отряд мне проиграл»)
   if C then
@@ -1773,10 +1792,10 @@ function N.appr_act(C, S, e, A, dec, cfg)
   N.appr_n[dec] = (N.appr_n[dec] or 0) + 1
   if dec == "attack" then
     if e.roam then N.appr_pkg(o, board_fn, "hunt") end   -- после угрозы пакет был «бродить» — снова охота
-    if e.roam or A.broken then N.said[#N.said + 1] = { leader = leader, line = N.pick(N.SAY.appr_attack), t = now + 1, ev = "EV_LAUNCH_ATTACK" } end
+    if e.roam or A.broken then N.say_q(leader, { line = N.pick(N.SAY.appr_attack), t = now + 1, ev = "EV_LAUNCH_ATTACK" }) end
   elseif dec == "contempt" then   -- взять нечего: «бродить», реплика; регрупп (wd_day) вернёт охоту, следующая встреча — новая оценка
     if not e.roam then N.appr_pkg(o, board_fn, "roam") end
-    N.said[#N.said + 1] = { leader = leader, line = N.pick(N.SAY.appr_contempt), t = now + 1 }
+    N.say_q(leader, { line = N.pick(N.SAY.appr_contempt), t = now + 1 })
     local today = N.day(C)
     if o.pg then o.pg.wd_day = today end
     if o.pg and o.pg.ctd and today - o.pg.ctd < cfg.appr_contempt_days then
@@ -1789,10 +1808,10 @@ function N.appr_act(C, S, e, A, dec, cfg)
   elseif dec == "parley" then
     e.roam = N.appr_pkg(o, board_fn, "roam") or e.roam   -- остановить штурм: дальше решает ванильный ИИ, мы пересмотрим
     e.phase, e.tp = "parley", now + cfg.appr_parley_s
-    N.said[#N.said + 1] = { leader = leader, line = N.pick(N.SAY.appr_parley), t = now + 1 }
+    N.say_q(leader, { line = N.pick(N.SAY.appr_parley), t = now + 1 })
   else
     if not e.roam then N.appr_pkg(o, board_fn, "roam") end
-    N.said[#N.said + 1] = { leader = leader, line = N.pick(N.SAY.appr_withdraw), t = now + 1, ev = "EV_GIVE_UP_CHASE" }
+    N.say_q(leader, { line = N.pick(N.SAY.appr_withdraw), t = now + 1, ev = "EV_GIVE_UP_CHASE" })
     local today = N.day(C)
     if o.pg then o.pg.wd_day = today end
     if o.pg and o.pg.wdd and today - o.pg.wdd < cfg.appr_withdraw_days then   -- тот же отход (новый спавн того же героя): без события и счёта
@@ -1954,11 +1973,12 @@ function N.flush_said()
   local keep = {}
   for _, s in ipairs(N.said) do
     if os.clock() >= s.t then
-      if s.ev and N.vanilla_ev(s.leader, s.ev) then
+      local who = N.npc_char(s.hd)   -- T-017: resolved now; a speaker who is gone or unloaded loses the line
+      if who and s.ev and N.vanilla_ev(who, s.ev) then
         N.log("said_ev: " .. s.ev .. " (vanilla line instead of: " .. s.line .. ")")
-      else
-        local oks = pcall(function() s.leader:say(s.line) end)
-        if not oks then pcall(function() s.leader:sayALine(s.line, true) end) end   -- ENGINE_FINDINGS: sayALine(line, force) — запасной путь
+      elseif who then
+        local oks = pcall(function() who:say(s.line) end)
+        if not oks then pcall(function() who:sayALine(s.line, true) end) end   -- ENGINE_FINDINGS: sayALine(line, force) — запасной путь
         N.log((s.shop and "shop_talk: " or s.greet and "town_greet: " or s.amb and ("ambient_" .. s.amb .. ": ") or s.banter and "banter: " or s.talk and "town_talk: " or s.aid and "aid_said: " or "said: ") .. s.line)
       end
     elseif os.clock() < s.t + 60 then keep[#keep + 1] = s end
@@ -2102,8 +2122,8 @@ function N.rescue(C, S, v)
                   local pl = pls and pls[1]
                   local okl, leader = pcall(function() return pl:getSquadLeader() end)
                   if not (okl and leader) then return end
-                  N.said[#N.said + 1] = { leader = leader, line = string.format(N.pick(N.SAY.rescue), base), t = os.clock() + cfg.say_delay_s,
-                                          ev = "EV_KIDNAPPING_MY_ALLY" }   -- ванильный повод «уводят нашего»
+                  N.say_q(leader, { line = string.format(N.pick(N.SAY.rescue), base), t = os.clock() + cfg.say_delay_s,
+                                          ev = "EV_KIDNAPPING_MY_ALLY" })   -- ванильный повод «уводят нашего»
                 end }
   local okq, acc = pcall(T.request, job)
   if not (okq and acc) then return false end
@@ -2161,7 +2181,7 @@ function N.on_player_attacked(attacker_fid)   -- зовёт дирижёр: на
                         if not (okl and leader) then return end
                         pcall(function() leader:setName(d.n) end)
                         local line = string.format(N.pick(N.SAY[d.deed] or N.SAY.healed), d.place)
-                        N.said[#N.said + 1] = { leader = leader, line = line, t = os.clock() + cfg.say_delay_s }
+                        N.say_q(leader, { line = line, t = os.clock() + cfg.say_delay_s })
                         N.remember(leader, d.deed == "freed" and "LT_FREED_ME" or "LT_MY_LIFESAVER")
                       end }
         local okq, acc = pcall(T.request, job)
@@ -2253,7 +2273,7 @@ function N.deed_aid(C, S, ev, cfg)   -- фракция помогла игрок
   end
   if helper then
     N.remember(helper, "LT_FRIENDLY_AQUAINTANCE")   -- родная память ядра: этот отряд игроку знаком по общему бою
-    if line then N.said[#N.said + 1] = { leader = helper, line = line, t = os.clock() + 2, aid = true } end
+    if line then N.say_q(helper, { line = line, t = os.clock() + 2, aid = true }) end
   end
 end
 function N.deed_by_player(C, S, ev, cfg)   -- игрок сделал фракции b: неблагодарность / долг вернул / город помнит
@@ -2370,10 +2390,10 @@ function N.tick()
   local cfg = N.cfg()
   if cfg.enabled == false or os.clock() - N.last < cfg.tick_s then return end
   N.last = os.clock()
-  do   -- другой сейв в той же сессии: указатели прошлого мира (N.said.leader, N.cand.ch) не трогаем
+  do   -- другой сейв или мир в той же сессии: очередь реплик и кандидаты прошлого мира забываются
     local okc, Cc = pcall(function() return rawget(_G, "KMM_Conductor") end)
     local okS, Sc = pcall(function() return okc and Cc and Cc.state and Cc.state() end)
-    if okS and Sc and (N.live_S ~= Sc or N.live_E ~= N.epoch()) then N.said, N.cand, N.live_S, N.live_E, N.nf, N.nf_n, N.nw = {}, {}, Sc, N.epoch(), {}, 0, {} end
+    if okS and Sc then N.sync(Sc) end
   end
   if not N.hooked then N.hooks() end
   if not N.deeds_sub then N.sub_deeds() end

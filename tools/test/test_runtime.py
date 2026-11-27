@@ -108,6 +108,11 @@ function IN_WORLD(pl, leader, fid, pos)
   leader.getHandle = leader.getHandle or function() return hd end
   CHARS = CHARS or {}; CHARS[#CHARS + 1] = leader
 end
+function WITH_HAND(ch, s)   -- a stub character of a test's own: give it the handle every Character has in the game
+  local hd = HAND(ch, s or tostring(ch))
+  ch.getHandle = ch.getHandle or function() return hd end
+  return ch
+end
 function MKCH(nm, fid, x, z, opt)
   opt = opt or {}
   local c = { dead = false }

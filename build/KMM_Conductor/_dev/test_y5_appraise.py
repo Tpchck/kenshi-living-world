@@ -50,7 +50,7 @@ local PKG = {}
 local RB = { moraleIsBroken = false }
 function RB:replaceAIPackage(gd) PKG[#PKG + 1] = gd.stringID end
 local LX, LZ = 0, 0
-local lead = { dead = false, down = false, act = 10, size = 3 }
+local lead = WITH_HAND({ dead = false, down = false, act = 10, size = 3 })
 function lead:getName() return "Kadan Sandscar" end
 function lead:getPosition() return { x = LX, y = 0, z = LZ } end
 function lead:isDead() return self.dead end
