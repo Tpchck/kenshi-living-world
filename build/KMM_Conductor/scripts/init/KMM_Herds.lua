@@ -176,13 +176,13 @@ H.daily = function(day)
       -- стадо: отправление (событие) и прибытие (последствия)
       if f >= P.stay then
         if st.dep ~= a then
-          if not fresh then H.emit(e, "herd_move", h.species, w0.x, w0.z, day, string.format("%s herds are leaving %s for %s.", sp.label, w0.name, w1.name)) end
+          if not fresh then H.emit(e, "herd_move", h.species, w0.x, w0.z, day, string.format("Herds of %s are leaving %s for %s.", sp.label, w0.name, w1.name)) end
           st.dep = a
         end
       elseif st.arr ~= a then
         if not fresh then
           local t = H.glut(w0.x, w0.z, day, "herd")
-          if t then H.emit(e, "herd_glut", h.species, w0.x, w0.z, day, string.format("%s herds passed near %s: game meat and hides are cheaper.", sp.label, t.name)) end
+          if t then H.emit(e, "herd_glut", h.species, w0.x, w0.z, day, string.format("Herds of %s passed near %s: game meat and hides are cheaper.", sp.label, t.name)) end
         end
         st.arr = a
       end
@@ -192,7 +192,7 @@ H.daily = function(day)
         local pa, pf = H.seg(h, day - P.pred_delay)
         local pw0, pw1 = h.route[(pa % N) + 1], h.route[((pa + 1) % N) + 1]
         if pf >= P.stay and st.pdep ~= pa then
-          if not fresh and st.pdep ~= nil then H.emit(e, "herd_pred", h.pred, pw0.x, pw0.z, day, string.format("%s trail the %s herds toward %s.", ps.label, sp.label, pw1.name)) end
+          if not fresh and st.pdep ~= nil then H.emit(e, "herd_pred", h.pred, pw0.x, pw0.z, day, string.format("%s trail the herds of %s toward %s.", ps.label, sp.label, pw1.name)) end
           st.pdep = pa
         end
       end
@@ -201,12 +201,12 @@ H.daily = function(day)
         local ha, hf = H.seg(h, day - P.hunt_delay)
         local hw0, hw1 = h.route[(ha % N) + 1], h.route[((ha + 1) % N) + 1]
         if hf >= P.stay and st.hdep ~= ha then
-          if not fresh and st.hdep ~= nil then H.emit(e, "herd_hunt", h.species, hw0.x, hw0.z, day, string.format("Hunters follow the %s herds toward %s.", sp.label, hw1.name)) end
+          if not fresh and st.hdep ~= nil then H.emit(e, "herd_hunt", h.species, hw0.x, hw0.z, day, string.format("Hunters follow the herds of %s toward %s.", sp.label, hw1.name)) end
           st.hdep = ha
         elseif hf < P.stay and st.harr ~= ha then
           if not fresh and st.harr ~= nil then
             local t = H.glut(hw0.x, hw0.z, day, "hunt")
-            if t then H.emit(e, "herd_glut", h.species, hw0.x, hw0.z, day, string.format("Hunters brought %s meat and hides to %s: prices fell.", sp.label, t.name)) end
+            if t then H.emit(e, "herd_glut", h.species, hw0.x, hw0.z, day, string.format("Hunters brought meat and hides of %s to %s: prices fell.", sp.label, t.name)) end
           end
           st.harr = ha
         end

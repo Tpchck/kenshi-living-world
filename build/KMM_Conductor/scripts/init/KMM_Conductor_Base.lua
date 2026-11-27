@@ -257,6 +257,35 @@ end
 KC.GENERIC_BAND = "a band"
 local ENGINE_NAMES = {}
 function KC.sid_like(s) return type(s) == "string" and (s:find("%.mod$") ~= nil or s:find("%.base$") ~= nil or s:find("^%d+%-[%w_]+%.") ~= nil) end
+-- PLAYER TEXTS: the shared helpers for every module (also through KMM_Conductor.*; Rumors uses them too).
+-- Readable: ASCII, Latin, Greek and Cyrillic (lead bytes up to 211: the player may name his people in Cyrillic) and punctuation U+2010..U+2027. The rest (CJK etc.) -> \1.
+local function mark_unreadable(s)
+  local r = s:gsub("[\194-\244][\128-\191]*", function(c)
+    local a, b, d = c:byte(1, 3)
+    if a <= 211 or (a == 226 and b == 128 and d and d >= 144 and d <= 167) then return c end
+    return "\1"
+  end)
+  return (r:gsub("\1[%s\1]*\1", "\1"))
+end
+-- a display name (faction, town, person) without editor notes and stray spaces; nil for a raw sid or an unreadable name
+function KC.clean_name(s)
+  if type(s) ~= "string" or s == "?" or KC.sid_like(s) or mark_unreadable(s):find("\1", 1, true) then return nil end
+  s = s:gsub("%s*%b()", ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+  if s == "" then return nil end
+  return s
+end
+-- a name in the middle of a sentence: "The Holy Nation" -> "the Holy Nation"
+function KC.mid(n) return type(n) == "string" and (n:gsub("^The ", "the ")) or n end
+-- the last pass over a finished English text: "The" inside a sentence, doubled article, stray spaces, unreadable names
+function KC.tidy(s)
+  if type(s) ~= "string" then return s end
+  s = mark_unreadable(s):gsub("\1", "a town")
+  s = s:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+  s = s:gsub("%f[%a]([Tt]he) [Tt]he ", "%1 ")
+  s = s:gsub("([%l,'] )The (%u)", "%1the %2")
+  s = s:gsub(" ([,;:!?])", "%1"):gsub(" %.(%s)", ".%1"):gsub(" %.$", ".")
+  return (s:gsub("^%l", string.upper))
+end
 function KC.name_known(fid)
   if fid == nil then return nil end
   local f = KC.CFG and KC.CFG.factions and KC.CFG.factions[fid]
@@ -264,9 +293,9 @@ function KC.name_known(fid)
   local hit = ENGINE_NAMES[fid]
   if hit then return hit end
   local ok, n = pcall(function() return getGameWorld().factionMgr:getFactionByStringID(fid):getName() end)
-  if ok and type(n) == "string" and n ~= "" and not KC.sid_like(n) then ENGINE_NAMES[fid] = n; return n end
-  if f and type(f.name) == "string" and f.name ~= "" and not KC.sid_like(f.name) then return f.name end
-  return nil
+  n = ok and KC.clean_name(n) or nil
+  if n then ENGINE_NAMES[fid] = n; return n end
+  return f and KC.clean_name(f.name) or nil
 end
 -- the model (FCS snapshot) name for matching by name: never the display name, which follows the engine (T-011)
 function KC.cfg_name(fid) local f = KC.CFG and KC.CFG.factions and KC.CFG.factions[fid]; return (f and type(f.name) == "string") and f.name or "" end
@@ -497,7 +526,7 @@ KC.react_impl, KC.REACT_OFF = nil   -- реакции CORE (определены
 function KC.emit(ev)   -- ev.type обязателен; stock_*/town_* (KMM_Stock/KMM_Town) идут той же дорогой: журнал, chronicle.log, шина, подписчики
   if type(ev) ~= "table" or type(ev.type) ~= "string" then error("emit(ev): ev.type must be a string", 2) end
   ev.day = ev.day or KC.DAY
-  if type(ev.text) == "string" then ev.text = ev.text:gsub("^%l", string.upper) end
+  if type(ev.text) == "string" then ev.text = KC.tidy(ev.text) end   -- every module's event text goes through this one pass
   local nc = KC.P._ncur   -- родная кампания запущена для этой пары в этот день: событие помечено native (колонна Traces не нужна)
   if nc and nc.day == KC.DAY and ev.a == nc.a and ev.b == nc.b and ev.native == nil then ev.native = true end
   ev.attacker, ev.defender = ev.a and KC.name_known(ev.a) or "", ev.b and KC.name_known(ev.b) or ""   -- "" = no name: consumers keep their own fallback

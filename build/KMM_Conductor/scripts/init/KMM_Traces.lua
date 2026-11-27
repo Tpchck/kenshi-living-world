@@ -548,7 +548,7 @@ function PACE.label(pl, kind, fid, ex)   -- подпись отряда + вес
   local fn = PACE.fname(fid) or "Travelling"
   local nm, lk, arg
   if kind == "refugees" then nm = ex.town and ("Refugees from " .. ex.town) or (fn .. " refugees"); lk, arg = "refugees", ex.town
-  elseif kind == "column" then local en = ex.enemy and PACE.fname(ex.enemy); nm = en and (fn .. " column against " .. en) or (fn .. " war column"); lk, arg = en and "column", en
+  elseif kind == "column" then local en = ex.enemy and PACE.fname(ex.enemy); en = en and C.mid(en); nm = en and (fn .. " column against " .. en) or (fn .. " war column"); lk, arg = en and "column", en
   elseif kind == "garrison" then nm = fn .. " patrol"; lk, arg = "garrison", fn
   elseif kind == "band" then nm = fn .. " band"
   elseif kind == "slave_caravan" then nm = fn .. " slave caravan"
@@ -571,7 +571,7 @@ function PACE.label(pl, kind, fid, ex)   -- подпись отряда + вес
       local fmt = PACE.LINES[lk][math.random(#PACE.LINES[lk])]
       if fmt:find("%s", 1, true) and not arg then fmt = PACE.LINES[lk][1]; if fmt:find("%s", 1, true) then fmt = nil end end
       if fmt then
-        PACE.HER[#PACE.HER + 1] = { ch = leader, line = fmt:find("%s", 1, true) and string.format(fmt, arg) or fmt, kind = kind, ev = ex.ev,   -- ptr: has (herald_step asks set:has before any call; dropped on a new epoch)
+        PACE.HER[#PACE.HER + 1] = { ch = leader, line = C.tidy(fmt:find("%s", 1, true) and string.format(fmt, arg) or fmt), kind = kind, ev = ex.ev,   -- ptr: has (herald_step asks set:has before any call; dropped on a new epoch)
                                     t1 = os.clock() + (P.herald_ttl_seconds or 900), nm = nm }
       end
     end

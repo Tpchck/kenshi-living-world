@@ -110,8 +110,8 @@ local T = {
   en = {
     -- B1 формы речи (en): [1] прямо, [2] слух через третьих, [3] коротко и грубо, [4] с оценкой рассказчика, [5+] ещё слух.
     -- Ключ формы «тип#номер»: одна форма — не чаще раза в FORM_YEAR_DAYS (CFG); все формы типа за год сказаны — слух этого типа молчит
-    leader_killed = { "%LEADER% is dead. %ATT% killed him at %TOWN%.", "Word is %LEADER% was cut down at %TOWN%. %ATT% did it, they say.", "%LEADER%? Dead. %ATT% saw to it at %TOWN%.", "%ATT% killed %LEADER% at %TOWN%. Bold. Or stupid. We'll see which." },
-    leader_captured = { "%ATT% took %LEADER% alive at %TOWN%.", "Heard %LEADER% is wearing %ATT% chains now. Taken at %TOWN%, they say.", "%LEADER% is in a cage. %ATT% have him.", "%ATT% caught %LEADER% at %TOWN%. Alive is worse than dead, if you ask me." },
+    leader_killed = { "%LEADER% is dead. %ATT% did the killing at %TOWN%.", "Word is %LEADER% was cut down at %TOWN%. %ATT% did it, they say.", "%LEADER%? Dead. %ATT% saw to it at %TOWN%.", "%ATT% killed %LEADER% at %TOWN%. Bold. Or stupid. We'll see which." },
+    leader_captured = { "%ATT% took %LEADER% alive at %TOWN%.", "Heard %LEADER% is wearing %ATT% chains now. Taken at %TOWN%, they say.", "%LEADER% is in a cage. %ATT% hold the key.", "%ATT% caught %LEADER% at %TOWN%. Alive is worse than dead, if you ask me." },
     attack_repelled = { "%ATT% hit %TOWN% and %DEF% threw them back.", "They say %ATT% went for %TOWN%, but %DEF% held the walls.", "%ATT% tried %TOWN%. Got their teeth kicked in by %DEF%.", "%DEF% held %TOWN% against %ATT%. Good for them. Won't be the last try, though." },
     raid = { "%ATT% raided %DEF%. Carts of loot went past here.", "Heard %DEF% got hit by %ATT% again.", "%ATT% robbed %DEF% blind. Same old.", "%ATT% keep raiding %DEF%. Someone ought to stop them, but nobody will.", "Folk say %ATT% bands came down on %DEF% in the night." },
     town_captured = { "%TOWN% belongs to %ATT% now. %DEF% lost it.", "They say %ATT% flew their colours over %TOWN%.", "%TOWN% fell. %ATT% own it now.", "%ATT% took %TOWN% off %DEF%. New masters, same taxes, I'd wager." },
@@ -131,7 +131,7 @@ local T = {
     mine_opened = { "%ATT% sank a deep mine at %TOWN%.", "Heard %ATT% are digging deep near %TOWN%.", "%ATT% got a new mine at %TOWN%.", "%ATT% are digging at %TOWN%. Iron's worth the risk now, I suppose." },
     ore_crisis = { "Iron is scarce everywhere. Smiths melt down old blades.", "They say every caravan with ore gets hit these days.", "No iron. Anywhere.", "Metal prices keep climbing. People will kill for scrap soon, mark my words." },
     ore_claim = { "%ATT% say the Nameless dig their iron near %TOWN%. They want their cut.", "Word is %ATT% are counting the ore the Nameless haul out near %TOWN%.", "%ATT% want a cut of the Nameless iron at %TOWN%.", "The Nameless dig near %TOWN% and %ATT% want their share. That ends with a tax man or a sword." },
-    story_scramble = { "More and more people are digging in the old ruins.", "They say something is out there in the ruins. Everyone's digging.", "Ruin-diggers everywhere. Fools with shovels.", "Every fool with a shovel thinks he'll get rich in the ruins. Most just get dead." },
+    story_scramble = { "More and more people are digging in the old ruins.", "They say something is out there in the ruins. Everyone's digging.", "Ruin-diggers everywhere. Fools with shovels.", "Every fool with a shovel dreams of getting rich in the ruins. Most just get dead." },
     story_famine = { "Iron is the only thing anyone talks about now.", "Word is smiths are turning customers away. No metal.", "No metal. No work.", "Hunger for metal is worse than hunger for bread, some say. I'm not so sure." },
     story_twilight = { "The old war-gear is failing.", "They say ancient armour cracks and nobody can mend it.", "Old gear's breaking. Good riddance.", "The ones who wore the old armour are nervous. As they should be." },
     story_night = { "The dark gods whisper louder every month.", "Folk say even the guards pray at night now.", "Bad nights. Bar your door.", "People pray to anything that listens these days. Can't blame them." },
@@ -153,13 +153,13 @@ local T = {
     chaos_cult = { "Strange cultists in %TOWN%. Whispering about dark gods.", "Word is people vanish at night in %TOWN%.", "Cultists in %TOWN%. Stay away.", "Something foul grows in %TOWN%. I wouldn't sleep there." },
     base_raid = { "%ATT% want what's in that new settlement of the Nameless.", "Heard %ATT% plan to hit the Nameless settlement.", "%ATT% are coming for the Nameless.", "%ATT% keep talking about the Nameless and their settlement. Won't end well for someone." },
     recruit_merc_hired = { "%LEADER% of %ATT% hired %DEF% blades near %TOWN%.", "They say %ATT% paid %DEF% to guard %LEADER%. Two days.", "%LEADER% has %DEF% guards now.", "%LEADER% hired %DEF% swords. Strike when the contract runs out, if you're clever." },
-    recruit_merc_left = { "The %DEF% blades left %LEADER% of %ATT%. Contract's over.", "Word is %LEADER% of %ATT% walks without guards again.", "%LEADER%'s guards went home.", "%LEADER% of %ATT% is on his own again. Careless." },
+    recruit_merc_left = { "The %DEF% blades left %LEADER% of %ATT%. Contract's over.", "Word is %LEADER% of %ATT% walks without guards again.", "%LEADER%'s guards went home.", "%LEADER% of %ATT% walks alone again. Careless." },
     recruit_slave_bought = { "%ATT% bought the strongest slave in %TOWN%: %LEADER%.", "Heard %ATT% took %LEADER% from the %TOWN% cages first.", "%LEADER% went to %ATT%. Sold.", "%ATT% snapped up %LEADER% in %TOWN%. Nobody else had a chance." },
-    recruit_slave_freed = { "%LEADER%, bought by %ATT%, walks free.", "They say somebody broke %LEADER% out of %ATT% chains.", "%LEADER% got loose from %ATT%.", "%LEADER% slipped the %ATT% chains. Good for him." },
+    recruit_slave_freed = { "%LEADER%, bought by %ATT%, walks free.", "They say somebody broke %LEADER% out of %ATT% chains.", "%LEADER% got loose from %ATT%.", "%LEADER% slipped the %ATT% chains. Good for %LEADER%." },
     ally_joins = { "%ATT% marched out against %DEF%, beside some drifters.", "Word is %ATT% joined a fight against %DEF%.", "%ATT% went after %DEF%.", "%ATT% took on %DEF% with the Nameless at their side. Strange company." },
     relic_salvage = { "%ATT% dragged something ancient out of the ruins.", "They say %ATT% found a vault of the old ones.", "%ATT% got an old-world relic.", "%ATT% found something that still hums. I'd leave it buried." },
     elite_seen = { "%ATT% sent their elite out near %TOWN%.", "Heard an honour guard of %ATT% was seen by %TOWN%.", "%ATT% elite near %TOWN%. Steer clear.", "%ATT% heavy armour near %TOWN%. Cold eyes. Nothing good comes of that." },
-    stock_shortage = { "%TOWN% is running out of %CAT%.", "Word is you can't find %CAT% in %TOWN% for love or money.", "No %CAT% in %TOWN%.", "%CAT% is short in %TOWN%. Prices will climb, you'll see." },
+    stock_shortage = { "%TOWN% is running out of %CAT%.", "Word is you can't find %CAT% in %TOWN% for love or money.", "No %CAT% in %TOWN%.", "Folk in %TOWN% go short of %CAT%. Prices will climb, you'll see." },
     stock_glut = { "%TOWN% is drowning in %CAT%.", "They say traders sell %CAT% for nothing in %TOWN%.", "Cheap %CAT% in %TOWN%.", "Too much %CAT% in %TOWN%. Good time to buy, if you're smart." },
     stock_sacked = { "%ATT% stripped %TOWN% bare.", "Heard the warehouses of %TOWN% were looted by %ATT%.", "%ATT% emptied %TOWN%.", "%ATT% sacked %TOWN%. Those poor traders." },
     town_shortage = { "Workshops in %TOWN% are short on %CAT%.", "Word is the smiths of %TOWN% stand idle. No %CAT%.", "%TOWN% is out of %CAT%.", "No %CAT% in the workshops of %TOWN%. Idle hands, empty bellies." },
@@ -180,7 +180,7 @@ local T = {
     nemesis_beat_again = { "%LEADER% put the Nameless in the dirt again.", "Heard %LEADER% beat the Nameless once more. %ATT% drink to it.", "%LEADER% beat the Nameless. Again.", "%LEADER% keeps beating the Nameless. One day it'll go the other way." },
     trade_route = { "%ATT% caravans run to %TOWN% now.", "Word is %ATT% and %DEF% are doing business at %TOWN%.", "New road to %TOWN%. %ATT% trade there.", "%ATT% caravans to %TOWN%, steady trade with %DEF%. Good for everyone, for once." },
     loot_carried = { "A band of %ATT% went by, hauling loot from a fight.", "They say %ATT% are dragging plunder off a battlefield to the markets.", "%ATT% with loot. Keep away.", "%ATT% hauling plunder again. Somebody lost that fight badly." },
-    base_campaign = { "%ATT% want what's in that new settlement of the Nameless.", "Heard %ATT% plan to hit the Nameless settlement.", "%ATT% are coming for the Nameless.", "%ATT% keep talking about the Nameless and their settlement. Won't end well for someone." },
+    base_campaign = { "%ATT% are mounting a campaign against the new Nameless settlement.", "Word is %ATT% are gathering fighters to march on the Nameless camp.", "%ATT% on the march. The Nameless are the mark.", "%ATT% mean to break what the Nameless built. I'd put up walls, if I were them." },
     -- формы для типов без шаблона (готовый текст события %TEXT%): та же манера по номеру
     wrap = { "%TEXT%", "Word on the road: %TEXT%", "%TEXT% That's all I know.", "%TEXT% Mark my words, there's more to it." },
     -- story_* (выше): сюжет идёт оборотами (~5 лет), каждый может звучать снова — тексты без «впервые/навсегда»; номер оборота (cycle) не выводится
@@ -196,7 +196,7 @@ local T = {
     journal_owner = "Rumour", journal_day = "Day %d, %s: %s", journal_day0 = "Day %d: %s",
     small = {
       owner = { "%OWNER% run this town. Their law, their prices.", "This is %OWNER% ground. Keep your nose clean." },
-      low   = { "%CAT% is dear here this week. The stalls are near empty.", "Good luck finding %CAT% in this town. Everyone is short." },
+      low   = { "You pay dear for %CAT% here this week. The stalls are near empty.", "Good luck finding %CAT% in this town. Everyone is short." },
       high  = { "Plenty of %CAT% in the stalls. Cheap, for once.", "Traders here are sitting on piles of %CAT%." },
       outlaw = { "There is a price on %NAME%, %BOUNTY% cats. Seen around these parts.", "%NAME% was spotted not far from here. %BOUNTY% cats on that head." },
       outlaw_at = { "There is a price on %NAME%, %BOUNTY% cats. Seen around %TOWN%.", "%NAME% was spotted around %TOWN%. %BOUNTY% cats on that head." },
@@ -568,6 +568,13 @@ local function cleanName(s, fallback)
   if m == "" then return fallback, true end
   return m, m ~= s
 end
+-- a composed English text goes through the conductor's shared pass ("The" inside a sentence, stray spaces)
+local function shared(s)
+  local C = rawget(_G, "KMM_Conductor")
+  if CFG.LANG ~= "en" or type(C) ~= "table" or not C.tidy then return s end
+  local ok, v = pcall(C.tidy, s)
+  return (ok and type(v) == "string") and v or s
+end
 -- готовый текст: грязные отрезки -> описание места, служебные пометки места убраны, первая буква заглавная
 local function cleanText(s, dir)
   if type(s) ~= "string" or s == "" then return s, false end
@@ -577,7 +584,7 @@ local function cleanText(s, dir)
     local desc = placeDesc(dir):gsub("%%", "%%%%")
     s2 = s2:gsub("\1", desc)
   end
-  s2 = s2:gsub("^%l", string.upper)
+  s2 = shared((s2:gsub("^%l", string.upper)))
   return s2, s2 ~= s
 end
 R.clean = { name = cleanName, text = cleanText, place = placeDesc }   -- офлайн-тест

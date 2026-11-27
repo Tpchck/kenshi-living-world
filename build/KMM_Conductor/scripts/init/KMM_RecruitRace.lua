@@ -50,7 +50,7 @@ M.SAY_HALF = {
   "They leave soon. So do I, unless you pay.",
   "Last nights in this bar. Decide.",
 }
-M.SAY_TAKEN = "Too slow. I ride with the %s now."
+M.SAY_TAKEN = "Too slow. I ride with %s now."
 
 function M.log(msg)
   pcall(function()
@@ -422,7 +422,7 @@ function M.finalize(c, R, rec, hours, keyok)
     M.log(string.format("package %s %s on %s", okr and "ok" or "FAIL", M.P.pkg, pd.name))
   else M.log(string.format("package FAIL %s on %s: %s", M.P.pkg, pd.name, not gd and "no AI_PACKAGE data" or (pl and "no blackboard" or "platoon not found"))) end
   local fname = M.fname(c, pd.fid)
-  if rec then M.say(rec.ch, string.format(M.SAY_TAKEN, fname)) end
+  if rec then M.say(rec.ch, string.format(M.SAY_TAKEN, M.fthe(c, pd.fid))) end
   local okd2, day = pcall(c.day)
   R.taken[#R.taken + 1] = { n = pd.name, s = pd.skill, f = pd.fid, pk = pk, d = okd2 and day or 0, town = pd.town }
   while #R.taken > M.P.persist_max do   -- FIFO: the oldest record goes, its squad is released through the registry (the engine drops it on unload)

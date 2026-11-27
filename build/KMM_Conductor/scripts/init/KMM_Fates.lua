@@ -417,7 +417,7 @@ function M.on_deed(ev)
   M.log(string.format("deed bounty +%d on %s (%s %s, law %s): native %s", inc, h.n, ev.kind, tostring(ev.b), tostring(lf), nat))
   local vn = tostring(C.name(ev.b) or ev.b)
   local tmpl = (OM.DEED_T and OM.DEED_T[ev.kind]) or "wronged %s"
-  M.emit(C, W, h, "fate_deed", string.format("Witnesses%s name %s, %s of %s: %s. The law wants %d cats for him.",
+  M.emit(C, W, h, "fate_deed", string.format("Witnesses%s name %s, %s of %s: %s. The law now offers %d cats for the capture.",
          ev.town_name and (" near " .. ev.town_name) or "", h.n, ROLE_TITLE[h.r], tostring(C.name(h.f)), string.format(tmpl, vn), h.b),
          { b = ev.b, deed = ev.kind, bounty = h.b, status = "wanted", town_sid = ev.town_sid or h.s, town_name = ev.town_name or M.tname(W, h) })
 end
@@ -686,7 +686,7 @@ function M.lost(C, F, W, T)   -- постоянный отряд героя яд
       if ok and v == false then
         M.log(string.format("band of %s gone: key %s left the persistent registry (dead or lost out of sight)", h.n, tostring(h.pk)))
         h.pk = nil
-        if h.st == "a" then M.stats.slain = M.stats.slain + 1; M.die(C, F, W, h, M.today(C), "fell with his band far from the roads") end
+        if h.st == "a" then M.stats.slain = M.stats.slain + 1; M.die(C, F, W, h, M.today(C), "fell with their band far from the roads") end
       end
     end
   end
@@ -714,7 +714,7 @@ function M.watch(C, F, W)
       if okp and pd == true then dead = true end
       if dead and lv.named then
         M.stats.slain = M.stats.slain + 1
-        M.die(C, F, W, h, M.today(C), "was cut down with his band")
+        M.die(C, F, W, h, M.today(C), "was cut down with their band")
       end
     end
   end
