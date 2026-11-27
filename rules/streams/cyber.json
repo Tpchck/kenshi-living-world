@@ -15,7 +15,12 @@
   "enabled": true,
   "mult": {"T0": 1.0, "T1": 1.5, "T2": 2.5, "T3": 4.0, "T4": 5.0},
   "round": 50,
-  "cap": 45000
+  "cap": 45000,
+  "penalty": {
+   "_why": "A heavy stat penalty is worth less money. Each stat is read in the middle of its quality range (at lowest quality almost every limb is penalised): a limb whose worst stat of its slot (arm: dexterity, ranged, strength, thievery; leg: athletics, stealth; swimming is left out, its fcs.def default is already 0.75) is below heavy keeps 1 minus the mean penalty of those stats, at least floor of the tier price (after the cap), for 'value' and 'value 1' alike. The vanilla price stays the floor.",
+   "heavy": 0.7,
+   "floor": 0.5
+  }
  },
  "shops": {
   "_why": "One limb list per culture, added to the vendors of its trader squads. Tier ceilings stay under the town staff cap (T4) and under the shop ceiling of the loot shops.",

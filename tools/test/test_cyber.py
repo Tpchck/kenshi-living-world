@@ -42,6 +42,16 @@ if cyber.priced(35000, 5.0, 50, 45000) != 45000 or cyber.priced(50000, 5.0, 50, 
     bad.append("price cap holds the multiplier, never goes below vanilla")
 if cyber.priced(1010, 1.0) < 1010:
     bad.append("price below vanilla")
+# a heavy stat penalty cuts the tier price: stats in the middle of the quality range, floor, vanilla price kept
+PR = {"mult": {"T4": 5.0}, "round": 50, "cap": 45000, "penalty": {"heavy": 0.7, "floor": 0.5}}
+leg = {"slot": 52, "athletics mult": 0.2, "athletics mult 1": 0.4, "stealth mult": 0.1, "stealth mult 1": 0.3, "dexterity mult": 0.1}
+mild = {"slot": 50, "dexterity mult": 0.4, "dexterity mult 1": 1.0, "athletics mult": 0.1, "swimming mult": 0.1}
+if cyber.priced_limb(leg, 10000, "T4", PR) != 22500:
+    bad.append("a heavy penalty stops at the floor %s" % cyber.priced_limb(leg, 10000, "T4", PR))
+if cyber.priced_limb(mild, 10000, "T4", PR) != 45000:
+    bad.append("a penalty that max quality repairs keeps the price")
+if cyber.priced_limb(leg, 30000, "T4", PR) != 30000:
+    bad.append("the penalty never goes below the vanilla price")
 R = cyber.rules()
 mult = R["prices"]["mult"]
 if not (mult["T0"] == 1.0 and all(mult[a] <= mult[b] for a, b in zip(cyber.TIERS, cyber.TIERS[1:])) and mult["T4"] >= 4.0 and R["prices"]["cap"] >= 40000):

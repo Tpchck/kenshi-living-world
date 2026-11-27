@@ -28,7 +28,9 @@ last_verified: 2026-11-23
 - FACTION `run away ratio of squad size` and `run away ratio relative to enemy` raised per tier: poor 0.6 / 1.5, gang 0.4 / 1.0, fanatic unchanged; 41 bandit
   factions
   (OT_BANDIT, real). Raise only. Name in rules that is not a weak faction is an error.
-- Writes flee.json (149 factions) for KMM_Self.
+- Tier `professional` (`any_type`: any fundamental type) 0.4 / 0.6, the vanilla values of United Cities: Mercenary Guild, Bounty Hunters,
+  Manhunters, Slave Traders, Iron Company (picked by their squad names). They break on losses; fanatics still never flee.
+- Writes flee.json for KMM_Self.
 - World seed (rules/world_seed.json): starting relations jitter inside the lore: |relation| >= `lock_abs` untouched, the rest +-`jitter` for a share of pairs,
   sign never changes.
 - Shelter (T-003): own AI_PACKAGE `KMM Retreat and refresh` (1-KMM_Behavior.mod), a copy of vanilla RETREAT_AND_REFRESH (signal 5

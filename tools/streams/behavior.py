@@ -587,7 +587,9 @@ def export_flee(ctx, s, tier_of, rules):
     for f in sorted(ctx.all("FACTION"), key=lambda x: x.sid):
         if not ctx.in_game(f.sid) or f.values.get("not real"):
             continue
-        tier = tier_of.get(f.name) if f.values.get("fundamental type") == rules["weak_fundamental_type"] else None
+        tier = tier_of.get(f.name)
+        if tier and f.values.get("fundamental type") != rules["weak_fundamental_type"] and not rules["tiers"][tier].get("any_type"):
+            tier = None   # a faction of another type that only shares its name with a weak one
         if tier is None and f.values.get("fundamental type") == rules["weak_fundamental_type"]:
             tier = rules["default_tier"]
         tv = rules["tiers"][tier]["values"] if tier else {}
@@ -603,23 +605,39 @@ def export_flee(ctx, s, tier_of, rules):
                "factions": out}, open(FLEE_OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
 
 
-def build(ctx, s, rules):
+def apply_tiers(ctx, s, rules):
+    """Raises the flee ratios by tier. A tier takes weak (OT_BANDIT) factions; an `any_type` tier takes any real faction
+    in game. Weak factions that no tier names get default_tier. -> {faction name: tier}."""
     weak = {f.name: f for f in ctx.all("FACTION")
             if f.values.get("fundamental type") == rules["weak_fundamental_type"] and not f.values.get("not real", False)}
-    tier_of = {}
+    anyone = collections.defaultdict(list)
+    for f in ctx.all("FACTION"):
+        if ctx.in_game(f.sid) and not f.values.get("not real", False):
+            anyone[f.name].append(f)
+    tier_of, extra = {}, []
     for tier, spec in rules["tiers"].items():
         for n in spec["factions"]:
-            if n not in weak:
+            if spec.get("any_type"):
+                if n not in anyone:
+                    raise KeyError(f"behavior: фракция {n!r} из яруса {tier} не найдена в игре")
+                extra += [(f, tier) for f in sorted(anyone[n], key=lambda f: f.sid)]
+            elif n not in weak:
                 raise KeyError(f"behavior: фракция {n!r} из яруса {tier} не найдена среди слабых (OT_BANDIT)")
             if n in tier_of:
                 raise KeyError(f"behavior: фракция {n!r} в двух ярусах ({tier_of[n]}, {tier})")
             tier_of[n] = tier
-    for n, f in weak.items():
-        tier = tier_of.get(n, rules["default_tier"])
+    todo = [(f, tier_of.get(n, rules["default_tier"])) for n, f in weak.items()
+            if not rules["tiers"][tier_of.get(n, rules["default_tier"])].get("any_type")]
+    for f, tier in todo + extra:
         vals = rules["tiers"][tier]["values"]
         s.report[f"tier:{tier}"] += 1
         if vals and s.raise_values(f.sid, {k: F32(v) for k, v in vals.items()}):
             s.report[f"changed:{tier}"] += 1
+    return tier_of
+
+
+def build(ctx, s, rules):
+    tier_of = apply_tiers(ctx, s, rules)
     export_flee(ctx, s, tier_of, rules)
 
     # --- единый мир: архетипная матрица (до дрожания семени) -------------------------------------------------------

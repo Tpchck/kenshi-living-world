@@ -29,7 +29,9 @@ import loot_groups as LG
 from kmod import DELETED_REF, F32, Ref
 
 ROOT = KMM_ROOT
-SLOTS = (50, 51, 52, 53)
+SLOTS = (50, 51, 52, 53)   # LimbSlot: two arms, then two legs
+ARM_STATS = ("dexterity", "ranged", "strength", "thievery")   # swimming stays out: the fcs.def default of every limb is 0.75
+LEG_STATS = ("athletics", "stealth")
 TIERS = ("T0", "T1", "T2", "T3", "T4")
 _RANK = {t: i for i, t in enumerate(TIERS)}
 
@@ -88,6 +90,30 @@ def priced(value, mult, rnd=50, cap=None):
     return max(int(value), new)
 
 
+def penalty_factor(values, rule):
+    """Price share a limb keeps for its stat penalties. Each slot stat is read in the middle of its quality range (the mean of
+    "X mult" and "X mult 1", fcs.def). A limb whose worst stat is below rule `heavy` loses the mean penalty over the stats of
+    its slot (a stat at or above 1 counts as none), never below `floor`; others keep 1."""
+    if not rule:
+        return 1.0
+    keys = ARM_STATS if values.get("slot") in SLOTS[:2] else LEG_STATS
+    mults = [(float(values.get(k + " mult", 1.0)) + float(values.get(k + " mult 1", 1.0))) / 2.0 for k in keys]
+    if min(mults) >= rule["heavy"] - 1e-6:
+        return 1.0
+    share = sum(max(0.0, 1.0 - m) for m in mults) / len(mults)
+    return max(float(rule["floor"]), 1.0 - share)
+
+
+def priced_limb(values, value, tier, PR):
+    """The tier price (priced) cut by the penalty factor, rounded up to the step, never below the vanilla price."""
+    rnd = PR.get("round", 50)
+    new = priced(value, PR["mult"][tier], rnd, PR.get("cap"))
+    k = penalty_factor(values, PR.get("penalty"))
+    if k < 1.0:
+        new = max(int(value), int(math.ceil(round(new * k, 3) / float(rnd))) * rnd)
+    return new
+
+
 def pool(ctx, R, cat=None):
     """Sorted catalog limbs a culture may sell, carry or wear: [{sid, name, tier, slot, origin, value}]."""
     P = R["pool"]
@@ -129,14 +155,18 @@ def apply_prices(ctx, s, R):
         arms = _tier_of(it.sid)
         if not isinstance(v, int) or v <= 0 or arms not in PR["mult"]:
             continue
-        new = priced(v, PR["mult"][arms], PR.get("round", 50), PR.get("cap"))
+        new = priced_limb(it.values, v, arms, PR)
+        if new < priced(v, PR["mult"][arms], PR.get("round", 50), PR.get("cap")):
+            s.report["cyber_price_penalty_cut"] += 1
         vals = {}
         if new > v:
             vals["value"] = new
-            v1 = it.values.get("value 1")
-            if isinstance(v1, int):
-                vals["value 1"] = max(v1, priced(v1, PR["mult"][arms], PR.get("round", 50), PR.get("cap")))
             s.report["cyber_price_raised"] += 1
+        v1 = it.values.get("value 1")
+        if isinstance(v1, int):
+            top = max(new, priced_limb(it.values, v1, arms, PR))
+            if top > v1:
+                vals["value 1"] = top
         if vals:
             s.change(it.sid, values=vals)
         s.report["cyber_price_tier:" + arms] += 1

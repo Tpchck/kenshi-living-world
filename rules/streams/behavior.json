@@ -52,6 +52,21 @@
     "Lost Oni"
    ]
   },
+  "professional": {
+   "_doc": "наёмники, охотники за головами и работорговцы дерутся за плату: ломаются при потерях (пороги — ванильные у United Cities). any_type: фракция любого fundamental type. Отбор по именам отрядов в данных: бóльшая часть отрядов — наёмные, охота за головами или за людьми (Mercenary Guild 18/21, Bounty Hunters 15/17, Manhunters 15/15, Slave Traders 24/46 и fundamental type OT_SLAVER; у Iron Company боевые отряды — Mercenary Iron Company, прочие — беженцы и ветераны).",
+   "any_type": true,
+   "values": {
+    "run away ratio of squad size": 0.4,
+    "run away ratio relative to enemy": 0.6
+   },
+   "factions": [
+    "Mercenary Guild",
+    "Bounty Hunters",
+    "Manhunters",
+    "Slave Traders",
+    "Iron Company"
+   ]
+  },
   "fanatic": {
    "_doc": "фанатики и варбанды по лору бьются до конца — оставляем ванильные значения",
    "values": {},
@@ -69,7 +84,7 @@
   }
  },
  "default_tier": "gang",
- "_strong_doc": "Сильные (UC, Holy Nation, Shek Kingdom, Tech Hunters, Astartes, Necrons, остатки Империума) не меняются: у них уже 0/0 (бьются до конца) или ванильные 0.4/0.6 у UC.",
+ "_strong_doc": "Сильные (UC, Holy Nation, Shek Kingdom, Tech Hunters, Astartes, Necrons, остатки Империума) не меняются (кроме названных в ярусе professional): у них уже 0/0 (бьются до конца) или ванильные 0.4/0.6 у UC.",
  "world_relations": {
   "_doc": "Единый мир: архетипная матрица отношений между фракциями (ванилы и модов). Применяется в behavior.py ДО дрожания семени. Правила: (1) участвуют фракции, реально используемые отрядами/городами; животные (fundamental type 0) и монстры из archetype 'monster' не участвуют; 'not real' участвуют только если названы в archetype_by_name. (2) Архетип: override_by_name > archetype_by_name > regex > fundamental type (type_fallback) > 'settler'. (3) matrix[A|B]=значение отношения (−100..100), записывается в обе стороны. (4) Заполняются ТОЛЬКО пары, где у фракции нет явного отношения и значение матрицы отличается от её 'default relation' не менее чем на min_delta; (5) явные противоречия (матрица ≤ −40, а явное > −10; или матрица ≥ 40, а явное ≤ −40) исправляются, но не между двумя ядровыми фракциями (core_origins) — ванильные пары между ванильными не переписываются. (6) exceptions=[A,B,значение] — точечные лорные исключения по именам, применяются при отсутствии отношения или при противоположном знаке, в том числе для ядровых пар.",
   "min_delta": 15,
