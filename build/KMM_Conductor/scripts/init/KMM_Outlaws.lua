@@ -32,6 +32,7 @@ M.DEF = {
   jail_p = 0.35, escape_p = 0.5,
   heir_p = 0.5,          -- замена — лейтенант павшего (та же банда и регион)
   replace_d = { 2, 6 },  -- дней до появления замены
+  racket_price_enabled = true, racket_price_days = 15,   -- пока банда держит рэкет, в городе дороже lux и food (множитель: KMM_Stock tgm.racket)
   scatter_enabled = true, scatter_p = 0.6,   -- упадок банды: без наследника замена идёт в другую банду того же региона (новость outlaw_scattered)
   decay = 0.01,          -- награда тает за день «на дне»
   vis_r = 22000, cd_h = 60, spawn_p = 0.45, max_live = 2, pend_s = 120, watch_s = 1800,
@@ -500,6 +501,7 @@ function M.act(C, O, D, cfg, o, day)
         pcall(C.stock_spend, t.sid, "lux", (cfg.racket_lux or 0.04) * (o.t + 1))
         pcall(C.stock_spend, t.sid, "food", (cfg.racket_food or 0.02) * (o.t + 1))
       end
+      pcall(M.racket_mark, cfg, o, t.sid, day)
       o.s, o.x, o.z = t.sid, t.x + math.random(-2500, 2500), t.z + math.random(-2500, 2500)
       O.heat[t.sid] = (O.heat[t.sid] or 0) + (o.ek == "racket" and 0.5 or 1)   -- «Хозяин» города: дань привычная, терпят дольше
       if O.heat[t.sid] >= cfg.manhunt_heat and not O.hunt[t.sid] then M.manhunt(C, O, D, cfg, t, o, day) end
@@ -572,7 +574,27 @@ function M.hire(C, O, D, cfg, o, r, day)   -- матёрый преступни�
 end
 
 -- правосудие мира и замена ------------------------------------------------------------------------------------------------------
-function M.remove(O, o) pcall(M.release, o); O.L["o" .. o.i] = nil; M.live["o" .. o.i] = nil end
+-- рэкет -> цены города: S.stock.towns[t].racket = последний день, racket_by = o.i (необязательные поля; KMM_Stock.price_x дорожит lux и food). Нет склада — ничего
+local function stock_state()
+  local C = rawget(_G, "KMM_Conductor")
+  local S = C and C.state()
+  local st = type(S) == "table" and S.stock
+  if type(st) == "table" and type(st.towns) == "table" then return st end
+end
+function M.racket_mark(cfg, o, tsid, day)
+  if cfg.racket_price_enabled == false then return end
+  local st = stock_state()
+  local s = st and st.towns[tsid]
+  if not s then return end
+  local untl = math.max(day, tonumber(st.last_day) or 0) + (tonumber(cfg.racket_price_days) or 15)
+  s.racket, s.racket_by = math.max(tonumber(s.racket) or 0, untl), o.i
+end
+function M.racket_unmark(o)
+  local st = stock_state()
+  if not st then return end
+  for _, s in pairs(st.towns) do if s.racket_by == o.i then s.racket, s.racket_by = nil, nil end end
+end
+function M.remove(O, o) pcall(M.release, o); pcall(M.racket_unmark, o); O.L["o" .. o.i] = nil; M.live["o" .. o.i] = nil end
 function M.queue(O, cfg, day, o, D)   -- D (необязательно): упадок банды — замена без наследника идёт в другую банду того же региона
   local heir = math.random() < cfg.heir_p
   local e = { d = day + math.random(cfg.replace_d[1], cfg.replace_d[2]), r = heir and o.hr or nil, g = heir and o.g or nil,

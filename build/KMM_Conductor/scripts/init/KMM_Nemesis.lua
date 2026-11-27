@@ -111,6 +111,7 @@ N.DEF = {
   shop_low = 0.2,
   shop_glut = 1.3,
   shop_dear = 1.25,
+  shop_more = true,   -- реплики и по остальным категориям склада (дефицит med/armor/drugs/lux/scrap, избыток не-еды); false = только прежние
   -- ХРОНИКА В ЖУРНАЛЕ: крупные события мира из хроники дирижёра (захват города, бунт, наследование, договоры, голод, набег на базу)
   -- -> вкладка сообщений окна управления (ManagementScreen.getSingleton():addMessage, ENGINE_FINDINGS). По одному раз в chron_gap_s, очередь ≤ chron_queue
   chronicle = true,
@@ -271,6 +272,13 @@ N.SHOP = {
   food = { "Bread is scarce. The caravans stopped coming.", "No meat this week. Not for any money.", "Food? I have a little. It will cost you." },
   metal = { "No iron this week. The mines are quiet.", "Metal is short. Everything with steel in it costs more.", "Smiths took all the plates. Sorry." },
   weapons = { "Blades sold out. Everyone is arming.", "Weapons? Half the town bought one this week.", "Not much steel left on my racks. Bad sign." },
+  med = { "Out of bandages. Try not to get cut.", "Medicine is short. What I still have costs more.", "Splints and kits are hard to get now. Walk carefully." },
+  armor = { "Hardly any armour left on my shelves.", "Armour is short. Patch what you wear.", "Good protection is hard to come by this week." },
+  drugs = { "The casks are nearly dry.", "Drink is short. Tempers are shorter.", "Not much to take the edge off this week." },
+  lux = { "Hardly any fine goods this week. Just the plain stuff.", "Fine things are hard to come by now.", "The good shelf is almost bare. Nothing fancy to show you." },
+  scrap = { "Even scrap is hard to find now.", "Barely any scrap to be had. Repairs will wait.", "Old parts are scarce. I would not throw any away." },
+  glut_other = { "Too much %s in this town. Buy it cheap here, sell it where it is dear.", "We have more %s than buyers. Take it somewhere it sells dear.",
+                 "Nobody here pays much for %s now. Others might pay dear." },
   dear = { "Everything costs more now. Blame the roads.", "Prices are up. Raiders on every road.", "Do not look at me like that. My suppliers charge me double." },
   glut = { "Shelves are full. Buy while it lasts.", "Too much stock, too few buyers. Make me an offer.", "Caravans came in. Good day to buy." },
 }
@@ -804,7 +812,8 @@ function N.shop_line(C, tsid, fid)   -- реплика торговца по р�
   if K and K.stock then
     local okst, st = pcall(K.stock, tsid)
     if okst and st and st.siege then return N.pick(N.SHOP.siege) end
-    for _, cat in ipairs({ "food", "metal", "weapons" }) do
+    for i, cat in ipairs({ "food", "metal", "weapons", "med", "armor", "drugs", "lux", "scrap" }) do
+      if i > 3 and cfg.shop_more == false then break end
       local okl, lv = pcall(K.level, tsid, cat)
       if okl and type(lv) == "number" and lv >= 0 and lv < cfg.shop_low then return N.pick(N.SHOP[cat]) end
     end
@@ -814,6 +823,15 @@ function N.shop_line(C, tsid, fid)   -- реплика торговца по р�
   if K and K.level then
     local okg, g = pcall(K.level, tsid, "food")
     if okg and type(g) == "number" and g > cfg.shop_glut and math.random() < 0.5 then return N.pick(N.SHOP.glut) end
+    if cfg.shop_more ~= false then   -- избыток другого товара: здесь он дёшев, дорого его берут не тут
+      local over = {}
+      for _, c in ipairs({ { "metal", "metal" }, { "weapons", "weaponry" }, { "armor", "armour" }, { "med", "medicine" }, { "drugs", "drink" },
+                           { "lux", "finery" }, { "scrap", "scrap" } }) do
+        local oko, lv = pcall(K.level, tsid, c[1])
+        if oko and type(lv) == "number" and lv > cfg.shop_glut then over[#over + 1] = c[2] end
+      end
+      if #over > 0 and math.random() < 0.5 then return string.format(N.pick(N.SHOP.glut_other), N.pick(over)) end
+    end
   end
   return nil
 end

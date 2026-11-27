@@ -1130,9 +1130,12 @@
    ],
    "b1_hunt_at": 25000,
    "scatter_enabled": true,
-   "scatter_p": 0.6
+   "scatter_p": 0.6,
+   "racket_price_enabled": true,
+   "racket_price_days": 15
   },
   "nemesis": {
+   "shop_more": true,
    "_doc": "KMM_Nemesis: перекрывает N.DEF ключ за ключом. worth_* — порог «взять нечего» (contempt Y5, ворота Traces, хищники Herds).",
    "rival_p_beat": 0.25,
    "beat_win_r": 2500,
