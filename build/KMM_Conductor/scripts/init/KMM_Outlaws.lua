@@ -32,6 +32,7 @@ M.DEF = {
   jail_p = 0.35, escape_p = 0.5,
   heir_p = 0.5,          -- замена — лейтенант павшего (та же банда и регион)
   replace_d = { 2, 6 },  -- дней до появления замены
+  scatter_enabled = true, scatter_p = 0.6,   -- упадок банды: без наследника замена идёт в другую банду того же региона (новость outlaw_scattered)
   decay = 0.01,          -- награда тает за день «на дне»
   vis_r = 22000, cd_h = 60, spawn_p = 0.45, max_live = 2, pend_s = 120, watch_s = 1800,
   find_s = 30,   -- T-017: a persistent live gang asks the Traces registry this often
@@ -572,16 +573,27 @@ end
 
 -- правосудие мира и замена ------------------------------------------------------------------------------------------------------
 function M.remove(O, o) pcall(M.release, o); O.L["o" .. o.i] = nil; M.live["o" .. o.i] = nil end
-function M.queue(O, cfg, day, o)
+function M.queue(O, cfg, day, o, D)   -- D (необязательно): упадок банды — замена без наследника идёт в другую банду того же региона
   local heir = math.random() < cfg.heir_p
-  O.q[#O.q + 1] = { d = day + math.random(cfg.replace_d[1], cfg.replace_d[2]), r = heir and o.hr or nil, g = heir and o.g or nil,
-                    h = heir and o.n or nil }
+  local e = { d = day + math.random(cfg.replace_d[1], cfg.replace_d[2]), r = heir and o.hr or nil, g = heir and o.g or nil,
+              h = heir and o.n or nil }
+  if not heir and D and cfg.scatter_enabled ~= false and math.random() < (cfg.scatter_p or 0.6) then
+    local rg = D.regions and D.regions[o.hr]
+    local cand = {}
+    if rg and rg.gangs then for _, g in ipairs(rg.gangs) do if g ~= o.g then cand[#cand + 1] = g end end end
+    if #cand > 0 then e.r = o.hr; e.g = M.pick(cand); e.dc = o.g end   -- dc: падшая банда (для новости)
+  end
+  O.q[#O.q + 1] = e
+  return e
 end
 function M.die(C, O, D, cfg, o, day, how)
   M.emit(C, D, o, "outlaw_dead", string.format("%s of %s %s. The %d-cat bounty is closed.", o.n, M.gthe(D, o.g), how, o.b), { status = "dead" })
   if o.pg then local NM = rawget(_G, "KMM_Nemesis"); if NM and NM.on_dead then pcall(NM.on_dead, o, how) end end   -- NEMESIS: соперник погиб
   M.remove(O, o)
-  M.queue(O, cfg, day, o)
+  local qe = M.queue(O, cfg, day, o, D)
+  if qe and qe.dc and M.gname(D, qe.dc) ~= "a gang" and M.gname(D, qe.g) ~= "a gang" then
+    M.emit(C, D, o, "outlaw_scattered", string.format("The crew of %s scattered, the men drift to %s.", M.gthe(D, qe.dc), M.gthe(D, qe.g)))
+  end
   M.stats.dead = M.stats.dead + 1
 end
 function M.hunter(o)   -- охотник из KMM_Fates (наёмник в силе) забирает награду: репутация и шаг к повышению; имя идёт в слух

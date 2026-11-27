@@ -162,6 +162,31 @@ KMM_Nemesis = nm0
 local d0 = Mo.stats.deed_unwitnessed or 0
 Mo.on_deed_g({ type = "deed", kind = "killed", by_player = true, witnessed = false, a = "x", b = "y" })
 check((Mo.stats.deed_unwitnessed or 0) == d0 + 1 and not Mo.deed_off, "unwitnessed player deed skipped")
+-- 7) упадок банды: гибель главаря без наследника -> замена в другой банде того же региона (новость outlaw_scattered); без соседей и с выключателем — как раньше
+local P = C.cfg().params.outlaws
+local Os = O.state()
+local D2 = { gangs = { ga = "Dust Reavers", gb = "Rust Wolves" }, homes = { "RA", "RB" },
+             regions = { RA = { gangs = { "ga", "gb" }, towns = {}, adj = {}, spots = { { 0, 0 } } }, RB = { gangs = { "ga" }, towns = {}, adj = {}, spots = { { 0, 0 } } } } }
+local function fallen(i, hr) return { i = i, n = "Test" .. i, g = "ga", hr = hr, r = hr, b = 500, bb = {}, cr = {}, t = 0, st = "a", lf = "ga", s = "x" } end
+local function kill(hr, i)
+  Os.q = {}; local n0 = #OEV; Mo.DAY_EMITS = 0
+  local o2 = fallen(i, hr); Os.L["o" .. i] = o2
+  Mo.die(C, Os, D2, Mo.cfg(), o2, 900, "was cut down")
+  local ev2; for k = n0 + 1, #OEV do if OEV[k].type == "outlaw_scattered" then ev2 = OEV[k] end end
+  return Os.q[1], ev2
+end
+P.heir_p = 0; P.scatter_p = 1
+local q1, ev1 = kill("RA", 9001)
+check(q1 and q1.g == "gb" and q1.r == "RA" and q1.dc == "ga", "scatter: replacement takes the neighbouring gang label in the same region")
+check(ev1 and ev1.text == "The crew of the Dust Reavers scattered, the men drift to the Rust Wolves.", "scatter: news text " .. tostring(ev1 and ev1.text))
+local bo = Mo.born(C, Os, D2, 901, q1.r, q1.g, q1.h)
+check(bo and bo.g == "gb" and bo.hr == "RA", "scatter: the born one leads the new gang in the same region")
+local q2, ev2 = kill("RB", 9002)
+check(q2 and q2.g == nil and q2.dc == nil and ev2 == nil, "scatter: no other gang in the region -> old behaviour, no news")
+P.scatter_enabled = false
+local q3, ev3 = kill("RA", 9003)
+check(q3 and q3.g == nil and q3.dc == nil and ev3 == nil, "scatter: switch off -> old behaviour")
+P.scatter_enabled = nil; P.heir_p = nil; P.scatter_p = nil
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 '''.replace("TMPDIR", TMP), "test")
 run("")
