@@ -1,16 +1,21 @@
 """Снимки установленной сборки и откат одной командой.
 
 python tools\\release.py snapshot          — снимок: Kenshi\\mods\\KMM_* + data\\mods.cfg + data\\__mods.list
-python tools\\release.py rollback          — вернуть предыдущий снимок (до последней установки)
+python tools\\release.py rollback          — вернуть состояние до последней установки (последний снимок *_pre_install);
+                                            повторный запуск даёт то же самое состояние
 python tools\\release.py rollback <имя>    — вернуть конкретный снимок
 python tools\\release.py safe              — аварийный режим: mods.cfg без KMM_* (наши моды выключены, основа сборки остаётся)
 python tools\\release.py list              — список снимков
 
 kmm_build.py --install сам делает snapshot перед копированием. Ванильные файлы не трогаются.
+Снимки сами не удаляются (T-020): откат проверяет источник до того, как что-то тронуть в игре.
+Перед установкой, откатом и safe самая свежая кампания и её state/ копируются в backup\\saves\\ (хранятся 3 разные копии):
+сейв, записанный одной сборкой, под другой может потерять объекты при следующем сохранении.
 """
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import json
 import os
 import shutil
 import subprocess
@@ -28,7 +33,12 @@ MODS = os.path.join(GAME, "mods")
 CFG = os.path.join(GAME, "data", "mods.cfg")
 REG = os.path.join(GAME, "data", "__mods.list")
 SNAP = os.path.join(ROOT, "backup", "releases")
-KEEP = 8
+SAVES = os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save")
+STATE = os.path.join(ROOT, "state")
+SAVE_COPIES = os.path.join(ROOT, "backup", "saves")
+SAVE_KEEP = 3
+SNAP_NOTE = 8          # от стольких снимков печатается напоминание о месте на диске
+PART = ".part"         # недописанный снимок или копия сейва: такой папкой не восстанавливают
 
 
 def _game_running():
@@ -39,42 +49,69 @@ def _game_running():
     return "kenshi_x64.exe" in out
 
 
+def require_game_closed():
+    if _game_running():
+        sys.exit("Kenshi запущен — закройте игру")
+
+
 def _kmm_dirs():
     return sorted(d for d in os.listdir(MODS) if d.startswith("KMM_") and os.path.isdir(os.path.join(MODS, d)))
 
 
-def snapshot(tag=""):
-    stamp = time.strftime("%Y%m%d_%H%M%S") + (f"_{tag}" if tag else "")
-    dst = os.path.join(SNAP, stamp)
-    os.makedirs(os.path.join(dst, "mods"), exist_ok=True)
-    for d in _kmm_dirs():
-        shutil.copytree(os.path.join(MODS, d), os.path.join(dst, "mods", d))
-    for f in (CFG, REG):
-        if os.path.exists(f):
-            shutil.copy2(f, os.path.join(dst, os.path.basename(f)))
-    snaps = sorted(os.listdir(SNAP))
-    for old in snaps[:-KEEP]:
-        shutil.rmtree(os.path.join(SNAP, old), ignore_errors=True)
-    print("снимок:", dst)
-    return stamp
+def _free_name(base, stamp):
+    """stamp, а если такая папка уже есть (две операции в одну секунду) — stamp_2, stamp_3, ..."""
+    name, n = stamp, 1
+    while os.path.exists(os.path.join(base, name)) or os.path.exists(os.path.join(base, name + PART)):
+        n += 1
+        name = f"{stamp}_{n}"
+    return name
 
 
 def _list():
-    return sorted(os.listdir(SNAP)) if os.path.isdir(SNAP) else []
+    if not os.path.isdir(SNAP):
+        return []
+    return sorted(d for d in os.listdir(SNAP) if not d.endswith(PART) and os.path.isdir(os.path.join(SNAP, d)))
 
 
-def rollback(name=None):
-    if _game_running():
-        sys.exit("Kenshi запущен — закройте игру")
-    snaps = _list()
-    if not snaps:
-        sys.exit("снимков нет")
-    if name is None:
-        name = snaps[-1]          # последний снимок = состояние до последней установки
+def snapshot(tag=""):
+    stamp = time.strftime("%Y%m%d_%H%M%S") + (f"_{tag}" if tag else "")
+    os.makedirs(SNAP, exist_ok=True)
+    stamp = _free_name(SNAP, stamp)
+    dst = os.path.join(SNAP, stamp)
+    os.makedirs(os.path.join(dst + PART, "mods"))
+    for d in _kmm_dirs():
+        shutil.copytree(os.path.join(MODS, d), os.path.join(dst + PART, "mods", d))
+    for f in (CFG, REG):
+        if os.path.exists(f):
+            shutil.copy2(f, os.path.join(dst + PART, os.path.basename(f)))
+    os.rename(dst + PART, dst)
+    print("снимок:", dst)
+    n = len(_list())
+    if n > SNAP_NOTE:
+        print(f"снимков {n} (backup\\releases, каждый около 0,5 ГБ): сами не удаляются, лишние убирают руками")
+    return stamp
+
+
+def source_errors(name):
+    """Почему из снимка нельзя восстановиться ([] = можно)."""
     src = os.path.join(SNAP, name)
-    if not os.path.isdir(src):
-        sys.exit(f"нет снимка {name}; есть: {', '.join(snaps)}")
-    snapshot("before_rollback")   # откат тоже обратим
+    if name.endswith(PART) or not os.path.isdir(src):
+        return [f"нет снимка {name}"]
+    errs = []
+    mods = os.path.join(src, "mods")
+    if not os.path.isdir(mods) or not any(d.startswith("KMM_") for d in os.listdir(mods)):
+        errs.append("в снимке нет папок KMM_*")
+    if not os.path.isfile(os.path.join(src, os.path.basename(CFG))):
+        errs.append("в снимке нет mods.cfg")
+    return errs
+
+
+def restore(name):
+    """Вернуть моды KMM_*, mods.cfg и реестр лаунчера из снимка. Источник проверяется до первого удаления."""
+    errs = source_errors(name)
+    if errs:
+        sys.exit(f"снимок {name} не годится, игра не тронута: " + "; ".join(errs))
+    src = os.path.join(SNAP, name)
     for d in _kmm_dirs():
         shutil.rmtree(os.path.join(MODS, d))
     for d in sorted(os.listdir(os.path.join(src, "mods"))):
@@ -83,12 +120,110 @@ def rollback(name=None):
         b = os.path.join(src, os.path.basename(f))
         if os.path.exists(b):
             shutil.copy2(b, f)
+
+
+def replace_with_restore(name, apply):
+    """apply() меняет папки модов и mods.cfg; при любой ошибке (и sys.exit) возвращается снимок name, ошибка идёт дальше."""
+    try:
+        return apply()
+    except BaseException:
+        if _game_running():
+            print(f"УСТАНОВКА СОРВАНА, игра запущена: закройте её и выполните python tools\\release.py rollback {name}")
+        else:
+            print(f"УСТАНОВКА СОРВАНА: возвращаю снимок {name}")
+            try:
+                restore(name)
+                print("прежняя сборка возвращена")
+            except BaseException as e:   # noqa: BLE001 - сообщить и пробросить исходную ошибку
+                print(f"ВОЗВРАТ НЕ УДАЛСЯ ({type(e).__name__}: {e}): python tools\\release.py rollback {name}")
+        raise
+
+
+def latest_campaign():
+    """Имя папки сейва с самым свежим quick.save | None."""
+    best, when = None, -1.0
+    if os.path.isdir(SAVES):
+        for d in os.listdir(SAVES):
+            q = os.path.join(SAVES, d, "quick.save")
+            if os.path.isfile(q) and os.path.getmtime(q) > when:
+                best, when = d, os.path.getmtime(q)
+    return best
+
+
+def _copies():
+    if not os.path.isdir(SAVE_COPIES):
+        return []
+    return sorted(d for d in os.listdir(SAVE_COPIES) if not d.endswith(PART)
+                  and os.path.isfile(os.path.join(SAVE_COPIES, d, "copy.json")))
+
+
+def backup_save(tag):
+    """Копия самой свежей кампании и её state/ в backup/saves/ -> путь копии | None (сейвов нет).
+    Тот же сейв повторно не копируется; хранятся SAVE_KEEP разных копий (только созданные этой функцией)."""
+    name = latest_campaign()
+    if name is None:
+        print("копия сейва: сейвов нет")
+        return None
+    st = os.stat(os.path.join(SAVES, name, "quick.save"))
+    mark = {"campaign": name, "size": st.st_size, "mtime_ns": st.st_mtime_ns}
+    have = _copies()
+    if have:
+        last = os.path.join(SAVE_COPIES, have[-1])
+        old = json.load(open(os.path.join(last, "copy.json"), encoding="utf-8"))
+        if {k: old.get(k) for k in mark} == mark:
+            print(f"копия сейва: «{name}» не менялся, копия {last}")
+            return last
+    os.makedirs(SAVE_COPIES, exist_ok=True)
+    stamp = _free_name(SAVE_COPIES, time.strftime("%Y%m%d_%H%M%S") + f"_{tag}")
+    dst = os.path.join(SAVE_COPIES, stamp)
+    shutil.copytree(os.path.join(SAVES, name), os.path.join(dst + PART, "save", name))
+    os.makedirs(os.path.join(dst + PART, "state"))
+    for f in (f"{name}.kmmstate", f"{name}.kmmtok", "last.kmmstate"):
+        p = os.path.join(STATE, f)
+        if os.path.isfile(p):
+            shutil.copy2(p, os.path.join(dst + PART, "state", f))
+    json.dump(dict(mark, tag=tag), open(os.path.join(dst + PART, "copy.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    os.rename(dst + PART, dst)
+    for old_copy in _copies()[:-SAVE_KEEP]:
+        shutil.rmtree(os.path.join(SAVE_COPIES, old_copy))
+    print(f"копия сейва «{name}»: {dst}")
+    return dst
+
+
+def _try_backup_save(tag):
+    """Аварийные операции не останавливаются из-за копии: о неудаче сообщается."""
+    try:
+        backup_save(tag)
+    except Exception as e:   # noqa: BLE001
+        print(f"ВНИМАНИЕ: сейв не скопирован ({type(e).__name__}: {e})")
+
+
+def default_snapshot():
+    """Последний годный снимок состояния до установки | None."""
+    for name in reversed(_list()):
+        if "_pre_install" in name and not source_errors(name):
+            return name
+    return None
+
+
+def rollback(name=None):
+    require_game_closed()
+    if name is None:
+        name = default_snapshot()
+        if name is None:
+            sys.exit("нет годного снимка *_pre_install; есть: " + (", ".join(_list()) or "ничего"))
+    errs = source_errors(name)
+    if errs:
+        sys.exit(f"снимок {name} не годится, игра не тронута: " + "; ".join(errs) + f"; есть: {', '.join(_list())}")
+    _try_backup_save("before_rollback")
+    before = snapshot("before_rollback")   # откат тоже обратим: release.py rollback <этот снимок>
+    replace_with_restore(before, lambda: restore(name))
     print("откат на снимок:", name)
 
 
 def safe():
-    if _game_running():
-        sys.exit("Kenshi запущен — закройте игру")
+    require_game_closed()
+    _try_backup_save("before_safe")
     snapshot("before_safe")
     raw = open(CFG, "rb").read().decode("utf-8")
     lines = [l for l in raw.split("\r\n") if l]

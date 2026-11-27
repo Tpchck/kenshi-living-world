@@ -507,39 +507,47 @@ def run(write=(), install=False):
 
 
 def install_built(summary, merged_src):
-    """Установка уже собранного (run(write=all)): снимок, копия в Kenshi\\mods, mods.cfg, манифест."""
+    """Установка уже собранного (run(write=all)): проверки, копия сейва, снимок, копия в Kenshi/mods, mods.cfg, манифест.
+    T-020: проверки идут до первого изменения в игре; сорванная замена возвращает только что сделанный снимок."""
     import mods_cfg
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import release                      # снимок установленного перед заменой: откат одной командой
-    release.snapshot("pre_install")
-    _lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
-    for m in _lo.get("disabled", {}):   # снятые моды (волна 1: KMM_Rumors, KMM_Ore — оба вернулись в T-003): папка уходит из Kenshi\mods, снимок выше
-        dst = os.path.join(KENSHI, "mods", m)
-        if m.startswith("KMM_") and os.path.isdir(dst):
-            shutil.rmtree(dst)
-            print("removed →", dst)
-    if merged_src:
-        summary.append({"stream": "merged", "mod": "KMM_Merged"})   # слитые малые моды (merge_mods.py)
-    for s in summary:
-        src = os.path.join(ROOT, "build", s["mod"])
-        dst = os.path.join(KENSHI, "mods", s["mod"])
-        if os.path.isdir(dst):
-            shutil.rmtree(dst)
-        shutil.copytree(src, dst, ignore=shutil.ignore_patterns("_dev", "tools", "__pycache__", "*.txt"))
-        print("installed →", dst)
-    _lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
-    for m, on in _lo.get("new_game", {}).items():   # моды новой игры (KMM_Cleanup): ставим только включённые
-        src, dst = os.path.join(ROOT, "build", m), os.path.join(KENSHI, "mods", m)
-        if on is True and os.path.isdir(src):
+    release.require_game_closed()
+    # список модов проверяется до замены папок: mod_paths() берёт свои моды из build/ - это то, что будет установлено
+    cfg_lines = mods_cfg.generate()
+    cerr, _, unknown = mods_cfg.check(cfg_lines)
+    if cerr:
+        sys.exit("установка не начата, игра не тронута: " + "; ".join(cerr))
+    release.backup_save("pre_install")   # без копии сейва установка не идёт
+    before = release.snapshot("pre_install")
+    release.require_game_closed()        # сборка и проверки идут минуты: игра проверяется перед самой заменой
+
+    def replace():
+        _lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
+        for m in _lo.get("disabled", {}):   # снятые моды (волна 1: KMM_Rumors, KMM_Ore — оба вернулись в T-003): папка уходит из Kenshi\mods, снимок выше
+            dst = os.path.join(KENSHI, "mods", m)
+            if m.startswith("KMM_") and os.path.isdir(dst):
+                shutil.rmtree(dst)
+                print("removed →", dst)
+        if merged_src:
+            summary.append({"stream": "merged", "mod": "KMM_Merged"})   # слитые малые моды (merge_mods.py)
+        for s in summary:
+            src = os.path.join(ROOT, "build", s["mod"])
+            dst = os.path.join(KENSHI, "mods", s["mod"])
             if os.path.isdir(dst):
                 shutil.rmtree(dst)
             shutil.copytree(src, dst, ignore=shutil.ignore_patterns("_dev", "tools", "__pycache__", "*.txt"))
-            print("installed (new game) →", dst)
-    cfg_lines = mods_cfg.generate()   # с учётом только что собранных модов
-    cerr, _, unknown = mods_cfg.check(cfg_lines)
-    if cerr:
-        sys.exit("mods.cfg не записан: " + "; ".join(cerr))
-    stamp = mods_cfg.write(cfg_lines, unknown)
+            print("installed →", dst)
+        for m, on in _lo.get("new_game", {}).items():   # моды новой игры (KMM_Cleanup): ставим только включённые
+            src, dst = os.path.join(ROOT, "build", m), os.path.join(KENSHI, "mods", m)
+            if on is True and os.path.isdir(src):
+                if os.path.isdir(dst):
+                    shutil.rmtree(dst)
+                shutil.copytree(src, dst, ignore=shutil.ignore_patterns("_dev", "tools", "__pycache__", "*.txt"))
+                print("installed (new game) →", dst)
+        return mods_cfg.write(cfg_lines, unknown)
+
+    stamp = release.replace_with_restore(before, replace)
     import verify_all   # манифест установленного (md5 .mod) для следующих проверок
     print("rules/installed_manifest.json:", verify_all.write_manifest(cfg_lines), "модов")
     print(f"mods.cfg записан: {len(cfg_lines)} модов (бэкап backup/cfg/mods.cfg.{stamp}), реестр лаунчера +{len(unknown)}")
