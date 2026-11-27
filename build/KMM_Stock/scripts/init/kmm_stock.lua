@@ -46,7 +46,7 @@ local DEFAULTS = {
   -- R1: цена категории для родных цен города (Town.tradeGoodsMults через KMM_Traces): пусто x(1+def), норма x1, переполнение (уровень 3) x(1-2*glut);
   -- осада дорожит снаряжение и еду, контрабанда - M.price; пределы min..max; cat_max - вещей категории на город
   -- short: a caravan lost on the way to the town marks S.stock.towns[t].short[cat] = last day; while it lives the category costs x more (soft, inside min..max)
-  tgm = { def = 0.6, glut = 0.15, glut_lv = 2.5, min = 0.6, max = 1.8, cat_max = 40, siege = { weapons = 1.3, armor = 1.25, med = 1.25, food = 1.15 }, short = { enabled = true, x = 1.15 } },
+  tgm = { def = 0.6, glut = 0.15, glut_lv = 2.5, min = 0.6, max = 1.8, cat_max = 40, siege = { weapons = 1.3, armor = 1.25, med = 1.25, food = 1.15 }, short = { enabled = true, x = 1.3 } },
 }
 
 local cfg, M, ITEMS
@@ -916,7 +916,7 @@ local function price_x(st, tsid)
       if sieged then v = v * ((G.siege or {})[c] or 1) end
       local okp, pm = pcall(M.price, st, tsid, c)   -- контрабанда у владельца города дороже
       if okp and tonumber(pm) then v = v * pm end
-      if sh then v = v * (tonumber(SH.x) or 1.15) end
+      if sh then v = v * (tonumber(SH.x) or 1.3) end
       x[c] = clamp(v, G.min or 0.6, G.max or 1.8)
       sig[#sig + 1] = c .. ((lv < (cfg.deficit or 0.2)) and "d" or (lv > (G.glut_lv or 2.5)) and "g" or "n") .. (sh and "!" or "")   -- "!" = lost-caravan mark alive
     end

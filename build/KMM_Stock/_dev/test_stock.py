@@ -574,7 +574,7 @@ def t_short_price(lua):
       local p0 = KMM_Stock.price_x("A")
       T.short = { metal = (st.last_day or 0) + 5 }
       local p1 = KMM_Stock.price_x("A")
-      local want = math.min(p0.x.metal * 1.15, 1.8)
+      local want = math.min(p0.x.metal * 1.3, 1.8)
       assert(math.abs(p1.x.metal - want) < 1e-9 and p1.x.metal > p0.x.metal, "metal dearer while the mark lives: " .. p0.x.metal .. " -> " .. p1.x.metal)
       assert(p1.x.food == p0.x.food and p1.x.weapons == p0.x.weapons, "other categories untouched")
       assert(p1.sig ~= p0.sig and p1.sig:find("!", 1, true), "sig carries the mark: " .. p0.sig .. " / " .. p1.sig)

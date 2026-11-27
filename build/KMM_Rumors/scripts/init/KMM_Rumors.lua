@@ -26,7 +26,9 @@ local CFG = {
   NEWS_SPEED           = 18000,    -- единиц мира в игровой день (новость идёт со скоростью путника)
   NEWS_MAX_DAYS        = 7,        -- потолок задержки
   NEWS_NOCOORD_DAYS    = 1,        -- события без координат (руда, сюжет): общая задержка
-  BIG_SPEED_MULT       = { faction_fell = 4, town_captured = 3, faction_split = 2, leader_killed = 2, succession_crisis = 2, chaos_incursion = 3, faction_rise = 1.5 },  -- крупные события идут быстрее
+  BIG_SPEED_MULT       = { faction_fell = 4, town_captured = 3, faction_split = 2, leader_killed = 2, succession_crisis = 2, chaos_incursion = 3, faction_rise = 1.5, caravan_short = 2 },  -- крупные события идут быстрее; caravan_short: цены в городе уже растут, игроку нужно успеть к перепаду
+  WHERE_SIDE_MIN       = 1500,     -- место потери каравана дальше стольких ед. от города — к городу добавляется сторона («on the north road»); ближе — просто «near»
+  WHERE_TOWN_MAX       = 40000,    -- ближайший город дальше этого — места не называем (без точных координат и без случайных городов)
   HERALD_RADIUS        = 4500,     -- путник (беженцы/караван из Traces.travelers) ближе стольких ед. к игроку = вестник; T-015 L1: путники появляются в 1800-3200 от игрока и идут к нему, радиус с запасом
   HERALD_NEWS_RADIUS   = 45000,    -- вестник приносит вести о событиях не дальше стольких ед. от места, откуда он идёт
   MAX_AGE_DAYS         = 90,       -- старше — уже не новость
@@ -166,7 +168,7 @@ local T = {
     gear_worn = { "%ATT% patrols walk about in rusted armour.", "Word is %ATT% armouries are empty.", "%ATT% soldiers in rust and rags.", "%ATT% kit is falling apart. Hard times for them, easier for their enemies." },
     player_sold = { "Some drifter has been selling %CAT% in %TOWN%. Prices are falling.", "They say a Nameless trader unloaded a lot of %CAT% in %TOWN%.", "Cheap %CAT% in %TOWN%. Some drifter dumped it.", "A drifter is flooding %TOWN% with %CAT%. The local traders hate it." },
     caravan_short = { "A caravan to %TOWN% never arrived.", "Word is the %CAT% caravan bound for %TOWN% never showed up.", "No %CAT% came to %TOWN%. The caravan's gone.", "The %CAT% caravan for %TOWN% is lost. Prices there will climb, you'll see." },
-    caravan_lost = { "A %ATT% caravan never arrived.", "Heard %ATT% lost a trade caravan on the road. Bodies by the track.", "%ATT% caravan's gone. Wolves or bandits.", "Another %ATT% caravan lost. The roads get worse every season." },
+    caravan_lost = { "A %ATT% caravan never arrived. It went down %WHERE%.%KILL%", "Heard %ATT% lost a trade caravan %WHERE%. Bodies by the track.%KILL%", "%ATT% caravan's gone, %WHERE%.%KILL%", "Another %ATT% caravan lost %WHERE%. The roads get worse every season." },
     refugees = { "Refugees from %TOWN% are on the roads.", "Word is whole families left %TOWN% with what they could carry.", "%TOWN% folk on the run. Hungry ones.", "Refugees from %TOWN% everywhere. Poor souls, and nobody wants them." },
     relic_forge_known = { "The Nameless built a thinking machine of the ancients.", "They say some drifters assembled a machine mind.", "Drifters made a machine that thinks. Madness.", "A machine mind, built by drifters. Fools or geniuses, I can't decide." },
     trade_for = { "%ATT% are buying up %CAT% from %DEF%.", "Heard caravans of %ATT% carry %CAT% from %DEF%. Paid in full.", "%ATT% want %CAT%. %DEF% sell.", "%ATT% pay %DEF% any price for %CAT%. Somebody's getting rich." },
@@ -190,12 +192,14 @@ local T = {
     msg = "Rumour (%WHO%): %TEXT%",
     merged = " And not for the first time, either.",
     place_dir = "a place to the %DIR%", place_any = "somewhere out in the wastes",
+    where_near = "near %TOWN%", where_dir = "near %TOWN%, on the %DIR% road", where_none = "out on the road", kill = " Folk say it was the work of %KILL%.",
     journal_owner = "Rumour", journal_day = "Day %d, %s: %s", journal_day0 = "Day %d: %s",
     small = {
       owner = { "%OWNER% run this town. Their law, their prices.", "This is %OWNER% ground. Keep your nose clean." },
       low   = { "%CAT% is dear here this week. The stalls are near empty.", "Good luck finding %CAT% in this town. Everyone is short." },
       high  = { "Plenty of %CAT% in the stalls. Cheap, for once.", "Traders here are sitting on piles of %CAT%." },
       outlaw = { "There is a price on %NAME%, %BOUNTY% cats. Seen around these parts.", "%NAME% was spotted not far from here. %BOUNTY% cats on that head." },
+      outlaw_at = { "There is a price on %NAME%, %BOUNTY% cats. Seen around %TOWN%.", "%NAME% was spotted around %TOWN%. %BOUNTY% cats on that head." },
       refugees = { "Refugees came through on the road. Hungry and quiet." },
       caravan = { "A caravan passed by not long ago. Guards looked nervous." },
       column = { "A column of %FAC% marched past. In a hurry, too." },
@@ -274,7 +278,7 @@ local T = {
     gear_worn       = { "Патрули %ATT% ходят в ржавой броне. Арсеналы пусты.", "У солдат %ATT% рванина и ржавое железо. Тяжёлые времена." },
     player_sold     = { "Какой-то бродяга сбыл товар в %TOWN%. На %CAT% цены падают.", "Безымянный торговец выгрузил в %TOWN% кучу: %CAT%." },
     caravan_short   = { "Караван в %TOWN% так и не дошёл.", "В %TOWN% не дождались каравана: %CAT%. Цены там полезут вверх." },
-    caravan_lost    = { "Караван %ATT% так и не дошёл. Волки, бандиты — кто знает.", "%ATT% потеряли торговый караван на дороге. Тела у колеи." },
+    caravan_lost    = { "Караван %ATT% так и не дошёл. Пропал %WHERE%.%KILL%", "%ATT% потеряли торговый караван %WHERE%. Тела у колеи.%KILL%" },
     refugees        = { "Беженцы из %TOWN% на дорогах. Голодные.", "Целые семьи ушли из %TOWN% с тем, что смогли унести." },
     relic_forge_known = { "Говорят, Безымянные собрали машинный разум древних.", "Ходят слухи, что какие-то бродяги собрали мыслящую машину. Безумцы или гении." },
     trade_for       = { "%ATT% скупают %CAT% у %DEF% по любой цене.", "Караваны %ATT% везут %CAT% от %DEF%. Платят сполна." },
@@ -296,12 +300,14 @@ local T = {
     loot_carried = { "Мимо прошли %ATT% — тащили добычу после драки.", "%ATT% волокут добро с поля боя на рынок." },
     merged = " И уже не в первый раз.",
     place_dir = "одно место на %DIR%", place_any = "где-то в пустошах",
+    where_near = "у %TOWN%", where_dir = "у %TOWN%, на %DIR% от него", where_none = "где-то на дороге", kill = " Говорят, это дело рук %KILL%.",
     journal_owner = "Слух", journal_day = "День %d, %s: %s", journal_day0 = "День %d: %s",
     small = {
       owner = { "Здесь правят %OWNER%. Их закон, их цены.", "Это земля %OWNER%. Веди себя тихо." },
       low   = { "%CAT% тут нынче в цене. Прилавки почти пустые.", "%CAT% в этом городе не найти. Всем не хватает." },
       high  = { "%CAT% на прилавках завались. Дёшево, для разнообразия.", "Торговцы тут сидят на горах: %CAT%." },
       outlaw = { "За голову %NAME% дают %BOUNTY%. Видели в этих краях.", "%NAME% видели неподалёку. %BOUNTY% за голову." },
+      outlaw_at = { "За голову %NAME% дают %BOUNTY%. Видели около %TOWN%.", "%NAME% видели около %TOWN%. %BOUNTY% за голову." },
       refugees = { "По дороге прошли беженцы. Голодные и молчаливые." },
       caravan = { "Недавно прошёл караван. Охрана нервничала." },
       column = { "Мимо прошла колонна %FAC%. Спешили." },
@@ -417,6 +423,7 @@ local function readConductor()
                    att = ev.attacker or "", def = ev.defender or "", leader_sid = ev.leader_sid or "", leader = ev.leader_name or "",   -- ptr: key (a name)
                    status = ev.status or "", cat = ev.cat or "", text = (type(ev.text) == "string" and #ev.text < 300) and ev.text or "", a = ev.a, b = ev.b, fid = ev.fid,
                    x = tonumber(ev.x), z = tonumber(ev.z),    -- R2: точка события (место боя и т.п.) для метки на карте
+                   killer = ev.killer,    -- caravan_lost: the faction of the nearest foreign NPC at the wreck (a faction id; ev.attacker is the victim's name)
                    kind = ev.kind, by_player = ev.by_player and true or nil }   -- V6: вид дела ядра (слияние однотипного шума)
     order[#order + 1] = id
    end
@@ -575,6 +582,53 @@ local function cleanText(s, dir)
 end
 R.clean = { name = cleanName, text = cleanText, place = placeDesc }   -- офлайн-тест
 
+-- «где»: ближайший к точке город с чистым именем (из town_info дирижёра, иначе из таблицы слухов), без точных координат наружу
+-- -> имя, x, z города или nil, если города нет ближе WHERE_TOWN_MAX
+local function nearestTown(x, z, towns)
+  local best, bd, bx, bz, bsid
+  local function scan(tbl, citiesOnly)
+    for sid, i in pairs(tbl) do
+      if type(i) == "table" and tonumber(i.x) and tonumber(i.z) and (not citiesOnly or i.kind == "city") then
+        local nm = cleanName(i.name, nil)
+        if nm then
+          local d = (i.x - x) ^ 2 + (i.z - z) ^ 2
+          if not bd or d < bd or (d == bd and tostring(sid) < bsid) then best, bd, bx, bz, bsid = nm, d, i.x, i.z, tostring(sid) end
+        end
+      end
+    end
+  end
+  local ok, info = pcall(function() local C = rawget(_G, "KMM_Conductor"); local c = C and C.cfg and C.cfg(); return c and c.town_info end)
+  if ok and type(info) == "table" then scan(info, true) end
+  if not best then scan(TOWNS, false) end
+  if best and bd <= CFG.WHERE_TOWN_MAX ^ 2 then return best, bx, bz end
+  return nil
+end
+local function whereText(e, level, dist, dir)   -- «near <town>, on the <side> road»; far/garbled -> «somewhere far to the <side>»; no town -> «out on the road»
+  local L = T[CFG.LANG] or T.en
+  local function esc(v) return (tostring(v):gsub("%%", "%%%%")) end
+  if (level >= 2 or (dist and dist > CFG.FAR_DISTANCE)) and dir and L.dirs[dir] then return (L.far:gsub("%%DIR%%", L.dirs[dir])) end
+  local ex, ez = tonumber(e.x), tonumber(e.z)
+  local name, tx, tz
+  if ex and ez then name, tx, tz = nearestTown(ex, ez) end
+  if not name then
+    name = cleanName(e.town, nil)
+    if name then tx, tz = townXZ(e.town_sid) end
+  end
+  if not name then return L.where_none end
+  if tx and ex and (ex - tx) ^ 2 + (ez - tz) ^ 2 >= CFG.WHERE_SIDE_MIN ^ 2 then
+    return (L.where_dir:gsub("%%TOWN%%", esc(name)):gsub("%%DIR%%", L.dirs[direction(tx, tz, ex, ez)]))
+  end
+  return (L.where_near:gsub("%%TOWN%%", esc(name)))
+end
+local function killText(e, level)   -- only a faction named by the event's killer field, only an undistorted rumour
+  if level >= 2 or e.killer == nil or e.killer == "" or e.killer == e.a then return "" end
+  local L = T[CFG.LANG] or T.en
+  local ok, n = pcall(function() local C = rawget(_G, "KMM_Conductor"); return C and C.name_known and C.name_known(e.killer) end)
+  local nm = ok and cleanName(n, nil)
+  if not nm then return "" end
+  return (L.kill:gsub("%%KILL%%", (nm:gsub("^The ", "the "):gsub("%%", "%%%%"))))
+end
+
 -- слух можно сложить из события: есть шаблон, или тип внешнего модуля с готовым текстом
 local PFX = { "fate_", "relic_", "siege_", "herd", "veteran", "bounty_hunters", "slave_caravan", "famine_refugees", "outlaw_", "nemesis_", "debt_", "deed", "base_raid_", "recruit_", "settlement_", "goal_milestone", "lie_low" }   -- deed: дела мира из KMM_Deeds (ядро affectRelations); B1: settlement_/goal_milestone/lie_low — готовый текст мира
 local NON_TYPE = { cats = true, dirs = true, hedge = true, small = true, wrap = true }   -- служебные таблицы текстов, не типы событий
@@ -678,6 +732,8 @@ local function compose(e, level, dist, dir, merged, rkind, day)
   s = s:gsub("%%LEADER%%", esc(leader)):gsub("%%TOWN%%", esc(town)):gsub("%%ATT%%", esc(att)):gsub("%%DEF%%", esc(def))
   local cats = L.cats or {}
   s = s:gsub("%%CAT%%", esc(cats[e.cat or ""] or cats.goods or "goods"))
+  if s:find("%%WHERE%%") then local w = whereText(e, level, dist, dir); s = s:gsub("%%WHERE%%", function() return w end) end   -- caravan_lost: near <town>, on the <side> road
+  if s:find("%%KILL%%") then local k = killText(e, level); s = s:gsub("%%KILL%%", function() return k end) end
   s = cleanText(s, dir) .. tail   -- страховка: в шаблон ничего грязного не просочилось
   if level >= 1 and fi ~= 2 then s = s .. L.hedge[math.random(#L.hedge)] end
   return s, kind, formKey(kind, fi, actor)
@@ -1004,7 +1060,9 @@ local function smallLines(tsid, lx, lz, town)
       end
       local nm = best and cleanName(best.n, nil)
       if nm then
-        local s = pickOne(S.outlaw):gsub("%%NAME%%", esc(nm)):gsub("%%BOUNTY%%", esc(tonumber(best.b) or "a few hundred"))
+        local near = S.outlaw_at and nearestTown(best.x, best.z)   -- «seen around <the nearest town>»: only a named town of the data, no coordinates
+        local pool = near and S.outlaw_at or S.outlaw
+        local s = pickOne(pool):gsub("%%NAME%%", esc(nm)):gsub("%%BOUNTY%%", esc(tonumber(best.b) or "a few hundred")):gsub("%%TOWN%%", esc(near or ""))
         opts[#opts + 1] = { "outlaw", s }
       end
     end

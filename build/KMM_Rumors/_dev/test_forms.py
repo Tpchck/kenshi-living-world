@@ -213,6 +213,58 @@ local sru = R.fn.compose({ type = "caravan_short", town = "Bark", cat = "metal" 
 R.CFG.LANG = lang0
 check(type(sru) == "string" and sru:find("Bark", 1, true) and not sru:find("%", 1, true), "caravan_short ru branch composes: " .. tostring(sru))
 
+-- caravan_lost: the address (nearest town + side, no coordinates), the killer only from the event field, far/garbled rumour keeps no town
+reset_state()
+do
+  local tname = TI[A.sid].name
+  local kf, kn
+  for fid in pairs(C.state().F) do local ok, n = pcall(C.name_known, fid); if ok and type(n) == "string" and n ~= "" and not kf then kf, kn = fid, n end end
+  check(type(tname) == "string" and kf, "caravan_lost test inputs: town name and a named faction")
+  local lost = { type = "caravan_lost", att = "Traders Guild", a = "none", town_sid = A.sid, x = A.x + 1700, z = A.z, killer = kf }
+  local bad_l, seen_dir, seen_kill = {}, false, false
+  for i = 1, 12 do
+    R.forms = {}
+    local s = R.fn.compose(lost, 0, 1000, "n", 1, "default", 10)
+    if not s or s:find("%", 1, true) or s:find("%d") or not s:find(tname, 1, true) then bad_l[#bad_l + 1] = tostring(s) end
+    if s and s:find("on the east road", 1, true) then seen_dir = true end
+    if s and s:find("work of", 1, true) and s:find((kn:gsub("^The ", "the ")), 1, true) then seen_kill = true end
+  end
+  check(#bad_l == 0, "caravan_lost names the nearest town, no digits or leftovers: " .. table.concat(bad_l, " | "))
+  check(seen_dir, "caravan_lost gives the side of the road (east of the town)")
+  check(seen_kill, "caravan_lost names the killer faction from the killer field")
+  local nok = { type = "caravan_lost", att = "Traders Guild", x = A.x + 100, z = A.z, town_sid = A.sid }
+  R.forms = {}
+  local s2 = R.fn.compose(nok, 0, 1000, "n", 1, "default", 10)
+  check(s2 and s2:find(tname, 1, true) and not s2:find("work of", 1, true) and not s2:find("road,", 1, true) and not s2:find(" on the ", 1, true), "no killer: no culprit; close to the town: no side: " .. tostring(s2))
+  R.forms = {}
+  local s3 = R.fn.compose(lost, 2, 1000, "w", 1, "default", 10)
+  check(s3 and s3:find("far to the west", 1, true) and not s3:find(tname, 1, true) and not s3:find("work of", 1, true), "a garbled rumour has no town and no killer: " .. tostring(s3))
+  R.forms = {}
+  local s4 = R.fn.compose({ type = "caravan_lost", att = "Traders Guild" }, 0, 1000, "n", 1, "default", 10)
+  check(s4 and s4:find("out on the road", 1, true) and not s4:find("%", 1, true), "no place data: out on the road: " .. tostring(s4))
+  R.CFG.LANG = "ru"; R.forms = {}
+  local s5 = R.fn.compose(lost, 0, 1000, "n", 1, "default", 10)
+  R.CFG.LANG = lang0
+  check(type(s5) == "string" and s5:find(tname, 1, true) and not s5:find("%", 1, true), "caravan_lost ru branch composes: " .. tostring(s5))
+end
+
+-- outlaw smalltalk: the reward line adds "seen around <the nearest town>" for a living wanted man only
+do
+  local tname = TI[A.sid].name
+  rawset(_G, "KMM_Outlaws", { wanted = function() return { { n = "Bob Knife", b = 2500, st = "a", x = A.x + 500, z = A.z }, { n = "Dead Dan", b = 900, st = "d", x = A.x, z = A.z } } end })
+  local bad_o, got = {}, 0
+  for i = 1, 8 do
+    for _, o in ipairs(R.fn.small(A.sid, A.x, A.z)) do
+      if o[1] == "outlaw" then
+        got = got + 1
+        if not (o[2]:find("Bob Knife", 1, true) and o[2]:find("2500", 1, true) and o[2]:find(tname, 1, true)) or o[2]:find("Dead Dan", 1, true) or o[2]:find("%", 1, true) then bad_o[#bad_o + 1] = o[2] end
+      end
+    end
+  end
+  check(got == 8 and #bad_o == 0, "outlaw small talk: reward and the nearest town, living only: " .. table.concat(bad_o, " | "))
+  rawset(_G, "KMM_Outlaws", nil)
+end
+
 io.write(string.format("checks=%d fails=%d\n", N, #FAILS))
 for _, f in ipairs(FAILS) do io.write("FAIL: " .. f .. "\n") end
 FAILED = #FAILS
