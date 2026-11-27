@@ -181,8 +181,10 @@ end
 local function sq_list(C)
   local S = C.state(); if not S then return nil end
   S.ext = S.ext or {}
-  if SQ.S ~= S then
-    SQ.S = S; SQ.fresh, SQ.try, SQ.vt = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+  local ep = 0   -- T-017: the world epoch of the load gate
+  pcall(function() ep = rawget(_G, "KMM_Gov").epoch() end)
+  if SQ.S ~= S or SQ.E ~= ep then
+    SQ.S, SQ.E = S, ep; SQ.fresh, SQ.try, SQ.vt = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
     local q, ok = S.ext.pred_sq, {}
     if type(q) == "table" then
       for _, r in ipairs(q) do

@@ -437,12 +437,14 @@ local g_shelter = guarded("shelter", shelter)
 function sh_queue(key, why)   -- after runAway: the squad gets its shelter in a later scan (the local declared above faction_avoid)
   if P.shelter ~= false and why ~= "surrender" and not SH.pend[key] then SH.pend[key] = SH.now or os.clock() end
 end
-local function sh_world()   -- review 3 N1: another world (load without restart): platoon keys are reused, forget pending ones
+local function world_epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- T-017: world epoch of the load gate
+local function sh_world()   -- review 3 N1: another world (load without restart; T-017: or a new load-gate epoch): platoon keys are reused, forget pending ones
   local C = KMM_Conductor
   local okS, S = pcall(function() return C and C.state and C.state() end)
   S = okS and S or nil
-  if S ~= nil and SH.S ~= nil and S ~= SH.S then SH.pend, SH.walk = {}, {}; RG.sq, RG.n = {}, 0 end
-  if S ~= nil then SH.S = S end
+  local ep = world_epoch()
+  if S ~= nil and SH.S ~= nil and (S ~= SH.S or ep ~= SH.E) then SH.pend, SH.walk = {}, {}; RG.sq, RG.n = {}, 0 end
+  if S ~= nil then SH.S, SH.E = S, ep end
 end
 local function sh_walk(groups, now)   -- S5: one line per sheltered squad 60-120 s after the target town was written
   local lo, hi = P.shelter_walk_s or 60, (P.shelter_walk_s or 60) * 2
@@ -694,11 +696,17 @@ local function ko_step(kc, px, pz, now)
   local okS, S = pcall(function() return C and C.state and C.state() end)
   S = okS and S or nil
   if S ~= nil then
-    if KO.S ~= nil and S ~= KO.S then
+    local ep = world_epoch()
+    if KO.S ~= nil and (S ~= KO.S or ep ~= KO.E) then
+      if ep ~= KO.E and KO.n > 0 then
+        local hands = {}
+        for _, e in pairs(KO.hold) do hands[#hands + 1] = e.hd end
+        pcall(function() rawget(_G, "KMM_Gov").held_report(hands) end)
+      end
       if KO.n > 0 then ko_reset("world") end
       KO.seen, KO.fight, KO.up, KO.once, KO.g_last, KO.g_step, KO.lh = {}, {}, {}, {}, nil, 0, nil
     end
-    KO.S = S
+    KO.S, KO.E = S, ep
   end
   local lim = math.min(ko_p("ko_hold_s", 30), 60)
   local gnow

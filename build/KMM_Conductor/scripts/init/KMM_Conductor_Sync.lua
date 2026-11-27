@@ -539,7 +539,7 @@ function KC.GL.rs_get(fa, fb)
 end
 function KC.GL.rs_fresh()   -- другой мир/сейв: числа ядра прошлого мира не сравнивать
   local R = KC.GL.rs
-  if R.for_S ~= KC.S then R.for_S = KC.S; R.seen = {}; R.hot = {}; R.nhot = 0; R.ids = nil end
+  if R.for_S ~= KC.S or R.for_E ~= KC.GL.epoch() then R.for_S, R.for_E = KC.S, KC.GL.epoch(); R.seen = {}; R.hot = {}; R.nhot = 0; R.ids = nil end
 end
 -- пара: прочесть ядро в обе стороны, влить ванильную дельту в модель; вернуть cur_ab, cur_ba (nil - ядра нет)
 function KC.GL.rs_sync(a, b, fa, fb)
@@ -718,7 +718,7 @@ function KC.GL.cs_fail(err)
 end
 function KC.GL.cs_fresh()   -- другой мир/сейв: числа ядра прошлого мира не сравнивать
   local R = KC.GL.cs
-  if R.for_S ~= KC.S then R.for_S = KC.S; R.seen = {}; R.pm = {}; R.hot = {}; R.nhot = 0; R.hit = {}; R.cr = {}; R.ex = {}; R.sv = {}; R.tlog = {}; R.ntlog = 0; R.town_owner = {}; R.ids = nil; R.y = nil end
+  if R.for_S ~= KC.S or R.for_E ~= KC.GL.epoch() then R.for_S, R.for_E = KC.S, KC.GL.epoch(); R.seen = {}; R.pm = {}; R.hot = {}; R.nhot = 0; R.hit = {}; R.cr = {}; R.ex = {}; R.sv = {}; R.tlog = {}; R.ntlog = 0; R.town_owner = {}; R.ids = nil; R.y = nil end
 end
 function KC.GL.cs_num(fn)
   local ok, v = pcall(fn)

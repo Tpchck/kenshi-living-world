@@ -184,7 +184,9 @@ local function tick()
   local now = os.clock()
   -- review N2: a load clears every plugin override (KMM_Conductor_World ws sync: ws_clear_all): the gates are set again at once and
   -- once more on the next tick, whichever of the two modules runs first in that frame
-  if ST.S ~= c.state() then ST.S = c.state(); ST.again = 2 end
+  local ep = 0   -- T-017: the world epoch of the load gate
+  pcall(function() ep = rawget(_G, "KMM_Gov").epoch() end)
+  if ST.S ~= c.state() or ST.E ~= ep then ST.S, ST.E = c.state(), ep; ST.again = 2 end
   if (ST.again or 0) > 0 then ST.again = ST.again - 1; ST.sync = -1e9 end
   if now - ST.sync >= CF.sync_gap then ST.sync = now; M.sync() end
 end

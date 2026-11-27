@@ -523,6 +523,11 @@ end
 -- Вожак хранится как указатель не дольше herald_ttl_seconds и трогается только пока он в живом наборе движка
 -- (getCharacterUpdateList():has — без разыменования); проверить нечем -> вестники выключены, подписи остаются.
 PACE.HER = {}
+function PACE.epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- T-017: world epoch of the load gate
+function PACE.world()   -- T-017: heralds queued in another world are forgotten
+  local ep = PACE.epoch()
+  if PACE.her_E ~= ep then PACE.HER, PACE.her_E = {}, ep end
+end
 function PACE.clean(n) if type(n) == "string" and n ~= "" and not n:find("[\128-\255%(%)%d]") then return n end end
 function PACE.fname(fid) local ok, n = pcall(C.name_known or C.name, fid); return (ok and PACE.clean(n)) or nil end
 function PACE.tname(sid, fallback)
@@ -559,6 +564,7 @@ function PACE.label(pl, kind, fid, ex)   -- подпись отряда + вес
   local okn = pcall(function() pl:getActivePlatoon():setName(nm) end)
   stats.named = (stats.named or 0) + (okn and 1 or 0)
   if not okn then stats.name_fail = (stats.name_fail or 0) + 1 end
+  PACE.world()
   if lk and PACE.LINES[lk] and P.heralds ~= false and not PACE.her_off and #PACE.HER < (P.herald_max or 6) then
     local okl, leader = pcall(function() return pl:getSquadLeader() end)
     if okl and leader then
@@ -572,6 +578,7 @@ function PACE.label(pl, kind, fid, ex)   -- подпись отряда + вес
   end
 end
 function PACE.herald_step(px, pz, now)
+  PACE.world()
   if #PACE.HER == 0 or PACE.her_off then return end
   local okS, set = pcall(function() return getGameWorld():getCharacterUpdateList() end)
   local keep = {}
@@ -2059,7 +2066,7 @@ function TGM.apply(tsid, pl, ch, fid)   -- true: цены этого город�
   local K = rawget(_G, "KMM_Stock")
   local S = C.state()
   if not (K and K.price_x and K.cat_items and S) then return false end
-  if TGM.S ~= S then TGM.S, TGM.T = S, {} end   -- загрузка другого сейва: записи сессии не переносим
+  if TGM.S ~= S or TGM.E ~= PACE.epoch() then TGM.S, TGM.E, TGM.T = S, PACE.epoch(), {} end   -- загрузка другого сейва/мира: записи сессии не переносим
   local rec = TGM.T[tsid]
   local h = TGM.hours()
   local px = K.price_x(tsid)

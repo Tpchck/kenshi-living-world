@@ -130,14 +130,16 @@ local function ccfg() local C = conductor(); local ok, v = pcall(function() retu
 
 local function tname(tsid) local I = (ccfg() or {}).town_info; return (I and I[tsid] and I[tsid].name) or tostring(tsid) end
 
+local function world_epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- T-017: world epoch of the load gate
 local function ensure_stock(S)
   local CF = ccfg() or {}
   local had = type(S.stock) == "table" and S.stock.v == M.VERSION and S.stock.towns ~= nil   -- склад приехал из сейва (или уже жил в этой сессии)
   if type(S.stock) ~= "table" or S.stock.v ~= M.VERSION then S.stock = {} end
-  if RT.S ~= S or not S.stock.towns then
+  local ep = world_epoch()
+  if RT.S ~= S or RT.E ~= ep or not S.stock.towns then
     M.init(S.stock, S, CF)
-    RT.S = S
-    RT.dctx = nil   -- смена состояния (загрузка сейва): недосчитанный день бросаем
+    RT.S, RT.E = S, ep
+    RT.dctx, RT.sc_pass, RT.tr_pass = nil, nil, nil   -- смена состояния или мира (загрузка сейва): недосчитанное бросаем
     RT.visited, RT.nvisited = {}, 0
     slog(string.format("KMM_Stock %s active: towns=%d last_day=%.0f source=%s", VERSION,
       (function() local n = 0; for _ in pairs(S.stock.towns) do n = n + 1 end; return n end)(), S.stock.last_day or -1,
@@ -802,7 +804,7 @@ local function qclock()   -- T-001: таймер кванта — QPC плаги
 end
 local function pump(bf)   -- true, если квант выполнен; bf — первый кадр такта снимка
   if RT.dctx then
-    if off("model") or RT.S ~= (conductor() and conductor().state()) then RT.dctx = nil
+    if off("model") or RT.S ~= (conductor() and conductor().state()) or RT.E ~= world_epoch() then RT.dctx = nil
     else g_dayadv(); return true end
   end
   local pick

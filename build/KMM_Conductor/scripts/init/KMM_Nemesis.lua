@@ -1072,6 +1072,8 @@ function N.banter(typ, deed)   -- свой из отряда отзываетс�
   N.said[#N.said + 1] = { leader = pick, line = line, t = now + cfg.banter_delay_s, banter = true, trait = tp == pick or nil }
 end
 
+function N.epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- T-017: world epoch of the load gate
+
 -- учёт ударов игрока --------------------------------------------------------------------------------------------------------
 function N.on_player_hit(victim, attacker)
   if N.dn() then return end
@@ -1488,7 +1490,7 @@ function N.beat_scan(C, S)
   local bt = N.beat_t or -1e9
   if now >= bt and now - bt < cfg.beat_scan_s then return end
   N.beat_t = now
-  if N.pcup_S ~= S then N.pcup_S, N.pcup = S, {} end
+  if N.pcup_S ~= S or N.pcup_E ~= N.epoch() then N.pcup_S, N.pcup_E, N.pcup = S, N.epoch(), {} end
   local up = N.pcup
   local seen = {}
   for _, pc in pairs(getPlayerInterface():getAllPlayerCharacters()) do
@@ -1693,7 +1695,7 @@ function N.on_spawn(o, leader)
   if N.cfg().appraise ~= false and not N.hlive(N, "appr_off", "KMM_Nemesis.appraise") and o.i and C then   -- Y5: оценка, когда подойдёт (в такте)
     local okS, S = pcall(C.state)
     if not okS then S = nil end
-    if N.appr_S ~= S or not N.appr then N.appr_S = S; N.appr = {} end
+    if N.appr_S ~= S or N.appr_E ~= N.epoch() or not N.appr then N.appr_S, N.appr_E = S, N.epoch(); N.appr = {} end
     N.appr["o" .. o.i] = { o = o, leader = leader, t0 = os.clock() }
   end
 end
@@ -1847,7 +1849,7 @@ function N.appr_drop(C, key, e, why)   -- снять оценку; после у
 end
 function N.appraise_step(C, S)
   local cfg = N.cfg()
-  if N.appr_S ~= S then N.appr_S = S; N.appr = {} end   -- другой сейв: указатели прошлого мира не трогаем
+  if N.appr_S ~= S or N.appr_E ~= N.epoch() then N.appr_S, N.appr_E = S, N.epoch(); N.appr = {} end   -- другой сейв/мир (T-017): указатели прошлого мира не трогаем
   local now = os.clock()
   for key, e in pairs(N.appr or {}) do
     local live = N.appr_live(e.leader)
@@ -2372,7 +2374,7 @@ function N.tick()
   do   -- другой сейв в той же сессии: указатели прошлого мира (N.said.leader, N.cand.ch) не трогаем
     local okc, Cc = pcall(function() return rawget(_G, "KMM_Conductor") end)
     local okS, Sc = pcall(function() return okc and Cc and Cc.state and Cc.state() end)
-    if okS and Sc and N.live_S ~= Sc then N.said, N.cand, N.live_S, N.nf, N.nf_n, N.nw = {}, {}, Sc, {}, 0, {} end
+    if okS and Sc and (N.live_S ~= Sc or N.live_E ~= N.epoch()) then N.said, N.cand, N.live_S, N.live_E, N.nf, N.nf_n, N.nw = {}, {}, Sc, N.epoch(), {}, 0, {} end
   end
   if not N.hooked then N.hooks() end
   if not N.deeds_sub then N.sub_deeds() end

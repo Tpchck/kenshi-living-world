@@ -807,9 +807,11 @@ function M.tick()
   if not (c and c.state and c.emit and c.day) then return end
   local R, S = M.st(c)
   if not R then return end
-  if M.S ~= S then   -- другой сейв: рантайм прошлого мира не трогать
+  local ep = 0   -- T-017: the world epoch of the load gate
+  pcall(function() ep = rawget(_G, "KMM_Gov").epoch() end)
+  if M.S ~= S or M.E ~= ep then   -- другой сейв или мир: рантайм прошлого мира не трогать
     if M.S ~= nil then M.log("world changed: runtime reset") end
-    M.S, M.rt = S, {}
+    M.S, M.E, M.rt = S, ep, {}
     if R.pend then M.log("pending transfer dropped (loaded from save): " .. tostring(R.pend.name)); R.pend = nil end
   end
   M.R = R

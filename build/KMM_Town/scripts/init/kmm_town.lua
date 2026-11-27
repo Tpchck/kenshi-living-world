@@ -965,7 +965,19 @@ local STAGES = {
   function(day) cycle_summary() end,
 }
 
+local function on_load()   -- загружен сейв: всё, что держит объекты прошлого мира (скан, ящик, носильщики, U3), забыть до первого тика
+  leave_town(false); reset_ready()
+  RT.t_cycle = -1e9
+end
+local function world_check()   -- T-017: a reload that did not fire loadFromSerialise: the load gate's epoch moved
+  local ep = 0
+  pcall(function() ep = rawget(_G, "KMM_Gov").epoch() end)
+  if RT.E ~= nil and RT.E ~= ep then on_load() end
+  RT.E = ep
+end
+
 local function tick()
+  world_check()
   local t = os.clock()
   if RT.ready and RT.stage and t - (RT.t_stage or 0) >= 0.05 then   -- следующая стадия цикла: один квант за вызов
     RT.t_stage = t
@@ -1021,10 +1033,6 @@ local function tick()
   RT.t_stage = t
 end
 local g_tick = guarded("tick", tick)
-local function on_load()   -- загружен сейв: всё, что держит объекты прошлого мира (скан, ящик, носильщики, U3), забыть до первого тика
-  leave_town(false); reset_ready()
-  RT.t_cycle = -1e9
-end
 
 ---------------------------------------------------------------------------------------------- регистрация: только общий тик
 local KMM_Town = rawget(_G, "KMM_Town") or {}

@@ -1255,6 +1255,7 @@ do
   local LUT, lut_tried
   local APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS, WAS_APPLIED = {}, {}, {}, {}, {}, {}, {}
   local FOR_S, ACTIVE, OFF, RUNNING, KICK, LAST_DAY, TOWN_KEYS = nil, false, false, false, false, nil, nil
+  local FOR_E   -- T-017: the load-gate epoch the overrides were synced in
 
   local function native() return rawget(_G, "KMM_Native") end
   local function nat_ok()
@@ -1460,7 +1461,7 @@ do
   end
 
   local function sync()   -- новая загрузка / новый мир: переопределения плагина не в сейве - сбрасываем и пересчитываем
-    FOR_S = KC.S
+    FOR_S, FOR_E = KC.S, KC.GL.epoch()
     ST.syncs = ST.syncs + 1
     APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS, WAS_APPLIED = {}, {}, {}, {}, {}, {}, {}
     ACTIVE = nat_ok()
@@ -1472,7 +1473,7 @@ do
 
   local function body()
     if not KC.S then return end
-    if FOR_S ~= KC.S then KICK = false; LAST_DAY = math.floor(KC.S.last_day or 0); sync(); return end
+    if FOR_S ~= KC.S or FOR_E ~= KC.GL.epoch() then KICK = false; LAST_DAY = math.floor(KC.S.last_day or 0); sync(); return end
     if not ACTIVE then KICK = false; return end
     local day = math.floor(KC.S.last_day or 0)
     if KICK or day ~= LAST_DAY then KICK = false; LAST_DAY = day; pass() end

@@ -331,10 +331,12 @@ function M.lawful(C, OM, W, fid)   -- публичный KMM_Outlaws.lawful; б�
   end
   return W.own[fid] ~= nil or (OM.law and OM.law(fid) ~= fid)
 end
-function M.sync_S(S)   -- другой сейв/мир: указатели Platoon прошлого мира недействительны
-  if M.live_S ~= S then
+function M.epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- T-017: world epoch of the load gate
+function M.sync_S(S)   -- другой сейв/мир (T-017: новая таблица состояния или новая эпоха ворот загрузки): прошлый мир не трогаем
+  local ep = M.epoch()
+  if M.live_S ~= S or M.live_E ~= ep then
     if M.live_S ~= nil and next(M.live) then M.log("world changed: live squads dropped") end
-    M.live_S = S; M.live = {}; M.pend = nil; M.W = nil
+    M.live_S, M.live_E = S, ep; M.live = {}; M.pend = nil; M.W = nil
   end
 end
 function M.bounty_add(OM, h, fid, amt)   -- публичный KMM_Outlaws.add_bounty (M.OM() уже проверил модуль)
@@ -591,13 +593,13 @@ function M.vis(C, F, W, cfg, T)
           local t = h.s and W.by[h.s]
           local id = "h" .. h.i
           local hostile = M.hostile(C, cfg, h)
-          local S0 = M.live_S
+          local S0, E0 = M.live_S, M.epoch()
           h.sp = hrs
           local job = { tag = "fate", fid = h.f, sid = sid, n = 1, size = 3 + h.t, from_x = h.x, from_z = h.z, to_fid = h.f,
                         to_x = t and t.x or h.x, to_z = t and t.z or h.z,
                         target = hostile and "player" or nil, keep = not hostile, persist = hostile, pkg = (not hostile) and PKG[h.r] or nil,
                         on_spawn = function(pls, _, _, keys)
-                          if M.live_S ~= S0 then return end   -- заявка из прошлого мира/сейва
+                          if M.live_S ~= S0 or M.epoch() ~= E0 then return end   -- заявка из прошлого мира/сейва
                           M.pend = nil
                           local pl = pls and pls[1]
                           if not hostile then h.pk = keys and keys[1] or nil end   -- T-003: ключ постоянного отряда героя (nil — ядро не взяло); враждебная банда стареет в ext-пуле

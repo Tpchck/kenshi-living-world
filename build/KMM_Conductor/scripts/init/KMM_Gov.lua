@@ -295,6 +295,10 @@ end
 -- the conductor's loadFromSerialise) and for settle_s seconds after either, module ticks are skipped (G.run / pre) and
 -- hooks return without work (G.busy). A flag that stays true longer than stuck_s is treated as unreliable and ignored,
 -- so a wrong reading can never keep the runtime asleep. Markers in debug.log: "load gate: closed" / "load gate: open".
+-- WORLD EPOCH (T-017, crash 26.11 23:03: a module kept a Platoon pointer over an in-session world reload; the conductor's
+-- loadFromSerialise did not fire and its state table kept its identity): the epoch advances every time the gate goes from
+-- open to closed, whatever the reason, and is written into the "closed" line. Whoever holds something of the world
+-- (handles, keys, caches) keys its reset on (state table, KMM_Gov.epoch()).
 local LG = G._lg or { until_t = -1, bt = -1, bv = false, flag_t = nil, flag_bad = false, skipped = 0, closed = false }
 G._lg = LG
 local function lg_log(msg)
@@ -305,10 +309,36 @@ local function lg_log(msg)
 end
 function G.quiet(why)
   local now = os.clock()
+  local was_open = not LG.closed or now >= LG.until_t   -- the window ran out and nobody asked since: open in effect
   LG.until_t = math.max(LG.until_t, now + (G.cfg.settle_s or 8))
   LG.bt = -1
-  SN.pend = nil   -- указатели незаконченной пересборки снимка не переживают загрузку
-  if not LG.closed then LG.closed = true; LG.t0 = now; LG.skipped = 0; lg_log("closed (" .. tostring(why) .. ")") end
+  SN.pend, SN.cur, SN.view = nil, nil, nil   -- no snapshot, finished or being rebuilt, outlives a load (its records hold pointers)
+  if was_open then
+    LG.closed = true; LG.t0 = now; LG.skipped = 0; LG.epoch = (LG.epoch or 0) + 1
+    lg_log("closed (" .. tostring(why) .. ") epoch " .. LG.epoch)
+  end
+end
+function G.epoch() return LG.epoch or 0 end
+-- handles held from before a new epoch, passed by the module that drops them: the first call of an epoch writes one line
+-- "epoch N: held hands valid k/n" (k still resolve to a character; how handles behave over a reload is not observed in game
+-- yet, so the first call of the session runs under the crash lock state/probe_held_hands).
+function G.held_report(hands)
+  pcall(function()
+    local ep = LG.epoch or 0
+    if LG.held_ep == ep or type(hands) ~= "table" or #hands == 0 then return end
+    LG.held_ep = ep
+    local ran, k = G.probe_call("held_hands", function()
+      local n = 0
+      for _, h in ipairs(hands) do
+        local ok, c = pcall(function() if h:isValid() then return h:getCharacter() end end)
+        if ok and c then n = n + 1 end
+      end
+      return n
+    end)
+    if not ran then return end
+    local fh = io.open(G.cfg.debug_log, "a")
+    if fh then fh:write(os.date("%Y-%m-%d %H:%M:%S"), string.format(" [KMM_Gov] epoch %d: held hands valid %d/%d", ep, k, #hands), string.char(10)); fh:close() end
+  end)
 end
 local function lg_read()   -- флаг загрузки обязателен; метка кадра — если есть (её отказ флаг не теряет)
   local gw = getGameWorld()

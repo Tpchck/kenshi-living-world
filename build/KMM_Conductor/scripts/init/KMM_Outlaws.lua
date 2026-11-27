@@ -1562,6 +1562,14 @@ function M.b1_npc_day(C, O, D, cfg, o, day)
 end
 
 -- тик ----------------------------------------------------------------------------------------------------------------------------
+function M.epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- T-017: world epoch of the load gate
+function M.sync(S)   -- S3/H3, T-017: another save or world (new state table or new load-gate epoch): nothing held from the old one is used
+  local ep = M.epoch()
+  if M.live_S == S and M.live_E == ep then return end
+  if M.live_S ~= nil then M.log("world changed: live squads and adopt timers reset") end
+  M.live, M.adopt_t, M.pend, M.live_S, M.live_E, M.cap = {}, {}, nil, S, ep, nil
+  M.b1.pend, M.b1.seen = {}, {}   -- B1: дела прошлого мира не доплачиваются
+end
 function M.tick()
   if M.dn() then return end
   local now = os.clock()
@@ -1577,11 +1585,7 @@ function M.tick()
   end
   local S = C.state()
   if type(S) ~= "table" or not S.F then return end
-  if M.live_S ~= S then   -- S3/H3: загружен другой сейв (новая таблица состояния) — указатели Platoon прошлого мира не трогать
-    if M.live_S ~= nil then M.log("world changed: live squads and adopt timers reset") end
-    M.live, M.adopt_t, M.pend, M.live_S, M.cap = {}, {}, nil, S, nil
-    M.b1.pend, M.b1.seen = {}, {}   -- B1: дела прошлого мира не доплачиваются
-  end
+  M.sync(S)
   local day = M.today(C)
   if day <= 0 then return end
   local D = M.data(C)

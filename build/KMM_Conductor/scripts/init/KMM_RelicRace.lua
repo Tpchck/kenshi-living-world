@@ -670,6 +670,12 @@ function M.day_step(c, R, S, day)
   end
 end
 
+function M.epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- T-017: world epoch of the load gate
+function M.sync(S)   -- другой мир (загрузка сейва; T-017: новая эпоха ворот загрузки): прошлый мир не трогать (класс H3 batch34)
+  local ep = M.epoch()
+  if M.rt.S ~= S or M.rt.E ~= ep then M.rt.S, M.rt.E = S, ep; M.rt.champ = {} end
+end
+
 function M.tick()
   if live(M, "off") then return end
   local now = os.clock()
@@ -680,7 +686,7 @@ function M.tick()
   if not (c and c.state and c.day) then return end
   local R, S = st()
   if not R or not data(c) then return end
-  if M.rt.S ~= S then M.rt.S = S; M.rt.champ = {} end   -- другой мир (загрузка сейва): указатели прошлого мира не трогать (класс H3 batch34)
+  M.sync(S)
   local day = c.day()
   if type(day) ~= "number" then return end
   if last_day ~= math.floor(day) then last_day = math.floor(day); M.day_step(c, R, S, day) end
