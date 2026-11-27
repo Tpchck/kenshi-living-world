@@ -356,7 +356,25 @@ local function road_grid_list()
   table.sort(out, function(p, q) if p.w ~= q.w then return p.w > q.w end return p.key < q.key end)
   return out
 end
-for k, v in pairs({ROADS_OFF = ROADS_OFF, rd_on = rd_on, rsafe = rsafe, rd_add = rd_add, rd_travel = rd_travel, roads_step = roads_step, road_plan_impl = road_plan_impl, road_depart_impl = road_depart_impl, road_claim_impl = road_claim_impl, rd_arrive = rd_arrive, rd_slot = rd_slot, rd_stat = rd_stat, rd_wanderer_ok = rd_wanderer_ok, road_visit_impl = road_visit_impl, road_heat_impl = road_heat_impl, road_route_heat_impl = road_route_heat_impl, road_grid_list = road_grid_list}) do KC.RDS[k] = v end
+-- A caravan lost on the road never reaches its destination: the town is short of that cargo for a while. Mark S.stock.towns[to].short[cat] = last day
+-- (optional field; KMM_Stock.price_x raises the category price while it lives) and tell the world (caravan_short -> Rumors). The cargo was already
+-- taken from the source at departure: no second write-off. No known destination or category: nothing. roads.short_enabled=false: no mark.
+local function road_short_impl(e)
+  if not (e and e.k == "caravan" and e.to and e.c) or RD().short_enabled == false then return nil end
+  local s = rd_stock(e.to)
+  if not (s and s.tn[e.c]) then return nil end
+  local R = RD()
+  local lo = tonumber(R.short_days_min) or 10
+  local hi = math.max(lo, tonumber(R.short_days_max) or 14)
+  local day = math.max(KC.DAY, (KC.S.stock and tonumber(KC.S.stock.last_day)) or 0)
+  local untl = day + lo + (hi - lo) * math.random()
+  if type(s.short) ~= "table" then s.short = {} end
+  s.short[e.c] = math.max(tonumber(s.short[e.c]) or 0, untl)   -- a second loss extends the mark, never shortens it
+  rd_stat("lost_short")
+  KC.emit({ type = "caravan_short", a = KC.owner_of(e.to), town_sid = e.to, town_name = KC.TOWN_NAME and KC.TOWN_NAME[e.to] or nil, cat = e.c, n = e.n })
+  return untl
+end
+for k, v in pairs({ROADS_OFF = ROADS_OFF, road_short_impl = road_short_impl, rd_on = rd_on, rsafe = rsafe, rd_add = rd_add, rd_travel = rd_travel, roads_step = roads_step, road_plan_impl = road_plan_impl, road_depart_impl = road_depart_impl, road_claim_impl = road_claim_impl, rd_arrive = rd_arrive, rd_slot = rd_slot, rd_stat = rd_stat, rd_wanderer_ok = rd_wanderer_ok, road_visit_impl = road_visit_impl, road_heat_impl = road_heat_impl, road_route_heat_impl = road_route_heat_impl, road_grid_list = road_grid_list}) do KC.RDS[k] = v end
 end
 
 function KC.pop_start(I)

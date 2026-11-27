@@ -362,7 +362,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   road_depart = function(plan) if not KC.S then return nil end; KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.RDS.rsafe("depart", KC.RDS.road_depart_impl, plan) end,
   road_claim = function(kind, fid, from) if not (KC.S and KC.RDS.rd_on("refugees")) then return nil end; KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.RDS.rsafe("claim", KC.RDS.road_claim_impl, kind, fid, from) end,
   road_arrive = function(id, how) if not KC.S then return false end; KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.RDS.rsafe("arrive", KC.RDS.rd_arrive, id, how or "visible") end,
-  road_lost = function(id) if not KC.S then return false end; local r = KC.RDS.rd_slot(); if r.tr[id] then r.tr[id] = nil; KC.RDS.rd_stat("lost"); return true end; return false end,
+  road_lost = function(id) if not KC.S then return false end; local r = KC.RDS.rd_slot(); local e = r.tr[id]; if not e then return false end; r.tr[id] = nil; KC.RDS.rd_stat("lost"); KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); KC.RDS.rsafe("short", KC.RDS.road_short_impl, e); return true end,   -- the record is read before it goes; a lost caravan leaves its destination short (road_short_impl)
   road_wanderer = function(fid) return KC.S and KC.RDS.rd_on("wanderers") and KC.RDS.rsafe("wanderer", KC.RDS.rd_wanderer_ok, fid) or false end,
   road_visit = function(x, z) if KC.S then KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); KC.RDS.rsafe("visit", KC.RDS.road_visit_impl, x, z) end end,
   road_heat = function(x, z) return KC.S and KC.RDS.rd_on("grid") and KC.RDS.rsafe("heat", KC.RDS.road_heat_impl, x, z) or 0 end,

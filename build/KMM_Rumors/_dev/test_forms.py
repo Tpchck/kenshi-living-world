@@ -202,6 +202,17 @@ check(nk == R.CFG.FORMS_MAX and cut == 600 and R.forms["t2600#1@A"] and not R.fo
 R.forms = { ["raid#1"] = 900 }; R.lastHours = 900 * 24; at(5); tick()
 check(next(R.forms) == nil, "новый мир — учёт форм пуст")
 
+-- caravan_short (a caravan to the town was lost): told from the journal event with the destination town and the cargo; ru branch composes too
+reset_state()
+setevents({ { type = "caravan_short", day = 100, town_name = "Bark", cat = "metal", n = 12 } })
+at(100.2); for _ = 1, 3 do tick() end
+check(#SAID == 1 and SAID[1]:find("Bark", 1, true) and not SAID[1]:find("%", 1, true), "caravan_short is told with the destination town: " .. tostring(SAID[1]))
+local lang0 = R.CFG.LANG
+R.CFG.LANG = "ru"; R.forms = {}
+local sru = R.fn.compose({ type = "caravan_short", town = "Bark", cat = "metal" }, 0, 1000, "n", 1, "default", 10)
+R.CFG.LANG = lang0
+check(type(sru) == "string" and sru:find("Bark", 1, true) and not sru:find("%", 1, true), "caravan_short ru branch composes: " .. tostring(sru))
+
 io.write(string.format("checks=%d fails=%d\n", N, #FAILS))
 for _, f in ipairs(FAILS) do io.write("FAIL: " .. f .. "\n") end
 FAILED = #FAILS

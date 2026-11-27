@@ -45,7 +45,8 @@ local DEFAULTS = {
   relic_forge = true, relic_seconds = 30, relic_names = { ["Relic AI Core"] = true }, relic_sids = {},
   -- R1: цена категории для родных цен города (Town.tradeGoodsMults через KMM_Traces): пусто x(1+def), норма x1, переполнение (уровень 3) x(1-2*glut);
   -- осада дорожит снаряжение и еду, контрабанда - M.price; пределы min..max; cat_max - вещей категории на город
-  tgm = { def = 0.6, glut = 0.15, glut_lv = 2.5, min = 0.6, max = 1.8, cat_max = 40, siege = { weapons = 1.3, armor = 1.25, med = 1.25, food = 1.15 } },
+  -- short: a caravan lost on the way to the town marks S.stock.towns[t].short[cat] = last day; while it lives the category costs x more (soft, inside min..max)
+  tgm = { def = 0.6, glut = 0.15, glut_lv = 2.5, min = 0.6, max = 1.8, cat_max = 40, siege = { weapons = 1.3, armor = 1.25, med = 1.25, food = 1.15 }, short = { enabled = true, x = 1.15 } },
 }
 
 local cfg, M, ITEMS
@@ -900,16 +901,24 @@ local function price_x(st, tsid)
   if not s then return nil end
   local G = cfg.tgm or DEFAULTS.tgm
   local sieged = (s.siege or -1) >= (st.last_day or 0)
+  local SH = G.short or DEFAULTS.tgm.short
+  local shorts = type(s.short) == "table" and s.short or nil
   local x, sig = {}, {}
   for _, c in ipairs(KMM_Stock.CATS) do
     local lv = M.level(st, tsid, c)
     if lv then
+      local sh = false   -- lost-caravan mark: alive up to its last day; an expired one is dropped (the sig then changes and the price is rewritten)
+      if shorts and shorts[c] ~= nil then
+        if type(shorts[c]) == "number" and shorts[c] >= (st.last_day or 0) then sh = SH.enabled ~= false
+        else shorts[c] = nil; if next(shorts) == nil then s.short = nil; shorts = nil end end
+      end
       local v = (lv < 1) and (1 + (G.def or 0.6) * (1 - math.max(lv, 0))) or (1 - (G.glut or 0.15) * (math.min(lv, 3) - 1))
       if sieged then v = v * ((G.siege or {})[c] or 1) end
       local okp, pm = pcall(M.price, st, tsid, c)   -- контрабанда у владельца города дороже
       if okp and tonumber(pm) then v = v * pm end
+      if sh then v = v * (tonumber(SH.x) or 1.15) end
       x[c] = clamp(v, G.min or 0.6, G.max or 1.8)
-      sig[#sig + 1] = c .. ((lv < (cfg.deficit or 0.2)) and "d" or (lv > (G.glut_lv or 2.5)) and "g" or "n")
+      sig[#sig + 1] = c .. ((lv < (cfg.deficit or 0.2)) and "d" or (lv > (G.glut_lv or 2.5)) and "g" or "n") .. (sh and "!" or "")   -- "!" = lost-caravan mark alive
     end
   end
   return { x = x, siege = sieged, sig = table.concat(sig, ",") .. (sieged and "|S" or "") }

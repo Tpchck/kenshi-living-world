@@ -512,6 +512,9 @@
    "grid": true,
    "speed": 8000,
    "max_transit": 40,
+   "short_enabled": true,
+   "short_days_min": 10,
+   "short_days_max": 14,
    "vis_grace_days": 2,
    "pop_room": 1.4,
    "surplus": 1.15,
@@ -1125,7 +1128,9 @@
     25000,
     50000
    ],
-   "b1_hunt_at": 25000
+   "b1_hunt_at": 25000,
+   "scatter_enabled": true,
+   "scatter_p": 0.6
   },
   "nemesis": {
    "_doc": "KMM_Nemesis: перекрывает N.DEF ключ за ключом. worth_* — порог «взять нечего» (contempt Y5, ворота Traces, хищники Herds).",

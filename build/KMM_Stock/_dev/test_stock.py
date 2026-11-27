@@ -560,6 +560,42 @@ def t_contra(lua):
     """)
 
 
+@case("price_x: a lost-caravan mark (T.short[cat]) raises that category softly inside tgm.max, changes sig, expires and is dropped; no field = old behaviour")
+def t_short_price(lua):
+    lua.load_runtime()
+    lua.run("""
+      install_conductor()
+      PCS = { mkchar("P", 0, 0, { player = true }) }
+      TICK(30, 1, 0.01); DRAIN()
+      local st = CS.stock
+      assert(KMM_Stock._rt.ready and st and st.towns.A, "stock ready")
+      local T = st.towns.A
+      assert(T.short == nil, "no field on a fresh town")
+      local p0 = KMM_Stock.price_x("A")
+      T.short = { metal = (st.last_day or 0) + 5 }
+      local p1 = KMM_Stock.price_x("A")
+      local want = math.min(p0.x.metal * 1.15, 1.8)
+      assert(math.abs(p1.x.metal - want) < 1e-9 and p1.x.metal > p0.x.metal, "metal dearer while the mark lives: " .. p0.x.metal .. " -> " .. p1.x.metal)
+      assert(p1.x.food == p0.x.food and p1.x.weapons == p0.x.weapons, "other categories untouched")
+      assert(p1.sig ~= p0.sig and p1.sig:find("!", 1, true), "sig carries the mark: " .. p0.sig .. " / " .. p1.sig)
+      T.q.metal = 0
+      local p2 = KMM_Stock.price_x("A")
+      assert(p2.x.metal <= 1.8 and p2.x.metal == 1.8, "capped by tgm.max: " .. p2.x.metal)
+      -- expiry: the mark is ignored, dropped, the price and sig come back (empty metal: 1.6 without the mark)
+      T.short = { metal = (st.last_day or 0) - 1 }
+      local p3 = KMM_Stock.price_x("A")
+      assert(T.short == nil, "expired mark removed")
+      assert(not p3.sig:find("!", 1, true) and math.abs(p3.x.metal - 1.6) < 1e-9, "sig and price without the mark: " .. p3.sig .. " " .. p3.x.metal)
+      T.q.metal = 0; T.short = { metal = (st.last_day or 0) }
+      local pa = KMM_Stock.price_x("A")
+      assert(T.short and pa.x.metal == 1.8, "the last day still counts")
+      T.short = { metal = "bad" }
+      KMM_Stock.price_x("A")
+      assert(T.short == nil, "a corrupt mark is dropped")
+      assert(count(KMM_Stock.disabled()) == 0, "nothing disabled")
+    """, "short price")
+
+
 def main():
     if not os.path.exists(DLL):
         print("SKIP: lua51.dll KenshiLua не найден")
