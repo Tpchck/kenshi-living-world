@@ -825,6 +825,178 @@ local function ko_step(kc, px, pz, now)
 end
 local g_ko = guarded("ko_hold", ko_step, function(err) ko_shutdown("ko_hold: " .. tostring(err)) end)
 
+-- ADR 0009 "warbands differ by what they do to the beaten", v1 (observation only, nothing is written to any squad):
+-- an NPC squad that fought in the last rout_window_s with people on their feet and now has none standing is routed.
+-- The winner is the engine's own Character.lastGuyWhoDefeatedMe of up to rout_judge downed members, fresh as in ko_judge:
+-- alive, not farther than rout_win_r from the downed, not of the routed squad; the most named winner squad wins the vote.
+-- Its class (slaver / cannibal / hunter / bandit) comes from its squad template, else from its current AI package
+-- (params.self.rout_classes, derived offline from the goals of the vanilla packages: Capture Slaves / Carry wounded
+-- slaves -> slaver, Dead guys go in the pot / Find and kidnap -> cannibal, Looting corpses -> bandit, the Bounty hunters
+-- template -> hunter); a player character is class "player", anything else "other".
+-- debug.log "rout: ..." and model event "rout"; rout_fate_s later the members are found again by hand:toString() in the
+-- snapshot (no pointer kept between scans) -> "fate: ... -> dead|carried|kidnapped|caged|free" and event "rout_fate".
+-- Every read new in game runs first under the shared crash lock KMM_Gov.probe_call (one key per call: rout_defeater,
+-- rout_template, rout_pkg, fate_state). Memory only (no save field); a new world or load-gate epoch forgets it.
+local RT = { pend = {}, n = 0, done = {}, stand = {}, logs = 0, S = nil, E = nil }
+local RT_DEF = {   -- vanilla data (gamedata.base, Newwworld.mod) 27.11; params.self.rout_classes overrides it
+  tpl = { ["1161-gamedata.base"] = "slaver", ["18919-gamedata.base"] = "slaver", ["2206-gamedata.base"] = "slaver", ["3330-gamedata.base"] = "slaver",
+          ["3387-gamedata.base"] = "slaver", ["3950-gamedata.base"] = "slaver", ["5006-squad.mod"] = "slaver", ["5220-gamedata.base"] = "slaver",
+          ["5233-gamedata.base"] = "slaver", ["5239-gamedata.base"] = "slaver", ["5502-gamedata.base"] = "slaver", ["96802-Newwworld.mod"] = "slaver",
+          ["2605-gamedata.base"] = "cannibal", ["2609-gamedata.base"] = "cannibal", ["16856-gamedata.base"] = "cannibal",
+          ["5337-gamedata.base"] = "hunter",
+          ["1302-gamedata.base"] = "bandit", ["1307-gamedata.base"] = "bandit", ["1308-gamedata.base"] = "bandit", ["16844-gamedata.base"] = "bandit",
+          ["16865-gamedata.base"] = "bandit", ["2852-gamedata.base"] = "bandit", ["3372-gamedata.base"] = "bandit" },
+  pkg = { ["18916-gamedata.base"] = "slaver", ["2675-gamedata.base"] = "slaver", ["3396-gamedata.base"] = "slaver", ["5221-gamedata.base"] = "slaver",
+          ["5235-gamedata.base"] = "slaver", ["5260-gamedata.base"] = "slaver", ["5461-gamedata.base"] = "slaver",
+          ["18944-gamedata.base"] = "cannibal", ["2663-gamedata.base"] = "cannibal", ["2670-gamedata.base"] = "cannibal", ["2674-gamedata.base"] = "cannibal",
+          ["2677-gamedata.base"] = "cannibal",
+          ["5201-gamedata.base"] = "bandit", ["3382-gamedata.base"] = "bandit", ["5485-gamedata.base"] = "bandit" },
+}
+local RT_ORDER = { "caged", "kidnapped", "carried", "dead", "free", "gone" }   -- the squad's fate: the first one met in this order
+local function rt_log(msg) if RT.logs < ko_p("rout_log_max", 80) then RT.logs = RT.logs + 1; dlog(msg) end end
+local function rt_probe(x, fn)   -- ok, value; without Gov (offline) a plain pcall
+  local g = sh_gov()
+  if g then local ok, v = g.probe_call(x, fn); if ok then return true, v end; return false end
+  return pcall(fn)
+end
+local function rt_class(tpl, pkg)
+  local c = type(P.rout_classes) == "table" and P.rout_classes or RT_DEF
+  return (tpl and c.tpl and c.tpl[tpl]) or (pkg and c.pkg and c.pkg[pkg]) or "other"
+end
+local function rt_world()
+  local C = KMM_Conductor
+  local okS, S = pcall(function() return C and C.state and C.state() end)
+  S = okS and S or nil
+  local ep = world_epoch()
+  if S ~= nil and RT.S ~= nil and (S ~= RT.S or ep ~= RT.E) then RT.pend, RT.n, RT.done, RT.stand = {}, 0, {}, {} end
+  if S ~= nil then RT.S, RT.E = S, ep end
+end
+-- the winner named by one downed member -> table of strings and numbers | nil, why (the pointers stay inside this call)
+local function rt_winner(r, key, wr)
+  local okw, w = rt_probe("rout_defeater", function() local hd = r.ch.lastGuyWhoDefeatedMe; return hd and hd:getCharacter() or nil end)
+  if not okw then return nil, "read failed" end
+  if not w then return nil, "none" end
+  local okv, v = pcall(function()
+    if w:isDead() then return "dead" end
+    local wx, wz = xz(w:getPosition())
+    if not (wx and wz) or (wx - r.x) ^ 2 + (wz - r.z) ^ 2 > wr * wr then return "far" end
+    local o = { player = w:isPlayerCharacter() and true or false }
+    pcall(function() o.name = tostring(w:getName()) end)
+    pcall(function() local f = w:getFaction(); local d = f and (f:getData() or f.data); o.fid = d and d.stringID end)
+    local ap = w:getPlatoon()
+    local me = ap and (ap.me or ap)
+    local okk, k = pcall(function() return me and me:getPlatoonStringID() end)
+    o.key = (okk and type(k) == "string" and k ~= "") and k or nil
+    if o.key and o.key == key then return "own squad" end
+    if me and not o.player then
+      local okt, ts = rt_probe("rout_template", function() local tp = me.squadTemplate; return tp and tp.stringID end)
+      if okt and type(ts) == "string" and ts ~= "" then o.tpl = ts end
+      local okp, ps = rt_probe("rout_pkg", function() return me:getBlackboard():getCurrentPackage().packageData.stringID end)
+      if okp and type(ps) == "string" and ps ~= "" then o.pkg = ps end
+    end
+    return o
+  end)
+  if not okv then return nil, "error" end
+  if type(v) == "string" then return nil, v end
+  return v
+end
+-- scan: this squad fought in the window; people standing -> stamp; none standing after a stamp -> candidate (no engine call but the lazy down/animal reads)
+local function rt_mark(key, g, cand, now, pf)
+  if RT.done[key] or RT.pend[key] or (pf ~= nil and g.fid == pf) then return end
+  local n, d = 0, 0
+  for _, r in ipairs(g.recs) do if not is_animal(r) then n = n + 1; if r.down then d = d + 1 end end end
+  if n == 0 then return end
+  if d < n then RT.stand[key] = now; return end
+  local st, win = RT.stand[key], ko_p("rout_window_s", 60)
+  if st and now >= st and now - st <= win then cand[#cand + 1] = { key = key, g = g, recs = g.recs, n = n } end
+end
+-- cand: { key, g, recs } of this scan; one rout row per squad
+local function rt_open(c, now)
+  local key, g = c.key, c.g
+  local wr = ko_p("rout_win_r", ko_p("ko_win_r", ko_p("ko_hold_r", 2500)))
+  local votes, best, why = {}, nil, "none"
+  local left = ko_p("rout_judge", 3)
+  local hk = {}
+  for _, r in ipairs(c.recs) do
+    if not is_animal(r) then
+      local k = rkey(r)
+      if k and #hk < ko_p("rout_members_max", 8) then hk[#hk + 1] = k end
+      if left > 0 then
+        left = left - 1
+        local w, wy = rt_winner(r, key, wr)
+        if w then
+          local vk = w.player and "player" or (w.key or "?")
+          local e = votes[vk]; if not e then e = { n = 0, w = w }; votes[vk] = e end
+          e.n = e.n + 1
+          if not best or e.n > votes[best].n then best = vk end
+        else why = wy end
+      end
+    end
+  end
+  RT.done[key] = now
+  local w = best and votes[best].w or nil
+  local cls = w and (w.player and "player" or rt_class(w.tpl, w.pkg)) or "none"
+  stats.rout = (stats.rout or 0) + 1
+  if RT.n < ko_p("rout_max", 8) then
+    RT.n = RT.n + 1
+    RT.pend[key] = { t = now, fid = g.fid, n = c.n, x = g.x, z = g.z, hk = hk, cls = cls, wkey = w and (w.player and "player" or w.key) or nil,
+                     wfid = w and w.fid or nil, wname = w and w.name or nil }
+  end
+  rt_log(string.format("rout: %s squad %s (%d down) by %s squad %s (%s) class=%s template=%s package=%s%s", tostring(g.fid), key, c.n,
+    w and tostring(w.name or "?") or "nobody", w and tostring(w.player and "player" or w.key or "?") or "-", w and tostring(w.fid or "?") or "-", cls,
+    w and tostring(w.tpl or "-") or "-", w and tostring(w.pkg or "-") or "-", w and "" or (" (" .. tostring(why) .. ")")))
+  emit_ev({ type = "rout", a = w and w.fid or nil, b = g.fid, squad = key, winner = w and (w.player and "player" or w.key) or nil, class = cls,
+            n = c.n, player = w and w.player or false, x = g.x, z = g.z })
+end
+local function rt_state(ch)   -- the member's fate now (Outlaws b1_caught order); the first read under its probe
+  local function yes(fn) local ok, v = pcall(fn); return ok and v == true end
+  local US = rawget(_G, "UseStuffState")
+  local prison = (US and US.IN_PRISON) or 2
+  local ok, v = rt_probe("fate_state", function()
+    if yes(function() return ch:isDead() end) then return "dead" end
+    if yes(function() return ch.inSomething == prison end) then return "caged" end
+    if yes(function() return ch:isBeingCarried() end) then return "carried" end
+    if yes(function() return ch:isKidnapped() end) or yes(function() return ch.isChained == true end) then return "kidnapped" end
+    return "free"
+  end)
+  return ok and v or "free"
+end
+local function rt_fate(snap, now)
+  local due, lim = ko_p("rout_fate_s", 120), ko_p("rout_fate_max", 3)
+  local fr2 = ko_p("rout_fate_r", 4000) ^ 2
+  for key, e in pairs(RT.pend) do
+    if lim <= 0 then break end
+    if now < e.t then RT.pend[key] = nil; RT.n = RT.n - 1
+    elseif now - e.t >= due then
+      lim = lim - 1
+      RT.pend[key] = nil; RT.n = RT.n - 1
+      local want, cnt = {}, { caged = 0, kidnapped = 0, carried = 0, dead = 0, free = 0, gone = 0 }
+      for _, k in ipairs(e.hk) do want[k] = true end
+      local seen = {}
+      for _, r in ipairs(snap.list) do
+        if r.x and e.x and (r.x - e.x) ^ 2 + (r.z - e.z) ^ 2 <= fr2 then
+          local k = rkey(r)
+          if k and want[k] and not seen[k] then seen[k] = true; local f = r.dead and "dead" or rt_state(r.ch); cnt[f] = (cnt[f] or 0) + 1 end
+        end
+      end
+      for _, k in ipairs(e.hk) do if not seen[k] then cnt.gone = cnt.gone + 1 end end
+      local fate = "gone"
+      for _, f in ipairs(RT_ORDER) do if cnt[f] > 0 then fate = f; break end end
+      stats.rout_fate = (stats.rout_fate or 0) + 1
+      rt_log(string.format("fate: %s squad %s class=%s winner %s -> %s (caged %d, kidnapped %d, carried %d, dead %d, free %d, gone %d) after %.0f s",
+        tostring(e.fid), key, e.cls, tostring(e.wkey or "-"), fate, cnt.caged, cnt.kidnapped, cnt.carried, cnt.dead, cnt.free, cnt.gone, now - e.t))
+      emit_ev({ type = "rout_fate", a = e.wfid, b = e.fid, squad = key, winner = e.wkey, class = e.cls, fate = fate, n = #e.hk,
+                caged = cnt.caged, kidnapped = cnt.kidnapped, carried = cnt.carried, dead = cnt.dead, free = cnt.free, gone = cnt.gone, x = e.x, z = e.z })
+    end
+  end
+  for k, t in pairs(RT.done) do if now - t > 600 or now < t then RT.done[k] = nil end end
+  for k, t in pairs(RT.stand) do if now - t > 600 or now < t then RT.stand[k] = nil end end
+end
+local g_rout = guarded("rout", function(cand, snap, now)
+  for i = 1, math.min(#cand, ko_p("rout_new_max", 2)) do rt_open(cand[i], now) end
+  if next(RT.pend) or next(RT.done) or next(RT.stand) then rt_fate(snap, now) end
+end)
+
 
 -- T-001 E: бегство по данным фракции. squad > 0: бежим, когда осталось меньше этой доли отряда (потеря >= 1 - squad, как в ядре);
 -- never (ярус fanatic потока BEHAVIOR) — не бежим; нет значения — правило Lua params.self.flee_loss_share.
@@ -888,8 +1060,12 @@ local function scan()
   -- Y3: метка боя отряда (до «без страха») и кандидаты окна побеждённого — записи недавно воевавших отрядов у игрока (без вызовов движка)
   local kc, kon = {}, not KO.off and ko_p("ko_hold", true) ~= false
   local kwin, khr2 = ko_p("ko_fight_window_s", 30), ko_p("ko_hold_r", 2500) ^ 2
+  local rton, rcand, rwin, rpf = P.rout ~= false and not off("rout"), {}, ko_p("rout_window_s", 60), CFG and CFG.player_faction
+  if rton then pcall(rt_world) end
   for key, g in pairs(groups) do
     if g.combat then KO.fight[key] = now end
+    local rft = rton and KO.fight[key]
+    if rft and now >= rft and now - rft <= rwin then local okm, em = pcall(rt_mark, key, g, rcand, now, rpf); if not okm then fail("rout", em); rton = false end end
     if g.combat and g.recs[1] and fearless(key, g.recs) then g.combat = false end   -- без страха: решений не принимаем
     if g.combat then
       local lead_h   -- хендл вожака: один вызов на боевой платун, и только если кто-то лежит
@@ -958,6 +1134,7 @@ local function scan()
       end
     end
   end
+  if rton and (#rcand > 0 or next(RT.pend) or next(RT.done)) then g_rout(rcand, snap, now) end   -- ADR 0009 v1: routs and their fates
   if kon or KO.n > 0 then g_ko(kc, px, pz, now) end
 end
 
@@ -999,7 +1176,7 @@ pcall(function() if ko_hook_on() then KO.boot = true; dlog("KO hold: override re
 if Events and Events.on then Events.on("GameWorld::charsUpdate", guarded("tick", function(...) if _G.KMM_Gov then return KMM_Gov.run("self", tick, ...) else return tick(...) end end)) end
 
 KMM_Self = { stats = function() return stats end, disabled = function() return DISABLED end, _tick = function() tick() end,
-             ko = function() return KO end }
+             ko = function() return KO end, rout = function() return RT end }
 
 -- PUBLISH (2026-11-16): KenshiLua runs each init script in its own sandbox; a plain global stays inside it.
 if KMM_Self ~= nil then rawset(_G, "KMM_Self", KMM_Self) end

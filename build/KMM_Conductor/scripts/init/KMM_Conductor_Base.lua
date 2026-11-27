@@ -518,6 +518,7 @@ end
 
 -- видимая цепочка KMM_Town (раз в 30 с в городе игрока): не пишем в журнал/хронику/сейв, иначе вытеснят войны и договоры
 KC.EPHEMERAL = { town_craft = true, town_haul = true, town_delivered = true, town_caravan_loaded = true,
+                    rout = true, rout_fate = true,   -- every lost fight: bus and subscribers only, never the journal or the save
                     ws_applied = true, ws_cleared = true, ws_skip = true, town_alarm = true,
                     self_retreat = true, self_surrender_attempt = true,
                     traveler_arrived = true, raid_scout = true, courier = true,

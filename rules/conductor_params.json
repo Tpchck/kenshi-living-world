@@ -391,7 +391,37 @@
    "regroup_min_s": 30,
    "regroup_max_s": 600,
    "regroup_watch_max": 40,
-   "regroup_log_max": 40
+   "regroup_log_max": 40,
+   "_rout_doc": "ADR 0009 v1 (KMM_Self, only observation): an NPC squad that fought within rout_window_s with people on their feet and has none standing now is routed; winner = Character.lastGuyWhoDefeatedMe of up to rout_judge downed members (alive, not farther than rout_win_r, not the same squad), class by the winner squad template, else by its current AI package (rout_classes from the goals of the vanilla packages: Capture Slaves/Carry wounded slaves = slaver, Dead guys go in the pot/Find and kidnap = cannibal, Looting corpses = bandit, the Bounty hunters template = hunter); debug.log rout: and fate: rout_fate_s later",
+   "rout": true,
+   "rout_window_s": 60,
+   "rout_win_r": 2500,
+   "rout_judge": 3,
+   "rout_members_max": 8,
+   "rout_new_max": 2,
+   "rout_max": 8,
+   "rout_fate_s": 120,
+   "rout_fate_r": 4000,
+   "rout_fate_max": 3,
+   "rout_log_max": 80,
+   "rout_classes": {
+    "tpl": {
+     "1161-gamedata.base": "slaver", "18919-gamedata.base": "slaver", "2206-gamedata.base": "slaver", "3330-gamedata.base": "slaver",
+     "3387-gamedata.base": "slaver", "3950-gamedata.base": "slaver", "5006-squad.mod": "slaver", "5220-gamedata.base": "slaver",
+     "5233-gamedata.base": "slaver", "5239-gamedata.base": "slaver", "5502-gamedata.base": "slaver", "96802-Newwworld.mod": "slaver",
+     "2605-gamedata.base": "cannibal", "2609-gamedata.base": "cannibal", "16856-gamedata.base": "cannibal",
+     "5337-gamedata.base": "hunter",
+     "1302-gamedata.base": "bandit", "1307-gamedata.base": "bandit", "1308-gamedata.base": "bandit", "16844-gamedata.base": "bandit",
+     "16865-gamedata.base": "bandit", "2852-gamedata.base": "bandit", "3372-gamedata.base": "bandit"
+    },
+    "pkg": {
+     "18916-gamedata.base": "slaver", "2675-gamedata.base": "slaver", "3396-gamedata.base": "slaver", "5221-gamedata.base": "slaver",
+     "5235-gamedata.base": "slaver", "5260-gamedata.base": "slaver", "5461-gamedata.base": "slaver",
+     "18944-gamedata.base": "cannibal", "2663-gamedata.base": "cannibal", "2670-gamedata.base": "cannibal", "2674-gamedata.base": "cannibal",
+     "2677-gamedata.base": "cannibal",
+     "5201-gamedata.base": "bandit", "3382-gamedata.base": "bandit", "5485-gamedata.base": "bandit"
+    }
+   }
   },
   "guard": {
    "_doc": "безотказность: каждая рантайм-функция в pcall, при первой ошибке отключается до конца сессии",
