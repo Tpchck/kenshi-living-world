@@ -53,7 +53,7 @@ local CFG = {
   -- V3 журнал услышанного: каждый сказанный слух — строка во вкладке сообщений (ManagementScreen:addMessage, ML_NORMAL)
   JOURNAL_ON           = true,
   -- types the conductor model emits with no effect in the engine (no real mine, camp or faction behind them): not told (true = muted)
-  MODEL_ONLY_MUTED     = { mine_opened = true, mine_exhausted = true, settlement_founded = true, faction_fell = true },
+  MODEL_ONLY_MUTED     = { mine_opened = true, settlement_founded = true },   -- no event in the world behind them; faction_fell and mine_exhausted stay: Traces spawns refugees for both
   JOURNAL_MAX_DAY     = 15,       -- строк за игровой день
   JOURNAL_MAX_CHARS    = 200,
   JOURNAL_QUEUE        = 6,        -- окна ещё нет (ранняя загрузка) — строки ждут
@@ -646,6 +646,7 @@ local function compose(e, level, dist, dir, merged, rkind, day)
     local swap = { leader_killed = "leader_captured", leader_captured = "leader_killed", attack_repelled = "leader_killed",
                    treaty_signed = "betrayal", treaty_broken = "betrayal", mobilized = "raid", ally_help = "ally_failed", faction_decline = "faction_fell" }
     kind = swap[kind] or kind
+    if CFG.MODEL_ONLY_MUTED[kind] then kind = e.type end   -- a swap never brings a muted type back
   end
   local pool = L[kind]
   local tail = (merged and merged > 1 and L.merged) or ""   -- V6: слитая группа однотипного шума
@@ -914,6 +915,7 @@ local function visLog(force)
     h and math.floor(h / 24) or -1, v.events, v.shown, v.merged, v.pct, v.ready, R.vstat.journal, R.vstat.small, v.roadj, tostring(R.src), v.types))
 end
 R.visibility = visibility
+R.muted = function(t) return CFG.MODEL_ONLY_MUTED[tostring(t)] == true end   -- Nemesis chronicle asks: a muted type is not written to the player's messages
 R.journaled = function(id) return R.jdone[tostring(id)] == true end   -- для хроники Nemesis: слух уже в журнале
 R.told_within = function(sec) return R.lastTellClock ~= nil and os.clock() - R.lastTellClock < (tonumber(sec) or 0) end   -- T-010: Rumors decides what the town tells; Nemesis town talk keeps silent after a rumour
 

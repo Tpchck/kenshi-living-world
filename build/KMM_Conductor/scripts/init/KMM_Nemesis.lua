@@ -362,7 +362,10 @@ function N.chronicle(C, S)
       local pending = ev.id and defer[ev.id] ~= nil
       local fresh = ev.id and ev.id > X.chron_id and i >= first
       if pending or fresh then
-        local eligible = pending or ((N.CHRON_EV[ev.type] or N.CHRON_NEAR[ev.type]) and ev.text and ev.text ~= ""
+        local rm = rawget(_G, "KMM_Rumors")
+        local muted = false
+        if rm and rm.muted then local okm, mm = pcall(rm.muted, ev.type); muted = okm and mm == true end   -- Rumors decides which news are told
+        local eligible = pending or (not muted and (N.CHRON_EV[ev.type] or N.CHRON_NEAR[ev.type]) and ev.text and ev.text ~= ""
           and N.chron_known(C, ev) and N.chron_room(ev, cfg))
         if eligible and N.capture_confirmed(C, ev) then
           N.chron_q[#N.chron_q + 1] = string.format("Day %d. %s", math.floor(ev.day or 0), ev.text)
