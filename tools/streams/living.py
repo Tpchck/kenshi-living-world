@@ -28,6 +28,8 @@ Wave B
              lacks dearer (ITEMS_CULTURE "trade prices", percent in val0 as vanilla); an item already listed keeps its value.
   slavery    the abolitionists answer: a territorial Anti-Slavers assault on the player who is an ally of the Slave Traders
              (a copy of the vanilla "Anti Slaver Assault (Enemy)" with that state).
+  races_add  FACTION races: a small weight of a race the lore ties to the faction (Enforcer in Shek Kingdom; Skeleton and
+             Hive Worker Drone among the Nomads); the list is used for characters without a race of their own.
   raids      raids by base strength: hostile territorial campaigns aimed at small bases get a bigger copy for big bases
              (target tech level >= / target population min, more forces).
 """
@@ -141,6 +143,32 @@ def _medicine(L, R):
         for p in L.packages_of_faction(fid):
             s.add_refs(p, "dialogs", [Ref(d, ev, 0, 0) for d, ev in made])
             L.rep("medicine", "packages")
+
+
+def _races_add(L, R):
+    """FACTION races: a small weight for a race that the lore ties to the faction (rules/living.json races_add). The list
+    makes the characters of the faction's squads that carry no race of their own; entries of forbidden races, missing
+    records and races the faction already lists are passed over."""
+    import fix
+    s, M = L.s, L.M
+    forbidden = set(fix.forbidden_races(L.ctx))
+    for e in R["add"]:
+        fid = L.faction(e["faction"])
+        if fid is None:
+            L.rep("races_add", "faction_missing")
+            continue
+        rid = e["race"]
+        if rid not in M or M[rid].type_name != "RACE" or not L.ctx.in_game(rid):
+            L.rep("races_add", "race_missing")
+            continue
+        if rid in forbidden:
+            L.rep("races_add", "race_forbidden")
+            continue
+        if any(r.target == rid for r in SY._live(M[fid].refs.get("races", []))):
+            L.rep("races_add", "kept")
+            continue
+        s.add_refs(fid, "races", [Ref(rid, int(e["weight"]), 0, 0)])
+        L.rep("races_add", "added")
 
 
 def _player_enemy_states(L):
@@ -888,7 +916,8 @@ def _write_lua(path, data):
 
 
 ROWS = (("medicine", _medicine), ("rumors", _rumors), ("aftermath", _aftermath), ("arrival", _arrival), ("bars", _bars),
-        ("law", _law), ("prices", _prices), ("slavery", _slavery), ("raids", _raids), ("bridge", _bridge))
+        ("law", _law), ("prices", _prices), ("slavery", _slavery), ("raids", _raids), ("races_add", _races_add),
+        ("bridge", _bridge))
 
 
 def apply(ctx, s, syn):

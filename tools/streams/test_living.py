@@ -77,7 +77,7 @@ def main():
 
 def checks(tmp, reg_real):
     R = json.load(open(living.RULES, encoding="utf-8"))
-    for row in ("medicine", "rumors", "bars", "law", "prices", "slavery", "raids", "bridge"):
+    for row in ("medicine", "rumors", "bars", "law", "prices", "slavery", "raids", "races_add", "bridge"):
         R[row]["enabled"] = False
     check(R["aftermath"]["enabled"] and R["arrival"]["enabled"], "aftermath and arrival are on in rules/living.json")
     rp = os.path.join(tmp, "living.json")
@@ -176,6 +176,35 @@ def checks(tmp, reg_real):
     print("E8 dialogues:", len(arr), "biomes:", len(per_biome))
     for d in arr[:3]:
         print("  sample:", [v for k, v in sorted(res(d.refs["lines"][0].target).values.items()) if k.startswith("text")])
+    # ---- races_add ----
+    RA = copy.deepcopy(R)
+    for row in ("aftermath", "arrival"):
+        RA[row]["enabled"] = False
+    RA["races_add"]["enabled"] = True
+    json.dump(RA, open(rp, "w", encoding="utf-8"))
+    ctx_a = TS.build_ctx()
+    sa, ma, _ = run(ctx_a, rp)
+    check(sa.report.get("liv_races_add_added", 0) == len(RA["races_add"]["add"]), "races_add: not every entry added %s" % dict(sa.report))
+    forb = fix.forbidden_races(ctx_a)
+    for e in RA["races_add"]["add"]:
+        fid = next(f.sid for f in ctx_a.all("FACTION") if f.name == e["faction"] and ctx_a.in_game(f.sid))
+        check(e["race"] in ctx_a.M and ctx_a.M[e["race"]].type_name == "RACE" and e["race"] not in forb, f"races_add: bad race {e['race']}")
+        base = {r.target: r.v0 for r in synergy._live(ctx_a.M[fid].refs.get("races", []))}
+        check(e["race"] not in base, f"races_add: {e['race']} already in {e['faction']} before the row")
+        it = next((x for x in ma.items if x.sid == fid), None)
+        got = {r.target: r.v0 for r in synergy._live(it.refs.get("races", []))} if it is not None else {}
+        check(got.get(e["race"]) == e["weight"], f"races_add: {e['faction']} {e['race']} weight {got.get(e['race'])}")
+        check(1 <= e["weight"] <= 5, "races_add: weight out of the small range")
+        tot = sum(base.values()) + sum(x["weight"] for x in RA["races_add"]["add"] if x["faction"] == e["faction"])
+        check(e["weight"] / tot <= 0.05, f"races_add: share of {e['race']} in {e['faction']} above 5 %")
+    sa2, ma2, _ = run(TS.build_ctx(), rp)
+    check(kmod.write(ma) == kmod.write(ma2), "races_add: two runs give different output")
+    off_ra = copy.deepcopy(RA)
+    off_ra["races_add"]["enabled"] = False
+    json.dump(off_ra, open(rp, "w", encoding="utf-8"))
+    s0, _, _ = run(TS.build_ctx(), rp)
+    check(s0.report.get("liv_races_add_on") is None and not s0.report.get("liv_races_add_added"), "races_add: switch does not turn the row off")
+    print("races_add:", sa.report.get("liv_races_add_added"))
     print(len(FAILS) and "FAILED" or "OK")
     return 1 if FAILS else 0
 
