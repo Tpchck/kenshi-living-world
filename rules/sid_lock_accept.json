@@ -10,8 +10,8 @@
    "why": "T-016 steps 2-3: excluded items leave the vendor lists and culture-less factions lose enemy trophy gear; Traces clones renumber (new game, ADR 0005)"
   },
   "KMM_Fix": {
-   "installed_sha1": "f7ba99aa44ea478fa8bbacd4170c8c0c840809a6",
-   "why": "T-018 steps 1-2: bar members lose pocket relics and town-bound squads stop carrying moved relics, so the move and bar clones renumber (new game, ADR 0005)"
+   "installed_sha1": "b0078b62a6a32c0b5e6c9db7ee66317725667a2e",
+   "why": "T-018 steps 1-2: bar members lose pocket relics and town-bound squads stop carrying moved relics, so the move and bar clones renumber; F1: quest items and Companion Quest gifts leave the treasure pool, so tier lists and the lair lists built from them renumber (new game, ADR 0005)"
   },
   "KMM_Wardrobe": {
    "renames_only": true,

@@ -206,7 +206,7 @@
    13
   ],
   "book_rx": "book|tome|journal|manual",
-  "exclude_rx": "wanted|head$|blueprint|research|letter|key|core|map|prosthetic|severed|test|dummy|copy|removed|placeholder",
+  "exclude_rx": "wanted|head$|blueprint|research|letter|key|core|map|prosthetic|severed|test|dummy|copy|removed|placeholder|morse|red wine|bill for|cpu unit",
   "leader_rx": "king|queen|boss|lord|warlord|chief|prince|tyrant|overlord",
   "tiers": [
    {

@@ -208,7 +208,15 @@
   "233-KillerRobot.mod": "狼之甲胄-头盔: Mech-Husk (2026-11-13) — только китайские названия, меш под свою расу; в раздачу NPC не берём, в моде остаётся",
   "234-KillerRobot.mod": "狼之甲胄-胸甲: Mech-Husk (2026-11-13) — только китайские названия, меш под свою расу; в раздачу NPC не берём, в моде остаётся",
   "235-KillerRobot.mod": "狼之甲胄-腿甲: Mech-Husk (2026-11-13) — только китайские названия, меш под свою расу; в раздачу NPC не берём, в моде остаётся",
-  "236-KillerRobot.mod": "狼之甲胄-战靴: Mech-Husk (2026-11-13) — только китайские названия, меш под свою расу; в раздачу NPC не берём, в моде остаётся"
+  "236-KillerRobot.mod": "狼之甲胄-战靴: Mech-Husk (2026-11-13) — только китайские названия, меш под свою расу; в раздачу NPC не берём, в моде остаётся",
+  "1150-TEXT TEXTURE.mod": "Map of the Astartes Cooperation Station: points at Astartes outpost, a camp removed from the world (D1 2026-11-27); off every shop and loot list",
+  "1149-TEXT TEXTURE.mod": "Location map of the Black Sanctuary: points at Black Sanctuary Camp, a camp removed from the world (D1 2026-11-27); off every shop and loot list",
+  "1147-TEXT TEXTURE.mod": "Gray Knights' Location Map: points at Silent Camp and Devil's Hideout, a camp removed from the world (D1 2026-11-27); off every shop and loot list",
+  "1146-TEXT TEXTURE.mod": "Deathwatch Space Marines Map: points at Death Watch landing point, a camp removed from the world (D1 2026-11-27); off every shop and loot list",
+  "1819-TEXT TEXTURE.mod": "Branding Clues: points at Branding Camp, a camp removed from the world (D1 2026-11-27); off every shop and loot list",
+  "3826-TEXT TEXTURE.mod": "Map of Rumors in the Night: points at the second Silent Camp, a camp removed from the world (D1 2026-11-27); off every shop and loot list",
+  "400-TEXT TEXTURE.mod": "The legend of fire rain in GUT: tells of the removed Black Sanctuary camp (D1 2026-11-27); off every shop and loot list",
+  "93-TEXT TEXTURE.mod": "Rumors about Space Marines: the mod's changelog note (D1 2026-11-27); off every shop list, pockets cleaned by economy.json inventory_drop"
  },
  "_doc_items": "items: sid -> причина. Вещь не попадает в каталог (пулы гардероба/лавок KMM), записи мода не меняются."
 }

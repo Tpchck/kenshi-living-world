@@ -126,7 +126,7 @@ def _items_block(ctx, s, rules):
             continue
         seen.add(r["sid"])
         val = newval.get(r["sid"], r["value"])
-        if r["sid"] in EXCLUDED_ITEMS or r["vanilla"] or val <= 0 or not r["icon"] or bad_assets.get(r["sid"]) or skip_n.search(r["name"]) or keep0.search(r["name"]):
+        if r["sid"] in EXCLUDED_ITEMS or r["vanilla"] or val <= 0 or val > I.get("max_value", 10**9) or not r["icon"] or bad_assets.get(r["sid"]) or skip_n.search(r["name"]) or keep0.search(r["name"]):
             continue
         for t, rx in themes:
             if r["group"] in t["groups"] and rx.search(r["text"]):
@@ -251,6 +251,14 @@ def _excluded_shops(ctx, s, rules):
             for hs in drop.values():
                 n += len(hs)
                 seen.update(hs)
+    # an excluded item that still sits in a character's pockets (rules items.intro.inventory_drop) leaves them too
+    gone_inv = set(((rules.get("items") or {}).get("intro") or {}).get("inventory_drop", []))
+    for ch in sorted(ctx.all("CHARACTER"), key=lambda c: c.sid):
+        hit = sorted({r.target for r in ch.refs.get("inventory", []) if r.target in gone_inv and (r.v0, r.v1, r.v2) != kmod_deleted()})
+        if hit:
+            s.change(ch.sid, del_refs={"inventory": hit})
+            n += len(hit)
+            seen.update(hit)
     s.report["excluded_shop_refs_removed"] = n
     s.report["excluded_shop_items"] = len(seen)
 
