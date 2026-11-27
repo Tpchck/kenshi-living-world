@@ -52,7 +52,9 @@ local CFG = {
                            nemesis_contempt = { cap = 1, weight = 0.8 }, nemesis_beat_again = { cap = 1, weight = 0.8 } },   -- соперник и игрок: не чаще слуха в сутки на вид
   -- V3 журнал услышанного: каждый сказанный слух — строка во вкладке сообщений (ManagementScreen:addMessage, ML_NORMAL)
   JOURNAL_ON           = true,
-  JOURNAL_MAX_DAY      = 15,       -- строк за игровой день
+  -- types the conductor model emits with no effect in the engine (no real mine, camp or faction behind them): not told (true = muted)
+  MODEL_ONLY_MUTED     = { mine_opened = true, mine_exhausted = true, settlement_founded = true, faction_fell = true },
+  JOURNAL_MAX_DAY     = 15,       -- строк за игровой день
   JOURNAL_MAX_CHARS    = 200,
   JOURNAL_QUEUE        = 6,        -- окна ещё нет (ранняя загрузка) — строки ждут
   SHOW_IN_MESSAGE_LOG  = false,    -- фолбэк, если класса ManagementScreen нет: GameWorld:showPlayerAMessage_withLog
@@ -577,6 +579,7 @@ local NON_TYPE = { cats = true, dirs = true, hedge = true, small = true, wrap = 
 local function tellable(e)
   local L = T[CFG.LANG] or T.en
   local kind = tostring(e.type)
+  if CFG.MODEL_ONLY_MUTED[kind] then return false end
   if type(L[kind]) == "table" and not NON_TYPE[kind] then return true end
   if not (e.text and e.text ~= "") then return false end
   for _, p in ipairs(PFX) do if kind:sub(1, #p) == p then return true end end

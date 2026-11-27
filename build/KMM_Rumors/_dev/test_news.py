@@ -70,7 +70,7 @@ local function at(day) DAYV = day end
 -- 0. параметры/калибровка
 local dnear = R.news.delay({ type = "raid" }, Bn.x, Bn.z, A.x, A.z)
 local dfar, dd = R.news.delay({ type = "raid" }, Fr.x, Fr.z, A.x, A.z)
-local dbig = R.news.delay({ type = "faction_fell" }, Fr.x, Fr.z, A.x, A.z)
+local dbig = R.news.delay({ type = "faction_split" }, Fr.x, Fr.z, A.x, A.z)
 check(dnear > 0 and dnear < 1, "сосед < 1 дня: " .. dnear)
 check(dfar > 5 and dfar <= R.CFG.NEWS_MAX_DAYS, "далёкое 5..7 дней: " .. dfar)
 check(dbig < dfar, "крупное быстрее")
@@ -93,7 +93,7 @@ check(#SAID == 2, "далёкое пришло через ~" .. dfar .. " дне
 
 -- 2. крупное событие идёт быстрее обычного на том же расстоянии
 reset_state()
-setevents({ { type = "faction_fell", day = 20, town_sid = Fr.sid, attacker = "Dead", defender = "", town_name = "Faraway" } })
+setevents({ { type = "faction_split", day = 20, town_sid = Fr.sid, attacker = "Dead", defender = "", town_name = "Faraway" } })
 at(20 + dbig - 0.1); tick(); check(#SAID == 0, "крупное: рано")
 at(20 + dbig + 0.05); tick(); check(#SAID == 1 and dbig < dfar, "крупное: пришло раньше потолка")
 
