@@ -86,30 +86,39 @@ check(sz < 20000, "state size < 20KB: " .. sz)
 local le = C.state().events[#C.state().events]
 local txt; for i = #C.state().events, 1, -1 do local e = C.state().events[i]; if tostring(e.type):sub(1, 5) == "fate_" then txt = e; break end end
 check(txt and txt.text and #txt.text > 10 and txt.leader_name, "event has text + leader_name: " .. tostring(txt and txt.text))
+-- LuaJIT orders pairs() anew in every process, so the fixed seed still builds another world in every run. The Traces queue holds
+-- the backlog of the simulated days: a leftover "fate" job refuses the picked hero (one waiting ext job per tag) and any number of
+-- other jobs may be spawned first, one per tick. A meeting is therefore checked on a queue of fate jobs only.
+local function backlog(all) local q = T.queue(); for j = #q, 1, -1 do if all or not (q[j].kind == "ext" and q[j].tag == "fate") then table.remove(q, j) end end end
+local function meet_ticks(n) for i = 1, n do CLOCK = CLOCK + 80; backlog(false); FIRE("GameWorld::charsUpdate", {}) end end
+local function meetable(h)   -- alive, no band yet, a squad template in the game, not hostile (a hostile band is not kept)
+  return h.st == "a" and not h.pk and F._M.tier_sid(F._M.world(C, C.state(), math.floor(DAYV)), h.f, h.t) ~= nil
+    and not F._M.hostile(C, F._M.cfg(), h)
+end
 -- 3) материализация: игрок у героя, остальные герои далеко
 local hs = F.heroes()
 local hero
-for _, h in ipairs(hs) do if h.st == "a" and not h.pk then hero = h; break end end
+for _, h in ipairs(hs) do if meetable(h) then hero = h; break end end
 for _, h in ipairs(hs) do if h ~= hero then h.x = (h.x or 0) + 9e6 end end
 hero.sp = -1000
-F._M.live = {}; F._M.pend = nil
+F._M.live = {}; F._M.pend = nil; backlog(true)
 PCS = {}; CHARS = {}
 pc = MKCH("PC1", pf or "player", hero.x + 300, hero.z + 300, { player = true, platoon = "player_squad" })
 PCS[1] = pc; CHARS[1] = pc
 local base = (T.stats().by_tag or {}).fate or 0
 local function fate_n() return ((T.stats().by_tag or {}).fate or 0) - base end
 local function mine() for i = #MADE, 1, -1 do local m = MADE[i]; if m.leader.name == hero.n then return m end end end
-for i = 1, 40 do tick(700); if fate_n() > 0 then break end; CLOCK = CLOCK + 80 end
-for i = 1, 40 do CLOCK = CLOCK + 80; FIRE("GameWorld::charsUpdate", {}) end
+for i = 1, 40 do backlog(false); tick(700); if fate_n() > 0 then break end; CLOCK = CLOCK + 80 end
+meet_ticks(40)
 check(fate_n() == 1, "hero squad requested once: " .. fate_n())
 local made = mine()
 check(made ~= nil, "leader renamed to hero name " .. hero.n)
-for i = 1, 60 do CLOCK = CLOCK + 80; FIRE("GameWorld::charsUpdate", {}) end
+meet_ticks(60)
 check(fate_n() == 1, "cooldown holds: " .. fate_n())
 check(made and made.pl.persist == true and hero.pk == made.pl.key, "T-003: hero band is persistent, key kept: " .. tostring(hero.pk))
 check(F.keys()[hero.pk] == hero.n, "keys(): platoon key -> hero name (Diplo duel)")
 F._M.live = {}; hero.sp = -1000   -- the player comes back after the watch window: the kept band is still in the world
-for i = 1, 40 do CLOCK = CLOCK + 80; FIRE("GameWorld::charsUpdate", {}) end
+meet_ticks(40)
 check(fate_n() == 1, "T-003: no second squad while the kept band lives: " .. fate_n())
 local w0 = hero.w
 for d = 701, 760 do tick(d) end
@@ -121,14 +130,14 @@ local ev1 = F.stats().deaths   -- the chronicle is a ring (MAX_EVENTS): count de
 for i = 1, 3 do CLOCK = CLOCK + 80; FIRE("GameWorld::charsUpdate", {}) end
 check(not F.state().H["h" .. hero.i] and F.stats().deaths == ev1 + 1, "T-003: band gone from the registry -> hero fell")
 -- 5) гибель лидера рядом с игроком (второй герой)
-for _, h in ipairs(F.heroes()) do if h.st == "a" and not h.pk then hero = h; break end end
+for _, h in ipairs(F.heroes()) do if meetable(h) then hero = h; break end end
 hero.x, hero.z, hero.sp = pc.x or 0, pc.z or 0, -1000
 for _, h in ipairs(F.heroes()) do if h ~= hero and (h.x or 0) < 5e6 then h.x = (h.x or 0) + 9e6 end end
-F._M.live = {}; F._M.pend = nil
+F._M.live = {}; F._M.pend = nil; backlog(true)
 PCS = {}; CHARS = {}
 pc = MKCH("PC1", pf or "player", hero.x + 300, hero.z + 300, { player = true, platoon = "player_squad" })
 PCS[1] = pc; CHARS[1] = pc
-for i = 1, 60 do CLOCK = CLOCK + 80; FIRE("GameWorld::charsUpdate", {}) end
+meet_ticks(60)
 made = mine()
 local nd = F.stats().slain
 if not made then made = { leader = {} } end

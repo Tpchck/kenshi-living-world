@@ -1,5 +1,7 @@
 """Офлайн-бенчмарк PERF фаза 1: общий снимок загруженных NPC (KMM_Gov.snapshot) против прежних обходов в Traces/Self.
-N=200 загруженных NPC в заглушке, счёт вызовов API персонажа и время Lua на окно (10 с игрового времени).
+N=200 загруженных NPC в заглушке, счёт вызовов API персонажа и инструкций Lua на окно (10 с игрового времени).
+Работа Lua меряется счётчиком инструкций ВМ (debug.sethook, JIT выключен на время замера): часы стены на ~4 мс в окне расходятся
+между запусками одной и той же работы на 40-60 % и порог +10 % ловил загрузку машины.
 Варианты: BEFORE (резервные копии *_pre_perf.lua.txt, без Gov), AFTER_GOV (новый код + Gov), AFTER_FALLBACK (новый код без Gov),
 AFTER_BROKEN_GOV (Gov.snapshot бросает исключение -> модули идут своим обходом).
 Проверяет и поведение: runAway, caravan_lost, события self_* на шине, отсутствие отключённых функций.
@@ -109,15 +111,21 @@ C.subscribe("caravan_lost", function(ev) EVS[#EVS + 1] = ev end)
 
 LOOP = r'''
 function WINDOW(secs)
-  local cpu = 0
   for i = 1, secs do
     CLOCK = CLOCK + 1; DAYV = DAYV + 0.0005
-    local t = REAL_CLOCK()
     KMM_Traces._tick()
     KMM_Self._tick()
-    cpu = cpu + (REAL_CLOCK() - t)
   end
-  return cpu
+end
+-- VM instructions of `windows` windows, counted in blocks of 100 by the count hook; compiled traces skip hooks, so the JIT is off
+function COUNT(windows, secs)
+  local blocks = 0
+  jit.off(); jit.flush()
+  debug.sethook(function() blocks = blocks + 1 end, "", 100)
+  for w = 1, windows do WINDOW(secs) end
+  debug.sethook()
+  jit.on()
+  return blocks * 100
 end
 '''
 
@@ -135,7 +143,6 @@ def legacy_api(src):
 def variant(name, traces, selff, gov, break_gov=False):
     tmp = tempfile.mkdtemp(prefix="kmm_perf_").replace("\\", "/")
     run, get = make_state()
-    run("REAL_CLOCK = os.clock", "realclock")
     run(STUBS_SRC.replace("TMPDIR", tmp), "stubs")
     run(WORLD, "world")
     if gov:
@@ -153,7 +160,7 @@ function getGameWorld() local g = gw0(); local f = g.getCharacterUpdateList; g.g
         run("KMM_Gov.snapshot = function() error('snapshot broken') end", "break")
     run("WINDOW(30)", "warm")
     run("API = 0; WALKS = 0", "reset")
-    run("WCPU = 0; for w = 1, 20 do WCPU = WCPU + WINDOW(10) end; CPUMS = WCPU / 20 * 1000; API20 = API / 20; WALK20 = WALKS / 20", "measure")
+    run("KINSTR = COUNT(20, 10) / 20 / 1000; API20 = API / 20; WALK20 = WALKS / 20", "measure")
     run(r'''
 for i = 1, %(N)d do local c = NPC[i]; if c.is_trader then c.dead = true end end
 WINDOW(12)
@@ -164,7 +171,7 @@ DISS = table.concat(DIS, ",")
 local e1; for _, e in ipairs(EVS) do if e.type:sub(1, 5) == "self_" then e1 = e; break end end
 EVD = e1 and (e1.type .. "/" .. tostring(e1.why or e1.mode) .. " a=" .. tostring(e1.a) .. " squad=" .. tostring(e1.squad) .. " n=" .. tostring(e1.n) .. " down=" .. tostring(e1.down)) or "-"
 ''' % {"N": N_NPC}, "kill")
-    r = dict(name=name, api=float(get("API20")), walks=float(get("WALK20")), cpu_ms=float(get("CPUMS")),
+    r = dict(name=name, api=float(get("API20")), walks=float(get("WALK20")), kinstr=float(get("KINSTR")),
              runaway=get("RUNAWAY"), selfev=float(get("SELFEV")), lost=float(get("LOST")), disabled=get("DISS") or "", ev=get("EVD"))
     if gov:
         run("local s = KMM_Gov.snapshot_stats(); GS = string.format('builds=%d hits=%d fails=%d', s.builds, s.hits, s.fails)", "gs")
@@ -184,17 +191,18 @@ f = variant("AFTER_FALLBACK", INIT + r"\KMM_Traces.lua", INIT + r"\KMM_Self.lua"
 x = variant("AFTER_BROKEN_GOV", INIT + r"\KMM_Traces.lua", INIT + r"\KMM_Self.lua", True, break_gov=True)
 
 print(f"\nN={N_NPC} NPC, окно = 10 с игрового времени (Traces + Self, прямой вызов _tick, Gov.run-тротлинг не включён)")
-print(f"{'вариант':<18}{'вызовов API/окно':>18}{'обходов списка/окно':>21}{'Lua мс/окно':>14}  gov")
+print(f"{'вариант':<18}{'вызовов API/окно':>18}{'обходов списка/окно':>21}{'тыс. инстр. Lua':>17}  gov")
 for r in (b, a, f, x):
-    print(f"{r['name']:<18}{r['api']:>18.0f}{r['walks']:>21.1f}{r['cpu_ms']:>14.2f}  {r.get('gov', '')}")
+    print(f"{r['name']:<18}{r['api']:>18.0f}{r['walks']:>21.1f}{r['kinstr']:>17.1f}  {r.get('gov', '')}")
 if b["api"]:
-    print(f"API после/до: {a['api'] / b['api']:.2f} (Gov), {f['api'] / b['api']:.2f} (без Gov); время после/до: {a['cpu_ms'] / max(b['cpu_ms'], 1e-9):.2f} (Gov)")
+    print(f"API после/до: {a['api'] / b['api']:.2f} (Gov), {f['api'] / b['api']:.2f} (без Gov); инструкции Lua после/до: {a['kinstr'] / max(b['kinstr'], 1e-9):.2f} (Gov)")
 print("первое событие Self:", a["ev"])
 
 check(a["api"] < b["api"] * 0.5, f"Gov: вызовов API минимум вдвое меньше ({a['api']:.0f} против {b['api']:.0f})")
 check(a["walks"] < b["walks"], f"Gov: обходов списка меньше ({a['walks']:.1f} против {b['walks']:.1f})")
 check(f["api"] < b["api"], f"фолбэк без Gov тоже дешевле прежнего ({f['api']:.0f} против {b['api']:.0f})")
-check(a["cpu_ms"] <= b["cpu_ms"] * 1.10, f"Gov: время Lua на окно не больше эталона +10% — шум таймера ({a['cpu_ms']:.2f} против {b['cpu_ms']:.2f} мс)")
+check(b["kinstr"] > 50, f"счётчик инструкций Lua работает ({b['kinstr']:.1f} тыс. на окно эталона)")
+check(a["kinstr"] <= b["kinstr"] * 1.10, f"Gov: работы Lua на окно не больше эталона +10% ({a['kinstr']:.1f} против {b['kinstr']:.1f} тыс. инструкций)")
 for r in (b, a, f, x):
     check(r["disabled"] == "", f"{r['name']}: ни одна функция не отключилась ({r['disabled']})")
     check(r["lost"] == b["lost"] and r["lost"] >= 1, f"{r['name']}: caravan_lost сработал, как до ({r['lost']:.0f} против {b['lost']:.0f})")

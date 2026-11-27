@@ -38,10 +38,36 @@ check(arr() == b, "после arrive_days район не пополняется
 -- далеко от городов (>9000): ничего
 PCS[1] = MKCH("Nameless", C.cfg().player_faction or "player", TX + 9000000, TZ, { player = true, platoon = "player_squad" }); CHARS[1] = PCS[1]
 ticks(2000); check(arr() == b, "далеко от города: ничего (" .. arr() .. " vs " .. b .. ")")
--- сбой API отключает только arrive
+-- сбой API отключает только arrive. Отказ движка подставляется одному этому спавну (вызов из arrive_materialize): общий отказ
+-- задевал и очередь следов, когда событие мира случалось в том же окне, и «spawn» выключался по делу
 PCS[1] = MKCH("Nameless", C.cfg().player_faction or "player", TX + 3000, TZ, { player = true, platoon = "player_squad" }); CHARS[1] = PCS[1]
-CLOCK = CLOCK + 5000; FAIL_SPAWN = true; ticks(2000)
-check(KMM_Traces.disabled().arrive == true or arr() == b, "сбой спавна: arrive отключён или район уже полон")
+local world, refused = getGameWorld, 0
+getGameWorld = function()
+  local w = world()
+  local make = w.theFactory.createRandomSquad
+  w.theFactory.createRandomSquad = function(...)
+    for level = 2, 12 do
+      local f = debug.getinfo(level, "S")
+      if not f then break end
+      if f.linedefined == ARRIVE_LINE and f.source:find("local function arrive_materialize(", 1, true) then
+        refused = refused + 1; error("engine refused squad")
+      end
+    end
+    return make(...)
+  end
+  return w
+end
+CLOCK = CLOCK + 5000; b = arr()
+local q = KMM_Traces.queue()
+for i = 1, 4000 do   -- очередь пустая: ждущее в ней задание откладывает приход
+  for j = #q, 1, -1 do q[j] = nil end
+  ticks(1)
+  if KMM_Traces.disabled().arrive then break end
+end
+check(refused == 1, "отказ движка дошёл до спавна прихода: " .. refused)
+check(KMM_Traces.disabled().arrive == true and arr() == b, "сбой спавна: arrive отключён, приход не засчитан")
+ticks(500)
+check(refused == 1, "отключённый arrive не спавнит: " .. refused)
 check(KMM_Traces.disabled().tick == nil and KMM_Traces.disabled().spawn == nil, "остальное живо")
 print(N .. " checks, fails: " .. #FAILS)
 for _, f in ipairs(FAILS) do print("FAIL " .. f) end
@@ -49,4 +75,7 @@ if #FAILS > 0 then error("FAILS " .. #FAILS) end
 ''', "tests")
 print("OK")
 """
+lua = open(KMM_ROOT + r"\build\KMM_Conductor\scripts\init\KMM_Traces.lua", encoding="utf-8").read().splitlines()
+arrive_line = next(i for i, l in enumerate(lua, 1) if l.startswith("local function arrive_materialize("))
+body = body.replace("ARRIVE_LINE", str(arrive_line))
 exec(compile(head + body, "test_townlife_arrive", "exec"))
