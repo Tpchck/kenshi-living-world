@@ -1885,6 +1885,12 @@ def wave_signs(t0, save_root=None):
     fh = [l for l in dbg if "first hour" in l and ("dropped" in l or "spawned" in l)]
     t15.append(("found" if fh else "missing", f"first-hour band spawned or dropped with a reason (x{len(fh)})", fh[-1].split("\t")[-1][:160] if fh else None))
     out += fmt("T-015", "видимость мира и старт", t15)
+    # T-017: engine pointers do not outlive the tick; a session with a world reload must go on and show the epoch numbers
+    closed = [m.group(1) for l in dbg for m in [re.search(r"load gate: closed .*epoch (\d+)", l)] if m]
+    held = [l.split("held hands valid ", 1)[1].strip() for l in dbg if "held hands valid " in l]
+    t17 = [("found" if closed else "missing", f"load gate closings with epochs ({len(closed)})", ("epochs " + ", ".join(closed[:8])) if closed else None),
+           ("found" if held else "missing", f"held hands checked after a new epoch ({len(held)})", "; ".join(held[:3]) if held else None)]
+    out += fmt("T-017", "указатели движка", t17)
     return out
 
 def main():
