@@ -9,6 +9,10 @@
    "installed_sha1": "fc76e9708779d5d641698903e151ab4c70ced8d7",
    "why": "T-016 steps 2-3: excluded items leave the vendor lists and culture-less factions lose enemy trophy gear; Traces clones renumber (new game, ADR 0005)"
   },
+  "KMM_Diplo": {
+   "installed_sha1": "b043bfd03f1dbcbe9e29df2e02db46883de3cf77",
+   "why": "voices for Cyber Punks, Desert Divers and Shem Residents add dialogues, so the dialogue actions after them renumber (new game, ADR 0005)"
+  },
   "KMM_Fix": {
    "installed_sha1": "b0078b62a6a32c0b5e6c9db7ee66317725667a2e",
    "why": "T-018 steps 1-2: bar members lose pocket relics and town-bound squads stop carrying moved relics, so the move and bar clones renumber; F1: quest items and Companion Quest gifts leave the treasure pool, so tier lists and the lair lists built from them renumber (new game, ADR 0005)"
