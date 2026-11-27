@@ -1622,7 +1622,7 @@ function N.co_day(M, O, D, C, S, day)   -- компания-соперник: п
       local nm = r.n
       pcall(M.die, C, O, D, M.cfg(), r, day, "was hunted down by " .. co.n)
       N.emit(C, nil, "nemesis_co_kill", string.format("%s of %s collected the bounty on %s before the Nameless could.", co.cap, co.n, nm),
-             { leader_name = co.cap, a = co.fid, victim = nm })
+             { leader_name = co.cap, a = co.fid, victim = nm })   -- ptr: key (a name)
       break
     end
   end
@@ -1714,7 +1714,7 @@ function N.on_spawn(o, leader)
     local okS, S = pcall(C.state)
     if not okS then S = nil end
     if N.appr_S ~= S or N.appr_E ~= N.epoch() or not N.appr then N.appr_S, N.appr_E = S, N.epoch(); N.appr = {} end
-    N.appr["o" .. o.i] = { o = o, leader = leader, t0 = os.clock() }
+    N.appr["o" .. o.i] = { o = o, leader = leader, t0 = os.clock() }   -- ptr: has (appraise_step asks set:has before any call; dropped on a new epoch)
   end
 end
 

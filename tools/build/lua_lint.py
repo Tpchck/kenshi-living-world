@@ -9,6 +9,11 @@ python -I -X utf8 tools/build/lua_lint.py [корень=C:/KenshiModMap/build]  
   data_string — нет обращения к data_string (такого поля нет; сейв — gameData.sdata);
   late_local — имя `local function NAME` не используется выше своего определения без более раннего `local NAME`
                (T-003 review 3 B2: там это пустой глобал, вызов падает nil-ошибкой).
+  held_ptr   — указатель движка не кладётся в таблицу модуля (T-017, вылет 26.11: освобождённый Platoon; pcall обращение к
+               освобождённому объекту не ловит). Имена pl, ch, leader, npc, pc, ap, board, inv, it, victim: поле конструктора
+               таблицы с таким именем и запись в таблицу уровня файла (по имени поля или значения). Разрешено только с пометкой
+               в конце строки «-- ptr: frame|has|hand|key (почему)»: frame — не живёт дольше такта; has — перед каждым вызовом
+               проверяется set:has живого набора; hand — это хендл (значение); key — это строка или число.
 Верхний уровень = вне тела любой function (блоки if/do на верхнем уровне — тоже верхний уровень).
 Комментарии и строки в проверке токенов не участвуют."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
@@ -165,6 +170,123 @@ def late_locals(path, toks):
     return viol
 
 
+PTR_NAMES = ("pl", "ch", "leader", "npc", "pc", "ap", "board", "inv", "it", "victim")
+PTR_MARK = re.compile(r"--.*\bptr: (frame|has|hand|key)\b")
+_NOT_A_POINTER = ("nil", "true", "false", "function", "not")
+
+
+def _literal(tok):
+    return tok[0] in ("num", "str", "lstr") or tok[1] in _NOT_A_POINTER or tok[1] in ("{", "-", "#")
+
+
+def _bare_pointer(toks, j):
+    """The value that starts at toks[j] is a plain name chain ending in a pointer name (`leader`, `r.ch`), not a call or index."""
+    n = len(toks)
+    if j >= n or toks[j][0] != "name":
+        return False
+    while j + 2 < n and toks[j + 1][1] == "." and toks[j + 2][0] == "name":
+        j += 2
+    after = toks[j + 1] if j + 1 < n else ("", "", 0)
+    return toks[j][1] in PTR_NAMES and after[1] not in ("(", ":", "[", "{", "and", "==", "~=") and after[0] not in ("str", "lstr")
+
+
+def _scopes(toks):
+    """For each token the innermost open construct around it: "F" function body, "B" block, "R" repeat, "{", "(", "[" or ""
+    and whether it lies inside any function."""
+    stack, out = [], []
+    for i, (kind, text, _) in enumerate(toks):
+        out.append((stack[-1] if stack else "", "F" in stack))
+        member = i > 0 and toks[i - 1][1] in (".", ":")
+        if kind == "name" and not member:
+            if text == "function":
+                stack.append("F")
+            elif text in ("if", "do"):
+                stack.append("B")
+            elif text == "repeat":
+                stack.append("R")
+            elif text in ("end", "until") and stack:
+                stack.pop()
+        elif kind == "op" and text in ("{", "(", "["):
+            stack.append(text)
+        elif kind == "op" and text in ("}", ")", "]") and stack:
+            stack.pop()
+    return out
+
+
+def _lvalue(toks, i):
+    """The assignment target that ends right before toks[i] ('='): -> (base name, last field name or None, is a field/index)."""
+    j, last, deep = i - 1, None, False
+    if j >= 0 and toks[j][0] == "name" and j >= 1 and toks[j - 1][1] == ".":
+        last = toks[j][1]
+    while j >= 0:
+        if toks[j][1] == "]":
+            depth = 0
+            while j >= 0:
+                if toks[j][1] == "]":
+                    depth += 1
+                elif toks[j][1] == "[":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                j -= 1
+            j -= 1
+            deep = True
+        elif toks[j][0] == "name" and j >= 1 and toks[j - 1][1] == ".":
+            j -= 2
+            deep = True
+        elif toks[j][0] == "name":
+            return toks[j][1], last, deep
+        else:
+            break
+    return None, last, deep
+
+
+def held_pointers(path, toks, src):
+    """T-017: an engine object kept in a module-level table outlives its tick; a later call on it is an access violation."""
+    lines = src.split("\n")
+    scopes = _scopes(toks)
+    n = len(toks)
+    module = set()   # names that live as long as the module: top-level locals and top-level globals
+    for i, (kind, text, _) in enumerate(toks):
+        if scopes[i][1]:
+            continue
+        if kind == "name" and text == "local" and i + 1 < n and toks[i + 1][1] != "function":
+            j = i + 1
+            while j < n and toks[j][0] == "name":
+                module.add(toks[j][1])
+                if j + 1 < n and toks[j + 1][1] == ",":
+                    j += 2
+                else:
+                    break
+        elif kind == "name" and i + 1 < n and toks[i + 1][1] == "=" and scopes[i][0] in ("", "B") and (i == 0 or toks[i - 1][1] not in (".", ":", ",", "local")):
+            module.add(text)
+    viol, seen = [], set()
+    for i, (kind, text, line) in enumerate(toks):
+        if text != "=" or kind != "op" or i == 0 or i + 1 >= n:
+            continue
+        value = toks[i + 1]
+        what = None
+        if scopes[i][0] == "{":   # a constructor field NAME = value
+            key = toks[i - 1]
+            if key[0] == "name" and i >= 2 and toks[i - 2][1] in ("{", ",", ";") and not _literal(value):
+                if key[1] in PTR_NAMES or _bare_pointer(toks, i + 1):
+                    what = f"table field '{key[1]}'"
+        else:
+            base, last, deep = _lvalue(toks, i)
+            if base in module and not _literal(value):
+                if (deep and last in PTR_NAMES) or _bare_pointer(toks, i + 1):
+                    if deep or base not in PTR_NAMES:
+                        what = f"write into module table '{base}'"
+        if not what or (line, what) in seen:
+            continue
+        seen.add((line, what))
+        if line - 1 < len(lines) and PTR_MARK.search(lines[line - 1]):
+            continue
+        viol.append((path, line, "held_ptr", f"{what}: an engine pointer must not outlive its tick (keep a handle or a key; "
+                                              f"else mark the line '-- ptr: frame|has|hand|key (why)')"))
+    return viol
+
+
 def compile_check(L, st, src):
     if L is None:
         return None
@@ -199,6 +321,7 @@ def main():
         tk = tokens(src)
         viol.extend(lint_tokens(rel, tk))
         viol.extend(late_locals(rel, tk))
+        viol.extend(held_pointers(rel, tk, src))
     if L is not None:
         L.lua_close(st)
     for p, line, rule, msg in viol:

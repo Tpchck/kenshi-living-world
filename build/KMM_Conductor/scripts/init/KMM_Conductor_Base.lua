@@ -604,13 +604,13 @@ function KC.obligations(victim, attacker)
         KC.add_trust(ally, victim, KC.P.treaties.trust_fulfilled)
         KC.add_rel(ally, attacker, -10)
         KC.S.stats.help = KC.S.stats.help + 1
-        KC.emit({ type = "ally_help", a = ally, b = victim, text = string.format("%s honoured %s pact and sent help to %s against %s.", KC.name(ally), KC.their(ally), KC.the(victim), KC.the(attacker)) })
+        KC.emit({ type = "ally_help", a = ally, b = victim, text = string.format("%s honoured %s pact and sent help to %s against %s.", KC.name(ally), KC.their(ally), KC.the(victim), KC.the(attacker)) })   -- ptr: key (faction id)
         if KC.S.F[victim].player then KC.S.pending_dispatch = { ally = ally, enemy = attacker, why = "defend" } end
       else
         KC.S.stats.failed_help = KC.S.stats.failed_help + 1
         KC.S.F[victim].trust[ally] = KC.clamp(KC.trust(victim, ally) + KC.P.treaties.trust_unfulfilled, -100, 100)
         if KC.trust(victim, ally) < KC.P.treaties.min_trust and not (t.type == "vassal" and ally == t.b) then KC.break_treaty(t, "unfulfilled obligation", ally)   -- VASSALS: слабость вассала присягу не рвёт
-        else KC.emit({ type = "ally_failed", a = ally, b = victim, text = string.format("%s did not come to the aid of %s.", KC.name(ally), KC.the(victim)) }) end
+        else KC.emit({ type = "ally_failed", a = ally, b = victim, text = string.format("%s did not come to the aid of %s.", KC.name(ally), KC.the(victim)) }) end   -- ptr: key (faction id)
       end
     end
   end

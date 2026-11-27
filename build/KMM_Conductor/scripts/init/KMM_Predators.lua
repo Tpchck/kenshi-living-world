@@ -592,7 +592,7 @@ local function raids(C, e, n, day, tm)
         if not n.said or day - n.said >= 3 then
           n.said = day
           local txt = string.format("%s %s caravans between %s and %s.", C.name(n.fid), (C.verb and C.verb(n.fid, "ambushes", "ambush") or "ambush"), A.name or n.a, B.name or n.b)
-          C.emit({ type = "predator_raid", a = n.fid, b = victim, town_sid = n.a, town_name = A.name, cat = cat, n = cnt, text = txt })
+          C.emit({ type = "predator_raid", a = n.fid, b = victim, town_sid = n.a, town_name = A.name, cat = cat, n = cnt, text = txt })   -- ptr: key (faction id)
         end
       end
     end

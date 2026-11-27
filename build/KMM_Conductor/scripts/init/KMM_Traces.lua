@@ -115,7 +115,7 @@ local function own_snapshot(ttl)
   for ch in pairs(getGameWorld():getCharacterUpdateList()) do
     local okp, isp = pcall(ch.isPlayerCharacter, ch)
     if okp and not isp then
-      local r = { ch = ch }
+      local r = { ch = ch }   -- ptr: frame (own snapshot, served again in the same frame only)
       if pcall(o_core, ch, r) then
         pcall(o_fac, ch, r)
         if not pcall(o_plat, ch, r) then r.pkey = "" end
@@ -571,7 +571,7 @@ function PACE.label(pl, kind, fid, ex)   -- подпись отряда + вес
       local fmt = PACE.LINES[lk][math.random(#PACE.LINES[lk])]
       if fmt:find("%s", 1, true) and not arg then fmt = PACE.LINES[lk][1]; if fmt:find("%s", 1, true) then fmt = nil end end
       if fmt then
-        PACE.HER[#PACE.HER + 1] = { ch = leader, line = fmt:find("%s", 1, true) and string.format(fmt, arg) or fmt, kind = kind, ev = ex.ev,
+        PACE.HER[#PACE.HER + 1] = { ch = leader, line = fmt:find("%s", 1, true) and string.format(fmt, arg) or fmt, kind = kind, ev = ex.ev,   -- ptr: has (herald_step asks set:has before any call; dropped on a new epoch)
                                     t1 = os.clock() + (P.herald_ttl_seconds or 900), nm = nm }
       end
     end
@@ -2827,12 +2827,12 @@ local function try_equip(ch, inv, now, handle, x, z)
       local sc, grp, fl = rec[1], rec[2], rec[3] or 0
       if it.isEquipped then
         if fl % 2 == 1 then return false end   -- WH-персонаж: не трогаем
-        if not worn[grp] or sc > worn[grp].sc then worn[grp] = { sc = sc, it = it } end
+        if not worn[grp] or sc > worn[grp].sc then worn[grp] = { sc = sc, it = it } end   -- ptr: frame (local to this call)
       elseif fl % 2 == 0 then
         local locked = fl >= 2
         if locked then raceN = raceN or race_name(ch) end
         if (not locked or raceN:find("whistler", 1, true)) and not (over and over[gd.stringID]) then
-          if not best_new[grp] or sc > best_new[grp].sc then best_new[grp] = { sc = sc, it = it } end
+          if not best_new[grp] or sc > best_new[grp].sc then best_new[grp] = { sc = sc, it = it } end   -- ptr: frame (local to this call)
         end
       end
     end
@@ -2870,7 +2870,7 @@ local function loot_finish(key, e)
   end
   gstat.carried = gstat.carried + 1
   local lname = (C.name_known or C.name)(e.fid)   -- an event without a faction name is not told (T-011 A1)
-  if lname then C.emit({ type = "loot_carried", a = e.fid, b = e.victim, n = total,
+  if lname then C.emit({ type = "loot_carried", a = e.fid, b = e.victim, n = total,   -- ptr: key (faction id)
            text = string.format("A band of %s hauls plunder from a fight and heads for a market.", lname) })
   else gstat.carried_untold = (gstat.carried_untold or 0) + 1 end
   -- TRADE: куда понесут добычу - ближайший НЕвраждебный город с лавкой (только лог/диагностика: приказов отряду API не даёт)
@@ -2911,7 +2911,7 @@ local function loot_scan(px, pz)
       elseif key ~= "" and fid ~= pf then
         local g = groups[key]
         if not g then g = { fid = fid, chars = {} }; groups[key] = g end
-        g.chars[#g.chars + 1] = { ch = r.ch, x = cx, z = cz, r = r }   -- S5: хендл лениво (r.h) — только у тех, чей инвентарь смотрим
+        g.chars[#g.chars + 1] = { ch = r.ch, x = cx, z = cz, r = r }   -- S5: хендл лениво (r.h) — только у тех, чей инвентарь смотрим ; ptr: frame (this scan's groups)
       end
     end
   end
@@ -2933,7 +2933,7 @@ local function loot_scan(px, pz)
     local e = LT[key]
     local v = victim_near(g)
     if not e and v and nlt < maxn and not LREP[key] then
-      e = { fid = g.fid, victim = v, t0 = now, gain = {}, base = {}, seen = now }
+      e = { fid = g.fid, victim = v, t0 = now, gain = {}, base = {}, seen = now }   -- ptr: key (faction id)
       LT[key] = e; nlt = nlt + 1; gstat.tracked = gstat.tracked + 1
     end
     if e then

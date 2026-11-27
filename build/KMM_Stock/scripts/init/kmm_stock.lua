@@ -973,7 +973,7 @@ KMM_Stock.put_item = safe("put_item", function(inv, tsid, cat)
 end)
 -- ROBBERY: категория вещи по её sid (списки kmm_stock_items) или по itemType (2 оружие, 3 броня); nil — неизвестное (рантайм решит: scrap/lux по цене)
 KMM_Stock.item_cat = safe("item_cat", function(sid, ty)
-  if not ITEMS then local okI, it = pcall(require, "kmm_stock_items"); if okI and type(it) == "table" then ITEMS = it end end
+  if not ITEMS then local okI, data = pcall(require, "kmm_stock_items"); if okI and type(data) == "table" then ITEMS = data end end
   local c = ITEMS and sid and reverse()[sid]
   if c then return c end
   if ty == 2 then return "weapons" elseif ty == 3 then return "armor" end

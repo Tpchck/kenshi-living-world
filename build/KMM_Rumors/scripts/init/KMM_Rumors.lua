@@ -385,7 +385,7 @@ local function readChronicle()
     local c = split(line)
     if #c >= 11 and tonumber(c[1]) then
       local e = { day = tonumber(c[1]), id = c[2], type = c[3], town_sid = c[4], town = c[5], att = c[6], def = c[7],
-                  leader_sid = c[8], leader = c[9], status = c[10], text = c[11] }
+                  leader_sid = c[8], leader = c[9], status = c[10], text = c[11] }   -- ptr: key (a name)
       if e.type ~= "materialized" then              -- materialized = подтверждение применения, не новое событие
         if not R.events[e.id] then R.order[#R.order + 1] = e.id end
         R.events[e.id] = e
@@ -410,7 +410,7 @@ local function readConductor()
    if not (ev.type == "deed" and ev.witnessed == false) then   -- Y1: дело игрока без свидетелей не становится слухом
     local id = tostring(ev.id)
     events[id] = { day = ev.day or 0, id = id, type = ev.type, town_sid = ev.town_sid or "", town = ev.town_name or "",
-                   att = ev.attacker or "", def = ev.defender or "", leader_sid = ev.leader_sid or "", leader = ev.leader_name or "",
+                   att = ev.attacker or "", def = ev.defender or "", leader_sid = ev.leader_sid or "", leader = ev.leader_name or "",   -- ptr: key (a name)
                    status = ev.status or "", cat = ev.cat or "", text = (type(ev.text) == "string" and #ev.text < 300) and ev.text or "", a = ev.a, b = ev.b, fid = ev.fid,
                    x = tonumber(ev.x), z = tonumber(ev.z),    -- R2: точка события (место боя и т.п.) для метки на карте
                    kind = ev.kind, by_player = ev.by_player and true or nil }   -- V6: вид дела ядра (слияние однотипного шума)

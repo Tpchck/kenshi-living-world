@@ -628,7 +628,7 @@ function KC.loot_add_impl(fid, c, n, victim)
   for _, e in ipairs(L) do   -- та же категория и жертва в тот же день — одна запись
     if e.c == c and e.b == victim and e.day == math.floor(KC.DAY) then e.n = e.n + n; return true end
   end
-  L[#L + 1] = { c = c, n = n, day = math.floor(KC.DAY), b = victim }
+  L[#L + 1] = { c = c, n = n, day = math.floor(KC.DAY), b = victim }   -- ptr: key (faction id)
   while #L > R.max_entries do   -- переполнение: старейшая запись сливается в следующую
     local x = table.remove(L, 1); if L[1] and L[1].c == x.c then L[1].n = L[1].n + x.n end
   end

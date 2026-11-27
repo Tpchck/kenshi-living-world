@@ -515,7 +515,7 @@ end
 local function take_lua(ch, stamp, P)
   local okp, isp = pcall(ch.isPlayerCharacter, ch)
   if okp and isp then P.players = P.players + 1; return end
-  local r = { ch = ch, _bs = stamp }
+  local r = { ch = ch, _bs = stamp }   -- ptr: has (a record outlives its frame only through validate: set:has)
   if okp and pcall(f_core, ch, r) then
     pcall(f_fac, ch, r)
     if not pcall(f_plat, ch, r) then r.pkey = "" end
@@ -533,7 +533,7 @@ local function take(ch, stamp, P)   -- одна запись снимка (пе�
     if ok and x == false then P.players = P.players + 1; return end
     if ok and type(x) == "number" and type(z) == "number" then
       NV.run = 0
-      local r = { ch = ch, _bs = stamp, x = x, z = z, dead = dead and true or false, fid = fid, pkey = type(pkey) == "string" and pkey or "" }
+      local r = { ch = ch, _bs = stamp, x = x, z = z, dead = dead and true or false, fid = fid, pkey = type(pkey) == "string" and pkey or "" }   -- ptr: has (a record outlives its frame only through validate: set:has)
       if NV.checked < (G.cfg.snap.native_check or 300) or NV.chk_build ~= SN.builds then
         NV.chk_build = SN.builds
         if not nv_check(ch, r) then return take_lua(ch, stamp, P) end

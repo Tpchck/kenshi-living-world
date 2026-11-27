@@ -1021,7 +1021,7 @@ function KC.GL.y2_do(fid, fo, conf)
       pm0, ap0 = pm1 or pm0, ap1 or ap0
     end
   end
-  if n > 0 then W.chk[fid] = { pm = pmS, ap = apS, hit = hit } end
+  if n > 0 then W.chk[fid] = { pm = pmS, ap = apS, hit = hit } end   -- ptr: key (a number: actualProsperity)
 end
 function KC.GL.y2_apply(fid, fo, conf)
   if KC.GL.h_live(KC.GL.cs.ys, "off") then return end

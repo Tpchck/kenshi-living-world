@@ -466,7 +466,7 @@ function M.ruin_items(c, site, py, R)
           if gd and q > 0 and oks and stolen == false then
             local okv, v = pcall(function() return it:getValueAll(false) end)
             local okt, t = pcall(function() return it:getClassType() end)
-            items[#items + 1] = { inv = inv, it = it, gd = gd, q = q, v = okv and tonumber(v) or 0, sid = gd.stringID, t = (okt and t) or gd.type, h = h }
+            items[#items + 1] = { inv = inv, it = it, gd = gd, q = q, v = okv and tonumber(v) or 0, sid = gd.stringID, t = (okt and t) or gd.type, h = h }   -- ptr: frame (the crate list of this pass)
           end
         end
       end

@@ -128,7 +128,7 @@ local function own_snapshot(ttl)
   for ch in pairs(getGameWorld():getCharacterUpdateList()) do
     local okp, isp = pcall(ch.isPlayerCharacter, ch)
     if okp and not isp then
-      local r = { ch = ch }
+      local r = { ch = ch }   -- ptr: frame (own snapshot, served again in the same frame only)
       if pcall(s_core, ch, r) then
         pcall(s_fac, ch, r)
         if not pcall(s_plat, ch, r) then r.pkey = "" end
@@ -875,7 +875,7 @@ local function scan()
       local g = groups[key]
       if not g then
         local fdata = r.fid and CFG.factions[r.fid]
-        g = { pl = r.pl, fid = r.fid, ftype = fdata and fdata.ftype, n = 0, down = 0, combat = false, standing = {}, leader_down = false, uniq = false, recs = {} }
+        g = { pl = r.pl, fid = r.fid, ftype = fdata and fdata.ftype, n = 0, down = 0, combat = false, standing = {}, leader_down = false, uniq = false, recs = {} }   -- ptr: frame (this scan's groups)
         groups[key] = g
       end
       g.n = g.n + 1
