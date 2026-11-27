@@ -1220,15 +1220,13 @@ function NAT.lost_note(x, cache)
   local n, same = 0, 0
   pcall(function()
     local I = NAT.index(x.f, cache)
-    for _, cs in pairs(I.byk) do
-      for _, c in ipairs(cs) do
-        n = n + 1
-        if c.loaded and x.t and NAT.plat_tsid(c.p) == x.t then same = same + 1 end   -- loaded squads only: no new read on an unloaded handle
-      end
+    for _, cs in pairs(I.byk) do n = n + #cs end
+    for _, c in ipairs(I.act) do   -- loaded squads only: no new read on an unloaded handle; template and leader name, as rekey_scan does
+      if x.t and NAT.plat_tsid(c.p) == x.t and (not x.ln or NAT.leader_name(c.p) == x.ln) then same = same + 1 end
     end
   end)
-  return string.format("age %.1f days, faction lists hold %d squads, %d loaded with template %s: destroyed (no member left) or renumbered without a trace",
-    NAT.day() - (x.d or NAT.day()), n, same, tostring(x.t))
+  return string.format("kept %.1f days since its last registration, faction lists hold %d squads, %d loaded with template %s%s: destroyed (no member left) or renumbered without a trace",
+    NAT.day() - (x.d or NAT.day()), n, same, tostring(x.t), x.ln and (" and leader " .. tostring(x.ln)) or "")
 end
 -- T-015 L2 review: the leader's name is read for every entry that lacks it as soon as the squad is found loaded by its key (a herd renumbered minutes
 -- after the spawn has no name yet, and the rekey look needs it); one index per faction per step, only for entries that still lack the name.

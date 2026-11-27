@@ -430,7 +430,7 @@ local function nearby_buildings(pc)
 end
 
 -- T-001 H: проход = список зданий одного запроса сферы (хендлы, не указатели: здание может выгрузиться между кадрами) и общий бюджет;
--- за квант — до первого обработанного здания, остаток прохода в RT.sc_pass (pump ставит scan в очередь снова).
+-- первый квант прохода — только запрос по сфере (T-018 6); далее за квант — до первого обработанного здания, остаток прохода в RT.sc_pass (pump ставит scan в очередь снова).
 local function scan(S, pcs, day)
   if not (cfg.materialize and ITEMS) then RT.sc_pass = nil; return end
   local pc = pcs[1]
@@ -804,6 +804,9 @@ local function qclock()   -- T-001: таймер кванта — QPC плаги
   return os.clock
 end
 local function pump(bf)   -- true, если квант выполнен; bf — первый кадр такта снимка
+  if (RT.sc_pass or RT.tr_pass) and (RT.S ~= (conductor() and conductor().state()) or RT.E ~= world_epoch()) then
+    RT.sc_pass, RT.tr_pass = nil, nil   -- T-017 review: a pass holds building handles; a new world epoch drops it before any call on them
+  end
   if RT.dctx then
     if off("model") or RT.S ~= (conductor() and conductor().state()) or RT.E ~= world_epoch() then RT.dctx = nil
     else g_dayadv(); return true end
