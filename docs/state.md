@@ -1,6 +1,6 @@
 # State
 
-Installed 2026-11-27 05:30: main 3dfefeb (T-018 steps 1-5 added to the 04:58 build). mods.cfg 667. KMM_Native 2.7.2. Snapshot before the 05:30 install: backup/releases/20261127_053000_pre_install;
+Installed 2026-11-27 06:02: main (T-018 steps 1-6, T-022, T-023 added to the 04:58 build). mods.cfg 667. KMM_Native 2.7.2. Snapshot before the 05:30 install: backup/releases/20261127_053000_pre_install;
 before the 04:58 one: backup/releases/20261127_045827_pre_install; campaign copy backup/saves/20261127_045827_pre_install. Build: verify_all OK,
 140 tests. Runtime modules: all on (`rules/features.json` runtime_off). Installed in this build: T-016 and the Saxon set
 (earlier), T-017 crash repair, T-019 steps 1-3 and 5, T-020 install safety, T-018 steps 1-5.
@@ -12,7 +12,7 @@ KenshiLua.log of that window is lost (a relaunch overwrote it). Save "Ordo Herme
 - T-017: debug.log "load gate: closed" with a growing epoch; "epoch N: held hands valid k/n"; no new crashDump after an
   in-session load. T-019 step 5: plugin copies logs and keeps the first crash record. T-020: next install shows the copy.
 - The 26.11 crash counts as repaired only after a session with an in-session load.
-- T-022 (committed, install with the next build) and the living-world step (arrival dialog, aftermath from the faction's own squads) wait for the next install.
+- T-022 (quest goods, farm tempo, voices) and T-023 (arrival dialog, aftermath from own squads): installed 06:02, signs in a new game.
 - Audit verdicts of 27.11 (what was dropped and why): docs/tasks/T-022-data-hygiene.md.
 - Review leftovers (no task yet): plugin log copy via a temp file (DLL rebuild), epoch cache per tick (if Stock lags).
 
@@ -20,7 +20,7 @@ KenshiLua.log of that window is lost (a relaunch overwrote it). Save "Ordo Herme
 - Order 27.11: session_report mini task (driver resets from the Windows log, drop the dead mem.csv section, lua_lint
   pointer names, T-018 are done), then a minimal scenarist (done: corpus reader, player-view page, role file).
 - T-019 step 4 (check tail speed): postponed. Its unfinished code is kept as logs/T-019_step4.patch (outside git).
-- T-018: steps 1-5 installed (signs: a new game shows a clean bar and a gate squad); step 6 (Stock spikes) open, measure stock.log first. Then economy and combat, living world, lore: no task files yet; digest with sources in
+- T-018: steps 1-5 installed (signs: a new game shows a clean bar and a gate squad); step 6 (Stock pass split) installed: read `slow quantum scan` in stock.log. Then economy and combat, living world, lore: no task files yet; digest with sources in
   logs/audit_2026-11-27.md (blocks F, E, D; findings are leads until checked, ideas pass lore-check).
 - Race hit chances (block F): vanilla values for every race.
 

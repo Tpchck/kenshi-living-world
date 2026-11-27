@@ -1,9 +1,9 @@
 ---
 id: T-022
-status: committed 8b10362, install with the next build
+status: installed 2026-11-27 06:02 (main); signs wait for a new game
 block: audit 27.11 blocks D and F: goods and tempo that a player meets in the world
 decision: docs/decisions/0001 (fix at the cause), 0005
-install: one build with T-018 step 6 and the living-world step
+install: done with T-018 step 6 and T-023
 ---
 # T-022. Quest goods, dead goods and farm tempo
 
