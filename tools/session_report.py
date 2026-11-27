@@ -1,7 +1,8 @@
 """Отчёт после игровой сессии (только чтение, игру не запускает): одна команда вместо ручного разбора.
 python tools\\session_report.py   -> печать + logs\\session_last.txt
-Отчёт берёт все запуски после прошлого отчёта: у каждого окно, здоровье и следы краша; что переписал более поздний запуск,
-названо потерянным. Остальные разделы считаются с начала первого из этих запусков.
+Отчёт берёт все запуски после прошлого отчёта: у каждого окно, здоровье и следы краша. Переписанные логи берутся из копий
+плагина (logs/crash_keep/<дата_время>/, logs/exit_keep/1..3/) и из crashDump zip (kenshi.log, kenshi_info.log); чего нет
+нигде, названо потерянным. Остальные разделы считаются с начала первого из этих запусков.
 Разделы: запуски; health (логи, краши, отключения модулей); самопроверка (KMM_Probe: fail/absent, итог, сравнение с прошлой сессией); активность модулей по debug.log/chronicle за последнюю сессию;
 память (logs\\mem.csv); одежда NPC по свежему сейву (save_report).
 Маркеры: [+] подтверждено, [!] СЛОМАНО (явный отказ в логе), [0] строки есть, но значение везде 0, [ ] строк нет; ≈ — лог без меток
@@ -22,6 +23,7 @@ import os
 import re
 import subprocess
 import sys
+import zipfile
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -56,6 +58,52 @@ LAUNCH_MARKS = (("deeds.log", "affectRelations hook registered"), ("rumors.log",
 LUA_INIT = "KenshiLua logger initialized"
 LAUNCH_GAP = 60      # marks further apart than this belong to two launches; a repeated source starts a new launch too
 LOAD_LIMIT = 600     # a process start at most this long before the first mark is the same launch
+KEPT_NAMES = ("crash.txt", "KenshiLua.log", "kenshi.log")
+
+
+def _read_lines(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read().splitlines()
+    except OSError:
+        return None
+
+
+def _first_line(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.readline().strip()
+    except OSError:
+        return ""
+
+
+def kept_copies():
+    """Copies the plugin keeps: logs/crash_keep/<YYYYMMDD_HHMMSS>/ (one folder per caught crash) and logs/exit_keep/1..3/
+    (taken at game exit, 1 the newest). -> [{t, kind ("exit" | "crash"), dir, files {name: path}}], exit copies first.
+    t places a copy in a launch window: the folder stamp of a crash, else the first line of its KenshiLua.log, else the
+    write time of its kenshi.log (that log's first line has no date)."""
+    out = []
+    for kind in ("exit", "crash"):
+        for d in sorted(glob.glob(os.path.join(LOGS, kind + "_keep", "*"))):
+            files = {n: os.path.join(d, n) for n in KEPT_NAMES if os.path.isfile(os.path.join(d, n))}
+            if not files:
+                continue
+            t = None
+            if kind == "crash":
+                try:
+                    t = datetime.datetime.strptime(os.path.basename(d)[:15], "%Y%m%d_%H%M%S")
+                except ValueError:
+                    pass
+            if t is None and "KenshiLua.log" in files:
+                t = _ts(_first_line(files["KenshiLua.log"]))
+            t = t or _file_time(files.get("kenshi.log") or sorted(files.values())[0])
+            if t:
+                out.append({"t": t, "kind": kind, "dir": d, "files": files})
+    return out
+
+
+def _shown(path):
+    return "logs/" + os.path.relpath(path, LOGS).replace(os.sep, "/")
 
 
 def launch_starts():
@@ -68,6 +116,10 @@ def launch_starts():
             marks.update((_ts(l), "KenshiLua.log") for i, l in enumerate(f) if (i == 0 or LUA_INIT in l) and _ts(l))
     except OSError:
         pass
+    for c in kept_copies():   # a kept KenshiLua.log shows a launch the live logs may no longer show
+        t = _ts(_first_line(c["files"]["KenshiLua.log"])) if "KenshiLua.log" in c["files"] else None
+        if t:
+            marks.add((t, "KenshiLua.log"))
     starts, seen, prev = [], set(), None
     for t, src in sorted(marks):
         if prev is None or src in seen or (t - prev).total_seconds() > LAUNCH_GAP:
@@ -138,13 +190,37 @@ def _place(t, run):
     return "later" if run["next"] and t >= run["next"] else "in"
 
 
+def dump_of(run):
+    """The newest crashDump zip of the game folder when it belongs to this window, else None."""
+    dumps = sorted(glob.glob(os.path.join(GAME_DIR, "crashDump*.zip")), key=os.path.getmtime)
+    t = _file_time(dumps[-1]) if dumps else None
+    return dumps[-1] if t and _place(t, run) == "in" else None
+
+
+def _zip_lines(path, name):
+    """Lines of a member of the game's crash dump zip, None when it is not there."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            member = next((m for m in z.namelist() if m.replace("\\", "/").split("/")[-1].lower() == name.lower()), None)
+            return z.read(member).decode("utf-8", "replace").splitlines() if member else None
+    except (OSError, zipfile.BadZipFile):
+        return None
+
+
 def crash_evidence(run):
-    """-> lines. The newest crashDump zip of the game folder, logs/crash.txt and logs/crash.dmp: each holds one crash only, so a
-    record newer than the window means this launch's record, if there was one, is gone."""
+    """-> lines. The plugin keeps one folder per caught crash (logs/crash_keep/). The crashDump zip of the game folder,
+    logs/crash.txt and logs/crash.dmp hold one crash each: a record newer than the window means this launch's record, if
+    there was one, is gone."""
     dumps = sorted(glob.glob(os.path.join(GAME_DIR, "crashDump*.zip")), key=os.path.getmtime)
     files = [("crashDump zip", dumps[-1] if dumps else None), ("logs/crash.txt", os.path.join(LOGS, "crash.txt")),
              ("logs/crash.dmp", os.path.join(LOGS, "crash.dmp"))]
     found, lost, rest = [], [], []
+    kept_txt = False
+    for c in kept_copies():
+        if c["kind"] == "crash" and _place(c["t"], run) == "in":
+            txt = c["files"].get("crash.txt")
+            kept_txt = kept_txt or bool(txt)
+            found.append(f"{_shown(c['dir'])}: {', '.join(sorted(c['files']))}" + (": " + _first_line(txt)[:200] if txt else ""))
     for label, path in files:
         t = _file_time(path) if path else None
         if t is None:
@@ -155,9 +231,10 @@ def crash_evidence(run):
             size = os.path.getsize(path)
             note = f"{os.path.basename(path)} {t:%Y-%m-%d %H:%M:%S}, {size} байт" + (" (пустой)" if not size else "")
             if label.endswith(".txt"):
-                with open(path, encoding="utf-8", errors="replace") as f:
-                    note += ": " + f.readline().strip()[:200]
+                note += ": " + _first_line(path)[:200]
             found.append(f"{label}: {note}")
+        elif where == "later" and label.endswith(".txt") and kept_txt:
+            rest.append(f"{label}: перезаписан позже, запись этого запуска — в копии crash_keep")
         elif where == "later":
             lost.append(f"{label}: ПОТЕРЯНО — перезаписан позже ({t:%Y-%m-%d %H:%M:%S}), падал ли этот запуск, по нему не узнать")
         else:
@@ -166,27 +243,64 @@ def crash_evidence(run):
     return [f"краш: {verdict}"] + ["  " + x for x in found + lost + rest]
 
 
+def lua_summary(lines):
+    """Short reading of one KenshiLua.log."""
+    err = [l for l in lines if "[ERROR]" in l or "[ERR]" in l]
+    off = [l for l in lines if "disabled until restart" in l]
+    out = [f"    строк {len(lines)}, ошибок [ERROR] {len(err)}, отключений до перезапуска {len(off)}, "
+           f"предупреждений [WARN] {sum('[WARN]' in l for l in lines)}"]
+    out += ["    ! " + l.strip()[:200] for l in (err + [x for x in off if x not in err])[:5]]
+    if lines:
+        out.append("    последняя: " + lines[-1].strip()[:200])
+    return out
+
+
+ENGINE_CRASH = re.compile(r"access violation|unhandled|assertion|fatal|crash dump|stack trace|0xC0000", re.I)
+
+
+def engine_summary(lines):
+    """Short reading of one kenshi.log (the crash signs of tools/health.py)."""
+    bad = [l for l in lines if ENGINE_CRASH.search(l)]
+    out = [f"    строк {len(lines)}, до {lines[-1][:8] if lines else '?'}, признаков краша {len(bad)}"]
+    return out + ["    ! " + l.strip()[:200] for l in bad[:5]]
+
+
 def game_logs(run):
-    """-> (KenshiLua.log still holds this launch, lines about the logs every launch truncates)."""
-    files = [("KenshiLua.log", LUALOG), ("kenshi.log", os.path.join(GAME_DIR, "kenshi.log")),
-             ("RE_Kenshi_log.txt", os.path.join(GAME_DIR, "RE_Kenshi_log.txt"))]
-    held, lost, missing = [], [], []
-    for name, path in files:
+    """-> (the live KenshiLua.log is this launch's, lines). For each log every launch truncates: where this launch's text is
+    (the live file, a copy the plugin kept, for kenshi.log also the crash dump zip) with a short reading, else lost."""
+    files = [("KenshiLua.log", LUALOG, lua_summary), ("kenshi.log", os.path.join(GAME_DIR, "kenshi.log"), engine_summary),
+             ("RE_Kenshi_log.txt", os.path.join(GAME_DIR, "RE_Kenshi_log.txt"), None)]
+    copies = [c for c in kept_copies() if _place(c["t"], run) == "in"]
+    out, lost, missing, live_lua = [], [], [], False
+    for name, path, summary in files:
         t = _file_time(path)
         where = _place(t, run) if t else None
+        src, lines = None, None
         if where == "in":
-            held.append(name)
-        elif where == "later":
-            lost.append(name)
+            live_lua = live_lua or name == "KenshiLua.log"
+            if not run["next"]:   # the latest launch: tools/health.py reads the live files
+                continue
+            src, lines = "ещё держит этот запуск (следующий его не переписал)", _read_lines(path)
         else:
-            missing.append(name)
-    out = []
+            copy = next((c["files"][name] for c in copies if name in c["files"]), None)   # an exit copy is the whole log
+            if copy:
+                src, lines = "копия " + _shown(copy), _read_lines(copy)
+            elif name == "kenshi.log" and dump_of(run):
+                lines = _zip_lines(dump_of(run), name)
+                if lines is not None:
+                    src = "из " + os.path.basename(dump_of(run)) + " (там же kenshi_info.log)"
+        if src is None:
+            (lost if where == "later" else missing).append(name)
+            continue
+        out.append(f"{name}: {src}")
+        if summary and lines is not None:
+            out += summary(lines)
     if lost:
-        out.append("ПОТЕРЯНО (перезаписано более поздним запуском): " + ", ".join(lost)
-                   + " — ошибки Lua, строки плагина и движка этого окна неизвестны")
+        out.append("ПОТЕРЯНО (перезаписано более поздним запуском, копии нет): " + ", ".join(lost)
+                   + " — что было только в них, для этого окна неизвестно")
     if missing:
         out.append("в этом окне не писались или их нет: " + ", ".join(missing))
-    return "KenshiLua.log" in held, out
+    return live_lua, out
 
 
 def launch_section(run, total):
@@ -202,10 +316,8 @@ def launch_section(run, total):
     out += notes
     if not t1:   # health.py reads whatever the truncated logs hold: that is the latest launch
         if not has_lua:
-            out.append("в health ниже KenshiLua.log — более раннего запуска")
+            out.append("в health ниже KenshiLua.log — не этого запуска")
         out.append(run_tool("health.py").strip())
-    elif has_lua:   # the next launch ended before KenshiLua started: its log is still this one
-        out.append("KenshiLua.log ещё держит этот запуск (следующий его не переписал)")
     out += health_registry(t0, t1)
     err = [f"{f}: {l.strip()[:200]}" for f in _kmm_logs() for l in window_lines(f, t0, t1)
            if re.search(r"(?i)\berror\b|traceback|attempt to", l)]
@@ -1786,7 +1898,7 @@ def main():
         parts += ["--- health ---", run_tool("health.py").strip()]
     if len(sel) > 1:
         parts.append(f"Разделы ниже — по всем этим запускам вместе (с {t0:%Y-%m-%d %H:%M:%S}); "
-                     "строки KenshiLua.log в них — только последнего запуска.")
+                     "строки KenshiLua.log в них — только живого лога (копии разобраны выше, по запускам).")
     parts += ["--- самопроверка (logs/probe.log, KMM_Probe) ---"] + probe_section(t0)
     parts += ["--- активность модулей ---"] + activity(t0)
     parts += ["--- модули KMM (логи за сессию, маркеры, крэш-сторож) ---"] + modules(t0)

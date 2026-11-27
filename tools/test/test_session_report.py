@@ -16,6 +16,7 @@ import os
 import re
 import sys
 import tempfile
+import zipfile
 
 sys.path.insert(0, (KMM_ROOT + r"\tools"))
 import session_report as S  # noqa: E402
@@ -491,6 +492,42 @@ S._CACHE.clear()
 runs = S.launches()
 check(len(runs) == 3 and runs[2]["bare"] and "до загрузки скриптов" in "\n".join(S.launch_section(runs[2], 3)),
       "процесс без строк KMM — отдельный запуск")
+
+# 11. T-019: копии плагина (logs/exit_keep, logs/crash_keep) и crashDump zip читаются; без них лог назван потерянным
+put(os.path.join(S.GAME_DIR, "kenshi.log"), "23:03:40: Creating resource group General\n", B - datetime.timedelta(seconds=6))
+zip_path = os.path.join(S.GAME_DIR, "crashDump1.0.65_x64.zip")
+with zipfile.ZipFile(zip_path, "w") as z:
+    z.writestr("kenshi.log", "22:39:13: Creating resource group General\n23:03:30: Unhandled exception 0xC0000005\n")
+    z.writestr("kenshi_info.log", "info\n")
+os.utime(zip_path, (crash.timestamp(), crash.timestamp()))
+S._CACHE.clear()
+runs = S.launches()
+one = "\n".join(S.launch_section(runs[0], 2))
+lost = next((l for l in one.splitlines() if l.startswith("ПОТЕРЯНО (")), "")
+check("kenshi.log: из crashDump1.0.65_x64.zip" in one and "признаков краша 1" in one and "Unhandled exception" in one,
+      "запуск 1: kenshi.log прочитан из crashDump zip")
+check("KenshiLua.log" in lost and "RE_Kenshi_log.txt" in lost and " kenshi.log" not in lost, f"запуск 1: потеряно только то, чего нет нигде ({lost})")
+keep_exit = os.path.join(run_dir, "exit_keep", "2")
+keep_crash = os.path.join(run_dir, "crash_keep", crash.strftime("%Y%m%d_%H%M%S"))
+for d in (keep_exit, keep_crash):
+    os.makedirs(d)
+put(os.path.join(keep_crash, "crash.txt"), f"{ts(crash)} crash (access violation) kept\n")
+put(os.path.join(keep_crash, "kenshi.log"), "22:39:13: Creating resource group General\n23:03:35: from the crash copy\n")
+put(os.path.join(keep_exit, "KenshiLua.log"), f"{ts(A)}.480 [LOG] KenshiLua logger initialized\n{sec_(A, 700)}.000 [ERROR] boom in the played window\n"
+    f"{sec_(A, 701)}.000 [WARN] careful\n")
+put(os.path.join(run_dir, "crash.txt"), f"{sec_(B, 30)} crash (later one)\n", B + datetime.timedelta(seconds=30))
+S._CACHE.clear()
+runs = S.launches()
+check(len(runs) == 2 and runs[0]["start"] == A, f"копия KenshiLua.log даёт начало запуска ({[r['start'] for r in runs]})")
+one, two = "\n".join(S.launch_section(runs[0], 2)), "\n".join(S.launch_section(runs[1], 2))
+check("KenshiLua.log: копия logs/exit_keep/2/KenshiLua.log" in one and "ошибок [ERROR] 1" in one and "boom in the played window" in one
+      and "предупреждений [WARN] 1" in one, "запуск 1: ошибки Lua из копии exit_keep")
+check(f"logs/crash_keep/{crash:%Y%m%d_%H%M%S}" in one and "crash (access violation) kept" in one and "краш: КРАШ" in one
+      and "logs/crash.txt: ПОТЕРЯНО" not in one and "from the crash copy" not in two and "kept" not in two, "запуск 1: краш из crash_keep, чужому окну не приписан")
+check(f"kenshi.log: копия logs/crash_keep/{crash:%Y%m%d_%H%M%S}/kenshi.log" in one, "запуск 1: копия kenshi.log берётся раньше zip")
+lost = next((l for l in one.splitlines() if l.startswith("ПОТЕРЯНО (")), "")
+check(lost.split(":", 1)[-1].split("—")[0].strip() == "RE_Kenshi_log.txt", f"запуск 1: потерян только RE_Kenshi_log.txt ({lost})")
+check("boom in the played window" not in two, "копия раннего запуска не показана у позднего")
 
 print("ALL OK" if not FAILS else "FAIL %d" % len(FAILS))
 sys.exit(1 if FAILS else 0)
