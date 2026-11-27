@@ -521,6 +521,7 @@ def main():
             "stat_score": score_of[i.sid], "value": int(i.values.get("value", 0) or 0),
             "origin": org, "styles": styles, "mod": src,
             "worn_by": dict(fac_worn.most_common(5)),
+            "wearers": sorted(fac_worn),   # every faction that wears it: worn_by keeps five for the build streams, the clash metric needs all
             "sold_in": sorted(set(sold.get(i.sid, [])))[:6],
         }
         if fac_sold:

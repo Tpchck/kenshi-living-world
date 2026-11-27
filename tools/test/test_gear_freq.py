@@ -122,6 +122,16 @@ def test_gear_freq_clashes_and_monotony():
         assert "TestSave" in line and "clashes=5" in line, line
 
 
+def test_culture_clash_uses_every_wearer():
+    """T-018 step 3: a faction outside the five most frequent wearers is still a wearer (catalog `wearers`), not a clash."""
+    info = {"lore_group": "culture:Swampers", "origin": "culture:Swampers",
+            "worn_by": {"Swampers": 9, "Hounds": 8, "Grayflayers": 7, "Blackshifters": 6, "Stone Rats": 5}}
+    assert gear_freq._culture_clash("Bar Thugs", info) == "Swampers"
+    info["wearers"] = ["Bar Thugs", "Blackshifters", "Grayflayers", "Hounds", "Stone Rats", "Swampers"]
+    assert gear_freq._culture_clash("Bar Thugs", info) is None
+
+
 if __name__ == "__main__":
     test_gear_freq_clashes_and_monotony()
+    test_culture_clash_uses_every_wearer()
     print("OK")

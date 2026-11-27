@@ -97,6 +97,11 @@ for rn, nm, want in (("Greenlander", "Nomad", True), ("Scorchlander", "Hunter", 
     ok = bool(race_ok.search(rn)) and not bool(skip_rx.search(rn)) and not bool(skip_rx.search(nm))
     if ok != want:
         bad.append("carrier lore (%s, %s) = %s, want %s" % (rn, nm, ok, want))
+town_rx = re.compile(MV["carrier_town_rx"], re.I)
+for ais, want in (("Wandering from town to town KMM Retreat and refresh", True), ("hang out in a bar", True),
+                  ("Patrol map (short range) LOOTING", False), ("passing town assault then occupy", False)):
+    if bool(town_rx.search(ais)) != want:
+        bad.append("carrier town packages (%s) = %s, want %s" % (ais, not want, want))
 for origin, want in (("imperial:relic_sword", "imperial"), ("chaos:axe", "chaos"), ("kenshi:katana", "kenshi"), ("vanilla", "kenshi")):
     got = bar_caps._family(origin)
     if got != want:

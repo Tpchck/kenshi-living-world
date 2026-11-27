@@ -179,7 +179,8 @@ def _culture_clash(faction, info):
     org = (info.get("origin") or "").strip()
     # Prefer step-2 lore_group when present; otherwise only flag explicit culture: origins that are genuinely faction-specific
     tag = ""
-    worn_by = info.get("worn_by") or {}
+    # the full wearer set (catalog `wearers`); worn_by keeps only the five most frequent factions
+    worn_by = set(info.get("worn_by") or {}) | set(info.get("wearers") or ())
     if lg:
         if lg.lower() in NEUTRAL_LORE_GROUPS or lg.split(":")[0].lower() in WH_ORIGINS:
             return None
