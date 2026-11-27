@@ -67,7 +67,7 @@ Sources and tags:
   0.6, 4.0) x base).
 - Strength enough: base 0.95. Short by 2/6/10/14/18+ levels: 0.90/0.80/0.70/0.60/0.50. Surplus Strength adds nothing.
 - Deep water multiplies both by 0.8.
-- Combat-speed multipliers: Assassin's Rags 1.1, wooden sandals 1.05, heavy armour 0.9 (low grade) to 1.0, medium and light 1.0.
+- Combat-speed multipliers: Assassin's Rags 1.1, wooden clogs 1.05, heavy armour 0.9 (low grade) to 1.0, medium and light 1.0.
   DIFF: [armour] text quotes heavy armour as 0.87-0.94.
 
 ### Damage resolution, in order [combat]
@@ -276,7 +276,7 @@ Combat weight there: katanas 1-8, sabres 6-10, polearms 8-32, hackers 24-32, blu
 - Aiming and firing train Turrets and Perception; reloading trains Turrets and Dexterity.
 - [game]: mounted crossbow has a 180 degree arc and is weak vs heavy armour; an option makes gunners fire first at
   dangerous neutrals (animals, bandits). Raiders that breach a wall go for the turret shooting at them [base].
-- Multiplying "Turrets" and the height of walls into base layout is covered by base references.
+- Wall tiers and base layout belong to the base references.
 
 ## 6. Stances, orders, jobs (player squad)
 
