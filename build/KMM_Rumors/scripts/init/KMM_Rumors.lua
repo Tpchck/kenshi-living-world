@@ -122,7 +122,7 @@ local T = {
     betrayal = { "%ATT% stabbed %DEF% in the back.", "They say %DEF% trusted %ATT%, and paid for it.", "%ATT% sold out %DEF%. Snakes.", "%ATT% betrayed %DEF%. Nobody sane will deal with them now." },
     ally_help = { "%ATT% came to help %DEF%. Kept their word.", "Word is %ATT% sent fighters to back %DEF%.", "%ATT% showed up for %DEF%. Fair play.", "%ATT% stood by %DEF%. Rare thing these days." },
     ally_failed = { "%DEF% called for help and %ATT% never came.", "Heard %ATT% left %DEF% to hang.", "%ATT% let %DEF% down. Cowards.", "%ATT% broke faith with %DEF%. Remember that before you trust them." },
-    faction_fell = { "%ATT% are finished. Scattered to the winds.", "They say nobody's seen %ATT% in a while. Done for.", "%ATT%? Gone. Dead or run off.", "%ATT% are no more. The world won't miss them much." },
+    faction_fell = { "They say %ATT% have lost their last foothold.", "Nobody answers for %ATT% any more, I hear. Scattered, most of them.", "%ATT% hold nothing now. Whoever is left is on the road.", "Word is %ATT% were broken. You may still meet stragglers." },
     faction_rise = { "%ATT% are getting strong. More towns every season.", "Word is %ATT% are taking ground everywhere.", "%ATT% are on the up. Get used to it.", "Mark my words, %ATT% will rule half the map." },
     faction_decline = { "%ATT% are losing ground.", "Folk say things look bad for %ATT%. Town after town lost.", "%ATT% are slipping.", "%ATT% are on the way down. Wouldn't want to be one of them." },
     revolt = { "%TOWN% rose up against %DEF%.", "Heard the people of %TOWN% threw %DEF% out.", "%TOWN% kicked out %DEF%. Just like that.", "%TOWN% turned on %DEF%. Squeeze people long enough and they bite." },
@@ -424,6 +424,7 @@ local function readConductor()
                    status = ev.status or "", cat = ev.cat or "", text = (type(ev.text) == "string" and #ev.text < 300) and ev.text or "", a = ev.a, b = ev.b, fid = ev.fid,
                    x = tonumber(ev.x), z = tonumber(ev.z),    -- R2: точка события (место боя и т.п.) для метки на карте
                    sender = ev.sender,    -- caravan_short: the faction that sent the lost caravan
+                   again = ev.again,      -- faction_fell: this faction has fallen before, not news a second time
                    killer = ev.killer,    -- caravan_lost: the faction of the nearest foreign NPC at the wreck (a faction id; ev.attacker is the victim's name)
                    kind = ev.kind, by_player = ev.by_player and true or nil }   -- V6: вид дела ядра (слияние однотипного шума)
     order[#order + 1] = id
@@ -643,7 +644,7 @@ local NON_TYPE = { cats = true, dirs = true, hedge = true, small = true, wrap = 
 local function tellable(e)
   local L = T[CFG.LANG] or T.en
   local kind = tostring(e.type)
-  if CFG.MODEL_ONLY_MUTED[kind] then return false end
+  if CFG.MODEL_ONLY_MUTED[kind] or e.again then return false end
   if type(L[kind]) == "table" and not NON_TYPE[kind] then return true end
   if not (e.text and e.text ~= "") then return false end
   for _, p in ipairs(PFX) do if kind:sub(1, #p) == p then return true end end

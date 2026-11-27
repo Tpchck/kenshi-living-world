@@ -751,7 +751,12 @@ function KC.economy()
         f.alive = false
         KC.S.stats.fell = KC.S.stats.fell + 1
         for _, t in pairs(KC.S.treaties) do if t.active and (t.a == fid or t.b == fid) then t.active = false end end
-        KC.emit({ type = "faction_fell", a = fid, text = string.format("%s %s no more: their last bands scattered.", KC.name(fid), KC.verb(fid, "is", "are")) })
+        -- the engine keeps the faction's people on the roads, so the news names what the model lost, and a faction that rises and falls again
+        -- is not news a second time (the event is still sent: refugees and warlords follow it)
+        local again = f.fell_told == true
+        f.fell_told = true
+        KC.emit({ type = "faction_fell", a = fid, again = again or nil,
+                  text = again and "" or string.format("%s %s lost the last foothold: their bands scattered.", KC.name(fid), KC.verb(fid, "has", "have")) })
       end
     end
   end
