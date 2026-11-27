@@ -261,9 +261,9 @@ def apply(ctx, s, syn):
             if cat == "weapons":
                 new_ = refilled(ch, src.refs.get(cat, []), targets)
                 c.refs[cat] = [new_.get(r.target, r) for r in c.refs[cat]]
+            rep["refs_cut_" + cat.replace(" ", "_")] += len(targets)
         if ch in getattr(ctx, "weapon_dealt", ()):
             ctx.weapon_dealt.add(c.sid)
-            rep["refs_cut_" + cat.replace(" ", "_")] += len(targets)
         if bad.get("weapons") and not c.refs.get("weapons"):
             rep["left_unarmed"] += 1
         clones_ch[(key(kind), ch)] = c.sid
