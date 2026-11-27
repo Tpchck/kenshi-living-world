@@ -1,5 +1,5 @@
 ---
-status: proposed (design of 27.11; the player-side numbers wait for the playtest word)
+status: proposed (design of 27.11; to be rechecked against docs/vanilla/ before it is built)
 ---
 # 0010. The build's own system
 
@@ -26,11 +26,11 @@ Fast bleeding with slow clotting kills before anyone can carry the fallen, so ca
 body of weight 80 overloads slavers and rescuers alike. Training buildings beat risk. Strong recruits for sale beat rank
 and place. No regular cost beats ransom, healing and hire.
 
-## Player-side (not built without the playtest word)
-clotting about 0.0075 and degeneration about 1.75 (bleeding 0.35 stays); carried weight 45; human hit chances 70/110/110/
-60/90 (against today's flat table the torso is hit more often, against vanilla the limbs more often); Astartes upkeep cost
-(hunger, rare parts, no hire); training caps strength 30, stealth 25; recruitment by place; healing and limb prices.
-Stay as set: five attackers per target, block 85, damage resistance 0.85, Astartes Elite part health x1.5.
+## Player-side (withdrawn, playtest word 27.11)
+Damage multiplier, limb recovery and degeneration and hunger are regulated by the game itself; the build barely touches
+them. The proposed numbers are not built and not asked about. Order of work: learn each vanilla mechanic from public
+descriptions (docs/vanilla/), check it against the game files, only then change. Five attackers per target, block, damage
+resistance as set; Astartes Elite part health x1.5.
 
 ## Not possible or already refused
 No surrender or mercy action, no killer event, no new AI package or orders to unloaded squads from script, no logic over the
