@@ -1209,10 +1209,26 @@ function NAT.due_pass(cache)
       x.miss = (x.miss or 0) + 1
       if fac and x.miss >= lm then
         drop(x); NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "lost")
-        dlog(string.format("native lost %s key %s: not in faction lists %d times - slot freed", tostring(x.kind), x.k, x.miss))
+        dlog(string.format("native lost %s key %s: not in faction lists %d times - slot freed (%s)", tostring(x.kind), x.k, x.miss, NAT.lost_note(x, cache)))
       end
     end
   end
+end
+-- T-018 5: a lost squad names what is known (the engine gives no cause for a squad that left the faction lists): how long it was kept,
+-- how many squads the faction lists still hold, whether any of them carries our template (renumbered) -> "destroyed or renumbered unseen".
+function NAT.lost_note(x, cache)
+  local n, same = 0, 0
+  pcall(function()
+    local I = NAT.index(x.f, cache)
+    for _, cs in pairs(I.byk) do
+      for _, c in ipairs(cs) do
+        n = n + 1
+        if c.loaded and x.t and NAT.plat_tsid(c.p) == x.t then same = same + 1 end   -- loaded squads only: no new read on an unloaded handle
+      end
+    end
+  end)
+  return string.format("age %.1f days, faction lists hold %d squads, %d loaded with template %s: destroyed (no member left) or renumbered without a trace",
+    NAT.day() - (x.d or NAT.day()), n, same, tostring(x.t))
 end
 -- T-015 L2 review: the leader's name is read for every entry that lacks it as soon as the squad is found loaded by its key (a herd renumbered minutes
 -- after the spawn has no name yet, and the rekey look needs it); one index per faction per step, only for entries that still lack the name.
@@ -1270,7 +1286,7 @@ function NAT.step()
     local I0 = NAT.index(x.f, cache)
     if I0.fo and NAT.rekey_scan(x, I0.fo, true, I0) then R.L[#R.L + 1] = x; return end
     NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "lost")
-    dlog(string.format("native lost %s key %s: not in faction lists %d times - slot freed", tostring(x.kind), x.k, x.miss))
+    dlog(string.format("native lost %s key %s: not in faction lists %d times - slot freed (%s)", tostring(x.kind), x.k, x.miss, NAT.lost_note(x, cache)))
   elseif not fac and x.miss >= NAT.cfg("lost_miss", 3) and age >= NAT.cfg("persist_days", 3) + NAT.cfg("orph_days", 30) then
     NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "lost")
     dlog(string.format("native orphan dropped %s key %s: faction not found %d times in %.0f days", tostring(x.kind), x.k, x.miss, age))
