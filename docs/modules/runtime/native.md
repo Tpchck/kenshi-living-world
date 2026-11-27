@@ -28,10 +28,11 @@ Plugin version 2.7.2 (`KMM_VERSION`); Lua module name `kmm_native`; Lua adapter 
 - A crash catcher writes logs/crash.txt and crash.dmp for stack overflow, heap corruption and unhandled exceptions.
 - 2.7.2 (T-019 step 5), kept logs: KenshiLua.log and kenshi.log are truncated by the next launch before this plugin loads
   (kenshi.log from engine start, KenshiLua.log when KenshiLua loads, mod plugins come later), so they are copied while that
-  launch is alive: at a caught crash into logs/crash_keep/<time>/ with crash.txt (before the minidump; never overwritten),
-  at process exit (DllMain detach) into logs/exit_keep/1, older ones move to 2 and 3. Limits: a killed process keeps
-  nothing; an access violation the game handles itself is not caught here (the game's crashDump zip then holds kenshi.log,
-  not KenshiLua.log), so KenshiLua.log of such a crash survives only if the exit copy runs. Both paths are untraced in game.
+  launch is alive. At a caught crash into logs/crash_keep/<time>/ (crash.txt and KenshiLua.log before the minidump,
+  kenshi.log after it; never overwritten). Every 60 s from the watchdog thread into logs/exit_keep/1; at plugin start the
+  previous launch's slot 1 moves to 2, 2 to 3. Nothing is copied under the loader lock. Limits: the last minute of a
+  launch may be missing; a launch shorter than the first frame keeps nothing; an access violation the game handles itself
+  is not caught here (its crashDump zip holds kenshi.log, KenshiLua.log then comes from the rolling copy). Untraced in game.
 
 ## How it works
 - Hook `WorldEventStateQuery::isTrue` (KenshiLib::AddHook): per-stringID override from Lua (`ws_set`, `ws_get`, `ws_clear`, `ws_clear_all`);
@@ -58,7 +59,7 @@ Plugin version 2.7.2 (`KMM_VERSION`); Lua module name `kmm_native`; Lua adapter 
 - The comment header of kmm_native.cpp still says v2.4 while `KMM_VERSION` is 2.7.2; the 22.11 session ran 2.6.0 (before the install).
 
 ## Signs in save/log
-- After a normal quit: logs/exit_keep/1/KenshiLua.log starts at that launch. RE_Kenshi log line `kept logs: crash -> ...`.
+- After a session: logs/exit_keep/1/KenshiLua.log starts at the latest launch, exit_keep/2 at the one before. Start line `kept logs: crash -> ...`.
 - RE_Kenshi log: `KMM_Native: starting v2.7.0`, `crash catcher on`, `WorldEventStateQuery::isTrue hook installed`, `Lua module kmm_native registered`,
   `tooltip compaction hooks installed`, `ko_hook` lines; debug.log `KO release ... native=N`.
 

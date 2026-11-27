@@ -812,12 +812,17 @@ namespace
         CloseHandle(fh);
     }
 
+    volatile LONG g_keepArmed = 0;   // kept logs (below)
+    static void KeepLogs(const char* dir);
+
     static DWORD WINAPI WdThread(LPVOID)
     {
-        for (;;)
+        for (unsigned int tick = 0;; ++tick)
         {
             Sleep(1000);
             if (g_wdDone) return 0;
+            if (g_keepArmed && tick % 60 == 0)   // 2.7.2: rolling copy of this launch's logs, off the main thread
+                __try { KeepLogs("C:/KenshiModMap/logs/exit_keep/1"); } __except (EXCEPTION_EXECUTE_HANDLER) {}
             LONGLONG last = g_wdLast;
             if (!last) continue;
             ULONGLONG now = GetTickCount64();
@@ -854,10 +859,10 @@ namespace
     // ------------------------------------------------------------ KEPT LOGS (2.7.2)
     // The next launch truncates KenshiLua.log and kenshi.log before this plugin loads, so they are copied while the launch
     // that wrote them is still alive: at a caught crash into logs/crash_keep/<time>/ (one folder per crash, never
-    // overwritten) and at process exit into logs/exit_keep/1 (1 newest, 3 oldest). A killed process keeps nothing.
+    // overwritten) and every 60 s from the watchdog thread into logs/exit_keep/1 (rotated at plugin start: 1 newest, 3
+    // oldest). The last minute of a launch may be missing. Nothing runs under the loader lock.
     char g_keepLua[MAX_PATH] = "";
     char g_keepGame[MAX_PATH] = "";
-    volatile LONG g_keepArmed = 0;
 
     // path of a module with `up` last components cut off
     static bool KeepDirOf(HMODULE mod, int up, char* out)
@@ -896,27 +901,31 @@ namespace
         KeepCopy(g_keepGame, dir, "kenshi.log");
     }
 
-    static void KeepAtCrash(const SYSTEMTIME& st)
+    // The crash path has 20 s: the small files first, kenshi.log (large) only after the minidump.
+    static void KeepAtCrash(const SYSTEMTIME& st, char* dir)
     {
         CreateDirectoryA("C:/KenshiModMap/logs/crash_keep", NULL);
-        char dir[MAX_PATH];
         _snprintf_s(dir, MAX_PATH, _TRUNCATE, "C:/KenshiModMap/logs/crash_keep/%04d%02d%02d_%02d%02d%02d",
                     st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
-        KeepLogs(dir);
+        CreateDirectoryA(dir, NULL);
         KeepCopy("C:/KenshiModMap/logs/crash.txt", dir, "crash.txt");
+        KeepCopy(g_keepLua, dir, "KenshiLua.log");
     }
 
-    static void KeepAtExit()
+    // At plugin start: what the previous launch left in slot 1 moves to 2, and 2 to 3 (3 is the oldest). A launch that ended
+    // before its first copy left slot 1 empty and pushes nothing out.
+    static void KeepRotate()
     {
-        if (!g_keepArmed) return;
         static const char* const names[2] = { "KenshiLua.log", "kenshi.log" };
         CreateDirectoryA("C:/KenshiModMap/logs/exit_keep", NULL);
-        for (int slot = 3; slot >= 1; --slot)
+        for (int slot = 1; slot <= 3; ++slot)
         {
             char dir[MAX_PATH];
             _snprintf_s(dir, MAX_PATH, _TRUNCATE, "C:/KenshiModMap/logs/exit_keep/%d", slot);
             CreateDirectoryA(dir, NULL);
         }
+        if (GetFileAttributesA("C:/KenshiModMap/logs/exit_keep/1/KenshiLua.log") == INVALID_FILE_ATTRIBUTES
+            && GetFileAttributesA("C:/KenshiModMap/logs/exit_keep/1/kenshi.log") == INVALID_FILE_ATTRIBUTES) return;
         for (int slot = 2; slot >= 1; --slot)
             for (int i = 0; i < 2; ++i)
             {
@@ -926,8 +935,8 @@ namespace
                 DeleteFileA(to);
                 MoveFileA(from, to);
             }
-        KeepLogs("C:/KenshiModMap/logs/exit_keep/1");
     }
+
 
     static void CrWrite()
     {
@@ -935,6 +944,7 @@ namespace
         int nm = WdModules(mods, 512);
         EXCEPTION_POINTERS* ep = g_crEp;
         EXCEPTION_RECORD* er = ep->ExceptionRecord;
+        static char keepDir[MAX_PATH] = "";
         FILE* f = fopen("C:/KenshiModMap/logs/crash.txt", "w");
         if (f)
         {
@@ -965,7 +975,7 @@ namespace
             }
             for (int i = 0; i < nm; ++i) fprintf(f, "module %s %p %p\n", mods[i].name, (void*)mods[i].base, (void*)mods[i].end);
             fclose(f);
-            KeepAtCrash(st);   // before the minidump: on 26.11 the process died while the dump was being written
+            KeepAtCrash(st, keepDir);   // before the minidump: on 26.11 the process died while the dump was being written
         }
         HMODULE dh = LoadLibraryA("dbghelp.dll");
         MiniDumpWriteDump_t fn = dh ? (MiniDumpWriteDump_t)GetProcAddress(dh, "MiniDumpWriteDump") : NULL;
@@ -975,6 +985,7 @@ namespace
         CrExc mei; mei.ThreadId = (DWORD)g_crTid; mei.ExceptionPointers = ep; mei.ClientPointers = FALSE;
         fn(GetCurrentProcess(), GetCurrentProcessId(), fh, 0 /* MiniDumpNormal */, &mei, NULL, NULL);
         CloseHandle(fh);
+        if (keepDir[0]) KeepCopy(g_keepGame, keepDir, "kenshi.log");
     }
 
     static DWORD WINAPI CrThread(LPVOID)
@@ -1018,8 +1029,9 @@ namespace
         if (!AddVectoredExceptionHandler(1, CrVeh)) Log("crash catcher: AddVectoredExceptionHandler failed", true);
         else Log("crash catcher on (stack overflow, heap corruption; unhandled filter from the first frame)", false);
         KeepResolve();
+        KeepRotate();
         InterlockedExchange(&g_keepArmed, 1);
-        Logf(false, "kept logs: crash -> logs/crash_keep, exit -> logs/exit_keep (KenshiLua.log %s, kenshi.log %s)",
+        Logf(false, "kept logs: crash -> logs/crash_keep, every 60 s -> logs/exit_keep/1 (KenshiLua.log %s, kenshi.log %s)",
              g_keepLua[0] ? "found" : "not found yet", g_keepGame[0] ? "found" : "not found");
     }
 }
@@ -1509,12 +1521,4 @@ __declspec(dllexport) void startPlugin()
     catch (...) { Log("exception during startPlugin, plugin inert", true); }
 }
 
-// reserved != NULL: the process is ending (not a FreeLibrary). File copies only; any fault stays here.
-BOOL APIENTRY DllMain(HMODULE, DWORD reason, LPVOID reserved)
-{
-    if (reason == DLL_PROCESS_DETACH && reserved)
-    {
-        __try { KeepAtExit(); } __except (EXCEPTION_EXECUTE_HANDLER) {}
-    }
-    return TRUE;
-}
+BOOL APIENTRY DllMain(HMODULE, DWORD, LPVOID) { return TRUE; }
