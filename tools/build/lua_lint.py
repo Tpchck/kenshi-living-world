@@ -170,7 +170,8 @@ def late_locals(path, toks):
     return viol
 
 
-PTR_NAMES = ("pl", "ch", "leader", "npc", "pc", "ap", "board", "inv", "it", "victim")
+PTR_NAMES = ("pl", "ch", "leader", "npc", "pc", "ap", "board", "inv", "it", "victim",
+             "chr", "champ", "member", "plat")
 PTR_MARK = re.compile(r"--.*\bptr: (frame|has|hand|key)\b")
 _NOT_A_POINTER = ("nil", "true", "false", "function", "not")
 

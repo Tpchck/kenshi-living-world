@@ -4,7 +4,7 @@ python tools\\session_report.py   -> печать + logs\\session_last.txt
 плагина (logs/crash_keep/<дата_время>/, logs/exit_keep/1..3/) и из crashDump zip (kenshi.log, kenshi_info.log); чего нет
 нигде, названо потерянным. Остальные разделы считаются с начала первого из этих запусков.
 Разделы: запуски; health (логи, краши, отключения модулей); самопроверка (KMM_Probe: fail/absent, итог, сравнение с прошлой сессией); активность модулей по debug.log/chronicle за последнюю сессию;
-память (logs\\mem.csv); одежда NPC по свежему сейву (save_report).
+журнал Windows (драйвер, крэши kenshi); одежда NPC по свежему сейву (save_report).
 Маркеры: [+] подтверждено, [!] СЛОМАНО (явный отказ в логе), [0] строки есть, но значение везде 0, [ ] строк нет; ≈ — лог без меток
 времени посчитан целиком. Логи без меток (chronicle) режутся по размеру на момент прошлого отчёта (logs/session_offsets.json).
 Всплески >= 5 одинаковых строк в секунду (офлайн-тесты) в счёт не идут. Маркеры сверяет с исходниками tools/test/test_session_report.py.
@@ -976,24 +976,25 @@ def probe_section(t0):
     return out
 
 
-def memory(t0):
-    p = os.path.join(LOGS, "mem.csv")
-    if not os.path.exists(p):
-        return ["память: замера нет"]
-    pts = []
-    for l in open(p, encoding="utf-8-sig", errors="replace"):
-        parts = l.strip().split(",")
-        if len(parts) == 2 and parts[1].isdigit():
-            try:
-                t = datetime.datetime.strptime(parts[0], "%Y-%m-%d %H:%M:%S")
-            except ValueError:
-                continue
-            if not t0 or t >= t0:
-                pts.append((t, int(parts[1])))
-    if not pts:
-        return ["память: за эту сессию точек нет"]
-    mb = [v for _, v in pts]
-    return [f"память: {len(pts)} мин, старт {mb[0]} МБ, пик {max(mb)} МБ, конец {mb[-1]} МБ"]
+def driver_events(t0):
+    """Video driver resets and Kenshi application crashes from the Windows log since t0 (the old mem.csv was not written since 13.11)."""
+    since_t = (t0 or datetime.datetime.now() - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S")
+    ps = ("$ErrorActionPreference='Stop'; $s=[datetime]'%s'; "
+          "$e=@(Get-WinEvent -FilterHashtable @{LogName='System';StartTime=$s} -ErrorAction SilentlyContinue | "
+          "Where-Object { $_.ProviderName -in 'Display','nvlddmkm','amdkmdag','amdwddmg','igfx' -or ($_.ProviderName -eq 'Microsoft-Windows-DxgKrnl' -and $_.Id -in 141,117) }); "
+          "$e+=@(Get-WinEvent -FilterHashtable @{LogName='Application';StartTime=$s;Id=1000,1001} -ErrorAction SilentlyContinue | "
+          "Where-Object { $_.Message -match 'kenshi' }); "
+          "$e | Sort-Object TimeCreated | ForEach-Object { '{0:HH:mm:ss} {1} {2}' -f $_.TimeCreated,$_.ProviderName,$_.Id }" % since_t)
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True, text=True, timeout=60)
+    except Exception as e:   # noqa: BLE001
+        return [f"сбросы драйвера: журнал не прочитан ({type(e).__name__})"]
+    rows = [l.strip() for l in r.stdout.splitlines() if l.strip()]
+    if r.returncode != 0 and not rows:
+        return ["сбросы драйвера: журнал не прочитан"]
+    if not rows:
+        return ["сбросы видеодрайвера и крэши kenshi в журнале Windows: нет"]
+    return [f"журнал Windows (драйвер, крэши kenshi), {len(rows)} событий:"] + ["  " + l for l in rows[:12]]
 
 
 _BRAWL = re.compile(r"brawl: (?P<a>.+?) hit (?P<b>.+?) near (?P<near>.+?) \(model rel [^)]*\)(?: in_town (?P<town>.+))?$")
@@ -1907,7 +1908,7 @@ def main():
     parts += ["--- драки внутри стен (T-007) ---"] + walls_fights(t0)
     parts += ["--- P4: рост через соперников (T-013) ---"] + p4_rivals(t0)
     parts += ["--- производительность: Stock / Traces / кванты (T-013) ---"] + perf_section(t0)
-    parts += ["--- память ---"] + memory(t0)
+    parts += ["--- журнал Windows: драйвер и крэши ---"] + driver_events(t0)
     parts += ["--- одежда NPC (свежий сейв) ---", run_tool("save_report.py").strip(), gear_freq_line()]
     parts += ["--- мир движка по сейвам сессии ---"] + runtime_off() + world_by_saves(t0)
     txt = "\n".join(parts)
