@@ -43,6 +43,9 @@ window collects everything that breaks the save: not opened yet. Lore: docs/LORE
 - Public repo: local history is not pushed. Its clean-up was rehearsed on a copy (only unpushed commits change, a few
   doc lines differ; script logs/history_scrub_treef.py, outside git). Rewrite and push only on the playtest word.
 
+- [?] The bridge ripple calls affectRelations with numbers while two overloads take numbers (event or amount): if the binding
+  picks the amount one, allies of a harmed faction warm up instead of cooling. No ripple line in any log so far.
+
 ## Pillar checklist (ADR 0007)
 | pillar | passive sign | random sign | status |
 |---|---|---|---|
