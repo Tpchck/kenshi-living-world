@@ -60,5 +60,14 @@ T-001, T-003, T-011: not checked line by line this time.
 - Public repo: 24 merge messages with tool branch names and review lines in docs/tasks are not pushed; rewrite before
   the next push (playtest word).
 
+## Pillar checklist (ADR 0007)
+| pillar | passive sign | random sign | status |
+|---|---|---|---|
+| P1 | squads in towns and ruins, caravans, restocked stalls | NPC fight or capture away from the player | not read |
+| P2 | hunter squads near roads | NPC captured by hunters, road ambush | not read |
+| P3 | bar talk, chronicle lines | boss dies, survivors or revenge follow | not read |
+| P4 | named NPC squads in the save, elite guards | defeated rival returns, skills rise | not read |
+| P5 | no relics or T5 in bars, gate guards | raid or siege at the walls | not read |
+
 ## Layers confirmed in game
 Build, plugin, atmosphere, Formations, load gate, KMM_Vram, data bridge; Reactive World and CATO; T-001 B tempo, D Gov clock.

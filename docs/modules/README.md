@@ -3,7 +3,7 @@
 One file per runtime module (Lua, plugin) and per data stream (tools/streams). Pillars P1..P4 are defined in docs/concept.md; `infra` serves none directly.
 Each file has the same sections: Purpose, How it works, State and switches, Known defects and their root cause, Signs in save/log, Duplicates.
 Status: `on` = in the build and running (runtime_off is empty), `deleted-planned-back` = deleted in a4f55e1 / 44459e8 and returns with T-003.
-`written (T-003)` = back in the tree with its fix, not yet installed; `not returned (T-003)` = a test harness without world logic.
+T-003 modules (Elite, Self, Town, Rumors, Herds, Predators, Fates, Veterans) were installed 24.11 09:48 and run with `runtime_off` empty; `retired` = removed from the build (Ore, T-016); `not returned (T-003)` = a test harness without world logic.
 "on" is not "confirmed in game": a status is confirmed only by the signs listed in each file (docs/state.md).
 
 Switch keys: runtime modules are stopped with an entry in `runtime_off` of rules/features.json (the name as given to `KMM_Gov.run`, lower case);
@@ -24,22 +24,22 @@ medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_
 | RecruitRace | runtime | P4 | on | [runtime/recruitrace.md](runtime/recruitrace.md) |
 | Stock | runtime | P1 | on | [runtime/stock.md](runtime/stock.md) |
 | Diplo | runtime | P1 | on | [runtime/diplo.md](runtime/diplo.md) |
-| Elite | runtime | P4 | written (T-003) | [runtime/elite.md](runtime/elite.md) |
+| Elite | runtime | P4 | on | [runtime/elite.md](runtime/elite.md) |
 | Tempo | runtime | infra | on | [runtime/tempo.md](runtime/tempo.md) |
-| Self | runtime | P2 | written (T-003) | [runtime/self.md](runtime/self.md) |
+| Self | runtime | P2 | on | [runtime/self.md](runtime/self.md) |
 | Deeds | runtime | P3 | on | [runtime/deeds.md](runtime/deeds.md) |
 | Limbs | runtime | infra | on | [runtime/limbs.md](runtime/limbs.md) |
 | Gov | runtime | infra | on | [runtime/gov.md](runtime/gov.md) |
 | Probe | runtime | infra | on | [runtime/probe.md](runtime/probe.md) |
 | Bridge | runtime | P3 | on | [runtime/bridge.md](runtime/bridge.md) |
 | Native | native | infra | on | [runtime/native.md](runtime/native.md) |
-| Town | runtime | P1 | written (T-003) | [runtime/town.md](runtime/town.md) |
+| Town | runtime | P1 | on | [runtime/town.md](runtime/town.md) |
 | Ore | runtime | P1 | retired 26.11 (T-016) | [runtime/ore.md](runtime/ore.md) |
-| Rumors | runtime | P3 | written (T-003) | [runtime/rumors.md](runtime/rumors.md) |
-| Herds | runtime | P2 | written (T-003) | [runtime/herds.md](runtime/herds.md) |
-| Predators | runtime | P2 | written (T-003) | [runtime/predators.md](runtime/predators.md) |
-| Fates | runtime | P3 | written (T-003) | [runtime/fates.md](runtime/fates.md) |
-| Veterans | runtime | P3 | written (T-003) | [runtime/veterans.md](runtime/veterans.md) |
+| Rumors | runtime | P3 | on | [runtime/rumors.md](runtime/rumors.md) |
+| Herds | runtime | P2 | on | [runtime/herds.md](runtime/herds.md) |
+| Predators | runtime | P2 | on | [runtime/predators.md](runtime/predators.md) |
+| Fates | runtime | P3 | on | [runtime/fates.md](runtime/fates.md) |
+| Veterans | runtime | P3 | on | [runtime/veterans.md](runtime/veterans.md) |
 | Scenario | runtime | P1 | not returned (T-003) | [runtime/scenario.md](runtime/scenario.md) |
 | stream core | data | infra | on | [data/stream-core.md](data/stream-core.md) |
 | stream relics | data | P4 | on | [data/stream-relics.md](data/stream-relics.md) |
