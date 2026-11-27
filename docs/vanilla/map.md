@@ -23,6 +23,15 @@ sources and are leads until checked in the game files. Detail: ref/ (one file pe
 - Armour works per covered part: cut and blunt resisted in percentages, harpoons by flat points. Heavy armour costs attack
   speed, running and stealth.
 - Orders shape a fight: block, passive, taunt, hold, chase, ranged; pause is the player's main tool.
+- One exchange: the attacked side decides whether it can be struck at; block or dodge; only then armour, toughness, part.
+  A blocked blow does nothing. Weapon users block, only the unarmed dodge; a staggered fighter cannot parry.
+- Usually one humanoid strikes a target at a time (a few large beasts two or three); crowds win by staggering and by
+  hits gathering on one part. Being attacked by many also gives more experience (counted up to five).
+- Toughness scales damage taken from about 1.65x (0) to 0.35x (100) and the stagger threshold.
+- Weapons are seven skill classes with their own counters (katanas humans, hackers armour and robots, blunt captures,
+  polearms beasts, heavy per-blow damage); quality grades change damage up to about fivefold. Piercing is stopped by
+  flat armour points; blunt is left as temporary stun and does no lasting injury.
+- Every melee blow marks the attacker as an enemy of that squad for about 7 hours; a crime needs a landed hit.
 
 ## 4. After the blows: the survival chain
 - Vitals (head, chest, stomach) at zero: unconscious. Death: a vital below minus its maximum, blood loss, wound
@@ -62,6 +71,10 @@ sources and are leads until checked in the game files. Detail: ref/ (one file pe
   attack even neutrals.
 - Killing or jailing named leaders switches world states: towns change owner or are ruined, patrols and spawns change,
   some raids stop, new goods vanish. States load with the zone; generally one way.
+- A town picks the version with the most conditions met when its zone loads. Releasing a captured leader rolls most
+  effects back; "prosperous" is only relative; some factions can be wiped out, most leave remnants and strongholds.
+- Going after a secondary leader while the main ones live brings escalating attack squads. A bought house in a town
+  that changes version may be lost (sources disagree).
 
 ## 10. Base
 - Buy a town house or build an outpost. Research bench, books and artefacts, six tech levels in eight branches.
