@@ -100,7 +100,7 @@ settlement and defence -> factions, bosses, world states -> self-set goals (reli
 - leaders removed -> world states -> towns, patrols, goods, raids.
 
 ## Detail files
-- ref/body-combat.md, ref/factions-world.md, ref/economy-base.md, ref/places-creatures.md, ref/play-styles.md.
+- ref/npc-behaviour.md, ref/body-combat.md, ref/factions-world.md, ref/economy-base.md, ref/places-creatures.md, ref/play-styles.md.
 - First pass: body-and-survival.md, combat-and-ai.md, world-and-economy.md, progression-and-races.md,
   gameplay-pipeline.md, ingame-instructions.md (the game's own texts), reading-notes.md.
 
