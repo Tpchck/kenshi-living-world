@@ -430,13 +430,14 @@ def vanilla_combat(ctx, s, VC):
             s.change(found[0].sid, values=out)
     H = VC.get("hit_chances") or {}
     if H.get("enabled"):
-        cat, old, touched = "combat anatomy", {}, None
+        cat, old, touched, theirs = "combat anatomy", {}, None, {}
         for n, m, _ in ctx.layers:
             if m is None or n in ctx.ghost_mods:
                 continue
             races_of = [i for i in m.items if i.type_name == "RACE"]
             if n == H["mod"]:
                 touched = sorted(i.sid for i in races_of if cat in i.refs and i.sid in old)
+                theirs = {i.sid: {r.target: r.v0 for r in i.refs.get(cat, [])} for i in races_of}
                 break
             kmod.apply(old, kmod.ModFile(items=races_of), removed=False)
         if not touched:
@@ -447,7 +448,7 @@ def vanilla_combat(ctx, s, VC):
                 continue
             was = {r.target: r.v0 for r in old[sid].refs.get(cat, [])}
             back = [Ref(r.target, was[r.target], r.v1, r.v2) for r in now.refs.get(cat, [])
-                    if r.target in was and r.v0 != was[r.target]]
+                    if r.target in was and r.v0 != was[r.target] and r.v0 == theirs[sid].get(r.target)]   # a later mod's own value stays
             if back and s.change(sid, set_refs={cat: back}) is not None:
                 s.report["vanilla_combat_races"] += 1
                 s.report["vanilla_combat_hit_chances"] += len(back)
