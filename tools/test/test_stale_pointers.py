@@ -334,6 +334,14 @@ ticks(6, 2)
 no_touch("C")
 check(KMM_Diplo.duel() == nil and KMM_Diplo.duel_stats().void == void0, "C: the duel is dropped with the old world, no outcome counted")
 
+---------------------------------------------------------------- D: the load flag once stuck (gate ignores it), a later load still starts a new epoch
+LOADING = true; ticks(10, 40)   -- far past stuck_s: from here the gate no longer waits for the flag
+LOADING = false; ticks(2, 20)
+local e_before = KMM_Gov.epoch()
+LOADING = true; ticks(2, 1)
+LOADING = false; ticks(2, 20)
+check(KMM_Gov.epoch() == e_before + 1, "D: a load after a stuck flag advances the epoch once (" .. tostring(e_before) .. " -> " .. tostring(KMM_Gov.epoch()) .. ")")
+
 ---------------------------------------------------------------- the marks in debug.log
 local fh = io.open("TMPDIR/debug.log", "r"); local log = fh and fh:read("*a") or ""; if fh then fh:close() end
 local e1 = log:match("load gate: closed %(engine loading%) epoch (%d+)")

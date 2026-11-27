@@ -352,6 +352,9 @@ function G.busy()
   LG.bt = now
   local ok, ld, ts = pcall(lg_read)
   LG.ts = (ok and type(ts) == "number") and ts or nil   -- FRAME: метка кадра для бюджета (в том же чтении)
+  local edge = ok and ld == true and LG.flag_was ~= true   -- a load begins: the flag went up
+  if ok then LG.flag_was = ld == true end
+  if LG.flag_bad and edge then G.quiet("engine loading, new edge") end   -- T-017: a once stuck flag must not stop the epoch
   if not LG.flag_bad then
     if ok and ld == true then
       LG.flag_t = LG.flag_t or now
