@@ -279,7 +279,7 @@ function KC.mid(n) return type(n) == "string" and (n:gsub("^The ", "the ")) or n
 -- the last pass over a finished English text: "The" inside a sentence, doubled article, stray spaces, unreadable names
 function KC.tidy(s)
   if type(s) ~= "string" then return s end
-  s = mark_unreadable(s):gsub("\1", "a town")
+  s = mark_unreadable(s):gsub("\1", "someone")   -- places are cleaned where they are inserted; what is left is a person or a band
   s = s:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
   s = s:gsub("%f[%a]([Tt]he) [Tt]he ", "%1 ")
   s = s:gsub("([%l,'] )The (%u)", "%1the %2")
