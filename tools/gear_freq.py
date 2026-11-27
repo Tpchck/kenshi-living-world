@@ -36,7 +36,7 @@ BUDGET = os.path.join(ROOT, "rules", "budget.json")
 GAME_DATA = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data"
 
 PLAYER_FACTIONS = {"Nameless", "Player"}
-PLAYER_FACTION_SIDS = {"10-gamedata.base"}
+PLAYER_FACTION_SIDS = {"204-gamedata.base"}
 
 SLOT_MAP = {
     "armour": "armour",

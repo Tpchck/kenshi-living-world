@@ -1,0 +1,8 @@
+{
+ "_doc": "Playtest decision of 27.11 (ADR 0008): one attacker slot per target, as in vanilla. The plugin settings override the data value, so the install sets these keys of RE_Kenshi.ini in the game folder (tools/release.py engine_ini_plan) and leaves every other key and the file format as they are. A snapshot keeps the file, a rollback brings it back.",
+ "enabled": true,
+ "RE_Kenshi.ini": {
+  "AttackSlots": 1,
+  "AttackSlotsOverride": true
+ }
+}

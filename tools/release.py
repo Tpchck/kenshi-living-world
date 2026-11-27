@@ -1,6 +1,6 @@
 """Снимки установленной сборки и откат одной командой.
 
-python tools\\release.py snapshot          — снимок: Kenshi\\mods\\KMM_* + data\\mods.cfg + data\\__mods.list
+python tools\\release.py snapshot          — снимок: Kenshi\\mods\\KMM_* + data\\mods.cfg + data\\__mods.list + RE_Kenshi.ini
 python tools\\release.py rollback          — вернуть состояние до последней установки (последний снимок *_pre_install);
                                             повторный запуск даёт то же самое состояние
 python tools\\release.py rollback <имя>    — вернуть конкретный снимок
@@ -9,6 +9,8 @@ python tools\\release.py vault             — кладовая: копия св
 python tools\\release.py list              — список снимков
 
 kmm_build.py --install сам делает snapshot перед копированием. Ванильные файлы не трогаются.
+Настройки плагина: установка ставит в RE_Kenshi.ini только ключи из rules/engine_ini.json; снимок хранит файл целиком,
+восстановление возвращает его (снимок без этого файла текущий RE_Kenshi.ini не трогает).
 Снимки сами не удаляются (T-020): откат проверяет источник до того, как что-то тронуть в игре.
 Перед установкой, откатом и safe самая свежая кампания и её state/ копируются в backup\\saves\\ (хранятся 3 разные копии):
 сейв, записанный одной сборкой, под другой может потерять объекты при следующем сохранении.
@@ -18,6 +20,7 @@ _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_k
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -33,6 +36,8 @@ GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
 MODS = os.path.join(GAME, "mods")
 CFG = os.path.join(GAME, "data", "mods.cfg")
 REG = os.path.join(GAME, "data", "__mods.list")
+INI = os.path.join(GAME, "RE_Kenshi.ini")                          # настройки плагина (JSON)
+ENGINE_INI_RULES = os.path.join(ROOT, "rules", "engine_ini.json")  # какие ключи RE_Kenshi.ini ставит установка
 SNAP = os.path.join(ROOT, "backup", "releases")
 SAVES = os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save")
 STATE = os.path.join(ROOT, "state")
@@ -86,7 +91,7 @@ def snapshot(tag=""):
     os.makedirs(os.path.join(dst + PART, "mods"))
     for d in _kmm_dirs():
         shutil.copytree(os.path.join(MODS, d), os.path.join(dst + PART, "mods", d))
-    for f in (CFG, REG):
+    for f in (CFG, REG, INI):
         if os.path.exists(f):
             shutil.copy2(f, os.path.join(dst + PART, os.path.basename(f)))
     os.rename(dst + PART, dst)
@@ -111,7 +116,7 @@ def source_errors(name):
 
 
 def restore(name):
-    """Вернуть моды KMM_*, mods.cfg и реестр лаунчера из снимка. Источник проверяется до первого удаления."""
+    """Вернуть моды KMM_*, mods.cfg, реестр лаунчера и RE_Kenshi.ini из снимка. Источник проверяется до первого удаления."""
     errs = source_errors(name)
     if errs:
         sys.exit(f"снимок {name} не годится, игра не тронута: " + "; ".join(errs))
@@ -124,6 +129,80 @@ def restore(name):
         b = os.path.join(src, os.path.basename(f))
         if os.path.exists(b):
             shutil.copy2(b, f)
+    b = os.path.join(src, os.path.basename(INI))
+    if os.path.isfile(b):   # старые снимки без этого файла: текущий RE_Kenshi.ini остаётся как есть
+        with open(b, "rb") as h:
+            _write_atomic(INI, h.read())
+
+
+def _write_atomic(path, data):
+    """Запись через временный файл рядом: path либо прежний, либо записан целиком."""
+    tmp = path + ".kmm_tmp"
+    try:
+        with open(tmp, "wb") as h:
+            h.write(data)
+            h.flush()
+            os.fsync(h.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+_JSON_SCALAR = r'(?:true|false|null|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|"(?:[^"\\]|\\.)*")'
+
+
+def engine_ini_plan():
+    """Что установка изменит в RE_Kenshi.ini по rules/engine_ini.json: (новые байты | None = менять нечего, строки изменений).
+    Меняется только текст значения названных ключей: остальные ключи, отступы и концы строк остаются байт в байт.
+    Любая неясность (нет файла или ключа, не JSON) — sys.exit; ничего не пишет."""
+    def refuse(why):
+        sys.exit(f"RE_Kenshi.ini не изменён: {why}")
+
+    if not os.path.isfile(ENGINE_INI_RULES):
+        return None, []
+    try:
+        with open(ENGINE_INI_RULES, encoding="utf-8") as h:
+            rules = json.load(h)
+        if not rules.get("enabled"):
+            return None, []
+        base = os.path.basename(INI)
+        files = {k: v for k, v in rules.items() if k != "enabled" and not k.startswith("_")}
+        if sorted(files) != [base] or not isinstance(files[base], dict):
+            refuse(f"rules/engine_ini.json должен называть только {base}, а называет {sorted(files)}")
+        wanted = files[base]
+        with open(INI, "rb") as h:
+            text = h.read().decode("utf-8")
+        old = json.loads(text.lstrip("﻿"))
+        new, changes = text, []
+        for key, value in wanted.items():
+            if not isinstance(value, (bool, int, float, str)):
+                refuse(f"значение ключа {key} в правилах не простое")
+            if key not in old:
+                refuse(f"в файле нет ключа {key}")
+            found = list(re.finditer("(" + re.escape(json.dumps(key)) + r"\s*:\s*)(" + _JSON_SCALAR + ")", new))
+            if len(found) != 1:
+                refuse(f"ключ {key} найден в тексте {len(found)} раз")
+            if json.dumps(old[key]) != json.dumps(value):
+                m = found[0]
+                new = new[:m.start(2)] + json.dumps(value) + new[m.end(2):]
+                changes.append(f"{key}: {json.dumps(old[key])} -> {json.dumps(value)}")
+        got = json.loads(new.lstrip("﻿"))
+        if json.dumps(got, sort_keys=True) != json.dumps(dict(old, **wanted), sort_keys=True):
+            refuse("после замены изменилось не только названное")
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        refuse(f"{type(e).__name__}: {e}")
+    return (new.encode("utf-8") if changes else None), changes
+
+
+def apply_engine_ini():
+    """Привести названные ключи RE_Kenshi.ini к правилам (только при закрытой игре) -> строки изменений."""
+    require_game_closed()
+    data, changes = engine_ini_plan()
+    if data is not None:
+        _write_atomic(INI, data)
+    print("RE_Kenshi.ini:", "; ".join(changes) if changes else "менять нечего")
+    return changes
 
 
 def replace_with_restore(name, apply):

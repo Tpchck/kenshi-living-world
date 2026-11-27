@@ -4,7 +4,8 @@ python tools\\session_report.py   -> печать + logs\\session_last.txt
 плагина (logs/crash_keep/<дата_время>/, logs/exit_keep/1..3/) и из crashDump zip (kenshi.log, kenshi_info.log); чего нет
 нигде, названо потерянным. Остальные разделы считаются с начала первого из этих запусков.
 Разделы: запуски; health (логи, краши, отключения модулей); самопроверка (KMM_Probe: fail/absent, итог, сравнение с прошлой сессией); активность модулей по debug.log/chronicle за последнюю сессию;
-журнал Windows (драйвер, крэши kenshi); одежда NPC по свежему сейву (save_report).
+признаки боя (боевые константы и AttackSlots
+установленной сборки, люди свежего сейва); журнал Windows (драйвер, крэши kenshi); одежда NPC по свежему сейву (save_report).
 Маркеры: [+] подтверждено, [!] СЛОМАНО (явный отказ в логе), [0] строки есть, но значение везде 0, [ ] строк нет; ≈ — лог без меток
 времени посчитан целиком. Логи без меток (chronicle) режутся по размеру на момент прошлого отчёта (logs/session_offsets.json).
 Всплески >= 5 одинаковых строк в секунду (офлайн-тесты) в счёт не идут. Маркеры сверяет с исходниками tools/test/test_session_report.py.
@@ -1633,7 +1634,7 @@ def _scan_save_acceptance(save_dir):
     for pf in sorted(glob.glob(os.path.join(pdir, "*"))) if os.path.isdir(pdir) else []:
         pid = os.path.splitext(os.path.basename(pf))[0]
         pl = platoons.get(pid)
-        is_player = pid.startswith("Nameless") or (pl is not None and pl.values.get("faction stringID") == "10-gamedata.base")
+        is_player = pid.startswith("Nameless") or (pl is not None and pl.values.get("faction stringID") == "204-gamedata.base")
         sq = str(pl.values.get("squad template") or "") if pl is not None else ""
         is_bar = bool(_ACC_BAR_RX.search(sq) or _ACC_BAR_RX.search(pid))
         is_res = bool(pl.values.get("is resident")) if pl is not None else False
@@ -2052,7 +2053,7 @@ def _t014_save_scan(save_dir):
 
 
 # ---- 27.11: летопись мира вне глаз игрока и сверка установленного (T-016, T-018, T-023); только чтение сейвов и логов ----
-_PLAYER_FID = "10-gamedata.base"
+_PLAYER_FID = "204-gamedata.base"   # the engine's player faction (Nameless); 10-gamedata.base is a bed
 _CHR_FIGHT = ("raid", "attack_repelled", "caravan_lost", "slave_raid", "ally_help", "outlaw_manhunt", "deed")
 _CHR_TAKE = ("settlement_founded", "fate_enslaved", "outlaw_captive_carried", "slaves_freed")
 _CHR_RISEFALL = ("fate_death", "fate_rise", "fate_defect", "fate_wounded", "outlaw_rise", "outlaw_dead", "hunger_starved")
@@ -2381,6 +2382,210 @@ def install_signs(t0, dbg, save_root=None):
     return items
 
 
+# ---- ADR 0008: признаки боя — действующие константы установленной сборки и состояние людей в свежем сейве (только чтение) ----
+_PLAYER_OWNER = "204-gamedata.base"
+_BASE_FILES = ("gamedata.base", "rebirth.mod", "Newwworld.mod", "Dialogue.mod")
+
+
+def _combat_rules():
+    try:
+        with open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8") as h:
+            return dict(json.load(h)["vanilla_combat"]["constants"]["values"])
+    except (OSError, KeyError, TypeError, ValueError):
+        return {}
+
+
+def installed_constants(keys, game=None, work=None):
+    """-> ({ключ: (значение, мод, задавший последним)}, файлов прочитано, [без файла или не разобраны]). None: нет mods.cfg.
+    Порядок как в игре: файлы data, затем data/mods.cfg; разбираются только файлы, где встречается имя одного из ключей."""
+    import kmod
+    game, work = game or GAME_DIR, work or WORKSHOP
+    cfg = _read_lines(os.path.join(game, "data", "mods.cfg"))
+    if cfg is None:
+        return None
+    shop = {}
+    for p in glob.glob(os.path.join(work, "*", "*.mod")):
+        shop.setdefault(os.path.basename(p).lower(), p)
+    order = list(_BASE_FILES) + [l.strip() for l in cfg if l.strip() and l.strip() not in _BASE_FILES]
+    needles = [k.encode("utf-8") for k in keys]
+    values, read, absent = {}, 0, []
+    for name in order:
+        places = [os.path.join(game, "data", name), os.path.join(game, "mods", os.path.splitext(name)[0], name), shop.get(name.lower())]
+        path = next((p for p in places if p and os.path.isfile(p)), None)
+        if path is None:
+            absent.append(name)
+            continue
+        try:
+            with open(path, "rb") as h:
+                raw = h.read()
+            items = kmod.read(raw, strict=False).items if any(n in raw for n in needles) else []
+        except Exception:
+            absent.append(name)
+            continue
+        read += 1
+        for it in items:
+            if it.type_name == "CONSTANTS":
+                values.update({k: (it.values[k], name) for k in keys if k in it.values})
+    return values, read, absent
+
+
+def combat_constants_lines(game=None, work=None, ini_rules=None):
+    game = game or GAME_DIR
+    out, rules = [], _combat_rules()
+    got = installed_constants(sorted(rules), game=game, work=work) if rules else None
+    if got is None:
+        out.append("боевые константы: не читаются (нет rules/streams/fix.json или data/mods.cfg)")
+    else:
+        values, read, absent = got
+        out.append(f"боевые константы установленной сборки (прочитано файлов {read}"
+                   + (f", без файла или не разобрано {len(absent)}: {', '.join(absent[:3])}" if absent else "") + "):")
+        for k, want in sorted(rules.items()):
+            if k not in values:
+                out.append(f"  [ ] {k}: не читается")
+                continue
+            v, mod = values[k]
+            same = abs(float(v) - float(want)) < 1e-4
+            out.append(f"  [{'+' if same else '!'}] {k} = {v:g} (задал {mod}; по правилу {want:g})")
+    try:
+        with open(ini_rules or os.path.join(ROOT, "rules", "engine_ini.json"), encoding="utf-8") as h:
+            rule = json.load(h)
+        want = (rule.get("RE_Kenshi.ini") or {}) if rule.get("enabled") else {}
+    except (OSError, ValueError):
+        want = {}
+    try:
+        with open(os.path.join(game, "RE_Kenshi.ini"), encoding="utf-8-sig") as h:
+            ini = json.load(h)
+        slots, over = ini["AttackSlots"], ini["AttackSlotsOverride"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return out + ["RE_Kenshi.ini: AttackSlots не читается"]
+    mark = " " if not want else "+" if all(ini.get(k) == v for k, v in want.items()) else "!"
+    acts = f"действует значение плагина {slots}" if over else "действует значение данных (плагин не переопределяет)"
+    return out + [f"  [{mark}] RE_Kenshi.ini: AttackSlots = {slots}, AttackSlotsOverride = {json.dumps(over)} -> {acts}"
+                  + (f" (по правилу {json.dumps(want)})" if want else "")]
+
+
+def _hand(values, prefix):
+    return tuple(values.get(prefix + k) for k in ("TYPE", "C", "CS", "I", "S"))
+
+
+def combat_save_scan(save_dir):
+    """Люди сейва (только чтение): INSTANCE_COLLECTION связывает записи персонажа и его MEDICAL_STATE.
+    -> None без quick.save; counts — все не свои; own — отряд игрока; carried — кого несут NPC; fled — флаг бегства отрядов."""
+    if not save_dir or not os.path.isfile(os.path.join(save_dir, "quick.save")):
+        return None
+    import kmod
+    out = {"save": os.path.basename(os.path.normpath(save_dir)), "counts": collections.Counter(), "own": [],
+           "carried": collections.Counter(), "own_carry_squads": set(), "fled": None, "bad_files": 0}
+    people, carriers, own_files = {}, [], set()
+    for pf in sorted(glob.glob(os.path.join(save_dir, "platoon", "*.platoon"))):
+        try:
+            items = kmod.read(pf, strict=False).items
+        except Exception:
+            out["bad_files"] += 1
+            continue
+        by = {it.sid: it for it in items}
+        for col in (it for it in items if it.type_name == "INSTANCE_COLLECTION"):
+            for ins in col.instances:
+                recs = {by[s].type_name: by[s] for s in ins.states if s in by}
+                ch, med = recs.get("GAMESTATE_CHARACTER"), recs.get("MEDICAL_STATE")
+                if ch is None:
+                    continue
+                c, m = ch.values, med.values if med is not None else None
+                faction = c.get("owner faction ID")
+                people[_hand(c, "handle")] = faction
+                if faction == _PLAYER_OWNER:
+                    own_files.add(os.path.splitext(os.path.basename(pf))[0])
+                    out["own"].append((str(c.get("name") or "?"), m))
+                    continue
+                n = out["counts"]
+                n["chars"] += 1
+                if m is None or "unconcious" not in m or "dead" not in m:
+                    n["no_medical"] += 1
+                else:
+                    dead = bool(m["dead"])
+                    n["dead"] += dead
+                    for k in ("unconcious", "coma", "incapacitated"):
+                        n[k] += bool(m.get(k)) and not dead
+                if "carrying" in c:
+                    n["carry_field"] += 1
+                    if c["carrying"]:
+                        carriers.append((os.path.basename(pf), faction, _hand(c, "carrying")))
+    for squad, faction, hand in carriers:   # кого несут, ищется среди всех людей сейва, поэтому после прохода
+        if hand not in people:
+            out["carried"]["unknown"] += 1
+        elif people[hand] == faction:
+            out["carried"]["own"] += 1
+            out["own_carry_squads"].add(squad)
+        else:
+            out["carried"]["other"] += 1
+    try:
+        qs = kmod.read(os.path.join(save_dir, "quick.save"), strict=False)
+        pls = [p.values for p in qs.items if p.type_name == "PLATOON"]
+        pls = [p for p in pls if p.get("faction stringID") != _PLAYER_OWNER and p.get("platoon stringID") not in own_files]
+        if pls and all("runningAwayMode" in p for p in pls):
+            run = [p for p in pls if p["runningAwayMode"] and not p.get("dead")]
+            town = sum(1 for p in run if any(p.get("target town" + k) for k in ("C", "CS", "I", "S")))
+            out["fled"] = (len(pls), len(run), town)
+    except Exception:
+        pass
+    return out
+
+
+def _own_health(name, m):
+    if m is None or "blood" not in m:
+        return f"    {name}: состояние не читается"
+    parts = [i for i in range(32) if f"flesh{i}" in m]
+    bandaged = sum(1 for i in parts if (m.get(f"bandage{i}") or 0) > 0)
+    flags = [label for key, label in (("dead", "МЁРТВ"), ("coma", "кома"), ("unconcious", "без сознания"),
+                                      ("incapacitated", "недееспособен")) if m.get(key)]
+    low = min((m[f"flesh{i}"] for i in parts), default=None)
+    return (f"    {name}: кровь {m['blood']:.0f}, кровотечение {m.get('bleeding') or 0:.2f}, перевязано частей {bandaged} из {len(parts)}"
+            + (f", худшая часть {low:.0f}" if low is not None else "") + (", " + ", ".join(flags) if flags else ""))
+
+
+def combat_save_lines(save_dir, cap=12):
+    r = combat_save_scan(save_dir)
+    if r is None:
+        return ["свежий сейв: не найден"]
+    n = r["counts"]
+    when = datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(save_dir, "quick.save")))
+    out = [f"свежий сейв {r['save']} ({when:%Y-%m-%d %H:%M})" + (f", не разобрано отрядов {r['bad_files']}" if r["bad_files"] else "")]
+    if n["chars"] > n["no_medical"]:
+        out.append(f"  NPC в сейве {n['chars']}: без сознания {n['unconcious']} (в коме {n['coma']}, недееспособны {n['incapacitated']}), "
+                   f"мёртвых {n['dead']}" + (f"; без медзаписи {n['no_medical']}" if n["no_medical"] else ""))
+    else:
+        out.append("  NPC без сознания и мёртвые: не читается")
+    if n["carry_field"]:
+        c = r["carried"]
+        out.append(f"  отрядов NPC, несущих своих: {len(r['own_carry_squads'])} (несут своих {c['own']} чел., чужих {c['other']}, "
+                   f"кого несут неясно {c['unknown']})")
+    else:
+        out.append("  отряды NPC, несущие своих: не читается")
+    if r["fled"]:
+        total, run, town = r["fled"]
+        out.append(f"  отряды NPC с флагом бегства: {run} из {total}; из них с целевым городом {town}"
+                   + ("; отступают ли в город, не читается" if run and not town else ""))
+    else:
+        out.append("  отступление отрядов NPC в города: не читается")
+    own = sorted(r["own"], key=lambda x: (x[1] or {}).get("blood", 0))
+    out.append(f"  отряд игрока: бойцов {len(own)} (кровь в единицах, максимум в сейве не записан)" if own else "  отряд игрока: не читается")
+    out += [_own_health(name, m) for name, m in own[:cap]]
+    if len(own) > cap:
+        out.append(f"    ... и ещё {len(own) - cap}")
+    return out
+
+
+def combat_section():
+    out = []
+    for label, fn in (("константы", combat_constants_lines),
+                      ("сейв", lambda: combat_save_lines((_session_saves(None) or [(None, None, None)])[-1][2]))):
+        try:
+            out += fn()
+        except Exception as e:   # noqa: BLE001 - один нечитаемый источник не роняет отчёт
+            out.append(f"бой, {label}: не читается ({type(e).__name__}: {e})")
+    return out
+
+
 def wave_signs(t0, save_root=None):
     """T-014 / T-015 (wave 26.11): signs from the session logs and the newest session save. found / missing / contradicted."""
     out = []
@@ -2455,6 +2660,7 @@ def main():
     parts += ["--- волна 26.11 (T-014, T-015, T-017) и сверка установленного 27.11 (T-016, T-018, T-023) ---"] + wave_signs(t0)
     parts += ["--- драки внутри стен (T-007) ---"] + walls_fights(t0)
     parts += ["--- P4: рост через соперников (T-013) ---"] + p4_rivals(t0)
+    parts += ["--- признаки боя (ADR 0008): константы установленной сборки и свежий сейв ---"] + combat_section()
     parts += ["--- производительность: Stock / Traces / кванты (T-013) ---"] + perf_section(t0)
     drv = driver_events(t0)
     parts += ["--- журнал Windows: драйвер и крэши ---"] + drv
