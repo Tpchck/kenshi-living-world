@@ -17,6 +17,14 @@ about 1 s after a second in-session world reload. KenshiLog of that window is lo
 - T-025 (feel pack): news only from events, caravan shortage, gang racket and scatter, hooks in rumours, trade depth,
   hired fighters flee, limb prices, player texts. Signs in the task file.
 
+## Paused 27.11 evening (playtest word): no installs, no further changes until the mechanics are collected
+- First: docs/vanilla/ from player guides (primary) checked against game files. Only research runs.
+- Unfinished, uncommitted in the tree (copy: logs/paused_work_2711_evening.patch): faction temper and cruelty data,
+  extortionists near the start, race rules (Astartes Elite part health, character creator list; the vanilla combat
+  returns are switched off in the tree but still on in the last commit). Not to be installed as it is.
+- Committed, not installed: weapon variety, rare heavy gear, crown relic, start healing kit, behaviour given to squads
+  (switched off), fate-of-the-beaten observation and the relation fix (runtime review not finished).
+
 ## Next work, in this order
 1. In work: vanilla combat (slots, resistance, carry weight, medkit, hit chances, Astartes), weapon variety, rare heavy
    gear on ordinary guards, one over-strong relic; behaviour given to squads (second install).
