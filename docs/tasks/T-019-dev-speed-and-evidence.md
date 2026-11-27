@@ -1,6 +1,6 @@
 ---
 id: T-019
-status: ready
+status: in progress (steps 1 and 5 committed; 2-4 in work)
 block: process audit 27.11 (build and check speed, report completeness, flaky tests, crash evidence)
 decision: docs/decisions/0001, 0002
 install: steps 1-4 change tools only (no install of their own); step 5 changes the plugin and installs with a game build

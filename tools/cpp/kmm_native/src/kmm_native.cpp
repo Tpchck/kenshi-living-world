@@ -23,7 +23,7 @@
 #include "snapread.h"
 #include <tlhelp32.h>
 
-#define KMM_VERSION "2.7.1"
+#define KMM_VERSION "2.7.2"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -851,6 +851,84 @@ namespace
 
     struct CrExc { DWORD ThreadId; EXCEPTION_POINTERS* ExceptionPointers; BOOL ClientPointers; };   // MINIDUMP_EXCEPTION_INFORMATION
 
+    // ------------------------------------------------------------ KEPT LOGS (2.7.2)
+    // The next launch truncates KenshiLua.log and kenshi.log before this plugin loads, so they are copied while the launch
+    // that wrote them is still alive: at a caught crash into logs/crash_keep/<time>/ (one folder per crash, never
+    // overwritten) and at process exit into logs/exit_keep/1 (1 newest, 3 oldest). A killed process keeps nothing.
+    char g_keepLua[MAX_PATH] = "";
+    char g_keepGame[MAX_PATH] = "";
+    volatile LONG g_keepArmed = 0;
+
+    // path of a module with `up` last components cut off
+    static bool KeepDirOf(HMODULE mod, int up, char* out)
+    {
+        DWORD n = GetModuleFileNameA(mod, out, MAX_PATH);
+        if (n == 0 || n >= MAX_PATH) return false;
+        for (int i = 0; i < up; ++i)
+        {
+            char* s = strrchr(out, '\\');
+            if (!s) return false;
+            *s = 0;
+        }
+        return true;
+    }
+
+    static void KeepResolve()
+    {
+        char d[MAX_PATH];
+        HMODULE kl = GetModuleHandleA("KenshiLua.dll");   // <mod>\plugin\KenshiLua.dll, its log is <mod>\logs\KenshiLua.log
+        if (!g_keepLua[0] && kl && KeepDirOf(kl, 2, d)) _snprintf_s(g_keepLua, MAX_PATH, _TRUNCATE, "%s\\logs\\KenshiLua.log", d);
+        if (!g_keepGame[0] && KeepDirOf(NULL, 1, d)) _snprintf_s(g_keepGame, MAX_PATH, _TRUNCATE, "%s\\kenshi.log", d);
+    }
+
+    static void KeepCopy(const char* src, const char* dir, const char* name)
+    {
+        if (!src[0]) return;
+        char dst[MAX_PATH];
+        _snprintf_s(dst, MAX_PATH, _TRUNCATE, "%s/%s", dir, name);
+        CopyFileA(src, dst, FALSE);
+    }
+
+    static void KeepLogs(const char* dir)
+    {
+        CreateDirectoryA(dir, NULL);
+        KeepCopy(g_keepLua, dir, "KenshiLua.log");
+        KeepCopy(g_keepGame, dir, "kenshi.log");
+    }
+
+    static void KeepAtCrash(const SYSTEMTIME& st)
+    {
+        CreateDirectoryA("C:/KenshiModMap/logs/crash_keep", NULL);
+        char dir[MAX_PATH];
+        _snprintf_s(dir, MAX_PATH, _TRUNCATE, "C:/KenshiModMap/logs/crash_keep/%04d%02d%02d_%02d%02d%02d",
+                    st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+        KeepLogs(dir);
+        KeepCopy("C:/KenshiModMap/logs/crash.txt", dir, "crash.txt");
+    }
+
+    static void KeepAtExit()
+    {
+        if (!g_keepArmed) return;
+        static const char* const names[2] = { "KenshiLua.log", "kenshi.log" };
+        CreateDirectoryA("C:/KenshiModMap/logs/exit_keep", NULL);
+        for (int slot = 3; slot >= 1; --slot)
+        {
+            char dir[MAX_PATH];
+            _snprintf_s(dir, MAX_PATH, _TRUNCATE, "C:/KenshiModMap/logs/exit_keep/%d", slot);
+            CreateDirectoryA(dir, NULL);
+        }
+        for (int slot = 2; slot >= 1; --slot)
+            for (int i = 0; i < 2; ++i)
+            {
+                char from[MAX_PATH], to[MAX_PATH];
+                _snprintf_s(from, MAX_PATH, _TRUNCATE, "C:/KenshiModMap/logs/exit_keep/%d/%s", slot, names[i]);
+                _snprintf_s(to, MAX_PATH, _TRUNCATE, "C:/KenshiModMap/logs/exit_keep/%d/%s", slot + 1, names[i]);
+                DeleteFileA(to);
+                MoveFileA(from, to);
+            }
+        KeepLogs("C:/KenshiModMap/logs/exit_keep/1");
+    }
+
     static void CrWrite()
     {
         static WdMod mods[512];
@@ -887,6 +965,7 @@ namespace
             }
             for (int i = 0; i < nm; ++i) fprintf(f, "module %s %p %p\n", mods[i].name, (void*)mods[i].base, (void*)mods[i].end);
             fclose(f);
+            KeepAtCrash(st);   // before the minidump: on 26.11 the process died while the dump was being written
         }
         HMODULE dh = LoadLibraryA("dbghelp.dll");
         MiniDumpWriteDump_t fn = dh ? (MiniDumpWriteDump_t)GetProcAddress(dh, "MiniDumpWriteDump") : NULL;
@@ -938,6 +1017,10 @@ namespace
         CloseHandle(h);
         if (!AddVectoredExceptionHandler(1, CrVeh)) Log("crash catcher: AddVectoredExceptionHandler failed", true);
         else Log("crash catcher on (stack overflow, heap corruption; unhandled filter from the first frame)", false);
+        KeepResolve();
+        InterlockedExchange(&g_keepArmed, 1);
+        Logf(false, "kept logs: crash -> logs/crash_keep, exit -> logs/exit_keep (KenshiLua.log %s, kenshi.log %s)",
+             g_keepLua[0] ? "found" : "not found yet", g_keepGame[0] ? "found" : "not found");
     }
 }
 
@@ -948,7 +1031,11 @@ void Kmm_FrameBeat()
 {
     InterlockedExchange64(&g_wdLast, (LONGLONG)GetTickCount64());
     InterlockedExchange(&g_wdTid, (LONG)GetCurrentThreadId());
-    if (g_crGo && InterlockedCompareExchange(&g_crUef, 1, 0) == 0) g_crPrev = SetUnhandledExceptionFilter(CrUef);   // after the game's own filter
+    if (g_crGo && InterlockedCompareExchange(&g_crUef, 1, 0) == 0)
+    {
+        g_crPrev = SetUnhandledExceptionFilter(CrUef);   // after the game's own filter
+        KeepResolve();                                    // every plugin is loaded by the first frame
+    }
     if (InterlockedCompareExchange(&g_wdStarted, 1, 0) == 0)
     {
         HANDLE h = CreateThread(NULL, 64 * 1024, WdThread, NULL, 0, NULL);
@@ -1422,4 +1509,12 @@ __declspec(dllexport) void startPlugin()
     catch (...) { Log("exception during startPlugin, plugin inert", true); }
 }
 
-BOOL APIENTRY DllMain(HMODULE, DWORD, LPVOID) { return TRUE; }
+// reserved != NULL: the process is ending (not a FreeLibrary). File copies only; any fault stays here.
+BOOL APIENTRY DllMain(HMODULE, DWORD reason, LPVOID reserved)
+{
+    if (reason == DLL_PROCESS_DETACH && reserved)
+    {
+        __try { KeepAtExit(); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    }
+    return TRUE;
+}
