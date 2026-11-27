@@ -11,6 +11,14 @@ from kmod import Ref, F32
 from _shared import rival_tier
 
 
+def start_inventory(T, P1, get):
+    """CHARACTER inventory of a start member (fcs.def: ITEM, val0 = quantity; every entry is given). members[].inventory is
+    [type, name, sid, quantity]; the template's squad count multiplies it. Switch: the start's inventory.enabled."""
+    if not (T.get("inventory") or {}).get("enabled"):
+        return []
+    return [Ref(get(x[:3]).sid, int(x[3]), 0, 0) for x in P1.get("inventory", [])]
+
+
 def build(ctx, s, rules):
     race_state = race_link(ctx, s, rules)
     faction_merge(ctx, s, rules)
@@ -136,6 +144,10 @@ def build(ctx, s, rules):
                 vals.update({"bounty amount": int(B["amount"]), "bounty amount fuzz": int(B["fuzz"]), "bounty chance": int(B["chance"])})
             r1 = {k: [Ref(r.target, r.v0, r.v1, r.v2) for r in v] for k, v in refs.items()}
             r1["stats"] = [Ref(stats.sid, 0, 0, 0)]
+            inv = start_inventory(T, P1, get)
+            if inv:
+                r1["inventory"] = inv
+                s.report["start_inventory_items"] += sum(r.v0 for r in inv) * int(P1.get("count", 1))
             chars.append((s.new("CHARACTER", P1["char_name"], values=vals, refs=r1, sid=MS.get("char")), int(P1.get("count", 1))))
             s.report["start_member_templates"] += 1
         # the last template leads (one of it); the rest of every template goes in squad with its count
