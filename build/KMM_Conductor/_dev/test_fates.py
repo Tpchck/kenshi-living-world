@@ -17,6 +17,7 @@ run("math.randomseed(20261113)", "seed")
 for _f in sorted(glob.glob(B + r"\KMM_Conductor*.lua")):
     run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
 run(open(B + r"\KMM_Traces.lua", encoding="utf-8").read(), "KMM_Traces.lua")
+run(open(B + r"\KMM_Gov.lua", encoding="utf-8").read(), "KMM_Gov.lua")   # T-017: live squads are resolved through its snapshot
 run(open(B + r"\KMM_Fates.lua", encoding="utf-8").read(), "KMM_Fates.lua")
 run(r'''
 N, FAILS = 0, {}
@@ -49,6 +50,7 @@ getGameWorld = function()
     function pl:setPersistentSquad(v) self.persist = v end
     function pl:isPersistentSquad() return self.persist end
     function pl:getActivePlatoon() return { setName = function() end } end
+    IN_WORLD(pl, leader, f.id, pos)
     MADE[#MADE + 1] = { pl = pl, leader = leader, x = pos.x, z = pos.z, fid = f.id }
     return pl
   end

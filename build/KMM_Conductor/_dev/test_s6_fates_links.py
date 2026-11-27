@@ -15,6 +15,7 @@ run(_lh.stubs(TMP), "stubs")
 run("math.randomseed(20261116)", "seed")
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
 run(open(B + r"\KMM_Traces.lua", encoding="utf-8").read(), "KMM_Traces.lua")
+run(open(B + r"\KMM_Gov.lua", encoding="utf-8").read(), "KMM_Gov.lua")   # T-017: live squads are resolved through its snapshot
 run(open(B + r"\KMM_Fates.lua", encoding="utf-8").read(), "KMM_Fates.lua")
 run(open(B + r"\KMM_Outlaws.lua", encoding="utf-8").read(), "KMM_Outlaws.lua")
 run(r'''
@@ -54,6 +55,7 @@ getGameWorld = function()
     local pl = { isDead = false }
     function pl:getSquadLeader() return leader end
     function pl:getActivePlatoon() return { setName = function() end } end
+    IN_WORLD(pl, leader, f.id, pos)
     MADE[#MADE + 1] = { pl = pl, leader = leader, fid = f.id }
     return pl
   end
@@ -180,13 +182,13 @@ if hh then C.emit({ type = "deed", kind = "killed", a = hh.f, b = victim, n = 1,
 KMM_Outlaws = sv
 check(logged("bounty link waits: KMM_Outlaws not loaded") and next(F.disabled()) == nil and not M.deed_off, "no Outlaws: link waits, module alive")
 -- 8) H3: другой сейв — указатели Platoon прошлого мира сброшены
-local oldpl, oldpend = {}, { t = os.clock(), id = "h1" }
-M.live = { h1 = { pl = oldpl, t = os.clock(), named = true } }; M.pend = oldpend
+local oldkey, oldpend = "old_key", { t = os.clock(), id = "h1" }
+M.live = { h1 = { key = oldkey, ep = M.epoch(), t = os.clock(), named = true } }; M.pend = oldpend
 FP.spawn_p = 0
 C.reset()
 tick(600)
 -- после сброса мир новый; проверяем, что старые указатели ушли
-local stale = false; for _, lv in pairs(M.live) do if lv.pl == oldpl then stale = true end end
+local stale = false; for _, lv in pairs(M.live) do if lv.key == oldkey then stale = true end end
 check(not stale and M.pend ~= oldpend and M.live_S == C.state(), "world change drops live squads")
 check(logged("world changed: live squads dropped"), "marker: world changed")
 check(next(F.disabled()) == nil, "module enabled after world change")
