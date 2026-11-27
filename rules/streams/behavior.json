@@ -630,5 +630,187 @@
    "drift_floor": -60,
    "week_days": 7
   }
+ },
+ "brains": {
+  "_doc": "Existing AI tasks handed to existing packages (tools/streams/behavior.py brains): references only, no new records. enabled=false until the second install. A goal is skipped where the package (own or inherited) already holds a task of the same engine type. Value = (start hour, end hour, weight): copied from the package's Medic goal (else 0-24, 0) and kept under the weights of its fight goals. The added tasks are non-urgent, so combat stays above them. Packages of player-faction squads are never touched.",
+  "enabled": false,
+  "like_task_type": 58,
+  "fight_task_types": [
+   15,
+   16
+  ],
+  "player_faction": "204-gamedata.base",
+  "items": {
+   "guard_help": {
+    "enabled": true,
+    "_doc": "Town, gate and police guards help the wounded and carry them to a bed (SCAR tasks). Building guards stay at their posts.",
+    "grants": [
+     {
+      "task": "5025162-SCAR's Better ai for NPCes.mod",
+      "categories": ["Squad AI Goals", "Squad2 AI Goals"],
+      "packages": [
+       ["52279-rebirth.mod", "Gate guard -no turrets"],
+       ["3110-gamedata.base", "Guard town"],
+       ["5216-gamedata.base", "Gate guard  -no turrets -arrests"],
+       ["1532830-rebirth.mod", "Gate guard  -turrets -arrests"],
+       ["51420-rebirth.mod", "Guard military patrol base"],
+       ["51422-rebirth.mod", "guard town - lawful arrests"],
+       ["2724-gamedata.base", "police station patrol"],
+       ["62853-rebirth.mod", "Guard town no shifts 24hr"],
+       ["50931-rebirth.mod", "Guard town - gangs"],
+       ["5460-gamedata.base", "Guard town - slave catching"],
+       ["62852-rebirth.mod", "Guard town small-time no shifts"],
+       ["5300-gamedata.base", "Gate guard- slave catching"],
+       ["1535071-rebirth.mod", "Gate guard stay in town -no turrets"],
+       ["55117-__dont commit.mod", "Guard town shifts -base"],
+       ["191-Towns Expansion.mod", "Gate guard Bark"],
+       ["65865-rebirth.mod", "patrol town 24hr"],
+       ["18888-rebirth.mod", "Police Station"],
+       ["52327-rebirth.mod", "empire police station"],
+       ["52325-rebirth.mod", "police patrols"],
+       ["5131959-Dark Hive.mod", "patrol sr town 24hr"]
+      ]
+     },
+     {
+      "task": "5025161-SCAR's Better ai for NPCes.mod",
+      "categories": ["Squad AI Goals", "Squad2 AI Goals"],
+      "packages": [
+       ["52279-rebirth.mod", "Gate guard -no turrets"],
+       ["3110-gamedata.base", "Guard town"],
+       ["5216-gamedata.base", "Gate guard  -no turrets -arrests"],
+       ["1532830-rebirth.mod", "Gate guard  -turrets -arrests"],
+       ["51420-rebirth.mod", "Guard military patrol base"],
+       ["51422-rebirth.mod", "guard town - lawful arrests"],
+       ["2724-gamedata.base", "police station patrol"],
+       ["62853-rebirth.mod", "Guard town no shifts 24hr"],
+       ["50931-rebirth.mod", "Guard town - gangs"],
+       ["5460-gamedata.base", "Guard town - slave catching"],
+       ["62852-rebirth.mod", "Guard town small-time no shifts"],
+       ["5300-gamedata.base", "Gate guard- slave catching"],
+       ["1535071-rebirth.mod", "Gate guard stay in town -no turrets"],
+       ["55117-__dont commit.mod", "Guard town shifts -base"],
+       ["191-Towns Expansion.mod", "Gate guard Bark"],
+       ["65865-rebirth.mod", "patrol town 24hr"],
+       ["18888-rebirth.mod", "Police Station"],
+       ["52327-rebirth.mod", "empire police station"],
+       ["52325-rebirth.mod", "police patrols"],
+       ["5131959-Dark Hive.mod", "patrol sr town 24hr"]
+      ]
+     }
+    ]
+   },
+   "gate_open": {
+    "enabled": true,
+    "_doc": "The gate guard leader keeps gates open for new travellers (SCAR task).",
+    "grants": [
+     {
+      "task": "5025163-SCAR's Better ai for NPCes.mod",
+      "categories": [
+       "Leader AI Goals"
+      ],
+      "packages": [
+       ["52279-rebirth.mod", "Gate guard -no turrets"],
+       ["5216-gamedata.base", "Gate guard  -no turrets -arrests"],
+       ["1532830-rebirth.mod", "Gate guard  -turrets -arrests"],
+       ["1535071-rebirth.mod", "Gate guard stay in town -no turrets"],
+       ["5300-gamedata.base", "Gate guard- slave catching"],
+       ["191-Towns Expansion.mod", "Gate guard Bark"]
+      ]
+     }
+    ]
+   },
+   "downed_pickup": {
+    "enabled": true,
+    "_doc": "Patrols, caravans, raiders and armies pick up fallen mates, every member. SCAR 'Find and help' (engine type FIND_AND_RESCUE, non-urgent, removed for the member once done); the urgent SquadAutonomy task belongs to a plugin mod and competes with combat.",
+    "grants": [
+     {
+      "task": "5025162-SCAR's Better ai for NPCes.mod",
+      "categories": [
+       "Leader AI Goals",
+       "Squad AI Goals",
+       "Squad2 AI Goals"
+      ],
+      "packages": [
+       ["2672-gamedata.base", "Patrol map (short range)"],
+       ["5201-gamedata.base", "Patrol map (short range) LOOTING"],
+       ["49385-rebirth.mod", "Patrol map (short range) running looting"],
+       ["65273-rebirth.mod", "Patrol map reavers"],
+       ["3949-gamedata.base", "Patrol map: Aggressive (short range)"],
+       ["2675-gamedata.base", "Wandering from town to town"],
+       ["3389-gamedata.base", "Slaver Wandering from town to town"],
+       ["2674-gamedata.base", "Cannibal patrol map (short range)"],
+       ["59293-rebirth.mod", "passing town assault then occupy"],
+       ["96563-rebirth.mod", "passing town assault only"],
+       ["96451-rebirth.mod", "hostile occupy town"],
+       ["1534423-rebirth.mod", "Patrol map (short range) antislave"],
+       ["96358-rebirth.mod", "fishman patrol aggressive"],
+       ["81-Minor Faction Overhaul - Preacher Cult.mod", "Cult patrol "],
+       ["5003298-Bandit Variety.mod", "Starver Patrol"],
+       ["5008158-Kaizo.mod", "Patrol map black dog bandits"],
+       ["5003310-Bandit Variety.mod", "Patrol map antislave looters"],
+       ["5004024-Bandit Variety.mod", "Patrol map rebirth slavers"],
+       ["5005198-Kaizo.mod", "Patrol between towns --EXPERIMENTAL--"],
+       ["5005213-Kaizo.mod", "Patrol map (short range) squad2 looting"],
+       ["5008522-Kaizo.mod", "Patrol map (long range) with animals"],
+       ["5009726-Kaizo.mod", "Wandering (Aggressive)"],
+       ["5010290-Kaizo.mod", "Patrol map (long range)"],
+       ["172-Ally Mongrel.mod", "Patrol map hunters (short range)"],
+       ["26-gasraincustom.mod", "Patrol map (short range) running EMT"],
+       ["1533036-Guild of Surgeons.mod", "Roaming Surgeons"],
+       ["1535402-Guild of Surgeons.mod", "Patrol map Battle Surgeons"],
+       ["1535543-Skeleton SL-M.mod", "Patrol map: Aggressive (short range) SL-M"],
+       ["5131742-Dark Hive_Stronger Queen's Squad.mod", "Patrol map (short range) SQS"],
+       ["5131744-Dark Hive_Stronger Queen's Squad.mod", "Patrol map (short range) SQS RG"],
+       ["5007304-Dadao.mod", "Patrol map (short range) bars"],
+       ["5007294-Faction Caravans.mod", "Wandering from town to town put away prisoners"]
+      ]
+     }
+    ]
+   },
+   "skeleton_repair": {
+    "enabled": true,
+    "_doc": "Traders, bar crews, wanderers and storage guards repair their skeletons (NPCs Do Repairing, non-urgent). A package gets it only when one of its squads can hold a skeleton.",
+    "needs_robot_race": true,
+    "grants": [
+     {
+      "task": "4999586-NPCs Use Skeleton Repair Kits.mod",
+      "categories": [
+       "Leader AI Goals",
+       "Squad AI Goals",
+       "Squad2 AI Goals"
+      ],
+      "packages": [
+       ["46959-rebirth.mod", "farm shop"],
+       ["5008344-Lively Bars.mod", "(LB) Shop-24hr"],
+       ["47-Live Street.mod", "Merchant (Mod)"],
+       ["49-More Workers.mod", "Scrapmasters Shop"],
+       ["130-cook_set.mod", "Shop-24hr funny"],
+       ["5008729-Kaizo.mod", "Shop catun 2"],
+       ["5007296-Your sold items will disappear.mod", "Shop-24hr 2nd guard"],
+       ["5007298-Your sold items will disappear.mod", "Shop-24hr 2nd patrol"],
+       ["5007301-Your sold items will disappear.mod", "Shop-24hr 2nd slaver"],
+       ["5025850-Rusty Raiders FACTION.mod", "rusty-24hr bar"],
+       ["5007349-Rusty Raiders FACTION.mod", "rusty store"],
+       ["5008137-Rusty Raiders FACTION.mod", "hang out in a bar rusty"],
+       ["5009937-Kaizo.mod", "hang out in a bar - no squad shopping"],
+       ["19-Holy Mines.mod", "guard building leader shopkeep"],
+       ["60-ExSlaverPlus.mod", "Cage Warden SLAVER SHOP"],
+       ["3382-gamedata.base", "wander town as a squad"],
+       ["42039-rebirth.mod", "fog squad wandering"],
+       ["1438-Band of Exiles.mod", "Tired Man Wandering"],
+       ["2309-Band of Exiles.mod", "Aida Wandering"],
+       ["5455-Band of Exiles.mod", "Rust Mould Wandering"],
+       ["5005339-Bandit Variety.mod", "patrol map (defensive only) with shopping"],
+       ["5004492-Bandit Variety.mod", "wander town with shopping"],
+       ["5009726-Kaizo.mod", "Wandering (Aggressive)"],
+       ["1533036-Guild of Surgeons.mod", "Roaming Surgeons"],
+       ["5005198-Kaizo.mod", "Patrol between towns --EXPERIMENTAL--"],
+       ["40545-rebirth.mod", "Storage Guard"],
+       ["5235-gamedata.base", "Slaver Storage Guard"]
+      ]
+     }
+    ]
+   }
+  }
  }
 }

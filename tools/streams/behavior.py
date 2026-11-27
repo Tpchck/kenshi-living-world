@@ -709,6 +709,8 @@ def build(ctx, s, rules):
         shelter(ctx, s, rules["shelter"])
     if rules.get("hold_road", {}).get("enabled"):   # after shelter: its record keeps the next sid (KMM_Predators reads it)
         hold_road(ctx, s, rules["hold_road"])
+    if rules.get("brains", {}).get("enabled"):   # references only: no new record, the sids above stay
+        brains(ctx, s, rules["brains"])
 
 
 def shelter(ctx, s, R):
@@ -801,3 +803,83 @@ def hold_road(ctx, s, R):
     if pkg.sid != R["sid"]:
         raise RuntimeError(f"hold_road: record got sid {pkg.sid}, the runtime (KMM_Predators hold_package) names {R['sid']}")
     s.report["hold_road_package"] = pkg.sid
+
+
+def goals(s, M, sid, cat, seen=None):
+    """Goals a package holds in one category, own and inherited, with this stream's pending changes."""
+    seen = set() if seen is None else seen
+    if sid in seen or sid not in M:
+        return []
+    seen.add(sid)
+    it = s.mb.resolve(sid)
+    out = [r for r in it.refs.get(cat, []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
+    for r in it.refs.get("inherits from", []):
+        out += goals(s, M, r.target, cat, seen)
+    return out
+
+
+def may_be_robot(M, squad, robots):
+    """True when a member of the squad template can be of a robot race: the character's races, else the squad's override,
+    else the faction's."""
+    fac = [M[r.target] for r in squad.refs.get("faction", []) if r.target in M]
+    for cat in ("leader", "squad", "squad2", "choosefrom list"):
+        for r in squad.refs.get(cat, []):
+            c = M.get(r.target)
+            if c is None or c.type_name != "CHARACTER":
+                continue
+            races = c.refs.get("race") or squad.refs.get("race override") or [x for f in fac for x in f.refs.get("races", [])]
+            if any(x.target in robots for x in races):
+                return True
+    return False
+
+
+def brains(ctx, s, R):
+    """Hands tasks that already exist in the build to existing AI packages (rules behavior.json 'brains'). References only.
+    A category is left alone when the package, own or inherited, already holds a task of the same engine type, or (squad
+    categories) has no goals there at all. The value copies the package's Medic goal (hours and weight), else all day at
+    weight 0, and stays under the positive weights of the fight goals."""
+    M = ctx.M
+    users = collections.defaultdict(list)
+    for q in ctx.all("SQUAD_TEMPLATE"):
+        for r in q.refs.get("AI packages", []):
+            users[r.target].append(q)
+    robots = {r.sid for r in ctx.all("RACE") if r.values.get("is robot") and r.values.get("playable")}
+    kind = {t.sid: t.values.get("enum") for t in ctx.all("AI_TASK")}
+
+    def depth(sid, seen=()):
+        refs = M[sid].refs.get("inherits from", [])
+        return max([1 + depth(r.target, seen + (sid,)) for r in refs if r.target in M and r.target not in seen] + [0])
+
+    for item, spec in R["items"].items():
+        if not spec.get("enabled"):
+            continue
+        got = set()
+        for g in spec["grants"]:
+            task = ctx.find("AI_TASK", None, g["task"])
+            want = task.values.get("enum")
+            pk = [ctx.find("AI_PACKAGE", None, sid).sid for sid, _ in g["packages"]]
+            for sid in sorted(pk, key=lambda x: (depth(x), x)):   # a parent first: its heirs then already hold the task
+                squads = users.get(sid, [])
+                if any(r.target == R["player_faction"] for q in squads for r in q.refs.get("faction", [])):
+                    s.report["brains_skip_player"] += 1
+                    continue
+                if spec.get("needs_robot_race") and not any(may_be_robot(M, q, robots) for q in squads):
+                    s.report[f"brains_skip_no_robot:{item}"] += 1
+                    continue
+                for cat in g["categories"]:
+                    have = goals(s, M, sid, cat)
+                    if not have and cat != "Leader AI Goals":
+                        continue
+                    if any(kind.get(r.target) == want for r in have):
+                        s.report[f"brains_has:{item}"] += 1
+                        continue
+                    like = next((r for r in have if kind.get(r.target) == R["like_task_type"]), None)
+                    v0, v1, w = (like.v0, like.v1, like.v2) if like else (0, 24, 0)
+                    fight = [r.v2 for r in have if kind.get(r.target) in R["fight_task_types"] and r.v2 > 0]
+                    if fight:
+                        w = max(0, min(w, min(fight) - 1))
+                    s.change(sid, set_refs={cat: [Ref(task.sid, v0, v1, w)]})
+                    got.add(sid)
+                    s.report[f"brains_goals:{item}"] += 1
+        s.report[f"brains_packages:{item}"] = len(got)
+        s.report[f"brains_squads:{item}"] = len({q.sid for sid in got for q in users.get(sid, [])})
