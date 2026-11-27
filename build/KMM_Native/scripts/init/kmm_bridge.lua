@@ -98,6 +98,9 @@ local function on_rel(rels, other, et, mult)
   if not okb or not me then return end
   local victim, actor = fid_of(me), fid_of(other)
   if actor ~= D.player_faction or not (victim and R.factions[victim]) then return end
+  -- the same event also fires for the amount overload (et = points, not a FactionEvent): ripple only after a real hit
+  local DD = rawget(_G, "KMM_Deeds")
+  if not (DD and DD.fought and DD.fought(actor, victim, os.clock() - (R.hit_s or 120))) then return end
   local now = os.time()
   if (B.cool[victim] or -1e9) + (R.cooldown_s or 20) > now then return end
   B.cool[victim] = now

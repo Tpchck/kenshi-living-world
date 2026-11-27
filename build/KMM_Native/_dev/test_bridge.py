@@ -66,6 +66,8 @@ FAC = { P = fac("204-gamedata.base"), HN = fac("HN"), UC = fac("UC"), TG = fac("
 local byid = { ["204-gamedata.base"] = FAC.P, HN = FAC.HN, UC = FAC.UC, TG = FAC.TG }
 function getGameWorld() return { factionMgr = { getFactionByStringID = function(_, id) return byid[id] end } } end
 BUSY, OFF = false, {}
+FOUGHT = true
+rawset(_G, "KMM_Deeds", { fought = function(a, b, since) return FOUGHT and a == "204-gamedata.base" and since < os.clock() end })
 rawset(_G, "KMM_Gov", { busy = function() return BUSY end, off = function(n) return OFF[n] end,
                         run = function(n, fn, ...) if OFF[n] then return end return fn(...) end })
 '''
@@ -120,6 +122,9 @@ run(st, 'FORCE.G1 = { squads = 4, dead_squads = 1 }', "recovered")
 tick(st)
 check(q(st, 'OV["2-KMM_Fix.mod"]') == "false", "G1 recovered -> state off")
 check("bridge weak Gang One = false" in q(st, "table.concat(LOG, '|')"), "weak change logged")
+# amount overload looks like event 4, but the player hit nobody: no ripple
+run(st, 'FOUGHT = false; REL.HN = { UC = 60 }; CALLS = {}; EV["FactionRelations::affectRelations"](FAC.HN.relations, FAC.P, 4, 1); FOUGHT = true', "no fight")
+check(q(st, "#CALLS") == "0", "no ripple without a hit by the player")
 # ripple: player harms HN; UC is HN's ally, TG is not
 run(st, 'REL.HN = { UC = 60, TG = 10 }; CALLS = {}; EV["FactionRelations::affectRelations"](FAC.HN.relations, FAC.P, 4, 2)', "ripple")
 check(q(st, "#CALLS") == "1", "one ally hears it (engine call, no recursion)")

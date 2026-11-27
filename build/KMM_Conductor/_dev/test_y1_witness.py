@@ -68,7 +68,7 @@ function NPC(nm, fid, dx, opt)
 end
 function setnpcs(list) CHARS = { PCS[1] }; for _, c in ipairs(list) do CHARS[#CHARS + 1] = c end; KMM_Gov.snapshot_reset() end
 function pump(n) for i = 1, n do CLOCK = CLOCK + 11; FIRE("GameWorld::charsUpdate", {}) end end
-function REL(victim, doer, et, k) for i = 1, (k or 1) do FIRE("FactionRelations::affectRelations", { me = FAC(victim) }, FAC(doer), et, 1) end end
+function REL(victim, doer, et, k) KMM_C_INT.note_hit(doer, victim); for i = 1, (k or 1) do FIRE("FactionRelations::affectRelations", { me = FAC(victim) }, FAC(doer), et, 1) end end
 function CRIME(fid, crime, who) FIRE("BountyManager::notifyCrimeWitnessed", { me = who or PCS[1] }, fid and FAC(fid) or nil, { null = false }, 120, crime) end
 function last() return GOT[#GOT] end
 ''', "setup")

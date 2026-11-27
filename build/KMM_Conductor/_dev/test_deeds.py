@@ -54,7 +54,8 @@ GOT = {}
 C.subscribe("deed", function(ev) GOT[#GOT + 1] = ev end)
 DAYV = 10
 function pump(n) for i = 1, n do CLOCK = CLOCK + 11; FIRE("GameWorld::charsUpdate", {}) end end
-function REL(victim, doer, et, k, mult) for i = 1, (k or 1) do FIRE("FactionRelations::affectRelations", { me = FAC(victim) }, FAC(doer), et, mult or 1) end end
+function RAW(victim, doer, et) FIRE("FactionRelations::affectRelations", { me = FAC(victim) }, FAC(doer), et, 1) end
+function REL(victim, doer, et, k, mult) KMM_C_INT.note_hit(doer, victim); for i = 1, (k or 1) do FIRE("FactionRelations::affectRelations", { me = FAC(victim) }, FAC(doer), et, mult or 1) end end
 function deeds_in_state() local n = 0; for _, e in ipairs(C.state().events) do if e.type == "deed" then n = n + 1 end end; return n end
 ''', "setup")
 run(r'''
@@ -149,6 +150,36 @@ check(#GOT == 6 and DD.stats().unknown >= 4 and DD.stats().same >= 1, "garbage a
 check(next(DD.disabled()) == nil, "not disabled by garbage")
 ''', "flow")
 run(r'''
+-- 8b. суммовая перегрузка affectRelations: число очков приходит тем же аргументом, что и FactionEvent
+do
+  KMM_C_INT.hits = {}; DAYV = 15
+  local g0, u0 = #GOT, DD.stats().unbacked
+  for _, v in ipairs({ -5, 2.5, 25 }) do RAW(FB, FA, v) end   -- не вид FactionEvent
+  for _, v in ipairs({ 1, 4, 6, 12 }) do RAW(FB, FA, v) end    -- похоже на вред, но боя не было
+  RAW(FX, FB, 10)                                             -- похоже на помощь, но боя не было
+  pump(1)
+  check(#GOT == g0 and DD.stats().unbacked == u0 + 2, "amount calls without a fight make no deed: " .. (#GOT - g0) .. " " .. DD.stats().unbacked)
+  KMM_C_INT.note_hit(FA, FX); RAW(FB, FA, 4); pump(1)
+  check(#GOT == g0, "a fight with a third side does not back harm")
+  os.clock, KMM_OLD = function() return CLOCK - 500 end, os.clock; KMM_C_INT.note_hit(FA, FB); os.clock = KMM_OLD
+  RAW(FB, FA, 4); pump(1)
+  check(#GOT == g0, "a stale hit does not back harm")
+  -- настоящий удар через хук дирижёра, записанный уже после колбэка, но до сброса окна
+  RAW(FB, FA, 4)
+  local function npc(fid) return { getFaction = function() return FAC(fid) end, getPosition = function() return { x = 0, y = 0, z = 0 } end, isPlayerCharacter = function() return false end } end
+  KMM_C_INT.PST.brawl_last = -1e9
+  KMM_C_INT.on_hit(npc(FB), nil, nil, npc(FA))
+  check(DD.fought(FA, FB, 0) and not DD.fought(FB, FA, 0), "hit hook records the directed pair")
+  pump(1)
+  check(#GOT == g0 + 1 and GOT[#GOT].kind == "killed", "a real hit backs the deed")
+  KMM_C_INT.hits = {}
+  KMM_C_INT.on_hit(npc(FB), nil, nil, PCS[1])
+  check(DD.fought(PF, FB, 0), "player hit recorded")
+  KMM_C_INT.hits = {}
+  KMM_C_INT.on_hit(PCS[1], nil, nil, npc(FA))
+  check(DD.fought(FA, PF, 0), "hit on the player recorded")
+  while #GOT > g0 do table.remove(GOT) end
+end
 -- 9. потолок NPC в день и флуд колбэка
 DAYV = 20
 local ks = {}

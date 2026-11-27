@@ -415,6 +415,14 @@ function KC.duel(fid)   -- X3: удар в честном поединке (kmm_
   local ok, cur = pcall(D.duel)
   return ok and type(cur) == "table" and cur.fid == fid
 end
+-- Свежие удары ближнего боя между фракциями (os.clock). Улика для KMM_Deeds и kmm_bridge: колбэк affectRelations зовётся и
+-- для «суммовой» перегрузки, где третий аргумент — очки, а не FactionEvent; в Lua оба — число.
+KC.hits = {}
+function KC.note_hit(a, b)
+  if not (a and b) or a == b then return end
+  local t = os.clock()
+  KC.hits[a .. ">" .. b], KC.hits[a .. ">"], KC.hits[">" .. b] = t, t, t
+end
 function KC.on_hit(self, _, _, attacker)
   if not (KC.S and KC.CFG.player_faction and KC.S.F[KC.CFG.player_faction]) then return end
   local okp, isp = pcall(function() return self:isPlayerCharacter() end)
@@ -425,6 +433,7 @@ function KC.on_hit(self, _, _, attacker)
     if oka and ap then
       local okv, vf = pcall(function() local f = self:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.stringID end)
       if okv and KC.duel(vf) then return end
+      if okv then KC.note_hit(KC.CFG.player_faction, vf) end
       local NM = rawget(_G, "KMM_Nemesis"); if NM and NM.on_player_hit then pcall(NM.on_player_hit, self, attacker) end   -- память мира об игроке
       if okv and vf and KC.S.F[vf] and vf ~= KC.CFG.player_faction then
         local day = KC.game_day() or KC.DAY
@@ -440,6 +449,7 @@ function KC.on_hit(self, _, _, attacker)
   if not (okp and isp) or not attacker then return end
   local okf, fid = pcall(function() local f = attacker:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.stringID end)
   if okf and KC.duel(fid) then return end
+  if okf then KC.note_hit(fid, KC.CFG.player_faction) end
   if okf and fid and fid ~= KC.CFG.player_faction then local NM = rawget(_G, "KMM_Nemesis"); if NM and NM.on_player_attacked then pcall(NM.on_player_attacked, fid) end end   -- должник приходит на помощь
   if not (okf and fid and KC.S.F[fid]) or fid == KC.CFG.player_faction then return end
   local day = KC.game_day() or KC.DAY
@@ -556,6 +566,7 @@ function KC.PST.brawl(victim, attacker)
   local vf, vn = fid(victim)
   local af, an = fid(attacker)
   if not (vf and af) or vf == af then return end
+  KC.note_hit(af, vf)
   local day = math.floor(KC.game_day() or KC.DAY or 0)
   local okx, x, z = pcall(function() return KC.xz(victim:getPosition()) end)
   local oka, ax, az = pcall(function() return KC.xz(attacker:getPosition()) end)

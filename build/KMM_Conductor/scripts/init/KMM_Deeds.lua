@@ -28,7 +28,7 @@ local TAG = "[KMM_Deeds] "
 local D = { off = false, hook_off = false, crime_off = false, hooked = false, crime = {}, ncrime_log = 0, last = -1000, last_flush = -1000, nlog = 0,
             agg = {}, nagg = 0, sec = -1, sec_n = 0, seen_first = false,
             st = { calls = 0, kept = 0, dropped = 0, unknown = 0, same = 0, emitted = 0, dup = 0, capped = 0, minor = 0, foreign = 0, flushes = 0,
-                   crimes = 0, crime_pl = 0, wit_yes = 0, wit_no = 0, wit_nil = 0, held = 0, sense_err = 0 } }
+                   crimes = 0, crime_pl = 0, wit_yes = 0, wit_no = 0, wit_nil = 0, held = 0, sense_err = 0, unbacked = 0 } }
 
 D.DEF = {
   enabled = true,
@@ -41,6 +41,7 @@ D.DEF = {
   known_only = true,     -- чужая сторона должна быть фракцией модели дирижёра (звери, мелочь — мимо)
   town_r = 6000,         -- ближе к городу — событие привязано к городу (town_sid/town_name для слухов)
   witness = true,        -- Y1: метка witnessed у дел игрока (false — поле не ставится, как до Y1)
+  hit_s = 120,           -- удар между сторонами не раньше начала дела минус столько (иначе дела нет)
   wit_s = 30,            -- преступление игрока, замеченное ядром, считается для дела не дольше, реальные секунды
   wit_pre_s = 5,         -- и не раньше начала дела минус столько
   wit_hold_s = 4,        -- дело без свидетеля моложе этого ждёт одно окно (колбэк свидетеля может прийти позже)
@@ -287,6 +288,20 @@ function D.in_walls(r, day, px, pz, player)   -- T-007: дело внутри с
   end)
   return ok and t or nil
 end
+-- Колбэк affectRelations приходит от обеих перегрузок (CallbacksReference, KenshiLua 0.3.12-alpha): у «суммовой» третий
+-- аргумент — очки (диалог, награда), не FactionEvent. Дробное, отрицательное и >12 отсекает D.KIND; целое 0..12 по самим
+-- аргументам не отличить. Поэтому дело берётся только при независимой улике — ударе ближнего боя (KMM_Conductor_Runtime,
+-- KC.hits) не раньше since: вред — между a и b; помощь — a сам бил или людей b били. Нет улики — нет дела.
+function D.fought(a, b, since)   -- был удар a -> b (nil вместо a или b — любая сторона) не раньше since (os.clock)
+  local KC = rawget(_G, "KMM_C_INT")
+  local t = KC and KC.hits and KC.hits[(a or "") .. ">" .. (b or "")]
+  return t ~= nil and t >= since
+end
+function D.backed(r, c)
+  local since = r.t0 - c.hit_s
+  if r.tone == "help" then return D.fought(r.a, nil, since) or D.fought(nil, r.b, since) end
+  return D.fought(r.a, r.b, since) or D.fought(r.b, r.a, since)
+end
 function D.flush(C, S, c)
   if D.nagg == 0 then return end
   local agg = D.agg
@@ -308,13 +323,17 @@ function D.flush(C, S, c)
     local bp, tp = r.a == pf, r.b == pf
     local player = bp or tp
     local wit, wsrc, wcr
-    if bp and c.witness ~= false and r.top ~= "attacked" and not (c.known_only and not known[r.b]) then
+    local backed = D.backed(r, c)
+    if backed and bp and c.witness ~= false and r.top ~= "attacked" and not (c.known_only and not known[r.b]) then
       if not px then px, pz = D.player_pos() end
       wit, wsrc, wcr = D.witness(c, r, pf, px, pz, now)
     elseif tp and c.witness ~= false then
       wit, wsrc = true, "to_player"
     end
-    if wit == false and not r.held and now - (r.t1 or now) < c.wit_hold_s and D.nagg < c.max_keys then
+    if not backed then
+      D.st.unbacked = D.st.unbacked + 1
+      if D.st.unbacked == 1 then D.log(string.format("no hit between the sides: %s %s>%s dropped (amount overload or ranged; stats.unbacked)", r.top, r.a, r.b)) end
+    elseif wit == false and not r.held and now - (r.t1 or now) < c.wit_hold_s and D.nagg < c.max_keys then
       r.held = true   -- свидетель мог заметить чуть позже: одно окно ожидания, потолки и дедупликация не тронуты
       D.agg[key] = r; D.nagg = D.nagg + 1
       D.st.held = D.st.held + 1
@@ -437,6 +456,7 @@ KMM_Deeds = {
     local e = fid and D.crime[fid]
     if e and os.clock() - e.t <= (tonumber(within_s) or D.DEF.wit_s) then return D.CRIME[e.c] or tostring(e.c) end
   end,
+  fought = function(a, b, since) return D.fought(a, b, since) end,   -- для kmm_bridge (другой мод)
   today = function() local C = rawget(_G, "KMM_Conductor"); local S = C and C.state and C.state(); return S and D.state(S) end,
   on_rel = function(rels, other, et, mult) return D.on_rel(rels, other, et, mult) end,   -- офлайн-тест
   on_crime = function(bm, fac, who, exp, cr) return D.on_crime(bm, fac, who, exp, cr) end,   -- офлайн-тест
