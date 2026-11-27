@@ -33,7 +33,11 @@ def test_one_squad_per_big_town(built):
         assert ctx.M[t].values.get("type") in G["town_types"]
         ch = s.mb.items[t]
         mine = [r for r in ch.refs["residents"] if r.target in {x["squad"] for x in info.values()}]
-        assert len(mine) == 1 and (mine[0].v0, mine[0].v1) == (1, 1)
+        assert len(mine) == 1 and mine[0].v0 == 1 and mine[0].v1 >= 1
+        # T-018 step 4: listed above the town's vanilla gate entry so it is not left without a gate building
+        vq = [x for x in ctx.M[t].refs.get("residents", []) if x.target in ctx.M and "gate guard" in " ".join(
+            ctx.M[a.target].name or "" for a in ctx.M[x.target].refs.get("AI packages", []) if a.target in ctx.M).lower()]
+        assert all(mine[0].v1 > x.v1 for x in vq)
     assert elite.gate_violations(ctx, s, G, info, cat) == []
 
 

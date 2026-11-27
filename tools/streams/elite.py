@@ -470,8 +470,13 @@ def gate_guards(ctx, s, rules):
         q.refs["AI packages"] = [Ref(G["package"], ai0.v0, ai0.v1, ai0.v2)]
         s.report["gate_squads"] += 1
         info[fid] = {"squad": q.sid, "chars": [cap_, grd], "towns": [t.sid for t, _ in lst], "unit": unit}
-        for t, _ in lst:
-            s.add_refs(t.sid, "residents", [Ref(q.sid, 1, 1, 0)])
+        for t, vq in lst:
+            # a gate squad takes a gate building of its town (its `building` list); the vanilla gate squads of the town (flats
+            # lagoon: eight copies of 'adventurer gate guards', priority 2) fill them first when ours has the lower priority,
+            # so ours is listed one priority above the vanilla gate entry (T-018 step 4)
+            pv = [r.v1 for r in _shared_live(t.refs.get("residents", []) + ([] if t.values.get("residents override")
+                                                                              else M[fid].refs.get("residents", []))) if r.target == vq]
+            s.add_refs(t.sid, "residents", [Ref(q.sid, 1, (max(pv) + 1) if pv else 1, 0)])
             s.report["gate_towns"] += 1
     bads = gate_violations(ctx, s, G, info, cat)
     if bads:
