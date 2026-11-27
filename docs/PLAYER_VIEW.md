@@ -10,7 +10,7 @@ without the player (docs/concept.md P1). Outside the walls is dangerous for ever
 traces (P3), strong enemies come back (P4), a town is a shelter under pressure (P5).
 Source: docs/concept.md pillars; docs/decisions/0004.
 
-## Races (vanilla bodies, numbers from the built world)
+## Races (bodies as built, numbers from the built world)
 - Greenlander: the most numerous race, farmers; the record calls them aggressive and easily led. hunger 1.00, heal 1.00, bleed 1.00.
 - Scorchlander: free-minded, bad with rules and religions, traders and smiths by the record. hunger 0.90, heal 1.10.
 - Shek: warrior society, external skeletal plates as natural armour. hunger 1.25, heal 0.80, bleed 0.90, strength 1.10, dexterity 0.80.
@@ -33,15 +33,14 @@ Source: `lore_read.py <race> --fcs` (RACE records: Greenlander 17-gamedata.quack
 - Slave Traders: capital Eyesocket, 8 towns including Slave Farm; allied to Imperial Lords, Manhunters, Police; United Cities
   lists them as an ally.
 - Skeletons: capital Black Desert City, 5 towns. Dust Bandits: Dust King Tower, roam Shem (24 %). Western Hive: 3 towns.
-- Mercenary Guild: no towns of its own, anti-slavery; its captains hire out squads.
+- Mercenary Guild: no towns of its own, anti-slavery.
 Every faction also keeps a relation table, campaigns (raids, revenge, tribute visits) and the regions it roams.
-Source: `lore_read.py <faction> --fcs`; data/world_ref.json; faction_voices.json (_doc: Mercenary Guild captains).
+Source: `lore_read.py <faction> --fcs`; data/world_ref.json.
 
 ## Hunger
-Every race has a `hunger rate` (above); load, running and work at machines raise it, a heavy pack raises it again. A starving
-character collapses in a hunger knock-out. A town without raw material stops its farms and workshops, so hunger is also a
-property of places. Skeletons need no food.
-Source: docs/engine/characters.md "Hunger" [code]; docs/PLAYER_GUIDE.md "Город" (hungry town); race data above.
+Every race has a `hunger rate` (above); load, running and work at machines raise it, a heavy pack raises it again. Skeletons need
+no food.
+Source: docs/engine/characters.md "Hunger" [code]; race data above.
 
 ## Wounds, blood, limbs
 Each body part carries flesh, stun, bandaging and wear; blood loss at a race-specific bleed rate collapses a character, and knock-out runs on a timer. Limbs have four states: original, stump, replaced, crushed. Robot limbs exist in play:
@@ -54,35 +53,35 @@ squads-ai.md (heals strangers, 21 factions [game]); docs/state.md (robot limbs o
 People are goods and price tags. The engine tracks slave states (free, slave, escaping, ex-slave), chains and shackles, cages and
 prison sentences. Crimes include enslaving, slave freeing, kidnapping, assault, theft and murder; a witnessed crime becomes a bounty
 with the faction that saw it. Slave Traders keep a slave farm. In the roaming spawn lists of the biomes bandits weigh about
-56 %, slavers 15 % and cannibals 14 %. NPC-vs-NPC captures were seen in the logs (8 in one log of 15-16.11).
+56 %, slavers 15 % and cannibals 14 % [game]. NPC-vs-NPC captures were seen in the logs (8 in one log of 15-16.11) [game].
 Factions differ: some are anti-slavery (Shek Kingdom, Tech Hunters, Mercenary Guild), the Holy Nation and United Cities are not.
-Source: docs/engine/characters.md "Capture, chains, slavery", "Bounty" [code]; squads-ai.md and world.md (weights, captures [game]).
+Source: docs/engine/characters.md "Capture, chains, slavery", "Bounty" [code]; docs/engine/squads-ai.md:226-227 (captures,
+weights [game]); docs/engine/world.md:179 (weights [game]).
 
 ## Hiring
 Hirable people stand in the world as named characters whose dialogue records read "hire me 5000", "hire engineer", "hire doctor
-2500", "Skeleton for hire 700"; characters carry a `wages` field. Mercenary Guild captains hire out whole squads. A person joins
+2500", "Swamp Skeleton for hire 2500"; characters carry a `wages` field. A person joins
 the player's squad through the engine's recruit call.
-Source: data/lore_audit.json (unique characters, dialogue names); data-fcs.md 3.4 (`wages`); characters.md "Recruit" [code];
-rules/lore/faction_voices.json (_doc).
+Source: data/lore_audit.json (unique characters, dialogue names); data-fcs.md 3.4 (`wages`); characters.md "Recruit" [code].
 
 ## Trade
 Shops are traders with a vendor list; price is the base value times the town's goods multiplier times the faction's trade culture
 (order unknown). Trade cultures list illegal and forbidden items; some traders buy stolen or illegal goods. In the build, a trader's
-cash depends on town wealth and is capped at 100 000 for mod traders, and a town's stock shifts prices. The strongest gear (T5,
-relics) is not sold in shops: strong squads carry it, ruins hold it.
-Source: docs/engine/world.md "Prices and law"; data-fcs.md (squad template `buys stolen/illegal`); docs/PLAYER_GUIDE.md.
+cash is capped at 100 000 for mod traders.
+Source: docs/engine/world.md "Prices and law"; data-fcs.md (squad template `buys stolen/illegal`); docs/PLAYER_GUIDE.md:31.
 
 ## Building and the base
 Production buildings read a map layer (iron, copper) and have states starved, full, normal; storage buildings accept only their
 material. Each faction sets a `building cost mult` of its own (Holy Nation 15, United Cities 20, Shek Kingdom 10 in the build's
 data). ADR 0004 describes the player's base as starting with a house bought in a faction town; raids on a base come from vanilla
-faction campaigns, which need a player base nearby to start. Mods add renting a house and hiring onto an NPC's workbench (in the build, not yet confirmed in play).
-Source: world.md "Buildings", squads-ai.md (campaign start [game]); decisions/0004; PLAYER_GUIDE.md; data (`building cost mult`).
+faction campaigns: territorial ones start by chance per day, while campaigns with target characters hunt the player's characters
+without needing a base. Mods add renting a house and hiring onto an NPC's workbench (in the build, not yet confirmed in play).
+Source: world.md "Buildings", squads-ai.md:148-150 (campaign start [game]); decisions/0004; PLAYER_GUIDE.md; data (`building cost mult`).
 
 ## Bars and towns
 A town has residents, guards and a bar; bar squads come at a count and a percentage chance, and squads walk to the bar to drink.
-About a thousand characters sit in bars. In this build a bar and town staff carry no relic, no T5 armour and no power armour,
-and hostile columns stop at the gate; the build's rule is that fights inside happen only after a breakthrough.
+About a thousand characters sit in bars. The build's intent (ADR 0004) is that a bar and town staff carry no relic, no T5 armour and no power armour,
+and that hostile columns stop at the gate, so fights inside happen only after a breakthrough; this is not yet confirmed in game (docs/state.md).
 Source: data-fcs.md (TOWN `bar squads`); decisions/0004 (1027 bar characters); concept.md P5; rules/streams/relics.json.
 
 ## Fighting
@@ -91,16 +90,16 @@ a defeated character can be taken (see Slavery). An NPC squad that loses a fight
 bandits avoid a squad equipped clearly better. In the build experience grows twice as fast against an opponent 5 skill levels
 higher and almost not at all against one 30 levels lower, so the player grows by meeting rivals (P4).
 Source: characters.md "Combat state", "KO", "Flee and surrender" [code]; PLAYER_GUIDE.md ("Пути развития", flee line);
-data-fcs.md 3.5 (skill diff xp constants; the build overrides them).
+rules/streams/fix.json:764-765 (the build's override of the skill diff xp constants; vanilla values 10 and 20 in data-fcs.md).
 
 ## How the player meets the world
 The start is Castaway: six wanted escapees at the edge of Flats Lagoon, 50 000 cats, nobody's hero. The capital of Tech Hunters is
-500 m west, its bar holds bounty hunters, a fence and a United Cities squad; the commonest roaming squad nearby is bounty hunters.
-Dangerous regions bring stronger roaming squads, acid rain in 24 regions and dust storms in 8 call for fitting armour. Named
+500 m west, its bar holds a United Cities Pacifier squad, a Thief Group and Tech Hunter Merc barflies; the commonest roaming squad
+nearby is bounty hunters. Dangerous regions bring stronger roaming squads, and weather calls for fitting armour. Named
 people answer "What is the word on the world?" and "And the strange gear, the relics?", with voices per faction. With the Envoy's Seal,
 leaders open a diplomacy talk: non-aggression, trade, alliance, oath, tribute. The world turns in cycles of 1 to 1.5 years (quiet,
 hunt for wreckage, crisis), and a rumour announces a new phase.
-Source: docs/LORE_CASTAWAY.md; docs/LORE.md ("Старт и игрок", "Цикл"); docs/PLAYER_GUIDE.md ("Дорога", "Дипломат");
+Source: docs/LORE_CASTAWAY.md; data/world_ref.json (bar list of Flats Lagoon: tools/lore_read.py "Flats Lagoon"); docs/LORE.md ("Старт и игрок", "Цикл"); docs/PLAYER_GUIDE.md ("Дорога", "Дипломат");
 rules/lore/diplo_lore.json; `lore_read.py castaway`.
 
 ## Where the data stops

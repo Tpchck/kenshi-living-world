@@ -1,9 +1,9 @@
 # State
 
-Installed 2026-11-27 04:58: main 75ee82c. mods.cfg 667. KMM_Native 2.7.2. Snapshot before install:
-backup/releases/20261127_045827_pre_install; campaign copy backup/saves/20261127_045827_pre_install. Build: verify_all OK,
+Installed 2026-11-27 05:30: main 3dfefeb (T-018 steps 1-5 added to the 04:58 build). mods.cfg 667. KMM_Native 2.7.2. Snapshot before the 05:30 install: backup/releases/20261127_053000_pre_install;
+before the 04:58 one: backup/releases/20261127_045827_pre_install; campaign copy backup/saves/20261127_045827_pre_install. Build: verify_all OK,
 140 tests. Runtime modules: all on (`rules/features.json` runtime_off). Installed in this build: T-016 and the Saxon set
-(earlier), T-017 crash repair, T-019 steps 1-3 and 5, T-020 install safety.
+(earlier), T-017 crash repair, T-019 steps 1-3 and 5, T-020 install safety, T-018 steps 1-5.
 Last analysed session: 2026-11-26 22:39..23:03, new Castaway game, to game day 2. CRASH 23:03:35: access violation in a
 Platoon method called from Lua, about 1 s after the load gate reopened following the second in-session world reload.
 KenshiLua.log of that window is lost (a relaunch overwrote it). Save "Ordo Hermeticum" (23:03:33) is readable.
@@ -16,9 +16,9 @@ KenshiLua.log of that window is lost (a relaunch overwrote it). Save "Ordo Herme
 
 ## Next work, in the chosen order
 - Order 27.11: session_report mini task (driver resets from the Windows log, drop the dead mem.csv section, lua_lint
-  pointer names), then T-018 in one build, then a minimal scenarist (corpus reader, player-view page, role file).
+  pointer names, T-018 are done), then a minimal scenarist (done: corpus reader, player-view page, role file).
 - T-019 step 4 (check tail speed): postponed. Its unfinished code is kept as logs/T-019_step4.patch (outside git).
-- T-018 (ready): session defects. Then economy and combat, living world, lore: no task files yet; digest with sources in
+- T-018: steps 1-5 installed (signs: a new game shows a clean bar and a gate squad); step 6 (Stock spikes) open, measure stock.log first. Then economy and combat, living world, lore: no task files yet; digest with sources in
   logs/audit_2026-11-27.md (blocks F, E, D; findings are leads until checked, ideas pass lore-check).
 - Race hit chances (block F): vanilla values for every race.
 

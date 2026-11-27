@@ -1,6 +1,6 @@
 ---
 id: T-018
-status: ready
+status: installed 2026-11-27 05:30 (steps 1-5; step 6 open); signs wait for a new game or a long session
 block: signs of the playtest session 26.11 22:39..23:03 (new game, save "Ordo Hermeticum")
 decision: docs/decisions/0001 (fix at the cause), 0004, 0005
 install: one build after all steps, game closed
@@ -27,6 +27,14 @@ install: one build after all steps, game closed
    reload then). Find which: dead, platoon key renamed, or not kept; Blackshifters_2/3 fall inside a world reload and
    are not evidence.
 6. Tick spikes: Stock scan 20..34 ms (target under 16 ms, T-015), Nemesis peak 64 ms.
+
+## Done 27.11
+- Step 1: pockets and backpacks of bar squads lose relics above the vendor cap and power backpacks (the squad stays in the bar:
+  the blueprint was in a pocket, not worn). Step 2: squads with town or bar AI packages are no far carriers (slots 117 -> 92).
+- Step 3: catalog `wearers` holds every wearer faction; foreign culture in the 26.11 save 406 -> 197 (the rest is real or disputed).
+- Step 4: our gate entry is one priority above the vanilla one (3 vs 2); unproven how the engine orders it. If no gate hunter
+  squad appears, the next lever is the vanilla count minus one in those towns.
+- Step 5: a lost persistent squad logs its age, the faction list size and the loaded squads with its template.
 
 ## Out of scope
 - New content. Shelter and regroup (no successful case yet: Black Dog_0 had no town in reach, then died; next session).
