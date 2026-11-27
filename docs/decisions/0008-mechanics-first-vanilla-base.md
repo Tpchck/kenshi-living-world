@@ -27,6 +27,11 @@ the plugin settings file are not touched). Settings the player tunes in the game
 for the player's squad, are not changed without asking. Direction from the same day: a crueler, grimdark world, built
 through consequences and NPC behaviour.
 
+Amendment 2 (playtest word 27.11, evening): decision 3 and 4 are withdrawn. The aim is not a return to vanilla balance but
+an own system of the build, designed as one whole (wounds, medicine, hunger, defeat and captivity, gear, growth, money,
+recruitment, races). The vanilla combat returns are not installed. Astartes are not weakened: the Elite race gets 1.5x
+health on every body part. The character creator offers only fitting races.
+
 ## Order and safety
 Data returns to vanilla and given behaviour install after a review and a green verify_all, in separate installs (combat
 first, behaviour second) so their signs can be told apart. New runtime behaviour waits for a save from the current build.
