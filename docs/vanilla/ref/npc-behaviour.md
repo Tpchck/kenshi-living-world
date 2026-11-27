@@ -68,6 +68,15 @@ checked in the game files. "Unverified" means the source itself says so or only 
 - Each character carries a personality tag that picks dialogue variants: honourable guards refuse bribes with anger;
   freed slaves stay, leave alone or swear loyalty by personality [personality].
 
+## After a fight and between factions (search excerpts only, pages not opened)
+- The game's AI has goals for finding and rescuing (bandage own, slave or allied members; carry the unconscious to the
+  nearest bed), for leaving the bed once healed, and for patrolling by area [wiki AI Goals, excerpt].
+- A developer note says a squad stays after a battle and heals itself before moving on [excerpt, unverified]. Players
+  report that conscious squad members will not stay in bed while their squad fights [forum, excerpt].
+- Rescued strangers often run off; carrying an unconscious stranger can count as kidnapping [forum, excerpt].
+- Starving bandits attack towns; townspeople can die over a long game; bandit gangs are hostile to each other; two raids
+  on one base can fight each other [forum, trope pages, excerpts].
+
 ## Not yet described by any source read
-- How far sight and hearing reach; when civilians flee; whether NPC squads collect their own downed after winning; how
-  guards decide to help strangers; how NPC squads choose where to go; NPC healing in beds and recovery of beaten squads.
+- How far sight and hearing reach (only that light and facing matter); when civilians flee; whether guards help a downed
+  stranger; how squads and caravans choose where to go; how a beaten squad recovers.
