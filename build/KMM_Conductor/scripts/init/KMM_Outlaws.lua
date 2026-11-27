@@ -34,6 +34,7 @@ M.DEF = {
   replace_d = { 2, 6 },  -- дней до появления замены
   decay = 0.01,          -- награда тает за день «на дне»
   vis_r = 22000, cd_h = 60, spawn_p = 0.45, max_live = 2, pend_s = 120, watch_s = 1800,
+  find_s = 30,   -- T-017: a persistent live gang asks the Traces registry this often
   native_bounty = true,
   manhunt_heat = 2.5,      -- поборов в одном городе (с затуханием 15 %/день) до облавы закона
   manhunt_days = 5, manhunt_mult = 2.5,   -- облава: столько дней правосудие в регионе сильнее
@@ -246,6 +247,58 @@ function M.law(fid)   -- правоохранители хозяина горо�
   return fid
 end
 
+-- живая банда у игрока (T-017) -----------------------------------------------------------------------------------------------
+-- A live entry holds no engine object: M.live["o<i>"] = { key = platoon string key, hd = leader handle (a value), ep = world
+-- epoch, t, pk (persistent), named, nm (the name written on the leader), adopted }. The platoon is resolved at the call from
+-- the Gov snapshot, whose records are checked against the engine's live set (set:has); the leader from the handle. pcall does
+-- not stop an access violation, so nothing of an earlier epoch is resolved at all.
+function M.epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- world epoch of the load gate
+function M.live_pl(lv)   -- the entry's platoon in this frame, or nil (no member loaded, no snapshot, another world)
+  if not (lv and lv.key and lv.ep == M.epoch()) then return nil end
+  local G = rawget(_G, "KMM_Gov")
+  if not (G and G.snapshot) then return nil end
+  local ok, snap = pcall(G.snapshot)
+  for _, r in ipairs((ok and snap and snap.by_pkey and snap.by_pkey[lv.key]) or {}) do
+    local okp, p = pcall(function() local x = r.pl; if x and x:getPlatoonStringID() == lv.key then return x end end)
+    if okp and p then return p end
+  end
+end
+function M.hero(lv)   -- the leader the entry named, by handle: Character | nil (unloaded, gone, another world)
+  if not (lv and lv.hd and lv.ep == M.epoch()) then return nil end
+  local ok, c = pcall(function() if lv.hd:isValid() then return lv.hd:getCharacter() end end)
+  return ok and c or nil
+end
+function M.boss(lv, p)   -- whom bounty, rename and hunts address: the named leader, else the leader of the loaded squad
+  local c = M.hero(lv)
+  if c then return c end
+  p = p or M.live_pl(lv)
+  if not p then return nil end
+  local ok, l = pcall(function() return p:getSquadLeader() end)
+  return ok and l or nil
+end
+function M.rename_live(i, nn, squad)   -- a live gang near the player takes its record's new name at once (Nemesis calls it too)
+  local lv = M.live["o" .. tostring(i)]
+  if not (lv and lv.named) then return false end
+  local p = M.live_pl(lv)
+  local c = M.boss(lv, p)
+  local done = c ~= nil and (pcall(function() c:setName(nn) end))
+  if done then lv.nm = nn end   -- not resolved: the old name stays the expected one
+  if squad and p then pcall(function() p:getActivePlatoon():setName(squad) end) end
+  return done
+end
+function M.sync(S)   -- S3/H3, T-017: another save or world (new state table or new load-gate epoch): nothing held from the old one is used
+  local ep = M.epoch()
+  if M.live_S == S and M.live_E == ep then return end
+  if M.live_E ~= nil and M.live_E ~= ep then
+    local hands = {}
+    for _, lv in pairs(M.live) do if lv.hd then hands[#hands + 1] = lv.hd end end
+    pcall(function() rawget(_G, "KMM_Gov").held_report(hands) end)
+  end
+  if M.live_S ~= nil then M.log("world changed: live squads and adopt timers reset") end
+  M.live, M.adopt_t, M.pend, M.live_S, M.live_E, M.cap = {}, {}, nil, S, ep, nil
+  M.b1.pend, M.b1.seen = {}, {}   -- B1: дела прошлого мира не доплачиваются
+end
+
 -- рождение ------------------------------------------------------------------------------------------------------------------
 function M.new_name(O)
   for _ = 1, 30 do
@@ -388,11 +441,7 @@ function M.earn(C, D, o)   -- заслуженное прозвище: один 
       if nn == o.n then return false end
       local old = o.n
       o.n, o.ek = nn, e.k
-      local lv = M.live["o" .. o.i]
-      if lv and lv.named then
-        pcall(function() lv.pl:getSquadLeader():setName(nn) end)
-        pcall(function() lv.pl:getActivePlatoon():setName(nn .. "'s gang") end)
-      end
+      M.rename_live(o.i, nn, nn .. "'s gang")
       M.emit(C, D, o, "outlaw_epithet", string.format("Nobody in %s calls %s that anymore. The name now is %s.", o.r, old, nn), { old_name = old, deed = e.k })
       M.stats.epithet = (M.stats.epithet or 0) + 1
       return true
@@ -721,6 +770,7 @@ function M.on_deed(ev)
   if type(S) ~= "table" or type(S.ext) ~= "table" or type(S.ext.outlaws) ~= "table" then return end
   local D = M.data(C)
   if not D then return end
+  M.sync(S)
   local O = M.O(S)
   local o, lv = M.deed_who(O, cfg, ev)
   if not o then return end
@@ -740,9 +790,9 @@ function M.on_deed(ev)
   if ev.kind ~= "captured" then o.cr.murder = (o.cr.murder or 0) + 1 end   -- дела копят «Красные руки» (M.EARN)
   M.dstat("deed")
   local nat = "later"
-  if lv and inc >= 1 and cfg.native_bounty then
-    local okl, leader = pcall(function() return lv.pl:getSquadLeader() end)
-    local _, why = M.engine_add(okl and leader or nil, lf, inc)
+  local boss = lv and inc >= 1 and cfg.native_bounty and M.boss(lv) or nil
+  if boss then
+    local _, why = M.engine_add(boss, lf, inc)
     nat = why
   end
   M.log(string.format("deed bounty +%d on %s (%s %s, law %s): native %s", inc, o.n, ev.kind, tostring(ev.b), tostring(lf), nat))
@@ -762,9 +812,8 @@ function M.on_deed_g(ev)   -- ошибка выключает только св�
 end
 function M.hunt_goal(h, pls)   -- патрулю облавы — ванильная цель HUNT_BOUNTIES: цель он выбирает сам (findBounty, порог узнавания)
   if M.cfg().hunt_goal == false then return end
-  local tgt
   local lv = M.live["o" .. tostring(h.oi)]
-  if lv then pcall(function() tgt = lv.pl:getSquadLeader() end) end
+  local tgt = lv and M.boss(lv) or nil
   local n, m = 0, 0
   for _, pl in ipairs(pls or {}) do
     m = m + 1
@@ -774,13 +823,17 @@ function M.hunt_goal(h, pls)   -- патрулю облавы — ванильн
   M.log(string.format("hunt goal HUNT_BOUNTIES %s: %d of %d patrols from %s%s", n > 0 and "ok" or "FAIL", n, m, tostring(h.tn),
         tgt and ", subject = live gang leader" or ""))
 end
-function M.dress(o, lv)
-  local ok, leader = pcall(function() return lv.pl:getSquadLeader() end)
+function M.dress(o, lv, p)   -- p: the platoon resolved in this tick (spawn, registry, snapshot)
+  p = p or M.live_pl(lv)
+  if not p then return false end
+  local ok, leader = pcall(function() return p:getSquadLeader() end)
   if not (ok and leader) then return false end
   local ok2 = pcall(function() leader:setName(o.n) end)
-  pcall(function() lv.pl:getActivePlatoon():setName(o.n .. "'s gang") end)
+  pcall(function() p:getActivePlatoon():setName(o.n .. "'s gang") end)
   if ok2 then
-    lv.named = true
+    lv.named, lv.nm = true, o.n
+    local okh, hd = pcall(function() return leader:getHandle() end)
+    if okh and hd then lv.hd = hd end
     pcall(M.native_bounty, o, leader, lv.adopted)
   end
   return ok2
@@ -792,7 +845,6 @@ end
 function M.pkey(p) return p:getPlatoonStringID() end
 function M.plead(p) return p:getSquadLeader() end
 function M.pbb(p) return p:getBlackboard() end
-function M.pact(p) return p:getActivePlatoon() end
 function M.ppos(p) return p:getPosition() end
 function M.pdead(p, loaded)   -- у выгруженного платуна персонажей нет: верим только флагу isDead (0 персонажей — не гибель)
   local okd, d = pcall(function() return p.isDead end)
@@ -869,9 +921,10 @@ function M.adopt(C, O, D, cfg, o)   -- сверка записи с её пос�
     if okx and type(x) == "number" and type(z) == "number" then o.x, o.z = x, z end   -- где отряд на самом деле: ядро — источник правды
   end
   if not loaded then return end
-  local lv = { pl = p, t = os.clock(), pk = true, adopted = true }
+  local okk, k = pcall(M.pkey, p)
+  local lv = { key = (okk and type(k) == "string" and k ~= "") and k or o.pk, ep = M.epoch(), t = os.clock(), pk = true, adopted = true }
   M.live[id] = lv
-  local named = M.dress(o, lv)   -- adopted: награда ядра только разницей (M.native_bounty); главарь ещё не загружен — доделает watch
+  local named = M.dress(o, lv, p)   -- adopted: награда ядра только разницей (M.native_bounty); главарь ещё не загружен — доделает watch
   M.stats.adopt = (M.stats.adopt or 0) + 1
   M.mlog(o, string.format("persistent adopt %s: existing squad loaded near player, no new spawn", o.n))
   local day = M.today(C)
@@ -945,6 +998,7 @@ function M.vis(C, O, D, cfg, T)
                         pool = (cfg.persist ~= false) and "outlaws" or nil,   -- T-004: постоянный отряд в общем реестре Traces (пул полон — заявка отклонена, повтор через час)
                         on_spawn = function(pls, _, _, keys)
                           local key = keys and keys[1]
+                          M.sync(C.state())   -- T-017: the entry belongs to the world the squad was made in
                           if O.L[id] ~= o or o.st ~= "a" then
                             if M.pend and M.pend.id == id then M.pend = nil end
                             local Traces = rawget(_G, "KMM_Traces")
@@ -954,10 +1008,11 @@ function M.vis(C, O, D, cfg, T)
                           if M.pend and M.pend.id == id then M.pend = nil end
                           local pl = pls and pls[1]
                           if pl then
-                            local lv = { pl = pl, t = os.clock() }
+                            local okk, k = pcall(M.pkey, pl)
+                            local lv = { key = (okk and type(k) == "string" and k ~= "") and k or key, ep = M.epoch(), t = os.clock() }
                             if key then o.pk, o.pk_miss = key, nil; M.stats.persist = (M.stats.persist or 0) + 1 end
                             M.live[id] = lv
-                            M.dress(o, lv)
+                            M.dress(o, lv, pl)
                             M.stats.spawn = M.stats.spawn + 1
                             local okm, em = pcall(M.mat, C, O, o, pl, o.pg and "hunt" or (tw and "racket" or "roam"))
                             if not okm then M.mlog(o, "package FAIL " .. o.n .. ": " .. tostring(em)) end
@@ -996,28 +1051,56 @@ function M.vis_hunt(C, O, D, cfg, T)   -- облава рядом с игрок�
     end
   end
 end
+-- T-017: a persistent live gang asks the Traces registry (every find_s): loaded -> the entry lives on; dead -> the outlaw
+-- falls; lost or gone -> entry and key are dropped, the outlaw can come back. true: the entry is gone.
+function M.ask_registry(C, O, D, cfg, id, o, lv)
+  local now = os.clock()
+  if now - (lv.q or lv.t) < (cfg.find_s or 30) and now - lv.t <= cfg.watch_s then return false end
+  lv.q = now
+  local p, loaded, st = M.find_pl(o)
+  if st == "dead" then
+    M.stats.slain = M.stats.slain + 1
+    M.die(C, O, D, cfg, o, M.today(C), "fell in a fight near " .. o.r)
+    return true
+  end
+  if st == "lost" or st == "gone" then
+    M.log(string.format("native lost ext:outlaw key %s (%s): live squad of %s dropped, the outlaw can come back", tostring(o.pk), st, o.n))
+    o.pk, o.pk_miss = nil, nil
+    M.live[id] = nil
+    return true
+  end
+  if p and loaded then
+    lv.t = now
+    local okk, k = pcall(M.pkey, p)
+    if okk and type(k) == "string" and k ~= "" then lv.key = k end   -- the engine renumbered the platoon
+  end
+  return false
+end
 function M.watch(C, O, D)
   local cfg = M.cfg()
   for id, lv in pairs(M.live) do
     local o = O.L[id]
-    if o and lv.pk and o.pk and os.clock() - lv.t > cfg.watch_s then   -- S3: постоянный отряд ещё загружен — держим; выгружен — сверка vis_persist
-      local oka, ap = pcall(M.pact, lv.pl)
-      if oka and ap then lv.t = os.clock() end
-    end
-    if not o or os.clock() - lv.t > cfg.watch_s then M.live[id] = nil
+    if o and lv.pk and o.pk and M.ask_registry(C, O, D, cfg, id, o, lv) then   -- gone: nothing more to look at
+    elseif not o or os.clock() - lv.t > cfg.watch_s then M.live[id] = nil
     else
-      local ok, leader = pcall(function() return lv.pl:getSquadLeader() end)
+      local p = M.live_pl(lv)
+      local leader
+      if p then local ok, l = pcall(function() return p:getSquadLeader() end); leader = ok and l or nil end
       local gone = false
-      if ok and leader then
-        if not lv.named then M.dress(o, lv)
-        else
+      if not lv.named and leader then M.dress(o, lv, p) end
+      local hero = M.hero(lv)
+      if hero then   -- the named leader himself: another member leading the squad is not his death
+        local okd, d = pcall(function() return hero:isDead() end)
+        if okd and d == true then gone = true end
+      elseif leader then
+        if lv.named then
           local okn, nm = pcall(function() return leader:getName() end)
-          if okn and nm and nm ~= o.n then gone = true end
+          if okn and nm and nm ~= (lv.nm or o.n) then gone = true end
         end
         local okd, d = pcall(function() return leader:isDead() end)
         if okd and d then gone = true end
       end
-      local okp, pd = pcall(function() return lv.pl.isDead end)
+      local okp, pd = pcall(function() return p ~= nil and p.isDead end)
       if okp and pd == true then gone = true end
       if gone and lv.named then
         M.stats.slain = M.stats.slain + 1
@@ -1562,14 +1645,6 @@ function M.b1_npc_day(C, O, D, cfg, o, day)
 end
 
 -- тик ----------------------------------------------------------------------------------------------------------------------------
-function M.epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- T-017: world epoch of the load gate
-function M.sync(S)   -- S3/H3, T-017: another save or world (new state table or new load-gate epoch): nothing held from the old one is used
-  local ep = M.epoch()
-  if M.live_S == S and M.live_E == ep then return end
-  if M.live_S ~= nil then M.log("world changed: live squads and adopt timers reset") end
-  M.live, M.adopt_t, M.pend, M.live_S, M.live_E, M.cap = {}, {}, nil, S, ep, nil
-  M.b1.pend, M.b1.seen = {}, {}   -- B1: дела прошлого мира не доплачиваются
-end
 function M.tick()
   if M.dn() then return end
   local now = os.clock()

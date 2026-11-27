@@ -38,17 +38,18 @@ local dead_g = MKCH("DeadGuard", "captors", 1010, 1000, {}); dead_g.dead = true
 local other = MKCH("Other", "thirds", 1005, 1000, {})
 local pc = MKCH("PC", "player", 1100, 1000, { player = true })
 CHARS = { cap, guard_far, guard_near, dead_g, other, pc }
+local function HS(x) if type(x) == "table" and x.toString then return x:toString() end return x end   -- stub handle -> its key
 local h, tag = C.chain_owner(cap, "captors")
-check(h == "h_NearGuard" and tag == "captor", "captor: nearest living captor-faction char: " .. tostring(h) .. " " .. tostring(tag))
+check(HS(h) == "h_NearGuard" and tag == "captor", "captor: nearest living captor-faction char: " .. tostring(h) .. " " .. tostring(tag))
 h, tag = C.chain_owner(cap, "nobody_here", pc)
-check(h == "h_PC" and tag == "prefer", "no captor loaded -> prefer (player in self-test): " .. tostring(h) .. " " .. tostring(tag))
+check(HS(h) == "h_PC" and tag == "prefer", "no captor loaded -> prefer (player in self-test): " .. tostring(h) .. " " .. tostring(tag))
 function cap:getMySlaveOwner() return { null = false, setNull = function(s) s.null = true end } end
 h, tag = C.chain_owner(cap, "nobody_here")
 check(type(h) == "table" and h.null == true and tag == "none", "no captor, no prefer -> null hand copy: " .. tostring(tag))
 cap.getMySlaveOwner = nil
 h, tag = C.chain_owner(cap, nil)
-check(h == "h_Captive" and tag == "self", "last resort: legacy self handle: " .. tostring(tag))
-check(C.chain_owner(cap, "captors", nil, 100) == "h_Captive", "radius respected")
+check(HS(h) == "h_Captive" and tag == "self", "last resort: legacy self handle: " .. tostring(tag))
+check(HS(C.chain_owner(cap, "captors", nil, 100)) == "h_Captive", "radius respected")
 -- исходник: isChained() как метод больше не вызывается, а setChainedMode не получает ch:getHandle() пленника напрямую
 check(not SRC:find(":isChained%(%)"), "no :isChained() method call")
 local direct = 0; for _ in SRC:gmatch("setChainedMode%(true, [%w%.]+:getHandle%(%)%)") do direct = direct + 1 end

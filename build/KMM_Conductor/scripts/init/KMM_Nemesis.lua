@@ -1566,8 +1566,7 @@ function N.again(M, O, D, C, S, r, c)   -- снова уложен и снова
     r.pg.aka = r.pg.aka or {}
     r.pg.aka[#r.pg.aka + 1] = r.n
     r.n = r.n:match("^(%S+)") .. " " .. N.pick(N.EPI.again)
-    local lv = M.live and M.live["o" .. r.i]   -- живой отряд рядом: главаря переименовать сразу (иначе KMM_Outlaws сочтёт его погибшим)
-    if lv and lv.pl then pcall(function() lv.pl:getSquadLeader():setName(r.n) end) end
+    if M.rename_live then M.rename_live(r.i, r.n) end   -- живой отряд рядом: главаря переименовать сразу (T-017: через KMM_Outlaws, без своих указателей)
   end
   N.emit(C, r, "nemesis_again", string.format("%s survived the Nameless again. They say he only gets angrier.", r.n), { met = r.pg.met })
   if r.pg.met >= N.cfg().warlord_met and not r.pg.warlord and r.g and C.warlord_from and N.cfg().warlords then   -- вырос в варлорда

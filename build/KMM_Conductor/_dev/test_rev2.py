@@ -316,7 +316,7 @@ do
   CLOCK = CLOCK + 5000
   drain(2)
   check(#SPAWNS == n0 + 2 and SPAWNS[#SPAWNS].fid == R, "игрок у базы: два отряда рейдеров")
-  check(TARGETS[#SPAWNS] == "h_Nameless", "рейдеры идут на персонажа игрока")
+  check(TARGETS[#SPAWNS] and TARGETS[#SPAWNS]:toString() == "h_Nameless", "рейдеры идут на персонажа игрока")
   local NN = KMM_Traces.native() or {}
   check((NN.persist or 0) + (NN.persist_fail or 0) - NP0 == 2, "review 2 R6: the fallback raid asks the engine for persistent squads (module pool), not temporary")
   local ux, uz = SPAWNS[#SPAWNS].x, SPAWNS[#SPAWNS].z

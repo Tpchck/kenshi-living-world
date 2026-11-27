@@ -20,6 +20,7 @@ run(_lh.stubs(TMP), "stubs")
 run("math.randomseed(20261115)", "seed")
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
 run(open(B + r"\KMM_Traces.lua", encoding="utf-8").read(), "KMM_Traces.lua")
+run(open(B + r"\KMM_Gov.lua", encoding="utf-8").read(), "KMM_Gov.lua")   # T-017: live squads are resolved through its snapshot
 run(open(B + r"\KMM_Outlaws.lua", encoding="utf-8").read(), "KMM_Outlaws.lua")
 run(r'''
 N, FAILS = 0, {}
@@ -57,6 +58,7 @@ getGameWorld = function()
     local pl = { isDead = false }
     function pl:getSquadLeader() return leader end
     function pl:getActivePlatoon() return { setName = function() end } end
+    IN_WORLD(pl, leader, f.id, pos)
     MADE[#MADE + 1] = { pl = pl, leader = leader, fid = f.id }
     return pl
   end

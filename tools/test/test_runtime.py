@@ -89,6 +89,25 @@ function PLATOON(key, tsid)
   end
   return PLATOONS[key]
 end
+-- T-017: a handle as the binding gives it (a value of its own): it resolves while the object lives, nil after (ch.gone)
+function HAND(ch, s)
+  return { toString = function() return s end, isValid = function() return not ch.gone end,
+           getCharacter = function() if not ch.gone then return ch end end }
+end
+-- a spawned stub squad enters the engine's character list: the Gov snapshot finds its platoon by key, its leader has a handle
+NSQ = 0
+function IN_WORLD(pl, leader, fid, pos)
+  NSQ = NSQ + 1
+  pl.key = pl.key or ("made_" .. NSQ)
+  pl.getPlatoonStringID = pl.getPlatoonStringID or function(self) return self.key end
+  local hd = HAND(leader, "h_made_" .. NSQ)
+  leader.getPlatoon = leader.getPlatoon or function() return { me = pl } end
+  leader.getFaction = leader.getFaction or function() return FAC(fid) end
+  leader.getPosition = leader.getPosition or function() return { x = pos.x, y = 0, z = pos.z } end
+  leader.isPlayerCharacter = leader.isPlayerCharacter or function() return false end
+  leader.getHandle = leader.getHandle or function() return hd end
+  CHARS = CHARS or {}; CHARS[#CHARS + 1] = leader
+end
 function MKCH(nm, fid, x, z, opt)
   opt = opt or {}
   local c = { dead = false }
@@ -103,7 +122,8 @@ function MKCH(nm, fid, x, z, opt)
   function c:isDown() return opt.down or false end
   function c:isUnconcious() return false end
   function c:isInCombatMode() return opt.combat or false end
-  function c:getHandle() return "h_" .. nm end
+  local hd = HAND(c, "h_" .. nm)
+  function c:getHandle() return hd end
   function c:declareDead() c.dead = true end
   function c:setChainedMode() end
   function c:getPlatoon() return { me = pl } end

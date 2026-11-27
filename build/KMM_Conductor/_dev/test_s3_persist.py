@@ -21,7 +21,7 @@ run = _lh.runner(L, st)
 
 run(_lh.stubs(TMP), "stubs")
 run("math.randomseed(20261115)", "seed")
-for f in [p.split(chr(92))[-1][:-4] for p in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua"))] + ["KMM_Traces", "KMM_Outlaws", "KMM_Nemesis"]:
+for f in [p.split(chr(92))[-1][:-4] for p in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua"))] + ["KMM_Gov", "KMM_Traces", "KMM_Outlaws", "KMM_Nemesis"]:
     run(open(B + "\\" + f + ".lua", encoding="utf-8").read(), f + ".lua")
 run(r'''
 N, FAILS = 0, {}
@@ -76,6 +76,7 @@ function MKPL(opt)
   function board.getCurrentAIPackageName() return pl.cur end
   function pl:getBlackboard() return board end
   pl.leader = leader
+  IN_WORLD(pl, leader, "any", { x = 100, z = 200 })
   return pl
 end
 local old = getGameWorld
@@ -145,7 +146,7 @@ p1.loaded = nil; p1.leader.name = "renamed by save"
 p1.leader.bty = { { { id = hero.lf }, hero.b - 50 } }
 lists(hero.g).unl[1] = nil; lists(hero.g).act[1] = p1
 again(); vis()
-check(#REQ == 1 and M.live["o" .. hero.i] and M.live["o" .. hero.i].pl == p1, "loaded persistent squad adopted, no new spawn")
+check(#REQ == 1 and M.live["o" .. hero.i] and M.live["o" .. hero.i].key == p1.key and M.live["o" .. hero.i].pl == nil, "loaded persistent squad adopted, no new spawn")
 check(p1.leader.name == hero.n and logged("persistent adopt " .. hero.n), "adopt marker + leader renamed")
 check(#p1.leader.bty == 1, "H1: bounty already in engine (diff < 100) -> nothing added")
 p1.leader.bty = { { { id = hero.lf }, 100 } }
@@ -264,10 +265,10 @@ check(type(O_.add_bounty) == "function" and type(O_.native_bounty) == "function"
 check(type(KMM_Nemesis.remember) == "function", "Nemesis export remember")
 check(type(O_.lawful(r3.g)) == "boolean", "lawful export returns boolean")
 -- (10) H3: другой сейв (новая таблица состояния) -> указатели прошлого мира сброшены
-M.live["o" .. r.i] = { pl = p5, t = CLOCK, pk = true }
+M.live["o" .. r.i] = { key = p5.key, ep = M.epoch(), t = CLOCK, pk = true }
 M.live_S = {}
 O_._tick()
-check(not (M.live["o" .. r.i] and M.live["o" .. r.i].pl == p5), "H3: live squads reset on world change")
+check(not (M.live["o" .. r.i] and M.live["o" .. r.i].key == p5.key), "H3: live squads reset on world change")
 check(M.live_S == C.state() and logged("world changed"), "H3: marker world changed")
 local old_key = "engine_reused_key"
 local old_pl = MKPL({ key = old_key, template = "old-template" })
