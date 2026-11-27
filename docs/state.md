@@ -18,17 +18,16 @@ about 1 s after a second in-session world reload. KenshiLog of that window is lo
   hired fighters flee, limb prices, player texts. Signs in the task file.
 
 ## Next work, in this order
-1. First session on this build: tools/session_report.py (chronicle of the unseen world, install signs, health line).
-2. T-025 open items: two news for one lost caravan (one owner for the loss); scatter news before the replacement exists.
-3. Weapon variety of gangs: how the engine picks from a character's weapon list is being checked on saves.
-4. World phases made visible: only after the first phase change is seen in play.
-- World decline (fewer living factions over years in the offline model) is a possible outcome, not a defect (playtest
-  word 27.11); how fast it should go is open.
-- Waits for the playtest word: vanilla hit chances for all races. Accepted 27.11 at night, later classed in T-022 as a
-  matter of taste and left out of the plan without saying that it reverses that choice.
-- Postponed: T-019 step 4 (unfinished code in logs/T-019_step4.patch); plugin log copy through a temp file.
+1. In work: vanilla combat (slots, resistance, carry weight, medkit, hit chances, Astartes), weapon variety, rare heavy
+   gear on ordinary guards, one over-strong relic; behaviour given to squads (second install).
+2. First session on the current build: tools/session_report.py; compare combat signs.
+3. The world reacting (townsfolk flee or call guards, night danger, formations, money sinks): reads in progress.
+4. Postponed: world phases made visible; T-019 step 4; plugin log copy through a temp file.
+- World decline over years is a possible outcome, not a defect (playtest word 27.11).
 
 ## Course
+ADR 0008 (27.11): mechanics and NPC behaviour before news and looks; vanilla combat back first, then behaviour given
+to squads as data, then the world reacting, own runtime only after a save from the current build.
 ADR 0004 (P5), 0005 (save compatibility lowest), 0006 (tone), 0007 (definition of done, proposed). One last restart
 window collects everything that breaks the save: not opened yet. Lore: docs/LORE.md, start docs/LORE_CASTAWAY.md.
 
