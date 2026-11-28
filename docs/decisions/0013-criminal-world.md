@@ -48,7 +48,11 @@ check raises the chance of being known. Underworld economy: drugs, turf and mark
   line with 60 to 80 chance. No item filter for looted goods in data. NPC robbing NPC of cats: none. Whether a taken sum
   above the wallet empties it is unverified.
 
-Recognition and searches (ref/recognition.md) and the underworld economy (ref/underworld-economy.md): pending.
+Underworld economy (ref/underworld-economy.md): law on drugs is per item per faction culture; gang land changes only by
+boss world states; smuggler squads exist but carry nothing from a producer to a buyer; our model bans a whole drug
+category for the Holy Nation only and misfiles producers; contraband catches, drug busts and town takeovers were never
+seen in play. KMM town states for Shark, Rot and gang villages are the ready hook for turf.
+Recognition and searches (ref/recognition.md): pending.
 
 ## Tiers (proposal)
 Thresholds the data already uses: low below 4000, normal 4000 to 25000, high above 25000. Castaway start: leader 20000
