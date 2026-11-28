@@ -18,7 +18,7 @@
     "player_enemy": {
       "The Holy Nation": ["Keep your head down. The Holy Nation wants yours.", "Paladins were asking about people like you."],
       "United Cities": ["Samurai have your description. Don't linger in the cities.", "The Lords want you found. I never saw you."],
-      "Shek Kingdom": ["The Shek speak of you. Not kindly.", "If you're heading north, the Shek will be waiting."],
+      "Shek Kingdom": ["The Shek speak of you. Not kindly.", "If you walk into Shek country, they will be waiting."],
       "Traders Guild": ["The Guild has put the word out on you. Pay in cash.", "Traders Guild men were here. Asking about you."],
       "Western Hive": ["The Hive drones stop talking when your name comes up.", "Hivers won't trade with your kind now."]
     }
