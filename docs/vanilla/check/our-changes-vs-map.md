@@ -13,8 +13,8 @@ Number marks:
 - (mn) = map number, unchecked here. Other readers verify map numbers against game data in docs/vanilla/check/*-check.md;
   this page does not repeat that. A number marked (mn) may change when those pages land.
 - (fp) = a number the first-pass notes (CA, BS, PR) call "game files". Still unchecked here.
-- (bn) = build number, read from rules/, a test fixture or docs/generated/LEVERS.md (a snapshot of 11.11). Not re-read from
-  the merged .mod files for this page.
+- (bn) = build number, read from rules/, a test fixture or docs/generated/LEVERS.md (a snapshot of 11.11). The constants
+  of group A were then checked against the installed files (next section); other (bn) numbers were not.
 
 State of a row:
 - INST = installed, main c8ce7b9 (27.11 13:55) or earlier.
@@ -34,17 +34,29 @@ the owner's own word.
 Loop = the pipeline section (GP §N) or map section the row feeds. "Player notices" is what shows in play, as far as the
 numbers say; where it is my inference from the numbers it says so.
 
+## Checked against the installed files (28.11)
+
+Every CONSTANTS field of the installed load chain (mods.cfg, installed KMM_*) was compared with vanilla, with the last
+writer of each. Confirmed for rows A1-A4, A6, A7, A9: attack slots 5, resistance +-0.85, carry person weight 80, medkit
+drain 36, medic XP rate 20, attack chance factor 0.075, base block 85, block per 10 levels 5, stumble max 120, immediate
+blood loss 0.35, clot rate 0.00525, extra blood loss 1.5, degeneration 2.025, blunt organ damage 0.125 (all written by
+KMM_Merged, i.e. third-party content), squad limits 256/50/20 (CrunkTweakCompilation). Unarmed 0.55 (Great Anims Mod).
+Other differences not listed in the rows: exposure 1.55/1.0 and night darkness 0.42 (MoodShadows), dismantle return 100%
+(MEGA patch), minimum lockpick chance 0 (CrunkTweakCompilation), the Nitoryu fields. The XP curve is ours (row C28).
+build/ on disk was built at 15:27 on 27.11, before the paused edit switched the combat returns off, so it holds the
+committed returns and does not show the installed combat.
+
 ## Counts
 
-57 rows: MATCHES 10, DIVERGES 20, OUTSIDE MAP 27.
+58 rows: MATCHES 10, DIVERGES 21, OUTSIDE MAP 27.
 
 | group | rows | MATCHES | DIVERGES | OUTSIDE MAP |
 |---|---|---|---|---|
 | A. constants in the merged build (mostly third party) | 13 | 1 | 8 | 4 |
 | B. committed after the install and paused work (ours) | 17 | 5 | 2 | 10 |
-| C. installed (ours) | 27 | 4 | 10 | 13 |
+| C. installed (ours) | 28 | 4 | 11 | 13 |
 
-Rows marked ASK OWNER ALONE: 14. Setting kind (S): A1 attackers per target, A6 wounds, A9 squad limits, C11 raids by base
+Rows marked ASK OWNER ALONE: 15 (with C28, own-squad growth). Setting kind (S): A1 attackers per target, A6 wounds, A9 squad limits, C11 raids by base
 strength. Own-squad feel (F): A2 toughness resistance, A3 body weight, A4a and A4b medkit use and medic training, A5 chance
 to be hit, A7 block and initiative, A8 unarmed damage and experience, B6 crown relic, B7 start healing kit, C5 run fatigue.
 Each is a separate plain question; none is bundled and none carries a proposed value.
@@ -66,7 +78,7 @@ the merged values below.
 | A5 | Chance to be hit per body part (MERGE: MEGA Item Integration Patch; rollback COMM d1c8fb1, part health untouched) | Greenlander hit weights: head 80, chest 140, stomach 140, left arm 80, right arm 40, each leg 80 (mn) (BC §1 step 1) | T-022 reads 62 races with MEGA 60/60/60/60/80 and 109 with vanilla 80/140/140/40/80 (bn, five numbers per race as written there); the d1c8fb1 message says 78 races. The two counts are not reconciled here. T-025 notes the choice waits for the playtest word | DIVERGES | GP §4 | If the five numbers are head, chest, stomach, arm, leg weights as the map's order suggests (not verified), hits spread more evenly: fewer chest and stomach hits, more limb hits, so more lost limbs and fewer vital knockouts (inference) | ASK OWNER ALONE (F): own squad's combat feel | 0008 decision 3 (withdrawn); T-022 "anatomy" note |
 | A6 | Wounds: immediate blood loss, clotting, extra loss, festering, blunt damage (MERGE: Combat Tweaks) | Immediate loss 0.2 x (cut + pierce) (mn); clot slow enough that small wounds stop in about half a minute (mn); festering from 20% missing, degeneration 1.5 (mn); pure blunt wounds do not bleed and recover by themselves (M §4, BC §7). The factor-ten between the guide's clot figure and the file's is explained in BS §2 | Immediate loss 0.35, clot rate 0.00525 against 0.0085 (about 38% slower), extra blood loss from body parts 1.5 against 1.0, degeneration 2.025, blunt permanent organ damage 0.125 against 0 (all bn). Not changed by us: ADR 0008 decision 3 says "harsh wounds stay" | DIVERGES | M §4 survival chain, GP §4 | The wounded bleed faster and stop later; blunt hits can leave lasting damage; a downed squad is more likely to die before help comes (inference). The map says an unconscious character is usually not dead | ASK OWNER ALONE (S): the Chance of death option scales this whole loss (BC §7); the decisions index also names limb recovery and decay as game settings, which the map's option list does not | 0008 decision 3; 0010 "contradictions" (bleeding against clotting); README refused list |
 | A7 | Block, initiative and stagger constants (MERGE: Combat Tweaks) | Right to strike weight 1 + 0.05 x gap (mn); block chance 70 + 1.2 x difference, 70% at equal skill (mn) (BC §1); stagger threshold 52 at Toughness 100 (mn), "stumble damage max" 80 (fp) | Attack chance factor 0.075 against 0.05, base block chance 85 against 70, block increase per 10 levels 5 against 12, stumble damage max 120 against 80 (all bn) | DIVERGES | GP §4, §6 | Blocks land more often and skill gaps matter less; fights are longer and staggers rarer (inference from the constants) | ASK OWNER ALONE (F) | 0008 decision 3 ("block constants not listed on purpose"); 0010 "block as set" |
-| A8 | Unarmed damage and weak-opponent experience (MERGE: Great Anims Mod; Weaklings give XP) | Unarmed x0.8 (fp) (CA); martial arts damage not multiplied by the melee constant (BC §4); experience from a weaker opponent falls to x0.1 at -22.5 levels (mn) (BC §11) | Unarmed damage multiplier 0.55; "skill diff xp 0x penalty" 50 against 25 (bn) | DIVERGES | GP §6 training (the "cheese" of weak foes) | Unarmed fighters hit softer; training against weak foes pays longer (inference) | ASK OWNER ALONE (F) | none (third party, not touched) |
+| A8 | Unarmed damage and weak-opponent experience (MERGE: Great Anims Mod; Weaklings give XP) | Unarmed x0.8 (fp) (CA); martial arts damage not multiplied by the melee constant (BC §4); experience from a weaker opponent falls to x0.1 at -22.5 levels (mn) (BC §11) | Unarmed damage multiplier 0.55 against 0.8; the third-party "skill diff xp 0x penalty" 50 is overwritten by ours (row C28) (checked in the installed files) | DIVERGES | GP §6 training | Unarmed fighters hit softer (inference) | ASK OWNER ALONE (F) | none (third party, not touched) |
 | A9 | Squad and faction limits (MERGE: CrunkTweakCompilation) | Faction 30 characters, squad 20, 10 squads, "data; global settings, changed by mods" (mn) (EB "Squad limits"); squad size and number are game settings (M §12) | 256, 50, 20 (bn: max faction size, max squad size, max squads); RE_Kenshi reads them (LEVERS §2) | DIVERGES | GP §5 recruiting | A far larger squad is possible; players say ten feels tense and twenty does not (GP §13) | ASK OWNER ALONE (S) | none; 0010 "recruitment by place" |
 | A10 | Hunger constants | 300 scale, eats below 250, loss by moving, load, bed, race (BC §10) | No hunger constant is changed by the build (LEVERS §4 lists none); Tempo reads the vanilla scale for NPC; its own run hunger is 0 (rules/conductor_params.json hunger_extra) | MATCHES | GP §3 food | Nothing different from the map | no | 0010 (hunger in the list of pillars; README: hunger is a game setting) |
 | A11 | Hunger from running, player squad (MERGE: Metabolic Traversal plugin; T-010 gave it the single owner) | Hunger multiplier by moving or fighting 1 + 0.7 x overload (mn) (BC §10); no run-specific hunger | An extra drain from the plugin (config in its folder; not read here) | OUTSIDE MAP | GP §1 running everywhere, §3 | Running costs food beyond the map's load rule (inference; magnitude not read) | no: third-party mod, hunger time is a menu option and is not touched | none |
@@ -124,6 +136,7 @@ the merged values below.
 | C24 | Deeds, Rumors, Nemesis, Outlaws, Fates, Veterans, Elite, RecruitRace (INST): events become relation deltas, talk and returning rivals; named wanted criminals with native bounties; named heroes; elite squads; rivals take the best bar recruit | A crime counts only if an enforcer sees it; bounties by faction law; random bounties on roaming units; unique recruits one each; bar hires "do not refresh" (FW §6, EB). A beaten rival coming back, heroes, recruit races are not described | Runtime layers over the same engine levers (bounty field, squad persistence) | OUTSIDE MAP | M §9, §14, GP §5, §13 | A beaten bandit returns with a name; the best recruit may be gone before the player hires him | no | 0009 "memory"; 0003 P3, P4 |
 | C25 | Bridge ripple: harming a big faction cools its allies (INST; the overload question in state.md is open) | Allying with A does not make A's enemies hostile; a witnessed crime against an ally costs relation (mn) (FW §1) | Reserved world states answered from the live core; the ripple calls affectRelations with numbers | OUTSIDE MAP | M §9 | Allies of a harmed faction may turn cold; if the overload is wrong they warm instead | no | 0003 P3; state.md [?] |
 | C26 | Herds and Predators (INST): herds migrate through four points per 30-day cycle with predators and hunters after them; roads with caravans get ambush "nests" | Beasts keep to biomes and hours; nests refill and send patrols (M §14, PC §7-8) | Whole herds move between points; ambush squads on hot road sections | DIVERGES | GP §2 scavenging, §7 | Meat and hide prices follow a passing herd; caravans are ambushed on busy roads | no | 0003 P2 |
+| C28 | XP curve by opponent strength (INST, KMM_Fix xp_curve, 15.11) | Faster against a stronger foe (x2 at 10 levels above, up to about x6), falls to x0.1 against a much weaker one (x0 line at 25 levels) (mn, constants confirmed in data) (BC §11) | "skill diff xp 2x bonus" 5 against 10, "0x penalty" 30 against 25: foe +10 gives x3 (vanilla x2), +20 x5 (x3); foe -20 gives x0.33 (vanilla x0.2) (checked in the installed files) | DIVERGES | GP §6 training | Skills rise much faster against stronger enemies and a bit longer against weaker ones | ASK OWNER ALONE (F): how the own squad grows; whether it was asked is not recorded | 0003 P4 (growth by meeting rivals) |
 | C27 | The Castaway start: six fugitives, 50,000 cats, rags and one junk weapon each, bounties, not malnourished, the only start in the menu (INST) | 13 starts; start cash 0 to 4,000; Freedom Seekers six people 4,000 cats; a Holy Sword start carries a 20,000 bounty (PC §10, mn) | One custom start at the edge of Flats Lagoon; the vanilla starts hidden | OUTSIDE MAP | GP §0 starts, §2 first income | Money from minute zero: 50,000 cats is the map's target of 30-50k before founding a settlement (GP §5, mn) | no: the owner's own start | 0006; docs/LORE_CASTAWAY.md |
 
 ## Not in the table
