@@ -74,7 +74,15 @@ Thresholds the data already uses: low below 4000, normal 4000 to 25000, high abo
    the runtime. Built after stage 1 (both add records).
 4. Circulation (pending ref/gear-circulation.md): best weapon into the hands; trophies worn by those without a strict
    uniform, faction-marking pieces carried to a trader instead; a robber with the player's goods stays in the world.
-5. Harvest (pending ref/harvesting.md): by NPC squads where it fits the race; asked about the player's squad first.
+5. Harvest and amputation (playtest word 28.11): NPCs cut organs and chosen limbs from the defeated (knocked out or in a
+   coma) where the player can see it, only for a concrete reason and when conditions hold, with chance everywhere:
+   - poor bandits near an organ market harvest flesh victims they will not sell (death);
+   - hunters and slavers cut one limb from a prize far stronger than they are (usually a leg, rarely the weapon arm);
+   - a band with a crippled member takes a victim's prosthetic and fits it;
+   - cannibals and skin bandits take limbs when hungry or for skins; skeleton victims give parts to those who need them;
+   - law forces never; daily caps and cooldowns; NPC victims only until the player's squad is asked about.
+   Levers: MedicalSystem:amputate (bound, never run here), the NPC kill order and item creation; each under a first-call
+   probe with a log line. Only loaded characters can be touched, so what happens is what can be seen.
 6. Delivery and tracking: first the in-game proofs of docs/engine/npc-control.md section 8 (arrival of a travelling
    persistent squad, survival, retargeting, hunt goal), read passively from saves; then an existing hunter squad walks its
    prisoner to a law post and, later, travels toward a high bounty's last known region.
