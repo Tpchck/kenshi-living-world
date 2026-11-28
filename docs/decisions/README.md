@@ -16,6 +16,7 @@ The latest decision wins. A decision changes only through a new one or an amendm
 | 0010 | the build's own system | proposed; recheck against docs/vanilla/ before building |
 | 0011 | understand the game before changing it | yes |
 | 0012 | no larger raids for big bases, crown cap, experience curve stays | yes |
+| 0013 | the criminal world: bounties, robbery, circulation of goods | proposed |
 
 ## Refused or impossible (do not propose again)
 | item | why |

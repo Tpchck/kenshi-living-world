@@ -1,0 +1,47 @@
+---
+status: proposed (playtest direction 28.11; stages marked pending wait for their research file)
+---
+# 0013. The criminal world: bounties, robbery, circulation of goods
+
+## Direction (playtest word 28.11)
+Bounty hunters come alive: they react to the wanted, the player and NPCs, at least on the roads, later track them. Bounty
+tiers; a stronger hunting squad takes a stronger prize alive and hands it to a law post that is not hostile to it. Bandits
+and slavers hand in a prize worth the walk; otherwise anything: harvest, strip, take the cats. Robbers take almost all cats
+and the gear worth more than their own, sell it, wear it where it does not make a faction masquerade, use the best weapon
+they hold. A robber with someone's goods is not washed away by respawn.
+
+## Rules for every stage
+- One law for the player and NPCs; no squad exists only for the player; the reaction grows with the bounty, not with the
+  player's strength. The strength of a hunting squad only decides whether it dares (the same for any prey).
+- Refused things stay refused: surrender and mercy actions, killer events, logic over the player's orders.
+- Data first, then proven runtime levers, the plugin last. One stage, one install, its own passive signs.
+- What can kill or maim a character of the player's squad is asked plainly before it is switched on.
+
+## Facts so far
+- Bounty (docs/vanilla/ref/bounty-hunting.md, bounty-data.md): road hunters only attack, only above 35000 (a leader at
+  4000-35000 with a 50% line), only a target typed adventurer; no road squad has the hunt or cage tasks; delivery of a
+  bounty prisoner does not exist; nobody tracks. Town gate and police packages hold hunt + cage.
+- Robbery (ref/robbery.md), gear and persistence (ref/gear-circulation.md), harvesting (ref/harvesting.md), squad control
+  levers (docs/engine/npc-control.md): pending.
+
+## Tiers (proposal)
+Thresholds the data already uses: low below 4000, normal 4000 to 25000, high above 25000. Castaway start: leader 20000
+(normal), veteran 3000 and four at 1500 (low).
+
+## Stages
+1. Road hunters take the wanted alive (data). Hunt and urgent cage tasks on the road hunter squads; their bounty-spotted
+   lines get the arrest action, lower thresholds with a chance by tier, no target type gate. Unverified until seen: whether
+   the hunt task works away from a town, whether the line fires between NPCs, where the arrester walks.
+   Signs: a bountied NPC carried or caged far from towns in a save; bounty_spotted effects on the road.
+2. Law patrols and slavers by their own law (data): the arrest after a won fight without the town condition for law road
+   squads; slavers hand in a high prize, chain a low one.
+3. Robbery (pending ref/robbery.md): cats down to zero as a rule; better gear taken.
+4. Circulation (pending ref/gear-circulation.md): best weapon into the hands; trophies worn by those without a strict
+   uniform, faction-marking pieces carried to a trader instead; a robber with the player's goods stays in the world.
+5. Harvest (pending ref/harvesting.md): by NPC squads where it fits the race; asked about the player's squad first.
+6. Delivery and tracking (pending docs/engine/npc-control.md): an existing hunter squad walks its prisoner to a law post
+   and, later, travels toward a high bounty's last known region, also out of sight.
+
+## Order and gate
+Research files first, then stage 1 built and reviewed. The installed build has no played session yet: behaviour stages are
+built ahead, and each is installed after the signs of the one before it, unless the playtest word asks otherwise.
