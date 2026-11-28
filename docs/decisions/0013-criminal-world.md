@@ -38,7 +38,12 @@ check raises the chance of being known. Underworld economy: drugs, turf and mark
   package, the persistent-squad flag (survival mixed: 4 lost in minutes, cause unknown). Never seen: arrival of a squad we
   sent, retargeting a travelling squad, the hunt goal, native campaigns. So a robber staying in the world and a walk to a
   stall are buildable; delivering a captive to police and tracking across the map are not yet.
-- Robbery (ref/robbery.md), gear and persistence (ref/gear-circulation.md): pending.
+- Gear (ref/gear-circulation.md): the rusty-weapon case comes from our own equip pass (score ignores grade and maker,
+  same weapon class only, never near the player, only right after a rise in item count, stale score table). No vanilla
+  task re-equips or sells. Disguise = hat and body pieces of a faction; many factions (hives, mercenaries, starving
+  bandits, nomads) have no uniform. Most squads are already persistent; moving an item to a trader is proven for loaded
+  characters only.
+- Robbery (ref/robbery.md): pending.
 
 Recognition and searches (ref/recognition.md) and the underworld economy (ref/underworld-economy.md): pending.
 

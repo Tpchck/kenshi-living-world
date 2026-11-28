@@ -96,7 +96,8 @@ File values are merged by record id: gamedata.base, Newwworld.mod, Dialogue.mod,
 
 ## What happens to the defeated
 - Looting: bandits mostly take food (and medical supplies) now; a disarmed NPC takes a weapon from a downed one; older versions stripped more ([Bandits do not loot](https://steamcommunity.com/app/233860/discussions/1/1318836262672171256/), excerpt).
-  - Files: AI tasks "Looting corpses and food", "Looting food from base(desperate)", "loot to find weapon", "Put loot in storage" exist.
+  - Files: AI tasks "Looting corpses and food", "Looting food from base(desperate)", "Put loot in storage" exist. (No "loot to find weapon" task record in the data:
+    docs/vanilla/ref/gear-circulation.md.)
 - Slavers take anyone knocked out, not sleeping (G5, G2). Cannibals and fogmen carry the fallen to camp to eat them; skeletons are ignored as food (G2, G5). Files: kidnap, cage and eat-cage-occupant tasks.
 - Gate guards arrest after a fight, confiscate some gear, feed, heal and release after the sentence (G2); otherwise may only heal ([forum] excerpt). Detained bandits can be looted at the police station (G5).
 - Shek usually leave the downed alone (G2, written "Shrek").
