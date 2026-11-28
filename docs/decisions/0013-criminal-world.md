@@ -52,7 +52,11 @@ Underworld economy (ref/underworld-economy.md): law on drugs is per item per fac
 boss world states; smuggler squads exist but carry nothing from a producer to a buyer; our model bans a whole drug
 category for the Holy Nation only and misfiles producers; contraband catches, drug busts and town takeovers were never
 seen in play. KMM town states for Shark, Rot and gang villages are the ready hook for turf.
-Recognition and searches (ref/recognition.md): pending.
+Recognition (ref/recognition.md): the engine rule alone decides who knows a face (police any bounty, adventurers 1000,
+soldiers 2000-4000, civilians 10000, slaves never; takes time; disguise, allies and being carried block it). No data
+field hides a face: a covered head needs runtime or the plugin and changes how the player's squad is treated, so it is
+asked on its own. Gate searches look for contraband only; our patrol search fires only on contraband carriers. Posters
+(135, ours 37, sold by 49 shops) have no effect on recognition.
 
 ## Tiers (proposal)
 Thresholds the data already uses: low below 4000, normal 4000 to 25000, high above 25000. Castaway start: leader 20000
@@ -75,7 +79,8 @@ Thresholds the data already uses: low below 4000, normal 4000 to 25000, high abo
    persistent squad, survival, retargeting, hunt goal), read passively from saves; then an existing hunter squad walks its
    prisoner to a law post and, later, travels toward a high bounty's last known region.
 
-7. Recognition (pending ref/recognition.md): who knows a face, posters, covered heads, searches that can end in it.
+7. Recognition: posters first (many more, frozen texts, bars, factions and hunter packs); searches inside towns and of
+   NPCs by data dialogue; a covered face only after the plain question.
 8. Underworld economy (pending ref/underworld-economy.md): contraband per item, smugglers, turf and market wars on the
    existing stock, racket and campaign modules.
 Stages 7 and 8 may move before 1-6 where they only need data; the order is fixed after their research.
