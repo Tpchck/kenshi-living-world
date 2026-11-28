@@ -1,58 +1,50 @@
 # State
 
-Installed 2026-11-27 13:55: main c8ce7b9. mods.cfg 667. KMM_Native 2.7.2. Snapshot before: backup/releases/20261127_135508_pre_install.
-Campaign copy: backup/saves/20261127_045827_pre_install (the save "Ordo Hermeticum" has not changed since). Build:
-verify_all OK, 147 tests, 1 warning (third-party update below, now in the manifest). Runtime modules: all on.
-Offline replay of the campaign's saved state with this runtime (before the last text fix): 60 days, no Lua errors, reload
-without loss, state 0.81 -> 1.04 MB. The engine is not part of that replay.
-Third party: Steam updated SquadAutonomy (data and dll) 27.11 08:08, after the 06:14 install; first suspect of a new crash.
-Last analysed session: 2026-11-26 22:39..23:03, new Castaway game, to game day 2. CRASH 23:03:35 in a Platoon method
-about 1 s after a second in-session world reload. KenshiLog of that window is lost.
+Installed 2026-11-27 13:55: main c8ce7b9. mods.cfg 667. KMM_Native 2.7.2. Snapshot: backup/releases/20261127_135508_pre_install.
+Campaign copy: backup/saves/20261127_045827_pre_install ("Ordo Hermeticum" unchanged since). verify_all OK, 147 tests,
+1 warning. Offline replay of the saved state, 60 days: no Lua errors (the engine is not part of it). Steam updated
+SquadAutonomy 27.11 08:08, after the 06:14 install: first suspect of a new crash. Last analysed session 26.11
+22:39..23:03: CRASH in a Platoon method about 1 s after a second in-session world reload.
+No sign read yet: T-017 (debug.log "load gate: closed" with a growing epoch, "epoch N: held hands valid k/n", no new
+crashDump after an in-session load), T-019, T-020, T-018, T-022..T-024 (new game), T-025 (signs in the task file).
 
-## Installed 27.11, no sign read yet
-- T-017 crash repair: debug.log "load gate: closed" with a growing epoch, "epoch N: held hands valid k/n", no new
-  crashDump after an in-session load. The crash counts as repaired only after such a session.
-- T-019 (plugin keeps logs and the first crash record), T-020 (campaign copy and snapshot at install).
-- T-018, T-022, T-023, T-024: bar, gate guards, quest goods, farm tempo, voices, a fallen boss, races. A new game.
-- T-025 (feel pack): news only from events, caravan shortage, gang racket and scatter, hooks in rumours, trade depth,
-  hired fighters flee, limb prices, player texts. Signs in the task file.
+## Now (28.11)
+Understand before changing (docs/decisions/0011). Done: the game map (docs/vanilla/map.md); numbers checked against the
+data and ref files corrected (docs/vanilla/check/); our changes set against the map (check/our-changes-vs-map.md: 58
+rows, 10 match, 21 differ, 27 outside; 15 questions for the playtest word, asked one at a time). No design, data or
+runtime changes and no installs.
+Open in the map: sight and hearing distances, civilian flight, squad and caravan destinations, what a beaten squad does
+next, per-second units of bleed, clot, blood return and kit use; large Steam guides refused (429).
+Installed combat is not vanilla (third-party layer): 5 attack slots, Toughness resistance +-0.85, carry person 80, kit
+drain 36, base block 85. Ours and installed: XP curve 5/30 (vanilla 10/25).
+Neither HEAD nor the tree may be installed (check/review-uninstalled.md): HEAD has the withdrawn vanilla_combat parts on;
+the tree holds paused work (faction temper, extortionists, race rules; copy logs/paused_work_2711_evening.patch). build/
+is from 27.11 15:27 with HEAD's returns, not the installed set.
+Committed, not installed, reviewed OK: weapon variety, rare heavy gear, crown relic, start healing kit, behaviour to
+squads (off), fate-of-the-beaten observation, relation fix. Should-fix: queue the relation ripple out of the engine
+callback and log values before and after; deeds lose captures and late events without a melee hit; a switched-off fate
+probe must say unknown; one reader for "caught".
 
-## Now (27.11 evening, playtest word)
-Understand before changing (docs/decisions/0011): the game map is written (docs/vanilla/map.md, entry page; seven files in
-docs/vanilla/ref/ plus the first-pass notes, all from public guides and the game's own texts, numbers unchecked in game
-files; second reading of the large Steam guides still open). Next: where to improve or connect, then the engine. No
-design, data or runtime changes and no installs.
-Paused, not to be installed as is (copy logs/paused_work_2711_evening.patch): faction temper and cruelty data,
-extortionists near the start, race rules (Astartes Elite part health x1.5, character creator list; the vanilla combat
-returns are switched off in the tree but still on in the last commit).
-Committed, not installed: weapon variety, rare heavy gear, crown relic, start healing kit, behaviour given to squads
-(switched off), fate-of-the-beaten observation and the relation fix (runtime review not finished).
-
-## Next, from the game map
-0. Read the map, then list where our changes meet or break what it describes (evaluation starts here, not before).
-1. Recheck ADR 0010 and the paused and committed work against the descriptions; keep, change or drop each.
-2. First session on the current build: tools/session_report.py.
+## Next
+1. Playtest questions from the comparison (own settings and own-squad feel), one plain question each.
+2. ADR 0009/0010 lines the map does not support; keep, change or drop each paused and committed item.
+3. Before any install: vanilla_combat parts off in their own commit, paused work set aside, rebuild from a clean tree.
+4. First session on the current build: tools/session_report.py.
 
 ## Course
-ADR 0008 (27.11): mechanics and NPC behaviour before news and looks; vanilla combat back first, then behaviour given
-to squads as data, then the world reacting, own runtime only after a save from the current build.
-ADR 0004 (P5), 0005 (save compatibility lowest), 0006 (tone), 0007 (definition of done, proposed). One last restart
-window collects everything that breaks the save: not opened yet. Lore: docs/LORE.md, start docs/LORE_CASTAWAY.md.
+ADR 0008 (mechanics and NPC behaviour first), 0004 (P5), 0005 (save compatibility lowest), 0006 (tone), 0007 (done,
+proposed). The one restart window for save-breaking changes: not opened. Lore: docs/LORE.md, docs/LORE_CASTAWAY.md.
 
 ## Open problems
-- Untraced engine calls, each under its own first-call probe: persist_unloaded, held_unloaded, held, vs_player,
-  cap_remove, held_hands. A lock file in state/ after a session = that call crashed.
+- Untraced engine calls under first-call probes: persist_unloaded, held_unloaded, held, vs_player, cap_remove,
+  held_hands. A lock file in state/ after a session = that call crashed.
 - Not seen in game: robot limbs from squad vendors on non-traders; the marker faction still taking relation 100.
-- Contraband is by whole category: Holy Nation bans every drink although only Hashish is illegal in the data; needs
-  legality per item.
-- Rumour direction takes north as negative z: not verified on the map.
-- Uneven building cost multipliers across mod factions; T-009 weapon monotony; the buyer in the south; cartel names.
-- Third-party noise: NORMAL.dds FourCC (2810262017), FallDamage log spam, SquadAutonomy save file x2.
-- Public repo: local history is not pushed. Its clean-up was rehearsed on a copy (only unpushed commits change, a few
-  doc lines differ; script logs/history_scrub_treef.py, outside git). Rewrite and push only on the playtest word.
-
-- [?] The bridge ripple calls affectRelations with numbers while two overloads take numbers (event or amount): if the binding
-  picks the amount one, allies of a harmed faction warm up instead of cooling. No ripple line in any log so far.
+- Contraband is by whole category (Holy Nation bans every drink; only Hashish is illegal in data): needs per-item.
+- Rumour direction takes north as negative z: unverified. Uneven building cost multipliers; T-009 weapon monotony;
+  the buyer in the south; cartel names. Third-party noise: NORMAL.dds FourCC, FallDamage spam, SquadAutonomy x2.
+- [?] Which affectRelations overload the ripple reaches: unverified; before/after values in the log will decide.
+- Public repo: local history not pushed; clean-up rehearsed on a copy (logs/history_scrub_treef.py). Push only on the
+  playtest word.
 
 ## Pillar checklist (ADR 0007)
 | pillar | passive sign | random sign | status |
