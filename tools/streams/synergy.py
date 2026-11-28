@@ -548,7 +548,11 @@ def _posters(ctx, s, po, bosses, reg):
     for it in ctx.all("SQUAD_TEMPLATE"):
         for r in _live(it.refs.get("leader", [])):
             lead[r.target].append(it.sid)
-    cand = sorted(set(bosses) | {k.split(":", 1)[1] for k in reg.sids if k.startswith("poster:")}, key=_numkey)
+    starters = dict(getattr(ctx, "_start_wanted", []))   # start characters: records of this stream, texts from the start rules
+    M = dict(M)
+    for sid in starters:
+        M[sid] = s.mb.items[sid]
+    cand = sorted(set(bosses) | set(starters) | {k.split(":", 1)[1] for k in reg.sids if k.startswith("poster:")}, key=_numkey)
     new_by_list, new_all = collections.defaultdict(list), []
     for sid in cand:
         c = M.get(sid)
@@ -559,7 +563,7 @@ def _posters(ctx, s, po, bosses, reg):
         amount = int(c.values.get("bounty amount") or 0)
         payers = [M[r.target] for r in _live(c.refs.get("bounty factions", [])) if r.target in M and M[r.target].type_name == "FACTION"]
         payers = [f for f in payers if _plain(f.name or "")]
-        if not reg.has(key):
+        if not reg.has(key) and sid not in starters:
             if amount <= 0 or not payers:
                 continue
             if not _plain(name) or skip_rx.search(name):
@@ -585,6 +589,9 @@ def _posters(ctx, s, po, bosses, reg):
         pnames = sorted({p.name.strip() for p in payers})[:3]
         body = who + " Wanted dead or alive by " + (" and ".join(pnames) if len(pnames) < 3 else ", ".join(pnames[:-1]) + " and " + pnames[-1]) + "."
         where = sorted({h for q in lead.get(sid, ()) for h in homes.get(q, ())})
+        if sid in starters:
+            body = starters[sid]["who"] + " Wanted dead or alive by " + " and ".join(pnames) + "."
+            where = [starters[sid]["last_seen"]]
         text = "\n".join(lines) + ("\n\n" if lines else "") + body
         if where:
             text += "\n\nLast seen around " + where[0] + "."

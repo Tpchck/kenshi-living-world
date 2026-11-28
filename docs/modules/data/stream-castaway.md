@@ -18,15 +18,17 @@ Part of the fix stream; new game only. The Castaway start is the only start in t
 records and sids stay for the save).
 
 ## Purpose
-- Six fugitives wanted by the United Cities start at the edge of Flats Lagoon (19462, 47373): an old hand (combat 55 +- 5,
-  bounty 20000 +- 5000), a veteran (45 +- 10, bounty 3000 +- 1000) and four more (30 +- 10, bounty 1500 +- 500), 50000 cats,
-  rags and one junk weapon each (fix.json survival_start; fix.py builds the start).
+- Six primarchs of race Astartes (Elite) (forced in the creator) start at the edge of Flats Lagoon (19462, 47373), playtest
+  word 28.11: Horus (leader, bounty 30000), Angron 27000, Perturabo 24500, Konrad Curze 23000, Mortarion 21500, Fulgrim
+  18000, each wanted by the United Cities and the Holy Nation; combat 49-55, other fields 46-55, stats randomise 5; 50000
+  cats, rags and one junk weapon each (fix.json survival_start; fix.py builds the start). Each has a ready WANTED poster
+  (synergy posters) that is never recalculated; editor changes do not reach the data.
 - The world flag of the start (tools/streams/castaway.py): a member-less FACTION "Castaways" (relation 0, not real) and a
   WORLD_EVENT_STATE "player ally: marker"; the Castaway NEW_GAME_STARTOFF sets the marker relation to 100, so the state is
   true only in this start. tools/session_report.py reads it to know the start.
 
 ## How it works
-- Stats: CHARACTER stats randomise 9; the build fails when a combat skill leaves 20-60. Start position by the full-map raster
+- Stats: CHARACTER stats randomise 5; the build fails when a combat skill leaves 20-60. Start position by the full-map raster
   calibration on 383 vanilla town instances.
 - Nothing else hangs on the flag. The first pressure comes from the vanilla world: bounty hunters are the top roaming spawn of
   the Flats Lagoon biome; Dust Bandits live in the neighbouring Shem biome (11+ km).
@@ -42,8 +44,8 @@ records and sids stay for the save).
 - The marker is `not real`; that a not-real faction still takes the relation 100 from the start is not seen in game [?].
 
 ## Signs in save/log
-- Squad of 6 in Flats Lagoon, 50000 cats, leader bounty high (15-25k) and others low (1-4k); the Castaways marker has player
-  relation 100 (session_report T-013 block).
+- Squad of 6 named primarchs in Flats Lagoon, 50000 cats, six WANTED items in the poster shops and boards; the Castaways
+  marker has player relation 100; every start character's bounty 15000 or more (session_report T-013 block).
 
 ## Duplicates
 - None; it is the single owner of the Castaway world flag.

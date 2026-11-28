@@ -119,7 +119,8 @@
    "Hive",
    "Skeleton",
    "Cannibal",
-   "Fishman"
+   "Fishman",
+   "Astartes"
   ],
   "skip_name_rx": "secondary|copy|\\btest\\b"
  },

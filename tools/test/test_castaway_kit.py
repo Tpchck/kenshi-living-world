@@ -44,7 +44,8 @@ def test_switch_off():
 def test_deterministic_and_member_sids_kept():
     st = _start()
     assert _give(st) == _give(copy.deepcopy(st))
-    assert [(P.get("sids") or {}).get("char") for P in st["members"]] == [None, "790006-KMM_Fix.mod", "790008-KMM_Fix.mod"]
+    kit = [(P.get("sids") or {}).get("char") for P in st["members"] if P.get("inventory")]
+    assert kit == ["790006-KMM_Fix.mod", "790008-KMM_Fix.mod"]
 
 
 def test_make_start_uses_inventory():

@@ -1,4 +1,4 @@
-"""T-013 step 5: Castaway start bounty fitted to castaway lore (one leader wanted high, others small)."""
+"""Castaway start squad and bounties (rules/streams/fix.json survival_start, playtest 28.11)."""
 import collections
 import json
 import os
@@ -11,46 +11,37 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
 import kmod  # noqa: E402
 
 
+NAMES = ["Mortarion", "Fulgrim", "Konrad Curze", "Perturabo", "Angron", "Horus"]
+WANTED_BY = ["defaultEmpireFactionSID", "1083-gamedata.base"]
+ELITE = "401-TEXT TEXTURE.mod"
+
+
+def _start():
+    return json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))["survival_start"]
+
+
 def test_castaway_bounty_rules():
-    fix = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
-    st = fix["survival_start"]
+    """Playtest 28.11: six primarchs, Astartes (Elite), a fixed bounty of 15000-30000 each, wanted by UC and Holy Nation."""
+    st = _start()
     assert st.get("enabled") is True
-    assert "bounty" not in st, "top-level uniform bounty should not override per-member lore bounties"
+    assert "bounty" not in st
     members = st["members"]
-    assert len(members) == 3
-    leader = members[-1]
-    others = members[:-1]
-    assert leader["count"] == 1
-    lb = leader["bounty"]
-    assert lb["chance"] == 100
-    assert lb["amount"] >= 15000
-    leader_min = lb["amount"] - lb["fuzz"]
-    for m in others:
-        b = m["bounty"]
-        assert b["chance"] == 100
-        assert b["amount"] + b["fuzz"] <= 5000, f"{m['char_name']} bounty too high: {b}"
-        assert b["amount"] + b["fuzz"] < leader_min, f"{m['char_name']} max bounty overlaps leader min"
+    assert [m["char_name"] for m in members] == NAMES and all(m["count"] == 1 for m in members)
+    assert members[-1]["char_name"] == "Horus"   # the last template leads
+    amounts = [m["bounty"]["amount"] for m in members]
+    assert all(15000 <= a <= 30000 for a in amounts) and len(set(amounts)) == 6
+    assert all(m["bounty"]["fuzz"] == 0 and m["bounty"]["chance"] == 100 for m in members)
+    assert members[-1]["bounty"]["amount"] == max(amounts)
+    assert st["race"][2] == ELITE and st["force_race"] is True and st["named"] is False and st["female_chance"] == 0
+    assert [f[2] for f in st["bounty_factions"]] == WANTED_BY
+    for m in members:
+        assert 45 <= m["combat_value"] <= 55 and 45 <= m["stat_value"] <= 55 and m["stats_randomise"] == 5
+    assert st["posters"]["who"] and st["posters"]["last_seen"]
 
 
-def test_castaway_bounty_make_start():
-    """Verify fix.py per-member bounty logic builds leader high and others low on CHARACTER records."""
-    fix = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
-    st = fix["survival_start"]
-    src = open(os.path.join(ROOT, "tools", "streams", "fix.py"), encoding="utf-8").read()
-    assert 'B = P1.get("bounty") if "bounty" in P1 else T.get("bounty")' in src
-
-    # Exercise the exact per-member bounty loop with an in-memory stub
-    built = {}
-    for P1 in st["members"]:
-        vals = {}
-        B = P1.get("bounty") if "bounty" in P1 else st.get("bounty")
-        if B:
-            vals.update({"bounty amount": int(B["amount"]), "bounty amount fuzz": int(B["fuzz"]), "bounty chance": int(B["chance"])})
-        built[P1["char_name"]] = vals
-
-    assert built["Castaway old hand"] == {"bounty amount": 20000, "bounty amount fuzz": 5000, "bounty chance": 100}
-    assert built["Castaway veteran"] == {"bounty amount": 3000, "bounty amount fuzz": 1000, "bounty chance": 100}
-    assert built["Castaway"] == {"bounty amount": 1500, "bounty amount fuzz": 500, "bounty chance": 100}
+def test_castaway_member_sids_fixed_and_unique():
+    sids = [x for m in _start()["members"] for x in (m.get("sids") or {}).values()]
+    assert len(sids) == len(set(sids)) == 10   # five templates with fixed sids, the first sequential
 
 
 def test_castaway_bounty_built_mod():
@@ -59,18 +50,14 @@ def test_castaway_bounty_built_mod():
         return
     m = kmod.read(mod_path, strict=False)
     by_name = {it.name: it for it in m.items if it.type_name == "CHARACTER"}
-    lead = by_name["Castaway old hand"]
-    vet = by_name["Castaway veteran"]
-    cast = by_name["Castaway"]
-    assert lead.values["bounty amount"] == 20000
-    assert lead.values["bounty amount fuzz"] == 5000
-    assert lead.values["bounty chance"] == 100
-    assert vet.values["bounty amount"] == 3000
-    assert vet.values["bounty amount fuzz"] == 1000
-    assert vet.values["bounty chance"] == 100
-    assert cast.values["bounty amount"] == 1500
-    assert cast.values["bounty amount fuzz"] == 500
-    assert cast.values["bounty chance"] == 100
+    if "Horus" not in by_name:
+        return   # build/ from before this start (verify runs before the build is written)
+    for mem in _start()["members"]:
+        c = by_name[mem["char_name"]]
+        assert c.values["bounty amount"] == mem["bounty"]["amount"] and c.values["named"] is False
+        assert [r.target for r in c.refs["race"]] == [ELITE]
+        assert [r.target for r in c.refs["bounty factions"]] == WANTED_BY
+        assert any(it.type_name == "ITEM" and it.name == "WANTED: " + mem["char_name"] for it in m.items)
 
 
 if __name__ == "__main__":   # verify_all runs test files as scripts: hand the test_ functions to pytest

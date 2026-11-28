@@ -1737,6 +1737,15 @@ def _scan_save_acceptance(save_dir):
     }
 
 
+def _castaway_names():
+    """Names of the start squad (rules/streams/fix.json survival_start members); the player may rename them in the creator."""
+    try:
+        d = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
+        return {m["char_name"] for m in d["survival_start"]["members"]}
+    except (OSError, KeyError, TypeError, ValueError):
+        return set()
+
+
 def acceptance_signs(t0, save_root=None):
     """Приёмка задач T-004..T-013 (логи сессии + свежий сейв): found / missing / contradicted и до 3 строк-доказательств на задачу."""
     dbg = session_lines("debug.log", t0)[0]
@@ -2004,16 +2013,16 @@ def acceptance_signs(t0, save_root=None):
         if not sv["castaway_start"]:
             t13.append(("missing", "Castaway bounty split (Castaway start marker not active)",
                         f"save {sv['save']}: Castaways marker has no player relation=100"))
-        elif len(cb) >= 2:
-            high = [x for x in cb if x[1] >= 15000]
-            low = [x for x in cb if x[1] < 15000]
-            if len(high) == 1 and len(low) == len(cb) - 1:
-                t13.append(("found", f"Castaway one leader high; others low ({high[0][1]})", f"save {sv['save']}: bounties={cb[:4]}"))
-            else:
-                t13.append(("contradicted", f"Castaway bounty split high={len(high)} low={len(low)}", f"save {sv['save']}: bounties={cb[:4]}"))
         else:
-            t13.append(("missing", "Castaway leader/companion bounty split (fewer than two player bounties)",
-                       f"save {sv['save']}: player bounties={cb}"))
+            names = _castaway_names()
+            mine = [x for x in cb if x[0] in names]
+            low = [x for x in mine if x[1] < 15000]
+            if low:
+                t13.append(("contradicted", f"Castaway start bounty below 15000 (x{len(low)})", f"save {sv['save']}: bounties={mine[:6]}"))
+            elif mine:
+                t13.append(("found", f"Castaway start bounties of {len(mine)} (each 15000 or more)", f"save {sv['save']}: bounties={mine[:6]}"))
+            else:
+                t13.append(("missing", "Castaway start bounties (no start character with a bounty)", f"save {sv['save']}: player bounties={cb[:6]}"))
     else:
         t13.append(("missing", "save D/E/Castaway checks (no session save)", None))
     out += _fmt_task("T-013", "блоки D/E/F и пробелы", t13)

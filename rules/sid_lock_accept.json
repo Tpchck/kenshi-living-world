@@ -14,8 +14,8 @@
    "why": "voices for Cyber Punks, Desert Divers and Shem Residents add dialogues, so the dialogue actions after them renumber (new game, ADR 0005)"
   },
   "KMM_Fix": {
-   "installed_sha1": "86c2f690c55d524e1bfb5bc072bc53e469e0712c",
-   "why": "ADR 0012: the 14 raid copies for big player bases are no longer created (the only records missing against this copy; saves of the old campaign refer to them, new game, ADR 0005)"
+   "installed_sha1": "1d556e76df6b9fc780b3c2a75c3358d89bc40911",
+   "why": "playtest 28.11: the start squad records are renamed to the primarchs (the six sids of the start templates keep their types; three templates added); new game only, ADR 0005"
   },
   "KMM_Wardrobe": {
    "renames_only": true,

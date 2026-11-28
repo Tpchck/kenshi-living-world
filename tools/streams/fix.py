@@ -106,6 +106,8 @@ def build(ctx, s, rules):
             return ctx.M[sid]
         return ctx.find(tname, name, sid if sid and not name else None)
 
+    posters = []   # (CHARACTER sid, poster texts) of start members
+
     def make_start(T):   # отряд старта, город или точка force_pos; возвращает sid NEW_GAME_STARTOFF
         SD = T.get("sids") or {}   # постоянные sid (второй старт): не сдвигают порядковые sid остальных новых записей KMM_Fix
         st_t = get(T["stats_template"])
@@ -136,20 +138,29 @@ def build(ctx, s, rules):
             stats = s.new("STATS", P1["char_name"] + " stats", sid=MS.get("stats"),
                           values={k: F32(cv if k in combat else sv0) for k, v in st_t.values.items() if isinstance(v, float)})
             vals = dict(tpl.values)
-            vals.update({"armour grade": int(T.get("armour_grade", 0)), "armour upgrade chance": 0, "unique": False, "named": True,
+            vals.update({"armour grade": int(T.get("armour_grade", 0)), "armour upgrade chance": 0, "unique": False,
+                         "named": bool(T.get("named", True)),   # fcs.def: True = a random name from the name list
                          "money min": 0, "money max": 0,
                          "stats randomise": rnd})   # fcs.def: +/- this amount on every STATS field
+            if "female_chance" in T:
+                vals["female chance"] = int(T["female_chance"])
             B = P1.get("bounty") if "bounty" in P1 else T.get("bounty")   # fcs.def CHARACTER bounty: per-member or start default; amount +/- fuzz, chance 0-100
             if B:
                 vals.update({"bounty amount": int(B["amount"]), "bounty amount fuzz": int(B["fuzz"]), "bounty chance": int(B["chance"])})
             r1 = {k: [Ref(r.target, r.v0, r.v1, r.v2) for r in v] for k, v in refs.items()}
             r1["stats"] = [Ref(stats.sid, 0, 0, 0)]
+            if T.get("race"):
+                r1["race"] = [Ref(get(T["race"]).sid, 100, 0, 0)]
+            if T.get("bounty_factions"):
+                r1["bounty factions"] = [Ref(get(x).sid, 0, 0, 0) for x in T["bounty_factions"]]
             inv = start_inventory(T, P1, get)
             if inv:
                 r1["inventory"] = inv
                 s.report["start_inventory_items"] += sum(r.v0 for r in inv) * int(P1.get("count", 1))
             chars.append((s.new("CHARACTER", P1["char_name"], values=vals, refs=r1, sid=MS.get("char")), int(P1.get("count", 1))))
             s.report["start_member_templates"] += 1
+            if T.get("posters"):
+                posters.append((chars[-1][0].sid, T["posters"]))
         # the last template leads (one of it); the rest of every template goes in squad with its count
         lead = chars[-1][0]
         rest = [Ref(ch.sid, k - (ch is lead), k - (ch is lead), 0) for ch, k in chars if k - (ch is lead) > 0]
@@ -164,6 +175,8 @@ def build(ctx, s, rules):
                                   "difficulty": T.get("difficulty", "Test"), "style": T.get("style", "Test"),
                                   "REMOVED": bool(T.get("hidden"))})   # hidden: the records stay for the save, the menu does not show it
         srefs = {"squad": [Ref(sq.sid, 0, 0, 0)]}
+        if T.get("force_race") and T.get("race"):   # fcs.def: limits character creation to these races
+            srefs["force race"] = [Ref(get(T["race"]).sid, 0, 0, 0)]
         if T.get("force_pos"):   # родной механизм Rock Bottom: точка в мире вместо города
             sv.update({"force start pos": True, "start pos X": int(T["force_pos"][0]), "start pos Z": int(T["force_pos"][1])})
         else:
@@ -172,6 +185,7 @@ def build(ctx, s, rules):
 
     # --- старты владельца (rules/streams/fix.json survival_start, test_start); прочие NEW_GAME_STARTOFF скрыты флагом REMOVED ---
     mine = [make_start(T) for T in (rules.get("survival_start") or {}, rules.get("test_start") or {}) if T.get("enabled")]
+    ctx._start_wanted = list(posters)   # start characters whose WANTED posters synergy makes
     ctx._castaway_start = mine[0] if mine and (rules.get("survival_start") or {}).get("enabled") else None
     if mine:
         for it in list(ctx.M.values()):

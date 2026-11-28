@@ -347,7 +347,7 @@ S._scan_save_acceptance = lambda d: {
     "shek_hive_goggles": 3, "shek_hive_scarves": 3,
     "monster_hats": 0, "monster_hats_ev": None,
     "runtime_town_overcap": 0, "runtime_town_ev": None, "town_coords_available": True, "elite_gate": 3,
-    "castaway_bounties": [("Leader", 25000), ("Mate", 1500)], "castaway_start": True,
+    "castaway_bounties": [("Horus", 30000), ("Fulgrim", 18000), ("Recruit", 800)], "castaway_start": True,
     "gear_freq": {"clashes": {}, "clash_total": 0, "monotony_flags": [], "factions": {"United Cities": {"npcs": 30, "clashes": {}}}},
 }
 acc = S.acceptance_signs(t0)
@@ -408,7 +408,7 @@ S._scan_save_acceptance = lambda d: {
     "shek_hive_goggles": 0, "shek_hive_scarves": 0,
     "monster_hats": 1, "monster_hats_ev": "Fish_1: Straw Hat",
     "runtime_town_overcap": 1, "runtime_town_ev": "Traces_1 in Heng: Relic Sword [RELIC]", "town_coords_available": True, "elite_gate": 0,
-    "castaway_bounties": [("A", 25000), ("B", 24000)], "castaway_start": True,
+    "castaway_bounties": [("Horus", 25000), ("Angron", 1500)], "castaway_start": True,
     "gear_freq": {"clashes": {"excluded": 3}, "clash_total": 3, "monotony_flags": [{"faction": "Bandits", "slot": "weapon", "monotony": 0.9, "item": "Iron Club"}],
                   "factions": {"United Cities": {"npcs": 30, "clashes": {"foreign_culture": 3}}}},
 }
