@@ -113,7 +113,7 @@ local function on_rel(rels, other, et, mult)
   if (B.cool[victim] or -1e9) + (R.cooldown_s or 20) > now then return end
   if #B.q >= 8 then return end
   B.cool[victim] = now
-  B.q[#B.q + 1] = { victim = victim, actor = actor, et = et, mult = tonumber(mult) or 1, world = B.world() }
+  B.q[#B.q + 1] = { victim = victim, actor = actor, et = et, mult = tonumber(mult) or 1, world = B.world() }   -- ptr: key (victim and actor are faction string ids)
 end
 
 local function guarded_call(fn)   -- (ran, error): the first call of the session under the shared crash lock when KMM_Gov is there
