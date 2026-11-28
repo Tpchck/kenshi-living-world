@@ -1,6 +1,6 @@
 # Kenshi: the map of the game (vanilla, descriptive)
 The entry page of docs/vanilla/. How the game works and is played; no evaluation, no proposals. Numbers come from player
-sources and are leads until checked in the game files. Detail: ref/ (one file per topic) and the first-pass notes here.
+sources; what was checked against the game data, and with what result, is in check/. Detail: ref/ (one file per topic) and the first-pass notes here.
 
 ## 1. Premise and world
 - No main quest, levels, classes or victory screen; the player is a nobody and sets their own goals. NPCs follow the same
@@ -28,14 +28,16 @@ sources and are leads until checked in the game files. Detail: ref/ (one file pe
 - Usually one humanoid strikes a target at a time (a few large beasts two or three); crowds win by staggering and by
   hits gathering on one part. Being attacked by many also gives more experience (counted up to five).
 - Toughness scales damage taken from about 1.65x (0) to 0.35x (100) and the stagger threshold.
-- Weapons are seven skill classes with their own counters (katanas humans, hackers armour and robots, blunt captures,
-  polearms beasts, heavy per-blow damage); quality grades change damage up to about fivefold. Piercing is stopped by
+- Melee weapons are six skill classes with their own counters (katanas humans, hackers armour and robots, blunt
+  captures, polearms beasts, heavy per-blow damage), crossbows and unarmed apart; quality grades change damage up to
+  about fivefold (formula not in data). Piercing is stopped by
   flat armour points; blunt is left as temporary stun and does no lasting injury.
 - Every melee blow marks the attacker as an enemy of that squad for about 7 hours; a crime needs a landed hit.
 
 ## 4. After the blows: the survival chain
 - Vitals (head, chest, stomach) at zero: unconscious. Death: a vital below minus its maximum, blood loss, wound
-  degeneration, starvation. Limbs below minus maximum are lost (a game setting).
+  degeneration, starvation. Limbs far below zero are lost (a game setting; the option text says below -100,
+  guides say minus the part's maximum).
 - Cuts bleed and do not heal without first aid; blunt damage recovers by itself. Wounds worse than 20% of a part keep
   worsening; a bed stops it. Beds heal 8x, camp beds 4x.
 - Unconscious is usually not death. What matters is who finds you: bandits rob and leave; police jail; slavers enslave;
@@ -45,7 +47,7 @@ sources and are leads until checked in the game files. Detail: ref/ (one file pe
 
 ## 5. Hunger
 - 300 maximum (internal 3.0); about 60 h per 100 points at default settings. Eats automatically below about 250; below 200
-  stats fall; below 100 fainting; zero kills. Rest lowers use, loads raise it. Race: Greenlander 1, Scorchlander 0.9, Shek
+  stats fall; below 100 fainting (these thresholds are not in data); zero kills. Rest lowers use, loads raise it. Race: Greenlander 1, Scorchlander 0.9, Shek
   1.25, Hive 0.5, Skeleton 0.
 
 ## 6. Money and goods
@@ -126,4 +128,5 @@ settlement and defence -> factions, bosses, world states -> self-set goals (reli
 ## Sources of this page
 The game's tutorial and help texts; kenshi.zone pages; Steam, GOG and Russian guides, forums and blogs listed in the
 ref/ files. Not read: the fan wikis on Fandom and reddit (they refuse automated reading). All numbers are claims of those
-sources, not checked in the game files.
+sources unless a ref/ file tags them [data]; the checks against the vanilla data are in check/. Many formulas run in the
+engine and are in no data file.
