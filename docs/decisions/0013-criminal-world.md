@@ -33,8 +33,12 @@ check raises the chance of being known. Underworld economy: drugs, turf and mark
   (cage building product, death items) or runtime (item creation seen in game; amputate and NPC kill orders unproven).
   Defects: robot persons get two "Salvage Parts" entries with different loot; the plugin works on own characters; the Crab
   race is flagged robot by the vanilla files and gets robot loot.
-- Robbery (ref/robbery.md), gear and persistence (ref/gear-circulation.md), squad control levers (docs/engine/npc-control.md):
-  pending.
+- Squad control (docs/engine/npc-control.md): proven in game are package replacement (kept in saves), contract jobs, spawn
+  with a target town, nearest and home town, single-character walk orders, off-screen travel of the vanilla town-to-town
+  package, the persistent-squad flag (survival mixed: 4 lost in minutes, cause unknown). Never seen: arrival of a squad we
+  sent, retargeting a travelling squad, the hunt goal, native campaigns. So a robber staying in the world and a walk to a
+  stall are buildable; delivering a captive to police and tracking across the map are not yet.
+- Robbery (ref/robbery.md), gear and persistence (ref/gear-circulation.md): pending.
 
 Recognition and searches (ref/recognition.md) and the underworld economy (ref/underworld-economy.md): pending.
 
@@ -53,8 +57,9 @@ Thresholds the data already uses: low below 4000, normal 4000 to 25000, high abo
 4. Circulation (pending ref/gear-circulation.md): best weapon into the hands; trophies worn by those without a strict
    uniform, faction-marking pieces carried to a trader instead; a robber with the player's goods stays in the world.
 5. Harvest (pending ref/harvesting.md): by NPC squads where it fits the race; asked about the player's squad first.
-6. Delivery and tracking (pending docs/engine/npc-control.md): an existing hunter squad walks its prisoner to a law post
-   and, later, travels toward a high bounty's last known region, also out of sight.
+6. Delivery and tracking: first the in-game proofs of docs/engine/npc-control.md section 8 (arrival of a travelling
+   persistent squad, survival, retargeting, hunt goal), read passively from saves; then an existing hunter squad walks its
+   prisoner to a law post and, later, travels toward a high bounty's last known region.
 
 7. Recognition (pending ref/recognition.md): who knows a face, posters, covered heads, searches that can end in it.
 8. Underworld economy (pending ref/underworld-economy.md): contraband per item, smugglers, turf and market wars on the
