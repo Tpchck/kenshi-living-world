@@ -8,12 +8,13 @@ table are there; here: social treatment, equipment limits, places).
 Marks: [data] = the page says it comes from game data; [claim] = player or wiki claim, not checked against data;
 [inferred] = the page's own inference; DISAGREE = two sources differ; UNVERIFIED = the page says it is unconfirmed.
 Abbreviations: Fe iron, Cu copper, St stone, Wat water, Farm farmland (all are zone multipliers, 1.0 = standard).
+Notes "(guide said X; data: Y, record)" come from a read of the vanilla data files (../check/factions-places-check.md).
 
 ## 1. Frame of the world
 - One seamless continent, no loading screens. Marketing area about 870 km2; data: grid 64x64 blocks of 460.8 m, about
-  29.5 km square [kz:world-overview, world-map]. Figure 870 km2 has no data field [kz:locations].
+  29.5 km square [kz:world-overview, world-map]. Figure 870 km2 has no data field [kz:locations]; area and grid size (not in data; engine-internal).
 - Time: 1x speed = 1 real second is 33 game seconds, day about 44 real minutes; day 18 h (05:00-23:00), night 6 h; a year is
-  100 game days; speeds 1x, 2x, 5x [kz:world-overview]. Tidally locked moon: day and night exist everywhere [kz:world-map].
+  100 game days; speeds 1x, 2x, 5x [kz:world-overview]. The 33 s and 44 min figures (not in data; engine-internal). Tidally locked moon: day and night exist everywhere [kz:world-map].
 - Three independent layers: zone (Spawn Area: enemy spawn tables, season, environment multipliers), biome map (look and
   vegetation) and resource map (ore, gathering points). Their borders do not coincide. About 70 zones, 74 biome groups,
   2 unnamed [kz:locations, world-map]. Vein positions are fixed in the map [kz:world-map].
@@ -30,12 +31,12 @@ Abbreviations: Fe iron, Cu copper, St stone, Wat water, Farm farmland (all are z
   slave camps, military sites), spare versions included [kz:locations].
 - No temperature and no radiation; contamination is only acid, gas, burning [kz:environmental-hazards].
 - Game-state overrides: many towns and spawn tables switch version when named NPCs die (see section 4 and regions). The pages
-  describe them per town; the rule used in data is "most conditions satisfied wins, tie goes to the first listed" [kz:bad-teeth,
+  describe them per town; the rule they give is "most conditions satisfied wins, tie goes to the first listed" (not in data; engine-internal) [kz:bad-teeth,
   blister-hill].
 
 ## 2. Weather and hazards [kz:environmental-hazards, danger-zones]
 Only four kinds hurt or weaken; everything else is visual. Indoors with a roof: no weather effect (gas and burning hit only
-people outside buildings; the "top floor is immune" claim is [claim]). Animals take no weather damage at all.
+people outside buildings; the "top floor is immune" claim is [claim]). Animals take no weather damage at all (not in data; engine-internal; among animals only Goat carries an immunity flag).
 | hazard | effect [data] | immune | cheapest answer |
 |---|---|---|---|
 | acid rain | 0.08 x dt x (1-P) on every part; stun only (shipped permanent share 0) | Skeletons, Hive, Fishmen, Cannibals, animals | Dustcoat 80%, Longcoat 70%, roof |
@@ -48,11 +49,11 @@ people outside buildings; the "top floor is immune" claim is [claim]). Animals t
 - Armour protection table (acid rain / burning / dust / gas): Dustcoat 80/80; Longcoat 70; sleeveless Dustcoat 60/60; Crab Armour 50/50;
   Crab Helmet 60/60/60; Ashland Hat 50 acid, 50 dust; Sandogasa and Straw Hat 40 acid; Armoured Hood 25/25/25; Swamp Ninja Rags
   20 dust, 20 gas; Ninja Mask 40 gas, 40 dust; Basket Hat and Police Helmet 75 dust; Tagelmust, Turban 70 dust [kz:environmental-hazards].
-- Acid-rain time share by zone [data]: Deadlands and Iron Valleys 100%; Sonorous Dark 50%; Forbidden Isle 50%; Burning Forest about 25%;
+- Acid-rain time share by zone [data per the page; not in biome records, season and weather records not read]: Deadlands and Iron Valleys 100%; Sonorous Dark 50%; Forbidden Isle 50%; Burning Forest about 25%;
   Howling Maze about 18%; Royal Valley about 6%; Fishman Island 7.7%; nine coastal zones about 0.3% (strength 0.2)
   [kz:environmental-hazards, danger-zones]. DISAGREE: danger-zones names "Hellish Wastes 12%, Royal Valley and Disgrace 6%";
   hazards page lists Trickster's Path with Forbidden Isle at 50%. Zone names there are alternative names; not reconciled.
-- Dust-storm time share [data]: Purple Sands 100%; Skinner's Roam about 76%; Great Desert about 73%; Eternal Town/Flats about 68%;
+- Dust-storm time share [data per the page; same note]: Purple Sands 100%; Skinner's Roam about 76%; Great Desert about 73%; Eternal Town/Flats about 68%;
   Spine Canyon about 68%; Skimsands about 68%; Spider Plains about 33%; Burning and Shrieking Forest about 24%; Border Zone about 20%;
   Stenn Desert about 15% [kz:danger-zones, region pages].
 - Gas: Black Desert (small black clouds, collapse in about 14 game minutes unprotected) and Ashlands (large white clouds, about 20
@@ -165,13 +166,13 @@ Longen, Traders Guild; Queens, Hive).
   Squads (436): Rebel Swordsmen 9-24 (Tengu dead), Rebel Farmers 4-18, Yabuta's Fugitives, Skimmer night patrol 3-6 and lone hunter (40 each), wandering bandits, Cannibal raid, Manhunters, Sand Ninjas 3-5.
   Holy Nation will not settle.
 - Sinkuun [kz:sinkuun]: arid peninsula; Fort Simion (Rebel Farmers HQ), The Bastion (Cannibal Hunters, Robun), Distant Hive Village, Tower of Goats (20-30 hostile goats, an Ancient Science Book).
-  Dens: shepherd camps 80%, Cannibal Hunter camps 20%. Squads (64 in default world): Rebel Farmer patrols, shepherds, goats, lone Skimmer (10 each).
+  Dens: shepherd camps 80%, Cannibal Hunter camps 20%. Squads (113, 34 of them without a world state; guide said 64 in the default world; data: BIOME_GROUP "homeless spawns" weights): Rebel Farmer patrols, shepherds, goats, lone Skimmer (10 each).
 - Spine Canyon [kz:spine-canyon]: ridge, sandstorms about 68%; Cactus Den (Sand Ninjas) and random Blood Bandit camps (up to 4). Squads: Blood Raider patrol 3-11 (50%), Sand Ninja squad (25%), night Bonedogs, Jounin.
 - Skimsands [kz:skimsands]: rocky desert, density 2.2, no nests, Skimmer night patrol 3-6 (55%) and lone hunter (27%). Tengu's Vault (prisoners with bounties; 20 heavy samurai).
-- Heng [kz:heng]: Traders Guild stronghold on a plateau, 60 buildings; lairs: small Skimmer nest, refugee camp, wolf den, ambusher camp. Lord Yoshinaga (combat 50, timid, up to 100,000 cash).
+- Heng [kz:heng]: United Cities town on a plateau (guide said Traders Guild stronghold; data: owner United Cities, TOWN "Heng"), 60 buildings; lairs: small Skimmer nest, refugee camp, wolf den, ambusher camp. Lord Yoshinaga (combat 50, timid, up to 100,000 cash).
 - Gut [kz:gut]: sky-blue sand, no faction; only Beak Thing nests (15) and their squads (1-3, 1-5); fertile (Green 1.0, Wat 0.6); No-Face in a strange camp. Nomad traders do not enter.
 - Howling Maze [kz:howler-maze]: island joined by underwater land bridges; 19 crab nests; single crabs (95%); density 2.0; ruined cities Lost Town, Archive Town, Looted Ruins; Megacrab (combat 50, MA 60, health x2.2).
-- The Eye [kz:the-eye]: crashed ring satellite; no town; density 1.0; Fe 1.0 Cu 0.7. Squads (524): lone Bonedog, lone Skimmer, Bonedog day patrol 1-7 (100 each), Grass Pirates 6-13, Bloodraiders 3-11, Reaver patrol.
+- The Eye [kz:the-eye]: crashed ring satellite; no town; density 1.0; Fe 1.0 Cu 0.7. Squads (523; guide said 524; data: BIOME_GROUP "homeless spawns" weights): lone Bonedog, lone Skimmer, Bonedog day patrol 1-7 (100 each), Grass Pirates 6-13, Bloodraiders 3-11, Reaver patrol.
 - The Hook [kz:the-hook]: arid coast, Waystation bar for hiring, two towns living off one slave farm. Squads: Rebel Swordsmen (250), Yabuta, Rebel Farmers (200), United Cities army, Manhunters, goats (densest).
 - Stormgap Coast [kz:stormgap-coast]: United Cities southern grass coast; Grass Pirates 6-13 (30), Raiders if Tsukimi dead, Crab Raiders 12-24, Peasant Rebels; Eyesocket slave camp, moon-cult village, fishing village.
 - Bonefields [kz:bonefields]: arid, bone-strewn, Fe 1.1 St 1.5; Catun, Mourn; density 0.7; nests 8 (67% Beak Thing, 33% Boneyard wolf den); squads (84): Beak Things 1-3, 2-6, 6-14, spiders, mountain wolves,
@@ -180,7 +181,7 @@ Longen, Traders Guild; Queens, Hive).
 ### South-west: Shek
 - Stenn Desert [kz:stenn-desert]: Admag, Great Fortress; Fe 1.0 Cu 0.7 St 1.1 Wat 0.2; farm water use 2.0x; wolf dens only. Squads (151): wolves, Berserkers (Ghost), Shek duellist, Kral's Chosen, Shek scouts 4-7, Shek patrols 5-10,
   spiders 1-3, Traders Guild caravan 9-15. Ground is concrete and rebar [kz:world-map].
-- Spider Plains [kz:spider-plains]: Shek abandoned the front; Last Stand (157 buildings); Berserker Village; Old Frontlines. Squads (102): Skin Spiders 1-3 (30) and 1-10 (20), Kral's Chosen, Berserkers,
+- Spider Plains [kz:spider-plains]: Shek abandoned the front; Last Stand (157 buildings); Berserker Village; Old Frontlines. Squads (114, 77 of them without a world state; guide said 102; data: BIOME_GROUP "homeless spawns" weights): Skin Spiders 1-3 (30) and 1-10 (20), Kral's Chosen, Berserkers,
   Shek scouts, Band of Bones, Wandering Assassin. Dust storm about 33%. Shek patrol = 1 Hundred Guardian plus 0-1 more plus 4-8 warriors.
 - Arach [kz:arach]: meteor crater, near-constant harmless red rain; Bugmaster in the Throne of the Bugmaster (15 Skin Spiders always inside); density 2.0; Skin Spider squads 1-10 (83%) and swarms 20-30 (17%).
   No-go for Traders Guild, Shek, Western Hive, nomads, Kral's Chosen, Red Sabres, Bone Crew, United Cities. Watcher's Rim [kz:watchers-rim] ring: no spawns, only Bounty Hunter camps (4-10, weight 400) and Mercenary camps; Bugmaster bounty 100,000 (Shek, Cities).
@@ -213,6 +214,7 @@ Longen, Traders Guild; Queens, Hive).
 
 ## 5. Towns and what they hold
 Data are town records; most towns have a bar (recruit lists, Mercenary Guild squads, Pacifier mediators), shops restocked every 24 h, and override versions.
+Building counts are not in the .mod records (they sit in zone files).
 | town | place and owner | what it offers or holds | version changes |
 |---|---|---|---|
 | The Hub [kz:the-hub] | Border Zone, Holy Nation outlaws; 128 buildings, 73 walls, 2 crossbow turrets | Black Market Bar (Trade Ninjas 3-5), Thieves Guild (Shinobi Thieves 8-11), 7 empty shacks; bar: Hounds Pacifier, Mercenary Guild 50% | none given |
@@ -225,10 +227,10 @@ Data are town records; most towns have a bar (recruit lists, Mercenary Guild squ
 | Admag [kz:admag] | Stenn Desert, Shek capital, hilltop, one gate, 128 buildings | HQ (Esata, Five Invincibles, Bayan, Seto), Thieves tower, 5 shops, 2 bars (Ruka, Kang, 12-slot mercenary list) | Seto gone: weakened; Esata dead: Berserker ruin |
 | Last Stand [kz:last-stand] | Spider Plains, Shek fortress, 157 buildings | 6 Hundred Guardian squads, weapon shop (Fragment Axe, Long Cleaver, Plank), armour shop, bar | |
 | Heft [kz:heft] | Great Desert, Emperor Tengu, 271 buildings | palace 22, 15 shop/guild squads, slave shop, 2 bars | Tengu dead: Empire Peasants; Famine versions (Ren, Wada, Longen or Ruben dead) |
-| Stoat [kz:stoat] | Great Desert SW, Lord Inaba, 4 gates with Samurai | fed by two slave camps | Famine, half-destroyed, Yabuta ruin, Tech Hunter town |
-| Heng [kz:heng] | Great Desert, Traders Guild hub, 60 buildings | 15 squads, 2 bars, Noble House with 5 hooded guards | peasant takeover, half-destroyed, famine |
+| Stoat [kz:stoat] | Great Desert SW, Lord Inaba, 4 gates with Samurai | fed by two slave camps | seven candidates: half-destroyed (2), takeover, Yabuta, famine, famine half-destroyed (2) (guide said four: Famine, half-destroyed, Yabuta ruin, Tech Hunter town; data: TOWN "Stoat" override list) |
+| Heng [kz:heng] | Great Desert, United Cities (guide said Traders Guild hub; data: owner, TOWN "Heng"), 60 buildings | 15 squads, 2 bars, Noble House with 5 hooded guards | peasant takeover, half-destroyed, famine |
 | Catun [kz:catun] | Bonefields plateau, United Cities, 133 buildings | Catun Scrapmasters (weapons, grades 30-40), bar | Lord Shiro not alive: Fishman town (15 squads) |
-| Shark [kz:shark] | Swamp, Hounds HQ (Big Grim 40+), 217 buildings | Dancing Skeleton bar, casino, smithy, big shop, travel shop, fish and drug stall | the three bosses decide HQ; Rot becomes spider ruin |
+| Shark [kz:shark] | Swamp, Swampers; Big Grim 40+ (guide said Hounds HQ; data: owner Swampers, the Hounds own Rot, TOWN "Shark"), 217 buildings | Dancing Skeleton bar, casino, smithy, big shop, travel shop, fish and drug stall | the three bosses decide HQ; Rot becomes spider ruin |
 | Mongrel [kz:mongrel] | Fog Islands, independent, anti-slavery | Shinobi Guards (combat 65), HQ Arc, all shops, up to 10 recruits | |
 | Flats Lagoon [kz:flats-lagoon] | Tech Hunters on platforms, 45 buildings | mechanical shop, travel, headgear, Ranger, armour shops, 2 bars (Chad), backpacks, robotic limbs, maps | |
 | Black Desert City [kz:black-desert-city] | Deadlands, Skeletons, 89 buildings | Skeleton Bar, large storage, Armoury (33 swords), Robotics Shop (prosthetics, tier 4) | |
@@ -254,7 +256,7 @@ Tech Hunter facts: anti-slavery, treat strangers' wounds, post no bounties [kz:f
 
 ## 7. Creatures
 ### Shared rules [kz:creatures; wiki-derived, with [data] marks as given]
-- Age is level: health, strength, size and speed scale with age 0-1 (wild goat 0.7-0.9, garru 0.6-0.8; unique individuals above 1: Great White Gorillo 1.7-1.8). Squad age = max(0, random x spread - 0.1 + base x 0.01) [data].
+- Age is level: health, strength, size and speed scale with age 0-1 (goat and Garru scale 0.35-1.0; guide said wild goat 0.7-0.9, garru 0.6-0.8; data: ANIMAL_CHARACTER "Goat", "Garru". Per the page unique individuals go above 1; Great White Gorillo is 0.25-0.85 with health x1.25; guide said 1.7-1.8; data: ANIMAL_CHARACTER "Great White Gorillo"). Squad age = max(0, random x spread - 0.1 + base x 0.01) [data].
 - Natural weapons: goats, raptors, Bonedogs, wolves, Landbats cut (x4.0); Garru and tame bulls weak (0.4/0.8/0.4); Gorillos knock out only (pierce 0, blunt 1.0); crabs, spiders, Beak Things, Cleanser Units pierce (1/1/1). Pierce is deducted in flat points by armour [data].
 - Animals cannot be interrupted, do not block or dodge; attacks on them always hit [data].
 - "Death items": taking the whole drop stack from a live non-player animal kills it at once [data]. Nests refill slowly (Skimmer nest about a day) [claim].
@@ -265,6 +267,7 @@ Tech Hunter facts: anti-slavery, treat strangers' wounds, post no bounties [kz:f
 - Squad names with "aggressive" use "attack enemies and neutrals" patrol; others neutral [kz:the-unwanted-zone].
 
 ### Species (adult figures; speed in mph; wild individuals are younger) [kz:creatures and species pages]
+The mph figures are not in data (engine-internal); race records hold only a walk speed.
 | creature | combat | part health | speed | behaviour and eating | drops (value) | where |
 |---|---|---|---|---|---|---|
 | Bonedog [kz:bonedog] | 20 | 170 | 16-17 | gnaws corpses and food only, not downed living people; plays with severed limbs, eats it after about 45 game minutes; night pack 1-6 (sleeps by day), day pack 1-7; heals itself 1.5x | skin 1, teeth 4, meat 3 (about 450 Cats) | Hidden Forest, Stenn, Hook, Eye, many deserts; sold as pups |
@@ -286,7 +289,7 @@ Tech Hunter facts: anti-slavery, treat strangers' wounds, post no bounties [kz:f
 | Security Spider | 60 | 120 (oil) | 11 | guards labs; hits 82-95 | see section 6 | labs |
 | Gorillo [kz:gorillo] | 60 | 340 | 15-17 | solitary, knock-out damage only; ignores Beak Things, Western Hive, herbivores; Black Gorillo 80, King Gorillo (Crumbling Labs, all 100) | skin 6 (black 8) | Vain, Shun, Stobe's Gamble, Sniper Valley |
 | Landbat | 30 | 375 | 14 | flocks 1-10, cloud 18-30 | | Stobe's Gamble, Crags, Pits |
-| Leviathan [kz:leviathan] | Str 80, MA 75 | 7,500 | 9 | not aggressive; turns on parties of 3 (10%), 4-5 (30%), 6+ (50%); family 1-2 adults + 0-3 young; never despawns when far | Orb (10 kg, 3x3, about 20,000) | Leviathan Coast, Bonefields, Sniper Valley, Stobe's Gamble |
+| Leviathan [kz:leviathan] | combat stats 40, animal strength 90 (guide said Str 80, MA 75; data: ANIMAL_CHARACTER "Leviathan") | 7,500 | 9 | not aggressive; turns on parties of 3 (10%), 4-5 (30%), 6+ (50%); family 1-2 adults + 0-3 young; never despawns when far | Leviathan Pearl x1 (10 kg, 3x3, 20,000) (guide said Orb; data: ITEM "Leviathan Pearl") | Leviathan Coast, Bonefields, Sniper Valley, Stobe's Gamble |
 | Cleanser Unit | 50 | 2,500 (oil) | 9 | Ashlands robot | AI Core | Ashlands |
 - Large uniques: Great White Gorillo (Mourn HQ), King Gorillo (Crumbling Labs), Megacrab (Lost Town), Megaraptor (Raptor Island, health 1,050), crab tournament giants [kz:creatures].
 - Eating the downed: Beak Thing has dedicated behaviour for it, Blood and Skin Spiders drain hunger from the downed; Bonedog and Swamp Raptor eat only corpses [kz:beak-thing, blood-spider, skin-spider, bonedog, swamp-raptor].
@@ -354,16 +357,16 @@ Difficulty labels describe only the first minutes; they do not change XP rules. 
 |---|---|---|---|---|
 | Wanderer | The Hub | 1,000 | 1, Iron Club (description says rusty sword, none exists) | none |
 | Wandering Trader | Trader's Edge | 0 | 1 + adult Bull with hacksaws 6, luxury goods 5, kits 2, rice 2 | Traders Guild +75 |
-| Holy Sword | The Hub | 100 | 1, Nodachi (Blade Runner grade) | Holy Nation -100, Noble Circle -100, bounty 20,000 with Holy Nation and United Cities; only on this character. Noble Circle has no members; Cities hostility UNVERIFIED |
+| Holy Sword | The Hub | 100 | 1, Nodachi (Blade Runner grade) | Holy Nation -100, Noble Circle -100, bounty 20,000 with Holy Nation and United Cities (no bounty field on the start record); only on this character. Noble Circle has no members; Cities hostility UNVERIFIED |
 | Cannibal Hunters | Cannibal Village | 9 | 2 | attacked from the start |
 | Hive Exile | Hive Village | 0 | 1, nothing; Hive races only | Hiveless; trading with Hive village merchants reportedly impossible UNVERIFIED |
 | Son of a Captain | The Hub | 0 | 1, Katana (Catun Junk Master) | Holy Nation -100, Cities +100 |
 | Slaves | Rebirth mine | 0 | 2, shackles, malnourished (hunger 170 of 300) | Greenlander, Scorchlander, Shek, three Hive; south and west gates have crossbow guards, east is the way out |
-| Rock Bottom | Great Desert east of Little Bartai (66484, -90000) | 0 | 1, naked, missing an arm (side UNVERIFIED), malnourished | starving is a crime in Cities law (page) |
-| Empire Citizen | Little Bartai | 750 | 1, Iron Club | |
+| Rock Bottom | Great Desert (66484, -90000); page: east of Little Bartai (no town of that name in data) | 0 | 1, naked, missing an arm (side UNVERIFIED), malnourished | starving is a crime in Cities law (page) |
+| Empire Citizen | Sho-Battai (guide said Little Bartai; data: no such town, NEW_GAME_STARTOFF "Empire Citizen") | 750 | 1, Iron Club | |
 | Holy Nation Citizen | Bad Teeth or Stack | 200 | 1, Iron Club + The Holy Flame | Holy Nation +15; Greenlander or Scorchlander only |
 | Guy with a Dog | Bast | 13 | 1 + young Bonedog, malnourished | warring armies at the start |
-| Freedom Seekers | Waystation (-31700, 10975 = cell [25,34]) | 4,000 | 6 (4 settlers, 1 with blueprints, 1 veteran), each 5 building materials, 5 iron plates, 4 rice | veteran has 20,000 Holy Nation bounty (practically harmless) |
+| Freedom Seekers | Waystation (-31700, 10975 = cell [25,34]) | 4,000 | 6 (4 settlers, 1 with blueprints, 1 veteran), each 5 building materials, 5 iron plates, 4 rice | veteran has 20,000 Holy Nation bounty (practically harmless; no bounty field on the start record) |
 | Nobodies | The Hub or Waystation ruins | 0 | 5, iron bars, malnourished | |
 - Malnourished flag sets hunger 170 on creation, not for robots [kz:game-starts].
 - Hub is reached first by most games; routes judged least risky by the site: Hub - Squin - Waystation ring; Stack in Okran's Gulf for training (human-only squads); the Swamp after combat stats about 30 [kz:locations].
@@ -371,6 +374,7 @@ Difficulty labels describe only the first minutes; they do not change XP rules. 
 ## 11. Not found / unverified
 - Greyshelf, Royal Valley and Sniper Valley numbers are data; their narrative parts were read only as summaries here.
 - Region pages for Eternal Town, Shun, Disgrace, Greenbeach, Stobe's Garden, Cheater's Run, Hellish Wastes, Trickster's Path and the Abomination Zone were not read; the hazard pages use their names.
+  No biome group in data is named Eternal Town, Disgrace, Hellish Wastes, Trickster's Path or Abomination Zone [data].
 - Several tables are weights in the spawn lists; real spawn frequency also depends on how many of that kind already stand in the world. Resolved numbers are not on the pages.
 - Page claims marked [claim] (gas minutes, "80% acid protection is enough", Beak Thing feet-first, goat/animal stat loss at purchase) are not confirmed by the data the site cites.
 - Reference to the Fandom wiki and reddit: not read.
