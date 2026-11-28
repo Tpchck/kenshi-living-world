@@ -68,7 +68,9 @@ function getGameWorld() return { factionMgr = { getFactionByStringID = function(
 BUSY, OFF = false, {}
 FOUGHT = true
 rawset(_G, "KMM_Deeds", { fought = function(a, b, since) return FOUGHT and a == "204-gamedata.base" and since < os.clock() end })
+PROBES, PROBE_OFF = {}, false
 rawset(_G, "KMM_Gov", { busy = function() return BUSY end, off = function(n) return OFF[n] end,
+                        probe_call = function(k, fn) PROBES[#PROBES + 1] = k; if PROBE_OFF then return false, "off" end return pcall(fn) end,
                         run = function(n, fn, ...) if OFF[n] then return end return fn(...) end })
 '''
 
@@ -157,6 +159,16 @@ check(q(st, 'OV["1-KMM_Fix.mod"]') == "true" and q(st, 'OV["3-KMM_Fix.mod"]') ==
 run(st, 'OV = {}; BUSY = true; EV["PlayerInterface::loadFromSerialise"]()', "busy")
 tick(st)
 check(q(st, 'OV["1-KMM_Fix.mod"]') == "nil", "nothing while loading")
+
+# the probe path: the engine call goes under the key ripple_affect; a crash lock switches the ripple off without a call
+st = fresh()
+tick(st)
+run(st, 'REL.HN = { UC = 60 }; CALLS = {}; EV["FactionRelations::affectRelations"](FAC.HN.relations, FAC.P, 4, 2)', "probe")
+tick(st)
+check(q(st, "PROBES[1]") == "ripple_affect" and q(st, "#CALLS") == "1", "the first call goes under the probe key")
+run(st, 'PROBE_OFF = true; CALLS = {}; EV["FactionRelations::affectRelations"](FAC.HN.relations, FAC.P, 4, 2)', "locked")
+tick(st)
+check(q(st, "#CALLS") == "0" and "ripple off: crash lock" in q(st, "table.concat(LOG, '|')"), "a crash lock: no call, said plainly")
 
 # self-check fail: plugin missing -> silent
 st = fresh()

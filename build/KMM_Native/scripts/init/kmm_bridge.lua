@@ -90,6 +90,12 @@ local function fid_of(f)
   return gd and gd.stringID
 end
 
+function B.world()   -- the bridge's load counter plus the Gov load-gate epoch
+  local G = rawget(_G, "KMM_Gov")
+  local ok, ep = pcall(function() return G and G.epoch and G.epoch() end)
+  return tostring(B.gen) .. "/" .. tostring(ok and ep or "-")
+end
+
 local function on_rel(rels, other, et, mult)
   local R = D and D.ripple
   if not (B.ok and R and R.enabled) or B.busy then return end
@@ -105,8 +111,9 @@ local function on_rel(rels, other, et, mult)
   if not (DD and DD.fought and DD.fought(actor, victim, os.clock() - (R.hit_s or 120))) then return end
   local now = os.time()
   if (B.cool[victim] or -1e9) + (R.cooldown_s or 20) > now then return end
+  if #B.q >= 8 then return end
   B.cool[victim] = now
-  if #B.q < 8 then B.q[#B.q + 1] = { victim = victim, actor = actor, et = et, mult = tonumber(mult) or 1 } end
+  B.q[#B.q + 1] = { victim = victim, actor = actor, et = et, mult = tonumber(mult) or 1, world = B.world() }
 end
 
 local function guarded_call(fn)   -- (ran, error): the first call of the session under the shared crash lock when KMM_Gov is there
@@ -118,7 +125,7 @@ end
 local function ripple_step()
   local R = D and D.ripple
   local e = table.remove(B.q, 1)
-  if not (e and R and R.enabled) then return end
+  if not (e and R and R.enabled) or e.world ~= B.world() then return end
   B.busy = true   -- our own engine calls come back through this callback
   local ok, err = pcall(function()
     local fm = getGameWorld().factionMgr
@@ -143,7 +150,7 @@ local function ripple_step()
     B.stats.ripple_fail = B.stats.ripple_fail + 1
     R.enabled = false
     B.q = {}
-    dlog("bridge ripple fail, ripple off for this session: " .. tostring(err))
+    dlog((tostring(err) == "off" and "bridge ripple off: crash lock of an earlier session" or ("bridge ripple fail, ripple off for this session: " .. tostring(err))))
   end
 end
 

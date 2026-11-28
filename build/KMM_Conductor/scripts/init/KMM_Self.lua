@@ -834,7 +834,7 @@ local g_ko = guarded("ko_hold", ko_step, function(err) ko_shutdown("ko_hold: " .
 -- slaves -> slaver, Dead guys go in the pot / Find and kidnap -> cannibal, Looting corpses -> bandit, the Bounty hunters
 -- template -> hunter); a player character is class "player", anything else "other".
 -- debug.log "rout: ..." and model event "rout"; rout_fate_s later the members are found again by hand:toString() in the
--- snapshot (no pointer kept between scans) -> "fate: ... -> dead|carried|kidnapped|caged|free" and event "rout_fate".
+-- snapshot (no pointer kept between scans) -> "fate: ... -> dead|carried|kidnapped|caged|free|unknown" and event "rout_fate".
 -- Every read new in game runs first under the shared crash lock KMM_Gov.probe_call (one key per call: rout_defeater,
 -- rout_template, rout_pkg, fate_state). Memory only (no save field); a new world or load-gate epoch forgets it.
 local RT = { pend = {}, n = 0, done = {}, stand = {}, logs = 0, S = nil, E = nil }
@@ -953,7 +953,9 @@ local function rt_state(ch)   -- the member's fate now (Outlaws b1_caught order)
   local US = rawget(_G, "UseStuffState")
   local prison = (US and US.IN_PRISON) or 2
   local ok, v = rt_probe("fate_state", function()
-    if yes(function() return ch:isDead() end) then return "dead" end
+    local okd, dead = pcall(function() return ch:isDead() end)
+    if not okd then return "unknown" end
+    if dead == true then return "dead" end
     if yes(function() return ch.inSomething == prison end) then return "caged" end
     if yes(function() return ch:isBeingCarried() end) then return "carried" end
     if yes(function() return ch:isKidnapped() end) or yes(function() return ch.isChained == true end) then return "kidnapped" end
