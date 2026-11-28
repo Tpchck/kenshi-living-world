@@ -30,8 +30,6 @@ Wave B
              (a copy of the vanilla "Anti Slaver Assault (Enemy)" with that state).
   races_add  FACTION races: a small weight of a race the lore ties to the faction (Enforcer in Shek Kingdom; Skeleton and
              Hive Worker Drone among the Nomads); the list is used for characters without a race of their own.
-  raids      raids by base strength: hostile territorial campaigns aimed at small bases get a bigger copy for big bases
-             (target tech level >= / target population min, more forces).
 """
 import collections
 import json
@@ -820,37 +818,6 @@ def _slavery(L, R):
     L.rep("slavery", "campaigns")
 
 
-def _raids(L, R):
-    s, M = L.s, L.M
-    owner = collections.defaultdict(list)
-    for f in L.ctx.all("FACTION"):
-        if L.ctx.in_game(f.sid):
-            for r in SY._live(f.refs.get("campaigns", [])):
-                owner[r.target].append(f.sid)
-    skip = re.compile(R["skip_name_rx"], re.I)
-    cands = []
-    for c in sorted(L.ctx.all("FACTION_CAMPAIGN"), key=SY._key):
-        v = c.values
-        if (not L.ctx.in_game(c.sid) or not v.get("territorial triggers") or v.get("target characters") or not v.get("is hostile", True)
-                or int(v.get("target tech level >=", 0) or 0) > 0 or int(v.get("target population min", 0) or 0) > 0
-                or float(v.get("chance per day", 0) or 0) <= 0 or SY._live(c.refs.get("special leader", []))
-                or len(owner.get(c.sid, [])) != 1 or skip.search(c.name or "") or (v.get("notes") or "").startswith(SY.MARK)):
-            continue
-        cands.append(c)
-    for c in cands[:int(R["max_campaigns"])]:
-        t = s.new("FACTION_CAMPAIGN", f"KMM raid on a fortress: {c.name}", template=c.sid, sid=L.sid("raid:" + c.sid))
-        t.values["target tech level >="] = int(R["tech_level"])
-        t.values["target population min"] = int(R["population_min"])
-        t.values["num forces"] = max(int(c.values.get("num forces", 20) or 20) * int(R["force_mult"]), int(R["forces_min"]))
-        # calibration 19.11: the copy comes on top of the original raid, so it is rarer (share of it, capped per day)
-        t.values["chance per day"] = F32(min(float(c.values.get("chance per day") or 0) * float(R["chance_mult"]), float(R["chance_max_per_day"])))
-        if c.values.get("display name"):
-            t.values["display name"] = R["display"].format(name=c.values["display name"])
-        s.add_refs(owner[c.sid][0], "campaigns", [Ref(t.sid, 0, 0, 0)])
-        L.rep("raids", "campaigns")
-    L.rep("raids", "candidates", len(cands))
-
-
 def _never(L, fid):
     """A world state the vanilla engine never finds true (player ally AND enemy of one faction): the bridge alone can make
     it true; when the bridge is silent the data behaves as vanilla."""
@@ -921,7 +888,7 @@ def _write_lua(path, data):
 
 
 ROWS = (("medicine", _medicine), ("rumors", _rumors), ("aftermath", _aftermath), ("arrival", _arrival), ("bars", _bars),
-        ("law", _law), ("prices", _prices), ("slavery", _slavery), ("raids", _raids), ("races_add", _races_add),
+        ("law", _law), ("prices", _prices), ("slavery", _slavery), ("races_add", _races_add),
         ("bridge", _bridge))
 
 

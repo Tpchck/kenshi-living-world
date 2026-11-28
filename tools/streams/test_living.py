@@ -77,7 +77,7 @@ def main():
 
 def checks(tmp, reg_real):
     R = json.load(open(living.RULES, encoding="utf-8"))
-    for row in ("medicine", "rumors", "bars", "law", "prices", "slavery", "raids", "races_add", "bridge"):
+    for row in ("medicine", "rumors", "bars", "law", "prices", "slavery", "races_add", "bridge"):
         R[row]["enabled"] = False
     check(R["aftermath"]["enabled"] and R["arrival"]["enabled"], "aftermath and arrival are on in rules/living.json")
     rp = os.path.join(tmp, "living.json")

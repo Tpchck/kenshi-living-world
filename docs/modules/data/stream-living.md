@@ -3,7 +3,7 @@ name: stream-living
 kind: data
 pillar: P3
 status: on
-switch: "rules/living.json: medicine, rumors, aftermath, bars, law, prices, slavery, raids, bridge (enabled flags)"
+switch: "rules/living.json: medicine, rumors, aftermath, bars, law, prices, slavery, bridge (enabled flags)"
 files:
   - "tools/streams/living.py"
   - "rules/living.json"
@@ -30,12 +30,12 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   `DA_JOIN_SQUAD_WITH_EDIT`).
 - Wave B: `law` (patrols search for contraband by `DC_HAS_ILLEGAL_ITEM`; bounty hunters roam big factions' biomes), `prices` (ITEMS_CULTURE trade prices by
   production), `slavery`
-  (territorial Anti-Slavers assault on the ally of Slave Traders), `raids` (bigger copies of hostile campaigns for big bases: target tech level >=, population
-  min).
+  (territorial Anti-Slavers assault on the ally of Slave Traders). The row `raids` (bigger raid copies for big bases) was removed on the playtest word
+  28.11 (docs/decisions/0012); its sid registry keys stay so the numbers are not reused.
 - `bridge`: reserved WORLD_EVENT_STATE records answered by runtime Bridge; writes kmm_bridge_data.lua.
 
 ## State and switches
-- Nine enabled flags. Records keep sids (registry key prefix `liv:`); survivors records 710803-710818 rewritten in place.
+- Eight enabled flags. Records keep sids (registry key prefix `liv:`); survivors records 710803-710818 rewritten in place.
 
 ## Known defects and their root cause
 - Terminator armour among returners reached other factions' bars (19.11): guard_bars in verify_all fails the build on RELIC, power armour or a forbidden race

@@ -101,16 +101,9 @@
     "drop_state_rx": "enemy of Anti|Bo, Grey",
     "name": "KMM abolitionists answer slavers' ally", "chance_per_day": 0.03
   },
-  "raids": {
-    "enabled": true,
-    "_doc": "Рейды по силе базы: враждебная территориальная кампания на малую базу получает копию для крепости (уровень города игрока >= tech_level, население >= population_min, больше сил).",
-    "skip_name_rx": "tribute|visit|tax|merchant|trader|protection|demands|kidnap|hunts|bounty",
-    "max_campaigns": 24, "tech_level": 2, "population_min": 15, "force_mult": 2, "forces_min": 30, "chance_mult": 0.35, "chance_max_per_day": 0.05,
-    "display": "{name} (full force)"
-  },
   "races_add": {
     "enabled": true,
-    "_doc": "FACTION races: small weights of races that the lore ties to the faction (tools/streams/living.py, row after raids; entries of forbidden races, missing records and races already listed are skipped). Shek Kingdom 100 Shek: Enforcer 4 (the description of 39-Leviathan Ronin says the Enforcer descendants mutated into Shek; Mercenary Guild (relation 100 to Shek) lists Enforcer 5; the Airnagard bar of Final Enforcers recruits for Shek Kingdom). Nomads 100 Greenlander + 20 Scorchlander: Skeleton 3 and Hive Worker Drone 3 (allies Nomadic Skeletons and Western Hive, relation to Western Hive 50; they roam Sinkuun, Grey Desert, Dreg); the list is 126 afterwards. The weights are the share of the sum. Checked in data 27.11: the races exist, are not in fix race_unlink, and the same Skeleton and Hive Worker Drone sids are listed by ~40 vanilla and mod factions. [?] that the engine picks a race of a character without its own race by these weights: nothing in docs/engine confirms it (fcs.def field only); the data around it (about 76 of 80 Nomad squad members have no race, 2 of 110 of Shek Kingdom) fit that use.",
+    "_doc": "FACTION races: small weights of races that the lore ties to the faction (tools/streams/living.py, row after slavery; entries of forbidden races, missing records and races already listed are skipped). Shek Kingdom 100 Shek: Enforcer 4 (the description of 39-Leviathan Ronin says the Enforcer descendants mutated into Shek; Mercenary Guild (relation 100 to Shek) lists Enforcer 5; the Airnagard bar of Final Enforcers recruits for Shek Kingdom). Nomads 100 Greenlander + 20 Scorchlander: Skeleton 3 and Hive Worker Drone 3 (allies Nomadic Skeletons and Western Hive, relation to Western Hive 50; they roam Sinkuun, Grey Desert, Dreg); the list is 126 afterwards. The weights are the share of the sum. Checked in data 27.11: the races exist, are not in fix race_unlink, and the same Skeleton and Hive Worker Drone sids are listed by ~40 vanilla and mod factions. [?] that the engine picks a race of a character without its own race by these weights: nothing in docs/engine confirms it (fcs.def field only); the data around it (about 76 of 80 Nomad squad members have no race, 2 of 110 of Shek Kingdom) fit that use.",
     "add": [
       {"faction": "Shek Kingdom", "race": "39-Leviathan Ronin (Reloaded).mod", "weight": 4},
       {"faction": "Nomads", "race": "17946-stick_people.mod", "weight": 3},
