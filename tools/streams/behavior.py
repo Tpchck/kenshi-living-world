@@ -711,6 +711,8 @@ def build(ctx, s, rules):
         hold_road(ctx, s, rules["hold_road"])
     if rules.get("brains", {}).get("enabled"):   # last: its new records (witness packages) take the next sids
         brains(ctx, s, rules["brains"])
+    import robbery   # ADR 0013 stage 3; fixed sids, so its place in the order moves no other record
+    robbery.apply(ctx, s, rules.get("robbery") or {})
 
 
 def shelter(ctx, s, R):

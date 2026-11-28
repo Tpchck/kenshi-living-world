@@ -922,5 +922,47 @@
     "categories": ["Squad AI Goals"]
    }
   }
+ },
+ "robbery": {
+  "enabled": true,
+  "_doc": "ADR 0013 stage 3 (playtest word 28.11): tools/streams/robbery.py. Our looting dialogue takes almost all the player's cats: tiers from first, each at most ratio of the one before, up to top; the same sum goes to the robber as money items. packages: sid -> [name, looting event]; in each the line `replaces` (third-party Money theft) is removed and ours added. Law, shop, civilian and player packages stay out. looters: listed bandit squads without a loot task get the looting patrol.",
+  "sid_base": 791000,
+  "first": 50,
+  "ratio": 1.25,
+  "top": 5000000,
+  "min_money": 50,
+  "dialogue": {"chance_permanent": 80, "chance_temporary": 80, "repetition_limit": 2, "score_bonus": 100},
+  "text_open": ["Let's see what you're carrying.", "Down you stay. Now, the purse.", "Check the purse first."],
+  "text_take": ["All of it. You won't be needing it.", "Cats. Every last one.", "That purse is mine now."],
+  "money_items": [
+   ["554-Money theft.mod", 100000], ["555-Money theft.mod", 10000], ["556-Money theft.mod", 1000],
+   ["553-Money theft.mod", 100], ["54549-Newwworld.mod", 10], ["54546-Newwworld.mod", 1]
+  ],
+  "replaces": "11-Money theft.mod",
+  "packages": {
+   "3781-gamedata.base": ["starving bandits", 33],
+   "13527-Escapes.mod": ["Npc THUG / bandit - Base 1", 33],
+   "11625-Dialogue (10).mod": ["Npc Shek Warrior - Base 1", 33],
+   "17954-gamedata.base": ["Dust bandit base", 33],
+   "42649-Dialogue.mod": ["Npc SUNDEMON Base 1", 33],
+   "16094-Dialogue.mod": ["Npc OUTLAW Basic 1", 33],
+   "47869-Dialogue.mod": ["Npc SKELETON BAD Base 1", 32],
+   "16151-Dialogue.mod": ["Npc TOUGH Merc Basic 1", 33],
+   "16666-Dialogue.mod": ["Npc MEAN tough - Base", 33],
+   "54469-Dialogue.mod": ["Empire farmer bandit", 33],
+   "17801-Dialogue.mod": ["Shrieking bandits", 33],
+   "98551-Dialogue.mod": ["Gorillo Bandit", 33],
+   "5132336-Dark Hive.mod": ["NPC dk base - 1", 33],
+   "59416-Dialogue.mod": ["Reaver", 33],
+   "42144-Dialogue.mod": ["Skeleton bandit - BASE", 33]
+  },
+  "looters": {
+   "enabled": true,
+   "from": ["2672-gamedata.base", "Patrol map (short range)"],
+   "to": ["5201-gamedata.base", "Patrol map (short range) LOOTING"],
+   "loot_tasks": ["5196-gamedata.base", "5004669-Bandit Variety.mod"],
+   "factions": ["Kral's Chosen", "Crab Raiders", "Dark Reavers", "Hounds", "Stone Rats", "Blackshifters", "Twinblades", "Skeleton Bandits", "Vagrants"],
+   "skip_name": ["tournament", "prisoners"]
+  }
  }
 }

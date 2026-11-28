@@ -3,9 +3,11 @@ name: stream-behavior
 kind: data
 pillar: P2
 status: on
-switch: "rules/streams/behavior.json (tiers, default_tier, world_relations, shelter.enabled); rules/world_seed.json"
+switch: "rules/streams/behavior.json (tiers, default_tier, world_relations, shelter.enabled, robbery.enabled, robbery.looters.enabled); rules/world_seed.json"
 files:
   - "tools/streams/behavior.py"
+  - "tools/streams/robbery.py"
+  - "tools/test/test_robbery.py"
   - "rules/streams/behavior.json"
   - "rules/world_seed.json"
   - "build/KMM_Behavior/KMM_Behavior.mod"
@@ -50,6 +52,22 @@ last_verified: 2026-11-23
   law, mercenary and slaver factions get squad formation 2 (military). `retreat_pickup`: the shelter package also gets
   SCAR "Find and help" in its squad goals, still without `Leads to`. The witness packages are the only new records (sids
   after shelter and hold_road); once installed, switching them off needs a sid lock acceptance.
+
+## Robbery (ADR 0013 stage 3, playtest word 28.11)
+- Own DIALOGUE `791000-KMM_Behavior.mod` "KMM robbery: cats" (fixed sids 791000-791999, tools/streams/robbery.py; the sequential sids do not move).
+  Player only, knocked out, in talking range, more than 50 cats. 56 fine tiers 50 .. 5,100,000 (each at most 1.25 of the one before); a reply passes
+  only for its own money band, so less than a quarter of the wallet stays (up to a wallet of about 6.3 million); the same sum goes to the robber as
+  money items. No reductions by squad size or town level. Chance permanent 80 / temporary 80, repetition limit 2 (6 hours), one speaker at a time,
+  score bonus 100.
+- Takes the place of the "Money theft" line (its package ref removed, its records untouched) in 10 of its 12 packages; also added to Shrieking
+  bandits, Gorillo Bandit, NPC dk base - 1, Reaver, Skeleton bandit - BASE. `Npc CIVILIAN Basic 1` and `Npc TOUGH Shopguard Basic 1` keep the
+  third-party line with its own tiers. The Shek warrior and basic mercenary packages carried that line and carry ours now.
+- Looters: road squads of listed bandit factions with "Patrol map (short range)" and no loot task get "Patrol map (short range) LOOTING"
+  (16 templates in the 28.11 build; tournament, prisoner and squad2 templates are skipped).
+- Not established [?]: what TAKE_MONEY does and when it moves the wallet in game; whether the score bonus makes this line win over the other looting
+  dialogues of a package; whether the money items reach the robber; whether the repetition limit is per speaker.
+- Signs: after the player's squad is knocked down by bandits, the wallet falls to under a quarter and the robber carries Cats items of that sum in a
+  save; report counters `robbery_tiers`, `robbery_packages`, `robbery_mod_line_removed`, `robbery_looting_squads`.
 
 ## State and switches
 - Rules only. Relations live in the save, so a changed seed does not reach a running game.
