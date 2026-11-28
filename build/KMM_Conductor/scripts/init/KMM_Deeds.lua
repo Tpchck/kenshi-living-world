@@ -28,7 +28,7 @@ local TAG = "[KMM_Deeds] "
 local D = { off = false, hook_off = false, crime_off = false, hooked = false, crime = {}, ncrime_log = 0, last = -1000, last_flush = -1000, nlog = 0,
             agg = {}, nagg = 0, sec = -1, sec_n = 0, seen_first = false,
             st = { calls = 0, kept = 0, dropped = 0, unknown = 0, same = 0, emitted = 0, dup = 0, capped = 0, minor = 0, foreign = 0, flushes = 0,
-                   crimes = 0, crime_pl = 0, wit_yes = 0, wit_no = 0, wit_nil = 0, held = 0, sense_err = 0, unbacked = 0 } }
+                   crimes = 0, crime_pl = 0, wit_yes = 0, wit_no = 0, wit_nil = 0, held = 0, sense_err = 0, unbacked = 0, by_record = 0 } }
 
 D.DEF = {
   enabled = true,
@@ -42,6 +42,8 @@ D.DEF = {
   town_r = 6000,         -- ближе к городу — событие привязано к городу (town_sid/town_name для слухов)
   witness = true,        -- Y1: метка witnessed у дел игрока (false — поле не ставится, как до Y1)
   hit_s = 120,           -- удар между сторонами не раньше начала дела минус столько (иначе дела нет)
+  late_s = { [5] = 600, [8] = 600, [9] = 600, [12] = 900 },   -- late events come long after the last blow: bled out, first aid, bed, caged
+  rec_max = 6,           -- no hit: harm may be backed by the engine's own record on up to this many downed or dead of b
   wit_s = 30,            -- преступление игрока, замеченное ядром, считается для дела не дольше, реальные секунды
   wit_pre_s = 5,         -- и не раньше начала дела минус столько
   wit_hold_s = 4,        -- дело без свидетеля моложе этого ждёт одно окно (колбэк свидетеля может прийти позже)
@@ -161,6 +163,8 @@ function D.on_rel(rels, other, et, mult)
   end
   r.n = r.n + 1
   r.t1 = now
+  local lw = (c.late_s or D.DEF.late_s)[tonumber(et)]
+  if lw and lw > (r.late or 0) then r.late = lw end
   r.w = r.w + math.abs(tonumber(mult) or 1)
   r.c[k[1]] = (r.c[k[1]] or 0) + 1
   if not r.top or k[3] > D.SEV[r.top] then r.top = k[1] end
@@ -297,12 +301,59 @@ function D.fought(a, b, since)   -- был удар a -> b (nil вместо a �
   local t = KC and KC.hits and KC.hits[(a or "") .. ">" .. (b or "")]
   return t ~= nil and t >= since
 end
+-- Defeat, kill, execution and capture also carry the engine's own record on the victim: Character.lastGuyWhoDefeatedMe
+-- (proven in game by the knockout hold lines). A downed or dead member of b beaten by a member of a backs the deed even
+-- without a melee blow in the window (crossbows, turrets, a capture long after the fight). First reads under a crash lock.
+D.RECORD = { defeated = true, killed = true, executed = true, captured = true }
+function D.by_record(r, c)
+  local G = rawget(_G, "KMM_Gov")
+  if not (D.RECORD[r.top] and type(G) == "table" and G.probe_call and G.snapshot) then return false end
+  local okS, snap = pcall(G.snapshot, 5)
+  if not (okS and type(snap) == "table" and snap.list) then return false end
+  local left = c.rec_max or D.DEF.rec_max
+  for _, m in ipairs(snap.list) do
+    if left <= 0 then break end
+    if m.fid == r.b and m.ch then
+      local okd, down = pcall(function() return m.dead or m.ch:isDown() end)
+      if okd and down then
+        left = left - 1
+        local ran, ok, fid = G.probe_call("deed_defeater", function()
+          return pcall(function()
+            local hd = m.ch.lastGuyWhoDefeatedMe
+            local w = hd and hd:getCharacter()
+            return w and (D.fid(w:getFaction())) or nil
+          end)
+        end)
+        if ran == true and ok == true and fid == r.a then return true end
+        if ran ~= true then return false end   -- the lock is on: no more reads
+      end
+    end
+  end
+  return false
+end
 function D.backed(r, c)
-  local since = r.t0 - c.hit_s
+  local since = r.t0 - math.max(c.hit_s, r.late or 0)
   if r.tone == "help" then return D.fought(r.a, nil, since) or D.fought(nil, r.b, since) end
-  return D.fought(r.a, r.b, since) or D.fought(r.b, r.a, since)
+  if D.fought(r.a, r.b, since) or D.fought(r.b, r.a, since) then return true end
+  if D.by_record(r, c) then D.st.by_record = D.st.by_record + 1; return true end
+  return false
+end
+-- a new load-gate epoch: the window and the blow records belong to the world before the load
+function D.new_world()
+  local G = rawget(_G, "KMM_Gov")
+  local ok, ep = pcall(function() return G and G.epoch and G.epoch() end)
+  if not (ok and ep) then return false end
+  local changed = D.ep ~= nil and ep ~= D.ep
+  D.ep = ep
+  if changed then
+    D.agg, D.nagg = {}, 0
+    local KC = rawget(_G, "KMM_C_INT")
+    if KC and KC.hits then KC.hits = {} end
+  end
+  return changed
 end
 function D.flush(C, S, c)
+  if D.new_world() then return end
   if D.nagg == 0 then return end
   local agg = D.agg
   D.agg, D.nagg = {}, 0
@@ -332,7 +383,7 @@ function D.flush(C, S, c)
     end
     if not backed then
       D.st.unbacked = D.st.unbacked + 1
-      if D.st.unbacked == 1 then D.log(string.format("no hit between the sides: %s %s>%s dropped (amount overload or ranged; stats.unbacked)", r.top, r.a, r.b)) end
+      if D.st.unbacked == 1 then D.log(string.format("no hit or engine record between the sides: %s %s>%s dropped (amount overload; stats.unbacked)", r.top, r.a, r.b)) end
     elseif wit == false and not r.held and now - (r.t1 or now) < c.wit_hold_s and D.nagg < c.max_keys then
       r.held = true   -- свидетель мог заметить чуть позже: одно окно ожидания, потолки и дедупликация не тронуты
       D.agg[key] = r; D.nagg = D.nagg + 1

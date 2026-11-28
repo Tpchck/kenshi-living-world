@@ -26,6 +26,11 @@ last_verified: 2026-11-23
   counts as seen (`src=crime`).
 - Player attacks on a faction already go as `player_raid` / `attack_on_player` (melee hit hook), so `attacked` with the player is not emitted.
 - Callbacks are registered at load (T-001 H), the tick is only a fallback; silent when KMM_Gov is missing.
+- The relation callback also fires for the amount overload (third argument = points), so a deed needs proof: a melee blow
+  between the sides at most `hit_s` before the window (`late_s` per event id: bled out later, first aid, bed, capture), or,
+  for defeat, kill, execution and capture, the engine's own `Character.lastGuyWhoDefeatedMe` of a downed or dead member of
+  the victim naming the doer's faction (`by_record`; first read under `KMM_Gov.probe_call` key `deed_defeater`). A new
+  load-gate epoch drops the window and the blow records.
 
 ## State and switches
 - Per-window counters, per-session. Switch `runtime_off` entry `deeds`. Caps of events per day for NPC and player deeds.
@@ -35,6 +40,7 @@ last_verified: 2026-11-23
 - Direction of `self` / `otherFaction` was marked "?" until the game log; first callback seen 19.11 (`first callback: event 1 (attacked)`).
 
 ## Signs in save/log
+- Counters `stats.unbacked` against `emitted` and `by_record`.
 - deeds.log: `affectRelations hook registered`, `witness: notifyCrimeWitnessed hook registered`, `first callback: event ...`; chronicle.log deed lines.
 
 ## Duplicates

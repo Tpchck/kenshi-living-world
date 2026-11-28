@@ -244,6 +244,32 @@ check(D.off == true and DD.disabled().deeds == true, "tick error disables module
 local lg = io.open("TMPDIR/deeds.log", "r"); local s = lg and lg:read("*a") or ""; if lg then lg:close() end
 check(s:find("affectRelations hook registered", 1, true) and s:find("witness: notifyCrimeWitnessed hook registered", 1, true) and s:find("first callback:", 1, true) and s:find("deed: killed", 1, true)
       and (s:find("disabled until restart", 1, true) or s:find("failed, retry in", 1, true)), "log markers")
+-- late events and the engine record (late_s, by_record)
+do
+  local m = DD._D
+  m.off, m.off_p, m.hook_off, m.hook_off_p = false, nil, false, nil   -- the self-switch-off scenario above left the module off
+  local function fresh_day() DAYV = DAYV + 1; KMM_C_INT.hits = {} end
+  local function old_hit(a, b, ago) os.clock, KMM_OLD = function() return CLOCK - ago end, os.clock; KMM_C_INT.note_hit(a, b); os.clock = KMM_OLD end
+  fresh_day(); old_hit(FA, FB, 500); local g = #GOT; RAW(FB, FA, 12); pump(1)
+  check(#GOT == g + 1 and GOT[#GOT].kind == "captured", "a capture 500 s after the last blow is still a deed")
+  fresh_day(); old_hit(FA, FB, 500); g = #GOT; RAW(FB, FA, 4); pump(1)
+  check(#GOT == g, "a direct kill keeps the short window")
+  fresh_day(); g = #GOT
+  local T1 = C.cfg().town_info[TSID]
+  local winner = MKCH("W1", FA, T1.x + 60, T1.z, { platoon = "w_sq" })
+  local loser = MKCH("L1", FB, T1.x + 70, T1.z, { platoon = "l_sq" })
+  loser.isDown = function() return true end
+  loser.lastGuyWhoDefeatedMe = { getCharacter = function() return winner end }
+  CHARS = { PCS[1], loser, winner }
+  CLOCK = CLOCK + 60; RAW(FB, FA, 2); pump(1)
+  check(#GOT == g + 1 and GOT[#GOT].kind == "defeated", "no blow, but the engine record names the winner: " .. (#GOT - g))
+  check(DD.stats().by_record >= 1, "counted as backed by record")
+  fresh_day(); g = #GOT
+  loser.lastGuyWhoDefeatedMe = { getCharacter = function() return PCS[1] end }
+  CLOCK = CLOCK + 60; RAW(FB, FA, 2); pump(1)
+  check(#GOT == g, "a record naming another faction backs nothing")
+  CHARS = { PCS[1] }
+end
 RESULT = #FAILS == 0 and ("OK " .. N .. " checks, deeds=" .. #GOT) or ("FAIL: " .. table.concat(FAILS, "; "))
 '''.replace("TMPDIR", TMP), "disable")
 r = gstr("RESULT")
