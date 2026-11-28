@@ -2,6 +2,16 @@
 Independent read-only review. Four offline tests passed (rout, deeds 44, bridge 25, witness 31). Leads, not facts, until the
 signs below are read from a session.
 
+## Status after the follow-up commits (28.11, installed build e840962 has none of them yet)
+- Blocker: resolved (vanilla_combat switched off, paused work stashed) and the build of e840962 installed.
+- Fixed in code: S1 (ripple queued to the tick under probe ripple_affect), S3 logging (relation before -> after), S4
+  (unknown instead of free, also when the first read fails), S2 (late windows per event, the engine defeat record, review
+  pending), N2 (old blows dropped on a new load epoch). Follow-up review nits fixed (queue world tag, cooldown only when
+  queued, crash-lock line, probe path in the test).
+- Open: S3 ripple strength from data (after the first before/after line), S5 one reader for "caught" (three readers answer
+  different questions and their names are read in logs; low gain), N1, N3 (ask before brains go on), N4 done in bridge.md,
+  N5.
+
 ## Verdicts
 - Relation fix (e665524): OK to install; should-fix S2, S3.
 - Fate-of-the-beaten observation (b98dbd0): OK to install; should-fix S4, S5.
