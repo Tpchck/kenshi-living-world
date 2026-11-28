@@ -371,12 +371,13 @@ Combat weight there: katanas 1-8, sabres 6-10, polearms 8-32, hackers 24-32, blu
 
 ### Bleeding [ko][medical]
 - Immediate loss at the hit = (cut + pierce) x 0.2 x weapon bleed x race bleed.
-- Wound bleed = max(cut, pierce) x 0.01 x weapon bleed (crossbows: section 5); each wound clots at 0.0085 per second; small
-  wounds stop in about half a minute. Pure blunt wounds do not bleed. (guide said 0.001,
-  0.00085, projectiles 2.0; data: 0.01 "bleed rate", 0.0085 "bleeding clot rate", CONSTANTS; engine units unverified.)
+- Wound bleed = max(cut, pierce) x 0.001 x weapon bleed (crossbows: section 5); each wound clots at 0.00085 per second;
+  small wounds stop in about half a minute. Pure blunt wounds do not bleed. These per-second figures are the guide's;
+  the data constants are ten times larger (0.01 "bleed rate", 0.0085 "bleeding clot rate", CONSTANTS), in units not
+  settled (probably an engine time factor).
 - Loss per second = (sum of wounds + stump bleed) x Chance of death x 1.2 x race bleed (1.2 not in data).
-- Blood returns only once bleeding stopped: 0.4 x race heal rate per second, doubled in a bed (guide said 0.04; data:
-  0.4, CONSTANTS "blood recovery rate").
+- Blood returns only once bleeding stopped: 0.04 x race heal rate per second (guide), doubled in a bed; data constant 0.4
+  (CONSTANTS "blood recovery rate"), units not settled.
 - Race bleed / heal: Greenlander 1/1; Scorchlander 0.9/1.1; Shek 0.9/0.8; Hive 0.3/1; Skeleton 0.1/2.
 - DIFF: the notes (data) mention extra loss from any part below zero; these pages tie stump bleed to missing limbs only.
   [data] agrees with the notes ("extra blood loss from bodyparts").
@@ -412,8 +413,8 @@ Combat weight there: katanas 1-8, sabres 6-10, polearms 8-32, hackers 24-32, blu
   is not in data.)
 - Bleed stopped per wound per second = 6 x lerp(skill/100, 0.0005, 0.03): 0.012 / 0.074 / 0.18 (no kit: as skill 5) (not in
   data; engine-internal).
-- Kit use per second = 20 at skill 0 to 1.0 at 100 (own skill, not the ceiling), by time not by amount (guide said 2.0
-  to 0.1; data: "medkit drain 1" 20, "medkit drain 99" 1.0, CONSTANTS; engine units not verified).
+- Kit use per second = 2.0 at skill 0 to 0.1 at 100 (guide; own skill, not the ceiling), by time not by amount; the data
+  constants are ten times larger ("medkit drain 1" 20, "medkit drain 99" 1.0, CONSTANTS), units not settled.
 - A kit first stops bleeding, then marks damage as bandaged; only bandaged damage turns back into HP.
 - Order of use "body, then backpack, least filled first" and part order "blood, head, chest, stomach, arms, legs":
   [medical] states both; [ko] notes both are unsupported by data. UNVERIFIED.
