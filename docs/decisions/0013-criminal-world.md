@@ -10,7 +10,13 @@ and slavers hand in a prize worth the walk; otherwise anything: harvest, strip, 
 and the gear worth more than their own, sell it, wear it where it does not make a faction masquerade, use the best weapon
 they hold. A robber with someone's goods is not washed away by respawn.
 
+Recognition (playtest word 28.11): wanted posters, the player's characters too, sold in bars and where hunters are; not
+everyone recognises a wanted face, not at once, perhaps never; a covered head hinders; small criminals mostly pass,
+legends (by their bounty) are known. Searches beyond the town gate, rare and sensible, of NPCs too; a search or a face
+check raises the chance of being known. Underworld economy: drugs, turf and market wars tied to trade.
+
 ## Rules for every stage
+- Every event has a sensible frequency: caps and cooldowns, no spam.
 - One law for the player and NPCs; no squad exists only for the player; the reaction grows with the bounty, not with the
   player's strength. The strength of a hunting squad only decides whether it dares (the same for any prey).
 - Refused things stay refused: surrender and mercy actions, killer events, logic over the player's orders.
@@ -30,6 +36,8 @@ they hold. A robber with someone's goods is not washed away by respawn.
 - Robbery (ref/robbery.md), gear and persistence (ref/gear-circulation.md), squad control levers (docs/engine/npc-control.md):
   pending.
 
+Recognition and searches (ref/recognition.md) and the underworld economy (ref/underworld-economy.md): pending.
+
 ## Tiers (proposal)
 Thresholds the data already uses: low below 4000, normal 4000 to 25000, high above 25000. Castaway start: leader 20000
 (normal), veteran 3000 and four at 1500 (low).
@@ -47,6 +55,11 @@ Thresholds the data already uses: low below 4000, normal 4000 to 25000, high abo
 5. Harvest (pending ref/harvesting.md): by NPC squads where it fits the race; asked about the player's squad first.
 6. Delivery and tracking (pending docs/engine/npc-control.md): an existing hunter squad walks its prisoner to a law post
    and, later, travels toward a high bounty's last known region, also out of sight.
+
+7. Recognition (pending ref/recognition.md): who knows a face, posters, covered heads, searches that can end in it.
+8. Underworld economy (pending ref/underworld-economy.md): contraband per item, smugglers, turf and market wars on the
+   existing stock, racket and campaign modules.
+Stages 7 and 8 may move before 1-6 where they only need data; the order is fixed after their research.
 
 ## Order and gate
 Research files first, then stage 1 built and reviewed. The installed build has no played session yet: behaviour stages are
