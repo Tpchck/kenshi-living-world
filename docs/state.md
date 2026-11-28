@@ -1,8 +1,9 @@
 # State
 
-Installed 2026-11-28 21:28: build of commit e840962. mods.cfg 667. Installed files equal the build (552). Snapshot before:
-backup/releases/20261128_212838_pre_install; campaign copy backup/saves/20261127_045827_pre_install. verify_all OK, 154
-tests, 1 warning (Personalities EXPANDED 3704539745 changed). No session since 26.11 (CRASH 23:03:35 in a Platoon method
+Installed 2026-11-28 22:05: code of commit 51b2588 (data as e840962 plus the Shek rumour line; relation ripple, deed
+evidence and fate log fixes). mods.cfg 667. Installed files equal the build (552). Snapshot before:
+backup/releases/20261128_220556_pre_install; campaign copy backup/saves/20261127_045827_pre_install. verify_all OK, 154
+tests. No session since 26.11 (CRASH 23:03:35 in a Platoon method
 about 1 s after a second in-session reload; Steam had updated SquadAutonomy that morning: first suspect of a new crash).
 Signs need a new Castaway game: "Ordo Hermeticum" refers to the removed raid records (ADR 0005, 0012).
 No sign read yet: T-017 (debug.log "load gate: closed" with a growing epoch, "held hands valid k/n"), T-019, T-020,
@@ -21,10 +22,12 @@ Paused, out of the tree: git stash "paused 27.11" (copy logs/paused_work_2711_ev
 extortionists, race rules. Behaviour given to squads stays off.
 
 ## Next
-1. Review should-fix: relation ripple out of the engine callback under a probe with before/after values; deeds lose
-   captures and late events without a melee hit; a switched-off fate probe says unknown; one reader for "caught".
-2. NPC behaviour: where an existing vanilla mechanic can connect a broken loop (analysis, then the gate).
-3. First session on this build: tools/session_report.py.
+1. Criminal world (ADR 0013, proposed): research in docs/vanilla/ref/bounty-*.md done; robbery, gear circulation,
+   harvesting, docs/engine/npc-control.md running. Then stage 1 (road hunters take the wanted alive), reviewed.
+2. Paused work (check/paused-work-gate.md): race rules rebased in a worktree, install after the first session.
+3. NPC rescue and retreat tasks (check/npc-connections.md items 1-2), after the first session.
+4. First session on this build: tools/session_report.py. Signs of the fixes: "bridge ripple: ... relation b -> a",
+   "backed by engine record", "fate:" lines, no state/probe_ripple_affect or probe_deed_defeater lock.
 
 ## Course
 ADR 0008 (mechanics and NPC behaviour first), 0004 (P5), 0005 (save compatibility lowest), 0006 (tone), 0007 (done,
