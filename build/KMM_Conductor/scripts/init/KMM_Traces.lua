@@ -2630,7 +2630,8 @@ end
 ---------------------------------------------------------------------------------------------- ROBBERY: добыча NPC-отрядов рядом с игроком
 -- До 12 отрядов, участвовавших в драке (рядом упали/мертвы чужие, драка не у игрока): снимок инвентаря → прирост = добыча.
 -- Когда отряд покидает радиус игрока или исчезает — KMM_Conductor.loot_add(fid, cat, n, victim) + событие loot_carried (один раз на отряд).
--- Лучшая броня/оружие (по таблице gear_scores.json: sid → [score, group, flags]) надевается грабителем, а не уходит на продажу.
+-- Лучшая броня (по таблице gear_scores.json: sid → [score, group, flags]) надевается грабителем, а не уходит на продажу.
+-- Оружие в руки берёт отдельный проход NAT.WPN (ниже) — по самим вещам и для всех загруженных NPC, а не только после драки.
 local LT, nlt, LREP, nrep = {}, 0, {}, 0
 local GS, GS_TRIED
 local gear_cd = {}        -- хендл → os.clock() последнего переодевания
@@ -2843,7 +2844,7 @@ local function try_equip(ch, inv, now, handle, x, z)
       if it.isEquipped then
         if fl % 2 == 1 then return false end   -- WH-персонаж: не трогаем
         if not worn[grp] or sc > worn[grp].sc then worn[grp] = { sc = sc, it = it } end   -- ptr: frame (local to this call)
-      elseif fl % 2 == 0 then
+      elseif fl % 2 == 0 and grp:sub(1, 6) == "armour" then   -- weapons have one owner: NAT.WPN
         local locked = fl >= 2
         if locked then raceN = raceN or race_name(ch) end
         if (not locked or raceN:find("whistler", 1, true)) and not (over and over[gd.stringID]) then
@@ -2859,7 +2860,7 @@ local function try_equip(ch, inv, now, handle, x, z)
     local g
     if w then
       if n.sc >= w.sc * ratio and n.sc - w.sc >= diff then g = n.sc - w.sc end
-    elseif grp:sub(1, 6) == "armour" then g = n.sc end   -- пустой слот брони занимаем; оружие без аналога не меняем
+    else g = n.sc end   -- пустой слот брони занимаем
     if g and (not gain or g > gain) then pick, gain = grp, g end
   end
   if not pick then return false end
@@ -2870,6 +2871,433 @@ local function try_equip(ch, inv, now, handle, x, z)
   return true, item_cat(n.it), w and item_cat(w.it) or nil
 end
 local g_equip = guarded("loot_equip", try_equip)
+
+---------------------------------------------------------------------------------------------- WEAPONS IN HAND (playtest word 28.11)
+-- NPCs fight with the best weapon they carry. Every loaded NPC outside the player faction is looked at in turn (not only after a
+-- fight): the weapons are compared as item instances (class, grade, damage as made by their maker, weight) against the character's
+-- own skill, strength and dexterity. Primary = `back` slot (the `hip` one when `back` holds a crossbow); a crossbow is only
+-- replaced by a crossbow. The displaced weapon goes to the free hip slot if it fits, else to the main grid; nothing is destroyed.
+-- No near-player exclusion here: the one of the loot tracking only keeps fights next to the player out of the loot economy.
+-- What protects the player's side: player characters, the player faction and anyone "with the player" are skipped, and a
+-- character in combat is left alone (the weapon may be in the hands). Traders' squads are skipped (shop stock).
+-- Every engine call new in game sits under KMM_Gov.probe_call: wpn_state, wpn_items, wpn_stats, wpn_can, wpn_room, wpn_move,
+-- and for the rare paths wpn_restore (put back) and wpn_drop (to the ground).
+-- NAT field, not a local: the main chunk is near the 200-local limit.
+NAT.WPN = { cd = {}, ncd = 0, cur = 0, pause = -1e9, streak = 0, errs = 0, t_sum = -1e9, said = {}, skip = {},
+            n = { looked = 0, swapped = 0, failed = 0, noroom = 0, vetoed = 0 } }
+NAT.WPN.SKILL = { [0] = "katanas", [1] = "sabres", [2] = "blunt", [3] = "heavyWeapons", [4] = "hackers", [8] = "polearms" }
+NAT.WPN.GROUP = { ["weapon:katana"] = 0, ["weapon:sabre"] = 1, ["weapon:blunt"] = 2, ["weapon:heavy"] = 3, ["weapon:hacker"] = 4, ["weapon:polearm"] = 8 }
+function NAT.WPN.rd(fn) local ok, v = pcall(fn); if ok then return v end end
+function NAT.WPN.num(fn) local ok, v = pcall(fn); if ok and type(v) == "number" and v == v then return v end end
+function NAT.WPN.obj(fn) local ok, v = pcall(fn); if ok and v and v ~= true then return v end end
+function NAT.WPN.count(why) NAT.WPN.skip[why] = (NAT.WPN.skip[why] or 0) + 1 end
+function NAT.WPN.once(key, msg) if not NAT.WPN.said[key] then NAT.WPN.said[key] = true; dlog(msg) end end
+function NAT.WPN.probe(key, fn)   -- -> ok, results of fn; without Gov the call is not made
+  local g = rawget(_G, "KMM_Gov")
+  if not (g and g.probe_call) then return false, "no KMM_Gov" end
+  return g.probe_call(key, fn)
+end
+function NAT.WPN.allowed()
+  local g = rawget(_G, "KMM_Gov")
+  if not (g and g.probe_call and g.probe_ok) then return false, "no KMM_Gov" end
+  for _, k in ipairs({ "wpn_state", "wpn_items", "wpn_move", "wpn_restore", "wpn_drop" }) do
+    if not g.probe_ok(k) then return false, "probe " .. k .. " off" end
+  end
+  return true
+end
+-- who may be touched: -> nil, or the reason to leave the character alone
+function NAT.WPN.state(ch)
+  local W = NAT.WPN
+  local p = W.rd(function() return ch:isPlayerCharacter() end)
+  if p ~= false then return "player" end
+  if W.rd(function() return ch:isWithThePlayer() end) ~= false then return "with player" end   -- unreadable counts as yes
+  -- live state: the snapshot is up to a few seconds old
+  if W.rd(function() return ch:isDead() end) ~= false then return "dead" end
+  if W.rd(function() return ch:isDown() end) ~= false then return "down" end
+  if W.rd(function() return ch:isUnconcious() end) ~= false then return "unconscious" end
+  local okh, hands = pcall(function() return ch.weaponInHands end)
+  if not okh then return "hands unread" end
+  if hands then return "weapon in hands" end
+  local c = W.rd(function() return ch:isInCombatMode(true, true) end)
+  if c ~= false then return "combat" end
+  if W.rd(function() return ch:isAnimal() end) then return "animal" end   -- returns the animal object, nil for people
+  local s = W.rd(function() return ch:isSlave() end)
+  if s == 1 or s == true then return "slave" end   -- SlaveStateEnum IS_SLAVE; escaping and freed ones may arm themselves
+  if W.rd(function() return ch:isChainedMode() end) == true then return "chained" end
+end
+-- weapons of an inventory as plain readings; -> list, wh (an equipped off-world piece: the character is left alone)
+function NAT.WPN.items(inv, gs)
+  local W = NAT.WPN
+  local list, wh = {}, false
+  for _, item in ipairs(inv:getAllItems()) do
+    local gd = item:getGameData()
+    local sid = gd and gd.stringID
+    local rec = sid and gs[sid]
+    local eq = item.isEquipped and true or false
+    if eq and rec and (rec[3] or 0) % 2 == 1 then wh = true end
+    local grp = rec and rec[2] or nil
+    local ty = gd and gd.type
+    if sid and ((grp and (grp == "crossbow" or W.GROUP[grp])) or ty == 2 or ty == 107) then
+      local e = { sid = sid, name = tostring(gd.name or sid), data = gd, rec = rec, eq = eq, item = item }   -- ptr: frame (list of one character, dropped with the call)
+      local sec = W.rd(function() return item.inventorySection end)
+      if type(sec) == "string" and sec ~= "" then e.slot = sec end
+      e.wide, e.high = W.num(function() return item.itemWidth end), W.num(function() return item.itemHeight end)
+      e.xbow = grp == "crossbow" or ty == 107 or W.obj(function() return item:isCrossbow() end) ~= nil
+      e.cat = (not e.xbow) and grp and W.GROUP[grp] or nil
+      local w = W.obj(function() return item:isWeapon() end)
+      if w then
+        e.lvl = W.num(function() return w.level_0_100 end)
+        if not e.lvl then local l = W.num(function() return w:getLevel01() end); e.lvl = l and l * 100 or nil end
+        if not e.xbow then
+          local c = W.num(function() return w.category end) or W.num(function() return w:getCategory() end)
+          if c and W.SKILL[c] then e.cat = c end
+          local cw = W.num(function() return w.combatWeight end)
+          if cw and cw > 0 then e.weight = cw end
+          e.atk = W.num(function() return w.modAttack end)
+          local sw = W.obj(function() return w:isSword() end)
+          if sw then
+            local cut, blunt = W.num(function() return sw.cutDamage end), W.num(function() return sw.bluntDamage end)
+            if cut and blunt and cut >= 0 and blunt >= 0 and cut + blunt > 0 then e.cut, e.blunt = cut, blunt end
+            e.def = W.num(function() return sw.modDefence end)
+          end
+        end
+      end
+      list[#list + 1] = e
+    end
+  end
+  return list, wh
+end
+function NAT.WPN.stats(ch)
+  local W = NAT.WPN
+  local st = ch:getStats()
+  if not st then return nil end
+  local sk = { str = W.num(function() return st._strength end), dex = W.num(function() return st._dexterity end),
+               unarmed = W.num(function() return st.unarmed end) }
+  for cat, field in pairs(W.SKILL) do sk[cat] = W.num(function() return st[field] end) end
+  return sk
+end
+function NAT.WPN.short(e, sk) return (sk and sk.str and e.weight) and math.max(0, e.weight - sk.str) or 0 end
+-- one number per weapon for one character, on a given basis ("inst" | "grade" | "record"). inst follows the game's damage rule
+-- (cut grows with weapon skill + dexterity, blunt with half the skill + 1.5 strength) as a ratio, so the engine's unit does not matter;
+-- missing strength slows the swing down to half over 20 levels.
+function NAT.WPN.rate(e, basis, sk)
+  local S = (sk and e.cat and sk[e.cat]) or 0
+  local speed = 1 - 0.5 * math.min(1, NAT.WPN.short(e, sk) / 20)
+  if basis == "inst" then
+    local D, T = (sk and sk.dex) or 0, (sk and sk.str) or 0
+    local mods = 1 + math.max(-40, math.min(40, (e.atk or 0) + (e.def or 0))) / 100
+    return (e.cut * (S + D + 40) + e.blunt * (0.5 * S + 1.5 * T + 40)) * speed * mods
+  end
+  local sc = e.rec[1]
+  if basis == "grade" then sc = sc * (0.3 + 1.7 * math.max(0, math.min(100, e.lvl)) / 100) end
+  return sc * (S + 40) * speed
+end
+function NAT.WPN.basis(a, b)
+  local blind = a.sid == b.sid and a.lvl and b.lvl and a.lvl ~= b.lvl and a.cut == b.cut and a.blunt == b.blunt   -- the damage read ignores the grade
+  if a.cut and b.cut and not (a.xbow or b.xbow or blind) then return "inst" end
+  if a.rec and b.rec then
+    if a.lvl and b.lvl then return "grade" end
+    return "record"
+  end
+end
+-- is cand clearly better than cur for this character? -> ratio, basis | nil
+function NAT.WPN.better(cand, cur, sk)
+  local W = NAT.WPN
+  local basis = W.basis(cand, cur)
+  if not basis then return nil end
+  local need
+  if cand.xbow then need = P.wpn_xbow_ratio or 1.2
+  else
+    if cand.cat and cand.cat == cur.cat then need = P.wpn_same_ratio or 1.1
+    else   -- another class only with the skill known and not far behind the one in use
+      local a, b = sk and cand.cat and sk[cand.cat], sk and cur.cat and sk[cur.cat]
+      if not (a and b) or a < b - (P.wpn_skill_gap or 15) then return nil end
+      need = P.wpn_cross_ratio or 1.35
+    end
+    if W.short(cand, sk) > math.max(P.wpn_short_max or 10, W.short(cur, sk)) then return nil end   -- too heavy for this one
+  end
+  local base = W.rate(cur, basis, sk)
+  if base <= 0 then return nil end
+  local ratio = W.rate(cand, basis, sk) / base
+  if ratio < need then return nil end
+  return ratio, basis
+end
+function NAT.WPN.fits(e, slot)   -- footprints seen in saves: hip up to 7 x 1, back up to 10 x 2
+  if not (e.wide and e.high) then return slot == "back" end
+  if slot == "hip" then return e.wide <= 7 and e.high <= 1 end
+  return e.wide <= 10 and e.high <= 2
+end
+function NAT.WPN.ok_item(e, race, over)   -- the restrictions of the build: known flags, not off-world, race lock, town cap
+  if not e.rec then return false end
+  local fl = e.rec[3] or 0
+  if fl % 2 == 1 then return false end
+  if fl >= 2 and not race():find("whistler", 1, true) then return false end
+  return not (over and over[e.sid])
+end
+-- -> { new, old (in the target slot, may be nil), cur (compared with, may be nil), slot, ratio, basis, hip_free } | nil, why
+function NAT.WPN.plan(list, sk, race, over)
+  local W = NAT.WPN
+  local back, hip
+  for _, e in ipairs(list) do
+    if e.eq then
+      if e.slot == "back" then back = e elseif e.slot == "hip" then hip = e else return nil, "slot unread" end
+    end
+  end
+  local function pick(slot, cur, xbow)
+    local cands = {}
+    for _, e in ipairs(list) do
+      if e ~= cur and e.xbow == xbow and (not e.eq or (not xbow and slot == "back" and e == hip)) and W.fits(e, slot) and W.ok_item(e, race, over) then
+        cands[#cands + 1] = e
+      end
+    end
+    local best, br, bb
+    if cur then
+      for _, e in ipairs(cands) do
+        local r, b = W.better(e, cur, sk)
+        if r and (not br or r > br) then best, br, bb = e, r, b end
+      end
+    else   -- nothing in hand: the best of what is carried, all on one basis
+      local basis = "inst"
+      for _, e in ipairs(cands) do
+        if basis == "inst" and not e.cut then basis = "grade" end
+        if basis == "grade" and not e.lvl then basis = "record" end
+      end
+      for _, e in ipairs(cands) do
+        if W.short(e, sk) <= (P.wpn_short_max or 10) then
+          local r = W.rate(e, basis, sk)
+          if not br or r > br then best, br, bb = e, r, basis end
+        end
+      end
+      br = nil
+    end
+    return best, br, bb
+  end
+  local slot, cur
+  if back and back.xbow then
+    if not (hip and hip.xbow) then slot, cur = "hip", hip end
+  elseif back then slot, cur = "back", back
+  elseif not (hip and hip.xbow) then slot, cur = "back", hip end
+  if slot then
+    local old
+    if slot == "back" then old = back else old = hip end   -- not `and/or`: an empty back must stay empty-handed (nil)
+    local new, r, b = pick(slot, cur, false)
+    -- empty-handed and better with bare hands than with this weapon: a martial artist carrying loot
+    if new and not (back or hip) and sk and (sk.unarmed or 0) >= 20 and sk.unarmed > ((new.cat and sk[new.cat]) or 0) then new = nil end
+    if new then return { new = new, old = old, cur = cur, slot = slot, ratio = r, basis = b, hip_free = (hip == nil or new == hip) } end
+  end
+  for _, c in ipairs({ { "back", back }, { "hip", hip } }) do
+    if c[2] and c[2].xbow then
+      local new, r, b = pick(c[1], c[2], true)
+      if new then return { new = new, old = c[2], cur = c[2], slot = c[1], ratio = r, basis = b, hip_free = false } end
+    end
+  end
+  return nil
+end
+-- The move itself. One rule above all: an item the inventory may still hold is never added a second time (two references to one
+-- item corrupt the heap, as in the crash of 17.11). So every add after a removal asks inv:hasItem first, an unreadable answer
+-- counts as held, and equipItem is not used at all (the item would be outside every inventory).
+function NAT.WPN.held(inv, x)   -- true | false | nil (unreadable)
+  local v = NAT.WPN.rd(function() return inv:hasItem(x) end)
+  if type(v) == "boolean" then return v end
+end
+function NAT.WPN.section_add(inv, x, slot)   -- x is in no inventory -> true (it is there now) | false (refused) | nil (unknown)
+  local ret
+  NAT.WPN.rd(function() ret = inv:getSection(slot):addItem(x, 1) end)   -- may place the item and still return nothing
+  local h = NAT.WPN.held(inv, x)
+  if h == true or ret == true then return true end
+  return h
+end
+-- an item taken out goes back: its section, else the main grid (probe wpn_restore), else the ground (probe wpn_drop).
+-- -> where it is: the section, "main", "ground", "held" (not added: already or maybe held), "lost" (no add worked)
+function NAT.WPN.put_back(inv, x, slot)
+  local W = NAT.WPN
+  if W.held(inv, x) ~= false then return "held" end
+  if slot and slot ~= "main" then
+    local ok, r = W.probe("wpn_restore", function() return W.section_add(inv, x, slot) end)
+    if ok and r == true then return slot end
+    if W.held(inv, x) ~= false then return "held" end
+  end
+  local ok, r = W.probe("wpn_restore", function() return inv:addItem(x, 1, false, false) end)
+  if ok and r == true then return "main" end
+  local h = W.held(inv, x)
+  if h ~= false then return h and "main" or "held" end
+  ok, r = W.probe("wpn_drop", function() return inv:addItem(x, 1, true, false) end)   -- destroyOnFail stays false
+  if ok then return r == true and "main" or "ground" end
+  dlog("wpn FAIL: a weapon could not be given back: " .. tostring(r))
+  return "lost"
+end
+-- take both out (never destroy), the new one into the slot, the old one to the free hip slot or the main grid; a failed step
+-- puts back what was taken. -> true, where the new one sits, where the old one went | false, failed step
+function NAT.WPN.move(inv, plan)
+  local W = NAT.WPN
+  local new, old = plan.new, plan.old
+  -- the read every later step relies on, tried while both are certainly held
+  if W.held(inv, new.item) ~= true or (old and W.held(inv, old.item) ~= true) then return false, "hasItem unreadable" end
+  local function take(x, back_to)
+    local got = W.obj(function() return inv:removeItemDontDestroy_returnsItem(x, 1, false) end)
+    if got and W.held(inv, got) == false then return got end
+    if not got then W.put_back(inv, x, back_to) end   -- no-op unless it left the inventory without being returned
+    return nil
+  end
+  local o2, n2
+  if old then o2 = take(old.item, plan.slot); if not o2 then return false, "take old" end end
+  n2 = take(new.item, new.eq and new.slot or "main")
+  if not n2 then
+    if o2 then W.put_back(inv, o2, plan.slot) end
+    return false, "take new"
+  end
+  local placed = W.section_add(inv, n2, plan.slot)
+  if placed ~= true then
+    local nw = W.put_back(inv, n2, new.eq and new.slot or "main")   -- skipped by itself when unknown
+    local ow = o2 and W.put_back(inv, o2, plan.slot) or "-"
+    return false, "equip new (new -> " .. nw .. ", old -> " .. ow .. ")"
+  end
+  local at = W.rd(function() return n2.inventorySection end)
+  local went = "-"
+  if o2 then
+    local hip
+    if plan.slot == "back" and plan.hip_free and W.fits(old, "hip") then hip = W.section_add(inv, o2, "hip") end
+    if hip == true then went = "hip" else went = W.put_back(inv, o2, nil) end
+  end
+  return true, (type(at) == "string" and at ~= "") and at or plan.slot, went
+end
+function NAT.WPN.desc(e)
+  if not e then return "nothing" end
+  return string.format("%s [%s] L=%s cut=%s blunt=%s cls=%s kg=%s", e.name, e.sid, e.lvl and string.format("%.0f", e.lvl) or "?",
+    e.cut and string.format("%.2f", e.cut) or "?", e.blunt and string.format("%.2f", e.blunt) or "?", tostring(e.cat or (e.xbow and "xbow") or "?"),
+    e.weight and string.format("%.0f", e.weight) or "?")
+end
+-- one character; -> "swapped" | "failed" | "noroom" | "vetoed" | nil
+function NAT.WPN.look(ch, r, gs)
+  local W = NAT.WPN
+  local oks, why = W.probe("wpn_state", function() return W.state(ch) end)
+  if not oks then error("state: " .. tostring(why)) end
+  if why then W.count(why); return nil end
+  local oki, list, wh = W.probe("wpn_items", function() local i = ch:getInventory(); local l, w = W.items(i, gs); return l, w end)
+  if not oki then error("items: " .. tostring(list)) end
+  if wh then W.count("off-world wearer"); return nil end
+  if #list == 0 then W.count("no weapon"); return nil end
+  local spare = 0
+  for _, e in ipairs(list) do if not e.eq or e.slot == "hip" then spare = spare + 1 end end
+  if spare == 0 then W.count("nothing spare"); return nil end
+  local okk, sk = W.probe("wpn_stats", function() return W.stats(ch) end)
+  if not okk then W.once("stats", "wpn: skills unreadable (" .. tostring(sk) .. "): only same-class changes"); sk = nil end
+  local e1 = list[1]
+  W.once("read", string.format("wpn read (first): %s eq=%s slot=%s size=%sx%s | str=%s dex=%s skill=%s", W.desc(e1), tostring(e1.eq),
+    tostring(e1.slot), tostring(e1.wide), tostring(e1.high), tostring(sk and sk.str), tostring(sk and sk.dex), tostring(sk and e1.cat and sk[e1.cat])))
+  local rn
+  local function race() rn = rn or race_name(ch); return rn end
+  local plan, nope = W.plan(list, sk, race, NAT.GEAR.at(r.x, r.z))
+  if nope then W.once("plan_" .. nope, "wpn FAIL: " .. nope .. " (" .. W.desc(e1) .. ")") end
+  if not plan then W.count(nope or "none better"); return nil end
+  local inv = ch:getInventory()
+  -- the engine's own veto (a missing arm and the like): trusted only when it accepts the weapon now in use
+  if plan.cur then
+    local okc, veto = W.probe("wpn_can", function()
+      local ai = ch:getAI()
+      return ai:canUseWeapon(plan.cur.item) == true and ai:canUseWeapon(plan.new.item) == false
+    end)
+    if okc and veto == true then W.n.vetoed = W.n.vetoed + 1; return "vetoed" end
+    if not okc then W.once("can", "wpn: canUseWeapon unavailable (" .. tostring(veto) .. ")") end
+  else   -- nothing to test the veto against: the engine must not refuse the new one
+    local okc, can = W.probe("wpn_can", function() return ch:getAI():canUseWeapon(plan.new.item) end)
+    if not okc then W.once("can", "wpn: canUseWeapon unavailable (" .. tostring(can) .. ")"); W.count("use unchecked"); return nil end
+    if can == false then W.n.vetoed = W.n.vetoed + 1; return "vetoed" end
+  end
+  local old = plan.old
+  if old then   -- the old one may end in the grid (also when the hip refuses it): is there room
+    local frees = not plan.new.eq and plan.new.wide and old.wide and plan.new.wide >= old.wide and plan.new.high >= old.high
+    if not frees then
+      local okr, room = W.probe("wpn_room", function() return inv:getSection("main"):hasRoomForItem(old.data, 1) end)
+      if not okr or room ~= true then
+        W.n.noroom = W.n.noroom + 1
+        if not okr then W.once("room", "wpn FAIL: room check (" .. tostring(room) .. ")") end
+        return "noroom"
+      end
+    end
+  end
+  local name = tostring(W.rd(function() return ch:getName() end) or "?")
+  local who = string.format("%s (%s %s)", name, tostring(r.fid), tostring(r.pkey))
+  local okm, done, at, went = W.probe("wpn_move", function() return W.move(inv, plan) end)
+  if okm and done then
+    W.n.swapped = W.n.swapped + 1; W.streak = 0
+    dlog(string.format("wpn ok: %s takes %s into %s, over %s (%s x%s); old -> %s", who, W.desc(plan.new), at, W.desc(plan.cur),
+      tostring(plan.basis), plan.ratio and string.format("%.2f", plan.ratio) or "-", went))
+    return "swapped"
+  end
+  W.n.failed = W.n.failed + 1; W.streak = W.streak + 1
+  dlog(string.format("wpn FAIL: %s %s: new %s, old %s", who, tostring(okm and at or done), W.desc(plan.new), W.desc(plan.old)))
+  if W.streak >= (P.wpn_fail_streak or 3) then
+    W.streak = 0; W.pause = os.clock() + (P.wpn_fail_pause or 1800)
+    dlog("wpn: moves keep failing, pause " .. tostring(P.wpn_fail_pause or 1800) .. " s")
+  end
+  return "failed"
+end
+-- T-003 porters carry shop goods: the cargo of an active KMM_Town job is not theirs to wield
+function NAT.WPN.porter(h)
+  local t = rawget(_G, "KMM_Town")
+  if not (t and t.carrying) then return false end
+  local ok, v = pcall(t.carrying, h)
+  return not ok or v == true
+end
+function NAT.WPN.summary()
+  local W = NAT.WPN
+  local keys, parts = {}, {}
+  for k in pairs(W.skip) do keys[#keys + 1] = k end
+  table.sort(keys)
+  for _, k in ipairs(keys) do parts[#parts + 1] = k .. "=" .. W.skip[k] end
+  return string.format("wpn: looked %d, taken %d, failed %d, no room %d, vetoed %d, errors %d; skipped: %s",
+    W.n.looked, W.n.swapped, W.n.failed, W.n.noroom, W.n.vetoed, W.errs, #parts > 0 and table.concat(parts, ", ") or "-")
+end
+function NAT.WPN.pass(px, pz)
+  local W = NAT.WPN
+  if P.wpn_enabled == false then return end
+  local now = os.clock()
+  if now < W.pause then return end
+  local gs = gear_scores()
+  if not gs then W.once("table", "wpn FAIL: gear_scores.json not read"); return end
+  local ok, why = W.allowed()
+  if not ok then W.once("off", "wpn FAIL: pass not allowed: " .. tostring(why)); return end
+  local ep = PACE.epoch()
+  if W.ep ~= ep then W.ep, W.cd, W.ncd, W.cur = ep, {}, 0, 0 end
+  local pf = CFG.player_faction
+  local list = get_snap(snap_ttl()).list
+  local n, looked, handles = #list, 0, 0
+  local start = W.cur
+  for k = 1, n do
+    local i = (start + k - 1) % n + 1
+    local r = list[i]
+    W.cur = i
+    if not r.dead and r.fid and r.fid ~= pf and dist(px, pz, r.x, r.z) <= (P.wpn_radius or 8000) then
+      handles = handles + 1
+      local h
+      if r.pkey == "" then W.count("no squad")   -- trader or not cannot be told
+      elseif r.down then W.count("down")
+      elseif pkf(r, "trader") then W.count("trader")
+      else h = r.h end
+      if h and W.porter(h) then W.count("porter"); h = nil end
+      if h and now >= (W.cd[h] or -1e9) then
+        if W.ncd > 3000 then W.cd, W.ncd = {}, 0 end
+        if not W.cd[h] then W.ncd = W.ncd + 1 end
+        W.cd[h] = now + (P.wpn_look_gap or 120)
+        looked = looked + 1; W.n.looked = W.n.looked + 1
+        local okl, res = pcall(W.look, r.ch, r, gs)
+        if not okl then
+          W.errs = W.errs + 1
+          if W.errs <= 5 then dlog("wpn FAIL: " .. tostring(res)) end
+        elseif res then
+          W.cd[h] = now + (res == "swapped" and (P.wpn_swap_gap or 600) or (P.wpn_fail_gap or 1800))
+          if res == "swapped" or res == "failed" then break end   -- one inventory change per pass
+        end
+      end
+    end
+    if looked >= (P.wpn_look_per_pass or 4) or handles >= (P.wpn_handles_per_pass or 40) then break end
+  end
+  if (W.n.looked > 0 or next(W.skip)) and now - W.t_sum >= (P.wpn_report_seconds or 600) then
+    W.t_sum = now
+    dlog(W.summary())
+  end
+end
 
 local function loot_finish(key, e)
   LT[key] = nil; nlt = nlt - 1
@@ -3232,6 +3660,7 @@ local g_dead = guarded("dead_caravans", kill_dead_caravans)
 local g_prices = guarded("prices", prices)
 local g_lost = guarded("caravan_lost", lost_scan)
 local g_loot = guarded("loot_scan", loot_scan)
+NAT.gw = guarded("weapon_pass", NAT.WPN.pass)
 local g_base = guarded("base_track", base_track)
 local g_tier = guarded("tier_watch", tier_watch)
 local g_first = guarded("first_hour", first_hour)
@@ -3280,11 +3709,13 @@ local function scans(now, sm, beat, px, pz)   -- сканы по снимку: �
     if #dead_watch > 0 and beat_due(beat, P.dead_scan_seconds or 4) then t_dead = now; g_dead() end
     if beat_due(beat, P.lost_scan_seconds or 5) then t_lost = now; scan_window(px, pz) end
     if beat_due(beat, P.loot_scan_seconds or 6) then t_loot = now; g_loot(px, pz) end
+    if beat_due(beat, P.wpn_scan_seconds or 6) then NAT.gw(px, pz) end
     if beat_due(beat, P.price_seconds or 20) then t_prices = now; g_prices(px, pz) end
   else
     if now - t_dead >= (P.dead_scan_seconds or 4) then t_dead = now; g_dead() end
     if now - t_lost >= (P.lost_scan_seconds or 5) then t_lost = now; scan_window(px, pz) end
     if now - t_loot >= (P.loot_scan_seconds or 6) then t_loot = now; g_loot(px, pz) end
+    if now - (NAT.t_wpn or 0) >= (P.wpn_scan_seconds or 6) then NAT.t_wpn = now; NAT.gw(px, pz) end
     if now - t_prices >= (P.price_seconds or 20) then t_prices = now; g_prices(px, pz) end
   end
 end
@@ -3389,6 +3820,8 @@ KMM_Traces = {
   pace_class = function(job) return PACE.class(job), PACE.hostile(job) end,
   loot_state = function() return LT, gstat end,
   _equip = function(ch, inv, now, h) return try_equip(ch, inv, now or os.clock(), h or "h") end,
+  weapons = function() return NAT.WPN end,   -- weapon pass: counters n, cooldowns; _pass(px, pz) runs one pass
+  _weapon_pass = function(px, pz) if not init() then return nil end; return NAT.gw(px or 0, pz or 0) end,
 }
 
 -- PUBLISH (2026-11-16): KenshiLua runs each init script in its own sandbox; a plain global stays inside it.

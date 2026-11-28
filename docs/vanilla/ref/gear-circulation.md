@@ -73,6 +73,9 @@ Read 2026-11-28 for Kenshi 1.0.65 and the merged build. Facts only; no design.
 
 ## 2. Our auto-equip (`loot_equip`, KMM_Traces.lua) and why the reported case is missed
 
+State as read on 28.11, before the weapon pass: weapons are now handled by `NAT.WPN` (docs/modules/runtime/traces.md),
+and `loot_equip` covers armour only.
+
 ### What it covers
 Code: build/KMM_Conductor/scripts/init/KMM_Traces.lua, `loot_scan` and `try_equip` (about lines 2630-3010). No `loot_*`
 override exists in conductor.json, so the code defaults apply.

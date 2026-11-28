@@ -1050,6 +1050,7 @@ KMM_Town.status = function()
     s.walk_timeout, s.reorders, table.concat(d, ","))
 end
 KMM_Town.u3 = function() return RT.u3 end   -- U3: счётчики голода в постройках (passes/starved/restored/kept/flipped/...)
+KMM_Town.carrying = function(k) return RT.jobs[k] ~= nil end   -- porter with an item of a job (k = hand:toString()): KMM_Traces leaves him alone
 KMM_Town._rt = RT
 rawset(_G, "KMM_Town", KMM_Town)
 

@@ -37,6 +37,30 @@ last_verified: 2026-11-23
 - Runtime state is per session (queue, cooldowns); persistent squads live in the game save. Switch: `runtime_off` entry `traces`.
 - Each function disables itself on first error until restart; `herald off until restart` if no liveness character.
 
+## Weapons in hand (playtest word 28.11; ADR 0013 stage 4)
+- `NAT.WPN` (guard `weapon_pass`): loaded NPCs outside the player faction within `wpn_radius` 8000 are looked at in turn; the primary weapon is the best one
+  carried. Runs on its own, not tied to a fight. `loot_equip` now dresses armour only. Switch: params.traces `wpn_enabled`.
+- Left alone: player characters, the player faction, anyone not read as `isWithThePlayer == false`, trader squads and records with no squad key, porters of an
+  active KMM_Town job (`KMM_Town.carrying`), characters in combat, with `weaponInHands` set, down, unconscious or dead (read live), slaves, chained, animals,
+  wearers of an off-world piece. No near-player exclusion: the one of the loot tracking protects only the loot economy, not the player.
+- Comparison of item instances: `Weapon.category`, `level_0_100`, `combatWeight`, `modAttack`, `Sword.cutDamage/bluntDamage/modDefence` (made values, maker
+  included) against the class skill, strength and dexterity. Fallbacks: record score x grade, then record score alone (also grade when the damage read does not
+  change between two grades of one record). Needed gain: same class 1.1, other class 1.35 with its skill not more than 15 behind and the weight within
+  strength + 10, crossbow 1.2 (crossbow for crossbow only).
+- Slots: primary is `back`; `hip` when `back` holds a crossbow. The old weapon goes to the free hip slot if it fits (up to 7 x 1), else to `main`; no room there:
+  no move (checked for the hip path too). Move: both removed, then added by section; `equipItem` is not used; every add after a removal asks `hasItem` first
+  and an unreadable answer counts as held (a second reference to one item corrupts the heap). Empty hands need `canUseWeapon ~= false`. Empty hands with unarmed above the weapon skill (20+): kept empty.
+- Restrictions: only records in gear_scores.json (flags known), never off-world, Whistler lock, over-cap items stay in the bag inside civil walls;
+  `AI:canUseWeapon` vetoes only when it accepts the weapon in use.
+- Budget: every 6 s, up to 40 nearby records and 4 inventories per pass, one change per pass; per character 120 s between looks, 600 s after a change, 1800 s
+  after a failure, no room or a veto; three failures in a row pause the pass 1800 s.
+- Probes (state/probe_*.lock): `wpn_state`, `wpn_items`, `wpn_stats`, `wpn_can`, `wpn_room`, `wpn_move`, `wpn_restore`, `wpn_drop`. None of these calls is confirmed in game.
+- gear_scores.json: written by tools/conductor/gen_gear_scores.py from data/catalog.json (deterministic; refreshed 28.11 from the catalog of 27.11). Not a build
+  stage: the catalog itself is made by hand (tools/catalog.py). Weapons outside the catalog are compared when in hand but never taken.
+- Test: build/KMM_Conductor/_dev/test_weapons.py.
+- Signs (debug.log): `wpn read (first): ...` (readings are not `?`, slot is back/hip), `wpn ok: <who> takes ... into back, over ...; old -> hip|main`,
+  `wpn FAIL: ...`, every 10 min `wpn: looked N, taken N, failed N, ...; skipped: reason=N, ...` (reasons met before the look, such as trader or porter, count every pass); a save shows the higher grade in `back`.
+
 ## Pressure at the walls (T-007 step 2, ADR 0004; review fixes)
 - War columns and siege besiegers (tag `siege_besiegers`; the storm still walks in) run the vanilla package 5201 (patrol around the spawn point, signal 6, unloaded PATROL_SHORTRANGE),
   no targetTown, persistent. Columns have their own pool `col` (column_persist_max 6) and wait for a free place instead of becoming temporary; the other modules keep the `ext` pool.

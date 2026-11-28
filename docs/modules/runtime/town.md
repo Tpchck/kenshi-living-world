@@ -33,6 +33,7 @@ Returned in T-003 from the parent of a4f55e1 (deleted 19.11). Data part (AI pack
   goes back to its crate (or master), else to the trader, nothing credited (review 3 N2: the very item of the job, found by the handle kept
   at pick-up, never another item of the same type); log `porter did not reach the shop in 240 s (N from it, …): the
   … item back to the crate|trader|kept`. R3: `addOrder` runs under the shared crash lock `KMM_Gov.probe_call("addOrder")`.
+- `KMM_Town.carrying(hand string)`: true while that character has an active porter job; the weapon pass of KMM_Traces leaves him alone.
 - Visibility: the item lies in the crate, the porter walks with it, then it lies on the shop shelf; arrival is checked every poll (2 s).
 - U3: vanilla `PRODUCTION_STARVED` by the Stock shelf, smooth, with rollback on abundance.
 
