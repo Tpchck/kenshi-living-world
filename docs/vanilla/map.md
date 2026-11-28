@@ -117,6 +117,9 @@ settlement and defence -> factions, bosses, world states -> self-set goals (reli
 - ref/factions-world.md - relations, diplomats, every large and small faction, world states, raids, law, slavery.
 - ref/places-creatures.md - regions, towns, ruins, creatures and nests, races, starts.
 - ref/npc-behaviour.md - how NPC groups act; ref/play-styles.md - how people play.
+- ref/ai-packages-data.md - the behaviour packages that exist in the vanilla data, who carries them.
+- ref/factions-extra.md, ref/regions-extra.md - minor factions and regions not covered above.
+- check/ - the same numbers checked against the game data (one file per area), plus our changes set against this map.
 - First pass: body-and-survival.md, combat-and-ai.md, world-and-economy.md, progression-and-races.md,
   gameplay-pipeline.md, ingame-instructions.md (the game's own texts), reading-notes.md.
 
