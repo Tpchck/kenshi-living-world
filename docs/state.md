@@ -1,36 +1,30 @@
 # State
 
-Installed 2026-11-27 13:55: main c8ce7b9. mods.cfg 667. KMM_Native 2.7.2. Snapshot: backup/releases/20261127_135508_pre_install.
-Campaign copy: backup/saves/20261127_045827_pre_install ("Ordo Hermeticum" unchanged since). verify_all OK, 147 tests,
-1 warning. Offline replay of the saved state, 60 days: no Lua errors (the engine is not part of it). Steam updated
-SquadAutonomy 27.11 08:08, after the 06:14 install: first suspect of a new crash. verify_all 28.11: OK, 155 tests,
-Personalities EXPANDED (3704539745) changed since the install. Last analysed session 26.11
-22:39..23:03: CRASH in a Platoon method about 1 s after a second in-session world reload.
-No sign read yet: T-017 (debug.log "load gate: closed" with a growing epoch, "epoch N: held hands valid k/n", no new
-crashDump after an in-session load), T-019, T-020, T-018, T-022..T-024 (new game), T-025 (signs in the task file).
+Installed 2026-11-28 21:28: build of commit e840962. mods.cfg 667. Installed files equal the build (552). Snapshot before:
+backup/releases/20261128_212838_pre_install; campaign copy backup/saves/20261127_045827_pre_install. verify_all OK, 154
+tests, 1 warning (Personalities EXPANDED 3704539745 changed). No session since 26.11 (CRASH 23:03:35 in a Platoon method
+about 1 s after a second in-session reload; Steam had updated SquadAutonomy that morning: first suspect of a new crash).
+Signs need a new Castaway game: "Ordo Hermeticum" refers to the removed raid records (ADR 0005, 0012).
+No sign read yet: T-017 (debug.log "load gate: closed" with a growing epoch, "held hands valid k/n"), T-019, T-020,
+T-018, T-022..T-025; this install: weapon variety, rare heavy gear on guards, capped crown, start healing kit, deeds need
+a real blow, fate-of-the-beaten log ("rout:", "fate:" lines).
 
 ## Now (28.11)
-Understand before changing (docs/decisions/0011). Done: the game map (docs/vanilla/map.md); numbers checked against the
-data and ref files corrected (docs/vanilla/check/); our changes set against the map (check/our-changes-vs-map.md: 58
-rows, 10 match, 21 differ, 27 outside; 4 open questions: XP curve, run fatigue, large-base raids, crown cap). No design,
-data or runtime changes and no installs.
-Open in the map: sight and hearing distances, civilian flight, squad and caravan destinations, what a beaten squad does
-next, per-second units of bleed, clot, blood return and kit use; large Steam guides refused (429).
-Installed combat is not vanilla (third-party layer): 5 attack slots, Toughness resistance +-0.85, carry person 80, kit
-drain 36, base block 85. Ours and installed: XP curve 5/30 (vanilla 10/25).
-Neither HEAD nor the tree may be installed (check/review-uninstalled.md): HEAD has the withdrawn vanilla_combat parts on;
-the tree holds paused work (faction temper, extortionists, race rules; copy logs/paused_work_2711_evening.patch). build/
-is from 27.11 15:27 with HEAD's returns, not the installed set.
-Committed, not installed, reviewed OK: weapon variety, rare heavy gear, crown relic, start healing kit, behaviour to
-squads (off), fate-of-the-beaten observation, relation fix. Should-fix: queue the relation ripple out of the engine
-callback and log values before and after; deeds lose captures and late events without a melee hit; a switched-off fate
-probe must say unknown; one reader for "caught".
+Understand before changing (ADR 0011). Done: the game map (docs/vanilla/map.md), numbers checked against the data
+(docs/vanilla/check/), our changes set against the map (check/our-changes-vs-map.md), review (check/review-uninstalled.md).
+ADR 0012: raid copies for big bases removed, crown cap installed, XP curve 5/30 kept (watch growth per game day); run
+fatigue unanswered, unchanged. Combat is as before the install: third-party values (5 attack slots, Toughness
+resistance +-0.85, carry person 80, kit drain 36, base block 85); the withdrawn vanilla_combat parts are off.
+Open in the map: sight and hearing distances, civilian flight, squad destinations, what a beaten squad does next, units
+of bleed, clot and kit use; large Steam guides refused (429).
+Paused, out of the tree: git stash "paused 27.11" (copy logs/paused_work_2711_evening.patch): faction temper,
+extortionists, race rules. Behaviour given to squads stays off.
 
 ## Next
-1. Playtest questions from the comparison (own settings and own-squad feel), one plain question each.
-2. ADR 0009/0010 lines the map does not support; keep, change or drop each paused and committed item.
-3. Before any install: vanilla_combat parts off in their own commit, paused work set aside, rebuild from a clean tree.
-4. First session on the current build: tools/session_report.py.
+1. Review should-fix: relation ripple out of the engine callback under a probe with before/after values; deeds lose
+   captures and late events without a melee hit; a switched-off fate probe says unknown; one reader for "caught".
+2. NPC behaviour: where an existing vanilla mechanic can connect a broken loop (analysis, then the gate).
+3. First session on this build: tools/session_report.py.
 
 ## Course
 ADR 0008 (mechanics and NPC behaviour first), 0004 (P5), 0005 (save compatibility lowest), 0006 (tone), 0007 (done,
