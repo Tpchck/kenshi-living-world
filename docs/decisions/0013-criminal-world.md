@@ -43,7 +43,10 @@ check raises the chance of being known. Underworld economy: drugs, turf and mark
   task re-equips or sells. Disguise = hat and body pieces of a faction; many factions (hives, mercenaries, starving
   bandits, nomads) have no uniform. Most squads are already persistent; moving an item to a trader is proven for loaded
   characters only.
-- Robbery (ref/robbery.md): pending.
+- Robbery (ref/robbery.md): vanilla takes no cats; the build's third-party "Money theft" mod takes fixed tiers up to
+  100000 from the player only (smaller from big squads and high town level, nothing above 50 members), through a looting
+  line with 60 to 80 chance. No item filter for looted goods in data. NPC robbing NPC of cats: none. Whether a taken sum
+  above the wallet empties it is unverified.
 
 Recognition and searches (ref/recognition.md) and the underworld economy (ref/underworld-economy.md): pending.
 
@@ -58,7 +61,9 @@ Thresholds the data already uses: low below 4000, normal 4000 to 25000, high abo
    Signs: a bountied NPC carried or caged far from towns in a save; bounty_spotted effects on the road.
 2. Law patrols and slavers by their own law (data): the arrest after a won fight without the town condition for law road
    squads; slavers hand in a high prize, chain a low one.
-3. Robbery (pending ref/robbery.md): cats down to zero as a rule; better gear taken.
+3. Robbery: cats down to nearly zero as a rule (data first: fine tiers over the mod's own lines, no reductions, so most of
+   the wallet goes even if an oversized sum does not empty it); more looting squads; better gear taken. NPC victims need
+   the runtime. Built after stage 1 (both add records).
 4. Circulation (pending ref/gear-circulation.md): best weapon into the hands; trophies worn by those without a strict
    uniform, faction-marking pieces carried to a trader instead; a robber with the player's goods stays in the world.
 5. Harvest (pending ref/harvesting.md): by NPC squads where it fits the race; asked about the player's squad first.
