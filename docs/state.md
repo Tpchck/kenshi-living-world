@@ -41,6 +41,8 @@ proposed). The one restart window for save-breaking changes: not opened. Lore: d
   factions to 10-20 while mod cities keep 1-3 (price scale: ask first). Contraband: the stock model bans the whole drugs
   category, data bans per item (check/open-problems-data.md). One reachable store holds 1,000,000 past the cash cap.
   T-009 weapon monotony; the buyer in the south; cartel names. Third-party noise: NORMAL.dds, FallDamage, SquadAutonomy.
+- Harvest menus (ref/harvesting.md): two "Salvage Parts" entries on robot persons, crabs counted as robots, organ cutting
+  allowed on own characters. Fix with ADR 0013 stage 5.
 - [?] Which affectRelations overload the ripple reaches: unverified; before/after values in the log will decide.
 - Public repo: local history not pushed; clean-up rehearsed on a copy (logs/history_scrub_treef.py). Push only on the
   playtest word.

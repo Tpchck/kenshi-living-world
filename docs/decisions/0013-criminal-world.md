@@ -21,8 +21,14 @@ they hold. A robber with someone's goods is not washed away by respawn.
 - Bounty (docs/vanilla/ref/bounty-hunting.md, bounty-data.md): road hunters only attack, only above 35000 (a leader at
   4000-35000 with a 50% line), only a target typed adventurer; no road squad has the hunt or cage tasks; delivery of a
   bounty prisoner does not exist; nobody tracks. Town gate and police packages hold hunt + cage.
-- Robbery (ref/robbery.md), gear and persistence (ref/gear-circulation.md), harvesting (ref/harvesting.md), squad control
-  levers (docs/engine/npc-control.md): pending.
+- Harvesting (ref/harvesting.md): two plugins on the right-click menu of a knocked-out target; the victim dies, nothing is
+  removed from the body. Any non-animal flesh race gives one random of four organs, the same for every race. NPCs cannot use
+  the plugins; their own cage, kill, eat and peel tasks give no organs; no dialogue action harvests. Levers for NPCs: data
+  (cage building product, death items) or runtime (item creation seen in game; amputate and NPC kill orders unproven).
+  Defects: robot persons get two "Salvage Parts" entries with different loot; the plugin works on own characters; the Crab
+  race is flagged robot by the vanilla files and gets robot loot.
+- Robbery (ref/robbery.md), gear and persistence (ref/gear-circulation.md), squad control levers (docs/engine/npc-control.md):
+  pending.
 
 ## Tiers (proposal)
 Thresholds the data already uses: low below 4000, normal 4000 to 25000, high above 25000. Castaway start: leader 20000
