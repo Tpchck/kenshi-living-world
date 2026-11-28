@@ -12,8 +12,8 @@ crashDump after an in-session load), T-019, T-020, T-018, T-022..T-024 (new game
 ## Now (28.11)
 Understand before changing (docs/decisions/0011). Done: the game map (docs/vanilla/map.md); numbers checked against the
 data and ref files corrected (docs/vanilla/check/); our changes set against the map (check/our-changes-vs-map.md: 58
-rows, 10 match, 21 differ, 27 outside; 15 questions for the playtest word, asked one at a time). No design, data or
-runtime changes and no installs.
+rows, 10 match, 21 differ, 27 outside; 4 open questions: XP curve, run fatigue, large-base raids, crown cap). No design,
+data or runtime changes and no installs.
 Open in the map: sight and hearing distances, civilian flight, squad and caravan destinations, what a beaten squad does
 next, per-second units of bleed, clot, blood return and kit use; large Steam guides refused (429).
 Installed combat is not vanilla (third-party layer): 5 attack slots, Toughness resistance +-0.85, carry person 80, kit

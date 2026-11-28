@@ -46,6 +46,14 @@ Other differences not listed in the rows: exposure 1.55/1.0 and night darkness 0
 build/ on disk was built at 15:27 on 27.11, before the paused edit switched the combat returns off, so it holds the
 committed returns and does not show the installed combat.
 
+## Which of the marked questions are still open (lead check, 28.11)
+
+Already settled, not to be asked again (docs/decisions/README.md refused list): A1 (attacker slots are the player's own
+setting), A2-A5, A7, A8 (no return of combat balance to vanilla by default), A6 (damage, limb and hunger settings); A9
+proposes no change; B7 has the playtest word recorded in its data note. Open: C28 (XP curve), C5 (run fatigue; the
+installed cap is 12%, hard limit 15%), C11 (second raid campaign for a large base; it also touches the refused item
+"scaling enemies to the player"), B6 (extra crown cap, committed).
+
 ## Counts
 
 58 rows: MATCHES 10, DIVERGES 21, OUTSIDE MAP 27.
