@@ -14,7 +14,8 @@ import fix  # noqa: E402
 import kmod  # noqa: E402
 from kmod import Item, ModFile, Ref  # noqa: E402
 
-RULES = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))["vanilla_combat"]
+SHIPPED = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))["vanilla_combat"]
+RULES = dict(SHIPPED, enabled=True)   # the mechanics are tested switched on; the shipped switch is checked on its own
 CAT = "combat anatomy"
 INTS = {"max num attack slots"}
 MODDED = {"max num attack slots": 5, "damage resistance max": 0.85, "damage resistance min": -0.85, "carry person weight": 80.0,
@@ -93,6 +94,11 @@ def test_values_return_and_part_health_stays():
         v = s.mb.resolve(sid).values
         assert (v["max blood"], v["min blood"], v["heal rate"]) == (300, 150, 1.5) and v["strength"] == 1.5
         assert abs(v["bleed rate"] - spec["values"]["bleed rate"]) < 1e-6
+
+
+def test_shipped_off():
+    assert SHIPPED["enabled"] is False   # withdrawn: ADR 0008 amendment 2
+    assert not run(SHIPPED)[1].mb.items
 
 
 def test_switches():
