@@ -23,7 +23,9 @@ last_verified: 2026-11-23
 - WORLD_EVENT_STATE records live in the data (rules/living.json row bridge); this script turns them on through `KMM_Native.ws_set` from engine facts:
   `KMM_Native.getFactionForce` (read only: dead platoons ratio of all platoons).
 - Ripple: engine callback `FactionRelations::affectRelations` of a big faction; allies get the same engine call with a smaller multiplier (a delta, never
-  absolute).
+  absolute). The callback only queues it (at most 8); the next tick makes one call, the first of a session under the crash
+  lock `KMM_Gov.probe_call` key `ripple_affect` (state/probe_ripple_affect.off after a crash). It adds to the vanilla
+  relation loss for a crime witnessed against an ally (docs/vanilla/ref/factions-world.md), it does not replace it.
 - Timers use wall clock `os.time()`, not CPU `os.clock()` (34f9101). Self-check on the first tick of a world: `ws bridge ok` (probe state set and read back)
   or `ws bridge fail` (then the bridge stays silent and every state keeps its vanilla answer).
 
@@ -36,6 +38,8 @@ last_verified: 2026-11-23
 
 ## Signs in save/log
 - debug.log `[KMM_Bridge] ws bridge ok`, counters `weak_on`, `weak_off`, `ripple`, `ripple_fail`.
+- `bridge ripple: ... (event, mult, relation b -> a)`: a below b on a harm event = the event overload, allies cool; a above
+  b = the amount overload, which is a defect to fix (apply the delta by setRelation).
 
 ## Duplicates
 - Vanilla world states are fixed in data; this module is the only runtime source of the reserved KMM states. The model of the conductor must not set the same

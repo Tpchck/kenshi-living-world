@@ -4,14 +4,16 @@
 --   weak    a gang whose dead platoons reach ratio of all its platoons (KMM_Native.getFactionForce, read only) is weak:
 --           its homeless squads stop spawning and marauders take its biomes (both by data, gated by the state).
 --   ripple  the player harms a big faction (engine callback FactionRelations::affectRelations): its allies get the same
---           engine call with a smaller multiplier (a delta, never an absolute relation).
+--           engine call with a smaller multiplier (a delta, never an absolute relation). The callback only queues the
+--           ripple; the next tick calls the engine (never from inside its own notification), the first call under the
+--           shared crash lock KMM_Gov.probe_call("ripple_affect"). The log keeps the relation before and after.
 -- Nothing is stored in the save; overrides live in the plugin's memory and are recomputed after every load.
 -- Self-check on the first tick of a world: "ws bridge ok" (probe state set and read back) or "ws bridge fail" (then the
 -- bridge stays silent and every state keeps its vanilla answer).
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local TAG = "[KMM_Bridge] "
 local B = { ok = nil, gen = 0, checked = -1, t_weak = -1e9,   -- times: os.time() (wall seconds), not os.clock() (CPU time)
-            weak = {}, cool = {}, busy = false,
+            weak = {}, cool = {}, busy = false, q = {},
             stats = { weak_on = 0, weak_off = 0, ripple = 0, ripple_fail = 0 } }
 local D = nil
 
@@ -104,17 +106,34 @@ local function on_rel(rels, other, et, mult)
   local now = os.time()
   if (B.cool[victim] or -1e9) + (R.cooldown_s or 20) > now then return end
   B.cool[victim] = now
+  if #B.q < 8 then B.q[#B.q + 1] = { victim = victim, actor = actor, et = et, mult = tonumber(mult) or 1 } end
+end
+
+local function guarded_call(fn)   -- (ran, error): the first call of the session under the shared crash lock when KMM_Gov is there
+  local G = rawget(_G, "KMM_Gov")
+  if type(G) == "table" and type(G.probe_call) == "function" then return G.probe_call("ripple_affect", fn) end
+  return pcall(fn)
+end
+
+local function ripple_step()
+  local R = D and D.ripple
+  local e = table.remove(B.q, 1)
+  if not (e and R and R.enabled) then return end
   B.busy = true   -- our own engine calls come back through this callback
   local ok, err = pcall(function()
     local fm = getGameWorld().factionMgr
-    local vf = fm:getFactionByStringID(victim)
+    local vf, actor = fm:getFactionByStringID(e.victim), fm:getFactionByStringID(e.actor)
+    if not (vf and actor) then return end
     for afid, aname in pairs(R.factions) do
-      if afid ~= victim then
+      if afid ~= e.victim then
         local af = fm:getFactionByStringID(afid)
-        if af and vf and vf.relations:getFactionRelation(af) >= (R.ally_min or 50) then
-          af.relations:affectRelations(other, et, (tonumber(mult) or 1) * (R.mult or 0.5))
+        if af and vf.relations:getFactionRelation(af) >= (R.ally_min or 50) then
+          local before = af.relations:getFactionRelation(actor)
+          local ran, why = guarded_call(function() af.relations:affectRelations(actor, e.et, e.mult * (R.mult or 0.5)) end)
+          if not ran then error(tostring(why), 0) end
           B.stats.ripple = B.stats.ripple + 1
-          dlog(string.format("bridge ripple: %s heard of the attack on %s (event %s)", aname, R.factions[victim], tostring(et)))
+          dlog(string.format("bridge ripple: %s heard of the attack on %s (event %s, mult %s, relation %s -> %s)", aname, R.factions[e.victim],
+               tostring(e.et), tostring(e.mult * (R.mult or 0.5)), tostring(before), tostring(af.relations:getFactionRelation(actor))))
         end
       end
     end
@@ -123,6 +142,7 @@ local function on_rel(rels, other, et, mult)
   if not ok then
     B.stats.ripple_fail = B.stats.ripple_fail + 1
     R.enabled = false
+    B.q = {}
     dlog("bridge ripple fail, ripple off for this session: " .. tostring(err))
   end
 end
@@ -131,6 +151,7 @@ local function tick()
   if not D then D = load_data(); if not D then return end end
   if B.checked ~= B.gen then B.checked = B.gen; self_check() end
   if not B.ok then return end
+  ripple_step()   -- one queued ripple per tick
   local now = os.time()
   if now - B.t_weak >= ((D.weak_params or {}).period_s or 30) then B.t_weak = now; weak_step() end
 end
@@ -154,7 +175,7 @@ if Events and Events.on then
     if not ok then B.busy = false; dlog("bridge ripple error: " .. tostring(e)) end
   end)
   pcall(Events.on, "PlayerInterface::loadFromSerialise", function()   -- a loaded world: check again, recompute every state
-    B.gen = B.gen + 1; B.weak = {}; B.cool = {}; B.t_weak = -1e9
+    B.gen = B.gen + 1; B.weak = {}; B.cool = {}; B.q = {}; B.t_weak = -1e9
   end)
 end
 

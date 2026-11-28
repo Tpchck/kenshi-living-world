@@ -852,7 +852,7 @@ local RT_DEF = {   -- vanilla data (gamedata.base, Newwworld.mod) 27.11; params.
           ["2677-gamedata.base"] = "cannibal",
           ["5201-gamedata.base"] = "bandit", ["3382-gamedata.base"] = "bandit", ["5485-gamedata.base"] = "bandit" },
 }
-local RT_ORDER = { "caged", "kidnapped", "carried", "dead", "free", "gone" }   -- the squad's fate: the first one met in this order
+local RT_ORDER = { "caged", "kidnapped", "carried", "dead", "free", "unknown", "gone" }   -- the squad's fate: the first one met in this order
 local function rt_log(msg) if RT.logs < ko_p("rout_log_max", 80) then RT.logs = RT.logs + 1; dlog(msg) end end
 local function rt_probe(x, fn)   -- ok, value; without Gov (offline) a plain pcall
   local g = sh_gov()
@@ -959,7 +959,7 @@ local function rt_state(ch)   -- the member's fate now (Outlaws b1_caught order)
     if yes(function() return ch:isKidnapped() end) or yes(function() return ch.isChained == true end) then return "kidnapped" end
     return "free"
   end)
-  return ok and v or "free"
+  return ok and v or "unknown"   -- a switched-off or failed probe says so, never "free"
 end
 local function rt_fate(snap, now)
   local due, lim = ko_p("rout_fate_s", 120), ko_p("rout_fate_max", 3)
@@ -970,7 +970,7 @@ local function rt_fate(snap, now)
     elseif now - e.t >= due then
       lim = lim - 1
       RT.pend[key] = nil; RT.n = RT.n - 1
-      local want, cnt = {}, { caged = 0, kidnapped = 0, carried = 0, dead = 0, free = 0, gone = 0 }
+      local want, cnt = {}, { caged = 0, kidnapped = 0, carried = 0, dead = 0, free = 0, unknown = 0, gone = 0 }
       for _, k in ipairs(e.hk) do want[k] = true end
       local seen = {}
       for _, r in ipairs(snap.list) do
@@ -983,10 +983,12 @@ local function rt_fate(snap, now)
       local fate = "gone"
       for _, f in ipairs(RT_ORDER) do if cnt[f] > 0 then fate = f; break end end
       stats.rout_fate = (stats.rout_fate or 0) + 1
-      rt_log(string.format("fate: %s squad %s class=%s winner %s -> %s (caged %d, kidnapped %d, carried %d, dead %d, free %d, gone %d) after %.0f s",
-        tostring(e.fid), key, e.cls, tostring(e.wkey or "-"), fate, cnt.caged, cnt.kidnapped, cnt.carried, cnt.dead, cnt.free, cnt.gone, now - e.t))
+      rt_log(string.format("fate: %s squad %s class=%s winner %s -> %s (caged %d, kidnapped %d, carried %d, dead %d, free %d, gone %d%s) after %.0f s",
+        tostring(e.fid), key, e.cls, tostring(e.wkey or "-"), fate, cnt.caged, cnt.kidnapped, cnt.carried, cnt.dead, cnt.free, cnt.gone,
+        cnt.unknown > 0 and (", unknown " .. cnt.unknown) or "", now - e.t))
       emit_ev({ type = "rout_fate", a = e.wfid, b = e.fid, squad = key, winner = e.wkey, class = e.cls, fate = fate, n = #e.hk,
-                caged = cnt.caged, kidnapped = cnt.kidnapped, carried = cnt.carried, dead = cnt.dead, free = cnt.free, gone = cnt.gone, x = e.x, z = e.z })
+                caged = cnt.caged, kidnapped = cnt.kidnapped, carried = cnt.carried, dead = cnt.dead, free = cnt.free, unknown = cnt.unknown, gone = cnt.gone,
+                x = e.x, z = e.z })
     end
   end
   for k, t in pairs(RT.done) do if now - t > 600 or now < t then RT.done[k] = nil end end

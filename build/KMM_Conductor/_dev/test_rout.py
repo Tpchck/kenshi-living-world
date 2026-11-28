@@ -134,5 +134,17 @@ check("rout: Holy squad r_ep" in L4, "the other squad is routed")
 run("EP = 2; for i = 1, 30 do TICK() end", "epoch")
 check("fate: Holy squad r_ep" not in log() and get("KMM_Self.rout().n") == "0", "T-017: a new epoch forgets the pending fate")
 
+# 4. A switched-off fate probe says "unknown", never "free".
+run, get, log = scenario('''
+local sl = WINNER("Slaver Boss", "w_sl", "Slave Traders", "1161-gamedata.base", "-", 200)
+CHARS = {}
+for _, c in ipairs(SQUAD("r_off", "Holy", sl)) do CHARS[#CHARS + 1] = c end
+''')
+run("TICK(); ALLDOWN('r_off'); TICK(); TICK()", "down")
+run("local o = KMM_Gov.probe_call; KMM_Gov.probe_call = function(k, ...) if k == 'fate_state' then return false, 'off' end return o(k, ...) end", "probe off")
+run("for i = 1, 30 do TICK() end", "due")
+check("fate: Holy squad r_off class=slaver winner w_sl -> unknown (caged 0, kidnapped 0, carried 0, dead 0, free 0, gone 0, unknown 3)" in log(),
+      "a switched-off fate probe says unknown")
+
 print("\nFAIL: %d" % len(FAILS) if FAILS else "\nALL OK")
 sys.exit(1 if FAILS else 0)
