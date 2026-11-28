@@ -44,6 +44,8 @@ D.DEF = {
   hit_s = 120,           -- удар между сторонами не раньше начала дела минус столько (иначе дела нет)
   late_s = { [5] = 600, [8] = 600, [9] = 600, [12] = 900 },   -- late events come long after the last blow: bled out, first aid, bed, caged
   rec_max = 6,           -- no hit: harm may be backed by the engine's own record on up to this many downed or dead of b
+  rec_flush = 24,        -- and at most this many record reads in one flush over all pairs
+  rec_r = 2500,          -- the named winner must be alive and this close to the victim (the field keeps the last winner for ever)
   wit_s = 30,            -- преступление игрока, замеченное ядром, считается для дела не дольше, реальные секунды
   wit_pre_s = 5,         -- и не раньше начала дела минус столько
   wit_hold_s = 4,        -- дело без свидетеля моложе этого ждёт одно окно (колбэк свидетеля может прийти позже)
@@ -311,20 +313,30 @@ function D.by_record(r, c)
   local okS, snap = pcall(G.snapshot, 5)
   if not (okS and type(snap) == "table" and snap.list) then return false end
   local left = c.rec_max or D.DEF.rec_max
+  local wr = c.rec_r or D.DEF.rec_r
   for _, m in ipairs(snap.list) do
-    if left <= 0 then break end
+    if left <= 0 or (D.rec_left or 0) <= 0 then break end
     if m.fid == r.b and m.ch then
-      local okd, down = pcall(function() return m.dead or m.ch:isDown() end)
+      local okd, down = pcall(function() return m.dead or m.down end)   -- the snapshot's own cached "is down"
       if okd and down then
-        left = left - 1
+        left, D.rec_left = left - 1, D.rec_left - 1
         local ran, ok, fid = G.probe_call("deed_defeater", function()
           return pcall(function()
             local hd = m.ch.lastGuyWhoDefeatedMe
             local w = hd and hd:getCharacter()
-            return w and (D.fid(w:getFaction())) or nil
+            if not w or w:isDead() then return nil end   -- a stale record: the winner is gone
+            local p = w:getPosition()
+            if not (p and m.x) or (p.x - m.x) ^ 2 + (p.z - m.z) ^ 2 > wr * wr then return nil end   -- or far away
+            return (D.fid(w:getFaction()))
           end)
         end)
-        if ran == true and ok == true and fid == r.a then return true end
+        if ran == true and ok == true and fid == r.a then
+          if not D.rec_said then
+            D.rec_said = true
+            D.log(string.format("backed by engine record: %s %s>%s (stats.by_record)", tostring(r.top), r.a, r.b))
+          end
+          return true
+        end
         if ran ~= true then return false end   -- the lock is on: no more reads
       end
     end
@@ -333,7 +345,7 @@ function D.by_record(r, c)
 end
 function D.backed(r, c)
   local since = r.t0 - math.max(c.hit_s, r.late or 0)
-  if r.tone == "help" then return D.fought(r.a, nil, since) or D.fought(nil, r.b, since) end
+  if r.tone == "help" then return D.fought(r.a, nil, r.t0 - c.hit_s) or D.fought(nil, r.b, since) end
   if D.fought(r.a, r.b, since) or D.fought(r.b, r.a, since) then return true end
   if D.by_record(r, c) then D.st.by_record = D.st.by_record + 1; return true end
   return false
@@ -347,14 +359,16 @@ function D.new_world()
   D.ep = ep
   if changed then
     D.agg, D.nagg = {}, 0
+    D.crime = {}
     local KC = rawget(_G, "KMM_C_INT")
     if KC and KC.hits then KC.hits = {} end
   end
   return changed
 end
 function D.flush(C, S, c)
-  if D.new_world() then return end
+  D.new_world()
   if D.nagg == 0 then return end
+  D.rec_left = c.rec_flush or D.DEF.rec_flush
   local agg = D.agg
   D.agg, D.nagg = {}, 0
   D.st.flushes = D.st.flushes + 1
@@ -481,6 +495,7 @@ function D.tick()
   if c.enabled == false or os.clock() - D.last < c.tick_s then return end
   D.last = os.clock()
   if not D.hooked then D.hooks() end
+  D.new_world()
   if os.clock() - D.last_flush < c.flush_s then return end
   D.last_flush = os.clock()
   local C = rawget(_G, "KMM_Conductor")

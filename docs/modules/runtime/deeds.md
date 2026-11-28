@@ -9,7 +9,7 @@ files:
   - "logs/deeds.log"
 
 depends_on: ["KMM_Gov", "KMM_Conductor"]
-last_verified: 2026-11-23
+last_verified: 2026-11-28
 ---
 # Deeds
 
@@ -29,7 +29,9 @@ last_verified: 2026-11-23
 - The relation callback also fires for the amount overload (third argument = points), so a deed needs proof: a melee blow
   between the sides at most `hit_s` before the window (`late_s` per event id: bled out later, first aid, bed, capture), or,
   for defeat, kill, execution and capture, the engine's own `Character.lastGuyWhoDefeatedMe` of a downed or dead member of
-  the victim naming the doer's faction (`by_record`; first read under `KMM_Gov.probe_call` key `deed_defeater`). A new
+  the victim naming the doer's faction, that winner alive and within `rec_r` (`by_record`; first read under
+  `KMM_Gov.probe_call` key `deed_defeater`; the first backed deed is logged as `backed by engine record`). Help keeps the
+  doer's side on `hit_s`. A new
   load-gate epoch drops the window and the blow records.
 
 ## State and switches

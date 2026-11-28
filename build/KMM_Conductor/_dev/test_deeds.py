@@ -268,6 +268,17 @@ do
   loser.lastGuyWhoDefeatedMe = { getCharacter = function() return PCS[1] end }
   CLOCK = CLOCK + 60; RAW(FB, FA, 2); pump(1)
   check(#GOT == g, "a record naming another faction backs nothing")
+  fresh_day(); g = #GOT
+  loser.lastGuyWhoDefeatedMe = { getCharacter = function() return winner end }
+  winner.getPosition = function() return { x = T1.x + 90000, y = 0, z = T1.z } end
+  CLOCK = CLOCK + 60; RAW(FB, FA, 2); pump(1)
+  check(#GOT == g, "a stale record (winner far away) backs nothing")
+  fresh_day(); g = #GOT; old_hit(FA, FX, 500); RAW(FB, FA, 9); pump(1)
+  check(#GOT == g, "help keeps the doer's side on the short window")
+  fresh_day(); old_hit(FA, FB, 10); local E = KMM_Gov.epoch; KMM_Gov.epoch = function() return 41 end; pump(1)
+  KMM_C_INT.note_hit(FA, FB); KMM_Gov.epoch = function() return 42 end; pump(1)
+  check(not DD.fought(FA, FB, -1e9), "a new load epoch drops the old blows")
+  KMM_Gov.epoch = E; pump(1)
   CHARS = { PCS[1] }
 end
 RESULT = #FAILS == 0 and ("OK " .. N .. " checks, deeds=" .. #GOT) or ("FAIL: " .. table.concat(FAILS, "; "))
