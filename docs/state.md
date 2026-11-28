@@ -3,7 +3,8 @@
 Installed 2026-11-27 13:55: main c8ce7b9. mods.cfg 667. KMM_Native 2.7.2. Snapshot: backup/releases/20261127_135508_pre_install.
 Campaign copy: backup/saves/20261127_045827_pre_install ("Ordo Hermeticum" unchanged since). verify_all OK, 147 tests,
 1 warning. Offline replay of the saved state, 60 days: no Lua errors (the engine is not part of it). Steam updated
-SquadAutonomy 27.11 08:08, after the 06:14 install: first suspect of a new crash. Last analysed session 26.11
+SquadAutonomy 27.11 08:08, after the 06:14 install: first suspect of a new crash. verify_all 28.11: OK, 155 tests,
+Personalities EXPANDED (3704539745) changed since the install. Last analysed session 26.11
 22:39..23:03: CRASH in a Platoon method about 1 s after a second in-session world reload.
 No sign read yet: T-017 (debug.log "load gate: closed" with a growing epoch, "epoch N: held hands valid k/n", no new
 crashDump after an in-session load), T-019, T-020, T-018, T-022..T-024 (new game), T-025 (signs in the task file).
