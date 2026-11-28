@@ -14,8 +14,8 @@
    "why": "voices for Cyber Punks, Desert Divers and Shem Residents add dialogues, so the dialogue actions after them renumber (new game, ADR 0005)"
   },
   "KMM_Fix": {
-   "installed_sha1": "b0078b62a6a32c0b5e6c9db7ee66317725667a2e",
-   "why": "T-018 steps 1-2: bar members lose pocket relics and town-bound squads stop carrying moved relics, so the move and bar clones renumber; F1: quest items and Companion Quest gifts leave the treasure pool, so tier lists and the lair lists built from them renumber (new game, ADR 0005)"
+   "installed_sha1": "86c2f690c55d524e1bfb5bc072bc53e469e0712c",
+   "why": "ADR 0012: the 14 raid copies for big player bases are no longer created (the only records missing against this copy; saves of the old campaign refer to them, new game, ADR 0005)"
   },
   "KMM_Wardrobe": {
    "renames_only": true,
