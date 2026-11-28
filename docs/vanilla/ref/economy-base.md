@@ -8,39 +8,39 @@ Body and medicine, factions, law, slavery rules, places, creatures, races and st
 - [GoP] = base guide by Ironslasher, https://gamerofpassion.com/in-depth-kenshi-guide-on-base-building/
 - (data) = the page says it read the value in game data or code; not re-checked here. (players) = player measurement or account. (?) = the source itself calls it uncertain or inferred. Untagged [z] statements carry no stated basis.
 ## Money
-- The currency is the cat; picked-up cats merge into the total; a "string of cats" item is worth 10 [z:economy].
+- The currency is the cat; picked-up cats merge into the total; a "string of cats" item is worth 25 (guide said 10; data: 25, String of Cats) [z:economy].
 - There are no quest rewards; income is selling things, hand-ins and shop counter sales [z:money-making].
 
 | Source | Amount per run or unit (players unless marked) [z:money-making] | Needs |
 |---|---|---|
 | Loot after guards or factions fight bandits | several thousand per group | a town with guards or a battlefield |
-| Selling captured people to slavers | about 400 for a vagrant; 500..2500 by stats (data) [z:slavery] | carrying the body |
+| Selling captured people to slavers | about 400 for a vagrant; 500..2500 by stats (not in data; engine-internal) [z:slavery] | carrying the body |
 | Copper mining | depends on town price | a vein; iron sells for half of copper |
 | Random bounties | about 2,000 | police station |
 | Drink loop between regions | about 7,000 per loop | travel |
 | Hashish smuggling | up to 12x base price | passing searches, a buyer |
 | Theft of blueprints and drink | several thousand per item | Stealth, Thievery, Lockpicking |
 | Beak Thing eggs | 4,200 each, 6 kg (data) | nest runs |
-| Ruin loot: processors, power cores, robot parts | 6,000 / 3,000 / 1,944..4,341 | combat |
+| Ruin loot: processors, power cores, robot parts | 6,000 / 3,000 / 2,838..4,341 (guide said 1,944..; data: Robotics Components 2,838, Skeleton Repair Kit 4,341; 1,944 = 3 steel bars) | combat |
 | Leviathan pearl; Fog Prince head | 12,000 (data); about 6,000 | heavy combat |
 | Named bounties | 20,000..100,000 | heavy combat |
 | Crafted goods | see "Crafting" | a base or town house |
 Also: take the repeatable hand-in of a rooftop-caged attacker (Drinlin) [z:money-making]; Rebirth shopkeeper pays 500 per
-person or +1 Holy Nation relation [z:slavery]. Dust King about 50k and Fog Prince heads about 6k [GoP].
+person or +1 Holy Nation relation (not traced in data) [z:slavery]. Dust King about 50k and Fog Prince heads about 6k [GoP].
 ## Prices
 - Item without a recipe: value field x 0.6 (food crops 0.5). Item with a recipe: sum of materials x (1 + profit rate, mostly 0.2); its own value is ignored (data) [z:economy, trade-goods in item-trade-goods]. Artefacts take no multiplier.
 - Examples: Stone 36, Copper 180, Building Materials 108, Electrical Components 216, Bread 488, Hashish 144 [z:economy].
-- Trade goods (ore, metals, parts, medical kits, drink, drugs, books, fuel, water, cloth) sell at the buy price. Weapons, armour, backpacks, maps and cooked food are not trade goods [z:item-trade-goods].
-- Sale discounts (data): loot 0.5; weapons, armour, blueprints 0.25; player-made weapons and armour 0.25; faction uniforms 0.3 both buying and selling [z:economy, item-blueprints].
-- Stolen items sell at a further 0.5, trade goods included [z:item-trade-goods].
-- Final price = base x town multiplier x loot discount x charge ratio x trader multiplier x culture multiplier (data). Trader multiplier is set per squad: of 327 trading squads 315 use 1.0, the rest 0.25, 0.5 or 1.5 [z:economy].
-- Town multiplier: drawn per town for 75 listed goods, 0.7..1.3, clamped toward neighbouring towns so near towns have near prices; weapons and armour are exempt (data) [z:item-trade-goods]. New games shuffle prices slightly [z:food-medicine].
+- Trade goods (ore, metals, parts, medical kits, drink, drugs, books, fuel, water, cloth) sell at the buy price. Weapons, armour, backpacks, maps and crossbows are not trade goods [data]. Cooked food is a trade item (guide said it is not [z:item-trade-goods]; data: trade item true on Bread, Foodcube, Gohan, Dustwich, Meatwrap, Cooked Vegetables, Rice Bowl, Chewsticks, Dried Meat, Raw Meat, Ration Pack).
+- Sale discounts: loot 0.5; weapons, armour 0.25; player-made weapons and armour 0.25 [data]; blueprints 0.25 and faction uniforms 0.3 both buying and selling (not in data; engine-internal) [z:economy, item-blueprints].
+- Stolen items sell at a further 0.5, trade goods included [z:item-trade-goods] (no separate factor in data; stolen goods fall under the loot constant 0.5).
+- Final price = base x town multiplier x loot discount x charge ratio x trader multiplier x culture multiplier (formula engine-internal). Trader multiplier is set per squad: of 327 trading squads 316 use 1.0, 7 use 0.5, 4 use 0.25 (guide said 315 at 1.0, the rest also including 1.5 [z:economy]; data: buy mult on squad records).
+- Town multiplier: drawn per town for 75 listed goods, 0.7..1.3, clamped toward neighbouring towns so near towns have near prices; weapons and armour are exempt (not in data; engine-internal) [z:item-trade-goods]. New games shuffle prices slightly [z:food-medicine].
 Trade cultures (data) [z:economy]; a town's culture is checked first, then its faction's. Contraband is part of a culture.
 
 | Culture | Multipliers | Contraband |
 |---|---|---|
 | Empire (United Cities, Traders Guild) | Hashish 12x, Bloodrum 4x, Hemp 4x, Sake 1.5x | Hashish, Bloodrum, Hemp |
-| Free Traders | as Empire | as Empire plus hemp growing |
+| Free Traders (own record "more worldly") | as Empire | as Empire (guide said plus hemp growing; data: Empire bans it too); shorter forbidden list, 11 vs 15 |
 | Empire Southwest (17 places, layered on top) | Hashish 5x, Hemp 3x | as underlying culture |
 | Empire Lawless (Tech Hunters, Anti-Slavers, Scavengers) | none; narrower stock | none |
 | Shek | Hashish 3.5x | Hashish |
@@ -53,7 +53,7 @@ Trade cultures (data) [z:economy]; a town's culture is checked first, then its f
 - Copper at a Hive settlement reached about 175 per ore [GoP].
 ## Shops, cash, restocking
 - Most shops are closed at night [help]. Shop signs show with ALT [help].
-- Trader cash: if a fixed value is set, about +/-40% around it; otherwise 0.25 x new stock value, clamped 3,000..25,000 (data); 322 of 327 trading squads use the second rule [z:economy].
+- Trader cash: if a fixed value is set, about +/-40% around it; otherwise 0.25 x new stock value, clamped 3,000..25,000 (formula not in data; engine-internal); 322 of 327 trading squads use the second rule (vendor money 0) [z:economy].
 - Restock amount = max(1, round(0.8..1.2 x total x weight)); totals are commonly 15..100 per list (data) [z:economy].
 - Restock interval in game hours: mostly 24; also 6, 12, 48, 72; very large values mean never (data) [z:economy].
 - A town shop with stock left is also said not to restock by itself; wandering caravans keep arriving with new goods and cash [z:economy]. See "Disagreements".
@@ -61,15 +61,15 @@ Trade cultures (data) [z:economy]; a town's culture is checked first, then its f
 
 | Shop or trader | Restock | Stock per restock | Cash |
 |---|---|---|---|
-| General store (Shek, north) [z:general-shop] | 24 h | about 180 (30 trade goods) | by rule above |
+| General store (Shek, north) [z:general-shop] | 24 h | 150 (guide said about 180, 30 of them trade goods; data: Shop trade Shek 150, Shop trade adv 180) | by rule above |
 | Empire general store [z:general-shop] | 12 h | about 400 | by rule above |
-| Travel Gear, Tech Hunters [z:travel-gear] | 24 h | up to 100: books, kits, backpacks, maps | owner pockets 200..2,000 |
+| Travel Gear, Tech Hunters [z:travel-gear] (no such squad name in data) | 24 h | up to 100: books, kits, backpacks, maps | owner pockets 200..2,000 |
 | Farm shop, Free Traders [z:farm-shop] | 12 h | 180..270 crops, animals, pack bags | near 3,000 (?) |
 | Hive village trader [z:hive-trader] | 6 h | up to 150; open day and night; takes stolen goods | not given |
 | Great Library, Black Scratch [z:books-artifacts] | 15 h | up to 200, about 70% blueprints | not given |
-| Slave shop [z:slave-shop] | 24 h | 20 items | always about 10,000 |
+| Slave shop [z:slave-shop] | 24 h | 20 items | always about 10,000 (not found in data) |
 | Nomad animal shop [z:nomads] | 24 h | 12 | 1,000 |
-| Shinobi trader [z:shinobi-thieves] | not given | half price both ways | 45,000 |
+| Shinobi trader [z:shinobi-thieves] | not given | half price both ways; takes stolen and illegal goods | by rule above (guide said 45,000; data: vendor money 0, Thieves Guild) |
 | Ruin restock lists (artefacts) [z:books-artifacts] | 24 h .. about 104 days | by list | none |
 - World state versions change shops: e.g. a starving Bark store or Travel Gear drops to 15 items per 48 h [z:general-shop, travel-gear]. Town overrides lay shops out afresh [z:town-overrides].
 ### Your own shop counter
@@ -79,13 +79,13 @@ Trade cultures (data) [z:economy]; a town's culture is checked first, then its f
 ## Stolen goods and theft
 - Stolen goods fetch half price and stolen items do not stack with clean ones [z:economy, hunger-food].
 - The trade window shows a fencing chance on hover; selling to a trader of the victim's faction is usually caught [help]. Bar thieves buy anything without risk, for much less than merchants [help].
-- Safe-sale chance p (data) [z:economy]: 1 if the trader takes stolen goods or the item is your own; 1.1 (always safe) if the trader's faction has under 50 relation with the owner faction and the town is not the owner squad's home; otherwise lerp(Thievery/100, 0.4, 1.25), x0.5 if the owner is the trader's faction, x0.5 if taken from the trader's own squad.
+- Safe-sale chance p (not in data; engine-internal) [z:economy]: 1 if the trader takes stolen goods or the item is your own; 1.1 (always safe) if the trader's faction has under 50 relation with the owner faction and the town is not the owner squad's home; otherwise lerp(Thievery/100, 0.4, 1.25), x0.5 if the owner is the trader's faction, x0.5 if taken from the trader's own squad.
 - Ordinary case caught: 60% at Thievery 0, 43% at 20, 26% at 40, 9% at 60, 0% from 70. With both halvings 90% at 0 and 75% at 70 [z:economy].
 - Being caught stealing closes that shop to the whole player faction permanently (players) [z:money-making, getting-started].
-- "Fencing" appears as a crime of 1,000 cats; theft 2,500; break-in 1,000; looting 500 [z:bounty-crime].
+- "Fencing" appears as a crime of 1,000 cats; theft 2,500; break-in 1,000; looting 500 [z:bounty-crime] (no crime table in data; engine-internal).
 - Clearing the stolen mark: through your own specialised container (armour cabinet, crossbow cabinet, item furnace) (players, not confirmed in data) [z:economy, buildings]; or selling to the Shinobi trader and buying back [z:shinobi-thieves].
 - Shinobi Thieves: 10,000 to join (data); half-price trader (open to members), fences usable without joining, free plastic surgery, beds, lockpick and assassination trainers, two thief backpacks and black-gear blueprints [z:shinobi-thieves]. Their towers stand in United Cities, Holy Nation, Shek and several free towns.
-- Crops harvested while working a town's farm carry no stolen mark [z:crafting].
+- Crops harvested while working a town's farm carry no stolen mark (not in data; engine-internal) [z:crafting].
 ## Trade caravans
 Caravans are wandering squads; talking to the front member opens trade in the wild [z:caravan-trader-boss].
 
@@ -94,16 +94,16 @@ Caravans are wandering squads; talking to the front member opens trade in the wi
 | Traders Guild | boss, 7..11 guards, 1..3 Garru | 45..50 items, daily: kits, rations, food, cloth, electrics | about 20%/day if not enemy, 4 days apart, also beyond 10 km | Longen dies |
 | Holy Nation, north-west | boss, 5..10 guards, 1..3 pack bulls | as above | not given | not tied to Longen |
 | Free Traders (one) | Harmothoe, 8..10 guards, 2 Garru | farm trade | not given | another boss replaces her (?) |
-| Western Hive, 3 kinds | prince, 8..10 workers, 2..3 Garru | survival (about 120 a day), materials (200), crops (200); cheap prosthetics | crops and materials kinds about 10%/day, 4 days apart, if not enemy | Western Hive Queen dies |
+| Western Hive, 3 kinds | prince, 8..10 workers, 2..3 Garru | materials (200), crops (200); cheap prosthetics; survival kind: guide said about 120 a day, data: no such squad (base caravan fill 0) | materials 10%/day; crops chance 1.0, within 4..8 km, hostile town assault (guide said about 10%, if not enemy; data: Merchant Hive visit); both 4 days apart | Western Hive Queen dies |
 | Nomad beast trader | trader, 8..10 nomads, Garru, bulls, dog, goats | live animals | about 5%/day within 6 km, none past 11 km, 5 days apart | no nomad town left |
 Sources: [z:caravan-trader-boss, traders-guild, free-traders, hive-caravan-boss, nomads, nomad-animal-trader].
 - Guild caravan boss carries 2,000..8,000 and buys bread, hacksaws, medical supplies, cactus rum, high-grade kits.
 - Following trade caravans for protection is described in `../world-and-economy.md`.
 - Slave caravans (leader, 7..14 guards) take people rather than trade goods [z:slave-traders].
 ## Research and artefacts
-- A research bench stands inside a building; someone must sit at it; Science sets the speed; projects can be queued [help]. Eight branches: core, crafting, defence, power, farming, industry, smithing, training [z:research].
+- A research bench stands inside a building; someone must sit at it; Science sets the speed; projects can be queued [help]. Eight branches: core, crafting, defence, electrics, farming, industry, smithing, training [z:research].
 - Tech Level projects unlock the next bench: L2 6 books; L3 10 books; L4 4 ancient science books; L5 8 ancient; L6 2 AI cores. About 1.2, 3.9, 8.1, 15.8, 27.4 game hours (data) [z:research].
-- Time = listed time x 0.3 / research speed option x 1.3^(level-1). Operator factor 0.5..1.4 by Science (1.0 at 55.6), times bench efficiency and power ratio. k benches give (1 - 0.6^k)/0.4 times one bench, ceiling 2.5 (data) [z:research].
+- Time = listed time x 0.3 / research speed option x 1.3^(level-1). Operator factor 0.5..1.4 by Science (1.0 at 55.6), times bench efficiency and power ratio. k benches give (1 - 0.6^k)/0.4 times one bench, ceiling 2.5 (operator, efficiency and stacking rules engine-internal) [z:research].
 
 | Bench | Materials | Power | Efficiency |
 |---|---|---|---|
@@ -146,16 +146,16 @@ Sources: [z:books-artifacts, item-research-artifacts].
 | Medical | cloth, hemp -> medical bench (3 or 6 plates; 5 or 10 power) | Field Medic |
 | Robotics | components, plates, steel -> robotics and prosthetics benches | Robotics |
 Sources: [z:crafting, money-making, food-medicine]. Drills and automatic looms or mines can run without workers.
-- Item furnace melts unwanted goods back into some iron; fed by hand [z:crafting] [AD].
+- Item furnace melts unwanted goods back into some iron; fed by hand (melt rule engine-internal) [z:crafting] [AD].
 - Medical recipes (cloth/hemp): basic kit 1/0, standard 1/1, advanced 1.5/2, splint 2.5/1, advanced splint 3.5/2, sleeping bag 8/0. Skeleton repair kit: 1 steel bar + 0.5 robotics component [z:food-medicine].
 ### Quality grades
-- Armour grade follows Armour smithing, not research (data, untested in play) [z:crafting]:
+- Armour grade follows Armour smithing, not research (not in data; engine-internal; untested in play) [z:crafting]:
 
 | Skill | under 20 | 20..39 | 40..59 | 60..79 | 80+ |
 |---|---|---|---|---|---|
 | Base grade | Prototype (5) | Shoddy (20) | Standard (40) | Good (60) | Expert (80) |
 | Chance of one grade up | (skill-5)/50 | (skill-20)/50 | (skill-40)/50 | (skill-60)/50 | (skill-80)/50 |
-Top step Master (95) (data).
+Top step Master (95).
 - Weapons: research opens grade series, skill gates the model. Thresholds: Rusted Junk 5, Rusting Blade 10, Mid-Grade Salvage 15, Old Refitted 20, Refitted 25, Catun No.1..3 30/35/40, Mk I..III 50/55/60, Edge 1..3 70/75/80. Too little skill falls back to a lower model; a lucky roll can go one higher; failing all gives Rusted Junk (data) [z:crafting].
 - Prosthetic grade depends on the maker's Robotics [z:crafting] [AD].
 - Shop armour grade is set by faction, mostly very low [z:economy].
@@ -165,7 +165,7 @@ Top step Master (95) (data).
 ## Farming and food
 - Prospecting shows environment (arid, green, swamp share, fixed per region) and local water, fertility, stone, iron, copper; Science widens the scan [help] [z:base-building].
 - A farm needs water and tending; skill sets speed and yield; ripe plants lose health if not harvested or dry [help].
-- Farm sizes small to XL, upgraded in place. Harvest chance = clamp(0.5 + 1.5 x Farming/100, 0, 1) x climate fit x fertility (skill part caps at 33.3). Whole field time about 1.2 x plant hours / fertility (data) [z:crafting].
+- Farm sizes small to XL, upgraded in place. Harvest chance = clamp(0.5 + 1.5 x Farming/100, 0, 1) x climate fit x fertility (skill part caps at 33.3). Whole field time about 1.2 x plant hours / fertility (not in data; engine-internal) [z:crafting].
 
 | Crop | Hours | Ripe window h | Water/day | Fit arid/green/swamp | Plants S..XL |
 |---|---|---|---|---|---|
@@ -175,7 +175,7 @@ Top step Master (95) (data).
 | Hemp | 18 | 48 | 5 | 0.4/1/1 | 25/40/64 |
 | Riceweed | 15 | 12 | 10 | 0/0/1 | 25/55/81 |
 | Greenfruit (2 harvests) | 20 | 12 | 10 | 0/1/0 | 20/35/49 |
-- Hydroponics: indoors or roofs, ignores climate and fertility, 10 power, 4 plates + 2 components + 10 of the crop; first research 1 AI core, then each crop separately with ancient books [z:buildings, crafting]. Plants per unit: wheat, rice, greenfruit 20 (2..3 harvests, 10..15 h), hemp 10 [z:crafting].
+- Hydroponics: indoors or roofs, ignores climate and fertility, 10 power, 4 plates + 2 components + 10 of the crop; first research 1 AI core, then each crop separately with ancient books: wheat 2, rice, greenfruit, hemp 4 each, level 5 [data] [z:buildings, crafting]. Plants per unit: wheat, rice, greenfruit 20 (2..3 harvests, 10..15 h), hemp 10 [z:crafting].
 - Growing or processing hemp is a crime in United Cities lands [z:crafting]; hemp is also the fastest fuel crop [help].
 - Rain collectors cannot use acid rain [z:buildings].
 
@@ -188,12 +188,12 @@ Top step Master (95) (data).
 | Cooked vegetables, rice bowl | 25 | 318 / 186 | 8 greenfruit or 10 rice + water; stove |
 | Chewsticks | 20 | 152 | 8 cactus + water; stove |
 | Dried meat / raw meat | 15 | 78 / 60 | raw meat on a free campfire |
-| Dried fish, grand fish, thinfish | 20 / 15 / 10 | 360 | bought or stolen only |
+| Dried fish, grand fish, thinfish | 25 each (guide said 20 / 15 / 10; data: charges 50) | 360 | bought or stolen only |
 | Foul raw meat | 10 | 1 | butchering; only some Hive and animals eat it |
 - Stove: 2 iron plates, 2 power. Research: Cooking 1 book (level 1), Baking 2 books, Desert Cooking 3, Advanced Cooking 2.
 - Drink and drugs have no nutrition: Hashish 5 hemp + water; Grog 20 wheatstraw; Sake 20 rice; Cactus Rum 20 cactus (each plus water); Bloodrum is not player-made. All train Cooking except the hemp press (Science) [z:food-medicine, crafting].
 - Food in inventories does not spoil [z:hunger-food]. Characters do not drink; water is an ingredient only.
-- Eating is automatic below 250 of 300 hunger; a Greenlander loses 100 in about 60 game hours moving (hunger time option scales it); one bite is at most 50 and digests about 10 h without further loss (data) [z:hunger-food].
+- Eating is automatic below 250 of 300 hunger; a Greenlander loses 100 in about 60 game hours moving (hunger time option scales it); one bite is at most 50 and digests about 10 h without further loss (60 h is in data; thresholds, bite and digestion are not: engine-internal) [z:hunger-food].
 - Squad members within range take food from a worn backpack [help] [z:hunger-food]; food stores and bread baskets are used by hungry characters directly [help] [z:food-medicine].
 - Hunger multipliers: Greenlander 1, Scorchlander 0.9, Shek 1.25, Hive 0.5..0.6, Skeleton 0 [z:hunger-food].
 - Guide figures for 30 Greenlanders: about 1200 nutrition per cycle (40 bread, 17 dustwiches or 16 foodcubes); one XL cactus farm about 64 cactus in 25 h; wheat on arid land runs at 60% [GoP].
@@ -203,7 +203,7 @@ Top step Master (95) (data).
 - The first building registers an outpost [z:base-building]; the outpost has a radius stretched by buildings, not by walls [GoP]. New buildings, power, turret mounts and paths can need save and reload to work (players) [z:base-building].
 - No fixed limit on number of outposts [GoP]. Materials: building materials, iron plates, copper alloy plates (two outpost types only) [z:buildings].
 - Build hours = materials / (building speed factor x option x 6.0 x lerp(Engineering/100, 0.3, 2.0)); extra workers add at 0.75 discount; demolishing returns 60..100% (data) [z:base-building].
-- Camping items (campfire, camp bed, tents) create no player base and draw no raids or tax [z:buildings].
+- Camping items (campfire, camp bed, tents) create no player base and draw no raids or tax (not in data; engine-internal) [z:buildings].
 
 | Shell | Materials | Door durability | Research |
 |---|---|---|---|
@@ -213,7 +213,7 @@ Top step Master (95) (data).
 | Watchtower | 60 + 10 plates | 16 | large shells |
 | Outpost III / IV | 20+20 / 30+30 alloy | 40 / 50 | blueprint, foundations, 2 engineering each; locks +30 / +40 |
 The shell cannot be broken; doors are what gets breached [z:buildings].
-- Storage stack multipliers: crop and raw-grain stores x250; ore, stone, meat, hides, fuel, water x100; bread, flour, cloth, plates x50; steel, components, bolts x25; armour store x10; general chest and medicrate x5; food store and shop counter x4; metal chest, weapon and armour racks x1 [z:buildings].
+- Storage stack multipliers: crop and raw-grain stores x250; ore, stone, meat, hides, fuel, water x100; bread, flour, cloth, plates x50; steel, components, bolts x25; armour store x10; general chest and medicrate x5; food store and shop counter x4; metal chest, weapon and armour racks x1 [z:buildings] (not in data; engine-internal).
 - Other structures: bed (1 material + 4 cloth, heals 8x faster; camp bed 4x); skeleton repair bed (2 engineering to research); prisoner cage (5 plates, 1 book); corpse furnace (8 plates, 1 worker, destroys body and gear); peeler [z:buildings].
 - Corpses draw predators [z:buildings]; wolves follow the smell of blood [help].
 - Raiders free caged prisoners; own prisoners can vanish after long absence (bug report) [z:buildings].
@@ -225,10 +225,10 @@ The shell cannot be broken; doors are what gets breached [z:buildings].
 |---|---|---|---|---|---|
 | Well I | 5 building | 1 | 0 | 75% | basic |
 | Well II / III | 6+4 plates / 9+6 plates | 0 | 8 / 10 | 100% / 125% | 2 books / 1 ancient book |
-| Rain collector | 4 plates | 0 | 0 | rain only | 3 books |
+| Rain collector | 4 plates | 0 | 1 (guide said 0; data: power -1) | rain only | 3 books |
 | Water tank | 3 plates | - | - | storage | - |
 - Well output depends on site water, which falls with altitude; ore yield depends on distance to a node (zero past 1500 units) (data) [z:buildings, base-building].
-- Power sources: small wind turbine 25, wind generator 50, wind II 100 (all scaled by wind); fuel generator 40, generator II 100; battery bank 40 output, 60 capacity (seconds at full output) [z:base-building].
+- Power sources: small wind turbine (guide said 25; data: Small Wind Generator output 0), wind generator 50, wind II 100 (all scaled by wind); fuel generator 40, generator II 100; battery bank 40 output, 60 capacity (seconds at full output) [z:base-building].
 - One fuel lasts about 3.67 h at full load (about 6.5 a day), longer at lower load (data) [z:base-building] [help]. NPC generators need no fuel [z:base-building]. Biofuel comes from a distiller; oil buildings reportedly unused (?).
 - Low power runs machines at part output rather than stopping; batteries cover only some machines; a power switch turns a building off [help].
 - Draw examples: harpoon turrets 3..10, wells 8..10, benches III..VI 10..30, stove 2, hydroponics 10 [z:base-building, research, buildings].
@@ -242,27 +242,27 @@ The shell cannot be broken; doors are what gets breached [z:buildings].
 | IV | 4 / 20 | 90 | 20% | 4 engineering |
 | V | 5 / 10 | 120 | 30% | none in vanilla (data) |
 Sources: [z:buildings, base-building]. Walls from II up can be walked on and carry turrets; ramps II..IV.
-- Gate door loses 0.015 x clamp(2 x blunt + 0.5 x cut, 20, 60) per hit, i.e. 34..100 hits for II, 100..300 for IV; a whole wall piece shares one durability pool (data) [z:base-building]. With all gates locked, raiders may attack walls [GoP].
+- Gate door loses 0.015 x clamp(2 x blunt + 0.5 x cut, 20, 60) per hit, i.e. 34..100 hits for II, 100..300 for IV; a whole wall piece shares one durability pool (not in data; engine-internal) [z:base-building]. With all gates locked, raiders may attack walls [GoP].
 - Turrets: crossbow mounts need no power (base 55 / 75); harpoons need power: single 75, II 90, double 80, repeating 50 per bolt; draw 3, 5, 5, 10 [z:base-building].
-- Shot = random 0.75..1.25 x base x research x (0.2 + 0.8 x power ratio) x height (up to 1.5 down, 0.6 up) x wall bonus. Aim error reaches zero when Turrets + Perception = 200 (data) [z:base-building].
+- Shot = random 0.75..1.25 x base x research x (0.2 + 0.8 x power ratio) x height (up to 1.5 down, 0.6 up) x wall bonus. Aim error reaches zero when Turrets + Perception = 200 (not in data; engine-internal) [z:base-building].
 - Gunners fire on potentially dangerous neutrals (animals, bandits) unprovoked [help]. Harpoons can hit own people [GoP].
 - Gates can be repaired during a fight; breaching attackers go for firing turrets first (video account) [z:base-building].
 ## What draws raids and visits
 - Placing a building outside a town makes a player base; region decides who visits: United Cities and Traders Guild tax, Shek tribute, Holy Nation inspection, Dust Bandit extortion, plus cannibals, slavers and others by distance [z:base-building] [GoP].
 - Kinds: tax or tribute; punitive (bad relations, refusal); retaliation (growing, after a defeated wave or a killed leader); location raids regardless of relations; passing squads [z:base-building].
-- Dice every 6 game hours, x raid frequency option; only loaded player outposts with your people are targets; attack phase ends after 4 h, routs below 20% strength, retreat cleared after 3 h (data) [z:base-building].
+- Dice every 6 game hours, x raid frequency option; only loaded player outposts with your people are targets; attack phase ends after 4 h, routs below 20% strength, retreat cleared after 3 h (not in data; engine-internal) [z:base-building].
 - Options: raid size; "base attacks" by passing bandits is separate from faction raid events [help] [GoP] [AD].
 - Bought town houses are not raided like outposts [GoP]; uninhabited outposts are generally left alone [GoP].
 
 | Visitor | Condition | Chance per day | Party | Repeat |
 |---|---|---|---|---|
-| United Cities tax | Tengu alive; not ally, enemy, or Anti-Slaver ally | 50% | collector + about 3 | 4..5 days, up to 4 rounds |
-| UC evasion force | tax ignored, 1..3 days | 15% in table | 30 | follow-up |
+| United Cities tax | Tengu alive; not ally, enemy, or Anti-Slaver ally; within 1 km (none past 2.5) | 15% (guide said 50%; data: Empire Visit TaxMan; 50% is the Guild record) | collector + about 3 (data: forces 4) | data: repeat 99999 (guide said 4..5 days, up to 4 rounds) |
+| UC evasion force | tax ignored, 1..3 days | 15% in table | 20 (guide said 30; data: Empire Assault Tax Evasion) | follow-up |
 | Traders Guild | 3+ people; not Guild/Anti-Slaver ally, not Hounds enemy; Longen, Kana alive | 50% | diplomat + 5, hostile | 15% second wave |
-| Shek tribute | neutral, 5+ people, some tech, within about 1 km of a Shek town | about 15% | 5 | repeats |
+| Shek tribute | neutral, 5+ people, some tech, within about 1 km of a Shek town (none past 2.5) | 10%, second trigger 15% (guide said about 15%) | 4, second 5 (guide said 5; data: Shek Visit Tribute) | repeats |
 | Slave raid | no alliance with slavers/Guild/UC, 5+ people, within 2.5 km (none past 4) | about 15% | 8..16 | 10 days |
-| Dust Bandits | within 2 km of their tower or camps (none past 4.5), Dust King alive | about 20% | not given | not given |
-| Black Dogs | shake-down | not given | not given | about 4,000 per 2 days |
+| Dust Bandits | within 2 km of their tower or camps (none past 4.5), Dust King alive | about 20% | 10 | 15 days |
+| Black Dogs | shake-down, within 2 km (none past 4) | 10% | 8 | 15 days; about 4,000 per 2 days (amount link not traced in data) |
 Sources: [z:faction-tax-visits, shek-kingdom, slave-traders, dust-bandits, recruitment-squad]. Cannibal and other raid
 numbers are in `../world-and-economy.md`.
 - United Cities tax is 3,000 a week [z:united-cities]; first visit only asks [z:faction-tax-visits]. Joining the Traders Guild (100,000, or 75,000 with an outpost) ends tax and slaver attention (players) [z:economy].
@@ -273,13 +273,13 @@ numbers are in `../world-and-economy.md`.
 - Job kinds: medic, rescue (carry downed to own beds), work at machines, hauling to matching storage, engineering (build and repair), collecting bodies [help] [z:base-building].
 - Autohaul carries small amounts per trip [GoP]. Jobs without work leave NPCs resting at seats [z:base-building].
 - Far from the camera, jobs can be dropped and output is much lower; characters can get stuck on pathing and starve (players) [z:base-building] [GoP].
-- Work changes hunger: mines 1.2x, seated work 0.66x [z:hunger-food].
+- Work changes hunger: mines 1.2x, seated work 0.66x (not found in data) [z:hunger-food].
 ## Recruitment
 - Sources: bar hires, unique recruits (one each in the world), freed slaves and prisoners, "you saved my life" meetings, bought animals [z:recruitment-squad]. Bars are where mercenaries and recruits are found [help].
 - Bar hires: about 3,000..7,500 (players); rookie, adventurer, warrior or specialist (cook, engineer, farmer, gunner, doctor); mostly low skill and poor gear. They are said not to refresh; Import resets them [z:recruitment-squad] [AD].
-- Unique recruits: some free with conditions, some paid, some tied to world state; prices unrelated to skill and often bargainable (one from 100,000 down to 5,000, video account) [z:recruitment-squad]. Named prices: see `../world-and-economy.md`; also Red about 150, Ayres about 300, Green Finger 2,000, Kang 6,000, Chad 9,000.
+- Unique recruits: some free with conditions, some paid, some tied to world state; prices unrelated to skill and often bargainable (one from 100,000 down to 5,000, video account) [z:recruitment-squad]. Named prices: see `../world-and-economy.md`; also Red about 150, Ayres about 300, Green Finger 2,000, Kang 6,000, Chad 9,000 (only Green Finger's 2,000 advance found in data).
 - Amateur Recruit: one per save, random bar, all skills 1 [z:amateur-recruit].
-- Dialogue "recruitable" test (data): faction under 30, target's average skill under 25, class not enforcer, soldier, merchant or diplomat [z:recruitment-squad]. Named dialogue recruits can exceed this.
+- Dialogue "recruitable" test (rule not in data; engine-internal): faction under 30, target's average skill under 25, class not enforcer, soldier, merchant or diplomat [z:recruitment-squad]. Named dialogue recruits can exceed this.
 - Slaves cannot be owned. Buying pays for freedom; the person then decides to follow, join or leave [z:slavery, slave-shop]. Price = (Strength + Melee attack + Dexterity) x race factor, 1,000..20,000; doubled for your own people.
 - Freed slaves react by personality; people you sold, caged or kidnapped yourself will not join (players) [z:slavery, recruitment-squad]. Released police prisoners mostly become allies.
 - A dismissed squad member joins the Tech Hunters (one guide, ?) [Steam guide 2076066882].
@@ -318,7 +318,7 @@ First three rows: (players) [z:recruitment-squad]. Anti-Slavers, Paladins and Sh
 | Garru / Bull (animal only) | 20x20 | 6 | 10% | -4 | 0.8 | 1.0 | 2,000 |
 Source: [z:item-backpacks] (data).
 - Weight reduction applies only when worn; a pack held in inventory counts in full.
-- Stacking: goods that stack 1 reach 9 in wooden packs, 6 in trader and Garru packs, 5 in bull packs; books (4) reach 12, 12, 24, 20. Others do not stack. Armour, weapons, maps and limbs never stack.
+- Stacking: goods that stack 1 reach 9 in wooden packs, 6 in trader and Garru packs, 5 in bull packs (guide said; data: stackable bonus minimum 3 in wooden and trader's wooden, 2 in trader medium and large, 1 in Garru, bull and others); books (4) reach 12, 12, 24, 20 (guide). Others do not stack. Armour, weapons, maps and limbs never stack.
 - Sold in travel, adventurer and general shops (small, medium, large, wooden); thief packs mainly at Shinobi towers; animal packs at animal and farm sellers; trader packs mostly only on caravan members. Sale value is halved.
 - A Garru pack lantern is said to spoil night stealth (players; data shows no penalty) [z:garru].
 ## Import (new world with the old squad)
@@ -330,7 +330,7 @@ Source: [z:item-backpacks] (data).
 - Bar recruits: never refresh [z:recruitment-squad]; a forum report says bars refill within days (`../world-and-economy.md`).
 - Ancient books for sale: guides name World's End, Scraphouse and Hive shops [AD] [GoP]; [z:books-artifacts] finds only ruin lists and start placement.
 - AI cores in Holy Nation law: contraband [z:economy, books-artifacts]; banned only by Dead Cats and Mega Cities [z:research].
-- Hydroponic crop research: 1 ancient book each [z:crafting]; 2 for wheat and 4 for others [z:buildings].
+- Hydroponic crop research: 1 ancient book each [z:crafting]; 2 for wheat and 4 for others [z:buildings]; data agrees with 2 and 4.
 - Mercenary price: about 1,000/day escort [z:recruitment-squad]; about 2,000 per day per person [z:mercenary-guild]; 2,000 flat fee [z:mercenary-captain]; about 8,000 a week (forum, `../world-and-economy.md`).
 - Wall tier V: listed with 30% bonus [z:base-building]; not buildable [z:buildings].
 - Crude wall: cannot hold turrets [z:buildings]; no such rule found in data [z:base-building].
@@ -346,5 +346,5 @@ Source: [z:item-backpacks] (data).
 - Rules for house purchase prices; town house upkeep.
 - NPC shopping lists, how much passing buyers carry, whether trader cash recovers without restock.
 - Raid party sizes by option setting; Holy Nation base inspection numbers; extortion amounts of most factions.
-- Nothing above was tested in the game; [z] "(data)" claims were not re-read from the game files here.
+- Nothing above was tested in the game; Corrections marked "data:" or [data] come from a later reading of the game records; remaining [z] "(data)" tags are the site's own mark.
 - Not read for this file: wiki and forum sites that refuse automated reading; Russian guides (separate notes).
