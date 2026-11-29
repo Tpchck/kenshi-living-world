@@ -31,6 +31,11 @@ Every runtime module and data stream serves at least one pillar. A part that ser
 5. Proof of work is in the save (kmod.py) or a vanilla log, not in our own log line.
 6. Gear by place and role: every strong item has a lore reason for its carrier and place; the stronger the item, the
    farther from towns or the higher in rank its carrier (elite, unique, remote zones). One tier scale: arms.
+7. Minimum care (playtest word 29.11: "minimum care in the game is the essence of hardcore and of the world"): the
+   build holds no hand. No tutorials, warnings, safety nets, markers, hints about what to do, or rescue for a player
+   who walks into trouble; the world does not wait, cushion or explain itself. What happens shows in the world (a
+   changed town, a price, a body, a face on a poster); a log line or a chronicle entry reports what happened, never
+   what to do. A path is not made safe, and a mistake is not undone for the player.
 
 ## Signs per pillar (read passively from saves and logs after a playtest)
 | Pillar | Sign |
