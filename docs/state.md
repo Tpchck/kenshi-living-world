@@ -11,22 +11,27 @@ pass (verify, review, install). Everything below is committed, nothing is built 
 Criminal world (ADR 0013): six primarch start, robbers take cats, NPCs wield their best carried weapon, road hunters
 arrest by tier, street checks, 900 posters, NPCs cut organs and limbs from the defeated (KMM_Cut). Reviewed once: weapons,
 cut. Data queue wave A (docs/ideas/synthesis.md) written whole, A01-A19, none reviewed. Gang fates after a fallen chief
-(ADR 0014, 18 gangs). Astartes pass every Greenlander condition and draw wary lines. Modules report why nothing happened;
-the report reads new world signs from the newest save (tools/data_signs.py). Runtime repairs R4, R7, R9, R10, R12.
-Final pass must check: lore of gang join hosts, successor names, frontline wars, famine column, Hikari town, blueprint
-ruins (no lore check yet); bar_caps/pa_zone/visitor_strength over the new squads; guard_bars after race_unlink; the
-mods.cfg check failing on "Expanded Vanilla Armor boots_n.dds"; test_stale_pointers and test_t2_gov fail without
-generated files; test_outlaws "manhunt patrol" failed once.
+(ADR 0014, 18 gangs). Drug market wars (ADR 0013 stage 8). Modded faction healing lines, one salvage entry per
+body (C++ not compiled yet: new MyGUI calls). Astartes pass every Greenlander condition and draw wary lines. Modules
+report why nothing happened; tools/data_signs.py reads new world signs from the newest save. Herd and war news only with a
+real effect. Runtime repairs R4, R7, R9, R10, R12. Lore check done: unsupported war bands and wolf packs removed.
+In work: fates for every faction by organisation level (ADR 0015, fixes the lore faults of gang hosts, enemies and child
+successors); docs/ideas/criminal-paths.md (course 29.11: every path makes the player a criminal to someone; paths are one
+web, the environment pushes adaptation indirectly).
+Final pass must check: bar_caps/pa_zone/visitor_strength over the new squads; guard_bars after race_unlink; build
+KMM_Vram first (tools shrink.py) or mods_cfg reports boots_n; Steam updated two third-party mods on 29.11: SquadAutonomy
+(10:06) and Personalities EXPANDED, renamed to "Personalities Expanded.mod" (17:36): update the registry names before
+the generator runs, or the install drops it.
 Unproven in game: amputate, NPC kill and first-aid orders, weapon moves, arrest by road hunters, searches between NPCs,
 TAKE_MONEY on a short wallet, world state "run lua script" (gang fall), ws_set for gang states. Signs: docs/modules.
 Installed combat is not vanilla (third-party layer): 5 attack slots, Toughness resistance +-0.85, carry person 80, kit
 drain 36, base block 85; the withdrawn vanilla_combat parts are off. XP curve 5/30 kept (ADR 0012).
-Open in the map: sight and hearing distances, civilian flight, squad destinations, what a beaten squad does next, units of
-bleed, clot and kit use. Paused: faction temper, extortionists (git stash "paused 27.11"); behaviour given to squads off.
+Open in the map: sight and hearing distances, civilian flight, squad destinations, after a beaten squad, units of bleed
+and kit use. Paused: faction temper, extortionists (git stash "paused 27.11"); behaviour given to squads off.
 
 ## Next
-1. Finish the build: turf and market wars (ADR 0013 stage 8), herd and war news only with a real effect, one salvage
-   entry per body. Delivery of prisoners and tracking wait for proof that travelling squads arrive; covered face: ask.
+1. Finish the build: faction fates, then the build order of docs/ideas/criminal-paths.md. Delivery of prisoners and
+   tracking wait for proof that travelling squads arrive; covered face: ask.
 2. Final pass on the word: verify_all, one review of runtime modules, install with the game closed.
 3. First session on that build: tools/session_report.py.
 ## Course
@@ -34,18 +39,12 @@ ADR 0008 (mechanics and NPC behaviour first), 0004 (P5), 0005 (save compatibilit
 proposed). The one restart window for save-breaking changes: not opened. Lore: docs/LORE.md, docs/LORE_CASTAWAY.md.
 
 ## Open problems
-- First-call probes (persist_unloaded, held_unloaded, held, vs_player, cap_remove, held_hands): a lock file in state/
-  after a session = that call crashed.
+- First-call probes (persist_unloaded, held, held_unloaded, vs_player, cap_remove, held_hands): a lock file in state/
+  after a session = that call crashed. [?] affectRelations overload: the before/after line in debug.log decides.
 - Not seen in game: robot limbs from squad vendors on non-traders; the marker faction still taking relation 100.
-- Compass checked in data (north = negative z): closed. Uneven building cost: a third-party price mod moved vanilla
-  factions to 10-20 while mod cities keep 1-3 (price scale: ask first). Contraband: the stock model bans the whole drugs
-  category, data bans per item (check/open-problems-data.md). One reachable store holds 1,000,000 past the cash cap.
-  T-009 weapon monotony; the buyer in the south; cartel names. Third-party noise: NORMAL.dds, FallDamage, SquadAutonomy.
-- Harvest menus (ref/harvesting.md): two "Salvage Parts" entries on robot persons, crabs counted as robots, organ cutting
-  allowed on own characters. Fix with ADR 0013 stage 5.
-- [?] Which affectRelations overload the ripple reaches: the before/after relation line in debug.log decides.
-- Public repo: local history not pushed; clean-up rehearsed on a copy (logs/history_scrub_treef.py). Push only on the
-  playtest word.
+- Third-party price mod moved vanilla building costs to 10-20 (price scale: ask first). One store holds 1,000,000 past
+  the cash cap. T-009 weapon monotony; the buyer in the south; cartel names. Organ cutting on own characters: ask first.
+- Public repo: local history not pushed; clean-up rehearsed on a copy. Push only on the playtest word.
 
 ## Pillar checklist (ADR 0007)
 | pillar | passive sign | random sign | status |
