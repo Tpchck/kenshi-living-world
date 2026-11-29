@@ -569,7 +569,7 @@ local cfg = C.cfg().params.nemesis
 cfg.chronicle, cfg.chron_gap_s, cfg.chron_queue = true, 0, 20
 local old_capture = C.capture_confirmed
 local confirmed = false
-C.capture_confirmed = function() return confirmed end
+C.capture_confirmed = function() return confirmed, confirmed and "ws_applied" or "none" end   -- war_backed reads the reason too
 ManagementScreen = { getSingleton = function() return nil end }
 local S = C.state()
 S.events = { { id = 1, type = "raid", day = DAYV, by_player = true, text = "Initial event" } }
