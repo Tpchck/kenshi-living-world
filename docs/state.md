@@ -17,9 +17,12 @@ report why nothing happened; tools/data_signs.py reads new world signs from the 
 real effect. Runtime repairs R4, R7, R9, R10, R12. Lore check done: unsupported war bands and wolf packs removed.
 Fates of every organised faction by level (ADR 0015, lore-checked). Drug road: swamp toll crews, runners to far fences,
 fence cash by land; hunger robbers; liberators attack carriers of captives; racket and turf are one record; help to a power
-cools its sworn enemies; base raids audited (four dead links mended), inert pact switches (the runtime to set them is not
-written). Player verb: cut one limb off a downed person (C++ not compiled: kmm_native 2.8.0). The organ menu on own
-characters stays (freedom over sanity). Questions of the queue decided by the playtest word (docs/ideas/synthesis.md).
+cools its sworn enemies; base raids audited (four dead links mended). Medical underworld: grey goods in the Apothecary,
+the flesh shop buys organs and venom. Robbed shops stay wary; a fallen faction is no splinter; powers sell pacts against
+base raids (hunger state setter not written). Player verb: cut one limb off a downed person (C++ not compiled:
+kmm_native 2.8.0). Organ menu on own characters stays. Queue questions decided (synthesis.md). Course: always a criminal,
+the land presses, minimum care (concept rule 7). In work, concept first: debt web (docs/ideas/debt.md), food as power
+(docs/ideas/hunger-world.md). Test_stock and conductor _dev tests hardcode the main checkout path.
 Another session works in this repo (map verification): commit only by explicit paths, never its staged files.
 Final pass must check: bar_caps/pa_zone/visitor_strength over the new squads; guard_bars after race_unlink; build
 KMM_Vram first (tools shrink.py) or mods_cfg reports boots_n; Steam updated two third-party mods on 29.11: SquadAutonomy
@@ -33,9 +36,8 @@ Open in the map: sight and hearing distances, civilian flight, squad destination
 and kit use. Paused: faction temper, extortionists (git stash "paused 27.11"); behaviour given to squads off.
 
 ## Next
-1. Finish the build: the remaining order of docs/ideas/criminal-paths.md (law on the trade roads by item, others hunt relics,
-   weather), pact and hunger state setters, wave B per proof. Delivery of prisoners and
-   tracking wait for proof that travelling squads arrive; covered face: ask.
+1. Finish the build: debt web, food as power, hunger state setter, the rest of docs/ideas/criminal-paths.md (road search
+   by item, relic hunters, weather), covered face, wave B per proof. Delivery and tracking wait for arrival proof.
 2. Final pass on the word: verify_all, one review of runtime modules, install with the game closed.
 3. First session on that build: tools/session_report.py.
 ## Course
