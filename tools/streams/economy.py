@@ -407,6 +407,11 @@ def build(ctx, s, rules):
         if vals:
             squad_delta(q.sid)[0].update(vals)
             s.report["fences"] += 1
+    for spec in (th["fences"].get("illegal_only") or {}).get("squads", []):   # black tier: the flag alone (tools/streams/medical.py holds the list)
+        q = ctx.find(*spec)
+        if not q.values.get("buys illegal"):
+            squad_delta(q.sid)[0]["buys illegal"] = True
+            s.report["fences_illegal_only"] += 1
 
     # оборот торговцев
     vt = rules["vendor_turnover"]

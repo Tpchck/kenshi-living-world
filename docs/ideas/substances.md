@@ -99,30 +99,31 @@ rules (law, price, ban) bind him.
 ### 5.1 Three tiers
 | tier | who | what they sell | what they buy | law and price | frame [data], lever state |
 |---|---|---|---|---|---|
-| Clinic (legal) | Guild towns Hope, Leviathons Watch, Medics Guild (vanilla, `heals strangers`), vanilla doctor shop (rebirth), Doctor Chung (Dialogue.mod) | kits all tiers, splints, robot and skeleton limbs, plastic surgery, Nanoweave kit rarely | stolen kits (Guild Medical Goods trader already buys stolen), limbs | give the Guild a trade culture: illegal organs and Lurker Venom, nothing else; prices by town override | FACTION trade culture, ITEMS_CULTURE: proven mechanism; the law table in tools/streams/stock.py already reads cultures; effect on Guild trade unverified |
-| Apothecary (grey) | The Apothecary (Bast), plus roaming Guild Surgeon squads in bars | tobacco, tea, drink, Hashish and Garru Dust at a high medical price ("for pain, for nerve"), Medical Supplies | Hashish, Hemp, tea herbs from swamp carriers | legal inside its own walls (Guild culture does not ban them); the Empire, Holy and Shek cultures still ban the same goods on the road, so the carrier meets the street check and the toll, the shop does not | TOWN trade prices (price only): proven; vendor list on the Apothecary trader: proven; the town has a resident list but no trader squad of its own with drugs today |
-| Back room (illegal) | Redmans Tower trader (Guild + Red Hive, Bonefields: lawless ground), Twinblades Flesh Shop, Thieves Guild smugglers, Hub Fallen Drug Shop, Biggie bar | organs, venom, Garru Dust, Hashish, kits without questions | organs, venom, stolen goods, limbs of the cut | `buys illegal` true on Redmans trader and Flesh Shop (both false today) | SQUAD_TEMPLATE `buys illegal`: proven; fence cash by land (committed) covers the money |
+| Clinic (legal) | The four Guild of Surgeons towns: Hope, The Apothecary, Redmans Tower, Leviathons Watch (lore check 29.11: the Guild exists "to help and heal", is anti-slavery, enemy of Holy Nation and UC, has no drug line); the shared Medical Goods Trader (kits, splints, skeleton repair kits; buys stolen) | kits, splints, robot and skeleton limbs, Experimental goods, plastic surgery (27 dialogue records already hold it: add nothing) | stolen kits, limbs | nothing changes: the Guild keeps its trustworthiness (no slave trade, no organ trade); no Guild faction culture is written. Culture sits on the TOWN level, not on the faction | nothing to build; the clinics stand as they are |
+| Apothecary (grey) | The Apothecary town (Doctor Miss; the town the Guild named for it), through its own trader "Apothecary Trader" | the shared kit list plus Hashish and Hemp "as medicine", Cactus Tobacco, Cactus Tea | what the list holds, from carriers (it does not buy illegal) | town culture "Apothecary prices": prices only (Hashish and Hemp 250, tobacco and tea 200 percent of base value: a medical price far under the 350 to 1200 of the banning cultures). Legal inside the walls (the town culture carries no law rows); the faction cultures of Empire, Holy, Shek and the slavers still ban Hashish, Hemp or both on the road, so the carrier meets the street check and the toll, the shop does not | TOWN trade culture and VENDOR_LIST on a copy of the shared trader: proven mechanisms; the shared trader of the other Guild towns is not touched; built (tools/streams/medical.py) |
+| Back room (black) | Twinblades Flesh Shop (squad 76, Flesh Broker; his own dialogue says he buys organs, his list held none), Thieves Guild smugglers (existing `buys illegal` and Narcotics lists: stay the main grey and black market), Hub Fallen Drug Shop, Biggie bar | Flesh Shop: the four organs (Heart, Liver, Lung, Kidney of HarvestOrgans) and Lurker Venom; smugglers: Garru Dust and Hashish as today | organs and venom (Flesh Shop), stolen goods | Flesh Shop gets `buys illegal` (false today) and its own list; Garru Dust stays on the Western Hive traders and in carriers' inventories | SQUAD_TEMPLATE `buys illegal`: proven; vendor list: proven; fence cash by land (committed) covers the money; built (economy illegal_only flag, tools/streams/medical.py list) |
 Each tier is a place and a set of squads, not a menu: a squad template holds one vendor list, so the tiers are separate templates.
+Venom has no vendor anywhere today: giving it to the Flesh Shop is a design decision (playtest word 29.11), not a finding of the data.
+Removed from the concept by the lore check of 29.11 (no support in the data): the Medics Guild as a clinic (it has no towns or squads); Redmans Tower and the Red Hive as a back room or a Garru link (the Red Hive is Southern Hive rebels allied with the Guild; "lawless Bonefields" is unsupported); a Western Hive to Red Hive link; a "faction trade culture" for the Guild.
 
 ### 5.2 One chain per good (producer -> carrier -> buyer -> law)
-- Hashish: swamp farms and processors (Hounds, Swampers) -> turf runners with toll (committed) -> Apothecary and far fences -> banned by
-  Empire, Holy, Shek. New: the Apothecary as a legal buyer at a medical price makes a buyer that does not hide; the carrier still meets
-  street checks on the way. No new data beyond one vendor list and one price override.
-- Garru Dust: Western Hive factory -> hive trader ("Garru Drug" list; both exist) -> the Guild's Hive-friendly towns (Redmans Tower,
-  Red Hive) -> mercenary and bandit camps through loot lists (exist) -> banned in 5 cultures. New: Garru Dust enters the turf toll
-  (already listed) and the back room list; data only. Lore-check: the Western Hive and Red Hive link must be confirmed in data before
-  any line says it.
-- Lurker Venom: Swamp Lurker (death item, exists) -> swamp hunters/gangs -> Thieves Guild smuggler and Shinobi buyers (they buy illegal
-  already; add venom to a vendor list they hold) -> never sold openly; banned in 4 cultures. No poison effect: the item is a bounty
-  and a rumour ("a lurker pump for the guild's knives"), not a weapon. [effect unproven, not proposed]
-- Organs: player plugin and KMM_Cut (organ into the cutter's bag) -> bandit cutter -> Flesh Shop or Redmans trader (buys illegal) ->
-  banned in 5 cultures; the Guild culture bans them too (honorable faction, anti-slavery), so only the back room buys. Today no buyer
-  exists, so the organ never leaves the corpse of its cutter. A bandit that carries an organ is a lootable "illegal item" for the
-  searches of law (DC_HAS_ILLEGAL_ITEM: proven vanilla pattern for the player, NPC targets [?]).
+- Hashish and Hemp: swamp hemp farms and the Hashish processor (producers exist in the data) -> turf runners with toll (committed) ->
+  the Apothecary Trader and far fences -> banned by 9 (Hashish) and 7 (Hemp) cultures. The Apothecary is a buyer that does not hide at a
+  medical price (250 percent); the carrier still meets street checks on the way. Built: one list, one price culture.
+- Garru Dust: Western Hive factory -> Western Hive traders ("Garru Drug" list; both exist) and the carriers' inventories -> mercenary and
+  bandit camps through loot lists (exist) -> banned in 5 cultures. It stays there; it enters the turf toll (already listed). It does not
+  go to the Guild towns and no Hive link to Redmans Tower or the Red Hive is claimed.
+- Lurker Venom: Swamp Lurker (death item, exists) -> swamp hunters/gangs -> Thieves Guild smugglers (existing `buys illegal`) and, by
+  the playtest word 29.11, the Twinblades Flesh Shop (design decision: no vendor sold it before) -> never sold openly; banned in 4
+  cultures. No poison effect: the item is a bounty and a rumour, not a weapon. [effect unproven, not proposed]
+- Organs: player plugin and KMM_Cut (organ into the cutter's bag, docs/modules/runtime/cut.md) -> bandit cutter -> Flesh Shop (`buys
+  illegal` now true; before, no buyer existed and the organ never left the corpse of its cutter) -> banned in 5 cultures. The Guild
+  does not trade them. A bandit that carries an organ is a lootable "illegal item" for the searches of law (DC_HAS_ILLEGAL_ITEM: proven
+  vanilla pattern for the player, NPC targets [?]).
 - Medkits and limbs: Guild factories and traders -> towns -> sold to everyone; stolen kits flow back to the Medical Goods trader.
-  The tier of the kit decides the price and where it is sold (Nanoweave: Science HQ and Redmans trader only, rare).
-- Alcohol: already everywhere. Cactus Tobacco and Cactus Tea get a place (Apothecary list, desert bars), no law. Rum stays forbidden for
-  Holy, so rum is a smuggled good there (illegal list already via forbidden).
+- Cactus Tobacco and Cactus Tea: no producer building in the data; they exist in loot and bar lists only, so the Apothecary Trader
+  stocks them from the vendor model, no carrier chain. No law (banned by no culture). Rum stays forbidden for Holy, so rum is a smuggled
+  good there (illegal list already via forbidden).
 
 ### 5.3 Services
 - Treatment: vanilla healing by `heals strangers` factions and medics (proven vanilla). Guild towns have public beds (Hope, Medics HQ).
@@ -136,9 +137,9 @@ Each tier is a place and a set of squads, not a menu: a squad template holds one
 
 ### 5.4 Gangs, turf, law, bounty, rumours
 - Gangs and turf: turf.json already has four swamp gangs and two markets (Flats Lagoon, Shark) with a toll on Hashish and Garru Dust.
-  Add the Apothecary and Redmans Tower as outlets that a holding gang supplies; a fallen chief (ADR 0014) stops supply to them. Data:
-  vendor lists; runtime: the model already moves category stock between towns.
-- Law: per item per culture exists; add the Guild culture (illegal organs, venom). Street checks and patrol searches stay as built
+  The Apothecary is an outlet that a holding gang supplies; a fallen chief (ADR 0014) stops supply to it. Data: vendor lists; runtime:
+  the model already moves category stock between towns.
+- Law: per item per culture exists; the Guild gets no faction culture (the town level carries prices only). Street checks and patrol searches stay as built
   (`law`, `street`); a found carrier gets a SMUGGLING bounty (crime 8). A found organ gets FENCING (13) only if the search line is
   added: data on the existing search dialogues, NPC targets unverified.
 - Bounty: Guild `offers bounties` is true (dialogue "Bounty" in the mod). A surgeon who buys an organ is a fence: the crime table
@@ -152,18 +153,18 @@ Each tier is a place and a set of squads, not a menu: a squad template holds one
 ### 5.5 What the player notices and the passive sign
 | part | the player notices | passive sign |
 |---|---|---|
-| Guild culture and back-room fences | doctors do not buy organs openly; a shady doctor does, and only the one in a lawless town | trader inventory and `buys illegal` flag in the save (tools/data_signs.py / kmod.py); organs in a trader bag |
-| Apothecary list and price | one place sells medical-grade Hashish and tea at a price far from swamp and street | prices and stock in the Apothecary trader record; `Traces TGM` lines |
-| Garru Dust through the Hive chain | a dust-carrying hive trader; toll lines on dust carriers | toll dialogue lines; Garru Dust in hive trader bags |
-| Lurker Venom outlet | a venom vial sold only in two back rooms; a seizure line at gates | venom in the back-room vendor list; search bounty in the save |
-| Organ outlet | the organs of a cut victim end in the Flesh Shop, not on the road | organ items in Flesh Broker/Redmans trader inventory |
+| Guild clinics and the black shop | the Guild doctors do not buy organs; a shady broker in the swamp does | trader inventory and `buys illegal` flag in the save (tools/data_signs.py / kmod.py); organs in the Flesh Broker bag |
+| Apothecary list and price | one Guild town sells medical-grade Hashish, Hemp, tobacco and tea at a price far from swamp and street | prices and stock in the Apothecary Trader record (sid 812001); the town culture "Apothecary prices" on the town |
+| Garru Dust on the Hive side | a dust-carrying hive trader; toll lines on dust carriers | toll dialogue lines; Garru Dust in hive trader bags |
+| Lurker Venom outlet | a venom vial sold at the Flesh Shop only (the smugglers hold none new); a seizure line at gates | venom in the Flesh Shop list (sid 812003); search bounty in the save |
+| Organ outlet | the organs of a cut victim end in the Flesh Shop, not on the road | organ items in the Flesh Broker inventory |
 | rumours | doctors named in talk, with the price | chronicle and bar-talk lines in the log |
 
 ## 6. Smallest set (order of building)
-1. Law and fences (data, proven mechanisms): Guild trade culture; `buys illegal` on Redmans trader and Flesh Shop; venom and organs into the
-   back-room lists. Sign: flags and lists in the save.
-2. Apothecary: vendor list with Hashish, tobacco, tea, Medical Supplies; town price override. Sign: stock and prices.
-3. Garru Dust path: nothing new except the toll (listed) and the back-room list. Lore-check the Hive link.
+1. Black tier (built, rules/medical.json and economy): `buys illegal` on the Flesh Shop; the four organs and Lurker Venom in its own list. Sign:
+   flag and list in the save.
+2. Grey tier (built): The Apothecary Trader with Hashish, Hemp, tobacco, tea beside the kits; town price culture. Sign: stock and prices.
+3. Garru Dust: nothing new except the toll (listed); it stays on the Western Hive side.
 4. Rumour lines for 1 to 3 (text last, after the effect).
 5. After a session with arrival of travelling squads proven (docs/engine/npc-control.md section 8): runners with organs and dust to
    the back rooms; until then the world holds only what stands in the shop.
@@ -181,9 +182,9 @@ No new item, no new faction, no runtime module is needed for 1 to 4.
 7. Engine: data first (all of 1 to 4); no runtime lever needed; plugin none.
 
 ## 8. Open points
-- Is the Guild a legal-grey supplier by lore (Redmans Tower with Red Hive)? Lore-check agent before any text.
-- Does a faction without trade culture get a culture by data without side effects on its patrols (gate guards, police)?
-- Does `buys illegal` on a Guild or Twinblades squad act in the shop at all (vanilla: 5 of 109 squads did)?
-- Does the Hive link of Garru Dust (Western Hive list, Red Hive in Redmans Tower) hold in the data and the lore?
+- Answered by the lore check 29.11: the Guild is a legal clinic faction; the grey side is one town (The Apothecary), not the faction; no Hive link.
+- Does a town culture without law rows change the street law or patrols of The Apothecary? By fcs.def a town culture overrides prices only; unverified in game.
+- Does `buys illegal` on the Twinblades Flesh Shop act in the shop at all (vanilla: 5 of 109 squads did)?
+- Do the Apothecary Trader and the Flesh Shop list show in a save (sids 812001, 812003)? Passive signs in 5.5.
 - Plastic surgery and the recognition of a wanted face: unverified.
 - Mods above: contents from search snippets only; nothing should be installed on that basis.

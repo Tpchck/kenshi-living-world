@@ -76,6 +76,16 @@
       "values": {
         "buys stolen": true,
         "buys illegal": true
+      },
+      "illegal_only": {
+        "_doc": "Squads that get `buys illegal` alone (docs/ideas/substances.md 5.1, black tier): the Twinblades Flesh Shop buys organs and venom; its own list is written by tools/streams/medical.py.",
+        "squads": [
+          [
+            "SQUAD_TEMPLATE",
+            "Flesh Shop",
+            "76-Twinblades Organ Economy.mod"
+          ]
+        ]
       }
     }
   },
