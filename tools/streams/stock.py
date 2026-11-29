@@ -8,7 +8,10 @@ Newwworld.mod, Dialogue.mod, rebirth.mod).
 дерево Relics (KMM_Tech), вещи вне каталога и из data/catalog_excluded.json — склад их не производит и в лавки не кладёт,
 бюджет 2 % не трогается. При включённом rules/elite_trophy.json исключён и верхний ярус после нормализации ARMS
 (build/elite_trophy_top.json, пишет поток fix): лавки не получают T5 и RELIC и через рантайм. Таблицу перегенерирует
-сборка (tools/build/kmm_build.py) после потоков данных."""
+сборка (tools/build/kmm_build.py) после потоков данных.
+Also writes `law`: which stock goods each faction's trade culture bans (ITEMS_CULTURE "illegal goods") or never spawns
+("forbidden items"). Faction culture only: by fcs.def a town culture overrides price multipliers alone. This table is the one
+source of contraband in the stock model and the runtime."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
@@ -122,6 +125,76 @@ def build():
     return armour, weapons_g, weapons_c
 
 
+LAW_TYPES = ("FACTION", "ITEMS_CULTURE")
+
+
+def law_view(ctx=None):
+    """sid -> record (factions and trade cultures only) as the game sees them. In the build: the streams' view plus the late
+    world mods. Standalone: the load order layers plus the built KMM mods."""
+    import sys
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
+    import kmod
+
+    def only(m):
+        return kmod.ModFile(items=[i for i in m.items if i.type_name in LAW_TYPES])
+
+    if ctx is not None:
+        view = {sid: kmod._copy(it) for sid, it in ctx.M.items() if it.type_name in LAW_TYPES}
+        for _, m in ctx.late:
+            kmod.apply(view, only(m))
+        return view
+    import glob
+    import ctx as _ctx
+    _, van, base, wh = _ctx.load()
+    view = {}
+    for _, m, _ in van + base + wh:
+        if m is not None:
+            kmod.apply(view, only(m))
+    for p in sorted(glob.glob(os.path.join(ROOT, "build", "KMM_*", "KMM_*.mod"))):
+        kmod.apply(view, only(kmod.read(p)))
+    return view
+
+
+def law_table(view):
+    """(cultures, factions): culture sid -> (name, [illegal goods], [forbidden goods]), limited to the stock goods; faction
+    sid -> culture sid. Cultures that name no stock good are left out. Sorted, so the output does not depend on load details."""
+    goods = {sid for tiers in GOODS.values() for t in tiers for sid, _ in t}
+    cultures, factions = {}, {}
+    for fid in sorted(view):
+        fac = view[fid]
+        if fac.type_name != "FACTION":
+            continue
+        for sid in sorted(r.target for r in fac.refs.get("trade culture", [])):
+            cul = view.get(sid)
+            if cul is None or cul.type_name != "ITEMS_CULTURE":
+                continue
+            ill = sorted(goods & {r.target for r in cul.refs.get("illegal goods", [])})
+            forb = sorted(goods & {r.target for r in cul.refs.get("forbidden items", [])})
+            if ill or forb:
+                cultures[sid] = (cul.name, ill, forb)
+                factions[fid] = sid
+            break
+    return cultures, factions
+
+
+def lua_law(cultures, factions):
+    def lua_set(lst):
+        return "{" + ",".join(f"[{lua_str(x)}]=true" for x in lst) + "}"
+    out = [" law = {", "  culture = {"]
+    for sid in sorted(cultures):
+        name, ill, forb = cultures[sid]
+        out.append(f"  [{lua_str(sid)}] = {{ name = {lua_str(name)}, illegal = {lua_set(ill)}, forbidden = {lua_set(forb)} }},")
+    out += ["  },", "  faction = {"]
+    out += [f"  [{lua_str(f)}] = {lua_str(factions[f])}," for f in sorted(factions)]
+    names = {sid: name for tiers in GOODS.values() for t in tiers for sid, name in t}
+    banned = sorted({sid for _, ill, _ in cultures.values() for sid in ill})
+    out += ["  },", "  names = {"]
+    out += [f"  [{lua_str(sid)}] = {lua_str(names[sid])}," for sid in banned]
+    out += ["  },", " },"]
+    return out
+
+
 def lua_str(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
@@ -130,8 +203,11 @@ def lua_list(lst):
     return "{" + ",".join(lua_str(x) for x in lst) + "}"
 
 
-def main():
+def main(ctx=None):
     armour, wg, wc = build()
+    cultures, factions = law_table(law_view(ctx))
+    if not any(ill for _, ill, _ in cultures.values()):
+        raise RuntimeError("stock: no trade culture bans any stock good; the law table would make everything legal")
     out = ["-- KMM_Stock: списки вещей для лавок/ящиков. СГЕНЕРИРОВАНО tools/streams/stock.py — не править руками.",
            "-- Без «божественного» (imperial/chaos/xenos, WH-моды), Crafting Redux и дерева Relics (KMM_Tech).",
            f"return {{ type = {{ ITEM = {ITEM}, WEAPON = {WEAPON}, ARMOUR = {ARMOUR} }},", " goods = {"]
@@ -147,12 +223,14 @@ def main():
     for f, row in sorted(armour.items()):
         out.append(f"  [{lua_str(f)}] = {{" + ",".join(lua_list(t) for t in row) + "},")
     out.append(" },")
+    out += lua_law(cultures, factions)
     out.append("}")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
     na = sum(len(t) for r in armour.values() for t in r)
     print(f"{OUT}: goods {sum(len(t) for v in GOODS.values() for t in v)}, weapons {sum(len(t) for t in wg)} + culture "
-          f"{sum(len(t) for r in wc.values() for t in r)} ({len(wc)} cultures), armour {na} ({len(armour)} factions)")
+          f"{sum(len(t) for r in wc.values() for t in r)} ({len(wc)} cultures), armour {na} ({len(armour)} factions), "
+          f"law {len(cultures)} cultures / {len(factions)} factions")
 
 
 def check():

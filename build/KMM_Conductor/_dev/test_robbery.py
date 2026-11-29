@@ -113,16 +113,23 @@ local e0 = evcount("loot_sold"); C._loot_step()
 check(evcount("loot_sold") == e0 and #C.loot_of(A) == 1, "врагу не продаём, ждём")
 S.last_day = S.last_day + 200; C._loot_step()
 check(#C.loot_of(A) == 0 and (S.stats.loot_melted or 0) >= 1, "добыча растаяла")
--- 5) незаконное: Святая Нация не берёт наркотики
+-- 5) незаконное: только у скупщиков; закон один - KMM_Stock.banned_share (заглушка: у Святой Нации вне закона 0.2 категории drugs)
 local HN
 for _, fid in ipairs(ids) do if C.name(fid):find("Holy Nation") and next(S.F[fid].towns) then HN = fid end end
 if HN and HN ~= A then
   S.stock.towns = {}; stock_for(HN, 20); setrel(A, HN, 30)
+  local KS = rawget(_G, "KMM_Stock")
+  _G.KMM_Stock = { banned_share = function(fid, c) return (c == "drugs" and (fid == nil or fid == HN)) and 0.2 or 0 end }
   C.loot_add(A, "drugs", 10, B); S.last_day = S.last_day + 20
   e0 = evcount("loot_sold"); C._loot_step()
-  check(evcount("loot_sold") == e0, "незаконное (drugs) в городе Святой Нации не продаётся")
+  local L = C.loot_of(A)
+  check(evcount("loot_sold") == e0 + 1 and #L == 1 and L[1].hot and math.abs(L[1].n - 2) < 1e-6, "законная доля продана, запрещённая осталась")
+  S.last_day = S.last_day + 1; C._loot_step()
+  check(evcount("loot_sold") == e0 + 1 and #C.loot_of(A) == 1, "незаконное в городе Святой Нации не продаётся")
+  e0 = e0 + 1
   C.loot_add(A, "food", 10, B); S.last_day = S.last_day + 20; C._loot_step()
   check(evcount("loot_sold") == e0 + 1, "законное там же продаётся")
+  _G.KMM_Stock = KS; S.loot = nil
 else check(false, "нет Holy Nation в конфиге") end
 -- 6) API: мусор отвергается
 check(C.loot_add("nonexistent", "food", 5, B) == false and C.loot_add(A, "bogus", 5, B) == false and C.loot_add(A, "food", -1, B) == false, "loot_add: мусор отвергается")

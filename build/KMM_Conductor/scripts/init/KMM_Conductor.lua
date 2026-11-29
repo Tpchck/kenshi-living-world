@@ -35,9 +35,8 @@ KC.ROOT = KC.mod_root()
 KC.CFG = KC.load_json("conductor.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/conductor.json"))
 if KC.CFG and KC.CFG.params then
   KC.P = KC.CFG.params
-  KC.P.contra = KC.P.contra or {   -- ЗАКОННОСТЬ товаров по фракциям (CONTRA): pat — Lua-паттерн по "fid имя"; <cat> = false (незаконно) | множитель спроса
-    legal = { { pat = "Holy Nation", drugs = false },   -- Святая Нация: наркотики вне закона (болота и ниндзя возят тайком)
-              { pat = "Shek", lux = 0.5 } },             -- шеки: роскошь не в чести
+  KC.P.contra = KC.P.contra or {   -- CONTRA: legal holds demand factors only (pat - Lua pattern on "fid name"); the law is the trade culture (KMM_Stock)
+    legal = { { pat = "Shek", lux = 0.5 } },             -- шеки: роскошь не в чести
     inflow = 0.3, demand = 0.5, confiscate = 0.012, trig = 0.25, delivery = 0.5, cooldown = 45, gap = 8, price = 1.5,
     caught = 0.25, caught_rel = 4, gear_lo = 0.25, gear_hi = 0.5, gear_cooldown = 90,
   }
@@ -352,7 +351,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
     KC.GL.h_done(KC.XDIS, "loot_add")
     return r
   end,
-  loot_of = function(fid) local L = KC.S and KC.S.loot and KC.S.loot[fid]; local out = {}; for _, e in ipairs(L or {}) do out[#out + 1] = { c = e.c, n = e.n, day = e.day, b = e.b } end; return out end,
+  loot_of = function(fid) local L = KC.S and KC.S.loot and KC.S.loot[fid]; local out = {}; for _, e in ipairs(L or {}) do out[#out + 1] = { c = e.c, n = e.n, day = e.day, b = e.b, hot = e.hot } end; return out end,
   waylay_ok = function(a, b) if not KC.S then return false end; KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); local ok, r = pcall(KC.waylay_ok, a, b); return ok and r or false end,
   set_ambush_probe = function(fn) KC.AMB_PROBE = fn end,
   ambush_pending = function() local n = 0; for _ in pairs(KC.S and KC.S.ambush or {}) do n = n + 1 end; return n end,

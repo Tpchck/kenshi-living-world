@@ -40,6 +40,11 @@ the Port North / Port South evidence and close the open problem.
 
 ## 2. Contraband "by whole category"
 
+Status: steps 1-6 below are written in the code (law per item from the trade culture; a category's banned share is
+confiscated and smuggled, the rest trades normally; drug producers are Hounds, Swampers, Blackshifters, Grayflayers and
+Drug Peddlers). Not built, not seen in game. Step 7 waits for the playtest word. The text below describes the state
+before the change.
+
 ### The data row `law` is not the cause
 - tools/streams/living.py `_law` builds no list of illegal goods. It copies the lines of three vanilla search dialogues
   into four patrol dialogues (710829, 710832, 710833, 710834-KMM_Fix.mod: Holy Nation paladins, city guard, police, Shek

@@ -379,7 +379,7 @@ function KC.flows_step()
     local f = KC.S.F[fid]
     if f and f.alive then
       f.wealth = f.wealth + (FL.drugs_income or 5)
-      for b in pairs(KC.ROLE.drug_ban) do
+      for b in pairs(KC.ROLE.drug_ban) do   -- who hunts hashish cargoes; the law of goods is the trade culture (KMM_Stock)
         if KC.S.F[b] and KC.S.F[b].alive and KC.rel(b, fid) < 0 and math.random() < (FL.bust_chance or 0.08) then
           local loss = f.wealth * 0.1
           f.wealth = f.wealth - loss; KC.S.F[b].wealth = KC.S.F[b].wealth + loss * 0.5

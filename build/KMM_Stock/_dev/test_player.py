@@ -196,23 +196,38 @@ def t_caravan_err(lua):
     """)
 
 
-@case("CONTRA: игрок сбыл незаконное для владельца — contraband_caught {a, town_sid, town_name, cat}; законное — нет")
+@case("CONTRA: the player sells an item the owner's law bans: contraband_caught {a, town_sid, town_name, cat, item}; a legal one of the same category does not")
 def t_contra_caught(lua):
     boot(lua)
     lua.run("""
-      CFG.params = { contra = { legal = { { pat = "One", food = false } }, caught = 1.0, inflow = 0.3, demand = 0.5, confiscate = 0.012 } }
+      local I = dofile(SCRIPTS_DIR .. "/kmm_stock_items.lua")
+      local OTHER = I.goods.food[1][2]
+      I.law = { culture = { c = { name = "t", illegal = { [FOOD] = true }, forbidden = {} } }, faction = { f1 = "c" } }
+      package.loaded.kmm_stock_items = I
+      CFG.params = { contra = { caught = 1.0, inflow = 0.3, demand = 0.5, confiscate = 0.012 } }
+      local function caught() local n, e = 0, nil; for _, x in ipairs(EMITTED) do if x.type == "contraband_caught" then n = n + 1; e = x end end; return n, e end
       local inv = shop_at(5, 5)
       TICK(40, 1, 0.001)
       addfood(inv, 6)
       TICK(12, 1, 0.0001)
-      local e; for _, x in ipairs(EMITTED) do if x.type == "contraband_caught" then e = x end end
-      assert(e and e.a == "f1" and e.town_sid == "A" and e.town_name == "Alpha" and e.cat == "food", "caught event")
+      local n, e = caught()
+      assert(n == 1 and e.a == "f1" and e.town_sid == "A" and e.town_name == "Alpha" and e.cat == "food" and e.item == FOOD and e.n == 6, "caught event")
       assert(sold() == 1, "sale still counted")
-      CFG.params.contra.legal = {}
-      local n = 0; for _, x in ipairs(EMITTED) do if x.type == "contraband_caught" then n = n + 1 end end
-      DAY = DAY + 2; addfood(inv, 6); TICK(12, 1, 0.0001)
-      local n2 = 0; for _, x in ipairs(EMITTED) do if x.type == "contraband_caught" then n2 = n2 + 1 end end
-      assert(n2 == n, "legal sale is not caught")
+      DAY = DAY + 2; TICK(30, 1, 0.0001)
+      inv.items[#inv.items + 1] = mkitem(OTHER, 6); TICK(12, 1, 0.0001)
+      assert(caught() == 1, "legal sale is not caught")
+      TICK(30, 1, 0.0001)
+      table.remove(inv.items); addfood(inv, 6); DAY = DAY + 2; TICK(12, 1, 0.0001)
+      assert(caught() == 2, "banned item caught although the category count did not change")
+      local share = KMM_Stock.banned_share("f1", "food")
+      assert(KMM_Stock.banned_share("f1", FOOD) == 1 and KMM_Stock.banned_share("f1", OTHER) == 0 and share > 0 and share < 1, "API: the one law")
+      local x = {}
+      for _, it in ipairs(KMM_Stock.cat_items("A", "food")) do x[it[1]] = it[3] end
+      assert(x[FOOD] == 1.5 and x[OTHER] == 1, "contraband price per item")
+      local box = mkinv(40)
+      for _ = 1, 12 do KMM_Stock.put_item(box, "A", "food") end
+      assert(#box.items > 0, "restock works")
+      for _, it in ipairs(box.items) do assert(it.gd.stringID ~= FOOD, "never restock a banned item") end
     """)
 
 

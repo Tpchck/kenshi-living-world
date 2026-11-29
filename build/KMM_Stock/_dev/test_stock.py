@@ -31,7 +31,7 @@ function mkworld()
     town_info = { A = { kind = "city", type = 2, name = "Alpha", x = 0, z = 0 }, B = { kind = "city", type = 2, name = "Beta", x = 1000, z = 0 },
                   C = { kind = "city", type = 7, name = "Gamma", x = 9000, z = 0 }, H = { kind = "holding", type = 3, name = "Farm", x = 500, z = 0 } },
     factions = { f1 = { name = "One", capital = "A" }, f2 = { name = "Two", capital = "C" }, PF = { name = "Nameless" } },
-    roles = { drugs = { "f2" }, drug_ban = {}, technopriests = {} },
+    roles = { drugs = { "f2" }, technopriests = {} },
   }
   local cs = { F = { f1 = { alive = true, towns = { A = true, B = true, H = true }, wealth = 500, wealth0 = 500, strength = 50, strength0 = 50, stress = 0.6 },
                      f2 = { alive = true, towns = { C = true }, wealth = 600, wealth0 = 600, strength = 60, strength0 = 60, stress = 0.6 },
@@ -542,18 +542,29 @@ def t_world_missing(lua):
     """)
 
 
-@case("CONTRA: законность — незаконное идёт контрабандой (smuggle_run с кулдауном), не лавина; M.illegal/price")
+@case("CONTRA: the law is per item; a category with any banned good is smuggled by that share (smuggle_run names the good, no flood)")
 def t_contra(lua):
     lua.run(MODEL_PRE + """
-      CFG.params = { contra = { legal = { { pat = "One", drugs = false }, { pat = "Two", lux = 0.5 } }, inflow = 0.3, demand = 0.5, confiscate = 0.012,
+      CFG.params = { contra = { legal = { { pat = "Two", lux = 0.5 } }, inflow = 0.3, demand = 0.5, confiscate = 0.012,
                                trig = 0.25, delivery = 0.5, cooldown = 45, gap = 4, price = 1.5 } }
       M.init(ST, CS, CFG)
+      M.items = { goods = { drugs = { { "grog" }, { "hash" } } },
+                  law = { culture = { strict = { illegal = { hash = true }, forbidden = { grog = true } } }, faction = { f1 = "strict" },
+                          names = { hash = "Hashish" } } }
+      assert(M.illegal(ST, "f1", "hash") and not M.illegal(ST, "f1", "grog") and not M.illegal(ST, "f2", "hash"), "per item")
       assert(M.illegal(ST, "f1", "drugs") == true and M.illegal(ST, "f1", "food") == false and M.illegal(ST, "f2", "drugs") == false)
-      assert(M.price(ST, "A", "drugs") == 1.5 and M.price(ST, "C", "drugs") == 1)
+      assert(M.banned_share("f1", "drugs") == 0.5 and M.banned_share("f2", "drugs") == 0 and M.banned_share(nil, "drugs") == 0.5, "share")
+      assert(M.banned_share("f1", "hash") == 1 and M.banned_share("f1", "grog") == 0)
+      assert(select(2, M.legality(ST, "f1", "drugs")) == 0.75, "contraband demand on the banned share only")
+      assert(M.price(ST, "A", "hash") == 1.5 and M.price(ST, "A", "grog") == 1 and M.price(ST, "C", "hash") == 1 and M.price(ST, "A", "drugs") == 1)
+      assert(not M.stockable("f1", "grog") and not M.stockable("f1", "hash") and M.stockable("f2", "hash"), "stockable")
+      assert(M.illegal_somewhere("hash") and not M.illegal_somewhere("grog") and M.bans_goods("f1") and not M.bans_goods("f2"))
+      assert(select(2, M.legality(ST, "f2", "lux")) == 0.5, "demand factor stays")
       run_days(M, ST, CS, 0, 360, EMIT)
       local n, per = 0, {}
       for _, ev in ipairs(EV) do if ev.type == "smuggle_run" then
-        n = n + 1; assert(ev.cat == "drugs" and ev.town_sid and ev.town_name and ev.a, "fields"); per[ev.town_sid] = (per[ev.town_sid] or 0) + 1 end end
+        n = n + 1; assert(ev.cat == "drugs" and ev.item == "hash" and ev.text:find("Hashish", 1, true) and ev.town_sid and ev.town_name and ev.a, "fields")
+        per[ev.town_sid] = (per[ev.town_sid] or 0) + 1 end end
       assert(n > 0 and n <= 16, "runs " .. n)
       for t, k in pairs(per) do assert(k <= 360 / 45 + 1, t .. k) end
       assert(M.level(ST, "A", "drugs") > 0.02, "contraband keeps trickling")

@@ -44,7 +44,7 @@ local DEFAULTS = {
   rot_apply = true, rot_away_radius = 4500, rot_apply_ops = 8,   -- TOWNLIFE: ротация лавок (модель - M.rot_try); игрок дальше rot_away_radius от города; вещей за проход
   relic_forge = true, relic_seconds = 30, relic_names = { ["Relic AI Core"] = true }, relic_sids = {},
   -- R1: цена категории для родных цен города (Town.tradeGoodsMults через KMM_Traces): пусто x(1+def), норма x1, переполнение (уровень 3) x(1-2*glut);
-  -- осада дорожит снаряжение и еду, контрабанда - M.price; пределы min..max; cat_max - вещей категории на город
+  -- осада дорожит снаряжение и еду, контрабанда - по вещи (cat_items, M.price_for); пределы min..max; cat_max - вещей категории на город
   -- short: a caravan lost on the way to the town marks S.stock.towns[t].short[cat] = last day; while it lives the category costs x more (soft, inside min..max)
   -- racket: a gang shaking down the town (KMM_Outlaws) marks S.stock.towns[t].racket = last day; while it lives the listed categories cost x more (inside min..max)
   tgm = { def = 0.6, glut = 0.15, glut_lv = 2.5, min = 0.6, max = 1.8, cat_max = 40, siege = { weapons = 1.3, armor = 1.25, med = 1.25, food = 1.15 }, short = { enabled = true, x = 1.3 },
@@ -124,6 +124,7 @@ local function load_cfg()
   M.rot_log = function(msg) tlog(msg) end   -- «shop rotated in <город>: <было> -> <стало>», <= 1 на событие
   local okI, it = pcall(require, "kmm_stock_items")
   ITEMS = (okI and type(it) == "table") and it or nil
+  M.items = ITEMS or false   -- the model reads goods and law from the same table
   if not ITEMS then klog("kmm_stock_items not loaded — materialization off: " .. tostring(it)) end
 end
 
@@ -294,8 +295,18 @@ local function pick_sid(S, fid, cat)
     list = (row and row[tier] and #row[tier] > 0) and row[tier] or ITEMS.weapons[tier]
     ty = ITEMS.type.WEAPON
   else
+    -- the town's law: never an item the owner's culture bans or never spawns; the nearest tier with an allowed one, downwards first
     local g = ITEMS.goods[cat]
-    list = g and g[clamp(tier - 1, 1, #g)]
+    if g then
+      local at = clamp(tier - 1, 1, #g)
+      local function allowed(i)
+        local out = {}
+        for _, sid in ipairs(g[i]) do if M.stockable(fid, sid) then out[#out + 1] = sid end end
+        if #out > 0 then return out end
+      end
+      for i = at, 1, -1 do list = allowed(i); if list then break end end
+      for i = at + 1, #g do if list then break end; list = allowed(i) end
+    end
     ty = ITEMS.type.ITEM
   end
   if not list or #list == 0 then return nil end
@@ -643,16 +654,20 @@ local g_traders = guarded("traders", traders)
 
 
 ---------------------------------------------------------------------------------------------- продажи игрока и реликтовая кузня
-local function counts_of(inv)
-  local rev, have = reverse(), {}
+local function counts_of(inv)   -- by category; and by item for the goods that some culture bans
+  local rev, have, bad = reverse(), {}, {}
   for _, it in ipairs(inv:getAllItems()) do
     if not it.isEquipped then
       local gd = it:getGameData()
-      local c = gd and rev[gd.stringID]
-      if c then have[c] = (have[c] or 0) + (it.quantity or 1) end
+      local sid = gd and gd.stringID
+      local c = sid and rev[sid]
+      if c then
+        have[c] = (have[c] or 0) + (it.quantity or 1)
+        if M.illegal_somewhere(sid) then bad[sid] = (bad[sid] or 0) + (it.quantity or 1) end
+      end
     end
   end
-  return have
+  return have, bad
 end
 local function near_player(pcs, obj, r)
   local q = obj:getPosition()
@@ -668,10 +683,10 @@ local function sale_check(S, pcs, obj, key, tsid, fid, pf)
   local st = S.stock
   local s = st.towns[tsid]
   if not s or fid == pf then return end
-  local have = counts_of(obj:getInventory())
+  local have, bad = counts_of(obj:getInventory())
   local prev = RT.snap[key]
   local now = os.clock()
-  RT.snap[key] = have
+  RT.snap[key] = { c = have, i = bad }
   RT.snap_t = RT.snap_t or {}
   local pt = RT.snap_t[key]; RT.snap_t[key] = now
   if prev and (not pt or now - pt > cfg.sale_seconds * 3) then prev = nil end   -- старый снимок (игрок уходил) — не сравнивать
@@ -679,15 +694,24 @@ local function sale_check(S, pcs, obj, key, tsid, fid, pf)
   if RT.rebase_town[tsid] then return end
   if not near_player(pcs, obj, cfg.sale_radius) then return end
   local total, add = 0, {}
-  for c, n in pairs(have) do local d = n - (prev[c] or 0); if d > 0 then add[c] = d; total = total + d end end
-  if total == 0 or total > cfg.sale_max_items then return end
-  for c, d in pairs(add) do
-    local lvl = M.level(st, tsid, c) or 1
-    M.add(st, tsid, c, d * (cfg.units_per_item[c] or 1))
-    RT.stats.sales = RT.stats.sales + 1; RT.stats.sold_items = RT.stats.sold_items + d
-    tlog(string.format("player sold %d x %s in %s (shelf was %.2f)", d, c, tname(tsid), lvl))
-    local okc, ill = pcall(M.illegal, st, s.owner, c)   -- CONTRA: сбыт незаконного для владельца — поставка контрабандой, но стража может поймать
-    if okc and ill then
+  for c, n in pairs(have) do local d = n - (prev.c[c] or 0); if d > 0 then add[c] = d; total = total + d end end
+  -- CONTRA: new items that the town owner's law bans, counted per item (a swap inside one category keeps the category count)
+  local rev, sids, hot, nhot = reverse(), {}, {}, 0
+  for sid in pairs(bad) do sids[#sids + 1] = sid end
+  table.sort(sids)
+  for _, sid in ipairs(sids) do
+    local d = bad[sid] - (prev.i[sid] or 0)
+    local okc, ill = pcall(M.illegal, st, s.owner, sid)
+    if d > 0 and okc and ill then
+      local c = rev[sid]
+      hot[c] = hot[c] or { item = sid, n = 0 }
+      hot[c].n = hot[c].n + d; nhot = nhot + d
+    end
+  end
+  if (total == 0 and nhot == 0) or total > cfg.sale_max_items or nhot > cfg.sale_max_items then return end
+  for _, c in ipairs(KMM_Stock.CATS) do   -- сбыт незаконного для владельца: стража может поймать
+    local h = hot[c]
+    if h then
       local CC = (ccfg() or {}).params
       CC = CC and CC.contra or {}
       local dday = math.floor(game_day() or 0)
@@ -695,9 +719,15 @@ local function sale_check(S, pcs, obj, key, tsid, fid, pf)
       if (RT.caught[tsid] or -1) < dday and math.random() < (CC.caught or 0.25) then
         RT.caught[tsid] = dday
         local I = (ccfg() or {}).town_info
-        emit({ type = "contraband_caught", town_sid = tsid, town_name = I and I[tsid] and I[tsid].name or tsid, cat = c, n = d, a = s.owner })
+        emit({ type = "contraband_caught", town_sid = tsid, town_name = I and I[tsid] and I[tsid].name or tsid, cat = c, item = h.item, n = h.n, a = s.owner })
       end
     end
+  end
+  for c, d in pairs(add) do
+    local lvl = M.level(st, tsid, c) or 1
+    M.add(st, tsid, c, d * (cfg.units_per_item[c] or 1))
+    RT.stats.sales = RT.stats.sales + 1; RT.stats.sold_items = RT.stats.sold_items + d
+    tlog(string.format("player sold %d x %s in %s (shelf was %.2f)", d, c, tname(tsid), lvl))
     if d >= cfg.sale_emit_min or lvl < cfg.deficit * 1.5 then
       local I = (ccfg() or {}).town_info
       emit({ type = "player_sold", town_sid = tsid, town_name = I and I[tsid] and I[tsid].name or tsid, cat = c, n = d, a = s.owner, added = true })
@@ -922,17 +952,17 @@ local function price_x(st, tsid)
       end
       local v = (lv < 1) and (1 + (G.def or 0.6) * (1 - math.max(lv, 0))) or (1 - (G.glut or 0.15) * (math.min(lv, 3) - 1))
       if sieged then v = v * ((G.siege or {})[c] or 1) end
-      local okp, pm = pcall(M.price, st, tsid, c)   -- контрабанда у владельца города дороже
-      if okp and tonumber(pm) then v = v * pm end
       if sh then v = v * (tonumber(SH.x) or 1.3) end
       if racket and (RK.cats or DEFAULTS.tgm.racket.cats)[c] then v = v * (tonumber(RK.x) or 1.1) end
       x[c] = clamp(v, G.min or 0.6, G.max or 1.8)
       sig[#sig + 1] = c .. ((lv < (cfg.deficit or 0.2)) and "d" or (lv > (G.glut_lv or 2.5)) and "g" or "n") .. (sh and "!" or "")   -- "!" = lost-caravan mark alive
     end
   end
-  return { x = x, siege = sieged, sig = table.concat(sig, ",") .. (sieged and "|S" or "") .. (racket and "|R" or "") }
+  -- contraband is priced per item (cat_items), not here; the sig names an owner whose law bans goods, so a new owner rewrites prices
+  local law = M.bans_goods(s.owner) and ("|B:" .. s.owner) or ""
+  return { x = x, siege = sieged, sig = table.concat(sig, ",") .. (sieged and "|S" or "") .. (racket and "|R" or "") .. law }
 end
--- R1: вещи категории для цен города: { {sid, itemType}, ... } (культура владельца первой, без повторов, <= tgm.cat_max); кэш по владельцу; только чтение
+-- R1: вещи категории для цен города: { {sid, itemType, множитель контрабанды по закону владельца}, ... } (культура владельца первой, без повторов, <= tgm.cat_max); кэш по владельцу; только чтение
 local CATI = {}
 local function cat_items(fid, cat)
   local key = cat .. "|" .. tostring(fid)
@@ -940,7 +970,7 @@ local function cat_items(fid, cat)
   local G = cfg.tgm or DEFAULTS.tgm
   local cap, out, seen = G.cat_max or 40, {}, {}
   local function add(tiers, ty) for _, l in ipairs(tiers or {}) do for _, sid in ipairs(l) do
-    if #out < cap and not seen[sid] then seen[sid] = true; out[#out + 1] = { sid, ty } end
+    if #out < cap and not seen[sid] then seen[sid] = true; out[#out + 1] = { sid, ty, M.price_for(nil, fid, sid) } end
   end end end
   local CF = ccfg()
   local fname = CF and CF.factions and CF.factions[fid] and CF.factions[fid].name
@@ -1001,6 +1031,8 @@ KMM_Stock.item_cat = safe("item_cat", function(sid, ty)
   if ty == 2 then return "weapons" elseif ty == 3 then return "armor" end
   return nil
 end)
+-- the one law (model): share 0..1 of a category's goods (or 0/1 for an item sid) banned for the faction; fid nil: banned by anyone
+KMM_Stock.banned_share = safe("banned_share", function(fid, x) return M and M.banned_share(fid, x) or 0 end)
 KMM_Stock.town_of = safe("town_of", function(obj) return obj and town_sid(obj) end)
 -- R1 (родные цены города, KMM_Traces): цена категорий по складу и вещи категории для Town.tradeGoodsMults
 KMM_Stock.price_x = safe("price_x", function(tsid) local st = stock_ready(); return st and price_x(st, tsid) end)

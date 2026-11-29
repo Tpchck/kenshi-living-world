@@ -613,7 +613,7 @@ end
 ---------------------------------------------------------------------------------------------- ROBBERY: засады на путников и сбыт добычи
 -- waylay: A (даже нейтральная к B, но с просевшими отношениями, без договора) грабит караваны B по мотиву: нужда / жадность / месть.
 -- Груз = часть склада города-источника B (как caravan_lost by="other"), уходит в S.loot[A]; через sell_days добыча «продаётся» в ближайшем
--- городе союзного/нейтрального владельца (rel >= 0; незаконное — только у скупщиков ROLE.fences): склад города + добыча, богатство A + цена.
+-- городе союзного/нейтрального владельца (rel >= 0; запрещённую там долю берут только скупщики ROLE.fences): склад города + добыча, богатство A + цена.
 -- Нет города — добыча тает. Параметры: P.robbery (дефолты ниже). Каждая функция в xsafe.
 KC.RB_DEF = {
   rel_max = -15, cooldown = 14, pair_cooldown = 50, weight = 0.5, take = 0.06, keep = 0.6, min_take = 1,
@@ -629,13 +629,11 @@ function KC.RB()
   for k, v in pairs(KC.RB_DEF) do if R[k] == nil then R[k] = v end end
   return R
 end
-function KC.illegal_for(fid, c)   -- копия правила модели STOCK (legality): drug_ban и P.contra.legal
-  if c == "drugs" and KC.ROLE.drug_ban and KC.ROLE.drug_ban[fid] then return true end
-  local key
-  for _, e in ipairs((KC.P.contra or {}).legal or {}) do
-    if e[c] == false then key = key or (fid .. " " .. KC.cfg_name(fid)); if key:find(e.pat) then return true end end
-  end
-  return false
+function KC.contra_share(fid, c)   -- share of category c banned for fid (nil: banned by anyone): the stock model's law, no copy of the rule
+  local K = rawget(_G, "KMM_Stock")
+  if type(K) ~= "table" or type(K.banned_share) ~= "function" then return 0 end
+  local ok, v = pcall(K.banned_share, fid, c)
+  return ok and KC.clamp(tonumber(v) or 0, 0, 1) or 0
 end
 function KC.loot_add_impl(fid, c, n, victim)
   local R = KC.RB()
@@ -646,11 +644,11 @@ function KC.loot_add_impl(fid, c, n, victim)
   local L = KC.S.loot[fid]
   if not L then L = {}; KC.S.loot[fid] = L end
   for _, e in ipairs(L) do   -- та же категория и жертва в тот же день — одна запись
-    if e.c == c and e.b == victim and e.day == math.floor(KC.DAY) then e.n = e.n + n; return true end
+    if e.c == c and e.b == victim and e.day == math.floor(KC.DAY) and not e.hot then e.n = e.n + n; return true end
   end
   L[#L + 1] = { c = c, n = n, day = math.floor(KC.DAY), b = victim }   -- ptr: key (faction id)
   while #L > R.max_entries do   -- переполнение: старейшая запись сливается в следующую
-    local x = table.remove(L, 1); if L[1] and L[1].c == x.c then L[1].n = L[1].n + x.n end
+    local x = table.remove(L, 1); if L[1] and L[1].c == x.c and L[1].hot == x.hot then L[1].n = L[1].n + x.n end
   end
   return true
 end
@@ -768,12 +766,15 @@ function KC.ambush_expire()   -- таймаут: видимая засада н�
     if KC.DAY >= am.exp then KC.S.stats.ambush_timeout = (KC.S.stats.ambush_timeout or 0) + 1; KC.ambush_finish(k, am) end
   end
 end
-function KC.loot_buyer(fid, c, owners, day, victim)   -- ближайший город союзного/нейтрального владельца, куда A сбудет категорию c
+-- ближайший город союзного/нейтрального владельца, куда A сбудет категорию c. hot: лот из одних запрещённых вещей (остаток после
+-- законного покупателя). Возвращает город, владельца, долю контрабанды у скупщика (надбавка) и долю лота, которую покупатель не берёт.
+function KC.loot_buyer(fid, c, owners, day, victim, hot)
   local R = KC.RB()
   local T = KC.S.stock and KC.S.stock.towns
   local x, z = KC.FPOS(fid)
   if not (T and x) then return nil end
-  local best, bd, bo, contra
+  local best, bd, bo, bw, bleft
+  local anyw = hot and 1 or KC.contra_share(nil, c)
   for _, sid in ipairs(KC.sorted_keys(T)) do
     local o = owners[sid]
     local s, I = T[sid], KC.CFG.town_info and KC.CFG.town_info[sid]
@@ -781,14 +782,15 @@ function KC.loot_buyer(fid, c, owners, day, victim)   -- ближайший го
       local d = math.sqrt((I.x - x) ^ 2 + (I.z - z) ^ 2)
       local fence = KC.ROLE.fences and KC.ROLE.fences[o]
       local ok = (o == fid) or KC.rel(fid, o) >= 0 or (fence and KC.rel(fid, o) > -60)
-      local ill = KC.illegal_for(o, c)
-      local vill_any = c == "drugs" and next(KC.ROLE.drug_ban or {}) ~= nil   -- контрабанда: где-то запрещено, сбывают только скупщики
-      local vill = fence and vill_any   -- запрещённое хоть где (drug_ban) краденое: скупщик берёт как контрабанду
-      if ok and (ill or (vill_any and o ~= fid)) and not fence then ok = false end   -- незаконное берут только скупщики
-      if ok and d <= R.sell_range * (vill_any and R.contra_range or 1) and s.q[c] < R.full * s.tn[c] and (not bd or d < bd) then best, bd, bo, contra = sid, d, o, (ill or vill) and true or false end
+      local share = KC.contra_share(o, c)
+      local w = fence and anyw or 0   -- скупщик платит надбавку за контрабандную долю и берётся ехать дальше
+      if ok and not fence and (share >= 1 or (hot and share > 0)) then ok = false end   -- незаконное берут только скупщики
+      if ok and d <= R.sell_range * (w > 0 and R.contra_range or 1) and s.q[c] < R.full * s.tn[c] and (not bd or d < bd) then
+        best, bd, bo, bw, bleft = sid, d, o, w, (fence and 0 or share)
+      end
     end
   end
-  return best, bo, contra
+  return best, bo, bw, bleft
 end
 function KC.loot_step_impl()
   local R = KC.RB()
@@ -804,14 +806,17 @@ function KC.loot_step_impl()
         if KC.DAY - e.day < R.sell_days then keep[#keep + 1] = e
         else
           if not owners then owners = {}; for g, F in pairs(KC.S.F) do if F.alive then for t in pairs(F.towns) do owners[t] = g end end end end
-          local sid, bo, contra = KC.loot_buyer(fid, e.c, owners, KC.DAY, e.b)
+          local sid, bo, w, left = KC.loot_buyer(fid, e.c, owners, KC.DAY, e.b, e.hot)
           if sid then
             local s = T[sid]
-            local nn = math.min(e.n, R.full * s.tn[e.c] - s.q[e.c])
+            local rest = e.n * left   -- запрещённая здесь доля остаётся у грабителя
+            local nn = math.min(e.n - rest, R.full * s.tn[e.c] - s.q[e.c])
             if nn >= 0.5 then
               s.q[e.c] = s.q[e.c] + nn; s.lv[e.c] = s.q[e.c] / s.tn[e.c]
               local pr = (R.price[e.c] or 0.2) * (e.c == "metal" and (KC.S.metal_price or 1) or 1)
-              f.wealth = f.wealth + nn * pr * R.sale_k * (contra and R.contra_k or 1)
+              local contra = w > 0
+              f.wealth = f.wealth + nn * pr * R.sale_k * (1 + w * (R.contra_k - 1))
+              if rest >= 0.5 then keep[#keep + 1] = { c = e.c, n = rest, day = e.day, b = e.b, hot = true } end   -- ptr: key (faction id)
               local kind = (bo == fid) and "loot_sold_own" or ((KC.rel(fid, bo) >= 20) and "loot_sold_ally" or "loot_sold_neutral")
               KC.S.stats.loot_sold = (KC.S.stats.loot_sold or 0) + 1
               KC.S.stats[kind] = (KC.S.stats[kind] or 0) + 1

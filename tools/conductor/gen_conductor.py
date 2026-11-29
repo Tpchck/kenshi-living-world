@@ -173,7 +173,8 @@ SHARDS = {"The Holy Nation": ["Holy Nation Outlaws", "Flotsam Ninjas"], "United 
           "Shek Kingdom": ["Kral's Chosen"], "Slave Traders": ["Slave Hunters", "Hounds"], "Traders Guild": ["Free Traders", "Trade Ninjas"],
           "Tech Hunters": ["Iron Company"], "Western Hive": ["Red Hive"], "Southern Hive": ["Red Hive"]}
 WARLORDS = ["Iron Company", "Twinblades", "Reavers", "Red Sabres", "Dust Bandits", "Starving Bandits", "Bloodraiders"]
-FLOW_ROLES = {"drugs": ["Swampers", "Swamp Ninjas", "Trade Ninjas"], "drug_ban": ["The Holy Nation"],
+# drugs: owners of the hemp farms who also sell hashish (docs/vanilla/ref/underworld-economy.md); drug_ban: who hunts their cargoes
+FLOW_ROLES = {"drugs": ["Hounds", "Swampers", "Blackshifters", "Grayflayers", "Drug Peddlers"], "drug_ban": ["The Holy Nation"],
               "slavers": ["Slave Traders", "Hounds", "Manhunters"], "slave_markets": ["United Cities", "The Holy Nation"],
               "anti_slavers": ["Anti-Slavers"], "thieves": ["Shinobi Thieves", "Dust Bandits", "Starving Bandits"],
               "fences": ["Shinobi Thieves", "Trade Ninjas"], "technopriests": ["Tech Hunters", "Imperial Expedition Remnants"]}

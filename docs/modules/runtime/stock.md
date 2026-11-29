@@ -30,6 +30,12 @@ last_verified: 2026-11-23
   pass (3 buildings, 12 operations per 6 s, one building per frame quantum, T-001 H). Items go in only when `hasRoomForItem`
   (`destroyOnFail` off); goods are written off from the town store. Crate = `isAContainer` or StorageBuilding.
 - Lists of items that never go to shops (relics, "divine", Crafting Redux, tree Relics): kmm_stock_items.lua from tools/streams/stock.py.
+- Law: the same file holds `law`, the "illegal goods" and "forbidden items" of each faction's trade culture among the stock goods (town
+  cultures not read). It is the only source of contraband. Shelves never get a banned or unspawnable item (nearest allowed tier); the 1.5
+  price and `contraband_caught` act per item. A category is contraband for a faction when its culture bans any good in it: that share is not
+  made or traded openly, is confiscated, and is brought by `smuggle_run` (which names the good); the rest trades normally. Robbery loot: a
+  buyer that bans a share takes the legal part, the rest goes to fences or to a town where it is legal (`KMM_Stock.banned_share`).
+  `contra.legal` in rules/conductor_params.json holds demand factors only.
 - Town life map (guild and specialisation of non-unique shops per town): kmm_townlife.lua from tools/conductor/gen_townlife.py.
 
 ## State and switches

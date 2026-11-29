@@ -29305,9 +29305,11 @@
  ],
  "roles": {
   "drugs": [
+   "48814-Dialogue.mod",
    "41162-Dialogue.mod",
-   "51638-rebirth.mod",
-   "40551-rebirth.mod"
+   "48743-Dialogue.mod",
+   "48791-Dialogue.mod",
+   "1536625-Bounties Galore.mod"
   ],
   "drug_ban": [
    "1083-gamedata.base"

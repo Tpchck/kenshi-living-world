@@ -380,7 +380,7 @@ def run(write=(), install=False):
         import elite_trophy
         import stock
         elite_trophy.write_top(ctx)
-        stock.main()
+        stock.main(ctx)
     # --- проверки -------------------------------------------------------------------
     errors = []
     # правило (DECISIONS 2026-11-11): конфликт = два потока меняют ОДНО ПОЛЕ одной записи (разные поля — можно)

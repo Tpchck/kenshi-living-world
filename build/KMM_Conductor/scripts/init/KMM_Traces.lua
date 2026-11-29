@@ -1998,7 +1998,7 @@ function TGM.probe(pl, ch)
 end
 -- R1 (2026-11-15): склад города -> родные цены товара. После «TGM probe OK» в этой сессии и проверки первой записи (обратное чтение,
 -- крэш-сторож tgm_write) город у торговцев рядом с игроком получает Town.tradeGoodsMults[вещь] = родной множитель x цена категории:
--- KMM_Stock.price_x (уровень к норме, осада, контрабанда) x C.price_mult(владелец: война, голод, богатство), пределы tgm_min..tgm_max.
+-- KMM_Stock.price_x (уровень к норме, осада; контрабанда - по вещи из cat_items) x C.price_mult(владелец: война, голод, богатство), пределы tgm_min..tgm_max.
 -- Пересчёт раз в tgm_hours игровых часов шагом tgm_smooth к цели; новая корзина склада (дефицит/избыток/осада) и первый заход — сразу.
 -- Город с TGM: priceMultWhenITrade его торговцев — исходный (без двойного счёта); иначе прежний общий множитель (фолбэк).
 -- Родные значения (не 1) — в S.tgm.o[tsid][sid] при первом заходе, дальше берутся оттуда: если движок сохранит наши цены, они не накопятся.
@@ -2097,6 +2097,7 @@ function TGM.apply(tsid, pl, ch, fid)   -- true: цены этого город�
   local PS = S.tgm
   PS.o, PS.w, PS.s = PS.o or {}, PS.w or {}, PS.s or {}
   local owner = (K.stock(tsid) or {}).owner or fid
+  if rec.own ~= owner then rec.own, rec.f = owner, {} end   -- another law, other contraband items: write every category again
   local fac = 1
   do local okf, v = pcall(C.price_mult, owner); if okf and tonumber(v) then fac = v end end
   local lo, hi, ops, nw, done = P.tgm_min or 0.6, P.tgm_max or 1.8, P.tgm_ops or 240, 0, true
@@ -2107,7 +2108,8 @@ function TGM.apply(tsid, pl, ch, fid)   -- true: цены этого город�
     local x = px.x[c]
     if x then
       local cm = (c == "metal") and mm or 1
-      local want = math.max(lo, math.min((c == "metal") and math.max(hi, P.tgm_metal_max or 2.5) or hi, x * fac * cm))
+      local top = (c == "metal") and math.max(hi, P.tgm_metal_max or 2.5) or hi
+      local want = math.max(lo, math.min(top, x * fac * cm))
       local cur = rec.f[c]
       local nf = (snap or not cur) and want or (cur + (want - cur) * (P.tgm_smooth or 0.5))
       if math.abs(want - nf) < 0.02 then nf = want end
@@ -2119,7 +2121,9 @@ function TGM.apply(tsid, pl, ch, fid)   -- true: цены этого город�
           local sid = it[1]
           local gd = TGM.gd(sid, it[2])
           if gd then
-            local val = TGM.orig(rec, PS, tsid, sid, gd, m, t) * nf
+            local law = tonumber(it[3]) or 1   -- contraband under the owner's law: this item only, inside the same limits
+            local mx = (law == 1) and nf or math.max(lo, math.min(top, nf * law))
+            local val = TGM.orig(rec, PS, tsid, sid, gd, m, t) * mx
             if TGM.wok == nil and not TGM.verify(t, gd, sid, val) then return false end
             if not TGM.set(t, gd, val, m) then
               TGM.wok = false
@@ -2128,7 +2132,7 @@ function TGM.apply(tsid, pl, ch, fid)   -- true: цены этого город�
             end
             nw = nw + 1
             local smp = PS.s[tsid]   -- образец для «TGM persist»: вещь с самым заметным сдвигом
-            if not smp or smp[1] == sid or math.abs(nf - 1) > math.abs((smp[3] or 1) - 1) then PS.s[tsid] = { sid, val, nf } end
+            if not smp or smp[1] == sid or math.abs(mx - 1) > math.abs((smp[3] or 1) - 1) then PS.s[tsid] = { sid, val, mx } end
           end
         end
         rec.f[c] = nf

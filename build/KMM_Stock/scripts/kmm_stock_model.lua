@@ -50,12 +50,52 @@ local function P(stock, k) local c = stock.cfg; if c and c[k] ~= nil then return
 local function clamp(x, a, b) if x < a then return a elseif x > b then return b end return x end
 
 ---------------------------------------------------------------------------------------------- справочники
--- ЗАКОННОСТЬ (CONTRA): таблица cfg.params.contra.legal (дирижёр кладёт её в P): список { pat = <Lua-паттерн по "fid имя">, <cat> = false | множитель спроса }.
--- false — категория незаконна для владельца: открытого производства/торговли нет, спрос (contra.demand) покрывается контрабандой.
+-- LAW (CONTRA): one source - the trade culture of the faction (ITEMS_CULTURE "illegal goods" and "forbidden items", per item),
+-- written into kmm_stock_items.law by tools/streams/stock.py. A category of the model is contraband for a faction when its
+-- culture bans any good in it; the banned share (banned goods / goods of the category) is what has no open production or
+-- trade, is confiscated, has the contraband demand (contra.demand) and is supplied by smugglers. The legal rest trades normally.
+-- cfg.params.contra.legal (the conductor puts it in P) holds demand factors only: { pat = <Lua pattern on "fid name">, <cat> = factor }.
 M.CONTRA = {
   inflow = 0.3, demand = 0.5, confiscate = 0.012, trig = 0.25, delivery = 0.5, cooldown = 45, gap = 8, price = 1.5,
-  legal = { { pat = "Holy Nation", drugs = false }, { pat = "Shek", lux = 0.5 } },
+  legal = { { pat = "Shek", lux = 0.5 } },
 }
+local IS_CAT = {}
+for _, c in ipairs(CATS) do IS_CAT[c] = true end
+M.items = nil   -- the kmm_stock_items table (goods, law); the runtime hands it in, nil = require on first use, false = none
+local function item_data()
+  if M.items == nil then
+    local ok, d = pcall(require, "kmm_stock_items")
+    M.items = (ok and type(d) == "table") and d or false
+  end
+  return M.items or nil
+end
+local function culture_of(fid)
+  local D = item_data()
+  local L = D and D.law
+  local c = L and fid and L.faction[fid]
+  return c and L.culture[c] or nil
+end
+local function item_illegal(fid, sid)
+  local c = culture_of(fid)
+  return (c and c.illegal[sid]) and true or false
+end
+-- banned(fid, cat) -> share 0..1 of the category's goods that are illegal for the faction (fid nil: for any culture), their sids
+local function banned(fid, cat)
+  if fid and not culture_of(fid) then return 0, {} end
+  local D = item_data()
+  local out, n = {}, 0
+  for _, l in ipairs((D and D.goods and D.goods[cat]) or {}) do
+    for _, sid in ipairs(l) do
+      n = n + 1
+      local ill = false
+      if fid then ill = item_illegal(fid, sid)
+      else for _, c in pairs((D.law and D.law.culture) or {}) do if c.illegal[sid] then ill = true; break end end end
+      if ill then out[#out + 1] = sid end
+    end
+  end
+  if n == 0 then return 0, out end
+  return #out / n, out
+end
 local function CT(stock)
   local cfg = M._cfg
   local c = cfg and cfg.params and cfg.params.contra
@@ -65,29 +105,51 @@ local function cfg_name(fid)
   local f = M._cfg and M._cfg.factions and M._cfg.factions[fid]
   return f and f.name or ""
 end
--- legality(stock, fid, cat) -> illegal(bool), demand_mult(number)
-local function legality(stock, fid, c)
+-- legality(stock, fid, x) -> illegal(bool), demand_mult(number); x is an item sid, or a category name (illegal: any of its goods
+-- is banned; the demand factor is the legal one, with contra.demand for the banned share)
+local function legality(stock, fid, x)
   if not fid then return false, 1 end
+  if not IS_CAT[x] then return item_illegal(fid, x), 1 end
   local C = CT(stock)
-  local ill, mult = false, 1
-  if c == "drugs" and stock.R and stock.R.ban[fid] then ill = true end
-  local key
+  local share = banned(fid, x)
+  local mult, key = 1, nil
   for _, e in ipairs(C.legal or {}) do
-    local v = e[c]
-    if v ~= nil then
+    local v = e[x]
+    if type(v) == "number" then
       key = key or (fid .. " " .. cfg_name(fid))
-      if key:find(e.pat) then if v == false then ill = true elseif type(v) == "number" then mult = mult * v end end
+      if key:find(e.pat) then mult = mult * v end
     end
   end
-  if ill then return true, (C.demand or 0.5) end
-  return false, mult
+  return share > 0, mult * (1 - share) + (C.demand or 0.5) * share
 end
-M.legality = function(stock, fid, c) return legality(stock, fid, c) end
-function M.illegal(stock, fid, c) local i = legality(stock, fid, c); return i end
-function M.price(stock, t, c)   -- множитель цены для рантайма: контрабанда дороже
-  local s = stock.towns and stock.towns[t]
-  if s and s.owner and legality(stock, s.owner, c) then return CT(stock).price or 1.5 end
+M.legality = legality
+function M.banned_share(fid, x)   -- category: share of its goods banned for fid (nil: banned by anyone); item sid: 0 or 1
+  if IS_CAT[x] then local share = banned(fid, x); return share end
+  if fid then return item_illegal(fid, x) and 1 or 0 end
+  return M.illegal_somewhere(x) and 1 or 0
+end
+function M.illegal(stock, fid, x) local ill = legality(stock, fid, x); return ill end
+function M.price_for(stock, fid, x)   -- price factor of an item (a category: only when all of it is banned): contraband is dearer
+  if fid and M.banned_share(fid, x) >= 1 then return CT(stock).price or 1.5 end
   return 1
+end
+function M.price(stock, t, x)   -- the same under the law of the town's owner
+  local s = stock.towns and stock.towns[t]
+  if s and s.owner then return M.price_for(stock, s.owner, x) end
+  return 1
+end
+function M.stockable(fid, sid)   -- may a shelf under this faction's law get the item: not illegal and not on the unspawnable list
+  local c = culture_of(fid)
+  return not (c and (c.illegal[sid] or c.forbidden[sid]))
+end
+function M.illegal_somewhere(sid)
+  local D = item_data()
+  for _, c in pairs((D and D.law and D.law.culture) or {}) do if c.illegal[sid] then return true end end
+  return false
+end
+function M.bans_goods(fid)
+  local c = culture_of(fid)
+  return (c and next(c.illegal) ~= nil) and true or false
 end
 
 local function town_info(cfg) return (cfg and cfg.town_info) or {} end
@@ -125,7 +187,7 @@ function M.init(stock, cs, cfg)
   stock.ev_seen = stock.ev_seen or ((cs.next_id or 1) - 1)
   stock.last_day = stock.last_day or -1
   stock.metrics = stock.metrics or { days = 0, def = {}, over = {}, by_town = {} }
-  stock.R = { drugs = role_set(cfg, "drugs"), ban = role_set(cfg, "drug_ban"), tech = role_set(cfg, "technopriests"),
+  stock.R = { drugs = role_set(cfg, "drugs"), tech = role_set(cfg, "technopriests"),
               thieves = role_set(cfg, "thieves"), fences = role_set(cfg, "fences"), slavers = role_set(cfg, "slavers") }
   local own = owners(cs)
   for t, I in pairs(town_info(cfg)) do
@@ -315,14 +377,14 @@ local function produce(stock, cs, cfg, t, s, f, fid, day, oreK, ore_norm, mm)
   s.vis_made = nil
   s.ws_rate = use
   if s.city then
-    if not legality(stock, fid, "med") then add(stock, s, "med", P(stock, "med_city") * T * eff * (0.7 + 0.3 * wf)) end
-    if not legality(stock, fid, "lux") then add(stock, s, "lux", P(stock, "lux_city") * T * eff * wf * wf) end
+    add(stock, s, "med", P(stock, "med_city") * T * eff * (0.7 + 0.3 * wf) * (1 - banned(fid, "med")))   -- open production: the legal share
+    add(stock, s, "lux", P(stock, "lux_city") * T * eff * wf * wf * (1 - banned(fid, "lux")))
     add(stock, s, "scrap", P(stock, "scrap_city") * T)
   else
     add(stock, s, "med", P(stock, "med_holding") * T * eff)
     add(stock, s, "lux", P(stock, "lux_holding") * T * eff * wf)
   end
-  if f and stock.R.drugs[fid] and not legality(stock, fid, "drugs") then add(stock, s, "drugs", P(stock, "drugs_role") * Tc(stock, s, "drugs") * eff) end
+  if f and stock.R.drugs[fid] then add(stock, s, "drugs", P(stock, "drugs_role") * Tc(stock, s, "drugs") * eff * (1 - banned(fid, "drugs"))) end
   if war then add(stock, s, "scrap", 0.01 * T) end   -- обломки войны
 end
 
@@ -350,7 +412,7 @@ local function consume(stock, cs, s, f, fid, day, t)
   take(s, "drugs", E.drugs * T("drugs") * pop * ddrg)
   take(s, "lux", E.lux * T("lux") * pop * wealth_factor(f) * dlux)
   local conf = CT(stock).confiscate or 0.03   -- на незаконное налетает стража
-  for _, c in ipairs(CATS) do if legality(stock, fid, c) then take(s, c, s.q[c] * conf) end end
+  if fid then for _, c in ipairs(CATS) do take(s, c, s.q[c] * conf * banned(fid, c)) end end
   local sp = P(stock, "spoil")
   for _, c in ipairs(CATS) do if (sp[c] or 0) > 0 then take(s, c, s.q[c] * sp[c]) end end
 end
@@ -373,7 +435,7 @@ local function market(stock, cs, s, f, fid, day, metal_price)
         r = r / (metal_price * metal_price)
         if panic then r = r * P(stock, "crisis_import") end
       end
-      if fid and legality(stock, fid, c) then r = r * (CT(stock).inflow or 0.3) end   -- контрабанда: медленно
+      if fid then r = r * (1 - banned(fid, c) * (1 - (CT(stock).inflow or 0.3))) end   -- контрабандная доля идёт медленно
       add(stock, s, c, (T - x) * r)
     end
   end
@@ -419,10 +481,11 @@ local function caravans(stock, cs, cfg, day, emit)
           local war = at_war(stock, fa, day) or at_war(stock, fb, day)
           local rate = tr * (war and 0.5 or 1)
           for _, c in ipairs(CATS) do
-            if not (legality(stock, t.a, c) or legality(stock, t.b, c)) then
+            local open = 1 - math.max((banned(t.a, c)), (banned(t.b, c)))   -- a treaty carries only goods both sides allow
+            if open > 0 then
               local ra, rb = A.q[c] / Tc(stock, A, c), B.q[c] / Tc(stock, B, c)
               local m = math.min(Tc(stock, A, c), Tc(stock, B, c))
-              local d = (ra - rb) * m * rate * 0.5
+              local d = (ra - rb) * m * rate * 0.5 * open
               if d > 0 then add(stock, B, c, take(A, c, d)) elseif d < 0 then add(stock, A, c, take(B, c, -d)) end
             end
           end
@@ -500,30 +563,40 @@ local function smuggler_for(stock, cs, s, c)   -- кто возит: произ�
   if #ids > 0 then return ids[((stock.metrics.smug or 0) % #ids) + 1] end
   return s.owner
 end
-local function smuggle(stock, cs, cfg, day, emit)   -- спрос + дефицит по незаконной категории в городе: ходка контрабандистов (кулдаун на город и на мир)
+local function smuggle(stock, cs, cfg, day, emit)   -- спрос + дефицит по незаконной доле категории в городе: ходка контрабандистов (кулдаун на город и на мир)
   local C = CT(stock)
   if day - (stock.smug_day or -1000) < (C.gap or 8) then return end
   local ids = {}
   for t in pairs(stock.towns) do ids[#ids + 1] = t end
   table.sort(ids)
+  local best   -- the town and category served longest ago (never served first); ties by town sid, then category order
   for _, t in ipairs(ids) do
     local s = stock.towns[t]
     if s.city and s.owner and (s.siege or -1) < day then
       for _, c in ipairs(CATS) do
-        if c ~= "scrap" and day - ((s.smug or {})[c] or -1000) >= (C.cooldown or 30) and legality(stock, s.owner, c)
-           and s.q[c] < (C.trig or 0.3) * Tc(stock, s, c) then
-          s.smug = s.smug or {}
-          s.smug[c] = day; stock.smug_day = day
-          add(stock, s, c, (C.delivery or 0.35) * Tc(stock, s, c))
-          stock.metrics.smug = (stock.metrics.smug or 0) + 1
-          local a = smuggler_for(stock, cs, s, c)
-          emit_ev(stock, emit, { type = "smuggle_run", a = a, b = s.owner, town_sid = t, town_name = tname(cfg, t), cat = c,
-            text = string.format("Smugglers slip %s into %s past the guards.", c, tname(cfg, t)) }, day)
-          return
+        local last = (s.smug or {})[c] or -1000
+        if c ~= "scrap" and day - last >= (C.cooldown or 30) and (not best or last < best.last) then
+          local share, sids = banned(s.owner, c)
+          -- short: the store cannot cover its legal share in full plus contra.trig of the banned share
+          if share > 0 and s.q[c] < (1 - share * (1 - (C.trig or 0.3))) * Tc(stock, s, c) then
+            best = { t = t, s = s, c = c, last = last, share = share, sids = sids }
+          end
         end
       end
     end
   end
+  if not best then return end
+  local t, s, c = best.t, best.s, best.c
+  s.smug = s.smug or {}
+  s.smug[c] = day; stock.smug_day = day
+  add(stock, s, c, (C.delivery or 0.35) * best.share * Tc(stock, s, c))
+  stock.metrics.smug = (stock.metrics.smug or 0) + 1
+  local a = smuggler_for(stock, cs, s, c)
+  local item = best.sids[(stock.metrics.smug - 1) % #best.sids + 1]
+  local L = item_data().law
+  local what = (L.names and L.names[item]) or c
+  emit_ev(stock, emit, { type = "smuggle_run", a = a, b = s.owner, town_sid = t, town_name = tname(cfg, t), cat = c, item = item,
+    text = string.format("Smugglers slip %s into %s past the guards.", what, tname(cfg, t)) }, day)
 end
 
 ---------------------------------------------------------------------------------------------- TOWNLIFE: ротация лавок
