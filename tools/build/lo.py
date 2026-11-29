@@ -34,6 +34,9 @@ EXTRA = [("3186440323", "Hell Bringer"), ("3183230127", "Hell Stalker"), ("31931
          ("1942123109", "Poncho"), ("3778343242", "Barbarian's cloak and sack"), ("3698596380", "HTT Cloaks ReKenshi NECK"),
          # 2026-11-13 подписки владельца: Towns Expansion после CATO (его 14 общих зон с CATO выигрывают целиком — 6 городов TE), Mech-Husk (раса-животное + плагин AnimalArmor)
          ("3012631009", "Towns Expansion"), ("3820786403", "Mech-Husk Subjects"),
+         # 2026-11-29 playtest subscriptions: a Dark Hive / Hives Expanded patch (after both parents, which sit in the base LO) and
+         # Skeleton Frame Cover (rebirth only; 2 armours, 1 research, 1 craft building, 2 vendor lists); audit: no overwrites of base records
+         ("1910886039", "Dark Hive - Hiver Expansion patch"), ("1437125060", "Skeleton Frame Cover"),
          # 2026-11-21 Reactive World (Shidan): world states and town overrides, late as the author asks, after every mod that edits
          # the world, before KMM_*; its FASTR and CATO patches right after it. Off as a whole: one line "Reactive World.mod" in rules/excluded_mods.json
          ("1358096888", "Reactive World"), ("3402165999", "FASTR + Reactive World Patch", "Reactive World.mod"),

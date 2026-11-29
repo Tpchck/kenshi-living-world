@@ -17282,5 +17282,49 @@
 ],
 "updated": "",
 "author": "crunk aint dead"
+},
+{
+"file": "Dark Hive_Hiver Expansion compatibility patch.mod",
+"workshop_id": "1910886039",
+"how": "load",
+"module": "faction.rework",
+"also": [
+"item.armour",
+"race"
+],
+"purpose": "Патч совместимости: расы Dark Hive исключены из хайв-брони Hives Expanded, персонажи Fog носят её",
+"mechanic": false,
+"mechanic_what": "",
+"risk": "low",
+"risk_why": "29 брони и 4 персонажа правят чужие записи, нового нет",
+"records": 33,
+"effective": {},
+"carriers": [
+"data"
+],
+"updated": "",
+"author": "Johnson"
+},
+{
+"file": "skeleton_frame_cover.mod",
+"workshop_id": "1437125060",
+"how": "load",
+"module": "item.armour",
+"also": [
+"econ.produce",
+"research"
+],
+"purpose": "Каркасная броня и наголенники для скелетов: продаётся у торговцев протезов, крафт в кузнице тяжёлой брони после исследования",
+"mechanic": false,
+"mechanic_what": "",
+"risk": "low",
+"risk_why": "2 брони, исследование, здание-крафт и 2 списка торговца",
+"records": 9,
+"effective": {},
+"carriers": [
+"data"
+],
+"updated": "",
+"author": "seina"
 }
 ]
