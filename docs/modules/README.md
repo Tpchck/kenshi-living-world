@@ -6,6 +6,8 @@ Status: `on` = in the build and running (runtime_off is empty), `deleted-planned
 T-003 modules (Elite, Self, Town, Rumors, Herds, Predators, Fates, Veterans) were installed 24.11 09:48 and run with `runtime_off` empty; `retired` = removed from the build (Ore, T-016); `not returned (T-003)` = a test harness without world logic.
 "on" is not "confirmed in game": a status is confirmed only by the signs listed in each file (docs/state.md).
 
+Mod map (which mod owns a record, who changes it after, which of our streams and modules touch it): `python -I -X utf8 tools/modmap.py build`, then `tools/modmap.py who <sid|name|mod>` or grep a mod name in docs/generated/MODMAP.md (one line per mod); the world entities registry is tools/registry.py.
+
 Switch keys: runtime modules are stopped with an entry in `runtime_off` of rules/features.json (the name as given to `KMM_Gov.run`, lower case);
 data parts use the `enabled` flags of rules/streams/*.json, rules/living.json and rules/synergy.json.
 
