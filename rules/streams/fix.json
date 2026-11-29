@@ -11,7 +11,7 @@
  "text_en": {"_doc": "Dialogue lines shipped by mods in Cyrillic, kanji or kana get English text. Off: enabled=false.", "enabled": true, "file": "C:/KenshiModMap/rules/lore/text_en.json"},
  "production_cap": {"_doc": "Mod drills and refineries scaled down to the best vanilla building of the same function (output per day = production mult x output rate). Off: enabled=false.", "enabled": true, "vanilla_mods": ["gamedata.base", "rebirth.mod", "Newwworld.mod", "Dialogue.mod"], "function_words": ["mine", "ore", "drill", "iron plates", "copper alloy"], "equivalent": {"5008203-Soulbody.mod": "42251-gamedata.base"}},
  "bounty_one_source": {"_doc": "T-010 (12): More Bountys and Bounties set the same bounty fields of 12 characters; Bounties (the later, deliberate chance/fuzz set) is the one source, fields only More Bountys sets go back to the earlier layers. Off: enabled=false.", "enabled": true, "winner": "Bounties.mod", "loser": "More Bountys.mod", "keys": ["bounty amount", "bounty amount fuzz", "bounty chance"]},
- "vendor_cash_cap": {"_doc": "Trader squads with vendor money above max are set to max (mod outliers up to 50 000 000; top vanilla value 100 000). Off: enabled=false.", "enabled": true, "max": 100000},
+ "vendor_cash_cap": {"_doc": "Every squad with vendor money above max and a vendor list (or is trader) is set to max (mod outliers up to 100 000 000, also on shops not flagged is trader; vanilla fixed values are at most 1 000). Off: enabled=false.", "enabled": true, "max": 100000},
  "race_own_animations": {
   "_doc": "Расе — её собственный ANIMATION_FILE как override (RACE «animation files»). Waaagh!/OrcRaceReview: файл orc_review.skeleton подключён только глобально, у расы ссылки нет → ходьба орков ломается. docs/history.md",
   "items": [

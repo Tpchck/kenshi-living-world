@@ -1421,14 +1421,16 @@ def bounty_one_source(ctx, s, rules):
 
 
 def vendor_cash_cap(ctx, s, rules):
-    """VENDOR CASH CAP (2026-11-17): a few mod traders carry millions of cats ("vendor money" up to 50 000 000), so any amount of
-    loot can be sold in one visit. Trader squads above "max" are set to "max" (the top vanilla value, Thieves Guild 100 000)."""
+    """VENDOR CASH CAP (2026-11-17): a few mod traders carry millions of cats ("vendor money" up to 100 000 000), so any amount of
+    loot can be sold in one visit. Every squad above "max" with a vendor list (a shop, "is trader" or not: the third-party
+    Rusty Raiders stores are not flagged but trade) is set to "max". Vanilla fixed values are at most 1 000."""
     VC = rules.get("vendor_cash_cap") or {}
     if not VC.get("enabled"):
         return
     top = int(VC["max"])
     for sq in sorted(ctx.all("SQUAD_TEMPLATE"), key=lambda q: q.sid):
-        if sq.values.get("is trader") and (sq.values.get("vendor money") or 0) > top:
+        shop = sq.values.get("is trader") or any((r.v0, r.v1, r.v2) != kmod.DELETED_REF for r in sq.refs.get("vendors", []))
+        if shop and (sq.values.get("vendor money") or 0) > top:
             if s.change(sq.sid, values={"vendor money": top}) is not None:
                 s.report["vendor_cash_capped"] += 1
                 s.report[f"vendor_cash:{sq.name} {sq.values.get('vendor money')} -> {top}"] = 1
