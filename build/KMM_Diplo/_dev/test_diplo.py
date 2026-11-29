@@ -51,6 +51,7 @@ def compile_only(st, code, name):
 
 
 def run(st, code, name, ret=False):
+    for _d in ("build", "rules", "data"): code = code.replace("C:/KenshiModMap/" + _d + "/", KMM_ROOT.replace("\\", "/") + "/" + _d + "/")
     if L.luaL_loadstring(st, code.encode("utf-8")) or L.lua_pcall(st, 0, 1 if ret else 0, 0):
         msg = L.lua_tolstring(st, -1, None).decode("utf-8", "replace")
         L.lua_settop(st, 0)

@@ -33,10 +33,21 @@ def open_lua(dll=DLL):
     return L, st
 
 
+_ROOT_FWD = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace("\\", "/")
+
+
+def _own_tree(code):
+    """Source paths of the main checkout (build, rules, data) point at the tree this file lives in; logs and state stay as written (the sandbox maps them)."""
+    for d in ("build", "rules", "data"):
+        code = code.replace("C:/KenshiModMap/" + d + "/", _ROOT_FWD + "/" + d + "/")
+    return code
+
+
 def runner(L, st, settop=False, rc_in_message=False):
     """-> run(code, name="chunk"). settop: clear the stack after an error; rc_in_message: an error without a
     message shows the return code instead of '?'. The default matches the most common copy in the tests."""
     def run(code, name="chunk"):
+        code = _own_tree(code)
         rc = L.luaL_loadstring(st, code.encode("utf-8")) or L.lua_pcall(st, 0, 0, 0)
         if rc:
             msg = L.lua_tolstring(st, -1, None)

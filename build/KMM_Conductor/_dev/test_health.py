@@ -2,7 +2,7 @@
 Запуск из папки теста: python -I -X utf8 ../../../tools/test/log_sandbox.py test_health.py"""
 import ctypes, sys, tempfile
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-GOV = "C:/KenshiModMap/build/KMM_Conductor/scripts/init/KMM_Gov.lua"
+GOV = __import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__))))).replace("\\", "/") + "/build/KMM_Conductor/scripts/init/KMM_Gov.lua"
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p
 for n, a in (("luaL_openlibs", [ctypes.c_void_p]), ("luaL_loadstring", [ctypes.c_void_p, ctypes.c_char_p]),

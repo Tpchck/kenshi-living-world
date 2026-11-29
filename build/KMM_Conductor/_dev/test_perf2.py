@@ -228,6 +228,7 @@ def make_state():
     L.luaL_openlibs(st)
 
     def run(code, name="chunk"):
+        for _d in ("build", "rules", "data"): code = code.replace("C:/KenshiModMap/" + _d + "/", KMM_ROOT.replace("\\", "/") + "/" + _d + "/")
         if L.luaL_loadstring(st, code.encode("utf-8")) or L.lua_pcall(st, 0, 0, 0):
             msg = L.lua_tolstring(st, -1, None)
             raise RuntimeError(f"{name}: {msg.decode('utf-8', 'replace') if msg else '?'}")

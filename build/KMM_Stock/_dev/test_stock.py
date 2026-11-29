@@ -7,7 +7,8 @@ import sys
 import tempfile
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-SCRIPTS = "C:/KenshiModMap/build/KMM_Stock/scripts"
+_ROOT = __import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__))))).replace("\\", "/")
+SCRIPTS = _ROOT + "/build/KMM_Stock/scripts"
 RUNTIME = SCRIPTS + "/init/kmm_stock.lua"
 MODEL = SCRIPTS + "/kmm_stock_model.lua"
 ITEMS = SCRIPTS + "/kmm_stock_items.lua"
@@ -144,6 +145,7 @@ class Lua:
         self.run(STUBS % {"tmp": tmp, "scripts": SCRIPTS}, "stubs")
 
     def run(self, code, name="chunk"):
+        for _d in ("build", "rules", "data"): code = code.replace("C:/KenshiModMap/" + _d + "/", _ROOT + "/" + _d + "/")
         rc = L.luaL_loadstring(self.st, code.encode("utf-8")) or L.lua_pcall(self.st, 0, 0, 0)
         if rc:
             msg = L.lua_tolstring(self.st, -1, None)

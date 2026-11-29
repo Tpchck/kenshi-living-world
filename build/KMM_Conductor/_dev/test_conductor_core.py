@@ -10,7 +10,7 @@ import tempfile
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
 SCRIPT = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init\KMM_Conductor.lua")
-MODEL = "C:/KenshiModMap/build/KMM_Stock/scripts/kmm_stock_model.lua"
+MODEL = KMM_ROOT.replace("\\", "/") + "/build/KMM_Stock/scripts/kmm_stock_model.lua"
 TMP = tempfile.mkdtemp(prefix="kmm_core_").replace("\\", "/")
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p
@@ -27,6 +27,7 @@ def mk():
     L.luaL_openlibs(st)
 
     def run(code, name="chunk"):
+        for _d in ("build", "rules", "data"): code = code.replace("C:/KenshiModMap/" + _d + "/", KMM_ROOT.replace("\\", "/") + "/" + _d + "/")
         if L.luaL_loadstring(st, code.encode("utf-8")) or L.lua_pcall(st, 0, 0, 0):
             msg = L.lua_tolstring(st, -1, None)
             L.lua_settop(st, 0)

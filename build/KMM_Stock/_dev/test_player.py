@@ -8,7 +8,7 @@ import test_stock as T  # noqa: E402
 
 T.CASES.clear()
 T.RESULTS.clear()
-TRACES = "C:/KenshiModMap/build/KMM_Conductor/scripts/init/KMM_Traces.lua"
+TRACES = T._ROOT + "/build/KMM_Conductor/scripts/init/KMM_Traces.lua"
 case = T.case
 
 PRE = """
