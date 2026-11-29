@@ -5164,6 +5164,63 @@
     "econ.produce"
    ],
    "purpose": "Two giant skeleton races, wild titans of Old Empire ruins, one unique, a titan for hire in Mourn and Shark bars at 25000"
+  },
+  "Gastronome Tweaks.mod": {
+   "module": "item.misc",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Gastronome Tweaks: English names and descriptions for the Gastronome dishes, a few ingredient and vendor links"
+  },
+  "Better Storage System - Gastronom.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Storage buildings accept the Gastronome items (animal parts, food stores, feeders)"
+  },
+  "gastronom Great Beak Things.mod": {
+   "module": "fauna",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Gastronome death items and 10x10 inventory for Great Beak Things animals"
+  },
+  "gastronom More Dogs.mod": {
+   "module": "fauna",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Gastronome death items and 10x10 inventory for More Dogs animals"
+  },
+  "gastronom Radiant Animal.mod": {
+   "module": "fauna",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Gastronome death items and 10x10 inventory for Radiant animal subspecies"
+  },
+  "gastronom Symbiosis.mod": {
+   "module": "fauna",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Gastronome death items and 10x10 inventory for Symbiosis animals"
+  },
+  "gastronom TIHYD_Zoo.mod": {
+   "module": "fauna",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Gastronome death items and 10x10 inventory for TIHYD Zoo animals"
+  },
+  "GusokuArmorV1.0.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.produce",
+    "research"
+   ],
+   "purpose": "Gusoku armour in three colours, 12 pieces, craft after research at the armour plate bench"
   }
  },
  "dup_ok": {

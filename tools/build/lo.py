@@ -37,6 +37,11 @@ EXTRA = [("3186440323", "Hell Bringer"), ("3183230127", "Hell Stalker"), ("31931
          # 2026-11-29 playtest subscriptions: a Dark Hive / Hives Expanded patch (after both parents, which sit in the base LO) and
          # Skeleton Frame Cover (rebirth only; 2 armours, 1 research, 1 craft building, 2 vendor lists); audit: no overwrites of base records
          ("1910886039", "Dark Hive - Hiver Expansion patch"), ("1437125060", "Skeleton Frame Cover"),
+         # 2026-11-29 playtest subscriptions: Gastronome Tweaks (English texts) after the three Gastronome mods, then the Gastronome patches (storage, animal
+         # death items) after their animal parents, then Gusoku Armour (12 armours, new records only; one change to the vanilla armour plate bench)
+         ("3644144167", "Gastronome Tweaks"), ("3412991795", "Better Storage System - Gastronom"), ("3651977106", "gastronom Great Beak Things"),
+         ("3651986466", "gastronom More Dogs"), ("3652004148", "gastronom Radiant Animal"), ("3652007636", "gastronom Symbiosis"),
+         ("3652013960", "gastronom TIHYD_Zoo"), ("1626304568", "Gusoku Armour"),
          # 2026-11-29 Titans Of The Old Empire (docs/ideas/titans.md): races, 4 biome spawns, bar hire; adds refs only (change 1), before Reactive World
          # (which also adds refs to Floodlands); its 2 starts and test records are hidden by tools/streams/fix.py (REMOVED)
          ("3260271439", "Titans Of The Old Empire"),
