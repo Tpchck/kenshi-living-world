@@ -28,7 +28,10 @@ def _grants(rules):
 
 def _rules():
     with open(os.path.join(HERE, "..", "..", "rules", "streams", "behavior.json"), encoding="utf-8") as fh:
-        return json.load(fh)["brains"]
+        b = json.load(fh)["brains"]
+    for item in b["items"].values():   # the items are tested switched on; the shipped switches are a rollout choice
+        item["enabled"] = True
+    return b
 
 
 def _world(rules):

@@ -700,7 +700,7 @@
     ]
    },
    "gate_open": {
-    "enabled": true,
+    "enabled": false,
     "_doc": "The gate guard leader keeps gates open for new travellers (SCAR task).",
     "grants": [
      {
@@ -720,7 +720,7 @@
     ]
    },
    "downed_pickup": {
-    "enabled": true,
+    "enabled": false,
     "_doc": "Patrols, caravans, raiders and armies pick up fallen mates, every member. SCAR 'Find and help' (engine type FIND_AND_RESCUE, non-urgent, removed for the member once done); the urgent SquadAutonomy task belongs to a plugin mod and competes with combat.",
     "grants": [
      {
@@ -768,7 +768,7 @@
     ]
    },
    "skeleton_repair": {
-    "enabled": true,
+    "enabled": false,
     "_doc": "Traders, bar crews, wanderers and storage guards repair their skeletons (NPCs Do Repairing, non-urgent). A package gets it only when one of its squads can hold a skeleton.",
     "needs_robot_race": true,
     "grants": [
@@ -813,7 +813,7 @@
    },
    "civil_witness": {
     "kind": "witness",
-    "enabled": true,
+    "enabled": false,
     "_doc": "Peaceful characters with no assault witness reaction get one (own packages, existing dialogs, event 41). First package: vanilla 'Police! Police!' (alarm and run). Second, for traders: alarm only, since no data shows that a shopkeeper comes back after running. Explicit list: not unique, no player or start squad, at least one placed squad without a squad dialog override; a character that already reacts, or would lose a faction default package, is skipped.",
     "event": 41,
     "base_package": ["3137-gamedata.base", "npc basic human"],
@@ -901,7 +901,7 @@
    },
    "formation": {
     "kind": "formation",
-    "enabled": true,
+    "enabled": false,
     "_doc": "Law, mercenary and slaver factions march in formation (fcs.def SquadFormation: 0 RANDOM, 1 CARAVAN, 2 MILITARY).",
     "value": 2,
     "factions": [
@@ -916,7 +916,7 @@
    },
    "retreat_pickup": {
     "kind": "shelter_pickup",
-    "enabled": true,
+    "enabled": false,
     "_doc": "The shelter package picks up every fallen mate, not only the leader: the SCAR task of downed_pickup in its squad goals.",
     "task": "5025162-SCAR's Better ai for NPCes.mod",
     "categories": ["Squad AI Goals"]
