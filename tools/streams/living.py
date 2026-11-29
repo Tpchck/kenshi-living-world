@@ -993,6 +993,11 @@ def _carriers(L, R):
     carriers.apply(L.ctx, L.s, R, L.R_law["searches"])
 
 
+def _beggars(L, R):
+    import beggars   # hunger on the roads: fixed sids 817000+, no registry numbers taken
+    beggars.apply(L.ctx, L.s, R)
+
+
 def _prices(L, R):
     s, M = L.s, L.M
     items = collections.defaultdict(list)
@@ -1111,7 +1116,7 @@ def _write_lua(path, data):
 
 
 ROWS = (("medicine", _medicine), ("rumors", _rumors), ("aftermath", _aftermath), ("arrival", _arrival), ("bars", _bars),
-        ("law", _law), ("road_hunters", _road_hunters), ("street", _street), ("carriers", _carriers),
+        ("law", _law), ("road_hunters", _road_hunters), ("street", _street), ("carriers", _carriers), ("beggars", _beggars),
         ("prices", _prices), ("slavery", _slavery), ("races_add", _races_add),
         ("frontline", lambda L, R: __import__("frontline").apply(L, R)),
         ("roads", roads.apply),   # tools/streams/roads.py

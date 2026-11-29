@@ -49,6 +49,13 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   innocent searched too, contraband by the engine's per-item check), NPC targets get the face check and a flavour line only.
   Dialogue chance 5 (NPC 3), repeat one week, one at a time. The `law` carriers dialogues now fire on roads only
   (`law.roads_only`). Counters `liv_street_dialogues`, `liv_street_records`, `liv_street_missing`; test tools/test/test_street.py.
+- `beggars` (hunger-world 3.2a, playtest course 29.11; tools/streams/beggars.py, fixed sids 817000-817999 of KMM_Fix.mod): on
+  EV_I_SEE_NEUTRAL_SQUAD of the packages Drifter squad, Flotsam Refugee, Wandering citizen and civilian beggar, a starving leader (DC_STARVING on
+  the speaker) asks a fed target for food; player target: pay 50 cats (DA_TAKE_MONEY, relations up), take a lone one along (JOIN_SQUAD_FAST),
+  refuse (a calm squad may attack); NPC target: a plea and sometimes an attack. The package "starving bandits" demands 150 cats from the
+  player. Chances 25 / 8 / 20, one week per speaker. Switch `beggars.enabled`. Counters `liv_beg_dialogues`, `liv_beg_records`,
+  `liv_beg_missing`; test tools/test/test_beggars.py. Sign: dialogues named "KMM beg" and "KMM demand" in KMM_Fix.mod; in play, cats leave the
+  wallet to a hungry traveller. Unproven [?]: the starvation level read, player replies as speaker 1, a positive relations effect, the join.
 - `carriers` (criminal-paths item 6, playtest word 29.11; tools/streams/carriers.py, fixed sids 815000-815299 of KMM_Fix.mod): the same four
   patrol packages also search NPC carriers on roads: a monologue on EV_I_SEE_NEUTRAL_SQUAD, outside non-player towns, leader, target in range, not
   the player, not enemy or ally, not downed or imprisoned, target carries an item its culture bans (DC_HAS_ILLEGAL_ITEM); the line assigns a

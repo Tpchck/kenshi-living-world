@@ -10,7 +10,7 @@ before it becomes a task.
 
 ## Gate (decisions/0011)
 1. Described: hunger, eating, floors and food tasks are in docs/vanilla (body-and-survival.md 8, ref/body-combat.md 10,
-   ref/economy-base.md, ref/ai-packages-data.md). Begging and the Starving Bandits' talk are not described: open point 2.
+   ref/economy-base.md, ref/ai-packages-data.md). Begging and the Starving Bandits' talk are described in 3.2a.
 2. Placed: feeds the survival and economy loops of docs/vanilla/gameplay-pipeline.md (hunger, bars sell food, caravans,
    town guards). The player notices prices, empty shelves, hungry bands, refugees, slavers on fainted people.
 3. Not already there: vanilla keeps NPCs fed by floors; the build already has most pieces (section 2). This design
@@ -45,7 +45,7 @@ How hunger works per character
   [guide]. AI tasks [data]: "get food" AQUIRE_FOOD_AT_HOMEBASE (4 packages, among them the two occupy-town packages),
   "Looting food from base (desperate)" LOOT_FOOD_AND_STUFF (5; "Loot food then run away", "Assault Town and loot food"),
   "Looting corpses and food" LOOT_THE_DEAD (14 here, 41 packages by economy-trade.md 10). Dialogue condition DC_STARVING
-  in 45 records [data]: whom it reads (speaker or target) is open point 2.
+  in 45 records [data]: whom it reads: 3.2a.
 - Data levers: AI packages and their tasks, squad templates and their items, faction squads per biome (Starving Bandits),
   town buildings (farms), vendor lists, item food value and price. Not in data: floors, eat thresholds, magic hunger.
 - Runtime levers proven in game: `MedicalSystem.hunger` write on NPCs, `Character:eatItem` from the NPC's own pack, town
@@ -100,13 +100,38 @@ repaired and switched on in steps, not rebuilt. Vanilla floors stay the law for 
 3.2 Soft landing: a hungry squad acts before it dies
 - Eat its pack (eatItem [game]); buy a town meal (Stock store [game]); rob: Starving Bandits in food-short regions [data,
   built] and the desperate looting packages [data]; raid: a faction short of food raids a surplus [code, Conductor];
-  beg: DC_STARVING lines [data, open point 2]; migrate: famine refugees [code]. Sign: `town_meals`, `ate`, `famine_refugees`
+  beg: DC_STARVING lines [data, 3.2a]; migrate: famine refugees [code]. Sign: `town_meals`, `ate`, `famine_refugees`
   events, Starving Bandit squads near towns with an empty store in the save.
 - Death only where the source is known and empty, the weak first: lowest health and Toughness, no money, homeless,
   former slaves; never a squad leader or a named NPC. Lever: Tempo kill by blood [game]. Sign: `HUNGER: npc starved in`.
 - Brake, explicit: per town 2 a day, world 6 a day (written); new: at most 5 % of the NPC squads seen in a region in 7 days;
   no deaths in a town whose population is under 0.4 of its base or whose store is unknown; if deaths reach the world cap
   3 days running, deaths stop for the session with the reason in tempo.log and the drain stays.
+
+3.2a Begging and demanding (open point 2 answered 29.11; stream `beggars`, written, not built, not seen in game)
+- Facts [data, merged chain]: DC_STARVING (id 71) has a talker (`who`: 0 speaker, 1 target) like every dialogue condition; 141 condition
+  records, used by 114 lines and dialogues. The Starving Bandits' package ("starving bandits", 3781) does not read it for itself: their
+  talk assumes the faction is starving ("starver marks a target", "Starving mugging one line", "Starvers loot food"). Only "Starver begs
+  for food" reads it, on the TARGET (not starving), target the player, in a player town: a plea ("Can you spare any Cats?"), then
+  attack when ignored (Bandit Variety lines). "starver recruit begging" (Great Frontiers, 1 %) the same on the target. The vanilla beggar
+  package ("civilian beggar") begs for food regardless and takes cats: player reply "Here's 50 cats" = DA_TAKE_MONEY 50 with
+  DC_PLAYERMONEY. Many shops and guards read the target's starvation as a remark ("you look half starved") with no effect.
+- Not in data: the dialogue actions (DA_*) have no "give item" and no "feed". Money, relations, temp ally or enemy, join squad, attack
+  and go home exist. So a dialogue can sell peace for cats, never move bread; real feeding between squads stays with the runtime (Tempo
+  npc_feed). A reply tree for an NPC target is unproven [?]: the vanilla beg and mug lines do run on NPC targets, the reply choices of an
+  NPC are the engine's.
+- Concept: a squad that is itself starving (speaker flag, so only where Tempo has drained it) begs from a fed passer-by on roads and in
+  towns: drifters, flotsam refugees, wandering citizens, town beggars (the packages of those, so a famine town shows beggars at once and
+  refugees from a famine town beg on the roads). Player: pay cats (relations up), take a lone one along (a recruit; hungry himself),
+  refuse: a calm squad (not outnumbered) may take it by force. NPC to NPC: a plea, and now and then a fight; a fed squad is never
+  pampered, the beggar does not get bread from a dialogue. Starving bandit mobs get a demand against the player: pay 150 cats and walk
+  on, or fight; the mob that is not wanted by anyone is still a mob. Pillars: the land presses, minimum care.
+- Written: rules/living.json row `beggars` (switch, chances, prices, texts), tools/streams/beggars.py, fixed sids 817000-817999 of
+  KMM_Fix.mod, test tools/test/test_beggars.py. Counters `liv_beg_dialogues`, `liv_beg_records`, `liv_beg_missing`. Sign in a save: dialogues
+  "KMM beg: ..." and "KMM demand: ..." on the four beg packages and on "starving bandits"; in play: a hungry drifter asks, cats leave
+  the wallet. Unproven [?]: the starvation level DC_STARVING reads (the engine's "starving" below 100 or its own cut), speaker 1 as the
+  player's reply, DA_AFFECT_RELATIONS with a positive value between a faction and the player, JOIN_SQUAD_FAST on a refugee, the
+  engine picking the attack line over the curse by score and chance. Not done: which packages Traces' famine refugees use.
 
 3.3 What a shortage does to the other systems
 - Prices: Stock food price rises on an empty store, a siege, a lost caravan, a racket [code]. Raids: food need drives
@@ -155,7 +180,7 @@ Batch 3 written 29.11 (not built, not seen in game): food blocs in the ROADS car
 
 ## 5. Open points
 1. Can the hunger option be read in Lua, or does the measured rate from the player's squad suffice at x1 and x8.
-2. What the Starving Bandits' talk does and whom DC_STARVING reads (speaker or target): begging as a lever.
+2. Answered 29.11 (3.2a): DC_STARVING reads the talker named in `who` (vanilla begs read the target); begging is a lever by money and relations only. Open: the level it reads.
 3. Do vanilla stat penalties and hunger KO apply to an NPC held below 100 by Tempo.
 4. Why the engine raised NPC hunger back on 17.11 (vanilla_ate): eating from a pack, a food store, or the magic floor.
 5. Do travelling squads and caravans carry food in their templates, so eatItem has something to eat away from towns.

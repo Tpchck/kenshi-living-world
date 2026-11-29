@@ -118,6 +118,28 @@
     "sid_base": 815000, "chance": 12, "repetition_limit": 4, "score_bonus": 30, "bounty": 3000,
     "texts": ["Halt. What is in that pack? ... Contraband. You are under arrest.", "Stop there. I smell the swamp on you. Open the bags... Smuggler. Hold still.", "Patrol. Show me your cargo. Banned goods, I see. Come with me."]
   },
+  "beggars": {
+    "enabled": true,
+    "_doc": "Hunger on the roads (docs/ideas/hunger-world.md 3.3, playtest course 29.11). Packages of drifters, refugees, wandering citizens and the vanilla beggar: a speaker that is itself starving (DC_STARVING on the speaker; Tempo drains NPCs) asks a fed passer-by for food. Player target: pay cats (DA_TAKE_MONEY, relations up), take a lone speaker along (DA_JOIN_SQUAD_FAST) or refuse (a calm speaker may attack). NPC target: a plea and sometimes an attack. Starving bandit mobs demand cats from the player. The engine has no give-food dialogue action; real feeding is the runtime's. Fixed sids 817000-817999 in KMM_Fix.mod.",
+    "sid_base": 817000, "chance_player": 25, "chance_npc": 8, "chance_demand": 20, "repetition_limit": 4, "score_bonus": 20,
+    "beg_pay": 50, "demand_pay": 150, "relations_paid": 3, "relations_fought": 3, "refusal_fight_chance": 30, "npc_fight_chance": 15,
+    "beg_packages": ["3951-gamedata.base", "50062-Dialogue.mod", "58807-Dialogue.mod", "4575-dialogue-02.mod"],
+    "demand_packages": ["3781-gamedata.base"],
+    "texts": {
+      "plea": ["Spare some food? Anything.", "Please. We have not eaten in days.", "You look fed. Have pity on a hungry traveller."],
+      "npc_plea": ["Spare a crust? We are starving.", "Anything to eat? Please.", "Friend, a little food. Just a little."],
+      "pay": "Here, {n} cats. Buy bread.",
+      "thanks": ["Thank you. I will remember it.", "Bless you. That is a meal."],
+      "take": ["Come with us. There is food at our camp."],
+      "joined": ["Truly? Yes. Thank you!"],
+      "refuse": ["I have nothing to spare."],
+      "refused": ["Damn you, then.", "Rot in the sand."],
+      "grab": ["Then I will take it myself!", "Hand it over, or I take it!"],
+      "demand": ["Food. Or cats. Now.", "We are starving. Pay up, or we take it."],
+      "demand_ack": ["...Go. Before I change my mind."],
+      "demand_attack": ["Then we take it from your corpse!"]
+    }
+  },
   "prices": {
     "enabled": true,
     "_doc": "Ценовой градиент: дешевле то, что земля фракции производит, дороже то, чего у неё нет (процент в val0, как в ванили). Уже указанный в культуре товар не трогается. empire lawless (по жителям базовых городов): гидропоника The Free City даёт Greenfruit, руины и мастерские техников (Expedition 4/5, The Old Prison, World's Ruin, The Free City) дают детали; пекарни и фермерской лавки как жителя там нет. empire but more worldly (города Free Traders: Holy Mines и Slave Farm S в их захвате): фермерские жители и пекарня, кузнецов и бронников нет.",
