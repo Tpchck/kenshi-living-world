@@ -1346,7 +1346,8 @@ def owner_restore(ctx, s, rules):
 
     for x in R["items"]:
         sid, field = x["sid"], x["field"]
-        cur, own, over = ctx.M.get(sid), edit(x["owner"], sid), edit(x["over"], sid)
+        cur, over = ctx.M.get(sid), edit(x["over"], sid)
+        own = kmod.Item(0, 0, "vanilla", sid, 0, {field[2:]: x["value"]}, {}) if "value" in x else edit(x["owner"], sid)   # "value": a vanilla value from the rules (the base files are not mods)
         if cur is None or own is None or over is None:
             errors.append(f"{sid}: нет записи в обзоре, у {x['owner']} или у {x['over']}")
             continue
