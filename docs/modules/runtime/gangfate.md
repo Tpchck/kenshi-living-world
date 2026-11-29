@@ -19,7 +19,7 @@ last_verified: 2026-11-29
 ## Purpose
 - The one owner of what an organised faction becomes after a blow (docs/decisions/0015; gang profile 0014): gangs and
   orders after their chief, great powers after their head and named leaders, hives after their queen, hordes by numbers
-  and food. 55 factions in rules/gang_fates.json (gang 29, order 13, state 5, hive 2, horde 4).
+  and food. 53 factions in rules/gang_fates.json (gang 29, order 14, state 5, hive 2, horde 3).
 
 ## How it works
 - The data states "chief is down" / "chief is free" / "successor is down" run the two worldstate scripts, which call
@@ -50,7 +50,7 @@ last_verified: 2026-11-29
 - With `runtime_off gangfate` the engine still reports, but nothing is recorded: the conductor guards then stay open.
 
 ## Signs in save/log
-- debug.log `[KMM_GangFate]`: `data: 29 gangs (55 factions: gang 29, order 13, state 5, hive 2, horde 4)`, `leader down: <state> (<name>)`,
+- debug.log `[KMM_GangFate]`: `data: 29 gangs (53 factions: gang 29, order 14, state 5, hive 2, horde 3)`, `leader down: <state> (<name>)`,
   `queen captive:` / `queen dead:`, `world state scripts heard`, `chief down:`, `fate X: a -> b (...)`;
   `world state scripts silent` or `ws_set refused` are defects.
 - chronicle.log `gang_headless`, `gang_starving`, `gang_revived` and the rest; `fate_succession`, `fate_regency`,

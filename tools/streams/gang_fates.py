@@ -34,6 +34,7 @@ import _shared
 
 RULES = os.path.join(SY.ROOT, "rules", "gang_fates.json")
 OUT = os.path.join(SY.ROOT, "build", "KMM_Conductor", "gang_fates.json")
+CONDUCTOR_WORLD = os.path.join(SY.ROOT, "rules", "conductor_world.json")
 LUA_SCRIPT_TYPE = 322   # itemType.LUA_SCRIPT (KenshiLua fcs.def), as tools/streams/diplo.py writes it
 SCRIPT_DIR = "./mods/KMM_Conductor/scripts/worldstate/"
 BLOCK, GANGS_MAX, COMMON = 50, 19, 990
@@ -372,6 +373,22 @@ def named_heirs(W, G):
             refs={"NPC is NOT": [Ref(sid, 1, 0, 0)], "run lua script": [Ref(W.common["on"], 1, 0, 0)]})
         out.append({"down": down, "name": SY._clean(ch.name or ""), "named": sid})
         W.L.rep("fate", "named_heirs")
+    return out
+
+
+def shard_parents(gangs):
+    """0015: factions of this list that the conductor wakes as splinters of a state (rules/conductor_world.json "shards"):
+    {faction: [states whose fracture wakes it]}. The runtime never wakes one whose own fate is gone (joined, extinct,
+    slaughtered) and never gives one a second chief by its own fate while the state's fracture holds."""
+    try:
+        shards = json.load(open(CONDUCTOR_WORLD, encoding="utf-8")).get("shards") or {}
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for parent, kids in sorted(shards.items()):
+        for k in kids:
+            if k in gangs:
+                out.setdefault(k, []).append(parent)
     return out
 
 
@@ -812,6 +829,7 @@ def apply(ctx, s, syn, write=None, out=None):
     for G in gangs.values():
         make_states(W, G, common)
     data = {}
+    parents = shard_parents(gangs)
     for G in gangs.values():
         copies_of = road_copies(W, G)
         heirs = successors(W, G, R, S)
@@ -822,7 +840,7 @@ def apply(ctx, s, syn, write=None, out=None):
         cmap, waiting = campaigns(W, G, copies_of)
         triggers(W, G, cmap, waiting)
         d = {name: G.state(name) for name in STATES}
-        d.update({"name": G.name, "chief": G.chief, "heirs": heirs, "starving_ok": can_starve, "splinter_ok": can_splinter,
+        d.update({"splinter_of": parents.get(G.f, []), "name": G.name, "chief": G.chief, "heirs": heirs, "starving_ok": can_starve, "splinter_ok": can_splinter,
                   "slaughter_ok": can_slaughter, "host": host or "", "level": G.level, "kind": G.g.get("kind") or G.level})
         data[G.f] = d
         L.rep("fate", "gangs")

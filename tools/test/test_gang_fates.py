@@ -155,6 +155,15 @@ def checks(tmp):
     data = json.load(open(out, encoding="utf-8"))
     want = len(R["gangs"]) + sum(len(R.get(k) or []) for k in ("states", "hives", "hordes"))
     check(data["enabled"] and len(data["gangs"]) == want, f"factions in the data {len(data['gangs'])} of {want}")
+    per = collections.Counter(d.get("level") for d in data["gangs"].values())
+    check(dict(per) == {"gang": 29, "order": 14, "state": 5, "hive": 2, "horde": 3} and len(data["gangs"]) == 53, f"53 factions by level: {dict(per)}")
+    fog = data["gangs"].get("18893-rebirth.mod") or {}
+    check(fog.get("level") == "order" and fog.get("chief") == "1535146-Bounties Galore.mod", "Fogmen are an order under the Fog King")
+    check(len(data["gangs"]["1088-gamedata.base"]["leaders"]) == 1 and len(data["gangs"]["1084-gamedata.base"]["leaders"]) == 7,
+          "Traders Guild keeps Longen alone, Slave Traders hold seven heads")
+    sp = {d["name"]: d["splinter_of"] for d in data["gangs"].values() if d.get("splinter_of")}
+    check(sp.get("Flotsam Ninjas") == ["1083-gamedata.base"] and sp.get("Kral's Chosen") == ["11624-Dialogue (10).mod"] and
+          sp.get("Hounds") == ["1084-gamedata.base"] and len(sp.get("Rebel Farmers", [])) == 1 and "Yabuta Outlaws" in sp, f"splinter_of {sp}")
     check(not [k for k in rep if k.endswith("_missing")] and "campaign_copy_overflow" not in rep, "a faction, leader or campaign copy was left out")
 
     s2, syn2 = base_stream(TS.build_ctx(), tmp)

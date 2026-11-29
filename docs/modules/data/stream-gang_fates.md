@@ -46,8 +46,13 @@ registry is not used.
 - Campaigns shared with another faction's list are left alone (counter `shared_campaign_skipped`).
 - Dust Bandits' vanilla "alive" condition counts a jailed king as alive: their road squads stay while he is held.
 
+## Splinters of a state
+`splinter_of` in the data of a gang or order lists the states whose fracture wakes it as a conductor shard
+(rules/conductor_world.json). Rule (ADR 0015): a faction whose own fate is gone is never woken as a splinter, and a woken
+splinter gets no second chief from its own fate while the state's fracture holds. The runtime has to read the field.
+
 ## Signs in save/log
-- Build report `liv_fate_gangs` 42, `liv_fate_states` 5, `liv_fate_hives` 2, `liv_fate_hordes` 4, `liv_fate_state_leaders`
+- Build report `liv_fate_gangs` 43, `liv_fate_states` 5, `liv_fate_hives` 2, `liv_fate_hordes` 3, `liv_fate_state_leaders`
   24. Save: platoons "... (starving)", "... (splinter)", "... (new chief)", "New ... Chief's
   band"; no platoon of a vanished gang spawned after its end; "... (swelling)" platoons of a horde only while it swells.
 

@@ -26,11 +26,11 @@ squads, campaigns and town variants carry (NPC is / NPC is NOT).
 
 | level | held by | factions (rules/gang_fates.json) |
 |---|---|---|
-| gang | one chief | the 18 of ADR 0014; Grayflayers (Big Gray), Blackshifters (Big Darkbrow), Stone Rats (Big Al), White Eyebrow Clan, Dust Lords (Lord Drek), Oni (Blue Oni), Steel Raiders (Mr. Habu), Black Dog, Sailback Poachers (Poacher Kingpin), Dust Reapers (Chakkari), Twinblades (Big Fang) |
-| order (clan, cult, guild, movement) | one head; named lieutenants where the data has them; may hold towns | Anti-Slavers (Tinfist; Grey, Bo, Jaegar), Flotsam Ninjas (Moll), Rebel Farmers (Boss Simion), Preacher Cult (The Preacher; The High Preacher), Cult of Fluorite (Violet), Leviathan Ronin (Jean), Final Enforcers (Wulfs), Fishmen (King Gurgler), Gnawed Bone, Blood Butcher and Charred Skull tribes (Marrow Lord, Meat Lord, Cannibal Grand Wizard), Cult of Goblin (The Goblin), Drug Peddlers (Gryf) |
-| state | a head and a chain of named leaders, many towns | Holy Nation (Phoenix; Valtena, Seta), United Cities (Tengu; Inaba, Nagata, Yoshinaga, Sanda, Tsugi, Merin, Shiro, Ohta), Shek Kingdom (Esata; Mukai, Seto, Bayan), Traders Guild (Longen; Grande, Haga, Ruben, Wada, Slave Market Master), Slave Traders (Lady Kana; Grace) |
+| gang | one chief | the 18 of ADR 0014; Grayflayers (Big Gray), Blackshifters (Big Darkbrow), Stone Rats (Big Al), White Eyebrow Clan, Dust Lords (Lord Drek), Oni (Blue Oni), Steel Raiders (Mr. Habu), Black Dog (Black Dog Boss; his second, Black Dog Boss Secondary, is the named heir), Sailback Poachers (Poacher Kingpin), Dust Reapers (Chakkari), Twinblades (Big Fang) |
+| order (clan, cult, guild, movement) | one head; named lieutenants where the data has them; may hold towns | Anti-Slavers (Tinfist; Grey, Bo), Flotsam Ninjas (Moll), Rebel Farmers (Boss Simion), Preacher Cult (The Preacher; generic successors: The High Preacher is only a resident of a conditional town variant), Cult of Fluorite (Violet), Leviathan Ronin (Jean), Final Enforcers (Wulfs), Fishmen (King Gurgler), Gnawed Bone, Blood Butcher and Charred Skull tribes (Marrow Lord, Meat Lord, Cannibal Grand Wizard), Cult of Goblin (The Goblin), Drug Peddlers (Gryf), Fogmen (the Fog King of Bounties Galore, who leads the squad "fog king throne" of the town The Fog Kings Throne; the vanilla-side state "Fog King is NOT alive" already changes that town) |
+| state | a head and a chain of named leaders, many towns | Holy Nation (Phoenix; Valtena, Seta), United Cities (Tengu; Inaba, Nagata, Yoshinaga, Sanda, Tsugi, Merin, Shiro, Ohta), Shek Kingdom (Esata; Mukai, Seto, Bayan), Traders Guild (Longen alone: a thin chain, so a fallen Longen leaves it with no regent and it tends to broken), Slave Traders (Lady Kana; Grace, Grande, Haga, Ruben, Wada, the Slave Market Master: seven heads, each the leader of a Slave Traders town squad) |
 | hive | a queen | Western Hive (The Queen), Southern Hive (Queen of the South) |
-| horde | nobody: numbers and food | Starving Bandits, Bloodraiders, Fogmen, Canhead Exiles (cannibals) |
+| horde | nobody: numbers and food | Starving Bandits, Bloodraiders, Canhead Exiles (cannibals: many local bosses, Adidan, Wendigo, Baron Samedi, the Butcher, none supreme) |
 | outside | not an organisation to break | beasts and wildlife, the player, script and "not real" factions, loose civil networks whose towns already follow the nobles through vanilla overrides (Empire Peasants, Drifters, Tech Hunters, Free Traders, Nomads, Holy Nation Outlaws, Swampers, Deadcat, Mongrel and the like) |
 
 What already lives in the world for these heads and stays the first owner: town overrides of the nobles, Phoenix,
@@ -38,6 +38,18 @@ Inquisitors, Esata, Mukai, Longen, the masters, Tinfist, Moll, the queens (docs/
 third-party world reactions (Slavers, Shek, swamp, May 18), the conductor's leader-town pairs (KC.leader_fell), its
 succession crisis (45-120 days, strength -15 %, activity x0.4, a chance to wake a splinter faction) and its splinters
 and warlords (KC.activate).
+
+53 factions in rules/gang_fates.json: gang 29, order 14, state 5, hive 2, horde 3. The 11 gangs added later have no
+hosts (joined becomes no_host, kept); Dust Lords, Dust Reapers, White Eyebrow Clan and the Oni have plausible rivals, the
+others use the fallback rival.
+
+Splinters of a state (the conductor's shards): Holy Nation wakes Holy Nation Outlaws and Flotsam Ninjas, United Cities
+Rebel Swordsmen, Yabuta Outlaws and Rebel Farmers, Shek Kingdom Kral's Chosen, Slave Traders Slave Hunters and Hounds,
+Traders Guild Free Traders and Trade Ninjas. Some of these have a fate of their own (Flotsam Ninjas, Yabuta Outlaws, Rebel
+Farmers, Kral's Chosen, Hounds). Rule: a faction whose own fate is gone (joined, extinct, slaughtered) is never woken as
+a splinter, and a woken splinter is not given a second chief by its own fate while the state's fracture holds. The stream
+writes `splinter_of` (the states whose fracture wakes it) for each such faction in build/KMM_Conductor/gang_fates.json;
+the runtime reads it.
 
 ## Blows (only where the engine or the model really knows it)
 - Head or lieutenant killed or jailed: world states "is down" / "is free" with `run lua script` (the 0014 bridge), for

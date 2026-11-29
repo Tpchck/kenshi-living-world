@@ -49,14 +49,14 @@
     {"n": 23, "name": "Dust Lords", "faction": "5003626-Bandit Variety.mod", "chief": "5003636-Bandit Variety.mod", "successors": ["New Dust Lord", "Dust Lord Warlord"]},
     {"n": 24, "name": "Oni", "faction": "5007306-Oni.mod", "chief": "5007661-Oni.mod", "successors": ["New Oni Chief", "Oni Warlord"]},
     {"n": 25, "name": "Steel Raiders", "faction": "5131935-Dark Hive.mod", "chief": "5131931-Dark Hive.mod", "successors": ["New Steel Raider Boss", "Steel Raider Warlord"]},
-    {"n": 26, "name": "Black Dog", "faction": "56644-Dialogue.mod", "chief": "5007273-Kaizo.mod", "successors": ["New Black Dog Boss", "Black Dog Warlord"]},
+    {"n": 26, "name": "Black Dog", "faction": "56644-Dialogue.mod", "chief": "5007273-Kaizo.mod", "successors": ["New Black Dog Boss", "Black Dog Warlord"], "heirs": ["5008856-Kaizo.mod"]},
     {"n": 27, "name": "Sailback Poachers", "faction": "5008295-Sailback.mod", "chief": "5008343-Sailback.mod", "successors": ["New Poacher Boss", "Poacher Warlord"]},
     {"n": 28, "name": "Dust Reapers", "faction": "5003624-Bandit Variety.mod", "chief": "5003640-Bandit Variety.mod", "successors": ["New Reaper Chief", "Reaper Warlord"]},
     {"n": 29, "name": "Twinblades", "faction": "48760-Dialogue.mod", "chief": "48740-Dialogue.mod", "successors": ["New Twinblade Boss", "Twinblade Warlord"]},
     {"n": 30, "name": "Anti-Slavers", "faction": "58229-Dialogue.mod", "chief": "59030-Dialogue.mod", "successors": ["New Anti-Slaver Leader", "Anti-Slaver Commander"], "level": "order", "kind": "movement", "heirs": ["56734-Dialogue.mod", "7994-D-Dialogue.mod"]},
     {"n": 31, "name": "Flotsam Ninjas", "faction": "49377-rebirth.mod", "chief": "50350-rebirth.mod", "successors": ["New Flotsam Leader", "Flotsam Commander"], "level": "order", "kind": "movement"},
     {"n": 32, "name": "Rebel Farmers", "faction": "54297-rebirth.mod", "chief": "65004-Dialogue.mod", "successors": ["New Rebel Boss", "Rebel Warlord"], "level": "order", "kind": "movement"},
-    {"n": 33, "name": "Preacher Cult", "faction": "97072-Dialogue.mod", "chief": "56824-Dialogue.mod", "successors": ["New Preacher", "False Preacher"], "level": "order", "kind": "cult", "heirs": ["97-Minor Faction Overhaul - Preacher Cult.mod"]},
+    {"n": 33, "name": "Preacher Cult", "faction": "97072-Dialogue.mod", "chief": "56824-Dialogue.mod", "successors": ["New Preacher", "False Preacher"], "level": "order", "kind": "cult"},
     {"n": 34, "name": "Cult of Fluorite", "faction": "12-The Leviathan Ronin.mod", "chief": "76-The Leviathan Ronin.mod", "successors": ["New Fluorite Prophet", "Fluorite Zealot"], "level": "order", "kind": "cult"},
     {"n": 35, "name": "Leviathan Ronin", "faction": "11-The Leviathan Ronin.mod", "chief": "33-The Leviathan Ronin.mod", "successors": ["New Ronin Master", "Ronin Warlord"], "level": "order", "kind": "clan"},
     {"n": 36, "name": "Final Enforcers", "faction": "76-Leviathan Ronin (Reloaded).mod", "chief": "262-Leviathan Ronin (Reloaded).mod", "successors": ["New Enforcer Captain", "Enforcer Warlord"], "level": "order", "kind": "clan"},
@@ -65,15 +65,16 @@
     {"n": 39, "name": "Blood Butcher Tribe", "faction": "5000113-Bandit Variety.mod", "chief": "64911-rebirth.mod", "successors": ["New Butcher Lord", "Butcher Warlord"], "level": "order", "kind": "clan"},
     {"n": 40, "name": "Charred Skull Tribe", "faction": "5000114-Bandit Variety.mod", "chief": "50519-rebirth.mod", "successors": ["New Skull Wizard", "Skull Warlord"], "level": "order", "kind": "clan"},
     {"n": 41, "name": "Cult of Goblin", "faction": "1536411-Bounties Galore.mod", "chief": "1536413-Bounties Galore.mod", "successors": ["New Goblin Prophet", "Goblin Zealot"], "level": "order", "kind": "cult"},
-    {"n": 42, "name": "Drug Peddlers", "faction": "1536625-Bounties Galore.mod", "chief": "1535796-Bounties Galore.mod", "successors": ["New Peddler Boss", "Peddler Kingpin"], "level": "order", "kind": "guild"}
+    {"n": 42, "name": "Drug Peddlers", "faction": "1536625-Bounties Galore.mod", "chief": "1535796-Bounties Galore.mod", "successors": ["New Peddler Boss", "Peddler Kingpin"], "level": "order", "kind": "guild"},
+    {"n": 52, "name": "Fogmen", "faction": "18893-rebirth.mod", "chief": "1535146-Bounties Galore.mod", "successors": ["New Fog King", "Fog Warlord"], "level": "order", "kind": "clan"}
   ],
   "sid_base2": 806000,
   "states": [
     {"n": 43, "name": "The Holy Nation", "faction": "1083-gamedata.base", "leaders": ["17225-Dialogue.mod", "59165-Dialogue.mod", "59164-Dialogue.mod"]},
     {"n": 44, "name": "United Cities", "faction": "defaultEmpireFactionSID", "leaders": ["51751-Dialogue.mod", "51712-Dialogue.mod", "51713-Dialogue.mod", "51711-Dialogue.mod", "51710-Dialogue.mod", "51649-Dialogue.mod", "1533702-__world reactions Slavers.mod", "1533707-__world reactions Slavers.mod", "51709-Dialogue.mod"]},
     {"n": 45, "name": "Shek Kingdom", "faction": "11624-Dialogue (10).mod", "leaders": ["43159-Dialogue.mod", "1533326-__world reactions Shek.mod", "57412-Dialogue.mod", "43176-Dialogue.mod"]},
-    {"n": 46, "name": "Traders Guild", "faction": "1088-gamedata.base", "leaders": ["56365-Dialogue.mod", "1533499-__world reactions Slavers.mod", "1533491-__world reactions Slavers.mod", "1533494-__world reactions Slavers.mod", "1533488-__world reactions Slavers.mod", "1533500-__world reactions Slavers.mod"]},
-    {"n": 47, "name": "Slave Traders", "faction": "1084-gamedata.base", "leaders": ["51708-Dialogue.mod", "1533497-__world reactions Slavers.mod"]}
+    {"n": 46, "name": "Traders Guild", "faction": "1088-gamedata.base", "leaders": ["56365-Dialogue.mod"]},
+    {"n": 47, "name": "Slave Traders", "faction": "1084-gamedata.base", "leaders": ["51708-Dialogue.mod", "1533497-__world reactions Slavers.mod", "1533499-__world reactions Slavers.mod", "1533491-__world reactions Slavers.mod", "1533494-__world reactions Slavers.mod", "1533488-__world reactions Slavers.mod", "1533500-__world reactions Slavers.mod"]}
   ],
   "hives": [
     {"n": 48, "name": "Western Hive", "faction": "18000-gamedata.base", "chief": "96351-Dialogue.mod"},
@@ -82,7 +83,6 @@
   "hordes": [
     {"n": 50, "name": "Starving Bandits", "faction": "1305-gamedata.base"},
     {"n": 51, "name": "Bloodraiders", "faction": "16860-gamedata.base"},
-    {"n": 52, "name": "Fogmen", "faction": "18893-rebirth.mod"},
     {"n": 53, "name": "Canhead Exiles", "faction": "518-gamedata.base"}
   ]
 }
