@@ -12,7 +12,7 @@ spawn as wild or guard robots; the mod text calls them leftovers that still guar
 - Spawn places are Old Empire ruins: Ancient Lab n.2 AI cores, skeleton workshop (rebirth squads, one Broken Skeleton Titan
   each), Floodlands and Obedience homeless (faction Old Machines 42085), Iron Valleys homeless (Old Machines), Ashlands
   homeless (Hydraulic Titan, faction Second Empire 49356), spider factory (Foreman's Bodyguard), tower of abuse (Thrall
-  Titan). No faction is added; no relation is edited. Fits docs/concept.md (the land presses) and ADR 0006: no mercy, a
+  Titan). No faction is added; no relation is edited. Fit is by analogy with the Old Machines and Second Empire lines of LORE.md, not by the text of concept.md (the land presses) and ADR 0006: no mercy, a
   ruin guard is a real threat, not a quest.
 - Stats are boss scale: Hydraulic Titan combat 110, strength 110; Broken 70/80; Bodyguard 70/80; Thrall 45/65; Talos 60/75.
   Our stat tiers (wardrobe stat_tiers bounds 22/45/70) put all of them in the top tier; vanilla Skeleton Bandit and
@@ -23,8 +23,7 @@ spawn as wild or guard robots; the mod text calls them leftovers that still guar
    tools/streams/fix.py hides every start that is not ours with REMOVED (starts_hidden counter), so both vanish without
    an edit. The test squad and character stay as unused records (no town, no spawn). Nothing to write; the counter will
    show 2 more hidden starts. The same stream skips nothing by mod name.
-2. Factions: none added. Fates (ADR 0014/0015) need no entry. Titans take Old Machines (a pure robot wild faction in
-   rebirth; gang_fates holds Skeleton Bandits, not Old Machines) and Second Empire. Unsupported: how Old Machines and
+2. Factions: none added. Fates (ADR 0014/0015) need no entry. Wild titans: Hydraulic Titan (Ashlands) is Second Empire, Broken Titan (Floodlands, Iron Valleys, Obedience) is Old Machines; Drifters are only the hire squad (bar). gang_fates holds Skeleton Bandits, not Old Machines. Unsupported: how Old Machines and
    Second Empire stand to the player or to each other after our relation passes; read them from the merged data before
    any text says "hostile to all".
 3. Doubling: the biome spawns add one entry per biome, weight 1 or 2 against the biome list, next to our frontline,
@@ -66,3 +65,6 @@ spawn as wild or guard robots; the mod text calls them leftovers that still guar
 ## Proposal for the lead
 Register as is, after the other EXTRA mods, write no Titans data. Items for the lore check: Ashlands weight 8 of the
 Hydraulic Titan; the 25000 hire; Talos left unplaced; salvage race match.
+
+## Registered 29.11
+lo.py EXTRA before Reactive World (both only add refs; Reactive World adds 3 to Floodlands, change 1 lists add). Mesh paths read ./mods/Titans Of The Old Empire/: the workshop folder holds the files by name (the same shape as Skeleton Frame Cover, whose paths name a folder that does not exist in the workshop); Ogre finds by file name (mods_cfg check 4). Starts: fix.py hides all starts not ours; test records stay unplaced. No salvage or wanted entries: data gives no support.

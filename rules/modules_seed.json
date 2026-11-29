@@ -17326,5 +17326,28 @@
 ],
 "updated": "",
 "author": "seina"
+},
+{
+"file": "Titans Of The Old Empire.mod",
+"workshop_id": "3260271439",
+"how": "load",
+"module": "race",
+"also": [
+"people",
+"item.armour",
+"econ.produce"
+],
+"purpose": "Two giant skeleton races, wild titans of Old Empire ruins, one unique, a titan for hire in Mourn and Shark bars at 25000",
+"mechanic": true,
+"mechanic_what": "giant robot races and spawns",
+"risk": "med",
+"risk_why": "adds refs to 4 biome groups, 2 towns, 4 squad templates; 2 starts hidden by the build",
+"records": 203,
+"effective": {},
+"carriers": [
+"data"
+],
+"updated": "",
+"author": "Souls."
 }
 ]

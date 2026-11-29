@@ -37,6 +37,9 @@ EXTRA = [("3186440323", "Hell Bringer"), ("3183230127", "Hell Stalker"), ("31931
          # 2026-11-29 playtest subscriptions: a Dark Hive / Hives Expanded patch (after both parents, which sit in the base LO) and
          # Skeleton Frame Cover (rebirth only; 2 armours, 1 research, 1 craft building, 2 vendor lists); audit: no overwrites of base records
          ("1910886039", "Dark Hive - Hiver Expansion patch"), ("1437125060", "Skeleton Frame Cover"),
+         # 2026-11-29 Titans Of The Old Empire (docs/ideas/titans.md): races, 4 biome spawns, bar hire; adds refs only (change 1), before Reactive World
+         # (which also adds refs to Floodlands); its 2 starts and test records are hidden by tools/streams/fix.py (REMOVED)
+         ("3260271439", "Titans Of The Old Empire"),
          # 2026-11-21 Reactive World (Shidan): world states and town overrides, late as the author asks, after every mod that edits
          # the world, before KMM_*; its FASTR and CATO patches right after it. Off as a whole: one line "Reactive World.mod" in rules/excluded_mods.json
          ("1358096888", "Reactive World"), ("3402165999", "FASTR + Reactive World Patch", "Reactive World.mod"),

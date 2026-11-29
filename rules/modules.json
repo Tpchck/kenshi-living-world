@@ -5155,6 +5155,15 @@
     "research"
    ],
    "purpose": "Каркасная броня и наголенники для скелетов: продаётся у торговцев протезов, крафт в кузнице тяжёлой брони после исследования"
+  },
+  "Titans Of The Old Empire.mod": {
+   "module": "race",
+   "also": [
+    "people",
+    "item.armour",
+    "econ.produce"
+   ],
+   "purpose": "Two giant skeleton races, wild titans of Old Empire ruins, one unique, a titan for hire in Mourn and Shark bars at 25000"
   }
  },
  "dup_ok": {
