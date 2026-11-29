@@ -3,9 +3,9 @@ name: stream-fix
 kind: data
 pillar: infra
 status: on
-switch: "rules/streams/fix.json: 25 sections with enabled flags (icon_fix, race_unlink, race_placeholders, ck_off, owner_restore, pa_zone, asset_fix, font, text_en,
+switch: "rules/streams/fix.json: 27 sections with enabled flags (icon_fix, race_unlink, race_placeholders, ck_off, owner_restore, pa_zone, asset_fix, font, text_en,
   production_cap, vendor_cash_cap, survival_start, castaway_world, test_start, race_anim_auto, atmosphere, zone_fix, race_link, faction_merge, junk_unlink,
-  homeless_faction, xp_curve, rivals, reactive_world, vanilla_combat)"
+  homeless_faction, xp_curve, rivals, reactive_world, vanilla_combat, race_part_health, race_editor)"
 files:
   - "tools/streams/fix.py"
   - "tools/streams/ck_off.py"
@@ -42,6 +42,11 @@ stream-pa_zone, stream-rw_world).
 - `vanilla_combat` (playtest 27.11; just before ck_off): six CONSTANTS moved by Combat Tweaks back to vanilla; combat anatomy hit chance (val0) of the 78 races
   MEGA - Item Integration Patch edits back to the value before that layer (part health stays); blood, heal and bleed rate of the three Astartes races.
   Test: tools/test/test_vanilla_combat.py.
+- `vanilla_combat` is switched off (ADR 0008 amendment 2).
+- `race_part_health` (ADR 0008 amendment 2): every body part of Astartes (Elite) x1.5 health, hit chance untouched; NPC of the
+  race too. `race_editor`: 54 races lose `playable`; records and characters stay; the build fails when a listed race is
+  gone or a menu start forces one. A race group left with no playable member is normal (vanilla Southern Hive).
+  Test: tools/test/test_race_rules.py. Sign: creator list and Elite part maxima in a new game.
 - `xp_curve`: CONSTANTS for growth on stronger foes (XP ratio bonus). `rivals`: Q1 rival templates (seekers, rivals.json) and their data.
 - `owner_restore`: 31 fields returned to KMM_Fix after MEGA Item Integration rolled them back. `race_unlink`: forbidden races (soul bodies) removed from
   spawns.

@@ -410,6 +410,8 @@ def build(ctx, s, rules):
     visitor_strength.apply(ctx, s)   # T-007 step 4: foreign visitors of civilized towns not stronger than the guards (cull, then fail on the rest)
     asset_fix(ctx, s, rules)   # values only (no new records)
     vanilla_combat(ctx, s, rules.get("vanilla_combat") or {})   # values and ref values only; before ck_off, whose child stubs copy adult races
+    race_part_health(ctx, s, rules.get("race_part_health") or {})   # ref values only
+    race_editor(ctx, s, rules.get("race_editor") or {})   # values only; after the race reports, which read `playable`
     import ck_off
     ck_off.apply(ctx, s, rules.get("ck_off") or {})   # Children of Kenshi out of the game: stubs with sids of the save (no sequential sids)
     field_fold(ctx, s, rules)   # T-015 D1: other visible text fields (unexplored town names, campaign display names) to English
@@ -479,6 +481,46 @@ def vanilla_combat(ctx, s, VC):
                     s.report["vanilla_combat:%s %s %g -> %g" % (spec["name"], k, now.values[k], v)] = 1
             if out:
                 s.change(sid, values=out)
+
+
+def race_part_health(ctx, s, PH):
+    """Every body part of the listed races: health (RACE combat anatomy val1) x factor; hit chance (val0) and val2 stay."""
+    if not PH.get("enabled"):
+        return
+    cat = "combat anatomy"
+    for sid, spec in sorted(PH["races"].items()):
+        now = s.mb.resolve(ctx.find("RACE", spec["name"], sid).sid)
+        parts = [r for r in now.refs.get(cat, []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
+        if not parts:
+            raise RuntimeError("race_part_health: race %s has no combat anatomy" % spec["name"])
+        out = [Ref(r.target, r.v0, int(round(r.v1 * spec["factor"])), r.v2) for r in parts]
+        if s.change(sid, set_refs={cat: out}) is not None:
+            s.report["race_part_health_parts"] += len(out)
+
+
+def race_editor(ctx, s, RE):
+    """The races of `hide` lose `playable` (character creation); nothing else about them changes, so characters that have
+    them keep them. A start shown in the menu (not REMOVED, not cut with its mod) must not force a hidden race."""
+    if not RE.get("enabled"):
+        return
+    hide = {}
+    for x in RE["hide"]:
+        it = ctx.M.get(x["sid"])
+        if it is None or it.type_name != "RACE" or it.name != x["name"] or not x.get("why"):
+            raise RuntimeError("race_editor: %s %r is not that race or has no reason" % (x["sid"], x["name"]))
+        hide[x["sid"]] = x["name"]
+    starts = {i.sid for i in ctx.all("NEW_GAME_STARTOFF")} | {i.sid for i in s.mb.items.values() if i.type_name == "NEW_GAME_STARTOFF"}
+    for sid in sorted(starts - ctx.ghost - ctx.removed):
+        st = s.mb.resolve(sid)
+        if st.values.get("REMOVED") is True:
+            continue
+        forced = sorted(hide[r.target] for r in st.refs.get("force race", [])
+                        if r.target in hide and (r.v0, r.v1, r.v2) != kmod.DELETED_REF)
+        if forced:
+            raise RuntimeError("race_editor: start %r forces hidden races: %s" % (st.name, ", ".join(forced)))
+    for sid in sorted(hide):
+        if s.mb.resolve(sid).values.get("playable", True) and s.change(sid, values={"playable": False}) is not None:
+            s.report["race_editor_hidden"] += 1
 
 
 def forbidden_races(ctx, RU=None):
