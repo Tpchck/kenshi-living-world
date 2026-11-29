@@ -400,6 +400,16 @@
   "mod_share": 0.8
  },
  "require_own_mesh": true,
+ "own_mesh_ok_mods": ["GusokuArmorV1.0.mod"],
+ "_own_mesh_ok_doc": "Gusoku Armour (workshop 1626304568) keeps its own meshes in its own data folder (items/armour/meshes), a path the own-mesh test reads as vanilla; only this mod is exempt, by mod name. Placement is by gusoku_gate only.",
+ "gusoku_gate": {
+  "_doc": "docs/ideas/gusoku.md (lore check 29.11): no style, selfmade, generic or trade placement. Untarnished: ronin clans that wear Samurai pieces in the catalog. Rusted: legs and boots only, poor outlaw bandits that wear Samurai legs and boots. Orange and Rusted body and helmet: craft only.",
+  "items": [
+   {"name_rx": "^Untarnished Gusoku", "factions": ["Levi Ronin", "Inaba Ronin", "Nagata Ronin", "Sanda Ronin", "Tengu Ronin", "Yoshinaga Ronin"]},
+   {"name_rx": "^Rusted Gusoku (Legplates|Boots)", "factions": ["Dust Bandits", "Skeleton Bandits", "Starving Bandits"]},
+   {"name_rx": "^(Orange Gusoku|Rusted Gusoku (Armour|Helmet))", "factions": []}
+  ]
+ },
  "_own_mesh_doc": "WARD_SHARE C: модовые ARMOUR, у которых mesh и mesh female пусты или начинаются с префикса .\\data\\ (меш ванили), из пулов кандидатов исключаются — игроку они неотличимы от ванили. Ваниль, источники slots_ext и реликт бандитов не фильтруются.",
  "unique_from_vanilla": true,
  "_unique_doc": "WARD_SHARE B: флаг unique читается из ванильной цепочки; unique, выставленный модами (No_generic_recruits_now_unique, Kaizo: все наёмники/бармены) не отсекает персонажа. Ванильные unique (Hobbs, Bard и т.п.), слуги-рабы, нечеловеческие расы пропускаются как раньше.",
@@ -1317,6 +1327,12 @@
    "name_rx": "hazards? shell",
    "cap": 6,
    "_why": "Oni.mod, сет Hazards Shell — плейтест 2026-11-13: «намного реже»; 6 размещений на всё семейство (верх+низ, все окраски) вместо 25 на вещь"
+  },
+  {
+   "id": "gusoku",
+   "name_rx": "gusoku",
+   "cap": 6,
+   "_why": "lore check 29.11: a rare design, 6 placements for the whole family"
   }
  ],
  "stat_tiers": {

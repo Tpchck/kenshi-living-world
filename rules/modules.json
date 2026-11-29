@@ -4064,6 +4064,20 @@
    ],
    "purpose": "Стража сначала вежливо прогоняет союзника, вошедшего в личное здание, вместо нападения"
   },
+  "Straw Cape Mino - Extra Inventory Sections PATCH.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Moves both straw capes from the belt slot to the neck slot of the Extra Inventory Sections plugin"
+  },
+  "Straw Cape Mino.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade",
+    "econ.produce",
+    "research"
+   ],
+   "purpose": "Straw mino cape: clothing vendors, clothing bench, peasant and rebel farmer clothing lists"
+  },
   "Storm Buildings Plus.mod": {
    "module": "econ.produce",
    "also": [],
@@ -4451,6 +4465,13 @@
     "people"
    ],
    "purpose": "Торговля органами по миру: культуры предметов, торговец Flesh Broker"
+  },
+  "UITweaks.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "RE_Kenshi plugin (DLL, no records): research and craft queue rows, squad portrait rows, faction relation by the name, craft icons, trader money, random name button; save previews hook SaveFileSystem::saveGame, the author marks runtime save checks as still open; its UITweaks.ini is the player's own settings and is never written by the build"
   },
   "UPK Thief Fences Buy Hashish.mod": {
    "module": "core.fix",

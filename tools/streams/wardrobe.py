@@ -68,7 +68,8 @@ def build(ctx, s, rules):
                     return True
             return False
         n0 = len(cat)
-        cat = [x for x in cat if x["type"] != "ARMOUR" or ctx.origin.get(x["sid"]) in van_names or x["sid"] in sx_src
+        own_ok = set(rules.get("own_mesh_ok_mods", []))   # mods whose ".\data\\" meshes are really their own (reason in rules/streams/wardrobe.json _own_mesh_ok_doc)
+        cat = [x for x in cat if x["type"] != "ARMOUR" or ctx.origin.get(x["sid"]) in van_names or ctx.origin.get(x["sid"]) in own_ok or x["sid"] in sx_src
                or (x["tier"] == br_["tier"] and x["group"] == br_["slot"]) or own_mesh(M[x["sid"]])]
         s.report["no_own_mesh_excluded"] = n0 - len(cat)
     LOOT = json.load(open((KMM_ROOT + r"\data\catalog_loot.json"), encoding="utf-8"))["items"]
@@ -254,10 +255,24 @@ def build(ctx, s, rules):
 
     # --- пулы: своё производство -------------------------------------------------------------
     own = collections.defaultdict(list)
+    # gusoku_gate: items placed only by name to listed factions (never by style, selfmade, generic or trade); the rest is craft only
+    GATE = [(re.compile(g_["name_rx"], re.I), g_.get("factions", []), set(g_.get("slots", []))) for g_ in rules.get("gusoku_gate", {}).get("items", [])]
+
+    def gated(x):
+        return any(rx_.search(x["name"]) for rx_, _, _ in GATE)
+    for x in cat:
+        for rx_, fl_, sl_ in GATE:
+            if rx_.search(x["name"]) and fl_ and (not sl_ or x["group"] in sl_):
+                for fn_ in fl_:
+                    if fn_ in facs and x not in own[fn_]:
+                        own[fn_].append(x)
+    s.report["gusoku_gate_placed"] = sum(1 for f_ in own.values() for x in f_ if gated(x))
     whmap = rules["wh_origin_factions"]
     poor_names = [n for n in facs if wealth(n)[0] == "poor"]
     unused_placed = 0
     for x in cat:
+        if gated(x):
+            continue
         if x["worn_by"]:
             for fn in x["worn_by"]:
                 if fn in facs:
@@ -279,8 +294,8 @@ def build(ctx, s, rules):
         for t in set(targets):
             if t in facs and x not in own[t]:
                 own[t].append(x)
-    selfmade = [x for x in cat if x["origin"] == "selfmade"]
-    generic = [x for x in cat if x["origin"] == "generic" and x["worn_by"] == {}]
+    selfmade = [x for x in cat if x["origin"] == "selfmade" and not gated(x)]
+    generic = [x for x in cat if x["origin"] == "generic" and x["worn_by"] == {} and not gated(x)]
     s.report["unused_items_placed"] = unused_placed
 
     # COHERENCE (2026-11-14, плейтест: Desert Divers без своей брони, ниндзя/самураи в чужом): профиль фракции = происхождения и

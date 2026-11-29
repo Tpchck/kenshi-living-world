@@ -32,6 +32,8 @@ EXTRA = [("3186440323", "Hell Bringer"), ("3183230127", "Hell Stalker"), ("31931
          ("2180975180", "Muskets of Kenshi"), ("3387751018", "A Standalone Musket Mod"), ("3239840151", "Katanas and Firelocks CN"),
          ("3262178905", "Katanas and Firelocks EN"), ("3832765442", "Black Powder (RE_KENSHI)"),
          ("1942123109", "Poncho"), ("3778343242", "Barbarian's cloak and sack"), ("3698596380", "HTT Cloaks ReKenshi NECK"),
+         # 2026-11-29 playtest: Straw Cape Mino (2 capes, 9 characters, 2 vendor lists, clothing bench) and its Extra Inventory Sections patch (neck slot), after the plugin and the base
+         ("3827822822", "Straw Cape Mino"), ("3827828948", "Straw Cape Mino - Extra Inventory Sections PATCH"),
          # 2026-11-13 подписки владельца: Towns Expansion после CATO (его 14 общих зон с CATO выигрывают целиком — 6 городов TE), Mech-Husk (раса-животное + плагин AnimalArmor)
          ("3012631009", "Towns Expansion"), ("3820786403", "Mech-Husk Subjects"),
          # 2026-11-29 playtest subscriptions: a Dark Hive / Hives Expanded patch (after both parents, which sit in the base LO) and
@@ -49,7 +51,8 @@ EXTRA = [("3186440323", "Hell Bringer"), ("3183230127", "Hell Stalker"), ("31931
          # the world, before KMM_*; its FASTR and CATO patches right after it. Off as a whole: one line "Reactive World.mod" in rules/excluded_mods.json
          ("1358096888", "Reactive World"), ("3402165999", "FASTR + Reactive World Patch", "Reactive World.mod"),
          ("3436658018", "CATO + Reactive World Patch", "Reactive World.mod"),   # third field: patch goes off with its parent
-          ("3795714050", "Formations")]   # плагин RE_Kenshi: строй, точка сбора; данных нет (плейтест 2026-11-16)
+          ("3795714050", "Formations"),
+          ("3812150876", "UITweaks")]   # плагин RE_Kenshi: строй, точка сбора; данных нет (плейтест 2026-11-16); UITweaks: плагин RE_Kenshi, 0 записей (плейтест 2026-11-29), его UITweaks.ini не пишем
 _EX = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "rules", "excluded_mods.json"), encoding="utf-8"))
 EXCLUDED = _EX["mods"]   # исключённые по аудиту/багам
 

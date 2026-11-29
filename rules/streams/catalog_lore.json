@@ -157,6 +157,7 @@
     "armour:backpack": {"lore_group": "civilian", "_why": "Generic backpacks are everyday traveller gear."}
   },
   "set_rules": [
+    {"rx": "^untarnished gusoku", "origin": "culture:Levi Ronin", "lore_group": "culture:Levi Ronin", "_why": "Gusoku Armour (workshop 1626304568): the mod says mercenaries without a faction; the catalog shows only the ronin clans wearing the Samurai class. Rusted is selfmade by selfmade_rx; Orange stays generic and craft only (wardrobe gusoku_gate)."},
     {"rx": "ai core|ancient science|engineering research|cpu unit|power core|skeleton muscle|hydraulic|meitou|crossbow parts|robotics", "origin": "tech", "lore_group": "relic", "_why": "Ancient First/Second Empire research components and cores are relics."},
     {"rx": "power armou?r|terminator|astartes|bolter|chainsword|lasgun|plasma|melta|gauss|necron|imperial guard|krieg|cadian", "origin": "imperial", "lore_group": "imperial", "_why": "Warhammer 40k imperial/power-armour naming."},
     {"rx": "samurai|ashigaru|ronin|kabuto|kasa|katana|wakizashi|nodachi|naginata|sake|gohan|noble|empire|drifter's leather", "origin": "culture:United Cities", "lore_group": "culture:United Cities", "_why": "Eastern/Samurai/UC set naming."},

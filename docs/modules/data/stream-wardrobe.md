@@ -100,3 +100,5 @@ last_verified: 2026-11-23
 ## Duplicates
 - Stream relics owned tiers before 11.11; wardrobe absorbed them. Stream economy `items` owns prices, not wear. Third-party armour mods (OMO, Expanded Vanilla
   Armor) hand out gear too; weights here only add.
+
+Gusoku Armour (docs/ideas/gusoku.md): `own_mesh_ok_mods` exempts only GusokuArmorV1.0.mod from the own-mesh test; `gusoku_gate` places its pieces by name only (Untarnished to the six ronin clans, Rusted legs and boots to Dust, Skeleton and Starving Bandits; Orange and Rusted body and helmet craft only), no style, selfmade, generic or trade route; `rare_items` caps the family at 6. Sign: build report `gusoku_gate_placed` above 0 and `no_own_mesh_excluded` 12 lower than before; a save shows the pieces only on ronin and the three bandit factions.
