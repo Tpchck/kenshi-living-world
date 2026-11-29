@@ -842,7 +842,7 @@ local RT_DEF = {   -- vanilla data (gamedata.base, Newwworld.mod) 27.11; params.
   tpl = { ["1161-gamedata.base"] = "slaver", ["18919-gamedata.base"] = "slaver", ["2206-gamedata.base"] = "slaver", ["3330-gamedata.base"] = "slaver",
           ["3387-gamedata.base"] = "slaver", ["3950-gamedata.base"] = "slaver", ["5006-squad.mod"] = "slaver", ["5220-gamedata.base"] = "slaver",
           ["5233-gamedata.base"] = "slaver", ["5239-gamedata.base"] = "slaver", ["5502-gamedata.base"] = "slaver", ["96802-Newwworld.mod"] = "slaver",
-          ["2605-gamedata.base"] = "cannibal", ["2609-gamedata.base"] = "cannibal", ["16856-gamedata.base"] = "cannibal",
+          ["2605-gamedata.base"] = "cannibal", ["2609-gamedata.base"] = "cannibal", ["16856-gamedata.base"] = "other",
           ["5337-gamedata.base"] = "hunter",
           ["1302-gamedata.base"] = "bandit", ["1307-gamedata.base"] = "bandit", ["1308-gamedata.base"] = "bandit", ["16844-gamedata.base"] = "bandit",
           ["16865-gamedata.base"] = "bandit", ["2852-gamedata.base"] = "bandit", ["3372-gamedata.base"] = "bandit" },
@@ -1180,7 +1180,8 @@ pcall(function() if ko_hook_on() then KO.boot = true; dlog("KO hold: override re
 if Events and Events.on then Events.on("GameWorld::charsUpdate", guarded("tick", function(...) if _G.KMM_Gov then return KMM_Gov.run("self", tick, ...) else return tick(...) end end)) end
 
 KMM_Self = { stats = function() return stats end, disabled = function() return DISABLED end, _tick = function() tick() end,
-             ko = function() return KO end, rout = function() return RT end }
+             ko = function() return KO end, rout = function() return RT end,
+             classify = function(tpl, pkg) if init() then return rt_class(tpl, pkg) end end }   -- the winner's trade, for KMM_Cut
 
 -- PUBLISH (2026-11-16): KenshiLua runs each init script in its own sandbox; a plain global stays inside it.
 if KMM_Self ~= nil then rawset(_G, "KMM_Self", KMM_Self) end

@@ -249,14 +249,14 @@ MODULES = [  # (метка, файл, лежит в KMM_*\scripts\init); пор�
     ("Outlaws", "KMM_Conductor/scripts/init/KMM_Outlaws.lua"),
     ("Fates", "KMM_Conductor/scripts/init/KMM_Fates.lua"), ("Veterans", "KMM_Conductor/scripts/init/KMM_Veterans.lua"),
     ("Herds", "KMM_Conductor/scripts/init/KMM_Herds.lua"),
-    ("Predators", "KMM_Conductor/scripts/init/KMM_Predators.lua"),
+    ("Predators", "KMM_Conductor/scripts/init/KMM_Predators.lua"), ("Cut", "KMM_Conductor/scripts/init/KMM_Cut.lua"),
     ("Rumors", "KMM_Rumors/scripts/init/KMM_Rumors.lua"), ("Town", "KMM_Town/scripts/init/kmm_town.lua"),
     ("Diplo", "KMM_Diplo/scripts/init/kmm_diplo.lua"), ("Elite", "KMM_Elite/scripts/init/kmm_elite.lua"),
     ("Native", "KMM_Native/scripts/init/KMM_Native.lua"), ("Stock", "KMM_Stock/scripts/init/kmm_stock.lua"),
     ("Tempo", "KMM_Tempo/scripts/init/kmm_tempo.lua")]   # T-003: Fates, Veterans, Herds, Predators, Rumors, Town, Ore back
 GLOBAL_OF = {"Conductor": "KMM_Conductor", "Gov": "KMM_Gov", "Self": "KMM_Self", "Traces": "KMM_Traces", "Diplo": "KMM_Diplo", "Elite": "KMM_Elite",
              "Native": "KMM_Native", "Stock": "KMM_Stock", "Tempo": "KMM_Tempo",
-             "RelicRace": "KMM_RelicRace", "Siege": "KMM_Siege", "Outlaws": "KMM_Outlaws", "Fates": "KMM_Fates", "Veterans": "KMM_Veterans", "Herds": "KMM_Herds", "Predators": "KMM_Predators", "Rumors": "KMM_Rumors", "Town": "KMM_Town"}
+             "RelicRace": "KMM_RelicRace", "Siege": "KMM_Siege", "Outlaws": "KMM_Outlaws", "Fates": "KMM_Fates", "Veterans": "KMM_Veterans", "Herds": "KMM_Herds", "Predators": "KMM_Predators", "Cut": "KMM_Cut", "Rumors": "KMM_Rumors", "Town": "KMM_Town"}
 
 
 

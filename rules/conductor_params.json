@@ -409,7 +409,7 @@
      "1161-gamedata.base": "slaver", "18919-gamedata.base": "slaver", "2206-gamedata.base": "slaver", "3330-gamedata.base": "slaver",
      "3387-gamedata.base": "slaver", "3950-gamedata.base": "slaver", "5006-squad.mod": "slaver", "5220-gamedata.base": "slaver",
      "5233-gamedata.base": "slaver", "5239-gamedata.base": "slaver", "5502-gamedata.base": "slaver", "96802-Newwworld.mod": "slaver",
-     "2605-gamedata.base": "cannibal", "2609-gamedata.base": "cannibal", "16856-gamedata.base": "cannibal",
+     "2605-gamedata.base": "cannibal", "2609-gamedata.base": "cannibal", "16856-gamedata.base": "other",
      "5337-gamedata.base": "hunter",
      "1302-gamedata.base": "bandit", "1307-gamedata.base": "bandit", "1308-gamedata.base": "bandit", "16844-gamedata.base": "bandit",
      "16865-gamedata.base": "bandit", "2852-gamedata.base": "bandit", "3372-gamedata.base": "bandit"
@@ -1181,6 +1181,14 @@
    "worth_ttl_s": 10,
    "worth_item_guess": 500,
    "chron_type_day": 2
+  },
+  "cut": {
+   "_doc": "ADR 0013 stage 5 (KMM_Cut.lua): NPCs cut organs and limbs from beaten NPCs. Switch: runtime_off cut; keys override M.DEF of the module (also law_factions, faction_class, organs, need_kit, treat_classes).",
+   "enabled": true, "see_r": 6000, "day_cap": 3, "cooldown_h": 24, "cut_r": 80, "walk_r": 600,
+   "harvest": true, "chance_harvest": 0.25, "harvest_max_bounty": 4000, "poor_money": 1000,
+   "maim": true, "chance_maim": 0.5, "maim_min_bounty": 10000, "maim_skill_gap": 20, "arm_share": 0.15,
+   "feast": true, "chance_feast": 0.2, "blood_min": 0.8,
+   "treat": true, "treat_min_bounty": 1000, "say": true
   },
   "runtime_off": {}
  }

@@ -40,6 +40,8 @@ last_verified: 2026-11-23
   probe_shelter_target). S5: 60-120 s later one line `shelter walk: <squad> d0 -> d1 to <town> after N s, package <name>` (first
   `shelter_walk_max` 20). N1: another world (load without restart) clears the pending and walk lists.
 
+- `KMM_Self.classify(template, package)` gives the winner's class (the rout table) to KMM_Cut.
+
 ## State and switches
 - Session state (cooldown `cooldown_seconds` 60, pending shelters by platoon key). Switch `runtime_off` entry `self`; params `ko_native`,
   `ko_force_timer`, `flee_loss_share`, `shelter` (false = off), `shelter_delay_s`, `shelter_max_dist`, `shelter_log_max`, `shelter_walk_s`, `shelter_walk_max`.

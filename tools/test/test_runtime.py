@@ -17,7 +17,7 @@ SCRIPTS = [*sorted(__import__("glob").glob(B + r"\KMM_Conductor\scripts\init\KMM
            B + r"\KMM_Conductor\scripts\init\KMM_RelicRace.lua", B + r"\KMM_Conductor\scripts\init\KMM_Siege.lua",
            B + r"\KMM_Conductor\scripts\init\KMM_Outlaws.lua", B + r"\KMM_Conductor\scripts\init\KMM_Fates.lua",
            B + r"\KMM_Conductor\scripts\init\KMM_Veterans.lua", B + r"\KMM_Conductor\scripts\init\KMM_Herds.lua",
-           B + r"\KMM_Conductor\scripts\init\KMM_Predators.lua"]   # T-003: Fates, Veterans, Herds, Predators back
+           B + r"\KMM_Conductor\scripts\init\KMM_Predators.lua", B + r"\KMM_Conductor\scripts\init\KMM_Cut.lua"]   # T-003: Fates, Veterans, Herds, Predators back
 TMP = tempfile.mkdtemp(prefix="kmm_rt_").replace("\\", "/")
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p

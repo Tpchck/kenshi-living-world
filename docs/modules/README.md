@@ -27,6 +27,7 @@ medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_
 | Elite | runtime | P4 | on | [runtime/elite.md](runtime/elite.md) |
 | Tempo | runtime | infra | on | [runtime/tempo.md](runtime/tempo.md) |
 | Self | runtime | P2 | on | [runtime/self.md](runtime/self.md) |
+| Cut | runtime | P2 | written (ADR 0013 stage 5) | [runtime/cut.md](runtime/cut.md) |
 | Deeds | runtime | P3 | on | [runtime/deeds.md](runtime/deeds.md) |
 | Limbs | runtime | infra | on | [runtime/limbs.md](runtime/limbs.md) |
 | Gov | runtime | infra | on | [runtime/gov.md](runtime/gov.md) |
