@@ -30,12 +30,17 @@ Wave B
              (a copy of the vanilla "Anti Slaver Assault (Enemy)" with that state).
   races_add  FACTION races: a small weight of a race the lore ties to the faction (Enforcer in Shek Kingdom; Skeleton and
              Hive Worker Drone among the Nomads); the list is used for characters without a race of their own.
+Criminal world (docs/decisions/0013, stage 1)
+  road_hunters  the road bounty hunter squads take the wanted alive: their road packages are replaced by own copies that add
+             the vanilla tasks of the law add-on (urgent cage, put the carried one in a bed or set him down, medic), and an own dialogue package on their leaders answers "bounty spotted" with the arrest action for any
+             target type, by bounty tier with a permanent chance. Shared packages and vanilla dialogues stay as they are.
 """
 import collections
 import json
 import os
 import re
 
+import kmod
 from kmod import F32, Ref
 
 import synergy as SY
@@ -49,6 +54,12 @@ EV_SEE_NEUTRAL, EV_HEAL_START, EV_HEAL_DONE, EV_GET_UP_PEACE = 3, 18, 20, 23
 DC_TARGET_IN_TALKING_RANGE, DC_MET_TARGET_BEFORE, DC_IS_ENEMY, DC_IS_PLAYER = 16, 20, 25, 36
 DC_HAS_ILLEGAL_ITEM, DC_IS_RECRUITABLE = 69, 77
 DC_IS_IMPRISONED, DC_IS_IN_LOCKED_CAGE, DC_WEARING_LOCKED_SHACKLES = 14, 63, 64   # Enums.h DialogConditionEnum (T-010 15)
+DC_CARRYING_BOUNTY_ALIVE, DC_IS_LEADER, DC_BROKEN_LEG, DC_BROKEN_ARM, DC_IS_KO, DC_SQUAD_IS_DOWN = 4, 19, 27, 28, 41, 43
+DC_BOUNTY_AMOUNT_ACTUAL, DC_I_LOVE_THIS_GUY, DC_IN_COMBAT, DC_IS_SLAVE = 47, 52, 56, 59
+DC_IS_ALLY = 24
+DC_IN_A_NON_PLAYER_TOWN, DC_HAS_AI_CONTRACT = 31, 78
+CE_LESS_THAN, CE_MORE_THAN = 1, 2
+EV_BOUNTY_SPOTTED, DA_ATTACK_CHASE_FOREVER, DA_ARREST_TARGET = 44, 6, 29
 DA_JOIN_SQUAD_WITH_EDIT = 3
 
 
@@ -775,6 +786,122 @@ def _law(L, R):
             L.rep("law", "hunter_biomes")
 
 
+def _road_package(L, R, src):
+    """Own copy of one road package of the hunters with the arrest and cage goals added (a goal already listed is kept)."""
+    base = L.s.mb.resolve(src)
+    p = L.s.new("AI_PACKAGE", R["package_prefix"] + (base.name or src), template=src, sid=L.sid("pkg:hunt:" + src))
+    for cat, goals in R["goals"].items():
+        have = SY._live(p.refs.get(cat, []))
+        held = {r.target for r in have}
+        p.refs[cat] = have + [Ref(t, int(a), int(b), int(w)) for t, a, b, w in goals if t not in held]
+    L.rep("road_hunters", "packages")
+    return p.sid
+
+
+def _swap_package(L, squad, old, new):
+    """Replace one "AI packages" ref of a squad at the same priority. A ref this stream added itself leaves the pending
+    record; a ref of an earlier layer gets the delete marker."""
+    s = L.s
+    pri = next(r for r in SY._live(s.mb.resolve(squad).refs["AI packages"]) if r.target == old)
+    it = s.change(squad)
+    refs = [r for r in it.refs.get("AI packages", []) if r.target != old]
+    if squad in L.ctx.M and any(r.target == old for r in SY._live(L.ctx.M[squad].refs.get("AI packages", []))):
+        refs.append(Ref(old, *kmod.DELETED_REF))
+    it.refs["AI packages"] = refs + [Ref(new, pri.v0, pri.v1, pri.v2)]
+
+
+def _road_hunters(L, R):
+    """docs/decisions/0013 stage 1: road bounty hunters recognise a wanted face, arrest and cage (data only; whether the
+    hunt task works away from a town and whether the line fires between NPCs is not seen in game yet)."""
+    own_sid = L.sid, L.eff
+    L.eff = {}
+    try:
+        _road_records(L, R)
+    finally:
+        L.sid, L.eff = own_sid
+
+
+def _road_records(L, R):
+    s = L.s
+    base, keys = int(R["sid_base"]), {}
+
+    def fixed(key, n):   # fixed sids: no number is taken from the synergy registry, other streams' new records never move them
+        keys[key] = f"{base + n}-{s.mb.filename}"
+        return keys[key]
+
+    L.sid = keys.__getitem__
+    squads = [q for q in R["squads"] if q in L.M and L.M[q].type_name == "SQUAD_TEMPLATE" and L.ctx.in_game(q)]
+    if len(squads) < len(R["squads"]):
+        L.rep("road_hunters", "squad_missing", len(R["squads"]) - len(squads))
+    tasks = sorted({g[0] for goals in R["goals"].values() for g in goals})
+    if any(t not in L.M or L.M[t].type_name != "AI_TASK" for t in tasks):
+        L.rep("road_hunters", "task_missing")
+        return
+    if not squads:
+        return
+    copies = {}
+    for q in squads:
+        roads = []
+        for r in SY._live(s.mb.resolve(q).refs.get("AI packages", [])):
+            p = s.mb.resolve(r.target)
+            if p is not None and p.values.get("signal func", 0) in R["road_signals"]:
+                roads.append(r.target)
+        if not roads:
+            L.rep("road_hunters", "no_road_package")
+            continue
+        for n, src in enumerate(roads):
+            if src not in copies:
+                fixed("pkg:hunt:" + src, 10 * R["squads"].index(q) + n)
+                copies[src] = _road_package(L, R, src)
+            _swap_package(L, q, src, copies[src])
+            L.rep("road_hunters", "swaps")
+    D = R["dialogue"]
+    acts, made = {}, []
+
+    def cond(d, name, who, val, compare=CE_EQUALS):
+        key = (name, who, compare)
+        if key not in acts:
+            sid = fixed(f"act:hunt:{name}:{who}:{compare}", 200 + 6 * name + 3 * who + compare)
+            acts[key] = s.new("DIALOG_ACTION", "DIALOG_ACTION", sid=sid, values={
+                "compare by": compare, "condition name": name, "tag": -1, "who": who, "stringvar": ""})
+        d.refs.setdefault("conditions", []).append(Ref(acts[key].sid, val, 0, 0))
+
+    fixed(f"eff:{DA_ARREST_TARGET}", 120)
+    fixed(f"eff:{DA_ATTACK_CHASE_FOREVER}", 121)
+    for i, t in enumerate(D["tiers"]):
+        fixed("dlg:hunt:" + t["key"], 100 + i)
+        fixed("line:hunt:" + t["key"], 110 + i)
+        d = L.dialogue("hunt:" + t["key"], f"KMM road hunters spot a bounty: {t['key']}", 100, D["repetition_limit"],
+                       score=D["score_bonus"])
+        d.values["chance permanent"] = F32(float(t["chance_permanent"]))
+        d.values["one at a time"] = False   # as the vanilla "small fry" 18435
+        cond(d, DC_IN_A_NON_PLAYER_TOWN, T_ME, 0)   # town arrests stay with the town's own law
+        cond(d, DC_HAS_AI_CONTRACT, T_ME, 0)   # a hired hunter never arrests
+        cond(d, DC_IS_LEADER, T_ME, 1)
+        cond(d, DC_BOUNTY_AMOUNT_ACTUAL, T_TARGET, int(t["over"]), CE_MORE_THAN)
+        if t.get("under"):
+            cond(d, DC_BOUNTY_AMOUNT_ACTUAL, T_TARGET, int(t["under"]), CE_LESS_THAN)
+        for name in (DC_IS_IMPRISONED, DC_IN_COMBAT):
+            cond(d, name, T_ME, 0)
+            cond(d, name, T_TARGET, 0)
+        for name in (DC_CARRYING_BOUNTY_ALIVE, DC_BROKEN_LEG, DC_BROKEN_ARM, DC_SQUAD_IS_DOWN):
+            cond(d, name, T_ME, 0)
+        for name in (DC_IS_KO, DC_I_LOVE_THIS_GUY, DC_IS_ALLY, DC_IS_SLAVE):
+            cond(d, name, T_TARGET, 0)
+        ln = L.line("hunt:" + t["key"], T_ME, t["texts"])
+        L.effect(ln, DA_ARREST_TARGET, 0)
+        if t.get("chase"):
+            L.effect(ln, DA_ATTACK_CHASE_FOREVER, 0)
+        d.refs["lines"] = [Ref(ln.sid, 0, 0, 0)]
+        made.append(d.sid)
+        L.rep("road_hunters", "dialogues")
+    pk = s.new("DIALOGUE_PACKAGE", D["package_name"], sid=fixed("pk:hunt", 130), values={"tag": ""},
+               refs={"dialogs": [Ref(d, EV_BOUNTY_SPOTTED, 0, 0) for d in made]})
+    for q in squads:
+        s.add_refs(q, "dialog leader", [Ref(pk.sid, 0, 0, 0)])
+        L.rep("road_hunters", "squads")
+
+
 def _prices(L, R):
     s, M = L.s, L.M
     items = collections.defaultdict(list)
@@ -888,7 +1015,8 @@ def _write_lua(path, data):
 
 
 ROWS = (("medicine", _medicine), ("rumors", _rumors), ("aftermath", _aftermath), ("arrival", _arrival), ("bars", _bars),
-        ("law", _law), ("prices", _prices), ("slavery", _slavery), ("races_add", _races_add),
+        ("law", _law), ("road_hunters", _road_hunters),
+        ("prices", _prices), ("slavery", _slavery), ("races_add", _races_add),
         ("bridge", _bridge))
 
 

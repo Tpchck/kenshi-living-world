@@ -3,7 +3,7 @@ name: stream-living
 kind: data
 pillar: P3
 status: on
-switch: "rules/living.json: medicine, rumors, aftermath, bars, law, prices, slavery, bridge (enabled flags)"
+switch: "rules/living.json: medicine, rumors, aftermath, bars, law, road_hunters, prices, slavery, bridge (enabled flags)"
 files:
   - "tools/streams/living.py"
   - "rules/living.json"
@@ -32,10 +32,18 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   production), `slavery`
   (territorial Anti-Slavers assault on the ally of Slave Traders). The row `raids` (bigger raid copies for big bases) was removed on the playtest word
   28.11 (docs/decisions/0012); its sid registry keys stay so the numbers are not reused.
+- `road_hunters` (docs/decisions/0013, stage 1): the road bounty hunter squads 5337 and 95749 get own copies of their road packages (patrol and town-to-town signals only) with the law add-on goals
+  (no hunt task 12587: the line alone decides, as vanilla law road patrols; 1531905 urgent cage, 2791 bed at a weight under the cage, 3391 set down, 1360 medic) and an own leader dialogue package: event bounty spotted, any target type, arrest
+  action; bounty below 4000 for 10 % of leaders, 4000-25000 45 %, above 25000 85 % (permanent chance); no added endless chase; not in non-player towns, not while hired; one week between uses (repetition limit 4 = DR_LONG_1WEEK); the vanilla lines 18435 / 18322 on the shared package 10183 still run their endless chase on adventurer targets; fixed sids from 793000; allies, slaves, prisoners and the downed are skipped. Records of the same
+  templates in bar lists change with them. Not seen in game: the arrest action without the hunt task, the line between NPCs, where the carrier walks, what a carrier
+  does when no cage is found, an arrest and set-down loop (3391 puts a woken captive down; no condition tells a carried target apart), whether the
+  captive is bandaged (data cannot order it; task types 170 and 25 have no record in the game). Runtime lever if not: a first aid order (25) to the carrier with
+  the captive as subject, unproven (docs/engine/npc-control.md). Sign: a carried or caged bountied character with bandaged wounds in a save. Signs: a
+  bountied character carried or caged far from towns in a save; a hunter squad holding a "KMM road hunters" package.
 - `bridge`: reserved WORLD_EVENT_STATE records answered by runtime Bridge; writes kmm_bridge_data.lua.
 
 ## State and switches
-- Eight enabled flags. Records keep sids (registry key prefix `liv:`); survivors records 710803-710818 rewritten in place.
+- One enabled flag per row. Records keep sids (registry key prefix `liv:`); survivors records 710803-710818 rewritten in place.
 
 ## Known defects and their root cause
 - Terminator armour among returners reached other factions' bars (19.11): guard_bars in verify_all fails the build on RELIC, power armour or a forbidden race

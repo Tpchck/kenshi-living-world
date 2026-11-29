@@ -82,6 +82,21 @@
     ],
     "bounty_hunters": {"enabled": true, "squad": "5337-gamedata.base", "factions": ["United Cities", "The Holy Nation", "Shek Kingdom"], "weight": 5}
   },
+  "road_hunters": {"enabled": true, "_doc": "docs/decisions/0013 stage 1 (playtest word 28.11): road bounty hunters take the wanted alive, the player's characters and NPCs by one law. Only their road packages (signal in road_signals: 6 patrol, 16 town to town; bar, retreat and anything added later stay) become own copies with the goals (task, hour from, hour to, weight, values of the vanilla law add-on 18887) added: 1531905 urgent cage, 2791 put the carried one in a bed (weight under the cage task: a fallback where no cage is found), 3391 set him down when he can walk, 1360 medic (a hunter bandages the captive before and while carrying him, playtest word 28.11: a dead one pays half; both source packages hold it already, listed so a copy never loses it; the hunters carry 2 standard first aid kits each). No package task orders a bandage on a carried prisoner: the heal on carry that developer notes describe is taken as engine behaviour of the carry and cage jobs, not guaranteed by data. Shared packages are not edited. Own dialogue package on the squad leader, event 44 bounty spotted, any target type: tier by the bounty (over and under are exclusive), chance_permanent = share of leaders who have the line at all; chase adds the endless chase to the arrest action (off: road squads are not dragged across zones; vanilla hunter lines keep their own). Allies, loved ones, slaves, prisoners and the downed are skipped; the game has no condition for a target already carried. No hunt task 12587: the tiered line alone decides who is arrested (as the vanilla law road patrols arrest by line, 13825 / 13831). The leader says it only outside non-player towns and without a hired contract. repetition_limit is DialogRepetitionEnum (fcs): 4 = one week. The vanilla hunter dialogues 18435 / 18322 on the shared package 10183 are left as they are and still run their endless chase on adventurer targets. Records have fixed sids from sid_base (not the synergy registry): packages +10*squad+n, dialogues +100, lines +110, effects +120, package +130, conditions +200+6*condition+3*who+compare. Not seen in game: the arrest action without the hunt task, the line between NPCs.",
+   "squads": ["5337-gamedata.base", "95749-rebirth.mod"],
+   "road_signals": [6, 16],
+   "sid_base": 793000,
+   "package_prefix": "KMM road hunters: ",
+   "goals": {
+    "Leader AI Goals": [["1531905-rebirth.mod", 0, 24, 50], ["2791-gamedata.base", 0, 24, 10], ["3391-gamedata.base", 0, 24, 0], ["1360-gamedata.base", 0, 24, 0]],
+    "Squad AI Goals": [["1531905-rebirth.mod", 0, 24, 50], ["2791-gamedata.base", 0, 24, 10], ["3391-gamedata.base", 0, 24, 0], ["1360-gamedata.base", 0, 24, 0]]
+   },
+   "dialogue": {"package_name": "KMM road hunters arrest", "repetition_limit": 4, "score_bonus": 20, "tiers": [
+    {"key": "low", "over": 0, "under": 4000, "chance_permanent": 10, "chase": false, "texts": ["That face is on a notice. Small money, still money. Hold still.", "You are worth a few cats in a cage. Come here."]},
+    {"key": "mid", "over": 3999, "under": 25001, "chance_permanent": 45, "chase": false, "texts": ["I know that face. There is a price on it. Take it alive.", "Wanted. The cage pays for a breathing one. Get them.", "Drop what you are doing. You are coming to a cell."]},
+    {"key": "high", "over": 25000, "chance_permanent": 85, "chase": false, "texts": ["That is the big one. Alive, you hear me? Alive.", "A fortune just walked past us. Run it down and cage it.", "Your head is a winter's food. You come with us breathing."]}
+   ]}
+  },
   "prices": {
     "enabled": true,
     "_doc": "Ценовой градиент: дешевле то, что земля фракции производит, дороже то, чего у неё нет (процент в val0, как в ванили). Уже указанный в культуре товар не трогается. empire lawless (по жителям базовых городов): гидропоника The Free City даёт Greenfruit, руины и мастерские техников (Expedition 4/5, The Old Prison, World's Ruin, The Free City) дают детали; пекарни и фермерской лавки как жителя там нет. empire but more worldly (города Free Traders: Holy Mines и Slave Farm S в их захвате): фермерские жители и пекарня, кузнецов и бронников нет.",

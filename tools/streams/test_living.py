@@ -77,7 +77,7 @@ def main():
 
 def checks(tmp, reg_real):
     R = json.load(open(living.RULES, encoding="utf-8"))
-    for row in ("medicine", "rumors", "bars", "law", "prices", "slavery", "races_add", "bridge"):
+    for row in ("medicine", "rumors", "bars", "law", "road_hunters", "prices", "slavery", "races_add", "bridge"):
         R[row]["enabled"] = False
     check(R["aftermath"]["enabled"] and R["arrival"]["enabled"], "aftermath and arrival are on in rules/living.json")
     rp = os.path.join(tmp, "living.json")
@@ -205,8 +205,93 @@ def checks(tmp, reg_real):
     s0, _, _ = run(TS.build_ctx(), rp)
     check(s0.report.get("liv_races_add_on") is None and not s0.report.get("liv_races_add_added"), "races_add: switch does not turn the row off")
     print("races_add:", sa.report.get("liv_races_add_added"))
+    road_hunters(R, rp, sch)
     print(len(FAILS) and "FAILED" or "OK")
     return 1 if FAILS else 0
+
+
+def road_hunters(R, rp, sch):
+    """docs/decisions/0013 stage 1: own road packages with arrest and cage goals, own bounty-spotted package on the leaders
+    of the two road squads only, shared records untouched, tiers without overlap, switch, same bytes twice."""
+    RH = copy.deepcopy(R)
+    for row in ("aftermath", "arrival", "races_add"):
+        RH[row]["enabled"] = False
+    RH["road_hunters"]["enabled"] = True
+    C = RH["road_hunters"]
+    json.dump(RH, open(rp, "w", encoding="utf-8"))
+    ctx = TS.build_ctx()
+    base_view = {sid: copy.deepcopy(ctx.M[sid]) for sid in C["squads"]}
+    s, m, _ = run(ctx, rp)
+    _, m2, _ = run(TS.build_ctx(), rp)
+    check(kmod.write(m) == kmod.write(m2), "road_hunters: two runs give different output")
+    items = {it.sid: it for it in m.items}
+    res = lambda sid: items.get(sid) or ctx.M.get(sid)   # noqa: E731
+    new = [it for it in m.items if it.change == kmod.CHANGE_NEW]
+    pks = {it.sid: it for it in new if it.type_name == "AI_PACKAGE" and it.name.startswith(C["package_prefix"])}
+    dpk = [it for it in new if it.type_name == "DIALOGUE_PACKAGE" and it.name == C["dialogue"]["package_name"]]
+    check(pks and len(dpk) == 1, "road_hunters: records missing")
+    if not (pks and dpk):
+        return
+    for it in list(pks.values()) + dpk:
+        for x in fcsdef.validate(it, sch, resolve=res)[0]:
+            check(False, "road_hunters schema: " + x)
+    for p in pks.values():
+        for cat, goals in C["goals"].items():
+            have = {r.target for r in synergy._live(p.refs.get(cat, []))}
+            check({g[0] for g in goals} <= have, f"road_hunters: {p.name} {cat} lacks a goal")
+            w = {r.target: r.v2 for r in synergy._live(p.refs.get(cat, []))}
+            check(w["2791-gamedata.base"] < w["1531905-rebirth.mod"], f"road_hunters: {p.name} {cat} bed outranks the cage")
+    for q in C["squads"]:
+        view = {q: copy.deepcopy(base_view[q])}
+        kmod.apply(view, kmod.ModFile(items=[copy.deepcopy(items[q])]))
+        before = synergy._live(base_view[q].refs.get("AI packages", []))
+        after = synergy._live(view[q].refs.get("AI packages", []))
+        check(sorted(r.v0 for r in before) == sorted(r.v0 for r in after), f"road_hunters: {q} priorities changed")
+        for r in after:
+            sig = res(r.target).values.get("signal func", 0)
+            check((r.target in pks) == (sig in C["road_signals"]), f"road_hunters: {q} package {r.target} signal {sig}")
+        check(any(r.target in pks for r in after), f"road_hunters: {q} has no own package")
+        check([r.target for r in items[q].refs.get("dialog leader", [])] == [dpk[0].sid], f"road_hunters: {q} dialogue package")
+    ours = [it for it in new if C["sid_base"] <= int(it.sid.split("-")[0]) < C["sid_base"] + 1000]
+    check(set(pks) | {dpk[0].sid} <= {it.sid for it in ours} and len({it.sid for it in ours}) == len(ours), "road_hunters: fixed sids")
+    check(not any(k.startswith(("liv:pkg:hunt", "liv:dlg:hunt", "liv:act:hunt")) for k in synergy._Reg("KMM_Fix.mod").sids),
+          "road_hunters: a record took a registry number")
+    check(not any("12587-gamedata.base" in {r.target for v in p.refs.values() for r in v} for p in pks.values()),
+          "road_hunters: hunt task present")
+    own = set(pks) | {dpk[0].sid}
+    holders = {it.sid for it in m.items if any(r.target in own for v in it.refs.values() for r in v)}
+    check(holders == set(C["squads"]), f"road_hunters: own records held by {holders}")
+    shared = {r.target for q in C["squads"] for r in synergy._live(base_view[q].refs.get("AI packages", []))}
+    edited = {it.sid for it in m.items if it.change != kmod.CHANGE_NEW}
+    check(not shared & edited, "road_hunters: a shared package was edited")
+    tiers = C["dialogue"]["tiers"]
+    dl = dpk[0].refs.get("dialogs", [])
+    check(len(dl) == len(tiers) and all(r.v0 == living.EV_BOUNTY_SPOTTED for r in dl), "road_hunters: events")
+    for t, r in zip(tiers, dl):
+        d = res(r.target)
+        check(d.values["target is type"] == 0 and d.values["chance permanent"] == t["chance_permanent"]
+              and d.values["repetition limit"] > 0 and not d.values["one at a time"], f"road_hunters: {d.name} limits")
+        bounds = {(res(c.target).values["compare by"], c.v0) for c in d.refs["conditions"]
+                  if res(c.target).values["condition name"] == living.DC_BOUNTY_AMOUNT_ACTUAL}
+        want = {(living.CE_MORE_THAN, t["over"])} | ({(living.CE_LESS_THAN, t["under"])} if t.get("under") else set())
+        check(bounds == want, f"road_hunters: {d.name} bounds {bounds}")
+        who = {(res(c.target).values["condition name"], res(c.target).values["who"], c.v0) for c in d.refs["conditions"]}
+        check({(living.DC_IS_ALLY, 1, 0), (living.DC_IS_IMPRISONED, 1, 0), (living.DC_IN_A_NON_PLAYER_TOWN, 0, 0),
+               (living.DC_HAS_AI_CONTRACT, 0, 0)} <= who, f"road_hunters: {d.name} may arrest an ally, a prisoner, in town or when hired")
+        ln = res(d.refs["lines"][0].target)
+        eff = {res(e.target).values["action name"] for e in ln.refs["effects"]}
+        want = {living.DA_ARREST_TARGET} | ({living.DA_ATTACK_CHASE_FOREVER} if t["chase"] else set())
+        check(eff == want, f"road_hunters: {d.name} effects {eff}")
+    cover = [(t["over"], t.get("under", 10 ** 9)) for t in tiers]
+    check(all(sum(a < v < b for a, b in cover) == 1 for v in (1, 3999, 4000, 25000, 25001, 100000)),
+          "road_hunters: tiers overlap or leave a gap")
+    off = copy.deepcopy(RH)
+    off["road_hunters"]["enabled"] = False
+    json.dump(off, open(rp, "w", encoding="utf-8"))
+    s0, m0, _ = run(TS.build_ctx(), rp)
+    check(s0.report.get("liv_road_hunters_on") is None and not any(it.name.startswith("KMM road hunters") for it in m0.items),
+          "road_hunters: switch does not turn the row off")
+    print("road_hunters:", json.dumps({k: v for k, v in sorted(s.report.items()) if k.startswith("liv_road_hunters")}))
 
 
 def fac_of_of(arr, dsid, wes_of, fac_of):
