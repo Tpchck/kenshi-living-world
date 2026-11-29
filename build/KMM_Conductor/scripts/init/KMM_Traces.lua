@@ -159,7 +159,7 @@ local function prey_hostile(hf, fid)
 end
 local function prey_animal(rc)
   local ok, an = pcall(function() return rc.ch:isAnimal() end)
-  return ok and an == true
+  return ok and an ~= nil and an ~= false   -- isAnimal() gives the animal object (nil for people), never plain true
 end
 local function prey(x, z, r, maxn, skip, hfid)
   if not hfid and skip then local only; for k in pairs(skip) do if only then only = false; break end; only = k end; if only then hfid = only end end
