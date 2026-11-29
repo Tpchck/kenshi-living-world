@@ -42,6 +42,9 @@ M.DEF = {
   manhunt_heat = 2.5,      -- поборов в одном городе (с затуханием 15 %/день) до облавы закона
   manhunt_days = 5, manhunt_mult = 2.5,   -- облава: столько дней правосудие в регионе сильнее
   hire_p = 0.07,
+  -- FACE (docs/ideas/face-cover.md): a covered face hinders our own recognition of a wanted outlaw (the daily justice roll). Closed
+  -- head x(1 - face_cut), lower face only x(1 - face_cut_low); in a region under manhunt a masked stranger is searched: x face_hunt.
+  face = true, face_cut = 0.5, face_cut_low = 0.25, face_hunt = 1.3, face_read_s = 60,
   local_r = 45000, local_min = 2, local_p = 0.7,   -- PACE: держать 2 разыскиваемых в родных регионах рядом с игроком (новые имена — «местные»)         -- T2+ в день: нанялся во фракцию региона (уходит в KMM_Fates героем)
   sdir = KMM_ROOT("C:/KenshiModMap/state/"),
   log_max = 400,
@@ -698,11 +701,65 @@ function M.hunter(o)   -- охотник из KMM_Fates (наёмник в си�
   M.stats.hunted = (M.stats.hunted or 0) + 1
   return h.n
 end
+-- FACE: worn headgear that covers a face (data: build/KMM_Conductor/face_cover.json, ARMOUR slot hat with a mesh that hides the beard).
+-- Reads the equipped items of one loaded character: Inventory:getAllItems, item.isEquipped, getGameData().stringID (same calls as KMM_Self).
+function M.face_set(C)
+  if M.FC ~= nil then return M.FC or nil end
+  local d = C and C.read_json and C.read_json("face_cover.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/face_cover.json"))
+  M.FC = (type(d) == "table" and type(d.items) == "table") and d.items or false
+  if not M.FC then M.log("face_cover.json missing - face cover idle") end
+  return M.FC or nil
+end
+function M.face_grade(C, ch)   -- 0 bare, 1 lower face, 2 closed head; nil = could not read
+  local set = M.face_set(C)
+  if not (set and ch) then return nil end
+  local ok, g = pcall(function()
+    local best = 0
+    for _, it in ipairs(ch:getInventory():getAllItems()) do
+      if it.isEquipped then
+        local okg, sid = pcall(function() return it:getGameData().stringID end)
+        local v = okg and sid and set[sid]
+        if v and v > best then best = v end
+      end
+    end
+    return best
+  end)
+  M.stats.face_read = (M.stats.face_read or 0) + 1
+  if ok then return g end
+  M.stats.face_fail = (M.stats.face_fail or 0) + 1
+  return nil
+end
+function M.face_note(C, o, lv, ch)   -- the loaded named leader: remember how his face looks (o.fc), log a change once
+  local cfg = M.cfg()
+  if cfg.face == false or not (o and lv and ch) then return end
+  local now = os.clock()
+  if lv.fct and now - lv.fct < (cfg.face_read_s or 60) then return end
+  lv.fct = now
+  local g = M.face_grade(C, ch)
+  if g == nil or g == (o.fc or 0) then return end
+  o.fc = g
+  M.stats.face_masked = (M.stats.face_masked or 0) + (g > 0 and 1 or 0)
+  M.log(string.format("face: %s wears %s", o.n, g == 2 and "a closed head (hard to know)" or g == 1 and "a lower-face cover (partly hidden)" or "no cover (known by his face)"))
+end
+function M.face_mult(o, hunted)   -- the multiplier of the justice roll for this outlaw
+  local cfg = M.cfg()
+  local g = cfg.face ~= false and o.fc or 0
+  if not g or g <= 0 then return 1 end
+  if hunted then return cfg.face_hunt or 1.3 end
+  return 1 - ((g == 2) and (cfg.face_cut or 0.5) or (cfg.face_cut_low or 0.25))
+end
 function M.justice(C, O, D, cfg, o, day)
   local p = math.min(cfg.justice_max, cfg.justice_base + o.b * cfg.justice_per) * (1 - 0.15 * o.t)
-  if M.hunted(O, o.r) then p = p * cfg.manhunt_mult end
+  local hunted = M.hunted(O, o.r)
+  if hunted then p = p * cfg.manhunt_mult end
   if o.ek == "evade" then p = p * (cfg.ghost_mult or 0.6) end   -- «Призрак»: правосудию труднее
-  if math.random() >= p then return false end
+  local fm = M.face_mult(o, hunted)
+  if fm ~= 1 then
+    local r = math.random()
+    if r >= p * fm and r < p and fm < 1 then M.stats.face_slip = (M.stats.face_slip or 0) + 1 end
+    if r < p * fm and r >= p then M.stats.face_search = (M.stats.face_search or 0) + 1 end
+    if r >= p * fm then return false end
+  elseif math.random() >= p then return false end
   if math.random() < cfg.jail_p then
     o.st = "j"; o.un = day + math.random(15, 45)
     pcall(M.b1_npc_caught, o)   -- B1: пойман — рост награды сбрасывается
@@ -937,6 +994,7 @@ function M.dress(o, lv, p)   -- p: the platoon resolved in this tick (spawn, reg
     local okh, hd = pcall(function() return leader:getHandle() end)
     if okh and hd then lv.hd = hd end
     pcall(M.native_bounty, o, leader, lv.adopted)
+    pcall(M.face_note, rawget(_G, "KMM_Conductor"), o, lv, leader)
   end
   return ok2
 end
@@ -1193,6 +1251,7 @@ function M.watch(C, O, D)
       local gone = false
       if not lv.named and leader then M.dress(o, lv, p) end
       local hero = M.hero(lv)
+      if hero and lv.named then pcall(M.face_note, C, o, lv, hero) end
       if hero then   -- the named leader himself: another member leading the squad is not his death
         local okd, d = pcall(function() return hero:isDead() end)
         if okd and d == true then gone = true end
@@ -1814,6 +1873,7 @@ KMM_Outlaws = {
   engine_add = function(leader, lf, amt) return M.engine_add(leader, lf, amt) end,   -- T-010: one engine-bounty writer for Fates and Nemesis
   lawful = function(fid) local C = rawget(_G, "KMM_Conductor"); local D = C and M.data(C); return D and M.lawful(D, fid) or false end,
   _tick = function() M.last = -1000; M.tick() end,
+  face_cover = function(ch) return M.face_grade(rawget(_G, "KMM_Conductor"), ch) end,   -- 0 bare, 1 lower face, 2 closed head, nil unread
   b1 = function() local C = rawget(_G, "KMM_Conductor"); local S = C and C.state and C.state(); return S and S.ext and S.ext.outlaws and S.ext.outlaws.pb end,
   _M = M,
 }

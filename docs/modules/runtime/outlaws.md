@@ -41,6 +41,10 @@ last_verified: 2026-11-23
   for the holder; a war, a headless or vanished holder (KMM_GangFate) leaves the ground free, and a racketeer whose own gang has
   no chief takes nothing. Switch `racket_turf` (rules/conductor_params.json outlaws).
 
+- Covered face (docs/ideas/face-cover.md): the loaded named leader's worn hat is read (face_cover.json, ARMOUR hat slot whose mesh
+  hides the beard); a closed head halves and a lower-face cover cuts a quarter of the daily justice roll, a region under
+  manhunt searches a masked outlaw harder (x1.3). Switch params.outlaws `face`. Vanilla and `street` recognition are not touched.
+
 ## State and switches
 - Conductor save slot `S.ext.outlaws`; data build/KMM_Conductor/outlaws.json. Switch `runtime_off` entry `outlaws`; the crime hook honours it.
 - The native bounty call has a crash guard; failure disables it for the session.
@@ -54,6 +58,8 @@ last_verified: 2026-11-23
   and `racket skipped: <outlaw> in <town>: ...`; in a save `stock.towns[t].racket_g` with `racket_turf` on a market town of turf;
   TGM lines with higher food and metal in the same town; stats `turf_marks`, `racket_held`. Unproven in game: the whole path (no
   save has seen a turf holder yet), whether the town shelf prices follow the mark in the shop windows.
+- Face: outlaws.log `face: <name> wears a closed head|a lower-face cover|no cover`; stats `face_read`, `face_masked`, `face_slip`
+  (a roll a mask saved), `face_search` (a roll caught by suspicion), `face_fail`; save `o.fc` 0-2. Unproven in game: the worn-hat read of an NPC.
 - logs/outlaws.log: `outlaw_racket`, `outlaw_new` (last lines 18.11); debug.log `[KMM_Outlaws]`: `manhunt patrol from`, `captive scan idle`.
 - Save: unique leader with a bounty at the law faction; probe.log lines for outlaws.
 - `b1 caught (<why>)`: the reason now comes from `KMM_Gov.captive`; when it cannot read, the bounty neither grows nor resets (stat `unread`).

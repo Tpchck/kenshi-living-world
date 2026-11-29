@@ -159,7 +159,7 @@ pact switches, hunger spawns gated by reserved states; the wary shop, the pact o
 2. Should helping one great power cost some standing with its sworn enemies?
 3. Should drug farms and hemp buildings on a power's land bring that power's raid on your base?
 4. Should the Holy Nation again forbid research benches and skeleton beds on its land, as the original game does?
-5. Should a covered head make it harder for guards and hunters to know the faces of your wanted characters?
+5. Should a covered head make it harder for guards and hunters to know the faces of your wanted characters? (Decided yes 29.11: docs/ideas/face-cover.md; built for the outlaw model only.)
 6. Should Flats Lagoon, where your squad starts, stay a free market for drugs where nobody searches?
 
 ## 6. Unknown (plainly)
