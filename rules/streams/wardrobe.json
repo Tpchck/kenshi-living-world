@@ -1174,6 +1174,8 @@
    "armour:gloves": 10,
    "armour:neck": 11
   },
+  "_sections_doc": "Box of each plugin section (Extra Inventory Sections.dll: width, height). A clone bigger than its box is cut to it; the build fails when any ARMOUR of these slots does not fit.",
+  "sections": {"armour:eyes": [3, 1], "armour:gloves": [2, 2], "armour:neck": [2, 2]},
   "human_mesh_rx": "human_male\\.mesh$|bone_male\\.mesh$|cute_hive_(prince|soldier|worker)\\.mesh$|hivers_princessrm\\.mesh$",
   "human_deny_rx": "ghoul|zombie|horror|executioner|punisher|fiend|sprinter|golem|\\bdead\\b|real human|queen|strange|progenitor|enforcer|young|child|juvenil|soul",
   "vendor_cap": 8,

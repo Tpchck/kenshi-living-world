@@ -245,6 +245,48 @@ def test_report_fails_when_a_mod_race_lacks_a_base_item():
     assert races.report(w, S(), st, {}, write=False)["races"][0]["missing"] == 1
 
 
+def test_fit_as_adds_only_and_report_enforces_it():
+    g, ast, can, copy = R("G", "Greenlander"), R("A", "Astartes (Elite)"), R("C", "Cannibal"), R("CC", "Cannibal Chief")
+    cap = A("cap", 3, allow=["G"])
+    own = A("own", 5, allow=["A"])                       # only the race's: stays
+    banned = A("banned", 14, allow=["G"], excl=["A"])    # the author's exclusion stays
+    open_ = A("open", 6, excl=["G"])                     # no allow list: never given one, the body's exclusion not copied
+    w = W([g, ast, can, copy, cap, own, banned, open_], {})
+    w.find = lambda t, n, sid=None: w.M[sid]
+    FA = {"enabled": True, "items": [["^astartes", ["RACE", "Greenlander", "G"]], ["^cannibal$", ["RACE", "Greenlander", "G"]]]}
+    fit = races.fit_bases(w, FA, {"CC": "C"})
+    assert fit == {"A": "G", "C": "G", "CC": "G"}
+    st = {"base": {"CC": "C"}, "how": {"CC": "m"}, "fit": fit, "before": {}}
+    try:
+        races.report(w, S(), st, {}, write=False)
+        assert False, "report must fail: the cap is closed to Astartes"
+    except RuntimeError as e:
+        assert "Astartes" in str(e)
+    s = S()
+    races.fit_lists(w, s, fit)
+    assert sorted(s.added) == [("banned", "races", ["C", "CC"]), ("cap", "races", ["A", "C", "CC"])] and not s.dels and not s.vals
+    for sid, cat, targets in s.added:
+        w.M[sid].refs[cat] += [Ref(t) for t in targets]
+    out = races.report(w, S(), st, {}, write=False)
+    assert [x["missing"] for x in out["races"]] == [0, 0, 0]
+
+
+def test_slot_clone_footprint():
+    import wardrobe
+    sx = json.load(open(os.path.join(HERE, "..", "..", "rules", "streams", "wardrobe.json"), encoding="utf-8"))["slots_ext"]
+
+    def size(w, h):
+        return {"inventory footprint width": w, "inventory footprint height": h}
+    assert wardrobe.fit_footprint(size(2, 2), sx["sections"]["armour:eyes"]) == {"inventory footprint height": 1}
+    assert wardrobe.fit_footprint(size(4, 6), sx["sections"]["armour:neck"]) == size(2, 2)
+    assert wardrobe.fit_footprint(size(2, 1), sx["sections"]["armour:eyes"]) == {}
+    bad = A("necklace", sx["enum"]["armour:neck"])
+    bad.values.update(size(4, 6))                                           # planted violation
+    assert len(wardrobe.slot_misfits([bad], sx["enum"], sx["sections"])) == 1
+    bad.values.update(size(2, 2))
+    assert wardrobe.slot_misfits([bad], sx["enum"], sx["sections"]) == []
+
+
 def test_monsters_keep_own_gear_and_lose_generic():
     fish = R("1-f", "Fishman", playable=False)
     fish.values.update({"no hats": False, "no shirts": False, "no shoes": False})

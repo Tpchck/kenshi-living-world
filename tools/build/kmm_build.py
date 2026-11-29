@@ -402,6 +402,11 @@ def run(write=(), install=False):
         _ru = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8")).get("race_unlink") or {}
         if not (_ru.get("enabled") and (_ru.get("groups") or {}).get("children", {}).get("enabled", True) and "children" in (_ru.get("groups") or {})):
             errors.append("VIEW-ONLY: race_unlink children group must stay on")
+    # every item of a plugin slot fits that slot's box (rules/streams/wardrobe.json slots_ext sections), after all streams
+    import wardrobe
+    _sx = json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8"))["slots_ext"]
+    errors += ["SLOT FOOTPRINT: " + x for x in wardrobe.slot_misfits(
+        [i for i in ctx.all("ARMOUR") if i.sid not in ctx.removed], _sx["enum"], _sx["sections"])]
     # снаряжение верхнего яруса остаётся в мире (rules/gear_guard.json): пороги и «снято с продажи — есть где взять»
     import gear_reach
     errors += gear_reach.guard(ctx)

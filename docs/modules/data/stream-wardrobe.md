@@ -32,6 +32,8 @@ last_verified: 2026-11-23
   `medic_min`
   (a shared STATS is cloned); Hives get the Beeswax kit.
 - `slots_ext` clones (eyes/neck) are offered to races on the human, Shek (bone_male) and hive (Cute_Hive_*, Hivers_PrincessRM) meshes (`human_mesh_rx`, T-012 step 4); queens, progenitors, soul bodies and children stay out (`human_deny_rx`); fix `race_link` then writes the mod races beside their base.
+  A clone bigger than its plugin box (`sections`: eyes 3x1, neck and gloves 2x2) gets its footprint cut to the box (`slotx_footprint_fitted`); the build
+  fails on any ARMOUR of those slots that does not fit (`SLOT FOOTPRINT`).
 - Weapon variants (tools/streams/weapon_share.py, rules `weapons.share`: `enabled`, `added_share` 35): the engine rolls once per
   CHARACTER weapon slot (val1) and walks the list in merge order adding up val2, so a ref past 100 never comes out (checked on
   saves). Per slot with added variants the armed chance stays min(100, old sum plus variants), the variants get at least

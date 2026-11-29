@@ -22,6 +22,25 @@ from math import ceil as math_ceil
 from kmod import DELETED_REF, F32, Ref
 
 TIERS = ["T0", "T1", "T2", "T3"]
+FOOT = ("inventory footprint width", "inventory footprint height")
+
+
+def fit_footprint(values, section):
+    """Values to write so an item fits its plugin section [width, height]: each side cut to the section's; {} when it already fits."""
+    new = {k: min(values[k], lim) for k, lim in zip(FOOT, section)}
+    return {k: v for k, v in new.items() if v != values[k]}
+
+
+def slot_misfits(items, enum, sections):
+    """ARMOUR in a plugin slot with a footprint bigger than that slot's section: the game cannot put it in. enum: group -> AttachSlot,
+    sections: group -> [width, height]."""
+    limit = {enum[g]: tuple(sections[g]) for g in sections}
+    out = []
+    for it in items:
+        lim = limit.get(it.values.get("slot")) if it.type_name == "ARMOUR" else None
+        if lim and fit_footprint(it.values, lim):
+            out.append("%s (%s) %dx%d in slot %d of %dx%d" % ((it.name, it.sid) + tuple(it.values[k] for k in FOOT) + (it.values["slot"],) + lim))
+    return sorted(out)
 
 
 def build(ctx, s, rules):
@@ -104,7 +123,10 @@ def build(ctx, s, rules):
             races_ref = [Ref(t_, 0, 0, 0) for t_ in HUMAN_RACES]
             rkind = "human"
         clone_name = spec.get("name") or src.name
-        it = s.new("ARMOUR", clone_name, template=src.sid, values={"slot": SX["enum"][spec["group"]]})
+        fit = fit_footprint(src.values, SX["sections"][spec["group"]])   # a body or belt item can be bigger than the slot's box
+        if fit:
+            s.report["slotx_footprint_fitted"] += 1
+        it = s.new("ARMOUR", clone_name, template=src.sid, values={"slot": SX["enum"][spec["group"]], **fit})
         if races_ref:
             it.refs["races"] = races_ref
         so = src_cat[spec["sid"]]

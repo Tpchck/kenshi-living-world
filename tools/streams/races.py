@@ -114,6 +114,38 @@ def link_lists(ctx, s, RL, base):
                 s.report["race_link_refs:" + it.type_name + "." + c] += len(add)
 
 
+def fit_bases(ctx, FA, base, forbidden=frozenset()):
+    """race sid -> body sid for the equipment-only link (race_slots.fit_as): races matching a rule's name pattern, and the mod races whose base
+    is one of them (a copy stays equal to its base)."""
+    if not (FA or {}).get("enabled"):
+        return {}
+    fit = {}
+    for rx, spec in FA["items"]:
+        body = ctx.find(*spec).sid
+        hit = [r.sid for r in ctx.all("RACE") if r.sid != body and r.sid not in forbidden and re.search(rx, r.name or "", re.I)]
+        if not hit:
+            raise RuntimeError("race_slots fit_as: no race matches %r" % rx)
+        fit.update({sid: body for sid in hit})
+    fit.update({m: fit[b] for m, b in base.items() if b in fit and m not in fit})
+    return fit
+
+
+def fit_lists(ctx, s, fit):
+    """Equipment only: an ARMOUR or ITEM whose allow list lets the body wear it gets the race on that list too. Only additions to `races`:
+    an open item is never given a list, exclusions stay as their authors wrote them, dialogue, damage bonus and race groups are untouched."""
+    for it in list(_view_records(ctx, s)):
+        if it.type_name not in ("ARMOUR", "ITEM"):
+            continue
+        allow = _view_refs(s, it, "races")
+        if not allow:
+            continue
+        excl = set(_view_refs(s, it, "races exclude"))
+        add = [Ref(r, 0, 0, 0) for r, body in sorted(fit.items()) if body in allow and body not in excl and r not in allow and r not in excl]
+        if add:
+            s.add_refs(it.sid, "races", add)
+            s.report["race_fit_refs:" + it.type_name] += len(add)
+
+
 # ---------------------------------------------------------------- duplicates and traits (step 3)
 def dedupe(ctx, s, RD):
     """A race that is a copy of another: every list that names it names the original; the copy is not playable."""
@@ -406,8 +438,10 @@ def report(ctx, s, st, monster_rep, write=True):
     items = armour_view(ctx, s)
     rows = []
     bad = []
-    for rsid in sorted(base):
-        r, b = ctx.M[rsid], ctx.M[base[rsid]]
+    pairs = {**st.get("fit", {}), **base}   # equipment-only links are checked like bases; a linked mod race keeps its own base
+    how = {**{x: "fit" for x in st.get("fit", {}) if x not in base}, **how}
+    for rsid in sorted(pairs):
+        r, b = ctx.M[rsid], ctx.M[pairs[rsid]]
         fr = {f: bool(eff_value(ctx, s, rsid, f, False)) for f in FLAGS}
         fb = {f: bool(eff_value(ctx, s, b.sid, f, False)) for f in FLAGS}
         miss, extra = slot_gaps(items, rsid, b.sid, fr, fb)
@@ -416,10 +450,10 @@ def report(ctx, s, st, monster_rep, write=True):
         rows.append({"sid": rsid, "name": r.name, "base": b.name, "base_sid": b.sid, "after": slot_counts(items, rsid, fr),
                      "base_after": slot_counts(items, b.sid, fb), "before": before.get(rsid), "base_by": how.get(rsid), "missing": len(miss), "extra": len(extra),
                      "own_exclusions": len(miss_own)})
-        if miss and how.get(rsid) in ("name", "m"):   # loose bases (same editor limits or animation set only) are listed, not enforced
+        if miss and how.get(rsid) in ("name", "m", "fit"):   # loose bases (same editor limits or animation set only) are listed, not enforced
             bad.append("%s (%s) lacks %d items of its base %s: %s" % (r.name, rsid, len(miss), b.name, ", ".join(miss[:3])))
     s.report["race_slots_races"] = len(rows)
-    s.report["race_slots_missing"] = sum(x["missing"] for x in rows if x["base_by"] in ("name", "m"))
+    s.report["race_slots_missing"] = sum(x["missing"] for x in rows if x["base_by"] in ("name", "m", "fit"))
     s.report["race_slots_extra"] = sum(x["extra"] for x in rows)
     live = live_races(ctx)   # one pass over the whole view: never per race
     out = {"_doc": "T-012 step 4: ARMOUR items each mod race may wear per slot (after) against its base; `before` is the view before the fix stream; "
@@ -456,8 +490,9 @@ def begin(ctx, s, rules, forbidden=frozenset()):
     mon = monster_set(ctx, RS, forbidden) if RS.get("enabled") else set()
     base, how = link_bases(ctx, RL, set(forbidden) | dupes | mon) if RL.get("enabled") else ({}, {})
     s.report["race_link_mod_races"] = len(base)
-    st = {"base": base, "how": how, "forbidden": set(forbidden), "dupes": dupes, "monsters": mon,
-          "before": before_counts(ctx, base) if base and RS.get("enabled") else {}}
+    fit = fit_bases(ctx, RS.get("fit_as"), base, set(forbidden) | dupes | mon) if RS.get("enabled") else {}
+    st = {"base": base, "how": how, "fit": fit, "forbidden": set(forbidden), "dupes": dupes, "monsters": mon,
+          "before": before_counts(ctx, {**fit, **base}) if (base or fit) and RS.get("enabled") else {}}
     if RD.get("enabled"):
         dedupe(ctx, s, RD)
     return st

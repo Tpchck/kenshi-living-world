@@ -68,6 +68,9 @@ stream-pa_zone, stream-rw_world).
   Thrashers; `race_slots.monster_rx`) keep items made for them and items their own characters wear in the mods' data, lose the generic gear: RACE flags
   close hat/shirt/boots when no own item exists in the slot, `races exclude` closes the open slots, their characters lose clothing that is not their own
   (weapons stay).
+- Equipment-only link (races.py `fit_lists`, rules `race_slots.fit_as`): Astartes, Flayed Man/Woman and Cannibals (with their linked copies) join every
+  ARMOUR / ITEM `races` list that lets the Greenlander wear the item. Additions only; exclusions, dialogue, damage bonus and race groups untouched.
+  Counters `race_fit_refs:*`; data/race_slots.json rows with base_by `fit`, and the build fails when such an item stays closed.
 - Placeholder races (T-010, races.py `unlink_placeholders`, rules fix.json `race_placeholders`, last race step): Animation - Collection Pack races that no
   character, animal, squad, start, faction, race group or building names and that are not playable (1 574 of 1 878) leave the item `races` / `races exclude`
   lists (ARMOUR, CONTAINER, WEAPON, CROSSBOW, LIMB_REPLACEMENT): 541 247 refs -> 86 506 in 2 849 lists. Refs are deleted in this layer (the mod's files stay);

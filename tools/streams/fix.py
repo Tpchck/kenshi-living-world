@@ -398,6 +398,7 @@ def build(ctx, s, rules):
     mon_rep = {}
     if race_state is not None and RSr.get("enabled"):
         import races
+        races.fit_lists(ctx, s, race_state["fit"])   # equipment-only link (race_slots.fit_as), after every step that adds items
         mon_rep = races.monsters(ctx, s, RSr, race_state["forbidden"])   # T-012 step 4: monsters bare except their own gear (after every step that adds characters)
     race_unlink(ctx, s, rules)   # refs only (no new records); after every step that adds squads or characters
     if race_state is not None and RSr.get("enabled"):
