@@ -15,8 +15,8 @@ last_verified: 2026-11-23
 
 ## Purpose
 - Running has a price for the player: fatigue builds on a run, falls on walk and rest, and slows the character a little (at most 15 %).
-- NPC squads walk in towns instead of running. The NPC hunger parts are off (code defaults `npc_hunger`, `npc_feed`,
-  `slave_hunger`, `npc_starve` = false): vanilla hunger and the town stores own NPC food.
+- NPC squads walk in towns instead of running. NPC hunger (29.11, batch 1): `npc_hunger`, `npc_feed`, `slave_hunger` on,
+  `npc_starve` off (nobody dies of hunger; batch 2 adds deaths with brakes, docs/ideas/hunger-world.md).
 - Optional and off by default (`till = false`, `restock = false`): trader cash by town wealth and the vanilla restock pace. Trader cash belongs to the vanilla
   income (shoppingecon, FixShoppingWages), Tempo cash stays off (T-010 18).
 
@@ -29,6 +29,15 @@ last_verified: 2026-11-23
 - CASH (R3, off): trader cash goes to a target by town wealth (population, unrest, food, siege, goods, faction prosperity).
   SHELVES (U4, off): shifts the vanilla restock label of town traders.
 
+## NPC hunger (batch 1)
+- Drain: only what vanilla does not drain, at the pace seen on the player's squad (`HUNGER pace=` in tempo.log; the playtest's own hunger
+  option is measured, never set or read), x2 cap for NPCs in a town with food, uncapped in the wild; before 6 samples pace 1.
+- Food: own pack first, then a town meal. A meal costs `meal_share` 0.002 of the food norm, a town's meals stay under `meal_day_share` 0.03 a
+  day (the Stock model already eats per resident-day: no double count, shelves keep their 0.4 reserve) and stop under `meal_store_floor`
+  0.25 of norm (a known shortage: the NPC stays hungry, `town food deficit` line). Slaves: owner's ration, floor 0.33 of scale (vanilla ~100).
+- Nobody falls under `nodeath_floor` 0.12 of scale while `npc_starve` is off. Uniques and traders keep their daily supply.
+- Switches: params.tempo `npc_hunger`, `npc_feed`, `slave_hunger`, `pace_opt`, `npc_starve`.
+
 ## State and switches
 - Session state; calibration keys in params.tempo (23.11: `run_rate` 0.06/h, `rest_rate` -0.25/h, `grouped_moving`, `hunger_scale_obs`).
 - Switch `runtime_off` entry `tempo`. Every function disables itself on error (reason in logs/tempo.log).
@@ -39,6 +48,7 @@ last_verified: 2026-11-23
 - Throttled by Gov (`tempo: throttle` 13 times in the 22.11 session): timer noise, fixed in d6999f6.
 
 ## Signs in save/log
+- tempo.log `HUNGER day N: ... meals_short= meals_capped= floored= drain_h= pace=` (pace unmeasured or x of native; meals_capped > 0 in big towns is the ration, meals_short > 0 only where the store is under 0.25).
 - tempo.log `day N: max_fatigue=.. min_speed_mult=.. run_h=.. rest_h=.. npc_set=..`; `HUNGER day N: visited= drained= ...` with drained > 0;
   slow_share < 1.00 expected after 23.11 install.
 

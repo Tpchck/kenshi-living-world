@@ -35,12 +35,15 @@ local CFG = {
   -- HUNGER (NPC): живой голод через ваниль. Поле MedicalSystem.hunger/fed читается и пишется; шкала: hunger_dir=-1 значит «hunger падает, когда голоден», 0..hunger_full.
   -- Направление шкалы справка не указывает: первые hunger_probe_log замеров пишутся в tempo.log (HUNGER probe), при выходе за 0..1.5*full модуль выключается сам.
   -- 19.11 (docs/architecture.md, волна 3): голод городов, касса и полки — своя формула богатства города, выключены; усталость и шаг остаются
-  npc_hunger = false, npc_feed = false, slave_hunger = false, protect_unique = true, npc_starve = false,
+  npc_hunger = true, npc_feed = true, slave_hunger = true, protect_unique = true, npc_starve = false,   -- 29.11 batch 1: hunger and feeding on, death by hunger stays off (npc_starve = false: nobody dies; batch 2 adds the brakes)
+  pace_opt = true, pace_min = 0.25, pace_max = 8, pace_town_cap = 2, pace_samples = 6, pace_min_h = 0.5,   -- NPC drain follows the pace seen on the player's squad (the playtest's own hunger option, never set here); x2 cap in a town with food, uncapped in the wild
+  meal_share = 0.002, meal_day_share = 0.03, meal_store_floor = 0.25,   -- a town meal costs this share of the food norm; the town's meals in a day stay under meal_day_share (the store model already eats per resident-day: no double count); below meal_store_floor of norm no meals (the shelves and the poor keep the rest)
+  nodeath_floor = 0.12,                                    -- while npc_starve is off nobody falls below this share of the scale (hungry, never dead)
   hunger_dir = -1, cal_hours = 1, soft_floor = 0.5, hunger_full = 300, starve_hours = 72, vanilla_drain_ok = 0.25,   -- starve_hours = 3 x CONSTANTS.starvation time (FCS: 24 ч на 100 очков; «x3 — время до смерти»), т.е. родная скорость 100/24 в ч; сама константа недоступна из Lua. vanilla_drain_ok: ваниль тратит >= этой доли ожидаемого -> своего расхода нет
   hunger_seconds = 3.0, hunger_per_tick = 24, hunger_min_dt = 0.25, hunger_max_dt = 6.0, hunger_probe_log = 5,
   eat_below = 0.35, meal_restore = 0.45, meal_units = 1,   -- ест, если fed < eat_below*full; порция возвращает meal_restore*full, на складе города -meal_units
   wild_floor = 0.12,                                       -- вне города и не раб: падает до «голоден», не ниже (смерти нет)
-  slave_floor = 0.18, slave_ration_units = 0.5,             -- хозяин кормит минимально: «голоден, но жив»
+  slave_floor = 0.33, slave_ration_units = 0.5,             -- хозяин кормит минимально: «голоден, но жив»
   slave_caravan = false, slave_loss_days = 3, slave_loss_min = 3, slave_caravan_cd_days = 5, slave_demand_days = 4,   -- убыль рабов фракции-хозяина >= min за days суток -> событие slave_caravan + метка спроса (T.slave_demand), кулдаун cd суток
   starve_grace_h = 6, kill_method = "blood",                -- «blood»: кровь ниже pointOfNoReturn (ваниль-смерть от кровопотери); «declare»: Character:declareDead()
   death_cap_town = 2, death_cap_day = 6,                    -- смертей от голода на город / всего в игровые сутки
@@ -284,8 +287,8 @@ end
 -- getNumFoodItems, eatItem(food, inv), isSlave/getMySlaveOwner, isUnique. Магический голод (getMagicHungerSetting) записать нельзя
 -- (нет сеттера), поэтому голод эмулируется полем MedicalSystem.hunger: добавляем только НЕДОСТАЮЩИЙ до ванильной скорости расход (если ваниль уже тратит — не удваиваем).
 -- Еда: ваниль-путь (eatItem из инвентаря); город: склад KMM_Stock через дирижёра (stock_state — чтение, stock_spend — списание его же API). Склад событий сам не слушает.
-local HG = { cal = nil, pobs = {}, visits_total = 0, killed = {}, cursor = 0, st = {}, tick = 0, deaths = {}, deaths_day = 0, day = nil, deficit_day = {}, fed_by = {}, probe = 0,
-  stats = { visited = 0, drained = 0, ate = 0, town_meals = 0, slave_rations = 0, supplies = 0, starved = 0, vanilla_ate = 0 } }
+local HG = { cal = nil, pobs = {}, visits_total = 0, killed = {}, cursor = 0, st = {}, tick = 0, deaths = {}, deaths_day = 0, meals = {}, pace = nil, pace_obs = {}, pace_n = 0, day = nil, deficit_day = {}, fed_by = {}, probe = 0,
+  stats = { visited = 0, drained = 0, ate = 0, town_meals = 0, slave_rations = 0, supplies = 0, starved = 0, vanilla_ate = 0, meals_short = 0, meals_capped = 0, floored = 0, drained_h = 0 } }
 T._hg = HG
 
 local function conductor() local C = rawget(_G, "KMM_Conductor"); if type(C) == "table" then return C end end
@@ -331,6 +334,18 @@ local function stock_take(sid, units)   -- списание общим API ди�
   local ok, x = pcall(C.stock_spend, sid, "food", units / tn)
   if ok and type(x) == "number" then return x end
   return 0
+end
+local function meal_from_store(sid, day)   -- 'ok' | 'short' (store under the floor: a known shortage) | 'capped' (rationed for today)
+  local q, tn = stock_food(sid)
+  if not q then return "unknown" end
+  if q / tn < CFG.meal_store_floor then return "short" end
+  local M = HG.meals[sid]
+  if not M or M.day ~= day then M = { day = day, u = 0 }; HG.meals[sid] = M end
+  local units = CFG.meal_share * tn
+  if M.u + units > CFG.meal_day_share * tn then return "capped" end
+  if stock_take(sid, units) < units then return "short" end
+  M.u = M.u + units
+  return "ok"
 end
 local function try_eat(ch)   -- ваниль-путь: Character:eatItem из своего инвентаря
   local okn, n = pcall(ch.getNumFoodItems, ch)
@@ -455,6 +470,44 @@ local function calibrate(h)
   end
 end
 
+-- Pace of the player's own hunger option, measured not read (no Lua read of GameplayOptions is proven): seen fall per hour of a player
+-- character against the native pace for its calculateHungerMult. Only clean falls count (a bite or a jump resets the observation).
+local function measure_pace(h)
+  if not (CFG.pace_opt and HG.cal) then return end
+  local pcs = getPlayerInterface():getAllPlayerCharacters()
+  local n = 0
+  for _, ch in pairs(pcs) do
+    n = n + 1; if n > 3 then break end
+    local ok = pcall(function()
+      local v = fed_get(ch:getMedical())
+      local key = T.hkey(ch)
+      local o = HG.pace_obs[key]
+      if not o then HG.pace_obs[key] = { h0 = h, v0 = v, last = v, m = 0, mn = 0 }; return end
+      if v > o.last + 1e-6 then HG.pace_obs[key] = { h0 = h, v0 = v, last = v, m = 0, mn = 0 }; return end   -- ate: start again
+      o.last = v
+      local mm = 1
+      local okm, m = pcall(function() return ch:getStats():calculateHungerMult() end)
+      if okm and type(m) == "number" and m > 0 then mm = m end
+      o.m, o.mn = o.m + mm, o.mn + 1
+      local dh = h - o.h0
+      if dh >= CFG.pace_min_h * 4 and o.v0 - v > 0 then
+        local native = (CFG.hunger_full / CFG.starve_hours) * (o.m / o.mn)
+        local x = clamp(((o.v0 - v) / dh) / native, CFG.pace_min, CFG.pace_max)
+        HG.pace = HG.pace and (HG.pace * 0.7 + x * 0.3) or x
+        HG.pace_n = HG.pace_n + 1
+        if HG.pace_n == 1 or HG.pace_n % 20 == 0 then tlog(string.format("HUNGER pace=%.2f of native (player squad, %d samples)", HG.pace, HG.pace_n)) end
+        HG.pace_obs[key] = { h0 = h, v0 = v, last = v, m = 0, mn = 0 }
+      end
+    end)
+    if not ok then return end
+  end
+end
+local function pace_for(in_town_with_food)
+  local x = (HG.pace and HG.pace_n >= CFG.pace_samples) and HG.pace or 1
+  if in_town_with_food then x = math.min(x, CFG.pace_town_cap) end
+  return x
+end
+
 local function hunger_one(r, h, day)
   local ch = r.ch
   if type(ch) ~= "table" and type(ch) ~= "userdata" then return end
@@ -502,11 +555,11 @@ local function hunger_one(r, h, day)
       local mult = 1
       local okm, m = pcall(function() return ch:getStats():calculateHungerMult() end)
       if okm and type(m) == "number" and m > 0 then mult = m end
-      local expected = (full / CFG.starve_hours) * mult * dt
+      local expected = (full / CFG.starve_hours) * mult * dt * pace_for(tsid and stock_food(tsid) and true or false)
       -- ваниль уже тратит (в т.ч. с родным bed hunger rate во сне) -> её скорость не переписываем; эмуляция только если родного расхода нет вовсе
       if observed < expected * CFG.vanilla_drain_ok then
         local extra = expected - math.max(observed, 0)
-        if extra > 0 then fed = fed - extra; HG.stats.drained = HG.stats.drained + extra end
+        if extra > 0 then fed = fed - extra; HG.stats.drained = HG.stats.drained + extra; HG.stats.drained_h = HG.stats.drained_h + dt end
       end
     else HG.stats.vanilla_ate = HG.stats.vanilla_ate + 1 end
   end
@@ -529,13 +582,12 @@ local function hunger_one(r, h, day)
       ate = true; HG.stats.ate = HG.stats.ate + 1
     end
     if not ate and tsid and not slave then
-      if stock_food(tsid) then
-        if stock_take(tsid, CFG.meal_units) >= CFG.meal_units then fed = fed + CFG.meal_restore * full; HG.stats.town_meals = HG.stats.town_meals + 1
-        else
-          source_empty = true
-          if HG.deficit_day[tsid] ~= day then HG.deficit_day[tsid] = day; tlog("HUNGER: town food deficit " .. tostring(tname)) end
-        end
-      end
+      local res = meal_from_store(tsid, day)
+      if res == "ok" then fed = fed + CFG.meal_restore * full; HG.stats.town_meals = HG.stats.town_meals + 1
+      elseif res == "short" then
+        source_empty = true; HG.stats.meals_short = HG.stats.meals_short + 1
+        if HG.deficit_day[tsid] ~= day then HG.deficit_day[tsid] = day; tlog("HUNGER: town food deficit " .. tostring(tname)) end
+      elseif res == "capped" then HG.stats.meals_capped = HG.stats.meals_capped + 1 end
     end
   end
   -- 3) рабы: хозяин кормит минимально, пока он в загруженной зоне
@@ -584,6 +636,7 @@ local function hunger_one(r, h, day)
     if fed < floor then fed = floor end   -- деньги торговца ведёт блок КАССА (till), здесь не трогаем
     source_empty = false
   end
+  if not on("npc_starve") and fed < CFG.nodeath_floor * full then fed = CFG.nodeath_floor * full; HG.stats.floored = HG.stats.floored + 1 end   -- batch 1: hungry, never dead
   if fed < 0 then fed = 0 end
   if fed > full then fed = full end
   -- 5) голодная смерть: источник известен и пуст, нет защиты, лимиты на город и сутки
@@ -992,8 +1045,8 @@ local function summary(h)
       s.npc_set, s.npc_restore, n, next(DISABLED) and "yes" or "none"))
     s.max_fat, s.min_mult, s.run_h, s.rest_h, s.grouped_h, s.ch_h, s.slow_ch_h = 0, 1, 0, 0, 0, 0, 0
     local g = HG.stats
-    if on("npc_hunger") or on("npc_feed") or on("slave_hunger") or on("npc_starve") then tlog(string.format("HUNGER day %d: visited=%d drained=%.0f ate=%d town_meals=%d slave_rations=%d supplies=%d starved=%d vanilla_ate=%d",
-      day, g.visited, g.drained, g.ate, g.town_meals, g.slave_rations, g.supplies, g.starved, g.vanilla_ate)) end
+    if on("npc_hunger") or on("npc_feed") or on("slave_hunger") or on("npc_starve") then tlog(string.format("HUNGER day %d: visited=%d drained=%.0f ate=%d town_meals=%d slave_rations=%d supplies=%d starved=%d vanilla_ate=%d meals_short=%d meals_capped=%d floored=%d drain_h=%.1f pace=%s",
+      day, g.visited, g.drained, g.ate, g.town_meals, g.slave_rations, g.supplies, g.starved, g.vanilla_ate, g.meals_short, g.meals_capped, g.floored, g.drained_h, HG.pace and string.format("%.2f", HG.pace) or "unmeasured")) end
     for fn, c in pairs(HG.fed_by) do tlog("HUNGER: slaves fed by " .. tostring(fn) .. " (" .. c .. ")") end
     HG.fed_by = {}
     for k in pairs(g) do g[k] = 0 end
@@ -1047,6 +1100,11 @@ local function g_tick()
   if h and (on("npc_hunger") or on("player_hunger")) and not HG.cal then
     local okc, errc = pcall(calibrate, h)
     if not okc then HG.cal_err = true; tlog("HUNGER calibration failed: " .. tostring(errc)) end
+  end
+  if h and on("npc_hunger") and HG.cal and (not RT.t_pace or now - RT.t_pace >= 15) then
+    RT.t_pace = now
+    local okp, errp = pcall(measure_pace, h)
+    if not okp and not HG.pace_err then HG.pace_err = true; tlog("HUNGER pace read failed: " .. tostring(errp)) end
   end
   if h and on("npc_hunger") and (not RT.t_hunger or now - RT.t_hunger >= CFG.hunger_seconds) then
     RT.t_hunger = now

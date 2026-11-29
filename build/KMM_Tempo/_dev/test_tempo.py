@@ -7,8 +7,9 @@ import sys
 import tempfile
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-SCRIPT = "C:/KenshiModMap/build/KMM_Tempo/scripts/init/kmm_tempo.lua"
-GOV = "C:/KenshiModMap/build/KMM_Conductor/scripts/init/KMM_Gov.lua"
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")).replace("\\", "/")   # the tree the test sits in (a worker tree too)
+SCRIPT = ROOT + "/build/KMM_Tempo/scripts/init/kmm_tempo.lua"
+GOV = ROOT + "/build/KMM_Conductor/scripts/init/KMM_Gov.lua"
 
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p
@@ -42,7 +43,7 @@ local ts = { getTotalDays = function() return HOURS / 24 end }
 local gw = { getTimeStamp_inGameHours = function() return ts end,
   gamedata = { getData = function(self, sid, ty) return { sid = sid } end },
   theFactory = { createItem = function(self, gd) return { gd = gd, isFood = function() return true end } end } }
-package.path = "C:/KenshiModMap/build/KMM_Stock/scripts/?.lua;" .. package.path
+package.path = "%(root)s/build/KMM_Stock/scripts/?.lua;" .. package.path
 function getGameWorld() API_CALLS = API_CALLS + 1; return gw end
 PCS = {}
 -- ENGINE_LIST (2026-11-13): списки движка в KenshiLua - userdata (sol2): pairs/ipairs/# работают (__pairs/__ipairs/__len), next() - нет.
@@ -149,7 +150,7 @@ class Lua:
     def __init__(self, tmp):
         self.st = L.luaL_newstate()
         L.luaL_openlibs(self.st)
-        self.run(STUBS % {"tmp": tmp, "gov": GOV}, "stubs")
+        self.run(STUBS % {"tmp": tmp, "gov": GOV, "root": ROOT}, "stubs")
 
     def run(self, code, name="chunk"):
         rc = L.luaL_loadstring(self.st, code.encode("utf-8")) or L.lua_pcall(self.st, 0, 0, 0)
@@ -730,6 +731,42 @@ def t_till_write_ignored(lua, tmp):
       assert(read_tmp("tempo.log"):find("DISABLED till"), "logged")
       DAY(2)
       assert(a.money == 100, "no further writes")
+    """)
+
+
+@case("29.11 пакет 1: еда города под потолком суток и полом склада; смерти нет (npc_starve выкл); темп игрока измеряется")
+def t_hunger_batch1(lua, tmp):
+    lua.load_module()
+    lua.run(HUNGER_PRE + """
+      KMM_Tempo.cfg.npc_starve = false
+      local cfgs = KMM_Tempo.cfg
+      -- 1) a crowd in a fed town: meals stop at the day cap, nobody dies, nobody under the floor
+      local rs = {}
+      for i = 1, 40 do rs[i] = mkhuman("C" .. i, { hunger = 20 }); snap_char(rs[i], { town = "T1" }) end
+      TICK(2, 3, 1); TICK(30, 3, 1)
+      local st = KMM_Tempo._hg.stats
+      local cap = cfgs.meal_day_share / cfgs.meal_share
+      assert(st.town_meals <= cap + 1, "meals under the day cap " .. cap .. ": " .. st.town_meals)
+      assert(st.meals_capped > 0, "rationing counted")
+      assert(STOCK.towns.T1.q.food >= 50 - cfgs.meal_day_share * 100 * 2 - 1, "store not drained: " .. STOCK.towns.T1.q.food)
+      for i = 1, 40 do assert(rs[i].med.blood == 100 and rs[i].med.hunger >= cfgs.nodeath_floor * 300 - 1, "no death, floor: " .. rs[i].med.hunger) end
+      -- 2) a store under the floor: no meal, shortage counted, still no death
+      STOCK.towns.T2.q.food = 10
+      local p = mkhuman("P", { hunger = 20 }); snap_char(p, { town = "T2" })
+      local spent = SPENT
+      TICK(2, 3, 1); TICK(20, 3, 1)
+      assert(STOCK.towns.T2.q.food == 10 and KMM_Tempo._hg.stats.meals_short > 0 and p.med.blood == 100, "short store: no meal, no death " .. SPENT .. "/" .. spent .. " " .. KMM_Tempo._hg.stats.meals_short .. " " .. p.med.blood)
+      assert(read_tmp("tempo.log"):find("HUNGER: town food deficit"), "deficit logged")
+    """)
+    lua.run("""
+      -- 3) the pace of the player's squad (a x4 option) is measured and carried to the wild, capped x2 in a fed town
+      load_gov(); local pl = mkplayer("A"); pl.med.hunger = 3.0; PCS = { pl }; warm()
+      KMM_Tempo._hg.cal = KMM_Tempo.cfg.hunger_dir; KMM_Tempo.cfg.hunger_full = 3.0
+      local native = 3.0 / KMM_Tempo.cfg.starve_hours
+      for i = 1, 40 do pl.med.hunger = pl.med.hunger - native * 4 * 0.25; TICK(1, 16, 0.25) end
+      local pace = KMM_Tempo._hg.pace
+      assert(pace and pace > 3 and pace <= KMM_Tempo.cfg.pace_max, "pace measured: " .. tostring(pace))
+      assert(read_tmp("tempo.log"):find("HUNGER pace="), "pace logged")
     """)
 
 

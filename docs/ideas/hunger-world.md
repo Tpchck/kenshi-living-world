@@ -136,6 +136,13 @@ repaired and switched on in steps, not rebuilt. Vanilla floors stay the law for 
 - Plugin, only if batch 1 shows the engine raising NPC hunger back (vanilla_ate high, drained without effect): a native
   hook on the floor. Unproven, Steam address needed.
 
+Batch 1 written 29.11 (not built, not seen in game): switches on, deaths off. Fixes at the cause of the 13-18.11 run: meals were
+a whole unit each from the same store the model eats from per resident-day (double count, Heng drained to 0.05): now a small share,
+a day cap and a floor; the death came from that drained store and is off; drain follows the measured pace of the player's squad
+(`pace_opt`) instead of a fixed 72 h, so the spread of drained/day (61-958) follows who is loaded, shown as `drain_h`.
+Unproven lever that would help: `Character::wantsToEatNow` / `AI::buySomething` (names only, section 6) to let an NPC buy in a shop
+for money instead of the store share; no NPC money is spent in batch 1.
+
 ## 5. Open points
 1. Can the hunger option be read in Lua, or does the measured rate from the player's squad suffice at x1 and x8.
 2. What the Starving Bandits' talk does and whom DC_STARVING reads (speaker or target): begging as a lever.
