@@ -138,5 +138,10 @@ list that buy illegal or stolen goods (137 squads, 45 live in no placed town and
 strict (its culture bans Hashish) 1500 cats, refresh 72 h; free 6000, 24 h; deep (free and z >= 30000, the south) 18000, 12 h.
 Only vendor money 0 is set; fixed values stay. economy.vendor_turnover skips fences (one writer of their refresh).
 Where a culture bans and no fence lives nothing is made. Test: tools/test/test_fence_cash.py (19 strict, 26 free, 8 deep).
+Stolen goods by place (criminal-paths 4.9; `fences.stolen`, fence_cash.stolen, own switch): `buys stolen` is cleared on 3 ordinary
+shops of strict towns and 11 unplaced shops and caravans named by clear_rx; thieves, bars, smugglers and every free or deep fence keep it;
+`buys illegal` and the per-item law of stock.py are untouched. Counters `fence_stolen_cleared_strict`, `_unplaced`. Test:
+tools/test/test_hunger_robbers.py. Passive sign: buys-stolen count by town in the merged data. A robbed shop that stays wary (restock
+mark after a theft) needs the Stock model: the `theft` event and a per-town `short` table exist there, nothing hooks them yet.
 Signs: cash of Lagoon and Mourn buyers below its cap after sales, thin cash in lawful-town fences. Unproven [?]: the engine's
 use of vendor money when set (default rule 0.25 x stock, 3000..25000) and whether refresh holds a cap of cash.

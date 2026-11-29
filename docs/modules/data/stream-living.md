@@ -57,6 +57,13 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   too, as anyone). Caps per group and in total (`total_cap`); counters `liv_frontline_<group>_*`; test tools/test/test_frontline.py. Passive signs,
   new game: an anti-slaver platoon and a caravan in one zone; both war bands' templates in one biome, wounded of one with the other as last
   defeater; after a leader's state turns, the gated platoons in a save; inquisitor platoons in the Bast or Arm of Okran.
+- `frontline.hunger` (criminal-paths 4.10; same group switch; no new records, no states): vanilla Starving Bandit squads (1307, 1308, 2852,
+  46046) added to 7 regions where at most a quarter of the placed towns (3 or more) make food (rules/town_production.json): Sonorous Dark,
+  Stenn Desert, Leviathan Coast, Arm of Okran, Okran's Gulf, Skinner's Roam, Border Zone; only a squad the biome does not list yet.
+  Hives and regions of fewer towns are left out. Gang fates (ADR 0015) hold: the horde states thin or swell these squads as the rest.
+  Counter `liv_frontline_hunger_biome_spawns` (7); test tools/test/test_hunger_robbers.py derives the region list. Passive sign, new
+  game: Starving Bandit platoons in those regions beyond the vanilla list. Not done: a hungry town's own approaches by its Stock
+  level (runtime).
 - `frontline.liberate` (docs/ideas/criminal-paths.md section 4 item 4 and safe hole 5; own switch; fixed sids 809000-809999 of KMM_Fix.mod; counters
   `liv_frontline_liberate_dialogues`, `_records`, `_missing`; test tools/test/test_liberate.py): one dialogue on EV_I_SEE_NEUTRAL_SQUAD in the
   Anti-Slaver ninja package (all 21 road patrol squads, the 6 frontline copies included, speak from it). Data offers DC_CARRYING_SOMEONE_TO_ENSLAVE

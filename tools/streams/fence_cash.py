@@ -9,6 +9,7 @@ A fence with a fixed vendor money (vanilla values up to 80 000, or capped by ven
 stock") is set. A fence in no placed town keeps the engine rule. Where the culture bans and no fence lives nothing is made:
 the town has no buyer. The refresh time of fences is written here only (economy.vendor_turnover skips them)."""
 import os
+import re
 import sys
 
 import synergy as SY
@@ -74,5 +75,27 @@ def apply(ctx, s, F):
             vals["vendors refresh time"] = float(T["refresh"])
         if vals and s.change(sid, values=vals) is not None:
             s.report[f"fence_cash_{tier}"] += 1
+    stolen(ctx, s, F, cls)
     s.report["fence_cash_placed"] = len(cls)
     s.report["fence_cash_unplaced"] = sum(1 for q in ctx.all("SQUAD_TEMPLATE") if is_fence(q) and q.sid not in cls)
+
+
+def stolen(ctx, s, F, cls):
+    """Where a fence takes stolen goods (docs/ideas/criminal-paths.md 4.9, economy-trade 19). Own switch F["stolen"].enabled.
+    The flag `buys stolen` is cleared on an ordinary shop of a strict town (its culture bans a drug: the law is there) and on
+    unplaced squads whose name is an ordinary shop (clear_rx: cloak, farm, armour, undertaker shops, caravans). It stays on thieves,
+    bars and smugglers (keep_rx, keep_factions) and on every fence of a free or deep town. `buys illegal` is not touched.
+    The per-item law of stock.py stays the owner of what counts as contraband; this only decides which buyers exist."""
+    S = F.get("stolen") or {}
+    if not S.get("enabled"):
+        return
+    keep_rx, clear_rx = re.compile(S["keep_rx"]), re.compile(S["clear_rx"])
+    keep_f = set(S["keep_factions"])
+    for q in sorted((x for x in ctx.all("SQUAD_TEMPLATE") if is_fence(x) and x.values.get("buys stolen")), key=SY._key):
+        facs = {ctx.M[r.target].name for r in SY._live(q.refs.get("faction", [])) if r.target in ctx.M}
+        if keep_rx.search(q.name) or facs & keep_f:
+            continue
+        tier = cls[q.sid][0] if q.sid in cls else None
+        if tier == "strict" or (tier is None and clear_rx.search(q.name)):
+            if s.change(q.sid, values={"buys stolen": False}) is not None:
+                s.report["fence_stolen_cleared_" + ("strict" if tier else "unplaced")] += 1

@@ -169,6 +169,13 @@
       "inquisitors": {"enabled": true, "cap": 0.04, "counts": ["1532651-__world reactions.mod", "1412-gamedata.base", "47-KMM_Relics.mod"], "entries": [
         {"squad": "1532651-__world reactions.mod", "biomes": {"Arm of Okran": 1, "Bast": 3}},
         {"squad": "1412-gamedata.base", "biomes": {"Okran's Pride": 3, "Bast": 3, "Skimsands": 2}}
+      ]},
+      "hunger": {"enabled": true, "cap": 0.03, "counts": [], "_why": "Hunger makes robbers (criminal-paths 4.10): the regions where at most a quarter of the placed towns (3 or more) have a farm or food building (rules/town_production.json, makes.food; tools/test/test_hunger_robbers.py derives the list), get more of the vanilla Starving Bandit squads, none that the biome already lists (the group adds a squad only where it is absent), no states and no new records: tools/streams/gang_fates.py horde thinned and swelling act on them as on the rest. Hives (Greyshelf) left out.",
+        "entries": [
+        {"squad": "1307-gamedata.base", "biomes": {"Sonorous Dark": 5, "Stenn Desert": 6, "Leviathan Coast": 3}},
+        {"squad": "46046-rebirth.mod", "biomes": {"Arm of Okran": 1, "Okran's Gulf": 3}},
+        {"squad": "1308-gamedata.base", "biomes": {"Skinner's Roam": 4}},
+        {"squad": "2852-gamedata.base", "biomes": {"Border Zone": 1}}
       ]}
     }
   },

@@ -40,7 +40,10 @@
  "bounty_one_source": {"_doc": "T-010 (12): More Bountys and Bounties set the same bounty fields of 12 characters; Bounties (the later, deliberate chance/fuzz set) is the one source, fields only More Bountys sets go back to the earlier layers. Off: enabled=false.", "enabled": true, "winner": "Bounties.mod", "loser": "More Bountys.mod", "keys": ["bounty amount", "bounty amount fuzz", "bounty chance"]},
  "vendor_cash_cap": {"_doc": "Every squad with vendor money above max and a vendor list (or is trader) is set to max (mod outliers up to 100 000 000, also on shops not flagged is trader; vanilla fixed values are at most 1 000). Off: enabled=false.", "enabled": true, "max": 100000,
   "fences": {"_doc": "Fence cash by land (docs/ideas/criminal-paths.md 4.3; tools/streams/fence_cash.py). Fences = traders with a vendor list that buy illegal or stolen goods. Tier by the town they live in: strict = its culture bans any drug of banned_items (thin cash, slow refresh), free = no ban, deep = free and z >= deep_z (the lawless south, north is negative z). Only vendor money 0 is set; fixed values stay. Off: enabled=false.", "enabled": true, "banned_items": ["1230-gamedata.base", "55-NewItemsGoR.mod"], "deep_z": 30000,
-   "tiers": {"strict": {"money": 1500, "refresh": 72.0}, "free": {"money": 6000, "refresh": 24.0}, "deep": {"money": 18000, "refresh": 12.0}}}},
+   "tiers": {"strict": {"money": 1500, "refresh": 72.0}, "free": {"money": 6000, "refresh": 24.0}, "deep": {"money": 18000, "refresh": 12.0}},
+   "stolen": {"_doc": "Where a fence takes stolen goods (criminal-paths 4.9; fence_cash.stolen). Clears `buys stolen` on ordinary shops of strict towns and on unplaced squads named by clear_rx; thieves, bars and smugglers (keep_rx, keep_factions) and all fences of free and deep towns keep it. Off: enabled=false.", "enabled": true,
+    "keep_rx": "(?i)bar|thie|smuggl|stolen|invasion|skin|cannibal|reaver|exile", "keep_factions": ["Shinobi Thieves"],
+    "clear_rx": "(?i)cloak shop|farm shop|polearms trader|power armor shop|undertaker|merchant nomads|shem caravan|caravan trade"}}},
  "race_own_animations": {
   "_doc": "Расе — её собственный ANIMATION_FILE как override (RACE «animation files»). Waaagh!/OrcRaceReview: файл orc_review.skeleton подключён только глобально, у расы ссылки нет → ходьба орков ломается. docs/history.md",
   "items": [
