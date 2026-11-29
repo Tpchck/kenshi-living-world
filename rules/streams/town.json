@@ -24,6 +24,7 @@
   "ending": 0
  },
  "vanilla_share": true,
+ "regen": {"_doc": "World cycle L1 (docs/ideas/world-cycle.md): residents regenerate. Not set for uniques, roaming squads, KMM_* records, and templates used only by towns of skip_town_types (4 = abandoned/lab ruins, 9 = ruins, 0 = camps, 10: vanilla flags none of them).", "enabled": true, "skip_town_types": [0, 4, 9, 10]},
  "roles": {
   "worker": {
    "_doc": "рабочие ферм/рудников/цехов: смены у машин (реальная работа AUTO_LABOURING_MINES), вечером бар, ночью сон",

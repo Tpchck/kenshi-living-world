@@ -59,6 +59,54 @@ def _lua(v, ind=""):
     return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def regen_residents(ctx, s, cfg, roaming):
+    """World cycle L1 (docs/ideas/world-cycle.md): every resident template of a living town gets `regenerates` true, so the
+    engine refills lost residents slowly. Skipped: uniques (a unique CHARACTER leads or is a member), KMM_* records, roaming
+    squads, and templates used only by towns of `skip_town_types` (vanilla flags none of the ruin/lab types 4 and 9, nor
+    camps; those towns are meant to stay emptied). Switch: rules/streams/town.json regen.enabled."""
+    if not cfg.get("enabled"):
+        return
+    skip_types = set(cfg.get("skip_town_types", []))
+    use = collections.defaultdict(lambda: [0, 0])   # template sid -> [uses in kept towns, uses in skipped towns]
+    for it in ctx.all("TOWN") + ctx.all("FACTION"):
+        if it.values.get("REMOVED") or not ctx.in_game(it.sid):
+            continue
+        ruin = it.type_name == "TOWN" and it.values.get("type") in skip_types
+        for c in ("residents", "default resident", "bar squads"):
+            for r in it.refs.get(c, []):
+                use[r.target][1 if ruin else 0] += 1
+    for sid in list(use):                      # housemates live with their resident squad
+        q = ctx.M.get(sid)
+        if q is not None:
+            for r in q.refs.get("housemates", []):
+                use[r.target][0] += use[sid][0]
+                use[r.target][1] += use[sid][1]
+    skip_kmm = re.compile(r"-KMM_\w+\.mod$")
+    rep = s.report
+    for sid, (kept, ruined) in sorted(use.items()):
+        q = ctx.M.get(sid)
+        if q is None or q.type_name != "SQUAD_TEMPLATE" or q.values.get("REMOVED") or not ctx.in_game(sid):
+            continue
+        van = ctx.origin.get(sid) in ("gamedata.base", "rebirth.mod")
+        rep["regen_templates"] += 1
+        rep["regen_templates_vanilla" if van else "regen_templates_mod"] += 1
+        if q.values.get("regenerates"):
+            rep["regen_had_vanilla" if van else "regen_had_mod"] += 1
+            continue
+        if skip_kmm.search(sid):
+            rep["regen_skip_kmm"] += 1
+        elif sid in roaming:
+            rep["regen_skip_roaming"] += 1
+        elif not kept:
+            rep["regen_skip_ruin_only"] += 1
+        elif any((c := ctx.M.get(r.target)) is not None and c.type_name == "CHARACTER" and c.values.get("unique")
+                 for r in q.refs.get("leader", []) + q.refs.get("squad", [])):
+            rep["regen_skip_unique"] += 1
+        else:
+            s.change(sid, values={"regenerates": True})
+            rep["regen_set_vanilla" if van else "regen_set_mod"] += 1
+
+
 def build(ctx, s, rules):
     TE = task_enum()
     if TE.get("OPERATE_MACHINERY") != 87:
@@ -154,6 +202,8 @@ def build(ctx, s, rules):
         if all(r.target != src for r in q.refs.get("AI packages", [])):
             raise KeyError(f"town: у отряда PCR {sid} нет пакета {src}")
         swap(q, src, variant_pkg(src, f"pcr:{vname}", rules["pcr"]["variants"][vname]), "pcr")
+
+    regen_residents(ctx, s, rules.get("regen") or {}, roaming)
 
     # --- данные для Lua -------------------------------------------------------------------------------------------
     ch = rules["chain"]

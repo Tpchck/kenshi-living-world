@@ -28,12 +28,13 @@ last_verified: 2026-11-23
 - The Lua half (porters) was cut in wave 1; this stream writes data only (docstring).
 
 ## State and switches
-- Rules only. Existing spawned residents keep their old package until respawn.
+- Rules only. `regen` (rules/streams/town.json, `enabled`): world cycle L1, `regenerates` true on every resident template of a living town (docs/ideas/world-cycle.md); not on uniques, roaming squads, KMM_* records or templates used only by ruin, lab or camp towns (types 4, 9, 0, 10). Report counters `regen_*` (templates, had, set, skip_*). Existing spawned residents keep their old package until respawn.
 
 ## Known defects and their root cause
 - None recorded for data. A prior Town runtime crash (17.11) is not related to this stream.
 
 ## Signs in save/log
+- Resident squads of a town refill slowly after losses; build report counters `regen_set_*`.
 - Residents in a bar in the evening (observable; planned T-003 acceptance); kmod.py shows package ids of resident squads.
 
 ## Duplicates
