@@ -323,6 +323,23 @@ Asked one at a time, in this order of value; nothing here is built without the a
 55. Должны ли наёмники, которых можно нанять в барах, отдыхать и спать вместо постоянного стояния на посту? (N9)
 56. Подогнать ли плату за работу по найму из стороннего плагина под доходы остального мира? (A5)
 
+### Decisions on the questions (playtest word 29.11: "decide the questions yourself, logically")
+
+The questions above stay as the record. Rules used: the player is one squad among many and the same world rules reach
+them; the land presses, nothing aims at the player; the game's own settings and third-party tuning stay put (ADR 0011
+step 3) unless a fault is proven; each yes is built in its wave with its own passive sign, one unproven batch at a time.
+- Yes, built when its lever is proven (wave B/C): 1 raiders of the base's own land, 3 outcome of a raid persists, 4 a pact
+  stops that faction's raids for its term, 5 hungry neighbours come for food and stop when fed, 6 visitors and guests,
+  7 cultures judge forbidden buildings, 14, 16, 17, 18 (after checking conditions), 19, 20, 21, 22, 23 (late money
+  sink), 24, 25, 26, 27 (rare), 28, 29, 30, 31, 32, 33, 34, 35, 36 (covered face), 37 (rare, equal rules), 38, 43, 44,
+  45, 47, 48, 49, 50 (only campaigns that can be reached), 51, 52, 53, 54 (bonus weapons act on Astartes; hidden
+  queens and demons stay closed), 55, 56 (aligned to the world's income), 8 (relic-grade books and cores leave shops,
+  ruins give them), 9 (soul crystal prices recomputed, later).
+- No, leave as it is: 10 crop speed, 11 full refund, 12 third-party turrets, 13 recipes and squad limits, 39-42 armour
+  and unarmed move tuning (changes how the player's squad fights and wears gear; no fault proven), 46 trainers.
+- Level the price scale of modded cities (15) only in the final price audit, towards the installed vanilla scale.
+Q2 (a dead gang chief ends its raids) is answered by ADR 0014 and 0015.
+
 ## 5. Refused or blocked
 
 | item | state | reason |
