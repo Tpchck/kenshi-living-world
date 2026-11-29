@@ -1,0 +1,154 @@
+# Hunger world: food as power
+
+Status: idea, concept before code (29.11). Playtest word 29.11: make hunger a necessity; the player's hunger multiplier
+(up to x8) is the playtest word's own game setting and only bites the player in vanilla; lift the NPC immunity to death
+from hunger carefully so the world does not die; food monopoly.
+
+Tags: [guide] player guides (docs/vanilla), [data] build data (rules/, merged records), [code] headers or our code,
+[game] seen in a log of a real session, [?] not proven. A data line about owners and towns is a lead for the lore check
+before it becomes a task.
+
+## Gate (decisions/0011)
+1. Described: hunger, eating, floors and food tasks are in docs/vanilla (body-and-survival.md 8, ref/body-combat.md 10,
+   ref/economy-base.md, ref/ai-packages-data.md). Begging and the Starving Bandits' talk are not described: open point 2.
+2. Placed: feeds the survival and economy loops of docs/vanilla/gameplay-pipeline.md (hunger, bars sell food, caravans,
+   town guards). The player notices prices, empty shelves, hungry bands, refugees, slavers on fainted people.
+3. Not already there: vanilla keeps NPCs fed by floors; the build already has most pieces (section 2). This design
+   connects them; it rebuilds nothing.
+4. Not refused: decisions/README refuses "hunger for balance" through the game settings. This design never touches the
+   hunger option, "starvation time", "bed hunger rate", "food quality mult" or the player's own hunger.
+5. Whose side: NPC hunger and world food are ours. The player's squad hunger stays vanilla plus the playtest word's
+   option and the Metabolic Traversal plugin (Tempo T-010 (4)). Nothing here is asked.
+6. Own system: food becomes a power that factions hold and lose, not a vanilla number restored.
+7. Engine: data first where it exists, then the written Tempo runtime on proven calls; the plugin only for the floor
+   itself (section 4, last).
+
+## 1. Facts
+How hunger works per character
+- Scale 0-300 in the guides; the engine field `MedicalSystem.hunger` runs 0-3.0 (Tempo calibration "max seen 3.00,
+  full=3.0", falls with time) [game: tempo.log 24.11, 26.11]. Below 250 a character eats from its own pack, below 200 stat
+  penalties, below 100 "starving" (Strength x0.10, run speed x0.5), below 0 death; blackouts below 100 - K by Toughness
+  [guide]. A bite gives at most 50 and digests about 10 h without loss [guide].
+- Loss = 1 per 100 per game hour x activity multiplier / 60, divided by the hunger time option; data "starvation time"
+  60 h per 100 points [guide][data]. Race rates: Greenlander 1, Scorchlander 0.9, Shek 1.25, Hive 0.5-0.6, Skeleton 0
+  [data]. `CharStats::calculateHungerMult` gives the activity multiplier and is read in game [game: HUNGER probe].
+- The option: `GameplayOptions.hungerTime` and `getStarvationTimeInHours` exist [code]; no Lua read of them is proven [?].
+  The drain the player's characters show per game hour is readable [game: Tempo calibration], so the option can be
+  measured, not read: rate seen / calculateHungerMult / native rate.
+- Floors that stop starvation: slaves held near 100, non-slaves in NPC cages about 200, escaped and former slaves 115;
+  none for the player's characters or the player's prisoners [guide]. Floors, blackouts and penalty multipliers are not in
+  data [guide]. `Character::getMagicHungerSetting` returned 1.75 and 2.16 (of 3.0) on NPCs [game: probe 17.11]; it has no
+  setter [code]; it is the likely floor value [?]. `amSomeoneWhoNeedsToEatToLive`, `wantsToEatNow`, `foodUpdate` exist
+  [code], not bound or not read [?]. Free NPCs show no vanilla drain at the native pace: Tempo had to add it [game: drained
+  > 0, 17.11]; sometimes the engine raised it back (vanilla_ate 36 and 56 on day 4-5, 17.11) [game], cause unknown [?].
+- NPC eating in vanilla: NPCs want food below 210 [guide]; food stores and bread baskets serve hungry characters directly
+  [guide]. AI tasks [data]: "get food" AQUIRE_FOOD_AT_HOMEBASE (4 packages, among them the two occupy-town packages),
+  "Looting food from base (desperate)" LOOT_FOOD_AND_STUFF (5; "Loot food then run away", "Assault Town and loot food"),
+  "Looting corpses and food" LOOT_THE_DEAD (14 here, 41 packages by economy-trade.md 10). Dialogue condition DC_STARVING
+  in 45 records [data]: whom it reads (speaker or target) is open point 2.
+- Data levers: AI packages and their tasks, squad templates and their items, faction squads per biome (Starving Bandits),
+  town buildings (farms), vendor lists, item food value and price. Not in data: floors, eat thresholds, magic hunger.
+- Runtime levers proven in game: `MedicalSystem.hunger` write on NPCs, `Character:eatItem` from the NPC's own pack, town
+  meals from the Stock store, kill by blood below the point of no return (starved=2 in Heng, 17.11) [game]. Unproven:
+  vanilla stat penalties and hunger KO (`isHungerKO`) on an NPC we hold low; the engine's re-raise; the option read.
+- Plugin: overriding the floor (`getMagicHungerSetting`) or the death check (`pointOfNoReturn_Hunger01`, not bound in Lua)
+  needs a KMM_Native hook with a Steam address and an in-game trace [code]; never needed for the first batches.
+
+Food in the world [data: rules/town_production.json makes.food, owners from rules/conductor_world.json]
+- 79 of 147 towns hold a farm or food building; 90 sell food. No food building in Heng, Admag, Catun, The Hub,
+  Waystation, World's End, Black Desert City, Flats Lagoon, Spring, Port North; Rebirth has stone only.
+- Slave Traders: Slave Farm 36, Slave Farm South 16, Eyesocket 16. United Cities: Stoat 39, Clownsteady 15, Brink 7,
+  Heft, Bark. Holy Nation: Bad Teeth 48, Holy Farms 2-4 each. Swampers: Shark 18, Mud Town. Shek Kingdom: Squin 1,
+  Sho-Battai 3. Shem Residents: Sukui 6. The great UC city lives on UC farm towns and the slavers' farms: the food
+  monopoly is already in the map.
+
+## 2. What the build already has
+- Tempo HUNGER part (build/KMM_Tempo/scripts/init/kmm_tempo.lua, lines 280-640), written and switched off on 19.11 with
+  the town-wealth wave (commit 410f9dc); docs say vanilla owns NPC food (audit R8). It drains to the native pace only
+  where vanilla does not, lets NPCs eat from their pack, then a town meal from the Stock store, feeds slaves while their
+  master lives, keeps the wild above 0.12 of scale, protects uniques and traders (supply 2-4 meals a day), and kills by
+  blood only when the source is known and empty, after 6 h at zero, at most 2 per town and 6 a day; emits
+  `hunger_starved`. Ran 13-18.11: drained 61-958 a day, town meals up to 69, slave rations up to 69, 2 starved in Heng
+  [game]. The 17.11 Heng starvation came from shelves draining the store to 0.05 of norm; Stock `shelf_reserve 0.4`
+  fixed that cause [code].
+- Stock: town stores of food and seven other categories moved by production, caravans, sieges and famine; food price
+  x(1+0.6) when empty, siege x1.15, lost caravan x1.3, racket x1.1 on food [code].
+- Conductor: town population grows above 0.9 food, starves below 0.3 (floor 0.25 of base), refugees on losses; FAMINE
+  sends groups from a store below 0.35 for 6 days to a friendly fed town (Traces draws them); a faction short of food
+  trades for it or raids a surplus (`trade_for_do`, `raid_surplus_do`) [code].
+- Town: food below 0.3 of norm thins the street and buying; U3 puts loaded productions into vanilla PRODUCTION_STARVED [code].
+- Siege: production x0.4, market and caravans shut, extra loss of food [code].
+- Data: living.json `frontline.hunger` adds vanilla Starving Bandit squads to regions where at most a quarter of the towns
+  grow food (cap 3 %); gang_fates.py thins and swells them; base_raids hunger part off (one owner). Herds raise town food.
+  Third-party HungerWars adds 3 towns, 6 squads and migrants, not tied to our famine (mod-adaptation.md) [data].
+
+## 3. Concept
+One loop, one owner: NPC hunger is the Tempo HUNGER part, fed by the Stock store and the Conductor food model. It is
+repaired and switched on in steps, not rebuilt. Vanilla floors stay the law for slaves and cages.
+
+3.1 Real hunger, measured pace
+- Drain: free NPCs lose hunger at the native pace times the measured option, capped at x2 for NPCs in a town with food and
+  uncapped in the wild. Lever: Tempo drain [game]; the option measured from the player's squad [game path, new formula].
+  A town eats per resident-day from its store, not per bite, so the store balance does not depend on the option: the
+  option only decides how fast a squad away from food falls. Sign: tempo.log `HUNGER day N: drained>0` and a new
+  `opt=` value.
+- Floors: slaves 100, cage 200, escaped 115 kept as vanilla does; Tempo's own slave floor (0.18 of scale, 54) is raised to
+  the vanilla one. Uniques, traders, recruits, bosses and the player's squad are never starved.
+
+3.2 Soft landing: a hungry squad acts before it dies
+- Eat its pack (eatItem [game]); buy a town meal (Stock store [game]); rob: Starving Bandits in food-short regions [data,
+  built] and the desperate looting packages [data]; raid: a faction short of food raids a surplus [code, Conductor];
+  beg: DC_STARVING lines [data, open point 2]; migrate: famine refugees [code]. Sign: `town_meals`, `ate`, `famine_refugees`
+  events, Starving Bandit squads near towns with an empty store in the save.
+- Death only where the source is known and empty, the weak first: lowest health and Toughness, no money, homeless,
+  former slaves; never a squad leader or a named NPC. Lever: Tempo kill by blood [game]. Sign: `HUNGER: npc starved in`.
+- Brake, explicit: per town 2 a day, world 6 a day (written); new: at most 5 % of the NPC squads seen in a region in 7 days;
+  no deaths in a town whose population is under 0.4 of its base or whose store is unknown; if deaths reach the world cap
+  3 days running, deaths stop for the session with the reason in tempo.log and the drain stays.
+
+3.3 What a shortage does to the other systems
+- Prices: Stock food price rises on an empty store, a siege, a lost caravan, a racket [code]. Raids: food need drives
+  faction raids on surpluses [code]. Hunger robbers swell where farms are few [data]. Siege ends by hunger: the besieged
+  town's store falls x0.4 [code]. Gang and faction fates: a gang whose turf town starves loses men to hunger and to the
+  horde-thinned fate [data, built]. Fences: stolen food sells in hungry towns at half price [guide]. Slavery and debt: an
+  NPC that faints from hunger (hunger KO) lies where slavers take anyone knocked out [guide G5]; famine feeds the slave
+  market. Unproven: hunger KO on NPCs [?], open point 3.
+
+3.4 The food monopoly
+- Holders by data: Slave Traders (68 food buildings in three towns), United Cities (Stoat, Clownsteady, Brink), Holy
+  Nation (Bad Teeth and the Holy Farms), Swampers (Shark). Cities with no farm (Heng, Admag, Catun, The Hub, Black Desert
+  City) live on caravans from them.
+- Rules: the holder's caravans go only to towns of friends (Conductor ROADS destination filter by relation [code]); a
+  rival's store empties, its food price climbs, its poor starve first, its refugees walk to the holder. The holder of a
+  food town that falls to a gang or a war loses the flow; the new holder sets the price (Stock racket on food [code]).
+  A gang that raids a granary (desperate looting package on its squads [data]) takes a share of the flow.
+- The player is one actor: he meets the monopoly through prices, empty shelves, hungry bands, refugees and slavers;
+  feeding a hungry town or cutting a caravan changes it the same way an NPC action does. No hints, no rescue.
+
+## 4. Batches (data first, one batch with its own signs before the next)
+- Batch 0, data (nothing new to write): the hunger robbers, desperate looting packages and farm towns are in the build;
+  first sign to read from the next session: Starving Bandit squads in the seven food-short regions (save).
+- Batch 1, smallest runtime step: Tempo `npc_hunger` and `npc_feed` on, `slave_hunger` on with the vanilla floors,
+  `npc_starve` off; the option measured from the player's squad. Signs: `HUNGER day N: drained>0 town_meals>0`, Stock food
+  levels in towns stay above 0.3 in fed regions (stock.log).
+- Batch 2: deaths with the brake of 3.2. Signs: `npc starved in` only in towns with an empty store, under the caps.
+- Batch 3: the monopoly rules (caravan destinations by relation, racket on food after a farm town changes hands).
+- Plugin, only if batch 1 shows the engine raising NPC hunger back (vanilla_ate high, drained without effect): a native
+  hook on the floor. Unproven, Steam address needed.
+
+## 5. Open points
+1. Can the hunger option be read in Lua, or does the measured rate from the player's squad suffice at x1 and x8.
+2. What the Starving Bandits' talk does and whom DC_STARVING reads (speaker or target): begging as a lever.
+3. Do vanilla stat penalties and hunger KO apply to an NPC held below 100 by Tempo.
+4. Why the engine raised NPC hunger back on 17.11 (vanilla_ate): eating from a pack, a food store, or the magic floor.
+5. Do travelling squads and caravans carry food in their templates, so eatItem has something to eat away from towns.
+
+## 6. Note from an installed third-party plugin (SquadAutonomy 3800729618, read 29.11: records and library text only)
+It drives the player squad's autonomy (11 packages built from vanilla goals, 3 tasks, a menu button, shopping lists). Its
+library names the engine functions it hooks or calls through KenshiLib, among them `Character::wantsToEatNow`,
+`AI::findShop`, `AI::buySomething`, `AI::scoreShopping`, `AITaskSytem::isPathImpossible`, `TownList::getNearestTown`.
+So plugin-level levers for eating and buying exist in this library [code, names only; whether any of them moves an NPC is
+unproven]. If batch 1 shows the engine raising NPC hunger back or NPCs not buying food, these are the first names to try
+in our own plugin. It also hooks hot paths used by everyone (`InventorySection::_NV_addItem`, `Character::_NV_getMoney`,
+`Character::_NV_threadedUpdate`, loot and bed scoring): a suspect to hold in mind if our weapon pass or food buying
+crashes. Its own settings file carries the minute of the 26.11 crash; that alone proves nothing. Not edited, nothing copied.
