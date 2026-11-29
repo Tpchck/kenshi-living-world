@@ -1422,6 +1422,7 @@ function KC.act(fid, a, o)
     local p = (KC.power(fid) + jb) / math.max(1, KC.power(fid) + jb + KC.power(o))
     KC.S.stats.raids = KC.S.stats.raids + 1
     local won = math.random() < p
+    KC.last_raid = { a = fid, b = o, won = won }   -- turf (KC.TF) reads who won its clash
     local loot0 = O.wealth * U.raid_gain
     if won then
       local loot = loot0

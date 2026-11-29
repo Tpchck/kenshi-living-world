@@ -425,7 +425,9 @@ function KC.flows_step()
     for _, x in ipairs((V.market.buyer_forbidden or {})[g] or {}) do forb[x] = true end
     local function ok(x) return KC.S.F[x] and KC.S.F[x].alive and not KC.S.F[x].player and (x == own or KC.rel(x, own) >= -20) end
     local sl, bu = {}, {}
-    for _, x in ipairs((V.market.sellers or {})[g] or {}) do if ok(x) then sl[#sl + 1] = x end end
+    local turf = (g == "drugs") and KC.TF and KC.TF.seller(m.town) or nil
+    for _, x in ipairs((not turf and (V.market.sellers or {})[g]) or {}) do if ok(x) then sl[#sl + 1] = x end end
+    if turf and turf ~= "war" then sl[1] = turf end
     for _, x in ipairs((V.market.buyers or {})[g] or {}) do if ok(x) and not forb[x] then bu[#bu + 1] = x end end
     if #sl > 0 and #bu > 0 then
       local a = sl[math.random(#sl)]
@@ -514,6 +516,230 @@ KC.start_succession = function(fid, why)
   f.strength = f.strength * (1 - (SC.strength_cost or 0.15))
   KC.S.stats.successions = (KC.S.stats.successions or 0) + 1
   KC.emit({ type = "succession_crisis", a = fid, text = string.format("%s %s torn by a struggle for succession (%s).", KC.name(fid), KC.verb(fid, "is", "are"), why) })
+end
+
+-- turf (docs/decisions/0013 stage 8) -----------------------------------------------------------------------
+-- Who holds a hashish market and who fights for it. Data: turf.json (tools/streams/turf.py): contenders, the market town,
+-- the reserved world states that open the holder's runners and the war crews. Owners elsewhere: the fight is the
+-- conductor's raid (KC.act), the town's supply and price are KMM_Stock's (it reads KC.S.turf and hears turf_war /
+-- turf_won), a gang's fate is KMM_GangFate's. One war in the world at a time; one clash per world step.
+KC.TF = KC.TF or {}
+KC.TF.GAP_S = 20   -- real seconds between checks of the reserved states (a load clears every plugin override)
+function KC.TF.data()
+  if KC.TF.D == nil then
+    local d = KC.load_json("turf.json", KMM_ROOT and KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/turf.json") or nil)
+    KC.TF.D = (type(d) == "table" and d.enabled and type(d.markets) == "table" and type(d.params) == "table") and d or false
+  end
+  return KC.TF.D or nil
+end
+function KC.TF.slot()
+  local S = KC.S
+  if not S then return nil end
+  if type(S.turf) ~= "table" then S.turf = { v = 1, m = {} } end
+  S.turf.m = S.turf.m or {}
+  return S.turf
+end
+function KC.TF.alive(fid)
+  local f = KC.S.F[fid]
+  if not (f and f.alive) then return false end
+  local G = rawget(_G, "KMM_GangFate")
+  if type(G) == "table" and type(G.gone) == "function" then
+    local ok, v = pcall(G.gone, fid)
+    if ok and v == true then return false end
+  end
+  return true
+end
+function KC.TF.fit(fid) return KC.TF.alive(fid) and not KC.gang_quiet(fid) end   -- a gang without a chief fights nobody
+local function tf_has(m, fid)
+  for _, g in ipairs(m.gangs) do if g.faction == fid then return true end end
+  return false
+end
+local function tf_heir(m, but)   -- the strongest contender that can still stand there
+  local best, bp
+  for _, g in ipairs(m.gangs) do
+    local fid = g.faction
+    if fid ~= but and KC.TF.fit(fid) and (not bp or KC.power(fid) > bp) then best, bp = fid, KC.power(fid) end
+  end
+  return best
+end
+local function tf_news(ty, m, a, b, text, days)
+  KC.emit({ type = ty, a = a, b = b, town_sid = m.town, town_name = m.name, market = m.key, days = days, text = text })
+end
+
+-- the end of a war: the loser pays from its purse and loses people; the market is the winner's
+function KC.TF.finish(m, r, winner, P, why)
+  local W = r.war
+  local loser = (winner == W.a) and W.b or W.a
+  local lf, wf = KC.S.F[loser], KC.S.F[winner]
+  if why ~= "stalemate" and lf and wf then
+    local take = math.max(0, lf.wealth or 0) * (P.spoils or 0.25)
+    lf.wealth, wf.wealth = (lf.wealth or 0) - take, (wf.wealth or 0) + take
+    lf.strength = (lf.strength or 0) * (P.beaten_strength or 0.95)
+  end
+  r.holder, r.war, r.quiet_until = winner, nil, KC.DAY + (P.market_gap_days or 40)
+  KC.S.turf.next_war = KC.DAY + (P.world_gap_days or 20)
+  KC.gstat("turf_wars_ended")
+  local text
+  if why == "stalemate" then text = string.format("The fight over the hashish trade of %s burned out; %s still sell there.", m.name, KC.name(winner))
+  elseif winner == W.a then text = string.format("%s drove %s out of the hashish trade of %s.", KC.name(winner), KC.the(loser), m.name)
+  else text = string.format("%s kept the hashish trade of %s; %s gave up the road.", KC.name(winner), m.name, KC.the(loser)) end
+  tf_news("turf_won", m, winner, loser, text)
+end
+
+-- one clash of a war: the conductor's own raid decides it (strength, loot, the raided hub's stores through KMM_Stock)
+function KC.TF.clash(m, r, P)
+  local W = r.war
+  W.n = (W.n or 0) + 1
+  local att, def = W.a, W.b
+  if W.n % 2 == 0 then att, def = W.b, W.a end   -- the beaten side comes back at the other's loads
+  local before = KC.rel(att, def)
+  KC.last_raid = nil
+  KC.act(att, "raid", def)
+  local floor = P.rel_floor or -20   -- town neighbours: a trade war never turns the two factions into open enemies
+  if before >= floor and KC.rel(att, def) < floor then KC.set_rel(att, def, floor) end
+  local res = KC.last_raid
+  if not (res and res.a == att and res.b == def) then return end
+  local won = res.won and att or def
+  if won == W.a then W.wa = (W.wa or 0) + 1 else W.wb = (W.wb or 0) + 1 end
+  KC.gstat("turf_clashes")
+  if (W.wa or 0) >= (P.wins_needed or 2) then KC.TF.finish(m, r, W.a, P)
+  elseif (W.wb or 0) >= (P.wins_needed or 2) then KC.TF.finish(m, r, W.b, P) end
+end
+
+-- who may challenge a holder, and how much he wants to
+function KC.TF.challengers(m, r, P)
+  local out = {}
+  local h = r.holder
+  if not (h and KC.TF.alive(h)) then return out end
+  for _, g in ipairs(m.gangs) do
+    local c = g.faction
+    if c ~= h and KC.TF.fit(c) and KC.rel(c, h) < (P.ally_rel or 50) and not KC.cohab_peace(c, h, "turf") then
+      local ratio = KC.power(c) / math.max(1, KC.power(h))
+      if ratio >= (P.min_power_ratio or 0.6) then
+        local f = KC.S.F[c]
+        local need = ((f.hunger or 0) > 0.2 or (f.wealth or 0) < (f.wealth0 or 0)) and 1 or 0
+        local w = math.min(2, ratio) * (1 + need) * (KC.gang_quiet(h) and 2 or 1)
+        out[#out + 1] = { m = m, r = r, c = c, w = w }
+      end
+    end
+  end
+  return out
+end
+
+function KC.TF.step_impl()
+  local D, T = KC.TF.data(), KC.TF.slot()
+  if not (D and T) then return end
+  local P = D.params
+  local running = false
+  for _, m in ipairs(D.markets) do
+    local r = T.m[m.key]
+    if not r then
+      r = { town = m.town, holder = KC.TF.alive(m.holder) and m.holder or tf_heir(m) }
+      T.m[m.key] = r
+    end
+    r.town = m.town
+    if r.war then
+      local W = r.war
+      local fa, fb = KC.TF.fit(W.a) and tf_has(m, W.a), KC.TF.fit(W.b) and tf_has(m, W.b)
+      if fa and fb then
+        running = true
+        if KC.DAY - W.since > (P.max_war_days or 30) then KC.TF.finish(m, r, W.b, P, "stalemate")
+        else KC.TF.clash(m, r, P) end
+      elseif fa or fb then
+        KC.TF.finish(m, r, fa and W.a or W.b, P)
+      else
+        r.war = nil
+      end
+    end
+    if not r.war and not (r.holder and KC.TF.alive(r.holder)) then   -- the seller is gone: the trade does not stay empty
+      local old, heir = r.holder, tf_heir(m, r.holder)
+      r.holder = heir
+      if heir and old then
+        tf_news("turf_won", m, heir, old, string.format("%s took over the hashish trade of %s; nobody was left to stop them.", KC.name(heir), m.name))
+      end
+    end
+  end
+  for _, m in ipairs(D.markets) do running = running or (T.m[m.key].war ~= nil) end
+  if running or KC.DAY < (P.first_day or 10) or KC.DAY < (T.next_war or 0) then return end
+  local pool, total = {}, 0
+  for _, m in ipairs(D.markets) do
+    local r = T.m[m.key]
+    if KC.DAY >= (r.quiet_until or 0) then
+      for _, e in ipairs(KC.TF.challengers(m, r, P)) do pool[#pool + 1] = e; total = total + e.w end
+    end
+  end
+  if total <= 0 or math.random() >= (P.war_chance or 0.35) then return end
+  local at, pick = math.random() * total, pool[#pool]
+  for _, e in ipairs(pool) do at = at - e.w; if at <= 0 then pick = e; break end end
+  -- the first clash waits for the next world step: the crews walk the road first
+  pick.r.war = { a = pick.c, b = pick.r.holder, since = KC.DAY, n = 0, wa = 0, wb = 0 }
+  KC.gstat("turf_wars")
+  tf_news("turf_war", pick.m, pick.c, pick.r.holder, string.format("%s moved on the hashish trade of %s, held by %s. Crews are out on the roads and little gets through.",
+          KC.name(pick.c), pick.m.name, KC.the(pick.r.holder)), P.short_days or 12)
+end
+
+-- reserved states ask the plugin for exactly what the records say; only own sids of turf.json, only on a difference
+function KC.TF.sync()
+  local D, T = KC.TF.data(), KC.TF.slot()
+  local n = rawget(_G, "KMM_Native")
+  if not (D and T and type(n) == "table" and n.ws_set and n.ws_get) then return 0 end
+  local changed = 0
+  for _, m in ipairs(D.markets) do
+    local r = T.m[m.key]
+    local W = r and r.war
+    for _, g in ipairs(m.gangs) do
+      local fid = g.faction
+      local on = r ~= nil and KC.TF.fit(fid)
+      local want = { [g.holds] = (on and not W and r.holder == fid) or false,
+                     [g.fights] = (on and W ~= nil and (W.a == fid or W.b == fid)) or false }
+      for _, sid in ipairs({ g.holds, g.fights }) do
+        local okg, cur = pcall(n.ws_get, sid)
+        if not okg then cur = nil end
+        if (cur == true) ~= want[sid] then
+          local oks, set = pcall(n.ws_set, sid, want[sid])
+          if oks and set then changed = changed + 1
+          elseif not KC.TF.refused then KC.TF.refused = true; KC.dlog("turf: ws_set refused for " .. sid .. " (no plugin or no hook): turf squads stay off") end
+        end
+      end
+    end
+  end
+  if changed > 0 then KC.dlog("turf: " .. changed .. " world state(s) set") end
+  return changed
+end
+function KC.TF.step()
+  KC.xsafe("turf_step", KC.TF.step_impl)
+  KC.xsafe("turf_sync", KC.TF.sync)
+end
+function KC.TF.tick()
+  local now = os.time()
+  if KC.TF.last and now - KC.TF.last < KC.TF.GAP_S then return end
+  KC.TF.last = now
+  KC.xsafe("turf_sync", KC.TF.sync)
+end
+-- a black market that is turf: nobody gets hashish through during a war ("war"), else only the holder sells it
+function KC.TF.seller(town)
+  local D, T = KC.TF.data(), KC.S and KC.S.turf
+  if not (D and T and T.m) then return nil end
+  for _, m in ipairs(D.markets) do
+    if m.town == town then
+      local r = T.m[m.key]
+      if not r then return nil end
+      if r.war then return "war" end
+      if r.holder and KC.TF.alive(r.holder) then return r.holder end
+      return nil
+    end
+  end
+  return nil
+end
+-- the holder's reach: money from every world step it keeps a market open
+function KC.TF.income()
+  local D, T = KC.TF.data(), KC.S and KC.S.turf
+  if not (D and T and T.m) then return end
+  for _, m in ipairs(D.markets) do
+    local r = T.m[m.key]
+    local f = r and not r.war and r.holder and KC.TF.alive(r.holder) and KC.S.F[r.holder]
+    if f then f.wealth = (f.wealth or 0) + (D.params.holder_income or 8) end
+  end
 end
 
 function KC.active_shards() local n = 0; for _, F in pairs(KC.S.F) do if F.shard_active and F.alive then n = n + 1 end end; return n end
@@ -1170,6 +1396,7 @@ function KC.ws_phases(day)
   add("ore", KC.ore_step)
   add("know", function() KC.know_step(KC.P.tick_days) end)
   add("flows", KC.flows_step)
+  add("turf", function() KC.TF.income(); KC.TF.step() end)
   add("unrest", KC.unrest_step)
   add("succession", KC.succession_step)
   add("tribes", function() KC.xsafe("tribes_step", KC.TR.step) end)

@@ -32,6 +32,7 @@ build/KMM_Conductor/outlaws.json
 build/KMM_Conductor/relicrace.json
 build/KMM_Conductor/rivals.json
 build/KMM_Conductor/traces.json
+build/KMM_Conductor/turf.json
 build/KMM_Conductor/wardrobe_tiers.json
 build/*/scripts/kmm_paths.lua
 build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua

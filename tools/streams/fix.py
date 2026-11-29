@@ -388,6 +388,8 @@ def build(ctx, s, rules):
     wanted.apply(ctx, s)   # rules/wanted.json: rewards, posters, slaver and liberator captains, death items; before the steps that copy characters and squads
     import gang_fates
     gang_fates.apply(ctx, s, syn)   # rules/gang_fates.json (docs/decisions/0014); after living: it gates the squads and campaigns of both; fixed sids
+    import turf
+    turf.apply(ctx, s, syn)   # rules/turf.json (docs/decisions/0013 stage 8); after gang_fates: it reads its states; fixed sids
     import castaway
     castaway.apply(ctx, s, rules.get("castaway_world") or {}, ctx._castaway_start, syn)   # the Castaway world flag
     import pa_zone

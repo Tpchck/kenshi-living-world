@@ -90,11 +90,29 @@ Thresholds the data already uses: low below 4000, normal 4000 to 25000, high abo
 
 7. Recognition: posters first (many more, frozen texts, bars, factions and hunter packs); searches inside towns and of
    NPCs by data dialogue; a covered face only after the plain question.
-8. Underworld economy (pending ref/underworld-economy.md): contraband per item, smugglers, turf and market wars on the
-   existing stock, racket and campaign modules.
+8. Underworld economy (ref/underworld-economy.md): contraband per item is in the stock model; turf and market wars are
+   written (section below); smugglers with a route are open.
 Stage 7 part 2 (searches in towns, NPCs checking NPCs, face check) is written as the `street` row of rules/living.json (docs/vanilla/ref/recognition.md 3.5);
 not installed; unverified: see-neutral between NPCs, the arrest of an NPC target.
 Stages 7 and 8 may move before 1-6 where they only need data; the order is fixed after their research.
+
+## Stage 8 design: turf and market wars (written, not built, not installed)
+- Who: only gangs the data shows selling or carrying hashish: Grayflayers, Hounds, Stone Rats, Blackshifters. No new
+  gang, boss or cartel.
+- Where: the two black markets of the data where several of them already trade: Flats Lagoon (lawful for hashish, dear)
+  and Shark. Town owners do not change; the game's own boss states keep swapping Shark and the swamp villages.
+- Loop: a holder earns and keeps the town stocked; from time to time a rival moves on it (rare, one war in the world); a
+  war of two or three clashes over 10 to 20 days; the winner holds the trade.
+- What the world shows: the holder's runners with hashish on the market's ground; during a war both sides' armed crews on
+  the same ground, told by data to go for each other on sight; no deals at that black market; a higher drug price in the
+  town. Two chronicle lines a war besides the raid lines of its clashes.
+- What changes: each clash is the conductor's raid (strength, money, the raided hub's food and goods, so hunger), the
+  loser pays a quarter of its purse; these are the numbers KMM_GangFate and the conductor already read. Supply and price
+  move only inside KMM_Stock. A gang without a chief fights nobody; a gone gang loses its market.
+- Town neighbours: every pair of these gangs shares a town in the data, so a trade war never makes them open enemies (the
+  clashes stop at -20 in the model); the only fighting on sight is the crews' own dialogue.
+- Nothing is aimed at the player. Owners: KC.TF in the conductor (who holds, who fights), KMM_Stock (stores, price),
+  stream turf (rules/turf.json). Docs: docs/modules/runtime/turf.md, docs/modules/data/stream-turf.md.
 
 ## Order and gate
 Research files first, then stage 1 built and reviewed. The installed build has no played session yet: behaviour stages are

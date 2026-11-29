@@ -20,6 +20,7 @@ medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_
 | Nemesis | runtime | P4 | on | [runtime/nemesis.md](runtime/nemesis.md) |
 | Outlaws | runtime | P4 | on | [runtime/outlaws.md](runtime/outlaws.md) |
 | Siege | runtime | P1 | on | [runtime/siege.md](runtime/siege.md) |
+| Turf | runtime | P1 | written (ADR 0013 stage 8) | [runtime/turf.md](runtime/turf.md) |
 | RelicRace | runtime | P3 | on | [runtime/relicrace.md](runtime/relicrace.md) |
 | RecruitRace | runtime | P4 | on | [runtime/recruitrace.md](runtime/recruitrace.md) |
 | Stock | runtime | P1 | on | [runtime/stock.md](runtime/stock.md) |
@@ -63,3 +64,4 @@ medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_
 | stream castaway | data | P1 | on | [data/stream-castaway.md](data/stream-castaway.md) |
 | stream pa_zone | data | P2 | on | [data/stream-pa_zone.md](data/stream-pa_zone.md) |
 | stream rw_world | data | infra | on | [data/stream-rw_world.md](data/stream-rw_world.md) |
+| turf | data | P1 | written (ADR 0013 stage 8) | [data/stream-turf.md](data/stream-turf.md) |

@@ -39,7 +39,7 @@ M.DEFAULTS = {
   -- town production (kmm_stock_items.production): own buildings add up to prod_boost (full at prod_full buildings); a good
   -- the town's traders do not sell and its buildings do not make is produced at prod_floor; no data keeps the base rate
   prod_boost = 0.5, prod_full = 10, prod_floor = 0.7,
-  med_city = 0.016, lux_city = 0.012, drugs_role = 0.05, scrap_city = 0.005, scrap_from_wear = 0.3,
+  med_city = 0.016, lux_city = 0.012, drugs_role = 0.05, turf_supply = 0.6, turf_war_own = 0.5, turf_war_take = 0.25, scrap_city = 0.005, scrap_from_wear = 0.3,
   market_out = 0.04, market_in = 0.035,             -- продажи излишка / закупки на рынке (к T)
   caravan_rate = 0.06, trade_rate = 0.04, caravan_loss_war = 0.08, war_days = 20, siege_days = 6,
   plunder_share = { 0.45, 0.7 }, plunder_carry = 0.4, raid_take = { 0.08, 0.18 }, owner_change_loss = 0.15,
@@ -165,6 +165,14 @@ local function role_set(cfg, k)
   local out = {}
   for _, fid in ipairs((cfg and cfg.roles and cfg.roles[k]) or {}) do out[fid] = true end
   return out
+end
+
+function M.turf_at(cs, t)   -- the conductor's turf record of this town, read only
+  local T = cs and cs.turf
+  for _, r in pairs((type(T) == "table" and T.m) or {}) do
+    if r.town == t then return r end
+  end
+  return nil
 end
 
 local function new_store(stock, t, I, owner)
@@ -300,6 +308,14 @@ local function on_event(stock, cs, cfg, ev, day, emit)
     local hv = hub_of(stock, cfg, ev.b, cs)
     local ha = ev.a and cs.F[ev.a] and hub_of(stock, cfg, ev.a, cs)
     if hv then local d = take(T[hv], "lux", T[hv].q.lux * 0.1); if ha and T[ha] then add(stock, T[ha], "lux", d * 0.6) end end
+  elseif ty == "turf_war" and ev.town_sid and T[ev.town_sid] then   -- crews hit the loads: part of the store is gone and the price mark stands
+    local s = T[ev.town_sid]
+    take(s, "drugs", (s.q.drugs or 0) * P(stock, "turf_war_take"))
+    if type(s.short) ~= "table" then s.short = {} end
+    s.short.drugs = math.max(tonumber(s.short.drugs) or 0, day + (tonumber(ev.days) or 12))
+  elseif ty == "turf_won" and ev.town_sid and T[ev.town_sid] then   -- the road is open again
+    local s = T[ev.town_sid]
+    if type(s.short) == "table" then s.short.drugs = nil; if next(s.short) == nil then s.short = nil end end
   elseif ty == "drug_bust" and ev.b and cs.F[ev.b] then
     for t in pairs(cs.F[ev.b].towns) do local s = T[t]; if s then take(s, "drugs", s.q.drugs * 0.3) end end
   elseif ty == "ruin_expedition" and ev.a and cs.F[ev.a] then
@@ -410,8 +426,12 @@ local function produce(stock, cs, cfg, t, s, f, fid, day, oreK, ore_norm, mm)
   end
   -- drugs: the producing factions, and any town whose own buildings make them
   local row = prod_row(t)
+  local turf = M.turf_at(cs, t)   -- a market under turf (conductor KC.TF): a war cuts its supply, a holder keeps it stocked
   if f and (stock.R.drugs[fid] or (row and row.makes and (row.makes.drugs or 0) > 0)) then
-    add(stock, s, "drugs", P(stock, "drugs_role") * Tc(stock, s, "drugs") * eff * (1 - banned(fid, "drugs")) * pf("drugs"))
+    add(stock, s, "drugs", P(stock, "drugs_role") * Tc(stock, s, "drugs") * eff * (1 - banned(fid, "drugs")) * pf("drugs") * ((turf and turf.war) and P(stock, "turf_war_own") or 1))
+  end
+  if turf and not turf.war and turf.holder and cs.F[turf.holder] and cs.F[turf.holder].alive then
+    add(stock, s, "drugs", P(stock, "drugs_role") * P(stock, "turf_supply") * Tc(stock, s, "drugs") * (1 - banned(fid, "drugs")))
   end
   if war then add(stock, s, "scrap", 0.01 * T) end   -- обломки войны
 end
