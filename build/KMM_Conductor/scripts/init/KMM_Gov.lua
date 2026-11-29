@@ -923,7 +923,8 @@ end
 
 -- R12 (review S5): the ONE reader of what holds a loaded character (dead, in a cage, carried, kidnapped, chained), under ONE
 -- crash lock (state/probe_captive.lock). Every module asks here and orders the flags by its own question.
--- G.captive(ch) -> { dead, caged, carried, kidnapped, chained } | nil = unreadable (the lock is off, or isDead raised). All
+-- G.captive(ch) -> { dead, caged, carried, ridden, kidnapped, chained } | nil = unreadable (the lock is off, or isDead raised).
+-- carried = held on someone's shoulders while down; ridden = carried while awake (a rider, never "held"). All
 -- flags are read on every call, so the first call of a session covers every read. A flag is true | false, or nil when its
 -- read raised (a module that acts on "no" treats nil as unreadable). The first reading goes to debug.log with the raw values.
 local function cap_yes(fn) local ok, v = pcall(fn); if ok then return v == true end end
@@ -933,6 +934,10 @@ local function cap_read(ch)
   local c = { dead = ch:isDead() == true }
   c.caged = cap_yes(function() return ch.inSomething == prison end)
   c.carried = cap_yes(function() return ch:isBeingCarried() end)
+  if c.carried then   -- carried while awake = a rider on a mount (the riding plugin seats people this way), not a captive
+    local up = cap_yes(function() return not (ch:isDown() or ch:isUnconcious()) end)
+    if up then c.carried, c.ridden = false, true end
+  end
   c.kidnapped = cap_yes(function() return ch:isKidnapped() end)
   local field = cap_yes(function() return ch.isChained == true end)
   local mode = cap_yes(function() return ch:isChainedMode() end)
@@ -940,9 +945,9 @@ local function cap_read(ch)
   if not PB.captive_seen then
     PB.captive_seen = true
     local function rd(fn) local ok, r = pcall(fn); return ok and tostring(r) or "ERR" end
-    dlog({}, "probe", string.format("captive read (first): dead=%s inSomething=%s(%s, prison %s) carried=%s kidnapped=%s isChained=%s chainedMode=%s",
+    dlog({}, "probe", string.format("captive read (first): dead=%s inSomething=%s(%s, prison %s) carried=%s ridden=%s kidnapped=%s isChained=%s chainedMode=%s",
       tostring(c.dead), rd(function() return ch.inSomething end), rd(function() return type(ch.inSomething) end), tostring(prison),
-      rd(function() return ch:isBeingCarried() end), rd(function() return ch:isKidnapped() end), rd(function() return ch.isChained end),
+      rd(function() return ch:isBeingCarried() end), tostring(c.ridden), rd(function() return ch:isKidnapped() end), rd(function() return ch.isChained end),
       rd(function() return ch:isChainedMode() end)))
   end
   return c

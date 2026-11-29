@@ -25,8 +25,9 @@ last_verified: 2026-11-23
   only if `ogre_unordered_set:has(ch)` still holds. Returns nil on error and callers fall back.
 - `KMM_Gov.off(name)` reads params.runtime_off; `KMM_Gov.busy()` is the load gate (closed after a save load, stuck flag ignored after 180 s).
 - Health registry (`h_fail`): a failing mechanic pauses 1 / 5 / 30 min and retries; forever only for `noapi` or a crash guard.
-- One reader of what holds a character: `KMM_Gov.captive(ch)` -> `{dead, caged, carried, kidnapped, chained}` (nil = unreadable; a single flag
-  nil = its read raised), one crash lock state/probe_captive. Self (fate log, KO tie), Outlaws (`b1_caught`), Cut (`lying`), Traces (held
+- One reader of what holds a character: `KMM_Gov.captive(ch)` -> `{dead, caged, carried, ridden, kidnapped, chained}` (nil = unreadable; a single flag
+  nil = its read raised; carried while awake = `ridden`, a rider on a mount of the riding plugin, never held; unproven that the plugin seats
+  through the carry state: sign `ridden=true` in the first `captive read` line of a session with a rider), one crash lock state/probe_captive. Self (fate log, KO tie), Outlaws (`b1_caught`), Cut (`lying`), Traces (held
   leader, weapon pass) and RecruitRace (caged slave) ask it; each orders the flags by its own question. `chained` = field `isChained` or `isChainedMode()`.
 
 ## State and switches
