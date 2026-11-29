@@ -26959,7 +26959,7 @@
    "kind": "city",
    "name": "Sinners Gulch",
    "type": 5,
-   "mine": false,
+   "mine": true,
    "x": -40268,
    "z": -12674,
    "sh": 1.5
@@ -26968,7 +26968,7 @@
    "kind": "city",
    "name": "Salvation",
    "type": 5,
-   "mine": false,
+   "mine": true,
    "x": -19652,
    "z": -3125,
    "sh": 1.5
@@ -26977,7 +26977,7 @@
    "kind": "city",
    "name": "Pale Hill",
    "type": 5,
-   "mine": false,
+   "mine": true,
    "x": -60672,
    "z": -39486,
    "sh": 1.5
@@ -26986,7 +26986,7 @@
    "kind": "city",
    "name": "Torn",
    "type": 5,
-   "mine": false,
+   "mine": true,
    "x": -25863,
    "z": -14337,
    "sh": 1.5
@@ -26995,7 +26995,7 @@
    "kind": "city",
    "name": "Busted Wall",
    "type": 5,
-   "mine": false,
+   "mine": true,
    "x": -24980,
    "z": -34039,
    "sh": 1.5
@@ -27028,7 +27028,7 @@
    "kind": "holding",
    "name": "Redin",
    "type": 3,
-   "mine": true,
+   "mine": false,
    "x": -43830,
    "z": -23196
   },
@@ -27036,7 +27036,7 @@
    "kind": "holding",
    "name": "Cork ",
    "type": 3,
-   "mine": true,
+   "mine": false,
    "x": -35840,
    "z": -30320
   },
@@ -27060,7 +27060,7 @@
    "kind": "holding",
    "name": "Pilgrims Pass",
    "type": 3,
-   "mine": true,
+   "mine": false,
    "x": -17490,
    "z": -57910
   },
@@ -27182,7 +27182,7 @@
    "kind": "city",
    "name": "Port North",
    "type": 5,
-   "mine": false,
+   "mine": true,
    "x": 57346,
    "z": -119231,
    "sh": 1.5
@@ -27243,7 +27243,7 @@
    "kind": "city",
    "name": "South Stone Camp",
    "type": 5,
-   "mine": false,
+   "mine": true,
    "x": 64742,
    "z": -49500,
    "sh": 1.5
@@ -27402,7 +27402,7 @@
    "kind": "city",
    "name": "Mourn",
    "type": 2,
-   "mine": false,
+   "mine": true,
    "x": 12507,
    "z": 65253,
    "sh": 1.3
@@ -27428,7 +27428,7 @@
    "kind": "city",
    "name": "Black Scratch",
    "type": 2,
-   "mine": false,
+   "mine": true,
    "x": 85123,
    "z": 4446,
    "sh": 1.3
@@ -27598,7 +27598,7 @@
    "kind": "holding",
    "name": "The Apothecary",
    "type": 1,
-   "mine": true,
+   "mine": false,
    "x": 25231,
    "z": -90055
   },
@@ -27622,7 +27622,7 @@
    "kind": "holding",
    "name": "Barcrest",
    "type": 1,
-   "mine": true,
+   "mine": false,
    "x": 116482,
    "z": 2680
   },
@@ -27630,7 +27630,7 @@
    "kind": "holding",
    "name": "Goblin's Hive",
    "type": 3,
-   "mine": true,
+   "mine": false,
    "x": 87973,
    "z": -60709
   },
@@ -27646,7 +27646,7 @@
    "kind": "holding",
    "name": "Gryfs Drug Farm",
    "type": 3,
-   "mine": false,
+   "mine": true,
    "x": -111974,
    "z": -17066
   },
@@ -27782,7 +27782,7 @@
    "kind": "holding",
    "name": "Hive Village",
    "type": 3,
-   "mine": true,
+   "mine": false,
    "x": -97334,
    "z": -4301
   },
@@ -27790,7 +27790,7 @@
    "kind": "holding",
    "name": "Hive Village",
    "type": 3,
-   "mine": true,
+   "mine": false,
    "x": -111553,
    "z": -5132
   },
@@ -27806,7 +27806,7 @@
    "kind": "holding",
    "name": "Hive Village",
    "type": 3,
-   "mine": true,
+   "mine": false,
    "x": -109270,
    "z": 10455
   },
@@ -27878,7 +27878,7 @@
    "kind": "city",
    "name": "Mongrel",
    "type": 2,
-   "mine": false,
+   "mine": true,
    "x": -82559,
    "z": -37630
   },
@@ -28006,7 +28006,7 @@
    "kind": "holding",
    "name": "Swamp Village",
    "type": 3,
-   "mine": true,
+   "mine": false,
    "x": -61979,
    "z": 33880
   },
@@ -28022,7 +28022,7 @@
    "kind": "holding",
    "name": "Swamp Village",
    "type": 3,
-   "mine": true,
+   "mine": false,
    "x": -53091,
    "z": 52951
   },
@@ -28182,7 +28182,7 @@
    "kind": "holding",
    "name": "Grayflayer Village",
    "type": 3,
-   "mine": true,
+   "mine": false,
    "x": -34602,
    "z": 40162
   },
@@ -28334,7 +28334,7 @@
    "kind": "city",
    "name": "Sukui",
    "type": 2,
-   "mine": false,
+   "mine": true,
    "x": 1559,
    "z": 29818
   },
@@ -28518,7 +28518,7 @@
    "kind": "holding",
    "name": "Supply Warehouse",
    "type": 9,
-   "mine": false,
+   "mine": true,
    "x": -112942,
    "z": -17961
   },
@@ -28654,7 +28654,7 @@
    "kind": "holding",
    "name": "Tower of the Wizard",
    "type": 9,
-   "mine": false,
+   "mine": true,
    "x": -101588,
    "z": -130026
   },
@@ -28758,7 +28758,7 @@
    "kind": "city",
    "name": "Spring",
    "type": 2,
-   "mine": false,
+   "mine": true,
    "x": 52759,
    "z": 61800
   },
@@ -28846,7 +28846,7 @@
    "kind": "city",
    "name": "Crab Town",
    "type": 2,
-   "mine": false,
+   "mine": true,
    "x": 141393,
    "z": 54121
   },
@@ -28862,7 +28862,7 @@
    "kind": "holding",
    "name": "Crab Village",
    "type": 1,
-   "mine": false,
+   "mine": true,
    "x": 118084,
    "z": 46235
   },
@@ -28966,7 +28966,7 @@
    "kind": "holding",
    "name": "Cult Village",
    "type": 3,
-   "mine": true,
+   "mine": false,
    "x": 93029,
    "z": -4054
   },
@@ -28992,7 +28992,7 @@
    "kind": "holding",
    "name": "Farming Village",
    "type": 3,
-   "mine": true,
+   "mine": false,
    "x": 78050,
    "z": -6429
   },
@@ -29035,7 +29035,7 @@
    "kind": "city",
    "name": "Catun",
    "type": 2,
-   "mine": false,
+   "mine": true,
    "x": -6933,
    "z": 81717,
    "sh": 1.3
@@ -29113,7 +29113,7 @@
    "kind": "holding",
    "name": "Fishing Village",
    "type": 3,
-   "mine": true,
+   "mine": false,
    "x": 108910,
    "z": -2327
   },

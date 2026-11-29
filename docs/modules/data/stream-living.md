@@ -3,11 +3,12 @@ name: stream-living
 kind: data
 pillar: P3
 status: on
-switch: "rules/living.json: medicine, rumors, aftermath, bars, law, road_hunters, street, prices, slavery, frontline, bridge (enabled flags)"
+switch: "rules/living.json: medicine, rumors, aftermath, bars, law, road_hunters, street, prices, slavery, frontline, roads, bridge (enabled flags)"
 files:
   - "tools/streams/living.py"
   - "tools/streams/street.py"
   - "tools/streams/frontline.py"
+  - "tools/streams/roads.py"
   - "rules/living.json"
   - "build/KMM_Native/scripts/kmm_bridge_data.lua (generated)"
 
@@ -56,6 +57,21 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   too, as anyone). Caps per group and in total (`total_cap`); counters `liv_frontline_<group>_*`; test tools/test/test_frontline.py. Passive signs,
   new game: an anti-slaver platoon and a caravan in one zone; both war bands' templates in one biome, wounded of one with the other as last
   defeater; after a leader's state turns, the gated platoons in a save; inquisitor platoons in the Bast or Arm of Okran.
+- `roads` (docs/ideas/synthesis.md wave A, playtest word 29.11; tools/streams/roads.py; each part has its own switch, counters
+  `liv_roads_<part>_*`, test tools/test/test_roads.py; new game):
+  - `masters` (E3): travelling trader squads without a world state get their faction's named boss: Western Hive (Queen), Grayflayers
+    (Big Gray), Hounds (Big Grim), Slave Traders (Longen). 5 squads; the other travelling traders without a state belong to factions
+    with no named boss and stay. Sign: after such a boss falls no new platoon of these templates in later saves.
+  - `holds` (H1): outposts and military places with residents and no roaming squads get one squad their faction already roams
+    elsewhere, one place per region, at most 12 (Narko's Trap stays empty). Sign: a save shows squads with such a home town far from it.
+  - `herds` (K2): goats, bulls, garru and swamp turtles regain up to half of their vanilla share in the vanilla regions, a biome gains
+    at most 5 % of its weight; the additions override the relic stream's rescaled weights on purpose. Relation audit: no prey faction
+    holds a hostile relation, beast factions with an empty table are only counted, nothing written. Sign: herd platoons in those
+    regions in saves.
+  - `taxes` (E5): "City Tax Collectors (road)" wanders from Stoat, Brink and Drin while Tengu lives; the prefect carries a money item
+    of 1000-2500; fixed sids 800000 and 800001. The original package "+City Tax Collector" takes payment from whoever talks to the
+    collector anywhere (only the spot-the-player lines are town-bound), so the copy carries the guard packages instead. Sign: such a
+    platoon with cats in a save, away from towns.
 - `bridge`: reserved WORLD_EVENT_STATE records answered by runtime Bridge; writes kmm_bridge_data.lua.
 
 ## State and switches

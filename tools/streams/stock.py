@@ -9,6 +9,12 @@ Newwworld.mod, Dialogue.mod, rebirth.mod).
 бюджет 2 % не трогается. При включённом rules/elite_trophy.json исключён и верхний ярус после нормализации ARMS
 (build/elite_trophy_top.json, пишет поток fix): лавки не получают T5 и RELIC и через рантайм. Таблицу перегенерирует
 сборка (tools/build/kmm_build.py) после потоков данных.
+`production` (docs/ideas/synthesis.md E4): what each town's own placed buildings make and what its resident traders sell,
+read from rules/town_production.json. That snapshot is derived on purpose (it reads every zone file), not by the build:
+    python -I -X utf8 tools/streams/stock.py --production
+It also sets `mine` of rules/conductor_world.json town_info (the flag the conductor's ore nodes, and so the store's metal,
+come from): metal buildings make a mine, a town with farms and neither ore, smelter nor quarry is none, every other town
+keeps its flag (the floor: places whose buildings the zone files do not hold).
 Also writes `law`: which stock goods each faction's trade culture bans (ITEMS_CULTURE "illegal goods") or never spawns
 ("forbidden items"). Faction culture only: by fcs.def a town culture overrides price multipliers alone. This table is the one
 source of contraband in the stock model and the runtime."""
@@ -195,6 +201,137 @@ def lua_law(cultures, factions):
     return out
 
 
+PRODUCTION = os.path.join(ROOT, "rules", "town_production.json")
+TOWN_RADIUS = 3000          # world units around a town's position; the nearest placed town owns a building
+MAKES = {"metal": ("Raw Iron", "Copper", "Iron Plates", "Steel Bars"), "stone": ("Raw Stone", "Building Material"),
+         "food": ("Riceweed", "Wheatstraw", "Purple Wheatstraw", "Greenfruit", "Purplefruit", "Cactus", "Strawflour",
+                  "Purple Strawflour", "Bread", "Dried Fish"),
+         "drugs": ("Hashish",), "armor": ("Armour Plating",)}
+NOT_WORK = ("Campfire",)    # a cooking fire is no farm
+RECYCLER = 14               # functionality "function" of the item furnace: it melts gear down, it is no mine
+
+
+def _live(refs):
+    return [r for r in refs if (r.v0, r.v1, r.v2) != (2147483647,) * 3]
+
+
+def building_makes(M, sid):
+    """Production categories of one BUILDING record (the items its functionality produces)."""
+    b = M.get(sid)
+    if b is None or b.type_name != "BUILDING" or any(w in (b.name or "") for w in NOT_WORK):
+        return set()
+    out = set()
+    for r in _live(b.refs.get("functionality", [])):
+        f = M.get(r.target)
+        if f is None or f.values.get("function") == RECYCLER:
+            continue
+        names = {M[p.target].name for p in _live(f.refs.get("produces", [])) if p.target in M}
+        out.update(c for c, items in MAKES.items() if names & set(items))
+    return out
+
+
+def attribute(M, instances, towns):
+    """instances [(building sid, x, z)], towns {sid: (x, z)} -> {town: {category: buildings}}."""
+    import collections
+    made, kinds = collections.defaultdict(collections.Counter), {}
+    for sid, x, z in instances:
+        if sid not in kinds:
+            kinds[sid] = building_makes(M, sid)
+        if not kinds[sid] or not towns:
+            continue
+        d, t = min(((x - p[0]) ** 2 + (z - p[1]) ** 2, t) for t, p in towns.items())
+        if d <= TOWN_RADIUS ** 2:
+            made[t].update(kinds[sid])
+    return {t: dict(sorted(c.items())) for t, c in made.items()}
+
+
+def sells(M, town):
+    """Stock categories the traders living in the town sell (resident and bar trader squads -> vendor lists)."""
+    cat_of = {sid: c for c, tiers in GOODS.items() for t in tiers for sid, _ in t}
+    out = set()
+    for c in ("residents", "bar squads", "default resident"):
+        for r in _live(M[town].refs.get(c, [])):
+            q = M.get(r.target)
+            if q is None or not q.values.get("is trader"):
+                continue
+            holders = [q] + [M[m.target] for k in ("leader", "squad") for m in _live(q.refs.get(k, [])) if m.target in M]
+            for h in holders:
+                for v in _live(h.refs.get("vendors", [])):
+                    lst = M.get(v.target)
+                    for rs in (lst.refs.values() if lst is not None else ()):
+                        out.update(cat_of[x.target] for x in _live(rs) if x.target in cat_of)
+    return sorted(out)
+
+
+def mine_flag(row, old):
+    """The conductor's `mine` of one town from its snapshot row; `old` is the floor."""
+    makes = (row or {}).get("makes", {})
+    if makes.get("metal"):
+        return True
+    if makes.get("food") and not makes.get("stone"):
+        return False
+    return old
+
+
+def town_production():
+    if not os.path.exists(PRODUCTION):
+        return {}
+    return json.load(open(PRODUCTION, encoding="utf-8"))["towns"]
+
+
+def derive_production(ctx):
+    """Reads the final zone state of the load order and rewrites the snapshot and the mine flags (run on purpose)."""
+    import sys
+    for p in ("tools", os.path.join("tools", "build"), os.path.join("tools", "conductor")):
+        sys.path.append(os.path.join(ROOT, p))
+    import glob
+    import gear_reach
+    import gen_conductor
+    import kmod
+    import zone_fix
+    from paths import write_json
+    chain = list(zone_fix.layers())
+    chain.append(("KMM_Fix", {os.path.basename(f): f for f in glob.glob(os.path.join(ROOT, "build", "KMM_Fix", "leveldata", "*.zone"))}))
+    final = {}
+    for _, zones in chain:
+        for z, f in zones.items():
+            for it in kmod.read(f).items:
+                if it.type_name == "INSTANCE_COLLECTION":
+                    for ins in it.instances:
+                        final[(z, ins.id)] = (ins.target, ins.pos[0], ins.pos[2])
+    M, placed = ctx.M, gear_reach.placed_towns(ctx)
+    pos = {t: p for t, p in gen_conductor.town_positions(ctx.lo).items() if t in placed and t in M}
+    made = attribute(M, [v for v in final.values() if v[0]], pos)
+    world_path = os.path.join(ROOT, "rules", "conductor_world.json")
+    raw = open(world_path, "rb").read()
+    world = json.loads(raw.decode("utf-8"))
+    rows = {}
+    for t in sorted(set(world["town_info"]) & set(pos)):
+        row = {"name": world["town_info"][t]["name"], "makes": made.get(t, {}), "sells": sells(M, t)}
+        if row["makes"] or row["sells"]:
+            rows[t] = row
+    write_json(PRODUCTION, {"_generated": "tools/streams/stock.py --production, do not edit", "towns": rows},
+               ensure_ascii=False, indent=1, sort_keys=True)
+    on = off = 0
+    for t, info in world["town_info"].items():
+        new = mine_flag(rows.get(t), info["mine"])
+        on, off = on + (new and not info["mine"]), off + (info["mine"] and not new)
+        info["mine"] = new
+    text = json.dumps(world, ensure_ascii=False, indent=1) + ("\n" if raw.endswith(b"\n") else "")
+    open(world_path, "w", encoding="utf-8", newline="\r\n" if b"\r\n" in raw else "\n").write(text)
+    print(f"production: {len(rows)} towns, {sum(1 for r in rows.values() if r['makes'])} with buildings; mine +{on} -{off}")
+
+
+def lua_production(rows):
+    out = [" production = {"]
+    for t in sorted(rows):
+        makes = ",".join(f"{c}={n}" for c, n in sorted(rows[t]["makes"].items()))
+        sold = ",".join(f"{c}=true" for c in rows[t]["sells"])
+        out.append(f"  [{lua_str(t)}] = {{ makes = {{{makes}}}, sells = {{{sold}}} }},")
+    out.append(" },")
+    return out
+
+
 def lua_str(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
@@ -224,6 +361,7 @@ def main(ctx=None):
         out.append(f"  [{lua_str(f)}] = {{" + ",".join(lua_list(t) for t in row) + "},")
     out.append(" },")
     out += lua_law(cultures, factions)
+    out += lua_production(town_production())
     out.append("}")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
@@ -265,4 +403,15 @@ if __name__ == "__main__":
     import sys
     if "--check" in sys.argv:
         sys.exit(check())
+    if "--production" in sys.argv:
+        sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
+        import kmm_build
+        c = kmm_build.Ctx()
+        import kmod
+        for _, mod in kmm_build.DATA_STREAMS:
+            q = os.path.join(ROOT, "build", mod, mod + ".mod")
+            if os.path.exists(q):
+                kmod.apply(c.M, kmod.read(q))
+        c._reindex()
+        derive_production(c)
     main()

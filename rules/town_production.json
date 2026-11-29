@@ -1,0 +1,1545 @@
+{
+ "_generated": "tools/streams/stock.py --production, do not edit",
+ "towns": {
+  "10-Holy Mines.mod": {
+   "makes": {
+    "metal": 1,
+    "stone": 5
+   },
+   "name": "Sinners Gulch",
+   "sells": [
+    "lux",
+    "metal",
+    "scrap"
+   ]
+  },
+  "10-Rogue.mod": {
+   "makes": {},
+   "name": "Rogue",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "10-Sultans Outpost 1.mod": {
+   "makes": {},
+   "name": "Sultan Outpost",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "10-The Leviathan Ronin.mod": {
+   "makes": {
+    "food": 6
+   },
+   "name": "Hilt",
+   "sells": []
+  },
+  "10-Towns Expansion.mod": {
+   "makes": {},
+   "name": "Skyscrap",
+   "sells": [
+    "food"
+   ]
+  },
+  "1073-gamedata.base": {
+   "makes": {
+    "food": 36
+   },
+   "name": "Slave Farm",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "1074-gamedata.base": {
+   "makes": {},
+   "name": "Heng",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "1076-gamedata.base": {
+   "makes": {
+    "food": 14,
+    "stone": 1
+   },
+   "name": "Bark",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "1078-gamedata.base": {
+   "makes": {
+    "food": 4
+   },
+   "name": "Heft",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "1079-gamedata.base": {
+   "makes": {
+    "food": 1
+   },
+   "name": "Squin",
+   "sells": [
+    "food"
+   ]
+  },
+  "1080-gamedata.base": {
+   "makes": {},
+   "name": "Slave Markets",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "1082-gamedata.base": {
+   "makes": {},
+   "name": "Flats Lagoon",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "11-Holy Mines.mod": {
+   "makes": {
+    "metal": 3,
+    "stone": 3
+   },
+   "name": "Salvation",
+   "sells": [
+    "lux",
+    "metal",
+    "scrap"
+   ]
+  },
+  "11-Resort Island.mod": {
+   "makes": {
+    "drugs": 5,
+    "food": 2,
+    "stone": 16
+   },
+   "name": "Resort Island",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "12-Holy Mines.mod": {
+   "makes": {
+    "metal": 1,
+    "stone": 3
+   },
+   "name": "Pale Hill",
+   "sells": [
+    "lux",
+    "metal",
+    "scrap"
+   ]
+  },
+  "1201-gamedata.base": {
+   "makes": {
+    "food": 4
+   },
+   "name": "Mud Town",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "1220-gamedata.base": {
+   "makes": {
+    "metal": 2,
+    "stone": 9
+   },
+   "name": "Port North",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "1221-gamedata.base": {
+   "makes": {
+    "food": 1
+   },
+   "name": "Abandoned Town",
+   "sells": []
+  },
+  "1222-gamedata.base": {
+   "makes": {
+    "food": 19
+   },
+   "name": "Fishing Village",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "12628-Newwworld.mod": {
+   "makes": {
+    "food": 3
+   },
+   "name": "Blister Hill",
+   "sells": [
+    "food"
+   ]
+  },
+  "13-Holy Mines.mod": {
+   "makes": {
+    "metal": 1,
+    "stone": 1
+   },
+   "name": "Torn",
+   "sells": []
+  },
+  "1364-gamedata.base": {
+   "makes": {
+    "food": 15
+   },
+   "name": "Clownsteady",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "14-Holy Mines.mod": {
+   "makes": {
+    "metal": 1,
+    "stone": 3
+   },
+   "name": "Busted Wall",
+   "sells": [
+    "lux",
+    "metal",
+    "scrap"
+   ]
+  },
+  "14-Holy Villages.mod": {
+   "makes": {
+    "food": 5
+   },
+   "name": "Taril",
+   "sells": [
+    "drugs",
+    "food",
+    "med"
+   ]
+  },
+  "14539-gamedata.base": {
+   "makes": {},
+   "name": "Skinhouse HQ",
+   "sells": [
+    "drugs",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "15-Holy Villages.mod": {
+   "makes": {
+    "food": 2
+   },
+   "name": "Redin",
+   "sells": [
+    "food",
+    "med"
+   ]
+  },
+  "1532788-Lore Friendly Recruitment - The Adventurer's Guild.mod": {
+   "makes": {},
+   "name": "Ishijuku",
+   "sells": [
+    "drugs",
+    "food",
+    "med"
+   ]
+  },
+  "1532797-Lore Friendly Recruitment - The Adventurer's Guild.mod": {
+   "makes": {},
+   "name": "Shirokyo",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "1532820-rebirth.mod": {
+   "makes": {},
+   "name": "Settled Nomad Village",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "1533122-Guild of Surgeons.mod": {
+   "makes": {},
+   "name": "Hope",
+   "sells": [
+    "drugs",
+    "food",
+    "med"
+   ]
+  },
+  "1533492-__world reactions Slavers.mod": {
+   "makes": {
+    "metal": 6,
+    "stone": 11
+   },
+   "name": "South Stone Camp",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "1533495-__world reactions Slavers.mod": {
+   "makes": {
+    "food": 16,
+    "stone": 1
+   },
+   "name": "Slave Farm South",
+   "sells": [
+    "drugs",
+    "food",
+    "med"
+   ]
+  },
+  "1533962-__SE world states.mod": {
+   "makes": {
+    "food": 16
+   },
+   "name": "Distant Hive Village",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "1535107-Bounties Galore.mod": {
+   "makes": {
+    "metal": 3
+   },
+   "name": "Tower of the Wizard",
+   "sells": []
+  },
+  "1535133-Guild of Surgeons.mod": {
+   "makes": {
+    "food": 2
+   },
+   "name": "The Apothecary",
+   "sells": [
+    "drugs",
+    "food",
+    "med"
+   ]
+  },
+  "1535134-Guild of Surgeons.mod": {
+   "makes": {
+    "food": 1
+   },
+   "name": "Redmans Tower",
+   "sells": [
+    "food",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "1535135-Guild of Surgeons.mod": {
+   "makes": {},
+   "name": "Leviathons Watch",
+   "sells": [
+    "drugs",
+    "food",
+    "med"
+   ]
+  },
+  "1535142-Bounties Galore.mod": {
+   "makes": {
+    "food": 1,
+    "metal": 2
+   },
+   "name": "Gryfs Drug Farm",
+   "sells": [
+    "drugs",
+    "food",
+    "med"
+   ]
+  },
+  "1535177-Bounties Galore.mod": {
+   "makes": {
+    "food": 1
+   },
+   "name": "Dragon's Den",
+   "sells": []
+  },
+  "1535735-Bounties Galore.mod": {
+   "makes": {
+    "food": 2
+   },
+   "name": "Barcrest",
+   "sells": []
+  },
+  "1536167-Bounties Galore.mod": {
+   "makes": {
+    "food": 2
+   },
+   "name": "Goblin's Hive",
+   "sells": []
+  },
+  "1536421-Bounties Galore.mod": {
+   "makes": {
+    "food": 3
+   },
+   "name": "Outlaws' Refuge",
+   "sells": [
+    "food",
+    "lux",
+    "med",
+    "scrap"
+   ]
+  },
+  "16-Holy Villages.mod": {
+   "makes": {
+    "food": 3
+   },
+   "name": "Cork ",
+   "sells": [
+    "food",
+    "med"
+   ]
+  },
+  "1785-gamedata.base": {
+   "makes": {
+    "stone": 10
+   },
+   "name": "Stone Camp",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "18021-Newwworld.mod": {
+   "makes": {
+    "food": 48
+   },
+   "name": "Bad Teeth",
+   "sells": [
+    "food"
+   ]
+  },
+  "18022-Newwworld.mod": {
+   "makes": {
+    "food": 2,
+    "metal": 5,
+    "stone": 1
+   },
+   "name": "Mongrel",
+   "sells": [
+    "food"
+   ]
+  },
+  "18024-Newwworld.mod": {
+   "makes": {
+    "food": 2
+   },
+   "name": "Holy Farm",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "18919-Newwworld.mod": {
+   "makes": {},
+   "name": "The Hub",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "18921-Newwworld.mod": {
+   "makes": {
+    "stone": 25
+   },
+   "name": "Rebirth",
+   "sells": [
+    "drugs",
+    "food",
+    "med"
+   ]
+  },
+  "18923-Newwworld.mod": {
+   "makes": {},
+   "name": "Holy Military Base",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "18925-Newwworld.mod": {
+   "makes": {
+    "food": 2
+   },
+   "name": "Stack",
+   "sells": [
+    "food"
+   ]
+  },
+  "18948-Newwworld.mod": {
+   "makes": {},
+   "name": "Holy Mines",
+   "sells": [
+    "lux",
+    "metal",
+    "scrap"
+   ]
+  },
+  "201-Towns Expansion.mod": {
+   "makes": {},
+   "name": "World's Ruin",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "22-Holy Mines.mod": {
+   "makes": {
+    "metal": 1,
+    "stone": 3
+   },
+   "name": "Ruined Mine ",
+   "sells": []
+  },
+  "24-Holy Mines.mod": {
+   "makes": {
+    "metal": 1,
+    "stone": 4
+   },
+   "name": "Ruined Mine ",
+   "sells": []
+  },
+  "2601-gamedata.base": {
+   "makes": {
+    "food": 39
+   },
+   "name": "Stoat",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "2608-gamedata.base": {
+   "makes": {},
+   "name": "Admag",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "261-Leviathan Ronin (Reloaded).mod": {
+   "makes": {},
+   "name": "Airnagard",
+   "sells": [
+    "drugs",
+    "food"
+   ]
+  },
+  "33-gamedata.quack": {
+   "makes": {
+    "metal": 2
+   },
+   "name": "Catun",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "37-The Leviathan Ronin.mod": {
+   "makes": {
+    "food": 15
+   },
+   "name": "Fluorite",
+   "sells": []
+  },
+  "40631-Newwworld.mod": {
+   "makes": {
+    "food": 1
+   },
+   "name": "Hive Village",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "42272-Newwworld.mod": {
+   "makes": {
+    "food": 6
+   },
+   "name": "Swamp Village",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "42305-Newwworld.mod": {
+   "makes": {
+    "food": 1
+   },
+   "name": "Settled Nomads",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "44424-rebirth.mod": {
+   "makes": {},
+   "name": "Rebel Base",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "44854-rebirth.mod": {
+   "makes": {},
+   "name": "Waystation",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "44884-rebirth.mod": {
+   "makes": {},
+   "name": "Tower Of Ninjas",
+   "sells": [
+    "food"
+   ]
+  },
+  "46401-Newwworld.mod": {
+   "makes": {
+    "food": 5
+   },
+   "name": "Gatherer Village",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "49365-rebirth.mod": {
+   "makes": {
+    "food": 4
+   },
+   "name": "Berserker Village",
+   "sells": []
+  },
+  "49366-rebirth.mod": {
+   "makes": {},
+   "name": "Flotsam Safehouse",
+   "sells": [
+    "food",
+    "med"
+   ]
+  },
+  "49367-rebirth.mod": {
+   "makes": {},
+   "name": "Drowned Ruins",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "49368-rebirth.mod": {
+   "makes": {
+    "food": 3
+   },
+   "name": "Flotsam Village",
+   "sells": []
+  },
+  "49386-rebirth.mod": {
+   "makes": {},
+   "name": "World's End",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "49387-rebirth.mod": {
+   "makes": {
+    "food": 6
+   },
+   "name": "Ghost Village",
+   "sells": []
+  },
+  "49942-rebirth.mod": {
+   "makes": {},
+   "name": "Okran's Fist",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "5000140-Bandit Variety.mod": {
+   "makes": {},
+   "name": "White Eyebrow Tower",
+   "sells": [
+    "food"
+   ]
+  },
+  "5007294-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 4
+   },
+   "name": "Holy Farm",
+   "sells": []
+  },
+  "5007296-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 4
+   },
+   "name": "Holy Farm",
+   "sells": []
+  },
+  "5007297-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 3
+   },
+   "name": "Holy Farm",
+   "sells": []
+  },
+  "5007297-Town of Shem.mod": {
+   "makes": {
+    "food": 6,
+    "metal": 2
+   },
+   "name": "Sukui",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "5007298-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 3
+   },
+   "name": "Holy Farm",
+   "sells": []
+  },
+  "5007304-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "stone": 3
+   },
+   "name": "Holy Mines",
+   "sells": []
+  },
+  "5007305-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 9
+   },
+   "name": "Swamp Village",
+   "sells": []
+  },
+  "5007306-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 3
+   },
+   "name": "Gatherer Village",
+   "sells": []
+  },
+  "5007308-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 7
+   },
+   "name": "Hive Village",
+   "sells": []
+  },
+  "5007309-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 7
+   },
+   "name": "Hive Village",
+   "sells": []
+  },
+  "5007310-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 16,
+    "metal": 67
+   },
+   "name": "Hive Village",
+   "sells": []
+  },
+  "5007311-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 13
+   },
+   "name": "Hive Village",
+   "sells": []
+  },
+  "5007312-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 8
+   },
+   "name": "Hive Village",
+   "sells": []
+  },
+  "5007313-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 9
+   },
+   "name": "Hive Village",
+   "sells": []
+  },
+  "5007314-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 16
+   },
+   "name": "Hive Village",
+   "sells": []
+  },
+  "5007318-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "stone": 1
+   },
+   "name": "Abandoned Town",
+   "sells": []
+  },
+  "5007334-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "armor": 2
+   },
+   "name": "Reaver Camp",
+   "sells": []
+  },
+  "5007335-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "metal": 2
+   },
+   "name": "Crab Village",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "5007339-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "stone": 1
+   },
+   "name": "Southern Hive Village",
+   "sells": []
+  },
+  "5007340-Dark Hive.mod": {
+   "makes": {},
+   "name": "Strange Place",
+   "sells": [
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "5007374-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 1
+   },
+   "name": "Ravaged Hamlet",
+   "sells": []
+  },
+  "5007376-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 1
+   },
+   "name": "Ravaged Hamlet",
+   "sells": []
+  },
+  "5007378-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 1
+   },
+   "name": "Ravaged Hamlet",
+   "sells": []
+  },
+  "5007379-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 1
+   },
+   "name": "Ravaged Hamlet",
+   "sells": []
+  },
+  "5007380-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 1
+   },
+   "name": "Ravaged Hamlet",
+   "sells": []
+  },
+  "5007381-Kenshi Aftermath - Base.mod": {
+   "makes": {
+    "food": 1
+   },
+   "name": "Ravaged Hamlet",
+   "sells": []
+  },
+  "5007394-The Shoddy Firearm Mod.mod": {
+   "makes": {},
+   "name": "Iron Hearth",
+   "sells": [
+    "drugs",
+    "food",
+    "med"
+   ]
+  },
+  "50321-rebirth.mod": {
+   "makes": {
+    "food": 18
+   },
+   "name": "Shark",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "50994-rebirth.mod": {
+   "makes": {},
+   "name": "Last Stand",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "5131683-Dark Hive.mod": {
+   "makes": {
+    "metal": 2
+   },
+   "name": "Supply Warehouse",
+   "sells": []
+  },
+  "5131934-Dark Hive.mod": {
+   "makes": {},
+   "name": "Noatun",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "51381-rebirth.mod": {
+   "makes": {
+    "food": 3
+   },
+   "name": "Grayflayer Village",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "51402-rebirth.mod": {
+   "makes": {
+    "food": 19
+   },
+   "name": "Drifter's Last",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "52-Holy Villages.mod": {
+   "makes": {},
+   "name": "Bell Sow",
+   "sells": [
+    "drugs",
+    "food",
+    "med"
+   ]
+  },
+  "52160-Newwworld.mod": {
+   "makes": {
+    "metal": 1
+   },
+   "name": "Spring",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "52210-Newwworld.mod": {
+   "makes": {},
+   "name": "Black Desert City",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "54-Holy Villages.mod": {
+   "makes": {},
+   "name": "Meridin",
+   "sells": [
+    "drugs",
+    "food",
+    "med"
+   ]
+  },
+  "55-Holy Villages.mod": {
+   "makes": {
+    "food": 5
+   },
+   "name": "Pilgrims Pass",
+   "sells": [
+    "drugs",
+    "food",
+    "med"
+   ]
+  },
+  "55396-rebirth.mod": {
+   "makes": {
+    "food": 8,
+    "stone": 20
+   },
+   "name": "Port South",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "55650-rebirth.mod": {
+   "makes": {
+    "food": 11
+   },
+   "name": "Fishing Village",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "55651-rebirth.mod": {
+   "makes": {
+    "food": 3
+   },
+   "name": "Sho-Battai",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "55653-rebirth.mod": {
+   "makes": {
+    "food": 3
+   },
+   "name": "Drin",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "55655-rebirth.mod": {
+   "makes": {
+    "food": 3
+   },
+   "name": "Bast",
+   "sells": []
+  },
+  "55656-rebirth.mod": {
+   "makes": {
+    "armor": 2,
+    "metal": 1
+   },
+   "name": "Black Scratch",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "55657-rebirth.mod": {
+   "makes": {},
+   "name": "Okran's Shield",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "55660-rebirth.mod": {
+   "makes": {},
+   "name": "Smugglers Bar",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "55661-rebirth.mod": {
+   "makes": {},
+   "name": "Trader's Edge",
+   "sells": [
+    "food",
+    "metal"
+   ]
+  },
+  "55662-rebirth.mod": {
+   "makes": {},
+   "name": "The Bastion",
+   "sells": [
+    "drugs",
+    "food",
+    "med"
+   ]
+  },
+  "55663-rebirth.mod": {
+   "makes": {
+    "food": 1
+   },
+   "name": "Farm Ruins",
+   "sells": []
+  },
+  "56065-Newwworld.mod": {
+   "makes": {
+    "food": 1
+   },
+   "name": "Hamlet",
+   "sells": []
+  },
+  "56153-rebirth.mod": {
+   "makes": {},
+   "name": "Scraphouse",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "58-40K Necrons.mod": {
+   "makes": {},
+   "name": "Tomb of the Dead",
+   "sells": [
+    "med"
+   ]
+  },
+  "62767-rebirth.mod": {
+   "makes": {
+    "stone": 1
+   },
+   "name": "Southern Hive Village",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "62782-rebirth.mod": {
+   "makes": {},
+   "name": "Hiver-Claimed Armoury",
+   "sells": [
+    "lux",
+    "metal",
+    "scrap"
+   ]
+  },
+  "62789-rebirth.mod": {
+   "makes": {
+    "armor": 2,
+    "metal": 2
+   },
+   "name": "Crab Town",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "62790-rebirth.mod": {
+   "makes": {
+    "metal": 1
+   },
+   "name": "Iron HQ",
+   "sells": []
+  },
+  "66515-Dialogue.mod": {
+   "makes": {
+    "food": 8,
+    "stone": 3
+   },
+   "name": "Stone Rat Village",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "66517-Dialogue.mod": {
+   "makes": {
+    "food": 4
+   },
+   "name": "Rot",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "66543-rebirth.mod": {
+   "makes": {},
+   "name": "Skinhouse",
+   "sells": [
+    "drugs",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "68-cook_set.mod": {
+   "makes": {
+    "food": 2
+   },
+   "name": "Seaside Restaurant",
+   "sells": [
+    "drugs"
+   ]
+  },
+  "840010-OrcRaceReview.mod": {
+   "makes": {
+    "food": 7
+   },
+   "name": "Gork's Throne",
+   "sells": [
+    "drugs",
+    "food",
+    "med",
+    "scrap"
+   ]
+  },
+  "95727-rebirth.mod": {
+   "makes": {
+    "food": 6
+   },
+   "name": "Old Village",
+   "sells": []
+  },
+  "961-gamedata.base": {
+   "makes": {
+    "food": 8
+   },
+   "name": "Farming Village",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "96148-Dialogue.mod": {
+   "makes": {
+    "armor": 1
+   },
+   "name": "Reaver Camp",
+   "sells": []
+  },
+  "96157-Dialogue.mod": {
+   "makes": {
+    "armor": 2
+   },
+   "name": "Crab Village",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "96159-Dialogue.mod": {
+   "makes": {
+    "food": 2
+   },
+   "name": "Cactus Den",
+   "sells": []
+  },
+  "962-gamedata.base": {
+   "makes": {
+    "food": 7
+   },
+   "name": "Brink",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "96293-Dialogue.mod": {
+   "makes": {
+    "food": 21
+   },
+   "name": "Western Hive",
+   "sells": []
+  },
+  "963-gamedata.base": {
+   "makes": {
+    "food": 3,
+    "metal": 8,
+    "stone": 4
+   },
+   "name": "Mourn",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "964-gamedata.base": {
+   "makes": {
+    "food": 16
+   },
+   "name": "Eyesocket",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  },
+  "96498-Dialogue.mod": {
+   "makes": {},
+   "name": "Exile Camp",
+   "sells": [
+    "med"
+   ]
+  },
+  "97071-Dialogue.mod": {
+   "makes": {
+    "food": 8
+   },
+   "name": "Cult Village",
+   "sells": [
+    "drugs",
+    "food",
+    "lux",
+    "med",
+    "metal",
+    "scrap"
+   ]
+  }
+ }
+}

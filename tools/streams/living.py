@@ -49,6 +49,7 @@ from kmod import F32, Ref
 import synergy as SY
 import _shared
 import weapon_share
+import roads
 
 RULES = os.path.join(SY.ROOT, "rules", "living.json")
 T_ME, T_TARGET = 0, 1
@@ -1029,6 +1030,7 @@ ROWS = (("medicine", _medicine), ("rumors", _rumors), ("aftermath", _aftermath),
         ("law", _law), ("road_hunters", _road_hunters), ("street", _street),
         ("prices", _prices), ("slavery", _slavery), ("races_add", _races_add),
         ("frontline", lambda L, R: __import__("frontline").apply(L, R)),
+        ("roads", roads.apply),   # tools/streams/roads.py
         ("bridge", _bridge))
 
 

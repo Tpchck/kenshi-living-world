@@ -616,11 +616,15 @@ def main():
                     fd[k] = [t for t in fd[k] if t not in _gone0]
     town_info = {}
     import zlib
+    sys.path.append(os.path.join(ROOT, "tools", "streams"))
+    import stock
+    produced = stock.town_production()
     for sid, fd in facs.items():
         for t in fd["towns"]:
             typ = M[t].values.get("type")
             nml = M[t].name.lower()
             mine = any(w in nml for w in MINE_WORDS) or (typ in (1, 3) and zlib.crc32(t.encode()) % 100 < 30)
+            mine = stock.mine_flag(produced.get(t), mine)   # placed buildings decide; the name guess is the floor
             town_info[t] = {"kind": "city" if t in fd["cities"] else "holding", "name": M[t].name, "type": typ, "mine": mine,
                             "x": round(pos[t][0]) if t in pos else None, "z": round(pos[t][1]) if t in pos else None}
     try:

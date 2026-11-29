@@ -542,6 +542,41 @@ def t_world_missing(lua):
     """)
 
 
+@case("PRODUCTION: buildings add, an unsold unmade good is cut to the floor, no data keeps the base rate")
+def t_production(lua):
+    lua.run(MODEL_PRE + r"""
+      M.items = { goods = {}, law = { culture = {}, faction = {} },
+                  production = { A = { makes = { food = 10, armor = 5 }, sells = { med = true } }, B = { makes = {}, sells = {} },
+                                 H = { makes = { drugs = 2, stone = 20 }, sells = { lux = true } } } }
+      local st = {}
+      local function near(a, b) return math.abs(a - b) < 1e-9 end
+      assert(near(M.prod_factor(st, "A", "food"), 1.5), "farm boost")
+      assert(near(M.prod_factor(st, "A", "armor"), 1.25), "armour benches")
+      assert(near(M.prod_factor(st, "A", "med"), 1), "sold")
+      assert(near(M.prod_factor(st, "A", "lux"), 0.7), "neither made nor sold")
+      assert(near(M.prod_factor(st, "A", "weapons"), 1), "no arms data")
+      assert(near(M.prod_factor(st, "B", "food"), 1), "empty row keeps")
+      assert(near(M.prod_factor(st, "C", "food"), 1), "no row keeps")
+      assert(near(M.prod_factor(st, "H", "scrap"), 1.5) and M.prod_factor(st, "H", "drugs") > 1, "stone and drugs")
+      local function after(items)
+        M.items = items
+        local cs, cfg = mkworld()
+        local s = {}
+        M.init(s, cs, cfg)
+        for _, x in pairs(s.towns) do for c in pairs(x.q) do x.q[c] = 10 end end
+        run_days(M, s, cs, 1, 5, function() end)
+        assert(not anynan(s), "nan")
+        return s.towns
+      end
+      local base = after({ goods = {}, law = { culture = {}, faction = {} } })
+      local with = after({ goods = {}, law = { culture = {}, faction = {} },
+                           production = { A = { makes = { food = 10, drugs = 4 }, sells = { food = true } } } })
+      assert(with.A.q.food > base.A.q.food, "farm town makes more food")
+      assert(with.A.q.drugs > base.A.q.drugs, "drug buildings produce without the faction role")
+      assert(near(with.C.q.food, base.C.q.food), "a town without data is unchanged")
+    """)
+
+
 @case("CONTRA: the law is per item; a category with any banned good is smuggled by that share (smuggle_run names the good, no flood)")
 def t_contra(lua):
     lua.run(MODEL_PRE + """

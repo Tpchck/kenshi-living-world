@@ -36,6 +36,9 @@ M.DEFAULTS = {
   stress_metal = 0.6, crisis_panic = 0.6, crisis_panic_days = 300, crisis_after = 0.85, crisis_import = 0.5, crisis_smelt = 2.0,
   ws_metal_boost = 0.9,         -- темп мастерских × clamp(0.7 + boost·(металл/норма), 0.7, 1.7): приток металла (в т.ч. от игрока) ускоряет ковку
   workshop = 0.035,             -- мощность мастерских (доля T) × знание фракции
+  -- town production (kmm_stock_items.production): own buildings add up to prod_boost (full at prod_full buildings); a good
+  -- the town's traders do not sell and its buildings do not make is produced at prod_floor; no data keeps the base rate
+  prod_boost = 0.5, prod_full = 10, prod_floor = 0.7,
   med_city = 0.016, lux_city = 0.012, drugs_role = 0.05, scrap_city = 0.005, scrap_from_wear = 0.3,
   market_out = 0.04, market_in = 0.035,             -- продажи излишка / закупки на рынке (к T)
   caravan_rate = 0.06, trade_rate = 0.04, caravan_loss_war = 0.08, war_days = 20, siege_days = 6,
@@ -61,7 +64,7 @@ M.CONTRA = {
 }
 local IS_CAT = {}
 for _, c in ipairs(CATS) do IS_CAT[c] = true end
-M.items = nil   -- the kmm_stock_items table (goods, law); the runtime hands it in, nil = require on first use, false = none
+M.items = nil   -- the kmm_stock_items table (goods, law, production); the runtime hands it in, nil = require on first use, false = none
 local function item_data()
   if M.items == nil then
     local ok, d = pcall(require, "kmm_stock_items")
@@ -331,6 +334,26 @@ local function metal_mult(stock, cs, f, day)   -- голод фракции по
   return m
 end
 
+-- factor of a town's own output of a category, from its placed buildings and its traders' goods. Metal is not here: it
+-- follows the `mine` flag through the conductor's ore nodes. Building materials count as scrap.
+local MADE_AS = { food = "food", drugs = "drugs", armor = "armor", scrap = "stone" }
+local function prod_row(t)
+  local D = item_data()
+  return D and D.production and D.production[t] or nil
+end
+function M.prod_factor(stock, t, c)
+  local r = prod_row(t)
+  if not r then return 1 end
+  local n = (r.makes and MADE_AS[c] and r.makes[MADE_AS[c]]) or 0
+  if n > 0 then
+    local full = P(stock, "prod_full")
+    return 1 + P(stock, "prod_boost") * math.min(n, full) / full
+  end
+  if c == "armor" or c == "weapons" then return 1 end   -- the traders' list holds no arms: no data, no cut
+  if not r.sells or next(r.sells) == nil or r.sells[c] then return 1 end
+  return P(stock, "prod_floor")
+end
+
 local function produce(stock, cs, cfg, t, s, f, fid, day, oreK, ore_norm, mm)
   local T = Tof(stock, s)
   local I = town_info(cfg)[t] or {}
@@ -341,7 +364,8 @@ local function produce(stock, cs, cfg, t, s, f, fid, day, oreK, ore_norm, mm)
   local eff = (free and 0.6 or 1) * (sieged and 0.4 or 1) * (f and f.succession and 0.8 or 1)
   -- еда
   local food = (s.city and P(stock, "food_city") or ((I.type == 3) and P(stock, "food_village") or P(stock, "food_holding"))) * Tc(stock, s, "food")
-  add(stock, s, "food", food * eff * (0.8 + 0.2 * wf))
+  local function pf(c) return M.prod_factor(stock, t, c) end
+  add(stock, s, "food", food * eff * (0.8 + 0.2 * wf) * pf("food"))
   -- металл: руда узла (истощение жил дирижёра/KMM_Ore) × голод по металлу/кризис + переплавка скрапа (в кризис — больше)
   local ore = ore_out(cs.ore and cs.ore[t], oreK)
   local metal = ore * P(stock, "ore_to_metal") * ore_norm * T * eff * mm
@@ -355,7 +379,7 @@ local function produce(stock, cs, cfg, t, s, f, fid, day, oreK, ore_norm, mm)
   local Tw, Ta = Tc(stock, s, "weapons"), Tc(stock, s, "armor")
   local mlv = (s.q.metal or 0) / math.max(1e-6, Tc(stock, s, "metal"))
   local cap = P(stock, "workshop") * Tw * clamp(wf, 0.4, 1.4) * know * eff * (s.city and 1 or P(stock, "holding_workshop"))
-            * clamp(0.7 + P(stock, "ws_metal_boost") * mlv, 0.7, 1.7)
+            * clamp(0.7 + P(stock, "ws_metal_boost") * mlv, 0.7, 1.7) * pf("armor")   -- armour benches speed the town forge
   local needW = math.max(0, 1.4 * Tw - s.q.weapons)
   local needA = math.max(0, 1.4 * Ta - s.q.armor)
   local want = math.min(cap, needW + needA)
@@ -377,14 +401,18 @@ local function produce(stock, cs, cfg, t, s, f, fid, day, oreK, ore_norm, mm)
   s.vis_made = nil
   s.ws_rate = use
   if s.city then
-    add(stock, s, "med", P(stock, "med_city") * T * eff * (0.7 + 0.3 * wf) * (1 - banned(fid, "med")))   -- open production: the legal share
-    add(stock, s, "lux", P(stock, "lux_city") * T * eff * wf * wf * (1 - banned(fid, "lux")))
-    add(stock, s, "scrap", P(stock, "scrap_city") * T)
+    add(stock, s, "med", P(stock, "med_city") * T * eff * (0.7 + 0.3 * wf) * (1 - banned(fid, "med")) * pf("med"))   -- open production: the legal share
+    add(stock, s, "lux", P(stock, "lux_city") * T * eff * wf * wf * (1 - banned(fid, "lux")) * pf("lux"))
+    add(stock, s, "scrap", P(stock, "scrap_city") * T * pf("scrap"))
   else
-    add(stock, s, "med", P(stock, "med_holding") * T * eff)
-    add(stock, s, "lux", P(stock, "lux_holding") * T * eff * wf)
+    add(stock, s, "med", P(stock, "med_holding") * T * eff * pf("med"))
+    add(stock, s, "lux", P(stock, "lux_holding") * T * eff * wf * pf("lux"))
   end
-  if f and stock.R.drugs[fid] then add(stock, s, "drugs", P(stock, "drugs_role") * Tc(stock, s, "drugs") * eff * (1 - banned(fid, "drugs"))) end
+  -- drugs: the producing factions, and any town whose own buildings make them
+  local row = prod_row(t)
+  if f and (stock.R.drugs[fid] or (row and row.makes and (row.makes.drugs or 0) > 0)) then
+    add(stock, s, "drugs", P(stock, "drugs_role") * Tc(stock, s, "drugs") * eff * (1 - banned(fid, "drugs")) * pf("drugs"))
+  end
   if war then add(stock, s, "scrap", 0.01 * T) end   -- обломки войны
 end
 

@@ -171,6 +171,23 @@
       ]}
     }
   },
+  "roads": {"enabled": true, "_doc": "docs/ideas/synthesis.md wave A (E3, H1, K2, E5; playtest word 29.11), tools/streams/roads.py. Data only, new game.",
+    "masters": {"enabled": true, "_doc": "Travelling trader squads without any world state get the alive-state of the boss the data already names for the faction (its squads or its character's own state). Factions with no named boss stay as they are.",
+      "bosses": [
+        {"faction": "Western Hive", "state": "1531881-rebirth.mod"},
+        {"faction": "Grayflayers", "state": "64340-Dialogue.mod"},
+        {"faction": "Hounds", "state": "5000279-Bandit Variety.mod"},
+        {"faction": "Slave Traders", "state": "59585-Dialogue.mod"}]},
+    "holds": {"enabled": true, "_doc": "TOWN types 1 (outpost) and 6 (military) with residents and no roaming squads get one squad their faction already roams elsewhere (package signals 4, 6, 16; never camp, raid or occupy squads).",
+      "types": [1, 6], "travel_signals": [4, 6, 16], "skip_signals": [26, 27, 29, 30], "count": 1, "per_region": 1, "max_places": 12, "skip_places": ["Narko's Trap"]},
+    "herds": {"enabled": true, "_doc": "Prey herds (goats, bulls, garru, swamp turtles) whose weight in a vanilla region fell below share_of_vanilla of the vanilla share get it back; all additions of a biome at most biome_cap of its weight.",
+      "share_of_vanilla": 0.5, "biome_cap": 0.05,
+      "squads": ["42263-rebirth.mod", "4005-gamedata.base", "18875-rebirth.mod", "42202-rebirth.mod", "50247-rebirth.mod", "18005-rebirth.mod", "51641-rebirth.mod", "64862-rebirth.mod", "64863-rebirth.mod"]},
+    "taxes": {"enabled": true, "_doc": "A travelling City Tax Collectors copy: wanders between towns, the prefect carries a money item, no tax dialogue package (13 charges on a talk anywhere).",
+      "sid_base": 800000, "name": "City Tax Collectors (road)", "squad": "63-City Tax Collector.mod", "leader": "12-City Tax Collector.mod",
+      "money_min": 1000, "money_max": 2500, "ai": ["2675-gamedata.base", "14499-gamedata.base", "1-KMM_Behavior.mod"], "dialog": ["15711-Dialogue.mod", "12491-Dialogue (10) (2).mod", "13612-Escapes.mod"],
+      "drop_packages": ["13-City Tax Collector.mod"], "state": "59583-Dialogue.mod", "towns": ["Stoat", "Brink", "Drin"]}
+  },
   "bridge": {
     "enabled": true,
     "_doc": "Р-мост: зарезервированные WORLD_EVENT_STATE KMM (по ванили всегда ложны: союзник и враг одной фракции сразу) отвечает build/KMM_Native/scripts/init/kmm_bridge.lua через хук ws_set из живого ядра (getFactionForce), в памяти, не в сейве. При загрузке проверка себя: «ws bridge ok» / «ws bridge fail» (fail — мост молчит, данные ванильные).",

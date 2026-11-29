@@ -36,6 +36,16 @@ last_verified: 2026-11-23
   made or traded openly, is confiscated, and is brought by `smuggle_run` (which names the good); the rest trades normally. Robbery loot: a
   buyer that bans a share takes the legal part, the rest goes to fences or to a town where it is legal (`KMM_Stock.banned_share`).
   `contra.legal` in rules/conductor_params.json holds demand factors only.
+- Town production (tools/streams/stock.py): rules/town_production.json holds, per town, the placed buildings by what they make (within
+  3000 units, final zone state) and the goods its resident traders sell; it is rebuilt on purpose with `stock.py --production`, which
+  also sets `mine` in rules/conductor_world.json (metal buildings: mine; farms without ore, smelter or quarry: none; the rest keep the
+  flag). gen_conductor.py applies the same rule. The store's metal follows `mine` through the conductor's ore nodes (new game).
+- The model reads the same rows as the table `production` of kmm_stock_items.lua (`prod_factor`, computed daily, nothing new in the
+  save): food, drugs, armour and building materials (scrap) made by own buildings gain up to `prod_boost` 0.5 (full at `prod_full`
+  10 buildings); food, drugs, medicine, luxury and scrap that the town's traders do not sell and its buildings do not make drop to
+  `prod_floor` 0.7; a town without a row or without sales data keeps the base rate; weapons have no data and are not changed. A town
+  with drug buildings produces drugs even without the faction role. Sign: stock.log restock lines of a mine town (Sinners Gulch,
+  Salvation) show metal above its neighbours and food below a farm town (Stoat, Bad Teeth).
 - Town life map (guild and specialisation of non-unique shops per town): kmm_townlife.lua from tools/conductor/gen_townlife.py.
 
 ## State and switches
