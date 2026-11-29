@@ -47,6 +47,10 @@ stream-pa_zone, stream-rw_world).
   race too. `race_editor`: 54 races lose `playable`; records and characters stay; the build fails when a listed race is
   gone or a menu start forces one. A race group left with no playable member is normal (vanilla Southern Hive).
   Test: tools/test/test_race_rules.py. Sign: creator list and Elite part maxima in a new game.
+- `astartes` (playtest word 29.11: humans, but wary ones; tools/streams/astartes.py, fixed sids 796000-796999): every
+  dialogue condition that admits Greenlander admits the three Astartes races; rare wary barks of bystanders, guards and
+  traders; extra low-chance street checks for Astartes targets. No new hostility or relation change. Sign: a wary line
+  near the squad; test tools/test/test_astartes.py.
 - `xp_curve`: CONSTANTS for growth on stronger foes (XP ratio bonus). `rivals`: Q1 rival templates (seekers, rivals.json) and their data.
 - `owner_restore`: 31 fields returned to KMM_Fix after MEGA Item Integration rolled them back. `race_unlink`: forbidden races (soul bodies) removed from
   spawns.

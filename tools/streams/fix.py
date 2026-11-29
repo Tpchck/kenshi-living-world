@@ -400,6 +400,8 @@ def build(ctx, s, rules):
         import races
         races.fit_lists(ctx, s, race_state["fit"])   # equipment-only link (race_slots.fit_as), after every step that adds items
         mon_rep = races.monsters(ctx, s, RSr, race_state["forbidden"])   # T-012 step 4: monsters bare except their own gear (after every step that adds characters)
+    import astartes
+    astartes.apply(ctx, s, rules.get("astartes") or {})   # Astartes as humans who arouse wariness; after every step that adds dialogues (fixed sids)
     race_unlink(ctx, s, rules)   # refs only (no new records); after every step that adds squads or characters
     if race_state is not None and RSr.get("enabled"):
         races.report(ctx, s, race_state, mon_rep)   # per-race slot report data/race_slots.json; fails when a mod race lacks an item of its base

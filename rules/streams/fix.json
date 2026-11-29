@@ -865,6 +865,34 @@
   "copy_radius": 300
  },
  "race_part_health": {"_doc": "Playtest 27.11: every body part of the listed race gets health x factor (RACE combat anatomy val1; val0, the chance to be hit, and val2 stay). fix.race_part_health, test tools/test/test_race_rules.py.", "enabled": true, "races": {"401-TEXT TEXTURE.mod": {"name": "Astartes (Elite)", "factor": 1.5}}},
+ "astartes": {
+  "_doc": "Playtest word 29.11: the Astartes are treated as humans, because they are, but as ones who arouse wariness (tools/streams/astartes.py, test tools/test/test_astartes.py). union: every dialogue and line race condition that names `human` names `races` too. wary: rare barks of guards, traders and town civilians. street: an extra low-chance copy of each street check for an Astartes target. repetition_limit: the same value as the street checks. Fixed sids sid_base..sid_base+999 in KMM_Fix.mod.",
+  "enabled": true,
+  "sid_base": 796000,
+  "human": "17-gamedata.quack",
+  "races": ["401-TEXT TEXTURE.mod", "139-TEXT TEXTURE.mod", "3154-TEXT TEXTURE.mod"],
+  "union": {"enabled": true},
+  "wary": {
+   "enabled": true,
+   "chance": 4,
+   "repetition_limit": 4,
+   "roles": {
+    "bystander": {
+     "packages": ["4484-dialogue-02.mod", "41072-Dialogue.mod", "58065-Dialogue.mod", "39-DriftersAreBros.mod", "12476-Dialogue (10) (2).mod", "15778-Dialogue.mod", "15780-Dialogue.mod"],
+     "texts": ["Look at the size of that one...", "Keep your head down. Don't stare.", "Let them pass. No sense standing in the way.", "I'd not want that one angry with me."]
+    },
+    "guard": {
+     "packages": ["9831-Dialogue.mod", "9660-Dialogue.mod", "15760-Dialogue.mod", "42081-rebirth.mod", "5210-gamedata.base", "41685-Dialogue.mod", "14354-Dialogue (4).mod"],
+     "texts": ["Eyes on the big one.", "You. Walk slow, and keep those hands where I can see them.", "No trouble from you. I am watching.", "Stay sharp. Look at the size of that."]
+    },
+    "trader": {
+     "packages": ["2794-gamedata.base", "42968-Dialogue.mod", "56189-rebirth.mod", "43328-rebirth.mod", "43175-Dialogue.mod", "95843-Dialogue.mod", "55800-Dialogue.mod", "44624-Dialogue.mod"],
+     "texts": ["Careful in here. You barely fit.", "Look all you like. Just... slowly.", "I want no trouble. Pay first, then goods.", "We don't get many your size. Mind the stock."]
+    }
+   }
+  },
+  "street": {"enabled": true, "chance": 3}
+ },
  "race_editor": {"_doc": "Playtest 27.11: races offered to the player in character creation. Every listed record loses `playable`; the record, the lists that name it and the characters that already have the race stay. Kept on purpose: Greenlander, Scorchlander, Shek, the three vanilla hive drones, Skeleton, Cannibal, Cannibal Skav, Enforcer, Astartes (Elite) and (The Lost), one mark of each skeleton frame (KLR-M MKIII, SL-M MKI, ST-M MKI, ILA-M MKI), the Dark Hive prince and drones. The build fails when a listed race is gone or renamed, or a start shown in the menu forces it. fix.race_editor, test tools/test/test_race_rules.py.", "enabled": true, "hide": [
   {"sid": "18915-small_changes_otto.mod", "name": "Deadhive Prince", "why": "Hiveless Deadhive husk"},
   {"sid": "42031-rebirth.mod", "name": "Deadhive Soldier", "why": "Hiveless Deadhive husk"},
