@@ -57,6 +57,17 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   too, as anyone). Caps per group and in total (`total_cap`); counters `liv_frontline_<group>_*`; test tools/test/test_frontline.py. Passive signs,
   new game: an anti-slaver platoon and a caravan in one zone; both war bands' templates in one biome, wounded of one with the other as last
   defeater; after a leader's state turns, the gated platoons in a save; inquisitor platoons in the Bast or Arm of Okran.
+- `frontline.liberate` (docs/ideas/criminal-paths.md section 4 item 4 and safe hole 5; own switch; fixed sids 809000-809999 of KMM_Fix.mod; counters
+  `liv_frontline_liberate_dialogues`, `_records`, `_missing`; test tools/test/test_liberate.py): one dialogue on EV_I_SEE_NEUTRAL_SQUAD in the
+  Anti-Slaver ninja package (all 21 road patrol squads, the 6 frontline copies included, speak from it). Data offers DC_CARRYING_SOMEONE_TO_ENSLAVE
+  (46, the slave-shop condition) on the target: the leader attacks (DA_ATTACK_CHASE_FOREVER) a squad whose member carries a person to enslave, player
+  and NPC alike (no is-player condition), not in any town, not against allies, enemies (already hostile anyway), loved, knocked out or slaves; chance 70,
+  one repeat per 4 limit units, three grim lines. Slaver columns need nothing new: Slave Traders, Reavers and Slave Hunters are already -100 both ways
+  and the patrol package holds LIBERATE_ALL_THE_PRISONERS. Hungry bandits dragging a downed victim to a slave shop now draw the patrol the same way.
+  Not detectable by data: a slave led on foot in chains (only DC_IS_SLAVE of the target itself, used as an exclusion). Passive signs: Anti-Slaver
+  platoons fighting a squad on slave roads (Great Desert, Heng, Grey Desert, Outlands, Stormgap Coast); the carrier's squad dead beside liberators.
+  Unproven: whether see-neutral dialogues fire between NPC squads; whether 46 is true while a person is carried and not only on the way to a cage; whether
+  the attack effect on a neutral target starts a fight; a freed captive is not scripted (the patrol goal frees prisoners it meets).
 - `roads` (docs/ideas/synthesis.md wave A, playtest word 29.11; tools/streams/roads.py; each part has its own switch, counters
   `liv_roads_<part>_*`, test tools/test/test_roads.py; new game):
   - `masters` (E3): travelling trader squads without a world state get their faction's named boss: Western Hive (Queen), Grayflayers

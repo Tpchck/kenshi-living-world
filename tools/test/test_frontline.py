@@ -37,6 +37,7 @@ def run(ctx, R):
 def main():
     R = json.load(open(living.RULES, encoding="utf-8"))["frontline"]
     check("frontline" in [r for r, _ in living.ROWS] and R["enabled"], "the row is called and on")
+    R = {k: v for k, v in R.items() if k != "liberate"}   # the carrier dialogue has its own test (test_liberate.py)
     ctx = TS.build_ctx()
     s, m = run(ctx, R)
     s2, m2 = run(ctx, R)
