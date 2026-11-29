@@ -34,13 +34,13 @@ Read 2026-11-28. Description only; nothing here was tried in a running game.
 ### Findings in the code
 - Robot persons (skeletons and the like) get two entries with the same caption "Salvage Parts" and different loot; only the
   clicked one pays [src]. T-010 step 5 and docs/modules/runtime/native.md give people to HarvestOrgans and robots to
-  KMM_Native; the installed HarvestOrgans also serves robot persons.
+  KMM_Native; the installed HarvestOrgans also serves robot persons. Plugin source since 29.11: KMM_Native's entry steps
+  aside where the HarvestOrgans button is in the menu (docs/modules/runtime/native.md); the installed DLL is older.
 - HarvestOrgans has no faction check: it is offered on own and friendly characters [src].
 - HarvestOrgans keeps the killer as a raw pointer between the hit and the death (possible stale pointer if the killer
   unloads), and reads the killer's task through fixed memory offsets (guarded; a wrong offset means no organ) [src].
-- The Crab race is flagged "is robot" by Newwworld.mod [data], so KMM_Native offers Salvage Parts with the default robot
-  table (robotics, electrics, iron) on it instead of Butcher; the "crab" and "megacrab" meat rules never see that race
-  [src, data; not seen in game].
+- Corrected 29.11: Newwworld.mod flags the Crab race "is robot", but rebirth.mod loads later and clears it. In the merged
+  data Crab is flesh and gets Butcher. The robot-animal counts in section 3 that include Crab are overstated by it [data].
 - Butcher repeats a vanilla way: taking the drop items from a living downed non-player animal kills it
   (places-creatures.md section 7).
 

@@ -65,5 +65,22 @@ Plugin version 2.7.2 (`KMM_VERSION`); Lua module name `kmm_native`; Lua adapter 
 
 ## Duplicates
 - Other RE_Kenshi plugins share `GameWorld::mainLoop_GPUSensitiveStuff` through the multihook (each detour calls the original first).
-- T-010 (5): body salvage is already split by body type in code, no change: HarvestOrgans offers organs only for a downed non-animal, non-robot race
-  (`CanHarvest`), KMM_Native salvage only for robot races (Salvage Parts) and animals (Butcher) (`ClassifySeh`); a person never gets our entry.
+- Body menu, one entry per body (source; takes effect with the next DLL compile). HarvestOrgans (third party, the installed
+  local rebuild) offers Harvest Organs on a downed non-animal person and "Salvage Parts" on a downed non-animal robot. KMM_Native
+  offers Butcher on animals and "Salvage Parts" on robots, never on the player faction. On a robot that is not an animal ours
+  now steps aside when their button is really in the menu (`ForeignSlot`: their dll loaded and a button with their mark
+  0x800), in either hook order (not added, or hidden on the next frame, theirs moved into its row). Without their button
+  (plugin absent, hook failed, a build that skips robots) ours stays. Our robot tables serve robot animals otherwise. A robot
+  person therefore yields what their entry gives (1 part, paid on their rules). Their offer on own and friendly characters
+  is unchanged.
+- Crab: Newwworld.mod flags the Crab race "is robot", rebirth.mod loads after it and clears the flag. In the merged data
+  (late mods included, checked 29.11) no race of an animal template that squads use is a flagged flesh animal, so no
+  override list exists; test_salvage.py fails if the registry flags Crab again (data/registry.json is a snapshot).
+
+## Salvage signs (passive, RE_Kenshi log; the menu has to be opened on a body in normal play)
+- Robot person: `salvage: robot entry left to HarvestOrgans (race ...)` (theirs added first) or `salvage: menu robot (race ...)`
+  followed by `salvage: robot entry left to HarvestOrgans (ours hidden)`. One "Salvage Parts" in the menu.
+- Robot animal: `salvage: menu robot (race ...)` and no "left to HarvestOrgans" line after it.
+- Crab or another flesh animal: `salvage: menu animal (race Crab...)`.
+- Fault: `salvage: exception while leaving the entry to HarvestOrgans`; two "Salvage Parts" seen in game with HarvestOrgans
+  installed means its mark changed (its source: `MY_ORDER`).

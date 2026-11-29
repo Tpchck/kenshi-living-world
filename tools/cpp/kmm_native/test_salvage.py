@@ -67,6 +67,13 @@ for kind in ("robot", "animal"):
         check(pick("Megacrab") == "megacrab", "megacrab must match before crab")
         check(pick("Leviathan") == "leviathan", "leviathan rule")
         check(pick("Goat") != "default" and pick("Bonedog") != "default", "goat/bonedog rules")
+        # animal race names of the build (merged data); a crab goes to the crab table whatever else its name holds
+        for name, want in (("Crab", "crab"), ("Spider Crab", "crab"), ("Howler Crab", "crab"), ("Barnabus", "crab"),
+                           ("Mr Gigantus", "crab"), ("Antelope", "goat"), ("Jarraff", "beak"), ("Western Tyrant", "beak"),
+                           ("Dire Hyena", "bonedog"), ("Bone Jackal", "bonedog"), ("Dust Hound", "bonedog"),
+                           ("Verglas Crocuta", "bonedog"), ("Sea Howler", "bonedog"), ("Small Spider", "bonedog")):
+            check(pick(name).split("|")[0] == want, f"{name}: rule {pick(name)}, want {want}")
+        check(not any(x["name"] == "Crab" and x.get("robot") for x in races), "Crab is flagged robot: it gets Salvage Parts")
         sample = sorted({x["name"] for x in races if x.get("vanilla") and not x.get("robot") and not x.get("playable")})
     else:
         sample = sorted({x["name"] for x in races if x.get("vanilla") and x.get("robot")})

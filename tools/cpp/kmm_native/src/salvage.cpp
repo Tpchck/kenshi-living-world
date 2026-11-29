@@ -9,6 +9,11 @@
 // plugins already share GameWorld::_NV_mainLoop_GPUSensitiveStuff (RE_Kenshi_log.txt). Each detour calls the original
 // first, so HarvestOrgans' entry and ours stack under each other (each places itself under the last child).
 //
+// One entry per body: HarvestOrgans (third party) also puts "Salvage Parts" on a downed robot that is not an animal. Where
+// its button is in the menu, ours steps aside. We look for the button itself, not only for the plugin, so ours stays when
+// their build does not serve robots or their hook failed. Which detour runs outermost is not fixed: their button is either
+// already there (we add nothing) or comes after ours in the same call (the next frame hides ours and moves theirs up).
+//
 // Credit: no melee-hit hook. The player character who received the order (PlayerInterface::selectedCharacter at the click)
 // gets the loot if the target dies within window_sec of unpaused time after the order and the orderer is then alive,
 // conscious, in the player faction and within credit_radius of the body.
@@ -91,7 +96,9 @@ typedef char chk_gd_name[(offsetof(GameData, name) == 0x28) ? 1 : -1];
 namespace
 {
     enum { K_NONE = 0, K_ROBOT = 1, K_ANIMAL = 2 };
-    const int MARK_BASE = 0x4B4D5300;             // "KMS" + kind; HarvestOrgans uses 0x800
+    const int MARK_BASE = 0x4B4D5300;             // "KMS" + kind
+    const int FOREIGN_MARK = 0x800;               // MY_ORDER of HarvestOrgans: int userData of its menu button
+    const char* const FOREIGN_DLL = "HarvestOrgans.dll";
     const char* const KIND_NAME[3] = { "none", "robot", "animal" };
 
     // ------------------------------------------------------------ minimal JSON (objects, arrays, strings, numbers, bools)
@@ -239,10 +246,11 @@ namespace
         hand menuTarget;
         int menuKind;
         hand menuOrderer;
+        bool yieldCheck;                // our robot entry was just added: look for the foreign one on the next frame
         std::vector<Pending> pend;
         ULONGLONG lastMs;
         unsigned long long rng;
-        State() : windowSec(60), radius(300), cfgOk(false), resolved(false), off(false), menuKind(0), lastMs(0), rng(88172645463325252ULL) {}
+        State() : windowSec(60), radius(300), cfgOk(false), resolved(false), off(false), menuKind(0), yieldCheck(false), lastMs(0), rng(88172645463325252ULL) {}
     };
     State* g_s = NULL;
 
@@ -536,6 +544,45 @@ namespace
         return false;
     }
 
+    // the menu slot that holds a button with this int userData, or NULL
+    MyGUI::Widget* MarkedSlot(MyGUI::Widget* list, int mark)
+    {
+        for (size_t i = 0; i < list->getChildCount(); ++i)
+        {
+            MyGUI::Widget* slot = list->getChildAt(i);
+            if (!slot) continue;
+            for (size_t j = 0; j < slot->getChildCount(); ++j)
+            {
+                int* m = slot->getChildAt(j)->getUserData<int>(false);
+                if (m && *m == mark) return slot;
+            }
+        }
+        return NULL;
+    }
+
+    MyGUI::Widget* ForeignSlot(ContextMenuGUI* gui)
+    {
+        if (!gui || !gui->optionsList || !GetModuleHandleA(FOREIGN_DLL)) return NULL;
+        return MarkedSlot(gui->optionsList, FOREIGN_MARK);
+    }
+
+    // one frame after our robot entry went in: if the foreign one followed it, hide ours and give theirs our row
+    void YieldToForeign()
+    {
+        g_s->yieldCheck = false;
+        if (!ou || !ou->player) return;
+        ContextMenuGUI* gui = ou->player->contextMenu.menuGUI;
+        MyGUI::Widget* theirs = ForeignSlot(gui);
+        if (!theirs) return;
+        MyGUI::Widget* ours = MarkedSlot(gui->optionsList, MARK_BASE + K_ROBOT);
+        if (!ours) return;
+        ours->setVisible(false);
+        if (theirs->getTop() > ours->getTop()) theirs->setPosition(theirs->getLeft(), ours->getTop());
+        g_s->menuTarget.setNull();
+        g_s->menuKind = K_NONE;
+        KmmLog(false, "salvage: robot entry left to HarvestOrgans (ours hidden)");
+    }
+
     bool AddOption(ContextMenuGUI* gui, int kind)
     {
         if (!gui) return false;
@@ -581,7 +628,13 @@ namespace
         if (!g_s->sec[kind].on) return;
         Character* sel = SelectedSeh(pf);
         if (!sel) return;
+        if (kind == K_ROBOT && ForeignSlot(self->menuGUI))
+        {
+            KmmLog(false, "salvage: robot entry left to HarvestOrgans (race %s)", RaceName(tgt).c_str());
+            return;
+        }
         if (!AddOption(self->menuGUI, kind)) return;
+        g_s->yieldCheck = (kind == K_ROBOT);
         g_s->menuTarget = hand(tgt);
         g_s->menuOrderer = hand(sel);
         g_s->menuKind = kind;
@@ -698,6 +751,7 @@ namespace
     {
         if (g_showOrig) g_showOrig(self, on, what);
         if (!g_s || !g_s->cfgOk) return;
+        g_s->yieldCheck = false;
         try
         {
             if (on && what && self) OnMenu(self, what);
@@ -709,7 +763,13 @@ namespace
     {
         Kmm_FrameBeat();
         if (g_loopOrig) g_loopOrig(gw, t);
-        if (!g_s || g_s->pend.empty()) return;
+        if (!g_s) return;
+        if (g_s->yieldCheck)
+        {
+            try { YieldToForeign(); }
+            catch (...) { KmmLog(true, "salvage: exception while leaving the entry to HarvestOrgans"); }
+        }
+        if (g_s->pend.empty()) return;
         try { Tick(); }
         catch (...) { g_s->pend.clear(); KmmLog(true, "salvage: exception in tick, pending orders dropped"); }
     }
