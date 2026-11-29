@@ -3260,7 +3260,7 @@
    ],
    "purpose": "Фиксирует фракционные цвета на 300+ шаблонах NPC"
   },
-  "Personalities EXPANDED.mod": {
+  "Personalities Expanded.mod": {
    "module": "people",
    "also": [
     "combat"
