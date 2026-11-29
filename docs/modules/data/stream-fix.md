@@ -3,9 +3,9 @@ name: stream-fix
 kind: data
 pillar: infra
 status: on
-switch: "rules/streams/fix.json: 27 sections with enabled flags (icon_fix, race_unlink, race_placeholders, ck_off, owner_restore, pa_zone, asset_fix, font, text_en,
+switch: "rules/streams/fix.json: 30 sections with enabled flags (icon_fix, race_unlink, race_placeholders, ck_off, owner_restore, pa_zone, asset_fix, font, text_en,
   production_cap, vendor_cash_cap, survival_start, castaway_world, test_start, race_anim_auto, atmosphere, zone_fix, race_link, faction_merge, junk_unlink,
-  homeless_faction, xp_curve, rivals, reactive_world, vanilla_combat, race_part_health, race_editor)"
+  homeless_faction, xp_curve, rivals, reactive_world, vanilla_combat, race_part_health, race_editor, town_squads, campaign_audit, relation_check); rules/streams/lorefit.json: absent_subjects"
 files:
   - "tools/streams/fix.py"
   - "tools/streams/ck_off.py"
@@ -92,6 +92,20 @@ stream-pa_zone, stream-rw_world).
 - Lair treasure by owner (T-009 step 3, tools/streams/loot_places.py): a boss lair of a faction with a loot group (rules/streams/loot.json) draws its four
   KMM Treasure lists from the items of that group (catalog lore_group); a tier with fewer than `lair.min_items` fitting items keeps the common list.
   Sids from the synergy registry (`loot:lair:<culture>:<tier>`, `loot:shop:<culture>`). Ruins stay on the type lists (nearness to a faction needs data/regions.json, open).
+
+- Seats nobody holds (`lorefit.absent_subjects`, rules lorefit.json): Kanobus and Zonaras stand nowhere, so their three world states
+  ask about Lycus (Okran's Fist) and Tavos (Bad Teeth); Bad Teeth half destroyed (1532979) loses the old condition. Okran's Fist half
+  destroyed 1532952 stays impossible (without its old condition it would hold from the first day); the build fails on a changed
+  variant true at start. Counters `lorefit_absent_*`. Passive sign (new game): after Valtena, Phoenix or Seta fall, a save holds the
+  matching override town of Okran's Fist, Rebirth, Meridin, Watchtower or Bad Teeth.
+- `town_squads`: "Ilya and Kimura" (Band of Exiles) gets one bar entry in the Farming Village (United Cities); Hikari's village lies
+  north-west of it, as Kimura says. Counters `town_squads_*`. Passive signs (new game): Kimura and Ilya in a save at that bar; later
+  the "Unsent letter", the item "Quest Completed - Find Ilya's Niece" and the state "Hikari Alive and Free". Not seen in game: the
+  letter scene is in Hikari's player package (she must be recruited first; event "I see ally player").
+- `campaign_audit` and `relation_check` (last step, read only): report keys `campaigns_*` (starts by kind, templates, dead campaigns by
+  name; starts by runtime scripts are not read) and `relation_table_drift` / `relation_drift:*` against the table of twelve powers.
+  29.11: 101 campaigns without a start = 41 templates, 58 on the player's side, 2 naming a character (an unconnected Holy Nation march
+  on Esata that asks the player to be a Shek ally, and a test record); none connected. Sign: the build report; drift 0.
 
 ## State and switches
 - Section flags in fix.json. Sids of created records are fixed by append-only registries (synergy_sids.json); KC.VERSION untouched.

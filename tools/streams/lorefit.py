@@ -9,6 +9,8 @@ Operations (each one a block of the rules file):
   unlink               one reference of one record removed
   unlink_town_squads   a squad out of every TOWN list (bars, residents, roaming) in every town variant
   unlink_member        a character out of the squads whose name matches a pattern
+  absent_subjects      a world state about a character no list places asks about the one who holds the seat instead; a town variant
+                       that would then contradict itself loses that condition (switch "enabled"; fails on a variant true at start)
   renames              sid -> name (any type; also records of the late world mods, which the streams cannot see)
   clean_names          editor-note names of the listed mods: regex steps
 Helpers for the other streams: folded_factions() (Diplo, Behavior, Traces skip them), rules()."""
@@ -261,6 +263,83 @@ def drop_town_instances(R):
     return [kmod.Instance(x["instance"], "", (0.0, 0.0, 0.0), (1.0, 0.0, 0.0, 0.0), []) for x in R.get("delete_town_instances", {}).get("items", [])]
 
 
+def _start_value(state):
+    """The value of a WORLD_EVENT_STATE in an untouched world (everyone alive, nobody imprisoned, every town okay); None when it asks
+    about the player's standing. fcs.def: NPC state 1 alive, 0 dead, 2 imprisoned; the conditions of a state are ANDed."""
+    out = True
+    for cat, xs in state.refs.items():
+        for r in _live(xs):
+            if cat in ("NPC is", "town okay"):
+                out = out and r.v0 == 1
+            elif cat == "NPC is NOT":
+                out = out and r.v0 != 1
+            else:
+                return None
+    return out
+
+
+def variant_check(get, town):
+    """(true at start, contradicts itself) of a town variant. get: sid -> record of the final world. Two conditions with the same
+    content that ask for different values can never both hold."""
+    asked, at_start = {}, []
+    for r in _live(town.refs.get("world state", [])):
+        st = get(r.target)
+        if st is None:
+            return False, False
+        sig = tuple(sorted((c, x.target, x.v0) for c, xs in st.refs.items() for x in _live(xs))) + (bool(st.values.get("player involvement")),)
+        asked.setdefault(sig, set()).add(bool(r.v0))
+        v = _start_value(st)
+        at_start.append(v is not None and v == bool(r.v0))
+    never = any(len(v) > 1 for v in asked.values())
+    return bool(at_start) and all(at_start) and not never, never
+
+
+def absent_subjects(ctx, s, AS):
+    """T1: town variants and squads waiting for a character that stands nowhere (his squad was unlinked, one holder per seat) ask about
+    the holder of the seat. Changes the state records (their sids stay) and the listed town conditions."""
+    import pa_zone
+    M = ctx.M
+    late = {it.sid: it for _, lm in ctx.late for it in lm.items}
+    changed = set()
+    for x in AS["items"]:
+        st = M.get(x["state"])
+        tgt = M.get(x["to"]) or late.get(x["to"])
+        if st is None or st.type_name != "WORLD_EVENT_STATE" or tgt is None or tgt.type_name != "CHARACTER":
+            raise KeyError(f"lorefit absent_subjects: {x['state']} / {x['to']} not found")
+        if x["to"] not in M:
+            ctx.late_items[x["to"]] = tgt
+        hit = 0
+        for cat in ("NPC is", "NPC is NOT"):
+            refs = [r for r in _live(st.refs.get(cat, [])) if r.target == x["from"]]
+            if refs:
+                hit += _swap(ctx, s, st.sid, cat, refs, {x["from"]: x["to"]}, {})
+        if not hit:
+            raise KeyError(f"lorefit absent_subjects: {x['state']} does not ask about {x['from']}")
+        changed.add(st.sid)
+        s.report["lorefit_absent_states"] += 1
+    for x in AS.get("drop", []):
+        town = M.get(x["town"])
+        if town is None or x["state"] not in {r.target for r in _live(town.refs.get("world state", []))}:
+            raise KeyError(f"lorefit absent_subjects drop: {x['town']} has no condition {x['state']}")
+        s.change(town.sid, del_refs={"world state": [x["state"]]})
+        s.overrides.add((town.sid, f"r:world state>{x['state']}"))
+        s.report["lorefit_absent_dropped"] += 1
+    W = pa_zone.World(ctx, s, pa_zone.load_rules())
+    dropped = {x["town"] for x in AS.get("drop", [])}
+    for sid in sorted(W.F):
+        town = W.F[sid]
+        if town.type_name != "TOWN" or not ctx.in_game(sid) or town.values.get("REMOVED"):
+            continue
+        if sid not in dropped and not any(r.target in changed for r in _live(town.refs.get("world state", []))):
+            continue
+        start, never = variant_check(W.get, W.get(sid))
+        if start:
+            raise RuntimeError(f"lorefit absent_subjects: town variant {sid} ({town.name}) would hold from the first day")
+        s.report["lorefit_absent_variants"] += 1
+        if never:
+            s.report["lorefit_absent_never:%s [%s]" % (town.name, sid)] = 1
+
+
 def build(ctx, s, fix_rules=None):
     R = rules()
     if not R.get("enabled"):
@@ -280,6 +359,8 @@ def build(ctx, s, fix_rules=None):
     RS = R.get("retarget_states", {})
     if RS.get("items"):   # T-010 (21): a world state defined twice (Hiver_Expansion and Reactive World): references name the one in Reactive World
         retarget(ctx, s, RS["items"], "states")
+    if R.get("absent_subjects", {}).get("enabled"):
+        absent_subjects(ctx, s, R["absent_subjects"])
     for x in R.get("unlink", {}).get("items", []):
         _unlink(ctx, s, x["parent"], x["cat"], x["target"])
     for x in R.get("unlink_town_squads", {}).get("items", []):

@@ -25,6 +25,7 @@ def build(ctx, s, rules):
     junk_unlink(ctx, s, rules)
     import lorefit   # T-011 step 3 / T-010 step 6: stubs, copies, names; rules/streams/lorefit.json
     lorefit.build(ctx, s, rules)
+    town_squads(ctx, s, rules.get("town_squads") or {})   # refs only; before the caps and race steps, which then cover the squad
     homeless_faction(ctx, s, rules)
     xp_curve(ctx, s, rules)
     rivals(ctx, s, rules)
@@ -420,6 +421,151 @@ def build(ctx, s, rules):
     field_fold(ctx, s, rules)   # T-015 D1: other visible text fields (unexplored town names, campaign display names) to English
     font_fold(ctx, s, rules)   # last: sees every text written above, changes values only (no new records)
     names_audit(ctx, s, rules)   # the check behind it: the final world, late world mods included, has no foreign-script visible text
+    world_checks(ctx, s, rules)   # read only: which campaigns can start, and the relation table of the powers
+
+
+def town_squads(ctx, s, TS):
+    """TOWN_SQUADS (wave A02, rules fix.json town_squads): a written squad that no list of any mod places gets one town entry. A squad
+    already listed by a town (a mod update) is left alone and counted."""
+    if not TS.get("enabled"):
+        return
+    M = ctx.M
+    for x in TS["items"]:
+        town, sq, cat = M.get(x["town"]), M.get(x["squad"]), x["list"]
+        if town is None or town.type_name != "TOWN" or sq is None or sq.type_name != "SQUAD_TEMPLATE":
+            raise KeyError(f"town_squads: {x['town']} / {x['squad']} not found")
+        if any(r.target == sq.sid and (r.v0, r.v1, r.v2) != kmod.DELETED_REF
+               for t in M.values() if t.type_name == "TOWN" for rs in t.refs.values() for r in rs):
+            s.report["town_squads_already_listed"] += 1
+            continue
+        s.add_refs(town.sid, cat, [Ref(sq.sid, *x["ref"])])
+        s.report["town_squads_placed"] += 1
+
+
+CAMPAIGN_CHAIN = ("victory trigger", "loss trigger", "trigger player ally")
+
+
+def _live_refs(it, cat):
+    return [r for r in it.refs.get(cat, []) if (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
+
+
+def campaign_reach(items):
+    """{campaign sid: how it can start, None when nothing starts it} over `items` (sid -> record of the final world). Starts, as
+    fcs.def describes them: territorial (flag, or "unlock campaign" spoken; chance per day > 0; listed by a faction), a dialogue
+    line "trigger campaign" whose dialogue something holds, a character death or imprisonment trigger, a chain from a started
+    campaign. A start by the runtime scripts is not read."""
+    items = {k: v for k, v in items.items() if v is not None and v.values.get("REMOVED") is not True}
+    camps = {k: v for k, v in items.items() if v.type_name == "FACTION_CAMPAIGN"}
+    listed, held, parent = set(), set(), collections.defaultdict(list)
+    for sid, it in items.items():
+        talk = it.type_name in ("DIALOGUE", "DIALOGUE_LINE")
+        if it.type_name == "FACTION":
+            listed.update(r.target for r in _live_refs(it, "campaigns"))
+        for cat in it.refs:
+            for r in _live_refs(it, cat):
+                if talk and cat == "lines":
+                    parent[r.target].append(sid)
+                elif r.target in items and items[r.target].type_name == "DIALOGUE":
+                    held.add(r.target)
+
+    def spoken(sid):
+        todo, seen = [sid], set()
+        while todo:
+            x = todo.pop()
+            if x in held:
+                return True
+            if x not in seen:
+                seen.add(x)
+                todo += parent.get(x, ())
+        return False
+
+    out = dict.fromkeys(sorted(camps))
+
+    def daily(t):
+        return float(camps[t].values.get("chance per day") or 0) > 0 and t in listed
+
+    def start(t, how):
+        if t in out and out[t] is None:
+            out[t] = how
+
+    for sid in out:
+        if camps[sid].values.get("territorial triggers") and daily(sid):
+            start(sid, "territorial")
+    for sid, it in sorted(items.items()):
+        for r in _live_refs(it, "trigger campaign"):
+            if r.target in camps and r.v2 > 0 and spoken(sid):
+                start(r.target, "dialogue")
+        for r in _live_refs(it, "unlock campaign"):
+            if r.target in camps and daily(r.target) and spoken(sid):
+                start(r.target, "unlocked")
+        if it.type_name == "CHARACTER":
+            for cat in ("death triggers", "imprisonment triggers"):
+                for r in _live_refs(it, cat):
+                    start(r.target, "character")
+    todo = [k for k, v in out.items() if v]
+    while todo:
+        c = camps[todo.pop()]
+        for cat in CAMPAIGN_CHAIN:
+            for r in _live_refs(c, cat):
+                if r.target in out and out[r.target] is None and (r.v2 > 0 or cat == "trigger player ally"):
+                    out[r.target] = "chain"
+                    todo.append(r.target)
+    return out
+
+
+def campaign_audit(items):
+    """-> {"started": {how: n}, "templates": [sid], "dead_npc": [sid], "dead_player": [sid]}. A template is an unstarted campaign that
+    others inherit from; dead_npc names a character it marches on, every other dead campaign concerns the player's base or squad."""
+    reach = campaign_reach(items)
+    inherited = {r.target for it in items.values() if it is not None and it.type_name == "FACTION_CAMPAIGN"
+                 for r in _live_refs(it, "inherits from")}
+    dead = [k for k, v in reach.items() if v is None]
+    npc = [k for k in dead if k not in inherited and _live_refs(items[k], "specific target NPC")]
+    return {"started": dict(collections.Counter(v for v in reach.values() if v)), "templates": [k for k in dead if k in inherited],
+            "dead_npc": npc, "dead_player": [k for k in dead if k not in inherited and k not in npc]}
+
+
+def relation_drift(items, RC):
+    """[(a, b, table value, world value)] of the ordered pairs of RC["powers"] whose relation differs from RC["table"]; a pair without
+    a relation entry reads the faction's default relation, a pair without a table row reads 0."""
+    out = []
+    for a, asid in RC["powers"].items():
+        fa = items.get(asid)
+        if fa is None:
+            raise KeyError(f"relation_check: {a} {asid} is not in the world")
+        have = {r.target: r.v0 for r in _live_refs(fa, "relations")}
+        for b, bsid in RC["powers"].items():
+            if a == b:
+                continue
+            v = have.get(bsid, fa.values.get("default relation", 0))
+            want = RC["table"].get(a, {}).get(b, 0)
+            if v != want:
+                out.append((a, b, want, v))
+    return out
+
+
+def world_checks(ctx, s, rules):
+    """WORLD_CHECKS (wave A18, rules fix.json campaign_audit and relation_check): writes nothing but the build report."""
+    CA, RC = rules.get("campaign_audit") or {}, rules.get("relation_check") or {}
+    if not (CA.get("enabled") or RC.get("enabled")):
+        return
+    import pa_zone
+    W = pa_zone.World(ctx, s, pa_zone.load_rules())
+    items = {sid: W.get(sid) for sid in sorted(set(W.F) | set(s.mb.items)) if ctx.in_game(sid) and sid not in ctx.ghost}
+    if CA.get("enabled"):
+        a = campaign_audit(items)
+        for how, n in sorted(a["started"].items()):
+            s.report["campaigns_started_" + how] = n
+        for k in ("templates", "dead_npc", "dead_player"):
+            s.report["campaigns_" + k] = len(a[k])
+        for k in ("dead_npc", "dead_player"):
+            for sid in a[k]:
+                s.report["campaigns_%s:%s [%s]" % (k, items[sid].name, sid)] = 1
+    if RC.get("enabled"):
+        drift = relation_drift(items, RC)
+        s.report["relation_table_drift"] = len(drift)
+        for a, b, want, v in drift:
+            s.report["relation_drift:%s to %s: table %s, world %s" % (a, b, want, v)] = 1
 
 
 def vanilla_combat(ctx, s, VC):

@@ -70,6 +70,19 @@
   ]
  },
 
+ "absent_subjects": {
+  "_doc": "Wave A01 (T1): Kanobus and Zonaras stand nowhere (unlink above: one inquisitor per town), so the town variants waiting for their fall waited for nobody. Their world states ask about the inquisitor who holds the seat: Lycus (Okran's Fist), Tavos (Bad Teeth). Sids of the states stay. drop: a variant that would then require the same man both alive and gone loses the old condition. Left as it is: 1532952-__world reactions.mod (Okran's Fist half destroyed asks only 'Kanobus gone' and 'Lycus alive': without the first it would hold from the first day).",
+  "enabled": true,
+  "items": [
+   {"state": "5000244-Bandit Variety.mod", "from": "5000420-Bandit Variety.mod", "to": "98907-Reactive World.mod", "why": "Inquisitor Kanobus is OK: Inquisitor Lycus"},
+   {"state": "5003814-Bandit Variety.mod", "from": "5000420-Bandit Variety.mod", "to": "98907-Reactive World.mod", "why": "Valtena and Kanobus are not okay: Valtena and Lycus"},
+   {"state": "5000405-Bandit Variety.mod", "from": "5000404-Bandit Variety.mod", "to": "98912-Reactive World.mod", "why": "Inquisitor Zonaras is OK: Inquisitor Tavos"}
+  ],
+  "drop": [
+   {"town": "1532979-__world reactions W.mod", "state": "5000405-Bandit Variety.mod", "why": "Bad Teeth half destroyed asks Phoenix gone and Tavos alive; the old Zonaras condition would ask Tavos gone as well"}
+  ]
+ },
+
  "unlink_town_squads": {
   "_doc": "A squad out of every list of TOWN records (bars, residents, roaming), in every town variant.",
   "items": [
