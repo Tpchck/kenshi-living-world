@@ -1,0 +1,45 @@
+{
+  "_doc": "docs/ideas/criminal-paths.md 4 items 8-10 and the data side of the synthesis answers 4-6 (docs/modules/data/stream-base-raids.md). Data: tools/streams/base_raids.py (stream fix, after turf; fixed sids sid_base..sid_base+999 of KMM_Fix.mod). Nothing here aims at the player's squad: raids already start by the land and the powers' own chance per day; this file only mends dead links, adds inert switches the runtime may set, and adds state-gated spawns. Off: enabled=false.",
+  "enabled": true,
+  "sid_base": 810000,
+  "relink": {
+    "_doc": "Item 8, dead links only. Each campaign below is started by nothing in the merged data (fix.campaign_reach) and is listed by no faction; it is listed by its own faction (vanilla pattern 'campaigns'). At most max. Checked 29.11 in the merged data: Black Dog has 0 campaigns, Black Desert Ninjas 0, Holy Nation Outlaws 0, Free Traders 0.",
+    "enabled": true,
+    "max": 4,
+    "links": [
+      {"campaign": "96522-Dialogue.mod", "faction": "56644-Dialogue.mod", "why": "Black Dog Visit: mercs-for-hire visit, squads 'Black Dog Extortionists', territorial, chance 0.1 a day"},
+      {"campaign": "36-Minor Faction Overhaul - Black Desert Ninjas.mod", "faction": "66292-rebirth.mod", "why": "Cloud ninja standard raid, squads 'Black Desert Ninjas', gated by 'Ammonia is alive'"},
+      {"campaign": "5000573-Bandit Variety.mod", "faction": "42022-rebirth.mod", "why": "Holy Assault when the player is an enemy of the Holy outlaws (state gate in the record)"},
+      {"campaign": "62762-Dialogue.mod", "faction": "1229-gamedata.base", "why": "Merchant free trader visit (not hostile, repeat limit 4): the visitors of item 6"}
+    ]
+  },
+  "pact": {
+    "_doc": "Synthesis answer 4: a pact stops that faction's raids for its term. One reserved state per power (false in vanilla: ally and enemy of the faction at once); every territorial hostile campaign of the power gets the state as a 0 condition. The runtime sets the state for the term (ws_set, same bridge as the turf states); a silent bridge leaves vanilla raids. Only the powers that take tribute or tax from a base (docs/ideas/criminal-paths.md 1.4).",
+    "enabled": true,
+    "max_campaigns": 60,
+    "factions": {
+      "uc": {"faction": "defaultEmpireFactionSID", "name": "United Cities"},
+      "guild": {"faction": "1088-gamedata.base", "name": "Traders Guild"},
+      "shek": {"faction": "11624-Dialogue (10).mod", "name": "Shek Kingdom"},
+      "holy": {"faction": "1083-gamedata.base", "name": "The Holy Nation"},
+      "dust": {"faction": "200-gamedata.base", "name": "Dust Bandits"}
+    }
+  },
+  "hunger": {
+    "_doc": "Item 10: more Starving Bandits where fields and food are short. Region n has the reserved state 'KMM hunger: <region>' (false in vanilla; the runtime sets it while the region's food runs short and clears it when fed, so the gang stops coming) and a copy of the Starving bandit mob gated by it, added to the region's homeless spawns with its weight. Only regions with min_towns or more placed towns and no town named for a farm; the sum of added weight stays under cap of the biome's total. OFF: the hunger robbers are written by living.json frontline.hunger (commit fd130d5); one owner per loop.",
+    "enabled": false,
+    "cap": 0.03,
+    "faction": "1305-gamedata.base",
+    "squad": "1307-gamedata.base",
+    "min_towns": 3,
+    "regions": [
+      {"region": "Skinner's Roam", "weight": 6},
+      {"region": "The Great Desert", "weight": 8},
+      {"region": "Stenn Desert", "weight": 8},
+      {"region": "Ashlands", "weight": 8},
+      {"region": "Bonefields", "weight": 4},
+      {"region": "Okran's Gulf", "weight": 4},
+      {"region": "Border Zone", "weight": 3}
+    ]
+  }
+}

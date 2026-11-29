@@ -145,8 +145,10 @@ Each item goes in one batch with its own signs (no stacking of unconfirmed behav
 | 11 | Others hunt the relics (H4) | relics, research, rivals, law (Holy bans) = 4 | arrival [?] | M | W | RelicRace squads at ruins in a save |
 | 12 | NPCs wait out weather (ecology-world 11) | weather, roads, trade = 3 | runtime orders, unproven for travel | M | W | squads under roofs during acid rain |
 
-Written 29.11 (committed with the final pass, nothing built): items 1-3 as rules/turf.json `toll` and `road_weight`
+Written 29.11, nothing built: items 5 (KC.TF.taker, KMM_Outlaws racket_taker and turf_marks, stock mark racket_g, metal added to the racket price; outlaws.md) and 7 (bridge help; bridge.md; test tools/test/test_racket_help.py). Items 1-3 as rules/turf.json `toll` and `road_weight`
 (docs/modules/data/stream-turf.md) and fix `vendor_cash_cap.fences` (stream-fix.md); signs there.
+Items 8-10 (data part) as rules/base_raids.json and fence flags (docs/modules/data/stream-base-raids.md): audit and four dead links mended,
+pact switches, hunger spawns gated by reserved states; the wary shop, the pact offer and the hunger measure are runtime; signs there.
 
 ## 5. Questions only the player decides
 1. Should patrols of the powers search your squad on every trade road that crosses their land, or only as rarely as now?

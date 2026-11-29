@@ -1,0 +1,53 @@
+# Raids on a base and hunger (data)
+
+Rules: rules/base_raids.json. Code: tools/streams/base_raids.py (run by fix.build after turf)
+Fixed sids 810000-810999 of KMM_Fix.mod. Test: tools/test/test_base_raids.py.
+Source: docs/ideas/criminal-paths.md section 4 items 8-10 and the answers 1, 3-7 of docs/ideas/synthesis.md. Nothing aims at the player's squad;
+the land and the powers' own daily chance start every raid.
+
+## Audit (item 8, read in the merged data)
+- 386 campaigns, 245 hostile. By fix.campaign_reach: territorial 119, dialogue 88, chain 75, character 1, unlocked 3; 40 templates; 51 started by nothing.
+- The two named paths are live: "Empire Assault Drugbust (dialogue)" is spoken by 65 characters and 48 squad templates (lines "I'll be reporting back to
+  headquarters..." and "This will be reported."), gated by "Tengu is alive"; "Swamp Stonerat Protection" is listed by Stone Rats (territorial, 0.3 a day, needs
+  "Player is ally of Hounds" = 0 and "Big Al is alive"). Nothing dead there; whether they fire is for a save to say.
+- 50 factions list hostile campaigns (the build report writes one line each: `base_raids_reach:<faction> hostile n, started n, territorial n, towns in <regions>`).
+  A territorial campaign reaches a base within its range of that faction's towns, so the regions in the line are where it can happen. Hostile campaigns without a territorial
+  start (started by a dialogue, a chain or a character instead): Astartes survivors (1), Stone Rats (2).
+- Dead links mended (stay unlisted, nothing else started them): Black Dog Visit -> Black Dog; Cloud ninja standard raid -> Black Desert Ninjas; RHN Assault Enemy
+  Player new -> Holy Nation Outlaws; Merchant free trader visit (not hostile, a visitor) -> Free Traders. Left dead on purpose: the 8 "--UNFINISHED--" and
+  "UNUSED/DISCARD" records, the HN "ultimate" triggers (third-party design, chained from nothing), the Hiver Expansion and Hired Assassins sets (state-gated quests of
+  other mods), "Empire hunts player" (aimed at the player alone).
+
+## Pact switches (answer 4)
+One reserved state per power ("KMM pact: <name>"; false in vanilla: ally and enemy of the faction at once): United Cities, Traders Guild, Shek Kingdom, Holy
+Nation, Dust Bandits. Every territorial hostile campaign of the power needs the state at 0 (29 campaigns in all, cap 60). Inert until the runtime sets the state for
+a term (the same ws_set bridge as the turf states); a silent bridge leaves vanilla raids.
+
+## Hunger (item 10)
+Seven regions with 3 or more placed towns and no farm-named town (Skinner's Roam, The Great Desert, Stenn Desert, Ashlands, Bonefields, Okran's Gulf, Border
+Zone): "KMM hunger: <region>" (reserved, false in vanilla) gates a copy of the Starving bandit mob in the region's homeless spawns (weights 3-8, at most 3 % of
+the biome's total). Without the runtime nothing spawns. Output for the runtime: build/KMM_Conductor/base_raids.json (states, squads, pact states).
+
+## Fences by place (item 9)
+Where the culture does not ban Hashish (tiers free and deep) a shop that buys illegal goods buys stolen ones too: 3 shops (2 free, 1 deep); flags only grow.
+Report: `fence_stolen_added_<tier>`, `fence_stolen_added_town:<town>`.
+
+## Runtime items (no data lever)
+- Wary robbed shop (item 9): Stock shelf level and a per-shop grudge counter after a theft; lever: Stock sells less or refuses.
+- Pact (answer 4): the offer, the term and the price; sets and clears the pact state; lever: ws_set on the reserved states, TAKE_MONEY.
+- Hunger (answer 5, item 10): measure a region's food (Stock food level, farm output) and set or clear "KMM hunger: <region>"; no vanilla state says it.
+- Outcome of a raid persists (answer 3): a counter by faction and base written when a raid campaign ends; lever: campaign victory/loss triggers are vanilla,
+  the record of them is the runtime's (reserved states per faction, or its own save table).
+- Raiders of the base's own land (answer 1): the vanilla location raids exist (cannibals, Skin Bandits, Crab Raiders, Fogmen, Blood Raiders, Dust Bandits); data
+  holds nothing to add, the audit lines show who is territorial.
+- Cultures judge forbidden buildings (answer 7): only the Empire has the "sees illegal building" line chain (plus one third-party line); one per culture is new
+  dialogue content, a lore-check and a campaign each, left for its own batch.
+
+## Passive signs
+- In the build report: `base_raids_relinked 4`, `base_raids_pact_campaigns`, `base_raids_hunger_regions 7`, 50 `base_raids_reach` lines, `fence_stolen_added_*`.
+- In a save: a Black Dog or Black Desert Ninjas raid or visit squad near a base; Starving bandit mobs in the seven regions only while the runtime has set the
+  hunger state; campaign instances of listed factions in WAR_SAVESTATE.
+
+Note (29.11): the hunger part of this stream is switched off (rules/base_raids.json hunger.enabled=false): hunger robbers and the
+stolen-goods flags have one owner each (living.json frontline.hunger, fence_cash.stolen, commit fd130d5). Read the hunger and fence
+lines above as the unused alternative.

@@ -390,6 +390,8 @@ def build(ctx, s, rules):
     gang_fates.apply(ctx, s, syn)   # rules/gang_fates.json (docs/decisions/0014); after living: it gates the squads and campaigns of both; fixed sids
     import turf
     turf.apply(ctx, s, syn)   # rules/turf.json (docs/decisions/0013 stage 8); after gang_fates: it reads its states; fixed sids
+    import base_raids
+    base_raids.apply(ctx, s, syn)   # rules/base_raids.json (criminal-paths 4 items 8, 10): dead campaign links, pact switches, hunger spawns; fixed sids 810000+
     import castaway
     castaway.apply(ctx, s, rules.get("castaway_world") or {}, ctx._castaway_start, syn)   # the Castaway world flag
     import pa_zone
