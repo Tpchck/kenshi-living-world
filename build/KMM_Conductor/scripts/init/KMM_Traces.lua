@@ -479,6 +479,15 @@ function PACE.tag(job) return job.tag or job.why or job.kind or "?" end
 function PACE.class(job) return PACE.CLASS[PACE.tag(job)] or PACE.CLASS[job.kind or ""] or "ambient" end
 PACE.HOSTILE_TAG = { outlaw = true, nemesis = true, bounty = true, bounty_hunt = true, rescue = true }
 function PACE.hostile(job) if PACE.tag(job) == "ally_dispatch" then return false end; local c = PACE.class(job); return c == "hostile" or job.target == "player" or PACE.HOSTILE_TAG[PACE.tag(job)] == true end
+-- docs/decisions/0014: a vanished gang sends nothing, a gang without a chief nothing hostile (columns and raids count)
+function PACE.fate_refuses(job)
+  local G = rawget(_G, "KMM_GangFate")
+  if not (type(job) == "table" and job.fid and type(G) == "table" and type(G.refuses) == "function") then return false end
+  local war = PACE.hostile(job) or job.kind == "base_raid" or job.kind == "column" or job.kind == "band"
+  local ok, v = pcall(G.refuses, job.fid, war and true or false)
+  return ok and v == true
+end
+enqueue = (function(put) return function(job) if not PACE.fate_refuses(job) then return put(job) end end end)(enqueue)
 function PACE.stale(tag)   -- игровых дней с прошлого спавна тега (не было — 3)
   local d = (C.state() and C.state().last_day) or 0
   local t = PACE.seen[tag]
@@ -3787,6 +3796,7 @@ KMM_Traces = {
   window = function(extra) return (P and P.unseen_max or 6000) + (extra or 0) end,   -- T-007: заявки у стен имеют смысл, пока игрок ближе этого к точке
   town_r = function(sid) local i = CFG and CFG.town_info and CFG.town_info[sid]; return NAT.walls_r(i) end,
   request = function(job) if type(job) ~= "table" or not job.fid or not init() then return false end
+    if PACE.fate_refuses(job) then return false end
     if job.pool and not NAT.MOD[job.pool] then dlog(string.format("ext %s refused: unknown module pool %s", tostring(job.tag), tostring(job.pool))); return false end
     if (job.persist or job.keep or job.pool) and NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false then   -- T-003 review S3 (concept rule 2)
       local pool = NAT.pool_of("ext:", job.keep, job.pool)

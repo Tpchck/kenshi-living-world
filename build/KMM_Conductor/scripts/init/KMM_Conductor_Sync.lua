@@ -362,6 +362,7 @@ function CA.tax_try(fid, t, x, z)   -- true = сборщик отправлен;
   local pf = KC.CFG.player_faction
   if TX.enabled == false or G.enabled == false or CA.off_now() or CA.PROBE["triggerCampaign"] == false then return false, "native off" end
   if not (pf and fid and KC.S.F[fid] and KC.S.F[pf] and x and z) then return false, "no target" end
+  if KC.gang_quiet(fid) then return false, "gang without a chief" end
   KC.S.ore_tax = type(KC.S.ore_tax) == "table" and KC.S.ore_tax or {}
   if KC.DAY - (KC.S.ore_tax[fid] or -1e9) < (TX.cooldown_days or 60) then return false, "cooldown" end
   local sid = CA.tax_pick(fid)

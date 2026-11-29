@@ -1219,7 +1219,7 @@ function KC.major_event(day)   -- крупное событие раз в interv
   local pool, total = {}, 0
   for _, c in ipairs(KC.CFG.towns or {}) do
     if c.enabled and not KC.S.resolved[c.leader_sid] and not KC.S.pending[c.leader_sid] and KC.S.F[c.attacker_sid] and KC.S.F[c.attacker_sid].alive
-       and KC.S.F[c.defender_sid] and KC.S.F[c.defender_sid].alive then
+       and KC.S.F[c.defender_sid] and KC.S.F[c.defender_sid].alive and not KC.gang_quiet(c.attacker_sid) then
       local w = math.max(1, KC.power(c.attacker_sid)) ^ (KC.P.attacker_weight.exponent or 1)
       local ti = KC.CFG.town_info and KC.CFG.town_info[c.town_sid]
       if ti then w = w * KC.region_w(ti.x, ti.z, (KC.P.player_region or {}).event_mult or 4) end   -- T-015 L3: the big event falls near the player

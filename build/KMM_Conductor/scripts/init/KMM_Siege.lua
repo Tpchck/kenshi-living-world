@@ -370,6 +370,8 @@ function M.begin(a, b, hint, day, native)
   local pf = c.cfg().player_faction
   local function no(why) gov("why", why, tostring(a) .. " on " .. tostring(b) .. " day " .. tostring(day)); return false end
   if not (x and S and a and b and a ~= b) or a == pf or b == pf then return no("no state or a player side") end
+  local GF = rawget(_G, "KMM_GangFate")
+  if GF and GF.quiet and GF.quiet(a) then return no("attacker without a chief") end
   local fa, fb = S.F[a], S.F[b]
   if not (fa and fb and fa.alive and fb.alive) or fa.player or fb.player then return no("a side is dead or the player") end
   if count(x.active) >= CF.max_active then return no("sieges at the limit") end
@@ -492,6 +494,8 @@ local function day_step(s, day, x)
   local c = C(); local S = c.state()
   local fa, fb = S.F[s.a], S.F[s.b]
   if not (fa and fb and fa.alive and fb.alive) then return finish(s, day, "dead", x) end
+  local GF = rawget(_G, "KMM_GangFate")
+  if GF and GF.quiet and GF.quiet(s.a) then return finish(s, day, "withdraw", x) end   -- docs/decisions/0014
   if not fb.towns[s.town] then if s.alarm then set_alarm(s, false) end; set_phase(s, "lift"); x.active[s.town] = nil; x.cd[s.town] = day + CF.cooldown; return log("owner changed " .. s.town) end
   if c.rel(s.a, s.b) > 10 then return finish(s, day, "peace", x) end
   -- склад: закрыт рынок/караваны (native siege/cut), убыль припасов

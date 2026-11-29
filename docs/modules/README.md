@@ -29,6 +29,7 @@ medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_
 | Self | runtime | P2 | on | [runtime/self.md](runtime/self.md) |
 | Cut | runtime | P2 | written (ADR 0013 stage 5) | [runtime/cut.md](runtime/cut.md) |
 | Deeds | runtime | P3 | on | [runtime/deeds.md](runtime/deeds.md) |
+| GangFate | runtime | P3 | written (ADR 0014) | [runtime/gangfate.md](runtime/gangfate.md) |
 | Limbs | runtime | infra | on | [runtime/limbs.md](runtime/limbs.md) |
 | Gov | runtime | infra | on | [runtime/gov.md](runtime/gov.md) |
 | Probe | runtime | infra | on | [runtime/probe.md](runtime/probe.md) |
@@ -58,6 +59,7 @@ medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_
 | stream synergy | data | P3 | on | [data/stream-synergy.md](data/stream-synergy.md) |
 | stream living | data | P3 | on | [data/stream-living.md](data/stream-living.md) |
 | stream wanted | data | P3 | on | [data/stream-wanted.md](data/stream-wanted.md) |
+| stream gang_fates | data | P3 | written (ADR 0014) | [data/stream-gang_fates.md](data/stream-gang_fates.md) |
 | stream castaway | data | P1 | on | [data/stream-castaway.md](data/stream-castaway.md) |
 | stream pa_zone | data | P2 | on | [data/stream-pa_zone.md](data/stream-pa_zone.md) |
 | stream rw_world | data | infra | on | [data/stream-rw_world.md](data/stream-rw_world.md) |

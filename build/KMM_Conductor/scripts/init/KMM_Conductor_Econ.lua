@@ -1205,6 +1205,14 @@ function KC.cohab_peace(a, b, act)
   if not KC.GL.cohab_told[k] then KC.GL.cohab_told[k] = true; KC.GL.rs_log(string.format("war skipped (town neighbours): %s %s %s", a, act or "?", b)) end
   return true
 end
+-- docs/decisions/0014: one owner of gang fates is KMM_GangFate; a gang without a chief starts no organised raid on anyone
+KC.GANG_WAR = { raid = true, capture = true, capture_free = true, raid_surplus = true, waylay = true, base_raid = true, raid_base = true }
+function KC.gang_quiet(fid)
+  local G = rawget(_G, "KMM_GangFate")
+  if not (type(G) == "table" and type(G.quiet) == "function") then return false end
+  local ok, v = pcall(G.quiet, fid)
+  return ok and v == true
+end
 function KC.choose_action(fid)
   local f = KC.S.F[fid]
   local U = KC.P.utility
@@ -1217,6 +1225,7 @@ function KC.choose_action(fid)
   local best, bu, barg = nil, 0, nil
   local myp = KC.power(fid)
   local function consider(a, u, arg)
+    if KC.GANG_WAR[a] and KC.gang_quiet(fid) then return end
     if (a == "raid" or a == "capture" or a == "raid_surplus") and KC.cohab_peace(fid, arg, a) then return end
     u = u * (0.8 + 0.4 * math.random()) * KC.GL.mult(fid, f, a, arg); if u > bu then best, bu, barg = a, u, arg end
   end
@@ -1391,6 +1400,7 @@ function KC.joint_finish(J, fid, o, success, town_sid, loot)
 end
 
 function KC.act(fid, a, o)
+  if KC.GANG_WAR[a] and KC.gang_quiet(fid) then return end
   if (a == "trade" or a == "trade_for") and KC.GL.banned(fid, o) then return end
   local f, U = KC.S.F[fid], KC.P.utility
   local J = {}

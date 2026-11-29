@@ -1,0 +1,47 @@
+{
+  "_doc": "docs/decisions/0014-gang-fates.md (playtest word 29.11). Data: tools/streams/gang_fates.py (stream fix, after living). Runtime: build/KMM_Conductor/scripts/init/KMM_GangFate.lua reads build/KMM_Conductor/gang_fates.json. Records of KMM_Fix.mod have fixed sids: sid_base + n*50 + slot per gang (n is the gang's permanent number, 0..19, never reuse one), common records from sid_base+990; never the sequential registry. skip_campaign_rx: campaigns left alone (arena rounds a dialogue starts). successors: names of the new chiefs (in-game, English). hosts_min_relation: the lowest relation between two gangs at which one may join the other.",
+  "enabled": true,
+  "sid_base": 801000,
+  "never": ["The Holy Nation", "United Cities", "Shek Kingdom", "Traders Guild", "Western Hive", "Southern Hive", "Anti-Slavers", "Slave Traders"],
+  "skip_campaign_rx": "tournament|crab champion",
+  "hosts_min_relation": -10,
+  "successor_bounty_share": 0.5,
+  "successor_bounty_default": 8000,
+  "weights": {"starving": 0.5, "splinter": 0.35, "successor": 0.15, "rival": 0.4, "joined": 0.4},
+  "splinter_neighbours": 2,
+  "poor_max_tier": "T1",
+  "rival_fallback": "1307-gamedata.base",
+  "runtime": {
+    "first_days": [3, 10],
+    "roll_days": [7, 20],
+    "enemy_full": 6,
+    "base": {
+      "headless": {"stay": 2, "revived": 3, "starving": 2, "splinter": 1.5, "joined": 1, "extinct": 0.5, "slaughtered": 0.8},
+      "starving": {"stay": 3, "headless": 1, "revived": 1.5, "joined": 1.2, "extinct": 1.5, "slaughtered": 1},
+      "splinter": {"stay": 3, "revived": 2, "starving": 1.5, "joined": 1, "extinct": 0.7, "slaughtered": 0.8}
+    },
+    "strength_mult": {"starving": 0.75, "splinter": 0.8, "joined": 0.3, "extinct": 0.1, "slaughtered": 0.1},
+    "wealth_mult": {"starving": 0.7, "splinter": 0.9, "extinct": 0.2, "slaughtered": 0.2},
+    "revived_floor": 0.6
+  },
+  "gangs": [
+    {"n": 0, "name": "Dust Bandits", "faction": "200-gamedata.base", "chief": "2849-gamedata.base", "successors": ["New Dust Chief", "Dust Warlord"]},
+    {"n": 1, "name": "Band of Bones", "faction": "56595-Dialogue.mod", "chief": "98164-Dialogue.mod", "successors": ["New Bone Chief", "Bone Warlord"]},
+    {"n": 2, "name": "Berserkers", "faction": "42257-rebirth.mod", "chief": "56730-Dialogue.mod", "successors": ["New Berserker Chief", "Berserker Warlord"]},
+    {"n": 3, "name": "Black Dragon Ninjas", "faction": "18007-rebirth.mod", "chief": "56888-Dialogue.mod", "successors": ["New Black Dragon Master", "Black Dragon Warlord"]},
+    {"n": 4, "name": "Sand Ninjas", "faction": "1085-gamedata.base", "chief": "51676-Dialogue.mod", "successors": ["New Sand Ninja Chief", "Sand Ninja Warlord"]},
+    {"n": 5, "name": "Swamp Ninjas", "faction": "51638-rebirth.mod", "chief": "63884-Dialogue.mod", "successors": ["New Swamp Ninja Chief", "Swamp Ninja Warlord"]},
+    {"n": 6, "name": "Red Sabres", "faction": "51652-rebirth.mod", "chief": "56889-Dialogue.mod", "successors": ["New Sabre Boss", "Sabre Warlord"]},
+    {"n": 7, "name": "Skeleton Bandits", "faction": "62792-rebirth.mod", "chief": "62807-rebirth.mod", "successors": ["New Iron Chief", "Iron Warlord"]},
+    {"n": 8, "name": "Skin Bandits", "faction": "63028-Dialogue.mod", "chief": "62981-Dialogue.mod", "successors": ["New Skin Master", "Skin Warlord"]},
+    {"n": 9, "name": "Crab Raiders", "faction": "62806-rebirth.mod", "chief": "62827-rebirth.mod", "successors": ["New Crab Chief", "Crab Warlord"]},
+    {"n": 10, "name": "Reavers", "faction": "62805-rebirth.mod", "chief": "95756-__december17.mod", "successors": ["New Reaver Lord", "Reaver Warlord"]},
+    {"n": 11, "name": "Kral's Chosen", "faction": "51357-rebirth.mod", "chief": "56727-Dialogue.mod", "successors": ["New Chosen Chief", "Chosen Warlord"]},
+    {"n": 12, "name": "Hounds", "faction": "48814-Dialogue.mod", "chief": "48447-Dialogue.mod", "successors": ["New Hound Boss", "Hound Warlord"]},
+    {"n": 13, "name": "Yabuta Outlaws", "faction": "1532482-__May 18 2.mod", "chief": "63371-Dialogue.mod", "successors": ["New Outlaw Chief", "Outlaw Warlord"]},
+    {"n": 14, "name": "Dust Raiders", "faction": "5003620-Bandit Variety.mod", "chief": "5003622-Bandit Variety.mod", "successors": ["New Raider Boss", "Raider Warlord"]},
+    {"n": 15, "name": "Dark Reavers", "faction": "5131014-Dark Hive.mod", "chief": "5131017-Dark Hive.mod", "successors": ["New Dark Reaver Chief", "Dark Reaver Warlord"]},
+    {"n": 16, "name": "Black Desert Ninjas", "faction": "66292-rebirth.mod", "chief": "33-Minor Faction Overhaul - Black Desert Ninjas.mod", "successors": ["New Cloud Master", "Cloud Warlord"]},
+    {"n": 17, "name": "The Gorrillo Bandits", "faction": "96261-rebirth.mod", "chief": "96263-rebirth.mod", "successors": ["New Gorrillo Boss", "Gorrillo Warlord"]}
+  ]
+}
