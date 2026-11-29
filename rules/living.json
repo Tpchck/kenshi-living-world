@@ -136,6 +136,41 @@
       {"faction": "Nomads", "race": "18960-gamedata.base", "weight": 3}
     ]
   },
+  "frontline": {
+    "enabled": true, "sid_base": 797000, "total_cap": 0.08,
+    "_doc": "Playtest word 29.11, wave A of the build queue (tools/streams/frontline.py): state-gated biome spawns, world side only. antislaver: patrol copies where a master's caravan walks (Tinfist and the caravan's masters alive); caravan biomes read in the data 29.11, Empire (spawn weight 3) and The Swamp (a third-party child quest state) left out. wars: only pairs at -100 both ways that rarely meet at the start (Holy Nation / Shek in Okran's Gulf, where Seta holds off the Shek, and the Border Zone; Holy Nation / United Cities in Skimsands); Bast and Shek / Berserkers already meet often. fall: freed slaves on a fallen master's caravan ground, a starving column in the Great Desert after Longen (Heft's famine), predator packs already listed in the same Holy biome after the Holy Lord; Tengu's fall is not added (third-party rows cover it). inquisitors: more biome entries for the two roaming templates, their own states. Weights are shares of the biome's spawn sum: a group adds at most `cap`, all groups at most `total_cap`; `n` is the fixed sid offset (sid_base + n of KMM_Fix.mod), never reuse a number.",
+    "groups": {
+      "antislaver": {"enabled": true, "cap": 0.03, "counts": [], "entries": [
+        {"n": 0, "name": "Anti-slaver road patrol", "squad": "1532946-__world reactions NE.mod", "states": [["1533661-__world reactions Slavers.mod", 1], ["59585-Dialogue.mod", 1]], "biomes": {"The Great Desert": 3, "Heng": 3, "Grey Desert": 3, "The Outlands": 3}},
+        {"n": 1, "name": "Anti-slaver road patrol", "squad": "1532946-__world reactions NE.mod", "states": [["1533661-__world reactions Slavers.mod", 1], ["1533502-__world reactions Slavers.mod", 1]], "biomes": {"Grey Desert": 2, "Stormgap Coast": 3}},
+        {"n": 2, "name": "Anti-slaver road patrol", "squad": "1532946-__world reactions NE.mod", "states": [["1533661-__world reactions Slavers.mod", 1], ["1533507-__world reactions Slavers.mod", 1], ["1533504-__world reactions Slavers.mod", 1]], "biomes": {"Heng": 3}},
+        {"n": 3, "name": "Anti-slaver road patrol", "squad": "1532946-__world reactions NE.mod", "states": [["1533661-__world reactions Slavers.mod", 1], ["1533503-__world reactions Slavers.mod", 1], ["5000212-Bandit Variety.mod", 1]], "biomes": {"The Great Desert": 3}},
+        {"n": 4, "name": "Anti-slaver road patrol", "squad": "1532946-__world reactions NE.mod", "states": [["1533661-__world reactions Slavers.mod", 1], ["1533506-__world reactions Slavers.mod", 1]], "biomes": {"The Hook": 20}},
+        {"n": 5, "name": "Anti-slaver road patrol", "squad": "1532946-__world reactions NE.mod", "states": [["1533661-__world reactions Slavers.mod", 1], ["1533501-__world reactions Slavers.mod", 1]], "biomes": {"The Hook": 20}}
+      ]},
+      "wars": {"enabled": true, "cap": 0.05, "counts": [], "entries": [
+        {"n": 100, "name": "Holy war band", "squad": "1532650-__world reactions.mod", "states": [["57392-rebirth.mod", 1], ["1532623-__world reactions.mod", 1]], "biomes": {"Okran's Gulf": 4, "Border Zone": 4}},
+        {"n": 101, "name": "Shek war band", "squad": "51321-rebirth.mod", "states": [["1532623-__world reactions.mod", 1], ["57392-rebirth.mod", 1]], "biomes": {"Okran's Gulf": 4, "Border Zone": 4}},
+        {"n": 102, "name": "Holy war band", "squad": "1532650-__world reactions.mod", "states": [["57392-rebirth.mod", 1], ["59583-Dialogue.mod", 1]], "biomes": {"Skimsands": 4}},
+        {"n": 103, "name": "Empire war band", "squad": "1532843-__world reactions NE.mod", "states": [["59583-Dialogue.mod", 1], ["57392-rebirth.mod", 1]], "biomes": {"Skimsands": 4}}
+      ]},
+      "fall": {"enabled": true, "cap": 0.03, "counts": [], "entries": [
+        {"n": 200, "name": "Freed slaves", "squad": "54468-Dialogue.mod", "states": [["1533506-__world reactions Slavers.mod", 0]], "biomes": {"The Hook": 15}},
+        {"n": 201, "name": "Freed slaves", "squad": "54468-Dialogue.mod", "states": [["1533501-__world reactions Slavers.mod", 0]], "biomes": {"The Hook": 15}},
+        {"n": 202, "name": "Freed slaves", "squad": "54468-Dialogue.mod", "states": [["1533502-__world reactions Slavers.mod", 0]], "biomes": {"Grey Desert": 3, "Stormgap Coast": 3}},
+        {"n": 203, "name": "Freed slaves", "squad": "54468-Dialogue.mod", "states": [["1533507-__world reactions Slavers.mod", 0]], "biomes": {"Heng": 5}},
+        {"n": 204, "name": "Freed slaves", "squad": "54468-Dialogue.mod", "states": [["1533503-__world reactions Slavers.mod", 0]], "biomes": {"The Great Desert": 5}},
+        {"n": 210, "name": "Starving column", "squad": "1307-gamedata.base", "states": [["59585-Dialogue.mod", 0]], "biomes": {"The Great Desert": 8}},
+        {"n": 220, "name": "Wild golden wolf pack", "squad": "5007852-Edit Dogs.mod", "states": [["57392-rebirth.mod", 0]], "biomes": {"Okran's Valley": 6}},
+        {"n": 221, "name": "Wild hyena pack", "squad": "5007282-Subspecies.mod", "states": [["57392-rebirth.mod", 0]], "biomes": {"Okran's Pride": 6}},
+        {"n": 222, "name": "Wild wolf pack", "squad": "4009-gamedata.base", "states": [["57392-rebirth.mod", 0]], "biomes": {"Okran's Gulf": 3}}
+      ]},
+      "inquisitors": {"enabled": true, "cap": 0.04, "counts": ["1532651-__world reactions.mod", "1412-gamedata.base", "47-KMM_Relics.mod"], "entries": [
+        {"squad": "1532651-__world reactions.mod", "biomes": {"Arm of Okran": 1, "Bast": 3}},
+        {"squad": "1412-gamedata.base", "biomes": {"Okran's Pride": 3, "Bast": 3, "Skimsands": 2}}
+      ]}
+    }
+  },
   "bridge": {
     "enabled": true,
     "_doc": "Р-мост: зарезервированные WORLD_EVENT_STATE KMM (по ванили всегда ложны: союзник и враг одной фракции сразу) отвечает build/KMM_Native/scripts/init/kmm_bridge.lua через хук ws_set из живого ядра (getFactionForce), в памяти, не в сейве. При загрузке проверка себя: «ws bridge ok» / «ws bridge fail» (fail — мост молчит, данные ванильные).",

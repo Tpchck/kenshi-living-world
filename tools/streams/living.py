@@ -1028,6 +1028,7 @@ def _write_lua(path, data):
 ROWS = (("medicine", _medicine), ("rumors", _rumors), ("aftermath", _aftermath), ("arrival", _arrival), ("bars", _bars),
         ("law", _law), ("road_hunters", _road_hunters), ("street", _street),
         ("prices", _prices), ("slavery", _slavery), ("races_add", _races_add),
+        ("frontline", lambda L, R: __import__("frontline").apply(L, R)),
         ("bridge", _bridge))
 
 
