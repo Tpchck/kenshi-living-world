@@ -7,5 +7,10 @@
 	"ko_hook": true,
 	"drive_log": true,
 	"drive_bias": false,
-	"drive_mult": 4.0
+	"drive_mult": 4.0,
+	"routine_log": true,
+	"routine_bias": false,
+	"routine_mult": 3.0,
+	"routine_night_from": 22,
+	"routine_night_to": 6
 }

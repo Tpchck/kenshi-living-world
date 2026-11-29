@@ -24,7 +24,7 @@
 #include "snapread.h"
 #include <tlhelp32.h>
 
-#define KMM_VERSION "2.9.0"
+#define KMM_VERSION "2.10.0"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -1297,6 +1297,170 @@ static int L_drive_stats(lua_State* L)
     return 1;
 }
 
+// ---------------------------------------------------------------- routine: NPC sleep by the clock (AI::_NV_scoreGoToBed / _NV_scoreGetOutOfBed)
+// Log-only hooks on the two exported bed scores (by name, never a header RVA); the original runs first. Log: score, game hour (handed by Lua
+// with routine_hour), isSleeping (StateBroadcastData +0xB4 through the exported AI::getStateBroadcast; -9 = unreadable) and whether Lua marked
+// the character a town resident NPC. The bias (routine_bias, off by default) only touches marked characters, never a virtual call by a guessed
+// slot: at night the go-to-bed score is multiplied by routine_mult and the get-out-of-bed score divided, by day the other way round. The hour
+// is believed for 150 s after Lua set it, a stale clock = no bias. Marks expire, Lua marks NPC town residents only (never the player's people).
+// Helpers (character and medical getters) are the drive hook's, so the drive hook must be installed.
+static const int RT_MARK_MAX = 96;
+static const int RT_LOG_PER_FN = 3;
+static DriveNeed g_rtMark[RT_MARK_MAX];
+static SRWLOCK g_rtLock = SRWLOCK_INIT;
+static volatile LONG g_rtN = 0, g_rtHooked = 0, g_rtBias = 0;
+static volatile LONG64 g_rtCalls[2], g_rtLogged[2], g_rtMarkedSeen[2], g_rtBiased[2], g_rtFail = 0, g_rtNoClock = 0;
+static volatile LONG64 g_rtHourTick = 0;      // GetTickCount64 of the last routine_hour
+static volatile LONG g_rtHourX100 = -1;       // hour * 100
+static float g_rtMult = 3.0f, g_rtFrom = 22.0f, g_rtTo = 6.0f;
+typedef float (*BedScore_t)(void* self, const void* subject, const void* pos);
+typedef void* (*AIGetBroadcast_t)(void* ai);
+static BedScore_t g_rtOrig[2] = { NULL, NULL };
+static AIGetBroadcast_t g_rtGetBc = NULL;
+static bool RtIsNight(float h) { return g_rtFrom > g_rtTo ? (h >= g_rtFrom || h < g_rtTo) : (h >= g_rtFrom && h < g_rtTo); }
+static int RtSleeping(void* ai)
+{
+    __try
+    {
+        if (!g_rtGetBc) return -9;
+        void* bc = g_rtGetBc(ai);
+        if (!bc || ((uintptr_t)bc & 7)) return -9;
+        return *(const int*)((const char*)bc + 0xB4);
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return -9; }
+}
+static float RtHook(int fn, void* self, const void* subject, const void* pos)
+{
+    float sc = g_rtOrig[fn](self, subject, pos);
+    InterlockedIncrement64(&g_rtCalls[fn]);
+    bool anyMark = g_rtN > 0;
+    bool wantLog = g_rtLogged[fn] < 1;
+    if (!anyMark && !wantLog) return sc;
+    void* med = NULL; float unused = -1.0f;
+    if (!DriveRead(self, &med, &unused)) { InterlockedIncrement64(&g_rtFail); return sc; }
+    bool marked = false;
+    if (anyMark && med)
+    {
+        ULONGLONG now = GetTickCount64();
+        AcquireSRWLockShared(&g_rtLock);
+        for (int i = 0; i < RT_MARK_MAX; ++i) if (g_rtMark[i].med == med && now < g_rtMark[i].until) { marked = true; break; }
+        ReleaseSRWLockShared(&g_rtLock);
+    }
+    if (marked) InterlockedIncrement64(&g_rtMarkedSeen[fn]);
+    float hour = -1.0f;
+    {
+        LONG hx = g_rtHourX100;
+        ULONGLONG age = GetTickCount64() - (ULONGLONG)g_rtHourTick;
+        if (hx >= 0 && age <= 150000) hour = (float)hx / 100.0f; else InterlockedIncrement64(&g_rtNoClock);
+    }
+    if ((marked || wantLog) && g_rtLogged[fn] < RT_LOG_PER_FN)
+    {
+        InterlockedIncrement64(&g_rtLogged[fn]);
+        Logf(false, "routine: %s score=%.3f hour=%.2f sleeping=%d marked=%d (marked = a town resident NPC handed by Lua; hour -1 = no clock from Lua)",
+             fn == 0 ? "goToBed" : "getOutOfBed", sc, hour, RtSleeping(self), marked ? 1 : 0);
+    }
+    if (g_rtBias && marked && hour >= 0.0f)
+    {
+        bool night = RtIsNight(hour);
+        bool up = (fn == 0) == night;        // go-to-bed at night and get-out-of-bed by day are raised, the other two lowered
+        InterlockedIncrement64(&g_rtBiased[fn]);
+        return up ? sc * g_rtMult : sc / g_rtMult;
+    }
+    return sc;
+}
+static float RtHookBed(void* self, const void* subject, const void* pos) { return RtHook(0, self, subject, pos); }
+static float RtHookUp(void* self, const void* subject, const void* pos) { return RtHook(1, self, subject, pos); }
+static bool InstallRoutineHook(bool bias, float mult, float from, float to)
+{
+    HMODULE kl = GetModuleHandleA("KenshiLib.dll");
+    if (!kl) return false;
+    void* pb = (void*)GetProcAddress(kl, "?_NV_scoreGoToBed@AI@@QEAAMAEBVhand@@AEBVVector3@Ogre@@@Z");
+    void* pu = (void*)GetProcAddress(kl, "?_NV_scoreGetOutOfBed@AI@@QEAAMAEBVhand@@AEBVVector3@Ogre@@@Z");
+    g_rtGetBc = (AIGetBroadcast_t)GetProcAddress(kl, "?getStateBroadcast@AI@@QEAAPEAVStateBroadcastData@@XZ");
+    if (!pb || !pu || !InKenshiLib(pb) || !InKenshiLib(pu)) { Log("routine: _NV_scoreGoToBed or _NV_scoreGetOutOfBed export not found, hook skipped", true); return false; }
+    intptr_t rb = KenshiLib::GetRealAddress(pb), ru = KenshiLib::GetRealAddress(pu);
+    if (!rb || !ru) { Log("routine: GetRealAddress returned 0, hook skipped", true); return false; }
+    if (mult >= 1.0f && mult <= 50.0f) g_rtMult = mult;
+    if (from >= 0.0f && from < 24.0f && to >= 0.0f && to < 24.0f && from != to) { g_rtFrom = from; g_rtTo = to; }
+    InterlockedExchange(&g_rtBias, bias ? 1 : 0);
+    if (KenshiLib::AddHook((void*)rb, (void*)&RtHookBed, (void**)&g_rtOrig[0]) != KenshiLib::SUCCESS || !g_rtOrig[0])
+    { g_rtOrig[0] = NULL; InterlockedExchange(&g_rtBias, 0); Log("routine: AddHook(_NV_scoreGoToBed) failed", true); return false; }
+    if (KenshiLib::AddHook((void*)ru, (void*)&RtHookUp, (void**)&g_rtOrig[1]) != KenshiLib::SUCCESS || !g_rtOrig[1])
+    {
+        g_rtOrig[1] = NULL;
+        InterlockedExchange(&g_rtBias, 0);    // a bias on one score only would keep NPCs in bed
+        Log("routine: AddHook(_NV_scoreGetOutOfBed) failed, only go-to-bed is hooked (logged, no bias)", true);
+    }
+    InterlockedExchange(&g_rtHooked, 1);
+    return true;
+}
+// routine_mark(medical, seconds) -> true | false, reason: a town resident NPC (Lua decides)
+static int L_routine_mark(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try
+    {
+        if (!g_rtHooked) { a->pushBoolean(L, 0); a->pushString(L, "no hook"); return 2; }
+        const void* med = ArgMedical(a, L, 1);
+        if (!med) { a->pushBoolean(L, 0); a->pushString(L, "not a MedicalSystem"); return 2; }
+        double s = a->type(L, 2) == 3 ? a->toNumber(L, 2) : 0;
+        if (!(s > 0 && s <= 600)) { a->pushBoolean(L, 0); a->pushString(L, "seconds out of range"); return 2; }
+        ULONGLONG now = GetTickCount64(), until = now + (ULONGLONG)(s * 1000.0);
+        int slot = -1;
+        AcquireSRWLockExclusive(&g_rtLock);
+        for (int i = 0; i < RT_MARK_MAX && slot < 0; ++i) if (g_rtMark[i].med == med) slot = i;
+        for (int i = 0; i < RT_MARK_MAX && slot < 0; ++i) if (!g_rtMark[i].med || now >= g_rtMark[i].until) slot = i;
+        if (slot >= 0) { g_rtMark[slot].med = med; g_rtMark[slot].until = until; }
+        LONG n = 0;
+        for (int i = 0; i < RT_MARK_MAX; ++i) if (g_rtMark[i].med && now < g_rtMark[i].until) ++n;
+        InterlockedExchange(&g_rtN, n);
+        ReleaseSRWLockExclusive(&g_rtLock);
+        if (slot < 0) { a->pushBoolean(L, 0); a->pushString(L, "full"); return 2; }
+        a->pushBoolean(L, 1);
+        return 1;
+    }
+    catch (...) { a->pushBoolean(L, 0); return 1; }
+}
+// routine_hour(hour 0..24) -> true: the game hour as Lua reads it (believed 150 s)
+static int L_routine_hour(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try
+    {
+        double h = a->type(L, 1) == 3 ? a->toNumber(L, 1) : -1;
+        if (!(h >= 0 && h < 24)) { a->pushBoolean(L, 0); return 1; }
+        InterlockedExchange(&g_rtHourX100, (LONG)(h * 100.0));
+        InterlockedExchange64((volatile LONG64*)&g_rtHourTick, (LONG64)GetTickCount64());
+        a->pushBoolean(L, 1);
+        return 1;
+    }
+    catch (...) { a->pushBoolean(L, 0); return 1; }
+}
+static int L_routine_stats(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try
+    {
+        a->newTable(L);
+        SetNum(a, L, "hook", (double)g_rtHooked);
+        SetNum(a, L, "bias", (double)g_rtBias);
+        SetNum(a, L, "marks", (double)g_rtN);
+        SetNum(a, L, "bed_calls", (double)g_rtCalls[0]);
+        SetNum(a, L, "up_calls", (double)g_rtCalls[1]);
+        SetNum(a, L, "bed_marked", (double)g_rtMarkedSeen[0]);
+        SetNum(a, L, "up_marked", (double)g_rtMarkedSeen[1]);
+        SetNum(a, L, "bed_biased", (double)g_rtBiased[0]);
+        SetNum(a, L, "up_biased", (double)g_rtBiased[1]);
+        SetNum(a, L, "no_clock", (double)g_rtNoClock);
+        SetNum(a, L, "read_fail", (double)g_rtFail);
+    }
+    catch (...) { a->pushNil(L); }
+    return 1;
+}
+
 // ko_hold(medical, seconds) -> true | false, reason
 static int L_ko_hold(lua_State* L)
 {
@@ -1461,6 +1625,9 @@ static const KenshiLua_Reg g_funcs[] = {
     { "ko_stats", L_ko_stats },
     { "drive_mark", L_drive_mark },
     { "drive_stats", L_drive_stats },
+    { "routine_mark", L_routine_mark },
+    { "routine_hour", L_routine_hour },
+    { "routine_stats", L_routine_stats },
     { "clock", L_clock },
     { "limb_menu", L_limb_menu },
     { "limb_take", L_limb_take },
@@ -1708,6 +1875,22 @@ static void StartPluginImpl()
             if (InstallDriveHook(db, mult)) Logf(false, "Tasker::score hook installed (drive, bias %s, x%.1f)", db ? "on" : "off", g_drMult);
         }
         else Log("drive_log=false and drive_bias=false in kmm_native.json, drive hook not installed", false);
+    }
+
+    // NPC routine: the two bed scores, log-only by default; the bias is a second switch, off (docs/modules/runtime/native.md)
+    {
+        bool rl = (JsonToken(js, "routine_log") != "false");      // default true
+        bool rb = (JsonToken(js, "routine_bias") == "true");      // default false
+        std::string rm = JsonToken(js, "routine_mult"), rf = JsonToken(js, "routine_night_from"), rt = JsonToken(js, "routine_night_to");
+        float mult = rm.empty() ? 3.0f : (float)atof(rm.c_str());
+        float from = rf.empty() ? 22.0f : (float)atof(rf.c_str());
+        float to = rt.empty() ? 6.0f : (float)atof(rt.c_str());
+        if (rl || rb)
+        {
+            if (!g_driveHooked) Log("routine: needs the drive hook helpers (drive_log on), hook skipped", true);
+            else if (InstallRoutineHook(rb, mult, from, to)) Logf(false, "bed score hooks installed (routine, bias %s, x%.1f, night %.0f-%.0f)", g_rtBias ? "on" : "off", g_rtMult, g_rtFrom, g_rtTo);
+        }
+        else Log("routine_log=false and routine_bias=false in kmm_native.json, bed hooks not installed", false);
     }
 
     if (g_ttWanted) InstallTooltipHooks();

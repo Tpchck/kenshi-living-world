@@ -74,6 +74,20 @@ Plugin version 2.9.0 (`KMM_VERSION`; 2.8.0 = the limb verb, 2.9.0 = the drive ho
   (member offsets are version-proof, the vtable slot comes from the header), that the call comes on a thread where reading these objects is safe
   (inferred AI update), and whether the multiplier moves any NPC (depends on the food goals being in the NPC's package at all, a data question).
 
+## Routine hook (2.10.0, 29.11, source only, never compiled)
+- `AI::_NV_scoreGoToBed` and `AI::_NV_scoreGetOutOfBed` are hooked by their exported names (signature float(AI*, const hand&, const Vector3&), from
+  KenshiLib.def); the original runs first. Needs the drive hook (it shares its character and medical getters). The third-party squad plugin hooks the same two
+  functions for its own squads: the hooks chain; the order is unproven.
+- Log-only (switch `routine_log`, default on): `routine: goToBed|getOutOfBed score= hour= sleeping= marked=` (up to 3 lines per function per session);
+  `sleeping` is StateBroadcastData +0xB4 (a three-state, doc value) through the exported `AI::getStateBroadcast`, -9 = unreadable.
+- Bias (switch `routine_bias`, default OFF; `routine_mult` 3.0, `routine_night_from` 22, `routine_night_to` 6 in kmm_native.json): only for a character
+  Lua marked (a town resident NPC) and only while the hour from Lua is under 150 s old. At night go-to-bed x mult and get-out-of-bed / mult, by day
+  the reverse. If the second hook fails the bias is switched off. No virtual call by a guessed slot.
+- Lua: `routine_mark(medical, seconds)`, `routine_hour(h)`, `routine_stats()`. Counters appear in stock.log `ROUTINE:` (module Town).
+- Signs: RE_Kenshi log `bed score hooks installed (routine, bias off, x3.0, night 22-6)`, then `routine:` lines; `routine: ... not found, hook skipped` = no hook.
+- Unproven: the hooks themselves (first call), the argument types of the mangled names, the scale of the scores (a multiplier moves a score of 0 nowhere),
+  whether the engine's own sleep goals follow the score at all, the +0xB4 offset, and what the bias does to sleep of wounded residents (the engine's score also carries first aid).
+
 ## State and switches
 - Switches in rules/features.json `native` block. Memory overrides are not saved. `RE_Kenshi.json` registers the plugin.
 

@@ -7,7 +7,9 @@
   "tooltip_compact": true,
   "ko_hook": true,
   "drive_log": true,
-  "drive_bias": false
+  "drive_bias": false,
+  "routine_log": true,
+  "routine_bias": false
  },
  "slots_ext": true,
  "dedup_pools": true,

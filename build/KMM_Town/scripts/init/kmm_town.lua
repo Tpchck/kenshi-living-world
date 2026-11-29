@@ -64,6 +64,7 @@ local DEFAULTS = {
   -- U3: голод города в его постройках (рычаг №5 docs/core/world.md). Загруженные производства и фермы города рядом с игроком:
   -- полка их категории (KMM_Stock.level) ниже famine_hi — часть построек (до всех при famine_lo) теряет вход (ConsumptionItem.amount; только при слоте
   -- дирижёра, запомненное возвращается) и встаёт в ванильное PRODUCTION_STARVED; полка поднялась — откат. Постройки игрока и шахты (KMM_Ore) не трогаем.
+  routine_probe = true, routine_mark = true, routine_mark_s = 120,   -- 29.11 NPC routine: read probes once per session (ROUTINE probe) and a mark of town resident NPCs for the native bed-score hooks (the bias is a native switch, off)
   famine_enabled = true, famine_lo = 0.1, famine_hi = 0.3,
   famine_radius = 1800, famine_max_objects = 60, famine_max_buildings = 24,
   famine_changes_per_cycle = 2,   -- плавность: построек, меняющих состояние за цикл
@@ -286,8 +287,104 @@ local function gov_snap()
 end
 -- T-016: a character at work on any building that is not a town machine (a mine, a drill) is busy, never a porter (KMM_Ore,
 -- which named the ore templates, is retired 26.11; the work action itself says enough). No engine call beyond classify's own.
+-- ROUTINE (29.11): NPC sleep by the clock. First step: read probes (once per session, each stage under a lock file) and a mark for the native
+-- bed-score hooks (KMM_Native routine_*: log-only; the bias is its own native switch, off). A town resident NPC near the player is marked for
+-- routine_mark_s seconds; the game hour is handed over every cycle. Reads only: the shared TaskData durations are never written here.
+local RO = { off = nil, stage = {}, marks = 0, seen = 0, skipped = 0, npath = 0, t_log = 0, hour = nil }
+local function ro_dir() return KMM_ROOT("C:/KenshiModMap/state/") end
+local function ro_ok()
+  if RO.off ~= nil then return not RO.off end
+  local d = ro_dir()
+  local fo = io.open(d .. "probe_routine.off", "r"); if fo then fo:close(); RO.off = true; return false end
+  local fl = io.open(d .. "probe_routine.lock", "r")
+  if fl then
+    fl:close()
+    local o = io.open(d .. "probe_routine.off", "w"); if o then o:write("disabled: previous session crashed in the routine probe\n"); o:close() end
+    pcall(os.remove, d .. "probe_routine.lock")
+    tlog("ROUTINE probe DISABLED forever: previous session crashed during it (state/probe_routine.off)")
+    RO.off = true; return false
+  end
+  RO.off = false; return true
+end
+local function ro_hour()
+  local d = game_day()
+  if not d then return nil end
+  return (d % 1) * 24
+end
+local function ro_stage(name, fn)   -- one stage once per session, under the lock; a Lua error is not a crash (lock removed), a native crash leaves the lock
+  if RO.stage[name] or not ro_ok() then return end
+  RO.stage[name] = true
+  local lock = ro_dir() .. "probe_routine.lock"
+  pcall(function() local f = io.open(lock, "w"); if f then f:write(name .. " " .. tostring(os.time())); f:close() end end)
+  local ok, err = pcall(fn)
+  if not ok then tlog("ROUTINE probe " .. name .. " ERR " .. tostring(err)) end
+  pcall(os.remove, lock)
+end
+local function ro_taskdata()
+  local out = { "ROUTINE probe taskdata:" }
+  local TT = rawget(_G, "TaskType")
+  local TR = rawget(_G, "TaskRepertoire")
+  if type(TT) ~= "table" and type(TT) ~= "userdata" then out[#out + 1] = "no TaskType global"; tlog(table.concat(out, " ")); return end
+  for _, nm in ipairs({ "RELAX_IN_TOWN_PACKAGE", "GO_HOME_AND_GO_TO_BED", "PATROL_TOWN" }) do
+    local okt, tt = pcall(function() return TT[nm] end)
+    local td, how
+    if okt and tt ~= nil and TR ~= nil then
+      local ok1, r1 = pcall(function() return TR.getTaskData(tt) end)
+      if ok1 and r1 ~= nil then td, how = r1, "static" end
+      if not td then local ok2, r2 = pcall(function() return TR:getTaskData(tt) end); if ok2 and r2 ~= nil then td, how = r2, "method" end end
+    end
+    if td then
+      local function f(k) local ok, v = pcall(function() return td[k] end); return ok and tostring(v) or "ERR" end
+      out[#out + 1] = string.format("%s[%s] durationMin=%s durationFuzz=%s isDurationBased=%s endsAfterTime=%s", nm, how, f("durationMin"), f("durationFuzz"), f("isDurationBased"), f("endsAfterTime"))
+    else out[#out + 1] = nm .. " no TaskData (" .. (TR == nil and "no TaskRepertoire global" or okt and "no binding" or "no enum") .. ")" end
+  end
+  tlog(table.concat(out, " "))
+end
+local function ro_score(tag, ch, h)
+  local ai = ch:getAI()
+  local hd, pos = ch:getHandle(), ch:getPosition()
+  local ok, v = pcall(function() return ai:scoreGoToBed(hd, pos) end)
+  tlog(string.format("ROUTINE probe scoreGoToBed %s: hour=%.2f score=%s", tag, h, ok and tostring(v) or ("ERR " .. tostring(v))))
+end
+local function ro_paths(ch)
+  local ok, n = pcall(function() local c = 0; for _ in pairs(ch:getAI():getTaskSystem().pathFailures) do c = c + 1 end; return c end)
+  RO.npath = RO.npath + 1
+  tlog(string.format("ROUTINE probe pathFailures npc %d: %s", RO.npath, ok and tostring(n) or ("ERR " .. tostring(n))))
+end
+local function ro_note(ch)
+  if cfg.routine_probe == false and cfg.routine_mark == false then return end
+  if ch:isPlayerCharacter() or ch:isAnimal() then return end
+  local okr, res = pcall(ch.isResident, ch)
+  if not (okr and res) then return end
+  RO.seen = RO.seen + 1
+  local now = os.time()
+  local h = ro_hour()
+  local nat = rawget(_G, "KMM_Native")
+  if h and type(nat) == "table" and type(nat.routine_hour) == "function" and now ~= RO.t_hour then RO.t_hour = now; pcall(nat.routine_hour, h) end
+  if cfg.routine_probe ~= false and h then
+    ro_stage("taskdata", ro_taskdata)
+    if RO.npath < 3 and not RO.stage["paths" .. RO.npath] then ro_stage("paths" .. RO.npath, function() ro_paths(ch) end) end
+    if h >= 22 or h < 5 then ro_stage("night", function() ro_score("night", ch, h) end)
+    elseif h >= 9 and h < 19 then ro_stage("day", function() ro_score("day", ch, h) end) end
+  end
+  if cfg.routine_mark ~= false then
+    if type(nat) ~= "table" or type(nat.routine_mark) ~= "function" then RO.skipped = RO.skipped + 1; return end
+    local ok, r = pcall(function() return nat.routine_mark(ch:getMedical(), cfg.routine_mark_s) end)
+    if ok and r then RO.marks = RO.marks + 1 else RO.skipped = RO.skipped + 1 end
+  end
+  if now - RO.t_log >= 900 then
+    RO.t_log = now
+    local okd, ds = pcall(function() return type(nat) == "table" and type(nat.routine_stats) == "function" and nat.routine_stats() or nil end)
+    if okd and type(ds) == "table" then
+      tlog(string.format("ROUTINE: residents_seen=%d marked=%d skipped=%d | native hook=%d bias=%d marks=%d bed_calls=%d up_calls=%d bed_marked=%d up_marked=%d bed_biased=%d up_biased=%d no_clock=%d read_fail=%d",
+        RO.seen, RO.marks, RO.skipped, ds.hook or 0, ds.bias or 0, ds.marks or 0, ds.bed_calls or 0, ds.up_calls or 0, ds.bed_marked or 0, ds.up_marked or 0, ds.bed_biased or 0, ds.up_biased or 0, ds.no_clock or 0, ds.read_fail or 0))
+    else tlog(string.format("ROUTINE: residents_seen=%d marked=%d skipped=%d | native routine_stats not available", RO.seen, RO.marks, RO.skipped)) end
+  end
+end
+local g_ro_note = guarded("routine", ro_note)
 -- разбор одного персонажа города: мастер / носильщик-кандидат / торговец
 local function classify(ch, out)
+  g_ro_note(ch)
   local hd = ch:getHandle()
   local k = hkey(hd)
   out.by_key[k] = hd
@@ -1051,6 +1148,7 @@ KMM_Town.status = function()
 end
 KMM_Town.u3 = function() return RT.u3 end   -- U3: счётчики голода в постройках (passes/starved/restored/kept/flipped/...)
 KMM_Town.carrying = function(k) return RT.jobs[k] ~= nil end   -- porter with an item of a job (k = hand:toString()): KMM_Traces leaves him alone
+KMM_Town.routine = function() return RO end
 KMM_Town._rt = RT
 rawset(_G, "KMM_Town", KMM_Town)
 

@@ -37,6 +37,21 @@ Returned in T-003 from the parent of a4f55e1 (deleted 19.11). Data part (AI pack
 - Visibility: the item lies in the crate, the porter walks with it, then it lies on the shop shelf; arrival is checked every poll (2 s).
 - U3: vanilla `PRODUCTION_STARVED` by the Stock shelf, smooth, with rollback on abundance.
 
+## NPC routine (29.11, first step: read probes and marks)
+- Question: when do the engine's town residents go to bed and get up, and can the build move that to the clock. Switches `routine_probe`,
+  `routine_mark` (`routine_mark_s` 120 s) in the module config; every resident NPC the scan meets (never a player character or an animal) is
+  handed to `KMM_Native.routine_mark`, and the game hour (days fraction x 24, as in Predators) to `routine_hour`, once per cycle. Nothing is written
+  to the world; the shared TaskData durations are only read.
+- Probes, once per session each, every stage under `state/probe_routine.lock` (left behind = the call crashed; the next session writes
+  `state/probe_routine.off` and skips them for good): TaskData of RELAX_IN_TOWN_PACKAGE, GO_HOME_AND_GO_TO_BED, PATROL_TOWN (durationMin,
+  durationFuzz, isDurationBased, endsAfterTime), `AI:scoreGoToBed` for one NPC at night (22-5 h) and one by day (9-19 h), size of
+  `AITaskSytem.pathFailures` for three NPCs.
+- Signs: stock.log `TRADE ROUTINE probe taskdata: ...`, `ROUTINE probe scoreGoToBed night|day: hour= score=`, `ROUTINE probe pathFailures npc N: n`
+  (`ERR` or `no TaskData (no TaskRepertoire global)` = that binding does not exist as written), and every 15 min `ROUTINE: residents_seen= marked= skipped= | native hook= bias=
+  marks= bed_calls= up_calls= bed_marked= up_marked= bed_biased= up_biased= no_clock= read_fail=`.
+- Unproven: every binding of the probes (how Lua reaches a TaskData by type is a guess with two spellings; none may exist), that `Character:isResident` means
+  a town resident for a non-trader, that the hour is days fraction x 24 (day start at midnight), and the whole native side (docs/modules/runtime/native.md).
+
 ## State and switches
 - No save of its own: counters in conductor slot `S.town[sid].vis`. Switch `runtime_off: town` (KMM_Gov); guard per function.
 
