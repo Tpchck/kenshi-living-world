@@ -1043,6 +1043,13 @@ local MODS = {
   { "nemesis", "KMM_Nemesis", "nemesis", "nemesis", st_of("counts") },
   { "nemesis_growth", "KMM_Nemesis", nil, "nemesis", none },
   { "limbs", "KMM_Limbs", "limbs", "limbs", field("stats") },
+  { "pact", "KMM_Conductor", nil, "conductor", function(m)
+      local W = call(m, "state"); local P = W and W.pact
+      if type(P) ~= "table" then return {} end
+      local n, act = P.n or {}, 0
+      for _ in pairs(P.p or {}) do act = act + 1 end
+      return { stats = { signed = n.signed, extended = n.extended, active = act, expired = n.expired, broken = n.broken, void = n.void, set = n.set, refused = n.refused } }
+    end },
   { "stock", "KMM_Stock", "stock", "stock", st_of() },
   { "town", "KMM_Town", "town", "town", st_of() },
   { "rumors", "KMM_Rumors", "rumors", "rumors", field("vstat") },

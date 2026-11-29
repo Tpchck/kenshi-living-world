@@ -11,7 +11,8 @@ import json
 import os
 import sys
 
-from kmod import Ref
+import kmod
+from kmod import F32, FilePath, Ref
 
 import synergy as SY
 import living
@@ -21,6 +22,14 @@ from paths import write_json
 RULES = os.path.join(SY.ROOT, "rules", "base_raids.json")
 OUT = os.path.join(SY.ROOT, "build", "KMM_Conductor", "base_raids.json")
 FARM_WORDS = ("farm", "field", "plantation")
+GANG_FATES = os.path.join(SY.ROOT, "rules", "gang_fates.json")
+LUA_SCRIPT_TYPE = 322   # itemType.LUA_SCRIPT (KenshiLua fcs.def), as tools/streams/diplo.py writes it
+T_ME, T_TARGET = 0, 1                                   # TalkerEnum
+CE_EQUALS, CE_MORE_THAN = 0, 2                          # CompareEnum
+DC_PLAYERMONEY, DC_TARGET_IN_TALKING_RANGE, DC_IS_ENEMY, DC_IS_PLAYER = 2, 16, 25, 36   # DialogConditionEnum
+DA_TAKE_MONEY = 8                                       # DialogActionEnum
+OFFER_BLOCK = 100                                       # sids of one power's offer; shared actions from OFFER_ACTIONS
+OFFER_ACTIONS = 900
 
 
 def _live(it, cat):
@@ -50,6 +59,90 @@ def town_regions(ctx):
         for r in _live(t, "faction"):
             by_faction[r.target].add(reg.name)
     return by_region, by_faction
+
+
+def offer_leaders(key_faction, max_n):
+    """Named leaders of a power, in the order of rules/gang_fates.json: a state's leaders or a gang's chief."""
+    G = json.load(open(GANG_FATES, encoding="utf-8"))
+    out = []
+    for g in (G.get("states") or []):
+        if g["faction"] == key_faction:
+            out += list(g.get("leaders") or [])
+    for g in (G.get("gangs") or []):
+        if g["faction"] == key_faction and g.get("chief"):
+            out.append(g["chief"])
+    return list(dict.fromkeys(out))[:max_n]
+
+
+def pact_offer(ctx, s, PA, pact_rows):
+    """The offer conversation of each power (rules pact.offer): its named leaders say the price and the term; the paying line takes the
+    cats and runs the power's script (KMM_Conductor.pact_sign). Sids offer.sid_base + j*100 + k, j = the power's place in key order."""
+    O = PA["offer"]
+    M = ctx.M
+    base = int(O["sid_base"])
+    T = O["text"]
+    acts = {}
+
+    def new(at, tname, name, **kw):
+        k = f"{base + at}-{s.mb.filename}"
+        if k in M or k in s.mb.items:
+            raise RuntimeError(f"base_raids: sid {k} is taken")
+        return s.new(tname, name, sid=k, **kw)
+
+    def dcond(ln, cname, cmp, who, val):   # one DIALOG_ACTION per kind of condition; the value sits in the reference, as in vanilla
+        key = (cname, cmp, who)
+        if key not in acts:
+            acts[key] = new(OFFER_ACTIONS + len(acts), "DIALOG_ACTION", "DIALOG_ACTION",
+                            values={"compare by": cmp, "condition name": cname, "tag": -1, "who": who, "stringvar": ""})
+        ln.refs.setdefault("conditions", []).append(Ref(acts[key].sid, val, 0, 0))
+
+    def line(at, speaker, text):
+        return new(at, "DIALOGUE_LINE", "DIALOGUE_LINE", values={"chance permanent": F32(100.0), "chance temporary": F32(100.0),
+                   "repetition limit": 0, "score bonus": 0, "speaker": speaker, "target is type": 0, "text0": text})
+
+    def child(parent, ln):
+        parent.refs.setdefault("lines", []).append(Ref(ln.sid, 0, 0, 0))
+        return ln
+
+    take = new(OFFER_ACTIONS + 50, "DIALOG_ACTION", "DIALOG_ACTION", values={"action name": DA_TAKE_MONEY})
+    for j, row in enumerate(pact_rows):
+        key, g = row["key"], row["name"]
+        t = (O.get("terms") or {}).get(key)
+        if not t:
+            raise RuntimeError(f"base_raids: no offer terms for {key}")
+        price, days = int(t["price"]), int(t["days"])
+        row["price"], row["days"] = price, days
+        leaders = [x for x in offer_leaders(row["faction"], int(O["max_leaders"])) if x in M and M[x].type_name == "CHARACTER"]
+        if not leaders:
+            s.report["base_raids_offer_no_leader"] += 1
+            continue
+        at = j * OFFER_BLOCK
+        fmt = {"name": g, "n": price, "days": days}
+        dlg = new(at, "DIALOGUE", f"KMM pact offer: {g}", values={
+            "for enemies": False, "locked": False, "monologue": False, "one at a time": False, "chance permanent": F32(100.0),
+            "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0, "target is type": 0, "tag": "KMM_Pact"})
+        dcond(dlg, DC_IS_PLAYER, CE_EQUALS, T_TARGET, 1)
+        dcond(dlg, DC_TARGET_IN_TALKING_RANGE, CE_EQUALS, T_TARGET, 1)
+        dcond(dlg, DC_IS_ENEMY, CE_EQUALS, T_TARGET, 0)
+        greet = child(dlg, line(at + 1, T_ME, T["greet"].format(**fmt)))
+        script = f"{base + at + 6}-{s.mb.filename}"
+        if script in M or script in s.mb.items:
+            raise RuntimeError(f"base_raids: sid {script} is taken")
+        fn = f"kmm_pact_{key}.lua"
+        s.mb.items[script] = kmod.Item(LUA_SCRIPT_TYPE, 0, f"KMM pact script ({key})", script, kmod.CHANGE_NEW | (1 << 4),
+                                       {"file": FilePath(O["script_dir"] + fn), "description": "KMM_Conductor: the pact was paid (KMM_Conductor.pact_sign)"})
+        pay = child(greet, line(at + 2, T_TARGET, T["pay"].format(**fmt)))
+        dcond(pay, DC_PLAYERMONEY, CE_MORE_THAN, T_ME, price - 1)
+        pay.refs.setdefault("effects", []).append(Ref(take.sid, price, 0, 0))
+        pay.refs.setdefault("run lua script", []).append(Ref(script, 0, 0, 0))
+        child(pay, line(at + 3, T_ME, T["ack"].format(**fmt)))
+        no = child(greet, line(at + 4, T_TARGET, T["decline"].format(**fmt)))
+        child(no, line(at + 5, T_ME, T["decline_ack"].format(**fmt)))
+        for x in leaders:
+            s.add_refs(x, "dialogue", [Ref(dlg.sid, 0, 0, 0)])
+        row.update({"dialogue": dlg.sid, "script": script, "script_file": fn, "leaders": leaders})
+        s.report["base_raids_offers"] += 1
+        s.report["base_raids_offer_leaders"] += len(leaders)
 
 
 def world_items(ctx):
@@ -124,6 +217,8 @@ def apply(ctx, s, syn, R=None, out=OUT):
         if total > int(PA["max_campaigns"]):
             raise RuntimeError(f"base_raids: pact gates {total} campaigns, over {PA['max_campaigns']}")
         rep("pact_campaigns", total)
+        if (PA.get("offer") or {}).get("enabled"):
+            pact_offer(ctx, s, PA, data["pact"])
     by_region, by_faction = town_regions(ctx)
     HU = R.get("hunger") or {}
     if HU.get("enabled"):

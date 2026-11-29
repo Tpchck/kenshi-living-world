@@ -17,6 +17,27 @@
     "_doc": "Synthesis answer 4: a pact stops that faction's raids for its term. One reserved state per power (false in vanilla: ally and enemy of the faction at once); every territorial hostile campaign of the power gets the state as a 0 condition. The runtime sets the state for the term (ws_set, same bridge as the turf states); a silent bridge leaves vanilla raids. Only the powers that take tribute or tax from a base (docs/ideas/criminal-paths.md 1.4).",
     "enabled": true,
     "max_campaigns": 60,
+    "offer": {
+      "_doc": "The offer in the world's own terms (docs/decisions/0011 step 5: NPC side). The named leaders of the power (rules/gang_fates.json: states' leaders, a gang's chief) speak a conversation: the price and the term are fixed here and written into build/KMM_Conductor/base_raids.json; the paying line takes the cats (DA_TAKE_MONEY) and runs the power's script, which tells KMM_Conductor (pact_sign). Fixed sids from sid_base, one block of 100 per power in key order. Nothing aimed at the player; it is the player's base that the gated campaigns reach. The price is cats, the term game days.",
+      "enabled": true,
+      "sid_base": 811000,
+      "max_leaders": 4,
+      "script_dir": "./mods/KMM_Conductor/scripts/dialogue/",
+      "terms": {
+        "uc": {"price": 3000, "days": 14},
+        "guild": {"price": 2000, "days": 14},
+        "shek": {"price": 1500, "days": 14},
+        "holy": {"price": 1000, "days": 14},
+        "dust": {"price": 500, "days": 7}
+      },
+      "text": {
+        "greet": "{name} sell a quiet season: {n} cats for {days} days. Our raiders keep off your walls until the term runs out.",
+        "pay": "Here. {n} cats.",
+        "ack": "Counted. The term starts now. When it ends, the raids come back.",
+        "decline": "Not now.",
+        "decline_ack": "Then the roads keep deciding for you."
+      }
+    },
     "factions": {
       "uc": {"faction": "defaultEmpireFactionSID", "name": "United Cities"},
       "guild": {"faction": "1088-gamedata.base", "name": "Traders Guild"},

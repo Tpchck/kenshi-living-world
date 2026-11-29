@@ -772,10 +772,133 @@ function KC.TF.income()
   end
 end
 
+-- base pact (docs/ideas/synthesis.md answer 4) -------------------------------------------------------------------
+-- A power's named leaders sell a quiet season (conversation of tools/streams/base_raids.py: the paying line takes the cats and
+-- runs scripts/dialogue/kmm_pact_<key>.lua -> KMM_Conductor.pact_sign). The record is S.pact.p[key] = { since, until, paid };
+-- the reserved state "KMM pact: <power>" is true while it lives, and every territorial hostile campaign of that power needs it
+-- at 0, so the power's raids on the base stay off for the term. It ends on the term, or when the power's own fate says it is
+-- broken (KMM_GangFate: no chief, no chain of command) or gone. The cats are never given back. Counters: S.pact.n, read by KMM_Gov.
+-- Player base only: the gated campaigns are the ones that reach a player's buildings (NPC bases are not touched by this).
+KC.PACT = KC.PACT or {}
+function KC.PACT.data()
+  if KC.PACT.D == nil then
+    local d = KC.load_json("base_raids.json", KMM_ROOT and KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/base_raids.json") or nil)
+    KC.PACT.D = (type(d) == "table" and d.enabled and type(d.pact) == "table") and d or false
+  end
+  return KC.PACT.D or nil
+end
+function KC.PACT.slot()
+  local S = KC.S
+  if not S then return nil end
+  if type(S.pact) ~= "table" then S.pact = { v = 1, p = {}, n = {} } end
+  S.pact.p, S.pact.n = S.pact.p or {}, S.pact.n or {}
+  return S.pact
+end
+local function pact_day() return math.max(KC.DAY or 0, (KC.S and KC.S.last_day) or 0) end
+local function pact_count(P, k) P.n[k] = (P.n[k] or 0) + 1 end
+local function pact_gov(fn, ...) local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g[fn]) == "function" then pcall(g[fn], "pact", ...) end end
+function KC.PACT.row(key)
+  local D = KC.PACT.data()
+  for _, r in ipairs(D and D.pact or {}) do if r.key == key then return r end end
+end
+-- why the power cannot keep a pact: gone (dead or vanished in the model) or broken (its own fate left it no chain of command)
+function KC.PACT.broken(fid)
+  local f = KC.S and KC.S.F[fid]
+  if not (f and f.alive) then return "gone" end
+  local G = rawget(_G, "KMM_GangFate")
+  if type(G) == "table" then
+    if type(G.gone) == "function" then local ok, v = pcall(G.gone, fid); if ok and v == true then return "gone" end end
+    if type(G.quiet) == "function" then local ok, v = pcall(G.quiet, fid); if ok and v == true then return "broken" end end
+  end
+  return nil
+end
+-- the paying line was said: a term starts, or the running one is lengthened by a term
+function KC.PACT.sign(key)
+  local P, row = KC.PACT.slot(), KC.PACT.row(key)
+  if not (P and row and tonumber(row.days)) then return false, "no such offer" end
+  pact_gov("tried")
+  local day, why = pact_day(), KC.PACT.broken(row.faction)
+  if why then
+    pact_count(P, "void"); pact_gov("why", "paid to a " .. why .. " power", key)
+    KC.dlog("pact: " .. key .. " paid to a " .. why .. " power; nothing starts")
+    return false, why
+  end
+  local cur = P.p[key]
+  local from = (cur and (cur["until"] or 0) > day) and cur["until"] or day
+  P.p[key] = { since = cur and cur.since or day, ["until"] = from + row.days, paid = ((cur and cur.paid) or 0) + (tonumber(row.price) or 0) }
+  pact_count(P, cur and "extended" or "signed")
+  pact_gov("did")
+  KC.emit({ type = "pact_signed", a = row.faction, text = string.format("%s took a purse for a quiet season: its raiders keep off a base for %d days.", KC.the(row.faction), row.days) })
+  KC.dlog(string.format("pact: %s %s until day %d (%d cats)", key, cur and "lengthened" or "signed", math.floor(P.p[key]["until"]), tonumber(row.price) or 0))
+  KC.xsafe("pact_sync", KC.PACT.sync)
+  return true
+end
+-- a world step: terms that ran out and powers that broke end their pact
+function KC.PACT.step()
+  local P = KC.PACT.slot()
+  if not (P and KC.PACT.data()) then return end
+  local day = pact_day()
+  local keys = {}
+  for key in pairs(P.p) do keys[#keys + 1] = key end
+  table.sort(keys)
+  for _, key in ipairs(keys) do
+    local r, row = P.p[key], KC.PACT.row(key)
+    local why = row and KC.PACT.broken(row.faction)
+    if not row or why then
+      P.p[key] = nil; pact_count(P, "broken")
+      KC.dlog("pact: " .. key .. " ended, the power is " .. tostring(why or "unknown"))
+    elseif (r["until"] or 0) < day then
+      P.p[key] = nil; pact_count(P, "expired")
+      KC.emit({ type = "pact_ended", a = row.faction, text = string.format("The quiet season bought from %s is over; its raiders are free to come again.", KC.the(row.faction)) })
+    end
+  end
+  KC.xsafe("pact_sync", KC.PACT.sync)
+end
+-- the reserved states ask the plugin for exactly what the records say; only own sids of base_raids.json, only on a difference
+function KC.PACT.sync()
+  local D, P = KC.PACT.data(), KC.PACT.slot()
+  local n = rawget(_G, "KMM_Native")
+  if not (D and P and type(n) == "table" and n.ws_set and n.ws_get) then return 0 end
+  local day, changed = pact_day(), 0
+  for _, row in ipairs(D.pact) do
+    local r = P.p[row.key]
+    local want = (r ~= nil and (r["until"] or 0) >= day and KC.PACT.broken(row.faction) == nil) or false
+    local okg, cur = pcall(n.ws_get, row.state)
+    if not okg then cur = nil end
+    if (cur == true) ~= want then
+      local oks, set = pcall(n.ws_set, row.state, want)
+      if not KC.PACT.first then KC.PACT.first = true; KC.dlog(string.format("pact: first ws_set %s -> %s: %s %s", row.state, tostring(want), tostring(oks), tostring(set))) end
+      if oks and set then changed = changed + 1; pact_count(P, "set")
+      else
+        pact_count(P, "refused"); pact_gov("why", "ws_set refused", row.key, row.state)
+      end
+    end
+  end
+  return changed
+end
+function KC.PACT.tick()
+  local now = os.time()
+  if KC.PACT.last and now - KC.PACT.last < KC.TF.GAP_S then return end
+  KC.PACT.last = now
+  KC.xsafe("pact_sync", KC.PACT.sync)
+end
+
+-- docs/decisions/0015: a faction whose own fate is fallen (no chief) or vanished is never woken as a splinter (KMM_GangFate decides)
+function KC.splinter_ok(sid)
+  local G = rawget(_G, "KMM_GangFate")
+  if not (type(G) == "table" and type(G.splinter_ok) == "function") then return true end
+  local ok, v = pcall(G.splinter_ok, sid)
+  if not ok then return true end
+  if v == false then
+    local g = rawget(_G, "KMM_Gov"); if g and g.why then pcall(g.why, "gangfate", "splinter refused by own fate", sid) end
+  end
+  return v ~= false
+end
 function KC.active_shards() local n = 0; for _, F in pairs(KC.S.F) do if F.shard_active and F.alive then n = n + 1 end end; return n end
 function KC.activate(sid, parent, share)
   local f, Pf = KC.S.F[sid], KC.S.F[parent]
   if not (f and Pf) then return false end
+  if not f.alive and not KC.splinter_ok(sid) then return false end   -- a sleeper whose own fate is fallen or vanished stays asleep
   if not f.alive and KC.active_shards() >= ((KC.P.shards or {}).sleepers_max_active or 6) then return false end
   f.alive, f.shard_active, f.sleeper = true, true, nil
   f.proxy = f.proxy or parent
@@ -800,8 +923,8 @@ end
 -- a splinter breaks away from fid, taking a share of its holdings (one code for the crisis and for KMM_GangFate) -> pick, n
 function KC.split_from(fid, share, why)
   local cands, pick = (KC.CFG.shards or {})[fid] or {}, nil
-  for _, c in ipairs(cands) do if KC.S.F[c] and not KC.S.F[c].alive then pick = c; break end end
-  if not pick then for _, c in ipairs(cands) do if KC.S.F[c] and KC.S.F[c].alive then pick = c; break end end end
+  for _, c in ipairs(cands) do if KC.S.F[c] and not KC.S.F[c].alive and KC.splinter_ok(c) then pick = c; break end end
+  if not pick then for _, c in ipairs(cands) do if KC.S.F[c] and KC.S.F[c].alive and KC.splinter_ok(c) then pick = c; break end end end
   if not pick then return nil end
   local ok, n = KC.activate(pick, fid, share)
   if not ok then return nil end
@@ -1443,6 +1566,7 @@ function KC.ws_phases(day)
   add("know", function() KC.know_step(KC.P.tick_days) end)
   add("flows", KC.flows_step)
   add("turf", function() KC.TF.income(); KC.TF.step() end)
+  add("pact", function() KC.xsafe("pact_step", KC.PACT.step) end)
   add("unrest", KC.unrest_step)
   add("succession", KC.succession_step)
   add("tribes", function() KC.xsafe("tribes_step", KC.TR.step) end)

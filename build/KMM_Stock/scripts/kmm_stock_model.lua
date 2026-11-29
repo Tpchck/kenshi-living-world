@@ -44,6 +44,7 @@ M.DEFAULTS = {
   caravan_rate = 0.06, trade_rate = 0.04, caravan_loss_war = 0.08, war_days = 20, siege_days = 6,
   plunder_share = { 0.45, 0.7 }, plunder_carry = 0.4, raid_take = { 0.08, 0.18 }, owner_change_loss = 0.15,
   event_cooldown = 45, caravan_lost_take = 0.06, caravan_cut_days = 12,
+  theft_wary = { days = { 8, 14 }, take = 0.05, cats = { "metal", "weapons", "armor", "med", "drugs", "lux" } },   -- a theft in a town: short marks (price x tgm.short.x) and a trim of the shelves
   -- TOWNLIFE: ротация лавок (смена специализации неуникальной лавки раз в rot_min_days..+rot_jitter дней, когда игрока нет в городе)
   rot_enabled = true, rot_min_days = 2, rot_jitter = 1, rot_tries = 12, rot_pending_days = 6,
   rot_cap_guild = 0.25, rot_cap_spec = 0.30,   -- потолки доли гильдии/специализации среди неуникальных лавок (критерий дизайна 0.25/0.35, запас на проверке)
@@ -307,7 +308,19 @@ local function on_event(stock, cs, cfg, ev, day, emit)
   elseif ty == "theft" and ev.b and cs.F[ev.b] then
     local hv = hub_of(stock, cfg, ev.b, cs)
     local ha = ev.a and cs.F[ev.a] and hub_of(stock, cfg, ev.a, cs)
+    local wt = ev.town_sid and T[ev.town_sid] and ev.town_sid or hv   -- the town robbed: the event's own, else the victim's main store
     if hv then local d = take(T[hv], "lux", T[hv].q.lux * 0.1); if ha and T[ha] then add(stock, T[ha], "lux", d * 0.6) end end
+    if wt and T[wt] then   -- a robbed town is wary: its shopkeepers pull goods off the shelves and ask more for what is left, for some days
+      local s = T[wt]
+      local w = P(stock, "theft_wary")
+      local last = day + w.days[1] + math.floor((w.days[2] - w.days[1] + 1) * math.random())
+      if type(s.short) ~= "table" then s.short = {} end
+      for _, c in ipairs(w.cats) do
+        take(s, c, (s.q[c] or 0) * w.take)
+        s.short[c] = math.max(tonumber(s.short[c]) or 0, last)
+      end
+      stock.metrics.theft_wary = (stock.metrics.theft_wary or 0) + 1
+    end
   elseif ty == "turf_war" and ev.town_sid and T[ev.town_sid] then   -- crews hit the loads: part of the store is gone and the price mark stands
     local s = T[ev.town_sid]
     take(s, "drugs", (s.q.drugs or 0) * P(stock, "turf_war_take"))

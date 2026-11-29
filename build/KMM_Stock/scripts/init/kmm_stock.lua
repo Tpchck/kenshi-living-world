@@ -1051,7 +1051,11 @@ KMM_Stock.cat_items = safe("cat_items", function(tsid, cat)
 end)
 KMM_Stock.ready = function() return RT.ready and stock_ready() ~= nil end
 KMM_Stock.disabled = function() return DISABLED end
-KMM_Stock.stats = function() return RT.stats end
+KMM_Stock.stats = function()   -- KMM_Gov reads this: wary = towns made wary by a theft (model metric, lives in the save)
+  local ok, st = pcall(stock_ready)
+  if ok and st and type(st.metrics) == "table" then RT.stats.wary = st.metrics.theft_wary or 0 end
+  return RT.stats
+end
 KMM_Stock.status = function()
   local t = {}; for k in pairs(DISABLED) do t[#t + 1] = k end
   local s = RT.stats

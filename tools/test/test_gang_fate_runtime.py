@@ -254,6 +254,71 @@ for i = 1, 200 do local a = C.choose(HN); if war[a] then wars = wars + 1 end end
 check(wars == 0, "a broken state raids nobody: " .. wars)
 tell(WS_off, hn.leaders[1].down); G.step(day); G.sync()
 check(G.fate(HN) == "ruled" and WS[hn.broken] == false and S.F[HN].succession == nil, "the head walks free: restored")
+-- splinter rule (docs/decisions/0015): the data names the states that wake a faction; its own fate decides
+do
+  local KCi, xs = KMM_C_INT, G.slot()
+  DATA.gangs[A].splinter_of = { HN }; DATA.gangs[H].splinter_of = { HN }
+  check(#G.splinter_of(A) == 1 and G.splinter_of(HN)[1] == nil, "splinter_of is read")
+  xs.g[A], xs.g[H], xs.g[HN] = nil, nil, nil
+  check(G.splinter_ok(A) and G.splinter_ok(H), "no fate record: may wake")
+  for st, ok in pairs({ headless = false, starving = false, splinter = false, extinct = false, joined = false, slaughtered = false, revived = true }) do
+    xs.g[A] = { st = st }
+    check(G.splinter_ok(A) == ok, "own fate " .. st .. " -> may wake " .. tostring(ok))
+  end
+  KCi.CFG.shards = { [HN] = { A, H } }
+  S.F[A].alive, S.F[H].alive = false, false
+  xs.g[A] = { st = "extinct" }
+  local pickA = KCi.split_from(HN, 0.2, "test")
+  check(pickA ~= A, "an extinct faction is not woken as a splinter: " .. tostring(pickA))
+  check(not KCi.activate(A, HN, 0.2) and S.F[A].alive == false, "activate refuses a vanished sleeper")
+  S.F[H].alive = false; xs.g[A], xs.g[H] = { st = "headless" }, { st = "headless" }
+  check(KCi.split_from(HN, 0.2, "test") == nil, "no splinter whose own fate is fallen")
+  xs.g[H] = nil
+  -- the fracture holds: no second chief for a woken splinter
+  xs.used = {}
+  xs.g[HN] = { st = "fracture" }; xs.g[A] = { st = "headless" }
+  check(G.fracture_holds(A) and not G.fracture_holds(SB), "the state's fracture holds")
+  local rev = false
+  for _, e in ipairs(G.weights(A, xs.g[A], { s = 0.5, f = 0.5, m = 0.5, e = 0.5 })) do if e[1] == "revived" then rev = true end end
+  check(not rev, "no revival while the fracture holds")
+  xs.g[HN].st = "decline"
+  for _, e in ipairs(G.weights(A, xs.g[A], { s = 0.5, f = 0.5, m = 0.5, e = 0.5 })) do if e[1] == "revived" then rev = true end end
+  check(rev and not G.fracture_holds(A), "revival offered again once the fracture is over")
+  xs.g[A], xs.g[H], xs.g[HN] = nil, nil, nil
+  S.F[A].alive, S.F[H].alive = true, true
+  KCi.CFG.shards = nil
+end
+-- base pact: a paid term opens the reserved state, a second payment lengthens it, the term or a broken power ends it
+do
+  local KCi, xs = KMM_C_INT, G.slot()
+  local pst = "810800-KMM_Fix.mod"
+  KCi.PACT.D = { enabled = true, pact = { { key = "dust", faction = A, name = "Dust Bandits", state = pst, price = 500, days = 7 } } }
+  xs.g[A] = nil; S.F[A].alive = true; S.pact = nil
+  S.last_day, KCi.DAY = 100, 100
+  check(C.pact_sign("nobody") == false, "no such offer")
+  check(C.pact_sign("dust") == true and WS[pst] == true, "paid: the state is true")
+  check(S.pact.p.dust["until"] == 107 and S.pact.n.signed == 1 and S.pact.p.dust.paid == 500, "term of 7 days")
+  check(events("pact_signed") == 1, "one chronicle line")
+  C.pact_sign("dust")
+  check(S.pact.p.dust["until"] == 114 and S.pact.n.extended == 1, "a second payment lengthens the term")
+  S.last_day, KCi.DAY = 114, 114; KCi.PACT.step()
+  check(S.pact.p.dust ~= nil and WS[pst] == true, "the last day still holds")
+  S.last_day, KCi.DAY = 115, 115; KCi.PACT.step()
+  check(S.pact.p.dust == nil and WS[pst] == false and S.pact.n.expired == 1 and events("pact_ended") == 1, "the term ran out: the state is false")
+  C.pact_sign("dust"); check(WS[pst] == true, "signed again")
+  xs.g[A] = { st = "headless" }; KCi.PACT.step()
+  check(S.pact.p.dust == nil and WS[pst] == false and S.pact.n.broken == 1, "the chief fell: the pact is over")
+  check(C.pact_sign("dust") == false and S.pact.n.void == 1 and WS[pst] == false, "paid to a broken power: nothing starts")
+  xs.g[A] = nil
+  local saved = NATIVE.ws_set
+  NATIVE.ws_set = function() return false end
+  C.pact_sign("dust")
+  check((S.pact.n.refused or 0) >= 1 and WS[pst] == false, "a refused ws_set is counted")
+  NATIVE.ws_set = saved; KCi.PACT.sync()
+  check(WS[pst] == true, "set again once the plugin answers")
+  S.pact, KCi.PACT.D = nil, nil
+  WS[pst] = nil
+end
 -- hive
 tell(WS_on, sh.down); G.step(day)
 check(G.fate(SH) == "captive" and G.quiet(SH) and not G.gone(SH), "queen jailed: captive")

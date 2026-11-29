@@ -1,7 +1,7 @@
 # Raids on a base and hunger (data)
 
 Rules: rules/base_raids.json. Code: tools/streams/base_raids.py (run by fix.build after turf)
-Fixed sids 810000-810999 of KMM_Fix.mod. Test: tools/test/test_base_raids.py.
+Fixed sids 810000-811999 (pact offers from 811000) of KMM_Fix.mod. Test: tools/test/test_base_raids.py.
 Source: docs/ideas/criminal-paths.md section 4 items 8-10 and the answers 1, 3-7 of docs/ideas/synthesis.md. Nothing aims at the player's squad;
 the land and the powers' own daily chance start every raid.
 
@@ -32,9 +32,17 @@ the biome's total). Without the runtime nothing spawns. Output for the runtime: 
 Where the culture does not ban Hashish (tiers free and deep) a shop that buys illegal goods buys stolen ones too: 3 shops (2 free, 1 deep); flags only grow.
 Report: `fence_stolen_added_<tier>`, `fence_stolen_added_town:<town>`.
 
+## Pact offer (answer 4, data and runtime)
+rules/base_raids.json pact.offer: one conversation "KMM pact offer: <power>" per power (sids 811000 + 100 per power in key order), said by the
+power's named leaders (rules/gang_fates.json: a state's leaders, a gang's chief; 13 characters). The leader names a price in cats and a term
+in days (uc 3000/14, guild 2000/14, shek 1500/14, holy 1000/14, dust 500/7); the player's paying line needs that much money, takes it
+(DA_TAKE_MONEY) and runs the power's script (kmm_pact_<key>.lua -> KMM_Conductor.pact_sign); "Not now" ends it. Offered to anyone who is not
+its enemy; no hint that it exists. The runtime sets and clears the state (docs/modules/runtime/conductor.md). Price and term are written to
+build/KMM_Conductor/base_raids.json. Never seen in game.
+
 ## Runtime items (no data lever)
-- Wary robbed shop (item 9): Stock shelf level and a per-shop grudge counter after a theft; lever: Stock sells less or refuses.
-- Pact (answer 4): the offer, the term and the price; sets and clears the pact state; lever: ws_set on the reserved states, TAKE_MONEY.
+- Wary robbed shop (item 9): done in Stock (docs/modules/runtime/stock.md, "Wary robbed town").
+- Pact (answer 4): done, see above.
 - Hunger (answer 5, item 10): measure a region's food (Stock food level, farm output) and set or clear "KMM hunger: <region>"; no vanilla state says it.
 - Outcome of a raid persists (answer 3): a counter by faction and base written when a raid campaign ends; lever: campaign victory/loss triggers are vanilla,
   the record of them is the runtime's (reserved states per faction, or its own save table).
@@ -45,6 +53,7 @@ Report: `fence_stolen_added_<tier>`, `fence_stolen_added_town:<town>`.
 
 ## Passive signs
 - In the build report: `base_raids_relinked 4`, `base_raids_pact_campaigns`, `base_raids_hunger_regions 7`, 50 `base_raids_reach` lines, `fence_stolen_added_*`.
+- Report: `base_raids_offers 5`, `base_raids_offer_leaders 13`; Gov line `pact` (signed, active, expired, broken, void, set, refused).
 - In a save: a Black Dog or Black Desert Ninjas raid or visit squad near a base; Starving bandit mobs in the seven regions only while the runtime has set the
   hunger state; campaign instances of listed factions in WAR_SAVESTATE.
 

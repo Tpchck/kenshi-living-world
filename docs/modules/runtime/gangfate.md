@@ -37,6 +37,11 @@ last_verified: 2026-11-29
 - Asked by others: `quiet(fid)` (conductor action choice and act, big event, ore tax, siege), `refuses(fid, hostile)`
   (Traces queue and requests), `gone(fid)` (turf: Grayflayers, Blackshifters, Stone Rats lose or keep the market by their
   fate), `holds(fid)` (conductor crisis).
+- Splinter rule (ADR 0015, data field `splinter_of` of the stream): `splinter_ok(fid)` is false for a faction whose own fate is
+  fallen (no chief: headless, starving, splinter, joined, extinct, slaughtered) or vanished; the conductor asks it in `KC.split_from`
+  (a refused candidate is skipped, the next one is woken) and in `KC.activate` (a sleeper stays asleep), and Gov counts the refusal
+  as `why splinter refused by own fate`. `fracture_holds(fid)` is true while a listed parent state's record is `fracture`: the
+  faction's own roll then never offers `revived` (no second chief), and offers it again once the fracture is over.
 - No new engine write: `ws_set` / `ws_get` / `getFactionForce` are the calls the bridge and veterans already make.
 
 ## State and switches
@@ -50,6 +55,8 @@ last_verified: 2026-11-29
 - With `runtime_off gangfate` the engine still reports, but nothing is recorded: the conductor guards then stay open.
 
 ## Signs in save/log
+- Splinter rule: debug.log `[KMM_Gov] why gangfate <faction>: splinter refused by own fate` when a fallen gang was skipped; a `faction_split`
+  line never names a faction whose `gang_*` line says it is gone. Not seen in game (the rule needs a fracture and a listed faction at once).
 - debug.log `[KMM_GangFate]`: `data: 29 gangs (53 factions: gang 29, order 14, state 5, hive 2, horde 3)`, `leader down: <state> (<name>)`,
   `queen captive:` / `queen dead:`, `world state scripts heard`, `chief down:`, `fate X: a -> b (...)`;
   `world state scripts silent` or `ws_set refused` are defects.

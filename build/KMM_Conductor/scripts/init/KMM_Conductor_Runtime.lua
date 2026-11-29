@@ -326,6 +326,7 @@ function KC.advance(day, staged)
   KC.GL.pump()   -- GOALS: порция очереди (day_chunk-стиль)
   KC.STORY.tick(day)   -- STORY: акт мира раз в игровой день (свой pcall и самоотключение)
   if KC.TF and KC.TF.tick then KC.TF.tick() end   -- turf: reserved states (throttled, own pcall)
+  if KC.PACT and KC.PACT.tick then KC.PACT.tick() end   -- base pact: reserved states (same gap, own pcall)
   if KC.WSL.tick then KC.WSL.tick() end   -- LINKN: сверка владельцев городов с вариантами (внутри свой pcall и самоотключение)
 end
 

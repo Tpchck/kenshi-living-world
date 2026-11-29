@@ -60,6 +60,20 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
   Pillar P1 needs the effects to be real engine state (relations, campaigns, town owners).
 - Gov timer noise made the conductor throttle on quantisation: fixed in d6999f6 (see Gov).
 
+## Base pact (KC.PACT, docs/ideas/synthesis.md answer 4)
+- Data: build/KMM_Conductor/base_raids.json (stream base_raids): per power `key`, `faction`, `state` ("KMM pact: <power>"), `price` (cats), `days`.
+  A power's named leaders carry the offer conversation (sids 811000-811999); its paying line takes the cats (DA_TAKE_MONEY) and runs
+  scripts/dialogue/kmm_pact_<key>.lua -> `KMM_Conductor.pact_sign(key)`.
+- `S.pact.p[key] = {since, until, paid}`; paying again lengthens the term by `days`. The reserved state is set through `KMM_Native.ws_set`
+  (only on a difference; same 20 s gap and same hook as turf) while the record lives, and cleared on the term, or when the power's own
+  fate says it is gone or broken (KMM_GangFate `gone` / `quiet`: no chief, a broken state). The cats are never given back: paid to a power
+  already broken counts as `void` and starts nothing. Phase "pact" of the world step ends records; no new loop.
+- Player base only: the states gate the power's territorial hostile campaigns (29), the ones that reach a player's buildings; nothing is
+  aimed at NPC bases and nothing at the player. Price and term are the stream's rules (rules/base_raids.json pact.offer.terms).
+- Counters `S.pact.n` (signed, extended, expired, broken, void, set, refused) are the KMM_Gov line `pact`. Chronicle `pact_signed`, `pact_ended`.
+- Never run in game: the offer conversation reaching the leaders, the paying line's script, ws_set on these states, whether a state at 1
+  stops a campaign already under way (only new starts are gated by the data). debug.log `pact: first ws_set ...`, `pact: <key> signed until day N`.
+
 ## Signs in save/log
 - logs/debug.log: `state saved N parts tag=... name=... currentGame=...`, `loaded via index (N parts)`, `name check ... match`.
 - logs/chronicle.log gets lines from the first game days; kmod.py shows changed faction relations and campaigns in the save.

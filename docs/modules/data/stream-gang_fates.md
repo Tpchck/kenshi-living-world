@@ -49,7 +49,8 @@ registry is not used.
 ## Splinters of a state
 `splinter_of` in the data of a gang or order lists the states whose fracture wakes it as a conductor shard
 (rules/conductor_world.json). Rule (ADR 0015): a faction whose own fate is gone is never woken as a splinter, and a woken
-splinter gets no second chief from its own fate while the state's fracture holds. The runtime has to read the field.
+splinter gets no second chief from its own fate while the state's fracture holds. The runtime reads the field (KMM_GangFate
+`splinter_of`, `splinter_ok`, `fracture_holds`; KC.splinter_ok in the conductor), see docs/modules/runtime/gangfate.md.
 
 ## Signs in save/log
 - Build report `liv_fate_gangs` 43, `liv_fate_states` 5, `liv_fate_hives` 2, `liv_fate_hordes` 3, `liv_fate_state_leaders`

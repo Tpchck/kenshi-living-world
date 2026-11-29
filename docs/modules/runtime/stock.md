@@ -57,6 +57,15 @@ last_verified: 2026-11-23
   (scan / traders / sales). Not confirmed in game.
 - Crates were found by the wrong class (production machine counted as crate): fixed in d6999f6 / 9d47cca.
 
+## Wary robbed town (theft)
+- The conductor's `theft` event (thieves of one faction emptied the storehouses of another) marks the victim's main store town (or the
+  event's `town_sid`): `short[cat]` for metal, weapons, armour, medicine, drugs and luxury lives `theft_wary.days` 8-14 game days, and
+  `theft_wary.take` 5 % of those shelves is pulled off the sale. The existing mark path does the rest: those goods cost x `tgm.short.x`
+  (1.3, inside min..max) until the mark expires; food is not marked. A second theft lengthens the mark, never shortens it. Counter
+  `metrics.theft_wary` (in the save), shown by KMM_Gov in the stock line as `wary=N`. No new loop, no engine call.
+- Sign: a chronicle line "Thieves of X emptied storehouses of Y" is followed by dearer weapons, armour and medicine in Y's main town for
+  about two weeks (price lines of the shops there; `T.short` in the conductor slot of a save). Unproven in game.
+
 ## Signs in save/log
 - logs/stock.log: `TRADE restock shop in <town>: +N -M (stock food=.. metal=..)`, `slow quantum` rare.
 - Save: shop inventories change after restock; kmod.py shows trader inventories.

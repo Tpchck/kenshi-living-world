@@ -308,6 +308,24 @@ def t_war_raid(lua):
     """)
 
 
+@case("модель: кража — город жертвы настороже: метки short и меньше на полках, счётчик")
+def t_theft_wary(lua):
+    lua.run(MODEL_PRE + """
+      run_days(M, ST, CS, 0, 5, EMIT)
+      local A = ST.towns.A
+      local w0 = A.q.weapons
+      assert(A.short == nil, "fresh town has no mark")
+      push(CS, { type = "theft", a = "f2", b = "f1" })
+      M.day(ST, CS, 5, EMIT)
+      assert(type(A.short) == "table" and A.short.weapons and A.short.med, "hub town marked wary")
+      assert(A.short.weapons >= 5 + 8 and A.short.weapons <= 5 + 14, "mark lasts 8..14 days: " .. tostring(A.short.weapons))
+      assert(A.short.food == nil, "food is not marked")
+      assert(ST.metrics.theft_wary == 1, "counter")
+      run_days(M, ST, CS, 6, 20, EMIT)
+      assert(A.short == nil, "mark expires")
+    """)
+
+
 @case("модель: рудный кризис — металл и затем оружие падают, переплавка частично выручает")
 def t_ore_crisis(lua):
     lua.run(MODEL_PRE + """

@@ -167,6 +167,21 @@ function M.gone(fid)
   if l == "hive" then return r.st == "dead" elseif l == "state" or l == "horde" then return false end
   return VANISHED[r.st] == true
 end
+-- docs/decisions/0015: the states whose fracture wakes this faction as a splinter (data: splinter_of)
+function M.splinter_of(fid) local g = gdata(fid); return g and type(g.splinter_of) == "table" and g.splinter_of or {} end
+-- may the conductor wake it as a splinter? not with its own fate fallen (no chief) or vanished
+function M.splinter_ok(fid)
+  if rec(fid) == nil then return true end
+  return not (M.gone(fid) or M.quiet(fid))
+end
+-- a woken splinter of a state whose fracture still holds: its own fate gives it no second chief meanwhile
+function M.fracture_holds(fid)
+  for _, p in ipairs(M.splinter_of(fid)) do
+    local r = rec(p)
+    if r and r.st == "fracture" and level(gdata(p)) == "state" then return true end
+  end
+  return false
+end
 -- the conductor leaves the crisis of a faction with a record to its fate (KC.fate_holds)
 function M.holds(fid) return level(gdata(fid)) == "state" and rec(fid) ~= nil end
 -- may this faction send this squad? a vanished gang sends nothing, a leaderless one nothing hostile
@@ -232,7 +247,7 @@ function M.weights(fid, r, k)
   local host = g.host and g.host ~= "" and d.gangs[g.host] and x.g[g.host]
   local can = {
     stay = true, headless = true,
-    revived = (x.used[fid] or 0) < #(g.heirs or {}),
+    revived = (x.used[fid] or 0) < #(g.heirs or {}) and not M.fracture_holds(fid),
     starving = g.starving_ok == true,
     splinter = g.splinter_ok == true,
     joined = (g.host or "") ~= "" and d.gangs[g.host] ~= nil and (not host or host.st == "revived"),

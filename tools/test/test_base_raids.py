@@ -1,7 +1,7 @@
 """Offline test of raids on a base and hunger (docs/ideas/criminal-paths.md 4 items 8-10; tools/streams/base_raids.py, fence_cash.py).
 Dead campaign links are mended (every relinked campaign was unstarted and is started afterwards), the pact states are inert
 (false in vanilla) and gate only territorial hostile campaigns, hunger squads carry their reserved state and stay under the biome
-cap, fixed sids stay in 810000-810999, the fence flags only grow, two runs agree, the switch works.
+cap, fixed sids stay in 810000-811999 (pact offers from 811000), the fence flags only grow, two runs agree, the switch works.
 python -I -X utf8 tools/test/test_base_raids.py -> OK, exit code 1 on failure."""
 import json
 import os
@@ -51,9 +51,22 @@ def main():
         refs = s.mb.items.get(x["faction"])
         check(refs is not None and any(r.target == x["campaign"] for rs in refs.refs.values() for r in rs), f"{x['faction']} lists {x['campaign']}")
     made = [k for k, v in new.items() if v.change == kmod.CHANGE_NEW]
-    check(made and all(810000 <= int(k.split("-")[0]) <= 810999 for k in made), "fixed sids outside 810000-810999")
+    check(made and all(810000 <= int(k.split("-")[0]) <= 811999 for k in made), "fixed sids outside 810000-811999")
     touched = {ctx.M[k].type_name for k in new if k not in made and k in ctx.M}
-    check(touched <= {"FACTION", "FACTION_CAMPAIGN", "BIOME_GROUP"}, f"changed record kinds {touched}")
+    check(touched <= {"FACTION", "FACTION_CAMPAIGN", "BIOME_GROUP", "CHARACTER"}, f"changed record kinds {touched}")
+    # the offer: one conversation per power, said by its named leaders, paid in cats, with the power's own script
+    O = R["pact"]["offer"]
+    check(rep.get("base_raids_offers") == len(R["pact"]["factions"]) and not rep.get("base_raids_offer_no_leader"), f"offers {rep.get('base_raids_offers')}")
+    for p in d["pact"]:
+        check(p["price"] == O["terms"][p["key"]]["price"] and p["days"] == O["terms"][p["key"]]["days"] and p["script_file"] == f"kmm_pact_{p['key']}.lua", f"pact row {p['key']}")
+        dlg = new[p["dialogue"]]
+        check(dlg.type_name == "DIALOGUE" and 811000 <= int(p["dialogue"].split("-")[0]) <= 811999, "offer sid range")
+        greet = new[dlg.refs["lines"][0].target]
+        pay = new[greet.refs["lines"][0].target]
+        check(any(r.target == p["script"] for r in pay.refs.get("run lua script", [])), "the paying line runs the script")
+        check(pay.refs.get("effects", [{}])[0].v0 == p["price"] and len(pay.refs.get("effects", [])) == 1, "the paying line takes the price")
+        check(p["leaders"] and all(any(r.target == p["dialogue"] for r in s.mb.items[x].refs.get("dialogue", [])) for x in p["leaders"]), "leaders carry the offer")
+        check(os.path.exists(os.path.join(ROOT, "build", "KMM_Conductor", "scripts", "dialogue", p["script_file"])), "script file " + p["script_file"])
     check(len(d["pact"]) == len(R["pact"]["factions"]) and sum(p["campaigns"] for p in d["pact"]) <= R["pact"]["max_campaigns"], "pact")
     check(all(p["campaigns"] > 0 for p in d["pact"]), "a pact gates no campaign")
     for p in d["pact"]:
