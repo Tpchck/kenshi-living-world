@@ -1191,6 +1191,8 @@
  "expeditions": {
   "_doc": "EXPEDITIONS (2026-11-17, playtest: others must also prepare and go into the deadliest regions). The big factions send strong parties into the relic regions. Vanilla levers only: a new SQUAD_TEMPLATE of an existing faction in BIOME_GROUP 'homeless spawns', the vanilla looting patrol package, the faction leader's world state as the condition (a faction that lost its leader stops sending parties). share = weight of one party as a share of the region's total spawn weight. New records are created last in the stream; never reorder parties, add new ones at the end. Off: enabled=false (already spawned parties stay in the save). Regions of a party lie next to or near the faction's own towns (distance measured on the area map, 2026-11-17); Tech Hunters go everywhere.",
   "enabled": true,
+  "finds_enabled": true,
+  "finds_sid_base": 815500,
   "share": 0.03,
   "ai": [
    [
@@ -1207,6 +1209,7 @@
   "parties": [
    {
     "name": "Tech Hunter Deep Expedition",
+    "finds": [["43953-rebirth.mod", 1], ["43951-rebirth.mod", 1]],
     "faction": [
      "FACTION",
      "Tech Hunters",
@@ -1247,6 +1250,7 @@
    },
    {
     "name": "Imperial Relic Detachment",
+    "finds": [["43953-rebirth.mod", 1]],
     "faction": [
      "FACTION",
      "United Cities",
@@ -1284,6 +1288,7 @@
    },
    {
     "name": "Inquisition Purge",
+    "finds": [["43392-changes_otto.mod", 1]],
     "faction": [
      "FACTION",
      "The Holy Nation",

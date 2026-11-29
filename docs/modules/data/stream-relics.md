@@ -31,6 +31,11 @@ last_verified: 2026-11-23
   biome, at most `max_factor` 3; raise only, no new spawn places. Build of 24.11: 19 biomes raised, 112 entries; hunter share over
   the town biomes 0.344 -> 0.372 (looting patrols count as hunters; biomes already above the target keep their weights). Runs after
   rival_danger, before the WH budget trim. `patrol approaches towns` is left as it is (1 hunter template has it false).
+- `expeditions.finds` (criminal-paths item 11, playtest 29.11; `finds_enabled`, fixed sids 815500-815999): the leaders of the Tech Hunter, UC and Holy
+  Nation relic parties carry research finds (Ancient Science Book, Engineering Research; the Holy party an AI Core, which its own culture bans), so a
+  met party is loot and the items stay in the world. These parties are the data answer to "others hunt the relics": they spawn in the relic regions
+  by world state, so no arrival is needed. Counter `expedition_finds`; test tools/test/test_relic_finds.py. Sign: a party leader with the item in a save.
+  Unproven [?]: that the engine puts a character's inventory refs into the spawned leader's pack (as it does for named characters with `inventory`).
 - `soul_echo`, `rival_danger`, `expeditions` write data the conductor RelicRace and Nemesis read (rivals.json, relicrace.json via tools/conductor/).
 
 ## State and switches

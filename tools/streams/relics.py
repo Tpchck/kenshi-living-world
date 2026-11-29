@@ -4,7 +4,7 @@
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
-from kmod import F32, Ref
+from kmod import F32, Ref, DELETED_REF, CHANGE_NEW
 
 
 def build(ctx, s, rules):
@@ -807,6 +807,25 @@ def _hunters(ctx, s, HR):
     s.report["hunters_patrol_no_towns"] = len(nopat)
 
 
+def _finds(ctx, s, EX, p, lead):
+    """criminal-paths item 11 (playtest 29.11): the party leader carries what the ruins give (research items), so the dead
+    leader is a find for the player and the items stay in the world. Fixed sids `finds_sid_base` + n (815500-815999), the
+    registry numbers do not move. A leader that is not an own clone gets a plain copy (sources are not unique characters)."""
+    own = s.mb.items.get(lead)
+    if own is None or own.change != CHANGE_NEW:
+        n = EX.setdefault("_finds_n", [0])[0]
+        sid = f"{int(EX['finds_sid_base']) + n}-{s.mb.filename}"
+        src = ctx.M[lead]
+        own = s.new("CHARACTER", f"{src.name} (relic hunter)", template=lead, sid=sid)
+        EX["_finds_n"][0] += 1
+        lead = own.sid
+    have = [r for r in own.refs.get("inventory", []) if (r.v0, r.v1, r.v2) != DELETED_REF]
+    got = {r.target for r in have}
+    own.refs["inventory"] = have + [Ref(i, int(n), 0, 0) for i, n in p["finds"] if i not in got and i in ctx.M]
+    s.report["expedition_finds"] += 1
+    return lead
+
+
 def _expeditions(ctx, s, EX):
     """EXPEDITIONS (2026-11-17). The big factions send strong parties into the relic regions (rules: expeditions).
     Vanilla levers only: a new SQUAD_TEMPLATE of an existing faction in BIOME_GROUP "homeless spawns", the vanilla looting
@@ -833,7 +852,10 @@ def _expeditions(ctx, s, EX):
     for p in EX["parties"]:
         fac = ctx.find(*p["faction"])
         q = s.new("SQUAD_TEMPLATE", p["name"], template=base.sid)
-        q.refs = {"AI packages": list(ai), "faction": [Ref(fac.sid)], "leader": [Ref(char(p["leader"]), 1, 0, 0)],
+        lead = char(p["leader"])
+        if EX.get("finds_enabled") and p.get("finds"):
+            lead = _finds(ctx, s, EX, p, lead)
+        q.refs = {"AI packages": list(ai), "faction": [Ref(fac.sid)], "leader": [Ref(lead, 1, 0, 0)],
                   "squad": [Ref(char(m), int(m["n"][0]), int(m["n"][1]), 0) for m in p["members"]]}
         if p.get("world_state"):
             ws = ctx.find("WORLD_EVENT_STATE", None, p["world_state"][0])
