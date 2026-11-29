@@ -3,7 +3,7 @@
 
 Generated 2026-11-29 23:45 by `python -I -X utf8 tools/modmap.py build`; read only. Query: `tools/modmap.py who <sid|name|mod>`, or grep a mod name here (one line per mod). Full chains: data/sid_owner.json (ignored).
 
-Layers 749 (load order, vanilla first, our built KMM_* last in mods.cfg order); records 152924; excluded 68, merged 67, new 14, ours 19, separate 645, vanilla 4. Changes skipped by the game (record missing): 18.
+Layers 750 (load order, vanilla first, our built KMM_* last in mods.cfg order); records 152924; excluded 68, merged 67, new 14, ours 20, separate 645, vanilla 4. Changes skipped by the game (record missing): 18.
 Columns: pos | file | workshop id | status | module (also) purpose | new records by type | changes (owner mod n; total) | changed later by (mod n; total) | ours touching (r: rules, s: stream, l: Lua; count) | findings.
 
 | pos | file | id | status | module / purpose | new | changes | changed by | ours | findings |
@@ -756,7 +756,8 @@ Columns: pos | file | workshop id | status | module (also) purpose | new records
 | 746 | KMM_Tempo.mod |  | ours | kmm: слой сборки (tools/build, rules/streams) |  |  |  |  |  |
 | 747 | KMM_Rumors.mod |  | ours | kmm: слой сборки (tools/build, rules/streams) |  |  |  |  |  |
 | 748 | KMM_Fix.mod |  | ours | kmm: слой сборки (tools/build, rules/streams) | CHARACTER 498, DIALOGUE 320, DIALOGUE_LINE 277, SQUAD_TEMPLATE 227 (1841) | Animation - Collection Pack.mod 6507, rebirth.mod 852, Dialogue.mod 777, gamedata.base 396, TEXT TEXTURE.mod 368 (12411) |  | r:synergy_sids 1909, r:elite_trophy_sids 117, l:kmm_bridge_data 27, r:fix 10, r:faction_voices 2, s:test_living 1, s:test_rename_auto 1, s:test_synergy 1 |  |
-| 749 | KMM_Cleanup.mod |  | ours | kmm: слой сборки (tools/build, rules/streams) |  | Bounties Galore.mod 21, rebirth.mod 6, MEGA - Item Integration Patch.mod 5, TEXT TEXTURE.mod 5, Newwworld.mod 3 (52) |  |  |  |
+| 749 | KMM_Vram.mod |  | ours | kmm: слой сборки (tools/build, rules/streams) |  |  |  |  |  |
+| 750 | KMM_Cleanup.mod |  | ours | kmm: слой сборки (tools/build, rules/streams) |  | Bounties Galore.mod 21, rebirth.mod 6, MEGA - Item Integration Patch.mod 5, TEXT TEXTURE.mod 5, Newwworld.mod 3 (52) |  |  |  |
 | - | 2PN8CraftingReduxPlus.mod |  | excluded | : Crafting Redux Fusion: 25 коллизий sid — заглушки «MISSING MOD» (mesh='', value=0) пове~ |  |  |  |  |  |
 | - | Ashigaru Chest.mod |  | excluded | : броня не грузится на персонажах — требует отсутствующий мод Ashigaru Armour (баг владел~ |  |  |  |  |  |
 | - | Better Looking Crab Helm.mod |  | excluded | : слой модулей 21.11 (rules/modules_seed.json): записей нет, единственный файл Iron Clad ~ |  |  |  |  |  |
