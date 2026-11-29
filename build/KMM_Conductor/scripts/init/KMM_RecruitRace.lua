@@ -737,6 +737,36 @@ function M.merc_watch(c, R, snap, hours)
   if hours > (a.t_end or 0) + M.Q.grace_h then R.merc.act = nil; M.log("merc watch dropped " .. tostring(a.ln) .. ": guild squad not loaded") end
 end
 
+-- R4: a caged slave whose owner matches no loaded trader or slaver is sold by the town he is caged in: "the cages of <town>"
+-- is true whoever owns him, and the lever is a rumour only. TownBase:getFaction is the read the town_owners probe passed in game.
+function M.cage_seller(ch, pf)   -- { fid, pkey = "" } | nil, "free" (not seen caged) | "town" (no usable town faction)
+  local G = rawget(_G, "KMM_Gov")
+  local cp
+  if G and G.captive then cp = G.captive(ch) end
+  if not (cp and cp.caged) then return nil, "free" end
+  local ok, fid = M.probe_call("cage_town", function()
+    local t = ch:getCurrentTownLocation()
+    local f = t and t:getFaction()
+    local gd = f and (f:getData() or f.data)
+    return gd and gd.stringID
+  end)
+  if ok and type(fid) == "string" and fid ~= "" and fid ~= pf then return { fid = fid, pkey = "" } end
+  return nil, "town"
+end
+-- what an unmatched owner hand names (diagnostic of the one scan line): the hand string and, if it is a loaded character,
+-- his faction and trader flag
+function M.owner_text(own, os_)
+  local txt = "hand " .. tostring(os_ or "unreadable")
+  local ok, who = M.probe_call("owner_char", function()
+    local ch = own:getCharacter()
+    if not ch then return "no character" end
+    local f = ch:getFaction()
+    local gd = f and (f:getData() or f.data)
+    return string.format("character of %s, trader %s", tostring(gd and gd.stringID), tostring(ch:isATrader()))
+  end)
+  return txt .. ", " .. (ok and tostring(who) or "not resolved")
+end
+
 -- п.3: невольничий рынок наперегонки
 function M.slave_try(c, R, snap, hours, px, pz, pc)
   local Q, pf = M.Q, M.pfac(c)
@@ -761,28 +791,50 @@ function M.slave_try(c, R, snap, hours, px, pz, pc)
     return byh[os_]
   end
   local best, bs, bown, bok, nsl = nil, nil, nil, nil, 0
+  local d = { noowner = 0, player = 0, loaded = 0, unmatched = 0, cage = 0, free = 0, town = 0, low = 0 }   -- R4: where each near slave stopped
+  local sample
   for _, rec in ipairs(near) do
     if rec.town and rec.fid ~= pf and M.dist(rec.x, rec.z, px, pz) <= Q.slave_r and not rec.unique then
       local ok, st, own = pcall(function() local ch = rec.ch; return ch:isSlave(), ch:getMySlaveOwner() end)
-      if ok and M.is_slave1(st) and own ~= nil then
+      if ok and M.is_slave1(st) then
         nsl = nsl + 1
         local os_ = M.hk(own)
-        local o = os_ and not ph[os_] and owner_rec(os_)
-        if o then
-          local s = M.skill(rec.ch)
-          if s and s >= Q.min_skill and (not bs or s > bs) then best, bs, bown, bok = rec, s, o, os_ end
+        if os_ and ph[os_] then
+          d.player = d.player + 1
+        else
+          local o = os_ and owner_rec(os_)
+          if o then d.loaded = d.loaded + 1
+          else
+            if own == nil then d.noowner = d.noowner + 1
+            else
+              d.unmatched = d.unmatched + 1
+              if not sample and not M.X.diag then sample = M.owner_text(own, os_) end
+            end
+            local why
+            o, why = M.cage_seller(rec.ch, pf)
+            if o then d.cage = d.cage + 1; os_ = nil else d[why] = d[why] + 1 end
+          end
+          if o then
+            local s = M.skill(rec.ch)
+            if not (s and s >= Q.min_skill) then d.low = d.low + 1
+            elseif not bs or s > bs then best, bs, bown, bok = rec, s, o, os_ end
+          end
         end
       end
     end
   end
   if not best then
-    M.gov("why", "slaves", nsl == 0 and "no slaves near" or "no slave of a loaded trader or slaver fits")
-    if nsl > 0 and not M.X.diag then M.X.diag = true; M.log(string.format("slave scan: %d slaves near, none owned by a loaded trader/slaver (owner hand ?)", nsl)) end
+    M.gov("why", "slaves", nsl == 0 and "no slaves near" or (d.low > 0 and "slave skill below the floor") or "no slave with a known seller")
+    if nsl > 0 and not M.X.diag then
+      M.X.diag = true
+      M.log(string.format("slave scan: %d slaves near, none fits (owner loaded %d, unmatched %d, none %d, player's %d; sold by the cage's town %d, not caged %d, town faction unread %d; skill below %d: %d; unmatched owner: %s)",
+            nsl, d.loaded, d.unmatched, d.noowner, d.player, d.cage, d.free, d.town, Q.min_skill, d.low, sample or "-"))
+    end
     return
   end
   local buyer, bd, leader, hand, lh, ln
   for _, rec in ipairs(near) do
-    if sset[rec.fid or ""] and rec.pkey ~= "" and rec.pkey ~= bown.pkey and rec.pkey ~= best.pkey and not rec.trader and not rec.combat and not rec.down then
+    if sset[rec.fid or ""] and rec.pkey ~= "" and not (bown.pkey == "" and rec.fid == bown.fid) and rec.pkey ~= bown.pkey and rec.pkey ~= best.pkey and not rec.trader and not rec.combat and not rec.down then
       local d = M.dist(rec.x, rec.z, best.x, best.z)
       if not bd or d < bd then
         local l1, h1, s1, n1 = M.lead(rec)
@@ -797,7 +849,8 @@ function M.slave_try(c, R, snap, hours, px, pz, pc)
   R.slave.next_h = hours + Q.week_h
   M.stats.slave_rumor = (M.stats.slave_rumor or 0) + 1
   M.gov("did", "slaves")
-  M.log(string.format("slave rumor %s (skill %d): %s of %s eyes the cages of %s", sn, math.floor(bs + 0.5), tostring(ln), tostring(M.fname(c, buyer.fid)), tn))
+  M.log(string.format("slave rumor %s (skill %d, seller %s%s): %s of %s eyes the cages of %s", sn, math.floor(bs + 0.5), tostring(bown.fid),
+        bown.pkey == "" and " by the cage's town" or "", tostring(ln), tostring(M.fname(c, buyer.fid)), tn))
   local buyer_name = M.fthe(c, buyer.fid)
   buyer_name = buyer_name:sub(1, 1):upper() .. buyer_name:sub(2)
   M.emit(c, { type = "recruit_slave_eyed", a = buyer.fid, b = bown.fid, leader_name = sn, town_name = tn,

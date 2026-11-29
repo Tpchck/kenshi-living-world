@@ -422,6 +422,7 @@ local function bld_owner(b, pf)
   if F and type(F.towns) == "table" and next(F.towns) ~= nil then return true end
   return false
 end
+M.ruin_rule = bld_owner   -- R10: KMM_Probe ruin_containers asks the same rule: false = ruin loot, true = someone's, "player"
 -- ящики руин у точки site: стопки { inv, it, gd, q, v, sid, t, h }, дорогие первыми; число ящиков; true - рядом здание игрока (ничего не брать).
 -- H4 «лучше ничего, чем испортить»: берутся только ничьи (без фракции) не-магазинные контейнеры; не уникальное, не надетое, не краденое
 -- (краденое - вещь игрока или чужая); и только то, что лежало в ящике, когда ящик впервые попал в скан (отпечаток R.fp[site][hand]:

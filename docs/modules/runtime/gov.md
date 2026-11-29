@@ -25,6 +25,9 @@ last_verified: 2026-11-23
   only if `ogre_unordered_set:has(ch)` still holds. Returns nil on error and callers fall back.
 - `KMM_Gov.off(name)` reads params.runtime_off; `KMM_Gov.busy()` is the load gate (closed after a save load, stuck flag ignored after 180 s).
 - Health registry (`h_fail`): a failing mechanic pauses 1 / 5 / 30 min and retries; forever only for `noapi` or a crash guard.
+- One reader of what holds a character: `KMM_Gov.captive(ch)` -> `{dead, caged, carried, kidnapped, chained}` (nil = unreadable; a single flag
+  nil = its read raised), one crash lock state/probe_captive. Self (fate log, KO tie), Outlaws (`b1_caught`), Cut (`lying`), Traces (held
+  leader, weapon pass) and RecruitRace (caged slave) ask it; each orders the flags by its own question. `chained` = field `isChained` or `isChainedMode()`.
 
 ## State and switches
 - Session state. Switch: none for Gov itself; `runtime_off` entries are read here for all modules.
@@ -37,6 +40,8 @@ last_verified: 2026-11-23
 ## Signs in save/log
 - debug.log `[KMM_Gov] modules: ...; clock qpc`, `summary`, `throttle N/N (avg ... ms > ... ms)` (fewer than the 49 of 22.11), `load gate: closed (save
   loaded)`.
+- debug.log `[KMM_Gov] probe: captive read (first): dead=.. inSomething=..(type, prison N) carried=.. kidnapped=.. isChained=.. chainedMode=..`
+  once per launch; `ERR` in a field = that read does not work. A caged, carried or chained man in a `fate:` line confirms the flags.
 
 ## Duplicates
 - None.

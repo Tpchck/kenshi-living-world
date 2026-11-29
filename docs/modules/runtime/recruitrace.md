@@ -26,6 +26,9 @@ last_verified: 2026-11-23
   `Blackboard:replaceAIPackage("Wandering from town to town")`; bus `recruit_taken`. A mercenary watch buys guards (`setContractJob`).
 - Probe of `setFaction`: first transfer under a crash guard (state/probe_rr_*.lock/.off); crash -> `state/recruitrace.off` forever; unconfirmed
   faction after `confirm_n` ticks -> off until restart. The squad is temporary until the faction is confirmed.
+- Slave race seller: a loaded trader or slaver who owns the slave; else, for a slave seen caged (`KMM_Gov.captive`), the faction of the town
+  he is caged in (`TownBase:getFaction`, probe `rr_cage_town`; never the player's). The rival squad is not of that town faction. Rumour only.
+  Older scan lines printing "owner hand ?" had that text fixed in the format: they never showed what the owner was.
 
 ## State and switches
 - `S.ext.recruitrace` in the conductor save; one race at a time, at most one loss per game week, `persist_max` taken records; the squads are in the Traces registry (pool recruit, cap 6: a full pool makes the race wait and releases the oldest taken recruit).
@@ -37,6 +40,9 @@ last_verified: 2026-11-23
 
 ## Signs in save/log
 - recruitrace.log: `recruit hook ok`, `slave rumor ...`; debug.log `[KMM_RecruitRace] lever ...`. Save: a Drifters platoon holding a former bar recruit.
+- `slave rumor <name> (skill N, seller <fid>[ by the cage's town]): ...`. Without one, once per launch: `slave scan: N slaves near, none fits
+  (owner loaded a, unmatched b, none c, player's d; sold by the cage's town e, not caged f, town faction unread g; skill below 8: h;
+  unmatched owner: hand <string>, character of <fid>, trader <bool> | no character)`: it names the gate that still closes the race.
 
 ## Duplicates
 - Vanilla recruit bars and stream living `bars` (gang survivors) supply recruits; the race only decides who loses one.

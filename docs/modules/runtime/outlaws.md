@@ -43,6 +43,7 @@ last_verified: 2026-11-23
 ## Signs in save/log
 - logs/outlaws.log: `outlaw_racket`, `outlaw_new` (last lines 18.11); debug.log `[KMM_Outlaws]`: `manhunt patrol from`, `captive scan idle`.
 - Save: unique leader with a bounty at the law faction; probe.log lines for outlaws.
+- `b1 caught (<why>)`: the reason now comes from `KMM_Gov.captive`; when it cannot read, the bounty neither grows nor resets (stat `unread`).
 
 ## Duplicates
 - Posters: stream synergy `posters` makes WANTED posters for bosses; Outlaws owns the 8-14 model criminals only.

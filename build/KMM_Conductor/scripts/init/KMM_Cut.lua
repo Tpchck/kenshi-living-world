@@ -199,16 +199,18 @@ local function cutter_why(ch, vfid)   -- "ok" | why this one does not cut or tre
 end
 
 local function lying(ch)   -- "ko" | "carried" | "caged" | "up" | "dead"; nil = unreadable
-  local US = rawget(_G, "UseStuffState")
-  local prison = (US and US.IN_PRISON) or 2
-  local ok, v = ask("cut_state", function()
-    if ch:isDead() then return "dead" end
-    if ch:isBeingCarried() then return "carried" end
-    if not ch:isUnconcious() then return "up" end
-    if ch.inSomething == prison then return "caged" end
-    return "ko"
-  end)
-  if ok then return v end
+  local g = gov()
+  local c
+  if g and g.captive then c = g.captive(ch) end   -- R12: the one reader
+  if not c then return nil end
+  if c.dead then return "dead" end
+  if c.carried then return "carried" end
+  if c.carried == nil then return nil end   -- Cut acts on "ko": an unread flag is never "not held"
+  local ok, awake = ask("cut_state", function() return not ch:isUnconcious() end)
+  if not ok then return nil end
+  if awake then return "up" end
+  if c.caged == nil then return nil end
+  return c.caged and "caged" or "ko"
 end
 
 local function winner_of(ch)   -- the engine's own "who beat me": character | nil (valid inside this tick only)

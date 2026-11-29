@@ -57,6 +57,8 @@ last_verified: 2026-11-28
 - `treat order N:`, `treat check: bleed a -> b`, then `treat ok:` or `treat no effect:`.
 - `skip: <reason> (<name>) xN` at the 1st, 10th and 100th of a reason: why nothing is cut.
 - Save: NPCs near law posts or in the wild with a missing leg or arm; organ items in bandit inventories.
+- The held state comes from `KMM_Gov.captive` (probe `captive`, no `probe captive: ok` line of Cut's own; `cut_state` now only reads
+  "unconscious"). An unread carried or caged flag counts as unreadable: nobody is cut on it.
 
 ## Duplicates
 - The player's own harvest is the HarvestOrgans and KMM_Native menu entries; this module never touches the player's side.

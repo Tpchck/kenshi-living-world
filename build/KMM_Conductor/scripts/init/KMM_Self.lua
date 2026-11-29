@@ -607,9 +607,10 @@ local function ko_release(k, e, why, gnow)
     via = (na == nil) and "native?" or (na == 0 and "native-idle" or "native")
     if e.timer then via = via .. "+timer" end
   elseif e.timer then via = "timer" end
-  ko_log(string.format("KO release: %s why=%s held=%.0fs asks=%d native=%s via=%s hook_calls=%s hook_miss=%s near=%s (override calls=%d miss_me=%d miss_key=%d)", tostring(e.nm), why,
+  ko_log(string.format("KO release: %s why=%s held=%.0fs asks=%d native=%s via=%s hook_calls=%s hook_miss=%s near=%s (override calls=%d miss_me=%d miss_key=%d) hook_total=%s", tostring(e.nm), why,
     (gnow and gnow >= e.g0) and (gnow - e.g0) or -1, e.asks + (na or 0), na and tostring(na) or "-", via,
-    nc and tostring(nc) or "-", nm and tostring(nm) or "-", nn and tostring(nn) or "-", KO.calls or 0, KO.miss_me or 0, KO.miss_key or 0))
+    nc and tostring(nc) or "-", nm and tostring(nm) or "-", nn and tostring(nn) or "-", KO.calls or 0, KO.miss_me or 0, KO.miss_key or 0,
+    (st1 and st1.calls) and tostring(st1.calls) or "-"))   -- R6: all calls of the plugin hook since launch; 0 = the hooked address is never run
 end
 local function ko_reset(why, gnow)
   for k, e in pairs(KO.hold) do ko_release(k, e, why, gnow) end
@@ -687,6 +688,11 @@ local function ko_prune(now)
   for k, t in pairs(KO.once) do if now - t > og or now < t then KO.once[k] = nil end end
 end
 -- kc: записи снимка из отрядов, бывших в бою недавно, в радиусе ko_hold_r от игрока (собирает scan)
+local function captive_of(ch)   -- R12: the one reader (KMM_Gov.captive); nil = unreadable
+  local g = rawget(_G, "KMM_Gov")
+  if type(g) == "table" and type(g.captive) == "function" then return g.captive(ch) end
+end
+
 local function ko_step(kc, px, pz, now)
   if KO.off then return end
   if ko_p("ko_hold", true) == false then if KO.n > 0 then ko_reset("off") end; return end
@@ -726,7 +732,8 @@ local function ko_step(kc, px, pz, now)
         else
           local okv, w2 = pcall(function()
             if ch:isDead() then return "dead" end
-            if ch.isChained then return "tied" end
+            local cp = captive_of(ch)
+            if cp and cp.chained then return "tied" end
             local x, z = xz(ch:getPosition())
             if not x or (x - px) ^ 2 + (z - pz) ^ 2 > rr2 then return "left" end
             if not (ch:isDown() or ch:isUnconcious()) then return "up" end
@@ -948,20 +955,14 @@ local function rt_open(c, now)
   emit_ev({ type = "rout", a = w and w.fid or nil, b = g.fid, squad = key, winner = w and (w.player and "player" or w.key) or nil, class = cls,
             n = c.n, player = w and w.player or false, x = g.x, z = g.z })
 end
-local function rt_state(ch)   -- the member's fate now (Outlaws b1_caught order); the first read under its probe
-  local function yes(fn) local ok, v = pcall(fn); return ok and v == true end
-  local US = rawget(_G, "UseStuffState")
-  local prison = (US and US.IN_PRISON) or 2
-  local ok, v = rt_probe("fate_state", function()
-    local okd, dead = pcall(function() return ch:isDead() end)
-    if not okd then return "unknown" end
-    if dead == true then return "dead" end
-    if yes(function() return ch.inSomething == prison end) then return "caged" end
-    if yes(function() return ch:isBeingCarried() end) then return "carried" end
-    if yes(function() return ch:isKidnapped() end) or yes(function() return ch.isChained == true end) then return "kidnapped" end
-    return "free"
-  end)
-  return ok and v or "unknown"   -- a switched-off or failed probe says so, never "free"
+local function rt_state(ch)   -- the member's fate now
+  local c = captive_of(ch)
+  if not c then return "unknown" end   -- a switched-off or failed probe says so, never "free"
+  if c.dead then return "dead" end
+  if c.caged then return "caged" end
+  if c.carried then return "carried" end
+  if c.kidnapped or c.chained then return "kidnapped" end
+  return "free"
 end
 local function rt_fate(snap, now)
   local due, lim = ko_p("rout_fate_s", 120), ko_p("rout_fate_max", 3)

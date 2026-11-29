@@ -26,6 +26,8 @@ Source: parent of a4f55e1 (190 lines).
 - Maimed: no runtime `amputate`; a squad template with a negative limb value in the FCS CHARACTER (e.g. -150) gives a man without a limb; templates in
   traces.json `factions[fid].veteran`.
 - Recruiting: no safe way (`Player:recruit` without dialogue changes squad ownership), not done.
+- A battle without a town (every model `raid`, most `attack_repelled`) was dropped, so almost no battle reached a pool. Its survivors now
+  go to a bar town held by the beaten side (`b`), else by `a` (`M.home_town`).
 
 ## State and switches
 - `S.ext.veterans`. Planned switch with T-003.
@@ -37,6 +39,8 @@ Source: parent of a4f55e1 (190 lines).
 
 ## Signs in save/log
 - Past: logs/veterans.log. Planned: veteran squads in the bars of towns where a real battle happened (kmod.py bar squads).
+- logs/veterans.log `settled <town> (<sid>) after raid, pool N`, then `gate open`; the module summary of KMM_Gov names the rejects
+  (`field battle, no bar town of either side`, `chance roll`, `no bar state in this town`).
 
 ## Duplicates
 - Data: stream traces writes the bar rows and the maimed templates; stream living `bars` handles gang survivors. Do not run a second spawn.

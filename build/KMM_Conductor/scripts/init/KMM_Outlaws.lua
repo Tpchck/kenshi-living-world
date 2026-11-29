@@ -1570,15 +1570,16 @@ function M.b1_pend_step(C, O, D, cfg, day, pcs)
   end
   M.b1.pend = keep
 end
-function M.b1_caught(ch)   -- пойман: в тюрьме ядра, в цепях, похищен, на чужих плечах или мёртв
-  local function yes(fn) local ok, r = pcall(fn); return ok and r == true end
-  local US = rawget(_G, "UseStuffState")
-  local prison = (US and US.IN_PRISON) or 2
-  if yes(function() return ch:isDead() end) then return "dead" end
-  if yes(function() return ch.inSomething == prison end) then return "prison" end
-  if yes(function() return ch.isChained == true end) then return "chained" end
-  if yes(function() return ch:isKidnapped() end) then return "kidnapped" end
-  if yes(function() return ch:isBeingCarried() end) then return "carried" end
+function M.b1_caught(ch)   -- пойман: мёртв, в тюрьме ядра, в цепях, похищен или на чужих плечах; второе значение true = не читается
+  local G = rawget(_G, "KMM_Gov")
+  local c
+  if G and G.captive then c = G.captive(ch) end   -- R12: the one reader
+  if not c then return nil, true end
+  if c.dead then return "dead" end
+  if c.caged then return "prison" end
+  if c.chained then return "chained" end
+  if c.kidnapped then return "kidnapped" end
+  if c.carried then return "carried" end
 end
 function M.b1_pc_day(C, O, D, cfg, day, pcs)
   if not O.pb then return end
@@ -1600,8 +1601,9 @@ function M.b1_pc_day(C, O, D, cfg, day, pcs)
         O.pb[key] = nil; M.b1_stat("cleared")
         M.log(string.format("b1 cleared: %s vs %s (paid, served, pardoned or expired; grown %d over %d deeds)", tostring(r.nm), r.lf, r.esc or 0, r.n or 0))
       else
-        local why = M.b1_caught(ch)
-        if why then
+        local why, unread = M.b1_caught(ch)
+        if unread then M.b1_stat("unread")   -- free or held cannot be told: neither growth nor reset
+        elseif why then
           if not r.caught then M.log(string.format("b1 caught (%s): %s vs %s, bounty %d, growth %d reset", why, tostring(r.nm), r.lf, cur, r.esc or 0)); M.b1_stat("caught") end
           r.caught, r.esc, r.base, r.last = why, 0, cur, cur
         else

@@ -58,6 +58,9 @@ V.cfg.max_age = 3
 for d = 1, 6 do DAYV = math.floor(DAYV) + 1.01; pump(3) end
 check(x.towns[TW.sid] == nil, "pool aged out")
 check(WS["901-KMM_Traces.mod"] == false, "gate closed when the pool is empty")
+V.cfg.max_age = 45
+C.emit({ type = "raid", a = pf, b = TW.owner, text = "t" })   -- R7: a field battle names no town
+check(x.towns[TW.sid] and #x.towns[TW.sid] == 1, "field battle: survivors go to the beaten side's bar town")
 check(#SPAWNS == spawns0, "no spawn from Lua: " .. (#SPAWNS - spawns0))
 check(not V.disabled(), "not disabled")
 local ser = C.serialize()

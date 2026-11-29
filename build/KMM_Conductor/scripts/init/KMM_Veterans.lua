@@ -120,15 +120,36 @@ function M.add(sid, kind, day)
   return true
 end
 
+-- R7: the model's field battles (every "raid", most "attack_repelled") name two factions and no town: their survivors go
+-- home, to a bar town held by the other side of the fight (b), else by a. nil = neither holds a town with a bar state.
+function M.home_town(ev)
+  local c, g = C(), M.gates()
+  if not (c and g) then return nil end
+  local pf = c.cfg().player_faction
+  local towns = c.towns()
+  for _, side in ipairs({ "b", "a" }) do
+    local fid = ev[side]
+    if fid and fid ~= pf then
+      local L = {}
+      for _, t in ipairs(towns) do if t.owner == fid and g[t.sid] then L[#L + 1] = t.sid end end
+      table.sort(L)
+      if #L > 0 then return L[math.random(1, #L)] end
+    end
+  end
+  return nil
+end
+
 local function on_event(ev)
   if is_off() or not CF.enabled or not (ev and ev.type) then return end
   local c = C(); if not c then return end
   local p = CF.chance[ev.type]
   if not p then return end
   gov("tried")
-  if not ev.town_sid then gov("why", "battle without a town", ev.type .. " event " .. tostring(ev.id)); return end
   if math.random() > p then gov("why", "chance roll", ev.type .. " at " .. tostring(ev.town_sid) .. " event " .. tostring(ev.id)); return end
-  guard("add", M.add, ev.town_sid, ev.type, math.floor(c.day() or 0))
+  local sid = ev.town_sid
+  if not sid then sid = guard("home", M.home_town, ev) end
+  if not sid then gov("why", "field battle, no bar town of either side", ev.type .. " event " .. tostring(ev.id)); return end
+  guard("add", M.add, sid, ev.type, math.floor(c.day() or 0))
 end
 
 -- aging: records leave the pool

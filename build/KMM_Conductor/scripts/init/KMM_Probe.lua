@@ -93,6 +93,11 @@ function P.do_scan()
   if not pc then P.scan = { pass = P.pass, absent = "no player character" }; return P.scan end
   if not P.lbuf then P.lbuf = lk.new("RootObject*") end   -- один буфер на сессию (ContainersReference)
   local S = { pass = P.pass, n = 0, prod = 0, mining = 0, tpl = {}, fac = 0, nofac = 0, cont = 0, cont_free = 0, shops = 0, errs = 0, inv = 0, isc = 0, fstuff = 0 }
+  local RR, C = mod("KMM_RelicRace"), mod("KMM_Conductor")
+  local rule = RR and RR.ruin_rule
+  local okpf, pf = pcall(function() return C.cfg().player_faction end)
+  if not okpf then pf = nil end
+  S.cont_held, S.cont_player, S.rule_errs, S.rule = 0, 0, 0, rule and "relicrace" or "absent"
   local buf = P.lbuf
   buf:clear()
   local ok, err = pcall(function()
@@ -132,7 +137,11 @@ function P.do_scan()
         end)
         if oki and cont == true and not (oks and shop == true) then
           S.cont = S.cont + 1
-          if okf and hf == false then S.cont_free = S.cont_free + 1 end
+          -- R10: "free" is KMM_RelicRace's own answer (settlement type, then holders of model towns), not just "no faction"
+          local own
+          if rule then local okr, o_ = pcall(rule, b, pf); if okr then own = o_ else S.rule_errs = S.rule_errs + 1 end end
+          if own == false then S.cont_free = S.cont_free + 1 elseif own == true then S.cont_held = S.cont_held + 1
+          elseif own == "player" then S.cont_player = S.cont_player + 1 end
         end
       end
     end
@@ -510,8 +519,8 @@ add("ruin_containers", function()
   local S = P.do_scan()
   if S.absent then return "absent", S.absent end
   if S.err then return "fail", "getObjectsWithinSphere scan: " .. S.err end
-  return "ok", string.format("buildings=%d faction=%d no_faction=%d containers=%d free_containers=%d shops=%d inv=%d isAContainer=%d storage=%d%s", S.n, S.fac, S.nofac, S.cont, S.cont_free, S.shops,
-    S.inv, S.isc, S.fstuff,
+  return "ok", string.format("buildings=%d faction=%d no_faction=%d containers=%d free_containers=%d shops=%d inv=%d isAContainer=%d storage=%d rule=%s held=%d player=%d rule_err=%d%s", S.n, S.fac, S.nofac, S.cont, S.cont_free, S.shops,
+    S.inv, S.isc, S.fstuff, S.rule, S.cont_held, S.cont_player, S.rule_errs,
     S.errs > 0 and (" hasFaction_err=" .. S.errs) or "")
 end, true)
 

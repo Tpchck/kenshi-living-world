@@ -38,6 +38,8 @@ last_verified: 2026-11-23
 ## Signs in save/log
 - relicrace.log `ruinloot site ...: free containers N` with N > 0; session_report markers "ruins: seekers carried loot".
 - Save: a leader with a relic item worn (kmod.py).
+- probe.log `ruin_containers ... free_containers=N ... rule=relicrace held=H player=P rule_err=E`: the probe now asks the module's own
+  ownership rule (`ruin_rule`), so it agrees with `ruinloot site` lines.
 
 ## Duplicates
 - Streams relics (`expeditions`) and tech make relics reachable by research; RelicRace only moves existing items between owners.

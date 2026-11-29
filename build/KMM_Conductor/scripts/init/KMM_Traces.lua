@@ -42,10 +42,14 @@ local function go_down(nm, err)
   dlog(nm .. (p and (" failed, retry in " .. p .. " s: ") or " disabled until restart: ") .. tostring(err))
 end
 local function go_ok(nm) if RETRY[nm] then RETRY[nm] = nil; local g = HG(); if g then pcall(g.h_ok, "KMM_Traces." .. nm) end end end
+local SLOW = {}   -- R9: part -> os.clock of its last "slow part" line (at most one per part in 5 min; os.clock steps 1 ms)
 local function guarded(nm, fn)
   return function(...)
     if is_down(nm) then return end
+    local t0 = os.clock()
     local ok, err, r2, r3 = pcall(fn, ...)
+    local now = os.clock()
+    if now - t0 >= 0.008 and now - (SLOW[nm] or -1e9) >= 300 then SLOW[nm] = now; dlog(string.format("slow part %s %.0f ms", nm, (now - t0) * 1000)) end
     if not ok then go_down(nm, err); return end
     go_ok(nm)
     return err, r2, r3
@@ -206,9 +210,9 @@ local function stamp_mode()   -- true: есть метка кадра (игра)
   STAMP = (ok and type(v) == "number") or nil
   return STAMP == true
 end
-local function beat_due(beat, period)
+local function beat_due(beat, period, phase)
   local n = math.max(1, math.ceil(((period or SNAP_BEAT) - 0.5) / SNAP_BEAT))
-  return beat % n == 0
+  return beat % n == (phase or 0) % n
 end
 -- Торговый ли отряд и его шаблон — свойства платуна, не персонажа: кэш по ключу платуна на сессию вместо getIsTrader/squadTemplate
 -- у каждого NPC в каждом скане. Значение кладётся и в запись снимка (rawset): другие модули в том же кадре не зовут API повторно.
@@ -1015,19 +1019,22 @@ function NAT.held_read(p)
   if yes(function() return p.imprisoned end) then why = "prison (squad flag)" end
   if not why and yes(function() return p:getActivePlatoon():isAnyoneCaptured() end) then why = "a member is captured" end
   local okl, ch = pcall(function() return p:getSquadLeader() end)
-  local US = rawget(_G, "UseStuffState")
-  if not why and okl and ch then
-    if yes(function() return ch.inSomething == ((US and US.IN_PRISON) or 2) end) then why = "prison"
-    elseif yes(function() return ch.isChained == true end) then why = "chained"
-    elseif yes(function() return ch:isKidnapped() end) then why = "kidnapped" end
+  local c
+  if okl and ch then
+    local g = rawget(_G, "KMM_Gov")
+    if g and g.captive then c = g.captive(ch) end   -- R12: the one reader
+  end
+  if not why and c then
+    if c.caged then why = "prison"
+    elseif c.chained then why = "chained"
+    elseif c.kidnapped then why = "kidnapped" end
   end
   if not NAT.held_seen then
     NAT.held_seen = true
     local function rd(fn) local ok, r = pcall(fn); return ok and tostring(r) or "ERR" end
-    dlog(string.format("native held read (first): imprisoned=%s anyCaptured=%s leader=%s UseStuffState=%s inSomething=%s(%s) isChained=%s kidnapped=%s -> %s",
+    dlog(string.format("native held read (first): imprisoned=%s anyCaptured=%s leader=%s caged=%s chained=%s kidnapped=%s -> %s",
       rd(function() return p.imprisoned end), rd(function() return p:getActivePlatoon():isAnyoneCaptured() end), tostring(okl and ch ~= nil),
-      tostring(US ~= nil), rd(function() return ch.inSomething end), rd(function() return type(ch.inSomething) end),
-      rd(function() return ch.isChained end), rd(function() return ch:isKidnapped() end), tostring(why)))
+      tostring(c and c.caged), tostring(c and c.chained), tostring(c and c.kidnapped), tostring(why)))
   end
   return why
 end
@@ -2937,7 +2944,11 @@ function NAT.WPN.state(ch)
   if W.rd(function() return ch:isAnimal() end) then return "animal" end   -- returns the animal object, nil for people
   local s = W.rd(function() return ch:isSlave() end)
   if s == 1 or s == true then return "slave" end   -- SlaveStateEnum IS_SLAVE; escaping and freed ones may arm themselves
-  if W.rd(function() return ch:isChainedMode() end) == true then return "chained" end
+  local g = rawget(_G, "KMM_Gov")
+  local c
+  if g and g.captive then c = g.captive(ch) end   -- R12: the one reader
+  if not c then return "chains unread" end
+  if c.chained then return "chained" end
 end
 -- weapons of an inventory as plain readings; -> list, wh (an equipped off-world piece: the character is left alone)
 function NAT.WPN.items(inv, gs)
@@ -3722,8 +3733,9 @@ local function scans(now, sm, beat, px, pz)   -- сканы по снимку: �
   if sm then
     if #dead_watch > 0 and beat_due(beat, P.dead_scan_seconds or 4) then t_dead = now; g_dead() end
     if beat_due(beat, P.lost_scan_seconds or 5) then t_lost = now; scan_window(px, pz) end
-    if beat_due(beat, P.loot_scan_seconds or 6) then t_loot = now; g_loot(px, pz) end
-    if beat_due(beat, P.wpn_scan_seconds or 6) then NAT.gw(px, pz) end
+    -- R9: the dead, lost, loot and weapon scans (periods 4-6 s) all fell on the same even beat, one frame: loot and weapons take the other one
+    if beat_due(beat, P.loot_scan_seconds or 6, 1) then t_loot = now; g_loot(px, pz) end
+    if beat_due(beat, P.wpn_scan_seconds or 6, 1) then NAT.gw(px, pz) end
     if beat_due(beat, P.price_seconds or 20) then t_prices = now; g_prices(px, pz) end
   else
     if now - t_dead >= (P.dead_scan_seconds or 4) then t_dead = now; g_dead() end

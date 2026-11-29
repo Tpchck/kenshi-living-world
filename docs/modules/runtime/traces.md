@@ -99,6 +99,9 @@ last_verified: 2026-11-23
 ## Signs in save/log
 - `[KMM_Traces]` lines in debug.log (`TGM probe OK`, `base raid repelled`); session_report markers "trace cancelled", "herald ok=".
 - kmod.py: squads named by the model in the zone with the player, `_persistentSquad` set.
+- Frame spikes: the loot scan and the weapon pass now run on the other snapshot beat than the dead and lost scans (all four shared one
+  frame). debug.log `[KMM_Traces] slow part <name> N ms` (8 ms or more, one line per part in 5 min; `tick` is the whole tick) names what
+  still spikes, the weapon pass being `weapon_pass`; `[KMM_Gov] traces: throttle` should get rarer.
 
 ## Duplicates
 - Biome spawns of mods and Faction Caravans run the same "squads in the world" loop; Traces is only for model events, not for ambient traffic.

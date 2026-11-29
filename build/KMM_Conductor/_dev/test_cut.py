@@ -24,6 +24,10 @@ KMM_Conductor = {
 CHARS = {}
 KMM_Gov = {
   probe_call = function(x, fn, ...) PROBES[x] = (PROBES[x] or 0) + 1; return pcall(fn, ...) end,
+  captive = function(ch)   -- R12: the one reader of KMM_Gov, reduced to the stub fields
+    local ok, v = pcall(function() return { dead = ch:isDead(), carried = ch:isBeingCarried(), caged = ch.inSomething == 2 } end)
+    if ok then return v end
+  end,
   epoch = function() return EP end,
   snapshot = function()
     local list, by = {}, {}

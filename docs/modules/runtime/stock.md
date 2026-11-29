@@ -60,6 +60,9 @@ last_verified: 2026-11-23
 ## Signs in save/log
 - logs/stock.log: `TRADE restock shop in <town>: +N -M (stock food=.. metal=..)`, `slow quantum` rare.
 - Save: shop inventories change after restock; kmod.py shows trader inventories.
+- The building walk takes at most `scan_walk` 15 buildings per quantum (before: every house up to the first shop in one). A slow line
+  now ends with the part: `- sphere query, N buildings` | `- walk of N` | `- walk of N, filled a shop: +a -r`. Lines that stay slow name
+  what to split next (the sphere query with its handle pass cannot be split: its pointers live one frame only).
 
 ## Duplicates
 - Vanilla restock, shoppingecon and FixShoppingWages (data) move prices and stock too. Stock decides how much a town can give; data executes the vanilla

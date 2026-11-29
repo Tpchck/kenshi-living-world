@@ -25,6 +25,7 @@ local DEFAULTS = {
   -- T-015 (frame peaks 13-32.6 ms on 24.11 from up to 12 createItem in one building): 4 operations per pass; a building or trader
   -- that used the whole budget is not marked visited, so the next pass (scan_seconds) goes on filling it.
   max_ops_per_pass = 4, revisit_days = 1, slow_ms = 8,
+  scan_walk = 15,   -- R9: buildings looked at in one quantum; a walk over houses before the first shop was one unbounded quantum
   continue_filling = true,   -- T-015: off = the old single visit a day with every refusal counted (perf comparison tests)
   traders = true, max_traders_per_pass = 2,
   native_refresh = true,        -- NATIVE: перед нашей раздачей торговцу - родной ActivePlatoon:refreshInventory(false) (по vendors refresh time), под крэш-сторожем
@@ -455,10 +456,15 @@ local function scan(S, pcs, day)
     local hs = {}
     for _, b in ipairs(nearby_buildings(pc)) do local okh, h = pcall(function() return b:getHandle() end); if okh and h then hs[#hs + 1] = h end end
     P = { hs = hs, i = 1, budget = cfg.max_ops_per_pass, nb = 0 }
+    RT.what.scan = "sphere query, " .. #hs .. " buildings"
     if #hs > 0 then RT.sc_pass = P; return end   -- T-018 6: the sphere query is one quantum, the first building the next (a pass was one 20..34 ms hitch)
   end
   local budget, nb = P.budget, P.nb
+  local walked, step = 0, cfg.scan_walk or 15
   while P.i <= #P.hs do
+    if walked >= step then RT.sc_pass = { hs = P.hs, i = P.i, budget = budget, nb = nb }; RT.what.scan = "walk of " .. walked; return end
+    walked = walked + 1
+    RT.what.scan = "walk of " .. walked
     local h = P.hs[P.i]
     P.i = P.i + 1
     if nb >= cfg.max_buildings_per_pass or budget <= 0 then break end
@@ -489,6 +495,7 @@ local function scan(S, pcs, day)
             end
             if cfg.continue_filling and budget <= 0 and (RT.stats.added > a0 or RT.stats.removed > r0) then RT.visited[k] = nil end   -- T-015: progress cut by the budget: the next pass goes on here
             nb = nb + 1
+            RT.what.scan = string.format("walk of %d, filled a %s: +%d -%d", walked, kind, RT.stats.added - a0, RT.stats.removed - r0)
             RT.stats.buildings = RT.stats.buildings + 1
             if P.i <= #P.hs and nb < cfg.max_buildings_per_pass and budget > 0 then RT.sc_pass = { hs = P.hs, i = P.i, budget = budget, nb = nb }; return end
           end
@@ -827,7 +834,7 @@ end
 -- FPS 2026-11-18: проходы по NPC по-прежнему вместе в первом кадре такта (общий снимок и одна проверка has() на кадр),
 -- но легче: торговец — один за такт (traders ставит себя в очередь снова), лавки-здания (sales) — отдельным кадром вне такта.
 local NPC_JOB = { traders = true, sales_npc = true, buy = true }
-RT.slow, RT.slow_t = {}, {}
+RT.slow, RT.slow_t, RT.what = {}, {}, {}
 local QF
 local function qclock()   -- T-001: таймер кванта — QPC плагина (KMM_Native.clock_fn), иначе os.clock
   if QF then return QF end
@@ -868,7 +875,8 @@ local function pump(bf)   -- true, если квант выполнен; bf — 
     if ms > (q or 0) then RT.slow[nm] = ms end
     if ms >= (cfg.slow_ms or 8) and os.clock() - (RT.slow_t[nm] or -1e9) >= 300 then   -- признак: <= 1 строки на проход за 5 мин
       RT.slow_t[nm] = os.clock()
-      slog(string.format("slow quantum %s %.1f ms (peak %.1f, clock %s)", nm, ms, RT.slow[nm], f == os.clock and "os.clock" or "qpc"))
+      slog(string.format("slow quantum %s %.1f ms (peak %.1f, clock %s)%s", nm, ms, RT.slow[nm], f == os.clock and "os.clock" or "qpc",
+           RT.what[nm] and (" - " .. RT.what[nm]) or ""))
     end
   end
   if RT.sc_pass then   -- T-001 H: проход по зданиям не закончен — следующее здание следующим квантом

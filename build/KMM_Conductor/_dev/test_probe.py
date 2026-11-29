@@ -48,7 +48,7 @@ run(_lh.stubs(TMP), "stubs")
 run("math.randomseed(20261115)", "seed")
 for f in sorted(glob.glob(INIT + r"\KMM_Conductor*.lua")):
     run(open(f, encoding="utf-8").read(), os.path.basename(f))
-for f in (INIT + r"\KMM_Gov.lua", INIT + r"\KMM_Traces.lua", INIT + r"\KMM_Outlaws.lua", INIT + r"\KMM_Nemesis.lua"):
+for f in (INIT + r"\KMM_Gov.lua", INIT + r"\KMM_Traces.lua", INIT + r"\KMM_Outlaws.lua", INIT + r"\KMM_Nemesis.lua", INIT + r"\KMM_RelicRace.lua"):
     run(open(f, encoding="utf-8").read(), os.path.basename(f))
 
 # мир и шпионы записи: всё, что проба не должна вызывать или писать, увеличивает WR.n
