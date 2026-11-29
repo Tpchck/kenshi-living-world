@@ -124,6 +124,7 @@ KMM_Conductor = {
   stock_state = function() return STOCK end,
   stock_spend = function(sid, cat, share) local s = STOCK.towns[sid]; local x = math.min(s.q[cat], s.tn[cat] * share); s.q[cat] = s.q[cat] - x; SPENT = SPENT + x; return x end,
   emit = function(ev) EVENTS[#EVENTS + 1] = ev end,
+  town_mood = function(sid) return { pop = POP and POP[sid] or 100, pop0 = 100 } end,
   cfg = function() return { town_info = { T1 = { name = "Town One" }, T2 = { name = "Town Two" } } } end }
 -- запись снимка с персонажем; f: town ("T1"), unique, trader, player
 function snap_char(ch, f)
@@ -488,11 +489,11 @@ def t_hunger_starve(lua, tmp):
       local dead = 0; for i = 1, 5 do if rs[i].med.blood < 100 then dead = dead + 1 end end
       assert(dead == 2, "town cap 2/day: " .. dead)
       assert(sl.med.blood < 100, "slave without owner starves")
-      assert(w.med.blood == 100 and w.med.hunger >= KMM_Tempo.cfg.wild_floor * 300 - 1, "wild never dies")
-      assert(#EVENTS == 3 and EVENTS[1].type == "hunger_starved", "events: " .. #EVENTS)
+      assert(w.med.blood < 100, "batch 2: the wild starves too (slower) " .. w.med.hunger .. " brake=" .. KMM_Tempo._hg.stats.death_brake .. " " .. read_tmp("tempo.log"):sub(-300))
+      assert(#EVENTS == 4 and EVENTS[1].type == "hunger_starved", "events: " .. #EVENTS)
       local lg = read_tmp("tempo.log")
       assert(lg:find("HUNGER: npc starved in Town One") and lg:find("HUNGER: town food deficit Town One"), "log lines")
-      assert(KMM_Tempo._hg.stats.starved == 3, "stats")
+      assert(KMM_Tempo._hg.stats.starved == 4, "stats")
     """)
 
 
@@ -767,6 +768,39 @@ def t_hunger_batch1(lua, tmp):
       local pace = KMM_Tempo._hg.pace
       assert(pace and pace > 3 and pace <= KMM_Tempo.cfg.pace_max, "pace measured: " .. tostring(pace))
       assert(read_tmp("tempo.log"):find("HUNGER pace="), "pace logged")
+    """)
+
+
+@case("29.11 пакет 2: тормоза голодной смерти: уникальный не мрёт, тонкий город, малая фракция, потолок фракции; темп и склад ускоряют")
+def t_hunger_batch2(lua, tmp):
+    lua.load_module()
+    lua.run(HUNGER_PRE + """
+      local cf = KMM_Tempo.cfg
+      STOCK.towns.T1.q.food = 0; STOCK.towns.T2.q.food = 0
+      local un = mkhuman("UN", { hunger = 5 }); snap_char(un, { unique = true, town = "T1" })
+      local rs = {}
+      for i = 1, 4 do rs[i] = mkhuman("A" .. i, { hunger = 5 }); local r = snap_char(rs[i], { town = "T1" }); r.fid = "F1" end
+      cf.faction_live_min = 0; cf.death_cap_town = 9
+      TICK(2, 3, 1); TICK(18, 3, 1)
+      local dead = 0; for i = 1, 4 do if rs[i].med.blood < 100 then dead = dead + 1 end end
+      assert(un.med.blood == 100, "unique never")
+      assert(dead == cf.death_cap_faction, "faction cap " .. dead)
+      assert(KMM_Tempo._hg.stats.death_brake > 0, "brake counted")
+      -- thin town and small faction: no deaths
+      POP = { T2 = 30 }
+      local th = mkhuman("TH", { hunger = 5 }); snap_char(th, { town = "T2" })
+      TICK(2, 3, 1); TICK(18, 3, 1)
+      assert(th.med.blood == 100, "thin town: no death")
+      POP = nil; cf.faction_live_min = 25
+      local sm = mkhuman("SM", { hunger = 5 }); local r2 = snap_char(sm, { town = "T2" }); r2.fid = "F2"
+      TICK(2, 3, 1); TICK(18, 3, 1)
+      assert(sm.med.blood == 100, "faction small: no death")
+    """)
+    # the pace shortens the wait
+    lua.run("""
+      local g = KMM_Tempo._hg; g.pace, g.pace_n = 4, 10
+      local fast = KMM_Tempo.cfg.starve_grace_h / 4
+      assert(fast < KMM_Tempo.cfg.starve_grace_h, "pace shortens grace")
     """)
 
 

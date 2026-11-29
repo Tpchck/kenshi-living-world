@@ -35,7 +35,7 @@ local CFG = {
   -- HUNGER (NPC): живой голод через ваниль. Поле MedicalSystem.hunger/fed читается и пишется; шкала: hunger_dir=-1 значит «hunger падает, когда голоден», 0..hunger_full.
   -- Направление шкалы справка не указывает: первые hunger_probe_log замеров пишутся в tempo.log (HUNGER probe), при выходе за 0..1.5*full модуль выключается сам.
   -- 19.11 (docs/architecture.md, волна 3): голод городов, касса и полки — своя формула богатства города, выключены; усталость и шаг остаются
-  npc_hunger = true, npc_feed = true, slave_hunger = true, protect_unique = true, npc_starve = false,   -- 29.11 batch 1: hunger and feeding on, death by hunger stays off (npc_starve = false: nobody dies; batch 2 adds the brakes)
+  npc_hunger = true, npc_feed = true, slave_hunger = true, protect_unique = true, npc_starve = true,   -- 29.11: batch 1 hunger and feeding on; batch 2 death by hunger on, under the brakes below
   pace_opt = true, pace_min = 0.25, pace_max = 8, pace_town_cap = 2, pace_samples = 6, pace_min_h = 0.5,   -- NPC drain follows the pace seen on the player's squad (the playtest's own hunger option, never set here); x2 cap in a town with food, uncapped in the wild
   meal_share = 0.002, meal_day_share = 0.03, meal_store_floor = 0.25,   -- a town meal costs this share of the food norm; the town's meals in a day stay under meal_day_share (the store model already eats per resident-day: no double count); below meal_store_floor of norm no meals (the shelves and the poor keep the rest)
   nodeath_floor = 0.12,                                    -- while npc_starve is off nobody falls below this share of the scale (hungry, never dead)
@@ -46,6 +46,7 @@ local CFG = {
   slave_floor = 0.33, slave_ration_units = 0.5,             -- хозяин кормит минимально: «голоден, но жив»
   slave_caravan = false, slave_loss_days = 3, slave_loss_min = 3, slave_caravan_cd_days = 5, slave_demand_days = 4,   -- убыль рабов фракции-хозяина >= min за days суток -> событие slave_caravan + метка спроса (T.slave_demand), кулдаун cd суток
   starve_grace_h = 6, kill_method = "blood",                -- «blood»: кровь ниже pointOfNoReturn (ваниль-смерть от кровопотери); «declare»: Character:declareDead()
+  death_cap_faction = 3, town_pop_min = 0.5, faction_live_min = 25, grace_pace_clamp = 4, wild_death_share = 0.5,   -- batch 2 brakes: a faction loses at most 3 a day; no deaths in a town under 0.5 of its base population; none while fewer than 25 of the faction's people are seen; grace shrinks with the measured pace (at most /4) and with the empty store; the wild dies at half the rate
   death_cap_town = 2, death_cap_day = 6,                    -- смертей от голода на город / всего в игровые сутки
   prot_min = 0.25, prot_meal = 0.8, prot_trigger = 0.5,     -- уникальные/торговцы: не ниже prot_min; раз в сутки паёк до prot_meal
   supply_min = 2, supply_max = 4,                           -- порций еды в инвентаре уникального (раз в сутки)
@@ -287,8 +288,8 @@ end
 -- getNumFoodItems, eatItem(food, inv), isSlave/getMySlaveOwner, isUnique. Магический голод (getMagicHungerSetting) записать нельзя
 -- (нет сеттера), поэтому голод эмулируется полем MedicalSystem.hunger: добавляем только НЕДОСТАЮЩИЙ до ванильной скорости расход (если ваниль уже тратит — не удваиваем).
 -- Еда: ваниль-путь (eatItem из инвентаря); город: склад KMM_Stock через дирижёра (stock_state — чтение, stock_spend — списание его же API). Склад событий сам не слушает.
-local HG = { cal = nil, pobs = {}, visits_total = 0, killed = {}, cursor = 0, st = {}, tick = 0, deaths = {}, deaths_day = 0, meals = {}, pace = nil, pace_obs = {}, pace_n = 0, day = nil, deficit_day = {}, fed_by = {}, probe = 0,
-  stats = { visited = 0, drained = 0, ate = 0, town_meals = 0, slave_rations = 0, supplies = 0, starved = 0, vanilla_ate = 0, meals_short = 0, meals_capped = 0, floored = 0, drained_h = 0 } }
+local HG = { cal = nil, pobs = {}, visits_total = 0, killed = {}, cursor = 0, st = {}, tick = 0, deaths = {}, deaths_day = 0, meals = {}, fdeaths = {}, fcount = {}, fcount_tick = -1, pace = nil, pace_obs = {}, pace_n = 0, day = nil, deficit_day = {}, fed_by = {}, probe = 0,
+  stats = { visited = 0, drained = 0, ate = 0, town_meals = 0, slave_rations = 0, supplies = 0, starved = 0, vanilla_ate = 0, meals_short = 0, meals_capped = 0, floored = 0, drained_h = 0, death_brake = 0 } }
 T._hg = HG
 
 local function conductor() local C = rawget(_G, "KMM_Conductor"); if type(C) == "table" then return C end end
@@ -571,6 +572,7 @@ local function hunger_one(r, h, day)
     S.fed, S.t = fed_get(med), h
     return
   end
+  local wild = false
   local source_empty = false      -- источника еды нет, и это известно
   -- 2) еда
   if on("npc_feed") and fed < CFG.eat_below * full then
@@ -613,7 +615,7 @@ local function hunger_one(r, h, day)
       end
     else source_empty = true end
   elseif not slave and not prot and (not tsid or not stock_food(tsid)) then
-    fed = math.max(fed, CFG.wild_floor * full)                      -- вне города / склад города неизвестен: голодает, но не мрёт
+    if on("npc_starve") and not tsid then wild = true else fed = math.max(fed, CFG.wild_floor * full) end                      -- вне города / склад города неизвестен: голодает, но не мрёт
   end
   -- 4) уникальные/торговцы: реалистичная защита (смерти от голода нет)
   if prot then
@@ -640,21 +642,41 @@ local function hunger_one(r, h, day)
   if fed < 0 then fed = 0 end
   if fed > full then fed = full end
   -- 5) голодная смерть: источник известен и пуст, нет защиты, лимиты на город и сутки
-  if on("npc_starve") and source_empty and not prot and fed <= 0 then
+  local victim = on("npc_starve") and (source_empty or wild) and not prot and not r.unique and fed <= 0
+  if victim then
     S.zero = S.zero or h
-    if h - S.zero >= CFG.starve_grace_h then
+    local q, tn
+    if tsid then q, tn = stock_food(tsid) end
+    local grace = CFG.starve_grace_h / clamp(pace_for(false), 1 / CFG.grace_pace_clamp, CFG.grace_pace_clamp)
+    if q and tn then grace = grace * (0.5 + clamp((q / tn) / CFG.meal_store_floor, 0, 1)) end   -- an empty store: half the wait
+    if wild then grace = grace / CFG.wild_death_share end
+    if h - S.zero >= grace then
       local zone = tsid or "zone"
       local dz = HG.deaths[zone]
       if not dz or dz.day ~= day then dz = { day = day, n = 0 }; HG.deaths[zone] = dz end
-      if dz.n < CFG.death_cap_town and HG.deaths_day < CFG.death_cap_day then
+      local fk = r.fid or "none"
+      local df = HG.fdeaths[fk]
+      if not df or df.day ~= day then df = { day = day, n = 0 }; HG.fdeaths[fk] = df end
+      local why
+      if dz.n >= CFG.death_cap_town then why = "town cap"
+      elseif r.fid and df.n >= CFG.death_cap_faction then why = "faction cap"
+      elseif HG.deaths_day >= CFG.death_cap_day then why = "world cap"
+      elseif tsid and not wild then
+        local C = conductor(); local okm, m = pcall(function() return C and C.town_mood and C.town_mood(tsid) end)
+        if not (okm and m and m.pop and m.pop0 and m.pop0 > 0) then why = "population unknown"
+        elseif m.pop / m.pop0 < CFG.town_pop_min then why = "town thin" end
+      end
+      if not why and r.fid and (HG.fcount[r.fid] or 0) < CFG.faction_live_min then why = "faction small" end
+      if why then HG.stats.death_brake = HG.stats.death_brake + 1
+      else
         local okk, err = pcall(kill, ch, med)
         if not okk then disable("npc_starve", err)
         else
-          dz.n = dz.n + 1; HG.deaths_day = HG.deaths_day + 1; HG.stats.starved = HG.stats.starved + 1
-          tlog("HUNGER: npc starved in " .. tostring(tname or (slave and "slave zone" or "the wilds")))
+          dz.n = dz.n + 1; df.n = df.n + 1; HG.deaths_day = HG.deaths_day + 1; HG.stats.starved = HG.stats.starved + 1
+          tlog(string.format("HUNGER: npc starved in %s (faction %s, %s, pace %.2f, %.1f h at zero)", tostring(tname or (slave and "slave zone" or "the wilds")), tostring(r.fid), slave and "slave" or (wild and "wild" or "town"), pace_for(false), h - S.zero))
           if slave then pcall(slave_lost, S.skey or r.fid or fname(ch), day, tsid, tname) end
           local C = conductor()
-          if C and C.emit then pcall(C.emit, { type = "hunger_starved", town_sid = tsid, town_name = tname, slave = slave or nil, text = "Hunger claimed a life in " .. tostring(tname or "the wastes") .. "." }) end
+          if C and C.emit then pcall(C.emit, { type = "hunger_starved", fid = r.fid, town_sid = tsid, town_name = tname, slave = slave or nil, text = "Hunger claimed a life in " .. tostring(tname or "the wastes") .. "." }) end
           HG.st[key] = nil; HG.killed[key] = h
           return
         end
@@ -670,6 +692,7 @@ local function hunger_tick(h)
   local snap = G and G.snapshot and G.snapshot()
   if not snap or not snap.list then return end
   HG.tick = HG.tick + 1
+  if on("npc_starve") then local fc = {}; for _, q in ipairs(snap.list) do if q.fid and not q.dead then fc[q.fid] = (fc[q.fid] or 0) + 1 end end; HG.fcount = fc end
   local day = math.floor(h / 24)
   if HG.day ~= day then HG.day = day; HG.deaths_day = 0 end
   pcall(slave_daily, day)
@@ -1045,8 +1068,8 @@ local function summary(h)
       s.npc_set, s.npc_restore, n, next(DISABLED) and "yes" or "none"))
     s.max_fat, s.min_mult, s.run_h, s.rest_h, s.grouped_h, s.ch_h, s.slow_ch_h = 0, 1, 0, 0, 0, 0, 0
     local g = HG.stats
-    if on("npc_hunger") or on("npc_feed") or on("slave_hunger") or on("npc_starve") then tlog(string.format("HUNGER day %d: visited=%d drained=%.0f ate=%d town_meals=%d slave_rations=%d supplies=%d starved=%d vanilla_ate=%d meals_short=%d meals_capped=%d floored=%d drain_h=%.1f pace=%s",
-      day, g.visited, g.drained, g.ate, g.town_meals, g.slave_rations, g.supplies, g.starved, g.vanilla_ate, g.meals_short, g.meals_capped, g.floored, g.drained_h, HG.pace and string.format("%.2f", HG.pace) or "unmeasured")) end
+    if on("npc_hunger") or on("npc_feed") or on("slave_hunger") or on("npc_starve") then tlog(string.format("HUNGER day %d: visited=%d drained=%.0f ate=%d town_meals=%d slave_rations=%d supplies=%d starved=%d vanilla_ate=%d meals_short=%d meals_capped=%d floored=%d drain_h=%.1f pace=%s brake=%d",
+      day, g.visited, g.drained, g.ate, g.town_meals, g.slave_rations, g.supplies, g.starved, g.vanilla_ate, g.meals_short, g.meals_capped, g.floored, g.drained_h, HG.pace and string.format("%.2f", HG.pace) or "unmeasured", g.death_brake)) end
     for fn, c in pairs(HG.fed_by) do tlog("HUNGER: slaves fed by " .. tostring(fn) .. " (" .. c .. ")") end
     HG.fed_by = {}
     for k in pairs(g) do g[k] = 0 end

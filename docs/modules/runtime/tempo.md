@@ -38,6 +38,17 @@ last_verified: 2026-11-23
 - Nobody falls under `nodeath_floor` 0.12 of scale while `npc_starve` is off. Uniques and traders keep their daily supply.
 - Switches: params.tempo `npc_hunger`, `npc_feed`, `slave_hunger`, `pace_opt`, `npc_starve`.
 
+## NPC hunger (batch 2: deaths with brakes, 29.11)
+- `npc_starve` on. Who: town residents where the store is known and under 0.25 of norm, slaves whose owner is dead or whose town
+  has no ration, the wild (no town, no floor). Never: uniques and traders (`protect_unique`), the player's squad, robots, animals.
+- Wait at zero hunger: `starve_grace_h` 6 h divided by the measured pace (at most /4), times 0.5..1.5 by the store level (an empty store
+  halves it), doubled for the wild (`wild_death_share`). So a hungrier option and a drier store kill sooner.
+- Brakes, each counted as `brake=` in the HUNGER day line: 2 a town a day, 3 a faction a day (`death_cap_faction`), 6 in the world;
+  no death in a town under 0.5 of its base population or with an unknown population (`town_pop_min`); none for a faction with fewer than
+  25 of its people seen (`faction_live_min`, the Gov snapshot head count).
+- Sign: tempo.log `HUNGER: npc starved in <town> (faction, town|slave|wild, pace, h at zero)` and a conductor `hunger_starved` event
+  with `fid`, `town_sid`. Prisoners are not a separate case (vanilla cage floor ~200, captive read is probe-locked): unsupported.
+
 ## State and switches
 - Session state; calibration keys in params.tempo (23.11: `run_rate` 0.06/h, `rest_rate` -0.25/h, `grouped_moving`, `hunger_scale_obs`).
 - Switch `runtime_off` entry `tempo`. Every function disables itself on error (reason in logs/tempo.log).
