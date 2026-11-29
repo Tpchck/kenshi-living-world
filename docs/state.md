@@ -15,9 +15,12 @@ cut. Data queue wave A (docs/ideas/synthesis.md) written whole, A01-A19, none re
 body (C++ not compiled yet: new MyGUI calls). Astartes pass every Greenlander condition and draw wary lines. Modules
 report why nothing happened; tools/data_signs.py reads new world signs from the newest save. Herd and war news only with a
 real effect. Runtime repairs R4, R7, R9, R10, R12. Lore check done: unsupported war bands and wolf packs removed.
-In work: fates for every faction by organisation level (ADR 0015, fixes the lore faults of gang hosts, enemies and child
-successors); docs/ideas/criminal-paths.md (course 29.11: every path makes the player a criminal to someone; paths are one
-web, the environment pushes adaptation indirectly).
+Fates of every organised faction by level (ADR 0015, lore-checked). Drug road: swamp toll crews, runners to far fences,
+fence cash by land; hunger robbers; liberators attack carriers of captives; racket and turf are one record; help to a power
+cools its sworn enemies; base raids audited (four dead links mended), inert pact switches (the runtime to set them is not
+written). Player verb: cut one limb off a downed person (C++ not compiled: kmm_native 2.8.0). The organ menu on own
+characters stays (freedom over sanity). Questions of the queue decided by the playtest word (docs/ideas/synthesis.md).
+Another session works in this repo (map verification): commit only by explicit paths, never its staged files.
 Final pass must check: bar_caps/pa_zone/visitor_strength over the new squads; guard_bars after race_unlink; build
 KMM_Vram first (tools shrink.py) or mods_cfg reports boots_n; Steam updated two third-party mods on 29.11: SquadAutonomy
 (10:06) and Personalities EXPANDED, renamed to "Personalities Expanded.mod" (17:36): update the registry names before
@@ -30,7 +33,8 @@ Open in the map: sight and hearing distances, civilian flight, squad destination
 and kit use. Paused: faction temper, extortionists (git stash "paused 27.11"); behaviour given to squads off.
 
 ## Next
-1. Finish the build: faction fates, then the build order of docs/ideas/criminal-paths.md. Delivery of prisoners and
+1. Finish the build: the remaining order of docs/ideas/criminal-paths.md (law on the trade roads by item, others hunt relics,
+   weather), pact and hunger state setters, wave B per proof. Delivery of prisoners and
    tracking wait for proof that travelling squads arrive; covered face: ask.
 2. Final pass on the word: verify_all, one review of runtime modules, install with the game closed.
 3. First session on that build: tools/session_report.py.
