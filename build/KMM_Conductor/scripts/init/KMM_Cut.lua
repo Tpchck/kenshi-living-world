@@ -6,6 +6,10 @@
 --            weapon arm (MedicalSystem:amputate).
 --   feast:   a cannibal, Fogmen or Fishmen squad (the cutting member is of an eating race, feast_races) -> one limb, sometimes.
 --            Skin bandits and Cannibal Hunters stay out. Eaters never bandage (treat_classes: hunter, slaver only).
+-- The player's verb (playtest word 29.11): the KMM_Native menu entries "Amputate <limb>" on a downed person (own, allied or foreign) queue
+--   a request (limb, body position, orderer position); this module takes it (KMM_Native.limb_take), finds both characters, checks the
+--   same rules (dismemberment option, blood, limb still original, a medic kit on the orderer), walks the orderer to the body when far and
+--   makes the cut with the same amputate call as the NPC cuts. It also tells the plugin whether the entries may show (KMM_Native.limb_menu).
 -- A hunter or slaver squad also treats its prize (a dead one pays half): after an amputation, and while a bountied prize bleeds
 -- (lying or carried), a squadmate with a medic kit gets the engine's FIRST_AID_ORDER (25) on him.
 -- Never: a player character, the player faction, anyone isWithThePlayer, uniques, traders, animals (the game's own way),
@@ -17,8 +21,8 @@
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua
 
 local M = { P = nil, CFG = nil, S = nil, E = nil, nlog = 0, once = {}, off = false, last = nil,
-            up = {}, fought = {}, done_mem = {}, retry = {}, kill = {}, walk = {}, treat = {}, kill_fail = 0, no_harvest = false,
-            skips = {}, stats = { candidates = 0, harvest_order = 0, harvest = 0, amputate = 0, treat_order = 0, treat_ok = 0 } }
+            up = {}, fought = {}, done_mem = {}, retry = {}, kill = {}, walk = {}, treat = {}, pwalk = {}, popt = nil, kill_fail = 0, no_harvest = false,
+            skips = {}, stats = { candidates = 0, harvest_order = 0, harvest = 0, amputate = 0, treat_order = 0, treat_ok = 0, player = 0 } }
 
 M.DEF = {
   enabled = true,
@@ -49,6 +53,8 @@ M.DEF = {
                     ["14508-gamedata.base"] = "hunter", ["54587-rebirth.mod"] = "slaver" },
   law_factions = { ["1083-gamedata.base"] = true, ["defaultEmpireFactionSID"] = true, ["11624-Dialogue (10).mod"] = true,
                    ["2607-gamedata.base"] = true, ["49356-rebirth.mod"] = true },
+  -- player verb (menu entries of KMM_Native): the same option, blood and original-limb rules; a kit on the orderer
+  player_cut = true, player_need_kit = true, player_body_tol = 6, player_orderer_tol = 250, player_walk_s = 60, player_opt_s = 20,
   say = true,
   log_max = 300,
 }
@@ -57,6 +63,9 @@ M.SAY = {
   leg = "Too good to walk to the pay office on two legs. Take one.",
   arm = "That sword arm stays here.",
   feast = "Fresh meat. A piece for the road.",
+  pkit = "I need a medical kit for that.",
+  pblood = "He has lost too much blood for it.",
+  pgone = "There is nothing left to take there.",
 }
 local TT_AID, TT_MOVE, TT_KILL = 25, 29, 134   -- TaskType FIRST_AID_ORDER, MOVE_CUS_ORDERED, KILL_CAGE_OCCUPANT
 local ITEM_TYPE, FIRSTAID = 4, 1               -- itemType.ITEM, ItemFunction.ITEM_FIRSTAID
@@ -487,6 +496,15 @@ local function kill_step(now)
   end
 end
 
+local function amputate_call(vch, limb)   -- the one amputate call (NPC cuts and the player's verb), under the crash lock cut_amputate
+  return (ask("cut_amputate", function()
+    local med = vch:getMedical()
+    if not pcall(function() med:amputate(limb, true, { x = 0, y = 0, z = 0 }) end) then   -- a table is no Vector3: an engine one
+      med:amputate(limb, true, vch:getMovementDirection())
+    end
+  end))
+end
+
 -- the act -----------------------------------------------------------------------------------------------------------------
 -- p: { motive, vk, wk, vfid, class, bounty, limb }; vch / cch live in this tick only
 local function act(p, vch, cch, O, hours, now)
@@ -507,13 +525,7 @@ local function act(p, vch, cch, O, hours, now)
   if not limbs_whole(vch) then skip("amputate: already short of a limb or unreadable", name_of(vch)); return end
   local limb, state = p.limb, nil
   say(cch, p.motive == "feast" and "feast" or (limb <= 1 and "arm" or "leg"))
-  local ok = ask("cut_amputate", function()
-    local med = vch:getMedical()
-    if not pcall(function() med:amputate(limb, true, { x = 0, y = 0, z = 0 }) end) then   -- a table is no Vector3: an engine one
-      med:amputate(limb, true, vch:getMovementDirection())
-    end
-  end)
-  if not ok then return end
+  if not amputate_call(vch, limb) then return end
   spend(O, p.wk, p.vk, hours)
   pcall(function() state = tonumber(vch:getMedical().robotLimbs:getState(limb)) end)
   local after = medical(vch)
@@ -620,8 +632,136 @@ local function consider(r, vk, snap, O, hours, now)
 end
 
 -- scan ----------------------------------------------------------------------------------------------------------------------
+-- the player's verb ---------------------------------------------------------------------------------------------------------
+local function native()
+  local n = rawget(_G, "KMM_Native")
+  if type(n) == "table" and type(n.limb_take) == "function" and type(n.limb_menu) == "function" then return n end
+end
+
+local function limb_state(ch, limb)   -- 0 original, 1 stump, other = machine part; nil = unreadable
+  local ok, v = ask("cut_limbs", function()
+    local rl = ch:getMedical().robotLimbs
+    if rl == nil then return 0 end
+    local st = tonumber(rl:getState(limb))
+    if st == nil then error("limb state unreadable") end
+    return st
+  end)
+  if ok then return v end
+end
+
+local function downed_person(ch)   -- true | false, why; nil = unreadable
+  local ok, v = ask("cut_pvictim", function()
+    if ch:isDead() then return "dead" end
+    if not ch:isUnconcious() then return "up" end
+    if ch:isAnimal() then return "animal" end
+    local race = ch:getRace()
+    if not race or race.robot then return "robot" end
+    return "ok"
+  end)
+  if not ok then return nil end
+  return v == "ok", v
+end
+
+-- the player's own characters and the snapshot rows: the nearest to (x, z) within tol. skip: hand key to leave out; awake: only a
+-- conscious one (the orderer)
+local function find_near(snap, x, z, tol, own_only, skip, awake)
+  local best, bd = nil, tol * tol
+  local function try_one(ch, cx, cz)
+    local d = (cx - x) ^ 2 + (cz - z) ^ 2
+    if d > bd then return end
+    if skip then
+      local okk, k = pcall(key_of, ch)
+      if not okk or k == skip then return end
+    end
+    if awake then
+      local ok, up = ask("cut_state", function() return not ch:isUnconcious() and not ch:isDead() end)
+      if not (ok and up) then return end
+    end
+    best, bd = ch, d
+  end
+  local okp, pcs = pcall(function() return getPlayerInterface():getAllPlayerCharacters() end)
+  if okp and pcs then
+    for _, c in pairs(pcs) do
+      local ok, cx, cz = pcall(pos, c)
+      if ok and cx then try_one(c, cx, cz) end
+    end
+  end
+  if not own_only and snap and snap.list then
+    for _, r in ipairs(snap.list) do
+      if r.ch and not r.dead and r.x then try_one(r.ch, r.x, r.z) end
+    end
+  end
+  return best
+end
+
+local function publish_option(now)   -- the plugin shows the limb entries only while dismemberment is allowed
+  if M.popt and now >= M.popt and now - M.popt < cfg("player_opt_s") then return end
+  M.popt = now
+  local n = native()
+  if not n then return end
+  local on = cfg("player_cut") and not dismember_never()
+  pcall(n.limb_menu, on == true)
+end
+
+-- the cut itself: the option, the person, the limb, the kit and the blood are read now; false = nothing was done (reason logged, said)
+local function player_cut(vch, cch, limb)
+  local vn = name_of(vch)
+  if dismember_never() then dlog("player cut refused: dismemberment off (" .. vn .. ")"); return false end
+  local okd, why = downed_person(vch)
+  if okd ~= true then dlog("player cut refused: " .. vn .. " " .. tostring(okd == nil and "unreadable" or why)); return false end
+  local st = limb_state(vch, limb)
+  if st ~= 0 then dlog("player cut refused: " .. LIMB_NAME[limb] .. " of " .. vn .. " is not original (state " .. tostring(st) .. ")"); say(cch, "pgone"); return false end
+  if cfg("player_need_kit") and not has_kit(cch) then dlog("player cut refused: " .. name_of(cch) .. " carries no medical kit"); say(cch, "pkit"); return false end
+  local m = medical(vch)
+  if not m or m.dying or m.share < cfg("blood_min") then dlog("player cut refused: blood too low or unreadable (" .. vn .. ")"); say(cch, "pblood"); return false end
+  if not amputate_call(vch, limb) then dlog("player cut: the amputate call failed (" .. vn .. ")"); return false end
+  local after, state = medical(vch), nil
+  pcall(function() state = tonumber(vch:getMedical().robotLimbs:getState(limb)) end)
+  M.stats.player = M.stats.player + 1
+  dlog(string.format("amputate %s: player verb, %s took the %s of %s (%s), blood %.0f -> %.0f, limb state %s",
+    state == 1 and "ok" or "unconfirmed", name_of(cch), LIMB_NAME[limb], vn, tostring(fid_of(vch)), m.blood, after and after.blood or -1, tostring(state)))
+  return true
+end
+
+local function player_step(snap, now)
+  publish_option(now)
+  for seq, p in pairs(M.pwalk) do   -- orderers on their way to a body
+    local ok, vch, cch = pcall(function() return p.vh:getCharacter(), p.ch_h:getCharacter() end)
+    if not (ok and vch and cch) or now > p.till or now < p.t then
+      M.pwalk[seq] = nil; dlog("player cut: " .. p.cname .. " did not reach " .. p.vname)
+    else
+      local okd, d = pcall(dist, cch, vch)
+      if okd and d <= cfg("cut_r") then M.pwalk[seq] = nil; player_cut(vch, cch, p.limb) end
+    end
+  end
+  local n = native()   -- new menu clicks queued by the plugin
+  if not (n and cfg("player_cut")) then return end
+  for _ = 1, 4 do
+    local okq, q = pcall(n.limb_take)
+    if not (okq and type(q) == "table") then return end
+    local vch = find_near(snap, q.vx, q.vz, cfg("player_body_tol"), false, nil)
+    local okk, vkey = false, nil
+    if vch then okk, vkey = pcall(key_of, vch) end
+    local cch = vch and find_near(snap, q.ox, q.oz, cfg("player_orderer_tol"), true, okk and vkey or nil, true)
+    if not (vch and cch and LIMB_NAME[q.limb]) then
+      dlog(string.format("player cut %d: %s not found (%.0f %.0f)", q.seq, vch and "orderer" or "body", q.vx, q.vz))
+    else
+      local okd, d = pcall(dist, cch, vch)
+      if okd and d > cfg("cut_r") then
+        local okh, vh, ch_h = pcall(function() return vch:getHandle(), cch:getHandle() end)
+        if okh and vh and ch_h and ask("cut_walk_order", function() cch:addOrder(nil, TT_MOVE, nil, false, true, vch:getPosition()) end) then
+          M.pwalk[q.seq] = { vh = vh, ch_h = ch_h, vname = name_of(vch), cname = name_of(cch), limb = q.limb, t = now, till = now + cfg("player_walk_s") }
+          dlog(string.format("player cut %d: %s walks %.0f to %s for the %s", q.seq, name_of(cch), d, name_of(vch), LIMB_NAME[q.limb]))
+        end
+      else
+        player_cut(vch, cch, q.limb)
+      end
+    end
+  end
+end
+
 local function reset()
-  M.up, M.fought, M.done_mem, M.retry, M.kill, M.walk, M.treat = {}, {}, {}, {}, {}, {}, {}
+  M.up, M.fought, M.done_mem, M.retry, M.kill, M.walk, M.treat, M.pwalk = {}, {}, {}, {}, {}, {}, {}, {}
 end
 
 local function prune(now)
@@ -656,6 +796,7 @@ local function scan()
   prune(now)
   kill_step(now)
   walk_step(snap, O, hours, now)
+  player_step(snap, now)
 
   local r2 = cfg("see_r") ^ 2
   local near = {}

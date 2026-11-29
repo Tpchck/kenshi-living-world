@@ -20,7 +20,7 @@ last_verified: 2026-11-23
 ---
 # Native
 
-Plugin version 2.7.2 (`KMM_VERSION`); Lua module name `kmm_native`; Lua adapter KMM_Native.lua.
+Plugin version 2.8.0 (`KMM_VERSION`; 2.8.0 = the limb verb, source only until the next DLL compile); Lua module name `kmm_native`; Lua adapter KMM_Native.lua.
 
 ## Purpose
 - Things Lua cannot do: answer a world state query, hold a knocked-out man down, read faction force, compact item tooltips, add right-click salvage and
@@ -50,6 +50,15 @@ Plugin version 2.7.2 (`KMM_VERSION`); Lua module name `kmm_native`; Lua adapter 
 - Lua adapter: lazy `require("kmm_native")` (retry every 5 s, fallback `package.loadlib("KMM_Native.dll", "luaopen_kmm_native")`); first error disables only
   the adapter.
 
+- Limb verb (2.8.0, playtest word 29.11, source only): on a downed (KO or coma) flesh person of any faction, own and allied included,
+  the same context hook adds four entries "Amputate left arm / right arm / left leg / right leg" (marks `MARK_BASE + 3 + limb`,
+  the existing button code, no new engine address). Organ cutting stays HarvestOrgans' own entry; ours never touches it, so nothing
+  is offered twice (robots and animals keep their Salvage/Butcher entries and get no limb entries). The plugin has no amputate call:
+  a click puts a request (limb, body position, selected character's position) into a queue of 8; `kmm_native.limb_take()` hands the
+  oldest to Lua (KMM_Native.limb_take), KMM_Cut finds both characters by position, checks everything and makes the cut with the call it
+  runs under the probe `cut_amputate`. The entries show only while Lua has said `kmm_native.limb_menu(true)` (KMM_Cut does it
+  from the dismemberment option, re-read every 20 s); the default and an unreadable option are off. Main thread only, no lock.
+
 ## State and switches
 - Switches in rules/features.json `native` block. Memory overrides are not saved. `RE_Kenshi.json` registers the plugin.
 
@@ -76,6 +85,13 @@ Plugin version 2.7.2 (`KMM_VERSION`); Lua module name `kmm_native`; Lua adapter 
 - Crab: Newwworld.mod flags the Crab race "is robot", rebirth.mod loads after it and clears the flag. In the merged data
   (late mods included, checked 29.11) no race of an animal template that squads use is a flagged flesh animal, so no
   override list exists; test_salvage.py fails if the registry flags Crab again (data/registry.json is a snapshot).
+
+## Limb verb signs (passive, RE_Kenshi log, then debug.log; module Cut)
+- `limb: menu entries on (dismemberment allowed)` after load (or `off (...)`: the option is off or unreadable, no entries).
+- Opening the menu on a downed person: `limb: menu on a downed person (race ...)`; a click: `limb: request N, <limb>, body at x z`.
+- Faults: `limb: no request (target no longer downed or nobody selected at click)`, `limb: no request (position unreadable)`.
+- No `limb:` line at all with entries missing from the menu: an older DLL (the Lua adapter then returns false and nil), or the
+  hook did not run on that menu. Menu layout with four more rows (height grow) is unseen.
 
 ## Salvage signs (passive, RE_Kenshi log; the menu has to be opened on a body in normal play)
 - Robot person: `salvage: robot entry left to HarvestOrgans (race ...)` (theirs added first) or `salvage: menu robot (race ...)`

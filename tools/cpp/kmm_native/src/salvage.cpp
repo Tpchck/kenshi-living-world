@@ -95,7 +95,9 @@ typedef char chk_gd_name[(offsetof(GameData, name) == 0x28) ? 1 : -1];
 
 namespace
 {
-    enum { K_NONE = 0, K_ROBOT = 1, K_ANIMAL = 2 };
+    enum { K_NONE = 0, K_ROBOT = 1, K_ANIMAL = 2, K_LIMB0 = 3 };   // K_LIMB0 + limb (0 left arm, 1 right arm, 2 left leg, 3 right leg): the amputation entries
+    const char* const LIMB_CAPTION[4] = { "Amputate left arm", "Amputate right arm", "Amputate left leg", "Amputate right leg" };
+    const char* const LIMB_NAME[4] = { "left arm", "right arm", "left leg", "right leg" };
     const int MARK_BASE = 0x4B4D5300;             // "KMS" + kind
     const int FOREIGN_MARK = 0x800;               // MY_ORDER of HarvestOrgans: int userData of its menu button
     const char* const FOREIGN_DLL = "HarvestOrgans.dll";
@@ -239,6 +241,9 @@ namespace
 
     struct State
     {
+        bool limbMenu;                  // set by KMM_Cut (Lua) from the dismemberment option; false = no limb entries
+        unsigned limbSeq;
+        std::vector<KmmLimbReq> limbq;  // requests for Lua (KMM_Cut), main thread only
         Section sec[3];                 // [K_ROBOT], [K_ANIMAL]
         double windowSec, radius;
         bool cfgOk, resolved, off;
@@ -250,7 +255,7 @@ namespace
         std::vector<Pending> pend;
         ULONGLONG lastMs;
         unsigned long long rng;
-        State() : windowSec(60), radius(300), cfgOk(false), resolved(false), off(false), menuKind(0), yieldCheck(false), lastMs(0), rng(88172645463325252ULL) {}
+        State() : limbMenu(false), limbSeq(0), windowSec(60), radius(300), cfgOk(false), resolved(false), off(false), menuKind(0), yieldCheck(false), lastMs(0), rng(88172645463325252ULL) {}
     };
     State* g_s = NULL;
 
@@ -431,6 +436,25 @@ namespace
         }
         __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
+    // a downed (KO or coma, not dead) flesh person of any faction, own included: 1 yes, 0 no, -1 fault
+    int LimbClassSeh(Character* c)
+    {
+        __try
+        {
+            if (!c || c->isDead() || !c->isUnconcious()) return 0;
+            if (c->isAnimal()) return 0;
+            RaceData* r = c->myRace;
+            if (r && r->robot) return 0;
+            return 1;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER) { return -1; }
+    }
+    bool PosSeh(Character* c, float* x, float* z)
+    {
+        __try { Ogre::Vector3 p = c->getPosition(); *x = p.x; *z = p.z; return true; }
+        __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    }
+
     bool PausedSeh()
     {
         __try { return ou && ou->paused; }
@@ -583,12 +607,13 @@ namespace
         KmmLog(false, "salvage: robot entry left to HarvestOrgans (ours hidden)");
     }
 
-    bool AddOption(ContextMenuGUI* gui, int kind)
+    // one button under the last entry of the native menu; mark = MARK_BASE + kind (read back by OnOptionClick)
+    bool AddButton(ContextMenuGUI* gui, const std::string& caption, int mark)
     {
         if (!gui) return false;
         MyGUI::Widget* list = gui->optionsList;
         MyGUI::Widget* main = gui->getMainWidget();
-        if (!list || !main || HasMarker(list)) return false;
+        if (!list || !main) return false;
         int w = gui->optionCoords.width > 0 ? gui->optionCoords.width : list->getWidth();
         int h = gui->optionCoords.height;
         if (h < 5 || h > 80) h = 26;
@@ -604,14 +629,29 @@ namespace
         MyGUI::Button* btn = slot->createWidget<MyGUI::Button>("Kenshi_Button1", gui->buttonCoords.left, gui->buttonCoords.top,
                                                                gui->buttonCoords.width, gui->buttonCoords.height, MyGUI::Align::Default, "");
         if (!btn) return false;
-        btn->setCaption(g_s->sec[kind].caption);
+        btn->setCaption(caption);
         btn->setTextAlign(MyGUI::Align::Center);
-        btn->setUserData(MARK_BASE + kind);
+        btn->setUserData(mark);
         btn->eventMouseButtonReleased += MyGUI::newDelegate(OnOptionClick);   // fresh button: += is the non-deprecated form of =
         btn->setEnabled(true);
         int grow = list->getAbsoluteRect().top + y + h - main->getAbsoluteRect().bottom + 4;
         if (grow > 0) main->setSize(main->getWidth(), main->getHeight() + grow);
         return true;
+    }
+
+    bool AddOption(ContextMenuGUI* gui, int kind)
+    {
+        if (!gui || !gui->optionsList || HasMarker(gui->optionsList)) return false;
+        return AddButton(gui, g_s->sec[kind].caption, MARK_BASE + kind);
+    }
+
+    // four limb entries on a downed person; none where the list already holds one of ours
+    bool AddLimbOptions(ContextMenuGUI* gui)
+    {
+        if (!gui || !gui->optionsList || HasMarker(gui->optionsList)) return false;
+        int n = 0;
+        for (int limb = 0; limb < 4; ++limb) if (AddButton(gui, LIMB_CAPTION[limb], MARK_BASE + K_LIMB0 + limb)) ++n;
+        return n > 0;
     }
 
     void OnMenu(ContextMenu* self, RootObject* what)
@@ -623,6 +663,17 @@ namespace
         if (!tgt) return;
         Faction* pf = PlayerFactionSeh();
         int kind = ClassifySeh(tgt, pf);
+        if (kind == K_NONE && g_s->limbMenu && LimbClassSeh(tgt) == 1)
+        {
+            // amputation verb: any downed person, own and allied included (HarvestOrgans keeps the organ cutting)
+            if (SelectedSeh(pf) && AddLimbOptions(self->menuGUI))
+            {
+                g_s->menuTarget = hand(tgt);
+                g_s->menuKind = K_LIMB0;
+                KmmLog(false, "limb: menu on a downed person (race %s)", RaceName(tgt).c_str());
+            }
+            return;
+        }
         if (kind <= K_NONE) return;
         ResolveOnce();
         if (!g_s->sec[kind].on) return;
@@ -667,12 +718,34 @@ namespace
                table < 0 ? "default" : s.races[table].match.c_str());
     }
 
+    // the click: the request goes to a queue; KMM_Cut (Lua) takes it and checks the option, the kit and the blood before the cut
+    void StartLimb(int limb)
+    {
+        if (limb < 0 || limb > 3 || g_s->menuKind != K_LIMB0 || !g_s->limbMenu) return;
+        Character* tgt = HandCharSeh(&g_s->menuTarget);
+        Character* sel = SelectedSeh(PlayerFactionSeh());
+        KmmLimbReq q;
+        memset(&q, 0, sizeof(q));
+        if (!tgt || LimbClassSeh(tgt) != 1 || !sel) { KmmLog(false, "limb: no request (target no longer downed or nobody selected at click)"); return; }
+        if (!PosSeh(tgt, &q.vx, &q.vz) || !PosSeh(sel, &q.ox, &q.oz)) { KmmLog(true, "limb: no request (position unreadable)"); return; }
+        q.seq = ++g_s->limbSeq;
+        q.limb = limb;
+        if (g_s->limbq.size() >= 8) g_s->limbq.erase(g_s->limbq.begin());   // the body lies still: its position at the click is the key
+        g_s->limbq.push_back(q);
+        KmmLog(false, "limb: request %u, %s, body at %.0f %.0f", q.seq, LIMB_NAME[limb], q.vx, q.vz);
+    }
+
     void OnOptionClick(MyGUI::Widget* sender, int, int, MyGUI::MouseButton)
     {
         try
         {
             int* m = sender ? sender->getUserData<int>(false) : NULL;
-            if (m && (*m & ~0xFF) == MARK_BASE) StartOrder(*m & 0xFF);
+            if (m && (*m & ~0xFF) == MARK_BASE)
+            {
+                int k = *m & 0xFF;
+                if (k >= K_LIMB0 && k < K_LIMB0 + 4) StartLimb(k - K_LIMB0);
+                else StartOrder(k);
+            }
         }
         catch (...) { KmmLog(true, "salvage: exception in menu click"); }
         if (ou && ou->player) ou->player->contextMenu.showContextMenu(false, NULL);   // close like a normal option
@@ -815,4 +888,21 @@ void Salvage_Install(const char* rulesPath, const char* offPath)
         if (g_s) g_s->cfgOk = false;
         KmmLog(true, "salvage: exception during install, menu items disabled");
     }
+}
+
+// ---------------------------------------------------------------- limb verb: queue for KMM_Cut (Lua), see salvage.h
+void Salvage_LimbMenu(int on)
+{
+    if (!g_s) return;
+    bool v = on != 0;
+    if (v != g_s->limbMenu) KmmLog(false, "limb: menu entries %s", v ? "on (dismemberment allowed)" : "off (dismemberment off or unreadable)");
+    g_s->limbMenu = v;
+}
+
+int Salvage_LimbTake(KmmLimbReq* out)
+{
+    if (!g_s || !out || g_s->limbq.empty()) return 0;
+    *out = g_s->limbq.front();
+    g_s->limbq.erase(g_s->limbq.begin());
+    return 1;
 }

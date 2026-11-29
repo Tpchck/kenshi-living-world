@@ -186,6 +186,24 @@ function M.ko_stats()
   local r = call2("ko_stats")
   return type(r) == "table" and r or nil
 end
+-- v2.8 (limb verb): KMM_Cut publishes whether dismemberment is allowed (the "Amputate <limb>" menu entries show only then) and takes
+-- the menu clicks the plugin queued. Older DLL (no such function): false / nil, nothing else changes.
+--   KMM_Native.limb_menu(on)  -> true if the plugin took it
+--   KMM_Native.limb_take()    -> nil | { seq, limb (0 left arm, 1 right arm, 2 left leg, 3 right leg), vx, vz (body), ox, oz (orderer) }
+function M.limb_menu(on)
+  if state.dead then return false end
+  local mod = try_load()
+  if not (mod and type(mod.limb_menu) == "function") then return false end
+  return pcall(mod.limb_menu, on == true)
+end
+function M.limb_take()
+  if state.dead then return nil end
+  local mod = try_load()
+  if not (mod and type(mod.limb_take) == "function") then return nil end
+  local ok, seq, limb, vx, vz, ox, oz = pcall(mod.limb_take)
+  if ok and type(seq) == "number" then return { seq = seq, limb = limb, vx = vx, vz = vz, ox = ox, oz = oz } end
+  return nil
+end
 -- v2.7: seconds from QueryPerformanceCounter (os.clock in the game steps by 1 ms) -> function or nil (older DLL / no module)
 function M.clock_fn()
   if state.dead then return nil end

@@ -23,7 +23,7 @@
 #include "snapread.h"
 #include <tlhelp32.h>
 
-#define KMM_VERSION "2.7.2"
+#define KMM_VERSION "2.8.0"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -1238,6 +1238,36 @@ static int L_clock(lua_State* L)
     return 1;
 }
 
+// limb_menu(on): KMM_Cut tells the plugin whether the dismemberment option allows the "Amputate <limb>" menu entries
+static int L_limb_menu(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try { Salvage_LimbMenu(a->type(L, 1) == LT_BOOLEAN && a->toBoolean(L, 1) != 0 ? 1 : 0); }
+    catch (...) {}
+    return 0;
+}
+
+// limb_take() -> nil | seq, limb, body_x, body_z, orderer_x, orderer_z  (oldest queued menu click; main thread)
+static int L_limb_take(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try
+    {
+        KmmLimbReq q;
+        if (!Salvage_LimbTake(&q)) { a->pushNil(L); return 1; }
+        a->pushNumber(L, (double)q.seq);
+        a->pushNumber(L, (double)q.limb);
+        a->pushNumber(L, (double)q.vx);
+        a->pushNumber(L, (double)q.vz);
+        a->pushNumber(L, (double)q.ox);
+        a->pushNumber(L, (double)q.oz);
+        return 6;
+    }
+    catch (...) { a->pushNil(L); return 1; }
+}
+
 static int L_beat(lua_State* L)
 {
     Kmm_FrameBeat();
@@ -1263,6 +1293,8 @@ static const KenshiLua_Reg g_funcs[] = {
     { "ko_release", L_ko_release },
     { "ko_stats", L_ko_stats },
     { "clock", L_clock },
+    { "limb_menu", L_limb_menu },
+    { "limb_take", L_limb_take },
     { NULL, NULL }
 };
 

@@ -93,7 +93,7 @@ function MK(nm, o)
   CHARS[#CHARS + 1] = c
   return c
 end
-local PC = MK("hero", { squad = "player_squad", fid = "player", x = 0, player = true })
+PC = MK("hero", { squad = "player_squad", fid = "player", x = 0, player = true })
 function getPlayerInterface() return { getAllPlayerCharacters = function() return { PC } end } end
 function getOptions() if OPT_A == false then error("no getOptions") end return { limbLossFrequency = LIMBLOSS } end
 function getGameWorld()
@@ -272,6 +272,29 @@ run('HOURS = HOURS + 48; V4, W4 = DUEL("d", "eater4", "ca4", "2605-gamedata.base
 check(get("#AMP") == "2", "the next day again")
 run("EP = 2; TICK()", "epoch")
 check(get("next(KMM_Cut._M.up) == nil and next(KMM_Cut._M.treat) == nil") == "true", "a new epoch forgets what it held")
+
+# 9. The player's verb: the plugin queues a click, the module checks option, kit, limb and blood, walks the orderer, makes the cut.
+NATIVE = ('LIMBQ = {}; MENU = nil; KMM_Native = { limb_menu = function(on) MENU = on end, limb_take = function() return table.remove(LIMBQ, 1) end }; '
+          'F = MK("friend", { squad = "ps", fid = "player", x = 300, ko = true }); PC.o.kit = true; ')
+CLICK = 'LIMBQ[#LIMBQ + 1] = { seq = 1, limb = %d, vx = 300, vz = 0, ox = PC.o.x, oz = 0 }; TICK()'
+run, get, log = scenario(NATIVE)
+run("TICK()", "option published")
+check(get("MENU") == "true", "dismemberment allowed: the plugin may show the entries")
+run(CLICK % 2, "far click")
+check(get("ORD('hero:29')") == "1" and get("#AMP") == "0", "the orderer walks to the body first (%s)" % get("ORDERS[1]"))
+run("PC.o.x = 290; TICK()", "arrived")
+check(get("#AMP") == "1" and get("AMP[1]") == "friend:2", "the left leg of an own character is cut (%s)" % get("AMP[1]"))
+check("amputate ok: player verb, hero took the left leg of friend" in log() and "probe cut_amputate: ok" in log(), "player success line")
+run(CLICK % 2, "same limb again")
+check(get("#AMP") == "1" and "is not original" in log(), "an absent limb is refused")
+run("PC.o.kit = false; " + CLICK % 3, "no kit")
+check(get("#AMP") == "1" and "carries no medical kit" in log(), "no kit, no cut")
+run("PC.o.kit = true; F.med.blood = 50; " + CLICK % 0, "low blood")
+check(get("#AMP") == "1" and "blood too low" in log(), "blood floor holds for the player too")
+run("F.med.blood = 100; LIMBLOSS = 0; KMM_Cut._M.popt = nil; " + CLICK % 1, "option off")
+check(get("MENU") == "false" and get("#AMP") == "1" and "dismemberment off" in log(), "option off: no entries, no cut")
+run("LIMBQ[#LIMBQ + 1] = { seq = 9, limb = 1, vx = 5000, vz = 0, ox = 0, oz = 0 }; TICK()", "no body")
+check("player cut 9: body not found" in log(), "a click with no body in reach is logged")
 
 print("\nFAIL: %d" % len(FAILS) if FAILS else "\nALL OK")
 sys.exit(1 if FAILS else 0)

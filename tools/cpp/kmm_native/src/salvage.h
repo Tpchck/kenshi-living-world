@@ -13,3 +13,17 @@ void Kmm_FrameBeat();
 // installs the ContextMenu::showContextMenu and GameWorld::_NV_mainLoop_GPUSensitiveStuff hooks.
 // Never throws; on any failure the menu items stay off and the reason is logged.
 void Salvage_Install(const char* rulesPath, const char* offPath);
+
+// Limb verb (player amputation). The plugin has no amputate address: the menu click queues a request, KMM_Cut (Lua) takes it
+// with kmm_native.limb_take and makes the cut through the call it already runs under the cut_amputate probe.
+struct KmmLimbReq
+{
+    unsigned seq;
+    int limb;              // 0 left arm, 1 right arm, 2 left leg, 3 right leg
+    float vx, vz;          // the body at the click
+    float ox, oz;          // the selected player character at the click
+};
+// Lua publishes whether dismemberment is allowed: the limb entries show only while it is 1 (default 0)
+void Salvage_LimbMenu(int on);
+// pops the oldest request: 1 and *out filled, 0 = none
+int Salvage_LimbTake(KmmLimbReq* out);
