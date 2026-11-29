@@ -2,9 +2,9 @@
 
 A fence is a trading squad with a vendor list that buys illegal or stolen goods. Its cats and refresh time follow the town it
 lives in (residents, bar squads, roaming squads of a placed town; the first by sid):
-  free   the town's culture does not ban Hashish (the swamp, the tech hunters, the thieves)       -> `free` tier
+  free   the town's culture bans no drug (banned_items: Hashish, Garru Dust) (the swamp, the tech hunters, the thieves)       -> `free` tier
   deep   free and its position lies at z >= deep_z (the lawless south; north is negative z)       -> `deep` tier
-  strict the culture of the town bans Hashish (Holy Nation, Empire, Shek, slavers ...)            -> `strict` tier
+  strict the culture of the town bans any drug of banned_items (Holy Nation, Empire, Shek, slavers ...)            -> `strict` tier
 A fence with a fixed vendor money (vanilla values up to 80 000, or capped by vendor_cash_cap) keeps it: only 0 ("by the
 stock") is set. A fence in no placed town keeps the engine rule. Where the culture bans and no fence lives nothing is made:
 the town has no buyer. The refresh time of fences is written here only (economy.vendor_turnover skips them)."""

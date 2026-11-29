@@ -1,11 +1,11 @@
 """Turf and market wars, data side (docs/decisions/0013 stage 8; rules/turf.json). Run by fix.build() right after
 gang_fates, before every step that checks or dresses squads. The runtime (KC.TF in the conductor) only decides who holds a
-hashish market and who fights for it, and sets the reserved world states; everything the player meets is made here.
+drug market and who fights for it, and sets the reserved world states; everything the player meets is made here.
 
 Per market and contender (block of 10 fixed sids of KMM_Fix.mod):
   states    "holds <market>" and "fights for <market>": reserved, never true for vanilla; a silent bridge leaves the data
             as vanilla.
-  runners   a copy of the gang's own road squad, with a hashish stock list: walks the market's ground while the gang
+  runners   a copy of the gang's own road squad, with a drug stock list (its own vendor list): walks the market's ground while the gang
             holds it.
   crew      a copy on a patrol package, in numbers: walks the same ground while the gang fights for the market, and goes
             for the other side's people on sight (dialogue on EV_SEE_NEUTRAL, "target faction" = the rival, only while
@@ -35,6 +35,7 @@ EV_SEE_NEUTRAL, DA_ATTACK_CHASE_FOREVER, T_ME = 3, 6, 0
 DC_PLAYERMONEY, DC_IS_IMPRISONED, DC_TARGET_IN_TALKING_RANGE, DC_IS_LEADER = 2, 14, 16, 19   # DialogConditionEnum
 DC_IS_ALLY, DC_IS_ENEMY, DC_IN_A_NON_PLAYER_TOWN, DC_IS_PLAYER, DC_IS_KO, DC_IN_COMBAT = 24, 25, 31, 36, 41, 56
 DA_TAKE_MONEY = 8
+TOLL_STRIDE, TOLL_DRUG_SLOTS = 300, 4   # toll sids: market n * 300 + gang k * 30 (+ 2 + 4 per drug)
 CE_EQUALS, CE_LESS_THAN, CE_MORE_THAN = 0, 1, 2
 T_TARGET = 1
 
@@ -85,9 +86,9 @@ def apply(ctx, s, syn, R=None, out=OUT):
         it = s.mb.resolve(k)
         return it is not None and it.type_name == tname
 
-    cargo = []
-    if R.get("cargo_list_from") in M:
-        cargo = _copy(_live(M[R["cargo_list_from"]], "vendors"))
+    def cargo_of(g):   # the gang's own vendor list when the rules name one, else the shared one
+        src = g.get("cargo") or R.get("cargo_list_from")
+        return _copy(_live(M[src], "vendors")) if src in M else []
     attack = new("DIALOG_ACTION", "DIALOG_ACTION", COMMON, values={"action name": DA_ATTACK_CHASE_FOREVER})
     markets, added, extra = [], collections.Counter(), collections.Counter()
     toll = _Toll(ctx, s, M, R["toll"], attack, rep) if (R.get("toll") or {}).get("enabled") else None
@@ -149,8 +150,8 @@ def apply(ctx, s, syn, R=None, out=OUT):
             for slot, role, state in ((RUNNERS, "runners", HOLDS), (CREW, "crew", FIGHTS)):
                 nm = f"{g['name']} {'runners' if slot == RUNNERS else 'turf crew'} ({market['name']})"
                 q = squad(new, block[key] + slot, role, nm, state, slot == CREW)
-                if slot == RUNNERS and cargo and not _live(q, "vendors"):
-                    q.refs["vendors"] = _copy(cargo)
+                if slot == RUNNERS and not _live(q, "vendors") and cargo_of(g):
+                    q.refs["vendors"] = cargo_of(g)
                     rep("cargo_added")
                 made[slot] = q
             # the crew goes for the rival on sight: its own copy of the leader's talk package plus one dialogue per rival
@@ -178,7 +179,7 @@ def apply(ctx, s, syn, R=None, out=OUT):
                     s.add_refs(where[b][0], "homeless spawns", [Ref(made[slot].sid, int(w), 0, 0)])
                     rep("biome_spawns")
             if toll:
-                toll.gang(key, g, [x[1] for x in gangs if x[0] != key], block[key], states[key, HOLDS], market, squad,
+                toll.gang(key, g, [x[1] for x in gangs if x[0] != key], block[key] * TOLL_STRIDE // BLOCK, states[key, HOLDS], market, squad,
                           where, kw)
             entry["gangs"].append({"faction": g["faction"], "name": g["name"],
                                    "holds": states[key, HOLDS], "fights": states[key, FIGHTS]})
@@ -199,19 +200,20 @@ def apply(ctx, s, syn, R=None, out=OUT):
 
 class _Toll:
     """Ground toll (docs/ideas/criminal-paths.md 4.1). While a gang holds a market, a small crew of it walks the ground. A squad
-    of any kind that carries the toll item (Hashish) is stopped on sight (EV_SEE_NEUTRAL, the crew's leader, never in a
+    of any kind that carries a toll item (any drug of rules `toll.items`: Hashish, Garru Dust) is stopped on sight (EV_SEE_NEUTRAL, the crew's leader, never in a
     town): an ally of the gang is let be; a rival gang's carrier is attacked at once; the player is offered a toll in cats by
     the size of his purse (or the fight); another squad is attacked at a low chance (what an NPC answers to a toll is not
-    known [?]). Fixed sids of KMM_Fix.mod from rules `toll.sid_base`: per gang n*100 + k*10 + (0 squad, 1 package,
-    2 player talk, 3 NPC attack, 4-5 rival attack); shared records from 901 (conditions), 919 (take money), 920 (lines)."""
+    known [?]). One dialogue set per drug, because an OR over several "target has item" records is not proven. Fixed
+    sids of KMM_Fix.mod from rules `toll.sid_base`: per gang n*300 + k*30 + (0 squad, 1 package, then per drug i
+    2+4i player talk, 3+4i NPC attack, 4+4i and 5+4i rival attack); shared records from 901 (conditions), 919 (take money), 920 (lines)."""
 
     def __init__(self, ctx, s, M, T, attack, rep):
         self.ctx, self.s, self.M, self.T, self.attack, self.rep = ctx, s, M, T, attack, rep
         self.base = int(T["sid_base"])
         self.acts, self.nc, self.nl = {}, 900, 919
-        self.item = T["item"]
-        if self.item not in M or M[self.item].type_name != "ITEM":
-            raise RuntimeError("turf toll: the toll item is missing")
+        self.items = list(T["items"])
+        if not 1 <= len(self.items) <= 4 or any(i not in M or M[i].type_name != "ITEM" for i in self.items):
+            raise RuntimeError("turf toll: a toll item is missing")
         import robbery
         for sid, value in T["money_items"]:
             m = M.get(sid)
@@ -261,14 +263,14 @@ class _Toll:
         return self._new(self.nl, "DIALOGUE_LINE", "DIALOGUE_LINE", values=v,
                          refs={k.replace("_", " "): x for k, x in refs.items() if x})
 
-    def _dialogue(self, at, name, monologue, chance, enemies, score, conds, lines, faction, extra):
+    def _dialogue(self, at, name, item, monologue, chance, enemies, score, conds, lines, faction, extra):
         T = self.T
         d = self._new(at, "DIALOGUE", name, values={
             "for enemies": enemies, "locked": False, "monologue": monologue, "one at a time": True,
             "chance permanent": F32(100.0), "chance temporary": F32(float(chance)), "repetition limit": int(T["repetition_limit"]),
             "score bonus": int(score), "target is type": 0, "tag": "KMM_Toll"},
             refs=dict({"conditions": conds, "lines": [Ref(x.sid, 0, 0, 0) for x in lines], "my faction": [Ref(faction, 0, 0, 0)],
-                       "target has item": [Ref(self.item, 0, 0, 0)]}, **extra))
+                       "target has item": [Ref(item, 0, 0, 0)]}, **extra))
         self.rep("toll_dialogues")
         return d
 
@@ -280,20 +282,22 @@ class _Toll:
         q = squad(lambda tn, nm, a, **k2: self._new(a, tn, nm, **k2), at, "crew",
                   f"{g['name']} toll crew ({market['name']})", HOLDS, True)
         pack = self._new(at + 1, "DIALOGUE_PACKAGE", f"KMM toll talk: {g['name']} ({market['name']})", **kw)
-        mine = self._dialogue(at + 2, f"KMM toll: {g['name']} stop the load ({market['name']})", False, T["chance"], False,
-                              T["score_bonus"], mid + [self.cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 1),
-                                                       self.cond(DC_IS_ENEMY, CE_EQUALS, T_TARGET, 0),
-                                                       self.cond(DC_IS_ALLY, CE_EQUALS, T_TARGET, 0)],
-                              [self.opening], g["faction"], {})
-        npc = self._dialogue(at + 3, f"KMM toll: {g['name']} take the load ({market['name']})", True, T["npc_chance"], True,
-                             T["score_bonus"], mid + [self.cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 0),
-                                                      self.cond(DC_IS_ALLY, CE_EQUALS, T_TARGET, 0)],
-                             [self.fight], g["faction"], {})
-        dl = [mine, npc]
-        for j, g2 in enumerate(rivals):   # a rival's carrier is fought on sight
-            dl.append(self._dialogue(at + 4 + j, f"KMM toll: {g['name']} go for {g2['name']} carriers ({market['name']})", True, 100,
-                                     True, T["rival_score"], mid, [self.fight], g["faction"],
-                                     {"target faction": [Ref(g2["faction"], 0, 0, 0)]}))
+        dl = []
+        for i, item in enumerate(self.items):   # one set per drug the gang's ground tolls
+            nm, a = self.M[item].name, at + 2 + TOLL_DRUG_SLOTS * i
+            dl.append(self._dialogue(a, f"KMM toll: {g['name']} stop the {nm} ({market['name']})", item, False, T["chance"], False,
+                                     T["score_bonus"], mid + [self.cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 1),
+                                                              self.cond(DC_IS_ENEMY, CE_EQUALS, T_TARGET, 0),
+                                                              self.cond(DC_IS_ALLY, CE_EQUALS, T_TARGET, 0)],
+                                     [self.opening], g["faction"], {}))
+            dl.append(self._dialogue(a + 1, f"KMM toll: {g['name']} take the {nm} ({market['name']})", item, True, T["npc_chance"],
+                                     True, T["score_bonus"], mid + [self.cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 0),
+                                                                    self.cond(DC_IS_ALLY, CE_EQUALS, T_TARGET, 0)],
+                                     [self.fight], g["faction"], {}))
+            for j, g2 in enumerate(rivals):   # a rival's carrier is fought on sight
+                dl.append(self._dialogue(a + 2 + j, f"KMM toll: {g['name']} go for {g2['name']} carriers of {nm} ({market['name']})",
+                                         item, True, 100, True, T["rival_score"], mid, [self.fight], g["faction"],
+                                         {"target faction": [Ref(g2["faction"], 0, 0, 0)]}))
         for d in dl:
             self.s.add_refs(pack.sid, "dialogs", [Ref(d.sid, EV_SEE_NEUTRAL, 0, 0)])
         q.refs["dialog leader"] = [Ref(pack.sid, 0, 0, 0)]

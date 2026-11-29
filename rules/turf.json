@@ -1,5 +1,5 @@
 {
-  "_doc": "docs/decisions/0013-criminal-world.md stage 8. Data: tools/streams/turf.py (stream fix, after gang_fates; fixed sids sid_base..sid_base+999 of KMM_Fix.mod: market n, gang k of that market take sid_base + n*100 + k*10 + slot, never renumber). Runtime: KC.TF in KMM_Conductor_World.lua reads build/KMM_Conductor/turf.json. Contenders only sell or carry hashish in the data at that market or on its ground. gangs.runners / crew: the road squad copied; boss: the vanilla or mod 'is alive' state (gangs with a fate of rules/gang_fates.json are gated by their gone and starving states instead). cap: the most of a biome's spawn weight that turf squads may add at once (one war in the world at a time).",
+  "_doc": "docs/decisions/0013-criminal-world.md stage 8. Data: tools/streams/turf.py (stream fix, after gang_fates; fixed sids sid_base..sid_base+999 of KMM_Fix.mod: market n, gang k of that market take sid_base + n*100 + k*10 + slot, never renumber). Runtime: KC.TF in KMM_Conductor_World.lua reads build/KMM_Conductor/turf.json. Contenders only sell or carry drugs in the data at that market or on its ground. gangs.runners / crew: the road squad copied; boss: the vanilla or mod 'is alive' state (gangs with a fate of rules/gang_fates.json are gated by their gone and starving states instead). cap: the most of a biome's spawn weight that turf squads may add at once (one war in the world at a time).",
   "enabled": true,
   "sid_base": 804000,
   "cap": 0.03,
@@ -11,14 +11,14 @@
   "gangs": {
     "hounds": {"faction": "48814-Dialogue.mod", "name": "Hounds", "runners": "5003609-Bandit Variety.mod", "crew": "5003609-Bandit Variety.mod"},
     "grayflayers": {"faction": "48791-Dialogue.mod", "name": "Grayflayers", "runners": "5004851-Bandit Variety.mod", "crew": "5003613-Bandit Variety.mod", "boss": "64340-Dialogue.mod"},
-    "blackshifters": {"faction": "48743-Dialogue.mod", "name": "Blackshifters", "runners": "5000191-Bandit Variety.mod", "crew": "5000191-Bandit Variety.mod", "boss": "1533716-__world reactios swamp.mod"},
+    "blackshifters": {"faction": "48743-Dialogue.mod", "name": "Blackshifters", "runners": "5000191-Bandit Variety.mod", "crew": "5000191-Bandit Variety.mod", "boss": "1533716-__world reactios swamp.mod", "cargo": "51763-rebirth.mod"},
     "stonerats": {"faction": "48753-Dialogue.mod", "name": "Stone Rats", "runners": "5003615-Bandit Variety.mod", "crew": "5003615-Bandit Variety.mod", "boss": "1532252-__May 18.mod"}
   },
   "toll": {
-    "_doc": "docs/ideas/criminal-paths.md 4.1: while a gang holds a market a small crew walks its ground (markets[].toll_weight, inside the cap with the runners) and stops any squad that carries the item (Hashish): the player pays by the purse (tiers: the cats taken, the biggest that fits) or fights; another squad is attacked at npc_chance; a rival gang's carrier at once (rival_score above the toll talk); allies of the gang pass; never inside a town. Fixed sids sid_base..+999 of KMM_Fix.mod (turf.py _Toll). repetition_limit 4 = a week per speaker as in rules/living.json street. markets[].road_weight: the gang's runners also spawn on the road biomes between the swamp and the far buyers.",
+    "_doc": "docs/ideas/criminal-paths.md 4.1: while a gang holds a market a small crew walks its ground (markets[].toll_weight, inside the cap with the runners) and stops any squad that carries a drug of `items` (Hashish, Garru Dust; one dialogue set per drug; Lurker Venom is a poison, Hemp a raw crop: not tolled): the player pays by the purse (tiers: the cats taken, the biggest that fits) or fights; another squad is attacked at npc_chance; a rival gang's carrier at once (rival_score above the toll talk); allies of the gang pass; never inside a town. Fixed sids sid_base..+999 of KMM_Fix.mod (turf.py _Toll). repetition_limit 4 = a week per speaker as in rules/living.json street. markets[].road_weight: the gang's runners also spawn on the road biomes between the swamp and the far buyers.",
     "enabled": true,
     "sid_base": 808000,
-    "item": "1230-gamedata.base",
+    "items": ["1230-gamedata.base", "55-NewItemsGoR.mod"],
     "chance": 30,
     "npc_chance": 25,
     "repetition_limit": 4,
@@ -26,7 +26,7 @@
     "rival_score": 80,
     "tiers": [3000, 800, 150],
     "money_items": [["554-Money theft.mod", 100000], ["555-Money theft.mod", 10000], ["556-Money theft.mod", 1000], ["553-Money theft.mod", 100], ["54549-Newwworld.mod", 10], ["54546-Newwworld.mod", 1]],
-    "open_lines": ["That load is not ours. This ground eats a toll.", "Hashish on our road. Somebody has to be paid.", "Stop. What you carry, we did not sell."],
+    "open_lines": ["That load is not ours. This ground eats a toll.", "Dope on our road. Somebody has to be paid.", "Stop. What you carry, we did not sell."],
     "pay_lines": ["Take {n} cats.", "{n} cats. Let me pass.", "Here. {n}. No trouble."],
     "pass_lines": ["Move on. Do not stop on our ground.", "Good. The road stays open for you today."],
     "refuse_lines": ["Come and take it.", "No toll. Not to you."],

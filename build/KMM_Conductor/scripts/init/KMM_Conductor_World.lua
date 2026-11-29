@@ -379,12 +379,12 @@ function KC.flows_step()
     local f = KC.S.F[fid]
     if f and f.alive then
       f.wealth = f.wealth + (FL.drugs_income or 5)
-      for b in pairs(KC.ROLE.drug_ban) do   -- who hunts hashish cargoes; the law of goods is the trade culture (KMM_Stock)
+      for b in pairs(KC.ROLE.drug_ban) do   -- who hunts dope cargoes; the law of goods is the trade culture (KMM_Stock)
         if KC.S.F[b] and KC.S.F[b].alive and KC.rel(b, fid) < 0 and math.random() < (FL.bust_chance or 0.08) then
           local loss = f.wealth * 0.1
           f.wealth = f.wealth - loss; KC.S.F[b].wealth = KC.S.F[b].wealth + loss * 0.5
           KC.S.stats.busts = (KC.S.stats.busts or 0) + 1
-          KC.emit({ type = "drug_bust", a = b, b = fid, text = string.format("%s seized a smugglers' hashish cargo belonging to %s.", KC.name(b), KC.the(fid)) })
+          KC.emit({ type = "drug_bust", a = b, b = fid, text = string.format("%s seized a smugglers' dope cargo belonging to %s.", KC.name(b), KC.the(fid)) })
         end
       end
     end
@@ -443,7 +443,7 @@ function KC.flows_step()
         KC.S.stats.market_deals = (KC.S.stats.market_deals or 0) + 1
         local tn = KC.TOWN_NAME[m.town] or m.name
         local txt = ({ slaves = "%s brought captives in chains to %s; buyers of %s took the lot.",
-                       drugs = "%s moved a load of hashish through %s; %s merchants bought it quietly.",
+                       drugs = "%s moved a load of dope through %s; %s merchants bought it quietly.",
                        stolen = "%s fenced stolen goods at %s; agents of %s paid without questions." })[g] or "%s traded at %s with %s."
         KC.emit({ type = "black_market", a = a, b = b, town_sid = m.town, town_name = tn, goods = g, owner = own,
                text = string.format(txt, KC.name(a), tn, KC.name(b)) })
@@ -586,9 +586,9 @@ function KC.TF.finish(m, r, winner, P, why)
   KC.S.turf.next_war = KC.DAY + (P.world_gap_days or 20)
   KC.gstat("turf_wars_ended")
   local text
-  if why == "stalemate" then text = string.format("The fight over the hashish trade of %s burned out; %s still sell there.", m.name, KC.name(winner))
-  elseif winner == W.a then text = string.format("%s drove %s out of the hashish trade of %s.", KC.name(winner), KC.the(loser), m.name)
-  else text = string.format("%s kept the hashish trade of %s; %s gave up the road.", KC.name(winner), m.name, KC.the(loser)) end
+  if why == "stalemate" then text = string.format("The fight over the dope trade of %s burned out; %s still sell there.", m.name, KC.name(winner))
+  elseif winner == W.a then text = string.format("%s drove %s out of the dope trade of %s.", KC.name(winner), KC.the(loser), m.name)
+  else text = string.format("%s kept the dope trade of %s; %s gave up the road.", KC.name(winner), m.name, KC.the(loser)) end
   tf_news("turf_won", m, winner, loser, text)
 end
 
@@ -661,7 +661,7 @@ function KC.TF.step_impl()
       local old, heir = r.holder, tf_heir(m, r.holder)
       r.holder = heir
       if heir and old then
-        tf_news("turf_won", m, heir, old, string.format("%s took over the hashish trade of %s; nobody was left to stop them.", KC.name(heir), m.name))
+        tf_news("turf_won", m, heir, old, string.format("%s took over the dope trade of %s; nobody was left to stop them.", KC.name(heir), m.name))
       end
     end
   end
@@ -680,7 +680,7 @@ function KC.TF.step_impl()
   -- the first clash waits for the next world step: the crews walk the road first
   pick.r.war = { a = pick.c, b = pick.r.holder, since = KC.DAY, n = 0, wa = 0, wb = 0 }
   KC.gstat("turf_wars")
-  tf_news("turf_war", pick.m, pick.c, pick.r.holder, string.format("%s moved on the hashish trade of %s, held by %s. Crews are out on the roads and little gets through.",
+  tf_news("turf_war", pick.m, pick.c, pick.r.holder, string.format("%s moved on the dope trade of %s, held by %s. Crews are out on the roads and little gets through.",
           KC.name(pick.c), pick.m.name, KC.the(pick.r.holder)), P.short_days or 12)
 end
 

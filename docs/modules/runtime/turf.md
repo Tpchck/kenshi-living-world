@@ -1,7 +1,7 @@
-# Turf (hashish market wars; KC.TF in KMM_Conductor_World.lua)
+# Turf (drug market wars; KC.TF in KMM_Conductor_World.lua)
 
 ## Purpose
-ADR 0013 stage 8 (playtest word 28.11): gangs that sell hashish fight over the markets that pay for it. World side only.
+ADR 0013 stage 8 (playtest word 28.11): gangs that sell drugs fight over the markets that pay for it. World side only.
 
 ## How it works
 - Data: build/KMM_Conductor/turf.json (stream turf). Records live in the conductor save, `S.turf.m[market]` = holder, war
@@ -15,7 +15,7 @@ ADR 0013 stage 8 (playtest word 28.11): gangs that sell hashish fight over the m
 - A clash never takes two town neighbours below -20 (all pairs of these gangs share a town in the data).
 - A gang that is gone or dead in the model loses the market to the strongest contender; a gang without a chief has its
   states closed and fights nobody.
-- Black market at a turf town: no hashish deals in a war, else the holder is the only seller.
+- Black market at a turf town: no drug deals in a war (the stock model keys on the whole category `drugs`: Hashish and Garru Dust alike; the texts of the events still say hashish), else the holder is the only seller.
 - Stock (owner of stores and prices): `turf_war` takes a quarter of the town's drug store and sets the lost-caravan price
   mark for 12 days; `turf_won` lifts the mark; a holder adds supply daily; in a war the town's own output is halved. The
   raid itself moves goods between the two gangs' hubs as before.

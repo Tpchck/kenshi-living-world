@@ -3,7 +3,7 @@ Data (tools/streams/turf.py): nothing missing, fixed sids in 804000-804999, copi
 state plus their gates, the crew dialogues name only a rival, the biome cap holds, two runs give the same bytes, the switch
 works. Runtime (KC.TF with the real conductor and stock model, engine stubs): wars start rarely and one at a time, the
 conductor's raid decides them, town neighbours never turn into open enemies, the reserved states follow the records, the
-town's hashish supply and price mark move, a vanished seller is replaced. Nothing here says the engine calls work in game.
+town's drug supply and price mark move, a vanished seller is replaced. Nothing here says the engine calls work in game.
 python -I -X utf8 tools/test/test_turf.py -> OK, exit code 1 on failure."""
 import copy
 import glob
@@ -99,15 +99,17 @@ def toll_part(R, ctx, new, fixed, s):
         check(sum(1 for t_, v in ws.items() if t_ in states and v == 1) == 1, f"{q.name}: gated by one holds state")
         check(not q.values.get("is trader"), f"{q.name}: a crew, not a shop")
     ds = [new[k] for k in fixed if new[k].type_name == "DIALOGUE" and new[k].values.get("tag") == "KMM_Toll"]
-    check(len(ds) >= 3 * len(sq), "toll dialogues made")
+    check(len(ds) >= 3 * len(T["items"]) * len(sq), "toll dialogues made, a set per drug")
+    for item in T["items"]:
+        check(sum(1 for d in ds if any(r.target == item for r in d.refs["target has item"])) >= 3 * len(sq), f"{item}: a toll set per gang")
     acts = {a.sid: a for a in new.values() if a.type_name == "DIALOG_ACTION"}
     for d in ds:
         names = {(acts[r.target].values.get("condition name"), acts[r.target].values.get("who"), r.v0, acts[r.target].values.get("compare by"))
                  for r in d.refs["conditions"]}
         check((31, 0, 0, 0) in names, f"{d.name}: never in a town")
-        check(any(r.target == T["item"] for r in d.refs["target has item"]), f"{d.name}: needs the toll item")
+        check(len(d.refs["target has item"]) == 1 and d.refs["target has item"][0].target in T["items"], f"{d.name}: needs one toll item")
         check(len(d.refs["my faction"]) == 1, f"{d.name}: one faction")
-        if "stop the load" in d.name:
+        if " stop the " in d.name:
             check((36, 1, 1, 0) in names and (24, 1, 0, 0) in names, f"{d.name}: player target, allies pass")
     lines = {k: new[k] for k in fixed if new[k].type_name == "DIALOGUE_LINE"}
     pays = [l for l in lines.values() if l.refs.get("effects") and any(r.target == "%d-KMM_Fix.mod" % (T["sid_base"] + 919) for r in l.refs["effects"])]

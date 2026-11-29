@@ -5,7 +5,7 @@ ADR 0013 stage 8: what turf shows in the world.
 
 ## How it works
 Run by fix after gang_fates. Fixed sids 804000-804999 of KMM_Fix.mod. Per market and contender: two reserved states
-(holds, fights), runners (copy of the gang's road squad; a hashish stock list added where it has none), a war crew (copy on
+(holds, fights), runners (copy of the gang's road squad; a drug stock list added where it has none: the gang's own `cargo` list in rules, else the shared one), a war crew (copy on
 the looting patrol package, at least 3 men where the source allows), and the crew's talk package with one sight dialogue per
 rival ("my faction", "target faction", both gangs at war) whose line orders an attack. Markets: Flats Lagoon (Grayflayers,
 Hounds, Stone Rats; biomes Flats Lagoon and The Swamp), Shark (Hounds, Blackshifters, Stone Rats; The Swamp). At most 2 of
@@ -14,15 +14,15 @@ Hounds, Stone Rats; biomes Flats Lagoon and The Swamp), Shark (Hounds, Blackshif
 ## Ground toll and the road (criminal-paths 4.1, 4.2; fixed sids 808000-808999)
 - Toll crew per gang and market (a copy of the gang's crew squad, on the patrol package, gated by the gang's "holds" state and
   its boss or fate): 2 weight on The Swamp per market, inside the same 3 % cap. Its leader's talk package has, outside towns
-  only, one dialogue on EV_SEE_NEUTRAL with "target has item" Hashish: to the player (not enemy, not ally; 30 %, a week per
+  only (toll sids n*300 + k*30 + 2 + 4 per drug), dialogues on EV_SEE_NEUTRAL with "target has item", one set per drug of `toll.items` (Hashish, Garru Dust; Lurker Venom is a poison and Hemp a raw crop, not tolled; an OR over several items is not proven): to the player (not enemy, not ally; 30 %, a week per
   speaker) a toll of 3000, 800 or 150 cats by purse size (TAKE_MONEY plus the same sum as money items to the crew) or the
   fight; to another squad (not ally) an attack at 25 %; to a rival gang's carrier an attack at once (higher score).
 - Road: the holder's runners also spawn in Burning Forest, Shem, Bonefields (Flats Lagoon market) and Shem, South Wetlands,
   The Hook (Shark): the data positions between the swamp and Flats Lagoon, Mourn, Smugglers Bar and Clownsteady
-  (straight-line check of the region map). Their hashish is the vendor list (Smuggled Drugs / Narcotics) of the trader squad.
+  (straight-line check of the region map). Their drugs are the vendor list (Smuggled Drugs / Narcotics) of the trader squad.
 - Switches: rules/turf.json `toll.enabled`, per market `toll_weight`, `road_weight`. Test: tools/test/test_turf.py.
 - Signs: toll crews named "<gang> toll crew (<market>)" in a save; the player's cats lower after a pass on the swamp ground;
-  runner corpses of one gang on the other's ground; Hashish in bandit packs along the road. Unproven [?]: whether a trader's
+  runner corpses of one gang on the other's ground; Hashish and Garru Dust in packs along the road. Unproven [?]: whether a trader's
   vendor stock counts for "target has item"; whether TAKE_MONEY above a short wallet empties it (tiers avoid it); whether an
   NPC target is answered by the dialogue engine (the NPC lines are only attacks); whether the crew stops at all (leader
   only, `in combat` false).

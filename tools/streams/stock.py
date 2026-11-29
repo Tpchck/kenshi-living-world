@@ -45,7 +45,7 @@ GOODS = {
     "drugs": [
         [("42311-changes_otto.mod", "Grog"), ("43316-rebirth.mod", "Bloodrum")],
         [("42310-changes_otto.mod", "Sake"), ("1015-gamedata.base", "Cactus Rum")],
-        [("1230-gamedata.base", "Hashish")],
+        [("1230-gamedata.base", "Hashish"), ("55-NewItemsGoR.mod", "Garru Dust")],
     ],
     "lux": [
         [("2292-gamedata.base", "Leather"), ("42316-changes_otto.mod", "Ceramic Bowl")],
@@ -206,7 +206,7 @@ TOWN_RADIUS = 3000          # world units around a town's position; the nearest 
 MAKES = {"metal": ("Raw Iron", "Copper", "Iron Plates", "Steel Bars"), "stone": ("Raw Stone", "Building Material"),
          "food": ("Riceweed", "Wheatstraw", "Purple Wheatstraw", "Greenfruit", "Purplefruit", "Cactus", "Strawflour",
                   "Purple Strawflour", "Bread", "Dried Fish"),
-         "drugs": ("Hashish",), "armor": ("Armour Plating",)}
+         "drugs": ("Hashish", "Garru Dust"), "armor": ("Armour Plating",)}
 NOT_WORK = ("Campfire",)    # a cooking fire is no farm
 RECYCLER = 14               # functionality "function" of the item furnace: it melts gear down, it is no mine
 
