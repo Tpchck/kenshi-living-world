@@ -114,6 +114,29 @@ Shek Hundred Guardian (36, 52) [data].
   does not read the bounty or touch recognition. Copied text still speaks of "entry into town".
 - The same row adds bounty hunters to major-faction biomes.
 - No log or save sign yet [?].
+- With the `street` row (3.5) these carrier dialogues are kept for roads only (`roads_only`): inside a non-player town the
+  street dialogues own the search.
+
+### 3.5 Our `street` row (written, not installed)
+rules/living.json `street` -> tools/streams/street.py (test tools/test/test_street.py). Per package of the `law` row two
+dialogues on EV_I_SEE_NEUTRAL_SQUAD, fixed sids 795000-795999 of KMM_Fix.mod (conditions 795001+, effects 795100+, lines 795200+,
+dialogues 795300+): "KMM street check: <package>" (player target) and "KMM street check (NPC): <package>" (target not the player,
+monologue).
+- Gate: speaker in a non-player town, speaker is leader, target in talking range, target not enemy, not ally, not knocked
+  out, not imprisoned, speaker not in combat. Speakers are the four law patrol packages only, never hired or player squads.
+- Frequency: dialogue chance temporary 5 (NPC target 3), repetition limit 4 (one week), one at a time. Each speaker rolls
+  per see-neutral event, so a street with several patrol leaders can still stack; no town-wide limit exists in data [?].
+- Face check (both dialogues): three lines with a higher score, by DC_BOUNTY_AMOUNT_ACTUAL of the target for the looker's
+  faction: 500-4000 chance 10 (arrest), 4000-25000 chance 35 (arrest, crime alarm), above 25000 chance 85 (arrest, crime alarm);
+  text "I know that face". Same law for the player and for NPC targets; the data branch ignores disguise and face cover.
+- Search (player dialogue only): the top lines of the vanilla gate search of the culture (HN part 2, UC "Drug bust bribe",
+  Shek "Bag search"), reused as they are, with no illegal-item condition: a clean traveller is searched and passes, the
+  vanilla tree decides. What is contraband is the engine's own per-item ITEMS_CULTURE "illegal goods" check.
+- NPC target: the face check and one flavour line only; the vanilla search tree is not given to NPC targets.
+- Unverified [?]: whether a see-neutral dialogue fires between two NPCs at all (5 V and 22 M NPC-only see-neutral dialogues
+  exist); how the engine picks between lines of equal validity (the face tiers carry score 50, the search lines 0, so a
+  passed face roll should win and a failed roll falls through to the search); what DA_ARREST_TARGET does to an NPC target;
+  whether the search tree answers for an NPC target. The player's squad as target gets the same low frequency.
 
 ## 4. Posters
 
@@ -236,3 +259,6 @@ source showing that NPCs recognise bounties on NPCs.
 - EV_BOUNTY_SPOTTED seen through a `sendEvent` handler (who, on whom, how often, player and NPC).
 - `getPercievedBounty` compared with `getActualBounty` for one pair, with and without a basket hat.
 - A patrol or gate search in a normal playtest session (log or save).
+- Street row: a "KMM street check" dialogue line in a town (speech in the log or chronicle), a wanted NPC or the player
+  arrested by a patrol in a town, a bounty sheet or cage entry in the save for an NPC with a bounty above 500 after a town
+  visit; no spam (at most about one check per patrol leader per week).

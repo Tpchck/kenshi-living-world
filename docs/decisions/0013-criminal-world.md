@@ -76,7 +76,8 @@ Thresholds the data already uses: low below 4000, normal 4000 to 25000, high abo
    uniform, faction-marking pieces carried to a trader instead; a robber with the player's goods stays in the world.
 5. Harvest and amputation (playtest word 28.11): NPCs cut organs and chosen limbs from the defeated (knocked out or in a
    coma) where the player can see it, only for a concrete reason and when conditions hold, with chance everywhere:
-   - poor bandits near an organ market harvest flesh victims they will not sell (death);
+   - poor bandits harvest flesh victims they will not sell (death); no market condition at runtime: the trade culture of a town is
+     not readable from Lua, so the squad's empty purse and the victim's low bounty stand for "not worth carrying";
    - hunters and slavers cut one limb from a prize far stronger than they are (usually a leg, rarely the weapon arm);
    - a band with a crippled member takes a victim's prosthetic and fits it;
    - cannibals and skin bandits take limbs when hungry or for skins; skeleton victims give parts to those who need them;
@@ -91,6 +92,8 @@ Thresholds the data already uses: low below 4000, normal 4000 to 25000, high abo
    NPCs by data dialogue; a covered face only after the plain question.
 8. Underworld economy (pending ref/underworld-economy.md): contraband per item, smugglers, turf and market wars on the
    existing stock, racket and campaign modules.
+Stage 7 part 2 (searches in towns, NPCs checking NPCs, face check) is written as the `street` row of rules/living.json (docs/vanilla/ref/recognition.md 3.5);
+not installed; unverified: see-neutral between NPCs, the arrest of an NPC target.
 Stages 7 and 8 may move before 1-6 where they only need data; the order is fixed after their research.
 
 ## Order and gate

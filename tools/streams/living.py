@@ -24,6 +24,9 @@ Wave B
   law        street patrols search for contraband: the vanilla gate-guard searches (HN, UC, Shek) also start when a patrol
              sees the player carrying an illegal item of its culture (DC_HAS_ILLEGAL_ITEM); bounty hunters roam the
              biomes of the big factions.
+  street     rare random street checks inside non-player towns by the same four patrol packages (tools/streams/street.py): a face
+             check by the target's bounty (arrest, crime alarm), the vanilla search for the player target, NPC targets too;
+             the `law` carrier searches then fire on roads only.
   prices     regional price gradient: the trade culture of a faction makes what its land produces cheaper and what it
              lacks dearer (ITEMS_CULTURE "trade prices", percent in val0 as vanilla); an item already listed keeps its value.
   slavery    the abolitionists answer: a territorial Anti-Slavers assault on the player who is an ally of the Slave Traders
@@ -53,6 +56,7 @@ CE_EQUALS = 0
 EV_SEE_NEUTRAL, EV_HEAL_START, EV_HEAL_DONE, EV_GET_UP_PEACE = 3, 18, 20, 23
 DC_TARGET_IN_TALKING_RANGE, DC_MET_TARGET_BEFORE, DC_IS_ENEMY, DC_IS_PLAYER = 16, 20, 25, 36
 DC_HAS_ILLEGAL_ITEM, DC_IS_RECRUITABLE = 69, 77
+DC_IN_A_NON_PLAYER_TOWN = 31
 DC_IS_IMPRISONED, DC_IS_IN_LOCKED_CAGE, DC_WEARING_LOCKED_SHACKLES = 14, 63, 64   # Enums.h DialogConditionEnum (T-010 15)
 DC_CARRYING_BOUNTY_ALIVE, DC_IS_LEADER, DC_BROKEN_LEG, DC_BROKEN_ARM, DC_IS_KO, DC_SQUAD_IS_DOWN = 4, 19, 27, 28, 41, 43
 DC_BOUNTY_AMOUNT_ACTUAL, DC_I_LOVE_THIS_GUY, DC_IN_COMBAT, DC_IS_SLAVE = 47, 52, 56, 59
@@ -765,6 +769,8 @@ def _law(L, R):
         L.cond(d, DC_TARGET_IN_TALKING_RANGE, T_TARGET, 1)
         L.cond(d, DC_IS_ENEMY, T_TARGET, 0)
         L.cond(d, DC_HAS_ILLEGAL_ITEM, T_TARGET, 1)
+        if R.get("roads_only"):   # inside towns the `street` row owns the searches (one loop, one owner)
+            L.cond(d, DC_IN_A_NON_PLAYER_TOWN, T_ME, 0)
         d.refs["lines"] = [Ref(r.target, r.v0, r.v1, r.v2) for r in SY._live(M[src].refs.get("lines", []))]   # the vanilla search itself
         if not d.refs["lines"]:
             L.rep("law", "search_missing")
@@ -902,6 +908,11 @@ def _road_records(L, R):
         L.rep("road_hunters", "squads")
 
 
+def _street(L, R):
+    import street   # ADR 0013 stage 7: fixed sids, so its place in the order moves no other record
+    street.apply(L.ctx, L.s, R, L.R_law["searches"])
+
+
 def _prices(L, R):
     s, M = L.s, L.M
     items = collections.defaultdict(list)
@@ -1015,7 +1026,7 @@ def _write_lua(path, data):
 
 
 ROWS = (("medicine", _medicine), ("rumors", _rumors), ("aftermath", _aftermath), ("arrival", _arrival), ("bars", _bars),
-        ("law", _law), ("road_hunters", _road_hunters),
+        ("law", _law), ("road_hunters", _road_hunters), ("street", _street),
         ("prices", _prices), ("slavery", _slavery), ("races_add", _races_add),
         ("bridge", _bridge))
 
@@ -1025,6 +1036,7 @@ def apply(ctx, s, syn):
     if not R.get("enabled"):
         return
     L = _Ctx(ctx, s, syn)
+    L.R_law = R["law"]
     for row, fn in ROWS:
         if R[row].get("enabled"):
             fn(L, R[row])

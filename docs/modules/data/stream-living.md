@@ -3,9 +3,10 @@ name: stream-living
 kind: data
 pillar: P3
 status: on
-switch: "rules/living.json: medicine, rumors, aftermath, bars, law, road_hunters, prices, slavery, bridge (enabled flags)"
+switch: "rules/living.json: medicine, rumors, aftermath, bars, law, road_hunters, street, prices, slavery, bridge (enabled flags)"
 files:
   - "tools/streams/living.py"
+  - "tools/streams/street.py"
   - "rules/living.json"
   - "build/KMM_Native/scripts/kmm_bridge_data.lua (generated)"
 
@@ -40,10 +41,16 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   captive is bandaged (data cannot order it; task types 170 and 25 have no record in the game). Runtime lever if not: a first aid order (25) to the carrier with
   the captive as subject, unproven (docs/engine/npc-control.md). Sign: a carried or caged bountied character with bandaged wounds in a save. Signs: a
   bountied character carried or caged far from towns in a save; a hunter squad holding a "KMM road hunters" package.
+- `street` (ADR 0013 stage 7, playtest word 28.11; tools/streams/street.py): rare random checks by the four law patrol packages inside
+  non-player towns, fixed sids 795000-795999 of KMM_Fix.mod. Face check by `DC_BOUNTY_AMOUNT_ACTUAL` tiers (500-4000 chance 10,
+  4000-25000 chance 35, above 25000 chance 85: arrest, crime alarm), the vanilla gate search tree for the player target (the
+  innocent searched too, contraband by the engine's per-item check), NPC targets get the face check and a flavour line only.
+  Dialogue chance 5 (NPC 3), repeat one week, one at a time. The `law` carriers dialogues now fire on roads only
+  (`law.roads_only`). Counters `liv_street_dialogues`, `liv_street_records`, `liv_street_missing`; test tools/test/test_street.py.
 - `bridge`: reserved WORLD_EVENT_STATE records answered by runtime Bridge; writes kmm_bridge_data.lua.
 
 ## State and switches
-- One enabled flag per row. Records keep sids (registry key prefix `liv:`); survivors records 710803-710818 rewritten in place.
+- One enabled flag per row (`road_hunters`, `street` have their own). Records keep sids (registry key prefix `liv:`); survivors records 710803-710818 rewritten in place.
 
 ## Known defects and their root cause
 - Terminator armour among returners reached other factions' bars (19.11): guard_bars in verify_all fails the build on RELIC, power armour or a forbidden race
@@ -52,7 +59,7 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
 - `heals strangers` effect is unconfirmed in game (ARCH.md "?").
 
 ## Signs in save/log
-- Survivor squads in bars after a boss dies; a stranger healed by a faction member (deeds.log FIRST_AID between factions); a hostile reaction line.
+- A patrol leader checking a passer-by in a town (chance 5 percent, one week repeat), arrest of a bountied target after an "I know that face" line (agrees with bounty entries in the save); survivor squads in bars after a boss dies; a stranger healed by a faction member (deeds.log FIRST_AID between factions); a hostile reaction line.
 
 ## Duplicates
 - Runtime Rumors (planned) and Bridge overlap rows `rumors` and `bridge`: data states are the owner, runtime only answers reserved states.

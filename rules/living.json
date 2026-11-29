@@ -73,7 +73,7 @@
   "law": {
     "enabled": true,
     "_doc": "Уличные патрули обыскивают: ванильный обыск стражи ворот (HN, UC, Shek) запускается и у патруля, когда у игрока запрещённый товар его культуры. Охотники за головами бродят в биомах больших фракций.",
-    "chance": 15, "repetition_limit": 4, "score_bonus": 30,
+    "chance": 15, "repetition_limit": 4, "score_bonus": 30, "roads_only": true,
     "searches": [
       {"package": "15760-Dialogue.mod", "dialogue": "52700-Dialogue.mod"},
       {"package": "9831-Dialogue.mod", "dialogue": "6697-Dialogue.mod"},
@@ -96,6 +96,17 @@
     {"key": "mid", "over": 3999, "under": 25001, "chance_permanent": 45, "chase": false, "texts": ["I know that face. There is a price on it. Take it alive.", "Wanted. The cage pays for a breathing one. Get them.", "Drop what you are doing. You are coming to a cell."]},
     {"key": "high", "over": 25000, "chance_permanent": 85, "chase": false, "texts": ["That is the big one. Alive, you hear me? Alive.", "A fortune just walked past us. Run it down and cage it.", "Your head is a winter's food. You come with us breathing."]}
    ]}
+  },
+  "street": {
+    "enabled": true,
+    "_doc": "Stage 7 of ADR 0013 (слово игрока 28.11): редкие обыски на улицах городов, не-игровых. Патруль (те же четыре пакета, что у law) в чужом городе останавливает прохожего: обыск ванильным деревом ворот (без условия «есть запрещённое»: чистого тоже обыскивают; запрещённое решает движок по ITEMS_CULTURE, по предметам) или проверка лица по DC_BOUNTY_AMOUNT_ACTUAL: ниже 4000 редко, 4000-25000 иногда, выше 25000 обычно, ответ ARREST_TARGET (+ CRIME_ALARM). Цель: игрок и NPC (NPC без дерева обыска: только проверка лица и реплика). Не союзникам, не нокаутированным, не пленным. Частота: шанс на диалог 5 % (NPC 3 %), повтор раз в неделю, один за раз; law (carriers) остаётся только на дорогах (roads_only). sid фиксированы 795000-795999 в KMM_Fix.mod.",
+    "sid_base": 795000, "chance_player": 5, "chance_npc": 3, "repetition_limit": 4, "score_bonus": 30, "face_score": 50,
+    "tiers": [
+      {"min": 500, "max": 4000, "chance": 10, "alarm": false, "texts": ["Wait. That face... I think I have seen it on a notice. Come with me.", "Hold on. I know you from a wanted list, I think. Do not move."]},
+      {"min": 4000, "max": 25000, "chance": 35, "alarm": true, "texts": ["I know that face. You are on the lists. Stay where you are!", "Stop. Your face is on a bounty notice. You are coming with me."]},
+      {"min": 25000, "chance": 85, "alarm": true, "texts": ["I know that face! You are wanted! Seize them!", "That face... it is on every poster. Do not let them leave!"]}
+    ],
+    "flavour_texts": ["Hold it. Let me see what you carry.", "Stand still. A routine check.", "Show me your hands. The patrol is looking at everyone today."]
   },
   "prices": {
     "enabled": true,
