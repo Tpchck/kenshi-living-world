@@ -20,6 +20,12 @@ town patrols; a wall of 900 frozen wanted posters; NPCs cut organs and chosen li
 bandage prizes (KMM_Cut, Cannibal, Fogmen and Fishmen eat, skeletons never); Astartes Elite part health x1.5 and the short
 creator race list. Reviewed once: weapons, cut; not reviewed: robbery, street, poster wall, hunters (data, one review
 done before late edits).
+Also written (data queue, docs/ideas/synthesis.md wave A, none reviewed): contraband per item; Astartes pass every
+Greenlander condition and draw wary lines; modules report why nothing happened; liberator and border war patrols, land
+after fallen leaders; frozen town states and the Hikari quest freed; bounties on slaver captains, blueprints findable;
+caravans end with their boss, strongholds send squads, herds, tax collectors, town production from real buildings.
+In work: gang fates after a fallen chief (docs/decisions/0014), peer warbands and metal limbs, data signs in the report.
+Not started: wave A rows for Reactive World successors; runtime repairs (synthesis M1).
 Unproven in game: amputate, NPC kill and first-aid orders, weapon moves (hasItem, section add), arrest by road hunters,
 searches between NPCs, TAKE_MONEY on a short wallet. Signs per module in docs/modules (cut.md, traces.md, stream-living.md).
 Installed combat is not vanilla (third-party layer): 5 attack slots, Toughness resistance +-0.85, carry person 80, kit
