@@ -2738,6 +2738,15 @@ def wave_signs(t0, save_root=None):
     out += fmt("T-016/T-018/T-023", "сверка установленного 27.11", install_signs(t0, dbg, save_root=save_root), cap=9)
     return out
 
+def data_signs_section():
+    """Passive signs of the data work and squad growth, from the newest save (tools/data_signs.py)."""
+    try:
+        import data_signs
+        return data_signs.report(town_coords=_load_town_coords())
+    except Exception as e:
+        return [f"data signs: cannot read ({type(e).__name__}: {e})"]
+
+
 def main():
     vault_lines = vault_section()
     since_t = since_arg(sys.argv[1:]) or last_report_time()
@@ -2769,6 +2778,7 @@ def main():
     parts += ["--- здоровье и защиты (кладовая сейва, чужие моды, рост сейва) ---"] + vault_lines
     parts += [foreign_mods_changed()] + health_section(drv, write="--no-offsets" not in sys.argv)
     parts += ["--- одежда NPC (свежий сейв) ---", run_tool("save_report.py").strip(), gear_freq_line()]
+    parts += ["--- data signs (newest save) ---"] + data_signs_section()
     parts += ["--- мир движка по сейвам сессии ---"] + runtime_off() + world_unseen(t0) + world_by_saves(t0)
     txt = "\n".join(parts)
     open(os.path.join(LOGS, "session_last.txt"), "w", encoding="utf-8").write(txt)
