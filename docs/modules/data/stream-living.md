@@ -101,6 +101,26 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   on a player character. Counters `liv_medicine_successors`, `liv_medicine_successor_heals_on`,
   `liv_bars_successor_bar_refs`.
 
+- Third-party mod factions (playtest word 29.11, synthesis A2; test tools/test/test_successors.py; new game).
+  `medicine.modded`: Guild of Surgeons, Red Hive, Desert Divers, Skeleton Sultans, Dark Hive, Clownsteaders, Cult of
+  Fluorite and Levi Ronin already have `heals strangers` in their own records and get the two healing lines, fixed sids
+  805000-805073 of KMM_Fix.mod (n 0-7). Passive sign: a "KMM heals stranger" line from a member of one of the eight after
+  first aid on a player character. Counters `liv_medicine_modded`, `liv_medicine_modded_no_heals`.
+  Checked in the merged data 29.11 and left unchanged:
+
+  | row | mod content | why nothing is added |
+  |---|---|---|
+  | medicine | Rusty Raiders, Skin Bandits, Oni, Lost Oni, Skull Collectors, Dark Reavers, Steel Raiders, Empire Criminals, Sailback Poachers, Sultans Wares, Final Enforcers, Greenskins, Mech Life, Necrons | their records do not heal strangers |
+  | law, street | all mod factions | no squad carries one of the four patrol packages |
+  | rumors | all mod factions | no squad carries a trade-role package |
+  | aftermath, arrival, bars | follow the synergy revenge bosses | Skull Collectors and Final Enforcers have one; other mod factions need a boss in synergy first |
+  | road_hunters | mod hunter squads of Dark Hive and Rusty Raiders | neither has a road package (the Rusty one sits in bars); the two listed squads act on any bounty |
+  | roads.masters | Desert Divers, Guild of Surgeons, Skeleton Sultans, Greenskins traders | no alive state of a faction boss in the data; the Holy Nation, Shek, Flotsam and Mongrel mod caravans already carry one, Deadcat and Tech Hunters ones have no named boss |
+  | roads.holds | The Apothecary, Leviathons Watch, Airnagard, Noatun, Gork's Throne and other mod places | no town-roaming travel squad of their own faction |
+  | slavery, frontline | mod content | no mod slave caravan or second war found for these rows |
+  | prices | cultures Levi, Fluorite, skeletons, Human Skins | production of these lands not established; Desert Divers use `empire lawless`, already priced |
+  | limb benches | limb and robotics mods | no living row owns benches or research |
+
 ## State and switches
 - One enabled flag per row (`road_hunters`, `street` have their own). Records keep sids (registry key prefix `liv:`); survivors records 710803-710818 rewritten in place.
 

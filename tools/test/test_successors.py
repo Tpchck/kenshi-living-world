@@ -29,19 +29,26 @@ def main():
     s = kmm_build.Stream("fix", "KMM_Fix", ctx)
     L = living._Ctx(ctx, s, None)
     X = R["medicine"]["successors"]
+    Y = R["medicine"]["modded"]
+    both = X["factions"] + Y["factions"]
+    check(len({e["name"] for e in both}) == len(both), "a faction in both blocks or twice")
     for n in R["medicine"]["dialog_factions"] + R["medicine"]["heal_factions"]:   # one writer: no faction listed twice
-        check(n not in [e["name"] for e in X["factions"]], "listed twice: " + n)
+        check(n not in [e["name"] for e in both], "listed twice: " + n)
     before = set(L.reg.sids)
     living._medicine(L, dict(R["medicine"], heal_factions=[], dialog_factions=[]))
     talk = [it.sid for it in s.mb.items.values() if it.change == kmod.CHANGE_NEW and it.type_name in ("DIALOGUE", "DIALOGUE_LINE")]
-    check(len(talk) == 4 * len(X["factions"]), "4 records per successor faction")
-    check(all(803000 <= int(x.split("-")[0]) <= 803999 for x in talk), "a dialogue or line outside the fixed range")
+    check(len(talk) == 4 * len(both), "4 records per listed faction")
+    for blk, lo in ((X, 803000), (Y, 805000)):
+        want = {f"{lo + 10 * e['n'] + i}-KMM_Fix.mod" for e in blk["factions"] for i in range(4)}
+        check(want <= set(talk), "fixed sids of the block at %d" % lo)
+    check(s.report["liv_medicine_modded"] == len(Y["factions"]) and not s.report["liv_medicine_modded_missing"]
+          and not s.report["liv_medicine_modded_no_heals"], "a modded faction is missing or does not heal by its own record")
     check(all(k.startswith(("liv:cond", "cond", "liv:eff")) or "cond" in k for k in set(L.reg.sids) - before),
           "new registry keys: %s" % sorted(set(L.reg.sids) - before)[:6])
     check(s.report["liv_medicine_successors"] == len(X["factions"]) and not s.report["liv_medicine_successor_missing"],
           "a successor faction is missing")
     used = {r.target for it in s.mb.items.values() for r in it.refs.get("dialogs", [])}
-    check(len(used & set(talk)) == 2 * len(X["factions"]), "a healing dialogue sits in no package")
+    check(len(used & set(talk)) == 2 * len(both), "a healing dialogue sits in no package")
 
     S = R["bars"]["survivors"]
     drifters = R["bars"]["remnant_faction"]

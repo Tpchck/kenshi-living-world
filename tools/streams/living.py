@@ -147,19 +147,24 @@ def _medicine(L, R):
         fid = L.faction(name)
         if fid is not None:
             _heal_lines(L, R, name, fid)
-    # successor factions of the late world mod (it replaces towns of a listed faction): same field and lines, fixed sids
-    X = R.get("successors") or {}
-    for e in X.get("factions", []):
-        fid = L.faction(e["name"])
-        if fid is None:
-            L.rep("medicine", "successor_missing")
-            continue
-        if M[fid].values.get("heals strangers") is not True:
-            s.change(fid, values={"heals strangers": True})
-            L.rep("medicine", "successor_heals_on")
-        first = int(X["sid_base"]) + 10 * int(e["n"])
-        _heal_lines(L, R, e["name"], fid, [f"{first + i}-{s.mb.filename}" for i in range(4)])
-        L.rep("medicine", "successors")
+    # fixed-sid blocks. successors: factions of the late world mod that replace towns of a listed faction (field and lines);
+    # modded: factions of third-party mods whose own record already heals strangers (lines only, the field is never set)
+    for block, one, many, turn_on in (("successors", "successor", "successors", True), ("modded", "modded", "modded", False)):
+        X = R.get(block) or {}
+        for e in X.get("factions", []):
+            fid = L.faction(e["name"])
+            if fid is None:
+                L.rep("medicine", one + "_missing")
+                continue
+            if M[fid].values.get("heals strangers") is not True:
+                if not turn_on:
+                    L.rep("medicine", one + "_no_heals")
+                    continue
+                s.change(fid, values={"heals strangers": True})
+                L.rep("medicine", one + "_heals_on")
+            first = int(X["sid_base"]) + 10 * int(e["n"])
+            _heal_lines(L, R, e["name"], fid, [f"{first + i}-{s.mb.filename}" for i in range(4)])
+            L.rep("medicine", many)
 
 
 def _heal_lines(L, R, name, fid, sids=(None, None, None, None)):

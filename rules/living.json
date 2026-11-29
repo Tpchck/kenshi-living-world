@@ -9,6 +9,8 @@
     "chance": 80, "repetition_limit": 2,
     "successors": {"_doc": "Playtest word 29.11: factions that Reactive World puts in the place of a listed faction's towns (coverage list in docs/modules/data/stream-living.md) get the same field and healing lines. Fixed sids of KMM_Fix.mod: sid_base + 10*n + 0..3, never reuse n. Kral's Chosen takes Shek towns; Empire Peasants and Free Traders take United Cities towns; Flotsam Ninjas and Cannibal Hunters take Holy Nation places. Bandit, cannibal, fogman and machine owners get nothing.",
       "sid_base": 803000, "factions": [{"n": 0, "name": "Kral's Chosen"}, {"n": 1, "name": "Empire Peasants"}, {"n": 2, "name": "Free Traders"}, {"n": 3, "name": "Flotsam Ninjas"}, {"n": 4, "name": "Cannibal Hunters"}]},
+    "modded": {"_doc": "Playtest word 29.11: third-party mod factions whose own record already has heals strangers get the healing lines (the field is not set here). Fixed sids of KMM_Fix.mod: sid_base + 10*n + 0..3, range 805000-805999; n is never reused.",
+      "sid_base": 805000, "factions": [{"n": 0, "name": "Guild of Surgeons"}, {"n": 1, "name": "Red Hive"}, {"n": 2, "name": "Desert Divers"}, {"n": 3, "name": "Skeleton Sultans"}, {"n": 4, "name": "Dark Hive"}, {"n": 5, "name": "Clownsteaders"}, {"n": 6, "name": "Cult of Fluorite"}, {"n": 7, "name": "Levi Ronin"}]},
     "texts_start": ["Hold still, stranger. You're not dying on my watch.", "Easy now. Let me see that wound.", "Don't move. I've patched up worse."],
     "texts_done": ["There. Walk it off, slowly.", "You'll live. Try not to bleed on the road again.", "That'll hold. Find a bed soon."]
   },
