@@ -50,10 +50,10 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   Dialogue chance 5 (NPC 3), repeat one week, one at a time. The `law` carriers dialogues now fire on roads only
   (`law.roads_only`). Counters `liv_street_dialogues`, `liv_street_records`, `liv_street_missing`; test tools/test/test_street.py.
 - `frontline` (playtest word 29.11; tools/streams/frontline.py, data only, fixed sids 797000-797999 of KMM_Fix.mod): state-gated biome spawns.
-  `antislaver`: 6 Anti-Slaver patrol copies where a master's slave caravan walks, while Tinfist and that master live. `wars`: 4 war bands (Holy
-  Nation and Shek in Okran's Gulf and the Border Zone, Holy Nation and United Cities in Skimsands) while both leaders live. `fall`: 5 freed-slave
-  squads after a slave master falls, a starving column in the Great Desert after Longen, 3 wild packs of local species on Holy land after the Holy
-  Lord. `inquisitors`: 5 more biome entries for the two roaming inquisitor templates under their own states (the player meets them in those biomes
+  `antislaver`: 6 Anti-Slaver patrol copies where a master's slave caravan walks, while Tinfist and that master live. `wars`: 2 war bands (Holy
+  Nation and Shek in the Border Zone) while both leaders live; the Gulf and Skimsands entries went after the lore check (the Shek reach the
+  Gulf in vanilla only after later events; both empires already roam Skimsands). `fall`: 5 freed-slave
+  squads after a slave master falls and a starving column in the Great Desert after Longen. `inquisitors`: 5 more biome entries for the two roaming inquisitor templates under their own states (the player meets them in those biomes
   too, as anyone). Caps per group and in total (`total_cap`); counters `liv_frontline_<group>_*`; test tools/test/test_frontline.py. Passive signs,
   new game: an anti-slaver platoon and a caravan in one zone; both war bands' templates in one biome, wounded of one with the other as last
   defeater; after a leader's state turns, the gated platoons in a save; inquisitor platoons in the Bast or Arm of Okran.

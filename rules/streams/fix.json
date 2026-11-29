@@ -1,10 +1,10 @@
 {
  "_doc": "Поток FIX (интегратор): точечные исправления совместимости, грузится последним (KMM_Fix).",
  "town_squads": {
-  "_doc": "Wave A02 (T2, tools/streams/fix.py town_squads): 'Ilya and Kimura' (Band of Exiles) was listed by no record, so Kimura's quest, the letter and the state 'Hikari Alive and Free' could not start. A bar entry in the Farming Village (United Cities): Kimura sends the searcher north-west from beyond the cities' reach, and Hikari's village lies north-west of this one. ref = the values of the mod's own bar entries.",
+  "_doc": "Wave A02 (T2, tools/streams/fix.py town_squads): 'Ilya and Kimura' (Band of Exiles) was listed by no record, so Kimura's quest, the letter and the state 'Hikari Alive and Free' could not start. A bar entry in the Smugglers Bar, a house of the squad's own faction (Grayflayers): no record places the pair, Kimura speaks of hiding and sends the searcher north-west, and Hikari's village lies north-north-west of it. ref = the values of the mod's own bar entries.",
   "enabled": true,
   "items": [
-   {"town": "961-gamedata.base", "list": "bar squads", "squad": "7276-Band of Exiles.mod", "ref": [1, 100, 0]}
+   {"town": "55660-rebirth.mod", "list": "bar squads", "squad": "7276-Band of Exiles.mod", "ref": [1, 100, 0]}
   ]
  },
  "campaign_audit": {"_doc": "Wave A18 (W10, fix.campaign_audit): build report of the campaigns of the final world nothing in the data can start; read only. dead_npc marches on a named character, dead_player concerns the player's base or squad (waking one is the playtest word, asked alone).", "enabled": true},

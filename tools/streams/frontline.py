@@ -4,7 +4,7 @@ Groups of biome "homeless spawns", all gated by vanilla or third-party world sta
   antislaver  patrol copies in the biomes where a master's slave caravan walks, while Tinfist and that caravan's masters live.
   wars        patrol copies of both sides of a standing vanilla war in shared border biomes, while both leaders live.
   fall        after a leader falls: freed slaves where a master's caravans walked, a starving column in the Great Desert
-              (the lore's famine), wild packs of the biome's own species on the Holy land.
+              (Tinfist's own words after Longen; a famine itself is design).
   inquisitors more biome entries for the two roaming inquisitor templates under their own states (no new records).
 An entry with `n` makes one squad copy with the fixed sid `sid_base` + n and the entry's `states` as its only world states;
 an entry without `n` adds the source squad itself. The weight a group adds to a biome stays under `cap` of the biome's spawn

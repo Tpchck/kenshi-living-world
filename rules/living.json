@@ -153,10 +153,8 @@
         {"n": 5, "name": "Anti-slaver road patrol", "squad": "1532946-__world reactions NE.mod", "states": [["1533661-__world reactions Slavers.mod", 1], ["1533501-__world reactions Slavers.mod", 1]], "biomes": {"The Hook": 20}}
       ]},
       "wars": {"enabled": true, "cap": 0.05, "counts": [], "entries": [
-        {"n": 100, "name": "Holy war band", "squad": "1532650-__world reactions.mod", "states": [["57392-rebirth.mod", 1], ["1532623-__world reactions.mod", 1]], "biomes": {"Okran's Gulf": 4, "Border Zone": 4}},
-        {"n": 101, "name": "Shek war band", "squad": "51321-rebirth.mod", "states": [["1532623-__world reactions.mod", 1], ["57392-rebirth.mod", 1]], "biomes": {"Okran's Gulf": 4, "Border Zone": 4}},
-        {"n": 102, "name": "Holy war band", "squad": "1532650-__world reactions.mod", "states": [["57392-rebirth.mod", 1], ["59583-Dialogue.mod", 1]], "biomes": {"Skimsands": 4}},
-        {"n": 103, "name": "Empire war band", "squad": "1532843-__world reactions NE.mod", "states": [["59583-Dialogue.mod", 1], ["57392-rebirth.mod", 1]], "biomes": {"Skimsands": 4}}
+        {"n": 100, "name": "Holy war band", "squad": "1532650-__world reactions.mod", "states": [["57392-rebirth.mod", 1], ["1532623-__world reactions.mod", 1]], "biomes": {"Border Zone": 4}},
+        {"n": 101, "name": "Shek war band", "squad": "51321-rebirth.mod", "states": [["1532623-__world reactions.mod", 1], ["57392-rebirth.mod", 1]], "biomes": {"Border Zone": 4}}
       ]},
       "fall": {"enabled": true, "cap": 0.03, "counts": [], "entries": [
         {"n": 200, "name": "Freed slaves", "squad": "54468-Dialogue.mod", "states": [["1533506-__world reactions Slavers.mod", 0]], "biomes": {"The Hook": 15}},
@@ -164,10 +162,7 @@
         {"n": 202, "name": "Freed slaves", "squad": "54468-Dialogue.mod", "states": [["1533502-__world reactions Slavers.mod", 0]], "biomes": {"Grey Desert": 3, "Stormgap Coast": 3}},
         {"n": 203, "name": "Freed slaves", "squad": "54468-Dialogue.mod", "states": [["1533507-__world reactions Slavers.mod", 0]], "biomes": {"Heng": 5}},
         {"n": 204, "name": "Freed slaves", "squad": "54468-Dialogue.mod", "states": [["1533503-__world reactions Slavers.mod", 0]], "biomes": {"The Great Desert": 5}},
-        {"n": 210, "name": "Starving column", "squad": "1307-gamedata.base", "states": [["59585-Dialogue.mod", 0]], "biomes": {"The Great Desert": 8}},
-        {"n": 220, "name": "Wild golden wolf pack", "squad": "5007852-Edit Dogs.mod", "states": [["57392-rebirth.mod", 0]], "biomes": {"Okran's Valley": 6}},
-        {"n": 221, "name": "Wild hyena pack", "squad": "5007282-Subspecies.mod", "states": [["57392-rebirth.mod", 0]], "biomes": {"Okran's Pride": 6}},
-        {"n": 222, "name": "Wild wolf pack", "squad": "4009-gamedata.base", "states": [["57392-rebirth.mod", 0]], "biomes": {"Okran's Gulf": 3}}
+        {"n": 210, "name": "Starving column", "squad": "1307-gamedata.base", "states": [["59585-Dialogue.mod", 0]], "biomes": {"The Great Desert": 8}}
       ]},
       "inquisitors": {"enabled": true, "cap": 0.04, "counts": ["1532651-__world reactions.mod", "1412-gamedata.base", "47-KMM_Relics.mod"], "entries": [
         {"squad": "1532651-__world reactions.mod", "biomes": {"Arm of Okran": 1, "Bast": 3}},

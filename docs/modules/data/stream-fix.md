@@ -107,8 +107,8 @@ stream-pa_zone, stream-rw_world).
   destroyed 1532952 stays impossible (without its old condition it would hold from the first day); the build fails on a changed
   variant true at start. Counters `lorefit_absent_*`. Passive sign (new game): after Valtena, Phoenix or Seta fall, a save holds the
   matching override town of Okran's Fist, Rebirth, Meridin, Watchtower or Bad Teeth.
-- `town_squads`: "Ilya and Kimura" (Band of Exiles) gets one bar entry in the Farming Village (United Cities); Hikari's village lies
-  north-west of it, as Kimura says. Counters `town_squads_*`. Passive signs (new game): Kimura and Ilya in a save at that bar; later
+- `town_squads`: "Ilya and Kimura" (Band of Exiles) gets one bar entry in the Smugglers Bar (the squad's own faction); Hikari's village
+  lies north-north-west of it, as Kimura's directions say. Counters `town_squads_*`. Passive signs (new game): Kimura and Ilya in a save at that bar; later
   the "Unsent letter", the item "Quest Completed - Find Ilya's Niece" and the state "Hikari Alive and Free". Not seen in game: the
   letter scene is in Hikari's player package (she must be recruited first; event "I see ally player").
 - `campaign_audit` and `relation_check` (last step, read only): report keys `campaigns_*` (starts by kind, templates, dead campaigns by
