@@ -58,9 +58,11 @@ Food in the world [data: rules/town_production.json makes.food, owners from rule
 - 79 of 147 towns hold a farm or food building; 90 sell food. No food building in Heng, Admag, Catun, The Hub,
   Waystation, World's End, Black Desert City, Flats Lagoon, Spring, Port North; Rebirth has stone only.
 - Slave Traders: Slave Farm 36, Slave Farm South 16, Eyesocket 16. United Cities: Stoat 39, Clownsteady 15, Brink 7,
-  Heft, Bark. Holy Nation: Bad Teeth 48, Holy Farms 2-4 each. Swampers: Shark 18, Mud Town. Shek Kingdom: Squin 1,
-  Sho-Battai 3. Shem Residents: Sukui 6. The great UC city lives on UC farm towns and the slavers' farms: the food
-  monopoly is already in the map.
+  Heft 4, Bark 14, Sho-Battai 3 (rebirth mod). Holy Nation: Bad Teeth 48, Holy Farm 2 (the Okran's Pride and Valley farm
+  sites, food 3-4, have no owner in world_ref). Swampers: Shark 18, Mud Town 4 (not the Man-eating Shark Outpost, which is
+  Sharktooth Brotherhood). Shek Kingdom: Squin 1. Shem Residents: Sukui 6. Farmless towns by owner: Heng and Catun (metal
+  only) UC, Admag Shek, The Hub Holy Nation Outlaws, Black Desert City Skeletons; all of them sell food. UC and the Slave
+  Traders are allies; Slave Farm lies 17 km from Heng, Stoat 32 km. That Heng lives on them is not in the data.
 
 ## 2. What the build already has
 - Tempo HUNGER part (build/KMM_Tempo/scripts/init/kmm_tempo.lua, lines 280-640), written and switched off on 19.11 with
@@ -115,13 +117,17 @@ repaired and switched on in steps, not rebuilt. Vanilla floors stay the law for 
   market. Unproven: hunger KO on NPCs [?], open point 3.
 
 3.4 The food monopoly
-- Holders by data: Slave Traders (68 food buildings in three towns), United Cities (Stoat, Clownsteady, Brink), Holy
-  Nation (Bad Teeth and the Holy Farms), Swampers (Shark). Cities with no farm (Heng, Admag, Catun, The Hub, Black Desert
-  City) live on caravans from them.
-- Rules: the holder's caravans go only to towns of friends (Conductor ROADS destination filter by relation [code]); a
-  rival's store empties, its food price climbs, its poor starve first, its refugees walk to the holder. The holder of a
-  food town that falls to a gang or a war loses the flow; the new holder sets the price (Stock racket on food [code]).
-  A gang that raids a granary (desperate looting package on its squads [data]) takes a share of the flow.
+(lore check 29.11: holders confirmed, Sho-Battai moved to UC; "the monopoly is already in the map", Heng living on the
+slavers' farms, and caravan filters for Shek and Swampers were not supported and are dropped.)
+- Holders: the big food blocs are United Cities with their allies the Slave Traders (UC farm towns, 68 food buildings in
+  the three slaver towns) and the Holy Nation (Bad Teeth). Swampers, Shek and Shem farm for themselves only: no rule.
+- Rules, only for UC with the Slave Traders and for the Holy Nation, after the Conductor ROADS destination choice is
+  traced [code]: their food caravans prefer towns of friends and skip towns of factions at war with them; the closed Holy
+  Nation feeds only its own towns. A rival's store then empties by the existing Stock model and its price climbs; FAMINE
+  already sends refugees to a friendly fed town [code].
+- A farm town taken by a gang (gang fates, turf) falls under the existing racket on its food [code]; the old holder's
+  caravans stop going there. Variant towns that stay with the Slave Traders while Slave Master Grande lives are excluded.
+- Granary raids are the existing desperate looting packages [data]; nothing more is added to them.
 - The player is one actor: he meets the monopoly through prices, empty shelves, hungry bands, refugees and slavers;
   feeding a hungry town or cutting a caravan changes it the same way an NPC action does. No hints, no rescue.
 
@@ -153,7 +159,7 @@ Batch 2 written 29.11 (not built, not seen in game): see docs/modules/runtime/te
 5. Do travelling squads and caravans carry food in their templates, so eatItem has something to eat away from towns.
 
 ## 6. Note from an installed third-party plugin (SquadAutonomy 3800729618, read 29.11: records and library text only)
-It drives the player squad's autonomy (11 packages built from vanilla goals, 3 tasks, a menu button, shopping lists). Its
+It drives the player squad's autonomy (11 packages built from vanilla goals, 4 tasks, a menu button, shopping lists). Its
 library names the engine functions it hooks or calls through KenshiLib, among them `Character::wantsToEatNow`,
 `AI::findShop`, `AI::buySomething`, `AI::scoreShopping`, `AITaskSytem::isPathImpossible`, `TownList::getNearestTown`.
 So plugin-level levers for eating and buying exist in this library [code, names only; whether any of them moves an NPC is
