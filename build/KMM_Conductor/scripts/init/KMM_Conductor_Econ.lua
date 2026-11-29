@@ -175,6 +175,29 @@ local function rd_fed_town(sid, x, z)
   end
   return best
 end
+-- FOOD BLOCS (hunger-world 3.4): United Cities with the Slave Traders, and the closed Holy Nation, send food to friends, skip towns of
+-- hostile factions, the Holy Nation feeds only its own towns; a food town held by a gang's turf neither sends nor gets the old holder's
+-- food. Returns ok, score multiplier (< 1 = preferred), reason. Other cargo and other factions: untouched.
+local FOOD_BLOC = { ["United Cities"] = "uc", ["Slave Traders"] = "uc", ["The Holy Nation"] = "hn" }
+local function rd_bloc(fid) local c = KC.CFG.factions and KC.CFG.factions[fid]; return c and FOOD_BLOC[c.name] end
+local function rd_food_route(ow, dw, src, dst)
+  local TF = KC.TF
+  if TF and TF.taker then
+    for _, t in ipairs({ src, dst }) do
+      local okt, h = pcall(TF.taker, t)
+      local holder = (t == src) and ow or dw
+      if okt and h and h ~= holder and not (rd_bloc(h) and rd_bloc(h) == rd_bloc(holder)) then return false, 1, "gang" end
+    end
+  end
+  local b = rd_bloc(ow)
+  if not b or ow == dw then return true, 1 end
+  if b == "hn" then return false, 1, "closed" end
+  local rel = KC.rel(ow, dw)
+  if rel < 0 and rd_bloc(dw) ~= b then return false, 1, "hostile" end
+  if rd_bloc(dw) == b then return true, 0.5, "bloc" end
+  if rel >= 20 or KC.treaty_between(ow, dw) then return true, 0.6, "friend" end
+  return true, 1
+end
 local function rd_wanderer_ok(fid)
   local f, c = KC.S.F[fid], KC.CFG.factions[fid]
   if not (f and c and f.alive and not f.player and not f.relic) then return false end
@@ -215,8 +238,19 @@ local function road_plan_impl(kind, fid, o)
                 local dw = own[dst]
                 if dst ~= src and type(d2) == "table" and d2.lv and d2.lv[c] and d2.lv[c] <= lo and dw and tpos(dst) and (dw == ow or (not KC.S.F[dw].player and KC.rel(ow, dw) > -20)) then
                   local dd = KC.town_dist(src, dst)
-                  if dd >= (RD().min_dist or 2500) and dd <= (RD().max_dist or 70000) then
-                    local sc = dp + dd * 0.3 + d2.lv[c] * 20000
+                  local fok, fm, fwhy = true, 1, nil
+                  if c == "food" and RD().food_blocs ~= false then
+                    local okf, a1, a2, a3 = pcall(rd_food_route, ow, dw, src, dst)
+                    if okf then fok, fm, fwhy = a1, a2, a3 end
+                    if not fok then
+                      rd_stat("food_skip_" .. tostring(fwhy))
+                      local mk = tostring(src) .. ">" .. tostring(dst) .. fwhy
+                      KC.FB_SAID = KC.FB_SAID or {}
+                      if not KC.FB_SAID[mk] then KC.FB_SAID[mk] = true; KC.log(string.format("food road skipped: %s (%s) -> %s (%s): %s", tostring(src), tostring(ow), tostring(dst), tostring(dw), fwhy)) end
+                    end
+                  end
+                  if fok and dd >= (RD().min_dist or 2500) and dd <= (RD().max_dist or 70000) then
+                    local sc = (dp + dd * 0.3 + d2.lv[c] * 20000) * fm
                     if not bs or sc < bs then bs = sc; best = { kind = "caravan", fid = ow, from = src, to = dst, owner = dw, c = c, n = math.min(share * s.tn[c], room), why = "deficit_" .. c } end
                   end
                 end

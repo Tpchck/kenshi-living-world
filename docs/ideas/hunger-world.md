@@ -151,6 +151,8 @@ for money instead of the store share; no NPC money is spent in batch 1.
 
 Batch 2 written 29.11 (not built, not seen in game): see docs/modules/runtime/tempo.md, deaths with per town, per faction, world caps, population and head-count floors, pace and store dependent wait.
 
+Batch 3 written 29.11 (not built, not seen in game): food blocs in the ROADS caravan plan, see docs/modules/runtime/conductor.md. War is read as relation < 0 (no pair war flag exists).
+
 ## 5. Open points
 1. Can the hunger option be read in Lua, or does the measured rate from the player's squad suffice at x1 and x8.
 2. What the Starving Bandits' talk does and whom DC_STARVING reads (speaker or target): begging as a lever.

@@ -546,6 +546,7 @@
    "surplus": 1.15,
    "deficit": 0.6,
    "cargo_share": 0.05,
+   "food_blocs": true,
    "merc_pay": 3,
    "min_dist": 2500,
    "max_dist": 70000,

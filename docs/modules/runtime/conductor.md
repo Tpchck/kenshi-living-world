@@ -98,3 +98,14 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
 - `KC.GL.cohab_refloor` (KMM_Conductor_Sync): once per game day every pair of `cfg.cohab` with an engine relation below 0 goes into dirty_rel; rs_write merges the drift and writes the floor 0. Log `cohab floor N pairs`.
 - Neighbours never war (concept P5): `KC.cohab_peace` keeps them out of the war choice (raid, capture, raid for surplus, joint allies,
   betrayal). One debug.log line per pair per session: `war skipped (town neighbours): <a> <action> <b>`.
+
+
+## Food blocs on the roads (hunger-world 3.4, 29.11, not seen in game)
+- In the ROADS caravan plan (`road_plan_impl`, Econ part) food cargo follows blocs, found by faction name: United Cities with the Slave
+  Traders, and the Holy Nation. Bloc food prefers towns of the bloc (route score x0.5) and friends (relation 20 or a treaty, x0.6), skips
+  hostile non-bloc towns; the Holy Nation sends food only to its own towns. Any food road from or to a town whose turf a gang holds
+  (`KC.TF.taker`) is skipped for the old holder, so the gang's existing racket on that food (Stock `tgm.racket`) is the only flow left.
+  Swampers, Shek, Shem and other cargo: untouched. Switch `params.roads.food_blocs` (false = off).
+- Signs: conductor log `food road skipped: <from> (<fid>) -> <to> (<fid>): hostile|closed|gang` once per pair; road state counters
+  `food_skip_hostile`, `food_skip_closed`, `food_skip_gang` (in the save). Prices and famine refugees follow by the existing Stock model.
+- Not added (no lever): a rival store is not emptied by a new rule; war is read as relation below 0 (the faction pair has no war flag).
