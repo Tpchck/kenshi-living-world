@@ -21,6 +21,7 @@ run = _lh.runner(L, st)
 run(_lh.stubs(TMP), "stubs")
 run("math.randomseed(20261115)", "seed")
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
+run(open(B + r"\KMM_Gov.lua", encoding="utf-8").read(), "KMM_Gov.lua")   # R12: Outlaws reads the held state through KMM_Gov.captive
 run(open(B + r"\KMM_Outlaws.lua", encoding="utf-8").read(), "KMM_Outlaws.lua")
 run(r'''
 N, FAILS = 0, {}
@@ -138,6 +139,17 @@ pc.isChained = true
 DAYV = DAYV + 1; STEP(5)
 check(bm.bty[LAW] == c0 and r.caught == "chained", "chained -> caught")
 pc.isChained = false
+-- 7b. carried while awake = a rider on a mount: not caught; carried while down = caught
+function pc:isBeingCarried() return true end
+function pc:isDown() return PC_DOWN or false end
+function pc:isUnconcious() return false end
+DAYV = DAYV + 1; STEP(5)
+check(r.caught == nil, "rider (carried awake) is not caught, got " .. tostring(r.caught))
+PC_DOWN = true
+DAYV = DAYV + 1; STEP(5)
+check(r.caught == "carried", "carried while down -> caught, got " .. tostring(r.caught))
+function pc:isBeingCarried() return false end
+PC_DOWN = false
 -- 8. порог -> весть outlaw_pc_wanted
 local nw = 0
 for _, e in ipairs(C.state().events) do if e.type == "outlaw_pc_wanted" then nw = nw + 1 end end
