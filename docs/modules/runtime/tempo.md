@@ -15,7 +15,8 @@ last_verified: 2026-11-23
 
 ## Purpose
 - Running has a price for the player: fatigue builds on a run, falls on walk and rest, and slows the character a little (at most 15 %).
-- NPC squads walk in towns instead of running; NPC hunger drains through the vanilla hunger scale.
+- NPC squads walk in towns instead of running. The NPC hunger parts are off (code defaults `npc_hunger`, `npc_feed`,
+  `slave_hunger`, `npc_starve` = false): vanilla hunger and the town stores own NPC food.
 - Optional and off by default (`till = false`, `restock = false`): trader cash by town wealth and the vanilla restock pace. Trader cash belongs to the vanilla
   income (shoppingecon, FixShoppingWages), Tempo cash stays off (T-010 18).
 
