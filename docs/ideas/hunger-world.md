@@ -167,3 +167,6 @@ engine's own goal choice in `Tasker::score` (food goals AQUIRE_FOOD_AT_HOMEBASE 
 FIND_A_SHOP, SHOPPING, BUY_SHIT with `AI::scoreShopping`, `findShop`, `buySomething`, `boughtShitComplete` is the NPC chain by
 design and its calls are bound in Lua. Order of use: Lua read probes first (does the vanilla drive fire for a hungry NPC,
 open points 4 and 5), then a log-only native hook on `Tasker::score`, then a bias behind a switch. Nothing was copied.
+
+First step written 29.11 (not built, not seen in game): the Lua read probe and the needy mark in Tempo, the log-only native hook on `Tasker::score` and
+the bias behind `drive_bias` (off). Signs: docs/modules/runtime/tempo.md and native.md.

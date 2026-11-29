@@ -10,6 +10,7 @@
 #include <windows.h>
 #include <stdio.h>
 #include <stdarg.h>
+#include <stdlib.h>
 #include <stddef.h>
 #include <string.h>
 #include <string>
@@ -23,7 +24,7 @@
 #include "snapread.h"
 #include <tlhelp32.h>
 
-#define KMM_VERSION "2.8.0"
+#define KMM_VERSION "2.9.0"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -1130,6 +1131,172 @@ static const void* ArgMedical(KenshiLua_ApiV1* a, lua_State* L, int idx)
     return (p && ((uintptr_t)p & 7) == 0) ? p : NULL;
 }
 
+// ---------------------------------------------------------------- drive: NPC eating and shopping goals (Tasker::score)
+// Log-only hook on the exported Tasker::score (by name, never a header RVA): the original runs first and its answer is kept. For the
+// food and shop task types (and RELAX_IN_TOWN_PACKAGE) it counts and writes a few lines per session: task, score, hunger, faction,
+// player flag, whether Lua marked the character as needy (hungry, no food in the pack, money). The bias (drive_bias, off by default)
+// multiplies the score of the food and shop goals for a character Lua marked needy (Lua marks NPCs only, never the player's people).
+// Food in the pack and money are read by Lua (Tempo) and handed over with drive_mark(medical, seconds); this file only compares pointers.
+// Task type numbers: counted in kenshi/Enums.h (FIND_A_SHOP 117, SHOPPING 118, BUY_SHIT 119, RELAX_IN_TOWN_PACKAGE 214,
+// AQUIRE_FOOD_AT_HOMEBASE 243, GRAB_ONE_FOOD 244); 117, 243 and 244 agree with the third-party plugin's constants, 214 is by the same count.
+enum { DR_FIND_SHOP = 117, DR_SHOPPING = 118, DR_BUY = 119, DR_RELAX = 214, DR_FOOD_HOME = 243, DR_FOOD_ONE = 244 };
+static const int DR_NT = 6;
+static const int DR_NEED_MAX = 64;
+static const int DR_LOG_PER_TYPE = 3;      // lines per task type and session (unmarked and marked together)
+struct DriveNeed { const void* med; ULONGLONG until; };
+static DriveNeed g_need[DR_NEED_MAX];
+static SRWLOCK g_needLock = SRWLOCK_INIT;
+static volatile LONG g_needN = 0;
+static volatile LONG g_driveHooked = 0, g_driveBias = 0;
+static volatile LONG64 g_drCalls[DR_NT], g_drLogged[DR_NT], g_drBiased[DR_NT], g_drNeedySeen = 0, g_drFail = 0;
+static float g_drMult = 4.0f;
+typedef float (*TaskerScore_t)(void* self, void* ai);
+typedef int (*TaskerKey_t)(const void* self);
+typedef void* (*AIGetChar_t)(void* ai);
+typedef void* (*CharGetMed_t)(void* ch);
+static TaskerScore_t g_drOrig = NULL;
+static TaskerKey_t g_drKey = NULL;
+static AIGetChar_t g_drGetChar = NULL;
+static CharGetMed_t g_drGetMed = NULL;
+
+static int DriveSlot(int key)
+{
+    switch (key)
+    {
+    case DR_FIND_SHOP: return 0; case DR_SHOPPING: return 1; case DR_BUY: return 2;
+    case DR_RELAX: return 3; case DR_FOOD_HOME: return 4; case DR_FOOD_ONE: return 5;
+    }
+    return -1;
+}
+static int DriveSlotSafe(const void* self)
+{
+    __try { return DriveSlot(g_drKey(self)); } __except (EXCEPTION_EXECUTE_HANDLER) { return -1; }
+}
+// reads only, through exported getters: character, medical (hunger at +0x60, header field). No virtual call by a guessed slot: the
+// player's people are never marked (Lua marks NPCs only), so a needy mark already means "not the player's faction".
+static bool DriveRead(void* ai, void** medOut, float* hunger)
+{
+    __try
+    {
+        void* ch = g_drGetChar(ai);
+        if (!ch || ((uintptr_t)ch & 7)) return false;
+        void* med = g_drGetMed(ch);
+        *medOut = med;
+        *hunger = (med && !((uintptr_t)med & 7)) ? *(const float*)((const char*)med + 0x60) : -1.0f;
+        return true;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+static float drive_score_hook(void* self, void* ai)
+{
+    float sc = g_drOrig(self, ai);
+    int slot = DriveSlotSafe(self);
+    if (slot < 0) return sc;
+    LONG64 n = InterlockedIncrement64(&g_drCalls[slot]);
+    bool foodOrShop = (slot != 3 && slot != 2);
+    bool wantLog = n <= 1 && g_drLogged[slot] < DR_LOG_PER_TYPE;       // the first sight of a type, unmarked
+    bool anyMark = g_needN > 0;
+    if (!wantLog && !anyMark) return sc;
+    void* med = NULL; float hunger = -1.0f;
+    if (!DriveRead(ai, &med, &hunger)) { InterlockedIncrement64(&g_drFail); return sc; }
+    bool needy = false;
+    if (anyMark && med)
+    {
+        ULONGLONG now = GetTickCount64();
+        AcquireSRWLockShared(&g_needLock);
+        for (int i = 0; i < DR_NEED_MAX; ++i) if (g_need[i].med == med && now < g_need[i].until) { needy = true; break; }
+        ReleaseSRWLockShared(&g_needLock);
+    }
+    if (needy) InterlockedIncrement64(&g_drNeedySeen);
+    if ((wantLog || needy) && g_drLogged[slot] < DR_LOG_PER_TYPE)
+    {
+        InterlockedIncrement64(&g_drLogged[slot]);
+        int key = slot == 0 ? DR_FIND_SHOP : slot == 1 ? DR_SHOPPING : slot == 2 ? DR_BUY : slot == 3 ? DR_RELAX : slot == 4 ? DR_FOOD_HOME : DR_FOOD_ONE;
+        Logf(false, "drive: task=%d score=%.3f hunger=%.2f needy=%d (needy = marked by Lua: an NPC, no food in pack, has money)",
+             key, sc, hunger, needy ? 1 : 0);
+    }
+    if (g_driveBias && needy && foodOrShop)
+    {
+        InterlockedIncrement64(&g_drBiased[slot]);
+        return sc * g_drMult;
+    }
+    return sc;
+}
+static bool InstallDriveHook(bool bias, float mult)
+{
+    HMODULE kl = GetModuleHandleA("KenshiLib.dll");
+    if (!kl) return false;
+    void* p = (void*)GetProcAddress(kl, "?score@Tasker@@QEAAMPEAVAI@@@Z");
+    g_drKey = (TaskerKey_t)GetProcAddress(kl, "?key@Tasker@@QEBA?AW4TaskType@@XZ");
+    g_drGetChar = (AIGetChar_t)GetProcAddress(kl, "?getCharacter@AI@@QEAAPEAVCharacter@@XZ");
+    g_drGetMed = (CharGetMed_t)GetProcAddress(kl, "?getMedical@Character@@QEAAPEAVMedicalSystem@@XZ");
+    if (!p || !InKenshiLib(p) || !g_drKey || !g_drGetChar || !g_drGetMed) { Log("drive: Tasker::score or a helper export not found, hook skipped", true); return false; }
+    intptr_t real = KenshiLib::GetRealAddress(p);
+    if (!real) { Log("drive: GetRealAddress returned 0, hook skipped", true); return false; }
+    if (mult >= 1.0f && mult <= 50.0f) g_drMult = mult;
+    InterlockedExchange(&g_driveBias, bias ? 1 : 0);
+    if (KenshiLib::AddHook((void*)real, (void*)&drive_score_hook, (void**)&g_drOrig) != KenshiLib::SUCCESS || !g_drOrig)
+    {
+        g_drOrig = NULL;
+        InterlockedExchange(&g_driveBias, 0);
+        Log("drive: AddHook(Tasker::score) failed", true);
+        return false;
+    }
+    InterlockedExchange(&g_driveHooked, 1);
+    return true;
+}
+// drive_mark(medical, seconds) -> true | false, reason: this character is hungry with no food and has money (Lua decides)
+static int L_drive_mark(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try
+    {
+        if (!g_driveHooked) { a->pushBoolean(L, 0); a->pushString(L, "no hook"); return 2; }
+        const void* med = ArgMedical(a, L, 1);
+        if (!med) { a->pushBoolean(L, 0); a->pushString(L, "not a MedicalSystem"); return 2; }
+        double s = a->type(L, 2) == 3 ? a->toNumber(L, 2) : 0;
+        if (!(s > 0 && s <= 600)) { a->pushBoolean(L, 0); a->pushString(L, "seconds out of range"); return 2; }
+        ULONGLONG now = GetTickCount64(), until = now + (ULONGLONG)(s * 1000.0);
+        int slot = -1;
+        AcquireSRWLockExclusive(&g_needLock);
+        for (int i = 0; i < DR_NEED_MAX && slot < 0; ++i) if (g_need[i].med == med) slot = i;
+        for (int i = 0; i < DR_NEED_MAX && slot < 0; ++i) if (!g_need[i].med || now >= g_need[i].until) slot = i;
+        if (slot >= 0) { g_need[slot].med = med; g_need[slot].until = until; }
+        LONG n = 0;
+        for (int i = 0; i < DR_NEED_MAX; ++i) if (g_need[i].med && now < g_need[i].until) ++n;
+        InterlockedExchange(&g_needN, n);
+        ReleaseSRWLockExclusive(&g_needLock);
+        if (slot < 0) { a->pushBoolean(L, 0); a->pushString(L, "full"); return 2; }
+        a->pushBoolean(L, 1);
+        return 1;
+    }
+    catch (...) { a->pushBoolean(L, 0); return 1; }
+}
+// drive_stats() -> table: hook, bias, marks live, calls per task type, player-faction hits, needy hits, biased scores
+static int L_drive_stats(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try
+    {
+        a->newTable(L);
+        SetNum(a, L, "hook", (double)g_driveHooked);
+        SetNum(a, L, "bias", (double)g_driveBias);
+        SetNum(a, L, "marks", (double)g_needN);
+        SetNum(a, L, "find_shop", (double)g_drCalls[0]);
+        SetNum(a, L, "shopping", (double)g_drCalls[1]);
+        SetNum(a, L, "relax", (double)g_drCalls[3]);
+        SetNum(a, L, "food_home", (double)g_drCalls[4]);
+        SetNum(a, L, "food_one", (double)g_drCalls[5]);
+        SetNum(a, L, "needy_seen", (double)g_drNeedySeen);
+        SetNum(a, L, "read_fail", (double)g_drFail);
+        SetNum(a, L, "biased", (double)(g_drBiased[0] + g_drBiased[1] + g_drBiased[4] + g_drBiased[5]));
+    }
+    catch (...) { a->pushNil(L); }
+    return 1;
+}
+
 // ko_hold(medical, seconds) -> true | false, reason
 static int L_ko_hold(lua_State* L)
 {
@@ -1292,6 +1459,8 @@ static const KenshiLua_Reg g_funcs[] = {
     { "ko_hold", L_ko_hold },
     { "ko_release", L_ko_release },
     { "ko_stats", L_ko_stats },
+    { "drive_mark", L_drive_mark },
+    { "drive_stats", L_drive_stats },
     { "clock", L_clock },
     { "limb_menu", L_limb_menu },
     { "limb_take", L_limb_take },
@@ -1527,6 +1696,19 @@ static void StartPluginImpl()
         if (InstallKoHook()) Log("MedicalSystem::canGetUpWakeUp hook installed (ko_hold)", false);
     }
     else Log("ko_hook=false in kmm_native.json, KO hook not installed", false);
+
+    // NPC eating and shopping drive (docs/modules/runtime/native.md): log-only by default; the bias is a second switch, off
+    {
+        bool dl = (JsonToken(js, "drive_log") != "false");        // default true: counters and a few log lines
+        bool db = (JsonToken(js, "drive_bias") == "true");        // default false
+        std::string dm = JsonToken(js, "drive_mult");
+        float mult = dm.empty() ? 4.0f : (float)atof(dm.c_str());
+        if (dl || db)
+        {
+            if (InstallDriveHook(db, mult)) Logf(false, "Tasker::score hook installed (drive, bias %s, x%.1f)", db ? "on" : "off", g_drMult);
+        }
+        else Log("drive_log=false and drive_bias=false in kmm_native.json, drive hook not installed", false);
+    }
 
     if (g_ttWanted) InstallTooltipHooks();
     else Log("tooltip_compact=false, tooltip hooks not installed", false);

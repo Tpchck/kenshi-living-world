@@ -49,6 +49,21 @@ last_verified: 2026-11-23
 - Sign: tempo.log `HUNGER: npc starved in <town> (faction, town|slave|wild, pace, h at zero)` and a conductor `hunger_starved` event
   with `fid`, `town_sid`. Prisoners are not a separate case (vanilla cage floor ~200, captive read is probe-locked): unsupported.
 
+## NPC eating and shopping drive (29.11, first step: read probe and marks)
+- Question: does the vanilla drive (`AI:scoreShopping`, `findShop`, the food goals) fire for a hungry NPC at all, or does the build have to
+  push it. Switches `drive_probe` (read probe) and `drive_mark` (hand a needy NPC to the native hook), both in `CFG`, both writing nothing to the world.
+- Probe: once per session, for the first hungry (below `eat_below`) non-slave NPC seen in a town: `wantsToEatNow`, food count, `scoreShopping`,
+  `findShop(justAsking)`, size of `pathFailures`, the squad's current goal. One line; every call under pcall and a lock file
+  `state/probe_drive.lock` (left behind = the call crashed; the next session writes `state/probe_drive.off` and skips it for good).
+- Mark: a hungry, non-slave NPC with no food in the pack and money in hand is passed to `KMM_Native.drive_mark(medical, 120 s)`.
+  The mark does nothing unless the native switch `drive_bias` is on (docs/modules/runtime/native.md); the player's faction is excluded there.
+- Signs: tempo.log `DRIVE probe: npc fid=.. wantsToEatNow=.. food_items=.. scoreShopping=.. findShop(justAsking)=.. pathFailures=.. goal=..`
+  (a field with `ERR` means that binding does not work as written); tempo.log `DRIVE day N: hungry_seen= no_food= marked= skipped= | native hook=1
+  bias=0 marks= find_shop= shopping= relax= food_home= food_one= needy_seen= player_seen= biased= read_fail=` (`native drive_stats not available` = the
+  plugin was not rebuilt).
+- Unproven: every binding in the probe (`getTaskSystem`, `pathFailures` iteration, `findShop(in, justAsking)` return, `currentGoal:key()`) is read from
+  the plugin analysis, never run; whether vanilla NPCs buy food is exactly what the probe answers.
+
 ## State and switches
 - Session state; calibration keys in params.tempo (23.11: `run_rate` 0.06/h, `rest_rate` -0.25/h, `grouped_moving`, `hunger_scale_obs`).
 - Switch `runtime_off` entry `tempo`. Every function disables itself on error (reason in logs/tempo.log).

@@ -36,6 +36,7 @@ local CFG = {
   -- Направление шкалы справка не указывает: первые hunger_probe_log замеров пишутся в tempo.log (HUNGER probe), при выходе за 0..1.5*full модуль выключается сам.
   -- 19.11 (docs/architecture.md, волна 3): голод городов, касса и полки — своя формула богатства города, выключены; усталость и шаг остаются
   npc_hunger = true, npc_feed = true, slave_hunger = true, protect_unique = true, npc_starve = true,   -- 29.11: batch 1 hunger and feeding on; batch 2 death by hunger on, under the brakes below
+  drive_probe = true, drive_mark = true, drive_mark_s = 120,   -- 29.11 eating and shopping drive: one read probe per session (DRIVE probe); drive_mark hands a hungry, food-less NPC with money to the native Tasker::score hook (counted; it biases only if native drive_bias is on)
   pace_opt = true, pace_min = 0.25, pace_max = 8, pace_town_cap = 2, pace_samples = 6, pace_min_h = 0.5,   -- NPC drain follows the pace seen on the player's squad (the playtest's own hunger option, never set here); x2 cap in a town with food, uncapped in the wild
   meal_share = 0.002, meal_day_share = 0.03, meal_store_floor = 0.25,   -- a town meal costs this share of the food norm; the town's meals in a day stay under meal_day_share (the store model already eats per resident-day: no double count); below meal_store_floor of norm no meals (the shelves and the poor keep the rest)
   nodeath_floor = 0.12,                                    -- while npc_starve is off nobody falls below this share of the scale (hungry, never dead)
@@ -534,6 +535,78 @@ function T.death_brake(tsid, fid, wild, day)   -- nil = the death may happen (th
   if not why and fid and (HG.fcount[fid] or 0) < CFG.faction_live_min then why = "faction small" end
   return why, dz, df
 end
+-- DRIVE (29.11): does the vanilla eating and shopping drive fire for a hungry NPC in a town? One read-only probe per session under a lock file
+-- (a native crash in a call leaves state/probe_drive.lock; the next session then skips the probe for good), and a mark for the native hook.
+local DR = { probed = false, off = nil, marks = 0, seen = 0, nofood = 0, skipped = 0, last_stats = nil }
+local function drive_lock_path() return KMM_ROOT("C:/KenshiModMap/state/") end
+local function drive_probe_ok()
+  if DR.off ~= nil then return not DR.off end
+  local d = drive_lock_path()
+  local lock, offp = d .. "probe_drive.lock", d .. "probe_drive.off"
+  local fo = io.open(offp, "r"); if fo then fo:close(); DR.off = true; return false end
+  local fl = io.open(lock, "r")
+  if fl then
+    fl:close()
+    local o = io.open(offp, "w"); if o then o:write("disabled: previous session crashed in the drive probe\n"); o:close() end
+    pcall(os.remove, lock)
+    tlog("DRIVE probe DISABLED forever: previous session crashed during it (state/probe_drive.off)")
+    DR.off = true; return false
+  end
+  DR.off = false; return true
+end
+local function drive_probe(ch, r, tsid, fed)   -- reads only, each call under pcall; one line per answer
+  if DR.probed or not drive_probe_ok() then return end
+  DR.probed = true
+  local lock = drive_lock_path() .. "probe_drive.lock"
+  pcall(function() local f = io.open(lock, "w"); if f then f:write(tostring(os.time())); f:close() end end)
+  local out = { string.format("DRIVE probe: npc fid=%s town=%s fed=%.1f", tostring(r.fid), tostring(tsid), fed) }
+  local function add(name, fn) local ok, v = pcall(fn); out[#out + 1] = name .. "=" .. (ok and tostring(v) or ("ERR " .. tostring(v))) end
+  add("wantsToEatNow", function() return ch:wantsToEatNow() end)
+  add("food_items", function() return ch:getNumFoodItems() end)
+  local ai
+  add("getAI", function() ai = ch:getAI(); return ai ~= nil end)
+  if ai then
+    local hd, pos
+    add("handle", function() hd = ch:getHandle(); return hd ~= nil end)
+    add("pos", function() pos = ch:getPosition(); return pos ~= nil end)
+    if hd and pos then
+      add("scoreShopping", function() return ai:scoreShopping(hd, pos) end)
+      add("findShop(justAsking)", function() local sh = ai:findShop(hd, true); return sh ~= nil and tostring(sh) or "nil" end)
+    end
+    add("pathFailures", function()
+      local ts = ai:getTaskSystem(); local n = 0
+      for _ in pairs(ts.pathFailures) do n = n + 1 end
+      return n
+    end)
+  end
+  add("goal", function()
+    local ap = r.ap or ch:getPlatoon()
+    local g = ap and ap.currentGoal
+    if not g then return "none" end
+    local ok, k = pcall(function() return g:key() end)
+    if ok and k ~= nil then return "key " .. tostring(k) end
+    return "type " .. type(g)
+  end)
+  pcall(os.remove, lock)   -- a Lua error is not a crash: the lock goes; a native crash leaves it
+  tlog(table.concat(out, " "))
+end
+-- hungry, no food in the pack, money in hand: the native hook may raise the food and shop goals (never the player's; the hook checks isPlayer)
+local function drive_note(ch, med, r, tsid, fed, slave)
+  DR.seen = DR.seen + 1
+  if slave then return end
+  local okq, nn = pcall(ch.getNumFoodItems, ch)
+  if not (okq and type(nn) == "number") or nn > 0 then return end
+  DR.nofood = DR.nofood + 1
+  if not on("drive_mark") then return end
+  local nat = rawget(_G, "KMM_Native")
+  if type(nat) ~= "table" or type(nat.drive_mark) ~= "function" then DR.skipped = DR.skipped + 1; return end
+  local okm, money = pcall(function() return ch:getOwnerships():getMoney() end)
+  if not (okm and type(money) == "number" and money > 0) then return end
+  local ok, res = pcall(nat.drive_mark, med, CFG.drive_mark_s)
+  if ok and res then DR.marks = DR.marks + 1 else DR.skipped = DR.skipped + 1 end
+end
+function T.drive_status() return DR end
+
 local function hunger_one(r, h, day)
   local ch = r.ch
   if type(ch) ~= "table" and type(ch) ~= "userdata" then return end
@@ -599,6 +672,8 @@ local function hunger_one(r, h, day)
   end
   local wild = false
   local source_empty = false      -- источника еды нет, и это известно
+  if fed < CFG.eat_below * full and not slave and on('drive_probe') and tsid then pcall(drive_probe, ch, r, tsid, fed) end
+  if fed < CFG.eat_below * full and on('drive_mark') then pcall(drive_note, ch, med, r, tsid, fed, slave) end
   -- 2) еда
   if on("npc_feed") and fed < CFG.eat_below * full then
     local ate = false
@@ -1079,6 +1154,15 @@ local function summary(h)
     if on("npc_hunger") or on("npc_feed") or on("slave_hunger") or on("npc_starve") then tlog(string.format("HUNGER day %d: visited=%d drained=%.0f ate=%d town_meals=%d slave_rations=%d supplies=%d starved=%d vanilla_ate=%d meals_short=%d meals_capped=%d floored=%d drain_h=%.1f pace=%s brake=%d",
       day, g.visited, g.drained, g.ate, g.town_meals, g.slave_rations, g.supplies, g.starved, g.vanilla_ate, g.meals_short, g.meals_capped, g.floored, g.drained_h, HG.pace and string.format("%.2f", HG.pace) or "unmeasured", g.death_brake)) end
     for fn, c in pairs(HG.fed_by) do tlog("HUNGER: slaves fed by " .. tostring(fn) .. " (" .. c .. ")") end
+    if on("drive_probe") or on("drive_mark") then
+      local nat = rawget(_G, "KMM_Native")
+      local okd, ds = pcall(function() return type(nat) == "table" and type(nat.drive_stats) == "function" and nat.drive_stats() or nil end)
+      if okd and type(ds) == "table" then
+        tlog(string.format("DRIVE day %d: hungry_seen=%d no_food=%d marked=%d skipped=%d | native hook=%d bias=%d marks=%d find_shop=%d shopping=%d relax=%d food_home=%d food_one=%d needy_seen=%d player_seen=%d biased=%d read_fail=%d",
+          day, DR.seen, DR.nofood, DR.marks, DR.skipped, ds.hook or 0, ds.bias or 0, ds.marks or 0, ds.find_shop or 0, ds.shopping or 0, ds.relax or 0, ds.food_home or 0, ds.food_one or 0, ds.needy_seen or 0, ds.player_seen or 0, ds.biased or 0, ds.read_fail or 0))
+      else tlog(string.format("DRIVE day %d: hungry_seen=%d no_food=%d marked=%d skipped=%d | native drive_stats not available", day, DR.seen, DR.nofood, DR.marks, DR.skipped)) end
+      DR.seen, DR.nofood, DR.marks, DR.skipped = 0, 0, 0, 0
+    end
     HG.fed_by = {}
     for k in pairs(g) do g[k] = 0 end
     local ts = TL.stats

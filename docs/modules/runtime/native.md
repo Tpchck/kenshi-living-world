@@ -20,7 +20,7 @@ last_verified: 2026-11-23
 ---
 # Native
 
-Plugin version 2.8.0 (`KMM_VERSION`; 2.8.0 = the limb verb, source only until the next DLL compile); Lua module name `kmm_native`; Lua adapter KMM_Native.lua.
+Plugin version 2.9.0 (`KMM_VERSION`; 2.8.0 = the limb verb, 2.9.0 = the drive hook; both source only until the next DLL compile); Lua module name `kmm_native`; Lua adapter KMM_Native.lua.
 
 ## Purpose
 - Things Lua cannot do: answer a world state query, hold a knocked-out man down, read faction force, compact item tooltips, add right-click salvage and
@@ -58,6 +58,21 @@ Plugin version 2.8.0 (`KMM_VERSION`; 2.8.0 = the limb verb, source only until th
   oldest to Lua (KMM_Native.limb_take), KMM_Cut finds both characters by position, checks everything and makes the cut with the call it
   runs under the probe `cut_amputate`. The entries show only while Lua has said `kmm_native.limb_menu(true)` (KMM_Cut does it
   from the dismemberment option, re-read every 20 s); the default and an unreadable option are off. Main thread only, no lock.
+
+## Drive hook (2.9.0, 29.11, source only, never compiled)
+- `Tasker::score` is hooked by its exported name (GetProcAddress, never a header RVA). The original runs first and keeps its answer. Only six
+  task types are looked at (FIND_A_SHOP 117, SHOPPING 118, BUY_SHIT 119, RELAX_IN_TOWN_PACKAGE 214, AQUIRE_FOOD_AT_HOMEBASE 243, GRAB_ONE_FOOD 244;
+  numbers counted in the header enum, 214 only by that count); any other task costs one `Tasker::key` call. At most 3 log lines per type per session.
+- Log-only (switch `drive_log`, default on): `drive: task= score= hunger= needy=` in the RE_Kenshi log. `needy` = Lua
+  (Tempo) marked the character through `drive_mark` (hungry, no food in the pack, money). Food count and money are read by Lua, because a native
+  read of an item list was not proven.
+- Bias (switch `drive_bias`, default OFF, multiplier `drive_mult` 4.0 in kmm_native.json): for a marked character, for the food and shop goals only,
+  only for characters Lua marked (NPCs; the player's people are never marked); no virtual call by a guessed slot. RELAX_IN_TOWN_PACKAGE is only counted.
+- Lua: `drive_mark(medical, seconds)`, `drive_stats()`. Counters appear in tempo.log `DRIVE day N`.
+- Signs: RE_Kenshi log `Tasker::score hook installed (drive, bias off, x4.0)`, then up to 18 `drive:` lines; `drive: ... not found, hook skipped` = no hook.
+- Unproven: the hook itself (first call in game), the enum numbers (117, 243, 244 agree with the third-party plugin), the field offsets
+  (member offsets are version-proof, the vtable slot comes from the header), that the call comes on a thread where reading these objects is safe
+  (inferred AI update), and whether the multiplier moves any NPC (depends on the food goals being in the NPC's package at all, a data question).
 
 ## State and switches
 - Switches in rules/features.json `native` block. Memory overrides are not saved. `RE_Kenshi.json` registers the plugin.
