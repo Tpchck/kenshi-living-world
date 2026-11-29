@@ -57,6 +57,7 @@ medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_
 | stream fix | data | infra | on | [data/stream-fix.md](data/stream-fix.md) |
 | stream synergy | data | P3 | on | [data/stream-synergy.md](data/stream-synergy.md) |
 | stream living | data | P3 | on | [data/stream-living.md](data/stream-living.md) |
+| stream wanted | data | P3 | on | [data/stream-wanted.md](data/stream-wanted.md) |
 | stream castaway | data | P1 | on | [data/stream-castaway.md](data/stream-castaway.md) |
 | stream pa_zone | data | P2 | on | [data/stream-pa_zone.md](data/stream-pa_zone.md) |
 | stream rw_world | data | infra | on | [data/stream-rw_world.md](data/stream-rw_world.md) |

@@ -384,6 +384,8 @@ def build(ctx, s, rules):
     syn = synergy.apply(ctx, s)   # rules/synergy.json; after elite_trophy so every other stream's output is visible; new records go after all existing ones
     import living
     living.apply(ctx, s, syn)   # rules/living.json (course 19.11); after synergy: its world states and registry
+    import wanted
+    wanted.apply(ctx, s)   # rules/wanted.json: rewards, posters, slaver and liberator captains, death items; before the steps that copy characters and squads
     import castaway
     castaway.apply(ctx, s, rules.get("castaway_world") or {}, ctx._castaway_start, syn)   # the Castaway world flag
     import pa_zone
@@ -412,6 +414,7 @@ def build(ctx, s, rules):
     pa_zone.guard(ctx, s, rules.get("pa_zone") or {})   # no power-armour squad in civilized towns and biomes
     import visitor_strength
     visitor_strength.apply(ctx, s)   # T-007 step 4: foreign visitors of civilized towns not stronger than the guards (cull, then fail on the rest)
+    wanted.follow(ctx, s, syn)   # after the last step that copies or strips characters: states follow the placed body, lost research gets a carrier
     asset_fix(ctx, s, rules)   # values only (no new records)
     vanilla_combat(ctx, s, rules.get("vanilla_combat") or {})   # values and ref values only; before ck_off, whose child stubs copy adult races
     race_part_health(ctx, s, rules.get("race_part_health") or {})   # ref values only
