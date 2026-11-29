@@ -11,6 +11,22 @@ rival ("my faction", "target faction", both gangs at war) whose line orders an a
 Hounds, Stone Rats; biomes Flats Lagoon and The Swamp), Shark (Hounds, Blackshifters, Stone Rats; The Swamp). At most 2 of
 90 spawn weight in Flats Lagoon and 14 of 720 in The Swamp at once (cap 3 %). Writes build/KMM_Conductor/turf.json.
 
+## Ground toll and the road (criminal-paths 4.1, 4.2; fixed sids 808000-808999)
+- Toll crew per gang and market (a copy of the gang's crew squad, on the patrol package, gated by the gang's "holds" state and
+  its boss or fate): 2 weight on The Swamp per market, inside the same 3 % cap. Its leader's talk package has, outside towns
+  only, one dialogue on EV_SEE_NEUTRAL with "target has item" Hashish: to the player (not enemy, not ally; 30 %, a week per
+  speaker) a toll of 3000, 800 or 150 cats by purse size (TAKE_MONEY plus the same sum as money items to the crew) or the
+  fight; to another squad (not ally) an attack at 25 %; to a rival gang's carrier an attack at once (higher score).
+- Road: the holder's runners also spawn in Burning Forest, Shem, Bonefields (Flats Lagoon market) and Shem, South Wetlands,
+  The Hook (Shark): the data positions between the swamp and Flats Lagoon, Mourn, Smugglers Bar and Clownsteady
+  (straight-line check of the region map). Their hashish is the vendor list (Smuggled Drugs / Narcotics) of the trader squad.
+- Switches: rules/turf.json `toll.enabled`, per market `toll_weight`, `road_weight`. Test: tools/test/test_turf.py.
+- Signs: toll crews named "<gang> toll crew (<market>)" in a save; the player's cats lower after a pass on the swamp ground;
+  runner corpses of one gang on the other's ground; Hashish in bandit packs along the road. Unproven [?]: whether a trader's
+  vendor stock counts for "target has item"; whether TAKE_MONEY above a short wallet empties it (tiers avoid it); whether an
+  NPC target is answered by the dialogue engine (the NPC lines are only attacks); whether the crew stops at all (leader
+  only, `in combat` false).
+
 ## State and switches
 rules/turf.json `enabled`. Test: tools/test/test_turf.py (data and runtime).
 

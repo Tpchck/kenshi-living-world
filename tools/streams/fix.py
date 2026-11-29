@@ -1591,6 +1591,9 @@ def vendor_cash_cap(ctx, s, rules):
             if s.change(sq.sid, values={"vendor money": top}) is not None:
                 s.report["vendor_cash_capped"] += 1
                 s.report[f"vendor_cash:{sq.name} {sq.values.get('vendor money')} -> {top}"] = 1
+    if VC.get("fences"):   # fence cash and refresh by place: the same owner, after the cap (tools/streams/fence_cash.py)
+        import fence_cash
+        fence_cash.apply(ctx, s, VC["fences"])
 
 
 def text_en(ctx, s, rules):

@@ -54,7 +54,7 @@ def data_part(tmp):
     print("report:", json.dumps(rep))
     check(not [k for k in rep if k.endswith(("missing", "skipped"))], "a gang or market was left out")
     check(len(d["markets"]) == len(R["markets"]), "every market is built")
-    fixed = [k for k in new if 804000 <= int(k.split("-")[0]) <= 804999]
+    fixed = [k for k in new if 804000 <= int(k.split("-")[0]) <= 804999 or 808000 <= int(k.split("-")[0]) <= 808999]
     changed_old = [k for k in new if k not in fixed and k not in ctx.M]
     check(len(fixed) >= 40 and not changed_old, f"new records have fixed sids ({len(fixed)}; others {changed_old[:3]})")
     squads = [new[k] for k in fixed if new[k].type_name == "SQUAD_TEMPLATE"]
@@ -68,9 +68,10 @@ def data_part(tmp):
                    if r.target in ctx.M and ctx.M[r.target].values.get("unique")], f"{q.name}: no named character")
     for k in fixed:
         it = new[k]
-        if it.type_name == "DIALOGUE":
+        if it.type_name == "DIALOGUE" and it.values.get("tag") == "KMM_Turf":
             mine, other = it.refs["my faction"][0].target, it.refs["target faction"][0].target
             check(mine != other and len(it.refs["world state"]) == 2, f"{it.name}: rival only, both at war")
+    toll_part(R, ctx, new, fixed, s)
     where = frontline.biomes(living._Ctx(ctx, s, None))
     check(all(b in where for m in R["markets"] for b in m["crew_weight"]), "biomes exist")
     off, d_off, new_off = run(dict(R, enabled=False))
@@ -85,6 +86,34 @@ def data_part(tmp):
         check("cap" in str(e), "cap error: " + str(e))
     run(R)
     return json.load(open(os.path.join(tmp, "turf.json"), encoding="utf-8"))
+
+
+def toll_part(R, ctx, new, fixed, s):
+    """Ground toll and road runners (rules/turf.json toll, road_weight): fixed sids 808000-808999, gated crews, dialogue conditions."""
+    T = R["toll"]
+    sq = [new[k] for k in fixed if new[k].type_name == "SQUAD_TEMPLATE" and k.startswith("808")]
+    check(len(sq) == sum(len(m["gangs"]) for m in R["markets"]), "one toll crew per gang and market")
+    states = {k for k in new if new[k].type_name == "WORLD_EVENT_STATE"}
+    for q in sq:
+        ws = {r.target: r.v0 for r in SY._live(q.refs.get("world state", []))}
+        check(sum(1 for t_, v in ws.items() if t_ in states and v == 1) == 1, f"{q.name}: gated by one holds state")
+        check(not q.values.get("is trader"), f"{q.name}: a crew, not a shop")
+    ds = [new[k] for k in fixed if new[k].type_name == "DIALOGUE" and new[k].values.get("tag") == "KMM_Toll"]
+    check(len(ds) >= 3 * len(sq), "toll dialogues made")
+    acts = {a.sid: a for a in new.values() if a.type_name == "DIALOG_ACTION"}
+    for d in ds:
+        names = {(acts[r.target].values.get("condition name"), acts[r.target].values.get("who"), r.v0, acts[r.target].values.get("compare by"))
+                 for r in d.refs["conditions"]}
+        check((31, 0, 0, 0) in names, f"{d.name}: never in a town")
+        check(any(r.target == T["item"] for r in d.refs["target has item"]), f"{d.name}: needs the toll item")
+        check(len(d.refs["my faction"]) == 1, f"{d.name}: one faction")
+        if "stop the load" in d.name:
+            check((36, 1, 1, 0) in names and (24, 1, 0, 0) in names, f"{d.name}: player target, allies pass")
+    lines = {k: new[k] for k in fixed if new[k].type_name == "DIALOGUE_LINE"}
+    pays = [l for l in lines.values() if l.refs.get("effects") and any(r.target == "%d-KMM_Fix.mod" % (T["sid_base"] + 919) for r in l.refs["effects"])]
+    check(sorted(r.v0 for l in pays for r in l.refs["effects"]) == sorted(T["tiers"]), "one pay reply per tier")
+    check(all(l.refs.get("give item") for l in pays), "the toll reaches the crew as money items")
+    check(all("  " not in x for l in lines.values() for k2, x in l.values.items() if k2.startswith("text")), "texts clean")
 
 
 def lua(v):

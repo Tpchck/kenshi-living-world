@@ -411,7 +411,8 @@ def build(ctx, s, rules):
     # оборот торговцев
     vt = rules["vendor_turnover"]
     for q in ctx.all("SQUAD_TEMPLATE"):
-        if q.values.get("is trader") and f32(float(q.values.get("vendors refresh time", 24.0))) >= f32(vt["from_hours"]):
+        import fence_cash   # fences: refresh time by place, written in fix.vendor_cash_cap only
+        if q.values.get("is trader") and not fence_cash.is_fence(q) and f32(float(q.values.get("vendors refresh time", 24.0))) >= f32(vt["from_hours"]):
             squad_delta(q.sid)[0]["vendors refresh time"] = F32(vt["to_hours"])
             s.report["vendor_refresh_faster"] += 1
 

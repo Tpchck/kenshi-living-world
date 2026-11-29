@@ -131,3 +131,12 @@ stream-pa_zone, stream-rw_world).
 
 ## Duplicates
 - Streams own different record types (see each); fix is the only one allowed to restore a field to its owner (`owner_restore`).
+
+## Fence cash by land (criminal-paths 4.3; tools/streams/fence_cash.py)
+Owner: fix.vendor_cash_cap (rules/streams/fix.json `vendor_cash_cap.fences`), after the cap. Fences = traders with a vendor
+list that buy illegal or stolen goods (137 squads, 45 live in no placed town and keep the engine rule). By the town they stand in:
+strict (its culture bans Hashish) 1500 cats, refresh 72 h; free 6000, 24 h; deep (free and z >= 30000, the south) 18000, 12 h.
+Only vendor money 0 is set; fixed values stay. economy.vendor_turnover skips fences (one writer of their refresh).
+Where a culture bans and no fence lives nothing is made. Test: tools/test/test_fence_cash.py (19 strict, 26 free, 8 deep).
+Signs: cash of Lagoon and Mourn buyers below its cap after sales, thin cash in lawful-town fences. Unproven [?]: the engine's
+use of vendor money when set (default rule 0.25 x stock, 3000..25000) and whether refresh holds a cap of cash.
