@@ -79,3 +79,7 @@ last_verified: 2026-11-23
 - T-010 (17): Stock does not add items over the vanilla restock. For a trader it first asks the vanilla refresh (`ActivePlatoon:refreshInventory(false)`, by the
   squad's own refresh time) and only trims or tops the shelf up to what the town store can give; the pace of the vanilla refresh is Tempo's `restock` block
   (off by default).
+
+## Population and the store (29.11)
+- The store eats food by `pop/pop0` of the town (0.3..1.6) and production does not depend on population: a thin town's store recovers, which closes the
+  hunger loop (docs/ideas/world-cycle.md). Expected: a town that lost half its people shows its food level rising within about a month.

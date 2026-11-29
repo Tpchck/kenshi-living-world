@@ -548,6 +548,7 @@ function KC.emit(ev)   -- ev.type обязателен; stock_*/town_* (KMM_Stoc
     if not okr then KC.GL.h_bad(KC.RX, "off", "KMM_Conductor.react", er, "react"); KC.REACT_OFF = true
     else KC.GL.h_done(KC.RX, "off") end
   end
+  if ev.type == "hunger_starved" and KC.hunger_death then pcall(KC.hunger_death, ev) end
   if KC.WS_TRIG[ev.type] and KC.WSL.on_event then KC.WSL.on_event() end
   if KC.GL.hook then KC.GL.hook(ev) end   -- GOALS: опасность вокруг оплотов
   return ev

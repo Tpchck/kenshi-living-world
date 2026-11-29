@@ -48,5 +48,21 @@ stay under the caps. The numbers go into the module docs as the expected signs.
 
 ## 5. Open points
 1. How fast `regenerates` refills a squad, and whether it needs the zone loaded [?].
-2. Whether the Stock store eats by population or by norm today, and where (to be traced in KMM_Stock / Conductor CORE).
-3. Whether production in Stock depends on population.
+2. Answered 29.11 [code]: the store eats by population: `consume` (kmm_stock_model.lua) takes food x `clamp(pop/pop0, 0.3, 1.6)` x 1 (city) or 0.6.
+3. Answered 29.11 [code]: production does not depend on population (`produce`: only owner, siege, succession, buildings), so a thin town only
+   eats less and its store recovers; no spiral down.
+
+## 6. Written and proven offline 29.11 (not built, not seen in game)
+- L2 joined: `KC.hunger_death` (Conductor Econ) takes `pop.hunger_death` (2) people from the town's pop on every `hunger_starved` event (one loaded NPC
+  stands for several residents); model floor `min_share` 0.25 holds. The Tempo brake reads the same `town_mood` number; the death decision is two plain
+  functions (`T.grace_hours`, `T.death_brake`) used by the game code and by the run.
+- L3 repaired at the cause: growth was 0.04 % a day, so a town thrown under half of its base needed ~560 days to come back. Now a town under its base
+  refills at `pop.recover` 1 % a day (x room to base) while food holds above `pop.recover_above` 0.6; the log carries `town pop under half X` and `back over half X`.
+- Proof: `build/KMM_Conductor/_dev/test_world_cycle.py` (about 15 s): real Conductor, Stock model and Tempo death decision, 147 towns, 730 days, shocks
+  day 100 (a farm town changes hands), 200-320 (caravans cut), 300 (14-town famine region at 5 % food), worst case (every town loaded, 12 residents each).
+  Result (pace 1 / 8): world pop 0.96 / 0.97 of base at the end, monthly band 0.95-1.00, first 90 days 0.99 and last 90 days 0.96-0.97 (no steady fall);
+  hunger deaths 470-610 in two years (about 0.7 a day in the whole world), at most 6 a day in the world and 2 in a town; 32-45 falls under half of
+  base, each back over half in at most 155 days (longest 145 / 155); towns still under half at the end 2-3, none for 180 days without gain.
+  Pace 8 changes only the wait at zero (the grace is under a day), so it matches pace 1 within noise.
+- Left: a chronic-deficit town (no farm, caravans too thin) rests just under 0.5 at the brake; not a spiral, one or two of 147. The run does not model
+  the vanilla refills (L1, L6) or real NPC meals beyond the day share; resident regeneration (point 1) stays unproven.

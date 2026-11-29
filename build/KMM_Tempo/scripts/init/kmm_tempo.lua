@@ -509,6 +509,31 @@ local function pace_for(in_town_with_food)
   return x
 end
 
+-- The death decision, kept as two plain functions so the world-cycle run (build/KMM_Conductor/_dev/test_world_cycle.py) runs the same code.
+function T.grace_hours(pace, q, tn, wild)   -- hours a hungry NPC waits at zero before it may die
+  local grace = CFG.starve_grace_h / clamp(pace, 1 / CFG.grace_pace_clamp, CFG.grace_pace_clamp)
+  if q and tn then grace = grace * (0.5 + clamp((q / tn) / CFG.meal_store_floor, 0, 1)) end   -- an empty store: half the wait
+  if wild then grace = grace / CFG.wild_death_share end
+  return grace
+end
+function T.death_brake(tsid, fid, wild, day)   -- nil = the death may happen (the caller then counts it in dz, df); else the reason
+  local zone = tsid or "zone"
+  local dz = HG.deaths[zone]
+  if not dz or dz.day ~= day then dz = { day = day, n = 0 }; HG.deaths[zone] = dz end
+  local df
+  if fid then df = HG.fdeaths[fid]; if not df or df.day ~= day then df = { day = day, n = 0 }; HG.fdeaths[fid] = df end end
+  local why
+  if dz.n >= CFG.death_cap_town then why = "town cap"
+  elseif df and df.n >= CFG.death_cap_faction then why = "faction cap"
+  elseif HG.deaths_day >= CFG.death_cap_day then why = "world cap"
+  elseif tsid and not wild then
+    local C = conductor(); local okm, m = pcall(function() return C and C.town_mood and C.town_mood(tsid) end)
+    if not (okm and m and m.pop and m.pop0 and m.pop0 > 0) then why = "population unknown"
+    elseif m.pop / m.pop0 < CFG.town_pop_min then why = "town thin" end
+  end
+  if not why and fid and (HG.fcount[fid] or 0) < CFG.faction_live_min then why = "faction small" end
+  return why, dz, df
+end
 local function hunger_one(r, h, day)
   local ch = r.ch
   if type(ch) ~= "table" and type(ch) ~= "userdata" then return end
@@ -647,32 +672,15 @@ local function hunger_one(r, h, day)
     S.zero = S.zero or h
     local q, tn
     if tsid then q, tn = stock_food(tsid) end
-    local grace = CFG.starve_grace_h / clamp(pace_for(false), 1 / CFG.grace_pace_clamp, CFG.grace_pace_clamp)
-    if q and tn then grace = grace * (0.5 + clamp((q / tn) / CFG.meal_store_floor, 0, 1)) end   -- an empty store: half the wait
-    if wild then grace = grace / CFG.wild_death_share end
+    local grace = T.grace_hours(pace_for(false), q, tn, wild)
     if h - S.zero >= grace then
-      local zone = tsid or "zone"
-      local dz = HG.deaths[zone]
-      if not dz or dz.day ~= day then dz = { day = day, n = 0 }; HG.deaths[zone] = dz end
-      local fk = r.fid or "none"
-      local df = HG.fdeaths[fk]
-      if not df or df.day ~= day then df = { day = day, n = 0 }; HG.fdeaths[fk] = df end
-      local why
-      if dz.n >= CFG.death_cap_town then why = "town cap"
-      elseif r.fid and df.n >= CFG.death_cap_faction then why = "faction cap"
-      elseif HG.deaths_day >= CFG.death_cap_day then why = "world cap"
-      elseif tsid and not wild then
-        local C = conductor(); local okm, m = pcall(function() return C and C.town_mood and C.town_mood(tsid) end)
-        if not (okm and m and m.pop and m.pop0 and m.pop0 > 0) then why = "population unknown"
-        elseif m.pop / m.pop0 < CFG.town_pop_min then why = "town thin" end
-      end
-      if not why and r.fid and (HG.fcount[r.fid] or 0) < CFG.faction_live_min then why = "faction small" end
+      local why, dz, df = T.death_brake(tsid, r.fid, wild, day)
       if why then HG.stats.death_brake = HG.stats.death_brake + 1
       else
         local okk, err = pcall(kill, ch, med)
         if not okk then disable("npc_starve", err)
         else
-          dz.n = dz.n + 1; df.n = df.n + 1; HG.deaths_day = HG.deaths_day + 1; HG.stats.starved = HG.stats.starved + 1
+          dz.n = dz.n + 1; if df then df.n = df.n + 1 end; HG.deaths_day = HG.deaths_day + 1; HG.stats.starved = HG.stats.starved + 1
           tlog(string.format("HUNGER: npc starved in %s (faction %s, %s, pace %.2f, %.1f h at zero)", tostring(tname or (slave and "slave zone" or "the wilds")), tostring(r.fid), slave and "slave" or (wild and "wild" or "town"), pace_for(false), h - S.zero))
           if slave then pcall(slave_lost, S.skey or r.fid or fname(ch), day, tsid, tname) end
           local C = conductor()

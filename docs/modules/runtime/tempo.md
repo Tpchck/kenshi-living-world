@@ -67,4 +67,8 @@ last_verified: 2026-11-23
 - Vanilla hunger and the shoppingecon / vanilla restock run the same economy loop; Tempo only nudges them. Hunger of NPC is vanilla; Tempo drains, does not
   eat.
 - T-010 (4): hunger from running of the player's squad has one owner, the Metabolic Traversal plugin (vanilla below it): `params.tempo.hunger_extra` is 0, Tempo
-  keeps fatigue and the slowdown. A value above 0 brings the old own drain back.
+  keeps fatigue and the slowdown. A value above 0 brings back the old own drain.
+
+## World cycle (29.11)
+- A hunger death in a town lowers the Conductor pop (`KC.hunger_death`) and the brake `town_pop_min` reads the same number, so deaths stop by themselves:
+  fewer mouths, the store recovers. Expected: deaths per day under the caps, none in a town under half of base; see docs/ideas/world-cycle.md section 6.

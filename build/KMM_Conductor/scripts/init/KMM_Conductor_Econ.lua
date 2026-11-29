@@ -466,10 +466,14 @@ function KC.town_step_impl(dt)
       tw.own = o
     end
     local lf = KC.tlv(sid, "food")
+    local was_thin = tw.thin
     if lf then
       local cap = tw.pop0 * (PP.cap or 1.3)
       if lf >= (PP.grow_above or 0.9) then
         tw.pop = tw.pop + tw.pop * (PP.grow or 0.0004) * dt * math.max(0, 1 - tw.pop / cap)
+        if tw.pop < tw.pop0 then tw.pop = tw.pop + tw.pop * (PP.recover or 0.01) * dt * (1 - tw.pop / tw.pop0) end   -- WORLD CYCLE L3: a thin town refills faster than it grows past its base
+      elseif lf >= (PP.recover_above or 0.6) and tw.pop < tw.pop0 then
+        tw.pop = tw.pop + tw.pop * (PP.recover or 0.01) * dt * (1 - tw.pop / tw.pop0)   -- food that holds (not yet plenty) still brings people back toward the base
       elseif lf < (PP.starve_below or 0.3) then
         local floor_ = tw.pop0 * (PP.min_share or 0.25)
         local loss = math.max(0, math.min(tw.pop - floor_, tw.pop * (PP.starve or 0.002) * dt * (1 - lf / (PP.starve_below or 0.3))))
@@ -483,9 +487,27 @@ function KC.town_step_impl(dt)
         end
       end
     end
+    local thin = tw.pop < tw.pop0 * 0.5
+    if thin ~= (was_thin or false) then   -- sign: the way down and back over half the base
+      tw.thin = thin or nil
+      KC.log(string.format("town pop %s %s: %.0f of %.0f", thin and "under half" or "back over half", tostring(KC.TOWN_NAME and KC.TOWN_NAME[sid] or sid), tw.pop, tw.pop0))
+    end
   end
 end
 function KC.town_step(dt) KC.xsafe("town_pop", KC.town_step_impl, dt) end
+-- WORLD CYCLE L2 (docs/ideas/world-cycle.md): a hunger death in a town takes people out of the one population model, so the store
+-- (which eats by pop/pop0, floor 0.3) and the Tempo brake (town_pop_min) read the same number. One loaded NPC stands for several
+-- residents (pop.hunger_death, default 2); the model floor min_share holds.
+function KC.hunger_death(ev)
+  local PP = KC.P.pop or {}
+  local tw = ev and ev.town_sid and KC.S.town and KC.S.town[ev.town_sid]
+  if type(tw) ~= "table" or not (tw.pop and tw.pop0) then return end
+  local floor_ = tw.pop0 * (PP.min_share or 0.25)
+  local n = math.max(0, math.min(tw.pop - floor_, PP.hunger_death or 2))
+  tw.pop = tw.pop - n
+  KC.S.stats.hunger_deaths = (KC.S.stats.hunger_deaths or 0) + 1
+  KC.S.stats.hunger_pop = (KC.S.stats.hunger_pop or 0) + n
+end
 
 -- FAMINE: хронический дефицит еды на складе города (lv.food < below несколько дней подряд) -> группа беженцев от хозяина в ближайший сытый дружественный город.
 -- Раз в игровой день (тик может быть реже - тогда считаем прошедшие дни), лимит групп за прогон и кулдаун на город; состояние S.famine ленивое (старые сейвы без него).

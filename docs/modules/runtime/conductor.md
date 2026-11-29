@@ -109,3 +109,9 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
 - Signs: conductor log `food road skipped: <from> (<fid>) -> <to> (<fid>): hostile|closed|gang` once per pair; road state counters
   `food_skip_hostile`, `food_skip_closed`, `food_skip_gang` (in the save). Prices and famine refugees follow by the existing Stock model.
 - Not added (no lever): a rival store is not emptied by a new rule; war is read as relation below 0 (the faction pair has no war flag).
+
+## World cycle (29.11, not seen in game)
+- A `hunger_starved` event takes `pop.hunger_death` (2) from the town pop (floor `min_share` 0.25); a town under its base refills at `pop.recover`
+  0.01 a day while food holds above `pop.recover_above` 0.6 (above `grow_above` 0.9 it also grows past the base by the old logistic).
+- Expected signs (offline proof, docs/ideas/world-cycle.md section 6): world pop 0.95-1.00 of base over two years, a town that falls under half is back over
+  half within about 150 days, hunger deaths about 0.7 a day in the whole world at most 6, log lines `town pop under half X` then `back over half X`.
