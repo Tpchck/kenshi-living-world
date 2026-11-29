@@ -145,7 +145,11 @@ Each item goes in one batch with its own signs (no stacking of unconfirmed behav
 | 11 | Others hunt the relics (H4) | relics, research, rivals, law (Holy bans) = 4 | arrival [?] | M | W | RelicRace squads at ruins in a save |
 | 12 | NPCs wait out weather (ecology-world 11) | weather, roads, trade = 3 | runtime orders, unproven for travel | M | W | squads under roofs during acid rain |
 
-Written 29.11, nothing built: items 5 (KC.TF.taker, KMM_Outlaws racket_taker and turf_marks, stock mark racket_g, metal added to the racket price; outlaws.md) and 7 (bridge help; bridge.md; test tools/test/test_racket_help.py). Items 1-3 as rules/turf.json `toll` and `road_weight`
+Written 29.11, nothing built: item 6 as `carriers` (tools/streams/carriers.py, living.json, stream-living.md): NPC carriers on roads get the
+bounty and the arrest from the four law patrols; item 11 as `expeditions.finds` (relic party leaders carry research items; the parties already
+spawn at ruin regions by world state, so arrival is not needed; stream-relics.md); item 12 stays a concept line: data cannot do it (no weather
+field or condition in AI packages, tasks, goals or dialogue conditions, checked in the merged data 29.11), weather is read-only from Lua and the
+shelter order of KMM_Self has no proven walk (docs/engine/npc-control.md), so it waits for a proven travel order. Items 5 (KC.TF.taker, KMM_Outlaws racket_taker and turf_marks, stock mark racket_g, metal added to the racket price; outlaws.md) and 7 (bridge help; bridge.md; test tools/test/test_racket_help.py). Items 1-3 as rules/turf.json `toll` and `road_weight`
 (docs/modules/data/stream-turf.md) and fix `vendor_cash_cap.fences` (stream-fix.md); signs there.
 Items 8-10 (data part) as rules/base_raids.json and fence flags (docs/modules/data/stream-base-raids.md): audit and four dead links mended,
 pact switches, hunger spawns gated by reserved states; the wary shop, the pact offer and the hunger measure are runtime; signs there.
