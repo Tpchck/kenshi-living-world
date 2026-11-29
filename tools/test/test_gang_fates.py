@@ -1,5 +1,5 @@
 """Offline test of tools/streams/gang_fates.py (docs/decisions/0014). Builds the context as test_synergy does, runs synergy,
-living (rows aftermath and bars off the files: only aftermath) and then gang_fates. Checks: fixed sids 801000-801999 of
+living (rows aftermath and bars off the files: only aftermath) and then gang_fates. Checks: fixed sids 801000-801999 and 806000-807999 of
 KMM_Fix.mod, valid records, two equal runs, no state-like power; and, by reading the world state conditions as the engine
 combines them (all must hold), for every gang: nothing changes while the chief rules; without a chief no campaign of the
 gang can run; a vanished gang spawns nothing; a successor brings raids back; our dialogue triggers follow the same rules.
@@ -115,6 +115,31 @@ def flags_of(fate, heir=1):
             "revived": {"led"} | ({"second"} if heir == 2 else set())}[fate]
 
 
+def levels(s, res, data, squads1, camps1):
+    """0015: states, hives, hordes."""
+    count = collections.Counter(d.get("level", "gang") for d in data["gangs"].values())
+    print("levels:", dict(sorted(count.items())))
+    for f, G in res["others"].items():
+        d = data["gangs"][f]
+        if d["level"] == "state":
+            check(d["leaders"], f"{d['name']}: no leader")
+            for L in d["leaders"]:
+                check(set(s.mb.items[L["down"]].refs) == {"NPC is NOT", "run lua script"}, f"{d['name']}: {L['name']} down state")
+            check(set(s.mb.items[d["broken"]].refs) == {"player ally", "player enemy"}, f"{d['name']}: broken is not never-true")
+            for c, refs in camps1.items():
+                if (d["broken"], 0) in refs:
+                    check(c.split("-", 1)[1].startswith("KMM_"), f"{d['name']}: a vanilla campaign {c} gated by broken")
+        elif d["level"] == "hive":
+            check([r.v0 for r in s.mb.items[d["dead"]].refs["NPC is"]] == [0], f"{d['name']}: dead state")
+        else:
+            thin = [q for q, refs in squads1.items() if (d["thin"], 0) in refs]
+            swell = [q for q, refs in squads1.items() if (d["swell"], 1) in refs]
+            check(d["thin_ok"] == bool(thin) and d["swell_ok"] == bool(swell), f"{d['name']}: thin {len(thin)} swell {len(swell)}")
+            for q in swell:
+                check(s.mb.items[q].change == kmod.CHANGE_NEW, f"{d['name']}: a vanilla squad under swell")
+            print("  horde", d["name"], "thin", len(thin), "swell", len(swell))
+
+
 def checks(tmp):
     R = json.load(open(gang_fates.RULES, encoding="utf-8"))
     ctx = TS.build_ctx()
@@ -128,8 +153,9 @@ def checks(tmp):
     print("report:", json.dumps(rep))
     check(res is not None, "nothing built")
     data = json.load(open(out, encoding="utf-8"))
-    check(data["enabled"] and len(data["gangs"]) == len(R["gangs"]), f"gangs in the data {len(data['gangs'])} of {len(R['gangs'])}")
-    check("gang_missing" not in rep and "campaign_copy_overflow" not in rep, "a gang or a campaign copy was left out")
+    want = len(R["gangs"]) + sum(len(R.get(k) or []) for k in ("states", "hives", "hordes"))
+    check(data["enabled"] and len(data["gangs"]) == want, f"factions in the data {len(data['gangs'])} of {want}")
+    check(not [k for k in rep if k.endswith("_missing")] and "campaign_copy_overflow" not in rep, "a faction, leader or campaign copy was left out")
 
     s2, syn2 = base_stream(TS.build_ctx(), tmp)
     gang_fates.apply(s2.ctx, s2, syn2, out=os.path.join(tmp, "second.json"))
@@ -137,10 +163,10 @@ def checks(tmp):
     check(open(out, "rb").read() == open(os.path.join(tmp, "second.json"), "rb").read(), "two runs give different data")
 
     new = [it for sid, it in s.mb.items.items() if sid not in before_items and it.change == kmod.CHANGE_NEW]
-    base = R["sid_base"]
+    base, base2 = R["sid_base"], R["sid_base2"]
     for it in new:
         num = int(it.sid.split("-", 1)[0])
-        check(base <= num < base + 1000 and it.sid.endswith("-KMM_Fix.mod"), f"sid out of range {it.sid}")
+        check((base <= num < base + 1000 or base2 <= num < base2 + 2000) and it.sid.endswith("-KMM_Fix.mod"), f"sid out of range {it.sid}")
     sch = fcsdef.load(kmm_build.KENSHI)
     for it in new:
         for x in fcsdef.validate(it, sch, resolve=lambda t: s.mb.resolve(t))[0]:
@@ -173,7 +199,7 @@ def checks(tmp):
         own_new = {G.sid(k) for k in range(gang_fates.BLOCK)} & {it.sid for it in new}
         copies = sorted(x for x in own_new if s.mb.items[x].type_name == "FACTION_CAMPAIGN")
         camps = list(G.camps) + copies
-        gang_squads = list(G.squads) + [x for x in own_new if s.mb.items[x].type_name == "SQUAD_TEMPLATE"
+        gang_squads = [q for q, k in G.squads.items() if k != "town"] + [x for x in own_new if s.mb.items[x].type_name == "SQUAD_TEMPLATE"
                                         and G.sid(gang_fates.RIVAL) != x and G.sid(gang_fates.JOINED) != x]
         # 1. while the chief rules, nothing changes
         for q in G.squads:
@@ -197,6 +223,8 @@ def checks(tmp):
             for heir in range(1, len(d["heirs"]) + 1):
                 on = flags_of("revived", heir)
                 for k in range(1, len(d["heirs"]) + 1):
+                    if d["heirs"][k - 1].get("named"):
+                        continue   # a lieutenant of the data: his own squads stay as the data has them
                     q = G.sid(gang_fates.HEIR_SQUAD[k - 1])
                     check(E.can(squads1[q], chief, on) == (k == heir), f"{name}: successor squad {k} under heir {heir}")
                     check(not E.can(squads1[q], chief, on, heirs_down=(k,)), f"{name}: the squad of a dead successor spawns")
@@ -224,6 +252,7 @@ def checks(tmp):
             check((d["joined"], 1) in squads1[q] and (data["gangs"][d["host"]]["gone"], 0) in squads1[q], f"{name}: joined squad gates")
         table[name] = (sum(1 for k in G.squads.values()), len(G.camps), len(copies), len(d["heirs"]),
                        int(d["starving_ok"]), int(d["splinter_ok"]), data["gangs"].get(d["host"], {}).get("name", "-"))
+    levels(s, res, data, squads1, camps1)
     print("gang: squads, campaigns, raid copies, successors, starving, splinter, host")
     for k, v in table.items():
         print("  ", k, v)

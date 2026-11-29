@@ -66,7 +66,7 @@ vanilla uses.
   in bars.
 
 ## Duplicates
-- ADR 0014: for the 18 gangs of rules/gang_fates.json, stream gang_fates gates these campaigns; revenge for a gang's chief
+- ADR 0014: for the gangs and orders of rules/gang_fates.json, stream gang_fates gates these campaigns; revenge for a gang's chief
   waits for a successor (its trigger moves to a copy of the reaction under the successor's state), hunts need a chief.
 - Runtime Nemesis and Outlaws cover the personal rival and the model criminals; they must not start campaigns that synergy already starts for the same gang.
 - T-010 (2): the build writes `build/KMM_Conductor/revenge.json` (names with a revenge world state, ours and vanilla); Nemesis makes no avenger for them.

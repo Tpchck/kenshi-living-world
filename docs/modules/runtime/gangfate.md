@@ -2,7 +2,7 @@
 name: GangFate
 kind: runtime
 pillar: P3
-status: written (ADR 0014)
+status: written (ADR 0014, levels ADR 0015)
 switch: "rules/features.json runtime_off \"gangfate\"; rules/gang_fates.json enabled (data and runtime)"
 files:
   - "build/KMM_Conductor/scripts/init/KMM_GangFate.lua"
@@ -17,19 +17,30 @@ last_verified: 2026-11-29
 # GangFate
 
 ## Purpose
-- The one owner of what a bandit gang becomes after its chief is killed or jailed (docs/decisions/0014).
+- The one owner of what an organised faction becomes after a blow (docs/decisions/0015; gang profile 0014): gangs and
+  orders after their chief, great powers after their head and named leaders, hives after their queen, hordes by numbers
+  and food. 55 factions in rules/gang_fates.json (gang 29, order 13, state 5, hive 2, horde 4).
 
 ## How it works
 - The data states "chief is down" / "chief is free" / "successor is down" run the two worldstate scripts, which call
   `KMM_GangFate.on_ws`. The module only remembers it; its tick records the fall and rolls the fate over game days.
 - Outputs: the gang's reserved states through `KMM_Native.ws_set` (led, gone, starving, slaughtered, splinter, joined,
   second), a chronicle line `gang_*`, the conductor model (strength, wealth, `alive=false` for a vanished gang).
+- State: head down = succession (the conductor's crisis, idempotent per leader); rolls every 10-30 days to regency (a
+  free named lieutenant: the crisis ends), decline (strength, money and the food and medicine of its towns drawn down:
+  KMM_Stock shows it in prices), fracture (KC.split_from wakes a listed splinter that takes provinces), broken (no chain:
+  quiet, reserved "broken" gates our own campaigns); the head free again = restored. Never vanishes. While a record
+  exists the conductor's succession_step neither ends nor splits the crisis (KC.fate_holds).
+- Hive: queen jailed = captive (quiet), dead = the hive dies (gone, model alive false); freed = ruled. Horde: normal,
+  thinned, swelling by strength and food (reserved "thin"/"swell"); never quiet. Order: the gang machine, weights by kind
+  (cult, guild, movement, clan), named lieutenants of the data are its first successors.
 - Asked by others: `quiet(fid)` (conductor action choice and act, big event, ore tax, siege), `refuses(fid, hostile)`
-  (Traces queue and requests).
+  (Traces queue and requests), `gone(fid)` (turf: Grayflayers, Blackshifters, Stone Rats lose or keep the market by their
+  fate), `holds(fid)` (conductor crisis).
 - No new engine write: `ws_set` / `ws_get` / `getFactionForce` are the calls the bridge and veterans already make.
 
 ## State and switches
-- `S.ext.gangfate` (`g[fid] = {st, since, next, heir}`, `used[fid]` successors spent). Overrides are set again after a load.
+- `S.ext.gangfate` (`g[fid] = {st, since, next, heir, regent}`, `used[fid]` successors spent). Overrides are set again after a load.
 - A first error turns the module off until restart. Off or silent: reserved states stay false, a gang stays headless.
 
 ## Known defects and their root cause
@@ -39,10 +50,15 @@ last_verified: 2026-11-29
 - With `runtime_off gangfate` the engine still reports, but nothing is recorded: the conductor guards then stay open.
 
 ## Signs in save/log
-- debug.log `[KMM_GangFate]`: `data: 18 gangs`, `world state scripts heard`, `chief down:`, `fate X: a -> b (...)`;
+- debug.log `[KMM_GangFate]`: `data: 29 gangs (55 factions: gang 29, order 13, state 5, hive 2, horde 4)`, `leader down: <state> (<name>)`,
+  `queen captive:` / `queen dead:`, `world state scripts heard`, `chief down:`, `fate X: a -> b (...)`;
   `world state scripts silent` or `ws_set refused` are defects.
-- chronicle.log `gang_headless`, `gang_starving`, `gang_revived` and the rest.
+- chronicle.log `gang_headless`, `gang_starving`, `gang_revived` and the rest; `fate_succession`, `fate_regency`,
+  `fate_decline`, `faction_split`, `fate_broken`, `fate_captive`, `fate_dead`, `fate_thinned`, `fate_swelling`.
+- Save: conductor slot `ext.gangfate.g` with `st` of a state or horde; a state's `succession` record lasting past its
+  `until_day` while the fate holds it.
 
 ## Duplicates
 - Stream synergy owns revenge records; they now wait for a successor (stream gang_fates). Bridge `weak` stays a separate
-  state (dead platoons under a living chief). Fates (model heroes) is unrelated.
+  state (dead platoons under a living chief). Fates (model heroes) is unrelated. The conductor's succession crisis
+  and splinters stay its own code (KC.start_succession, KC.split_from), driven by this module for listed states.

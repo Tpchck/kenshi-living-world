@@ -506,13 +506,19 @@ function KC.flows_step()
 end
 
 -- преемственность, осколки, варлорды ----------------------------------------------------------------------------
-KC.start_succession = function(fid, why)
+-- key: the fallen leader (docs/decisions/0015): the same fall told twice (KMM_Nemesis and KMM_GangFate) is one blow
+KC.start_succession = function(fid, why, key)
   local f = KC.S.F[fid]
   if not (f and f.alive) or f.player then return end
   local SC = KC.P.succession or {}
-  if f.succession then f.succession.severity = math.min(3, f.succession.severity + 1); return end
+  if f.succession then
+    f.succession.keys = f.succession.keys or {}
+    if key and f.succession.keys[key] then return end
+    if key then f.succession.keys[key] = true end
+    f.succession.severity = math.min(3, f.succession.severity + 1); return
+  end
   local d = SC.days or { 45, 120 }
-  f.succession = { until_day = KC.DAY + KC.rnd(d[1], d[2]), severity = 1, why = why }
+  f.succession = { until_day = KC.DAY + KC.rnd(d[1], d[2]), severity = 1, why = why, keys = key and { [key] = true } or {} }
   f.strength = f.strength * (1 - (SC.strength_cost or 0.15))
   KC.S.stats.successions = (KC.S.stats.successions or 0) + 1
   KC.emit({ type = "succession_crisis", a = fid, text = string.format("%s %s torn by a struggle for succession (%s).", KC.name(fid), KC.verb(fid, "is", "are"), why) })
@@ -767,25 +773,41 @@ function KC.activate(sid, parent, share)
   return true, n
 end
 
+-- a splinter breaks away from fid, taking a share of its holdings (one code for the crisis and for KMM_GangFate) -> pick, n
+function KC.split_from(fid, share, why)
+  local cands, pick = (KC.CFG.shards or {})[fid] or {}, nil
+  for _, c in ipairs(cands) do if KC.S.F[c] and not KC.S.F[c].alive then pick = c; break end end
+  if not pick then for _, c in ipairs(cands) do if KC.S.F[c] and KC.S.F[c].alive then pick = c; break end end end
+  if not pick then return nil end
+  local ok, n = KC.activate(pick, fid, share)
+  if not ok then return nil end
+  KC.S.stats.splits = (KC.S.stats.splits or 0) + 1
+  KC.emit({ type = "faction_split", a = pick, b = fid, text = string.format("%s broke away from %s %s%s.", KC.name(pick), KC.the(fid), why or "in the succession struggle",
+    (n or 0) > 0 and string.format(", taking %d holdings", n) or "") })
+  return pick, n
+end
+-- docs/decisions/0015: a faction with a fate record (KMM_GangFate) has its crisis ended and split by its fate, not by time
+function KC.fate_holds(fid)
+  local G = rawget(_G, "KMM_GangFate")
+  if not (type(G) == "table" and type(G.holds) == "function") then return false end
+  local ok, v = pcall(G.holds, fid)
+  return ok and v == true
+end
+function KC.end_succession(fid, text)
+  local f = KC.S.F[fid]
+  if not (f and f.succession) then return false end
+  f.succession = nil
+  KC.emit({ type = "succession_resolved", a = fid, text = text or string.format("%s %s a new master; the infighting is over.", KC.name(fid), KC.verb(fid, "has", "have")) })
+  return true
+end
 function KC.succession_step()
   local SC = KC.P.succession or {}
   for fid, f in pairs(KC.S.F) do
-    if f.alive and f.succession then
+    if f.alive and f.succession and not KC.fate_holds(fid) then
       if KC.DAY >= f.succession.until_day then
-        f.succession = nil
-        KC.emit({ type = "succession_resolved", a = fid, text = string.format("%s %s a new master; the infighting is over.", KC.name(fid), KC.verb(fid, "has", "have")) })
+        KC.end_succession(fid)
       elseif math.random() < (SC.split_chance or 0.05) * f.succession.severity then
-        local cands, pick = (KC.CFG.shards or {})[fid] or {}, nil
-        for _, c in ipairs(cands) do if KC.S.F[c] and not KC.S.F[c].alive then pick = c; break end end
-        if not pick then for _, c in ipairs(cands) do if KC.S.F[c] and KC.S.F[c].alive then pick = c; break end end end
-        if pick then
-          local ok, n = KC.activate(pick, fid, SC.split_share or 0.3)
-          if ok then
-            KC.S.stats.splits = (KC.S.stats.splits or 0) + 1
-            KC.emit({ type = "faction_split", a = pick, b = fid, text = string.format("%s broke away from %s in the succession struggle%s.", KC.name(pick), KC.the(fid),
-              (n or 0) > 0 and string.format(", taking %d holdings", n) or "") })
-          end
-        end
+        KC.split_from(fid, SC.split_share or 0.3)
       end
     end
   end

@@ -28,7 +28,7 @@ GANG_FATES = os.path.join(SY.ROOT, "rules", "gang_fates.json")
 OUT = os.path.join(SY.ROOT, "build", "KMM_Conductor", "turf.json")
 BLOCK, SLOT, COMMON = 100, 10, 990
 HOLDS, FIGHTS, RUNNERS, CREW, PACKAGE, DLG, LINE = 0, 1, 2, 3, 4, 5, 7   # DLG and LINE: one per rival, 2 rivals at most
-FATE_BLOCK, FATE_GONE, FATE_STARVING = 50, 3, 4   # tools/streams/gang_fates.py STATES slots "gone" and "starving"
+FATE_GONE, FATE_STARVING = 3, 4   # tools/streams/gang_fates.py STATES slots "gone" and "starving"
 PEOPLE = ("housemates", "slaves", "prisoners")
 MEMBERS = ("squad", "squad2", "leader")
 EV_SEE_NEUTRAL, DA_ATTACK_CHASE_FOREVER, T_ME = 3, 6, 0
@@ -52,8 +52,8 @@ def _fate_gates(path=GANG_FATES):
     G = json.load(open(path, encoding="utf-8"))
     if not G.get("enabled"):
         return {}
-    base = int(G["sid_base"])
-    return {g["faction"]: [f"{base + int(g['n']) * FATE_BLOCK + k}-KMM_Fix.mod" for k in (FATE_GONE, FATE_STARVING)]
+    import gang_fates   # one rule for the fixed blocks (docs/decisions/0015: two sid ranges)
+    return {g["faction"]: [f"{gang_fates.block(G, g['n']) + k}-KMM_Fix.mod" for k in (FATE_GONE, FATE_STARVING)]
             for g in G["gangs"]}
 
 

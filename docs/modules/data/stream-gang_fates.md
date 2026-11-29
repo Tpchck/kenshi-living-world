@@ -2,7 +2,7 @@
 name: stream-gang_fates
 kind: data
 pillar: P3
-status: written (ADR 0014)
+status: written (ADR 0014, levels ADR 0015)
 switch: "rules/gang_fates.json enabled"
 files:
   - "tools/streams/gang_fates.py"
@@ -14,8 +14,9 @@ last_verified: 2026-11-29
 ---
 # Stream gang_fates
 
-Part of the fix stream, right after living. Counters `liv_fate_*`. Fixed sids 801000-801999 of KMM_Fix.mod (a block of 50
-per gang by its permanent number `n`; two script records and a probe from 801990); the sid registry is not used.
+Part of the fix stream, right after living. Counters `liv_fate_*`. Fixed sids of KMM_Fix.mod: a block of 50 per faction by its
+permanent number `n` (0..18 from 801000, 20..59 from 806000); two script records and a probe from 801990; the sid
+registry is not used.
 
 ## Purpose
 - Everything a player meets of a gang's fate is data gated on world states.
@@ -27,6 +28,14 @@ per gang by its permanent number `n`; two script records and a probe from 801990
   gear up to T1, no crossbows), half-size splinter bands (also in two neighbouring regions unless they wear heavy gear),
   an enemy squad on the land of a slaughtered gang (scavengers when no hostile faction shares the land), a host squad on
   the land of a gang that joined it. The gone, starving and led states are never true for vanilla.
+- Orders (level order): as gangs, but town residents are never gated; named lieutenants ("heirs") get only a "down"
+  state, their own squads stay. States: down/free per named leader, reserved "broken" on our own (KMM_*) campaigns of the
+  state. Hives: down/free/dead of the queen, our campaigns need her not down. Hordes: reserved "thin" gates the weaker
+  half of its road squads off, "swell" spawns copies of the two heaviest (weight x0.4).
+- Lore fixes (29.11): a host needs a shared biome and a positive relation with default relations counted, or a named host
+  of the rules; heirs never come from child-only templates and lose child races; the enemy of a slaughtered faction is a
+  fighting squad (no trader, family, courier; three people or more) and keeps only states that ask its own leaders to
+  live; a hive enemy waits for its queen.
 - Writes build/KMM_Conductor/gang_fates.json for the runtime.
 
 ## State and switches
@@ -38,8 +47,9 @@ per gang by its permanent number `n`; two script records and a probe from 801990
 - Dust Bandits' vanilla "alive" condition counts a jailed king as alive: their road squads stay while he is held.
 
 ## Signs in save/log
-- Build report `liv_fate_gangs` 18. Save: platoons "... (starving)", "... (splinter)", "... (new chief)", "New ... Chief's
-  band"; no platoon of a vanished gang spawned after its end.
+- Build report `liv_fate_gangs` 42, `liv_fate_states` 5, `liv_fate_hives` 2, `liv_fate_hordes` 4, `liv_fate_state_leaders`
+  24. Save: platoons "... (starving)", "... (splinter)", "... (new chief)", "New ... Chief's
+  band"; no platoon of a vanished gang spawned after its end; "... (swelling)" platoons of a horde only while it swells.
 
 ## Duplicates
 - Stream living aftermath and bars keep their own records (remnants in biomes, survivors in bars); remnants stop when the

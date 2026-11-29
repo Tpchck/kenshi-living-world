@@ -120,7 +120,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
                           leader_sid = c.leader_sid, leader_name = c.leader_name, status = "applied", real = true, by_player = by_player and true or false,
                           text = string.format("%s %s near %s%s.", c.leader_name, typ == "leader_killed" and "was killed" or "was taken in chains",
                                                c.town_name or "?", by_player and " by the Nameless" or "") })
-        if own and KC.start_succession then KC.start_succession(own, c.leader_name .. (typ == "leader_killed" and " fell" or " was captured")) end
+        if own and KC.start_succession then KC.start_succession(own, c.leader_name .. (typ == "leader_killed" and " fell" or " was captured"), c.leader_sid) end
         if own and by_player and KC.S.F[pf] then   -- обида на игрока: мотив мести (цель revenge, рейд на базу «for revenge») — готовые механизмы модели
           local V = KC.S.F[own]; V.wronged = V.wronged or {}; V.wronged[pf] = KC.DAY
           KC.add_rel(own, pf, -(((KC.P.leaders or {}).player_rel) or 30))
@@ -163,6 +163,10 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   add_rel = function(a, b, dv) if KC.S and KC.S.F[a] and KC.S.F[b] then KC.add_rel(a, b, dv) end end,
   add_trust_one = function(a, b, dv) if KC.S and KC.S.F[a] then KC.S.F[a].trust[b] = KC.clamp(KC.trust(a, b) + dv, -100, 100) end end,
   emit = function(ev) if KC.S then KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.emit(ev) end end,
+  -- docs/decisions/0015 (KMM_GangFate drives the model through its own functions): crisis, its end, a splinter
+  succession = function(fid, why, key) if KC.S and KC.start_succession then KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); KC.start_succession(fid, why, key); return KC.S.F[fid] and KC.S.F[fid].succession ~= nil end; return false end,
+  end_succession = function(fid, text) if KC.S then KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.end_succession(fid, text) end; return false end,
+  split = function(fid, share, why) if KC.S then KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.split_from(fid, share, why) end end,
   power = function(fid) return KC.S and KC.power(fid) or 0 end,
 -- <<< END KMM_Diplo patch
   -- REV2: затаившаяся фракция (патрули не выходят); исход рейда на базу от Traces

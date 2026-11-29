@@ -1,4 +1,7 @@
--- KMM_GangFate (docs/decisions/0014): the one owner of what a bandit gang becomes after its chief.
+-- KMM_GangFate (docs/decisions/0015, gang profile 0014): the one owner of what an organised faction becomes after a blow.
+-- Levels (data "level"): gang and order (one chief: the 0014 machine; an order weighs outcomes by its kind), state (a chain
+-- of named leaders: succession, regency, decline, fracture, broken; never vanishes), hive (a queen: captive or dead),
+-- horde (no head: thinned or swelling by strength and food). States drive the conductor through its own functions.
 -- The engine tells: the data states "chief is down" and "chief is free" run scripts/worldstate/kmm_gang_*.lua (KenshiLua
 -- world state bridge: on every change, and after every load for states already true), which call on_ws here.
 -- This module only rolls the fate over game days, keeps it in the conductor's save slot S.ext.gangfate and opens the gang's
@@ -16,9 +19,33 @@ M.cfg = M.cfg or { enabled = true, tick_gap = 5, sync_gap = 30, silent_after = 1
 local CF = M.cfg
 M.stats = M.stats or { fell = 0, rolls = 0, restored = 0, set = 0, refused = 0, heard = 0 }
 -- what the engine said in this world (cleared by a load): chief[fid] = "down" | "free", heir[sid] = true
-local ST = { off = false, data = nil, by_ws = nil, chief = {}, heir = {}, last = -1e9, sync = -1e9, said = {}, t0 = nil, heard = false }
+local ST = { off = false, data = nil, by_ws = nil, chief = {}, heir = {}, lead = {}, dead = {}, last = -1e9, sync = -1e9, said = {}, t0 = nil, heard = false }
 
 local VANISHED = { joined = true, extinct = true, slaughtered = true }
+local SORDER = { "stay", "regency", "decline", "fracture", "broken" }
+local HORDER = { "stay", "normal", "thinned", "swelling" }
+local KIND_TEXT = {
+  cult = { splinter = "%s have split into rival sects.", revived = "%s follow a new prophet: %s.", fallen = "%s have lost their prophet. The faithful wait for a sign." },
+  guild = { starving = "%s are bankrupt. Their men sell their gear for food.", joined = "%s were taken over by %s." },
+  movement = { slaughtered = "%s were crushed by their enemies. None are left.", revived = "%s rally behind a new leader: %s." },
+}
+local STEXT = {
+  succession = "The head of %s has fallen. The lords fight over the succession.",
+  regency = "%s: %s holds the chain of command now.",
+  decline = "The garrisons of %s go hungry; their stores run low.",
+  fracture = "%s lose provinces: a faction broke away.",
+  broken = "%s have no chain of command left. Their armies only hold what they stand on.",
+  restored = "The head of %s is free again and holds the realm.",
+  regent_fell = "The regent of %s is gone too. The succession is open again.",
+  captive = "The queen of the %s is held captive. The hive waits.",
+  dead = "The queen of the %s is dead. The hive dies with her.",
+  freed = "The queen of the %s is free again.",
+  thinned = "%s grow fewer: hunger and losses thin their bands.",
+  swelling = "%s swarm: fed and strong, their bands grow.",
+  normal = "%s are back to their old numbers.",
+}
+local function level(g) return (g and g.level) or "gang" end
+local function onechief(g) local l = level(g); return l == "gang" or l == "order" end
 local FLAGS = { headless = {}, starving = { starving = true }, splinter = { splinter = true }, revived = { led = true },
                 joined = { gone = true, joined = true }, extinct = { gone = true }, slaughtered = { gone = true, slaughtered = true } }
 local RESERVED = { "led", "gone", "starving", "slaughtered", "splinter", "joined", "second" }
@@ -67,13 +94,21 @@ end
 function M._set_data(d)
   ST.data, ST.by_ws = d, {}
   local n = 0
+  local per = {}
   for fid, g in pairs(d.gangs) do
     n = n + 1
+    per[level(g)] = (per[level(g)] or 0) + 1
     if g.down then ST.by_ws[g.down] = { fid = fid, what = "down" } end
     if g.free then ST.by_ws[g.free] = { fid = fid, what = "free" } end
+    if g.dead then ST.by_ws[g.dead] = { fid = fid, what = "dead" } end
     for k, h in ipairs(g.heirs or {}) do ST.by_ws[h.down] = { fid = fid, what = "heir", k = k } end
+    for k, l in ipairs(g.leaders or {}) do
+      ST.by_ws[l.down] = { fid = fid, what = "ldown", k = k }
+      ST.by_ws[l.free] = { fid = fid, what = "lfree", k = k }
+    end
   end
-  log(string.format("data: %d gangs", n))
+  log(string.format("data: %d gangs (%d factions: gang %d, order %d, state %d, hive %d, horde %d)", per.gang or 0, n, per.gang or 0,
+      per.order or 0, per.state or 0, per.hive or 0, per.horde or 0))
 end
 
 -- from the world state scripts: only remembers; the tick decides (a script may run before the conductor has its state)
@@ -86,6 +121,11 @@ function M.on_ws(sid, value)
   if not ST.heard then ST.heard = true; log("world state scripts heard (first: " .. sid .. " = " .. tostring(value) .. ")") end
   if w.what == "heir" then
     ST.heir[sid] = value and true or nil
+  elseif w.what == "ldown" or w.what == "lfree" then
+    ST.lead[w.fid] = ST.lead[w.fid] or {}
+    if w.what == "ldown" then ST.lead[w.fid][w.k] = value and "down" or "free" elseif value then ST.lead[w.fid][w.k] = "free" end
+  elseif w.what == "dead" then
+    ST.dead[w.fid] = value and true or nil
   elseif w.what == "down" then
     ST.chief[w.fid] = value and "down" or "free"
   elseif value then
@@ -109,9 +149,26 @@ local function rec(fid)
   local ok, r = pcall(function() local x = M.slot(); return x and x.g[fid] end)
   return ok and r or nil
 end
+local function gdata(fid) local d = ST.data; return d and d.gangs and d.gangs[fid] end
+function M.level(fid) local g = gdata(fid); return g and level(g) or nil end
 function M.fate(fid) local r = rec(fid); return r and r.st or "ruled" end
-function M.quiet(fid) local r = rec(fid); return r ~= nil and r.st ~= "revived" end
-function M.gone(fid) local r = rec(fid); return r ~= nil and VANISHED[r.st] == true end
+-- no organised raid: a gang or order without a chief, a broken state, a hive without its queen; a horde has no chain to lose
+function M.quiet(fid)
+  local r = rec(fid)
+  if r == nil then return false end
+  local l = level(gdata(fid))
+  if l == "state" then return r.st == "broken" elseif l == "hive" then return true elseif l == "horde" then return false end
+  return r.st ~= "revived"
+end
+function M.gone(fid)
+  local r = rec(fid)
+  if r == nil then return false end
+  local l = level(gdata(fid))
+  if l == "hive" then return r.st == "dead" elseif l == "state" or l == "horde" then return false end
+  return VANISHED[r.st] == true
+end
+-- the conductor leaves the crisis of a faction with a record to its fate (KC.fate_holds)
+function M.holds(fid) return level(gdata(fid)) == "state" and rec(fid) ~= nil end
 -- may this faction send this squad? a vanished gang sends nothing, a leaderless one nothing hostile
 function M.refuses(fid, hostile)
   if M.gone(fid) then return true end
@@ -182,9 +239,10 @@ function M.weights(fid, r, k)
     extinct = true,
     slaughtered = g.slaughter_ok == true,
   }
+  local km = (d.params.kinds or {})[g.kind or ""] or {}
   local out = {}
   for _, name in ipairs(ORDER) do
-    local w = (base[name] or 0) * (can[name] and mult[name] or 0)
+    local w = (base[name] or 0) * (can[name] and mult[name] or 0) * (km[name] or 1)
     if w > 0 then out[#out + 1] = { name, w } end
   end
   return out
@@ -192,10 +250,15 @@ end
 
 local function say(fid, kind, key, extra)
   local d, c = ST.data, C()
-  local name = d.gangs[fid].name
+  local g = d.gangs[fid]
+  local t = (KIND_TEXT[g.kind or ""] or {})[key or kind] or TEXT[key or kind]
   pcall(function()
-    c.emit({ type = "gang_" .. kind, a = fid, text = string.format(TEXT[key or kind], name, extra) })
+    c.emit({ type = "gang_" .. kind, a = fid, text = string.format(t, g.name, extra) })
   end)
+end
+local function tell(fid, st, extra)
+  local d, c = ST.data, C()
+  pcall(function() c.emit({ type = "fate_" .. st, a = fid, text = string.format(STEXT[st], d.gangs[fid].name, extra) }) end)
 end
 
 local function enter(fid, r, st, day)
@@ -249,6 +312,168 @@ function M.roll(fid, r, day)
   return r.st
 end
 
+local function pick(list)
+  local total = 0
+  for _, e in ipairs(list) do total = total + e[2] end
+  local out = "stay"
+  if total > 0 then
+    local at = math.random() * total
+    for _, e in ipairs(list) do out = e[1]; at = at - e[2]; if at <= 0 then break end end
+  end
+  return out
+end
+local function model(fid) local x, S = M.slot(); return S and S.F and S.F[fid] end
+local function cut(f, sm, wm) if f then if sm then f.strength = (f.strength or 0) * sm end; if wm then f.wealth = (f.wealth or 0) * wm end end end
+
+-- state: blows b (leaders down, towns lost, heavy losses) and free lieutenants l
+function M.blows(fid)
+  local g, c = gdata(fid), C()
+  local P = ST.data.params.state or {}
+  local lead, nd, nl = ST.lead[fid] or {}, 0, 0
+  for k = 1, #(g.leaders or {}) do
+    if lead[k] == "down" then nd = nd + 1 elseif k > 1 then nl = nl + 1 end
+  end
+  local f, lost = model(fid), 0
+  pcall(function()
+    local t0 = #((c.cfg().factions[fid] or {}).towns or {})
+    local now = 0
+    for _ in pairs(f.towns or {}) do now = now + 1 end
+    if t0 > 0 then lost = clamp((t0 - now) / t0 / (P.towns_lost_full or 0.5), 0, 1) end
+  end)
+  local heavy = (f and (f.strength0 or 0) > 0 and (f.strength or 0) < 0.5 * f.strength0) and 1 or 0
+  return clamp((nd + lost + heavy) / (P.blows_full or 4), 0, 1), nl, nd
+end
+function M.state_weights(fid, r, k)
+  local g, P = gdata(fid), ST.data.params.state or {}
+  local b, l = M.blows(fid)
+  local base = (P.base or {})[r.st] or {}
+  local shards = false
+  pcall(function() local list = (C().cfg().shards or {})[fid]; shards = type(list) == "table" and #list > 0 end)
+  local mult = { stay = 1, regency = (0.2 + math.min(1, l / 2)) * (0.3 + k.s), decline = (1.2 - k.f) * (0.6 + b),
+                 fracture = (0.3 + b) * (1.2 - k.s), broken = (0.1 + b) * (1.3 - k.s) }
+  local can = { stay = true, regency = l > 0, decline = true, fracture = shards, broken = l == 0 or b >= 0.75 }
+  local out = {}
+  for _, name in ipairs(SORDER) do
+    local w = (base[name] or 0) * (can[name] and mult[name] or 0)
+    if w > 0 then out[#out + 1] = { name, w } end
+  end
+  return out
+end
+local function drain(fid, st)
+  local P, c, f = ST.data.params.state or {}, C(), model(fid)
+  local plan = (P.stock_drain or {})[st]
+  if not (plan and f and c.stock_spend) then return end
+  for t in pairs(f.towns or {}) do for cat, share in pairs(plan) do pcall(c.stock_spend, t, cat, share) end end
+end
+local function state_enter(fid, r, st, day)
+  local P, c, f, g = ST.data.params.state or {}, C(), model(fid), gdata(fid)
+  r.st, r.since, r.next = st, day, day + between(P.roll_days or { 10, 30 })
+  cut(f, (P.strength_mult or {})[st], (P.wealth_mult or {})[st])
+  if st == "regency" then
+    local lead = ST.lead[fid] or {}
+    for k = 2, #(g.leaders or {}) do if lead[k] ~= "down" then r.regent = k; break end end
+    local name = r.regent and g.leaders[r.regent].name or "a lieutenant"
+    pcall(c.end_succession, fid, string.format(STEXT.regency, g.name, name))
+    ST.sync = -1e9
+    return
+  elseif st == "fracture" then
+    local okp, who = pcall(c.split, fid, P.split_share or 0.25, "as the realm frays")
+    if not (okp and who) then r.st = "decline" end
+  elseif st == "decline" or st == "broken" then
+    drain(fid, st)
+  end
+  if r.st ~= "fracture" then tell(fid, r.st) end
+  ST.sync = -1e9
+end
+local function state_step(fid, g, r, day, x)
+  local lead = ST.lead[fid] or {}
+  local P = ST.data.params.state or {}
+  local c = C()
+  if not r then
+    if lead[1] == "down" then
+      r = { st = "succession", since = day, next = day + between(P.first_days or { 3, 10 }) }
+      x.g[fid] = r
+      M.stats.fell = M.stats.fell + 1; ST.sync = -1e9
+      log(string.format("leader down: %s (%s), succession since day %d", g.name, tostring(g.leaders[1].name), math.floor(day)))
+      pcall(c.succession, fid, tostring(g.leaders[1].name) .. " fell", g.leaders[1].sid)
+      tell(fid, "succession")
+      gov("did")
+    end
+    return
+  end
+  for k = 2, #(g.leaders or {}) do   -- every fallen lieutenant is one more blow to the crisis
+    if lead[k] == "down" then pcall(c.succession, fid, tostring(g.leaders[k].name) .. " fell", g.leaders[k].sid) end
+  end
+  if lead[1] == "free" then
+    x.g[fid] = nil
+    M.stats.restored = M.stats.restored + 1; ST.sync = -1e9
+    log("head free again: " .. g.name .. " is ruled as before")
+    pcall(c.end_succession, fid, string.format(STEXT.restored, g.name))
+    local f = model(fid)
+    if f and f.strength0 then f.strength = math.max(f.strength or 0, (P.restored_floor or 0.7) * f.strength0) end
+    return
+  end
+  if r.st == "regency" and r.regent and lead[r.regent] == "down" then
+    log("regent down: " .. g.name)
+    r.regent = nil; r.st = "succession"; r.next = day + between(P.first_days or { 3, 10 })
+    pcall(c.succession, fid, "the regent fell", "regent:" .. tostring(day))
+    tell(fid, "regent_fell"); ST.sync = -1e9
+    return
+  end
+  if day < (r.next or day) then return end
+  gov("tried")
+  local k = M.factors(fid)
+  local to = pick(M.state_weights(fid, r, k))
+  M.stats.rolls = M.stats.rolls + 1
+  local b = M.blows(fid)
+  log(string.format("fate %s: %s -> %s (strength %.2f, food %.2f, blows %.2f, day %d)", g.name, r.st, to == "stay" and r.st or to, k.s, k.f, b, math.floor(day)))
+  if to == "stay" or to == r.st then r.next = day + between(P.roll_days or { 10, 30 }); return end
+  state_enter(fid, r, to, day)
+end
+local function hive_step(fid, g, r, day, x)
+  local chief, dead = ST.chief[fid], ST.dead[fid]
+  local f = model(fid)
+  if dead and (not r or r.st ~= "dead") then
+    x.g[fid] = { st = "dead", since = day }
+    if f then f.strength = (f.strength or 0) * 0.1; f.alive = false; f.fate_gone = true end
+    log("queen dead: " .. g.name); tell(fid, "dead"); ST.sync = -1e9; gov("did")
+  elseif not r and chief == "down" and not dead then
+    x.g[fid] = { st = "captive", since = day }
+    cut(f, 0.7, 0.8)
+    log("queen captive: " .. g.name); tell(fid, "captive"); ST.sync = -1e9; gov("did")
+  elseif r and r.st == "captive" and chief == "free" then
+    x.g[fid] = nil
+    log("queen free: " .. g.name); tell(fid, "freed"); ST.sync = -1e9
+  end
+end
+function M.horde_weights(fid, r, k)
+  local P = ST.data.params.horde or {}
+  local base = (P.base or {})[r.st] or {}
+  local g = gdata(fid)
+  local mult = { stay = 1, normal = 1, thinned = (1.2 - k.s) * (1.2 - k.f), swelling = (k.s > 0.8 and k.f > 0.6) and k.s * k.f or 0 }
+  local can = { stay = true, normal = true, thinned = g.thin_ok == true, swelling = g.swell_ok == true }
+  local out = {}
+  for _, name in ipairs(HORDER) do
+    local w = (base[name] or 0) * (can[name] and mult[name] or 0)
+    if w > 0 then out[#out + 1] = { name, w } end
+  end
+  return out
+end
+local function horde_step(fid, g, r, day, x)
+  local P = ST.data.params.horde or {}
+  if not r then r = { st = "normal", since = day, next = day + between(P.first_days or { 14, 30 }) }; x.g[fid] = r end
+  if day < (r.next or day) then return end
+  local k = M.factors(fid)
+  local to = pick(M.horde_weights(fid, r, k))
+  M.stats.rolls = M.stats.rolls + 1
+  r.next = day + between(P.roll_days or { 14, 30 })
+  if to == "stay" or to == r.st then return end
+  log(string.format("fate %s: %s -> %s (strength %.2f, food %.2f, day %d)", g.name, r.st, to, k.s, k.f, math.floor(day)))
+  r.st, r.since = to, day
+  cut(model(fid), (P.strength_mult or {})[to], nil)
+  tell(fid, to); ST.sync = -1e9
+end
+
 -- records follow what the engine said, then time: a pure function of (records, engine truth, day), safe to run again
 function M.step(day)
   local d, x = M.data(), M.slot()
@@ -258,7 +483,11 @@ function M.step(day)
   table.sort(keys)
   for _, fid in ipairs(keys) do
     local g, r, chief = d.gangs[fid], x.g[fid], ST.chief[fid]
-    if not r then
+    local lv = level(g)
+    if lv == "state" then state_step(fid, g, r, day, x)
+    elseif lv == "hive" then hive_step(fid, g, r, day, x)
+    elseif lv == "horde" then horde_step(fid, g, r, day, x)
+    elseif not r then
       if chief == "down" then
         r = { st = "headless", since = day, next = day + between(d.params.first_days) }
         x.g[fid] = r
@@ -288,14 +517,23 @@ function M.step(day)
 end
 
 -- reserved states of one gang -> what its record asks for; only own sids, only on change
+local function wanted(g, r)
+  local lv = level(g)
+  if lv == "state" then return { "broken" }, { broken = r ~= nil and r.st == "broken" } end
+  if lv == "hive" then return {}, {} end
+  if lv == "horde" then return { "thin", "swell" }, { thin = r ~= nil and r.st == "thinned", swell = r ~= nil and r.st == "swelling" } end
+  local want = {}
+  for key, v in pairs(r and FLAGS[r.st] or {}) do want[key] = v end
+  want.second = r ~= nil and r.st == "revived" and r.heir == 2
+  return RESERVED, want
+end
 local function apply(n, fid, g, r)
-  local want = r and FLAGS[r.st] or {}
+  local keys, want = wanted(g, r)
   local changed = 0
-  for _, key in ipairs(RESERVED) do
+  for _, key in ipairs(keys) do
     local sid = g[key]
     if sid then
       local v = want[key] == true
-      if key == "second" then v = r ~= nil and r.st == "revived" and r.heir == 2 end
       local okg, cur = pcall(n.ws_get, sid)
       if not okg then cur = nil end
       if (cur == true) ~= v then
@@ -325,7 +563,7 @@ function M.clear(fid)
 end
 
 function M.reset_world()   -- a loaded save: what the engine said belongs to the old world
-  ST.chief, ST.heir, ST.heard, ST.t0, ST.sync, ST.last = {}, {}, false, nil, -1e9, -1e9
+  ST.chief, ST.heir, ST.lead, ST.dead, ST.heard, ST.t0, ST.sync, ST.last = {}, {}, {}, {}, false, nil, -1e9, -1e9
   ST.said.silent = nil
 end
 

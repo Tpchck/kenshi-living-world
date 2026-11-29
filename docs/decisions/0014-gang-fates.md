@@ -3,6 +3,9 @@ status: accepted (playtest word 29.11); written, not built, not installed
 ---
 # 0014. Gang fates: what a bandit gang becomes after its chief
 
+Generalised by 0015 (every organised faction, by level); this record stays the gang profile. Rule 3 below and the
+host rule are replaced there.
+
 ## Direction (playtest word 29.11)
 When something happens to the chief of a bandit gang (killed or jailed), anything can happen, without contradictions: the
 gang dies out and vanishes; it is slaughtered; it weakens, starves and gets worse gear; it finds a new chief and revives;

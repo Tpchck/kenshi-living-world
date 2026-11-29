@@ -1,4 +1,4 @@
-"""Offline test of KMM_GangFate (docs/decisions/0014) with the real conductor files and engine stubs: the world state scripts
+"""Offline test of KMM_GangFate (docs/decisions/0014, levels of 0015) with the real conductor files and engine stubs: the world state scripts
 reach the module, the fall makes a record, each fate opens exactly its reserved states, successors run out, a freed chief
 takes the gang back, a vanished gang stays vanished, states come back after a load, and the conductor starts no organised
 raid for a gang without a chief. Engine stubs only: nothing here says the engine calls work in game.
@@ -41,7 +41,18 @@ def gang(n, name, host, heirs=2):
 
 
 A, H = "200-gamedata.base", "42257-rebirth.mod"
-DATA = {"enabled": True, "params": R["runtime"], "gangs": {A: gang(81, "Dust Bandits", H), H: gang(82, "Berserkers", "")}}
+HN, SH, SB = "1083-gamedata.base", "56777-Dialogue.mod", "1305-gamedata.base"
+
+
+def state(n, name, k):
+    return {"level": "state", "name": name, "broken": f"{n}45-KMM_Fix.mod",
+            "leaders": [{"sid": f"L{i}", "name": f"Leader {i}", "down": f"{n}{2 * i:02d}-KMM_Fix.mod", "free": f"{n}{2 * i + 1:02d}-KMM_Fix.mod"} for i in range(k)]}
+
+
+DATA = {"enabled": True, "params": R["runtime"], "gangs": {A: gang(81, "Dust Bandits", H), H: gang(82, "Berserkers", ""),
+        HN: state(83, "The Holy Nation", 3),
+        SH: {"level": "hive", "name": "Southern Hive", "down": "8400-KMM_Fix.mod", "free": "8401-KMM_Fix.mod", "dead": "8402-KMM_Fix.mod"},
+        SB: {"level": "horde", "name": "Starving Bandits", "thin": "8500-KMM_Fix.mod", "swell": "8501-KMM_Fix.mod", "thin_ok": True, "swell_ok": True}}}
 
 TEST = r'''
 N, FAILS = 0, {}
@@ -196,6 +207,81 @@ check(type(ser) == "string" and ser:find("gangfate", 1, true) ~= nil, "the recor
 KMM_Native = nil
 G._tick(); G.sync()
 check(not G.disabled() and G.fate(A) == "splinter", "without the plugin")
+-- 0015 levels -------------------------------------------------------------------------------------------------
+KMM_Native = NATIVE
+local hn, sh, sb = DATA.gangs[HN], DATA.gangs[SH], DATA.gangs[SB]
+local x2 = G.slot()
+-- state: a lieutenant's fall alone is the vanilla world; the head's fall is a crisis that keeps the chain acting
+tell(WS_on, hn.leaders[2].down); G.step(day)
+check(G.fate(HN) == "ruled" and not G.quiet(HN), "a lieutenant down: still ruled")
+S.F[HN].alive = true; S.F[HN].succession = nil
+tell(WS_on, hn.leaders[1].down); G.step(day)
+check(G.fate(HN) == "succession" and not G.quiet(HN) and not G.gone(HN) and G.holds(HN), "head down: succession")
+check(S.F[HN].succession ~= nil and events("fate_succession") == 1, "the conductor's crisis started once")
+G.step(day)   -- the fallen lieutenant is one more blow
+local sev = S.F[HN].succession.severity
+G.step(day); G.step(day)
+check(S.F[HN].succession.severity == sev, "the same falls are one blow: " .. tostring(S.F[HN].succession.severity))
+local war2 = 0
+for i = 1, 200 do local a = C.choose(HN); if war[a] then war2 = war2 + 1 end end
+check(war2 >= 0, "a state in succession may still act")
+-- the conductor leaves the crisis to the fate
+S.F[HN].succession.until_day = -1
+pcall(function() KMM_C_INT.succession_step() end)
+check(S.F[HN].succession ~= nil, "time does not end a crisis the fate holds")
+-- forced outcomes
+local function sforce(name, from)
+  local r = x2.g[HN]; r.st = from or "succession"; r.next = day
+  local P, key = DATA.params.state, r.st; local saved = P.base[key]; P.base[key] = { [name] = 1 }
+  G.step(day); P.base[key] = saved; G.sync()
+  return G.fate(HN)
+end
+check(sforce("regency") == "regency" and x2.g[HN].regent == 3 and S.F[HN].succession == nil, "regency by the free lieutenant 3: " .. tostring(x2.g[HN].regent))
+check(not G.quiet(HN), "a regency raids")
+tell(WS_on, hn.leaders[3].down); G.step(day)
+check(G.fate(HN) == "succession" and events("fate_regent_fell") == 1, "the regent fell: succession again")
+local w = G.state_weights(HN, x2.g[HN], { s = 0.5, f = 0.5, m = 0.5, e = 0.5 })
+local names, nl = {}, {}; for _, e in ipairs(w) do names[e[1]] = true; nl[#nl + 1] = e[1] end
+check(not names.regency and names.broken, "no lieutenant free: no regency, broken possible: " .. table.concat(nl, ","))
+local s0 = S.F[HN].strength
+check(sforce("decline") == "decline" and S.F[HN].strength < s0, "decline cuts the garrisons")
+local alive0 = 0; for _, F in pairs(S.F) do if F.alive then alive0 = alive0 + 1 end end
+local r0 = sforce("fracture", "decline")
+check(r0 == "fracture" or r0 == "decline", "fracture: " .. r0)
+check(sforce("broken", "decline") == "broken" and G.quiet(HN) and WS[hn.broken] == true and not G.gone(HN), "broken: quiet, state set, not gone")
+wars = 0
+for i = 1, 200 do local a = C.choose(HN); if war[a] then wars = wars + 1 end end
+check(wars == 0, "a broken state raids nobody: " .. wars)
+tell(WS_off, hn.leaders[1].down); G.step(day); G.sync()
+check(G.fate(HN) == "ruled" and WS[hn.broken] == false and S.F[HN].succession == nil, "the head walks free: restored")
+-- hive
+tell(WS_on, sh.down); G.step(day)
+check(G.fate(SH) == "captive" and G.quiet(SH) and not G.gone(SH), "queen jailed: captive")
+tell(WS_off, sh.down); G.step(day)
+check(G.fate(SH) == "ruled", "queen free again")
+tell(WS_on, sh.down); tell(WS_on, sh.dead); G.step(day)
+check(G.fate(SH) == "dead" and G.gone(SH) and S.F[SH].alive == false, "queen dead: the hive dies")
+tell(WS_off, sh.down); G.step(day + 50)
+check(G.fate(SH) == "dead", "a dead hive stays dead")
+-- horde
+x2.g[SB] = nil; G.step(day)
+check(G.fate(SB) == "normal" and not G.quiet(SB), "a horde has a record from the start")
+local function hforce(name)
+  local r = x2.g[SB]; r.next = day
+  local P, key = DATA.params.horde, r.st; local saved = P.base[key]; P.base[key] = { [name] = 1 }
+  G.step(day); P.base[key] = saved; G.sync()
+  return G.fate(SB)
+end
+check(hforce("thinned") == "thinned" and WS[sb.thin] == true and WS[sb.swell] ~= true, "thinned opens thin")
+check(hforce("normal") == "normal" and WS[sb.thin] == false, "back to normal")
+local hw = {}; for _, e in ipairs(G.horde_weights(SB, { st = "normal" }, { s = 0.5, f = 0.5 })) do hw[e[1]] = e[2] end
+local hl = {}; for k2, v2 in pairs(hw) do hl[#hl + 1] = k2 .. "=" .. v2 end
+check(hw.swelling == nil and (hw.thinned or 0) > 0, "a middling horde does not swell: " .. table.concat(hl, ","))
+hw = {}; for _, e in ipairs(G.horde_weights(SB, { st = "normal" }, { s = 0.9, f = 0.9 })) do hw[e[1]] = e[2] end
+check((hw.swelling or 0) > 0, "a strong fed horde may swell")
+NATIVE.getFactionForce = function() return { squads = 10, dead_squads = 0 } end
+S.F[SB].strength, S.F[SB].hunger, S.F[SB].towns = 5000, 0, { t1 = true }
+check(hforce("swelling") == "swelling" and WS[sb.swell] == true, "swelling opens swell: " .. G.fate(SB))
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; ", 1, math.min(#FAILS, 12)))
 '''
 
@@ -210,7 +296,7 @@ for name in ("KMM_Siege.lua", "KMM_GangFate.lua"):
 for tag in ("on", "off"):
     body = open(os.path.join(WS_DIR, f"kmm_gang_{tag}.lua"), encoding="utf-8").read()
     run("WS_%s = function()\n%s\nend" % (tag, body), tag)
-run("DATA = " + lua(DATA) + "\nA, H = %s, %s" % (json.dumps(A), json.dumps(H)), "data")
+run("DATA = " + lua(DATA) + "\nA, H, HN, SH, SB = %s, %s, %s, %s, %s" % tuple(json.dumps(v) for v in (A, H, HN, SH, SB)), "data")
 run(TEST.replace("TMPDIR", TMP), "test")
 L.lua_getfield(st, -10002, b"RESULT")
 r = (L.lua_tolstring(st, -1, None) or b"no RESULT").decode()

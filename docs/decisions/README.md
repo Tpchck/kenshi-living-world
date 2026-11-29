@@ -18,6 +18,7 @@ The latest decision wins. A decision changes only through a new one or an amendm
 | 0012 | no larger raids for big bases, crown cap, experience curve stays | yes |
 | 0013 | the criminal world: bounties, robbery, circulation of goods | proposed |
 | 0014 | gang fates after the chief falls | yes; written, not built |
+| 0015 | faction fates: one pattern for every organised faction (gang, order, state, hive, horde) | yes; written, not built |
 
 ## Refused or impossible (do not propose again)
 | item | why |
@@ -28,7 +29,7 @@ The latest decision wins. A decision changes only through a new one or an amendm
 | changing the attacker slot count | the player's own setting (27.11) |
 | returning combat balance to vanilla by default, weakening Astartes | playtest word 27.11 (own system) |
 | changing damage multiplier, limb recovery and decay, hunger for balance | game settings (playtest word 27.11) |
-| alliance campaigns, tribute campaigns for every faction, an heir to a dead boss (for gangs overridden by 0014) | audit of 27.11 (docs/tasks/T-022) |
+| alliance campaigns, tribute campaigns for every faction, an heir to a dead boss (overridden by 0014 for gangs and by 0015 for every level) | audit of 27.11 (docs/tasks/T-022) |
 | night windows as a way to make nights stronger | data only gives a day rest |
 | script logic over the player's orders to the squad | the player's orders have priority |
 | new dependency, reproducibility and doc-check infrastructure for its own sake | playtest word 27.11 |

@@ -27,8 +27,9 @@ rules/turf.json `enabled`. No plugin: the records and prices run, no turf squad 
 ## Known defects and open points
 - Never run in game: ws_set on these states, the sight dialogue between two NPC factions, the attack order from it, what
   that attack does to faction relations.
-- The model does not hear the death of a Grayflayer, Blackshifter or Stone Rat boss: the data stops his squads, the
-  record may still name his gang as the holder.
+- Closed by ADR 0015: Grayflayers, Blackshifters and Stone Rats have a fate (rules/gang_fates.json), so a fallen boss
+  closes their states and their hold follows the fate (headless fights nobody, vanished loses the market, a new boss
+  fights again).
 - Fights between crews that the engine runs do not feed the record; the conductor's clash decides.
 - The drug category of the stock model holds drink too, so a war also cuts and marks drink in that town.
 
