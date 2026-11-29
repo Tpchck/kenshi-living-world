@@ -82,6 +82,25 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   `limbs_metal_tier:*`, `limbs_stump:*`, `limbs_unchanged:*`, `limbs_skip_race`.
   Passive sign: a "Survivors of ..." squad member in a save wearing a robot limb or missing an arm.
 
+- Reactive World successors (A19, playtest word 29.11; test tools/test/test_successors.py; new game). Counted in the
+  merged data 29.11: successor towns held by another faction than the original belong to 33 owners (counting "No Faction").
+
+  | row | what a successor misses | now |
+  |---|---|---|
+  | medicine | Kral's Chosen (Shek towns) has no `heals strangers`; it and Empire Peasants, Free Traders (United Cities towns), Flotsam Ninjas, Cannibal Hunters (Holy Nation places) had no healing lines | `medicine.successors`: field and lines, fixed sids 803000-803043 (n 0-4) |
+  | bars | a variant with its own bar list stands instead of the town, so its survivor squads vanish | `bars.survivors.successor_towns`: the same squads and chance go into such variants (type 2 or 3, owner not hostile by relation or its default relation, Raptors skipped); the 3-town cap holds |
+  | law, street | apart from the Shek Kingdom, the Holy Nation and one Free Traders police squad, no successor town has a squad with one of the four patrol packages. Kral's Chosen has no trade culture and no legal system; its town guard has its own package | not added: no data support |
+  | rumors | Kral's Chosen, Free Traders, Empire Peasants and Flotsam Ninjas towns have some squads with the trade packages | unchanged; coverage per barman not checked |
+  | prices | Kral's Chosen has no trade culture | not added |
+  | road_hunters, frontline, slavery, roads | not tied to a town's owner (biomes, leader states, one faction) | no gap |
+
+  Bandit, cannibal, fogman, machine and ownerless successors get no row. Variants without a bar list of their own are
+  left alone ([?] whether the town keeps its list then). With the gangs of 29.11 one town with survivors has an open
+  variant: Catun (override prosperous), 3 refs. Passive signs: with that variant active, a "Survivors of ..." squad in the
+  Catun bar under the Free Traders; a "KMM heals stranger" line from a member of one of the five factions after first aid
+  on a player character. Counters `liv_medicine_successors`, `liv_medicine_successor_heals_on`,
+  `liv_bars_successor_bar_refs`.
+
 ## State and switches
 - One enabled flag per row (`road_hunters`, `street` have their own). Records keep sids (registry key prefix `liv:`); survivors records 710803-710818 rewritten in place.
 

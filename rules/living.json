@@ -7,6 +7,8 @@
     "heal_factions": ["The Holy Nation", "United Cities", "Shek Kingdom", "Western Hive", "Southern Hive"],
     "dialog_factions": ["The Holy Nation", "United Cities", "Shek Kingdom", "Western Hive", "Southern Hive", "Tech Hunters", "Anti-Slavers", "Traders Guild"],
     "chance": 80, "repetition_limit": 2,
+    "successors": {"_doc": "Playtest word 29.11: factions that Reactive World puts in the place of a listed faction's towns (coverage list in docs/modules/data/stream-living.md) get the same field and healing lines. Fixed sids of KMM_Fix.mod: sid_base + 10*n + 0..3, never reuse n. Kral's Chosen takes Shek towns; Empire Peasants and Free Traders take United Cities towns; Flotsam Ninjas and Cannibal Hunters take Holy Nation places. Bandit, cannibal, fogman and machine owners get nothing.",
+      "sid_base": 803000, "factions": [{"n": 0, "name": "Kral's Chosen"}, {"n": 1, "name": "Empire Peasants"}, {"n": 2, "name": "Free Traders"}, {"n": 3, "name": "Flotsam Ninjas"}, {"n": 4, "name": "Cannibal Hunters"}]},
     "texts_start": ["Hold still, stranger. You're not dying on my watch.", "Easy now. Let me see that wound.", "Don't move. I've patched up worse."],
     "texts_done": ["There. Walk it off, slowly.", "You'll live. Try not to bleed on the road again.", "That'll hold. Find a bed soon."]
   },
@@ -54,7 +56,7 @@
         "veterans": {"chance": {"T3": 3, "T4": 2}, "max_tier": "T4", "members": [["veteran", 1, 1], ["middle", 1, 2], ["recruit", 0, 1]]},
         "returners": {"chance": {"T4": 3}, "max_tier": "T4", "max_size": 3, "members": [["veteran", 1, 3]]}
       },
-      "towns": 3, "town_types": [2, 3], "hostile_max": -50,
+      "towns": 3, "town_types": [2, 3], "hostile_max": -50, "successor_towns": true, "successor_skip": ["Raptors"],
       "power_rx": "power ?armou?r|power (combat|boots|helm|leg|gaunt|greave|claw|fist|liner)|terminator|astartes|mark[- ]?x |mkx",
       "exclude_rx": "beast|animal",
       "role_rx": "pacifier|bouncer|barman|bartender|barkeep|shop|trader|merchant|vendor|smuggler|civilian|slave|prison|cook|farmer|worker|peasant|doctor",

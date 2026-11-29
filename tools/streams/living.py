@@ -98,14 +98,14 @@ class _Ctx:
             self.eff[action] = self.s.new("DIALOG_ACTION", "DIALOG_ACTION", sid=self.sid(f"eff:{action}"), values={"action name": action})
         ln.refs.setdefault("effects", []).append(Ref(self.eff[action].sid, val, 0, 0))
 
-    def line(self, key, speaker, texts, **fmt):
+    def line(self, key, speaker, texts, sid=None, **fmt):
         texts = [texts] if isinstance(texts, str) else texts
-        return self.s.new("DIALOGUE_LINE", "DIALOGUE_LINE", sid=self.sid("line:" + key), values=dict(
+        return self.s.new("DIALOGUE_LINE", "DIALOGUE_LINE", sid=sid or self.sid("line:" + key), values=dict(
             {"chance permanent": F32(100.0), "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0,
              "speaker": speaker, "target is type": 0}, **{f"text{i}": t.format(**fmt) for i, t in enumerate(texts)}))
 
-    def dialogue(self, key, name, chance, rep, monologue=True, enemies=False, score=0):
-        return self.s.new("DIALOGUE", name, sid=self.sid("dlg:" + key), values={
+    def dialogue(self, key, name, chance, rep, monologue=True, enemies=False, score=0, sid=None):
+        return self.s.new("DIALOGUE", name, sid=sid or self.sid("dlg:" + key), values={
             "for enemies": enemies, "locked": False, "monologue": monologue, "one at a time": True,
             "chance permanent": F32(100.0), "chance temporary": F32(float(chance)), "repetition limit": int(rep),
             "score bonus": int(score), "target is type": 0, "tag": "KMM_Living"})
@@ -145,19 +145,35 @@ def _medicine(L, R):
         L.rep("medicine", "heals_on")
     for name in R["dialog_factions"]:
         fid = L.faction(name)
+        if fid is not None:
+            _heal_lines(L, R, name, fid)
+    # successor factions of the late world mod (it replaces towns of a listed faction): same field and lines, fixed sids
+    X = R.get("successors") or {}
+    for e in X.get("factions", []):
+        fid = L.faction(e["name"])
         if fid is None:
+            L.rep("medicine", "successor_missing")
             continue
-        made = []
-        for ev, key in ((EV_HEAL_START, "start"), (EV_HEAL_DONE, "done")):
-            d = L.dialogue(f"heal:{key}:{fid}", f"KMM heals stranger {key}: {name}", R["chance"], R["repetition_limit"])
-            L.cond(d, DC_IS_PLAYER, T_TARGET, 1)
-            d.refs["my faction"] = [Ref(fid, 0, 0, 0)]
-            d.refs["lines"] = [Ref(L.line(f"heal:{key}:{fid}", T_ME, R["texts_" + key]).sid, 0, 0, 0)]
-            made.append((d.sid, ev))
-            L.rep("medicine", "dialogues")
-        for p in L.packages_of_faction(fid):
-            s.add_refs(p, "dialogs", [Ref(d, ev, 0, 0) for d, ev in made])
-            L.rep("medicine", "packages")
+        if M[fid].values.get("heals strangers") is not True:
+            s.change(fid, values={"heals strangers": True})
+            L.rep("medicine", "successor_heals_on")
+        first = int(X["sid_base"]) + 10 * int(e["n"])
+        _heal_lines(L, R, e["name"], fid, [f"{first + i}-{s.mb.filename}" for i in range(4)])
+        L.rep("medicine", "successors")
+
+
+def _heal_lines(L, R, name, fid, sids=(None, None, None, None)):
+    made = []
+    for i, (ev, key) in enumerate(((EV_HEAL_START, "start"), (EV_HEAL_DONE, "done"))):
+        d = L.dialogue(f"heal:{key}:{fid}", f"KMM heals stranger {key}: {name}", R["chance"], R["repetition_limit"], sid=sids[2 * i])
+        L.cond(d, DC_IS_PLAYER, T_TARGET, 1)
+        d.refs["my faction"] = [Ref(fid, 0, 0, 0)]
+        d.refs["lines"] = [Ref(L.line(f"heal:{key}:{fid}", T_ME, R["texts_" + key], sid=sids[2 * i + 1]).sid, 0, 0, 0)]
+        made.append((d.sid, ev))
+        L.rep("medicine", "dialogues")
+    for p in L.packages_of_faction(fid):
+        L.s.add_refs(p, "dialogs", [Ref(d, ev, 0, 0) for d, ev in made])
+        L.rep("medicine", "packages")
 
 
 def _races_add(L, R):
@@ -540,6 +556,53 @@ def _boss_tier(L, S, v, squads):
     return 1 + sum(score >= x for x in B["bounds"]), round(score, 3)
 
 
+def _successor_bars(L, S, town, sides):
+    """Records of the late world mod (ctx.late) that replace a town under a world state ("override town", chains included),
+    take the place of its bar squads and pass the row's own checks: town type, a bar list of their own, an owner not at
+    hostile_max or lower with any of `sides` (the owner's unset relation is its "default relation")."""
+    import rw_world
+    lm = rw_world.rw_mod(L.ctx)
+    if lm is None:
+        return []
+    F = rw_world.full_view(L.ctx)
+    made = {it.sid for it in lm.items if not it.change & kmod.CHANGE_CHANGED}
+
+    def rel(a, b, unset):
+        it = F.get(a)
+        return next((r.v0 for r in SY._live(it.refs.get("relations", [])) if r.target == b), unset) if it else unset
+
+    out, todo, seen = [], [town], {town}
+    while todo:
+        for r in SY._live(F[todo.pop(0)].refs.get("override town", [])):
+            if r.target in seen or r.target not in F:
+                continue
+            seen.add(r.target)
+            todo.append(r.target)
+            t = F[r.target]
+            f = SY._live(t.refs.get("faction", []))
+            if (r.target in made and L.ctx.in_game(r.target) and f and SY._live(t.refs.get("bar squads", []))
+                    and F[f[0].target].name not in S.get("successor_skip", [])
+                    and t.values.get("type", 2) in S["town_types"]
+                    and all(min(rel(a, f[0].target, 0), rel(f[0].target, a, F[f[0].target].values.get("default relation", 0)))
+                            > S["hostile_max"] for a in sides)):
+                out.append((r.target, t))
+    return out
+
+
+def _late_bar(L, sid, src, ref):
+    """A bar squad added to a record of the late world mod: a change outside the streams' view (behavior.tribes_seed)."""
+    it = L.s.mb.items.get(sid)
+    if it is None:
+        it = L.s.mb.items[sid] = kmod.Item(src.type, 0, src.name, sid, kmod.CHANGE_CHANGED | (1 << 4))
+        L.s.late_sids.add(sid)
+        L.ctx.late_items[sid] = src
+        L.ctx.origin.setdefault(sid, sid.split("-", 1)[1])
+    refs = it.refs.setdefault("bar squads", [])
+    if all(x.target != ref.target for x in refs):
+        refs.append(ref)
+        L.rep("bars", "successor_bar_refs")
+
+
 def _bars(L, R):
     s, M = L.s, L.M
     S = R["survivors"]
@@ -647,6 +710,9 @@ def _bars(L, R):
                 for t in near:
                     s.add_refs(t[0], "bar squads", [Ref(q.sid, 1, chance, 0)])
                     L.rep("bars", "bar_refs")
+                    if S.get("successor_towns"):   # the variant stands instead of the town: the 3-town cap holds
+                        for vsid, vt in _successor_bars(L, S, t[0], (f, drifters)):
+                            _late_bar(L, vsid, vt, Ref(q.sid, 1, chance, 0))
             plan["variants"][kind] = (q.sid, chance, sum(m.v1 for m in members))
             L.rep("bars", "variants_" + kind + ("_remote" if remote else ""))
         if not near:
