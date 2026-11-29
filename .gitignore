@@ -56,6 +56,8 @@ tools/spike1/ref_ocs/
 !/data/gear_map_base.json
 docs/archive/
 *_pre_*.txt
+# test_t2_gov compares against this old KMM_Gov: a test fixture, tracked
+!build/KMM_Conductor/_dev/KMM_Gov_pre_t2.lua.txt
 _bak_*
 *.pre_*.txt
 docs/HANDOFF.md

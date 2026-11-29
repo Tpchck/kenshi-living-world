@@ -3,7 +3,8 @@ r"""T2 (2026-11-15): KMM_Gov — снимок NPC с TTL по реальному
   1) бенч: мир test_s5_perf (200 NPC, 10 кадров/с, метка кадра, set:has), Traces+Self (текущие) + «прочий» потребитель снимка
      (как скан дирижёра/Town/Tempo: свой кадр, раз в 0.7 с) под Gov ДО (_dev/KMM_Gov_pre_t2.lua.txt) и ПОСЛЕ (scripts/init/KMM_Gov.lua).
      Время Gov моделируется счётом API: os.clock = CLOCK + (вызовов API с начала кадра) * US.
-       US = 1 мкс — троттлинга нет ни у кого: честное сравнение работы (пик кадра, вызовов на окно, сборок, поведение);
+       US = 0.5 мкс — троттлинга нет ни у кого: честное сравнение работы (пик кадра, вызовов на окно, сборок, поведение;
+       при 1 мкс выросший Traces уже троттлится под старым Gov);
        US = 4 мкс — ДО воспроизводит игровой троттлинг из logs\debug.log («avg > 0.60 ms» у первого модуля кадра): сравнение учёта Gov.
   2) юнит-проверки снимка на мини-заглушках: удалённый персонаж не отдаётся и не трогается, ap/pl/town в позднем кадре заново, без has —
      правило одного кадра, без метки — правило ttl, кэши потребителя на снимке живут кадр, учёт gov:snapshot, маркеры сводки.
@@ -89,7 +90,7 @@ def mstat(v, m, f):
 
 PER = B.WIN / 10.0
 RES = {}
-for us in ("1e-6", "4e-6"):
+for us in ("0.5e-6", "4e-6"):
     Bv, Av = bench("BEFORE", GOV_OLD, us), bench("AFTER", GOV_NEW, us)
     RES[us] = (Bv, Av)
     print(f"\nN={B.N_NPC} NPC, {B.FPS} кадров/с, окно {B.WIN} с, модель времени {float(us) * 1e6:.0f} мкс на вызов API")
@@ -104,8 +105,8 @@ for us in ("1e-6", "4e-6"):
             print(f"{m:<8}{nm:<8}{mstat(v, m, 'avg_ms'):>11.3f}{mstat(v, m, 'peak_ms'):>11.3f}{(sk * 100 / max(1, runs + sk)):>10.1f}{mstat(v, m, 'n'):>5.0f}{pk:>14.0f}")
 
 # работа (без троттлинга ни у кого)
-Bv, Av = RES["1e-6"]
-check(sum(mstat(Bv, m, "skipped") for m in MODS) == 0, "1 мкс: ДО без троттлинга — сравнение работы честное")
+Bv, Av = RES["0.5e-6"]
+check(sum(mstat(Bv, m, "skipped") for m in MODS) == 0, "0.5 мкс: ДО без троттлинга — сравнение работы честное")
 check(num(Av, "FPEAK") <= num(Bv, "FPEAK") * 1.02, f"пик кадра (вызовов API) не выше, допуск 2% ({num(Av, 'FPEAK'):.0f} против {num(Bv, 'FPEAK'):.0f})")
 check(num(Av, "CAPI") < num(Bv, "CAPI"), f"вызовов API на окно меньше ({num(Av, 'CAPI'):.0f} против {num(Bv, 'CAPI'):.0f})")
 check(num(Av, BUILDS) < num(Bv, BUILDS), f"сборок снимка меньше ({num(Av, BUILDS):.0f} против {num(Bv, BUILDS):.0f})")
@@ -127,7 +128,7 @@ for m in MODS:
 check(sum(mstat(Av, m, "skipped") for m in MODS) == 0, "ПОСЛЕ: ни один модуль не троттлится из-за чужого снимка")
 check(num(Av, GS_AVG) > 0 and num(Av, GS_PK) > 0, "стоимость снимка учтена отдельно (stats()['gov:snapshot'])")
 for k in ("runaway", "lost", "selfev", "evsig"):
-    check(Av["sig"][k] == RES["1e-6"][1]["sig"][k], f"ПОСЛЕ при 4 мкс: {k} как при 1 мкс (поведение не зависит от цены вызова)")
+    check(Av["sig"][k] == RES["0.5e-6"][1]["sig"][k], f"ПОСЛЕ при 4 мкс: {k} как при 0.5 мкс (поведение не зависит от цены вызова)")
 log = ""
 try:
     with open(os.path.join(Av["tmp"], "debug.log"), encoding="utf-8", errors="replace") as f:

@@ -143,6 +143,10 @@ check(not O.state().L["o" .. hero.i], "outlaw removed after leader death")
 check(#O.state().q >= 1, "replacement queued")
 -- 5) облава рядом с игроком -> патруль закона
 local lawf; for fid, e in pairs(D.tr) do if e.tiers and e.tiers.T1 then lawf = fid; break end end
+-- Traces grants one "manhunt" request a game day, and the 300-day run above differs between launches (the seed does not fix
+-- pairs order): a real hunt near the gang may have spent day 800 already. A new game day, with no real hunt left to spend it.
+O.state().hunt = {}; O.state().heat = {}
+tick(801)
 O.state().hunt = { test = { u = 99999, r = "x", lf = lawf, x = hero.x + 200, z = hero.z + 200, tn = "Testtown", oi = -1 } }
 O._M.pend = nil
 local mb = (T.stats().by_tag or {}).manhunt or 0

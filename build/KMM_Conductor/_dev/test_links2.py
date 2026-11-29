@@ -15,8 +15,13 @@ import tempfile
 
 DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
 B = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init")
-MODEL = "C:/KenshiModMap/build/KMM_Stock/scripts/kmm_stock_model.lua"
-TRACES = "C:/KenshiModMap/build/KMM_Conductor/traces.json"
+MODEL = KMM_ROOT.replace("\\", "/") + "/build/KMM_Stock/scripts/kmm_stock_model.lua"
+TRACES = KMM_ROOT.replace("\\", "/") + "/build/KMM_Conductor/traces.json"
+# tables the build writes (not in git), read from this checkout only: say what is missing before any check runs
+_miss = [p for p in ("build/KMM_Conductor/traces.json", "build/KMM_Elite/scripts/kmm_elite_data.lua", "build/KMM_Town/scripts/kmm_town_data.lua")
+         if not _kp_os.path.exists(_kp_os.path.join(KMM_ROOT, p))]
+if _miss:
+    sys.exit("FAIL: missing %s; build first (tools/build/kmm_build.py --write all)" % ", ".join(_miss))
 TMP = tempfile.mkdtemp(prefix="kmm_links2_").replace("\\", "/")
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p
@@ -346,8 +351,8 @@ for x in res[1:]:
 # ============================================================ B. KMM_Elite
 src = open((KMM_ROOT + r"\build\KMM_Elite\_dev\test_elite.py"), encoding="utf-8").read()
 ESTUBS = re.search(r'STUBS = r"""(.*?)"""', src, re.S).group(1)
-EL = "C:/KenshiModMap/build/KMM_Elite/scripts/init/kmm_elite.lua"
-ESC = "C:/KenshiModMap/build/KMM_Elite/scripts"
+EL = KMM_ROOT.replace("\\", "/") + "/build/KMM_Elite/scripts/init/kmm_elite.lua"
+ESC = KMM_ROOT.replace("\\", "/") + "/build/KMM_Elite/scripts"
 
 
 def elite(code, name):

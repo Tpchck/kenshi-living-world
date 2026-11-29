@@ -134,6 +134,11 @@ def check(lines, paths=None, live=None):
     pos = {l: i for i, l in enumerate(lines)}
     ms = merge_state(lines, paths)
     errors += ms["errors"]
+    # KMM_Vram: ресурсный мод без потока, в git не входит и kmm_build его не пишет; без него generate() молча выпускает его
+    # из списка, и проверка ресурсов видит не ту картину, что в игре (boots_n.dds: EVA поверх Compressed Textures Project)
+    if "KMM_Vram" in lorder["kmm"] and "KMM_Vram" not in lorder.get("disabled", {}) \
+            and not os.path.exists(os.path.join(ROOT, "build", "KMM_Vram", "KMM_Vram.mod")):
+        errors.append("KMM_Vram не собран: python -I -X utf8 tools/vram/shrink.py (без него установка выбросит его из mods.cfg)")
     warns += ms["warns"]
     merged_src = set(ms["ok"]) if ms["active"] else set()
     for l in sorted(merged_src & set(lines)):

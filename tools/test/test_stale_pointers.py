@@ -15,6 +15,10 @@ _kp_sys.path.append(_kp_os.path.join(KMM_ROOT, "tools", "test")); import lua_har
 import glob, sys, tempfile  # noqa: E401
 
 B = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init")
+# the modules under test read tables the build writes (not in git): say so instead of failing later on a nil table
+_miss = [n for n in ("conductor.json", "relicrace.json") if not _kp_os.path.exists(_kp_os.path.join(KMM_ROOT, "build", "KMM_Conductor", n))]
+if _miss:
+    sys.exit("FAIL: build/KMM_Conductor lacks %s; build first (tools/build/kmm_build.py --write all)" % ", ".join(_miss))
 TMP = tempfile.mkdtemp(prefix="kmm_stale_").replace("\\", "/")
 L, st = _lh.open_lua()
 run = _lh.runner(L, st)

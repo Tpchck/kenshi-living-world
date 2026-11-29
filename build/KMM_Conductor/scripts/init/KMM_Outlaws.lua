@@ -1074,16 +1074,18 @@ function M.vis(C, O, D, cfg, T)
 end
 function M.vis_hunt(C, O, D, cfg, T)   -- облава рядом с игроком: патруль закона идёт от города к логову банды
   if M.pend and os.clock() - M.pend.t < cfg.pend_s then return end
+  M.hunt_wait = M.hunt_wait or {}
   for k, h in pairs(O.hunt) do
-    if not h.sp and M.near(T, h.x, h.z, cfg.vis_r) then
+    if not h.sp and os.clock() >= (M.hunt_wait[k] or 0) and M.near(T, h.x, h.z, cfg.vis_r) then
       local o = O.L["o" .. tostring(h.oi)]
       local sid = M.tier_sid(D, h.lf, 1)
-      h.sp = true
+      if not sid then h.sp = true end
       if sid then
         local okq, acc = pcall(T.request, { tag = "manhunt", fid = h.lf, sid = sid, n = 1, size = 4, from_x = h.x, from_z = h.z,
                                             to_x = o and o.x or h.x, to_z = o and o.z or h.z,
                                             on_spawn = function(pls) pcall(M.hunt_goal, h, pls) end })
-        if okq and acc then M.pend = { t = os.clock(), id = k }; M.stats.patrol = (M.stats.patrol or 0) + 1; M.log("manhunt patrol from " .. tostring(h.tn)) end
+        if okq and acc then h.sp = true; M.pend = { t = os.clock(), id = k }; M.stats.patrol = (M.stats.patrol or 0) + 1; M.log("manhunt patrol from " .. tostring(h.tn))
+        else M.hunt_wait[k] = os.clock() + (cfg.hunt_retry_s or 600) end   -- refused: the same hunt is asked again later
       end
       return
     end
