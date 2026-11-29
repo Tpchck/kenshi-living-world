@@ -43,7 +43,7 @@ proposed). The one restart window for save-breaking changes: not opened. Lore: d
   after a session = that call crashed. [?] affectRelations overload: the before/after line in debug.log decides.
 - Not seen in game: robot limbs from squad vendors on non-traders; the marker faction still taking relation 100.
 - Third-party price mod moved vanilla building costs to 10-20 (price scale: ask first). One store holds 1,000,000 past
-  the cash cap. T-009 weapon monotony; the buyer in the south; cartel names. Organ cutting on own characters: ask first.
+  the cash cap. T-009 weapon monotony; the buyer in the south; cartel names. Organ cutting on own characters stays (playtest word 29.11); player limb-cut verb in work.
 - Public repo: local history not pushed; clean-up rehearsed on a copy. Push only on the playtest word.
 
 ## Pillar checklist (ADR 0007)
