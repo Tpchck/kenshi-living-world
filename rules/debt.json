@@ -1,0 +1,64 @@
+{
+  "_doc": "Debt (docs/ideas/debt.md, playtest word 29.11). Data: tools/streams/debt.py (stream fix, after base_raids; fixed sids sid_base..sid_base+999 of KMM_Fix.mod, never renumber: conditions 1-99, effects 100-149, squad and campaign 150-199, lines 200-699, dialogues 700-799). The ledger is the lender's own relation with the borrower (the installed Imperial Bank pattern): a loan lowers it, a payment raises it. bank: the Imperial Bank bouncer's refusal answers also assign a bounty and start a hostile recovery campaign aimed at characters (Traders Guild taxman and noble revenge pattern); band_fix repairs the -15 band of the bank's own collector talk, whose 'more than -15' never holds at -15. loanshark: Blackshifter casino dealers lend, Blackshifter squads collect in their towns; every line needs the lender alive.",
+  "enabled": true,
+  "sid_base": 813000,
+  "bank": {
+    "enabled": true,
+    "faction": "315-social lives (UC).mod",
+    "bouncer": "435-social lives (UC).mod",
+    "hunter": "436-social lives (UC).mod",
+    "recovery_faction": "1088-gamedata.base",
+    "recovery_package": "2672-gamedata.base",
+    "recovery_squad": [2, 4],
+    "campaign_base": "59669-Dialogue.mod",
+    "campaign_values_from": "61460-Dialogue.mod",
+    "campaign_delay": [24, 72, 100],
+    "campaign_repeat_limit": 2,
+    "refusals": [
+      {"line": "494-social lives (UC).mod", "band": -10, "bounty": 1000},
+      {"line": "513-social lives (UC).mod", "band": -15, "bounty": 2000},
+      {"line": "529-social lives (UC).mod", "band": -20, "bounty": 3000},
+      {"line": "552-social lives (UC).mod", "band": -25, "bounty": 4000}
+    ],
+    "band_fix": {"line": "442-social lives (UC).mod", "from": -15, "to": -16}
+  },
+  "loanshark": {
+    "enabled": true,
+    "faction": "48743-Dialogue.mod",
+    "alive": "1533716-__world reactios swamp.mod",
+    "dealer_opening": "48363-Dialogue.mod",
+    "gang_package": "48719-Dialogue.mod",
+    "loans": [
+      {"give": 2000, "ledger": 10, "repay": 3000},
+      {"give": 5000, "ledger": 25, "repay": 7500}
+    ],
+    "free_above": -5,
+    "owes_below": -9,
+    "refuse_growth": 10,
+    "broke_growth": 5,
+    "see_chance": 35,
+    "repetition_limit": 3,
+    "talk_score": 30,
+    "texts": {
+      "ask": ["Lend me Cats.", "I need Cats. Darkbrow's Cats."],
+      "terms": ["Darkbrow lends. Darkbrow collects. Half again on top, and no date to hide behind.", "The house lends. Half again back. Nobody skips the house."],
+      "take": ["{give}.", "Make it {give}."],
+      "given": ["{repay} back. He knows your face now.", "{repay} back. Short of it, you pay in bone."],
+      "decline": ["Forget it.", "Not today."],
+      "declined": ["Your loss.", "Then stop wasting the table."],
+      "bring": ["I've brought Darkbrow's Cats.", "Here to square the house."],
+      "count": ["Count it out.", "Let's see it."],
+      "pay": ["{repay}.", "Take {repay}."],
+      "paid": ["Square. For now.", "Smart. Darkbrow likes smart."],
+      "later": ["Not yet."],
+      "warned": ["Then don't make us come looking.", "Clock's not on your side."],
+      "stop": ["/OI/! Darkbrow's Cats.", "You. The house wants a word.", "Hold it. You owe."],
+      "demand": ["You owe the house. Pay, or walk on stumps.", "Darkbrow's Cats. All of it. Now."],
+      "pay_now": ["Take it. ({repay})"],
+      "broke": ["I don't have it.", "I'm dry. Give me time."],
+      "refuse": ["Tell Darkbrow to wait.", "Go to hell."],
+      "beat": ["Cripples earn good money begging.", "We start making exceptions, people get lax."],
+      "beat_refuse": ["He doesn't wait.", "Wrong answer."]
+    }
+  }
+}
