@@ -343,6 +343,12 @@ step 3) unless a fault is proven; each yes is built in its wave with its own pas
 - Level the price scale of modded cities (15) only in the final price audit, towards the installed vanilla scale.
 Q2 (a dead gang chief ends its raids) is answered by ADR 0014 and 0015.
 
+### Ideas noted from a public mod page (an NPC AI rework; its file was not read, nothing is copied)
+Check in our data first; if the vanilla records show the same gap, do it with our own records: gate guards and town police
+walk back into town instead of standing outside; shop and bar guards keep a day (post, sit, tire in the evening, sleep);
+guards treat and carry the unconscious to beds; more NPCs sleep by night or day; the vanilla fault where noble guards kill
+slaves at slave camps; hungry or unarmed raiders pick up weapons (ours: NPCs wield the best carried weapon).
+
 ## 5. Refused or blocked
 
 | item | state | reason |
