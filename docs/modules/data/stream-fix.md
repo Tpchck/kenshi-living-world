@@ -52,6 +52,15 @@ stream-pa_zone, stream-rw_world).
   traders; extra low-chance street checks for Astartes targets. No new hostility or relation change. Sign: a wary line
   near the squad; test tools/test/test_astartes.py.
 - `xp_curve`: CONSTANTS for growth on stronger foes (XP ratio bonus). `rivals`: Q1 rival templates (seekers, rivals.json) and their data.
+- `rivals.peers` (switch `rivals.peers.enabled`; off with `rivals`): three weak bands of nobodies in rags, "Ragged
+  treasure hunters", "Ragged scavengers", "Ragged travellers" (sids 802000-802021). Each copies a rival squad's faction
+  and AI packages (long-range wandering, bar) with a leader and 1-3 or 1-4 followers copied from a weak fighter: rags, a
+  club, stick or plank of the lowest makers, one basic first aid kit. 12 fixed biome weights, 27 in all, only where the
+  source squad already spawns; not shifted by relics `rival_danger`. Report: `peers_bands`, `peers_biome_refs`,
+  `peers_biome_weight`, `peers_biome_without_source:*`. Whether the same band lives on out of sight is unproven, and
+  nothing here makes survivors grow. Test: tools/test/test_peers_limbs.py.
+  Passive sign: the same named band type in two places in saves (tools/kmod.py); the same squad in two saves days apart,
+  moved or with changed members.
 - `owner_restore`: 31 fields returned to KMM_Fix after MEGA Item Integration rolled them back. `race_unlink`: forbidden races (soul bodies) removed from
   spawns.
 - Children (T-012 step 1): race_unlink group `children` = name rx (child, juvenile/juvenille, hatchling, kid, teen, names starting with Young) plus the

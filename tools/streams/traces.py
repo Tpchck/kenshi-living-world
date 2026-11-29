@@ -18,6 +18,7 @@ import random
 import re
 import zlib
 
+import cyber
 import kmod
 import weapon_share
 from kmod import Ref
@@ -464,6 +465,9 @@ def build(ctx, s, rules):
                 for k, val in limbs:
                     sh.append(Ref(vcfg["limbs"][k], val, 100, 0))
                 c.refs["starting health"] = sh
+                if label in vcfg.get("metal_variants", []) and not single:   # A09: metal where his side wears it, else the stump
+                    cyber.returned_limbs(ctx, s, c, fd["name"], "town_veterans", f"{fid}:{label}",
+                                         only_slot=cyber.SLOTS[0])   # the left arm of the "one-armed" variant
                 vch.append(c)
             vq = s.new("SQUAD_TEMPLATE", f"{_pub(fd['name'])} veterans", template=main_sq.sid)
             for k in ("leader", "squad", "squad2", "squad3", "vendors", "special", "world state"):

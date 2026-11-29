@@ -24,6 +24,11 @@ last_verified: 2026-11-23
   Drifter
   AI); a "wrecked caravan" (clone of a trade squad without a shop, killed by Lua right after spawn); exotic gear only for WH factions (budget 2 %).
 - `veteran`: maimed templates (negative limb value) and, since 98fb998, "KMM <faction> Veterans" in the bar squads of 75 towns at 25 %.
+- Veteran limbs: the veteran variants in `veteran.metal_variants` ("one-armed") of a faction whose culture or warband
+  group wears metal get a prosthetic on that left arm instead of the stump (cyber.json `returned`, rank
+  `town_veterans`, ceiling T3 and the culture's own; report `limbs_metal:town_veterans`). Other factions and the
+  "cripple" variant keep their stumps; single-fighter veterans are untouched. Switch: `returned.enabled`.
+  Passive sign: veterans in bars in a save, some with a metal left arm, some without it (tools/kmod.py).
 - Writes build/KMM_Conductor/traces.json (template map) for KMM_Traces.
 
 ## State and switches

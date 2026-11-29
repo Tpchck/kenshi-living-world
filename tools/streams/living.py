@@ -555,6 +555,7 @@ def _bars(L, R):
     hb = _homeless_biomes(L)
     fsq = L.syn.get("fac_squads", {})
     V, RM = S["variants"], S["remote"]
+    import cyber
     import pa_zone
     PZ = pa_zone.load_rules()
     PW = pa_zone.World(L.ctx, s, PZ) if PZ.get("enabled") else None
@@ -629,6 +630,8 @@ def _bars(L, R):
                                 new = weapon_share.refill(had, c.refs[cat])
                                 c.refs[cat] = [new.get(r.target, r) for r in c.refs[cat]]
                             L.rep("bars", "gear_dropped", len(SY._live(src.refs.get(cat, []))) - len(c.refs[cat]))
+                # A09: metal or a stump by the dead boss's side and the rank
+                cyber.returned_limbs(L.ctx, s, c, M[f].name if f in M else "", kind, c.sid)
                 if kind == "returners":   # the dead boss's own relic or power armour on his returning men
                     c.refs["clothing"] = [Ref(r.target, r.v0, r.v1, r.v2) for r in boss_pa] + c.refs.get("clothing", [])
                 for cat in ("dialogue package", "dialogue package player", "faction", "blueprints"):

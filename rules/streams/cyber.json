@@ -51,6 +51,34 @@
    "bandits_reavers": {"max_tier": "T2", "origins": ["generic"], "items": 4}
   }
  },
+ "returned": {
+  "_why": "A09 (docs/ideas/combat-body.md item 6, races-progression.md R5): town veterans (traces) and the survivors of a dead boss's gang in bars or the wastes (living bars) come back marked, one limb per record. Cultures of metal: a prosthetic of the listed origins, tier = the lower of the culture and the rank ceiling (concept rule 6: T3 at most where they sit in towns); a chance below 100 leaves the others their own limb. Stump cultures (the limb shares of the gear map put the Holy Nation at the bottom; cannibals are savages): an arm is missing, rolled once per record at build time by stump_chance. Every other culture and the races of warbands.skip_race_rx stay unchanged. A worn limb is loot like any other.",
+  "enabled": true,
+  "ranks": {
+   "seasoned": {"chance": 40, "max_tier": "T1", "stump_chance": 0},
+   "veterans": {"chance": 70, "max_tier": "T2", "stump_chance": 50},
+   "returners": {"chance": 100, "max_tier": "T3", "stump_chance": 50},
+   "town_veterans": {"chance": 100, "max_tier": "T3", "stump_chance": 0}
+  },
+  "metal": {
+   "bandits_starving": {"max_tier": "T1", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "bandits_dust": {"max_tier": "T2", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "bandits_blood": {"max_tier": "T2", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "bandits_reavers": {"max_tier": "T3", "origins": ["generic", "culture:Guild of Surgeons", "culture:Skeletons"]},
+   "drifters": {"max_tier": "T1", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "nomads": {"max_tier": "T1", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "shek": {"max_tier": "T2", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "uc": {"max_tier": "T3", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "uc_peasants": {"max_tier": "T1", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "traders": {"max_tier": "T2", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "slavers": {"max_tier": "T2", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "manhunters": {"max_tier": "T2", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "tech_hunters": {"max_tier": "T3", "origins": ["culture:Guild of Surgeons", "culture:Skeletons", "generic"]}
+  },
+  "stump_cultures": ["hn", "hn_outlaws", "cannibals"],
+  "stump_value": -150,
+  "body_parts": {"50": "28-gamedata.quack", "51": "29-gamedata.quack", "52": "30-gamedata.quack", "53": "31-gamedata.quack"}
+ },
  "warbands": {
   "_why": "A share of the members of these factions (and of the characters their squads use) gets robotic limbs through robot limbs. share = wanted share of characters with at least one robotic limb; the engine rolls every limb alone (val1 against the keep entries), so a per-limb chance q gives 1-(1-q)^4. Only raised, never lowered. Characters that also serve in bars, as town staff, as unique, elite or town guards are left alone (place caps). max_tier = highest limb tier; tier_by_place caps it for squads seen in a place (the top tier stays in the wastes and remote zones).",
   "enabled": true,

@@ -74,6 +74,14 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
     platoon with cats in a save, away from towns.
 - `bridge`: reserved WORLD_EVENT_STATE records answered by runtime Bridge; writes kmm_bridge_data.lua.
 
+- Returned limbs (rules/streams/cyber.json `returned`, switch `returned.enabled`; `cyber.returned_limbs`, one limb per
+  new record): the seasoned, veterans and returners copies of a dead boss's gang get metal by the gang's culture (or its
+  warband group): chance 40, 70, 100; tier ceiling T1, T2, T3, held lower by culture. Holy Nation and cannibal cultures
+  get a missing arm instead (veterans and returners, 50 % per record at build time; the data of 29.11 produced none on
+  this path). Recruits, other cultures and the warbands' skipped races are unchanged. Report: `limbs_metal:*`,
+  `limbs_metal_tier:*`, `limbs_stump:*`, `limbs_unchanged:*`, `limbs_skip_race`.
+  Passive sign: a "Survivors of ..." squad member in a save wearing a robot limb or missing an arm.
+
 ## State and switches
 - One enabled flag per row (`road_hunters`, `street` have their own). Records keep sids (registry key prefix `liv:`); survivors records 710803-710818 rewritten in place.
 

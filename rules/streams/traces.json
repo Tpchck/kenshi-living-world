@@ -19,6 +19,7 @@
   "_bar": "T-003: per bar town (TownType in bar_town_types) an own WORLD_EVENT_STATE \"KMM veterans in <town>\" (false by data, false_npc) and a copy of the faction veteran squad gated by it in the town bar squads at bar_chance %; KMM_Veterans opens the gate through KMM_Native.ws_set while veterans of a real battle sit in the town (traces.json veteran_ws)",
   "bar_chance": 25,
   "single_rx": "terminator",
+  "metal_variants": ["one-armed"],
   "bar_town_types": [2, 3],
   "limbs": {
    "left arm": "28-gamedata.quack",

@@ -1760,10 +1760,52 @@ def rivals(ctx, s, rules):
         s.report[f"rivals:{sq.name} [{tier} {pw}] w{users[sid]}" + (" longrange" if rm else "") + (" +bar" if any(a.target == bar for a in add) else "")] = 1
         if sid in RV["prospectors"]:
             looters[sid] = {"name": sq.name or sid, "tier": tier, "pw": pw}
+    peers(ctx, s, RV.get("peers") or {})
     dst = os.path.join(KMM_ROOT, "build", "KMM_Conductor", "rivals.json")
     json.dump({"_doc": "RIVALS Q1 (fix.py rivals): шаблоны отрядов-искателей с пакетом LOOTING, по ним KMM_RelicRace узнаёт грабителей руин (X4)",
                "prospectors": looters}, open(dst, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
     s.report["rivals_looters_json"] = len(looters)
+
+
+def peers(ctx, s, P):
+    """A06 (rules/streams/fix.json rivals.peers): other nobodies who start with nothing. Each band is a copy of a rival squad
+    template (taken after the rivals pass above: its faction and AI packages, so it wanders and sits in bars as its source
+    does) led and filled by a copy of a weak fighter in rags. Fixed biome weights, only in biomes where the source squad
+    already spawns; nothing here is tied to the player. Fixed sids: sid_base + 10*n squad, +1 fighter."""
+    if not P.get("enabled"):
+        return
+    base = int(P["sid_base"])
+    for B in P["bands"]:
+        src, who = ctx.M.get(B["squad"]), ctx.M.get(B["member"])
+        if src is None or src.type_name != "SQUAD_TEMPLATE" or who is None or who.type_name != "CHARACTER":
+            raise KeyError(f"peers: {B['key']}: source squad or fighter not found")
+        n = base + 10 * int(B["n"])
+        c = s.new("CHARACTER", who.name, template=who.sid, sid=f"{n + 1}-{s.mb.filename}", values=dict(P["fighter_values"]))
+        for cat in ("clothing", "weapons", "weapon level", "inventory", "crossbows", "backpack", "blueprints"):
+            c.refs.pop(cat, None)
+
+        def item(tname, sid):
+            return ctx.find(tname, None, sid).sid
+
+        c.refs["clothing"] = [Ref(item("ARMOUR", sid), 1, int(w), 0) for sid, w in P["clothing"]]
+        c.refs["weapons"] = [Ref(item("WEAPON", sid), 1, 0, int(w)) for sid, w in P["weapons"]]
+        c.refs["weapon level"] = [Ref(item("WEAPON_MANUFACTURER", sid), int(w), 0, 0) for sid, w in P["weapon_level"]]
+        c.refs["inventory"] = [Ref(item("ITEM", sid), int(q), 0, 0) for sid, q in P["inventory"]]
+        q = s.new("SQUAD_TEMPLATE", B["name"], template=src.sid, sid=f"{n}-{s.mb.filename}", values={"is trader": False})
+        for cat in ("leader", "squad", "squad2", "squad3", "choosefrom list", "animals", "vendors", "special", "world state",
+                    "dialog leader", "dialog squad", "race override"):
+            q.refs.pop(cat, None)
+        q.refs["leader"] = [Ref(c.sid, 1, 0, 0)]
+        q.refs["squad"] = [Ref(c.sid, int(B["followers"][0]), int(B["followers"][1]), 0)]
+        for biome, w in B["biomes"]:
+            bg = ctx.find("BIOME_GROUP", biome)
+            if not any(r.target == src.sid and r.v0 > 0 for r in bg.refs.get("homeless spawns", [])):
+                s.report[f"peers_biome_without_source:{B['key']}:{biome}"] += 1
+                continue
+            s.add_refs(bg.sid, "homeless spawns", [Ref(q.sid, int(w), 0, 0)])
+            s.report["peers_biome_refs"] += 1
+            s.report["peers_biome_weight"] += int(w)
+        s.report["peers_bands"] += 1
 
 
 def kb_f32(v):

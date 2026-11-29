@@ -388,6 +388,78 @@ def apply_warbands(ctx, s, R, rows):
         s.report["cyber_warband_p_permille:" + g] += int(round(prob_any(kr) * 1000))
 
 
+def dummies(ctx):
+    """{slot: sid} of the "keep the own limb" entries of the four limb slots."""
+    out = {}
+    for it in sorted(ctx.all("LIMB_REPLACEMENT"), key=lambda i: i.sid):
+        if (it.name or "").startswith("Dummy") and it.values.get("slot") in SLOTS:
+            out.setdefault(it.values["slot"], it.sid)
+    return out
+
+
+def returned_limbs(ctx, s, ch, faction, rank, key, R=None, rows=None, only_slot=None):
+    """A09 (rules/streams/cyber.json returned): a fighter who comes back (town veteran, gang survivor) carries the mark of
+    his side and rank on one limb of his own new record `ch`: a metal limb for the cultures that wear metal (grade held by
+    culture and rank; a chance below 100 competes with the own limb), a missing arm for the cultures that do not. Other
+    cultures and skipped races stay as they are. only_slot: the metal goes on that limb or nowhere. Seeded by `key`. -> "metal", "stump" or None."""
+    R = R or rules()
+    RT = R.get("returned") or {}
+    if not (R.get("enabled") and RT.get("enabled")):
+        return None
+    K = RT["ranks"].get(rank)
+    if not K:
+        return None
+    skip = re.compile(R["warbands"]["skip_race_rx"], re.I)
+    if any(skip.search(ctx.M[r.target].name or "") for r in _live(ch.refs.get("race", [])) if r.target in ctx.M):
+        s.report["limbs_skip_race"] += 1
+        return None
+    cid = LG.culture_of(faction, LG.table())
+    C = RT["metal"].get(cid)
+    if C is None and cid not in RT["stump_cultures"]:   # a faction without a culture row: its warband group decides
+        C = next((G for _, G in sorted(R["warbands"]["groups"].items()) if faction in G["factions"]), None)
+    rng = random.Random(int(R["seed"]) + zlib.crc32(("returned:%s" % key).encode()))
+
+    def own_slot(slot):
+        """Drop what the copied record already says about this limb: its limb list and its starting damage."""
+        part = RT["body_parts"][str(slot)]
+        for cat, gone in (("robot limbs", lambda r: r.target in ctx.M and ctx.M[r.target].values.get("slot") == slot),
+                          ("starting health", lambda r: r.target == part)):
+            ch.refs[cat] = [r for r in ch.refs.get(cat, []) if not gone(r)]
+
+    if C:
+        dummy = dummies(ctx)
+        if set(dummy) != set(SLOTS):
+            s.report["limbs_no_dummy"] += 1
+            return None
+        rows = pool(ctx, R) if rows is None else rows
+        cap = TIERS[min(tier_rank(C["max_tier"]), tier_rank(K["max_tier"]))]
+        slots = [sl for sl in SLOTS if only_slot in (None, sl) and pick(rows, C["origins"], cap, slot=sl)]
+        if not slots:
+            s.report["limbs_no_limb:" + str(cid)] += 1
+            return None
+        slot = rng.choice(slots)
+        cand = pick(rows, C["origins"], cap, slot=slot)
+        p = rng.choices(cand, weights=[int(R["tier_weight"][x["tier"]]) for x in cand])[0]
+        chance = int(K["chance"])
+        own_slot(slot)
+        new = [Ref(p["sid"], int(R["quality"][p["tier"]]), chance, 0)]
+        if chance < 100:
+            new.append(Ref(dummy[slot], -1, 100 - chance, 0))
+        ch.refs["robot limbs"] = ch.refs.get("robot limbs", []) + new
+        s.report["limbs_metal:" + rank] += 1
+        s.report["limbs_metal_tier:" + p["tier"]] += 1
+        return "metal"
+    if cid in RT["stump_cultures"] and rng.randrange(100) < int(K.get("stump_chance", 0)):
+        slot = rng.choice(SLOTS[:2])   # an arm: a squad that walks keeps its legs
+        own_slot(slot)
+        ch.refs["starting health"] = ch.refs.get("starting health", []) + [
+            Ref(RT["body_parts"][str(slot)], int(RT["stump_value"]), 100, 0)]
+        s.report["limbs_stump:" + rank] += 1
+        return "stump"
+    s.report["limbs_unchanged:" + rank] += 1
+    return None
+
+
 def check_config(R, wardrobe_rules):
     """Build errors of the rules: a limb tier above the T-006 place caps (shops and loot sit in towns, warbands walk the roads)."""
     err = []

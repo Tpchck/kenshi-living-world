@@ -868,7 +868,25 @@
     "28-Leviathan Overhaul.mod": "Leviathan Hunter"
    }
   },
-  "visitor_strength": {
+  "peers": {
+   "_doc": "A06 (docs/ideas/races-progression.md R1, playtest word 29.11: write ahead): other nobodies who start with nothing, as the Castaway and the Homeless and Rock Bottom starts do. fix.py peers copies three rival squads (their faction and AI packages stay: wandering out of sight and the bar) and fills each with one weak fighter in rags, a cheap blade or club of the lowest makers and one basic kit. biomes: fixed spawn weights, only where the source squad already spawns; not part of the relics rival_danger shift; never tied to the player. sids: sid_base + 10*n squad, +1 fighter; never reuse n. Growth of the survivors is not in this item.",
+   "enabled": true,
+   "sid_base": 802000,
+   "fighter_values": {"combat stats": 10, "ranged stats": 0, "stats randomise": 5, "armour grade": 0, "armour upgrade chance": 0, "money min": 0, "money max": 60, "money item min": 0, "money item max": 0, "bounty chance": 0, "unique": false},
+   "clothing": [["551-gamedata.base", 100], ["2308-clothes_v1.mod", 40], ["2309-clothes_v1.mod", 60], ["42060-rebirth.mod", 30], ["51642-rebirth.mod", 20], ["557-gamedata.base", 25]],
+   "weapons": [["52295-rebirth.mod", 40], ["2064-gamedata.base", 40], ["902-gamedata.base", 20]],
+   "weapon_level": [["912-gamedata.base", 40], ["52294-rebirth.mod", 60]],
+   "inventory": [["209-gamedata.base", 1]],
+   "bands": [
+    {"n": 0, "key": "hunters", "name": "Ragged treasure hunters", "squad": "95750-rebirth.mod", "member": "62657-Dialogue.mod", "followers": [1, 3],
+     "biomes": [["Stobe's Gamble", 2], ["The Crags", 2], ["The Pits", 2]]},
+    {"n": 1, "key": "scavengers", "name": "Ragged scavengers", "squad": "19-Minor Faction Overhaul - Scavengers.mod", "member": "15-Minor Faction Overhaul - Scavengers.mod", "followers": [1, 4],
+     "biomes": [["Border Zone", 3], ["Dreg", 3], ["The Hook", 3], ["Sinkuun", 2]]},
+    {"n": 2, "key": "travellers", "name": "Ragged travellers", "squad": "62658-Dialogue.mod", "member": "62657-Dialogue.mod", "followers": [1, 3],
+     "biomes": [["Border Zone", 2], ["The Hook", 2], ["Bast", 2], ["Stenn Desert", 2], ["Heng", 2]]}
+   ]
+  },
+ "visitor_strength": {
    "_doc": "T-007 step 4 (ADR 0004 P5): build check tools/streams/visitor_strength.py. A foreign squad of a civilized town bar or roaming list has strength <= margin x the strongest guard squad of the town; strength = size x level (STATS first) x gear (1 + gear_span x mean arms rank/6). Own faction, allies (relations >= ally_min both ways) and squads with no faction are not counted.",
    "margin": 1.0,
    "gear_span": 1.0,
