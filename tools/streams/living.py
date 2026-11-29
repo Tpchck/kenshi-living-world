@@ -988,6 +988,11 @@ def _street(L, R):
     street.apply(L.ctx, L.s, R, L.R_law["searches"])
 
 
+def _carriers(L, R):
+    import carriers   # criminal-paths item 6: fixed sids 815000+, no registry numbers taken
+    carriers.apply(L.ctx, L.s, R, L.R_law["searches"])
+
+
 def _prices(L, R):
     s, M = L.s, L.M
     items = collections.defaultdict(list)
@@ -1106,7 +1111,7 @@ def _write_lua(path, data):
 
 
 ROWS = (("medicine", _medicine), ("rumors", _rumors), ("aftermath", _aftermath), ("arrival", _arrival), ("bars", _bars),
-        ("law", _law), ("road_hunters", _road_hunters), ("street", _street),
+        ("law", _law), ("road_hunters", _road_hunters), ("street", _street), ("carriers", _carriers),
         ("prices", _prices), ("slavery", _slavery), ("races_add", _races_add),
         ("frontline", lambda L, R: __import__("frontline").apply(L, R)),
         ("roads", roads.apply),   # tools/streams/roads.py

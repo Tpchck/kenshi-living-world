@@ -49,6 +49,14 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   innocent searched too, contraband by the engine's per-item check), NPC targets get the face check and a flavour line only.
   Dialogue chance 5 (NPC 3), repeat one week, one at a time. The `law` carriers dialogues now fire on roads only
   (`law.roads_only`). Counters `liv_street_dialogues`, `liv_street_records`, `liv_street_missing`; test tools/test/test_street.py.
+- `carriers` (criminal-paths item 6, playtest word 29.11; tools/streams/carriers.py, fixed sids 815000-815299 of KMM_Fix.mod): the same four
+  patrol packages also search NPC carriers on roads: a monologue on EV_I_SEE_NEUTRAL_SQUAD, outside non-player towns, leader, target in range, not
+  the player, not enemy or ally, not downed or imprisoned, target carries an item its culture bans (DC_HAS_ILLEGAL_ITEM); the line assigns a
+  3000 bounty (DA_ASSIGN_BOUNTY) and arrests. Chance 12, one week per speaker. The player is searched by `law` (vanilla tree). Swamp runners and
+  smuggler squads that cross UC, Shek or Holy land meet these patrols. Switch `carriers.enabled`. Counters `liv_carrier_dialogues`,
+  `liv_carrier_records`, `liv_carrier_missing`; test tools/test/test_carriers.py. Unproven [?]: whether DC_HAS_ILLEGAL_ITEM is read for an NPC
+  target, which crime (SMUGGLING or other) and which faction DA_ASSIGN_BOUNTY gives, whether the engine runs the arrest between NPCs. Sign: a
+  bountied runner or smuggler under a law faction (UC, Shek, Holy Nation) in a save, caged or dead on a road, after a pass of a patrol.
 - `frontline` (playtest word 29.11; tools/streams/frontline.py, data only, fixed sids 797000-797999 of KMM_Fix.mod): state-gated biome spawns.
   `antislaver`: 6 Anti-Slaver patrol copies where a master's slave caravan walks, while Tinfist and that master live. `wars`: 2 war bands (Holy
   Nation and Shek in the Border Zone) while both leaders live; the Gulf and Skimsands entries went after the lore check (the Shek reach the

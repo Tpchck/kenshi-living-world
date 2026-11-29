@@ -112,6 +112,12 @@
     ],
     "flavour_texts": ["Hold it. Let me see what you carry.", "Stand still. A routine check.", "Show me your hands. The patrol is looking at everyone today."]
   },
+  "carriers": {
+    "enabled": true,
+    "_doc": "criminal-paths item 6 (playtest 29.11): the four law patrols also search NPC carriers on roads (outside towns): a squad carrying an item its culture bans gets a bounty and is arrested. The player is searched by `law`. Fixed sids 815000-815299.",
+    "sid_base": 815000, "chance": 12, "repetition_limit": 4, "score_bonus": 30, "bounty": 3000,
+    "texts": ["Halt. What is in that pack? ... Contraband. You are under arrest.", "Stop there. I smell the swamp on you. Open the bags... Smuggler. Hold still.", "Patrol. Show me your cargo. Banned goods, I see. Come with me."]
+  },
   "prices": {
     "enabled": true,
     "_doc": "Ценовой градиент: дешевле то, что земля фракции производит, дороже то, чего у неё нет (процент в val0, как в ванили). Уже указанный в культуре товар не трогается. empire lawless (по жителям базовых городов): гидропоника The Free City даёт Greenfruit, руины и мастерские техников (Expedition 4/5, The Old Prison, World's Ruin, The Free City) дают детали; пекарни и фермерской лавки как жителя там нет. empire but more worldly (города Free Traders: Holy Mines и Slave Farm S в их захвате): фермерские жители и пекарня, кузнецов и бронников нет.",
