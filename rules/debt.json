@@ -20,7 +20,32 @@
       {"line": "529-social lives (UC).mod", "band": -20, "bounty": 3000},
       {"line": "552-social lives (UC).mod", "band": -25, "bounty": 4000}
     ],
-    "band_fix": {"line": "442-social lives (UC).mod", "from": -15, "to": -16}
+    "band_fix": {"line": "442-social lives (UC).mod", "from": -15, "to": -16},
+    "messenger": {
+      "name": "Guild debt notice",
+      "display": "Debt Notice",
+      "loans": ["316-social lives (UC).mod", "164-social lives (UC).mod", "165-social lives (UC).mod"],
+      "payments": [
+        "320-social lives (UC).mod",
+        "180-social lives (UC).mod",
+        "188-social lives (UC).mod",
+        "198-social lives (UC).mod",
+        "201-social lives (UC).mod",
+        "325-social lives (UC).mod"
+      ],
+      "term": [168, 216, 100],
+      "recovery_delay": [72, 120, 100],
+      "texts": {
+        "first": [
+          "The bank's term is up, /YOURNAME/. The ledger shows you owe it.",
+          "Term's ended, /YOURNAME/. The bank counts every day."
+        ],
+        "last": [
+          "Settle at the counter. The next men the bank sends will not talk.",
+          "Pay it in, or the bank stops asking and starts hiring."
+        ]
+      }
+    }
   },
   "loanshark": {
     "enabled": true,
@@ -28,10 +53,7 @@
     "alive": "1533716-__world reactios swamp.mod",
     "dealer_opening": "48363-Dialogue.mod",
     "gang_package": "48719-Dialogue.mod",
-    "loans": [
-      {"give": 2000, "ledger": 10, "repay": 3000},
-      {"give": 5000, "ledger": 25, "repay": 7500}
-    ],
+    "loans": [{"give": 2000, "ledger": 10, "repay": 3000}, {"give": 5000, "ledger": 25, "repay": 7500}],
     "free_above": -5,
     "owes_below": -9,
     "refuse_growth": 10,
@@ -41,7 +63,10 @@
     "talk_score": 30,
     "texts": {
       "ask": ["Lend me Cats.", "I need Cats. Darkbrow's Cats."],
-      "terms": ["Darkbrow lends. Darkbrow collects. Half again on top, and no date to hide behind.", "The house lends. Half again back. Nobody skips the house."],
+      "terms": [
+        "Darkbrow lends. Darkbrow collects. Half again on top, and three days before a runner comes looking.",
+        "The house lends. Half again back. A runner comes when the days are up."
+      ],
       "take": ["{give}.", "Make it {give}."],
       "given": ["{repay} back. He knows your face now.", "{repay} back. Short of it, you pay in bone."],
       "decline": ["Forget it.", "Not today."],
@@ -59,6 +84,24 @@
       "refuse": ["Tell Darkbrow to wait.", "Go to hell."],
       "beat": ["Cripples earn good money begging.", "We start making exceptions, people get lax."],
       "beat_refuse": ["He doesn't wait.", "Wrong answer."]
+    },
+    "messenger": {
+      "name": "Blackshifter debt runner",
+      "display": "Darkbrow's Runner",
+      "template": "50639-rebirth.mod",
+      "leader": "48711-Dialogue.mod",
+      "package": "2672-gamedata.base",
+      "base": "59669-Dialogue.mod",
+      "values_from": "61460-Dialogue.mod",
+      "term": [72, 120, 100],
+      "growth": 5,
+      "texts": {
+        "first": ["The clock ran out, /OUTLANDER/. Darkbrow's Cats.", "Time's up. The house wants what it lent."],
+        "last": [
+          "Another day, another half-again on the pile. Come to the table or meet the boys.",
+          "Every day you ignore it costs you more. Darkbrow doesn't forget."
+        ]
+      }
     }
   }
 }

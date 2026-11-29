@@ -78,6 +78,37 @@ def _is(M, sid, tname):
     return sid in M and M[sid].type_name == tname
 
 
+def messenger(mk, spec, faction, template, leader, package, base, values_from, owes, repeat_limit):
+    """End-of-term messenger: a one-man hostile target-characters campaign (the only kind the data has) whose arrival monologue
+    ("dialog announcement", 303 vanilla users) is spoken only while the debt stands (`owes`). The campaign is triggered from the
+    loan line with the term as delay; payment lines lock it, loan lines unlock it. Returns the campaign."""
+    M = mk.M
+    squad = mk.new("camp", "SQUAD_TEMPLATE", spec["name"], template=template)
+    for cat in ("dialog leader", "dialog", "dialog squad", "AI packages", "faction", "leader", "squad", "vendors", "housemates", "special items"):
+        squad.refs.pop(cat, None)
+    squad.refs.update({"faction": [Ref(faction, 0, 0, 0)], "leader": [Ref(leader, 1, 0, 0)], "AI packages": [Ref(package, 0, 0, 0)]})
+    last = mk.line(T_ME, spec["texts"]["last"], **spec.get("last_refs", {}))
+    first = mk.line(T_ME, spec["texts"]["first"], [last], conditions=[owes])
+    ann = mk.dialogue(spec["name"] + " (announcement)", True, 100, 0, 0, [], [first])
+    src = M[values_from].values
+    keep = ("ignores nogo zones", "is hostile", "target characters", "num forces", "travel speed loaded", "travel speed unloaded")
+    camp = mk.new("camp", "FACTION_CAMPAIGN", spec["name"] + " (dialogue trigger)",
+                  values=dict({k: src[k] for k in keep if k in src}, **{"repeat limit": F32(float(repeat_limit)), "display name": spec["display"]}),
+                  refs={"inherits from": [Ref(base, 0, 0, 0)], "faction override": [Ref(faction, 0, 0, 0)],
+                        "squads to use": [Ref(squad.sid, 100, 0, 0)], "dialog announcement": [Ref(ann.sid, 0, 0, 0)]})
+    mk.s.report["debt_messengers"] += 1
+    return camp
+
+
+def term_lines(mk, camp, term, loans, payments):
+    d0, d1, ch = (int(x) for x in term)
+    for ln in loans:
+        mk.s.add_refs(ln, "trigger campaign", [Ref(camp.sid, d0, d1, ch)])
+        mk.s.add_refs(ln, "unlock campaign", [Ref(camp.sid, 0, 0, 0)])
+    for ln in payments:
+        mk.s.add_refs(ln, "lock campaign", [Ref(camp.sid, 0, 0, 0)])
+
+
 def bank(mk, B):
     """Refusal of the bank's collector -> bounty + recovery campaign; the -15 band repaired. Returns the output summary."""
     M, s = mk.M, mk.s
@@ -105,6 +136,15 @@ def bank(mk, B):
         s.add_refs(r["line"], "effects", [mk.effect(DA_ASSIGN_BOUNTY, r["bounty"])])
         s.add_refs(r["line"], "trigger campaign", [Ref(camp.sid, d0, d1, ch)])
         s.report["debt_bank_refusals"] += 1
+    X = B.get("messenger")
+    if X and all(_is(M, x, "DIALOGUE_LINE") for x in X["loans"] + X["payments"]):
+        spec = dict(X, last_refs={"trigger_campaign": [Ref(camp.sid, *(int(v) for v in X["recovery_delay"]))]})
+        mcamp = messenger(mk, spec, B["faction"], B["bouncer"], B["hunter"], B["recovery_package"], B["campaign_base"],
+                          B["campaign_values_from"], mk.cond(DC_RELATIONS, CE_LESS_THAN, T_TARGET, 0), 1)
+        term_lines(mk, mcamp, X["term"], X["loans"], X["payments"])
+        s.report["debt_bank_messenger"] += 1
+    elif X:
+        s.report["debt_bank_messenger_missing"] += 1
     fx = B.get("band_fix")
     if fx and _is(M, fx["line"], "DIALOGUE_LINE"):
         hit = [r for r in M[fx["line"]].refs.get("conditions", []) if r.v0 == int(fx["from"]) and _is(M, r.target, "DIALOG_ACTION")
@@ -134,11 +174,24 @@ def loanshark(mk, L):
     def fmt(texts, x):
         return [t.format(give=f"{x['give']:,}", repay=f"{x['repay']:,}") for t in texts]
 
+    X = L.get("messenger")
+    mcamp = None
+    if X and _is(M, X["leader"], "CHARACTER") and _is(M, X["package"], "AI_PACKAGE") and _is(M, X["base"], "FACTION_CAMPAIGN"):
+        spec = dict(X, last_refs={"change_relations": rel(-int(X["growth"]))})
+        mcamp = messenger(mk, spec, f, X["template"], X["leader"], X["package"], X["base"], X["values_from"], owes, 1)
+        s.report["debt_loanshark_messenger"] += 1
+    elif X:
+        s.report["debt_loanshark_messenger_missing"] += 1
+
     # the table: borrow
     takes = []
     for x in loans:
         given = mk.line(T_ME, fmt(T["given"], x), effects=[mk.effect(DA_GIVE_MONEY, x["give"])])
-        takes.append(mk.line(T_TARGET, fmt(T["take"], x), [given], change_relations=rel(-x["ledger"])))
+        extra = {}
+        if mcamp:
+            d0, d1, ch = (int(v) for v in X["term"])
+            extra = {"trigger_campaign": [Ref(mcamp.sid, d0, d1, ch)], "unlock_campaign": [Ref(mcamp.sid, 0, 0, 0)]}
+        takes.append(mk.line(T_TARGET, fmt(T["take"], x), [given], change_relations=rel(-x["ledger"]), **extra))
     decline = mk.line(T_TARGET, T["decline"], [mk.line(T_ME, T["declined"])])
     terms = mk.line(T_ME, T["terms"], takes + [decline])
     ask = mk.line(T_TARGET, T["ask"], [terms], world_state=alive,
@@ -152,6 +205,8 @@ def loanshark(mk, L):
                                conditions=[mk.cond(DC_PLAYERMONEY, CE_MORE_THAN, T_TARGET, x["repay"] - 1),
                                            mk.cond(DC_RELATIONS, CE_LESS_THAN, T_TARGET, -x["ledger"] + 1)],
                                effects=[mk.effect(DA_TAKE_MONEY, x["repay"])]))
+            if mcamp:
+                out[-1].refs["lock campaign"] = [Ref(mcamp.sid, 0, 0, 0)]
         return out
 
     paid = mk.line(T_ME, T["paid"])

@@ -20,7 +20,14 @@ Fixed sids 813000-813999 of KMM_Fix.mod (conditions 1-99, effects 100-149, squad
 - NPC debtors: the vanilla scene "Gang fights swamper" (49278: Blackshifters beat Vagrants who owe gambling money, Twinblades
   the same) already runs NPC to NPC; nothing is added there.
 
+- End of term (batch 2): every loan line starts a one-man messenger campaign (bank 168-216 h, Blackshifters 72-120 h) whose arrival
+  monologue is spoken only while the debt stands; bank messenger's last line starts the recovery campaign 72-120 h later, the
+  Blackshifter runner raises the debt by 5. Payment lines lock the campaign, loan lines unlock it. Lender list and evidence:
+  docs/ideas/debt.md section 6.
+
 ## Passive signs (save, logs)
+- Save: an active campaign "Guild debt notice (dialogue trigger)" or "Blackshifter debt runner (dialogue trigger)" some days after a loan;
+  report counters debt_messengers 2, debt_bank_messenger, debt_loanshark_messenger.
 - Save: relation of the player with Imperial Bank or Blackshifters below 0 without a fight with them = a loan taken.
 - Save: a bounty of the bank or its legal system on a squad member after a bouncer meeting; an active campaign "Guild debt
   recovery (dialogue trigger)" of the Traders Guild; a squad "Guild debt recovery" on the map near the player.
@@ -35,5 +42,7 @@ Fixed sids 813000-813999 of KMM_Fix.mod (conditions 1-99, effects 100-149, squad
 - Whether `change relations` on a player line changes the player's relation with the named faction for every value (the bank uses
   it; the threshold where Blackshifters turn hostile is not known) [?].
 - Whether the Blackshifter EV_PLAYER_TALK_TO_ME dialogue wins over the package's other talk (score bonus 30) [?].
-- Not built (no proven lever): a messenger at the end of a term (`lock campaign` on repayment), non-hostile field visits, debt
+- Messenger: whether a lock stops a delayed trigger; whether a campaign overridden to the bank or the Blackshifters starts; whether
+  `trigger campaign` / `change relations` run on an announcement line [?]. Sending-squad arrival is unproven.
+- Not built (no proven lever): non-hostile field visits, debt
   slavery, NPC loans with their own ledger (runtime), other lenders (lore check first).

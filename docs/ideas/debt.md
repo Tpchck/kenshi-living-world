@@ -119,3 +119,47 @@ Only the first two are built; the rest wait for a lore-check finding.
 - Next, each after a lore check or a proven lever: a messenger at the end of a term, NPC borrowers through a runtime owner
   (gangs and caravan bosses borrowing from the bank or the house, defaults paid by bounty and beating as for the player),
   a successor taking the Blackshifter book under a gang fate, debt slavery if the slavers' lore supports it.
+
+## 6. Batch 2 (29.11): end-of-term messenger, lender list with evidence, NPC borrowers
+Marks as above. Search: every line, character, squad and faction text of the merged load order for loan, lend, borrow, debt,
+owe, interest, tab, repay.
+
+### 6.1 Lender list (for the lore check)
+| lender | data evidence | verdict |
+|---|---|---|
+| Imperial Bank | 315 "social lives (UC)": loan lines 163-165, 316; "we issue loans"; bouncer "The Debtor Hunter"; 4757 a keeper "owes the bank a lot" | built (batch 1), term added |
+| Blackshifters | 48730 "loansharking, gambling"; 49281-49284 collector scene; 1481 "Big Darkbrow was killed. Numerous debtors sighed with relief"; 19948 / 19988 a casino debtor "boss would break my legs by the end of the week"; 1537358 | built (batch 1), term added; debts die with Darkbrow |
+| Local gangs in UC and Swamp towns (unnamed) | Live Street 531/532/463/464/376/377: "gambling debts ... played with the local gang ... they cut off my leg, I still owe"; 655/704: "beggars work for the Boss or gang leaders; refuse to pay: prison for poverty and sold into slavery, or slaughtered" | no new record: this is the NPC side of the Blackshifter book and of UC arrest; limb cuts exist (ADR 0013), the slave sale is the existing arrest-and-sale path |
+| Twinblades | Live Street 393: one begging line "Twinblades cut out my eyes for my debts"; [z] kidnappers for ransom, no table, no loan line | not built: one flavour line, no entry point |
+| Hounds, Big Grim | 1537358 and 5007315 (third-party recruit) "I owe money to Big Grim at Shark"; Grim's den dialogue is "who the hell are you?", no table | not built: no entry point in the data |
+| Bar keepers | Strangers and Freaks 16054329 / 16055189 "a tab in food and drink and a cot ... 8,000 plus interest"; Weird recruit 5008418 "can't leave without paying my tab"; UC 145 "pour some more grog on loan" | partial: a tab exists as a story, no barman line sells credit; needs a lore check and a per-barman hook before code |
+| Doctors | Weird recruit 1536518 / 1536537 "debt to the local doc" (one recruit story); vanilla "You think medkits are free?" | not built: the Guild stays a clinic (medical underworld) |
+| Holy Nation | Live Street 747 "effort and money spent on you ... do not want to remain in debt to the Holy Brothers" (one scene, a rescued paladin); tithes are gifts (social lives HN 15, 81) | not built: no lending line |
+| Nobles, Longen | 1418 "he always owes someone"; 1211-1216 Lord Yoshinaga owes Mr. Longen, pay it and get a favour | NPC borrower evidence only (6.3) |
+| UC state | taxes with late fee, enforcement unit and army (104-113, 2252-2298) | already runs, a tax not a loan |
+| Slave Traders, Shek, smugglers, mercenaries | no credit line | no |
+Only the first two have a lender's own lines. The honest answer to "who else would lend" is: nobody else has a line, and the
+data shows the lending culture as flavour (tabs, gang debts, noble debts). Further lenders wait for a lore check and an entry.
+
+### 6.2 End-of-term messenger (built)
+- Term: the bank 168-216 h after the loan (the vanilla cut chain said "within the week"), the Blackshifters 72-120 h.
+- Lever: every loan line triggers a one-man hostile target-characters campaign (the only kind the data has: none of those
+  target-character campaigns are non-hostile). The campaign's "dialog announcement" (the arrival monologue, 303 vanilla users,
+  e.g. the Noble's Wrath hunter introducing himself) is spoken only while the debt stands (relation with the lender below 0,
+  Blackshifters below -9); the messenger's faction is the lender's, so the AI package "Patrol map (short range)" does not fight
+  him unless the lender is the player's enemy.
+- Escalation: the bank's last line starts the existing recovery campaign 72-120 h later (hunters, as on a refusal; the bounty
+  still comes only from a refusal at the bouncer). The Blackshifter runner's last line raises the debt by 5 and the street
+  collectors do the rest.
+- Cancel: every payment line locks the messenger campaign, every loan line unlocks it. Unproven: whether a lock stops a delayed
+  trigger; if not, a paid debtor gets a silent messenger (the monologue needs the debt), which is harmless but wasted.
+- Unproven: whether a campaign with the lender as faction override starts at all (bank and gang hold towns, the Guild
+  override is the proven pattern); whether `trigger campaign` and `change relations` run on an announcement line.
+- Dead lender: Blackshifter lines need "Big Darkbrow is alive", so the runner finds no debt to speak of and nothing is
+  triggered after his death (the lore line). The bank outlives its towns (an institution): its book stays with the ledger.
+
+### 6.3 NPC borrowers (concept only, no code)
+Data shows NPC debt as story (Rust owes the bank, Yoshinaga owes Longen, beggars owe gangs; the vanilla scene 49278 beats a
+vagrant for gambling debt). No lever holds a ledger per NPC or moves an NPC's money from data; a runtime owner could read a
+squad's money (`getMoney`-class calls are not in the proven list) and pull bounty or campaign only through the player's
+dialogue levers or the war module. Not built until a proven money read exists (docs/engine/).

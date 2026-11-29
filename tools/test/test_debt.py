@@ -85,6 +85,21 @@ def main():
     check(ev.get(d["loanshark"]["see"]) == debt.EV_SEE_NEUTRAL and ev.get(d["loanshark"]["talk"]) == debt.EV_PLAYER_TALK, "collectors not on the gang package")
     for key in ("see", "talk"):
         check([x.target for x in made[d["loanshark"][key]].refs.get("my faction", [])] == [L["faction"]], f"{key} not limited to the gang")
+    # end-of-term messengers: triggered from every loan line after the term, locked by payments, spoken only while the debt stands
+    msgs = [c for c in made.values() if c.type_name == "FACTION_CAMPAIGN" and c.refs.get("dialog announcement")]
+    check(len(msgs) == 2, f"messenger campaigns {len(msgs)}")
+    for c in msgs:
+        check(c.values.get("is hostile") and c.values.get("target characters"), f"{c.name} not a target campaign")
+        ann = made[c.refs["dialog announcement"][0].target]
+        first = made[ann.refs["lines"][0].target]
+        check(first.refs.get("conditions"), f"{c.name} speaks without a debt")
+    bm = B["messenger"]
+    for ln in bm["loans"]:
+        check(any(x.target in {c.sid for c in msgs} and x.v0 >= 168 for x in items[ln].refs.get("trigger campaign", [])), f"{ln} starts no term")
+    for ln in bm["payments"]:
+        check(any(x.target in {c.sid for c in msgs} for x in items[ln].refs.get("lock campaign", [])), f"{ln} does not lock the messenger")
+    check(sum(1 for v in made.values() if any(x.target in {c.sid for c in msgs} for x in v.refs.get("trigger campaign", []))) == len(L["loans"]),
+          "Blackshifter loans start no term")
     off = json.loads(json.dumps(R))
     off["enabled"] = False
     s3, d3 = run(ctx, off)
