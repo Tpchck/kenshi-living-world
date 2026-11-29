@@ -1,13 +1,14 @@
 -- KMM_Herds: экология дальнего мира. Стада кочуют по 4 точкам за цикл ~30 игровых дней, за ними с задержкой идут хищники, ещё позже охотники.
 -- Дальний мир живёт в KMM_Conductor.state().ext.herds (≈1-2 КБ, старые сейвы создают лениво). Видимое игроку:
 --   * рядом с маршрутом: стадо / отстающие хищники / охотники материализуются через KMM_Traces.request (лимит <= 3 живых групп, кулдауны);
---   * где прошло стадо (и особенно охотники) полки food/lux города растут -> мясо и шкуры дешевле (S.stock.towns[..].q, как делают модели Conductor);
---   * события herd_move / herd_pred / herd_hunt (cat = вид) уходят в хронику и слухи (KMM_Rumors показывает их, если в его пуле есть эти типы).
+--   * the model alone tells nothing and moves no price (wave C row 5, K3): its days are only counted (stats.silent);
+--   * herd_move / herd_pred / herd_hunt (cat = kind) go out when Traces has spawned that group as a persistent platoon (on_spawn),
+--     with the platoon key in ev.squad, so each journal line pairs with a squad in the save;
+--   * food/lux shelves of a town rise (meat and hides cheaper, herd_glut) only when such a herd or hunter group is still in the
+--     persistent registry of Traces as the model route reaches the waypoint it walked to (e.bands); lost or released before: silent.
 -- Данные: herds.json (tools/conductor/gen_herds.py). Всё под pcall; ошибка -> модуль выключается до перезапуска, одна строка в logs/herds.log.
 -- Ограничение: Traces.request целится в ГОРОД (to_fid = фракция-владелец ближайшего города), не в произвольную точку; к точкам-руинам/нейтральным
 -- владениям цели нет, стадо просто появляется с нужной стороны (from_x/from_z) и идёт по своему ИИ патруля.
--- Хищники за стадом — только весть в хронике (herd_pred), своего спавна стай нет: механика хищников снята (16.11),
--- хищников региона даёт ванильный биомный спавн модов.
 -- Стада и охотники — свой спавн: маршрута миграции у ванильных биомных спавнов нет.
 -- T-003 (pillar P2, outside the walls is dangerous for everyone; returned from a4f55e1^): every squad the module brings is persistent
 -- (KMM_Traces.request persist=true) and runs vanilla AI: the herd keeps its template package and no longer aims at the player; hunters
@@ -19,7 +20,7 @@ local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); lo
 local LOG = KMM_ROOT("C:/KenshiModMap/logs/herds.log")
 local DATA = KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/herds.json")
 
-local H = { disabled = false, D = nil, last = -1e9, stats = { days = 0, ev = 0, glut = 0, req = 0, pred = 0, no_prey = 0 },
+local H = { disabled = false, D = nil, last = -1e9, stats = { days = 0, ev = 0, glut = 0, req = 0, pred = 0, no_prey = 0, silent = 0, shown = 0 },
             towns = nil, towns_day = nil }
 
 local function log(msg)
@@ -55,7 +56,7 @@ local function fail(where, err)
 end
 
 H.P_DEF = { cycle_days = 30, stay = 0.4, pred_delay = 4, hunt_delay = 9, near_r = 45000, max_live = 3, live_days = 1.0, cooldown_days = 3.0,
-            global_cd_days = 0.5, tick_sec = 25, aim_town = true, herd_size = { 8, 14 }, hunter_size = 4, max_events_day = 3,
+            global_cd_days = 0.5, tick_sec = 25, aim_town = true, herd_size = { 8, 14 }, hunter_size = 4, max_events_day = 3, max_bands = 8,
             pred_size = { 3, 6 }, pred_prey_r = 9000, pred_prey_n = 2,   -- T-003: стая по следу стада идёт на слабый NPC-отряд
             glut = { herd = { food = 0.08, lux = 0.03 }, hunt = { food = 0.2, lux = 0.1 }, cap = 1.6, range = 35000 } }
 
@@ -83,7 +84,7 @@ H.slot = function()
   S.ext = S.ext or {}
   local e = S.ext.herds
   if type(e) ~= "table" then e = { v = 1, h = {}, live = {}, gcd = -1e9, evd = -1, evn = 0 }; S.ext.herds = e end
-  e.h = e.h or {}; e.live = e.live or {}
+  e.h = e.h or {}; e.live = e.live or {}; e.bands = e.bands or {}
   return e
 end
 
@@ -128,14 +129,15 @@ end
 
 ---------------------------------------------------------------------------------------------- события и последствия
 H.gov = function(fn, ...) local g = rawget(_G, "KMM_Gov"); if g and g[fn] then g[fn]("herds", ...) end end   -- R1: module summary
-H.emit = function(e, typ, cat, x, z, day, text)
+H.emit = function(e, typ, cat, x, z, day, text, squad)
   local C = rawget(_G, "KMM_Conductor")
   local dk = math.floor(day)
   if e.evd ~= dk then e.evd, e.evn = dk, 0 end
   if e.evn >= H.D.P.max_events_day then return end
   e.evn = e.evn + 1
   local t = H.nearest_town(x, z, day)
-  C.emit({ type = typ, cat = cat, town_sid = t and t.sid, town_name = t and t.name, text = text })
+  C.emit({ type = typ, cat = cat, town_sid = t and t.sid, town_name = t and t.name, text = text, squad = squad })
+  if squad then log(string.format("news %s squad %s: %s", typ, tostring(squad), text)) end
   H.stats.ev = H.stats.ev + 1
 end
 
@@ -160,67 +162,118 @@ H.glut = function(x, z, day, kind)   -- мясо и шкуры у ближайш
   return t
 end
 
+-- the model day: only the route marks move. What the route does with no squad behind it is not news (counted in stats.silent)
 H.daily = function(day)
   local e = H.slot()
   if not e then return end
   local D = H.D
   local P = D.P
-  local first = (e.day == nil)
   e.day = math.floor(day)
   H.stats.days = H.stats.days + 1
+  local function mark(st, key, a, fresh)
+    if st[key] == a then return end
+    if not fresh and st[key] ~= nil then H.stats.silent = H.stats.silent + 1 end
+    st[key] = a
+  end
   for _, h in ipairs(D.herds) do
-    local sp = D.species[h.species]
-    if sp then
+    if D.species[h.species] then
       local st = e.h[h.id]
       local fresh = (st == nil)
       if fresh then st = {}; e.h[h.id] = st end
       local a, f = H.seg(h, day)
-      local N = #h.route
-      local w0, w1 = h.route[(a % N) + 1], h.route[((a + 1) % N) + 1]
-      -- стадо: отправление (событие) и прибытие (последствия)
-      if f >= P.stay then
-        if st.dep ~= a then
-          if not fresh then H.emit(e, "herd_move", h.species, w0.x, w0.z, day, string.format("Herds of %s are leaving %s for %s.", sp.label, place(w0.name), place(w1.name))) end
-          st.dep = a
-        end
-      elseif st.arr ~= a then
-        if not fresh then
-          local t = H.glut(w0.x, w0.z, day, "herd")
-          if t then H.emit(e, "herd_glut", h.species, w0.x, w0.z, day, string.format("Herds of %s passed near %s: game meat and hides are cheaper.", sp.label, place(t.name))) end
-        end
-        st.arr = a
-      end
-      -- хищники: та же геометрия со сдвигом назад
-      local ps = h.pred and D.species[h.pred]
-      if ps then
+      mark(st, f >= P.stay and "dep" or "arr", a, fresh)
+      if h.pred and D.species[h.pred] then
         local pa, pf = H.seg(h, day - P.pred_delay)
-        local pw0, pw1 = h.route[(pa % N) + 1], h.route[((pa + 1) % N) + 1]
-        if pf >= P.stay and st.pdep ~= pa then
-          if not fresh and st.pdep ~= nil then H.emit(e, "herd_pred", h.pred, pw0.x, pw0.z, day, string.format("%s trail the herds of %s toward %s.", ps.label, sp.label, place(pw1.name))) end
-          st.pdep = pa
-        end
+        if pf >= P.stay then mark(st, "pdep", pa, fresh) end
       end
-      -- охотники: ещё позже; приход охотников в точку — большая добыча
       if D.hunters and #D.hunters > 0 then
         local ha, hf = H.seg(h, day - P.hunt_delay)
-        local hw0, hw1 = h.route[(ha % N) + 1], h.route[((ha + 1) % N) + 1]
-        if hf >= P.stay and st.hdep ~= ha then
-          if not fresh and st.hdep ~= nil then H.emit(e, "herd_hunt", h.species, hw0.x, hw0.z, day, string.format("Hunters follow the herds of %s toward %s.", sp.label, place(hw1.name))) end
-          st.hdep = ha
-        elseif hf < P.stay and st.harr ~= ha then
-          if not fresh and st.harr ~= nil then
-            local t = H.glut(hw0.x, hw0.z, day, "hunt")
-            if t then H.emit(e, "herd_glut", h.species, hw0.x, hw0.z, day, string.format("Hunters brought meat and hides of %s to %s: prices fell.", sp.label, place(t.name))) end
-          end
-          st.harr = ha
-        end
+        mark(st, hf >= P.stay and "hdep" or "harr", ha, fresh)
       end
     end
   end
+  H.settle(e, day)
   -- чистим живые группы по сроку
   local keep = {}
   for _, l in ipairs(e.live) do if l.d > day then keep[#keep + 1] = l end end
   e.live = keep
+end
+
+---------------------------------------------------------------------------------------------- real groups: news and glut
+local function lag_of(role) local P = H.D.P; return role == "pred" and P.pred_delay or (role == "hunt" and P.hunt_delay or 0) end
+local function alive(k)
+  local T = rawget(_G, "KMM_Traces")
+  if not (T and T.persistent) then return false end
+  local ok, v = pcall(T.persistent, k)
+  return ok and v == true
+end
+-- a herd or hunter platoon on its way to a waypoint: the route reached it and the platoon is still in the registry -> glut and its
+-- line; gone from the registry (dead, lost or released) -> dropped, no price and no news
+H.settle = function(e, day)
+  local D = H.D
+  local keep = {}
+  for _, b in ipairs(e.bands or {}) do
+    local h
+    for _, x in ipairs(D.herds) do if x.id == b.id then h = x end end
+    if h and not alive(b.k) then
+      H.stats.silent = H.stats.silent + 1
+    elseif h then
+      local a, f = H.seg(h, day - lag_of(b.r))
+      if a > b.a or (a == b.a and f < D.P.stay) then
+        local w = h.route[(b.a % #h.route) + 1]
+        local t = H.glut(w.x, w.z, day, b.r == "hunt" and "hunt" or "herd")
+        local sp = D.species[h.species]
+        if t and sp then
+          local fmt = b.r == "hunt" and "Hunters brought meat and hides of %s to %s: prices fell." or "Herds of %s passed near %s: game meat and hides are cheaper."
+          H.emit(e, "herd_glut", h.species, w.x, w.z, day, string.format(fmt, sp.label, place(t.name)), b.k)
+        end
+      else
+        keep[#keep + 1] = b
+      end
+    end
+  end
+  e.bands = keep
+end
+
+-- Traces spawned the requested group: only now there is something to tell
+H.spawned = function(role, h, x, z, keys, pls)
+  local C = rawget(_G, "KMM_Conductor")
+  local e = H.slot()
+  if not (e and H.D and C and C.day) then return end
+  local day = C.day()
+  local k
+  for i = 1, 3 do if not k and keys and keys[i] and (not pls or pls[i]) then k = keys[i] end end
+  if not k then   -- a temporary squad leaves nothing in the save
+    H.stats.silent = H.stats.silent + 1
+    H.gov("why", "group not persistent: no news")
+    return
+  end
+  local D, N = H.D, #h.route
+  local sp = D.species[h.species]
+  local a, f = H.seg(h, day - lag_of(role))
+  local moving = f >= D.P.stay
+  local goal = a + (moving and 1 or 0)
+  local w0, w1 = h.route[(a % N) + 1], h.route[(goal % N) + 1]
+  local typ, cat, text = "herd_move", h.species, nil
+  if role == "pred" then
+    local ps = D.species[h.pred]
+    typ, cat = "herd_pred", h.pred
+    text = string.format("%s trail the herds of %s toward %s.", ps.label, sp.label, place(w1.name))
+  elseif role == "hunt" then
+    typ = "herd_hunt"
+    text = string.format("Hunters follow the herds of %s toward %s.", sp.label, place(w1.name))
+  elseif moving then
+    text = string.format("Herds of %s are moving from %s toward %s.", sp.label, place(w0.name), place(w1.name))
+  else
+    text = string.format("Herds of %s are grazing near %s.", sp.label, place(w1.name))
+  end
+  H.stats.shown = H.stats.shown + 1
+  H.emit(e, typ, cat, x, z, day, text, k)
+  if role ~= "pred" then
+    e.bands[#e.bands + 1] = { id = h.id, r = role, k = k, a = goal }
+    while #e.bands > D.P.max_bands do table.remove(e.bands, 1) end
+    H.settle(e, day)   -- spawned at the waypoint itself: it is already there
+  end
 end
 
 ---------------------------------------------------------------------------------------------- материализация рядом с игроком
@@ -250,6 +303,10 @@ H.request = function(e, day, tag, h, fid, sid, size, x, z, role, prey_h)
   local job = { tag = tag, fid = fid, sid = sid, shift = role == "hunt" and 0 or nil, n = 1, size = size, from_x = fx, from_z = fz,
                 to_fid = to_fid, to_x = nx.x, to_z = nx.z, persist = true }
   if role == "pred" then job.target_handle, job.pkg = prey_h, "assault" end
+  job.on_spawn = function(pls, bx, bz, keys)
+    local oks, err = pcall(H.spawned, role, h, bx or x, bz or z, keys, pls)
+    if not oks then log("on_spawn failed: " .. tostring(err)) end
+  end
   local ok = T.request(job)
   H.asked = true
   if not ok then H.gov("why", "Traces refused the request") end

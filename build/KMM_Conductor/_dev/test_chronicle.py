@@ -25,6 +25,7 @@ N, FAILS = 0, {}
 function check(c, what) N = N + 1; if not c then FAILS[#FAILS + 1] = what end end
 local C = KMM_Conductor
 C.reset()
+C.war_backed = nil   -- events here carry no mark in the save; the war news gate is checked in test_q5_relsync
 local TP = C.cfg().params.traces
 TP.first_hour_traces = 0; TP.max_per_day = 1000; TP.max_queue = 1000; TP.arrive_enabled = false
 TP.bounty = { enabled = false }

@@ -394,8 +394,9 @@ function M.begin(a, b, hint, day, native)
   x.active[t.sid] = s; x.n = (x.n or 0) + 1
   set_phase(s, "camp")
   gov("did")
-  c.emit({ type = "siege_started", a = a, b = b, town_sid = t.sid, town_name = t.name, days = days,
+  local told = c.emit({ type = "siege_started", a = a, b = b, town_sid = t.sid, town_name = t.name, days = days,
            text = string.format("%s laid siege to %s (%s). Expected to last about %d days.", nm(a), t.name, nm(b), days) })
+  s.eid = type(told) == "table" and told.id or nil   -- the besiegers' request names it: their spawn marks the news
   log(string.format("start %s -> %s (%s) day %s..%s pa=%.0f pd=%.0f", a, b, t.sid, day, s.day_end, s.pa, s.pd))
   return true
 end
@@ -408,6 +409,17 @@ local LIFT_TXT = {
   stalled = "%s gave up the long siege of %s.",
   sacked = "%s broke into %s, sacked it and marched off.",
 }
+-- a besieger or storm platoon of this siege still in the persistent registry: the news of the siege has a squad in the save
+local function standing(s)
+  local T = rawget(_G, "KMM_Traces")
+  if not (T and T.persistent and type(s.keys) == "table") then return nil end
+  for _, side in ipairs({ "s", "a" }) do
+    for _, k in ipairs(type(s.keys[side]) == "table" and s.keys[side] or {}) do
+      local ok, v = pcall(T.persistent, k)
+      if ok and v == true then return k end
+    end
+  end
+end
 local function cap_guard(s)   -- столицу и последний город штурмом не берём (и при VICTORY кампании: тогда разграбление)
   local c = C(); local fb = c.state().F[s.b]
   local cap = c.cfg().factions[s.b] and c.cfg().factions[s.b].capital
@@ -440,7 +452,8 @@ finish = function(s, day, how, x)
   else
     if fa then fa.strength = fa.strength * 0.93 end
     x.lifted = (x.lifted or 0) + 1
-    c.emit({ type = "siege_lifted", a = s.a, b = s.b, town_sid = s.town, town_name = s.tname, why = how, native = nat,
+    local k = standing(s)
+    c.emit({ type = "siege_lifted", a = s.a, b = s.b, town_sid = s.town, town_name = s.tname, why = how, native = nat, squad = k, mark = k and "squad" or nil,
              text = string.format(LIFT_TXT[how] or LIFT_TXT.withdraw, nm(s.a), s.tname) })
     log("lifted " .. s.town .. " " .. tostring(how))
   end
@@ -479,7 +492,7 @@ local function visible(s, day)
   local inwin = okw and T.near(t.x, t.z, win)
   if na > 0 and (storm or inwin) then
     T.request({ tag = storm and "siege_storm" or "siege_besiegers", fid = s.a, shift = 0, n = na, size = CF.squad_size,
-                from_x = ax, from_z = az, to_fid = s.b, to_x = t.x, to_z = t.z, persist = true, on_spawn = got(side),
+                from_x = ax, from_z = az, to_fid = s.b, to_x = t.x, to_z = t.z, persist = true, on_spawn = got(side), ev = s.eid,
                 gate = not storm })   -- T-003 rule 2: persistent; T-007: besiegers patrol at the walls (vanilla 5201), the storm walks in (breakthrough)
     s.visa = day
   elseif na <= 0 then s.visa = day end
@@ -547,8 +560,9 @@ local function day_step(s, day, x)
     local lv = st and st.lv and st.lv.food
     local hungry = lv and lv < 0.5
     local nat = s.nat == "bound"
+    local k = standing(s)
     c.emit({ type = "siege_progress", a = s.a, b = s.b, town_sid = s.town, town_name = s.tname, n = n, hungry = hungry and true or false,
-             native = nat or nil, phase = nat and PHN[s.ph or -1] or nil, men = nat and s.mp or nil,
+             squad = k, mark = k and "squad" or nil, native = nat or nil, phase = nat and PHN[s.ph or -1] or nil, men = nat and s.mp or nil,
              text = hungry and string.format("Hunger in %s. The siege by %s enters day %d.", s.tname, nm(s.a), n)
                            or (nat and s.ph == PH.GATHERING) and string.format("%s gathers its host before %s, day %d.", nm(s.a), s.tname, n)
                            or (nat and (s.ph == PH.ASSAULTING or s.ph == PH.ASSAULT_2_ANGRY)) and string.format("%s assaults %s, day %d of the siege.", nm(s.a), s.tname, n)

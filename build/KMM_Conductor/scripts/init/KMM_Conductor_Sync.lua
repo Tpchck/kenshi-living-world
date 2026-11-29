@@ -593,6 +593,53 @@ function KC.GL.rs_after(a, b, fa, fb, nab, nba)   -- читаем записан
     if not G.cohab_i and not next(G.cohab_q) then G.cohab_note(G.cohab_raised or 0) end
   end
 end
+-- War news only with a mark in the save (wave C row 5, W5). The model event stays in S.events and chronicle.log; telling it
+-- (KMM_Rumors, the Nemesis message lines) waits for war_backed: ev.native (an engine campaign), ev.mark = "relation" (the engine
+-- relation of the pair really moved after the event: ev.wr waits for rs_write) or ev.mark = "squad" (KMM_Traces spawned a platoon
+-- for it, war_mark). A town changing hands also needs the engine owner (capture_confirmed ws_applied | core_owner) or a squad.
+KC.WAR = { SCAN = 200,
+  TYPES = { raid = true, raid_surplus = true, attack_repelled = true, joint_raid = true, waylay = true, slave_raid = true, slaves_freed = true,
+            betrayal = true, ally_help = true, ally_failed = true, ally_joins = true, mobilized = true, demobilized = true, warlord_rose = true,
+            faction_split = true, siege_started = true, siege_progress = true, siege_lifted = true, base_raid = true,
+            town_captured = true, revolt = true, town_rejoined = true },
+  TOWN = { town_captured = true, revolt = true, town_rejoined = true } }
+function KC.WAR.on_emit(ev)
+  local a, o = ev.a, ev.foe or ev.b   -- foe: the pair whose relation the event moved, when it is not a|b (ally_help: ally|attacker)
+  if not (KC.WAR.TYPES[ev.type] and a and o and a ~= o) then return end
+  local q = KC.S.dirty_rel
+  if q and (q[a .. "|" .. o] or q[o .. "|" .. a]) then ev.wr = KC.GL.rs_key(a, o) end
+end
+function KC.WAR.written(a, b, moved)   -- rs_write is done with the pair: moved = the engine number changed
+  local E, k = KC.S.events, KC.GL.rs_key(a, b)
+  if not E then return end
+  for i = #E, math.max(1, #E - KC.WAR.SCAN), -1 do
+    local ev = E[i]
+    if ev.wr == k then
+      ev.wr = nil
+      if moved then ev.mark = ev.mark or "relation" end
+    end
+  end
+end
+function KC.WAR.mark(id, how)
+  local E = KC.S and KC.S.events
+  if not (E and id) then return false end
+  for i = #E, 1, -1 do
+    if E[i].id == id then E[i].mark = how or "squad"; return true end
+  end
+  return false
+end
+function KC.WAR.backed(ev, confirm)   -- -> true, why | false, why; confirm = capture_confirmed
+  if type(ev) ~= "table" or not KC.WAR.TYPES[ev.type] then return true, "other" end
+  if KC.WAR.TOWN[ev.type] then
+    if ev.mark == "squad" then return true, "squad" end
+    local _, why = confirm(ev)
+    if why == "ws_applied" or why == "core_owner" then return true, why end
+    return false, "no_engine_owner"
+  end
+  if ev.native == true then return true, "campaign" end
+  if ev.mark then return true, ev.mark end
+  return false, "no_mark"
+end
 -- запись пары из очереди dirty_rel: только дельта к ядру (T-010 п.13: старт отношений пишет KMM_Behavior, рантайм пишет только изменения);
 -- абсолютная запись остаётся только как запасной путь без чтения ядра (офлайн / отключённая сверка).
 function KC.GL.rs_write(a, b, fa, fb)
@@ -615,6 +662,7 @@ function KC.GL.rs_write(a, b, fa, fb)
     if nab ~= cab or nba ~= cba then
       fa.relations:setRelation(fb, nab)
       fb.relations:setRelation(fa, nba)
+      KC.WAR.written(a, b, true)
       R.st.dwr = R.st.dwr + 1
       if not R.first_dwr then
         R.first_dwr = true
@@ -623,11 +671,13 @@ function KC.GL.rs_write(a, b, fa, fb)
       if not pcall(KC.GL.rs_after, a, b, fa, fb, nab, nba) then R.seen[a .. ">" .. b], R.seen[b .. ">" .. a] = nil, nil end
     else
       R.st.skip = (R.st.skip or 0) + 1
+      KC.WAR.written(a, b, false)
     end
   else
     fa.relations:setRelation(fb, v)
     fb.relations:setRelation(fa, v)
     R.st.awr = R.st.awr + 1
+    KC.WAR.written(a, b, not (cab == v and cba == v))
     if cab and cba and not R.off and not pcall(KC.GL.rs_after, a, b, fa, fb, v, v) then R.seen[a .. ">" .. b], R.seen[b .. ">" .. a] = nil, nil end
   end
   KC.S.relq[k] = v

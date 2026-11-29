@@ -140,6 +140,23 @@ C.reset(); S = C.state(); S.dirty_rel = {}
 local m9 = S.rel[A][Bf] or 0
 hint(A, Bf); w()
 check((S.rel[A][Bf] or 0) == m9, "new world: no spurious merge: " .. tostring(S.rel[A][Bf]) .. " vs " .. tostring(m9))
+-- 9b. war news waits for its mark in the save
+local function war(typ) return C.emit({ type = typ or "raid", a = A, b = Bf, text = "war line" }) end
+setm(A, Bf, 0); dirty(A, Bf); w()
+KMM_C_INT.add_rel(A, Bf, -8)
+local e1 = war()
+check(not C.war_backed(e1) and e1.wr ~= nil, "war news held before the engine write")
+w()
+check(e1.mark == "relation" and e1.wr == nil and C.war_backed(e1), "engine relation moved -> told: " .. tostring(e1.mark))
+setm(A, Bf, -100); dirty(A, Bf); w()
+KMM_C_INT.add_rel(A, Bf, -8)   -- clamped: nothing moves
+local e2 = war()
+w()
+check(e2.mark == nil and not C.war_backed(e2), "no change in the engine -> stays silent")
+check(C.war_mark(e2.id, "squad") and C.war_backed(e2), "a spawned platoon backs it")
+local e3 = war("town_captured"); e3.town_sid, e3.mark = "q5_no_town", "relation"
+check(not C.war_backed(e3), "a town changing hands is not backed by a relation move")
+check(C.war_backed(war("treaty_signed")), "not war news: no gate")
 -- 10. ошибка в сверке выключает только её; запись идёт абсолютной
 P.materialize.relsync = { every_s = 1, batch = "x" }
 setm(A, Bf, 15); dirty(A, Bf); w()

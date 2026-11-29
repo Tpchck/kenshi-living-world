@@ -194,6 +194,8 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
     return { steps = R and R.steps or 0, off = R and R.off == true or false, scan = s.scan or 0, merged = s.merged or 0,
              dwr = s.dwr or 0, awr = s.awr or 0, skip = s.skip or 0, wrmis = s.wrmis or 0, aligned = KC.S and KC.count(KC.S.relq or {}) or 0 }
   end,
+  war_mark = function(id, how) return KC.WAR.mark(id, how) end,   -- a platoon in the save stands behind event id
+  war_backed = function(ev) return KC.WAR.backed(ev, KMM_Conductor.capture_confirmed) end,   -- false = not to be told yet
   capture_confirmed = function(ev)   -- T-010 (20): capture news vs Reactive World towns (engine owner / LINKN applied)
     if type(ev) ~= "table" then return true, "no_ev" end
     local ty = ev.type

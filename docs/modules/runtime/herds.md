@@ -10,21 +10,27 @@ files:
   - "build/KMM_Conductor/_dev/test_herds.py"
 
 depends_on: ["KMM_Conductor", "KMM_Traces", "KMM_Stock"]
-last_verified: 2026-11-23
+last_verified: 2026-11-29
 ---
 # Herds
 
 Source: parent of a4f55e1 (321 lines).
 
 ## Purpose
-- Herds migrate through four points per cycle of about 30 game days; predators follow, then hunters. Where a herd passed, meat and hides get cheaper.
+- Herds migrate through four points per cycle of about 30 game days; predators follow, then hunters. A herd or hunters that really walk
+  make meat and hides cheaper at the market they reach.
 
 ## How it works
-- Far world: `KMM_Conductor.state().ext.herds` (1 to 2 KB). Near the route: herd, stragglers or hunters appear via `KMM_Traces.request` (at most 3 live
-  groups).
-- Where a herd or hunters passed, shelves food / lux of the town rise (`S.stock.towns[..].q`); events `herd_move`, `herd_pred`, `herd_hunt` go to chronicle.
-- Limitation: `Traces.request` targets a town (faction of the nearest town), not a point; a herd appears from the right side and walks by patrol AI.
-- Predators after the herd: only a message (`herd_pred`); no spawn of packs (Predators cut 16.11).
+- Far world: `KMM_Conductor.state().ext.herds` (1 to 2 KB). Near the route: herd, hunters or a predator pack (after a weak NPC squad,
+  `T.prey`) are ordered through `KMM_Traces.request`, persistent, at most 3 live groups.
+- News only for a real group: `herd_move`, `herd_pred`, `herd_hunt` are emitted from the request's `on_spawn`, and only with a persistent
+  platoon key, kept in the event as `squad`. The model's own days tell nothing: counted in `stats.silent` (Gov module line).
+- Glut only for a living group: a spawned herd or hunter group is kept in `ext.herds.bands` (at most 8) with the waypoint it walks to. When
+  the route gets there and `KMM_Traces.persistent(key)` is still true, shelves food / lux of the near market rise and `herd_glut` is told
+  with the same `squad`. Lost, dead or released before: no price move, no news. A group spawned at the waypoint settles at once.
+- Traces releases module squads after `persist_days` (3), so a group ordered early on a long leg brings no glut.
+- Limitation: `Traces.request` targets a town (faction of the nearest town), not a point; a herd appears from the right side and walks by
+  patrol AI. The glut follows the route's timing, not the position of the platoon.
 
 ## State and switches
 - `S.ext.herds`. Data build/KMM_Conductor/herds.json (1637 lines, cut in a4f55e1). Planned switch with T-003.
@@ -34,7 +40,9 @@ Source: parent of a4f55e1 (321 lines).
 - Persistent squads only (concept rule 2): the old herd spawn through Traces was near-player only.
 
 ## Signs in save/log
-- Planned: logs/herds.log `[KMM_Herds]`; hunter squads on roads, price drop of food in a town near a passed herd (stock.log).
+- logs/herds.log: `news herd_... squad <key>: ...` for every herd line, after a `... of <id> requested` line; no `herd_` line in
+  chronicle.log without it. The same key is a platoon in the save and `ev.squad` of the event in the mod state.
+- debug.log `[KMM_Gov]` module line of herds: `shown=`, `silent=`, `glut=`.
 
 ## Duplicates
 - Biome spawns of animal mods (Symbiosis, Lvely Gutter) and vanilla predators do the ambient part; stream relics `rival_danger` and stream behavior share the

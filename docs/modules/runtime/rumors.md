@@ -41,6 +41,20 @@ Returned in T-003 from the parent of a4f55e1 (v0 with V2 to V6). Reads the condu
   log `told ... town=road`, with `speaker=journal` for the journal-only case; own gap `ROAD_GAP_SEC` and day cap `ROAD_MAX_DAY`.
 - Heralds are scanned wherever the player is (not only inside a town); `HERALD_RADIUS` 4500 against the real arrival distance 1800-3200.
 
+## War news only with a mark in the save
+- Types: raids, repelled attacks, waylaying, slave raids and freeing, allies' help and failure, betrayal, mobilising and standing down,
+  warlords and splits, siege news, `base_raid`, towns changing hands. The model event stays in the conductor journal and chronicle.log.
+- `KMM_Conductor.war_backed(ev)` lets it be told (bubble, journal, Nemesis message and greeting or battle-site lines) when `ev.native` (engine
+  campaign), `ev.mark = relation` (the engine relation of the pair moved after the event, set by the relation writer) or `ev.mark = squad`
+  (Traces spawned a platoon for it; a siege line while its besiegers are in the persistent registry). A town changing hands needs the
+  engine owner (`ws_applied`, `core_owner`) or a squad, and still passes `capture_confirmed`.
+- A held event is not used up: it is told when its mark appears (a spawn near the player, a later relation write). A relation clamped at
+  -100 or held at the same-town floor gets no mark. `demobilized` has no effect behind it, so it stays silent.
+- Not gated: fights of the player's own squad (read from the engine), base raid outcomes (read from the campaign or the spawned raiders),
+  native campaign events.
+- Passive signs: for a `journal event=<id>` / `told event=<id>` war line the saved event has `mark` or `native`, and kmod.py shows the moved
+  relation or the platoon; rumors module line of Gov: `war_held=`.
+
 ## State and switches
 - Told-list in the conductor state (`ext.rumors`). Switch `runtime_off: rumors` (KMM_Gov). Language `LANG` "en". Mod KMM_Rumors in rules/load_order.json.
 

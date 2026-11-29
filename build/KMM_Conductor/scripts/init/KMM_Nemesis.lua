@@ -337,7 +337,11 @@ function N.chron_room(ev, cfg)   -- «ближний» тип: лимит за �
   if N.chron_tn > 200 then N.chron_txt, N.chron_tn = {}, 0 end
   return true
 end
-function N.capture_confirmed(C, ev)
+function N.capture_confirmed(C, ev)   -- the news gate of Nemesis lines: war news needs its mark in the save, a capture its confirmation
+  if C and type(C.war_backed) == "function" and ev then
+    local okw, yes = pcall(C.war_backed, ev)
+    if okw and yes == false then return false end
+  end
   local ty = ev and ev.type
   if ty ~= "town_captured" and ty ~= "revolt" and ty ~= "town_rejoined" then return true end
   if not (C and type(C.capture_confirmed) == "function") then return true end

@@ -406,6 +406,7 @@ local function spawn(fid, squad_sid, x, y, z, maxnum, target_handle, target_town
   stats.spawn_calls = (stats.spawn_calls or 0) + 1
   local pl = gw.theFactory:createRandomSquad(fobj, { x = x, y = y, z = z }, nil, maxnum or 5, nil, gd, nil, nil, nil, false,
                                              target_handle, target_town, 1.0, 2, false)
+  if pl then stats.platoons = (stats.platoons or 0) + 1 end
   return pl, target_town   -- the effective target town: nil when an off-world squad lost it (callers must settle/travel with this one)
 end
 
@@ -1348,6 +1349,10 @@ local function trv_register(kind, fid, pl, sx, sz, plan, id, tx, tz, nat)   -- n
   TRV[#TRV + 1] = { kind = kind, fid = fid, key = pl and plat_key(pl) or nil, sx = sx, sz = sz, tx = tx, tz = tz, from = plan and plan.from, to = plan and plan.to,
                     id = id, t0 = os.clock(), d0 = tx and dist(sx, sz, tx, tz) or nil, nat = nat or nil }
 end
+NAT.WAR_SQUAD = { column = true, base_raid = true, garrison = true, courier = true, ext = true }   -- squads of the side the event names
+function NAT.war_mark(id)   -- the war event now has a platoon in the save: it may be told
+  if type(id) == "number" and id > 0 and C.war_mark then pcall(C.war_mark, id, "squad") end
+end
 local GARRISON_OF = { town_captured = "a", revolt = "a", town_rejoined = "a", stronghold_hire = "a" }   -- GOALS: оплот нанял охрану при угрозе   -- REV2: новый хозяин города (захват, мятеж к прежнему, вольный город вернулся) ставит гарнизон
 local REFUGEE_FROM = { town_captured = "b", revolt = "b", famine = "a", famine_refugees = "a", faction_fell = "a", mine_exhausted = "a", succession_crisis = "a",
                        slave_raid = "b", chaos_cult = "b" }
@@ -1611,6 +1616,7 @@ local function do_job(job, px, pz, py, pc)
   local sx, sz = pick_any(pcs)
   if not sx then return false, "nopoint" end
   local nt0, sc0, os0 = stats.no_template or 0, stats.spawn_calls or 0, stats.offworld_skip or 0
+  local pl0 = stats.platoons or 0
   local r = dist(px, pz, sx, sz)
   local name = (job.kind == "daemons") and "Chaos daemons" or C.name(job.fid)
   if job.kind == "refugees" then
@@ -1843,6 +1849,7 @@ local function do_job(job, px, pz, py, pc)
   end
   stats.spawned = stats.spawned + 1
   stats.by_kind[job.kind] = (stats.by_kind[job.kind] or 0) + 1
+  if NAT.WAR_SQUAD[job.kind] and (stats.platoons or 0) > pl0 then NAT.war_mark(job.ev) end
   dlog(string.format("trace %s: %s (%s) at %.0f from player", job.kind, name, tostring(job.why), r))
   return true
 end
@@ -2398,6 +2405,7 @@ local function visible_materialize(px, pz, py)
       if ok then
         VSEEN[q.key] = vday(); vlast = now; last_spawn = now; day_count = day_count + 1; PACE.took({ tag = q.kind }, now)
         VLIVE[#VLIVE + 1] = now + (P.visible_ttl_seconds or 900)
+        if q.kind == "vfreed" then NAT.war_mark(ev.id) end
         stats.spawned = stats.spawned + 1; stats.by_kind[q.kind] = (stats.by_kind[q.kind] or 0) + 1
         dlog(string.format("visible %s: %s (%s) near %s", q.kind, C.name(fid), tostring(ev.type), tostring(ev.town_name)))
       end

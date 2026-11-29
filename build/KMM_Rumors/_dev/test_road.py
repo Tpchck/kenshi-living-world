@@ -25,6 +25,7 @@ function check(c, what) N = N + 1; if not c then FAILS[#FAILS + 1] = what end en
 local C, R = KMM_Conductor, KMM_Rumors
 local hs = Events.h["GameWorld::charsUpdate"]; Events.h["GameWorld::charsUpdate"] = { hs[#hs] }
 C.reset()
+C.war_backed = nil   -- events here carry no mark in the save; the war news gate is checked in test_q5_relsync
 local TI = C.cfg().town_info
 local sids = {}; for sid in pairs(TI) do sids[#sids + 1] = sid end; table.sort(sids)
 local A

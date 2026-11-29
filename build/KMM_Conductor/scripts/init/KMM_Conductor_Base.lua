@@ -537,6 +537,7 @@ function KC.emit(ev)   -- ev.type обязателен; stock_*/town_* (KMM_Stoc
   ev.id = KC.S.next_id; KC.S.next_id = KC.S.next_id + 1
   KC.S.events[#KC.S.events + 1] = ev
   if #KC.S.events > KC.MAX_EVENTS then table.remove(KC.S.events, 1) end
+  if KC.WAR then KC.WAR.on_emit(ev) end   -- war news waits for its mark in the save (Sync)
   KC.chronicle_line(ev)
   KC.bus(ev)
   KC.notify(ev)
@@ -636,7 +637,7 @@ function KC.obligations(victim, attacker)
         KC.add_trust(ally, victim, KC.P.treaties.trust_fulfilled)
         KC.add_rel(ally, attacker, -10)
         KC.S.stats.help = KC.S.stats.help + 1
-        KC.emit({ type = "ally_help", a = ally, b = victim, text = string.format("%s honoured %s pact and sent help to %s against %s.", KC.name(ally), KC.their(ally), KC.the(victim), KC.the(attacker)) })   -- ptr: key (faction id)
+        KC.emit({ type = "ally_help", a = ally, b = victim, foe = attacker, text = string.format("%s honoured %s pact and sent help to %s against %s.", KC.name(ally), KC.their(ally), KC.the(victim), KC.the(attacker)) })   -- ptr: key (faction id)
         if KC.S.F[victim].player then KC.S.pending_dispatch = { ally = ally, enemy = attacker, why = "defend" } end
       else
         KC.S.stats.failed_help = KC.S.stats.failed_help + 1

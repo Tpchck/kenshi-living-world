@@ -49,14 +49,12 @@ local counts = {}
 local before = #C.state().events
 for d = 1, 40 do DAYV = 5 + d; pump(2, 0.0001) end
 for i = before + 1, #C.state().events do local ev = C.state().events[i]; counts[ev.type] = (counts[ev.type] or 0) + 1 end
-check((counts.herd_move or 0) >= 4, "herd_move events: " .. tostring(counts.herd_move))
-check((counts.herd_pred or 0) >= 2, "herd_pred events: " .. tostring(counts.herd_pred))
-check((counts.herd_hunt or 0) >= 1, "herd_hunt events: " .. tostring(counts.herd_hunt))
+check(not (counts.herd_move or counts.herd_pred or counts.herd_hunt or counts.herd_glut), "far model days: no herd news")
+check((H.stats().silent or 0) >= 8, "model moves counted: " .. tostring(H.stats().silent))
 check(not H.disabled(), "not disabled after 40 days")
-check(H.stats().glut >= 1 and (counts.herd_glut or 0) >= 1, "glut applied: " .. tostring(H.stats().glut))
-local up, mx = 0, 0
-for _, s2 in pairs(stock.towns) do if s2.q.food > 8.001 then up = up + 1 end; mx = math.max(mx, s2.lv.food or 0) end
-check(up >= 1 and mx <= 1.601, "stock food raised in " .. up .. " towns, max lv " .. mx)   -- потолок herds — 1.6 нормы города (норма у городов разная)
+local moved = 0
+for _, s2 in pairs(stock.towns) do if math.abs(s2.q.food - 8) > 0.001 then moved = moved + 1 end end
+check(H.stats().glut == 0 and moved == 0, "no group, no cheaper meat: " .. moved)
 local ser = C.serialize()
 local es = C.state().ext.herds
 local sz = #(function(v) local out = {}; local function w(x) if type(x) == "table" then for k, y in pairs(x) do out[#out + 1] = tostring(k); w(y) end else out[#out + 1] = tostring(x) end end; w(v); return table.concat(out) end)(es)
@@ -117,6 +115,52 @@ check(pj and pj.target_handle == PREYH and pj.pkg == "assault" and pj.persist ==
 check(H.stats().pred >= 1, "pred stat")
 for _, j in ipairs(JOBS) do if j.target == "player" then check(false, "nobody aims at the player: " .. tostring(j.tag)) end end
 T.prey = realprey
+-- 3c. news and glut only for a spawned persistent group
+do
+  local ALIVE, rp = { k1 = true }, T.persistent
+  T.persistent = function(k) return ALIVE[k] == true end
+  local function herd_events() local out = {}; for _, ev in ipairs(C.state().events) do if tostring(ev.type):sub(1, 5) == "herd_" then out[#out + 1] = ev end end; return out end
+  local got1
+  T.request = function(j) got1 = j; return true end
+  local function order()
+    local e = C.state().ext.herds; e.live, e.bands, e.gcd, e.evd = {}, {}, -1e9, -1
+    for _, st in pairs(e.h) do st.cd_herd, st.cd_hunt, st.cd_pred = 1e9, 1e9, 1e9 end
+    e.h[h1.id].cd_herd = nil
+    local x, z = H.pos(h1.id, DAYV); setpos(x, z)
+    got1 = nil; H._materialize(DAYV)
+    return e, x, z
+  end
+  local n0 = #herd_events()
+  local e, x, z = order()
+  check(got1 and got1.on_spawn and #herd_events() == n0, "a queued request tells nothing yet")
+  got1.on_spawn({ {} }, x, z, {})
+  check(#herd_events() == n0, "a temporary squad: no news")
+  got1.on_spawn({ {} }, x, z, { "k1" })
+  local ev = herd_events()[n0 + 1]
+  check(ev and ev.type == "herd_move" and ev.squad == "k1", "spawned persistent herd: news with its platoon key")
+  local function arrive()   -- to the waypoint the group walked to
+    local g0 = H.stats().glut
+    for _, b in ipairs(e.bands) do
+      local N = #h1.route
+      local t = (b.a + D.params.stay / 2) / N * D.params.cycle_days - (h1.off or 0)
+      for _, s2 in pairs(stock.towns) do s2.q.food, s2.q.lux = 8, 8 end
+      H._daily(t)
+    end
+    return H.stats().glut - g0
+  end
+  if #e.bands == 0 then   -- spawned at the waypoint: the glut came at once or there is no market in range
+    check(true, "arrived at spawn")
+  else
+    ALIVE.k1 = nil
+    check(arrive() == 0 and #e.bands == 0, "a lost group brings no meat")
+    ALIVE.k1 = true
+    e = order(); got1.on_spawn({ {} }, x, z, { "k1" })
+    local had = #e.bands
+    local d = arrive()
+    check(had == 0 or (#e.bands == 0 and d <= 1), "a living group settles at its waypoint: " .. d)
+  end
+  T.persistent = rp
+end
 T.request = realreq
 -- review 2 R5: the real T.prey skips animals and squads not hostile to the hunter faction (conductor rel < 0 or engine isEnemy)
 do

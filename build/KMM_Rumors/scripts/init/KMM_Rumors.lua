@@ -425,6 +425,7 @@ local function readConductor()
                    x = tonumber(ev.x), z = tonumber(ev.z),    -- R2: точка события (место боя и т.п.) для метки на карте
                    sender = ev.sender,    -- caravan_short: the faction that sent the lost caravan
                    again = ev.again,      -- faction_fell: this faction has fallen before, not news a second time
+                   mark = ev.mark, native = ev.native,   -- what stands behind war news in the save (Conductor war_backed)
                    killer = ev.killer,    -- caravan_lost: the faction of the nearest foreign NPC at the wreck (a faction id; ev.attacker is the victim's name)
                    kind = ev.kind, by_player = ev.by_player and true or nil }   -- V6: вид дела ядра (слияние однотипного шума)
     order[#order + 1] = id
@@ -949,6 +950,23 @@ local function journalRoom(id, day)
   return not (R.jday.day == day and R.jday.n >= CFG.JOURNAL_MAX_DAY)
 end
 
+local function warBacked(e, quiet)   -- war news only with a squad, a campaign or a moved engine relation behind it; held until then
+  local C = rawget(_G, "KMM_Conductor")
+  if not (C and type(C.war_backed) == "function") then return true end
+  local ok, yes, why = pcall(C.war_backed, e)
+  if not ok or yes ~= false then return true end
+  if not quiet then
+    R.warHeld = R.warHeld or {}
+    if not R.warHeld[e.id] then
+      R.warHeld[e.id] = true
+      R.vstat.war_held = (R.vstat.war_held or 0) + 1
+      local g = rawget(_G, "KMM_Gov")
+      if g and g.why then pcall(g.why, "rumors", "war news held: " .. tostring(why) .. " " .. tostring(e.type)) end
+    end
+  end
+  return false
+end
+
 ----------------------------------------------------------------------- B1 МЕТРИКА ВИДИМОСТИ
 -- Доля событий текущего мира (журнал дирижёра), дошедших до экрана через слухи (say ok), по типам.
 -- Строка в rumors.log: VISIBILITY day=D events=M shown=N merged=K pct=P journal=J smalltalk=S roadj=R src=... types=type:shown/total,...
@@ -974,7 +992,7 @@ local function visibility()
       if v == "say" then N = N + 1; b.s = b.s + 1 elseif v == "merged" then K = K + 1; b.s = b.s + 1
       elseif v == "journal" then J = J + 1 end   -- T-015 L1: road line in the journal only — counted apart, not in pct
       local ready = v == "say" or v == "merged"
-      if not ready and dayNow and lp and tellable(e) and not silent(e) then   -- review T-016: no captureAllowed here (it counts skips and logs)
+      if not ready and dayNow and lp and tellable(e) and not silent(e) and warBacked(e, true) then   -- review T-016: no captureAllowed here (it counts skips and logs)
         local ex, ez = eventXZ(e)
         local delay = R.heard[tostring(id)] and 0 or newsDelay(e, ex, ez, lp[1], lp[2])
         ready = dayNow - (e.day or 0) >= delay
@@ -1158,7 +1176,7 @@ local function collectCands(lx, lz, dayNow, o)
   local silent = sameLoss(idx)
   for i = #R.order, 1, -1 do                       -- свежие события первыми
     local e = R.events[R.order[i]]
-    if e and not idx[tostring(e.id)] and not silent(e) and tellable(e) and captureAllowed(e) then
+    if e and not idx[tostring(e.id)] and not silent(e) and tellable(e) and captureAllowed(e) and warBacked(e) then
       local ex, ez = eventXZ(e)
       local delay, dist = newsDelay(e, ex, ez, lx, lz)
       local herald = R.heard[tostring(e.id)] and true or false
@@ -1468,7 +1486,7 @@ local function resetWorld()
   R.told, R.townLastHour, R.heard, R.townCount, R.smallHour = {}, {}, {}, {}, {}
   R.visit, R.spk, R.noisyDay, R.smallLast, R.lastTellClock, R.visSig = nil, nil, nil, nil, nil, nil
   R.jq, R.jday, R.jdone, R.pruneDay = {}, { day = -1, n = 0 }, {}, nil
-  R.forms, R.formSkip, R.capSkip = {}, nil, {}   -- B1: учёт форм и пропусков — свой у каждого мира
+  R.forms, R.formSkip, R.capSkip, R.warHeld = {}, nil, {}, {}   -- B1: учёт форм и пропусков — свой у каждого мира
 end
 
 local function onTick()

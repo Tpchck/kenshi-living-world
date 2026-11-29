@@ -33,6 +33,7 @@ N, FAILS = 0, {}
 function check(c, what) N = N + 1; if not c then FAILS[#FAILS + 1] = what end end
 local C = KMM_Conductor
 C.reset()
+C.war_backed = nil   -- events here carry no mark in the save; the war news gate is checked in test_q5_relsync
 local pf = C.cfg().player_faction or "player"
 C.cfg().params.outlaws = { watch_s = 1e9, sdir = "TMPDIR/", native_bounty = false }
 C.cfg().params.nemesis = { say_delay_s = 1, ambient = false, banter = false, company = false, cooldown_days = 0, linger_s = 30,
