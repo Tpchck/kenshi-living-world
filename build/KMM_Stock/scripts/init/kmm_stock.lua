@@ -47,9 +47,9 @@ local DEFAULTS = {
   -- R1: цена категории для родных цен города (Town.tradeGoodsMults через KMM_Traces): пусто x(1+def), норма x1, переполнение (уровень 3) x(1-2*glut);
   -- осада дорожит снаряжение и еду, контрабанда - по вещи (cat_items, M.price_for); пределы min..max; cat_max - вещей категории на город
   -- short: a caravan lost on the way to the town marks S.stock.towns[t].short[cat] = last day; while it lives the category costs x more (soft, inside min..max)
-  -- racket: a gang shaking down the town (KMM_Outlaws) marks S.stock.towns[t].racket = last day; while it lives the listed categories cost x more (inside min..max)
+  -- racket: a gang shaking down the town, or the holder of its turf (KMM_Outlaws, one record: racket = last day, racket_g = who takes the money) marks S.stock.towns[t]; while it lives the listed categories cost x more (inside min..max)
   tgm = { def = 0.6, glut = 0.15, glut_lv = 2.5, min = 0.6, max = 1.8, cat_max = 40, siege = { weapons = 1.3, armor = 1.25, med = 1.25, food = 1.15 }, short = { enabled = true, x = 1.3 },
-    racket = { enabled = true, x = 1.1, cats = { food = true, lux = true } } },
+    racket = { enabled = true, x = 1.1, cats = { food = true, metal = true, lux = true } } },
 }
 
 local cfg, M, ITEMS
@@ -947,7 +947,7 @@ local function price_x(st, tsid)
   local racket = false   -- gang racket mark: alive up to its last day, then dropped
   if s.racket ~= nil then
     if type(s.racket) == "number" and s.racket >= (st.last_day or 0) then racket = RK.enabled ~= false
-    else s.racket, s.racket_by = nil, nil end
+    else s.racket, s.racket_by, s.racket_g, s.racket_turf = nil, nil, nil, nil end
   end
   local x, sig = {}, {}
   for _, c in ipairs(KMM_Stock.CATS) do

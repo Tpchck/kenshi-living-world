@@ -1158,7 +1158,9 @@
    "scatter_enabled": true,
    "scatter_p": 0.6,
    "racket_price_enabled": true,
-   "racket_price_days": 15
+   "racket_price_days": 15,
+   "racket_turf": true,
+   "racket_ally": 50
   },
   "nemesis": {
    "shop_more": true,

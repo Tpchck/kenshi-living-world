@@ -552,7 +552,7 @@ local function expire_marks(s, day)
     end
     if type(s.short) ~= "table" or next(s.short) == nil then s.short = nil end
   end
-  if s.racket ~= nil and (type(s.racket) ~= "number" or s.racket < day) then s.racket, s.racket_by = nil, nil end
+  if s.racket ~= nil and (type(s.racket) ~= "number" or s.racket < day) then s.racket, s.racket_by, s.racket_g, s.racket_turf = nil, nil, nil, nil end
 end
 
 local function account(stock, cfg, day, emit)

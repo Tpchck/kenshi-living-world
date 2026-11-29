@@ -737,6 +737,30 @@ function KC.TF.seller(town)
   end
   return nil
 end
+-- who takes money in a turf town (one record with the outlaw racket, KMM_Outlaws): the holder that can still collect.
+-- -> fid | nil, why: "war" (contested, nobody collects), "headless" (a gang without a chief collects nothing), "none"
+-- (no holder), "not turf" (no market of the data in this town). The fate of the gang decides through KC.TF.alive / gang_quiet.
+function KC.TF.taker(town)
+  local h = KC.TF.seller(town)
+  if h == nil then
+    local D = KC.TF.data()
+    if D then for _, m in ipairs(D.markets) do if m.town == town then return nil, "none" end end end
+    return nil, "not turf"
+  end
+  if h == "war" then return nil, "war" end
+  if KC.gang_quiet(h) then return nil, "headless" end
+  return h
+end
+-- every market that has a collecting holder now: { { town = sid, fid = holder, name = market name }, ... }
+function KC.TF.takers()
+  local out, D = {}, KC.TF.data()
+  if not D then return out end
+  for _, m in ipairs(D.markets) do
+    local fid = KC.TF.taker(m.town)
+    if fid then out[#out + 1] = { town = m.town, fid = fid, name = m.name } end
+  end
+  return out
+end
 -- the holder's reach: money from every world step it keeps a market open
 function KC.TF.income()
   local D, T = KC.TF.data(), KC.S and KC.S.turf

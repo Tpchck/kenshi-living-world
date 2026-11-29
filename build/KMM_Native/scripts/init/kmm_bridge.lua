@@ -7,6 +7,11 @@
 --           engine call with a smaller multiplier (a delta, never an absolute relation). The callback only queues the
 --           ripple; the next tick calls the engine (never from inside its own notification), the first call under the
 --           shared crash lock KMM_Gov.probe_call("ripple_affect"). The log keeps the relation before and after.
+--   help    a deed that raises a big faction with anyone (a help event, or points: a hand-in, a reward) lowers the sworn enemies
+--           of that faction toward the doer by a small share of the rise (relation of the faction toward the doer is read in
+--           the callback and again at the tick; help events also need a blow record). The doer is anyone the engine reports,
+--           the player or not. The call is the ripple's own affectRelations(doer, event, mult); whatever it did is measured and
+--           corrected by setRelation, and caps (per deed, per pair, a floor) keep a relation from running to the bottom.
 -- Nothing is stored in the save; overrides live in the plugin's memory and are recomputed after every load.
 -- Self-check on the first tick of a world: "ws bridge ok" (probe state set and read back) or "ws bridge fail" (then the
 -- bridge stays silent and every state keeps its vanilla answer).
@@ -14,7 +19,8 @@ local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); lo
 local TAG = "[KMM_Bridge] "
 local B = { ok = nil, gen = 0, checked = -1, t_weak = -1e9,   -- times: os.time() (wall seconds), not os.clock() (CPU time)
             weak = {}, cool = {}, busy = false, q = {},
-            stats = { weak_on = 0, weak_off = 0, ripple = 0, ripple_fail = 0 } }
+            stats = { weak_on = 0, weak_off = 0, ripple = 0, ripple_fail = 0, help = 0, help_fix = 0 },
+            hcool = {}, hdrop = {} }
 local D = nil
 
 local function dlog(msg)   -- KenshiLua.log and logs/debug.log
@@ -124,16 +130,123 @@ local function on_rel(rels, other, et, mult)
   B.q[#B.q + 1] = { victim = victim, actor = actor, et = et, mult = tonumber(mult) or 1, world = B.world() }   -- ptr: key (victim and actor are faction string ids)
 end
 
+local function help_event(H, et)   -- "event" (a help FactionEvent id), "points" (not 0..6/12: harm ids, an id cannot be told from points there) or false
+  local n = tonumber(et)
+  if not n or n <= 0 then return false end
+  for _, e in ipairs(H.help_events or {}) do if e == n then return "event" end end
+  for _, e in ipairs((D.ripple.harm_events) or {}) do if e == n then return false end end
+  return "points"
+end
+local function on_help(rels, other, et, mult)
+  local R = D and D.ripple
+  local H = R and R.help
+  if not (B.ok and H and H.enabled) or B.busy then return end
+  local kind = help_event(H, et)
+  if not kind then return end
+  local okb, me = pcall(function() return rels.me end)
+  if not okb or not me then return end
+  local power, actor = fid_of(me), fid_of(other)
+  if not (power and actor and power ~= actor and R.factions[power]) then return end
+  gov("tried", "bridge_help")
+  local now = os.time()
+  local pair = power .. ">" .. actor
+  if (B.hcool[pair] or -1e9) + (H.cooldown_s or 300) > now then gov("why", "bridge_help", "cooldown"); return end
+  if #B.q >= 8 then gov("why", "bridge_help", "queue full"); return end
+  local backed = false
+  if kind == "event" then
+    local DD = rawget(_G, "KMM_Deeds")
+    local c = os.clock()
+    backed = DD and DD.fought and (DD.fought(actor, nil, c - (H.hit_s or 120)) or DD.fought(nil, power, c - (H.late_s or 600))) or false
+  end
+  -- the relation now: if the engine tells us before it applies the change the tick sees the rise; first read under the crash lock
+  local pre
+  local G = rawget(_G, "KMM_Gov")
+  local fn = function() return rels:getFactionRelation(other) end
+  if type(G) == "table" and type(G.probe_call) == "function" then
+    local ran, ok, v = G.probe_call("help_rel_read", function() return pcall(fn) end)
+    if ran == true and ok == true then pre = tonumber(v) end
+  else
+    local ok, v = pcall(fn); if ok then pre = tonumber(v) end
+  end
+  B.hcool[pair] = now
+  B.q[#B.q + 1] = { kind = "help", victim = power, actor = actor, et = et, mult = tonumber(mult) or 1, pre = pre, backed = backed and true or false,   -- ptr: key (power and actor are faction string ids)
+                    by = kind, world = B.world() }
+end
+
 local function guarded_call(fn)   -- (ran, error): the first call of the session under the shared crash lock when KMM_Gov is there
   local G = rawget(_G, "KMM_Gov")
   if type(G) == "table" and type(G.probe_call) == "function" then return G.probe_call("ripple_affect", fn) end
   return pcall(fn)
 end
 
+-- one queued help deed: the sworn enemies of the helped power turn a little colder toward the doer
+local function help_step(e)
+  local R = D and D.ripple
+  local H = R and R.help
+  if not (H and H.enabled) then return end
+  local fm = getGameWorld().factionMgr
+  local P, A = fm:getFactionByStringID(e.victim), fm:getFactionByStringID(e.actor)
+  if not (P and A) then gov("why", "bridge_help", "faction object missing"); return end
+  local cur = tonumber(P.relations:getFactionRelation(A))
+  local rise = (cur and e.pre) and (cur - e.pre) or 0
+  local how = "seen"
+  if rise < (H.min_rise or 1) then
+    if e.backed then rise, how = H.nominal or 3, "nominal (help event with a blow record, no rise seen)"
+    else gov("why", "bridge_help", "no rise in the relation of the helped power (" .. tostring(e.pre) .. " -> " .. tostring(cur) .. ")"); return end
+  end
+  local drop = math.min(H.cap_deed or 4, math.max(H.min_drop or 1, rise * (H.share or 0.25)))
+  local told = false
+  for efid, ename in pairs(R.factions) do
+    if efid ~= e.victim and efid ~= e.actor then
+      local E = fm:getFactionByStringID(efid)
+      local pe = E and tonumber(P.relations:getFactionRelation(E))
+      if pe and pe <= (H.enemy_max or -50) then
+        local pair = efid .. ">" .. e.actor
+        local before = tonumber(E.relations:getFactionRelation(A))
+        local left = (H.cap_pair or 12) - (B.hdrop[pair] or 0)
+        local room = before and (before - (H.floor or -75)) or 0
+        local want = math.min(drop, left, room)
+        if before and want >= 0.5 then
+          local ran, why = guarded_call(function() E.relations:affectRelations(A, H.event or 0, (H.mult or 0.3)) end)
+          if not ran then error(tostring(why), 0) end
+          local after = tonumber(E.relations:getFactionRelation(A))
+          local fixed = ""
+          -- direction and size are measured, never trusted: a warm-up, no change or too big a drop is replaced by the capped drop
+          if not after or after >= before or (before - after) > want + 0.01 then
+            local oks = pcall(function() E.relations:setRelation(A, before - want) end)
+            B.stats.help_fix = B.stats.help_fix + 1
+            fixed = oks and string.format(" -> corrected by setRelation to %s", tostring(before - want)) or " -> correction refused"
+            after = tonumber(E.relations:getFactionRelation(A)) or after
+          end
+          B.hdrop[pair] = (B.hdrop[pair] or 0) + math.max(0, before - (after or before))
+          B.stats.help = B.stats.help + 1
+          told = true; gov("did", "bridge_help")
+          dlog(string.format("bridge help: %s turns colder to %s for helping %s (rise %s %s, drop cap %s): event %s mult %s, relation %s -> %s%s",
+               ename, tostring(e.actor), R.factions[e.victim] or e.victim, tostring(rise), how, tostring(want), tostring(H.event or 0), tostring(H.mult or 0.3),
+               tostring(before), tostring(after), fixed))
+        end
+      end
+    end
+  end
+  if not told then gov("why", "bridge_help", "no sworn enemy to cool (none, at the floor or at the cap)") end
+end
+
 local function ripple_step()
   local R = D and D.ripple
   local e = table.remove(B.q, 1)
   if not (e and R and R.enabled) or e.world ~= B.world() then return end
+  if e.kind == "help" then
+    B.busy = true   -- our own engine calls come back through the callbacks
+    local okh, errh = pcall(help_step, e)
+    B.busy = false
+    if not okh then
+      B.stats.ripple_fail = B.stats.ripple_fail + 1
+      if R.help then R.help.enabled = false end
+      B.q = {}
+      dlog((tostring(errh) == "off" and "bridge help off: crash lock of an earlier session" or ("bridge help fail, help off for this session: " .. tostring(errh))))
+    end
+    return
+  end
   B.busy = true   -- our own engine calls come back through this callback
   local ok, err = pcall(function()
     local fm = getGameWorld().factionMgr
@@ -191,12 +304,14 @@ if Events and Events.on then
     if G and G.off and G.off("bridge") then return end
     local ok, e = pcall(on_rel, rels, other, et, mult)
     if not ok then B.busy = false; dlog("bridge ripple error: " .. tostring(e)) end
+    local okh, eh = pcall(on_help, rels, other, et, mult)
+    if not okh then dlog("bridge help error: " .. tostring(eh)) end
   end)
   pcall(Events.on, "PlayerInterface::loadFromSerialise", function()   -- a loaded world: check again, recompute every state
-    B.gen = B.gen + 1; B.weak = {}; B.cool = {}; B.q = {}; B.t_weak = -1e9
+    B.gen = B.gen + 1; B.weak = {}; B.cool = {}; B.hcool = {}; B.hdrop = {}; B.q = {}; B.t_weak = -1e9
   end)
 end
 
 rawset(_G, "KMM_Bridge", { stats = function() return B.stats end, ok = function() return B.ok end, weak = function() return B.weak end,
                            busy = function() return B.busy == true end,   -- T-010 (7): true while the ripple makes its own affectRelations calls (KMM_Deeds skips them)
-                           _tick = tick, _on_rel = on_rel, _set_data = function(d) D = d end })
+                           _tick = tick, _on_rel = on_rel, _on_help = on_help, _set_data = function(d) D = d end })

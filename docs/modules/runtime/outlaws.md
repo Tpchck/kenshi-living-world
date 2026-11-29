@@ -32,6 +32,15 @@ last_verified: 2026-11-23
 - X1: a hunter carrying a wanted man alive gives events `outlaw_captive_carried`, `outlaw_captive_taken` (needs `KMM_Gov.snapshot`).
 - B1 (docs/engine/characters.md, bounties): price of a head by weights (`b1_w_law`, `b1_w_unique`, ...) and caps (`b1_add_max` 15000).
 
+- Who takes money here (criminal-paths 4.5, playtest word 29.11): one record. A town that is turf of a gang that can still
+  collect (`KC.TF.taker`: no war, a chief, not vanished; `KC.TF.takers()` lists them) pays that gang: `KMM_Outlaws.turf_marks`
+  (daily, in `day_step`) writes the same stock mark as a racket (`racket` = last day, `racket_g` = who takes, `racket_turf`), so
+  the one price path (KMM_Stock `tgm.racket`: food, metal, lux x1.1) makes food and ore dearer there; the turf toll crews of that
+  holder walk the same ground (data, docs/modules/data/stream-turf.md). A racketeer of a rival gang is kept out of a held town
+  (`racket skipped` line, stat `racket_held`, he picks another town); his own gang and allies (relation >= `racket_ally` 50) work it
+  for the holder; a war, a headless or vanished holder (KMM_GangFate) leaves the ground free, and a racketeer whose own gang has
+  no chief takes nothing. Switch `racket_turf` (rules/conductor_params.json outlaws).
+
 ## State and switches
 - Conductor save slot `S.ext.outlaws`; data build/KMM_Conductor/outlaws.json. Switch `runtime_off` entry `outlaws`; the crime hook honours it.
 - The native bounty call has a crash guard; failure disables it for the session.
@@ -41,6 +50,10 @@ last_verified: 2026-11-23
 - `world changed: live squads and adopt timers dropped` on a world switch is by design (pointers are not kept between ticks).
 
 ## Signs in save/log
+- Racket record: debug.log `[KMM_Outlaws]`/outlaws.log `racket record: <gang> takes the money in <market> by its turf (food and metal dearer until day N)`
+  and `racket skipped: <outlaw> in <town>: ...`; in a save `stock.towns[t].racket_g` with `racket_turf` on a market town of turf;
+  TGM lines with higher food and metal in the same town; stats `turf_marks`, `racket_held`. Unproven in game: the whole path (no
+  save has seen a turf holder yet), whether the town shelf prices follow the mark in the shop windows.
 - logs/outlaws.log: `outlaw_racket`, `outlaw_new` (last lines 18.11); debug.log `[KMM_Outlaws]`: `manhunt patrol from`, `captive scan idle`.
 - Save: unique leader with a bounty at the law faction; probe.log lines for outlaws.
 - `b1 caught (<why>)`: the reason now comes from `KMM_Gov.captive`; when it cannot read, the bounty neither grows nor resets (stat `unread`).

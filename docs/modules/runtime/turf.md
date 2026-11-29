@@ -15,6 +15,8 @@ ADR 0013 stage 8 (playtest word 28.11): gangs that sell drugs fight over the mar
 - A clash never takes two town neighbours below -20 (all pairs of these gangs share a town in the data).
 - A gang that is gone or dead in the model loses the market to the strongest contender; a gang without a chief has its
   states closed and fights nobody.
+- Who takes money: `KC.TF.taker(town)` / `takers()` (holder that can collect) is read by KMM_Outlaws, which marks the holder's town
+  like a racket town (dearer food and metal, one price path) and keeps rival racketeers out (docs/modules/runtime/outlaws.md).
 - Black market at a turf town: no drug deals in a war (the stock model keys on the whole category `drugs`: Hashish and Garru Dust alike; the texts of the events still say hashish), else the holder is the only seller.
 - Stock (owner of stores and prices): `turf_war` takes a quarter of the town's drug store and sets the lost-caravan price
   mark for 12 days; `turf_won` lifts the mark; a holder adds supply daily; in a war the town's own output is halved. The

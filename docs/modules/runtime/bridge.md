@@ -18,6 +18,7 @@ last_verified: 2026-11-23
 - Reserved KMM world states answer from the live core, so data (spawns, bars, dialogues, campaigns) can react to a changing world without the model.
 - `weak`: a gang with many dead platoons is weak; its homeless squads stop spawning and marauders take its biomes (both by data gated by the state).
 - `ripple`: the player harms a big faction and its allies feel it.
+- `help`: a deed that raises a big faction with anyone (the player or not) cools its sworn enemies toward the doer by a small share (criminal-paths 4.7).
 
 ## How it works
 - WORLD_EVENT_STATE records live in the data (rules/living.json row bridge); this script turns them on through `KMM_Native.ws_set` from engine facts:
@@ -26,6 +27,16 @@ last_verified: 2026-11-23
   absolute). The callback only queues it (at most 8); the next tick makes one call, the first of a session under the crash
   lock `KMM_Gov.probe_call` key `ripple_affect` (state/probe_ripple_affect.off after a crash). It adds to the vanilla
   relation loss for a crime witnessed against an ally (docs/vanilla/ref/factions-world.md), it does not replace it.
+- Help (rules/living.json bridge.ripple.help, generated into kmm_bridge_data.lua): the same callback, a second handler `on_help`. Candidates:
+  a help FactionEvent id (7..11, needs a melee blow record by the doer or against the helped power, as KMM_Deeds) or points (a number
+  that is not a harm id 0..6 or 12: hand-in, reward; ids 1..6 and 12 cannot be told from points and are not taken). Per pair
+  (power, doer) one deed per `cooldown_s` 300. The relation of the power toward the doer is read in the callback (first read under the
+  crash lock `help_rel_read`) and again at the tick; the rise is what counts (`min_rise` 1), or the nominal 3 for a help event with a
+  blow record when the callback came after the change. Sworn enemies = other listed powers the helped power holds at <= `enemy_max` -50.
+  Each loses `share` 0.25 of the rise toward the doer, at least 1 and at most `cap_deed` 4, never below `floor` -75, at most `cap_pair`
+  12 per pair per session. The call is the ripple's own `affectRelations(doer, event 0, mult 0.3)` under the `ripple_affect` lock; the
+  result is measured and a warm-up, no change or too big a drop is replaced by `setRelation(doer, before - drop)` (counted `help_fix`).
+  Applies to every doer the engine reports, not only the player. Master switch is `ripple.enabled`; `help.enabled` its own.
 - Timers use wall clock `os.time()`, not CPU `os.clock()` (34f9101). Self-check on the first tick of a world: `ws bridge ok` (probe state set and read back)
   or `ws bridge fail` (then the bridge stays silent and every state keeps its vanilla answer).
 
@@ -37,6 +48,10 @@ last_verified: 2026-11-23
 - No log of a first `ws bridge ok` line was found in the repo logs; sign still to be seen after the 23.11 install.
 
 ## Signs in save/log
+- `bridge help: <enemy> turns colder to <doer> for helping <power> (rise N seen|nominal, drop cap D): event e mult m, relation b -> a`
+  (+ ` -> corrected by setRelation`): a below b = the call lowers; corrected every time = the overload is the wrong one and the
+  data should switch to setRelation alone. Stats `help`, `help_fix`. Unproven in game: that the callback reports hand-ins and
+  rewards as points, the callback timing (before or after the change), `rels:getFactionRelation` inside the callback.
 - debug.log `[KMM_Bridge] ws bridge ok`, counters `weak_on`, `weak_off`, `ripple`, `ripple_fail`.
 - `bridge ripple: ... (event, mult, relation b -> a)`: a below b on a harm event = the event overload, allies cool; a above
   b = the amount overload, which is a defect to fix (apply the delta by setRelation).

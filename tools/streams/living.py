@@ -1070,6 +1070,11 @@ def _bridge(L, R):
     rp = R["ripple"]
     ripple = {"enabled": bool(rp.get("enabled")), "factions": {}, "ally_min": int(rp["ally_min"]), "mult": float(rp["mult"]),
               "cooldown_s": float(rp["cooldown_s"]), "harm_events": list(rp["harm_events"])}
+    hp = rp.get("help")
+    if isinstance(hp, dict):   # help costs with sworn enemies (docs/ideas/criminal-paths.md 4.7): numbers only, no prose
+        ripple["help"] = {k: (bool(v) if isinstance(v, bool) else list(v) if isinstance(v, list) else float(v))
+                          for k, v in hp.items() if not k.startswith("_")}
+        L.rep("bridge", "help_on", 1 if hp.get("enabled") else 0)
     for n in rp["factions"]:
         fid = L.faction(n)
         if fid:

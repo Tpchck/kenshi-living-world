@@ -32,7 +32,8 @@ M.DEF = {
   jail_p = 0.35, escape_p = 0.5,
   heir_p = 0.5,          -- замена — лейтенант павшего (та же банда и регион)
   replace_d = { 2, 6 },  -- дней до появления замены
-  racket_price_enabled = true, racket_price_days = 15,   -- пока банда держит рэкет, в городе дороже lux и food (множитель: KMM_Stock tgm.racket)
+  racket_price_enabled = true, racket_price_days = 15,   -- пока банда держит рэкет, в городе дороже lux, food и metal (множитель: KMM_Stock tgm.racket)
+  racket_turf = true, racket_ally = 50,   -- одна запись "кто берёт деньги": город с чужой дерновой хваткой (KC.TF.taker) не доят чужие банды; держатель, с отношением от racket_ally своим
   scatter_enabled = true, scatter_p = 0.6,   -- упадок банды: без наследника замена идёт в другую банду того же региона (новость outlaw_scattered)
   decay = 0.01,          -- награда тает за день «на дне»
   vis_r = 22000, cd_h = 60, spawn_p = 0.45, max_live = 2, pend_s = 120, watch_s = 1800,
@@ -493,7 +494,12 @@ function M.act(C, O, D, cfg, o, day)
     t = t or M.pick(r.towns)
     local newtown = o.rt ~= t.sid
     o.rt, o.rtn = t.sid, t.name
-    if t.fid ~= o.g then
+    local taker, blocked = M.racket_taker(cfg, o, t)
+    if blocked then
+      M.stats.racket_held = (M.stats.racket_held or 0) + 1
+      M.racket_say(o, t, blocked)
+      o.rt, o.rtn = nil, nil   -- not his town to work: the next step picks another
+    elseif t.fid ~= o.g then
       local amt = math.random(2, 6) * 100 * (o.t + 1)
       M.add_bounty(o, t.fid, amt)
       o.cr.racket = (o.cr.racket or 0) + 1
@@ -501,7 +507,7 @@ function M.act(C, O, D, cfg, o, day)
         pcall(C.stock_spend, t.sid, "lux", (cfg.racket_lux or 0.04) * (o.t + 1))
         pcall(C.stock_spend, t.sid, "food", (cfg.racket_food or 0.02) * (o.t + 1))
       end
-      pcall(M.racket_mark, cfg, o, t.sid, day)
+      pcall(M.racket_mark, cfg, o, t.sid, day, taker)
       o.s, o.x, o.z = t.sid, t.x + math.random(-2500, 2500), t.z + math.random(-2500, 2500)
       O.heat[t.sid] = (O.heat[t.sid] or 0) + (o.ek == "racket" and 0.5 or 1)   -- «Хозяин» города: дань привычная, терпят дольше
       if O.heat[t.sid] >= cfg.manhunt_heat and not O.hunt[t.sid] then M.manhunt(C, O, D, cfg, t, o, day) end
@@ -581,18 +587,75 @@ local function stock_state()
   local st = type(S) == "table" and S.stock
   if type(st) == "table" and type(st.towns) == "table" then return st end
 end
-function M.racket_mark(cfg, o, tsid, day)
+-- who takes money here (one record, docs/modules/runtime/outlaws.md): a town that is turf of a gang that can still collect
+-- (KC.TF.taker: no war, a chief, not vanished) pays that gang. Its own racketeers and its allies work it for the holder; a
+-- rival gang's racketeer is kept out. No holder (war, headless, vanished) or not turf: free ground, the racket is the
+-- outlaw's own. -> taker fid | nil, blocked reason | nil. A gang without a chief of its own collects nothing.
+function M.racket_taker(cfg, o, t)
+  local KC = rawget(_G, "KMM_C_INT")
+  if cfg.racket_turf == false or type(KC) ~= "table" then return nil end
+  local okq, q = pcall(KC.gang_quiet, o.g)
+  if okq and q == true then return nil, "his gang has no chief to take the money" end
+  if not (KC.TF and KC.TF.taker) then return nil end
+  local ok, h = pcall(KC.TF.taker, t.sid)
+  if not (ok and h) then return nil end
+  local okr, rel = pcall(KC.rel, o.g, h)
+  if h == o.g or (okr and (tonumber(rel) or 0) >= (cfg.racket_ally or 50)) then return h end
+  return nil, "the turf of " .. tostring(h) .. " takes the money there"
+end
+function M.racket_say(o, t, why)   -- one line per outlaw and town in a session (the chronicle is not told: nothing happened)
+  M.said = M.said or {}
+  local k = tostring(o.i) .. "|" .. tostring(t.sid)
+  if M.said[k] then return end
+  M.said[k] = true
+  M.log(string.format("racket skipped: %s in %s: %s", tostring(o.n), tostring(t.name), why))
+end
+function M.racket_mark(cfg, o, tsid, day, taker)
   if cfg.racket_price_enabled == false then return end
   local st = stock_state()
   local s = st and st.towns[tsid]
   if not s then return end
   local untl = math.max(day, tonumber(st.last_day) or 0) + (tonumber(cfg.racket_price_days) or 15)
+  if not (type(s.racket) == "number" and s.racket >= (tonumber(st.last_day) or 0)) then s.racket_turf = nil end   -- an old turf flag does not outlive its mark
   s.racket, s.racket_by = math.max(tonumber(s.racket) or 0, untl), o.i
+  s.racket_g = taker or o.g
+end
+-- the turf holder's own take: every day a market town with a collecting holder keeps the same mark (the price path is the
+-- racket's, KMM_Stock tgm.racket; no second path). A war, a headless or vanished holder stops it; the mark runs out in racket_price_days.
+function M.turf_marks(cfg, day)
+  if cfg.racket_price_enabled == false or cfg.racket_turf == false then return end
+  local KC = rawget(_G, "KMM_C_INT")
+  if not (type(KC) == "table" and KC.TF and KC.TF.takers) then return end
+  local st = stock_state()
+  if not st then return end
+  M.tm = M.tm or {}
+  for _, e in ipairs(KC.TF.takers()) do
+    local s = st.towns[e.town]
+    if s then
+      local untl = math.max(day, tonumber(st.last_day) or 0) + (tonumber(cfg.racket_price_days) or 15)
+      s.racket, s.racket_g, s.racket_turf = math.max(tonumber(s.racket) or 0, untl), e.fid, true
+      if M.tm[e.town] ~= e.fid then
+        M.tm[e.town] = e.fid
+        M.stats.turf_marks = (M.stats.turf_marks or 0) + 1
+        M.log(string.format("racket record: %s takes the money in %s by its turf (food and metal dearer until day %d)", tostring(e.fid), tostring(e.name), untl))
+      end
+    end
+  end
+  for k, f in pairs(M.tm) do   -- a holder that lost the town: the next record is told again
+    local still = false
+    for _, e in ipairs(KC.TF.takers()) do if e.town == k and e.fid == f then still = true; break end end
+    if not still then M.tm[k] = nil end
+  end
 end
 function M.racket_unmark(o)
   local st = stock_state()
   if not st then return end
-  for _, s in pairs(st.towns) do if s.racket_by == o.i then s.racket, s.racket_by = nil, nil end end
+  for _, s in pairs(st.towns) do
+    if s.racket_by == o.i then
+      s.racket_by = nil
+      if not s.racket_turf then s.racket, s.racket_g = nil, nil end   -- the turf's own mark stays until it runs out
+    end
+  end
 end
 function M.remove(O, o) pcall(M.release, o); pcall(M.racket_unmark, o); O.L["o" .. o.i] = nil; M.live["o" .. o.i] = nil end
 function M.queue(O, cfg, day, o, D)   -- D (необязательно): упадок банды — замена без наследника идёт в другую банду того же региона
@@ -660,6 +723,7 @@ function M.day_step(C, O, D, day)
   local cfg = M.cfg()
   M.DAY_EMITS = 0; M.cur_day = day
   for k, v in pairs(O.heat) do v = v * 0.9; O.heat[k] = v >= 0.2 and v or nil end
+  pcall(M.turf_marks, cfg, day)   -- who takes money here: the turf holder's town pays like a racket town
   for k, h in pairs(O.hunt) do
     if day > h.u then
       O.hunt[k] = nil
