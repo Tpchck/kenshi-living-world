@@ -60,12 +60,17 @@ local function self_check()
   end
 end
 
+local function gov(fn, name, ...) local g = rawget(_G, "KMM_Gov"); if g and g[fn] then g[fn](name, ...) end end   -- R1: module summary
+
 local function weak_step()
   local P = D.weak_params or {}
-  if not (P.enabled and B.force_ok) then return end
+  gov("tried", "bridge_weak")
+  if not (P.enabled and B.force_ok) then gov("why", "bridge_weak", P.enabled and "faction force read not proven" or "off by data"); return end
   local n = N()
+  local changed = false
   for fid, w in pairs(D.weak or {}) do
     local okf, ff = pcall(n.getFactionForce, fid)
+    if not (okf and type(ff) == "table") then gov("why", "bridge_weak", "faction force unread") end
     if okf and type(ff) == "table" then
       local alive, dead = tonumber(ff.squads) or 0, tonumber(ff.dead_squads) or 0
       local total = alive + dead
@@ -77,11 +82,13 @@ local function weak_step()
             dlog(string.format("bridge weak %s = %s (platoons alive %d, dead %d)", w.name, tostring(is_weak), alive, dead))
           end
           B.weak[fid] = is_weak
+          changed = true; gov("did", "bridge_weak")
           if is_weak then B.stats.weak_on = B.stats.weak_on + 1 else B.stats.weak_off = B.stats.weak_off + 1 end
-        end
+        else changed = true; gov("why", "bridge_weak", "plugin refused the state") end
       end
     end
   end
+  if not changed then gov("why", "bridge_weak", "no faction changed its weak state") end
 end
 
 local function fid_of(f)
@@ -108,10 +115,11 @@ local function on_rel(rels, other, et, mult)
   if actor ~= D.player_faction or not (victim and R.factions[victim]) then return end
   -- the same event also fires for the amount overload (et = points, not a FactionEvent): ripple only after a real hit
   local DD = rawget(_G, "KMM_Deeds")
-  if not (DD and DD.fought and DD.fought(actor, victim, os.clock() - (R.hit_s or 120))) then return end
+  gov("tried", "bridge_ripple")
+  if not (DD and DD.fought and DD.fought(actor, victim, os.clock() - (R.hit_s or 120))) then gov("why", "bridge_ripple", "no recent blow behind the event"); return end
   local now = os.time()
-  if (B.cool[victim] or -1e9) + (R.cooldown_s or 20) > now then return end
-  if #B.q >= 8 then return end
+  if (B.cool[victim] or -1e9) + (R.cooldown_s or 20) > now then gov("why", "bridge_ripple", "cooldown"); return end
+  if #B.q >= 8 then gov("why", "bridge_ripple", "queue full"); return end
   B.cool[victim] = now
   B.q[#B.q + 1] = { victim = victim, actor = actor, et = et, mult = tonumber(mult) or 1, world = B.world() }   -- ptr: key (victim and actor are faction string ids)
 end
@@ -130,7 +138,8 @@ local function ripple_step()
   local ok, err = pcall(function()
     local fm = getGameWorld().factionMgr
     local vf, actor = fm:getFactionByStringID(e.victim), fm:getFactionByStringID(e.actor)
-    if not (vf and actor) then return end
+    if not (vf and actor) then gov("why", "bridge_ripple", "faction object missing"); return end
+    local told = false
     for afid, aname in pairs(R.factions) do
       if afid ~= e.victim then
         local af = fm:getFactionByStringID(afid)
@@ -139,11 +148,13 @@ local function ripple_step()
           local ran, why = guarded_call(function() af.relations:affectRelations(actor, e.et, e.mult * (R.mult or 0.5)) end)
           if not ran then error(tostring(why), 0) end
           B.stats.ripple = B.stats.ripple + 1
+          told = true; gov("did", "bridge_ripple")
           dlog(string.format("bridge ripple: %s heard of the attack on %s (event %s, mult %s, relation %s -> %s)", aname, R.factions[e.victim],
                tostring(e.et), tostring(e.mult * (R.mult or 0.5)), tostring(before), tostring(af.relations:getFactionRelation(actor))))
         end
       end
     end
+    if not told then gov("why", "bridge_ripple", "no ally close enough to the victim") end
   end)
   B.busy = false
   if not ok then

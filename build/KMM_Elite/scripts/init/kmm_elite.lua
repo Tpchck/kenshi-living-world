@@ -50,6 +50,13 @@ local function guarded(nm, fn)
   end
 end
 
+-- R1: attempts and the first failing gate go to the KMM_Gov module summary (one line per faction and gate in a session)
+local function gov(fn, ...) local g = rawget(_G, "KMM_Gov"); if g and g[fn] then g[fn]("elite", ...) end end
+local function gate(fid, cause, detail)
+  local u = DATA and DATA.units and DATA.units[fid]
+  gov("why", cause, u and u.name or fid, detail)
+end
+
 local function xz(v) if v then return v.x or v[1], v.z or v[3], v.y or v[2] or 0 end end
 local function pc_xz()   -- позиции всех персонажей игрока
   local out = {}
@@ -254,7 +261,11 @@ local function strong_enough(fid, u)
          lv and string.format("%.1f", lv) or "unread", tostring(how), need, P.player_vs_base or 0.6, tostring(u.base_cs),
          (lv and lv >= need) and "open" or "below"))
   end
-  if not lv or lv < need then stats.weak = (stats.weak or 0) + 1; PL.noted[fid] = nil; return false end
+  if not lv or lv < need then
+    stats.weak = (stats.weak or 0) + 1; PL.noted[fid] = nil
+    gate(fid, lv and "player level below need" or "player level unread", string.format("level %s, need %.1f", lv and string.format("%.1f", lv) or "unread", need))
+    return false
+  end
   if not PL.noted[fid] then
     PL.noted[fid] = true
     dlog(string.format("elite gate %s: player level %.1f (%s) >= %.1f (%.2f x base fighter %s)", tostring(u.name), lv, tostring(how), need,
@@ -265,13 +276,15 @@ end
 
 local function eligible(fid, S, day)
   local f = S.F and S.F[fid]
-  if not (f and f.alive) then return nil end
+  gov("tried")
+  if not (f and f.alive) then gate(fid, "faction absent or dead"); return nil end
   if last_spawn[fid] and day < last_spawn[fid] then last_spawn[fid] = nil end   -- N1: an earlier save was loaded
-  if not player_enemy(fid) then stats.not_enemy = (stats.not_enemy or 0) + 1; return nil end
   local w0 = f.wealth0 or 0
-  if w0 <= 0 or (f.wealth or 0) < (P.wealth_mult or 1.5) * w0 then return nil end
-  if f.know ~= nil and f.know < (P.know_min or 1.5) then return nil end
-  if last_spawn[fid] and day - last_spawn[fid] < (P.faction_cooldown_days or 20) then return nil end
+  local rich = string.format("wealth x%.2f of start, day %.0f", w0 > 0 and (f.wealth or 0) / w0 or 0, day)
+  if not player_enemy(fid) then stats.not_enemy = (stats.not_enemy or 0) + 1; gate(fid, "player not an enemy", rich); return nil end
+  if w0 <= 0 or (f.wealth or 0) < (P.wealth_mult or 1.5) * w0 then gate(fid, "wealth below need", rich); return nil end
+  if f.know ~= nil and f.know < (P.know_min or 1.5) then gate(fid, "knowledge below need", "know " .. tostring(f.know)); return nil end
+  if last_spawn[fid] and day - last_spawn[fid] < (P.faction_cooldown_days or 20) then gate(fid, "faction cooldown"); return nil end
   return (f.wealth or 0) / w0
 end
 
@@ -285,18 +298,21 @@ local function try_spawn(px, pz, py)
     local r = eligible(fid, S, day)
     if r and strong_enough(fid, u) then
       local t, d = nearest_own_town(fid, px, pz, towns)
-      if t and d <= (P.radius_max or 6000) and (not cand or r > cand.r) then cand = { fid = fid, u = u, t = t, r = r } end
+      if t and d <= (P.radius_max or 6000) then
+        if not cand or r > cand.r then cand = { fid = fid, u = u, t = t, r = r } end
+      else gate(fid, "no stocked own town in reach") end
     end
   end
   if not cand then return false end
-  if elite_alive() then return false end
+  if elite_alive() then gate(cand.fid, "an elite squad is already out"); return false end
   local sx, sz = pick_point(cand.t, pc_xz())
-  if not sx then stats.deferred = (stats.deferred or 0) + 1; return false end   -- нет допустимой точки вне видимости: позже, не ближе
-  if math.random() > (P.chance or 0.1) then return false end
+  if not sx then stats.deferred = (stats.deferred or 0) + 1; gate(cand.fid, "no unseen spawn point"); return false end   -- нет допустимой точки вне видимости: позже, не ближе
+  if math.random() > (P.chance or 0.1) then gov("why", "chance roll"); return false end
   -- T-015 L2: a nil squad (off-world template, point inside the walls, no template) is not a spawn: no shelf spend, no cooldown, no event
   local oks, sq, _, why = pcall(spawn, cand.fid, cand.u.squad, sx, py, sz, P.squad_size or 5, nearest_town_obj(cand.fid, sx, sz), cand.u.town_squad)
   if not oks or sq == nil or sq == false then
     stats.spawn_nil = (stats.spawn_nil or 0) + 1
+    gate(cand.fid, "spawn refused", tostring(oks and why or sq))
     if stats.spawn_nil <= 10 then dlog(string.format("elite %s not spawned: %s", tostring(cand.u.name), tostring(oks and (why or "no squad") or sq))) end
     return false
   end
@@ -309,6 +325,7 @@ local function try_spawn(px, pz, py)
   end
   spawn_clock = os.clock()
   stats.spawned = stats.spawned + 1
+  gov("did")
   C.emit({ type = "elite_seen", a = cand.fid, town_name = cand.t.name, town_sid = cand.t.sid, unit = cand.u.name })
   dlog(string.format("elite %s spawned near %s (wealth x%.2f, day %.0f)", tostring(cand.u.name), tostring(cand.t.name), cand.r, day))
   return true
@@ -374,11 +391,13 @@ local function settle_pending(day)
           stats.spent = (stats.spent or 0) + 1
         end
         stats.spawned = stats.spawned + 1
+        gov("did")
         C.emit({ type = "elite_seen", a = fid, town_name = t.name, town_sid = t.sid, unit = u.name })
         dlog(string.format("elite %s seen near %s (the gate opened on day %.0f, wealth x%.2f, now day %.0f)", tostring(u.name), tostring(t.name), w.day, w.r, day))
       elseif day - w.day >= (P.gate_open_days or 2) + (P.seen_wait_days or 1) then
         pending[fid] = nil
         stats.unseen = (stats.unseen or 0) + 1
+        gate(fid, "gate opened, squad never seen")
         dlog(string.format("elite %s: the gate opened on day %.0f, no squad seen in %.0f days: no event, no shelf spend", tostring(u.name), w.day, day - w.day))
       end
     end
@@ -401,9 +420,13 @@ local function native_step(px, pz)
         end
       else
         local r = eligible(fid, S, day)
-        if r and strong_enough(fid, u) and math.random() <= (P.chance or 0.1) then
+        local go = r and strong_enough(fid, u)
+        if go and math.random() > (P.chance or 0.1) then go = false; gov("why", "chance roll") end
+        if go then
           local t = nearest_own_town(fid, px, pz, towns)
-          if t and N.ws_set(u.wes, true) then
+          local opened = t and N.ws_set(u.wes, true)
+          if not opened then gate(fid, t and "plugin refused the gate" or "no stocked own town") end
+          if opened then
             open_day[fid] = day; last_spawn[fid] = day
             pending[fid] = { u = u, t = t, r = r, day = day, nx = os.clock() }
             stats.opened = (stats.opened or 0) + 1

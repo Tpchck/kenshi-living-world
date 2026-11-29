@@ -79,7 +79,7 @@ end
 
 local function skip(why, who)   -- why a candidate was dropped: lines 1, 10, 100 per reason
   local n = (M.skips[why] or 0) + 1
-  M.skips[why] = n
+  M.skips[why] = n; M.skip_last = why
   if n == 1 or n == 10 or n == 100 then dlog(string.format("skip: %s (%s) x%d", why, tostring(who), n)) end
 end
 

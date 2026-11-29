@@ -611,17 +611,22 @@ function M.near(T, x, z, r)   -- Traces ленив: до его первого �
   local ok, v = pcall(T.near, x, z, r)
   return ok and v == true
 end
+function M.gov(fn, ...) local g = rawget(_G, "KMM_Gov"); if g and g[fn] then g[fn]("fates", ...) end end   -- R1: module summary
 function M.vis(C, F, W, cfg, T)
   if M.pend and os.clock() - M.pend.t < cfg.pend_s then return end
   M.pend = nil
   local nl = 0; for _ in pairs(M.live) do nl = nl + 1 end
-  if nl >= cfg.max_live then return end
+  if nl >= cfg.max_live then M.gov("why", "hero squads near at the limit"); return end
   local hrs = M.hours(C)
-  if M.nkept(T, F) >= (cfg.max_kept or 12) then return end   -- review N3: once per tick
+  if M.nkept(T, F) >= (cfg.max_kept or 12) then M.gov("why", "kept hero squads at the limit"); return end   -- review N3: once per tick
+  local met = false
   for _, h in ipairs(M.hero_list(F)) do
     local sid = h.st == "a" and h.x and h.z and M.tier_sid(W, h.f, h.t)   -- no squad template in the game: the hero is never met, the next one is
     if sid and (hrs - (h.sp or -1000)) >= cfg.cd_h and not M.live["h" .. h.i] and not M.kept(T, h) and M.near(T, h.x, h.z, cfg.vis_r) then
-      if math.random() < cfg.spawn_p then
+      met = true
+      M.gov("tried")
+      if math.random() >= cfg.spawn_p then M.gov("why", "chance roll")
+      else
         do
           local t = h.s and W.by[h.s]
           local id = "h" .. h.i
@@ -656,13 +661,14 @@ function M.vis(C, F, W, cfg, T)
                           end
                         end }
           local okq, acc = pcall(T.request, job)
-          if okq and acc then M.pend = { t = os.clock(), id = id }
-          else h.sp = hrs - cfg.cd_h + 1 end   -- refused by the shared spawn budget: retry in an hour, keep the meeting
+          if okq and acc then M.pend = { t = os.clock(), id = id }; M.gov("did")
+          else h.sp = hrs - cfg.cd_h + 1; M.gov("why", "Traces refused the request") end   -- refused by the shared spawn budget: retry in an hour, keep the meeting
         end
         return   -- одна заявка за тик
       end
     end
   end
+  if not met then M.gov("why", "no hero due near the player") end
 end
 function M.kept(T, h)   -- T-003: у героя есть постоянный отряд в мире (ключ ещё в реестре Traces)
   if not (h.pk and T and T.persistent) then return false end

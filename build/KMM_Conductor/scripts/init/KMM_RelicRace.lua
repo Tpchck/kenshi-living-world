@@ -135,10 +135,12 @@ function M.pick_faction(c, R, S, day)
   return cand[top][1], cand[top][3]
 end
 
+function M.gov(fn, ...) local g = rawget(_G, "KMM_Gov"); if g and g[fn] then g[fn]("relicrace", ...) end end   -- R1: module summary
 function M.launch(c, R, S, day)
-  if count(R.exp) >= P.max_exp or count(R.champ) >= P.max_champ then return false end
+  M.gov("tried")
+  if count(R.exp) >= P.max_exp or count(R.champ) >= P.max_champ then M.gov("why", "expeditions or champions at the limit"); return false end
   local fid, pw = M.pick_faction(c, R, S, day)
-  if not fid then return false end
+  if not fid then M.gov("why", "no faction fit to send an expedition"); return false end
   local hx, hz = c.fpos(fid)
   local near = {}
   for _, s in ipairs(D.sites) do
@@ -163,11 +165,13 @@ function M.launch(c, R, S, day)
       R.scd[site.sid] = day + P.site_cd
       R.fcd[fid] = day + P.faction_cd
       M.stats.launched = M.stats.launched + 1
+      M.gov("did")
       emit(c, R, { type = "relic_expedition", a = fid, text = string.format("Expedition of %s sets out for the ruins at %s in search of a relic (about %d days)", c.name(fid), site.name, days) })
       hist(R, string.format("%.0f launch %s -> %s p=%.2f", day, fid, site.name, p))
       return true
     end
   end
+  M.gov("why", "no free site with a free relic")
   return false
 end
 
@@ -223,21 +227,23 @@ function M.visible_exp(c, R, day, e)
   if not (tr and tr.request and tr.near and tr.tier_pick) then return end
   if day - e.lastvis < P.vis_cd or math.random() > P.vis_chance then return end
   local x, z, ph = path_pos(e, day)
-  if not tr.near(x, z, P.vis_r) then return end
+  M.gov("tried")
+  if not tr.near(x, z, P.vis_r) then M.gov("why", "expedition far from the player"); return end
   if e.pk and tr.persistent then   -- T-003 review S5: the expedition squad is still in the world (persistent): no second one
     local okp, v = pcall(tr.persistent, e.pk)
-    if okp and v == true then return end
+    if okp and v == true then M.gov("why", "expedition squad already out"); return end
     e.pk = nil
   end
   local shift
   for _, sh in ipairs({ 2, 1, 0 }) do if tr.tier_pick(e.fid, sh) then shift = sh; break end end
-  if not shift then return end
+  if not shift then M.gov("why", "no squad tier for the expedition"); return end
   e.lastvis = day
   local tx, tz = e.sx, e.sz
   if ph == "back" then tx, tz = e.hx, e.hz end
   local fx, fz = (ph == "back") and e.sx or e.hx, (ph == "back") and e.sz or e.hz
   local ok = tr.request({ tag = "relic_exp", fid = e.fid, shift = shift, n = 1, size = 4, from_x = fx, from_z = fz, to_fid = e.fid, to_x = tx, to_z = tz, target = "player", persist = true,
                           on_spawn = function(_, _, _, keys) e.pk = keys and keys[1] or nil end })   -- T-003 rule 2: persistent, template package
+  if ok then M.gov("did") else M.gov("why", "Traces refused the expedition") end
   if ok and not e.seen then
     e.seen = true; M.stats.seen = M.stats.seen + 1
     emit(c, R, { type = "relic_expedition_seen", a = e.fid, text = string.format("The relic expedition of %s was seen on the road (%s)", c.name(e.fid), ph == "out" and "heading for the ruins" or "heading home") })
@@ -285,13 +291,14 @@ function M.visible_champ(c, R, day, fid, ch)
   -- реликт выдаётся при первом выставлении; повтор (лидер выгружен без подтверждённой смерти, живым найти нельзя - ссылки нет) - не чаще
   -- чем через champ_reissue_days после выдачи и не более champ_reissue_max раз; дальше чемпион больше не выходит (до конца срока). Убитый - снят выше.
   local issued = ch.issued or ((ch.spawns or 0) > 0 and 1 or 0)   -- старые сейвы: spawns>0 считаем выдачей
-  if issued >= 1 + P.champ_reissue_max then return end
-  if issued >= 1 and day - (ch.iday or ch.last or day) < P.champ_reissue_days then return end
+  M.gov("tried")
+  if issued >= 1 + P.champ_reissue_max then M.gov("why", "champion reissue limit"); return end
+  if issued >= 1 and day - (ch.iday or ch.last or day) < P.champ_reissue_days then M.gov("why", "champion reissue wait"); return end
   local hx, hz = c.fpos(fid)
-  if not (hx and tr.near(hx, hz, P.vis_r)) then return end
+  if not (hx and tr.near(hx, hz, P.vis_r)) then M.gov("why", "champion home far from the player"); return end
   local shift
   for _, sh in ipairs({ 3, 2, 1, 0 }) do if tr.tier_pick(fid, sh) then shift = sh; break end end
-  if not shift then return end
+  if not shift then M.gov("why", "no squad tier for the champion"); return end
   local rel = relic_by(ch.relic)
   if not rel then R.champ[fid] = nil; return end
   local last0, sp0 = ch.last, ch.spawns
@@ -315,6 +322,7 @@ function M.visible_champ(c, R, day, fid, ch)
       else ch.fails = ch.fails + 1 end
       if ch.fails >= P.champ_fail_max then ch.untl = 0 end   -- выдать не получается: свернуть чемпиона
     end })
+  if okr and acc then M.gov("did") else M.gov("why", "Traces refused the champion") end
   if not (okr and acc) then ch.last, ch.spawns = last0, sp0 end   -- бюджет/погода Traces отказали: заявка не ушла, попытка не тратится
 end
 

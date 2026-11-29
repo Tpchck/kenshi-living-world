@@ -1677,9 +1677,15 @@ function N.day_step(M, O, D, C, S, day)
   local cfg = N.cfg()
   local px, pz = N.player_pos()
   local _, prg = N.where(D, px, pz)
-  for _, o in ipairs(N.rivals(O)) do
+  local g = rawget(_G, "KMM_Gov")
+  local function gov(fn, ...) if g and g[fn] then g[fn]("nemesis_growth", ...) end end   -- R1: module summary
+  local rivals = N.rivals(O)
+  if #rivals == 0 then gov("why", "no living rival") end
+  for _, o in ipairs(rivals) do
     o.b = o.b + cfg.bounty_day
-    if day - (o.pg.grown or o.pg.day) >= cfg.grow_days and o.t < 3 then o.t = o.t + 1; o.pg.grown = day end
+    gov("tried")
+    if day - (o.pg.grown or o.pg.day) >= cfg.grow_days and o.t < 3 then o.t = o.t + 1; o.pg.grown = day; gov("did")
+    else gov("why", o.t >= 3 and "rival at the top tier" or "growth not due yet") end
     if o.pk then   -- S3: постоянный отряд с пакетом охоты идёт за игроком сам (ядро); регион — по его настоящей позиции
       local _, org = N.where(D, o.x, o.z)
       if org and org ~= o.r and D.regions[org] then

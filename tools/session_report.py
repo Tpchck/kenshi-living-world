@@ -10,6 +10,8 @@ python tools\\session_report.py   -> печать + logs\\session_last.txt
 времени посчитан целиком. Логи без меток (chronicle) режутся по размеру на момент прошлого отчёта (logs/session_offsets.json).
 Всплески >= 5 одинаковых строк в секунду (офлайн-тесты) в счёт не идут. Маркеры сверяет с исходниками tools/test/test_session_report.py.
   --since "ГГГГ-ММ-ДД ЧЧ:ММ"   запуски с этого времени (вместо «после прошлого отчёта»)
+  --since install             все запуски после последней установки (stamp rules/installed_manifest.json, иначе снимок backup/releases)
+Раздел «модули с последней установки» (строки KMM_Gov «mod»/«why» из debug.log) всегда берёт окно установки.
   --no-offsets   не записывать размеры логов (повторный разбор той же сессии)"""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
@@ -351,6 +353,11 @@ def since_arg(argv):
             val = argv[i + 1] if i + 1 < len(argv) else ""
     if val is None:
         return None
+    if val.strip() == "install":
+        t = installed_time()[0]
+        if not t:
+            sys.exit("--since install: времени установки нет (rules/installed_manifest.json, backup/releases)")
+        return t
     try:
         return datetime.datetime.fromisoformat(val.strip())
     except ValueError:
@@ -367,6 +374,96 @@ def select_launches(runs, since):
     if not sel:
         return runs[-1:], f"запусков после {since:%Y-%m-%d %H:%M:%S} нет: показан последний"
     return sel, f"запуски после {since:%Y-%m-%d %H:%M:%S}: {len(sel)}"
+
+
+def installed_time(manifest=None, releases=None):
+    """-> (time of the last install, where it was read): the stamp of rules/installed_manifest.json, else the newest
+    snapshot backup/releases/<stamp>_pre_install; (None, "") when neither is there."""
+    def stamp(s):
+        try:
+            return datetime.datetime.strptime(str(s)[:15], "%Y%m%d_%H%M%S")
+        except ValueError:
+            return None
+    try:
+        with open(manifest or INSTALLED, encoding="utf-8") as f:
+            t = stamp(json.load(f).get("stamp", ""))
+    except (OSError, ValueError, AttributeError):
+        t = None
+    if t:
+        return t, "rules/installed_manifest.json"
+    snaps = glob.glob(os.path.join(releases or os.path.join(ROOT, "backup", "releases"), "*_pre_install"))
+    ts = [x for x in (stamp(os.path.basename(p)) for p in snaps) if x]
+    return (max(ts), "backup/releases") if ts else (None, "")
+
+
+# R1: KMM_Gov module summaries in debug.log; the counters live as long as the game process, so the latest line of a module in a
+# launch holds that launch's totals ("mods unchanged" lines repeat nothing)
+GOV_MOD = re.compile(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \[KMM_Gov\] mod (\w+): (.*)$")
+GOV_WHY = re.compile(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \[KMM_Gov\] why (\w+) (.*)$")
+
+
+def _mod_body(body):
+    """'state, ticks .. | tries T ok K | last X | why a=1; b=2 | stats k=v' -> dict."""
+    seg = body.split(" | ")
+    d = {"state": seg[0].split(", ticks ")[0], "tries": None, "ok": None, "last": None, "why": {}, "stats": ""}
+    for s in seg[1:]:
+        m = re.match(r"tries (\d+|-) ok (\d+|-)", s)
+        if m:
+            d["tries"], d["ok"] = (None if v == "-" else int(v) for v in m.groups())
+        elif s.startswith("last "):
+            d["last"] = s[5:]
+        elif s.startswith("why "):
+            for item in s[4:].split("; "):
+                k, sep, v = item.rpartition("=")
+                if sep and v.isdigit():
+                    d["why"][k] = int(v)
+        elif s.startswith("stats "):
+            d["stats"] = s[6:]
+    return d
+
+
+def module_section(starts, t0, whys=4):
+    """One line per module over every launch since t0 (starts: launch start times, oldest first): attempts and successes
+    added up over the launches, blocking causes, the last cause, then its latest «why» lines."""
+    per, why = {}, {}
+    for l in session_lines("debug.log", t0)[0]:
+        m, w, t = GOV_MOD.match(l), GOV_WHY.match(l), _ts(l)
+        if m:
+            per.setdefault(m.group(1), {})[bisect.bisect_right(starts, t)] = _mod_body(m.group(2))
+        elif w:
+            rows = why.setdefault(w.group(1), [])
+            if w.group(2) in rows:
+                rows.remove(w.group(2))
+            rows.append(w.group(2))
+    if not per and not why:
+        return ["сводок модулей в окне нет (KMM_Gov пишет их через 5 минут игры и при сохранении)"]
+    out, idle = [], []
+    for name in list(per) + [n for n in why if n not in per]:
+        runs = [per[name][k] for k in sorted(per.get(name, {}))]
+        if runs:
+            total = {k: [r[k] for r in runs if r[k] is not None] for k in ("tries", "ok")}
+            causes = collections.Counter()
+            for r in runs:
+                causes.update(r["why"])
+            last = next((r["last"] for r in reversed(runs) if r["last"]), None)
+            tries, ok = (sum(total[k]) if total[k] else "-" for k in ("tries", "ok"))
+            if tries in (0, "-") and not causes and runs[-1]["stats"] in ("", "all 0"):
+                idle.append(f"{name} [{runs[-1]['state']}]")
+            else:
+                line = f"{name} [{runs[-1]['state']}]: запусков {len(runs)}, попыток {tries}, успехов {ok}"
+                if last:
+                    line += f"; последняя помеха: {last}"
+                if causes:
+                    line += "; помехи: " + ", ".join(f"{k} {v}" for k, v in causes.most_common(6))
+                out.append(line)
+                if runs[-1]["stats"] not in ("", "all 0"):
+                    out.append("    счётчики последнего запуска: " + runs[-1]["stats"][:260])
+        else:
+            out.append(f"{name}: сводки нет, только строки why")
+        out += ["    why " + x[:200] for x in why.get(name, [])[-whys:]]
+    if idle:
+        out.append("без попыток, помех и счётчиков: " + ", ".join(idle))
+    return out
 
 
 def activity(t0):
@@ -2657,6 +2754,9 @@ def main():
                      "строки KenshiLua.log в них — только живого лога (копии разобраны выше, по запускам).")
     parts += ["--- самопроверка (logs/probe.log, KMM_Probe) ---"] + probe_section(t0)
     parts += ["--- активность модулей ---"] + activity(t0)
+    inst, src = installed_time()
+    parts += [f"--- модули: попытки и помехи с {'установки ' + format(inst, '%Y-%m-%d %H:%M:%S') + ' (' + src + ')' if inst else 'начала окна (времени установки нет)'} ---"]
+    parts += module_section([r["start"] for r in every], inst or t0)
     parts += ["--- модули KMM (логи за сессию, маркеры, крэш-сторож) ---"] + modules(t0)
     parts += ["--- приёмка задач (T-004..T-013) ---"] + acceptance_signs(t0)
     parts += ["--- волна 26.11 (T-014, T-015, T-017) и сверка установленного 27.11 (T-016, T-018, T-023) ---"] + wave_signs(t0)

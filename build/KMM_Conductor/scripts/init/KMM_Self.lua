@@ -403,7 +403,7 @@ local function shelter(key, g)
   local mine, why, ts = sh_ours(key, g)
   if not mine then
     stats.shelter_skip = (stats.shelter_skip or 0) + 1
-    local n = (SH.skip[why] or 0) + 1; SH.skip[why] = n
+    local n = (SH.skip[why] or 0) + 1; SH.skip[why] = n; SH.last = why
     if n == 1 or n == 10 or n == 100 or n == 1000 then   -- sign: skips by reason (all "not a shelter template" = squadTemplate read wrong)
       local parts = {}
       for w, c in pairs(SH.skip) do parts[#parts + 1] = w .. "=" .. c end
@@ -1179,7 +1179,8 @@ end
 pcall(function() if ko_hook_on() then KO.boot = true; dlog("KO hold: override registered at load") end end)
 if Events and Events.on then Events.on("GameWorld::charsUpdate", guarded("tick", function(...) if _G.KMM_Gov then return KMM_Gov.run("self", tick, ...) else return tick(...) end end)) end
 
-KMM_Self = { stats = function() return stats end, disabled = function() return DISABLED end, _tick = function() tick() end,
+KMM_Self = { skips = function() return SH.skip, SH.last end,   -- R1: shelter skips by reason for the KMM_Gov module summary
+             stats = function() return stats end, disabled = function() return DISABLED end, _tick = function() tick() end,
              ko = function() return KO end, rout = function() return RT end,
              classify = function(tpl, pkg) if init() then return rt_class(tpl, pkg) end end }   -- the winner's trade, for KMM_Cut
 

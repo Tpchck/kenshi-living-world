@@ -275,19 +275,20 @@ function M.find(snap, race)   -- запись рекрута в свежем с�
 end
 
 function M.start(c, R, rec, skill, hours, snap, px, pz)
-  if not M.pool_ok(R, hours) then return end
+  if not M.pool_ok(R, hours) then M.gov("why", "recruitrace", "recruit pool full"); return end
   local fid, tsid = M.rival(snap, px, pz)
-  if not fid then R.next_h = hours + M.P.cd_h; return end
+  if not fid then R.next_h = hours + M.P.cd_h; M.gov("why", "recruitrace", "no rival faction"); return end
   local okn, nm = pcall(function() return rec.ch:getName() end)
   local okt, tn = pcall(function() return rec.town:getName() end)
   local h = M.chk(rec.ch)
-  if not (h and rec.pkey and rec.pkey ~= "") then return end
+  if not (h and rec.pkey and rec.pkey ~= "") then M.gov("why", "recruitrace", "recruit handle or squad key unread"); return end
   local t1 = hours + M.rnd(M.P.race_h)
   local week = (R.last_take_h or -1e9) + M.P.week_h
   if t1 < week then t1 = week end
   R.race = { h = h, pkey = rec.pkey, name = okn and nm or "a sellsword", skill = math.floor(skill + 0.5), fid = fid, rtsid = tsid,
              town = (okt and type(tn) == "string" and tn ~= "") and tn or "the town", t0 = hours, t1 = t1, half = false, miss = 0 }
   M.stats.races = M.stats.races + 1
+  M.gov("did", "recruitrace")
   M.log(string.format("race start %s (skill %d) in %s: %s will take him in %.0f h", R.race.name, R.race.skill, R.race.town, fid, t1 - hours))
   M.say(rec.ch, M.SAY_START[math.random(1, #M.SAY_START)])
 end
@@ -464,6 +465,7 @@ function M.unhold(t)   -- the record stops holding its squad: Traces releases it
   if type(T) == "table" and T.release then pcall(T.release, t.pk) end
   t.pk = nil
 end
+function M.gov(fn, name, ...) local g = rawget(_G, "KMM_Gov"); if g and g[fn] then g[fn](name, ...) end end   -- R1: module summary
 function M.pool_ok(R, hours)   -- T-004: a race starts only when the recruit pool has a free place; full -> the oldest taken recruit is released (once) and the race waits
   local T = rawget(_G, "KMM_Traces")
   if type(T) ~= "table" or not T.pool_free then return true end
@@ -651,6 +653,7 @@ end
 -- п.2: конкурент перекупил наёмников
 function M.merc_try(c, R, snap, hours, px, pz, pc)
   local Q, pf = M.Q, M.pfac(c)
+  M.gov("tried", "merc")
   local rset = {}
   for _, fid in ipairs(M.P.factions) do if fid ~= Q.merc_fid then rset[fid] = true end end
   local riv, rd
@@ -660,9 +663,9 @@ function M.merc_try(c, R, snap, hours, px, pz, pc)
       if d <= Q.near_r and (not rd or d < rd) and not rec.down and not rec.combat then riv, rd = rec, d end
     end
   end
-  if not riv then return end
+  if not riv then M.gov("why", "merc", "no rival squad near"); return end
   local leader, hand, lh, ln = M.lead(riv)
-  if not leader then return end
+  if not leader then M.gov("why", "merc", "rival leader unread"); return end
   local merc, md, seen, busy = nil, nil, {}, nil
   for _, rec in ipairs(snap.list) do
     if rec.x and rec.fid == Q.merc_fid and rec.pkey ~= "" and rec.pkey ~= riv.pkey and not seen[rec.pkey] and not rec.dead then
@@ -677,9 +680,9 @@ function M.merc_try(c, R, snap, hours, px, pz, pc)
       end
     end
   end
-  if not merc then return end
+  if not merc then M.gov("why", "merc", "no free guild squad near"); return end
   local okb, board = pcall(function() return merc.pl:getBlackboard() end)
-  if not (okb and board) then return end
+  if not (okb and board) then M.gov("why", "merc", "guild blackboard unread"); return end
   local gw = getGameWorld()
   local line, pkg
   pcall(function() line = gw.gamedata:getData(Q.merc_line, (itemType and itemType.DIALOGUE_LINE) or 19) end)
@@ -699,6 +702,7 @@ function M.merc_try(c, R, snap, hours, px, pz, pc)
   end
   if not via then
     M.stats.fail = M.stats.fail + 1
+    M.gov("why", "merc", "contract not confirmed")
     M.log(string.format("contract FAIL %s <- squad %s: %s", tostring(ln), merc.pkey, (line or pkg) and "no contract after calls" or "no contract data"))
     if M.PROBE.contract == false and M.PROBE.contract2 == false then return M.lever_off("merc", "both contract calls failed", true) end
     R.merc.next_h = hours + Q.cd_h
@@ -710,6 +714,7 @@ function M.merc_try(c, R, snap, hours, px, pz, pc)
   R.merc.act = { mk = merc.pkey, lh = lh, ln = ln, rf = riv.fid, t_end = hours + th, town = tn }
   R.merc.next_h = hours + Q.week_h
   M.stats.merc = (M.stats.merc or 0) + 1
+  M.gov("did", "merc")
   M.log(string.format("merc hired %s (%s) <- guild squad %s via %s, contract %.0f h near %s", tostring(ln), riv.fid, merc.pkey, via, th, tn))
   M.say(leader, M.SAY_MERC)
   M.emit(c, { type = "recruit_merc_hired", a = riv.fid, b = Q.merc_fid, leader_name = ln, town_name = tn,
@@ -735,8 +740,9 @@ end
 -- п.3: невольничий рынок наперегонки
 function M.slave_try(c, R, snap, hours, px, pz, pc)
   local Q, pf = M.Q, M.pfac(c)
+  M.gov("tried", "slaves")
   local okt, intown = pcall(function() return pc:getCurrentTownLocation() ~= nil end)
-  if not (okt and intown) then return end
+  if not (okt and intown) then M.gov("why", "slaves", "player not in a town"); return end
   local sset = {}
   for _, f in ipairs(Q.slavers) do sset[f] = true end
   local ph = {}
@@ -770,6 +776,7 @@ function M.slave_try(c, R, snap, hours, px, pz, pc)
     end
   end
   if not best then
+    M.gov("why", "slaves", nsl == 0 and "no slaves near" or "no slave of a loaded trader or slaver fits")
     if nsl > 0 and not M.X.diag then M.X.diag = true; M.log(string.format("slave scan: %d slaves near, none owned by a loaded trader/slaver (owner hand ?)", nsl)) end
     return
   end
@@ -783,12 +790,13 @@ function M.slave_try(c, R, snap, hours, px, pz, pc)
       end
     end
   end
-  if not buyer then return end
+  if not buyer then M.gov("why", "slaves", "no rival slaver squad near"); return end
   local okn, sn = pcall(function() return best.ch:getName() end)
   sn = (okn and type(sn) == "string" and sn ~= "") and sn or "a slave"
   local tn = M.town_of(pc)
   R.slave.next_h = hours + Q.week_h
   M.stats.slave_rumor = (M.stats.slave_rumor or 0) + 1
+  M.gov("did", "slaves")
   M.log(string.format("slave rumor %s (skill %d): %s of %s eyes the cages of %s", sn, math.floor(bs + 0.5), tostring(ln), tostring(M.fname(c, buyer.fid)), tn))
   local buyer_name = M.fthe(c, buyer.fid)
   buyer_name = buyer_name:sub(1, 1):upper() .. buyer_name:sub(2)
@@ -860,16 +868,20 @@ function M.tick()
     end
     return
   end
-  if hours < (R.next_h or -1e9) or hours < (R.last_take_h or -1e9) + M.P.week_h - M.P.race_h[2] then return end
+  if hours < (R.next_h or -1e9) or hours < (R.last_take_h or -1e9) + M.P.week_h - M.P.race_h[2] then
+    if now - (M.rt.cdsay or -1e9) >= M.P.pick_s then M.rt.cdsay = now; M.gov("why", "recruitrace", "cooldown between races") end
+    return
+  end
   if not snap or now - (M.rt.pick or -1e9) < M.P.pick_s then return end
   M.rt.pick = now
   local px, pz, pc = M.player()
   if not px then return end
+  M.gov("tried", "recruitrace")
   local okt, intown = pcall(function() return pc:getCurrentTownLocation() ~= nil end)
-  if not (okt and intown) then return end
+  if not (okt and intown) then M.gov("why", "recruitrace", "player not in a town"); return end
   local okf, pf = pcall(function() return c.cfg().player_faction end)
   local rec, skill = M.pick(snap, px, pz, okf and pf or nil)
-  if rec then M.start(c, R, rec, skill, hours, snap, px, pz) end
+  if rec then M.start(c, R, rec, skill, hours, snap, px, pz) else M.gov("why", "recruitrace", "no eligible recruit near") end
 end
 
 function M.run()

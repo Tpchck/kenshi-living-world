@@ -48,6 +48,7 @@ local function set_phase(s, phase)
   end
 end
 local function C() return rawget(_G, "KMM_Conductor") end
+local function gov(fn, ...) local g = rawget(_G, "KMM_Gov"); if g and g[fn] then g[fn]("siege", ...) end end   -- R1: module summary
 -- HEALTH (2026-11-15): отказы идут в реестр ядра KMM_Gov (ключи KMM_Siege.<механика>): пауза 1/5/30 мин и повтор вместо «до перезапуска».
 -- Навсегда — только нет API в движке (noapi) или крэш-сторож (crash). Без Gov — прежнее поведение (до перезапуска).
 local function HG() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
@@ -367,13 +368,16 @@ function M.begin(a, b, hint, day, native)
   local c, x = C(), M.slot()
   local S = c.state()
   local pf = c.cfg().player_faction
-  if not (x and S and a and b and a ~= b) or a == pf or b == pf then return false end
+  local function no(why) gov("why", why, tostring(a) .. " on " .. tostring(b) .. " day " .. tostring(day)); return false end
+  if not (x and S and a and b and a ~= b) or a == pf or b == pf then return no("no state or a player side") end
   local fa, fb = S.F[a], S.F[b]
-  if not (fa and fb and fa.alive and fb.alive) or fa.player or fb.player then return false end
-  if count(x.active) >= CF.max_active then return false end
-  for _, s in pairs(x.active) do if s.a == a then return false end end
+  if not (fa and fb and fa.alive and fb.alive) or fa.player or fb.player then return no("a side is dead or the player") end
+  if count(x.active) >= CF.max_active then return no("sieges at the limit") end
+  for _, s in pairs(x.active) do if s.a == a then return no("attacker already besieging") end end
   local t = pick_town(a, b, hint)
-  if not t or x.active[t.sid] or (x.cd[t.sid] or -1) > day then return false end
+  if not t then return no("no town to besiege") end
+  if x.active[t.sid] then return no("town already besieged") end
+  if (x.cd[t.sid] or -1) > day then return no("town cooldown") end
   local days = siege_days(t.sid)
   local mood
   if c.town_mood then
@@ -387,6 +391,7 @@ function M.begin(a, b, hint, day, native)
   if native and CF.native ~= false then s.nat, s.fday, s.cpre = "fired", day, {} end   -- дирижёр уже запустил родную кампанию этой пары сегодня: привязываемся к ней
   x.active[t.sid] = s; x.n = (x.n or 0) + 1
   set_phase(s, "camp")
+  gov("did")
   c.emit({ type = "siege_started", a = a, b = b, town_sid = t.sid, town_name = t.name, days = days,
            text = string.format("%s laid siege to %s (%s). Expected to last about %d days.", nm(a), t.name, nm(b), days) })
   log(string.format("start %s -> %s (%s) day %s..%s pa=%.0f pd=%.0f", a, b, t.sid, day, s.day_end, s.pa, s.pd))
@@ -446,10 +451,10 @@ local function visible(s, day)
   if s.vis >= day and done_a then return end
   local c = C()
   local t = tinfo(s.town)
-  if not (t and t.x and T.near(t.x, t.z, CF.vis_radius)) then return end
+  if not (t and t.x and T.near(t.x, t.z, CF.vis_radius)) then gov("why", "walls: player too far"); return end
   local first = s.vis < day
   if first then s.vis = day; s.apulse = os.clock(); set_alarm(s, true) end
-  if s.nat == "fired" or s.nat == "bound" then s.visa = day; return end   -- на поле силы родной кампании: своих отрядов не ставим
+  if s.nat == "fired" or s.nat == "bound" then s.visa = day; gov("why", "walls: native campaign holds the field"); return end   -- на поле силы родной кампании: своих отрядов не ставим
   local ax, az = c.fpos(s.a)
   local storm = s.phase == "storm"
   -- T-003 review S4: the squads of earlier days are still in the world (persistent): order only the missing ones
@@ -591,7 +596,8 @@ local function on_attack(ev)
   if is_off() or not CF.enabled or not (ev and ev.a and ev.b) then return end
   local x = M.slot()
   if not x or ev.siege then return end
-  if math.random() > CF.start_chance then return end
+  gov("tried")
+  if math.random() > CF.start_chance then gov("why", "chance roll"); return end
   guard("begin", M.begin, ev.a, ev.b, ev.town_sid, math.floor(c.day()), ev.native == true)
 end
 

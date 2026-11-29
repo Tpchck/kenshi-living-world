@@ -28,6 +28,8 @@ local function log(msg)
   end)
 end
 M.log = log
+-- R1: attempts and rejections go to the KMM_Gov module summary; `who` (the battle) writes one line per battle and cause
+local function gov(fn, ...) local g = rawget(_G, "KMM_Gov"); if g and g[fn] then g[fn]("veterans", ...) end end
 local function C() return rawget(_G, "KMM_Conductor") end
 local function N() local n = rawget(_G, "KMM_Native"); if type(n) == "table" and type(n.ws_set) == "function" then return n end end
 -- HEALTH: failures go to the KMM_Gov registry (pause and retry); without Gov the module stays off until restart.
@@ -92,16 +94,21 @@ local KIND = { raid = "a raid", attack_repelled = "a repelled attack", town_capt
 -- a veteran settles in the town's pool (far world record; the bar squad comes from the data once the gate opens)
 function M.add(sid, kind, day)
   local c, x = C(), M.slot()
-  if not (x and sid and c) then return false end
+  local battle = tostring(kind) .. " at " .. tostring(sid) .. " day " .. tostring(day)
+  if not (x and sid and c) then gov("why", "no conductor state or town", battle); return false end
   local t = tinfo(sid)
-  if not (t and t.owner and t.owner ~= c.cfg().player_faction) then return false end
+  if not (t and t.owner and t.owner ~= c.cfg().player_faction) then
+    gov("why", (not t and "town unknown") or (not t.owner and "town without owner") or "player town", battle)
+    return false
+  end
   local g = M.gates()
-  if not (g and g[sid]) then M.stats.no_gate = M.stats.no_gate + 1; return false end   -- no bar in this town: nobody settles
+  if not (g and g[sid]) then M.stats.no_gate = M.stats.no_gate + 1; gov("why", "no bar state in this town", battle); return false end   -- no bar in this town: nobody settles
   local p = x.towns[sid]
   if not p then p = {}; x.towns[sid] = p end
   if #p >= CF.pool_max then table.remove(p, 1) end
   p[#p + 1] = { d = day, k = kind }
   x.n = (x.n or 0) + 1; M.stats.added = M.stats.added + 1
+  gov("did")
   log(string.format("settled %s (%s) after %s, pool %d", tostring(t.name), sid, kind, #p))
   if x.emd[1] ~= day then x.emd = { day, 0 } end
   if (x.em[sid] or -99) + CF.emit_gap <= day and x.emd[2] < CF.max_emits_day then
@@ -114,10 +121,13 @@ function M.add(sid, kind, day)
 end
 
 local function on_event(ev)
-  if is_off() or not CF.enabled or not (ev and ev.type and ev.town_sid) then return end
+  if is_off() or not CF.enabled or not (ev and ev.type) then return end
   local c = C(); if not c then return end
   local p = CF.chance[ev.type]
-  if not p or math.random() > p then return end
+  if not p then return end
+  gov("tried")
+  if not ev.town_sid then gov("why", "battle without a town", ev.type .. " event " .. tostring(ev.id)); return end
+  if math.random() > p then gov("why", "chance roll", ev.type .. " at " .. tostring(ev.town_sid) .. " event " .. tostring(ev.id)); return end
   guard("add", M.add, ev.town_sid, ev.type, math.floor(c.day() or 0))
 end
 

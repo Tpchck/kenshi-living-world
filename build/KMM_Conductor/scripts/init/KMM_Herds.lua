@@ -127,6 +127,7 @@ H.nearest_town = function(x, z, day, only_stock)
 end
 
 ---------------------------------------------------------------------------------------------- события и последствия
+H.gov = function(fn, ...) local g = rawget(_G, "KMM_Gov"); if g and g[fn] then g[fn]("herds", ...) end end   -- R1: module summary
 H.emit = function(e, typ, cat, x, z, day, text)
   local C = rawget(_G, "KMM_Conductor")
   local dk = math.floor(day)
@@ -250,7 +251,10 @@ H.request = function(e, day, tag, h, fid, sid, size, x, z, role, prey_h)
                 to_fid = to_fid, to_x = nx.x, to_z = nx.z, persist = true }
   if role == "pred" then job.target_handle, job.pkg = prey_h, "assault" end
   local ok = T.request(job)
+  H.asked = true
+  if not ok then H.gov("why", "Traces refused the request") end
   if ok then
+    H.gov("did")
     e.live[#e.live + 1] = { d = day + H.D.P.live_days, id = h.id, r = role }
     local cdk = "cd_" .. role
     e.h[h.id] = e.h[h.id] or {}
@@ -264,12 +268,15 @@ end
 
 H.materialize = function(day)
   local T = rawget(_G, "KMM_Traces")
-  if not (T and T.request and T.near) then return end
+  if not (T and T.request and T.near) then H.gov("why", "no Traces module"); return end
   local e = H.slot()
   if not e then return end
   local D = H.D
   local P = D.P
-  if #e.live >= P.max_live or day - (e.gcd or -1e9) < P.global_cd_days then return end
+  H.gov("tried")
+  if #e.live >= P.max_live then H.gov("why", "live groups at the limit"); return end
+  if day - (e.gcd or -1e9) < P.global_cd_days then H.gov("why", "cooldown after a group"); return end
+  H.asked = false
   for _, h in ipairs(D.herds) do
     local sp = D.species[h.species]
     local st = e.h[h.id]
@@ -298,6 +305,7 @@ H.materialize = function(day)
           else
             st.cd_pred = day - P.cooldown_days + 0.5   -- никого слабого: проверить снова через полдня
             H.stats.no_prey = H.stats.no_prey + 1
+            H.gov("why", "no weak prey by the herd trail")
           end
         end
       end
@@ -311,6 +319,7 @@ H.materialize = function(day)
       end
     end
   end
+  if not H.asked then H.gov("why", "no herd point due near the player") end
 end
 
 ---------------------------------------------------------------------------------------------- тик

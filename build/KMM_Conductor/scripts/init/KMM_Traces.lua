@@ -2127,10 +2127,11 @@ function TGM.apply(tsid, pl, ch, fid)   -- true: цены этого город�
             if TGM.wok == nil and not TGM.verify(t, gd, sid, val) then return false end
             if not TGM.set(t, gd, val, m) then
               TGM.wok = false
+              stats.price_write_failed = (stats.price_write_failed or 0) + 1
               dlog(string.format("TGM write FAIL: town %s item %s (fallback priceMultWhenITrade)", TGM.name(t), tostring(sid)))
               return false
             end
-            nw = nw + 1
+            nw = nw + 1; stats.price_writes = (stats.price_writes or 0) + 1
             local smp = PS.s[tsid]   -- образец для «TGM persist»: вещь с самым заметным сдвигом
             if not smp or smp[1] == sid or math.abs(mx - 1) > math.abs((smp[3] or 1) - 1) then PS.s[tsid] = { sid, val, mx } end
           end
@@ -2894,7 +2895,7 @@ NAT.WPN.GROUP = { ["weapon:katana"] = 0, ["weapon:sabre"] = 1, ["weapon:blunt"] 
 function NAT.WPN.rd(fn) local ok, v = pcall(fn); if ok then return v end end
 function NAT.WPN.num(fn) local ok, v = pcall(fn); if ok and type(v) == "number" and v == v then return v end end
 function NAT.WPN.obj(fn) local ok, v = pcall(fn); if ok and v and v ~= true then return v end end
-function NAT.WPN.count(why) NAT.WPN.skip[why] = (NAT.WPN.skip[why] or 0) + 1 end
+function NAT.WPN.count(why) NAT.WPN.skip[why] = (NAT.WPN.skip[why] or 0) + 1; NAT.WPN.last = why end
 function NAT.WPN.once(key, msg) if not NAT.WPN.said[key] then NAT.WPN.said[key] = true; dlog(msg) end end
 function NAT.WPN.probe(key, fn)   -- -> ok, results of fn; without Gov the call is not made
   local g = rawget(_G, "KMM_Gov")

@@ -678,6 +678,7 @@ function KC.PST.on_serialise(_, gameData)
   KC.log(string.format("state saved: %d bytes in %s parts, tag %s, files=[%s]", #str, ok and tostring(np) or "no", tok, table.concat(wrote, ", ")))
   local nm, cg = KC.PST.sm_names()
   KC.guard_log(string.format("state saved %s parts tag=%s name=%s currentGame=%s bytes=%d files=[%s]", ok and tostring(np) or "no", tok, nm, cg, #str, table.concat(wrote, ", ")))
+  pcall(function() rawget(_G, "KMM_Gov").mod_report("save") end)   -- R1: the module summaries also at every save
 end
 function KC.PST.on_load(_, gameData)
   pcall(function() local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.quiet then GVb.quiet("save loaded") end end)   -- LOAD GATE

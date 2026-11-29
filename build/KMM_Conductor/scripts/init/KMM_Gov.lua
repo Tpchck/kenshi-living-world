@@ -22,6 +22,9 @@
 -- Стоимость snapshot() (сборка/проверка) копится отдельно (stats()["gov:snapshot"]) и вычитается из замера Gov.run позвавшего модуля.
 -- Своих Events.on нет, на старте ничего не делает; пишет в debug.log при смене режима (<= 1 раза в 60 с на модуль)
 -- и сводку раз в report_s секунд: маркеры «[KMM_Gov] summary:» и «[KMM_Gov] modules:».
+-- MODS (R1: a silent module must be readable): with the summary and at every save (G.mod_report) one line per runtime module,
+--   «[KMM_Gov] mod <name>: <state> | tries T ok K | last <cause> | why a=n; b=n | stats k=v», from the in-memory counters of the
+--   modules; a module whose line did not change is only named («mods unchanged»). API: G.tried / G.did / G.why (block at the end).
 -- HEALTH (2026-11-15): реестр здоровья механик KMM_Gov.health + h_up/h_ok/h_fail/h_off/h_guard/health_list (блок внизу файла).
 -- NATIVE (FPS 2026-11-18): запись снимка (игрок?, x, z, dead, fid, pkey) — один вызов KMM_Native.snap_read вместо ~9 вызовов
 --   из Lua. Первые snap.native_check записей сессии и затем одна запись каждой сборки сверяются с Lua-путём; любое расхождение
@@ -288,6 +291,7 @@ local function report(now)
   RP.fr, RP.df, RP.gn, RP.gt, RP.gcy = FR.frames, FR.deferred, GCS.calls, GCS.t, GCS.cycles
   RP.nu, RP.nf = NV.used, NV.faults
   SN.pk_build, SN.pk_val, GCS.pk = 0, 0, 0
+  if G.mod_report then G.mod_report("timer") end
 end
 
 -- LOAD GATE (2026-11-17, playtest: crash 2 s after importing a save while module ticks and hooks still ran over the world
@@ -915,6 +919,180 @@ function G.probe_call(x, fn, ...)
   local res = (function(...) return { n = select("#", ...), ... } end)(pcall(fn, ...))
   if first then pcall(os.remove, lock); PB[x .. "#done"] = true end
   return unpack(res, 1, res.n)
+end
+
+---------------------------------------------------------------------------------------------- MODS: what each module tried and why not (R1)
+-- G.tried(name) / G.did(name): an attempt and a success of a module without such counters of its own.
+-- G.why(name, cause, who, detail): an attempt stopped at a gate: counted per cause, the last one kept; with `who` (a faction,
+--   a battle) the first time of (name, who, cause) also goes to debug.log: «[KMM_Gov] why <name> <who>: <cause> (<detail>)»,
+--   at most cfg.why_lines such lines per module and session.
+-- G.mod_report: one line per module of MODS from the in-memory counters. Memory only: nothing in the save, no engine call.
+-- Causes are short fixed texts; | ; = are replaced.
+local MS = G._mods or { m = {}, sig = {}, t = nil }
+G._mods = MS
+local function mrec(name)
+  local r = MS.m[name]
+  if not r then r = { why = {}, nwhy = 0, said = {}, nsaid = 0 }; MS.m[name] = r end
+  return r
+end
+local function clean(s, n) return (tostring(s):gsub("[|;=\r\n]", " "):sub(1, n or 60)) end
+local function mwrite(lines)
+  local fh = io.open(G.cfg.debug_log, "a")
+  if not fh then return false end
+  local ts = os.date("%Y-%m-%d %H:%M:%S")
+  for _, l in ipairs(lines) do fh:write(ts, " [KMM_Gov] ", l, "\n") end
+  fh:close()
+  return true
+end
+function G.tried(name) pcall(function() local r = mrec(name); r.tries = (r.tries or 0) + 1; r.ok = r.ok or 0 end) end
+function G.did(name) pcall(function() local r = mrec(name); r.ok = (r.ok or 0) + 1 end) end
+function G.why(name, cause, who, detail)
+  pcall(function()
+    local r = mrec(name)
+    cause = clean(cause)
+    if not r.why[cause] then
+      if r.nwhy >= (G.cfg.why_max or 24) then cause = "other" else r.nwhy = r.nwhy + 1 end
+    end
+    r.why[cause] = (r.why[cause] or 0) + 1
+    r.last = cause
+    if who == nil or r.nsaid >= (G.cfg.why_lines or 40) then return end
+    local k = tostring(who) .. "|" .. cause
+    if r.said[k] then return end
+    r.said[k] = true; r.nsaid = r.nsaid + 1
+    mwrite({ "why " .. name .. " " .. clean(who, 80) .. ": " .. cause .. (detail and (" (" .. clean(detail, 120) .. ")") or "") })
+  end)
+end
+
+local function call(m, f) local fn = m[f]; if type(fn) == "function" then return fn() end end
+local function st_of(f) return function(m) return { stats = call(m, f or "stats") } end end
+local function field(f) return function(m) return { stats = m[f] } end end
+local function none() return {} end
+-- { name, global, Gov.run name (ticks), runtime_off name, reader of the module's own counters -> { tries, ok, why, last, stats } }
+local MODS = {
+  { "conductor", "KMM_Conductor", "conductor", "conductor", function(m) local W = call(m, "state"); return { stats = W and W.stats } end },
+  { "self", "KMM_Self", "self", "self", st_of() },
+  { "sheltering", "KMM_Self", nil, "self", function(m)
+      local s = call(m, "stats") or {}
+      local why, last
+      if type(m.skips) == "function" then why, last = m.skips() end
+      local ok = s.shelter or 0
+      return { tries = ok + (s.shelter_none or 0) + (s.shelter_fail or 0) + (s.shelter_skip or 0), ok = ok, why = why, last = last,
+               stats = { no_town = s.shelter_none, failed = s.shelter_fail } }
+    end },
+  { "deeds", "KMM_Deeds", "deeds", "deeds", st_of() },
+  { "traces", "KMM_Traces", "traces", "traces", st_of() },
+  { "weapons", "KMM_Traces", nil, "traces", function(m)
+      local w = call(m, "weapons")
+      if not w then return {} end
+      return { tries = w.n.looked, ok = w.n.swapped, why = w.skip, last = w.last,
+               stats = { failed = w.n.failed, noroom = w.n.noroom, vetoed = w.n.vetoed, errors = w.errs } }
+    end },
+  { "cut", "KMM_Cut", "cut", "cut", function(m)
+      local s, c = call(m, "stats") or {}, m._M or {}
+      return { tries = s.candidates, ok = (s.harvest or 0) + (s.amputate or 0) + (s.treat_ok or 0), why = c.skips, last = c.skip_last, stats = s }
+    end },
+  { "siege", "KMM_Siege", nil, "siege", function()
+      local C = rawget(_G, "KMM_Conductor"); local W = C and C.state and C.state()
+      local x = W and W.ext and W.ext.siege
+      if not x then return {} end
+      local n = 0
+      for _ in pairs(x.active or {}) do n = n + 1 end
+      return { stats = { active = n, started = x.n, storms = x.storms, lifted = x.lifted } }
+    end },
+  { "elite", "KMM_Elite", "elite", "elite", st_of() },
+  { "veterans", "KMM_Veterans", "veterans", "veterans", field("stats") },
+  { "recruitrace", "KMM_RecruitRace", "recruitrace", "recruitrace", field("stats") },
+  { "merc", "KMM_RecruitRace", nil, "recruitrace", none },
+  { "slaves", "KMM_RecruitRace", nil, "recruitrace", none },
+  { "herds", "KMM_Herds", "herds", "herds", st_of() },
+  { "relicrace", "KMM_RelicRace", nil, "relicrace", field("stats") },
+  { "fates", "KMM_Fates", "fates", "fates", st_of() },
+  { "outlaws", "KMM_Outlaws", "outlaws", "outlaws", st_of() },
+  { "predators", "KMM_Predators", "predators", "predators", function(m) return { stats = m.sq and m.sq.st } end },
+  { "nemesis", "KMM_Nemesis", "nemesis", "nemesis", st_of("counts") },
+  { "nemesis_growth", "KMM_Nemesis", nil, "nemesis", none },
+  { "limbs", "KMM_Limbs", "limbs", "limbs", field("stats") },
+  { "stock", "KMM_Stock", "stock", "stock", st_of() },
+  { "town", "KMM_Town", "town", "town", st_of() },
+  { "rumors", "KMM_Rumors", "rumors", "rumors", field("vstat") },
+  { "tempo", "KMM_Tempo", "tempo", "tempo", function(m) local s = call(m, "status"); return { stats = s and s.stats } end },
+  { "diplo", "KMM_Diplo", "diplo", "diplo", function(m) return { stats = { talk = call(m, "stats"), duel = call(m, "duel_stats") } } end },
+  { "bridge_weak", "KMM_Bridge", "bridge", "bridge", st_of() },
+  { "bridge_ripple", "KMM_Bridge", nil, "bridge", none },
+}
+
+local function num(v) if v == math.floor(v) then return string.format("%.0f", v) end return string.format("%.2f", v) end
+local function flat(t)   -- "k=v" of the non zero numbers and true flags, one table level down; bounded
+  local out = {}
+  local function add(k, v)
+    if type(v) == "number" and v == v and v ~= 0 then out[#out + 1] = clean(k, 40) .. "=" .. num(v)
+    elseif v == true then out[#out + 1] = clean(k, 40) .. "=yes" end
+  end
+  for k, v in pairs(t) do
+    if type(v) == "table" then for k2, v2 in pairs(v) do add(tostring(k) .. "." .. tostring(k2), v2) end else add(tostring(k), v) end
+  end
+  table.sort(out)
+  while #out > (G.cfg.stat_max or 24) do table.remove(out) end
+  return table.concat(out, " ")
+end
+local function whys(a, b)   -- causes of both counters, most frequent first
+  local sum, list = {}, {}
+  for _, t in ipairs({ a or {}, b or {} }) do
+    for k, v in pairs(t) do if type(v) == "number" then local c = clean(k); sum[c] = (sum[c] or 0) + v end end
+  end
+  for k, v in pairs(sum) do list[#list + 1] = { k, v } end
+  table.sort(list, function(x, y) if x[2] ~= y[2] then return x[2] > y[2] end return x[1] < y[1] end)
+  local out = {}
+  for i = 1, math.min(#list, G.cfg.why_show or 8) do out[i] = list[i][1] .. "=" .. num(list[i][2]) end
+  return table.concat(out, "; ")
+end
+local function mod_body(e)   -- -> state, "tries T ok K | last .. | why .. | stats .."
+  local m = rawget(_G, e[2])
+  local mine = MS.m[e[1]] or {}
+  local own, state = {}, "on"
+  if G.off(e[4]) then state = "off by config" end
+  if type(m) ~= "table" then
+    state = "not loaded"
+  else
+    local ok, r = pcall(e[5], m)
+    if ok and type(r) == "table" then own = r elseif not ok then state = state .. ", counters unread" end
+  end
+  local tries, done = own.tries or mine.tries, own.ok or mine.ok
+  local parts = { "tries " .. (tries and num(tries) or "-") .. " ok " .. (done and num(done) or "-") }
+  local last = own.last or mine.last
+  if last then parts[#parts + 1] = "last " .. clean(last) end
+  local w = whys(own.why, mine.why)
+  if w ~= "" then parts[#parts + 1] = "why " .. w end
+  if type(own.stats) == "table" then
+    local s = flat(own.stats)
+    parts[#parts + 1] = "stats " .. (s ~= "" and s or "all 0")
+  end
+  return state, table.concat(parts, " | "):sub(1, G.cfg.mod_len or 900)
+end
+-- one pass over the modules; reason = "timer" (with the load summary) | "save"; a line only for a module whose text changed
+function G.mod_report(reason)
+  pcall(function()
+    local now = os.time()
+    if reason == "save" and MS.t and now >= MS.t and now - MS.t < (G.cfg.mod_gap or 30) then return end
+    local lines, same, sig = {}, {}, {}
+    for _, e in ipairs(MODS) do
+      local name = e[1]
+      local ok, state, body = pcall(mod_body, e)
+      if not ok then state, body = "counters unread", "tries - ok -" end
+      local s = state .. " | " .. body
+      if MS.sig[name] == s then same[#same + 1] = name
+      else
+        local run = e[3] and S[e[3]]
+        lines[#lines + 1] = "mod " .. name .. ": " .. state .. (run and (", ticks " .. run.runs .. " skipped " .. run.skipped) or "") .. " | " .. body
+        sig[name] = s
+      end
+    end
+    if #same > 0 then lines[#lines + 1] = "mods unchanged (" .. tostring(reason) .. "): " .. table.concat(same, ", ") end
+    if mwrite(lines) then
+      MS.t = now
+      for k, v in pairs(sig) do MS.sig[k] = v end
+    end
+  end)
 end
 
 rawset(_G, "KMM_Gov", G)

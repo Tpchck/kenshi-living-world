@@ -529,5 +529,72 @@ lost = next((l for l in one.splitlines() if l.startswith("ПОТЕРЯНО (")),
 check(lost.split(":", 1)[-1].split("—")[0].strip() == "RE_Kenshi_log.txt", f"запуск 1: потерян только RE_Kenshi_log.txt ({lost})")
 check("boom in the played window" not in two, "копия раннего запуска не показана у позднего")
 
+# 12. R1: install time and the module summaries over every launch since it
+man = os.path.join(run_dir, "installed_manifest.json")
+rel = os.path.join(run_dir, "releases")
+os.makedirs(os.path.join(rel, "20261125_010203_pre_install"))
+os.makedirs(os.path.join(rel, "20261126_200000_pre_install"))
+check(S.installed_time(man, rel) == (datetime.datetime(2026, 11, 26, 20, 0), "backup/releases"), "install time: newest release snapshot without a manifest")
+put(man, json.dumps({"stamp": "20261126_220000"}))
+check(S.installed_time(man, rel) == (datetime.datetime(2026, 11, 26, 22, 0), "rules/installed_manifest.json"), "install time: manifest stamp first")
+keep_installed, S.INSTALLED = S.INSTALLED, man
+check(S.since_arg(["--since", "install"]) == datetime.datetime(2026, 11, 26, 22, 0), "--since install reads the install stamp")
+S.INSTALLED = keep_installed
+G = "[KMM_Gov] "
+put(os.path.join(run_dir, "debug.log"), "\n".join([
+    f"{sec_(A, -7200)} {G}mod elite: on | tries 999 ok 9 | why before install=999",
+    f"{sec_(A, 300)} {G}mod elite: on, ticks 5 skipped 0 | tries 10 ok 0 | last wealth below need | why wealth below need=10",
+    f"{sec_(A, 600)} {G}mod elite: on, ticks 9 skipped 0 | tries 30 ok 0 | last wealth below need | why wealth below need=30 | stats weak=2",
+    f"{sec_(A, 600)} {G}mod siege: not loaded | tries - ok -",
+    f"{sec_(A, 610)} {G}why elite Guard: wealth below need (wealth x1.10 of start, day 3)",
+    f"{sec_(A, 900)} {G}mods unchanged (timer): elite",
+    f"{sec_(B, 300)} {G}mod elite: on, ticks 4 skipped 0 | tries 5 ok 1 | last chance roll | why chance roll=4; wealth below need=1"]) + "\n")
+S._CACHE.clear()
+mods = "\n".join(S.module_section([A, B], A - datetime.timedelta(seconds=60)))
+check("elite [on]: запусков 2, попыток 35, успехов 1; последняя помеха: chance roll; помехи: wealth below need 31, chance roll 4" in mods
+      and "999" not in mods, f"modules: the latest line of each launch is added up, lines before the install are out ({mods})")
+check("why Guard: wealth below need" in mods and "siege [not loaded]" in mods, "modules: why lines and modules without attempts are named")
+S._CACHE.clear()
+check("сводок модулей в окне нет" in S.module_section([A], B + datetime.timedelta(days=2))[0], "modules: an empty window says so")
+# the Gov side writes the lines session_report reads
+sys.path.insert(0, (KMM_ROOT + r"\tools\test"))
+import lua_harness as _lh  # noqa: E402
+
+L, st = _lh.open_lua()
+run = _lh.runner(L, st)
+gov_log = os.path.join(run_dir, "gov.log").replace("\\", "/")
+gov_src = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init\KMM_Gov.lua").replace("\\", "/")
+run(f'''
+dofile("{gov_src}")
+local G = KMM_Gov
+G.cfg.debug_log = "{gov_log}"
+G.cfg.why_lines = 2
+KMM_Elite = {{ stats = function() return {{ weak = 3, spawned = 0 }} end }}
+KMM_Cut = {{ stats = function() return {{ candidates = 4, amputate = 1 }} end, _M = {{ skips = {{ ["amputate: chance"] = 3 }}, skip_last = "amputate: chance" }} }}
+KMM_Limbs = {{ stats = nil }}
+KMM_Fates = {{ stats = function() error("boom") end }}
+G.tried("elite"); G.tried("elite"); G.did("elite")
+G.why("elite", "wealth below need", "Guard", "x1.1"); G.why("elite", "wealth below need", "Guard", "x1.2")
+G.why("elite", "a;b|c=d", "Other"); G.why("elite", "faction cooldown", "Third")
+G.mod_report("timer")
+G.mod_report("save")   -- inside mod_gap: nothing
+MS_t = G._mods.t; G._mods.t = MS_t - 100
+G.mod_report("save")
+''', "gov")
+got = open(gov_log, encoding="utf-8").read().splitlines()
+whys_ = [l for l in got if " why " in l and "[KMM_Gov] why " in l]
+check(len(whys_) == 2 and "why elite Guard: wealth below need (x1.1)" in whys_[0] and "a b c d" in whys_[1], f"Gov why: once per subject and cause, bounded ({whys_})")
+body = {m.group(1): S._mod_body(m.group(2)) for m in (S.GOV_MOD.match(l) for l in got) if m}
+check(body["elite"]["tries"] == 2 and body["elite"]["ok"] == 1 and body["elite"]["last"] == "faction cooldown"
+      and body["elite"]["why"]["wealth below need"] == 2 and body["elite"]["stats"] == "weak=3", f"Gov mod line: elite ({body.get('elite')})")
+check(body["cut"]["tries"] == 4 and body["cut"]["ok"] == 1 and body["cut"]["why"] == {"amputate: chance": 3} and body["cut"]["last"] == "amputate: chance",
+      f"Gov mod line: the skip counters of Cut are reused ({body.get('cut')})")
+check(body["siege"]["state"] == "not loaded" and body["fates"]["state"] == "on, counters unread", "Gov mod line: absent and failing modules are named")
+check(sum(1 for l in got if S.GOV_MOD.match(l)) == len(body) and sum("mods unchanged (save): conductor" in l for l in got) == 1,
+      "Gov mod lines: a second pass within the gap writes nothing, a later one only names unchanged modules")
+run('G = KMM_Gov; G.cfg.report_s = 1; G.run("elite", function() end); G._rep.t = os.clock() - 5; G.tried("elite"); G.run("elite", function() end)', "gov report")
+got = open(gov_log, encoding="utf-8").read()
+check("[KMM_Gov] modules: elite" in got and "mod elite: on, ticks 2 skipped 0 | tries 3 ok 1" in got, "Gov summary carries the module lines")
+
 print("ALL OK" if not FAILS else "FAIL %d" % len(FAILS))
 sys.exit(1 if FAILS else 0)
