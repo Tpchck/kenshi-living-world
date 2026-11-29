@@ -18,9 +18,11 @@ Part of the fix stream; new game only. The Castaway start is the only start in t
 records and sids stay for the save).
 
 ## Purpose
-- Six primarchs of race Astartes (Elite) (forced in the creator) start at the edge of Flats Lagoon (19462, 47373), playtest
-  word 28.11: Horus (leader, bounty 30000), Angron 27000, Perturabo 24500, Konrad Curze 23000, Mortarion 21500, Fulgrim
-  18000, each wanted by the United Cities and the Holy Nation; combat 49-55, other fields 46-55, stats randomise 5; 50000
+- Three primarchs of race Astartes (Elite) (forced in the creator) start at the edge of Flats Lagoon (19462, 47373), playtest
+  word 29.11 (28.11 had six): Horus (leader, bounty 50000), Angron 42000, Perturabo 36000, each wanted by the United Cities
+  and the Holy Nation. Every STATS field is set per brother (members[].stats), 35-55 after stats randomise 2: weapons and
+  melee highest, attributes in between, civilian lowest; Angron the melee brute, Perturabo the siege engineer (crossbows,
+  turrets, engineering), Horus the even warmaster; totals within 5 % of each other (1470-1472). 50000
   cats, rags and one junk weapon each (fix.json survival_start; fix.py builds the start). Each has a ready WANTED poster
   (synergy posters) that is never recalculated; editor changes do not reach the data.
 - The world flag of the start (tools/streams/castaway.py): a member-less FACTION "Castaways" (relation 0, not real) and a
@@ -28,7 +30,8 @@ records and sids stay for the save).
   true only in this start. tools/session_report.py reads it to know the start.
 
 ## How it works
-- Stats: CHARACTER stats randomise 5; the build fails when a combat skill leaves 20-60. Start position by the full-map raster
+- Stats: CHARACTER stats randomise 2; the build fails when a combat skill leaves 20-60, a field leaves stats_limits 35-55
+  after the spread, or a member names a field the STATS template lacks. Start position by the full-map raster
   calibration on 383 vanilla town instances.
 - Nothing else hangs on the flag. The first pressure comes from the vanilla world: bounty hunters are the top roaming spawn of
   the Flats Lagoon biome; Dust Bandits live in the neighbouring Shem biome (11+ km).
@@ -44,8 +47,8 @@ records and sids stay for the save).
 - The marker is `not real`; that a not-real faction still takes the relation 100 from the start is not seen in game [?].
 
 ## Signs in save/log
-- Squad of 6 named primarchs in Flats Lagoon, 50000 cats, six WANTED items in the poster shops and boards; the Castaways
-  marker has player relation 100; every start character's bounty 15000 or more (session_report T-013 block).
+- Squad of 3 named primarchs in Flats Lagoon, 50000 cats, three WANTED items in the poster shops and boards; the Castaways
+  marker has player relation 100; every start character's bounty 30000 or more (session_report T-013 block).
 
 ## Duplicates
 - None; it is the single owner of the Castaway world flag.

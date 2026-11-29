@@ -11,9 +11,27 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
 import kmod  # noqa: E402
 
 
-NAMES = ["Mortarion", "Fulgrim", "Konrad Curze", "Perturabo", "Angron", "Horus"]
+NAMES = ["Perturabo", "Angron", "Horus"]
 WANTED_BY = ["defaultEmpireFactionSID", "1083-gamedata.base"]
 ELITE = "401-TEXT TEXTURE.mod"
+
+
+CIVIL = ["stealth", "assassin", "lockpicking", "thievery", "medic", "engineer", "robotics", "science", "armour smith", "weapon smith",
+         "bow smith", "cooking", "farming", "labouring", "swimming"]
+
+
+def _stats_fields():
+    """Float fields of [STATS] in the game's fcs.def (the STATS template's fields)."""
+    path = os.path.join(os.environ.get("KENSHI_DIR", r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"), "fcs.def")
+    out, on = set(), False
+    for ln in open(path, encoding="utf-8", errors="replace"):
+        if ln.startswith("["):
+            on = ln.strip() == "[STATS]"
+            continue
+        k, sep, v = ln.partition(":")
+        if on and sep and v.strip()[:1].isdigit() and "." in v.split()[0]:
+            out.add(k.strip())
+    return out
 
 
 def _start():
@@ -21,7 +39,7 @@ def _start():
 
 
 def test_castaway_bounty_rules():
-    """Playtest 28.11: six primarchs, Astartes (Elite), a fixed bounty of 15000-30000 each, wanted by UC and Holy Nation."""
+    """Playtest 29.11: three primarchs, Astartes (Elite), a fixed bounty of 30000-50000 each, wanted by UC and Holy Nation."""
     st = _start()
     assert st.get("enabled") is True
     assert "bounty" not in st
@@ -29,19 +47,29 @@ def test_castaway_bounty_rules():
     assert [m["char_name"] for m in members] == NAMES and all(m["count"] == 1 for m in members)
     assert members[-1]["char_name"] == "Horus"   # the last template leads
     amounts = [m["bounty"]["amount"] for m in members]
-    assert all(15000 <= a <= 30000 for a in amounts) and len(set(amounts)) == 6
+    assert all(30000 <= a <= 50000 for a in amounts) and len(set(amounts)) == 3
     assert all(m["bounty"]["fuzz"] == 0 and m["bounty"]["chance"] == 100 for m in members)
     assert members[-1]["bounty"]["amount"] == max(amounts)
     assert st["race"][2] == ELITE and st["force_race"] is True and st["named"] is False and st["female_chance"] == 0
     assert [f[2] for f in st["bounty_factions"]] == WANTED_BY
+    lo, hi = st["stats_limits"]
+    assert (lo, hi) == (35, 55)
+    fields = _stats_fields()
     for m in members:
-        assert 45 <= m["combat_value"] <= 55 and 45 <= m["stat_value"] <= 55 and m["stats_randomise"] == 5
+        per, rnd = m["stats"], m["stats_randomise"]
+        assert set(per) == fields, sorted(fields ^ set(per))   # every field set by hand
+        assert all(lo <= v - rnd and v + rnd <= hi for v in per.values())
+        combat = [per[k] for k in st["combat_fields"]]
+        civil = [per[k] for k in CIVIL]
+        assert sum(combat) / len(combat) > sum(civil) / len(civil) + 5   # combat high, civilian low
+    totals = [sum(m["stats"].values()) for m in members]
+    assert max(totals) - min(totals) <= 0.05 * max(totals)   # brothers in balance
     assert st["posters"]["who"] and st["posters"]["last_seen"]
 
 
 def test_castaway_member_sids_fixed_and_unique():
     sids = [x for m in _start()["members"] for x in (m.get("sids") or {}).values()]
-    assert len(sids) == len(set(sids)) == 10   # five templates with fixed sids, the first sequential
+    assert len(sids) == len(set(sids)) == 6   # every brother keeps his fixed sids
 
 
 def test_castaway_bounty_built_mod():

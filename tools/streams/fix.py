@@ -132,12 +132,21 @@ def build(ctx, s, rules):
         lim = T.get("combat_limits")
         chars = []
         for n, P1 in enumerate(P):
-            MS = SD if n == 0 else (P1.get("sids") or {})
+            MS = P1.get("sids") or (SD if n == 0 else {})   # fixed sids of a member win; the start's own sids go to a first member without them
             cv, sv0, rnd = P1.get("combat_value", P1["stat_value"]), P1["stat_value"], int(P1.get("stats_randomise", 0))
             if lim and combat and not (lim[0] <= cv - rnd and cv + rnd <= lim[1]):   # guard: combat skills after the spread in the limits
                 raise RuntimeError(f"start {T['name']}: {P1['char_name']} combat {cv} +/- {rnd} out of {lim}")
-            stats = s.new("STATS", P1["char_name"] + " stats", sid=MS.get("stats"),
-                          values={k: F32(cv if k in combat else sv0) for k, v in st_t.values.items() if isinstance(v, float)})
+            fields = [k for k, v in st_t.values.items() if isinstance(v, float)]
+            per = P1.get("stats") or {}   # playtest 29.11: a value per STATS field over combat_value / stat_value
+            bad = sorted(set(per) - set(fields))
+            if bad:
+                raise RuntimeError(f"start {T['name']}: {P1['char_name']} unknown STATS fields {bad}")
+            sv = {k: per.get(k, cv if k in combat else sv0) for k in fields}
+            slim = T.get("stats_limits")
+            out = [k for k, x in sv.items() if slim and not (slim[0] <= x - rnd and x + rnd <= slim[1])]
+            if out:   # guard: every field after the spread stays in stats_limits
+                raise RuntimeError(f"start {T['name']}: {P1['char_name']} fields {out} +/- {rnd} out of {slim}")
+            stats = s.new("STATS", P1["char_name"] + " stats", sid=MS.get("stats"), values={k: F32(x) for k, x in sv.items()})
             vals = dict(tpl.values)
             vals.update({"armour grade": int(T.get("armour_grade", 0)), "armour upgrade chance": 0, "unique": False,
                          "named": bool(T.get("named", True)),   # fcs.def: True = a random name from the name list
