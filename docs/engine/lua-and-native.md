@@ -301,6 +301,9 @@ RVAs as in the KenshiLib headers (see 4.5 on the Steam offset).
 ### 4.5 GOG headers vs Steam addresses
 - KenshiLib headers carry RVAs from the GOG build; the Steam exe differs, with a shift of about +0x4B0 seen for a mining function; a native call without a
   trace in the game is not to be trusted [code].
+- The shift is not one constant: an installed plugin's own GOG and Steam tables give +0x470 for 0x283xxx-0x338xxx, +0x450 for
+  0x340xxx-0x343xxx, +0x6F0 at 0x6E6xxx, +0x8E0 at 0x91xxxx (docs/engine/plugin-levers.md section 0). Hook exported functions by
+  name; a header RVA is turned into a Steam RVA only inside a measured band, and still needs a trace [code].
 - Mining analysis on the Steam exe (examples): `ProductionBuilding::getMiningResourceLevel` 0x296DF0, `getProductionMult` 0x546CD0, `operate` 0x298700,
   `setupMiningResourceLevel` 0x29C670, `loadFromSerialise` 0x2A23A0, `update` 0x29AD90 [code: disassembly].
 - Header RVAs in `Building.h` for similar names differ (getMiningResourceLevel 0x2AAEF0, setupMiningResourceLevel 0x2AAEE0) [code].

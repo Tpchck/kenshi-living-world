@@ -160,12 +160,10 @@ Batch 3 written 29.11 (not built, not seen in game): food blocs in the ROADS car
 4. Why the engine raised NPC hunger back on 17.11 (vanilla_ate): eating from a pack, a food store, or the magic floor.
 5. Do travelling squads and caravans carry food in their templates, so eatItem has something to eat away from towns.
 
-## 6. Note from an installed third-party plugin (SquadAutonomy 3800729618, read 29.11: records and library text only)
-It drives the player squad's autonomy (11 packages built from vanilla goals, 4 tasks, a menu button, shopping lists). Its
-library names the engine functions it hooks or calls through KenshiLib, among them `Character::wantsToEatNow`,
-`AI::findShop`, `AI::buySomething`, `AI::scoreShopping`, `AITaskSytem::isPathImpossible`, `TownList::getNearestTown`.
-So plugin-level levers for eating and buying exist in this library [code, names only; whether any of them moves an NPC is
-unproven]. If batch 1 shows the engine raising NPC hunger back or NPCs not buying food, these are the first names to try
-in our own plugin. It also hooks hot paths used by everyone (`InventorySection::_NV_addItem`, `Character::_NV_getMoney`,
-`Character::_NV_threadedUpdate`, loot and bed scoring): a suspect to hold in mind if our weapon pass or food buying
-crashes. Its own settings file carries the minute of the 26.11 crash; that alone proves nothing. Not edited, nothing copied.
+## 6. Levers from an installed third-party plugin (SquadAutonomy 3800729618, static reading 29.11)
+Full facts: docs/engine/plugin-levers.md. For this concept: the plugin does not change any hunger threshold; it biases the
+engine's own goal choice in `Tasker::score` (food goals AQUIRE_FOOD_AT_HOMEBASE and GRAB_ONE_FOOD x10, RELAX_IN_TOWN_PACKAGE to
+0 when a shop is found), and that lever is generic (it reaches any character through its AI). The vanilla shopping chain
+FIND_A_SHOP, SHOPPING, BUY_SHIT with `AI::scoreShopping`, `findShop`, `buySomething`, `boughtShitComplete` is the NPC chain by
+design and its calls are bound in Lua. Order of use: Lua read probes first (does the vanilla drive fire for a hungry NPC,
+open points 4 and 5), then a log-only native hook on `Tasker::score`, then a bias behind a switch. Nothing was copied.
