@@ -40,6 +40,15 @@ vanilla uses.
   monologue with `trigger campaign`,
   never at random (chance per day only works with territorial triggers, which need a player base). 29 hunts. `posters`: WANTED poster in the vendor list of a
   paying faction and on the boards.
+- `poster_wall` (ADR 0013 stage 7, own switch `poster_wall` in rules/synergy.json, counters `syn_wall_*`): 900 more WANTED posters, decoration only
+  (item value 0, free text, no engine link to recognition, bounty or reward). 51 real: unique characters with a bounty and payers that had no poster
+  (real name, race, payers, home, amount); 849 anonymous notices of a CrimeEnum crime (stealing, murder, smuggling, slave freeing ...) with a reward
+  tier (578 under 4000, 227 up to 25000, 44 above) and a paying faction, no place, no named person, no date. Texts are frozen in
+  rules/synergy_poster_wall.json (append only, made by `tools/gen_poster_wall.py`); sids are fixed, 794000 + index in KMM_Fix.mod (range
+  794000-794999, not the sequential registry). Shelf share: a shop's poster count is set by the squad's list weight and the list's `items count`,
+  so adding entries adds variety, not stock; the new entries get a weight so their sum is `share` (1.0) times what the list holds (about half the
+  poster picks are old ones). They go into the four poster lists (a third of the anonymous also into Misc, so indie bars show notices of every
+  faction) and onto the boards. Boss posters skip characters the wall already has. Test: tools/streams/test_synergy.py (`wall_checks`).
 - Touches only: FACTION `campaigns` (add), CHARACTER `faction importance` (raise) and `blueprints` (add), DIALOGUE_PACKAGE `dialogs` (add), VENDOR_LIST
   `items`, BUILDING `limit inventory`.
 

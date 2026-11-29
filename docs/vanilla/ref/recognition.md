@@ -203,6 +203,11 @@ only, no marker (bounty-hunting.md section 9).
   (0 none, 1 indoors, 2 in town, 3 always) governs deletion on unload [code]; raising it grows the save [?].
 - Existing saves: shops show new entries after their stock refresh [?].
 
+### 4.6 The poster wall (done, stage 7 of ADR 0013)
+900 frozen posters (51 real characters, 849 anonymous notices), sids 794000-794999, weights set so the new entries equal the old weight of each
+of the four lists; posters stay decoration (4.3). Detail: docs/modules/data/stream-synergy.md. Not verified in game: how the engine weighs list
+entries against `items count` (weights are relative per fcs.def), and the refresh of existing shops.
+
 ## 5. The start squad (six Astartes (Elite), working tree)
 Bounties 18,000-30,000, fuzz 0, wanted by United Cities and Holy Nation (rules/streams/fix.json).
 - All are above 10,000: by the kz table every looker but slaves can recognise them, and the bounty never expires.

@@ -389,6 +389,10 @@ def apply(ctx, s, write=None):
     po = R.get("posters", {})
     if po.get("enabled"):
         _posters(ctx, s, po, bosses, reg)
+    pw = R.get("poster_wall", {})
+    if pw.get("enabled"):
+        import poster_wall
+        poster_wall.apply(ctx, s, po, pw)
     if reg.sids:
         reg.save()
     # what the living stream (tools/streams/living.py) builds on: same registry, same condition records
@@ -518,6 +522,32 @@ def _homes(ctx):
     return out
 
 
+def _poster_text(M, po, c, payers, fname, where, amount, who_override=None):
+    """The vanilla poster format for a character: race, gender, who he leads, payers, last seen, reward. Shared by the boss posters and the
+    poster wall (tools/streams/poster_wall.py), so both read the same."""
+    lines = []
+    rr = _live(c.refs.get("race", []))
+    race = next((b for b in po["races"] if rr and b.lower() in (M[rr[0].target].name or "").lower()), None)
+    if race:
+        lines.append("Race: " + race)
+    fc = c.values.get("female chance")
+    if race in ("Hive", "Skeleton"):
+        lines.append("Gender: N/A")
+    elif fc in (0, 100):
+        lines.append("Gender: " + ("Female" if fc == 100 else "Male"))
+    who = f"The leader of {_gram(fname)['the']}." if _plain(fname) and fname else "A dangerous leader of armed men."
+    if who_override == "":
+        who = ""   # the wall: a character who leads nobody in the data is not called a leader
+    pnames = sorted({p.name.strip() for p in payers})[:3]
+    body = (who + " " if who else "") + "Wanted dead or alive by " + (" and ".join(pnames) if len(pnames) < 3 else ", ".join(pnames[:-1]) + " and " + pnames[-1]) + "."
+    if who_override:
+        body = who_override + " Wanted dead or alive by " + " and ".join(pnames) + "."
+    text = "\n".join(lines) + ("\n\n" if lines else "") + body
+    if where:
+        text += "\n\nLast seen around " + where[0] + "."
+    return text + "\n\n\nREWARD: c.{:,}".format(max(amount, 0))
+
+
 def _posters(ctx, s, po, bosses, reg):
     M = _named(ctx, s)
     def words(x):
@@ -552,6 +582,8 @@ def _posters(ctx, s, po, bosses, reg):
     M = dict(M)
     for sid in starters:
         M[sid] = s.mb.items[sid]
+    import poster_wall
+    wall_chars = poster_wall.chars()
     cand = sorted(set(bosses) | set(starters) | {k.split(":", 1)[1] for k in reg.sids if k.startswith("poster:")}, key=_numkey)
     new_by_list, new_all = collections.defaultdict(list), []
     for sid in cand:
@@ -564,6 +596,8 @@ def _posters(ctx, s, po, bosses, reg):
         payers = [M[r.target] for r in _live(c.refs.get("bounty factions", [])) if r.target in M and M[r.target].type_name == "FACTION"]
         payers = [f for f in payers if _plain(f.name or "")]
         if not reg.has(key) and sid not in starters:
+            if sid in wall_chars:   # the poster wall already has his poster
+                continue
             if amount <= 0 or not payers:
                 continue
             if not _plain(name) or skip_rx.search(name):
@@ -573,29 +607,11 @@ def _posters(ctx, s, po, bosses, reg):
             if any(words(name) <= h for h in have) or (fn and any(fn in t for t in texts)):   # a poster already names him or his band
                 s.report["syn_posters_skip_have"] += 1
                 continue
-        lines = []
-        rr = _live(c.refs.get("race", []))
-        race = next((b for b in po["races"] if rr and b.lower() in (M[rr[0].target].name or "").lower()), None)
-        if race:
-            lines.append("Race: " + race)
-        fc = c.values.get("female chance")
-        if race in ("Hive", "Skeleton"):
-            lines.append("Gender: N/A")
-        elif fc in (0, 100):
-            lines.append("Gender: " + ("Female" if fc == 100 else "Male"))
-        f = bosses.get(sid)
-        fname = (M[f].name or "").strip() if f in M else ""
-        who = f"The leader of {_gram(fname)['the']}." if _plain(fname) else "A dangerous leader of armed men."
-        pnames = sorted({p.name.strip() for p in payers})[:3]
-        body = who + " Wanted dead or alive by " + (" and ".join(pnames) if len(pnames) < 3 else ", ".join(pnames[:-1]) + " and " + pnames[-1]) + "."
         where = sorted({h for q in lead.get(sid, ()) for h in homes.get(q, ())})
         if sid in starters:
-            body = starters[sid]["who"] + " Wanted dead or alive by " + " and ".join(pnames) + "."
             where = [starters[sid]["last_seen"]]
-        text = "\n".join(lines) + ("\n\n" if lines else "") + body
-        if where:
-            text += "\n\nLast seen around " + where[0] + "."
-        text += "\n\n\nREWARD: c.{:,}".format(max(amount, 0))
+        text = _poster_text(M, po, c, payers, (M[bosses[sid]].name or "").strip() if bosses.get(sid) in M else "", where, amount,
+                            starters[sid]["who"] if sid in starters else None)
         item = s.new("ITEM", f"WANTED: {name}", template=tmpl.sid, values={"description": text, "value": 0}, sid=reg.sid(key))
         new_all.append(item.sid)
         targets = sorted({po["lists"].get(p.name.strip(), po["lists"]["*"]) for p in payers} or {po["lists"]["*"]})

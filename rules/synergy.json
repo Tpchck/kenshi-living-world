@@ -124,6 +124,25 @@
   ],
   "skip_name_rx": "secondary|copy|\\btest\\b"
  },
+ "poster_wall": {
+  "_doc": "stage 7 (0013): many unique decoration posters, frozen in rules/synergy_poster_wall.json (tools/streams/poster_wall.py); fixed sids sid_base + index in KMM_Fix.mod; share = weight of the new entries in a list relative to what the list already holds",
+  "enabled": true,
+  "sid_base": 794000,
+  "sid_span": 1000,
+  "share": 1.0,
+  "misc_every": 3,
+  "class_weight": {
+   "small": 6,
+   "mid": 4,
+   "legend": 2,
+   "real": 4
+  },
+  "generate": {
+   "total": 900,
+   "seed": 794,
+   "skip_name_rx": "unfinished|[/<>]|^(boss|apprentice|mining foreman|doctor miss)\\b"
+  }
+ },
  "gangs": {
   "_doc": "wave 2 (2026-11-18): hostile gangs for recognition and hunts: spawned squads >= min_squads, relation to the player faction <= relation_max, leaders that talk",
   "player_faction": "204-gamedata.base",

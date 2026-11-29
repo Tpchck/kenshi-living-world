@@ -15,7 +15,9 @@ python -I -X utf8 tools/streams/test_synergy.py  -> OK, exit code 1 on failure."
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import collections
 import copy
+import re
 import json
 import os
 import shutil
@@ -90,6 +92,52 @@ def main():
         if os.path.exists(synergy.REG):
             os.remove(synergy.REG)
         synergy.REG = reg_real
+
+
+def wall_checks(R, ctx, new, chg, items):
+    """Poster wall (stage 7): frozen file -> fixed sids, one record per poster, decoration only, shelf share by list weight."""
+    import poster_wall
+    pw = R["poster_wall"]
+    wall = poster_wall.load()["posters"]
+    base, span = pw["sid_base"], pw["sid_span"]
+    rec = {it.sid: it for it in new if it.type_name == "ITEM" and base <= int(it.sid.split("-")[0]) < base + span}
+    check(len(wall) == len(rec) and len(wall) >= 500, f"poster wall emits {len(rec)} of {len(wall)}")
+    check([p["i"] for p in wall] == list(range(len(wall))), "poster wall indices are not 0..n-1")
+    check(len({p["name"] for p in wall}) == len(wall), "poster wall names repeat")
+    tiers = collections.Counter()
+    for p in wall:
+        it = rec.get(f"{base + p['i']}-KMM_Fix.mod")
+        check(it is not None and it.name == p["name"] and it.values.get("description") == p["text"] and it.values.get("value") == 0
+              and not it.refs, f"poster wall record {p['i']}")
+        m = re.search(r"REWARD: c\.([\d,]+)", p["text"])
+        amount = int(m.group(1).replace(",", "")) if m else -1
+        check(amount > 0 and p["name"].startswith("WANTED: ") and all(synergy._plain(x) for x in p["text"].split(chr(10)) if x) and p["lists"], f"poster wall text {p['i']}")
+        if p["cls"] != "real":
+            check(p["char"] is None, f"anonymous poster {p['i']} names a character")
+            tiers[p["cls"]] += 1
+            ok = {"small": amount < 4000, "mid": 4000 <= amount <= 25000, "legend": amount > 25000}[p["cls"]]
+            check(ok, f"poster {p['i']} amount {amount} outside its tier")
+    check(tiers["small"] > 2 * tiers["mid"] > 0 and tiers["legend"] < tiers["mid"] / 2, f"tier mix {dict(tiers)}")
+    check(len({p["char"] for p in wall if p["char"]}) == sum(1 for p in wall if p["char"]), "a character has two wall posters")
+    # shelf share: every wall poster sits in a poster list with a weight in 1..100, and the new weight is about `share` of the old one
+    by_list = collections.defaultdict(int)
+    for it in chg:
+        if it.type_name == "VENDOR_LIST":
+            for r in it.refs.get("items", []):
+                if r.target in rec:
+                    check(1 <= r.v0 <= 100, f"poster weight {r.v0}")
+                    by_list[it.sid] += r.v0
+        elif it.type_name == "BUILDING":
+            check(sum(1 for r in it.refs.get("limit inventory", []) if r.target in rec) == len(rec), f"{it.sid} board misses wall posters")
+    check(by_list, "no wall poster in any list")
+    for sid, w in by_list.items():
+        old = sum(r.v0 for r in ctx.M[sid].refs.get("items", []))
+        check(0.8 * pw["share"] * old <= w <= 1.2 * pw["share"] * old + len(wall), f"{sid}: wall weight {w} against list weight {old}")
+    sold = {r.target for it in chg if it.type_name == "VENDOR_LIST" for r in it.refs["items"]}
+    check(set(rec) <= sold, "a wall poster is on no shelf")
+    # the registry is not used for them: no wall sid in the sequential range
+    check(all(int(it.sid.split("-")[0]) >= base + span or int(it.sid.split("-")[0]) < base for it in new if it.sid not in rec),
+          "a record of another part sits in the wall range")
 
 
 def checks():
@@ -195,6 +243,7 @@ def checks():
         d = it.values.get("description", "")
         check(it.name.startswith("WANTED: ") and synergy._plain(it.name) and all(synergy._plain(x) for x in d.split(chr(10)) if x)
               and "REWARD: c." in d and it.sid in sold, f"{it.name!r} poster text or shelf")
+    wall_checks(R, ctx, new, chg, items)
     import arms_audit
     tier = {k: p.get("t1") for k, p in arms_audit.plan(ctx)["plan"].items()}
     relic_rs = {r.sid for r in ctx.all("RESEARCH") for cat, refs in r.refs.items() if cat.startswith("enable")
@@ -343,7 +392,12 @@ def checks():
     off = copy.deepcopy(R)
     off["posters"]["enabled"] = False
     _, m = run(ctx, off)
-    check(not [i for i in m.items if i.type_name in ("ITEM", "VENDOR_LIST", "BUILDING")], "posters off still writes posters")
+    check(not [i for i in m.items if i.type_name in ("ITEM", "VENDOR_LIST", "BUILDING") and not i.sid.startswith("794")
+               and not (i.type_name != "ITEM" and any(r.target.startswith("794") for rs in i.refs.values() for r in rs))],
+          "posters off still writes posters")
+    off["poster_wall"]["enabled"] = False
+    _, m = run(ctx, off)
+    check(not [i for i in m.items if i.type_name in ("ITEM", "VENDOR_LIST", "BUILDING")], "poster wall off still writes posters")
     off = copy.deepcopy(R)
     off["enabled"] = False
     _, m = run(ctx, off)
