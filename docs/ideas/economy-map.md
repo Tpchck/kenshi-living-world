@@ -113,6 +113,7 @@ Not proposed: wages for joined members (changes the squad: the owner's word), or
 the player's volume (sale hook unproven: Inventory::buyItem override is observe-only, trade window notify registered [game]).
 
 ## Status (30.11, written, not built, not seen in game)
+- 1b roaming purses: written (non-trader vendor-list squads with money 0 get 600 per member x place x owner, max 6000; engine honouring it unproven).
 - 1 till: written (fix.py, fence_cash.py; village 1500, town 4000, capital 10000, cap 25,000, 24 h outside food stalls).
 - 2 purse bands: written for pacts, turf tolls (4 tiers), starving-bandit demands, Diplo counters and liege tribute (rules/streams/diplo.json money.bands, share 0.1) and loan repayments (rules/debt.json repay_bands). Not tiered: the bank's refusal bounties (third-party lines), debt ledger growth.
 - 3 paid cats arm the taker: written for pacts, Diplo, turf tolls (a paying line per gang, scripts kmm_pay_faction_*), starving-bandit demands (faction 1305, rules/living.json beggars.demand_faction) and Blackshifter repayments (KC.PAY.credit, sign `PAY PROBE`). Unproven: the dialogue script call.

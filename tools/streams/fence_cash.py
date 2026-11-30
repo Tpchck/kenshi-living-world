@@ -155,6 +155,55 @@ def till(ctx, s, T):
             s.report["till_total"] += 1
 
 
+def roaming(ctx, s, T):
+    """Fixed purse of non-trader vendor-list squads (playtest 30.11 "no free cats"). A squad with a vendor list, no "is trader" and
+    vendor money 0 re-rolled a purse of 3 000-25 000 at every restock (Cyber Punks outposts 20261 -> 25000 in a day); that purse is
+    what a robbery, toll or pact takes. Now: per_head x live members x place mult (rich/wild/town as economy money_by_role.place,
+    same rx and rich_min_members) x the first matching owner mult of the squad's faction (till.owners), rounded to 100, capped by
+    R["till_max"]. Fences, traders and fixed vendor money are left alone. Counters till_roaming, till_roaming_<place>.
+    Unproven: that the engine honours vendor money on a squad without "is trader". Own switch R["enabled"]."""
+    if not R_on(T):
+        return
+    R = T["roaming"]
+    M = ctx.M
+    rich_rx = re.compile(R["rich_squad_rx"])
+    town_sq = set()
+    for t in ctx.all("TOWN"):
+        if t.values.get("REMOVED"):
+            continue
+        for c in ("residents", "bar squads", "default resident"):
+            town_sq |= {r.target for r in SY._live(t.refs.get(c, []))}
+    for q in sorted(ctx.all("SQUAD_TEMPLATE"), key=SY._key):
+        if q.values.get("is trader") or (q.values.get("vendor money") or 0) or not is_shop_list(q):
+            continue
+        # members as the squad spawns them: a leader is one, a squad ref brings max(v0, v1) of that character (gang_fates.force)
+        heads = sum((1 if c == "leader" else max(r.v0, r.v1, 1)) for c in ("leader", "squad", "squad2", "squad3")
+                    for r in SY._live(q.refs.get(c, [])) if r.target in M and M[r.target].type_name == "CHARACTER")
+        heads = max(heads, int(R["min_heads"]))
+        if rich_rx.search(q.name or "") and heads >= int(R["rich_min_members"]):
+            place = "rich"
+        else:
+            place = "town" if q.sid in town_sq else "wild"
+        om = 1.0
+        facs = [M[r.target].name for r in SY._live(q.refs.get("faction", [])) if r.target in M]
+        for rule in T["owners"]:
+            if any(re.search(rule["rx"], f) for f in facs):
+                om = float(rule["mult"])
+                break
+        cash = min(int(R["till_max"]), int(round(R["per_head"] * heads * float(R["mult"][place]) * om / 100.0)) * 100)
+        if s.change(q.sid, values={"vendor money": cash}) is not None:
+            s.report["till_roaming"] += 1
+            s.report["till_roaming_" + place] += 1
+
+
+def R_on(T):
+    return bool(T.get("enabled") and (T.get("roaming") or {}).get("enabled"))
+
+
+def is_shop_list(q):
+    return any((r.v0, r.v1, r.v2) != (2147483647,) * 3 for r in q.refs.get("vendors", []))
+
+
 def legendary_sids():
     """sids of the legendary tills (rules/streams/fix.json vendor_cash_cap.legendary); other streams leave their refresh time alone."""
     import json

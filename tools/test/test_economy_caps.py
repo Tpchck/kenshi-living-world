@@ -62,6 +62,8 @@ def main():
     check(over == 0, f"{over} shops above the cap")
     check(zero == 0, f"{zero} ordinary shops still on the engine roll")
     check(T["village"] < T["town"] < T["capital"], "till classes ordered")
+    check(s.report["till_roaming"] >= 300 and s.report["till_roaming_wild"] and s.report["till_roaming_town"], f"roaming purses set: {s.report['till_roaming']}")
+    print("roaming:", {k: v for k, v in s.report.items() if k.startswith("till_roaming")})
     check(s.report["till_capital"] and s.report["till_village"] and s.report["till_town"], "every till class used")
 
     ic = rep(s, "income_cap", "bounty")
