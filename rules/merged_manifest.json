@@ -1,18 +1,18 @@
 {
  "_generated": "tools/build/merge_mods.py, do not edit",
  "_doc": "Манифест KMM_Merged (tools/build/merge_mods.py). md5 исходников: при расхождении генератор возвращает мод в mods.cfg и предупреждает.",
- "built": "2026-11-30 20:23:48",
+ "built": "2026-11-30 20:53:42",
  "mode": "last",
  "slot": "FASTR Reactive World.mod",
  "insert_after": "Reactive World.mod",
  "insert_before": "CATO Reactive World.mod",
  "merged_file": "build/KMM_Merged/KMM_Merged.mod",
- "merged_md5": "bea3fb164d54a179d5b5bd8f6b11c5e0",
- "merged_records": 2614,
- "source_records": 2696,
+ "merged_md5": "cbadad11628827216af54aef8195fadb",
+ "merged_records": 2623,
+ "source_records": 2705,
  "verify": {
-  "sids": 2614,
-  "fields_compared": 103891,
+  "sids": 2623,
+  "fields_compared": 104429,
   "source_field_writes": 10762,
   "diffs": 0
  },
@@ -380,8 +380,8 @@
   {
    "name": "wh40k_imperial_forces_EN.mod",
    "path": "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/3787053769/wh40k_imperial_forces_EN.mod",
-   "md5": "b0518df6a8586d8629740d224b5111e0",
-   "records": 309
+   "md5": "f44006830c63ace44ddb31fa03a08daf",
+   "records": 318
   },
   {
    "name": "OrcRaceReview_English.mod",

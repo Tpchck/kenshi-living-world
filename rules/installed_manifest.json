@@ -1,8 +1,8 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261130_203251",
-"commit": "8b7fc61",
-"dirty": true,
+"stamp": "20261130_210207",
+"commit": "2f74571",
+"dirty": false,
 "count": 672,
 "mods": {
 "More Combat Stance MIA+.mod": {
@@ -2354,7 +2354,7 @@
 "src": "workshop:3709345380"
 },
 "wh40k_imperial_forces.mod": {
-"md5": "b703d445e2762b528adb89c1b4a1e97b",
+"md5": "7f1ee8b32bb25273f4e2a06683585647",
 "src": "workshop:3785967794"
 },
 "Death Korps of Krieg.mod": {
@@ -2598,7 +2598,7 @@
 "src": "workshop:1358096888"
 },
 "KMM_Merged.mod": {
-"md5": "bea3fb164d54a179d5b5bd8f6b11c5e0",
+"md5": "cbadad11628827216af54aef8195fadb",
 "src": "build"
 },
 "CATO Reactive World.mod": {
@@ -2618,7 +2618,7 @@
 "src": "build"
 },
 "KMM_Relics.mod": {
-"md5": "ce03ffe17ab58d2ca466490b2923fadd",
+"md5": "a86ed9c793707d6b0d1ed73dee7620ad",
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
@@ -2682,7 +2682,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "6dafbe3f5fb6ba83595e1b76646a9d1b",
+"md5": "c64abc3343772c564c39856bd1991d4c",
 "src": "build"
 },
 "KMM_Vram.mod": {
