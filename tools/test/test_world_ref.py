@@ -68,7 +68,7 @@ def test_built_reference_knows_the_start():
     assert lagoon and lagoon["owner"] == "Tech Hunters" and lagoon["region"] == "Flats Lagoon"
     assert ref["factions"]["Tech Hunters"]["capital"] in (None, "Flats Lagoon")
     if "Castaway" in ref["starts"]:
-        assert ref["starts"]["Castaway"]["region"] == "Flats Lagoon"
+        assert ref["starts"]["Castaway"]["region"] == "Stobe's Gamble"
 
 
 if __name__ == "__main__":

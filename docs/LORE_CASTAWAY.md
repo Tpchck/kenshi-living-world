@@ -21,6 +21,14 @@
 Предыстории персонажей нет: в данных только навыки и награды.
 
 ## Где они (данные сборки)
+- С 30.11 (вечер, слово владельца: не город и не рядом, добраться до цивилизации — первый вызов): открытая равнина посреди
+  Stobe's Gamble (64742, 74758). Ближайшее: пустой склад Old Empire в Sniper Valley 10,1 км, Expedition 5 (Tech Hunters)
+  16,6 км, Spring (Anti-Slavers) и Skinhouse HQ (Skin Bandits) 17,6 км.
+- Регион: хозяева Empire Criminals и Skull Collectors; бродят стаи Land Bat (16 %), синие гориллы, разведчики Southern Hive,
+  Thrall Masters, наёмники Tech Hunters, пауки; гнёзда Beak Things и кислотных ос.
+- До 30.11 старт был у Flats Lagoon (19462, 47373); описание того места и лагеря ниже — история.
+
+## Прежний старт у Flats Lagoon (до 30.11)
 - Точка (19462, 47373), биом Flats Lagoon, 500 м к востоку от города Flats Lagoon — столицы Tech Hunters. Внутри биома это
   единственный город.
 - В Flats Lagoon, жители: полицейский участок Mercenary Police Station (Towns Expansion; в шаблоне фракция не задана) и
