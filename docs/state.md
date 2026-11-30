@@ -1,62 +1,50 @@
 # State
 
-Installed 2026-11-30 15:22: code of commit 147a84a (manifests 068d856); f4e6f78 (hunger catch-up) is committed, not
-installed. mods.cfg 672 (copy backup/cfg/mods.cfg.20261130_152241). The owner keeps the save "Ordo Hermeticum"
-(Castaway start, 30.11). The 26.11 crash (Platoon method after a second in-session reload) is still unexplained.
+Installed 2026-11-30 20:32: code of commit 8b7fc61 (manifests 369c14e), verify green, mods.cfg 672 (copy
+backup/cfg/mods.cfg.20261130_203250). KMM_Native.dll 2.10.1 (tick binding) rebuilt from 0e2aa8a, installed. The owner
+keeps the save "Ordo Hermeticum" (Castaway start, 30.11). Final runtime review 30.11 (opus): no blockers; its five
+should-fix items are fixed (f931597, 9b81020, 2551407).
 
-## Sessions 30.11 (save Ordo Hermeticum; research files in the job tmp: signs_, save_, perf_, odd_, street_, wpn_,
-deeds_, hunger_, meshscan_20261130*.md)
-- 11:36-11:58: each load froze ~38 s (gang fate free states ran a world state script each); fixed 50a7722, seen fixed in
-  12:26-13:05 (loads 8-9 s). Start confirmed (marker 100, bounties 36k/50k/42k). Seen: HUNGER/DRIVE/TILL day, WALLET
-  give, Deeds callbacks, nemesis born, UC hunter squads trail the player, rackets, a Diplo duel, first-hour traces.
-- Installed after it, not seen in game: TGM price probe skips road traders; Beak Thing hair unlinked and Druid Helm /
-  Human Bone Armor female meshes swapped (no binormal: a render exception each frame); nemesis ignores beasts and tells a
-  rival once; Cut asks getOptionsHolder first; weapon pass reads equipped weapons (probe `wpn probe`); hunger brake by
-  the Conductor strength, eating tries every food item, refugees lose their food; worker-thread handlers
-  ({ workerThread = true }, KenshiLua CallbacksReference Threading) for affectRelations, _NV_hitByMeleeAttack (queued,
-  drained on the main thread), notifyCrimeWitnessed, Dialogue::_checkCondition, canGetUpWakeUp, xpFirstAid (queued),
-  xpLockpicking. Signs: `hook call reached Lua:` lines in deeds/nemesis logs and the module docs.
-- Not ours (odd_20261130): Perturabo sentence 45 = vanilla arrest; round wallet doublings = vanilla roaming vendor
-  restock (an optional cap for roaming vendors is open); two caravans removed by the engine.
-- Street life absent in one day by design (street_20261130): no starving NPC yet, no famine, no law owner on the route,
-  no loan taken. Vanilla already makes looting a witnessed crime (500); Deeds now hears it through the crime hook.
-- Conflict: new "worker-thread events reach Lua with workerThread" against the rules file trap "Callbacks on worker
-  threads do not run Lua: use KMM_Native hooks"; decided toward the documented flag; the rules file line waits for the
-  owner's word.
+## Wave 30.11 evening (research files in the job tmp: audit_vanilla_, audit_ours_, audit_mods_, crash26_, lessons_,
+batches_20261130.md)
+- Duplicate audit, all three parts done and fixed: one price of a head (ADR 0013); Traces purse owns fixed vendor money;
+  Conductor relation deltas yield to the vanilla drop by its size (R.vneg); the till writes once per vanilla refresh;
+  pact skips the vanilla visit taxes (Guild TaxMan visit ungated); a paid pact stops raid and tax planning; Nemesis
+  writes rival bases through Outlaws add_base; trader price originals kept for traders only.
+- Mods vs ours: Cut counts Cats and String of Cats; Tempo: captives hunger but are never fed by us (keeper feeds);
+  FixShoppingWages is the fourth cash writer; Atlas counts other streams' bar rows.
+- Decisions (ADR 0016, owner 30.11 "по всем вопросам разработки решай сам"): Wardrobe bare hands; Fix relics split
+  lair / prize; Economy ancient_stock, guard_hire, bank_closed, fence_narrow, soul scale; Living wardens (Shek road
+  patrols free prisoners), cannibals at home eat a cage occupant (97900). Removed: raptor crop eating (vanilla),
+  Moll letter contraband, Holy Nation liberation.
+- Checks from past mistakes: lua_lint engine_const / worker_event / worker_mutator; api_audit boolean compares; build
+  gates (verify stamp, lock, rules/engine_owners.json, tree clean after tests, FREEZE GUARD 160, now 151).
+- 26.11 crash cause: a Lua Platoon:getSquadLeader on a Platoon freed by the second in-session reload; holder module
+  unproven; T-017 covers Outlaws, Fates, Nemesis, RelicRace, Diplo; Diplo X3 ask/cur rec untraced.
 
-## Installed 30.11, not seen in game
-- Criminal world (ADR 0013): road hunters, street checks, posters, NPC organ and limb cuts, player limb cut (C++), law
-  patrols search NPC carriers of banned goods, covered face hides a wanted leader; debt with collectors and messengers.
-- Start: three primarchs (Horus, Angron, Perturabo), bounties and skills in docs/modules/data/stream-castaway.md; 0 cats
-  (playtest 30.11).
-- Hunger and world cycle: NPC hunger, feeding, death by hunger with brakes, food blocs; regenerating residents; beggars and
-  starving bandits on the roads. NPC drive and routine probes and log-only hooks (biases off).
-- Mods 29.11 and the pre-final audit: out/audit_20261130/; map docs/generated/MODMAP.md, towns REGISTRY.md.
-- Cohesion 30.11 (7 of 8 links; link 7 relic -> elite waits for the Elite know gate) and economy 30.11 (tills, wallets,
-  house prices, capped outliers, paid cats arm the taker): statuses in docs/ideas/economy-map.md and the module docs.
-
-## Next (paused 30.11 by the owner; resume on his word)
-1. Install the committed, not installed: d436f8a (witness slots, victim tellers), 41bedb5 (Thrasher mount unlinked,
-   Necron mask mesh). Installed now: 206d374 (purses, one-time data decode, hunger catch-up and all before).
-2. Duplicate audit (playtest 30.11): part 1 done, job tmp audit_vanilla_20261130.md: fix (b) pact vs vanilla visit
-   taxes (UC, Guild, Shek, Holy), Conductor relation deltas on top of vanilla kills, trader cash three writers; add an
-   ADR line for Outlaws B1 top-up. Part 2 (ours vs ours) and part 3 (mods vs ours) stopped unfinished: rerun. Known part
-   2 case: 56 Traces squads get WALLET.give on top of a fixed vendor money (one owner: the data purse).
-3. 26.11 crash research stopped unfinished: rerun (job tmp crash26_20261130.md if written).
-4. Owner's word needed: Dropped in Style stray Robotic_muscular_Arm meshes (job tmp visual_20261130.md); the rules
-   file trap line on worker threads.
-5. Next session: tools/session_report.py; signs `hook call reached Lua`, `wpn probe`, refugee_food_removed, caught_up,
-   `json decode`, victim teller; combat stutter (worker handlers wait for Lua).
+## Next
+1. Read the next session: tools/session_report.py. Signs: `tick:` in crash.txt (module name), rel_vanilla_skip,
+   pact_base_skip / pact_tax_skip, wallet_skipped, caged_unfed, own_shift, after_refresh / no_stamp, ripple_clamped,
+   sold_rel, rich_cats, base_fail, `hook call reached Lua`, wpn probe, refugee_food_removed, caught_up, Shek
+   liberation, cannibal eating; combat stutter (worker handlers).
+2. Item 20: one demand ladder and shared pause (runtime in Diplo and base_raids, reads payments made).
+3. Batches from batches_20261130.md: 1 recruits / Astartes (fix hub + RecruitRace), 4 L18 robbed town wary (Deeds,
+   Town, Probe), 5 E14 late money sink; prices for flat places (living `prices`); H8 items 5-7 of
+   docs/ideas/base-neighbours.md; K6(b) probe; L12 death needs a day gate.
+4. Checks: 6 poisoned-handle replay, 8 mesh check; the 6 known `or true` asserts (tools/test/test_hygiene.py); Diplo X3
+   rec trace; flaky test_nemesis "mk nil".
+5. Open: Dropped in Style stray Robotic_muscular_Arm meshes (job tmp visual_20261130.md); a cap for roaming vendor
+   restock.
 
 ## Signs still unread
 PAY PROBE (no pact yet), legendary_* counters, wpn FAIL. A crash on saving: first suspect UITweaks save previews.
 
 ## Unproven in game
 amputate, NPC kill and first-aid orders, weapon moves, arrest by road hunters, dialogues and tolls between NPCs,
-TAKE_MONEY on a short wallet, world state "run lua script" (now also the paying lines), ws_set on our states, debt
-campaigns, flesh shop buying, regenerates refill speed, hunger pace, town_mood read, drive and routine hooks, live-goal
-task data, NPC carrier search, worn-hat read, giant titan movement, REMOVED towns, beggar replies, fixed vendor money,
-refugee package 3951 in the copy, the real DC_STARVING cut. Signs: docs/modules. Installed combat is not vanilla
+TAKE_MONEY on a short wallet, world state "run lua script", ws_set on our states, debt campaigns, flesh shop buying,
+regenerates refill speed, hunger pace, town_mood read, drive and routine hooks, NPC carrier search, worn-hat read,
+giant titan movement, REMOVED towns, beggar replies, fixed vendor money, the real DC_STARVING cut, the tick binding,
+ally ripple timing (callback before the engine hit), wardens and cage eating packages. Installed combat is not vanilla
 (third-party layer). XP curve 5/30 kept (ADR 0012). Paused: faction temper, extortionists (git stash "paused 27.11").
 
 ## Open problems
@@ -66,4 +54,4 @@ refugee package 3951 in the copy, the real DC_STARVING cut. Signs: docs/modules.
 
 ## Layers confirmed in game
 Build, plugin, atmosphere, Formations, load gate, KMM_Vram, data bridge; Reactive World and CATO; T-001 B tempo, D Gov
-clock.
+clock; 30.11 start, hunger, tills, wallets, rackets, nemesis birth, worker-free load (8-9 s).
