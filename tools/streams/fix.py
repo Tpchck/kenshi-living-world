@@ -440,6 +440,7 @@ def build(ctx, s, rules):
     visitor_strength.apply(ctx, s)   # T-007 step 4: foreign visitors of civilized towns not stronger than the guards (cull, then fail on the rest)
     wanted.follow(ctx, s, syn)   # after the last step that copies or strips characters: states follow the placed body, lost research gets a carrier
     asset_fix(ctx, s, rules)   # values only (no new records)
+    mesh_swap(ctx, s, rules)   # values only (no new records)
     vanilla_combat(ctx, s, rules.get("vanilla_combat") or {})   # values and ref values only; before ck_off, whose child stubs copy adult races
     race_part_health(ctx, s, rules.get("race_part_health") or {})   # ref values only
     race_editor(ctx, s, rules.get("race_editor") or {})   # values only; after the race reports, which read `playable`
@@ -883,6 +884,31 @@ def asset_exists(path):
                     if f.lower().endswith((".mesh", ".phs", ".xml", ".skeleton")):
                         _ASSETS.add(f.lower())
     return os.path.basename(rel).lower() in _ASSETS
+
+
+def mesh_swap(ctx, s, rules):
+    """Playtest 30.11: a skinned mesh without the binormal the character shader reads is never drawn and throws a render
+    exception every frame (the Beak Thing hair: 96% of kenshi.log). Records whose female mesh lacks it wear their own male
+    mesh instead (rules mesh_swap.map: sid -> field -> path); a path that exists nowhere fails the build."""
+    MS = rules.get("mesh_swap") or {}
+    if not MS.get("enabled", True):
+        return
+    bad = []
+    for sid, fields in sorted((MS.get("map") or {}).items()):
+        if sid.startswith("_"):
+            continue
+        if sid not in ctx.M or not ctx.in_game(sid):
+            s.report["mesh_swap_absent"] += 1
+            continue
+        new = {f: v for f, v in fields.items() if not f.startswith("_")}
+        miss = [v for v in new.values() if not asset_exists(v)]
+        if miss:
+            bad.append("%s: %s" % (sid, ", ".join(miss)))
+            continue
+        if new and s.change(sid, values=new) is not None:
+            s.report["mesh_swap"] += len(new)
+    if bad:
+        raise RuntimeError("mesh_swap: paths that exist nowhere: " + "; ".join(bad))
 
 
 def asset_fix(ctx, s, rules):
