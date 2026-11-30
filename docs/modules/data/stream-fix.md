@@ -197,3 +197,10 @@ World audit follow-up:
 - KMM_Fix spawn cuts: all 33 are race_unlink intent (Young Shek children, soul bodies, prop races). `spawn_restore` gives the 9 biome refs of
   the More Dogs nomad merchants back with More Dogs' own weights (`spawn_restored`). Cuts by KMM_Relics and KMM_Atlas are listed in the report.
   Great Direwolf has no spawn link in any layer: no record invented.
+
+## One source per relic, bar crowd of merged twins (playtest 30.11, duplicate audit)
+- `treasure.edge_lairs`: each group has `items` (lair loot, 12% spawn per lair) and `prize` (only the RelicRace champion prize; tools/conductor/gen_relicrace.py
+  reads `prize`). The two sets are disjoint (build raises if not); every relic stays findable: lair relics in the lairs, prize relics from a champion's
+  body. Counters `edge_relics_lair_only`, `edge_relics_prize_only`, `edge_relics_overlap` (0). Unproven: that a champion appears (no win in relicrace.log yet).
+- `faction_merge`: the `bar squads` of a merged twin faction move to the main faction (repointed); a row the main faction already holds, or a ghost target, is dropped.
+  Counters `faction_merge_bar_repointed`, `faction_merge_bar_dropped`. Test: tools/test/test_fix_relic_bar.py. Not measured on the merged data (no build run).

@@ -43,4 +43,4 @@ last_verified: 2026-11-23
 
 ## Duplicates
 - Streams relics (`expeditions`) and tech make relics reachable by research. Ruin loot moves existing stacks between owners; the champion relic is a new item (`createItem`).
-- Open: the lair relic (fix.json treasure.edge_lairs, a 12% loot spawn per lair) is not removed when a champion is made, so one relic may exist twice. The far-world lair is not loaded, so the runtime cannot take the real item; no save read shows a champion yet (relicrace.log has no win). A fix needs a data side decision (stream owner).
+- Lair loot and the champion prize are disjoint sets (fix.json treasure.edge_lairs `items` vs `prize`), so a relic has one source. The far-world lair is not loaded, so the runtime cannot take the real item; no save read shows a champion yet (relicrace.log has no win). A fix needs a data side decision (stream owner).

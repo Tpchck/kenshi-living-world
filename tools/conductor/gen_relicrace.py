@@ -26,7 +26,7 @@ for sid, t in cd.get("town_info", {}).items():
 sites, relics = [], {}
 for g in EL["groups"]:
     rx = re.compile(g["name_rx"], re.I)
-    gi = [i for i in g["items"] if i in cat and cat[i]["type"] in ("WEAPON", "CROSSBOW", "ARMOUR", "CONTAINER")]
+    gi = [i for i in g.get("prize", []) if i in cat and cat[i]["type"] in ("WEAPON", "CROSSBOW", "ARMOUR", "CONTAINER")]
     for sid in sorted(pts):
         nm, x, z = pts[sid]
         if rx.search(nm) and "override" not in nm.lower():

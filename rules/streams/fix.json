@@ -348,7 +348,7 @@
   "seed": 1313,
   "book_vmax": 1000,
   "edge_lairs": {
-   "_doc": "Реликтовое оружие/броня (поздние утерянные технологии) в лут древних лабораторий, куполов Ashlands, имперских арсеналов/башен и гробниц. Один VENDOR_LIST на точку с ОДНОЙ вещью (не более 1 реликта на точку), шанс малый; вещи по точкам разные (по кругу из перемешанного пула). Точки — по именам (name_rx, без override; без баров/торговцев).",
+   "_doc": "Реликтовое оружие/броня (поздние утерянные технологии) в лут древних лабораторий, куполов Ashlands, имперских арсеналов/башен и гробниц. Один VENDOR_LIST на точку с ОДНОЙ вещью (не более 1 реликта на точку), шанс малый; вещи по точкам разные (по кругу из перемешанного пула). Точки — по именам (name_rx, без override; без баров/торговцев). Группа делится на два непересекающихся набора: items только лут точек, prize только приз чемпиона KMM_RelicRace (gen_relicrace.py читает prize): одна вещь один источник.",
    "chance": 12,
    "spawn": [
     0,
@@ -362,10 +362,12 @@
       "33-40K Necrons.mod",
       "39-40K Necrons.mod",
       "40-Metro.mod",
+      "2831-TEXT TEXTURE.mod",
+      "3065-TEXT TEXTURE.mod"
+     ],
+     "prize": [
       "64-Metro.mod",
       "35-Metro.mod",
-      "2831-TEXT TEXTURE.mod",
-      "3065-TEXT TEXTURE.mod",
       "2075-TEXT TEXTURE.mod"
      ]
     },
@@ -377,10 +379,12 @@
       "3068-TEXT TEXTURE.mod",
       "190-TEXT TEXTURE.mod",
       "953-TEXT TEXTURE.mod",
+      "39-40K Necrons.mod"
+     ],
+     "prize": [
       "949-TEXT TEXTURE.mod",
       "437-TEXT TEXTURE.mod",
-      "700-TEXT TEXTURE.mod",
-      "39-40K Necrons.mod"
+      "700-TEXT TEXTURE.mod"
      ]
     },
     {
@@ -391,7 +395,9 @@
       "460-TEXT TEXTURE.mod",
       "452-TEXT TEXTURE.mod",
       "136-TEXT TEXTURE.mod",
-      "237-TEXT TEXTURE.mod",
+      "237-TEXT TEXTURE.mod"
+     ],
+     "prize": [
       "1723-TEXT TEXTURE.mod",
       "1519-TEXT TEXTURE.mod",
       "204-TEXT TEXTURE.mod"
@@ -403,9 +409,11 @@
      "items": [
       "2010-TEXT TEXTURE.mod",
       "3852-TEXT TEXTURE.mod",
-      "2017-TEXT TEXTURE.mod",
-      "2071-TEXT TEXTURE.mod",
       "33-40K Necrons.mod"
+     ],
+     "prize": [
+      "2017-TEXT TEXTURE.mod",
+      "2071-TEXT TEXTURE.mod"
      ]
     }
    ],

@@ -283,6 +283,14 @@ def build(ctx, s, rules):
         EL = TR.get("edge_lairs") or {}
         if EL:
             erng = random.Random(TR["seed"] + 7)
+            # one source per relic: lair spawn items and the RelicRace champion prize are disjoint sets
+            _lair = {i for g in EL["groups"] for i in g["items"]}
+            _prize = {i for g in EL["groups"] for i in g.get("prize", [])}
+            if _lair & _prize:
+                raise RuntimeError("edge_lairs: relics in both lair spawn and champion prize: %s" % sorted(_lair & _prize)[:6])
+            s.report["edge_relics_lair_only"] = len(_lair)
+            s.report["edge_relics_prize_only"] = len(_prize)
+            s.report["edge_relics_overlap"] = 0
             for g in EL["groups"]:
                 grx = re.compile(g["name_rx"], re.I)
                 items = [i for i in g["items"] if i in ctx.M]
@@ -1117,6 +1125,23 @@ def faction_merge(ctx, s, rules):
                     cl_squads.update(x.target for x in xs if x.target in M and M[x.target].type_name == "SQUAD_TEMPLATE")
     except (OSError, ValueError) as e:
         raise RuntimeError(f"faction_merge: rules/cleanup.json не читается: {e}")
+    # bar crowd of a merged twin: its bar squads move to the main faction (repointed), only a row the main one already holds is dropped
+    for tw_sid, cn_sid in sorted(remap.items()):
+        tw, cn = M[tw_sid], M[cn_sid]
+        rows = tw.refs.get("bar squads", [])
+        if not rows:
+            continue
+        have = {x.target for x in cn.refs.get("bar squads", [])}
+        add = []
+        for x in rows:
+            if x.target in have or x.target not in M:
+                s.report["faction_merge_bar_dropped"] += 1
+            else:
+                add.append(Ref(x.target, x.v0, x.v1, x.v2))
+                have.add(x.target)
+                s.report["faction_merge_bar_repointed"] += 1
+        if add:
+            s.add_refs(cn_sid, "bar squads", add)
     for it in list(M.values()):
         if not ctx.in_game(it.sid) or it.sid in remap:
             continue
