@@ -32,7 +32,9 @@ M.DEF = {
   cut_r = 80, walk_r = 600, walk_s = 40,
   cooldown_h = 24, day_cap = 3, done_max = 150,
   -- harvest (death)
-  harvest = true, chance_harvest = 0.25, harvest_max_bounty = 4000, poor_money = 1000, kill_s = 60, credit_r = 200,
+  harvest = true, chance_harvest = 0.25, harvest_max_bounty = 4000, poor_money = 1000,
+  cats_items = { ["54546-Newwworld.mod"] = 1, ["54549-Newwworld.mod"] = 25 },   -- Pocket Change: Cats (value 1) and String of Cats (value 25) in the inventory count as money for the poor test
+  kill_s = 60, credit_r = 200,
   kill_fail_max = 2,
   organs = { "10-HarvestOrgans.mod", "11-HarvestOrgans.mod", "12-HarvestOrgans.mod", "13-HarvestOrgans.mod" },
   -- maim (hunters, slavers)
@@ -261,6 +263,25 @@ end
 local function money_of(w)   -- the squad's purse (Ownerships of the platoon)
   local ok, v = ask("cut_money", function() local ap = w:getPlatoon(); return (ap.me or ap):getOwnerships():getMoney() end)
   if ok and type(v) == "number" then return v end
+end
+
+local function cats_of(snap, wk)   -- cats worth of Cats items carried by the squad members (Inventory:getAllItems, getGameData().stringID, quantity: same reads as KMM_Self, Nemesis); nil = unreadable
+  local items = cfg("cats_items")
+  local total, read = 0, false
+  for i, q in ipairs(snap and snap.by_pkey[wk] or {}) do
+    if i > 12 then break end
+    local ok, v = ask("cut_cats", function()
+      local sum = 0
+      for _, it in ipairs(q.ch:getInventory():getAllItems()) do
+        local sid = it:getGameData().stringID
+        local w = sid and items[sid]
+        if w then sum = sum + w * (tonumber(it.quantity) or 1) end
+      end
+      return sum
+    end)
+    if ok and type(v) == "number" then total, read = total + v, true end
+  end
+  if read then return total end
 end
 
 local function dismember_never()   -- the player's own option: game object (getOptions, getOptionsHolder), else settings.cfg; unreadable -> treated as never
@@ -594,7 +615,11 @@ local function consider(r, vk, snap, O, hours, now)
     end
   elseif class == "bandit" and cfg("harvest") and not M.no_harvest and bounty <= cfg("harvest_max_bounty") then
     local money = money_of(w)
-    if money and money < cfg("poor_money") then motive = "harvest" end
+    if money and money < cfg("poor_money") then   -- Pocket Change purses are items, not money: a bandit carrying cats is not poor
+      local cats = cats_of(snap, wk)
+      if cats and money + cats >= cfg("poor_money") then M.stats.rich_cats = (M.stats.rich_cats or 0) + 1
+      else motive = "harvest" end
+    end
   end
   if not motive then return drop("no motive (" .. class .. ")") end
   -- the winners are usually still fighting when a man falls: no free cutter (or medic kit) -> look again, no roll yet

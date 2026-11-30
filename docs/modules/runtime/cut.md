@@ -25,7 +25,8 @@ last_verified: 2026-11-29
   `faction_class` (Cannibals, Fogmen, Fishmen, Cannibal Remnants, Bounty Hunters, Manhunters; Skin Bandits and Cannibal Hunters are not handled).
 - Never cut: player character, player faction, `isWithThePlayer`, unique, trader, animal, skeleton race. Never cut by: law (faction list
   or `isLawEnforcement`), unique, trader, animal, the player's side. An unreadable exclusion read excludes.
-- harvest: bandit squad with squad money under `poor_money` 1000, bounty at most 4000, chance 0.25. The cutter gets the engine order
+- harvest: bandit squad with squad money under `poor_money` 1000, bounty at most 4000, chance 0.25. Money is the squad purse plus Pocket Change cats carried by up to 12 members
+  (`cats_items`: Cats value 1, String of Cats value 25, read through Inventory:getAllItems, stringID, quantity); a bandit rich in cats is not poor (counter `rich_cats` in the stats). The cutter gets the engine order
   KILL_CAGE_OCCUPANT (134); on death with the cutter within 200 one organ (HarvestOrgans item) goes into his bag. The victim waking, a
   60 s timeout or a downed cutter cancels it with a move order; two orders without effect stop harvest for the session.
 - maim: hunter or slaver, bounty from `maim_min_bounty` 10000, victim's overall skill at least 20 above the winner's, chance 0.5: one

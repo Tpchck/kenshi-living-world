@@ -85,7 +85,8 @@ function MK(nm, o)
   function c:getMedical() return med end
   function c:getStats() return { getOverallSkillLevel_0_100 = function() return o.skill or 20 end } end
   function c:getInventory() return { hasItemFunction = function(_, f) return f == 1 and (o.kit or false) end,
-    addItem = function(_, it) ADDED[#ADDED + 1] = nm .. ":" .. it.sid; return true end } end
+    addItem = function(_, it) ADDED[#ADDED + 1] = nm .. ":" .. it.sid; return true end,
+    getAllItems = function() local t = {}; for _, e in ipairs(o.items or {}) do t[#t + 1] = { quantity = e[2], getGameData = function() return { stringID = e[1] } end } end; return t end } end
   function c:getCarryingObject() return { isValid = function() return o.carrying or false end } end
   function c:addOrder(dest, t, subject) ORDERS[#ORDERS + 1] = nm .. ":" .. t .. ":" .. (subject and subject.name or "-") end
   function c:say(line) SAID[#SAID + 1] = nm .. ":" .. line end
@@ -230,6 +231,13 @@ for name, setup in [("rich squad", "PLAT('bd').money = 5000"), ("wanted victim",
     run, get, log = scenario('V, W = DUEL("poor", "knife", "bd", "1302-gamedata.base", 100); ' + setup)
     run("TICK(); FALL(V, W); TICK()", name)
     check(get("#ORDERS") == "0", "no harvest: %s" % name)
+# Pocket Change: a bandit with 10 Strings of Cats (250) and 800 cats is not poor; 1 cat is
+for name, items, harvests in [("cats make it rich", "{ {'54549-Newwworld.mod', 10}, {'54546-Newwworld.mod', 800} }", False),
+                              ("a few cats stay poor", "{ {'54546-Newwworld.mod', 1} }", True)]:
+    run, get, log = scenario('V, W = DUEL("poor", "knife", "bd", "1302-gamedata.base", 100, { items = ' + items + ' })')
+    run("TICK(); FALL(V, W); TICK()", name)
+    check((get("#ORDERS") != "0") == harvests, "cats: %s (orders %s)" % (name, get("#ORDERS")))
+    check((get("KMM_Cut.stats().rich_cats or 0") == "1") == (not harvests), "cats: counter %s" % name)
 run, get, log = scenario('V, W = DUEL("poor", "knife", "bd", "1302-gamedata.base", 100)')
 run("TICK(); FALL(V, W); TICK(); V.o.ko = false; TICK()", "wakes")
 check(get("ORD('knife:29:-')") == "1" and "harvest cancelled: poor is up" in log(), "woke: the order is replaced by a move order")

@@ -452,6 +452,22 @@ def t_hunger_drain(lua, tmp):
     """)
 
 
+@case("голод: заключённый в клетке не тратится и не кормится (пол клетки и PersistentPrisoners); тот же набор вне клетки тратится")
+def t_hunger_caged(lua, tmp):
+    lua.load_module()
+    lua.run(HUNGER_PRE + """
+      local CAGED = { P = true }
+      KMM_Gov.captive = function(ch) return { dead = false, caged = CAGED[ch.name] or false } end
+      local p = mkhuman("P", { hunger = 300 }); snap_char(p)
+      local f = mkhuman("F", { hunger = 300 }); snap_char(f)
+      TICK(2, 3, 1)
+      TICK(20, 3, 1)
+      assert(p.med.hunger == 300, "caged: untouched: " .. p.med.hunger)
+      assert(f.med.hunger < 290, "free: drained: " .. f.med.hunger)
+      assert(KMM_Tempo._hg.stats.caged_skipped > 0, "counter")
+    """)
+
+
 @case("голод: ваниль уже тратит -> не удваиваем; поел сам (рост) -> не штрафуем")
 def t_hunger_no_double(lua, tmp):
     lua.load_module()

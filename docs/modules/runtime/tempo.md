@@ -23,6 +23,10 @@ last_verified: 2026-11-23
   (the legendary tills of fix.json `vendor_cash_cap.legendary`) and `till_legendary` (params.tempo, trader names) are never touched
   (stats `legend`). One owner chain (30.11): the data till sets the base, the vanilla restock re-rolls it, Tempo writes only when the platoon's refresh stamp (`traderInventoryRefreshTime`, the one Stock asks the vanilla refresh by) moved since its last look; first sight and an unreadable stamp write nothing. Sign: tempo.log `TILL probe`, `TILL town`, `TILL day` (`after_refresh`, `no_stamp` counters); setMoney on trader cash is unproven (a miss disables the block).
 
+- Cash writers (audit 30.11): the data purse (base), the vanilla restock and shoppingecon (re-roll, `wages`), this till (after the refresh),
+  and the plugin FixShoppingWages (a daily allowance for NPC buying at the player's counter, `GameWorld::dailyUpdates`, not changed, effect
+  unproven): the fourth writer. Full list: docs/modules/runtime/stock.md "NPC and trader cash".
+
 ## How it works
 - Player: fatigue 0..1 per character; run builds (faster with weight and wounds), jog is near neutral, walk and rest relieve. Effect:
   `CharStats` `moveSpeed` times `1 - slow_max * smooth_step(fatigue above threshold)`, hard cap `slow_max <= 0.15`. Fatigue spends vanilla hunger
@@ -54,7 +58,7 @@ last_verified: 2026-11-23
   `HUNGER: eat failed on every food item (...)` with the reason. If the read-back lags, the meal gets no credit (the eaten item is never
   touched again: it may be gone).
 - Sign: tempo.log `HUNGER: npc starved in <town> (faction, town|slave|wild, pace, h at zero)` and a conductor `hunger_starved` event
-  with `fid`, `town_sid`. Prisoners are not a separate case (vanilla cage floor ~200, captive read is probe-locked): unsupported.
+  with `fid`, `town_sid`. Caged prisoners are skipped (see Duplicates: cage prisoners).
 
 ## NPC eating and shopping drive (29.11, first step: read probe and marks)
 - Question: does the vanilla drive (`AI:scoreShopping`, `findShop`, the food goals) fire for a hungry NPC at all, or does the build have to
@@ -90,6 +94,15 @@ last_verified: 2026-11-23
   eat.
 - T-010 (4): hunger from running of the player's squad has one owner, the Metabolic Traversal plugin (vanilla below it): `params.tempo.hunger_extra` is 0, Tempo
   keeps fatigue and the slowdown. A value above 0 brings back the old own drain.
+- Pace and Metabolic Traversal (audit 30.11): the plugin hooks only `CharStats::calculateHungerMult` (import strings; its config holds idle rate, movement
+  penalty and curve; no scope read, no log line beyond "config loaded"), so its scope (player squad or all) is unproven. Tempo counts it once either
+  way: both the pace measurement (`measure_pace`) and the NPC drain divide or multiply by the same `calculateHungerMult()` the plugin changes, so a
+  plugin effect on a character is inside `mult`, never inside `pace`. No code change.
+- Cage prisoners (audit 30.11): PersistentPrisoners (option "Allow starvation", default ON; with OFF it feeds cage prisoners toward Minimum Nu 100;
+  no PersistentPrisoners.ini was found, so the default holds; player squad hunger stays native) keeps people in the player's cages. Tempo skips
+  every character `KMM_Gov.captive` reads as caged (`skip_caged`, re-read every `cage_recheck_h` 2 game hours; unreadable = not caged): no drain,
+  no meal. Cages of other factions are skipped too (the cage floor is vanilla's; the player-cage ownership read is unproven). Sign: tempo.log
+  `HUNGER day N` ends with `caged_skipped=`.
 
 ## World cycle (29.11)
 - A hunger death in a town lowers the Conductor pop (`KC.hunger_death`) and the brake `town_pop_min` reads the same number, so deaths stop by themselves:

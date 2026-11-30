@@ -23,6 +23,16 @@ last_verified: 2026-11-23
 - Shops and traders near the player are refilled from that store, so a town at war or hungry shows empty shelves and dearer goods.
 - Trader cash is not Stock's: the vanilla income (shoppingecon, FixShoppingWages) and Tempo's town till (on since 30.11, docs/modules/runtime/tempo.md) run it. One owner chain: the data till is the base, the vanilla restock re-rolls it, Tempo writes after the refresh (stock and Tempo read the same refresh stamp).
 
+## NPC and trader cash: four writers (audit 30.11)
+Who writes what, and when (the plugin is third party and is not changed):
+1. Data purse: the CHARACTER `money` of the stream (KMM_Economy `money_by_role`, fix `vendor money`), rolled at spawn. The base.
+2. Vanilla restock and shoppingecon: re-roll a trader's cash on the platoon's inventory refresh and set `wages` of the characters it lists.
+3. Tempo till: writes a town trader's cash after that refresh (docs/modules/runtime/tempo.md); Traces `WALLET give` adds to a squad's purse once.
+4. FixShoppingWages (plugin, hooks `GameWorld::dailyUpdates`, config `baseWageOverride` true, `maxSavingsMultiplier` 10): each game day it gives
+   NPCs an allowance to buy at the player's counter. It is the only daily writer; it does not read our caps, so a purse we cap can be refilled
+   at the player's shop. Whether it pays is not shown by its log (only "config loaded"): unproven. Pocket Change cats are items, not purse;
+   Cut counts them as money for its poor test (docs/modules/runtime/cut.md).
+
 ## How it works
 - Model: `kmm_stock_model.lua` keeps `S.stock` inside the conductor state (no save of its own). Once per game day `M.day` (catch-up in portions)
   and events `stock_*` go to `KMM_Conductor.emit`.
