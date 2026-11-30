@@ -26,21 +26,24 @@ do
   local esc = { ['"'] = '"', ["\\"] = "\\", ["/"] = "/", b = "\b", f = "\f", n = "\n", r = "\r", t = "\t" }
   local parse
   local function parse_string(s, i)
-    local out, j = {}, i + 1
+    local out, n, j = {}, 0, i + 1
     while true do
-      local c = s:sub(j, j)
-      if c == "" then error("unterminated string") end
-      if c == '"' then return table.concat(out), j + 1 end
-      if c == "\\" then
-        local e = s:sub(j + 1, j + 1)
-        if e == "u" then
-          local code = tonumber(s:sub(j + 2, j + 5), 16)
-          if code < 0x80 then out[#out + 1] = string.char(code)
-          elseif code < 0x800 then out[#out + 1] = string.char(0xC0 + math.floor(code / 64), 0x80 + code % 64)
-          else out[#out + 1] = string.char(0xE0 + math.floor(code / 4096), 0x80 + math.floor(code / 64) % 64, 0x80 + code % 64) end
-          j = j + 6
-        else out[#out + 1] = esc[e] or e; j = j + 2 end
-      else out[#out + 1] = c; j = j + 1 end
+      local k = s:find('["\\]', j)   -- fast path: next quote or backslash, the run before it is copied whole
+      if not k then error("unterminated string") end
+      if k > j then n = n + 1; out[n] = s:sub(j, k - 1) end
+      if s:byte(k) == 34 then
+        if n == 0 then return "", k + 1 elseif n == 1 then return out[1], k + 1 end
+        return table.concat(out), k + 1
+      end
+      local e = s:sub(k + 1, k + 1)
+      n = n + 1
+      if e == "u" then
+        local code = tonumber(s:sub(k + 2, k + 5), 16)
+        if code < 0x80 then out[n] = string.char(code)
+        elseif code < 0x800 then out[n] = string.char(0xC0 + math.floor(code / 64), 0x80 + code % 64)
+        else out[n] = string.char(0xE0 + math.floor(code / 4096), 0x80 + math.floor(code / 64) % 64, 0x80 + code % 64) end
+        j = k + 6
+      else out[n] = esc[e] or e; j = k + 2 end
     end
   end
   parse = function(s, i)
@@ -189,15 +192,23 @@ function KC.append_file(path, line)
 end
 
 KC.CFG, KC.P, KC.ROOT, KC.TIERS = nil
+KC.JSON_MEMO = KC.JSON_MEMO or {}   -- path -> decoded table; one decode per file per session, the table is shared: consumers never write into it (Traces keeps its own TR.dead set)
 function KC.load_json(fname, fallback)
   local cands = {}
   if KC.ROOT then cands[#cands + 1] = KC.ROOT .. "/" .. fname end
   cands[#cands + 1] = fallback
   for _, p in ipairs(cands) do
+    local m = KC.JSON_MEMO[p]
+    if m then return m, p end
     local s = KC.read_file(p)
     if s then
+      local t0 = os.clock()
       local ok, v = pcall(KC.json.decode, s)
-      if ok and type(v) == "table" then return v, p end
+      if ok and type(v) == "table" then
+        KC.JSON_MEMO[p] = v
+        KC.log(string.format("json decode %s: %.0f ms, %d bytes", fname, (os.clock() - t0) * 1000, #s))
+        return v, p
+      end
       KC.log(p .. " unreadable: " .. tostring(v))
     end
   end

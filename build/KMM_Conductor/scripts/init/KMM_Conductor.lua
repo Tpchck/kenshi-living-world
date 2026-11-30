@@ -395,5 +395,9 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   hit = function(fid) if KC.S then KC.DAY = KC.S.last_day; KC.emit({ type = "attack_on_player", a = fid, b = KC.CFG.player_faction, text = "test" }) end end,
 }
 _G.KMM_Conductor = KMM_Conductor   -- init-скрипты KenshiLua в своих песочницах: публикуем для Traces/Self/Ore/Diplo
+-- warm the two big data files here, on the boot main thread, so no game pass pays the decode (the memo in KC.load_json serves the rest)
+for _, fn in ipairs({ "traces.json", "outlaws.json" }) do
+  pcall(KC.load_json, fn, KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/" .. fn))
+end
 end
 KC._BOOT()

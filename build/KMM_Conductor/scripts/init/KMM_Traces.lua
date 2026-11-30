@@ -11,7 +11,7 @@ local SQUAD_TYPE = 52   -- itemType.SQUAD_TEMPLATE
 local TIERS = { "T0", "T1", "T2", "T3" }
 local TIDX = { T0 = 1, T1 = 2, T2 = 3, T3 = 4 }
 
-local C, CFG, P, TR      -- KMM_Conductor API, его конфиг, params.traces, traces.json
+local C, CFG, P, TR, DEAD      -- KMM_Conductor API, его конфиг, params.traces, traces.json
 local DISABLED = {}
 local function log(msg) msg = TAG .. tostring(msg); if not (KenshiLua and pcall(function() KenshiLua.log(msg) end)) then print(msg) end end
 local function dlog(msg)
@@ -297,11 +297,11 @@ local function init()
   if not (CFG and CFG.params) then return false end
   P = CFG.params.traces or {}
   TR = C.read_json("traces.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/traces.json")) or { factions = {}, caravans = {}, dead_caravan_sids = {} }
-  TR.dead = {}
+  DEAD = {}   -- own set: the decoded table is shared through the load memo and stays read-only
   for _, sid in ipairs(TR.dead_caravan_sids or {}) do
-    TR.dead[sid] = true
+    DEAD[sid] = true
     local cv = TR.place_cap and TR.place_cap.templates and TR.place_cap.templates[sid]   -- T-013: the capped clone of a dead caravan is dead too
-    if cv then TR.dead[cv] = true end
+    if cv then DEAD[cv] = true end
   end
   local n = 0; for _ in pairs(TR.factions or {}) do n = n + 1 end
   log(string.format("loaded: %d factions with trace squads, %d caravan templates, enabled=%s", n, #(TR.dead_caravan_sids or {}), tostring(P.enabled)))
@@ -1906,7 +1906,7 @@ local function kill_dead_caravans()
   local now = os.clock()
   for _, r in ipairs(get_snap(snap_ttl()).list) do
     local sid = pkf(r, "tsid")
-    if sid and TR.dead[sid] and not r.dead and not r.unique then
+    if sid and DEAD[sid] and not r.dead and not r.unique then
       local ch = r.ch
       local okd, dead = pcall(ch.isDead, ch)   -- снимок мог устареть: жив ли на самом деле — в момент действия
       if okd and not dead then ch:declareDead() end
@@ -1955,7 +1955,7 @@ local function lost_scan(px, pz, snap)
       if pkf(r, "trader") then
         local key, fid = r.pkey, r.fid
         local tsid = pkf(r, "tsid")
-        if key ~= "" and fid and fid ~= pf and d0 <= R and not (tsid and TR.dead[tsid]) then   -- наши разорённые караваны — не потеря
+        if key ~= "" and fid and fid ~= pf and d0 <= R and not (tsid and DEAD[tsid]) then   -- наши разорённые караваны — не потеря
           local e = CAR[key]
           if not e then
             if ncar > 300 then CAR, ncar = {}, 0 end
@@ -3679,11 +3679,13 @@ local g_roadgrid = guarded("road_grid", function() for _, p in ipairs(pc_xz()) d
 local g_tribute = guarded("road_tribute", function(px, pz)   -- сборщики дани сюзерена идут к вассалу (DIPLO), кулдаун в дирижёре
   if not (roads_on("tribute") and roads_on("couriers") and C.tribute_pairs) or #Q >= 3 then return end
   local pf, now = CFG.player_faction, os.clock()
+  local towns   -- built once per pass, on the first pair that needs it
   for _, pr in ipairs(C.tribute_pairs()) do
     local a, b = pr[1], pr[2]
     local key = a .. "|" .. b
     if a ~= pf and b ~= pf and TR.factions[a] and (trib_next[key] or 0) <= now then
-      for _, t in ipairs(C.towns()) do
+      towns = towns or C.towns()
+      for _, t in ipairs(towns) do
         if t.owner == b and t.x and dist(px, pz, t.x, t.z) <= (RP().tribute_radius or 30000) then
           trib_next[key] = now + 300
           enqueue({ kind = "courier", fid = a, b = b, why = "tribute", ev = 0 })

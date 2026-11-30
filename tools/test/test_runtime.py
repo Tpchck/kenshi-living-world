@@ -259,6 +259,10 @@ TR.probed = false
 local empty = TR.held(fid)
 TR_TEST.empty = next(empty) == nil and TR.probed == false
 ''', "tribe town samples")
+# decoder fast path: escapes, unicode, empty and nested strings; the load memo returns one shared table
+JS = r"""{"a":"x\"y\\z\n\u0041\u00e9\u20ac","b":["","q",{"c":"r"}],"d":"plain"}"""
+check(lua_val("(function() local d = KMM_C_INT.json.decode([==[" + JS + "]==]); return d.a == 'x\"y\\\\z\\nA\\xc3\\xa9\\xe2\\x82\\xac' and d.b[1] == '' and d.b[2] == 'q' and d.b[3].c == 'r' and d.d == 'plain' end)()") == "true", "json decoder: escapes, unicode, nested")
+check(lua_val('KMM_Conductor.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json") == KMM_Conductor.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json")') == "true", "json load memo: one table per file")
 check(lua_val("TR_TEST.replacement") == "true", "tribal holdings include the active replacement town")
 check(lua_val("TR_TEST.empty") == "true", "an empty myTowns sample does not latch the probe")
 

@@ -80,6 +80,7 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
 - logs/debug.log: `state saved N parts tag=... name=... currentGame=...`, `loaded via index (N parts)`, `name check ... match`.
 - logs/chronicle.log gets lines from the first game days; kmod.py shows changed faction relations and campaigns in the save.
 - `[KMM_Conductor]` lines in debug.log; probe `mod_Conductor` ok (not "off").
+- `[KMM_Conductor] json decode <file>: N ms, B bytes` once per data file per session (first decode; later loads come from the memo in `KC.load_json`, shared read-only tables). traces.json and outlaws.json are decoded at the end of boot, so the ms line appears at load, not in a game pass.
 
 - World data (`gen_conductor.py`): a town taken off the map (KMM_Cleanup camp, REMOVED town, Crystal City after race_unlink) is no holding and no site;
   a faction with no town, no chapter and no placed squad stays out of the model (Death Watch, Grey Knight, The Lost Black Sanctuary); two towns that
