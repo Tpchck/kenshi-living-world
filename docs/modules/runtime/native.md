@@ -26,7 +26,7 @@ Plugin version 2.10.1 (`KMM_VERSION`; 2.8.0 = the limb verb, 2.9.0 = the drive h
 - Things Lua cannot do: answer a world state query, hold a knocked-out man down, read faction force, compact item tooltips, add right-click salvage and
   butcher.
 - A crash catcher writes logs/crash.txt and crash.dmp for stack overflow, heap corruption and unhandled exceptions.
-  From 2.10.1 crash.txt carries a line `tick: <module>`: KMM_Gov calls `kmm_native.tick(name)` before each module run and `tick("")` after it (2 plain calls per module run, no allocation); `tick: (none)` = no Lua module was running. Needs the DLL rebuild.
+  From 2.10.1 crash.txt carries a line `tick: <module>`: KMM_Gov calls `kmm_native.tick(name)` before each module run and `tick("")` after it (2 plain calls per module run, no allocation); `tick: (none)` = no Lua module was running, or the DLL is older than 2.10.1 (no `tick`). Needs the DLL rebuild.
 - 2.7.2 (T-019 step 5), kept logs: KenshiLua.log and kenshi.log are truncated by the next launch before this plugin loads
   (kenshi.log from engine start, KenshiLua.log when KenshiLua loads, mod plugins come later), so they are copied while that
   launch is alive. At a caught crash into logs/crash_keep/<time>/ (crash.txt and KenshiLua.log before the minidump,

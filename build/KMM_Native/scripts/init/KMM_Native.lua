@@ -151,6 +151,19 @@ function M.beat()
   if not pcall(beat_fn) then beat_fn = false end
 end
 
+-- crash.txt module mark (plugin 2.10.1): KMM_Gov calls tick(name) before a module run and tick(prev) after it;
+-- an older DLL has no tick and the call is skipped (a found function is cached, a miss is retried on the next call)
+local tick_fn = nil
+function M.tick(name)
+  if state.dead then return end
+  if tick_fn == nil then
+    local mod = try_load()
+    tick_fn = (mod and type(mod.tick) == "function") and mod.tick or nil
+    if not tick_fn then return end
+  end
+  if not pcall(tick_fn, name) then tick_fn = nil end
+end
+
 function M.version()
   return call(function(m) return m.version() end, nil)
 end

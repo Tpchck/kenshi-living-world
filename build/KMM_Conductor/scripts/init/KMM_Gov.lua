@@ -401,21 +401,30 @@ local function fin(name, t0, a0, f)
   post(name, dt > 0 and dt or 0)
   report(now)
 end
-local NT   -- kmm_native.tick (plugin 2.10.1+): the running module's name for crash.txt; false = the plugin lacks it
+local NT, NTt   -- kmm_native.tick (plugin 2.10.1+): the running module's name for crash.txt; only a found function is cached, a miss retries at most once a second
+local TCUR = ""   -- name last handed to the plugin
 local function tick_mark(name)
-  if NT == nil then
+  if not NT then
+    local now = os.clock()
+    if NTt and now - NTt < 1 and now >= NTt then return end
+    NTt = now
     local nat = rawget(_G, "KMM_Native")
-    NT = (nat and type(nat.tick) == "function") and nat.tick or false
+    local f = nat and nat.tick
+    if type(f) ~= "function" then return end
+    NT = f
   end
-  if NT then pcall(NT, name) end
+  TCUR = name
+  if not pcall(NT, name) then NT = nil end
 end
 function G.run(name, fn, ...)
   local ok, skip, t0, a0, f = pcall(prep, name)
   if not ok then return fn(...) end
   if skip then return end
+  local prev = TCUR
   tick_mark(name)
-  local a, b = fn(...)
-  tick_mark("")
+  local okf, a, b = pcall(fn, ...)
+  tick_mark(prev)
+  if not okf then error(a, 0) end
   pcall(fin, name, t0, a0, f)
   return a, b
 end
