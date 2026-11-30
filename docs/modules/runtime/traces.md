@@ -119,3 +119,4 @@ plea (beggars, package 3951) can speak on the road. Counter `refugees_hungry` in
 Squads spawned here get cats on their purse (`Ownerships:addMoney`, records only, never traced in game): head 300 x members x place
 (wild 0.6, caravan template 1.0) x tier step of the faction's TIER_SHIFT (0.5 .. 1.5), cap 6000. Params: `params.traces.wallet`
 (`enabled`). First call under the crash lock `probe_wallet`; sign: debug.log `WALLET give <faction> +N`, `WALLET fail`, `WALLET off`.
+A template with a data purse (vendor money kept from its model squad; list `purse` of traces.json, written by the traces stream) is skipped: the data purse is the one owner. Sign: Traces stats `wallet_skipped`.

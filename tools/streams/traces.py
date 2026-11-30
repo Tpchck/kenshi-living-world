@@ -533,5 +533,13 @@ def build(ctx, s, rules):
     s.report["place_cap_over"] = len(over)
     s.report["runtime_town_templates"] = len(town_templates)
     s.report["runtime_town_templates_cloned"] = sum(1 for sid, town_sid in town_templates.items() if sid != town_sid)
+    # One owner of a squad's cats: a template that carries a data purse (vendor money, inherited from the model squad) is skipped by
+    # the runtime wallet of KMM_Traces (out["purse"], read as TR.purse).
+    cand = set(runtime_template_lists(out)["traces.json"]) | set(town_templates.values())
+    def _has_purse(sid):
+        it = s.items.get(sid) or ctx.get(sid)
+        return bool(it is not None and (it.values.get("vendor money") or 0) > 0)
+    out["purse"] = sorted(sid for sid in cand if _has_purse(sid))
+    s.report["purse_templates"] = len(out["purse"])
     dst = os.path.join(ROOT, "build", "KMM_Conductor", "traces.json")
     write_json(dst, out, ensure_ascii=False)

@@ -16,6 +16,9 @@ last_verified: 2026-11-23
 ---
 # Stream traces
 
+## Purse list (30.11)
+`traces.json` `purse`: sorted sids of runtime templates (tiers, refugees, veterans, caravans, town variants) whose record holds a vendor money above 0 (inherited from the model squad). The Traces wallet skips them; report counter `purse_templates`.
+
 ## Purpose
 - Squad templates for the visible traces of world events (see runtime Traces) and bar rows of veterans.
 

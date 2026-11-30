@@ -674,6 +674,10 @@ NAT.WALLET = { n = 0, cats = 0, fail = 0, logged = 0, off = false }
 function NAT.WALLET.give(pl, fid, squad_sid, gd, maxnum)
   local W = P and P.wallet
   if type(W) ~= "table" or W.enabled == false or NAT.WALLET.off then return end
+  if squad_sid ~= nil and TR and TR.purse then   -- a data purse (vendor money of the template) is the one owner of the cats
+    if not NAT.WALLET.purse then NAT.WALLET.purse = {}; for _, sid in ipairs(TR.purse) do NAT.WALLET.purse[sid] = true end end
+    if NAT.WALLET.purse[squad_sid] then stats.wallet_skipped = (stats.wallet_skipped or 0) + 1; return end
+  end
   local ok, err = pcall(function()
     local sh = (C and C.tier_shift and C.tier_shift(fid)) or 0
     local step = (W.tier_mult or {})[tostring(math.max(-2, math.min(1, math.floor(sh + 0.5))))] or 1
