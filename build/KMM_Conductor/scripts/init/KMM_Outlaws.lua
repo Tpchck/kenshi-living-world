@@ -371,7 +371,7 @@ function M.local_homes(D)   -- родные регионы рядом с игр�
   end
   return out
 end
-function M.born(C, O, D, day, rg, gang, heir_of)
+function M.born(C, O, D, day, rg, gang, heir_of, quiet)   -- quiet: the caller tells the birth itself (nemesis)
   if not rg then
     if #D.homes == 0 then return nil end
     local loc = M.local_homes(D)
@@ -396,7 +396,7 @@ function M.born(C, O, D, day, rg, gang, heir_of)
   else
     txt = string.format("Word in %s of a new outlaw: %s of %s, %d cats on his head.", rg, o.n, M.gthe(D, gang), o.b)
   end
-  M.emit(C, D, o, "outlaw_new", txt)
+  if not quiet then M.emit(C, D, o, "outlaw_new", txt) end
   M.stats.born = M.stats.born + 1
   return o
 end

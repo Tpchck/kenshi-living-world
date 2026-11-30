@@ -1103,6 +1103,8 @@ function N.epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function
 function N.on_player_hit(victim, attacker)
   if N.dn() then return end
   local ok, err = pcall(function()
+    local okan, isan = pcall(function() return victim:isAnimal() end)
+    if okan and isan == true then return end   -- a beast is no rival candidate
     local okn, nm = pcall(function() return victim:getName() end)
     local okf, fid = pcall(function() local f = victim:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.stringID end)
     if not (okn and nm and okf and fid) then return end
@@ -1483,7 +1485,7 @@ function N.make(M, O, D, C, S, c, deed)
   local t, rg = N.where(D, c.x, c.z)
   if not rg then return nil end
   local gang = (D.gangs and D.gangs[c.fid]) and c.fid or nil
-  local o = M.born(C, O, D, day, rg, gang)
+  local o = M.born(C, O, D, day, rg, gang, nil, true)   -- quiet: the rival is told once, as nemesis_born under his final name
   if not o then return nil end
   local base, gen = N.base_name(c.n)
   local place = (t and t.name) or rg
@@ -1563,6 +1565,8 @@ function N.player_lost(pc, px, pz, now)
   if w then
     local okv, ok2 = pcall(function()
       if w:isDead() or w:isPlayerCharacter() then return false end
+      local oka, an = pcall(function() return w:isAnimal() end)
+      if oka and an == true then return false end   -- 30.11: a beast is no rival (a Great Beak Thing beat Horus and a bandit got the fame)
       local p = w:getPosition()
       if not p or (p.x - px) ^ 2 + (p.z - pz) ^ 2 > cfg.beat_win_r ^ 2 then return false end
       wx, wz = p.x, p.z

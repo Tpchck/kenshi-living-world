@@ -15,6 +15,8 @@ last_verified: 2026-11-23
 
 ## Purpose
 - A bandit the player beat and left alive, or who fled, can return with a nickname from that meeting, a growing gang and a grudge.
+  A beast is never a rival, neither as the one hit nor as the winner; a new rival is told once, as `nemesis_born` under his
+  final name (the outlaw birth under him is quiet; 30.11).
 - On a new meeting the leader says a line about the place and the deed (`Character:say`); a second spare grows him ("Twice-Spared").
 - A killed leader may leave an avenger; a final kill makes a rumour ("The Nameless finished ...").
 - NPC rivals grow without the player: wins over other factions' NPCs give a name, a persistent squad and engine bounties.
