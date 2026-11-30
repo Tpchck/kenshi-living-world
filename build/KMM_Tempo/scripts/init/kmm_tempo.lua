@@ -922,6 +922,12 @@ local function till_one(r, day)
   local own = ch:getOwnerships()
   local cur = own:getMoney()
   if type(cur) ~= "number" then error("Ownerships:getMoney is " .. type(cur)) end
+  if R and R.legend then return end                                     -- legendary till (fix.json vendor_cash_cap.legendary): left to the data
+  if not R and cur > CFG.till_max then                                   -- a till above the common cap at first sight is a legendary one
+    TL.tr[key] = { legend = true, day = day }
+    TL.stats.legend = (TL.stats.legend or 0) + 1
+    return
+  end
   local W = till_town(tsid, tname, ch, day)
   if not R then                                                          -- первая встреча в сессии = визит игрока
     local kb = W.city and CFG.till_base.city or CFG.till_base.town

@@ -19,8 +19,9 @@ last_verified: 2026-11-23
   `npc_starve` off (nobody dies of hunger; batch 2 adds deaths with brakes, docs/ideas/hunger-world.md).
 - Till on (30.11, `till = true`), `restock` off: a town trader's cash follows town wealth w (population, unrest, food, siege, goods,
   prosperity) clamped 0.5-1.5 of its base, cap 25,000. The base is the trader's first-seen cash (the fixed till of
-  tools/streams/fix.py `vendor_cash_cap.till`, bounded by `till_base_lo` and 1.5 x `till_base`); `till_legendary` (params.tempo, trader names)
-  is never touched. Sign: tempo.log `TILL probe`, `TILL town`, `TILL day`; setMoney on trader cash is unproven (a miss disables the block).
+  tools/streams/fix.py `vendor_cash_cap.till`, bounded by `till_base_lo` and 1.5 x `till_base`); a trader whose cash at first sight is above `till_max`
+  (the legendary tills of fix.json `vendor_cash_cap.legendary`) and `till_legendary` (params.tempo, trader names) are never touched
+  (stats `legend`). Sign: tempo.log `TILL probe`, `TILL town`, `TILL day`; setMoney on trader cash is unproven (a miss disables the block).
 
 ## How it works
 - Player: fatigue 0..1 per character; run builds (faster with weight and wounds), jog is near neutral, walk and rest relieve. Effect:
