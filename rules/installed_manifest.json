@@ -1,8 +1,8 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261130_155425",
-"commit": "5d726db",
-"dirty": false,
+"stamp": "20261130_203251",
+"commit": "8b7fc61",
+"dirty": true,
 "count": 672,
 "mods": {
 "More Combat Stance MIA+.mod": {
@@ -2622,11 +2622,11 @@
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "f69c56f97fa1385a345daeec77f610eb",
+"md5": "5786cdf285378c0236c33f2be7752f59",
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "c02185069e6f215c7f5a112319cebb4e",
+"md5": "d4cae500bd12a3b7771b8caf76b2e214",
 "src": "build"
 },
 "KMM_Behavior.mod": {
@@ -2634,7 +2634,7 @@
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "5d08df437d39fd7ea69d40202f7a4c60",
+"md5": "24ec30a8ed8256306ef7e6d24811f69d",
 "src": "build"
 },
 "KMM_Tech.mod": {
@@ -2642,11 +2642,11 @@
 "src": "build"
 },
 "KMM_Build.mod": {
-"md5": "bd922892be4d49bb56becb60eb06a6d0",
+"md5": "f67c2f95771b5e993b46457bf165b2c8",
 "src": "build"
 },
 "KMM_Diplo.mod": {
-"md5": "bdc1ef2b2e8b8a04b026041820eea104",
+"md5": "1c26681ad58ff5a168fafcb23d945c27",
 "src": "build"
 },
 "KMM_Town.mod": {
@@ -2682,7 +2682,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "64472adcb55ca0d6073d1da780e20e0b",
+"md5": "6dafbe3f5fb6ba83595e1b76646a9d1b",
 "src": "build"
 },
 "KMM_Vram.mod": {
