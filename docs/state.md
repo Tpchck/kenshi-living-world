@@ -36,7 +36,7 @@ after the dry run.
 1. Final pass on the playtest word: lo.py, tools/catalog.py, KMM_Vram first (shrink.py); kmm_build --write all
    --install in main (runs verify_all); install with the game closed. Then the first session: tools/session_report.py.
 2. Lore desk: docs/ideas/lore-desk.md, the owner's queue; read it every session and decide.
-3. Economy open: the ~3.5 million wallet of one merged character; debt fines by purse; Traces wallets by tier; Tempo
+3. Economy open: debt fines by purse; Traces wallets by tier; Tempo
    till after the tills are seen.
 
 ## Final pass must check

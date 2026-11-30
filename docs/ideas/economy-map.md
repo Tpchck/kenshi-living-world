@@ -120,4 +120,4 @@ the player's volume (sale hook unproven: Inventory::buyItem override is observe-
 - 5 refill by owner wealth: written (`pop.refill_wealth`); offline pop 0.968 at pace 1 and 8.
 - 6 Tempo till: waits for 1 seen in a session. 7 house scale: written (class 5-20). 8 income caps: written (escort 6000,
   dice 6400, bank interest 3000 a week, bounty 100,000).
-- Open: one merged character carries a wallet of about 3.5 million (test_economy_caps wallets max); find and cap it.
+- Wallet total over 1754 characters (sum of money max): 3.54 million by place against 3.89 million flat (-9 %).
