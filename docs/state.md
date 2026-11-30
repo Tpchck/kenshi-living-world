@@ -1,17 +1,20 @@
 # State
 
-Installed 2026-11-30 12:25: code of commit e561538 (manifests 6907461). mods.cfg 672. Snapshot before in
-backup/releases/ (latest pre_install); mods.cfg copy backup/cfg/mods.cfg.20261130_122523. The owner keeps the save
-"Ordo Hermeticum" (Castaway start, 30.11). The 26.11 crash (Platoon method after a second in-session reload; Squad
-Autonomy stale registry fits) is still unexplained.
+Installed 2026-11-30 14:38: code of commit 458d079. mods.cfg 672 (copy backup/cfg/mods.cfg.20261130_143857).
+The owner keeps the save "Ordo Hermeticum" (Castaway start, 30.11). The 26.11 crash (Platoon method after a second
+in-session reload) is still unexplained.
 
-## First session 30.11 11:36-11:58 (save Ordo Hermeticum)
-No crash, no Lua error, probes ok. Each load froze about 38 s: every living chief's gang fate "free" state ran a world
-state Lua script (~0.55 s of main thread a run, 69 runs); fixed 50a7722 (free states run no script), installed 12:25,
-not yet seen. Start confirmed: marker relation 100, bounties 36k/50k/42k. Seen: native drive and routine hooks, WALLET
-give, TILL probe and town, road hunter package, a gang chief down (Yabuta), outlaws, Diplo hook. Sign table:
-the job tmp signs_20261130.md. Watch next: load time; Deeds got no callback in 22 min (earlier sessions 1-14 min);
-Traces ext_rejected 4 with pool 0/12 unexplained; KMM_Cut probe cut_option_a has no getOptions (fallback b works).
+## Sessions 30.11 (save Ordo Hermeticum; tables in the job tmp: signs_20261130b, save_20261130b, perf_20261130b, hair_20261130)
+- 11:36-11:58: each load froze ~38 s (gang fate free states ran a world state script each, ~0.55 s a run); fixed 50a7722.
+- 12:26-13:05 (one game day): loads 8-9 s (one 20 s), 7 script runs. No crash, no Lua error. Seen: HUNGER/DRIVE/TILL day,
+  WALLET give, Deeds callbacks, nemesis born with memory, two UC hunter squads trail the player, rackets, a Diplo duel,
+  all four first-hour traces. Start confirmed (marker 100, bounties 36k/50k/42k).
+- Fixed after it, installed 14:38, not seen: TGM price probe no longer ends on six road traders (5782c7e); Beak Thing hair
+  unlinked (mesh lacks binormals: a render exception each frame, 96% of kenshi.log; 458d079).
+- Not seen in one day: beggars, starving bandits, refugees, debt, street checks, law searches, Cut acts, PAY PROBE, Elite.
+- Unexplained: Perturabo sentence=45 with no arrest logged; nemesis credits Sarek for a beating by a Great Beak Thing;
+  round doublings of non-trader squad wallets (Drifters_15 7000 -> 14000; our code gives at most 6000 at spawn); two 20k
+  caravans gone with no event. KMM_Cut probe cut_option_a has no getOptions (fallback b works).
 
 ## Installed 30.11, not seen in game
 - Criminal world (ADR 0013): road hunters, street checks, posters, NPC organ and limb cuts, player limb cut (C++), law
@@ -34,7 +37,7 @@ Traces ext_rejected 4 with pool 0/12 unexplained; KMM_Cut probe cut_option_a has
   `PAY PROBE`); rich owners refill thin towns faster.
 
 ## Next
-1. The owner's next session (a couple of game days near Flats Lagoon): tools/session_report.py, then the signs below.
+1. The owner's next session: tools/session_report.py; check the 'not seen in one day' list and the unexplained items.
 2. Lore requests: docs/ideas/lore-desk.md (the desk session is closed; the owner writes "лор" to the lead).
 3. Open: Traces wallet and town till write calls unproven; Starving Bandits demand texts written as bands only.
 
