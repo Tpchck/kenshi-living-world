@@ -48,7 +48,7 @@ local CFG = {
   slave_floor = 0.33, slave_ration_units = 0.5,             -- хозяин кормит минимально: «голоден, но жив»
   slave_caravan = false, slave_loss_days = 3, slave_loss_min = 3, slave_caravan_cd_days = 5, slave_demand_days = 4,   -- убыль рабов фракции-хозяина >= min за days суток -> событие slave_caravan + метка спроса (T.slave_demand), кулдаун cd суток
   starve_grace_h = 6, kill_method = "blood",                -- «blood»: кровь ниже pointOfNoReturn (ваниль-смерть от кровопотери); «declare»: Character:declareDead()
-  death_cap_faction = 3, town_pop_min = 0.5, faction_live_min = 25, grace_pace_clamp = 4, wild_death_share = 0.5,   -- batch 2 brakes: a faction loses at most 3 a day; no deaths in a town under 0.5 of its base population; none while fewer than 25 of the faction's people are seen; grace shrinks with the measured pace (at most /4) and with the empty store; the wild dies at half the rate
+  death_cap_faction = 3, town_pop_min = 0.5, faction_live_min = 25, faction_strength_min = 10, grace_pace_clamp = 4, wild_death_share = 0.5,   -- batch 2 brakes: a faction loses at most 3 a day; no deaths in a town under 0.5 of its base population; none while fewer than 25 of the faction's people are seen; grace shrinks with the measured pace (at most /4) and with the empty store; the wild dies at half the rate
   death_cap_town = 2, death_cap_day = 6,                    -- смертей от голода на город / всего в игровые сутки
   prot_min = 0.25, prot_meal = 0.8, prot_trigger = 0.5,     -- уникальные/торговцы: не ниже prot_min; раз в сутки паёк до prot_meal
   supply_min = 2, supply_max = 4,                           -- порций еды в инвентаре уникального (раз в сутки)
@@ -351,19 +351,37 @@ local function meal_from_store(sid, day)   -- 'ok' | 'short' (store under the fl
   M.u = M.u + units
   return "ok"
 end
-local function try_eat(ch)   -- ваниль-путь: Character:eatItem из своего инвентаря
+local strip_off = false
+local function strip_food(ch)   -- famine refugees: remove carried food items (not worn); one failure stops it for the session
+  if strip_off then return end
+  local inv = ch:getInventory()
+  local list = {}
+  for _, it in pairs(inv:getAllItems()) do
+    local okf, isf = pcall(it.isFood, it)
+    if okf and isf and not it.isEquipped then list[#list + 1] = it end
+  end
+  for _, it in ipairs(list) do
+    local okr, why = pcall(function() return inv:removeItemAutoDestroy(it, tonumber(it.quantity) or 1) end)
+    if okr then HG.stats.refugee_food_removed = (HG.stats.refugee_food_removed or 0) + 1
+    else strip_off = true; tlog("HUNGER: refugee food strip failed, off for the session: " .. tostring(why)); return end
+  end
+end
+local eat_fail_logged = false
+local function try_eat(ch)   -- ваниль-путь: Character:eatItem из своего инвентаря; перебирает съедобное, пока один кусок не удался. -> ok, value (пункты еды предмета или nil)
   local okn, n = pcall(ch.getNumFoodItems, ch)
   if not (okn and type(n) == "number" and n > 0) then return false end
   local inv = ch:getInventory()
-  local k = 0
+  local k, first = 0, nil
   for _, it in pairs(inv:getAllItems()) do
     k = k + 1; if k > 80 then break end
     local okf, isf = pcall(it.isFood, it)
     if okf and isf then
       local oke, res = pcall(ch.eatItem, ch, it, inv)
-      return oke and res and true or false
+      if oke and res then return true, nil end   -- the eaten item may be gone now: never touch it after eatItem
+      first = first or (oke and "eatItem returned " .. tostring(res) or "eatItem error " .. tostring(res))
     end
   end
+  if first and not eat_fail_logged then eat_fail_logged = true; tlog("HUNGER: eat failed on every food item (" .. n .. " food items): " .. first) end
   return false
 end
 local FOODITEMS
@@ -539,7 +557,16 @@ function T.death_brake(tsid, fid, wild, day)   -- nil = the death may happen (th
     if not (okm and m and m.pop and m.pop0 and m.pop0 > 0) then why = "population unknown"
     elseif m.pop / m.pop0 < CFG.town_pop_min then why = "town thin" end
   end
-  if not why and fid and (HG.fcount[fid] or 0) < CFG.faction_live_min then why = "faction small" end
+  if not why and fid then   -- the faction must not die out of the world: its size is the Conductor model's strength (alive, not only the loaded members); loaded count only when the model has no number
+    local size, lim
+    local C = conductor()
+    local oks, S = pcall(function() return C and C.state and C.state() end)
+    local f = oks and type(S) == "table" and type(S.F) == "table" and S.F[fid] or nil
+    if type(f) == "table" and type(f.strength) == "number" then
+      if f.alive == false then size, lim = 0, 1 else size, lim = f.strength, CFG.faction_strength_min end
+    else size, lim = HG.fcount[fid] or 0, CFG.faction_live_min end
+    if size < lim then why = "faction small" end
+  end
   return why, dz, df
 end
 -- DRIVE (29.11): does the vanilla eating and shopping drive fire for a hungry NPC in a town? One read-only probe per session under a lock file
@@ -638,6 +665,7 @@ local function hunger_one(r, h, day)
     if type(sh) == "number" and on("npc_hunger") then   -- Traces' famine refugees leave a dying town already hungry (so they can beg): the first read starts them at this share of the scale
       local okh = pcall(fed_set, med, math.min(fed, sh * CFG.hunger_full))
       if okh then fed = math.min(fed, sh * CFG.hunger_full); HG.stats.start_hungry = (HG.stats.start_hungry or 0) + 1 end
+      pcall(strip_food, ch)   -- refugees from a famine carry no food (the Drifter template's pack would feed them on the next visit)
     end
     HG.st[key] = { t = h, fed = fed, seen = HG.tick }
     if HG.probe < CFG.hunger_probe_log then
@@ -689,10 +717,10 @@ local function hunger_one(r, h, day)
   -- 2) еда
   if on("npc_feed") and fed < CFG.eat_below * full then
     local ate = false
-    local okx, res = pcall(try_eat, ch)
+    local okx, res, fval = pcall(try_eat, ch)
     if okx and res then
       local nf = fed_get(med)
-      if nf > fed then fed = nf else fed = fed + CFG.meal_restore * full end
+      if nf > fed then fed = nf elseif type(fval) == "number" and fval > 0 then fed = fed + math.min(fval / 100, CFG.meal_restore * full) end   -- read-back lags: credit the item's own food value (points, 100 = 1 unit); unknown value = no credit
       ate = true; HG.stats.ate = HG.stats.ate + 1
     end
     if not ate and tsid and not slave then
@@ -1180,8 +1208,8 @@ local function summary(h)
       s.npc_set, s.npc_restore, n, next(DISABLED) and "yes" or "none"))
     s.max_fat, s.min_mult, s.run_h, s.rest_h, s.grouped_h, s.ch_h, s.slow_ch_h = 0, 1, 0, 0, 0, 0, 0
     local g = HG.stats
-    if on("npc_hunger") or on("npc_feed") or on("slave_hunger") or on("npc_starve") then tlog(string.format("HUNGER day %d: visited=%d drained=%.0f ate=%d town_meals=%d slave_rations=%d supplies=%d starved=%d vanilla_ate=%d meals_short=%d meals_capped=%d floored=%d drain_h=%.1f pace=%s brake=%d",
-      day, g.visited, g.drained, g.ate, g.town_meals, g.slave_rations, g.supplies, g.starved, g.vanilla_ate, g.meals_short, g.meals_capped, g.floored, g.drained_h, HG.pace and string.format("%.2f", HG.pace) or "unmeasured", g.death_brake)) end
+    if on("npc_hunger") or on("npc_feed") or on("slave_hunger") or on("npc_starve") then tlog(string.format("HUNGER day %d: visited=%d drained=%.0f ate=%d town_meals=%d slave_rations=%d supplies=%d starved=%d vanilla_ate=%d meals_short=%d meals_capped=%d floored=%d drain_h=%.1f pace=%s brake=%d refugee_food_removed=%d",
+      day, g.visited, g.drained, g.ate, g.town_meals, g.slave_rations, g.supplies, g.starved, g.vanilla_ate, g.meals_short, g.meals_capped, g.floored, g.drained_h, HG.pace and string.format("%.2f", HG.pace) or "unmeasured", g.death_brake, g.refugee_food_removed or 0)) end
     for fn, c in pairs(HG.fed_by) do tlog("HUNGER: slaves fed by " .. tostring(fn) .. " (" .. c .. ")") end
     if on("drive_probe") or on("drive_mark") then
       local nat = rawget(_G, "KMM_Native")

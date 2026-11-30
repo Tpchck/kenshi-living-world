@@ -47,8 +47,12 @@ last_verified: 2026-11-23
 - Wait at zero hunger: `starve_grace_h` 6 h divided by the measured pace (at most /4), times 0.5..1.5 by the store level (an empty store
   halves it), doubled for the wild (`wild_death_share`). So a hungrier option and a drier store kill sooner.
 - Brakes, each counted as `brake=` in the HUNGER day line: 2 a town a day, 3 a faction a day (`death_cap_faction`), 6 in the world;
-  no death in a town under 0.5 of its base population or with an unknown population (`town_pop_min`); none for a faction with fewer than
-  25 of its people seen (`faction_live_min`, the Gov snapshot head count).
+  no death in a town under 0.5 of its base population or with an unknown population (`town_pop_min`); none for a faction that would die
+  out of the world: its size is the Conductor model's strength (`faction_strength_min` 10; a dead model faction is always braked), and only
+  when the model has no number the Gov snapshot head count of loaded members is used (`faction_live_min` 25).
+- Eating (`try_eat`): tries the food items one after another until one bite succeeds; the first all-failed pass of a session logs
+  `HUNGER: eat failed on every food item (...)` with the reason. If the read-back lags, the meal gets no credit (the eaten item is never
+  touched again: it may be gone).
 - Sign: tempo.log `HUNGER: npc starved in <town> (faction, town|slave|wild, pace, h at zero)` and a conductor `hunger_starved` event
   with `fid`, `town_sid`. Prisoners are not a separate case (vanilla cage floor ~200, captive read is probe-locked): unsupported.
 
@@ -94,4 +98,4 @@ last_verified: 2026-11-23
 ## Famine refugees start hungry (30.11, cohesion link 3)
 `T.start_hungry(platoon_key, share)`: Traces registers the platoon of a famine refugee column; each member's first hunger read sets its
 food to `refugee_fed` (0.2 of the 300 scale: under the guide's "starving" line at 100, over the no-death floor 0.12; the DC_STARVING cut
-itself is not readable from data or Lua [?]). Sign: tempo.log `start_hungry` in the HUNGER stats; "KMM beg" lines from refugee platoons.
+itself is not readable from data or Lua [?]). Famine refugees carry no food: on that first read their carried food items are removed (`removeItemAutoDestroy`, first failure turns it off for the session, log `refugee food strip failed`). Sign: tempo.log `start_hungry` in the HUNGER stats, `refugee_food_removed=` in the HUNGER day line; "KMM beg" lines from refugee platoons.
