@@ -4473,6 +4473,13 @@
    ],
    "purpose": "RE_Kenshi plugin (DLL, no records): research and craft queue rows, squad portrait rows, faction relation by the name, craft icons, trader money, random name button; save previews hook SaveFileSystem::saveGame, the author marks runtime save checks as still open; its UITweaks.ini is the player's own settings and is never written by the build"
   },
+  "RidingPlugin.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "RE_Kenshi plugin (DLL, no records): the player's squad rides its own animals (Ride replaces Bodyguard on a player-owned animal, dismount Numpad 2, seat tuning keys); NPCs never ride; a rider is carried and awake, read as ridden by KMM_Gov; its riding.cfg is the player's own file and is never written by the build"
+  },
   "UPK Thief Fences Buy Hashish.mod": {
    "module": "core.fix",
    "also": [

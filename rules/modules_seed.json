@@ -17536,5 +17536,22 @@
 "carriers":[],
 "updated":"",
 "author":""
+},
+{
+"file":"RidingPlugin.mod",
+"workshop_id":"3787280895",
+"how":"load",
+"module":"core.plugin",
+"also":["ui.qol"],
+"purpose":"RE_Kenshi plugin (DLL, no records): the player's squad rides its own animals (Ride replaces Bodyguard on a player-owned animal, dismount Numpad 2, seat tuning keys); NPCs never ride; a rider is carried and awake, read as ridden by KMM_Gov; its riding.cfg is the player's own file and is never written by the build",
+"mechanic":false,
+"mechanic_what":"",
+"risk":"medium",
+"risk_why":"eight engine hooks with struct offsets unproven on 1.0.65 Steam; built for RE_Kenshi 0.3.4",
+"records":0,
+"effective":{},
+"carriers":[],
+"updated":"",
+"author":""
 }
 ]
