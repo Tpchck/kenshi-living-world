@@ -126,7 +126,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
         if own and KC.start_succession then KC.start_succession(own, c.leader_name .. (typ == "leader_killed" and " fell" or " was captured"), c.leader_sid) end
         if own and by_player and KC.S.F[pf] then   -- обида на игрока: мотив мести (цель revenge, рейд на базу «for revenge») — готовые механизмы модели
           local V = KC.S.F[own]; V.wronged = V.wronged or {}; V.wronged[pf] = KC.DAY
-          if not KC.vanilla_hit(own, pf) then KC.add_rel(own, pf, -(((KC.P.leaders or {}).player_rel) or 30)) end
+          if not KC.vanilla_hit(own, pf, ((KC.P.leaders or {}).player_rel) or 30) then KC.add_rel(own, pf, -(((KC.P.leaders or {}).player_rel) or 30)) end
         end
         return ev
       end

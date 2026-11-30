@@ -299,6 +299,24 @@ do
   check(C.pact_sign("dust") == true and WS[pst] == true, "paid: the state is true")
   check(S.pact.p.dust["until"] == 107 and S.pact.n.signed == 1 and S.pact.p.dust.paid == 500, "term of 7 days")
   check(events("pact_signed") == 1, "one chronicle line")
+  -- a paid power plans no raid on the base for the whole term (the planner, not only the act)
+  do
+    local pf = KCi.CFG.player_faction or "player_test"
+    local savedPF, savedF, savedB = KCi.CFG.player_faction, S.F[pf], S.base
+    KCi.CFG.player_faction = pf
+    S.F[pf] = S.F[pf] or { alive = true, player = true, wealth = 100, strength = 5 }
+    local fx, fz = KCi.FPOS(A)
+    S.base = { known = true, value = 200, defense = 10, x = fx or 0, z = fz or 0 }
+    S.F[A].stress, S.F[A].hunger = 5, 1
+    local held, free = 0, 0
+    for i = 1, 200 do if KCi.choose_action(A) == "raid_base" then held = held + 1 end end
+    local saved_p = S.pact.p.dust; S.pact.p.dust = nil
+    for i = 1, 200 do if KCi.choose_action(A) == "raid_base" then free = free + 1 end end
+    S.pact.p.dust = saved_p
+    check(free > 0, "sensitivity: without the pact the planner picks raid_base (" .. free .. " of 200)")
+    check(held == 0, "pact held: the planner never scores raid_base (" .. held .. " of 200)")
+    KCi.CFG.player_faction, S.F[pf], S.base = savedPF, savedF, savedB
+  end
   C.pact_sign("dust")
   check(S.pact.p.dust["until"] == 114 and S.pact.n.extended == 1, "a second payment lengthens the term")
   S.last_day, KCi.DAY = 114, 114; KCi.PACT.step()
@@ -318,6 +336,31 @@ do
   check(WS[pst] == true, "set again once the plugin answers")
   S.pact, KCi.PACT.D = nil, nil
   WS[pst] = nil
+  -- held() only reads: no pact slot appears in a save that never signed
+  S.pact = nil; KCi.PACT.D = { enabled = true, pact = { { key = "dust", faction = A, name = "Dust Bandits", state = pst, price = 500, days = 7 } } }
+  check(KCi.PACT.held(A) == false and S.pact == nil, "held() does not create the pact slot")
+  S.pact, KCi.PACT.D = nil, nil
+end
+-- vanilla drop memory: {day, sum}; an earlier save (day goes back) does not read as a fresh drop; the model adds only the rest
+do
+  local KCi = KMM_C_INT
+  local R = KCi.GL.rs
+  local k = KCi.GL.rs_key(A, H)
+  R.off = false
+  R.vneg = { [k] = { day = 50, sum = 4 } }
+  KCi.DAY = 50
+  local orig_sync = KCi.GL.rs_sync
+  KCi.GL.rs_sync = function() end
+  check(KCi.GL.rs_vanilla_down(A, H, 2) == 4, "a drop of today is a vanilla hit with its size")
+  KCi.DAY = 49
+  check(KCi.GL.rs_vanilla_down(A, H, 2) == false, "an earlier save (day went back): the drop is not fresh")
+  KCi.DAY = 50
+  local r0 = KCi.rel(A, H)
+  check(KCi.vanilla_hit(A, H, 6) == true and KCi.rel(A, H) == r0 - 2, "the model adds only want - sum (6 - 4)")
+  check(KCi.vanilla_hit(A, H, 3) == true and KCi.rel(A, H) == r0 - 2, "a vanilla drop that covers the want adds nothing")
+  KCi.GL.rs_sync = orig_sync
+  R.for_S = nil; KCi.GL.rs_fresh()
+  check(R.vneg == nil, "a new world clears the drop memory")
 end
 -- hive
 tell(WS_on, sh.down); G.step(day)

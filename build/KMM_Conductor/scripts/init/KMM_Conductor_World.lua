@@ -823,8 +823,8 @@ end
 -- one reader: true while a paid pact of this power runs (the same test as the reserved state). Model raids and ore tax of a held power
 -- stay off (CA.base_try, CA.tax_try); vanilla tax, tribute and prayer visits are never gated by the pact.
 function KC.PACT.held(fid)
-  local D, P = KC.PACT.data(), KC.PACT.slot()
-  if not (D and P and fid) then return false end
+  local D, P = KC.PACT.data(), KC.S and KC.S.pact   -- read only: the slot is made by a signing, not by a question
+  if not (D and type(P) == "table" and type(P.p) == "table" and fid) then return false end
   local day = pact_day()
   for _, row in ipairs(D.pact) do
     if row.faction == fid then

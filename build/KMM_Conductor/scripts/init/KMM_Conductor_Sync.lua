@@ -542,7 +542,7 @@ function KC.GL.rs_get(fa, fb)
 end
 function KC.GL.rs_fresh()   -- другой мир/сейв: числа ядра прошлого мира не сравнивать
   local R = KC.GL.rs
-  if R.for_S ~= KC.S or R.for_E ~= KC.GL.epoch() then R.for_S, R.for_E = KC.S, KC.GL.epoch(); R.seen = {}; R.hot = {}; R.nhot = 0; R.ids = nil end
+  if R.for_S ~= KC.S or R.for_E ~= KC.GL.epoch() then R.for_S, R.for_E = KC.S, KC.GL.epoch(); R.seen = {}; R.hot = {}; R.nhot = 0; R.ids = nil; R.vneg = nil end
 end
 -- пара: прочесть ядро в обе стороны, влить ванильную дельту в модель; вернуть cur_ab, cur_ba (nil - ядра нет)
 function KC.GL.rs_sync(a, b, fa, fb)
@@ -572,7 +572,7 @@ function KC.GL.rs_sync(a, b, fa, fb)
   if KC.S.relq and KC.S.relq[k] then KC.S.relq[k] = KC.S.relq[k] + (nv - old) end   -- база согласования сдвигается вместе с ядром
   R.seen[kab], R.seen[kba] = cab, cba
   R.st.merged = R.st.merged + 1; R.st.sum = R.st.sum + math.abs(d)
-  if m < 0 then R.vneg = R.vneg or {}; R.vneg[k] = KC.DAY end   -- ванильное ухудшение пары (убийства, нападения): модель не дублирует его своим -N
+  if m < 0 then R.vneg = R.vneg or {}; R.vneg[k] = { day = KC.DAY, sum = -m } end   -- ванильное ухудшение пары (убийства, нападения): модель не дублирует его своим -N
   if math.abs(d) >= 20 then R.st.big = R.st.big + 1 end
   KC.S.stats.rel_merged = (KC.S.stats.rel_merged or 0) + 1
   if not R.first then
@@ -582,14 +582,19 @@ function KC.GL.rs_sync(a, b, fa, fb)
   return cab, cba
 end
 -- Did the engine itself worsen this pair within `win` days? Merges the pending core delta first (the pair read now).
--- A model event whose cause the engine already punished (a kill, an attack) skips its own add_rel when this is true.
+-- A model event whose cause the engine already punished (a kill, an attack) loses that much of its own add_rel.
+-- Returns the size of the engine drop (a positive number) or false. Our own writes are read back into rs.seen (rs_after),
+-- so only a change the engine made on its own reaches rs_sync as a delta.
 function KC.GL.rs_vanilla_down(a, b, win)
   local R = KC.GL.rs
   if not (a and b and KC.S and not R.off) then return false end
   local fa, fb = KC.faction_obj(a), KC.faction_obj(b)
   if fa and fb then pcall(KC.GL.rs_sync, a, b, fa, fb) end
   local d = R.vneg and R.vneg[KC.GL.rs_key(a, b)]
-  return d ~= nil and KC.DAY - d <= (win or 2)
+  if type(d) ~= "table" then return false end
+  local age = KC.DAY - d.day
+  if age < 0 or age > (win or 2) then return false end   -- age < 0: an earlier save was loaded
+  return d.sum
 end
 function KC.GL.rs_after(a, b, fa, fb, nab, nba)   -- читаем записанное назад: что ядро реально держит (диапазон/обрезка ядра - ?)
   local R = KC.GL.rs
