@@ -239,6 +239,8 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
             for cat in CATS:
                 still.update(x.target for x in cur_refs(ctx, s, v, cat))
     for v in use:
+        if v in legend_vl:   # a legendary shelf is not counted as the world's source: other streams may still take a piece off it
+            continue
         if v in M and M[v].type_name == "VENDOR_LIST":
             for cat in CATS:
                 gone = set(cand.get(v, {}).get(cat, ()))
