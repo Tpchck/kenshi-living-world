@@ -49,7 +49,10 @@ def main():
     check(s.report["till_total"] >= 100, f"till set on shops: {s.report['till_total']}")
     # every shop ends with a bounded fixed till
     over, zero = 0, 0
+    legend = fence_cash.legendary_sids()   # playtest 30.11: legendary traders keep a till above the cap on purpose
     for sid, was in before.items():
+        if sid in legend:
+            continue
         q = s.mb.items.get(sid)
         now = q.values["vendor money"] if q is not None and "vendor money" in q.values else was
         if now > 25000:

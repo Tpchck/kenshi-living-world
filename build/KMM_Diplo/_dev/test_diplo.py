@@ -71,6 +71,8 @@ for name, src in [("kmm_diplo.lua", read(MAIN)), ("kmm_diplo_line.lua", read(LIN
     e = compile_only(st, src, name)
     (FAILS if e else PASSES).append(e or f"syntax {name}")
 src_main = read(MAIN)
+# economy map 3 (30.11): the one allowed call into the model, crediting the cats the player paid to the taker
+src_main = re.sub(r"-- ECONOMY MAP 3:.*?\n  end\n", "", src_main, count=1, flags=re.S)
 for bad in ("KMM_Conductor", "add_rel", "player_sign", "KMM_Outlaws", "KMM_Nemesis", "KMM_Stock"):
     (FAILS if bad in src_main else PASSES).append(f"no conductor model in kmm_diplo.lua: {bad}")
 

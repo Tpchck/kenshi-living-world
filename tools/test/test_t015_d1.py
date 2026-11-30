@@ -42,7 +42,7 @@ def test_castaway_start_holds_only_what_the_data_supports():
     assert set(F["castaway_world"]) == {"_doc", "enabled", "marker"}
     assert "castaway_wreck" not in F
     S = F["survival_start"]
-    assert S["money"] == 50000
+    assert S["money"] == 0   # playtest 30.11: the primarchs start with no cats
     low = S["description"].lower()
     for w in ("barge", "magistrate", "strongbox", "washed", "sea ", "convict"):
         assert w not in low, w

@@ -118,7 +118,7 @@ the player's volume (sale hook unproven: Inventory::buyItem override is observe-
 - 3 paid cats arm the taker: written for pacts, Diplo, turf tolls (a paying line per gang, scripts kmm_pay_faction_*), starving-bandit demands (faction 1305, rules/living.json beggars.demand_faction) and Blackshifter repayments (KC.PAY.credit, sign `PAY PROBE`). Unproven: the dialogue script call.
 - 4 wallets by place: data part written (rich 1.0, wild 0.6, town 0.35); Traces wallets by tier written (params.traces.wallet, sign `WALLET give`).
 - 5 refill by owner wealth: written (`pop.refill_wealth`); offline pop 0.968 at pace 1 and 8.
-- 6 Tempo till: on (30.11), clamp 0.5-1.5 of the fixed till, cap 25,000; sign `TILL probe`. 7 house scale: written (class 5-20). 8 income caps: written (escort 6000,
+- 6 Tempo till: on (30.11), clamp 0.08-1.5 of the fixed till, cap 25,000; sign `TILL probe`. 7 house scale: written (class 5-20). 8 income caps: written (escort 6000,
   dice 6400, bank interest 3000 a week, bounty 100,000).
 - Wallet total over 1754 characters (sum of money max): 3.54 million by place against 3.89 million flat (-9 %).
 

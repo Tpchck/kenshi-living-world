@@ -18,7 +18,7 @@ last_verified: 2026-11-23
 - NPC squads walk in towns instead of running. NPC hunger (29.11, batch 1): `npc_hunger`, `npc_feed`, `slave_hunger` on,
   `npc_starve` off (nobody dies of hunger; batch 2 adds deaths with brakes, docs/ideas/hunger-world.md).
 - Till on (30.11, `till = true`), `restock` off: a town trader's cash follows town wealth w (population, unrest, food, siege, goods,
-  prosperity) clamped 0.5-1.5 of its base, cap 25,000. The base is the trader's first-seen cash (the fixed till of
+  prosperity) clamped 0.08-1.5 of its base (a sacked town is nearly dry), cap 25,000. The base is the trader's first-seen cash (the fixed till of
   tools/streams/fix.py `vendor_cash_cap.till`, bounded by `till_base_lo` and 1.5 x `till_base`); a trader whose cash at first sight is above `till_max`
   (the legendary tills of fix.json `vendor_cash_cap.legendary`) and `till_legendary` (params.tempo, trader names) are never touched
   (stats `legend`). Sign: tempo.log `TILL probe`, `TILL town`, `TILL day`; setMoney on trader cash is unproven (a miss disables the block).

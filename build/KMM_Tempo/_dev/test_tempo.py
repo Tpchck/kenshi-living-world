@@ -673,9 +673,9 @@ def t_till_recovery(lua, tmp):
     lua.run(TILL_PRE + """
       local a = mkhuman("SOLD", { money = 0 }); snap_char(a, { trader = true, town = "T1" })
       TICK(3, 3, 0.01)
-      assert(a.money > 2000 and a.money < 3500, "not instant refill: " .. a.money)   -- база города 8000, шаг 0.35
+      assert(a.money > 1400 and a.money < 2100, "not instant refill: " .. a.money)   -- 30.11: base = the fixed till, at least till_base_lo (city 5000); step 0.35
       DAY(8)
-      assert(a.money > 7000 and a.money <= 8000, "refilled over days: " .. a.money)
+      assert(a.money > 4500 and a.money <= 5000, "refilled over days: " .. a.money)
       MOOD.T2 = { pop = 30, pop0 = 100, unrest = 1, food = 0 }; STK.T2.siege = true
       local b = mkhuman("RUIN", { money = 300 }); snap_char(b, { trader = true, town = "T2" })
       DAY(3)
@@ -684,7 +684,7 @@ def t_till_recovery(lua, tmp):
       MOOD.T2 = { pop = 100, pop0 = 100, unrest = 0, food = 1 }; STK.T2.siege = false
       DAY(1); local d1 = b.money
       DAY(8)
-      assert(d1 > low and d1 < 2000 and b.money > 3200, "recovers gradually: " .. d1 .. " -> " .. b.money)
+      assert(d1 > low and d1 < 900 and b.money > 900, "recovers gradually: " .. d1 .. " -> " .. b.money)   -- base 1000 (till_base_lo town)
     """)
 
 
@@ -713,7 +713,7 @@ def t_till_scope(lua, tmp):
       local t = mkhuman("TWN", { money = 3000 }); snap_char(t, { trader = true, town = "T2" })
       DAY(12)
       assert(u.money == 50 and p.money == 0 and w.money == 0, "untouched")
-      assert(t.money > 3900 and t.money <= 4000, "no inputs: target = town base 4000: " .. t.money)
+      assert(t.money > 2950 and t.money <= 3000, "no inputs: target = the trader's own fixed till 3000: " .. t.money)
     """)
 
 
