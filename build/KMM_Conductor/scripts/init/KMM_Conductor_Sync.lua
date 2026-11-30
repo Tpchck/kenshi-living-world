@@ -570,6 +570,7 @@ function KC.GL.rs_sync(a, b, fa, fb)
   if KC.S.relq and KC.S.relq[k] then KC.S.relq[k] = KC.S.relq[k] + (nv - old) end   -- база согласования сдвигается вместе с ядром
   R.seen[kab], R.seen[kba] = cab, cba
   R.st.merged = R.st.merged + 1; R.st.sum = R.st.sum + math.abs(d)
+  if m < 0 then R.vneg = R.vneg or {}; R.vneg[k] = KC.DAY end   -- ванильное ухудшение пары (убийства, нападения): модель не дублирует его своим -N
   if math.abs(d) >= 20 then R.st.big = R.st.big + 1 end
   KC.S.stats.rel_merged = (KC.S.stats.rel_merged or 0) + 1
   if not R.first then
@@ -577,6 +578,16 @@ function KC.GL.rs_sync(a, b, fa, fb)
     KC.GL.rs_log(string.format("RELSYNC first merge: %s core %.2f->%.2f (%s %.2f->%.2f) model %d->%d", kab, sab, cab, kba, sba, cba, old, nv))
   end
   return cab, cba
+end
+-- Did the engine itself worsen this pair within `win` days? Merges the pending core delta first (the pair read now).
+-- A model event whose cause the engine already punished (a kill, an attack) skips its own add_rel when this is true.
+function KC.GL.rs_vanilla_down(a, b, win)
+  local R = KC.GL.rs
+  if not (a and b and KC.S and not R.off) then return false end
+  local fa, fb = KC.faction_obj(a), KC.faction_obj(b)
+  if fa and fb then pcall(KC.GL.rs_sync, a, b, fa, fb) end
+  local d = R.vneg and R.vneg[KC.GL.rs_key(a, b)]
+  return d ~= nil and KC.DAY - d <= (win or 2)
 end
 function KC.GL.rs_after(a, b, fa, fb, nab, nba)   -- читаем записанное назад: что ядро реально держит (диапазон/обрезка ядра - ?)
   local R = KC.GL.rs

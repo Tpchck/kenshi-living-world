@@ -269,12 +269,24 @@ local function ripple_step()
         local af = fm:getFactionByStringID(afid)
         if af and vf.relations:getFactionRelation(af) >= (R.ally_min or 50) then
           local before = af.relations:getFactionRelation(actor)
+          -- one window per pair: the first ripple notes the relation, every later drop (the engine's own witness hit, an earlier ripple) counts
+          -- against cap_pair; an ally already cut that far by the engine is not hit again
+          local rd = hdrop_tab(R.help or R)
+          local rk = "r:" .. afid .. ">" .. e.actor
+          local start = tonumber(rd[rk])
+          if not start then start = tonumber(before); rd[rk] = start end
+          local spent = (start and tonumber(before)) and (start - before) or 0
+          if spent >= (R.cap_pair or 12) then
+            B.stats.ripple_capped = (B.stats.ripple_capped or 0) + 1
+            gov("why", "bridge_ripple", "ally already cut by the engine and earlier ripples (cap_pair)")
+          else
           local ran, why = guarded_call(function() af.relations:affectRelations(actor, e.et, e.mult * (R.mult or 0.5)) end)
           if not ran then error(tostring(why), 0) end
           B.stats.ripple = B.stats.ripple + 1
           told = true; gov("did", "bridge_ripple")
           dlog(string.format("bridge ripple: %s heard of the attack on %s (event %s, mult %s, relation %s -> %s)", aname, R.factions[e.victim],
                tostring(e.et), tostring(e.mult * (R.mult or 0.5)), tostring(before), tostring(af.relations:getFactionRelation(actor))))
+          end
         end
       end
     end

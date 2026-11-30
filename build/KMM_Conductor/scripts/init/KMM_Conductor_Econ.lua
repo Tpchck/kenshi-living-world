@@ -925,7 +925,8 @@ KC.react_impl = function(ev)   -- реакции на события игрок�
     end
   elseif ty == "caravan_lost" then
     if ev.by == "player" and ev.a and KC.S.F[ev.a] and pf then
-      KC.add_rel(ev.a, pf, -(L.caravan_rel or 6)); KC.S.stats.caravan_lost_player = (KC.S.stats.caravan_lost_player or 0) + 1
+      if not KC.vanilla_hit(ev.a, pf) then KC.add_rel(ev.a, pf, -(L.caravan_rel or 6)) end
+      KC.S.stats.caravan_lost_player = (KC.S.stats.caravan_lost_player or 0) + 1
     end
     local k = ev.killer   -- Traces увидели чужих NPC рядом с погибшим караваном: жертва запомнит обидчика (мотив мести, как raid/waylay)
     if k and ev.a and k ~= ev.a and k ~= pf and KC.S.F[k] and KC.S.F[ev.a] and KC.S.F[ev.a].alive then
@@ -963,6 +964,14 @@ KC.react_impl = function(ev)   -- реакции на события игрок�
   end
 end
 
+function KC.vanilla_hit(a, b)   -- the engine already cut this pair for the same deed: keep the memory, skip the model delta
+  local G = KC.GL
+  if G and G.rs_vanilla_down and G.rs_vanilla_down(a, b, (KC.RB().vanilla_win or 2)) then
+    KC.S.stats.rel_vanilla_skip = (KC.S.stats.rel_vanilla_skip or 0) + 1
+    return true
+  end
+  return false
+end
 function KC.base_def()   -- защита базы игрока: измеренная + бонус за отбитые рейды (затухает за 120 дней)
   local B = KC.S.base
   if not B then return nil end
@@ -978,7 +987,7 @@ function KC.base_result(kind, fid, nat)   -- REV2: исход рейда на б
   if kind == "repelled" then
     f.strength = f.strength * (1 - U.raid_loss)
     B.def_bonus, B.def_bonus_day = math.min(R.base_def_cap or 40, (KC.base_def() or 30) - (B.defense or 30) + (R.base_def_gain or 6)), KC.DAY
-    if pf and KC.S.F[pf] then KC.add_rel(fid, pf, -(R.base_repel_rel or 3)) end
+    if pf and KC.S.F[pf] and not KC.vanilla_hit(fid, pf) then KC.add_rel(fid, pf, -(R.base_repel_rel or 3)) end
     KC.S.stats.base_repelled = (KC.S.stats.base_repelled or 0) + 1
     KC.emit({ type = "base_raid_repelled", a = fid, b = pf, native = nat, text = string.format("The raiders of %s were broken at the Nameless settlement.", KC.the(fid)) })
   elseif kind == "unattended" then
@@ -992,7 +1001,7 @@ function KC.base_result(kind, fid, nat)   -- REV2: исход рейда на б
     f.wealth = f.wealth + g
     f.strength = f.strength * (1 - U.raid_loss * 0.5)
     B.def_bonus, B.def_bonus_day = 0, KC.DAY
-    if pf and KC.S.F[pf] then KC.add_rel(fid, pf, -(R.base_unattended_rel or 2)) end
+    if pf and KC.S.F[pf] and not KC.vanilla_hit(fid, pf) then KC.add_rel(fid, pf, -(R.base_unattended_rel or 2)) end
     KC.S.stats.base_sacked = (KC.S.stats.base_sacked or 0) + 1
     KC.emit({ type = "base_raid_sacked", a = fid, b = pf, native = true, text = string.format("%s broke into the Nameless settlement and carried off its goods.", KC.name(fid)) })
   else return false end

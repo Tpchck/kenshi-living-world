@@ -26,7 +26,9 @@ last_verified: 2026-11-23
 - Ripple: engine callback `FactionRelations::affectRelations` of a big faction; allies get the same engine call with a smaller multiplier (a delta, never
   absolute). The callback only queues it (at most 8); the next tick makes one call, the first of a session under the crash
   lock `KMM_Gov.probe_call` key `ripple_affect` (state/probe_ripple_affect.off after a crash). It adds to the vanilla
-  relation loss for a crime witnessed against an ally (docs/vanilla/ref/factions-world.md), it does not replace it.
+  relation loss for a crime witnessed against an ally (docs/vanilla/ref/factions-world.md), it does not replace it, but it counts that
+  loss: per ally and doer the first ripple of a window (`cap_days` game days, saved with the help drops) notes the relation, and an ally
+  already down by `ripple.cap_pair` (default 12) since then, by the engine's witness hit or earlier ripples, is skipped.
 - Help (rules/living.json bridge.ripple.help, generated into kmm_bridge_data.lua): the same callback, a second handler `on_help`. Candidates:
   a help FactionEvent id (7..11, needs a melee blow record by the doer or against the helped power, as KMM_Deeds) or points (a number
   that is not a harm id 0..6 or 12: hand-in, reward; ids 1..6 and 12 cannot be told from points and are not taken). Per pair
@@ -52,7 +54,7 @@ last_verified: 2026-11-23
 - `bridge help: <enemy> turns colder to <doer> for helping <power> (rise N seen|nominal, drop cap D): setRelation, relation b -> a`
   (+ ` -> setRelation had no effect`). Stats `help`. Unproven in game: that the callback reports hand-ins and
   rewards as points, the callback timing (before or after the change), `rels:getFactionRelation` inside the callback.
-- debug.log `[KMM_Bridge] ws bridge ok`, counters `weak_on`, `weak_off`, `ripple`, `ripple_fail`.
+- debug.log `[KMM_Bridge] ws bridge ok`, counters `weak_on`, `weak_off`, `ripple`, `ripple_fail`, `ripple_capped` (gov why: "ally already cut ... (cap_pair)").
 - `bridge ripple: ... (event, mult, relation b -> a)`: a below b on a harm event = the event overload, allies cool; a above
   b = the amount overload, which is a defect to fix (apply the delta by setRelation).
 
