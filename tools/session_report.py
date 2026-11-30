@@ -1825,6 +1825,15 @@ def _scan_save_acceptance(save_dir):
     }
 
 
+def _castaway_names():
+    """Names of the start squad (rules/streams/fix.json survival_start members); the player may rename them in the creator."""
+    try:
+        d = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
+        return {m["char_name"] for m in d["survival_start"]["members"]}
+    except (OSError, KeyError, TypeError, ValueError):
+        return set()
+
+
 def acceptance_signs(t0, save_root=None):
     """Приёмка задач T-004..T-013 (логи сессии + свежий сейв): found / missing / contradicted и до 3 строк-доказательств на задачу."""
     dbg = session_lines("debug.log", t0)[0]
@@ -2093,7 +2102,10 @@ def acceptance_signs(t0, save_root=None):
             t13.append(("missing", "Castaway bounty split (Castaway start marker not active)",
                         f"save {sv['save']}: Castaways marker has no player relation=100"))
         else:
-            mine = cb   # one start only (playtest 30.11); a save names characters "0", so names cannot filter
+            names = _castaway_names()
+            # a save may name its characters "0": then no name matches, and the start being the only one (playtest
+            # 30.11), every bounty of the player squad counts
+            mine = [x for x in cb if x[0] in names] or cb
             low = [x for x in mine if x[1] < 15000]
             if low:
                 t13.append(("contradicted", f"Castaway start bounty below 15000 (x{len(low)})", f"save {sv['save']}: bounties={mine[:6]}"))
