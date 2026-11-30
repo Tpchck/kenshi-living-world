@@ -32,14 +32,8 @@ deeds_, hunger_, meshscan_20261130*.md)
 - Hunger and world cycle: NPC hunger, feeding, death by hunger with brakes, food blocs; regenerating residents; beggars and
   starving bandits on the roads. NPC drive and routine probes and log-only hooks (biases off).
 - Mods 29.11 and the pre-final audit: out/audit_20261130/; map docs/generated/MODMAP.md, towns REGISTRY.md.
-- Cohesion 30.11 (7 of 8 links): faction famine = real store shortfall; every culture banning hashish busts drug flows;
-  slave hunger losses raise slave raids (zero until slave_caravan is on); famine refugees leave hungry and beg; low food
-  around the Starving Bandits' camp raises their raid need; Blackshifter debt continues under the next head. Link 7
-  (relic find -> elite) waits for a read of the Elite know gate.
-- Economy 30.11 (docs/ideas/economy-map.md, statuses there): finite town tills by size and owner, cap 25,000, daily
-  restock outside food stalls; wallets by place; one house price scale; escort, dice, bank and bounty outliers capped;
-  pacts, tolls, starving-bandit demands grow with the purse; cats paid for pacts and Diplo arm the taker (sign
-  `PAY PROBE`); rich owners refill thin towns faster.
+- Cohesion 30.11 (7 of 8 links; link 7 relic -> elite waits for the Elite know gate) and economy 30.11 (tills, wallets,
+  house prices, capped outliers, paid cats arm the taker): statuses in docs/ideas/economy-map.md and the module docs.
 
 ## Next
 1. Install f4e6f78 with the game closed. The owner's next session: tools/session_report.py; read the signs above
