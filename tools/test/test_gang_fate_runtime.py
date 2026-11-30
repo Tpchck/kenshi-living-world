@@ -80,7 +80,7 @@ local function events(t) local n = 0; for _, e in ipairs(C.state().events) do if
 G._tick(); G.step(day)
 check(G.fate(A) == "ruled" and not G.quiet(A) and SETS == 0, "silent bridge: vanilla")
 local f = io.open("TMPDIR/gang.log", "r"); local txt = f and f:read("*a") or ""; if f then f:close() end
-check(txt:find("scripts silent", 1, true) ~= nil, "the silence is reported")
+check(txt:find("every chief counts as free", 1, true) ~= nil, "the silence is reported")
 -- living chiefs report themselves after a load
 tell(WS_on, g.free); G.step(day)
 check(G.fate(A) == "ruled" and SETS == 0, "a free chief changes nothing")

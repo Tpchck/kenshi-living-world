@@ -22,7 +22,9 @@ last_verified: 2026-11-29
   and food. 53 factions in rules/gang_fates.json (gang 29, order 14, state 5, hive 2, horde 3).
 
 ## How it works
-- The data states "chief is down" / "chief is free" / "successor is down" run the two worldstate scripts, which call
+- The data states "chief is down" / "successor is down" / "queen is dead" run the two worldstate scripts (the "free" states
+  run none since 30.11: every living chief made his free state run a script at each load, ~0.55 s of main thread a run,
+  69 runs = a 38 s freeze; a chief counts as free until his down state is heard, the down state's off script frees him), which call
   `KMM_GangFate.on_ws`. The module only remembers it; its tick records the fall and rolls the fate over game days.
 - Outputs: the gang's reserved states through `KMM_Native.ws_set` (led, gone, starving, slaughtered, splinter, joined,
   second), a chronicle line `gang_*`, the conductor model (strength, wealth, `alive=false` for a vanished gang).

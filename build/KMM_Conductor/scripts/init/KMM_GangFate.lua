@@ -615,10 +615,10 @@ local function tick()
   if not (c and c.state and c.state() and M.data()) then return end
   local now = os.time()
   if not ST.t0 then ST.t0 = now end
-  -- every living chief makes his "free" state true after a load: total silence means the engine bridge does not run
+  -- 30.11: only the rare down and dead states run a script (a run costs the main thread ~0.55 s), so silence after a load
+  -- is normal: every chief counts as free until his down state is heard
   if not ST.heard and now - ST.t0 >= CF.silent_after then
-    once("silent", "world state scripts silent: no chief state heard; a leaderless gang stays headless (data only)")
-    gov("why", "no chief state heard from the engine")
+    once("silent", "no chief down state heard since load: every chief counts as free")
   end
   M.step(c.day() or 0)
   -- a load clears every plugin override (conductor ws sync): set again at once and once more on the next tick

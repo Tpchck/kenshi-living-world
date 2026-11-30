@@ -4,7 +4,8 @@ sets its reserved world states; everything the player meets is made here.
 
 Levels (rules "level"): gang and order (a gang or an order in "gangs"), state ("states"), hive ("hives"), horde ("hordes").
 Per gang or order (block of 50 fixed sids of KMM_Fix.mod, block(n) + slot):
-  states     chief down / chief free (vanilla "NPC is [NOT]" conditions with "run lua script": the engine tells the runtime),
+  states     chief down / chief free (vanilla "NPC is [NOT]" conditions; only the rare down and dead states run a Lua script:
+             each run costs the main thread about 0.55 s, playtest 30.11 load freezes), the engine tells the runtime,
              led, gone, starving, slaughtered, splinter, joined, second (reserved: never true for vanilla, ws_set answers),
              "successor k is down".
   gates      own spawned squads: gone off; the ruled and broken ones: starving off; the broken ones also led off. An order's
@@ -245,7 +246,7 @@ def make_states(W, G, common):
     new(W, "WORLD_EVENT_STATE", f"KMM gang fate: {G.name} chief is down", G.state("down"), values={"notes": SY.MARK},
         refs={"NPC is NOT": [Ref(G.chief, 1, 0, 0)], "run lua script": [Ref(common["on"], 1, 0, 0), Ref(common["off"], 2, 0, 0)]})
     new(W, "WORLD_EVENT_STATE", f"KMM gang fate: {G.name} chief is free", G.state("free"), values={"notes": SY.MARK},
-        refs={"NPC is": [Ref(G.chief, 1, 0, 0)], "run lua script": [Ref(common["on"], 1, 0, 0)]})
+        refs={"NPC is": [Ref(G.chief, 1, 0, 0)]})   # no script: true for every living chief at each load (0.55 s a run); "free" comes from the down state's off script
     for name in RESERVED:
         new(W, "WORLD_EVENT_STATE", f"KMM gang fate: {G.name} {name}", G.state(name), values={"notes": SY.MARK},
             refs=living._never(W.L, anchor))
@@ -722,7 +723,7 @@ def state_records(W, G, common):
         new(W, "WORLD_EVENT_STATE", f"KMM faction fate: {name} is down", down, values={"notes": SY.MARK},
             refs={"NPC is NOT": [Ref(sid, 1, 0, 0)], "run lua script": [Ref(common["on"], 1, 0, 0), Ref(common["off"], 2, 0, 0)]})
         new(W, "WORLD_EVENT_STATE", f"KMM faction fate: {name} is free", free, values={"notes": SY.MARK},
-            refs={"NPC is": [Ref(sid, 1, 0, 0)], "run lua script": [Ref(common["on"], 1, 0, 0)]})
+            refs={"NPC is": [Ref(sid, 1, 0, 0)]})   # no script: see the chief's free state
         leaders.append({"sid": sid, "name": name, "down": down, "free": free})
         W.L.rep("fate", "state_leaders")
     broken = G.sid(BROKEN)
@@ -741,7 +742,7 @@ def hive_records(W, G, common):
     new(W, "WORLD_EVENT_STATE", f"KMM faction fate: {G.name} queen is down", st["down"], values={"notes": SY.MARK},
         refs={"NPC is NOT": [Ref(q, 1, 0, 0)], "run lua script": [Ref(common["on"], 1, 0, 0), Ref(common["off"], 2, 0, 0)]})
     new(W, "WORLD_EVENT_STATE", f"KMM faction fate: {G.name} queen is free", st["free"], values={"notes": SY.MARK},
-        refs={"NPC is": [Ref(q, 1, 0, 0)], "run lua script": [Ref(common["on"], 1, 0, 0)]})
+        refs={"NPC is": [Ref(q, 1, 0, 0)]})   # no script: see the chief's free state
     new(W, "WORLD_EVENT_STATE", f"KMM faction fate: {G.name} queen is dead", st["dead"], values={"notes": SY.MARK},
         refs={"NPC is": [Ref(q, 0, 0, 0)], "run lua script": [Ref(common["on"], 1, 0, 0), Ref(common["off"], 2, 0, 0)]})
     camps = our_campaigns(W, G.f)
