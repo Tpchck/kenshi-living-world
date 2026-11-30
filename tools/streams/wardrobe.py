@@ -1958,3 +1958,23 @@ def build(ctx, s, rules):
     s.report["factions_with_tiers"] = len(tiers_data)
     import medkits
     medkits.apply(ctx, s, rules)   # playtest 19.11: kits and first aid for patrols and guards of the big factions
+
+    # --- BARE HANDS (synthesis B6 b, CB20): a template the lore already gives empty hands gets its unarmed level raised (never lowered);
+    # NPC side only: the player's unlock levels are not touched; no weapon is added or taken away ---
+    BH = rules.get("bare_hands") or {}
+    if BH.get("enabled"):
+        for ch_sid, want in sorted(BH.get("characters", {}).items()):
+            ch = ctx.M.get(ch_sid)
+            if ch is None or ch.type_name != "CHARACTER" or not ctx.in_game(ch_sid):
+                s.report["bare_hands_missing"] += 1
+                continue
+            if ch.refs.get("weapons"):   # only a template with empty weapon slots counts as a bare-hand fighter
+                s.report["bare_hands_armed_skipped"] += 1
+                continue
+            for st in [r.target for r in ch.refs.get("stats", [])]:
+                if st in ctx.M and ctx.in_game(st):
+                    users = [c for c in ctx.all("CHARACTER") if any(r.target == st for r in c.refs.get("stats", []))]
+                    if all(not c.refs.get("weapons") for c in users) and s.raise_values(st, {"unarmed": F32(want)}):
+                        s.report["bare_hands_stats_raised"] += 1
+            if s.raise_values(ch_sid, {"unarmed stats": int(want)}):
+                s.report["bare_hands_raised"] += 1

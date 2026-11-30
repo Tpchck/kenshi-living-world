@@ -34,6 +34,14 @@ last_verified: 2026-11-23
 - `slots_ext` clones (eyes/neck) are offered to races on the human, Shek (bone_male) and hive (Cute_Hive_*, Hivers_PrincessRM) meshes (`human_mesh_rx`, T-012 step 4); queens, progenitors, soul bodies and children stay out (`human_deny_rx`); fix `race_link` then writes the mod races beside their base.
   A clone bigger than its plugin box (`sections`: eyes 3x1, neck and gloves 2x2) gets its footprint cut to the box (`slotx_footprint_fitted`); the build
   fails on any ARMOUR of those slots that does not fit (`SLOT FOOTPRINT`).
+- `bare_hands` (rules `bare_hands`, B6 b / CB20): bare-hand fighters the lore already gives. Data shows Tinfist (unarmed 110), the Anti-Slaver unarmed
+  templates (80, 60) and Gorillo Bandit (no weapon refs, unarmed 30); only the Gorillo STATS and character level are raised to 60 (never lowered, only if no
+  user of the STATS is armed). Fishmen Hunters hold a spear in data and stay as they are. NPC side only: the player's move unlock levels are not touched.
+  Counters `bare_hands_raised`, `bare_hands_stats_raised`, `bare_hands_armed_skipped`, `bare_hands_missing`. Sign: a Gorillo Bandit in a save with unarmed 60 and
+  no weapon. Not proven: how much the level changes fights.
+- HANDS clones (B7, 30.11): the empty `gloves` section of the last save came from the 13.11 switch-off (4x6 body bracers cut to the 2x2 box, copy replacing the
+  body piece); five copies came back 30.11 and the merged data holds no other bracer-sized ARMOUR (the Swamper "with Bracers" pieces are whole bodies, the power
+  gauntlets are WH belt items and stay out). So there is nothing more to clone; the next save shows whether the five reach wearers. Oversized plates: blocked, no record found.
 - Weapon variants (tools/streams/weapon_share.py, rules `weapons.share`: `enabled`, `added_share` 35): the engine rolls once per
   CHARACTER weapon slot (val1) and walks the list in merge order adding up val2, so a ref past 100 never comes out (checked on
   saves). Per slot with added variants the armed chance stays min(100, old sum plus variants), the variants get at least
