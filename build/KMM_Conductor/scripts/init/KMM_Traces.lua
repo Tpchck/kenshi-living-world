@@ -2248,7 +2248,12 @@ local function prices(px, pz, snap)
     local key, pl, fid = r.pkey, r.pl, r.fid
     if key ~= "" and pl and fid and not seen[key] and dist(px, pz, r.x, r.z) <= rad then
       seen[key] = true
-      if price_orig[key] == nil then price_orig[key] = pl.priceMultWhenITrade or 1 end
+      if price_orig[key] == nil then
+        -- исходный множитель живёт в сейве (S.tgm.po): если движок сохранил нашу запись, новая сессия не примет её за исходное и не умножит снова
+        local okp, saved = pcall(function() local S = C.state(); S.tgm = type(S.tgm) == "table" and S.tgm or {}; S.tgm.po = S.tgm.po or {}; return S.tgm.po end)
+        if okp and saved[key] == nil then saved[key] = pl.priceMultWhenITrade or 1 end
+        price_orig[key] = (okp and saved[key]) or pl.priceMultWhenITrade or 1
+      end
       if not TGM.done and not TGM.tried[key] then TGM.tried[key] = true; TGM.probe(pl, r.ch) end   -- разные торговцы, не один и тот же
       local mult = C.price_mult(fid)   -- полка своего города (склад): дефицит дороже, избыток дешевле
       if C.price_mult_town and _G.KMM_Stock and KMM_Stock.town_of then
