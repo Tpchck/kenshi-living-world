@@ -145,3 +145,36 @@ tools/test/test_hunger_robbers.py. Passive sign: buys-stolen count by town in th
 mark after a theft) needs the Stock model: the `theft` event and a per-town `short` table exist there, nothing hooks them yet.
 Signs: cash of Lagoon and Mourn buyers below its cap after sales, thin cash in lawful-town fences. Unproven [?]: the engine's
 use of vendor money when set (default rule 0.25 x stock, 3000..25000) and whether refresh holds a cap of cash.
+
+## Override audit 29.11 (playtest word: adapt the mods to each other)
+Rule per field: a technical fix beats balance; a patch beats its parent; of two balance mods the one whose numbers are its stated point
+(rules/modules.json purpose) stays unless our own system sets it on purpose. One decision per item:
+- A1 firearms: tools/build/lo.py loads A Standalone Musket Mod before Muskets for Gun Framework, so the framework's whole records win
+  (Flintlock 149, Musket 78, Cartridges 82, material 80; numbers sane, none broken). `Gunsmithing` research: Cat-Lon's Gun Framework 4784 is the
+  one that enables buildings and crafts; Muskets of Kenshi's 5007649 has no incoming ref and enables nothing (left unreferenced).
+  `Gunsmiths` faction: The Shoddy Firearm Mod 5007395 owns the relations (91 refs); BlackPowder's 25 has none (left unreferenced).
+  Record removal of a faction or research with the engine flag is unproven, so none is hidden.
+- A2 bars: `Bar I` of Shower in the bar (interiors.level) carries 129 refs to Lively Bars records and 26 CMKT stand points, so Shower's bar is
+  the Lively Bars bar with a shower; the 18 squad templates stay on `Bar I`. Not seen in game.
+- A3 techniques: lo.py PLACE_AFTER puts megakick_anim_fix after Great Anims_Rebalance (still before Sensible Martial Arts): its frame fields win
+  on 53660/53661, power, min skill and speed stay with Sensible Martial Arts, then Great Anims_Rebalance.
+- A4 More Bountys: kept; it is the only writer of 24 characters' bounty fields (bounty_one_source decides the shared 12).
+- A5 `named`: fix.tk_named puts TK Clean Fix's False back on generic characters (not `unique`) after Kaizo, Relatable Bandits or Side Quest
+  set it True; KMM_* writes stay. Reports `tk_named_restored`, `tk_named_kept_unique`.
+- A6 doors: 58 owner_restore rows give `vertical position tolerance` and `footprint vertical` of Unofficial Patches back over Forgotten Buildings.
+- A7 MEGA Item patch: 46 rows return creature STATS (Mist Ghouls, Foulhounds, Motoko, Radiant recruits) to their mods; MEGA keeps refs and
+  ids, and its carry-gear numbers (bull armor, scarves) stay as the integration.
+- A8 Kaizo over Side Quest: 109 rows return Kaizo's fighter stats and weapon chances; the bounty fields are not touched.
+- Rows with `soft` true are skipped and counted (`owner_restore_soft_skip`) when the field matches neither side; modules.py does not call a
+  soft row stale. C: the stale row 5219 v:enum is deleted.
+- D2: Oodachi, Dried Grand Fish, Dried "Meat", String of Cats and Garru Backpack are deliberate merges (lorefit duplicates, the canonical
+  record carries 35, 17, 4, 237 and 21 refs): nothing restored. TEXT TEXTURE clothing (Wardrobe) and PonchoG (Economy) are in the item reach batch.
+World audit follow-up:
+- race_editor hides Skeleton Titan and Skeleton Titan No-Head. Primordial Hive Praetorian 13-RadiantHiveBirthing is not a copy (other mesh,
+  stats, 119 animation files): no race_dupes entry.
+- Soul races: race_unlink now sets REMOVED on a town that loses every squad (Crystal City, Strange Crystal 02-05), the lever KMM_Cleanup uses;
+  no resident is invented. Counters `race_unlink_towns_removed`, `race_unlink_town_removed:<name>`. Closed paths of the soul bodies: race
+  lists, characters, squads, town residents, bars, roaming lists and now the empty towns. Conductor town_info still lists Crystal City until regenerated.
+- KMM_Fix spawn cuts: all 33 are race_unlink intent (Young Shek children, soul bodies, prop races). `spawn_restore` gives the 9 biome refs of
+  the More Dogs nomad merchants back with More Dogs' own weights (`spawn_restored`). Cuts by KMM_Relics and KMM_Atlas are listed in the report.
+  Great Direwolf has no spawn link in any layer: no record invented.

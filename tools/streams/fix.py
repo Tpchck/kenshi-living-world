@@ -31,9 +31,11 @@ def build(ctx, s, rules):
     rivals(ctx, s, rules)
     text_en(ctx, s, rules)
     bounty_one_source(ctx, s, rules)
+    tk_named(ctx, s, rules)
     vendor_cash_cap(ctx, s, rules)
     production_cap(ctx, s, rules)
     owner_restore(ctx, s, rules)
+    spawn_restore(ctx, s, rules)
     for spec in rules["race_own_animations"]["items"]:
         race = ctx.find(*spec["race"])
         af = ctx.find(*spec["animation_file"])
@@ -817,6 +819,20 @@ def race_unlink(ctx, s, rules):
                 s.report["race_unlink_squad_refs:%s.%s" % (it.type_name, cat)] += len(hit)
     s.report["race_unlink_pure"] = len(pure)
     s.report["race_unlink_squads"] = len(empty)
+    # a town whose every squad this step took away (Crystal City, Strange Crystal 02-05) is empty for good: it goes off the map by the
+    # lever KMM_Cleanup already uses for its towns (REMOVED); no resident is invented. Towns that keep any squad stay.
+    if RU.get("remove_emptied_towns", True):
+        for it in items:
+            if it.type_name != "TOWN" or it.sid not in gone or it.values.get("REMOVED") is True:
+                continue
+            if not any(t_ in empty for cs in gone[it.sid].values() for t_ in cs):
+                continue
+            left_sq = [r.target for rs in eff(it).values() for r in rs
+                       if r.target in M and M[r.target].type_name in ("SQUAD_TEMPLATE", "UNIQUE_SQUAD_TEMPLATE")
+                       and not any(r.target in cs for cs in gone[it.sid].values())]
+            if not left_sq and s.change(it.sid, values={"REMOVED": True}) is not None:
+                s.report["race_unlink_towns_removed"] += 1
+                s.report["race_unlink_town_removed:" + str(it.name)] = 1
     # guard: no spawn path still names a forbidden race, a forbidden-only character/race group or an emptied squad
     left = []
     for it in items:
@@ -1515,18 +1531,24 @@ def owner_restore(ctx, s, rules):
         r = next((x for x in it.refs.get(cat, []) if x.target == t), None) if it is not None else None
         return None if r is None else (r.v0, r.v1, r.v2)
 
+    def bad(x, msg):   # a soft row (field between two third-party mods) is skipped and counted; the others fail the build
+        if x.get("soft"):
+            s.report["owner_restore_soft_skip"] += 1
+        else:
+            errors.append(msg)
+
     for x in R["items"]:
         sid, field = x["sid"], x["field"]
         cur, over = ctx.M.get(sid), edit(x["over"], sid)
         own = kmod.Item(0, 0, "vanilla", sid, 0, {field[2:]: x["value"]}, {}) if "value" in x else edit(x["owner"], sid)   # "value": a vanilla value from the rules (the base files are not mods)
         if cur is None or own is None or over is None:
-            errors.append(f"{sid}: нет записи в обзоре, у {x['owner']} или у {x['over']}")
+            bad(x, f"{sid}: нет записи в обзоре, у {x['owner']} или у {x['over']}")
             continue
         if field.startswith("v:"):
             k = field[2:]
             want, now = own.values.get(k), cur.values.get(k)
             if k not in own.values or now not in (want, over.values.get(k)):
-                errors.append(f"{sid} {k}: сейчас {now!r}, у {x['owner']} {want!r}, у {x['over']} {over.values.get(k)!r}")
+                bad(x, f"{sid} {k}: сейчас {now!r}, у {x['owner']} {want!r}, у {x['over']} {over.values.get(k)!r}")
                 continue
             if now == want:
                 s.report["owner_restore_already"] += 1
@@ -1537,7 +1559,7 @@ def owner_restore(ctx, s, rules):
             want, now, theirs = ref_of(own, cat, t), ref_of(cur, cat, t), ref_of(over, cat, t)
             gone = want == kmod.DELETED_REF
             if want is None or (now != theirs and not (gone and now is None) and now != want):
-                errors.append(f"{sid} {cat}>{t}: сейчас {now}, у {x['owner']} {want}, у {x['over']} {theirs}")
+                bad(x, f"{sid} {cat}>{t}: сейчас {now}, у {x['owner']} {want}, у {x['over']} {theirs}")
                 continue
             if (gone and now is None) or now == want:
                 s.report["owner_restore_already"] += 1
@@ -1550,6 +1572,34 @@ def owner_restore(ctx, s, rules):
         s.report[f"owner_restore:{x['owner']} {sid} {field}"] = 1
     if errors:
         raise RuntimeError("owner_restore: %d stale rules: %s" % (len(errors), "; ".join(errors[:6])))
+
+
+def spawn_restore(ctx, s, rules):
+    """SPAWN_RESTORE (world audit 29.11): a later third-party patch cut the biome spawns of squads whose mod exists for them (the More Dogs
+    nomad merchants, cut by Symbiosis Master Patch). Each listed squad gets back the biome refs its own mod wrote, with the mod's values,
+    where the biome list no longer holds it. Only refs of the listed squads; a missing biome or squad is counted, not an error."""
+    SR = rules.get("spawn_restore") or {}
+    if not SR.get("enabled"):
+        return
+    import kmod
+    import mods_cfg
+    paths = mods_cfg.mod_paths()
+    for x in SR["items"]:
+        if x["mod"] not in paths:
+            s.report["spawn_restore_mod_missing"] += 1
+            continue
+        want = set(x["squads"])
+        for it in kmod.read(paths[x["mod"]]).items:
+            cur = ctx.M.get(it.sid)
+            if it.type_name != "BIOME_GROUP" or cur is None or not ctx.in_game(it.sid):
+                continue
+            for cat, rs in it.refs.items():
+                have = {r.target for r in cur.refs.get(cat, [])}
+                add = [Ref(r.target, r.v0, r.v1, r.v2) for r in rs
+                       if r.target in want and r.target in ctx.M and r.target not in have and (r.v0, r.v1, r.v2) != kmod.DELETED_REF]
+                if add:
+                    s.add_refs(it.sid, cat, add)
+                    s.report["spawn_restored"] += len(add)
 
 
 def bounty_one_source(ctx, s, rules):
@@ -1590,6 +1640,36 @@ def bounty_one_source(ctx, s, rules):
                 out[k] = want
         if out and s.change(sid, values=out) is not None:
             s.report["bounty_one_source"] += 1
+
+
+def tk_named(ctx, s, rules):
+    """TK_NAMED (override audit 29.11): the clean-up mod ("TK Clean Fix") puts `named` back to False on generic characters; a later
+    third-party mod (Kaizo, Relatable Bandits, Side Quest) sets it True again for 65 of them, so the clean-up held only for the rest.
+    The clean-up wins where the character is not `unique` (a mod made a real unique with dialogue keeps True). A value one of our own
+    streams (KMM_*) wrote is not touched."""
+    TN = rules.get("tk_named") or {}
+    if not TN.get("enabled"):
+        return
+    names = [n for n, _, _ in ctx.layers]
+    if TN["fix"] not in names:
+        s.report["tk_named_missing"] += 1
+        return
+    fi = names.index(TN["fix"])
+    fixed = {it.sid for it in ctx.layers[fi][1].items if it.values.get("named") is False}
+    last = {}
+    for n, m, _ in ctx.layers[fi + 1:]:
+        for it in m.items:
+            if it.sid in fixed and "named" in it.values:
+                last[it.sid] = n
+    for sid, n in sorted(last.items()):
+        it = ctx.M.get(sid)
+        if it is None or it.type_name != "CHARACTER" or n.startswith("KMM_") or it.values.get("named") is not True:
+            continue
+        if it.values.get("unique") is True:
+            s.report["tk_named_kept_unique"] += 1
+            continue
+        if s.change(sid, values={"named": False}) is not None:
+            s.report["tk_named_restored"] += 1
 
 
 def vendor_cash_cap(ctx, s, rules):

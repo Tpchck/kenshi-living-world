@@ -144,10 +144,11 @@ def rollbacks(lines, paths):
     return [e for e in ev if setter.get((e[2], e[3])) == e[0] and e[2] in M]   # still in effect after every third-party mod
 
 
-def restored():
-    """(sid, field, owner, over) given back to their owner by KMM_Fix (rules/streams/fix.json owner_restore)."""
+def restored(soft=True):
+    """(sid, field, owner, over) given back to their owner by KMM_Fix (rules/streams/fix.json owner_restore). soft=False leaves out the
+    soft rows (a field between two third-party mods, not always a rollback to vanilla): those are no stale rule when no rollback exists."""
     R = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8")).get("owner_restore") or {}
-    return {(x["sid"], x["field"], x["owner"], x["over"]) for x in R.get("items", [])} if R.get("enabled") else set()
+    return {(x["sid"], x["field"], x["owner"], x["over"]) for x in R.get("items", []) if soft or not x.get("soft")} if R.get("enabled") else set()
 
 
 def check_rollbacks(lines, paths, M=None):
@@ -156,7 +157,7 @@ def check_rollbacks(lines, paths, M=None):
     ev = rollbacks(lines, paths)
     bad = [e for e in ev if e[1] not in ok.get(e[0], {}) and (e[2], e[3], e[1], e[0]) not in back]
     seen = {(e[2], e[3], e[1], e[0]) for e in ev}
-    stale = sorted(back - seen)
+    stale = sorted(restored(False) - seen)
     return ([f"{e[0]} откатывает к ванили {e[2]} {e[3]} мода {e[1]} ({e[4]!r} -> {e[5]!r}); нет в rollback_ok и owner_restore"
              for e in bad] + [f"owner_restore: отката {x[1]} {x[0]} от {x[3]} больше нет" for x in stale]), len(ev)
 

@@ -28,8 +28,11 @@ EXTRA = [("3186440323", "Hell Bringer"), ("3183230127", "Hell Stalker"), ("31931
          ("3589917614", "Robotics Crafting Redux: Core"), ("2760310007", "Robotics Crafting Redux: Plus"),
          # огнестрел/аксессуары (аудит 2026-11-12, WARDROBE v3): плагин секций инвентаря (Nexus 1838, локальный) → фреймворк → стволы → одежда
          ("local:Extra Inventory Sections Plugin.mod", "Extra Inventory Sections (Nexus 1838)"),
-         ("3606059222", "Cat-Lon's Gun Framework"), ("3606978260", "Muskets for Gun Framework"), ("2360832398", "The Shoddy Firearms Mod"),
-         ("2180975180", "Muskets of Kenshi"), ("3387751018", "A Standalone Musket Mod"), ("3239840151", "Katanas and Firelocks CN"),
+         ("3606059222", "Cat-Lon's Gun Framework"),
+         # override audit 29.11: both musket mods carry the same four records (Flintlock 149, Musket 78, Cartridges 82, material 80); the framework is the system
+         # the other firearms follow, so its numbers load last: the standalone mod goes before Muskets for Gun Framework
+         ("3387751018", "A Standalone Musket Mod"), ("3606978260", "Muskets for Gun Framework"), ("2360832398", "The Shoddy Firearms Mod"),
+         ("2180975180", "Muskets of Kenshi"), ("3239840151", "Katanas and Firelocks CN"),
          ("3262178905", "Katanas and Firelocks EN"), ("3832765442", "Black Powder (RE_KENSHI)"),
          ("1942123109", "Poncho"), ("3778343242", "Barbarian's cloak and sack"), ("3698596380", "HTT Cloaks ReKenshi NECK"),
          # 2026-11-29 playtest: Straw Cape Mino (2 capes, 9 characters, 2 vendor lists, clothing bench) and its Extra Inventory Sections patch (neck slot), after the plugin and the base
@@ -54,6 +57,9 @@ EXTRA = [("3186440323", "Hell Bringer"), ("3183230127", "Hell Stalker"), ("31931
           ("3795714050", "Formations"),
           ("3812150876", "UITweaks")]   # плагин RE_Kenshi: строй, точка сбора; данных нет (плейтест 2026-11-16); UITweaks: плагин RE_Kenshi, 0 записей (плейтест 2026-11-29), его UITweaks.ini не пишем
 _EX = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "rules", "excluded_mods.json"), encoding="utf-8"))
+# base mod -> base mod it must follow. megakick_anim_fix carries only the frame fields of two martial-arts techniques; Great Anims and MCA Battle Fury
+# overwrote them, Sensible Martial Arts (later) still owns power, min skill and speed
+PLACE_AFTER = {"megakick_anim_fix.mod": "Great Anims_Rebalance.mod"}
 EXCLUDED = _EX["mods"]   # исключённые по аудиту/багам
 
 
@@ -85,6 +91,13 @@ def build():
             continue
         base.append({"file": line, "id": wid, "path": W + wid + "/" + line})
         view.append(base[-1])
+    for f, anchor in PLACE_AFTER.items():   # a base mod moved to sit right after another base mod (override audit 29.11)
+        mv = [b for b in base if b["file"] == f]
+        if mv and any(b["file"] == anchor for b in base):
+            base.remove(mv[0])
+            base.insert([b["file"] for b in base].index(anchor) + 1, mv[0])
+            view[:] = [v for v in view if v["file"] != f]
+            view.insert([v["file"] for v in view].index(anchor) + 1, mv[0])
     in_lo = {b["id"] for b in base}
     coll_not_in_lo = [c for c in coll if c in scan and c not in in_lo]
     wh = [{"file": scan[i][0], "id": i, "title": t, "path": W + i + "/" + scan[i][0]} for i, t in WH]

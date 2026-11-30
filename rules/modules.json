@@ -5451,6 +5451,14 @@
   },
   "Lolu_Whistler Suit.mod": {
    "Compressed Textures Project.mod": "whistler_003_default_color.dds: item.armour — Костюм и конечности расы Whistler (вырезанная раса), крафт"
+  },
+  "Muskets for Gun Framework.mod": {
+   "A Standalone Musket Mod.mod": "musket.dds: the same musket art in two folders; the framework record loads last (override audit 29.11) and names its own folder"
+  },
+  "Muskets of Kenshi.mod": {
+   "A Standalone Musket Mod.mod": "musket.mesh: the same musket mesh in two folders; the records name their own folders",
+   "Muskets for Gun Framework.mod": "musket.mesh: the same musket mesh in two folders; the records name their own folders",
+   "The Shoddy Firearm Mod.mod": "musket.mesh: the same musket mesh in two folders; the records name their own folders"
   }
  },
  "rollback_ok": {
