@@ -867,6 +867,57 @@ def _law(L, R):
             L.rep("law", "hunter_biomes")
 
 
+def _own_package(L, base, src, name, add):
+    """Own copy of a shared AI package with goals added (a goal already listed is kept); fixed sid base+n."""
+    p = L.s.new("AI_PACKAGE", name + (L.s.mb.resolve(src).name or src), template=src, sid=base)
+    for cat, goal in add:
+        have = SY._live(p.refs.get(cat, []))
+        if goal[0] not in {r.target for r in have}:
+            p.refs[cat] = have + [Ref(goal[0], int(goal[1]), int(goal[2]), int(goal[3]))]
+    return p.sid
+
+
+def _wardens(L, R):
+    """docs/ideas/cages-and-beasts.md: L11 Holy and Shek road patrols free prisoners (own copies of the shared road patrol
+    packages with LIBERATE_ALL_THE_PRISONERS, one law for all captives); L12 the cannibal keepers eat captives over
+    time (EAT_A_RANDOM_CAGE_OCCUPANT at a sensible rate, added in place to the Cannibals at home packages that hold cages)."""
+    s, M = L.s, L.M
+    base = int(R["sid_base"])
+    fr, bt = R["free"], R["eat"]
+    for t in (fr["task"], bt["task"]):
+        if t not in M or M[t].type_name != "AI_TASK":
+            L.rep("wardens", "task_missing")
+            return
+    facs = {f.sid for f in L.ctx.all("FACTION") if f.name in fr["factions"] and L.ctx.in_game(f.sid)}
+    copies = {}
+    for q in sorted(L.ctx.all("SQUAD_TEMPLATE"), key=SY._key):
+        if not L.ctx.in_game(q.sid) or q.values.get("REMOVED"):
+            continue
+        if not any(r.target in facs for r in SY._live(q.refs.get("faction", []))):
+            continue
+        for r in SY._live(q.refs.get("AI packages", [])):
+            if r.target not in fr["packages"]:
+                continue
+            if r.target not in copies:
+                add = [(c, [fr["task"], 0, 24, 0]) for c in ("Leader AI Goals", "Squad AI Goals")]
+                copies[r.target] = _own_package(L, f"{base + 10 + len(copies)}-{s.mb.filename}", r.target, R["prefix"], add)
+            _swap_package(L, q.sid, r.target, copies[r.target])
+            L.rep("wardens", "patrols_swapped")
+    L.rep("wardens", "free_packages", len(copies))
+    for sid in bt["packages"]:
+        if sid not in M or M[sid].type_name != "AI_PACKAGE":
+            L.rep("wardens", "eat_missing")
+            continue
+        it = s.change(sid)
+        if it is None:
+            L.rep("wardens", "eat_missing")
+            continue
+        for cat in ("Leader AI Goals", "Squad AI Goals"):
+            if cat in M[sid].refs and bt["task"] not in {r.target for r in SY._live(M[sid].refs[cat])}:
+                it.refs[cat] = list(it.refs.get(cat, [])) + [Ref(bt["task"], int(bt["from"]), int(bt["to"]), int(bt["weight"]))]
+        L.rep("wardens", "eat_packages")
+
+
 def _road_package(L, R, src):
     """Own copy of one road package of the hunters with the arrest and cage goals added (a goal already listed is kept)."""
     base = L.s.mb.resolve(src)
@@ -1117,7 +1168,7 @@ def _write_lua(path, data):
 
 ROWS = (("medicine", _medicine), ("rumors", _rumors), ("aftermath", _aftermath), ("arrival", _arrival), ("bars", _bars),
         ("law", _law), ("road_hunters", _road_hunters), ("street", _street), ("carriers", _carriers), ("beggars", _beggars),
-        ("prices", _prices), ("slavery", _slavery), ("races_add", _races_add),
+        ("prices", _prices), ("slavery", _slavery), ("wardens", _wardens), ("races_add", _races_add),
         ("frontline", lambda L, R: __import__("frontline").apply(L, R)),
         ("roads", roads.apply),   # tools/streams/roads.py
         ("bridge", _bridge))

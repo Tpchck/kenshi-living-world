@@ -160,6 +160,13 @@
     "drop_state_rx": "enemy of Anti|Bo, Grey",
     "name": "KMM abolitionists answer slavers' ally", "chance_per_day": 0.03
   },
+  "wardens": {
+    "enabled": true,
+    "_doc": "docs/ideas/cages-and-beasts.md. free (L11): Shek Kingdom squads (not the Holy Nation, which keeps slaves) on the shared road patrol packages 2672 and 5201 get own copies with LIBERATE_ALL_THE_PRISONERS (96796, weight 0 as the Anti-Slaver patrol). eat (L12): EAT_A_RANDOM_CAGE_OCCUPANT at a sensible rate (97900, enum 282; vanilla fish residents hold it at 0-24 h, weight 100-150) added in place to the Cannibals at home packages that hold cages (home, lab, skinbandits THRONE, skinbandits hidden); one law, the player's captives too. BEAT_CAGE_OCCUPANT is not used (adds nothing over eating). The death task KILL_A_RANDOM_CAGE_OCCUPANT is not built: no field of a task or package counts days. Fixed sids 819000-819099.",
+    "sid_base": 819000, "prefix": "KMM liberators: ",
+    "free": {"task": "96796-rebirth.mod", "factions": ["Shek Kingdom"], "packages": ["2672-gamedata.base", "5201-gamedata.base"]},
+    "eat": {"task": "97900-rebirth.mod", "packages": ["2677-gamedata.base", "50606-rebirth.mod", "66542-rebirth.mod", "1531903-rebirth.mod"], "from": 0, "to": 24, "weight": 100}
+  },
   "races_add": {
     "enabled": true,
     "_doc": "FACTION races: small weights of races that the lore ties to the faction (tools/streams/living.py, row after slavery; entries of forbidden races, missing records and races already listed are skipped). Shek Kingdom 100 Shek: Enforcer 4 (the description of 39-Leviathan Ronin says the Enforcer descendants mutated into Shek; Mercenary Guild (relation 100 to Shek) lists Enforcer 5; the Airnagard bar of Final Enforcers recruits for Shek Kingdom). Nomads 100 Greenlander + 20 Scorchlander: Skeleton 3 and Hive Worker Drone 3 (allies Nomadic Skeletons and Western Hive, relation to Western Hive 50; they roam Sinkuun, Grey Desert, Dreg); the list is 126 afterwards. The weights are the share of the sum. Checked in data 27.11: the races exist, are not in fix race_unlink, and the same Skeleton and Hive Worker Drone sids are listed by ~40 vanilla and mod factions. [?] that the engine picks a race of a character without its own race by these weights: nothing in docs/engine confirms it (fcs.def field only); the data around it (about 76 of 80 Nomad squad members have no race, 2 of 110 of Shek Kingdom) fit that use.",

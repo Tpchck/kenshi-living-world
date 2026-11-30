@@ -90,6 +90,13 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   platoons fighting a squad on slave roads (Great Desert, Heng, Grey Desert, Outlands, Stormgap Coast); the carrier's squad dead beside liberators.
   Unproven: whether see-neutral dialogues fire between NPC squads; whether 46 is true while a person is carried and not only on the way to a cage; whether
   the attack effect on a neutral target starts a fight; a freed captive is not scripted (the patrol goal frees prisoners it meets).
+- `wardens` (docs/ideas/cages-and-beasts.md; fixed sids 819000-819099; test tools/test/test_wardens.py; counters
+  `liv_wardens_{patrols_swapped,free_packages,eat_packages}`): Shek patrols use own copies of road patrol packages 2672 and 5201 with
+  LIBERATE_ALL_THE_PRISONERS (they free any captive, the player's too; the Holy Nation keeps slaves and is left out); the Cannibals at home
+  packages that hold cages (2677, 50606, 66542, 1531903) get EAT_A_RANDOM_CAGE_OCCUPANT (97900, hours 0-24, weight 100), captives are eaten over
+  time, the player's too; death in cages not built (no day count in data); raptor crop eating is vanilla (race goal 43892), EAT_A_RANDOM_KO_BODY not
+  built; the Moll writings as contraband dropped (zero value). Passive signs: emptied cages after a Shek patrol, captives gone from cannibal cages.
+  Unproven in game: both effects.
 - `roads` (docs/ideas/synthesis.md wave A, playtest word 29.11; tools/streams/roads.py; each part has its own switch, counters
   `liv_roads_<part>_*`, test tools/test/test_roads.py; new game):
   - `masters` (E3): travelling trader squads without a world state get their faction's named boss: Western Hive (Queen), Grayflayers
