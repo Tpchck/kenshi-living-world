@@ -640,7 +640,7 @@ local function killText(e, level)   -- only a faction named by the event's kille
 end
 
 -- слух можно сложить из события: есть шаблон, или тип внешнего модуля с готовым текстом
-local PFX = { "fate_", "relic_", "siege_", "herd", "veteran", "bounty_hunters", "slave_caravan", "famine_refugees", "outlaw_", "nemesis_", "debt_", "deed", "base_raid_", "recruit_", "settlement_", "goal_milestone", "lie_low" }   -- deed: дела мира из KMM_Deeds (ядро affectRelations); B1: settlement_/goal_milestone/lie_low — готовый текст мира
+local PFX = { "fate_", "relic_", "siege_", "herd", "veteran", "bounty_hunters", "slave_caravan", "famine_refugees", "outlaw_", "nemesis_", "debt_", "deed", "base_raid_", "recruit_", "settlement_", "goal_milestone", "lie_low", "gang_", "turf_", "hunger_", "predator_", "pact_" }   -- gang_/turf_/hunger_/predator_/pact_ (cohesion 30.11): падения банд, войны за территорию, смерти от голода, хищники и договоры звучат в слухах; deed: дела мира из KMM_Deeds (ядро affectRelations); B1: settlement_/goal_milestone/lie_low — готовый текст мира
 local NON_TYPE = { cats = true, dirs = true, hedge = true, small = true, wrap = true }   -- служебные таблицы текстов, не типы событий
 local function tellable(e)
   local L = T[CFG.LANG] or T.en
