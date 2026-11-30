@@ -356,6 +356,10 @@ local function apply(q)
   local key = fid .. "|" .. kind
   stats.applied = stats.applied + 1
   stats.by_outcome[out] = (stats.by_outcome[out] or 0) + 1
+  if out == "paid" and tonumber(q.cats) then   -- ECONOMY MAP 3: the cats the player paid arm the taker (Conductor model wealth)
+    local C = rawget(_G, "KMM_Conductor")
+    if type(C) == "table" and C.pay_credit then pcall(C.pay_credit, fid, tonumber(q.cats), "diplo " .. tostring(kind)) end
+  end
   if (out == "accept" or out == "paid") and kind ~= "tribute" then
     DS.asked[key], DS.cool[key] = nil, nil
     message(string.format("%s agreed to the %s.", fname(fid), KIND_TEXT[kind] or kind))
@@ -668,7 +672,7 @@ end
 local function on_commit(dlg, line, meta)
   local npc, pc = resolve_speakers(dlg, line)
   local fid = (npc and fid_of(npc)) or (CUR and CUR.fid)
-  QUEUE[#QUEUE + 1] = { fid = fid, kind = meta.kind, outcome = meta.outcome }
+  QUEUE[#QUEUE + 1] = { fid = fid, kind = meta.kind, outcome = meta.outcome, cats = meta.cats }
   conv_clear()
   if PENDING and not PENDING.tok then PENDING.at = -1e9 end
   local tok = (PENDING and PENDING.tok) or (CUR and CUR.tok) or not cond_mode()

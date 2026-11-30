@@ -14,6 +14,7 @@ sys.path[:0] = [os.path.join(ROOT, "tools"), os.path.join(ROOT, "tools", "build"
 sys.path.append(HERE)
 import kmod  # noqa: E402
 import base_raids  # noqa: E402
+import payscript  # noqa: E402
 import fix  # noqa: E402
 import test_synergy as TS  # noqa: E402
 import test_gang_fates as TG  # noqa: E402
@@ -58,7 +59,9 @@ def main():
     O = R["pact"]["offer"]
     check(rep.get("base_raids_offers") == len(R["pact"]["factions"]) and not rep.get("base_raids_offer_no_leader"), f"offers {rep.get('base_raids_offers')}")
     for p in d["pact"]:
-        check(p["price"] == O["terms"][p["key"]]["price"] and p["days"] == O["terms"][p["key"]]["days"] and p["script_file"] == f"kmm_pact_{p['key']}.lua", f"pact row {p['key']}")
+        check(p["price"] == O["terms"][p["key"]]["price"] and p["days"] == O["terms"][p["key"]]["days"] and p["script_file"] == payscript.name("pact", p["key"], p["price"]), f"pact row {p['key']}")
+        check(p["tiers"][0] == [p["price"], p["price"]] and all(b[1] == round(b[0] * O["band_share"]) for b in p["tiers"][1:]) and len(p["tiers"]) > 1, f"pact bands {p['key']}")
+        check(all(os.path.exists(os.path.join(payscript.DIR, payscript.name("pact", p["key"], c))) for _, c in p["tiers"]), f"band scripts {p['key']}")
         dlg = new[p["dialogue"]]
         check(dlg.type_name == "DIALOGUE" and 811000 <= int(p["dialogue"].split("-")[0]) <= 811999, "offer sid range")
         greet = new[dlg.refs["lines"][0].target]

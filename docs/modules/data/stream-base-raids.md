@@ -35,8 +35,8 @@ Report: `fence_stolen_added_<tier>`, `fence_stolen_added_town:<town>`.
 ## Pact offer (answer 4, data and runtime)
 rules/base_raids.json pact.offer: one conversation "KMM pact offer: <power>" per power (sids 811000 + 100 per power in key order), said by the
 power's named leaders (rules/gang_fates.json: a state's leaders, a gang's chief; 13 characters). The leader names a price in cats and a term
-in days (uc 3000/14, guild 2000/14, shek 1500/14, holy 1000/14, dust 500/7); the player's paying line needs that much money, takes it
-(DA_TAKE_MONEY) and runs the power's script (kmm_pact_<key>.lua -> KMM_Conductor.pact_sign); "Not now" ends it. Offered to anyone who is not
+in days (uc 3000/14, guild 2000/14, shek 1500/14, holy 1000/14, dust 500/7; those are the prices for a small purse: a purse of 1k/5k/20k/50k/100k is asked a tenth of it when that is more, rules pact.offer.bands and band_share, one greeting and paying line per band); the player's paying line needs that much money, takes it
+(DA_TAKE_MONEY) and runs the band's script (kmm_pay_pact_<key>_<cats>.lua, written by tools/streams/payscript.py -> KMM_Conductor.pay_script -> pact_sign); "Not now" ends it. Offered to anyone who is not
 its enemy; no hint that it exists. The runtime sets and clears the state (docs/modules/runtime/conductor.md). Price and term are written to
 build/KMM_Conductor/base_raids.json. Never seen in game.
 

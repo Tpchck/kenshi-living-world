@@ -63,7 +63,9 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
 ## Base pact (KC.PACT, docs/ideas/synthesis.md answer 4)
 - Data: build/KMM_Conductor/base_raids.json (stream base_raids): per power `key`, `faction`, `state` ("KMM pact: <power>"), `price` (cats), `days`.
   A power's named leaders carry the offer conversation (sids 811000-811999); its paying line takes the cats (DA_TAKE_MONEY) and runs
-  scripts/dialogue/kmm_pact_<key>.lua -> `KMM_Conductor.pact_sign(key)`.
+  scripts/dialogue/kmm_pay_pact_<key>_<cats>.lua (one per purse band) -> `KMM_Conductor.pay_script("pact", key, cats)` -> `pact_sign(key, cats)`.
+- Payments arm the taker (economy-map 3): `KC.PAY.credit(fid, cats)` adds cats / `utility.pay_wealth_div` (100) to the model wealth, so wealth_shift lifts gear tier, elite gate and recruits. Callers: the pact scripts and KMM_Diplo (paid counter and liege tribute: `pay_credit`). Not wired: turf tolls (one shared reply set, taker unknown), starving-bandit demands, debt repayment. Sign: debug log `pay: <fid> took N cats ... wealth +x`, `PAY PROBE` at the first script call, `S.stats.pay_cats`, `pay_n`. "Run lua script" on a paying line is unproven in game.
+- Thin towns refill at their owner's pace (economy-map 5): `pop.refill_wealth` poor 0.5, even 1, rich 1.3 times `recover` in KC.town_step_impl; world pop at pace 1 and 8 (test_world_cycle) 0.968 and 0.968.
 - `S.pact.p[key] = {since, until, paid}`; paying again lengthens the term by `days`. The reserved state is set through `KMM_Native.ws_set`
   (only on a difference; same 20 s gap and same hook as turf) while the record lives, and cleared on the term, or when the power's own
   fate says it is gone or broken (KMM_GangFate `gone` / `quiet`: no chief, a broken state). The cats are never given back: paid to a power

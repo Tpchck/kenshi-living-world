@@ -15,7 +15,7 @@ Hounds, Stone Rats; biomes Flats Lagoon and The Swamp), Shark (Hounds, Blackshif
 - Toll crew per gang and market (a copy of the gang's crew squad, on the patrol package, gated by the gang's "holds" state and
   its boss or fate): 2 weight on The Swamp per market, inside the same 3 % cap. Its leader's talk package has, outside towns
   only (toll sids n*300 + k*30 + 2 + 4 per drug), dialogues on EV_SEE_NEUTRAL with "target has item", one set per drug of `toll.items` (Hashish, Garru Dust; Lurker Venom is a poison and Hemp a raw crop, not tolled; an OR over several items is not proven): to the player (not enemy, not ally; 30 %, a week per
-  speaker) a toll of 3000, 800 or 150 cats by purse size (TAKE_MONEY plus the same sum as money items to the crew) or the
+  speaker) a toll of 10000, 5000, 1500 or 150 cats by purse size (a tenth of a purse from 15k up; rules toll.tiers, tier_purse_mult) (TAKE_MONEY plus the same sum as money items to the crew) or the
   fight; to another squad (not ally) an attack at 25 %; to a rival gang's carrier an attack at once (higher score).
 - Road: the holder's runners also spawn in Burning Forest, Shem, Bonefields (Flats Lagoon market) and Shem, South Wetlands,
   The Hook (Shark): the data positions between the swamp and Flats Lagoon, Mourn, Smugglers Bar and Clownsteady

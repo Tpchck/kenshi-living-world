@@ -16,6 +16,7 @@ from kmod import F32, FilePath, Ref
 
 import synergy as SY
 import living
+import payscript
 import frontline
 from paths import write_json
 
@@ -25,7 +26,7 @@ FARM_WORDS = ("farm", "field", "plantation")
 GANG_FATES = os.path.join(SY.ROOT, "rules", "gang_fates.json")
 LUA_SCRIPT_TYPE = 322   # itemType.LUA_SCRIPT (KenshiLua fcs.def), as tools/streams/diplo.py writes it
 T_ME, T_TARGET = 0, 1                                   # TalkerEnum
-CE_EQUALS, CE_MORE_THAN = 0, 2                          # CompareEnum
+CE_EQUALS, CE_LESS_THAN, CE_MORE_THAN = 0, 1, 2                 # CompareEnum
 DC_PLAYERMONEY, DC_TARGET_IN_TALKING_RANGE, DC_IS_ENEMY, DC_IS_PLAYER = 2, 16, 25, 36   # DialogConditionEnum
 DA_TAKE_MONEY = 8                                       # DialogActionEnum
 OFFER_BLOCK = 100                                       # sids of one power's offer; shared actions from OFFER_ACTIONS
@@ -117,30 +118,43 @@ def pact_offer(ctx, s, PA, pact_rows):
             s.report["base_raids_offer_no_leader"] += 1
             continue
         at = j * OFFER_BLOCK
-        fmt = {"name": g, "n": price, "days": days}
         dlg = new(at, "DIALOGUE", f"KMM pact offer: {g}", values={
             "for enemies": False, "locked": False, "monologue": False, "one at a time": False, "chance permanent": F32(100.0),
             "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0, "target is type": 0, "tag": "KMM_Pact"})
         dcond(dlg, DC_IS_PLAYER, CE_EQUALS, T_TARGET, 1)
         dcond(dlg, DC_TARGET_IN_TALKING_RANGE, CE_EQUALS, T_TARGET, 1)
         dcond(dlg, DC_IS_ENEMY, CE_EQUALS, T_TARGET, 0)
-        greet = child(dlg, line(at + 1, T_ME, T["greet"].format(**fmt)))
-        script = f"{base + at + 6}-{s.mb.filename}"
-        if script in M or script in s.mb.items:
-            raise RuntimeError(f"base_raids: sid {script} is taken")
-        fn = f"kmm_pact_{key}.lua"
-        s.mb.items[script] = kmod.Item(LUA_SCRIPT_TYPE, 0, f"KMM pact script ({key})", script, kmod.CHANGE_NEW | (1 << 4),
-                                       {"file": FilePath(O["script_dir"] + fn), "description": "KMM_Conductor: the pact was paid (KMM_Conductor.pact_sign)"})
-        pay = child(greet, line(at + 2, T_TARGET, T["pay"].format(**fmt)))
-        dcond(pay, DC_PLAYERMONEY, CE_MORE_THAN, T_ME, price - 1)
-        pay.refs.setdefault("effects", []).append(Ref(take.sid, price, 0, 0))
-        pay.refs.setdefault("run lua script", []).append(Ref(script, 0, 0, 0))
-        child(pay, line(at + 3, T_ME, T["ack"].format(**fmt)))
-        no = child(greet, line(at + 4, T_TARGET, T["decline"].format(**fmt)))
-        child(no, line(at + 5, T_ME, T["decline_ack"].format(**fmt)))
+        # the price grows with the purse (economy-map 2): the base price for a small purse, then band_share of each band, as the vanilla
+        # robbery table bands by wealth; the greeting of each band says its own price, pay or decline stays
+        tiers = [(price, price)] + [(int(b), int(round(b * float(O["band_share"])))) for b in sorted(O["bands"])
+                                    if int(round(b * float(O["band_share"]))) > price]
+        if len(tiers) * 10 > OFFER_BLOCK:
+            raise RuntimeError("base_raids: too many pact bands for one block")
+        scripts = []
+        for i, (lo, cost) in enumerate(tiers):
+            o = at + 10 * i
+            fmt = {"name": g, "n": cost, "days": days}
+            greet = child(dlg, line(o + 1, T_ME, T["greet"].format(**fmt)))
+            dcond(greet, DC_PLAYERMONEY, CE_MORE_THAN, T_ME, lo - 1)
+            if i + 1 < len(tiers):
+                dcond(greet, DC_PLAYERMONEY, CE_LESS_THAN, T_ME, tiers[i + 1][0])
+            script = f"{base + o + 6}-{s.mb.filename}"
+            if script in M or script in s.mb.items:
+                raise RuntimeError(f"base_raids: sid {script} is taken")
+            fn = payscript.write("pact", key, cost)
+            s.mb.items[script] = kmod.Item(LUA_SCRIPT_TYPE, 0, f"KMM pact script ({key} {cost})", script, kmod.CHANGE_NEW | (1 << 4),
+                                           {"file": FilePath(O["script_dir"] + fn), "description": "KMM_Conductor: the pact was paid (KMM_Conductor.pay_script)"})
+            scripts.append((fn, script))
+            pay = child(greet, line(o + 2, T_TARGET, T["pay"].format(**fmt)))
+            dcond(pay, DC_PLAYERMONEY, CE_MORE_THAN, T_ME, cost - 1)
+            pay.refs.setdefault("effects", []).append(Ref(take.sid, cost, 0, 0))
+            pay.refs.setdefault("run lua script", []).append(Ref(script, 0, 0, 0))
+            child(pay, line(o + 3, T_ME, T["ack"].format(**fmt)))
+            no = child(greet, line(o + 4, T_TARGET, T["decline"].format(**fmt)))
+            child(no, line(o + 5, T_ME, T["decline_ack"].format(**fmt)))
         for x in leaders:
             s.add_refs(x, "dialogue", [Ref(dlg.sid, 0, 0, 0)])
-        row.update({"dialogue": dlg.sid, "script": script, "script_file": fn, "leaders": leaders})
+        row.update({"dialogue": dlg.sid, "script": scripts[0][1], "script_file": scripts[0][0], "leaders": leaders, "tiers": [list(x) for x in tiers]})
         s.report["base_raids_offers"] += 1
         s.report["base_raids_offer_leaders"] += len(leaders)
 

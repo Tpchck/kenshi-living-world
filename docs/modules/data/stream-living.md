@@ -53,7 +53,7 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   EV_I_SEE_NEUTRAL_SQUAD of the packages Drifter squad, Flotsam Refugee, Wandering citizen and civilian beggar, a starving leader (DC_STARVING on
   the speaker) asks a fed target for food; player target: pay 50 cats (DA_TAKE_MONEY, relations up), take a lone one along (JOIN_SQUAD_FAST),
   refuse (a calm squad may attack); NPC target: a plea and sometimes an attack. The package "starving bandits" demands 150 cats from the
-  player. Chances 25 / 8 / 20, one week per speaker. Switch `beggars.enabled`. Counters `liv_beg_dialogues`, `liv_beg_records`,
+  player (a tenth of a purse of 5k/20k/50k/100k when that is more: rules demand_bands, demand_share). Chances 25 / 8 / 20, one week per speaker. Switch `beggars.enabled`. Counters `liv_beg_dialogues`, `liv_beg_records`,
   `liv_beg_missing`; test tools/test/test_beggars.py. Sign: dialogues named "KMM beg" and "KMM demand" in KMM_Fix.mod; in play, cats leave the
   wallet to a hungry traveller. Unproven [?]: the starvation level read, player replies as speaker 1, a positive relations effect, the join.
 - `carriers` (criminal-paths item 6, playtest word 29.11; tools/streams/carriers.py, fixed sids 815000-815299 of KMM_Fix.mod): the same four

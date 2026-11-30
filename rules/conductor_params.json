@@ -48,6 +48,9 @@
    "dist_upkeep": 3,
    "relic_floor": 0.5
   },
+  "pop": {
+   "refill_wealth": {"poor": 0.5, "even": 1.0, "rich": 1.3}
+  },
   "utility": {
    "act_chance": 0.15,
    "weights": {
@@ -100,6 +103,7 @@
    "recruit_cost": 20,
    "recruit_gain": 6,
    "trade_gain": 12,
+   "pay_wealth_div": 100,
    "raid_weight_mult": 0.6,
    "capture_weight_mult": 1.5,
    "betrayal_chance": 0.03,

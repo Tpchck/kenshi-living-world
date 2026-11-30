@@ -122,7 +122,7 @@
     "enabled": true,
     "_doc": "Hunger on the roads (docs/ideas/hunger-world.md 3.3, playtest course 29.11). Packages of drifters, refugees, wandering citizens and the vanilla beggar: a speaker that is itself starving (DC_STARVING on the speaker; Tempo drains NPCs) asks a fed passer-by for food. Player target: pay cats (DA_TAKE_MONEY, relations up), take a lone speaker along (DA_JOIN_SQUAD_FAST) or refuse (a calm speaker may attack). NPC target: a plea and sometimes an attack. Starving bandit mobs demand cats from the player. The engine has no give-food dialogue action; real feeding is the runtime's. Fixed sids 817000-817999 in KMM_Fix.mod.",
     "sid_base": 817000, "chance_player": 25, "chance_npc": 8, "chance_demand": 20, "repetition_limit": 4, "score_bonus": 20,
-    "beg_pay": 50, "demand_pay": 150, "relations_paid": 3, "relations_fought": 3, "refusal_fight_chance": 30, "npc_fight_chance": 15,
+    "beg_pay": 50, "demand_pay": 150, "demand_bands": [5000, 20000, 50000, 100000], "demand_share": 0.1, "relations_paid": 3, "relations_fought": 3, "refusal_fight_chance": 30, "npc_fight_chance": 15,
     "beg_packages": ["3951-gamedata.base", "50062-Dialogue.mod", "58807-Dialogue.mod", "4575-dialogue-02.mod"],
     "demand_packages": ["3781-gamedata.base"],
     "texts": {

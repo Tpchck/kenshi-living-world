@@ -22,6 +22,8 @@
       "enabled": true,
       "sid_base": 811000,
       "max_leaders": 4,
+      "bands": [1000, 5000, 20000, 50000, 100000],
+      "band_share": 0.1,
       "script_dir": "./mods/KMM_Conductor/scripts/dialogue/",
       "terms": {
         "uc": {"price": 3000, "days": 14},

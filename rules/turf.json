@@ -15,7 +15,7 @@
     "stonerats": {"faction": "48753-Dialogue.mod", "name": "Stone Rats", "runners": "5003615-Bandit Variety.mod", "crew": "5003615-Bandit Variety.mod", "boss": "1532252-__May 18.mod"}
   },
   "toll": {
-    "_doc": "docs/ideas/criminal-paths.md 4.1: while a gang holds a market a small crew walks its ground (markets[].toll_weight, inside the cap with the runners) and stops any squad that carries a drug of `items` (Hashish, Garru Dust; one dialogue set per drug; Lurker Venom is a poison, Hemp a raw crop: not tolled): the player pays by the purse (tiers: the cats taken, the biggest that fits) or fights; another squad is attacked at npc_chance; a rival gang's carrier at once (rival_score above the toll talk); allies of the gang pass; never inside a town. Fixed sids sid_base..+999 of KMM_Fix.mod (turf.py _Toll). repetition_limit 4 = a week per speaker as in rules/living.json street. markets[].road_weight: the gang's runners also spawn on the road biomes between the swamp and the far buyers.",
+    "_doc": "docs/ideas/criminal-paths.md 4.1: while a gang holds a market a small crew walks its ground (markets[].toll_weight, inside the cap with the runners) and stops any squad that carries a drug of `items` (Hashish, Garru Dust; one dialogue set per drug; Lurker Venom is a poison, Hemp a raw crop: not tolled): the player pays by the purse (tiers: the cats taken, the biggest that fits; every tier but the smallest is met by a purse of tier_purse_mult times the cats, so the toll is about a tenth of the purse, economy-map 2) or fights; another squad is attacked at npc_chance; a rival gang's carrier at once (rival_score above the toll talk); allies of the gang pass; never inside a town. Fixed sids sid_base..+999 of KMM_Fix.mod (turf.py _Toll). repetition_limit 4 = a week per speaker as in rules/living.json street. markets[].road_weight: the gang's runners also spawn on the road biomes between the swamp and the far buyers.",
     "enabled": true,
     "sid_base": 808000,
     "items": ["1230-gamedata.base", "55-NewItemsGoR.mod"],
@@ -24,7 +24,8 @@
     "repetition_limit": 4,
     "score_bonus": 40,
     "rival_score": 80,
-    "tiers": [3000, 800, 150],
+    "tiers": [10000, 5000, 1500, 150],
+    "tier_purse_mult": 10,
     "money_items": [["554-Money theft.mod", 100000], ["555-Money theft.mod", 10000], ["556-Money theft.mod", 1000], ["553-Money theft.mod", 100], ["54549-Newwworld.mod", 10], ["54546-Newwworld.mod", 1]],
     "open_lines": ["That load is not ours. This ground eats a toll.", "Dope on our road. Somebody has to be paid.", "Stop. What you carry, we did not sell."],
     "pay_lines": ["Take {n} cats.", "{n} cats. Let me pass.", "Here. {n}. No trouble."],

@@ -175,7 +175,9 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   base_result = function(kind, fid) if not KC.S then return false end; local ok, r = pcall(KC.base_result, kind, fid); if not ok then KC.guard_log("base_result: " .. tostring(r)); return false end; return r end,
   state = function() return KC.S end,
   -- base pact: the paying line of a power's offer was said (scripts/dialogue/kmm_pact_<key>.lua)
-  pact_sign = function(key) if KC.S and KC.PACT then local ok, r = pcall(KC.PACT.sign, tostring(key)); if not ok then KC.guard_log("pact_sign: " .. tostring(r)) end; return ok and r or false end; return false end,
+  pay_script = function(kind, key, cats) if KC.S and KC.PAY then local ok, r = pcall(KC.PAY.script, kind, key, tonumber(cats)); if not ok then KC.guard_log("pay_script: " .. tostring(r)) end; return ok and r or false end; return false end,
+  pay_credit = function(fid, cats, what) if KC.S and KC.PAY then local ok, r = pcall(KC.PAY.credit, fid, tonumber(cats), what); return ok and r or false end; return false end,
+  pact_sign = function(key, cats) if KC.S and KC.PACT then local ok, r = pcall(KC.PACT.sign, tostring(key), tonumber(cats)); if not ok then KC.guard_log("pact_sign: " .. tostring(r)) end; return ok and r or false end; return false end,
   self_chaining = function() return KC.GL.self_chain == true end,
   goals_pump = function(n) if KC.S then KC.GL.pump(n) end; return KC.GL.pending() end,   -- офлайн-тест/симуляция: порция очереди
   goals_drain = function() if KC.S then local n = 0; while KC.GL.pending() > 0 and n < 100 do KC.GL.pump(); n = n + 1 end end; return KC.GL.pending() end,

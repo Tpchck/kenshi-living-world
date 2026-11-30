@@ -223,10 +223,12 @@ class _Toll:
         tiers = sorted((int(x) for x in T["tiers"]), reverse=True)
         self.fight = self._line(T_ME, T["fight_lines"], effects=[Ref(attack.sid, 0, 0, 0)])
         replies = []
+        mult = int(T.get("tier_purse_mult", 1))
+        need = [a * mult if i < len(tiers) - 1 else a for i, a in enumerate(tiers)]   # the purse that meets a tier
         for i, amount in enumerate(tiers):
-            band = [self.cond(DC_PLAYERMONEY, CE_MORE_THAN, T_ME, amount - 1)]
+            band = [self.cond(DC_PLAYERMONEY, CE_MORE_THAN, T_ME, need[i] - 1)]
             if i:
-                band.append(self.cond(DC_PLAYERMONEY, CE_LESS_THAN, T_ME, tiers[i - 1]))
+                band.append(self.cond(DC_PLAYERMONEY, CE_LESS_THAN, T_ME, need[i - 1]))
             thanks = self._line(T_ME, T["pass_lines"])
             replies.append(self._line(T_TARGET, [x.format(n=amount) for x in T["pay_lines"]], conditions=band,
                                       effects=[Ref(self.take.sid, amount, 0, 0)], lines=[Ref(thanks.sid, 0, 0, 0)],

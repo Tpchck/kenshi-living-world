@@ -109,11 +109,19 @@ def apply(ctx, s, R):
     npc_plea = line("KMM beg NPC plea", T_ME, T["npc_plea"], kids=[npc_grab])
     # --- demand (starving bandit mobs, player target) ---
     d_ack = line("KMM demand ack", T_ME, T["demand_ack"])
-    d_pay = line("KMM demand: pay", T_TARGET, [T["pay"].format(n=demand_pay)], conds=[cond(DC_PLAYERMONEY, CE_MORE_THAN, T_ME, demand_pay - 1)],
-                 effs=[effect(DA_TAKE_MONEY, demand_pay), effect(DA_AFFECT_RELATIONS, int(R["relations_paid"]))], kids=[d_ack])
+    # the demand grows with the purse (economy-map 2): the base sum for a small purse, then demand_share of each band in demand_bands
+    dtiers = [(demand_pay, demand_pay)] + [(int(b), int(round(b * float(R["demand_share"])))) for b in sorted(R["demand_bands"])
+                                           if int(round(b * float(R["demand_share"]))) > demand_pay]
+    d_pays = []
+    for i, (lo, cost) in enumerate(dtiers):
+        cs = [cond(DC_PLAYERMONEY, CE_MORE_THAN, T_ME, lo - 1)]
+        if i + 1 < len(dtiers):
+            cs.append(cond(DC_PLAYERMONEY, CE_LESS_THAN, T_ME, dtiers[i + 1][0]))
+        d_pays.append(line("KMM demand: pay", T_TARGET, [T["pay"].format(n=cost)], conds=cs,
+                           effs=[effect(DA_TAKE_MONEY, cost), effect(DA_AFFECT_RELATIONS, int(R["relations_paid"]))], kids=[d_ack]))
     d_war = line("KMM demand attack", T_ME, T["demand_attack"], effs=[effect(DA_ATTACK_CHASE_FOREVER)])
     d_no = line("KMM demand: refuse", T_TARGET, T["refuse"], kids=[d_war])
-    d_ask = line("KMM demand ask", T_ME, T["demand"], kids=[d_pay, d_no])
+    d_ask = line("KMM demand ask", T_ME, T["demand"], kids=d_pays + [d_no])
 
     for pk in R["beg_packages"]:
         if pk not in M or M[pk].type_name != "DIALOGUE_PACKAGE":

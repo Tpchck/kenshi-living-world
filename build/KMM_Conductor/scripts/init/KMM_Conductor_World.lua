@@ -821,7 +821,37 @@ function KC.PACT.broken(fid)
   return nil
 end
 -- the paying line was said: a term starts, or the running one is lengthened by a term
-function KC.PACT.sign(key)
+-- ECONOMY MAP 3: cats the player pays a power arm it: its model wealth grows by cats / pay_wealth_div (params utility; 100 puts a 3,000-cat
+-- pact at 30, against trade_gain 12 and recruit_cost 20), so wealth_shift lifts its gear tier, elite gate and recruits. The cats are
+-- known only to the line that took them (a dialogue script: "run lua script" is unproven in game; first-call probe below).
+KC.PAY = KC.PAY or {}
+function KC.PAY.credit(fid, cats, what)
+  local f = KC.S and KC.S.F[fid]
+  local k = (KC.P and KC.P.utility and KC.P.utility.pay_wealth_div) or 100
+  cats = tonumber(cats) or 0
+  if not (f and f.alive and cats > 0 and k > 0) then return false end
+  local before = KC.wealth_shift(fid)
+  f.wealth = f.wealth + cats / k
+  local S = KC.S
+  S.stats = S.stats or {}
+  S.stats.pay_cats = (S.stats.pay_cats or 0) + cats
+  S.stats.pay_n = (S.stats.pay_n or 0) + 1
+  KC.dlog(string.format("pay: %s took %d cats (%s) -> wealth +%.1f (shift %d -> %d)", tostring(fid), cats, tostring(what), cats / k, before, KC.wealth_shift(fid)))
+  return true
+end
+-- the entry of a dialogue script (scripts/dialogue/kmm_pay_*.lua, written by tools/streams/payscript.py): kind "pact" signs the pact and
+-- credits its power, kind "faction" credits the faction sid in key. First call: a PAY PROBE line in the debug log, whatever the result.
+function KC.PAY.script(kind, key, cats)
+  if not KC.PAY.probed then KC.PAY.probed = true; KC.dlog(string.format("PAY PROBE: first dialogue script call %s %s %s", tostring(kind), tostring(key), tostring(cats))) end
+  if kind == "pact" then
+    local ok = KC.PACT.sign(tostring(key), cats)
+    return ok
+  elseif kind == "faction" then
+    return KC.PAY.credit(tostring(key), cats, "script")
+  end
+  return false
+end
+function KC.PACT.sign(key, cats)
   local P, row = KC.PACT.slot(), KC.PACT.row(key)
   if not (P and row and tonumber(row.days)) then return false, "no such offer" end
   pact_gov("tried")
@@ -831,13 +861,15 @@ function KC.PACT.sign(key)
     KC.dlog("pact: " .. key .. " paid to a " .. why .. " power; nothing starts")
     return false, why
   end
+  cats = tonumber(cats) or tonumber(row.price) or 0
   local cur = P.p[key]
   local from = (cur and (cur["until"] or 0) > day) and cur["until"] or day
-  P.p[key] = { since = cur and cur.since or day, ["until"] = from + row.days, paid = ((cur and cur.paid) or 0) + (tonumber(row.price) or 0) }
+  P.p[key] = { since = cur and cur.since or day, ["until"] = from + row.days, paid = ((cur and cur.paid) or 0) + cats }
   pact_count(P, cur and "extended" or "signed")
   pact_gov("did")
   KC.emit({ type = "pact_signed", a = row.faction, text = string.format("%s took a purse for a quiet season: its raiders keep off a base for %d days.", KC.the(row.faction), row.days) })
-  KC.dlog(string.format("pact: %s %s until day %d (%d cats)", key, cur and "lengthened" or "signed", math.floor(P.p[key]["until"]), tonumber(row.price) or 0))
+  KC.dlog(string.format("pact: %s %s until day %d (%d cats)", key, cur and "lengthened" or "signed", math.floor(P.p[key]["until"]), cats))
+  KC.PAY.credit(row.faction, cats, "pact " .. key)
   KC.xsafe("pact_sync", KC.PACT.sync)
   return true
 end

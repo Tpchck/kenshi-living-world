@@ -467,13 +467,20 @@ function KC.town_step_impl(dt)
     end
     local lf = KC.tlv(sid, "food")
     local was_thin = tw.thin
+    -- ECONOMY MAP 5: a thin town refills at the pace of its owner's wealth (poor 0.5, even 1, rich 1.3; params pop.refill_wealth)
+    local rw = PP.refill_wealth or {}
+    local rate = (PP.recover or 0.01)
+    if o and KC.S.F[o] then
+      local sh = KC.wealth_shift(o)
+      rate = rate * (sh < 0 and (rw.poor or 0.5) or sh > 0 and (rw.rich or 1.3) or (rw.even or 1))
+    end
     if lf then
       local cap = tw.pop0 * (PP.cap or 1.3)
       if lf >= (PP.grow_above or 0.9) then
         tw.pop = tw.pop + tw.pop * (PP.grow or 0.0004) * dt * math.max(0, 1 - tw.pop / cap)
-        if tw.pop < tw.pop0 then tw.pop = tw.pop + tw.pop * (PP.recover or 0.01) * dt * (1 - tw.pop / tw.pop0) end   -- WORLD CYCLE L3: a thin town refills faster than it grows past its base
+        if tw.pop < tw.pop0 then tw.pop = tw.pop + tw.pop * rate * dt * (1 - tw.pop / tw.pop0) end   -- WORLD CYCLE L3: a thin town refills faster than it grows past its base
       elseif lf >= (PP.recover_above or 0.6) and tw.pop < tw.pop0 then
-        tw.pop = tw.pop + tw.pop * (PP.recover or 0.01) * dt * (1 - tw.pop / tw.pop0)   -- food that holds (not yet plenty) still brings people back toward the base
+        tw.pop = tw.pop + tw.pop * rate * dt * (1 - tw.pop / tw.pop0)   -- food that holds (not yet plenty) still brings people back toward the base
       elseif lf < (PP.starve_below or 0.3) then
         local floor_ = tw.pop0 * (PP.min_share or 0.25)
         local loss = math.max(0, math.min(tw.pop - floor_, tw.pop * (PP.starve or 0.002) * dt * (1 - lf / (PP.starve_below or 0.3))))
