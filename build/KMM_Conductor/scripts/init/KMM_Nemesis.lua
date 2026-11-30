@@ -1609,7 +1609,7 @@ end
 function N.again(M, O, D, C, S, r, c)   -- снова уложен и снова оставлен жить: растёт
   r.pg.met = (r.pg.met or 1) + 1
   r.t = math.min(3, r.t + 1)
-  r.b = r.b + 1500
+  pcall(M.add_base, r, 1500, true)   -- сумму пишет только Outlaws
   if r.pg.met == 2 then
     r.pg.aka = r.pg.aka or {}
     r.pg.aka[#r.pg.aka + 1] = r.n
@@ -1690,7 +1690,7 @@ function N.day_step(M, O, D, C, S, day)
   local rivals = N.rivals(O)
   if #rivals == 0 then gov("why", "no living rival") end
   for _, o in ipairs(rivals) do
-    o.b = o.b + cfg.bounty_day
+    pcall(M.add_base, o, cfg.bounty_day)   -- сумму пишет только Outlaws (его база, затем процентный рост B1)
     gov("tried")
     if day - (o.pg.grown or o.pg.day) >= cfg.grow_days and o.t < 3 then o.t = o.t + 1; o.pg.grown = day; gov("did")
     else gov("why", o.t >= 3 and "rival at the top tier" or "growth not due yet") end

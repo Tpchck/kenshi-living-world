@@ -422,6 +422,18 @@ function M.add_bounty(o, fid, amt)
   o.lf = best
   return lf
 end
+function M.add_base(o, amt, deed)   -- единственная запись базовой награды извне (Nemesis: дела соперника): в o.bb и o.b, без esc и без счёта дел; процентный рост B1 считает от этой базы
+  amt = math.floor(tonumber(amt) or 0)
+  if amt <= 0 or type(o) ~= "table" then return 0 end
+  local lf = o.lf or M.law(o.g)
+  if o.b > 30000 then amt = math.floor(amt * 30000 / o.b) end
+  o.bb = o.bb or {}
+  o.bb[lf] = (o.bb[lf] or 0) + amt
+  o.b = o.b + amt
+  if not o.lf then o.lf = lf end
+  if deed then o.ld = M.cur_day or o.ld; o.dn = (o.dn or 0) + 1 end   -- дело соперника: след свеж, рецидив растёт (как в add_bounty)
+  return amt
+end
 function M.tier_check(C, D, o, cfg)
   local nt = 0
   for i, th in ipairs(cfg.tier_b) do if o.b >= th then nt = i end end

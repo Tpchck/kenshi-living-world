@@ -65,5 +65,6 @@ last_verified: 2026-11-23
 - `b1 caught (<why>)`: the reason now comes from `KMM_Gov.captive`; when it cannot read, the bounty neither grows nor resets (stat `unread`).
 
 ## Duplicates
+- NPC bounty growth has one owner: Outlaws. Nemesis rivals (`o.pg`) get their flat daily and per-meeting sums through `M.add_base(o, amt, deed)` (base `o.bb`, deed counted only for a meeting), then B1 grows them by percent like any hunted record.
 - Posters: stream synergy `posters` makes WANTED posters for bosses; Outlaws owns the 8-14 model criminals only.
 - Vanilla bounty hunters execute; Outlaws spawns no hunters of its own.
