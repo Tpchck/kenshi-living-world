@@ -1,20 +1,28 @@
 # State
 
-Installed 2026-11-30 14:38: code of commit 458d079. mods.cfg 672 (copy backup/cfg/mods.cfg.20261130_143857).
-The owner keeps the save "Ordo Hermeticum" (Castaway start, 30.11). The 26.11 crash (Platoon method after a second
-in-session reload) is still unexplained.
+Installed 2026-11-30 15:22: code of commit 147a84a (manifests 068d856); f4e6f78 (hunger catch-up) is committed, not
+installed. mods.cfg 672 (copy backup/cfg/mods.cfg.20261130_152241). The owner keeps the save "Ordo Hermeticum"
+(Castaway start, 30.11). The 26.11 crash (Platoon method after a second in-session reload) is still unexplained.
 
-## Sessions 30.11 (save Ordo Hermeticum; tables in the job tmp: signs_20261130b, save_20261130b, perf_20261130b, hair_20261130)
-- 11:36-11:58: each load froze ~38 s (gang fate free states ran a world state script each, ~0.55 s a run); fixed 50a7722.
-- 12:26-13:05 (one game day): loads 8-9 s (one 20 s), 7 script runs. No crash, no Lua error. Seen: HUNGER/DRIVE/TILL day,
-  WALLET give, Deeds callbacks, nemesis born with memory, two UC hunter squads trail the player, rackets, a Diplo duel,
-  all four first-hour traces. Start confirmed (marker 100, bounties 36k/50k/42k).
-- Fixed after it, installed 14:38, not seen: TGM price probe no longer ends on six road traders (5782c7e); Beak Thing hair
-  unlinked (mesh lacks binormals: a render exception each frame, 96% of kenshi.log; 458d079).
-- Not seen in one day: beggars, starving bandits, refugees, debt, street checks, law searches, Cut acts, PAY PROBE, Elite.
-- Unexplained: Perturabo sentence=45 with no arrest logged; nemesis credits Sarek for a beating by a Great Beak Thing;
-  round doublings of non-trader squad wallets (Drifters_15 7000 -> 14000; our code gives at most 6000 at spawn); two 20k
-  caravans gone with no event. KMM_Cut probe cut_option_a has no getOptions (fallback b works).
+## Sessions 30.11 (save Ordo Hermeticum; research files in the job tmp: signs_, save_, perf_, odd_, street_, wpn_,
+deeds_, hunger_, meshscan_20261130*.md)
+- 11:36-11:58: each load froze ~38 s (gang fate free states ran a world state script each); fixed 50a7722, seen fixed in
+  12:26-13:05 (loads 8-9 s). Start confirmed (marker 100, bounties 36k/50k/42k). Seen: HUNGER/DRIVE/TILL day, WALLET
+  give, Deeds callbacks, nemesis born, UC hunter squads trail the player, rackets, a Diplo duel, first-hour traces.
+- Installed after it, not seen in game: TGM price probe skips road traders; Beak Thing hair unlinked and Druid Helm /
+  Human Bone Armor female meshes swapped (no binormal: a render exception each frame); nemesis ignores beasts and tells a
+  rival once; Cut asks getOptionsHolder first; weapon pass reads equipped weapons (probe `wpn probe`); hunger brake by
+  the Conductor strength, eating tries every food item, refugees lose their food; worker-thread handlers
+  ({ workerThread = true }, KenshiLua CallbacksReference Threading) for affectRelations, _NV_hitByMeleeAttack (queued,
+  drained on the main thread), notifyCrimeWitnessed, Dialogue::_checkCondition, canGetUpWakeUp, xpFirstAid (queued),
+  xpLockpicking. Signs: `hook call reached Lua:` lines in deeds/nemesis logs and the module docs.
+- Not ours (odd_20261130): Perturabo sentence 45 = vanilla arrest; round wallet doublings = vanilla roaming vendor
+  restock (an optional cap for roaming vendors is open); two caravans removed by the engine.
+- Street life absent in one day by design (street_20261130): no starving NPC yet, no famine, no law owner on the route,
+  no loan taken. Vanilla already makes looting a witnessed crime (500); Deeds now hears it through the crime hook.
+- Conflict: new "worker-thread events reach Lua with workerThread" against the rules file trap "Callbacks on worker
+  threads do not run Lua: use KMM_Native hooks"; decided toward the documented flag; the rules file line waits for the
+  owner's word.
 
 ## Installed 30.11, not seen in game
 - Criminal world (ADR 0013): road hunters, street checks, posters, NPC organ and limb cuts, player limb cut (C++), law
@@ -23,10 +31,7 @@ in-session reload) is still unexplained.
   (playtest 30.11).
 - Hunger and world cycle: NPC hunger, feeding, death by hunger with brakes, food blocs; regenerating residents; beggars and
   starving bandits on the roads. NPC drive and routine probes and log-only hooks (biases off).
-- Mods 29.11: Dark Hive patch, Skeleton Frame Cover, Titans, Gastronome Tweaks + 6 patches, Gusoku (ronin clans), straw
-  mino cape + neck patch, UITweaks plugin. Pre-final audit 29-30.11 (out/audit_20261130/): mods adapted to each other, mod
-  food and medicine in stores, blueprints sold, hands slot bracers, runtime review fixes. Map: docs/generated/MODMAP.md,
-  tools/modmap.py who; towns: docs/generated/REGISTRY.md (rebuilt 30.11, compares against the 28.11 build until the next).
+- Mods 29.11 and the pre-final audit: out/audit_20261130/; map docs/generated/MODMAP.md, towns REGISTRY.md.
 - Cohesion 30.11 (7 of 8 links): faction famine = real store shortfall; every culture banning hashish busts drug flows;
   slave hunger losses raise slave raids (zero until slave_caravan is on); famine refugees leave hungry and beg; low food
   around the Starving Bandits' camp raises their raid need; Blackshifter debt continues under the next head. Link 7
@@ -37,14 +42,13 @@ in-session reload) is still unexplained.
   `PAY PROBE`); rich owners refill thin towns faster.
 
 ## Next
-1. The owner's next session: tools/session_report.py; check the 'not seen in one day' list and the unexplained items.
+1. Install f4e6f78 with the game closed. The owner's next session: tools/session_report.py; read the signs above
+   (`hook call reached Lua`, `wpn probe`, refugee_food_removed, caught_up, starved) and watch combat stutter (worker handlers wait for Lua).
 2. Lore requests: docs/ideas/lore-desk.md (the desk session is closed; the owner writes "лор" to the lead).
 3. Open: Traces wallet and town till write calls unproven; Starving Bandits demand texts written as bands only.
 
-## Signs to read after the first session
-Logs: PAY PROBE, WALLET give, TILL probe, TILL town. Counters: till_*, legendary_*, money_place:*, income_cap:*, house_price:*, owner_restore_soft_skip, tk_named, spawn_restore,
-race_unlink town removal, slot_count:*, blueprints_placed. Watch "wpn FAIL" (Squad Autonomy flag vs our weapon move).
-A crash on saving: first suspect UITweaks save previews (MCM SavePreviews).
+## Signs still unread
+PAY PROBE (no pact yet), legendary_* counters, wpn FAIL. A crash on saving: first suspect UITweaks save previews.
 
 ## Unproven in game
 amputate, NPC kill and first-aid orders, weapon moves, arrest by road hunters, dialogues and tolls between NPCs,
