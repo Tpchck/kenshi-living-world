@@ -22,6 +22,11 @@ check raises the chance of being known. Underworld economy: drugs, turf and mark
 - Refused things stay refused: surrender and mercy actions, killer events, logic over the player's orders.
 - Data first, then proven runtime levers, the plugin last. One stage, one install, its own passive signs.
 - What can kill or maim a character of the player's squad is asked plainly before it is switched on.
+- One price of a head (audit of duplicates, playtest 30.11). The vanilla bounty for a witnessed crime stays the base;
+  Outlaws B1 only tops it up to its own price (weights of law, unique and trader victims, recidivism), never adds a
+  second sum: it waits for the vanilla bounty, adds `price - vanilla` floored at 0 and capped (`b1_add_max`), and adds
+  nothing when no vanilla bounty appears. Crimes priced 0 (smuggling, fencing, farm eating) get no top-up. Numbers live in
+  docs/modules/runtime/outlaws.md B1.
 
 ## Facts so far
 - Bounty (docs/vanilla/ref/bounty-hunting.md, bounty-data.md): road hunters only attack, only above 35000 (a leader at
