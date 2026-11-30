@@ -155,6 +155,15 @@ def till(ctx, s, T):
             s.report["till_total"] += 1
 
 
+def legendary_sids():
+    """sids of the legendary tills (rules/streams/fix.json vendor_cash_cap.legendary); other streams leave their refresh time alone."""
+    import json
+    from paths import ROOT
+    d = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
+    L = (d.get("vendor_cash_cap") or {}).get("legendary") or {}
+    return {it["sid"] for it in L.get("items", [])} if L.get("enabled") else set()
+
+
 def legendary(ctx, s, L):
     """Legendary tills (playtest 30.11, docs/ideas/economy-map.md "Legendary traders"). A short explicit list of named traders (the
     skeleton traders of Black Desert City, the Armour King, the Tech Hunters' book and trade buyers, one trader of a few faction

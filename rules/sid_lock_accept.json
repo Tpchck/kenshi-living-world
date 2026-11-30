@@ -10,8 +10,8 @@
    "why": "world batch and wave data since the 28.11 install renumber Traces clones (new game, ADR 0005) | earlier: T-016 steps 2-3: excluded items leave the vendor lists and culture-less factions lose enemy trophy gear; Traces clones renumber (new game, ADR 0005)"
   },
   "KMM_Diplo": {
-   "installed_sha1": "b043bfd03f1dbcbe9e29df2e02db46883de3cf77",
-   "why": "voices for Cyber Punks, Desert Divers and Shem Residents add dialogues, so the dialogue actions after them renumber (new game, ADR 0005)"
+   "installed_sha1": "e8807600af9cf3a3d4eacd5b9142caa63ad82c58",
+   "why": "purse bands of the Diplo counters and tribute (economy map 2) add lines, so the dialogue records after them renumber (new game, ADR 0005) | earlier: voices for Cyber Punks, Desert Divers and Shem Residents add dialogues"
   },
   "KMM_Fix": {
    "installed_sha1": "1d556e76df6b9fc780b3c2a75c3358d89bc40911",

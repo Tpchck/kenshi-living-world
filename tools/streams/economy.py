@@ -477,8 +477,11 @@ def build(ctx, s, rules):
     # оборот торговцев
     vt = rules["vendor_turnover"]
     food_rx = re.compile(vt["food_rx"]) if vt.get("food_rx") else None   # only food and drink shops restock faster; the rest keep 24 h
+    import fence_cash   # fences and legendary tills: refresh time written in fix.vendor_cash_cap only
+    legend = fence_cash.legendary_sids()
     for q in ctx.all("SQUAD_TEMPLATE"):
-        import fence_cash   # fences: refresh time by place, written in fix.vendor_cash_cap only
+        if q.sid in legend:
+            continue
         if food_rx and not food_rx.search(q.name or ""):
             if q.values.get("is trader"):
                 s.report["vendor_refresh_kept_24h"] += 1
