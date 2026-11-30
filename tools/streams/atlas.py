@@ -297,12 +297,27 @@ def townlife(ctx, s, tl):
     rep["bar_before_expected_persons"] = {k: round(v) for k, v in p0.items()}
     rep["amputee_before_by_template"] = {k: round(v, 1) for k, v in amp0.items()}
 
+    # bar rows that KMM_Fix writes AFTER this stream (rules/streams/fix.json town_squads): Atlas counts them as present, so the
+    # bar crowd it decides on is the final one (bars over or under the cap are not made twice)
+    pending = collections.defaultdict(list)
+    try:
+        fx = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8")).get("town_squads") or {}
+        for it in (fx.get("items") or []) if fx.get("enabled") else []:
+            if it.get("list") == "bar squads" and it.get("town") in M and it.get("squad") in M:
+                pending[it["town"]].append(it["squad"])
+    except (OSError, ValueError):
+        pass
+    s.report["bar_rows_pending_from_fix"] = sum(len(v) for v in pending.values())
+
     # ---------- уникальные рекруты: максимум unique_keep баров мира
     listing = collections.defaultdict(list)
     for t in towns:
         for r in t.refs.get("bar squads", []):
             if K(r.target) == "unique":
                 listing[r.target].append(t)
+        for q in pending.get(t.sid, ()):
+            if K(q) == "unique" and t not in listing[q]:
+                listing[q].append(t)
     drop = collections.defaultdict(set)
     for sid, ts in listing.items():
         if len(ts) <= tl["unique_keep"]:
@@ -371,8 +386,9 @@ def townlife(ctx, s, tl):
                     sets.append(Ref(k, n2, p2, bars[k].v2))
                     cur[k] = (n2, p2)
         vis = [k for k in bars if K(k) in ("visitor", "recruit") and k not in dels]
+        vis += [k for k in pending.get(t.sid, ()) if K(k) in ("visitor", "recruit") and k not in vis and k not in bars]
         if len(vis) > tl["visitor_types_max"]:
-            vis_sorted = sorted(vis, key=lambda k: (-world_cnt[k], hs(t.sid, k)))
+            vis_sorted = sorted((k for k in vis if k in bars), key=lambda k: (-world_cnt[k], hs(t.sid, k)))   # a row Fix adds later is not ours to trim
             for k in vis_sorted[:len(vis) - tl["visitor_types_max"]]:
                 dels.add(k)
                 removed_persons += cur[k][0] * cur[k][1] / 100.0 * _persons(ctx, k)
@@ -382,9 +398,9 @@ def townlife(ctx, s, tl):
         added = []
         if len(vis) < tl["visitor_types_min"] and not iv and (big or len(bars) >= tl["min_bar_entries_for_fill"]):
             fp = fac_pool.get(fid_of(t)) or collections.Counter()
-            cand = sorted([k for k in fp if k not in bars and ctx.in_game(k)], key=lambda k: (world_cnt[k], hs(t.sid, k)))
+            cand = sorted([k for k in fp if k not in bars and k not in vis and ctx.in_game(k)], key=lambda k: (world_cnt[k], hs(t.sid, k)))
             if len(cand) < tl["visitor_types_min"] - len(vis):
-                cand += [k for k in all_vis if k not in bars and k not in cand and ctx.in_game(k)]
+                cand += [k for k in all_vis if k not in bars and k not in vis and k not in cand and ctx.in_game(k)]
             for k in cand[:tl["visitor_types_min"] - len(vis)]:
                 sets.append(Ref(k, 1, tl["added_chance"], 0))
                 cur[k] = (1, tl["added_chance"])
@@ -414,7 +430,17 @@ def townlife(ctx, s, tl):
             c1[K(k)] += n * pct / 100.0; p1[K(k)] += n * pct / 100.0 * _persons(ctx, k)
             if K(k) == "amputee":
                 amp1[M[k].name] += n * pct / 100.0
-        kept_types[len([k for k in cur if k not in dels and K(k) in ("visitor", "recruit")])] += 1
+        nvis = len([k for k in cur if k not in dels and K(k) in ("visitor", "recruit")]) + len([k for k in pending.get(t.sid, ()) if K(k) in ("visitor", "recruit") and k not in cur])
+        kept_types[nvis] += 1
+        s.report["bar_towns_checked"] += 1
+        if nvis > tl["visitor_types_max"]:
+            s.report["bar_towns_over_types_max"] += 1
+        elif nvis < tl["visitor_types_min"] and not iv and (big or len(bars) >= tl["min_bar_entries_for_fill"]):
+            s.report["bar_towns_under_types_min"] += 1
+        for k, (n, pct) in cur.items():
+            if k not in dels and K(k) in ("visitor", "recruit") and (n > tl["visitor_cap"] or pct > tl["visitor_chance"]):
+                s.report["bar_rows_over_cap"] += 1
+        s.report["bar_rows_from_other_kmm"] += sum(1 for k in bars if k not in dels and ctx.origin.get(k, "").startswith("KMM"))
     rep["bar_after_expected_squads"] = {k: round(v, 1) for k, v in c1.items()}
     rep["bar_after_expected_persons"] = {k: round(v) for k, v in p1.items()}
     rep["amputee_after_by_template"] = {k: round(v, 1) for k, v in amp1.items()}
