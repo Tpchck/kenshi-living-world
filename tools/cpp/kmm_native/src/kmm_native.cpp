@@ -978,8 +978,7 @@ namespace
             fprintf(f, "%04d-%02d-%02d %02d:%02d:%02d crash (%s) code 0x%08lX thread %ld at %s+0x%llX (KMM_Native " KMM_VERSION ")\n",
                     st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, g_crHow, er->ExceptionCode, g_crTid,
                     m ? m->name : "?", (unsigned long long)(m ? a - m->base : a));
-            fprintf(f, "tick: %s
-", g_tickMod[0] ? g_tickMod : "(none)");
+            fprintf(f, "tick: %s\n", g_tickMod[0] ? g_tickMod : "(none)");
             if (er->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && er->NumberParameters >= 2)
                 fprintf(f, "access %s 0x%llX\n", er->ExceptionInformation[0] == 1 ? "write" : (er->ExceptionInformation[0] == 8 ? "execute" : "read"),
                         (unsigned long long)er->ExceptionInformation[1]);
