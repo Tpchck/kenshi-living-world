@@ -93,7 +93,8 @@ Source: characters.md "Combat state", "KO", "Flee and surrender" [code]; PLAYER_
 rules/streams/fix.json:764-765 (the build's override of the skill diff xp constants; vanilla values 10 and 20 in data-fcs.md).
 
 ## How the player meets the world
-The start is Castaway: six wanted escapees at the edge of Flats Lagoon, 50 000 cats, nobody's hero. The capital of Tech Hunters is
+The start is Castaway: three wanted Astartes primarchs (Horus, Angron, Perturabo; bounties 36 000-50 000, United Cities and
+Holy Nation) at the edge of Flats Lagoon, no cats, nobody's hero. The capital of Tech Hunters is
 500 m west, its bar holds a United Cities Pacifier squad, a Thief Group and Tech Hunter Merc barflies; the commonest roaming squad
 nearby is bounty hunters. Dangerous regions bring stronger roaming squads, and weather calls for fitting armour. Named
 people answer "What is the word on the world?" and "And the strange gear, the relics?", with voices per faction. With the Envoy's Seal,
