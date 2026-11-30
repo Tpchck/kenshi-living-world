@@ -32,7 +32,7 @@ Lua or engine headers, [doc] docs/, [game] seen in a real session, [?] unproven.
 | research, memberships | books 300, ancient books 5,000, AI core 25,000 when bought; Guild 100,000, Shinobi 10,000 | vanilla [doc] |
 | law | UC tax 3,000; bounty payoff (PAY_BOUNTY); bail; bank fines 500-2,000 | vanilla and bank mod [data] |
 | our demands | pacts (rules/base_raids.json price), turf tolls, Diplo tribute, beggars 50, starving-bandit demands, debt interest 20-25 % | KMM_Fix / KMM_Conductor data, Diplo [data]; most unproven in game |
-| robbery when downed | vanilla share table: falls with squad size and wealth (lone 1,000,000 loses at most 100,000; 51+ squad loses 0) | vanilla dialogue event 33 [doc: ref/robbery.md] |
+| robbery when downed | "Money theft.mod" share table (third-party; vanilla takes no cats): falls with squad size and wealth (lone 1,000,000 loses at most 100,000; 51+ squad loses 0) | the mod's dialogue on event 33 [doc: ref/robbery.md] |
 Every player sink above destroys the cats: DA_TAKE_MONEY moves nothing into any NPC wallet or into the Conductor model [code:
 no TAKE_MONEY path credits wealth].
 
