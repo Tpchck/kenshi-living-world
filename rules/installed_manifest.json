@@ -1,7 +1,7 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261130_154212",
-"commit": "c74187c",
+"stamp": "20261130_155425",
+"commit": "5d726db",
 "dirty": false,
 "count": 672,
 "mods": {
@@ -2682,7 +2682,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "c6fbb9d76d6902dc4091270dbecf0571",
+"md5": "64472adcb55ca0d6073d1da780e20e0b",
 "src": "build"
 },
 "KMM_Vram.mod": {
