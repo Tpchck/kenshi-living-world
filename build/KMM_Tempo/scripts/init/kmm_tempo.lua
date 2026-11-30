@@ -53,12 +53,13 @@ local CFG = {
   prot_min = 0.25, prot_meal = 0.8, prot_trigger = 0.5,     -- уникальные/торговцы: не ниже prot_min; раз в сутки паёк до prot_meal
   supply_min = 2, supply_max = 4,                           -- порций еды в инвентаре уникального (раз в сутки)
   -- КАССА (R3): касса торговца = богатство города (ванильные деньги отряда, Ownerships:getMoney/setMoney). Заменяет прежнюю подкачку money_min.
-  till = false, till_seconds = 4.0, till_per_tick = 12,
-  till_base = { city = 8000, town = 4000 }, till_base_cap = 2.5,   -- база кассы: по виду города, но не ниже/выше этого от кассы торговца при первой встрече (? ваниль-касса обычно 2-10 тыс.)
+  till = true, till_seconds = 4.0, till_per_tick = 12,
+  till_base = { city = 10000, town = 4000 }, till_base_cap = 1.5, till_base_lo = { city = 5000, town = 1000 }, till_legendary = {},   -- 30.11: the fixed tills of tools/streams/fix.py (vendor_cash_cap.till: village 1500, town 4000, capital 10000, owner x0.6/1.2 and the engine +-40%) are the base; till_legendary = trader names the till never touches (params.tempo)
+  --   -- база кассы: по виду города, но не ниже/выше этого от кассы торговца при первой встрече (? ваниль-касса обычно 2-10 тыс.)
   till_rate = 0.35, till_down_rate = 0.2,                   -- доля разрыва до цели за игровые сутки: вверх (подвоз денег) / вниз (налоги, расходы города)
   till_visit_days = 1, till_max_gap = 5,                    -- первая встреча в сессии = визит игрока: шаг за till_visit_days суток; догон за пропуск не больше till_max_gap суток
-  till_max = 40000, till_min_delta = 25,                    -- цель не выше till_max; мелкие изменения не пишем
-  till_w_min = 0.08, till_w_max = 1.6, till_siege = 0.35,   -- пределы множителя богатства; осада режет кассу
+  till_max = 25000, till_min_delta = 25,                    -- цель не выше till_max; мелкие изменения не пишем
+  till_w_min = 0.5, till_w_max = 1.5, till_siege = 0.35,   -- пределы множителя богатства; осада режет кассу
   till_poor = 0.35, till_probe_log = 3,                     -- касса ниже till_poor*базы -> маркер TILL poor; первые N значений процветания фракции -> TILL probe
   till_goods = { "lux", "metal", "weapons", "armor", "med", "drugs" },   -- товарные полки KMM_Stock: избыток = торговый город богаче
   -- ПОЛКИ (U4): темп пополнения лавки торговца-жителя = богатство города w (как у кассы); двигаем только ванильную метку Platoon.traderInventoryRefreshTime.
@@ -914,13 +915,18 @@ local function till_one(r, day)
   if R and R.day == day then return end                                  -- раз в игровые сутки
   local tsid, tname = town_of(r)
   if not tsid then return end                                           -- бродячий торговец: касса ванильная
+  if next(CFG.till_legendary) ~= nil then
+    local okn, nm = pcall(ch.getName, ch)
+    if okn and nm then for _, n in ipairs(CFG.till_legendary) do if n == nm then return end end end
+  end
   local own = ch:getOwnerships()
   local cur = own:getMoney()
   if type(cur) ~= "number" then error("Ownerships:getMoney is " .. type(cur)) end
   local W = till_town(tsid, tname, ch, day)
   if not R then                                                          -- первая встреча в сессии = визит игрока
     local kb = W.city and CFG.till_base.city or CFG.till_base.town
-    R = { base = clamp(cur, kb, kb * CFG.till_base_cap), day = day - CFG.till_visit_days }
+    local lo = W.city and CFG.till_base_lo.city or CFG.till_base_lo.town
+    R = { base = clamp(cur, lo, kb * CFG.till_base_cap), day = day - CFG.till_visit_days }
     TL.tr[key] = R
   end
   local gap = clamp(day - R.day, 1, CFG.till_max_gap)

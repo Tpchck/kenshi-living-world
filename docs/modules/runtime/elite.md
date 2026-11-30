@@ -49,3 +49,6 @@ last_verified: 2026-11-23
 
 ## Duplicates
 - Vanilla special squads (FACTION `special squads`) run the same loop by data. Module decides (wealth, enmity, the player's growth), data executes (template and gate).
+
+## Relic find feeds the know gate (30.11)
+`know >= know_min` counts `params.elite.relic_know` (0.5, rules/conductor_params.json) extra while RelicRace holds a champion for the faction (S.ext.relicrace.champ). Sign: gate line `knowledge below need ... + relic 0.50`, counter `relic_know`. The wealth gate and the enemy gate are unchanged.

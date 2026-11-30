@@ -406,7 +406,7 @@ local function spawn(fid, squad_sid, x, y, z, maxnum, target_handle, target_town
   stats.spawn_calls = (stats.spawn_calls or 0) + 1
   local pl = gw.theFactory:createRandomSquad(fobj, { x = x, y = y, z = z }, nil, maxnum or 5, nil, gd, nil, nil, nil, false,
                                              target_handle, target_town, 1.0, 2, false)
-  if pl then stats.platoons = (stats.platoons or 0) + 1 end
+  if pl then stats.platoons = (stats.platoons or 0) + 1; NAT.WALLET.give(pl, fid, squad_sid, gd, maxnum) end
   return pl, target_town   -- the effective target town: nil when an off-world squad lost it (callers must settle/travel with this one)
 end
 
@@ -666,6 +666,43 @@ NAT.EXT = { siege_besiegers = "patrol", siege_storm = "travel", siege_defenders 
 -- крэш-сторожем probe_call "town_gate" с lock вокруг КАЖДОГО вызова; результат города кэшируется на сессию (NAT.GATE по имени города),
 -- одна строка в debug.log на город. Радиус кладётся в запись town_info (одна величина для стен: KC.town_walls_r).
 NAT.GATE = {}
+-- Wallet by tier (economy map 4.4, runtime part): a squad this module spawns gets cats on its Ownerships (the squad's purse) by its faction's
+-- TIER_SHIFT. Records only, never traced in game: the first call runs under probe_call "wallet" (lock file, .off after a crash), one WALLET line
+-- reports the first gives; params.traces.wallet.enabled = false switches it off. Numbers sit under the place floors of rules/streams/economy.json
+-- (money_by_role.place): per head `head` x wild 0.6 (rich 1.0 for caravan and slaver templates) x the tier step.
+NAT.WALLET = { n = 0, cats = 0, fail = 0, logged = 0, off = false }
+function NAT.WALLET.give(pl, fid, squad_sid, gd, maxnum)
+  local W = P and P.wallet
+  if type(W) ~= "table" or W.enabled == false or NAT.WALLET.off then return end
+  local ok, err = pcall(function()
+    local sh = (C and C.tier_shift and C.tier_shift(fid)) or 0
+    local step = (W.tier_mult or {})[tostring(math.max(-2, math.min(1, math.floor(sh + 0.5))))] or 1
+    local rich = squad_sid ~= nil and TR and TR.caravans and TR.caravans[fid] == squad_sid
+    if not rich then
+      local okn, nm = pcall(function() return gd.name end)
+      if okn and type(nm) == "string" and string.find(string.lower(nm), W.rich_rx or "caravan", 1, true) then rich = true end
+    end
+    local place = rich and (W.rich or 1.0) or (W.wild or 0.6)
+    local n = math.floor((W.head or 300) * place * step * math.max(1, tonumber(maxnum) or 1) + 0.5)
+    n = math.min(n, W.cap or 6000)
+    if n <= 0 then return end
+    local done = false
+    local okp = probe_call("wallet", function()
+      pl:getOwnerships():addMoney(n); done = true
+    end)
+    if not okp or not done then error("addMoney not applied") end
+    NAT.WALLET.n = NAT.WALLET.n + 1; NAT.WALLET.cats = NAT.WALLET.cats + n
+    if NAT.WALLET.logged < (W.probe_log or 3) then
+      NAT.WALLET.logged = NAT.WALLET.logged + 1
+      dlog(string.format("WALLET give %s +%d (tier %+d%s)", tostring(fid), n, sh, rich and ", rich" or ""))
+    end
+  end)
+  if not ok then
+    NAT.WALLET.fail = NAT.WALLET.fail + 1
+    dlog("WALLET fail " .. tostring(err))
+    if NAT.WALLET.fail >= 3 and NAT.WALLET.n == 0 then NAT.WALLET.off = true; dlog("WALLET off: no give applied in 3 tries") end
+  end
+end
 function NAT.walls_r(info) local KC = rawget(_G, "KMM_C_INT"); local ok, r = pcall(function() return KC.town_walls_r(info) end); return ok and r or 1500 end
 function NAT.in_window(cx, cz, r, pcs)   -- центр города в загруженной области хотя бы одного персонажа игрока
   local lim = (P.unseen_max or 6000) + (r or 1500) + 1000

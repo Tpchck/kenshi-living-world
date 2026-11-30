@@ -112,4 +112,9 @@ last_verified: 2026-11-23
 
 ## Famine refugees leave hungry (30.11)
 A refugee column made for `famine` or `famine_refugees` is passed to `KMM_Tempo.start_hungry` (NAT.hungry), so the drifter package's
-plea (beggars, package 3951) can speak on the road. Counter `refugees_hungry` in the Traces stats; unproven that the copied template keeps 3951.
+plea (beggars, package 3951) can speak on the road. Counter `refugees_hungry` in the Traces stats; it is unproven that the copied template keeps 3951.
+
+## Wallet by tier (30.11)
+Squads spawned here get cats on their purse (`Ownerships:addMoney`, records only, never traced in game): head 300 x members x place
+(wild 0.6, caravan template 1.0) x tier step of the faction's TIER_SHIFT (0.5 .. 1.5), cap 6000. Params: `params.traces.wallet`
+(`enabled`). First call under the crash lock `probe_wallet`; sign: debug.log `WALLET give <faction> +N`, `WALLET fail`, `WALLET off`.

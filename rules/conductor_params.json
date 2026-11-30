@@ -339,6 +339,7 @@
    "arrive_radius": 9000,
    "arrive_check_seconds": 30,
    "tier_squad_size": 5,
+   "wallet": {"_doc": "Wallet by tier (economy map 4.4): a squad spawned by Traces gets head x members x place x tier step cats on its purse (Ownerships:addMoney, records only, first call under a lock; sign: debug.log WALLET give). wild 0.6 of the role floor, rich 1.0 for caravan templates. enabled=false: off.", "enabled": true, "head": 300, "wild": 0.6, "rich": 1.0, "rich_rx": "caravan", "tier_mult": {"-2": 0.5, "-1": 0.75, "0": 1.0, "1": 1.5}, "cap": 6000, "probe_log": 3},
    "refugee_size": 4,
    "caravan_dead": 3,
    "price_enabled": true,
@@ -361,6 +362,7 @@
    "qpc": true,
    "win_runs": 20
   },
+  "elite": {"_doc": "Elite know gate (kmm_elite.lua eligible): a faction whose champion carries a relic found by RelicRace (S.ext.relicrace.champ) gets relic_know added to its knowledge for the gate; know_min stays in rules/streams/elite.json. 0 = off.", "relic_know": 0.5},
   "tempo": {
    "_doc": "KMM_Tempo (kmm_tempo.lua CFG): переопределения при старте модуля; 23.11 калибровка усталости и шкалы голода",
    "run_rate": 0.06,

@@ -283,7 +283,17 @@ local function eligible(fid, S, day)
   local rich = string.format("wealth x%.2f of start, day %.0f", w0 > 0 and (f.wealth or 0) / w0 or 0, day)
   if not player_enemy(fid) then stats.not_enemy = (stats.not_enemy or 0) + 1; gate(fid, "player not an enemy", rich); return nil end
   if w0 <= 0 or (f.wealth or 0) < (P.wealth_mult or 1.5) * w0 then gate(fid, "wealth below need", rich); return nil end
-  if f.know ~= nil and f.know < (P.know_min or 1.5) then gate(fid, "knowledge below need", "know " .. tostring(f.know)); return nil end
+  if f.know ~= nil then
+    local kn, why = f.know, "know " .. tostring(f.know)
+    -- a relic found and carried by the faction's champion (RelicRace state S.ext.relicrace.champ) adds params.elite.relic_know to its knowledge
+    local okc, EP = pcall(function() return C.cfg().params.elite end)
+    local rr = S.ext and S.ext.relicrace
+    if okc and type(EP) == "table" and rr and rr.champ and rr.champ[fid] and (EP.relic_know or 0) > 0 then
+      kn = kn + EP.relic_know; why = why .. string.format(" + relic %.2f", EP.relic_know)
+      stats.relic_know = (stats.relic_know or 0) + 1
+    end
+    if kn < (P.know_min or 1.5) then gate(fid, "knowledge below need", why); return nil end
+  end
   if last_spawn[fid] and day - last_spawn[fid] < (P.faction_cooldown_days or 20) then gate(fid, "faction cooldown"); return nil end
   return (f.wealth or 0) / w0
 end
