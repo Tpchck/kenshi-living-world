@@ -3007,7 +3007,7 @@ function NAT.WPN.state(ch)
   if hands then return "weapon in hands" end
   local c = W.rd(function() return ch:isInCombatMode(true, true) end)
   if c ~= false then return "combat" end
-  if W.rd(function() return ch:isAnimal() end) then return "animal" end   -- returns the animal object, nil for people
+  if W.rd(function() return ch:isAnimal() end) then return "animal" end   -- the pass skips animals first; kept for a direct look
   local s = W.rd(function() return ch:isSlave() end)
   if s == 1 or s == true then return "slave" end   -- SlaveStateEnum IS_SLAVE; escaping and freed ones may arm themselves
   local g = rawget(_G, "KMM_Gov")
@@ -3020,11 +3020,11 @@ end
 function NAT.WPN.items(inv, gs)
   local W = NAT.WPN
   local list, wh = {}, false
-  for _, item in ipairs(inv:getAllItems()) do
+  local function add(item, forceEq)
     local gd = item:getGameData()
     local sid = gd and gd.stringID
     local rec = sid and gs[sid]
-    local eq = item.isEquipped and true or false
+    local eq = (forceEq or item.isEquipped) and true or false
     if eq and rec and (rec[3] or 0) % 2 == 1 then wh = true end
     local grp = rec and rec[2] or nil
     local ty = gd and gd.type
@@ -3032,6 +3032,9 @@ function NAT.WPN.items(inv, gs)
       local e = { sid = sid, name = tostring(gd.name or sid), data = gd, rec = rec, eq = eq, item = item }   -- ptr: frame (list of one character, dropped with the call)
       local sec = W.rd(function() return item.inventorySection end)
       if type(sec) == "string" and sec ~= "" then e.slot = sec end
+      if forceEq then   -- an equipped weapon read through getPrimaryWeapon/getSecondaryWeapon: skip it when getAllItems gave it already
+        for _, o in ipairs(list) do if o.sid == sid and o.eq and o.slot == e.slot then return end end
+      end
       e.wide, e.high = W.num(function() return item.itemWidth end), W.num(function() return item.itemHeight end)
       e.xbow = grp == "crossbow" or ty == 107 or W.obj(function() return item:isCrossbow() end) ~= nil
       e.cat = (not e.xbow) and grp and W.GROUP[grp] or nil
@@ -3056,6 +3059,16 @@ function NAT.WPN.items(inv, gs)
       list[#list + 1] = e
     end
   end
+  local nall = 0
+  for _, item in ipairs(inv:getAllItems()) do nall = nall + 1; add(item, false) end
+  local nbase = #list
+  -- equipped weapons: getAllItems is not proven to carry the slot items (a 30.11 pass saw "no weapon" in 90 % of the looks)
+  local pw, sw = W.obj(function() return inv:getPrimaryWeapon() end), W.obj(function() return inv:getSecondaryWeapon() end)
+  for _, w in ipairs({ pw or false, sw or false }) do
+    if w then pcall(add, w, true) end
+  end
+  W.rdn = { all = nall, num = W.num(function() return inv:getNumItems() end), base = nbase, added = #list - nbase,
+            prim = pw and "yes" or "no", sec = sw and "yes" or "no" }
   return list, wh
 end
 function NAT.WPN.stats(ch)
@@ -3267,7 +3280,21 @@ function NAT.WPN.look(ch, r, gs)
   local oki, list, wh = W.probe("wpn_items", function() local i = ch:getInventory(); local l, w = W.items(i, gs); return l, w end)
   if not oki then error("items: " .. tostring(list)) end
   if wh then W.count("off-world wearer"); return nil end
-  if #list == 0 then W.count("no weapon"); return nil end
+  if #list == 0 then
+    W.count("no weapon")
+    if (W.nprobe or 0) < 3 and W.rdn then   -- first-call probe: what the reads see on an NPC counted unarmed
+      W.nprobe = (W.nprobe or 0) + 1
+      local x = W.rdn
+      dlog(string.format("wpn probe no weapon: getNumItems=%s getAllItems=%s weapons(base)=%s added by equipped read=%s primary=%s secondary=%s hasWeaponEquipped=%s",
+        tostring(x.num), tostring(x.all), tostring(x.base), tostring(x.added), x.prim, x.sec,
+        tostring(W.rd(function() return ch:getInventory():hasWeaponEquipped() end))))
+    end
+    return nil
+  end
+  if W.rdn and W.rdn.added > 0 and (W.nadd or 0) < 3 then
+    W.nadd = (W.nadd or 0) + 1
+    dlog(string.format("wpn probe equipped read: getNumItems=%s getAllItems=%s base weapons=%s added=%s", tostring(W.rdn.num), tostring(W.rdn.all), tostring(W.rdn.base), tostring(W.rdn.added)))
+  end
   local spare = 0
   for _, e in ipairs(list) do if not e.eq or e.slot == "hip" then spare = spare + 1 end end
   if spare == 0 then W.count("nothing spare"); return nil end
@@ -3371,9 +3398,15 @@ function NAT.WPN.pass(px, pz)
         if W.ncd > 3000 then W.cd, W.ncd = {}, 0 end
         if not W.cd[h] then W.ncd = W.ncd + 1 end
         W.cd[h] = now + (P.wpn_look_gap or 120)
-        looked = looked + 1; W.n.looked = W.n.looked + 1
-        local okl, res = pcall(W.look, r.ch, r, gs)
-        if not okl then
+        local okl, res
+        if W.rd(function() return r.ch:isAnimal() end) then   -- returns the animal object, nil for people; not a look
+          W.count("animal")
+        else
+          looked = looked + 1; W.n.looked = W.n.looked + 1
+          okl, res = pcall(W.look, r.ch, r, gs)
+        end
+        if okl == nil then   -- an animal: nothing more
+        elseif not okl then
           W.errs = W.errs + 1
           if W.errs <= 5 then dlog("wpn FAIL: " .. tostring(res)) end
         elseif res then

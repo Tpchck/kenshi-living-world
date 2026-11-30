@@ -60,6 +60,7 @@ last_verified: 2026-11-23
 - Test: build/KMM_Conductor/_dev/test_weapons.py.
 - Signs (debug.log): `wpn read (first): ...` (readings are not `?`, slot is back/hip), `wpn ok: <who> takes ... into back, over ...; old -> hip|main`,
   `wpn FAIL: ...`, every 10 min `wpn: looked N, taken N, failed N, ...; skipped: reason=N, ...` (reasons met before the look, such as trader or porter, count every pass); a save shows the higher grade in `back`.
+- Equipped weapons: the list of one character is getAllItems plus `getPrimaryWeapon()` and `getSecondaryWeapon()` (Inventory, documented; marked equipped, duplicates by id and slot skipped). Cause of the 30.11 "no weapon" 90 % was inferred, not proven. Animals are counted `animal` before the look and are no longer part of "looked". Signs: `wpn probe no weapon: getNumItems=.. getAllItems=.. weapons(base)=.. added by equipped read=..` (first 3 unarmed-looking NPCs) and `wpn probe equipped read: ...` (first 3 where the equipped read added a weapon); first moves may show `wpn FAIL: take old`.
 
 ## Pressure at the walls (T-007 step 2, ADR 0004; review fixes)
 - War columns and siege besiegers (tag `siege_besiegers`; the storm still walks in) run the vanilla package 5201 (patrol around the spawn point, signal 6, unloaded PATROL_SHORTRANGE),
