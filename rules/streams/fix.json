@@ -39,7 +39,8 @@
   "_doc": "Playtest 30.11 (tools/streams/fix.py mesh_swap): female meshes without the binormal the skinned shader reads are never drawn and throw a render exception each frame; the record wears its own male mesh (scan: job tmp meshscan_20261130.md)",
   "map": {
    "5007271-DruidHelm.mod": {"mesh female": ".\\mods\\DruidHelm\\DruidHelm.mesh"},
-   "1535112-Hiver_Expansion.mod": {"mesh female": ".\\mods\\Hiver_Expansion\\items\\armour\\meshes\\BoneChest.mesh"}
+   "1535112-Hiver_Expansion.mod": {"mesh female": ".\\mods\\Hiver_Expansion\\items\\armour\\meshes\\BoneChest.mesh"},
+   "38-40K Necrons.mod": {"mesh": "./mods/40K Necrons/Mesh/Necrons-DY-FACE.mesh", "mesh female": "./mods/40K Necrons/Mesh/Necrons-DY-FACE.mesh", "_n": "Necrons-face.mesh has no bone assignments (does not follow the head); the Death Mark mask mesh of the same mod does"}
   }
  },
  "asset_fix": {"_doc": "Вылет 19.11 13:26 (после Loaded mesh doesn't exist): записи типов types, попадающие в игру, с путём к mesh, которого нет ни в игре, ни в модах, получают путь из map (sid -> поле -> путь); без пути сборка падает (tools/streams/fix.py asset_fix).", "enabled": true, "types": {"MAP_FEATURES": ["mesh"], "RACE": ["male mesh", "female mesh"]}, "map": {"52165-Newwworld.mod": {"mesh": ".\\data\\newland\\Assets\\Buildings\\Tarsand_Fractal_Distiller01_Tower.mesh"}, "53819-Newwworld.mod": {"mesh": ".\\data\\newland\\Assets\\Buildings\\AshDome-RUIN-WallS-EXT01.mesh"}, "1535099-Children.mod": {"male mesh": ".\\data\\character\\meshes\\human\\human_male.mesh", "female mesh": ".\\data\\character\\meshes\\human\\human_female.mesh"}, "15580242-Rideable Bull Race.mod": {"male mesh": ".\\data\\character\\meshes\\human\\human_male.mesh", "female mesh": ".\\data\\character\\meshes\\human\\human_female.mesh"}, "1535357-GenMod.mod": {"male mesh": ".\\data\\character\\meshes\\human\\human_male.mesh", "female mesh": ".\\data\\character\\meshes\\human\\human_female.mesh"}, "11-Kenshi Bloodlines.mod": {"male mesh": ".\\data\\character\\meshes\\human\\human_male.mesh", "female mesh": ".\\data\\character\\meshes\\human\\human_female.mesh"}, "1535104-Throes of Obedience.mod": {"female mesh": ".\\mods\\Throes of Obedience\\Behemoth Arm.mesh"}}},
@@ -571,6 +572,10 @@
   "enabled": true,
   "_doc": "аудит мусора 2026-11-14 (docs/history.md): unlink — снять ссылки на отладочную запись (cats — только в этих категориях); rename — дать заглушке нормальное имя",
   "unlink": [
+   {
+    "sid": "1535158-Thrasher_Warbot.mod",
+    "_n": "Thrasher Weapon Mount: the backpack mesh has no binormal and no bone assignments (a worn skinned draw throws a render exception each frame, as the Beak hair did; playtest 30.11 scan); a cosmetic mount, unlinked from wearers and shops"
+   },
    {
     "sid": "10-Beak Thing_Hair.mod",
     "cats": ["hairs"],
