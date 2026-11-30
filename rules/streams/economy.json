@@ -45,6 +45,13 @@
     "cap_by_name_rx": [
       {"rx": "\\b(Hungry|Starving)\\b", "min": 0, "max": 15, "_doc": "B4 Н10: голодные бандиты — пара монет, не 20-300 (правило понижает; wardrobe.loot.empty_pockets.name_rx то же)"}
     ],
+    "place": {
+      "_doc": "Economy map 4.4 (30.11): the role floors above scale by where the character lives, so respawned residents and poor roaming squads stop printing cats. rich = in a caravan or slaver squad with at least rich_min_members (risk equals reward) keeps the full floor; wild = any other squad (roaming, camps, ruins); town = only in residents or bar squads of a live town. Floors only ever raise: vanilla is 0-200. Off: enabled=false (full floors as before).",
+      "enabled": true,
+      "mult": {"rich": 1.0, "wild": 0.6, "town": 0.35},
+      "rich_squad_rx": "(?i)caravan|crabavan|slaver|slave trader|slave master|merchant nomads",
+      "rich_min_members": 3
+    },
     "skip_name_contains": [
       "test",
       "initialisation",
@@ -130,9 +137,10 @@
     ]
   },
   "vendor_turnover": {
-    "_doc": "Торговцы обновляют ассортимент чаще: refresh ≥ from_hours → to_hours (только у is trader).",
+    "_doc": "Торговцы обновляют ассортимент чаще: refresh ≥ from_hours → to_hours (только у is trader). Economy map 4.1 (30.11): only shops whose name matches food_rx; every other trader keeps 24 h (no fast refill to sell a hoard into). No food_rx = all shops as before.",
     "from_hours": 24.0,
-    "to_hours": 16.0
+    "to_hours": 16.0,
+    "food_rx": "(?i)\\bbars?\\b|bakery|brew|distill|saloon|\\binn\\b|food|meat|fish|farm|crops|restaur|cook"
   },
   "farm_pace": {
     "_doc": "FARM_DATA pace. MEGA Item Integration Patch raised growth time x5 and harvest time about x2 on 42 farms; 38 farms of other mods stayed fast (FM Wheat 22 vs MEGA 110), so a built farm out-earned any town. Farms no MEGA layer touches get the same factors. skip_name_rx keeps Wood Farm (harvest 4800), SC crystal Farm and Pasture as they are.",

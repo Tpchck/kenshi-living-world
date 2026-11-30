@@ -22,15 +22,49 @@ import _items
 f32 = lambda v: struct.unpack("<f", struct.pack("<f", v))[0]  # noqa: E731
 
 
+def _money_places(ctx, P):
+    """Character sid -> place tier for the wallet floor (money_by_role.place; docs/ideas/economy-map.md 4.4): rich = in a caravan or
+    slaver squad with guards (risk equals reward), town = only in residents / bar squads of a live town, wild = any other squad
+    (roaming, camps, ruins). Rich beats wild beats town. Tier -> mult of the role floor."""
+    M = ctx.M
+    rich_rx = re.compile(P["rich_squad_rx"])
+    town_sq = set()
+    for t in ctx.all("TOWN"):
+        if t.values.get("REMOVED"):
+            continue
+        for c in ("residents", "bar squads", "default resident"):
+            town_sq |= {r.target for r in t.refs.get(c, [])}
+    rank = {"town": 0, "wild": 1, "rich": 2}
+    out = {}
+    for q in ctx.all("SQUAD_TEMPLATE"):
+        members = [r.target for c in ("leader", "squad", "squad2", "squad3") for r in q.refs.get(c, [])
+                   if r.target in M and M[r.target].type_name == "CHARACTER"]
+        if rich_rx.search(q.name or "") and len(set(members)) >= int(P["rich_min_members"]):
+            tier = "rich"
+        else:
+            tier = "town" if q.sid in town_sq else "wild"
+        for m in members:
+            if m not in out or rank[tier] > rank[out[m]]:
+                out[m] = tier
+    return out
+
+
 def _money(ctx, s, rules):
-    """Деньги по ролям (поля money min/max). Трофеи бандитов (поле clothing) — в WARDROBE (DECISIONS 2026-11-11)."""
+    """Деньги по ролям (поля money min/max). Трофеи бандитов (поле clothing) — в WARDROBE (DECISIONS 2026-11-11).
+    money_by_role.place (switch enabled): the floor scales by place (rich 1.0, wild, town) so respawned residents and poor roaming
+    squads stop printing cats; counters money_place:<tier>."""
+    P = (rules.get("money_by_role") or {}).get("place") or {}
+    places = _money_places(ctx, P) if P.get("enabled") else {}
     for it in ctx.all("CHARACTER"):
         if re.search(r"-KMM_\w+\.mod$", it.sid):  # новые записи других потоков — не наши
             continue
-        vals = money_norm(it)  # нормы — tools/streams/_shared.py
+        tier = places.get(it.sid)
+        vals = money_norm(it, float(P["mult"][tier]) if tier else 1.0)  # нормы — tools/streams/_shared.py
         if vals:
             s.change(it.sid, values=vals)
             s.report[f"money:{role_of(it)}"] += 1
+            if tier:
+                s.report[f"money_place:{tier}"] += 1
 
 
 def _items_block(ctx, s, rules):
@@ -442,8 +476,13 @@ def build(ctx, s, rules):
 
     # оборот торговцев
     vt = rules["vendor_turnover"]
+    food_rx = re.compile(vt["food_rx"]) if vt.get("food_rx") else None   # only food and drink shops restock faster; the rest keep 24 h
     for q in ctx.all("SQUAD_TEMPLATE"):
         import fence_cash   # fences: refresh time by place, written in fix.vendor_cash_cap only
+        if food_rx and not food_rx.search(q.name or ""):
+            if q.values.get("is trader"):
+                s.report["vendor_refresh_kept_24h"] += 1
+            continue
         if q.values.get("is trader") and not fence_cash.is_fence(q) and f32(float(q.values.get("vendors refresh time", 24.0))) >= f32(vt["from_hours"]):
             squad_delta(q.sid)[0]["vendors refresh time"] = F32(vt["to_hours"])
             s.report["vendor_refresh_faster"] += 1

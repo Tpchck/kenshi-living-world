@@ -24,7 +24,11 @@ last_verified: 2026-11-23
 ## How it works
 - `money_by_role`: CHARACTER money min / max by NPC class (raise only; the hungry get a few coins: the single lowering, `cap_by_name_rx`). Single source of
   money norms: `_shared.money_norm`.
-- `thieves`: a second AI package for thieves; `caravans`: TOWN roaming squads from trade towns; `vendor_turnover`: vendors renew stock faster.
+  `money_by_role.place` (switch `enabled`, economy map 4.4): the floor times `mult` by where the character lives: rich 1.0 (caravan or slaver squad
+  of 3 or more), wild 0.6 (roaming, camps, ruins), town 0.35 (residents and bar squads only); vanilla is 0-200, floors still only raise. Counters
+  `money_place:<tier>` (597 town, 885 wild, 34 rich on the merged data). Bandit wild 300 -> 180, civilian town 250 -> 88, law town 600 -> 210,
+  trader boss in a caravan stays 1500.
+- `thieves`: a second AI package for thieves; `caravans`: TOWN roaming squads from trade towns; `vendor_turnover`: only food and drink shops (`food_rx`) renew in 16 h; every other trader keeps 24 h (counter `vendor_refresh_kept_24h`; economy map 4.1).
 - `relic_buyers`: the Tech Hunters HQ town culture (`empire SW override`, also used by several United Cities towns), `extra_cultures` (`empire lawless`) and WH faction trade cultures (none has one today) pay 200 % for catalog RELIC records of type ITEM and for `rare_items` (AI Core, Engineering Research, Skeleton Eye, Power Core, Ancient Science Book, Capacitor; CPU Unit stays out as a quest good). Lever limit: fcs.def ITEMS_CULTURE `trade prices` takes ITEM records only, so ARMOUR and WEAPON relics (the whole catalog RELIC set today) get no per-record buyer premium (report `relic_buyers:items_no_lever`). The other price fields are global or per vendor squad (CONSTANTS price mults, SQUAD_TEMPLATE `buy mult`) and would move every good, so they are not used. Shop stock ceilings are enforced by the elite_trophy stream.
 - `items` block (`_items.py` classification, `items_audit.py`): prices, book and note prices, dead items into thematic vendor lists. Owns CHARACTER money,
   trade / thief / caravan

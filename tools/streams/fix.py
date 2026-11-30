@@ -33,6 +33,9 @@ def build(ctx, s, rules):
     bounty_one_source(ctx, s, rules)
     tk_named(ctx, s, rules)
     vendor_cash_cap(ctx, s, rules)
+    import fix_income   # economy map 4.7, 4.8: income caps, one house price scale
+    fix_income.income_caps(ctx, s, rules)
+    fix_income.house_price_scale(ctx, s, rules)
     production_cap(ctx, s, rules)
     owner_restore(ctx, s, rules)
     spawn_restore(ctx, s, rules)
@@ -1689,6 +1692,9 @@ def vendor_cash_cap(ctx, s, rules):
     if VC.get("fences"):   # fence cash and refresh by place: the same owner, after the cap (tools/streams/fence_cash.py)
         import fence_cash
         fence_cash.apply(ctx, s, VC["fences"])
+    if VC.get("till"):   # finite till of ordinary shops by town class and owner (economy-map 4.1)
+        import fence_cash
+        fence_cash.till(ctx, s, VC["till"])
 
 
 def text_en(ctx, s, rules):

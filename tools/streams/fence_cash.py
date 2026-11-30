@@ -100,3 +100,56 @@ def stolen(ctx, s, F, cls):
         if tier == "strict" or (tier is None and clear_rx.search(q.name)):
             if s.change(q.sid, values={"buys stolen": False}) is not None:
                 s.report["fence_stolen_cleared_" + ("strict" if tier else "unplaced")] += 1
+
+
+def is_shop(q):
+    return bool(q.values.get("is trader") and any((r.v0, r.v1, r.v2) != (2147483647,) * 3 for r in q.refs.get("vendors", [])))
+
+
+def till(ctx, s, T):
+    """Finite town till (docs/ideas/economy-map.md 4.1, playtest 30.11 "no inflation for the player"). An ordinary shop (is trader,
+    a vendor list, not a fence) with vendor money 0 gets a fixed till by the class of the town it stands in and by the town's owner;
+    vanilla re-rolled 3 000-25 000 at every restock whatever was sold, so any hoard could be walked off. Class by the shops of the
+    town (residents, bar squads, roaming squads): village < town_min, town < capital_min, capital above; a shop in several towns
+    takes the largest class. Owner: the town's faction, multiplier by rx (poor owners thinner, the Guild fatter). A shop in no
+    placed town gets the unplaced tier. Fixed vendor money stays (vendor_cash_cap max caps it). Own switch T["enabled"];
+    counters till_<class>, till_unplaced, till_owner_<name>, till_total."""
+    if not T.get("enabled"):
+        return
+    fences = {q.sid for q in ctx.all("SQUAD_TEMPLATE") if is_fence(q)}
+    shops = {q.sid for q in ctx.all("SQUAD_TEMPLATE") if is_shop(q) and q.sid not in fences}
+    order = ("village", "town", "capital")
+    place = {}   # shop sid -> (class index, owner mult, owner name)
+    for t in sorted(ctx.all("TOWN"), key=SY._key):
+        if t.values.get("REMOVED"):
+            continue
+        here = {r.target for c in TERMS for r in SY._live(t.refs.get(c, [])) if r.target in shops}
+        if not here:
+            continue
+        n = len(here)
+        ci = 2 if n >= int(T["capital_min"]) else (1 if n >= int(T["town_min"]) else 0)
+        om, on = 1.0, "plain"
+        facs = [ctx.M[r.target].name for r in SY._live(t.refs.get("faction", [])) if r.target in ctx.M]
+        for rule in T["owners"]:
+            if any(re.search(rule["rx"], f) for f in facs):
+                om, on = float(rule["mult"]), rule["name"]
+                break
+        for sid in here:
+            if sid not in place or ci > place[sid][0]:
+                place[sid] = (ci, om, on)
+    for sid in sorted(shops):
+        q = ctx.M[sid]
+        if q.values.get("vendor money") or 0:
+            continue
+        if sid in place:
+            ci, om, on = place[sid]
+            cls = order[ci]
+            cash = int(round(T["classes"][cls] * om / 100.0)) * 100
+            s.report["till_" + cls] += 1
+            if on != "plain":
+                s.report["till_owner_" + on] += 1
+        else:
+            cash = int(T["unplaced"])
+            s.report["till_unplaced"] += 1
+        if s.change(sid, values={"vendor money": cash}) is not None:
+            s.report["till_total"] += 1

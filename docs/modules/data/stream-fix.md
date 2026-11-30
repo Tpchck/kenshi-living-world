@@ -4,7 +4,7 @@ kind: data
 pillar: infra
 status: on
 switch: "rules/streams/fix.json: 30 sections with enabled flags (icon_fix, race_unlink, race_placeholders, ck_off, owner_restore, pa_zone, asset_fix, font, text_en,
-  production_cap, vendor_cash_cap, survival_start, castaway_world, test_start, race_anim_auto, atmosphere, zone_fix, race_link, faction_merge, junk_unlink,
+  production_cap, vendor_cash_cap (till), income_caps, house_price, survival_start, castaway_world, test_start, race_anim_auto, atmosphere, zone_fix, race_link, faction_merge, junk_unlink,
   homeless_faction, xp_curve, rivals, reactive_world, vanilla_combat, race_part_health, race_editor, town_squads, campaign_audit, relation_check); rules/streams/lorefit.json: absent_subjects"
 files:
   - "tools/streams/fix.py"
@@ -145,6 +145,23 @@ tools/test/test_hunger_robbers.py. Passive sign: buys-stolen count by town in th
 mark after a theft) needs the Stock model: the `theft` event and a per-town `short` table exist there, nothing hooks them yet.
 Signs: cash of Lagoon and Mourn buyers below its cap after sales, thin cash in lawful-town fences. Unproven [?]: the engine's
 use of vendor money when set (default rule 0.25 x stock, 3000..25000) and whether refresh holds a cap of cash.
+
+## Economy caps (economy map 4.1, 4.7, 4.8; playtest 30.11 "no inflation for the player")
+- Till (`vendor_cash_cap.till`, fence_cash.till, switch `enabled`): an ordinary shop (trader with a vendor list, not a fence) with vendor money 0 gets
+  a fixed till by town class (shops in the town: below 4 village 1500, below 10 town 4000, else capital 10000; a shop in several towns takes the
+  largest) times the owner (poor outlaw, reaver, cannibal, peasant factions 0.6; Traders Guild and United Cities 1.2); a shop in no placed town 3000.
+  The engine adds +-40 %. `vendor_cash_cap.max` is 25000 (was 100000). Counters `till_village/town/capital/unplaced/total`,
+  `till_owner_poor/guild`, `vendor_cash_capped`; on the merged data 302 shops set (49 village, 31 town, 109 capital, 113 unplaced), 46 cut to 25000.
+  Restock: economy `vendor_turnover.food_rx` (see stream-economy.md). Test: tools/test/test_economy_caps.py.
+- Income caps (`income_caps`, tools/streams/fix_income.py, switch `enabled`): third-party lines only, our lines and loans untouched. Escort Mission
+  pay <= 6000 (50 lines cut from up to 45000), dice win <= 6400 and stake <= 3200 (the top two rungs of the doubling ladder, number in the text
+  follows), bank notes of social lives (UC) lines 130-134 <= 3000 a week (was 1000-10000), `bounty_max` 100000 (World Eater - Case 8888888 -> 100000).
+  Counters `income_cap:<name>`, `income_cap_text:<name>`, `bounty_capped`. Read but left: quest rewards of Companion Quest - Morse, Rusty Raiders,
+  Brotherhood of Flesh turn-ins 20000, loans of Dialogue.mod, social lives dice lines 10000-50000 (stakes not read). Escort conditions unread.
+- One house price scale (`house_price`, fix_income.house_price_scale, switch `enabled`): every faction with a placed city gets its class value
+  (capital 20: United Cities, Traders Guild; major 15: Holy Nation, Tech Hunters; regional 10; minor 7.5; small 5); mod-faction cities (13, listed as
+  `house_price_default:<name>`) and Anti-Slavers join small; 14 factions rewritten. The player's price change is a data line, not an engine call.
+  Passive sign: `building cost mult` of those factions in the merged data; house prices in a town of Oni, Rusty Raiders or Cyborgs near 5 x vanilla base.
 
 ## Override audit 29.11 (playtest word: adapt the mods to each other)
 Rule per field: a technical fix beats balance; a patch beats its parent; of two balance mods the one whose numbers are its stated point

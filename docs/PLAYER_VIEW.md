@@ -67,7 +67,7 @@ Source: data/lore_audit.json (unique characters, dialogue names); data-fcs.md 3.
 ## Trade
 Shops are traders with a vendor list; price is the base value times the town's goods multiplier times the faction's trade culture
 (order unknown). Trade cultures list illegal and forbidden items; some traders buy stolen or illegal goods. In the build, a trader's
-cash is capped at 100 000 for mod traders.
+cash is capped at 25 000 and an ordinary shop has a fixed till by town class and owner (docs/modules/data/stream-fix.md).
 Source: docs/engine/world.md "Prices and law"; data-fcs.md (squad template `buys stolen/illegal`); docs/PLAYER_GUIDE.md:31.
 
 ## Building and the base

@@ -9,8 +9,9 @@ _ECON = (KMM_ROOT + r"\rules\streams\economy.json")
 _mr = None
 
 
-def money_norm(it):
-    """Новые money min/max для персонажа по его NPC class (только повышение) или {} если менять не нужно."""
+def money_norm(it, mult=1.0):
+    """Новые money min/max для персонажа по его NPC class (только повышение) или {} если менять не нужно.
+    mult: доля нормы по месту (rules economy money_by_role.place; 1.0 — полная норма, как раньше)."""
     global _mr
     if _mr is None:
         _mr = json.load(open(_ECON, encoding="utf-8"))["money_by_role"]
@@ -23,7 +24,8 @@ def money_norm(it):
     if not rule or it.values.get("slave", 0) or any(x.lower() in it.name.lower() for x in _mr["skip_name_contains"]):
         return {}
     cmin, cmax = int(it.values.get("money min", 0)), int(it.values.get("money max", 200))
-    nmin, nmax = max(cmin, rule["min"]), max(cmax, rule["max"], rule["min"])
+    rmin, rmax = int(round(rule["min"] * mult)), int(round(rule["max"] * mult))
+    nmin, nmax = max(cmin, rmin), max(cmax, rmax, rmin)
     return {"money min": nmin, "money max": nmax} if (nmin, nmax) != (cmin, cmax) else {}
 
 
