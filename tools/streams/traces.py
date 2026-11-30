@@ -537,7 +537,7 @@ def build(ctx, s, rules):
     # the runtime wallet of KMM_Traces (out["purse"], read as TR.purse).
     cand = set(runtime_template_lists(out)["traces.json"]) | set(town_templates.values())
     def _has_purse(sid):
-        it = s.items.get(sid) or ctx.get(sid)
+        it = s.mb.items.get(sid) or ctx.M.get(sid)
         return bool(it is not None and (it.values.get("vendor money") or 0) > 0)
     out["purse"] = sorted(sid for sid in cand if _has_purse(sid))
     s.report["purse_templates"] = len(out["purse"])
