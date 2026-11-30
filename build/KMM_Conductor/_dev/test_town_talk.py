@@ -82,6 +82,7 @@ tick(500)
 -- дело: вылечил чужого
 local w = MKCH("Wounded Drifter", dfid, town.x + 700, town.z + 700, {})
 for i = 1, 5 do FIRE("CharStats::xpFirstAid", { me = pc }, w, 5) end
+KMM_Nemesis._N.debt_drain()   -- the hook queues; the main thread makes the debt
 check(#NM.deeds() == 1 and NM.deeds()[1].k == "debt_made_healed", "deed recorded with place: " .. #NM.deeds())
 -- вне города — молчат; в городе, но весть ещё не разошлась — молчат
 CLOCK = CLOCK + 200; tick(500.1)

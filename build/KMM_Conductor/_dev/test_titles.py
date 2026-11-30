@@ -71,7 +71,7 @@ local pc = MKCH("Beep", pf or "player", town.x + 500, town.z + 500, { player = t
 PCS[1] = pc; CHARS[1] = pc
 tick(500)
 local function evs2(ty) local n, last = 0, nil; for _, e in ipairs(S.events) do if e.type == ty then n = n + 1; last = e end end; return n, last end
-local function heal(nm) local w = MKCH(nm, dfid, town.x + 600, town.z + 600, {}); for i = 1, 5 do FIRE("CharStats::xpFirstAid", { me = pc }, w, 5) end end
+local function heal(nm) local w = MKCH(nm, dfid, town.x + 600, town.z + 600, {}); for i = 1, 5 do FIRE("CharStats::xpFirstAid", { me = pc }, w, 5) end; KMM_Nemesis._N.debt_drain() end   -- the hook queues; the main thread makes the debt
 local function free(nm) local w = MKCH(nm, dfid, town.x + 600, town.z + 600, {}); CLOCK = CLOCK + 1; FIRE("CharStats::xpLockpicking", { me = pc }, 10, true); FIRE("Character::setChainedMode", w, false) end
 heal("Anna Kor"); heal("Bel Mar")
 check(NM.player_title() == nil and (evs2("nemesis_title")) == 0, "two good deeds: no title yet")
