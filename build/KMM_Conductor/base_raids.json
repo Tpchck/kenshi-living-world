@@ -15,8 +15,26 @@
    "name": "Dust Bandits",
    "price": 500,
    "script": "811006-KMM_Fix.mod",
-   "script_file": "kmm_pact_dust.lua",
-   "state": "810800-KMM_Fix.mod"
+   "script_file": "kmm_pay_pact_dust_500.lua",
+   "state": "810800-KMM_Fix.mod",
+   "tiers": [
+    [
+     500,
+     500
+    ],
+    [
+     20000,
+     2000
+    ],
+    [
+     50000,
+     5000
+    ],
+    [
+     100000,
+     10000
+    ]
+   ]
   },
   {
    "campaigns": 5,
@@ -30,8 +48,22 @@
    "name": "Traders Guild",
    "price": 2000,
    "script": "811106-KMM_Fix.mod",
-   "script_file": "kmm_pact_guild.lua",
-   "state": "810801-KMM_Fix.mod"
+   "script_file": "kmm_pay_pact_guild_2000.lua",
+   "state": "810801-KMM_Fix.mod",
+   "tiers": [
+    [
+     2000,
+     2000
+    ],
+    [
+     50000,
+     5000
+    ],
+    [
+     100000,
+     10000
+    ]
+   ]
   },
   {
    "campaigns": 10,
@@ -47,8 +79,26 @@
    "name": "The Holy Nation",
    "price": 1000,
    "script": "811206-KMM_Fix.mod",
-   "script_file": "kmm_pact_holy.lua",
-   "state": "810802-KMM_Fix.mod"
+   "script_file": "kmm_pay_pact_holy_1000.lua",
+   "state": "810802-KMM_Fix.mod",
+   "tiers": [
+    [
+     1000,
+     1000
+    ],
+    [
+     20000,
+     2000
+    ],
+    [
+     50000,
+     5000
+    ],
+    [
+     100000,
+     10000
+    ]
+   ]
   },
   {
    "campaigns": 4,
@@ -65,8 +115,26 @@
    "name": "Shek Kingdom",
    "price": 1500,
    "script": "811306-KMM_Fix.mod",
-   "script_file": "kmm_pact_shek.lua",
-   "state": "810803-KMM_Fix.mod"
+   "script_file": "kmm_pay_pact_shek_1500.lua",
+   "state": "810803-KMM_Fix.mod",
+   "tiers": [
+    [
+     1500,
+     1500
+    ],
+    [
+     20000,
+     2000
+    ],
+    [
+     50000,
+     5000
+    ],
+    [
+     100000,
+     10000
+    ]
+   ]
   },
   {
    "campaigns": 8,
@@ -83,8 +151,22 @@
    "name": "United Cities",
    "price": 3000,
    "script": "811406-KMM_Fix.mod",
-   "script_file": "kmm_pact_uc.lua",
-   "state": "810804-KMM_Fix.mod"
+   "script_file": "kmm_pay_pact_uc_3000.lua",
+   "state": "810804-KMM_Fix.mod",
+   "tiers": [
+    [
+     3000,
+     3000
+    ],
+    [
+     50000,
+     5000
+    ],
+    [
+     100000,
+     10000
+    ]
+   ]
   }
  ]
 }

@@ -1,9 +1,9 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261128_220558",
-"commit": "0711d64",
-"dirty": false,
-"count": 667,
+"stamp": "20261130_095849",
+"commit": "e05a1c4",
+"dirty": true,
+"count": 672,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -181,10 +181,6 @@
 "md5": "8c0dfa0ce3a2ba5352c121048d15f455",
 "src": "workshop:3515957691"
 },
-"Personalities EXPANDED.mod": {
-"md5": "3bf8c96fd0dc0619ce1217656658ebca",
-"src": "workshop:3704539745"
-},
 "Let's Talk.mod": {
 "md5": "a631d59b0d4e9b3de70dfd3c969e3cbd",
 "src": "workshop:1575316590"
@@ -264,10 +260,6 @@
 "Add blow motions.mod": {
 "md5": "9123720a32cba2ac28a32de8c6ceb87a",
 "src": "workshop:1933993084"
-},
-"megakick_anim_fix.mod": {
-"md5": "50f55c9d13215119b8c9d58250e16e7d",
-"src": "workshop:2456724002"
 },
 "More Combat Animation.mod": {
 "md5": "a9ed06440c36c8f3cab2429ef0cef83d",
@@ -1950,7 +1942,7 @@
 "src": "workshop:3006827384"
 },
 "SquadAutonomy.mod": {
-"md5": "54cefbd354a4e781e62576eeb2abbbeb",
+"md5": "335b95da20e8e2f84067ed64f76eb94b",
 "src": "workshop:3800729618"
 },
 "RadiantFaces.mod": {
@@ -2533,6 +2525,10 @@
 "md5": "0bb14e352de6ecd3e8f0937ca3f395d1",
 "src": "workshop:3606059222"
 },
+"A Standalone Musket Mod.mod": {
+"md5": "4224b2b37e5fbe451845b821f3eef357",
+"src": "workshop:3387751018"
+},
 "Muskets for Gun Framework.mod": {
 "md5": "acdcf82265d55c1fdc771fe2fb8660d7",
 "src": "workshop:3606978260"
@@ -2544,10 +2540,6 @@
 "Muskets of Kenshi.mod": {
 "md5": "b1554f36bfde2bbc033344800f036049",
 "src": "workshop:2180975180"
-},
-"A Standalone Musket Mod.mod": {
-"md5": "4224b2b37e5fbe451845b821f3eef357",
-"src": "workshop:3387751018"
 },
 "Katanas and Firelock CN.mod": {
 "md5": "feef448c0144210dc86100772e34f876",
@@ -2569,6 +2561,10 @@
 "md5": "c1fc7b10deb4f17f019c711c380f06aa",
 "src": "workshop:3778343242"
 },
+"Straw Cape Mino.mod": {
+"md5": "37b513dd75559d7b1ecdc3a77ff9ebde",
+"src": "workshop:3827822822"
+},
 "Towns Expansion.mod": {
 "md5": "0653ff3bcabf6821a1d16f21a7ef8a79",
 "src": "workshop:3012631009"
@@ -2577,12 +2573,32 @@
 "md5": "a1e4b570b6563b1b15ddc85c6f20cfa9",
 "src": "workshop:3820786403"
 },
+"skeleton_frame_cover.mod": {
+"md5": "6b5e3108b5f8f693d899f9f914202b0e",
+"src": "workshop:1437125060"
+},
+"Gastronome Tweaks.mod": {
+"md5": "eadf8c0084dfca8fdbf921ec58ba7362",
+"src": "workshop:3644144167"
+},
+"gastronom TIHYD_Zoo.mod": {
+"md5": "1c3133724674abf1912e41a4f14c86a1",
+"src": "workshop:3652013960"
+},
+"GusokuArmorV1.0.mod": {
+"md5": "fb9df86318add980caa99f089fa4b9a2",
+"src": "workshop:1626304568"
+},
+"Titans Of The Old Empire.mod": {
+"md5": "26daac7c56e574b17264e344ad854093",
+"src": "workshop:3260271439"
+},
 "Reactive World.mod": {
 "md5": "79f399bea134e8ddf9d771ee1799aa17",
 "src": "workshop:1358096888"
 },
 "KMM_Merged.mod": {
-"md5": "ca18a4122daa0a4a39acb0418c02a531",
+"md5": "bea3fb164d54a179d5b5bd8f6b11c5e0",
 "src": "build"
 },
 "CATO Reactive World.mod": {
@@ -2593,52 +2609,56 @@
 "md5": "2b9cb806c1cb248f575d190677353c36",
 "src": "workshop:3795714050"
 },
+"UITweaks.mod": {
+"md5": "a06131087af00179f485a1e470281bd7",
+"src": "workshop:3812150876"
+},
 "KMM_Core.mod": {
-"md5": "5b2905e6eddb11636bd571ca52f056c7",
+"md5": "22a7245d5bd71f702d7b6dc927b1fbba",
 "src": "build"
 },
 "KMM_Relics.mod": {
-"md5": "a2aad1b0c70977c192a8af2d793fb3ae",
+"md5": "ce03ffe17ab58d2ca466490b2923fadd",
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "d46556c6afb6d15703d55e6880540c21",
+"md5": "f69c56f97fa1385a345daeec77f610eb",
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "89d593ef10c4f3de8d36e2d592c6b5ef",
+"md5": "c02185069e6f215c7f5a112319cebb4e",
 "src": "build"
 },
 "KMM_Behavior.mod": {
-"md5": "1af2da6d6ed8513ceac67627e9c32d7b",
+"md5": "79c3454c072d7407f0b99d6c22471a38",
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "e9342fe031ab0c0b6e5a29c772d934bf",
+"md5": "5d08df437d39fd7ea69d40202f7a4c60",
 "src": "build"
 },
 "KMM_Tech.mod": {
-"md5": "c386ac2b4852621561780767e9257cb5",
+"md5": "113554f940a36bb9c1728bc5932d9be0",
 "src": "build"
 },
 "KMM_Build.mod": {
-"md5": "746a57cf4845bc123d4c168ad03659fc",
+"md5": "bd922892be4d49bb56becb60eb06a6d0",
 "src": "build"
 },
 "KMM_Diplo.mod": {
-"md5": "cd164eaf6bb7a2bec186bbcba88ecf1a",
+"md5": "bdc1ef2b2e8b8a04b026041820eea104",
 "src": "build"
 },
 "KMM_Town.mod": {
-"md5": "3c994a39755a65d3f7d8dba5327c26df",
+"md5": "463ba7ad466c5b333d7dc507bc32a993",
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "c72a078acfc74582141fe114a46b8f3c",
+"md5": "07f81c7e353f06ccd3dd5caca0cbac0b",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "2e40dad5fc6545007d8012893836ca6f",
+"md5": "1ec491685ade8d633dd97ad3befcf60d",
 "src": "build"
 },
 "KMM_Native.mod": {
@@ -2662,7 +2682,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "8fd5affd56e45045368172952de8786f",
+"md5": "441bc0b34f9a237dc2d28a8184d4527a",
 "src": "build"
 },
 "KMM_Vram.mod": {
