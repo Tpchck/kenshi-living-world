@@ -285,6 +285,17 @@ World and NPC side is widened; nothing the player can do is taken away; third-pa
 20. Every extortion and toll on one ladder of sums with one shared pause: yes (E11).
 21. Escort pay follows real caravans and the road's danger: yes (E12).
 22. Flat places get their own prices; fences only in lawless places and the underworld: yes (E13).
+
+Second pass (same rule, 30.11), the rows still marked ASK in section 1:
+- W14 service raises rank in the great powers; L11 patrols free their own from cages; L13 ransom, guard bribes, mob justice,
+  bar snitches, thieves' guild cover; L17 flotsam writings are forbidden books; L18 a robbed town stays wary; E14 a late
+  money sink; B7 glove clones and oversized plates; B9 recruits belong to places, join after defeat, rivals see mod
+  uniques; A5 lists that skip the Astartes, dormant content, Work for Cats: yes.
+- L12 Holy cages put heretics to death, keepers beat captives: yes under one law (ADR 0013), the player's people too, but
+  only after days in the cage, so a rescue or an escape stays possible.
+- K6 beasts raid fields and eat the knocked-out: yes under one law.
+- B6: natural hides and unarmed unlocks yes; a new cost of wearing armour no (it changes how the squad wears gear).
+- B8: Astartes earned, recruit ladder by rank, hire contracts, flesh broker yes; training caps no (they take growth away).
 23. Нужны ли дорогие повторяемые улучшения базы как поздняя трата денег? (E14)
 24. Должен ли город, где вас поймали на краже, несколько дней держаться настороже и не брать краденое? (L18)
 25. Может ли святая стража чаще ловить ваших беглых бойцов на дорогах? (L7)
