@@ -26399,7 +26399,17 @@
    "1536625-Bounties Galore.mod"
   ],
   "drug_ban": [
-   "1083-gamedata.base"
+   "1083-gamedata.base",
+   "1084-gamedata.base",
+   "1088-gamedata.base",
+   "11624-Dialogue (10).mod",
+   "1229-gamedata.base",
+   "1532719-Lore Friendly Recruitment - The Adventurer's Guild.mod",
+   "315-social lives (UC).mod",
+   "42264-gamedata.base",
+   "5008123-Kaizo.mod",
+   "51646-Dialogue.mod",
+   "defaultEmpireFactionSID"
   ],
   "slavers": [
    "1084-gamedata.base",

@@ -120,3 +120,16 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
   0.01 a day while food holds above `pop.recover_above` 0.6 (above `grow_above` 0.9 it also grows past the base by the old logistic).
 - Expected signs (offline proof, docs/ideas/world-cycle.md section 6): world pop 0.95-1.00 of base over two years, a town that falls under half is back over
   half within about 150 days, hunger deaths about 0.7 a day in the whole world at most 6, log lines `town pop under half X` then `back over half X`.
+
+## One food number (30.11, not seen in game)
+- Faction `f.hunger` (famine, unrest, revolts, GangFate) is the Stock store deficit `f.food_def` (same stores Tempo meals and refugees read); the city and
+  village count is a weight only: `params.loop.food_mix` (default 1) is the store share, and a faction without a store reading keeps the count alone.
+- Signs: `famine` events only for factions whose towns show Stock food under about 0.35; offline cycle run: world pop 0.958/0.959 at pace 1/8, deaths 601/539,
+  towns under half at the end 3/8, test OK.
+
+## Cohesion links 6 and 8 (30.11, not seen in game)
+- `roles.drug_ban` (conductor_world.json, built by tools/conductor/gen_conductor.py) is every faction whose trade culture lists Hashish in ITEMS_CULTURE
+  illegal goods (11 factions: Holy Nation, Slave Traders, Shek, the Empire cultures); `flows_step` busts hit dope owners they are hostile to. Sign: `drug_bust`
+  events with United Cities, Shek or Slave Traders as `a`.
+- Slave raids: chance x(1 + `flows.slave_demand_mult` 0.5 x min(1, n/10)) for a slaver with a fresh `KMM_Tempo.slave_demand()` mark (read under pcall). The mark is
+  written only while Tempo `slave_caravan` is on (off by default), so the multiplier stays 1 until then. Sign: `slave_raid` from that faction within the mark's days.

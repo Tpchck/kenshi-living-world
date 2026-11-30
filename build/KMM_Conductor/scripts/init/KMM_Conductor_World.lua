@@ -390,13 +390,17 @@ function KC.flows_step()
     end
   end
   local smult = KC.CFG.throes and 1.3 or 1   -- Throes of Obedience: рабство глубже, поток ценнее
+  local demand = {}   -- Tempo's slave demand marks (slaves of a slaver lost to hunger; only written while Tempo slave_caravan is on); key is the owner fid or its visible name
+  do local ok, d = pcall(function() local T = rawget(_G, "KMM_Tempo"); return T and T.slave_demand and T.slave_demand() end); if ok and type(d) == "table" then demand = d end end
   for fid in pairs(KC.ROLE.slavers) do
     local f = KC.S.F[fid]
     if f and f.alive then
       local market = false
       for m in pairs(KC.ROLE.slave_markets) do if KC.S.F[m] and KC.S.F[m].alive and KC.rel(m, fid) >= 0 then market = true end end
       f.wealth = f.wealth + (FL.slaves_income or 6) * smult * (market and 1 or 0.4)
-      if math.random() < (FL.slave_raid_chance or 0.1) then
+      local mark = demand[fid] or demand[KC.name(fid)]
+      local dm = mark and (1 + (FL.slave_demand_mult or 0.5) * math.min(1, (mark.n or 0) / 10)) or 1   -- up to x1.5 on a fresh mark of 10 slaves
+      if math.random() < (FL.slave_raid_chance or 0.1) * dm then
         local c = {}
         for _, o in ipairs(KC.near(fid, KC.P.bus.radius)) do if not KC.S.F[o].relic and not KC.S.F[o].player and KC.power(o) < KC.power(fid) and KC.rel(fid, o) < 20 then c[#c + 1] = o end end
         table.sort(c)
@@ -481,7 +485,11 @@ function KC.flows_step()
         else local I = KC.CFG.town_info[t]; prod = prod + ((I and I.type == 3) and (FL.food_per_village or 3) or (FL.food_per_holding or 1.2)) end
       end
       prod = prod + 0.6 * #KC.allies_of(fid, { trade = true }) + (f.wealth > 400 and 2 or 0)
-      local h = KC.clamp((cons - prod) / math.max(1, cons) + ((KC.P.loop or {}).food_mix or 0.35) * (f.food_def or 0), 0, 1)   -- CORE: склады подмешиваются
+      -- one food number: the store deficit Stock keeps (f.food_def, same stores Tempo meals and refugees read); the city/village count is a weight only
+      -- (loop.food_mix = store share) and the whole answer while a faction has no store reading (f.lvl nil)
+      local struct = (cons - prod) / math.max(1, cons)
+      local mix = f.lvl and ((KC.P.loop or {}).food_mix or 1) or 0
+      local h = KC.clamp((1 - mix) * struct + mix * (f.food_def or 0), 0, 1)
       f.hunger = (f.hunger or 0) * 0.5 + h * 0.5
       if f.hunger > (FL.famine_level or 0.45) then
         local onset = not f.famine

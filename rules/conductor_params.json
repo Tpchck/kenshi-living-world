@@ -267,6 +267,8 @@
    "food_per_holding": 1.2,
    "bust_chance": 0.08,
    "slave_raid_chance": 0.1,
+   "slave_demand_mult": 0.5,
+   "_doc_slave_demand_mult": "slave raid chance x(1 + mult x min(1, n/10)) for a slaver with a fresh KMM_Tempo.slave_demand() mark of n slaves lost to hunger; design value, not lore; the mark exists only while Tempo slave_caravan is on",
    "theft_chance": 0.25
   },
   "succession": {

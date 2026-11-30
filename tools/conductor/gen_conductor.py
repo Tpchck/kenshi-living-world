@@ -709,6 +709,17 @@ def main():
         fd.setdefault("arch", arch_of(fd))
     roles = {k: [name_to_sid.get(n) or (by_name_real[n].sid if n in by_name_real and by_name_real[n].sid in facs else None) for n in v] for k, v in FLOW_ROLES.items()}
     roles = {k: [x for x in v if x] for k, v in roles.items()}
+    # drug_ban: every faction whose trade culture lists Hashish as illegal goods (ITEMS_CULTURE, installed records), not a hand list
+    hash_sids = {sid for sid, it in M.items() if it.type_name == "ITEM" and it.name == "Hashish"}
+    ban = []
+    for sid in sorted(facs):
+        fr = M.get(sid)
+        for cr in (fr.refs.get("trade culture", []) if fr is not None else []):
+            cul = M.get(cr.target)
+            if cul is not None and cul.type_name == "ITEMS_CULTURE" and hash_sids & {r.target for r in cul.refs.get("illegal goods", [])}:
+                ban.append(sid)
+            break
+    roles["drug_ban"] = ban or roles.get("drug_ban", [])
     # места: руины и точки интереса (скрап-поля, реликтовые встречи) — все города типа 4/9 с координатами
     sites = []
     # KMM_Cleanup включён (новая игра): убранные лагеря не служат «местами» (иначе события шли бы на пустое место)
