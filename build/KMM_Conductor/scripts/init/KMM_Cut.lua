@@ -265,8 +265,9 @@ end
 
 local function dismember_never()   -- the player's own option: game object (getOptions, getOptionsHolder), else settings.cfg; unreadable -> treated as never
   local v, src
-  for _, e in ipairs({ { "cut_option_a", "getOptions" }, { "cut_option_b", "getOptionsHolder" } }) do
-    local ok, r = ask(e[1], function() return _G[e[2]]().limbLossFrequency end)
+  -- getOptionsHolder first: it is the one that answers in game (30.11); getOptions is absent there and only a fallback
+  for _, e in ipairs({ { "cut_option_b", "getOptionsHolder" }, { "cut_option_a", "getOptions" } }) do
+    local ok, r = ask(e[1], function() local f = rawget(_G, e[2]); if type(f) ~= "function" then return nil end; return f().limbLossFrequency end)
     if ok and type(r) == "number" then v, src = r, e[2]; break end
   end
   if v == nil then
