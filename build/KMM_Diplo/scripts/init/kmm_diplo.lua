@@ -265,11 +265,14 @@ local function code_name(c)
   return "?"
 end
 
--- горячий путь (каждая проверка условия у каждого говорящего): только сравнения и чтение WV, без вызовов движка
+-- горячий путь (каждая проверка условия у каждого говорящего): только сравнения и чтение WV, без вызовов движка.
+-- 30.11: Dialogue::_checkCondition приходит и с рабочего потока -> хук с { workerThread = true }; обработчик читает только аргументы и
+-- свои таблицы (WV, HK), ничего не меняет в игре. LOAD GATE: флаг HK.loading обновляет главный поток (tick), а не KMM_Gov.busy() (чтение движка).
 local function on_check(_, cname, _, val)
   HK.live = true
   HK.calls = HK.calls + 1
-  local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return nil end   -- LOAD GATE: vanilla while loading
+  if HK.calls == 1 then dlog("DIPLO_COND first call reached Lua (registered with workerThread)") end
+  if HK.loading then return nil end   -- LOAD GATE: vanilla while loading
   if type(cname) ~= "number" then   -- биндинги обещают целое (BindingsReference «Enums»); иначе — запомнить тип для отчёта и попробовать число
     HK.ctype = HK.ctype or type(cname)
     cname = tonumber(cname)
@@ -291,7 +294,7 @@ local function hook_register()   -- из init: таблица кодов из д
   HK.cond, HK.base, HK.lo, HK.hi = w.cond, w.base, w.base + 1, w.base + mx
   HK.on = true
   if not HK.reg and Events and Events.on then
-    Events.on("Dialogue::_checkCondition", guarded("cond", on_check))
+    Events.on("Dialogue::_checkCondition", guarded("cond", on_check), { workerThread = true })
     HK.reg = true
     dlog(string.format("DIPLO_COND hook registered: condition %d, codes %d..%d", HK.cond, HK.lo, HK.hi))
   end
@@ -752,6 +755,7 @@ end
 local g_init = guarded("init", init)
 
 local function tick()
+  do local GVb = rawget(_G, "KMM_Gov"); HK.loading = (GVb and GVb.busy and GVb.busy()) and true or false end
   world_sync()
   if not g_init() then return end
   local now = os.clock()

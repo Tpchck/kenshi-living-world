@@ -38,6 +38,7 @@ last_verified: 2026-11-23
 - Throttle lines in debug.log (13 per session) came from Gov timer noise; fixed in d6999f6 (D).
 
 ## Signs in save/log
+- debug.log `DIPLO_COND first call reached Lua (registered with workerThread)` once: the condition hook also answers game worker-thread calls (it reads only WV; the load gate is a flag the tick sets).
 - debug.log `[KMM_Diplo] DIPLO_WORLD`, `DIPLO_COND`; session_report "dialogue bridge lines N, diplomacy decisions N".
 - Save: relation deltas after a talk (kmod.py), tribute money moved.
 

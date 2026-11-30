@@ -2056,7 +2056,18 @@ function N.debt(ch, deed)
          base, dbt.place), { leader_name = base, a = id.fid, deed = deed, region = rg, x = id.x, z = id.z })
   return dbt
 end
-function N.on_first_aid(stats, patient, dt)
+-- Worker-thread split (30.11): CharStats::xpFirstAid and xpLockpicking are raised on a game worker thread, so both are registered with
+-- { workerThread = true }. The worker part reads arguments and keeps plain values (N.heal sums, N.lock_t, a bounded queue of patient
+-- handles); N.debt (state write, emit) runs only in N.debt_drain on the main thread from N.tick. Counters: N.wstats().
+N.WQ = N.WQ or { q = {}, cap = 16, calls = {}, queued = 0, drained = 0, dropped = 0, gone = 0 }
+function N.wcount(k)
+  local c = N.WQ.calls
+  c[k] = (c[k] or 0) + 1
+  if c[k] == 1 then N.log("hook call reached Lua: " .. k .. " (registered with workerThread)") end
+end
+function N.wstats() local W = N.WQ; return { fa = W.calls.first_aid or 0, lp = W.calls.lockpick or 0, queued = W.queued, drained = W.drained, dropped = W.dropped, gone = W.gone, pending = #W.q } end
+function N.on_first_aid(stats, patient, dt)   -- worker-safe: reads and Lua tables only
+  N.wcount("first_aid")
   if N.dn() then return end
   local okm, medic = pcall(function() return stats.me end)
   if not (okm and medic) or not N.is_player(medic) or N.is_player(patient) then return end
@@ -2068,10 +2079,25 @@ function N.on_first_aid(stats, patient, dt)
   h = h + (tonumber(dt) or 0)
   if h >= N.cfg().heal_need then
     N.heal[nm] = -1
-    N.debt(patient, "healed")
+    local W = N.WQ
+    local okh, hd = pcall(function() return patient:getHandle() end)
+    if not (okh and hd) then return end
+    if #W.q >= W.cap then table.remove(W.q, 1); W.dropped = W.dropped + 1 end
+    W.q[#W.q + 1] = hd; W.queued = W.queued + 1
   else N.heal[nm] = h end
 end
-function N.on_lockpick(stats, lvl, ok)
+function N.debt_drain()   -- main thread only
+  local W = N.WQ
+  if #W.q == 0 then return end
+  local q = W.q; W.q = {}
+  for _, hd in ipairs(q) do
+    W.drained = W.drained + 1
+    local ok, ch = pcall(function() return hd:isValid() and hd:getCharacter() end)
+    if ok and ch then pcall(N.debt, ch, "healed") else W.gone = W.gone + 1 end
+  end
+end
+function N.on_lockpick(stats, lvl, ok)   -- worker-safe: one plain number
+  N.wcount("lockpick")
   if N.dn() or not ok then return end
   local okm, me = pcall(function() return stats.me end)
   if okm and me and N.is_player(me) then N.lock_t = os.clock() end
@@ -2412,8 +2438,8 @@ function N.hooks()   -- новые колбэки ядра (не _NV_): реги
       if not ok then N.hbad(N.hook_off, name, "KMM_Nemesis.hook_" .. name, "hook " .. name, err) else N.hdone("KMM_Nemesis.hook_" .. name) end
     end
   end
-  pcall(function() Events.on("CharStats::xpFirstAid", guarded("first_aid", function(st, pt, dt) local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; N.on_first_aid(st, pt, dt) end)) end)
-  pcall(function() Events.on("CharStats::xpLockpicking", guarded("lockpick", function(st, lvl, ok) local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; N.on_lockpick(st, lvl, ok) end)) end)
+  pcall(function() Events.on("CharStats::xpFirstAid", guarded("first_aid", function(st, pt, dt) N.on_first_aid(st, pt, dt) end), { workerThread = true }) end)
+  pcall(function() Events.on("CharStats::xpLockpicking", guarded("lockpick", function(st, lvl, ok) N.on_lockpick(st, lvl, ok) end), { workerThread = true }) end)
   pcall(function() Events.on("Character::setChainedMode", guarded("chained", function(ch, on) local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; N.on_chained(ch, on) end)) end)
   pcall(function() Events.on("ForgottenGUI::showTradeWindow", guarded("trade", function(gui, a, b) local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; N.on_trade(a, b) end)) end)
   N.log("debt hooks registered")
@@ -2432,6 +2458,7 @@ function N.tick()
   end
   if not N.hooked then N.hooks() end
   if not N.deeds_sub then N.sub_deeds() end
+  do local GVb = rawget(_G, "KMM_Gov"); if not (GVb and GVb.busy and GVb.busy()) then N.debt_drain() end end
   if #N.said > 0 then N.flush_said() end
   local M, O, D, C, S = N.outlaws()
   if not M then return end

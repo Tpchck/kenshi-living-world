@@ -94,6 +94,7 @@ check((evs("debt_made")) == 0, "no debt from non-player medic or own patient")
 for i = 1, 3 do FIRE("CharStats::xpFirstAid", { me = pc }, w, 5) end
 check((evs("debt_made")) == 0, "15 s of first aid: not yet")
 for i = 1, 3 do FIRE("CharStats::xpFirstAid", { me = pc }, w, 5) end
+NM._N.debt_drain()   -- 30.11: the worker-thread hook queues the patient; the main-thread tick makes the debt
 local nm1, em1 = evs("debt_made")
 check(nm1 == 1 and em1.deed == "healed", "healed debt made once: " .. nm1)
 local dh = NM.debts()[dfid .. "|Wounded Drifter"]

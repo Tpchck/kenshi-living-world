@@ -548,9 +548,10 @@ local function ko_log(msg)
   dlog(msg)
 end
 local function ko_override(med, dv)
-  KO.calls = (KO.calls or 0) + 1   -- 2026-11-15 игра: asks=0 во всех удержаниях — счётчик вызовов отличает «ядро не зовёт» от «не узнали персонажа»
+  KO.calls = (KO.calls or 0) + 1
+  if KO.calls == 1 then dlog("KO hold: first canGetUpWakeUp call reached Lua (registered with workerThread)") end   -- 2026-11-15 игра: asks=0 во всех удержаниях — счётчик вызовов отличает «ядро не зовёт» от «не узнали персонажа»
   if not dv or KO.n == 0 then return nil end
-  local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return nil end   -- LOAD GATE: vanilla while loading
+  if KO.loading then return nil end   -- LOAD GATE: vanilla while loading (flag set by ko_maint on the main thread; the override reads no engine gate)
   local me = med.me
   if not me then KO.miss_me = (KO.miss_me or 0) + 1; return nil end
   local e = KO.hold[hkey(me)]
@@ -628,7 +629,7 @@ local function ko_fail(err) ko_shutdown("override: " .. tostring(err)) end
 local function ko_hook_on()
   if KO.hook or KO.perm then return true end
   if not (Events and Events.on) then ko_shutdown("no Events.on"); return false end
-  local ok, id = pcall(function() return Events.on("MedicalSystem::canGetUpWakeUp", guarded("ko_override", ko_override, ko_fail)) end)
+  local ok, id = pcall(function() return Events.on("MedicalSystem::canGetUpWakeUp", guarded("ko_override", ko_override, ko_fail), { workerThread = true }) end)
   if not ok then ko_shutdown("Events.on: " .. tostring(id)); return false end
   if id == nil then KO.perm = true; dlog("KO hold: override handler id missing - stays registered (idle cost: one table check)")
   else KO.hook = id end
@@ -636,6 +637,7 @@ local function ko_hook_on()
 end
 -- такт: снять обработчик, когда держать некого или окно выключено (не из самого override: там ядро обходит список обработчиков)
 local function ko_maint()
+  do local GVb = rawget(_G, "KMM_Gov"); KO.loading = (GVb and GVb.busy and GVb.busy()) and true or false end
   if KO.n > 0 then
     if ko_p("ko_hold", true) == false then pcall(ko_reset, "off")
     elseif DISABLED.scan or DISABLED.ko_hold then ko_shutdown("scan stopped")

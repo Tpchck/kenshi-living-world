@@ -40,6 +40,7 @@ last_verified: 2026-11-23
   its own memory (`pg`) and `remember_lt`.
 
 ## Signs in save/log
+- logs/nemesis.log `hook call reached Lua: first_aid` / `lockpick` once each (debt hooks run with workerThread; N.debt runs only from the main-thread queue, N.wstats()); `debt_made` events as before.
 - logs/nemesis.log: `nemesis_born:`, `said:`, `vanilla_ev:`, `leader_fell:` (last lines in the file date from 18.11).
 - Save: outlaw records with `pg`; kmod.py shows the native memory of an NPC about the player.
 

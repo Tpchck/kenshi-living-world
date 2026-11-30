@@ -57,6 +57,7 @@ last_verified: 2026-11-23
   lua_lint rule `late_local` catches the pattern.
 
 ## Signs in save/log
+- debug.log `KO hold: first canGetUpWakeUp call reached Lua (registered with workerThread)` once: the Lua override also answers worker-thread calls (reads only; load gate = flag set by ko_maint); `asks` in `KO hold` lines can now be above 0.
 - debug.log `[KMM_Self] KO release ... native=N` with N > 0; `flee: ... by data`; `fearless: squad ...`.
 - debug.log `shelter: <squad> -> <town> (<type>, <dist>)` / `has none (<why>)` / `failed (<step>)`; `shelter walk: … d0 -> d1 …, package …`
   (d1 < d0 = it walks); `shelter skip: <reason> (squad, template); by reason: …` at the 1st/10th/100th/1000th skip of a reason (only
