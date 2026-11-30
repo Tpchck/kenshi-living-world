@@ -23,6 +23,7 @@ _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_k
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import json
 import os
+import re
 
 ROOT = KMM_ROOT
 OUT = os.path.join(ROOT, "build", "KMM_Stock", "scripts", "kmm_stock_items.lua")
@@ -85,6 +86,45 @@ def top_tier():
     if not d.get("enabled") or not d.get("sids"):
         raise RuntimeError("stock: build/elite_trophy_top.json is stale or empty; run the build first")
     return set(d["sids"])
+
+
+# Goods learn the mod items by item function (catalog group), not by hand: the hand list above stays the base of each tier,
+# the catalog adds every food, first-aid and drink/drug item of the merged game that passes the same gate as gear. Tier of the
+# catalog (T0 -> poor, T1 -> middle, T2 and T3 -> rich). Not goods: served-dish copies (a dish, not a ware: Hashish (Served) is
+# contraband food), human meat, cannibal and soul mods (forbidden race), contracts, daggers, blood bags; value caps keep the
+# royal and relic prices out of an ordinary shelf.
+CATALOG_GOODS = {"food": ("item:food", 2500), "med": ("item:medical", 7000), "drugs": ("item:drug", 5000)}
+GOODS_DENY = re.compile(r"served|human|cannib|dnu|dagger|contract|blood|test|dummy|crispworm|termite|mudsnack", re.I)
+GOODS_DENY_MODS = ("Soulbody", "SimpleCannibalism", "ServingAlcoholAndHashish", "KMM_")
+_GOODS = {}
+
+
+def goods():
+    """GOODS plus the catalog's food, medical and drink/drug items by item function; cached. Same shape as GOODS."""
+    if _GOODS:
+        return _GOODS
+    cat = json.load(open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8"))["items"]
+    exc = json.load(open(os.path.join(ROOT, "data", "catalog_excluded.json"), encoding="utf-8")).get("items", [])
+    excl = {x["sid"] if isinstance(x, dict) else x for x in exc}
+    wh = set(json.load(open(os.path.join(ROOT, "rules", "budget.json"), encoding="utf-8"))["wh_mods"])
+    top = top_tier()
+    have = {sid for tiers in GOODS.values() for t in tiers for sid, _ in t}
+    add = {c: [[], [], []] for c in CATALOG_GOODS}
+    for i in sorted(cat, key=lambda i: i["sid"]):
+        for c, (grp, cap) in CATALOG_GOODS.items():
+            if i["group"] != grp or i["sid"] in have or i["sid"] in excl or i["sid"] in top or i.get("race_lock"):
+                continue
+            mod = i.get("mod") or ""
+            if banned_mod(mod, wh) or any(m in mod or i["sid"].endswith("-" + m + ".mod") for m in GOODS_DENY_MODS):
+                continue
+            if not 0 < (i.get("value") or 0) <= cap or GOODS_DENY.search(i["name"]) or str(i.get("origin", "")).startswith(DIVINE_ORIGINS):
+                continue
+            if not re.search(r"[A-Za-z]", i["name"]) or i.get("nonlatin"):
+                continue
+            add[c][min(int(i["tier"][1]), 2)].append((i["sid"], i["name"]))
+    for c, tiers in GOODS.items():
+        _GOODS[c] = [list(t) + add.get(c, [[], [], []])[k] for k, t in enumerate(tiers)]
+    return _GOODS
 
 
 def build():
@@ -165,7 +205,7 @@ def law_view(ctx=None):
 def law_table(view):
     """(cultures, factions): culture sid -> (name, [illegal goods], [forbidden goods]), limited to the stock goods; faction
     sid -> culture sid. Cultures that name no stock good are left out. Sorted, so the output does not depend on load details."""
-    goods = {sid for tiers in GOODS.values() for t in tiers for sid, _ in t}
+    goods_ = {sid for tiers in goods().values() for t in tiers for sid, _ in t}
     cultures, factions = {}, {}
     for fid in sorted(view):
         fac = view[fid]
@@ -175,8 +215,8 @@ def law_table(view):
             cul = view.get(sid)
             if cul is None or cul.type_name != "ITEMS_CULTURE":
                 continue
-            ill = sorted(goods & {r.target for r in cul.refs.get("illegal goods", [])})
-            forb = sorted(goods & {r.target for r in cul.refs.get("forbidden items", [])})
+            ill = sorted(goods_ & {r.target for r in cul.refs.get("illegal goods", [])})
+            forb = sorted(goods_ & {r.target for r in cul.refs.get("forbidden items", [])})
             if ill or forb:
                 cultures[sid] = (cul.name, ill, forb)
                 factions[fid] = sid
@@ -193,7 +233,7 @@ def lua_law(cultures, factions):
         out.append(f"  [{lua_str(sid)}] = {{ name = {lua_str(name)}, illegal = {lua_set(ill)}, forbidden = {lua_set(forb)} }},")
     out += ["  },", "  faction = {"]
     out += [f"  [{lua_str(f)}] = {lua_str(factions[f])}," for f in sorted(factions)]
-    names = {sid: name for tiers in GOODS.values() for t in tiers for sid, name in t}
+    names = {sid: name for tiers in goods().values() for t in tiers for sid, name in t}
     banned = sorted({sid for _, ill, _ in cultures.values() for sid in ill})
     out += ["  },", "  names = {"]
     out += [f"  [{lua_str(sid)}] = {lua_str(names[sid])}," for sid in banned]
@@ -247,7 +287,7 @@ def attribute(M, instances, towns):
 
 def sells(M, town):
     """Stock categories the traders living in the town sell (resident and bar trader squads -> vendor lists)."""
-    cat_of = {sid: c for c, tiers in GOODS.items() for t in tiers for sid, _ in t}
+    cat_of = {sid: c for c, tiers in goods().items() for t in tiers for sid, _ in t}
     out = set()
     for c in ("residents", "bar squads", "default resident"):
         for r in _live(M[town].refs.get(c, [])):
@@ -348,7 +388,7 @@ def main(ctx=None):
     out = ["-- KMM_Stock: списки вещей для лавок/ящиков. СГЕНЕРИРОВАНО tools/streams/stock.py — не править руками.",
            "-- Без «божественного» (imperial/chaos/xenos, WH-моды), Crafting Redux и дерева Relics (KMM_Tech).",
            f"return {{ type = {{ ITEM = {ITEM}, WEAPON = {WEAPON}, ARMOUR = {ARMOUR} }},", " goods = {"]
-    for c, tiers in GOODS.items():
+    for c, tiers in goods().items():
         out.append(f"  {c} = {{" + ",".join(lua_list([s for s, _ in t]) for t in tiers) + "},")
     out.append(" },")
     out.append(" weapons = {" + ",".join(lua_list(t) for t in wg) + "},")
@@ -366,7 +406,7 @@ def main(ctx=None):
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
     na = sum(len(t) for r in armour.values() for t in r)
-    print(f"{OUT}: goods {sum(len(t) for v in GOODS.values() for t in v)}, weapons {sum(len(t) for t in wg)} + culture "
+    print(f"{OUT}: goods {sum(len(t) for v in goods().values() for t in v)} (hand {sum(len(t) for v in GOODS.values() for t in v)}), weapons {sum(len(t) for t in wg)} + culture "
           f"{sum(len(t) for r in wc.values() for t in r)} ({len(wc)} cultures), armour {na} ({len(armour)} factions), "
           f"law {len(cultures)} cultures / {len(factions)} factions")
 

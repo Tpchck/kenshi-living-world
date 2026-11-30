@@ -29,6 +29,13 @@
       {"item": "11-HarvestOrgans.mod", "count": 6},
       {"item": "12-HarvestOrgans.mod", "count": 6},
       {"item": "165-Iron_Hounds.mod", "count": 4}
-    ]
+    ],
+    "limbs": {
+      "_doc": "30.11: severed limbs and flesh of mods (UWE Limbs patch Fogman, FishSticks Alpha Gurgler, Skeleton Limbs, CBT Refuse) read from data/catalog.json by item function (groups item:limb, item:organic) with a base value: a buyer pays by base value, so the roughly 60 severed limbs of value 0 have no price lever and stay out.",
+      "groups": ["item:limb", "item:organic"],
+      "name_rx": "^(Severed|Refuse)",
+      "min_value": 1,
+      "count": 4
+    }
   }
 }

@@ -133,12 +133,13 @@ def build(ctx, s, rules):
         so = src_cat[spec["sid"]]
         tier = so["tier"] if TIERS.index(so["tier"]) <= TIERS.index(SX["tier_max"]) else SX["tier_max"]
         ent = {**{k: v for k, v in so.items() if k not in ("sid", "group", "tier")}, "sid": it.sid, "group": spec["group"], "tier": tier,
-               "name": it.name, "slotx": True, "src": spec["sid"], "rkind": rkind}
+               "name": it.name, "slotx": True, "src": spec["sid"], "rkind": rkind, "wearers_only": bool(spec.get("keep_source"))}
         CLONES.append(ent)
         clone_of[it.sid] = spec["sid"]
         s.report[f"slotx_clone:{spec['group']}"] += 1
         s.report[f"slotx_races:{rkind}"] += 1
-    cat = [x for x in cat if x["sid"] not in SRC_SIDS] + CLONES
+    KEEP_SRC = {i["sid"] for i in SX["items"] if i.get("keep_source")}   # body items copied to HANDS: the body piece stays in its pools, the player only gains
+    cat = [x for x in cat if x["sid"] not in SRC_SIDS or x["sid"] in KEEP_SRC] + CLONES
     # те же лавки, что у исходника: в VENDOR_LIST, где продаётся исходник, добавляем клон (не более vendor_cap на вещь)
     vl_all = sorted((v for v in ctx.all("VENDOR_LIST") if v.refs.get("clothing")), key=lambda v: v.sid)
     vend_n = collections.Counter()
@@ -910,6 +911,7 @@ def build(ctx, s, rules):
                         continue
                     c_ = [x for x in CLONES if x["group"] == g and x["sid"] not in have and rok(x["sid"]) and use[UK(x)] < LIM(x)
                           and not (deny_f and re.search(deny_f, x["name"], re.I))
+                          and (not x.get("wearers_only") or fname in x.get("worn_by", {}))   # a HANDS copy goes only to the faction that wears its body original
                           and (cls == "poor" or x["sid"] in ownset or not re.search(SX["savage_rx"], x["name"], re.I))]
                     sub = [x for x in c_ if x["sid"] in ownset]
                     if sub and rng.random() < SX["own_first"]:
@@ -1881,6 +1883,49 @@ def build(ctx, s, rules):
     json.dump(stats_out, open((KMM_ROOT + r"\data\wardrobe_repeat_stats.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     for k in ("max", "distinct", "share_with_backpack", "share_with_extra_weapon", "share_with_loot", "cloaks_max"):
         s.report["rs:" + k] = stats_out[k]
+
+    # --- extra slots: items, NPC holders and shop lists per plugin slot (eyes, belt goggle row, neck, hands); counts go to the report and data/wardrobe_slots.json
+    SLOT_NAMES = {4: "eyes", 11: "neck", 10: "hands", 14: "belt_goggles"}
+    cg_ = {c_["sid"]: SX["enum"][c_["group"]] for c_ in CLONES}
+
+    def slot_key(sid_):
+        it_ = M.get(sid_)
+        sl_ = cg_.get(sid_) if sid_ in cg_ else (it_.values.get("slot") if it_ is not None and it_.type_name == "ARMOUR" else None)
+        if sl_ == 14:
+            h_ = (it_.values.get(FOOT[1]) if it_ is not None else 2)
+            return "belt_goggles" if h_ == 1 else None
+        return SLOT_NAMES.get(sl_)
+    sl_items, sl_chars, sl_shops = (collections.defaultdict(set) for _ in range(3))
+    for it_ in ctx.all("ARMOUR"):
+        if it_.sid not in ctx.removed and slot_key(it_.sid):
+            sl_items[slot_key(it_.sid)].add(it_.sid)
+    for sid_ in cg_:
+        sl_items[slot_key(sid_)].add(sid_)
+    for ch_ in ctx.all("CHARACTER"):
+        for r_ in ch_.refs.get("clothing", []):
+            if slot_key(r_.target):
+                sl_chars[slot_key(r_.target)].add(ch_.sid)
+    for rec in pending:
+        for r_ in rec["refs"].get("clothing", []):
+            if slot_key(r_.target):
+                sl_chars[slot_key(r_.target)].add(rec["sid"])
+    for vl_ in ctx.all("VENDOR_LIST"):
+        for r_ in vl_.refs.get("clothing", []):
+            if slot_key(r_.target):
+                sl_shops[slot_key(r_.target)].add(vl_.sid)
+    for rec in pending_v:
+        for r_ in rec["refs"]["clothing"]:
+            if slot_key(r_.target):
+                sl_shops[slot_key(r_.target)].add(rec["sid"])
+    for vsid_, vref_ in vendor_clone:
+        if slot_key(vref_.target):
+            sl_shops[slot_key(vref_.target)].add(vsid_)
+    slot_rows = {n_: {"items": len(sl_items[n_]), "npc_holders": len(sl_chars[n_]), "shop_lists": len(sl_shops[n_])} for n_ in SLOT_NAMES.values()}
+    for n_, row_ in slot_rows.items():
+        for k_, v_ in row_.items():
+            s.report[f"slot_count:{n_}:{k_}"] = v_
+    json.dump({"_doc": "WARDROBE: extra plugin slots, items / NPC holders (characters wearing or given one) / shop lists, counted at build", "slots": slot_rows},
+              open((KMM_ROOT + r"\data\wardrobe_slots.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
     # --- тиры наперёд (данные для будущего дирижёра: переключение по богатству) ------------------------
     for fn in facs:

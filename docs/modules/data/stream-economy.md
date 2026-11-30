@@ -45,5 +45,7 @@ last_verified: 2026-11-23
 - kmod.py: trader money and stock; stock.log `TRADE restock` lines of Stock.
 
 ## Duplicates
+- Blueprints (30.11): rules/streams/economy.json `blueprints` hangs 15 blueprint-only researches no carrier held (furniture, thrones, Mercenary Full Plate,
+  Sacred Trash kits, Hiver Neckguards, Dark Hive polearm, Grass Sabres) on one vanilla-pattern vendor list each; counter blueprints_placed.
 - Runtime Stock and Tempo (cash, shelves) and vanilla shoppingecon run the same trade loop; stream economy gives static prices, Stock decides quantity. One
   owner: Stock decides, data executes.

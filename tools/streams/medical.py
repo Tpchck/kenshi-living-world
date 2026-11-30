@@ -8,6 +8,7 @@ Fixed sids from `sid_base` of KMM_Fix.mod; two parts:
 Blocks: +0 apothecary list, +1 apothecary trader, +2 apothecary culture, +3 flesh shop list."""
 import json
 import os
+import re
 
 from kmod import Ref
 
@@ -59,7 +60,16 @@ def apply(ctx, s, R=None):
         need(g["item"], "ITEM")
     fl = new("VENDOR_LIST", F["list_name"], 3, template=need(F["list_from"], "VENDOR_LIST").sid)
     have = {r.target for r in fl.refs.get("items", [])}
-    fl.refs.setdefault("items", []).extend(Ref(g["item"], g["count"], 0, 0) for g in F["goods"] if g["item"] not in have)
+    goods = list(F["goods"])
+    LM = F.get("limbs")   # severed limbs and flesh of mods, read from the catalog by item function: a buyer needs a base value to pay anything
+    if LM:
+        rx = re.compile(LM["name_rx"], re.I)
+        cat = json.load(open(os.path.join(SY.ROOT, "data", "catalog.json"), encoding="utf-8"))["items"]
+        picked = sorted(x["sid"] for x in cat if x["group"] in LM["groups"] and rx.search(x["name"]) and (x.get("value") or 0) >= LM["min_value"]
+                        and x["sid"] in M and M[x["sid"]].type_name == "ITEM" and not any(g["item"] == x["sid"] for g in goods))
+        goods += [{"item": sid, "count": LM["count"]} for sid in picked]
+        s.report["medical_flesh_shop_limbs"] += len(picked)
+    fl.refs.setdefault("items", []).extend(Ref(g["item"], g["count"], 0, 0) for g in goods if g["item"] not in have)
     old_lists = [r.target for r in SY._live(sq.refs.get("vendors", []))]
     s.change(sq.sid, del_refs={"vendors": old_lists}, set_refs={"vendors": [Ref(fl.sid, 100, 0, 0)]})
-    s.report["medical_flesh_shop_goods"] += len(F["goods"])
+    s.report["medical_flesh_shop_goods"] += len(goods)

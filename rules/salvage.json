@@ -33,15 +33,28 @@
       {"match": "leviathan", "rolls": 5, "items": [
         {"sid": "42243-rebirth.mod", "name": "Raw Meat", "weight": 55, "min": 2, "max": 4},
         {"sid": "42241-rebirth.mod", "name": "Animal Skin", "weight": 30, "min": 1, "max": 2},
-        {"sid": "42315-changes_otto.mod", "name": "Animal Teeth", "weight": 15, "min": 1, "max": 3}
+        {"sid": "42315-changes_otto.mod", "name": "Animal Teeth", "weight": 15, "min": 1, "max": 3},
+        {"sid": "10-Prime Meat from Leviathans.mod", "name": "Raw Leviathan Meat", "weight": 25, "min": 1, "max": 2}
       ]},
       {"match": "megacrab", "rolls": 3, "items": [
         {"sid": "42243-rebirth.mod", "name": "Raw Meat", "weight": 70, "min": 1, "max": 3},
         {"sid": "42315-changes_otto.mod", "name": "Animal Teeth", "weight": 27, "min": 1, "max": 2},
         {"sid": "56122-rebirth.mod", "name": "Megacrab Ganglion (rare)", "weight": 3, "min": 1, "max": 1}
       ]},
-      {"match": "beak|gorillo|jarraff|tyrant", "rolls": 3},
-      {"match": "goat|garru|bull|turtle|cage beast|antelope", "rolls": 2, "items": [
+      {"match": "gorillo", "rolls": 3, "items": [
+        {"sid": "42243-rebirth.mod", "name": "Raw Meat", "weight": 55, "min": 1, "max": 2},
+        {"sid": "42241-rebirth.mod", "name": "Animal Skin", "weight": 25, "min": 1, "max": 1},
+        {"sid": "42315-changes_otto.mod", "name": "Animal Teeth", "weight": 12, "min": 1, "max": 2},
+        {"sid": "37-gastronom.mod", "name": "Raw Gorillo Tongue", "weight": 8, "min": 1, "max": 1}
+      ]},
+      {"match": "beak|jarraff|tyrant", "rolls": 3},
+      {"match": "garru", "rolls": 2, "items": [
+        {"sid": "42243-rebirth.mod", "name": "Raw Meat", "weight": 55, "min": 1, "max": 2},
+        {"sid": "42241-rebirth.mod", "name": "Animal Skin", "weight": 30, "min": 1, "max": 1},
+        {"sid": "42315-changes_otto.mod", "name": "Animal Teeth", "weight": 5, "min": 1, "max": 1},
+        {"sid": "41-gastronom.mod", "name": "Raw Garru Butt", "weight": 10, "min": 1, "max": 1}
+      ]},
+      {"match": "goat|bull|turtle|cage beast|antelope", "rolls": 2, "items": [
         {"sid": "42243-rebirth.mod", "name": "Raw Meat", "weight": 65, "min": 1, "max": 2},
         {"sid": "42241-rebirth.mod", "name": "Animal Skin", "weight": 30, "min": 1, "max": 1},
         {"sid": "42315-changes_otto.mod", "name": "Animal Teeth", "weight": 5, "min": 1, "max": 1}
@@ -50,13 +63,33 @@
         {"sid": "42243-rebirth.mod", "name": "Raw Meat", "weight": 70, "min": 1, "max": 2},
         {"sid": "42315-changes_otto.mod", "name": "Animal Teeth", "weight": 30, "min": 1, "max": 2}
       ]},
-      {"match": "bonedog|wolf|dog|raptor|land bat|skimmer|spider|cat|hound|hyena|jackal|mutt|crocuta|puppy|sea howler|grievewraith", "rolls": 2, "items": [
+      {"match": "bonedog", "rolls": 2, "items": [
+        {"sid": "42243-rebirth.mod", "name": "Raw Meat", "weight": 45, "min": 1, "max": 2},
+        {"sid": "42241-rebirth.mod", "name": "Animal Skin", "weight": 20, "min": 1, "max": 1},
+        {"sid": "42315-changes_otto.mod", "name": "Animal Teeth", "weight": 35, "min": 1, "max": 2},
+        {"sid": "15-test.mod", "name": "Raw Bonedog Liver", "weight": 10, "min": 1, "max": 1}
+      ]},
+      {"match": "land ?bat", "rolls": 2, "items": [
+        {"sid": "42243-rebirth.mod", "name": "Raw Meat", "weight": 45, "min": 1, "max": 2},
+        {"sid": "42241-rebirth.mod", "name": "Animal Skin", "weight": 20, "min": 1, "max": 1},
+        {"sid": "42315-changes_otto.mod", "name": "Animal Teeth", "weight": 35, "min": 1, "max": 2},
+        {"sid": "35-gastronom.mod", "name": "Raw Landbat Nose", "weight": 10, "min": 1, "max": 1}
+      ]},
+      {"match": "spider", "rolls": 2, "items": [
+        {"sid": "42243-rebirth.mod", "name": "Raw Meat", "weight": 45, "min": 1, "max": 2},
+        {"sid": "42241-rebirth.mod", "name": "Animal Skin", "weight": 20, "min": 1, "max": 1},
+        {"sid": "42315-changes_otto.mod", "name": "Animal Teeth", "weight": 35, "min": 1, "max": 2},
+        {"sid": "39-gastronom.mod", "name": "Raw Spider Leg", "weight": 12, "min": 1, "max": 1}
+      ]},
+      {"match": "wolf|dog|raptor|skimmer|cat|hound|hyena|jackal|mutt|crocuta|puppy|sea howler|grievewraith", "rolls": 2, "items": [
         {"sid": "42243-rebirth.mod", "name": "Raw Meat", "weight": 45, "min": 1, "max": 2},
         {"sid": "42241-rebirth.mod", "name": "Animal Skin", "weight": 20, "min": 1, "max": 1},
         {"sid": "42315-changes_otto.mod", "name": "Animal Teeth", "weight": 35, "min": 1, "max": 2}
       ]},
       {"match": "fishman", "rolls": 2, "items": [
         {"sid": "50567-rebirth.mod", "name": "Foul Raw Meat", "weight": 60, "min": 1, "max": 2},
+        {"sid": "25-gastronom.mod", "name": "Raw Fishman Caviar", "weight": 6, "min": 1, "max": 1},
+        {"sid": "33-gastronom.mod", "name": "Raw Fishman Eye", "weight": 6, "min": 1, "max": 1},
         {"sid": "42243-rebirth.mod", "name": "Raw Meat", "weight": 20, "min": 1, "max": 1},
         {"sid": "42315-changes_otto.mod", "name": "Animal Teeth", "weight": 20, "min": 1, "max": 2}
       ]}

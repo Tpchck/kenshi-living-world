@@ -94,6 +94,11 @@ last_verified: 2026-11-23
 - Patrols could not heal (19.11): few kits and low first aid; fixed by `medkits` (9671644). Effect on healing between fights not confirmed in game.
 
 ## Signs in save/log
+- Extra slots (30.11): the build report holds `slot_count:<eyes|neck|hands|belt_goggles>:<items|npc_holders|shop_lists>` and data/wardrobe_slots.json
+  (offline run: eyes 10/67/10, neck 36/197/8, hands 5/123/1, belt goggles 23/169/10). HANDS has five copies (Swamper Bracers and Bark Bracers, Cannibal Spiked
+  Vambraces, Moaning and Screeching Vambraces; 2x2, `keep_source`: the body original stays in its pools); an NPC gets one only in a faction that wears the
+  original. In a save a character of those factions shows an item in the `gloves` section. Vanilla-mesh recolours (Vanguard HeavyMotor set, Wolf Headgear
+  colours, Clown Rags) stay out by the own-mesh rule, on purpose.
 - kmod.py: worn items on NPC (see memory "save file evidence"); patrol with kit in inventory; session reports of `heal` lines in deeds.log (FIRST_AID between
   factions).
 

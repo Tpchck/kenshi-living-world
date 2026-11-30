@@ -25,5 +25,7 @@ banned by 4 cultures. Cactus Tobacco and Tea: no producer building in the data (
 - The Apothecary town lists "Apothecary Trader" and carries the culture "Apothecary prices"; the trader stocks Hashish, Hemp, tobacco, tea.
 - Flesh Broker: `buys illegal` true, organs and venom in his stock. A cut victim's organ reaches his bag after a sale (carriers are slow
   until travelling squads are proven to arrive).
-- Build report counters: medical_apothecary_trader, medical_apothecary_culture, medical_apothecary_goods, medical_flesh_shop_goods,
+- Build report counters:- Flesh Shop also lists severed limbs and Refuse of mods that have a base value (`limbs` in rules/medical.json; counter medical_flesh_shop_limbs); the
+  limbs of value 0 have no price lever and stay out.
+ medical_apothecary_trader, medical_apothecary_culture, medical_apothecary_goods, medical_flesh_shop_goods,
   fences_illegal_only.

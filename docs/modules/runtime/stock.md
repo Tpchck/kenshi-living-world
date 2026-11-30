@@ -81,5 +81,7 @@ last_verified: 2026-11-23
   (off by default).
 
 ## Population and the store (29.11)
+- Goods by function (30.11): `goods()` in tools/streams/stock.py adds to the hand list every catalog food, first-aid and drink/drug item that passes the
+  gear gate (offline: goods 40 -> 135); the law table covers them with the vanilla law (mod alcohol is legal like Grog, Sake, Rum; no new ban).
 - The store eats food by `pop/pop0` of the town (0.3..1.6) and production does not depend on population: a thin town's store recovers, which closes the
   hunger loop (docs/ideas/world-cycle.md). Expected: a town that lost half its people shows its food level rising within about a month.

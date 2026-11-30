@@ -165,6 +165,19 @@
       "43393-changes_otto.mod": "Capacitor"
     }
   },
+  "blueprints": {
+    "_doc": "Audit 29.11 (items): blueprint-only researches reachable by no carrier. CBT Faction Furniture Everything enables 535 buildings (101 only by it), Cozy Furniture Entire Collection 78 (7 only by it), Interior Plus OG 31, two thrones; the four Mercenary Full Plate pieces were worn and sold by NPCs but not craftable; Junk Yard Ronin armour, Vampire ninja and Iron hive masks, Hiver Neckguards, the Dark Hive Fragment Polearm and Grass Sabres had no carrier. Each goes to one vanilla-pattern list: building blueprints to the construction goods trader, armour and weapon kits to the matching armour or weapon traders. Researches missing in the load order are counted, not an error.",
+    "enabled": true,
+    "count": 25,
+    "rows": [
+      {"list": "1502-gamedata.base", "_name": "construction goods", "research": ["538-CBT Faction Furniture.mod", "5007809-CBT Cozy Furniture.mod", "1535200-Interior Plus.mod", "13-CrunkTweakCompilation.mod", "14-CrunkTweakCompilation.mod"]},
+      {"list": "1533851-rebirth.mod", "_name": "armor vendor ronin/tech hunter", "research": ["1535101-Mercenary Full Plate.mod", "1535117-Mercenary Full Plate.mod", "1535124-Mercenary Full Plate.mod", "1535127-Mercenary Full Plate.mod"]},
+      {"list": "2247-gamedata.base", "_name": "armor vendor ronin/shek", "research": ["47-Sacred Trash.mod"]},
+      {"list": "42078-rebirth.mod", "_name": "armour vendor ninja", "research": ["144-Sacred Trash.mod"]},
+      {"list": "43323-rebirth.mod", "_name": "hive", "research": ["84-Sacred Trash.mod", "HiveSoldier++NeckguardBlueprint.mod", "5007377-Dark Hive.mod"]},
+      {"list": "1026-gamedata.base", "_name": "weapon vendor Ronin", "research": ["5007298-GRASS SABRE.mod"]}
+    ]
+  },
   "items": {
     "_doc": "ITEMS-блок: цены предметов (не броня/оружие/патроны) и обороты через списки торговцев. Ваниль-эталон (цены не трогаем, кроме пустых цен лор-записок). Сигналы — data/items_audit.json (ассеты) + _items.py.",
     "skip_groups": [

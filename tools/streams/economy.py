@@ -269,6 +269,32 @@ def kmod_deleted():
     return kmod.DELETED_REF
 
 
+def _blueprints(ctx, s, rules):
+    """Blueprint-only researches no trader or character carries (audit 29.11: furniture, thrones, mercenary plate, hive and ronin kits)
+    hang on one fitting vendor list each, by the vanilla pattern (construction goods sells building blueprints, armour and weapon
+    traders sell theirs). Entries: rules/streams/economy.json blueprints."""
+    B = rules.get("blueprints") or {}
+    if not B.get("enabled"):
+        return
+    M = ctx.M
+    for row in B["rows"]:
+        vl = M.get(row["list"])
+        if vl is None or vl.type_name != "VENDOR_LIST":
+            raise KeyError("ECONOMY blueprints: vendor list %s missing" % row["list"])
+        have = {r.target for r in vl.refs.get("blueprints", [])}
+        add = []
+        for rid in row["research"]:
+            r = M.get(rid)
+            if r is None or r.type_name != "RESEARCH" or not ctx.in_game(rid):
+                s.report["blueprints_missing"] += 1
+                continue
+            if rid not in have:
+                add.append(Ref(rid, int(B.get("count", 25)), 0, 0))
+        if add:
+            s.add_refs(vl.sid, "blueprints", add)
+            s.report["blueprints_placed"] += len(add)
+
+
 def _relic_buyers(ctx, s, rules):
     B = rules.get("relic_buyers") or {}
     if not B.get("enabled"):
@@ -386,6 +412,7 @@ def build(ctx, s, rules):
     _farm_pace(ctx, s, rules)
     _gun_geo(ctx, s, rules)
     _items_block(ctx, s, rules)
+    _blueprints(ctx, s, rules)
     _relic_buyers(ctx, s, rules)
     _excluded_shops(ctx, s, rules)
     changed_squads = {}  # sid -> (values, refs): одна дельта на отряд

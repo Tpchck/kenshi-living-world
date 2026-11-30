@@ -1308,9 +1308,40 @@
     "sid": "23-cat's swamp armor redux.mod",
     "group": "armour:neck",
     "name": "Swamper's Tooth Necklace"
+   },
+   {
+    "sid": "22-cat's swamp armor redux.mod",
+    "group": "armour:gloves",
+    "name": "Swamper's Bracers (Hands)",
+    "keep_source": true
+   },
+   {
+    "sid": "26-cat's swamp armor redux.mod",
+    "group": "armour:gloves",
+    "name": "Swamper's Bark Bracers (Hands)",
+    "keep_source": true
+   },
+   {
+    "sid": "1535281-Cannibal_Expansion.mod",
+    "group": "armour:gloves",
+    "name": "Cannibal Spiked Vambraces (Hands)",
+    "keep_source": true
+   },
+   {
+    "sid": "1535157-ShriekingBandit_Expansion.mod",
+    "group": "armour:gloves",
+    "name": "Moaning Vambraces (Hands)",
+    "keep_source": true
+   },
+   {
+    "sid": "1535167-ShriekingBandit_Expansion.mod",
+    "group": "armour:gloves",
+    "name": "Screeching Vambraces (Hands)",
+    "keep_source": true
    }
   ],
   "enabled": true,
+  "_gloves_doc2": "30.11: GLOVES copies are back (playtest word: the extra slots must be written into the world fully). The 13.11 cause was the footprint (a 4x6 body bracer does not fit the 2x2 HANDS box; fit_footprint cuts the copy to 2x2) and the copy replacing the body piece in every pool; now keep_source keeps the body original in its pools and the copy reaches NPCs only through the accessory roll (context.accessories armour:gloves) by the source wearers.",
   "_gloves_doc": "2026-11-13: клоны GLOVES=10 убраны — в сейве теста ни одной вещи в секции gloves, у игрока наручи легли в инвентарь/слот тела. Исходники вернулись в свои пулы. Глаза/шея работают (neck 35, eyes_eyes 3 в сейве)."
  },
  "dedup_pools": {
