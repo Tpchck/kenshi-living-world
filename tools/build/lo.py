@@ -55,7 +55,7 @@ EXTRA = [("3186440323", "Hell Bringer"), ("3183230127", "Hell Stalker"), ("31931
          ("1358096888", "Reactive World"), ("3402165999", "FASTR + Reactive World Patch", "Reactive World.mod"),
          ("3436658018", "CATO + Reactive World Patch", "Reactive World.mod"),   # third field: patch goes off with its parent
           ("3795714050", "Formations"),
-          ("3812150876", "UITweaks"), ("3787280895", "kenshi ride")]   # плагин RE_Kenshi: строй, точка сбора; данных нет (плейтест 2026-11-16); UITweaks: плагин RE_Kenshi, 0 записей (плейтест 2026-11-29), его UITweaks.ini не пишем; kenshi ride: плагин RE_Kenshi верховой езды, 0 записей (плейтест 2026-11-30), его riding.cfg не пишем
+          ("3812150876", "UITweaks")]   # плагин RE_Kenshi: строй, точка сбора; данных нет (плейтест 2026-11-16); UITweaks: плагин RE_Kenshi, 0 записей (плейтест 2026-11-29), его UITweaks.ini не пишем
 _EX = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "rules", "excluded_mods.json"), encoding="utf-8"))
 # base mod -> base mod it must follow. megakick_anim_fix carries only the frame fields of two martial-arts techniques; Great Anims and MCA Battle Fury
 # overwrote them, Sensible Martial Arts (later) still owns power, min skill and speed
