@@ -1,9 +1,17 @@
 # State
 
-Installed 2026-11-30 09:58: code of commit e05a1c4 (outputs 36397d1). mods.cfg 672. Snapshot before:
-backup/releases/20261130_095845_pre_install; mods.cfg copy backup/cfg/mods.cfg.20261130_095848. New Castaway game
-needed (save shifts accepted for KMM_Traces, Elite, Diplo, Fix, Wardrobe, ADR 0005). No session yet on this build.
-The 26.11 crash (Platoon method after a second in-session reload; Squad Autonomy stale registry fits) is still unexplained.
+Installed 2026-11-30 12:25: code of commit e561538 (manifests 6907461). mods.cfg 672. Snapshot before in
+backup/releases/ (latest pre_install); mods.cfg copy backup/cfg/mods.cfg.20261130_122523. The owner keeps the save
+"Ordo Hermeticum" (Castaway start, 30.11). The 26.11 crash (Platoon method after a second in-session reload; Squad
+Autonomy stale registry fits) is still unexplained.
+
+## First session 30.11 11:36-11:58 (save Ordo Hermeticum)
+No crash, no Lua error, probes ok. Each load froze about 38 s: every living chief's gang fate "free" state ran a world
+state Lua script (~0.55 s of main thread a run, 69 runs); fixed 50a7722 (free states run no script), installed 12:25,
+not yet seen. Start confirmed: marker relation 100, bounties 36k/50k/42k. Seen: native drive and routine hooks, WALLET
+give, TILL probe and town, road hunter package, a gang chief down (Yabuta), outlaws, Diplo hook. Sign table:
+the job tmp signs_20261130.md. Watch next: load time; Deeds got no callback in 22 min (earlier sessions 1-14 min);
+Traces ext_rejected 4 with pool 0/12 unexplained; KMM_Cut probe cut_option_a has no getOptions (fallback b works).
 
 ## Installed 30.11, not seen in game
 - Criminal world (ADR 0013): road hunters, street checks, posters, NPC organ and limb cuts, player limb cut (C++), law
@@ -25,17 +33,8 @@ The 26.11 crash (Platoon method after a second in-session reload; Squad Autonomy
   pacts, tolls, starving-bandit demands grow with the purse; cats paid for pacts and Diplo arm the taker (sign
   `PAY PROBE`); rich owners refill thin towns faster.
 
-## Final pass 30.11
-Full build 0 errors, verify_all OK (1 warning: mods changed since the last install). Fixed on the way: Diplo compare
-constant, legendary refresh owned by fix only, Diplo shift accepted, a legendary shelf no longer counts as the world's
-source (Dark Samurai Boots), stale tests. REGISTRY "conductor ... missing in game" (55 towns, 25 factions) is a registry
-blind spot: Reactive World (late mod, its towns carry Kenshi Aftermath sids) and KMM_Relics are loaded.
-Also in this install: legendary traders (deep tills, rare lists, Armour King masterwork, Black Desert relic cache),
-purse bands on debt repayment and Diplo counters, paid cats credit the taker, squad purses by tier, town till on
-(0.08-1.5 of the fixed till).
-
 ## Next
-1. The owner's next normal session (new Castaway game): tools/session_report.py, then read the signs below.
+1. The owner's next session (a couple of game days near Flats Lagoon): tools/session_report.py, then the signs below.
 2. Lore requests: docs/ideas/lore-desk.md (the desk session is closed; the owner writes "лор" to the lead).
 3. Open: Traces wallet and town till write calls unproven; Starving Bandits demand texts written as bands only.
 
