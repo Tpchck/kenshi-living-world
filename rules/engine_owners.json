@@ -1,0 +1,44 @@
+{
+ "_doc": "Engine write calls and the Lua files allowed to call them (verify_all engine_owner_violations; lessons 30.11 G1, T-004 pattern). A new writer elsewhere fails verify: first ask who else writes this loop, then add the file here and a duplicates line in the module doc. limits.ws_lua_script_states = cap of WORLD_EVENT_STATE records with a run lua script ref in our built mods (151 on 30.11, small headroom) (freeze guard: each costs ~0.55 s per load when carried).",
+ "owners": {
+  "affectRelations": [
+   "KMM_Deeds.lua",
+   "kmm_bridge.lua"
+  ],
+  "setRelation": [
+   "KMM_Conductor_Sync.lua",
+   "kmm_bridge.lua"
+  ],
+  "addMoney": [
+   "KMM_Traces.lua",
+   "kmm_tempo.lua"
+  ],
+  "setMoney": [
+   "kmm_tempo.lua"
+  ],
+  "unfairAddToBounty": [
+   "KMM_Outlaws.lua"
+  ],
+  "setHunger": [],
+  "createRandomSquad": [
+   "KMM_Probe.lua",
+   "KMM_Traces.lua",
+   "kmm_elite.lua"
+  ],
+  "ws_set": [
+   "KMM_Conductor_World.lua",
+   "KMM_GangFate.lua",
+   "KMM_Native.lua",
+   "KMM_Probe.lua",
+   "KMM_Veterans.lua",
+   "kmm_bridge.lua",
+   "kmm_elite.lua"
+  ],
+  "setPersistentSquad": [
+   "KMM_Traces.lua"
+  ]
+ },
+ "limits": {
+  "ws_lua_script_states": 160
+ }
+}

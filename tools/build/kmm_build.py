@@ -271,6 +271,7 @@ class Stream:
         return out
 
 
+_STAMP_CHECK = True   # kmm_build --install --no-verify (debug) switches the stamp check off
 _LAST = {}   # последняя сборка этого процесса: для install_built после verify_all
 
 
@@ -421,6 +422,14 @@ def run(write=(), install=False):
     gear_map.write(gmap)
     errors += gear_map.check(gmap)
     print(gear_map.summary(gmap))
+    # freeze guard (lessons 30.11 D1): a world state with a "run lua script" ref costs ~0.55 s when a character carries it at load (50a7722)
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import verify_all as _va
+    ws_lua, ws_lim = _va.ws_lua_script_count([it for _n, _m, mm, _r, _p in built for it in mm.items]), _va.freeze_limit()
+    print(f"WORLD_EVENT_STATE with a run lua script ref: {ws_lua} (cap {ws_lim}, rules/engine_owners.json limits)")
+    if ws_lim is not None and ws_lua > ws_lim:
+        errors.append(f"FREEZE GUARD: {ws_lua} world states run a lua script, cap {ws_lim}: each costs ~0.55 s per load; "
+                      "use a free state without a script, or raise the cap in rules/engine_owners.json with the reason")
     # бюджет происхождения (rules/budget.json): доля WH в спавнах и экзотики в выдачах гардероба
     import budget
     wrep = next((dict(rep) for name, mod, m, rep, pre in built if name == "wardrobe"), {})
@@ -528,6 +537,11 @@ def install_built(summary, merged_src):
     cerr, _, unknown = mods_cfg.check(cfg_lines)
     if cerr:
         sys.exit("установка не начата, игра не тронута: " + "; ".join(cerr))
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import verify_all as _va
+    why = _va.stamp_problem() if _STAMP_CHECK else None   # P1: only the tree the last green verify ran on goes to the game
+    if why:
+        sys.exit("INSTALL REFUSED: " + why)
     release.backup_save("pre_install")   # без копии сейва установка не идёт
     release.require_game_closed()        # сборка и проверки идут минуты: игра проверяется перед самым снимком и заменой
     before = release.snapshot("pre_install")
@@ -563,6 +577,11 @@ def install_built(summary, merged_src):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import verify_all as _va0
+    _va0.lock_or_exit()   # P2: a second build or verify exits at once; the stale lock of a dead pid is removed
+    if "--no-verify" in args:
+        _STAMP_CHECK = False
     w = args[args.index("--write") + 1].split(",") if "--write" in args else []
     if "--install" in args:
         check_install_safety()

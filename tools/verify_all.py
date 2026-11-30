@@ -215,30 +215,193 @@ def _last(r):
     return t[-1][:200] if t else "код %d" % r.returncode
 
 
-def persistent_squad_owners():
-    """T-004: setPersistentSquad зовёт только KMM_Traces.lua; остальные модули идут через его реестр (claim/request{pool}/release)."""
+OWNERS_FILE = os.path.join(ROOT, "rules", "engine_owners.json")
+LOCK_FILE = os.path.join(LOGS, ".build.lock")
+STAMP_FILE = os.path.join(LOGS, "verify_ok.json")
+HASH_SKIP = {"merged_manifest.json", "installed_manifest.json"}   # rewritten by every build / install, not inputs
+
+
+def _strip_lua_comments(text):
+    return "\n".join(ln.split("--", 1)[0] if "--" in ln else ln for ln in text.splitlines())
+
+
+def _lua_files(root):
+    return sorted(glob.glob(os.path.join(root, "build", "KMM_*", "scripts", "**", "*.lua"), recursive=True))
+
+
+def engine_owner_violations(root=ROOT, table_file=None):
+    """G1 (lessons 30.11): the files allowed to call each engine write call, table in rules/engine_owners.json (T-004 pattern generalised).
+    A call of a listed mutator in any other build/KMM_*/scripts file is a violation; edit the table and the module doc to clear it."""
+    import re
+    table = json.load(open(table_file or os.path.join(root, "rules", "engine_owners.json"), encoding="utf-8")).get("owners", {})
+    rx = {c: re.compile(r"(?<![A-Za-z0-9_])%s(?![A-Za-z0-9_])" % re.escape(c)) for c in table}
     bad = []
-    for f in sorted(glob.glob(os.path.join(ROOT, "build", "KMM_*", "scripts", "**", "*.lua"), recursive=True)):
-        if os.path.basename(f) == "KMM_Traces.lua":
-            continue
+    for f in _lua_files(root):
         try:
-            if "setPersistentSquad" in open(f, encoding="utf-8", errors="replace").read():
-                bad.append(os.path.relpath(f, ROOT).replace(os.sep, "/"))
+            txt = _strip_lua_comments(open(f, encoding="utf-8", errors="replace").read())
         except OSError:
-            pass
+            continue
+        base = os.path.basename(f)
+        for call, r in rx.items():
+            if base not in table[call] and r.search(txt):
+                bad.append(f"{call} in {os.path.relpath(f, root).replace(os.sep, '/')}")
     return bad
 
 
-def build_checks(fails, info, built=False):
+def decode_dupes(root=ROOT):
+    """D2 (5d726db class): JSON is decoded once, by the memoised loader (the file that defines load_json). Returns texts for: a
+    json.decode( call in any other Lua file, and a literal .json name read by a direct reader (read_file / io.open) in more than one file."""
+    import re
+    rx_dec = re.compile(r"json\.decode\(")
+    rx_lit = re.compile(r"(?:read_file|io\.open)\(\s*[\"']([^\"']+\.json)[\"']")
+    out, seen = [], {}
+    for f in _lua_files(root):
+        try:
+            raw = open(f, encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        txt = _strip_lua_comments(raw)
+        base = os.path.basename(f)
+        if rx_dec.search(txt) and not re.search(r"function\s+\w+\.load_json", txt):
+            out.append(f"{base} calls json.decode outside the memoised loader")
+        for n in set(rx_lit.findall(txt)):
+            seen.setdefault(n, set()).add(base)
+    out += [f"{n} is read directly by {', '.join(sorted(v))}" for n, v in sorted(seen.items()) if len(v) > 1]
+    return out
+
+
+def tree_hash(root=ROOT):
+    """P1: hash of what verify ran on: build/KMM_*/scripts, rules/*.json and rules/streams/*.json (not the two manifests)."""
+    files = glob.glob(os.path.join(root, "build", "KMM_*", "scripts", "**", "*"), recursive=True)
+    files += [p for p in glob.glob(os.path.join(root, "rules", "*.json")) if os.path.basename(p) not in HASH_SKIP]
+    files += glob.glob(os.path.join(root, "rules", "streams", "*.json"))
+    h = hashlib.sha256()
+    for p in sorted(f for f in files if os.path.isfile(f) and "__pycache__" not in f):
+        h.update(os.path.relpath(p, root).replace(os.sep, "/").encode() + b"\0" + _h(p, "sha256").encode() + b"\0")
+    return h.hexdigest()
+
+
+def write_stamp(h, path=None):
+    path = path or STAMP_FILE
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        json.dump({"hash": h, "time": time.strftime("%Y-%m-%d %H:%M:%S")}, open(path, "w", encoding="utf-8"))
+    except OSError:
+        pass
+
+
+def stamp_problem(root=ROOT, path=None):
+    """None when the tree equals the last green verify, else the reason text (kmm_build --install refuses on it)."""
+    path = path or os.path.join(root, "logs", "verify_ok.json")
+    try:
+        st = json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError):
+        return "no green verify stamp (logs/verify_ok.json): run tools/verify_all.py"
+    if st.get("hash") != tree_hash(root):
+        return "tree changed since the last green verify (%s): run verify again" % st.get("time", "?")
+    return None
+
+
+def pid_alive(pid):
+    try:
+        out = subprocess.run(["tasklist", "/FI", "PID eq %d" % pid, "/NH"], capture_output=True, text=True).stdout
+    except OSError:
+        return True
+    return str(pid) in out.split()
+
+
+def acquire_lock(path=None, alive=pid_alive):
+    """P2: single instance of build / verify. Returns (True, '') or (False, text). A lock of a dead pid is removed.
+    A child of the lock owner (env KMM_LOCK_OWNER = owner pid) passes."""
+    path = path or LOCK_FILE
+    me = os.getpid()
+    for _ in range(2):
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            try:
+                owner = int(open(path, encoding="utf-8").read().split()[0])
+            except (OSError, ValueError, IndexError):
+                owner = 0
+            if owner and (owner == me or str(owner) == os.environ.get("KMM_LOCK_OWNER")):
+                return True, ""
+            if owner and alive(owner):
+                return False, "another build or verify runs (pid %d, %s): exiting" % (owner, path)
+            try:
+                os.remove(path)   # stale: the owner is dead
+            except OSError:
+                pass
+            continue
+        except OSError as e:
+            return True, "lock not taken (%s)" % e   # logs/ not writable: do not block the work
+        with os.fdopen(fd, "w") as f:
+            f.write("%d %s\n" % (me, time.strftime("%Y-%m-%d %H:%M:%S")))
+        import atexit
+
+        def _rel(p=path, me=me):
+            try:
+                if int(open(p, encoding="utf-8").read().split()[0]) == me:
+                    os.remove(p)
+            except (OSError, ValueError, IndexError):
+                pass
+        atexit.register(_rel)
+        os.environ["KMM_LOCK_OWNER"] = str(me)
+        ENV["KMM_LOCK_OWNER"] = str(me)
+        return True, ""
+    return False, "lock busy: " + path
+
+
+def lock_or_exit():
+    ok, msg = acquire_lock()
+    if not ok:
+        sys.exit("LOCKED: " + msg)
+
+
+def tree_snapshot(root=ROOT):
+    """T2: content hash of rules/, tools/streams/, build/*/scripts (size+mtime for build/*/*.mod); compared after the test phase."""
+    snap = {}
+    for pat in ("rules/**/*", "tools/streams/**/*", "build/*/scripts/**/*", "build/*/*.mod"):
+        for p in glob.glob(os.path.join(root, pat), recursive=True):
+            if not os.path.isfile(p) or "__pycache__" in p or p.endswith(".pyc"):
+                continue
+            rel = os.path.relpath(p, root).replace(os.sep, "/")
+            try:
+                snap[rel] = (os.path.getsize(p), os.stat(p).st_mtime_ns) if p.endswith(".mod") else (os.path.getsize(p), _h(p, "sha1"))
+            except OSError:
+                pass
+    return snap
+
+
+def snapshot_diff(a, b):
+    out = []
+    for k in sorted(set(a) | set(b)):
+        if a.get(k) != b.get(k):
+            tmp = "stray tmp file: " if ".tmp" in os.path.basename(k) or k.endswith((".bak", ".orig")) else ""
+            out.append(tmp + ("new " if k not in a else "removed " if k not in b else "changed ") + k)
+    return out
+
+
+def ws_lua_script_count(items):
+    """D1: WORLD_EVENT_STATE records (of our built mods) that carry a "run lua script" ref; each costs ~0.55 s when a character carries it at load."""
+    return sum(1 for i in items if i.type_name == "WORLD_EVENT_STATE" and i.refs.get("run lua script"))
+
+
+def freeze_limit(root=ROOT):
+    return json.load(open(os.path.join(root, "rules", "engine_owners.json"), encoding="utf-8")).get("limits", {}).get("ws_lua_script_states")
+
+
+def build_checks(fails, info, built=False, warns=None):
     """Последовательно (общий build/kmm_build_report.json): lua_lint, mods_cfg check, test_conflict, затем холостой kmm_build.
     built=True (kmm_build --install после настоящей сборки): lua_lint и холостая сборка уже прошли в ней — не повторяются."""
     b = os.path.join(ROOT, "tools", "build")
     st = native_stale()
     if st:
         fails.append("KMM_Native: " + st)
-    own = persistent_squad_owners()   # T-004: один владелец постоянных отрядов
+    own = engine_owner_violations()   # G1: one writer per engine mutator (rules/engine_owners.json; T-004 for setPersistentSquad)
     if own:
-        fails.append("setPersistentSquad вне KMM_Traces.lua (T-004: один реестр): " + ", ".join(own[:6]))
+        fails.append("engine mutator outside its owner file (rules/engine_owners.json): " + "; ".join(own[:6]))
+    if warns is not None:
+        warns += ["more than one decode of a data file: " + x for x in decode_dupes()]
     if not built:
         r = py([os.path.join(b, "lua_lint.py")])
         if r.returncode != 0:
@@ -295,9 +458,12 @@ def run(quiet=False, built=False):
     check_env(fails, warns, info)
     files = sorted({f for g in TEST_GLOBS for f in glob.glob(os.path.join(ROOT, g))})
     logs0 = logs_snapshot()
+    h0, snap0 = tree_hash(), tree_snapshot()
     with cf.ThreadPoolExecutor(8) as tex:
         results = list(tex.map(run_test, files))
-    build_checks(fails, info, built)
+    for d in snapshot_diff(snap0, tree_snapshot())[:10]:   # T2: the test phase leaves rules/, build/, tools/streams as it found them
+        fails.append("tests changed the tree: " + d)
+    build_checks(fails, info, built, warns)
     changed = logs_changed(logs0, logs_snapshot())
     if changed:   # B3 И9: рост живого лога от тестов даёт ложные [+] в session_report
         fails.append("прогон изменил живые logs/ (тест пишет мимо песочницы или игра/другой процесс писал во время проверки): " + ", ".join(changed[:10]))
@@ -314,6 +480,10 @@ def run(quiet=False, built=False):
                 warns.append(f"нестабилен под параллельной нагрузкой: {os.path.relpath(f, ROOT)} (повтор прошёл; вывод logs/verify_fail_{name}.log)")
             else:
                 fails.append(f"тест {os.path.relpath(f, ROOT)}: код {rc2} (и в повторе); " + " | ".join(out2.strip().splitlines()[-2:])[:200])
+    if tree_hash() != h0:
+        fails.append("tree changed during verify (scripts or rules edited while it ran): the stamp is not written")
+    if not fails:
+        write_stamp(h0)   # P1: kmm_build --install copies only a tree equal to this hash
     dt = time.time() - t0
     if not quiet:
         for i in info:
@@ -333,4 +503,5 @@ if __name__ == "__main__":
     elif "--init-manifest" in sys.argv:
         print("манифест:", write_manifest(), "модов")
     else:
+        lock_or_exit()
         sys.exit(0 if run()[0] else 1)

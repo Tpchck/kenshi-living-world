@@ -44,6 +44,11 @@ The module decides; the data rows execute; no second copy of the same squad or e
 1. Conductor state from the save is unconfirmed in game (open since T-001 G): every module with S.ext state depends on it.
 2. Crashes: of five on 17.11 one was proven runtime (Town addItem with destroy, fixed 80958e1). Ticks during save import
    are closed by the KMM_Gov load gate. Data caused two (template copies, empty shops): their invariants live in verify_all.
+   Build gates (verify_all, kmm_build): a green verify writes logs/verify_ok.json (hash of build scripts and rules) and
+   `kmm_build --install` refuses a changed tree; one build or verify at a time (logs/.build.lock, a dead pid's lock is
+   removed); one writer file per engine mutator (rules/engine_owners.json); a cap of world states with a lua script
+   (same file, limits; an over-cap build stops with FREEZE GUARD); tests may not change rules/, build/ or tools/streams
+   (a stray .tmp fails verify); tools/test/test_hygiene.py bans `or true` asserts (known rows shrink).
 3. The main loop (growth through rivals) is unconfirmed in game: its modules were off 19.11–23.11.
 4. VRAM: GTX 1650 4 GB; KMM_Vram (96 reduced textures, level 2 on) answered the 18.11 crash; sign — no nvlddmkm 153.
 
