@@ -22,8 +22,8 @@ records and sids stay for the save).
   word 29.11 (28.11 had six): Horus (leader, bounty 50000), Angron 42000, Perturabo 36000, each wanted by the United Cities
   and the Holy Nation. Every STATS field is set per brother (members[].stats), 35-55 after stats randomise 2: weapons and
   melee highest, attributes in between, civilian lowest; Angron the melee brute, Perturabo the siege engineer (crossbows,
-  turrets, engineering), Horus the even warmaster; totals within 5 % of each other (1470-1472). 50000
-  cats, rags and one junk weapon each (fix.json survival_start; fix.py builds the start). Each has a ready WANTED poster
+  turrets, engineering), Horus the even warmaster; totals within 5 % of each other (1470-1472). 0 cats
+  (playtest 30.11), rags and one junk weapon each (fix.json survival_start; fix.py builds the start). Each has a ready WANTED poster
   (synergy posters) that is never recalculated; editor changes do not reach the data.
 - The world flag of the start (tools/streams/castaway.py): a member-less FACTION "Castaways" (relation 0, not real) and a
   WORLD_EVENT_STATE "player ally: marker"; the Castaway NEW_GAME_STARTOFF sets the marker relation to 100, so the state is
@@ -47,7 +47,7 @@ records and sids stay for the save).
 - The marker is `not real`; that a not-real faction still takes the relation 100 from the start is not seen in game [?].
 
 ## Signs in save/log
-- Squad of 3 named primarchs in Flats Lagoon, 50000 cats, three WANTED items in the poster shops and boards; the Castaways
+- Squad of 3 named primarchs in Flats Lagoon, 0 cats (playtest 30.11), three WANTED items in the poster shops and boards; the Castaways
   marker has player relation 100; every start character's bounty 30000 or more (session_report T-013 block).
 
 ## Duplicates
