@@ -265,6 +265,7 @@ keeps its own sign and nothing new may hide one. New records take fixed sids in 
 ## 4. Questions for the playtest word: decided 30.11 (playtest: "по всем вопросам разработки решай сам"; ADR 0016)
 
 World and NPC side is widened; nothing the player can do is taken away; third-party base rules stay.
+The lead's decisions of 29.11 further below (numbered 1-56) agree with these and stay the record for their numbers.
 1. Raiders of the land the base stands on: yes, the place decides whom you defend against (H8).
 2. A gang's raids stop while it has no chief; a successor takes them up again (ADR 0014), not "forever" (H8).
 3. Raid outcome stays: winners carry goods or prisoners, the beaten may come back (H8).
@@ -290,7 +291,8 @@ Second pass (same rule, 30.11), the rows still marked ASK in section 1:
 - W14 service raises rank in the great powers; L11 patrols free their own from cages; L13 ransom, guard bribes, mob justice,
   bar snitches, thieves' guild cover; L17 flotsam writings are forbidden books; L18 a robbed town stays wary; E14 a late
   money sink; B7 glove clones and oversized plates; B9 recruits belong to places, join after defeat, rivals see mod
-  uniques; A5 lists that skip the Astartes, dormant content, Work for Cats: yes.
+  uniques; A5 weapon lists that skip the Astartes: yes (dormant queen and daemon content stays closed, as decided 29.11
+  below; Work for Cats is a third-party .ini, not changed).
 - L12 Holy cages put heretics to death, keepers beat captives: yes under one law (ADR 0013), the player's people too, but
   only after days in the cage, so a rescue or an escape stays possible.
 - K6 beasts raid fields and eat the knocked-out: yes under one law.
