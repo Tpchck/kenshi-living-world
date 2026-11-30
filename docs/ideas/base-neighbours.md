@@ -75,3 +75,15 @@ the full merged chain of the build was NOT loaded, so a mod's later change to th
   visit instance count against the base.
 - Unsupported / unproven: what the engine itself does with "illegal buildings" (inspection, relation, nothing: [guess]);
   that the event 68 fires at all; a way to read "this building stands near this patrol" in Lua (no proven call).
+
+## Lore check 30.11 (merged chain, 106,849 items): corrections that win over the text above
+- 5: the template "BASE- Non aggressive take food/ stuff" is not found by name in the merged chain; the loot packages exist
+  (AI_PACKAGE 2667 "Loot food then run away", 64228 non violent; AI_TASK 2590). Starving Bandits (1305) have no food
+  campaign; Cannibals have 18943 "BASE- standard cannibal raid", Dust Bandits 16854 (invasion). The famine trigger and the
+  stop when fed are our build decision (ADR 0016 item 5), not vanilla lore: built only from our own state, marked as ours.
+- 6: "Merchant free trader visit" (62762) carries no "is hostile" key in the merged values: not hostile as far as the data
+  says. A visit ends in a fight only by the visitor's faction relation; no per-visit roll exists.
+- 7: Holy "illegal buildings" in the merged chain (ITEMS_CULTURE 51785-rebirth.mod) are Sailback Generator and Racking
+  Researcher IV, V, VI, not the benches named above. Empire: the record is "Empire peasants illegal buildings"
+  (1535209-Books+.mod, the hemp chain). Only these two cultures ban buildings. Human Skins "happy buildings": Skinning
+  Station, Peeler Machine (71-Brotherhood of Flesh.mod). No Holy "sees illegal building" line exists; event 68 is untraced.
