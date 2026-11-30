@@ -251,6 +251,7 @@ function CA.base_try(fid, why, in_vp, in_tech, in_tsrc)   -- true = кампан
   local B, pf = KC.S.base, KC.CFG.player_faction
   if PB.native == false or G.enabled == false or CA.off_now() or CA.PROBE["triggerCampaign"] == false then return false, "native off" end
   if not (B and B.x and pf and KC.S.F[fid]) or KC.S.bcamp then return false, "busy or no base" end
+  if KC.PACT and KC.PACT.held and KC.PACT.held(fid) then KC.PACT.skip("pact_base_skip"); return false, "pact held" end
   local tx, tz = B.x, B.z
   if why == "ore" then local OB = KC.BASE_ORE and KC.BASE_ORE(); if OB and OB.x and OB.z then tx, tz = OB.x, OB.z end end   -- ORE4: рейд за железом - к руднику
   local ok, res, rw = pcall(function()
@@ -363,6 +364,7 @@ function CA.tax_try(fid, t, x, z)   -- true = сборщик отправлен;
   if TX.enabled == false or G.enabled == false or CA.off_now() or CA.PROBE["triggerCampaign"] == false then return false, "native off" end
   if not (pf and fid and KC.S.F[fid] and KC.S.F[pf] and x and z) then return false, "no target" end
   if KC.gang_quiet(fid) then return false, "gang without a chief" end
+  if KC.PACT and KC.PACT.held and KC.PACT.held(fid) then KC.PACT.skip("pact_tax_skip"); return false, "pact held" end
   KC.S.ore_tax = type(KC.S.ore_tax) == "table" and KC.S.ore_tax or {}
   if KC.DAY - (KC.S.ore_tax[fid] or -1e9) < (TX.cooldown_days or 60) then return false, "cooldown" end
   local sid = CA.tax_pick(fid)

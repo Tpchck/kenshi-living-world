@@ -820,6 +820,24 @@ function KC.PACT.broken(fid)
   end
   return nil
 end
+-- one reader: true while a paid pact of this power runs (the same test as the reserved state). Model raids and ore tax of a held power
+-- stay off (CA.base_try, CA.tax_try); vanilla tax, tribute and prayer visits are never gated by the pact.
+function KC.PACT.held(fid)
+  local D, P = KC.PACT.data(), KC.PACT.slot()
+  if not (D and P and fid) then return false end
+  local day = pact_day()
+  for _, row in ipairs(D.pact) do
+    if row.faction == fid then
+      local r = P.p[row.key]
+      if r ~= nil and (r["until"] or 0) >= day and KC.PACT.broken(fid) == nil then return true end
+    end
+  end
+  return false
+end
+function KC.PACT.skip(what)
+  local st = KC.S and KC.S.stats
+  if st then st[what] = (st[what] or 0) + 1 end
+end
 -- the paying line was said: a term starts, or the running one is lengthened by a term
 -- ECONOMY MAP 3: cats the player pays a power arm it: its model wealth grows by cats / pay_wealth_div (params utility; 100 puts a 3,000-cat
 -- pact at 30, against trade_gain 12 and recruit_cost 20), so wealth_shift lifts its gear tier, elite gate and recruits. The cats are

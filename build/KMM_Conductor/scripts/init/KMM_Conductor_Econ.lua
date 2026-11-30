@@ -1566,6 +1566,7 @@ function KC.act(fid, a, o)
   elseif a == "raid_base" then
     local pf = KC.CFG.player_faction
     local drop, tech, tsrc, vp
+    if KC.PACT and KC.PACT.held and KC.PACT.held(fid) then KC.PACT.skip("pact_base_skip"); return end   -- a paid pact: no model raid (nor its Traces fallback)
     if KC.L2.camp and KC.L2.camp.base_drop then
       drop, tech, tsrc, vp = KC.L2.camp.base_drop(fid, o)
       if drop then return end   -- T-010 (3): a dropped raid spends nothing
