@@ -28,6 +28,7 @@ last_verified: 2026-11-23
 - Wave 3 (19.11): oath, demand of submission, vassal tribute payment and treaty break were removed from the parent lines (`CLOSED_KINDS`; records stay for the
   save), letters are no longer given.
 - Writes build/KMM_Diplo/scripts/kmm_diplo_data.lua (faction strength, neighbours from rules/conductor_world.json).
+- World lines (S4): guard monologues (chance 30, event 3) sit only in the packages Empire Gate Guard 9660, Indie faction guard 42081 and Shop Guard 14354. The four law patrol packages (9831, 15760, 5210, 41685) belong to living law, street and carriers on the same event: the engine pick among several dialogues of one event is undocumented, so a flavour line must never crowd out a search. One owner per patrol package. Sign: the `world_packages` counter holds 4 fewer packages.
 
 ## State and switches
 - Rules; `astartes_orders`. Records keep their sid for the save.
