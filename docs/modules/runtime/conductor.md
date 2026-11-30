@@ -95,6 +95,8 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
 - Relation deltas for events the engine already punishes (the player's lost caravan, a repelled or sacked base): relsync
   notes a vanilla worsening of the pair (`rs.vneg`); `KC.vanilla_hit` (window `vanilla_win`, default 2 days) skips our add_rel
   when it was seen; the memory (`wronged`, `def_bonus`) stays. Sign: `stats.rel_vanilla_skip`. The unattended base keeps its delta.
+- Supply to a town in want (`player_sold`, E10, ADR 0016 item 17): a sale into a category below `def_below` warms the town
+  owner by `sold_rel_need` 3 for food and medicine, `sold_rel` 1 otherwise, once a day per owner. Sign: `stats.sold_rel`.
 - T-010 (3): the native base raid (`CA.base_try`) picks a campaign whose `tech` (player town level, set by "No raids for small bases") is not above the player's
   level (`Town.playerTownLevel` under pcall, else the base value estimate `player_base.tech_value`) and counts every campaign aimed at the player, vanilla
   included (`player_base.vs_player_max`); over the limit the raid is dropped, no Traces copy. Log `base raid X picks tech <= N (engine|estimate)`.

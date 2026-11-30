@@ -70,7 +70,7 @@ Wave: A, B, C (section 3), Q (waits for section 4), L (later, low value), X (sec
 | E7 | NPCs sell the battlefield; scavengers get loot goals | ET12 | 3 | M | D (goals) / U (selling) | data, runtime | note | L |
 | E8 | Local smiths: stock differs by land | ET14, CB11 | 3 | M | R (T-009 overlap) | vendor lists | note | L |
 | E9 | NPC purses: do wages refill them | ET16 | 3 | S | R | save read | - | B |
-| E10 | Markets answer volume; supply earns standing | ET2, ET11 | 5 | M | U | runtime | decided 30.11 | Q |
+| E10 | Markets answer volume; supply earns standing (exists: Stock glut and shortage price, player_sold relation; food and medicine weigh 3) | ET2, ET11 | 5 | M | U | runtime | decided 30.11 | done |
 | E11 | Faucet outliers trimmed; bank as a risk; one ladder for demanded cats | ET9, MA T7, MA T10 | 4 | S-M | R | data | decided 30.11 | Q |
 | E12 | Escort pay tied to real caravans and road danger | ET10, MA T14 | 3 | M | R | dialogue | decided 30.11 | Q |
 | E13 | Trade prices for flat places; narrow fences; sort trade visits | ET15, ET18, ET19, BP15 | 3 | S | R | data | decided 30.11 | Q |

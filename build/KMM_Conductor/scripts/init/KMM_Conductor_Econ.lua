@@ -914,9 +914,13 @@ KC.react_impl = function(ev)   -- реакции на события игрок�
   elseif ty == "player_sold" and pf then   -- поставка игрока в дефицитную категорию: владелец города теплее
     local o = ev.town_sid and KC.owner_of(ev.town_sid)
     local lv = ev.town_sid and ev.cat and KC.tlv(ev.town_sid, ev.cat)
-    if o and lv and lv < (L.def_below or 0.6) and KC.S.sold_rel_day ~= KC.DAY then
-      KC.S.sold_rel_day = KC.DAY
-      KC.add_rel(o, pf, L.sold_rel or 1)
+    -- food and medicine brought to a town in want weigh more (ADR 0016 item 17); one step per town owner a day
+    KC.S.sold_rel_d = KC.S.sold_rel_d or {}
+    if o and lv and lv < (L.def_below or 0.6) and KC.S.sold_rel_d[o] ~= KC.DAY then
+      KC.S.sold_rel_d[o] = KC.DAY
+      local need = ev.cat == "food" or ev.cat == "med"
+      KC.add_rel(o, pf, need and (L.sold_rel_need or 3) or (L.sold_rel or 1))
+      KC.S.stats.sold_rel = (KC.S.stats.sold_rel or 0) + 1
     end
   elseif ty == "contraband_caught" and pf then   -- игрок попался на сбыте незаконного: владелец города холоднее
     if ev.a and KC.S.F[ev.a] and KC.S.contra_rel_day ~= KC.DAY then

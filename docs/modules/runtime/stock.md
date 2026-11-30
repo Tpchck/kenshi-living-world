@@ -66,6 +66,14 @@ last_verified: 2026-11-23
 - Sign: a chronicle line "Thieves of X emptied storehouses of Y" is followed by dearer weapons, armour and medicine in Y's main town for
   about two weeks (price lines of the shops there; `T.short` in the conductor slot of a save). Unproven in game.
 
+## Player sales and the price (E10, checked 30.11)
+- Player sales are read by the shelf diff of `sale_check` (shops and NPC traders within `sale_radius`); each new item is added to the town store
+  (`M.add`, 1 item = 1 unit), so a flooded category rises above level 1 and `price_x` cuts the price by `tgm.glut` 0.15 per level (to `tgm.min` 0.6);
+  a thin store pays more (`tgm.def` 0.6, up to `tgm.max` 1.8). The daily model eats the store, so the price recovers over days. No second
+  volume rule is added: vanilla has no volume price (docs/vanilla/ref/economy-base.md, town multiplier is fixed per town).
+- A sale into a category below `def_below` of the norm emits `player_sold`; the Conductor (Econ, `player_sold`) warms the town owner by `sold_rel`
+  once per day. Sign: stock.log `player sold N x cat in Town (shelf was X)`; relation of the owner to the player +1 on that day.
+
 ## Signs in save/log
 - logs/stock.log: `TRADE restock shop in <town>: +N -M (stock food=.. metal=..)`, `slow quantum` rare.
 - Save: shop inventories change after restock; kmod.py shows trader inventories.
