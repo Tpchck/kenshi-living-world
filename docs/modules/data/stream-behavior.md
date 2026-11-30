@@ -69,6 +69,19 @@ last_verified: 2026-11-23
 - Signs: after the player's squad is knocked down by bandits, the wallet falls to under a quarter and the robber carries Cats items of that sum in a
   save; report counters `robbery_tiers`, `robbery_packages`, `robbery_mod_line_removed`, `robbery_looting_squads`.
 
+## Relation owners (audit 30.11)
+- `third_party` (rules/streams/behavior.json) puts back, in our layer, the relations that Faction Relations - Law and Order (and two other patches)
+  pushed away from vanilla: a vanilla pair with a flipped sign, the named `pairs` (Shinobi Thieves with all, Traders Guild / Mercenary Guild / Tech Hunters
+  / Machinists with The Holy Nation, United Cities with Skeletons) at |value| >= 60, and `explicit_pairs` (Shek Kingdom with Berserkers). Value = the vanilla
+  stance, else the default relation of the first faction (Shinobi Thieves has none: 0, the "underworld" archetype appends nothing).
+- Merged world: 175 Law and Order pairs; 69 live ones (the audit counted 70, one is a sentinel value) are also written by our seed and ours wins by load order:
+  56 pairs 100 -> 0 (28 of them Shinobi Thieves with 28 factions, both directions), 9 pairs 100 -> -100 (Ancient Ruins with Old Machines, Second Empire,
+  Second Empire Exile, Skeleton Legion, in both directions where listed; Rebel Farmers with Holy Nation Outlaws and Shinobi Thieves: default -100 of the
+  first faction), 2 pairs 100 -> 50 (Anti-Slavers with Shinobi Thieves: vanilla 50), 2 pairs 0 -> -100 (Shek Kingdom with Berserkers: vanilla -100).
+  Each is a documented restore or the matrix; no value contradicts the stream's intent, none changed.
+- The other 106 Law and Order pairs stand alone: Law and Order is their only writer, ours does not touch them.
+- Sign: the relation panel and the Conductor relation sync read these; relations live in the save, so only a new game gets them.
+
 ## State and switches
 - Rules only. Relations live in the save, so a changed seed does not reach a running game.
 

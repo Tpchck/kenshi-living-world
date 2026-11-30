@@ -77,6 +77,10 @@ Thresholds the data already uses: low below 4000, normal 4000 to 25000, high abo
 3. Robbery: cats down to nearly zero as a rule (data first: fine tiers over the mod's own lines, no reductions, so most of
    the wallet goes even if an oversized sum does not empty it); more looting squads; better gear taken. NPC victims need
    the runtime. Built after stage 1 (both add records).
+   Coverage (30.11): our line sits in 15 packages. The third-party line stays in the two civilian and shop-guard packages and is
+   inherited by 77 packages (civilians, shopkeepers, bars, escorted travellers) that hold no looting line of their own; it fires
+   on the same conditions as ours (downed player, over 50 cats), so no new robber appears, only its weaker table stays. An
+   inherited line cannot be dropped in a child, and adding ours there would put two lines on one package: left as is.
 4. Circulation (pending ref/gear-circulation.md): best weapon into the hands; trophies worn by those without a strict
    uniform, faction-marking pieces carried to a trader instead; a robber with the player's goods stays in the world.
 5. Harvest and amputation (playtest word 28.11): NPCs cut organs and chosen limbs from the defeated (knocked out or in a
