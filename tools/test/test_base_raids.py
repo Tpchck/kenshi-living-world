@@ -72,6 +72,12 @@ def main():
         check(os.path.exists(os.path.join(ROOT, "build", "KMM_Conductor", "scripts", "dialogue", p["script_file"])), "script file " + p["script_file"])
     check(len(d["pact"]) == len(R["pact"]["factions"]) and sum(p["campaigns"] for p in d["pact"]) <= R["pact"]["max_campaigns"], "pact")
     check(all(p["campaigns"] > 0 for p in d["pact"]), "a pact gates no campaign")
+    import re as _re
+    vis = _re.compile(R["pact"]["vanilla_visit_names"], _re.I)
+    gated = {r.target for p in d["pact"] for k2, it in s.mb.items.items() if it.type_name == "FACTION_CAMPAIGN"
+             for r in it.refs.get("world state", []) if r.target == p["state"] for _ in [k2]}
+    check(not [k2 for k2, it in s.mb.items.items() if it.type_name == "FACTION_CAMPAIGN" and vis.search(it.name or "")
+               and any(r.target in gated for r in it.refs.get("world state", []))], "the pact gates a vanilla tax/tribute/prayer visit")
     for p in d["pact"]:
         st = new[p["state"]]
         check(any(r.target == p["faction"] for r in st.refs.get("player ally", [])) and any(r.target == p["faction"] for r in st.refs.get("player enemy", [])), "pact state is not inert")

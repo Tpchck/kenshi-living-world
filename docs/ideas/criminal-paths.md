@@ -152,7 +152,7 @@ field or condition in AI packages, tasks, goals or dialogue conditions, checked 
 shelter order of KMM_Self has no proven walk (docs/engine/npc-control.md), so it waits for a proven travel order. Items 5 (KC.TF.taker, KMM_Outlaws racket_taker and turf_marks, stock mark racket_g, metal added to the racket price; outlaws.md) and 7 (bridge help; bridge.md; test tools/test/test_racket_help.py). Items 1-3 as rules/turf.json `toll` and `road_weight`
 (docs/modules/data/stream-turf.md) and fix `vendor_cash_cap.fences` (stream-fix.md); signs there.
 Items 8-10 (data part) as rules/base_raids.json and fence flags (docs/modules/data/stream-base-raids.md): audit and four dead links mended,
-pact switches, hunger spawns gated by reserved states; the wary shop, the pact offer and the hunger measure are runtime; signs there.
+pact switches, hunger spawns gated by reserved states; the wary shop, the pact offer and the hunger measure are runtime; signs there. The pact buys off retaliation and hunts only; vanilla tax visits keep their own collector (30.11).
 
 ## 5. Questions only the player decides
 1. Should patrols of the powers search your squad on every trade road that crosses their land, or only as rarely as now?

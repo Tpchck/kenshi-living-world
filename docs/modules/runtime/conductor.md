@@ -66,6 +66,7 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
   scripts/dialogue/kmm_pay_pact_<key>_<cats>.lua (one per purse band) -> `KMM_Conductor.pay_script("pact", key, cats)` -> `pact_sign(key, cats)`.
 - Payments arm the taker (economy-map 3): `KC.PAY.credit(fid, cats)` adds cats / `utility.pay_wealth_div` (100) to the model wealth, so wealth_shift lifts gear tier, elite gate and recruits. Callers: the pact scripts and KMM_Diplo (paid counter and liege tribute: `pay_credit`). Not wired: turf tolls (one shared reply set, taker unknown), starving-bandit demands, debt repayment. Sign: debug log `pay: <fid> took N cats ... wealth +x`, `PAY PROBE` at the first script call, `S.stats.pay_cats`, `pay_n`. "Run lua script" on a paying line is unproven in game.
 - Thin towns refill at their owner's pace (economy-map 5): `pop.refill_wealth` poor 0.5, even 1, rich 1.3 times `recover` in KC.town_step_impl; world pop at pace 1 and 8 (test_world_cycle) 0.968 and 0.968.
+- The pact gates no vanilla tax, tribute or prayer visit (data rule pact.vanilla_visit_names): the collector of those visits is paid in its own dialogue, so one peace is never paid twice.
 - `S.pact.p[key] = {since, until, paid}`; paying again lengthens the term by `days`. The reserved state is set through `KMM_Native.ws_set`
   (only on a difference; same 20 s gap and same hook as turf) while the record lives, and cleared on the term, or when the power's own
   fate says it is gone or broken (KMM_GangFate `gone` / `quiet`: no chief, a broken state). The cats are never given back: paid to a power
@@ -91,6 +92,9 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
 - Revenge, hunts and posters: data (synergy) executes, Nemesis / Outlaws decide who is wanted. One owner per loop.
 - Town trade: shoppingecon, FixShoppingWages and vanilla restock (data) against the Stock model (runtime). Stock decides, data executes.
 - Relations: vanilla `FactionRelations` are the truth; the model reads them back (RELSYNC) and writes deltas only.
+- Relation deltas for events the engine already punishes (the player's lost caravan, a repelled or sacked base): relsync
+  notes a vanilla worsening of the pair (`rs.vneg`); `KC.vanilla_hit` (window `vanilla_win`, default 2 days) skips our add_rel
+  when it was seen; the memory (`wronged`, `def_bonus`) stays. Sign: `stats.rel_vanilla_skip`. The unattended base keeps its delta.
 - T-010 (3): the native base raid (`CA.base_try`) picks a campaign whose `tech` (player town level, set by "No raids for small bases") is not above the player's
   level (`Town.playerTownLevel` under pcall, else the base value estimate `player_base.tech_value`) and counts every campaign aimed at the player, vanilla
   included (`player_base.vs_player_max`); over the limit the raid is dropped, no Traces copy. Log `base raid X picks tech <= N (engine|estimate)`.

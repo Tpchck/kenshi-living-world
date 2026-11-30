@@ -6,6 +6,7 @@ fix.build right after turf. Three parts, each its own switch, fixed sids from `s
   hunger  per region: a reserved state and a Starving bandit mob copy gated by it, in the region's homeless spawns
 Also writes the audit to the build report: per faction its hostile campaigns, how many start by themselves and the regions of
 its towns. Blocks: hunger region i is sid_base + i*10 (state) and +1 (squad); pact state j is sid_base + 800 + j."""
+import re
 import collections
 import json
 import os
@@ -214,6 +215,8 @@ def apply(ctx, s, syn, R=None, out=OUT):
     PA = R.get("pact") or {}
     if PA.get("enabled"):
         total = 0
+        # one owner of the peace payment: a vanilla tax/tribute/prayer visit is paid to its collector, never gated by the pact
+        vis = re.compile(PA["vanilla_visit_names"], re.I) if PA.get("vanilla_visit_names") else None
         for j, (key, g) in enumerate(sorted(PA["factions"].items())):
             if g["faction"] not in items or M[g["faction"]].type_name != "FACTION":
                 rep("pact_faction_missing")
@@ -222,7 +225,8 @@ def apply(ctx, s, syn, R=None, out=OUT):
                      refs=living._never(L, g["faction"]))
             camps = sorted(c for c, fl in fac_of.items() if g["faction"] in fl and c in items
                            and items[c].type_name == "FACTION_CAMPAIGN" and items[c].values.get("is hostile")
-                           and items[c].values.get("territorial triggers") and reach.get(c) == "territorial")
+                           and items[c].values.get("territorial triggers") and reach.get(c) == "territorial"
+                           and not (vis and vis.search(items[c].name or "")))
             for c in camps:
                 s.add_refs(c, "world state", [Ref(st.sid, 0, 0, 0)])
             total += len(camps)

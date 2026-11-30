@@ -22,6 +22,7 @@ the land and the powers' own daily chance start every raid.
 One reserved state per power ("KMM pact: <name>"; false in vanilla: ally and enemy of the faction at once): United Cities, Traders Guild, Shek Kingdom, Holy
 Nation, Dust Bandits. Every territorial hostile campaign of the power needs the state at 0 (29 campaigns in all, cap 60). Inert until the runtime sets the state for
 a term (the same ws_set bridge as the turf states); a silent bridge leaves vanilla raids.
+One owner of the peace payment: the vanilla tax, tribute and prayer visits (campaign names with tax, tribute or prayer: UC TaxMan chain, Guild TaxMan, Shek Tribute, Holy Prayer) are paid to their own collector and never carry the pact state (rules pact.vanilla_visit_names); the pact buys off only retaliation, revenge and hunt campaigns (UC nobles, Eyegore, elite hunters; Shek Esata; Holy assaults; Dust demands), which vanilla has no payment for. Dropped by this rule: Traders Guild Visit TaxMan. Sign: the test checks that no gated campaign matches.
 
 ## Hunger (item 10)
 Seven regions with 3 or more placed towns and no farm-named town (Skinner's Roam, The Great Desert, Stenn Desert, Ashlands, Bonefields, Okran's Gulf, Border

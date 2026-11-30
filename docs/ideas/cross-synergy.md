@@ -261,7 +261,7 @@ proven only where a save or log shows it; a proven assignment is not a proven be
   player's town level or cash sits close to the refused scaling to the player and to ADR 0012: the question must say so, and
   the same rule must size the demand on NPC towns.
 - Passive sign: save: tribute lines in Diplo log; relation drift after a refusal.
-- Gate: 1 ok (map 6 and 10), 2 ok, 3 vanilla tax and tribute exist (use them, not a copy), 4 ok, 5 ASK ALONE, 6 ok. HOLD for the word.
+- Gate: 1 ok (map 6 and 10), 2 ok, 3 vanilla tax and tribute exist (use them, not a copy) (30.11: the pact never gates a vanilla tax, tribute or prayer visit; stream-base-raids.md), 4 ok, 5 ASK ALONE, 6 ok. HOLD for the word.
 - Effort M. Value 3.
 
 ## 17. A base that others visit [guess] ASK ALONE

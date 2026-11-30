@@ -17,6 +17,7 @@
     "_doc": "Synthesis answer 4: a pact stops that faction's raids for its term. One reserved state per power (false in vanilla: ally and enemy of the faction at once); every territorial hostile campaign of the power gets the state as a 0 condition. The runtime sets the state for the term (ws_set, same bridge as the turf states); a silent bridge leaves vanilla raids. Only the powers that take tribute or tax from a base (docs/ideas/criminal-paths.md 1.4).",
     "enabled": true,
     "max_campaigns": 60,
+    "vanilla_visit_names": "tax|tribute|prayer",
     "offer": {
       "_doc": "The offer in the world's own terms (docs/decisions/0011 step 5: NPC side). The named leaders of the power (rules/gang_fates.json: states' leaders, a gang's chief) speak a conversation: the price and the term are fixed here and written into build/KMM_Conductor/base_raids.json; the paying line takes the cats (DA_TAKE_MONEY) and runs the power's script, which tells KMM_Conductor (pact_sign). Fixed sids from sid_base, one block of 100 per power in key order. Nothing aimed at the player; it is the player's base that the gated campaigns reach. The price is cats, the term game days.",
       "enabled": true,
