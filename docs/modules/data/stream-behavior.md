@@ -84,6 +84,9 @@ last_verified: 2026-11-23
 - Shelter: save, NPC squads of the 110 templates in towns after a fight; debug.log `shelter: <squad> -> <town>`, `shelter walk:` (KMM_Self).
 - Hold the road (`hold_road`, 2-KMM_Behavior.mod): review 3 S3 unloaded func 2 (PATROL_SHORTRANGE) instead of 0.
 
+- Twins (same name, two factions) must share the fundamental type: a wildlife record named like a people's faction (Gutters, White Wolves) is another
+  faction and keeps its own matrix relations; before this the 13 states held 0 toward the Lovely Gutters bandits.
+
 ## Duplicates
 - Runtime Self executes the data threshold; the Lua value is only a fallback. Vanilla retreat packages (`Normal Raid Retreat`, `Leader flees while guards
   fight`) are untouched.

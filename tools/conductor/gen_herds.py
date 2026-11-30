@@ -77,10 +77,40 @@ SPECIES = {
     "skinspider": ("skin spiders", "pred", "Spiders", {"Skin Spider"}, {"Skin Spider"}),
     "bloodspider": ("blood spiders", "pred", "Blood Spiders", {"Blood Spider"}, {"Blood Spider"}),
 }
+# Classes by the animal's own race data (vanilla behaviour: AI Goals and special food), for animals no keyed species names:
+# class -> (label, role, goal that marks it). Mod animals (Dune Dog, hyenas, Tainted Garru ...) join herds and packs this way.
+CLASSES = {
+    "grazers": ("grazing beasts", "herd"),
+    "canines": ("wild dogs", "pred"),
+    "carrion": ("carrion beasts", "pred"),
+}
+
+
+def animal_classes(ctx):
+    """animal name -> class: grass-eaters (special food, no corpse goal) graze; the 'dogs ... severed limbs' goals mark a canine pack;
+    'eating any bodies' without grass marks a carrion beast. Robots and animals with no goal data stay out."""
+    out = {}
+    M = ctx.M
+    for a in ctx.all("ANIMAL_CHARACTER"):
+        r = M.get(a.refs["race"][0].target) if a.refs.get("race") else None
+        if r is None or r.values.get("is robot") or r.values.get("playable"):
+            continue
+        goals = {M[g.target].name for g in r.refs.get("AI Goals", []) if g.target in M}
+        grass = bool(r.refs.get("special food"))
+        if any("severed limbs" in g for g in goals):
+            out.setdefault(a.name, "canines")
+        elif grass and "eating any bodies" not in goals:
+            out.setdefault(a.name, "grazers")
+        elif "eating any bodies" in goals and not grass:
+            out.setdefault(a.name, "carrion")
+    return out
+
+
 # кто идёт за кем (первый, у кого есть отряды)
 FOLLOW = {"garru": ["bonedog", "savhound"], "goat": ["bonedog", "jackal"], "bull": ["savhound", "bonedog"], "turtle": ["beak", "skinspider"],
-          "leviathan": ["bloodspider", "beak"], "horse": ["savhound", "bonedog"]}
-HERDS = ["garru", "garru", "garru", "goat", "goat", "goat", "bull", "bull", "turtle", "leviathan", "horse"]   # 11 стад
+          "leviathan": ["bloodspider", "beak"], "horse": ["savhound", "bonedog"],
+          "grazers": ["canines", "carrion", "bonedog"]}
+HERDS = ["garru", "garru", "garru", "goat", "goat", "goat", "bull", "bull", "turtle", "leviathan", "horse", "grazers", "grazers"]   # 11 vanilla + 2 mod-grazer herds
 HUNTER_NAMES = ["Nomads", "Drifters", "Cannibal Hunters"]
 PARAMS = {"_doc": "KMM_Herds: params правятся руками; species/herds/hunters генерируются gen_herds.py", "cycle_days": 30, "stay": 0.4, "pred_delay": 4,
           "hunt_delay": 9, "near_r": 45000, "max_live": 3, "live_days": 1.0, "cooldown_days": 3.0, "global_cd_days": 0.5, "tick_sec": 25,
@@ -127,24 +157,42 @@ def main():
                     regions_of[sq_main[r.target][1]].add(b.name)
     rng = random.Random(SEED)
     species = {}
-    for key, (label, role, facname, names, anames) in SPECIES.items():
-        fids = fid_by_name.get(facname, [])
-        if not fids:
-            continue
-        sqs = []
+    cls_of = animal_classes(ctx)
+    owners = {r.target for t in M.values() if t.type_name == "TOWN" and t.values.get("type") in (1, 2, 3, 5, 6, 7) for r in t.refs.get("faction", [])}   # settled factions; nests and ruins do not count
+    spawned = {r.target for b in M.values() if b.type_name in ("BIOME_GROUP", "BIOMES") and not b.values.get("REMOVED")
+               for r in b.refs.get("homeless spawns", [])}
+
+    def wild(q):   # spawned by a biome and owned by a faction that holds no town: a wild squad, whatever its faction is called (a faction of a settled people is not wild)
+        return q.sid in spawned and not any(r.target in owners for r in q.refs.get("faction", []))
+    keyed = {n for v in SPECIES.values() for n in v[3] | v[4]}
+    all_an = {x.name for x in M.values() if x.type_name == "ANIMAL_CHARACTER"}
+    keyed |= {n for n in all_an if any(re.search(r"%s" % re.escape(k), n) for k in keyed if k != n)}   # Tainted Garru is a Garru
+    spec_all = dict(SPECIES)
+    for key, (label, role) in CLASSES.items():
+        mem = {n for n, c in cls_of.items() if c == key and n not in keyed}
+        if mem:
+            spec_all[key] = (label, role, None, mem, mem)
+    for key, (label, role, facname, names, anames) in spec_all.items():
+        fids = fid_by_name.get(facname, []) if facname else []
+        # a mod race that carries a keyed name as a word (Tainted Garru for Garru) is the same kind of animal
+        stem = {n for n in all_an if facname and n not in names and any(re.search(r"%s" % re.escape(k), n) for k in names)}
+        names, anames = names | stem, anames | stem
+        sqs, fcount = [], collections.Counter()
         for sid, (q, mname, mn, mx) in sq_main.items():
-            if mname not in names or q.refs.get("world state") or re.search(r"forbidden|loner|lone\b", q.name, re.I):
+            if mname not in names or q.refs.get("world state") or re.search(r"forbidden|loner|lone|dead", q.name, re.I):
                 continue
-            if not any(r.target in fids for r in q.refs.get("faction", [])):
+            if not (any(r.target in fids for r in q.refs.get("faction", [])) or wild(q)):
                 continue
             sqs.append({"sid": sid, "name": q.name, "min": mn, "max": mx})
+            fcount.update(r.target for r in q.refs.get("faction", []))
         if not sqs:
             continue
+        fid = fids[0] if fids else sorted(fcount.items(), key=lambda x: (-x[1], x[0]))[0][0]
         anch = sorted({t for n in anames for t in home.get(n, ())})
         core = sorted({rg for n in anames for rg in regions_of.get(n, ())})
         hab = sorted(set(core) | {a for rg in core for a in adj.get(rg, ())})
-        species[key] = {"label": label, "role": role, "fid": fids[0], "squads": sorted(sqs, key=lambda x: (-x["max"], x["sid"])), "anchors": anch,
-                        "regions": core, "habitat": hab}
+        species[key] = {"label": label, "role": role, "fid": fid, "squads": sorted(sqs, key=lambda x: (-x["max"], x["sid"])), "anchors": anch,
+                        "regions": core, "habitat": hab, "animals": sorted(names)}
     pts_all = [{"sid": k, "name": v["name"], "x": v["x"], "z": v["z"]} for k, v in sorted(ti.items())] + \
               [{"sid": s["sid"], "name": s["name"], "x": s["x"], "z": s["z"]} for s in sites]
 

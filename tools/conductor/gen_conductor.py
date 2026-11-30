@@ -271,7 +271,7 @@ def cohab_only():
         hit = glob.glob(os.path.join(W, "*", mn))
         if hit:
             kmod.apply(M, kmod.read(hit[0]))
-    for m in ("KMM_Relics", "KMM_Behavior", "KMM_Atlas"):
+    for m in ("KMM_Relics", "KMM_Behavior", "KMM_Atlas", "KMM_Fix"):
         p = os.path.join(ROOT, "build", m, m + ".mod")
         if os.path.exists(p):
             kmod.apply(M, kmod.read(p))
@@ -421,6 +421,32 @@ def refresh_world():
     print(f"REFRESH: relations changed {n_rel}, tribes {len((tribes or {}).get('members', {}))}, factions {len(facs)}, cohab {len(old)} -> {len(new)}")
 
 
+def override_variants(towns, pos):
+    """Towns that are only a variant of another: the target of an "override town". Two towns that override each other
+    (Towns Expansion: Fort Hohen and its unplaced "(override)" record) are a pair: the placed one is the parent."""
+    tgt = collections.defaultdict(set)
+    for t in towns:
+        for r in t.refs.get("override town", []):
+            tgt[r.target].add(t.sid)
+    out = set(tgt)
+    for t in towns:
+        if t.sid in tgt and t.sid in pos and any(o not in pos and any(r.target == o for r in t.refs.get("override town", [])) for o in tgt[t.sid]):
+            out.discard(t.sid)
+    return out
+
+
+def removed_towns(towns):
+    """Sids of towns off the map: the KMM_Cleanup camps (when the layer is on for a new game) and every town carrying REMOVED."""
+    gone = {t.sid for t in towns if t.values.get("REMOVED") is True}
+    try:
+        lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
+        if lo.get("new_game", {}).get("KMM_Cleanup") is True:
+            gone |= {c["camp"] for c in json.load(open(os.path.join(ROOT, "rules", "cleanup.json"), encoding="utf-8"))["camps"]}
+    except Exception:
+        pass
+    return gone
+
+
 def main():
     if "--cohab-only" in sys.argv:
         return cohab_only()
@@ -454,8 +480,11 @@ def main():
         except Exception:
             pass
     towns = [i for i in M.values() if i.type_name == "TOWN"]
-    variant = {r.target for t in towns for r in t.refs.get("override town", [])}
-    base_towns = [t for t in towns if t.sid not in variant and fac_of(t) and t.sid not in CHAPTER_GONE]   # A1: снятые лагеря космодесанта — не владения
+    variant = override_variants(towns, pos)
+    # towns the layers before us took off the map: KMM_Cleanup camps and towns flagged REMOVED (race_unlink empties, KMM_Fix);
+    # they are nobody's holding, so the factions are picked over what is left (a faction left with nothing leaves the model)
+    gone_towns = removed_towns(towns)
+    base_towns = [t for t in towns if t.sid not in variant and fac_of(t) and t.sid not in CHAPTER_GONE and t.sid not in gone_towns]   # A1: снятые лагеря космодесанта — не владения
     towns_of = collections.defaultdict(list)
     for t in base_towns:
         towns_of[fac_of(t)].append(t)
@@ -464,8 +493,12 @@ def main():
         if f.type_name == "FACTION":
             by_name.setdefault(f.name, f)
     sel = set(towns_of)
+    # a squad is placed when a town, biome, faction, campaign or road list names it (KMM_Relics cuts are in M); a relic faction with
+    # no town, no chapter and no placed squad cannot field anyone: it stays out of the model instead of being an actor with no body
+    placed = {r.target for i in M.values() if i.type_name not in ("SQUAD_TEMPLATE", "UNIQUE_SQUAD_TEMPLATE") for rs in i.refs.values() for r in rs}
+    placed_sq = collections.Counter(fac_of(q) for q in M.values() if q.type_name == "SQUAD_TEMPLATE" and q.sid in placed and fac_of(q))
     for n in RELIC:
-        if n in by_name:
+        if n in by_name and (n in CHAPTERS or by_name[n].sid in towns_of or placed_sq.get(by_name[n].sid)):
             sel.add(by_name[n].sid)
     player = next((f.sid for f in M.values() if f.type_name == "FACTION" and f.name == "Nameless"), None)
     squads_of = collections.Counter(fac_of(q) for q in M.values() if q.type_name == "SQUAD_TEMPLATE" and fac_of(q))
@@ -510,13 +543,14 @@ def main():
     for n_, spec_ in CULTURE.items():   # rules/culture.json важнее аудита (B4 Н3: лаборатория роботов-убийц не «поселенцы»)
         if spec_.get("archetype"):
             arch_by_name[n_] = spec_["archetype"]
+    arch_for = lambda n: arch_by_name.get(n) or arch_by_name.get(shown(n))   # the audit names factions as the player sees them  # noqa: E731
     FT_ARCH = {8: "bandit", 1: "religion", 3: "trader", 7: "trader", 2: "savage"}
     RELIC_ARCH = {"hunt_chaos": "imperium", "hunt_xenos": "imperium", "guard_tomb": "robot", "spread_chaos": "chaos"}
 
     def arch_of(fd):
         if fd.get("relic"):
-            return arch_by_name.get(fd["name"]) or RELIC_ARCH.get(fd["relic"], "imperium")
-        return arch_by_name.get(fd["name"]) or FT_ARCH.get(fd.get("ftype"), "settler" if fd.get("towns") else "bandit")
+            return arch_for(fd["name"]) or RELIC_ARCH.get(fd["relic"], "imperium")
+        return arch_for(fd["name"]) or FT_ARCH.get(fd.get("ftype"), "settler" if fd.get("towns") else "bandit")
 
     hsh = lambda *a: zlib.crc32("|".join(map(str, a)).encode())  # noqa: E731
     site_list = [{"sid": t.sid, "name": t.name, "x": pos[t.sid][0], "z": pos[t.sid][1]} for t in towns
@@ -525,16 +559,21 @@ def main():
     cap_of = {sid: fd["capital"] for sid, fd in facs.items() if fd.get("capital") in pos}
     skip_names = set(WARLORDS) | {n for v in SHARDS.values() for n in v}
     homeless = {}
+    dropped_homeless = []
     for f in sorted(M.values(), key=lambda i: i.sid):
         if f.type_name != "FACTION" or f.sid in facs or f.name in skip_names or f.name in homeless or f.sid == player:
             continue
-        a = arch_by_name.get(f.name)
+        a = arch_for(f.name)
         if not a or "(test)" in f.name or f.values.get("fundamental type", 4) == 0 or f.name in {x["name"] for x in facs.values()}:
             continue
+        if not placed_sq.get(f.sid) and f.name not in CHAPTERS:   # no placed squad and no town: nobody to act (Death Watch, Grey Knight ...)
+            dropped_homeless.append(f.name)
+            continue
         homeless[f.name] = f
+    print("homeless factions with no placed squad left out:", len(dropped_homeless), sorted(dropped_homeless))
     used_sites = set()
     for nm_, f in sorted(homeless.items()):
-        a = arch_by_name[nm_]
+        a = arch_for(nm_)
         cx = cz = camp = None
         if a in HOME_SITE and site_list:
             order = sorted(site_list, key=lambda st: hsh(f.sid, st["sid"]))
@@ -606,14 +645,10 @@ def main():
     for k, v in DEFAULT_PARAMS.items():   # новые ключи дополняем, ручные правки сохраняем
         params.setdefault(k, v)
     prune_params(params)
-    # KMM_Cleanup включён: убранные лагеря не города ни одной фракции (иначе склад/события/захват шли бы на пустое место)
-    _lo0 = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
-    if _lo0.get("new_game", {}).get("KMM_Cleanup") is True:
-        _gone0 = {c["camp"] for c in json.load(open(os.path.join(ROOT, "rules", "cleanup.json"), encoding="utf-8"))["camps"]}
-        for fd in facs.values():
-            for k in ("towns", "cities"):
-                if isinstance(fd.get(k), list):
-                    fd[k] = [t for t in fd[k] if t not in _gone0]
+    for fd in facs.values():   # towns taken off the map are no holdings (a stray reference from a hand list or a layer)
+        for k in ("towns", "cities"):
+            if isinstance(fd.get(k), list):
+                fd[k] = [t for t in fd[k] if t not in gone_towns]
     town_info = {}
     import zlib
     sys.path.append(os.path.join(ROOT, "tools", "streams"))
@@ -677,10 +712,7 @@ def main():
     # места: руины и точки интереса (скрап-поля, реликтовые встречи) — все города типа 4/9 с координатами
     sites = []
     # KMM_Cleanup включён (новая игра): убранные лагеря не служат «местами» (иначе события шли бы на пустое место)
-    _lo = json.load(open(os.path.join(ROOT, "rules", "load_order.json"), encoding="utf-8"))
-    gone = set()
-    if _lo.get("new_game", {}).get("KMM_Cleanup") is True:
-        gone = {c["camp"] for c in json.load(open(os.path.join(ROOT, "rules", "cleanup.json"), encoding="utf-8"))["camps"]}
+    gone = gone_towns
     for t in towns:
         if t.sid in variant or t.sid not in pos or t.sid in gone:
             continue

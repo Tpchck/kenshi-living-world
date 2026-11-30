@@ -33,5 +33,7 @@ last_verified: 2026-11-23
 ## Signs in save/log
 - data/atlas_report.json; towns with a faction in kmod.py.
 
+- Shop rotation never takes a shop out of its last town (`townlife_shop_swaps_kept_last_town` in the report).
+
 ## Duplicates
 - Reactive World owns the towns it overrides (rw_world); atlas does not touch those.

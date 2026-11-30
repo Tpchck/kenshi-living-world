@@ -350,7 +350,11 @@ def twin_groups(ctx):
     out = []
     for n, fs in sorted(groups.items()):
         canon = max(fs, key=lambda f: (creator(f.sid) in van, cnt[f.sid], not f.values.get("not real", False), f.sid))
-        out.append((canon, sorted((f for f in fs if f.sid != canon.sid), key=lambda f: f.sid)))
+        # a twin is the same people under a second record: the same fundamental type, as in fix.faction_merge. A wildlife record (type 0)
+        # that shares a name with a people's faction (Gutters, White Wolves) is another faction, and keeps the matrix policy of its own
+        rest = sorted((f for f in fs if f.sid != canon.sid and f.values.get("fundamental type") == canon.values.get("fundamental type")), key=lambda f: f.sid)
+        if rest:
+            out.append((canon, rest))
     return out
 
 

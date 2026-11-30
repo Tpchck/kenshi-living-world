@@ -365,17 +365,22 @@ def build(ctx, s, rules):
             out["factions"][fid] = {"name": fd["name"], "tiers": {bt: real_squad[fid]}, "base_tier": bt}
             s.report["real_squad_factions"] += 1
             continue
-        mil = [q for q in squads.get(fid, []) if not q.values.get("is trader") and q.refs.get("squad") and ctx.in_game(q.sid)]
+        # a fighting squad: not a shop and led or filled by someone (a one-leader squad is a squad: Sysus Bandits, Lost Oni, the Wolven Order)
+        mil = [q for q in squads.get(fid, []) if not q.values.get("is trader") and (q.refs.get("squad") or q.refs.get("leader")) and ctx.in_game(q.sid)]
         if not mil:
             s.report["no_military_squad"] += 1
             continue
         members = collections.Counter()
+        uniques = collections.Counter()
         for q in mil:
-            for cat_name in ("squad", "squad2"):
+            for cat_name in ("leader", "squad", "squad2"):
                 for r in q.refs.get(cat_name, []):
                     t = M.get(r.target)
-                    if t is not None and t.type_name == "CHARACTER" and ctx.in_game(t.sid) and not t.values.get("unique"):
-                        members[t.sid] += max(1, r.v1 or r.v0 or 1)
+                    if t is not None and t.type_name == "CHARACTER" and ctx.in_game(t.sid):
+                        (uniques if t.values.get("unique") else members)[t.sid] += max(1, r.v1 or r.v0 or 1)
+        if not members and uniques:   # only named leaders: the band is made of their clones, unnamed
+            members = uniques
+            s.report["unique_leader_band"] += 1
         if not members:
             s.report["no_soldier"] += 1
             continue
@@ -403,6 +408,8 @@ def build(ctx, s, rules):
             if len(clothing) < 4:   # пул тира пуст — тир не делаем (Lua возьмёт ближайший)
                 continue
             ch = s.new("CHARACTER", soldier.name, template=soldier.sid)   # имя видно игроку: без служебных меток (тир — в sid/отчёте)
+            if soldier.values.get("unique"):
+                ch.values["unique"] = False   # a band of copies: no second named one
             ch.refs["clothing"] = clothing
             q = s.new("SQUAD_TEMPLATE", f"{_pub(fd['name'])} band", template=main_sq.sid)
             for k in ("leader", "squad", "squad2", "squad3", "vendors", "special", "world state"):   # world state: условие ванильного отряда-образца к следу дирижёра не относится

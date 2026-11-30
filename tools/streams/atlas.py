@@ -533,7 +533,8 @@ def shops_rotation(ctx, s, tl, towns, touched, h, fid_of, is_unique):
         for sid, n in eff_shops(t):
             gcount[(key(M[sid])[0], spec(M[sid]))] += n
     over = {}
-    swaps = skipped_touched = 0
+    swaps = skipped_touched = orphan_kept = 0
+    holders = collections.Counter(r.target for t in towns for r in t.refs.get("residents", []) if shop_ok(M.get(r.target)))   # a shop leaves a town only while another town keeps it
     for t in sorted(towns, key=lambda x: h(x.sid)):
         mine = [r for r in t.refs.get("residents", []) if shop_ok(M.get(r.target))]
         if not mine:
@@ -549,8 +550,13 @@ def shops_rotation(ctx, s, tl, towns, touched, h, fid_of, is_unique):
             alts = [a for a in pool.get(key(q), []) if a.sid not in have and spec(a) != spec(q)]
             if not alts:
                 continue
+            if holders[q.sid] < 2:   # its last town: the swap would take the shop out of the world (Crab Bar, The Brief Respite ...)
+                orphan_kept += 1
+                continue
             alts.sort(key=lambda a: (gcount[(key(a)[0], spec(a))], h(t.sid, a.sid)))
             a = alts[0]
+            holders[q.sid] -= 1
+            holders[a.sid] += 1
             gcount[(key(q)[0], spec(q))] -= 1
             gcount[(key(a)[0], spec(a))] += 1
             s.change(t.sid, set_refs={"residents": [Ref(a.sid, r.v0, r.v1, r.v2)]}, del_refs={"residents": [q.sid]})
@@ -561,6 +567,7 @@ def shops_rotation(ctx, s, tl, towns, touched, h, fid_of, is_unique):
     pct = lambda c, tot: {k: round(100.0 * v / tot, 1) for k, v in c.most_common(12)}  # noqa: E731
     mx0, mx1 = max(pct(g0, tot0).values() or [0]), max(pct(g1, tot1).values() or [0])
     s.report["townlife_shop_swaps"] = swaps
+    s.report["townlife_shop_swaps_kept_last_town"] = orphan_kept
     return {"nonunique_shops_est": tot0, "swaps": swaps, "towns_skipped_economy_residents": skipped_touched,
             "guild_share_pct_before": pct(g0, tot0), "guild_share_pct_after": pct(g1, tot1),
             "spec_share_pct_before": pct(sp0, tot0), "spec_share_pct_after": pct(sp1, tot1),

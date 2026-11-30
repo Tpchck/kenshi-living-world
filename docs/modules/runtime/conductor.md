@@ -79,6 +79,11 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
 - logs/chronicle.log gets lines from the first game days; kmod.py shows changed faction relations and campaigns in the save.
 - `[KMM_Conductor]` lines in debug.log; probe `mod_Conductor` ok (not "off").
 
+- World data (`gen_conductor.py`): a town taken off the map (KMM_Cleanup camp, REMOVED town, Crystal City after race_unlink) is no holding and no site;
+  a faction with no town, no chapter and no placed squad stays out of the model (Death Watch, Grey Knight, The Lost Black Sanctuary); two towns that
+  override each other (Fort Hohen, Harbor of Towns Expansion) are one town, the placed one. Towns of event factions ("not real") and camps stay out:
+  ruins and points of interest are `sites`, the rest hold ruin dwellers. Production rows (`rules/town_production.json`) follow with stock.py --production.
+
 ## Duplicates
 - Revenge, hunts and posters: data (synergy) executes, Nemesis / Outlaws decide who is wanted. One owner per loop.
 - Town trade: shoppingecon, FixShoppingWages and vanilla restock (data) against the Stock model (runtime). Stock decides, data executes.

@@ -44,6 +44,11 @@ Source: parent of a4f55e1 (321 lines).
   chronicle.log without it. The same key is a platoon in the save and `ev.squad` of the event in the mod state.
 - debug.log `[KMM_Gov]` module line of herds: `shown=`, `silent=`, `glut=`.
 
+- Species: twelve vanilla keyed ones plus three classes read from the animal race data (grass-eaters graze; the "dogs ... severed limbs" goals mark canine
+  packs; "eating any bodies" without grass marks carrion beasts). A squad joins by its main animal and by being a biome spawn of a faction with no
+  settled town, so Dune Dogs, hyenas, wolves and Tainted Garru appear in `herds.json` (`species.grazers|canines|carrion`, `animals` list) and two
+  extra grazer herds follow canine packs.
+
 ## Duplicates
 - Biome spawns of animal mods (Symbiosis, Lvely Gutter) and vanilla predators do the ambient part; stream relics `rival_danger` and stream behavior share the
   danger load.

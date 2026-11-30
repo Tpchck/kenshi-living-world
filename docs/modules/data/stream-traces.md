@@ -41,6 +41,9 @@ last_verified: 2026-11-23
 ## Signs in save/log
 - Squads of template names "<faction> T<n>" or "Refugees" in the save; probe `squad_template` ok.
 
+- A faction whose squads each have one leader and no followers (Sysus Bandits, Lost Oni, the Wolven Order) still gets tier squads: counters
+  `unique_leader_band` (band made of unnamed copies of a named leader) and `tier_squads` in the build report.
+
 ## Duplicates
 - Runtime Traces spawns them; vanilla biome spawns and Faction Caravans fill the world in parallel. Bar veterans overlap stream living `bars` (gang
   survivors).
