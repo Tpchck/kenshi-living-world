@@ -804,6 +804,35 @@ def t_hunger_batch2(lua, tmp):
     """)
 
 
+@case("catch-up: NPC unseen 30 game hours returns hungrier; with food eats first; floor holds; no death")
+def t_hunger_catchup(lua, tmp):
+    lua.load_module()
+    lua.run(HUNGER_PRE + """
+      local cf = KMM_Tempo.cfg
+      local dummy = mkhuman("D", { hunger = 300 }); snap_char(dummy)
+      local a = mkhuman("A1", { hunger = 300 }); local ra = snap_char(a)          -- no food
+      local b = mkhuman("B1", { hunger = 120, food = 3 }); local rb = snap_char(b)   -- below the eat line, has a pack
+      local c = mkhuman("C1", { hunger = 110 }); local rc = snap_char(c)           -- near the floor, no food
+      TICK(3, 3, 0.5); TICK(2, 3, 0.5)
+      local ha, hb, hc = a.med.hunger, b.med.hunger, c.med.hunger
+      local function drop(r) for i, x in ipairs(SNAP.list) do if x == r then table.remove(SNAP.list, i); break end end end
+      drop(ra); drop(rb); drop(rc)
+      TICK(250, 3, 0.12)                                   -- ~30 game hours away, swept out of the table
+      local g = KMM_Tempo._hg
+      assert(g.away_n >= 3, "remembered " .. g.away_n)
+      local hb0 = HOURS
+      SNAP.list[#SNAP.list + 1] = ra; SNAP.list[#SNAP.list + 1] = rb; SNAP.list[#SNAP.list + 1] = rc
+      TICK(1, 3, 0.01)
+      local rate = 300 / cf.starve_hours
+      assert(a.med.hunger < ha - rate * 15, "unseen NPC returns hungrier: " .. ha .. " -> " .. a.med.hunger)
+      assert(#b.inv.items < 3 and b.med.hunger > hb, "pack eaten first: items=" .. #b.inv.items .. " h=" .. b.med.hunger)
+      assert(c.med.hunger >= cf.catchup_floor * 300 - 1 and c.med.hunger < hc, "floor holds: " .. c.med.hunger)
+      assert(c.med.blood == 100 and a.med.blood == 100, "no death from catch-up")
+      assert(g.stats.caught_up >= 3 and g.stats.catchup_h > 60 and g.stats.catchup_ate >= 1, "counters " .. g.stats.caught_up .. " " .. g.stats.catchup_h .. " " .. g.stats.catchup_ate)
+      assert(not next(KMM_Tempo.status().disabled), "nothing disabled")
+    """)
+
+
 def main():
     if not os.path.exists(DLL):
         print("SKIP: lua51.dll KenshiLua не найден")

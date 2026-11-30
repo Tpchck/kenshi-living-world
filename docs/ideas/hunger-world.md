@@ -195,3 +195,14 @@ open points 4 and 5), then a log-only native hook on `Tasker::score`, then a bia
 
 First step written 29.11 (not built, not seen in game): the Lua read probe and the needy mark in Tempo, the log-only native hook on `Tasker::score` and
 the bias behind `drive_bias` (off). Signs: docs/modules/runtime/tempo.md and native.md.
+
+## 7. Catch-up for the unseen world (playtest 30.11)
+Problem: drain, eating and death ran only for NPCs on the loaded snapshot; an NPC unseen for 200 ticks was forgotten and its
+first new read only registered, so roaming squads never got hungry and beggars and wild hunger deaths almost never happened.
+Rule: Tempo remembers the last game hour and hunger of a forgotten NPC (table cap `away_cap` 600, oldest dropped; session-only,
+Tempo keeps no saved state, a world reload clears it). On its next read after a gap of at least 2 h it drains for the missed hours,
+at most `catchup_max_h` 72 (a long trip must not starve a region at once), with the loaded drain's pace and hunger multiplier. The
+pack is eaten first: when the drain would pass the eat line the NPC takes bites through try_eat (at most 8, stops when the
+read-back shows no meal); only then hunger falls. Catch-up never lowers hunger below `catchup_floor` 0.32 of the scale (just under
+the starving line) and never kills: death stays on the loaded path with its brakes, in sight of the player. Left out: slaves,
+unique and traders, and NPCs of a town with a known store (they eat from it when loaded). Unproven: the real size of the effect.

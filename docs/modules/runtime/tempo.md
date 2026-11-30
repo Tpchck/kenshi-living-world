@@ -99,3 +99,8 @@ last_verified: 2026-11-23
 `T.start_hungry(platoon_key, share)`: Traces registers the platoon of a famine refugee column; each member's first hunger read sets its
 food to `refugee_fed` (0.2 of the 300 scale: under the guide's "starving" line at 100, over the no-death floor 0.12; the DC_STARVING cut
 itself is not readable from data or Lua [?]). Famine refugees carry no food: on that first read their carried food items are removed (`removeItemAutoDestroy`, first failure turns it off for the session, log `refugee food strip failed`). Sign: tempo.log `start_hungry` in the HUNGER stats, `refugee_food_removed=` in the HUNGER day line; "KMM beg" lines from refugee platoons.
+
+## Hunger catch-up for unseen NPCs (30.11, not seen in game)
+Concept: docs/ideas/hunger-world.md section 7. Values in cfg: `catchup_max_h`, `catchup_min_h`, `catchup_floor`, `catchup_max_bites`, `away_cap`.
+Session-only memory (lost on reload). Sign: tempo.log `HUNGER day N` line ends with `caught_up= catchup_h= catchup_ate=`; later `ate=` and
+`HUNGER: npc starved ... wild` deaths and beggars from roaming squads that were far away for a day or more.

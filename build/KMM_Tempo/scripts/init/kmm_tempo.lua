@@ -42,6 +42,7 @@ local CFG = {
   nodeath_floor = 0.12,                                    -- while npc_starve is off nobody falls below this share of the scale (hungry, never dead)
   hunger_dir = -1, cal_hours = 1, soft_floor = 0.5, hunger_full = 300, starve_hours = 72, vanilla_drain_ok = 0.25,   -- starve_hours = 3 x CONSTANTS.starvation time (FCS: 24 ч на 100 очков; «x3 — время до смерти»), т.е. родная скорость 100/24 в ч; сама константа недоступна из Lua. vanilla_drain_ok: ваниль тратит >= этой доли ожидаемого -> своего расхода нет
   hunger_seconds = 3.0, hunger_per_tick = 24, hunger_min_dt = 0.25, hunger_max_dt = 6.0, hunger_probe_log = 5,
+  catchup_max_h = 72, catchup_min_h = 2, catchup_floor = 0.32, catchup_max_bites = 8, away_cap = 600,   -- catch-up of hunger for NPCs unseen for a while: at most 72 game hours, from 2 h, never below 0.32 of the scale (just under the starving line), at most 8 bites from the pack, 600 remembered NPCs
   eat_below = 0.35, meal_restore = 0.45, meal_units = 1,   -- ест, если fed < eat_below*full; порция возвращает meal_restore*full, на складе города -meal_units
   refugee_fed = 0.2,                                       -- famine refugees start at this share of the scale: under the guide's 'starving' line (100 of 300 = 0.33), over the no-death floor (0.12); the DC_STARVING cut itself is not readable from data or Lua [?]
   wild_floor = 0.12,                                       -- вне города и не раб: падает до «голоден», не ниже (смерти нет)
@@ -292,7 +293,7 @@ end
 -- (нет сеттера), поэтому голод эмулируется полем MedicalSystem.hunger: добавляем только НЕДОСТАЮЩИЙ до ванильной скорости расход (если ваниль уже тратит — не удваиваем).
 -- Еда: ваниль-путь (eatItem из инвентаря); город: склад KMM_Stock через дирижёра (stock_state — чтение, stock_spend — списание его же API). Склад событий сам не слушает.
 local HG = { cal = nil, pobs = {}, visits_total = 0, killed = {}, cursor = 0, st = {}, tick = 0, deaths = {}, deaths_day = 0, meals = {}, fdeaths = {}, fcount = {}, fcount_tick = -1, pace = nil, pace_obs = {}, pace_n = 0, day = nil, deficit_day = {}, fed_by = {}, probe = 0,
-  stats = { visited = 0, drained = 0, ate = 0, town_meals = 0, slave_rations = 0, supplies = 0, starved = 0, vanilla_ate = 0, meals_short = 0, meals_capped = 0, floored = 0, drained_h = 0, death_brake = 0 } }
+  stats = { visited = 0, drained = 0, ate = 0, town_meals = 0, slave_rations = 0, supplies = 0, starved = 0, vanilla_ate = 0, meals_short = 0, meals_capped = 0, floored = 0, drained_h = 0, death_brake = 0, caught_up = 0, catchup_h = 0, catchup_ate = 0 }, away = {}, away_n = 0 }
 T._hg = HG
 
 local function conductor() local C = rawget(_G, "KMM_Conductor"); if type(C) == "table" then return C end end
@@ -641,6 +642,55 @@ local function drive_note(ch, med, r, tsid, fed, slave)
 end
 function T.drive_status() return DR end
 
+-- catch-up: an NPC unseen for a while (forgotten by the 200-tick sweep) was hungry in the world all that time. On its first read after
+-- the gap it drains for the missed game hours (same pace rules as the loaded drain), eating its pack first; never below catchup_floor,
+-- so death stays on the loaded path with its brakes. Session-only memory (Tempo keeps no saved state).
+local function away_remember(key, S)
+  if not (key and S and S.t and S.fed) then return end
+  if not HG.away[key] then HG.away_n = HG.away_n + 1 end
+  HG.away[key] = { h = S.t, fed = S.fed }
+  if HG.away_n > CFG.away_cap then
+    local ok, oldk, oldh = nil, nil, math.huge
+    for k, a in pairs(HG.away) do if a.h < oldh then oldk, oldh = k, a.h end end
+    if oldk then HG.away[oldk] = nil; HG.away_n = HG.away_n - 1 end
+  end
+end
+local function catch_up(ch, med, key, fed, h, tsid, slave, prot)
+  local a = HG.away[key]
+  if not a then return fed end
+  HG.away[key] = nil; HG.away_n = HG.away_n - 1
+  if not HG.cal or slave or prot or (tsid and stock_food(tsid)) or not on("npc_hunger") then return fed end   -- town folk eat from their store when loaded
+  local gap = math.min(h - a.h, CFG.catchup_max_h)
+  if gap < CFG.catchup_min_h then return fed end
+  local full = CFG.hunger_full
+  local mult = 1
+  local okm, m = pcall(function() return ch:getStats():calculateHungerMult() end)
+  if okm and type(m) == "number" and m > 0 then mult = m end
+  local drain = (full / CFG.starve_hours) * mult * gap * pace_for(false)
+  local floor = math.min(fed, CFG.catchup_floor * full)
+  local eat_line, sim, bites = CFG.eat_below * full, fed, 0
+  if on("npc_feed") then
+    while bites < CFG.catchup_max_bites do
+      local room = sim - eat_line
+      if room > 0 then
+        if drain <= room then break end
+        sim, drain = eat_line, drain - room
+      end
+      local okw = pcall(fed_set, med, sim)
+      if not okw then break end
+      local okx, res = pcall(try_eat, ch)
+      if not (okx and res) then break end
+      local nf = fed_get(med)
+      if nf <= sim then break end   -- read-back does not show the meal: stop, do not burn the pack
+      sim = nf; bites = bites + 1
+    end
+  end
+  local out = math.max(sim - drain, floor)
+  if out > sim then out = sim end
+  HG.stats.caught_up = HG.stats.caught_up + 1; HG.stats.catchup_h = HG.stats.catchup_h + gap; HG.stats.catchup_ate = HG.stats.catchup_ate + bites
+  return clamp(out, 0, full)
+end
+
 local function hunger_one(r, h, day)
   local ch = r.ch
   if type(ch) ~= "table" and type(ch) ~= "userdata" then return end
@@ -666,6 +716,15 @@ local function hunger_one(r, h, day)
       local okh = pcall(fed_set, med, math.min(fed, sh * CFG.hunger_full))
       if okh then fed = math.min(fed, sh * CFG.hunger_full); HG.stats.start_hungry = (HG.stats.start_hungry or 0) + 1 end
       pcall(strip_food, ch)   -- refugees from a famine carry no food (the Drifter template's pack would feed them on the next visit)
+    end
+    do
+      local oks2, sl2 = pcall(ch.isSlave, ch)
+      local prot2 = (CFG.protect_unique and not DISABLED.protect_unique and ((r.unique and true) or (r.trader and true))) or false
+      local tsid2 = town_of(r)
+      local okc, nfed = pcall(catch_up, ch, med, key, fed, h, tsid2, oks2 and type(sl2) == "number" and sl2 ~= 0, prot2)
+      if okc and type(nfed) == "number" and nfed ~= fed then
+        if pcall(fed_set, med, nfed) then fed = fed_get(med) end
+      end
     end
     HG.st[key] = { t = h, fed = fed, seen = HG.tick }
     if HG.probe < CFG.hunger_probe_log then
@@ -817,7 +876,7 @@ local function hunger_tick(h)
   -- a world reload (load-gate epoch) makes the keys of the old world stale: per-character state (the zero-hunger clock S.zero lives in HG.st) restarts
   local okep, ep = pcall(function() return G.epoch and G.epoch() or 0 end)
   if okep and HG.epoch ~= ep then
-    if HG.epoch ~= nil then HG.st, HG.killed, HG.pace_obs = {}, {}, {} end
+    if HG.epoch ~= nil then HG.st, HG.killed, HG.pace_obs, HG.away, HG.away_n = {}, {}, {}, {}, 0 end
     HG.epoch = ep
   end
   HG.tick = HG.tick + 1
@@ -842,7 +901,7 @@ local function hunger_tick(h)
     end
   end
   if HG.tick % 40 == 0 then for k, t0 in pairs(HG.killed) do if h - t0 > 48 then HG.killed[k] = nil end end end
-  if HG.tick % 40 == 0 then for k, S in pairs(HG.st) do if HG.tick - S.seen > 200 then HG.st[k] = nil end end end
+  if HG.tick % 40 == 0 then for k, S in pairs(HG.st) do if HG.tick - S.seen > 200 then away_remember(k, S); HG.st[k] = nil end end end
 end
 
 ---------------------------------------------------------------------------------------------- КАССА (R3): касса торговца = богатство города
@@ -1208,8 +1267,8 @@ local function summary(h)
       s.npc_set, s.npc_restore, n, next(DISABLED) and "yes" or "none"))
     s.max_fat, s.min_mult, s.run_h, s.rest_h, s.grouped_h, s.ch_h, s.slow_ch_h = 0, 1, 0, 0, 0, 0, 0
     local g = HG.stats
-    if on("npc_hunger") or on("npc_feed") or on("slave_hunger") or on("npc_starve") then tlog(string.format("HUNGER day %d: visited=%d drained=%.0f ate=%d town_meals=%d slave_rations=%d supplies=%d starved=%d vanilla_ate=%d meals_short=%d meals_capped=%d floored=%d drain_h=%.1f pace=%s brake=%d refugee_food_removed=%d",
-      day, g.visited, g.drained, g.ate, g.town_meals, g.slave_rations, g.supplies, g.starved, g.vanilla_ate, g.meals_short, g.meals_capped, g.floored, g.drained_h, HG.pace and string.format("%.2f", HG.pace) or "unmeasured", g.death_brake, g.refugee_food_removed or 0)) end
+    if on("npc_hunger") or on("npc_feed") or on("slave_hunger") or on("npc_starve") then tlog(string.format("HUNGER day %d: visited=%d drained=%.0f ate=%d town_meals=%d slave_rations=%d supplies=%d starved=%d vanilla_ate=%d meals_short=%d meals_capped=%d floored=%d drain_h=%.1f pace=%s brake=%d refugee_food_removed=%d caught_up=%d catchup_h=%.0f catchup_ate=%d",
+      day, g.visited, g.drained, g.ate, g.town_meals, g.slave_rations, g.supplies, g.starved, g.vanilla_ate, g.meals_short, g.meals_capped, g.floored, g.drained_h, HG.pace and string.format("%.2f", HG.pace) or "unmeasured", g.death_brake, g.refugee_food_removed or 0, g.caught_up, g.catchup_h, g.catchup_ate)) end
     for fn, c in pairs(HG.fed_by) do tlog("HUNGER: slaves fed by " .. tostring(fn) .. " (" .. c .. ")") end
     if on("drive_probe") or on("drive_mark") then
       local nat = rawget(_G, "KMM_Native")
