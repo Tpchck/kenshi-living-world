@@ -108,4 +108,8 @@ last_verified: 2026-11-23
 - Veterans: stream traces also writes `factions[fid].veteran` templates and bar squads "KMM <faction> Veterans" (data owner of the bar rows).
 - T-010 (1): bounty hunters on the player have one owner, Traces. Before a hunt it counts the vanilla campaign of the faction at the player and the living hunter
   squads near him (`bounty.hunters_near_r` 8000, `hunters_near_max` 1; squad template in `traces.bounty.hunter_templates` or package `manhunters patrol`); log `bounty hunt of X skipped: N living
-  hunter squads already near the player`. Outlaws `manhunt` hunts only its own criminals; Nemesis names the hunter and its line joins the one `bounty_hunters` event.
+  hunter squads already near the player`. Outlaws `manhunt` hunts only its own criminals; Nemesis names the hunter and its line joins that one `bounty_hunters` event.
+
+## Famine refugees leave hungry (30.11)
+A refugee column made for `famine` or `famine_refugees` is passed to `KMM_Tempo.start_hungry` (NAT.hungry), so the drifter package's
+plea (beggars, package 3951) can speak on the road. Counter `refugees_hungry` in the Traces stats; unproven that the copied template keeps 3951.

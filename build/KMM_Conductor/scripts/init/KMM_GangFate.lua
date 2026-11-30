@@ -474,8 +474,35 @@ function M.horde_weights(fid, r, k)
   end
   return out
 end
+-- the hungry land presses a horde of the starving: the food deficit of the factions around its camp becomes its own food_def, which the
+-- conductor already reads as need (goal pick, waylay motive): more raids and road robbery. The fate state "swelling" is untouched (fed and strong).
+function M.raid_food(fid, P)
+  local RF = P.raid_food
+  if type(RF) ~= "table" then return end
+  local on = false
+  for _, q in ipairs(RF.factions or {}) do if q == fid then on = true end end
+  if not on then return end
+  pcall(function()
+    local c = C(); local _, S = M.slot()
+    local f = S and S.F and S.F[fid]
+    local near = f and c.cfg().factions[fid] and c.cfg().factions[fid].near
+    if not (f and f.alive and near) then return end
+    local sum, n = 0, 0
+    for _, e in ipairs(near) do
+      local o = S.F[e[1]]
+      if o and o.alive and not o.player and o.lvl and (e[2] or 1e9) <= (RF.radius or 40000) then sum = sum + (o.food_def or 0); n = n + 1 end
+    end
+    if n == 0 then return end
+    local reg = sum / n
+    if reg > (f.food_def or 0) then
+      f.food_def = reg
+      M.stats.raid_push = (M.stats.raid_push or 0) + 1
+    end
+  end)
+end
 local function horde_step(fid, g, r, day, x)
   local P = ST.data.params.horde or {}
+  M.raid_food(fid, P)
   if not r then r = { st = "normal", since = day, next = day + between(P.first_days or { 14, 30 }) }; x.g[fid] = r end
   if day < (r.next or day) then return end
   local k = M.factors(fid)

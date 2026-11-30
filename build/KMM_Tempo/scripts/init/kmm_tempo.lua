@@ -43,6 +43,7 @@ local CFG = {
   hunger_dir = -1, cal_hours = 1, soft_floor = 0.5, hunger_full = 300, starve_hours = 72, vanilla_drain_ok = 0.25,   -- starve_hours = 3 x CONSTANTS.starvation time (FCS: 24 ч на 100 очков; «x3 — время до смерти»), т.е. родная скорость 100/24 в ч; сама константа недоступна из Lua. vanilla_drain_ok: ваниль тратит >= этой доли ожидаемого -> своего расхода нет
   hunger_seconds = 3.0, hunger_per_tick = 24, hunger_min_dt = 0.25, hunger_max_dt = 6.0, hunger_probe_log = 5,
   eat_below = 0.35, meal_restore = 0.45, meal_units = 1,   -- ест, если fed < eat_below*full; порция возвращает meal_restore*full, на складе города -meal_units
+  refugee_fed = 0.2,                                       -- famine refugees start at this share of the scale: under the guide's 'starving' line (100 of 300 = 0.33), over the no-death floor (0.12); the DC_STARVING cut itself is not readable from data or Lua [?]
   wild_floor = 0.12,                                       -- вне города и не раб: падает до «голоден», не ниже (смерти нет)
   slave_floor = 0.33, slave_ration_units = 0.5,             -- хозяин кормит минимально: «голоден, но жив»
   slave_caravan = false, slave_loss_days = 3, slave_loss_min = 3, slave_caravan_cd_days = 5, slave_demand_days = 4,   -- убыль рабов фракции-хозяина >= min за days суток -> событие slave_caravan + метка спроса (T.slave_demand), кулдаун cd суток
@@ -402,6 +403,11 @@ end
 -- Публичного вызова «поставить колонну работорговцев» у дирижёра нет (road_plan 'caravan' строит маршрут только по излишку/дефициту склада), поэтому:
 --   1) C.emit({type="slave_caravan", fid, town_sid, n, text}) - в хронику/шину; 2) метка спроса T.slave_demand() = { [фракция] = { n, day, town_sid, until_day } } - точка подключения для дирижёра/Traces.
 HG.slv = { loss = {}, cd = {}, demand = {}, last_check = nil, emitted = 0 }
+function T.start_hungry(pkey, share)   -- Traces: a platoon (getPlatoonStringID) whose members start at share (0..1) of the scale; read at each member's first hunger visit
+  share = share or CFG.refugee_fed
+  if type(pkey) ~= "string" or type(share) ~= "number" then return false end
+  HG.start_hungry = HG.start_hungry or {}; HG.start_hungry[pkey] = share; return true
+end
 function T.slave_demand()   -- копия актуальных меток; читать pcall(KMM_Tempo.slave_demand)
   local out, day = {}, HG.day
   for k, d in pairs(HG.slv.demand) do if day == nil or d.until_day >= day then out[k] = { n = d.n, day = d.day, town_sid = d.town_sid, town_name = d.town_name, until_day = d.until_day } end end
@@ -627,6 +633,11 @@ local function hunger_one(r, h, day)
   local S = HG.st[key]
   if not S then
     if fed < -1 or fed > CFG.hunger_full * 1.5 then error("hunger value out of scale: " .. tostring(med.hunger)) end
+    local sh = HG.start_hungry and next(HG.start_hungry) ~= nil and select(2, pcall(function() return HG.start_hungry[ch:getPlatoon():getPlatoonStringID()] end)) or nil
+    if type(sh) == "number" and on("npc_hunger") then   -- Traces' famine refugees leave a dying town already hungry (so they can beg): the first read starts them at this share of the scale
+      local okh = pcall(fed_set, med, math.min(fed, sh * CFG.hunger_full))
+      if okh then fed = math.min(fed, sh * CFG.hunger_full); HG.stats.start_hungry = (HG.stats.start_hungry or 0) + 1 end
+    end
     HG.st[key] = { t = h, fed = fed, seen = HG.tick }
     if HG.probe < CFG.hunger_probe_log then
       HG.probe = HG.probe + 1

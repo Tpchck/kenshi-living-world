@@ -1,5 +1,5 @@
 {
-  "_doc": "Debt (docs/ideas/debt.md, playtest word 29.11). Data: tools/streams/debt.py (stream fix, after base_raids; fixed sids sid_base..sid_base+999 of KMM_Fix.mod, never renumber: conditions 1-99, effects 100-149, squad and campaign 150-199, lines 200-699, dialogues 700-799). The ledger is the lender's own relation with the borrower (the installed Imperial Bank pattern): a loan lowers it, a payment raises it. bank: the Imperial Bank bouncer's refusal answers also assign a bounty and start a hostile recovery campaign aimed at characters (Traders Guild taxman and noble revenge pattern); band_fix repairs the -15 band of the bank's own collector talk, whose 'more than -15' never holds at -15. loanshark: Blackshifter casino dealers lend, Blackshifter squads collect in their towns; every line needs the lender alive.",
+  "_doc": "Debt (docs/ideas/debt.md, playtest word 29.11). Data: tools/streams/debt.py (stream fix, after base_raids; fixed sids sid_base..sid_base+999 of KMM_Fix.mod, never renumber: conditions 1-99, effects 100-149, squad and campaign 150-199, lines 200-699, dialogues 700-799). The ledger is the lender's own relation with the borrower (the installed Imperial Bank pattern): a loan lowers it, a payment raises it. bank: the Imperial Bank bouncer's refusal answers also assign a bounty and start a hostile recovery campaign aimed at characters (Traders Guild taxman and noble revenge pattern); band_fix repairs the -15 band of the bank's own collector talk, whose 'more than -15' never holds at -15. loanshark: Blackshifter casino dealers lend, Blackshifter squads collect in their towns; every line needs the lender alive: Big Darkbrow, or a successor leading the gang (reserved state led of rules/gang_fates.json, house_gang_n 20), whose copy of the lines never names Darkbrow.",
   "enabled": true,
   "sid_base": 813000,
   "bank": {
@@ -51,6 +51,7 @@
     "enabled": true,
     "faction": "48743-Dialogue.mod",
     "alive": "1533716-__world reactios swamp.mod",
+    "house_gang_n": 20,
     "dealer_opening": "48363-Dialogue.mod",
     "gang_package": "48719-Dialogue.mod",
     "loans": [{"give": 2000, "ledger": 10, "repay": 3000}, {"give": 5000, "ledger": 25, "repay": 7500}],
@@ -87,7 +88,7 @@
     },
     "messenger": {
       "name": "Blackshifter debt runner",
-      "display": "Darkbrow's Runner",
+      "display": "The House's Runner",
       "template": "50639-rebirth.mod",
       "leader": "48711-Dialogue.mod",
       "package": "2672-gamedata.base",
@@ -96,10 +97,10 @@
       "term": [72, 120, 100],
       "growth": 5,
       "texts": {
-        "first": ["The clock ran out, /OUTLANDER/. Darkbrow's Cats.", "Time's up. The house wants what it lent."],
+        "first": ["Time's up. The house wants what it lent."],
         "last": [
           "Another day, another half-again on the pile. Come to the table or meet the boys.",
-          "Every day you ignore it costs you more. Darkbrow doesn't forget."
+          "Every day you ignore it costs you more. The house doesn't forget."
         ]
       }
     }

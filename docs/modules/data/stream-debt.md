@@ -46,3 +46,8 @@ Fixed sids 813000-813999 of KMM_Fix.mod (conditions 1-99, effects 100-149, squad
   `trigger campaign` / `change relations` run on an announcement line [?]. Sending-squad arrival is unproven.
 - Not built (no proven lever): non-hostile field visits, debt
   slavery, NPC loans with their own ledger (runtime), other lenders (lore check first).
+
+## The house outlives its boss (30.11)
+`loanshark.house_gang_n` (20): the table and collector lines are built a second time gated on the Blackshifters' reserved state `led`
+(a successor leads, rules/gang_fates.json), with every text that names Darkbrow left out; the messenger texts and display name say "the
+house". Sign in a save: a second set of Blackshifter lines with world state 806002-KMM_Fix.mod; report `debt_loanshark_house`.

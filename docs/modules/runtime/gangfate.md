@@ -69,3 +69,9 @@ last_verified: 2026-11-29
 - Stream synergy owns revenge records; they now wait for a successor (stream gang_fates). Bridge `weak` stays a separate
   state (dead platoons under a living chief). Fates (model heroes) is unrelated. The conductor's succession crisis
   and splinters stay its own code (KC.start_succession, KC.split_from), driven by this module for listed states.
+
+## Hunger presses the Starving Bandits (30.11, cohesion link 4)
+Params `horde.raid_food` (rules/gang_fates.json): at every step the horde's `f.food_def` is raised to the mean food deficit of the
+factions within `radius` of its camp (M.raid_food). The conductor already reads `food_def` as need for goal choice and road robbery, so a
+hungry land means more raids. The fate state "swelling" is not touched (fed and strong). Counter `raid_push` in M.stats. Unproven:
+the conductor's own food step may overwrite the value before it is read, the push then holds from the next GangFate step.

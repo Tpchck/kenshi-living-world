@@ -131,7 +131,7 @@ repaired and switched on in steps, not rebuilt. Vanilla floors stay the law for 
   "KMM beg: ..." and "KMM demand: ..." on the four beg packages and on "starving bandits"; in play: a hungry drifter asks, cats leave
   the wallet. Unproven [?]: the starvation level DC_STARVING reads (the engine's "starving" below 100 or its own cut), speaker 1 as the
   player's reply, DA_AFFECT_RELATIONS with a positive value between a faction and the player, JOIN_SQUAD_FAST on a refugee, the
-  engine picking the attack line over the curse by score and chance. Not done: which packages Traces' famine refugees use.
+  engine picking the attack line over the curse by score and chance. Famine refugees copy Drifter squad 3950 (package 3951, in the beg packages) and leave hungry: Traces tells Tempo (start_hungry, 0.2 of the scale).
 
 3.3 What a shortage does to the other systems
 - Prices: Stock food price rises on an empty store, a siege, a lost caravan, a racket [code]. Raids: food need drives

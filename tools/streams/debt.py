@@ -183,47 +183,68 @@ def loanshark(mk, L):
     elif X:
         s.report["debt_loanshark_messenger_missing"] += 1
 
-    # the table: borrow
-    takes = []
-    for x in loans:
-        given = mk.line(T_ME, fmt(T["given"], x), effects=[mk.effect(DA_GIVE_MONEY, x["give"])])
-        extra = {}
-        if mcamp:
-            d0, d1, ch = (int(v) for v in X["term"])
-            extra = {"trigger_campaign": [Ref(mcamp.sid, d0, d1, ch)], "unlock_campaign": [Ref(mcamp.sid, 0, 0, 0)]}
-        takes.append(mk.line(T_TARGET, fmt(T["take"], x), [given], change_relations=rel(-x["ledger"]), **extra))
-    decline = mk.line(T_TARGET, T["decline"], [mk.line(T_ME, T["declined"])])
-    terms = mk.line(T_ME, T["terms"], takes + [decline])
-    ask = mk.line(T_TARGET, T["ask"], [terms], world_state=alive,
-                  conditions=[mk.cond(DC_RELATIONS, CE_MORE_THAN, T_TARGET, L["free_above"])])
-
-    # the table and the street: pay
-    def payments(texts_key, after):
-        out = []
+    def variant(alive, T):
+        # the table: borrow
+        takes = []
         for x in loans:
-            out.append(mk.line(T_TARGET, fmt(T[texts_key], x), [after], change_relations=rel(x["ledger"]),
-                               conditions=[mk.cond(DC_PLAYERMONEY, CE_MORE_THAN, T_TARGET, x["repay"] - 1),
-                                           mk.cond(DC_RELATIONS, CE_LESS_THAN, T_TARGET, -x["ledger"] + 1)],
-                               effects=[mk.effect(DA_TAKE_MONEY, x["repay"])]))
+            given = mk.line(T_ME, fmt(T["given"], x), effects=[mk.effect(DA_GIVE_MONEY, x["give"])])
+            extra = {}
             if mcamp:
-                out[-1].refs["lock campaign"] = [Ref(mcamp.sid, 0, 0, 0)]
-        return out
+                d0, d1, ch = (int(v) for v in X["term"])
+                extra = {"trigger_campaign": [Ref(mcamp.sid, d0, d1, ch)], "unlock_campaign": [Ref(mcamp.sid, 0, 0, 0)]}
+            takes.append(mk.line(T_TARGET, fmt(T["take"], x), [given], change_relations=rel(-x["ledger"]), **extra))
+        decline = mk.line(T_TARGET, T["decline"], [mk.line(T_ME, T["declined"])])
+        terms = mk.line(T_ME, T["terms"], takes + [decline])
+        ask = mk.line(T_TARGET, T["ask"], [terms], world_state=alive,
+                      conditions=[mk.cond(DC_RELATIONS, CE_MORE_THAN, T_TARGET, L["free_above"])])
 
-    paid = mk.line(T_ME, T["paid"])
-    later = mk.line(T_TARGET, T["later"], [mk.line(T_ME, T["warned"])])
-    count = mk.line(T_ME, T["count"], payments("pay", paid) + [later])
-    bring = mk.line(T_TARGET, T["bring"], [count], world_state=alive, conditions=[owes])
-    s.add_refs(L["dealer_opening"], "lines", [Ref(ask.sid, 0, 0, 0), Ref(bring.sid, 0, 0, 0)])
+        # the table and the street: pay
+        def payments(texts_key, after):
+            out = []
+            for x in loans:
+                out.append(mk.line(T_TARGET, fmt(T[texts_key], x), [after], change_relations=rel(x["ledger"]),
+                                   conditions=[mk.cond(DC_PLAYERMONEY, CE_MORE_THAN, T_TARGET, x["repay"] - 1),
+                                               mk.cond(DC_RELATIONS, CE_LESS_THAN, T_TARGET, -x["ledger"] + 1)],
+                                   effects=[mk.effect(DA_TAKE_MONEY, x["repay"])]))
+                if mcamp:
+                    out[-1].refs["lock campaign"] = [Ref(mcamp.sid, 0, 0, 0)]
+            return out
 
-    beat = mk.line(T_ME, T["beat"], effects=[mk.effect(DA_ATTACK_CHASE_FOREVER)])
-    beat_refuse = mk.line(T_ME, T["beat_refuse"], effects=[mk.effect(DA_ATTACK_CHASE_FOREVER)])
-    broke = mk.line(T_TARGET, T["broke"], [beat], change_relations=rel(-L["broke_growth"]))
-    refuse = mk.line(T_TARGET, T["refuse"], [beat_refuse], change_relations=rel(-L["refuse_growth"]))
-    demand = mk.line(T_ME, T["demand"], payments("pay_now", paid) + [broke, refuse], world_state=alive)
-    stop = mk.line(T_ME, T["stop"], world_state=alive, effects=[mk.effect(DA_TALK_TO_LEADER, 1)])
+        paid = mk.line(T_ME, T["paid"])
+        later = mk.line(T_TARGET, T["later"], [mk.line(T_ME, T["warned"])])
+        count = mk.line(T_ME, T["count"], payments("pay", paid) + [later])
+        bring = mk.line(T_TARGET, T["bring"], [count], world_state=alive, conditions=[owes])
+        s.add_refs(L["dealer_opening"], "lines", [Ref(ask.sid, 0, 0, 0), Ref(bring.sid, 0, 0, 0)])
+
+        beat = mk.line(T_ME, T["beat"], effects=[mk.effect(DA_ATTACK_CHASE_FOREVER)])
+        beat_refuse = mk.line(T_ME, T["beat_refuse"], effects=[mk.effect(DA_ATTACK_CHASE_FOREVER)])
+        broke = mk.line(T_TARGET, T["broke"], [beat], change_relations=rel(-L["broke_growth"]))
+        refuse = mk.line(T_TARGET, T["refuse"], [beat_refuse], change_relations=rel(-L["refuse_growth"]))
+        demand = mk.line(T_ME, T["demand"], payments("pay_now", paid) + [broke, refuse], world_state=alive)
+        stop = mk.line(T_ME, T["stop"], world_state=alive, effects=[mk.effect(DA_TALK_TO_LEADER, 1)])
+        return stop, demand, ask, bring
+
+    stop, demand, ask, bring = variant(alive, T)
+    stops, demands = [stop], [demand]
+    # the house outlives its boss: when a successor leads the gang (the reserved state "led" of rules/gang_fates.json), the same
+    # tables and collectors work, with the lines that name Darkbrow left out
+    led = None
+    hn = L.get("house_gang_n")
+    if hn is not None:
+        import gang_fates as GF
+        GR = json.load(open(GF.RULES, encoding="utf-8"))
+        led = f"{GF.block(GR, hn) + GF.STATES.index('led')}-{s.mb.filename}"
+        if led not in s.mb.items:
+            led = None
+            s.report["debt_loanshark_house_missing"] += 1
+    if led:
+        Th = {k: ([t for t in v if "Darkbrow" not in t] or v) if isinstance(v, list) else v for k, v in T.items()}
+        stop2, demand2, _a, _b = variant([Ref(led, 1, 0, 0)], Th)
+        stops.append(stop2); demands.append(demand2)
+        s.report["debt_loanshark_house"] += 1
     street = [mk.cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 1), mk.cond(DC_IN_A_NON_PLAYER_TOWN, CE_EQUALS, T_TARGET, 1),
               mk.cond(DC_IN_COMBAT, CE_EQUALS, T_ME, 0), mk.cond(DC_IN_COMBAT, CE_EQUALS, T_TARGET, 0), owes]
-    see = mk.dialogue("KMM debt: Blackshifters stop a debtor", True, L["see_chance"], L["repetition_limit"], 0, street, [stop],
+    see = mk.dialogue("KMM debt: Blackshifters stop a debtor", True, L["see_chance"], L["repetition_limit"], 0, street, stops,
                       my_faction=[Ref(f, 0, 0, 0)])
     talk = mk.dialogue("KMM debt: Blackshifters collect", False, 100, 0, L["talk_score"],
                        [mk.cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 1), owes], [demand], my_faction=[Ref(f, 0, 0, 0)])

@@ -897,6 +897,14 @@ function NAT.apply0(pl, kind, fid, pk, persist, keep, pool0)
   if #parts > 0 then dlog(string.format("native %s %s: %s", kind, tostring(fid), table.concat(parts, "; "))) end
   return led, key
 end
+function NAT.hungry(pl)   -- famine refugees leave hungry (Tempo owns the hunger write): beggar packages plead from a starving speaker
+  local k = pl and plat_key(pl)
+  local T = rawget(_G, "KMM_Tempo")
+  if k and type(T) == "table" and type(T.start_hungry) == "function" then
+    local ok, r = pcall(T.start_hungry, k)
+    if ok and r then stats.refugees_hungry = (stats.refugees_hungry or 0) + 1 end
+  end
+end
 function NAT.apply(...)   -- ошибка шага не ломает спавн: отряд остаётся временным с пакетом шаблона
   local ok, led, key = pcall(NAT.apply0, ...)
   if ok then return led, key end
@@ -1631,6 +1639,7 @@ local function do_job(job, px, pz, py, pc)
     pl, tt = spawn(job.fid, TR.factions[job.fid] and TR.factions[job.fid].refugees, sx, py, sz, P.refugee_size or 4, nil, tt)
     settle(pl, tt)
     PACE.label(pl, "refugees", job.fid, { town = PACE.tname(job.sid), ev = job.ev })
+    if job.why == "famine_refugees" or job.why == "famine" then NAT.hungry(pl) end
     local led = tt and NAT.apply(pl, "refugees", job.fid, "refugee", plan ~= nil)   -- U1: ванильные беженцы идут в новый город сами
     if plan and tt then trv_register("refugees", job.fid, pl, sx, sz, plan, plan.id, nil, nil, led) end
   elseif job.kind == "column" or job.kind == "band" or job.kind == "garrison" then
@@ -2364,6 +2373,7 @@ local function visible_materialize(px, pz, py)
             pl, rtt, sk = spawn(fid, rs, sx, py, sz, P.refugee_size or 4, nil, rtt)
             settle(pl, rtt)
             PACE.label(pl, "refugees", fid, { town = PACE.tname(ev.town_sid, ev.town_name), ev = ev.id })
+            if ev.type == "famine_refugees" or ev.type == "famine" then NAT.hungry(pl) end
             local led = rtt and NAT.apply(pl, "refugees", fid, "refugee", plan ~= nil)
             if plan and rtt then trv_register("refugees", fid, pl, sx, sz, plan, plan.id, nil, nil, led) end
             ok = pl ~= nil

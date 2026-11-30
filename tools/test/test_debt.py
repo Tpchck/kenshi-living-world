@@ -25,10 +25,14 @@ def check(ok, msg):
 
 
 def run(ctx, R):
-    s = kmm_build.Stream("fix", "KMM_Fix", ctx)
-    ids = [int(k.split("-", 1)[0]) for k in ctx.M if k.endswith("-KMM_Fix.mod") and k.split("-", 1)[0].isdigit()]
-    s.mb.last_id = max(ids, default=0)
-    return s, debt.apply(ctx, s, R=R)
+    import tempfile
+    sys.path.insert(0, HERE)
+    import test_gang_fates as TG
+    import gang_fates
+    with tempfile.TemporaryDirectory() as tmp:
+        s, syn = TG.base_stream(ctx, tmp)
+        gang_fates.apply(ctx, s, syn, write=False)   # the build order: the successor state "led" exists before debt
+        return s, debt.apply(ctx, s, R=R)
 
 
 def main():
@@ -40,7 +44,10 @@ def main():
     check(d == d2 and sorted(items) == sorted(s2.mb.items), "two runs differ")
     print("report:", json.dumps({k: v for k, v in sorted(s.report.items()) if k.startswith("debt_")}))
     check(not [k for k in s.report if k.startswith("debt_") and k.endswith("missing")], "a record of the rules is missing")
-    made = {k: v for k, v in items.items() if v.change == kmod.CHANGE_NEW}
+    check(s.report.get("debt_loanshark_house") == 1, "the successor copy of the Blackshifter lines is not built")
+    made = {k: v for k, v in items.items() if v.change == kmod.CHANGE_NEW and k.split("-")[0].isdigit() and 813000 <= int(k.split("-")[0]) <= 813999}   # gang_fates records are in the stream too: debt's own range
+    check(not [k for k, v in made.items() if v.type_name == "DIALOGUE_LINE" and any("Darkbrow" in str(x) for x in v.values.values())
+               and any(r.target.startswith("%d-" % (806000 + 2)) for r in v.refs.get("world state", []))], "a successor line names Darkbrow")
     check(made and all(813000 <= int(k.split("-")[0]) <= 813999 for k in made), "fixed sids outside 813000-813999")
     B, L = R["bank"], R["loanshark"]
     camp = made.get(d["bank"]["campaign"])
@@ -71,9 +78,9 @@ def main():
         if took:
             ledger["take"].append((took[0], ch))
     loans = {x["ledger"]: x for x in L["loans"]}
-    check(sorted(g for g, _ in ledger["give"]) == sorted(x["give"] for x in L["loans"]), f"loans given {ledger['give']}")
+    check(sorted(g for g, _ in ledger["give"]) == sorted([x["give"] for x in L["loans"]] * 2), f"loans given {ledger['give']}")
     check(all(loans[n]["give"] == g for g, n in ledger["give"]), "a loan moves the ledger by the wrong step")
-    check(all(n in loans and loans[n]["repay"] == t and t > loans[n]["give"] for t, n in ledger["take"]) and len(ledger["take"]) == 2 * len(loans),
+    check(all(n in loans and loans[n]["repay"] == t and t > loans[n]["give"] for t, n in ledger["take"]) and len(ledger["take"]) == 4 * len(loans),
           f"payments {ledger['take']}")
     opening = items.get(L["dealer_opening"])
     for key in ("ask", "bring"):
@@ -98,12 +105,12 @@ def main():
         check(any(x.target in {c.sid for c in msgs} and x.v0 >= 168 for x in items[ln].refs.get("trigger campaign", [])), f"{ln} starts no term")
     for ln in bm["payments"]:
         check(any(x.target in {c.sid for c in msgs} for x in items[ln].refs.get("lock campaign", [])), f"{ln} does not lock the messenger")
-    check(sum(1 for v in made.values() if any(x.target in {c.sid for c in msgs} for x in v.refs.get("trigger campaign", []))) == len(L["loans"]),
+    check(sum(1 for v in made.values() if any(x.target in {c.sid for c in msgs} for x in v.refs.get("trigger campaign", []))) == 2 * len(L["loans"]),   # the lender alive and the successor copy
           "Blackshifter loans start no term")
     off = json.loads(json.dumps(R))
     off["enabled"] = False
     s3, d3 = run(ctx, off)
-    check(d3 is None and not s3.mb.items, "switch off")
+    check(d3 is None and not [k for k in s3.mb.items if k.split("-")[0].isdigit() and 813000 <= int(k.split("-")[0]) <= 813999], "switch off")
     print("records:", len(made), "changed:", len(items) - len(made))
     print("OK" if not FAILS else f"{len(FAILS)} failure(s)")
     return 1 if FAILS else 0

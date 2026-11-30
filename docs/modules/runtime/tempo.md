@@ -87,3 +87,8 @@ last_verified: 2026-11-23
 ## World cycle (29.11)
 - A hunger death in a town lowers the Conductor pop (`KC.hunger_death`) and the brake `town_pop_min` reads the same number, so deaths stop by themselves:
   fewer mouths, the store recovers. Expected: deaths per day under the caps, none in a town under half of base; see docs/ideas/world-cycle.md section 6.
+
+## Famine refugees start hungry (30.11, cohesion link 3)
+`T.start_hungry(platoon_key, share)`: Traces registers the platoon of a famine refugee column; each member's first hunger read sets its
+food to `refugee_fed` (0.2 of the 300 scale: under the guide's "starving" line at 100, over the no-death floor 0.12; the DC_STARVING cut
+itself is not readable from data or Lua [?]). Sign: tempo.log `start_hungry` in the HUNGER stats; "KMM beg" lines from refugee platoons.
