@@ -111,3 +111,13 @@ Scale breaks: houses 20 in UC vs 1 in a mod city (two scales mixed); the 1,000,0
    bounty. Third-party files untouched.
 Not proposed: wages for joined members (changes the squad: the owner's word), ore depletion (refused), price falling with
 the player's volume (sale hook unproven: Inventory::buyItem override is observe-only, trade window notify registered [game]).
+
+## Status (30.11, written, not built, not seen in game)
+- 1 till: written (fix.py, fence_cash.py; village 1500, town 4000, capital 10000, cap 25,000, 24 h outside food stalls).
+- 2 purse bands: written for pacts, turf tolls (4 tiers) and starving-bandit demands; debt fines and Diplo tiers open.
+- 3 paid cats arm the taker: written for pacts and Diplo (KC.PAY.credit, sign `PAY PROBE`); tolls, demands, debt not wired.
+- 4 wallets by place: data part written (rich 1.0, wild 0.6, town 0.35); Traces wallets by tier open.
+- 5 refill by owner wealth: written (`pop.refill_wealth`); offline pop 0.968 at pace 1 and 8.
+- 6 Tempo till: waits for 1 seen in a session. 7 house scale: written (class 5-20). 8 income caps: written (escort 6000,
+  dice 6400, bank interest 3000 a week, bounty 100,000).
+- Open: one merged character carries a wallet of about 3.5 million (test_economy_caps wallets max); find and cap it.
