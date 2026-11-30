@@ -204,6 +204,44 @@ function M.limb_take()
   if ok and type(seq) == "number" then return { seq = seq, limb = limb, vx = vx, vz = vz, ox = ox, oz = oz } end
   return nil
 end
+-- v2.10 (29.11): NPC drive and routine marks for the Tasker::score and bed-score hooks. Older DLL: false / nil.
+--   KMM_Native.drive_mark(medical, seconds) -> true | false, reason     KMM_Native.drive_stats() -> table | nil
+--   KMM_Native.routine_mark(medical, seconds) -> true | false, reason   KMM_Native.routine_hour(hour) -> true | false
+--   KMM_Native.routine_stats() -> table | nil
+--   KMM_Native.marks_clear() -> true: after a reload every held MedicalSystem pointer is stale (marks, KO holds, salvage handles)
+local function native_call(name, ...)
+  if state.dead then return nil, "adapter off" end
+  local mod = try_load()
+  if not (mod and type(mod[name]) == "function") then return nil, "no native " .. name end
+  local ok, r, why = pcall(mod[name], ...)
+  if not ok then state.dead = true; return nil, tostring(r) end
+  return r, why
+end
+function M.drive_mark(med, seconds)
+  if med == nil or type(seconds) ~= "number" then return false, "bad args" end
+  local r, why = native_call("drive_mark", med, seconds)
+  return r == true, why
+end
+function M.drive_stats()
+  local r = native_call("drive_stats")
+  return type(r) == "table" and r or nil
+end
+function M.routine_mark(med, seconds)
+  if med == nil or type(seconds) ~= "number" then return false, "bad args" end
+  local r, why = native_call("routine_mark", med, seconds)
+  return r == true, why
+end
+function M.routine_hour(hour)
+  if type(hour) ~= "number" then return false end
+  return native_call("routine_hour", hour) == true
+end
+function M.routine_stats()
+  local r = native_call("routine_stats")
+  return type(r) == "table" and r or nil
+end
+function M.marks_clear()
+  return native_call("marks_clear") == true
+end
 -- v2.7: seconds from QueryPerformanceCounter (os.clock in the game steps by 1 ms) -> function or nil (older DLL / no module)
 function M.clock_fn()
   if state.dead then return nil end

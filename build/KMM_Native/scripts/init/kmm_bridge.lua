@@ -147,6 +147,7 @@ local function on_help(rels, other, et, mult)
   if not okb or not me then return end
   local power, actor = fid_of(me), fid_of(other)
   if not (power and actor and power ~= actor and R.factions[power]) then return end
+  if actor ~= D.player_faction then return end   -- the ripple is for the player's deeds only: relations between NPC factions are the conductor's model
   gov("tried", "bridge_help")
   local now = os.time()
   local pair = power .. ">" .. actor
@@ -173,6 +174,21 @@ local function on_help(rels, other, et, mult)
                     by = kind, world = B.world() }
 end
 
+-- the per-pair drop cap lives in the saved conductor state (ext.bridge_hdrop, one window of cap_days game days), so a reload cannot
+-- reset it; no conductor state yet -> the memory table of this session
+local function hdrop_tab(H)
+  local C = rawget(_G, "KMM_Conductor")
+  local ok, W = pcall(function() return C and C.state and C.state() end)
+  if ok and type(W) == "table" then
+    W.ext = type(W.ext) == "table" and W.ext or {}
+    local w = math.floor((tonumber(W.last_day) or 0) / math.max(1, tonumber(H.cap_days) or 3))
+    local t = W.ext.bridge_hdrop
+    if type(t) ~= "table" or t.w ~= w or type(t.p) ~= "table" then t = { w = w, p = {} }; W.ext.bridge_hdrop = t end
+    return t.p
+  end
+  return B.hdrop
+end
+
 local function guarded_call(fn)   -- (ran, error): the first call of the session under the shared crash lock when KMM_Gov is there
   local G = rawget(_G, "KMM_Gov")
   if type(G) == "table" and type(G.probe_call) == "function" then return G.probe_call("ripple_affect", fn) end
@@ -196,6 +212,7 @@ local function help_step(e)
   end
   local drop = math.min(H.cap_deed or 4, math.max(H.min_drop or 1, rise * (H.share or 0.25)))
   local told = false
+  local hd = hdrop_tab(H)
   for efid, ename in pairs(R.factions) do
     if efid ~= e.victim and efid ~= e.actor then
       local E = fm:getFactionByStringID(efid)
@@ -203,26 +220,20 @@ local function help_step(e)
       if pe and pe <= (H.enemy_max or -50) then
         local pair = efid .. ">" .. e.actor
         local before = tonumber(E.relations:getFactionRelation(A))
-        local left = (H.cap_pair or 12) - (B.hdrop[pair] or 0)
+        local left = (H.cap_pair or 12) - (hd[pair] or 0)
         local room = before and (before - (H.floor or -75)) or 0
         local want = math.min(drop, left, room)
         if before and want >= 0.5 then
-          local ran, why = guarded_call(function() E.relations:affectRelations(A, H.event or 0, (H.mult or 0.3)) end)
+          -- the drop is written once by setRelation (no event-0 affectRelations: its size and side were not trusted); the result is read back
+          local ran, why = guarded_call(function() E.relations:setRelation(A, before - want) end)
           if not ran then error(tostring(why), 0) end
           local after = tonumber(E.relations:getFactionRelation(A))
-          local fixed = ""
-          -- direction and size are measured, never trusted: a warm-up, no change or too big a drop is replaced by the capped drop
-          if not after or after >= before or (before - after) > want + 0.01 then
-            local oks = pcall(function() E.relations:setRelation(A, before - want) end)
-            B.stats.help_fix = B.stats.help_fix + 1
-            fixed = oks and string.format(" -> corrected by setRelation to %s", tostring(before - want)) or " -> correction refused"
-            after = tonumber(E.relations:getFactionRelation(A)) or after
-          end
-          B.hdrop[pair] = (B.hdrop[pair] or 0) + math.max(0, before - (after or before))
+          local fixed = (after and after < before) and "" or " -> setRelation had no effect"
+          hd[pair] = (hd[pair] or 0) + math.max(0, before - (after or before))
           B.stats.help = B.stats.help + 1
           told = true; gov("did", "bridge_help")
-          dlog(string.format("bridge help: %s turns colder to %s for helping %s (rise %s %s, drop cap %s): event %s mult %s, relation %s -> %s%s",
-               ename, tostring(e.actor), R.factions[e.victim] or e.victim, tostring(rise), how, tostring(want), tostring(H.event or 0), tostring(H.mult or 0.3),
+          dlog(string.format("bridge help: %s turns colder to %s for helping %s (rise %s %s, drop cap %s): setRelation, relation %s -> %s%s",
+               ename, tostring(e.actor), R.factions[e.victim] or e.victim, tostring(rise), how, tostring(want),
                tostring(before), tostring(after), fixed))
         end
       end

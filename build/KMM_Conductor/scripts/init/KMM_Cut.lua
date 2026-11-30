@@ -472,7 +472,8 @@ local function kill_step(now)
             if not gd then error("no organ record " .. sid) end
             local item = gw.theFactory:createItem(gd, nil, nil, nil, -1, nil)
             if not item then error("createItem nil") end
-            return cch:getInventory():addItem(item, 1, false, true) == true
+            -- a full pack: the engine drops it at the cutter's feet, and destroys it if even that fails (no orphan item)
+            return cch:getInventory():addItem(item, 1, true, true) == true
           end)
           if okm and added then
             M.stats.harvest = M.stats.harvest + 1

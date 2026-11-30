@@ -34,9 +34,10 @@ last_verified: 2026-11-23
   crash lock `help_rel_read`) and again at the tick; the rise is what counts (`min_rise` 1), or the nominal 3 for a help event with a
   blow record when the callback came after the change. Sworn enemies = other listed powers the helped power holds at <= `enemy_max` -50.
   Each loses `share` 0.25 of the rise toward the doer, at least 1 and at most `cap_deed` 4, never below `floor` -75, at most `cap_pair`
-  12 per pair per session. The call is the ripple's own `affectRelations(doer, event 0, mult 0.3)` under the `ripple_affect` lock; the
-  result is measured and a warm-up, no change or too big a drop is replaced by `setRelation(doer, before - drop)` (counted `help_fix`).
-  Applies to every doer the engine reports, not only the player. Master switch is `ripple.enabled`; `help.enabled` its own.
+  12 per pair per window of `cap_days` 3 game days; the sum is kept in the saved conductor state (`ext.bridge_hdrop`), so a reload does not reset
+  it. The write is `setRelation(doer, before - drop)` alone under the `ripple_affect` lock (no event-0 `affectRelations`), the result is read back.
+  Rule: the ripple stays for the player as the helper (the bridge's P3 point, the player's deeds have consequences); only help by the player's
+  faction is taken, relation changes between NPC factions belong to the conductor model. Master switch is `ripple.enabled`; `help.enabled` its own.
 - Timers use wall clock `os.time()`, not CPU `os.clock()` (34f9101). Self-check on the first tick of a world: `ws bridge ok` (probe state set and read back)
   or `ws bridge fail` (then the bridge stays silent and every state keeps its vanilla answer).
 
@@ -48,9 +49,8 @@ last_verified: 2026-11-23
 - No log of a first `ws bridge ok` line was found in the repo logs; sign still to be seen after the 23.11 install.
 
 ## Signs in save/log
-- `bridge help: <enemy> turns colder to <doer> for helping <power> (rise N seen|nominal, drop cap D): event e mult m, relation b -> a`
-  (+ ` -> corrected by setRelation`): a below b = the call lowers; corrected every time = the overload is the wrong one and the
-  data should switch to setRelation alone. Stats `help`, `help_fix`. Unproven in game: that the callback reports hand-ins and
+- `bridge help: <enemy> turns colder to <doer> for helping <power> (rise N seen|nominal, drop cap D): setRelation, relation b -> a`
+  (+ ` -> setRelation had no effect`). Stats `help`. Unproven in game: that the callback reports hand-ins and
   rewards as points, the callback timing (before or after the change), `rels:getFactionRelation` inside the callback.
 - debug.log `[KMM_Bridge] ws bridge ok`, counters `weak_on`, `weak_off`, `ripple`, `ripple_fail`.
 - `bridge ripple: ... (event, mult, relation b -> a)`: a below b on a harm event = the event overload, allies cool; a above

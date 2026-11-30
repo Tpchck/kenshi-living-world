@@ -320,6 +320,11 @@ function G.quiet(why)
   if was_open then
     LG.closed = true; LG.t0 = now; LG.skipped = 0; LG.epoch = (LG.epoch or 0) + 1
     lg_log("closed (" .. tostring(why) .. ") epoch " .. LG.epoch)
+    -- native marks keyed by raw MedicalSystem pointers (drive, routine, KO holds, salvage handles) are stale after a reload
+    pcall(function()
+      local nat = rawget(_G, "KMM_Native")
+      if nat and type(nat.marks_clear) == "function" then nat.marks_clear() end
+    end)
   end
 end
 function G.epoch() return LG.epoch or 0 end
@@ -1060,6 +1065,24 @@ local MODS = {
   { "rumors", "KMM_Rumors", "rumors", "rumors", field("vstat") },
   { "tempo", "KMM_Tempo", "tempo", "tempo", function(m) local s = call(m, "status"); return { stats = s and s.stats } end },
   { "diplo", "KMM_Diplo", "diplo", "diplo", function(m) return { stats = { talk = call(m, "stats"), duel = call(m, "duel_stats") } } end },
+  { "gangfate", "KMM_GangFate", "gangfate", "gangfate", field("stats") },
+  { "turf", "KMM_Conductor", nil, "conductor", function(m)
+      local W = call(m, "state"); local T = W and W.turf
+      if type(T) ~= "table" then return {} end
+      local mk, war = 0, 0
+      for _, r in pairs(T.m or {}) do mk = mk + 1; if type(r) == "table" and r.war then war = war + 1 end end
+      return { stats = { markets = mk, wars = war } }
+    end },
+  { "drive", "KMM_Native", nil, "tempo", function(m)
+      local s = type(m.drive_stats) == "function" and m.drive_stats() or nil
+      if not s then return {} end
+      return { tries = s.needy_seen, ok = s.biased, stats = s }
+    end },
+  { "routine", "KMM_Native", nil, "town", function(m)
+      local s = type(m.routine_stats) == "function" and m.routine_stats() or nil
+      if not s then return {} end
+      return { tries = (s.bed_marked or 0) + (s.up_marked or 0), ok = (s.bed_biased or 0) + (s.up_biased or 0), stats = s }
+    end },
   { "bridge_weak", "KMM_Bridge", "bridge", "bridge", st_of() },
   { "bridge_ripple", "KMM_Bridge", nil, "bridge", none },
 }

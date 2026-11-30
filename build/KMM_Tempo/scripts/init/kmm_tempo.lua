@@ -774,6 +774,12 @@ local function hunger_tick(h)
   local G = rawget(_G, "KMM_Gov")
   local snap = G and G.snapshot and G.snapshot()
   if not snap or not snap.list then return end
+  -- a world reload (load-gate epoch) makes the keys of the old world stale: per-character state (the zero-hunger clock S.zero lives in HG.st) restarts
+  local okep, ep = pcall(function() return G.epoch and G.epoch() or 0 end)
+  if okep and HG.epoch ~= ep then
+    if HG.epoch ~= nil then HG.st, HG.killed, HG.pace_obs = {}, {}, {} end
+    HG.epoch = ep
+  end
   HG.tick = HG.tick + 1
   if on("npc_starve") then local fc = {}; for _, q in ipairs(snap.list) do if q.fid and not q.dead then fc[q.fid] = (fc[q.fid] or 0) + 1 end end; HG.fcount = fc end
   local day = math.floor(h / 24)
@@ -1158,8 +1164,8 @@ local function summary(h)
       local nat = rawget(_G, "KMM_Native")
       local okd, ds = pcall(function() return type(nat) == "table" and type(nat.drive_stats) == "function" and nat.drive_stats() or nil end)
       if okd and type(ds) == "table" then
-        tlog(string.format("DRIVE day %d: hungry_seen=%d no_food=%d marked=%d skipped=%d | native hook=%d bias=%d marks=%d find_shop=%d shopping=%d relax=%d food_home=%d food_one=%d needy_seen=%d player_seen=%d biased=%d read_fail=%d",
-          day, DR.seen, DR.nofood, DR.marks, DR.skipped, ds.hook or 0, ds.bias or 0, ds.marks or 0, ds.find_shop or 0, ds.shopping or 0, ds.relax or 0, ds.food_home or 0, ds.food_one or 0, ds.needy_seen or 0, ds.player_seen or 0, ds.biased or 0, ds.read_fail or 0))
+        tlog(string.format("DRIVE day %d: hungry_seen=%d no_food=%d marked=%d skipped=%d | native hook=%d bias=%d marks=%d find_shop=%d shopping=%d relax=%d food_home=%d food_one=%d needy_seen=%d biased=%d read_fail=%d",
+          day, DR.seen, DR.nofood, DR.marks, DR.skipped, ds.hook or 0, ds.bias or 0, ds.marks or 0, ds.find_shop or 0, ds.shopping or 0, ds.relax or 0, ds.food_home or 0, ds.food_one or 0, ds.needy_seen or 0, ds.biased or 0, ds.read_fail or 0))
       else tlog(string.format("DRIVE day %d: hungry_seen=%d no_food=%d marked=%d skipped=%d | native drive_stats not available", day, DR.seen, DR.nofood, DR.marks, DR.skipped)) end
       DR.seen, DR.nofood, DR.marks, DR.skipped = 0, 0, 0, 0
     end

@@ -591,7 +591,7 @@ namespace
     }
 
     // one frame after our robot entry went in: if the foreign one followed it, hide ours and give theirs our row
-    void YieldToForeign()
+    void YieldToForeignBody()
     {
         g_s->yieldCheck = false;
         if (!ou || !ou->player) return;
@@ -605,6 +605,13 @@ namespace
         g_s->menuTarget.setNull();
         g_s->menuKind = K_NONE;
         KmmLog(false, "salvage: robot entry left to HarvestOrgans (ours hidden)");
+    }
+
+    // the MyGUI walk reads widgets of a menu that may be rebuilt: guarded like PosSeh (a C++ try does not catch an access violation)
+    void YieldToForeign()
+    {
+        __try { YieldToForeignBody(); }
+        __except (EXCEPTION_EXECUTE_HANDLER) { KmmLog(true, "salvage: fault in the MyGUI walk (leaving the entry to HarvestOrgans)"); }
     }
 
     // one button under the last entry of the native menu; mark = MARK_BASE + kind (read back by OnOptionClick)
@@ -905,4 +912,19 @@ int Salvage_LimbTake(KmmLimbReq* out)
     *out = g_s->limbq.front();
     g_s->limbq.erase(g_s->limbq.begin());
     return 1;
+}
+
+// an in-game reload: the saved characters are other objects, so the menu target, the orderer, pending orders and queued limb requests are dropped
+void Salvage_ClearMarks()
+{
+    if (!g_s) return;
+    try
+    {
+        g_s->menuTarget.setNull();
+        g_s->menuOrderer.setNull();
+        g_s->menuKind = K_NONE;
+        g_s->pend.clear();
+        g_s->limbq.clear();
+    }
+    catch (...) {}
 }

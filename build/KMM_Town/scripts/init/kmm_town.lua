@@ -320,25 +320,20 @@ local function ro_stage(name, fn)   -- one stage once per session, under the loc
   if not ok then tlog("ROUTINE probe " .. name .. " ERR " .. tostring(err)) end
   pcall(os.remove, lock)
 end
-local function ro_taskdata()
-  local out = { "ROUTINE probe taskdata:" }
-  local TT = rawget(_G, "TaskType")
-  local TR = rawget(_G, "TaskRepertoire")
-  if type(TT) ~= "table" and type(TT) ~= "userdata" then out[#out + 1] = "no TaskType global"; tlog(table.concat(out, " ")); return end
-  for _, nm in ipairs({ "RELAX_IN_TOWN_PACKAGE", "GO_HOME_AND_GO_TO_BED", "PATROL_TOWN" }) do
-    local okt, tt = pcall(function() return TT[nm] end)
-    local td, how
-    if okt and tt ~= nil and TR ~= nil then
-      local ok1, r1 = pcall(function() return TR.getTaskData(tt) end)
-      if ok1 and r1 ~= nil then td, how = r1, "static" end
-      if not td then local ok2, r2 = pcall(function() return TR:getTaskData(tt) end); if ok2 and r2 ~= nil then td, how = r2, "method" end end
-    end
-    if td then
-      local function f(k) local ok, v = pcall(function() return td[k] end); return ok and tostring(v) or "ERR" end
-      out[#out + 1] = string.format("%s[%s] durationMin=%s durationFuzz=%s isDurationBased=%s endsAfterTime=%s", nm, how, f("durationMin"), f("durationFuzz"), f("isDurationBased"), f("endsAfterTime"))
-    else out[#out + 1] = nm .. " no TaskData (" .. (TR == nil and "no TaskRepertoire global" or okt and "no binding" or "no enum") .. ")" end
-  end
-  tlog(table.concat(out, " "))
+-- The shared TaskData is read from a live task: TaskRepertoire:getTaskData(type) takes no argument (tools/api_audit.py), so the sampled
+-- resident's current goal gives it (ActivePlatoon.currentGoal is read only, never set). Up to 5 residents are tried, then it stops.
+local function ro_taskdata(ch)
+  local ok, line = pcall(function()
+    local goal = ch:getPlatoon().me.currentGoal
+    if goal == nil then return nil end
+    local td = goal:getTaskData()
+    if td == nil then return nil end
+    local function f(k) local o, v = pcall(function() return td[k] end); return o and tostring(v) or "ERR" end
+    local okk, key = pcall(function() return goal:key() end)
+    return string.format("task key=%s durationMin=%s durationFuzz=%s isDurationBased=%s endsAfterTime=%s", okk and tostring(key) or "ERR", f("durationMin"), f("durationFuzz"), f("isDurationBased"), f("endsAfterTime"))
+  end)
+  if ok and line then RO.td_done = true; tlog("ROUTINE probe taskdata: " .. line)
+  elseif not ok then tlog("ROUTINE probe taskdata ERR " .. tostring(line)) end
 end
 local function ro_score(tag, ch, h)
   local ai = ch:getAI()
@@ -362,7 +357,7 @@ local function ro_note(ch)
   local nat = rawget(_G, "KMM_Native")
   if h and type(nat) == "table" and type(nat.routine_hour) == "function" and now ~= RO.t_hour then RO.t_hour = now; pcall(nat.routine_hour, h) end
   if cfg.routine_probe ~= false and h then
-    ro_stage("taskdata", ro_taskdata)
+    if not RO.td_done and (RO.td_n or 0) < 5 then RO.td_n = (RO.td_n or 0) + 1; ro_stage("taskdata" .. RO.td_n, function() ro_taskdata(ch) end) end
     if RO.npath < 3 and not RO.stage["paths" .. RO.npath] then ro_stage("paths" .. RO.npath, function() ro_paths(ch) end) end
     if h >= 22 or h < 5 then ro_stage("night", function() ro_score("night", ch, h) end)
     elseif h >= 9 and h < 19 then ro_stage("day", function() ro_score("day", ch, h) end) end

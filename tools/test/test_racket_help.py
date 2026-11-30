@@ -127,53 +127,48 @@ local function deed(power, actor, et)
 end
 local function tick() B._tick() end
 
--- 1. help event with a blow record, relation of the power did not move: nominal rise, the enemies (HN: UC, SH, AS) go colder
-FOUGHT = true; MODE = "lower"
+-- 1. help event with a blow record by the player, relation of the power did not move: nominal rise, the enemies (HN: UC, SH, AS) go colder
+FOUGHT = true
 deed("HN", "PL", 8); tick()
--- HN's sworn enemies: UC, SH, AS (<= -50 toward them); nominal rise 3 -> drop 1: the call lowers by 2, corrected to 1
+-- HN's sworn enemies: UC, SH, AS (<= -50 toward them); nominal rise 3 -> drop 1, written once by setRelation
 check(REL.UC.PL == -1 and REL.SH.PL == -1 and REL.AS.PL == -1, "sworn enemies lowered, capped: " .. tostring(REL.UC.PL) .. "," .. tostring(REL.SH.PL) .. "," .. tostring(REL.AS.PL))
 check((REL.HN or {}).PL == nil or REL.HN.PL == 0, "the helped power is left alone")
-check(B.stats().help == 3 and B.stats().help_fix == 3, "three enemies told, three corrected")
+check(B.stats().help == 3 and calls == 0, "three enemies told by setRelation alone, no affectRelations call")
 -- cooldown per pair
 deed("HN", "PL", 8); tick()
 check(B.stats().help == 3, "cooldown: the same pair is not told twice at once")
--- 2. anyone's deed: a non-player doer (ZZ) hands in points to UC, measured rise
+-- 2. a non-player doer (ZZ) hands in points to UC: no ripple (NPC relations are the conductor's)
 NOW = NOW + 400
 FOUGHT = false
 set("UC", "ZZ", 10)
-deed("UC", "ZZ", 250.5)    -- amount overload: points; relation rises after the callback fires? here the engine applies it first
-set("UC", "ZZ", 18)        -- the rise happens between the callback and the tick (callback before the change)
+deed("UC", "ZZ", 250.5)
+set("UC", "ZZ", 18)
 tick()
-check(B.stats().help == 3 + 1, "points deed lowers the sworn enemy of UC (HN) toward ZZ only")
-check(REL.HN.ZZ == -2 and B.stats().help_fix == 3, "HN colder to a non-player doer: " .. tostring(REL.HN.ZZ))
--- 3. no rise and no blow record: nothing
+check(B.stats().help == 3 and (REL.HN.ZZ or 0) == 0, "a non-player doer starts no ripple: " .. tostring(REL.HN.ZZ))
+-- 3. the player hands in points to UC, measured rise: the sworn enemy of UC (HN) goes colder toward the player
+NOW = NOW + 400
+set("UC", "PL", 10)
+deed("UC", "PL", 250.5)
+set("UC", "PL", 18)
+tick()
+check(B.stats().help == 4 and REL.HN.PL == -2, "points deed lowers HN toward the player only: " .. tostring(REL.HN.PL))
+-- 4. no rise and no blow record: nothing
 NOW = NOW + 400
 deed("UC", "PL", 250.5); tick()
-check(B.stats().help == 4 and (REL.HN.PL or 0) == 0, "no rise seen: no ripple")
--- 4. wrong direction (the call warms): corrected by setRelation to the capped drop
+check(B.stats().help == 4, "no rise seen: no ripple")
+-- 5. floor: never below -75
 NOW = NOW + 400
-FOUGHT = true; MODE = "warm"
-deed("AS", "ZZ", 7); tick()   -- AS sworn enemies: HN (-60). nominal 3 * 0.25 = 0.75 -> min_drop 1
-check(REL.HN.ZZ == -3, "the warm-up was corrected to a drop of 1: " .. tostring(REL.HN.ZZ))
-check(B.stats().help_fix >= 1, "a correction was counted")
--- 5. too big a drop (engine event is stronger than the cap): clamped
+FOUGHT = true; set("UC", "AS", -80); set("HN", "PL", -74.5)
+deed("AS", "PL", 9); tick()
+check((REL.HN.PL or 0) >= -75, "never below the floor: " .. tostring(REL.HN.PL))
+-- 6. pair budget (cap_pair per cap_days window; the window is kept in the conductor state when it exists)
 NOW = NOW + 400
-MODE = "big"
-deed("UC", "QQ", 9); tick()   -- doer QQ, power UC, enemy HN; FOUGHT true; nominal drop 1
-check(REL.HN.QQ == -1, "big drop capped: " .. tostring(REL.HN.QQ))
--- 6. floor: never below -75
-NOW = NOW + 400
-MODE = "lower"; set("UC", "AS", -80); set("HN", "ZZ", -74.5)
-deed("AS", "ZZ", 9); tick()
-check((REL.HN.ZZ or 0) >= -75, "never below the floor: " .. tostring(REL.HN.ZZ))
--- 7. pair budget
-NOW = NOW + 400
-set("HN", "ZZ", 0); B.stats().help = B.stats().help
-for i = 1, 8 do NOW = NOW + 400; deed("AS", "ZZ", 9); tick() end
-check((REL.HN.ZZ or 0) >= -9 and (REL.HN.ZZ or 0) <= -5, "pair budget keeps the total drop small: " .. tostring(REL.HN.ZZ))
+set("HN", "PL", 0)
+for i = 1, 30 do NOW = NOW + 400; deed("AS", "PL", 9); tick() end
+check((REL.HN.PL or 0) >= -12 and (REL.HN.PL or 0) <= -5, "pair budget keeps the total drop small: " .. tostring(REL.HN.PL))
 -- harm events are not help
 local h0 = B.stats().help
-NOW = NOW + 400; deed("UC", "ZZ", 4); tick()
+NOW = NOW + 400; deed("UC", "PL", 4); tick()
 check(B.stats().help == h0, "a harm event id is not a help deed")
 os.time = real_time
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; ", 1, math.min(#FAILS, 12)))

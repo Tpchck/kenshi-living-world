@@ -27,3 +27,6 @@ struct KmmLimbReq
 void Salvage_LimbMenu(int on);
 // pops the oldest request: 1 and *out filled, 0 = none
 int Salvage_LimbTake(KmmLimbReq* out);
+
+// drops menu target, orderer, pending orders and limb requests (a reload makes the held handles stale)
+void Salvage_ClearMarks();

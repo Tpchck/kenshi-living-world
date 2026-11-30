@@ -60,6 +60,28 @@ void KmmLog(bool isError, const char* fmt, ...)
     Log(buf, isError);
 }
 
+// Hooks that can run off the main thread (Tasker::score, bed scores) never call the log: they format into a small ring
+// (lock-free: a slot is taken by an interlocked counter, published by its ready flag) and the main loop flushes it from Kmm_FrameBeat.
+struct HookLogSlot { volatile LONG ready; char text[256]; };
+static HookLogSlot g_hlRing[16];
+static volatile LONG g_hlCount = 0;
+static void HookLogf(const char* fmt, ...)
+{
+    LONG i = (InterlockedIncrement(&g_hlCount) - 1) & 15;
+    HookLogSlot& sl = g_hlRing[i];
+    if (sl.ready) return;                                   // a full ring drops the line (the lines are few)
+    va_list ap;
+    va_start(ap, fmt);
+    _vsnprintf_s(sl.text, sizeof(sl.text), _TRUNCATE, fmt, ap);
+    va_end(ap);
+    InterlockedExchange(&sl.ready, 1);
+}
+static void HookLogFlush()
+{
+    for (int i = 0; i < 16; ++i)
+        if (g_hlRing[i].ready) { Log(g_hlRing[i].text, false); InterlockedExchange(&g_hlRing[i].ready, 0); }
+}
+
 // ---------------------------------------------------------------- state
 namespace
 {
@@ -1042,6 +1064,7 @@ namespace
 // the editor). The Lua beat from the runtime ticks stays as the fallback when the main-loop hook is not installed.
 void Kmm_FrameBeat()
 {
+    HookLogFlush();
     InterlockedExchange64(&g_wdLast, (LONGLONG)GetTickCount64());
     InterlockedExchange(&g_wdTid, (LONG)GetCurrentThreadId());
     if (g_crGo && InterlockedCompareExchange(&g_crUef, 1, 0) == 0)
@@ -1212,15 +1235,25 @@ static float drive_score_hook(void* self, void* ai)
     {
         InterlockedIncrement64(&g_drLogged[slot]);
         int key = slot == 0 ? DR_FIND_SHOP : slot == 1 ? DR_SHOPPING : slot == 2 ? DR_BUY : slot == 3 ? DR_RELAX : slot == 4 ? DR_FOOD_HOME : DR_FOOD_ONE;
-        Logf(false, "drive: task=%d score=%.3f hunger=%.2f needy=%d (needy = marked by Lua: an NPC, no food in pack, has money)",
+        HookLogf("drive: task=%d score=%.3f hunger=%.2f needy=%d (needy = marked by Lua: an NPC, no food in pack, has money)",
              key, sc, hunger, needy ? 1 : 0);
     }
-    if (g_driveBias && needy && foodOrShop)
+    if (g_driveBias && needy && foodOrShop && sc > 0.0f)
     {
         InterlockedIncrement64(&g_drBiased[slot]);
         return sc * g_drMult;
     }
     return sc;
+}
+// the character and medical getters are shared by the drive and the routine hooks: resolved once, either may be installed alone
+static bool ResolveDriveHelpers()
+{
+    if (g_drGetChar && g_drGetMed) return true;
+    HMODULE kl = GetModuleHandleA("KenshiLib.dll");
+    if (!kl) return false;
+    g_drGetChar = (AIGetChar_t)GetProcAddress(kl, "?getCharacter@AI@@QEAAPEAVCharacter@@XZ");
+    g_drGetMed = (CharGetMed_t)GetProcAddress(kl, "?getMedical@Character@@QEAAPEAVMedicalSystem@@XZ");
+    return g_drGetChar && g_drGetMed;
 }
 static bool InstallDriveHook(bool bias, float mult)
 {
@@ -1228,8 +1261,7 @@ static bool InstallDriveHook(bool bias, float mult)
     if (!kl) return false;
     void* p = (void*)GetProcAddress(kl, "?score@Tasker@@QEAAMPEAVAI@@@Z");
     g_drKey = (TaskerKey_t)GetProcAddress(kl, "?key@Tasker@@QEBA?AW4TaskType@@XZ");
-    g_drGetChar = (AIGetChar_t)GetProcAddress(kl, "?getCharacter@AI@@QEAAPEAVCharacter@@XZ");
-    g_drGetMed = (CharGetMed_t)GetProcAddress(kl, "?getMedical@Character@@QEAAPEAVMedicalSystem@@XZ");
+    ResolveDriveHelpers();
     if (!p || !InKenshiLib(p) || !g_drKey || !g_drGetChar || !g_drGetMed) { Log("drive: Tasker::score or a helper export not found, hook skipped", true); return false; }
     intptr_t real = KenshiLib::GetRealAddress(p);
     if (!real) { Log("drive: GetRealAddress returned 0, hook skipped", true); return false; }
@@ -1303,7 +1335,7 @@ static int L_drive_stats(lua_State* L)
 // the character a town resident NPC. The bias (routine_bias, off by default) only touches marked characters, never a virtual call by a guessed
 // slot: at night the go-to-bed score is multiplied by routine_mult and the get-out-of-bed score divided, by day the other way round. The hour
 // is believed for 150 s after Lua set it, a stale clock = no bias. Marks expire, Lua marks NPC town residents only (never the player's people).
-// Helpers (character and medical getters) are the drive hook's, so the drive hook must be installed.
+// Helpers (character and medical getters) are resolved once by ResolveDriveHelpers, so the routine hooks do not need the drive hook.
 static const int RT_MARK_MAX = 96;
 static const int RT_LOG_PER_FN = 3;
 static DriveNeed g_rtMark[RT_MARK_MAX];
@@ -1356,10 +1388,10 @@ static float RtHook(int fn, void* self, const void* subject, const void* pos)
     if ((marked || wantLog) && g_rtLogged[fn] < RT_LOG_PER_FN)
     {
         InterlockedIncrement64(&g_rtLogged[fn]);
-        Logf(false, "routine: %s score=%.3f hour=%.2f sleeping=%d marked=%d (marked = a town resident NPC handed by Lua; hour -1 = no clock from Lua)",
+        HookLogf("routine: %s score=%.3f hour=%.2f sleeping=%d marked=%d (marked = a town resident NPC handed by Lua; hour -1 = no clock from Lua)",
              fn == 0 ? "goToBed" : "getOutOfBed", sc, hour, RtSleeping(self), marked ? 1 : 0);
     }
-    if (g_rtBias && marked && hour >= 0.0f)
+    if (g_rtBias && marked && hour >= 0.0f && sc > 0.0f)
     {
         bool night = RtIsNight(hour);
         bool up = (fn == 0) == night;        // go-to-bed at night and get-out-of-bed by day are raised, the other two lowered
@@ -1377,6 +1409,7 @@ static bool InstallRoutineHook(bool bias, float mult, float from, float to)
     void* pb = (void*)GetProcAddress(kl, "?_NV_scoreGoToBed@AI@@QEAAMAEBVhand@@AEBVVector3@Ogre@@@Z");
     void* pu = (void*)GetProcAddress(kl, "?_NV_scoreGetOutOfBed@AI@@QEAAMAEBVhand@@AEBVVector3@Ogre@@@Z");
     g_rtGetBc = (AIGetBroadcast_t)GetProcAddress(kl, "?getStateBroadcast@AI@@QEAAPEAVStateBroadcastData@@XZ");
+    if (!ResolveDriveHelpers()) { Log("routine: character or medical getter export not found, hook skipped", true); return false; }
     if (!pb || !pu || !InKenshiLib(pb) || !InKenshiLib(pu)) { Log("routine: _NV_scoreGoToBed or _NV_scoreGetOutOfBed export not found, hook skipped", true); return false; }
     intptr_t rb = KenshiLib::GetRealAddress(pb), ru = KenshiLib::GetRealAddress(pu);
     if (!rb || !ru) { Log("routine: GetRealAddress returned 0, hook skipped", true); return false; }
@@ -1459,6 +1492,30 @@ static int L_routine_stats(lua_State* L)
     }
     catch (...) { a->pushNil(L); }
     return 1;
+}
+
+// marks_clear() -> true: an in-game reload makes every MedicalSystem pointer held here stale; the drive and routine marks, the KO holds
+// and the salvage handles are emptied (Lua calls it from the load handler and on a load-gate epoch change)
+static int L_marks_clear(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try
+    {
+        AcquireSRWLockExclusive(&g_needLock);
+        for (int i = 0; i < DR_NEED_MAX; ++i) { g_need[i].med = NULL; g_need[i].until = 0; }
+        InterlockedExchange(&g_needN, 0);
+        ReleaseSRWLockExclusive(&g_needLock);
+        AcquireSRWLockExclusive(&g_rtLock);
+        for (int i = 0; i < RT_MARK_MAX; ++i) { g_rtMark[i].med = NULL; g_rtMark[i].until = 0; }
+        InterlockedExchange(&g_rtN, 0);
+        ReleaseSRWLockExclusive(&g_rtLock);
+        for (int i = 0; i < KO_MAX; ++i) { g_ko[i].med = NULL; g_ko[i].until = 0; g_ko[i].asks = 0; g_ko[i].nearest = MAXLONG64; }
+        Salvage_ClearMarks();
+        a->pushBoolean(L, 1);
+        return 1;
+    }
+    catch (...) { a->pushBoolean(L, 0); return 1; }
 }
 
 // ko_hold(medical, seconds) -> true | false, reason
@@ -1628,6 +1685,7 @@ static const KenshiLua_Reg g_funcs[] = {
     { "routine_mark", L_routine_mark },
     { "routine_hour", L_routine_hour },
     { "routine_stats", L_routine_stats },
+    { "marks_clear", L_marks_clear },
     { "clock", L_clock },
     { "limb_menu", L_limb_menu },
     { "limb_take", L_limb_take },
@@ -1887,8 +1945,7 @@ static void StartPluginImpl()
         float to = rt.empty() ? 6.0f : (float)atof(rt.c_str());
         if (rl || rb)
         {
-            if (!g_driveHooked) Log("routine: needs the drive hook helpers (drive_log on), hook skipped", true);
-            else if (InstallRoutineHook(rb, mult, from, to)) Logf(false, "bed score hooks installed (routine, bias %s, x%.1f, night %.0f-%.0f)", g_rtBias ? "on" : "off", g_rtMult, g_rtFrom, g_rtTo);
+            if (InstallRoutineHook(rb, mult, from, to)) Logf(false, "bed score hooks installed (routine, bias %s, x%.1f, night %.0f-%.0f)", g_rtBias ? "on" : "off", g_rtMult, g_rtFrom, g_rtTo);
         }
         else Log("routine_log=false and routine_bias=false in kmm_native.json, bed hooks not installed", false);
     }

@@ -20,7 +20,7 @@ last_verified: 2026-11-23
 ---
 # Native
 
-Plugin version 2.9.0 (`KMM_VERSION`; 2.8.0 = the limb verb, 2.9.0 = the drive hook; both source only until the next DLL compile); Lua module name `kmm_native`; Lua adapter KMM_Native.lua.
+Plugin version 2.10.0 (`KMM_VERSION`; 2.8.0 = the limb verb, 2.9.0 = the drive hook, 2.10.0 = the bed score hooks; all source only until the next DLL compile); Lua module name `kmm_native`; Lua adapter KMM_Native.lua.
 
 ## Purpose
 - Things Lua cannot do: answer a world state query, hold a knocked-out man down, read faction force, compact item tooltips, add right-click salvage and
@@ -68,7 +68,8 @@ Plugin version 2.9.0 (`KMM_VERSION`; 2.8.0 = the limb verb, 2.9.0 = the drive ho
   read of an item list was not proven.
 - Bias (switch `drive_bias`, default OFF, multiplier `drive_mult` 4.0 in kmm_native.json): for a marked character, for the food and shop goals only,
   only for characters Lua marked (NPCs; the player's people are never marked); no virtual call by a guessed slot. RELAX_IN_TOWN_PACKAGE is only counted.
-- Lua: `drive_mark(medical, seconds)`, `drive_stats()`. Counters appear in tempo.log `DRIVE day N`.
+- Lua (adapter KMM_Native.lua): `drive_mark(medical, seconds)`, `drive_stats()`, `routine_mark`, `routine_hour`, `routine_stats`, `marks_clear()`. A reload leaves raw MedicalSystem pointers stale: KMM_Gov calls `marks_clear()` when the load gate closes (empties drive and routine marks, KO holds, salvage menu handles and queues). Hook log lines go through a small ring flushed from the frame beat (hooks may run off the main thread). A bias multiplies only a positive score. `drive_stats` has no player count.
+- Lua: see above. Counters appear in tempo.log `DRIVE day N`.
 - Signs: RE_Kenshi log `Tasker::score hook installed (drive, bias off, x4.0)`, then up to 18 `drive:` lines; `drive: ... not found, hook skipped` = no hook.
 - Unproven: the hook itself (first call in game), the enum numbers (117, 243, 244 agree with the third-party plugin), the field offsets
   (member offsets are version-proof, the vtable slot comes from the header), that the call comes on a thread where reading these objects is safe
@@ -76,7 +77,7 @@ Plugin version 2.9.0 (`KMM_VERSION`; 2.8.0 = the limb verb, 2.9.0 = the drive ho
 
 ## Routine hook (2.10.0, 29.11, source only, never compiled)
 - `AI::_NV_scoreGoToBed` and `AI::_NV_scoreGetOutOfBed` are hooked by their exported names (signature float(AI*, const hand&, const Vector3&), from
-  KenshiLib.def); the original runs first. Needs the drive hook (it shares its character and medical getters). The third-party squad plugin hooks the same two
+  KenshiLib.def); the original runs first. Does not need the drive hook (the shared character and medical getters are resolved once by either). The third-party squad plugin hooks the same two
   functions for its own squads: the hooks chain; the order is unproven.
 - Log-only (switch `routine_log`, default on): `routine: goToBed|getOutOfBed score= hour= sleeping= marked=` (up to 3 lines per function per session);
   `sleeping` is StateBroadcastData +0xB4 (a three-state, doc value) through the exported `AI::getStateBroadcast`, -9 = unreadable.
