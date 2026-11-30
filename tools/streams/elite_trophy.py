@@ -374,6 +374,9 @@ def apply(ctx, s, off_shelf=()):
             elif v in reg["sids"]:   # a registered copy that came out empty stays as a record (sid kept for the save), unused
                 s.new("VENDOR_LIST", name + " (shop)", refs=d["stripped"], template=v, sid=reg["sids"][v])
             for q, r in d["squads"]:   # an emptied list is simply taken away from the trader, no empty copy
+                s.overrides.add((q, "r:vendors>" + v))   # the shop copy is the last word on a list an earlier stream set (economy ancient_stock)
+                if clone is not None:
+                    s.overrides.add((q, "r:vendors>" + clone.sid))
                 s.change(q, del_refs={"vendors": [v]},
                          set_refs={"vendors": [Ref(clone.sid, r.v0, r.v1, r.v2)]} if clone is not None else None)
             for ts in d["drop"].values():
