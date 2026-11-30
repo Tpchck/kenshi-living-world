@@ -157,6 +157,7 @@ variants, or changing who lives, trades and walks there.
 ## Raids and visits on the player's base (all ASK ALONE; no scaling to base size: ADR 0012)
 
 ### 12. One land, its own raiders
+- H8 status 30.11: built as an audit and a guard, no new campaign (docs/modules/data/stream-base-raids.md, "Land, chief, outcome"): the engine already measures range from the faction's own towns; BP12-BP14 hold in the data; not seen in game.
 - Loop / notices: where you build decides who comes; the threat can be learned, prepared for and removed.
 - Exists: 141 hostile base campaigns from 49 factions, 99 with no population or town-level condition [data]; vanilla picks
   by region and faction [doc map 10, 14]; fields "territorial triggers", range, "no-go zones" (51 factions) [data]. How

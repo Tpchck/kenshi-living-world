@@ -41,19 +41,27 @@ in days (uc 3000/14, guild 2000/14, shek 1500/14, holy 1000/14, dust 500/7; thos
 its enemy; no hint that it exists. The runtime sets and clears the state (docs/modules/runtime/conductor.md). Price and term are written to
 build/KMM_Conductor/base_raids.json. Never seen in game.
 
+## Land, chief, outcome (ADR 0016 answers 1-3; rules land.max_far 20000)
+Read in the merged data, nothing doubled. The engine measures a territorial campaign's range near/far from its own faction's towns, so the land
+decides who raids a base: 71 ordinary hostile territorial campaigns (range far 20 km or less) and 26 wider ones, all 26 gated by a world state (event
+revenge, rescue, kidnap after Phoenix, hive wars). A wider one with no state would have its range far cut to max_far (counter `land_wide_ungated`, 0 now).
+Gang raids (40 campaigns of the 18 gangs) are gated on the chief by gang_fates (ADR 0014): needs "chief is free" and "not gone", the revenge for a dead
+chief waits for the successor ("led"). Outcome: winners carry goods and prisoners, the beaten return by the vanilla phase packages and the victory/loss
+chains; the pact gate, the relinks and the gang gates only add world states, the test checks that no outcome field (victory/loss trigger, squads to use,
+ally trigger) is written by this stream.
+
 ## Runtime items (no data lever)
 - Wary robbed shop (item 9): done in Stock (docs/modules/runtime/stock.md, "Wary robbed town").
 - Pact (answer 4): done, see above.
 - Hunger (answer 5, item 10): measure a region's food (Stock food level, farm output) and set or clear "KMM hunger: <region>"; no vanilla state says it.
 - Outcome of a raid persists (answer 3): a counter by faction and base written when a raid campaign ends; lever: campaign victory/loss triggers are vanilla,
   the record of them is the runtime's (reserved states per faction, or its own save table).
-- Raiders of the base's own land (answer 1): the vanilla location raids exist (cannibals, Skin Bandits, Crab Raiders, Fogmen, Blood Raiders, Dust Bandits); data
-  holds nothing to add, the audit lines show who is territorial.
+- Raiders of the base's own land (answer 1), outcome (answer 3) and the gang chief (answer 2): see "Land, chief, outcome" below; nothing new is written.
 - Cultures judge forbidden buildings (answer 7): only the Empire has the "sees illegal building" line chain (plus one third-party line); one per culture is new
   dialogue content, a lore-check and a campaign each, left for its own batch.
 
 ## Passive signs
-- In the build report: `base_raids_relinked 4`, `base_raids_pact_campaigns`, `base_raids_hunger_regions 7`, 50 `base_raids_reach` lines, `fence_stolen_added_*`.
+- In the build report: `base_raids_relinked 4`, `base_raids_pact_campaigns`, `base_raids_hunger_regions 7`, `base_raids_land_raids`, `base_raids_land_wide_event`, `base_raids_land_wide_ungated` (0), `base_raids_gang_raids` and `_gated` (the second counts in the real build, after gang_fates), 50 `base_raids_reach` lines, `fence_stolen_added_*`.
 - Report: `base_raids_offers 5`, `base_raids_offer_leaders 13`; Gov line `pact` (signed, active, expired, broken, void, set, refused).
 - In a save: a Black Dog or Black Desert Ninjas raid or visit squad near a base; Starving bandit mobs in the seven regions only while the runtime has set the
   hunger state; campaign instances of listed factions in WAR_SAVESTATE.

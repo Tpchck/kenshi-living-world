@@ -81,6 +81,12 @@ def main():
     for p in d["pact"]:
         st = new[p["state"]]
         check(any(r.target == p["faction"] for r in st.refs.get("player ally", [])) and any(r.target == p["faction"] for r in st.refs.get("player enemy", [])), "pact state is not inert")
+    # land audit: nothing wider than max_far starts a raid without an event state; our gates leave the outcome fields (chains, squads) alone
+    check(rep.get("base_raids_land_raids", 0) > 0 and not rep.get("base_raids_land_wide_ungated"), "land audit")
+    for k2, it in s.mb.items.items():
+        if it.type_name == "FACTION_CAMPAIGN" and k2 in ctx.M:
+            for cat in ("victory trigger", "loss trigger", "squads to use", "trigger player ally"):
+                check(not it.refs.get(cat), f"{k2} outcome field {cat} written")
     check(not d["hunger"] and not R["hunger"].get("enabled"), "hunger robbers have one owner (living.json frontline.hunger)")
     off = json.loads(json.dumps(R))
     off["enabled"] = False

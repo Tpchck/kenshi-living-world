@@ -160,6 +160,38 @@ def pact_offer(ctx, s, PA, pact_rows):
         s.report["base_raids_offer_leaders"] += len(leaders)
 
 
+def land_audit(ctx, s, LA, items, reach, fac_of, rep):
+    """BP12-BP16 / ADR 0016 answers 1-3, read in the merged data, nothing doubled. The place decides whom a base defends against: the engine
+    measures a territorial campaign's range near/far from the starting faction's own towns, so an ordinary raid reaches a base only from
+    the land around its faction's towns (counter land_raids). Every campaign wider than land.max_far is an event revenge or rescue (a
+    world state gates it); one that is not (land_wide_ungated) has its range far cut to max_far. A gang's raids wait for its chief
+    (gang_fates: free, not gone; a successor copy: led): counted as gang_raids_gated of gang_raids. Outcome (goods, prisoners, return of the
+    beaten) lives in the vanilla phase packages and victory/loss triggers, which no stream here or in gang_fates edits."""
+    if not LA.get("enabled"):
+        return
+    M = ctx.M
+    far_max = float(LA["max_far"])
+    gangs = {g["faction"] for g in json.load(open(GANG_FATES, encoding="utf-8")).get("gangs") or []}
+    for c, it in sorted(items.items()):
+        if it.type_name != "FACTION_CAMPAIGN" or not it.values.get("is hostile") or reach.get(c) != "territorial":
+            continue
+        cur = s.mb.items.get(c) or it
+        far = float(it.values.get("range far") or 0)
+        if far <= far_max:
+            rep("land_raids")
+        elif _live(it, "world state") or any(M[x].type_name == "WORLD_EVENT_STATE" for x in [r.target for r in _live(cur, "world state")] if x in M):
+            rep("land_wide_event")
+        else:
+            rep("land_wide_ungated")
+            s.change(c, values={"range far": F32(far_max)})
+        if gangs & set(fac_of.get(c, ())):
+            rep("gang_raids")
+            if any((M.get(r.target) or s.mb.items.get(r.target)) is not None
+                   and ((M.get(r.target) or s.mb.items.get(r.target)).name or "").startswith("KMM gang fate:")
+                   for r in _live(cur, "world state")):
+                rep("gang_raids_gated")
+
+
 def world_items(ctx):
     return {k: v for k, v in ctx.M.items() if v is not None and ctx.in_game(k) and k not in ctx.ghost}
 
@@ -260,6 +292,7 @@ def apply(ctx, s, syn, R=None, out=OUT):
                 raise RuntimeError(f"base_raids: hunger {name}: weight {added[name]} over the cap of {where[name][1]}")
             data["hunger"].append({"region": name, "state": st.sid, "squad": q.sid, "weight": w})
             rep("hunger_regions")
+    land_audit(ctx, s, R.get("land") or {}, items, reach, fac_of, rep)
     per = collections.defaultdict(lambda: [0, 0, 0])
     for c, fl in fac_of.items():
         if c in items and items[c].type_name == "FACTION_CAMPAIGN" and items[c].values.get("is hostile"):
