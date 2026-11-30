@@ -562,6 +562,11 @@
   "_doc": "аудит мусора 2026-11-14 (docs/history.md): unlink — снять ссылки на отладочную запись (cats — только в этих категориях); rename — дать заглушке нормальное имя",
   "unlink": [
    {
+    "sid": "10-Beak Thing_Hair.mod",
+    "cats": ["hairs"],
+    "_n": "mammal_beak_hair_R.mesh has no binormal that the skinned hair shader needs: never drawn, an OGRE exception each frame (playtest 30.11: 207k log lines in 21 min, 96% of kenshi.log); the hair leaves the Beak Thing race"
+   },
+   {
     "sid": "5008937-Vanguad_mercenares.mod",
     "cats": ["enable armour", "armour crafts"],
     "shop_copies": true,
