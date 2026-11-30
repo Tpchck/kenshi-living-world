@@ -23,10 +23,23 @@ def check(ok, msg):
 
 def main():
     ctx = kmm_build.Ctx()
+    built_fix = False
     for _, mod in kmm_build.DATA_STREAMS:
         q = os.path.join(ROOT, "build", mod, mod + ".mod")
         if os.path.exists(q):
-            kmod.apply(ctx.M, kmod.read(q))
+            mf = kmod.read(q)
+            built_fix = built_fix or mod == "KMM_Fix"   # a built fix stream already holds the follow edits of the twin step
+            if mod == "KMM_Fix":   # this test runs the wanted step itself: the built copy's records of that step (sid range) and the refs to them are left out
+                w = wanted.load()
+                lo, hi = w["sid_base"], w["sid_base"] + w["sid_span"]
+                mine = lambda sid: sid.endswith("-KMM_Fix.mod") and lo <= int(sid.split("-")[0]) < hi   # noqa: E731
+                mf.items = [it for it in mf.items if not mine(it.sid)]
+                for it in mf.items:
+                    for cat in list(it.refs):
+                        it.refs[cat] = [r for r in it.refs[cat] if not mine(r.target)]
+                        if not it.refs[cat]:
+                            del it.refs[cat]
+            kmod.apply(ctx.M, mf)
     ctx._reindex()
     R = wanted.load()
     s = kmm_build.Stream("fix", "KMM_Fix", ctx)
@@ -59,7 +72,7 @@ def main():
     twins, _ = wanted.twin_map(V, syn["reg"], set(R["twins"]["prefixes"]))
     left = [(it.sid, o) for t in R["twins"]["holders"] for it in V.all(t) for rs in it.refs.values() for r in wanted._live(rs)
             for o in (r.target,) if o in twins]
-    check(rep["wnt_twins_followed"] > 0 and not left, f"references still keyed to unplaced twins: {left[:5]}")
+    check((rep["wnt_twins_followed"] > 0 or built_fix) and not left, f"references still keyed to unplaced twins: {left[:5]}")
     items, blue = wanted.audit(V)
     check(not items, f"research cost items nobody carries: {sorted(items)}")
     check(rep["wnt_carriers_dead"] == 0, f"dead research links: {sorted(k for k in rep if k.startswith('wnt_carriers_dead:'))}")

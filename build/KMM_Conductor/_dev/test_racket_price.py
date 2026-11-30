@@ -1,5 +1,5 @@
 """Offline test: a gang racket raises the town prices of lux and food. KMM_Outlaws marks S.stock.towns[t].racket (last day) / racket_by,
-KMM_Stock.price_x applies x1.1 inside tgm.max and adds "|R" to the sig; the mark goes with the outlaw (M.remove) or on expiry;
+KMM_Stock.price_x applies x1.1 (food, metal, lux) inside tgm.max and adds "|R" to the sig; the mark goes with the outlaw (M.remove) or on expiry;
 no stock: nothing; both switches.
 python -I -X utf8 tools/test/log_sandbox.py build/KMM_Conductor/_dev/test_racket_price.py -> OK."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
@@ -75,7 +75,7 @@ try:
       local n = 0
       for c, v in pairs(p.x) do
         local want = p0.x[c]
-        if c == "food" or c == "lux" then want = math.min(1.8, want * 1.1); n = n + 1 end
+        if c == "food" or c == "lux" or c == "metal" then want = math.min(1.8, want * 1.1); n = n + 1 end
         assert(math.abs(v - want) < 1e-6, c .. ": " .. v .. " want " .. want)
       end
       assert(n >= 1, "food or lux priced")

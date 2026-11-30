@@ -14,7 +14,13 @@ check, FAILS = NS["check"], NS["FAILS"]
 
 ROUT = r'''
 PROBES = {}; EP = 1; DEAD = {}; CAGED = {}; CARRIED = {}; WIN = {}
-KMM_Gov = { probe_call = function(x, fn, ...) PROBES[x] = (PROBES[x] or 0) + 1; return pcall(fn, ...) end, epoch = function() return EP end }
+KMM_Gov = { probe_call = function(x, fn, ...) PROBES[x] = (PROBES[x] or 0) + 1; return pcall(fn, ...) end, epoch = function() return EP end,
+  captive = function(ch)   -- the one reader (R12) of held and carried people, here over the character stub, under the fate probe
+    local ok, r = KMM_Gov.probe_call("fate_state", function()
+      return { dead = ch.isDead(), carried = ch.isBeingCarried(), kidnapped = ch.isKidnapped(), caged = ch.inSomething ~= 0 }
+    end)
+    if ok then return r end
+  end }
 PARAMS.ko_hold = false; PARAMS.shelter = false; PARAMS.surrender_factions_ftype = {}
 local function wfac(name) return { getData = function() return { stringID = name } end } end
 -- winner: name, squad key, faction, template, package, x, opt { dead, player }

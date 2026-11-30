@@ -1940,6 +1940,7 @@
     "shares": {"low": 0.40, "mid": 0.46, "high": 0.14, "relic": 0.00}
    },
    "shek": {
+    "corridor": 0.13, "_corridor_why": "One profile serves four shek groups: Berserkers sit low on high-tier gear (-0.07) and Band of Bones high on it (+0.10); the supply cannot fit both with one share.",
     "_why": "Shek warrior culture prizes heavy horned plate and battle-scarred mail, with retainers and exiles wearing rougher hides and rags.",
     "factions": ["Shek Kingdom", "Kral's Chosen", "Berserkers", "Band of Bones"],
     "makes": ["culture:Shek Kingdom", "culture:Kral's Chosen", "culture:Berserkers", "culture:Band of Bones"],
@@ -1976,6 +1977,7 @@
     "shares": {"low": 0.26, "mid": 0.43, "high": 0.31, "relic": 0.00}
    },
    "hivers_west": {
+    "corridor": 0.06, "_corridor_why": "Red Hive is a small sample (175 refs) and its soldier drones carry more hive plate than the culture average.",
     "_why": "Western and splinter hives rely on light shirts, wraps and cheap trade gear, with soldier drones in mid-tier hive plate.",
     "factions": ["Western Hive", "Dark Hive", "Red Hive"],
     "makes": ["culture:Western Hive", "selfmade"],
@@ -2036,6 +2038,7 @@
     "shares": {"low": 0.35, "mid": 0.44, "high": 0.20, "relic": 0.01}
    },
    "bandits_starving": {
+    "corridor": 0.10, "_corridor_why": "Starving bandits split between rags and scrap leather; the mid share is lifted by the scrap legs and boots given to poor bandits.",
     "_why": "Starving and Hungry Bandits are desperate scavengers in tattered rags and rusted clubs, almost never holding high-tier armour.",
     "factions": ["Starving Bandits"],
     "makes": ["culture:Starving Bandits", "selfmade"],

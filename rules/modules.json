@@ -5360,6 +5360,7 @@
    "Cannibal_Expansion.mod": "darkwrap.png: faction.rework — Shrieking Bandits расширены: 47 брони, 18 персонажей, крафт; разные моды, общее имя файла: вероятно случайное совпадение (разбор)"
   },
   "MEGA - Item Integration Patch.mod": {
+   "Side Quest.mod": "bugmaster.png: icon with the same name; the final file is the corrected copy of KMM_Fix (icon_fix), listed under KMM_Fix.mod",
    "GreatDirewolf.mod": "direwolfarmor.mesh: core.fix — Ядро MEGA Kaizo/Vanilla+: склады, животные, предметы, диалоги, мировые состояния",
    "Sensible Nutrition.mod": "foodcube.png: core.fix — Ядро MEGA Kaizo/Vanilla+: склады, животные, предметы, диалоги, мировые состояния",
    "Minor Mesh Fixes.mod": "iron clad hat_f.mesh: core.fix — Ядро MEGA Kaizo/Vanilla+: склады, животные, предметы, диалоги, мировые состояния",

@@ -299,6 +299,8 @@ def run(write=(), install=False):
     if mrep.get("enabled") and not mrep.get("ok"):
         sys.exit("ПРОВЕРКА ПЕРЕД СБОРКОЙ НЕ ПРОЙДЕНА: слияние KMM_Merged (эквивалентность/чтение)")
     cfg_lines = mods_cfg.generate()   # заодно обновляет tools/build/out/final_lo.json для контекста
+    if "all" in write or "fix" in write:   # эталонные маски тела в build/KMM_Fix до проверки: на чистом дереве файлов ещё нет
+        print("маски тела Community Part Map → build/KMM_Fix:", mods_cfg.reassert(cfg_lines))
     cerr, cwarn, unknown = mods_cfg.check(cfg_lines)
     merged_src = set(mods_cfg.merge_state(cfg_lines)["ok"])   # слитые моды: зависимость на них = зависимость на KMM_Merged
     for w_ in cwarn:
@@ -312,8 +314,6 @@ def run(write=(), install=False):
     if lint.returncode != 0:
         print(lint.stdout[-3000:])
         sys.exit("ПРОВЕРКА ПЕРЕД СБОРКОЙ НЕ ПРОЙДЕНА: lua_lint")
-    if "all" in write or "fix" in write:
-        print("маски тела Community Part Map → build/KMM_Fix:", mods_cfg.reassert(cfg_lines))
     ctx = Ctx()
     sch = fcsdef.load(KENSHI)
     touched = collections.defaultdict(list)  # (sid, поле) -> [поток]; поле = «v:<значение>» или «r:<категория>><цель>» (движок сводит ссылки по цели); только изменения существующих записей

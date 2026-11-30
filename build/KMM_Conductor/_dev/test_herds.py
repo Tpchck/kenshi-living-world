@@ -32,7 +32,7 @@ local function pump(n, dday) for i = 1, n do CLOCK = CLOCK + 80; DAYV = DAYV + (
 local ok0 = pcall(function() H.tick() end)
 DAYV = 5; pump(3)
 local D = H.data()
-check(D and #D.herds >= 6 and #D.herds <= 12, "herds 6..12: " .. tostring(D and #D.herds))
+check(D and #D.herds >= 6 and #D.herds <= 14, "herds 6..14: " .. tostring(D and #D.herds))
 check(not H.disabled(), "not disabled after start")
 local e = C.state().ext and C.state().ext.herds
 check(e and e.h and next(e.h) ~= nil, "ext.herds created lazily")

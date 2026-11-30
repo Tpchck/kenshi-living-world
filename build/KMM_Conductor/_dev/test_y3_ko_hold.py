@@ -54,6 +54,7 @@ def make_state():
 
 STUBS = r'''
 CLOCK = 100; os.clock = function() return CLOCK end
+rawset(_G, "KMM_Gov", { captive = function(ch) local ok, v = pcall(function() return ch.isChained == true end); if ok then return { chained = v } end end })   -- the one reader (R12), here the stub field
 GH = 1000; SPEED = 1; NOTIME = false; CAPI = 0; DOWNAPI = {}; LH = 150; NOLH = false; TSN = 0
 EVS = {}; RUNAWAY = {}; KO = {}
 local plats = {}

@@ -22,7 +22,7 @@ used = collections.defaultdict(list)
 OWN = set()
 for p in glob.glob(ROOT + r"\KMM_*\scripts\**\*.lua", recursive=True):
     src = open(p, encoding="utf-8").read()
-    OWN |= set(re.findall(r"function\s+[\w.]*[:.](\w+)\s*\(", src)) | set(re.findall(r"(\w+)\s*=\s*function", src)) | set(re.findall(r"function\s+(\w+)", src))
+    OWN |= set(re.findall(r"function\s+[\w.]*[:.](\w+)\s*\(", src)) | set(re.findall(r"(\w+)\s*=\s*function", src)) | set(re.findall(r"function\s+(\w+)", src)) | set(re.findall(r"M\.(\w+)\s*=", src))
     for i, l in enumerate(src.splitlines(), 1):
         if l.lstrip().startswith("--"): continue
         for m in re.finditer(r"(\w+):(\w+)\s*\(", l):
@@ -71,6 +71,10 @@ for b in bad: print(f"  {b[0]}:{b[1]}  {b[2]}:{b[4]}()  — {b[3]} не имее
 # --- заглушки тестов: методы, которых нет в игре (корень ошибок 2026-11-12: тесты зелёные, игра нет)
 stub_bad = collections.defaultdict(list)
 OURMOD = re.compile(r"^(KMM_|kmm_|_)")
+if ROOT != KMM_ROOT + r"\build":   # fixture run: the tests' stubs still stand for our real modules' methods
+    for p in glob.glob(KMM_ROOT + r"\build\KMM_*\scripts\**\*.lua", recursive=True):
+        src = open(p, encoding="utf-8").read()
+        OWN |= set(re.findall(r"function\s+[\w.]*[:.](\w+)\s*\(", src)) | set(re.findall(r"(\w+)\s*=\s*function", src)) | set(re.findall(r"function\s+(\w+)", src)) | set(re.findall(r"\bM\.(\w+)\s*=", src))
 GLOBALS = {"getGameWorld", "getPlayerInterface"}   # глобальные функции KenshiLua (работают в игре, лог 2026-11-12)
 for p in glob.glob(ROOT + r"\*\_dev\test_*.py") + glob.glob((KMM_ROOT + r"\tools\test\test_*.py")) + glob.glob((KMM_ROOT + r"\tools\conductor\test_*.py")):
     src = open(p, encoding="utf-8", errors="replace").read()

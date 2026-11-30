@@ -2,12 +2,12 @@
  "_doc": "Sid shifts accepted on purpose (tools/build/sid_lock.py accepted; docs/decisions/0005). mod -> sha1 of the installed copy the new build replaces and the reason. An entry holds only against that copy: once the new build is installed it no longer applies.",
  "accept": {
   "KMM_Elite": {
-   "installed_sha1": "9e737f8ec1039ffdd8bb98ed58f895c56418c93f",
-   "why": "T-012 step 5: cannibal horde factions replace the aggregated Cannibals owner, old town variants no longer created; T-010 step 6: two gate characters, guard clones nothing spawns and clones without gain no longer made, later sequential sids shift (new game, ADR 0005)"
+   "installed_sha1": "045c08c5d000724c3c5b578328565068341217b7",
+   "why": "elite clones renumber after the new mods and fixes since the 28.11 install (new game, ADR 0005) | earlier: T-012 step 5: cannibal horde factions replace the aggregated Cannibals owner, old town variants no longer created; T-010 step 6: two gate characters, guard clones nothing spawns and clones without gain no longer made, later sequential sids shift (new game, ADR 0005)"
   },
   "KMM_Traces": {
-   "installed_sha1": "fc76e9708779d5d641698903e151ab4c70ced8d7",
-   "why": "T-016 steps 2-3: excluded items leave the vendor lists and culture-less factions lose enemy trophy gear; Traces clones renumber (new game, ADR 0005)"
+   "installed_sha1": "be6e69476453732ef4cc7d3c6faadbb4bcc5daef",
+   "why": "world batch and wave data since the 28.11 install renumber Traces clones (new game, ADR 0005) | earlier: T-016 steps 2-3: excluded items leave the vendor lists and culture-less factions lose enemy trophy gear; Traces clones renumber (new game, ADR 0005)"
   },
   "KMM_Diplo": {
    "installed_sha1": "b043bfd03f1dbcbe9e29df2e02db46883de3cf77",
@@ -18,8 +18,9 @@
    "why": "playtest 28.11: the start squad records are renamed to the primarchs (the six sids of the start templates keep their types; three templates added); new game only, ADR 0005"
   },
   "KMM_Wardrobe": {
-   "renames_only": true,
-   "why": "T-010 step 5: slot copies with vanilla names renamed with slot suffix (Eyes/Neck)"
+   "installed_sha1": "8288641c38bf3d897dbc1abbb9bf2b5526ded03c",
+   "why": "bracer copies for the hands slot take sids of the old wardrobe stats records (new game, ADR 0005) | earlier: T-010 step 5: slot copies with vanilla names renamed with slot suffix (Eyes/Neck)",
+   "renames_only": true
   }
  }
 }

@@ -237,6 +237,7 @@ def main():
     kmod.write(e, os.path.join(OUT, MOD + ".mod"))
     txt = [f"KMM_Vram: {len(keep)} текстур, экономия ~{saved:.0f} МБ видеопамяти; пропущено {len(skipped)}"] + rep + \
           ["пропущено:"] + ["  " + s for s in skipped]
+    os.makedirs(os.path.join(ROOT, "logs"), exist_ok=True)
     open(os.path.join(ROOT, "logs", "vram_shrink.txt"), "w", encoding="utf-8").write("\n".join(txt) + "\n")
     print(txt[0])
     for s in skipped:

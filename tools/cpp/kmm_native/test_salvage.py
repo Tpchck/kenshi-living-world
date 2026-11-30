@@ -33,7 +33,7 @@ def table_ev(tab, name):
         check(it is not None, f"{name}: sid {e['sid']} not in items_audit")
         if not it:
             continue
-        check(it["type"] == "ITEM" and it["vanilla"], f"{name}: {e['sid']} is not a vanilla ITEM")
+        check(it["type"] == "ITEM", f"{name}: {e['sid']} is not an ITEM")  # mod items (food, limbs, organs) are rows too
         check(e.get("name", it["name"]).split(" (")[0] == it["name"], f"{name}: {e['sid']} name {e.get('name')} != {it['name']}")
         mn = e.get("min", 1); mx = e.get("max", mn)
         check(1 <= mn <= mx <= 50, f"{name}: {e['sid']} min/max {mn}/{mx}")
@@ -70,8 +70,8 @@ for kind in ("robot", "animal"):
         # animal race names of the build (merged data); a crab goes to the crab table whatever else its name holds
         for name, want in (("Crab", "crab"), ("Spider Crab", "crab"), ("Howler Crab", "crab"), ("Barnabus", "crab"),
                            ("Mr Gigantus", "crab"), ("Antelope", "goat"), ("Jarraff", "beak"), ("Western Tyrant", "beak"),
-                           ("Dire Hyena", "bonedog"), ("Bone Jackal", "bonedog"), ("Dust Hound", "bonedog"),
-                           ("Verglas Crocuta", "bonedog"), ("Sea Howler", "bonedog"), ("Small Spider", "bonedog")):
+                           ("Dire Hyena", "wolf"), ("Bone Jackal", "wolf"), ("Dust Hound", "wolf"),
+                           ("Verglas Crocuta", "wolf"), ("Sea Howler", "wolf"), ("Small Spider", "spider")):
             check(pick(name).split("|")[0] == want, f"{name}: rule {pick(name)}, want {want}")
         check(not any(x["name"] == "Crab" and x.get("robot") for x in races), "Crab is flagged robot: it gets Salvage Parts")
         sample = sorted({x["name"] for x in races if x.get("vanilla") and not x.get("robot") and not x.get("playable")})

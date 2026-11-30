@@ -605,6 +605,11 @@ def campaigns(W, G, copies_of):
                 if r.target in G.camps and r.target not in waiting and r.target not in wanted:
                     wanted.append(r.target)
         i += 1
+    for c in list(wanted):   # a hunt of a third-party mod starts from that mod's own dialogue lines, which are not copied: a copy would never start
+        cv = W.camps[c].values
+        if cv.get("target characters") and not cv.get("territorial triggers") and not (W.camps[c].name or "").startswith("KMM hunt"):
+            wanted.remove(c)
+            W.L.rep("fate", "campaign_copy_skipped_foreign_hunt")
     if len(wanted) > len(CAMPS):
         W.L.rep("fate", "campaign_copy_overflow", len(wanted) - len(CAMPS))
         wanted = wanted[:len(CAMPS)]

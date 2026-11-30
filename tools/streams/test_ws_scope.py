@@ -223,7 +223,10 @@ for it0 in traces.values():
                 and w.change == kmod.CHANGE_NEW and is_false(w) and (w.name or "").startswith("KMM veterans in ")):
             inherited = (it.type_name == "SQUAD_TEMPLATE" and it.change == kmod.CHANGE_NEW and r.target not in own_all
                          and (r.target, r.v0, r.v1, r.v2) in src_ws.get(it.name, ()))
-            if not inherited:
+            fw = M.get(r.target)   # gang fate (KMM_Fix): veterans of a gang that is gone do not spawn
+            fate = (it.type_name == "SQUAD_TEMPLATE" and fw is not None and fw.type_name == "WORLD_EVENT_STATE"
+                    and fw.change == kmod.CHANGE_NEW and (fw.name or "").startswith("KMM gang fate: "))
+            if not inherited and not fate:
                 tr_bad.append((it.name, r.target))
 check(not tr_bad, f"KMM_Traces: world state не свой ложный WS ветеранов: {tr_bad[:5]}")
 sch = fcsdef.load(kmm_build.KENSHI)

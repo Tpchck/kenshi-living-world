@@ -13,6 +13,7 @@ import re
 import sys
 
 import synergy as SY
+from kmod import F32
 
 TERMS = ("residents", "bar squads", "roaming squads")
 
@@ -72,7 +73,7 @@ def apply(ctx, s, F):
         if not (q.values.get("vendor money") or 0):
             vals["vendor money"] = int(T["money"])
         if float(q.values.get("vendors refresh time", 24.0)) != float(T["refresh"]):
-            vals["vendors refresh time"] = float(T["refresh"])
+            vals["vendors refresh time"] = F32(float(T["refresh"]))
         if vals and s.change(sid, values=vals) is not None:
             s.report[f"fence_cash_{tier}"] += 1
     stolen(ctx, s, F, cls)

@@ -51,13 +51,19 @@ def main():
         while sid in parent and seen < 50:
             sid = parent[sid]
             seen += 1
-        return sid in attached
+        if sid in attached:
+            return True
+        root = items.get(sid)   # a line of the base game or of a third-party mod sits in its own attached dialogue: only our new roots need a package
+        return root is None or root.change != kmod.CHANGE_NEW
 
     start = {}
     for s, c in camps.items():
         v = c.values
         if v.get("territorial triggers") and float(v.get("chance per day") or 0) > 0 and s in listed:
             start[s] = "territorial"
+    for s, c in camps.items():   # an ally campaign (vanilla "Slave raid" format) is started by the engine's ally trigger, no line needed
+        if c.refs.get("trigger player ally") and float(c.values.get("chance per day") or 0) > 0 and s in listed:
+            start.setdefault(s, "ally")
     for it in items.values():
         if tn(it) == "DIALOGUE_LINE":
             for r in live(it.refs.get("trigger campaign", [])):
