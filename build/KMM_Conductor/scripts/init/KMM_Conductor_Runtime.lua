@@ -393,6 +393,7 @@ KC.rng_seeded = false
 KC.PST = nil   -- PERSIST: таблица ниже; объявлена здесь, чтобы on_tick видел её как upvalue
 function KC.on_tick()
   if not KC.CFG then return end
+  pcall(KC.hit_drain)   -- worker-thread blows queued by KC.on_hit_w
   if not KC.rng_seeded then KC.rng_seeded = true; if not ((KC.CFG.params and KC.CFG.params.rng_fixed) or rawget(_G, "KMM_TEST")) then math.randomseed(os.time()) end end   -- rng_fixed: офлайн-тесты держат своё зерно   -- не на верхнем уровне (lua_lint: top_io)
   local day = KC.game_day()
   if not day then return end
@@ -425,6 +426,54 @@ function KC.note_hit(a, b)
   local t = os.clock()
   KC.hits[a .. ">" .. b], KC.hits[a .. ">"], KC.hits[">" .. b] = t, t, t
 end
+-- Worker-thread split (30.11): Character::_NV_hitByMeleeAttack is raised on a game worker thread, so the hook is registered with
+-- { workerThread = true }. The worker part (KC.on_hit_w) only reads plain values (handles, handle strings) into a bounded queue;
+-- KC.hit_drain resolves the handles and runs KC.on_hit on the main thread from KC.on_tick. Counters: KC.hit_stats().
+KC.HQ = { q = {}, cap = 64, per_tick = 32, last = {}, calls = 0, queued = 0, drained = 0, dropped = 0, dup = 0, gone = 0 }
+function KC.on_hit_w(self, _, _, attacker)
+  local H = KC.HQ
+  H.calls = H.calls + 1
+  if not (KC.S and KC.CFG and KC.CFG.player_faction) then return end
+  local ok, e = pcall(function()
+    local vh = self:getHandle()
+    local vk = vh and vh:toString()
+    if not vk or vk == "" then return end
+    local ah, ak
+    if attacker then ah = attacker:getHandle(); ak = ah and ah:toString() end
+    local now = os.clock()
+    local dk = vk .. ">" .. tostring(ak)
+    local t0 = H.last[dk]
+    if t0 and now - t0 < 0.25 then H.dup = H.dup + 1; return end   -- a blow series: one entry a quarter second
+    if (H.nlast or 0) > 400 then H.last, H.nlast = {}, 0 end
+    H.last[dk] = now; H.nlast = (H.nlast or 0) + 1
+    if #H.q >= H.cap then table.remove(H.q, 1); H.dropped = H.dropped + 1 end   -- drop the oldest
+    H.q[#H.q + 1] = { vh = vh, ah = ah, t = now }
+    H.queued = H.queued + 1
+  end)
+  if not ok then H.err = tostring(e) end
+end
+local function hit_char(hd) local ok, ch = pcall(function() return hd and hd:isValid() and hd:getCharacter() end); return (ok and ch) or nil end
+function KC.hit_drain()   -- main thread only
+  local H = KC.HQ
+  local n = #H.q
+  if n == 0 then return end
+  local take = math.min(n, H.per_tick)
+  local batch = {}
+  for i = 1, take do batch[i] = H.q[i] end
+  local rest = {}
+  for i = take + 1, n do rest[#rest + 1] = H.q[i] end
+  H.q = rest
+  for _, e in ipairs(batch) do
+    H.drained = H.drained + 1
+    local v = hit_char(e.vh)
+    if not v then H.gone = H.gone + 1
+    else
+      local a = e.ah and hit_char(e.ah) or nil
+      pcall(KC.on_hit, v, nil, nil, a)
+    end
+  end
+end
+function KC.hit_stats() local H = KC.HQ; return { hit_calls = H.calls, hit_queued = H.queued, hit_drained = H.drained, hit_dropped = H.dropped, hit_dup = H.dup, hit_gone = H.gone, hit_pending = #H.q } end
 function KC.on_hit(self, _, _, attacker)
   if not (KC.S and KC.CFG.player_faction and KC.S.F[KC.CFG.player_faction]) then return end
   local okp, isp = pcall(function() return self:isPlayerCharacter() end)

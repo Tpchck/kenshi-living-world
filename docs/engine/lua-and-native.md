@@ -41,8 +41,13 @@ Call class: Ch = read only; Pr = vanilla lever (relations, AI package, campaign,
   value of the right type replaces the engine result; nil keeps `defaultVal`) [code: C].
 - `Events.off(id)` removes; do not keep pointers from a callback between ticks (object may die): store `hand`/ID [code].
 - Threading (C): the Lua runtime is single-threaded; handlers run only when the engine raises the event on the Lua owner thread [code].
-- Events raised on worker threads are not queued: a Notification is skipped, an Override keeps the engine's default; which thread raises a function depends on
-  the call site [code].
+- Events raised on worker threads: a handler registered the usual way is skipped (Notification) or the engine keeps its default (Override); the log
+  warns once per event ("raised on a game worker thread ... none is registered"). Register `Events.on(name, fn, { workerThread = true })` (only for events whose
+  entry in the CallbacksReference of the Lua plugin says "Worker threads: supported") and the handler runs for calls from both threads, one at a time. Such a
+  handler may only read its arguments, compute, write plain values (names, `hand:toString()`, numbers) into its own Lua tables and log; it must change no game
+  state and touch no interface; objects may be gone later, so keep handles, not objects; keep it O(1) (the game waits). To act, queue and drain on the main
+  thread (bounded queue, count drops). Used by Deeds (affectRelations, notifyCrimeWitnessed), Outlaws b1 (notifyCrimeWitnessed), Conductor (`_NV_hitByMeleeAttack`:
+  `KC.on_hit_w` queues, `KC.hit_drain` acts); signs in docs/modules/runtime/deeds.md [code, not yet seen in game].
 - Proof: `MedicalSystem::canGetUpWakeUp` runs on a worker thread; the Lua override saw only main-thread calls and zero asks during 7 holds -> answered
   natively (ko_hold) [game].
 - `_NV_*` = hook on the non-virtual body of a virtual method; behaviour not described in C; may not fire if a subclass overrides [?]; only

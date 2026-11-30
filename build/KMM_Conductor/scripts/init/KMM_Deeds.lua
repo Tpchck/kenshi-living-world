@@ -475,15 +475,23 @@ local function quiet()   -- нет KMM_Gov (заслонки загрузки и
   if type(GVb) ~= "table" then return true end
   return (GVb.busy and GVb.busy()) or (GVb.off and GVb.off("deeds")) or false
 end
+-- Both hooks below are registered with { workerThread = true } (the engine raises them on a game worker thread). Their handlers only
+-- read the arguments and write plain values into D's own tables and the log (no game state is changed). w_* count every call that
+-- reached Lua, from either thread; the first one of each is logged.
+function D.wcount(k)
+  local st = D.st
+  st[k] = (st[k] or 0) + 1
+  if st[k] == 1 then D.log("hook call reached Lua: " .. k .. " (registered with workerThread)") end
+end
 function D.hooks()
   if D.hooked or not (Events and Events.on) then return end
   D.hooked = true
   local ok, err = pcall(function()
-    Events.on("FactionRelations::affectRelations", guarded("affectRelations", function(rels, other, et, mult) if quiet() then return end; D.on_rel(rels, other, et, mult) end, "hook_off"))
+    Events.on("FactionRelations::affectRelations", guarded("affectRelations", function(rels, other, et, mult) D.wcount("w_rel"); if quiet() then return end; D.on_rel(rels, other, et, mult) end, "hook_off"), { workerThread = true })
   end)
   D.log(ok and "affectRelations hook registered" or ("hook registration failed: " .. tostring(err)))
   local okw, errw = pcall(function()   -- Y1: свидетель преступления (ванильный механизм розыска)
-    Events.on("BountyManager::notifyCrimeWitnessed", guarded("notifyCrimeWitnessed", function(bm, fac, who, exp, cr) if quiet() then return end; D.on_crime(bm, fac, who, exp, cr) end, "crime_off"))
+    Events.on("BountyManager::notifyCrimeWitnessed", guarded("notifyCrimeWitnessed", function(bm, fac, who, exp, cr) D.wcount("w_crime"); if quiet() then return end; D.on_crime(bm, fac, who, exp, cr) end, "crime_off"), { workerThread = true })
   end)
   if not okw then forever(D, "crime_off", "KMM_Deeds.notifyCrimeWitnessed", "Events.on: " .. tostring(errw), "noapi") end
   D.log(okw and "witness: notifyCrimeWitnessed hook registered" or ("witness: hook registration failed: " .. tostring(errw)))
@@ -510,7 +518,15 @@ function D.gov_tick()
 end
 
 KMM_Deeds = {
-  stats = function() local o = {}; for k, v in pairs(D.st) do o[k] = v end; o.pending = D.nagg; return o end,
+  stats = function()
+    local o = {}
+    for k, v in pairs(D.st) do o[k] = v end
+    o.pending = D.nagg
+    local C = rawget(_G, "KMM_Conductor")   -- the blow hook's queue counters (hit_calls, hit_queued, hit_drained, hit_dropped) ride on this line
+    local ok, hs = pcall(function() return C and C.hit_stats and C.hit_stats() end)
+    if ok and type(hs) == "table" then for k, v in pairs(hs) do o[k] = v end end
+    return o
+  end,
   disabled = function()
     if D.off then return { deeds = true } end
     local o = {}

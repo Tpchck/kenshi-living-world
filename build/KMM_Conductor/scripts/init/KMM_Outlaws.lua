@@ -1579,12 +1579,15 @@ end
 function M.b1_hook()
   M.b1_hooked = false
   if not (Events and Events.on) then return end
+  -- raised on a game worker thread: registered with { workerThread = true }. b1_on_crime only reads the arguments and appends plain
+  -- values to M.b1.pend (the bounty write happens later, on the main thread, from the Outlaws tick); b1_wcalls counts every call.
   local ok, err = pcall(Events.on, "BountyManager::notifyCrimeWitnessed", function(bm, fac, who, exp, cr)
+    M.b1_stat("wcalls")
     if M.dn() or M.hlive(M, "b1_off", "KMM_Outlaws.b1") then return end
     local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; 
     local okc, e = pcall(M.b1_on_crime, bm, fac, who, exp, cr)
     if not okc then M.hbad(M, "b1_off", "KMM_Outlaws.b1", "b1 (callback)", e) else M.hdone("KMM_Outlaws.b1") end
-  end)
+  end, { workerThread = true })
   M.b1_hooked = ok
   M.log(ok and "b1 hook notifyCrimeWitnessed registered" or ("b1 hook FAIL: " .. tostring(err)))
 end

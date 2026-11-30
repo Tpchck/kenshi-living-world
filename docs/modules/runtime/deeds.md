@@ -43,6 +43,7 @@ last_verified: 2026-11-28
 
 ## Signs in save/log
 - Counters `stats.unbacked` against `emitted` and `by_record`.
+- Worker-thread hooks (30.11): affectRelations, notifyCrimeWitnessed (Deeds, Outlaws b1) and the melee blow hook (Conductor) are registered with `workerThread = true`; the engine raises them off the main thread. deeds.log `hook call reached Lua: w_rel` / `w_crime` (once each) shows calls arriving; the Gov `mod deeds` stats line shows `w_rel`, `w_crime` and the blow queue `hit_calls hit_queued hit_drained hit_dropped hit_dup hit_gone`; Outlaws `b1_wcalls`. `hit_calls` 0 after fights = still not delivered; `hit_dropped` high = queue cap 64 too small. Unproven in game.
 - deeds.log: `affectRelations hook registered`, `witness: notifyCrimeWitnessed hook registered`, `first callback: event ...`; chronicle.log deed lines.
 
 ## Duplicates

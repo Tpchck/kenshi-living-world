@@ -73,7 +73,10 @@ if KC.CFG and KC.CFG.params then
   Events.on("GameWorld::charsUpdate", guarded("tick", function(...) if _G.KMM_Gov then return KMM_Gov.run("conductor", KC.on_tick, ...) else return KC.on_tick(...) end end))
   Events.on("PlayerInterface::serialise", guarded("save", KC.PST.on_serialise))
   Events.on("PlayerInterface::loadFromSerialise", guarded("load", KC.PST.on_load))
-  Events.on("Character::_NV_hitByMeleeAttack", guarded("hit_hook", function(...) local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; if GVb and GVb.off and GVb.off("conductor") then return end; local GVm = rawget(_G, "KMM_Gov"); if GVm and GVm.mark then GVm.mark("hit_hook") end KC.on_hit(...); if GVm and GVm.mark then GVm.mark("-") end end))
+  Events.on("Character::_NV_hitByMeleeAttack", guarded("hit_hook", function(...)   -- raised on a worker thread: record only (KC.on_hit_w), KC.hit_drain acts on the main thread
+    local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; if GVb and GVb.off and GVb.off("conductor") then return end
+    KC.on_hit_w(...)
+  end), { workerThread = true })
   pcall(Events.on, "Faction::destroyPlatoon", guarded("coresync_hook", KC.GL.cs_on_destroy))   -- S2: подсказка сверке силы (нет колбэка - живём без неё)
   KC.log(string.format("v1 loaded: %d factions, %d town/leader pairs, gear tiers %s", KC.count(KC.CFG.factions), #(KC.CFG.towns or {}), KC.TIERS and "yes" or "no"))
 else
@@ -174,6 +177,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   alive = function(fid) local f = KC.S and KC.S.F[fid]; return (f and f.alive) and true or false end,
   base_result = function(kind, fid) if not KC.S then return false end; local ok, r = pcall(KC.base_result, kind, fid); if not ok then KC.guard_log("base_result: " .. tostring(r)); return false end; return r end,
   state = function() return KC.S end,
+  hit_stats = function() return KC.hit_stats() end,
   -- base pact: the paying line of a power's offer was said (scripts/dialogue/kmm_pact_<key>.lua)
   pay_script = function(kind, key, cats) if KC.S and KC.PAY then local ok, r = pcall(KC.PAY.script, kind, key, tonumber(cats)); if not ok then KC.guard_log("pay_script: " .. tostring(r)) end; return ok and r or false end; return false end,
   pay_credit = function(fid, cats, what) if KC.S and KC.PAY then local ok, r = pcall(KC.PAY.credit, fid, tonumber(cats), what); return ok and r or false end; return false end,
