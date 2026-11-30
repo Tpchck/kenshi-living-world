@@ -1,11 +1,11 @@
 # State
 
-Installed 2026-11-28 22:05: code of commit 51b2588. mods.cfg 667. Snapshot before:
-backup/releases/20261128_220556_pre_install; campaign copy backup/saves/20261127_045827_pre_install. No session since
-26.11 (CRASH 23:03:35 in a Platoon method about 1 s after a second in-session reload; Squad Autonomy stale registry fits,
-docs/engine/plugin-levers.md section 4 item 4, unproven). Signs need a new Castaway game.
+Installed 2026-11-30 09:58: code of commit e05a1c4 (outputs 36397d1). mods.cfg 672. Snapshot before:
+backup/releases/20261130_095845_pre_install; mods.cfg copy backup/cfg/mods.cfg.20261130_095848. New Castaway game
+needed (save shifts accepted for KMM_Traces, Elite, Diplo, Fix, Wardrobe, ADR 0005). No session yet on this build.
+The 26.11 crash (Platoon method after a second in-session reload; Squad Autonomy stale registry fits) is still unexplained.
 
-## Written since the install, not built, not seen in game
+## Installed 30.11, not seen in game
 - Criminal world (ADR 0013): road hunters, street checks, posters, NPC organ and limb cuts, player limb cut (C++), law
   patrols search NPC carriers of banned goods, covered face hides a wanted leader; debt with collectors and messengers.
 - Start: three primarchs (Horus, Angron, Perturabo), bounties and skills in docs/modules/data/stream-castaway.md; 0 cats
@@ -25,22 +25,22 @@ docs/engine/plugin-levers.md section 4 item 4, unproven). Signs need a new Casta
   pacts, tolls, starving-bandit demands grow with the purse; cats paid for pacts and Diplo arm the taker (sign
   `PAY PROBE`); rich owners refill thin towns faster.
 
-## Full dry run 30.11 (accepted 9730a57)
-kmm_build --write all rc=0, 0 errors; KMM_Native 2.10.0 compiled, the dll is in build/KMM_Native. Fixed: 55 vendor refresh errors (F32), PROFILE GAP 8 -> 0 (corridors for shek, hivers_west, bandits_starving),
-body masks before the check, 1446 save-compat lines accepted (new game), 190 campaigns start. 185 tests, 12 test-only
-fixes. verify_all last left: the old Personalities EXPANDED name in the live mods.cfg (the generator fixes it), api_audit
-without tools/ref headers in a tree (run in main), test_wanted (passes alone). The cohesion and economy commits came
-after the dry run.
+## Final pass 30.11
+Full build 0 errors, verify_all OK (1 warning: mods changed since the last install). Fixed on the way: Diplo compare
+constant, legendary refresh owned by fix only, Diplo shift accepted, a legendary shelf no longer counts as the world's
+source (Dark Samurai Boots), stale tests. REGISTRY "conductor ... missing in game" (55 towns, 25 factions) is a registry
+blind spot: Reactive World (late mod, its towns carry Kenshi Aftermath sids) and KMM_Relics are loaded.
+Also in this install: legendary traders (deep tills, rare lists, Armour King masterwork, Black Desert relic cache),
+purse bands on debt repayment and Diplo counters, paid cats credit the taker, squad purses by tier, town till on
+(0.08-1.5 of the fixed till).
 
 ## Next
-1. Final pass on the playtest word: lo.py, tools/catalog.py, KMM_Vram first (shrink.py); kmm_build --write all
-   --install in main (runs verify_all); install with the game closed. Then the first session: tools/session_report.py.
-2. Lore desk: docs/ideas/lore-desk.md, the owner's queue; read it every session and decide.
-3. Economy open: debt fines by purse; Traces wallets by tier; Tempo
-   till after the tills are seen.
+1. The owner's next normal session (new Castaway game): tools/session_report.py, then read the signs below.
+2. Lore requests: docs/ideas/lore-desk.md (the desk session is closed; the owner writes "лор" to the lead).
+3. Open: Traces wallet and town till write calls unproven; Starving Bandits demand texts written as bands only.
 
-## Final pass must check
-Counters: till_*, money_place:*, income_cap:*, house_price:*, owner_restore_soft_skip, tk_named, spawn_restore,
+## Signs to read after the first session
+Logs: PAY PROBE, WALLET give, TILL probe, TILL town. Counters: till_*, legendary_*, money_place:*, income_cap:*, house_price:*, owner_restore_soft_skip, tk_named, spawn_restore,
 race_unlink town removal, slot_count:*, blueprints_placed. Watch "wpn FAIL" (Squad Autonomy flag vs our weapon move).
 A crash on saving: first suspect UITweaks save previews (MCM SavePreviews).
 
