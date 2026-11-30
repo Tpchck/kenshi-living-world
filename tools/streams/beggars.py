@@ -14,6 +14,8 @@ Here, on EV_I_SEE_NEUTRAL_SQUAD of the packages the rules name:
 Records have fixed sids (`sid_base` + offset) in the stream's own mod, so the sequential sids do not move."""
 from kmod import F32, Ref
 
+import payscript
+
 T_ME, T_TARGET = 0, 1                  # TalkerEnum
 CE_EQUALS, CE_LESS_THAN, CE_MORE_THAN = 0, 1, 2
 DC_RELATIONS, DC_PLAYERMONEY, DC_IS_IMPRISONED, DC_TARGET_IN_TALKING_RANGE, DC_IS_LEADER = 1, 2, 14, 16, 19   # DialogConditionEnum
@@ -56,7 +58,17 @@ def apply(ctx, s, R):
             acts[key] = new("effect", "DIALOG_ACTION", "DIALOG_ACTION", values={"action name": action})
         return Ref(acts[key].sid, value, 0, 0)
 
-    def line(name, speaker, texts, chance=100, score=0, conds=(), effs=(), kids=()):
+    def script(faction, cats):   # the paying line credits the taker's faction (payscript.py; economy-map 3): a fixed sid of the effect range
+        offset = START["effect"] + counts["effect"]
+        if offset >= LIMIT["effect"]:
+            raise RuntimeError("beggars: too many effect records")
+        counts["effect"] += 1
+        sid = f"{base + offset}-{s.mb.filename}"
+        if sid in M or sid in s.mb.items:
+            raise RuntimeError(f"beggars: sid {sid} is taken")
+        return payscript.item(s, sid, "faction", faction, cats)
+
+    def line(name, speaker, texts, chance=100, score=0, conds=(), effs=(), kids=(), scripts=()):
         v = {"chance permanent": F32(100.0), "chance temporary": F32(float(chance)), "repetition limit": 0, "score bonus": score,
              "speaker": speaker, "target is type": 0}
         v.update({f"text{i}": t for i, t in enumerate(texts)})
@@ -67,6 +79,8 @@ def apply(ctx, s, R):
             refs["effects"] = list(effs)
         if kids:
             refs["lines"] = [Ref(k.sid, 0, 0, 0) for k in kids]
+        if scripts:
+            refs["run lua script"] = [Ref(x, 0, 0, 0) for x in scripts]
         return new("line", "DIALOGUE_LINE", name, values=v, refs=refs)
 
     def dialogue(name, chance, conds, lines):
@@ -118,7 +132,8 @@ def apply(ctx, s, R):
         if i + 1 < len(dtiers):
             cs.append(cond(DC_PLAYERMONEY, CE_LESS_THAN, T_ME, dtiers[i + 1][0]))
         d_pays.append(line("KMM demand: pay", T_TARGET, [T["pay"].format(n=cost)], conds=cs,
-                           effs=[effect(DA_TAKE_MONEY, cost), effect(DA_AFFECT_RELATIONS, int(R["relations_paid"]))], kids=[d_ack]))
+                           effs=[effect(DA_TAKE_MONEY, cost), effect(DA_AFFECT_RELATIONS, int(R["relations_paid"]))], kids=[d_ack],
+                           scripts=[script(R["demand_faction"], cost)] if R.get("demand_faction") else ()))
     d_war = line("KMM demand attack", T_ME, T["demand_attack"], effs=[effect(DA_ATTACK_CHASE_FOREVER)])
     d_no = line("KMM demand: refuse", T_TARGET, T["refuse"], kids=[d_war])
     d_ask = line("KMM demand ask", T_ME, T["demand"], kids=d_pays + [d_no])

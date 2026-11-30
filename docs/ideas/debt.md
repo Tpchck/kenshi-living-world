@@ -163,3 +163,9 @@ Data shows NPC debt as story (Rust owes the bank, Yoshinaga owes Longen, beggars
 vagrant for gambling debt). No lever holds a ledger per NPC or moves an NPC's money from data; a runtime owner could read a
 squad's money (`getMoney`-class calls are not in the proven list) and pull bounty or campaign only through the player's
 dialogue levers or the war module. Not built until a proven money read exists (docs/engine/).
+
+## Repayment tiers and the lender's credit (30.11)
+A Blackshifter repayment line keeps its contract sum for a small purse; for a purse at a band of rules/debt.json `repay_bands` the sum is
+`repay_share` of the band when that is more than the contract (its own line, the same ledger step). Every repayment line runs a dialogue
+script (tools/streams/payscript.py) that credits the lender's faction with the cats. Passive sign: `pay:` lines in the Conductor log and
+`PAY PROBE` once. The bank's refusal bounties are third-party lines and stay as they are.

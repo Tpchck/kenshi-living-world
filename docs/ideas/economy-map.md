@@ -114,8 +114,8 @@ the player's volume (sale hook unproven: Inventory::buyItem override is observe-
 
 ## Status (30.11, written, not built, not seen in game)
 - 1 till: written (fix.py, fence_cash.py; village 1500, town 4000, capital 10000, cap 25,000, 24 h outside food stalls).
-- 2 purse bands: written for pacts, turf tolls (4 tiers) and starving-bandit demands; debt fines and Diplo tiers open.
-- 3 paid cats arm the taker: written for pacts and Diplo (KC.PAY.credit, sign `PAY PROBE`); tolls, demands, debt not wired.
+- 2 purse bands: written for pacts, turf tolls (4 tiers), starving-bandit demands, Diplo counters and liege tribute (rules/streams/diplo.json money.bands, share 0.1) and loan repayments (rules/debt.json repay_bands). Not tiered: the bank's refusal bounties (third-party lines), debt ledger growth.
+- 3 paid cats arm the taker: written for pacts, Diplo, turf tolls (a paying line per gang, scripts kmm_pay_faction_*), starving-bandit demands (faction 1305, rules/living.json beggars.demand_faction) and Blackshifter repayments (KC.PAY.credit, sign `PAY PROBE`). Unproven: the dialogue script call.
 - 4 wallets by place: data part written (rich 1.0, wild 0.6, town 0.35); Traces wallets by tier written (params.traces.wallet, sign `WALLET give`).
 - 5 refill by owner wealth: written (`pop.refill_wealth`); offline pop 0.968 at pace 1 and 8.
 - 6 Tempo till: on (30.11), clamp 0.5-1.5 of the fixed till, cap 25,000; sign `TILL probe`. 7 house scale: written (class 5-20). 8 income caps: written (escort 6000,

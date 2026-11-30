@@ -18,6 +18,9 @@ import os
 
 from kmod import F32, Ref
 
+import payscript
+import robbery
+
 import synergy as SY
 import living
 import frontline
@@ -214,7 +217,6 @@ class _Toll:
         self.items = list(T["items"])
         if not 1 <= len(self.items) <= 4 or any(i not in M or M[i].type_name != "ITEM" for i in self.items):
             raise RuntimeError("turf toll: a toll item is missing")
-        import robbery
         for sid, value in T["money_items"]:
             m = M.get(sid)
             if m is None or m.type_name != "ITEM" or int(m.values.get("item function", 0)) != 14 or int(m.values.get("value", 0)) != value:
@@ -222,19 +224,41 @@ class _Toll:
         self.take = self._new(919, "DIALOG_ACTION", "DIALOG_ACTION", values={"action name": DA_TAKE_MONEY})
         tiers = sorted((int(x) for x in T["tiers"]), reverse=True)
         self.fight = self._line(T_ME, T["fight_lines"], effects=[Ref(attack.sid, 0, 0, 0)])
-        replies = []
+        self.thanks = self._line(T_ME, T["pass_lines"])
+        self.refuse = self._line(T_TARGET, T["refuse_lines"], lines=[Ref(self.fight.sid, 0, 0, 0)])
         mult = int(T.get("tier_purse_mult", 1))
-        need = [a * mult if i < len(tiers) - 1 else a for i, a in enumerate(tiers)]   # the purse that meets a tier
+        self.tiers = tiers
+        self.need = [a * mult if i < len(tiers) - 1 else a for i, a in enumerate(tiers)]   # the purse that meets a tier
+        if len(tiers) > 4:
+            raise RuntimeError("turf toll: at most 4 tiers fit a gang's offer block")
+
+    def offer(self, at, faction):
+        """The toll offer of one gang (sids at+20..at+28 of its block): the same tiers for every gang, but each paying line runs a dialogue
+        script that credits this gang's faction with the cats (docs/ideas/economy-map.md 3), so the taker is known per line."""
+        T, tiers, replies = self.T, self.tiers, []
         for i, amount in enumerate(tiers):
-            band = [self.cond(DC_PLAYERMONEY, CE_MORE_THAN, T_ME, need[i] - 1)]
+            band = [self.cond(DC_PLAYERMONEY, CE_MORE_THAN, T_ME, self.need[i] - 1)]
             if i:
-                band.append(self.cond(DC_PLAYERMONEY, CE_LESS_THAN, T_ME, need[i - 1]))
-            thanks = self._line(T_ME, T["pass_lines"])
-            replies.append(self._line(T_TARGET, [x.format(n=amount) for x in T["pay_lines"]], conditions=band,
-                                      effects=[Ref(self.take.sid, amount, 0, 0)], lines=[Ref(thanks.sid, 0, 0, 0)],
-                                      give_item=[Ref(a, n, 0, 0) for a, n in robbery.coins(amount, T["money_items"])]))
-        replies.append(self._line(T_TARGET, T["refuse_lines"], lines=[Ref(self.fight.sid, 0, 0, 0)]))
-        self.opening = self._line(T_ME, T["open_lines"], lines=[Ref(r.sid, 0, 0, 0) for r in replies])
+                band.append(self.cond(DC_PLAYERMONEY, CE_LESS_THAN, T_ME, self.need[i - 1]))
+            sid = self._sid(at + 5 + i)
+            if sid in self.M or sid in self.s.mb.items:
+                raise RuntimeError(f"turf toll: sid {sid} is taken")
+            payscript.item(self.s, sid, "faction", faction, amount)
+            replies.append(self._new(at + 1 + i, "DIALOGUE_LINE", "DIALOGUE_LINE", values=self._lv(
+                T_TARGET, [x.format(n=amount) for x in T["pay_lines"]]),
+                refs={"conditions": band, "effects": [Ref(self.take.sid, amount, 0, 0)], "lines": [Ref(self.thanks.sid, 0, 0, 0)],
+                      "give item": [Ref(a, n, 0, 0) for a, n in robbery.coins(amount, T["money_items"])],
+                      "run lua script": [Ref(sid, 0, 0, 0)]}))
+            self.rep("toll_pay_scripts")
+        return self._new(at, "DIALOGUE_LINE", "DIALOGUE_LINE", values=self._lv(T_ME, T["open_lines"]),
+                         refs={"lines": [Ref(r.sid, 0, 0, 0) for r in replies + [self.refuse]]})
+
+    @staticmethod
+    def _lv(speaker, texts):
+        v = {"chance permanent": F32(100.0), "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0,
+             "speaker": speaker, "target is type": 0}
+        v.update({f"text{i}": x for i, x in enumerate(texts)})
+        return v
 
     def _sid(self, at):
         if not 0 <= at < 1000:
@@ -284,6 +308,7 @@ class _Toll:
         q = squad(lambda tn, nm, a, **k2: self._new(a, tn, nm, **k2), at, "crew",
                   f"{g['name']} toll crew ({market['name']})", HOLDS, True)
         pack = self._new(at + 1, "DIALOGUE_PACKAGE", f"KMM toll talk: {g['name']} ({market['name']})", **kw)
+        opening = self.offer(at + 20, g["faction"])
         dl = []
         for i, item in enumerate(self.items):   # one set per drug the gang's ground tolls
             nm, a = self.M[item].name, at + 2 + TOLL_DRUG_SLOTS * i
@@ -291,7 +316,7 @@ class _Toll:
                                      T["score_bonus"], mid + [self.cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 1),
                                                               self.cond(DC_IS_ENEMY, CE_EQUALS, T_TARGET, 0),
                                                               self.cond(DC_IS_ALLY, CE_EQUALS, T_TARGET, 0)],
-                                     [self.opening], g["faction"], {}))
+                                     [opening], g["faction"], {}))
             dl.append(self._dialogue(a + 1, f"KMM toll: {g['name']} take the {nm} ({market['name']})", item, True, T["npc_chance"],
                                      True, T["score_bonus"], mid + [self.cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 0),
                                                                     self.cond(DC_IS_ALLY, CE_EQUALS, T_TARGET, 0)],

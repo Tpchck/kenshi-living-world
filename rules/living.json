@@ -125,6 +125,7 @@
     "beg_pay": 50, "demand_pay": 150, "demand_bands": [5000, 20000, 50000, 100000], "demand_share": 0.1, "relations_paid": 3, "relations_fought": 3, "refusal_fight_chance": 30, "npc_fight_chance": 15,
     "beg_packages": ["3951-gamedata.base", "50062-Dialogue.mod", "58807-Dialogue.mod", "4575-dialogue-02.mod"],
     "demand_packages": ["3781-gamedata.base"],
+    "demand_faction": "1305-gamedata.base",
     "texts": {
       "plea": ["Spare some food? Anything.", "Please. We have not eaten in days.", "You look fed. Have pity on a hungry traveller."],
       "npc_plea": ["Spare a crust? We are starving.", "Anything to eat? Please.", "Friend, a little food. Just a little."],

@@ -5,7 +5,14 @@ so a dry tree has them."""
 import os
 import re
 
+import kmod
+from kmod import FilePath
+
 import synergy as SY
+
+LUA_SCRIPT_TYPE = 322   # itemType.LUA_SCRIPT (KenshiLua fcs.def)
+SCRIPT_DIR = "./mods/KMM_Conductor/scripts/dialogue/"
+DESC = "KMM_Conductor: a paying line was said (KMM_Conductor.pay_script)"
 
 DIR = os.path.join(SY.ROOT, "build", "KMM_Conductor", "scripts", "dialogue")
 HEAD = "-- KMM_Conductor: a paying line was said (tools/streams/payscript.py). KenshiLua runs this file in its own sandbox: the module is reached through _G.\n"
@@ -26,3 +33,11 @@ def write(kind, key, cats, out_dir=None):
     if not (os.path.exists(p) and open(p, encoding="utf-8", newline="").read() == body):
         open(p, "w", encoding="utf-8", newline="\n").write(body)
     return fn
+
+
+def item(s, sid, kind, key, cats):
+    """Write the script file and register its LUA_SCRIPT record under the fixed sid (a "run lua script" ref of the paying line points at it)."""
+    fn = write(kind, key, cats)
+    s.mb.items[sid] = kmod.Item(LUA_SCRIPT_TYPE, 0, f"KMM pay script ({kind} {key} {int(cats)})", sid, kmod.CHANGE_NEW | (1 << 4),
+                                {"file": FilePath(SCRIPT_DIR + fn), "description": DESC})
+    return sid

@@ -55,6 +55,8 @@
     "dealer_opening": "48363-Dialogue.mod",
     "gang_package": "48719-Dialogue.mod",
     "loans": [{"give": 2000, "ledger": 10, "repay": 3000}, {"give": 5000, "ledger": 25, "repay": 7500}],
+    "repay_bands": [5000, 20000, 50000, 100000],
+    "repay_share": 0.1,
     "free_above": -5,
     "owes_below": -9,
     "refuse_growth": 10,

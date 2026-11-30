@@ -343,6 +343,17 @@ def build(ctx, s, rules):
                                                            "who": 0, "stringvar": ""})
         ln.refs.setdefault("conditions", []).append(Ref(a.sid, amount - 1, 0, 0))
 
+    def cond_below(ln, amount):   # the purse is less than amount
+        a = s.new("DIALOG_ACTION", "DIALOG_ACTION", values={"compare by": CE_LESS_THAN, "condition name": DC_PLAYERMONEY, "tag": -1,
+                                                           "who": 0, "stringvar": ""})
+        ln.refs.setdefault("conditions", []).append(Ref(a.sid, amount, 0, 0))
+
+    def tiers(base):
+        """The sum grows with the purse (economy-map 2): the base sum for a small purse, then money.share of each band of money.bands
+        (the player's purse reaches the band) when that is more than the base. Returns [(purse from, cats)]."""
+        up = [(int(b), int(round(b * float(money["share"])))) for b in sorted(money["bands"])]
+        return [(0, int(base))] + [x for x in up if x[1] > base]
+
     W = rules["world"]
     WCODE = W["codes"]
     acts = {}
@@ -415,28 +426,40 @@ def build(ctx, s, rules):
         if k == "tribute":
             effect(acc, DA_GIVE_MONEY, money["demand_tribute"])
         if k in COUNTER_KINDS:
-            for tier, amount in (("counter_s", money["counter_small"]), ("counter_l", money["counter_large"])):
-                c = child(p, line(T_ME, TXT["counter"], score=100, n=amount))
-                needs(c, tok[tier].sid)
-                twins.append((c, p, "dec_" + tier))
-                pay = run(child(c, line(T_TARGET, TXT["pay"], n=amount)), "commit", kind=k, outcome="paid", tier=tier, cats=amount)
-                cond_money(pay, amount)
-                effect(pay, DA_TAKE_MONEY, amount)
-                child(pay, line(T_ME, TXT["paid_ack"]))
-                dec = run(child(c, line(T_TARGET, TXT["decline"])), "commit", kind=k, outcome="declined", tier=tier)
-                child(dec, line(T_ME, TXT["declined_ack"]))
+            for tier, base in (("counter_s", money["counter_small"]), ("counter_l", money["counter_large"])):
+                tt = tiers(base)
+                for i, (lo, amount) in enumerate(tt):   # one counter line per purse band; each with its own pay line and cats
+                    c = child(p, line(T_ME, TXT["counter"], score=100, n=amount))
+                    needs(c, tok[tier].sid)
+                    if i:
+                        cond_money(c, max(lo, amount))
+                    if i + 1 < len(tt):
+                        cond_below(c, tt[i + 1][0])
+                    twins.append((c, p, "dec_" + tier))
+                    pay = run(child(c, line(T_TARGET, TXT["pay"], n=amount)), "commit", kind=k, outcome="paid", tier=tier, cats=amount)
+                    cond_money(pay, amount)
+                    effect(pay, DA_TAKE_MONEY, amount)
+                    child(pay, line(T_ME, TXT["paid_ack"]))
+                    dec = run(child(c, line(T_TARGET, TXT["decline"])), "commit", kind=k, outcome="declined", tier=tier)
+                    child(dec, line(T_ME, TXT["declined_ack"]))
+                    s.report["purse_tiers"] += 1
         ref = run(child(p, line(T_ME, TXT["refuse"][k], score=100)), "commit", kind=k, outcome="refuse")
         needs(ref, tok["refuse"].sid)
         twins.append((ref, p, "dec_refuse"))
         cons = child(p, line(T_ME, TXT["consider"], score=0))   # запасной ответ без жетона/условия: мост диалогов не сработал
         run(cons, "deferred", kind=k)   # S4: если прозвучал при ответе по условию — Lua возвращается к жетонам
-    pt = run(child(sub_tribute, line(T_TARGET, TXT["pay_tribute"], n=money["liege_tribute"])), "commit", kind="liege_tribute", outcome="paid",
-             cats=money["liege_tribute"])
-    needs(pt, tok["liege_due"].sid)
-    twins.append((pt, sub_tribute, "liege_due"))
-    cond_money(pt, money["liege_tribute"])
-    effect(pt, DA_TAKE_MONEY, money["liege_tribute"])
-    child(pt, line(T_ME, TXT["pay_tribute_ack"]))
+    pts = []
+    tt = tiers(money["liege_tribute"])
+    for i, (lo, amount) in enumerate(tt):   # the liege's due grows with the purse as the counters do (the path is closed below)
+        pt = run(child(sub_tribute, line(T_TARGET, TXT["pay_tribute"], n=amount)), "commit", kind="liege_tribute", outcome="paid", cats=amount)
+        needs(pt, tok["liege_due"].sid)
+        twins.append((pt, sub_tribute, "liege_due"))
+        cond_money(pt, max(lo, amount))
+        if i + 1 < len(tt):
+            cond_below(pt, tt[i + 1][0])
+        effect(pt, DA_TAKE_MONEY, amount)
+        child(pt, line(T_ME, TXT["pay_tribute_ack"]))
+        pts.append(pt)
     col = child(sub_tribute, line(T_TARGET, TXT["collect"]))
     needs(col, tok["vassal_due"].sid)
     twins.append((col, sub_tribute, "vassal_due"))
@@ -481,7 +504,8 @@ def build(ctx, s, rules):
 
     for k in ("fealty", "submission"):
         unlink(*props[k])
-    unlink(sub_tribute, pt)
+    for pt in pts:
+        unlink(sub_tribute, pt)
     unlink(sub_tribute, col)
     unlink(greet, ren)
     s.report["root_player_lines_visible"] = len([r for r in greet.refs["lines"] if not lines_map.get(r.target, {}).get("twin")])

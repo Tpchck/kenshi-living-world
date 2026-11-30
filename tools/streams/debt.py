@@ -16,6 +16,7 @@ import os
 
 from kmod import F32, Ref
 
+import payscript
 import synergy as SY
 
 RULES = os.path.join(SY.ROOT, "rules", "debt.json")
@@ -56,6 +57,20 @@ class _Maker:
         if key not in self.acts:
             self.acts[key] = self.new("effect", "DIALOG_ACTION", "DIALOG_ACTION", values={"action name": action})
         return Ref(self.acts[key].sid, int(value), 0, 0)
+
+    def script(self, faction, cats):
+        """Dialogue script of a repayment: credits the lender's faction with the cats (tools/streams/payscript.py). One per (faction, cats)."""
+        key = ("s", faction, int(cats))
+        if key not in self.acts:
+            at = self.n["effect"]
+            if at >= SPAN["effect"][1]:
+                raise RuntimeError("debt: too many effect records")
+            self.n["effect"] += 1
+            sid = f"{self.base + at}-{self.s.mb.filename}"
+            if sid in self.M or sid in self.s.mb.items:
+                raise RuntimeError(f"debt: sid {sid} is taken")
+            self.acts[key] = payscript.item(self.s, sid, "faction", faction, cats)
+        return self.acts[key]
 
     def line(self, speaker, texts, nxt=(), **refs):
         v = {"chance permanent": F32(100.0), "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0,
@@ -202,12 +217,21 @@ def loanshark(mk, L):
         def payments(texts_key, after):
             out = []
             for x in loans:
-                out.append(mk.line(T_TARGET, fmt(T[texts_key], x), [after], change_relations=rel(x["ledger"]),
-                                   conditions=[mk.cond(DC_PLAYERMONEY, CE_MORE_THAN, T_TARGET, x["repay"] - 1),
-                                               mk.cond(DC_RELATIONS, CE_LESS_THAN, T_TARGET, -x["ledger"] + 1)],
-                                   effects=[mk.effect(DA_TAKE_MONEY, x["repay"])]))
-                if mcamp:
-                    out[-1].refs["lock campaign"] = [Ref(mcamp.sid, 0, 0, 0)]
+                # the repayment grows with the purse (economy-map 2): the contract sum for a small purse, then repay_share of each band in
+                # repay_bands; every tier is its own line, the same ledger step, and credits the lender's faction with the cats (economy-map 3)
+                tiers = [(0, x["repay"])] + [(int(b), int(round(b * float(L["repay_share"])))) for b in sorted(L["repay_bands"])
+                                             if int(round(b * float(L["repay_share"]))) > x["repay"]]
+                for i, (lo, cost) in enumerate(tiers):
+                    cs = [mk.cond(DC_PLAYERMONEY, CE_MORE_THAN, T_TARGET, max(lo, cost) - 1),
+                          mk.cond(DC_RELATIONS, CE_LESS_THAN, T_TARGET, -x["ledger"] + 1)]
+                    if i + 1 < len(tiers):
+                        cs.append(mk.cond(DC_PLAYERMONEY, CE_LESS_THAN, T_TARGET, tiers[i + 1][0]))
+                    out.append(mk.line(T_TARGET, fmt(T[texts_key], dict(x, repay=cost)), [after], change_relations=rel(x["ledger"]),
+                                       conditions=cs, effects=[mk.effect(DA_TAKE_MONEY, cost)],
+                                       run_lua_script=[Ref(mk.script(f, cost), 0, 0, 0)]))
+                    if mcamp:
+                        out[-1].refs["lock campaign"] = [Ref(mcamp.sid, 0, 0, 0)]
+                    s.report["debt_repay_tiers"] += 1
             return out
 
         paid = mk.line(T_ME, T["paid"])

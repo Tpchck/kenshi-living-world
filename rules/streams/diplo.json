@@ -30,6 +30,8 @@
  ],
  "money": {
   "_doc": "суммы в данных (DA_TAKE_MONEY/DA_GIVE_MONEY и условие DC_PLAYERMONEY) — Lua лишь выбирает ярус",
+  "bands": [5000, 20000, 50000, 100000],
+  "share": 0.1,
   "counter_small": 1500,
   "counter_large": 5000,
   "liege_tribute": 1500,

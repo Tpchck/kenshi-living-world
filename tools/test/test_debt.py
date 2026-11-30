@@ -80,7 +80,8 @@ def main():
     loans = {x["ledger"]: x for x in L["loans"]}
     check(sorted(g for g, _ in ledger["give"]) == sorted([x["give"] for x in L["loans"]] * 2), f"loans given {ledger['give']}")
     check(all(loans[n]["give"] == g for g, n in ledger["give"]), "a loan moves the ledger by the wrong step")
-    check(all(n in loans and loans[n]["repay"] == t and t > loans[n]["give"] for t, n in ledger["take"]) and len(ledger["take"]) == 4 * len(loans),
+    check(all(n in loans and loans[n]["repay"] <= t and t > loans[n]["give"] for t, n in ledger["take"]) and len(ledger["take"]) == 20
+          and all(sum(1 for t, n in ledger["take"] if n == x["ledger"] and t == x["repay"]) == 4 for x in L["loans"]),
           f"payments {ledger['take']}")
     opening = items.get(L["dealer_opening"])
     for key in ("ask", "bring"):
