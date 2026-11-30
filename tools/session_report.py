@@ -1630,23 +1630,14 @@ def _scan_save_acceptance(save_dir):
     try:
         start_rules = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
         marker_name = start_rules["castaway_world"]["marker"]["name"]
-        marker_sids = {
-            str(v)
-            for marker in states if marker.name == marker_name
-            for k, v in marker.values.items()
-            if k.startswith("relationSID")
-            and str(v).endswith("-KMM_Fix.mod")
-            and marker.values.get(k.replace("relationSID", "relation")) == 100
-        }
-        castaway_start = bool(marker_sids) and any(
-            row.name != marker_name
-            and any(
-                k.startswith("relationSID")
-                and str(v) in marker_sids
-                and row.values.get(k.replace("relationSID", "relation")) == 100
-                for k, v in row.values.items()
-            )
-            for row in states
+        # the start sets the marker's relation to the player faction (204-gamedata.base) to 100; the player's own row
+        # holds no relations, so the marker row is the only place to read it
+        castaway_start = any(
+            marker.name == marker_name
+            and any(k.startswith("relationSID") and str(v) == "204-gamedata.base"
+                    and marker.values.get(k.replace("relationSID", "relation")) == 100
+                    for k, v in marker.values.items())
+            for marker in states
         )
     except (OSError, KeyError, TypeError, ValueError):
         castaway_start = False
@@ -1832,15 +1823,6 @@ def _scan_save_acceptance(save_dir):
         "gear_freq": gf,
         "gear_freq_error": gear_freq_error,
     }
-
-
-def _castaway_names():
-    """Names of the start squad (rules/streams/fix.json survival_start members); the player may rename them in the creator."""
-    try:
-        d = json.load(open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8"))
-        return {m["char_name"] for m in d["survival_start"]["members"]}
-    except (OSError, KeyError, TypeError, ValueError):
-        return set()
 
 
 def acceptance_signs(t0, save_root=None):
@@ -2111,8 +2093,7 @@ def acceptance_signs(t0, save_root=None):
             t13.append(("missing", "Castaway bounty split (Castaway start marker not active)",
                         f"save {sv['save']}: Castaways marker has no player relation=100"))
         else:
-            names = _castaway_names()
-            mine = [x for x in cb if x[0] in names]
+            mine = cb   # one start only (playtest 30.11); a save names characters "0", so names cannot filter
             low = [x for x in mine if x[1] < 15000]
             if low:
                 t13.append(("contradicted", f"Castaway start bounty below 15000 (x{len(low)})", f"save {sv['save']}: bounties={mine[:6]}"))
