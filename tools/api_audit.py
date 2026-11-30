@@ -57,7 +57,11 @@ GUESS = [(r"^(f|f0|fa|fb|fo|fac|faction|fobj|fx)$", "Faction"), (r"^(ch|c|char|c
          (r"^(t|town|tw|tb)$", "TownBase"), (r"^(b|bb|bld|building|shop)$", "Building"), (r"^(it|item|itm)$", "Item"),
          (r"^(plat|platoon|pl|sq)$", "Platoon|ActivePlatoon"), (r"^(gw|ou)$", "GameWorld"), (r"^(inv|inventory)$", "Inventory")]
 bad = []
-for meth, calls in used.items():
+if not parents:
+    # no KenshiLib headers (a worker tree has no tools/ref): without inheritance every Character/Item/Building call on a base-class
+    # method looks wrong (seven false hits 30.11), so the class check is skipped and says so
+    print("class check skipped: no KenshiLib headers under " + HDR)
+for meth, calls in (used.items() if parents else []):
     owners = methods.get(meth, set()) | fields.get(meth, set())
     if not owners: continue
     for f, i, obj in calls:

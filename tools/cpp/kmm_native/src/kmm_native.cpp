@@ -24,7 +24,7 @@
 #include "snapread.h"
 #include <tlhelp32.h>
 
-#define KMM_VERSION "2.10.0"
+#define KMM_VERSION "2.10.1"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -874,6 +874,7 @@ namespace
     HANDLE g_crOk = NULL;
     EXCEPTION_POINTERS* volatile g_crEp = NULL;
     volatile LONG g_crTid = 0;
+    char g_tickMod[48] = "";   // name of the Lua module whose tick runs now (kmm_native.tick, written by KMM_Gov per module run)
     const char* volatile g_crHow = "";
     LPTOP_LEVEL_EXCEPTION_FILTER g_crPrev = NULL;
 
@@ -977,6 +978,8 @@ namespace
             fprintf(f, "%04d-%02d-%02d %02d:%02d:%02d crash (%s) code 0x%08lX thread %ld at %s+0x%llX (KMM_Native " KMM_VERSION ")\n",
                     st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, g_crHow, er->ExceptionCode, g_crTid,
                     m ? m->name : "?", (unsigned long long)(m ? a - m->base : a));
+            fprintf(f, "tick: %s
+", g_tickMod[0] ? g_tickMod : "(none)");
             if (er->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && er->NumberParameters >= 2)
                 fprintf(f, "access %s 0x%llX\n", er->ExceptionInformation[0] == 1 ? "write" : (er->ExceptionInformation[0] == 8 ? "execute" : "read"),
                         (unsigned long long)er->ExceptionInformation[1]);
@@ -1663,6 +1666,20 @@ static int L_beat(lua_State* L)
     return 0;
 }
 
+// kmm_native.tick(name): the module whose Lua tick starts now ("" = none running). Plain byte copy, no allocation: the crash
+// writer reads it from another thread (a torn name is possible and harmless, the buffer always ends in a zero).
+static int L_tick(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    std::string s;
+    if (!ArgString(a, L, 1, s)) s.clear();
+    char tmp[48]; size_t n = s.size() < 47 ? s.size() : 47;
+    memcpy(tmp, s.data(), n); tmp[n] = 0;
+    memcpy(g_tickMod, tmp, n + 1);
+    return 0;
+}
+
 static const KenshiLua_Reg g_funcs[] = {
     { "ws_set", L_ws_set },
     { "ws_clear", L_ws_clear },
@@ -1676,6 +1693,7 @@ static const KenshiLua_Reg g_funcs[] = {
     { "remember_lt", L_remember_lt },
     { "memory_lt", L_memory_lt },
     { "beat", L_beat },
+    { "tick", L_tick },
     { "snap_read", L_snap_read },
     { "ko_hold", L_ko_hold },
     { "ko_release", L_ko_release },

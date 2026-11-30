@@ -401,11 +401,21 @@ local function fin(name, t0, a0, f)
   post(name, dt > 0 and dt or 0)
   report(now)
 end
+local NT   -- kmm_native.tick (plugin 2.10.1+): the running module's name for crash.txt; false = the plugin lacks it
+local function tick_mark(name)
+  if NT == nil then
+    local nat = rawget(_G, "KMM_Native")
+    NT = (nat and type(nat.tick) == "function") and nat.tick or false
+  end
+  if NT then pcall(NT, name) end
+end
 function G.run(name, fn, ...)
   local ok, skip, t0, a0, f = pcall(prep, name)
   if not ok then return fn(...) end
   if skip then return end
+  tick_mark(name)
   local a, b = fn(...)
+  tick_mark("")
   pcall(fin, name, t0, a0, f)
   return a, b
 end
