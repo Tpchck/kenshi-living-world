@@ -130,17 +130,25 @@ Ranks high 80,000, mid 60,000, low 40,000. Records (merged data, money 0 before 
   Shop bar black desert 1534016 stays ordinary (a bar).
 - Drowned Ruins (Skeletons): armour king 50249-rebirth.mod high (leader Armour King; Thrall squad; vendor lists armour king, eva rare
   stuff, eva super rare stuff, eva vendor armour king). The data calls the town Drowned Ruins; no other "secret shop" record exists.
-- Tech Hunters: Tech Hunter Trading Post 5005010-Bandit Variety.mod (World's End resident; lists trade goods, bank with Power Core and CPU
+- Tech Hunters (capital Flats Lagoon in the conductor rules; World's End is their HQ town in the data): Tech Hunter Trading Post 5005010-Bandit Variety.mod (World's End resident; lists trade goods, bank with Power Core and CPU
   Unit, Hi tech junk with books) high; Bookshop 56146-rebirth.mod (Tech Hunters faction, Black Scratch; holds Lore: Worlds End Library) mid.
   No trader in World's End held the library list: it is added to the Trading Post.
-- Capitals with a unique vendor: Thieves Guild 51709 and 51814 (The Hub, vendor money 100,000 before the cap) mid; Science HQ 1533133 (Hope,
+- Other houses: the Thieves Guild house in The Hub (51709, 51814; The Hub is the Holy Nation Outlaws' capital, Thieves Guild residents also stand in other towns; vendor money 100,000 before the cap) mid; Science HQ 1533133 (Hope,
   Guild of Surgeons, Experimental list) low; Gunsmiths hq 5007396 (Iron Hearth) low. Skipped, no unique vendor in data: Holy Nation
   (Busted Wall), Empire (Eyesocket, slaver shops only), Southern Hive, Mongrel, Den, Hilt, Fluorite, Perdition, Rust HQ, Dark Hive hideout.
 Unique stock (existing lists added, chance 100; supported by data):
 - skeleton city bar: Ancient Skeleton Cog (JF Cog Axes lists 27 weapons: Cog Sabre, Cog Axe, Cog Poleaxe, Gear Axe; 26 blueprints) and
   robot house (50572: Skeleton Eye, Capacitor, Skeleton Muscle). Skeleton's own gear, all T0-T3.
 - Robotics shop: engineering research list 49374 (Engineering Research). Trading Post: Lore: Worlds End Library 51316 (24 books) and 49374.
-Not supported: RELIC and T5 gear in these shops. elite_trophy removes RELIC and T5 from every shop (town caps T4 or lower), so the Armour
-King's RELIC lists (Valac's Plate, Samurai Armor - Superheavy, Tsume and Talon Armor MkIV) stay cut; selling them needs an exemption row in
-rules/elite_trophy.json, a decision against the relic rule that is not taken here. Whether a shop buys books and cores by its list is unproven
+Relics (playtest 30.11 overrides the shop ceiling for these named shops only; `legendary` in rules/elite_trophy.json, supported by data):
+- Armour King keeps the T5 and RELIC pieces of its own lists whose catalog origin is not WH (imperial, chaos): Valac's Plate and Leggings,
+  Plate Armor - Black (Expanded Vanilla Armor, skeleton origin), Samurai Armor - Superheavy, Tsume and Talon Armor MkIV, Vanguard Samurai
+  Coat, Ancient Reinforced Samurai Armor with the Beetle and Stag Beetle helmets, the Dark Hive and Hive Equipment Overhaul pieces; 30 pieces
+  in all. The WH pieces (Astra Militarum kit, Steel Legion, Battle Sisters, power armour) are cut as before. Prices stay as in data.
+- Black Desert City (Robotics shop, skeleton city bar): new list "Black Desert relic cache" (sid 799201-KMM_Fix.mod, 30 % each) of four
+  RELIC items the catalog places in ruins and loot (ancient lab, library loot, nest loot high): Iron Fortress Chestguard and Headguard
+  (Second Empire origin), Ancient Reinforced Samurai Armor and Ancient Beetle Samurai Helmet (Skeleton Legion, worn by Second Empire too).
+  The Vanguard Samurai Coat (Old Machines) is left out: its tie is only the shop that sells it. No WH-origin relic is added.
+- A list shared with another shop gives the other shop the same kept pieces (list copies are per list, not per shop). Unproven in game.
+Not changed: a shop other than these three still has no RELIC or T5. Whether a shop buys books and cores by its list is unproven
 in game; the till only guarantees the cash. Status: written, not built, not seen in game.

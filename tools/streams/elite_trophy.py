@@ -68,6 +68,38 @@ def cur_refs(ctx, s, sid, cat):
     return list(lst.values())
 
 
+def _keep(cfg):
+    """Legendary exemption (playtest 30.11): squads whose own lists keep the T5/RELIC pieces that are not of the WH layer
+    (catalog origin not in legendary.wh_origins), and the relic cache lists kept whole."""
+    L = cfg.get("legendary") or {}
+    if not L.get("enabled"):
+        return set(), set()
+    return set(L.get("keep_squads", ())), {x["list"] for x in L.get("relic_stock", ())}
+
+
+def _origins():
+    p = os.path.join(ROOT, "data", "catalog.json")
+    return {i["sid"]: i.get("origin", "") for i in json.load(open(p, encoding="utf-8"))["items"]} if os.path.exists(p) else {}
+
+
+def legend_lists(ctx, s, cfg):
+    """Legendary relic stock: one new VENDOR_LIST per row of cfg legendary.relic_stock (fixed sid), pointed at by the named squads,
+    kept out of the strip by _keep. Items are existing catalog items; the row is checked: every item exists. Counters
+    legendary_relic_lists, legendary_relic_refs."""
+    L = cfg.get("legendary") or {}
+    if not L.get("enabled"):
+        return
+    for row in L.get("relic_stock", ()):
+        items = [i for i in row["items"] if i in ctx.M]
+        if len(items) != len(row["items"]):
+            raise RuntimeError("legendary relic_stock: unknown item in " + row["list"])
+        vl = s.new("VENDOR_LIST", row["name"], refs={"clothing": [Ref(i, int(row["chance"]), 0, 0) for i in items]}, sid=row["list"])
+        for q in row["squads"]:
+            s.add_refs(q, "vendors", [Ref(vl.sid, 100, 0, 0)])
+        s.report["legendary_relic_lists"] += 1
+        s.report["legendary_relic_refs"] += len(items)
+
+
 def _shop_caps(ctx, cfg, s=None):
     """Return each trader list's strictest ceiling among the towns that use it."""
     spec = cfg.get("shop_caps") or {}
@@ -104,11 +136,13 @@ def _shop_caps(ctx, cfg, s=None):
                             owner_caps[ch.sid].append(cap)
 
     list_caps = collections.defaultdict(list)
+    _, keep_vl = _keep(cfg)
     for q in ctx.all("SQUAD_TEMPLATE"):
         if q.values.get("is trader"):
             cap = min(owner_caps.get(q.sid, [default]))
             for r in cur_refs(ctx, s, q.sid, "vendors"):
-                list_caps[r.target].append(cap)
+                if r.target not in keep_vl:
+                    list_caps[r.target].append(cap)
     for ch in ctx.all("CHARACTER"):
         if ch.sid in owner_caps:
             cap = min(owner_caps[ch.sid])
@@ -132,6 +166,10 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
     M = ctx.M
     rep = collections.Counter()
     use, loot = collections.defaultdict(list), set()
+    keep_sq, keep_vl = _keep(cfg)
+    legend_vl = set()   # lists of a legendary shop: its non-WH T5/RELIC pieces stay
+    wh = set((cfg.get("legendary") or {}).get("wh_origins", ()))
+    origin = _origins() if keep_sq else {}
     in_trader, in_other = set(), set()   # characters by the kind of squad they serve in
     for sq in sorted(ctx.all("SQUAD_TEMPLATE"), key=lambda q: q.sid):
         refs = cur_refs(ctx, s, sq.sid, "vendors")
@@ -143,7 +181,10 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
                 rep["squads_skipped_other_stream"] += 1
                 continue
             for r in refs:
-                use[r.target].append((sq.sid, r))
+                if r.target not in keep_vl:
+                    use[r.target].append((sq.sid, r))
+                if sq.sid in keep_sq:
+                    legend_vl.add(r.target)
         else:
             in_other |= mem
             loot.update(r.target for r in refs)
@@ -171,7 +212,8 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
         cap = shop_caps.get(v, TIER_RANK["T4"])
         for cat in CATS:
             hit = [r.target for r in cur_refs(ctx, s, v, cat)
-                   if _over_cap(item_tiers.get(r.target), cap) or (r.target in top and r.target in src)]
+                   if (_over_cap(item_tiers.get(r.target), cap) or (r.target in top and r.target in src))
+                   and not (v in legend_vl and r.target in top and origin.get(r.target, "") not in wh)]
             d = sorted(set(hit))
             for sid in d:
                 if _over_cap(item_tiers.get(sid), cap):
@@ -192,6 +234,10 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
             for t in ts:
                 cut[t].append((v, cat))
     still = set()   # items that stay on some shelf
+    for v in keep_vl:
+        if v in M:
+            for cat in CATS:
+                still.update(x.target for x in cur_refs(ctx, s, v, cat))
     for v in use:
         if v in M and M[v].type_name == "VENDOR_LIST":
             for cat in CATS:
@@ -259,6 +305,12 @@ def plan(ctx, cfg=None, s=None, skip_squads=()):
     rep["squads_repointed"] = len({q for d in out.values() for q, _ in d["squads"] if M[q].type_name == "SQUAD_TEMPLATE"})
     rep["characters_repointed"] = len({q for d in out.values() for q, _ in d["squads"] if M[q].type_name == "CHARACTER"})
     rep["items_removed"] = len({t for d in out.values() for ts in d["drop"].values() for t in ts})
+    for v in legend_vl:
+        for cat in CATS:
+            for r in cur_refs(ctx, s, v, cat):
+                if r.target in top and origin.get(r.target, "") not in wh and not (out.get(v) and r.target in out[v]["drop"].get(cat, ())):
+                    exempt[v].add(r.target)
+                    rep["legendary_pieces_kept"] += 1
     errors = shop_cap_violations(ctx, out, item_tiers, shop_caps, s, exempt)
     if errors:
         raise RuntimeError("shop tier ceiling violation: " + "; ".join(errors[:8]))
@@ -299,6 +351,7 @@ def apply(ctx, s, off_shelf=()):
     cfg = load_rules()
     drops = collections.defaultdict(list)
     if cfg.get("enabled"):
+        legend_lists(ctx, s, cfg)
         out, rep = plan(ctx, cfg, s)
         reg = json.load(open(REG, encoding="utf-8")) if os.path.exists(REG) else {"_doc": "", "sids": {}}
         reg["_doc"] = ("Shop copies of vendor lists (tools/streams/elite_trophy.py): source list sid -> copy sid in KMM_Fix.mod. "
