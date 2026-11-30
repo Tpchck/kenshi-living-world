@@ -989,6 +989,7 @@ local function till_town(sid, tname, ch, day)   -- богатство город
   return c
 end
 
+local tod_get   -- defined with the restock block below (the vendor refresh stamp)
 local function till_one(r, day)
   if not r.trader or r.dead then return end
   if r.ap and r.ap.isPlayer then return end
@@ -1022,6 +1023,16 @@ local function till_one(r, day)
     R = { base = clamp(cur, lo, kb * CFG.till_base_cap), day = day - CFG.till_visit_days }
     TL.tr[key] = R
   end
+  -- one owner: the data fixes the base till, the vanilla restock re-rolls it, Tempo writes only after that refresh: the platoon's refresh stamp
+  -- (the one Stock asks the vanilla refresh by) must have moved since we last looked; first sight and an unreadable stamp write nothing
+  R.last = day
+  local okst, stamp = pcall(function() return r.pl and tod_get(r.pl) end)
+  if not okst or type(stamp) ~= "number" then TL.stats.no_stamp = (TL.stats.no_stamp or 0) + 1; return end
+  local first = R.stamp == nil
+  local moved = (not first) and math.abs(stamp - R.stamp) > 1e-3
+  R.stamp = stamp
+  if not moved then if first then R.day = day end return end
+  TL.stats.after_refresh = (TL.stats.after_refresh or 0) + 1
   local gap = clamp(day - R.day, 1, CFG.till_max_gap)
   R.day, R.seen = day, TL.tick
   TL.stats.traders = TL.stats.traders + 1
@@ -1067,7 +1078,7 @@ local function till_tick(h)
       else TL.okc = true end
     end
   end
-  if TL.tick % 50 == 0 then for k, R in pairs(TL.tr) do if day - R.day > 10 then TL.tr[k] = nil end end end
+  if TL.tick % 50 == 0 then for k, R in pairs(TL.tr) do if day - (R.last or R.day) > 10 then TL.tr[k] = nil end end end
 end
 
 ---------------------------------------------------------------------------------------------- ПОЛКИ (U4): темп пополнения лавки = жизнь города
@@ -1112,7 +1123,7 @@ local function rs_resident(pl, tsid)   -- житель этого города? 
   return true, nil
 end
 
-local function tod_get(pl)   -- часы метки или nil (метка не выставлена)
+function tod_get(pl)   -- часы метки или nil (метка не выставлена)
   local tod = pl.traderInventoryRefreshTime
   if tod == nil then return nil end
   local oku, un = pcall(function() return tod:isUnset() end)
@@ -1283,7 +1294,7 @@ local function summary(h)
     for k in pairs(g) do g[k] = 0 end
     local ts = TL.stats
     if on("till") then
-      tlog(string.format("TILL day %d: traders=%d raised=%d lowered=%d up=%d down=%d poor=%d", day, ts.traders, ts.raised, ts.lowered, ts.up, ts.down, ts.poor))
+      tlog(string.format("TILL day %d: traders=%d raised=%d lowered=%d up=%d down=%d poor=%d after_refresh=%d no_stamp=%d", day, ts.traders, ts.raised, ts.lowered, ts.up, ts.down, ts.poor, ts.after_refresh or 0, ts.no_stamp or 0))
     end
     for k in pairs(ts) do ts[k] = 0 end
     local rs = RS.stats

@@ -32,7 +32,7 @@ Lua or engine headers, [doc] docs/, [game] seen in a real session, [?] unproven.
 | research, memberships | books 300, ancient books 5,000, AI core 25,000 when bought; Guild 100,000, Shinobi 10,000 | vanilla [doc] |
 | law | UC tax 3,000; bounty payoff (PAY_BOUNTY); bail; bank fines 500-2,000 | vanilla and bank mod [data] |
 | our demands | pacts (rules/base_raids.json price), turf tolls, Diplo tribute, beggars 50, starving-bandit demands, debt interest 20-25 % | KMM_Fix / KMM_Conductor data, Diplo [data]; most unproven in game |
-| robbery when downed | "Money theft.mod" share table (third-party; vanilla takes no cats): falls with squad size and wealth (lone 1,000,000 loses at most 100,000; 51+ squad loses 0) | the mod's dialogue on event 33 [doc: ref/robbery.md] |
+| robbery when downed | "Money theft.mod" share table (third-party; vanilla takes no cats): falls with squad size and wealth (lone 1,000,000 loses at most 100,000; 51+ squad loses 0) | the mod's own dialogue lines, not a vanilla event [doc: ref/robbery.md; ADR 0013] |
 Every player sink above destroys the cats: DA_TAKE_MONEY moves nothing into any NPC wallet or into the Conductor model [code:
 no TAKE_MONEY path credits wealth].
 
@@ -101,9 +101,9 @@ Scale breaks: houses 20 in UC vs 1 in a mod city (two scales mixed); the 1,000,0
 5. Rich owners refill their towns (runtime, our loop). The world-cycle refill pace of a thin town times its owner's
    wealth_shift (poor 0.5, even 1, rich 1.3). NPC wealth becomes town growth; a robbed or tributary faction shrinks.
    Code: KC.wealth_shift and the refill are ours; refill speed itself unproven in game.
-6. Tempo till as the modulator of 1 (runtime written, off). After 1 is built, turn `till` on so a town's cash follows
-   population, unrest, food, siege and prosperity; it must write after the vanilla refresh that Stock already calls.
-   Unproven: setMoney on trader cash in game (first sign: tempo.log `TILL probe`). Not before 1 is seen in a session.
+6. Tempo till as the modulator of 1 (on since 30.11). A town's cash follows population, unrest, food, siege and prosperity;
+   one owner chain: the data sets the base till, the vanilla restock re-rolls it, Tempo writes only after the platoon's refresh
+   stamp moved. Unproven: setMoney on trader cash in game (first sign: tempo.log `TILL probe`, `TILL day ... after_refresh`).
 7. One house price scale (data, supported). The class table of open-problems-data.md 3 in KMM_Fix: mod-faction cities get
    their class (5-20) so houses stay the late sink everywhere. The player's price: one plain line to the owner first.
 8. Outlier income trimmed in our layer (data; conditions unread). Read Escort Mission, dice and bank cashier lines; cap

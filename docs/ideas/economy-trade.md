@@ -233,7 +233,7 @@ This file holds to 5 even for prices and pay, which the rule does not name.
 ## Checked and left out
 - Ore depletion: refused. Tribute campaigns for every faction: refused.
 - Ransom, bail and buying slaves free: vanilla dialogue choices already cover the paying side [doc: engine items 5].
-- Trader cash by town wealth: the Tempo block exists and was left off in favour of vanilla income (T-010 18).
+- Trader cash by town wealth: the Tempo till is on (playtest 30.11); it writes only after the vanilla refresh, the data sets the base (docs/modules/runtime/tempo.md).
 - NPC shopping: already in the merge (shopping lists, shoppingecon; NPC drink purchases seen [log]).
 - New contraband flows, turf, rackets: options already listed in underworld-economy.md section 6.
 

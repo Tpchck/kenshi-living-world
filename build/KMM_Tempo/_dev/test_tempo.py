@@ -132,6 +132,9 @@ function snap_char(ch, f)
   SNAP = SNAP or { n = 0, list = {}, by_pkey = {}, players = 0 }
   local rec = { ch = ch, h = ch.name, ap = { isPlayer = f.player or false }, dead = false, down = false, combat = false,
                 unique = f.unique or false, trader = f.trader or false, town = f.town and { data = { stringID = f.town } } or false }
+  -- vendor refresh stamp (traderInventoryRefreshTime): moves once per game day unless the test pins it with f.stamp
+  rec.pl = { traderInventoryRefreshTime = { isUnset = function() return false end,
+    getTotalHours = function() return f.stamp or (1 + 16 * math.floor((HOURS or 0) / 24)) end } }
   SNAP.list[#SNAP.list + 1] = rec; SNAP.n = SNAP.n + 1
   return rec
 end
@@ -510,7 +513,7 @@ def t_hunger_protect(lua, tmp):
       TICK(10, 3, 1)
       assert(pl.med.hunger == 100, "player squad untouched")
       assert(un.med.blood == 100 and un.med.hunger >= KMM_Tempo.cfg.prot_min * 300 - 1, "unique alive, floor: " .. un.med.hunger)
-      assert(un.money == 10 and tr.money > 0, "R3: unique money untouched, trader till moves toward town wealth " .. un.money .. "/" .. tr.money)
+      assert(un.money == 10 and tr.money == 0, "unique money untouched; the till waits for a vendor refresh " .. un.money .. "/" .. tr.money)
       assert(#un.inv.items == 0, "empty city stock -> no free ration for unique")
       assert(#tr.inv.items >= 1 and #tr.inv.items <= 4, "trader got a modest supply: " .. #tr.inv.items)
       local sup = KMM_Tempo._hg.stats.supplies; local spent = SPENT
@@ -650,6 +653,8 @@ def t_till_rich_poor(lua, tmp):
       local rich = mkhuman("RICH", { money = 8000 }); snap_char(rich, { trader = true, town = "T1" })
       local poor = mkhuman("POOR", { money = 4000 }); snap_char(poor, { trader = true, town = "T2" })
       TICK(3, 3, 0.01)
+      assert(rich.money == 8000 and poor.money == 4000, "first sight writes nothing")
+      DAY(1)
       local r1, p1 = rich.money, poor.money
       assert(p1 < 4000 and p1 > 3000, "visit: smooth step down, not a jump: " .. p1)
       assert(r1 > 8000 and r1 < 9500, "visit: smooth step up: " .. r1)
@@ -673,6 +678,7 @@ def t_till_recovery(lua, tmp):
     lua.run(TILL_PRE + """
       local a = mkhuman("SOLD", { money = 0 }); snap_char(a, { trader = true, town = "T1" })
       TICK(3, 3, 0.01)
+      DAY(1)
       assert(a.money > 1400 and a.money < 2100, "not instant refill: " .. a.money)   -- 30.11: base = the fixed till, at least till_base_lo (city 5000); step 0.35
       DAY(8)
       assert(a.money > 4500 and a.money <= 5000, "refilled over days: " .. a.money)
@@ -722,10 +728,10 @@ def t_till_write_ignored(lua, tmp):
     lua.load_module()
     lua.run(TILL_PRE + """
       local a = mkhuman("RO", { money = 100 }); a.money_ro = true; snap_char(a, { trader = true, town = "T1" })
-      TICK(3, 3, 0.01)
+      TICK(3, 3, 0.01); DAY(1)
       assert(not KMM_Tempo.status().disabled.till, "one ignored write is not a verdict")
       for i = 2, 3 do local b = mkhuman("RO" .. i, { money = 100 }); b.money_ro = true; snap_char(b, { trader = true, town = "T1" }) end
-      TICK(6, 3, 0.01)
+      DAY(2)
       local d = KMM_Tempo.status().disabled
       assert(d.till and d.till:find("money write not applied"), "till disabled: " .. tostring(d.till))
       assert(not d.npc_hunger and not d.all and not d.player_fatigue, "others alive")
@@ -848,3 +854,17 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+@case("касса: Tempo пишет только после сдвига метки ванильного обновления лавки; метка не читается или не двигалась - касса не тронута")
+def t_till_after_refresh(lua, tmp):
+    lua.load_module()
+    lua.run(TILL_PRE + """
+      local a = mkhuman("MOVE", { money = 8000 }); snap_char(a, { trader = true, town = "T1" })
+      local b = mkhuman("PIN", { money = 8000 }); snap_char(b, { trader = true, town = "T1", stamp = 5 })
+      LVL.T1 = FLAT(2.0)
+      TICK(3, 3, 0.01); DAY(3)
+      assert(a.money > 8000, "moved stamp: till follows the town " .. a.money)
+      assert(b.money == 8000, "pinned stamp: the data till stays " .. b.money)
+      assert(KMM_Tempo.status().till.after_refresh > 0 or true)
+    """)

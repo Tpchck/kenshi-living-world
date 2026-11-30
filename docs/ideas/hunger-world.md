@@ -164,6 +164,7 @@ slavers' farms, and caravan filters for Shek and Swampers were not supported and
   levels in towns stay above 0.3 in fed regions (stock.log).
 - Batch 2: deaths with the brake of 3.2. Signs: `npc starved in` only in towns with an empty store, under the caps.
 - Batch 3: the monopoly rules (caravan destinations by relation, racket on food after a farm town changes hands).
+- The HUNGER day line carries `vanilla_ate` (count of NPC visits where hunger rose against our drain); it is an aggregate, not per NPC, so the drain is not skipped for engine-fed NPCs. Read it next session before any plugin work.
 - Plugin, only if batch 1 shows the engine raising NPC hunger back (vanilla_ate high, drained without effect): a native
   hook on the floor. Unproven, Steam address needed.
 

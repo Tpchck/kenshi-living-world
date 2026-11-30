@@ -21,7 +21,7 @@ last_verified: 2026-11-23
 ## Purpose
 - Every town has a store of food, metal, weapons, armour, medicine and luxury that production, caravans, sieges and famine move.
 - Shops and traders near the player are refilled from that store, so a town at war or hungry shows empty shelves and dearer goods.
-- Trader cash is not Stock's: the vanilla income (shoppingecon, FixShoppingWages) and Tempo's town till (on since 30.11, docs/modules/runtime/tempo.md) run it.
+- Trader cash is not Stock's: the vanilla income (shoppingecon, FixShoppingWages) and Tempo's town till (on since 30.11, docs/modules/runtime/tempo.md) run it. One owner chain: the data till is the base, the vanilla restock re-rolls it, Tempo writes after the refresh (stock and Tempo read the same refresh stamp).
 
 ## How it works
 - Model: `kmm_stock_model.lua` keeps `S.stock` inside the conductor state (no save of its own). Once per game day `M.day` (catch-up in portions)
