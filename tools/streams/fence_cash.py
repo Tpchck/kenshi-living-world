@@ -153,3 +153,31 @@ def till(ctx, s, T):
             s.report["till_unplaced"] += 1
         if s.change(sid, values={"vendor money": cash}) is not None:
             s.report["till_total"] += 1
+
+
+def legendary(ctx, s, L):
+    """Legendary tills (playtest 30.11, docs/ideas/economy-map.md "Legendary traders"). A short explicit list of named traders (the
+    skeleton traders of Black Desert City, the Armour King, the Tech Hunters' book and trade buyers, one trader of a few faction
+    capitals) gets a till above the common cap by rank (L["ranks"]) and the fastest refresh already allowed (L["refresh"], the deep
+    fence value); unique stock = vendor lists that exist in the data, added to the squad (L["items"][i]["lists"], chance 100).
+    A listed sid missing from the data or not a shop is counted (legendary_missing) and skipped. Runs after the cap and the
+    till, so it is the last word on these squads. Own switch L["enabled"]; counters legendary_<rank>, legendary_lists,
+    legendary_missing."""
+    if not L.get("enabled"):
+        return
+    from kmod import Ref
+    for it in L["items"]:
+        q = ctx.M.get(it["sid"])
+        if q is None or not is_shop(q) or it["rank"] not in L["ranks"]:
+            s.report["legendary_missing"] += 1
+            continue
+        vals = {"vendor money": int(L["ranks"][it["rank"]])}
+        if float(q.values.get("vendors refresh time", 24.0)) > float(L["refresh"]):
+            vals["vendors refresh time"] = F32(float(L["refresh"]))
+        if s.change(it["sid"], values=vals) is not None:
+            s.report["legendary_" + it["rank"]] += 1
+        have = {r.target for r in SY._live(q.refs.get("vendors", []))}
+        add = [Ref(v, 100, 0, 0) for v in it.get("lists", []) if v in ctx.M and v not in have]
+        if add:
+            s.add_refs(it["sid"], "vendors", add)
+            s.report["legendary_lists"] += len(add)

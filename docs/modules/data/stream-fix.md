@@ -152,6 +152,7 @@ use of vendor money when set (default rule 0.25 x stock, 3000..25000) and whethe
   largest) times the owner (poor outlaw, reaver, cannibal, peasant factions 0.6; Traders Guild and United Cities 1.2); a shop in no placed town 3000.
   The engine adds +-40 %. `vendor_cash_cap.max` is 25000 (was 100000). Counters `till_village/town/capital/unplaced/total`,
   `till_owner_poor/guild`, `vendor_cash_capped`; on the merged data 302 shops set (49 village, 31 town, 109 capital, 113 unplaced), 46 cut to 25000.
+- Legendary tills (`vendor_cash_cap.legendary`, fence_cash.legendary, switch `enabled`, after the till): nine named traders (skeleton traders of Black Desert City, Armour King, Tech Hunters' trading post and bookshop, Thieves Guild, Science HQ, Gunsmiths hq) get 40000/60000/80000 by rank, an explicit exception to `max`, refresh 12 h, and existing vendor lists as unique stock. Counters `legendary_high/mid/low`, `legendary_lists`, `legendary_missing`; test tools/test/test_legendary.py. Sign: a shop of the list shows its till above 25000 in a save.
   Restock: economy `vendor_turnover.food_rx` (see stream-economy.md). Test: tools/test/test_economy_caps.py.
 - Income caps (`income_caps`, tools/streams/fix_income.py, switch `enabled`): third-party lines only, our lines and loans untouched. Escort Mission
   pay <= 6000 (50 lines cut from up to 45000), dice win <= 6400 and stake <= 3200 (the top two rungs of the doubling ladder, number in the text

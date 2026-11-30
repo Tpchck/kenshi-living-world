@@ -1695,6 +1695,9 @@ def vendor_cash_cap(ctx, s, rules):
     if VC.get("till"):   # finite till of ordinary shops by town class and owner (economy-map 4.1)
         import fence_cash
         fence_cash.till(ctx, s, VC["till"])
+    if VC.get("legendary"):   # named legendary traders above the cap, with unique stock (economy-map "Legendary traders")
+        import fence_cash
+        fence_cash.legendary(ctx, s, VC["legendary"])
 
 
 def text_en(ctx, s, rules):

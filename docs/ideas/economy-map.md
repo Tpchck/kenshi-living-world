@@ -121,3 +121,26 @@ the player's volume (sale hook unproven: Inventory::buyItem override is observe-
 - 6 Tempo till: on (30.11), clamp 0.5-1.5 of the fixed till, cap 25,000; sign `TILL probe`. 7 house scale: written (class 5-20). 8 income caps: written (escort 6000,
   dice 6400, bank interest 3000 a week, bounty 100,000).
 - Wallet total over 1754 characters (sum of money max): 3.54 million by place against 3.89 million flat (-9 %).
+
+## Legendary traders
+Playtest 30.11: a few shopkeepers are legends and hold large tills; the Tech Hunters' library buys what the faction values without
+waiting. Written as `vendor_cash_cap.legendary` (fix.json; explicit exception above the 25,000 cap, refresh 12 h, a switch and counters).
+Ranks high 80,000, mid 60,000, low 40,000. Records (merged data, money 0 before = engine re-roll):
+- Black Desert City (Skeletons capital): Robotics shop (black desert) 95828-__december17.mod high; skeleton city bar 56158-rebirth.mod high;
+  Shop bar black desert 1534016 stays ordinary (a bar).
+- Drowned Ruins (Skeletons): armour king 50249-rebirth.mod high (leader Armour King; Thrall squad; vendor lists armour king, eva rare
+  stuff, eva super rare stuff, eva vendor armour king). The data calls the town Drowned Ruins; no other "secret shop" record exists.
+- Tech Hunters: Tech Hunter Trading Post 5005010-Bandit Variety.mod (World's End resident; lists trade goods, bank with Power Core and CPU
+  Unit, Hi tech junk with books) high; Bookshop 56146-rebirth.mod (Tech Hunters faction, Black Scratch; holds Lore: Worlds End Library) mid.
+  No trader in World's End held the library list: it is added to the Trading Post.
+- Capitals with a unique vendor: Thieves Guild 51709 and 51814 (The Hub, vendor money 100,000 before the cap) mid; Science HQ 1533133 (Hope,
+  Guild of Surgeons, Experimental list) low; Gunsmiths hq 5007396 (Iron Hearth) low. Skipped, no unique vendor in data: Holy Nation
+  (Busted Wall), Empire (Eyesocket, slaver shops only), Southern Hive, Mongrel, Den, Hilt, Fluorite, Perdition, Rust HQ, Dark Hive hideout.
+Unique stock (existing lists added, chance 100; supported by data):
+- skeleton city bar: Ancient Skeleton Cog (JF Cog Axes lists 27 weapons: Cog Sabre, Cog Axe, Cog Poleaxe, Gear Axe; 26 blueprints) and
+  robot house (50572: Skeleton Eye, Capacitor, Skeleton Muscle). Skeleton's own gear, all T0-T3.
+- Robotics shop: engineering research list 49374 (Engineering Research). Trading Post: Lore: Worlds End Library 51316 (24 books) and 49374.
+Not supported: RELIC and T5 gear in these shops. elite_trophy removes RELIC and T5 from every shop (town caps T4 or lower), so the Armour
+King's RELIC lists (Valac's Plate, Samurai Armor - Superheavy, Tsume and Talon Armor MkIV) stay cut; selling them needs an exemption row in
+rules/elite_trophy.json, a decision against the relic rule that is not taken here. Whether a shop buys books and cores by its list is unproven
+in game; the till only guarantees the cash. Status: written, not built, not seen in game.
