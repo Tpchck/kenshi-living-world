@@ -35,11 +35,18 @@ deeds_, hunger_, meshscan_20261130*.md)
 - Cohesion 30.11 (7 of 8 links; link 7 relic -> elite waits for the Elite know gate) and economy 30.11 (tills, wallets,
   house prices, capped outliers, paid cats arm the taker): statuses in docs/ideas/economy-map.md and the module docs.
 
-## Next
-1. Install f4e6f78 with the game closed. The owner's next session: tools/session_report.py; read the signs above
-   (`hook call reached Lua`, `wpn probe`, refugee_food_removed, caught_up, starved) and watch combat stutter (worker handlers wait for Lua).
-2. Lore requests: docs/ideas/lore-desk.md (the desk session is closed; the owner writes "лор" to the lead).
-3. Open: Traces wallet and town till write calls unproven; Starving Bandits demand texts written as bands only.
+## Next (paused 30.11 by the owner; resume on his word)
+1. Install the committed, not installed: d436f8a (witness slots, victim tellers), 41bedb5 (Thrasher mount unlinked,
+   Necron mask mesh). Installed now: 206d374 (purses, one-time data decode, hunger catch-up and all before).
+2. Duplicate audit (playtest 30.11): part 1 done, job tmp audit_vanilla_20261130.md: fix (b) pact vs vanilla visit
+   taxes (UC, Guild, Shek, Holy), Conductor relation deltas on top of vanilla kills, trader cash three writers; add an
+   ADR line for Outlaws B1 top-up. Part 2 (ours vs ours) and part 3 (mods vs ours) stopped unfinished: rerun. Known part
+   2 case: 56 Traces squads get WALLET.give on top of a fixed vendor money (one owner: the data purse).
+3. 26.11 crash research stopped unfinished: rerun (job tmp crash26_20261130.md if written).
+4. Owner's word needed: Dropped in Style stray Robotic_muscular_Arm meshes (job tmp visual_20261130.md); the rules
+   file trap line on worker threads.
+5. Next session: tools/session_report.py; signs `hook call reached Lua`, `wpn probe`, refugee_food_removed, caught_up,
+   `json decode`, victim teller; combat stutter (worker handlers wait for Lua).
 
 ## Signs still unread
 PAY PROBE (no pact yet), legendary_* counters, wpn FAIL. A crash on saving: first suspect UITweaks save previews.
