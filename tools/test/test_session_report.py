@@ -596,5 +596,10 @@ run('G = KMM_Gov; G.cfg.report_s = 1; G.run("elite", function() end); G._rep.t =
 got = open(gov_log, encoding="utf-8").read()
 check("[KMM_Gov] modules: elite" in got and "mod elite: on, ticks 2 skipped 0 | tries 3 ok 1" in got, "Gov summary carries the module lines")
 
+# worker-thread warning of KenshiLua.log -> an error line (lessons 30.11, W2)
+_w = ["[WARN] Event 'Foo::bar' raised on a game worker thread; none is registered", "[INFO] fine line"]
+_o = S.lua_summary(_w)
+check(any("ERROR worker-thread event with no handler" in l and "Foo::bar" in l for l in _o), "worker thread warning -> ERROR line with the event name")
+check(not any("ERROR worker-thread" in l for l in S.lua_summary(_w[1:])), "a normal line gives no worker-thread error")
 print("ALL OK" if not FAILS else "FAIL %d" % len(FAILS))
 sys.exit(1 if FAILS else 0)

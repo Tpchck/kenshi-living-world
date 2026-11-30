@@ -48,6 +48,7 @@ Call class: Ch = read only; Pr = vanilla lever (relations, AI package, campaign,
   state and touch no interface; objects may be gone later, so keep handles, not objects; keep it O(1) (the game waits). To act, queue and drain on the main
   thread (bounded queue, count drops). Used by Deeds (affectRelations, notifyCrimeWitnessed), Outlaws b1 (notifyCrimeWitnessed), Conductor (`_NV_hitByMeleeAttack`:
   `KC.on_hit_w` queues, `KC.hit_drain` acts), Diplo (`Dialogue::_checkCondition`, reads only), Self (`MedicalSystem::canGetUpWakeUp` override, reads only), Nemesis (`CharStats::xpFirstAid` queues debts, `xpLockpicking` keeps a timestamp); signs in docs/modules/runtime/deeds.md [code, not yet seen in game].
+- Checks: tools/build/lua_lint.py rule `worker_event` requires `{ workerThread = true }` (or a `-- main: why` mark on the call) for every event the CallbacksReference marks "Worker threads: supported"; rule `worker_mutator` forbids engine mutators (addItem, setMoney, affectRelations, ...) inside an inline workerThread handler; tools/session_report.py turns each "worker thread ... no handler / none is registered" line of KenshiLua.log into an ERROR line. Test: tools/test/test_lint_rules.py.
 - Proof: `MedicalSystem::canGetUpWakeUp` runs on a worker thread; the Lua override saw only main-thread calls and zero asks during 7 holds -> answered
   natively (ko_hold) [game].
 - `_NV_*` = hook on the non-virtual body of a virtual method; behaviour not described in C; may not fire if a subclass overrides [?]; only

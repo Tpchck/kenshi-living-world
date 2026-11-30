@@ -14,6 +14,12 @@ python -I -X utf8 tools/build/lua_lint.py [корень=C:/KenshiModMap/build]  
                таблицы с таким именем и запись в таблицу уровня файла (по имени поля или значения). Разрешено только с пометкой
                в конце строки «-- ptr: frame|has|hand|key (почему)»: frame — не живёт дольше такта; has — перед каждым вызовом
                проверяется set:has живого набора; hand — это хендл (значение); key — это строка или число.
+  engine_const — голое имя CE_*/DC_*/LT_* (не строка) без определения в файле, либо поле X.NAME, которого нет в EnumsReference (80e305b:
+               CE_LESS_THAN не был определён, сравнение с nil тихо ложно);
+  worker_event — Events.on события, которое CallbacksReference отмечает «Worker threads: supported», без { workerThread = true } и без
+               пометки «-- main: почему» в строках вызова (иначе обработчик молча не вызывается из рабочего потока);
+  worker_mutator — в теле обработчика с { workerThread = true } (функция записана прямо в вызове) нет вызова методов-мутаторов движка
+               (addItem, setMoney, affectRelations, ...): обработчик рабочего потока только читает и кладёт в очередь.
 Верхний уровень = вне тела любой function (блоки if/do на верхнем уровне — тоже верхний уровень).
 Комментарии и строки в проверке токенов не участвуют."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
@@ -288,6 +294,88 @@ def held_pointers(path, toks, src):
     return viol
 
 
+DOCS = os.path.dirname(DLL) + r"\docs"
+CONST_RX = re.compile(r"^(CE|DC|LT)_[A-Z0-9_]+$")
+# мутаторы движка, которым не место в обработчике рабочего потока (docs/engine/lua-and-native.md, Threading)
+WORKER_MUTATORS = {"addItem", "removeItem", "setMoney", "addMoney", "giveMoney", "takeMoney", "affectRelations", "setRelation",
+                   "setPersistentSquad", "createRandomSquad", "createRandomUnloadedSquad", "createItem", "declareDead", "addOrder",
+                   "setPrisonMode", "setPosition", "setHealth", "addSmell", "destroy", "kill", "addRelation"}
+
+
+def doc_events(docs=None):
+    """Events that CallbacksReference marks 'Worker threads: supported' (empty set when the doc is absent)."""
+    fn = os.path.join(docs or DOCS, "CallbacksReference.md")
+    if not os.path.exists(fn):
+        return set()
+    out, cur = set(), None
+    for l in open(fn, encoding="utf-8", errors="replace"):
+        m = re.match(r"#### `([^`]+)`", l)
+        if m:
+            cur = m.group(1)
+        if cur and "**Worker threads**: supported" in l:
+            out.add(cur)
+    return out
+
+
+def doc_enum_members(docs=None):
+    fn = os.path.join(docs or DOCS, "EnumsReference.md")
+    if not os.path.exists(fn):
+        return None
+    return set(re.findall(r"`[\w.]*?\.((?:CE|DC|LT)_[A-Z0-9_]+)`", open(fn, encoding="utf-8", errors="replace").read()))
+
+
+def engine_consts(path, toks, members):
+    viol, defined = [], set()
+    for i, (kind, text, line) in enumerate(toks):
+        if kind == "name" and CONST_RX.match(text):
+            nxt = toks[i + 1][1] if i + 1 < len(toks) else ""
+            prev = toks[i - 1][1] if i else ""
+            if prev not in (".", ":") and nxt == "=" or prev == "local":
+                defined.add(text)
+    for i, (kind, text, line) in enumerate(toks):
+        if kind != "name" or not CONST_RX.match(text):
+            continue
+        prev = toks[i - 1][1] if i else ""
+        if prev == ".":
+            if members is not None and text not in members and text not in defined:
+                viol.append((path, line, "engine_const", f"{text} is not an engine enum member (EnumsReference)"))
+        elif prev != ":" and text not in defined:
+            viol.append((path, line, "engine_const", f"{text} is read but never defined in this file (a nil global)"))
+    return viol
+
+
+def worker_events(path, toks, src, events):
+    viol, lines = [], src.splitlines()
+    n = len(toks)
+    for i, (kind, text, line) in enumerate(toks):
+        if not (kind == "name" and text == "Events" and i + 4 < n and toks[i + 1][1] in (".", ":") and toks[i + 2][1] == "on" and toks[i + 3][1] == "("):
+            continue
+        ev = str_value(toks[i + 4])
+        depth, j = 0, i + 3
+        while j < n:
+            t = toks[j][1]
+            if toks[j][0] == "op" and t in "({[":
+                depth += 1
+            elif toks[j][0] == "op" and t in ")}]":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        span = toks[i:j + 1]
+        end_line = span[-1][2]
+        wt = any(a[1] == "workerThread" for a in span)
+        if ev in events and not wt:
+            near = chr(10).join(lines[max(line - 3, 0):end_line + 1])
+            if "-- main:" not in near:
+                viol.append((path, line, "worker_event", f"Events.on({ev!r}) is raised on worker threads (CallbacksReference): "
+                             f"register with {{ workerThread = true }} or mark '-- main: why' on the call"))
+        if wt:
+            for k in range(len(span) - 2):
+                if span[k][1] == ":" and span[k + 1][1] in WORKER_MUTATORS and span[k + 2][1] == "(":
+                    viol.append((path, span[k][2], "worker_mutator", f"{span[k + 1][1]}() inside a workerThread handler ({ev}): queue it and act on the main thread"))
+    return viol
+
+
 def compile_check(L, st, src):
     if L is None:
         return None
@@ -313,6 +401,7 @@ def main():
         st = L.luaL_newstate()
     files = sorted(glob.glob(os.path.join(ROOT, "KMM_*", "scripts", "**", "*.lua"), recursive=True))
     viol = []
+    events, members = doc_events(), doc_enum_members()
     for p in files:
         rel = os.path.relpath(p, ROOT)
         src = open(p, encoding="utf-8-sig", errors="replace").read()
@@ -323,6 +412,8 @@ def main():
         viol.extend(lint_tokens(rel, tk))
         viol.extend(late_locals(rel, tk))
         viol.extend(held_pointers(rel, tk, src))
+        viol.extend(engine_consts(rel, tk, members))
+        viol.extend(worker_events(rel, tk, src, events))
     if L is not None:
         L.lua_close(st)
     for p, line, rule, msg in viol:

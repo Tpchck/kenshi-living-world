@@ -246,6 +246,14 @@ def crash_evidence(run):
     return [f"краш: {verdict}"] + ["  " + x for x in found + lost + rest]
 
 
+WORKER_DEAF = re.compile(r"worker thread.*(no handler|none is registered)", re.I)
+
+
+def worker_deaf(lines):
+    """Lines of KenshiLua.log that say an event was raised on a worker thread and no handler is registered for it."""
+    return [l for l in lines if WORKER_DEAF.search(l)]
+
+
 def lua_summary(lines):
     """Short reading of one KenshiLua.log."""
     err = [l for l in lines if "[ERROR]" in l or "[ERR]" in l]
@@ -253,6 +261,7 @@ def lua_summary(lines):
     out = [f"    строк {len(lines)}, ошибок [ERROR] {len(err)}, отключений до перезапуска {len(off)}, "
            f"предупреждений [WARN] {sum('[WARN]' in l for l in lines)}"]
     out += ["    ! " + l.strip()[:200] for l in (err + [x for x in off if x not in err])[:5]]
+    out += ["    ERROR worker-thread event with no handler (register it with { workerThread = true }): " + l.strip()[:200] for l in worker_deaf(lines)]
     if lines:
         out.append("    последняя: " + lines[-1].strip()[:200])
     return out

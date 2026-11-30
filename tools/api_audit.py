@@ -198,6 +198,52 @@ print(f"нарушений сигнатур: {len(sig_bad)}")
 for s in sig_bad: print("  " + s)
 print(f"возможный nil в аргументах контракта движка (предупреждение, код выхода не меняет): {len(sig_warn)}")
 for s in sig_warn: print("  " + s)
+# --- возвращаемый тип: явное сравнение с true/false вызова, который в справочнике возвращает не boolean (4ad74b1: isAnimal() -> CharacterAnimal)
+rets = collections.defaultdict(set)   # method -> {return types}
+for line in open(DOC, encoding="utf-8"):
+    m = re.match(r"^\| (\w+)(?: \[\d+\])? \| `[^`]*` \| `([^`]*)` \| `obj:", line)
+    if m: rets[m.group(1)].add(m.group(2).strip())
+
+
+def call_end(src, i):
+    """src[i] == '(' -> index after the matching ')' (strings skipped)."""
+    depth, q, j = 0, None, i
+    while j < len(src):
+        ch = src[j]
+        if q:
+            if ch == q and src[j - 1] != "\\": q = None
+        elif ch in "\"'": q = ch
+        elif ch == "(": depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0: return j + 1
+        j += 1
+    return len(src)
+
+
+def bool_compares(src, own=()):
+    """[(line, method, type)] for `:m(...) == true|false` (also ~=) where every documented return of m is not boolean."""
+    out = []
+    for m in re.finditer(r"(\w+):(\w+)\s*\(", src):
+        meth = m.group(2)
+        ts = rets.get(meth)
+        if not ts or meth in own or "boolean" in ts or ts & {"", "any", "void", "sol::object"}: continue
+        ls = src.rfind(chr(10), 0, m.start()) + 1
+        if "--" in src[ls:m.start()]: continue
+        e = call_end(src, m.end() - 1)
+        if re.match(r"\s*(==|~=)\s*(true|false)(?![\w.])", src[e:e + 24]):
+            out.append((src.count(chr(10), 0, m.start()) + 1, meth, sorted(ts)[0]))
+    return out
+
+
+ret_bad = []
+for p in glob.glob(ROOT + r"\KMM_*\scripts\**\*.lua", recursive=True):
+    _src = open(p, encoding="utf-8").read()   # own methods of THIS file only: a shared name in another module must not hide the engine call
+    _own = set(re.findall(r"function\s+[\w.]*[:.](\w+)\s*\(", _src)) | set(re.findall(r"(\w+)\s*=\s*function", _src))
+    for line, meth, t in bool_compares(_src, _own):
+        ret_bad.append(f"{os.path.relpath(p, ROOT)}:{line}  :{meth}() возвращает {t} (не boolean), а код сравнивает с true/false")
+print(f"сравнений не-boolean возврата с true/false: {len(ret_bad)}")
+for e in ret_bad: print("  " + e)
 # --- события: каждое Events.on("X") должно быть в CallbacksReference.md
 CB = os.path.join(os.path.dirname(DOC), "CallbacksReference.md")
 cbtxt = open(CB, encoding="utf-8").read()
@@ -208,4 +254,4 @@ for p in glob.glob(ROOT + r"\KMM_*\scripts\**\*.lua", recursive=True):
             ev_bad.append(f"{os.path.relpath(p, ROOT)}: событие {ev} не найдено в CallbacksReference")
 print(f"неизвестных событий: {len(ev_bad)}")
 for e in ev_bad: print("  " + e)
-sys.exit(1 if (EARLY_FAIL or sig_bad or ev_bad) else 0)
+sys.exit(1 if (EARLY_FAIL or sig_bad or ev_bad or ret_bad) else 0)
