@@ -281,6 +281,48 @@ do
   KMM_Gov.epoch = E; pump(1)
   CHARS = { PCS[1] }
 end
+-- witness search: victims take no slot; a downed victim who is up again tells the deed once
+do
+  local T2 = C.cfg().town_info[TSID]
+  local function mk(nm, fid, dx, down, aware)
+    local ch = MKCH(nm, fid, T2.x + 50 + dx, T2.z, { platoon = "sq_" .. nm })
+    ch.isDown = function() return ch.DOWN and true or false end
+    ch.DOWN = down
+    if down then ch.lastGuyWhoDefeatedMe = { getCharacter = function() return PCS[1] end } end
+    ch.getSensoryData = function() return { amIAwareOfThisGuy = function(self, who, need) return aware and who:isPlayerCharacter() or false end } end
+    return ch
+  end
+  local function fresh_day() DAYV = DAYV + 1; KMM_C_INT.hits = {} end
+  fresh_day()
+  local list = { PCS[1] }
+  for i = 1, 9 do list[#list + 1] = mk("vic" .. i, FB, 20 + i * 10, true, false) end   -- nine downed victims, nearest to the player
+  list[#list + 1] = mk("friend", FB, 600, false, true)                                  -- a friend of the victims who watched
+  CHARS = list; KMM_Gov.snapshot_reset()
+  local g = #GOT
+  REL(FB, PF, 2, 3); pump(2)
+  check(#GOT == g + 1 and GOT[#GOT].witnessed == true and GOT[#GOT].witness_src == "sense", "victims take no witness slot, the friend is heard: " .. tostring(GOT[#GOT] and GOT[#GOT].witnessed))
+  fresh_day()
+  local lone = mk("lone", FB, 100, true, false)
+  CHARS = { PCS[1], lone }; KMM_Gov.snapshot_reset()
+  g = #GOT
+  REL(FB, PF, 12, 1); pump(3)
+  check(#GOT == g + 1 and GOT[#GOT].witnessed == false and DD.stats().vic_mark == 1, "lone downed victim: unseen, remembered: " .. tostring(DD.stats().vic_mark))
+  g = #GOT
+  lone.DOWN = false; KMM_Gov.snapshot_reset(); pump(2)
+  check(#GOT == g + 1 and GOT[#GOT].witnessed == true and GOT[#GOT].witness_src == "victim" and GOT[#GOT].kind == "captured" and DD.stats().vic_tell == 1, "woken victim tells the deed: " .. #GOT .. " " .. tostring(GOT[#GOT].witness_src))
+  g = #GOT
+  KMM_Gov.snapshot_reset(); pump(2)
+  check(#GOT == g and DD.stats().vic_tell == 1, "told once")
+  -- a victim who stays down past the window is forgotten
+  fresh_day()
+  local sleeper = mk("sleeper", FB, 100, true, false)
+  CHARS = { PCS[1], sleeper }; KMM_Gov.snapshot_reset()
+  REL(FB, PF, 2, 1); pump(3)
+  check(DD._D.nvic == 1, "sleeper remembered")
+  DAYV = DAYV + 3; sleeper.DOWN = false; KMM_Gov.snapshot_reset(); pump(2)
+  check(DD._D.nvic == 0 and DD.stats().vic_tell == 1, "expired victim tells nothing")
+  CHARS = { PCS[1] }
+end
 RESULT = #FAILS == 0 and ("OK " .. N .. " checks, deeds=" .. #GOT) or ("FAIL: " .. table.concat(FAILS, "; "))
 '''.replace("TMPDIR", TMP), "disable")
 r = gstr("RESULT")

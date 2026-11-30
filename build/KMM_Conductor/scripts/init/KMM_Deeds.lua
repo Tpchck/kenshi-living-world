@@ -26,9 +26,9 @@
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local TAG = "[KMM_Deeds] "
 local D = { off = false, hook_off = false, crime_off = false, hooked = false, crime = {}, ncrime_log = 0, last = -1000, last_flush = -1000, nlog = 0,
-            agg = {}, nagg = 0, sec = -1, sec_n = 0, seen_first = false,
+            agg = {}, nagg = 0, vic = {}, nvic = 0, last_wake = -1000, sec = -1, sec_n = 0, seen_first = false,
             st = { calls = 0, kept = 0, dropped = 0, unknown = 0, same = 0, emitted = 0, dup = 0, capped = 0, minor = 0, foreign = 0, flushes = 0,
-                   crimes = 0, crime_pl = 0, wit_yes = 0, wit_no = 0, wit_nil = 0, held = 0, sense_err = 0, unbacked = 0, by_record = 0 } }
+                   crimes = 0, crime_pl = 0, wit_yes = 0, wit_no = 0, wit_nil = 0, held = 0, sense_err = 0, unbacked = 0, by_record = 0, vic_mark = 0, vic_tell = 0 } }
 
 D.DEF = {
   enabled = true,
@@ -52,6 +52,10 @@ D.DEF = {
   wit_r = 3000,          -- радиус поиска возможных свидетелей вокруг места дела
   wit_max = 8,           -- не больше стольких NPC спросить (ближайшие)
   wit_pcs = 3,           -- о скольких персонажах игрока спрашивать
+  vic_days = 1,          -- a downed victim who is up again within this many game days tells the deed once
+  vic_cap = 12,          -- remembered victims at most (plain values: handle string, deed copy, day)
+  vic_max = 6,           -- victims of one deed read per search
+  vic_tick_s = 5,        -- real seconds between wake-up checks
   wit_need_see = true,   -- второй аргумент amIAwareOfThisGuy (видит или слышит сейчас)
   log_max = 800,
   log = KMM_ROOT("C:/KenshiModMap/logs/deeds.log"),
@@ -198,7 +202,7 @@ function D.crime_for(fid, since, now, c)   -- замеченное ядром п
     if e and e.t >= since and now - e.t <= c.wit_s then return e end
   end
 end
-function D.sense(c, pf, px, pz)   -- true/false: кто-то живой рядом осведомлён об игроке; nil — проверить нечем
+function D.sense(c, pf, px, pz, r0)   -- true/false: кто-то живой рядом осведомлён об игроке; nil — проверить нечем
   if not px then return nil end
   local G = rawget(_G, "KMM_Gov")
   local okS, snap = pcall(function() return G and G.snapshot and G.snapshot(5) end)
@@ -212,14 +216,20 @@ function D.sense(c, pf, px, pz)   -- true/false: кто-то живой рядо
     end
   end)
   if #pcs == 0 then return nil end
-  local cand, r2 = {}, c.wit_r * c.wit_r
+  local cand, r2, vict = {}, c.wit_r * c.wit_r, {}
   for _, r in ipairs(snap.list) do
     if r.fid ~= pf and not r.dead and r.x then
       local d2 = (r.x - px) ^ 2 + (r.z - pz) ^ 2
-      if d2 < r2 then cand[#cand + 1] = { d2, r.ch } end
+      if d2 < r2 then
+        local isv = false   -- a downed man of the victim side is the one it happened to, not a witness: no slot for him
+        if r0 and r.fid == r0.b then local okd, dn = pcall(function() return r.down end); isv = okd and dn and true or false end
+        if isv then
+          if #vict < (c.vic_max or D.DEF.vic_max) then vict[#vict + 1] = r end
+        else cand[#cand + 1] = { d2, r.ch } end
+      end
     end
   end
-  if #cand == 0 then return false, 0, 0 end
+  if #cand == 0 then D.mark_victims(c, r0, vict, pf); return false, 0, 0 end
   table.sort(cand, function(u, v) return u[1] < v[1] end)
   local asked, errs, need = 0, 0, c.wit_need_see ~= false
   for i = 1, math.min(#cand, c.wit_max) do
@@ -238,12 +248,76 @@ function D.sense(c, pf, px, pz)   -- true/false: кто-то живой рядо
   end
   D.st.sense_err = D.st.sense_err + errs
   if asked == 0 and errs > 0 then return nil end   -- ни один вызов не прошёл: сигнала нет
+  D.mark_victims(c, r0, vict, pf)
   return false, asked, #cand
+end
+-- An unseen deed of the player: downed victims whose engine record names the player's side were hit on their feet (they faced
+-- the doer). Each is remembered by handle string with a plain copy of the deed; D.wake lets him tell it once when he is up.
+function D.mark_victims(c, r, vict, pf)
+  local G = rawget(_G, "KMM_Gov")
+  if not (r and #vict > 0 and type(G) == "table" and G.probe_call) then return end
+  local Cn = rawget(_G, "KMM_Conductor")
+  local okd, day = pcall(D.day, Cn)
+  if not okd then return end
+  for _, m in ipairs(vict) do
+    if D.nvic >= (c.vic_cap or D.DEF.vic_cap) or (D.rec_left or 0) <= 0 then return end
+    D.rec_left = D.rec_left - 1
+    local ran, ok, fid = D.defeater(G, m, c.rec_r or D.DEF.rec_r)
+    if ran ~= true then return end
+    if ok == true and fid == pf then
+      local okh, h = pcall(function() return m.h end)
+      if okh and type(h) == "string" and not D.vic[h] then
+        local cc = {}
+        for k, v in pairs(r.c) do cc[k] = v end
+        D.vic[h] = { day = day, fid = r.b, r = { a = r.a, b = r.b, an = r.an, bn = r.bn, tone = r.tone, top = r.top, n = r.n, w = r.w, c = cc, aggr = r.aggr } }
+        D.nvic = D.nvic + 1
+        D.st.vic_mark = D.st.vic_mark + 1
+      end
+    end
+  end
+end
+-- A remembered victim who is up again (alive, not down) within vic_days tells the deed: it goes back into the window as a seen
+-- deed (src=victim) and the flush emits it like any other.
+function D.wake(c)
+  if D.nvic == 0 then return end
+  local G = rawget(_G, "KMM_Gov")
+  local Cn = rawget(_G, "KMM_Conductor")
+  local okd, day = pcall(D.day, Cn)
+  if not okd then return end
+  for h, v in pairs(D.vic) do
+    if day - v.day > (c.vic_days or D.DEF.vic_days) then D.vic[h] = nil; D.nvic = D.nvic - 1 end
+  end
+  if D.nvic == 0 then return end
+  local okS, snap = pcall(function() return G and G.snapshot and G.snapshot(5) end)
+  if not (okS and type(snap) == "table" and snap.list) then return end
+  local fids = {}
+  for _, v in pairs(D.vic) do fids[v.fid] = true end
+  for _, m in ipairs(snap.list) do
+    if m.fid and fids[m.fid] then
+      local ok1, up = pcall(function() return not m.dead and not m.down end)
+      if ok1 and up then
+        local okh, h = pcall(function() return m.h end)
+        local v = okh and type(h) == "string" and D.vic[h]
+        if v then
+          D.vic[h] = nil; D.nvic = D.nvic - 1
+          local r = v.r
+          local key = r.a .. "|" .. r.b .. "|" .. r.tone .. "|victim"
+          if not D.agg[key] and D.nagg < (c.max_keys or D.DEF.max_keys) then
+            local now = os.clock()
+            r.t0, r.t1, r.told = now, now, true
+            D.agg[key] = r; D.nagg = D.nagg + 1
+            D.st.vic_tell = D.st.vic_tell + 1
+            D.log(string.format("victim teller: %s %s>%s is up again and tells it (stats.vic_tell)", tostring(r.top), r.a, r.b))
+          end
+        end
+      end
+    end
+  end
 end
 function D.witness(c, r, pf, px, pz, now)   -- -> witnessed (true/false/nil), источник, запись преступления
   local e = D.crime_for(r.b, (r.t0 or now) - c.wit_pre_s, now, c)
   if e then return true, "crime", e end
-  local w, asked, nc = D.sense(c, pf, px, pz)
+  local w, asked, nc = D.sense(c, pf, px, pz, r)
   if w == nil then return nil, "nosignal" end
   return w, (w and "sense" or "none") .. " " .. tostring(asked) .. "/" .. tostring(nc)
 end
@@ -306,6 +380,18 @@ end
 -- Defeat, kill, execution and capture also carry the engine's own record on the victim: Character.lastGuyWhoDefeatedMe
 -- (proven in game by the knockout hold lines). A downed or dead member of b beaten by a member of a backs the deed even
 -- without a melee blow in the window (crossbows, turrets, a capture long after the fight). First reads under a crash lock.
+function D.defeater(G, m, wr)   -- -> ran, ok, faction of the living winner named on the downed m (nil: none, gone or far)
+  return G.probe_call("deed_defeater", function()
+    return pcall(function()
+      local hd = m.ch.lastGuyWhoDefeatedMe
+      local w = hd and hd:getCharacter()
+      if not w or w:isDead() then return nil end   -- a stale record: the winner is gone
+      local p = w:getPosition()
+      if not (p and m.x) or (p.x - m.x) ^ 2 + (p.z - m.z) ^ 2 > wr * wr then return nil end   -- or far away
+      return (D.fid(w:getFaction()))
+    end)
+  end)
+end
 D.RECORD = { defeated = true, killed = true, executed = true, captured = true }
 function D.by_record(r, c)
   local G = rawget(_G, "KMM_Gov")
@@ -320,16 +406,7 @@ function D.by_record(r, c)
       local okd, down = pcall(function() return m.dead or m.down end)   -- the snapshot's own cached "is down"
       if okd and down then
         left, D.rec_left = left - 1, D.rec_left - 1
-        local ran, ok, fid = G.probe_call("deed_defeater", function()
-          return pcall(function()
-            local hd = m.ch.lastGuyWhoDefeatedMe
-            local w = hd and hd:getCharacter()
-            if not w or w:isDead() then return nil end   -- a stale record: the winner is gone
-            local p = w:getPosition()
-            if not (p and m.x) or (p.x - m.x) ^ 2 + (p.z - m.z) ^ 2 > wr * wr then return nil end   -- or far away
-            return (D.fid(w:getFaction()))
-          end)
-        end)
+        local ran, ok, fid = D.defeater(G, m, wr)
         if ran == true and ok == true and fid == r.a then
           if not D.rec_said then
             D.rec_said = true
@@ -359,6 +436,7 @@ function D.new_world()
   D.ep = ep
   if changed then
     D.agg, D.nagg = {}, 0
+    D.vic, D.nvic = {}, 0
     D.crime = {}
     local KC = rawget(_G, "KMM_C_INT")
     if KC and KC.hits then KC.hits = {} end
@@ -388,8 +466,10 @@ function D.flush(C, S, c)
     local bp, tp = r.a == pf, r.b == pf
     local player = bp or tp
     local wit, wsrc, wcr
-    local backed = D.backed(r, c)
-    if backed and bp and c.witness ~= false and r.top ~= "attacked" and not (c.known_only and not known[r.b]) then
+    local backed = r.told or D.backed(r, c)
+    if r.told then
+      wit, wsrc = true, "victim"
+    elseif backed and bp and c.witness ~= false and r.top ~= "attacked" and not (c.known_only and not known[r.b]) then
       if not px then px, pz = D.player_pos() end
       wit, wsrc, wcr = D.witness(c, r, pf, px, pz, now)
     elseif tp and c.witness ~= false then
@@ -504,6 +584,11 @@ function D.tick()
   D.last = os.clock()
   if not D.hooked then D.hooks() end
   D.new_world()
+  if D.nvic > 0 and os.clock() - D.last_wake >= (c.vic_tick_s or D.DEF.vic_tick_s) then
+    D.last_wake = os.clock()
+    local okw, ew = pcall(D.wake, c)
+    if not okw then D.log("victim wake failed: " .. tostring(ew)) end
+  end
   if os.clock() - D.last_flush < c.flush_s then return end
   D.last_flush = os.clock()
   local C = rawget(_G, "KMM_Conductor")

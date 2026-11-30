@@ -24,6 +24,11 @@ last_verified: 2026-11-28
   `{type="deed", kind, tone="harm|help", a, b, by_player, to_player, n, w, counts, x, z, town_sid, text}`.
 - `BountyManager::notifyCrimeWitnessed(self, faction, againstWho, expiryTime, crimeType)` gives witnesses; a deed against faction b inside `wit_s`
   counts as seen (`src=crime`).
+- Witness search (player deeds): the nearest `wit_max` NPCs of the loaded zone within `wit_r` are asked; the downed men of the
+  victim side are not candidates (they are the ones it happened to; standing friends of the victim are the best witnesses). An
+  unseen deed remembers each downed victim whose engine record (`lastGuyWhoDefeatedMe`) names the player's side (hit on his feet,
+  he saw the doer; plain values: handle string, deed copy, day; at most `vic_cap`). When he is up again within `vic_days` game
+  days the deed is emitted once more as seen (`witness_src=victim`). Cleared on a load epoch.
 - Player attacks on a faction already go as `player_raid` / `attack_on_player` (melee hit hook), so `attacked` with the player is not emitted.
 - Callbacks are registered at load (T-001 H), the tick is only a fallback; silent when KMM_Gov is missing.
 - The relation callback also fires for the amount overload (third argument = points), so a deed needs proof: a melee blow
@@ -44,6 +49,7 @@ last_verified: 2026-11-28
 ## Signs in save/log
 - Counters `stats.unbacked` against `emitted` and `by_record`.
 - Worker-thread hooks (30.11): affectRelations, notifyCrimeWitnessed (Deeds, Outlaws b1) and the melee blow hook (Conductor) are registered with `workerThread = true`; the engine raises them off the main thread. deeds.log `hook call reached Lua: w_rel` / `w_crime` (once each) shows calls arriving; the Gov `mod deeds` stats line shows `w_rel`, `w_crime` and the blow queue `hit_calls hit_queued hit_drained hit_dropped hit_dup hit_gone`; Outlaws `b1_wcalls`. `hit_calls` 0 after fights = still not delivered; `hit_dropped` high = queue cap 64 too small. Unproven in game.
+- deeds.log `victim teller: ... is up again and tells it`; counters `vic_mark` (remembered) and `vic_tell` (told); a `witness: ... seen src=victim` line follows.
 - deeds.log: `affectRelations hook registered`, `witness: notifyCrimeWitnessed hook registered`, `first callback: event ...`; chronicle.log deed lines.
 
 ## Duplicates
