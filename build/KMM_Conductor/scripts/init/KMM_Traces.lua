@@ -2047,15 +2047,26 @@ function TGM.set(t, gd, v, m)
 end
 function TGM.probe(pl, ch)
   TGM.tries = TGM.tries + 1
-  local res, okr = "error before read", false
+  local res, okr, away = "error before read", false, false
   probe_call("tgm_read", function()
     local t, src = TGM.town_of(pl, ch)
-    if not t then res = "no Town (" .. tostring(src) .. ")"; return end
+    if not t then res, away = "no Town (" .. tostring(src) .. ")", true; return end
     local okq, n, info = pcall(TGM.read, t)
     if not okq then n, info = nil, "read error " .. tostring(n) end
     res = string.format("src=%s town %s: %s", src, TGM.name(t), tostring(info))
     okr = n ~= nil
   end)
+  -- 30.11: a trader on the road has no town; that is no read failure, so it does not spend a try (playtest 30.11: six
+  -- road traders after a load ended the probe, and the session ran with no local prices)
+  if away then
+    TGM.tries = TGM.tries - 1
+    TGM.away = (TGM.away or 0) + 1
+    if TGM.away >= (P.tgm_away_max or 200) then
+      TGM.done = true
+      dlog(string.format("TGM probe gave up: %d traders seen, none in a town: %s", TGM.away, res))
+    end
+    return false, res
+  end
   if okr then
     TGM.done, TGM.ok = true, true
     dlog("TGM probe OK: " .. res)

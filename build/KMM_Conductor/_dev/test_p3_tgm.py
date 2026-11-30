@@ -80,9 +80,13 @@ check(TGM.set(TOWN, IRON, 2.0) == true and TOWN.tradeGoodsMults[IRON] == 2.0, "w
 -- провал: после P.tgm_tries торговцев — маркер FAIL с причиной
 TGM.done, TGM.tries, TGM.ok = false, 0, false
 TP.tgm_tries = 2
+-- 30.11: a trader on the road (no town) spends no try; only tgm_away_max such traders end the probe
 TGM.probe(plat(nil, nil), nil); TGM.probe(plat(nil, nil), nil)
-check(TGM.done and not TGM.ok, "gave up after tgm_tries")
-check(dbg():find("TGM probe FAIL after 2 traders: no Town %(home:nil") ~= nil, "FAIL marker with reason")
+check(not TGM.done and TGM.tries == 0, "road traders spend no try")
+TGM.away, TP.tgm_away_max = 0, 2
+TGM.probe(plat(nil, nil), nil); TGM.probe(plat(nil, nil), nil)
+check(TGM.done and not TGM.ok, "gave up after tgm_away_max road traders")
+check(dbg():find("TGM probe gave up: 2 traders seen, none in a town: no Town %(home:nil") ~= nil, "give-up marker with reason")
 check(next(KMM_Traces.disabled()) == nil, "traces still enabled")
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 '''.replace("TMPDIR", TMP), "test")
