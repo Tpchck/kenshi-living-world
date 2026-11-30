@@ -19,6 +19,7 @@ The latest decision wins. A decision changes only through a new one or an amendm
 | 0013 | the criminal world: bounties, robbery, circulation of goods | proposed |
 | 0014 | gang fates after the chief falls | yes; written, not built |
 | 0015 | faction fates: one pattern for every organised faction (gang, order, state, hive, horde) | yes; written, not built |
+| 0016 | asked questions of the build queue decided by the lead: widen the world, take nothing from the player | yes; written, not built |
 
 ## Refused or impossible (do not propose again)
 | item | why |

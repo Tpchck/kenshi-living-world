@@ -70,10 +70,10 @@ Wave: A, B, C (section 3), Q (waits for section 4), L (later, low value), X (sec
 | E7 | NPCs sell the battlefield; scavengers get loot goals | ET12 | 3 | M | D (goals) / U (selling) | data, runtime | note | L |
 | E8 | Local smiths: stock differs by land | ET14, CB11 | 3 | M | R (T-009 overlap) | vendor lists | note | L |
 | E9 | NPC purses: do wages refill them | ET16 | 3 | S | R | save read | - | B |
-| E10 | Markets answer volume; supply earns standing | ET2, ET11 | 5 | M | U | runtime | ASK | Q |
-| E11 | Faucet outliers trimmed; bank as a risk; one ladder for demanded cats | ET9, MA T7, MA T10 | 4 | S-M | R | data | ASK | Q |
-| E12 | Escort pay tied to real caravans and road danger | ET10, MA T14 | 3 | M | R | dialogue | ASK | Q |
-| E13 | Trade prices for flat places; narrow fences; sort trade visits | ET15, ET18, ET19, BP15 | 3 | S | R | data | ASK | Q |
+| E10 | Markets answer volume; supply earns standing | ET2, ET11 | 5 | M | U | runtime | decided 30.11 | Q |
+| E11 | Faucet outliers trimmed; bank as a risk; one ladder for demanded cats | ET9, MA T7, MA T10 | 4 | S-M | R | data | decided 30.11 | Q |
+| E12 | Escort pay tied to real caravans and road danger | ET10, MA T14 | 3 | M | R | dialogue | decided 30.11 | Q |
+| E13 | Trade prices for flat places; narrow fences; sort trade visits | ET15, ET18, ET19, BP15 | 3 | S | R | data | decided 30.11 | Q |
 | E14 | A late money sink in the world | ET17 | 3 | M | R | research, builds | ASK | Q |
 
 ### NPC life and minds
@@ -128,9 +128,9 @@ Wave: A, B, C (section 3), Q (waits for section 4), L (later, low value), X (sec
 | H4 | Others hunt the artefacts | BP9, XS14 | 4 | M | U (arrival) | data, RelicRace | - | B |
 | H5 | NPC places visibly work | BP19 | 3 | M | M | Town | - | C |
 | H6 | Walls held under attack (check after the turret repair) | BP6 | 2 | S | R | packages | note | L |
-| H7 | Ancient books and cores out of town shops; readable research ladder | BP8, BP11 | 4 | S-M | D | data | ASK | Q |
-| H8 | Raids by land, raid outcomes, boss death ends them, treaties lock them, hungry neighbours, culture judges buildings, visitors | BP12-BP16, FW13, XS15, XS17, EC B8 | 5 | S-L | R | campaigns | ASK | Q |
-| H9 | Third-party base rules; hired guard prices | BP17, BP18 | 3 | S | D | data | ASK | Q |
+| H7 | Ancient books and cores out of town shops; readable research ladder | BP8, BP11 | 4 | S-M | D | data | decided 30.11 | Q |
+| H8 | Raids by land, raid outcomes, boss death ends them, treaties lock them, hungry neighbours, culture judges buildings, visitors | BP12-BP16, FW13, XS15, XS17, EC B8 | 5 | S-L | R | campaigns | decided 30.11 | Q |
+| H9 | Third-party base rules; hired guard prices | BP17, BP18 | 3 | S | D | data | decided 30.11 | Q |
 | H10 | Chronicle of standing | BP20 | 2 | S | M | Rumors | - | L |
 
 ### Lore, text, feedback
@@ -262,32 +262,29 @@ keeps its own sign and nothing new may hide one. New records take fixed sids in 
 | 12 | A3 | one salvage entry per body | KMM_Native, rules/salvage.json | - | one menu entry (playtest sees it) |
 | 13 | L14, L16, H5, G3 | real slave chains, hunter after robber, working places, plugin traces | several | arrival proof | per item |
 
-## 4. Questions for the playtest word
+## 4. Questions for the playtest word: decided 30.11 (playtest: "по всем вопросам разработки решай сам"; ADR 0016)
 
-Asked one at a time, in this order of value; nothing here is built without the answer.
-
-1. Должны ли к вашей базе приходить только рейдеры той земли, где она стоит, чтобы выбор места решал, от кого защищаться? (H8)
-2. Прекращать ли навсегда набеги банды на вашу базу после гибели её главаря? (H8)
-3. Должен ли исход набега оставаться: победившие уносят добро или пленных, а разбитые могут вернуться ещё раз? (H8)
-4. Должен ли договор о ненападении действительно останавливать набеги этой фракции на базу на срок договора? (H8)
-5. Могут ли голодающие соседи приходить за вашей едой и переставать, когда накормлены? (H8)
-6. Нужны ли у вашей базы заезжие покупатели и гости, визит которых может кончиться дракой? (H8, E13)
-7. Могут ли культуры осуждать постройки на вашей базе, которые они у себя запрещают? (H8)
-8. Убрать ли древние книги и ядра ИИ из городских лавок, чтобы за исследованиями приходилось идти в руины? (H7)
-9. Почистить ли дерево исследований и снизить или пересчитать цены в кристаллах душ? (H7)
-10. Оставить ли рост урожая в пять раз быстрее ванильного, привнесённый сторонним модом? (H9)
-11. Оставить ли стопроцентный возврат материалов при разборке построек? (H9)
-12. Оставить ли автоматические турели сторонних модов, открывающиеся на 3-5 уровне исследований? (H9)
-13. Оставить ли изменённые рецепты и сытность еды и лимиты отряда 256/50/20? (H9)
-14. Привести ли цены найма охраны в соответствие с репликами, если сейчас эффекты в них складываются? (H9)
-15. Выровнять ли цены построек, которые сторонний мод поднял у ванильных фракций в 10-20 раз против 1-3 у модовых городов? (state.md)
-16. Должны ли торговцы платить меньше, когда вы заваливаете один город одним товаром, и больше, когда товара не хватает? (E10)
-17. Должен ли подвоз еды и лекарств в нуждающийся город поднимать отношения с его фракцией? (E10)
-18. Урезать ли отдельные слишком щедрые заработки (сопровождение, кости, кассир банка) после проверки их условий? (E11)
-19. Должен ли банк стать риском: закрыт для разыскиваемых и тех, кто не в ладу с Союзом городов? (E11)
-20. Привести ли все вымогательства и поборы к одной шкале сумм и общей паузе между требованиями? (E11)
-21. Платить ли за сопровождение настоящих караванов по опасности дороги? (E12)
-22. Добавить ли местам без разницы цен свои цены и оставить скупку краденого только в беззаконных местах? (E13)
+World and NPC side is widened; nothing the player can do is taken away; third-party base rules stay.
+1. Raiders of the land the base stands on: yes, the place decides whom you defend against (H8).
+2. A gang's raids stop while it has no chief; a successor takes them up again (ADR 0014), not "forever" (H8).
+3. Raid outcome stays: winners carry goods or prisoners, the beaten may come back (H8).
+4. A pact stops that faction's raids for its term: yes, built (stream-base-raids.md; vanilla tax visits stay outside).
+5. Starving neighbours come for the base's food and stop when fed: yes (H8, hunger world).
+6. Traders and guests visit the base; a visit can end in a fight: yes (H8, E13).
+7. Cultures condemn buildings they ban at home: yes, as relation and visit reactions (H8).
+8. Ancient books and AI cores leave ordinary town shops; a few lawless or tech dealers keep them dear: yes (H7).
+9. Research tree: dead and doubled entries repaired, soul crystal costs on one scale; nothing removed (H7).
+10-13. Third-party base rules (crop speed x5, full refund on dismantling, turrets at research 3-5, recipes, food values,
+   squad limits 256/50/20): kept; they are the player's possibilities and show no proven harm (H9).
+14. Guard hire prices match their dialogue lines: yes (H9).
+15. Building prices of vanilla factions raised x10-20 by a mod: one scale with the mod towns (H9).
+16. Traders pay less for a flooded good, more for a scarce one: yes (E10).
+17. Food and medicine brought to a needy town raise standing with its faction: yes (E10).
+18. Over-generous faucets (escort, bones, bank cashier) trimmed to the economy scale after checking their conditions (E11).
+19. The bank is closed to the wanted and to those at odds with the United Cities: yes (E11).
+20. Every extortion and toll on one ladder of sums with one shared pause: yes (E11).
+21. Escort pay follows real caravans and the road's danger: yes (E12).
+22. Flat places get their own prices; fences only in lawless places and the underworld: yes (E13).
 23. Нужны ли дорогие повторяемые улучшения базы как поздняя трата денег? (E14)
 24. Должен ли город, где вас поймали на краже, несколько дней держаться настороже и не брать краденое? (L18)
 25. Может ли святая стража чаще ловить ваших беглых бойцов на дорогах? (L7)
