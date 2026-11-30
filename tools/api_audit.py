@@ -53,7 +53,7 @@ def closure(c):
         if x in out: continue
         out.add(x); st += [p.split("::")[-1] for p in parents.get(x, [])]
     return out
-GUESS = [(r"^(f|f0|fa|fb|fo|fac|faction|fobj|fx)$", "Faction"), (r"^(ch|c|char|chr|pc|leader|npc|m)$", "Character"),
+GUESS = [(r"^(f|f0|fa|fb|fo|fac|faction|fobj|fx)$", "Faction"), (r"^(ch|c|char|chr|pc|leader|npc)$", "Character"),
          (r"^(t|town|tw|tb)$", "TownBase"), (r"^(b|bb|bld|building|shop)$", "Building"), (r"^(it|item|itm)$", "Item"),
          (r"^(plat|platoon|pl|sq)$", "Platoon|ActivePlatoon"), (r"^(gw|ou)$", "GameWorld"), (r"^(inv|inventory)$", "Inventory")]
 bad = []
@@ -85,7 +85,7 @@ for p in glob.glob(ROOT + r"\*\_dev\test_*.py") + glob.glob((KMM_ROOT + r"\tools
 print(f"методов в заглушках, которых нет в игре: {len(stub_bad)}")
 for k, v in sorted(stub_bad.items()): print(f"  {k:28s} {sorted(set(v))[:4]}")
 
-KNOWN_FP = {"close", "lines", "sub"}   # файлы/строки Lua под именами f/t
+KNOWN_FP = {"close", "lines", "sub", "seek", "read", "write"}   # файлы/строки Lua под именами f/t
 real = [b for b in bad if b[4] not in KNOWN_FP]
 EARLY_FAIL = bool(real or stub_bad or unknown)
 
