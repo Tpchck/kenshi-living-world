@@ -6,7 +6,7 @@ last_verified: 2026-11-23
 # Architecture
 
 ## Flow
-Data (FCS records in ~15 KMM_* mods over 669 mods) give the engine its world → the engine runs it (squads, campaigns,
+Data (FCS records in ~15 KMM_* mods over the merged mod load order (count: README.md)) give the engine its world → the engine runs it (squads, campaigns,
 shops, relations, bounties) → the Lua runtime (~28k lines) and KMM_Native read engine state and pull vanilla levers.
 A module decides with its own logic; the engine executes (docs/decisions/0001, docs/concept.md rules 1–5).
 
@@ -64,6 +64,6 @@ The module decides; the data rows execute; no second copy of the same squad or e
 | travel | the squad speaks of the land | arrival dialog with ws player ally/enemy |
 | research | tech is taken from the strong or from ruins | blueprint only + carriers (bosses, ruins) |
 Survivors in bars (playtest 19.11): survivor strength follows the dead leader's tier T1–T4; bar chances 5–8 % common,
-2–4 % veteran, 3 % "returners" only at T4; bars of the 2–3 nearest towns of the leader's region; records 710803–710815.
+2–4 % veteran, 3 % "returners" only at T4; bars of the 2–3 nearest towns of the leader's region; records: docs/modules/data/stream-living.md.
 Reactive World (Shidan, 1358096888) with its FASTR and CATO patches is the only external world overhaul taken: pure data
 (world states, override town). Not taken: Realpolitik, Living World, UWE, Genesis, Faction Upgrade, SentientSands.

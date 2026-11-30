@@ -104,9 +104,9 @@ repaired and switched on in steps, not rebuilt. Vanilla floors stay the law for 
   events, Starving Bandit squads near towns with an empty store in the save.
 - Death only where the source is known and empty, the weak first: lowest health and Toughness, no money, homeless,
   former slaves; never a squad leader or a named NPC. Lever: Tempo kill by blood [game]. Sign: `HUNGER: npc starved in`.
-- Brake, explicit: per town 2 a day, world 6 a day (written); new: at most 5 % of the NPC squads seen in a region in 7 days;
-  no deaths in a town whose population is under 0.4 of its base or whose store is unknown; if deaths reach the world cap
-  3 days running, deaths stop for the session with the reason in tempo.log and the drain stays.
+- Brakes: per town, per faction and per world a day, no deaths in a thin town or one with an unknown store or a small faction
+  head count; the values and the `brake=` counters live in docs/modules/runtime/tempo.md (NPC hunger, batch 2). The concept's
+  "5 % of squads in a region in 7 days" and "stop after 3 days at the world cap" were not built.
 
 3.2a Begging and demanding (open point 2 answered 29.11; stream `beggars`, written, not built, not seen in game)
 - Facts [data, merged chain]: DC_STARVING (id 71) has a talker (`who`: 0 speaker, 1 target) like every dialogue condition; 141 condition
@@ -124,7 +124,7 @@ repaired and switched on in steps, not rebuilt. Vanilla floors stay the law for 
   towns: drifters, flotsam refugees, wandering citizens, town beggars (the packages of those, so a famine town shows beggars at once and
   refugees from a famine town beg on the roads). Player: pay cats (relations up), take a lone one along (a recruit; hungry himself),
   refuse: a calm squad (not outnumbered) may take it by force. NPC to NPC: a plea, and now and then a fight; a fed squad is never
-  pampered, the beggar does not get bread from a dialogue. Starving bandit mobs get a demand against the player: pay 150 cats and walk
+  pampered, the beggar does not get bread from a dialogue. Starving bandit mobs get a demand against the player: pay the demand (price: stream-living.md `beggars`) and walk
   on, or fight; the mob that is not wanted by anyone is still a mob. Pillars: the land presses, minimum care.
 - Written: rules/living.json row `beggars` (switch, chances, prices, texts), tools/streams/beggars.py, fixed sids 817000-817999 of
   KMM_Fix.mod, test tools/test/test_beggars.py. Counters `liv_beg_dialogues`, `liv_beg_records`, `liv_beg_missing`. Sign in a save: dialogues

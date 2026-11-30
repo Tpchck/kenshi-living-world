@@ -208,13 +208,12 @@ only, no marker (bounty-hunting.md section 9).
 of the four lists; posters stay decoration (4.3). Detail: docs/modules/data/stream-synergy.md. Not verified in game: how the engine weighs list
 entries against `items count` (weights are relative per fcs.def), and the refresh of existing shops.
 
-## 5. The start squad (six Astartes (Elite), working tree)
-Bounties 18,000-30,000, fuzz 0, wanted by United Cities and Holy Nation (rules/streams/fix.json).
+## 5. The start squad (three Astartes (Elite) primarchs, working tree)
+Bounties 36,000-50,000 (members: docs/modules/data/stream-castaway.md), fuzz 0, wanted by United Cities and Holy Nation (rules/streams/fix.json).
 - All are above 10,000: by the kz table every looker but slaves can recognise them, and the bounty never expires.
   Disguise or being carried are the only vanilla ways out; time spent in sight still matters.
-- Lines they meet: UC law small fry (to 25,000, 30% per check: Fulgrim 18,000, Mortarion 21,500, Curze 23,000,
-  Perturabo 24,500); super high (Angron 27,000, Horus 30,000); hunters' "small fry" (4,000-35,000, a hunter has it
-  with 50%); no 35,000+ hunter line.
+- Lines they meet: UC law "super high" (above 25,000, 100% per check) for all three; hunters' "small fry"
+  (4,000-35,000, a hunter has it with 50%) covers none of them above 35,000 (Perturabo 36,000 and up); no 35,000+ hunter line.
 - Race 401-TEXT TEXTURE: `gigantic` True (only "prevents the entity from going invisible at long range"), vision range
   1.0, hat, shirt and boot slots present [data]. By `races` / `races exclude` it may wear 1,707 of 1,923 hats, 1,776 of
   1,908 body armours, 1,671 of 1,753 leg items, including Basket Hat, turban, masks, the samurai set and Holy Chest

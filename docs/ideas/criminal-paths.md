@@ -67,8 +67,8 @@ campaigns from 49 factions, none seen in any save of ours. Empty bases and town 
 - Installed ripple (KMM_Bridge): harm to a big faction reaches its allies; help reaching its enemies does not exist.
 
 ### 1.6 The start already sits on the hole
-Castaway: six Astartes (Elite) with 50,000 cats about 500 units from Flats Lagoon (Tech Hunter capital, lawless culture,
-Hashish 500 %, 62 illegal buyers in the world, Mourn next) [data]. Bounties 18,000-30,000 from UC and the Holy Nation, never
+Castaway: three Astartes (Elite) primarchs with no cats about 500 units from Flats Lagoon (Tech Hunter capital, lawless culture,
+Hashish 500 %, 62 illegal buyers in the world, Mourn next) [data]. Bounties from UC and the Holy Nation, never
 decaying: the squad is a criminal to two of three powers from day one. Flats Lagoon region roams: bounty hunters 5 %, Black
 Dog extortionists 2 %, Beak Thing and hyena nests [data]. Road hunters of `law` are added to major-faction biomes only.
 

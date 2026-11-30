@@ -30,7 +30,7 @@ Integrator stream. Parts with their own file: synergy, living, castaway, pa_zone
 stream-pa_zone, stream-rw_world).
 
 ## Purpose
-- Compatibility between 660 mods, readable text and icons, a stable start, a darker desert, and the data of the world reactions (synergy / living) in one
+- Compatibility between the hundreds of merged mods, readable text and icons, a stable start, a darker desert, and the data of the world reactions (synergy / living) in one
   place.
 
 ## How it works

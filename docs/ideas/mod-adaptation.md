@@ -19,7 +19,7 @@ there, not refused, whose side) before it becomes a task. Nothing was built, ver
 
 ## Findings that cut across many mods
 
-**X1. The start squad is outside most race-gated dialogue.** The start is six Astartes (Elite), `401-TEXT TEXTURE.mod`.
+**X1. The start squad is outside most race-gated dialogue.** The start is three Astartes (Elite) primarchs (docs/modules/data/stream-castaway.md), `401-TEXT TEXTURE.mod`.
 `race_link` excludes `astartes|marine` (rules/streams/fix.json), and no built KMM layer adds that race to any dialogue
 condition (it appears only in 21 ARMOUR `races` lists of KMM_Wardrobe) [d]. In the stream view, lines whose list names
 Greenlander and no Elite Astartes: 232 `target race`, 293 `my race` [d]; all 142 `my subrace` lines that name Greenlander
