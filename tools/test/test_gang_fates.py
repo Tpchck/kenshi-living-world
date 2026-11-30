@@ -48,7 +48,17 @@ def base_stream(ctx, tmp):
         if sid in ctx.M and it.name and it.name != ctx.M[sid].name:
             ctx.M[sid] = copy.copy(ctx.M[sid])
             ctx.M[sid].name = it.name
-    syn = synergy.apply(ctx, s)
+    # the registry is written to the test's own folder: tests borrowing this base run in parallel under verify_all, and
+    # a write to rules/synergy_sids.json raced (PermissionError on the replace, a stale .tmp left in rules/)
+    reg_real = synergy.REG
+    if os.path.dirname(os.path.abspath(reg_real)) != os.path.abspath(tmp):
+        synergy.REG = os.path.join(tmp, "synergy_sids.json")
+        if os.path.exists(reg_real) and not os.path.exists(synergy.REG):
+            shutil.copyfile(reg_real, synergy.REG)
+    try:
+        syn = synergy.apply(ctx, s)
+    finally:
+        synergy.REG = reg_real
     R = json.load(open(living.RULES, encoding="utf-8"))
     for row, _ in living.ROWS:
         R[row]["enabled"] = row == "aftermath"
