@@ -25,6 +25,8 @@ last_verified: 2026-11-23
   `building group` (variants cycle with arrows); an empty research gets `blueprint only`; research levels only go up; relic mod technologies stand behind
   Relic Studies.
 - Analysis (`World`) is shared by the generator and tools/streams/test_build_menu.py. Records are never deleted.
+- `soul_scale` (item 9, ADR 0016): the soul crystal units of a research stay under one ceiling per level (2, 5, 12, 20, 35, 50 for levels 1-6; was 6..50 at level 5). Costs only go down;
+  counter `soul_scale_lowered`. Dead and doubled entries stay with the existing dead_research and redux steps (counters `dead_research_hidden`, `redux_hidden`); `=Trash R` not checked here.
 
 ## State and switches
 - Rules only; vanilla buildings stay in their category (project rules: dedup does not move vanilla buildings).

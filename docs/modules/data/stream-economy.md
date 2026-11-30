@@ -53,3 +53,24 @@ last_verified: 2026-11-23
   Sacred Trash kits, Hiver Neckguards, Dark Hive polearm, Grass Sabres) on one vanilla-pattern vendor list each; counter blueprints_placed.
 - Runtime Stock and Tempo (cash, shelves) and vanilla shoppingecon run the same trade loop; stream economy gives static prices, Stock decides quantity. One
   owner: Stock decides, data executes.
+
+## Decided 30.11 (ADR 0016; rules/streams/economy.json, counters in the build report)
+- `ancient_stock` (item 8): AI Core, Engineering Research and Ancient Science Book leave the ordinary town shops (Bark Harbor Shop, Harbor Labs, Flats Cyber
+  Punks Lab, Free Research Lab, Science HQ of Hope, Resort Island Affluence Center): each gets a copy of its list without them (sids 825000.., counters
+  `ancient_stock:lists_copied`, `ancient_stock:squads_swapped`: 3 and 6 on the merged data). Ruins, bosses, Errol's tech shop, the Resort Island thieves,
+  the Redmans Tower trader, the Dark Hive queen caravan and Rusty Raiders keep them (the dealers). The dealers' price is the item value; a higher
+  sell price per dealer has no data lever (ITEMS_CULTURE `trade prices` is per culture), so it is not set. Sign: town trader inventories in a save hold no AI core.
+- `guard_hire` (item 14): six hire lines of Social Lives and Bandit Variety (5471, 5473, 5477-5480) kept one money effect each, at days x 6000 a day as their
+  offer text says (was 6000 + 6000, 12000 + 12000 + 4000, 48000 + 48000 + 8000; the 3-day line 24000 against 18000). Counters `guard_hire:*`
+  (9 effects removed, 1 amount set). Whether the engine charged the sum before is unproven; the lines now match their text either way. Vanilla and Dialogue.mod hire lines already matched.
+- `bank_closed` (item 19): dialogues 10 and 14 of Social Lives (United Cities), the entries of the Central Imperial Bank lines, get one condition (target bounty
+  as the bank's faction sees it, DC_BOUNTY_AMOUNT_ACTUAL) under 500; sid 825100. Both already refused an enemy (DC_IS_ENEMY), so a customer at odds with the United Cities was shut out before.
+  Unproven: that the engine reads a condition on these two dialogues as the gate of the whole bank menu.
+- `fence_narrow` (item 22): `buys illegal` cleared on nine ordinary shops (Resort Island, Southern Bee merchant, Black Shield shop, Yan Team); `buys stolen`
+  stays the `fence_cash.stolen` rule of stream fix. Price gradient for the flat cultures (ET15, BP15) is not done: it belongs to rules/living.json `prices` (not held here).
+- Item 15 needs nothing here: `house_price` of stream fix already puts every faction on one scale (stream-fix.md). Item 18: Escort, dice and bank cashier faucets are capped by
+  `income_caps` of stream fix (stream-fix.md); nothing is added here.
+- Item 20, the sources of demanded sums (list, no data change): vanilla visit taxes (Empire/UC TaxMan 3000 a week, Guild TaxMan), Social Lives UC and Holy Nation
+  (TAKE_MONEY lines), Kaizo, Rusty Raiders (lines up to 100000), City Tax Collector; ours: pact (base_raids 3000/2000/1500/1000), turf tiers, Diplo tribute (money band share 0.1),
+  road tribute and racket (Lua), debt. One ladder and one shared pause need a runtime counter of what was paid in the last days (the debt ledger is the
+  model); stays open: change needed in KMM_Diplo and base_raids parameters, not in data.

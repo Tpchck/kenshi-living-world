@@ -118,6 +118,7 @@ This file holds to 5 even for prices and pay, which the rule does not name.
 - Gate: 1 partly (tax visits described; carriers are build design); 2 P1/P2; 7 data. Effort S/M. Value 4.
 
 ### 9. Ledger of faucets and sinks, outliers fixed
+- Status 30.11: escort, dice and bank notes capped by stream fix `income_caps`; the building-price scale by `house_price`; nothing added.
 - Loop / notice: no single mod mechanism pays enough to end the money loop on day three.
 - Exists: third-party paid work and games reach far: "*Escort Mission success" gives up to 45,000 and sits on caravans,
   drifters and road hunters; a dice dealer pays up to 25,600 a line; a bank cashier mod 1,000-25,000 [data, odds and
@@ -216,6 +217,7 @@ This file holds to 5 even for prices and pay, which the rule does not name.
 - Gate: 1 open (read how deliveries are ordered). Effort S audit. Value 2. Overlaps the recruitment front.
 
 ### 19. Narrow fences, keyed to place
+- Status 30.11: `buys illegal` narrowed (stream economy `fence_narrow`); `buys stolen` is fence_cash.stolen; not installed.
 - Loop / notice: hot goods need a trip to a lawless or hidden fence; theft and smuggling gain a route and a risk.
 - Exists: vanilla 5 of 109 trading squads buy illegal and 18 stolen; merged 62 and 87-88 [data; underworld-economy].
 - Lever: data: keep the flags for lawless owners, outlaw bars and thieves' guilds; clear them on third-party ordinary

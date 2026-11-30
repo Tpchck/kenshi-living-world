@@ -556,3 +556,18 @@ def build(ctx, s, rules):
             rep["building_ui_changed"] += 1
     rep["menu_buildings_before"] = len({b for r in reach for x in R[r].refs.get("enable buildings", []) for b in [x.target] if b in B})
     rep["menu_buildings_after"] = len(menu())
+
+    # item 9 (ADR 0016, BP11): one scale for the soul crystal (1200 cats a piece) in research costs: the units a project asks stay
+    # at or under the ceiling of its level; costs only go down, nothing is removed. Soulbody and Crystal City asked 6..50 at level 5
+    # and 8..25 at level 4.
+    SC = rules.get("soul_scale") or {}
+    if SC.get("enabled"):
+        ceil = {int(k): int(v) for k, v in SC["ceiling_by_level"].items()}
+        top = max(ceil)
+        for r, it in R.items():
+            cost = it.refs.get("cost", [])
+            hit = [x for x in cost if x.target == SC["item"] and x.v0 > ceil.get(min(max(lvl.get(r, 1), 1), top), x.v0)]
+            if hit:
+                cap = ceil[min(max(lvl.get(r, 1), 1), top)]
+                s.change(r, set_refs={"cost": [Ref(x.target, cap, x.v1, x.v2) for x in hit]})
+                rep["soul_scale_lowered"] += len(hit)

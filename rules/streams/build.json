@@ -143,5 +143,11 @@
     "powered_smelt": ["42167-gamedata.base", "42168-gamedata.base", "42169-gamedata.base", "1532831-rebirth.mod"],
     "drills": ["2096-gamedata.base", "2097-gamedata.base", "2098-gamedata.base", "56977-Copper drill.mod", "56978-Copper drill.mod", "56979-Copper drill.mod"],
     "alien_drills": ["5008195-Soulbody.mod", "5008199-Soulbody.mod", "5008204-Soulbody.mod", "5008208-Soulbody.mod"]
+  },
+  "soul_scale": {
+    "_doc": "Item 9 (ADR 0016, BP11): one ceiling of soul crystal units per research level (Soulbody and Crystal City asked 6..50 at level 5, 8..25 at level 4). Costs only go down; no research is removed or hidden by this.",
+    "enabled": true,
+    "item": "5007615-Soulbody.mod",
+    "ceiling_by_level": {"1": 2, "2": 5, "3": 12, "4": 20, "5": 35, "6": 50}
   }
 }

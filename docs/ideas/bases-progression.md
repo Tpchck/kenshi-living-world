@@ -110,6 +110,7 @@ variants, or changing who lives, trades and walks there.
 ## Research and tech
 
 ### 8. Ancient knowledge is bought in the wrong places (ASK ALONE)
+- Status 30.11: written (stream economy `ancient_stock`), not installed.
 - Loop / notices: ruins <-> research. Now AI cores and engineering research are in the vendor lists of town squads, so a
   shop run can replace an expedition.
 - Exists [data]: engineering research can be sold by residents of Bark, Flats Lagoon, Hope, Harbor, Fort Hohen, Resort
@@ -145,6 +146,7 @@ variants, or changing who lives, trades and walks there.
 - Gate: step 1 passed (vanilla map 7, 15); lore-check for any line. Effort S audit, M fix. Value 4.
 
 ### 11. A readable research ladder after the merge (ASK ALONE)
+- Status 30.11: soul crystal scale written (stream build `soul_scale`); dead and doubled entries rest on the existing R2/R8/R9 steps; not installed.
 - Loop / notices: base goal loop; about seven times more projects with some forty kinds of cost item (pelts, teeth,
   scraps, sect books, soul crystal) make "what next" unreadable [data].
 - Exists: stream build owns order, levels and hiding; stream tech owns "Relics" [doc]. 13 non-blueprint projects enable
@@ -224,6 +226,7 @@ variants, or changing who lives, trades and walks there.
 - Gate: step 5. Effort S each. Value 3.
 
 ### 18. Hired guards cost what their lines say (check, then ASK ALONE)
+- Status 30.11: written (stream economy `guard_hire`), not installed.
 - Loop / notices: money sink -> base or road protection before walls exist.
 - Exists [data check 11.6]: vanilla contracts of 2,000..8,000; after the merge several lines carry stacked money effects
   from third-party social mods (for example entries of 48,000 + 48,000 + 8,000). Whether the engine charges the sum, or

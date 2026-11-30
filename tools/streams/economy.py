@@ -298,6 +298,97 @@ def _excluded_shops(ctx, s, rules):
     s.report["excluded_shop_items"] = len(seen)
 
 
+def _ancient_stock(ctx, s, rules):
+    """Item 8 (docs/decisions/0016, synthesis 4.8): AI Core, Engineering Research and Ancient Science Book leave the ordinary town
+    shops (rules ancient_stock.town_squads); ruins, bosses and the lawless or tech dealers keep their lists. A town shop gets a
+    copy of each of its lists without these items (fixed sids from sid_base, list copies keep every other good); the squad swaps
+    the list. Counters ancient_stock:*."""
+    A = rules.get("ancient_stock") or {}
+    if not A.get("enabled"):
+        return
+    M = ctx.M
+    ids = set(A["items"])
+    gone = kmod_deleted()
+    clones = {}
+    base = int(A["sid_base"])
+    for qsid in A["town_squads"]:
+        q = M.get(qsid)
+        if q is None or q.type_name != "SQUAD_TEMPLATE" or not ctx.in_game(qsid):
+            s.report["ancient_stock:missing_squad"] += 1
+            continue
+        for r in q.refs.get("vendors", []):
+            vl = M.get(r.target)
+            if vl is None or (r.v0, r.v1, r.v2) == gone:
+                continue
+            if not any(x.target in ids and (x.v0, x.v1, x.v2) != gone for c in vl.refs.values() for x in c):
+                continue
+            if vl.sid not in clones:
+                sid = f"{base + len(clones)}-{s.mb.filename}"
+                if sid in M or sid in s.mb.items:
+                    raise RuntimeError(f"ancient_stock: sid {sid} is taken")
+                c = s.new("VENDOR_LIST", vl.name + " (town)", template=vl.sid, sid=sid)
+                for cat in list(c.refs):
+                    c.refs[cat] = [x for x in c.refs[cat] if x.target not in ids]
+                clones[vl.sid] = c.sid
+                s.report["ancient_stock:lists_copied"] += 1
+            s.change(q.sid, del_refs={"vendors": [vl.sid]})
+            s.overrides.add((q.sid, "r:vendors>" + vl.sid))
+            s.add_refs(q.sid, "vendors", [Ref(clones[vl.sid], r.v0, r.v1, r.v2)])
+            s.report["ancient_stock:squads_swapped"] += 1
+
+
+def _guard_hire(ctx, s, rules):
+    """Item 14 (ADR 0016, bases-progression 18): the hire lines of Social Lives (both nations) and Bandit Variety stack one
+    TAKE_MONEY effect each on the same line (6000 + 6000, 12000 + 12000 + 4000, 48000 + 48000 + 8000), and the 3-day line asks 8000
+    a day against a text of 6000. Each listed line keeps its first money effect at the amount its own text names (days x the
+    price per day of the offer line); the surplus money effects leave (del_refs). Conditions are not touched (they only ask for
+    cash). Rows: rules economy.json guard_hire.lines; counters guard_hire:*."""
+    G = rules.get("guard_hire") or {}
+    if not G.get("enabled"):
+        return
+    M = ctx.M
+    gone = kmod_deleted()
+    for row in G["lines"]:
+        ln = M.get(row["line"])
+        if ln is None or ln.type_name != "DIALOGUE_LINE":
+            s.report["guard_hire:missing_line"] += 1
+            continue
+        money = [r for r in ln.refs.get("effects", []) if (r.v0, r.v1, r.v2) != gone
+                 and M.get(r.target) is not None and M[r.target].values.get("action name") == G["money_action"]]
+        if not money:
+            continue
+        keep, rest = money[0], money[1:]
+        if rest:
+            s.change(ln.sid, del_refs={"effects": [r.target for r in rest]})
+            s.overrides.add((ln.sid, "r:effects>" + keep.target))
+            s.report["guard_hire:stacked_effects_removed"] += len(rest)
+        if keep.v0 != row["amount"]:
+            s.change(ln.sid, set_refs={"effects": [Ref(keep.target, row["amount"], keep.v1, keep.v2)]})
+            s.report["guard_hire:amount_set"] += 1
+
+
+def _bank_closed(ctx, s, rules):
+    """Item 19 (ADR 0016, mod-adaptation T10): the bank counters of Social Lives (United Cities), the entry of the deposit and
+    withdraw lines of The Central Imperial Bank, refuse a customer whose bounty (as the bank's faction sees it,
+    DC_BOUNTY_AMOUNT_ACTUAL of the target) reaches `bounty_from`. They already refuse an enemy (DC_IS_ENEMY == 0 in the same dialogues), so
+    those at odds with the United Cities were shut out before. One condition record (fixed sid), a ref on each listed dialogue."""
+    B = rules.get("bank_closed") or {}
+    if not B.get("enabled"):
+        return
+    M = ctx.M
+    sid = f"{int(B['sid_base'])}-{s.mb.filename}"
+    if sid in M or sid in s.mb.items:
+        raise RuntimeError(f"bank_closed: sid {sid} is taken")
+    c = s.new("DIALOG_ACTION", "DIALOG_ACTION", sid=sid,
+              values={"compare by": 1, "condition name": 47, "tag": 0, "who": 1})   # LESS_THAN, DC_BOUNTY_AMOUNT_ACTUAL, of the target
+    for d in B["dialogues"]:
+        if d not in M or M[d].type_name != "DIALOGUE":
+            s.report["bank_closed:missing"] += 1
+            continue
+        s.add_refs(d, "conditions", [Ref(c.sid, int(B["bounty_from"]), 0, 0)])
+        s.report["bank_closed:dialogues"] += 1
+
+
 def kmod_deleted():
     import kmod
     return kmod.DELETED_REF
@@ -449,6 +540,9 @@ def build(ctx, s, rules):
     _blueprints(ctx, s, rules)
     _relic_buyers(ctx, s, rules)
     _excluded_shops(ctx, s, rules)
+    _ancient_stock(ctx, s, rules)
+    _guard_hire(ctx, s, rules)
+    _bank_closed(ctx, s, rules)
     changed_squads = {}  # sid -> (values, refs): одна дельта на отряд
 
     def squad_delta(sid):
@@ -473,6 +567,18 @@ def build(ctx, s, rules):
         if not q.values.get("buys illegal"):
             squad_delta(q.sid)[0]["buys illegal"] = True
             s.report["fences_illegal_only"] += 1
+
+    # item 22 (ADR 0016, ET19): `buys illegal` leaves the ordinary legal shops of third-party towns (Resort Island, Shem, the Hope
+    # medic, nomad, Guild and hive traders); lawless fences, outlaw bars and the thieves' guilds keep it. `buys stolen` is
+    # fence_cash.stolen (stream fix), not touched here.
+    for sid in (rules.get("fence_narrow") or {}).get("clear_illegal", []):
+        q = ctx.M.get(sid)
+        if q is None or q.type_name != "SQUAD_TEMPLATE" or not ctx.in_game(sid):
+            s.report["fence_narrow:missing"] += 1
+            continue
+        if q.values.get("buys illegal"):
+            squad_delta(sid)[0]["buys illegal"] = False
+            s.report["fence_narrow:illegal_cleared"] += 1
 
     # оборот торговцев
     vt = rules["vendor_turnover"]

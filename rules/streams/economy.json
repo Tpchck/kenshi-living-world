@@ -403,5 +403,36 @@
     }
   },
  "shop_relic_accept": ["700032-KMM_Fix.mod|12-Saxon_merc.mod", "700099-KMM_Fix.mod|12-Saxon_merc.mod"],
- "_doc_shop_relic_accept": "T-016 step 3 (tools/test/test_shop_excluded.py): RELIC or power armour gear in a shop list of a civilized town fails the check unless listed here as \"list sid|item sid\". saxon pants: the catalog tag comes from the source record; the build gives them the vanilla Samurai Clothpants material (relics.json arms.item_set), so they stay on sale."
+ "_doc_shop_relic_accept": "T-016 step 3 (tools/test/test_shop_excluded.py): RELIC or power armour gear in a shop list of a civilized town fails the check unless listed here as \"list sid|item sid\". saxon pants: the catalog tag comes from the source record; the build gives them the vanilla Samurai Clothpants material (relics.json arms.item_set), so they stay on sale.",
+  "ancient_stock": {
+    "_doc": "Item 8 (ADR 0016): AI Core, Engineering Research and Ancient Science Book are not stock of ordinary town shops. The listed town squads trade a copy of each list without them; ruins and bosses, Errol's tech shop, the Resort Island thieves, the Redmans Tower trader, the Dark Hive queen caravan and Rusty Raiders keep theirs (the lawless and tech dealers; their price stays the item value, the relic_buyers lever pays more only on the buy side). Fixed sids sid_base.. in KMM_Economy.mod.",
+    "enabled": true,
+    "sid_base": 825000,
+    "items": ["43392-changes_otto.mod", "43951-rebirth.mod", "43953-rebirth.mod"],
+    "town_squads": ["31-Towns Expansion.mod", "40-Towns Expansion.mod", "76-Towns Expansion.mod", "80-Towns Expansion.mod", "1533133-Guild of Surgeons.mod", "49-Resort Island.mod"]
+  },
+  "guard_hire": {
+    "_doc": "Item 14 (ADR 0016, bases-progression 18): the hire lines that Social Lives and Bandit Variety stack. The offer line says the price per day (5469: 6000 a day, 5475: 6000 a day, minimum 2 days); amount = days x that price. The first money effect stays at that amount, the other money effects of the line leave. Vanilla lines (2000 a day, lines 5076-5079) and Dialogue.mod lines already match their text.",
+    "enabled": true,
+    "money_action": 8,
+    "lines": [
+      {"line": "5471-gamedata.base", "amount": 6000},
+      {"line": "5473-gamedata.base", "amount": 12000},
+      {"line": "5477-gamedata.base", "amount": 12000},
+      {"line": "5478-gamedata.base", "amount": 18000},
+      {"line": "5479-gamedata.base", "amount": 36000},
+      {"line": "5480-gamedata.base", "amount": 48000}
+    ]
+  },
+  "bank_closed": {
+    "_doc": "Item 19 (ADR 0016): the bank counters refuse a customer with a bounty of bounty_from or more (a witnessed looting is 500 in vanilla). Dialogues 10 and 14 of Social Lives (United Cities) carry the deposit and withdraw lines of The Central Imperial Bank; both already carry DC_IS_ENEMY == 0 for the target, so those at odds with the United Cities are shut out. The condition record has the fixed sid sid_base in KMM_Economy.mod.",
+    "enabled": true,
+    "sid_base": 825100,
+    "bounty_from": 500,
+    "dialogues": ["10-social lives (UC).mod", "14-social lives (UC).mod"]
+  },
+  "fence_narrow": {
+    "_doc": "Item 22 (ADR 0016, ET19): `buys illegal` is cleared on ordinary legal shops of third-party towns: Resort Island (nutrition, affluence, fashion, hunter club, beach house, barbecue), the Southern Bee merchant, the Black Shield power armour shop, Yan Team (Traders Guild). Kept: Resort Island recycling, labor dome and thieves, the Thieves Guilds, outlaw bars, smugglers, Dark Hive, Skin Bandits. `buys stolen` is the fence_cash.stolen rule of stream fix.",
+    "clear_illegal": ["45-Resort Island.mod", "49-Resort Island.mod", "65-Resort Island.mod", "64-Resort Island.mod", "60-Resort Island.mod", "69-Resort Island.mod", "50-Buzzing.mod", "2141-TEXT TEXTURE.mod", "10-New katanas CN.mod"]
+  }
 }
