@@ -452,7 +452,7 @@ def t_hunger_drain(lua, tmp):
     """)
 
 
-@case("голод: заключённый в клетке не тратится и не кормится (пол клетки и PersistentPrisoners); тот же набор вне клетки тратится")
+@case("голод: заключённый в клетке голодает, но не кормится нами (кормит тюремщик); тот же набор вне клетки тратится")
 def t_hunger_caged(lua, tmp):
     lua.load_module()
     lua.run(HUNGER_PRE + """
@@ -462,9 +462,9 @@ def t_hunger_caged(lua, tmp):
       local f = mkhuman("F", { hunger = 300 }); snap_char(f)
       TICK(2, 3, 1)
       TICK(20, 3, 1)
-      assert(p.med.hunger == 300, "caged: untouched: " .. p.med.hunger)
+      assert(p.med.hunger < 300, "caged: still hungers: " .. p.med.hunger)
       assert(f.med.hunger < 290, "free: drained: " .. f.med.hunger)
-      assert(KMM_Tempo._hg.stats.caged_skipped > 0, "counter")
+      assert(KMM_Tempo._hg.stats.caged_unfed > 0, "counter")
     """)
 
 

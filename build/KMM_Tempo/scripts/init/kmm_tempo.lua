@@ -27,7 +27,7 @@ local CFG = {
   move_threshold = 0.3,                                    -- getMovementSpeed() ниже -> стоит
   -- эффект
   slow_threshold = 0.5, slow_max = 0.12,                    -- <= 0.15 жёстко
-  skip_caged = true, cage_recheck_h = 2,   -- 30.11: a character in a cage keeps the vanilla cage floor and PersistentPrisoners' own feeding: Tempo neither drains nor feeds it (read: KMM_Gov.captive, re-read at most every cage_recheck_h game hours)
+  skip_caged = true, cage_recheck_h = 2,   -- 30.11: a captive starves like everyone: Tempo drains it but never gives it a meal (the keeper feeds) (read: KMM_Gov.captive, re-read at most every cage_recheck_h game hours)
   hunger_extra = 0, hunger_floor = 0.33,   -- T-010 (4): 0 = Tempo does not drain the player's hunger (the Metabolic Traversal plugin owns hunger from running, vanilla does the rest); fatigue and slowdown stay. >0 = old own drain                -- доля шкалы hunger/игровой час при полной усталости (ваниль ~4%/ч); не ниже доли шкалы
   hunger_scale_obs = true,                                 -- 23.11: шкала голода — наблюдённый максимум у персонажей игрока (в игре ~3, не 300); до калибровки свой расход не идёт
   -- NPC
@@ -294,7 +294,7 @@ end
 -- (нет сеттера), поэтому голод эмулируется полем MedicalSystem.hunger: добавляем только НЕДОСТАЮЩИЙ до ванильной скорости расход (если ваниль уже тратит — не удваиваем).
 -- Еда: ваниль-путь (eatItem из инвентаря); город: склад KMM_Stock через дирижёра (stock_state — чтение, stock_spend — списание его же API). Склад событий сам не слушает.
 local HG = { cal = nil, pobs = {}, visits_total = 0, killed = {}, cursor = 0, st = {}, tick = 0, deaths = {}, deaths_day = 0, meals = {}, fdeaths = {}, fcount = {}, fcount_tick = -1, pace = nil, pace_obs = {}, pace_n = 0, day = nil, deficit_day = {}, fed_by = {}, probe = 0,
-  stats = { visited = 0, drained = 0, ate = 0, town_meals = 0, slave_rations = 0, supplies = 0, starved = 0, vanilla_ate = 0, meals_short = 0, meals_capped = 0, floored = 0, drained_h = 0, death_brake = 0, caught_up = 0, catchup_h = 0, catchup_ate = 0, caged_skipped = 0 }, away = {}, away_n = 0 }
+  stats = { visited = 0, drained = 0, ate = 0, town_meals = 0, slave_rations = 0, supplies = 0, starved = 0, vanilla_ate = 0, meals_short = 0, meals_capped = 0, floored = 0, drained_h = 0, death_brake = 0, caught_up = 0, catchup_h = 0, catchup_ate = 0, caged_unfed = 0 }, away = {}, away_n = 0 }
 T._hg = HG
 
 local function conductor() local C = rawget(_G, "KMM_Conductor"); if type(C) == "table" then return C end end
@@ -741,18 +741,15 @@ local function hunger_one(r, h, day)
   dt = math.min(dt, CFG.hunger_max_dt)
   HG.stats.visited = HG.stats.visited + 1; HG.visits_total = HG.visits_total + 1
   local full = CFG.hunger_full
-  if CFG.skip_caged then   -- prisoners: the cage floor and PersistentPrisoners own their hunger
+  local caged = false
+  if CFG.skip_caged then   -- captives starve like everyone (docs/vanilla: unfed prisoners starve); feeding them is the keeper's job, so Tempo drains but never feeds
     if not S.cage_t or h - S.cage_t >= CFG.cage_recheck_h or h < S.cage_t then
       local G = rawget(_G, "KMM_Gov")
       local okc, c = pcall(function() return G and G.captive and G.captive(ch) end)
       S.cage_t = h
       S.caged = okc and type(c) == "table" and c.caged == true or false
     end
-    if S.caged then
-      S.fed, S.t = fed_get(med), h
-      HG.stats.caged_skipped = HG.stats.caged_skipped + 1
-      return
-    end
+    if S.caged then caged = true; HG.stats.caged_unfed = HG.stats.caged_unfed + 1 end   -- drained like everyone; never given a meal (the keeper feeds)
   end
   -- роль
   local slave = false
@@ -788,7 +785,7 @@ local function hunger_one(r, h, day)
   if fed < CFG.eat_below * full and not slave and on('drive_probe') and tsid then pcall(drive_probe, ch, r, tsid, fed) end
   if fed < CFG.eat_below * full and on('drive_mark') then pcall(drive_note, ch, med, r, tsid, fed, slave) end
   -- 2) еда
-  if on("npc_feed") and fed < CFG.eat_below * full then
+  if on("npc_feed") and not caged and fed < CFG.eat_below * full then
     local ate = false
     local okx, res, fval = pcall(try_eat, ch)
     if okx and res then
@@ -806,7 +803,7 @@ local function hunger_one(r, h, day)
     end
   end
   -- 3) рабы: хозяин кормит минимально, пока он в загруженной зоне
-  if slave and on("slave_hunger") then
+  if slave and not caged and on("slave_hunger") then
     local owner_ok = false
     local okh, own = pcall(ch.getMySlaveOwner, ch)
     if okh and own then owner_ok = pcall(function() if own:isDead() then error("dead") end end) end
@@ -830,10 +827,11 @@ local function hunger_one(r, h, day)
   elseif not slave and not prot and (not tsid or not stock_food(tsid)) then
     if on("npc_starve") and not tsid then wild = true else fed = math.max(fed, CFG.wild_floor * full) end                      -- вне города / склад города неизвестен: голодает, но не мрёт
   end
+  if caged and not prot then source_empty = true end   -- nobody feeds a captive from Tempo: the source is known empty
   -- 4) уникальные/торговцы: реалистичная защита (смерти от голода нет)
   if prot then
     local floor = CFG.prot_min * full
-    if fed < CFG.prot_trigger * full and S.sup_day ~= day then
+    if fed < CFG.prot_trigger * full and S.sup_day ~= day and not caged then
       S.sup_day = day
       local have = 0
       local okq, nn = pcall(ch.getNumFoodItems, ch); if okq and type(nn) == "number" then have = nn end
@@ -1003,6 +1001,7 @@ local function till_town(sid, tname, ch, day)   -- богатство город
   return c
 end
 
+local RS   -- restock state, assigned with the restock block below
 local tod_get   -- defined with the restock block below (the vendor refresh stamp)
 local function till_one(r, day)
   if not r.trader or r.dead then return end
@@ -1014,7 +1013,7 @@ local function till_one(r, day)
   local key = r.h
   if not key or key == "" then return end
   local R = TL.tr[key]
-  if R and R.day == day then return end                                  -- раз в игровые сутки
+  if R and R.last == day then return end                                -- раз в игровые сутки: читаем метку один раз в день
   local tsid, tname = town_of(r)
   if not tsid then return end                                           -- бродячий торговец: касса ванильная
   if next(CFG.till_legendary) ~= nil then
@@ -1044,6 +1043,10 @@ local function till_one(r, day)
   if not okst or type(stamp) ~= "number" then TL.stats.no_stamp = (TL.stats.no_stamp or 0) + 1; return end
   local first = R.stamp == nil
   local moved = (not first) and math.abs(stamp - R.stamp) > 1e-3
+  if moved and RS and r.pkey then   -- our own restock shift right after a vanilla restamp is not a second refresh
+    local P = RS.pl[r.pkey]
+    if P and P.d and P.obs and math.abs(stamp - P.obs) < 1e-3 and math.abs(R.stamp - (stamp - P.d)) < 1e-3 then moved = false; TL.stats.own_shift = (TL.stats.own_shift or 0) + 1 end
+  end
   R.stamp = stamp
   if not moved then if first then R.day = day end return end
   TL.stats.after_refresh = (TL.stats.after_refresh or 0) + 1
@@ -1107,7 +1110,7 @@ end
 -- не попали в окно |метка - сейчас| <= restock_plaus_h — только проба без записи (RESTOCK armed); неправдоподобное чтение до этого — блок выключается.
 -- Повтор: первая встреча платуна в сессии и после скачка времени (загрузка сейва) — только запоминаем метку; сдвиг только когда ваниль
 -- переставила метку на наших глазах. Сдвинутая метка из сейва повторно не сдвигается, загрузка не ускоряет лавку.
-local RS = { pl = {}, m = {}, logd = {}, cursor = 0, tick = 0, probe = 0, errs = 0, okc = false, dirty = false,
+RS = { pl = {}, m = {}, logd = {}, cursor = 0, tick = 0, probe = 0, errs = 0, okc = false, dirty = false,
   armed = false, reads = 0, read_tick = -1,
   stats = { platoons = 0, delayed = 0, hastened = 0, restamped = 0, rolled = 0, implausible = 0 } }
 T._restock = RS
@@ -1292,8 +1295,8 @@ local function summary(h)
       s.npc_set, s.npc_restore, n, next(DISABLED) and "yes" or "none"))
     s.max_fat, s.min_mult, s.run_h, s.rest_h, s.grouped_h, s.ch_h, s.slow_ch_h = 0, 1, 0, 0, 0, 0, 0
     local g = HG.stats
-    if on("npc_hunger") or on("npc_feed") or on("slave_hunger") or on("npc_starve") then tlog(string.format("HUNGER day %d: visited=%d drained=%.0f ate=%d town_meals=%d slave_rations=%d supplies=%d starved=%d vanilla_ate=%d meals_short=%d meals_capped=%d floored=%d drain_h=%.1f pace=%s brake=%d refugee_food_removed=%d caught_up=%d catchup_h=%.0f catchup_ate=%d caged_skipped=%d",
-      day, g.visited, g.drained, g.ate, g.town_meals, g.slave_rations, g.supplies, g.starved, g.vanilla_ate, g.meals_short, g.meals_capped, g.floored, g.drained_h, HG.pace and string.format("%.2f", HG.pace) or "unmeasured", g.death_brake, g.refugee_food_removed or 0, g.caught_up, g.catchup_h, g.catchup_ate, g.caged_skipped or 0)) end
+    if on("npc_hunger") or on("npc_feed") or on("slave_hunger") or on("npc_starve") then tlog(string.format("HUNGER day %d: visited=%d drained=%.0f ate=%d town_meals=%d slave_rations=%d supplies=%d starved=%d vanilla_ate=%d meals_short=%d meals_capped=%d floored=%d drain_h=%.1f pace=%s brake=%d refugee_food_removed=%d caught_up=%d catchup_h=%.0f catchup_ate=%d caged_unfed=%d",
+      day, g.visited, g.drained, g.ate, g.town_meals, g.slave_rations, g.supplies, g.starved, g.vanilla_ate, g.meals_short, g.meals_capped, g.floored, g.drained_h, HG.pace and string.format("%.2f", HG.pace) or "unmeasured", g.death_brake, g.refugee_food_removed or 0, g.caught_up, g.catchup_h, g.catchup_ate, g.caged_unfed or 0)) end
     for fn, c in pairs(HG.fed_by) do tlog("HUNGER: slaves fed by " .. tostring(fn) .. " (" .. c .. ")") end
     if on("drive_probe") or on("drive_mark") then
       local nat = rawget(_G, "KMM_Native")

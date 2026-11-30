@@ -28,7 +28,7 @@ last_verified: 2026-11-23
   lock `KMM_Gov.probe_call` key `ripple_affect` (state/probe_ripple_affect.off after a crash). It adds to the vanilla
   relation loss for a crime witnessed against an ally (docs/vanilla/ref/factions-world.md), it does not replace it, but it counts that
   loss: per ally and doer the first ripple of a window (`cap_days` game days, saved with the help drops) notes the relation, and an ally
-  already down by `ripple.cap_pair` (default 12) since then, by the engine's witness hit or earlier ripples, is skipped.
+  already down by `ripple.cap_pair` (default 12) since then, by the engine's witness hit or earlier ripples, is skipped. The start relation of the allies is read when the event is queued (before the engine's hit), and one ripple is scaled down so the pair does not pass the cap (`ripple_clamped` counter).
 - Help (rules/living.json bridge.ripple.help, generated into kmm_bridge_data.lua): the same callback, a second handler `on_help`. Candidates:
   a help FactionEvent id (7..11, needs a melee blow record by the doer or against the helped power, as KMM_Deeds) or points (a number
   that is not a harm id 0..6 or 12: hand-in, reward; ids 1..6 and 12 cannot be told from points and are not taken). Per pair

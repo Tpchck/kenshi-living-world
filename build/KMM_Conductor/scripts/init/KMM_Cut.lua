@@ -616,15 +616,17 @@ local function consider(r, vk, snap, O, hours, now)
   elseif class == "bandit" and cfg("harvest") and not M.no_harvest and bounty <= cfg("harvest_max_bounty") then
     local money = money_of(w)
     if money and money < cfg("poor_money") then   -- Pocket Change purses are items, not money: a bandit carrying cats is not poor
-      local cats = cats_of(snap, wk)
-      if cats and money + cats >= cfg("poor_money") then M.stats.rich_cats = (M.stats.rich_cats or 0) + 1
-      else motive = "harvest" end
+      motive = "harvest"   -- the cats read waits until a free cutter is found (below): a look without a cutter reads no inventory
     end
   end
   if not motive then return drop("no motive (" .. class .. ")") end
   -- the winners are usually still fighting when a man falls: no free cutter (or medic kit) -> look again, no roll yet
   local cr, d = nearest(snap, wk, vch, vfid, cfg("walk_r"), { feast = motive == "feast" })
   if not cr then return skip(motive .. ": no free cutter near yet", name_of(vch)) end
+  if motive == "harvest" then
+    local cats = cats_of(snap, wk)
+    if cats and (money_of(w) or 0) + cats >= cfg("poor_money") then M.stats.rich_cats = (M.stats.rich_cats or 0) + 1; return drop("no motive (" .. class .. ")") end
+  end
   if motive ~= "harvest" and cfg("need_kit")[class] and not nearest(snap, wk, vch, vfid, cfg("treat_r"), { kit = true }) then
     return skip("amputate: no medic kit in the squad", name_of(vch))
   end

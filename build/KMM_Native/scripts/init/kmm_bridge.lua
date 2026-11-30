@@ -127,7 +127,21 @@ local function on_rel(rels, other, et, mult)
   if (B.cool[victim] or -1e9) + (R.cooldown_s or 20) > now then gov("why", "bridge_ripple", "cooldown"); return end
   if #B.q >= 8 then gov("why", "bridge_ripple", "queue full"); return end
   B.cool[victim] = now
-  B.q[#B.q + 1] = { victim = victim, actor = actor, et = et, mult = tonumber(mult) or 1, world = B.world() }   -- ptr: key (victim and actor are faction string ids)
+  -- the allies' relation to the actor now (e.pre, as help does): the engine's own witness hit comes after this read, so the tick can count it
+  local pre
+  pcall(function()
+    local fm = getGameWorld().factionMgr
+    local vf, af2 = fm:getFactionByStringID(victim), fm:getFactionByStringID(actor)
+    if not (vf and af2) then return end
+    pre = {}
+    for afid in pairs(R.factions) do
+      if afid ~= victim then
+        local af = fm:getFactionByStringID(afid)
+        if af and vf.relations:getFactionRelation(af) >= (R.ally_min or 50) then pre[afid] = tonumber(af.relations:getFactionRelation(af2)) end
+      end
+    end
+  end)
+  B.q[#B.q + 1] = { victim = victim, actor = actor, et = et, mult = tonumber(mult) or 1, pre = pre, world = B.world() }   -- ptr: key (victim and actor are faction string ids)
 end
 
 local function help_event(H, et)   -- "event" (a help FactionEvent id), "points" (not 0..6/12: harm ids, an id cannot be told from points there) or false
@@ -274,18 +288,24 @@ local function ripple_step()
           local rd = hdrop_tab(R.help or R)
           local rk = "r:" .. afid .. ">" .. e.actor
           local start = tonumber(rd[rk])
-          if not start then start = tonumber(before); rd[rk] = start end
+          local pre0 = e.pre and tonumber(e.pre[afid])
+          if not start then start = pre0 or tonumber(before); rd[rk] = start end
           local spent = (start and tonumber(before)) and (start - before) or 0
-          if spent >= (R.cap_pair or 12) then
+          local cap = R.cap_pair or 12
+          local rmult = e.mult * (R.mult or 0.5)
+          -- one ripple is about the engine's own hit times the ripple share: scale it down so the pair does not pass the cap
+          local est = (pre0 and tonumber(before)) and (pre0 - before) * (R.mult or 0.5) or 0
+          if est > 0 and spent + est > cap and spent < cap then rmult = rmult * (cap - spent) / est; B.stats.ripple_clamped = (B.stats.ripple_clamped or 0) + 1 end
+          if spent >= cap then
             B.stats.ripple_capped = (B.stats.ripple_capped or 0) + 1
             gov("why", "bridge_ripple", "ally already cut by the engine and earlier ripples (cap_pair)")
           else
-          local ran, why = guarded_call(function() af.relations:affectRelations(actor, e.et, e.mult * (R.mult or 0.5)) end)
+          local ran, why = guarded_call(function() af.relations:affectRelations(actor, e.et, rmult) end)
           if not ran then error(tostring(why), 0) end
           B.stats.ripple = B.stats.ripple + 1
           told = true; gov("did", "bridge_ripple")
           dlog(string.format("bridge ripple: %s heard of the attack on %s (event %s, mult %s, relation %s -> %s)", aname, R.factions[e.victim],
-               tostring(e.et), tostring(e.mult * (R.mult or 0.5)), tostring(before), tostring(af.relations:getFactionRelation(actor))))
+               tostring(e.et), tostring(rmult), tostring(before), tostring(af.relations:getFactionRelation(actor))))
           end
         end
       end

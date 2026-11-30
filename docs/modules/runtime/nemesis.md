@@ -45,7 +45,7 @@ last_verified: 2026-11-23
 - Save: outlaw records with `pg`; kmod.py shows the native memory of an NPC about the player.
 
 ## Duplicates
-- Rival bounty: Nemesis never writes `o.b` itself; the daily flat `bounty_day` and the +1500 of a new meeting go through `KMM_Outlaws.add_base` (into `o.bb`, no `esc`), and Outlaws B1 is the only percent grower and decayer. Signs: `b1 npc grow:` lines naming a rival; an old save's `o.b` stays as is.
+- Rival bounty: Nemesis never writes `o.b` itself; the daily flat `bounty_day` and the +1500 of a new meeting go through `KMM_Outlaws.add_base` (into `o.bb`, no `esc`), and Outlaws B1 is the only percent grower and decayer. Failures of that call are counted (`KMM_Nemesis.base_fail()`, the first one logged as `add_base failed`). Signs: `b1 npc grow:` lines naming a rival; an old save's `o.b` stays as is.
 - Revenge and hunt campaigns: stream synergy (`revenge`, `ladder`, `hunts`, `recognition`) starts vanilla campaigns; Nemesis owns the personal rival
   and must not start a second campaign for the same gang (T-001 H lists these places).
 - T-010 (1): the named hunter no longer emits its own `nemesis_hunter` event: `on_hunt` returns name, line and counts, Traces puts them into its `bounty_hunters` event.

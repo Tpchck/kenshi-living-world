@@ -98,7 +98,7 @@ last_verified: 2026-11-23
 - Template clones do not inherit the "NPC alive" world state of their source (by design, see stream traces).
 
 ## Signs in save/log
-- Save: `S.tgm.po[trader id]` holds the original `priceMultWhenITrade` of each trader the price fallback touched; a value that differs from the live field after a load is the engine keeping our write, and the fallback no longer compounds it.
+- Save: `S.tgm.po[trader id] = {v, d}` (value, last seen day; traders only, entries unseen for 30 days are dropped once a day) holds the original `priceMultWhenITrade` of each trader the price fallback touched; a value that differs from the live field after a load is the engine keeping our write, and the fallback no longer compounds it.
 - `[KMM_Traces]` lines in debug.log (`TGM probe OK`, `base raid repelled`); session_report markers "trace cancelled", "herald ok=".
 - kmod.py: squads named by the model in the zone with the player, `_persistentSquad` set.
 - Frame spikes: the loot scan and the weapon pass now run on the other snapshot beat than the dead and lost scans (all four shared one

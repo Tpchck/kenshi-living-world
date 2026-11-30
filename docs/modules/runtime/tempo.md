@@ -21,7 +21,7 @@ last_verified: 2026-11-23
   prosperity) clamped 0.08-1.5 of its base (a sacked town is nearly dry), cap 25,000. The base is the trader's first-seen cash (the fixed till of
   tools/streams/fix.py `vendor_cash_cap.till`, bounded by `till_base_lo` and 1.5 x `till_base`); a trader whose cash at first sight is above `till_max`
   (the legendary tills of fix.json `vendor_cash_cap.legendary`) and `till_legendary` (params.tempo, trader names) are never touched
-  (stats `legend`). One owner chain (30.11): the data till sets the base, the vanilla restock re-rolls it, Tempo writes only when the platoon's refresh stamp (`traderInventoryRefreshTime`, the one Stock asks the vanilla refresh by) moved since its last look; first sight and an unreadable stamp write nothing. Sign: tempo.log `TILL probe`, `TILL town`, `TILL day` (`after_refresh`, `no_stamp` counters); setMoney on trader cash is unproven (a miss disables the block).
+  (stats `legend`). One owner chain (30.11): the data till sets the base, the vanilla restock re-rolls it, Tempo writes only when the platoon's refresh stamp (`traderInventoryRefreshTime`, the one Stock asks the vanilla refresh by) moved since its last look; first sight and an unreadable stamp write nothing. A trader is read once a game day (`R.last`); Restock's own shift right after a vanilla restamp is not a second refresh (`own_shift` counter). Sign: tempo.log `TILL probe`, `TILL town`, `TILL day` (`after_refresh`, `no_stamp` counters); setMoney on trader cash is unproven (a miss disables the block).
 
 - Cash writers (audit 30.11): the data purse (base), the vanilla restock and shoppingecon (re-roll, `wages`), this till (after the refresh),
   and the plugin FixShoppingWages (a daily allowance for NPC buying at the player's counter, `GameWorld::dailyUpdates`, not changed, effect
@@ -99,10 +99,10 @@ last_verified: 2026-11-23
   way: both the pace measurement (`measure_pace`) and the NPC drain divide or multiply by the same `calculateHungerMult()` the plugin changes, so a
   plugin effect on a character is inside `mult`, never inside `pace`. No code change.
 - Cage prisoners (audit 30.11): PersistentPrisoners (option "Allow starvation", default ON; with OFF it feeds cage prisoners toward Minimum Nu 100;
-  no PersistentPrisoners.ini was found, so the default holds; player squad hunger stays native) keeps people in the player's cages. Tempo skips
-  every character `KMM_Gov.captive` reads as caged (`skip_caged`, re-read every `cage_recheck_h` 2 game hours; unreadable = not caged): no drain,
-  no meal. Cages of other factions are skipped too (the cage floor is vanilla's; the player-cage ownership read is unproven). Sign: tempo.log
-  `HUNGER day N` ends with `caged_skipped=`.
+  no PersistentPrisoners.ini was found, so the default holds; player squad hunger stays native) keeps people in the player's cages. Tempo drains
+  every character `KMM_Gov.captive` reads as caged like anyone (`skip_caged`, re-read every `cage_recheck_h` 2 game hours; unreadable = not caged) but
+  never gives it a meal (no try_eat, town meal, slave ration or supply): captives starve unless their keeper feeds them (docs/vanilla/gameplay-pipeline.md,
+  world-and-economy.md). Sign: tempo.log `HUNGER day N` ends with `caged_unfed=` (visits of caged characters).
 
 ## World cycle (29.11)
 - A hunger death in a town lowers the Conductor pop (`KC.hunger_death`) and the brake `town_pop_min` reads the same number, so deaths stop by themselves:

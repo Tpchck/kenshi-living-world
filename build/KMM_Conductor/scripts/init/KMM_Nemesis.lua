@@ -1606,10 +1606,18 @@ function N.player_lost(pc, px, pz, now)
   c.beat, c.plost, c.last = true, true, now
   N.log(string.format("beaten: %s went down to %s (%s)%s", pname, wn, wf, c.lead and " leader" or ""))
 end
+N.base_fail = 0   -- Outlaws.add_base errors (counted, first one logged)
+local function add_base_safe(M, o, amt, deed)
+  local ok, err = pcall(M.add_base, o, amt, deed)
+  if not ok then
+    N.base_fail = N.base_fail + 1
+    if N.base_fail == 1 then pcall(N.log, "add_base failed: " .. tostring(err)) end
+  end
+end
 function N.again(M, O, D, C, S, r, c)   -- снова уложен и снова оставлен жить: растёт
   r.pg.met = (r.pg.met or 1) + 1
   r.t = math.min(3, r.t + 1)
-  pcall(M.add_base, r, 1500, true)   -- сумму пишет только Outlaws
+  add_base_safe(M, r, 1500, true)   -- сумму пишет только Outlaws
   if r.pg.met == 2 then
     r.pg.aka = r.pg.aka or {}
     r.pg.aka[#r.pg.aka + 1] = r.n
@@ -1690,7 +1698,7 @@ function N.day_step(M, O, D, C, S, day)
   local rivals = N.rivals(O)
   if #rivals == 0 then gov("why", "no living rival") end
   for _, o in ipairs(rivals) do
-    pcall(M.add_base, o, cfg.bounty_day)   -- сумму пишет только Outlaws (его база, затем процентный рост B1)
+    add_base_safe(M, o, cfg.bounty_day)   -- сумму пишет только Outlaws (его база, затем процентный рост B1)
     gov("tried")
     if day - (o.pg.grown or o.pg.day) >= cfg.grow_days and o.t < 3 then o.t = o.t + 1; o.pg.grown = day; gov("did")
     else gov("why", o.t >= 3 and "rival at the top tier" or "growth not due yet") end
@@ -2565,6 +2573,7 @@ KMM_Nemesis = {
   chronicle_off = function() return N.chron_off end,
   on_trade = function(a, b) return N.on_trade(a, b) end,
   player_title = function() local C = rawget(_G, "KMM_Conductor"); return C and N.title(C) end,
+  base_fail = function() return N.base_fail end,
   counts = function() local C = rawget(_G, "KMM_Conductor"); local S = C and C.state(); return S and N.state(S).cnt or {} end,
   company = function() local C = rawget(_G, "KMM_Conductor"); local S = C and C.state(); return S and N.state(S).co end,
   captives = function() local C = rawget(_G, "KMM_Conductor"); local S = C and C.state(); return S and N.state(S).captives or {} end,

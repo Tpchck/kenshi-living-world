@@ -1995,6 +1995,7 @@ local function lost_scan(px, pz, snap)
 end
 
 ---------------------------------------------------------------------------------------------- цены у торговцев
+local PO_DAY = { d = -1, seen = {} }   -- день последней чистки S.tgm.po
 local price_orig = {}   -- исходный множитель по строковому ID отряда (userdata из множеств каждый раз новые — ключом быть не могут)
 -- TGM (2026-11-14): проба ТОЛЬКО ЧТЕНИЯ родной таблицы цен города (Town.tradeGoodsMults, ogre_unordered_map<GameData*, float>) — раз за сессию,
 -- у первого торговца рядом: доступна ли из Lua и что в ней. Цель — перенести наши цены с priceMultWhenITrade на родной мап (виден в окне торговли).
@@ -2248,11 +2249,26 @@ local function prices(px, pz, snap)
     local key, pl, fid = r.pkey, r.pl, r.fid
     if key ~= "" and pl and fid and not seen[key] and dist(px, pz, r.x, r.z) <= rad then
       seen[key] = true
-      if price_orig[key] == nil then
-        -- исходный множитель живёт в сейве (S.tgm.po): если движок сохранил нашу запись, новая сессия не примет её за исходное и не умножит снова
-        local okp, saved = pcall(function() local S = C.state(); S.tgm = type(S.tgm) == "table" and S.tgm or {}; S.tgm.po = S.tgm.po or {}; return S.tgm.po end)
-        if okp and saved[key] == nil then saved[key] = pl.priceMultWhenITrade or 1 end
-        price_orig[key] = (okp and saved[key]) or pl.priceMultWhenITrade or 1
+      -- исходный множитель торговца живёт в сейве (S.tgm.po[key] = {v, d}): если движок сохранил нашу запись, новая сессия не примет её за исходное и не умножит снова.
+      -- Только торговцы; запись, не виденная 30 дней, снимается (раз в день).
+      local trd = pkf(r, "trader")
+      local day = NAT.day()
+      if price_orig[key] == nil or (trd and PO_DAY.seen[key] ~= day) then
+        local okp, saved = false, nil
+        if trd then okp, saved = pcall(function() local S = C.state(); S.tgm = type(S.tgm) == "table" and S.tgm or {}; S.tgm.po = S.tgm.po or {}; return S.tgm.po end) end
+        if okp and PO_DAY.d ~= day then
+          PO_DAY.d = day
+          for k2, e2 in pairs(saved) do if type(e2) ~= "table" or day - (tonumber(e2.d) or 0) > 30 then saved[k2] = nil end end
+        end
+        if okp then
+          local e = saved[key]
+          if type(e) ~= "table" or e.v == nil then e = { v = pl.priceMultWhenITrade or 1 }; saved[key] = e end
+          e.d = day
+          PO_DAY.seen[key] = day
+          if price_orig[key] == nil then price_orig[key] = e.v end
+        elseif price_orig[key] == nil then
+          price_orig[key] = pl.priceMultWhenITrade or 1
+        end
       end
       if not TGM.done and not TGM.tried[key] then TGM.tried[key] = true; TGM.probe(pl, r.ch) end   -- разные торговцы, не один и тот же
       local mult = C.price_mult(fid)   -- полка своего города (склад): дефицит дороже, избыток дешевле

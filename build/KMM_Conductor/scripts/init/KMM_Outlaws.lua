@@ -427,6 +427,7 @@ function M.add_base(o, amt, deed)   -- единственная запись б�
   if amt <= 0 or type(o) ~= "table" then return 0 end
   local lf = o.lf or M.law(o.g)
   if o.b > 30000 then amt = math.floor(amt * 30000 / o.b) end
+  if amt <= 0 then return 0 end   -- scaled to nothing: neither a base nor a deed is recorded
   o.bb = o.bb or {}
   o.bb[lf] = (o.bb[lf] or 0) + amt
   o.b = o.b + amt
