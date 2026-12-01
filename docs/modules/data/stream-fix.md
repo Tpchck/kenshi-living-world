@@ -207,3 +207,27 @@ World audit follow-up:
   body. Counters `edge_relics_lair_only`, `edge_relics_prize_only`, `edge_relics_overlap` (0). Unproven: that a champion appears (no win in relicrace.log yet).
 - `faction_merge`: the `bar squads` of a merged twin faction move to the main faction (repointed); a row the main faction already holds, or a ghost target, is dropped.
   Counters `faction_merge_bar_repointed`, `faction_merge_bar_dropped`. Test: tools/test/test_fix_relic_bar.py. Not measured on the merged data (no build run).
+
+## Cyber layer and beast hunters in the fix stream
+- Cyber layer (T-014 step 2, ADR 0006; tools/streams/cyber.py, rules/streams/cyber.json, switch `enabled`; called by fix.py after the loot groups,
+  test tools/test/test_cyber.py): limb prices by arms tier, one limb shop list per culture, limb loot on slaver and manhunter squads, limbs in lair
+  treasure lists, augmented warbands through the vanilla CHARACTER `robot limbs`; returned limbs (`returned`) are described in stream-living.md and
+  stream-traces.md. Seeded by `seed`, so a rebuild gives the same world. Counters `cyber_price_*`, `cyber_shop_*`, `cyber_loot_*`, `cyber_lair_*`,
+  `cyber_warband_*`, `limbs_*`. Sign: a slaver or manhunter squad shows a robotic limb in its camp loot; a shop of a cultural town lists limbs.
+- Beast hunters (K4 hunters only, `beast_hunters`, fix.beast_hunters after `rivals`, switch `enabled`, test tools/test/test_beast_hunters.py): Tech Hunters,
+  Bounty Hunters and Cannibal Hunters get relation -60 to every wild beast faction, so their ordinary attack-enemies fires on a beast they meet.
+  A beast faction is picked by data: it owns animal squads, no squad of people (one `_test` squad aside), no robot, playable or grazer race (special
+  food) among its animals; a faction of a person (farm and caravan animals, pets, herders: Nomads, Free Traders, Crab Raiders ...), the umbrella
+  `Wildlife` (its Mourn HQ squad runs a shop), herds (Herbivore, Goats, Wild Bulls), crabs and robots are never in it. Skipped by name: Chimpanzees,
+  Crop Lice, Striders. A hunter pair that already has a relation is kept. Counters `beast_hunt_factions` 37, `beast_hunt_pairs` 108 (test run on the
+  merged data), `beast_hunt_skip:<name>`. No butchering (the loot task is unproven). Relations live in the save: only a new game reads them; a
+  running save does not change. Unproven: that a negative relation alone makes hunters attack beasts in the engine. Load cost: none at runtime
+  (data only, three faction records).
+- Work for Cats wage (A5, third-party file, owner 01.12): the plugin's WorkForCats.ini (workshop 3802290991, UTF-16) was `WageAtSkill0=20`,
+  `WageAtSkill100=200` cats per in-game hour; now 6 and 60 (a day of work 144 at skill 0, 1,440 at a master, with the relation bonus up to +20%), so
+  hired bench work stays below a mercenary's day (1,000-2,000) and the capped escort (6,000), and a town till stays a finite thing. Original copy:
+  backup/third_party/WorkForCats_20261201/WorkForCats.ini. A Steam update of the mod restores the old values. Unproven: that the plugin reads the
+  file as the comments say.
+- E12 closed without code: Escort Mission pay lines (176) are gated only by the player's money (DC_PLAYERMONEY thresholds 10,000 .. 100,000, the
+  rest by the NPC's state); no dialogue condition reads a region, biome or danger, and vanilla hire and escort prices are fixed wages. Pay by road
+  danger would need a Lua read of the place, outside this stream; the cap of `income_caps` stays the only change.

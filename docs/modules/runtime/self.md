@@ -22,7 +22,7 @@ last_verified: 2026-11-23
 
 ## How it works
 - Scan every `scan_seconds` 3 in `radius` 6000 around the player. Flee threshold: faction data `run away ratio` (flee.json from stream behavior,
-  149 factions); Lua `flee_loss_share` 0.5 only where data has none; tier `fanatic` does not flee. Tier of the player read from worn items
+  56 factions, those with a ratio or `never`; the rest read the Lua rule); Lua `flee_loss_share` 0.5 only where data has none; tier `fanatic` does not flee. Tier of the player read from worn items
   (`Inventory:getAllItems`, data/catalog.json); `weak_tier_gap` 1.5.
 - KO hold: plugin hook of `MedicalSystem::canGetUpWakeUp` (KMM_Native 2.7.1, worker thread, `KMM_Native.ko_hold` / `ko_release`); fallback
   `MedicalSystem:knockoutForceTimer`, also pulled beside the plugin hold when `knockoutTimer` is shorter than the window (T-008). Log `KO hold ... via=native+timer timer=<before>-><after>`;

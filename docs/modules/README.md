@@ -60,6 +60,7 @@ medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_
 | stream elite | data | P4 | on | [data/stream-elite.md](data/stream-elite.md) |
 | stream atlas | data | P1 | on | [data/stream-atlas.md](data/stream-atlas.md) |
 | stream fix | data | infra | on | [data/stream-fix.md](data/stream-fix.md) |
+| stream cyber (runs inside fix) | data | P3 | on | [data/stream-fix.md](data/stream-fix.md#cyber-layer-and-beast-hunters-in-the-fix-stream) |
 | stream synergy | data | P3 | on | [data/stream-synergy.md](data/stream-synergy.md) |
 | stream living | data | P3 | on | [data/stream-living.md](data/stream-living.md) |
 | stream wanted | data | P3 | on | [data/stream-wanted.md](data/stream-wanted.md) |

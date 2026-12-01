@@ -29,6 +29,7 @@ def build(ctx, s, rules):
     homeless_faction(ctx, s, rules)
     xp_curve(ctx, s, rules)
     rivals(ctx, s, rules)
+    beast_hunters(ctx, s, rules)
     text_en(ctx, s, rules)
     bounty_one_source(ctx, s, rules)
     tk_named(ctx, s, rules)
@@ -1931,6 +1932,67 @@ def rivals(ctx, s, rules):
     json.dump({"_doc": "RIVALS Q1 (fix.py rivals): шаблоны отрядов-искателей с пакетом LOOTING, по ним KMM_RelicRace узнаёт грабителей руин (X4)",
                "prospectors": looters}, open(dst, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
     s.report["rivals_looters_json"] = len(looters)
+
+
+def beast_hunters(ctx, s, rules):
+    """K4 (hunters only, docs/ideas/ecology-world.md 5): the hunter factions get a negative relation to the wild beast factions, so
+    their ordinary attack-enemies fires on a beast they meet. A beast faction is data-picked: it owns animal squads, no squad of
+    people (a '_test' squad aside), no robot or playable race, no grazer (a race with special food: herds, goats, bulls, crabs) among its
+    animals; a squad of a person's faction (farm and caravan animals, pets, herders) is never in such a faction, so it stays safe.
+    A pair the hunter already has a relation for is kept. rules fix.json beast_hunters: {enabled, hunters {name: sid}, value, skip names}.
+    Counters: beast_hunt_pairs, beast_hunt_factions, beast_hunt_skip:<name>. Relations live in the save: only a new game reads them."""
+    BH = rules.get("beast_hunters") or {}
+    if not BH.get("enabled"):
+        return
+    M = ctx.M
+    MAXI = 2147483647
+
+    def live(rs):
+        return [r for r in rs if r.v0 and 0 < r.v0 < MAXI]
+
+    def race_of(c):
+        return M.get(c.refs["race"][0].target) if c.refs.get("race") else None
+
+    def has_people(q):
+        return bool(live(q.refs.get("leader", []) + q.refs.get("squad", []) + q.refs.get("squad2", [])))
+
+    info = {}
+    for q in sorted(ctx.all("SQUAD_TEMPLATE"), key=lambda x: x.sid):
+        an = live(q.refs.get("animals", []) + q.refs.get("animals2", []))
+        for fr in q.refs.get("faction", []):
+            if fr.target not in M or M[fr.target].type_name != "FACTION":
+                continue
+            d = info.setdefault(fr.target, {"animals": 0, "people": 0, "bad": 0})
+            if has_people(q) and not (q.name or "").startswith("_test"):
+                d["people"] += 1
+            if an:
+                d["animals"] += 1
+                for a in an:
+                    c = M.get(a.target)
+                    r = race_of(c) if c is not None else None
+                    if r is None or r.values.get("is robot") or r.values.get("playable") or r.refs.get("special food"):
+                        d["bad"] += 1
+    skip = {x.lower() for x in BH.get("skip", [])}
+    value = int(BH["value"])
+    targets = []
+    for fsid, d in sorted(info.items()):
+        f = M[fsid]
+        if not ctx.in_game(fsid) or fsid in ctx.ghost or not d["animals"] or d["people"] or d["bad"]:
+            continue
+        if (f.name or "").lower() in skip:
+            s.report["beast_hunt_skip:" + f.name] = 1
+            continue
+        targets.append(fsid)
+    for hname, hsid in sorted(BH["hunters"].items()):
+        h = M.get(hsid)
+        if h is None or h.type_name != "FACTION" or h.name != hname:
+            raise KeyError(f"beast_hunters: faction {hname} {hsid} not found")
+        have = {r.target for r in h.refs.get("relations", [])}
+        new = [Ref(t, value, 0, 0) for t in targets if t not in have and t != hsid]
+        if new:
+            s.add_refs(hsid, "relations", new)
+            s.report["beast_hunt_pairs"] += len(new)
+    s.report["beast_hunt_factions"] = len(targets)
 
 
 def peers(ctx, s, P):
