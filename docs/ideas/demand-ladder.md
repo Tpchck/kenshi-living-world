@@ -47,8 +47,8 @@ Raiders, City Tax Collector, Social Lives TAKE_MONEY lines.
   The bank is not gated: nothing but its own repayment pays it.
 
 ## Not supported (no lever yet)
-- A repayment of the Blackshifters' own debt is a credit like any other, so it also pauses their collectors (the credit does not
-  say which line paid). A loan repaid in full leaves no debt to collect; a second loan still owed waits out the pause.
+- A repayment of a debt (script kind "debt", `KC.PAY.credit` kind) credits the lender's wealth but records no payment day, so it
+  starts no pause: the collectors of a second loan still owed stay free to collect.
 - Bank messengers and the recovery campaign, and the Blackshifter runner, are not gated (campaigns, not talk).
 - NPC squads: there is no record of an NPC paying an NPC faction, so the ladder is the player's only.
 - Vanilla and third-party collectors are paid in their own dialogues and are never seen by the runtime.

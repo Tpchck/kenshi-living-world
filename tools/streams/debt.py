@@ -69,7 +69,7 @@ class _Maker:
             sid = f"{self.base + at}-{self.s.mb.filename}"
             if sid in self.M or sid in self.s.mb.items:
                 raise RuntimeError(f"debt: sid {sid} is taken")
-            self.acts[key] = payscript.item(self.s, sid, "faction", faction, cats)
+            self.acts[key] = payscript.item(self.s, sid, "debt", faction, cats)
         return self.acts[key]
 
     def line(self, speaker, texts, nxt=(), **refs):

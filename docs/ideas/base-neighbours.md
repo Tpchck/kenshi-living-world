@@ -87,3 +87,5 @@ the full merged chain of the build was NOT loaded, so a mod's later change to th
   Researcher IV, V, VI, not the benches named above. Empire: the record is "Empire peasants illegal buildings"
   (1535209-Books+.mod, the hemp chain). Only these two cultures ban buildings. Human Skins "happy buildings": Skinning
   Station, Peeler Machine (71-Brotherhood of Flesh.mod). No Holy "sees illegal building" line exists; event 68 is untraced.
+
+01.12: items 5-7 not built: vanilla base visits and raids cover them (owner's word).

@@ -850,7 +850,7 @@ end
 -- pact at 30, against trade_gain 12 and recruit_cost 20), so wealth_shift lifts its gear tier, elite gate and recruits. The cats are
 -- known only to the line that took them (a dialogue script: "run lua script" is unproven in game; first-call probe below).
 KC.PAY = KC.PAY or {}
-function KC.PAY.credit(fid, cats, what)
+function KC.PAY.credit(fid, cats, what, kind)
   local f = KC.S and KC.S.F[fid]
   local k = (KC.P and KC.P.utility and KC.P.utility.pay_wealth_div) or 100
   cats = tonumber(cats) or 0
@@ -861,8 +861,10 @@ function KC.PAY.credit(fid, cats, what)
   S.stats = S.stats or {}
   S.stats.pay_cats = (S.stats.pay_cats or 0) + cats
   S.stats.pay_n = (S.stats.pay_n or 0) + 1
-  S.paid = type(S.paid) == "table" and S.paid or {}   -- the day of the last payment per faction: the shared pause (KC.PACT.held)
-  S.paid[fid] = { d = pact_day(), c = cats, w = tostring(what) }
+  if kind ~= "debt" then   -- a repayment of a debt starts no pause: the debt collectors of that lender stay free to collect what is left
+    S.paid = type(S.paid) == "table" and S.paid or {}   -- the day of the last payment per faction: the shared pause (KC.PACT.held)
+    S.paid[fid] = { d = pact_day(), c = cats, w = tostring(what) }
+  end
   KC.dlog(string.format("pay: %s took %d cats (%s) -> wealth +%.1f (shift %d -> %d)", tostring(fid), cats, tostring(what), cats / k, before, KC.wealth_shift(fid)))
   return true
 end
@@ -875,6 +877,8 @@ function KC.PAY.script(kind, key, cats)
     return ok
   elseif kind == "faction" then
     return KC.PAY.credit(tostring(key), cats, "script")
+  elseif kind == "debt" then
+    return KC.PAY.credit(tostring(key), cats, "debt", "debt")
   end
   return false
 end
