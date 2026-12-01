@@ -72,5 +72,5 @@ last_verified: 2026-11-23
   `income_caps` of stream fix (stream-fix.md); nothing is added here.
 - Item 20, the sources of demanded sums (list, no data change): vanilla visit taxes (Empire/UC TaxMan 3000 a week, Guild TaxMan), Social Lives UC and Holy Nation
   (TAKE_MONEY lines), Kaizo, Rusty Raiders (lines up to 100000), City Tax Collector; ours: pact (base_raids 3000/2000/1500/1000), turf tiers, Diplo tribute (money band share 0.1),
-  road tribute and racket (Lua), debt. One ladder and one shared pause need a runtime counter of what was paid in the last days (the debt ledger is the
-  model); stays open: change needed in KMM_Diplo and base_raids parameters, not in data.
+  road tribute and racket (Lua), debt. The shared pause is built: docs/ideas/demand-ladder.md (runtime in the conductor's pact reader,
+  number in rules/base_raids.json `ladder`).

@@ -820,18 +820,25 @@ function KC.PACT.broken(fid)
   end
   return nil
 end
--- one reader: true while a paid pact of this power runs (the same test as the reserved state). Model raids and ore tax of a held power
--- stay off (CA.base_try, CA.tax_try); vanilla tax, tribute and prayer visits are never gated by the pact.
+-- one reader: true while a paid pact of this power runs (the same test as the reserved state), or while the shared pause after the
+-- faction's last payment runs (ADR 0016 item 20, docs/ideas/demand-ladder.md: base_raids.json ladder.pause_days, the day kept by
+-- KC.PAY.credit in S.paid). Model raids and ore tax of a held faction stay off (CA.base_try, CA.tax_try, the planner) and a pact
+-- power's state is set (KC.PACT.sync); vanilla tax, tribute and prayer visits are never gated by the pact.
 function KC.PACT.held(fid)
-  local D, P = KC.PACT.data(), KC.S and KC.S.pact   -- read only: the slot is made by a signing, not by a question
-  if not (D and type(P) == "table" and type(P.p) == "table" and fid) then return false end
-  local day = pact_day()
-  for _, row in ipairs(D.pact) do
-    if row.faction == fid then
-      local r = P.p[row.key]
-      if r ~= nil and (r["until"] or 0) >= day and KC.PACT.broken(fid) == nil then return true end
+  local D, S = KC.PACT.data(), KC.S   -- read only: no slot is made by a question
+  if not (D and S and fid) then return false end
+  local P, day = S.pact, pact_day()
+  if type(P) == "table" and type(P.p) == "table" then
+    for _, row in ipairs(D.pact) do
+      if row.faction == fid then
+        local r = P.p[row.key]
+        if r ~= nil and (r["until"] or 0) >= day and KC.PACT.broken(fid) == nil then return true, "pact" end
+      end
     end
   end
+  local L, pd = D.ladder, type(S.paid) == "table" and S.paid[fid]
+  if type(L) == "table" and L.enabled and type(pd) == "table" and day - (tonumber(pd.d) or -1e9) < (tonumber(L.pause_days) or 0)
+     and KC.PACT.broken(fid) == nil then return true, "pause" end
   return false
 end
 function KC.PACT.skip(what)
@@ -854,6 +861,8 @@ function KC.PAY.credit(fid, cats, what)
   S.stats = S.stats or {}
   S.stats.pay_cats = (S.stats.pay_cats or 0) + cats
   S.stats.pay_n = (S.stats.pay_n or 0) + 1
+  S.paid = type(S.paid) == "table" and S.paid or {}   -- the day of the last payment per faction: the shared pause (KC.PACT.held)
+  S.paid[fid] = { d = pact_day(), c = cats, w = tostring(what) }
   KC.dlog(string.format("pay: %s took %d cats (%s) -> wealth +%.1f (shift %d -> %d)", tostring(fid), cats, tostring(what), cats / k, before, KC.wealth_shift(fid)))
   return true
 end
@@ -917,10 +926,9 @@ function KC.PACT.sync()
   local D, P = KC.PACT.data(), KC.PACT.slot()
   local n = rawget(_G, "KMM_Native")
   if not (D and P and type(n) == "table" and n.ws_set and n.ws_get) then return 0 end
-  local day, changed = pact_day(), 0
+  local changed = 0
   for _, row in ipairs(D.pact) do
-    local r = P.p[row.key]
-    local want = (r ~= nil and (r["until"] or 0) >= day and KC.PACT.broken(row.faction) == nil) or false
+    local want = KC.PACT.held(row.faction) == true   -- the pact term or the shared pause after a payment (item 20)
     local okg, cur = pcall(n.ws_get, row.state)
     if not okg then cur = nil end
     if (cur == true) ~= want then

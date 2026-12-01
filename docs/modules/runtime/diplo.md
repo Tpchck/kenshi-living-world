@@ -41,6 +41,10 @@ last_verified: 2026-11-23
 - debug.log `DIPLO_COND first call reached Lua (registered with workerThread)` once: the condition hook also answers game worker-thread calls (it reads only WV; the load gate is a flag the tick sets).
 - debug.log `[KMM_Diplo] DIPLO_WORLD`, `DIPLO_COND`; session_report "dialogue bridge lines N, diplomacy decisions N".
 - Save: relation deltas after a talk (kmod.py), tribute money moved.
+- Demand ladder (docs/ideas/demand-ladder.md): a paid counter goes through `pay_credit`, so it starts the faction's shared pause
+  (conductor `S.paid[fid]` in the save; its model raids and ore tax skip with `pact_base_skip` / `pact_tax_skip`). Diplo names a
+  price only when the player asks, so it does not read the pause.
+- X3 duel records hold no engine object: `rec` is { name, handle string }, the duel and the ask keep handles (traced 01.12).
 
 ## Duplicates
 - Vanilla leader talk and the Kaizo / Talkative mods stay; KMM Diplomacy only appears with the seal, so it overlaps nothing.

@@ -24,6 +24,14 @@ Nation, Dust Bandits. Every territorial hostile campaign of the power needs the 
 a term (the same ws_set bridge as the turf states); a silent bridge leaves vanilla raids.
 One owner of the peace payment: the vanilla tax, tribute and prayer visits (campaign names with tax, tribute or prayer: UC TaxMan chain, Guild TaxMan, Shek Tribute, Holy Prayer) are paid to their own collector and never carry the pact state (rules pact.vanilla_visit_names); the pact buys off only retaliation, revenge and hunt campaigns (UC nobles, Eyegore, elite hunters; Shek Esata; Holy assaults; Dust demands), which vanilla has no payment for. Dropped by this rule: Traders Guild Visit TaxMan. Sign: the test checks that no gated campaign matches.
 
+## Shared pause (ADR 0016 item 20, docs/ideas/demand-ladder.md)
+rules/base_raids.json `ladder` (enabled, pause_days 7) is written to build/KMM_Conductor/base_raids.json `ladder`. Every paying line of ours
+(pact, turf toll, debt repayment, Diplo counter, beggar) ends in `KC.PAY.credit`, which keeps the day of the last payment per faction
+(`S.paid[fid] = { d, c, w }`). `KC.PACT.held(fid)` is true while a pact term runs or for pause_days after that payment (not for a broken or
+gone power): the faction's model raids and ore tax collector skip, and a pact power's state is set for the pause too. Report
+`base_raids_ladder_pause_days 7`; save: `S.paid` in the conductor state; `pact_base_skip` / `pact_tax_skip` rising without a pact. Turf toll
+crews and debt collectors (data) do not read the pause yet.
+
 ## Hunger (item 10)
 Seven regions with 3 or more placed towns and no farm-named town (Skinner's Roam, The Great Desert, Stenn Desert, Ashlands, Bonefields, Okran's Gulf, Border
 Zone): "KMM hunger: <region>" (reserved, false in vanilla) gates a copy of the Starving bandit mob in the region's homeless spawns (weights 3-8, at most 3 % of

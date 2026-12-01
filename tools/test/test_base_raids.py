@@ -88,6 +88,12 @@ def main():
             for cat in ("victory trigger", "loss trigger", "squads to use", "trigger player ally"):
                 check(not it.refs.get(cat), f"{k2} outcome field {cat} written")
     check(not d["hunger"] and not R["hunger"].get("enabled"), "hunger robbers have one owner (living.json frontline.hunger)")
+    # item 20: the shared pause reaches the runtime file and the report; switched off it is left out (the pact alone holds)
+    LD = R["ladder"]
+    check(d.get("ladder") == {"enabled": True, "pause_days": LD["pause_days"]} and rep.get("base_raids_ladder_pause_days") == LD["pause_days"], "ladder pause")
+    nol = json.loads(json.dumps(R))
+    nol["ladder"]["enabled"] = False
+    check("ladder" not in run(nol)[1], "ladder switch off")
     off = json.loads(json.dumps(R))
     off["enabled"] = False
     check(run(off)[1] is None, "switch off")

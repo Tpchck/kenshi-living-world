@@ -340,6 +340,25 @@ do
   S.pact = nil; KCi.PACT.D = { enabled = true, pact = { { key = "dust", faction = A, name = "Dust Bandits", state = pst, price = 500, days = 7 } } }
   check(KCi.PACT.held(A) == false and S.pact == nil, "held() does not create the pact slot")
   S.pact, KCi.PACT.D = nil, nil
+  -- item 20 (docs/ideas/demand-ladder.md): one shared pause. Any paying line (here a toll credited to the power) holds its raids
+  -- and sets the pact state for pause_days; a broken power holds nothing; the switch off leaves the pact alone
+  KCi.PACT.D = { enabled = true, ladder = { enabled = true, pause_days = 7 }, pact = { { key = "dust", faction = A, name = "Dust Bandits", state = pst, price = 500, days = 7 } } }
+  S.pact, S.paid, WS[pst] = nil, nil, nil
+  S.last_day, KCi.DAY = 200, 200
+  check(KCi.PACT.held(A) == false, "pause: nothing paid, nothing held")
+  check(C.pay_credit(A, 300, "toll test") == true and S.paid[A].d == 200 and S.paid[A].c == 300, "the credit keeps the day of the payment")
+  local ph, pwhy = KCi.PACT.held(A)
+  check(ph == true and pwhy == "pause", "a toll holds the faction (" .. tostring(pwhy) .. ")")
+  KCi.PACT.sync(); check(WS[pst] == true, "the pause sets the pact state")
+  S.last_day, KCi.DAY = 206, 206; check(KCi.PACT.held(A) == true, "the last day of the pause holds")
+  S.last_day, KCi.DAY = 207, 207; check(KCi.PACT.held(A) == false, "the pause ran out")
+  KCi.PACT.sync(); check(WS[pst] == false, "the state is cleared after the pause")
+  C.pay_credit(A, 300, "toll test"); xs.g[A] = { st = "headless" }
+  check(KCi.PACT.held(A) == false, "a broken power holds no pause")
+  xs.g[A] = nil
+  KCi.PACT.D.ladder.enabled = false
+  check(KCi.PACT.held(A) == false, "ladder off: a payment alone holds nothing")
+  S.pact, S.paid, KCi.PACT.D, WS[pst] = nil, nil, nil, nil
 end
 -- vanilla drop memory: {day, sum}; an earlier save (day goes back) does not read as a fresh drop; the model adds only the rest
 do

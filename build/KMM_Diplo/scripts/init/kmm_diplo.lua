@@ -46,6 +46,8 @@ local WV = {}
 local HK = { on = false, live = false, reg = false, cond = -1, lo = 1, hi = 0, base = 0, n = 0, fail = 0, asked = {}, logged = {},
              calls = 0, cond_n = 0, ctype = nil, vtype = nil, stat_sig = nil, stat_t = -1e9, sig = nil }
 -- X3: поединок. dk: хендл лидера → запись; keys: ключи отрядов, которым разговор уже добавлен (за поколение мира); cur: активный поединок
+-- T-017 trace (01.12): rec (dk, ask.rec, cur.rec) is { n = name, key = handle string } only, no engine object; ask/cur keep hn/hp
+-- (handles, values) and pk (platoon string key), resolved by fresh() each use; a new epoch or a load drops all of it (new_world).
 local X3 = { dk = {}, keys = {}, cur = nil, ask = nil, gen = 0, gd = nil, rv = nil, rf = nil,
              stats = { offers = 0, asks = 0, starts = 0, won = 0, lost = 0, void = 0 } }
 
