@@ -94,7 +94,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | B2 | DONE (kits); fall window unmeasured | kits by rank `medic_min`; fall-to-death window not measured | | R save read, S, tools |
 | B3 | BUILT | d9c2087 | | |
 | B4 | BUILT | bc882c2 flesh shop, cyber stream, c9066ef harvest | | |
-| B5 | PARTLY | unarmed warbands e98b027; crossbow roles, proof tokens not done | | D, M, wardrobe (low) |
+| B5 | DONE (crossbow roles; proof tokens closed, CB21) | unarmed warbands e98b027; crossbow roles, proof tokens not done | | D, M, wardrobe (low) |
 | B6 | BUILT | e98b027 unarmed level; hides DUP (2f4d0e7: vanilla part health covers them); armour cost refused (ADR 0016) | | |
 | B7 | BUILT | e98b027 glove clones, aad75fa bracers; plates blocked (name not found) | | |
 | B8 | PARTLY | f5cb2ad ladder, contracts; R7 dropped by the lore check 01.12 (recruits.md:38-45: camps guarded, Silent Camp unowned); R12 flesh broker "choose recruiting" not done | | D (R7) S-M; U probe (R12) S; recruits.py |
@@ -147,7 +147,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | id | status | evidence / what is left | vanilla ref | left |
 |---|---|---|---|---|
 | A1 | BUILT | 571add9 successor rows (stream-living.md:137) | | |
-| A2 | OPEN | rows for Kaizo, Rusty Raiders, Surgeons, small factions | | D, S-M (low) |
+| A2 | DONE (five wealth rows) | rows for Kaizo, Rusty Raiders, Surgeons, small factions | | D, S-M (low) |
 | A3 | BUILT | 445d72a | | |
 | A4 | PARTLY | 42e0389 brains `skeleton_repair`; kits and limbs for robot squads not done | | D, S, cyber stream |
 | A5 | DONE 01.12: Work for Cats wage 6-60 cats an hour (was 20-200; workshop ini, backup in backup/third_party; a mod update restores it) | 2f4d0e7 weapon bonus on Astartes; dormant queen/daemon content stays closed (931919f); Work for Cats wage now allowed (memory 01.12 "any files", backup) | | D third-party .ini, S |
