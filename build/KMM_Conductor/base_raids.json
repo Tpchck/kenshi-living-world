@@ -2,6 +2,10 @@
  "_doc": "tools/streams/base_raids.py from rules/base_raids.json",
  "enabled": true,
  "hunger": [],
+ "ladder": {
+  "enabled": true,
+  "pause_days": 7
+ },
  "pact": [
   {
    "campaigns": 2,
