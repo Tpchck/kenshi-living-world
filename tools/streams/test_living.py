@@ -206,8 +206,52 @@ def checks(tmp, reg_real):
     check(s0.report.get("liv_races_add_on") is None and not s0.report.get("liv_races_add_added"), "races_add: switch does not turn the row off")
     print("races_add:", sa.report.get("liv_races_add_added"))
     road_hunters(R, rp, sch)
+    law_rows(R, rp)
     print(len(FAILS) and "FAILED" or "OK")
     return 1 if FAILS else 0
+
+
+def law_rows(R, rp):
+    """docs/ideas/law-and-rank.md: row mob (own witness package on poor United Cities residents with no dialogue squad, none on
+    thieves or squads that have one) and row rank (+1 on the police and inquisitor hand-in lines only); fixed sids, switches."""
+    RL = copy.deepcopy(R)
+    for row, v in RL.items():
+        if isinstance(v, dict) and "enabled" in v and row not in ("mob", "rank"):
+            v["enabled"] = False
+    json.dump(RL, open(rp, "w", encoding="utf-8"))
+    ctx = TS.build_ctx()
+    s, m, _ = run(ctx, rp)
+    _, m2, _ = run(TS.build_ctx(), rp)
+    check(kmod.write(m) == kmod.write(m2), "law_rows: two runs give different output")
+    M = ctx.M
+    items = {it.sid: it for it in m.items}
+    rep = {k: v for k, v in s.report.items() if k.startswith(("liv_mob", "liv_rank"))}
+    print("law_rows:", json.dumps(rep, sort_keys=True))
+    pk = items.get("819100-KMM_Fix.mod")
+    check(pk is not None and pk.type_name == "DIALOGUE_PACKAGE", "mob: package 819100 missing")
+    check(pk is not None and [(r.target, r.v0) for r in pk.refs["dialogs"]] == [(RL["mob"]["dialogue"], 43)], "mob: package holds not only the thief dialogue")
+    got = [it for it in m.items if it.change != kmod.CHANGE_NEW and any(r.target == "819100-KMM_Fix.mod" for c in ("dialog squad", "dialog leader") for r in it.refs.get(c, []))]
+    check(len(got) == rep.get("liv_mob_squads") and got, "mob: no squad got the package, or the counter differs")
+    for it in got:
+        q = M[it.sid]
+        check(q.sid.endswith("-" + RL["mob"]["mod"]) and q.name.endswith("(malnourished)"), f"mob: {q.name} is not a poor copy of the slavers world reactions")
+        check(not [r for r in q.refs.get("dialog squad", []) if r.target != "819100-KMM_Fix.mod"], f"mob: {q.name} already had a dialogue squad")
+        fn = {M[r.target].name for r in q.refs.get("faction", []) if r.target in M}
+        check("Shinobi Thieves" not in fn and "Thief" not in q.name, f"mob: thieves got the package: {q.name}")
+    check(not [it for it in m.items if it.sid in ("1533544-__world reactions Slavers.mod", "1533550-__world reactions Slavers.mod") and it.change != kmod.CHANGE_NEW and any(r.target == "819100-KMM_Fix.mod" for r in it.refs.get("dialog squad", []))], "mob: Thieves Guild copies changed")
+    act = items.get("819240-KMM_Fix.mod")
+    check(act is not None and act.values.get("action name") == 35, "rank: effect record 819240 missing or not action 35")
+    lines = [it for it in m.items if it.change != kmod.CHANGE_NEW and any(r.target == "819240-KMM_Fix.mod" for r in it.refs.get("effects", []))]
+    check(lines and len(lines) == rep.get("liv_rank_lines"), "rank: no hand-in line changed, or the counter differs")
+    pay = {k for k, i in M.items() if i.type_name == "DIALOG_ACTION" and i.values.get("action name") == 10}
+    for it in lines:
+        check(any(r.target in pay for r in M[it.sid].refs.get("effects", [])), f"rank: line {it.sid} holds no PAY_BOUNTY")
+    check(all(r.v0 == 1 for it in lines for r in it.refs["effects"] if r.target == "819240-KMM_Fix.mod"), "rank: step is not +1")
+    off = copy.deepcopy(RL)
+    off["mob"]["enabled"] = off["rank"]["enabled"] = False
+    json.dump(off, open(rp, "w", encoding="utf-8"))
+    s0, m0, _ = run(TS.build_ctx(), rp)
+    check(not [k for k in s0.report if k.startswith(("liv_mob_", "liv_rank_"))] and not any(it.sid.startswith(("819100", "819240")) for it in m0.items), "law_rows: switches do not turn the rows off")
 
 
 def road_hunters(R, rp, sch):

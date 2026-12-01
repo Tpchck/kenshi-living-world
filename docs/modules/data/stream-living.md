@@ -3,7 +3,7 @@ name: stream-living
 kind: data
 pillar: P3
 status: on
-switch: "rules/living.json: medicine, rumors, aftermath, bars, law, road_hunters, street, prices, slavery, frontline, roads, bridge (enabled flags)"
+switch: "rules/living.json: medicine, rumors, aftermath, bars, law, road_hunters, street, mob, rank, prices, slavery, frontline, roads, bridge (enabled flags)"
 files:
   - "tools/streams/living.py"
   - "tools/streams/street.py"
@@ -64,6 +64,14 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   `liv_carrier_records`, `liv_carrier_missing`; test tools/test/test_carriers.py. Unproven [?]: whether DC_HAS_ILLEGAL_ITEM is read for an NPC
   target, which crime (SMUGGLING or other) and which faction DA_ASSIGN_BOUNTY gives, whether the engine runs the arrest between NPCs. Sign: a
   bountied runner or smuggler under a law faction (UC, Shek, Holy Nation) in a save, caged or dead on a road, after a pass of a patrol.
+- `mob` and `rank` (docs/ideas/law-and-rank.md, playtest word 30.11; tools/streams/lawrank.py, fixed sids 819100 and 819240 of KMM_Fix.mod, own switches):
+  `mob`: the own package "KMM witness of a theft" (vanilla thief dialogue 16200, event 43: crime alarm, arrest) on the poor
+  United Cities residents (malnourished copies of __world reactions Slavers.mod: civilians, shop and bar staff, storehouse, farm)
+  that have no dialogue squad; thieves and squads with a package are skipped. `rank`: a build mechanic; +1 INCREASE_FACTION_RANK on
+  the PAY_BOUNTY reply lines of the police and the Holy Nation inquisitors (shared lines), no lowering, no reading, no Shek.
+  Counters `liv_mob_squads`, `liv_mob_skip_*`, `liv_rank_lines`; test tools/streams/test_living.py (law_rows). Unproven: the arrest
+  between NPCs, the rank cap at `num ranks` (no data field), what +1 does for Police and Levi Ronin speakers. Sign: a thief caged in a
+  poor UC town; `playerRank` above start after a hand-in.
 - `frontline` (playtest word 29.11; tools/streams/frontline.py, data only, fixed sids 797000-797999 of KMM_Fix.mod): state-gated biome spawns.
   `antislaver`: 6 Anti-Slaver patrol copies where a master's slave caravan walks, while Tinfist and that master live. `wars`: 2 war bands (Holy
   Nation and Shek in the Border Zone) while both leaders live; the Gulf and Skimsands entries went after the lore check (the Shek reach the

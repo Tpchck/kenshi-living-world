@@ -1168,7 +1168,8 @@ def _write_lua(path, data):
 
 ROWS = (("medicine", _medicine), ("rumors", _rumors), ("aftermath", _aftermath), ("arrival", _arrival), ("bars", _bars),
         ("law", _law), ("road_hunters", _road_hunters), ("street", _street), ("carriers", _carriers), ("beggars", _beggars),
-        ("prices", _prices), ("slavery", _slavery), ("wardens", _wardens), ("races_add", _races_add),
+        ("prices", _prices), ("slavery", _slavery), ("wardens", _wardens), ("mob", lambda L, R: __import__("lawrank").mob(L, R)),
+        ("rank", lambda L, R: __import__("lawrank").rank(L, R)), ("races_add", _races_add),
         ("frontline", lambda L, R: __import__("frontline").apply(L, R)),
         ("roads", roads.apply),   # tools/streams/roads.py
         ("bridge", _bridge))

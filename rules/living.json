@@ -167,6 +167,19 @@
     "free": {"task": "96796-rebirth.mod", "factions": ["Shek Kingdom"], "packages": ["2672-gamedata.base", "5201-gamedata.base"]},
     "eat": {"task": "97900-rebirth.mod", "packages": ["2677-gamedata.base", "50606-rebirth.mod", "66542-rebirth.mod", "1531903-rebirth.mod"], "from": 0, "to": 24, "weight": 100}
   },
+  "mob": {
+    "enabled": true,
+    "_doc": "docs/ideas/law-and-rank.md (L13 mob justice, playtest word 30.11). United Cities poor-town residents (the malnourished squad copies of __world reactions Slavers.mod: civilians, shop and bar staff, storehouse, farm; only those with no dialogue squad of their own, never Shinobi Thieves) get one own dialogue package KMM witness of a theft with the vanilla vigilante thief dialogue 16200 on event 43 (crime alarm, arrest). A leader without a leader dialogue gets it too. No Holy Nation or Shek part, no swamp part (no poor swamp variant in the data, Manhunter Base is not among the towns of these copies). Unseen: the arrest between NPCs. Fixed sid 819100 in KMM_Fix.mod.",
+    "sid_base": 819100, "dialogue": "16200-Dialogue.mod", "name": "KMM witness of a theft",
+    "mod": "__world reactions Slavers.mod", "name_suffix": "(malnourished)",
+    "name_rx": "(?i)storehouse|bar|shop|civilian|farmer", "skip_factions": ["Shinobi Thieves"]
+  },
+  "rank": {
+    "enabled": true,
+    "_doc": "docs/ideas/law-and-rank.md (W14, playtest word 30.11): a build mechanic, not a lore fact. Every reply line that holds DA_PAY_BOUNTY and is reached from the police (Police Sergeant, Police Chief, Levi Police Station Tower) or the Holy Nation inquisitors (Inquisitor homestation stay) gets DA_INCREASE_FACTION_RANK +1 (own effect record 819240). The lines are shared: the speaker's own faction takes the point, and the data has no cap field, so the cap at the faction's num ranks (Holy Nation 5, United Cities 8) is the engine's: unproven. Nothing lowers or reads rank, no Shek rank (it has none).",
+    "sid_base": 819100, "step": 1,
+    "roots": ["Police Sergeant", "Police Chief", "Levi Police Station Tower", "Inquisitor homestation stay"]
+  },
   "races_add": {
     "enabled": true,
     "_doc": "FACTION races: small weights of races that the lore ties to the faction (tools/streams/living.py, row after slavery; entries of forbidden races, missing records and races already listed are skipped). Shek Kingdom 100 Shek: Enforcer 4 (the description of 39-Leviathan Ronin says the Enforcer descendants mutated into Shek; Mercenary Guild (relation 100 to Shek) lists Enforcer 5; the Airnagard bar of Final Enforcers recruits for Shek Kingdom). Nomads 100 Greenlander + 20 Scorchlander: Skeleton 3 and Hive Worker Drone 3 (allies Nomadic Skeletons and Western Hive, relation to Western Hive 50; they roam Sinkuun, Grey Desert, Dreg); the list is 126 afterwards. The weights are the share of the sum. Checked in data 27.11: the races exist, are not in fix race_unlink, and the same Skeleton and Hive Worker Drone sids are listed by ~40 vanilla and mod factions. [?] that the engine picks a race of a character without its own race by these weights: nothing in docs/engine confirms it (fcs.def field only); the data around it (about 76 of 80 Nomad squad members have no race, 2 of 110 of Shek Kingdom) fit that use.",
