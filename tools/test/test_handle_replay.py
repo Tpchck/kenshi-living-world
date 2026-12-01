@@ -220,6 +220,95 @@ function POISON(load_no)
   end
   return n, nheld
 end
+-- T-017 suspects: a duel at the load (Diplo X3), a cut under way (Cut kill and walk hands), a caged NPC (Tempo)
+function SCEN_INIT()
+  local C = KMM_Conductor
+  local P = C.cfg().params
+  P.guard = P.guard or {}; P.guard.debug_log = TMPDIR_LUA .. "scen_debug.log"
+  local f = io.open(TMPDIR_LUA .. "settings.cfg", "w"); f:write("Dismemberment=1\n"); f:close()
+  P.cut = P.cut or {}
+  for k, v in pairs({ enabled = true, chance_harvest = 1, chance_maim = 1, arm_share = 0, settings_cfg = TMPDIR_LUA .. "settings.cfg", scan_s = 1, retry_s = 1,
+                      faction_class = { kmm_bandit = "bandit", kmm_hunter = "hunter" }, say = false }) do P.cut[k] = v end
+  SCENLOG = {}
+  local fdat = loadfile("C:/KenshiModMap/build/KMM_Diplo/scripts/kmm_diplo_data.lua")
+  DD = fdat and fdat() or nil
+  DUEL_SIDS = {}
+  if DD then for sid, m in pairs(DD.lines) do if m.role == "duel_ask" or m.role == "duel_start" then DUEL_SIDS[m.role] = sid end end end
+end
+function DECK(c, o)
+  o = o or {}
+  local no = function() return false end
+  c.isWithThePlayer, c.isAnimal, c.isATrader, c.isLawEnforcement = no, no, no, no
+  c.isBeingCarried, c.isKidnapped, c.isChainedMode = no, no, no
+  c.amSomeoneWhoNeedsToEatToLive = function() return true end
+  c.isSlave = function() return 0 end
+  c.getRace = function() return {} end
+  c.inSomething = o.cage and 2 or 0
+  c.isDown = function() return c.ko or false end
+  c.isUnconcious = function() return c.ko or false end
+  c.isInCombatMode = function() return c.fighting or false end
+  c.getStats = function() return { getOverallSkillLevel_0_100 = function() return o.skill or 40 end, calculateHungerMult = function() return 1 end } end
+  c.crimes = { getTotalBounty = function() return o.bounty or 0 end }
+  c.med = { hunger = o.hunger or 150, blood = 100, currentBleedRate = 0, robotLimbs = { getState = function() return 0 end },
+            getMaxBlood = function() return 100 end, isProbablyDying = no, isInBloodlossTrauma = no, amputate = function() end }
+  c.getMedical = function() return c.med end
+  c.getInventory = function() return { getAllItems = function() return {} end, hasItemFunction = function() return o.kit or false end, addItem = function() end, equipItem = function() end } end
+  c.getCarryingObject = function() return { isValid = no } end
+  c.addOrder = function() c.orders = (c.orders or 0) + 1 end
+  c.getMovementDirection = function() return { x = 0, y = 0, z = 0 } end
+  c.say = function() end
+  c.dialogue = { addConversation = function() end, getConversationList = function() return nil end }
+  local pl = c:getPlatoon().me
+  pl.getBlackboard = function() return { runAway = function() end, hasContractJob = no, getCurrentPackage = function() error("no package") end } end
+  pl.getOwnerships = function() return { getMoney = function() return o.money or 5000 end } end
+  c.getPlatoon = function() return { me = pl, getIsTrader = no } end
+  return c
+end
+function SCEN()
+  local px, pz = PC:getPosition().x, PC:getPosition().z
+  for _, p in ipairs(PCS) do DECK(p, { skill = 40 }) end
+  local n = LEADER_NO
+  local function mk(nm, fid, dx, dz, o, opt) local c = MKCH(nm .. n, fid, px + dx, pz + dz, opt); CHARS[#CHARS + 1] = c; return DECK(c, o) end
+  -- Tempo: a caged captive (not down), read twice with game hours between
+  local cap = mk("Caged", "kmm_vict", 400, -200, { cage = true, hunger = 120 }, { platoon = "cg" .. n })
+  TICKS(48, 1.0, 0.05)   -- the cursor reaches him once per ~18 ticks and reads him again with game hours in between
+  -- Cut harvest: a poor bandit squad beat a victim, a free cutter stands within cut_r: the kill order and its hands
+  local hv = mk("HarvV", "kmm_vict", 300, 300, { bounty = 500 }, { platoon = "hv" .. n })
+  local hv2 = mk("HarvV2", "kmm_vict", 310, 300, {}, { platoon = "hv" .. n }); hv2.fighting = true
+  local hw1 = mk("HarvW1", "kmm_bandit", 330, 300, { money = 100 }, { platoon = "hw" .. n, leader = true }); hw1.fighting = true
+  local hw2 = mk("HarvW2", "kmm_bandit", 340, 300, { money = 100 }, { platoon = "hw" .. n })
+  hv.lastGuyWhoDefeatedMe = hw1:getHandle()
+  -- Cut maim: a hunter squad beat a skilled bountied victim, the cutter with a kit stands far: the walk order and its hands
+  local mv = mk("MaimV", "kmm_vict", -300, 300, { bounty = 20000, skill = 90 }, { platoon = "mv" .. n })
+  local mv2 = mk("MaimV2", "kmm_vict", -310, 300, {}, { platoon = "mv" .. n }); mv2.fighting = true
+  local mw1 = mk("MaimW1", "kmm_hunter", -330, 300, { skill = 20, money = 100 }, { platoon = "mw" .. n, leader = true }); mw1.fighting = true
+  local mw2 = mk("MaimW2", "kmm_hunter", -300, 560, { skill = 20, kit = true, money = 100 }, { platoon = "mw" .. n })
+  mv.lastGuyWhoDefeatedMe = mw1:getHandle()
+  -- Diplo: a prospector leader near the player
+  local TPL = DD and DD.duel and DD.duel.prospectors and DD.duel.prospectors[1] or "TPL"
+  local dl = mk("Duelist", "kmm_vict", 500, 100, { skill = 70 }, { platoon = "du" .. n, tsid = TPL, leader = true })
+  TICKS(10, 1.0, 0.02)
+  hv.ko, mv.ko = true, true
+  TICKS(10, 1.0, 0.02)
+  local C, Dm = KMM_Cut, KMM_Diplo
+  local okw = 0; for _ in pairs(C._M.walk) do okw = okw + 1 end
+  local okk = 0; for _ in pairs(C._M.kill) do okk = okk + 1 end
+  local line = function(sid) return { getStringID = function() return sid end } end
+  local dlg = { me = dl, getSpeaker = function() return PC end }
+  local ds0 = Dm.duel_stats() or {}
+  if DUEL_SIDS.duel_ask then pcall(Dm.on_line, dlg, line(DUEL_SIDS.duel_ask)) end
+  if DUEL_SIDS.duel_start then pcall(Dm.on_line, dlg, line(DUEL_SIDS.duel_start)) end
+  TICKS(3, 1.0, 0.02)
+  local ds = Dm.duel_stats() or {}
+  local hg = KMM_Tempo._hg
+  SCENLOG[#SCENLOG + 1] = string.format("cut: walk %d kill %d harvest_order %s amputate %s treat_order %s candidates %s skips %s; diplo: offers %s asks %s starts %s duel %s; tempo: visited %s caged_unfed %s",
+    okw, okk, tostring(C.stats().harvest_order), tostring(C.stats().amputate), tostring(C.stats().treat_order), tostring(C.stats().candidates),
+    (function() local t = {}; for k, v in pairs(C._M.skips) do t[#t + 1] = k .. "=" .. v end; return table.concat(t, "|") end)(),
+    tostring(ds.offers), tostring(ds.asks), tostring(ds.starts), tostring(Dm.duel() ~= nil), tostring(hg.stats.visited), tostring(hg.stats.caged_unfed))
+  local nst = 0; for _ in pairs(hg.st) do nst = nst + 1 end
+  SCENLOG[#SCENLOG + 1] = "tempo diag: cal " .. tostring(hg.cal) .. " errs " .. tostring(hg.errs) .. " last_err " .. tostring(hg.last_err) .. " cal_err " .. tostring(hg.cal_err) .. " st " .. nst .. " tick " .. tostring(hg.tick) .. " cursor " .. tostring(hg.cursor) .. " caged st " .. (function() local e = hg.st["h_Caged" .. n]; return e and ("t=" .. tostring(e.t) .. " seen=" .. tostring(e.seen) .. " caged=" .. tostring(e.caged) .. " cage_t=" .. tostring(e.cage_t)) or "none" end)() .. " visits_total " .. tostring(hg.visits_total) .. " h_now " .. tostring(getGameWorld():getTimeStamp_inGameHours():getTotalHours())
+end
+
 ''', "helpers")
 
 # positive control: a module that keeps a Platoon across the load and calls it on its tick must be caught
@@ -234,10 +323,11 @@ Events.on("GameWorld::charsUpdate", function()
 end)
 ''', "KMM_Canary.lua")
 run_named("TMPDIR_LUA = '%s/'" % TMP, "tmpdir")
-run_named("WORLD(true)", "world1")
+run_named("WORLD(true); SCEN_INIT()", "world1")
 run_named("TICKS(300, 1.0, 0.01); DRIVE(); TICKS(300, 1.0, 0.01)", "ticks0")
 run_named("local n = 0; for _ in pairs(KMM_Outlaws.state().L) do n = n + 1 end; local live = 0; for _ in pairs(KMM_Outlaws._M.live) do live = live + 1 end; WSTAT = 'outlaws ' .. n .. ' live ' .. live .. ' spawned squads ' .. #MADE .. ' rivals ' .. #KMM_Nemesis.rivals() .. ' spawns ' .. #SPAWNS .. ' cand ' .. (function() local n = 0; for _ in pairs(KMM_Nemesis._N.cand or {}) do n = n + 1 end; return n end)()", "wstat")
 for i in (1, 2):
+    run_named("SCEN()", "scen%d" % i)
     run_named("KMM_Gov.quiet('test load %d'); local a, b = POISON(%d); POISONED_N = (POISONED_N or 0) + a; HELD_N = (HELD_N or 0) + b" % (i, i), "poison%d" % i)
     run_named("WORLD(false); CLOCK = CLOCK + 30; TICKS(200, 1.0, 0.01); DRIVE(); TICKS(200, 1.0, 0.01)", "ticks%d" % i)
 
@@ -253,18 +343,23 @@ end
 f:write("WSTAT " .. tostring(WSTAT) .. "\n")
 f:write("POISONED " .. (POISONED_N or 0) .. " HELD " .. (HELD_N or 0) .. "\n")
 for _, k in ipairs(KEPT or {}) do f:write("KEPT " .. k .. "\n") end
+for _, l in ipairs(SCENLOG or {}) do f:write("SCEN " .. l .. "\n") end
 f:write("TOTAL " .. TOUCHN .. "\n")
 f:close()
 ''' % out, "report")
 lines = open(out, encoding="utf-8").read().splitlines()
 total = int(lines[-1].split()[1])
 kept = [x for x in lines if x.startswith("KEPT ")]
+scen = [x for x in lines if x.startswith("SCEN ")]
+lines = [x for x in lines if not x.startswith("SCEN ")]
 lines = [x for x in lines if not x.startswith("KEPT ")]
 wstat = [x for x in lines if x.startswith("WSTAT ")]
 lines = [x for x in lines if not x.startswith("WSTAT ")]
 counts = lines[-2]
 fails = lines[:-2]
 print(chr(10) + "world before the loads:", wstat[0][6:])
+for x in scen:
+    print("before load:", x[5:])
 print("scripts loaded: %d, not loaded: %s" % (len(LOADED), SKIPPED or "none"))
 for ln in fails:
     print("FAIL:", ln)
