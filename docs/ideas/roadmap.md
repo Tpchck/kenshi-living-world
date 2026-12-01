@@ -68,7 +68,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | E9 | BUILT | 799d5ba purses by wealth, f38cac9 fixed purses | | |
 | E10 | BUILT | 9ac80ce | | |
 | E11 | DONE (data) 22792c3: 13 vanilla pay dialogues carry the pay script; | faucets e900189, bank d8f7f07, ladder 412623a/c84893c, min 500 cats 4694989, debt exempt a7bdd89; vanilla payments (tax, tribute, toll dialogues) never reach KC.PAY.credit (state.md Next 2; audit C last row) | | U ("run lua script" on a pay line), M, Conductor_World + payscript.py + base_raids |
-| E12 | PARTLY | escort payout capped e900189; pay by road danger and real caravans not done | hire/escort prices EB:292-297 | REFINE, D, S, fix_income (fix hub) |
+| E12 | CLOSED 01.12: escort pay lines are gated by the player's money only, no dialogue condition reads a region; cap e900189 stays | escort payout capped e900189; pay by road danger and real caravans not done | hire/escort prices EB:292-297 | REFINE, D, S, fix_income (fix hub) |
 | E13 | PARTLY | fence_narrow d8f7f07; trade visits DUP (ddf94a2, caravans visit bases EB:95); flat-place prices not done | | D, S, living `prices` |
 | E14 | BUILT | f28c8f0 five repeatable researches | | |
 
@@ -110,7 +110,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | K1 | DONE (data) | addSmell forbidden; vanilla blood hunting exists on 2 packages | HUNTING_BLOODSMELL AP:224, AP:464-465; ingame-instructions.md:71 | D, S, behavior stream (attach the vanilla task to carrion and pack predators) |
 | K2 | BUILT | 07a0923 roads.herds, 42e0389 land legs | | |
 | K3 | BUILT | 3a541f7 | | |
-| K4 | OPEN (hunters only) | NPC beast hunters (relations from hunter factions to wildlife factions, ecology-world.md:80-82); roaming workers dropped by the lore check 01.12 (node use away from towns unproven) | | D relations + roaming, M, fix relations; U effect |
+| K4 | DONE b1e4fb3 (hunters only; relations live in the save: new game) | NPC beast hunters (relations from hunter factions to wildlife factions, ecology-world.md:80-82); roaming workers dropped by the lore check 01.12 (node use away from towns unproven) | | D relations + roaming, M, fix relations; U effect |
 | K5 | OPEN | older beasts far from walls, second season, unused creatures | | D, S-M (low) |
 | K6 | PARTLY | (a) crop raids DUP: race goal 43892 (stream-living.md:109); (b) knocked-out eaten not done | EAT_A_RANDOM_KO_BODY 0 users AP:221 | U probe, S, living |
 | K7 | OPEN | beast books lead to beasts | | D text, S (low) |
@@ -150,7 +150,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | A2 | OPEN | rows for Kaizo, Rusty Raiders, Surgeons, small factions | | D, S-M (low) |
 | A3 | BUILT | 445d72a | | |
 | A4 | PARTLY | 42e0389 brains `skeleton_repair`; kits and limbs for robot squads not done | | D, S, cyber stream |
-| A5 | PARTLY | 2f4d0e7 weapon bonus on Astartes; dormant queen/daemon content stays closed (931919f); Work for Cats wage now allowed (memory 01.12 "any files", backup) | | D third-party .ini, S |
+| A5 | DONE 01.12: Work for Cats wage 6-60 cats an hour (was 20-200; workshop ini, backup in backup/third_party; a mod update restores it) | 2f4d0e7 weapon bonus on Astartes; dormant queen/daemon content stays closed (931919f); Work for Cats wage now allowed (memory 01.12 "any files", backup) | | D third-party .ini, S |
 | G1 | BUILT | Bridge, plugin ws override; ws_set on our states unproven | | sign |
 | G2 | PARTLY | worker-thread hooks f2980e6, 147a84a; one count-only bus not done | | U, S-M, KMM_Gov.lua (hub) |
 | G3 | PARTLY | KO window proven in log 30.11; knockout credit, persistence trace, senses not done | | U plugin, L |
