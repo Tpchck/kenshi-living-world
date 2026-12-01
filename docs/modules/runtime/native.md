@@ -20,7 +20,7 @@ last_verified: 2026-11-23
 ---
 # Native
 
-Plugin version 2.10.1 (`KMM_VERSION`; 2.8.0 = the limb verb, 2.9.0 = the drive hook, 2.10.0 = the bed score hooks, 2.10.1 = `tick(name)` and the `tick:` line of crash.txt; all source only until the next DLL compile); Lua module name `kmm_native`; Lua adapter KMM_Native.lua.
+Plugin version 2.11.0 (`KMM_VERSION`; 2.11.0 = routine score buckets and the night floor; 2.8.0 = the limb verb, 2.9.0 = the drive hook, 2.10.0 = the bed score hooks, 2.10.1 = `tick(name)` and the `tick:` line of crash.txt; all source only until the next DLL compile); Lua module name `kmm_native`; Lua adapter KMM_Native.lua.
 
 ## Purpose
 - Things Lua cannot do: answer a world state query, hold a knocked-out man down, read faction force, compact item tooltips, add right-click salvage and
@@ -68,8 +68,8 @@ Plugin version 2.10.1 (`KMM_VERSION`; 2.8.0 = the limb verb, 2.9.0 = the drive h
   (Tempo) marked the character through `drive_mark` (hungry, no food in the pack, money). Food count and money are read by Lua, because a native
   read of an item list was not proven.
 - Bias (switch `drive_bias`, ON since 01.12 (hook path traced in game, no effect seen yet), multiplier `drive_mult` 4.0 in kmm_native.json): for a marked character, for the food and shop goals only,
-  only for characters Lua marked (NPCs; the player's people are never marked); no virtual call by a guessed slot. RELAX_IN_TOWN_PACKAGE is only counted.
-- Lua (adapter KMM_Native.lua): `drive_mark(medical, seconds)`, `drive_stats()`, `routine_mark`, `routine_hour`, `routine_stats`, `marks_clear()`. A reload leaves raw MedicalSystem pointers stale: KMM_Gov calls `marks_clear()` when the load gate closes (empties drive and routine marks, KO holds, salvage menu handles and queues). Hook log lines go through a small ring flushed from the frame beat (hooks may run off the main thread). A bias multiplies only a positive score. `drive_stats` has no player count.
+  only for characters Lua marked (NPCs; the player's people are never marked by Lua; the hook itself does not test the faction); no virtual call by a guessed slot. RELAX_IN_TOWN_PACKAGE is only counted.
+- Lua (adapter KMM_Native.lua): `drive_mark(medical, seconds)`, `drive_stats()`, `routine_mark`, `routine_hour`, `routine_stats`, `marks_clear()`. A reload leaves raw MedicalSystem pointers stale: KMM_Gov calls `marks_clear()` when the load gate closes (empties drive and routine marks, KO holds, salvage menu handles and queues). Hook log lines go through a small ring flushed from the frame beat (hooks may run off the main thread). A bias multiplies only a positive score. `drive_stats` has no player count. The native code does not read a faction: the exclusion of the player's squad is by marking only (Tempo and Town skip `isPlayerCharacter`); no native faction read is traced in our code.
 - Lua: see above. Counters appear in tempo.log `DRIVE day N`.
 - Signs: RE_Kenshi log `Tasker::score hook installed (drive, bias off, x4.0)`, then up to 18 `drive:` lines; `drive: ... not found, hook skipped` = no hook.
 - Unproven: the hook itself (first call in game), the enum numbers (117, 243, 244 agree with the third-party plugin), the field offsets
@@ -89,6 +89,18 @@ Plugin version 2.10.1 (`KMM_VERSION`; 2.8.0 = the limb verb, 2.9.0 = the drive h
 - Signs: RE_Kenshi log `bed score hooks installed (routine, bias off, x3.0, night 22-6)`, then `routine:` lines; `routine: ... not found, hook skipped` = no hook.
 - Unproven: the hooks themselves (first call), the argument types of the mangled names, the scale of the scores (a multiplier moves a score of 0 nowhere),
   whether the engine's own sleep goals follow the score at all, the +0xB4 offset, and what the bias does to sleep of wounded residents (the engine's score also carries first aid).
+
+## Routine hook 2.11.0 (01.12, source, compiled; effect unproven)
+- The bed scores looked boolean (day goToBed 1.0, getOutOfBed 0.0, night goToBed 0), so a multiplier was inert at night. New in 2.11: `routine_stats` carries
+  `floor` and 60 bucket counters `bk_<band>_<fn>_<mark>_<bucket>` (band d day / n night / x no clock; fn b goToBed / u getOutOfBed; mark u / m;
+  bucket z = 0, f = (0,1), o = exactly 1, g = above 1, x = negative or NaN), counted for every call (the clock is read before the mark lookup);
+  Town prints them in a `ROUTINE buckets` line every 15 min (stock.log). One session shows what the engine really returns.
+- Bias with `routine_floor` (kmm_native.json, default 1.0, 0 = old multiplier-only behaviour): for a marked character at night, goToBed above 0 is
+  multiplied by `routine_mult` and then lifted to at least the floor; getOutOfBed is held at 0. Day: multiplier only (goToBed / mult, getOutOfBed x mult, scores above 0).
+  Night means the hour window `routine_night_from`..`routine_night_to` from the Lua clock; no clock = no bias. A changed score counts in `bed_biased` / `up_biased`.
+- Wounded: not readable natively; Town does not mark a resident that is down or unconscious (a mark lives up to 120 s: one that falls down inside it is still
+  biased). A resident on a post (guard, trader) is marked like any other: expect it to go to bed at night. Unproven: that the engine's sleep goal follows the lifted score.
+- The `Character` faction compared with the player faction pointer was not found as a traced read in our code, so the hook has no faction test.
 
 ## State and switches
 - Switches in rules/features.json `native` block. Memory overrides are not saved. `RE_Kenshi.json` registers the plugin.

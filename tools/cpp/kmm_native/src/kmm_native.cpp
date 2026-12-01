@@ -24,7 +24,7 @@
 #include "snapread.h"
 #include <tlhelp32.h>
 
-#define KMM_VERSION "2.10.1"
+#define KMM_VERSION "2.11.0"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -1336,7 +1336,8 @@ static int L_drive_stats(lua_State* L)
 // with routine_hour), isSleeping (StateBroadcastData +0xB4 through the exported AI::getStateBroadcast; -9 = unreadable) and whether Lua marked
 // the character a town resident NPC. The bias (routine_bias, off by default) only touches marked characters, never a virtual call by a guessed
 // slot: at night the go-to-bed score is multiplied by routine_mult and the get-out-of-bed score divided, by day the other way round. The hour
-// is believed for 150 s after Lua set it, a stale clock = no bias. Marks expire, Lua marks NPC town residents only (never the player's people).
+// is believed for 150 s after Lua set it, a stale clock = no bias. 2.11: scores are counted in buckets (routine_stats bk_*), and at night a marked
+// go-to-bed 0 is raised to routine_floor while get-out-of-bed is held at 0 (the scores look boolean, a multiplier moves a 0 nowhere). Marks expire, Lua marks NPC town residents only (never the player's people).
 // Helpers (character and medical getters) are resolved once by ResolveDriveHelpers, so the routine hooks do not need the drive hook.
 static const int RT_MARK_MAX = 96;
 static const int RT_LOG_PER_FN = 3;
@@ -1347,6 +1348,9 @@ static volatile LONG64 g_rtCalls[2], g_rtLogged[2], g_rtMarkedSeen[2], g_rtBiase
 static volatile LONG64 g_rtHourTick = 0;      // GetTickCount64 of the last routine_hour
 static volatile LONG g_rtHourX100 = -1;       // hour * 100
 static float g_rtMult = 3.0f, g_rtFrom = 22.0f, g_rtTo = 6.0f;
+static float g_rtFloor = 0.0f;                // 2.11: a marked go-to-bed score of 0 at night is raised to this (0 = off); get-out-of-bed is held at 0 then
+// score buckets: [function][band 0 day, 1 night, 2 no clock][marked][bucket 0 = 0, 1 = (0,1), 2 = exactly 1, 3 = above 1, 4 = negative or NaN]
+static volatile LONG64 g_rtBuck[2][3][2][5];
 typedef float (*BedScore_t)(void* self, const void* subject, const void* pos);
 typedef void* (*AIGetBroadcast_t)(void* ai);
 static BedScore_t g_rtOrig[2] = { NULL, NULL };
@@ -1369,42 +1373,57 @@ static float RtHook(int fn, void* self, const void* subject, const void* pos)
     InterlockedIncrement64(&g_rtCalls[fn]);
     bool anyMark = g_rtN > 0;
     bool wantLog = g_rtLogged[fn] < 1;
-    if (!anyMark && !wantLog) return sc;
-    void* med = NULL; float unused = -1.0f;
-    if (!DriveRead(self, &med, &unused)) { InterlockedIncrement64(&g_rtFail); return sc; }
-    bool marked = false;
-    if (anyMark && med)
-    {
-        ULONGLONG now = GetTickCount64();
-        AcquireSRWLockShared(&g_rtLock);
-        for (int i = 0; i < RT_MARK_MAX; ++i) if (g_rtMark[i].med == med && now < g_rtMark[i].until) { marked = true; break; }
-        ReleaseSRWLockShared(&g_rtLock);
-    }
-    if (marked) InterlockedIncrement64(&g_rtMarkedSeen[fn]);
     float hour = -1.0f;
     {
         LONG hx = g_rtHourX100;
         ULONGLONG age = GetTickCount64() - (ULONGLONG)g_rtHourTick;
-        if (hx >= 0 && age <= 150000) hour = (float)hx / 100.0f; else InterlockedIncrement64(&g_rtNoClock);
+        if (hx >= 0 && age <= 150000) hour = (float)hx / 100.0f; else if (anyMark) InterlockedIncrement64(&g_rtNoClock);
     }
+    int band = hour < 0.0f ? 2 : (RtIsNight(hour) ? 1 : 0);
+    int bk = (sc == 0.0f) ? 0 : (sc > 0.0f && sc < 1.0f) ? 1 : (sc == 1.0f) ? 2 : (sc > 1.0f) ? 3 : 4;
+    bool marked = false;
+    if (anyMark || wantLog)
+    {
+        void* med = NULL; float unused = -1.0f;
+        if (!DriveRead(self, &med, &unused)) { InterlockedIncrement64(&g_rtFail); InterlockedIncrement64(&g_rtBuck[fn][band][0][bk]); return sc; }
+        if (anyMark && med)
+        {
+            ULONGLONG now = GetTickCount64();
+            AcquireSRWLockShared(&g_rtLock);
+            for (int i = 0; i < RT_MARK_MAX; ++i) if (g_rtMark[i].med == med && now < g_rtMark[i].until) { marked = true; break; }
+            ReleaseSRWLockShared(&g_rtLock);
+        }
+    }
+    InterlockedIncrement64(&g_rtBuck[fn][band][marked ? 1 : 0][bk]);
+    if (marked) InterlockedIncrement64(&g_rtMarkedSeen[fn]);
     if ((marked || wantLog) && g_rtLogged[fn] < RT_LOG_PER_FN)
     {
         InterlockedIncrement64(&g_rtLogged[fn]);
         HookLogf("routine: %s score=%.3f hour=%.2f sleeping=%d marked=%d (marked = a town resident NPC handed by Lua; hour -1 = no clock from Lua)",
              fn == 0 ? "goToBed" : "getOutOfBed", sc, hour, RtSleeping(self), marked ? 1 : 0);
     }
-    if (g_rtBias && marked && hour >= 0.0f && sc > 0.0f)
+    if (g_rtBias && marked && hour >= 0.0f)
     {
-        bool night = RtIsNight(hour);
-        bool up = (fn == 0) == night;        // go-to-bed at night and get-out-of-bed by day are raised, the other two lowered
-        InterlockedIncrement64(&g_rtBiased[fn]);
-        return up ? sc * g_rtMult : sc / g_rtMult;
+        bool night = band == 1;
+        float out = sc;
+        if (night && g_rtFloor > 0.0f)
+        {
+            // the engine scores look boolean: a multiplier moves a 0 nowhere, so at night a 0 is raised to the floor and get-out-of-bed is held at 0
+            if (fn == 0) { if (sc > 0.0f) out = sc * g_rtMult; if (out < g_rtFloor) out = g_rtFloor; }
+            else out = 0.0f;
+        }
+        else if (sc > 0.0f)
+        {
+            bool up = (fn == 0) == night;        // go-to-bed at night and get-out-of-bed by day are raised, the other two lowered
+            out = up ? sc * g_rtMult : sc / g_rtMult;
+        }
+        if (out != sc) { InterlockedIncrement64(&g_rtBiased[fn]); return out; }
     }
     return sc;
 }
 static float RtHookBed(void* self, const void* subject, const void* pos) { return RtHook(0, self, subject, pos); }
 static float RtHookUp(void* self, const void* subject, const void* pos) { return RtHook(1, self, subject, pos); }
-static bool InstallRoutineHook(bool bias, float mult, float from, float to)
+static bool InstallRoutineHook(bool bias, float mult, float from, float to, float floorv)
 {
     HMODULE kl = GetModuleHandleA("KenshiLib.dll");
     if (!kl) return false;
@@ -1417,6 +1436,7 @@ static bool InstallRoutineHook(bool bias, float mult, float from, float to)
     if (!rb || !ru) { Log("routine: GetRealAddress returned 0, hook skipped", true); return false; }
     if (mult >= 1.0f && mult <= 50.0f) g_rtMult = mult;
     if (from >= 0.0f && from < 24.0f && to >= 0.0f && to < 24.0f && from != to) { g_rtFrom = from; g_rtTo = to; }
+    if (floorv >= 0.0f && floorv <= 10.0f) g_rtFloor = floorv;
     InterlockedExchange(&g_rtBias, bias ? 1 : 0);
     if (KenshiLib::AddHook((void*)rb, (void*)&RtHookBed, (void**)&g_rtOrig[0]) != KenshiLib::SUCCESS || !g_rtOrig[0])
     { g_rtOrig[0] = NULL; InterlockedExchange(&g_rtBias, 0); Log("routine: AddHook(_NV_scoreGoToBed) failed", true); return false; }
@@ -1491,6 +1511,14 @@ static int L_routine_stats(lua_State* L)
         SetNum(a, L, "up_biased", (double)g_rtBiased[1]);
         SetNum(a, L, "no_clock", (double)g_rtNoClock);
         SetNum(a, L, "read_fail", (double)g_rtFail);
+        SetNum(a, L, "floor", (double)g_rtFloor);
+        // buckets: bk_<d|n|x>_<b|u>_<u|m>_<z|f|o|g|x> = day, night, no clock; bed, up; unmarked, marked; 0, (0,1), 1, >1, other
+        static const char bandc[3] = { 'd', 'n', 'x' }, bkc[5] = { 'z', 'f', 'o', 'g', 'x' };
+        for (int f = 0; f < 2; ++f) for (int b = 0; b < 3; ++b) for (int m = 0; m < 2; ++m) for (int k = 0; k < 5; ++k)
+        {
+            char key[16]; _snprintf(key, sizeof key, "bk_%c_%c_%c_%c", bandc[b], f ? 'u' : 'b', m ? 'm' : 'u', bkc[k]); key[15] = 0;
+            SetNum(a, L, key, (double)g_rtBuck[f][b][m][k]);
+        }
     }
     catch (...) { a->pushNil(L); }
     return 1;
@@ -1960,9 +1988,11 @@ static void StartPluginImpl()
         float mult = rm.empty() ? 3.0f : (float)atof(rm.c_str());
         float from = rf.empty() ? 22.0f : (float)atof(rf.c_str());
         float to = rt.empty() ? 6.0f : (float)atof(rt.c_str());
+        std::string rfl = JsonToken(js, "routine_floor");
+        float floorv = rfl.empty() ? 0.0f : (float)atof(rfl.c_str());
         if (rl || rb)
         {
-            if (InstallRoutineHook(rb, mult, from, to)) Logf(false, "bed score hooks installed (routine, bias %s, x%.1f, night %.0f-%.0f)", g_rtBias ? "on" : "off", g_rtMult, g_rtFrom, g_rtTo);
+            if (InstallRoutineHook(rb, mult, from, to, floorv)) Logf(false, "bed score hooks installed (routine, bias %s, x%.1f, night %.0f-%.0f, floor %.1f)", g_rtBias ? "on" : "off", g_rtMult, g_rtFrom, g_rtTo, g_rtFloor);
         }
         else Log("routine_log=false and routine_bias=false in kmm_native.json, bed hooks not installed", false);
     }

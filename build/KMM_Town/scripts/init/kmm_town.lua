@@ -352,11 +352,18 @@ local function ro_paths(ch)
   RO.npath = RO.npath + 1
   tlog(string.format("ROUTINE probe pathFailures npc %d: %s", RO.npath, ok and tostring(n) or ("ERR " .. tostring(n))))
 end
+local function ro_hand_hour()   -- once per Town poll cycle (not per scanned resident): the native clock stays fresh while any mark lives
+  local h = ro_hour()
+  local nat = rawget(_G, "KMM_Native")
+  if h and type(nat) == "table" and type(nat.routine_hour) == "function" then RO.t_hour = os.time(); pcall(nat.routine_hour, h) end
+end
 local function ro_note(ch)
   if cfg.routine_probe == false and cfg.routine_mark == false then return end
   if ch:isPlayerCharacter() or ch:isAnimal() then return end
   local okr, res = pcall(ch.isResident, ch)
   if not (okr and res) then return end
+  local okw, hurt = pcall(function() return ch:isDown() or ch:isUnconcious() end)   -- a wounded resident is never marked: the native floor would hold a patient in bed or pull it up
+  if not okw or hurt then RO.hurt = (RO.hurt or 0) + 1; return end
   RO.seen = RO.seen + 1
   local now = os.time()
   local h = ro_hour()
@@ -377,8 +384,13 @@ local function ro_note(ch)
     RO.t_log = now
     local okd, ds = pcall(function() return type(nat) == "table" and type(nat.routine_stats) == "function" and nat.routine_stats() or nil end)
     if okd and type(ds) == "table" then
-      tlog(string.format("ROUTINE: residents_seen=%d marked=%d skipped=%d | native hook=%d bias=%d marks=%d bed_calls=%d up_calls=%d bed_marked=%d up_marked=%d bed_biased=%d up_biased=%d no_clock=%d read_fail=%d",
-        RO.seen, RO.marks, RO.skipped, ds.hook or 0, ds.bias or 0, ds.marks or 0, ds.bed_calls or 0, ds.up_calls or 0, ds.bed_marked or 0, ds.up_marked or 0, ds.bed_biased or 0, ds.up_biased or 0, ds.no_clock or 0, ds.read_fail or 0))
+      tlog(string.format("ROUTINE: residents_seen=%d marked=%d skipped=%d | hurt_skipped=%d | native hook=%d bias=%d floor=%.1f marks=%d bed_calls=%d up_calls=%d bed_marked=%d up_marked=%d bed_biased=%d up_biased=%d no_clock=%d read_fail=%d",
+        RO.seen, RO.marks, RO.skipped, RO.hurt or 0, ds.hook or 0, ds.bias or 0, ds.floor or 0, ds.marks or 0, ds.bed_calls or 0, ds.up_calls or 0, ds.bed_marked or 0, ds.up_marked or 0, ds.bed_biased or 0, ds.up_biased or 0, ds.no_clock or 0, ds.read_fail or 0))
+      local ks = {}
+      for k, v in pairs(ds) do if type(k) == "string" and k:sub(1, 3) == "bk_" and v ~= 0 then ks[#ks + 1] = k end end
+      table.sort(ks)
+      for i = 1, #ks do ks[i] = ks[i]:sub(4) .. "=" .. tostring(ds[ks[i]]) end
+      tlog("ROUTINE buckets (band d/n/x=no clock, b/u=goToBed/getOutOfBed, u/m=unmarked/marked, z=0 f=(0,1) o=1 g=>1 x=other): " .. table.concat(ks, " "))
     else tlog(string.format("ROUTINE: residents_seen=%d marked=%d skipped=%d | native routine_stats not available", RO.seen, RO.marks, RO.skipped)) end
   end
 end
@@ -1230,6 +1242,7 @@ local function tick()
   end
   if t - RT.t_poll < ((cfg and cfg.poll_seconds) or DEFAULTS.poll_seconds) then return end
   RT.t_poll = t
+  pcall(ro_hand_hour)
   local pcs = player_chars()
   if not pcs or #pcs == 0 then if RT.ready or RT.seen_clock then reset_ready(); leave_town() end; return end
   if not cfg then load_cfg() end

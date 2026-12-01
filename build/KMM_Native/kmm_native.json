@@ -11,6 +11,7 @@
 	"routine_log": true,
 	"routine_bias": false,
 	"routine_mult": 3.0,
+	"routine_floor": 1.0,
 	"routine_night_from": 22,
 	"routine_night_to": 6
 }

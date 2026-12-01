@@ -52,6 +52,11 @@ Returned in T-003 from the parent of a4f55e1 (deleted 19.11). Data part (AI pack
 - Unproven: every binding of the probes (how Lua reaches a TaskData by type is a guess with two spellings; none may exist), that `Character:isResident` means
   a town resident for a non-trader, that the hour is days fraction x 24 (day start at midnight), and the whole native side (docs/modules/runtime/native.md).
 
+- 2.11 (01.12): a resident that is down or unconscious is never marked (`hurt_skipped` in the ROUTINE line); the native side cannot read it. The hour
+  goes to `routine_hour` at the start of every poll cycle (before the player check) and once a second from the scan, so the native clock stays under its
+  150 s limit while any mark lives (the old per-resident hand left a gap of ~18 % calls without a clock). A second line every 15 min,
+  `ROUTINE buckets ...`, shows the score buckets (native.md).
+
 ## State and switches
 - No save of its own: counters in conductor slot `S.town[sid].vis`. Switch `runtime_off: town` (KMM_Gov); guard per function.
 - Town heat (L18, docs/ideas/town-heat.md): `S.town[sid].heat = { v, d }` (value and game day; decays `heat_decay_day` per day on read) and `S.town[sid].fence[key]` (originals of flipped fences). Town is the only writer; `KMM_Town.heat(sid)`, `heat_hot(sid)` read it next to the conductor's `town_mood`. Switches (town config): `heat_enabled`, `fence_flip` (both on), guard steps `heat` and `fence` in KMM_Gov health. Values: weights `heat_w` (stealing 1.5, murder 2.0, lockpicking/looting/uniform theft 1.0, assault 0.5 ...), hot at `heat_hot` 1.0, cap `heat_max` 4.0, decay 0.25 a day (one theft = 6 days to cool), a repeat of the same crime inside `heat_gap_s` 20 s is one. Fence flip: inside the town cycle only, for at most `fence_max` 6 resident traders of the scan; a trader whose `_iBuyStolenGoods` is true gets false under `KMM_Gov.probe_call("stolen_flag")`; the original true is kept and written back when the town cools, when the player leaves, or at the next scan after a load; a data value of false is never written. A real fence is skipped (counter `fence_kept`): a trader whose faction name is in `fence_factions` (Shinobi Thieves) or whose platoon also buys illegal goods (`_iBuyIllegalGoods` read in pcall, first read unproven). Load cost zero; per cycle in a cool town with nothing kept: no reads.
