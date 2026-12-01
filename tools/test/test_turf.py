@@ -117,6 +117,18 @@ def toll_part(R, ctx, new, fixed, s):
     check(all(l.refs.get("run lua script") for l in pays), "every toll payment credits its gang")
     check(all(l.refs.get("give item") for l in pays), "the toll reaches the crew as money items")
     check(all("  " not in x for l in lines.values() for k2, x in l.values.items() if k2.startswith("text")), "texts clean")
+    # item 20: one inert pause state per toll-taking gang at its fixed sid; the toll to the player waits on it, NPC and rival talk does not
+    pz = {g["faction"]: turf.pause_sid(g["faction"], R) for g in R["gangs"].values()}
+    check(T.get("pause_gate") and all(p in new and new[p].type_name == "WORLD_EVENT_STATE" and new[p].name.startswith("KMM pause: ")
+                                      and any(r.target == f for r in new[p].refs.get("player ally", []))
+                                      and any(r.target == f for r in new[p].refs.get("player enemy", [])) for f, p in pz.items()),
+          "pause states: one inert state per gang")
+    for d in ds:
+        ws = [(r.target, r.v0) for r in d.refs.get("world state", [])]
+        if " stop the " in d.name:
+            check(ws == [(pz[d.refs["my faction"][0].target], 0)], f"{d.name}: the toll waits on its gang's pause")
+        else:
+            check(not ws, f"{d.name}: NPC and rival talk ignore the pause")
 
 
 def lua(v):

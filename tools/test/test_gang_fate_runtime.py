@@ -349,10 +349,13 @@ do
   check(C.pay_credit(A, 300, "toll test") == true and S.paid[A].d == 200 and S.paid[A].c == 300, "the credit keeps the day of the payment")
   local ph, pwhy = KCi.PACT.held(A)
   check(ph == true and pwhy == "pause", "a toll holds the faction (" .. tostring(pwhy) .. ")")
-  KCi.PACT.sync(); check(WS[pst] == true, "the pause sets the pact state")
+  local tps, savedTF = "804991-KMM_Fix.mod", KCi.TF.D   -- a turf gang's pause state (turf.json `pause`): the toll and debt lines wait on it
+  KCi.TF.D = { enabled = true, markets = {}, params = {}, pause = { { faction = A, name = "Test gang", state = tps } } }
+  KCi.PACT.sync(); check(WS[pst] == true and WS[tps] == true, "the pause sets the pact state and the turf pause state")
   S.last_day, KCi.DAY = 206, 206; check(KCi.PACT.held(A) == true, "the last day of the pause holds")
   S.last_day, KCi.DAY = 207, 207; check(KCi.PACT.held(A) == false, "the pause ran out")
-  KCi.PACT.sync(); check(WS[pst] == false, "the state is cleared after the pause")
+  KCi.PACT.sync(); check(WS[pst] == false and WS[tps] == false, "both states are cleared after the pause")
+  KCi.TF.D, WS[tps] = savedTF, nil
   C.pay_credit(A, 300, "toll test"); xs.g[A] = { st = "headless" }
   check(KCi.PACT.held(A) == false, "a broken power holds no pause")
   xs.g[A] = nil

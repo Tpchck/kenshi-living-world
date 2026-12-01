@@ -51,6 +51,20 @@ def _copy(refs):
     return [Ref(r.target, r.v0, r.v1, r.v2) for r in refs]
 
 
+def pause_sid(faction, R=None, filename="KMM_Fix.mod"):
+    """The reserved state "KMM pause: <gang>" of a toll-taking gang (ADR 0016 item 20, docs/ideas/demand-ladder.md): true while the
+    gang's shared pause after a payment runs (set by KC.PACT.sync from build/KMM_Conductor/turf.json `pause`). Fixed sid COMMON+1+i
+    of the turf block by the gang's order in rules; None when the toll or its pause gate is off or the faction takes no toll."""
+    R = R or json.load(open(RULES, encoding="utf-8"))
+    T = R.get("toll") or {}
+    if not (R.get("enabled") and T.get("enabled") and T.get("pause_gate")):
+        return None
+    for i, g in enumerate(R["gangs"].values()):
+        if g["faction"] == faction:
+            return f"{int(R['sid_base']) + COMMON + 1 + i}-{filename}"
+    return None
+
+
 def _fate_gates(path=GANG_FATES):
     """faction -> world state sids that switch a gang with a fate off (gone, starving)."""
     G = json.load(open(path, encoding="utf-8"))
@@ -95,6 +109,18 @@ def apply(ctx, s, syn, R=None, out=OUT):
     attack = new("DIALOG_ACTION", "DIALOG_ACTION", COMMON, values={"action name": DA_ATTACK_CHASE_FOREVER})
     markets, added, extra = [], collections.Counter(), collections.Counter()
     toll = _Toll(ctx, s, M, R["toll"], attack, rep) if (R.get("toll") or {}).get("enabled") else None
+    pause = []   # item 20: one pause state per toll-taking gang; its toll to the player waits while the state is true
+    if toll and R["toll"].get("pause_gate"):
+        if len(R["gangs"]) > 1000 - COMMON - 1:
+            raise RuntimeError("turf: too many gangs for the pause states")
+        for i, g in enumerate(R["gangs"].values()):
+            if g["faction"] in M:
+                st = new("WORLD_EVENT_STATE", f"KMM pause: {g['name']}", COMMON + 1 + i, values={"notes": SY.MARK},
+                         refs=living._never(L, g["faction"]))
+                assert st.sid == pause_sid(g["faction"], R, s.mb.filename)
+                toll.pause[g["faction"]] = st.sid
+                pause.append({"faction": g["faction"], "name": g["name"], "state": st.sid})
+                rep("pause_states")
     for market in R["markets"]:
         mn = int(market["n"])
         gangs = []
@@ -195,7 +221,7 @@ def apply(ctx, s, syn, R=None, out=OUT):
     for b in sorted(added):   # the most at once: every market's runners, and one war in the world
         if added[b] + extra[b] > int(where[b][1] * float(R["cap"])):
             raise RuntimeError(f"turf: {b}: {added[b] + extra[b]} of weight {where[b][1]} is over the cap {R['cap']}")
-    data = {"_doc": "tools/streams/turf.py from rules/turf.json", "enabled": True, "params": R["runtime"], "markets": markets}
+    data = {"_doc": "tools/streams/turf.py from rules/turf.json", "enabled": True, "params": R["runtime"], "markets": markets, "pause": pause}
     if out:
         write_json(out, data, ensure_ascii=False, indent=1, sort_keys=True)
     return data
@@ -214,6 +240,7 @@ class _Toll:
         self.ctx, self.s, self.M, self.T, self.attack, self.rep = ctx, s, M, T, attack, rep
         self.base = int(T["sid_base"])
         self.acts, self.nc, self.nl = {}, 900, 919
+        self.pause = {}   # faction -> its pause state (item 20), filled by apply
         self.items = list(T["items"])
         if not 1 <= len(self.items) <= 4 or any(i not in M or M[i].type_name != "ITEM" for i in self.items):
             raise RuntimeError("turf toll: a toll item is missing")
@@ -300,6 +327,13 @@ class _Toll:
         self.rep("toll_dialogues")
         return d
 
+    def _paused(self, faction):   # the toll to the player needs the gang's pause state at 0 (a vanilla DIALOGUE "world state" ref)
+        st = self.pause.get(faction)
+        if not st:
+            return {}
+        self.rep("toll_paused_dialogues")
+        return {"world state": [Ref(st, 0, 0, 0)]}
+
     def gang(self, key, g, rivals, at, holds, market, squad, where, kw):
         T = self.T
         mid = [self.cond(DC_IN_A_NON_PLAYER_TOWN, CE_EQUALS, T_ME, 0), self.cond(DC_IS_LEADER, CE_EQUALS, T_ME, 1),
@@ -316,7 +350,7 @@ class _Toll:
                                      T["score_bonus"], mid + [self.cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 1),
                                                               self.cond(DC_IS_ENEMY, CE_EQUALS, T_TARGET, 0),
                                                               self.cond(DC_IS_ALLY, CE_EQUALS, T_TARGET, 0)],
-                                     [opening], g["faction"], {}))
+                                     [opening], g["faction"], self._paused(g["faction"])))
             dl.append(self._dialogue(a + 1, f"KMM toll: {g['name']} take the {nm} ({market['name']})", item, True, T["npc_chance"],
                                      True, T["score_bonus"], mid + [self.cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 0),
                                                                     self.cond(DC_IS_ALLY, CE_EQUALS, T_TARGET, 0)],

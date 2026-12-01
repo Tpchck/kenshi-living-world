@@ -25,6 +25,10 @@ Fixed sids 813000-813999 of KMM_Fix.mod (conditions 1-99, effects 100-149, squad
   Blackshifter runner raises the debt by 5. Payment lines lock the campaign, loan lines unlock it. Lender list and evidence:
   docs/ideas/debt.md section 6.
 
+- Shared pause (ADR 0016 item 20, docs/ideas/demand-ladder.md): the street stop and the collect talk of the Blackshifters need
+  the turf state "KMM pause: Blackshifters" at 0, so they wait while the house's pause after a payment (a toll, a repayment) runs.
+  Switch `loanshark.pause_gate`; report `debt_loanshark_paused_dialogues 2`. The bank is not gated.
+
 ## Passive signs (save, logs)
 - Save: an active campaign "Guild debt notice (dialogue trigger)" or "Blackshifter debt runner (dialogue trigger)" some days after a loan;
   report counters debt_messengers 2, debt_bank_messenger, debt_loanshark_messenger.

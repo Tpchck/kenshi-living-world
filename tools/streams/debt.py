@@ -268,10 +268,21 @@ def loanshark(mk, L):
         s.report["debt_loanshark_house"] += 1
     street = [mk.cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 1), mk.cond(DC_IN_A_NON_PLAYER_TOWN, CE_EQUALS, T_TARGET, 1),
               mk.cond(DC_IN_COMBAT, CE_EQUALS, T_ME, 0), mk.cond(DC_IN_COMBAT, CE_EQUALS, T_TARGET, 0), owes]
+    # item 20 (docs/ideas/demand-ladder.md): the collectors wait while the house's shared pause runs (a toll or another line paid
+    # the Blackshifters): the turf state "KMM pause: <gang>" of the same faction, set by the conductor; an unpaid debt sets nothing (unproven edge: the house's own repayment is a credit too, so it pauses them as well)
+    wait = {}
+    if L.get("pause_gate"):
+        import turf
+        pz = turf.pause_sid(f, filename=s.mb.filename)
+        if pz and pz in s.mb.items:
+            wait = {"world_state": [Ref(pz, 0, 0, 0)]}
+            s.report["debt_loanshark_paused_dialogues"] += 2
+        else:
+            s.report["debt_loanshark_pause_missing"] += 1
     see = mk.dialogue("KMM debt: Blackshifters stop a debtor", True, L["see_chance"], L["repetition_limit"], 0, street, stops,
-                      my_faction=[Ref(f, 0, 0, 0)])
+                      my_faction=[Ref(f, 0, 0, 0)], **wait)
     talk = mk.dialogue("KMM debt: Blackshifters collect", False, 100, 0, L["talk_score"],
-                       [mk.cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 1), owes], [demand], my_faction=[Ref(f, 0, 0, 0)])
+                       [mk.cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 1), owes], [demand], my_faction=[Ref(f, 0, 0, 0)], **wait)
     s.add_refs(L["gang_package"], "dialogs", [Ref(see.sid, EV_SEE_NEUTRAL, 0, 0), Ref(talk.sid, EV_PLAYER_TALK, 0, 0)])
     s.report["debt_loanshark_dialogues"] += 2
     return {"ask": ask.sid, "bring": bring.sid, "see": see.sid, "talk": talk.sid}

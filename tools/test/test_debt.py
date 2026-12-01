@@ -32,6 +32,8 @@ def run(ctx, R):
     with tempfile.TemporaryDirectory() as tmp:
         s, syn = TG.base_stream(ctx, tmp)
         gang_fates.apply(ctx, s, syn, write=False)   # the build order: the successor state "led" exists before debt
+        import turf
+        turf.apply(ctx, s, syn, out=None)   # the build order: the turf pause states exist before debt (item 20)
         return s, debt.apply(ctx, s, R=R)
 
 
@@ -93,6 +95,11 @@ def main():
     check(ev.get(d["loanshark"]["see"]) == debt.EV_SEE_NEUTRAL and ev.get(d["loanshark"]["talk"]) == debt.EV_PLAYER_TALK, "collectors not on the gang package")
     for key in ("see", "talk"):
         check([x.target for x in made[d["loanshark"][key]].refs.get("my faction", [])] == [L["faction"]], f"{key} not limited to the gang")
+        # item 20: the collectors wait on the house's turf pause state (at 0); the bank's lines are not gated
+        import turf
+        pz = turf.pause_sid(L["faction"])
+        check(L.get("pause_gate") and pz and [(x.target, x.v0) for x in made[d["loanshark"][key]].refs.get("world state", [])] == [(pz, 0)],
+              f"{key} does not wait on the pause {pz}")
     # end-of-term messengers: triggered from every loan line after the term, locked by payments, spoken only while the debt stands
     msgs = [c for c in made.values() if c.type_name == "FACTION_CAMPAIGN" and c.refs.get("dialog announcement")]
     check(len(msgs) == 2, f"messenger campaigns {len(msgs)}")

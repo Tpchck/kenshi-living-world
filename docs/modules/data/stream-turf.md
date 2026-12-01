@@ -20,7 +20,12 @@ Hounds, Stone Rats; biomes Flats Lagoon and The Swamp), Shark (Hounds, Blackshif
 - Road: the holder's runners also spawn in Burning Forest, Shem, Bonefields (Flats Lagoon market) and Shem, South Wetlands,
   The Hook (Shark): the data positions between the swamp and Flats Lagoon, Mourn, Smugglers Bar and Clownsteady
   (straight-line check of the region map). Their drugs are the vendor list (Smuggled Drugs / Narcotics) of the trader squad.
-- Switches: rules/turf.json `toll.enabled`, per market `toll_weight`, `road_weight`. Test: tools/test/test_turf.py.
+- Shared pause (ADR 0016 item 20, docs/ideas/demand-ladder.md): one reserved state "KMM pause: <gang>" per gang (sids 804991 + gang
+  order, `turf.pause_sid`), listed in build/KMM_Conductor/turf.json `pause` and set by the conductor's `KC.PACT.sync` while the gang's
+  shared pause after a payment runs. The toll offer to the player needs it at 0; NPC and rival talk does not. No lua script on the
+  state (no load cost). Switch `toll.pause_gate`; report `turf_pause_states 4`, `turf_toll_paused_dialogues 12`; save: the gang's
+  pause state true for base_raids.json `ladder.pause_days` after a toll, `S.paid[fid]` in the conductor state.
+- Switches: rules/turf.json `toll.enabled`, `toll.pause_gate`, per market `toll_weight`, `road_weight`. Test: tools/test/test_turf.py.
 - Signs: toll crews named "<gang> toll crew (<market>)" in a save; the player's cats lower after a pass on the swamp ground;
   runner corpses of one gang on the other's ground; Hashish and Garru Dust in packs along the road. Unproven [?]: whether a trader's
   vendor stock counts for "target has item"; whether TAKE_MONEY above a short wallet empties it (tiers avoid it); whether an

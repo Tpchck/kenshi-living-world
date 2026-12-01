@@ -57,6 +57,8 @@
     "loans": [{"give": 2000, "ledger": 10, "repay": 3000}, {"give": 5000, "ledger": 25, "repay": 7500}],
     "repay_bands": [5000, 20000, 50000, 100000],
     "repay_share": 0.1,
+    "pause_gate": true,
+    "_pause_gate": "ADR 0016 item 20 (docs/ideas/demand-ladder.md): the street stop and the collect talk need the turf state 'KMM pause: Blackshifters' at 0, so the collectors wait while the house's shared pause after a payment runs. The bank is not gated: only its own repayment lines pay it. Off, or with the turf toll pause off: they collect on their own schedule.",
     "free_above": -5,
     "owes_below": -9,
     "refuse_growth": 10,

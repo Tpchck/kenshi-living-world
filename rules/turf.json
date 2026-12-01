@@ -17,6 +17,8 @@
   "toll": {
     "_doc": "docs/ideas/criminal-paths.md 4.1: while a gang holds a market a small crew walks its ground (markets[].toll_weight, inside the cap with the runners) and stops any squad that carries a drug of `items` (Hashish, Garru Dust; one dialogue set per drug; Lurker Venom is a poison, Hemp a raw crop: not tolled): the player pays by the purse (tiers: the cats taken, the biggest that fits; every tier but the smallest is met by a purse of tier_purse_mult times the cats, so the toll is about a tenth of the purse, economy-map 2) or fights; another squad is attacked at npc_chance; a rival gang's carrier at once (rival_score above the toll talk); allies of the gang pass; never inside a town. Fixed sids sid_base..+999 of KMM_Fix.mod (turf.py _Toll). repetition_limit 4 = a week per speaker as in rules/living.json street. markets[].road_weight: the gang's runners also spawn on the road biomes between the swamp and the far buyers.",
     "enabled": true,
+    "pause_gate": true,
+    "_pause_gate": "ADR 0016 item 20 (docs/ideas/demand-ladder.md): one reserved state 'KMM pause: <gang>' per gang (the top-level sid_base + 991 + i by gang order, not the toll block), true while KC.PACT.held says the gang's shared pause after a payment runs; the toll offer to the player needs it at 0. Off: the toll asks on its own schedule.",
     "sid_base": 808000,
     "items": ["1230-gamedata.base", "55-NewItemsGoR.mod"],
     "chance": 30,

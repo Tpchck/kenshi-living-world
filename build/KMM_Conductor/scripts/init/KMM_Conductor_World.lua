@@ -921,13 +921,19 @@ function KC.PACT.step()
   end
   KC.xsafe("pact_sync", KC.PACT.sync)
 end
--- the reserved states ask the plugin for exactly what the records say; only own sids of base_raids.json, only on a difference
+-- the reserved states ask the plugin for exactly what the records say; only own sids of base_raids.json and turf.json `pause`, only on a difference
 function KC.PACT.sync()
   local D, P = KC.PACT.data(), KC.PACT.slot()
   local n = rawget(_G, "KMM_Native")
   if not (D and P and type(n) == "table" and n.ws_set and n.ws_get) then return 0 end
   local changed = 0
-  for _, row in ipairs(D.pact) do
+  local rows = {}
+  for _, row in ipairs(D.pact) do rows[#rows + 1] = row end
+  local TD = KC.TF.data and KC.TF.data()   -- item 20: the turf gangs' "KMM pause: <gang>" states (toll and Blackshifter debt lines wait on them)
+  for _, row in ipairs((TD and type(TD.pause) == "table") and TD.pause or {}) do
+    if row.faction and row.state then rows[#rows + 1] = { key = "pause " .. tostring(row.name), faction = row.faction, state = row.state } end
+  end
+  for _, row in ipairs(rows) do
     local want = KC.PACT.held(row.faction) == true   -- the pact term or the shared pause after a payment (item 20)
     local okg, cur = pcall(n.ws_get, row.state)
     if not okg then cur = nil end

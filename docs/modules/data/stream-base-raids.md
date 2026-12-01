@@ -29,8 +29,9 @@ rules/base_raids.json `ladder` (enabled, pause_days 7) is written to build/KMM_C
 (pact, turf toll, debt repayment, Diplo counter, beggar) ends in `KC.PAY.credit`, which keeps the day of the last payment per faction
 (`S.paid[fid] = { d, c, w }`). `KC.PACT.held(fid)` is true while a pact term runs or for pause_days after that payment (not for a broken or
 gone power): the faction's model raids and ore tax collector skip, and a pact power's state is set for the pause too. Report
-`base_raids_ladder_pause_days 7`; save: `S.paid` in the conductor state; `pact_base_skip` / `pact_tax_skip` rising without a pact. Turf toll
-crews and debt collectors (data) do not read the pause yet.
+`base_raids_ladder_pause_days 7`; save: `S.paid` in the conductor state; `pact_base_skip` / `pact_tax_skip` rising without a pact. The turf
+gangs' "KMM pause: <gang>" states (build/KMM_Conductor/turf.json `pause`) are synced the same way; the toll and Blackshifter
+collector lines wait on them (stream-turf.md, stream-debt.md).
 
 ## Hunger (item 10)
 Seven regions with 3 or more placed towns and no farm-named town (Skinner's Roam, The Great Desert, Stenn Desert, Ashlands, Bonefields, Okran's Gulf, Border
