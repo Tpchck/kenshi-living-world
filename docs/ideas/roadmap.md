@@ -29,7 +29,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | W12 | DUP | heavy losses make a faction or town show fewer squads | NB:148-149 | |
 | W13 | DUP | wandering squads reach a town, shop, relax at the bar; WANDERING_TRADER, TRAVEL_TO_TARGET_TOWN | NB:152-154, AP:120-122 | |
 | W14 | DONE (data) | a8985ee +1 rank on a bounty hand-in; nothing reads it, no lowering (audit B b2) | | D, M, living `rank` + street/carriers (FACTION_RANK condition) |
-| W15 | OPEN | reputation talk between rivals | | D text, S, Rumors/dialogue (low) |
+| W15 | DROPPED (no data; ally ripple) | reputation talk between rivals | | D text, S, Rumors/dialogue (low) |
 | W16 | BUILT | d9c2087 `rivals.peers` | | |
 
 ### Law, crime, slavery
@@ -48,7 +48,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | L11 | BUILT | ea87585 Shek patrols free the caged | | |
 | L12 | DONE (data) | 97900 is already the measured-rate task (enum 282); Holy death dropped by the lore check (Holy Nation enslaves, KILL is a cannibal task) | ea87585 cannibal eating (only 1531903; 42e0389 skips packages with the vanilla kill); no day gate, no Holy death | gate = EAT_A_RANDOM_CAGE_OCCUPANT_MEASURED_RATE AP:219; Holy = KILL_A_RANDOM_CAGE_OCCUPANT AP:225; beating on escape is vanilla NB:13-14 | REFINE, D, S, living `wardens` (cannibals) + stream town (Holy keepers) |
 | L13 | PARTLY | a8985ee mob alarm; bribe (not honourable guards only), guild cover, ransom not done; snitch dropped by the lore check 01.12 (no vanilla line) | bribe lines exist, honourable guards refuse NB:68 | D, S-M, living street; ransom = bail window probe (U) |
-| L14 | OPEN | chronicle tells only real slave chains | | P runtime, S, Conductor chronicle (text side) |
+| L14 | DONE (KC.WAR.backed) | chronicle tells only real slave chains | | P runtime, S, Conductor chronicle (text side) |
 | L15 | OPEN | bar informer sells a lead | | D dialogue, S-M (low) |
 | L16 | PARTLY | hunter half e504677; assassins with a named target not done | | U (arrival), M, Traces |
 | L17 | DROPPED | ADR 0016 "Removed: Moll letter contraband"; stream-living.md:110 (zero value) | | |
@@ -127,7 +127,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | H7 | BUILT | d8f7f07 | | |
 | H8 | BUILT | 4ee55d7 land/chief/outcome, 235e2ab, a7057a9 pact, c84893c; items 5-7 DUP (a7bdd89, base-neighbours.md:95) | EB:250-268 | |
 | H9 | BUILT | d8f7f07 guard hire, e900189 house price scale | | |
-| H10 | OPEN | chronicle of standing | | P text, S, Rumors (low) |
+| H10 | CLOSED (standing already in Rumors) | chronicle of standing | | P text, S, Rumors (low) |
 
 ### Lore, text, feedback
 | id | status | evidence / what is left | vanilla ref | left |
@@ -136,8 +136,8 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | T2 | BUILT | 71310a5, 3ac2c32 | | |
 | T3 | BUILT | d3f6b59 (stream-wanted A17) | | |
 | T4 | OPEN | word of the world: survivors' stories, papers, captor voices | | D dialogue, M (ADR 0008: last) |
-| T5 | OPEN | one cue per act; fate of those you met | | P (`say`), S, Cut/Traces/Nemesis/Rumors |
-| T6 | PARTLY | Rumors visibility (T-015 L1), 88aae62; channel read-back not done | | P, S, KMM_Rumors |
+| T5 | DONE (met weight; acts already cue) | one cue per act; fate of those you met | | P (`say`), S, Cut/Traces/Nemesis/Rumors |
+| T6 | DONE (daily on-screen echo) | Rumors visibility (T-015 L1), 88aae62; channel read-back not done | | P, S, KMM_Rumors |
 | T7 | OPEN | factions readable by sight | | R save first, M, wardrobe (low) |
 | T8 | PARTLY | f23b705 refugees, 4ad74b1; hunters to battlefields = LOOT_THE_DEAD; refugee package vanilla | AP:166, AP:386 | U (attack/arrival), M, Predators |
 | T9 | BUILT | fd130d5, f23b705, frontline `hunger`; siege by hunger DUP (starving bandits stay as occupiers) | NB:44-45 | |
