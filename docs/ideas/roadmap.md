@@ -107,7 +107,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 ### Ecology
 | id | status | evidence / what is left | vanilla ref | left |
 |---|---|---|---|---|
-| K1 | REFINE | addSmell forbidden; vanilla blood hunting exists on 2 packages | HUNTING_BLOODSMELL AP:224, AP:464-465; ingame-instructions.md:71 | D, S, behavior stream (attach the vanilla task to carrion and pack predators) |
+| K1 | DONE (data) | addSmell forbidden; vanilla blood hunting exists on 2 packages | HUNTING_BLOODSMELL AP:224, AP:464-465; ingame-instructions.md:71 | D, S, behavior stream (attach the vanilla task to carrion and pack predators) |
 | K2 | BUILT | 07a0923 roads.herds, 42e0389 land legs | | |
 | K3 | BUILT | 3a541f7 | | |
 | K4 | OPEN | NPC beast hunters, roaming workers on rich ground | | D relations + roaming, M, fix relations; U effect |
@@ -252,7 +252,7 @@ Keystones: (K1) ws_set on our states unlocks GangFate, pact, Turf, LINKN, Bridge
 | mob alarm, rank (a8985ee) | a thief caged in a poor UC town; playerRank above the start value |
 | money sink research (f28c8f0) | a repeat bought in the save |
 | demand ladder (412623a, c84893c; 4694989 not installed) | `pay:` lines; toll offer waits out the pause |
-| brains seven items (42e0389, not installed) | brains_* counters in the build report; a town guard carrying one of his own |
+| brains eight items (42e0389 installed 13:32; blood_hunt after) | brains_* counters in the build report; a town guard carrying one of his own |
 | Vram (4926ca9) | no device hang (c4d415a sign); vram probe lines |
 | Nemesis ActivePlatoon (b0792fd) | no "mk nil"; rivals with keys in nemesis log |
 | E1 price path | "shown x1.30" in the trade window probe |

@@ -900,18 +900,18 @@ def brains(ctx, s, R):
                     if any(kind.get(r.target) == want for r in have):
                         s.report[f"brains_has:{item}"] += 1
                         continue
-                    s.change(sid, set_refs={cat: [Ref(task.sid, *grant_value(R, kind, have))]})
+                    s.change(sid, set_refs={cat: [Ref(task.sid, *grant_value(R, kind, have, g.get("value")))]})
                     got.add(sid)
                     s.report[f"brains_goals:{item}"] += 1
         s.report[f"brains_packages:{item}"] = len(got)
         s.report[f"brains_squads:{item}"] = len({q.sid for sid in got for q in users.get(sid, [])})
 
 
-def grant_value(R, kind, have):
-    """(start hour, end hour, weight) of a granted task among the goals `have`: the Medic goal's, else all day at weight 0,
-    under the positive weights of the fight goals."""
+def grant_value(R, kind, have, fixed=None):
+    """(start hour, end hour, weight) of a granted task among the goals `have`: the grant's own "value" when it has
+    one, else the Medic goal's, else all day at weight 0, under the positive weights of the fight goals."""
     like = next((r for r in have if kind.get(r.target) == R["like_task_type"]), None)
-    v0, v1, w = (like.v0, like.v1, like.v2) if like else (0, 24, 0)
+    v0, v1, w = tuple(fixed) if fixed else (like.v0, like.v1, like.v2) if like else (0, 24, 0)
     fight = [r.v2 for r in have if kind.get(r.target) in R["fight_task_types"] and r.v2 > 0]
     if fight:
         w = max(0, min(w, min(fight) - 1))

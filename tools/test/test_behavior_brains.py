@@ -41,7 +41,7 @@ def _world(rules):
     def add(kind, sid, values=None, refs=None):
         M[sid] = kmod.Item(kmod.type_code(kind), 0, sid, sid, 0, dict(values or {}), refs or {})
 
-    engine = {"5025162": 105, "5025161": 148, "5025163": 74, "4999586": 57}
+    engine = {"5025162": 105, "5025161": 148, "5025163": 74, "4999586": 57, "5006": 176}
     add("AI_TASK", "medic", {"enum": 58})
     add("AI_TASK", "fight", {"enum": 16})
     for spec in _grants(rules):
@@ -100,7 +100,7 @@ def test_tasks_are_referenced_below_the_fight_goals():
         for g in spec["grants"]:
             cat = "Leader AI Goals" if "Leader AI Goals" in g["categories"] else "Squad AI Goals"
             for sid, _name in g["packages"]:
-                assert got[(sid, cat, g["task"])] == (0, 24, 3)
+                assert got[(sid, cat, g["task"])] == ((0, 23, 3) if g.get("value") else (0, 24, 3))   # the mock fight goal weighs 4
     assert not [k for k in got if k[1] in ("Squad2 AI Goals", "Slave AI Goals")]
     assert kmod.write(m) == kmod.write(_run(_world(rules), rules))
 

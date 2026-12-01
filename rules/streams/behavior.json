@@ -767,6 +767,22 @@
      }
     ]
    },
+   "blood_hunt": {
+    "enabled": true,
+    "_doc": "Wild packs and carrion eaters smell blood (HUNTING_BLOODSMELL, vanilla 'Smell Hunter', held by 2 vanilla packages and the Symbiosis dog and raptor patrols). Chosen from the data: packages of pure animal squads (no human members) that lack the task and whose animals carry a smell blood threshold: animal patrol aggressive (beak things, landbats; the smell-0 robots and spiders in it are never triggered by their own threshold) and the two nests that already eat corpses. Not given: nests with scared pups, the 'no smell' wolf patrol (named so by its author), grazers, farm and house dogs, packages with human members. Value as the vanilla Blood Hunter goal (hours 0-23, weight 4), leader category only; player packages are never touched.",
+    "grants": [
+     {
+      "task": "5006-gamedata.base",
+      "categories": ["Leader AI Goals"],
+      "value": [0, 23, 4],
+      "packages": [
+       ["42157-rebirth.mod", "animal patrol aggressive"],
+       ["29-Symbiosis.mod", "Creature nest agressive diurnal -eat corpses"],
+       ["43980-rebirth.mod", "Creature nest agressive nocturnal -eat corpses"]
+      ]
+     }
+    ]
+   },
    "skeleton_repair": {
     "enabled": true,
     "_doc": "Traders, bar crews, wanderers and storage guards repair their skeletons (NPCs Do Repairing, non-urgent). A package gets it only when one of its squads can hold a skeleton.",

@@ -43,14 +43,22 @@ last_verified: 2026-11-23
   bounty hunters. Slavers (signals 10/11/24/28) are skipped (13). Priority = the squad's top package + 1; refs only added. 104 of them have no
   home town (homeless spawns): their target town comes from KMM_Self after runAway.
 
-- `brains` (rules behavior.json, `brains.enabled` true since 01.12 with all seven items on: map audit found the master off since 28.11, so none reached the game; each item has its own `enabled`; none duplicates vanilla: vanilla guards have only JOB_MEDIC and FIND_AND_RESCUE_LEADER (leader only), no gate-open, skeleton-repair or assault-witness task, and the formation field is set by data only here; counters `brains_squads:<item>`, `brains_goals:<item>`): existing
+- `brains` (rules behavior.json, `brains.enabled` true since 01.12 with all eight items on: map audit found the master off since 28.11, so none reached the game; each item has its own `enabled`; none duplicates vanilla: vanilla guards have only JOB_MEDIC and FIND_AND_RESCUE_LEADER (leader only), no gate-open, skeleton-repair or assault-witness task, and the formation field is set by data only here; counters `brains_squads:<item>`, `brains_goals:<item>`): existing
   tasks and dialogs go to existing records. `guard_help`, `gate_open`, `downed_pickup`, `skeleton_repair`: SCAR and repair
   tasks to guard, patrol, caravan and trader AI packages, non-urgent, player-faction packages untouched. `civil_witness`:
   peaceful characters without a reaction to a witnessed assault (event 41) get own DIALOGUE_PACKAGE "KMM civilian witness"
   (61 listed, dialog 12566: crime alarm and run) or "KMM shopkeeper witness" (6 listed, dialog 18628: crime alarm only),
   both inheriting "npc basic human"; squads with a dialog override are out of reach of a character ref. `formation`: seven
   law, mercenary and slaver factions get squad formation 2 (military). `retreat_pickup`: the shelter package also gets
-  SCAR "Find and help" in its squad goals, still without `Leads to`. The witness packages are the only new records (sids
+  SCAR "Find and help" in its squad goals, still without `Leads to`.
+  `blood_hunt` (eighth item): vanilla HUNTING_BLOODSMELL ("Smell Hunter", weight 4, hours 0-23, leader goals, as the vanilla
+  Blood Hunter packages) goes to three wild animal packages that lacked it: "animal patrol aggressive" (beak things, landbats;
+  its smell-0 robots and spiders never trigger, the task is gated by each animal's `smell blood`) and the two nests that
+  already eat corpses ("Creature nest agressive diurnal / nocturnal -eat corpses"). Chosen by the merged data: pure animal squads
+  (no human members), animals with a smell blood threshold. Left out: nests with scared pups, the "no smell" wolf patrol
+  (named so by its author), grazers, farm and house dogs, packages with human members, player squads. A grant may carry its
+  own `value` [start, end, weight]. Real data: 3 packages, 108 squads (`brains_packages:blood_hunt`, `brains_squads:blood_hunt`).
+  Passive sign in a save: those packages' leader goals hold the Smell Hunter task; no new records, no Lua. The witness packages are the only new records (sids
   after shelter and hold_road); once installed, switching them off needs a sid lock acceptance.
 
 ## Robbery (ADR 0013 stage 3, playtest word 28.11)
