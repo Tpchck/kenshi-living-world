@@ -91,7 +91,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | id | status | evidence / what is left | vanilla ref | left |
 |---|---|---|---|---|
 | B1 | BUILT | wardrobe medkits (dd908d7 25.11), 05edcf8 healing lines | JOB_MEDIC 113 packages AP:162 | |
-| B2 | PARTLY | kits by rank `medic_min`; fall-to-death window not measured | | R save read, S, tools |
+| B2 | DONE (kits); fall window unmeasured | kits by rank `medic_min`; fall-to-death window not measured | | R save read, S, tools |
 | B3 | BUILT | d9c2087 | | |
 | B4 | BUILT | bc882c2 flesh shop, cyber stream, c9066ef harvest | | |
 | B5 | PARTLY | unarmed warbands e98b027; crossbow roles, proof tokens not done | | D, M, wardrobe (low) |
@@ -111,7 +111,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | K2 | BUILT | 07a0923 roads.herds, 42e0389 land legs | | |
 | K3 | BUILT | 3a541f7 | | |
 | K4 | DONE b1e4fb3 (hunters only; relations live in the save: new game) | NPC beast hunters (relations from hunter factions to wildlife factions, ecology-world.md:80-82); roaming workers dropped by the lore check 01.12 (node use away from towns unproven) | | D relations + roaming, M, fix relations; U effect |
-| K5 | OPEN | older beasts far from walls, second season, unused creatures | | D, S-M (low) |
+| K5 | PARTLY (ages, second season; unused creatures not placed) | older beasts far from walls, second season, unused creatures | | D, S-M (low) |
 | K6 | PARTLY | (a) crop raids DUP: race goal 43892 (stream-living.md:109); (b) knocked-out eaten not done | EAT_A_RANDOM_KO_BODY 0 users AP:221 | U probe, S, living |
 | K7 | OPEN | beast books lead to beasts | | D text, S (low) |
 
