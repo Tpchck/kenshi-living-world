@@ -49,7 +49,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | L12 | DONE (data) | 97900 is already the measured-rate task (enum 282); Holy death dropped by the lore check (Holy Nation enslaves, KILL is a cannibal task) | ea87585 cannibal eating (only 1531903; 42e0389 skips packages with the vanilla kill); no day gate, no Holy death | gate = EAT_A_RANDOM_CAGE_OCCUPANT_MEASURED_RATE AP:219; Holy = KILL_A_RANDOM_CAGE_OCCUPANT AP:225; beating on escape is vanilla NB:13-14 | REFINE, D, S, living `wardens` (cannibals) + stream town (Holy keepers) |
 | L13 | PARTLY | a8985ee mob alarm; bribe (not honourable guards only), guild cover, ransom not done; snitch dropped by the lore check 01.12 (no vanilla line) | bribe lines exist, honourable guards refuse NB:68 | D, S-M, living street; ransom = bail window probe (U) |
 | L14 | DONE (KC.WAR.backed) | chronicle tells only real slave chains | | P runtime, S, Conductor chronicle (text side) |
-| L15 | OPEN | bar informer sells a lead | | D dialogue, S-M (low) |
+| L15 | CLOSED (no give-item action; barmen and boards sell leads) | bar informer sells a lead | | D dialogue, S-M (low) |
 | L16 | PARTLY | hunter half e504677; assassins with a named target not done | | U (arrival), M, Traces |
 | L17 | DROPPED | ADR 0016 "Removed: Moll letter contraband"; stream-living.md:110 (zero value) | | |
 | L18 | BUILT | 14baec9 heat + fence flip, 7381fde real fence keeps buying, a7057a9 wary shops | | |
@@ -85,7 +85,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | N8 | OPEN | event desk | | U, S, Diplo (low) |
 | N9 | DROPPED | 2c7ffc4 weather has no data lever; hireling rest goes with N1 | | |
 | N10 | PARTLY | fe827c0 best carried weapon; night knives, fake sleepers held (synthesis.md:378) | | held |
-| N11 | OPEN | faction habits by one record, thin dialogue effects | | U, S-M (low) |
+| N11 | CLOSED (no habit outside the engine) | faction habits by one record, thin dialogue effects | | U, S-M (low) |
 
 ### Body, combat, gear, races, recruits
 | id | status | evidence / what is left | vanilla ref | left |
@@ -113,7 +113,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | K4 | DONE b1e4fb3 (hunters only; relations live in the save: new game) | NPC beast hunters (relations from hunter factions to wildlife factions, ecology-world.md:80-82); roaming workers dropped by the lore check 01.12 (node use away from towns unproven) | | D relations + roaming, M, fix relations; U effect |
 | K5 | PARTLY (ages, second season; unused creatures not placed) | older beasts far from walls, second season, unused creatures | | D, S-M (low) |
 | K6 | PARTLY | (a) crop raids DUP: race goal 43892 (stream-living.md:109); (b) knocked-out eaten not done | EAT_A_RANDOM_KO_BODY 0 users AP:221 | U probe, S, living |
-| K7 | OPEN | beast books lead to beasts | | D text, S (low) |
+| K7 | DONE (Vain foulhound; other books have no spawn) | beast books lead to beasts | | D text, S (low) |
 
 ### Bases and the long game
 | id | status | evidence / what is left | vanilla ref | left |
@@ -135,7 +135,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | T1 | BUILT | 71310a5 | | |
 | T2 | BUILT | 71310a5, 3ac2c32 | | |
 | T3 | BUILT | d3f6b59 (stream-wanted A17) | | |
-| T4 | OPEN | word of the world: survivors' stories, papers, captor voices | | D dialogue, M (ADR 0008: last) |
+| T4 | DONE (papers rumours) | word of the world: survivors' stories, papers, captor voices | | D dialogue, M (ADR 0008: last) |
 | T5 | DONE (met weight; acts already cue) | one cue per act; fate of those you met | | P (`say`), S, Cut/Traces/Nemesis/Rumors |
 | T6 | DONE (daily on-screen echo) | Rumors visibility (T-015 L1), 88aae62; channel read-back not done | | P, S, KMM_Rumors |
 | T7 | OPEN | factions readable by sight | | R save first, M, wardrobe (low) |
