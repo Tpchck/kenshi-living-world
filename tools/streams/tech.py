@@ -144,3 +144,38 @@ def build(ctx, s, rules):
         s.report["research_new"] += 1
         for c in ("enable armour", "enable weapon type", "enable crossbow"):
             s.report["unlocks_" + c.split()[-1]] += len(it.refs.get(c, []))
+
+    _money_sink(ctx, s, rules.get("money_sink") or {}, own)
+
+
+def _money_sink(ctx, s, ms, own):
+    """Late money sink (docs/ideas/money-sink.md): repeatable researches that improve the buildings of an existing research (the
+    donor's `improve buildings` list is copied as is), paid in money and rare goods. New records only, fixed sids ms.sid_base+n."""
+    if not ms.get("enabled"):
+        return
+    for n, node in enumerate(ms["nodes"]):
+        donor = ctx.M.get(node["donor"])
+        if donor is None or donor.type_name != "RESEARCH" or not ctx.in_game(donor.sid):
+            raise KeyError(f"TECH money_sink: donor {node['donor']} is not a live RESEARCH")
+        targets = [r for r in donor.refs.get("improve buildings", []) if r.target in ctx.M and ctx.in_game(r.target)]
+        if not targets:
+            raise KeyError(f"TECH money_sink: donor {donor.name} improves no live building")
+        rq = [Ref(x, 0, 0, 0) for x in node["requires"]]
+        for r in rq:
+            if r.target not in ctx.M or not ctx.in_game(r.target):
+                raise KeyError(f"TECH money_sink: requirement {r.target} not found")
+        sid = f"{ms['sid_base'] + n}-{s.mb.filename}"
+        if sid in ctx.M or sid in s.mb.items:
+            raise RuntimeError(f"TECH money_sink: sid {sid} is taken")
+        it = s.new("RESEARCH", node["name"], sid=sid, values={
+            "level": node["level"], "time": node["time"], "money": node["money"],
+            "category": donor.values.get("category") or ctx.M[node["requires"][0]].values.get("category"),
+            "description": node["description"], "blueprint only": False, "is level upgrade": False,
+            "repeats": node["repeats"], "repeat mult": F32(node["repeat_mult"]), "production mult": F32(node.get("production_mult", 1.0)),
+            "power increase": node.get("power_increase", 0), "power capacity increase": node.get("power_capacity_increase", 0)})
+        it.refs["requirements"] = rq
+        it.refs["cost"] = [Ref(own[k], c, 0, 0) for k, c in node["cost"]]
+        it.refs["improve buildings"] = [Ref(r.target, r.v0, r.v1, r.v2) for r in targets]
+        it.refs = {k: v for k, v in it.refs.items() if v}
+        s.report["money_sink_new"] += 1
+        s.report["money_sink_money"] += node["money"]

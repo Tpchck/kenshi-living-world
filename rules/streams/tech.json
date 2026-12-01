@@ -788,5 +788,138 @@
         "blade"
       ]
     ]
+  },
+  "money_sink": {
+    "_doc": "Late money sink (docs/ideas/money-sink.md): repeatable researches that improve existing buildings, paid in cats and rare goods. Additions only. sid_base = fixed range 827000-827099 of KMM_Tech.mod. Money scale: relic tree 10000-250000, named-bounty class 20000-100000; goods in Ancient Science Books (value 5000) and Engineering Research.",
+    "enabled": true,
+    "sid_base": 827000,
+    "category_from_donor": true,
+    "nodes": [
+      {
+        "key": "bank_reserve",
+        "name": "Reserve Battery Banks",
+        "donor": "43982-rebirth.mod",
+        "requires": [
+          "43982-rebirth.mod"
+        ],
+        "level": 6,
+        "time": 48,
+        "money": 30000,
+        "repeats": 8,
+        "repeat_mult": 1.5,
+        "power_capacity_increase": 60,
+        "cost": [
+          [
+            "science_book",
+            3
+          ],
+          [
+            "engineering",
+            3
+          ]
+        ],
+        "description": "Extra cells packed into every battery bank. Each pass costs more than the last, and the town's coin chest pays for all of them."
+      },
+      {
+        "key": "bank_surge",
+        "name": "High-Draw Battery Banks",
+        "donor": "43983-rebirth.mod",
+        "requires": [
+          "43983-rebirth.mod"
+        ],
+        "level": 6,
+        "time": 48,
+        "money": 40000,
+        "repeats": 8,
+        "repeat_mult": 2.0,
+        "power_increase": 10,
+        "cost": [
+          [
+            "science_book",
+            4
+          ],
+          [
+            "power_core",
+            1
+          ]
+        ],
+        "description": "Heavier busbars let a battery bank release more power at once. Every pass is a bigger bill."
+      },
+      {
+        "key": "gen_tuning",
+        "name": "Heavy Generator Tuning",
+        "donor": "43981-rebirth.mod",
+        "requires": [
+          "43981-rebirth.mod"
+        ],
+        "level": 6,
+        "time": 48,
+        "money": 50000,
+        "repeats": 6,
+        "repeat_mult": 1.3,
+        "power_increase": 15,
+        "cost": [
+          [
+            "science_book",
+            4
+          ],
+          [
+            "engineering",
+            4
+          ]
+        ],
+        "description": "Hand-fitted parts and patient tuning squeeze more power out of the large generators."
+      },
+      {
+        "key": "turret_refit",
+        "name": "Mounted Crossbow Refit",
+        "donor": "2890-gamedata.base",
+        "requires": [
+          "2890-gamedata.base"
+        ],
+        "level": 6,
+        "time": 72,
+        "money": 60000,
+        "repeats": 6,
+        "repeat_mult": 1.5,
+        "production_mult": 1.05,
+        "cost": [
+          [
+            "science_book",
+            5
+          ],
+          [
+            "steel_bars",
+            20
+          ]
+        ],
+        "description": "Wall-mounted crossbows rebuilt with stronger limbs and truer rails. A garrison pays dearly to keep its walls ahead of the raiders."
+      },
+      {
+        "key": "archive_standards",
+        "name": "Archive Standards",
+        "donor": "43-Believer + Book Craft.mod",
+        "requires": [
+          "43-Believer + Book Craft.mod"
+        ],
+        "level": 6,
+        "time": 72,
+        "money": 80000,
+        "repeats": 5,
+        "repeat_mult": 1.5,
+        "production_mult": 1.05,
+        "cost": [
+          [
+            "science_book",
+            6
+          ],
+          [
+            "ai_core",
+            1
+          ]
+        ],
+        "description": "Cataloguing, copying and re-binding keep a research bench ahead of its own backlog. The archive is never finished, and never cheap."
+      }
+    ]
   }
 }
