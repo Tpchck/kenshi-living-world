@@ -1,116 +1,57 @@
-"""Ужатые копии тяжёлых текстур в своём моде KMM_Vram (вылет 18.11: nvlddmkm 153, видеопамять GTX 1650 4 ГБ).
+"""KMM_Vram: lighter copies of the textures of the enabled mods (crash 18.11 and 30.11: GTX 1650 4 GB, DXGI device hung).
 
-Движок ищет текстуру по имени файла; при одинаковом имени берёт последний путь ресурса в порядке mods.cfg
-(tools/vram/audit.py, 90 из 94 дублей). KMM_Vram стоит в хвосте load_order, поэтому его копия перекрывает источник.
-Сторонние моды и data только читаются.
+The engine looks a texture up by file name; for the same name in one resource group the last resource path in mods.cfg order
+wins, and KMM_Vram is last. Selection is a header scan of the enabled mods (tools/vram/scan.py), caps in rules/vram.json.
+Each copy is written into the KMM_Vram folder of every resource group that holds the name (textures/, character/textures/,
+particles/textures/), made from that group's own winner. Third-party mods and data are only read.
 
-rules/vram.json:
-  textures  — реестр: имя -> {mod, rel, w, h, ifmt}. Только дописывается (python ... --select берёт тяжёлые из
-              logs/vram_audit.json последней сессии), чтобы ужатая однажды текстура оставалась ужатой и в следующих сборках;
-  skip_rx   — пути, которые не трогаем (ландшафт: overlaymaps, water, flowmap — размер завязан на тайлы мира);
-  max_side  — DDS: сторона не больше (4096 -> 2048), формат DXT тот же; несжатый DDS -> DXT5 (есть альфа) или DXT1;
-  png_side  — PNG/TGA остаются своим форматом (расширение задаёт кодек движка), сторона не больше png_side.
-  level2    — второй уровень одной правкой (enabled): броня, оружие, персонажи (path_rx по пути в моде, кроме skip_rx)
-              ужимаются до max_side, включая сжатые 2048 из последнего аудита (их дописывает этот же запуск).
-Каждая DDS-копия с полной цепочкой мипов (Pillow кодирует уровень, заголовок собирается здесь).
-python -I -X utf8 tools/vram/shrink.py [--select]  -> build/KMM_Vram/textures/*, build/KMM_Vram/KMM_Vram.mod, отчёт"""
+Cache: build/vram_cache.json maps a copy to (source path, size, mtime_ns, target, version); a copy whose key is unchanged and
+whose file exists is not converted again. The manifest is a build product (build/ is not tracked); deleting it only costs a rerun.
+Registry: rules/vram.json no longer holds a texture list (it was append-only, from one session audit); the plan is generated
+from the files on every run and listed in logs/vram_shrink.txt.
+
+python -I -X utf8 tools/vram/shrink.py [--audit] [--workers N] [--out DIR]
+  --audit: also take loaded files of logs/vram_audit.json that the folder walk did not find."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
-from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
 import io
 import json
+import multiprocessing
 import os
-import re
 import struct
 import sys
+import time
 
-from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import scan  # noqa: E402
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-import kmod  # noqa: E402
-
-ROOT = KMM_ROOT
-RULES = os.path.join(ROOT, "rules", "vram.json")
-AUDIT = os.path.join(ROOT, "logs", "vram_audit.json")
-OUT = os.path.join(ROOT, "build", "KMM_Vram")
+VERSION = "v2"
 MOD = "KMM_Vram"
-COMPRESSED = ("PF_DXT", "PF_BC")
 
 
-def load_rules():
-    return json.load(open(RULES, encoding="utf-8"))
-
-
-def select(R):
-    """Дописать в реестр тяжёлые текстуры последней сессии (audit.py)."""
-    A = json.load(open(AUDIT, encoding="utf-8"))
-    skip = re.compile(R["skip_rx"], re.I)
-    n = 0
-    for t in A["textures"]:
-        if not t.get("heavy") or not t.get("path") or skip.search(t["rel"]) or t["mod"] == MOD:
-            continue
-        if t["name"].lower() not in {k.lower() for k in R["textures"]}:
-            R["textures"][t["name"]] = {"mod": t["mod"], "rel": t["rel"], "w": t["w"], "h": t["h"], "ifmt": t["ifmt"]}
-            n += 1
-    R["textures"] = dict(sorted(R["textures"].items(), key=lambda kv: kv[0].lower()))
-    open(RULES, "w", encoding="utf-8", newline="\n").write(json.dumps(R, ensure_ascii=False, indent=1) + "\n")
-    return n
-
-
-def level2_rx(R):
-    L2 = R.get("level2") or {}
-    if not L2.get("enabled"):
-        return None
-    inc, exc = re.compile(L2["path_rx"], re.I), re.compile(L2["skip_rx"], re.I)
-    return lambda rel: bool(inc.search(rel)) and not exc.search(rel)
-
-
-def select2(R):
-    """Второй уровень: сжатые 2048 брони/оружия/персонажей из последнего аудита — в реестр."""
-    pick = level2_rx(R)
-    if pick is None or not os.path.exists(AUDIT):
-        return 0
-    A = json.load(open(AUDIT, encoding="utf-8"))
-    have = {k.lower() for k in R["textures"]}
-    n = 0
-    for t in A["textures"]:
-        if (t.get("path") and t["mod"] != MOD and max(t["w"], t["h"]) > R["level2"]["max_side"] and pick(t["rel"])
-                and t["name"].lower() not in have):
-            R["textures"][t["name"]] = {"mod": t["mod"], "rel": t["rel"], "w": t["w"], "h": t["h"], "ifmt": t["ifmt"], "level": 2}
-            n += 1
-    R["textures"] = dict(sorted(R["textures"].items(), key=lambda kv: kv[0].lower()))
-    open(RULES, "w", encoding="utf-8", newline="\n").write(json.dumps(R, ensure_ascii=False, indent=1) + "\n")
-    return n
-
-
-def source_path(t):
-    """Файл-источник: корень мода (data / Kenshi\\mods / workshop по имени .mod) + rel."""
-    game = R_GLOBAL["game"]
-    if t["mod"] == "data":
-        return os.path.join(game, "data", t["rel"])
-    p = os.path.join(game, "mods", t["mod"], t["rel"])
-    if os.path.exists(p):
-        return p
-    work = R_GLOBAL["workshop"]
-    for d in os.listdir(work):
-        if os.path.exists(os.path.join(work, d, t["mod"] + ".mod")):
-            return os.path.join(work, d, t["rel"])
-    return None
-
-
-def dds_fourcc(path):
-    with open(path, "rb") as f:
-        b = f.read(128)
-    if b[:4] != b"DDS ":
-        return None
-    flags = struct.unpack_from("<I", b, 80)[0]
-    return b[84:88].decode("ascii", "replace") if flags & 4 else "RGB"
-
-
-def fit(w, h, side):
-    while max(w, h) > side:
-        w, h = max(1, w // 2), max(1, h // 2)
-    return w, h
+def read_rgba(path, ext):
+    """RGBA Pillow image of the top level. Uncompressed DDS: a numpy read of the first level (Pillow's decoder took 8 s for 2048)."""
+    from PIL import Image
+    if ext == ".dds":
+        h = scan.read_dds_header(path)
+        rm, gm, bm, am = h["masks"]
+        bits = h["bits"]
+        idx = {0xFF: 0, 0xFF00: 1, 0xFF0000: 2, 0xFF000000: 3}
+        if h["cc"] == "RGB" and bits in (24, 32) and rm in idx and gm in idx and bm in idx:
+            import numpy as np
+            n = bits // 8
+            with open(path, "rb") as f:
+                f.seek(128)
+                raw = f.read(h["w"] * h["h"] * n)
+            if len(raw) == h["w"] * h["h"] * n:
+                a = np.frombuffer(raw, np.uint8).reshape(h["h"], h["w"], n)
+                out = np.empty((h["h"], h["w"], 4), np.uint8)
+                out[..., 0], out[..., 1], out[..., 2] = a[..., idx[rm]], a[..., idx[gm]], a[..., idx[bm]]
+                out[..., 3] = a[..., idx[am]] if (h["alpha"] and am in idx and n == 4) else 255
+                return Image.fromarray(out, "RGBA")
+    im = Image.open(path)
+    im.load()
+    return im.convert("RGBA")
 
 
 def encode_level(im, pf):
@@ -123,7 +64,8 @@ def encode_level(im, pf):
 
 
 def write_dds(im, pf, dst):
-    """DDS с цепочкой мипов до 1x1: каждый уровень — Pillow DXT, заголовок первого уровня + mipmapcount."""
+    """DDS with a full mip chain down to 1x1: each level encoded by Pillow, the first level's header plus the mip count."""
+    from PIL import Image
     levels, cur = [], im
     while True:
         levels.append(cur)
@@ -138,112 +80,181 @@ def write_dds(im, pf, dst):
     struct.pack_into("<I", head, 8, struct.unpack_from("<I", head, 8)[0] | 0x20000)       # DDSD_MIPMAPCOUNT
     struct.pack_into("<I", head, 28, len(levels))
     struct.pack_into("<I", head, 108, struct.unpack_from("<I", head, 108)[0] | 0x400008)  # COMPLEX | MIPMAP
-    with open(dst, "wb") as f:
+    tmp = dst + ".tmp"
+    with open(tmp, "wb") as f:
         f.write(bytes(head))
         for d in body:
             f.write(d)
+    os.replace(tmp, dst)
     return len(levels)
 
 
-GROUP_DIRS = {"character": os.path.join("character", "textures"), "animal": os.path.join("character", "textures"),
-              "particles": os.path.join("particles", "textures")}
+def convert(job):
+    """Worker: one copy. job = (src, dst, ext, mode, pf, (w, h)). Returns (dst, pf_used, error)."""
+    from PIL import Image
+    src, dst, ext, mode, pf, to = job
+    try:
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if mode == "dds":
+            im = read_rgba(src, ext)
+            if pf is None:
+                pf = "DXT5" if im.getchannel("A").getextrema()[0] < 250 else "DXT1"
+            if im.size != tuple(to):
+                im = im.resize(tuple(to), Image.LANCZOS)
+            write_dds(im, pf, dst)
+            return dst, pf, None
+        im = Image.open(src)
+        im.load()
+        if im.mode == "P":
+            im = im.convert("RGBA")
+        im = im.resize(tuple(to), Image.LANCZOS)
+        tmp = dst + ".tmp"
+        im.save(tmp, "PNG" if mode == "png" else "TGA")
+        os.replace(tmp, dst)
+        return dst, mode.upper(), None
+    except Exception as e:   # a broken source: no copy, the texture stays at the source
+        return dst, pf, f"{type(e).__name__}: {e}"
 
 
-def group_dir(t):
-    """The engine puts a mod folder into a resource group by its first folder (character/animal -> Characters,
-    particles -> Particles, else General) and looks a texture up in its material's group first, so a copy wins
-    only from a folder of the same group (19.11: Whipbot_NRM, Sailback_DIF still 4096 from 'textures')."""
-    first = t["rel"].replace(chr(92), "/").split("/")[0].lower()
-    return GROUP_DIRS.get(first, "textures")
+def out_rel(e):
+    return os.path.join(scan.GROUP_DIR[e["group"]], e["name"])
 
 
-def shrink_one(name, t, R):
-    src = source_path(t)
-    if not src or not os.path.exists(src):
-        return None, "source missing"
-    ext = os.path.splitext(name)[1].lower()
-    os.makedirs(os.path.join(OUT, group_dir(t)), exist_ok=True)
-    dst = os.path.join(OUT, group_dir(t), name)
-    im = Image.open(src)
-    im.load()
-    w0, h0 = im.size
-    if ext == ".dds":
-        cc = dds_fourcc(src)
-        if cc in ("DXT1",):
-            pf = "DXT1"
-        elif cc in ("DXT3", "DXT5"):
-            pf = "DXT5"
-        elif cc == "RGB":
-            rgba = im.convert("RGBA")
-            pf = "DXT5" if rgba.getchannel("A").getextrema()[0] < 250 else "DXT1"
+def key_of(e):
+    st = os.stat(e["path"])
+    return [e["path"], st.st_size, st.st_mtime_ns, list(e["job"]["to"]), e["job"]["pf"], e["job"]["mode"], VERSION]
+
+
+def run(ents, out, cache_path, workers=None, log=print):
+    """Convert the planned entries (those with `job`) into `out`. Unchanged copies (same key, file present) are reused."""
+    cache = {}
+    if os.path.exists(cache_path):
+        try:
+            cache = json.load(open(cache_path, encoding="utf-8"))
+        except (OSError, ValueError):
+            cache = {}
+    jobs, todo = [e for e in ents if "job" in e], []
+    for e in jobs:
+        rel = out_rel(e)
+        e["rel_out"] = rel
+        e["key"] = key_of(e)
+        c = cache.get(rel)
+        if c and c["key"] == e["key"] and os.path.exists(os.path.join(out, rel)):
+            e["to_pf"] = c["pf"]
+            e["cached"] = True
         else:
-            return None, f"format {cc} not handled"
-        pick = level2_rx(R)
-        w, h = fit(w0, h0, R["level2"]["max_side"] if pick and pick(t["rel"]) else R["max_side"])
-        if (w, h) == (w0, h0) and cc in ("DXT1", "DXT3", "DXT5"):
-            return None, "already small"
-        img = im.convert("RGBA")
-        if (w, h) != (w0, h0):
-            img = img.resize((w, h), Image.LANCZOS)
-        mips = write_dds(img, pf, dst)
-        return {"from": f"{w0}x{h0} {cc}", "to": f"{w}x{h} {pf}", "mips": mips,
-                "mb_from": t_mb(w0, h0, cc), "mb_to": t_mb(w, h, pf)}, None
-    if ext in (".png", ".tga"):
-        w, h = fit(w0, h0, R["png_side"])
-        if (w, h) == (w0, h0):
-            return None, "already small"
-        img = im.resize((w, h), Image.LANCZOS)
-        img.save(dst, "PNG" if ext == ".png" else "TGA")
-        return {"from": f"{w0}x{h0} {ext}", "to": f"{w}x{h} {ext}", "mips": 0, "mb_from": t_mb(w0, h0, "RGBA"), "mb_to": t_mb(w, h, "RGBA")}, None
-    return None, f"extension {ext} not handled"
+            todo.append(e)
+    todo.sort(key=lambda e: (-e["mb"], e["rel_out"]))   # the heavy ones first: the pool stays busy to the end
+    t0 = time.time()
+    log(f"vram: {len(jobs)} copies planned, {len(jobs) - len(todo)} cached, {len(todo)} to convert")
+    args = [(e["path"], os.path.join(out, e["rel_out"]), os.path.splitext(e["name"])[1].lower(), e["job"]["mode"],
+             e["job"]["pf"], e["job"]["to"]) for e in todo]
+    workers = workers or max(1, min(12, (os.cpu_count() or 2) - 1))
+    pool = multiprocessing.Pool(workers) if todo and workers > 1 and len(todo) >= 4 else None
+    it = pool.imap(convert, args, chunksize=2) if pool else map(convert, args)   # ordered: the report does not depend on timing
+    for n, (e, (dst, pf, err)) in enumerate(zip(todo, it), 1):
+        if err:
+            e["left"] = f"error: {err}"
+            e.pop("job", None)
+        else:
+            e["to_pf"] = pf
+        if n % 100 == 0 or n == len(todo):
+            log(f"vram: converted {n}/{len(todo)}  {time.time() - t0:.0f} s")
+    if pool:
+        pool.close()
+        pool.join()
+    new = {}
+    for e in jobs:
+        if "job" in e:
+            new[e["rel_out"]] = {"key": e["key"], "pf": e["to_pf"]}
+            w, h = e["job"]["to"]
+            e["mb_to"] = scan.mb(w, h, e["to_pf"] if e["to_pf"] in scan.BPP else e["cc"])
+        else:   # failed: no half copy stays
+            p = os.path.join(out, e["rel_out"])
+            if os.path.exists(p):
+                os.remove(p)
+    have = {k.lower() for k in new}
+    for d in set(scan.GROUP_DIR.values()):   # copies of entries that are no longer planned: remove
+        full = os.path.join(out, d)
+        if os.path.isdir(full):
+            for f in os.listdir(full):
+                if os.path.join(d, f).lower() not in have:
+                    os.remove(os.path.join(full, f))
+    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+    tmp = cache_path + ".tmp"
+    json.dump(new, open(tmp, "w", encoding="utf-8", newline="\n"), indent=0, sort_keys=True)
+    os.replace(tmp, cache_path)
+    return ents
 
 
-def t_mb(w, h, fmt):
-    return round(w * h * {"DXT1": 0.5, "DXT3": 1, "DXT5": 1}.get(fmt, 4) * 4 / 3 / 2 ** 20, 2)
-
-
-R_GLOBAL = {}
+def report(ents, secs):
+    jobs = [e for e in ents if "job" in e]
+    lines = [f"KMM_Vram: {len(jobs)} copies of {len(ents)} textures of the enabled mods, run {secs:.0f} s",
+             "(MB: width x height x bytes per pixel x 4/3 mips; an estimate, not a measured VRAM figure)", "",
+             "per resource group (copies, MB before -> after, saved):"]
+    tb = ta = 0.0
+    for g in sorted({e["group"] for e in ents}):
+        j = [e for e in jobs if e["group"] == g]
+        b, a = sum(e["mb"] for e in j), sum(e["mb_to"] for e in j)
+        tb, ta = tb + b, ta + a
+        lines.append(f"  {g:<11} {len(j):5d}  {b:8.0f} -> {a:7.0f}  saved {b - a:8.0f}")
+    lines.append(f"  {'total':<11} {len(jobs):5d}  {tb:8.0f} -> {ta:7.0f}  saved {tb - ta:8.0f}")
+    lines += ["", "per mod (top 25 by saved MB):"]
+    pm = {}
+    for e in jobs:
+        r = pm.setdefault(e["mod"], [0, 0.0, 0.0])
+        r[0] += 1
+        r[1] += e["mb"]
+        r[2] += e["mb_to"]
+    for m, r in sorted(pm.items(), key=lambda kv: -(kv[1][1] - kv[1][2]))[:25]:
+        lines.append(f"  {r[0]:5d}  {r[1]:8.0f} -> {r[2]:7.0f}  {m}")
+    left = sorted((e for e in ents if "job" not in e and e.get("mb")), key=lambda e: -e["mb"])
+    reasons = {}
+    for e in left:
+        k = "error" if e["left"].startswith("error") else e["left"]
+        r = reasons.setdefault(k, [0, 0.0])
+        r[0] += 1
+        r[1] += e["mb"]
+    lines += ["", "left alone, by reason (files, MB):"] + [f"  {v[0]:5d} {v[1]:8.0f}  {k}" for k, v in sorted(reasons.items(), key=lambda kv: -kv[1][1])]
+    lines += ["", "top 30 skipped by MB (not converted; 'already small' and terrain included):"]
+    for e in left[:30]:
+        lines.append(f"  {e['mb']:6.1f}  {e['w']}x{e['h']} {e['cc']:<6} {e['left'][:40]:<40} {e['mod']}  {e['rel']}")
+    lines += ["", "skipped, not 'already small' (top 30):"]
+    for e in [x for x in left if x["left"] != "already small"][:30]:
+        lines.append(f"  {e['mb']:6.1f}  {e['w']}x{e['h']} {e['cc']:<6} {e['left'][:40]:<40} {e['mod']}  {e['rel']}")
+    lines += ["", "copies (MB before -> after, from -> to, mod, group, file):"]
+    for e in sorted(jobs, key=lambda e: -e["mb"]):
+        lines.append(f"  {e['mb']:6.1f} -> {e['mb_to']:5.1f}  {e['w']}x{e['h']} {e['cc']} -> {e['job']['to'][0]}x{e['job']['to'][1]} {e['to_pf']}"
+                     f"  {e['mod']}  {e['group']}  {e['name']}")
+    return lines
 
 
 def main():
-    R = load_rules()
-    R_GLOBAL.update(R)
-    if "--select" in sys.argv:
-        print("vram: в реестр добавлено", select(R))
-        R = load_rules()
-    if level2_rx(R):
-        print("vram: второй уровень, в реестр добавлено", select2(R))
-        R = load_rules()
-    os.makedirs(os.path.join(OUT, "textures"), exist_ok=True)
-    keep = set()
-    rep, saved, skipped = [], 0.0, []
-    for name, t in R["textures"].items():
-        try:
-            r, why = shrink_one(name, t, R)
-        except Exception as e:   # битый файл источника: пропуск, текстура остаётся у источника
-            r, why = None, f"error {type(e).__name__}: {e}"
-        if r is None:
-            skipped.append(f"{name}: {why}")
-            continue
-        keep.add(os.path.join(group_dir(t), name).lower())
-        saved += r["mb_from"] - r["mb_to"]
-        rep.append(f"  {r['mb_from']:6.1f} -> {r['mb_to']:5.1f} МБ  {r['from']} -> {r['to']}  {t['mod']}  {name}")
-    for d in sorted(set(GROUP_DIRS.values()) | {"textures"}):   # снятые из реестра или из другой группы — убрать из сборки
-        if os.path.isdir(os.path.join(OUT, d)):
-            for f in os.listdir(os.path.join(OUT, d)):
-                if os.path.join(d, f).lower() not in keep:
-                    os.remove(os.path.join(OUT, d, f))
-    e = kmod.ModFile(kmod.FILE_MOD17, kmod.Header(author="KMM", description="KMM VRAM: lighter copies of the heaviest textures"), 0, [])
-    kmod.write(e, os.path.join(OUT, MOD + ".mod"))
-    txt = [f"KMM_Vram: {len(keep)} текстур, экономия ~{saved:.0f} МБ видеопамяти; пропущено {len(skipped)}"] + rep + \
-          ["пропущено:"] + ["  " + s for s in skipped]
+    from paths import ROOT
+    args = sys.argv[1:]
+    workers = int(args[args.index("--workers") + 1]) if "--workers" in args else None
+    out = args[args.index("--out") + 1] if "--out" in args else os.path.join(ROOT, "build", MOD)
+    rules = scan.load_rules(ROOT)
+    audit = None
+    ap = os.path.join(ROOT, "logs", "vram_audit.json")
+    if "--audit" in args and os.path.exists(ap):
+        audit = json.load(open(ap, encoding="utf-8"))["textures"]
+    t0 = time.time()
+    mods = scan.enabled_mods(rules["game"], rules["workshop"])
+    print(f"vram: {len(mods)} sources in mods.cfg order, scanning headers", flush=True)
+    ents = scan.build_plan(mods, rules, audit)
+    print(f"vram: {len(ents)} textures scanned in {time.time() - t0:.0f} s", flush=True)
+    run(ents, out, os.path.join(os.path.dirname(out), "vram_cache.json"), workers, log=lambda s: print(s, flush=True))
+    import kmod
+    kmod.write(kmod.ModFile(kmod.FILE_MOD17, kmod.Header(author="KMM", description="KMM VRAM: lighter copies of heavy textures"), 0, []),
+               os.path.join(out, MOD + ".mod"))
+    txt = report(ents, time.time() - t0)
     os.makedirs(os.path.join(ROOT, "logs"), exist_ok=True)
     open(os.path.join(ROOT, "logs", "vram_shrink.txt"), "w", encoding="utf-8").write("\n".join(txt) + "\n")
-    print(txt[0])
-    for s in skipped:
-        print("  skip", s)
+    print("\n".join(txt[:40]))
     return 0
 
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
     sys.exit(main())

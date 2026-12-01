@@ -50,7 +50,7 @@ The module decides; the data rows execute; no second copy of the same squad or e
    (same file, limits; an over-cap build stops with FREEZE GUARD); tests may not change rules/, build/ or tools/streams
    (a stray .tmp fails verify); tools/test/test_hygiene.py bans `or true` asserts (known rows shrink).
 3. The main loop (growth through rivals) is unconfirmed in game: its modules were off 19.11–23.11.
-4. VRAM: GTX 1650 4 GB; KMM_Vram (96 reduced textures, level 2 on) answered the 18.11 crash; sign — no nvlddmkm 153.
+4. VRAM: GTX 1650 4 GB; KMM_Vram (docs/modules/vram.md: 4096 px sources at 2048 except armour and weapons, particle budget) answers the 18.11 and 30.11 crashes; sign: no nvlddmkm 153.
 
 ## Deepening vanilla: levers by mechanic (catalogue; each row needs its own switch and sign)
 | mechanic | felt result | lever |
