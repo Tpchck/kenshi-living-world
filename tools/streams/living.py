@@ -246,9 +246,36 @@ def _rumors(L, R):
         d.refs["lines"] = [Ref(L.line(f"rumor:enemy:{fid}", T_ME, texts).sid, 0, 0, 0)]
         made.append(d.sid)
         L.rep("rumors", "enemy_dialogues")
+    made += _papers(L, R.get("papers"))
     for p in pks:
         s.add_refs(p, "dialogs", [Ref(d, EV_SEE_NEUTRAL, 0, 0) for d in made])
     L.rep("rumors", "packages", len(pks))
+
+
+def _named_live(L, typ, name):
+    return [i for i in L.ctx.all(typ) if i.name == name and L.ctx.in_game(i.sid) and not i.values.get("REMOVED")]
+
+
+def _papers(L, P):
+    """T4 (lore-events 7): a barman or trader says where a series of written history lies. The place is the data's own: the
+    item series sits in the carrier template's special items (or a character's inventory); an entry whose item or carrier is
+    missing from the merged data is skipped. No world state, no script: a plain monologue on the trade packages."""
+    out = []
+    for e in (P or {}).get("entries", []):
+        item = _named_live(L, "ITEM", e["item"])
+        carrier = _named_live(L, "SQUAD_TEMPLATE", e["carrier"])
+        held = [c for c in carrier if any(r.target == i.sid for refs in c.refs.values() for r in refs for i in item)]
+        if not held:
+            L.rep("rumors", "papers_skip")
+            continue
+        sid = int(P["sid_base"]) + 2 * int(e["n"])
+        d = L.dialogue(f"rumor:papers:{e['n']}", f"KMM rumor: papers {e['item']}", P["chance"], P["repetition_limit"], sid=sid)
+        L.cond(d, DC_IS_PLAYER, T_TARGET, 1)
+        L.cond(d, DC_TARGET_IN_TALKING_RANGE, T_TARGET, 1)
+        d.refs["lines"] = [Ref(L.line(f"rumor:papers:{e['n']}", T_ME, e["texts"], sid=sid + 1).sid, 0, 0, 0)]
+        out.append(d.sid)
+        L.rep("rumors", "papers_dialogues")
+    return out
 
 
 def _gang_victims(L, R):
@@ -426,6 +453,34 @@ def _arrival(L, R):
             used[b] += 1
             L.rep("arrival", "biome_links")
         L.rep("arrival", "dialogues")
+
+
+def _beasts(L, R):
+    """K7 (lore-events 10): the player's own people remark on entering a biome where a beast of a book walks. Only entries whose
+    biome group holds the creature's homeless spawn and whose book exists in the merged data are built (rules `beasts`)."""
+    s = L.s
+    pks = [p.sid for n in R["packages"] for p in sorted(L.ctx.all("DIALOGUE_PACKAGE"), key=SY._key)
+           if p.name == n and L.ctx.in_game(p.sid)]
+    if not pks:
+        L.rep("beasts", "package_missing")
+        return
+    for e in R["entries"]:
+        groups = _named_live(L, "BIOME_GROUP", e["biome"])
+        book = _named_live(L, "ITEM", e["book"])
+        spawns = {x.sid for x in _named_live(L, "SQUAD_TEMPLATE", e["spawn"])}
+        groups = [g for g in groups if any(r.target in spawns for r in g.refs.get("homeless spawns", []))]
+        if not book or not groups:
+            L.rep("beasts", "skip_no_match")
+            continue
+        sid = int(R["sid_base"]) + 2 * int(e["n"])
+        d = L.dialogue(f"beast:{e['n']}", f"KMM beast: {e['book']}", R["chance"], R["repetition_limit"], sid=sid)
+        ln = L.line(f"beast:{e['n']}", T_ME, e["texts"], sid=sid + 1)
+        ln.refs["has package"] = [Ref(p, 0, 0, 0) for p in pks]
+        d.refs["lines"] = [Ref(ln.sid, 0, 0, 0)]
+        for g in groups:
+            s.add_refs(g.sid, "arrival dialog", [Ref(d.sid, 0, 0, 0)])
+            L.rep("beasts", "biome_links")
+        L.rep("beasts", "dialogues")
 
 
 GEAR_CATS = ("clothing", "weapons", "crossbows")
@@ -1171,7 +1226,7 @@ def _write_lua(path, data):
         open(path, "w", encoding="utf-8", newline="\n").write(txt)
 
 
-ROWS = (("medicine", _medicine), ("rumors", _rumors), ("aftermath", _aftermath), ("arrival", _arrival), ("bars", _bars),
+ROWS = (("medicine", _medicine), ("rumors", _rumors), ("aftermath", _aftermath), ("arrival", _arrival), ("beasts", _beasts), ("bars", _bars),
         ("law", _law), ("road_hunters", _road_hunters), ("street", _street), ("carriers", _carriers), ("beggars", _beggars),
         ("prices", _prices), ("slavery", _slavery), ("wardens", _wardens), ("mob", lambda L, R: __import__("lawrank").mob(L, R)),
         ("rank", lambda L, R: __import__("lawrank").rank(L, R)), ("bribe", lambda L, R: __import__("lawrank").bribe(L, R)),

@@ -3,7 +3,7 @@ name: stream-living
 kind: data
 pillar: P3
 status: on
-switch: "rules/living.json: medicine, rumors, aftermath, bars, law, road_hunters, street, mob, rank, prices, slavery, frontline, roads, bridge (enabled flags)"
+switch: "rules/living.json: medicine, rumors, aftermath, beasts, bars, law, road_hunters, street, mob, rank, prices, slavery, frontline, roads, bridge (enabled flags)"
 files:
   - "tools/streams/living.py"
   - "tools/streams/street.py"
@@ -201,6 +201,22 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   | prices | cultures Levi, Fluorite, skeletons, Human Skins | production of these lands not established; Desert Divers use `empire lawless`, already priced |
   | limb benches | limb and robotics mods | no living row owns benches or research |
 
+- Wave 4b (01.12, fixed sids 829200-829399, no world state, no script, no new engine call):
+  - `rumors.papers` (T4, lore-events 7): three plain monologues on the trade packages say where a lore series lies, only where the
+    item series is in the special items of a template the data places (Maril's Diary in Mongrel HQ, Ludin's Report in the Hub hideout,
+    Captive's Journal in the Cannibal grand wizard of Cannibal Capital); an entry whose item or carrier is missing is skipped
+    (`liv_rumors_papers_skip`). Sids 829200 + 2n. Counter `liv_rumors_papers_dialogues` (3).
+  - `beasts` (K7, lore-events 10): a vanilla arrival dialog of the biome group Vain, spoken by the player's own people, from the book
+    Legend of the Foulhound (area of Vain) and the Foulhound Pack homeless spawn of Vain. The other beast books do not match a spawn
+    in the data (Mist Ghoul, Forsaken Howler, Grievewraith, Headless Ancient: reasons in the rules `_doc`) and are not built.
+    Sids 829300 + 2n. Counters `liv_beasts_dialogues`, `liv_beasts_biome_links` (1 each), `liv_beasts_skip_no_match`.
+  - Closed with no code: L15 (the dialogue action enum 0-59 holds no give-item or map action, so a lead can only be spoken text;
+    vanilla barmen already answer rumour and ancient-book questions, the Adventurers Guild and the Books+ bounty notice talkers
+    already sell a hunt for money, Talkative Kenshi lines already name places). N11 (faction-level `AI Goals` is set on one vanilla
+    faction, Nameless, "Protect allies"; characters and races already carry the tasks, 27 and 128 records; no data shows a faction
+    habit the engine does not already run, and the effect of a new faction goal is unproven); the thin dialogue effects (rare
+    actions of engine-capabilities B6) stay unbuilt without a probe.
+
 ## State and switches
 - One enabled flag per row (`road_hunters`, `street` have their own). Records keep sids (registry key prefix `liv:`); survivors records 710803-710818 rewritten in place.
 
@@ -211,6 +227,7 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
 - `heals strangers` effect is unconfirmed in game (ARCH.md "?").
 
 ## Signs in save/log
+- Wave 4b: a barman line about old diary pages, Hub reports or captives' journals; on entering Vain one of the squad speaks of foulhounds (arrival dialog 829300); build counters above.
 - A patrol leader checking a passer-by in a town (chance 5 percent, one week repeat), arrest of a bountied target after an "I know that face" line (agrees with bounty entries in the save); survivor squads in bars after a boss dies; a stranger healed by a faction member (deeds.log FIRST_AID between factions); a hostile reaction line.
 
 ## Duplicates

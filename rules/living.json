@@ -18,6 +18,13 @@
     "enabled": true,
     "_doc": "Торговцы и бармены (пакеты trade из diplo.json) говорят о настоящих событиях: босс мёртв (состояние мести synergy), игрок враг большой фракции (ванильное состояние).",
     "packages_role": "trade", "chance": 15, "repetition_limit": 6,
+    "papers": {"_doc": "T4 (LE7): a rumour that points at written history. Each entry names an item series and the template or town that holds it in the data (Mongrel HQ special items: Maril's Diary; holy hub hideout in The Hub: Ludin's Report; Cannibal grand wizard of Cannibal Capital: Captive's Journal). Fixed sids 829200 + 2n (dialogue), +1 (line); n is never reused. The entry is skipped when the item or the carrier is not in the merged data.",
+      "sid_base": 829200, "chance": 10, "repetition_limit": 24,
+      "entries": [
+        {"n": 0, "item": "Maril's Diary I", "carrier": "Mongrel HQ", "texts": ["They say Mongrel's headquarters keeps old diary pages.", "Old diary pages are kept at the Mongrel headquarters, I hear."]},
+        {"n": 1, "item": "Ludin's Report I", "carrier": "holy hub hideout", "texts": ["A Holy Nation hideout keeps old paladin reports, I hear.", "A High Paladin's reports on the Hub are still out there, they say."]},
+        {"n": 2, "item": "Captive's Journal I", "carrier": "Cannibal grand wizard", "texts": ["Captives' journals turn up in the Cannibal Capital, they say."]}
+      ]},
     "boss_dead": ["Heard the news? {name} is dead. Somebody finally did it.", "They say {name} won't be giving orders anymore.", "{name}'s crew is scattered. The roads might get quieter. Or worse."],
     "player_enemy": {
       "The Holy Nation": ["Keep your head down. The Holy Nation wants yours.", "Paladins were asking about people like you."],
@@ -45,6 +52,16 @@
     "chance": 35, "repetition_limit": 2,
     "texts": ["They say {name}'s crew is scattered here.", "{name} is dead. His people are still out here somewhere."],
     "region_texts": ["{name}'s crew is scattered across {region}. Keep your eyes open."]
+  },
+  "beasts": {
+    "enabled": true,
+    "_doc": "K7 (lore-events 10): a beast book and the creature agree. Only entries where the book names the place and the same biome group holds the creature's homeless spawn in the merged data: Legend of the Foulhound (area of Vain) and Foulhound Pack in Vain. Not built, no matching spawn: Mist Ghoul (the book says misty caverns west of the Holy Nation plains; spawns sit in Obedience and the Fog Islands), Forsaken Howler (Tarsands; Lost Howler spawns elsewhere), Grievewraith (ruins of the central plains), Headless Ancient (no creature). Vanilla arrival dialog of the biome group, spoken by the player's own people (packages as the row arrival). Fixed sids 829300 + 2n (dialogue), +1 (line).",
+    "sid_base": 829300, "chance": 35, "repetition_limit": 2,
+    "packages": ["Player THUG", "Player Miu", "Player CIVILIAN"],
+    "entries": [
+      {"n": 0, "biome": "Vain", "spawn": "Foulhound Pack", "book": "Legend of the Foulhound",
+       "texts": ["Foulhounds, they say. Rotting flesh, jerky movements. Easy to distract, the book said.", "Vain has foulhounds. Hostile, but they lose interest quickly. So the book says."]}
+    ]
   },
   "bars": {
     "enabled": true,
