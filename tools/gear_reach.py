@@ -297,12 +297,15 @@ def save_presence(save_dir):
     return have
 
 
-def build_ctx():
-    """Context with the mods of the current build applied (build/KMM_*.mod), nothing written."""
+def build_ctx(skip=()):
+    """Context with the mods of the current build applied (build/KMM_*.mod), nothing written. skip: layers left out
+    (a test that reruns a stream on top of its own built layer would find its fixed sids taken)."""
     sys.path.insert(0, os.path.join(ROOT, "tools", "build"))
     import kmm_build
     ctx = kmm_build.Ctx()
     for _, mod in kmm_build.DATA_STREAMS:
+        if mod in skip:
+            continue
         p = os.path.join(ROOT, "build", mod, mod + ".mod")
         if os.path.exists(p):
             kmod.apply(ctx.M, kmod.read(p))

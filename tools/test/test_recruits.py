@@ -38,7 +38,7 @@ class Stream:
 
 def run(rules=R):
     if "ctx" not in _cache:
-        _cache["ctx"] = gear_reach.build_ctx()
+        _cache["ctx"] = gear_reach.build_ctx(skip=("KMM_Fix",))
     s = Stream(_cache["ctx"])
     recruits.apply(_cache["ctx"], s, rules)
     return _cache["ctx"], s
