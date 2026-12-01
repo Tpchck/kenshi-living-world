@@ -36,6 +36,11 @@ local DEFAULTS = {
   enabled = true, debug_log = KMM_ROOT("C:/KenshiModMap/logs/debug.log"),
   start_delay_seconds = 10, start_delay_polls = 10, start_delay_hours = 0.05,
   poll_seconds = 2.0, cycle_seconds = 30,
+  -- L18 town heat: a witnessed crime of the player in a town heats it; hot = its fences stop buying stolen goods
+  heat_enabled = true, fence_flip = true,   -- the flip has its own switch; on by the lead's word until the PROBE fence_flag sign is read
+  heat_hot = 1.0, heat_max = 4.0, heat_decay_day = 0.25, heat_gap_s = 20, fence_max = 6,
+  heat_w = { stealing = 1.5, lockpicking = 1.0, looting = 1.0, murder = 2.0, assault = 0.5, assault_vip = 1.5, enslaving = 1.5,
+             kidnapping = 1.5, uniform_theft = 1.0, fencing = 0.5 },
   use_snapshot = true, snap_ttl = 4,   -- PERF2: скан через KMM_Gov.snapshot (нет Gov / ошибка — свой обход)
   max_scan_chars = 80,           -- сколько персонажей ГОРОДА РЯДОМ (прошедших фильтр) разбираем за цикл (TRADE: раньше считались все записи снимка)
   scan_chunk = 12,               -- TRADE: разбор персонажей порциями по scan_chunk за кадр
@@ -84,6 +89,7 @@ local RT = {
             walks = 0, arrived = 0, walk_timeout = 0, reorders = 0, walk_fail = 0 },   -- T-003: носильщики идут ногами
   -- U3: fh[key] = { h = hand, tsid } — загруженные остановленные постройки; u3 — счётчики; nu3 — строк лога
   fh = {}, fstore_local = {}, nu3 = 0,
+  flipped = {},   -- L18: key -> { hd, tsid }: fences whose flag this session wrote (handles never live across a load)
   u3 = { passes = 0, seen = 0, starved = 0, restored = 0, reassert = 0, kept = 0, flipped = 0, lost = 0, adopted = 0, inputs_ok = nil },
 }
 
@@ -1009,11 +1015,135 @@ famine_find = g_find
 local g_sbegin, g_sstep = guarded("scan", scan_begin), guarded("scan", scan_step)
 local g_craft, g_haul, g_deliver = guarded("craft", craft), guarded("haul", haul), guarded("deliver", deliver)
 
+---------------------------------------------------------------------------------------------- L18: heat of a town and its fences
+-- Heat is stored in the conductor's town slot (S.town[tsid].heat = { v, d }) and decays by game days on read. Town is its only writer.
+-- While a town is hot, each shop trader of it that buys stolen goods gets Platoon._iBuyStolenGoods = false (first call under the shared
+-- crash lock KMM_Gov.probe_call("stolen_flag")); the original true is kept in S.town[tsid].fence[key] and written back when the heat
+-- is gone or the player leaves. A data value of false is never touched. Nothing runs per load; the flip runs inside the town cycle.
+local fence_restore_live
+local HT = { last = {} }
+local function hc(k) if cfg and cfg[k] ~= nil then return cfg[k] end return DEFAULTS[k] end
+local function hcnt(k) RT.stats[k] = (RT.stats[k] or 0) + 1 end
+local function heat_rec(tsid)
+  local c = conductor()
+  if c and type(c.town_state) == "function" and not off("conductor_link") then
+    local ok, T = pcall(c.town_state)
+    if ok and type(T) == "table" then T[tsid] = T[tsid] or {}; return T[tsid] end
+  end
+  RT.fstore_local[tsid] = RT.fstore_local[tsid] or {}
+  return RT.fstore_local[tsid]
+end
+local function heat_now(tsid, day)   -- decayed heat of the town (0 when none)
+  local r = heat_rec(tsid).heat
+  if type(r) ~= "table" then return 0 end
+  day = day or game_day() or r.d or 0
+  local v = (r.v or 0) - (day - (r.d or day)) * hc("heat_decay_day")
+  return v > 0 and v or 0
+end
+local function heat_add(tsid, w, why)
+  local day = game_day()
+  if not day then return nil end
+  local v = math.min(hc("heat_max"), heat_now(tsid, day) + w)
+  heat_rec(tsid).heat = { v = v, d = day }
+  hcnt("heat_adds")
+  tlog(string.format("heat %s +%.1f (%s) = %.2f%s", DATA and DATA.towns[tsid] or tostring(tsid), w, tostring(why), v, v >= hc("heat_hot") and " hot" or ""))
+  return v
+end
+-- main thread only (Deeds drains its worker queue and calls this): a crime of the player, named by Deeds' CRIME table
+local function heat_crime(name)
+  if hc("heat_enabled") == false then return nil end
+  local w = type(hc("heat_w")) == "table" and hc("heat_w")[name]
+  if not w or w <= 0 then return nil end
+  if not cfg then load_cfg() end   -- once; a crime can come before the first poll
+  local pcs = player_chars()
+  if not pcs or #pcs == 0 then return nil end
+  local ft = g_find(pcs)
+  local tsid = ft and ft[1]
+  if not tsid then hcnt("heat_wild"); return nil end   -- a crime outside a town heats nothing
+  local k, now = tsid .. "|" .. name, os.clock()
+  if HT.last[k] and now - HT.last[k] < hc("heat_gap_s") then hcnt("heat_dup"); return nil end   -- one crime, many witnesses
+  HT.last[k] = now
+  return heat_add(tsid, w, name)
+end
+local g_heat_crime = guarded("heat", heat_crime)
+local function fence_plat(ch)   -- -> holder of the flag, its boolean value; nil when the flag cannot be read
+  local p = ch:getPlatoon()
+  if not p then return nil end
+  local v = p._iBuyStolenGoods
+  if type(v) == "boolean" then return p, v end
+  local m = p.me
+  if m then v = m._iBuyStolenGoods; if type(v) == "boolean" then return m, v end end
+  return nil
+end
+local function fence_set(holder, v)   -- the first write of a session goes under the shared crash lock
+  local G = rawget(_G, "KMM_Gov")
+  if not (G and G.probe_call) then return false end
+  local ok, res = G.probe_call("stolen_flag", function() holder._iBuyStolenGoods = v; return true end)
+  return ok == true and res == true
+end
+local function fence_key(ch)
+  local x, z = xz(ch:getPosition())
+  return string.format("%s@%d,%d", tostring(ch:getName()), math.floor((x or 0) / 4 + 0.5), math.floor((z or 0) / 4 + 0.5))
+end
+fence_restore_live = function()   -- the player leaves: write the kept originals back (handles still valid), forget the rest
+  for key, e in pairs(RT.flipped) do
+    local ok = pcall(function()
+      if not (e.hd and e.hd:isValid()) then return end
+      local ch = e.hd:getCharacter()
+      local F = heat_rec(e.tsid).fence
+      if not (ch and F and F[key] ~= nil) then return end
+      local holder, v = fence_plat(ch)
+      if holder and v == false and fence_set(holder, F[key]) then F[key] = nil; hcnt("fence_restored") end
+    end)
+    if not ok then hcnt("fence_fail") end
+  end
+  RT.flipped = {}
+end
+local function fence_stage(day)
+  if hc("heat_enabled") == false or hc("fence_flip") == false then return end
+  local tsid, c = RT.town, RT.sc
+  if not (tsid and c and c.out and #c.out.shop > 0) then return end
+  local hot = heat_now(tsid, day) >= hc("heat_hot")
+  local F = heat_rec(tsid).fence
+  if not hot and not F then return end   -- cool and nothing kept: no reads at all
+  if hot and not F then F = {}; heat_rec(tsid).fence = F end
+  local n = 0
+  for _, hd in ipairs(c.out.shop) do
+    if n >= hc("fence_max") then break end
+    local ch = fresh(hd)
+    if ch then
+      n = n + 1
+      local holder, v = fence_plat(ch)
+      local key = fence_key(ch)
+      if not holder then hcnt("fence_unread")
+      elseif hot and v == true then
+        F[key] = true
+        if fence_set(holder, false) then
+          RT.flipped[key] = { hd = hd, tsid = tsid }; hcnt("fence_flipped")
+          tlog(string.format("fence %s in %s stops buying stolen goods (heat %.2f)", key, DATA.towns[tsid] or tsid, heat_now(tsid, day)))
+        else F[key] = nil; hcnt("fence_fail") end
+      elseif hot and v == false and F[key] ~= nil then RT.flipped[key] = RT.flipped[key] or { hd = hd, tsid = tsid }
+      elseif not hot and F[key] ~= nil then
+        if v == false and not fence_set(holder, F[key]) then hcnt("fence_fail")
+        else
+          if v == false then hcnt("fence_restored"); tlog(string.format("fence %s in %s buys stolen goods again", key, DATA.towns[tsid] or tsid)) end
+          F[key] = nil; RT.flipped[key] = nil
+        end
+      end
+    end
+  end
+  if not hot and next(F) == nil then heat_rec(tsid).fence = nil end
+end
+local g_fence = guarded("fence", fence_stage)
+
 ---------------------------------------------------------------------------------------------- тик
 local function reset_ready() RT.ready, RT.polls, RT.seen_clock, RT.seen_day = false, 0, nil, nil end
 local function leave_town(walked)   -- walked: игрок ушёл из города (постройки ещё загружены) — U3 откатывает; меню/загрузка — только забыть
   if next(RT.fh) then
     if walked and not off("famine") then pcall(U3.restore_all, "leave") else RT.fh = {} end
+  end
+  if next(RT.flipped) then
+    if walked then pcall(fence_restore_live) else RT.flipped = {} end   -- a load only forgets: the saved originals restore the flag at the next scan
   end
   RT.town, RT.crate, RT.jobs, RT.stage, RT.sc, RT.u3_pre = nil, {}, {}, nil, nil, nil
 end
@@ -1054,6 +1184,7 @@ local STAGES = {
   function(day) g_craft(RT.town, RT.sc.out, day) end,
   function(day) g_haul(RT.town, RT.sc.out) end,
   function(day) famine_stage(day) end,   -- U3: голод в постройках города
+  function(day) g_fence(day) end,   -- L18: fences of a hot town stop buying stolen goods
   function(day) cycle_summary() end,
 }
 
@@ -1144,6 +1275,10 @@ end
 KMM_Town.u3 = function() return RT.u3 end   -- U3: счётчики голода в постройках (passes/starved/restored/kept/flipped/...)
 KMM_Town.carrying = function(k) return RT.jobs[k] ~= nil end   -- porter with an item of a job (k = hand:toString()): KMM_Traces leaves him alone
 KMM_Town.routine = function() return RO end
+KMM_Town._fence = function(day) return fence_stage(day) end   -- offline test
+KMM_Town.heat = function(tsid) local ok, v = pcall(heat_now, tsid); return ok and v or 0 end   -- L18: heat of a town (decayed), next to the conductor's town_mood
+KMM_Town.heat_crime = function(name) return g_heat_crime(name) end   -- L18: called by Deeds on the main thread
+KMM_Town.heat_hot = function(tsid) local ok, v = pcall(heat_now, tsid); return ok and v >= hc("heat_hot") end
 KMM_Town._rt = RT
 rawset(_G, "KMM_Town", KMM_Town)
 

@@ -41,6 +41,7 @@ last_verified: 2026-11-28
 
 ## State and switches
 - Per-window counters, per-session. Switch `runtime_off` entry `deeds`. Caps of events per day for NPC and player deeds.
+- Town heat feed (L18, docs/ideas/town-heat.md): the witnessed-crime handler also writes the crime name into a 16-slot ring (plain strings, worker thread); the main-thread tick drains it into `KMM_Town.heat_crime(name)`. Param `deeds.heat` (default true) off = the ring is read and dropped. A world change drops the ring. Cost: no work per load; per tick one integer compare.
 
 ## Known defects and their root cause
 - Callbacks were registered from the tick and the module stayed quiet when off: fixed in d6999f6 / 9d47cca (quiet Deeds without Gov).
@@ -51,6 +52,7 @@ last_verified: 2026-11-28
 - Worker-thread hooks (30.11): affectRelations, notifyCrimeWitnessed (Deeds, Outlaws b1) and the melee blow hook (Conductor) are registered with `workerThread = true`; the engine raises them off the main thread. deeds.log `hook call reached Lua: w_rel` / `w_crime` (once each) shows calls arriving; the Gov `mod deeds` stats line shows `w_rel`, `w_crime` and the blow queue `hit_calls hit_queued hit_drained hit_dropped hit_dup hit_gone`; Outlaws `b1_wcalls`. `hit_calls` 0 after fights = still not delivered; `hit_dropped` high = queue cap 64 too small. Unproven in game.
 - deeds.log `victim teller: ... is up again and tells it`; counters `vic_mark` (remembered) and `vic_tell` (told); a `witness: ... seen src=victim` line follows.
 - deeds.log: `affectRelations hook registered`, `witness: notifyCrimeWitnessed hook registered`, `first callback: event ...`; chronicle.log deed lines.
+- Heat feed: stats `heat_sent` (names handed to Town), `heat_nolink` (Town missing). Theft sign, log only: deeds.log `theft: Item::_NV_notifyTheftFrom sign registered` and, when a theft reaches Lua, `hook call reached Lua: w_theft`; counter `w_theft`. Unproven in game (registration known, firing not).
 
 ## Duplicates
 - Class Ч (read only). Revenge and reactions to deeds are data (synergy, `reactions`, `recognition`); Deeds only feeds the model and Nemesis.

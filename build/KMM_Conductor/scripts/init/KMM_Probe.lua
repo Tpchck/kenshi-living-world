@@ -352,6 +352,37 @@ add("update_list", function()
   return "ok", string.format("n=%d has(player)=true", n)
 end, true)
 
+-- L18 (town heat): the flag a fence's platoon carries, _iBuyStolenGoods. Reads it on one resident trader (field of the platoon, then of its .me)
+-- and writes THE SAME value back once under the shared crash lock (KMM_Gov.probe_call "stolen_flag"): the one write of the probe set, no change
+-- to the game. The sign `PROBE fence_flag ok field=platoon|me type=boolean value=... rewrite=ok` clears the town heat flip (KMM_Town fence_flip).
+add("fence_flag", function()
+  local set = getGameWorld():getCharacterUpdateList()
+  if set == nil then return "fail", "getCharacterUpdateList() = nil" end
+  local n, ch = 0, nil
+  for c in pairs(set) do
+    n = n + 1
+    if n > P.cfg.list_cap then break end
+    local ok, is = pcall(function() return not c:isDead() and c:isATrader() and c:isResident() and not c:isPlayerCharacter() end)
+    if ok and is then ch = c; break end
+  end
+  if not ch then return "absent", "no resident trader loaded (n=" .. n .. ")" end
+  local okp, p = pcall(function() return ch:getPlatoon() end)
+  if not (okp and p) then return "fail", "getPlatoon: " .. tostring(p) end
+  local function rd(h) local ok, v = pcall(function() return h._iBuyStolenGoods end); return ok and v or nil end
+  local holder, field, v = p, "platoon", rd(p)
+  if type(v) ~= "boolean" then
+    local okm, m = pcall(function() return p.me end)
+    local mv = okm and m and rd(m) or nil
+    if type(mv) == "boolean" then holder, field, v = m, "me", mv end
+  end
+  if type(v) ~= "boolean" then return "fail", string.format("_iBuyStolenGoods unreadable: platoon=%s type=%s", tostring(rd(p)), type(v)) end
+  local G = rawget(_G, "KMM_Gov")
+  if not (G and G.probe_call) then return "fail", string.format("field=%s value=%s, no KMM_Gov.probe_call for the rewrite", field, tostring(v)) end
+  local okw, res = G.probe_call("stolen_flag", function() holder._iBuyStolenGoods = v; return rd(holder) end)
+  if not okw then return "fail", string.format("field=%s value=%s rewrite: %s", field, tostring(v), tostring(res)) end
+  return "ok", string.format("field=%s type=boolean value=%s rewrite=%s", field, tostring(v), res == v and "ok" or ("read back " .. tostring(res)))
+end)
+
 -- Nemesis.worth, Traces охотники за наградой: Character.crimes (BountyManager) getTotalBounty, _getHighestBountyFaction
 add("bounty", function()
   local n, total, hi, err = 0, 0, nil, nil

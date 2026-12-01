@@ -54,6 +54,7 @@ Returned in T-003 from the parent of a4f55e1 (deleted 19.11). Data part (AI pack
 
 ## State and switches
 - No save of its own: counters in conductor slot `S.town[sid].vis`. Switch `runtime_off: town` (KMM_Gov); guard per function.
+- Town heat (L18, docs/ideas/town-heat.md): `S.town[sid].heat = { v, d }` (value and game day; decays `heat_decay_day` per day on read) and `S.town[sid].fence[key]` (originals of flipped fences). Town is the only writer; `KMM_Town.heat(sid)`, `heat_hot(sid)` read it next to the conductor's `town_mood`. Switches (town config): `heat_enabled`, `fence_flip` (both on), guard steps `heat` and `fence` in KMM_Gov health. Values: weights `heat_w` (stealing 1.5, murder 2.0, lockpicking/looting/uniform theft 1.0, assault 0.5 ...), hot at `heat_hot` 1.0, cap `heat_max` 4.0, decay 0.25 a day (one theft = 6 days to cool), a repeat of the same crime inside `heat_gap_s` 20 s is one. Fence flip: inside the town cycle only, for at most `fence_max` 6 resident traders of the scan; a trader whose `_iBuyStolenGoods` is true gets false under `KMM_Gov.probe_call("stolen_flag")`; the original true is kept and written back when the town cools, when the player leaves, or at the next scan after a load; a data value of false is never written. Load cost zero; per cycle in a cool town with nothing kept: no reads.
 
 ## Known defects and their root cause
 - Heap corruption 17.11 23:49: `addItem(item, 1, false, true)` destroyed the item when a stall was full; the code then tried the next stall with the destroyed
@@ -72,6 +73,7 @@ Returned in T-003 from the parent of a4f55e1 (deleted 19.11). Data part (AI pack
 - logs/stock.log `TRADE porter carried …` (walked to the trader), `TRADE porter did not reach …`, `U3 starve/restore`; probe
   `carrier_api` fails when porters were ordered 4+ times and none arrived; a porter NPC with an item in the inventory (kmod.py).
 - Past lines: stock.log and debug.log `[KMM_Town]`.
+- Heat: stock.log `TRADE heat <town> +1.5 (stealing) = 1.50 hot`, `fence <name>@x,z in <town> stops buying stolen goods`, `... buys stolen goods again`; stats `heat_adds heat_dup heat_wild fence_flipped fence_restored fence_fail fence_unread`. Unproven in game: the flag write itself (probe sign `PROBE fence_flag` in probe.log) and whether the engine reads the flag at sale time. A save made while a fence is flipped keeps false until the next scan of that town restores it.
 
 ## Duplicates
 - Stream town gives residents schedule packages (work, bar, sleep) and shops; this module only moves goods. Vanilla trade runs in parallel.

@@ -26,9 +26,9 @@
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local TAG = "[KMM_Deeds] "
 local D = { off = false, hook_off = false, crime_off = false, hooked = false, crime = {}, ncrime_log = 0, last = -1000, last_flush = -1000, nlog = 0,
-            agg = {}, nagg = 0, vic = {}, nvic = 0, last_wake = -1000, sec = -1, sec_n = 0, seen_first = false,
+            agg = {}, nagg = 0, hq = {}, hq_n = 0, hq_r = 0, vic = {}, nvic = 0, last_wake = -1000, sec = -1, sec_n = 0, seen_first = false,
             st = { calls = 0, kept = 0, dropped = 0, unknown = 0, same = 0, emitted = 0, dup = 0, capped = 0, minor = 0, foreign = 0, flushes = 0,
-                   crimes = 0, crime_pl = 0, wit_yes = 0, wit_no = 0, wit_nil = 0, held = 0, sense_err = 0, unbacked = 0, by_record = 0, vic_mark = 0, vic_tell = 0 } }
+                   crimes = 0, crime_pl = 0, wit_yes = 0, wit_no = 0, wit_nil = 0, held = 0, sense_err = 0, unbacked = 0, by_record = 0, vic_mark = 0, vic_tell = 0, heat_sent = 0, heat_nolink = 0 } }
 
 D.DEF = {
   enabled = true,
@@ -40,6 +40,7 @@ D.DEF = {
   player_day = 16,       -- событий с участием игрока в игровой день
   known_only = true,     -- чужая сторона должна быть фракцией модели дирижёра (звери, мелочь — мимо)
   town_r = 6000,         -- ближе к городу — событие привязано к городу (town_sid/town_name для слухов)
+  heat = true,           -- L18: witnessed crimes of the player go to KMM_Town.heat_crime (false: none sent)
   witness = true,        -- Y1: метка witnessed у дел игрока (false — поле не ставится, как до Y1)
   hit_s = 120,           -- удар между сторонами не раньше начала дела минус столько (иначе дела нет)
   late_s = { [5] = 600, [8] = 600, [9] = 600, [12] = 900 },   -- late events come long after the last blow: bled out, first aid, bed, caged
@@ -191,9 +192,24 @@ function D.on_crime(bm, fac, who, expiry, crime)
   if not e then e = {}; D.crime[sid] = e end
   e.t, e.c = os.clock(), tonumber(crime) or -1
   st.crime_pl = st.crime_pl + 1
+  local nm = D.CRIME[e.c]   -- L18: plain name into a ring slot; the main-thread tick sends it to Town (this handler only queues)
+  if nm then local n = D.hq_n + 1; D.hq[n % 16 + 1] = nm; D.hq_n = n end
   if D.ncrime_log < 40 then
     D.ncrime_log = D.ncrime_log + 1
     D.log(string.format("crime seen: %s (%s) against %s expiry %s", tostring(crime), D.CRIME[e.c] or "?", sid, tostring(expiry)))
+  end
+end
+function D.heat_drain(c)   -- main thread: queued crime names -> Town (the single writer of heat)
+  local n = D.hq_n
+  if D.hq_r >= n then return end
+  local from = math.max(D.hq_r, n - 16)
+  D.hq_r = n
+  if c.heat == false then return end
+  local T = rawget(_G, "KMM_Town")
+  if not (type(T) == "table" and type(T.heat_crime) == "function") then D.st.heat_nolink = D.st.heat_nolink + 1; return end
+  for i = from + 1, n do
+    local nm = D.hq[i % 16 + 1]
+    if nm and pcall(T.heat_crime, nm) then D.st.heat_sent = D.st.heat_sent + 1 end
   end
 end
 function D.crime_for(fid, since, now, c)   -- замеченное ядром преступление игрока против fid (или фракция не прочиталась) в окне
@@ -438,6 +454,7 @@ function D.new_world()
     D.agg, D.nagg = {}, 0
     D.vic, D.nvic = {}, 0
     D.crime = {}
+    D.hq_r = D.hq_n   -- queued crimes of the old world heat nothing
     local KC = rawget(_G, "KMM_C_INT")
     if KC and KC.hits then KC.hits = {} end
   end
@@ -575,6 +592,10 @@ function D.hooks()
   end)
   if not okw then forever(D, "crime_off", "KMM_Deeds.notifyCrimeWitnessed", "Events.on: " .. tostring(errw), "noapi") end
   D.log(okw and "witness: notifyCrimeWitnessed hook registered" or ("witness: hook registration failed: " .. tostring(errw)))
+  local okt, errt = pcall(function()   -- L18: log-only sign that the engine tells of a theft (counter and the first-call line, nothing else)
+    Events.on("Item::_NV_notifyTheftFrom", guarded("notifyTheftFrom", function() D.wcount("w_theft") end, "theft_off"), { workerThread = true })
+  end)
+  D.log(okt and "theft: Item::_NV_notifyTheftFrom sign registered (log only)" or ("theft: sign registration failed: " .. tostring(errt)))
 end
 function D.tick()
   if live(D, "off") then return end
@@ -584,6 +605,7 @@ function D.tick()
   D.last = os.clock()
   if not D.hooked then D.hooks() end
   D.new_world()
+  pcall(D.heat_drain, c)
   if D.nvic > 0 and os.clock() - D.last_wake >= (c.vic_tick_s or D.DEF.vic_tick_s) then
     D.last_wake = os.clock()
     local okw, ew = pcall(D.wake, c)
