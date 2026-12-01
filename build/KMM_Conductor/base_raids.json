@@ -4,11 +4,12 @@
  "hunger": [],
  "ladder": {
   "enabled": true,
-  "pause_days": 7
+  "pause_days": 7,
+  "pause_min_cats": 500
  },
  "pact": [
   {
-   "campaigns": 2,
+   "campaigns": 1,
    "days": 7,
    "dialogue": "811000-KMM_Fix.mod",
    "faction": "200-gamedata.base",
