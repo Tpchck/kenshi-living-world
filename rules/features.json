@@ -7,7 +7,7 @@
   "tooltip_compact": true,
   "ko_hook": true,
   "drive_log": true,
-  "drive_bias": false,
+  "drive_bias": true,
   "routine_log": true,
   "routine_bias": false
  },

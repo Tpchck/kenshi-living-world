@@ -67,7 +67,7 @@ Plugin version 2.10.1 (`KMM_VERSION`; 2.8.0 = the limb verb, 2.9.0 = the drive h
 - Log-only (switch `drive_log`, default on): `drive: task= score= hunger= needy=` in the RE_Kenshi log. `needy` = Lua
   (Tempo) marked the character through `drive_mark` (hungry, no food in the pack, money). Food count and money are read by Lua, because a native
   read of an item list was not proven.
-- Bias (switch `drive_bias`, default OFF, multiplier `drive_mult` 4.0 in kmm_native.json): for a marked character, for the food and shop goals only,
+- Bias (switch `drive_bias`, ON since 01.12 (hook path traced in game, no effect seen yet), multiplier `drive_mult` 4.0 in kmm_native.json): for a marked character, for the food and shop goals only,
   only for characters Lua marked (NPCs; the player's people are never marked); no virtual call by a guessed slot. RELAX_IN_TOWN_PACKAGE is only counted.
 - Lua (adapter KMM_Native.lua): `drive_mark(medical, seconds)`, `drive_stats()`, `routine_mark`, `routine_hour`, `routine_stats`, `marks_clear()`. A reload leaves raw MedicalSystem pointers stale: KMM_Gov calls `marks_clear()` when the load gate closes (empties drive and routine marks, KO holds, salvage menu handles and queues). Hook log lines go through a small ring flushed from the frame beat (hooks may run off the main thread). A bias multiplies only a positive score. `drive_stats` has no player count.
 - Lua: see above. Counters appear in tempo.log `DRIVE day N`.
