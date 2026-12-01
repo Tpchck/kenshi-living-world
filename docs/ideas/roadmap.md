@@ -28,7 +28,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | W11 | BUILT | 71310a5 relation audit | | |
 | W12 | DUP | heavy losses make a faction or town show fewer squads | NB:148-149 | |
 | W13 | DUP | wandering squads reach a town, shop, relax at the bar; WANDERING_TRADER, TRAVEL_TO_TARGET_TOWN | NB:152-154, AP:120-122 | |
-| W14 | PARTLY | a8985ee +1 rank on a bounty hand-in; nothing reads it, no lowering (audit B b2) | | D, M, living `rank` + street/carriers (FACTION_RANK condition) |
+| W14 | DONE (data) | a8985ee +1 rank on a bounty hand-in; nothing reads it, no lowering (audit B b2) | | D, M, living `rank` + street/carriers (FACTION_RANK condition) |
 | W15 | OPEN | reputation talk between rivals | | D text, S, Rumors/dialogue (low) |
 | W16 | BUILT | d9c2087 `rivals.peers` | | |
 
