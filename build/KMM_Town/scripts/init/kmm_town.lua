@@ -38,7 +38,7 @@ local DEFAULTS = {
   poll_seconds = 2.0, cycle_seconds = 30,
   -- L18 town heat: a witnessed crime of the player in a town heats it; hot = its fences stop buying stolen goods
   heat_enabled = true, fence_flip = true,   -- the flip has its own switch; on by the lead's word until the PROBE fence_flag sign is read
-  heat_hot = 1.0, heat_max = 4.0, heat_decay_day = 0.25, heat_gap_s = 20, fence_max = 6,
+  heat_hot = 1.0, heat_max = 4.0, heat_decay_day = 0.25, heat_gap_s = 20, fence_max = 6, fence_factions = { ["Shinobi Thieves"] = true },
   heat_w = { stealing = 1.5, lockpicking = 1.0, looting = 1.0, murder = 2.0, assault = 0.5, assault_vip = 1.5, enslaving = 1.5,
              kidnapping = 1.5, uniform_theft = 1.0, fencing = 0.5 },
   use_snapshot = true, snap_ttl = 4,   -- PERF2: скан через KMM_Gov.snapshot (нет Gov / ошибка — свой обход)
@@ -1081,6 +1081,12 @@ local function fence_set(holder, v)   -- the first write of a session goes under
   local ok, res = G.probe_call("stolen_flag", function() holder._iBuyStolenGoods = v; return true end)
   return ok == true and res == true
 end
+local function is_real_fence(ch, holder)   -- a vanilla fence keeps buying: a trader of a fence faction, or one whose platoon also buys illegal goods
+  local ok, name = pcall(function() local f = ch:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.name end)
+  if ok and name and (cfg.fence_factions or {})[name] then return true end
+  local okv, v = pcall(function() return holder._iBuyIllegalGoods end)
+  return okv and v == true
+end
 local function fence_key(ch)
   local x, z = xz(ch:getPosition())
   return string.format("%s@%d,%d", tostring(ch:getName()), math.floor((x or 0) / 4 + 0.5), math.floor((z or 0) / 4 + 0.5))
@@ -1116,6 +1122,7 @@ local function fence_stage(day)
       local holder, v = fence_plat(ch)
       local key = fence_key(ch)
       if not holder then hcnt("fence_unread")
+      elseif hot and v == true and is_real_fence(ch, holder) then hcnt("fence_kept")   -- a real fence keeps buying
       elseif hot and v == true then
         F[key] = true
         if fence_set(holder, false) then

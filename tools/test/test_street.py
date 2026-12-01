@@ -74,7 +74,7 @@ def test_tier_bands_are_disjoint_and_arrest():
         for ln in faces:
             ok = True
             for cname, cmp, who, v in _conds(items, ln):
-                assert cname == 47 and who == 1
+                assert cname in (47, 40) and who == 1
                 ok = ok and (bounty > v if cmp == 2 else bounty < v)
             if ok:
                 passing.append(ln)

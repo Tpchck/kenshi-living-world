@@ -264,22 +264,44 @@ local function pick_unseen(pcs, gen)   -- gen(i) -> x, z кандидата
     if x and unseen_ok(x, z, pcs) then return x, z end
   end
 end
-local function ring_gen(pcs)   -- кольцо вокруг персонажей игрока (по кругу)
+-- Land mask baked from the heightmap (traces.json "land": cell size, origin, n, rows of hex, 4 cells a digit). No engine call.
+-- Without the table every point counts as land. A point off the grid is sea.
+local ring_gen, line_gen   -- (a do-block keeps on_land out of the main chunk's 200 locals)
+do
+local function on_land(x, z)
+  local L = TR and TR.land
+  if not (L and L.rows and L.cell and L.n) then return true end
+  local c, r = math.floor((x - L.origin) / L.cell), math.floor((z - L.origin) / L.cell)
+  if c < 0 or r < 0 or c >= L.n or r >= L.n then return false end
+  local row = L.rows[r + 1]
+  local d = row and tonumber(string.sub(row, math.floor(c / 4) + 1, math.floor(c / 4) + 1), 16)
+  if not d then return true end
+  return math.floor(d / 2 ^ (3 - c % 4)) % 2 == 1
+end
+local LAND_TRIES = 6   -- angles tried for one candidate before the candidate is left to the next try of pick_unseen
+ring_gen = function(pcs)   -- кольцо вокруг персонажей игрока (по кругу); only land points
   local mn, mx = (P and P.unseen_min) or 3500, (P and P.unseen_max) or 6000
   return function(i)
     local p = pcs[((i - 1) % #pcs) + 1]
-    local a, r = math.random() * 2 * math.pi, mn + 150 + math.random() * math.max(1, mx - mn - 300)
-    return p[1] + r * math.cos(a), p[2] + r * math.sin(a)
+    for _ = 1, LAND_TRIES do
+      local a, r = math.random() * 2 * math.pi, mn + 150 + math.random() * math.max(1, mx - mn - 300)
+      local x, z = p[1] + r * math.cos(a), p[2] + r * math.sin(a)
+      if on_land(x, z) then return x, z end
+    end
   end
 end
-local function line_gen(pcs, tx, tz)   -- вдоль направления от игрока к цели (tx,tz), веер +-50 градусов
+line_gen = function(pcs, tx, tz)   -- вдоль направления от игрока к цели (tx,tz), веер +-50 градусов
   local mn, mx = (P and P.unseen_min) or 3500, (P and P.unseen_max) or 6000
   return function(i)
     local p = pcs[((i - 1) % #pcs) + 1]
-    local base = math.atan2(tz - p[2], tx - p[1]) + (math.random() - 0.5) * 1.7
-    local r = mn + 150 + math.random() * math.max(1, mx - mn - 300)
-    return p[1] + r * math.cos(base), p[2] + r * math.sin(base)
+    for _ = 1, LAND_TRIES do
+      local base = math.atan2(tz - p[2], tx - p[1]) + (math.random() - 0.5) * 1.7
+      local r = mn + 150 + math.random() * math.max(1, mx - mn - 300)
+      local x, z = p[1] + r * math.cos(base), p[2] + r * math.sin(base)
+      if on_land(x, z) then return x, z end
+    end
   end
+end
 end
 local function pick_any(pcs) return pick_unseen(pcs, ring_gen(pcs)) end
 local function jit(x, z, j, pcs)   -- сдвиг +-j, если точка остаётся допустимой, иначе без сдвига

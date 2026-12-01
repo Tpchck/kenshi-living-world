@@ -541,5 +541,14 @@ def build(ctx, s, rules):
         return bool(it is not None and (it.values.get("vendor money") or 0) > 0)
     out["purse"] = sorted(sid for sid in cand if _has_purse(sid))
     s.report["purse_templates"] = len(out["purse"])
+    # Land mask of the heightmap (rules/land_mask.json, tools/land_mask.py): KMM_Traces ring_gen and line_gen reject sea points.
+    lm_path = os.path.join(ROOT, "rules", "land_mask.json")
+    if os.path.exists(lm_path):
+        with open(lm_path, encoding="utf-8") as fh:
+            lm = json.load(fh)
+        out["land"] = {k: lm[k] for k in ("cell", "origin", "n", "rows")}
+        s.report["land_mask_cells"] = lm.get("land_cells", 0)
+    else:
+        s.report["land_mask_missing"] = 1
     dst = os.path.join(ROOT, "build", "KMM_Conductor", "traces.json")
     write_json(dst, out, ensure_ascii=False)

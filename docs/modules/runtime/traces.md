@@ -70,6 +70,7 @@ last_verified: 2026-11-23
   character; the probe `town_gate` writes its lock around EVERY engine call. Gate vector accepted only at 0.5r..r+3000 from the centre, else the radius point
   (centre + r + gate_margin toward the attacker). Radius goes into town_info.r (`KC.town_walls_r`: town_info.r, else params.walls_r_type by TownType, else walls_r).
   Log, once per town and session: `gate <town> ok d=<distance to centre> radius=<r>` or `gate <town> FAIL <why>; radius point r=...`.
+- Ring and line spawn points (`ring_gen`, `line_gen`): each candidate is tested against `TR.land` (baked heightmap mask, no engine call); up to 6 angles, then the try is left to the next one. Sign: fewer squads at sea; no log line. Unseen: share of rejected angles.
 - Spawn point (`NAT.wall_pick`): odd tries a ring 300-900 at the gate point, even tries the band r+300..unseen_max around the centre at any angle (the player may stand in the town);
   never inside any town's walls. A column with no such point spawns on the line from the player toward the gate (`NAT.line_pick`) and is not dropped. Besiegers and racket gangs
   are requested only when the player is inside the window (`T.window(extra)` = unseen_max + extra); a request that still finds no point is retried 20 times, then

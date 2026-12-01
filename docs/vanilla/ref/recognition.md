@@ -128,7 +128,7 @@ monologue).
   per see-neutral event, so a street with several patrol leaders can still stack; no town-wide limit exists in data [?].
 - Face check (both dialogues): three lines with a higher score, by DC_BOUNTY_AMOUNT_ACTUAL of the target for the looker's
   faction: 500-4000 chance 10 (arrest), 4000-25000 chance 35 (arrest, crime alarm), above 25000 chance 85 (arrest, crime alarm);
-  text "I know that face". Same law for the player and for NPC targets; the data branch ignores disguise and face cover.
+  text "I know that face". Same law for the player and for NPC targets; each line also reads DC_BOUNTY_AMOUNT_PERCEIVED, which should respect disguise and face cover [?, unproven].
 - Search (player dialogue only): the top lines of the vanilla gate search of the culture (HN part 2, UC "Drug bust bribe",
   Shek "Bag search"), reused as they are, with no illegal-item condition: a clean traveller is searched and passes, the
   vanilla tree decides. What is contraband is the engine's own per-item ITEMS_CULTURE "illegal goods" check.

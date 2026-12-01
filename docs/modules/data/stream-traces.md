@@ -50,3 +50,8 @@ last_verified: 2026-11-23
 ## Duplicates
 - Runtime Traces spawns them; vanilla biome spawns and Faction Caravans fill the world in parallel. Bar veterans overlap stream living `bars` (gang
   survivors).
+
+## Land mask
+`traces.json` key `land` ({cell 576, origin -147456, n 512, rows}: hex rows, 4 cells a digit) comes from `rules/land_mask.json`, baked by
+`tools/land_mask.py` from fullmap.tif (sea = height <= 300; a cell is land at 85 % of its pixels above). Build counter `land_mask_cells`
+(170087 of 262144), `land_mask_missing` when the file is absent (then every point counts as land).

@@ -21,6 +21,7 @@ CE_EQUALS, CE_LESS_THAN, CE_MORE_THAN = 0, 1, 2
 DC_IS_IMPRISONED, DC_TARGET_IN_TALKING_RANGE, DC_IS_LEADER = 14, 16, 19    # DialogConditionEnum
 DC_IS_ALLY, DC_IS_ENEMY, DC_IN_A_NON_PLAYER_TOWN, DC_IS_PLAYER = 24, 25, 31, 36
 DC_IS_KO, DC_BOUNTY_AMOUNT_ACTUAL, DC_IN_COMBAT = 41, 47, 56
+DC_BOUNTY_AMOUNT_PERCEIVED = 40
 DA_ARREST_TARGET, DA_CRIME_ALARM = 29, 33                                  # DialogActionEnum
 EV_SEE_NEUTRAL = 3
 OFF_COND, OFF_EFFECT, OFF_LINE, OFF_DIALOGUE, SID_SPAN = 1, 100, 200, 300, 1000
@@ -70,6 +71,8 @@ def apply(ctx, s, R, searches):
     tiers = []
     for i, t in enumerate(R["tiers"]):
         band = [cond(DC_BOUNTY_AMOUNT_ACTUAL, CE_MORE_THAN, T_TARGET, int(t["min"]))]
+        if R.get("perceived_gate", True):   # the bounty the looker perceives (engine: getPercievedBounty), so a disguise or a covered face should lower it [?]
+            band.append(cond(DC_BOUNTY_AMOUNT_PERCEIVED, CE_MORE_THAN, T_TARGET, int(t["min"])))
         if t.get("max"):
             band.append(cond(DC_BOUNTY_AMOUNT_ACTUAL, CE_LESS_THAN, T_TARGET, int(t["max"]) + 1))
         eff = [effect(DA_ARREST_TARGET)] + ([effect(DA_CRIME_ALARM)] if t.get("alarm") else [])
