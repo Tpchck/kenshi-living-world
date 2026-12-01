@@ -1186,6 +1186,15 @@
     "seed": 9041
    }
   },
+  "sight": {
+   "enabled": true,
+   "_doc": "T7 factions readable by sight (01.12, save Ordo Hermeticum): dustcoat, duster and sandogasa are worn by Cyber Punks, Bar Thugs and Bounty Hunters alike. Each faction below gets an extra chance at a piece of its OWN culture that few others wear (catalog origin culture:<faction>, worn_by); variants only added, no worn item removed, tier cap of the character kept. Cyber Punks own only Sleeveless Dustcoat and keep it; Bar Thugs get no row: the stream reaches no Bar Thugs character template (a test row gave 0 picks) and their own pieces are T0/T2 or shared; Free Traders own only backpacks (backpack stream). Chance is per character template.",
+   "rows": [
+    {"faction": "Bounty Hunters", "group": "armour:hat", "item_rx": "^(Visored Helmet( with Hair| [(]| - Heavy)|Tsume Helmet Mk|Police Helmet$)", "chance": 0.5},
+    {"faction": "Bounty Hunters", "group": "armour:body", "item_rx": "^Police Jacket MkI", "chance": 0.5},
+    {"faction": "Machinists", "group": "armour:hat", "item_rx": "^Old World Raimant", "chance": 0.5}
+   ]
+  },
   "accessories": {
    "_doc": "SLOTS: шанс на шаблон (потолок повторов общий; вещь ≤ repeat_hard_cap). Лидеры и WH пропускаются (опознавательный облик). eyes: пустыня/ржавая зона/кислота (climate × вес фракции; имя персонажа даёт 0.8); gloves: вооружённые base, мастеровые role; neck: холод/пустыня/торговцы.",
    "cap": 0.5,

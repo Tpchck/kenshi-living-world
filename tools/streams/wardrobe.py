@@ -902,6 +902,9 @@ def build(ctx, s, rules):
                 if re.search(b["name_rx"], cname, re.I):
                     for g in b["slots"]:
                         cx_add(g, b["item_rx"], b["chance"], "bias_" + b["id"])
+            for row_ in CX.get("sight", {}).get("rows", []) if CX.get("sight", {}).get("enabled") else []:   # T7: signature piece of the faction's own culture
+                if row_["faction"] == fname:
+                    cx_add(row_["group"], row_["item_rx"], row_["chance"], "sight_" + fname)
             AC = CX["accessories"]
             ncls_ = ch.values.get("NPC class")
             armed = ncls_ in WR["classes"] and bool(ch.refs.get("weapons"))
