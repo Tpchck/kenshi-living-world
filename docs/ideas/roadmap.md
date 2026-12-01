@@ -67,7 +67,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | E8 | OPEN | local smiths: stock by land (T-009 overlap) | | D, M, economy.py vendor lists (+weapon_share read) |
 | E9 | BUILT | 799d5ba purses by wealth, f38cac9 fixed purses | | |
 | E10 | BUILT | 9ac80ce | | |
-| E11 | PARTLY | faucets e900189, bank d8f7f07, ladder 412623a/c84893c, min 500 cats 4694989, debt exempt a7bdd89; vanilla payments (tax, tribute, toll dialogues) never reach KC.PAY.credit (state.md Next 2; audit C last row) | | U ("run lua script" on a pay line), M, Conductor_World + payscript.py + base_raids |
+| E11 | DONE (data) 22792c3: 13 vanilla pay dialogues carry the pay script; | faucets e900189, bank d8f7f07, ladder 412623a/c84893c, min 500 cats 4694989, debt exempt a7bdd89; vanilla payments (tax, tribute, toll dialogues) never reach KC.PAY.credit (state.md Next 2; audit C last row) | | U ("run lua script" on a pay line), M, Conductor_World + payscript.py + base_raids |
 | E12 | PARTLY | escort payout capped e900189; pay by road danger and real caravans not done | hire/escort prices EB:292-297 | REFINE, D, S, fix_income (fix hub) |
 | E13 | PARTLY | fence_narrow d8f7f07; trade visits DUP (ddf94a2, caravans visit bases EB:95); flat-place prices not done | | D, S, living `prices` |
 | E14 | BUILT | f28c8f0 five repeatable researches | | |
@@ -165,8 +165,8 @@ beggar and cannibal doubles, face check needs a perceived bounty, herd legs, bra
 | id | left | ref | lever, size, owner |
 |---|---|---|---|
 | R1 | four factions vanilla never wipes (Berserkers, Band of Bones, Anti-Slavers, Flotsam) can go extinct | rules/gang_fates.json:5 `never: []`; FW:120 | D, S, gang_fates |
-| R2 | model Guild/Slave Traders caravans may outlive Longen and the masters (unverified; conductor_world.json:22720 names Longen) | EB:95, FW:85 | P, S, Conductor Econ ROADS |
-| R3 | ore claim and ore tax are dead paths since Ore was retired (owner's removal: close every path) | audit B b1; KMM_Conductor_Sync.lua:345-390 | P, S, Conductor |
+| R2 | DROPPED 01.12: the Conductor cannot read vanilla world states (ws_get sees only ours) and a data death state costs ~0.55 s per load at FREEZE GUARD 151/160; model Guild/Slave Traders caravans may outlive Longen and the masters (unverified; conductor_world.json:22720 names Longen) | EB:95, FW:85 | P, S, Conductor Econ ROADS |
+| R3 | DONE 22792c3 (claim, tax, mined hooks, params and rumour removed); ore claim and ore tax are dead paths since Ore was retired (owner's removal: close every path) | audit B b1; KMM_Conductor_Sync.lua:345-390 | P, S, Conductor |
 | R4 | pact offered only by 13 leaders and only to non-enemies; may reach no criminal player | audit B b4 | D, S, base_raids/diplo |
 | R5 | street face check vs disguise and covered face (ADR 0013 "covered face"; Outlaws mask 1a564a8 already exists) | audit B section 3 | D, S, street.py |
 | R6 | docs: cyber stream row missing in docs/modules/README.md; flee.json 56 vs doc 149; diplo.md Duplicates empty; map premise "one attacker" vs installed 5 | audit A b4, c1; audit C | docs, S, README hub |
