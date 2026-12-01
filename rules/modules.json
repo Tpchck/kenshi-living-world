@@ -5311,7 +5311,9 @@
    "Soulbody.mod": "vram 01.12: 4K source copied at 2048 (crystal_foot_diffuse_hi.dds); vram",
    "Titans Of The Old Empire.mod": "vram 01.12: 4K source copied at 2048 (skeletontitan_markii_dif_hi.dds); vram",
    "YAKNM - Collection Pack.mod": "vram 01.12: 4K source copied at 2048 (bone_female_body_diffuse_draak.dds); vram",
-   "crimper_limbs.mod": "vram 01.12: 4K source copied at 2048 (crimper_dif_hi.dds); vram"
+   "crimper_limbs.mod": "vram 01.12: 4K source copied at 2048 (crimper_dif_hi.dds); vram",
+   "Desert divers.mod": "vram 01.12: 4K source copied at 2048 (compression backpack.dds); vram",
+   "Mech-Leviathan.mod": "vram 01.12: 4K source copied at 2048 (black pearl  material_d.dds); vram"
   },
   "Forgotten Buildings - Reduced Texture Size.mod": {
    "Forgotten Buildings.mod": "20051009_0052_0001.dds: visual — Уменьшенные текстуры для Forgotten Buildings",
