@@ -84,6 +84,9 @@ stream-pa_zone, stream-rw_world).
 - Equipment-only link (races.py `fit_lists`, rules `race_slots.fit_as`): Astartes, Flayed Man/Woman and Cannibals (with their linked copies) join every
   ARMOUR / ITEM `races` list that lets the Greenlander wear the item. Additions only; exclusions, dialogue, damage bonus and race groups untouched.
   Counters `race_fit_refs:*`; data/race_slots.json rows with base_by `fit`, and the build fails when such an item stays closed.
+- Astartes damage bonus (races.py `astartes_bonus`, rules fix.json `astartes_bonus`; playtest 30.11, decision 54): the 8 weapons with a Greenlander `race damage` bonus
+  (Pirate Sabre, Pilgrim's Nodachi, Hundred Blade, Kral's Hunger, Forgotten Sabre, Greater Nodachi, Stickman Scimitar, one KillerRobot chainsaw) get the same percent
+  for the three Astartes races (24 refs). Own row beside race_link, additions only. Counters `astartes_bonus_refs:*`, `astartes_bonus_weapons`; test tools/test/test_astartes_bonus.py.
 - Placeholder races (T-010, races.py `unlink_placeholders`, rules fix.json `race_placeholders`, last race step): Animation - Collection Pack races that no
   character, animal, squad, start, faction, race group or building names and that are not playable (1 574 of 1 878) leave the item `races` / `races exclude`
   lists (ARMOUR, CONTAINER, WEAPON, CROSSBOW, LIMB_REPLACEMENT): 541 247 refs -> 86 506 in 2 849 lists. Refs are deleted in this layer (the mod's files stay);

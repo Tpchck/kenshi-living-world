@@ -146,6 +146,32 @@ def fit_lists(ctx, s, fit):
             s.report["race_fit_refs:" + it.type_name] += len(add)
 
 
+def astartes_bonus(ctx, s, AB):
+    """Weapons with a damage bonus against the source race (Greenlander) get the same percent against every race matching to_rx (Astartes).
+    Own row beside race_link (which keeps race damage out). Additions only; returns the number of weapons changed."""
+    if not (AB or {}).get("enabled"):
+        return 0
+    src = ctx.find(*AB["from"]).sid
+    to = sorted(r.sid for r in ctx.all("RACE") if re.search(AB["to_rx"], r.name or "", re.I))
+    if not to:
+        raise RuntimeError("astartes_bonus: no race matches %r" % AB["to_rx"])
+    cat, n = AB["cat"], 0
+    for it in list(_view_records(ctx, s)):
+        if it.type_name not in AB["types"]:
+            continue
+        mine = {x.target: x for x in it.refs.get(cat, [])}
+        if src not in mine:
+            continue
+        have = set(_view_refs(s, it, cat))
+        add = [Ref(r, mine[src].v0, mine[src].v1, mine[src].v2) for r in to if r not in have]
+        if add:
+            s.add_refs(it.sid, cat, add)
+            s.report["astartes_bonus_refs:" + it.type_name] += len(add)
+            n += 1
+    s.report["astartes_bonus_weapons"] = n
+    return n
+
+
 # ---------------------------------------------------------------- duplicates and traits (step 3)
 def dedupe(ctx, s, RD):
     """A race that is a copy of another: every list that names it names the original; the copy is not playable."""

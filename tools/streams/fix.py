@@ -434,6 +434,7 @@ def build(ctx, s, rules):
     if race_state is not None and RSr.get("enabled"):
         import races
         races.fit_lists(ctx, s, race_state["fit"])   # equipment-only link (race_slots.fit_as), after every step that adds items
+        races.astartes_bonus(ctx, s, rules.get("astartes_bonus"))   # decision 54: Greenlander bonus weapons act on Astartes
         mon_rep = races.monsters(ctx, s, RSr, race_state["forbidden"])   # T-012 step 4: monsters bare except their own gear (after every step that adds characters)
     import astartes
     astartes.apply(ctx, s, rules.get("astartes") or {})   # Astartes as humans who arouse wariness; after every step that adds dialogues (fixed sids)
