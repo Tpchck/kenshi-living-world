@@ -172,7 +172,18 @@ Files
 
 ## What a faction's buildings hold (H2, read 01.12 from the merged data)
 - Lever: FACTION `item spawns` bar / HQ / armoury / resident / treasure, each a VENDOR_LIST ref (v0 100 in all but two rows, the other 25). Only 12 of about 320 factions use them (Deadcat, Swampers, Trade Ninjas, Mongrel, Skeletons and Skeleton MkII races as `robot house`, Cyborgs, Big Dave's Ninjas, Victor's Hideout, Clownsteaders); the rest hold what their building types hold by default. 13 HQ, 8 resident, 7 armoury, 4 bar, 2 treasure rows.
-- Not readable from data or any doc: which containers each field fills, whether each fill is once per first population, and how list entries are dealt. Without that, adding the fields to every faction is an unmeasured loot change with an inflation risk; nothing is built. Needs a save read of container contents before and after (roadmap H2 stays open for that read).
+- Save read 01.12 (zone files of the owner's saves; Flats Lagoon ~400 containers, Crumbling Labs, Free Settlement):
+  - seen: containers of a town whose faction has no `item spawns` field and no town `loot spawn` are still full: a default
+    fill exists; the fields override it. Only 77 of 311 Flats Lagoon containers fit inside one VENDOR_LIST; most mix lists
+    (all trade goods 1013-gamedata.base, house contents 42076-rebirth.mod, robot-limb lists). Item kind does not follow the
+    building (a Small Barrel holds clothes, books, blueprints and fruit).
+  - seen: a ruin's own `loot spawn` lists (Crumbling Labs, KMM_Fix) fill its containers (56 of 61 rows from them).
+  - inferred: a weighted draw of a few entries per container (1-28 rows, 80% stacks of 1, weight-500 entries favoured);
+    ruin `loot spawn` v0/v1 read as min..max picks; "A Coin" rows match the money roll.
+  - inferred: first fill once per zone (instance ids stable across saves); a refill by the engine is not shown (changes
+    between saves 20 minutes apart cannot be told from looting by people).
+  - not tested: none of the 12 field-using factions owns a town in any save. Adding the fields to more factions is an
+    override of the default mixed fill, still unmeasured; H2 stays open until a save holds such a town.
 
 ## Not found / unclear
 
