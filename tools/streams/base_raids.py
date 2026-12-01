@@ -196,6 +196,47 @@ def world_items(ctx):
     return {k: v for k, v in ctx.M.items() if v is not None and ctx.in_game(k) and k not in ctx.ghost}
 
 
+def vanilla_pay(ctx, s, VP, rep):
+    """E11 item 20: a vanilla paying line of a faction collector (the tax men, the Dust demands, the gang extortions) gets our pay script
+    ("run lua script" on the line, as the pact and the turf toll lines do), so the cats reach KC.PAY.credit: the faction's wealth grows and a
+    payment of pause_min_cats or more arms the shared pause. A line counts when its effects hold a DA_TAKE_MONEY action; the sums are
+    those of the line. Scripts are shared by (faction, cats); fixed sids sid_base..sid_base+max-1."""
+    M = ctx.M
+    base, cap = int(VP["sid_base"]), int(VP["max_scripts"])
+    made, seen = {}, set()
+    for x in VP["dialogues"]:
+        d, fid = M.get(x["dialogue"]), x["faction"]
+        if d is None or d.type_name != "DIALOGUE" or fid not in M or M[fid].type_name != "FACTION":
+            rep("vanpay_missing")
+            continue
+        stack = [r.target for r in _live(d, "lines")]
+        while stack:
+            k = stack.pop()
+            it = M.get(k)
+            if it is None or k in seen or it.type_name != "DIALOGUE_LINE":
+                continue
+            seen.add(k)
+            stack.extend(r.target for r in _live(it, "lines"))
+            for e in _live(it, "effects"):
+                a = M.get(e.target)
+                if a is None or a.type_name != "DIALOG_ACTION" or a.values.get("action name") != DA_TAKE_MONEY or int(e.v0) <= 0:
+                    continue
+                key = (fid, int(e.v0))
+                if key not in made:
+                    if len(made) >= cap:
+                        raise RuntimeError("base_raids: vanilla pay scripts over max_scripts")
+                    sid = f"{base + len(made)}-{s.mb.filename}"
+                    if sid in M or sid in s.mb.items:
+                        raise RuntimeError(f"base_raids: sid {sid} is taken")
+                    payscript.item(s, sid, "faction", fid, key[1])
+                    made[key] = sid
+                    rep("vanpay_scripts")
+                s.add_refs(k, "run lua script", [Ref(made[key], 0, 0, 0)])
+                rep("vanpay_lines")
+                break
+    return len(seen)
+
+
 def apply(ctx, s, syn, R=None, out=OUT):
     R = R or json.load(open(RULES, encoding="utf-8"))
     if not R.get("enabled"):
@@ -273,6 +314,9 @@ def apply(ctx, s, syn, R=None, out=OUT):
     if LD.get("enabled"):   # ADR 0016 item 20: the shared pause after a payment (runtime reader KC.PACT.held)
         data["ladder"] = {"enabled": True, "pause_days": int(LD["pause_days"]), "pause_min_cats": int(LD.get("pause_min_cats", 0))}
         rep("ladder_pause_days", int(LD["pause_days"]))
+    VP = R.get("vanilla_pay") or {}
+    if VP.get("enabled"):
+        vanilla_pay(ctx, s, VP, rep)
     by_region, by_faction = town_regions(ctx)
     HU = R.get("hunger") or {}
     if HU.get("enabled"):

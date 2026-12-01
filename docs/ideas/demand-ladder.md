@@ -15,7 +15,7 @@ from another path for long; nobody else knew what was paid.
 | Turf toll crews | a holder's crew stops a carrier and names a toll by purse | ask, refusal -> fight (threat) | tools/streams/turf.py:205 (toll), :246 pay script -> `KC.PAY.credit` |
 | Debt collectors | bank bouncer and messenger, Blackshifter runner and squads | ask -> beating -> recovery campaign | tools/streams/debt.py:72 repay script -> `KC.PAY.credit`; the ledger is the lender's relation (data) |
 | Diplo counters | a faction names a price for a pact the player asked for | ask (player-started) | tools/streams/diplo.py:429-439 counter lines; build/KMM_Diplo/scripts/init/kmm_diplo.lua:362 `paid` -> `pay_credit` |
-| Model ore tax collector | a power sends a collector to the player's diggings | ask | KMM_Conductor_Sync.lua:360 `CA.tax_try` (own cooldown `S.ore_tax`) |
+| Model ore tax collector (removed 01.12, R3) | a power sent a collector to the player's diggings | ask | was `CA.tax_try` (own cooldown `S.ore_tax`) |
 | Model raid on the base | a power or gang raids the player's base | raid | KMM_Conductor_Econ.lua:1570 planner `raid_base`, KMM_Conductor_Sync.lua:251 `CA.base_try` |
 | Vanilla territorial raids of the pact powers | the engine's own campaigns | raid | gated by the pact state "KMM pact: <power>" (stream-base-raids.md) |
 | Outlaw racket | not a demand on the player: food and metal dearer in the town (KMM_Outlaws.lua:629 `racket_mark`) | - | - |

@@ -246,34 +246,6 @@ function KC.ore_regen(drawn, O)
     end
   end
 end
--- ORE3: владелец жилы считает руду, которую игрок берёт на его земле (ванильный рычаг — отношения фракций, их видит RELSYNC):
--- каждые claim.share*R0 добытого игроком (не чаще claim.cooldown_days на жилу) отношение владельца к игроку падает на
--- claim.rel*(1+стресс по металлу, до 2), не ниже claim.rel_floor. Договор владельца с игроком — право копать: без претензии.
-function KC.ore_claim(t, n, amount, x, z)
-  local C = (KC.P.ore or {}).claim or {}
-  if C.enabled == false then return end
-  local pf = KC.CFG.player_faction
-  local fid = KC.owner_of and KC.owner_of(t)
-  if not (pf and fid and fid ~= pf and KC.S.F[fid] and KC.S.F[pf]) then return end
-  n.pm_acc = (n.pm_acc or 0) + amount
-  if n.pm_acc < (C.share or 0.03) * n.R0 or KC.DAY - (n.claim_day or -1000) < (C.cooldown_days or 20) then return end
-  n.pm_acc, n.claim_day = 0, KC.DAY
-  if KC.treaty_between(fid, pf) then KC.S.stats.ore_claim_pact = (KC.S.stats.ore_claim_pact or 0) + 1; return end
-  local f = KC.S.F[fid]
-  local cur, floor = KC.rel(fid, pf), C.rel_floor or -30
-  local dv = math.min((C.rel or 1.5) * (1 + KC.clamp(f.stress or 0, 0, 2)), cur - floor)
-  if dv > 0 then KC.add_rel(fid, pf, -dv) end
-  KC.S.stats.ore_claims = (KC.S.stats.ore_claims or 0) + 1
-  KC.emit({ type = "ore_claim", a = fid, b = pf, town_sid = t, town_name = KC.TOWN_NAME[t] or t, rel = KC.rel(fid, pf),
-         text = string.format("%s %s the iron the Nameless dig near %s and %s %s share.", KC.name(fid), KC.verb(fid, "counts", "count"), KC.TOWN_NAME[t] or t, KC.verb(fid, "wants", "want"), KC.their(fid)) })
-  -- ORE4: долго копаешь на чужой земле (отношение <= tax.rel) - владелец шлёт ванильного сборщика налога (TaxMan/Tribute из
-  -- campaigns.json) к ближайшему поселению игрока; лимиты кампаний и tax.cooldown_days в Sync (CA.tax_try)
-  local TX = (KC.P.ore or {}).tax or {}
-  if TX.enabled ~= false and x and z and KC.rel(fid, pf) <= (TX.rel or -15) and KC.L2 and KC.L2.camp and KC.L2.camp.tax_try then
-    local ok, r, why = pcall(KC.L2.camp.tax_try, fid, t, x, z)
-    if not ok then KC.dlog("ore tax error: " .. tostring(r)) end
-  end
-end
 -- ORE4: рудное хозяйство игрока для читателей (рейды Econ, база Traces, worth Nemesis): сводка KMM_Ore S.base.ore с затуханием
 -- по времени (recent_days KMM_Ore = 10): брошенный рудник перестаёт быть приманкой сам. nil - руды нет.
 -- value - прибавка к ценности базы (B.value), cats - к цене вещей игрока (Nemesis worth), в тех же единицах, что их формулы.
@@ -302,57 +274,6 @@ function KC.ore_motive(fid, f, fx, fz)
   if not (O and O.x and O.z and O.recent >= (RO.min_recent or 6)) then return nil end
   if math.sqrt((fx - O.x) ^ 2 + (fz - O.z) ^ 2) > KC.P.bus.radius * 1.5 then return nil end
   return { w = (RO.weight or 1) * math.min(2, O.recent / (RO.recent_norm or 24)), x = O.x, z = O.z }
-end
--- ORE4: шахтёры загруженного города (T-008: KMM_Ore видит их у шахт, npc_mined) черпают жилу своего города: R падает сразу,
--- вынутое копится в npc_acc и в ближайшем ore_step идёт фракции-владельцу в счёт нужды (абстрактная добыча меньше на столько же).
--- T-008 review: the crew says where, the conductor how much: per ore_step a vein gives its crews at most its yield cap (ore_cap),
--- and ore_step returns what lies beyond the owner's need; the "seams ran dry" news comes from here too.
-function KC.TOWN_MINED(tsid, amount)
-  amount = tonumber(amount) or 0
-  local n = tsid and KC.S.ore and KC.S.ore[tsid]
-  if amount <= 0 or not n then return 0 end
-  local room = KC.ore_cap(n) - (n.npc_acc or 0)
-  local take = math.min(n.R, room, amount * ((KC.P.ore or {}).town_drain_mult or 1))
-  if take <= 0 then return 0 end
-  n.R = n.R - take
-  n.npc_acc = (n.npc_acc or 0) + take
-  KC.S.stats.town_mined = (KC.S.stats.town_mined or 0) + take
-  local fid = KC.owner_of and KC.owner_of(tsid)
-  if fid then KC.ore_exhaust_check(fid, tsid, n) end
-  return take
-end
--- T-008: труд NPC у загруженной шахты (KMM_Ore: город, лагерь рабов) черпает ближайшую жилу города в радиусе ore.npc_radius
--- (как TOWN_MINED: R падает, вынутое идёт владельцу в счёт нужды в ore_step). -> сколько вынуто
-function KC.NPC_MINED(amount, x, z)
-  amount = tonumber(amount) or 0
-  if amount <= 0 or not (x and z) then return 0 end
-  local lim = ((KC.P.ore or {}).npc_radius or 60000) ^ 2
-  local best, bd
-  for t, I in pairs(KC.CFG.town_info or {}) do
-    if I.x and KC.S.ore[t] then
-      local d = (I.x - x) ^ 2 + (I.z - z) ^ 2
-      if d <= lim and (not bd or d < bd or (d == bd and t < best)) then best, bd = t, d end
-    end
-  end
-  if not best then return 0 end
-  return KC.TOWN_MINED(best, amount)
-end
--- добыча игрока истощает ближайшую жилу мира (вызывает KMM_Ore порциями); владелец жилы реагирует (ore_claim)
-function KC.PLAYER_MINED(amount, x, z)
-  amount = tonumber(amount) or 0
-  if amount <= 0 or not (x and z) then return end
-  local best, bd
-  for t, I in pairs(KC.CFG.town_info or {}) do
-    if I.x and KC.S.ore[t] then local d = (I.x - x) ^ 2 + (I.z - z) ^ 2; if not bd or d < bd or (d == bd and t < best) then best, bd = t, d end end
-  end
-  if best then
-    local n = KC.S.ore[best]
-    n.R = math.max(0, n.R - amount * ((KC.P.ore or {}).player_drain_mult or 1))
-    n.pm, n.pm_day = (n.pm or 0) + amount, KC.DAY
-    local ok, err = pcall(KC.ore_claim, best, n, amount, x, z)
-    if not ok then KC.dlog("ore_claim error: " .. tostring(err)) end
-  end
-  KC.S.stats.player_mined = (KC.S.stats.player_mined or 0) + amount
 end
 function KC.REGION_ORE(x, z)   -- доля остатка жил вокруг точки (0..1), для стартового запаса новых узлов игрока
   local r, r0 = 0, 0
@@ -822,7 +743,7 @@ function KC.PACT.broken(fid)
 end
 -- one reader: true while a paid pact of this power runs (the same test as the reserved state), or while the shared pause after the
 -- faction's last payment runs (ADR 0016 item 20, docs/ideas/demand-ladder.md: base_raids.json ladder.pause_days, the day kept by
--- KC.PAY.credit in S.paid). Model raids and ore tax of a held faction stay off (CA.base_try, CA.tax_try, the planner) and a pact
+-- KC.PAY.credit in S.paid). Model raids of a held faction stay off (CA.base_try, the planner) and a pact
 -- power's state is set (KC.PACT.sync); vanilla tax, tribute and prayer visits are never gated by the pact.
 function KC.PACT.held(fid)
   local D, S = KC.PACT.data(), KC.S   -- read only: no slot is made by a question

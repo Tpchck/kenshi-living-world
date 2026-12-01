@@ -8,8 +8,7 @@ files:
   - "build/KMM_Ore/scripts/init/kmm_ore.lua"
   - "build/KMM_Ore/scripts/ore_config.lua"
   - "build/KMM_Ore/scripts/ore_templates.lua (build/KMM_Ore/_dev/gen_ore_templates.py)"
-  - "build/KMM_Conductor/scripts/init/KMM_Conductor_World.lua (PLAYER_MINED, TOWN_MINED, NPC_MINED, ore_claim, BASE_ORE, ore_motive)"
-  - "build/KMM_Conductor/scripts/init/KMM_Conductor_Sync.lua (tax_try)"
+  - "build/KMM_Conductor/scripts/init/KMM_Conductor_World.lua (BASE_ORE, ore_motive; PLAYER_MINED, TOWN_MINED, NPC_MINED and ore_claim removed 01.12)"
   - "rules/conductor_params.json params.ore"
   - "build/KMM_Ore/_dev/test_ore.py, test_ore_world.py"
 

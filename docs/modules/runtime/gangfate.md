@@ -36,7 +36,7 @@ last_verified: 2026-11-29
 - Hive: queen jailed = captive (quiet), dead = the hive dies (gone, model alive false); freed = ruled. Horde: normal,
   thinned, swelling by strength and food (reserved "thin"/"swell"); never quiet. Order: the gang machine, weights by kind
   (cult, guild, movement, clan), named lieutenants of the data are its first successors.
-- Asked by others: `quiet(fid)` (conductor action choice and act, big event, ore tax, siege), `refuses(fid, hostile)`
+- Asked by others: `quiet(fid)` (conductor action choice and act, big event, siege), `refuses(fid, hostile)`
   (Traces queue and requests), `gone(fid)` (turf: Grayflayers, Blackshifters, Stone Rats lose or keep the market by their
   fate), `holds(fid)` (conductor crisis).
 - Splinter rule (ADR 0015, data field `splinter_of` of the stream): `splinter_ok(fid)` is false for a faction whose own fate is

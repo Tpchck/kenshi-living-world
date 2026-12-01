@@ -28,10 +28,20 @@ One owner of the peace payment: the vanilla tax, tribute, prayer and demand visi
 rules/base_raids.json `ladder` (enabled, pause_days 7, pause_min_cats 500) is written to build/KMM_Conductor/base_raids.json `ladder`. Every paying line of ours
 (pact, turf toll, debt repayment, Diplo counter, beggar) ends in `KC.PAY.credit`, which keeps the day of the last payment per faction
 (`S.paid[fid] = { d, c, w }`). `KC.PACT.held(fid)` is true while a pact term runs or for pause_days after that payment (not for a broken or
-gone power): the faction's model raids and ore tax collector skip, and a pact power's state is set for the pause too. Report
-`base_raids_ladder_pause_days 7`; save: `S.paid` in the conductor state; `pact_base_skip` / `pact_tax_skip` rising without a pact. The turf
+gone power): the faction's model raids skip, and a pact power's state is set for the pause too. Report
+`base_raids_ladder_pause_days 7`; save: `S.paid` in the conductor state; `pact_base_skip` rising without a pact. The turf
 gangs' "KMM pause: <gang>" states (build/KMM_Conductor/turf.json `pause`) are synced the same way; the toll and Blackshifter
 collector lines wait on them. A payment under `pause_min_cats` (about the lowest pact price: a 50-cat beggar gift, a 150-cat toll) lifts the wealth but writes no `S.paid`, so it buys no pause (a faction-wide week of peace is not for small change) (stream-turf.md, stream-debt.md).
+
+## Vanilla payments (E11, rules `vanilla_pay`)
+The vanilla lines where the player pays a faction collector carry our pay script (a "run lua script" on the line; the same
+`payscript.py` kind "faction" as the turf toll), so the cats reach `KC.PAY.credit` and a payment of `pause_min_cats` or more arms the shared
+pause. 13 dialogues are listed (UC tax visit and extortion, Taxman 3rd, Traders Guild taxman, Dust tax collector and negotiate, Stone Rats and
+Black Dog extortion); the walk takes every line of the tree whose effects take money: 42 lines, 31 scripts (one per faction and sum), fixed sids
+828200-828299, no load cost beyond the script items. The Shek tribute talk has no money line in the merged data (the player yields), so it
+is not listed. A line says the cats leave only if the wallet holds them (TAKE_MONEY on a short wallet is unproven); a refused line (no cats)
+credits the faction all the same. Unproven in game: "run lua script" on a vanilla line (it shares the PAY PROBE). Report:
+`base_raids_vanpay_lines 42`, `base_raids_vanpay_scripts 31`; log `pay: <faction> took N cats (script)`; counters `pay_cats`, `pay_n`.
 
 ## Hunger (item 10)
 Seven regions with 3 or more placed towns and no farm-named town (Skinner's Roam, The Great Desert, Stenn Desert, Ashlands, Bonefields, Okran's Gulf, Border

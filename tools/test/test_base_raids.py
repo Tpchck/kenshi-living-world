@@ -52,9 +52,9 @@ def main():
         refs = s.mb.items.get(x["faction"])
         check(refs is not None and any(r.target == x["campaign"] for rs in refs.refs.values() for r in rs), f"{x['faction']} lists {x['campaign']}")
     made = [k for k, v in new.items() if v.change == kmod.CHANGE_NEW]
-    check(made and all(810000 <= int(k.split("-")[0]) <= 811999 for k in made), "fixed sids outside 810000-811999")
+    check(made and all(810000 <= int(k.split("-")[0]) <= 811999 or 828200 <= int(k.split("-")[0]) <= 828299 for k in made), "fixed sids outside 810000-811999 and 828200-828299")
     touched = {ctx.M[k].type_name for k in new if k not in made and k in ctx.M}
-    check(touched <= {"FACTION", "FACTION_CAMPAIGN", "BIOME_GROUP", "CHARACTER"}, f"changed record kinds {touched}")
+    check(touched <= {"FACTION", "FACTION_CAMPAIGN", "BIOME_GROUP", "CHARACTER", "DIALOGUE_LINE"}, f"changed record kinds {touched}")
     # the offer: one conversation per power, said by its named leaders, paid in cats, with the power's own script
     O = R["pact"]["offer"]
     check(rep.get("base_raids_offers") == len(R["pact"]["factions"]) and not rep.get("base_raids_offer_no_leader"), f"offers {rep.get('base_raids_offers')}")
@@ -94,6 +94,26 @@ def main():
     nol = json.loads(json.dumps(R))
     nol["ladder"]["enabled"] = False
     check("ladder" not in run(nol)[1], "ladder switch off")
+    # item 20: vanilla paying lines of collectors run a faction pay script with the sum of their own take-money effect
+    VP = R["vanilla_pay"]
+    nvp = rep.get("base_raids_vanpay_lines", 0)
+    check(nvp >= 20 and rep.get("base_raids_vanpay_scripts", 0) >= 5 and not rep.get("base_raids_vanpay_missing"), f"vanilla pay lines {nvp}")
+    lo_, hi_ = VP["sid_base"], VP["sid_base"] + VP["max_scripts"]
+    scr = {k: v for k, v in new.items() if lo_ <= int(k.split("-")[0]) < hi_}
+    check(len(scr) == rep.get("base_raids_vanpay_scripts") and all(v.type == base_raids.LUA_SCRIPT_TYPE for v in scr.values()), "vanilla pay scripts")
+    hit = 0
+    for k, it in s.mb.items.items():
+        if it.type_name != "DIALOGUE_LINE" or k not in ctx.M:
+            continue
+        for r in it.refs.get("run lua script", []):
+            if r.target in scr:
+                hit += 1
+                tk = [e for e in ctx.M[k].refs.get("effects", []) if ctx.M[e.target].values.get("action name") == base_raids.DA_TAKE_MONEY]
+                check(tk and str(scr[r.target].values["file"]).endswith("_%d.lua" % tk[0].v0), f"script sum of {k}")
+    check(hit == nvp, f"pay script refs {hit} vs lines {nvp}")
+    novp = json.loads(json.dumps(R))
+    novp["vanilla_pay"]["enabled"] = False
+    check(not run(novp)[0].report.get("base_raids_vanpay_lines"), "vanilla_pay switch off")
     off = json.loads(json.dumps(R))
     off["enabled"] = False
     check(run(off)[1] is None, "switch off")
