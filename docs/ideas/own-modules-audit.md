@@ -63,7 +63,7 @@ effect. docs/state.md confirms in game only build, atmosphere, Formations, KMM_V
 | relics | hunters_near: 5 squads within 8000, all looting patrols | unproven |
 | wardrobe | older save reads only; weapon variety and guard heavy gear installed 28.11 | unproven; healing between fights never read |
 | economy | restock runs on top of it | prices unproven; cash cap partly ineffective: 3 squads with vendor money but no "is trader" are skipped, up to 100,000,000 (open-problems-data 4) |
-| behavior | flee "by data" lines | flee working; shelter, hold_road, robbery unproven; brains off |
+| behavior | flee "by data" lines | flee working; shelter, hold_road, robbery unproven; brains on since 01.12 |
 | traces | probe squad_template ok, templates spawned | templates working; veteran bar rows unproven |
 | tech | none | unproven |
 | build | confirmed layer | working |
@@ -105,7 +105,7 @@ Value = how much of the world it unlocks or how sure the defect is. None removes
 
 ## 4. Switched-off written work
 
-### 4.1 brains block (rules/streams/behavior.json, master `enabled: false`)
+### 4.1 brains block (rules/streams/behavior.json, master `enabled: true` since 01.12)
 Trap: every item inside is already `enabled: true` (seven, with retreat_pickup). Turning on the master switch turns on all
 seven at once. Set the item flags first. Shared unproven lever of the pickup items: a changed package and FIND_AND_RESCUE.
 

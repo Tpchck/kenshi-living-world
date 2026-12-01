@@ -77,6 +77,17 @@ def test_beggars():
     # a missing package is counted, nothing else changes
     s2 = _run(drop=RULES["beg_packages"][0])
     assert s2.report["liv_beg_missing"] == 1 and s2.report["liv_beg_dialogues"] == 2 * (nb - 1) + nd
+    # a package that already holds a vanilla pay line of equal size is skipped (counted), the others stay
+    w = _World()
+    pk = RULES["beg_packages"][0]
+    act = kmod.Item(kmod.type_code("DIALOG_ACTION"), 0, "act", "act1", kmod.CHANGE_NEW, {"action name": 8}, {})
+    ln = kmod.Item(kmod.type_code("DIALOGUE_LINE"), 0, "ln", "ln1", kmod.CHANGE_NEW, {}, {"effects": [kmod.Ref("act1", RULES["beg_pay"], 0, 0)]})
+    dl = kmod.Item(kmod.type_code("DIALOGUE"), 0, "dl", "dl1", kmod.CHANGE_NEW, {}, {"lines": [kmod.Ref("ln1", 0, 0, 0)]})
+    w.M.update({"act1": act, "ln1": ln, "dl1": dl})
+    w.M[pk].refs["dialogs"] = [kmod.Ref("dl1", 0, 0, 0)]
+    s3 = _Stream(w)
+    beggars.apply(w, s3, RULES)
+    assert s3.report["liv_beg_vanilla_pay"] == 1 and s3.report["liv_beg_dialogues"] == 2 * (nb - 1) + nd
     # two runs agree
     assert sorted(items) == sorted(_run().mb.items)
 

@@ -632,8 +632,8 @@
   }
  },
  "brains": {
-  "_doc": "Existing AI tasks handed to existing packages (tools/streams/behavior.py brains): references to existing tasks and dialogs; the only new records are the witness packages. enabled=false until the second install. A goal is skipped where the package (own or inherited) already holds a task of the same engine type. Value = (start hour, end hour, weight): copied from the package's Medic goal (else 0-24, 0) and kept under the weights of its fight goals. The added tasks are non-urgent, so combat stays above them. Packages of player-faction squads are never touched.",
-  "enabled": false,
+  "_doc": "Existing AI tasks handed to existing packages (tools/streams/behavior.py brains): references to existing tasks and dialogs; the only new records are the witness packages. enabled=true since 01.12 (map audit: seven items never reached the game). A goal is skipped where the package (own or inherited) already holds a task of the same engine type. Value = (start hour, end hour, weight): copied from the package's Medic goal (else 0-24, 0) and kept under the weights of its fight goals. The added tasks are non-urgent, so combat stays above them. Packages of player-faction squads are never touched.",
+  "enabled": true,
   "like_task_type": 58,
   "fight_task_types": [
    15,
@@ -700,7 +700,7 @@
     ]
    },
    "gate_open": {
-    "enabled": false,
+    "enabled": true,
     "_doc": "The gate guard leader keeps gates open for new travellers (SCAR task).",
     "grants": [
      {
@@ -720,7 +720,7 @@
     ]
    },
    "downed_pickup": {
-    "enabled": false,
+    "enabled": true,
     "_doc": "Patrols, caravans, raiders and armies pick up fallen mates, every member. SCAR 'Find and help' (engine type FIND_AND_RESCUE, non-urgent, removed for the member once done); the urgent SquadAutonomy task belongs to a plugin mod and competes with combat.",
     "grants": [
      {
@@ -768,7 +768,7 @@
     ]
    },
    "skeleton_repair": {
-    "enabled": false,
+    "enabled": true,
     "_doc": "Traders, bar crews, wanderers and storage guards repair their skeletons (NPCs Do Repairing, non-urgent). A package gets it only when one of its squads can hold a skeleton.",
     "needs_robot_race": true,
     "grants": [
@@ -813,7 +813,7 @@
    },
    "civil_witness": {
     "kind": "witness",
-    "enabled": false,
+    "enabled": true,
     "_doc": "Peaceful characters with no assault witness reaction get one (own packages, existing dialogs, event 41). First package: vanilla 'Police! Police!' (alarm and run). Second, for traders: alarm only, since no data shows that a shopkeeper comes back after running. Explicit list: not unique, no player or start squad, at least one placed squad without a squad dialog override; a character that already reacts, or would lose a faction default package, is skipped.",
     "event": 41,
     "base_package": ["3137-gamedata.base", "npc basic human"],
@@ -901,7 +901,7 @@
    },
    "formation": {
     "kind": "formation",
-    "enabled": false,
+    "enabled": true,
     "_doc": "Law, mercenary and slaver factions march in formation (fcs.def SquadFormation: 0 RANDOM, 1 CARAVAN, 2 MILITARY).",
     "value": 2,
     "factions": [
@@ -916,7 +916,7 @@
    },
    "retreat_pickup": {
     "kind": "shelter_pickup",
-    "enabled": false,
+    "enabled": true,
     "_doc": "The shelter package picks up every fallen mate, not only the leader: the SCAR task of downed_pickup in its squad goals.",
     "task": "5025162-SCAR's Better ai for NPCes.mod",
     "categories": ["Squad AI Goals"]

@@ -33,7 +33,7 @@ Source: parent of a4f55e1 (190 lines).
 - `S.ext.veterans`. Planned switch with T-003.
 
 ## Known defects and their root cause
-- Since 98fb998 data puts "KMM <faction> Veterans" squads into the bar squads of 75 towns at 25 % (stream traces). The module and the data would spawn twice:
+- Since 98fb998 data puts "KMM <faction> Veterans" squads into the bar squads of 75 towns at 25 % (stream traces). The module and the data would spawn twice, resolved: traces.json gates each data squad by its own state "KMM veterans in <town>" (false by data, opened only by this module through ws_set), so one owner decides.
   T-003 rule: the module decides who enters from real events, the data rows execute, one owner.
 - `Vector3` from Lua can be passed as `{x=,y=,z=}` (note from the header: the old "cannot create" claim was wrong).
 

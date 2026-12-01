@@ -36,7 +36,8 @@ Source: parent of a4f55e1 (321 lines).
 - `S.ext.herds`. Data build/KMM_Conductor/herds.json (1637 lines, cut in a4f55e1). Planned switch with T-003.
 
 ## Known defects and their root cause
-- No bug recorded. Concept P2 asks Herds and Predators to hunt any weak squad, not only the player; herds as own spawn have no vanilla migration route.
+- Fixed 01.12 (map audit): gen_herds.py judged legs by length only, so goat herd h5 crossed 84 % sea to Forbidden Isle and leviathan h10 had a 62 km leg. A leg now needs at most 25 % sea on the fullmap.tif line (height <= 500, 36 samples) and at most 55 km (the biome fallback 75 km); new routes: every leg 15-37 km, sea share <= 0.16. Sign: herds.json legs.
+- No other bug recorded. Concept P2 asks Herds and Predators to hunt any weak squad, not only the player; herds as own spawn have no vanilla migration route.
 - Persistent squads only (concept rule 2): the old herd spawn through Traces was near-player only.
 
 ## Signs in save/log

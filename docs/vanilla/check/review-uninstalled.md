@@ -15,7 +15,7 @@ signs below are read from a session.
 ## Verdicts
 - Relation fix (e665524): OK to install; should-fix S2, S3.
 - Fate-of-the-beaten observation (b98dbd0): OK to install; should-fix S4, S5.
-- Behaviour given to squads (36f42e7, 4508086): inert (brains.enabled=false); note N3 before switching on.
+- Behaviour given to squads (36f42e7, 4508086): on since 01.12 (brains.enabled=true); note N3 applies.
 - Weapon variety, rare heavy gear, crown relic (502f7a5, 6fca93d), start healing kit (168986d): data only, OK.
 - Rumours, outlaws, stock, conductor base (c5a9064, ab9160e): OK, additive field in the save, no version bump.
 

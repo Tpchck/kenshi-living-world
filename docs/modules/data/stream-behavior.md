@@ -43,7 +43,7 @@ last_verified: 2026-11-23
   bounty hunters. Slavers (signals 10/11/24/28) are skipped (13). Priority = the squad's top package + 1; refs only added. 104 of them have no
   home town (homeless spawns): their target town comes from KMM_Self after runAway.
 
-- `brains` (rules behavior.json, `brains.enabled` false until a later install; each item has its own `enabled`): existing
+- `brains` (rules behavior.json, `brains.enabled` true since 01.12 with all seven items on: map audit found the master off since 28.11, so none reached the game; each item has its own `enabled`; none duplicates vanilla: vanilla guards have only JOB_MEDIC and FIND_AND_RESCUE_LEADER (leader only), no gate-open, skeleton-repair or assault-witness task, and the formation field is set by data only here; counters `brains_squads:<item>`, `brains_goals:<item>`): existing
   tasks and dialogs go to existing records. `guard_help`, `gate_open`, `downed_pickup`, `skeleton_repair`: SCAR and repair
   tasks to guard, patrol, caravan and trader AI packages, non-urgent, player-faction packages untouched. `civil_witness`:
   peaceful characters without a reaction to a witnessed assault (event 41) get own DIALOGUE_PACKAGE "KMM civilian witness"

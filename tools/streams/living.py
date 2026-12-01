@@ -912,6 +912,11 @@ def _wardens(L, R):
         if it is None:
             L.rep("wardens", "eat_missing")
             continue
+        kill = int(bt.get("skip_enum", 0))   # vanilla KILL_A_RANDOM_CAGE_OCCUPANT (135) already empties the cages: not doubled
+        if kill and any(M[r.target].values.get("enum") == kill for cat in ("Leader AI Goals", "Squad AI Goals")
+                        for r in SY._live(M[sid].refs.get(cat, [])) if r.target in M):
+            L.rep("wardens", "eat_skipped_kill")
+            continue
         for cat in ("Leader AI Goals", "Squad AI Goals"):
             if cat in M[sid].refs and bt["task"] not in {r.target for r in SY._live(M[sid].refs[cat])}:
                 it.refs[cat] = list(it.refs.get(cat, [])) + [Ref(bt["task"], int(bt["from"]), int(bt["to"]), int(bt["weight"]))]

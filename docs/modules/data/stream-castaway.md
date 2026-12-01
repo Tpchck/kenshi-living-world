@@ -18,8 +18,8 @@ Part of the fix stream; new game only. The Castaway start is the only start in t
 records and sids stay for the save).
 
 ## Purpose
-- Three primarchs of race Astartes (Elite) (forced in the creator) start on an open plain in the middle of Stobe's Gamble
-  (64742, 74758; playtest 30.11 evening: no town and near none, reaching civilisation is the first challenge; before it the
+- Three primarchs of race Astartes (Elite) (forced in the creator) start on an open plain on the south-east margin of Stobe's Gamble
+  (64742, 74758: 23.8 km from the region centre, 3.3 km from the Sniper Valley border, so zone spawns mix both regions and the first pressure includes Old Machine snipers; fine, it adds pressure; playtest 30.11 evening: no town and near none, reaching civilisation is the first challenge; before it the
   edge of Flats Lagoon), playtest word 29.11 (28.11 had six): Horus (leader, bounty 50000), Angron 42000, Perturabo 36000, each wanted by the United Cities
   and the Holy Nation. Every STATS field is set per brother (members[].stats), 35-55 after stats randomise 2: weapons and
   melee highest, attributes in between, civilian lowest; Angron the melee brute, Perturabo the siege engineer (crossbows,

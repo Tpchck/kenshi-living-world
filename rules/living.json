@@ -104,7 +104,7 @@
   "street": {
     "enabled": true,
     "_doc": "Stage 7 of ADR 0013 (слово игрока 28.11): редкие обыски на улицах городов, не-игровых. Патруль (те же четыре пакета, что у law) в чужом городе останавливает прохожего: обыск ванильным деревом ворот (без условия «есть запрещённое»: чистого тоже обыскивают; запрещённое решает движок по ITEMS_CULTURE, по предметам) или проверка лица по DC_BOUNTY_AMOUNT_ACTUAL: ниже 4000 редко, 4000-25000 иногда, выше 25000 обычно, ответ ARREST_TARGET (+ CRIME_ALARM). Цель: игрок и NPC (NPC без дерева обыска: только проверка лица и реплика). Не союзникам, не нокаутированным, не пленным. Частота: шанс на диалог 5 % (NPC 3 %), повтор раз в неделю, один за раз; law (carriers) остаётся только на дорогах (roads_only). sid фиксированы 795000-795999 в KMM_Fix.mod.",
-    "sid_base": 795000, "chance_player": 5, "chance_npc": 3, "repetition_limit": 4, "score_bonus": 30, "face_score": 50,
+    "sid_base": 795000, "perceived_gate": true, "chance_player": 5, "chance_npc": 3, "repetition_limit": 4, "score_bonus": 30, "face_score": 50,
     "tiers": [
       {"min": 500, "max": 4000, "chance": 10, "alarm": false, "texts": ["Wait. That face... I think I have seen it on a notice. Come with me.", "Hold on. I know you from a wanted list, I think. Do not move."]},
       {"min": 4000, "max": 25000, "chance": 35, "alarm": true, "texts": ["I know that face. You are on the lists. Stay where you are!", "Stop. Your face is on a bounty notice. You are coming with me."]},
@@ -162,10 +162,10 @@
   },
   "wardens": {
     "enabled": true,
-    "_doc": "docs/ideas/cages-and-beasts.md. free (L11): Shek Kingdom squads (not the Holy Nation, which keeps slaves) on the shared road patrol packages 2672 and 5201 get own copies with LIBERATE_ALL_THE_PRISONERS (96796, weight 0 as the Anti-Slaver patrol). eat (L12): EAT_A_RANDOM_CAGE_OCCUPANT at a sensible rate (97900, enum 282; vanilla fish residents hold it at 0-24 h, weight 100-150) added in place to the Cannibals at home packages that hold cages (home, lab, skinbandits THRONE, skinbandits hidden); one law, the player's captives too. BEAT_CAGE_OCCUPANT is not used (adds nothing over eating). The death task KILL_A_RANDOM_CAGE_OCCUPANT is not built: no field of a task or package counts days. Fixed sids 819000-819099.",
+    "_doc": "docs/ideas/cages-and-beasts.md. free (L11): Shek Kingdom squads (not the Holy Nation, which keeps slaves) on the shared road patrol packages 2672 and 5201 get own copies with LIBERATE_ALL_THE_PRISONERS (96796, weight 0 as the Anti-Slaver patrol). eat (L12): EAT_A_RANDOM_CAGE_OCCUPANT at a sensible rate (97900, enum 282; vanilla fish residents hold it at 0-24 h, weight 100-150) added in place to the Cannibals at home packages that hold cages, except those that already hold the vanilla KILL_A_RANDOM_CAGE_OCCUPANT (enum 135: home 2677, lab 50606, skinbandits THRONE 66542), which would empty the cages twice as fast; vanilla refs are not removed, so only skinbandits hidden 1531903 gets it (map audit 01.12); one law, the player's captives too. BEAT_CAGE_OCCUPANT is not used (adds nothing over eating). The death task KILL_A_RANDOM_CAGE_OCCUPANT is not built: no field of a task or package counts days. Fixed sids 819000-819099.",
     "sid_base": 819000, "prefix": "KMM liberators: ",
     "free": {"task": "96796-rebirth.mod", "factions": ["Shek Kingdom"], "packages": ["2672-gamedata.base", "5201-gamedata.base"]},
-    "eat": {"task": "97900-rebirth.mod", "packages": ["2677-gamedata.base", "50606-rebirth.mod", "66542-rebirth.mod", "1531903-rebirth.mod"], "from": 0, "to": 24, "weight": 100}
+    "eat": {"task": "97900-rebirth.mod", "skip_enum": 135, "packages": ["2677-gamedata.base", "50606-rebirth.mod", "66542-rebirth.mod", "1531903-rebirth.mod"], "from": 0, "to": 24, "weight": 100}
   },
   "mob": {
     "enabled": true,

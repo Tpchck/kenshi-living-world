@@ -45,11 +45,15 @@ def main():
     free = [i for x, i in mine.items() if x.startswith("8190")]
     assert len(free) == 2 and all(W["free"]["task"] in {r.target for r in i.refs["Leader AI Goals"]} for i in free)
     assert s.report["liv_wardens_patrols_swapped"] >= 1, s.report["liv_wardens_patrols_swapped"]
-    # the four keeper packages carry the eating task, in the hour window, and nothing else changes in them
-    assert s.report["liv_wardens_eat_packages"] == 4 and not s.report["liv_wardens_eat_missing"]
+    # only the keeper package without the vanilla kill task carries the eating task; the three with it stay as they were
+    assert s.report["liv_wardens_eat_packages"] == 1 and s.report["liv_wardens_eat_skipped_kill"] == 3
+    assert not s.report["liv_wardens_eat_missing"]
     for sid in W["eat"]["packages"]:
         added = [r for c in ("Leader AI Goals", "Squad AI Goals") for r in items[sid].refs.get(c, []) if r.target == W["eat"]["task"]]
-        assert added and all((r.v0, r.v1, r.v2) == (0, 24, 100) for r in added), sid
+        if sid == "1531903-rebirth.mod":
+            assert added and all((r.v0, r.v1, r.v2) == (0, 24, 100) for r in added), sid
+        else:
+            assert not added, sid
     # no other squad lost a package: swapped squads are Shek only
     facs = {f.sid for f in ctx.all("FACTION") if f.name in W["free"]["factions"]}
     for sid, i in items.items():

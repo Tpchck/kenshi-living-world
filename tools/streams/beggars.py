@@ -29,6 +29,23 @@ LIMIT = {"cond": OFF_EFFECT, "effect": OFF_LINE, "line": OFF_DIALOGUE, "dialogue
 START = {"cond": OFF_COND, "effect": OFF_EFFECT, "line": OFF_LINE, "dialogue": OFF_DIALOGUE}
 
 
+def _vanilla_pay(M, pk, pay):
+    """True when a dialogue of the package already has a DA_TAKE_MONEY effect of exactly `pay` cats (any depth of its lines)."""
+    seen, todo = set(), [r.target for r in M[pk].refs.get("dialogs", [])]
+    while todo:
+        sid = todo.pop()
+        it = M.get(sid)
+        if it is None or sid in seen or it.type_name not in ("DIALOGUE", "DIALOGUE_LINE"):
+            continue
+        seen.add(sid)
+        for x in it.refs.get("effects", []):
+            e = M.get(x.target)
+            if e is not None and e.values.get("action name") == DA_TAKE_MONEY and x.v0 == pay:
+                return True
+        todo += [x.target for c, v in it.refs.items() if c not in ("effects", "conditions") for x in v]
+    return False
+
+
 def apply(ctx, s, R):
     M = ctx.M
     base = int(R["sid_base"])
@@ -141,6 +158,9 @@ def apply(ctx, s, R):
     for pk in R["beg_packages"]:
         if pk not in M or M[pk].type_name != "DIALOGUE_PACKAGE":
             s.report["liv_beg_missing"] += 1
+            continue
+        if _vanilla_pay(M, pk, pay):   # the package already holds an equal pay line (vanilla civilian beggar): not doubled
+            s.report["liv_beg_vanilla_pay"] += 1
             continue
         nm = M[pk].name
         mine = dialogue(f"KMM beg: {nm}", R["chance_player"], common(True) + [cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 1)], [plea])

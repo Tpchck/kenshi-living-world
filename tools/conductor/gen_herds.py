@@ -26,6 +26,8 @@ OUT = os.path.join(ROOT, "build", "KMM_Conductor", "herds.json")
 SEED = 20261113
 AREAS = os.path.join(r"C:/Program Files (x86)/Steam/steamapps/common/Kenshi", "data", "newland", "land", "areasmap.tga")
 ORIGIN, PX = 147456, 1152
+HEIGHT = os.path.join(os.path.dirname(AREAS), "fullmap.tif")   # 16385 px, 18 u/px, same origin; 16-bit height
+SEA_H, SEA_SHARE, LEG_MAX = 500, 0.25, 55000   # map audit 01.12: a land herd cannot walk a leg that is over a quarter sea; legs stay short
 
 
 def biome_map(M):
@@ -198,6 +200,25 @@ def main():
 
     def d(a, b):
         return math.hypot(a["x"] - b["x"], a["z"] - b["z"])
+    hmap = None
+    try:
+        from PIL import Image
+        Image.MAX_IMAGE_PIXELS = None
+        hmap = Image.open(HEIGHT)
+    except Exception:   # no heightmap: legs are judged by length only
+        hmap = None
+
+    def land(a, b):
+        """The straight line a-b crosses at most SEA_SHARE of sea (36 samples of fullmap.tif height <= SEA_H)."""
+        if hmap is None:
+            return True
+        n, sea = 36, 0
+        for k in range(n + 1):
+            t = k / n
+            px = int((a["x"] + (b["x"] - a["x"]) * t + ORIGIN) / 18)
+            pz = int((a["z"] + (b["z"] - a["z"]) * t + ORIGIN) / 18)
+            sea += hmap.getpixel((max(0, min(hmap.size[0] - 1, px)), max(0, min(hmap.size[1] - 1, pz)))) <= SEA_H
+        return sea / (n + 1) <= SEA_SHARE
     used_start = set()
     used_pts = set()
     herds = []
@@ -229,14 +250,15 @@ def main():
         used_start.add(cur["sid"])
         route = [cur]
         for _ in range(3):
-            cand = [p for p in pool if p not in route and 15000 <= d(p, route[-1]) <= 75000]
+            last = route[-1]
+            cand = [p for p in pool if p not in route and 15000 <= d(p, last) <= LEG_MAX and land(p, last)]
             fresh = [p for p in cand if p["sid"] not in used_pts]   # стада не делят точки маршрута, если есть выбор
             cand = fresh or cand
             if not cand and mode == "biome":
-                cand = [p for p in pool if p not in route]
+                cand = [p for p in pool if p not in route and d(p, last) <= 75000 and land(p, last)]
             if not cand:
-                cand = [p for p in pts_all if p not in route and 15000 <= d(p, route[-1]) <= 90000]
-            cand.sort(key=lambda p: d(p, route[-1]))
+                cand = [p for p in pts_all if p not in route and 15000 <= d(p, last) <= 90000 and land(p, last)]
+            cand.sort(key=lambda p: d(p, last))
             route.append(rng.choice(cand[:3]) if cand else rng.choice(pts_all))
         used_pts.update(p["sid"] for p in route)
         pred = next((k for k in FOLLOW.get(key, []) if k in species), None)

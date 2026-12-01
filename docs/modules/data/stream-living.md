@@ -49,9 +49,12 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   innocent searched too, contraband by the engine's per-item check), NPC targets get the face check and a flavour line only.
   Dialogue chance 5 (NPC 3), repeat one week, one at a time. The `law` carriers dialogues now fire on roads only
   (`law.roads_only`). Counters `liv_street_dialogues`, `liv_street_records`, `liv_street_missing`; test tools/test/test_street.py.
+  Each face line also needs `DC_BOUNTY_AMOUNT_PERCEIVED` (40) above the tier minimum (`street.perceived_gate`, default true): the
+  bounty the looker perceives, which the engine should lower for a valid disguise or a covered face. Unproven [?]: no dialogue of the
+  data uses condition 40 yet; if it always reads 0 the face check goes silent (sign: no "I know that face" in any session).
 - `beggars` (hunger-world 3.2a, playtest course 29.11; tools/streams/beggars.py, fixed sids 817000-817999 of KMM_Fix.mod): on
   EV_I_SEE_NEUTRAL_SQUAD of the packages Drifter squad, Flotsam Refugee, Wandering citizen and civilian beggar, a starving leader (DC_STARVING on
-  the speaker) asks a fed target for food; player target: pay 50 cats (DA_TAKE_MONEY, relations up), take a lone one along (JOIN_SQUAD_FAST),
+  the speaker) asks a fed target for food; player target: pay 50 cats (DA_TAKE_MONEY, relations up; a package that already has an equal vanilla pay line, the civilian beggar, is skipped: `liv_beg_vanilla_pay`), take a lone one along (JOIN_SQUAD_FAST),
   refuse (a calm squad may attack); NPC target: a plea and sometimes an attack. The package "starving bandits" demands 150 cats from the
   player (a tenth of a purse of 5k/20k/50k/100k when that is more: rules demand_bands, demand_share). Chances 25 / 8 / 20, one week per speaker. Switch `beggars.enabled`. Counters `liv_beg_dialogues`, `liv_beg_records`,
   `liv_beg_missing`; test tools/test/test_beggars.py. Sign: dialogues named "KMM beg" and "KMM demand" in KMM_Fix.mod; in play, cats leave the
@@ -101,7 +104,8 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
 - `wardens` (docs/ideas/cages-and-beasts.md; fixed sids 819000-819099; test tools/test/test_wardens.py; counters
   `liv_wardens_{patrols_swapped,free_packages,eat_packages}`): Shek patrols use own copies of road patrol packages 2672 and 5201 with
   LIBERATE_ALL_THE_PRISONERS (they free any captive, the player's too; the Holy Nation keeps slaves and is left out); the Cannibals at home
-  packages that hold cages (2677, 50606, 66542, 1531903) get EAT_A_RANDOM_CAGE_OCCUPANT (97900, hours 0-24, weight 100), captives are eaten over
+  packages that hold cages get EAT_A_RANDOM_CAGE_OCCUPANT (97900, hours 0-24, weight 100) only where they hold no vanilla
+  KILL_A_RANDOM_CAGE_OCCUPANT (enum 135, `eat.skip_enum`): 2677, 50606 and 66542 have it, so cages already empty there and the eat task would double the rate (vanilla refs are not removed, so no replacing); only 1531903 (skinbandits hidden) gets it (`liv_wardens_eat_skipped_kill` 3); captives are eaten over
   time, the player's too; death in cages not built (no day count in data); raptor crop eating is vanilla (race goal 43892), EAT_A_RANDOM_KO_BODY not
   built; the Moll writings as contraband dropped (zero value). Passive signs: emptied cages after a Shek patrol, captives gone from cannibal cages.
   Unproven in game: both effects.
