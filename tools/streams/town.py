@@ -126,6 +126,9 @@ def night_addon(ctx, s, cfg, TE, residents, roaming, skip_sids):
     skip_kmm = re.compile(r"-KMM_\w+\.mod$")
     rep = s.report
     verdict, made = {}, {}
+    # a template that also spawns on the open map (BIOME_GROUP homeless spawns) is a wanderer that visits towns, not a resident:
+    # its packages belong to the rivals pass of stream fix (bar visits), the night addon leaves it alone
+    homeless = {r.target for bg in ctx.all("BIOME_GROUP") for r in bg.refs.get("homeless spawns", []) if 0 < r.v0 < 2147483647}
 
     def effective(sid, seen):
         p = ctx.M.get(sid)
@@ -160,6 +163,9 @@ def night_addon(ctx, s, cfg, TE, residents, roaming, skip_sids):
         if q is None or q.type_name != "SQUAD_TEMPLATE" or not ctx.in_game(sid) or sid in skip_sids:
             continue
         if skip_kmm.search(sid) or q.values.get("is trader") or sid in roaming:
+            continue
+        if sid in homeless:
+            rep["night_skip_wanderer"] += 1
             continue
         pk = [r for r in q.refs.get("AI packages", []) if r.target in ctx.M and r.target != addon]
         if not pk:

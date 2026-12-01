@@ -269,10 +269,10 @@ def _papers(L, P):
             L.rep("rumors", "papers_skip")
             continue
         sid = int(P["sid_base"]) + 2 * int(e["n"])
-        d = L.dialogue(f"rumor:papers:{e['n']}", f"KMM rumor: papers {e['item']}", P["chance"], P["repetition_limit"], sid=sid)
+        d = L.dialogue(f"rumor:papers:{e['n']}", f"KMM rumor: papers {e['item']}", P["chance"], P["repetition_limit"], sid=f"{sid}-{L.s.mb.filename}")
         L.cond(d, DC_IS_PLAYER, T_TARGET, 1)
         L.cond(d, DC_TARGET_IN_TALKING_RANGE, T_TARGET, 1)
-        d.refs["lines"] = [Ref(L.line(f"rumor:papers:{e['n']}", T_ME, e["texts"], sid=sid + 1).sid, 0, 0, 0)]
+        d.refs["lines"] = [Ref(L.line(f"rumor:papers:{e['n']}", T_ME, e["texts"], sid=f"{sid + 1}-{L.s.mb.filename}").sid, 0, 0, 0)]
         out.append(d.sid)
         L.rep("rumors", "papers_dialogues")
     return out
@@ -473,8 +473,8 @@ def _beasts(L, R):
             L.rep("beasts", "skip_no_match")
             continue
         sid = int(R["sid_base"]) + 2 * int(e["n"])
-        d = L.dialogue(f"beast:{e['n']}", f"KMM beast: {e['book']}", R["chance"], R["repetition_limit"], sid=sid)
-        ln = L.line(f"beast:{e['n']}", T_ME, e["texts"], sid=sid + 1)
+        d = L.dialogue(f"beast:{e['n']}", f"KMM beast: {e['book']}", R["chance"], R["repetition_limit"], sid=f"{sid}-{L.s.mb.filename}")
+        ln = L.line(f"beast:{e['n']}", T_ME, e["texts"], sid=f"{sid + 1}-{L.s.mb.filename}")
         ln.refs["has package"] = [Ref(p, 0, 0, 0) for p in pks]
         d.refs["lines"] = [Ref(ln.sid, 0, 0, 0)]
         for g in groups:
