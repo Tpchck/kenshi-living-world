@@ -54,6 +54,7 @@ medkits and `_items` into wardrobe, `_shared` into economy, `ws_own` and `elite_
 | stream traces | data | P1 | on | [data/stream-traces.md](data/stream-traces.md) |
 | stream tech | data | P3 | on | [data/stream-tech.md](data/stream-tech.md) |
 | stream build | data | infra | on | [data/stream-build.md](data/stream-build.md) |
+| stream recruits | data | P4 | on | [data/stream-recruits.md](data/stream-recruits.md) |
 | stream diplo | data | P1 | on | [data/stream-diplo.md](data/stream-diplo.md) |
 | stream town | data | P1 | on | [data/stream-town.md](data/stream-town.md) |
 | stream elite | data | P4 | on | [data/stream-elite.md](data/stream-elite.md) |
