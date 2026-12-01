@@ -6,7 +6,7 @@
 	"tooltip_compact": true,
 	"ko_hook": true,
 	"drive_log": true,
-	"drive_bias": false,
+	"drive_bias": true,
 	"drive_mult": 4.0,
 	"routine_log": true,
 	"routine_bias": false,

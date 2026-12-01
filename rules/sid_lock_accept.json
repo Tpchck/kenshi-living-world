@@ -14,9 +14,8 @@
    "why": "purse bands of the Diplo counters and tribute (economy map 2) add lines, so the dialogue records after them renumber (new game, ADR 0005) | earlier: voices for Cyber Punks, Desert Divers and Shem Residents add dialogues"
   },
   "KMM_Fix": {
-   "installed_sha1": "369361c0e8d7199a4daf8a02dfed011f078803f2",
-   "why": "debt repayment scripts 813103-813106 renamed faction -> debt (same sids, same type; the line kind keeps the lenders' pause off), save keeps working | earlier: playtest 28.11: the start squad records are renamed to the primarchs (the six sids of the start templates keep their types; three templates added); new game only, ADR 0005",
-   "renames_only": true
+   "installed_sha1": "f95b0dd1b8b9faeb19037accfd4bc5da5a67ec52",
+   "why": "map audit 01.12: the beggar lines 817307 (civilian beggar) and 817308 (starving bandits) are no longer made, their packages already hold the same vanilla pay line (ADR 0005) | earlier: debt repayment scripts 813103-813106 renamed faction -> debt (same sids, same type; the line kind keeps the lenders' pause off), save keeps working | earlier: playtest 28.11: the start squad records are renamed to the primarchs (the six sids of the start templates keep their types; three templates added); new game only, ADR 0005"
   },
   "KMM_Wardrobe": {
    "installed_sha1": "8288641c38bf3d897dbc1abbb9bf2b5526ded03c",
