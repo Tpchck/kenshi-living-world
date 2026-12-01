@@ -47,6 +47,7 @@ how the player's characters are treated. Effort S/M/L. Value 1-5.
 - Gate: 1-7 ok (new game). Effort S. Value 5.
 
 ### 3. Holy slavecatchers put on the map, Rebirth convoys seen
+- Dropped 01.12 (lore check): the template is a Rebirth resident already (housemate of the garrison 49395); nothing in data supports a roaming catcher.
 - Loop, noticed: escapees on Holy land are chased; convoys empty local cells toward Rebirth and can be broken.
 - Exists: "Holy Slavecatchers" has no town or biome entry (only a housemate link); "Holy Prisoner Caravan" 6 entries,
   "Holy Rebirth Caravan" 1; packages "Holy Slaver grab all the local prisoners" and "deliver to work camp" [data].

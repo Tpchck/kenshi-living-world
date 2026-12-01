@@ -104,7 +104,7 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
 - `wardens` (docs/ideas/cages-and-beasts.md; fixed sids 819000-819099; test tools/test/test_wardens.py; counters
   `liv_wardens_{patrols_swapped,free_packages,eat_packages}`): Shek patrols use own copies of road patrol packages 2672 and 5201 with
   LIBERATE_ALL_THE_PRISONERS (they free any captive, the player's too; the Holy Nation keeps slaves and is left out); the Cannibals at home
-  packages that hold cages get EAT_A_RANDOM_CAGE_OCCUPANT (97900, hours 0-24, weight 100) only where they hold no vanilla
+  packages that hold cages get EAT_A_RANDOM_CAGE_OCCUPANT_MEASURED_RATE (the vanilla task 97900 "at a sensible rate", enum 282, the one the fish residents hold; hours 0-24, weight 100) only where they hold no vanilla
   KILL_A_RANDOM_CAGE_OCCUPANT (enum 135, `eat.skip_enum`): 2677, 50606 and 66542 have it, so cages already empty there and the eat task would double the rate (vanilla refs are not removed, so no replacing); only 1531903 (skinbandits hidden) gets it (`liv_wardens_eat_skipped_kill` 3); captives are eaten over
   time, the player's too; death in cages not built (no day count in data); raptor crop eating is vanilla (race goal 43892), EAT_A_RANDOM_KO_BODY not
   built; the Moll writings as contraband dropped (zero value). Passive signs: emptied cages after a Shek patrol, captives gone from cannibal cages.

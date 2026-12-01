@@ -41,12 +41,12 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | L4 | BUILT | d3f6b59 (stream-wanted A08) | | |
 | L5 | BUILT | d3f6b59 (Galore targets already had native rewards; two added) | | |
 | L6 | DUP | "Escaping slave" packages travel out on SIG_OUT_OF_DANGER; nomads do not report escapees | AP:239, AP:389, NB:33 | |
-| L7 | REFINE | template "Holy Slavecatchers" exists with no biome entry | docs/ideas/law-crime.md:51 | D, S, living `frontline` |
+| L7 | DROPPED | lore check 01.12: the template (Bandit Variety, not vanilla) is already a Rebirth resident (housemate of the garrison 49395), with no faction link and no data for roaming | docs/ideas/law-crime.md:51 | D, S, living `frontline` |
 | L8 | DUP | police pass caged people to slavers in slaving lands; slaver caravans gather from export towns | NB:25, NB:157-159 | |
 | L9 | OPEN | a camp of the freed when a master falls (town variant) | FW:80, FW:132 (vanilla overrides after Longen/Tinfist) | D, M, stream elite/lorefit; U until ws_set sign |
 | L10 | BUILT | c82df06, 14984ff, Outlaws racket; rackets confirmed in game (state.md) | | |
 | L11 | BUILT | ea87585 Shek patrols free the caged | | |
-| L12 | PARTLY | ea87585 cannibal eating (only 1531903; 42e0389 skips packages with the vanilla kill); no day gate, no Holy death | gate = EAT_A_RANDOM_CAGE_OCCUPANT_MEASURED_RATE AP:219; Holy = KILL_A_RANDOM_CAGE_OCCUPANT AP:225; beating on escape is vanilla NB:13-14 | REFINE, D, S, living `wardens` (cannibals) + stream town (Holy keepers) |
+| L12 | DONE (data) | 97900 is already the measured-rate task (enum 282); Holy death dropped by the lore check (Holy Nation enslaves, KILL is a cannibal task) | ea87585 cannibal eating (only 1531903; 42e0389 skips packages with the vanilla kill); no day gate, no Holy death | gate = EAT_A_RANDOM_CAGE_OCCUPANT_MEASURED_RATE AP:219; Holy = KILL_A_RANDOM_CAGE_OCCUPANT AP:225; beating on escape is vanilla NB:13-14 | REFINE, D, S, living `wardens` (cannibals) + stream town (Holy keepers) |
 | L13 | PARTLY | a8985ee mob alarm; bribe, snitch, guild cover, ransom not done | bribe lines exist, honourable guards refuse NB:68 | D, S-M, living street; ransom = bail window probe (U) |
 | L14 | OPEN | chronicle tells only real slave chains | | P runtime, S, Conductor chronicle (text side) |
 | L15 | OPEN | bar informer sells a lead | | D dialogue, S-M (low) |
