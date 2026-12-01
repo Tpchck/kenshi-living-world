@@ -77,7 +77,7 @@ def main():
 
 def checks(tmp, reg_real):
     R = json.load(open(living.RULES, encoding="utf-8"))
-    for row in ("medicine", "rumors", "bars", "law", "road_hunters", "prices", "slavery", "races_add", "frontline", "roads", "bridge"):
+    for row in ("medicine", "rumors", "bars", "law", "road_hunters", "prices", "slavery", "bribe", "races_add", "frontline", "roads", "bridge"):
         R[row]["enabled"] = False
     check(R["aftermath"]["enabled"] and R["arrival"]["enabled"], "aftermath and arrival are on in rules/living.json")
     rp = os.path.join(tmp, "living.json")
@@ -216,8 +216,9 @@ def law_rows(R, rp):
     thieves or squads that have one) and row rank (+1 on the police and inquisitor hand-in lines only); fixed sids, switches."""
     RL = copy.deepcopy(R)
     for row, v in RL.items():
-        if isinstance(v, dict) and "enabled" in v and row not in ("mob", "rank"):
+        if isinstance(v, dict) and "enabled" in v and row not in ("mob", "rank", "bribe"):
             v["enabled"] = False
+    RL["bribe"]["enabled"] = True
     json.dump(RL, open(rp, "w", encoding="utf-8"))
     ctx = TS.build_ctx()
     s, m, _ = run(ctx, rp)
@@ -225,7 +226,7 @@ def law_rows(R, rp):
     check(kmod.write(m) == kmod.write(m2), "law_rows: two runs give different output")
     M = ctx.M
     items = {it.sid: it for it in m.items}
-    rep = {k: v for k, v in s.report.items() if k.startswith(("liv_mob", "liv_rank"))}
+    rep = {k: v for k, v in s.report.items() if k.startswith(("liv_mob", "liv_rank", "liv_bribe"))}
     print("law_rows:", json.dumps(rep, sort_keys=True))
     pk = items.get("819100-KMM_Fix.mod")
     check(pk is not None and pk.type_name == "DIALOGUE_PACKAGE", "mob: package 819100 missing")
@@ -247,11 +248,46 @@ def law_rows(R, rp):
     for it in lines:
         check(any(r.target in pay for r in M[it.sid].refs.get("effects", [])), f"rank: line {it.sid} holds no PAY_BOUNTY")
     check(all(r.v0 == 1 for it in lines for r in it.refs["effects"] if r.target == "819240-KMM_Fix.mod"), "rank: step is not +1")
+    # W14 lower and pass
+    lw = items.get("828700-KMM_Fix.mod")
+    check(lw is not None and lw.values.get("action name") == 35, "rank lower: record 828700 missing or not action 35")
+    low = [it for it in m.items if it.change != kmod.CHANGE_NEW and any(r.target == "828700-KMM_Fix.mod" for r in it.refs.get("effects", []))]
+    check(low and len(low) == rep.get("liv_rank_lowered"), "rank lower: no line changed, or the counter differs")
+    bounty = {k for k, i in M.items() if i.type_name == "DIALOG_ACTION" and i.values.get("action name") == 32}
+    for it in low:
+        check(any(r.target in bounty for r in M[it.sid].refs.get("effects", [])), f"rank lower: line {it.sid} books no bounty")
+        check([r.v0 for r in it.refs["effects"] if r.target == "828700-KMM_Fix.mod"] == [RL["rank"]["lower"]["step"]], "rank lower: step")
+    pc = items.get("828701-KMM_Fix.mod")
+    check(pc is not None and pc.values.get("condition name") == 10 and pc.values.get("compare by") == 1 and pc.values.get("who") == 1, "rank pass: record 828701")
+    for row in RL["rank"]["pass"]["rows"]:
+        it = items.get(row["dialogue"])
+        check(it is not None and [(r.target, r.v0) for r in it.refs.get("conditions", [])] == [("828701-KMM_Fix.mod", row["min"])], f"rank pass: {row['dialogue']} condition")
+    check(rep.get("liv_rank_pass") == len(RL["rank"]["pass"]["rows"]), "rank pass: counter")
+    # L13 bribe
+    B = RL["bribe"]
+    pk = items.get("828600-KMM_Fix.mod")
+    check(pk is not None and [(r.target, r.v0) for r in pk.refs["dialogs"]] == [("828601-KMM_Fix.mod", 9)], "bribe: package holds not only the shoo dialogue on event 9")
+    dg = items.get("828601-KMM_Fix.mod")
+    check(dg is not None and [r.target for r in dg.refs["lines"]] == [r.target for r in M[B["dialogue"]].refs["lines"]], "bribe: dialogue does not reuse the vanilla top line")
+    check(dg is not None and 0 < float(dg.values["chance temporary"]) < 100 and dg.values["repetition limit"] > 0, "bribe: no chance or repeat limit")
+    dc = {items[r.target].values["condition name"]: (items[r.target].values["tag"], r.v0) for r in dg.refs["conditions"]}
+    check(dc.get(26) == (1, 0) and dc.get(36) == (-1, 1), "bribe: dialogue is not for a non-honourable speaker and the player only")
+    ref = items.get(B["refusal"])
+    check(ref is not None and [(r.target, r.v0) for r in ref.refs.get("conditions", [])] == [("828603-KMM_Fix.mod", 1)], "bribe: Holy refusal reply not gated to an honourable speaker")
+    held = [it for it in m.items if it.change != kmod.CHANGE_NEW and any(r.target == "828600-KMM_Fix.mod" for r in it.refs.get("dialog squad", []))]
+    check(held and len(held) == rep.get("liv_bribe_squads"), "bribe: no squad got the package, or the counter differs")
+    for it in held:
+        q = M[it.sid]
+        check(q.sid in B["sids"] or (q.name in B["names"] and q.sid.endswith("-" + B["mod"])), f"bribe: {q.name} is not a listed guard squad")
+        ld = M.get(q.refs["leader"][0].target) if q.refs.get("leader") else None
+        al = {v for r in (ld.refs.get("personality", []) if ld else []) for k, v in M[r.target].values.items() if k.startswith("tags always") and v}
+        check(1 not in al, f"bribe: {q.name} leader is always honourable")
+    print("bribe/lower/pass:", {k: v for k, v in rep.items() if k.startswith(("liv_bribe", "liv_rank_low", "liv_rank_pass"))})
     off = copy.deepcopy(RL)
-    off["mob"]["enabled"] = off["rank"]["enabled"] = False
+    off["mob"]["enabled"] = off["rank"]["enabled"] = off["bribe"]["enabled"] = False
     json.dump(off, open(rp, "w", encoding="utf-8"))
     s0, m0, _ = run(TS.build_ctx(), rp)
-    check(not [k for k in s0.report if k.startswith(("liv_mob_", "liv_rank_"))] and not any(it.sid.startswith(("819100", "819240")) for it in m0.items), "law_rows: switches do not turn the rows off")
+    check(not [k for k in s0.report if k.startswith(("liv_mob_", "liv_rank_", "liv_bribe_"))] and not any(it.sid.startswith(("819100", "819240", "8286", "8287")) for it in m0.items), "law_rows: switches do not turn the rows off")
 
 
 def road_hunters(R, rp, sch):

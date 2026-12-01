@@ -104,7 +104,7 @@
   "street": {
     "enabled": true,
     "_doc": "Stage 7 of ADR 0013 (слово игрока 28.11): редкие обыски на улицах городов, не-игровых. Патруль (те же четыре пакета, что у law) в чужом городе останавливает прохожего: обыск ванильным деревом ворот (без условия «есть запрещённое»: чистого тоже обыскивают; запрещённое решает движок по ITEMS_CULTURE, по предметам) или проверка лица по DC_BOUNTY_AMOUNT_ACTUAL: ниже 4000 редко, 4000-25000 иногда, выше 25000 обычно, ответ ARREST_TARGET (+ CRIME_ALARM). Цель: игрок и NPC (NPC без дерева обыска: только проверка лица и реплика). Не союзникам, не нокаутированным, не пленным. Частота: шанс на диалог 5 % (NPC 3 %), повтор раз в неделю, один за раз; law (carriers) остаётся только на дорогах (roads_only). sid фиксированы 795000-795999 в KMM_Fix.mod.",
-    "sid_base": 795000, "perceived_gate": true, "chance_player": 5, "chance_npc": 3, "repetition_limit": 4, "score_bonus": 30, "face_score": 50,
+    "sid_base": 795000, "perceived_gate": true, "rank_pass": {"15760-Dialogue.mod": 3, "9831-Dialogue.mod": 3, "5210-gamedata.base": 3}, "chance_player": 5, "chance_npc": 3, "repetition_limit": 4, "score_bonus": 30, "face_score": 50,
     "tiers": [
       {"min": 500, "max": 4000, "chance": 10, "alarm": false, "texts": ["Wait. That face... I think I have seen it on a notice. Come with me.", "Hold on. I know you from a wanted list, I think. Do not move."]},
       {"min": 4000, "max": 25000, "chance": 35, "alarm": true, "texts": ["I know that face. You are on the lists. Stay where you are!", "Stop. Your face is on a bounty notice. You are coming with me."]},
@@ -178,7 +178,19 @@
     "enabled": true,
     "_doc": "docs/ideas/law-and-rank.md (W14, playtest word 30.11): a build mechanic, not a lore fact. Every reply line that holds DA_PAY_BOUNTY and is reached from the police (Police Sergeant, Police Chief, Levi Police Station Tower) or the Holy Nation inquisitors (Inquisitor homestation stay) gets DA_INCREASE_FACTION_RANK +1 (own effect record 819240). The lines are shared: the speaker's own faction takes the point, and the data has no cap field, so the cap at the faction's num ranks (Holy Nation 5, United Cities 8) is the engine's: unproven. Nothing lowers or reads rank, no Shek rank (it has none).",
     "sid_base": 819100, "step": 1,
-    "roots": ["Police Sergeant", "Police Chief", "Levi Police Station Tower", "Inquisitor homestation stay"]
+    "roots": ["Police Sergeant", "Police Chief", "Levi Police Station Tower", "Inquisitor homestation stay"],
+    "lower": {"_doc": "W14 (playtest word 01.12, refine the vanilla levers): a crime booked by the law of the Holy Nation or the United Cities lowers that faction's rank by one: every line that holds DA_ASSIGN_BOUNTY in the vanilla gate search trees (Holy Nation gate 52700, United Cities Drug bust bribe 6697) gets DA_INCREASE_FACTION_RANK with step -1 from one own record (828700). Unproven: no vanilla line uses a negative step, the negative titles (Trouble-Maker .. Enemy of the State; Malcontent .. The Devil) exist in the faction data. Shek has no rank and is not listed.",
+              "sid_base": 828700, "step": -1, "dialogues": ["52700-Dialogue.mod", "6697-Dialogue.mod"]},
+    "pass": {"_doc": "W14: rank opens a gate. The same two gate search dialogues take DC_FACTION_RANK (target) < min (own record 828701): Holy Nation min 3 (Faithful), United Cities min 3 (Soldier; three hand-ins from Foreigner). The street dialogues of living `street` use the same numbers (street.rank_pass). Unproven: the condition reads the rank in the speaker's faction.",
+             "sid_base": 828701, "rows": [{"dialogue": "52700-Dialogue.mod", "min": 3}, {"dialogue": "6697-Dialogue.mod", "min": 3}]}
+  },
+  "bribe": {
+    "enabled": true,
+    "_doc": "docs/ideas/law-crime.md idea 11 (L13, playtest word 01.12 refine, no second system). The vanilla dialogue 42197 Bribe guard intruder shoo (no holder anywhere; text: a guard finds a stranger in the building, 1000 cats and he looks away, TAKE_MONEY and no bounty; the refusal branch books 500) is copied to one own dialogue on event 9 (shoo from my building) in one own package (828600), held by the guard squads of the poor United Cities town copies (Barracks UC, Police Station Tower, Empire Gate guard of __world reactions Slavers.mod, the malnourished copies) and the swamp gate guards 51836. Only a speaker who is not honourable (DC_PERSONALITY_TAG 1 on the speaker, read per character by the engine) takes it; the Holy refusal reply 42207 of the tree gets the honourable condition so it cannot be drawn; the repeat is bounded by chance temporary and the repetition limit (2 = 6 h) and the line's own chance permanent 50 (half of the guards ever). Squads whose leader's PERSONALITY lists HONORABLE under always are skipped; leaders without a personality record cannot be read (counter personality_unread), so the town variants alone restrict them. Not attached: Drug bust bribe (already on the Empire gate guards, and on the town patrols by `street`) and traitorous shopguard bribe (a third-party test dialogue, no package holds it, its event condition 17 is not in docs/engine).",
+    "sid_base": 828600, "dialogue": "42197-Dialogue.mod", "refusal": "42207-Dialogue.mod", "name": "KMM guard for sale", "dialogue_name": "KMM bribe guard intruder",
+    "chance": 40, "repetition_limit": 2, "score_bonus": 40,
+    "mod": "__world reactions Slavers.mod", "names": ["Barracks UC (malnourished)", "Police Station Tower (malnourished)", "Empire Gate guard (malnourished)"],
+    "sids": ["51836-rebirth.mod"]
   },
   "races_add": {
     "enabled": true,

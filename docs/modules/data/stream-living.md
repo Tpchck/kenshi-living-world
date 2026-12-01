@@ -49,9 +49,13 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   innocent searched too, contraband by the engine's per-item check), NPC targets get the face check and a flavour line only.
   Dialogue chance 5 (NPC 3), repeat one week, one at a time. The `law` carriers dialogues now fire on roads only
   (`law.roads_only`). Counters `liv_street_dialogues`, `liv_street_records`, `liv_street_missing`; test tools/test/test_street.py.
-  Each face line also needs `DC_BOUNTY_AMOUNT_PERCEIVED` (40) above the tier minimum (`street.perceived_gate`, default true): the
-  bounty the looker perceives, which the engine should lower for a valid disguise or a covered face. Unproven [?]: no dialogue of the
-  data uses condition 40 yet; if it always reads 0 the face check goes silent (sign: no "I know that face" in any session).
+  The tiers read only `DC_BOUNTY_AMOUNT_PERCEIVED` (40; `street.perceived_gate`, default true; off = the true bounty, 47): the bounty the
+  looker perceives, which the engine should lower for a valid disguise or a covered face, so this check sees through nothing vanilla
+  recognition hides (R5; the runtime face cover of Outlaws is the same idea for the model). Unproven [?]: no dialogue of the data used
+  condition 40 before; if it always reads 0 the face check goes silent (sign: no "I know that face" in any session).
+  W14 read: `street.rank_pass` (package -> floor 3 for the Holy Nation Paladin, Empire City Guard and police packages) makes a traveller of
+  that faction rank or above get the face-check-only twin "KMM street check (ranked)" instead of face check plus search; counter
+  `liv_street_ranked`.
 - `beggars` (hunger-world 3.2a, playtest course 29.11; tools/streams/beggars.py, fixed sids 817000-817999 of KMM_Fix.mod): on
   EV_I_SEE_NEUTRAL_SQUAD of the packages Drifter squad, Flotsam Refugee, Wandering citizen and civilian beggar, a starving leader (DC_STARVING on
   the speaker) asks a fed target for food; player target: pay 50 cats (DA_TAKE_MONEY, relations up; a package that already has an equal vanilla pay line, the civilian beggar, is skipped: `liv_beg_vanilla_pay`), take a lone one along (JOIN_SQUAD_FAST),
@@ -67,14 +71,38 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   `liv_carrier_records`, `liv_carrier_missing`; test tools/test/test_carriers.py. Unproven [?]: whether DC_HAS_ILLEGAL_ITEM is read for an NPC
   target, which crime (SMUGGLING or other) and which faction DA_ASSIGN_BOUNTY gives, whether the engine runs the arrest between NPCs. Sign: a
   bountied runner or smuggler under a law faction (UC, Shek, Holy Nation) in a save, caged or dead on a road, after a pass of a patrol.
-- `mob` and `rank` (docs/ideas/law-and-rank.md, playtest word 30.11; tools/streams/lawrank.py, fixed sids 819100 and 819240 of KMM_Fix.mod, own switches):
+- `mob` and `rank` (docs/ideas/law-and-rank.md, playtest word 30.11; tools/streams/lawrank.py, fixed sids 819100 and 819240 of KMM_Fix.mod, own switches; reads below):
   `mob`: the own package "KMM witness of a theft" (vanilla thief dialogue 16200, event 43: crime alarm, arrest) on the poor
   United Cities residents (malnourished copies of __world reactions Slavers.mod: civilians, shop and bar staff, storehouse, farm)
   that have no dialogue squad; thieves and squads with a package are skipped. `rank`: a build mechanic; +1 INCREASE_FACTION_RANK on
-  the PAY_BOUNTY reply lines of the police and the Holy Nation inquisitors (shared lines), no lowering, no reading, no Shek.
+  the PAY_BOUNTY reply lines of the police and the Holy Nation inquisitors (shared lines), no Shek; lowering and reading follow.
   Counters `liv_mob_squads`, `liv_mob_skip_*`, `liv_rank_lines`; test tools/streams/test_living.py (law_rows). Unproven: the arrest
   between NPCs, the rank cap at `num ranks` (no data field), what +1 does for Police and Levi Ronin speakers. Sign: a thief caged in a
   poor UC town; `playerRank` above start after a hand-in.
+- `rank` reads and lowers (W14, 01.12; fixed sids 828700-828701): `lower` puts DA_INCREASE_FACTION_RANK with step -1 (record 828700) on
+  every line that books a bounty (DA_ASSIGN_BOUNTY) in the vanilla gate search trees of the Holy Nation (52700) and the United Cities
+  (6697, "Drug bust bribe"): contraband found = rank down. `pass` adds `DC_FACTION_RANK (target) < 3` (record 828701) to the same two gate
+  dialogues, so a Faithful (Holy Nation) or Soldier (United Cities) traveller is waved through; `street` uses the same floors. Counters
+  `liv_rank_lowered`, `liv_rank_pass`, `liv_rank_lower_missing`, `liv_rank_pass_missing`. Unproven [?]: a negative step (no vanilla line uses
+  one), that the condition reads the rank in the speaker's faction, the cap. Sign: `playerRank` of the faction falls after an arrest at a
+  gate; no search of a ranked player at that gate. Closed with no code (L13 guild cover): the vanilla "Territorial thug" 9851 already
+  carries `DC_FACTION_RANK < 1`, so a Shinobi rank spares the player from that thug; IS_ALLY is relative to the speaker, so "allied to
+  the Thieves" cannot be asked of a bully of another faction, and the thug-hunter lines are held by bandit characters whose rank is
+  not the Shinobi rank.
+- `bribe` (L13 guards for sale, 01.12; tools/streams/lawrank.py, fixed sids 828600-828604 of KMM_Fix.mod): the vanilla dialogue 42197
+  "Bribe guard intruder shoo --DISCARD--" (no holder in the data) is copied to one own dialogue on event 9 (shoo from my building) in
+  the package "KMM guard for sale", held (`dialog squad`) by the guards of the poor United Cities copies (Barracks UC, Police Station
+  Tower, Empire Gate guard of __world reactions Slavers.mod) and the swamp gate guards 51836. Only a speaker who is not honourable
+  (DC_PERSONALITY_TAG 1, read per character by the engine) takes it; the Holy refusal reply 42207 of the tree is gated to an honourable
+  speaker so it is never drawn; the player pays 1000 (TAKE_MONEY) and no bounty is added, the refusal branch of the tree books 500.
+  Bounds: chance temporary 40, repetition limit 6 h, the line's own chance permanent 50. A squad whose leader's PERSONALITY lists
+  HONORABLE under always is skipped (`liv_bribe_skip_honourable`); most guard leaders have no personality record, so for them only
+  the town variants restrict (`liv_bribe_personality_unread`). Not attached: "Drug bust bribe" (already on the Empire gate guards and,
+  through `street`, on the town patrols) and "traitorous shopguard bribe" (third-party test dialogue, no package holds it, its event
+  condition 17 is not in docs/engine). Switch `bribe.enabled`; counters `liv_bribe_squads`, `liv_bribe_personality_read`,
+  `liv_bribe_personality_unread`, `liv_bribe_missing`. Unproven [?]: that event 9 fires for these squads, that two packages on
+  `dialog squad` both speak, the pick between our dialogue and the guard's own shoo one. Sign: a cats drop of 1000 with no new bounty
+  in a save after a guard's "Leave!"; a "KMM guard for sale" package on the guard squads.
 - `frontline` (playtest word 29.11; tools/streams/frontline.py, data only, fixed sids 797000-797999 of KMM_Fix.mod): state-gated biome spawns.
   `antislaver`: 6 Anti-Slaver patrol copies where a master's slave caravan walks, while Tinfist and that master live. `wars`: 2 war bands (Holy
   Nation and Shek in the Border Zone) while both leaders live; the Gulf and Skimsands entries went after the lore check (the Shek reach the

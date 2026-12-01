@@ -60,7 +60,9 @@ def test_fixed_sids_and_counts():
     assert all(base <= int(i.sid.split("-")[0]) <= base + 999 and i.sid.endswith("-KMM_Fix.mod") for i in items.values() if i.change == kmod.CHANGE_NEW)
     assert s.mb.last_id == 0, "fixed sids must not move the sequential ones"
     n = len({sr["package"] for sr in SEARCHES})
-    assert s.report["liv_street_dialogues"] == 2 * len(SEARCHES) and n == len(SEARCHES)
+    ranked = sum(1 for sr in SEARCHES if sr["package"] in RULES["rank_pass"])
+    assert s.report["liv_street_dialogues"] == 2 * len(SEARCHES) + ranked and n == len(SEARCHES)
+    assert s.report["liv_street_ranked"] == ranked and ranked >= 1
 
 
 def test_tier_bands_are_disjoint_and_arrest():
@@ -74,7 +76,7 @@ def test_tier_bands_are_disjoint_and_arrest():
         for ln in faces:
             ok = True
             for cname, cmp, who, v in _conds(items, ln):
-                assert cname in (47, 40) and who == 1
+                assert cname == 40 and who == 1, "R5: the tiers read the perceived bounty only"
                 ok = ok and (bounty > v if cmp == 2 else bounty < v)
             if ok:
                 passing.append(ln)
@@ -103,6 +105,33 @@ def test_gates_and_frequency():
     assert all((36, 0, 1, 0) in _conds(items, d) and d.values["monologue"] for d in npcs)
 
 
+def test_rank_pass_splits_search_from_face():
+    """W14: a rank below the floor gets face check plus search; at or above it only the face check (a wanted man is still known)."""
+    w, s = _run()
+    items = s.mb.items
+    for sr in SEARCHES:
+        name = w.M[sr["package"]].name
+        floor = RULES["rank_pass"].get(sr["package"])
+        low = next(d for d in items.values() if d.name == f"KMM street check: {name}")
+        hi = next((d for d in items.values() if d.name == f"KMM street check (ranked): {name}"), None)
+        if not floor:
+            assert hi is None and not any(x[0] == 10 for x in _conds(items, low))
+            continue
+        assert (10, 1, 1, floor) in _conds(items, low) and (10, 2, 1, floor - 1) in _conds(items, hi)
+        assert not [r for r in hi.refs["lines"] if r.target.startswith("top")], "the ranked twin has no search lines"
+        assert [r for r in low.refs["lines"] if r.target.startswith("top")]
+    npc = next(d for d in items.values() if d.name.startswith("KMM street check (NPC)"))
+    assert not any(x[0] == 10 for x in _conds(items, npc)), "NPC targets carry no rank"
+
+
+def test_perceived_gate_off_reads_actual():
+    rules = dict(RULES, perceived_gate=False)
+    w, s = _run(rules)
+    items = s.mb.items
+    faces = [i for i in items.values() if i.name.startswith("KMM face check")]
+    assert faces and all(c[0] == 47 for ln in faces for c in _conds(items, ln))
+
+
 def test_search_lines_reused_and_npc_has_no_tree():
     w, s = _run()
     items = s.mb.items
@@ -121,7 +150,8 @@ def test_packages_get_both_dialogues():
     kmod.apply(w.M, s.mb.build())
     for sr in SEARCHES:
         refs = [r.target for r in w.M[sr["package"]].refs["dialogs"] if (r.v0, r.v1, r.v2) != DELETED_REF]
-        assert refs[0] == "other" and len(refs) == 3 and all(x.endswith("-KMM_Fix.mod") for x in refs[1:])
+        want = 1 + 2 + (1 if sr["package"] in RULES["rank_pass"] else 0)
+        assert refs[0] == "other" and len(refs) == want and all(x.endswith("-KMM_Fix.mod") for x in refs[1:])
 
 
 def test_missing_source_is_counted_not_fatal():
@@ -129,7 +159,7 @@ def test_missing_source_is_counted_not_fatal():
     s = _Stream(w)
     del w.M[SEARCHES[0]["dialogue"]]
     street.apply(w, s, RULES, SEARCHES)
-    assert s.report["liv_street_missing"] == 1 and s.report["liv_street_dialogues"] == 2 * (len(SEARCHES) - 1)
+    assert s.report["liv_street_missing"] == 1 and s.report["liv_street_dialogues"] == 2 * (len(SEARCHES) - 1) + sum(1 for sr in SEARCHES[1:] if sr["package"] in RULES["rank_pass"])
 
 
 def test_texts_english_and_no_tool_words():

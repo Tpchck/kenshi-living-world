@@ -12,6 +12,7 @@ or player squads). Per package two dialogues:
   traveller is searched and passes, the vanilla tree decides inside.
 - NPC target: the same conditions with the target not the player, monologue: the face check tiers and one flavour line. The vanilla
   search tree is not given to NPC targets (its replies are the player's choices; whether the engine answers them for an NPC is [?]).
+A faction rank at or above `rank_pass` (per package, W14) swaps the player dialogue for a face-check-only twin: the search is skipped.
 Frequency: a low chance temporary of the dialogue and a repetition limit of one week; one at a time.
 Records have fixed sids (`sid_base` + offset) in the stream's own mod, so the sequential sids do not move."""
 from kmod import DELETED_REF, F32, Ref
@@ -21,7 +22,7 @@ CE_EQUALS, CE_LESS_THAN, CE_MORE_THAN = 0, 1, 2
 DC_IS_IMPRISONED, DC_TARGET_IN_TALKING_RANGE, DC_IS_LEADER = 14, 16, 19    # DialogConditionEnum
 DC_IS_ALLY, DC_IS_ENEMY, DC_IN_A_NON_PLAYER_TOWN, DC_IS_PLAYER = 24, 25, 31, 36
 DC_IS_KO, DC_BOUNTY_AMOUNT_ACTUAL, DC_IN_COMBAT = 41, 47, 56
-DC_BOUNTY_AMOUNT_PERCEIVED = 40
+DC_BOUNTY_AMOUNT_PERCEIVED, DC_FACTION_RANK = 40, 10
 DA_ARREST_TARGET, DA_CRIME_ALARM = 29, 33                                  # DialogActionEnum
 EV_SEE_NEUTRAL = 3
 OFF_COND, OFF_EFFECT, OFF_LINE, OFF_DIALOGUE, SID_SPAN = 1, 100, 200, 300, 1000
@@ -68,13 +69,14 @@ def apply(ctx, s, R, searches):
         v.update({f"text{i}": t for i, t in enumerate(texts)})
         return new("line", "DIALOGUE_LINE", name, values=v, refs={k: x for k, x in refs.items() if x})
 
+    # R5: the bounty the looker perceives (engine getPercievedBounty) alone sets the tiers, so what vanilla disguise and a covered
+    # face hide from the looker is hidden from this check too; the true bounty (47) is read only when `perceived_gate` is off.
+    seen = DC_BOUNTY_AMOUNT_PERCEIVED if R.get("perceived_gate", True) else DC_BOUNTY_AMOUNT_ACTUAL
     tiers = []
     for i, t in enumerate(R["tiers"]):
-        band = [cond(DC_BOUNTY_AMOUNT_ACTUAL, CE_MORE_THAN, T_TARGET, int(t["min"]))]
-        if R.get("perceived_gate", True):   # the bounty the looker perceives (engine: getPercievedBounty), so a disguise or a covered face should lower it [?]
-            band.append(cond(DC_BOUNTY_AMOUNT_PERCEIVED, CE_MORE_THAN, T_TARGET, int(t["min"])))
+        band = [cond(seen, CE_MORE_THAN, T_TARGET, int(t["min"]))]
         if t.get("max"):
-            band.append(cond(DC_BOUNTY_AMOUNT_ACTUAL, CE_LESS_THAN, T_TARGET, int(t["max"]) + 1))
+            band.append(cond(seen, CE_LESS_THAN, T_TARGET, int(t["max"]) + 1))
         eff = [effect(DA_ARREST_TARGET)] + ([effect(DA_CRIME_ALARM)] if t.get("alarm") else [])
         ln = line(f"KMM face check {i}", T_ME, t["texts"], chance=t["chance"], score=int(R["face_score"]), conditions=band, effects=eff)
         tiers.append(Ref(ln.sid, 0, 0, 0))
@@ -103,10 +105,16 @@ def apply(ctx, s, R, searches):
             s.report["liv_street_missing"] += 1
             continue
         nm = M[pk].name
-        mine = dialogue(f"KMM street check: {nm}", False, R["chance_player"],
-                        common() + [cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 1)], list(tiers) + top)
+        floor = (R.get("rank_pass") or {}).get(pk)   # W14: from this faction rank on a traveller is not searched, only known by the face
+        me_conds = common() + [cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 1)]
+        found = [dialogue(f"KMM street check: {nm}", False, R["chance_player"],
+                          me_conds + ([cond(DC_FACTION_RANK, CE_LESS_THAN, T_TARGET, int(floor))] if floor else []), list(tiers) + top)]
+        if floor:
+            found.append(dialogue(f"KMM street check (ranked): {nm}", False, R["chance_player"],
+                                  me_conds + [cond(DC_FACTION_RANK, CE_MORE_THAN, T_TARGET, int(floor) - 1)], list(tiers)))
         npc = dialogue(f"KMM street check (NPC): {nm}", True, R["chance_npc"],
                        common() + [cond(DC_IS_PLAYER, CE_EQUALS, T_TARGET, 0)], list(tiers) + [Ref(flavour.sid, 0, 0, 0)])
-        s.add_refs(pk, "dialogs", [Ref(mine.sid, EV_SEE_NEUTRAL, 0, 0), Ref(npc.sid, EV_SEE_NEUTRAL, 0, 0)])
-        s.report["liv_street_dialogues"] += 2
+        s.add_refs(pk, "dialogs", [Ref(d.sid, EV_SEE_NEUTRAL, 0, 0) for d in found + [npc]])
+        s.report["liv_street_dialogues"] += len(found) + 1
+        s.report["liv_street_ranked"] += 1 if floor else 0
     s.report["liv_street_records"] += sum(counts.values())

@@ -19,8 +19,8 @@ W14 cannot start before the rank-line read, which is done below: no line raises 
   variant in the data: neither is touched. No Holy Nation or Shek part. A leader without a leader dialogue gets it as well.
 - Built, row `rank`: a new build mechanic, not a lore fact. DA_INCREASE_FACTION_RANK +1 (one own effect record, 819240) is added to
   every reply line that holds DA_PAY_BOUNTY and is reached from Police Sergeant, Police Chief, Levi Police Station Tower or
-  Inquisitor homestation stay (the lines are shared by those roots). Nothing lowers rank and no condition reads it: the
-  street search gets no rank gate (relation already does that in vanilla). No Shek rank (it has none in the data).
+  Inquisitor homestation stay (the lines are shared by those roots). Read and lowered since 01.12 (stream-living.md: `rank` lower and
+  pass, `street.rank_pass`). No Shek rank (it has none in the data).
 - Unproven: the cap. The data has no cap field; the engine is expected to stop at the faction's `num ranks` (Holy Nation 5,
   so "Hero of Light" would stay out of reach; United Cities 8). The shared lines also serve the Police faction and Levi Ronin
   (1 rank each): what +1 does there is unknown. Also unseen: that action 35 lands on the speaker's faction from a Holy or
