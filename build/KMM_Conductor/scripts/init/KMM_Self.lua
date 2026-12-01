@@ -1129,7 +1129,11 @@ local function scan()
           ev.type, ev.mode, ev.leader_down = "self_surrender_attempt", "runaway", true
         else
           rg_mark(key, g, action, now)   -- T-016: before runAway (the package the flight interrupts)
-          g.pl:getBlackboard():runAway()
+          -- N5 (playtest 01.12): the data ratio (faction "run away ratio of squad size") is the engine's own flee trigger; at that
+          -- threshold Self only reads the flight (counter, shelter, regroup) and issues no second runAway. The rule fallback
+          -- (no data ratio) still issues it; avoid and faction_avoid are not vanilla duplicates.
+          if action == "flee" and fl == "flee_data" then stats.flee_read = (stats.flee_read or 0) + 1
+          else g.pl:getBlackboard():runAway() end
           stats[action] = stats[action] + 1
           sh_queue(key, action)
           ev.type, ev.why = "self_retreat", action

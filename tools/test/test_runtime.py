@@ -275,7 +275,7 @@ def n(expr):
 
 
 check(n("RES.trace_spawned") >= 3, f"следы рядом с игроком в первый час: {lua_val('RES.trace_spawned')} (виды: {lua_val('(function() local t={} for k,v in pairs(RES.kinds) do t[#t+1]=k..\"=\"..v end return table.concat(t,\",\") end)()')})")
-check(n("RES.runaway") >= 1, f"самосохранение: разбитая банда бежит (runAway x{lua_val('RES.runaway')})")
+check(n("RES.runaway") >= 1 or n("RES.self.flee_read") >= 1, f"самосохранение: разбитая банда бежит (runAway x{lua_val('RES.runaway')}, flee_read {lua_val('RES.self.flee_read')})")
 check(lua_val("next(RES.cond_disabled)") == "nil", "дирижёр: ни одна функция не отключилась")
 check(lua_val("next(RES.traces_disabled)") == "nil", "следы: ни одна функция не отключилась")
 check(lua_val("next(RES.self_disabled)") == "nil", "самосохранение: ни одна функция не отключилась")

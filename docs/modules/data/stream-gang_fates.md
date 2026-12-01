@@ -60,3 +60,5 @@ splinter gets no second chief from its own fate while the state's fracture holds
 ## Duplicates
 - Stream living aftermath and bars keep their own records (remnants in biomes, survivors in bars); remnants stop when the
   gang starves, gets a new chief or vanishes.
+
+- Vanilla remnant (R1, playtest 01.12): vanilla never wipes the Exile Camp or Berserker Village. Gang entries with `"remnant": true` (Band of Bones, Berserkers) keep their town residents out of the gone/starving gates, as orders do (Anti-Slavers, Flotsam; Holy Nation, UC and Shek are states and gate no squads). Their roaming squads can still fall. Sign: counter `remnant_town_squads` in the stream report.

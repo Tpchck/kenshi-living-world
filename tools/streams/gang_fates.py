@@ -194,9 +194,9 @@ def own_squads(W, G):
             W.L.rep("fate", "named_squads_kept")
             continue
         needs = {chief_need(W, r, G.chief) for r in SY._live(q.refs.get("world state", []))}
-        if G.level == "order" and sid not in W.homeless:
+        if (G.level == "order" or G.g.get("remnant")) and sid not in W.homeless:
             G.squads[sid] = "town"   # an order's towns follow vanilla overrides: never switched off by its fate
-            W.L.rep("fate", "order_town_squads")
+            W.L.rep("fate", "order_town_squads" if G.level == "order" else "remnant_town_squads")
             continue
         if "down" in needs or (q.name or "").startswith("Remnants of "):
             G.squads[sid] = "down"

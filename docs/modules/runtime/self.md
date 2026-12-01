@@ -50,6 +50,7 @@ last_verified: 2026-11-23
 - KO hold had no effect (`asks=0`): `canGetUpWakeUp` runs on a worker thread where KenshiLua cannot answer. Fixed in d6999f6 with the native hook;
   review fix 9d47cca: release-all frees every held knockout.
 - Flee used a fixed 0.5 over the faction data: fixed in d6999f6 (T-001 E); log `flee: ... by data 0.40` / `by rule 0.50`.
+- N5 (playtest 01.12): flee by the data ratio is the engine's own trigger (faction "run away ratio of squad size"); Self no longer issues runAway there, it only counts `flee_read` and queues the shelter and regroup. Sign: `flee: ... by data` lines with no runAway call; `flee_read` in the stats. Unproven: that the engine flees at that same loss (inferred from the data, not observed). The rule fallback (no ratio), avoid, faction_avoid and surrender still issue runAway.
 - Throttled by Gov (19 lines in the 22.11 session): timer noise, fixed (D).
 - Shelter in game [?]: getNearestTown, townType and the targetTown write have no trace yet; probe `shelter_town` and the log line answer it.
 - Review 3 B1: shelter replaced the package of any squad that fled (guards, ambushes, campaign squads) with 14545 for good; fixed: template
