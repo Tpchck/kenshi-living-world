@@ -271,7 +271,7 @@ def apply(ctx, s, syn, R=None, out=OUT):
             pact_offer(ctx, s, PA, data["pact"])
     LD = R.get("ladder") or {}
     if LD.get("enabled"):   # ADR 0016 item 20: the shared pause after a payment (runtime reader KC.PACT.held)
-        data["ladder"] = {"enabled": True, "pause_days": int(LD["pause_days"])}
+        data["ladder"] = {"enabled": True, "pause_days": int(LD["pause_days"]), "pause_min_cats": int(LD.get("pause_min_cats", 0))}
         rep("ladder_pause_days", int(LD["pause_days"]))
     by_region, by_faction = town_regions(ctx)
     HU = R.get("hunger") or {}

@@ -38,7 +38,7 @@ if KC.CFG and KC.CFG.params then
   KC.P.contra = KC.P.contra or {   -- CONTRA: legal holds demand factors only (pat - Lua pattern on "fid name"); the law is the trade culture (KMM_Stock)
     legal = { { pat = "Shek", lux = 0.5 } },             -- шеки: роскошь не в чести
     inflow = 0.3, demand = 0.5, confiscate = 0.012, trig = 0.25, delivery = 0.5, cooldown = 45, gap = 8, price = 1.5,
-    caught = 0.25, caught_rel = 4, gear_lo = 0.25, gear_hi = 0.5, gear_cooldown = 90,
+    caught = 0.25, caught_yield = 0.5, caught_rel = 4, gear_lo = 0.25, gear_hi = 0.5, gear_cooldown = 90,
   }
   KC.P.campaign = KC.P.campaign or {   -- NATIVE_MAP п.2/п.5: родные кампании движка и флаги RelationData (консервативно; enabled=false выключает)
     enabled = true, p_raid = 0.15, p_capture = 0.25, q_reinforce = 0.4, ally_rel = 30, fac_cooldown = 30, world_max = 3, world_days = 10, max_forces = 30,

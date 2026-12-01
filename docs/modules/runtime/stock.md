@@ -42,7 +42,7 @@ Who writes what, and when (the plugin is third party and is not changed):
 - Lists of items that never go to shops (relics, "divine", Crafting Redux, tree Relics): kmm_stock_items.lua from tools/streams/stock.py.
 - Law: the same file holds `law`, the "illegal goods" and "forbidden items" of each faction's trade culture among the stock goods (town
   cultures not read). It is the only source of contraband. Shelves never get a banned or unspawnable item (nearest allowed tier); the 1.5
-  price and `contraband_caught` act per item. A category is contraband for a faction when its culture bans any good in it: that share is not
+  price and `contraband_caught` act per item. The 1.5 factor yields to the culture: a banned good with its own "trade prices" entry in the owner culture (Hashish 12x in Empire) keeps vanilla black-market price (law `priced`, stream stock.py; a town culture override is not read); only goods without one get 1.5. `contraband_caught` is a second roll beside the engine `smugglingTradeCheck` (its range and reach are unproven; docs/vanilla/ref/recognition.md 3.3), so ours yields: chance `contra.caught` x `contra.caught_yield` (0.5); a relation hit of the engine is not readable, so the daily one-hit guard of KC stays the only limit. A category is contraband for a faction when its culture bans any good in it: that share is not
   made or traded openly, is confiscated, and is brought by `smuggle_run` (which names the good); the rest trades normally. Robbery loot: a
   buyer that bans a share takes the legal part, the rest goes to fences or to a town where it is legal (`KMM_Stock.banned_share`).
   `contra.legal` in rules/conductor_params.json holds demand factors only.

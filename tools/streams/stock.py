@@ -203,7 +203,7 @@ def law_view(ctx=None):
 
 
 def law_table(view):
-    """(cultures, factions): culture sid -> (name, [illegal goods], [forbidden goods]), limited to the stock goods; faction
+    """(cultures, factions): culture sid -> (name, [illegal goods], [forbidden goods], [illegal goods with a trade price of the culture]), limited to the stock goods; faction
     sid -> culture sid. Cultures that name no stock good are left out. Sorted, so the output does not depend on load details."""
     goods_ = {sid for tiers in goods().values() for t in tiers for sid, _ in t}
     cultures, factions = {}, {}
@@ -218,7 +218,9 @@ def law_table(view):
             ill = sorted(goods_ & {r.target for r in cul.refs.get("illegal goods", [])})
             forb = sorted(goods_ & {r.target for r in cul.refs.get("forbidden items", [])})
             if ill or forb:
-                cultures[sid] = (cul.name, ill, forb)
+                # the culture's own "trade prices" entry of a banned good is its black-market price: our contraband factor yields to it
+                priced = sorted(set(ill) & {r.target for r in cul.refs.get("trade prices", [])})
+                cultures[sid] = (cul.name, ill, forb, priced)
                 factions[fid] = sid
             break
     return cultures, factions
@@ -229,12 +231,12 @@ def lua_law(cultures, factions):
         return "{" + ",".join(f"[{lua_str(x)}]=true" for x in lst) + "}"
     out = [" law = {", "  culture = {"]
     for sid in sorted(cultures):
-        name, ill, forb = cultures[sid]
-        out.append(f"  [{lua_str(sid)}] = {{ name = {lua_str(name)}, illegal = {lua_set(ill)}, forbidden = {lua_set(forb)} }},")
+        name, ill, forb, priced = cultures[sid]
+        out.append(f"  [{lua_str(sid)}] = {{ name = {lua_str(name)}, illegal = {lua_set(ill)}, forbidden = {lua_set(forb)}, priced = {lua_set(priced)} }},")
     out += ["  },", "  faction = {"]
     out += [f"  [{lua_str(f)}] = {lua_str(factions[f])}," for f in sorted(factions)]
     names = {sid: name for tiers in goods().values() for t in tiers for sid, name in t}
-    banned = sorted({sid for _, ill, _ in cultures.values() for sid in ill})
+    banned = sorted({sid for _, ill, _, _ in cultures.values() for sid in ill})
     out += ["  },", "  names = {"]
     out += [f"  [{lua_str(sid)}] = {lua_str(names[sid])}," for sid in banned]
     out += ["  },", " },"]
@@ -383,7 +385,7 @@ def lua_list(lst):
 def main(ctx=None):
     armour, wg, wc = build()
     cultures, factions = law_table(law_view(ctx))
-    if not any(ill for _, ill, _ in cultures.values()):
+    if not any(ill for _, ill, _, _ in cultures.values()):
         raise RuntimeError("stock: no trade culture bans any stock good; the law table would make everything legal")
     out = ["-- KMM_Stock: списки вещей для лавок/ящиков. СГЕНЕРИРОВАНО tools/streams/stock.py — не править руками.",
            "-- Без «божественного» (imperial/chaos/xenos, WH-моды), Crafting Redux и дерева Relics (KMM_Tech).",

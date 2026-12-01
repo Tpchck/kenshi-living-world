@@ -861,7 +861,10 @@ function KC.PAY.credit(fid, cats, what, kind)
   S.stats = S.stats or {}
   S.stats.pay_cats = (S.stats.pay_cats or 0) + cats
   S.stats.pay_n = (S.stats.pay_n or 0) + 1
-  if kind ~= "debt" then   -- a repayment of a debt starts no pause: the debt collectors of that lender stay free to collect what is left
+  local okd, PD = pcall(KC.PACT.data)
+  local LDm = okd and PD and PD.ladder
+  local minc = tonumber(type(LDm) == "table" and LDm.pause_min_cats) or 0   -- a small gift or toll lifts wealth but buys no shared pause
+  if kind ~= "debt" and cats >= minc then   -- a repayment of a debt starts no pause: the debt collectors of that lender stay free to collect what is left
     S.paid = type(S.paid) == "table" and S.paid or {}   -- the day of the last payment per faction: the shared pause (KC.PACT.held)
     S.paid[fid] = { d = pact_day(), c = cats, w = tostring(what) }
   end

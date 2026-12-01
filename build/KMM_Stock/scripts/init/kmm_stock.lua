@@ -723,7 +723,7 @@ local function sale_check(S, pcs, obj, key, tsid, fid, pf)
       CC = CC and CC.contra or {}
       local dday = math.floor(game_day() or 0)
       RT.caught = RT.caught or {}
-      if (RT.caught[tsid] or -1) < dday and math.random() < (CC.caught or 0.25) then
+      if (RT.caught[tsid] or -1) < dday and math.random() < (CC.caught or 0.25) * (CC.caught_yield or 0.5) then
         RT.caught[tsid] = dday
         local I = (ccfg() or {}).town_info
         emit({ type = "contraband_caught", town_sid = tsid, town_name = I and I[tsid] and I[tsid].name or tsid, cat = c, item = h.item, n = h.n, a = s.owner })

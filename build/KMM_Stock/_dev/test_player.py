@@ -204,7 +204,7 @@ def t_contra_caught(lua):
       local OTHER = I.goods.food[1][2]
       I.law = { culture = { c = { name = "t", illegal = { [FOOD] = true }, forbidden = {} } }, faction = { f1 = "c" } }
       package.loaded.kmm_stock_items = I
-      CFG.params = { contra = { caught = 1.0, inflow = 0.3, demand = 0.5, confiscate = 0.012 } }
+      CFG.params = { contra = { caught = 1.0, caught_yield = 1.0, inflow = 0.3, demand = 0.5, confiscate = 0.012 } }
       local function caught() local n, e = 0, nil; for _, x in ipairs(EMITTED) do if x.type == "contraband_caught" then n = n + 1; e = x end end; return n, e end
       local inv = shop_at(5, 5)
       TICK(40, 1, 0.001)

@@ -457,6 +457,7 @@
    "gap": 8,
    "price": 1.5,
    "caught": 0.25,
+   "caught_yield": 0.5,
    "caught_rel": 4,
    "gear_lo": 0.25,
    "gear_hi": 0.5,

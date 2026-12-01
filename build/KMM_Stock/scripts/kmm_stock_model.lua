@@ -134,7 +134,11 @@ function M.banned_share(fid, x)   -- category: share of its goods banned for fid
 end
 function M.illegal(stock, fid, x) local ill = legality(stock, fid, x); return ill end
 function M.price_for(stock, fid, x)   -- price factor of an item (a category: only when all of it is banned): contraband is dearer
-  if fid and M.banned_share(fid, x) >= 1 then return CT(stock).price or 1.5 end
+  if fid and M.banned_share(fid, x) >= 1 then
+    local c = culture_of(fid)   -- the culture's own trade price of a banned good is vanilla's black-market price: no second factor on top
+    if not IS_CAT[x] and c and type(c.priced) == "table" and c.priced[x] then return 1 end
+    return CT(stock).price or 1.5
+  end
   return 1
 end
 function M.price(stock, t, x)   -- the same under the law of the town's owner

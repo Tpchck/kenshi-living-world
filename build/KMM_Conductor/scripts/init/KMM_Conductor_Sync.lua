@@ -352,7 +352,7 @@ function CA.tax_pick(fid)
       local c = D.campaigns[sid]
       local nm = c and string.lower(tostring(c.name or "") .. " " .. tostring(c.display or "")) or ""
       if c and (nm:find("tax", 1, true) or nm:find("tribute", 1, true)) and not nm:find("(trigger)", 1, true) and not nm:find("evasion", 1, true)
-         and (c.forces or 0) <= (CA.CP().max_forces or 30) then l[#l + 1] = sid end
+         and (c.ws or 0) == 0 and (c.forces or 0) <= (CA.CP().max_forces or 30) then l[#l + 1] = sid end
     end
     table.sort(l)
     if #l > 0 then return l[1] end
