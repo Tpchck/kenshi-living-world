@@ -162,7 +162,8 @@ def main():
         m = re.search(r"OGRE EXCEPTION\((\d+):(\w+)\)", l)
         if m:
             exc[m.group(2)] += 1
-    crash = [l for l in k if re.search(r"access violation|unhandled|assertion|fatal|crash dump|stack trace|0xC0000", l, re.I)]
+    crash = [l for l in k if re.search(r"access violation|unhandled|assertion|fatal|crash dump|stack trace|0xC0000|RenderingAPIException|887a000[56]|"
+                                            r"blitToMemory failed|purecall|device (hung|removed)", l, re.I)]
     out.append(f"kenshi.log: {len(k)} строк, до {k[-1][:8] if k else '?'}, обновлён {ts(K_LOG) if k else '?'}; OGRE-исключения: " +
                (", ".join(f"{a} {b}" for a, b in exc.most_common(4)) if exc else "нет") + " (текстуры/скелеты чужих модов - шум)")
     if crash:

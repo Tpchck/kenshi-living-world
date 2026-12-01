@@ -267,7 +267,8 @@ def lua_summary(lines):
     return out
 
 
-ENGINE_CRASH = re.compile(r"access violation|unhandled|assertion|fatal|crash dump|stack trace|0xC0000", re.I)
+ENGINE_CRASH = re.compile(r"access violation|unhandled|assertion|fatal|crash dump|stack trace|0xC0000|RenderingAPIException|887a000[56]|"
+                          r"blitToMemory failed|purecall|device (hung|removed)", re.I)   # 30.11: a GPU hang shows only as these
 
 
 def engine_summary(lines):
