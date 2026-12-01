@@ -107,6 +107,85 @@ def regen_residents(ctx, s, cfg, roaming):
             rep["regen_set_vanilla" if van else "regen_set_mod"] += 1
 
 
+def night_addon(ctx, s, cfg, TE, residents, roaming, skip_sids):
+    """N1: the vanilla addon "night shifts" (GO_HOME_AND_GO_TO_BED 23-8 plus wake at alarm) added by `inherits from` to the
+    resident packages that have no sleep routine at all. Never: guards, patrols, gate keepers, shopkeepers, followers
+    (regexes `skip_tasks` over taskType names and `skip_names` over task names, non-fluff goals only), uniques, slaves, traders, roaming squads, KMM_* records,
+    squads already given a schedule variant. Switch: rules/streams/town.json night_addon.enabled."""
+    if not cfg.get("enabled"):
+        return
+    addon = cfg["addon"]
+    if addon not in ctx.M:
+        raise KeyError(f"town: night addon {addon} not found")
+    inv = {v: k for k, v in TE.items()}
+    skip_re = re.compile(cfg["skip_tasks"])
+    skip_nm = re.compile(cfg["skip_names"], re.I)
+    bed_enums = {TE[k] for k in cfg["sleep_tasks"]}
+    skip_kmm = re.compile(r"-KMM_\w+\.mod$")
+    rep = s.report
+    verdict, made = {}, {}
+
+    def effective(sid, seen):
+        p = ctx.M.get(sid)
+        if p is None or sid in seen:
+            return []
+        seen.add(sid)
+        out = []
+        for c in GOAL_CATS:
+            out += [r.target for r in p.refs.get(c, [])]
+        for r in p.refs.get("inherits from", []):
+            out += effective(r.target, seen)
+        return out
+
+    def judge(pkg):
+        if pkg not in verdict:
+            v = "ok"
+            for t in effective(pkg, set()):
+                tk = ctx.M.get(t)
+                if tk is None or tk.type_name != "AI_TASK":
+                    continue
+                e = tk.values.get("enum")
+                if e in bed_enums:
+                    v = "has_sleep"
+                    break
+                if tk.values.get("classification") != 1 and (skip_re.search(inv.get(e, "")) or skip_nm.search(tk.name)):
+                    v = "guard"
+            verdict[pkg] = v
+        return verdict[pkg]
+
+    for sid in sorted(residents):
+        q = ctx.M.get(sid)
+        if q is None or q.type_name != "SQUAD_TEMPLATE" or not ctx.in_game(sid) or sid in skip_sids:
+            continue
+        if skip_kmm.search(sid) or q.values.get("is trader") or sid in roaming:
+            continue
+        pk = [r for r in q.refs.get("AI packages", []) if r.target in ctx.M and r.target != addon]
+        if not pk:
+            continue
+        chars = [ctx.M.get(r.target) for r in q.refs.get("leader", []) + q.refs.get("squad", [])]
+        if any(c is not None and c.type_name == "CHARACTER" and (c.values.get("unique") or c.values.get("slave")) for c in chars):
+            rep["night_skip_unique_slave"] += 1
+            continue
+        new_refs, old = [], []
+        for r in pk:
+            v = judge(r.target)
+            rep[f"night_pkg_{v}"] += 1
+            if v != "ok":
+                continue
+            if r.target not in made:
+                src = ctx.M[r.target]
+                p = s.new("AI_PACKAGE", f"KMM {src.name} [night]", template=r.target)
+                p.refs.setdefault("inherits from", []).append(Ref(addon, 0, 0, 0))
+                made[r.target] = p.sid
+                rep["night_packages_new"] += 1
+            new_refs.append(Ref(made[r.target], r.v0, r.v1, r.v2))
+            old.append(r.target)
+        if new_refs:
+            s.change(sid, set_refs={"AI packages": new_refs}, del_refs={"AI packages": old})
+            rep["night_squads"] += 1
+            rep["squads_changed"] += 1
+
+
 def build(ctx, s, rules):
     TE = task_enum()
     if TE.get("OPERATE_MACHINERY") != 87:
@@ -168,8 +247,10 @@ def build(ctx, s, rules):
         s.change(q.sid, set_refs={"AI packages": [Ref(new_sid, old[0].v0, old[0].v1, old[0].v2)]}, del_refs={"AI packages": [src_sid]})
         s.report[f"squads:{role}"] += 1
         s.report["squads_changed"] += 1
+        swapped.add(q.sid)
 
     skip_kmm = re.compile(r"-KMM_\w+\.mod$")
+    swapped = set()
     pkg_role = {}
     for role, spec in rules["roles"].items():
         for p in spec["packages"]:
@@ -203,6 +284,7 @@ def build(ctx, s, rules):
             raise KeyError(f"town: у отряда PCR {sid} нет пакета {src}")
         swap(q, src, variant_pkg(src, f"pcr:{vname}", rules["pcr"]["variants"][vname]), "pcr")
 
+    night_addon(ctx, s, rules.get("night_addon") or {}, TE, residents, roaming, swapped | set(pcr))
     regen_residents(ctx, s, rules.get("regen") or {}, roaming)
 
     # --- данные для Lua -------------------------------------------------------------------------------------------

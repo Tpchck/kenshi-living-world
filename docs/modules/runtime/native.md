@@ -92,6 +92,7 @@ Plugin version 2.11.0 (`KMM_VERSION`; 2.11.0 = routine score buckets and the nig
 
 ## Routine hook 2.11.0 (01.12, source, compiled; effect unproven)
 - The bed scores looked boolean (day goToBed 1.0, getOutOfBed 0.0, night goToBed 0), so a multiplier was inert at night. New in 2.11: `routine_stats` carries
+- The night routine itself runs on the vanilla lever: the stream town adds the addon "night shifts" (14461, GO_HOME_AND_GO_TO_BED 23-8) to resident packages with no sleep routine (docs/modules/data/stream-town.md). This hook stays a probe.
   `floor` and 60 bucket counters `bk_<band>_<fn>_<mark>_<bucket>` (band d day / n night / x no clock; fn b goToBed / u getOutOfBed; mark u / m;
   bucket z = 0, f = (0,1), o = exactly 1, g = above 1, x = negative or NaN), counted for every call (the clock is read before the mark lookup);
   Town prints them in a `ROUTINE buckets` line every 15 min (stock.log). One session shows what the engine really returns.

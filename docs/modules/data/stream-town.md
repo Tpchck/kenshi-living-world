@@ -28,6 +28,7 @@ last_verified: 2026-11-23
 - The Lua half (porters) was cut in wave 1; this stream writes data only (docstring).
 
 ## State and switches
+- `night_addon` (rules/streams/town.json, `enabled`): N1. Resident packages with no sleep routine (own or inherited) get the vanilla addon "night shifts" (14461: sleep 23-8, wake at alarm) by `inherits from`, in a cloned package. Never: guards, patrols, gate keepers, shopkeepers, followers, cage and slaver packages (`skip_tasks`, `skip_names`), uniques, slaves, traders, roaming squads, squads that got a schedule or PCR variant. Counters `night_squads`, `night_packages_new`, `night_pkg_guard|has_sleep|ok`, `night_skip_unique_slave`. Full stream run on the merged data: 58 squads, 4 new packages (vanilla-share bar regulars, market workers); tools/test/test_town_night.py checks the pass alone.
 - Rules only. `regen` (rules/streams/town.json, `enabled`): world cycle L1, `regenerates` true on every resident template of a living town (docs/ideas/world-cycle.md); not on uniques, roaming squads, KMM_* records or templates used only by ruin, lab or camp towns (types 4, 9, 0, 10). Report counters `regen_*` (templates, had, set, skip_*). Existing spawned residents keep their old package until respawn.
 
 ## Known defects and their root cause
@@ -35,6 +36,7 @@ last_verified: 2026-11-23
 
 ## Signs in save/log
 - Resident squads of a town refill slowly after losses; build report counters `regen_set_*`.
+- Residents of the market and bar packages sleep at night (home or bed) instead of walking 24 h; kmod.py shows the "[night]" package names.
 - Residents in a bar in the evening (observable; planned T-003 acceptance); kmod.py shows package ids of resident squads.
 
 ## Duplicates

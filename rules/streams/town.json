@@ -25,6 +25,7 @@
  },
  "vanilla_share": true,
  "regen": {"_doc": "World cycle L1 (docs/ideas/world-cycle.md): residents regenerate. Not set for uniques, roaming squads, KMM_* records, and templates used only by towns of skip_town_types (4 = abandoned/lab ruins, 9 = ruins, 0 = camps, 10: vanilla flags none of them).", "enabled": true, "skip_town_types": [0, 4, 9, 10]},
+ "night_addon": {"_doc": "N1: vanilla addon 'addon- night shifts' (14461, GO_HOME_AND_GO_TO_BED 23-8 plus wake at alarm) inherited by resident packages with no sleep routine (own or inherited). Never: tasks matching skip_tasks (guards, patrols, gate, turrets, shopkeepers, followers, cages, slavers, animals; fluff goals ignored), uniques, slaves, traders, roaming squads, squads that already got a schedule variant or a PCR variant. Switch: enabled.", "enabled": true, "addon": "14461-rebirth.mod", "sleep_tasks": ["GO_HOME_AND_GO_TO_BED", "GO_HOME_AND_GO_TO_BED_SECURE"], "skip_tasks": "GUARD|GATE|TURRET|PATROL|SHOPKEEPER|FOLLOW|BODYGUARD|THRONE|ATTACK|CAGE|SLAVE|KIDNAP|PICKUP|ARREST|HUNT|ANIMAL|LAW|INTRUDER|ASSAULT|RAID", "skip_names": "guard|gate|turret|patrol|shopkeep|throne|attack|follow|capture|bodyguard"},
  "roles": {
   "worker": {
    "_doc": "рабочие ферм/рудников/цехов: смены у машин (реальная работа AUTO_LABOURING_MINES), вечером бар, ночью сон",
