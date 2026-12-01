@@ -3226,8 +3226,20 @@ end
 -- item corrupt the heap, as in the crash of 17.11). So every add after a removal asks inv:hasItem first, an unreadable answer
 -- counts as held, and equipItem is not used at all (the item would be outside every inventory).
 function NAT.WPN.held(inv, x)   -- true | false | nil (unreadable)
-  local v = NAT.WPN.rd(function() return inv:hasItem(x) end)
+  local okv, v = pcall(function() return inv:hasItem(x) end)
+  if not okv then return nil end   -- the call itself failed: unreadable
   if type(v) == "boolean" then return v end
+  -- 30.11 21:23: hasItem answered a non-boolean for an item just read from this inventory (the binding has two overloads).
+  -- A number is a count (0 = not held); anything else: look for the item in the list. Found = held; not found stays unknown
+  -- (never "false": a false answer lets the caller add the item a second time).
+  NAT.WPN.once("held_raw", "wpn probe hasItem: raw answer type " .. type(v) .. " " .. tostring(v))
+  if type(v) == "number" then return v ~= 0 end
+  local found = NAT.WPN.rd(function()
+    for _, it in ipairs(inv:getAllItems()) do
+      if it == x then return true end
+    end
+  end)
+  if found then return true end
 end
 function NAT.WPN.section_add(inv, x, slot)   -- x is in no inventory -> true (it is there now) | false (refused) | nil (unknown)
   local ret

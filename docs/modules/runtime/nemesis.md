@@ -27,7 +27,7 @@ last_verified: 2026-11-23
   (outlaw record with field `pg`), pursuit, lines, events.
 - Long memory through `KMM_Native.remember_lt` / `memory_lt` (native LongTerm memory of the NPC about the player).
 - "Worth" gate: a rival who sees a squad with nothing to take (`worth_money` 1000, `worth_gear` 2500, `worth_squad` 2, `worth_skill` 25) leaves.
-- Rival squads are persistent squads with a vanilla AI package; the vanilla hunts (synergy `hunts`) are started by data, not here.
+- Rival squads are persistent squads with a vanilla AI package; the vanilla hunts (synergy `hunts`) are started by data, not here. An NPC nemesis of rank 2 is claimed through the Platoon (`ActivePlatoon.me`), not the ActivePlatoon; a failure reads `npc persistent FAIL <name>` in nemesis.log, success `npc persistent ok`.
 
 ## State and switches
 - `S.ext.nemesis` plus field `pg` of the outlaw record (conductor save). Switch: `runtime_off` entry `nemesis`; params.nemesis keys override N.DEF.

@@ -1296,7 +1296,9 @@ function N.npc_name(C, S, D, a, an, f, t, R)
 end
 function N.npc_persist(S, a, r)   -- ранг 2: отряд постоянный — ядро держит его вне экрана, опыт боёв не пропадает (реестр Traces, пул nemesis)
   if r.pk then return end
-  local okp, pl = pcall(function() return a:getPlatoon() end)
+  -- Character:getPlatoon() gives the ActivePlatoon; the Platoon (getPlatoonStringID, isPersistentSquad, the Traces key) is its .me
+  -- (30.11 21:37: "no platoon key" for Braro the Anvil, the key was asked of the ActivePlatoon). Read by the character handle now.
+  local okp, pl = pcall(function() local ap = a:getPlatoon(); return ap and (ap.me or ap) end)
   if not (okp and pl) then return end
   local oki, was = pcall(function() return pl:isPersistentSquad() end)
   if oki and was == true then r.pk = "own"; return end   -- жители города и постоянные отряды ядра уже держатся: не наши, не отпускаем

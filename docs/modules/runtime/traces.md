@@ -48,7 +48,7 @@ last_verified: 2026-11-23
   change between two grades of one record). Needed gain: same class 1.1, other class 1.35 with its skill not more than 15 behind and the weight within
   strength + 10, crossbow 1.2 (crossbow for crossbow only).
 - Slots: primary is `back`; `hip` when `back` holds a crossbow. The old weapon goes to the free hip slot if it fits (up to 7 x 1), else to `main`; no room there:
-  no move (checked for the hip path too). Move: both removed, then added by section; `equipItem` is not used; every add after a removal asks `hasItem` first
+  no move (checked for the hip path too). Move: both removed, then added by section; `equipItem` is not used; every add after a removal asks `hasItem` first (a non-boolean answer is read as a count, else looked up in the item list: found = held, never "not held"; `wpn probe hasItem: raw answer type` logs it once)
   and an unreadable answer counts as held (a second reference to one item corrupts the heap). Empty hands need `canUseWeapon ~= false`. Empty hands with unarmed above the weapon skill (20+): kept empty.
 - Restrictions: only records in gear_scores.json (flags known), never off-world, Whistler lock, over-cap items stay in the bag inside civil walls;
   `AI:canUseWeapon` vetoes only when it accepts the weapon in use.
