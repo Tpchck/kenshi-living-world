@@ -54,6 +54,8 @@ local CFG = {
                            nemesis_contempt = { cap = 1, weight = 0.8 }, nemesis_beat_again = { cap = 1, weight = 0.8 } },   -- соперник и игрок: не чаще слуха в сутки на вид
   -- V3 журнал услышанного: каждый сказанный слух — строка во вкладке сообщений (ManagementScreen:addMessage, ML_NORMAL)
   JOURNAL_ON           = true,
+  JOURNAL_ECHO         = true,     -- T6: no read-back of the message tab is known, so the first journal line of a game day also goes through GameWorld:showPlayerAMessage_withLog (a second channel the player sees at the top of the screen); the log tells which one was used
+  MET_WEIGHT           = 2,        -- T5: a fate of a character the player met (fate event with met) outranks other news of the same age and distance
   -- types the conductor model emits with no effect in the engine (no real mine, camp or faction behind them): not told (true = muted)
   MODEL_ONLY_MUTED     = { mine_opened = true, settlement_founded = true },   -- no event in the world behind them; faction_fell and mine_exhausted stay: Traces spawns refugees for both
   JOURNAL_MAX_DAY     = 15,       -- строк за игровой день
@@ -426,7 +428,8 @@ local function readConductor()
                    again = ev.again,      -- faction_fell: this faction has fallen before, not news a second time
                    mark = ev.mark, native = ev.native,   -- what stands behind war news in the save (Conductor war_backed)
                    killer = ev.killer,    -- caravan_lost: the faction of the nearest foreign NPC at the wreck (a faction id; ev.attacker is the victim's name)
-                   kind = ev.kind, by_player = ev.by_player and true or nil }   -- V6: вид дела ядра (слияние однотипного шума)
+                   kind = ev.kind, by_player = ev.by_player and true or nil,
+                   met = ev.met and true or nil }   -- T5: a fate of a character the player met (KMM_Fates)   -- V6: вид дела ядра (слияние однотипного шума)
     order[#order + 1] = id
    end
   end
@@ -923,6 +926,17 @@ local function journalFlush()
     R.vstat.journal = R.vstat.journal + 1
     h_done("KMM_Rumors.journal")
     R.jdone[tostring(q.id)] = true
+    if CFG.JOURNAL_ECHO and q.day and R.echoDay ~= q.day then   -- T6: one line a day through the second channel; its pcall result is the only proof of the call
+      R.echoDay = q.day
+      local oke, erre = pcall(function() getGameWorld():showPlayerAMessage_withLog(q.owner .. ": " .. q.msg, true) end)
+      if oke then
+        R.vstat.echo = (R.vstat.echo or 0) + 1
+        log("journal echo ok via=showPlayerAMessage_withLog event=" .. tostring(q.id))
+      else
+        R.vstat.echo_fail = (R.vstat.echo_fail or 0) + 1; R.echoDay = nil; CFG.JOURNAL_ECHO = false
+        log("journal echo FAILED (channel off): " .. tostring(erre))
+      end
+    end
     if not R.journalOkLogged then R.journalOkLogged = true; log("journal: addMessage ok (ManagementScreen message log)") end
     log("journal event=" .. tostring(q.id) .. " owner=" .. q.owner .. " text=" .. q.msg)
   end
@@ -938,7 +952,7 @@ local function journalAdd(id, who, place, text, day)
   if #t > CFG.JOURNAL_MAX_CHARS then t = t:sub(1, CFG.JOURNAL_MAX_CHARS - 3):gsub("[\128-\191]+$", ""):gsub("[\192-\255]$", "") .. "..." end
   local msg = place and string.format(L.journal_day, day, place, t) or string.format(L.journal_day0, day, t)
   local owner = cleanName(who, L.journal_owner)
-  R.jq[#R.jq + 1] = { id = id, owner = owner, msg = msg }
+  R.jq[#R.jq + 1] = { id = id, owner = owner, msg = msg, day = day }
   while #R.jq > CFG.JOURNAL_QUEUE do table.remove(R.jq, 1) end
   journalFlush()
 end
@@ -1192,6 +1206,7 @@ local function collectCands(lx, lz, dayNow, o)
         elseif not (noisy and not e.by_player and (R.noisyDay.n[e.type] or 0) >= noisy.cap) then
           local w = (noisy and not e.by_player) and noisy.weight or (CFG.BIG_SPEED_MULT[e.type] and CFG.BIG_WEIGHT) or 1
           if herald then w = w * CFG.HERALD_WEIGHT end
+          if e.met then w = w * CFG.MET_WEIGHT end
           local score = w / (1 + math.max(0, ageDays) / CFG.FRESH_DAYS) * (dist and 1 / (1 + dist / CFG.NEAR_SCALE) or 0.5)
           local c = { e = e, dist = dist, herald = herald, dir = (dist and direction(lx, lz, ex, ez)) or nil, ord = #cands, score = score,
                       members = { e.id } }

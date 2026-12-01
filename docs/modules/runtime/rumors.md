@@ -55,6 +55,18 @@ Returned in T-003 from the parent of a4f55e1 (v0 with V2 to V6). Reads the condu
 - Passive signs: for a `journal event=<id>` / `told event=<id>` war line the saved event has `mark` or `native`, and kmod.py shows the moved
   relation or the platoon; rumors module line of Gov: `war_held=`.
 
+## Feedback (wave 4a)
+- T6 channel: addMessage returns without error, but no read-back of the message tab is known (docs/engine), so the call alone proves nothing.
+  The first journal line of each game day also goes through `GameWorld:showPlayerAMessage_withLog` (`JOURNAL_ECHO`, one call a day, pcall; a failure
+  switches the echo off). Log: `journal echo ok via=showPlayerAMessage_withLog` or `journal echo FAILED`; counters `vstat.echo`, `echo_fail`. The call is
+  unproven in game (also used by Diplo); which tab or screen line the player sees stays for a playtest.
+- T5 fate of those met: KMM_Fates marks a fate event `met` when the player's squad met that hero; Rumors weights it `MET_WEIGHT` 2 in the candidate score.
+  One cue per act is already there (Cut, Traces heroes, Nemesis, RecruitRace `say`; war and deed news through this module); no new helper.
+- L14: slave news (`slave_raid`, `slaves_freed`) passes `KC.WAR.backed` only with `ev.mark = squad`: Traces spawned the freed column (`vfreed`) or the
+  refugees of the raided side. A moved relation alone no longer counts. Sign: `war_held=` rises, `no_chain` in the Gov why line.
+- H10 (chronicle of standing) closed: the player's standing already reaches the world as `outlaw_pc_wanted`, `nemesis_title`, `deed` and base raid lines, all told here;
+  a separate chronicle would only repeat them. W15 (rivals' reputation talk) dropped: no data behind it, the ally ripple already moves rivals' relations.
+
 ## State and switches
 - Told-list in the conductor state (`ext.rumors`). Switch `runtime_off: rumors` (KMM_Gov). Language `LANG` "en". Mod KMM_Rumors in rules/load_order.json.
 

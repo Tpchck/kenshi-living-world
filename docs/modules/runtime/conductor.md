@@ -148,3 +148,4 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
   events with United Cities, Shek or Slave Traders as `a`.
 - Slave raids: chance x(1 + `flows.slave_demand_mult` 0.5 x min(1, n/10)) for a slaver with a fresh `KMM_Tempo.slave_demand()` mark (read under pcall). The mark is
   written only while Tempo `slave_caravan` is on (off by default), so the multiplier stays 1 until then. Sign: `slave_raid` from that faction within the mark's days.
+  Telling them (L14): `KC.WAR.backed` lets `slave_raid` and `slaves_freed` through only with `mark = squad` (a Traces column or refugees of the raided side); the model event itself stays in chronicle.log.

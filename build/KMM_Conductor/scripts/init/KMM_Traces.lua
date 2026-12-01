@@ -1921,7 +1921,7 @@ local function do_job(job, px, pz, py, pc)
   end
   stats.spawned = stats.spawned + 1
   stats.by_kind[job.kind] = (stats.by_kind[job.kind] or 0) + 1
-  if NAT.WAR_SQUAD[job.kind] and (stats.platoons or 0) > pl0 then NAT.war_mark(job.ev) end
+  if (NAT.WAR_SQUAD[job.kind] or (job.kind == "refugees" and job.why == "slave_raid")) and (stats.platoons or 0) > pl0 then NAT.war_mark(job.ev) end   -- L14: the victims of a slave raid walking away are its chain
   dlog(string.format("trace %s: %s (%s) at %.0f from player", job.kind, name, tostring(job.why), r))
   return true
 end

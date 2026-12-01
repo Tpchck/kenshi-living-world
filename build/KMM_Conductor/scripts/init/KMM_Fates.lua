@@ -242,7 +242,7 @@ end
 function M.emit(C, W, h, typ, text, extra)
   if M.DAY_EMITS >= (M.cfg().max_emits_day or 5) then return end
   M.DAY_EMITS = M.DAY_EMITS + 1
-  local ev = { type = typ, a = h.f, town_sid = h.s, town_name = M.tname(W, h), leader_name = h.n, status = h.st, text = text }
+  local ev = { type = typ, a = h.f, town_sid = h.s, town_name = M.tname(W, h), leader_name = h.n, status = h.st, text = text, met = ((h.met or 0) > 0) or nil }   -- met: the player's squad met this hero (Rumors tells such a fate first)
   if extra then for k, v in pairs(extra) do ev[k] = v end end
   pcall(C.emit, ev)
   M.log(string.format("[day %s] %s: %s", tostring(M.W and M.W.day), typ, text))

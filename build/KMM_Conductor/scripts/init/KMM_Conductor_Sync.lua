@@ -571,6 +571,7 @@ KC.WAR = { SCAN = 200,
             betrayal = true, ally_help = true, ally_failed = true, ally_joins = true, mobilized = true, demobilized = true, warlord_rose = true,
             faction_split = true, siege_started = true, siege_progress = true, siege_lifted = true, base_raid = true,
             town_captured = true, revolt = true, town_rejoined = true },
+  SLAVE = { slave_raid = true, slaves_freed = true },
   TOWN = { town_captured = true, revolt = true, town_rejoined = true } }
 function KC.WAR.on_emit(ev)
   local a, o = ev.a, ev.foe or ev.b   -- foe: the pair whose relation the event moved, when it is not a|b (ally_help: ally|attacker)
@@ -606,6 +607,7 @@ function KC.WAR.backed(ev, confirm)   -- -> true, why | false, why; confirm = ca
     return false, "no_engine_owner"
   end
   if ev.native == true then return true, "campaign" end
+  if KC.WAR.SLAVE[ev.type] then return ev.mark == "squad", ev.mark == "squad" and "squad" or "no_chain" end   -- L14: a slave chain is told only with a platoon of it in the save; a moved relation alone does not make one
   if ev.mark then return true, ev.mark end
   return false, "no_mark"
 end
