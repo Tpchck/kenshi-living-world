@@ -64,7 +64,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | E5 | BUILT | 07a0923 roads.taxes | | |
 | E6 | PARTLY | refugees f23b705, food caravans 8ef8670, famine 21bc5a9; road closed by beasts, escorts after losses not done | samurai escort travellers NB:20 | U (arrival), M, Traces/Conductor |
 | E7 | DUP | LOOT_THE_DEAD on 14 packages; NPC selling of loot unproven, not pursued | AP:166 | |
-| E8 | OPEN | local smiths: stock by land (T-009 overlap) | | D, M, economy.py vendor lists (+weapon_share read) |
+| E8 | CLOSED (culture shop lists, T-009 step 3) | local smiths: stock by land (T-009 overlap) | | D, M, economy.py vendor lists (+weapon_share read) |
 | E9 | BUILT | 799d5ba purses by wealth, f38cac9 fixed purses | | |
 | E10 | BUILT | 9ac80ce | | |
 | E11 | DONE (data) 22792c3: 13 vanilla pay dialogues carry the pay script; | faucets e900189, bank d8f7f07, ladder 412623a/c84893c, min 500 cats 4694989, debt exempt a7bdd89; vanilla payments (tax, tribute, toll dialogues) never reach KC.PAY.credit (state.md Next 2; audit C last row) | | U ("run lua script" on a pay line), M, Conductor_World + payscript.py + base_raids |
@@ -119,7 +119,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | id | status | evidence / what is left | vanilla ref | left |
 |---|---|---|---|---|
 | H1 | BUILT | 07a0923 roads.holds | | |
-| H2 | OPEN | a faction's buildings hold its own things | | D (fill rule unread), M, loot_places.py |
+| H2 | OPEN (needs a save read of containers; world-and-economy.md) | a faction's buildings hold its own things | | D (fill rule unread), M, loot_places.py |
 | H3 | BUILT | d3f6b59 research links | | |
 | H4 | BUILT | 1aaedb3 relic expeditions, RelicRace | | |
 | H5 | BUILT | Town "a town at work" (town.md:22) | | |
@@ -149,7 +149,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | A1 | BUILT | 571add9 successor rows (stream-living.md:137) | | |
 | A2 | DONE (five wealth rows) | rows for Kaizo, Rusty Raiders, Surgeons, small factions | | D, S-M (low) |
 | A3 | BUILT | 445d72a | | |
-| A4 | PARTLY | 42e0389 brains `skeleton_repair`; kits and limbs for robot squads not done | | D, S, cyber stream |
+| A4 | DONE (robot kits and limbs) | 42e0389 brains `skeleton_repair`; kits and limbs for robot squads not done | | D, S, cyber stream |
 | A5 | DONE 01.12: Work for Cats wage 6-60 cats an hour (was 20-200; workshop ini, backup in backup/third_party; a mod update restores it) | 2f4d0e7 weapon bonus on Astartes; dormant queen/daemon content stays closed (931919f); Work for Cats wage now allowed (memory 01.12 "any files", backup) | | D third-party .ini, S |
 | G1 | BUILT | Bridge, plugin ws override; ws_set on our states unproven | | sign |
 | G2 | PARTLY | worker-thread hooks f2980e6, 147a84a; one count-only bus not done | | U, S-M, KMM_Gov.lua (hub) |
