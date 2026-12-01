@@ -74,7 +74,7 @@ def t_selfoff(lua):
       M.rot_try = function() error("boom") end
       for d = 0, 10 do M.day(ST, CS, d, EMIT) end
       assert(ST.rot_off, "rot_off set"); assert(ST.last_day == 10, "stock keeps running")
-      assert(not next(EV) or true)
+      assert(not next(EV), "no events on self-off")
     """)
 
 

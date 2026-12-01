@@ -67,7 +67,8 @@ local function evs(ty) local n, last = 0, nil; for _, e in ipairs(C.state().even
 local D = O._M.data(C)
 -- город и банда региона
 local rg, town, gang
-for nm, r in pairs(D.regions) do if #r.towns > 0 and #r.gangs > 0 then rg, town, gang = nm, r.towns[1], r.gangs[1]; break end end
+local RGN = {}; for nm in pairs(D.regions) do RGN[#RGN + 1] = nm end; table.sort(RGN)   -- fixed order: pairs() order is not stable
+for _, nm in ipairs(RGN) do local r = D.regions[nm]; if #r.towns > 0 and #r.gangs > 0 then rg, town, gang = nm, r.towns[1], r.gangs[1]; break end end
 check(rg and town and gang, "region with town and gang")
 PCS = {}; CHARS = {}
 local pc = MKCH("Beep", pf or "player", town.x + 500, town.z + 500, { player = true, platoon = "player_squad" })
@@ -114,7 +115,7 @@ CLOCK = CLOCK + 50; tick(501.5)
 check(#NM.rivals() == 2, "max_rivals respected: " .. #NM.rivals())
 -- 4) преследование: игрок ушёл в другой регион
 local rg2, town2
-for nm, r in pairs(D.regions) do if nm ~= rg and #r.towns > 0 then rg2, town2 = nm, r.towns[1]; break end end
+for _, nm in ipairs(RGN) do local r = D.regions[nm]; if nm ~= rg and #r.towns > 0 then rg2, town2 = nm, r.towns[1]; break end end
 PCS[1] = MKCH("Beep", pf or "player", town2.x + 300, town2.z + 300, { player = true, platoon = "player_squad" }); CHARS = { PCS[1] }
 for d = 502, 504 do tick(d) end
 check(r1.r == rg2 and r1.hr == rg2, "rival follows the player to " .. tostring(rg2) .. ": " .. tostring(r1.r))
@@ -153,8 +154,9 @@ local navg = 0; for _, r in ipairs(NM.rivals()) do if r.pg.dead == r1.n then nav
 check(navg == 0, "no avenger sworn for the rival himself")
 -- 8) мозг NPC: NPC бьёт NPC другой фракции -> прозвище, ранг, постоянный отряд, награда ядра, слава павшего переходит
 local S = C.state()
-local og; for _, r in pairs(D.regions) do for _, g in ipairs(r.gangs) do if not og and S.F[g] and not O.lawful(g) then og = g end end end
-local law; for fid in pairs(S.F) do if fid ~= og and fid ~= pf and O.lawful(fid) then law = fid; break end end
+local og; for _, nm in ipairs(RGN) do local r = D.regions[nm]; for _, g in ipairs(r.gangs) do if not og and S.F[g] and not O.lawful(g) then og = g end end end
+local FIDS = {}; for fid in pairs(S.F) do FIDS[#FIDS + 1] = fid end; table.sort(FIDS)
+local law; for _, fid in ipairs(FIDS) do if fid ~= og and fid ~= pf and O.lawful(fid) then law = fid; break end end
 check(og and law, "outlaw gang and lawful faction for the NPC brain: " .. tostring(og) .. " / " .. tostring(law))
 local gang = og
 PLTS = {}   -- fid -> platoons the stub faction lists (the registry finds the squad by key there)

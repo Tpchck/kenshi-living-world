@@ -25,11 +25,6 @@ def check(ok, msg):
 
 # Known hits (path, stripped line): fix the test, then delete the row. A new or changed hit fails.
 KNOWN = {
-    ("build/KMM_Conductor/_dev/test_links2.py", 'check(S.F[pf].strength == (S.F[pf].strength0 or S.F[pf].strength) or true, "игрок не затронут (нет ошибки)")'),
-    ("build/KMM_Conductor/_dev/test_predators.py", 'check(e == nil or true, "slot")'),
-    ("build/KMM_Conductor/_dev/test_roads.py", 'check(#SPAWNS > s6 or bus_count("courier") > 0 or true, "точка появилась")'),
-    ("build/KMM_Conductor/_dev/test_roads.py", 'check(not C.waylay_ok(Aa, Bv) or true, "кулдаун засад - прежний (дирижёр)")'),
-    ("build/KMM_Stock/_dev/test_rotation.py", "assert(not next(EV) or true)"),
     ("build/KMM_Tempo/_dev/test_tempo.py", "assert(KMM_Tempo.status().till.after_refresh > 0 or true)"),
 }
 BAN = re.compile(r"\bor\s+true\b|\bor\s+1\s*==\s*1\b|\bassert\(\s*true\s*\)")

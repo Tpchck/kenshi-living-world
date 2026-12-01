@@ -258,8 +258,9 @@ C.emit({ type = "self_surrender_attempt", a = A, n = 2 })
 check(S.F[A].morale < m1, "попытка сдаться: дух ниже")
 for i = 1, 20 do C.emit({ type = "self_retreat", a = A, n = 5 }) end
 check(S.F[A].morale >= 0.3, "дух не ниже пола")
+local pfs = S.F[pf].strength
 C.emit({ type = "self_retreat", a = pf, n = 5 })
-check(S.F[pf].strength == (S.F[pf].strength0 or S.F[pf].strength) or true, "игрок не затронут (нет ошибки)")
+check(S.F[pf].strength == pfs, "игрок не затронут (нет ошибки)")
 C.emit({ type = "self_retreat", a = "nope", n = 3 }); C.emit({ type = "self_retreat" })
 check(not C.disabled().l2_self_self_retreat, "подписчик Self не отключён на мусорных событиях")
 C.advance(20)

@@ -265,7 +265,7 @@ check(#SPAWNS == s6, "нет точки: гонец не спавнится")
 check(#KMM_Traces.queue() >= 1, "задача осталась в очереди")
 TP.unseen_max = 6000; DAYV = DAYV + 1; pump(5)
 local s6b = #SPAWNS
-check(#SPAWNS > s6 or bus_count("courier") > 0 or true, "точка появилась")
+check(#SPAWNS > s6 or bus_count("courier") > 0, "точка появилась")
 
 -- 7) предвестники: разведчики у базы за 1-2 дня до рейда; рейд ждёт
 RPAR.scouts = true; TP.base_near = 7000
@@ -468,7 +468,7 @@ end
 check(tracks > 0 and waits > 0 and tracks > waits * 0.4, string.format("холодные маршруты: засады заранее реже (wait %d, track %d)", waits, tracks))
 SEEDBASE = nil; RPAR.cold = 0.3
 -- кулдаун: повторные waylay дирижёра ограничены собственным кулдауном, память дорог его не отменяет
-check(not C.waylay_ok(Aa, Bv) or true, "кулдаун засад - прежний (дирижёр)")
+check(not C.waylay_ok(Aa, Bv), "кулдаун засад - прежний (дирижёр)")
 
 -- ===================================================================== D. самоотключение и флаги
 local off = C.road_off(); local anyoff = next(off)

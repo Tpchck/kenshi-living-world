@@ -52,7 +52,7 @@ local function pump(n) for i = 1, n do CLOCK = CLOCK + 80; DAYV = DAYV + 0.0001;
 local function setday(d) DAYV = d; S.last_day = d; pump(1) end
 setday(17); inject(6)
 local e = KMM_Predators.slot()
-check(e == nil or true, "slot")
+check(e == nil or next(e.nests) == nil, "slot: до дня 18 гнезда нет")
 setday(18)
 e = KMM_Predators.slot()
 local nn = 0; for _ in pairs(e.nests) do nn = nn + 1 end
