@@ -47,7 +47,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | L10 | BUILT | c82df06, 14984ff, Outlaws racket; rackets confirmed in game (state.md) | | |
 | L11 | BUILT | ea87585 Shek patrols free the caged | | |
 | L12 | DONE (data) | 97900 is already the measured-rate task (enum 282); Holy death dropped by the lore check (Holy Nation enslaves, KILL is a cannibal task) | ea87585 cannibal eating (only 1531903; 42e0389 skips packages with the vanilla kill); no day gate, no Holy death | gate = EAT_A_RANDOM_CAGE_OCCUPANT_MEASURED_RATE AP:219; Holy = KILL_A_RANDOM_CAGE_OCCUPANT AP:225; beating on escape is vanilla NB:13-14 | REFINE, D, S, living `wardens` (cannibals) + stream town (Holy keepers) |
-| L13 | PARTLY | a8985ee mob alarm; bribe, snitch, guild cover, ransom not done | bribe lines exist, honourable guards refuse NB:68 | D, S-M, living street; ransom = bail window probe (U) |
+| L13 | PARTLY | a8985ee mob alarm; bribe (not honourable guards only), guild cover, ransom not done; snitch dropped by the lore check 01.12 (no vanilla line) | bribe lines exist, honourable guards refuse NB:68 | D, S-M, living street; ransom = bail window probe (U) |
 | L14 | OPEN | chronicle tells only real slave chains | | P runtime, S, Conductor chronicle (text side) |
 | L15 | OPEN | bar informer sells a lead | | D dialogue, S-M (low) |
 | L16 | PARTLY | hunter half e504677; assassins with a named target not done | | U (arrival), M, Traces |
@@ -97,12 +97,12 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | B5 | PARTLY | unarmed warbands e98b027; crossbow roles, proof tokens not done | | D, M, wardrobe (low) |
 | B6 | BUILT | e98b027 unarmed level; hides DUP (2f4d0e7: vanilla part health covers them); armour cost refused (ADR 0016) | | |
 | B7 | BUILT | e98b027 glove clones, aad75fa bracers; plates blocked (name not found) | | |
-| B8 | PARTLY | f5cb2ad ladder, contracts; R7 guards at Astartes camps, R12 flesh broker "choose recruiting" not done | | D (R7) S-M; U probe (R12) S; recruits.py |
+| B8 | PARTLY | f5cb2ad ladder, contracts; R7 dropped by the lore check 01.12 (recruits.md:38-45: camps guarded, Silent Camp unowned); R12 flesh broker "choose recruiting" not done | | D (R7) S-M; U probe (R12) S; recruits.py |
 | B9 | PARTLY | f5cb2ad coverage T5, audit R9; T11 RecruitRace sees mod uniques not done | | P poll + setFaction probe sign, S, KMM_RecruitRace.lua |
 | B10 | BUILT | RecruitRace mercenary watch, setContractJob (recruitrace.md:26) | | |
 | B11 | BUILT | Nemesis growth (nemesis.md:22), fe827c0 | | |
 | B12 | PARTLY | remnants join 1e1e9be, services outlive keeper f23b705; body price by race is vanilla | EB:283 slave price x race factor | none left |
-| B13 | OPEN | start squad meets rivals of its own world | | D, M, castaway/fix `rivals` + lore check |
+| B13 | DROPPED | lore check 01.12: the Castaway Hub rivals went on 26.11 (castaway.py:1-8), no world is named in data; start squad meets rivals of its own world | | D, M, castaway/fix `rivals` + lore check |
 
 ### Ecology
 | id | status | evidence / what is left | vanilla ref | left |
@@ -110,7 +110,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | K1 | DONE (data) | addSmell forbidden; vanilla blood hunting exists on 2 packages | HUNTING_BLOODSMELL AP:224, AP:464-465; ingame-instructions.md:71 | D, S, behavior stream (attach the vanilla task to carrion and pack predators) |
 | K2 | BUILT | 07a0923 roads.herds, 42e0389 land legs | | |
 | K3 | BUILT | 3a541f7 | | |
-| K4 | OPEN | NPC beast hunters, roaming workers on rich ground | | D relations + roaming, M, fix relations; U effect |
+| K4 | OPEN (hunters only) | NPC beast hunters (relations from hunter factions to wildlife factions, ecology-world.md:80-82); roaming workers dropped by the lore check 01.12 (node use away from towns unproven) | | D relations + roaming, M, fix relations; U effect |
 | K5 | OPEN | older beasts far from walls, second season, unused creatures | | D, S-M (low) |
 | K6 | PARTLY | (a) crop raids DUP: race goal 43892 (stream-living.md:109); (b) knocked-out eaten not done | EAT_A_RANDOM_KO_BODY 0 users AP:221 | U probe, S, living |
 | K7 | OPEN | beast books lead to beasts | | D text, S (low) |
