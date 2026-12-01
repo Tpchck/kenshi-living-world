@@ -160,6 +160,36 @@
    ],
    "base": "T2",
    "leader": "T3"
+  },
+  {
+   "faction": ["FACTION", "Rusty Raiders", "5007316-Rusty Raiders FACTION.mod"],
+   "base": "T2",
+   "leader": "T3",
+   "_why": "A2 01.12: mod faction without a row took the default mid T0/T1 window (variants only from T0 and T1); gang with mod gear: 37% of worn refs T4 or relic, 17% crossbows (additions only, nothing lowered)"
+  },
+  {
+   "faction": ["FACTION", "Guild of Surgeons", "1532969-Guild of Surgeons.mod"],
+   "base": "T2",
+   "leader": "T3",
+   "_why": "A2 01.12: mod faction without a row took the default mid T0/T1 window (variants only from T0 and T1); professional guild, 98 characters, a third of worn refs T4 (additions only, nothing lowered)"
+  },
+  {
+   "faction": ["FACTION", "Clownsteaders", "5008123-Kaizo.mod"],
+   "base": "T1",
+   "leader": "T2",
+   "_why": "A2 01.12: mod faction without a row took the default mid T0/T1 window (variants only from T0 and T1); Kaizo town people; 34% of worn refs T4 already (additions only, nothing lowered)"
+  },
+  {
+   "faction": ["FACTION", "Cyber Punks", "64-Towns Expansion.mod"],
+   "base": "T2",
+   "leader": "T3",
+   "_why": "A2 01.12: mod faction without a row took the default mid T0/T1 window (variants only from T0 and T1); Towns Expansion town people; a quarter T4 (additions only, nothing lowered)"
+  },
+  {
+   "faction": ["FACTION", "Skeleton Sultans", "5008243-Sailback.mod"],
+   "base": "T2",
+   "leader": "T3",
+   "_why": "A2 01.12: mod faction without a row took the default mid T0/T1 window (variants only from T0 and T1); Sailback traders; 58% of worn refs T3 or T4 (additions only, nothing lowered)"
   }
  ],
  "_factions_doc": "base/leader — тир рядовых/лидеров (из потока D). Класс богатства: base T2+ = rich, T1 = mid, T0 = poor; OT_BANDIT без записи = poor, остальные = mid.",
@@ -252,7 +282,16 @@
    "owner_add_options": 2,
    "new_share": 0.08,
    "chance": 25,
-   "hard_cap": 60
+   "hard_cap": 60,
+   "roles": {
+    "_doc": "B5 01.12: a faction whose own squad templates already carry crossbows (share of members >= min_ratio, at least min_members members) gives its guard and soldier roles (gear map roles of the squad: patrol or assault AI, guard squads) a crossbow with chance min(cap, share * mult), once, on top of new_share. Characters that have crossbows keep owner_add_options. Never WH.",
+    "enabled": true,
+    "roles": ["guard", "soldier"],
+    "min_ratio": 0.15,
+    "min_members": 8,
+    "mult": 0.5,
+    "cap": 0.2
+   }
   }
  },
  "vendors": {

@@ -467,6 +467,20 @@ def build(ctx, s, rules):
                     fac_char_mult[fn][r.target] += 1
                     fac_role_mult[fn][rl_][r.target] += 1
                     char_roles[r.target][rl_] += 1
+    # B5 crossbow roles: a faction whose own squad templates already carry crossbows (data: share of members) gets crossbowmen among its
+    # guard and soldier roles, in proportion to that share (never above the cap); nothing is invented for a faction the data shows no crossbow in
+    XR = rules["weapons"]["crossbow"].get("roles") or {}
+    xb_fac_share = {}
+    if XR.get("enabled"):
+        _n, _x = collections.Counter(), collections.Counter()
+        for _c, _f in char_fac.items():
+            if _c in M and M[_c].type_name == "CHARACTER":
+                _n[_f] += 1
+                _x[_f] += bool(M[_c].refs.get("crossbows"))
+        for _f, _k in _n.items():
+            if _k >= XR["min_members"] and _x[_f] / _k >= XR["min_ratio"]:
+                xb_fac_share[_f] = min(XR["cap"], _x[_f] / _k * XR["mult"])
+        s.report["crossbow_role_factions"] = len(xb_fac_share)
     leaders -= ranks   # 2026-11-15 плейтест: все туманники в одном Armoured Hood — общий шаблон лидера и рядовых
 
     # география огнестрела (B4 Н9/И8): множитель частоты ствола по расстоянию дома шаблона до ближайшей мастерской
@@ -985,7 +999,10 @@ def build(ctx, s, rules):
         if not is_wh:
             XB = WR["crossbow"]
             has_xb = bool(ch.refs.get("crossbows"))
-            if has_xb or (ncls in WR["classes"] and ch.refs.get("weapons") and rng.random() < XB["new_share"]):
+            xr_share = xb_fac_share.get(fname, 0) if (not has_xb and set(char_roles.get(sid, ())) & set(XR.get("roles", ()))) else 0
+            if has_xb or (ncls in WR["classes"] and ch.refs.get("weapons") and (rng.random() < XB["new_share"] or (xr_share and rng.random() < xr_share))):
+                if not has_xb and xr_share:
+                    stat["crossbow_role_candidates"] += 1
                 have_x = {r.target for r in ch.refs.get("crossbows", [])}
                 gotx = []
                 for _ in range(XB["owner_add_options"] if has_xb else 1):

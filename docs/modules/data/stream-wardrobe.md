@@ -34,6 +34,12 @@ last_verified: 2026-11-23
 - `slots_ext` clones (eyes/neck) are offered to races on the human, Shek (bone_male) and hive (Cute_Hive_*, Hivers_PrincessRM) meshes (`human_mesh_rx`, T-012 step 4); queens, progenitors, soul bodies and children stay out (`human_deny_rx`); fix `race_link` then writes the mod races beside their base.
   A clone bigger than its plugin box (`sections`: eyes 3x1, neck and gloves 2x2) gets its footprint cut to the box (`slotx_footprint_fitted`); the build
   fails on any ARMOUR of those slots that does not fit (`SLOT FOOTPRINT`).
+- Crossbow roles (B5, rules `weapons.crossbow.roles`): a faction whose own squad templates already carry crossbows (>= 15 % of >= 8 members; 13 factions in the
+  merged data) gives characters of its guard and soldier roles (the gear-map role of their squad) one crossbow with chance min(0.2, share * 0.5), on top of the
+  8 % `new_share`; WH factions excluded; owners keep their variants. Counters `crossbow_role_factions`, `stat:crossbow_role_candidates`. Test
+  tools/test/test_wardrobe_roles.py. Proof tokens (CB21): closed, a live or dead bounty turn-in already proves the deed (combat-body.md 21).
+- Wealth rows (A2): Rusty Raiders, Guild of Surgeons, Cyber Punks, Skeleton Sultans T2/T3, Clownsteaders (Kaizo) T1/T2 in `factions`; before, they took the
+  default mid T0/T1 window. Variants are only added, no worn item is removed. Not given a row: bandit-type factions (a row would move them from poor to mid).
 - `bare_hands` (rules `bare_hands`, B6 b / CB20): bare-hand fighters the lore already gives. Data shows Tinfist (unarmed 110), the Anti-Slaver unarmed
   templates (80, 60) and Gorillo Bandit (no weapon refs, unarmed 30); only the Gorillo STATS and character level are raised to 60 (never lowered, only if no
   user of the STATS is armed). Fishmen Hunters hold a spear in data and stay as they are. NPC side only: the player's move unlock levels are not touched.
@@ -93,7 +99,7 @@ last_verified: 2026-11-23
   the same walls. Log sign: `gear by place: <sid> capped template (spawn|town|target)`; counters `gear_checked/kept/capped`.
 
 ## State and switches
-- Per-part `enabled` in rules/streams/wardrobe.json (11 flags); features.json keys `slots_ext`, `dedup_pools`. Saves: new variants apply to newly spawned
+- Per-part `enabled` in rules/streams/wardrobe.json (11 flags; crossbow `roles` has its own); features.json keys `slots_ext`, `dedup_pools`. Saves: new variants apply to newly spawned
   characters only.
 
 ## Known defects and their root cause
