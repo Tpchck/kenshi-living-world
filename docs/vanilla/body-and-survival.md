@@ -56,6 +56,7 @@ Which file values apply: rebirth.mod overrides part of gamedata.base, including 
 - Two ways down: a vital part below zero, or blood below zero [guide Z]. Unconscious is not dead.
 - KO point K = 10 + 75 x Toughness/100, that is -10 to -85 [guide Z][wiki: Toughness]. [game files] confirmed: ko point 10 and 85.
 - Knockout time: base 20 plus terms for damage to vitals, parts below zero and lost blood, times 3.0 (Toughness 0) to 0.75 (100). Part weights: head 2, chest and stomach 1, limbs 0.5 [guide Z]. [game files] confirmed: base 20, mults 3.0/0.75, part "KO mult" 2/1/0.5.
+- Fall-to-death window (time from a blood or vital knockout to death by bleeding): [unproven] not measured. A save holds the state at one moment (blood, bleed, KO timer), not a time series, so tools/kmod.py cannot read the window; it needs two saves or a log of a fall. Only the parts above are known.
 - When the timer ends with vitals between -K and 0 the character gets up hurt; below -K it is a recovery coma until the part is above zero again [guide Z][wiki].
 - After a blood-loss knockout, blood must climb above 25 to clear it [guide Z]; another reading: a second blood knockout needs -25 [guide Z, medical page].
 - Playing dead: if the whole squad is down, conscious members pretend until enemies leave. Any order makes them rise; stealth keeps them down [guide Z].

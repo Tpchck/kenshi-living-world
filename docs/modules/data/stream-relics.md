@@ -3,7 +3,7 @@ name: stream-relics
 kind: data
 pillar: P4
 status: on
-switch: "rules/streams/relics.json: faction_balance, arms, rival_danger, soul_echo, astartes_chapters, expeditions, hunters (enabled flags)"
+switch: "rules/streams/relics.json: faction_balance, arms, rival_danger, soul_echo, astartes_chapters, expeditions, hunters, wild_ecology (enabled flags)"
 files:
   - "tools/streams/relics.py"
   - "rules/streams/relics.json"
@@ -36,10 +36,19 @@ last_verified: 2026-11-23
   met party is loot and the items stay in the world. These parties are the data answer to "others hunt the relics": they spawn in the relic regions
   by world state, so no arrival is needed. Counter `expedition_finds`; test tools/test/test_relic_finds.py. Sign: a party leader with the item in a save.
   Unproven [?]: that the engine puts a character's inventory refs into the spawned leader's pack (as it does for named characters with `inventory`).
+- `wild_ecology` (K5, `_wild_ecology`, test tools/test/test_wild_ecology.py; ideas ecology-world 9 and 10): far from walls only, the 41 biomes
+  with no civilised town (pa_zone zones). `ages`: animal squad templates that only remote homeless spawns or nests use (73 of 723 changed; 575 shared
+  with towns, factions, campaigns or starts stay; 67 unused stay) raise adult members aged 50..110 by 15, cap 125 (125, 150, 200 already exist in
+  vanilla data); babies stay. `mild_season`: 17 remote biomes with one steady season (strength min = max, with weathers) get a second season, a
+  copy at strength 0.4..0.7 (Desert Summer is 0.5..1.0), equal length weight; 12 copies, sids 829400-829499, no new weather record. Counters
+  `wild_age_squads/members/shared/unused/nothing`, `wild_season_copies/biomes/skipped`. Unproven [?]: that the engine reads the season length
+  numbers of a biome as a relative weight (single-season biomes hold 1, Desert 900 and 300), that the engine accepts a second season, and that a
+  squad age above 100 grows the body (125 exists in vanilla). Sign: two season names in one remote region over weeks; bigger animals in remote
+  squads of a save. Not done: placing the unused unique creatures (reachability by dialogue, campaigns, starts unchecked).
 - `soul_echo`, `rival_danger`, `expeditions` write data the conductor RelicRace and Nemesis read (rivals.json, relicrace.json via tools/conductor/).
 
 ## State and switches
-- Seven enabled flags in rules/streams/relics.json. Nothing in the save except spawned squads that live on.
+- Eight enabled flags in rules/streams/relics.json (wild_ecology also has `ages` and `mild_season`). Nothing in the save except spawned squads that live on.
 
 ## Known defects and their root cause
 - Hunters pass does not re-check the faction_balance corridors (archetype shares) after its raise; report `hunters:<biome> h/H -> h'/H'`.

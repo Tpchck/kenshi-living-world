@@ -310,6 +310,8 @@ def build(ctx, s, rules):
         _rival_danger(ctx, s, RD, set((rules.get("arms") or {}).get("relic_biomes", [])), fb_ref,
                       dict(shares=shares, fc=fc_f, uc=uc_f, Mv=Mv, tol=tol, floor=floor) if FB.get("enabled") else None,
                       FB.get("vanilla_mods", []))
+    # --- K5 wild ecology: older beasts and a milder second season far from walls (data only)
+    _wild_ecology(ctx, s, rules.get("wild_ecology") or {})
     # --- T-003 HUNTERS (P1, the hunted world): hunter squads take a fixed share of the humanoid road spawns; before the WH budget ---
     _hunters(ctx, s, rules.get("hunters") or {})
     import sys
@@ -713,6 +715,81 @@ def _rival_danger(ctx, s, RD, relic_biomes, fb_ref, fb, vanilla_mods):
                 s.report["rival_danger_entries_set"] += 1
         s.report["rival_danger_biomes"] += 1
         s.report["rival_danger_upscaled_biomes"] += Q > 1
+
+
+def _wild_ecology(ctx, s, WE):
+    """K5 (roadmap, docs/ideas/ecology-world.md 9 and 10), data only, existing records. Remote biomes = the 41 biomes with no
+    civilised town (pa_zone zones, the same rule as power armour).
+    ages: an animal squad template whose only users are homeless spawns or nests of remote biomes (no town, faction, campaign,
+      start or other template refers to it) raises the age (third number of an `animals` ref) of adult members in
+      [min_age, max_age] by `bonus` up to `cap`; babies and ages above max_age stay. Templates shared with civilised places stay.
+    mild_season: a remote biome with one season that holds weathers and a steady strength (min == max) gets a second season, a
+      copy of it with the strength limits `strength_min`..`strength_max` (the Desert Summer range is 0.5..1.0), same length weight.
+      One copy per original season, fixed sids `sid_base` + n. The region keeps its weather family: no new weather record."""
+    if not WE.get("enabled"):
+        return
+    import collections
+    import pa_zone
+    M = ctx.M
+    W = pa_zone.World(ctx, s, pa_zone.load_rules())
+    _, _, remote, _ = W.zones()
+    rem = set(remote)
+    AG = WE.get("ages") or {}
+    if AG.get("enabled"):
+        use = collections.defaultdict(list)
+        for it in M.values():
+            for cat, rs in it.refs.items():
+                for x in rs:
+                    if M.get(x.target) is not None and M[x.target].type_name == "SQUAD_TEMPLATE":
+                        use[x.target].append((it, cat))
+        for sq in ctx.all("SQUAD_TEMPLATE"):
+            an = [r for r in sq.refs.get("animals", []) if (r.v0, r.v1, r.v2) != DELETED_REF]
+            if not an or not ctx.in_game(sq.sid):
+                continue
+            u = use.get(sq.sid, [])
+            if not u:
+                s.report["wild_age_unused"] += 1
+                continue
+            if not all(it.type_name == "BIOME_GROUP" and cat in ("homeless spawns", "nests") and it.sid in rem for it, cat in u):
+                s.report["wild_age_shared"] += 1
+                continue
+            new, n = [], 0
+            for r in sq.refs["animals"]:
+                v2 = r.v2
+                if (r.v0, r.v1, r.v2) != DELETED_REF and AG["min_age"] <= v2 <= AG["max_age"]:
+                    v2 = min(AG["cap"], v2 + AG["bonus"])
+                    n += v2 != r.v2
+                new.append(Ref(r.target, r.v0, r.v1, v2))
+            if n:
+                s.change(sq.sid, set_refs={"animals": new})
+                s.report["wild_age_squads"] += 1
+                s.report["wild_age_members"] += n
+            else:
+                s.report["wild_age_nothing"] += 1
+    MS = WE.get("mild_season") or {}
+    if MS.get("enabled"):
+        twin, k = {}, 0
+        for bid in sorted(rem):
+            b = M.get(bid)
+            ss = [r for r in (b.refs.get("seasons", []) if b else []) if (r.v0, r.v1, r.v2) != DELETED_REF]
+            if len(ss) != 1:
+                continue
+            se = M.get(ss[0].target)
+            lo, hi = float(se.values.get("weather strength limit min", 1.0)), float(se.values.get("weather strength limit max", 1.0))
+            if not se.refs.get("weathers") or lo != hi:
+                s.report["wild_season_skipped"] += 1
+                continue
+            if se.sid not in twin:
+                sid = f"{int(MS['sid_base']) + k}-{s.mb.filename}"
+                k += 1
+                c = s.new("SEASON", f"{se.name} (mild)", template=se.sid, sid=sid,
+                          values={"weather strength limit min": F32(MS["strength_min"]), "weather strength limit max": F32(MS["strength_max"])})
+                twin[se.sid] = c.sid
+                s.report["wild_season_copies"] += 1
+            s.change(bid, set_refs={"seasons": [ss[0], Ref(twin[se.sid], ss[0].v0, ss[0].v1, ss[0].v2)]})
+            s.report["wild_season_biomes"] += 1
+        if k > int(MS.get("sid_count", 100)):
+            raise RuntimeError("wild_ecology: season copies over the sid range")
 
 
 def _hunters(ctx, s, HR):
