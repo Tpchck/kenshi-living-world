@@ -46,3 +46,13 @@ weights are not density).
   Mercenary camps; Bugmaster bounty 100,000 (Shek, Cities).
 - Proposal: leave thin on purpose (the ring is a waiting room). Candidate: bounty hunters leaving the camp toward the
   Bugmaster get a Chronicle line when the bounty is claimed; reuses road_hunters and the bounty rows, no new squads.
+
+## Lore check 01.12: nothing built
+The regions are not thin: vanilla and the merged mods already fill them. Facts from world_ref:
+- Howler Maze: a crab nest, crab raiders, the New Crab Chief and Oni remnants. Of its four towns, only Hideout of Wanted belongs to Empire Criminals.
+- Royal Valley: Southern Hive scouts and patrols. The vanilla "Deadhive Overrun South" variant already covers the fall of the Queen.
+- Venge: thralls, beam bots and hunters. Scavengers do not roam there.
+- Ashlands: 11 mod towns (Ashland Dome I-VI, the Outpost, Cat-Lon's Exile, ruins) and four nests. The vanilla note "no towns" is out of date for this build.
+- Watcher's Rim: the bounty hunter and mercenary camp nests. Its towns are Watcher's Camp and a spider camp marker.
+- Crabby Islands: crabs and skimmers; left as is.
+All squad rows are dropped. None is supported, and each would be a second system next to the vanilla spawns. Text lines only, if a record backs them.
