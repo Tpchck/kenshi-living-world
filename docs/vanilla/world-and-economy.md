@@ -170,6 +170,10 @@ Files
 - Forums: https://steamcommunity.com/app/233860/discussions/0/ + 1741105805754201818, 1648792158831430879, 1750147885670533499, 1741105805752806751, 1471969431595511618
 - Wiki/article (snippet): https://kenshi.fandom.com/wiki/Bounty ; https://kenshi.fandom.com/wiki/Assassination ; https://www.iskmogul.com/kenshi-holy-nation-world-states/amp/
 
+## What a faction's buildings hold (H2, read 01.12 from the merged data)
+- Lever: FACTION `item spawns` bar / HQ / armoury / resident / treasure, each a VENDOR_LIST ref (v0 100 in all but two rows, the other 25). Only 12 of about 320 factions use them (Deadcat, Swampers, Trade Ninjas, Mongrel, Skeletons and Skeleton MkII races as `robot house`, Cyborgs, Big Dave's Ninjas, Victor's Hideout, Clownsteaders); the rest hold what their building types hold by default. 13 HQ, 8 resident, 7 armoury, 4 bar, 2 treasure rows.
+- Not readable from data or any doc: which containers each field fills, whether each fill is once per first population, and how list entries are dealt. Without that, adding the fields to every faction is an unmeasured loot change with an inflation risk; nothing is built. Needs a save read of container contents before and after (roadmap H2 stays open for that read).
+
 ## Not found / unclear
 
 - Not read: Reddit (not accessible), Fandom pages (refused), Steam guides 2076066882 and 2359162973 (rate limited). Guide coverage of slavery, world states, cannibals and raids is therefore weak: reread these first.

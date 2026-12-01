@@ -214,6 +214,12 @@ World audit follow-up:
   treasure lists, augmented warbands through the vanilla CHARACTER `robot limbs`; returned limbs (`returned`) are described in stream-living.md and
   stream-traces.md. Seeded by `seed`, so a rebuild gives the same world. Counters `cyber_price_*`, `cyber_shop_*`, `cyber_loot_*`, `cyber_lair_*`,
   `cyber_warband_*`, `limbs_*`. Sign: a slaver or manhunter squad shows a robotic limb in its camp loot; a shop of a cultural town lists limbs.
+- Robot kits (A4; cyber.json `robots`, `cyber.apply_robots`, fixed sids 829600-829601 in KMM_Fix, test tools/test/test_cyber.py): every non-trader squad with a
+  member of a playable robot race (own record or squad race override, not the faction's race list) that carries no repair kit gets the list `KMM Robot repair kits`
+  (Skeleton Repair Kit, Authentic Skeleton Repair Kit; chance 50) and `KMM Robot spare limbs` (6 Skeletons-origin limbs up to T2; chance 30) on its `vendors`, so the
+  NPC repair tasks (behavior `skeleton_repair`) find kits and a fallen skeleton leaves parts. Counters `cyber_robot_kit_squads`, `cyber_robot_limb_squads`,
+  `cyber_robot_limbs`, `cyber_robot_has_kit` (real data 30.11: 69 / 69 / 6 / 156). Load cost: 2 records and 138 ref edits at build, nothing at load or per tick.
+  Unproven in game: that the list is carried as pocket loot and that a repair task consumes a kit from it.
 - Beast hunters (K4 hunters only, `beast_hunters`, fix.beast_hunters after `rivals`, switch `enabled`, test tools/test/test_beast_hunters.py): Tech Hunters,
   Bounty Hunters and Cannibal Hunters get relation -60 to every wild beast faction, so their ordinary attack-enemies fires on a beast they meet.
   A beast faction is picked by data: it owns animal squads, no squad of people (one `_test` squad aside), no robot, playable or grazer race (special

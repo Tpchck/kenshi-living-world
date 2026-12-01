@@ -488,6 +488,84 @@ def check(gm):
     return err
 
 
+def _robot_races(ctx):
+    return {r.sid for r in ctx.all("RACE") if r.values.get("is robot") and r.values.get("playable")}
+
+
+def robot_squad(M, sq, robots):
+    """True when a member of the squad template is of a robot race by its own record or the squad's race override (the faction's
+    race list is not a fallback here: a human squad of a faction that also fields skeletons gets nothing)."""
+    for cat in ("leader", "squad", "squad2", "choosefrom list"):
+        for r in sq.refs.get(cat, []):
+            c = M.get(r.target)
+            if c is None or c.type_name != "CHARACTER":
+                continue
+            races = c.refs.get("race") or sq.refs.get("race override") or []
+            if any(x.target in robots for x in races):
+                return True
+    return False
+
+
+def _carries(M, sq, kits):
+    """The squad already holds a repair kit: in a vendor list of its own or in a member's pockets."""
+    for r in sq.refs.get("vendors", []):
+        v = M.get(r.target)
+        if v is not None and any(x.target in kits for cat in v.refs.values() for x in cat):
+            return True
+    for cat in ("leader", "squad", "squad2", "choosefrom list"):
+        for r in sq.refs.get(cat, []):
+            c = M.get(r.target)
+            if c is not None and any(x.target in kits for x in c.refs.get("inventory", [])):
+                return True
+    return False
+
+
+class _Fixed:
+    """Sid source of fixed numbers (sid_base + offset, KMM_Fix), so the sequential registry does not move."""
+    def __init__(self, filename, base, keys):
+        self.f, self.n = filename, {k: int(base) + i for i, k in enumerate(keys)}
+
+    def sid(self, key):
+        return "%d-%s" % (self.n[key], self.f)
+
+
+def apply_robots(ctx, s, R, rows):
+    """Robot squads (skeleton race members) that carry no repair kit get one list of existing repair kits and one of spare robotic
+    limbs on their squad vendors (camp or patrol loot, dropped when they die), so the repair tasks of the NPC repair mods
+    (rules behavior skeleton_repair) have kits to use and a fallen skeleton leaves parts. Traders keep their shops."""
+    RB = R.get("robots") or {}
+    if not RB.get("enabled"):
+        return
+    M = ctx.M
+    reg = _Fixed(s.mb.filename, RB["sid_base"], ("cyber:robot:kits", "cyber:robot:limbs"))
+    kit_refs = [Ref(k, int(w), 0, 0) for k, w in sorted((RB.get("kits") or {}).items()) if k in M and ctx.in_game(k)]
+    if not kit_refs:
+        s.report["cyber_robot_no_kits"] += 1
+        return
+    kits = {r.target for r in kit_refs}
+    vl_kit = s.new("VENDOR_LIST", "KMM Robot repair kits", sid=reg.sid("cyber:robot:kits"),
+                   values={"items count": int(RB.get("kit_count", 1)), "money item prob": F32(0.0), "money item min": 0, "money item max": 0},
+                   refs={"items": kit_refs})
+    LB = RB.get("limbs") or {}
+    vl_limb, chosen = None, []
+    if LB.get("enabled"):
+        vl_limb, chosen = _limb_list(s, reg, "cyber:robot:limbs", "KMM Robot spare limbs", pick(rows, LB["origins"], LB["max_tier"]), R,
+                                     LB.get("count", 1), int(LB["items"]))
+        s.report["cyber_robot_limbs"] += len(chosen)
+    robots = _robot_races(ctx)
+    for sq in sorted(ctx.all("SQUAD_TEMPLATE"), key=lambda q: q.sid):
+        if sq.values.get("is trader") or not robot_squad(M, sq, robots):
+            continue
+        if _carries(M, sq, kits):
+            s.report["cyber_robot_has_kit"] += 1
+            continue
+        s.add_refs(sq.sid, "vendors", [Ref(vl_kit.sid, int(RB.get("chance", 50)), 0, 0)])
+        s.report["cyber_robot_kit_squads"] += 1
+        if vl_limb is not None:
+            s.add_refs(sq.sid, "vendors", [Ref(vl_limb.sid, int(LB.get("chance", 30)), 0, 0)])
+            s.report["cyber_robot_limb_squads"] += 1
+
+
 def apply(ctx, s, syn):
     R = rules()
     if not R.get("enabled"):
@@ -502,5 +580,6 @@ def apply(ctx, s, syn):
     apply_shops(ctx, s, reg, R, rows)
     apply_loot(ctx, s, reg, R, rows)
     apply_lairs(ctx, s, R, rows)
+    apply_robots(ctx, s, R, rows)
     apply_warbands(ctx, s, R, rows)
     reg.save()

@@ -89,5 +89,24 @@ if not (G["bandits_poor"]["share"] < G["bandits"]["share"] < G["mercenaries"]["s
     bad.append("shares must rise from poor bandits to mercenaries and hunters")
 if any(not g["factions"] or not g["origins"] for g in G.values()):
     bad.append("a group without factions or origins")
+# robot squads: own race or squad override counts, the faction's race list does not; a kit in pockets or vendors is seen
+SN = types.SimpleNamespace
+RM = {"sk": SN(type_name="CHARACTER", refs={"race": [Ref("robot")]}), "hu": SN(type_name="CHARACTER", refs={"race": [Ref("human")]}),
+      "nr": SN(type_name="CHARACTER", refs={}), "kv": SN(type_name="VENDOR_LIST", refs={"items": [Ref("kit")]}),
+      "pk": SN(type_name="CHARACTER", refs={"race": [Ref("robot")], "inventory": [Ref("kit")]})}
+if not cyber.robot_squad(RM, SN(refs={"leader": [Ref("sk")]}), {"robot"}):
+    bad.append("robot member not seen")
+if cyber.robot_squad(RM, SN(refs={"leader": [Ref("hu")]}), {"robot"}) or cyber.robot_squad(RM, SN(refs={"leader": [Ref("nr")]}), {"robot"}):
+    bad.append("a human or race-less squad is not a robot squad")
+if not cyber.robot_squad(RM, SN(refs={"leader": [Ref("nr")], "race override": [Ref("robot")]}), {"robot"}):
+    bad.append("race override not seen")
+if not cyber.robot_squad(RM, SN(refs={"leader": [Ref("sk")], "squad": [Ref("hu")]}), {"robot"}):
+    bad.append("mixed squad is a robot squad")
+if not cyber._carries(RM, SN(refs={"vendors": [Ref("kv")]}), {"kit"}) or not cyber._carries(RM, SN(refs={"leader": [Ref("pk")]}), {"kit"}):
+    bad.append("kit not seen")
+if cyber._carries(RM, SN(refs={"leader": [Ref("sk")]}), {"kit"}):
+    bad.append("no kit invented")
+if not (R["robots"]["sid_base"] >= 829600 and set(R["robots"]["kits"])):
+    bad.append("robots rules")
 print("OK" if not bad else "FAIL " + " | ".join(bad))
 sys.exit(1 if bad else 0)
