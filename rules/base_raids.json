@@ -9,9 +9,9 @@
     "links": [
       {"campaign": "96522-Dialogue.mod", "faction": "56644-Dialogue.mod", "why": "Black Dog Visit: mercs-for-hire visit, squads 'Black Dog Extortionists', territorial, chance 0.1 a day"},
       {"campaign": "36-Minor Faction Overhaul - Black Desert Ninjas.mod", "faction": "66292-rebirth.mod", "why": "Cloud ninja standard raid, squads 'Black Desert Ninjas', gated by 'Ammonia is alive'"},
-      {"campaign": "5000573-Bandit Variety.mod", "faction": "42022-rebirth.mod", "why": "Holy Assault when the player is an enemy of the Holy outlaws (state gate in the record)"},
-      {"campaign": "62762-Dialogue.mod", "faction": "1229-gamedata.base", "why": "Merchant free trader visit (not hostile, repeat limit 4): the visitors of item 6"}
-    ]
+      {"campaign": "5000573-Bandit Variety.mod", "faction": "42022-rebirth.mod", "why": "Holy Assault when the player is an enemy of the Holy outlaws (state gate in the record)"}
+    ],
+    "_dropped": "01.12 playtest: 62762-Dialogue.mod 'Merchant free trader visit' is not linked: vanilla traders already visit a player base by their own logic"
   },
   "pact": {
     "_doc": "Synthesis answer 4: a pact stops that faction's raids for its term. One reserved state per power (false in vanilla: ally and enemy of the faction at once); every territorial hostile campaign of the power gets the state as a 0 condition. The runtime sets the state for the term (ws_set, same bridge as the turf states); a silent bridge leaves vanilla raids. Only the powers that take tribute or tax from a base (docs/ideas/criminal-paths.md 1.4).",

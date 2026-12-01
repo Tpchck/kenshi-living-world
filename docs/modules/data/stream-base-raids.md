@@ -14,7 +14,7 @@ the land and the powers' own daily chance start every raid.
   A territorial campaign reaches a base within its range of that faction's towns, so the regions in the line are where it can happen. Hostile campaigns without a territorial
   start (started by a dialogue, a chain or a character instead): Astartes survivors (1), Stone Rats (2).
 - Dead links mended (stay unlisted, nothing else started them): Black Dog Visit -> Black Dog; Cloud ninja standard raid -> Black Desert Ninjas; RHN Assault Enemy
-  Player new -> Holy Nation Outlaws; Merchant free trader visit (not hostile, a visitor) -> Free Traders. Left dead on purpose: the 8 "--UNFINISHED--" and
+  Player new -> Holy Nation Outlaws. Merchant free trader visit (62762) unlinked 01.12: vanilla traders already visit bases. Left dead on purpose: the 8 "--UNFINISHED--" and
   "UNUSED/DISCARD" records, the HN "ultimate" triggers (third-party design, chained from nothing), the Hiver Expansion and Hired Assassins sets (state-gated quests of
   other mods), "Empire hunts player" (aimed at the player alone).
 
