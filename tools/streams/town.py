@@ -59,7 +59,7 @@ def _lua(v, ind=""):
     return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def regen_residents(ctx, s, cfg, roaming):
+def regen_residents(ctx, s, cfg, roaming, extra=()):
     """World cycle L1 (docs/ideas/world-cycle.md): every resident template of a living town gets `regenerates` true, so the
     engine refills lost residents slowly. Skipped: uniques (a unique CHARACTER leads or is a member), KMM_* records, roaming
     squads, and templates used only by towns of `skip_town_types` (vanilla flags none of the ruin/lab types 4 and 9, nor
@@ -75,6 +75,8 @@ def regen_residents(ctx, s, cfg, roaming):
         for c in ("residents", "default resident", "bar squads"):
             for r in it.refs.get(c, []):
                 use[r.target][1 if ruin else 0] += 1
+    for sid in extra:                          # templates the townsfolk pass linked into thin towns
+        use[sid][0] += 1
     for sid in list(use):                      # housemates live with their resident squad
         q = ctx.M.get(sid)
         if q is not None:
@@ -186,6 +188,115 @@ def night_addon(ctx, s, cfg, TE, residents, roaming, skip_sids):
             rep["squads_changed"] += 1
 
 
+def townsfolk(ctx, s, cfg):
+    """Townsfolk stratum (docs/ideas/townsfolk.md): a thin town of a listed owner faction gets `residents` links to that owner's
+    vanilla civilian template until its merged civilian count (vanilla and every mod: `residents` v0 copies, `default resident`
+    one each, `bar squads` v0 * chance, civilian CHARACTERs only; a leader counts 1, a squad ref the average of its range (expected people)) reaches the floor.
+    +cap people per town, a total cap. No new character or template. Never: other town types than `types`, towns with no own
+    resident lists or fewer than `min_members` people, names matching `skip_names`, an owner without an entry, a template whose
+    own faction is not the owner. Returns the template sids used (they join the role, night and regen passes).
+    Switch: rules/streams/town.json townsfolk.enabled; counters town_folk_*."""
+    if not cfg.get("enabled"):
+        return set()
+    rep = s.report
+    civ = set(cfg["civ_chars"])
+    skip_nm = re.compile(cfg["skip_names"], re.I)
+    owners = cfg["owners"]
+
+    rand = set(cfg.get("random_civ", []))
+
+    def people(q, names):
+        n = (q.values.get("num random chars", 0) + q.values.get("num random chars max", 0)) / 2.0 if q.sid in rand else 0   # random residents of a civilian template
+        for c in ("leader", "squad", "squad2"):
+            for r in q.refs.get(c, []):
+                ch = ctx.M.get(r.target)
+                if ch is not None and ch.type_name == "CHARACTER" and ch.name in names:
+                    n += 1 if c == "leader" else (r.v0 + r.v1) / 2.0
+        return n
+
+    def everyone(q):
+        n = 0
+        for c in ("leader", "squad", "squad2"):
+            for r in q.refs.get(c, []):
+                n += 1 if c == "leader" else (r.v0 + r.v1) / 2.0
+        return n
+
+    used, total = set(), 0
+    for t in sorted(ctx.all("TOWN"), key=lambda x: x.sid):
+        if t.values.get("REMOVED"):
+            continue
+        fac = [r.target for r in t.refs.get("faction", [])]
+        ow = owners.get(fac[0]) if fac else None
+        if ow is None:
+            continue
+        rep["town_folk_seen"] += 1
+        if t.values.get("type") not in cfg["types"] or skip_nm.search(t.name):
+            rep["town_folk_skip_kind"] += 1
+            continue
+        names = civ | set(ow.get("extra_chars", []))
+        est, members, own = 0.0, 0.0, 0
+        for c in ("residents", "default resident", "bar squads"):
+            for r in t.refs.get(c, []):
+                q = ctx.M.get(r.target)
+                if q is None or q.type_name != "SQUAD_TEMPLATE" or q.values.get("REMOVED"):
+                    continue
+                own += 1
+                k = r.v0 if c == "residents" else (1 if c == "default resident" else r.v0 * r.v1 / 100.0)
+                est += people(q, names) * k
+                members += everyone(q) * k
+        if not own or members < cfg["min_members"]:
+            rep["town_folk_skip_empty"] += 1
+            continue
+        if est >= cfg["floor"]:
+            rep["town_folk_full"] += 1
+            continue
+        have = {r.target: r for r in t.refs.get("residents", [])}
+        pool = []
+        for sid in ow["templates"]:
+            q = ctx.M.get(sid)
+            if q is None or q.type_name != "SQUAD_TEMPLATE" or q.values.get("REMOVED") or not ctx.in_game(sid):
+                rep["town_folk_tpl_missing"] += 1
+                continue
+            tf = [r.target for r in q.refs.get("faction", [])]
+            if tf and tf[0] != fac[0]:
+                rep["town_folk_tpl_other_faction"] += 1
+                continue
+            y = people(q, names)
+            if y:
+                pool.append((sid, y))
+        if not pool:
+            continue
+        off = zlib.crc32(t.sid.encode("utf-8")) % len(pool)
+        pool = pool[off:] + pool[:off]
+        add, got, i = collections.Counter(), 0.0, 0
+        while est + got < cfg["floor"] and i < 4 * cfg["cap"]:
+            sid, y = pool[i % len(pool)]
+            i += 1
+            if got and got + y > cfg["cap"]:
+                continue
+            if sum(add.values()) >= cfg["cap"]:
+                break
+            add[sid] += 1
+            got += y
+        if not add or total + got > cfg["total_cap"]:
+            rep["town_folk_skip_total_cap" if add else "town_folk_skip_none"] += 1
+            continue
+        for sid, n in sorted(add.items()):
+            if sid in have:
+                o = have[sid]
+                s.change(t.sid, set_refs={"residents": [Ref(sid, o.v0 + n, o.v1, o.v2)]}, del_refs={"residents": [sid]})
+            else:
+                s.add_refs(t.sid, "residents", [Ref(sid, n, 0, 0)])
+            used.add(sid)
+            rep["town_folk_links"] += 1
+        total += got
+        rep["town_folk_towns"] += 1
+        rep["town_folk_people"] += int(got)
+        rep["town_folk_faction:" + ow["name"]] += 1
+        rep["town_folk_people:" + ow["name"]] += int(got)
+    return used
+
+
 def build(ctx, s, rules):
     TE = task_enum()
     if TE.get("OPERATE_MACHINERY") != 87:
@@ -208,8 +319,9 @@ def build(ctx, s, rules):
             raise KeyError(f"town: AI_TASK {k}={sid} не найден")
         tasks[k] = sid
 
+    folk = townsfolk(ctx, s, rules.get("townsfolk") or {})   # before the role passes: its templates join them
     # --- жители ---------------------------------------------------------------------------------------------------
-    residents, roaming = set(), set()
+    residents, roaming = set(folk), set()
     for it in ctx.all("TOWN") + ctx.all("FACTION"):
         for c in ("residents", "bar squads"):
             residents.update(r.target for r in it.refs.get(c, []))
@@ -285,7 +397,7 @@ def build(ctx, s, rules):
         swap(q, src, variant_pkg(src, f"pcr:{vname}", rules["pcr"]["variants"][vname]), "pcr")
 
     night_addon(ctx, s, rules.get("night_addon") or {}, TE, residents, roaming, swapped | set(pcr))
-    regen_residents(ctx, s, rules.get("regen") or {}, roaming)
+    regen_residents(ctx, s, rules.get("regen") or {}, roaming, folk)
 
     # --- данные для Lua -------------------------------------------------------------------------------------------
     ch = rules["chain"]
