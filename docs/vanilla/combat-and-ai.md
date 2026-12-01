@@ -39,6 +39,7 @@ File values are merged by record id: gamedata.base, Newwworld.mod, Dialogue.mod,
 - A beaten character plays dead by himself; any order cancels it (G5). Reported conditions: no ally within about a screen, 2+ conscious enemies near, not in coma (G3). Not in the data.
 
 ## How many attackers
+- Installed build: "max num attack slots" = 5 (Combat Tweaks; tools/build/out/levers.json), not the vanilla 1 of the line below.
 - Files: global "max num attack slots" = 1 (fcs.def: "max num attackers at one time [1-5]"); races add "extra attack slots": Big-Bones, Leviathan 3; Beak Thing, Cage Beast, Gorillo, Black Gorillo, Crimper, Boneyard Wolf, robot spiders 2; Bull, Crab, Garru, Spider, River and Swamp Raptor, Skimmer, Swamp Turtle 1.
 - [forum] excerpts: "only two are fighting at a time" (one pair) agrees with the files. Others describe being swarmed and chain-staggered, or Taunt adding 1-2 slots; unverified, and G5 also says a big squad can lock one NPC down.
 - Practical: numbers matter through turn-taking, rear hits and stumbles more than through simultaneous swings (inference, not tested).

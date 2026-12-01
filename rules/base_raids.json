@@ -33,6 +33,19 @@
         "holy": {"price": 1000, "days": 14},
         "dust": {"price": 500, "days": 7}
       },
+      "enemy": {
+        "_doc": "R4 (docs/ideas/roadmap.md): the offer above is closed to an enemy of the power (DC_IS_ENEMY = 0), so a criminal player, enemy of most powers, was never offered a pact. The same leaders get a second conversation for enemies (dialogue flag 'for enemies', condition IS_ENEMY = 1): one flat price, price_mult times the power's base price, the same term and the same paying line (pact_sign, so the pause and the pact_base_skip / pact_tax_skip logic stay as they are). Vanilla offers an enemy no deal of this kind (the demands in vanilla_pay are the powers' own collectors; the robbery talk is the player's victim). Fixed sids from sid_base, one block of 10 per power in key order, the shared actions of the offer above are reused. Whether a hostile leader opens a talk with an enemy is unproven in game. Off: enabled=false.",
+        "enabled": true,
+        "sid_base": 828800,
+        "price_mult": 3,
+        "text": {
+          "greet": "You are no friend of {name}. A quiet season costs an enemy {n} cats for {days} days. Then our raiders keep off your walls.",
+          "pay": "Here. {n} cats.",
+          "ack": "Counted. The term starts now. Do not think it makes us friends.",
+          "decline": "Not now.",
+          "decline_ack": "Then the roads keep deciding for you."
+        }
+      },
       "text": {
         "greet": "{name} sell a quiet season: {n} cats for {days} days. Our raiders keep off your walls until the term runs out.",
         "pay": "Here. {n} cats.",

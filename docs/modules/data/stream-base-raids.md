@@ -22,6 +22,12 @@ the land and the powers' own daily chance start every raid.
 One reserved state per power ("KMM pact: <name>"; false in vanilla: ally and enemy of the faction at once): United Cities, Traders Guild, Shek Kingdom, Holy
 Nation, Dust Bandits. Every territorial hostile campaign of the power needs the state at 0 (29 campaigns in all, cap 60). Inert until the runtime sets the state for
 a term (the same ws_set bridge as the turf states); a silent bridge leaves vanilla raids.
+
+Offer to an enemy (R4, rules pact.offer.enemy, sids 828800-828899): the leaders' offer is closed to an enemy of the power, so each power's
+named leaders carry a second conversation (dialogue flag "for enemies", condition IS_ENEMY = 1) at a flat price of price_mult (3) times the
+power's base price, same term, same paying line and script (`pact_sign`, so the shared pause and `pact_base_skip` / `pact_tax_skip` work
+unchanged). Vanilla has no such deal for an enemy. Report `base_raids_offers_enemy 5`. Unproven in game: whether a hostile leader opens
+the talk; the sign is a pact signed with `paid` of 3 times the price in the conductor save, and the PAY PROBE line.
 One owner of the peace payment: the vanilla tax, tribute, prayer and demand visits (campaign names with tax, tribute, prayer or demand: UC TaxMan chain, Guild TaxMan, Shek Tribute, Holy Prayer, Dust "Invasion with demands") are paid to their own collector and never carry the pact state (rules pact.vanilla_visit_names); the pact buys off only retaliation, revenge and hunt campaigns (UC nobles, Eyegore, elite hunters; Shek Esata; Holy assaults), which vanilla has no payment for. Dropped by this rule: Traders Guild Visit TaxMan. Sign: the test checks that no gated campaign matches.
 
 ## Shared pause (ADR 0016 item 20, docs/ideas/demand-ladder.md)

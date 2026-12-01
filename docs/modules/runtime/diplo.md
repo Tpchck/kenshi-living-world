@@ -48,3 +48,5 @@ last_verified: 2026-11-23
 
 ## Duplicates
 - Vanilla leader talk and the Kaizo / Talkative mods stay; KMM Diplomacy only appears with the seal, so it overlaps nothing.
+- Against vanilla levers: none. Vanilla has no player-asked price talk with a leader (its leader dialogues are quests, hire and trade), relations move only by its own deeds, and vanilla demands (tax, tribute, extortion) are the powers' own collectors, which stay in rules/base_raids.json `vanilla_pay`; Diplo answers only when the player asks and reads vanilla relations, it writes no second model.
+- The pact (stream-base-raids.md) is the other paid peace; both end in `KC.PAY.credit`, one shared pause per faction, so they do not stack.

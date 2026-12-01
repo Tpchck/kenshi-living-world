@@ -153,6 +153,46 @@ def pact_offer(ctx, s, PA, pact_rows):
             child(pay, line(o + 3, T_ME, T["ack"].format(**fmt)))
             no = child(greet, line(o + 4, T_TARGET, T["decline"].format(**fmt)))
             child(no, line(o + 5, T_ME, T["decline_ack"].format(**fmt)))
+        E = O.get("enemy") or {}
+        if E.get("enabled"):   # R4: the same leaders offer an enemy a pact at a higher flat price
+            ecost = price * int(E["price_mult"])
+            fmt = {"name": g, "n": ecost, "days": days}
+            ET = E["text"]
+            eb = int(E["sid_base"]) + j * 10
+
+            def enew(o, tname, name, **kw):
+                k = f"{eb + o}-{s.mb.filename}"
+                if k in M or k in s.mb.items:
+                    raise RuntimeError(f"base_raids: sid {k} is taken")
+                return s.new(tname, name, sid=k, **kw)
+
+            def eline(o, speaker, text):
+                return enew(o, "DIALOGUE_LINE", "DIALOGUE_LINE", values={"chance permanent": F32(100.0), "chance temporary": F32(100.0),
+                            "repetition limit": 0, "score bonus": 0, "speaker": speaker, "target is type": 0, "text0": text})
+            edlg = enew(0, "DIALOGUE", f"KMM pact offer to an enemy: {g}", values={
+                "for enemies": True, "locked": False, "monologue": False, "one at a time": False, "chance permanent": F32(100.0),
+                "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0, "target is type": 0, "tag": "KMM_Pact"})
+            dcond(edlg, DC_IS_PLAYER, CE_EQUALS, T_TARGET, 1)
+            dcond(edlg, DC_TARGET_IN_TALKING_RANGE, CE_EQUALS, T_TARGET, 1)
+            dcond(edlg, DC_IS_ENEMY, CE_EQUALS, T_TARGET, 1)
+            greet = child(edlg, eline(1, T_ME, ET["greet"].format(**fmt)))
+            escript = f"{eb + 6}-{s.mb.filename}"
+            if escript in M or escript in s.mb.items:
+                raise RuntimeError(f"base_raids: sid {escript} is taken")
+            efn = payscript.write("pact", key, ecost)
+            s.mb.items[escript] = kmod.Item(LUA_SCRIPT_TYPE, 0, f"KMM pact script ({key} {ecost})", escript, kmod.CHANGE_NEW | (1 << 4),
+                                            {"file": FilePath(O["script_dir"] + efn), "description": "KMM_Conductor: the pact was paid (KMM_Conductor.pay_script)"})
+            pay = child(greet, eline(2, T_TARGET, ET["pay"].format(**fmt)))
+            dcond(pay, DC_PLAYERMONEY, CE_MORE_THAN, T_ME, ecost - 1)
+            pay.refs.setdefault("effects", []).append(Ref(take.sid, ecost, 0, 0))
+            pay.refs.setdefault("run lua script", []).append(Ref(escript, 0, 0, 0))
+            child(pay, eline(3, T_ME, ET["ack"].format(**fmt)))
+            no = child(greet, eline(4, T_TARGET, ET["decline"].format(**fmt)))
+            child(no, eline(5, T_ME, ET["decline_ack"].format(**fmt)))
+            for x in leaders:
+                s.add_refs(x, "dialogue", [Ref(edlg.sid, 0, 0, 0)])
+            row.update({"enemy_dialogue": edlg.sid, "enemy_price": ecost})
+            s.report["base_raids_offers_enemy"] += 1
         for x in leaders:
             s.add_refs(x, "dialogue", [Ref(dlg.sid, 0, 0, 0)])
         row.update({"dialogue": dlg.sid, "script": scripts[0][1], "script_file": scripts[0][0], "leaders": leaders, "tiers": [list(x) for x in tiers]})

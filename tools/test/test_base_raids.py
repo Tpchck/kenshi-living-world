@@ -52,10 +52,11 @@ def main():
         refs = s.mb.items.get(x["faction"])
         check(refs is not None and any(r.target == x["campaign"] for rs in refs.refs.values() for r in rs), f"{x['faction']} lists {x['campaign']}")
     made = [k for k, v in new.items() if v.change == kmod.CHANGE_NEW]
-    check(made and all(810000 <= int(k.split("-")[0]) <= 811999 or 828200 <= int(k.split("-")[0]) <= 828299 for k in made), "fixed sids outside 810000-811999 and 828200-828299")
+    check(made and all(810000 <= int(k.split("-")[0]) <= 811999 or 828200 <= int(k.split("-")[0]) <= 828299 or 828800 <= int(k.split("-")[0]) <= 828899 for k in made), "fixed sids outside 810000-811999 , 828200-828299 and 828800-828899")
     touched = {ctx.M[k].type_name for k in new if k not in made and k in ctx.M}
     check(touched <= {"FACTION", "FACTION_CAMPAIGN", "BIOME_GROUP", "CHARACTER", "DIALOGUE_LINE"}, f"changed record kinds {touched}")
     # the offer: one conversation per power, said by its named leaders, paid in cats, with the power's own script
+    check(rep.get("base_raids_offers_enemy") == len(R["pact"]["factions"]), f"enemy offers {rep.get('base_raids_offers_enemy')}")
     O = R["pact"]["offer"]
     check(rep.get("base_raids_offers") == len(R["pact"]["factions"]) and not rep.get("base_raids_offer_no_leader"), f"offers {rep.get('base_raids_offers')}")
     for p in d["pact"]:
