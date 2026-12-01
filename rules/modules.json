@@ -5290,7 +5290,28 @@
    "RadiantFaces.mod": "skeleton_basic_logheadmkii_body_diffuse.dds: уменьшенная копия текстуры (KMM_Vram)",
    "tengu.mod": "tengus_clothes_normal.dds: уменьшенная копия текстуры (KMM_Vram)",
    "Vanguad_mercenares.mod": "vg_ninja_01.dds: уменьшенная копия текстуры (KMM_Vram)",
-   "PAK_Unit.mod": "whipbot_chomp_dif.dds: уменьшенная копия текстуры (KMM_Vram)"
+   "PAK_Unit.mod": "whipbot_chomp_dif.dds: уменьшенная копия текстуры (KMM_Vram)",
+   "2PN8BackpackCraftingPlus.mod": "vram 01.12: 4K source copied at 2048 (2pn8paddedanimalmap.dds); vram",
+   "2PN8Beds.mod": "vram 01.12: 4K source copied at 2048 (2pn8whitebed.dds); vram",
+   "Aminals.mod": "vram 01.12: 4K source copied at 2048 (wingbeak.dds); vram",
+   "ChaosDaemonsStandalone.mod": "vram 01.12: 4K source copied at 2048 (cds_bloodletter_diffuse.dds); vram",
+   "Dread Limbs.mod": "vram 01.12: 4K source copied at 2048 (dread_limbs_d.dds); vram",
+   "Firefly.mod": "vram 01.12: 4K source copied at 2048 (ff_light_point.dds); vram",
+   "KS-DeadlandsVibeMerge.mod": "vram 01.12: 4K source copied at 2048 (greengas_trans.dds); vram",
+   "KillerRobot.mod": "vram 01.12: 4K source copied at 2048 (killerrobot-badrobot--bor.dds); vram",
+   "Limbs Retexture_Limb Icons Fix.mod": "vram 01.12: 4K source copied at 2048 (nnu_replacement_runner_leg_dif_hi.dds); vram",
+   "Limbs of Sekiro.mod": "vram 01.12: 4K source copied at 2048 (a_artificialarm_diff.dds); vram",
+   "Little Garden.mod": "vram 01.12: 4K source copied at 2048 (ff_light_point.dds); vram",
+   "Lolu_Whistler Suit.mod": "vram 01.12: 4K source copied at 2048 (whole_v001_metalness.png); vram",
+   "MVRobotic Limbs Extended.mod": "vram 01.12: 4K source copied at 2048 (nnu_ancient_security_strong_arm_dif_hi.dds); vram",
+   "MedicalBeds.mod": "vram 01.12: 4K source copied at 2048 (props_atlas_regular_diffuse_adv.dds); vram",
+   "Radiant Animal Sub Species.mod": "vram 01.12: 4K source copied at 2048 (taintedgarru.dds); vram",
+   "Radiant Robot Limbs.mod": "vram 01.12: 4K source copied at 2048 (smllimbs.dds); vram",
+   "Random Furniture.mod": "vram 01.12: 4K source copied at 2048 (props_atlas_regular_diffuse_blue.dds); vram",
+   "Soulbody.mod": "vram 01.12: 4K source copied at 2048 (crystal_foot_diffuse_hi.dds); vram",
+   "Titans Of The Old Empire.mod": "vram 01.12: 4K source copied at 2048 (skeletontitan_markii_dif_hi.dds); vram",
+   "YAKNM - Collection Pack.mod": "vram 01.12: 4K source copied at 2048 (bone_female_body_diffuse_draak.dds); vram",
+   "crimper_limbs.mod": "vram 01.12: 4K source copied at 2048 (crimper_dif_hi.dds); vram"
   },
   "Forgotten Buildings - Reduced Texture Size.mod": {
    "Forgotten Buildings.mod": "20051009_0052_0001.dds: visual — Уменьшенные текстуры для Forgotten Buildings",
@@ -5460,6 +5481,9 @@
    "A Standalone Musket Mod.mod": "musket.mesh: the same musket mesh in two folders; the records name their own folders",
    "Muskets for Gun Framework.mod": "musket.mesh: the same musket mesh in two folders; the records name their own folders",
    "The Shoddy Firearm Mod.mod": "musket.mesh: the same musket mesh in two folders; the records name their own folders"
+  },
+  "Expanded Vanilla Armor.mod": {
+   "Compressed Textures Project.mod": "01.12: boots_n.dds, the later armour mod's normal map wins once the old KMM_Vram copy is retired"
   }
  },
  "rollback_ok": {
