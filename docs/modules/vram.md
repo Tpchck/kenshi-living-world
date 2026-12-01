@@ -38,4 +38,15 @@ may be compressed or reduced. Built by `python -I -X utf8 tools/vram/shrink.py` 
 - Passive sign: kenshi.log lines "Parsing script KMM_Vram_<system>.pu" and "Particle System template '<system>' already exists;
   old template deleted" right after it. Unproven in game: the first parse of a script from our folder, and the look of halved ash.
 
+## Mesh fix (tools/vram/meshfix.py, rules/vram.json mesh_fix)
+- Dropped in Style ships static copies Robotic_muscular_Arm_L/R.mesh in items/limbs/ (group General): skeletal flag 0, no bone
+  assignments, never named by the mod (it uses *_ground.mesh). The vanilla skinned arms of the same names live in data/character/
+  meshes/human (group Characters) and many robotic limb records use them. Each shrink.py run copies the vanilla files into
+  KMM_Vram/items/limbs/ (General, parsed last, wins there; vanilla still wins in Characters). rules mesh_fix lists file, vanilla
+  src, folder and the stray mod; other .mesh files in those folders of the output are removed.
+- Scan of all enabled mods (python tools/vram/meshfix.py): 2 strays, both above; none in other mods. The scan prints "NOT IN mesh_fix"
+  for a new unreferenced General stray. rules/modules.json dup_ok: KMM_Vram over Dropped in Style.
+- Passive sign: kenshi.log "Mesh: Loading Robotic_muscular_Arm_L.mesh" with no unskinned draw; unproven in game (no arm loaded in
+  the 30.11 log, the engine's group for limb meshes is not seen).
+
 Test: tools/test/test_vram_scan.py (temp fixture).

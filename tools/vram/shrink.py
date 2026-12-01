@@ -245,6 +245,8 @@ def main():
     ents = scan.build_plan(mods, rules, audit)
     print(f"vram: {len(ents)} textures scanned in {time.time() - t0:.0f} s", flush=True)
     run(ents, out, os.path.join(os.path.dirname(out), "vram_cache.json"), workers, log=lambda s: print(s, flush=True))
+    import meshfix
+    print(f"vram: mesh_fix {meshfix.write(rules, out)} vanilla meshes copied", flush=True)
     import kmod
     kmod.write(kmod.ModFile(kmod.FILE_MOD17, kmod.Header(author="KMM", description="KMM VRAM: lighter copies of heavy textures"), 0, []),
                os.path.join(out, MOD + ".mod"))

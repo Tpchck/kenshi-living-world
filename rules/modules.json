@@ -5246,6 +5246,7 @@
  },
  "dup_ok": {
   "KMM_Vram.mod": {
+   "Dropped in Style.mod": "robotic_muscular_arm_l.mesh, _r.mesh: заброшенные статические копии; копия ванильной скелетной сетки в General (KMM_Vram mesh_fix)",
    "Vanila Aesthetic Patch - Nomad Cape.mod": "00-nomadcape_d-animalskin.dds: уменьшенная копия текстуры (KMM_Vram)",
    "Vanilla Aesthetic Patch - Azuchi Armour.mod": "00-roninarmour.dds: уменьшенная копия текстуры (KMM_Vram)",
    "Machinists armor.mod": "123 n.dds: уменьшенная копия текстуры (KMM_Vram)",

@@ -7,6 +7,11 @@
  "target_side": 2048,
  "keep_rx": "(^|[^a-z])(items?|armou?rs?|weapons?|clothing|clothes|crossbows?|attachments?|gear)([^a-z]|$)",
  "_keep": "paths with these words (armour, clothing, weapons, crossbows, attachments) keep their quality: never converted at 4096",
+ "mesh_fix": [
+  {"file": "Robotic_muscular_Arm_L.mesh", "src": "character/meshes/human/Robotic_muscular_Arm_L.mesh", "dir": "items/limbs", "stray": "Dropped in Style"},
+  {"file": "Robotic_muscular_Arm_R.mesh", "src": "character/meshes/human/Robotic_muscular_Arm_R.mesh", "dir": "items/limbs", "stray": "Dropped in Style"}
+ ],
+ "_mesh_fix": "tools/vram/meshfix.py: vanilla skinned meshes copied into the same General folder as a stray static copy of another mod (scan: python tools/vram/meshfix.py); the copy parses last and wins in General",
  "particle_texture_side_min": 256,
  "particles": {
   "_doc": "override copies of Particle Universe systems (tools/vram/particles.py): same system name, new file KMM_Vram_<name>.pu in particles/scripts; the last resource location parses last and replaces the template (kenshi.log 30.11: True-TORNADO line 7333). Combat effects are not listed on purpose.",

@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.join(KMM_ROOT, "tools", "vram"))
 import particles  # noqa: E402
 import scan  # noqa: E402
 import shrink  # noqa: E402
+import meshfix  # noqa: E402
 from PIL import Image  # noqa: E402
 
 FAILS = []
@@ -96,6 +97,27 @@ def main():
     check("emission_rate 30" in new and "min 1" in new and "max 5" in new, "rates halved")
     check("default_particle_width 28" in new and "default_particle_height 10" in new, "only the billboard above 20 is shrunk")
     check(c1["live"] < c0["live"], "live estimate drops")
+    # mesh_fix: a static stray named like a vanilla skinned mesh is found; the vanilla copy lands in the stray's folder
+    def fake_mesh(flag):
+        return b"\x00\x10[MeshSerializer_v1.8]\n" + struct.pack("<HI", 0x3000, 10) + bytes([flag]) + b"\x00" * 40
+
+    def wb(data):
+        return lambda p: open(p, "wb").write(data)
+    g, m = os.path.join(tmp, "game"), os.path.join(tmp, "M")
+    put(g, r"data\character\meshes\human\Arm_L.mesh", wb(fake_mesh(1)))
+    put(m, r"items\limbs\Arm_L.mesh", wb(fake_mesh(0)))
+    put(m, r"items\limbs\Other.mesh", wb(fake_mesh(0)))   # no vanilla namesake
+    put(m, "M.mod", wb(b"Arm_L_ground.mesh"))
+    mr = {"game": g, "mesh_fix": [{"file": "Arm_L.mesh", "src": "character/meshes/human/Arm_L.mesh", "dir": "items/limbs"}]}
+    st = meshfix.find_strays([("data", os.path.join(g, "data")), ("M", m)], mr)
+    check(len(st) == 1 and st[0]["name"] == "Arm_L.mesh" and not st[0]["referenced"] and st[0]["group"] == "General", f"stray found: {st}")
+    mo = os.path.join(tmp, "mout")
+    put(mo, r"items\limbs\Old.mesh", wb(b"x"))
+    check(meshfix.write(mr, mo) == 1, "mesh_fix writes one file")
+    check(meshfix.mesh_flag(os.path.join(mo, "items", "limbs", "Arm_L.mesh")) == 1, "copy is the skinned vanilla file")
+    check(not os.path.exists(os.path.join(mo, "items", "limbs", "Old.mesh")), "stale mesh in a mesh_fix folder removed")
+    rr = scan.load_rules(KMM_ROOT)
+    check(len(rr.get("mesh_fix", [])) == 2 and all(e["dir"] == "items/limbs" for e in rr["mesh_fix"]), "rules/vram.json lists the two arms")
     if FAILS:
         print("FAIL", len(FAILS))
         return 1
