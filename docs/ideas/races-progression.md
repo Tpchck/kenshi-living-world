@@ -186,7 +186,7 @@ motive or relation into the game needs the lore check first.
 - Lever: data: weighted personality on templates (or on races as the bulk lever) for those without one.
 - Risk: overriding a default the engine already assigns (unknown). Mostly talk, so low priority. NPC side.
 - Sign: save: traits on spawned NPCs.
-- Gate: open 1 and 3 (what a record without a link gets). [data][guess]
+- Gate: closed 02.12: a character without a link carries a rolled tag in saves (163 of 163), see vanilla/ref/npc-behaviour.md. Vanilla; no data change. [save]
 - Effort S. Value 2.
 
 ## Growth

@@ -81,7 +81,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | N4 | BUILT | 42e0389 brains items reach the build (vanilla FIND_AND_RESCUE tasks attached) | AP:156-159 | not installed |
 | N5 | PARTLY | behavior flee tiers + Self runAway at the same threshold (audit A, DUP benign); temper paused (stash 27.11) | FACTION run away ratio (data) | P, S, KMM_Self.lua: let the data ratio act, Self only reads |
 | N6 | DUP | "you saved my life" joins, freed slaves join by personality; grudges = Nemesis | EB:278, EB:283 | |
-| N7 | REFINE | personality tag picks dialogue variants | NB:68 | D (default unread), S, traces/wardrobe identity |
+| N7 | VANILLA 02.12 | the engine rolls a personality for characters without a link (163 in saves, 7 tags; docs/vanilla/ref/npc-behaviour.md) | NB:68 | D (default unread), S, traces/wardrobe identity |
 | N8 | OPEN | event desk | | U, S, Diplo (low) |
 | N9 | DROPPED | 2c7ffc4 weather has no data lever; hireling rest goes with N1 | | |
 | N10 | PARTLY | fe827c0 best carried weapon; night knives, fake sleepers held (synthesis.md:378) | | held |
