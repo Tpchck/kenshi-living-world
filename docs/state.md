@@ -1,7 +1,7 @@
 # State
 
-Installed 2026-12-02 16:38: code of commit 256bac2, verify green. KMM_Native.dll 2.11.0
-(drive_bias on, routine_bias off). The owner keeps the save "Ordo Hermeticum" (Castaway start).
+Installed 2026-12-02 23:48: code of commit d625590, verify green. KMM_Native.dll 2.13.1
+(drive_bias on, routine_bias armed by Town behind its lock; trace hooks behind a one-session crash lock). The owner keeps the save "Ordo Hermeticum" (Castaway start).
 Third-party edit (owner, 01.12): WorkForCats.ini of workshop 3802290991, WageAtSkill0 20 -> 6, WageAtSkill100 200 -> 60;
 backup backup/third_party/WorkForCats_20261201/. A Steam update restores the old values.
 02.12: Traces and Fix sid shifts accepted (rules/sid_lock_accept.json, ADR 0005); corridors Dark Reavers 0.07, Red Hive 0.09.
@@ -9,7 +9,7 @@ backup backup/third_party/WorkForCats_20261201/. A Steam update restores the old
 ## Built since the last install (git log --since=2026-12-01)
 - 01.12 and 02.12 waves (installed 02.12 16:38, detail in git log): demand ladder, thief alarm, townsfolk, Rumors echo, wild ecology,
   wardrobe, prices, wolf patrol eats downed bodies, ruins and house loot, Traces road hazards and assassins, elite variants.
-- Not installed (all tests green; one final pass installs them):
+- Installed 02.12 23:48 (final pass, review fixes d28eee9 and d625590):
   02.12c: Gov hook bus, Native trace stats, elite item lines, N5 flee by data, player actor, T8 caravan columns, carrion, faction goals.
   Exit waves (ADR 0017, docs/ideas/exit-audit.md "Done 02.12"): recruit / founded camp / goal -> garrison patrol; pilgrimage and
   demobilized -> courier; lie_low gates columns, patrols, couriers; forge news -> relic champion; expedition empties the ruin;
@@ -39,9 +39,9 @@ offer, blood_hunt, night addon, hunter-beast relations, wolves eating downed bod
 picks as min..max; exit waves: all new levers above, routine bias effect, waylay bands far from the player. Installed combat is not vanilla (third-party layer). XP curve 5/30 kept (ADR 0012). Paused: faction temper, extortionists (git stash "paused 27.11").
 
 ## Next
-1. One final pass on the owner's word: build, verify, one runtime review (Native 2.13.0 routine bias, waylay requests, Gov
-   subscribers), install with the game closed, manifests commit.
-2. Read the next session: tools/session_report.py (signs above, plus hookbus day, goal ... acted, actor_rival).
+1. Read the next session (new signs too: `trace hooks skipped`, waylay_visible, siege_sortie, ruin_empty_busy, courier_noplan,
+   evicted_low, garrison_dup; a lock in state/ after a session = crash there). Review leftover: KO notoriety counted twice.
+2. Tool: tools/session_report.py (signs above, plus hookbus day, goal ... acted, actor_rival).
 3. Exit leftovers (exit-audit.md "Done 02.12"): founded town variant, convert, slaver victim town, Fates defect/wounded, cage handover.
 4. Earlier queue: H2, R12/L13 probe lines, B9 T11 setFaction sign, G2-G4, N8; recruits / Astartes; checks 6, 8, X3.
 
