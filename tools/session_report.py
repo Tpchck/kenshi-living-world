@@ -534,7 +534,6 @@ MARKERS = [
     ("debug.log", "via=timer", "T-001 A: окно нокаута держит запасной рычаг ядра knockoutForceTimer (хука нет)"),
     ("debug.log", "; clock qpc", "T-001 D: KMM_Gov меряет таймером QPC плагина (не os.clock 1 мс)"),
     ("debug.log", ", by data ", "T-001 E: бегство по run away ratio фракции (данные)"),
-    ("debug.log", ", by rule ", "T-001 E: бегство по правилу Lua flee_loss_share (у фракции нет значения)"),
     ("debug.log", "state saved ", "T-001 G: дирижёр записал состояние частями (name= должно совпасть с папкой сейва)"),
     ("debug.log", "loaded via index (", "T-001 G: дирижёр прочитал состояние из частей сейва"),
     ("debug.log", "-> match", "T-001 G: имя сейва в момент записи совпало с загруженным"),

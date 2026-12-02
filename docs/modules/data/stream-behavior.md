@@ -32,6 +32,7 @@ last_verified: 2026-11-23
   (OT_BANDIT, real). Raise only. Name in rules that is not a weak faction is an error.
 - Tier `professional` (`any_type`: any fundamental type) 0.4 / 0.6, the vanilla values of United Cities: Mercenary Guild, Bounty Hunters,
   Manhunters, Slave Traders, Iron Company (picked by their squad names). They break on losses; fanatics still never flee.
+- Tier `beast` (`not_real`: animal factions by name, 18 predator packs: dogs, jackals, hounds, hyaenidae, wolves) 0.7 / 1.2: they break early; the values are a design choice, not read from data. Raise only (Bone Wolves 0.3 and Mountain Dogs 0.5 go up). Fanatic is `any_type` and also names The Holy Nation and Shek Kingdom (already 0 / 0 or 0.3 in data; listed so flee.json says `never`). Skin Bandits stay in gang (docs/vanilla/world-and-economy.md: raiders rout below 20%).
 - Writes flee.json for KMM_Self.
 - World seed (rules/world_seed.json): starting relations jitter inside the lore: |relation| >= `lock_abs` untouched, the rest +-`jitter` for a share of pairs,
   sign never changes.
@@ -109,7 +110,7 @@ last_verified: 2026-11-23
   faction and keeps its own matrix relations; before this the 13 states held 0 toward the Lovely Gutters bandits.
 
 ## Duplicates
-- Runtime Self executes the data threshold; the Lua value is only a fallback. Vanilla retreat packages (`Normal Raid Retreat`, `Leader flees while guards
+- Runtime Self executes the data threshold; a faction with no ratio holds (no Lua number). Vanilla retreat packages (`Normal Raid Retreat`, `Leader flees while guards
   fight`) are untouched.
 
 ## Town neighbours (T-007 step 5)

@@ -1005,19 +1005,14 @@ local g_rout = guarded("rout", function(cand, snap, now)
 end)
 
 
--- T-001 E: бегство по данным фракции. squad > 0: бежим, когда осталось меньше этой доли отряда (потеря >= 1 - squad, как в ядре);
--- never (ярус fanatic потока BEHAVIOR) — не бежим; нет значения — правило Lua params.self.flee_loss_share.
--- Возвращает ключ счётчика stats (flee_data | flee_rule) и подпись источника для debug.log, или false.
+-- T-001 E / N5: бегство по данным фракции — единственный источник порога. squad > 0: отряд бежит, когда осталось меньше этой доли
+-- (потеря >= 1 - squad, как в ядре); never (ярус fanatic потока BEHAVIOR) и фракция без значения в данных — держатся до конца.
+-- Своего числа у Self нет. Возвращает "flee_data" и подпись источника для debug.log, или false.
 local function flee_by_data(fid, loss)
   local d = FLEE and fid and FLEE[fid]
   if d and d.never then return false end
   local r = d and tonumber(d.squad)
-  if r and r > 0 and r < 1 then
-    if loss >= 1 - r then return "flee_data", string.format("data %.2f", r) end
-    return false
-  end
-  local share = P.flee_loss_share or 0.5
-  if loss >= share then return "flee_rule", string.format("rule %.2f", share) end
+  if r and r > 0 and r < 1 and loss >= 1 - r then return "flee_data", string.format("data %.2f", r) end
   return false
 end
 local function scan()
@@ -1130,8 +1125,8 @@ local function scan()
         else
           rg_mark(key, g, action, now)   -- T-016: before runAway (the package the flight interrupts)
           -- N5 (playtest 01.12): the data ratio (faction "run away ratio of squad size") is the engine's own flee trigger; at that
-          -- threshold Self only reads the flight (counter, shelter, regroup) and issues no second runAway. The rule fallback
-          -- (no data ratio) still issues it; avoid and faction_avoid are not vanilla duplicates.
+          -- threshold Self only reads the flight (counter, shelter, regroup) and issues no second runAway. A faction with no
+          -- ratio in data holds; avoid and faction_avoid are not vanilla duplicates.
           if action == "flee" and fl == "flee_data" then stats.flee_read = (stats.flee_read or 0) + 1
           else g.pl:getBlackboard():runAway() end
           stats[action] = stats[action] + 1

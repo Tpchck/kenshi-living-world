@@ -28,7 +28,7 @@ live code, by decision. A mixed verdict names the half.
 | Rumors | barmen speak of real events; journal | VISIBILITY day 1-2: shown 2-3 of 11-19, journal 2-3, smalltalk=0 | journal working; spoken lines unproven |
 | Stock | town stores, refill of shops | 26.11 restock lines for trader, storage, shop in Flats Lagoon | refill working; drug law and goods choice wrong (R2) |
 | Town | porters, production hunger | cumulative: "porter carried ... by foot" 74, "did not reach" 7, U3 starve 89 | working |
-| Self: flight | a broken squad runs | "flee: ... by data 0.40" and "by rule 0.50" (26.11) | working |
+| Self: flight | a broken squad runs | "flee: ... by data 0.40" (26.11; the rule line is gone since N5) | working |
 | Self: KO window | the beaten stay down | every KO release line has asks=0; 26.11: native=0 hook_calls=0 while override calls=1867 | ineffective |
 | Self: shelter | fled squad goes to a town | one "shelter: Drug Peddlers_0 -> ? (town, 5924)"; Black Dog_0 repeatedly "no town in reach"; probe: none=1 | unproven (no arrival) |
 | Self: fate log | rout and fate of the beaten | installed 28.11 | unproven |

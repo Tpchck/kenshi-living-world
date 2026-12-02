@@ -585,8 +585,8 @@ FLEE_KEYS = ("run away ratio of squad size", "run away ratio relative to enemy")
 
 def export_flee(ctx, s, tier_of, rules):
     """T-001 E: пороги бегства фракций для KMM_Self (build/KMM_Conductor/flee.json). Значение — итог данных: исходное поле
-    записи, поднятое ярусом (как raise_values). KMM_Self бежит по доле потерь 1 - squad, правило Lua flee_loss_share —
-    только у фракций без значения (0 = поле не задано). Ярус без значений (fanatic) — «бьются до конца»: never."""
+    записи, поднятое ярусом (как raise_values). KMM_Self читает бегство по доле потерь 1 - squad; фракция без значения
+    (0 = поле не задано) держится до конца, своего числа у Self нет. Ярус без значений (fanatic) — «бьются до конца»: never."""
     out = {}
     for f in sorted(ctx.all("FACTION"), key=lambda x: x.sid):
         if not ctx.in_game(f.sid) or f.values.get("not real"):
@@ -605,23 +605,32 @@ def export_flee(ctx, s, tier_of, rules):
             out[f.sid] = e
             s.report["flee_json_" + ("never" if e.get("never") else "ratio")] += 1
     json.dump({"_doc": "T-001 E (tools/streams/behavior.py export_flee): FACTION run away ratio of squad size / relative to enemy "
-                       "после потока BEHAVIOR; KMM_Self бежит при потере >= 1 - squad, never — не бежит; нет фракции — params.self.flee_loss_share",
+                       "после потока BEHAVIOR; KMM_Self читает бегство при потере >= 1 - squad, never и нет фракции — держатся",
                "factions": out}, open(FLEE_OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
 
 
 def apply_tiers(ctx, s, rules):
     """Raises the flee ratios by tier. A tier takes weak (OT_BANDIT) factions; an `any_type` tier takes any real faction
-    in game. Weak factions that no tier names get default_tier. -> {faction name: tier}."""
+    in game. Weak factions that no tier names get default_tier. A `not_real` tier takes the animal factions
+    (flagged "not real") by name. -> {faction name: tier}."""
     weak = {f.name: f for f in ctx.all("FACTION")
             if f.values.get("fundamental type") == rules["weak_fundamental_type"] and not f.values.get("not real", False)}
     anyone = collections.defaultdict(list)
     for f in ctx.all("FACTION"):
         if ctx.in_game(f.sid) and not f.values.get("not real", False):
             anyone[f.name].append(f)
+    wild = collections.defaultdict(list)   # beast tier: records flagged "not real" (animal factions), by name
+    for f in ctx.all("FACTION"):
+        if ctx.in_game(f.sid) and f.values.get("not real", False):
+            wild[f.name].append(f)
     tier_of, extra = {}, []
     for tier, spec in rules["tiers"].items():
         for n in spec["factions"]:
-            if spec.get("any_type"):
+            if spec.get("not_real"):
+                if n not in wild:
+                    raise KeyError(f"behavior: фракция {n!r} из яруса {tier} не найдена среди животных (not real)")
+                extra += [(f, tier) for f in sorted(wild[n], key=lambda f: f.sid)]
+            elif spec.get("any_type"):
                 if n not in anyone:
                     raise KeyError(f"behavior: фракция {n!r} из яруса {tier} не найдена в игре")
                 extra += [(f, tier) for f in sorted(anyone[n], key=lambda f: f.sid)]
@@ -631,7 +640,8 @@ def apply_tiers(ctx, s, rules):
                 raise KeyError(f"behavior: фракция {n!r} в двух ярусах ({tier_of[n]}, {tier})")
             tier_of[n] = tier
     todo = [(f, tier_of.get(n, rules["default_tier"])) for n, f in weak.items()
-            if not rules["tiers"][tier_of.get(n, rules["default_tier"])].get("any_type")]
+            if not (rules["tiers"][tier_of.get(n, rules["default_tier"])].get("any_type")
+                    or rules["tiers"][tier_of.get(n, rules["default_tier"])].get("not_real"))]
     for f, tier in todo + extra:
         vals = rules["tiers"][tier]["values"]
         s.report[f"tier:{tier}"] += 1

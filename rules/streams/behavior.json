@@ -68,7 +68,8 @@
    ]
   },
   "fanatic": {
-   "_doc": "фанатики и варбанды по лору бьются до конца — оставляем ванильные значения",
+   "_doc": "фанатики, варбанды и дисциплинированные войска по лору бьются до конца — оставляем ванильные значения (Self не бежит). any_type: фракция любого fundamental type (Holy Nation, Shek Kingdom)",
+   "any_type": true,
    "values": {},
    "factions": [
     "Berserkers",
@@ -79,7 +80,19 @@
     "Reavers",
     "Skeleton Bandits",
     "Oni",
-    "The Hollow Feast"
+    "The Hollow Feast",
+    "The Holy Nation",
+    "Shek Kingdom"
+   ]
+  },
+  "beast": {
+   "_doc": "хищные стаи (фракции животных, not real) ломаются рано: бегут, когда осталось меньше 70% стаи или врагов в 1.2 раза больше. not_real: берутся записи животных по имени; крупные и чудовищные звери не названы",
+   "not_real": true,
+   "values": {"run away ratio of squad size": 0.7, "run away ratio relative to enemy": 1.2},
+   "factions": [
+    "Bog Dogs", "Bone Jackals", "Boneyard Wolves", "Dune Dogs", "Dust Hounds", "Savannah Hounds", "Striped Hounds",
+    "Slough Hyaenidae", "Fell Hyaenidae", "Grievous Hyaenidae", "Dire Hyaenidae", "Golden Wolves", "Silver Wolves",
+    "Great Maned Wolves", "White Wolves", "Wolves", "Bone Wolves", "Mountain Dogs"
    ]
   }
  },
