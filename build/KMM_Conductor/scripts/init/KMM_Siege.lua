@@ -451,12 +451,12 @@ finish = function(s, day, how, x)
     log("storm " .. s.town)
   else
     if fa then fa.strength = fa.strength * 0.93 end
-    if s.fb and fb then   -- fallback roll without a campaign: the garrison paid for the walls and its sortie shows (Traces COLUMN_OF attack_repelled)
+    if s.fb and fb then   -- fallback roll without a campaign: the garrison paid for the walls and its sortie shows (Traces COLUMN_OF siege_sortie, column of b)
       fb.strength = fb.strength * 0.97
       x.fb_repelled = (x.fb_repelled or 0) + 1
-      pcall(c.emit, { type = "attack_repelled", a = s.b, b = s.a, town_sid = s.town, town_name = s.tname, siege = true,
+      pcall(c.emit, { type = "siege_sortie", a = s.a, b = s.b, town_sid = s.town, town_name = s.tname, siege = true,
                       text = string.format("%s drove %s back from the walls of %s at a cost; the garrison is thinner.", nm(s.b), nm(s.a), s.tname) })
-      log("acted column: fallback withdraw " .. s.town .. " -> attack_repelled (garrison -3%, sortie column queued)")
+      log("acted column: fallback withdraw " .. s.town .. " -> siege_sortie (garrison -3%, sortie column queued)")
     end
     x.lifted = (x.lifted or 0) + 1
     local k = standing(s)
@@ -628,7 +628,7 @@ local function on_attack(ev)
 end
 
 -- exit wave 4: hook_camp_end (KMM_Gov hookbus, count only: no campaign id). Marks fired sieges and asks the next tick to read the campaign
--- list at once; the bound sieges settle through camp_poll (campaign gone -> last seen phase). Sign: "hook camp_end: ... acted outcome".
+-- list at once; the bound sieges settle through camp_poll (campaign gone -> last seen phase). Sign: "hook camp_end: ... camp_pulse polled at once".
 local HKS = { pend = 0, calls = 0, ended = 0, settled = 0 }
 M.hk = HKS
 local function on_camp_end(ev)
@@ -644,7 +644,7 @@ local function hk_settle(x, day)
   M.camp_pulse(day)
   local after = 0; for _ in pairs(x.active) do after = after + 1 end
   HKS.ended = HKS.ended + n; HKS.settled = HKS.settled + (before - after)
-  log(string.format("hook camp_end: %d ended, sieges %d -> %d settled by engine outcome (calls %d); acted outcome: camp_pulse now, fallback roll only without a campaign", n, before, after, HKS.calls))
+  log(string.format("hook camp_end: %d ended, sieges %d -> %d settled by engine outcome (calls %d); camp_pulse polled at once, fallback roll only without a campaign", n, before, after, HKS.calls))
 end
 local function tick()
   if is_off() or not CF.enabled then return end

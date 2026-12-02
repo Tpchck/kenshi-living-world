@@ -189,7 +189,7 @@ C.emit({ type = "hook_camp_end", n = 1, hook = true })
 check(SG.hk.pend == 1, "hook_camp_end counted (pend 1): " .. tostring(SG.hk.pend))
 nextday()
 check(SG.state().active[TW.sid] ~= nil and SG.hk.calls == hk0 + 1, "camp_end polls once; the unbound siege is not ended by a foreign campaign")
-check(slog():find("hook camp_end:", 1, true) and slog():find("acted outcome", 1, true), "decision and acted lines logged")
+check(slog():find("hook camp_end:", 1, true) and slog():find("polled at once", 1, true), "decision and acted lines logged")
 QUEUE_OK = true
 -- 11. b_built raises the player's base value once per finished building, capped; set_base keeps the bonus
 C.set_base(1000, 1000, 50, 20)

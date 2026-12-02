@@ -106,7 +106,7 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
 - T-010 (3): the native base raid (`CA.base_try`) picks a campaign whose `tech` (player town level, set by "No raids for small bases") is not above the player's
   level (`Town.playerTownLevel` under pcall, else the base value estimate `player_base.tech_value`) and counts every campaign aimed at the player, vanilla
   included (`player_base.vs_player_max`); over the limit the raid is dropped, no Traces copy. Log `base raid X picks tech <= N (engine|estimate)`.
-Exit wave 4: a finished building (`hook_b_built`) adds `built_value` to the base value (`hook b_built: ... acted base_tech`).
+Exit wave 4: a finished building (`hook_b_built`) adds `built_value` to the base value (`hook b_built: ...`, counted; the hook gives no position, so the bonus decays by `player_base.built_decay_day` 1.5 per day). Courier plans without a route count `courier_noplan` (+ `_self`, `_townless`, `_route`).
 
 ## Pace and player region (T-015 L3)
 - The world model's first step runs on day 1.5 (`first_tick_days`), then every `tick_days` (5); the first big event on day 2 (`first_event_after_days`),

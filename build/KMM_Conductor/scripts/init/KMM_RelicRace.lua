@@ -197,7 +197,15 @@ end
 -- loot pass, valid dug_ttl days). forge_champion: a faction champion with a relic (given to the leader when his squad loads).
 function M.empty_ruin(site_sid, fid, day)
   local c = C(); local R = c and st(); if not (R and site_sid) then return false end
-  day = day or c.day(); local u = M.ruin(R, site_sid, day)
+  data(c)
+  day = day or c.day()
+  local known = false
+  for _, s in ipairs(D and D.sites or {}) do if s.sid == site_sid then known = true; break end end
+  if not known then M.stats.ruin_empty_nosite = (M.stats.ruin_empty_nosite or 0) + 1; return false end
+  local u = M.ruin(R, site_sid, day)
+  if u.dug and not u.done and u.dfid and u.dfid ~= fid and day - u.dug <= P.dug_ttl then   -- another faction's live dig is never overwritten
+    M.stats.ruin_empty_busy = (M.stats.ruin_empty_busy or 0) + 1; return false
+  end
   u.dug, u.dfid, u.done, u.stash = day, fid, nil, nil
   M.stats.ruin_emptied = (M.stats.ruin_emptied or 0) + 1
   log(string.format("acted ruin_empty: %s by %s", tostring(site_sid), tostring(fid)))
@@ -208,8 +216,14 @@ function M.forge_champion(fid)
   data(c)
   if R.champ[fid] or count(R.champ) >= P.max_champ then return false end
   local day = c.day()
+  if (R.fcd[fid] or -1) > day then M.stats.forge_cd = (M.stats.forge_cd or 0) + 1; return false end
   local rel
-  for _, site in ipairs(D and D.sites or {}) do rel = M.pick_relic(R, day, site); if rel then break end end
+  local sites = D and D.sites or {}
+  local n = #sites
+  if n > 0 then
+    local o = math.random(n)
+    for i = 0, n - 1 do rel = M.pick_relic(R, day, sites[(o + i - 1) % n + 1]); if rel then break end end
+  end
   if not rel then return false end
   R.champ[fid] = { relic = rel.sid, since = day, untl = day + P.champ_days, spawns = 0, last = -99, fails = 0, site = "a forge", issued = 0 }
   R.taken[rel.sid] = day
@@ -647,9 +661,9 @@ function M.loot_tick(c, R, day)
   local u = M.ruin(R, site.sid, day)
   local room = P.site_cap - (u.n or 0)
   if room <= 0 then return end
-  if u.dug and not u.done and day - u.dug <= P.dug_ttl then   -- (а) экспедиция уже вскрыла логово: разбор один раз за вскрытие, только при получателе
-    local dest, who = M.dig_dest(R, u, site)
-    if not dest then return end   -- чемпиона/отряда экспедиции рядом нет: ничего не трогаем, повтор через loot_s
+  local dest, who
+  if u.dug and not u.done and day - u.dug <= P.dug_ttl then dest, who = M.dig_dest(R, u, site) end
+  if dest then   -- (а) экспедиция уже вскрыла логово: разбор один раз за вскрытие, только при получателе; получателя нет - дальше к (б)
     local cands, nb, pbase = M.ruin_items(c, site, py, R)
     if pbase then u.done = true; return end
     if nb == 0 then return end   -- ящики руин ещё не загружены: повтор через loot_s

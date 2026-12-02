@@ -549,8 +549,8 @@ function M.act(C, O, D, cfg, o, day)
     if o.t >= 1 and math.random() < 0.35 then M.emit(C, D, o, "outlaw_raid", string.format("A caravan was robbed on the roads of %s; witnesses name %s. Bounty now %d cats.", o.r, o.n, o.b),
            t and { town_sid = t.sid, town_name = t.name, b = t.fid } or nil) end
     M.stats.raid = M.stats.raid + 1
-    if M.far_req(O, o, { tag = "waylay", fid = o.g, to_fid = victim, from_x = o.x, from_z = o.z, to_x = t and t.x or o.x, to_z = t and t.z or o.z,   -- ptr: key (faction ids)
-                         persist = true, why = "outlaw_raid" }, "far_waylay") then
+    if M.far_req(O, o, { tag = "waylay", fid = o.g, to_fid = victim, from_x = o.x, from_z = o.z, to_x = t and t.x or o.x, to_z = t and t.z or o.z, tsid = t and t.sid,   -- ptr: key (faction ids)
+                         why = "outlaw_raid" }, "far_waylay") then
       M.log(string.format("acted waylay: %s robs a %s caravan near %s", o.n, tostring(victim), t and t.name or o.r))
     end
   elseif o.t >= 2 and x < cfg.w_roam + cfg.w_racket + cfg.w_raid + cfg.hire_p and M.hire(C, O, D, cfg, o, r, day) then

@@ -38,9 +38,9 @@ last_verified: 2026-11-23
   snapshot cache. Not registered: `Item::_NV_notifyTheftFrom` (Deeds counts it as w_theft), `Building::_NV_hitByMeleeAttack` (not in the reference),
   all overrides (they change an answer). Switch: `KMM_Gov.cfg.hookbus = { enabled, drain_s, off = { key = true } }`.
   Subscribers (exit wave 4, 02.12): `hook_camp_end` -> KMM_Siege settles a fired siege whose campaign never bound as "ended" (no fallback
-  roll) and polls bound sieges at once (`hook camp_end: ... acted outcome`); `hook_b_built` -> Runtime adds `player_base.built_value` (6, cap 60,
+  roll) and polls bound sieges at once (`hook camp_end: ... camp_pulse polled at once`); `hook_b_built` -> Runtime adds `player_base.built_value` (6, cap 60,
   4 buildings a day) to `S.base.built_bonus` and `S.base.value` (`set_base` keeps it), which raid_base and the campaign tech cap read
-  (`hook b_built: ... acted base_tech`); `hook_day` -> Runtime marks the next tick (`hook day edge: ... edge_first / poll_first, acted day_edge`)
+  (`hook b_built: ...`, counted, decays); `hook_day` -> Runtime marks the next tick (`hook day edge: ... edge_first / poll_first`, counts only)
   and KMM_Stock polls at once (`KMM_Stock.day_edge`); the old polls stay as fallback. Calls: at most one per drain (1 s) per key, no engine
   call. The b_built notification has no owner argument: it counts while the player's base is known (an NPC building in the loaded zone also
   counts: unproven). The day edge gains under a second over the poll: its value is the measured counters. Own day timers not switched:

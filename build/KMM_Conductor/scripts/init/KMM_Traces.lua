@@ -525,7 +525,18 @@ function PACE.fate_refuses(job)
   local ok, v = pcall(G.refuses, job.fid, war and true or false)
   return ok and v == true
 end
-enqueue = (function(put) return function(job) if not PACE.fate_refuses(job) then return put(job) end end end)(enqueue)
+enqueue = (function(put) return function(job)
+  if PACE.fate_refuses(job) then return end
+  if job.kind == "garrison" then   -- one queued garrison per faction: bursts of sources do not flood the queue
+    for _, q in ipairs(Q) do if q.kind == "garrison" and q.fid == job.fid then stats.garrison_dup = (stats.garrison_dup or 0) + 1; return end end
+  end
+  if #Q >= (P.max_queue or 12) then   -- a full queue gives up the lowest class first (ambient before story), the oldest of that class
+    local wi, wp
+    for i, q in ipairs(Q) do local pr = PACE.PRIO[PACE.class(q)] or 0; if not wp or pr < wp then wi, wp = i, pr end end
+    if wi then table.remove(Q, wi); stats.evicted_low = (stats.evicted_low or 0) + 1 end
+  end
+  return put(job)
+end end)(enqueue)
 function PACE.stale(tag)   -- игровых дней с прошлого спавна тега (не было — 3)
   local d = (C.state() and C.state().last_day) or 0
   local t = PACE.seen[tag]
@@ -692,7 +703,7 @@ NAT.PKG = {
   assault = "2957-gamedata.base",    -- «Assault target squad»: SIG_DEFEAT_SQUAD, цель = AItarget фабрики
   patrol = "5201-gamedata.base",     -- T-007: «Patrol map (short range) LOOTING»: patrol + attack enemies + protect allies, signal 6, вне экрана PATROL_SHORTRANGE; цель не нужна
 }
-NAT.EXT = { siege_besiegers = "patrol", siege_storm = "travel", siege_defenders = "travel" }   -- заявки T.request: пакет по тегу (иначе job.pkg)
+NAT.EXT = { waylay = "travel", siege_besiegers = "patrol", siege_storm = "travel", siege_defenders = "travel" }   -- заявки T.request: пакет по тегу (иначе job.pkg)
 -- T-007 (ADR 0004): враждебные отряды наших модулей встают у стен, а не в центре. Точка у ворот: TownBase:hasGates() ->
 -- getPositionOutsideTownGates(d) (в игре ни разу не вызывались, смысл d из документации KenshiLua: расстояние от ворот наружу [?]);
 -- без ворот или при сбое — точка на радиусе города (getRadius(), иначе радиус по типу города) + gate_margin на линии от центра к нападающему.
@@ -1446,7 +1457,7 @@ local GARRISON_OF = { town_captured = "a", revolt = "a", town_rejoined = "a", st
 local REFUGEE_FROM = { town_captured = "b", revolt = "b", famine = "a", famine_refugees = "a", faction_fell = "a", mine_exhausted = "a", succession_crisis = "a",
                        slave_raid = "b", chaos_cult = "b" }
 local COLUMN_OF = { raid = "a", attack_repelled = "a", town_captured = "a", mobilized = "a", warlord_rose = "a", faction_split = "a",
-                    betrayal = "a", ally_help = "a", base_raid = "a", joint_raid = "a", ruin_expedition = "a", chaos_cult = "a", elite_hunger = "a" }
+                    siege_sortie = "b", betrayal = "a", ally_help = "a", base_raid = "a", joint_raid = "a", ruin_expedition = "a", chaos_cult = "a", elite_hunger = "a" }
 NAT.SIEGE_TYPES = { raid = true, attack_repelled = true, town_captured = true }   -- T-010 (11)
 local CARAVAN_OF = { raid = "b", theft = "b", slave_raid = "b", black_market = "b" }   -- VASSALS: караван покупателя у чёрного рынка
 
@@ -2666,8 +2677,12 @@ local VKIND = { trade_route = "vcaravan", trade_for = "vcaravan", refugees = "vr
 local function vday() local ok, d = pcall(function() return C.state().last_day or 0 end); return ok and d or 0 end
 local ALQ = {}   -- town_alarm эфемерен (не в S.events): копим из подписки, разбираем в такте событий
 local function visible_push(ev)
-  if ev.type == "town_alarm" then if #ALQ < 4 then ALQ[#ALQ + 1] = ev end; return end
-  if ev.type == "recruited" or ev.type == "pilgrimage" or ev.type == "goal_done" then if #ALQ < 8 then ALQ[#ALQ + 1] = ev end; return end   -- EXIT1: bus-only events reach on_event here
+  if ev.type == "town_alarm" or ev.type == "recruited" or ev.type == "pilgrimage" or ev.type == "goal_done" then   -- separate caps: alarms never starve the bus-only exit events
+    local n, cap = 0, (ev.type == "town_alarm") and 4 or 8
+    for _, q in ipairs(ALQ) do if (q.type == "town_alarm") == (ev.type == "town_alarm") then n = n + 1 end end
+    if n < cap then ALQ[#ALQ + 1] = ev end
+    return
+  end   -- EXIT1: bus-only events reach on_event here
   local kind = VKIND[ev.type]
   if kind == nil and ev.type == "treaty_signed" and (ev.kind == "trade" or ev.treaty == "trade" or ev.treaty_type == "trade") then kind = "vcaravan" end
   if not kind or not ev.a then return end
@@ -4330,6 +4345,10 @@ KMM_Traces = {
   town_r = function(sid) local i = CFG and CFG.town_info and CFG.town_info[sid]; return NAT.walls_r(i) end,
   request = function(job) if type(job) ~= "table" or not job.fid or not init() then return false end
     if PACE.fate_refuses(job) then return false end
+    if job.tag == "waylay" then   -- one owner of robbery on the road: the player near the victim town sees the real ambush (amb_probe), far away a travelling band with a target and no persistence
+      if job.tsid and job.to_fid and amb_probe(job.fid, job.to_fid, job.tsid, job.ev or 0) then stats.waylay_visible = (stats.waylay_visible or 0) + 1; return true end
+      job.persist, job.keep, job.pool = nil, nil, nil
+    end
     if job.pool and not NAT.MOD[job.pool] then dlog(string.format("ext %s refused: unknown module pool %s", tostring(job.tag), tostring(job.pool))); return false end
     if (job.persist or job.keep or job.pool) and NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false then   -- T-003 review S3 (concept rule 2)
       local pool = NAT.pool_of("ext:", job.keep, job.pool)

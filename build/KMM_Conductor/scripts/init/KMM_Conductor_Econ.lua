@@ -287,6 +287,8 @@ local function road_plan_impl(kind, fid, o)
   elseif kind == "courier" then
     local a, b = fid, o.b
     if not (a and KC.S.F[a] and KC.S.F[a].alive) then return nil end
+    local st = KC.S.stats; local function noplan(why) if st then st.courier_noplan = (st.courier_noplan or 0) + 1; st["courier_noplan_" .. why] = (st["courier_noplan_" .. why] or 0) + 1 end; return nil end
+    if b and b == a then return noplan("self") end
     local mine = {}
     for t in pairs(KC.S.F[a].towns) do if tpos(t) then mine[#mine + 1] = t end end
     table.sort(mine)
@@ -294,19 +296,19 @@ local function road_plan_impl(kind, fid, o)
     if b and KC.S.F[b] then
       local cap = KC.capital(a)
       if not (cap and tpos(cap)) then cap = mine[1] end
-      if not cap then return nil end
+      if not cap then return noplan("townless") end
       local cx, cz = tpos(cap)
       local bd
       if cx then for t in pairs(KC.S.F[b].towns) do local x, z = tpos(t); if x then local d = rdist(cx, cz, x, z); if not bd or d < bd then to, bd = t, d end end end end
       from = cap
     else
-      if #mine < 2 then return nil end
+      if #mine < 2 then return noplan("townless") end
       local bd
       for _, t in ipairs(mine) do local x, z = tpos(t); local d = o.x and rdist(o.x, o.z, x, z) or 0; if not bd or d < bd then from, bd = t, d end end
       local nd
       for _, t in ipairs(mine) do if t ~= from then local d = KC.town_dist(from, t); if d > 3000 and (not nd or d < nd) then to, nd = t, d end end end
     end
-    if not (from and to) or from == to then return nil end
+    if not (from and to) or from == to then return noplan("route") end
     if not rd_courier_cd("c|" .. a .. "|" .. tostring(b or ""), RD().courier_cd_days or 20) then return nil end
     return { kind = "courier", fid = a, from = from, to = to, owner = b or a, n = 0, why = o.why or "courier" }
   end

@@ -392,10 +392,23 @@ KC.g_scan = KC.guarded("scan_loaded", function() KC.scan_loaded() end)
 KC.rng_seeded = false
 -- HOOKBUS subscribers (exit wave 4): hook_day -> own day clocks, hook_b_built -> player base value. Handlers only count and set flags
 -- (they run from the KMM_Gov drain, which is not behind the load gate); the work is done by on_tick (gated) or is plain arithmetic.
--- Signs (debug.log): "hook day edge: ... acted day_edge", "hook b_built: ... acted base_tech".
+-- Signs (debug.log): "hook day edge: ..." (counts), "hook b_built: ... acted base_tech" (bonus counted). b_built gives no position, so the bonus decays by built_decay_day per day.
 KC.HK = { day_pend = false, edge_first = 0, poll_first = 0, built = 0, built_day = -1, built_today = 0, built_tot = 0, calls = 0, lastlog = -1 }
+function KC.HK.decay(d)   -- the bonus from a building of unknown owner fades slowly (also the NPC buildings counted by mistake)
+  local B = KC.S and KC.S.base
+  local H = KC.HK
+  if H.decay_day == nil then H.decay_day = d end
+  local n = d - H.decay_day
+  if n <= 0 then return end
+  H.decay_day = d
+  if not (B and (B.built_bonus or 0) > 0) then return end
+  local dec = math.min(B.built_bonus, n * ((KC.P.player_base or {}).built_decay_day or 1.5))
+  B.built_bonus = B.built_bonus - dec
+  B.value = math.max(0, (B.value or 0) - dec)
+end
 function KC.HK.day_mark(day)
   local H = KC.HK
+  pcall(H.decay, math.floor(day))
   H.day_pend = false
   local last = KC.S and KC.S.last_day or -1
   if last >= 0 and math.floor(day) > math.floor(last) then H.edge_first = H.edge_first + 1 else H.poll_first = H.poll_first + 1 end
@@ -403,7 +416,7 @@ function KC.HK.day_mark(day)
   local d = math.floor(day)
   if H.lastlog ~= d then
     H.lastlog = d
-    KC.log(string.format("hook day edge: day %d edge_first=%d poll_first=%d (clock advanced at the engine edge, poll kept as fallback); acted day_edge: Conductor advance now, Stock poll now", d, H.edge_first, H.poll_first))
+    KC.log(string.format("hook day edge: day %d edge_first=%d poll_first=%d (clock advanced at the engine edge, poll kept as fallback); Stock poll polls at once", d, H.edge_first, H.poll_first))
   end
 end
 KC.subscribe("hook_day", function(ev)
@@ -420,6 +433,7 @@ KC.subscribe("hook_b_built", function(ev)
   local PB = KC.P.player_base or {}
   local H = KC.HK
   local d = math.floor(KC.S.last_day or KC.DAY or 0)
+  pcall(H.decay, d)
   if H.built_day ~= d then H.built_day, H.built_today = d, 0 end
   local n = math.max(1, tonumber(ev.n) or 1)
   local room = (PB.built_day_cap or 4) - H.built_today
@@ -434,7 +448,7 @@ KC.subscribe("hook_b_built", function(ev)
   H.built_today, H.built_tot = H.built_today + n, H.built_tot + n
   local lvl = 0
   for i, th in ipairs(PB.tech_value or { 60, 110, 180 }) do if B.value >= th then lvl = i end end
-  KC.log(string.format("hook b_built: +%d finished -> base value +%.0f (bonus %.0f/%.0f, value %.0f, estimated tech level %d); acted base_tech: raid_base target pick and campaign tech cap read it",
+  KC.log(string.format("hook b_built: +%d finished -> base value +%.0f (bonus %.0f/%.0f, value %.0f, estimated tech level %d); counted, the raid target pick and campaign tech cap read it; position unknown, decays",
     n, add, B.built_bonus, cap, B.value, lvl))
 end)
 KC.PST = nil   -- PERSIST: таблица ниже; объявлена здесь, чтобы on_tick видел её как upvalue

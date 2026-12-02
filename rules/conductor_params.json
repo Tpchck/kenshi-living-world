@@ -303,6 +303,7 @@
    "built_value": 6,
    "built_cap": 60,
    "built_day_cap": 4,
+   "built_decay_day": 1.5,
    "vs_player_max": 2
   },
   "traces": {

@@ -573,8 +573,8 @@ end
 -- fall on the victim's caravan between its towns. Traces rejected -> counter, the number path above stays.
 local function waylay_trace(C, e, n, victim, A, B, cnt)
   local T = T_(); if not (T and T.request) then return end
-  local ok, acc = pcall(T.request, { tag = "waylay", fid = n.fid, to_fid = victim, from_x = n.x, from_z = n.z, to_x = (A.x + B.x) / 2, to_z = (A.z + B.z) / 2,   -- ptr: key (faction ids)
-                                     persist = true, cargo = cnt, why = "predator_raid" })
+  local ok, acc = pcall(T.request, { tag = "waylay", fid = n.fid, to_fid = victim, from_x = n.x, from_z = n.z, to_x = (A.x + B.x) / 2, to_z = (A.z + B.z) / 2, tsid = (A.owner == victim and A.sid) or (B.owner == victim and B.sid) or nil,   -- ptr: key (faction ids)
+                                     cargo = cnt, why = "predator_raid" })
   if ok and acc then stat(e, "waylay_queued"); dlog(string.format("acted waylay: %s ambushed a %s caravan near %s", tostring(n.fid), tostring(victim), tostring(n.a)))
   else stat(e, "waylay_rejected") end
 end
