@@ -101,7 +101,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | B9 | PARTLY | f5cb2ad coverage T5, audit R9; T11 RecruitRace sees mod uniques not done | | P poll + setFaction probe sign, S, KMM_RecruitRace.lua |
 | B10 | BUILT | RecruitRace mercenary watch, setContractJob (recruitrace.md:26) | | |
 | B11 | BUILT | Nemesis growth (nemesis.md:22), fe827c0 | | |
-| B12 | PARTLY | remnants join 1e1e9be, services outlive keeper f23b705; body price by race is vanilla | EB:283 slave price x race factor | none left |
+| B12 | DONE | remnants join 1e1e9be, services outlive keeper f23b705; body price by race is vanilla | EB:283 slave price x race factor | none left |
 | B13 | DROPPED | lore check 01.12: the Castaway Hub rivals went on 26.11 (castaway.py:1-8), no world is named in data; start squad meets rivals of its own world | | D, M, castaway/fix `rivals` + lore check |
 
 ### Ecology
