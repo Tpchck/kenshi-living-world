@@ -139,7 +139,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | T5 | DONE (met weight; acts already cue) | one cue per act; fate of those you met | | P (`say`), S, Cut/Traces/Nemesis/Rumors |
 | T6 | DONE (daily on-screen echo) | Rumors visibility (T-015 L1), 88aae62; channel read-back not done | | P, S, KMM_Rumors |
 | T7 | DONE | Bar Thugs own the Iron Dome already, Cyber Punks only the shared dustcoat | | R save first, M, wardrobe (low) |
-| T8 | PARTLY | f23b705 refugees, 4ad74b1; hunters to battlefields = LOOT_THE_DEAD; refugee package vanilla | AP:166, AP:386 | U (attack/arrival), M, Predators |
+| T8 | DONE (U) | f23b705 refugees, 4ad74b1; columns and caravans as prey, carrion packs 59168db; hunters to battlefields = LOOT_THE_DEAD; refugee package vanilla | AP:166, AP:386 | U (attack/arrival), M, Predators |
 | T9 | BUILT | fd130d5, f23b705, frontline `hunger`; siege by hunger DUP (starving bandits stay as occupiers) | NB:44-45 | |
 | T10 | PARTLY | item lines (craft culture, wearers) a58d79e; camp fires wait for a count of camps without fire; start text held (ADR 0008) | | D, S (hold) |
 
