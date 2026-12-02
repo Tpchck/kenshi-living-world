@@ -1712,6 +1712,7 @@ function RD.gate(kind, fid, sx, sz, plan, job)   -- "go" | "wait" | "escort", we
     if job and (job.hz or 0) < RD.RC("road_hazard", "max_waits", 2) then
       job.hz = (job.hz or 0) + 1; stats.caravan_wait = (stats.caravan_wait or 0) + 1
       dlog(string.format("caravan wait: %s road weight %s (wait %d)", tostring(fid), tostring(w), job.hz))
+      if job.hz == 1 then pcall(function() local to = plan and plan.to; C.emit({ type = "road_wait", a = fid, town_sid = to, town_name = to and PACE.tname(to) or nil, x = sx, z = sz }) end) end   -- news: once per job
       return "wait", w
     end
     return "escort", w
@@ -1727,6 +1728,7 @@ function RD.escort(fid, sx, sz, py, tt)
     NAT.apply(epl, "escort", fid, "travel", false)
     stats.caravan_escort = (stats.caravan_escort or 0) + 1
     dlog(string.format("caravan escort: %s sends guards beside the caravan (losses %d)", tostring(fid), RD.losses(fid)))
+    pcall(C.emit, { type = "road_escort", a = fid, x = sx, z = sz })   -- news
   end
 end
 function RD.beast_fid(fid, rec, pf)   -- cached per faction: an animal faction hostile to the player faction
@@ -2100,6 +2102,7 @@ local function do_job(job, px, pz, py, pc)
     if job.ord then job.ord.n = (job.ord.n or 0) + 1 end
     RD.ASN.t = os.clock(); stats.assassin = (stats.assassin or 0) + 1
     dlog(string.format("assassin sent: %s for %s, target %s (%s)", tostring(hfid), tostring(job.why), tostring(tname or "?"), job.target == "npc" and tostring(job.tfid) or "player"))
+    pcall(C.emit, { type = "assassin_" .. tostring(job.why), a = hfid, b = (job.target == "npc") and job.tfid or nil, x = sx, z = sz })   -- news: no target name
     name = C.name(hfid)
   elseif job.kind == "trader" then   -- ROADS: караван из города с избытком в город с дефицитом груза
     local plan = C.road_plan("caravan", nil, { x = px, z = pz, fids = TR.live_caravans })

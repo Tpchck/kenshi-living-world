@@ -51,6 +51,7 @@ local CFG = {
   -- суточный потолок рассказанного и пониженный вес; дело самого игрока (by_player) потолком не режется
   MERGE_DAYS           = 1,
   NOISY                = { deed = { cap = 2, weight = 0.35 }, loot_carried = { cap = 1, weight = 0.25 },
+                           road_escort = { cap = 1, weight = 0.6 }, road_wait = { cap = 1, weight = 0.8 },
                            nemesis_contempt = { cap = 1, weight = 0.8 }, nemesis_beat_again = { cap = 1, weight = 0.8 } },   -- соперник и игрок: не чаще слуха в сутки на вид
   -- V3 журнал услышанного: каждый сказанный слух — строка во вкладке сообщений (ManagementScreen:addMessage, ML_NORMAL)
   JOURNAL_ON           = true,
@@ -170,6 +171,12 @@ local T = {
     player_sold = { "Some drifter has been selling %CAT% in %TOWN%. Prices are falling.", "They say a Nameless trader unloaded a lot of %CAT% in %TOWN%.", "Cheap %CAT% in %TOWN%. Some drifter dumped it.", "A drifter is flooding %TOWN% with %CAT%. The local traders hate it." },
     caravan_short = { "A caravan to %TOWN% never arrived.", "Word is the %CAT% caravan bound for %TOWN% never showed up.", "No %CAT% came to %TOWN%. The caravan's gone.", "The %CAT% caravan for %TOWN% is lost. Prices there will climb, you'll see." },
     caravan_lost = { "A %ATT% caravan never arrived. It went down %WHERE%.%KILL%", "Heard %ATT% lost a trade caravan %WHERE%. Bodies by the track.%KILL%", "%ATT% caravan's gone, %WHERE%.%KILL%", "Another %ATT% caravan lost %WHERE%. The roads get worse every season." },
+    -- 02.12 Traces: road hazards and assassins (Traces emits road_wait, road_escort, assassin_*; assassin lines never name the target)
+    road_wait = { "A %ATT% caravan bound for %TOWN% is sitting out the road. Something is wrong out there.", "They say %ATT% held a caravan back from %TOWN%. Beasts on the track, or wrecks.", "%ATT% caravan for %TOWN% won't move. The road is bad.", "%ATT% are holding their caravans. Wise. The road to %TOWN% eats the careless." },
+    road_escort = { "%ATT% caravans travel with guards now.", "Heard %ATT% put armed men beside their caravans. The roads have cost them.", "%ATT% caravan, guards at its flank. Don't try anything.", "%ATT% guard their caravans now. The roads taught them." },
+    assassin_avenge = { "%ATT% have sent a quiet crew after someone. Over their dead leader, they say.", "Word is %ATT% want a killing done for their fallen leader. Quiet people are on the road.", "%ATT% quiet crew out on the roads. A grudge, nothing else.", "%ATT% sent knives out for their leader's sake. Somebody should watch their back." },
+    assassin_bounty = { "%ATT% put a quiet crew on a head with a big price.", "They say %ATT% paid for a killer, not a hunter. Somebody's price got too high.", "%ATT% killers on the road. Not hunters. Killers.", "%ATT% want a head with a big price and sent knives, not hunters. Somebody is in trouble." },
+    assassin_rival = { "%ATT% are paying for a killing among %DEF%. A quiet crew is on the road.", "Heard %ATT% sent knives after someone of %DEF%. Over a lost town.", "%ATT% killers heading for %DEF%. Stay clear.", "%ATT% want revenge on %DEF% and chose knives. Cheaper than a war." },
     refugees = { "Refugees from %TOWN% are on the roads.", "Word is whole families left %TOWN% with what they could carry.", "%TOWN% folk on the run. Hungry ones.", "Refugees from %TOWN% everywhere. Poor souls, and nobody wants them." },
     relic_forge_known = { "The Nameless built a thinking machine of the ancients.", "They say some drifters assembled a machine mind.", "Drifters made a machine that thinks. Madness.", "A machine mind, built by drifters. Fools or geniuses, I can't decide." },
     trade_for = { "%ATT% are buying up %CAT% from %DEF%.", "Heard caravans of %ATT% carry %CAT% from %DEF%. Paid in full.", "%ATT% want %CAT%. %DEF% sell.", "%ATT% pay %DEF% any price for %CAT%. Somebody's getting rich." },

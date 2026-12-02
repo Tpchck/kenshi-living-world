@@ -141,4 +141,5 @@ A template with a data purse (vendor money kept from its model squad; list `purs
   bounty_min, npc_r, size).
 - Signs (debug.log): `hazard cell +w (beasts|loss)`, `caravan wait`, `caravan escort`, `assassin order`, `assassin sent: <fid> for <kind>, target <name>`;
   stats `hazard_add caravan_wait caravan_escort assassin assassin_orders assassin_notarget`; squads named "<Faction> assassins". Test: `_dev/test_road_hazard.py`.
+- News: events `road_wait`, `road_escort`, `assassin_<avenge|bounty|rival>` (no target name) go to the chronicle and are told by Rumors (docs/modules/runtime/rumors.md).
 - Unproven in game: the assault squad reaching its target, an escort keeping pace, `leader_killed` with by_player arriving as designed.

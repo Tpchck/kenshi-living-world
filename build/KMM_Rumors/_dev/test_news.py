@@ -190,6 +190,20 @@ at(64.05); tick()
 check(#SAID == 0, "engine myTowns contradicts capture -> suppressed")
 rawset(_G, "KMM_Native", nil); C.ws_reset(); C.coresync().town_owner = {}
 
+-- 7. 02.12 Traces news: road_wait, road_escort, assassin_* are told, with faction and place filled; an assassin line never names a target
+for _, ty in ipairs({ "road_wait", "road_escort", "assassin_avenge", "assassin_bounty", "assassin_rival" }) do
+  check(R.fn.tellable({ type = ty, a = FA }) == true, "tellable " .. ty)
+end
+local nfilled = 0
+for i = 1, 40 do
+  R.forms = {}
+  local s1 = R.fn.compose({ type = "road_wait", town = "WaitTown", att = "AttA", def = "", a = FA, id = "w" .. i }, 0, 1000, "n", 1, "default", 10 + i * 10)
+  if s1 then nfilled = nfilled + 1; check(s1:find("AttA", 1, true) and not s1:find("%%"), "road_wait line filled: " .. s1) end
+  local s2 = R.fn.compose({ type = "assassin_avenge", town = "", att = "AttA", def = "", leader = "VictimName", a = FA, id = "x" .. i }, 0, 1000, "n", 1, "default", 10 + i * 10)
+  if s2 then check(s2:find("AttA", 1, true) and not s2:find("VictimName", 1, true) and not s2:find("%%"), "assassin line safe: " .. s2) end
+end
+check(nfilled > 0, "road_wait composed at least once")
+
 io.write(string.format("checks=%d fails=%d\n", N, #FAILS))
 for _, f in ipairs(FAILS) do io.write("FAIL: " .. f .. "\n") end
 FAILED = #FAILS
