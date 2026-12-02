@@ -300,6 +300,9 @@
    "raid_cooldown_days": 60,
    "_doc_t010": "T-010 (3): the native base raid picks a campaign whose target tech level (player town level 0-3, set by the 'No raids for small bases' mod on 35 campaigns) is not above the player's level (engine Town.playerTownLevel, else the model estimate by base value: tech_value = value for level 1, 2, 3); vs_player_max = vanilla and own campaigns already aimed at the player after which no new base raid starts",
    "tech_value": [60, 110, 180],
+   "built_value": 6,
+   "built_cap": 60,
+   "built_day_cap": 4,
    "vs_player_max": 2
   },
   "traces": {

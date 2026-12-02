@@ -298,7 +298,8 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   choose = function(fid) return KC.choose_action(fid) end,
   _set = function(k, v) KC.P[k] = v end,          -- офлайн-тест и консоль: KMM_Conductor._set("test_mode", true)
   cities = function() local out = {}; for fid, f in pairs(KC.S.F) do if f.alive then out[fid] = KC.ncities(f) end end; return out end,
-  set_base = function(x, z, value, defense) if KC.S then KC.S.base = KC.S.base or {}; local B = KC.S.base; B.known, B.x, B.z, B.value, B.defense = true, x, z, value, defense or B.defense or 30 end end,
+  hk = function() return KC.HK end,   -- hookbus subscribers' counters (Runtime)
+  set_base = function(x, z, value, defense) if KC.S then KC.S.base = KC.S.base or {}; local B = KC.S.base; B.known, B.x, B.z, B.value, B.defense = true, x, z, (value or 0) + (B.built_bonus or 0), defense or B.defense or 30 end end,
   tier_shift = function(fid) return KC.TIER_SHIFT(fid) end,
   region_ore = function(x, z) return KC.S and KC.REGION_ORE(x, z) or 1 end,
   -- ORE4: рудник игрока для читателей (Traces base_track, Nemesis worth): { recent, auto, x, z, value, cats } | nil

@@ -25,6 +25,7 @@ last_verified: 2026-11-23
 - Caravans heading to the besieged town are turned back (ROADS `tr`). An owner change edits the model like `act("capture")` plus event `town_captured`.
 - Limits: at most 2 sieges, town cooldown 30 days, one siege per attacker, player towns and capitals are not stormed.
 - Campaign unavailable: fallback roll (marker `fallback roll`). While the engine campaign is alive Traces places no squads of its own.
+- camp_end hook (exit wave 4): an engine campaign end makes the next tick read the campaign list at once, so bound sieges settle by the engine outcome; the hook carries no campaign id, so an unbound fired siege keeps its fallback roll. `hook camp_end:` line counts calls (`acted outcome`).
 
 ## State and switches
 - `S.ext.siege` in the conductor save. Switch `runtime_off` entry `siege`. Load gate: no work while `KMM_Gov.busy()`.

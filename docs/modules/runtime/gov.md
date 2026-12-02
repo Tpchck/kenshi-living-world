@@ -37,8 +37,14 @@ last_verified: 2026-11-23
   or `"hook_*"`, fields `type`, `n`, `hook = true` (subscribers only: no journal, chronicle, save, reaction or RECENT ring). `reset` also clears the
   snapshot cache. Not registered: `Item::_NV_notifyTheftFrom` (Deeds counts it as w_theft), `Building::_NV_hitByMeleeAttack` (not in the reference),
   all overrides (they change an answer). Switch: `KMM_Gov.cfg.hookbus = { enabled, drain_s, off = { key = true } }`.
-  Own day timers that could follow `hook_day` (none switched in this batch): the Conductor day clock `KC.S.last_day`, KMM_Stock `st.last_day`
-  (own gap rule), kmm_bridge `W.last_day`. Hot hooks, cost unproven: `aid`, `doctor`, `steal_look`, `ap_remove`, `ap_leader`, `b_broken`.
+  Subscribers (exit wave 4, 02.12): `hook_camp_end` -> KMM_Siege settles a fired siege whose campaign never bound as "ended" (no fallback
+  roll) and polls bound sieges at once (`hook camp_end: ... acted outcome`); `hook_b_built` -> Runtime adds `player_base.built_value` (6, cap 60,
+  4 buildings a day) to `S.base.built_bonus` and `S.base.value` (`set_base` keeps it), which raid_base and the campaign tech cap read
+  (`hook b_built: ... acted base_tech`); `hook_day` -> Runtime marks the next tick (`hook day edge: ... edge_first / poll_first, acted day_edge`)
+  and KMM_Stock polls at once (`KMM_Stock.day_edge`); the old polls stay as fallback. Calls: at most one per drain (1 s) per key, no engine
+  call. The b_built notification has no owner argument: it counts while the player's base is known (an NPC building in the loaded zone also
+  counts: unproven). The day edge gains under a second over the poll: its value is the measured counters. Own day timers not switched:
+  kmm_bridge `W.last_day`. Hot hooks, cost unproven: `aid`, `doctor`, `steal_look`, `ap_remove`, `ap_leader`, `b_broken`.
 - TRACE DRAIN (02.12, G3, docs/ideas/player-warband-actor.md): Gov is the only consumer of the plugin trace ring (`KMM_Native.trace_take`,
   docs/modules/runtime/native.md "Traces 2.12.0"). `G.run` calls `G.trace_tick` at most once a second; while the world is not loading it takes up to
   20 events; on the load gate (`G.quiet` while open) one pass drops them (stale ids). Kind 1 (knockout) not older than 60 s becomes the hook event

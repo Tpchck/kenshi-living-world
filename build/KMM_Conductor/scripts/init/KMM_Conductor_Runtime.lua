@@ -390,6 +390,53 @@ KC.g_rel = KC.guarded("relations", function() KC.write_relations() end)
 KC.g_dispatch = KC.guarded("dispatch", function() KC.try_dispatch() end)
 KC.g_scan = KC.guarded("scan_loaded", function() KC.scan_loaded() end)
 KC.rng_seeded = false
+-- HOOKBUS subscribers (exit wave 4): hook_day -> own day clocks, hook_b_built -> player base value. Handlers only count and set flags
+-- (they run from the KMM_Gov drain, which is not behind the load gate); the work is done by on_tick (gated) or is plain arithmetic.
+-- Signs (debug.log): "hook day edge: ... acted day_edge", "hook b_built: ... acted base_tech".
+KC.HK = { day_pend = false, edge_first = 0, poll_first = 0, built = 0, built_day = -1, built_today = 0, built_tot = 0, calls = 0, lastlog = -1 }
+function KC.HK.day_mark(day)
+  local H = KC.HK
+  H.day_pend = false
+  local last = KC.S and KC.S.last_day or -1
+  if last >= 0 and math.floor(day) > math.floor(last) then H.edge_first = H.edge_first + 1 else H.poll_first = H.poll_first + 1 end
+  H.calls = H.calls + 1
+  local d = math.floor(day)
+  if H.lastlog ~= d then
+    H.lastlog = d
+    KC.log(string.format("hook day edge: day %d edge_first=%d poll_first=%d (clock advanced at the engine edge, poll kept as fallback); acted day_edge: Conductor advance now, Stock poll now", d, H.edge_first, H.poll_first))
+  end
+end
+KC.subscribe("hook_day", function(ev)
+  if not KC.S then return end
+  KC.HK.day_pend = true
+  local St = rawget(_G, "KMM_Stock")
+  if St and St.day_edge then pcall(St.day_edge) end
+end)
+-- b_built: the notification carries no argument (no owner read), so it counts a finished building while the player's base is known
+-- (loaded surroundings = the player's own site in practice; an NPC building in the same loaded zone also counts: unproven split).
+KC.subscribe("hook_b_built", function(ev)
+  local B = KC.S and KC.S.base
+  if not (B and B.known) then return end
+  local PB = KC.P.player_base or {}
+  local H = KC.HK
+  local d = math.floor(KC.S.last_day or KC.DAY or 0)
+  if H.built_day ~= d then H.built_day, H.built_today = d, 0 end
+  local n = math.max(1, tonumber(ev.n) or 1)
+  local room = (PB.built_day_cap or 4) - H.built_today
+  if room <= 0 then return end
+  n = math.min(n, room)
+  local per, cap = PB.built_value or 6, PB.built_cap or 60
+  local cur = B.built_bonus or 0
+  local add = math.min(n * per, cap - cur)
+  if add <= 0 then return end
+  B.built_bonus = cur + add
+  B.value = (B.value or 0) + add   -- the next set_base adds built_bonus again to the fresh value (KMM_Conductor.set_base)
+  H.built_today, H.built_tot = H.built_today + n, H.built_tot + n
+  local lvl = 0
+  for i, th in ipairs(PB.tech_value or { 60, 110, 180 }) do if B.value >= th then lvl = i end end
+  KC.log(string.format("hook b_built: +%d finished -> base value +%.0f (bonus %.0f/%.0f, value %.0f, estimated tech level %d); acted base_tech: raid_base target pick and campaign tech cap read it",
+    n, add, B.built_bonus, cap, B.value, lvl))
+end)
 KC.PST = nil   -- PERSIST: таблица ниже; объявлена здесь, чтобы on_tick видел её как upvalue
 function KC.on_tick()
   if not KC.CFG then return end
@@ -398,6 +445,7 @@ function KC.on_tick()
   local day = KC.game_day()
   if not day then return end
   if KC.PST.want_last then pcall(KC.PST.adopt_last, day) end
+  if KC.HK.day_pend then KC.xsafe("hook_day_mark", KC.HK.day_mark, day) end   -- hookbus day edge: who saw the new day first (one read per edge)
   KC.g_sim(day)
   if KC.DISABLED.simulation then return end
   if KC.ACT and KC.S then KC.xsafe("actor", KC.ACT.step, day) end   -- ACTOR: the player's warband, measured once a game day

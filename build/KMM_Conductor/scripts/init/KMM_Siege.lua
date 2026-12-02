@@ -627,6 +627,25 @@ local function on_attack(ev)
   guard("begin", M.begin, ev.a, ev.b, ev.town_sid, math.floor(c.day()), ev.native == true)
 end
 
+-- exit wave 4: hook_camp_end (KMM_Gov hookbus, count only: no campaign id). Marks fired sieges and asks the next tick to read the campaign
+-- list at once; the bound sieges settle through camp_poll (campaign gone -> last seen phase). Sign: "hook camp_end: ... acted outcome".
+local HKS = { pend = 0, calls = 0, ended = 0, settled = 0 }
+M.hk = HKS
+local function on_camp_end(ev)
+  if is_off() or not CF.enabled then return end
+  local x = M.slot()
+  if not (x and next(x.active)) then return end
+  HKS.pend = HKS.pend + math.max(1, tonumber(ev and ev.n) or 1)
+end
+local function hk_settle(x, day)
+  if HKS.pend <= 0 then return end
+  local n = HKS.pend; HKS.pend = 0; HKS.calls = HKS.calls + 1
+  local before = 0; for _ in pairs(x.active) do before = before + 1 end
+  M.camp_pulse(day)
+  local after = 0; for _ in pairs(x.active) do after = after + 1 end
+  HKS.ended = HKS.ended + n; HKS.settled = HKS.settled + (before - after)
+  log(string.format("hook camp_end: %d ended, sieges %d -> %d settled by engine outcome (calls %d); acted outcome: camp_pulse now, fallback roll only without a campaign", n, before, after, HKS.calls))
+end
 local function tick()
   if is_off() or not CF.enabled then return end
   local c = C()
@@ -635,11 +654,12 @@ local function tick()
     SUB = {}
     SUB[1] = c.subscribe("attack_repelled", on_attack)
     SUB[2] = c.subscribe("raid", on_attack)
+    SUB[3] = c.subscribe("hook_camp_end", on_camp_end)
   end
   local day = math.floor(c.day() or 0)
   local x = M.slot()
   if x and next(x.active) then
-    M.alarm_pulse(os.clock()); M.camp_pulse(day)
+    M.alarm_pulse(os.clock()); hk_settle(x, day); M.camp_pulse(day)
     if day > x.last then M.daily(day) end
     local now = os.clock()   -- S1: squads at the walls follow the player entering the load window, not only the day rollover (s.vis/s.visa stop double orders)
     M.vis_t = M.vis_t or {}

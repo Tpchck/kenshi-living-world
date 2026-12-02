@@ -179,6 +179,37 @@ SG.begin_manual(A, Bf, TW.sid); s = SG.state().active[TW.sid]
 for d = 1, 5 do C.add_rel(A, Bf, -80); S.F[A].strength = 5000; nextday() end
 check(#TRIG == nt and SG.state().active[TW.sid] == nil, "native=false: roll only")
 SG.cfg.native = true
+-- 10. exit wave 4: hook_camp_end (no campaign id) only makes the poll immediate; an unbound fired siege keeps its fallback roll
+reset_pair(5000); QUEUE_OK = false
+SG.begin_manual(A, Bf, TW.sid); s = SG.state().active[TW.sid]
+nextday()
+check(s.nat == "fired", "hook case: fired, no instance: " .. tostring(s.nat))
+local hk0 = SG.hk.calls
+C.emit({ type = "hook_camp_end", n = 1, hook = true })
+check(SG.hk.pend == 1, "hook_camp_end counted (pend 1): " .. tostring(SG.hk.pend))
+nextday()
+check(SG.state().active[TW.sid] ~= nil and SG.hk.calls == hk0 + 1, "camp_end polls once; the unbound siege is not ended by a foreign campaign")
+check(slog():find("hook camp_end:", 1, true) and slog():find("acted outcome", 1, true), "decision and acted lines logged")
+QUEUE_OK = true
+-- 11. b_built raises the player's base value once per finished building, capped; set_base keeps the bonus
+C.set_base(1000, 1000, 50, 20)
+local B0 = S.base.value
+C.emit({ type = "hook_b_built", n = 2, hook = true })
+check(S.base.value == B0 + 12 and S.base.built_bonus == 12, "b_built +12: " .. tostring(S.base.value))
+C.emit({ type = "hook_b_built", n = 9, hook = true })
+check(S.base.built_bonus == 12 + 12, "day cap of 4 buildings: " .. tostring(S.base.built_bonus))
+C.set_base(1000, 1000, 50, 20)
+check(S.base.value == 50 + S.base.built_bonus, "set_base keeps the built bonus")
+S.base.known = false
+local bb = S.base.built_bonus
+C.emit({ type = "hook_b_built", n = 1, hook = true })
+check(S.base.built_bonus == bb, "unknown base: no change")
+-- 12. hook_day: the next tick marks who saw the new day first
+local HK = C.hk(); local hc = HK.calls
+C.emit({ type = "hook_day", n = 1, hook = true })
+check(HK.day_pend == true, "hook_day sets the flag")
+nextday()
+check(HK.day_pend == false and HK.calls == hc + 1 and HK.edge_first + HK.poll_first == HK.calls, "day edge marked once on the next tick")
 check(#C.serialize() > 0, "serialize")
 check(not SG.disabled(), "module not disabled")
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; ") .. " | log: " .. slog():sub(-600))

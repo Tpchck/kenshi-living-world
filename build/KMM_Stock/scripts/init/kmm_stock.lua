@@ -992,6 +992,7 @@ end
 KMM_Stock = KMM_Stock or {}
 KMM_Stock.version = VERSION
 KMM_Stock.CATS = { "food", "metal", "weapons", "armor", "med", "drugs", "lux", "scrap" }
+KMM_Stock.day_edge = function() RT.t_poll = -1e9 end   -- hookbus day edge (Gov, via Conductor Runtime): the next tick polls the day now; the poll gap stays as fallback
 -- уровень категории города: доля нормы (0..3; < 0.2 дефицит, > 2.5 переполнение) или nil
 KMM_Stock.level = safe("level", function(tsid, cat) local st = stock_ready(); return st and M.level(st, tsid, cat) end)
 -- запас города: { q = {cat = единиц}, T = норма, owner = fid, city = bool, siege = bool } или nil (копия)
