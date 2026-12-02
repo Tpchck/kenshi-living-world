@@ -1192,7 +1192,7 @@
     "51005-rebirth.mod"
    ],
    "capital": "51005-rebirth.mod",
-   "ambition": "survival",
+   "ambition": "revenge",
    "towns": [
     "2608-gamedata.base",
     "1079-gamedata.base",
@@ -1357,7 +1357,7 @@
     "37-The Leviathan Ronin.mod"
    ],
    "capital": "37-The Leviathan Ronin.mod",
-   "ambition": "survival",
+   "ambition": "faith",
    "towns": [
     "37-The Leviathan Ronin.mod"
    ],
@@ -1505,7 +1505,7 @@
    "ftype": 2,
    "cities": [],
    "capital": null,
-   "ambition": "expansion",
+   "ambition": "enrichment",
    "towns": [
     "1223-gamedata.base",
     "51388-rebirth.mod",
@@ -2166,7 +2166,7 @@
    "ftype": 9,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "enrichment",
    "towns": [
     "51387-rebirth.mod"
    ],
@@ -2412,7 +2412,7 @@
     "1532797-Lore Friendly Recruitment - The Adventurer's Guild.mod"
    ],
    "capital": "1532797-Lore Friendly Recruitment - The Adventurer's Guild.mod",
-   "ambition": "survival",
+   "ambition": "enrichment",
    "towns": [
     "1532788-Lore Friendly Recruitment - The Adventurer's Guild.mod",
     "1532797-Lore Friendly Recruitment - The Adventurer's Guild.mod"
@@ -2796,7 +2796,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -3000,7 +2999,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -3204,7 +3202,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -3408,7 +3405,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -3612,7 +3608,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -3816,7 +3811,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -4020,7 +4014,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -4224,7 +4217,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -4428,7 +4420,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -4631,7 +4622,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -4835,7 +4825,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -5039,7 +5028,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -5242,7 +5230,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -5445,7 +5432,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -5648,7 +5634,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -6256,7 +6241,7 @@
     "55662-rebirth.mod"
    ],
    "capital": "55662-rebirth.mod",
-   "ambition": "survival",
+   "ambition": "revenge",
    "towns": [
     "16858-gamedata.base",
     "55662-rebirth.mod",
@@ -6688,7 +6673,7 @@
    "ftype": 2,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "enrichment",
    "towns": [
     "40631-Newwworld.mod",
     "96293-Dialogue.mod",
@@ -7503,10 +7488,6 @@
      40337
     ],
     [
-     "4999231-Reactive World.mod",
-     41184
-    ],
-    [
      "1533543-Reactive World.mod",
      42052
     ],
@@ -7932,7 +7913,7 @@
    "ftype": 4,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "revenge",
    "towns": [
     "177-KillerRobot.mod"
    ],
@@ -9660,7 +9641,7 @@
    "ftype": 9,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "expansion",
    "towns": [
     "97848-__March 18.mod"
    ],
@@ -9802,7 +9783,7 @@
    "ftype": 4,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "enrichment",
    "towns": [
     "1532823-rebirth.mod"
    ],
@@ -9936,7 +9917,7 @@
    "ftype": 4,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "enrichment",
    "towns": [
     "66515-Dialogue.mod"
    ],
@@ -10071,7 +10052,7 @@
    "ftype": 4,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "enrichment",
    "towns": [
     "51381-rebirth.mod",
     "55660-rebirth.mod"
@@ -10573,7 +10554,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5-KMM_Relics.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
@@ -10691,91 +10671,6 @@
      34375
     ]
    ]
-  },
-  "4999231-Reactive World.mod": {
-   "name": "Character Spawner",
-   "relic": null,
-   "ftype": 9,
-   "cities": [],
-   "capital": null,
-   "ambition": "survival",
-   "towns": [
-    "4999124-Reactive World.mod"
-   ],
-   "town_names": [
-    "Unusual Camp"
-   ],
-   "x": -137028,
-   "z": -104772,
-   "wealth": 150,
-   "strength": 27,
-   "rel": {
-    "1533535-Reactive World.mod": -50,
-    "1533536-Reactive World.mod": -50,
-    "1533537-Reactive World.mod": -50,
-    "1533539-Reactive World.mod": -50,
-    "1533540-Reactive World.mod": -50,
-    "1533541-Reactive World.mod": -50,
-    "1533542-Reactive World.mod": -50,
-    "1533543-Reactive World.mod": -50,
-    "1533544-Reactive World.mod": -50,
-    "1533545-Reactive World.mod": -50,
-    "1533546-Reactive World.mod": -50,
-    "1533547-Reactive World.mod": -50,
-    "1533640-Reactive World.mod": -50,
-    "1533643-Reactive World.mod": -50,
-    "1533721-Reactive World.mod": -50,
-    "4998980-Reactive World.mod": -50,
-    "5000113-Bandit Variety.mod": -50,
-    "5000114-Bandit Variety.mod": -50,
-    "96359-rebirth.mod": -50,
-    "18893-rebirth.mod": -50,
-    "5000115-Bandit Variety.mod": -50
-   },
-   "near": [
-    [
-     "5007286-Dark Hive.mod",
-     22160
-    ],
-    [
-     "117-Towns Expansion.mod",
-     24449
-    ],
-    [
-     "1892-TEXT TEXTURE.mod",
-     41184
-    ],
-    [
-     "12-The Leviathan Ronin.mod",
-     46412
-    ],
-    [
-     "11-The Leviathan Ronin.mod",
-     63612
-    ],
-    [
-     "5131935-Dark Hive.mod",
-     65815
-    ],
-    [
-     "5442-gamedata.base",
-     70110
-    ],
-    [
-     "1533543-Reactive World.mod",
-     71828
-    ],
-    [
-     "513-gamedata.base",
-     72963
-    ],
-    [
-     "5131014-Dark Hive.mod",
-     74829
-    ]
-   ],
-   "arch": "settler",
-   "plural": false
   },
   "5-KMM_Relics.mod": {
    "name": "Ultramarines (Adeptus Astartes)",
@@ -11394,7 +11289,7 @@
    "ftype": 9,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "enrichment",
    "towns": [
     "5007340-Dark Hive.mod"
    ],
@@ -11484,10 +11379,6 @@
     [
      "117-Towns Expansion.mod",
      4816
-    ],
-    [
-     "4999231-Reactive World.mod",
-     22160
     ],
     [
      "12-The Leviathan Ronin.mod",
@@ -11730,7 +11621,7 @@
     "5007297-Town of Shem.mod"
    ],
    "capital": "5007297-Town of Shem.mod",
-   "ambition": "survival",
+   "ambition": "enrichment",
    "towns": [
     "5007297-Town of Shem.mod"
    ],
@@ -12234,7 +12125,7 @@
     "5007317-Rusty Raiders FACTION.mod"
    ],
    "capital": "5007317-Rusty Raiders FACTION.mod",
-   "ambition": "survival",
+   "ambition": "enrichment",
    "towns": [
     "5007317-Rusty Raiders FACTION.mod"
    ],
@@ -12544,7 +12435,7 @@
     "5007394-The Shoddy Firearm Mod.mod"
    ],
    "capital": "5007394-The Shoddy Firearm Mod.mod",
-   "ambition": "survival",
+   "ambition": "enrichment",
    "towns": [
     "5007394-The Shoddy Firearm Mod.mod"
    ],
@@ -14863,7 +14754,7 @@
    "ftype": 2,
    "cities": [],
    "capital": null,
-   "ambition": "expansion",
+   "ambition": "enrichment",
    "towns": [
     "1081-gamedata.base"
    ],
@@ -15170,7 +15061,7 @@
    "ftype": 9,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "enrichment",
    "towns": [
     "96519-Dialogue.mod"
    ],
@@ -17740,7 +17631,7 @@
    "ftype": 9,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "faith",
    "towns": [
     "97071-Dialogue.mod"
    ],
@@ -18108,7 +17999,7 @@
    "ftype": 9,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "enrichment",
    "towns": [],
    "town_names": [],
    "x": -55496,
@@ -18353,7 +18244,6 @@
     "1531923-Reactive World.mod": -50,
     "1531924-Reactive World.mod": -50,
     "225-KillerRobot.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5008121-Soulbody.mod": -50,
     "3144-Band of Exiles.mod": -50,
     "96359-rebirth.mod": -50,
@@ -18555,7 +18445,6 @@
     "1531923-Reactive World.mod": -50,
     "1531924-Reactive World.mod": -50,
     "225-KillerRobot.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5008121-Soulbody.mod": -50,
     "3144-Band of Exiles.mod": -50,
     "96359-rebirth.mod": -50,
@@ -18615,7 +18504,7 @@
    "ftype": 4,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "expansion",
    "towns": [],
    "town_names": [],
    "x": -77069,
@@ -18751,7 +18640,7 @@
    "ftype": 4,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "enrichment",
    "towns": [],
    "town_names": [],
    "x": 12977,
@@ -19375,7 +19264,6 @@
     "48814-Dialogue.mod": -50,
     "49377-rebirth.mod": -50,
     "4998980-Reactive World.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
     "5003626-Bandit Variety.mod": -50,
@@ -19572,7 +19460,6 @@
     "48791-Dialogue.mod": -50,
     "48814-Dialogue.mod": -50,
     "4998980-Reactive World.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5003620-Bandit Variety.mod": -50,
     "5003624-Bandit Variety.mod": -50,
     "5003626-Bandit Variety.mod": -50,
@@ -19843,7 +19730,6 @@
     "1531923-Reactive World.mod": -50,
     "1531924-Reactive World.mod": -50,
     "225-KillerRobot.mod": -50,
-    "4999231-Reactive World.mod": -50,
     "5008121-Soulbody.mod": -50,
     "3144-Band of Exiles.mod": -50,
     "96359-rebirth.mod": -50,
@@ -20835,7 +20721,7 @@
    "ftype": 2,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "expansion",
    "towns": [],
    "town_names": [],
    "x": 2086,
@@ -20983,7 +20869,7 @@
    "ftype": 4,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "enrichment",
    "towns": [],
    "town_names": [],
    "x": 46759,
@@ -21259,7 +21145,7 @@
    "ftype": 4,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "expansion",
    "towns": [],
    "town_names": [],
    "x": -74640,
@@ -21399,7 +21285,7 @@
    "ftype": 8,
    "cities": [],
    "capital": null,
-   "ambition": "survival",
+   "ambition": "expansion",
    "towns": [],
    "town_names": [],
    "x": -105332,
@@ -21652,10 +21538,6 @@
     [
      "5007286-Dark Hive.mod",
      4816
-    ],
-    [
-     "4999231-Reactive World.mod",
-     24449
     ],
     [
      "12-The Leviathan Ronin.mod",
@@ -25344,14 +25226,6 @@
    "mine": false,
    "x": -45331,
    "z": -93042
-  },
-  "4999124-Reactive World.mod": {
-   "kind": "holding",
-   "name": "Unusual Camp",
-   "type": 9,
-   "mine": false,
-   "x": -137028,
-   "z": -104772
   },
   "5003714-Bandit Variety.mod": {
    "kind": "holding",

@@ -163,3 +163,12 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
 - Signs: KenshiLua.log `[KMM_Conductor] actor player: strength S band B notoriety N (n .. skill .. gear tier .. money ..)` once per game day (`not measured: ..`
   = no worth read); `actor player: first decision rival by <fid>` once per save; Traces `assassin order: <fid> (rival_squad)`; a lock state/probe_trace_id_pc.lock
   after a session = trace_id on a player character crashed.
+
+## Faction wants (02.12, not seen in game; concept docs/ideas/faction-goals.md)
+- Every faction of the model has an ambition from its lore and data (`AMBITION` in gen_conductor.py); survival stays for hunted remnants, hermits,
+  refugees, captives. A record with no squad, no member, no relation from any faction and only spawner residents in its towns is no actor
+  (Character Spawner); the generator prints `technical record left out: <name> - <proof>`.
+- GOALS names the want: `KC.GL.want_target` reads the target (town, camp, ruin, enemy faction) the goal kind points at. Cost: one read per goal set
+  (a few a faction a season), nothing per tick.
+- Signs: `[KMM_Conductor] goal <faction>: <want> -> <target>` once per faction and want; `goal <faction>: acted <lever> -> <target>` once per faction and
+  lever (column, ambush, vcaravan, vexpedition) when an act that counts for the goal reaches a Traces lever; counters goal_logged, goal_acted.

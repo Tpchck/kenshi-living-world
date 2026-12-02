@@ -3,7 +3,7 @@ name: Self
 kind: runtime
 pillar: P2
 status: written (T-003)
-switch: "rules/features.json runtime_off \"self\"; features.json key self -> conductor params.self (flee_loss_share, ko_native, ko_force_timer, shelter*)"
+switch: "rules/features.json runtime_off \"self\"; features.json key self -> conductor params.self (ko_native, ko_force_timer, shelter*)"
 files:
   - "build/KMM_Conductor/scripts/init/KMM_Self.lua"
   - "build/KMM_Conductor/flee.json"
@@ -44,7 +44,7 @@ last_verified: 2026-11-23
 
 ## State and switches
 - Session state (cooldown `cooldown_seconds` 60, pending shelters by platoon key). Switch `runtime_off` entry `self`; params `ko_native`,
-  `ko_force_timer`, `flee_loss_share`, `shelter` (false = off), `shelter_delay_s`, `shelter_max_dist`, `shelter_log_max`, `shelter_walk_s`, `shelter_walk_max`.
+  `ko_force_timer`, `shelter` (false = off), `shelter_delay_s`, `shelter_max_dist`, `shelter_log_max`, `shelter_walk_s`, `shelter_walk_max`.
 
 ## Known defects and their root cause
 - KO hold had no effect (`asks=0`): `canGetUpWakeUp` runs on a worker thread where KenshiLua cannot answer. Fixed in d6999f6 with the native hook;

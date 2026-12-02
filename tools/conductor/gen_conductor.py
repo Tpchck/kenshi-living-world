@@ -46,7 +46,18 @@ AMBITION = {  # амбиции по лору (LORE_MAP); остальные — 
     "Traders Guild": "enrichment", "Slave Traders": "enrichment", "Western Hive": "survival", "Southern Hive": "expansion",
     "Cannibals": "expansion", "Fogmen": "expansion", "Flotsam Ninjas": "revenge", "Anti-Slavers": "revenge",
     "Holy Nation Outlaws": "revenge", "Greenskins": "expansion", "Skin Bandits": "revenge", "Nomads": "survival",
-    "Deadcat": "survival", "Swampers": "enrichment", "Shinobi Thieves": "enrichment", "Empire Peasants": "survival"}
+    "Deadcat": "survival", "Swampers": "enrichment", "Shinobi Thieves": "enrichment", "Empire Peasants": "survival",
+    # 02.12 playtest "does every faction have a reason to exist": survival stays only for hunted remnants, hermits, refugees, captives
+    # (Levi Ronin, Mongrel, Hounds, Nomads, Nomadic Skeletons, Skeletons, Deadcat, Machinists, Police, Researchers, Wolven Order, Band of Blades,
+    # Desert Divers, Crystal Relics, Drifters, Lab Captives, Vagrants, Empire Peasants). Sources: docs/ideas/faction-goals.md "Profiles".
+    "Shek Kingdom": "revenge", "Bounty Hunters": "enrichment", "Adventurers Guild": "enrichment", "Western Hive": "enrichment",
+    "Cannibal Hunters": "revenge", "Cult of Fluorite": "faith", "Preacher Cult": "faith", "Blackshifters": "enrichment",
+    "Stone Rats": "enrichment", "Grayflayers": "enrichment", "Rusty Raiders": "enrichment", "Gunsmiths": "enrichment",
+    "Black Dog": "enrichment", "Poachers": "enrichment", "United Heroes League": "expansion", "Dark Hive": "enrichment",
+    "Shem Residents": "enrichment", "Cyber Punks": "enrichment", "Bar Thugs": "enrichment", "Clownsteaders": "expansion",
+    "Old Machines": "expansion", "Second Empire": "expansion", "Skeleton Legion": "expansion", "Rogue Constructs": "revenge",
+    "Free Traders": "enrichment", "Mercenary Guild": "enrichment", "Manhunters": "enrichment", "Slave Hunters": "enrichment",
+    "Iron Company": "enrichment", "Twinblades": "enrichment"}
 BY_TYPE = {8: "enrichment", 4: "survival", 2: "expansion", 3: "enrichment", 9: "survival", 1: "faith", 7: "enrichment"}
 
 
@@ -147,7 +158,7 @@ DEFAULT_PARAMS = {
                "spawn_max": 3200, "min_gap_seconds": 75, "max_per_day": 8, "max_queue": 12, "first_hour_traces": 0,
                "first_hour_gap_seconds": 420, "tier_squad_size": 5, "refugee_size": 4, "caravan_dead": 3,
                "price_enabled": True, "price_radius": 9000, "price_min": 0.8, "price_max": 1.45, "dead_scan_seconds": 4},
-    "self": {"_doc": "самосохранение NPC (KMM_Self.lua)", "enabled": True, "scan_seconds": 3, "radius": 6000, "flee_loss_share": 0.5,
+    "self": {"_doc": "самосохранение NPC (KMM_Self.lua)", "enabled": True, "scan_seconds": 3, "radius": 6000,
              "weak_tier_gap": 1.5, "surrender_loss_share": 0.75, "surrender_factions_ftype": [8], "cooldown_seconds": 60},
     "goals": {"_doc": "ЦЕЛИ фракций и роль оплотов (GOALS, 2026-11-13). Цель живёт goal_ttl дней; progress растёт от реальных действий (act) и собственных шагов; "
                       "оплот = безопасность + рынок + убежище: danger вокруг оплота -> беженцы/караваны тянутся к нему, владелец нанимает охрану; бандиты обходят сильные оплоты.",
@@ -447,6 +458,30 @@ def removed_towns(towns):
     return gone
 
 
+def technical_factions(M, fac_of):
+    """Owner 02.12: nothing is cut but a record with no presence in the world. Proof by data: no squad template, no character,
+    no relation from another faction, and every town it owns is staffed by spawner residents only (a spawner record, e.g.
+    Character Spawner: towns 'Unusual Camp' with ZSpawner residents and zSpawn world states). Returns {sid: proof}."""
+    owned = collections.defaultdict(list)
+    for t in M.values():
+        if t.type_name == "TOWN" and fac_of(t):
+            owned[fac_of(t)].append(t)
+    used = set()
+    for i in M.values():
+        if i.type_name in ("SQUAD_TEMPLATE", "CHARACTER") and fac_of(i):
+            used.add(fac_of(i))
+        elif i.type_name == "FACTION":
+            used.update(r.target for r in i.refs.get("relations", []) if r.target != i.sid)
+    out = {}
+    for sid, f in M.items():
+        if f.type_name != "FACTION" or sid in used or f.values.get("not real"):
+            continue
+        res = [M[r.target].name.lower() for t in owned.get(sid, []) for r in t.refs.get("residents", []) if r.target in M]
+        if owned.get(sid) and res and all("spawner" in n or "empty building" in n for n in res):
+            out[sid] = "no squads, no characters, no relation from any faction; %d towns with spawner residents only" % len(owned[sid])
+    return out
+
+
 def main():
     if "--cohab-only" in sys.argv:
         return cohab_only()
@@ -484,7 +519,10 @@ def main():
     # towns the layers before us took off the map: KMM_Cleanup camps and towns flagged REMOVED (race_unlink empties, KMM_Fix);
     # they are nobody's holding, so the factions are picked over what is left (a faction left with nothing leaves the model)
     gone_towns = removed_towns(towns)
-    base_towns = [t for t in towns if t.sid not in variant and fac_of(t) and t.sid not in CHAPTER_GONE and t.sid not in gone_towns]   # A1: снятые лагеря космодесанта — не владения
+    tech = technical_factions(M, fac_of)
+    for sid_, why_ in sorted(tech.items()):
+        print("technical record left out:", M[sid_].name, "-", why_)
+    base_towns = [t for t in towns if t.sid not in variant and fac_of(t) and fac_of(t) not in tech and t.sid not in CHAPTER_GONE and t.sid not in gone_towns]   # A1: снятые лагеря космодесанта — не владения
     towns_of = collections.defaultdict(list)
     for t in base_towns:
         towns_of[fac_of(t)].append(t)
@@ -592,7 +630,7 @@ def main():
             continue
         pw = ARCH_POWER.get(a, (25, 50))
         facs[f.sid] = {"name": f.name, "relic": RELIC.get(f.name), "ftype": f.values.get("fundamental type", 8), "cities": [], "capital": None,
-                       "ambition": ARCH_AMBITION.get(a, "survival"), "towns": [], "town_names": [], "x": round(cx), "z": round(cz),
+                       "ambition": (CULTURE.get(f.name) or {}).get("ambition") or AMBITION.get(f.name) or ARCH_AMBITION.get(a, "survival"), "towns": [], "town_names": [], "x": round(cx), "z": round(cz),
                        "wealth": pw[1], "strength": pw[0], "rel": {}, "townless": True, "arch": a, "camp": camp,
                        "camp_name": M[camp].name if camp in M else camp}
     # A1: орден без города — лагерь модели в руине/точке интереса своего региона (первый биом spawns), архетип imperium (цели hunt/scavenge/survive)

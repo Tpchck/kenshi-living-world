@@ -1107,6 +1107,9 @@ KC.GL.ACTS = {   -- какие act() засчитываются целью
   patrol = { recruit = 1, raid = 1, alliance = 1 }, scavenge = { expedition = 1, raid_surplus = 1 }, hunt = { raid = 1, capture = 1 }, spread = { raid = 1, capture = 1, waylay = 1 },
   survive = { hide = 1, recruit = 1, alliance = 1 }, revenge = { raid = 1, waylay = 1, capture = 1 },
 }
+-- act -> the engine-side lever that shows it (docs/ideas/faction-goals.md "Exits"): war column / siege, ambush near the player, trade caravan, expedition squad
+KC.GL.LEVER = { raid = "column", raid_surplus = "column", capture = "column", capture_free = "column", waylay = "ambush", trade = "vcaravan",
+                trade_for = "vcaravan", expedition = "vexpedition" }
 function KC.GP() return (KC.P and KC.P.goals) or {} end
 function KC.GD() return KC.GP().danger or {} end
 function KC.garch(fid) local c = KC.CFG.factions[fid]; return c and c.arch end
@@ -1236,9 +1239,71 @@ function KC.GL.pick(fid, f)
   return opts[#opts][1]
 end
 
+-- WANT (docs/ideas/faction-goals.md): the target a goal kind points at, read from the same data its own_step / act use. Returns text only.
+function KC.GL.want_target(fid, f, k)
+  local x, z = KC.FPOS(fid)
+  local function nearest_free()
+    local bs, bd
+    if x then
+      for t in pairs(KC.S.free or {}) do
+        local I = KC.CFG.town_info[t]
+        if I and I.x then local d = math.sqrt((I.x - x) ^ 2 + (I.z - z) ^ 2); if not bd or d < bd then bs, bd = t, d end end
+      end
+      if not bs then
+        for _, st in ipairs(KC.CFG.sites or {}) do
+          if not KC.S.founded[st.sid] then local d = math.sqrt((st.x - x) ^ 2 + (st.z - z) ^ 2); if d <= 60000 and (not bd or d < bd) then bs, bd = st.sid, d end end
+        end
+      end
+    end
+    return bs and (KC.TOWN_NAME[bs] or bs) or nil
+  end
+  local function foe(maxrel)
+    local best, br
+    for _, o in ipairs(KC.near(fid, KC.P.bus.radius or 120000)) do
+      local r = KC.rel(fid, o)
+      if o ~= fid and not KC.S.F[o].player and r <= maxrel and (not br or r < br) then best, br = o, r end
+    end
+    return best and KC.name(best) or nil
+  end
+  if k == "revenge" then
+    local bo, bd
+    for o, d0 in pairs(f.wronged or {}) do if not bd or d0 > bd then bo, bd = o, d0 end end
+    return bo and KC.name(bo) or foe(0) or "whoever wronged them"
+  elseif k == "seize_camp" or k == "found" then return nearest_free() or "any free ground"
+  elseif k == "scavenge" then
+    local bs, bd
+    for sid, r in pairs(KC.S.ruins or {}) do
+      local I = KC.SITE[sid]
+      if x and I and r.scrap > 150 then local d = math.sqrt((I.x - x) ^ 2 + (I.z - z) ^ 2); if not bd or d < bd then bs, bd = sid, d end end
+    end
+    return bs and ((KC.SITE[bs] and KC.SITE[bs].name) or bs) or "old ruins"
+  elseif k == "pilgrimage" or k == "patrol" or k == "trade_route" then
+    local t = x and KC.nearest_stronghold_of(fid, x, z, 120000, k == "patrol" and 0 or 15)
+    return t and (KC.TOWN_NAME[t] or t) or "the nearest stronghold"
+  elseif k == "convert" then
+    local best, bp
+    for _, o in ipairs(KC.near(fid, KC.P.bus.radius or 120000)) do
+      local r = KC.rel(fid, o)
+      if r > -30 and r < 40 and not KC.S.F[o].player and (not bp or KC.power(o) < bp) then best, bp = o, KC.power(o) end
+    end
+    return best and KC.name(best) or "the unconverted"
+  elseif k == "crusade" or k == "hunt" or k == "spread" or k == "loot_roads" or k == "racket" or k == "hunt_travelers" then
+    return foe(-20) or "the nearest weak neighbour"
+  end
+  local okc, cap = pcall(KC.capital, fid)
+  return (okc and cap and KC.TOWN_NAME[cap]) or "own lands"   -- grow, defend_lands, survive
+end
+
 function KC.GL.set_goal(fid, f, k)
   f.goal = { k = k, n = 0, need = KC.GL.NEED[k] or 2, t0 = KC.DAY }
   KC.gstat("goal_set")
+  f.goal_logged = f.goal_logged or {}
+  if not f.goal_logged[k] then   -- one line per faction and goal kind (a few hundred per campaign at most)
+    f.goal_logged[k] = true
+    local ok, tg = pcall(KC.GL.want_target, fid, f, k)
+    KC.log(string.format("goal %s: %s -> %s", KC.name(fid), k, ok and tostring(tg) or "?"))
+    KC.gstat("goal_logged")
+  end
 end
 
 -- результат
@@ -1265,6 +1330,13 @@ function KC.GL.finish(fid, f, ok)
   end
 end
 
+function KC.GL.acted(fid, f, lv, tg)   -- one sign per faction and lever: the goal reached the world
+  f.goal_acted = f.goal_acted or {}
+  if f.goal_acted[lv] then return end
+  f.goal_acted[lv] = true
+  KC.log(string.format("goal %s: acted %s -> %s", KC.name(fid), lv, tostring(tg or "?")))
+  KC.gstat("goal_acted")
+end
 function KC.GL.note(fid, a, o)
   if KC.GL.off or not KC.GL.on() then return end
   local f = KC.S.F[fid]
@@ -1274,6 +1346,7 @@ function KC.GL.note(fid, a, o)
   if not (acts and acts[a]) then return end
   if G.k == "revenge" and not (o and f.wronged and f.wronged[o] and KC.DAY - f.wronged[o] < 90) then return end
   G.n = G.n + 1
+  if KC.GL.LEVER[a] then KC.GL.acted(fid, f, KC.GL.LEVER[a], o and (KC.TOWN_NAME[o] or (KC.CFG.factions[o] and KC.name(o)) or tostring(o))) end
   if G.n >= G.need then KC.GL.finish(fid, f, true) end
 end
 
@@ -1339,6 +1412,7 @@ function KC.GL.own_step(fid, f)
       f.wealth = f.wealth + math.min(12, moved * 0.06) + 1
       G.n = G.n + 1
       KC.gstat("routes"); KC.gstat("routes_moved", moved)
+      KC.GL.acted(fid, f, "vcaravan", KC.TOWN_NAME[best] or best)
       KC.emit({ type = "trade_route", a = fid, b = B, town_sid = best, town_name = KC.TOWN_NAME[best] or best, cat = cat, n = math.floor(moved) })
     end
   elseif k == "found" then

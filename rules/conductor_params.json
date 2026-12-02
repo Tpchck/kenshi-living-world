@@ -365,7 +365,6 @@
    "enabled": true,
    "scan_seconds": 3,
    "radius": 6000,
-   "flee_loss_share": 0.5,
    "weak_tier_gap": 1.5,
    "surrender_loss_share": 0.75,
    "surrender_factions_ftype": [
