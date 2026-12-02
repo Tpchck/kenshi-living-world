@@ -141,5 +141,9 @@ A template with a data purse (vendor money kept from its model squad; list `purs
   bounty_min, npc_r, size).
 - Signs (debug.log): `hazard cell +w (beasts|loss)`, `caravan wait`, `caravan escort`, `assassin order`, `assassin sent: <fid> for <kind>, target <name>`;
   stats `hazard_add caravan_wait caravan_escort assassin assassin_orders assassin_notarget`; squads named "<Faction> assassins". Test: `_dev/test_road_hazard.py`.
+- Outcome (`RD.ASN.follow`, inside the hazard scan, no extra loop): a sent squad is followed by its platoon key (session list of 4, dropped on a world change,
+  no engine handle kept). Every 6 s: target dead or down (read by name through the character: player list, or the loaded unique of the target faction), else all
+  members dead = wiped, else `outcome_seconds` (1500, `params.traces.assassin`) after it was seen = gave_up; never seen loaded within 180 s: dropped silently.
+  Log `assassin outcome: <why> <result>`, stats `assassin_killed|down|wiped|gave_up`, event `assassin_done` (told by Rumors). Unproven in game.
 - News: events `road_wait`, `road_escort`, `assassin_<avenge|bounty|rival>` (no target name) go to the chronicle and are told by Rumors (docs/modules/runtime/rumors.md).
 - Unproven in game: the assault squad reaching its target, an escort keeping pace, `leader_killed` with by_player arriving as designed.

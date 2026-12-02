@@ -177,6 +177,13 @@ local T = {
     assassin_avenge = { "%ATT% have sent a quiet crew after someone. Over their dead leader, they say.", "Word is %ATT% want a killing done for their fallen leader. Quiet people are on the road.", "%ATT% quiet crew out on the roads. A grudge, nothing else.", "%ATT% sent knives out for their leader's sake. Somebody should watch their back." },
     assassin_bounty = { "%ATT% put a quiet crew on a head with a big price.", "They say %ATT% paid for a killer, not a hunter. Somebody's price got too high.", "%ATT% killers on the road. Not hunters. Killers.", "%ATT% want a head with a big price and sent knives, not hunters. Somebody is in trouble." },
     assassin_rival = { "%ATT% are paying for a killing among %DEF%. A quiet crew is on the road.", "Heard %ATT% sent knives after someone of %DEF%. Over a lost town.", "%ATT% killers heading for %DEF%. Stay clear.", "%ATT% want revenge on %DEF% and chose knives. Cheaper than a war." },
+    -- assassin outcome (Traces assassin_done, result killed|down|wiped|gave_up); the target is named only here, after the attempt
+    assassin_done_killed = { "%ATT% knives found a stranger with a price on the head. It is over.", "Word is %ATT% got their killing done. A stranger is dead.", "%ATT% killers did their work. A stranger with a price on the head.", "A stranger with a price on the head went down to %ATT% knives. Nobody weeps." },
+    assassin_done_killed_named = { "%ATT% knives found %LEADER%. It is over.", "Word is %ATT% got their killing done. %LEADER% is dead.", "%LEADER% fell to %ATT% killers.", "%LEADER% went down to %ATT% knives. Somebody paid well." },
+    assassin_done_down = { "%ATT% knives caught a stranger with a price on the head and left them bleeding.", "They say a stranger with a price on the head went down under %ATT% knives. Alive, maybe.", "%ATT% killers dropped a stranger in the dirt. Not sure it took.", "A stranger took %ATT% knives and fell. A pity if they stood up again." },
+    assassin_done_down_named = { "%ATT% knives caught %LEADER% and left them down.", "They say %LEADER% went down under %ATT% knives. Alive, maybe.", "%ATT% killers dropped %LEADER% in the dirt. Not sure it took.", "%LEADER% took %ATT% knives and fell. A pity if they stood up again." },
+    assassin_done_wiped = { "%ATT% knives never came back. Whoever they went for fought better than they paid.", "Heard %ATT% lost their whole quiet crew on a job.", "%ATT% killers are dead. Their mark is not.", "%ATT% sent knives and lost them. Expensive lesson." },
+    assassin_done_gave_up = { "%ATT% knives went hunting and came back empty.", "Word is %ATT% killers gave up the trail.", "%ATT% crew lost their mark. Back to counting coins.", "The %ATT% knives lost patience, they say. Their mark still walks." },
     refugees = { "Refugees from %TOWN% are on the roads.", "Word is whole families left %TOWN% with what they could carry.", "%TOWN% folk on the run. Hungry ones.", "Refugees from %TOWN% everywhere. Poor souls, and nobody wants them." },
     relic_forge_known = { "The Nameless built a thinking machine of the ancients.", "They say some drifters assembled a machine mind.", "Drifters made a machine that thinks. Madness.", "A machine mind, built by drifters. Fools or geniuses, I can't decide." },
     trade_for = { "%ATT% are buying up %CAT% from %DEF%.", "Heard caravans of %ATT% carry %CAT% from %DEF%. Paid in full.", "%ATT% want %CAT%. %DEF% sell.", "%ATT% pay %DEF% any price for %CAT%. Somebody's getting rich." },
@@ -435,7 +442,7 @@ local function readConductor()
                    again = ev.again,      -- faction_fell: this faction has fallen before, not news a second time
                    mark = ev.mark, native = ev.native,   -- what stands behind war news in the save (Conductor war_backed)
                    killer = ev.killer,    -- caravan_lost: the faction of the nearest foreign NPC at the wreck (a faction id; ev.attacker is the victim's name)
-                   kind = ev.kind, by_player = ev.by_player and true or nil,
+                   result = ev.result, kind = ev.kind, by_player = ev.by_player and true or nil,
                    met = ev.met and true or nil }   -- T5: a fate of a character the player met (KMM_Fates)   -- V6: вид дела ядра (слияние однотипного шума)
     order[#order + 1] = id
    end
@@ -651,9 +658,16 @@ end
 -- слух можно сложить из события: есть шаблон, или тип внешнего модуля с готовым текстом
 local PFX = { "fate_", "relic_", "siege_", "herd", "veteran", "bounty_hunters", "slave_caravan", "famine_refugees", "outlaw_", "nemesis_", "debt_", "deed", "base_raid_", "recruit_", "settlement_", "goal_milestone", "lie_low", "gang_", "turf_", "hunger_", "predator_", "pact_" }   -- gang_/turf_/hunger_/predator_/pact_ (cohesion 30.11): падения банд, войны за территорию, смерти от голода, хищники и договоры звучат в слухах; deed: дела мира из KMM_Deeds (ядро affectRelations); B1: settlement_/goal_milestone/lie_low — готовый текст мира
 local NON_TYPE = { cats = true, dirs = true, hedge = true, small = true, wrap = true }   -- служебные таблицы текстов, не типы событий
+local function doneKind(e)   -- assassin_done: one pool per result; a named pool only for a named (NPC) target
+  local r = tostring(e.result)
+  if r ~= "killed" and r ~= "down" and r ~= "wiped" and r ~= "gave_up" then return nil end
+  local named = (r == "killed" or r == "down") and e.leader and e.leader ~= ""
+  return "assassin_done_" .. r .. (named and "_named" or "")
+end
 local function tellable(e)
   local L = T[CFG.LANG] or T.en
   local kind = tostring(e.type)
+  if kind == "assassin_done" then kind = doneKind(e); if not kind then return false end end
   if CFG.MODEL_ONLY_MUTED[kind] or e.again then return false end
   if type(L[kind]) == "table" and not NON_TYPE[kind] then return true end
   if not (e.text and e.text ~= "") then return false end
@@ -717,6 +731,7 @@ R.formsfn = { free = formFree, pick = pickForm, prune = pruneForms, actor = acto
 local function compose(e, level, dist, dir, merged, rkind, day)
   local L = T[CFG.LANG] or T.en
   local kind = e.type
+  if kind == "assassin_done" then kind = doneKind(e); if not kind then return nil end end
   if level >= 2 and math.random() < CFG.WRONG_OUTCOME_CHANCE then
     local swap = { leader_killed = "leader_captured", leader_captured = "leader_killed", attack_repelled = "leader_killed",
                    treaty_signed = "betrayal", treaty_broken = "betrayal", mobilized = "raid", ally_help = "ally_failed", faction_decline = "faction_fell" }

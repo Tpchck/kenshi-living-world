@@ -2103,6 +2103,7 @@ local function do_job(job, px, pz, py, pc)
     RD.ASN.t = os.clock(); stats.assassin = (stats.assassin or 0) + 1
     dlog(string.format("assassin sent: %s for %s, target %s (%s)", tostring(hfid), tostring(job.why), tostring(tname or "?"), job.target == "npc" and tostring(job.tfid) or "player"))
     pcall(C.emit, { type = "assassin_" .. tostring(job.why), a = hfid, b = (job.target == "npc") and job.tfid or nil, x = sx, z = sz })   -- news: no target name
+    pcall(RD.ASN.follow_add, plat_key(pl), hfid, job, tname, sx, sz)   -- outcome: followed by the platoon key, the target by name (no handle is kept)
     name = C.name(hfid)
   elseif job.kind == "trader" then   -- ROADS: караван из города с избытком в город с дефицитом груза
     local plan = C.road_plan("caravan", nil, { x = px, z = pz, fids = TR.live_caravans })
@@ -2972,6 +2973,75 @@ local function kinfo(snap)
   end
   snap.traces_info = I
   return I
+end
+-- L16 outcome: a sent assassin squad is followed by its platoon key (session list, at most 4, dropped on a world change) and ends as
+-- killed / down (the target, read by name every 6 s: dead or down by the character, never a leader change), wiped (no living member left) or gave_up (time).
+RD.ASN.live = {}
+function RD.ASN.follow_add(key, fid, job, tname, x, z)
+  if not key then return end
+  local L = RD.ASN.live
+  if #L >= 4 then table.remove(L, 1) end
+  L[#L + 1] = { key = key, fid = fid, why = job.why, tkind = job.target, tfid = job.tfid, tname = tname, t0 = os.clock(), x = x, z = z, E = PACE.epoch(), chk = 0 }
+end
+function RD.ASN.target_state(t, snap)   -- "dead" | "down" | nil (target not found or fine)
+  if not t.tname then return nil end
+  local res
+  if t.tkind == "npc" then
+    local seen = 0
+    for _, recs in pairs(snap.by_pkey or {}) do
+      for _, rc in ipairs(recs) do
+        if rc.fid == t.tfid and rc.unique and seen < 60 then
+          seen = seen + 1
+          local okn, nm = pcall(function() return rc.ch:getName() end)
+          if okn and nm == t.tname then
+            if rc.dead then return "dead" end
+            local okd, dn = pcall(function() return rc.ch:isDown() or rc.ch:isUnconcious() end)
+            return (okd and dn) and "down" or nil
+          end
+        end
+      end
+    end
+    return nil
+  end
+  pcall(function()
+    for _, c in pairs(getPlayerInterface():getAllPlayerCharacters()) do
+      if c:getName() == t.tname then
+        if c:isDead() then res = "dead"
+        elseif c:isDown() or c:isUnconcious() then res = "down" end
+        return
+      end
+    end
+  end)
+  return res
+end
+function RD.ASN.follow(snap)
+  local L = RD.ASN.live
+  if #L == 0 then return end
+  local now, ep = os.clock(), PACE.epoch()
+  local info = kinfo(snap)
+  for i = #L, 1, -1 do
+    local t = L[i]
+    if t.E ~= ep then table.remove(L, i)
+    elseif now - t.chk >= 6 then
+      t.chk = now
+      local e = info[t.key]
+      if e and e.alive > 0 then t.seen = true; t.x, t.z = e.ax, e.az end
+      local res
+      if t.seen then
+        local ts = RD.ASN.target_state(t, snap)
+        if ts == "dead" then res = "killed" elseif ts == "down" then res = "down"
+        elseif e and e.alive == 0 and e.dead > 0 then res = "wiped"
+        elseif now - t.t0 > RD.RC("assassin", "outcome_seconds", 1500) then res = "gave_up" end
+      elseif now - t.t0 > 180 then table.remove(L, i) end   -- never seen loaded: no story to tell
+      if res then
+        table.remove(L, i)
+        stats["assassin_" .. res] = (stats["assassin_" .. res] or 0) + 1
+        dlog(string.format("assassin outcome: %s %s", tostring(t.why), res))
+        pcall(C.emit, { type = "assassin_done", a = t.fid, b = (t.tkind == "npc") and t.tfid or nil, result = res, why = t.why,
+                        leader_name = (t.tkind == "npc" and (res == "killed" or res == "down")) and t.tname or nil, x = t.x, z = t.z })
+      end
+    end
+  end
 end
 local function amb_scan(px, pz, snap)
   if next(AMB) == nil then return end
@@ -3982,7 +4052,7 @@ local function trv_scan(px, pz, snap)
   end
 end
 local g_trvscan = guarded("traveler_scan", trv_scan)
-RD.g_hz = guarded("road_hazard_scan", function(snap, px, pz) RD.scan(snap); RD.ASN.probe_step(snap, px, pz) end)
+RD.g_hz = guarded("road_hazard_scan", function(snap, px, pz) RD.scan(snap); RD.ASN.probe_step(snap, px, pz); RD.ASN.follow(snap) end)
 RD.g_asn = guarded("assassin_step", function() return RD.ASN.step() end)
 local t_grid, t_trib, t_bnt = 0, 0, 0
 local trib_next = {}

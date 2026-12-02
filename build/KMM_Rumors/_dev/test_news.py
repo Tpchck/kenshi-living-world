@@ -203,6 +203,18 @@ for i = 1, 40 do
   if s2 then check(s2:find("AttA", 1, true) and not s2:find("VictimName", 1, true) and not s2:find("%%"), "assassin line safe: " .. s2) end
 end
 check(nfilled > 0, "road_wait composed at least once")
+-- assassin outcome: named only for an NPC target killed or down; the player target is "a stranger"
+for _, r in ipairs({ "killed", "down", "wiped", "gave_up" }) do check(R.fn.tellable({ type = "assassin_done", result = r, a = FA }) == true, "tellable assassin_done " .. r) end
+check(R.fn.tellable({ type = "assassin_done", result = "bogus", a = FA }) == false, "unknown result not told")
+local nn, np = 0, 0
+for i = 1, 40 do
+  R.forms = {}
+  local sa = R.fn.compose({ type = "assassin_done", result = "killed", att = "AttA", leader = "NpcName", a = FA, id = "d" .. i }, 0, 1000, "n", 1, "default", 10 + i * 10)
+  if sa then nn = nn + 1; check(sa:find("NpcName", 1, true) and sa:find("AttA", 1, true) and not sa:find("%%"), "named outcome: " .. sa) end
+  local sb = R.fn.compose({ type = "assassin_done", result = "killed", att = "AttA", leader = "", a = FA, id = "e" .. i }, 0, 1000, "n", 1, "default", 10 + i * 10)
+  if sb then np = np + 1; check(sb:find("stranger", 1, true) and not sb:find("%%"), "player outcome unnamed: " .. sb) end
+end
+check(nn > 0 and np > 0, "outcome lines composed")
 
 io.write(string.format("checks=%d fails=%d\n", N, #FAILS))
 for _, f in ipairs(FAILS) do io.write("FAIL: " .. f .. "\n") end

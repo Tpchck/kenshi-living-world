@@ -67,6 +67,27 @@ local n0 = #SPAWNS
 for i = 1, 200 do local q = 0; for _, j in ipairs(T.queue()) do if j.kind == "assassin" then q = q + 1 end end; if q == 0 then break end; CLOCK = CLOCK + 80; DAYV = DAYV + 0.0001; pump(1) end
 check(#SPAWNS > n0 and (T.stats().assassin or 0) == 1, "assassin squad spawned")
 check(C.state().ext.traces_road.asn[1].n == 1, "order counts the send")
+-- assassin outcome: followed by platoon key; wiped, killed (target by name), gave up
+local function evs(res) local n = 0; for _, e in ipairs(C.state().events) do if e.type == "assassin_done" and e.result == res then n = n + 1 end end; return n end
+local function rec(key, dead) return { pkey = key, fid = F, dead = dead, x = 10, z = 10, ch = MKCH("A" .. key .. tostring(dead), F, 10, 10, {}) } end
+local function snapOf(list) return { list = list, by_pkey = {} } end
+R.ASN.live = {}
+R.ASN.follow_add("K1", F, { why = "bounty", target = "player" }, "NoSuchName", 10, 10)
+CLOCK = CLOCK + 10; R.ASN.follow(snapOf({ rec("K1", false) }))
+check(#R.ASN.live == 1 and R.ASN.live[1].seen, "followed squad seen alive")
+CLOCK = CLOCK + 10; R.ASN.follow(snapOf({ rec("K1", true) }))
+check(evs("wiped") == 1 and #R.ASN.live == 0, "all assassins dead: wiped, once")
+R.ASN.follow_add("K2", F, { why = "avenge", target = "player" }, ch:getName(), 10, 10)
+CLOCK = CLOCK + 10; R.ASN.follow(snapOf({ rec("K2", false) }))
+ch.isDead = function() return true end
+CLOCK = CLOCK + 10; R.ASN.follow(snapOf({ rec("K2", false) }))
+local killed; for _, e in ipairs(C.state().events) do if e.type == "assassin_done" and e.result == "killed" then killed = e end end
+check(killed and killed.leader_name == nil, "target dead by the character: killed, player target unnamed")
+ch.isDead = function() return false end
+R.ASN.follow_add("K3", F, { why = "bounty", target = "player" }, "Nobody", 10, 10)
+CLOCK = CLOCK + 10; R.ASN.follow(snapOf({ rec("K3", false) }))
+CLOCK = CLOCK + 2000; R.ASN.follow(snapOf({ rec("K3", false) }))
+check(evs("gave_up") == 1, "time limit: gave up")
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; "))
 ''', "test")
 run("")

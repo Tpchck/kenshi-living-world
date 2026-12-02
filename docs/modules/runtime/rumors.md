@@ -72,7 +72,9 @@ Returned in T-003 from the parent of a4f55e1 (v0 with V2 to V6). Reads the condu
   `assassin_avenge` / `assassin_bounty` / `assassin_rival` (when the squad is sent; `b` = the taker's faction for a rival order). Each type has four English
   forms in the text table; `road_wait` and `road_escort` are noisy types (cap 1 a day, weight 0.8 and 0.6). Assassin lines never name the target: the event
   carries no target name. No `war_backed` gate (the event is itself the spawned squad).
-- Not built: an assassin outcome line (no code observes whether the squad reached or killed its target; the attack is unproven), and news of town variants
+- Outcome: `assassin_done` (field `result` killed | down | wiped | gave_up) picks the pool `assassin_done_<result>`; only killed and down with an NPC target
+  (`leader_name` on the event) use the `_named` pool and name him; a player target is always "a stranger with a price on the head" (the player is named nowhere).
+- Not built: news of town variants
   after a fall (scavengers, escaped slaves, conquerors' caravans): the engine flips the variant by its own world state and no event is emitted for it.
 - Signs: rumors.log `told ... kind=road_wait|road_escort|assassin_*`; Traces log lines `caravan wait`, `caravan escort`, `assassin sent`. Test `_dev/test_news.py` (section 7).
 
