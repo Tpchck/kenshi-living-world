@@ -1195,6 +1195,19 @@
     {"faction": "Machinists", "group": "armour:hat", "item_rx": "^Old World Raimant", "chance": 0.5}
    ]
   },
+  "craft_only": {
+   "enabled": true,
+   "_doc": "T-009 step 6 (02.12, tools/gear_reach.py): clothing and weapons that only a research or a bench makes (no spawned wearer, shop or loot) and whose lore group is a culture or a clear trade origin go to wearers of that culture, as extra variants beside the normal pass. Row: faction (wearers), name_rx (item name), optional name_ex, mod_rx (catalog mod), lore_group, only_unworn (catalog worn_by empty), arms (allowed arms tiers), chance (per character template and slot group), kind clothing or weapon. The items come from the row's own selector, never the faction's whole pool; the character's tier cap and the race check stay; nothing is removed. Dropped after the first run on the merged data: Mongrel Undertaker outfit and Swampers Straw Hat Small (no own mesh, the stream keeps them out of every pool: they would look vanilla), Imperial regiment kit (Imperial Expedition Remnants does not exist before the late streams; the chapters that do exist are not regiments). Items with no lore group, unknown origin, quest chains (Noble's chain pieces with no culture wearer), Soulbody SS armour and Gusoku pieces (gusoku_gate) stay craft-only. Counters craft_only_items, craft_only_rows, ctx:craft_<faction>, craft_weapon_<faction>.",
+   "rows": [
+    {"faction": "Shrieking Bandits", "name_rx": "^(Foot Spotter Mask|Red Howler (Chest Plates|Helmet)|Yellow Howler Helmet|Wise Babbler helmet)", "chance": 0.3, "_why": "Shrieking Bandit Expansion headgear and plates of the tribe itself, worn in data by one or two templates."},
+    {"faction": "United Cities", "name_rx": "^(Ancient Samurai Helmet Small|Noble's (Robe|Trousers))", "chance": 0.08, "_why": "UC samurai helmets and noble dress (origin culture United Cities)."},
+    {"faction": "Western Hive", "name_rx": "^Police Fog Mask - White", "chance": 0.1, "_why": "Hive made fog mask (origin culture Western Hive)."},
+    {"faction": "The Holy Nation", "name_rx": "^Holy Lord's Cloak", "chance": 0.08, "_why": "Holy Nation lord cloak (origin culture The Holy Nation)."},
+    {"faction": "Tech Hunters", "name_rx": "^(Riot Helmet [(]Visor up[)]|Skeleton Mask Small)", "chance": 0.1, "_why": "Old technology masks (origin tech), the trade of Tech Hunters."},
+    {"faction": "The Holy Nation", "kind": "weapon", "name_rx": "^Goliath Graver", "chance": 0.1, "_why": "Holy Nation heavy weapon (origin culture The Holy Nation)."},
+    {"faction": "Deadcat", "kind": "weapon", "name_rx": "^Farmer Machete", "chance": 0.4, "_why": "Deadcat farm tool (origin culture Deadcat)."}
+   ]
+  },
   "accessories": {
    "_doc": "SLOTS: шанс на шаблон (потолок повторов общий; вещь ≤ repeat_hard_cap). Лидеры и WH пропускаются (опознавательный облик). eyes: пустыня/ржавая зона/кислота (climate × вес фракции; имя персонажа даёт 0.8); gloves: вооружённые base, мастеровые role; neck: холод/пустыня/торговцы.",
    "cap": 0.5,
@@ -1891,6 +1904,7 @@
    ]
   }
  },
+ "staff_cap": {"enabled": true, "skip_mod": "KMM_Elite.mod", "_doc": "ADR 0007 P5 (02.12 save: Onyx Fortress plates on Tech Hunter gate guards, a T5 Tagelmust on a police chief): characters of squads in town lists lose clothing refs of arms T5 or RELIC, unique characters and KMM_Elite squads excepted; a slot left empty gets a stand-in (same slot group, same origin first, arms T4 at most). Counters staff_cap_cut, staff_cap_standin, staff_cap_no_standin."},
  "place_caps": {
   "_doc": "T-006 step 3 (ADR 0004): gear caps by place, enforced by tools/streams/bar_caps.py (fix stream) and checked by the gear map. max_arms: highest arms tier a member may wear (RELIC never); power armour never; block_mods: uncatalogued items of these mods count as above the cap; max_maker: highest WEAPON_MANUFACTURER by weapon_level_order (Edgewalkers 1070-gamedata.base), a character left with none gets it. town_radius: the runtime loot re-equip (KMM_Traces) does not put on an item above the bar cap within this distance of a town.",
   "enabled": true,
@@ -1915,6 +1929,7 @@
   "drop_excluded": true,
   "role_ceiling": ["resident", "traveller"],
   "monotony_max": 0.55,
+  "weapon_monotony_max": 0.6,
   "monotony_min_npcs": 20,
   "monotony_min_slot": 10,
   "monotony_weight": 0.4,

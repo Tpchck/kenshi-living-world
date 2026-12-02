@@ -299,6 +299,31 @@ def build(ctx, s, rules):
     generic = [x for x in cat if x["origin"] == "generic" and x["worn_by"] == {} and not gated(x)]
     s.report["unused_items_placed"] = unused_placed
 
+    # T-009 step 6 (rules context.craft_only): pieces only a research or bench makes go to wearers of their culture, selected by the row itself
+    CORULES = ((rules.get("context") or {}).get("craft_only")) or {}
+    CO_CLOTH, CO_WEAP = collections.defaultdict(list), collections.defaultdict(list)   # faction -> [(items, chance, label)]
+    if CORULES.get("enabled"):
+        _co_seen = set()
+        for row_ in CORULES.get("rows", []):
+            if row_["faction"] not in facs:
+                s.report["craft_only_faction_missing:" + row_["faction"]] += 1
+                continue
+            _nrx = re.compile(row_["name_rx"], re.I) if row_.get("name_rx") else None
+            _xrx = re.compile(row_["name_ex"], re.I) if row_.get("name_ex") else None
+            _mrx = re.compile(row_["mod_rx"], re.I) if row_.get("mod_rx") else None
+            _w = row_.get("kind") == "weapon"
+            _it = [x for x in cat if (x["type"] == "WEAPON") == _w and (_w or x["group"].startswith("armour:")) and x["sid"] not in LOCK and not gated(x)
+                   and (_nrx is None or _nrx.search(x["name"])) and (_xrx is None or not _xrx.search(x["name"]))
+                   and (_mrx is None or _mrx.search(x.get("mod") or "")) and (not row_.get("lore_group") or x.get("lore_group") == row_["lore_group"])
+                   and (not row_.get("only_unworn") or not x["worn_by"]) and (not row_.get("arms") or x.get("arms") in row_["arms"])]
+            if not _it:
+                s.report["craft_only_row_empty:" + row_["faction"] + ":" + str(row_.get("name_rx") or row_.get("mod_rx"))[:20]] += 1
+                continue
+            _co_seen.update(x["sid"] for x in _it)
+            (CO_WEAP if _w else CO_CLOTH)[row_["faction"]].append((_it, row_["chance"], "craft_" + row_["faction"]))
+            s.report["craft_only_rows"] += 1
+        s.report["craft_only_items"] = len(_co_seen)
+
     # COHERENCE (2026-11-14, плейтест: Desert Divers без своей брони, ниндзя/самураи в чужом): профиль фракции = происхождения и
     # стили вещей, в которые её одели авторы (исходные clothing её персонажей). Общий пул и торговля — только из этих культур;
     # generic/selfmade — только при совпадении узкого стиля (широкий «plate» не считается).
@@ -844,12 +869,12 @@ def build(ctx, s, rules):
             have.add(x["sid"]); add.append(Ref(x["sid"], 1, max(1, int(ow_ * SP["mult"])), 0))
         # --- контекст v3 (rules context): лор, климат, ремесло, аксессуары ----------------------------
         cname = ch.name or ""
-        def cx_add(g, rx, p, label, n=1):
+        def cx_add(g, rx, p, label, n=1, extra=None):
             if pa_char:
                 return
             if rng.random() >= p:
                 return
-            c_ = [x for x in P["own"] + P["trade"] + P["common"] if x["group"] == g and x["sid"] not in have and rok(x["sid"]) and not is_exotic(x)
+            c_ = [x for x in P["own"] + P["trade"] + P["common"] + (extra or []) if x["group"] == g and x["sid"] not in have and rok(x["sid"]) and (not is_exotic(x) or extra)
                   and use[UK(x)] < LIM(x) and (rx is None or re.search(rx, x["name"], re.I)) and x["tier"] in TIERS[:cap_i + 2]
                   and (not savage or sav_ok(x)) and pg_ok(x)]
             for _ in range(n):
@@ -892,6 +917,9 @@ def build(ctx, s, rules):
             x = pick(rng, [y for y in t0_items if y["group"] == WE["slot"] and y["sid"] not in have and rok(y["sid"])] or [], hard=HARD)
             if x:
                 have.add(x["sid"]); add.append(Ref(x["sid"], 1, W["weight"], 0)); s.report["ctx:rusty_t0"] += 1
+        for items_, p_, lab_ in CO_CLOTH.get(fname, ()):   # T-009 step 6: craft-only pieces of the faction's culture
+            for g_ in sorted({x["group"] for x in items_}):
+                cx_add(g_, None, p_, lab_, extra=[x for x in items_ if x["group"] == g_])
         if not is_wh:
             for cn, cl in CX["climate"].items():
                 k = cl["factions"].get(fname, 0.0) or (0.8 if re.search(cl["name_rx"], cname, re.I) else 0.0)
@@ -995,6 +1023,14 @@ def build(ctx, s, rules):
                 have_w.add(x["sid"])
                 got.append(Ref(x["sid"], 1, 0, WR["chance"]))
                 s.report["weapon_options"] += 1
+            for items_, p_, lab_ in CO_WEAP.get(fname, ()):   # T-009 step 6: a craft-only weapon of the faction's culture, inside the tier cap
+                if rng.random() < p_:
+                    wc_ = [x for x in items_ if x["sid"] not in have_w and x["tier"] in tiers and rok(x["sid"])]
+                    if wc_:
+                        x = rng.choice(wc_)
+                        have_w.add(x["sid"])
+                        got.append(Ref(x["sid"], 1, 0, WR["chance"]))
+                        s.report["craft_weapon_" + fname] += 1
             if got:
                 refs["weapons"] = got
                 stat["weapon_chars"] += 1
@@ -1840,6 +1876,168 @@ def build(ctx, s, rules):
                 have_ = set(rec_["dels"].get(cat_, []))
                 rec_["dels"].setdefault(cat_, []).extend(g_ for g_ in gone_ if g_ not in have_)
                 s.report["clash_excluded_refs_dropped"] += len(gone_)
+    # --- ADR 0007 P5: town staff stay at the civilian ceiling. Squads of a town list (residents, guards, bar, roaming; not unique, not KMM_Elite) lose
+    # clothing refs of arms T5 or RELIC (the place caps spared guards, soldiers and leaders; the save of 02.12 showed Onyx Fortress plates on gate guards and a
+    # T5 Tagelmust on a police chief, both mod additions to vanilla and Tech Hunter characters). A slot left without a live option gets a stand-in of the
+    # same slot group, same origin first, arms T4 at most; nothing is deleted from a character that is unique, and power armour stays with the pa_zone rules.
+    SCX = rules.get("staff_cap") or {}
+    if SCX.get("enabled"):
+        _rk2 = {t_: i_ for i_, t_ in enumerate(["T0", "T1", "T2", "T3", "T4", "T5", "RELIC"])}
+        _top = lambda sid_: (XCAT.get(sid_) or {}).get("arms") in ("T5", "RELIC")   # noqa: E731
+        _recs2 = {rec_["sid"]: rec_ for rec_ in pending}
+        _elite = SCX.get("skip_mod", "KMM_Elite.mod")
+        _seen_c = set()
+        for q_ in sorted(town_sq_set):
+            sq_ = M.get(q_)
+            if sq_ is None or sq_.type_name != "SQUAD_TEMPLATE" or not ctx.in_game(q_) or ctx.origin.get(q_) == _elite:
+                continue
+            for c_ in ("leader", "squad", "squad2"):
+                for r_ in sq_.refs.get(c_, []):
+                    ch_ = M.get(r_.target)
+                    if ch_ is None or ch_.type_name != "CHARACTER" or r_.target in _seen_c or not ctx.in_game(r_.target):
+                        continue
+                    _seen_c.add(r_.target)
+                    if ch_.values.get("unique") is True or van_unique.get(r_.target):
+                        continue
+                    rec_ = _recs2.get(r_.target)
+                    gone_ = set(rec_["dels"].get("clothing", [])) if rec_ else set()
+                    bad_ = [x_ for x_ in ch_.refs.get("clothing", []) if x_.target in M and (x_.v0, x_.v1, x_.v2) != DELETED_REF and x_.target not in gone_ and _top(x_.target)]
+                    adds_ = [x_ for x_ in (rec_["refs"].get("clothing", []) if rec_ else []) if _top(x_.target)]
+                    if not bad_ and not adds_:
+                        continue
+                    if rec_ is None:
+                        rec_ = _recs2[r_.target] = {"sid": r_.target, "fac": char_fac.get(r_.target), "vals": {}, "refs": {}, "dels": {}, "unfit": set()}
+                        pending.append(rec_)
+                    rec_["refs"]["clothing"] = [x_ for x_ in rec_["refs"].get("clothing", []) if not _top(x_.target)]
+                    live_ = {x_.target: x_ for x_ in ch_.refs.get("clothing", []) if x_.target in M and (x_.v0, x_.v1, x_.v2) != DELETED_REF
+                             and x_.target not in gone_ and not _top(x_.target)}
+                    live_.update({x_.target: x_ for x_ in rec_["refs"]["clothing"]})
+                    have_ = set(live_)
+                    for x_ in bad_:
+                        rec_["dels"].setdefault("clothing", []).append(x_.target)
+                        s.report["staff_cap_cut"] += 1
+                        grp_ = G.get(x_.target) or (XCAT.get(x_.target) or {}).get("group")
+                        if x_.v1 <= 1 or any(G.get(k_) == grp_ and live_[k_].v1 > 1 for k_ in live_):
+                            continue
+                        org_ = (XCAT.get(x_.target) or {}).get("origin")
+                        fn_ = char_fac.get(r_.target) or town_fac.get(q_)
+                        try:
+                            rc_ = race_set(ch_, fn_) if fn_ in facs or ch_.refs.get("race") else set()
+                        except Exception:
+                            rc_ = set()
+                        st_ = [y_ for y_ in cat if y_["group"] == grp_ and y_["sid"] not in have_ and y_["sid"] not in LOCK and not _top(y_["sid"])
+                               and _rk2.get(y_.get("arms"), 9) <= 4 and y_["origin"] not in ("imperial", "chaos", "xenos") and race_ok(y_["sid"], rc_, bool(ch_.refs.get("race")))]
+                        st_.sort(key=lambda y_: (y_["origin"] != org_, abs(_rk2.get(y_.get("arms"), 9) - 4), y_["sid"]))
+                        if st_:
+                            nr_ = Ref(st_[0]["sid"], 1, x_.v1, 0)
+                            rec_["refs"]["clothing"].append(nr_)
+                            live_[nr_.target] = nr_
+                            have_.add(nr_.target)
+                            s.report["staff_cap_standin"] += 1
+                        else:
+                            s.report["staff_cap_no_standin"] += 1
+
+    # --- T-009 step 6: weapon monotony. A faction of >= monotony_min_npcs members whose top melee weapon holds more than weapon_monotony_max of a role
+    # (or of the whole faction) gets variants of weapons its own people already carry (any role), of its culture origin or of its profile origins;
+    # never a foreign culture, WH weapons only for WH factions, nothing above T4 and nothing above the best weapon the character carries.
+    WMX = float(CLX.get("weapon_monotony_max") or 0)
+    if WMX:
+        _rk = {t_: i_ for i_, t_ in enumerate(["T0", "T1", "T2", "T3", "T4", "T5", "RELIC"])}
+        _arm = lambda sid_: _rk.get((XCAT.get(sid_) or {}).get("arms"), 9)   # noqa: E731
+        _melee = set(WR["melee_cats"])
+        _recs = {rec_["sid"]: rec_ for rec_ in pending}
+        _wrng = random.Random(rules["seed"] + 913)
+        _mk = {}
+        for _pr in ((rules.get("profiles") or {}).get("cultures") or {}).values():
+            for _f in _pr.get("factions", []):
+                _mk[_f] = set(_pr.get("makes") or [])
+
+        def _eff_w(csid_):
+            ch_ = M.get(csid_)
+            by_ = {}
+            if ch_ is not None:
+                for r_ in ch_.refs.get("weapons", []):
+                    if r_.target in M and r_.v0 > 0 and (r_.v0, r_.v1, r_.v2) != DELETED_REF:
+                        by_[r_.target] = r_
+            rec_ = _recs.get(csid_)
+            if rec_:
+                for r_ in rec_["dels"].get("weapons", []):
+                    by_.pop(r_, None)
+                for r_ in rec_["refs"].get("weapons", []):
+                    by_[r_.target] = r_
+                for r_ in rec_.get("wrew", []):
+                    if r_.v2:
+                        by_[r_.target] = r_
+                    else:
+                        by_.pop(r_.target, None)
+            return by_
+
+        def _shares(chars_):   # {char: memberships} -> (top item, share, slots counted)
+            tot_, n_ = collections.Counter(), 0.0
+            for c_, m_ in chars_.items():
+                sl_ = collections.defaultdict(list)
+                for r_ in _eff_w(c_).values():
+                    sl_[r_.v1].append(r_)
+                for rs_ in sl_.values():
+                    sm_ = float(sum((r_.v2 or 100) for r_ in rs_))
+                    n_ += m_
+                    for r_ in rs_:
+                        tot_[r_.target] += m_ * (r_.v2 or 100) / sm_
+            if n_ < int(CLX.get("monotony_min_slot", 10)):
+                return None, 0.0, n_
+            t_, v_ = tot_.most_common(1)[0]
+            return t_, v_ / n_, n_
+
+        def _cells(fn_):
+            cells_ = {"ALL": dict(fac_char_mult[fn_])}
+            for rl_, ch_ in fac_role_mult[fn_].items():
+                cells_[rl_] = dict(ch_)
+            return cells_
+        _bad0 = _bad1 = 0
+        for fn_ in sorted(fac_char_mult):
+            if sum(fac_char_mult[fn_].values()) < int(CLX.get("monotony_min_npcs", 20)):
+                continue
+            allowed_ = {"culture:" + fn_} | _mk.get(fn_, set())
+            carried_ = {r_ for c_ in fac_char_mult[fn_] for r_ in _eff_w(c_)}
+            pool_ = [x for x in cat if x["type"] == "WEAPON" and x["group"] in _melee and x["sid"] not in LOCK and x["tier"] != "T5" and _arm(x["sid"]) <= 4
+                     and (x["origin"] not in ("imperial", "chaos", "xenos") or fn_ in WH_NAMES)
+                     and (x["sid"] in carried_ or x["origin"] in allowed_) and not (M[x["sid"]].refs.get("races") or M[x["sid"]].refs.get("races exclude"))]
+            for rl_, chars_ in sorted(_cells(fn_).items()):
+                t_, v_, n_ = _shares(chars_)
+                if t_ is None or v_ <= WMX:
+                    continue
+                _bad0 += 1
+                v0_ = v_
+                for _ in range(4):
+                    t_, v_, n_ = _shares(chars_)
+                    if t_ is None or v_ <= WMX:
+                        break
+                    added_ = 0
+                    for csid_ in sorted((c_ for c_ in chars_ if t_ in _eff_w(c_)), key=lambda c_: -chars_[c_])[:60]:
+                        have_ = _eff_w(csid_)
+                        best_ = max((_arm(k_) for k_ in have_), default=0)
+                        cand_ = [x for x in pool_ if x["sid"] not in have_ and x["sid"] != t_ and _arm(x["sid"]) <= best_]
+                        if not cand_:
+                            continue
+                        same_ = [x for x in cand_ if x["group"] == (XCAT.get(t_) or {}).get("group")]
+                        x = _wrng.choice(same_ or cand_)
+                        rec_ = _recs.get(csid_)
+                        if rec_ is None:
+                            rec_ = _recs[csid_] = {"sid": csid_, "fac": fn_, "vals": {}, "refs": {}, "dels": {}, "unfit": set()}
+                            pending.append(rec_)
+                        rec_["refs"].setdefault("weapons", []).append(Ref(x["sid"], 1, 0, WR["chance"]))
+                        added_ += 1
+                        s.report["weapon_mono_added"] += 1
+                    if not added_:
+                        s.report["weapon_mono_unresolved:%s:%s" % (fn_, rl_)] += 1
+                        break
+                t2_, v2_, _n = _shares(chars_)
+                if v2_ > WMX:
+                    _bad1 += 1
+                s.report["weapon_mono_cell:%s:%s" % (fn_, rl_)] = "%.2f -> %.2f" % (v0_, v2_)
+        s.report["weapon_mono_cells_over_before"] = _bad0
+        s.report["weapon_mono_cells_over_after"] = _bad1
+
     for rec in pending:
         refs = {k: v for k, v in rec["refs"].items() if v}
         if rec.get("wrew"):

@@ -77,13 +77,31 @@ last_verified: 2026-11-23
 - Clash fixes (T-009 step 4, rules/streams/wardrobe.json `clashes`): refs to items of data/catalog_excluded.json leave every character (clothing, weapons,
   crossbows, backpack); a character that serves only as resident or traveller is held to the `roles` max_arms of its profile (weights above it go to 1 where
   the slot has another option); a faction of 20 or more members gets own-culture variants in a slot until the expected share of its top item is at or below
-  `monotony_max` (clothing only: weapons stay as they are). Rounds that find no own-culture variant are counted in `clash_monotony_unresolved:<faction>`.
+  `monotony_max` (clothing only; weapons have their own rule below). Rounds that find no own-culture variant are counted in `clash_monotony_unresolved:<faction>`.
   tools/gear_reach.py also counts crossbows and backpacks (belts and necks were ARMOUR slots already).
 - Balance corridor over the world (T-009 step 5, `profiles.freq`): `gear_map.freq_compare` takes the newest save of data/gear_freq.json (tools/gear_freq.py)
   and compares each profiled faction's band shares with the profile corridor and with the gear map of the build. A difference prints with its cause: the map
   outside the corridor (data, already a build error) or the map inside and the save outside (engine spawn or a save of an older build). `build/gear_map.json`
   carries `freq_check`; the summary line prints `save agreement n/m`. `strict` turns a save gap into a build error (off: the save is older than the build).
   A culture may carry its own `corridor` (cannibals 0.10, with `_corridor_why`).
+- Craft-only pieces (T-009 step 6, rules `context.craft_only`, 02.12): tools/gear_reach.py lists 281 armour and weapon models that only a research or bench makes
+  (no spawned wearer, shop or loot): 101 Imperial (regiment, psyker, priest, chapter kit), 45 civilian, 23 United Cities, 22 Soulbody SS armour, 11 unknown,
+  10 Ninja, 6 selfmade, 3 Holy Nation, the rest single pieces. Seven rows give 17 of them (Shrieking Bandit tribe gear, UC samurai helmet and noble dress,
+  Western Hive fog mask, Holy Nation lord cloak and Goliath Graver, Tech Hunter masks, Deadcat Farmer Machete) to wearers of their culture beside the normal pass
+  (per character template and slot group, `cx_add` with the row's own items, tier cap and race check kept, nothing removed). Left craft-only on purpose: no lore
+  group or unknown origin, Imperial regiment kit (the one faction that would wear it does not exist before the late streams), Soulbody SS, Gusoku (gusoku_gate),
+  Mongrel Undertaker and Swampers Straw Hat (no own mesh, kept out of every pool), the chain-quest Noble pieces beyond UC rows, paired katana halves. Counters
+  `craft_only_items`, `craft_only_rows`, `ctx:craft_<faction>`, `craft_weapon_<faction>`. Sign: in a save a Shrieking Bandit or a UC noble wears one of the pieces.
+- Weapon monotony (rules `clashes.weapon_monotony_max` 0.6): a faction of 20 or more members whose top melee weapon holds more than 0.6 of a role (or of the whole
+  faction; shares by slot chance, vanilla refs count 100) gets variants of weapons its own people already carry in other templates, of its culture origin or of its
+  profile origins (WH weapons only for WH factions, nothing above T4 or above the character's best weapon). Offline cells over 0.6: Preacher Cult 0.64 (to 0.51);
+  Skull Collectors 0.77 and Yabuta Outlaws 0.67 have too few members in the faction-level read (22) and no own-culture weapon in data: counters
+  `weapon_mono_unresolved:<faction>:<role>`. Counters `weapon_mono_added`, `weapon_mono_cells_over_before/after`. Test tools/test/test_wardrobe_craft.py.
+- Staff cap (rules `staff_cap`, ADR 0007 P5): characters of squads in town lists (residents, guards, bar, roaming; not unique, not KMM_Elite) lose clothing refs of
+  arms T5 or RELIC, a stand-in of the same slot group (same origin first, T4 at most) fills an emptied slot. Cause found in the 02.12 save: the place caps spare
+  guard, soldier and leader roles, and the mods add Onyx Fortress plates (Hapless's Waste Creatures, via the Tech Hunter Gate Guard of Atlas) and a T5 Tagelmust
+  (Towns Expansion Police Chief) to vanilla and KMM characters. Offline: 259 refs cut, 145 stand-ins. Counters `staff_cap_cut`, `staff_cap_standin`,
+  `staff_cap_no_standin`. Sign: session_report staff_overcap lists none of Onyx Fortress or Tagelmust with Face Plates in a new save.
 - `slots_ext` and `dedup_pools` are laid out from rules/features.json; `_items.py` is the shared item classifier for economy and audits.
 - Writes wardrobe_tiers.json for the conductor (equipment by wealth).
 - One tier scale (T-006 step 1): data/catalog.json `arms` (T0..T5 | RELIC, tools/catalog.py from arms_audit.plan t1; belt, neck, backpack and
