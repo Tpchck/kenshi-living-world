@@ -17,7 +17,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 |---|---|---|---|---|
 | W1 | BUILT | 6ec047a frontline `wars`; cut to the Border Zone pair by lore check 3ac2c32 | | |
 | W2 | BUILT | 6ec047a frontline `fall` + living `aftermath` | | |
-| W3 | PARTLY | scavengers, conquerors' caravans on vanilla variants 69dcba9; road patrols: no template; own ws_set flip unproven | FW:117 version choice | D, M, stream elite; waits for the ws_set sign |
+| W3 | PARTLY | scavengers, conquerors' caravans on vanilla variants 69dcba9; own-faction patrol templates a58d79e; own ws_set flip unproven | FW:117 version choice | D, M, stream elite; waits for the ws_set sign |
 | W4 | BUILT | Siege module (410f9dc 19.11, triggerCampaign); proof only | | sign in section 3 |
 | W5 | BUILT | 3a541f7 | | |
 | W6 | DUP | winners occupy: "campaign victory occupy town" 97241, "hostile occupy town" 96451 (SIG_OCCUPY_CONQUERED_TOWN) | AP:379, AP:412 | |
@@ -141,7 +141,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | T7 | DONE | Bar Thugs own the Iron Dome already, Cyber Punks only the shared dustcoat | | R save first, M, wardrobe (low) |
 | T8 | PARTLY | f23b705 refugees, 4ad74b1; hunters to battlefields = LOOT_THE_DEAD; refugee package vanilla | AP:166, AP:386 | U (attack/arrival), M, Predators |
 | T9 | BUILT | fd130d5, f23b705, frontline `hunger`; siege by hunger DUP (starving bandits stay as occupiers) | NB:44-45 | |
-| T10 | OPEN | text-only tooltips, camp fires, start rules | | D, S (hold) |
+| T10 | PARTLY | item lines (craft culture, wearers) a58d79e; camp fires wait for a count of camps without fire; start text held (ADR 0008) | | D, S (hold) |
 
 ### Third-party adaptation; engine and repairs
 | id | status | evidence / what is left | vanilla ref | left |
@@ -152,12 +152,12 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | A4 | DONE (robot kits and limbs) | 42e0389 brains `skeleton_repair`; kits and limbs for robot squads not done | | D, S, cyber stream |
 | A5 | DONE 01.12: Work for Cats wage 6-60 cats an hour (was 20-200; workshop ini, backup in backup/third_party; a mod update restores it) | 2f4d0e7 weapon bonus on Astartes; dormant queen/daemon content stays closed (931919f); Work for Cats wage now allowed (memory 01.12 "any files", backup) | | D third-party .ini, S |
 | G1 | BUILT | Bridge, plugin ws override; ws_set on our states unproven | | sign |
-| G2 | PARTLY | worker-thread hooks f2980e6, 147a84a; one count-only bus not done | | U, S-M, KMM_Gov.lua (hub) |
-| G3 | PARTLY | KO window proven in log 30.11; knockout credit, persistence trace, senses not done | | U plugin, L |
+| G2 | DONE (U) | worker-thread hooks f2980e6, 147a84a; count-only bus 4bef3b1 (27 keys, hot ones off; sign `hookbus day:`) | | U, S-M, KMM_Gov.lua (hub) |
+| G3 | PARTLY (U) | KO window proven 30.11; native 2.12.0 ce5e75f: knockout credit, persistence trace, money hooks (sign `PROBE trace_*`); senses off (hot threads); C6 not done | | U plugin, L |
 | G4 | PARTLY | player limb verb 775671c; panels, verbs, ledgers not done | | U, L (low) |
 | M1 | BUILT | 86def32, c9d8fcf | | |
 | M2 | BUILT | 4276b99, c4d415a | | |
-| M3 | PARTLY | absurd bounty scaled e900189; overstated doc lines left (see R7) | | docs, S |
+| M3 | DONE | absurd bounty scaled e900189; doc lines match the data a58d79e | | docs, S |
 
 ### Repairs from today's map audits (not synthesis ids)
 Fixed since the audits: Dust demand visit and tax ws filter and contraband factor (4694989), sea mask and fence (7381fde),
