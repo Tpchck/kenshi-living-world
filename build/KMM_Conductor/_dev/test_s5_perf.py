@@ -190,6 +190,9 @@ local S = C.state()
 local fids = {}
 for fid, f in pairs(S.F) do if f.alive and not f.player and not f.townless then fids[#fids + 1] = fid end end
 table.sort(fids)
+do local fl = C.read_json("flee.json", "C:/KenshiModMap/build/KMM_Conductor/flee.json"); local k = {}   -- N5: Self reads a flight only for a faction with a data ratio
+  for _, f in ipairs(fids) do local d = fl and fl.factions and fl.factions[f]; local r = d and not d.never and tonumber(d.squad); if r and r > 0 and r < 1 then k[#k + 1] = f end end
+  if #k > 0 then fids = k end end
 PF = C.cfg().player_faction or "player"
 PCS = { MKCH("Nameless", PF, 0, 0, { player = true, platoon = "player_squad" }) }
 CHARS = { PCS[1] }
@@ -403,8 +406,9 @@ def main():
         check(a[3] <= b[3], f"{mod}: перестроек снимка на окно не больше ({a[3]:.2f} против {b[3]:.2f})")
     check(ua < ub, f"сводно: перестроек снимка меньше ({ua:.2f} против {ub:.2f})")
     # поведение
-    for k in ("runaway", "lost", "selfev", "evsig"):
+    for k in ("lost", "selfev", "evsig"):
         check(A_ts["sig"][k] == B_ts["sig"][k], f"Traces+Self: {k} как до ({A_ts['sig'][k]} против {B_ts['sig'][k]})")
+    check(int(B_ts["sig"]["runaway"]) >= 1 and int(A_ts["sig"]["runaway"]) == 0, f"N5: прежний Self зовёт runAway, текущий читает бегство по данным ({B_ts['sig']['runaway']} / {A_ts['sig']['runaway']})")
     check(int(B_ts["sig"]["selfev"]) >= 1 and int(B_ts["sig"]["lost"]) >= 1, f"сценарий порождает события (self={B_ts['sig']['selfev']}, lost={B_ts['sig']['lost']})")
     check(A_ts["dis"] == "" and B_ts["dis"] == "", f"Traces/Self: ничего не отключилось ({A_ts['dis']}|{B_ts['dis']})")
     check(A_st["dis"] == "" and B_st["dis"] == "", f"Stock: ничего не отключилось ({A_st['dis']}|{B_st['dis']})")

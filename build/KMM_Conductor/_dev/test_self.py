@@ -105,7 +105,7 @@ Events = { on = function() end }
 PARAMS = { enabled = true, scan_seconds = 3, cooldown_seconds = 60, faction_avoid = false }
 KMM_Conductor = {
   cfg = function() return { params = { self = PARAMS, guard = { debug_log = "TMPDIR/debug.log" } }, factions = { Bandits = { ftype = 8 } }, player_faction = "player" } end,
-  read_json = function(f) if f == "flee.json" then return { factions = {}, shelter = SHELTER } end return { item_tiers = {} } end,
+  read_json = function(f) if f == "flee.json" then return { factions = { Bandits = { squad = 0.4 }, Holy = { squad = 0.4 }, Drifters = { squad = 0.4 }, Beaks = { squad = 0.4 }, Raiders = { squad = 0.4 }, Nomads = { squad = 0.4 } }, shelter = SHELTER } end return { item_tiers = {} } end,
   state = function() return CSTATE end,
   emit = function(ev) EVS[#EVS + 1] = ev end,
   towns = function() return CTOWNS end,
@@ -132,7 +132,7 @@ def scenario(setup, params=""):
 run, get, tmp = scenario('''
 CHARS = { MK("bull", "hn", { animal = true }), MK("p1", "hn", { down = true, leader = true }), MK("p2", "hn", { down = true }),
           MK("p3", "hn", { down = true }), MK("p4", "hn") }''', 'PARAMS.surrender_factions_ftype = {}')
-check(get("RUNAWAY.hn") == "1", "B6: бык не блокирует отход людей (runAway=%s)" % get("RUNAWAY.hn"))
+check(get("RUNAWAY.hn") == "nil", "N5: отход по данным читается, второго runAway нет (runAway=%s)" % get("RUNAWAY.hn"))
 check(get('EV("hn")') == "self_retreat:flee:4:3", "B6: потери по людям 3/4, зверь не в счёте (%s)" % get('EV("hn")'))
 check(get("DIS()") in ("", None), "ничего не отключено (%s)" % get("DIS()"))
 
@@ -149,7 +149,7 @@ CHARS = { MK("s1", "sk", { robot = true, down = true }), MK("s2", "sk", { robot 
           MK("m1", "mx", { robot = true, down = true }), MK("m2", "mx", { down = true }), MK("m3", "mx"), MK("m4", "mx", { down = true }) }''',
                          'PARAMS.surrender_factions_ftype = {}')
 check(get("RUNAWAY.sk") == "nil", "большинство роботов — без страха")
-check(get("RUNAWAY.mx") == "1", "один робот не решает за людей — отход")
+check(get("RUNAWAY.mx") == "nil" and get('EV("mx")') == "self_retreat:flee:4:3", "один робот не решает за людей — отход")
 
 # 4. T-003 укрытие. Через shelter_delay_s после runAway: свой город фракции -> только targetTown (review 3 B1: пакет не меняется);
 # бездомная фракция -> ближайший город владельца, известного модели как невраждебный (S1); гнездо (townType 0) — не укрытие;
@@ -178,7 +178,7 @@ CTOWNS = { { sid = "t_stack", name = "Stack", owner = "Traders", x = 2000, z = 2
 REL.Drifters = { Traders = 10 }; REL.Raiders = { Traders = -40 }; REL.Beaks = { Traders = -40 }
 '''
 run, get, tmp = scenario(SH_SETUP)
-check(get("RUNAWAY.own") == "1" and get("PKG.own") == "nil", "укрытие не сразу: сначала бегство (pkg=%s)" % get("PKG.own"))
+check(get("RUNAWAY.own") == "nil" and get("PKG.own") == "nil", "укрытие не сразу: сначала бегство (pkg=%s)" % get("PKG.own"))
 run("TICK(); TICK()", "ticks")
 check(get("PLAT('own').bb.targetTown.name") == "Bad Teeth", "свой город: targetTown")
 check(get("PLAT('drift').bb.targetTown.name") == "Stack", "бездомные: город невраждебного владельца")
@@ -212,7 +212,7 @@ run("PKGNAME = 'Patrol'; for i = 1, 2 do TICK() end", "back")
 log = open(tmp + "/debug.log", encoding="utf-8").read()
 check("regroup: own Holy back on its feet 3/3 after" in log and "package Patrol -> Patrol" in log,
       "T-016: regroup line once the squad is back on its own package")
-check(get("RUNAWAY.own") == "1", "T-016: the watch gives no orders (runAway=%s)" % get("RUNAWAY.own"))
+check(get("RUNAWAY.own") == "nil", "T-016: the watch gives no orders (runAway=%s)" % get("RUNAWAY.own"))
 run("for i = 1, 130 do TICK() end", "lost")
 log = open(tmp + "/debug.log", encoding="utf-8").read()
 check("regroup: drift Drifters not seen standing within 600 s" in log, "T-016: a squad that never stands is logged once when the watch ends")

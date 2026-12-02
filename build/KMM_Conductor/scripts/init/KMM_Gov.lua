@@ -419,7 +419,7 @@ local function tick_mark(name)
 end
 function G.run(name, fn, ...)
   local hb = G.hookbus; if hb and hb.dirty then pcall(G._hb_drain) end   -- HOOKBUS: one flag read per tick
-  local trc = G.trace; if trc and os.clock() - trc.last >= 1 then pcall(G.trace_tick) end   -- G3 trace drain: once a second
+  local trc = G.trace; if trc and select(2, pcall(function() return os.clock() - trc.last >= 1 end)) == true then pcall(G.trace_tick) end   -- G3 trace drain: once a second
   local ok, skip, t0, a0, f = pcall(prep, name)
   if not ok then return fn(...) end
   if skip then return end

@@ -189,8 +189,10 @@ C.reset()
 local S = C.state()
 local tr = C.read_json("traces.json", "C:/KenshiModMap/build/KMM_Conductor/traces.json")
 local pick
+local fl = C.read_json("flee.json", "C:/KenshiModMap/build/KMM_Conductor/flee.json")   -- N5: Self reads the flight only for a faction with a data ratio
+local function has_ratio(fid) local d = fl and fl.factions and fl.factions[fid]; return d and not d.never and tonumber(d.squad) and tonumber(d.squad) > 0 and tonumber(d.squad) < 1 end
 local fk = {}; for fid in pairs(tr.factions) do fk[#fk + 1] = fid end; table.sort(fk)   -- детерминированный выбор; пустые tiers (Fogmen) отрядов не выводят
-for _, fid in ipairs(fk) do local x = C.fpos(fid); if x and S.F[fid] and S.F[fid].alive and next(tr.factions[fid].tiers or {}) then pick = pick or fid end end
+for _, fid in ipairs(fk) do local x = C.fpos(fid); if x and S.F[fid] and S.F[fid].alive and next(tr.factions[fid].tiers or {}) and has_ratio(fid) then pick = pick or fid end end
 PICK = pick
 PX, PZ = C.fpos(pick)
 PCS = { MKCH("Nameless", C.cfg().player_faction or "player", PX, PZ, { player = true, platoon = "player_squad" }) }

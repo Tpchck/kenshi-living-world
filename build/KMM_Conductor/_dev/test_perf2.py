@@ -282,6 +282,9 @@ local S = C.state()
 local fids = {}
 for fid, f in pairs(S.F) do if f.alive and not f.player and not f.townless then fids[#fids + 1] = fid end end   -- GOALS: набор фракций стенда прежний (без бездомных участников)
 table.sort(fids)
+do local fl = C.read_json("flee.json", "C:/KenshiModMap/build/KMM_Conductor/flee.json"); local k = {}   -- N5: Self reads a flight only for a faction with a data ratio
+  for _, f in ipairs(fids) do local d = fl and fl.factions and fl.factions[f]; local r = d and not d.never and tonumber(d.squad); if r and r > 0 and r < 1 then k[#k + 1] = f end end
+  if #k > 0 then fids = k end end
 PF = C.cfg().player_faction or "player"
 PCS = { MKCH("Nameless", PF, 0, 0, { player = true, platoon = "player_squad" }) }
 CHARS = { PCS[1] }
@@ -419,7 +422,9 @@ self_rows = [
     self_variant("AFTER_BROKEN_GOV", INIT + r"\KMM_Self.lua", True, True),
 ]
 report(f"KMM_Self: N={N_NPC} NPC, окно 10 с, 20 окон (до - уже со снимком фазы 1)", self_rows, ["runaway", "events"])
-verdicts("Self", self_rows, ["runaway", "events", "evsig"], cheaper=False)
+verdicts("Self", self_rows, ["events", "evsig"], cheaper=False)
+# N5: the reference (old Self) calls runAway itself; the current Self reads a flight at the data ratio and issues none
+check(int(self_rows[0]["sig"]["runaway"]) >= 1 and all(int(r["sig"]["runaway"]) == 0 for r in self_rows[1:]), "Self: N5 - прежний вызывает runAway, текущий читает бегство по данным без второго приказа (%s)" % [r["sig"]["runaway"] for r in self_rows])
 check(self_rows[1]["api"] < self_rows[0]["api"], f"Self: Gov - вызовов API меньше ({self_rows[1]['api']:.0f} против {self_rows[0]['api']:.0f})")
 check(self_rows[2]["api"] < self_rows[0]["api"], f"Self: фолбэк - вызовов API меньше ({self_rows[2]['api']:.0f} против {self_rows[0]['api']:.0f})")
 check(int(self_rows[0]["sig"]["events"]) >= 1, "Self: сценарий порождает события шины (" + self_rows[0]["sig"]["events"] + ")")
