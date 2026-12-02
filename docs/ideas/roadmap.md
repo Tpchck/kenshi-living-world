@@ -17,7 +17,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 |---|---|---|---|---|
 | W1 | BUILT | 6ec047a frontline `wars`; cut to the Border Zone pair by lore check 3ac2c32 | | |
 | W2 | BUILT | 6ec047a frontline `fall` + living `aftermath` | | |
-| W3 | PARTLY | LINKN variants (Conductor, stream elite), 571add9 healing and bar seats; trade, guards, road patrols of a sacked town not done | FW:117 version choice | D, M, stream elite; waits for the ws_set sign |
+| W3 | PARTLY | scavengers, conquerors' caravans on vanilla variants 69dcba9; road patrols: no template; own ws_set flip unproven | FW:117 version choice | D, M, stream elite; waits for the ws_set sign |
 | W4 | BUILT | Siege module (410f9dc 19.11, triggerCampaign); proof only | | sign in section 3 |
 | W5 | BUILT | 3a541f7 | | |
 | W6 | DUP | winners occupy: "campaign victory occupy town" 97241, "hostile occupy town" 96451 (SIG_OCCUPY_CONQUERED_TOWN) | AP:379, AP:412 | |
@@ -43,14 +43,14 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | L6 | DUP | "Escaping slave" packages travel out on SIG_OUT_OF_DANGER; nomads do not report escapees | AP:239, AP:389, NB:33 | |
 | L7 | DROPPED | lore check 01.12: the template (Bandit Variety, not vanilla) is already a Rebirth resident (housemate of the garrison 49395), with no faction link and no data for roaming | docs/ideas/law-crime.md:51 | D, S, living `frontline` |
 | L8 | DUP | police pass caged people to slavers in slaving lands; slaver caravans gather from export towns | NB:25, NB:157-159 | |
-| L9 | OPEN | a camp of the freed when a master falls (town variant) | FW:80, FW:132 (vanilla overrides after Longen/Tinfist) | D, M, stream elite/lorefit; U until ws_set sign |
+| L9 | DONE (data) | escaped slaves at the 6 vanilla slaver camps whose master fell 69dcba9 | FW:80, FW:132 (vanilla overrides after Longen/Tinfist) | D, M, stream elite/lorefit; U until ws_set sign |
 | L10 | BUILT | c82df06, 14984ff, Outlaws racket; rackets confirmed in game (state.md) | | |
 | L11 | BUILT | ea87585 Shek patrols free the caged | | |
 | L12 | DONE (data) | 97900 is already the measured-rate task (enum 282); Holy death dropped by the lore check (Holy Nation enslaves, KILL is a cannibal task) | ea87585 cannibal eating (only 1531903; 42e0389 skips packages with the vanilla kill); no day gate, no Holy death | gate = EAT_A_RANDOM_CAGE_OCCUPANT_MEASURED_RATE AP:219; Holy = KILL_A_RANDOM_CAGE_OCCUPANT AP:225; beating on escape is vanilla NB:13-14 | REFINE, D, S, living `wardens` (cannibals) + stream town (Holy keepers) |
-| L13 | PARTLY | a8985ee mob alarm; bribe (not honourable guards only), guild cover, ransom not done; snitch dropped by the lore check 01.12 (no vanilla line) | bribe lines exist, honourable guards refuse NB:68 | D, S-M, living street; ransom = bail window probe (U) |
+| L13 | PARTLY | guild cover closed as vanilla (Shinobi rank, c74c407); ransom = bail probe line f910c21 (U) | bribe lines exist, honourable guards refuse NB:68 | D, S-M, living street; ransom = bail window probe (U) |
 | L14 | DONE (KC.WAR.backed) | chronicle tells only real slave chains | | P runtime, S, Conductor chronicle (text side) |
 | L15 | CLOSED (no give-item action; barmen and boards sell leads) | bar informer sells a lead | | D dialogue, S-M (low) |
-| L16 | PARTLY | hunter half e504677; assassins with a named target not done | | U (arrival), M, Traces |
+| L16 | BUILT | assassins with a named target 1e5e977 (avenge, bounty 20000+, captured town) | | U (arrival), M, Traces |
 | L17 | DROPPED | ADR 0016 "Removed: Moll letter contraband"; stream-living.md:110 (zero value) | | |
 | L18 | BUILT | 14baec9 heat + fence flip, 7381fde real fence keeps buying, a7057a9 wary shops | | |
 
@@ -62,14 +62,14 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | E3 | BUILT | 07a0923 roads.masters | | |
 | E4 | BUILT | 07a0923 production from buildings | | |
 | E5 | BUILT | 07a0923 roads.taxes | | |
-| E6 | PARTLY | refugees f23b705, food caravans 8ef8670, famine 21bc5a9; road closed by beasts, escorts after losses not done | samurai escort travellers NB:20 | U (arrival), M, Traces/Conductor |
+| E6 | BUILT | road hazard memory, caravan wait and escort 1e5e977; routing around not done (road_plan) | samurai escort travellers NB:20 | U (arrival), M, Traces/Conductor |
 | E7 | DUP | LOOT_THE_DEAD on 14 packages; NPC selling of loot unproven, not pursued | AP:166 | |
 | E8 | CLOSED (culture shop lists, T-009 step 3) | local smiths: stock by land (T-009 overlap) | | D, M, economy.py vendor lists (+weapon_share read) |
 | E9 | BUILT | 799d5ba purses by wealth, f38cac9 fixed purses | | |
 | E10 | BUILT | 9ac80ce | | |
 | E11 | DONE (data) 22792c3: 13 vanilla pay dialogues carry the pay script; | faucets e900189, bank d8f7f07, ladder 412623a/c84893c, min 500 cats 4694989, debt exempt a7bdd89; vanilla payments (tax, tribute, toll dialogues) never reach KC.PAY.credit (state.md Next 2; audit C last row) | | U ("run lua script" on a pay line), M, Conductor_World + payscript.py + base_raids |
 | E12 | CLOSED 01.12: escort pay lines are gated by the player's money only, no dialogue condition reads a region; cap e900189 stays | escort payout capped e900189; pay by road danger and real caravans not done | hire/escort prices EB:292-297 | REFINE, D, S, fix_income (fix hub) |
-| E13 | PARTLY | fence_narrow d8f7f07; trade visits DUP (ddf94a2, caravans visit bases EB:95); flat-place prices not done | | D, S, living `prices` |
+| E13 | DONE | flat-place prices Cult, Machinist, ashland c74c407 | | D, S, living `prices` |
 | E14 | BUILT | f28c8f0 five repeatable researches | | |
 
 ### NPC life and minds
@@ -97,7 +97,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | B5 | DONE (crossbow roles; proof tokens closed, CB21) | unarmed warbands e98b027; crossbow roles, proof tokens not done | | D, M, wardrobe (low) |
 | B6 | BUILT | e98b027 unarmed level; hides DUP (2f4d0e7: vanilla part health covers them); armour cost refused (ADR 0016) | | |
 | B7 | BUILT | e98b027 glove clones, aad75fa bracers; plates blocked (name not found) | | |
-| B8 | PARTLY | f5cb2ad ladder, contracts; R7 dropped by the lore check 01.12 (recruits.md:38-45: camps guarded, Silent Camp unowned); R12 flesh broker "choose recruiting" not done | | D (R7) S-M; U probe (R12) S; recruits.py |
+| B8 | PARTLY | R12 probe line f910c21 (U) | | D (R7) S-M; U probe (R12) S; recruits.py |
 | B9 | PARTLY | f5cb2ad coverage T5, audit R9; T11 RecruitRace sees mod uniques not done | | P poll + setFaction probe sign, S, KMM_RecruitRace.lua |
 | B10 | BUILT | RecruitRace mercenary watch, setContractJob (recruitrace.md:26) | | |
 | B11 | BUILT | Nemesis growth (nemesis.md:22), fe827c0 | | |
@@ -111,15 +111,15 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | K2 | BUILT | 07a0923 roads.herds, 42e0389 land legs | | |
 | K3 | BUILT | 3a541f7 | | |
 | K4 | DONE b1e4fb3 (hunters only; relations live in the save: new game) | NPC beast hunters (relations from hunter factions to wildlife factions, ecology-world.md:80-82); roaming workers dropped by the lore check 01.12 (node use away from towns unproven) | | D relations + roaming, M, fix relations; U effect |
-| K5 | PARTLY (ages, second season; unused creatures not placed) | older beasts far from walls, second season, unused creatures | | D, S-M (low) |
-| K6 | PARTLY | (a) crop raids DUP: race goal 43892 (stream-living.md:109); (b) knocked-out eaten not done | EAT_A_RANDOM_KO_BODY 0 users AP:221 | U probe, S, living |
+| K5 | DONE (data) | six unused wild squads placed bccb8cd | | D, S-M (low) |
+| K6 | BUILT | (b) wolf patrol eats KO bodies c74c407 (U) | EAT_A_RANDOM_KO_BODY 0 users AP:221 | U probe, S, living |
 | K7 | DONE (Vain foulhound; other books have no spawn) | beast books lead to beasts | | D text, S (low) |
 
 ### Bases and the long game
 | id | status | evidence / what is left | vanilla ref | left |
 |---|---|---|---|---|
 | H1 | BUILT | 07a0923 roads.holds | | |
-| H2 | OPEN (needs a save read of containers; world-and-economy.md) | a faction's buildings hold its own things | | D (fill rule unread), M, loot_places.py |
+| H2 | PARTLY | fill rule read 705d81a, a2b84bc; house loot x2 71e11bd, ruin loot x1.5 aad5565; item spawns fields wait for a save town | | D (fill rule unread), M, loot_places.py |
 | H3 | BUILT | d3f6b59 research links | | |
 | H4 | BUILT | 1aaedb3 relic expeditions, RelicRace | | |
 | H5 | BUILT | Town "a town at work" (town.md:22) | | |
@@ -138,7 +138,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | T4 | DONE (papers rumours) | word of the world: survivors' stories, papers, captor voices | | D dialogue, M (ADR 0008: last) |
 | T5 | DONE (met weight; acts already cue) | one cue per act; fate of those you met | | P (`say`), S, Cut/Traces/Nemesis/Rumors |
 | T6 | DONE (daily on-screen echo) | Rumors visibility (T-015 L1), 88aae62; channel read-back not done | | P, S, KMM_Rumors |
-| T7 | PARTLY (Bounty Hunters, Machinists signatures; Bar Thugs and Cyber Punks own no piece) | factions readable by sight | | R save first, M, wardrobe (low) |
+| T7 | DONE | Bar Thugs own the Iron Dome already, Cyber Punks only the shared dustcoat | | R save first, M, wardrobe (low) |
 | T8 | PARTLY | f23b705 refugees, 4ad74b1; hunters to battlefields = LOOT_THE_DEAD; refugee package vanilla | AP:166, AP:386 | U (attack/arrival), M, Predators |
 | T9 | BUILT | fd130d5, f23b705, frontline `hunger`; siege by hunger DUP (starving bandits stay as occupiers) | NB:44-45 | |
 | T10 | OPEN | text-only tooltips, camp fires, start rules | | D, S (hold) |
