@@ -49,7 +49,7 @@ Returned in T-003 from the parent of a4f55e1 (v0 with V2 to V6). Reads the condu
   (Traces spawned a platoon for it; a siege line while its besiegers are in the persistent registry). A town changing hands needs the
   engine owner (`ws_applied`, `core_owner`) or a squad, and still passes `capture_confirmed`.
 - A held event is not used up: it is told when its mark appears (a spawn near the player, a later relation write). A relation clamped at
-  -100 or held at the same-town floor gets no mark. `demobilized` has no effect behind it, so it stays silent.
+  -100 or held at the same-town floor gets no mark. `demobilized` is told once Traces walks the column home (courier, `mark = squad`). `mine_opened` stays muted (no squad behind it).
 - Not gated: fights of the player's own squad (read from the engine), base raid outcomes (read from the campaign or the spawned raiders),
   native campaign events.
 - Passive signs: for a `journal event=<id>` / `told event=<id>` war line the saved event has `mark` or `native`, and kmod.py shows the moved

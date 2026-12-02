@@ -58,7 +58,7 @@ local CFG = {
   JOURNAL_ECHO         = true,     -- T6: no read-back of the message tab is known, so the first journal line of a game day also goes through GameWorld:showPlayerAMessage_withLog (a second channel the player sees at the top of the screen); the log tells which one was used
   MET_WEIGHT           = 2,        -- T5: a fate of a character the player met (fate event with met) outranks other news of the same age and distance
   -- types the conductor model emits with no effect in the engine (no real mine, camp or faction behind them): not told (true = muted)
-  MODEL_ONLY_MUTED     = { mine_opened = true, settlement_founded = true },   -- no event in the world behind them; faction_fell and mine_exhausted stay: Traces spawns refugees for both
+  MODEL_ONLY_MUTED     = { mine_opened = true },   -- no event in the world behind it; faction_fell and mine_exhausted stay: Traces spawns refugees for both; settlement_founded told since exit wave 1 (Traces garrison patrol)
   JOURNAL_MAX_DAY     = 15,       -- строк за игровой день
   JOURNAL_MAX_CHARS    = 200,
   JOURNAL_QUEUE        = 6,        -- окна ещё нет (ранняя загрузка) — строки ждут
