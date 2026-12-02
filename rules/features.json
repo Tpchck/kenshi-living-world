@@ -9,7 +9,7 @@
   "drive_log": true,
   "drive_bias": true,
   "routine_log": true,
-  "routine_bias": false,
+  "routine_bias": true,
   "trace_ko": true,
   "trace_persist": true,
   "trace_sense": false,

@@ -9,7 +9,7 @@
 	"drive_bias": true,
 	"drive_mult": 4.0,
 	"routine_log": true,
-	"routine_bias": false,
+	"routine_bias": true,
 	"routine_mult": 3.0,
 	"routine_floor": 1.0,
 	"routine_night_from": 22,

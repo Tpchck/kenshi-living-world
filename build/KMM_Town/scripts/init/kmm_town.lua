@@ -69,7 +69,7 @@ local DEFAULTS = {
   -- U3: голод города в его постройках (рычаг №5 docs/core/world.md). Загруженные производства и фермы города рядом с игроком:
   -- полка их категории (KMM_Stock.level) ниже famine_hi — часть построек (до всех при famine_lo) теряет вход (ConsumptionItem.amount; только при слоте
   -- дирижёра, запомненное возвращается) и встаёт в ванильное PRODUCTION_STARVED; полка поднялась — откат. Постройки игрока и шахты (KMM_Ore) не трогаем.
-  routine_probe = true, routine_mark = true, routine_mark_s = 120,   -- 29.11 NPC routine: read probes once per session (ROUTINE probe) and a mark of town resident NPCs for the native bed-score hooks (the bias is a native switch, off)
+  routine_probe = true, routine_mark = true, routine_bias = true, routine_mark_s = 120,   -- 29.11 NPC routine: read probes once per session (ROUTINE probe) and a mark of town resident NPCs for the native bed-score hooks (the bias is a native switch, off)
   famine_enabled = true, famine_lo = 0.1, famine_hi = 0.3,
   famine_radius = 1800, famine_max_objects = 60, famine_max_buildings = 24,
   famine_changes_per_cycle = 2,   -- плавность: построек, меняющих состояние за цикл
@@ -375,6 +375,7 @@ local function ro_note(ch)
     if h >= 22 or h < 5 then ro_stage("night", function() ro_score("night", ch, h) end)
     elseif h >= 9 and h < 19 then ro_stage("day", function() ro_score("day", ch, h) end) end
   end
+  pcall(ro_bias_tick, nat)
   if cfg.routine_mark ~= false then
     if type(nat) ~= "table" or type(nat.routine_mark) ~= "function" then RO.skipped = RO.skipped + 1; return end
     local ok, r = pcall(function() return nat.routine_mark(ch:getMedical(), cfg.routine_mark_s) end)
@@ -392,6 +393,46 @@ local function ro_note(ch)
       for i = 1, #ks do ks[i] = ks[i]:sub(4) .. "=" .. tostring(ds[ks[i]]) end
       tlog("ROUTINE buckets (band d/n/x=no clock, b/u=goToBed/getOutOfBed, u/m=unmarked/marked, z=0 f=(0,1) o=1 g=>1 x=other): " .. table.concat(ks, " "))
     else tlog(string.format("ROUTINE: residents_seen=%d marked=%d skipped=%d | native routine_stats not available", RO.seen, RO.marks, RO.skipped)) end
+  end
+end
+-- ROUTINE bias (02.12 exit wave 2): the native bed-score bias is only allowed by kmm_native.json (routine_bias); Town arms it once per session behind its own
+-- lock file. state/probe_routine_bias.lock exists at load = the previous session crashed while the bias was live -> state/probe_routine_bias.off, bias stays off.
+-- The lock is removed 20 s after the first biased score came back fine (native routine_stats bed_biased + up_biased > 0), or 300 s after arming with none.
+-- Calls: 1 native routine_bias at arm; one routine_stats read per 10 s while a lock is live; nothing per load.
+local function ro_bias_tick(nat)
+  if cfg.routine_bias == false or type(nat) ~= "table" or type(nat.routine_bias) ~= "function" then return end
+  local d = ro_dir()
+  local B = RO.bias
+  if B == nil then
+    B = { state = "idle" }; RO.bias = B
+    local fo = io.open(d .. "probe_routine_bias.off", "r")
+    if fo then fo:close(); B.state = "off"; return end
+    local fl = io.open(d .. "probe_routine_bias.lock", "r")
+    if fl then
+      fl:close()
+      local o = io.open(d .. "probe_routine_bias.off", "w"); if o then o:write("disabled: previous session crashed with the routine bias live\n"); o:close() end
+      pcall(os.remove, d .. "probe_routine_bias.lock")
+      tlog("ROUTINE bias DISABLED forever: previous session crashed with it live (state/probe_routine_bias.off)")
+      B.state = "off"; return
+    end
+  end
+  local now = os.time()
+  if B.state == "idle" then
+    local f = io.open(d .. "probe_routine_bias.lock", "w")
+    if not f then B.state = "off"; tlog("ROUTINE bias not armed: lock file not writable"); return end
+    f:write(tostring(now)); f:close()
+    local ok, r = pcall(nat.routine_bias, true)
+    if ok and r == true then B.state, B.t_arm = "armed", now; tlog("ROUTINE bias armed (lock state/probe_routine_bias.lock until proven)")
+    else pcall(os.remove, d .. "probe_routine_bias.lock"); B.state = "off"; tlog("ROUTINE bias not armed: native refused (json routine_bias off or hooks missing)") end
+  elseif B.state == "armed" and now - (B.t_chk or 0) >= 10 then
+    B.t_chk = now
+    local ok, ds = pcall(nat.routine_stats)
+    local nb = (ok and type(ds) == "table") and ((ds.bed_biased or 0) + (ds.up_biased or 0)) or 0
+    if nb > 0 and not B.t_first then B.t_first = now end
+    if (B.t_first and now - B.t_first >= 20) or now - B.t_arm >= 300 then
+      pcall(os.remove, d .. "probe_routine_bias.lock"); B.state = "proven"
+      tlog(string.format("ROUTINE bias proven: biased scores %d, lock removed", nb))
+    end
   end
 end
 local g_ro_note = guarded("routine", ro_note)

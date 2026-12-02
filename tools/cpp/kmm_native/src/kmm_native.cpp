@@ -24,7 +24,7 @@
 #include "snapread.h"
 #include <tlhelp32.h>
 
-#define KMM_VERSION "2.12.0"
+#define KMM_VERSION "2.13.0"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -1343,7 +1343,7 @@ static const int RT_MARK_MAX = 96;
 static const int RT_LOG_PER_FN = 3;
 static DriveNeed g_rtMark[RT_MARK_MAX];
 static SRWLOCK g_rtLock = SRWLOCK_INIT;
-static volatile LONG g_rtN = 0, g_rtHooked = 0, g_rtBias = 0;
+static volatile LONG g_rtN = 0, g_rtHooked = 0, g_rtBias = 0, g_rtAllowed = 0;   // 2.13: routine_bias in the json only ALLOWS the bias; Lua arms it (routine_bias(true)) behind its own crash lock file
 static volatile LONG64 g_rtCalls[2], g_rtLogged[2], g_rtMarkedSeen[2], g_rtBiased[2], g_rtFail = 0, g_rtNoClock = 0;
 static volatile LONG64 g_rtHourTick = 0;      // GetTickCount64 of the last routine_hour
 static volatile LONG g_rtHourX100 = -1;       // hour * 100
@@ -1437,7 +1437,8 @@ static bool InstallRoutineHook(bool bias, float mult, float from, float to, floa
     if (mult >= 1.0f && mult <= 50.0f) g_rtMult = mult;
     if (from >= 0.0f && from < 24.0f && to >= 0.0f && to < 24.0f && from != to) { g_rtFrom = from; g_rtTo = to; }
     if (floorv >= 0.0f && floorv <= 10.0f) g_rtFloor = floorv;
-    InterlockedExchange(&g_rtBias, bias ? 1 : 0);
+    InterlockedExchange(&g_rtAllowed, bias ? 1 : 0);
+    InterlockedExchange(&g_rtBias, 0);    // 2.13: off until Lua arms it
     if (KenshiLib::AddHook((void*)rb, (void*)&RtHookBed, (void**)&g_rtOrig[0]) != KenshiLib::SUCCESS || !g_rtOrig[0])
     { g_rtOrig[0] = NULL; InterlockedExchange(&g_rtBias, 0); Log("routine: AddHook(_NV_scoreGoToBed) failed", true); return false; }
     if (KenshiLib::AddHook((void*)ru, (void*)&RtHookUp, (void**)&g_rtOrig[1]) != KenshiLib::SUCCESS || !g_rtOrig[1])
@@ -1493,6 +1494,21 @@ static int L_routine_hour(lua_State* L)
     }
     catch (...) { a->pushBoolean(L, 0); return 1; }
 }
+// routine_bias(on) -> true | false: Lua arms or disarms the bed-score bias (only when the json allows it and both hooks are in)
+static int L_routine_bias(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try
+    {
+        bool on = a->type(L, 1) == LT_BOOLEAN && a->toBoolean(L, 1) != 0;
+        if (on && (!g_rtAllowed || !g_rtHooked || !g_rtOrig[0] || !g_rtOrig[1])) { a->pushBoolean(L, 0); return 1; }
+        InterlockedExchange(&g_rtBias, on ? 1 : 0);
+        a->pushBoolean(L, 1);
+        return 1;
+    }
+    catch (...) { a->pushBoolean(L, 0); return 1; }
+}
 static int L_routine_stats(lua_State* L)
 {
     KenshiLua_ApiV1* a = Api();
@@ -1502,6 +1518,7 @@ static int L_routine_stats(lua_State* L)
         a->newTable(L);
         SetNum(a, L, "hook", (double)g_rtHooked);
         SetNum(a, L, "bias", (double)g_rtBias);
+        SetNum(a, L, "allowed", (double)g_rtAllowed);
         SetNum(a, L, "marks", (double)g_rtN);
         SetNum(a, L, "bed_calls", (double)g_rtCalls[0]);
         SetNum(a, L, "up_calls", (double)g_rtCalls[1]);
@@ -2027,6 +2044,7 @@ static const KenshiLua_Reg g_funcs[] = {
     { "routine_mark", L_routine_mark },
     { "routine_hour", L_routine_hour },
     { "routine_stats", L_routine_stats },
+    { "routine_bias", L_routine_bias },
     { "marks_clear", L_marks_clear },
     { "clock", L_clock },
     { "limb_menu", L_limb_menu },
@@ -2292,7 +2310,7 @@ static void StartPluginImpl()
         float floorv = rfl.empty() ? 0.0f : (float)atof(rfl.c_str());
         if (rl || rb)
         {
-            if (InstallRoutineHook(rb, mult, from, to, floorv)) Logf(false, "bed score hooks installed (routine, bias %s, x%.1f, night %.0f-%.0f, floor %.1f)", g_rtBias ? "on" : "off", g_rtMult, g_rtFrom, g_rtTo, g_rtFloor);
+            if (InstallRoutineHook(rb, mult, from, to, floorv)) Logf(false, "bed score hooks installed (routine, bias %s, allowed %d, x%.1f, night %.0f-%.0f, floor %.1f)", g_rtBias ? "on" : "off", (int)g_rtAllowed, g_rtMult, g_rtFrom, g_rtTo, g_rtFloor);
         }
         else Log("routine_log=false and routine_bias=false in kmm_native.json, bed hooks not installed", false);
     }

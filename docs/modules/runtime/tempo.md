@@ -17,7 +17,7 @@ last_verified: 2026-11-23
 - Running has a price for the player: fatigue builds on a run, falls on walk and rest, and slows the character a little (at most 15 %).
 - NPC squads walk in towns instead of running. NPC hunger (29.11, batch 1): `npc_hunger`, `npc_feed`, `slave_hunger` on,
   `npc_starve` off (nobody dies of hunger; batch 2 adds deaths with brakes, docs/ideas/hunger-world.md).
-- Till on (30.11, `till = true`), `restock` off: a town trader's cash follows town wealth w (population, unrest, food, siege, goods,
+- Till on (30.11, `till = true`), `restock` on (02.12 exit wave 2): a town trader's cash follows town wealth w (population, unrest, food, siege, goods,
   prosperity) clamped 0.08-1.5 of its base (a sacked town is nearly dry), cap 25,000. The base is the trader's first-seen cash (the fixed till of
   tools/streams/fix.py `vendor_cash_cap.till`, bounded by `till_base_lo` and 1.5 x `till_base`); a trader whose cash at first sight is above `till_max`
   (the legendary tills of fix.json `vendor_cash_cap.legendary`) and `till_legendary` (params.tempo, trader names) are never touched
@@ -34,7 +34,8 @@ last_verified: 2026-11-23
 - NPC: `Platoon.speedOverride` (RW, MoveSpeed): town -> WALK, outside the vanilla speed; combat, wounded and player squads are not touched.
   Data from `KMM_Gov.snapshot` (no snapshot, the NPC part skips the tick).
 - CASH (R3, off): trader cash goes to a target by town wealth (population, unrest, food, siege, goods, faction prosperity).
-  SHELVES (U4, off): shifts the vanilla restock label of town traders.
+  SHELVES (U4, on since 02.12): shifts the vanilla restock label of town traders (poor town refills slower, rich faster). It does not duplicate the till: the till moves cash, shelves move time; the till writes only after the refresh stamp moved, so one owner chain. CASH (R3) is the till, already on; the old "off" line was stale. Sign: tempo.log `RESTOCK` lines.
+- SLAVES (02.12, `slave_caravan` on): slaves of one owner lost to hunger (`slave_loss_min` 3 in `slave_loss_days` 3) -> conductor event `slave_caravan` and the mark `KMM_Tempo.slave_demand()`; Traces maps the event to a slavers' caravan to the owner's town, Conductor raises slave raid chance by the mark. Sign: tempo.log `SLAVES: demand ...`, traces `slave_caravan`. Cost: nothing per load; one counter per slave death, one pass per game day.
 
 ## NPC hunger (batch 1)
 - Drain: only what vanilla does not drain, at the pace seen on the player's squad (`HUNGER pace=` in tempo.log; the playtest's own hunger

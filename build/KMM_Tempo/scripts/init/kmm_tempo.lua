@@ -48,7 +48,7 @@ local CFG = {
   refugee_fed = 0.2,                                       -- famine refugees start at this share of the scale: under the guide's 'starving' line (100 of 300 = 0.33), over the no-death floor (0.12); the DC_STARVING cut itself is not readable from data or Lua [?]
   wild_floor = 0.12,                                       -- вне города и не раб: падает до «голоден», не ниже (смерти нет)
   slave_floor = 0.33, slave_ration_units = 0.5,             -- хозяин кормит минимально: «голоден, но жив»
-  slave_caravan = false, slave_loss_days = 3, slave_loss_min = 3, slave_caravan_cd_days = 5, slave_demand_days = 4,   -- убыль рабов фракции-хозяина >= min за days суток -> событие slave_caravan + метка спроса (T.slave_demand), кулдаун cd суток
+  slave_caravan = true, slave_loss_days = 3, slave_loss_min = 3, slave_caravan_cd_days = 5, slave_demand_days = 4,   -- убыль рабов фракции-хозяина >= min за days суток -> событие slave_caravan + метка спроса (T.slave_demand), кулдаун cd суток
   starve_grace_h = 6, kill_method = "blood",                -- «blood»: кровь ниже pointOfNoReturn (ваниль-смерть от кровопотери); «declare»: Character:declareDead()
   death_cap_faction = 3, town_pop_min = 0.5, faction_live_min = 25, faction_strength_min = 10, grace_pace_clamp = 4, wild_death_share = 0.5,   -- batch 2 brakes: a faction loses at most 3 a day; no deaths in a town under 0.5 of its base population; none while fewer than 25 of the faction's people are seen; grace shrinks with the measured pace (at most /4) and with the empty store; the wild dies at half the rate
   death_cap_town = 2, death_cap_day = 6,                    -- смертей от голода на город / всего в игровые сутки
@@ -65,7 +65,7 @@ local CFG = {
   till_poor = 0.35, till_probe_log = 3,                     -- касса ниже till_poor*базы -> маркер TILL poor; первые N значений процветания фракции -> TILL probe
   till_goods = { "lux", "metal", "weapons", "armor", "med", "drugs" },   -- товарные полки KMM_Stock: избыток = торговый город богаче
   -- ПОЛКИ (U4): темп пополнения лавки торговца-жителя = богатство города w (как у кассы); двигаем только ванильную метку Platoon.traderInventoryRefreshTime.
-  restock = false, restock_seconds = 5.0, restock_per_tick = 12,
+  restock = true, restock_seconds = 5.0, restock_per_tick = 12,
   restock_period_h = 16,                                    -- vendors refresh time торговцев (economy.json vendor_turnover: 24 -> 16 ч); из Lua шаблон не читаем
   restock_m_min = 0.25, restock_m_max = 1.5, restock_dead = 0.1,   -- темп: 0.25 = вчетверо реже (~64 ч), 1.5 = в полтора раза чаще (~11 ч); |m-1| < dead -> ваниль
   restock_smooth = 0.5, restock_min_shift_h = 1.0,          -- доля шага темпа города к цели за сутки; сдвиг мельче часа не пишем

@@ -248,6 +248,10 @@ function M.routine_hour(hour)
   if type(hour) ~= "number" then return false end
   return native_call("routine_hour", hour) == true
 end
+-- v2.13: routine_bias(on) arms the bed-score bias (kmm_native.json routine_bias only allows it). Town arms it behind state/probe_routine_bias.lock.
+function M.routine_bias(on)
+  return native_call("routine_bias", on == true) == true
+end
 function M.routine_stats()
   local r = native_call("routine_stats")
   return type(r) == "table" and r or nil
