@@ -105,6 +105,12 @@ stream-pa_zone, stream-rw_world).
   KMM Treasure lists from the items of that group (catalog lore_group); a tier with fewer than `lair.min_items` fitting items keeps the common list.
   Sids from the synergy registry (`loot:lair:<culture>:<tier>`, `loot:shop:<culture>`). Ruins stay on the type lists (nearness to a faction needs data/regions.json, open).
 
+- Ruin loot factor (playtest 02.12, rules fix.json treasure.ruins.loot, `ruins_fill`): both bounds of every `loot spawn` pick row of a ruin are
+  multiplied by `mult` (1.5, rounded up) and the minimum of the place's main list is at least `min_floor` (2), so fewer containers stay empty;
+  the place's own KMM Ruin lists only, no new items. Passive sign: build report `ruin_loot_raised`, `ruin_loot_picks_before/after`
+  (ruins touched, sum of max picks); a ruin zone first loaded after the build shows fuller containers. A zone already loaded keeps its stored
+  contents (first fill is once per zone). Town containers: no data lever is proven (default fill, fields only override), so untouched. Test: tools/test/test_fix_ruin_loot.py.
+
 - Seats nobody holds (`lorefit.absent_subjects`, rules lorefit.json): Kanobus and Zonaras stand nowhere, so their three world states
   ask about Lycus (Okran's Fist) and Tavos (Bad Teeth); Bad Teeth half destroyed (1532979) loses the old condition. Okran's Fist half
   destroyed 1532952 stays impossible (without its old condition it would hold from the first day); the build fails on a changed

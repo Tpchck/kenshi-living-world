@@ -1008,9 +1008,16 @@ def ruins_fill(ctx, s, RU, lair_sids):
     law = set(RU["lawful_factions"])
     skip_t, living_t, ruin_t, nest_t = (set(RU[k]) for k in ("skip_types", "living_types", "ruin_types", "nest_types"))
     mult = RU["addon_mult"]
+    LT = RU.get("loot") or {}   # playtest 02.12: more loot in containers; one factor on the picks of the ruin lists (sids 829900-829999 unused: no new records)
+    lt_on = bool(LT.get("enabled")) and LT.get("mult", 1.0) > 1.0
+    lt_mult, lt_floor = float(LT.get("mult", 1.0)), int(LT.get("min_floor", 0))
 
-    def scaled(a, f):
-        return [int(a[0] * f), max(1 if a[1] else 0, int(math.ceil(a[1] * f)))]
+    def scaled(a, f, main=False):
+        lo, hi = int(a[0] * f), max(1 if a[1] else 0, int(math.ceil(a[1] * f)))
+        if lt_on and hi > 0:   # more picks, and a higher floor of the main list so fewer containers stay empty
+            lo = max(int(math.ceil(lo * lt_mult)), lt_floor if main else 0)
+            hi = max(int(math.ceil(hi * lt_mult)), lo)
+        return [lo, hi]
 
     for town in sorted(ctx.all("TOWN"), key=lambda x: x.sid):
         nm, ty = town.name or "", town.values.get("type")
@@ -1050,14 +1057,19 @@ def ruins_fill(ctx, s, RU, lair_sids):
         fx = mult if rich else 1.0
         refs = []
         for lid, sp in ((k["list"], k["spawn"]), ("Materials", k.get("materials", [0, 0]))):
-            lo, hi = scaled(sp, fx)
+            lo, hi = scaled(sp, fx, lid == k["list"])
             if lid in lists and hi > 0:
                 refs.append(Ref(lists[lid], lo, hi, 0))
+                if lt_on:
+                    s.report["ruin_loot_picks_before"] += sp[1]
+                    s.report["ruin_loot_picks_after"] += hi
         if not rich:   # снаряжение — только там, где лута не было
             refs += [Ref(sid, lo, hi, 0) for sid, lo, hi in extra.get(k["id"], [])]
         if refs:
             s.add_refs(town.sid, "loot spawn", refs)
             s.report["ruin_kind:" + k["id"] + (":addon" if rich else "")] += 1
+            if lt_on:
+                s.report["ruin_loot_raised"] += 1
 
 
 def race_link(ctx, s, rules):
