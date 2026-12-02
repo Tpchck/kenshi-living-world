@@ -101,7 +101,7 @@ Value = how much of the world it unlocks or how sure the defect is. None removes
 | R10 | RelicRace check misreports | probe counts faction-less containers (1 of 197); module rule counts holders of model towns as strangers | make the probe call the module's rule, so one reading answers | runtime, low |
 | R11 | Bridge ripple direction unknown | two engine overloads | no change until a "relation b -> a" line; if allies warm, apply by setRelation (review S3) | runtime |
 | R12 | Reader of "caught" exists in several copies | Self fate, Outlaws captive scan, Cut (and Traces) read carried/chained flags under different locks (review S5) | one reader exported by one module with one probe lock; more important now that Cut acts on it | runtime, low |
-| R13 | Unpaid items | Shek rumour line fixed; bounty 8,888,888 unchecked for a paying desk; building price scale mixed | keep as in open-problems-data 3-4; price scale: ask first | data |
+| R13 | Unpaid items | Shek rumour line fixed; bounty 8,888,888 scaled to 100,000 in the Fix stream (no desk of the data pays it either way); building price scale mixed | keep as in open-problems-data 3-4; price scale: ask first | data |
 
 ## 4. Switched-off written work
 
@@ -175,6 +175,6 @@ These cannot reach "confirmed in game" as things stand.
 ## 7. Status lines in the docs that overstate
 - docs/modules/README.md lists nearly every module as "on"; by this audit only the rows marked working above have shown an
   effect.
-- runtime/tempo.md names NPC hunger drain in Purpose; the code has it off.
-- stream-behavior.md and runtime/self.md name rules/glue_rules.json.
+- runtime/tempo.md names NPC hunger drain in Purpose; since 29.11 the doc and params agree (npc_hunger on, npc_starve off); this line is closed.
+- stream-behavior.md and runtime/self.md named rules/glue_rules.json, a file the tree does not hold; the references are removed.
 - runtime/relicrace.md still reads as the 22.11 container defect; the later holder rule has no recorded session.

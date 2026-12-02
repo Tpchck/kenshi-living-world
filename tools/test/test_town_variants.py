@@ -131,6 +131,15 @@ for it in mine:
     check(not re.search("Reactive World|KMM_", origin.get(it.sid, "").replace("KMM_Elite.mod", "")), "%s origin allowed" % it.sid)
     check(not ws_own.is_own(it.sid), "%s is not an own clone" % it.sid)
 for c in rules_e["classes"]:
+    if c.get("patrol"):   # road patrols of the conqueror: every matching variant holds at least one patrol-named template of its faction
+        vs = [sid for sid in variants if M[sid].type_name == "TOWN" and re.search(c["name_rx"], M[sid].name or "")
+              and (not c.get("faction") or c["faction"] in [r.target for r in M[sid].refs.get("faction", [])])
+              and not re.search("Reactive World|KMM_", origin.get(sid, ""))]
+        pat = re.compile(c["patrol"]["name_rx"], re.I)
+        good = [sid for sid in vs if any(pat.search(M[r.target].name or "") for r in M[sid].refs.get("roaming squads", []) if r.target in M)]
+        check(vs and len(good) == len(vs), "class %s: %d of %d variants hold a patrol squad" % (c["key"], len(good), len(vs)))
+        print("class", c["key"], "variants with a patrol:", len(good), "of", len(vs))
+        continue
     for cat, lst in c["add"].items():
         for sq, _ in lst:
             check(sq in M and M[sq].type_name == "SQUAD_TEMPLATE" and ctx.in_game(sq), "%s: %s in game" % (c["key"], sq))

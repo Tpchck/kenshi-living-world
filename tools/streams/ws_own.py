@@ -185,6 +185,27 @@ def build(ctx, s, R):
         fh.write(raw)
 
 
+def _patrol_templates(ctx, factions, P, cache):
+    """Sids of the in-game, non-own SQUAD_TEMPLATE records of the given factions whose name matches P["name_rx"] and not
+    P["skip_rx"], at most P["max"] (sorted by sid). Cache key: faction + rules object."""
+    import re
+    key = (tuple(sorted(factions)), id(P))
+    if key in cache:
+        return cache[key]
+    ok, bad = re.compile(P["name_rx"], re.I), (re.compile(P["skip_rx"], re.I) if P.get("skip_rx") else None)
+    out = []
+    for q in sorted(ctx.M.values(), key=lambda x: x.sid):
+        if q.type_name != "SQUAD_TEMPLATE" or is_own(q.sid) or not ctx.in_game(q.sid) or q.values.get("REMOVED"):
+            continue
+        if not any(r.target in factions for r in q.refs.get("faction", [])):
+            continue
+        n = q.name or ""
+        if ok.search(n) and not (bad and bad.search(n)):
+            out.append(q.sid)
+    cache[key] = out[:P.get("max", 2)]
+    return cache[key]
+
+
 def fill_variants(ctx, s, R):
     """W3/L9 (rules elite.json "town_variants"): links to existing squad templates on town variants that the game flips by its own
     world states (a sacked place, a slaver camp whose master fell, a taken town). Only links: no new record, no new character.
@@ -199,8 +220,9 @@ def fill_variants(ctx, s, R):
     for t in M.values():
         if t.type_name == "TOWN":
             variants.update(r.target for r in t.refs.get("override town", []))
+    cache = {}
     for c in R["classes"]:
-        for sq, _ in (x for lst in c["add"].values() for x in lst):
+        for sq, _ in (x for lst in c.get("add", {}).values() for x in lst):
             if sq not in M or M[sq].type_name != "SQUAD_TEMPLATE" or not ctx.in_game(sq):
                 raise KeyError(f"town_variants {c['key']}: {sq} is not a squad in the game")
         name_rx = re.compile(c["name_rx"])
@@ -224,7 +246,15 @@ def fill_variants(ctx, s, R):
                 s.report["town_variants_skip_have"] += 1
                 continue
             hit = 0
-            for cat, lst in c["add"].items():
+            add = {k: list(v) for k, v in c.get("add", {}).items()}
+            P = c.get("patrol")
+            if P:   # road patrols of the conqueror: its own roaming or patrol templates (all of its SQUAD_TEMPLATE records searched)
+                found = _patrol_templates(ctx, fr, P, cache)
+                if found:
+                    add.setdefault("roaming squads", []).extend((q, P.get("count", 1)) for q in found)
+                else:
+                    s.report["town_variants_patrol_skip_none"] += 1
+            for cat, lst in add.items():
                 have = {r.target for r in t.refs.get(cat, [])}
                 new = [Ref(sq, v0, 0, 0) for sq, v0 in lst if sq not in have]
                 if new:

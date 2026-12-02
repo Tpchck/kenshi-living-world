@@ -13,7 +13,7 @@ files:
   - "build/KMM_Behavior/KMM_Behavior.mod"
   - "build/KMM_Conductor/flee.json"
 
-depends_on: ["stream core", "rules/glue_rules.json"]
+depends_on: ["stream core"]
 last_verified: 2026-11-23
 ---
 # Stream behavior
@@ -98,7 +98,7 @@ last_verified: 2026-11-23
   package overrides until completed) is not confirmed; a sign in the save answers it (caravans still on roads, shelter squads in bars).
 - Vanilla values 0 / 0 for most bandits ("never flee") caused the slaughter on roads; fixed here. Lua Self used a fixed 0.5 over this data: fixed in d6999f6
   (T-001 E).
-- rules/glue_rules.json `weak_flee` is a second source of the same field: T-001 E says keep one.
+- No second source of this field remains (the old glue_rules.json is gone).
 
 ## Signs in save/log
 - debug.log `flee: ... by data 0.40`; kmod.py FACTION values after a new build.

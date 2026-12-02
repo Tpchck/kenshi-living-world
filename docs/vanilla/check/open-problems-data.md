@@ -180,7 +180,7 @@ limit or lowering it is a separate choice about how much loot one visit can abso
 - Astartes survivors have "offers bounties" off and no "legal system" list; no faction names them in its own; they hold
   no town. United Cities, for comparison, offers bounties and lists itself. So the sum may have nowhere to be paid.
   That is an inference: how the engine matches a prisoner to a paying desk was not checked.
-- KMM_Fix has no bounty limit. `bounty_one_source` only settles a conflict between two bounty mods.
+- Since e900189 KMM_Fix caps "bounty amount" at 100,000 (`income_caps.bounty_max`, counter `bounty_capped`; docs/modules/data/stream-fix.md); the record reads 100,000 in the build. No desk of the data pays it (Astartes survivors offer none), so the number is display only. `bounty_one_source` only settles a conflict between two bounty mods.
 
 Proposed fix. First settle whether any desk pays it (docs/engine, or a save that holds the prisoner). If one does, add a
 ceiling on "bounty amount" in the fix stream (vanilla's 100,000 as the limit, every changed record reported). If none

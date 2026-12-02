@@ -68,5 +68,4 @@ last_verified: 2026-11-23
   site); N > 0 with `hook_calls=0` = it runs, but not during holds.
 
 ## Duplicates
-- Stream behavior raises vanilla `run away ratio` per faction; Self executes it and decides only where data has no value. Same for rules/glue_rules.json
-  `weak_flee`.
+- Stream behavior raises vanilla `run away ratio` per faction; Self executes it and decides only where data has no value.

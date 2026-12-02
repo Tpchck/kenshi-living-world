@@ -306,15 +306,28 @@
  }
 ,
  "town_variants": {
-  "_doc": "W3/L9: vanilla and mod town variants that the game already flips by its own world states (a boss dead, a town sacked or taken) get the traffic their story supports, by links to EXISTING squad templates only (no new record, no new character; sid range 830300-830399 stays unused). Classes pick a variant by name regex and owner; a variant that already has the list, or belongs to Reactive World (rw_world), is skipped. scavengers: a sacked place has no shops and no guards in vanilla (NO SELL ruin, no bar), so looters come (MFO Scavengers, Scavenger Small, the same band that vanilla spawns in the homeless biomes). freed: a slaver camp whose master fell holds escaped slaves (UC escaped slave, Escaped Slave leader) beside the scavengers. conquered_trade: a town taken by a new owner gets that owner's caravan like every town of that owner (vanilla Caravan and Slaver caravan templates; the economy and fix streams treat them as everywhere). Own flip by ws_set is not needed or assumed.",
+  "_doc": "W3/L9: vanilla and mod town variants that the game already flips by its own world states (a boss dead, a town sacked or taken) get the traffic their story supports, by links to EXISTING squad templates only (no new record, no new character; sid range 830300-830399 stays unused). Classes pick a variant by name regex and owner; a variant that already has the list, or belongs to Reactive World (rw_world), is skipped. scavengers: a sacked place has no shops and no guards in vanilla (NO SELL ruin, no bar), so looters come (MFO Scavengers, Scavenger Small, the same band that vanilla spawns in the homeless biomes). freed: a slaver camp whose master fell holds escaped slaves (UC escaped slave, Escaped Slave leader) beside the scavengers. conquered_trade: a town taken by a new owner gets that owner's caravan like every town of that owner (vanilla Caravan and Slaver caravan templates; the economy and fix streams treat them as everywhere). patrol_*: a taken town also gets road patrols of its new owner, up to two of that faction's own patrol-named squad templates (search of all its SQUAD_TEMPLATE records; counter town_variants_patrol_skip_none when a faction has none). A sacked place keeps the scavengers only: nobody holds it. Own flip by ws_set is not needed or assumed.",
   "enabled": true,
   "skip_origin_rx": "Reactive World|KMM_",
   "classes": [
    {"key": "scavengers", "name_rx": "destroyed", "skip_faction_rx": "^(Fogmen)$", "skip_name_rx": "Deadhive|deadhive", "need_empty": "roaming squads", "add": {"roaming squads": [["19-Minor Faction Overhaul - Scavengers.mod", 1]]}},
    {"key": "freed", "name_rx": "destroyed", "faction": "1084-gamedata.base", "add": {"roaming squads": [["54294-rebirth.mod", 1]]}},
    {"key": "conquered_trade_uc", "name_rx": "takeover UC", "need_empty": "roaming squads", "add": {"roaming squads": [["1161-gamedata.base", 2]]}},
-   {"key": "conquered_trade_slavers", "name_rx": "slaver takeover", "faction": "1084-gamedata.base", "need_empty": "roaming squads", "add": {"roaming squads": [["3387-gamedata.base", 800]]}}
+   {"key": "conquered_trade_slavers", "name_rx": "slaver takeover", "faction": "1084-gamedata.base", "need_empty": "roaming squads", "add": {"roaming squads": [["3387-gamedata.base", 800]]}},
+   {"key": "patrol_uc", "name_rx": "takeover UC", "patrol": {"name_rx": "(army|guard) (small )?patrol", "skip_rx": "[(]|malnourished|gate|tower|bandits", "max": 2, "count": 1}},
+   {"key": "patrol_slavers", "name_rx": "slaver takeover", "faction": "1084-gamedata.base", "patrol": {"name_rx": "slave hunters|town guard patrol", "skip_rx": "holy|[(]", "max": 2, "count": 1}}
   ]
+ }
+,
+ "item_text": {
+  "_doc": "T10 (IF12, tools/streams/item_text.py): one English line appended to the description of faction gear: `Craft of <culture>.` (lore group culture:<faction> of data/catalog.json) and `Worn by <A and B>.` (factions holding at least min_share of at least min_wearers wearers; generic wearers never named). Vanilla text kept; a non-ASCII description is left to the fix stream. Off: enabled=false.",
+  "enabled": true,
+  "types": ["ARMOUR", "WEAPON", "CROSSBOW"],
+  "min_wearers": 4,
+  "min_share": 0.3,
+  "max_factions": 2,
+  "generic_rx": "^(drifters|no faction|vagrants|nomads|starving bandits|hatred of intelligence|man-eating shark|mist creatures|free traders|empire peasants|rebel farmers|bar thugs)$",
+  "skip_rx": "^$"
  }
 ,
  "own_ws": {

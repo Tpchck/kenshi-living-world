@@ -42,6 +42,14 @@ last_verified: 2026-11-25
   "UC escaped slave"; `conquered_trade_uc` (Bad Teeth, Blister Hill taken by UC): roaming Caravan; `conquered_trade_slavers` (Cult village, Fishing Village):
   roaming Slaver caravan. Counters `town_variants_<class>`, `town_variants_links`, `town_variants_skip_have|skip_origin`. Merged data: 69 sacked variants
   (6 slaver camps among them) and 2 + 2 taken variants; load cost none at runtime, 79 refs in KMM_Elite.mod. Test tools/test/test_town_variants.py.
+  `patrol_uc` / `patrol_slavers` (02.12c): the two taken classes also get road patrols of the new owner, up to two patrol-named templates of that faction found among
+  all its SQUAD_TEMPLATE records (Empire army patrol and Empire army small patrol; slave hunters and slaver town guard patrol; world-state copies, gates and towers
+  skipped); a faction with none is counted `town_variants_patrol_skip_none` (0 in the merged data). Sacked variants keep scavengers only: nobody holds them.
+- Item lines (T10, IF12; `item_text` in elite.json, tools/streams/item_text.py): ARMOUR, WEAPON and CROSSBOW of data/catalog.json get one appended line after the vanilla
+  text, `Craft of <culture>.` (lore group culture:X) and `Worn by A and B.` (factions with >= 30 % of >= 4 wearers; generic wearers never named). Counters `item_text_lines`
+  (1272 in the merged data), `_made`, `_worn`, `_skip_have|foreign|few|missing`. The catalog is a snapshot: after a wardrobe change run tools/catalog.py. Not done: camp fires
+  (IF13: a layout edit, hold until a count shows camps without fire) and the start text (IF16: record built by the fix stream, mechanics unconfirmed).
+  Sign: the tooltip of a signature coat or weapon ends in `Worn by ...`.
   Sign: scavenger or escaped-slave squads seen near a variant after its boss died (the engine picks the variant; when it does is unproven).
 - `elite_trophy.py` (last step of fix): for each VENDOR_LIST that a trader squad sells from and that holds top-tier items a copy "<name> (shop)" without them;
   trader squads
