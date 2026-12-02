@@ -883,6 +883,10 @@ function KC.loot_step_impl()
               local kind = (bo == fid) and "loot_sold_own" or ((KC.rel(fid, bo) >= 20) and "loot_sold_ally" or "loot_sold_neutral")
               KC.S.stats.loot_sold = (KC.S.stats.loot_sold or 0) + 1
               KC.S.stats[kind] = (KC.S.stats[kind] or 0) + 1
+              if not (KC.S.fence_acted or {})[sid .. "|" .. e.c] then   -- EXIT1: the goods landed on the town shelf (s.q), so the Stock glut price of that category drops: one sign per town and category
+                KC.S.fence_acted = KC.S.fence_acted or {}; KC.S.fence_acted[sid .. "|" .. e.c] = true
+                KC.log(string.format("loot_sold: acted stock price -> %s %s (shelf +%d)", tostring(KC.TOWN_NAME[sid] or sid), tostring(e.c), math.floor(nn)))
+              end
               if contra then KC.S.stats.loot_sold_contra = (KC.S.stats.loot_sold_contra or 0) + 1 end
               if e.b and KC.S.F[e.b] and bo ~= e.b and bo ~= fid and KC.rel(e.b, bo) >= 0 then KC.add_rel(e.b, bo, -R.fence_rel) end   -- покупка краденого сердит жертву
               KC.emit({ type = "loot_sold", a = fid, b = e.b, owner = bo, town_sid = sid, town_name = KC.TOWN_NAME[sid] or sid, cat = e.c, n = math.floor(nn), contra = contra or nil,
@@ -959,11 +963,17 @@ KC.react_impl = function(ev)   -- реакции на события игрок�
     KC.S.stats.forge = (KC.S.stats.forge or 0) + 1
     for _, fid in ipairs(KC.sorted_keys(KC.S.F)) do
       local f = KC.S.F[fid]
-      if f.alive and f.relic and math.random() < (K.forge_mobilize or 0.7) then KC.relic_trigger(fid, "forge") end
+      if f.alive and f.relic and math.random() < (K.forge_mobilize or 0.7) then KC.relic_trigger(fid, "forge"); KC.S.forge.first = KC.S.forge.first or fid end
     end
     if KC.DAY - (KC.S.forge.told or -1000) >= (K.forge_tell_cooldown or 30) then
       KC.S.forge.told = KC.DAY
       KC.emit({ type = "relic_forge_known", b = pf, item = ev.item, text = "Whispers run along the roads: the Nameless one is forging relics of the old kind." })
+      local RR, cf = rawget(_G, "KMM_RelicRace"), KC.S.forge.first   -- EXIT1: the first faction that answers the forge fields a champion with a relic (RelicRace)
+      KC.S.forge.first = nil
+      if cf and type(RR) == "table" and RR.forge_champion then
+        local okr, r = pcall(RR.forge_champion, cf)
+        KC.log(string.format("relic_forge_known: %s -> %s", tostring(KC.name(cf)), (okr and r) and "acted champion" or "no champion"))
+      end
     end
   end
 end
@@ -1591,6 +1601,8 @@ function KC.act(fid, a, o)
     r.scrap = r.scrap - g; f.scrap = (f.scrap or 0) + g
     if f.relic then local c = math.min(r.comp, 5 * math.random()); r.comp = r.comp - c; f.components = math.min(100, (f.components or 0) + c * 4) end
     KC.S.stats.expeditions = (KC.S.stats.expeditions or 0) + 1
+    local RR = rawget(_G, "KMM_RelicRace")   -- EXIT1: the ruin crates are carried off when the player's cell loads (RelicRace dug mark)
+    if type(RR) == "table" and RR.empty_ruin then pcall(RR.empty_ruin, o, fid, KC.DAY) end
     KC.emit({ type = "ruin_expedition", a = fid, town_sid = o, town_name = I and I.name, text = string.format("%s sent an expedition into %s and hauled out scrap%s.",
       KC.name(fid), I and I.name or "the ruins", f.relic and " and ancient parts" or "") })
   elseif a == "trade_for" then
@@ -1601,6 +1613,8 @@ function KC.act(fid, a, o)
     KC.waylay_do(fid, o)
   elseif a == "recruit" then
     f.wealth = f.wealth - U.recruit_cost; f.strength = f.strength + U.recruit_gain
+    KC.S.stats.recruited = (KC.S.stats.recruited or 0) + 1
+    KC.emit({ type = "recruited", a = fid, n = U.recruit_gain })   -- EXIT1: Traces puts a garrison squad of the faction in the world
   elseif a == "hide" then
     f.strength = f.strength * 1.02; f.wealth = f.wealth * 0.99
     KC.r2safe("lie_low", function()   -- REV2: затаились — патрули не выходят (Traces), отряды в бою с сильным отходят (Self)

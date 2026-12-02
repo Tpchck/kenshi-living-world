@@ -1442,7 +1442,7 @@ NAT.WAR_SQUAD = { column = true, base_raid = true, garrison = true, courier = tr
 function NAT.war_mark(id)   -- the war event now has a platoon in the save: it may be told
   if type(id) == "number" and id > 0 and C.war_mark then pcall(C.war_mark, id, "squad") end
 end
-local GARRISON_OF = { town_captured = "a", revolt = "a", town_rejoined = "a", stronghold_hire = "a" }   -- GOALS: оплот нанял охрану при угрозе   -- REV2: новый хозяин города (захват, мятеж к прежнему, вольный город вернулся) ставит гарнизон
+local GARRISON_OF = { town_captured = "a", revolt = "a", town_rejoined = "a", stronghold_hire = "a", recruited = "a", settlement_founded = "a", goal_milestone = "a", goal_done = "a" }   -- EXIT1: recruits, a founded camp and a seen-through goal put a patrol in the world   -- GOALS: оплот нанял охрану при угрозе   -- REV2: новый хозяин города (захват, мятеж к прежнему, вольный город вернулся) ставит гарнизон
 local REFUGEE_FROM = { town_captured = "b", revolt = "b", famine = "a", famine_refugees = "a", faction_fell = "a", mine_exhausted = "a", succession_crisis = "a",
                        slave_raid = "b", chaos_cult = "b" }
 local COLUMN_OF = { raid = "a", attack_repelled = "a", town_captured = "a", mobilized = "a", warlord_rose = "a", faction_split = "a",
@@ -1485,12 +1485,18 @@ local function on_event(ev, px, pz)
   local R = P.radius or 70000
   if ev.type == "base_raid" then d = 0 end   -- рейд на базу игрока материализуется у него всегда
   if d > R then return end
+  local function ducked(f)   -- EXIT1: a faction that lies low sends no column, patrol or pilgrim
+    local okl, low = pcall(function() return C.low and C.low(f) end)
+    if okl and low then stats.skipped_low = (stats.skipped_low or 0) + 1; return true end
+    return false
+  end
   local rf = REFUGEE_FROM[ev.type] and ev[REFUGEE_FROM[ev.type]]
   if rf and TR.factions[rf] and TR.factions[rf].refugees then
     enqueue({ kind = "refugees", fid = rf, ev = ev.id, tx = ex, tz = ez, why = ev.type, sid = ev.town_sid })
   end
   local cf = COLUMN_OF[ev.type] and ev[COLUMN_OF[ev.type]]
   if cf and NAT.siege_owns(ev) then stats.siege_owned = (stats.siege_owned or 0) + 1; cf = nil end
+  if cf and ducked(cf) then cf = nil end
   if cf and TR.factions[cf] then
     local target = (ev.type == "base_raid") and "player" or ev.b
     local why = (ev.type == "base_raid" and ev.why) or ev.type
@@ -1515,8 +1521,14 @@ local function on_event(ev, px, pz)
     local of = okm and m and m.owner
     if of and TR.factions[of] and d < R * 0.5 then enqueue({ kind = "garrison", fid = of, ev = ev.id, tx = ex, tz = ez, why = ev.type }) end
   end
+  if ev.type == "pilgrimage" and ev.a and ev.b and TR.factions[ev.a] and roads_on("couriers") and not ducked(ev.a) then   -- EXIT1: the pilgrims walk to the stronghold
+    enqueue({ kind = "courier", fid = ev.a, b = ev.b, ev = ev.id, why = "pilgrimage", town = ev.town_name })
+  end
+  if ev.type == "demobilized" and ev.a and TR.factions[ev.a] and roads_on("couriers") and not ducked(ev.a) then   -- EXIT1: the mobilised column walks home
+    enqueue({ kind = "courier", fid = ev.a, ev = ev.id, why = "demobilized" })
+  end
   local gf = GARRISON_OF[ev.type] and ev[GARRISON_OF[ev.type]]
-  if gf and TR.factions[gf] and d < R * 0.5 then
+  if gf and TR.factions[gf] and d < R * 0.5 and not ducked(gf) then
     enqueue({ kind = "garrison", fid = gf, ev = ev.id, tx = ex, tz = ez, why = ev.type })
   end
 end
@@ -1911,7 +1923,7 @@ local function do_job(job, px, pz, py, pc)
   if job.kind == "column" or job.kind == "band" or job.kind == "garrison" or job.kind == "base_raid" or job.kind == "courier" or job.kind == "bounty_hunt" or job.kind == "assassin" then   -- REV2: павшие не выходят, затаившиеся не шлют колонн
     local oka, alive = pcall(function() return C.alive and C.alive(job.fid) end)
     if oka and alive == false then stats.skipped_dead = (stats.skipped_dead or 0) + 1; return false, "dead" end
-    if job.kind == "column" or job.kind == "band" then
+    if job.kind == "column" or job.kind == "band" or job.kind == "garrison" or job.kind == "courier" then
       local okl, low = pcall(function() return C.low and C.low(job.fid) end)
       if okl and low then stats.skipped_low = (stats.skipped_low or 0) + 1; return false, "low" end
     end
@@ -2160,6 +2172,7 @@ local function do_job(job, px, pz, py, pc)
     local led = ctt and NAT.apply(pl, "courier", job.fid, "travel", false)
     if ctt then trv_register("courier", job.fid, pl, sx, sz, plan, nil, nil, nil, led) end
     C.emit({ type = "courier", a = job.fid, from = plan.from, to = plan.to, why = job.why })
+    if job.why == "pilgrimage" or job.why == "demobilized" then dlog(string.format("goal %s: acted courier -> %s (%s)", tostring(name), tostring(job.town or plan.to), job.why)); stats.exit_courier = (stats.exit_courier or 0) + 1 end
   elseif job.kind == "daemons" then
     local list = TR.daemons.squads
     local sq = list[math.random(#list)]
@@ -2189,6 +2202,10 @@ local function do_job(job, px, pz, py, pc)
   stats.by_kind[job.kind] = (stats.by_kind[job.kind] or 0) + 1
   if (NAT.WAR_SQUAD[job.kind] or (job.kind == "refugees" and job.why == "slave_raid")) and (stats.platoons or 0) > pl0 then NAT.war_mark(job.ev) end   -- L14: the victims of a slave raid walking away are its chain
   dlog(string.format("trace %s: %s (%s) at %.0f from player", job.kind, name, tostring(job.why), r))
+  if job.kind == "garrison" and (job.why == "recruited" or job.why == "settlement_founded" or job.why == "goal_milestone" or job.why == "goal_done") then
+    stats.exit_garrison = (stats.exit_garrison or 0) + 1
+    dlog(string.format("goal %s: acted garrison -> %s", tostring(name), tostring(job.why)))
+  end
   return true
 end
 
@@ -2650,6 +2667,7 @@ local function vday() local ok, d = pcall(function() return C.state().last_day o
 local ALQ = {}   -- town_alarm эфемерен (не в S.events): копим из подписки, разбираем в такте событий
 local function visible_push(ev)
   if ev.type == "town_alarm" then if #ALQ < 4 then ALQ[#ALQ + 1] = ev end; return end
+  if ev.type == "recruited" or ev.type == "pilgrimage" or ev.type == "goal_done" then if #ALQ < 8 then ALQ[#ALQ + 1] = ev end; return end   -- EXIT1: bus-only events reach on_event here
   local kind = VKIND[ev.type]
   if kind == nil and ev.type == "treaty_signed" and (ev.kind == "trade" or ev.treaty == "trade" or ev.treaty_type == "trade") then kind = "vcaravan" end
   if not kind or not ev.a then return end
@@ -4279,6 +4297,7 @@ KMM_Traces = {
   tier_pick = function(fid, shift, adj) if not init() then return nil end; return tier_sid(fid, shift, adj) end,
   tier_stats = function() return tier_stats end,
   ambush = function() return AMB, AQ end,
+  waylay = function(a, b, tsid, id) if not init() then return false end; local ok, r = pcall(amb_probe, a, b, tsid, id or 0); return ok and r == true end,   -- EXIT1: visible caravan ambush of robber fid a on caravan fid b near town tsid (player within ambush_radius of the town) -> true when queued
   travelers = function() return TRV end,
   native = function() if not init() then return nil end; return NAT.n, NAT.reg().L, NAT.PKG, NAT.alive, NAT.tmp end,   -- U1: счётчики, реестр постоянных, пакеты
   _native_step = function() NAT.t = -1e9; return NAT.g() end,

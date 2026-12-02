@@ -535,7 +535,7 @@ KC.EPHEMERAL = { town_craft = true, town_haul = true, town_delivered = true, tow
                     ws_applied = true, ws_cleared = true, ws_skip = true, town_alarm = true,
                     self_retreat = true, self_surrender_attempt = true,
                     traveler_arrived = true, raid_scout = true, courier = true,
-                    goal_done = true, pilgrimage = true, stronghold_hire = true }   -- ROADS: путники, разведчики, гонцы   -- Self: частые события, только шина   -- ws_*: LINKN (шина и подписчики, без журнала)
+                    goal_done = true, pilgrimage = true, stronghold_hire = true, recruited = true }   -- ROADS: путники, разведчики, гонцы   -- Self: частые события, только шина   -- ws_*: LINKN (шина и подписчики, без журнала)
 KC.WSL = {}   -- LINKN: смена владельца города -> настоящий вариант города через KMM_Native (блок ниже, перед ensure_slots)
 KC.WS_TRIG = { town_captured = true, revolt = true, town_rejoined = true, leader_killed = true, leader_captured = true }
 KC.react_impl, KC.REACT_OFF = nil   -- реакции CORE (определены ниже)

@@ -157,3 +157,13 @@ A template with a data purse (vendor money kept from its model squad; list `purs
   Unproven in game: that an ambush really reaches and fights a moving column (the assault order itself is still marked U).
 - The fall of a faction already sends starving refugee columns (`faction_fell`, famine); the beasts of the gap come from the data row `aftermath.carrion`
   (docs/modules/data/stream-living.md).
+
+## Exit wave 1: conductor events reach the world (02.12; ADR 0017)
+- `recruited` (new, bus only), `settlement_founded`, `goal_milestone`, `goal_done` -> a garrison patrol of the faction (GARRISON_OF, player within half the radius).
+  `pilgrimage` -> a courier from the capital to the stronghold owner; `demobilized` -> a courier between the faction's own towns (home).
+- A faction that lies low (`C.low`) sends no column, garrison, pilgrim or courier: the on_event enqueue and the spawn gate both skip (`skipped_low`).
+- Signs: debug.log `goal <faction>: acted garrison -> <event>` and `acted courier -> <town> (pilgrimage|demobilized)`; stats `exit_garrison`, `exit_courier`, `skipped_low`.
+  Conductor stat `recruited`; log `loot_sold: acted stock price -> <town> <cat>` (the sold goods raise the shelf level, so the Stock glut price falls).
+- API for other modules: `KMM_Traces.waylay(robber_fid, victim_fid, town_sid, id)` -> true when a visible caravan ambush is queued (player within ambush_radius of the
+  town, one at a time); result comes back as `caravan_lost` / `waylay_repelled`. The generic `request{tag="waylay", fid=..., to_fid=..., from_x/z, target}` also works through the ext budget.
+- Not done: no town variant for a founded site; relic_forge_known and ruin crates need KMM_RelicRace (wave 3).

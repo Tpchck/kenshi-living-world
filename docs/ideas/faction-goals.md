@@ -27,8 +27,8 @@ Module doc: docs/modules/runtime/conductor.md "Faction wants".
 exit fired (levers: column, ambush, vcaravan, vexpedition).
 
 ## Next (lever missing)
-- found: event settlement_founded has no Traces consumer; lever needed: a builders' squad walking to the ruin and a camp appearing.
-- pilgrimage: only a relation bump and an event; lever needed: a pilgrim squad of the religion archetype on the road to the stronghold.
+- found: wired 02.12 as a Traces garrison patrol at the ruin site (`goal <f>: acted garrison`); no town variant exists for a site, so no new town.
+- pilgrimage: wired 02.12 as a Traces courier from the capital to the stronghold owner (`goal <f>: acted courier`); a religion-archetype squad is not used.
 - convert: relation numbers only; lever needed: preachers and recruiters going out (Missionaries and Preacher Cult squads exist in data).
 - grow, survive: numbers only; they stay internal.
 - Slavers and brokers taking people from a chosen town: slave_raid exists, a want that picks the victim town is not wired.
