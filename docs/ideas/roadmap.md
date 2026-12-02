@@ -164,7 +164,7 @@ Fixed since the audits: Dust demand visit and tax ws filter and contraband facto
 beggar and cannibal doubles, face check needs a perceived bounty, herd legs, brains on (42e0389), veterans/castaway docs.
 | id | left | ref | lever, size, owner |
 |---|---|---|---|
-| R1 | four factions vanilla never wipes (Berserkers, Band of Bones, Anti-Slavers, Flotsam) can go extinct | rules/gang_fates.json:5 `never: []`; FW:120 | D, S, gang_fates |
+| R1 | KEPT 02.12 (more possibilities: our world may end them, the fall feeds T8 aftermath); four factions vanilla never wipes (Berserkers, Band of Bones, Anti-Slavers, Flotsam) can go extinct | rules/gang_fates.json:5 `never: []`; FW:120 | D, S, gang_fates |
 | R2 | DROPPED 01.12: the Conductor cannot read vanilla world states (ws_get sees only ours) and a data death state costs ~0.55 s per load at FREEZE GUARD 151/160; model Guild/Slave Traders caravans may outlive Longen and the masters (unverified; conductor_world.json:22720 names Longen) | EB:95, FW:85 | P, S, Conductor Econ ROADS |
 | R3 | DONE 22792c3 (claim, tax, mined hooks, params and rumour removed); ore claim and ore tax are dead paths since Ore was retired (owner's removal: close every path) | audit B b1; KMM_Conductor_Sync.lua:345-390 | P, S, Conductor |
 | R4 | DONE bda4287 (enemy offer at 3x); pact offered only by 13 leaders and only to non-enemies; may reach no criminal player | audit B b4 | D, S, base_raids/diplo |
