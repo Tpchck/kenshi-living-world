@@ -7,25 +7,22 @@ backup backup/third_party/WorkForCats_20261201/. A Steam update restores the old
 02.12: Traces and Fix sid shifts accepted (rules/sid_lock_accept.json, ADR 0005); corridors Dark Reavers 0.07, Red Hive 0.09.
 
 ## Built in the 01.12 wave (git log --since=2026-12-01)
-- Demand ladder: one shared pause per payment, turf and street collectors wait it out, debt repayment without the pause,
-  pact leaders also offer a pact to an enemy at triple price; tax, tribute and extortion pay lines carry the pay script.
-- Living: thief alarm of poor United Cities towns, police and Inquisitor hand-ins raise the rank by one; guards for sale take
-  the vanilla bribe; rank lowered by a gate bounty; traders tell where lore papers lie; face check needs a perceived bounty.
-- Town: townsfolk (own vanilla civilian templates up to six places), night-shift addon (map wanderers left to the rivals
-  pass), a real fence keeps buying while the town is hot, spawn points on land by a heightmap mask.
-- Rumors: first journal line of a day also on screen; fates of met heroes weigh double. Self: engine flees at the faction ratio.
-- Behavior: blood_hunt on the aggressive animal patrol; seven brain items. Fix: hunter factions hostile to wild beasts,
-  Astartes bonus weapons. Cyber: robot squads carry Skeleton repair kits and limbs as loot.
-- Relics: wild ecology (older beasts of remote biomes, milder second season). Tech: late money sink (five researches).
-- Recruits: pay by skill band, mercenary contracts, coverage. Wardrobe: crossbows for guards and soldiers of crossbow
-  factions, wealth rows for five mod factions, signature pieces (Bounty Hunters, Machinists). Vram: 4K copies at 2048.
-- Native 2.11.0: drive bias on, bed score buckets, night floor behind the routine switch (off). Tests: poisoned-handle replay.
+- 01.12 wave (installed, detail in git log): demand ladder, Living thief alarm / rank / bribes, townsfolk and night shift,
+  Rumors echo, Self flee, blood_hunt, hunter-beast relations, robot loot, wild ecology, tech money sink, recruit pay,
+  wardrobe crossbows and signature pieces, Vram 4K->2048, Native 2.11.0 (drive bias on, routine off).
 - 02.12: prices for Cult, Machinist and ashland; one aggressive wolf patrol eats knocked-out bodies (K6, the player's too);
   six unused wild squads in remote biomes of their kin (K5); ruins loot x1.5, at least two picks (`ruin_loot_*`).
   Town houses: resident squad fill total x2, own house lists x2 (`house_loot_*`). T7 closed (no own piece left).
 - 02.12b: Traces road hazards (caravans wait, then go escorted) and assassins with a named target (avenge, bounty 20000+,
   captured town); elite: scavengers, escaped slaves, conquerors' caravans on vanilla town variants; probe lines R12 recruiting
   (flesh broker) and L13 bail (slaver greeting): a crash right after the recruiting line = remove it.
+
+- 02.12c (not installed yet: install of 02.12 cancelled, tree edited during verify; all tests green): Gov count-only hook bus
+  (`hookbus day:`), Native 2.12.0 (trace_id/take/stats; DLL in build/KMM_Native, rebuilt), Elite item lines "Craft of X." /
+  "Worn by A and B.", N5 flee by data ratio only (no ratio = hold), player actor (strength band, actor_rival -> assassins),
+  T8 prey takes whole caravan columns, carrion aftermath (15 squads), faction goals (every faction with a presence has an
+  ambition and a want; levers: column, ambush, caravan, expedition; `goal <f>: <want> -> <t>` and `goal <f>: acted <lever>`).
+- Process: tools/affected_tests.py (every test that names a changed file; builders run it once before the report).
 
 ## Passive signs to read next
 town_folk_*, liv_bribe_*, liv_rank_*, journal echo ok / FAILED, war_held, cyber_robot_*, wild_age_*, night_skip_wanderer, liv_ko_eat_*, wild_unused_*, ruin_loot_*,
@@ -45,10 +42,12 @@ offer, blood_hunt, night addon, hunter-beast relations, wolves eating downed bod
 picks as min..max. Installed combat is not vanilla (third-party layer). XP curve 5/30 kept (ADR 0012). Paused: faction temper, extortionists (git stash "paused 27.11").
 
 ## Next
-1. Read the next session: tools/session_report.py (signs above).
-2. H2: no town of the 12 `item spawns` factions in any save yet. R12 and L13 wait for their probe lines. B9: T11 waits for the setFaction sign. G2-G4, N8 later.
-3. Earlier: batches 1 recruits / Astartes (fix hub + RecruitRace), checks 6 poisoned-handle replay,
-   8 mesh check, Diplo X3 rec trace; test_nemesis rare extra death event (1 in 120).
+1. Exit waves (ADR 0017, docs/ideas/exit-audit.md "Fix waves"; 102 WIRED / 17 PARTLY / 12 NONE): waves 1, 2, 3 at once
+   (disjoint files, file lists in the audit), then 4 (Gov hook bus subscribers), then 5 (Rumors told list). Wave 1 starts
+   from the goals already wired (docs/ideas/faction-goals.md); its goal Next: found, pilgrimage, convert, slaver victim town.
+2. Then one final pass: build, verify, install, manifests commit.
+3. Read the next session: tools/session_report.py (signs above, plus hookbus day, goal ... acted, actor_rival).
+4. Earlier queue: H2, R12/L13 probe lines, B9 T11 setFaction sign, G2-G4, N8; recruits / Astartes; checks 6, 8, X3.
 
 ## Open problems
 - First-call probes: a lock file in state/ after a session = that call crashed. T-009 weapon monotony; ~400 craft-only
