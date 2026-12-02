@@ -46,8 +46,7 @@ picks as min..max. Installed combat is not vanilla (third-party layer). XP curve
 
 ## Next
 1. Read the next session: tools/session_report.py (signs above).
-2. H2: no town of the 12 `item spawns` factions in any save yet. R12 and L13 wait for their probe lines. B9: T11 waits for the setFaction sign.
-   G2, G3, G4, N8 later.
+2. H2: no town of the 12 `item spawns` factions in any save yet. R12 and L13 wait for their probe lines. B9: T11 waits for the setFaction sign. G2-G4, N8 later.
 3. Earlier: batches 1 recruits / Astartes (fix hub + RecruitRace), checks 6 poisoned-handle replay,
    8 mesh check, Diplo X3 rec trace; test_nemesis rare extra death event (1 in 120).
 
