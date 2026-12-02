@@ -62,6 +62,7 @@ last_verified: 2026-11-23
 ## Signs in save/log
 - debug.log `[KMM_Gov] hookbus: registered N, skipped M (...)` once per launch; `[KMM_Gov] hookbus day: name=n ...` once per game day (calls per key
   since the last day edge; `quiet` = none). A key never seen after many days = the engine does not raise it on this build.
+- Native trace crash lock (2.13.1): the drain removes `state/probe_native_traces.lock` after the first successful read and 120 s of play; a world reset drains up to 512 events; only knockouts enter the ring.
 - debug.log `[KMM_Gov] trace drain day: taken T ko K old O other X dropped D (total ko N, fail F)` on the hookbus day edge when anything was taken;
   absent while the DLL is older than 2.12.0 or no hook fires. `fail` > 0 = trace_take raised.
 - debug.log `[KMM_Gov] modules: ...; clock qpc`, `summary`, `throttle N/N (avg ... ms > ... ms)` (fewer than the 49 of 22.11), `load gate: closed (save

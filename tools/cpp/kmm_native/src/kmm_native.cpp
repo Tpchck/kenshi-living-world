@@ -24,7 +24,7 @@
 #include "snapread.h"
 #include <tlhelp32.h>
 
-#define KMM_VERSION "2.13.0"
+#define KMM_VERSION "2.13.1"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -1749,8 +1749,10 @@ static volatile LONG g_trFirst[TR_NH];
 static volatile LONG64 g_trKoCredit = 0, g_trKoNoCredit = 0, g_trMoneySum = 0, g_trMoneyFail = 0, g_trSeeYes = 0;
 static void* g_trOrig[TR_NH];
 
+static volatile LONG64 g_trNoRing = 0;          // events of kinds with no consumer: counted in trace_stats (kind calls), never queued
 static void TrPush(int kind, const void* a, const void* b, int v)
 {
+    if (kind != TR_KO) { InterlockedIncrement64(&g_trNoRing); return; }   // 2.13.1: only knockouts have a consumer; the rest would push them out of the ring
     LONG i = (InterlockedIncrement(&g_trHead) - 1) & (TR_RING - 1);
     TraceEv& e = g_trEv[i];
     if (e.ready) { InterlockedIncrement64(&g_trDropped); return; }
@@ -2015,6 +2017,7 @@ static int L_trace_stats(lua_State* L)
         SetNum(a, L, "money_fail", (double)g_trMoneyFail);
         SetNum(a, L, "see_yes", (double)g_trSeeYes);
         SetNum(a, L, "dropped", (double)g_trDropped);
+        SetNum(a, L, "no_ring", (double)g_trNoRing);
         SetNum(a, L, "pending", (double)(g_trHead - g_trTail));
     }
     catch (...) { a->pushNil(L); }
@@ -2319,7 +2322,22 @@ static void StartPluginImpl()
     {
         bool tk = (JsonToken(js, "trace_ko") != "false"), tp = (JsonToken(js, "trace_persist") != "false");
         bool ts = (JsonToken(js, "trace_sense") == "true"), tm = (JsonToken(js, "trace_money") != "false");
-        if (tk || tp || ts || tm) InstallTraces(tk, tp, ts, tm);
+        // 2.13.1 crash lock: two hooks share targets with KenshiLua's own hooks. Lock present at start = the last session ended inside the install or the first
+        // trace calls: skip the traces this session and remove the lock (the next session tries again). Absent: write it; Lua (Gov trace drain) removes it after the
+        // first successful drain and 120 s of play.
+        std::string tlock = JsonToken(js, "trace_lock");
+        if (tlock.empty()) tlock = "C:/KenshiModMap/state/probe_native_traces.lock";
+        if ((tk || tp || ts || tm) && GetFileAttributesA(tlock.c_str()) != INVALID_FILE_ATTRIBUTES)
+        {
+            DeleteFileA(tlock.c_str());
+            Log("trace hooks skipped for this session: state/probe_native_traces.lock was left by the last session (lock removed, the next session tries again)", true);
+        }
+        else if (tk || tp || ts || tm)
+        {
+            HANDLE lh = CreateFileA(tlock.c_str(), GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+            if (lh != INVALID_HANDLE_VALUE) { DWORD wr = 0; WriteFile(lh, "traces", 6, &wr, NULL); CloseHandle(lh); }
+            InstallTraces(tk, tp, ts, tm);
+        }
         else Log("all trace_* switches off in kmm_native.json, trace hooks not installed", false);
     }
 

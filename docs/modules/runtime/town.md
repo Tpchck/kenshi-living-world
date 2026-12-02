@@ -46,7 +46,7 @@ Returned in T-003 from the parent of a4f55e1 (deleted 19.11). Data part (AI pack
   `state/probe_routine.off` and skips them for good): TaskData of RELAX_IN_TOWN_PACKAGE, GO_HOME_AND_GO_TO_BED, PATROL_TOWN (durationMin,
   durationFuzz, isDurationBased, endsAfterTime), `AI:scoreGoToBed` for one NPC at night (22-5 h) and one by day (9-19 h), size of
   `AITaskSytem.pathFailures` for three NPCs.
-- Bias arm (02.12, `routine_bias` in Town cfg and kmm_native.json): Town arms the native bed bias once per session behind `state/probe_routine_bias.lock`; lock released 20 s after the first biased score or after 300 s. Signs `ROUTINE bias armed|proven|DISABLED`. Calls: one native call at arm, one stats read per 10 s while armed.
+- Bias arm (02.12, `routine_bias` in Town cfg and kmm_native.json): Town arms the native bed bias once per session behind `state/probe_routine_bias.lock`; lock released 20 s after the first biased score or after 300 s; the proof step runs once per poll cycle (ro_hand_hour), the lock text carries the biased-call count (`<time> <n>`); a lock left at load blames the bias only when n > 0: then `.off` for one session (removed at the next load, then it tries again). Signs `ROUTINE bias armed|proven|off for one session|lock found with no biased call`. Calls: one native call at arm, one stats read per 10 s while armed.
 - Signs: stock.log `TRADE ROUTINE probe taskdata: ...`, `ROUTINE probe scoreGoToBed night|day: hour= score=`, `ROUTINE probe pathFailures npc N: n`
   (`ERR` or `no TaskData (no TaskRepertoire global)` = that binding does not exist as written), and every 15 min `ROUTINE: residents_seen= marked= skipped= | native hook= bias=
   marks= bed_calls= up_calls= bed_marked= up_marked= bed_biased= up_biased= no_clock= read_fail=`.

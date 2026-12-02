@@ -357,6 +357,7 @@ local function ro_hand_hour()   -- once per Town poll cycle (not per scanned res
   local h = ro_hour()
   local nat = rawget(_G, "KMM_Native")
   if h and type(nat) == "table" and type(nat.routine_hour) == "function" then RO.t_hour = os.time(); pcall(nat.routine_hour, h) end
+  pcall(ro_bias_tick, nat)   -- bias arm / proof once per poll cycle (not per scanned resident: leaving town must not strand the lock)
 end
 local function ro_note(ch)
   if cfg.routine_probe == false and cfg.routine_mark == false then return end
@@ -376,7 +377,6 @@ local function ro_note(ch)
     if h >= 22 or h < 5 then ro_stage("night", function() ro_score("night", ch, h) end)
     elseif h >= 9 and h < 19 then ro_stage("day", function() ro_score("day", ch, h) end) end
   end
-  pcall(ro_bias_tick, nat)
   if cfg.routine_mark ~= false then
     if type(nat) ~= "table" or type(nat.routine_mark) ~= "function" then RO.skipped = RO.skipped + 1; return end
     local ok, r = pcall(function() return nat.routine_mark(ch:getMedical(), cfg.routine_mark_s) end)
@@ -397,7 +397,8 @@ local function ro_note(ch)
   end
 end
 -- ROUTINE bias (02.12 exit wave 2): the native bed-score bias is only allowed by kmm_native.json (routine_bias); Town arms it once per session behind its own
--- lock file. state/probe_routine_bias.lock exists at load = the previous session crashed while the bias was live -> state/probe_routine_bias.off, bias stays off.
+-- lock file. state/probe_routine_bias.lock exists at load = the previous session ended while the bias was live: biased calls counted in the lock (>0) = blamed ->
+-- state/probe_routine_bias.off, bias off for ONE session (the .off is removed at the next load, then it tries again); count 0 = not blamed. Proof runs from ro_hand_hour (once per poll cycle).
 -- The lock is removed 20 s after the first biased score came back fine (native routine_stats bed_biased + up_biased > 0), or 300 s after arming with none.
 -- Calls: 1 native routine_bias at arm; one routine_stats read per 10 s while a lock is live; nothing per load.
 function ro_bias_tick(nat)   -- assigns the forward local
@@ -407,21 +408,25 @@ function ro_bias_tick(nat)   -- assigns the forward local
   if B == nil then
     B = { state = "idle" }; RO.bias = B
     local fo = io.open(d .. "probe_routine_bias.off", "r")
-    if fo then fo:close(); B.state = "off"; return end
+    if fo then fo:close(); pcall(os.remove, d .. "probe_routine_bias.off"); B.state = "off"; tlog("ROUTINE bias off for this session (state/probe_routine_bias.off removed, the next session tries again)"); return end
     local fl = io.open(d .. "probe_routine_bias.lock", "r")
     if fl then
-      fl:close()
-      local o = io.open(d .. "probe_routine_bias.off", "w"); if o then o:write("disabled: previous session crashed with the routine bias live\n"); o:close() end
+      local txt = fl:read("*a") or ""; fl:close()
+      local nb0 = tonumber(txt:match("^%s*%d+%s+(%d+)")) or 0   -- lock text: "<arm time> <biased calls so far>"
       pcall(os.remove, d .. "probe_routine_bias.lock")
-      tlog("ROUTINE bias DISABLED forever: previous session crashed with it live (state/probe_routine_bias.off)")
-      B.state = "off"; return
+      if nb0 > 0 then
+        local o = io.open(d .. "probe_routine_bias.off", "w"); if o then o:write("one session off: previous session crashed after " .. nb0 .. " biased calls\n"); o:close() end
+        tlog("ROUTINE bias off for one session: previous session crashed after " .. nb0 .. " biased calls")
+        B.state = "off"; return
+      end
+      tlog("ROUTINE bias lock found with no biased call: the crash is not blamed on the bias, trying again")
     end
   end
   local now = os.time()
   if B.state == "idle" then
     local f = io.open(d .. "probe_routine_bias.lock", "w")
     if not f then B.state = "off"; tlog("ROUTINE bias not armed: lock file not writable"); return end
-    f:write(tostring(now)); f:close()
+    f:write(tostring(now) .. " 0"); f:close()
     local ok, r = pcall(nat.routine_bias, true)
     if ok and r == true then B.state, B.t_arm = "armed", now; tlog("ROUTINE bias armed (lock state/probe_routine_bias.lock until proven)")
     else pcall(os.remove, d .. "probe_routine_bias.lock"); B.state = "off"; tlog("ROUTINE bias not armed: native refused (json routine_bias off or hooks missing)") end
@@ -430,6 +435,10 @@ function ro_bias_tick(nat)   -- assigns the forward local
     local ok, ds = pcall(nat.routine_stats)
     local nb = (ok and type(ds) == "table") and ((ds.bed_biased or 0) + (ds.up_biased or 0)) or 0
     if nb > 0 and not B.t_first then B.t_first = now end
+    if nb ~= (B.nb or 0) then   -- the lock carries the biased-call count: only a crash after a biased call is blamed on the bias
+      B.nb = nb
+      local lf = io.open(d .. "probe_routine_bias.lock", "w"); if lf then lf:write(tostring(B.t_arm) .. " " .. tostring(nb)); lf:close() end
+    end
     if (B.t_first and now - B.t_first >= 20) or now - B.t_arm >= 300 then
       pcall(os.remove, d .. "probe_routine_bias.lock"); B.state = "proven"
       tlog(string.format("ROUTINE bias proven: biased scores %d, lock removed", nb))

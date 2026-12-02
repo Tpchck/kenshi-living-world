@@ -419,7 +419,7 @@ local function tick_mark(name)
 end
 function G.run(name, fn, ...)
   local hb = G.hookbus; if hb and hb.dirty then pcall(G._hb_drain) end   -- HOOKBUS: one flag read per tick
-  local trc = G.trace; if trc and select(2, pcall(function() return os.clock() - trc.last >= 1 end)) == true then pcall(G.trace_tick) end   -- G3 trace drain: once a second
+  local trc = G.trace; if trc and os.clock() - trc.last >= 1 then pcall(G.trace_tick) end   -- G3 trace drain: once a second (os.clock cannot fail; trc.last is a number)
   local ok, skip, t0, a0, f = pcall(prep, name)
   if not ok then return fn(...) end
   if skip then return end
@@ -1228,7 +1228,7 @@ end
 -- (KMM_Native.trace_take, 512 events) is drained here, the only consumer: at most max_per_pass events at most once per drain_s on the
 -- main thread while the world is not loading, and once on the load gate (events of the old world are dropped: their ids are stale).
 -- Kind 1 (knockout: a = victim, b = attacker or 0, v = 1 melee / 2 ranged) younger than max_age_ms becomes the hook event trace_ko
--- (no journal, no save); KMM_Conductor ACTOR counts the ones by a player character. Other kinds are counted only.
+-- (no journal, no save); KMM_Conductor ACTOR counts the ones by a player character. Other kinds never enter the ring (2.13.1: native counts them, trace_stats no_ring).
 G.cfg.trace = G.cfg.trace or {}
 local TRC = { taken = 0, ko = 0, old = 0, other = 0, dropped = 0, fail = 0, passes = 0, last = -1e9, day = {} }
 G.trace = TRC
@@ -1237,7 +1237,7 @@ function G.trace_drain(discard)
   if cfg.enabled == false then return 0 end
   local nat = rawget(_G, "KMM_Native")
   if not (nat and type(nat.trace_take) == "function") then return 0 end
-  local cap = tonumber(cfg.max_per_pass) or 20
+  local cap = discard and 512 or (tonumber(cfg.max_per_pass) or 20)   -- a world reset drains the whole ring (512 slots), a normal pass at most max_per_pass
   local max_age = tonumber(cfg.max_age_ms) or 60000
   local KCm = rawget(_G, "KMM_Conductor")
   local n, D = 0, TRC.day
@@ -1245,6 +1245,7 @@ function G.trace_drain(discard)
   while n < cap do
     local ok, e = pcall(nat.trace_take)
     if not ok then TRC.fail = TRC.fail + 1; break end
+    if not TRC.first then TRC.first = os.clock() end   -- first successful read
     if type(e) ~= "table" then break end
     n = n + 1
     TRC.taken = TRC.taken + 1; D.taken = (D.taken or 0) + 1
@@ -1258,6 +1259,11 @@ function G.trace_drain(discard)
       end
     else k = "other" end
     TRC[k] = TRC[k] + 1; D[k] = (D[k] or 0) + 1
+  end
+  -- native crash lock (kmm_native 2.13.1): removed after the first successful read and 120 s of play
+  if TRC.first and not TRC.lock_done and os.clock() - TRC.first >= 120 then
+    TRC.lock_done = true
+    pcall(os.remove, KMM_ROOT("C:/KenshiModMap/state/probe_native_traces.lock"))
   end
   return n
 end

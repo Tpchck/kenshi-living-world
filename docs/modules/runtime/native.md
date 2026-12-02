@@ -20,7 +20,7 @@ last_verified: 2026-11-23
 ---
 # Native
 
-Plugin version 2.13.0 (`KMM_VERSION`; 2.13.0 = `routine_bias(on)` arm call, json `routine_bias` only allows it; 2.12.0 = read-only traces, see "Traces 2.12.0"; 2.11.0 = routine score buckets and the night floor; 2.8.0 = the limb verb, 2.9.0 = the drive hook, 2.10.0 = the bed score hooks, 2.10.1 = `tick(name)` and the `tick:` line of crash.txt; all source only until the next DLL compile); Lua module name `kmm_native`; Lua adapter KMM_Native.lua.
+Plugin version 2.13.1 (`KMM_VERSION`; 2.13.1 = trace crash lock and a ring for knockouts only, see below; 2.13.0 = `routine_bias(on)` arm call, json `routine_bias` only allows it; 2.12.0 = read-only traces, see "Traces 2.12.0"; 2.11.0 = routine score buckets and the night floor; 2.8.0 = the limb verb, 2.9.0 = the drive hook, 2.10.0 = the bed score hooks, 2.10.1 = `tick(name)` and the `tick:` line of crash.txt; all source only until the next DLL compile); Lua module name `kmm_native`; Lua adapter KMM_Native.lua.
 
 ## Purpose
 - Things Lua cannot do: answer a world state query, hold a knocked-out man down, read faction force, compact item tooltips, add right-click salvage and
@@ -82,7 +82,8 @@ Plugin version 2.13.0 (`KMM_VERSION`; 2.13.0 = `routine_bias(on)` arm call, json
   functions for its own squads: the hooks chain; the order is unproven.
 - Log-only (switch `routine_log`, default on): `routine: goToBed|getOutOfBed score= hour= sleeping= marked=` (up to 3 lines per function per session);
   `sleeping` is StateBroadcastData +0xB4 (a three-state, doc value) through the exported `AI::getStateBroadcast`, -9 = unreadable.
-- 2.13.0: json `routine_bias` true only ALLOWS the bias; it starts disarmed and Town arms it with `KMM_Native.routine_bias(true)` behind `state/probe_routine_bias.lock` (a lock left at load = crash, then `.off` and the bias stays off). Sign: Town log `ROUTINE bias armed` / `proven`, native `allowed=1`, `bed_biased`/`up_biased` > 0. Unproven in game. Source only, compiled by the lead.
+- 2.13.1: (a) the trace hooks install behind `state/probe_native_traces.lock` (json `trace_lock` overrides): a lock found at start = traces skipped for this session, lock removed, next session tries again; absent = lock written, hooks installed; KMM_Gov removes it after the first successful `trace_take` read and 120 s of play. Sign: log `trace hooks skipped for this session`. (b) `TrPush` queues only knockouts (the one consumer); other kinds are counted (`<name>_calls`, `no_ring` in `trace_stats`). Source only, compiled by the lead.
+- 2.13.0: json `routine_bias` true only ALLOWS the bias; it starts disarmed and Town arms it with `KMM_Native.routine_bias(true)` behind `state/probe_routine_bias.lock` (a lock left at load with biased calls counted in it = blamed, `.off` for one session; see town.md). Sign: Town log `ROUTINE bias armed` / `proven`, native `allowed=1`, `bed_biased`/`up_biased` > 0. Unproven in game. Source only, compiled by the lead.
 - Bias (switch `routine_bias`, was OFF until 2.12; `routine_mult` 3.0, `routine_night_from` 22, `routine_night_to` 6 in kmm_native.json): only for a character
   Lua marked (a town resident NPC) and only while the hour from Lua is under 150 s old. At night go-to-bed x mult and get-out-of-bed / mult, by day
   the reverse. If the second hook fails the bias is switched off. No virtual call by a guessed slot.
