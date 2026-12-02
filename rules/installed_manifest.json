@@ -1,8 +1,8 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261202_150018",
-"commit": "d90cb91",
-"dirty": true,
+"stamp": "20261202_151438",
+"commit": "71e11bd",
+"dirty": false,
 "count": 672,
 "mods": {
 "More Combat Stance MIA+.mod": {
@@ -2682,7 +2682,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "25b5960899dced14ccd921f852afbe7e",
+"md5": "43c12462313ecf8951fa0f40ea05f9e7",
 "src": "build"
 },
 "KMM_Vram.mod": {
