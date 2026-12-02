@@ -1,7 +1,7 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261202_151438",
-"commit": "71e11bd",
+"stamp": "20261202_163826",
+"commit": "256bac2",
 "dirty": false,
 "count": 672,
 "mods": {
@@ -2654,7 +2654,7 @@
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "e9633d70b1c0f9402540355ef0670df5",
+"md5": "8b431b0e77abe054cbace06a7e5b23ac",
 "src": "build"
 },
 "KMM_Atlas.mod": {
@@ -2682,7 +2682,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "43c12462313ecf8951fa0f40ea05f9e7",
+"md5": "c4b94d5a256fe6619edb72c3d37a6c0d",
 "src": "build"
 },
 "KMM_Vram.mod": {
