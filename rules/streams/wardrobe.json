@@ -2026,7 +2026,7 @@
     "shares": {"low": 0.26, "mid": 0.43, "high": 0.31, "relic": 0.00}
    },
    "hivers_west": {
-    "corridor": 0.06, "_corridor_why": "Red Hive is a small sample (175 refs) and its soldier drones carry more hive plate than the culture average.",
+    "corridor": 0.09, "_corridor_why": "Red Hive is a small sample (189 refs) and its soldier drones carry more hive plate than the culture average; the 01.12 wealth rows of five mod factions move the shaping draws (run without them: no gap), gap -0.084 low / +0.066 high.",
     "_why": "Western and splinter hives rely on light shirts, wraps and cheap trade gear, with soldier drones in mid-tier hive plate.",
     "factions": ["Western Hive", "Dark Hive", "Red Hive"],
     "makes": ["culture:Western Hive", "selfmade"],
@@ -2112,6 +2112,7 @@
     "shares": {"low": 0.24, "mid": 0.53, "high": 0.23, "relic": 0.00}
    },
    "bandits_reavers": {
+    "corridor": 0.07, "_corridor_why": "01.12: guards and soldiers of crossbow factions carry crossbows (B5); the shaping counts clothing bands only, while the map counts crossbow refs of the soldier templates too (1321 soldier refs), so high reads +0.062 (run without the crossbow roles: inside 0.05).",
     "_why": "Reavers drill conscripted whelps in rags and iron masks while veterans wear looted carapace and heavy plate.",
     "factions": ["Reavers", "Dark Reavers"],
     "makes": ["culture:Reavers", "selfmade"],
