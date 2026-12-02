@@ -1376,6 +1376,19 @@
   "_doc": "K5 (docs/ideas/ecology-world.md 9 and 10; docs/modules/data/stream-relics.md). Remote biomes only (no civilised town, pa_zone zones). ages: adults of animal squads used only by remote biomes grow older by `bonus` (age is the third number of an animals ref; 100 adult, 125 and 200 already in vanilla data). mild_season: a remote biome with one steady season gets a second, milder copy; fixed sids sid_base..sid_base+sid_count-1.",
   "enabled": true,
   "ages": {"enabled": true, "min_age": 50, "max_age": 110, "bonus": 15, "cap": 125},
-  "mild_season": {"enabled": true, "sid_base": 829400, "sid_count": 100, "strength_min": 0.4, "strength_max": 0.7}
+  "mild_season": {"enabled": true, "sid_base": 829400, "sid_count": 100, "strength_min": 0.4, "strength_max": 0.7},
+  "unused_creatures": {
+   "_doc": "K5 unused creatures: wild squads no record refers to join the remote biomes where their kin squad spawns, at ratio of its weight. Existing records only. Left out on purpose: shop, test, start, den and nest residents, Skeleton Legion and Blood Saviors squads, squads without a faction, and the animal records that have no squad (Furbone, Great Direwolf, Waste Prowler, Wraith Stalker, Enraged king, Skimmer Hatchling: named or unique, reach by dialogue or campaign unchecked).",
+   "enabled": true,
+   "ratio": 0.25,
+   "squads": [
+    {"squad": "1535124-TIHYD_Zoo.mod", "like": "1535123-TIHYD_Zoo.mod"},
+    {"squad": "1535145-TIHYD_Zoo.mod", "like": "1535143-TIHYD_Zoo.mod"},
+    {"squad": "5007953-Edit Dogs.mod", "like": "62552-rebirth.mod"},
+    {"squad": "5007505-My Custom Animals.mod", "like": "4012-gamedata.base"},
+    {"squad": "62778-rebirth.mod", "like": "47956-rebirth.mod"},
+    {"squad": "63143-rebirth.mod", "like": "42156-rebirth.mod"}
+   ]
+  }
  }
 }

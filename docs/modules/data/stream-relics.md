@@ -41,7 +41,13 @@ last_verified: 2026-11-23
   with towns, factions, campaigns or starts stay; 67 unused stay) raise adult members aged 50..110 by 15, cap 125 (125, 150, 200 already exist in
   vanilla data); babies stay. `mild_season`: 17 remote biomes with one steady season (strength min = max, with weathers) get a second season, a
   copy at strength 0.4..0.7 (Desert Summer is 0.5..1.0), equal length weight; 12 copies, sids 829400-829499, no new weather record. Counters
-  `wild_age_squads/members/shared/unused/nothing`, `wild_season_copies/biomes/skipped`. Unproven [?]: that the engine reads the season length
+  `wild_age_squads/members/shared/unused/nothing`, `wild_season_copies/biomes/skipped`.
+  `unused_creatures` (own rules block): six listed wild squads that no record uses (spider crab massive wander, jarraff squad med, Mountain Dog
+  nocturnal, Beak Thing Hermit, two Old Machines spider groups) join the remote biomes' homeless spawns where their listed kin squad spawns, at a
+  quarter of its weight (at least 1); 21 entries, no new record, no sid. Not placed: shop, test, start, den and nest residents, Skeleton Legion
+  and Blood Saviors squads, squads without a faction, and the animal records with no squad (Furbone, Great Direwolf, Waste Prowler, Wraith Stalker,
+  Enraged king, Skimmer Hatchling; reach by dialogue or campaign unchecked). Counters `wild_unused_placed/entries/no_biome/missing/now_used`.
+  Sign: these beasts met in the kin biomes; unproven that their meshes load (first sight). Unproven [?]: that the engine reads the season length
   numbers of a biome as a relative weight (single-season biomes hold 1, Desert 900 and 300), that the engine accepts a second season, and that a
   squad age above 100 grows the body (125 exists in vanilla). Sign: two season names in one remote region over weeks; bigger animals in remote
   squads of a save. Not done: placing the unused unique creatures (reachability by dialogue, campaigns, starts unchecked).

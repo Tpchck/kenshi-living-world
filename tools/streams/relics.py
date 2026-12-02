@@ -790,6 +790,30 @@ def _wild_ecology(ctx, s, WE):
             s.report["wild_season_biomes"] += 1
         if k > int(MS.get("sid_count", 100)):
             raise RuntimeError("wild_ecology: season copies over the sid range")
+    UC = WE.get("unused_creatures") or {}
+    if UC.get("enabled"):
+        # existing animal squads that no biome, town or template uses join the homeless spawns of the remote biomes where their
+        # kin squad (same animals, listed in the rules) already spawns, at `ratio` of the kin weight, at least 1. No new record.
+        ratio = float(UC.get("ratio", 0.25))
+        for e in UC.get("squads", []):
+            q, kin = M.get(e["squad"]), M.get(e["like"])
+            if q is None or kin is None or q.type_name != "SQUAD_TEMPLATE" or not ctx.in_game(q.sid):
+                s.report["wild_unused_missing"] += 1
+                continue
+            if any(x.target == q.sid for it in M.values() for rs in it.refs.values() for x in rs):
+                s.report["wild_unused_now_used"] += 1
+                continue
+            placed = 0
+            for b in ctx.all("BIOME_GROUP"):
+                if b.sid not in rem:
+                    continue
+                for r in b.refs.get("homeless spawns", []):
+                    if r.target == kin.sid and (r.v0, r.v1, r.v2) != DELETED_REF and r.v0 > 0:
+                        s.add_refs(b.sid, "homeless spawns", [Ref(q.sid, max(1, round(r.v0 * ratio)), 0, 0)])
+                        placed += 1
+                        break
+            s.report["wild_unused_placed" if placed else "wild_unused_no_biome"] += 1
+            s.report["wild_unused_entries"] += placed
 
 
 def _hunters(ctx, s, HR):

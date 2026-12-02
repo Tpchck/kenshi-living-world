@@ -27,6 +27,12 @@ class _Stream:
     def change(self, *a, **k):
         return self.mb.change(*a, **k)
 
+    def add_refs(self, sid, cat, refs):   # same delta rule as kmm_build.Stream.add_refs for an existing record
+        have = {r.target for r in self.ctx.M[sid].refs.get(cat, [])}
+        new = [r for r in refs if r.target not in have]
+        if new:
+            self.change(sid, set_refs={cat: new})
+
 
 def test_wild():
     ctx = kmm_build.Ctx()
@@ -40,7 +46,7 @@ def test_wild():
     # every changed biome is remote and now lists two seasons; the copy is milder and has a fixed sid
     for sid, it in s.mb.items.items():
         if it.type_name == "BIOME_GROUP":
-            assert sid in rem and len(it.refs["seasons"]) == 2
+            assert sid in rem and ("seasons" not in it.refs or len(it.refs["seasons"]) == 2)
         if it.type_name == "SEASON":
             n = int(sid.split("-")[0])
             assert WE["mild_season"]["sid_base"] <= n < WE["mild_season"]["sid_base"] + WE["mild_season"]["sid_count"]
@@ -54,6 +60,20 @@ def test_wild():
                     assert x.v2 == min(A["cap"], o + A["bonus"])
                 else:
                     assert x.v2 == o
+    # unused creatures: each placed squad sits in a remote biome at a low weight
+    assert r["wild_unused_placed"] > 0 and r["wild_unused_entries"] >= r["wild_unused_placed"], dict(r)
+    assert not r["wild_unused_missing"] and not r["wild_unused_now_used"], dict(r)
+    ids = {e["squad"] for e in WE["unused_creatures"]["squads"]}
+    n = 0
+    for sid, it in s.mb.items.items():
+        if it.type_name == "BIOME_GROUP":
+            assert sid in rem
+            old = {x.target for x in ctx.M[sid].refs.get("homeless spawns", [])}
+            for x in it.refs.get("homeless spawns", []):
+                if x.target in ids and x.target not in old:
+                    n += 1
+                    assert 1 <= x.v0 <= 25
+    assert n == r["wild_unused_entries"], (n, dict(r))
     off = dict(WE, enabled=False)
     s2 = _Stream(ctx)
     relics._wild_ecology(ctx, s2, off)
