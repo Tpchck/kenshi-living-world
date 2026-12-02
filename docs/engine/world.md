@@ -169,6 +169,14 @@ Paths: K = tools/ref/KenshiLib/Include/kenshi.
   data via kmod
 - Whether loot spawn respects the storage filter is unverified. [?]
 - A loot spawn is generated once when a zone is first populated; new data affects only new zones/new games. [?]
+- Town container fill (02.12, fcs.def and data): a building's containers take the list of its squad, SQUAD_TEMPLATE `vendors`
+  (v0 share), with `vendors fill total amount` (default 15, total maximum of items) and `vendors refresh time` (24/96 h). The
+  FACTION `item spawns *` fields are only the fallback ("overridden if the squad has a vendor list", fcs.def:1019-1024). Resident
+  squads carry "house contents" 42076-rebirth.mod (18 non-trader templates: Civilian family UC 54022, shek resident 51317,
+  farm village residential 43930). [data] VENDOR_LIST `items count` (default 40) caps by space. [data]
+- "all trade goods" 1013-gamedata.base: linked by no record; its name stands once in kenshi_x64.exe among the TOWN loader
+  strings, so it is likely the engine's last fallback, found by name (never rename it). [?] Engine: Inventory::fillFromVendorList
+  (one list or a list of lists), ActivePlatoon::refreshInventory(firstTime). [headers]
 - Skeleton or bandit residents do not disable loot. [?]
 
 ## Biomes, homeless spawns, nests
