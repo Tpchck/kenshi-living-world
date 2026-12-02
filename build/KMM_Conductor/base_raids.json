@@ -12,6 +12,8 @@
    "campaigns": 1,
    "days": 7,
    "dialogue": "811000-KMM_Fix.mod",
+   "enemy_dialogue": "828800-KMM_Fix.mod",
+   "enemy_price": 1500,
    "faction": "200-gamedata.base",
    "key": "dust",
    "leaders": [
@@ -45,6 +47,8 @@
    "campaigns": 4,
    "days": 14,
    "dialogue": "811100-KMM_Fix.mod",
+   "enemy_dialogue": "828810-KMM_Fix.mod",
+   "enemy_price": 6000,
    "faction": "1088-gamedata.base",
    "key": "guild",
    "leaders": [
@@ -74,6 +78,8 @@
    "campaigns": 10,
    "days": 14,
    "dialogue": "811200-KMM_Fix.mod",
+   "enemy_dialogue": "828820-KMM_Fix.mod",
+   "enemy_price": 3000,
    "faction": "1083-gamedata.base",
    "key": "holy",
    "leaders": [
@@ -109,6 +115,8 @@
    "campaigns": 4,
    "days": 14,
    "dialogue": "811300-KMM_Fix.mod",
+   "enemy_dialogue": "828830-KMM_Fix.mod",
+   "enemy_price": 4500,
    "faction": "11624-Dialogue (10).mod",
    "key": "shek",
    "leaders": [
@@ -145,6 +153,8 @@
    "campaigns": 8,
    "days": 14,
    "dialogue": "811400-KMM_Fix.mod",
+   "enemy_dialogue": "828840-KMM_Fix.mod",
+   "enemy_price": 9000,
    "faction": "defaultEmpireFactionSID",
    "key": "uc",
    "leaders": [

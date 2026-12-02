@@ -1,7 +1,7 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261201_133233",
-"commit": "249b075",
+"stamp": "20261202_150018",
+"commit": "d90cb91",
 "dirty": true,
 "count": 672,
 "mods": {
@@ -2618,23 +2618,23 @@
 "src": "build"
 },
 "KMM_Relics.mod": {
-"md5": "a86ed9c793707d6b0d1ed73dee7620ad",
+"md5": "c85debd1c4399060692195b36f9533eb",
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "5786cdf285378c0236c33f2be7752f59",
+"md5": "6934aa41bb8d8ab566636ff4c5baaf54",
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "d4cae500bd12a3b7771b8caf76b2e214",
+"md5": "8f9c632ed347ef9784838588c05e2a59",
 "src": "build"
 },
 "KMM_Behavior.mod": {
-"md5": "bcb8e41427df67e1e9c96810e9304e7b",
+"md5": "613063099667ff0b10b0198056ed1dc7",
 "src": "build"
 },
 "KMM_Traces.mod": {
-"md5": "24ec30a8ed8256306ef7e6d24811f69d",
+"md5": "d2f641dc8620cb34bcfcd060695011cc",
 "src": "build"
 },
 "KMM_Tech.mod": {
@@ -2646,19 +2646,19 @@
 "src": "build"
 },
 "KMM_Diplo.mod": {
-"md5": "1c26681ad58ff5a168fafcb23d945c27",
+"md5": "45b2f1694b7eac3b0cf92d7c0f806733",
 "src": "build"
 },
 "KMM_Town.mod": {
-"md5": "463ba7ad466c5b333d7dc507bc32a993",
+"md5": "390947ba083b301aabf3b571cf42a914",
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "07f81c7e353f06ccd3dd5caca0cbac0b",
+"md5": "e9633d70b1c0f9402540355ef0670df5",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "1ec491685ade8d633dd97ad3befcf60d",
+"md5": "353da46c171e4ecb568fc2e50fab406a",
 "src": "build"
 },
 "KMM_Native.mod": {
@@ -2682,7 +2682,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "9f2e8700356daf9ef0b1919061bd553f",
+"md5": "25b5960899dced14ccd921f852afbe7e",
 "src": "build"
 },
 "KMM_Vram.mod": {
