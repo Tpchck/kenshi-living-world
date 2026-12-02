@@ -29,6 +29,8 @@ C.reset()
 local TP = C.cfg().params.traces
 TP.first_hour_traces = 0; TP.max_per_day = 1000; TP.max_queue = 1000; TP.arrive_enabled = false
 TP.bounty = { enabled = false }
+-- the spawn gates of the shared budget (daily ext cap, per-tag cap, storm reject, hostile gap) are random or real-clock bound: the test is about Nemesis, not the pace
+TP.ext_per_day = 1000; TP.ext_per_tag = 1000; TP.wx_ext_reject = 0; TP.hostile_gap_seconds = 0
 local pf = C.cfg().player_faction
 C.cfg().params.outlaws = { watch_s = 1e9, sdir = "TMPDIR/", spawn_p = 1, cd_h = 0, native_bounty = false }
 C.cfg().params.nemesis = { rival_p_spared = 1, rival_p_fled = 0, avenger_p = 1, cooldown_days = 0, follow_p = 1, say_delay_s = 1, linger_s = 30, ambient = false, company = false }

@@ -24,9 +24,7 @@ def check(ok, msg):
 
 
 # Known hits (path, stripped line): fix the test, then delete the row. A new or changed hit fails.
-KNOWN = {
-    ("build/KMM_Tempo/_dev/test_tempo.py", "assert(KMM_Tempo.status().till.after_refresh > 0 or true)"),
-}
+KNOWN = set()
 BAN = re.compile(r"\bor\s+true\b|\bor\s+1\s*==\s*1\b|\bassert\(\s*true\s*\)")
 
 

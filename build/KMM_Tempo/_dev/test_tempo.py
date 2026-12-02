@@ -882,5 +882,5 @@ def t_till_after_refresh(lua, tmp):
       TICK(3, 3, 0.01); DAY(3)
       assert(a.money > 8000, "moved stamp: till follows the town " .. a.money)
       assert(b.money == 8000, "pinned stamp: the data till stays " .. b.money)
-      assert(KMM_Tempo.status().till.after_refresh > 0 or true)
+      assert(KMM_Tempo.status().till.after_refresh > 0)
     """)
