@@ -1,6 +1,6 @@
 # State
 
-Installed 2026-12-02 15:00: code of commit d90cb91 (manifests bb69b80), verify green. KMM_Native.dll 2.11.0
+Installed 2026-12-02 15:14: code of commit 71e11bd (house loot), verify green. KMM_Native.dll 2.11.0
 (drive_bias on, routine_bias off). The owner keeps the save "Ordo Hermeticum" (Castaway start).
 Third-party edit (owner, 01.12): WorkForCats.ini of workshop 3802290991, WageAtSkill0 20 -> 6, WageAtSkill100 200 -> 60;
 backup backup/third_party/WorkForCats_20261201/. A Steam update restores the old values.
@@ -24,7 +24,7 @@ the map, not in the clothing shaping), Red Hive corridor 0.09 (small sample, sha
 - Native 2.11.0: drive bias on, bed score buckets, night floor behind the routine switch (off). Tests: poisoned-handle replay.
 - 02.12: prices for Cult, Machinist and ashland; one aggressive wolf patrol eats knocked-out bodies (K6, the player's too);
   six unused wild squads in remote biomes of their kin (K5); ruins loot x1.5, at least two picks (`ruin_loot_*`).
-  Not installed yet: town container loot (batch E, squad `vendors fill total amount`). T7 closed (no own piece left).
+  Town houses: resident squad fill total x2, own house lists x2 (`house_loot_*`). T7 closed (no own piece left).
 
 ## Passive signs to read next
 town_folk_*, liv_bribe_*, liv_rank_*, journal echo ok / FAILED, war_held, cyber_robot_*, wild_age_*, night_skip_wanderer, liv_ko_eat_*, wild_unused_*, ruin_loot_*,
