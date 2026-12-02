@@ -298,6 +298,7 @@ end
 -- routine_mark_s seconds; the game hour is handed over every cycle. Reads only: the shared TaskData durations are never written here.
 local RO = { off = nil, stage = {}, marks = 0, seen = 0, skipped = 0, npath = 0, t_log = 0, hour = nil }
 local function ro_dir() return KMM_ROOT("C:/KenshiModMap/state/") end
+local ro_bias_tick   -- defined below (ROUTINE bias); forward declaration so the tick above reaches it
 local function ro_ok()
   if RO.off ~= nil then return not RO.off end
   local d = ro_dir()
@@ -399,7 +400,7 @@ end
 -- lock file. state/probe_routine_bias.lock exists at load = the previous session crashed while the bias was live -> state/probe_routine_bias.off, bias stays off.
 -- The lock is removed 20 s after the first biased score came back fine (native routine_stats bed_biased + up_biased > 0), or 300 s after arming with none.
 -- Calls: 1 native routine_bias at arm; one routine_stats read per 10 s while a lock is live; nothing per load.
-local function ro_bias_tick(nat)
+function ro_bias_tick(nat)   -- assigns the forward local
   if cfg.routine_bias == false or type(nat) ~= "table" or type(nat.routine_bias) ~= "function" then return end
   local d = ro_dir()
   local B = RO.bias
