@@ -489,8 +489,10 @@ function KC.sub_match(pat, t)
   return pat == t
 end
 function KC.notify(ev)
-  KC.RECENT[#KC.RECENT + 1] = ev
-  if #KC.RECENT > KC.RECENT_MAX then table.remove(KC.RECENT, 1) end
+  if not ev.hook then   -- hook_* (KMM_Gov hookbus counters) reach subscribers only: no ring entry, so they never push real events out
+    KC.RECENT[#KC.RECENT + 1] = ev
+    if #KC.RECENT > KC.RECENT_MAX then table.remove(KC.RECENT, 1) end
+  end
   if KC.SUB_DEPTH >= 4 then return end   -- подписчик эмитит из подписчика: глубже 4 уровней не раздаём (защита от петли)
   KC.SUB_DEPTH = KC.SUB_DEPTH + 1
   local t = tostring(ev.type)
@@ -540,6 +542,7 @@ KC.react_impl, KC.REACT_OFF = nil   -- реакции CORE (определены
 function KC.emit(ev)   -- ev.type обязателен; stock_*/town_* (KMM_Stock/KMM_Town) идут той же дорогой: журнал, chronicle.log, шина, подписчики
   if type(ev) ~= "table" or type(ev.type) ~= "string" then error("emit(ev): ev.type must be a string", 2) end
   ev.day = ev.day or KC.DAY
+  if ev.hook then KC.notify(ev); return ev end   -- KMM_Gov hookbus: counters for subscribers, no journal, chronicle, save or reaction
   if type(ev.text) == "string" then ev.text = KC.tidy(ev.text) end   -- every module's event text goes through this one pass
   local nc = KC.P._ncur   -- родная кампания запущена для этой пары в этот день: событие помечено native (колонна Traces не нужна)
   if nc and nc.day == KC.DAY and ev.a == nc.a and ev.b == nc.b and ev.native == nil then ev.native = true end

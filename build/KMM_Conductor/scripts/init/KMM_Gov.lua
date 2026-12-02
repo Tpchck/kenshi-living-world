@@ -417,6 +417,7 @@ local function tick_mark(name)
   if not pcall(NT, name) then NT = nil end
 end
 function G.run(name, fn, ...)
+  local hb = G.hookbus; if hb and hb.dirty then pcall(G._hb_drain) end   -- HOOKBUS: one flag read per tick
   local ok, skip, t0, a0, f = pcall(prep, name)
   if not ok then return fn(...) end
   if skip then return end
@@ -1179,5 +1180,111 @@ function G.mod_report(reason)
     end
   end)
 end
+
+-- HOOKBUS (2026-12-02, G2): one count-only bus for the engine notifications of docs/ideas/engine-capabilities.md A1-A7.
+-- Handlers (worker threads for the events CallbacksReference marks "Worker threads: supported") only add 1 to a counter and set a flag:
+-- no argument is read or kept (no handle crosses a load), no game change. The main thread drains the counters from G.run (at most once a
+-- second, a day edge or a reset at once) and publishes ONE event per key to the Conductor bus (KMM_Conductor.emit, type "hook_<key>",
+-- fields n = calls since the last drain, day edge "hook_day"). Subscribers: KMM_Conductor.subscribe("hook_day", fn) or "hook_*".
+-- Not registered here: Item::_NV_notifyTheftFrom (KMM_Deeds counts it as w_theft), Building::_NV_hitByMeleeAttack (not in the reference),
+-- overrides (getFencingSuccessChance, iBuyStolenGoods ...: they change an answer, so they are not count-only).
+-- Log (debug.log, once per game day): "[KMM_Gov] hookbus day: name=n ..."; at load: "hookbus: registered N, skipped M (...)".
+-- resetGame at once clears the snapshot cache (G.snapshot_reset) and the world epoch note; initialiseNewGameWorld is only counted.
+G.cfg.hookbus = G.cfg.hookbus or {}
+do
+  local d = { enabled = true, drain_s = 1.0, off = { aid = true, doctor = true, steal_look = true, ap_remove = true, ap_leader = true, b_broken = true, occupant = true } }   -- hot hooks off until the day line shows the rest is cheap
+  for k, v in pairs(d) do if G.cfg.hookbus[k] == nil then G.cfg.hookbus[k] = v end end
+end
+local HB = { n = {}, pend = {}, day = {}, tot = {}, reg = {}, bad = {}, dirty = false, urgent = false, last = 0, days = 0, drains = 0, emitted = 0, noemit = 0 }
+G.hookbus = HB
+local HB_LIST = {   -- key, event, worker-thread flag (CallbacksReference), area
+  { "day", "GameWorld::dailyUpdates", false }, { "reset", "GameWorld::resetGame", false }, { "newgame", "GameWorld::initialiseNewGameWorld", false },
+  { "prison", "Character::setPrisonMode", true }, { "slave", "Character::changeSlaveOwner", true }, { "chain", "Character::setChainedMode", false },
+  { "pickup", "Character::pickupObject", true }, { "pickedup", "Character::getPickedUp", true },
+  { "occupant", "UseableStuff::occupantHandleChangedEvent", false },
+  { "ko", "MedicalSystem::knockout", true }, { "amputate", "MedicalSystem::amputate", true },
+  { "aid", "MedicalSystem::applyFirstAid", true }, { "doctor", "MedicalSystem::applyDoctoring", true },
+  { "plat_new", "Faction::createNewEmptyActivePlatoon", false }, { "plat_gone", "Faction::destroyPlatoon", false },
+  { "plat_dead", "Platoon::declareDead", true }, { "plat_undead", "Platoon::undeclareDead", false }, { "plat_done", "Platoon::taskIsComplete", false },
+  { "plat_end", "Platoon::_NV_notifyMissionEnded", true }, { "ap_remove", "ActivePlatoon::_NV_removeObject", false },
+  { "ap_leader", "ActivePlatoon::setSquadLeader", false },
+  { "camp_phase", "CampaignInstance::changePhase", false }, { "camp_win", "CampaignInstance::_NV_victoryEvent", false },
+  { "camp_loss", "CampaignInstance::_NV_lossEvent", false }, { "camp_add", "CampaignInstance::_NV_addToCampaign", false },
+  { "camp_start", "FactionWarMgr::triggerCampaign", false }, { "camp_end", "FactionWarMgr::endCampaign", false },
+  { "b_built", "Building::_NV_notifyConstructionComplete", false }, { "b_owner", "Building::_NV_setFaction", false },
+  { "b_broken", "Building::_NV_setBroken", false }, { "b_placed", "PreviewBuilding::_NV_placeFinalPreviewBuilding", false },
+  { "research", "Research::completeResearch", false },
+  { "steal_look", "Character::_NV_ImStealingDoYouNotice", false }, { "smuggle", "Character::_NV_smugglingTradeCheck", false },
+}
+local function hb_logf(msg)
+  pcall(function()
+    local fh = io.open(G.cfg.debug_log, "a")
+    if fh then fh:write(os.date("%Y-%m-%d %H:%M:%S"), " [KMM_Gov] ", msg, "\n"); fh:close() end
+  end)
+end
+local function hb_count(k)   -- the whole handler body: a number and two flags (worker threads: no table is grown here)
+  HB.pend[k] = (HB.pend[k] or 0) + 1
+  HB.dirty = true
+  if k == "day" or k == "reset" then HB.urgent = true end
+end
+function G.hookbus_register()
+  if HB.registered then return HB end
+  HB.registered = true
+  local cfg = G.cfg.hookbus
+  local E = rawget(_G, "Events")
+  if not (cfg.enabled and E and E.on) then HB.skipped_all = true; return HB end
+  local skipped = {}
+  for _, e in ipairs(HB_LIST) do
+    local k, ev, wt = e[1], e[2], e[3]
+    if cfg.off[k] then skipped[#skipped + 1] = k .. "(cfg)"
+    else
+      local ok, err
+      if wt then ok, err = pcall(E.on, ev, function() hb_count(k) end, { workerThread = true })
+      else ok, err = pcall(E.on, ev, function() hb_count(k) end) end   -- main: the reference does not mark it for worker threads
+      if ok then HB.reg[#HB.reg + 1] = k else HB.bad[k] = tostring(err):sub(1, 80); skipped[#skipped + 1] = k .. "(fail)" end
+    end
+  end
+  hb_logf(string.format("hookbus: registered %d, skipped %d%s", #HB.reg, #skipped, #skipped > 0 and (" (" .. table.concat(skipped, ", ") .. ")") or ""))
+  return HB
+end
+local function hb_day_line()
+  local parts = {}
+  for _, e in ipairs(HB_LIST) do
+    local v = HB.day[e[1]]
+    if v and v > 0 and e[1] ~= "day" then parts[#parts + 1] = e[1] .. "=" .. v end
+  end
+  HB.days = HB.days + 1
+  hb_logf("hookbus day: " .. (#parts > 0 and table.concat(parts, " ") or "quiet") .. " (days " .. HB.days .. ")")
+  HB.day = {}
+end
+local function hb_drain()
+  local cfg = G.cfg.hookbus
+  local now = os.clock()
+  if not HB.urgent and now - HB.last < (cfg.drain_s or 1.0) then return end
+  HB.last = now
+  HB.urgent = false
+  HB.dirty = false
+  HB.drains = HB.drains + 1
+  local take, any = {}, false
+  for k, v in pairs(HB.pend) do if v > 0 then take[k] = v; any = true end end
+  if not any then return end
+  for k, v in pairs(take) do HB.pend[k] = HB.pend[k] - v end
+  if HB.pend.day and HB.pend.day > 0 then HB.dirty = true end   -- a day edge raised between the copy and now stays for the next drain
+  if take.reset then pcall(G.snapshot_reset) end   -- A1: cached handles of the snapshot die with the world
+  local KCm = rawget(_G, "KMM_Conductor")
+  for _, e in ipairs(HB_LIST) do
+    local k = e[1]
+    local v = take[k]
+    if v then
+      HB.n[k] = (HB.n[k] or 0) + v; HB.tot[k] = HB.n[k]; HB.day[k] = (HB.day[k] or 0) + v
+      local ok = KCm and type(KCm.emit) == "function" and pcall(KCm.emit, { type = "hook_" .. k, n = v, hook = true })
+      if ok then HB.emitted = HB.emitted + 1 else HB.noemit = HB.noemit + 1 end
+    end
+  end
+  if take.day then hb_day_line() end
+end
+function G.hookbus_stats() return { registered = #HB.reg, n = HB.n, pend = HB.pend, drains = HB.drains, emitted = HB.emitted, noemit = HB.noemit, bad = HB.bad, days = HB.days } end
+G._hb_drain = hb_drain   -- offline test only
+pcall(G.hookbus_register)
 
 rawset(_G, "KMM_Gov", G)

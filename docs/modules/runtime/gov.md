@@ -29,6 +29,16 @@ last_verified: 2026-11-23
   nil = its read raised; carried while awake = `ridden`, a rider on a mount of the riding plugin, never held; unproven that the plugin seats
   through the carry state: sign `ridden=true` in the first `captive read` line of a session with a rider), one crash lock state/probe_captive. Self (fate log, KO tie), Outlaws (`b1_caught`), Cut (`lying`), Traces (held
   leader, weapon pass) and RecruitRace (caged slave) ask it; each orders the flags by its own question. `chained` = field `isChained` or `isChainedMode()`.
+- HOOKBUS (02.12, G2, concept docs/ideas/engine-capabilities.md A1-A7): one count-only bus. `KMM_Gov.hookbus_register()` runs at load and
+  registers 34 notifications (list HB_LIST in KMM_Gov.lua; key `day` = `GameWorld::dailyUpdates`, `reset`, `newgame`, capture and carry, KO, amputate,
+  first aid, platoon life, campaign, building, research, theft look). A handler adds 1 to a counter and sets a flag (no argument read, no handle kept,
+  no game change); events the reference marks "Worker threads: supported" register with `{ workerThread = true }`. The main thread drains from
+  `G.run` (at most once a second, at once on `day` and `reset`) and sends one event per key to the Conductor bus: `KMM_Conductor.subscribe("hook_day", fn)`
+  or `"hook_*"`, fields `type`, `n`, `hook = true` (subscribers only: no journal, chronicle, save, reaction or RECENT ring). `reset` also clears the
+  snapshot cache. Not registered: `Item::_NV_notifyTheftFrom` (Deeds counts it as w_theft), `Building::_NV_hitByMeleeAttack` (not in the reference),
+  all overrides (they change an answer). Switch: `KMM_Gov.cfg.hookbus = { enabled, drain_s, off = { key = true } }`.
+  Own day timers that could follow `hook_day` (none switched in this batch): the Conductor day clock `KC.S.last_day`, KMM_Stock `st.last_day`
+  (own gap rule), kmm_bridge `W.last_day`. Hot hooks, cost unproven: `aid`, `doctor`, `steal_look`, `ap_remove`, `ap_leader`, `b_broken`.
 
 ## State and switches
 - Session state. Switch: none for Gov itself; `runtime_off` entries are read here for all modules.
@@ -39,6 +49,8 @@ last_verified: 2026-11-23
 - Crash 2 s after importing a save: ticks ran during the import: closed by the load gate in 4fc52b9.
 
 ## Signs in save/log
+- debug.log `[KMM_Gov] hookbus: registered N, skipped M (...)` once per launch; `[KMM_Gov] hookbus day: name=n ...` once per game day (calls per key
+  since the last day edge; `quiet` = none). A key never seen after many days = the engine does not raise it on this build.
 - debug.log `[KMM_Gov] modules: ...; clock qpc`, `summary`, `throttle N/N (avg ... ms > ... ms)` (fewer than the 49 of 22.11), `load gate: closed (save
   loaded)`.
 - debug.log `[KMM_Gov] probe: captive read (first): dead=.. inSomething=..(type, prison N) carried=.. kidnapped=.. isChained=.. chainedMode=..`

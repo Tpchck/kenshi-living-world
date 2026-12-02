@@ -517,6 +517,7 @@ MARKERS = [
     ("debug.log", "override registered at load", "побеждённый лежит: перехват ядра зарегистрирован при загрузке"),
     ("debug.log", "override calls=", "побеждённый лежит: сколько раз ядро спросило (calls>0 и asks>0 — окно работает)", r"override calls=(\d+)"),
     ("debug.log", "dropped:", "след Traces отменён: игрок ушёл от места планирования"),
+    ("debug.log", "hookbus day:", "шина хуков Gov: сутки со счётчиками уведомлений движка (hookbus day: name=n)"),
     ("debug.log", "herald said:", "глашатай: житель сказал игроку о событии мира (ok=)"),
     ("debug.log", "PACE: player squad down", "темп: отряд игрока лёг — враждебные встречи ждут"),
     ("nemesis.log", "beaten:", "побеждённый: персонаж игрока лёг — кто победил (соперник из этого или нет)"),
