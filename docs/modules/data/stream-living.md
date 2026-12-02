@@ -52,7 +52,7 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   The tiers read only `DC_BOUNTY_AMOUNT_PERCEIVED` (40; `street.perceived_gate`, default true; off = the true bounty, 47): the bounty the
   looker perceives, which the engine should lower for a valid disguise or a covered face, so this check sees through nothing vanilla
   recognition hides (R5; the runtime face cover of Outlaws is the same idea for the model). Unproven [?]: no dialogue of the data used
-  condition 40 before; if it always reads 0 the face check goes silent (sign: no "I know that face" in any session).
+  condition 40 before; a covered face is not read here: no dialogue condition sees a worn hat ("target has item" cannot tell worn from carried), so a masked traveller is checked like a bare one, and only the runtime cover of Outlaws (docs/ideas/face-cover.md) and a native hook on the perceived bounty could change that; if it always reads 0 the face check goes silent (sign: no "I know that face" in any session).
   W14 read: `street.rank_pass` (package -> floor 3 for the Holy Nation Paladin, Empire City Guard and police packages) makes a traveller of
   that faction rank or above get the face-check-only twin "KMM street check (ranked)" instead of face check plus search; counter
   `liv_street_ranked`.
