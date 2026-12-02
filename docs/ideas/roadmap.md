@@ -79,7 +79,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | N2 | BUILT | Self `avoid` (weak read the room), a8985ee mob, 42e0389 brains `civil_witness` | civilians alarm NB:113-133 | |
 | N3 | DUP | "Retreat and refresh" SIG_SQUAD_NOT_INTACT; RETREAT_HOMETOWN 23 packages | AP:437, AP:173 | |
 | N4 | BUILT | 42e0389 brains items reach the build (vanilla FIND_AND_RESCUE tasks attached) | AP:156-159 | not installed |
-| N5 | PARTLY | behavior flee tiers + Self runAway at the same threshold (audit A, DUP benign); temper paused (stash 27.11) | FACTION run away ratio (data) | P, S, KMM_Self.lua: let the data ratio act, Self only reads |
+| N5 | DONE (U) | flee ratio only from data, Self reads it (no own number); beast tier; temper paused (stash 27.11) | FACTION run away ratio (data) | P, S, KMM_Self.lua |
 | N6 | DUP | "you saved my life" joins, freed slaves join by personality; grudges = Nemesis | EB:278, EB:283 | |
 | N7 | VANILLA 02.12 | the engine rolls a personality for characters without a link (163 in saves, 7 tags; docs/vanilla/ref/npc-behaviour.md) | NB:68 | D (default unread), S, traces/wardrobe identity |
 | N8 | OPEN | event desk | | U, S, Diplo (low) |
