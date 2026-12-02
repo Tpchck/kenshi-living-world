@@ -38,8 +38,32 @@ chain breaks") and the pillars of docs/concept.md.
 6–7. Data and runtime on proven levers (the Conductor model, Traces requests, the base_raids ladder, recruits contracts).
    No plugin.
 
-## Open before code
-- Which Conductor decisions take a faction actor as input, and how to add the player as a model-only actor without
-  making the engine treat it as a faction (it has none to set).
-- The strength bands and the decay of notoriety. Signs: log lines `actor player: strength S band B notoriety N` once
-  per game day, and the first decision aimed at the actor.
+## Open before code (answered 02.12)
+- Decisions that take a faction actor as input: `KC.choose_action` (raid, trade, alliance targets: power ratio `KC.power`,
+  relation, ambition weight `utility.weights`, the shyness of the weak `avoid_ratio`), the alliance and vassal step of
+  `KC.act` (power ratio), the bus spread (fear, opportunism by `weak_ratio`) and CORESYNC. All of them already skip
+  `f.player` as a target, except an alliance with a friendly player.
+- The player is already a model faction: `factions[player_faction]` of conductor.json (`player = true`, static strength
+  10). No engine call addresses it as an NPC faction, and this stays so: the actor only mirrors the measured strength into
+  `F[player].strength`, so the existing ratios see the real warband, and keeps the rest in `S.actor` (conductor save).
+  The rivalry pick is a new read of the same inputs (`KC.ACT.rival`), not a new planner path; its answer is a journal event
+  that an existing lever consumes.
+- Measure, bands, decay: numbers live in `KC.ACT.DEF` (KMM_Conductor_Runtime.lua; override `params.actor`), described
+  in docs/modules/runtime/conductor.md "ACTOR". Strength = members x (0.5 + mean skill / 50) x (1 + 0.25 x gear tier),
+  read once a game day from `KMM_Nemesis.worth` (the existing player-squad read, cached). Gear tier = carried item value
+  per member against fixed cat thresholds: a scale of this build, not a game value, unproven against real saves.
+  Notoriety: Deeds of the player (weight by kind, unseen deeds a quarter), leaders killed or taken by the player, and
+  knockouts by a player character from the native trace queue (G3, drained by KMM_Gov); decay per game day.
+- Signs: `actor player: strength S band B notoriety N (...)` once per game day; `actor player: first decision rival by
+  <fid>` once per save; then `assassin order: <fid> (rival_squad)` in the Traces log.
+
+## Built (02.12)
+- Rivalry: a hostile faction near the player, strong enough or wronged, marks the warband (`actor_rival`, journal);
+  KMM_Traces turns it into an assassin order `rival_squad` aimed at the player (same sends, cooldowns and caps).
+- Rivals grow with it: Nemesis growth pace `grow_days` shortens with the band (KMM_Nemesis `grow_band_*`).
+
+## Next
+- Elite picks read the band (chance x band in kmm_elite try_spawn and the wes gate).
+- Fear and pact with the roles swapped: the base_raids ladder offers tribute from a weak neighbour (data dialogues).
+- Hire: recruits mercenary contracts offered to a strong neutral squad (KMM_RecruitRace and its stream).
+- Outlaws racket aimed at a notorious warband.

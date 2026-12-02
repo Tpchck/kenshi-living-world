@@ -39,6 +39,11 @@ last_verified: 2026-11-23
   all overrides (they change an answer). Switch: `KMM_Gov.cfg.hookbus = { enabled, drain_s, off = { key = true } }`.
   Own day timers that could follow `hook_day` (none switched in this batch): the Conductor day clock `KC.S.last_day`, KMM_Stock `st.last_day`
   (own gap rule), kmm_bridge `W.last_day`. Hot hooks, cost unproven: `aid`, `doctor`, `steal_look`, `ap_remove`, `ap_leader`, `b_broken`.
+- TRACE DRAIN (02.12, G3, docs/ideas/player-warband-actor.md): Gov is the only consumer of the plugin trace ring (`KMM_Native.trace_take`,
+  docs/modules/runtime/native.md "Traces 2.12.0"). `G.run` calls `G.trace_tick` at most once a second; while the world is not loading it takes up to
+  20 events; on the load gate (`G.quiet` while open) one pass drops them (stale ids). Kind 1 (knockout) not older than 60 s becomes the hook event
+  `trace_ko` (`victim`, `attacker` raw ids, 0 = no attacker seen; `ranged`); other kinds are counted only. Switch and numbers:
+  `KMM_Gov.cfg.trace = { enabled, max_per_pass, max_age_ms, drain_s }`; counters `KMM_Gov.trace`.
 
 ## State and switches
 - Session state. Switch: none for Gov itself; `runtime_off` entries are read here for all modules.
@@ -51,6 +56,8 @@ last_verified: 2026-11-23
 ## Signs in save/log
 - debug.log `[KMM_Gov] hookbus: registered N, skipped M (...)` once per launch; `[KMM_Gov] hookbus day: name=n ...` once per game day (calls per key
   since the last day edge; `quiet` = none). A key never seen after many days = the engine does not raise it on this build.
+- debug.log `[KMM_Gov] trace drain day: taken T ko K old O other X dropped D (total ko N, fail F)` on the hookbus day edge when anything was taken;
+  absent while the DLL is older than 2.12.0 or no hook fires. `fail` > 0 = trace_take raised.
 - debug.log `[KMM_Gov] modules: ...; clock qpc`, `summary`, `throttle N/N (avg ... ms > ... ms)` (fewer than the 49 of 22.11), `load gate: closed (save
   loaded)`.
 - debug.log `[KMM_Gov] probe: captive read (first): dead=.. inSomething=..(type, prison N) carried=.. kidnapped=.. isChained=.. chainedMode=..`

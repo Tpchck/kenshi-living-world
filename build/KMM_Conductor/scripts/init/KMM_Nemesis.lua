@@ -32,6 +32,7 @@ N.DEF = {
   cooldown_days = 3,      -- не чаще одного нового соперника в N дней
   follow_p = 0.5,         -- в игровой день соперник перебирается в регион игрока
   grow_days = 12,         -- каждые N дней соперник растёт на тир (до 3)
+  grow_band_step = 0.15, grow_band_floor = 0.4,   -- ACTOR: grow_days x max(floor, 1 - step x (band - 2)) when the warband band is above 2
   bounty_day = 120,
   say_delay_s = 6,
   log_max = 1000,          -- реплики, горожане, события за длинную сессию; маркеры отчёта сессии не должны вытесняться
@@ -1699,10 +1700,16 @@ function N.day_step(M, O, D, C, S, day)
   local function gov(fn, ...) if g and g[fn] then g[fn]("nemesis_growth", ...) end end   -- R1: module summary
   local rivals = N.rivals(O)
   if #rivals == 0 then gov("why", "no living rival") end
+  -- ACTOR (docs/ideas/player-warband-actor.md): rivals grow faster against a stronger warband; band 3 x0.85 ... band 5 x0.55 of grow_days
+  local grow = cfg.grow_days
+  local KCm = rawget(_G, "KMM_Conductor")
+  local okb, band = pcall(function() return KCm and KCm.actor_band and KCm.actor_band() end)
+  band = okb and tonumber(band) or 1
+  if band > 2 then grow = grow * math.max(cfg.grow_band_floor or 0.4, 1 - (cfg.grow_band_step or 0.15) * (band - 2)) end
   for _, o in ipairs(rivals) do
     add_base_safe(M, o, cfg.bounty_day)   -- сумму пишет только Outlaws (его база, затем процентный рост B1)
     gov("tried")
-    if day - (o.pg.grown or o.pg.day) >= cfg.grow_days and o.t < 3 then o.t = o.t + 1; o.pg.grown = day; gov("did")
+    if day - (o.pg.grown or o.pg.day) >= grow and o.t < 3 then o.t = o.t + 1; o.pg.grown = day; gov("did")
     else gov("why", o.t >= 3 and "rival at the top tier" or "growth not due yet") end
     if o.pk then   -- S3: постоянный отряд с пакетом охоты идёт за игроком сам (ядро); регион — по его настоящей позиции
       local _, org = N.where(D, o.x, o.z)

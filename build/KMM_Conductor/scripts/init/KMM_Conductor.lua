@@ -244,6 +244,8 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   stock_state = function() if KC.S then KC.ensure_slots(KC.S); return KC.S.stock end end,
   town_state = function() if KC.S then KC.ensure_slots(KC.S); return KC.S.town end end,
   day = function() return KC.S and math.max(KC.DAY, KC.S.last_day or 0) or (KC.game_day() or 0) end,
+  actor = function() if KC.ACT then return KC.ACT.get() end end,   -- the player's warband as the model sees it (read only; docs/ideas/player-warband-actor.md)
+  actor_band = function() if KC.ACT then return KC.ACT.band() end return 1 end,
   towns = function()   -- все города и владения: { sid, name, kind, x, z, mine, owner (fid|nil), free, unrest, pop (из S.town[sid].pop, если есть) }
     local owner, unrest = {}, {}
     if KC.S then

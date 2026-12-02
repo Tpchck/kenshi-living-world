@@ -325,6 +325,7 @@ function G.quiet(why)
       local nat = rawget(_G, "KMM_Native")
       if nat and type(nat.marks_clear) == "function" then nat.marks_clear() end
     end)
+    if G.trace_drain then pcall(G.trace_drain, true) end   -- G3: trace events of the old world carry stale ids
   end
 end
 function G.epoch() return LG.epoch or 0 end
@@ -418,6 +419,7 @@ local function tick_mark(name)
 end
 function G.run(name, fn, ...)
   local hb = G.hookbus; if hb and hb.dirty then pcall(G._hb_drain) end   -- HOOKBUS: one flag read per tick
+  local trc = G.trace; if trc and os.clock() - trc.last >= 1 then pcall(G.trace_tick) end   -- G3 trace drain: once a second
   local ok, skip, t0, a0, f = pcall(prep, name)
   if not ok then return fn(...) end
   if skip then return end
@@ -1222,6 +1224,58 @@ local function hb_logf(msg)
     if fh then fh:write(os.date("%Y-%m-%d %H:%M:%S"), " [KMM_Gov] ", msg, "\n"); fh:close() end
   end)
 end
+-- G3 TRACE DRAIN (docs/ideas/player-warband-actor.md, docs/modules/runtime/gov.md "Trace drain"): the plugin's read-only trace ring
+-- (KMM_Native.trace_take, 512 events) is drained here, the only consumer: at most max_per_pass events at most once per drain_s on the
+-- main thread while the world is not loading, and once on the load gate (events of the old world are dropped: their ids are stale).
+-- Kind 1 (knockout: a = victim, b = attacker or 0, v = 1 melee / 2 ranged) younger than max_age_ms becomes the hook event trace_ko
+-- (no journal, no save); KMM_Conductor ACTOR counts the ones by a player character. Other kinds are counted only.
+G.cfg.trace = G.cfg.trace or {}
+local TRC = { taken = 0, ko = 0, old = 0, other = 0, dropped = 0, fail = 0, passes = 0, last = -1e9, day = {} }
+G.trace = TRC
+function G.trace_drain(discard)
+  local cfg = G.cfg.trace
+  if cfg.enabled == false then return 0 end
+  local nat = rawget(_G, "KMM_Native")
+  if not (nat and type(nat.trace_take) == "function") then return 0 end
+  local cap = tonumber(cfg.max_per_pass) or 20
+  local max_age = tonumber(cfg.max_age_ms) or 60000
+  local KCm = rawget(_G, "KMM_Conductor")
+  local n, D = 0, TRC.day
+  TRC.passes = TRC.passes + 1
+  while n < cap do
+    local ok, e = pcall(nat.trace_take)
+    if not ok then TRC.fail = TRC.fail + 1; break end
+    if type(e) ~= "table" then break end
+    n = n + 1
+    TRC.taken = TRC.taken + 1; D.taken = (D.taken or 0) + 1
+    local k
+    if discard then k = "dropped"
+    elseif (tonumber(e.age_ms) or 0) > max_age then k = "old"
+    elseif e.kind == 1 then
+      k = "ko"
+      if KCm and type(KCm.emit) == "function" then
+        pcall(KCm.emit, { type = "trace_ko", hook = true, victim = e.a, attacker = e.b, ranged = e.v == 2 })   -- ptr: key (raw id numbers of the trace ring, never dereferenced)
+      end
+    else k = "other" end
+    TRC[k] = TRC[k] + 1; D[k] = (D[k] or 0) + 1
+  end
+  return n
+end
+function G.trace_tick()
+  local now = os.clock()
+  if now >= TRC.last and now - TRC.last < (tonumber(G.cfg.trace.drain_s) or 1.0) then return end
+  TRC.last = now
+  if G.busy() then return end
+  G.trace_drain(false)
+end
+local function trace_day_line()
+  local D = TRC.day
+  if (D.taken or 0) > 0 then
+    hb_logf(string.format("trace drain day: taken %d ko %d old %d other %d dropped %d (total ko %d, fail %d)",
+      D.taken or 0, D.ko or 0, D.old or 0, D.other or 0, D.dropped or 0, TRC.ko, TRC.fail))
+  end
+  TRC.day = {}
+end
 local function hb_count(k)   -- the whole handler body: a number and two flags (worker threads: no table is grown here)
   HB.pend[k] = (HB.pend[k] or 0) + 1
   HB.dirty = true
@@ -1254,6 +1308,7 @@ local function hb_day_line()
     if v and v > 0 and e[1] ~= "day" then parts[#parts + 1] = e[1] .. "=" .. v end
   end
   HB.days = HB.days + 1
+  trace_day_line()
   hb_logf("hookbus day: " .. (#parts > 0 and table.concat(parts, " ") or "quiet") .. " (days " .. HB.days .. ")")
   HB.day = {}
 end

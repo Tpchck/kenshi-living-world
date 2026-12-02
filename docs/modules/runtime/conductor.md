@@ -149,3 +149,17 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
 - Slave raids: chance x(1 + `flows.slave_demand_mult` 0.5 x min(1, n/10)) for a slaver with a fresh `KMM_Tempo.slave_demand()` mark (read under pcall). The mark is
   written only while Tempo `slave_caravan` is on (off by default), so the multiplier stays 1 until then. Sign: `slave_raid` from that faction within the mark's days.
   Telling them (L14): `KC.WAR.backed` lets `slave_raid` and `slaves_freed` through only with `mark = squad` (a Traces column or refugees of the raided side); the model event itself stays in chronicle.log.
+
+## ACTOR: the player's warband (02.12, not seen in game; concept docs/ideas/player-warband-actor.md)
+- `KC.ACT` (KMM_Conductor_Runtime.lua), called from `on_tick` once per game day: measures the warband from `KMM_Nemesis.worth` and mirrors the strength
+  into `F[player_faction].strength`; keeps `S.actor` (strength `s`, `band`, notoriety `note`, `rv` last pick per faction, `first`) in the conductor save.
+  Numbers (bands 5/15/35/70 -> band 1..5, gear tiers by carried value per member, decay 0.97 a day, deed weights, rival gate) live in `KC.ACT.DEF`;
+  override `params.actor`, switch `params.actor.enabled`.
+- Notoriety: `deed` events with `by_player`, `leader_killed`/`leader_captured` with `by_player`, and `trace_ko` hook events (KMM_Gov trace drain) whose attacker
+  matches a player character id (`KMM_Native.trace_id`, first call under `KMM_Gov.probe_call("trace_id_pc")`, ids cached 30 s within a Gov epoch).
+- Rivalry: band >= 3 or notoriety >= 20, chance a day, cooldowns: a hostile faction in the player region (no treaty, no held pact, raid weight of its ambition x
+  power ratio, the weak only when wronged) emits `actor_rival` (journal); KMM_Traces turns it into an assassin order `rival_squad` aimed at the player.
+  Nemesis shortens `grow_days` by the band. Read API: `KMM_Conductor.actor()`, `KMM_Conductor.actor_band()`.
+- Signs: KenshiLua.log `[KMM_Conductor] actor player: strength S band B notoriety N (n .. skill .. gear tier .. money ..)` once per game day (`not measured: ..`
+  = no worth read); `actor player: first decision rival by <fid>` once per save; Traces `assassin order: <fid> (rival_squad)`; a lock state/probe_trace_id_pc.lock
+  after a session = trace_id on a player character crashed.

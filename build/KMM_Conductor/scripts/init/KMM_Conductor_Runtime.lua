@@ -400,6 +400,7 @@ function KC.on_tick()
   if KC.PST.want_last then pcall(KC.PST.adopt_last, day) end
   KC.g_sim(day)
   if KC.DISABLED.simulation then return end
+  if KC.ACT and KC.S then KC.xsafe("actor", KC.ACT.step, day) end   -- ACTOR: the player's warband, measured once a game day
   if KC.P.materialize.relations_enabled then KC.g_rel() end
   KC.GL.cs_tick()   -- S2: сила/богатство/города сверяются с ядром порциями
   KC.g_dispatch()
@@ -409,6 +410,185 @@ function KC.on_tick()
     KC.bcamp_t = now; KC.xsafe("base_camp", KC.L2.camp.base_step)
   end
 end
+
+---------------------------------------------------------------------------------------------- ACTOR (the player's warband in the model)
+-- docs/ideas/player-warband-actor.md. The player faction is already a model faction (conductor.json factions[player_faction],
+-- player = true); the planners skip it as a raid, trade or capture target, so no engine call ever treats it as an NPC faction.
+-- Once per game day it is measured, never set in the engine: strength from KMM_Nemesis.worth (the existing player-squad read:
+-- living members, mean overall skill, carried item value), notoriety from the bus (Deeds of the player, leaders who fell to him,
+-- knockouts by a player character from the G3 trace queue drained in KMM_Gov) with a daily decay. The measure is mirrored into
+-- F[player].strength (KC.power of the player = the warband); S.actor keeps the rest (in the conductor save).
+-- Answers: rivalry (event actor_rival -> KMM_Traces assassin order "rival_squad" aimed at the player), Nemesis growth pace and
+-- Elite chance read the band (KMM_Conductor.actor()). Log: "actor player: strength S band B notoriety N" once per game day,
+-- "actor player: first decision ..." once per save.
+KC.ACT = { DEF = {
+  enabled = true,
+  gear_tiers = { 1000, 5000, 15000, 40000 },   -- carried item value per member (cats) -> gear tier 0..4
+  bands = { 5, 15, 35, 70 },                    -- strength -> band 1..5 (model faction strengths run 10..159)
+  decay = 0.97,                                  -- notoriety x this per game day (half-life about 23 days)
+  note_cap = 100,
+  w_deed = { killed = 3, executed = 4, captured = 3, defeated = 1.5, attacked = 0.5,
+             aided = 1, first_aid = 0.5, bed = 0.5, defeated_enemy = 1.5, killed_enemy = 2 },
+  deed_n_cap = 4,                                -- a deed counts at most this many times its weight
+  unseen = 0.25,                                 -- a deed nobody saw (witnessed == false) counts this share
+  leader = 8,                                    -- a town leader killed or taken by the player
+  ko = 0.3, ko_day = 6,                          -- a knockout by a player character; at most ko_day of them a game day
+  rival = { min_band = 3, min_note = 20, chance = 0.25, cooldown_days = 7, fid_days = 20, avoid_ratio = 0.4, revenge_days = 90 },
+} }
+function KC.ACT.cfg()
+  local c = KC.P and KC.P.actor
+  if type(c) ~= "table" then return KC.ACT.DEF end
+  local out = {}
+  for k, v in pairs(KC.ACT.DEF) do if c[k] == nil then out[k] = v else out[k] = c[k] end end
+  return out
+end
+function KC.ACT.slot()
+  local A = KC.S.actor
+  if type(A) ~= "table" then A = { v = 1, note = 0 }; KC.S.actor = A end
+  if type(A.rv) ~= "table" then A.rv = {} end
+  A.note = tonumber(A.note) or 0
+  return A
+end
+function KC.ACT.get()   -- read-only copy for other modules
+  if not KC.S then return nil end
+  local A = KC.S.actor
+  if type(A) ~= "table" or not A.day then return nil end
+  return { day = A.day, strength = A.s, band = A.band, notoriety = A.note, n = A.n, skill = A.skill, gear_tier = A.gt, money = A.money }
+end
+function KC.ACT.band() local A = KC.S and KC.S.actor; return (type(A) == "table" and tonumber(A.band)) or 1 end
+function KC.ACT.add(w, why)
+  if not (KC.S and type(w) == "number" and w > 0) then return end
+  local c, A = KC.ACT.cfg(), KC.ACT.slot()
+  A.note = math.min(c.note_cap, A.note + w)
+  A.nadd = A.nadd or {}
+  A.nadd[why] = (A.nadd[why] or 0) + 1
+end
+function KC.ACT.measure(c)
+  local NM = rawget(_G, "KMM_Nemesis")
+  if not (NM and type(NM.worth) == "function") then return nil, "no worth read" end
+  local ok, W = pcall(NM.worth)
+  if not (ok and type(W) == "table") then return nil, "worth failed" end
+  local n = tonumber(W.n) or 0
+  if n < 1 then return nil, "no living squad" end
+  local per, gt = (tonumber(W.gear) or 0) / n, 0
+  for i, v in ipairs(c.gear_tiers) do if per >= v then gt = i end end
+  local sk = tonumber(W.skill) or 0
+  local s = n * (0.5 + sk / 50) * (1 + 0.25 * gt)
+  local band = 1
+  for i, v in ipairs(c.bands) do if s >= v then band = i + 1 end end
+  return { n = n, skill = sk, gt = gt, s = s, band = band, money = tonumber(W.money) }
+end
+function KC.ACT.step(day)
+  local c = KC.ACT.cfg()
+  local pf = KC.CFG.player_faction
+  if c.enabled == false or not (KC.S and pf and KC.S.F[pf]) or type(day) ~= "number" then return end
+  local A = KC.ACT.slot()
+  local d = math.floor(day)
+  if A.day == d then return end
+  if A.day and d > A.day then A.note = A.note * (c.decay ^ math.min(120, d - A.day)) end
+  A.day = d
+  local m, why = KC.ACT.measure(c)
+  if m then
+    A.s, A.band, A.n, A.skill, A.gt, A.money, A.miss = m.s, m.band, m.n, m.skill, m.gt, m.money, nil
+    KC.S.F[pf].strength = math.max(1, m.s)
+  else A.miss = why end
+  KC.log(string.format("actor player: strength %.1f band %d notoriety %.1f (n %s skill %.0f gear tier %s money %s%s)", A.s or 0, A.band or 1, A.note,
+    tostring(A.n or "?"), A.skill or 0, tostring(A.gt or "?"), tostring(A.money or "?"), A.miss and (", not measured: " .. A.miss) or ""))
+  KC.xsafe("actor_rival", KC.ACT.rival, d, A, c)
+end
+-- RIVALRY: a hostile faction near the player picks the warband the way choose_action picks a raid target (raid weight of its
+-- ambition, power ratio, the REV2 shyness of the weak unless wronged), scaled by notoriety. One pick at most a day, chance and
+-- cooldowns; the answer itself is a KMM_Traces assassin order (on the event), no new spawn path.
+function KC.ACT.rival(d, A, c)
+  local R = c.rival
+  if (A.band or 1) < R.min_band and A.note < R.min_note then return end
+  if d - (A.rv_last or -1000) < R.cooldown_days then return end
+  if math.random() >= R.chance then return end
+  local pf = KC.CFG.player_faction
+  local px, pz = KC.player_xz()
+  if not px then return end
+  local rad = tonumber((KC.P.player_region or {}).radius) or 60000
+  local ap = math.max(1, KC.power(pf))
+  local W = ((KC.P.utility or {}).weights or {}).raid or {}
+  local best, bu
+  for fid, f in pairs(KC.S.F) do
+    if f.alive and not f.player and fid ~= pf and not f.relic and d - (A.rv[fid] or -1000) >= R.fid_days
+       and KC.rel(fid, pf) < 0 and not KC.treaty_between(fid, pf) and not (KC.PACT and KC.PACT.held and KC.PACT.held(fid))
+       and not (KC.gang_quiet and KC.gang_quiet(fid)) then
+      local fx, fz = KC.FPOS(fid)
+      if fx and math.sqrt((fx - px) ^ 2 + (fz - pz) ^ 2) <= rad then
+        local ratio = KC.power(fid) / ap
+        local w = f.wronged and f.wronged[pf]
+        local wr = w and d - w < R.revenge_days
+        if ratio >= R.avoid_ratio or wr or f.ambition == "revenge" then
+          local u = (W[f.ambition] or 1) * math.min(2, ratio) * (1 + A.note / 50) * (wr and 1.5 or 1) * (0.8 + 0.4 * math.random())
+          if not bu or u > bu then best, bu = fid, u end
+        end
+      end
+    end
+  end
+  if not best then A.rv_none = (A.rv_none or 0) + 1; return end
+  A.rv_last, A.rv[best], A.rv_n = d, d, (A.rv_n or 0) + 1
+  KC.emit({ type = "actor_rival", a = best, b = pf, band = A.band or 1, notoriety = math.floor(A.note + 0.5),
+            text = string.format("%s now count %s among the rivals to be dealt with.", KC.name(best), KC.name(pf)) })
+  if not A.first then
+    A.first = d
+    KC.log(string.format("actor player: first decision rival by %s (band %d notoriety %.1f) day %d", tostring(best), A.band or 1, A.note, d))
+  end
+end
+-- knockouts of the G3 trace queue (KMM_Gov.trace_drain -> hook event trace_ko): attacker = raw character id (0 = none seen).
+-- The player's ids are read with KMM_Native.trace_id per character, cached for 30 s within one world epoch (never across a load).
+KC.ACT.ids, KC.ACT.ids_ep, KC.ACT.ids_t = nil, -1, -1e9
+function KC.ACT.pc_ids()
+  local G = rawget(_G, "KMM_Gov")
+  local ep = (G and type(G.epoch) == "function" and G.epoch()) or 0
+  local now = os.clock()
+  if KC.ACT.ids and KC.ACT.ids_ep == ep and now >= KC.ACT.ids_t and now - KC.ACT.ids_t < 30 then return KC.ACT.ids end
+  local nat = rawget(_G, "KMM_Native")
+  if not (nat and type(nat.trace_id) == "function") then return nil end
+  local pcs = KC.player_chars()
+  if not pcs then return nil end
+  local ids = {}
+  local function read()
+    local k = 0
+    for _, pc in pairs(pcs) do
+      k = k + 1
+      if k > 30 then break end
+      local id = nat.trace_id(pc)
+      if type(id) == "number" and id ~= 0 then ids[id] = true end
+    end
+  end
+  local ok
+  if G and type(G.probe_call) == "function" then ok = G.probe_call("trace_id_pc", read) else ok = pcall(read) end
+  if not ok then return nil end
+  KC.ACT.ids, KC.ACT.ids_ep, KC.ACT.ids_t = ids, ep, now
+  return ids
+end
+function KC.ACT.on_ko(ev)
+  if not KC.S or KC.ACT.cfg().enabled == false then return end
+  local at = tonumber(ev.attacker)
+  if not at or at == 0 then return end
+  local ids = KC.ACT.pc_ids()
+  if not (ids and ids[at]) then return end
+  local c, A = KC.ACT.cfg(), KC.ACT.slot()
+  local d = math.floor(KC.S.last_day or KC.DAY or 0)
+  if A.ko_d ~= d then A.ko_d, A.ko_n = d, 0 end
+  A.ko_tot = (A.ko_tot or 0) + 1
+  if A.ko_n < c.ko_day then A.ko_n = A.ko_n + 1; KC.ACT.add(c.ko, "ko") end
+end
+KC.subscribe("deed", function(ev)
+  if not ev.by_player then return end
+  local c = KC.ACT.cfg()
+  local w = c.w_deed[ev.kind]
+  if not w then return end
+  w = w * math.min(c.deed_n_cap, math.max(1, tonumber(ev.n) or 1))
+  if ev.witnessed == false then w = w * c.unseen end
+  KC.ACT.add(w, "deed")
+end)
+KC.subscribe("leader_*", function(ev)
+  if ev.by_player and (ev.type == "leader_killed" or ev.type == "leader_captured") then KC.ACT.add(KC.ACT.cfg().leader, "leader") end
+end)
+KC.subscribe("trace_ko", function(ev) KC.ACT.on_ko(ev) end)
 
 -- реальное нападение на игрока: персонажа игрока бьёт NPC фракции X (не чаще раза в сутки на фракцию) → шина + обязательства союзников
 KC.last_hit = {}
