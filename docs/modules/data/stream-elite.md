@@ -34,6 +34,15 @@ last_verified: 2026-11-25
   `rules.false_npc`, true only through `KMM_Native.ws_set`) and a TOWN variant = clone of the best existing variant with `world state` = our state; the base
   town gets an
   "override town" link (add only). Sids come from rules/ws_own_ids.json (append only: the save keeps the variant in GAMESTATE_TOWN.replacementTown).
+- Town variants (W3/L9, `town_variants` in elite.json, `ws_own.fill_variants`, concept in docs/ideas/synthesis.md rows W3 and L9): only links to existing
+  squad templates on variants that vanilla flips by its own world states (no own flip needed, no new record; sid range 830300-830399 unused). What vanilla
+  already does and is not rebuilt: sacked variants use the "_ruined empty building (NO SELL)" resident (no shop stock, no bar), the owner's guards are gone
+  in the Holy Nation ruins; slaver camps whose master fell become "destroyed" or a farm town of the rebels. Added: `scavengers` (variants named "destroyed"
+  without roaming squads, not Deadhive, not Reactive World): roaming "Scavenger Small"; `freed` (the same, owner Slave Traders = master dead): roaming
+  "UC escaped slave"; `conquered_trade_uc` (Bad Teeth, Blister Hill taken by UC): roaming Caravan; `conquered_trade_slavers` (Cult village, Fishing Village):
+  roaming Slaver caravan. Counters `town_variants_<class>`, `town_variants_links`, `town_variants_skip_have|skip_origin`. Merged data: 69 sacked variants
+  (6 slaver camps among them) and 2 + 2 taken variants; load cost none at runtime, 79 refs in KMM_Elite.mod. Test tools/test/test_town_variants.py.
+  Sign: scavenger or escaped-slave squads seen near a variant after its boss died (the engine picks the variant; when it does is unproven).
 - `elite_trophy.py` (last step of fix): for each VENDOR_LIST that a trader squad sells from and that holds top-tier items a copy "<name> (shop)" without them;
   trader squads
   point at the copy; lair, ruin and loot containers keep the full list. Item leaves shops only while the world holds it (worn by spawned squads, lairs, ruins,

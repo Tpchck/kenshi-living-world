@@ -185,6 +185,56 @@ def build(ctx, s, R):
         fh.write(raw)
 
 
+def fill_variants(ctx, s, R):
+    """W3/L9 (rules elite.json "town_variants"): links to existing squad templates on town variants that the game flips by its own
+    world states (a sacked place, a slaver camp whose master fell, a taken town). Only links: no new record, no new character.
+    Counters: town_variants_<class> (variants changed), town_variants_links, town_variants_skip_have / _skip_origin."""
+    import re
+    from kmod import Ref
+    M = ctx.M
+    if not R.get("enabled"):
+        return
+    skip_o = re.compile(R["skip_origin_rx"]) if R.get("skip_origin_rx") else None
+    variants = set()
+    for t in M.values():
+        if t.type_name == "TOWN":
+            variants.update(r.target for r in t.refs.get("override town", []))
+    for c in R["classes"]:
+        for sq, _ in (x for lst in c["add"].values() for x in lst):
+            if sq not in M or M[sq].type_name != "SQUAD_TEMPLATE" or not ctx.in_game(sq):
+                raise KeyError(f"town_variants {c['key']}: {sq} is not a squad in the game")
+        name_rx = re.compile(c["name_rx"])
+        skip_name = re.compile(c["skip_name_rx"]) if c.get("skip_name_rx") else None
+        skip_fac = re.compile(c["skip_faction_rx"]) if c.get("skip_faction_rx") else None
+        for sid in sorted(variants):
+            t = M.get(sid)
+            if t is None or t.type_name != "TOWN" or is_own(sid) or not ctx.in_game(sid) or t.values.get("REMOVED"):
+                continue
+            if not name_rx.search(t.name or "") or (skip_name and skip_name.search(t.name or "")):
+                continue
+            fr = [r.target for r in t.refs.get("faction", [])]
+            if c.get("faction") and c["faction"] not in fr:
+                continue
+            if skip_fac and any(skip_fac.search(M[f].name or "") for f in fr if f in M):
+                continue
+            if skip_o and skip_o.search(ctx.origin.get(sid, "")):
+                s.report["town_variants_skip_origin"] += 1
+                continue
+            if c.get("need_empty") and t.refs.get(c["need_empty"]):
+                s.report["town_variants_skip_have"] += 1
+                continue
+            hit = 0
+            for cat, lst in c["add"].items():
+                have = {r.target for r in t.refs.get(cat, [])}
+                new = [Ref(sq, v0, 0, 0) for sq, v0 in lst if sq not in have]
+                if new:
+                    s.add_refs(sid, cat, new)
+                    hit += len(new)
+            if hit:
+                s.report["town_variants_" + c["key"]] += 1
+                s.report["town_variants_links"] += hit
+
+
 def register():
     """Дописать в реестр номера для новых пар (старые не трогаются). Читает данные только для чтения."""
     for _p in ("build", ""):

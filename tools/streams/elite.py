@@ -119,6 +119,9 @@ def build(ctx, s, rules):
     if rules.get("own_ws", {}).get("enabled"):   # LINKN: свои WS + TOWN-варианты (явные sid из реестра) — последним, после всех последовательных sid
         import ws_own
         ws_own.build(ctx, s, rules["own_ws"])
+    if rules.get("town_variants", {}).get("enabled"):   # W3/L9: traffic on vanilla sacked, freed and taken town variants
+        import ws_own
+        ws_own.fill_variants(ctx, s, rules["town_variants"])
     town_squads(ctx, s, out, cat)
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(os.path.join(OUT_DIR, "kmm_elite_data.lua"), "w", encoding="utf-8", newline="\n") as fh:
