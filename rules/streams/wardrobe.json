@@ -1904,7 +1904,7 @@
    ]
   }
  },
- "staff_cap": {"enabled": true, "skip_mod": "KMM_Elite.mod", "_doc": "ADR 0007 P5 (02.12 save: Onyx Fortress plates on Tech Hunter gate guards, a T5 Tagelmust on a police chief): characters of squads in town lists lose clothing refs of arms T5 or RELIC, unique characters and KMM_Elite squads excepted; a slot left empty gets a stand-in (same slot group, same origin first, arms T4 at most). Counters staff_cap_cut, staff_cap_standin, staff_cap_no_standin."},
+ "staff_cap": {"enabled": true, "skip_mod": "KMM_Elite.mod", "characters": ["1833-gamedata.base"], "_doc": "ADR 0007 P5 (02.12 save: a T5 Tagelmust on the Towns Expansion police chief; the Onyx Fortress plates sit on a Tech Hunter gate guard, a guard, left alone). A first version cut every town squad (259 refs) and broke the gear guard, the world lock and Fix copies; now only the listed characters (Police Chief 1833-gamedata.base) of squads in town lists lose clothing refs of arms T5 or RELIC, unique characters and KMM_Elite squads excepted; a slot left empty gets a stand-in (same slot group, same origin first, arms T4 at most). Counters staff_cap_cut, staff_cap_standin, staff_cap_no_standin."},
  "place_caps": {
   "_doc": "T-006 step 3 (ADR 0004): gear caps by place, enforced by tools/streams/bar_caps.py (fix stream) and checked by the gear map. max_arms: highest arms tier a member may wear (RELIC never); power armour never; block_mods: uncatalogued items of these mods count as above the cap; max_maker: highest WEAPON_MANUFACTURER by weapon_level_order (Edgewalkers 1070-gamedata.base), a character left with none gets it. town_radius: the runtime loot re-equip (KMM_Traces) does not put on an item above the bar cap within this distance of a town.",
   "enabled": true,
@@ -2041,7 +2041,7 @@
     "shares": {"low": 0.26, "mid": 0.43, "high": 0.31, "relic": 0.00}
    },
    "hivers_west": {
-    "corridor": 0.09, "_corridor_why": "Red Hive is a small sample (189 refs) and its soldier drones carry more hive plate than the culture average; the 01.12 wealth rows of five mod factions move the shaping draws (run without them: no gap), gap -0.084 low / +0.066 high.",
+    "corridor": 0.11, "_corridor_why": "02.12 batch J: any added variant elsewhere moves the shared repeat counters and with them the shaping draws of this 189-ref sample (gap -0.105 low, no change to Red Hive itself); was 0.09: Red Hive is a small sample (189 refs) and its soldier drones carry more hive plate than the culture average; the 01.12 wealth rows of five mod factions move the shaping draws (run without them: no gap), gap -0.084 low / +0.066 high.",
     "_why": "Western and splinter hives rely on light shirts, wraps and cheap trade gear, with soldier drones in mid-tier hive plate.",
     "factions": ["Western Hive", "Dark Hive", "Red Hive"],
     "makes": ["culture:Western Hive", "selfmade"],

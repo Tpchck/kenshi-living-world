@@ -97,10 +97,10 @@ last_verified: 2026-11-23
   profile origins (WH weapons only for WH factions, nothing above T4 or above the character's best weapon). Offline cells over 0.6: Preacher Cult 0.64 (to 0.51);
   Skull Collectors 0.77 and Yabuta Outlaws 0.67 have too few members in the faction-level read (22) and no own-culture weapon in data: counters
   `weapon_mono_unresolved:<faction>:<role>`. Counters `weapon_mono_added`, `weapon_mono_cells_over_before/after`. Test tools/test/test_wardrobe_craft.py.
-- Staff cap (rules `staff_cap`, ADR 0007 P5): characters of squads in town lists (residents, guards, bar, roaming; not unique, not KMM_Elite) lose clothing refs of
+- Staff cap (rules `staff_cap`, ADR 0007 P5): only the listed `characters` (Police Chief 1833-gamedata.base, the T5 Tagelmust of Towns Expansion) of squads in town lists lose clothing refs of
   arms T5 or RELIC, a stand-in of the same slot group (same origin first, T4 at most) fills an emptied slot. Cause found in the 02.12 save: the place caps spare
   guard, soldier and leader roles, and the mods add Onyx Fortress plates (Hapless's Waste Creatures, via the Tech Hunter Gate Guard of Atlas) and a T5 Tagelmust
-  (Towns Expansion Police Chief) to vanilla and KMM characters. Offline: 259 refs cut, 145 stand-ins. Counters `staff_cap_cut`, `staff_cap_standin`,
+  (Towns Expansion Police Chief) to vanilla and KMM characters. A first run over every town squad cut 259 refs and broke the gear guard, the world lock and Fix copies. The Onyx Fortress gate guard is a guard and stays. Counters `staff_cap_cut`, `staff_cap_standin`,
   `staff_cap_no_standin`. Sign: session_report staff_overcap lists none of Onyx Fortress or Tagelmust with Face Plates in a new save.
 - `slots_ext` and `dedup_pools` are laid out from rules/features.json; `_items.py` is the shared item classifier for economy and audits.
 - Writes wardrobe_tiers.json for the conductor (equipment by wealth).

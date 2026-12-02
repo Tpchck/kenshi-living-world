@@ -869,16 +869,20 @@ def build(ctx, s, rules):
             have.add(x["sid"]); add.append(Ref(x["sid"], 1, max(1, int(ow_ * SP["mult"])), 0))
         # --- контекст v3 (rules context): лор, климат, ремесло, аксессуары ----------------------------
         cname = ch.name or ""
+        crng = random.Random(rules["seed"] + zlib.crc32(sid.encode()) + 4242)   # craft-only rows draw apart: the main sequence of the character stays as before
+
         def cx_add(g, rx, p, label, n=1, extra=None):
             if pa_char:
                 return
-            if rng.random() >= p:
+            if rng.random() >= p and not extra:
+                return
+            if extra and crng.random() >= p:
                 return
             c_ = [x for x in P["own"] + P["trade"] + P["common"] + (extra or []) if x["group"] == g and x["sid"] not in have and rok(x["sid"]) and (not is_exotic(x) or extra)
                   and use[UK(x)] < LIM(x) and (rx is None or re.search(rx, x["name"], re.I)) and x["tier"] in TIERS[:cap_i + 2]
                   and (not savage or sav_ok(x)) and pg_ok(x)]
             for _ in range(n):
-                x = pick(rng, list({c["sid"]: c for c in c_ if c["sid"] not in have}.values()), hard=HARD)
+                x = pick(crng if extra else rng, list({c["sid"]: c for c in c_ if c["sid"] not in have}.values()), hard=HARD)
                 if x:
                     have.add(x["sid"]); add.append(Ref(x["sid"], 1, W["weight"], 0)); s.report["ctx:" + label] += 1
         PA = CX["lore_hard"]["power_armor"]
@@ -1024,10 +1028,10 @@ def build(ctx, s, rules):
                 got.append(Ref(x["sid"], 1, 0, WR["chance"]))
                 s.report["weapon_options"] += 1
             for items_, p_, lab_ in CO_WEAP.get(fname, ()):   # T-009 step 6: a craft-only weapon of the faction's culture, inside the tier cap
-                if rng.random() < p_:
+                if crng.random() < p_:
                     wc_ = [x for x in items_ if x["sid"] not in have_w and x["tier"] in tiers and rok(x["sid"])]
                     if wc_:
-                        x = rng.choice(wc_)
+                        x = crng.choice(wc_)
                         have_w.add(x["sid"])
                         got.append(Ref(x["sid"], 1, 0, WR["chance"]))
                         s.report["craft_weapon_" + fname] += 1
@@ -1876,7 +1880,7 @@ def build(ctx, s, rules):
                 have_ = set(rec_["dels"].get(cat_, []))
                 rec_["dels"].setdefault(cat_, []).extend(g_ for g_ in gone_ if g_ not in have_)
                 s.report["clash_excluded_refs_dropped"] += len(gone_)
-    # --- ADR 0007 P5: town staff stay at the civilian ceiling. Squads of a town list (residents, guards, bar, roaming; not unique, not KMM_Elite) lose
+    # --- ADR 0007 P5: named characters of town-list squads (rules staff_cap.characters; not unique, not KMM_Elite) lose
     # clothing refs of arms T5 or RELIC (the place caps spared guards, soldiers and leaders; the save of 02.12 showed Onyx Fortress plates on gate guards and a
     # T5 Tagelmust on a police chief, both mod additions to vanilla and Tech Hunter characters). A slot left without a live option gets a stand-in of the
     # same slot group, same origin first, arms T4 at most; nothing is deleted from a character that is unique, and power armour stays with the pa_zone rules.
@@ -1897,6 +1901,8 @@ def build(ctx, s, rules):
                     if ch_ is None or ch_.type_name != "CHARACTER" or r_.target in _seen_c or not ctx.in_game(r_.target):
                         continue
                     _seen_c.add(r_.target)
+                    if r_.target not in SCX.get("characters", ()):   # only the named records: a wider cut broke the gear guard, the world lock and Fix (02.12)
+                        continue
                     if ch_.values.get("unique") is True or van_unique.get(r_.target):
                         continue
                     rec_ = _recs2.get(r_.target)
