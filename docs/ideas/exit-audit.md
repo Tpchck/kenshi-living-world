@@ -295,3 +295,6 @@ Wave 4, Gov hook bus subscribers (camp_end -> Siege outcome, b_built -> player b
 result: a faster, more truthful world model; low notice. Holds: KMM_Gov.lua, KMM_Conductor_Runtime.lua. Run after waves 1 and 3.
 Wave 5, news without a world change: Rumors tells events of wave 1 only after they have an exit; adjust the told list.
 Holds: build/KMM_Rumors/scripts/init/KMM_Rumors.lua. Run last.
+Done 02.12 (commits 6d7e66a, efc1333, 01cdc3d, 144dc2a, bd39603): waves 1-5 written, not installed. Left NONE/PARTLY: found has no town
+variant (garrison patrol only), convert and slaver victim town (no lever), mine_opened (muted), Fates defect/wounded, carried-man cage,
+RelicRace far fail, Siege damaged gate, unbound siege ended by camp_end (no campaign id: keeps the fallback roll).
