@@ -2763,6 +2763,172 @@ def data_signs_section():
         return [f"data signs: cannot read ({type(e).__name__}: {e})"]
 
 
+def _newest_save_dir():
+    try:
+        import save_report
+        return save_report.latest_save()
+    except Exception:
+        return None
+
+
+def staff_overcap(save_dir=None):
+    """P5 passive sign from the newest save: worn pieces of bar and town staff (squad template of a bar, barman, shopkeeper,
+    surgeon, tavern, or a resident squad: shopkeepers, residents, guards) that are T5, RELIC, of lore group relic, or power
+    armour (name, or a KMM_Relics piece). -> (staff characters read, worn pieces read, [(faction, squad, item, why)], save name)."""
+    save_dir = save_dir or _newest_save_dir()
+    if not save_dir or not os.path.isfile(os.path.join(save_dir, "quick.save")):
+        return None
+    try:
+        import kmod
+        qs = kmod.read(os.path.join(save_dir, "quick.save"), strict=False)
+        cat = {x["sid"]: x for x in json.load(open(os.path.join(ROOT, "data", "catalog.json"), encoding="utf-8")).get("items", [])}
+    except Exception:
+        return None
+    staff = {}
+    for it in qs.items:
+        if it.type_name != "PLATOON":
+            continue
+        pid = it.values.get("platoon stringID") or it.name
+        sq = str(it.values.get("squad template") or "")
+        if it.values.get("faction stringID") == "204-gamedata.base":
+            continue
+        if bool(it.values.get("is resident")) or _ACC_BAR_RX.search(sq) or _ACC_BAR_RX.search(str(pid)):
+            staff[str(pid)] = (str(it.values.get("faction stringID") or "?"), sq)
+    hits, worn, chars = [], 0, 0
+    for pid, (fac, sq) in staff.items():
+        pf = os.path.join(save_dir, "platoon", pid + ".platoon")
+        if not os.path.isfile(pf):
+            continue
+        try:
+            pm = kmod.read(pf, strict=False)
+        except Exception:
+            continue
+        chars += sum(1 for i in pm.items if i.type_name == "GAMESTATE_CHARACTER")
+        for it in pm.items:
+            if it.type_name != "INVENTORY_ITEM_STATE" or str(it.values.get("section") or "") not in _ACC_WORN_SLOTS:
+                continue
+            sid = str(it.values.get("base data sid") or "")
+            if not sid:
+                continue
+            worn += 1
+            info = cat.get(sid) or {}
+            nm = str(info.get("name") or sid)
+            why = None
+            if info.get("arms") in ("RELIC", "T5") or info.get("tier") == "T5":
+                why = str(info.get("arms") if info.get("arms") in ("RELIC", "T5") else "T5")
+            elif "relic" in str(info.get("lore_group") or "").lower():
+                why = "lore relic"
+            elif _ACC_PA_RX.search(nm) or "KMM_Relics.mod" in sid:
+                why = "power armour"
+            if why:
+                hits.append((fac, sq or pid, nm, why))
+    return chars, worn, hits, os.path.basename(save_dir)
+
+
+def staff_lines(res=None):
+    res = res if res is not None else staff_overcap()
+    if res is None:
+        return None, ["staff gear: no readable save"]
+    chars, worn, hits, name = res
+    out = [f"staff gear (save {name}): {chars} staff characters, {worn} worn pieces read, over the cap (T5, RELIC, relic lore, power armour): {len(hits)}"]
+    out += [f"    {fac} / {sq}: {nm} [{why}]" for fac, sq, nm, why in hits[:5]]
+    return res, out
+
+
+def _combat_by_char(pdir_files):
+    """name -> mean of attack, defence, dodge, over the STATS records of the platoon files (a character's STATS follows its GAMESTATE_CHARACTER)."""
+    import kmod
+    out, name = {}, None
+    for pf in pdir_files:
+        try:
+            m = kmod.read(pf, strict=False)
+        except Exception:
+            continue
+        for it in m.items:
+            if it.type_name == "GAMESTATE_CHARACTER":
+                name = it.name
+            elif it.type_name == "STATS":
+                v = [float(it.values[k]) for k in _COMBAT_KEYS if isinstance(it.values.get(k), (int, float))]
+                if v:
+                    out[(os.path.basename(pf), name, len(out))] = sum(v) / len(v)
+    return out
+
+
+def _save_day(save_dir):
+    """Game day (with hour) of a save: the CAMERA record of quick.save; None when unreadable."""
+    try:
+        import kmod
+        for it in kmod.read(os.path.join(save_dir, "quick.save"), strict=False).items:
+            if it.type_name == "CAMERA" and "time day" in it.values:
+                return float(it.values["time day"]) + float(it.values.get("time hour") or 0) / 24.0
+    except Exception:
+        pass
+    return None
+
+
+def growth_section(save_root=None, cap=6):
+    """R16 (ADR 0012 sign): combat skills of the player squad per game day, from the saves on disk in time order (the chain of
+    the newest save: saves of the same campaign are told by shared character names), and the same for gang NPCs of the first
+    and last save of the chain (population means: other individuals may be in the two). No game change."""
+    root = save_root if save_root is not None else SAVE_ROOT
+    try:
+        import kmod
+    except Exception:
+        return ["growth: kmod unreadable"]
+    rows = []
+    for t, d, path in _session_saves(None, save_root=root):
+        day = _save_day(path)
+        files = sorted(glob.glob(os.path.join(path, "platoon", "Nameless*.platoon")))
+        if day is None or not files:
+            continue
+        sc = _combat_by_char(files)
+        names = set()
+        for pf in files:
+            try:
+                names |= {i.name for i in kmod.read(pf, strict=False).items if i.type_name == "GAMESTATE_CHARACTER" and i.name}
+            except Exception:
+                pass
+        if sc:
+            rows.append((t, d, path, day, names, sum(sc.values()) / len(sc), max(sc.values()), len(sc)))
+    if not rows:
+        return ["growth: no save with a player squad and a game day"]
+    chain = [rows[-1]]
+    for r in reversed(rows[:-1]):
+        if len(r[4] & chain[-1][4]) * 3 >= len(chain[-1][4]) * 2 and r[3] <= chain[0][3]:  # same campaign: two thirds of the newest names
+            chain.insert(0, r)
+    if len(chain) < 2:
+        return [f"growth: one save only ({chain[0][1]}, day {chain[0][3]:.1f}, fighters {chain[0][7]}, mean {chain[0][5]:.1f}, max {chain[0][6]:.1f}); "
+                "per-day growth needs two saves of one campaign"]
+    out = [f"player squad combat (attack, defence, dodge mean), {len(chain)} saves of one campaign in time order:"]
+    for r in chain[-cap:]:
+        out.append(f"    {r[1]}: day {r[3]:.1f}, fighters {r[7]}, mean {r[5]:.1f}, max {r[6]:.1f}")
+    a, b = chain[0], chain[-1]
+    dd = b[3] - a[3]
+    out.append(f"  growth {a[1]} -> {b[1]}: {b[5] - a[5]:+.2f} mean over {dd:.1f} days = {(b[5] - a[5]) / dd:+.3f} per day" if dd > 0
+               else "  growth: both saves are on the same game day")
+    gangs = []
+    for r in (a, b):
+        try:
+            files = []
+            qs = kmod.read(os.path.join(r[2], "quick.save"), strict=False)
+            for it in qs.items:
+                if it.type_name == "PLATOON" and not it.values.get("is resident") and it.values.get("faction stringID") != "204-gamedata.base" \
+                        and _ACC_RACKET_RX.search(str(it.values.get("squad template") or "") + str(it.name or "")):
+                    f = os.path.join(r[2], "platoon", str(it.values.get("platoon stringID") or it.name) + ".platoon")
+                    if os.path.isfile(f):
+                        files.append(f)
+            sc = _combat_by_char(files[:40])
+            gangs.append((len(sc), sum(sc.values()) / len(sc) if sc else None))
+        except Exception:
+            gangs.append((0, None))
+    if gangs[0][0] >= 5 and gangs[1][0] >= 5 and dd > 0:
+        out.append(f"  gang NPCs (racket/outlaw squads, up to 40 files, population mean): {gangs[0][1]:.1f} ({gangs[0][0]} fighters) -> "
+                   f"{gangs[1][1]:.1f} ({gangs[1][0]}) = {(gangs[1][1] - gangs[0][1]) / dd:+.3f} per day; the player squad mean is {b[5]:.1f}")
+    else:
+        out.append(f"  gang NPCs: too few racket or outlaw fighters with skills in the two saves ({gangs[0][0]} and {gangs[1][0]}, need 5)")
+    return out
+
+
 # ADR 0007 pillar signs (docs/decisions/0007*.md). Reader: ("log", file, substring), ("data", data_signs row id start) or
 # ("fn", name handled in _sign_hit). A sign with no reader says what to read; the game modules get no new lines.
 PILLARS = [
@@ -2788,8 +2954,7 @@ PILLARS = [
     ("P4", "random", "a defeated rival meets the player again", [("log", "chronicle.log", "nemesis_beat_again"), ("log", "fates.log", "memory LT_"),
                                                                  ("fn", "rematch")], ""),
     ("P4", "random", "combat skills rise after strong fights", [("fn", "skills")], ""),
-    ("P5", "passive", "bars and town staff wear no RELIC, T5 or power armour", [],
-     "the gear section of this report (save_report) lists wearers; no violation count, judge by eye"),
+    ("P5", "passive", "bars and town staff wear no RELIC, T5 or power armour", [("fn", "staff")], ""),
     ("P5", "passive", "guards at gates", [("log", "veterans.log", "gate open"), ("log", "veterans.log", "settled ")], ""),
     ("P5", "random", "a raid or siege at the walls", [("log", "siege.log", "campaign fired"), ("log", "debug.log", "-> Traces raid")], ""),
     ("P5", "random", "a fight inside the walls only after a breakthrough", [("fn", "walls")],
@@ -2835,6 +3000,10 @@ def _sign_hit(rd, runs, ctx):
             if m and float(m.group(1)) > 0:
                 return [True] * len(runs), "P4 section: " + l.strip()[:170]
         return [False] * len(runs), ""
+    if rd[1] == "staff":
+        r = ctx.get("staff")
+        ok = bool(r) and r[0] > 0 and not r[2]
+        return [ok] * len(runs), (f"newest save {r[3]}: {r[0]} staff characters, {r[1]} worn pieces, none over the cap" if ok else "")
     if rd[1] == "walls":
         m = re.search(r"внутри стен: (\d+)", ctx["walls"][0]) if ctx["walls"] else None
         n = int(m.group(1)) if m else 0
@@ -2885,7 +3054,8 @@ def pillars_section(t0, runs, data_lines=None):
         walls = walls_fights(t0)
     except Exception:
         walls = []
-    ctx = {"data": data_lines if data_lines is not None else data_signs_section(), "p4": p4, "walls": walls}
+    staff, staff_out = staff_lines()
+    ctx = {"data": data_lines if data_lines is not None else data_signs_section(), "p4": p4, "walls": walls, "staff": staff}
     out.append(f"pillar signs over {len(runs)} launch(es); a passive sign counts when seen in every one of the 3 sessions, "
                "a random one when seen once (criterion 2):")
     miss = []
@@ -2902,8 +3072,13 @@ def pillars_section(t0, runs, data_lines=None):
         if k:
             out.append(f"  {pil} {kind} {label}: seen {k}/{len(runs)} launches; {ev}" + (f" ({note})" if note else ""))
         else:
+            if readers[0][1:] == ("staff",):
+                out.append(f"  {pil} {kind} {label}: BROKEN or no save: pieces over the cap are listed under 'staff gear' below")
+                miss.append(f"{pil} {label}")
+                continue
             out.append(f"  {pil} {kind} {label}: not seen; reads: " + ", ".join(rd[1] + (" " + rd[2] if len(rd) > 2 else "") for rd in readers))
             miss.append(f"{pil} {label}")
+    out += staff_out
     out.append("not seen: " + ("; ".join(miss) if miss else "none"))
     out.append("state.md signs with no log reader:")
     out += [f"  {a}: {b}" for a, b in STATE_NO_READER]
@@ -2936,6 +3111,7 @@ def main():
     parts += ["--- волна 26.11 (T-014, T-015, T-017) и сверка установленного 27.11 (T-016, T-018, T-023) ---"] + wave_signs(t0)
     parts += ["--- драки внутри стен (T-007) ---"] + walls_fights(t0)
     parts += ["--- P4: рост через соперников (T-013) ---"] + p4_rivals(t0)
+    parts += ["--- R16: рост боевых навыков по сейвам (ADR 0012) ---"] + growth_section()
     parts += ["--- признаки боя (ADR 0008): константы установленной сборки и свежий сейв ---"] + combat_section()
     parts += ["--- производительность: Stock / Traces / кванты (T-013) ---"] + perf_section(t0)
     drv = driver_events(t0)
