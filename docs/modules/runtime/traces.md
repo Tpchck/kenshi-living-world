@@ -122,3 +122,23 @@ Squads spawned here get cats on their purse (`Ownerships:addMoney`, records only
 (wild 0.6, caravan template 1.0) x tier step of the faction's TIER_SHIFT (0.5 .. 1.5), cap 6000. Params: `params.traces.wallet`
 (`enabled`). First call under the crash lock `probe_wallet`; sign: debug.log `WALLET give <faction> +N`, `WALLET fail`, `WALLET off`.
 A template with a data purse (vendor money kept from its model squad; list `purse` of traces.json, written by the traces stream) is skipped: the data purse is the one owner. Sign: Traces stats `wallet_skipped`.
+
+## Road hazards, escorts and assassins (02.12; concept docs/ideas/roads-and-assassins.md)
+- Hazard memory `S.ext.traces_road` (`hz` cells of 5000, `loss` days per faction, `asn` orders; a few hundred bytes). Weight: a beast pack (two or more
+  standing of an animal faction hostile to the player faction; the animal and hostility reads are cached per faction, so about one engine read per
+  faction) +1 per cell per two minutes; a lost caravan or traveller +2. Cap 6, a cell dies after 6 days, 40 cells.
+- A caravan trip (`trader` job, visible `vcaravan`) whose line to the destination passes within 3500 of weight >= 4 waits a quarter day (twice), then goes
+  with an escort; weight >= 2 or two losses of the faction in 8 days: escort (own tier squad of two, travel package, 60 units beside).
+  Refugees and other travellers never wait. Not done: another destination.
+- Assassin orders: `leader_killed` by the player (the dead leader's faction avenges), a bounty at the tier-2 amount (20000), `town_captured` between
+  NPC factions (the loser aims at a named loaded character of the taker, only while one is loaded within 12000 of the player). Squad 3 of the
+  faction tier (+1 for a bounty), persistent in pool `ext`, package 2957, target handle re-read at spawn. 15 days or 3 sends per order, 3 days cool, chance 0.15
+  per 6 game hours, none while a vanilla campaign of that faction walks on the player.
+- Cost: per load nothing; beast scan every 30 s (at most 80 squads, no engine call after the first per faction); assassin step every 20 s with a
+  6-game-hour throttle (one bounty read per throttle); a rival target search rebuilds the snapshot once per send.
+- Params (all optional, defaults in code): `params.traces.road_hazard` (enabled, cell, cap, close_at, escort_at, escort_losses, max_waits, wait_days, line_r,
+  hazard_days, loss_days, scan_seconds, scan_max, escort_size), `params.traces.assassin` (enabled, chance, check_hours, cool_days, order_days, max_sends,
+  bounty_min, npc_r, size).
+- Signs (debug.log): `hazard cell +w (beasts|loss)`, `caravan wait`, `caravan escort`, `assassin order`, `assassin sent: <fid> for <kind>, target <name>`;
+  stats `hazard_add caravan_wait caravan_escort assassin assassin_orders assassin_notarget`; squads named "<Faction> assassins". Test: `_dev/test_road_hazard.py`.
+- Unproven in game: the assault squad reaching its target, an escort keeping pace, `leader_killed` with by_player arriving as designed.

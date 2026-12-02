@@ -499,7 +499,7 @@ local PACE = { seen = {}, last_host = -1e9, n = { critical = 0, story = 0, hosti
 PACE.CLASS = { base_raid = "critical", siege_storm = "critical", siege_defenders = "critical", siege_besiegers = "story",
   outlaw = "story", fate = "story", relic_champ = "story", relic_exp = "story", manhunt = "story", veteran = "story", bounty_hunters = "story",
   slave_caravan = "story", elite = "story", predator_ambush = "hostile", herd_pred = "hostile", ambush = "hostile", waylay = "hostile",
-  nemesis = "story", bounty = "story", bounty_hunt = "story", rescue = "story",   -- PACE2: соперник игрока и охота за головой — сюжет, враждебные (пауза между встречами)
+  nemesis = "story", bounty = "story", bounty_hunt = "story", assassin = "story", rescue = "story",   -- PACE2: соперник игрока и охота за головой — сюжет, враждебные (пауза между встречами)
   debt = "critical" }   -- PACE2: должник бежит на помощь в идущем бою — без очереди и паузы
 PACE.PRIO = { critical = 100, story = 30, hostile = 15, ambient = 10 }
 function PACE.tag(job) return job.tag or job.why or job.kind or "?" end
@@ -589,6 +589,7 @@ function PACE.label(pl, kind, fid, ex)   -- подпись отряда + вес
   elseif kind == "band" then nm = fn .. " band"
   elseif kind == "slave_caravan" then nm = fn .. " slave caravan"
   elseif kind == "bounty_hunt" then nm = fn .. " bounty hunters"
+  elseif kind == "assassin" then nm = fn .. " assassins"
   elseif kind == "courier" then nm = fn .. " courier"; lk, arg = "courier", ex.town or fn
   elseif kind == "caravan" then nm = fn .. " caravan"; lk = "caravan"
   elseif kind == "wanderer" then nm = fn .. " wanderers"
@@ -1635,6 +1636,218 @@ function BNT.step()
   enqueue({ kind = "bounty_hunt", fid = bf, amount = ba, why = "bounty", ev = 0 })
 end
 
+-- ROAD (E6 rest) and ASN (L16 rest): docs/ideas/roads-and-assassins.md. Road hazard memory (cells with weight from beast packs seen and from lost
+-- travellers), a caravan waits or goes with an escort; assassin orders (avenge, bounty, rival) send a named-target squad. State: S.ext.traces_road.
+local RD = { scan_t = -1e9, afid = {}, hfid = {}, bt = {}, lt = {}, ASN = { last_chk = nil, probe = nil, t = -1e9 } }
+function RD.RC(sec, k, d) local t = P and P[sec]; local v; if type(t) == "table" then v = t[k] end; if v == nil then return d end; return v end
+function RD.RS()
+  local ok, r = pcall(function()
+    local S = C.state(); if not S then return nil end
+    S.ext = S.ext or {}
+    local r = S.ext.traces_road
+    if type(r) ~= "table" then r = { v = 1 }; S.ext.traces_road = r end
+    if type(r.hz) ~= "table" then r.hz = {} end
+    if type(r.loss) ~= "table" then r.loss = {} end
+    if type(r.asn) ~= "table" then r.asn = {} end
+    return r
+  end)
+  return ok and r or nil
+end
+function RD.seg_d(px, pz, ax, az, bx, bz)
+  local dx, dz = bx - ax, bz - az
+  local l2 = dx * dx + dz * dz
+  if l2 <= 0 then return dist(px, pz, ax, az) end
+  local t = math.max(0, math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2))
+  return dist(px, pz, ax + t * dx, az + t * dz)
+end
+function RD.add(x, z, w, why)
+  if RD.RC("road_hazard", "enabled", true) == false then return end
+  local r = RD.RS(); if not r then return end
+  local d = NAT.day()
+  local cs = RD.RC("road_hazard", "cell", 5000)
+  local cx, cz = math.floor(x / cs), math.floor(z / cs)
+  local hit
+  for _, c in ipairs(r.hz) do if c.cx == cx and c.cz == cz then hit = c; break end end
+  if not hit then
+    if #r.hz >= RD.RC("road_hazard", "max_cells", 40) then table.remove(r.hz, 1) end
+    hit = { cx = cx, cz = cz, w = 0 }; r.hz[#r.hz + 1] = hit
+  end
+  hit.w = math.min(RD.RC("road_hazard", "cap", 6), (hit.w or 0) + w); hit.d = d; hit.x, hit.z = math.floor(x), math.floor(z)
+  stats.hazard_add = (stats.hazard_add or 0) + 1
+  if stats.hazard_add <= 30 then dlog(string.format("hazard cell +%s (%s) at %d %d, weight %s", tostring(w), tostring(why), hit.x, hit.z, tostring(hit.w))) end
+end
+function RD.loss(fid, x, z)
+  if not (fid and x and z) then return end
+  local now = os.clock()
+  local k = tostring(fid) .. ":" .. math.floor(x / 5000) .. ":" .. math.floor(z / 5000)
+  if RD.lt[k] and now - RD.lt[k] < 90 then return end   -- one wreck is seen by two scans
+  RD.lt[k] = now
+  RD.add(x, z, 2, "loss")
+  local r = RD.RS(); if not r then return end
+  local l = r.loss[fid]; if type(l) ~= "table" then l = {}; r.loss[fid] = l end
+  l[#l + 1] = NAT.day(); while #l > 6 do table.remove(l, 1) end
+end
+function RD.losses(fid)
+  local r = RD.RS(); local l = r and r.loss[fid]; if type(l) ~= "table" then return 0 end
+  local n, d0 = 0, NAT.day() - RD.RC("road_hazard", "loss_days", 8)
+  for _, d in ipairs(l) do if d >= d0 then n = n + 1 end end
+  return n
+end
+function RD.weight(ax, az, bx, bz)
+  local r = RD.RS(); if not r then return 0 end
+  local old, w = NAT.day() - RD.RC("road_hazard", "hazard_days", 6), 0
+  for i = #r.hz, 1, -1 do
+    local c = r.hz[i]
+    if (c.d or 0) < old then table.remove(r.hz, i)
+    elseif c.x and RD.seg_d(c.x, c.z, ax, az, bx, bz) <= RD.RC("road_hazard", "line_r", 3500) then w = w + (c.w or 0) end
+  end
+  return w
+end
+function RD.gate(kind, fid, sx, sz, plan, job)   -- "go" | "wait" | "escort", weight
+  if kind ~= "caravan" or RD.RC("road_hazard", "enabled", true) == false then return "go", 0 end
+  local tx, tz = dest_xz(plan and plan.to)
+  if not tx then return "go", 0 end
+  local w = RD.weight(sx, sz, tx, tz)
+  if w >= RD.RC("road_hazard", "close_at", 4) then
+    if job and (job.hz or 0) < RD.RC("road_hazard", "max_waits", 2) then
+      job.hz = (job.hz or 0) + 1; stats.caravan_wait = (stats.caravan_wait or 0) + 1
+      dlog(string.format("caravan wait: %s road weight %s (wait %d)", tostring(fid), tostring(w), job.hz))
+      return "wait", w
+    end
+    return "escort", w
+  end
+  if w >= RD.RC("road_hazard", "escort_at", 2) or RD.losses(fid) >= RD.RC("road_hazard", "escort_losses", 2) then return "escort", w end
+  return "go", w
+end
+function RD.escort(fid, sx, sz, py, tt)
+  local es = tier_sid(fid, 0, true)
+  if not es then stats.escort_none = (stats.escort_none or 0) + 1; return end
+  local epl, ett = spawn(fid, es, sx + 60, py, sz + 60, RD.RC("road_hazard", "escort_size", 2), nil, tt)
+  if epl and ett then
+    NAT.apply(epl, "escort", fid, "travel", false)
+    stats.caravan_escort = (stats.caravan_escort or 0) + 1
+    dlog(string.format("caravan escort: %s sends guards beside the caravan (losses %d)", tostring(fid), RD.losses(fid)))
+  end
+end
+function RD.beast_fid(fid, rec, pf)   -- cached per faction: an animal faction hostile to the player faction
+  local a = RD.afid[fid]
+  if a == nil then a = prey_animal(rec); RD.afid[fid] = a end
+  if not a then return false end
+  local h = RD.hfid[fid]
+  if h == nil then h = prey_hostile(pf, fid); RD.hfid[fid] = h end
+  return h
+end
+function RD.scan(snap)
+  if RD.RC("road_hazard", "enabled", true) == false then return end
+  local now = os.clock()
+  if now - RD.scan_t < RD.RC("road_hazard", "scan_seconds", 30) then return end
+  RD.scan_t = now
+  local pf = CFG.player_faction
+  if not (snap and snap.by_pkey and pf) then return end
+  local n = 0
+  for _, recs in pairs(snap.by_pkey) do
+    if n >= RD.RC("road_hazard", "scan_max", 80) then break end
+    local up, rec = 0, nil
+    for _, rc in ipairs(recs) do if not rc.dead then up = up + 1; rec = rec or rc end end
+    if up >= 2 and rec.fid and rec.fid ~= pf then
+      n = n + 1
+      if RD.beast_fid(rec.fid, rec, pf) then
+        local ck = math.floor(rec.x / 5000) .. ":" .. math.floor(rec.z / 5000)
+        if not RD.bt[ck] or now - RD.bt[ck] >= 120 then RD.bt[ck] = now; RD.add(rec.x, rec.z, 1, "beasts") end
+      end
+    end
+  end
+end
+-- ASN: orders and sending
+function RD.ASN.add(kind, fid, tfid, who)
+  local r = RD.RS(); if not r or not fid then return end
+  for _, o in ipairs(r.asn) do if o.fid == fid and o.kind == kind and o.tfid == tfid then o.d = NAT.day(); return end end
+  if #r.asn >= 12 then table.remove(r.asn, 1) end
+  r.asn[#r.asn + 1] = { kind = kind, fid = fid, tfid = tfid, who = who, d = NAT.day(), n = 0, last = -99 }
+  stats.assassin_orders = (stats.assassin_orders or 0) + 1
+  dlog(string.format("assassin order: %s (%s)%s", tostring(fid), kind, tfid and (" against " .. tostring(tfid)) or ""))
+end
+function RD.ASN.on_ev(ev)
+  if RD.RC("assassin", "enabled", true) == false then return end
+  local pf = CFG.player_faction
+  if ev.type == "leader_killed" and ev.by_player and ev.b and ev.b ~= pf and TR.factions[ev.b] then RD.ASN.add("avenge", ev.b, nil, ev.leader_name)
+  elseif ev.type == "town_captured" and ev.a and ev.b and ev.a ~= pf and ev.b ~= pf and TR.factions[ev.b] and TR.factions[ev.a] then RD.ASN.add("rival", ev.b, ev.a, nil) end
+end
+function RD.ASN.pick_player(fid, pc)   -- the player character with the highest bounty to the faction (else the given one): char, name
+  local best, ba, bn = nil, -1, nil
+  pcall(function()
+    local fo = getGameWorld().factionMgr:getFactionByStringID(fid)
+    for _, c in pairs(getPlayerInterface():getAllPlayerCharacters()) do
+      local ok = pcall(function()
+        if c:isDead() then return end
+        local amt = (fo and c.crimes) and tonumber(c.crimes:getActualBounty(fo)) or 0
+        if amt > ba then best, ba = c, amt; bn = c:getName() end
+      end)
+      if not ok then stats.assassin_read_err = (stats.assassin_read_err or 0) + 1 end
+    end
+  end)
+  if best then return best, bn end
+  local okn, nm = pcall(function() return pc:getName() end)
+  return pc, okn and nm or nil
+end
+function RD.ASN.find_npc(tfid, px, pz)   -- named (unique) loaded character of the faction nearest to the player: handle, name
+  local snap = get_snap(snap_ttl())
+  if not (snap and snap.by_pkey) then return nil end
+  local R, best, bd = RD.RC("assassin", "npc_r", 12000), nil, nil
+  local seen = 0
+  for _, recs in pairs(snap.by_pkey) do
+    for _, rc in ipairs(recs) do
+      if rc.fid == tfid and not rc.dead and seen < 60 then
+        seen = seen + 1
+        local d = dist(px, pz, rc.x, rc.z)
+        if d <= R and (not bd or d < bd) and rc.unique then best, bd = rc, d end
+      end
+    end
+  end
+  if not best then return nil end
+  local okh, h = pcall(function() return best.ch:getHandle() end)
+  if not (okh and h) then return nil end
+  local okn, nm = pcall(function() return best.ch:getName() end)
+  return h, okn and nm or nil
+end
+function RD.ASN.queued() for _, j in ipairs(Q) do if j.kind == "assassin" then return true end end return false end
+function RD.ASN.send(o, d)
+  o.last = d
+  enqueue({ kind = "assassin", fid = o.fid, tfid = o.tfid, target = (o.kind == "rival") and "npc" or "player", why = o.kind, tag = "assassin", ord = o, ev = 0 })
+end
+function RD.ASN.step()
+  if RD.RC("assassin", "enabled", true) == false or not CFG then return end
+  local d = NAT.day()
+  if RD.ASN.last_chk and d - RD.ASN.last_chk < RD.RC("assassin", "check_hours", 6) / 24 then return end
+  RD.ASN.last_chk = d
+  local r = RD.RS(); if not r then return end
+  local pf = CFG.player_faction
+  for i = #r.asn, 1, -1 do local o = r.asn[i]; if d - (o.d or d) > RD.RC("assassin", "order_days", 15) or (o.n or 0) >= RD.RC("assassin", "max_sends", 3) then table.remove(r.asn, i) end end
+  local okr, rew = pcall(BNT.read)
+  if okr and type(rew) == "table" then
+    for fid, amt in pairs(rew) do
+      if fid ~= pf and TR.factions[fid] and amt >= RD.RC("assassin", "bounty_min", (BP().t2 or 20000)) then RD.ASN.add("bounty", fid, nil, nil) end
+    end
+  end
+  if RD.ASN.queued() or RD.ASN.probe or os.clock() - RD.ASN.t < (BP().active_seconds or 900) then return end
+  if math.random() >= RD.RC("assassin", "chance", 0.15) then return end
+  for _, o in ipairs(r.asn) do
+    if d - (o.last or -99) >= RD.RC("assassin", "cool_days", 3) and C.alive and C.alive(o.fid) ~= false and not (C.low and C.low(o.fid)) then
+      if o.kind == "rival" then
+        if C.alive(o.tfid) ~= false then RD.ASN.probe = o; return end
+      elseif not vanilla_hunt(o.fid) then RD.ASN.send(o, d); return end
+    end
+  end
+end
+function RD.ASN.probe_step(snap, px, pz)   -- a rival order is sent only when its named target is loaded near the player
+  local o = RD.ASN.probe
+  if not o then return end
+  RD.ASN.probe = nil
+  if RD.ASN.queued() then return end
+  local h = RD.ASN.find_npc(o.tfid, px, pz)
+  if h then RD.ASN.send(o, NAT.day()) else stats.assassin_notarget = (stats.assassin_notarget or 0) + 1 end
+end
+
 local function do_job(job, px, pz, py, pc)
   -- 2026-11-15 плейтест: патруль Mongrel (Туманные о-ва) возник у Stoat — след «первого часа» планируется у места старта, а срабатывает
   -- через ~20 мин там, куда игрок ушёл. Задание с точкой планирования (ox/oz): игрок ушёл дальше first_hour_drift -> след отменён.
@@ -1675,7 +1888,7 @@ local function do_job(job, px, pz, py, pc)
       end
     end
   end
-  if job.kind == "column" or job.kind == "band" or job.kind == "garrison" or job.kind == "base_raid" or job.kind == "courier" or job.kind == "bounty_hunt" then   -- REV2: павшие не выходят, затаившиеся не шлют колонн
+  if job.kind == "column" or job.kind == "band" or job.kind == "garrison" or job.kind == "base_raid" or job.kind == "courier" or job.kind == "bounty_hunt" or job.kind == "assassin" then   -- REV2: павшие не выходят, затаившиеся не шлют колонн
     local oka, alive = pcall(function() return C.alive and C.alive(job.fid) end)
     if oka and alive == false then stats.skipped_dead = (stats.skipped_dead or 0) + 1; return false, "dead" end
     if job.kind == "column" or job.kind == "band" then
@@ -1860,16 +2073,47 @@ local function do_job(job, px, pz, py, pc)
       if nmf.text then hev.text = nmf.text .. string.format(" The bounty is %d.", job.amount or 0) end
     end
     C.emit(hev)
+  elseif job.kind == "assassin" then   -- L16: a squad with a named target (the player's character or a named NPC of a rival faction)
+    local hfid = job.fid
+    if not (TR.factions[hfid] and pc) then return false end
+    local h, tname
+    if job.target == "npc" then
+      h, tname = RD.ASN.find_npc(job.tfid, px, pz)
+      if not h then return false, "notarget" end
+    else
+      local tc; tc, tname = RD.ASN.pick_player(hfid, pc)
+      local okh; okh, h = pcall(function() return tc:getHandle() end)
+      if not (okh and h) then return false end
+    end
+    local sid = tier_sid(hfid, (job.why == "bounty") and 1 or 0, true)
+    if not sid then return false end
+    local want = NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false
+    if want then
+      local used, cap = NAT.used("ext")
+      if used + 1 > cap then stats.pool_full = (stats.pool_full or 0) + 1; return false, "pool" end
+    end
+    local jx, jz = jit(sx, sz, 150, pcs)
+    local pl = spawn(hfid, sid, jx, py, jz, RD.RC("assassin", "size", 3), h, nil)
+    if not pl then return false, NAT.GEAR.why_skip(os0) or "notemplate" end
+    PACE.label(pl, "assassin", hfid)
+    NAT.apply(pl, "ext:assassin", hfid, "assault", want)
+    if job.ord then job.ord.n = (job.ord.n or 0) + 1 end
+    RD.ASN.t = os.clock(); stats.assassin = (stats.assassin or 0) + 1
+    dlog(string.format("assassin sent: %s for %s, target %s (%s)", tostring(hfid), tostring(job.why), tostring(tname or "?"), job.target == "npc" and tostring(job.tfid) or "player"))
+    name = C.name(hfid)
   elseif job.kind == "trader" then   -- ROADS: караван из города с избытком в город с дефицитом груза
     local plan = C.road_plan("caravan", nil, { x = px, z = pz, fids = TR.live_caravans })
     local csid = plan and TR.live_caravans and TR.live_caravans[plan.fid]
     if not csid then return false, "noplan" end
     local ctt = dest_town(plan, plan.fid)
+    local hzv = RD.gate("caravan", plan.fid, sx, sz, plan, job)   -- E6: a road with beasts or wrecks: wait, or go with an escort
+    if hzv == "wait" then return false, "hzwait" end
     local pl
     pl, ctt = spawn(plan.fid, csid, sx, py, sz, 3, nil, ctt)
     PACE.label(pl, "caravan", plan.fid)
     local led = ctt and NAT.apply(pl, "caravan", plan.fid, nil, true)   -- U1: живой шаблон каравана (свой ванильный пакет торговца) + постоянный отряд
     if ctt then trv_register("caravan", plan.fid, pl, sx, sz, plan, C.road_depart(plan), nil, nil, led) end
+    if hzv == "escort" and pl and ctt then pcall(RD.escort, plan.fid, sx, sz, py, ctt) end
     name = C.name(plan.fid)
   elseif job.kind == "wanderer" then
     local plan = C.road_plan("wanderer", job.fid, {})
@@ -2010,6 +2254,7 @@ local function lost_scan(px, pz, snap)
         end
       end
       if by == "player" and not amid then killer = nil end   -- the player was at the wreck and no ambush: nobody else is accused (rumour and grudge)
+      pcall(RD.loss, e.fid, e.x, e.z)
       C.emit({ type = "caravan_lost", a = e.fid, town_sid = ts, by = by, killer = killer, ambush = amid, x = e.x, z = e.z })   -- x,z: место остова (реплика отряда Nemesis)
       dlog(string.format("caravan lost: %s by=%s near %s killer=%s", tostring(e.fid), by, tostring(ts), tostring(killer)))
     end
@@ -2452,6 +2697,7 @@ local function visible_materialize(px, pz, py)
             PACE.label(pl, "caravan", fid, { ev = ev.id })
             local led = plan and ctt and NAT.apply(pl, "caravan", fid, nil, true)   -- U1: караван с грузом — постоянный отряд ядра
             if plan and ctt then trv_register("caravan", fid, pl, sx, sz, plan, C.road_depart(plan), nil, nil, led) end
+            if plan and ctt and pl then local hzv = RD.gate("caravan", fid, sx, sz, plan, nil); if hzv ~= "go" then pcall(RD.escort, fid, sx, sz, py, ctt) end end
             ok = pl ~= nil
             if sk == "spawn" then nopoint = true end
           else nopoint = true end
@@ -3724,6 +3970,7 @@ local function trv_scan(px, pz, snap)
       elseif now - t.t0 > 2 * (R.trv_ttl_seconds or 1500) then table.remove(TRV, i) end
     elseif e and e.alive == 0 and e.dead > 0 and t.seen then
       if t.id then C.road_lost(t.id) end
+      pcall(RD.loss, t.fid, t.lx, t.lz)
       stats.traveler_lost = (stats.traveler_lost or 0) + 1
       table.remove(TRV, i)
     elseif t.seen and t.ls and now - t.ls > 10 then   -- пропал из загруженной зоны живым: ушёл дальше сам
@@ -3732,6 +3979,8 @@ local function trv_scan(px, pz, snap)
   end
 end
 local g_trvscan = guarded("traveler_scan", trv_scan)
+RD.g_hz = guarded("road_hazard_scan", function(snap, px, pz) RD.scan(snap); RD.ASN.probe_step(snap, px, pz) end)
+RD.g_asn = guarded("assassin_step", function() return RD.ASN.step() end)
 local t_grid, t_trib, t_bnt = 0, 0, 0
 local trib_next = {}
 local g_roadgrid = guarded("road_grid", function() for _, p in ipairs(pc_xz()) do C.road_visit(p[1], p[2]) end end)
@@ -3758,7 +4007,7 @@ end)
 local g_events = guarded("events", function(px, pz)
   local evs = C.state().events
   for _, ev in ipairs(evs) do
-    if ev.id > last_ev then last_ev = ev.id; on_event(ev, px, pz) end
+    if ev.id > last_ev then last_ev = ev.id; pcall(RD.ASN.on_ev, ev); on_event(ev, px, pz) end
   end
   while #ALQ > 0 do on_event(table.remove(ALQ, 1), px, pz) end
 end)
@@ -3812,6 +4061,8 @@ local g_spawn = guarded("spawn", function(px, pz, py, pc)
           EXTB.n = math.max(0, EXTB.n - 1)
           local tg = job.tag or "?"; EXTB.tag[tg] = math.max(0, (EXTB.tag[tg] or 1) - 1)
         end
+      elseif why == "hzwait" then   -- E6: the road is closed by beasts or wrecks: the caravan trip waits a fraction of a day (max_waits, then it goes escorted)
+        job.day_at = NAT.day() + RD.RC("road_hazard", "wait_days", 0.25); table.insert(Q, i, job)
       elseif why == "townwait" then   -- T-015 L2: the player stays at the target town: no retry is counted, the job waits until its own deadline
         job.tw_until = job.tw_until or (now + (P.first_hour_town_wait_seconds or 5400))
         if now <= job.tw_until then job.at = now + (P.unseen_retry_seconds or 20); table.insert(Q, i, job)
@@ -3861,7 +4112,7 @@ NAT.gc = guarded("native_live", function(snap) return NAT.count(kinfo(snap or ge
 local function scan_window(px, pz)   -- lost + amb + br делят один снимок (один обход вместо трёх)
   local ok, snap = pcall(get_snap, snap_ttl())
   if not ok then snap = nil end   -- ошибка API: каждая функция сама обратится к снимку и отключится под своим именем
-  g_lost(px, pz, snap); g_ambscan(px, pz, snap); g_brscan(px, pz, snap); g_trvscan(px, pz, snap)
+  g_lost(px, pz, snap); g_ambscan(px, pz, snap); g_brscan(px, pz, snap); g_trvscan(px, pz, snap); RD.g_hz(snap, px, pz)
   if #NAT.tmp > 0 then NAT.gc(snap) end   -- U1: живые временные отряды под пакетом ядра у игрока
 end
 
@@ -3886,7 +4137,7 @@ local function tick_b(now, px, pz)   -- секундный такт, часть 
   if now - t_tier >= 20 then t_tier = now; g_tier(px, pz) end
   if now - t_grid >= (RP().grid_seconds or 8) then t_grid = now; g_roadgrid() end
   if now - t_trib >= 60 then t_trib = now; g_tribute(px, pz) end
-  if now - t_bnt >= 20 then t_bnt = now; g_bounty() end
+  if now - t_bnt >= 20 then t_bnt = now; g_bounty(); RD.g_asn() end
   NAT.g()
 end
 local function scans(now, sm, beat, px, pz)   -- сканы по снимку: в игре (sm) по тактам, офлайн без метки кадра — по своим периодам, как раньше
@@ -3999,6 +4250,7 @@ KMM_Traces = {
     EXTB.n = EXTB.n + 1; EXTB.tag[tg] = (EXTB.tag[tg] or 0) + 1; job.kind = "ext"; job.why = job.why or job.tag; job.ev = job.ev or 0; enqueue(job); return true end,
   near = function(x, z, r) if not init() then return false end; local px, pz = player_pos(); if not px or not x then return false end; return dist(px, pz, x, z) <= (r or P.radius or 70000) end,
   bounty = function() return BNT end,
+  road = function() return RD end,   -- E6/L16: hazard memory and assassin orders (tests)
   tgm = TGM,   -- B5: town_of/read/set/probe родного Town.tradeGoodsMults
   pace = function() return { n = PACE.n, seen = PACE.seen, waited_host = PACE.waited_host, drought = PACE.drought, last_host = PACE.last_host,
                               waited_ko = PACE.waited_ko or 0, waited_poor = PACE.waited_poor or 0, ko_t = PACE.ko_t } end,
