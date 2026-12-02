@@ -1,6 +1,6 @@
 """Рубильники: rules/features.json -> существующие места (Lua-код не меняется).
 
-native.enabled/ws_hook/faction_force/tooltip_compact/ko_hook/drive_log/drive_bias/routine_log/routine_bias -> build/KMM_Native/kmm_native.json
+native.enabled/ws_hook/faction_force/tooltip_compact/ko_hook/drive_log/drive_bias/routine_log/routine_bias/trace_ko/trace_persist/trace_sense/trace_money -> build/KMM_Native/kmm_native.json
 links2 (часть дирижёра, не модуль)    -> rules/conductor_params.json params.links2.enabled
 runtime_off (список имён модулей)     -> rules/conductor_params.json params.runtime_off {имя: true}: KMM_Gov не вызывает тик этих модулей
    (имена как в KMM_Gov.run/off; пустой список — всё включено; код модулей и их состояние в сейве не трогаются).
@@ -91,7 +91,7 @@ def apply(write=True):
     out = []
     n = f.get("native", {})
     out += _set(os.path.join(ROOT, "build", "KMM_Native", "kmm_native.json"),
-                lambda d: sum((_key(d, k, bool(n[k]), k) for k in ("enabled", "ws_hook", "faction_force", "tooltip_compact", "ko_hook", "drive_log", "drive_bias", "routine_log", "routine_bias") if k in n), []), write)
+                lambda d: sum((_key(d, k, bool(n[k]), k) for k in ("enabled", "ws_hook", "faction_force", "tooltip_compact", "ko_hook", "drive_log", "drive_bias", "routine_log", "routine_bias", "trace_ko", "trace_persist", "trace_sense", "trace_money") if k in n), []), write)
     off = {str(x) for x in f.get("runtime_off") or []}
 
     def cond(d):

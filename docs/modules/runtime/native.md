@@ -20,7 +20,7 @@ last_verified: 2026-11-23
 ---
 # Native
 
-Plugin version 2.11.0 (`KMM_VERSION`; 2.11.0 = routine score buckets and the night floor; 2.8.0 = the limb verb, 2.9.0 = the drive hook, 2.10.0 = the bed score hooks, 2.10.1 = `tick(name)` and the `tick:` line of crash.txt; all source only until the next DLL compile); Lua module name `kmm_native`; Lua adapter KMM_Native.lua.
+Plugin version 2.12.0 (`KMM_VERSION`; 2.12.0 = read-only traces, see "Traces 2.12.0"; 2.11.0 = routine score buckets and the night floor; 2.8.0 = the limb verb, 2.9.0 = the drive hook, 2.10.0 = the bed score hooks, 2.10.1 = `tick(name)` and the `tick:` line of crash.txt; all source only until the next DLL compile); Lua module name `kmm_native`; Lua adapter KMM_Native.lua.
 
 ## Purpose
 - Things Lua cannot do: answer a world state query, hold a knocked-out man down, read faction force, compact item tooltips, add right-click salvage and
@@ -144,3 +144,21 @@ Plugin version 2.11.0 (`KMM_VERSION`; 2.11.0 = routine score buckets and the nig
 - Crab or another flesh animal: `salvage: menu animal (race Crab...)`.
 - Fault: `salvage: exception while leaving the entry to HarvestOrgans`; two "Salvage Parts" seen in game with HarvestOrgans
   installed means its mark changed (its source: `MY_ORDER`).
+
+## Traces 2.12.0 (02.12, source, compiled in a worker tree; every hook unproven in game)
+Read-only: each hook runs the original first, keeps its answer, counts and queues events. No pointer is dereferenced except `Character::getMedical` on a hit
+victim and one byte of a Platoon (SEH). Switches in rules/features.json `native.*` -> kmm_native.json: `trace_ko` on, `trace_persist` on, `trace_money` on,
+`trace_sense` OFF (hot AI thread). All names come from the KenshiLib exports (by name, never a header RVA); the Steam addresses are not shifted by hand.
+- C2 knockout credit (`trace_ko`): `MedicalSystem::knockout`, `Character::_NV_hitByMeleeAttack`, `Character::iShotYou`. A hit keeps (victim medical -> attacker character,
+  melee or ranged) in a 64-slot table; a knockout within 30 s of a hit emits event 1 with the last attacker (a guess: last hit, not a verdict). Counters `ko_credit`, `ko_nocredit`.
+- C3 persistence (`trace_persist`): `Platoon::setPersistentSquad` (event 3), `_NV_reCheckPersistenceOnUnload` (event 4, value of byte +0x115 or -1), `_NV_loadStateData` (event 5),
+  `_NV_periodicUpdate_unloaded` (count only).
+- C4 senses (`trace_sense`): `SensoryData::canISeeThisGuy` (count, `see_yes`), `noticeThisPerson` (event 6 only when alarmed), `notifyCriminalThreat` (count).
+- C5 money (`trace_money`): `Ownerships::_NV_takeMoney` (event 7, `money_sum`, `money_fail`), `_NV_takeMoneyByForce` (8), `declareOccupiedTown` (9), `TownBase::_NV_setAlarmState` (10).
+- C6 counters (`RelationData.stateVariables`): NOT done: it is a std::map with no known writer; no hook, no switch.
+- Lua (adapter KMM_Native.lua): `trace_id(obj)` (raw id of a medical, character, platoon or town), `trace_take()` -> {kind, a, b, v, age_ms}, `trace_stats()`.
+  Ring of 512 events; a full ring drops (counter `dropped`). A consumer drains in a bounded loop on the main thread and matches ids with `trace_id`.
+- Signs: RE_Kenshi log `traces installed: N hooks (...)`, then one `PROBE trace_<name> first call self=...` per hook on its first call; `trace <name>: export not found / AddHook failed`
+  = that hook is absent. A crash right after a PROBE line names the hook.
+- Unproven: every hook's first call, the argument layout of `iShotYou` (self is the victim, arg 1 the shooter), Platoon +0x115, `trace_id` for platoon and town handles
+  (the metatable names are guessed; a miss returns nil), and the 30 s credit window.

@@ -24,7 +24,7 @@
 #include "snapread.h"
 #include <tlhelp32.h>
 
-#define KMM_VERSION "2.11.0"
+#define KMM_VERSION "2.12.0"
 #define KMM_EXPECTED_GAME_VERSION "1.0.65"
 #define GAMEDATA_STRINGID_OFFSET 0x58   // GameData::stringID (kenshi/GameData.h, std::string, VC10 x64 layout)
 #define SID_MAX 255
@@ -1707,6 +1707,303 @@ static int L_tick(lua_State* L)
     return 0;
 }
 
+// ---------------------------------------------------------------- 2.12: read-only traces (C1-C5 of docs/ideas/engine-capabilities.md)
+// Every hook calls the original FIRST and keeps its answer; it only counts and queues events. Raw pointers are stored as numbers and
+// never dereferenced, except Character::getMedical on a victim (exported getter, SEH) and one byte of a Platoon (SEH). The first call of
+// each hook writes one line "PROBE trace_<name> ..." through the hook log ring (RE_Kenshi log), flushed on the main thread. Lua drains the
+// event ring with trace_take() on the main thread (docs/modules/runtime/native.md "Traces 2.12.0").
+// Events: kind 1 KO a=victim medical b=attacker character v=1 melee 2 ranged 0 none seen; 3 persist set a=platoon v=on;
+// 4 persist recheck a=platoon v=_persistentSquad (0x115) or -1; 5 platoon load a=platoon; 6 alarmed notice a=sensory b=person;
+// 7 takeMoney a=owner v=amount (b=1 ok); 8 takeMoneyByForce a=owner v=amount; 9 declareOccupiedTown a=owner b=town; 10 alarm state a=town v=state.
+enum { TR_KO = 1, TR_PERSIST_SET = 3, TR_PERSIST_RECHECK = 4, TR_PLT_LOAD = 5, TR_NOTICE = 6, TR_MONEY = 7, TR_MONEY_FORCE = 8, TR_OCCUPY = 9, TR_ALARM = 10 };
+struct TraceEv { volatile LONG ready; int kind; ULONGLONG t; double a, b; int v; };
+static const int TR_RING = 512;
+static TraceEv g_trEv[TR_RING];
+static volatile LONG g_trHead = 0;
+static LONG g_trTail = 0;                       // main thread only
+static volatile LONG64 g_trDropped = 0;
+static const int TR_NH = 14;
+static const char* const TR_NAME[TR_NH] = { "knockout", "hit_melee", "shot", "persist_set", "persist_recheck", "plt_load", "plt_unloaded_tick",
+    "see", "notice", "criminal_threat", "take_money", "take_force", "occupy", "alarm" };
+enum { H_KO, H_MELEE, H_SHOT, H_PSET, H_PRECHK, H_PLOAD, H_PTICK, H_SEE, H_NOTICE, H_CRIME, H_MONEY, H_FORCE, H_OCCUPY, H_ALARM };
+static volatile LONG64 g_trCalls[TR_NH];
+static volatile LONG g_trHooked[TR_NH];
+static volatile LONG g_trFirst[TR_NH];
+static volatile LONG64 g_trKoCredit = 0, g_trKoNoCredit = 0, g_trMoneySum = 0, g_trMoneyFail = 0, g_trSeeYes = 0;
+static void* g_trOrig[TR_NH];
+
+static void TrPush(int kind, const void* a, const void* b, int v)
+{
+    LONG i = (InterlockedIncrement(&g_trHead) - 1) & (TR_RING - 1);
+    TraceEv& e = g_trEv[i];
+    if (e.ready) { InterlockedIncrement64(&g_trDropped); return; }
+    e.kind = kind; e.t = GetTickCount64(); e.a = (double)(uintptr_t)a; e.b = (double)(uintptr_t)b; e.v = v;
+    InterlockedExchange(&e.ready, 1);
+}
+// first call of a hook: one PROBE line
+static void TrCount(int h, const void* self)
+{
+    LONG64 n = InterlockedIncrement64(&g_trCalls[h]);
+    if (n == 1 && InterlockedCompareExchange(&g_trFirst[h], 1, 0) == 0)
+        HookLogf("PROBE trace_%s first call self=%p (hook reached; address from the KenshiLib export by name)", TR_NAME[h], self);
+}
+
+// who hit whom lately: direct-mapped by the victim's MedicalSystem pointer, written by the hit hooks, read by the knockout hook
+struct HitRec { const void* med; const void* att; ULONGLONG t; int kind; };
+static const int HIT_N = 64;
+static HitRec g_hit[HIT_N];
+static SRWLOCK g_hitLock = SRWLOCK_INIT;
+static const ULONGLONG HIT_WINDOW_MS = 30000;
+static const void* TrMedicalOf(void* ch)
+{
+    if (!g_drGetMed || !ch || ((uintptr_t)ch & 7)) return NULL;
+    __try { const void* m = g_drGetMed(ch); return (m && !((uintptr_t)m & 7)) ? m : NULL; }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return NULL; }
+}
+static void TrNoteHit(void* victim, const void* attacker, int kind)
+{
+    const void* med = TrMedicalOf(victim);
+    if (!med) return;
+    unsigned slot = (unsigned)(((uintptr_t)med >> 4) & (HIT_N - 1));
+    AcquireSRWLockExclusive(&g_hitLock);
+    g_hit[slot].med = med; g_hit[slot].att = attacker; g_hit[slot].t = GetTickCount64(); g_hit[slot].kind = kind;
+    ReleaseSRWLockExclusive(&g_hitLock);
+}
+
+typedef int  (*MeleeFn)(void* self, int dir, void* dmg, void* who, void* atk, int combo);
+typedef bool (*ShotFn)(void* self, void* attacker, void* poon, bool onPurpose);
+typedef void (*KoFn)(void* self, float skill);
+static int tr_melee_hook(void* self, int dir, void* dmg, void* who, void* atk, int combo)
+{
+    int r = ((MeleeFn)g_trOrig[H_MELEE])(self, dir, dmg, who, atk, combo);
+    TrCount(H_MELEE, self);
+    TrNoteHit(self, who, 1);
+    return r;
+}
+static bool tr_shot_hook(void* self, void* attacker, void* poon, bool onPurpose)
+{
+    bool r = ((ShotFn)g_trOrig[H_SHOT])(self, attacker, poon, onPurpose);
+    TrCount(H_SHOT, self);
+    TrNoteHit(self, attacker, 2);
+    return r;
+}
+static void tr_ko_hook(void* self, float skill)
+{
+    ((KoFn)g_trOrig[H_KO])(self, skill);
+    TrCount(H_KO, self);
+    const void* att = NULL; int kind = 0;
+    unsigned slot = (unsigned)(((uintptr_t)self >> 4) & (HIT_N - 1));
+    AcquireSRWLockShared(&g_hitLock);
+    if (g_hit[slot].med == self && GetTickCount64() - g_hit[slot].t <= HIT_WINDOW_MS) { att = g_hit[slot].att; kind = g_hit[slot].kind; }
+    ReleaseSRWLockShared(&g_hitLock);
+    if (kind) InterlockedIncrement64(&g_trKoCredit); else InterlockedIncrement64(&g_trKoNoCredit);
+    TrPush(TR_KO, self, att, kind);
+}
+
+typedef void (*PltBoolFn)(void* self, bool on);
+typedef void (*PltVoidFn)(void* self);
+typedef void (*PltPtrFn)(void* self, void* p);
+static int PltPersistFlag(void* self)
+{
+    __try { return *((const unsigned char*)self + 0x115) ? 1 : 0; }   // Platoon::_persistentSquad (header offset, not yet read on Steam)
+    __except (EXCEPTION_EXECUTE_HANDLER) { return -1; }
+}
+static void tr_pset_hook(void* self, bool on)
+{
+    ((PltBoolFn)g_trOrig[H_PSET])(self, on);
+    TrCount(H_PSET, self);
+    TrPush(TR_PERSIST_SET, self, NULL, on ? 1 : 0);
+}
+static void tr_precheck_hook(void* self)
+{
+    ((PltVoidFn)g_trOrig[H_PRECHK])(self);
+    TrCount(H_PRECHK, self);
+    TrPush(TR_PERSIST_RECHECK, self, NULL, PltPersistFlag(self));
+}
+static void tr_pload_hook(void* self, void* state)
+{
+    ((PltPtrFn)g_trOrig[H_PLOAD])(self, state);
+    TrCount(H_PLOAD, self);
+    TrPush(TR_PLT_LOAD, self, NULL, 0);
+}
+static void tr_ptick_hook(void* self)
+{
+    ((PltVoidFn)g_trOrig[H_PTICK])(self);
+    TrCount(H_PTICK, self);          // count only: runs for every unloaded squad
+}
+
+typedef bool (*SeeFn)(void* self, void* who);
+typedef void (*NoticeFn)(void* self, void* who, bool alarmed);
+typedef void (*CrimeFn)(void* self, const void* h);
+static bool tr_see_hook(void* self, void* who)
+{
+    bool r = ((SeeFn)g_trOrig[H_SEE])(self, who);
+    TrCount(H_SEE, self);
+    if (r) InterlockedIncrement64(&g_trSeeYes);
+    return r;
+}
+static void tr_notice_hook(void* self, void* who, bool alarmed)
+{
+    ((NoticeFn)g_trOrig[H_NOTICE])(self, who, alarmed);
+    TrCount(H_NOTICE, self);
+    if (alarmed) TrPush(TR_NOTICE, self, who, 1);
+}
+static void tr_crime_hook(void* self, const void* h)
+{
+    ((CrimeFn)g_trOrig[H_CRIME])(self, h);
+    TrCount(H_CRIME, self);
+}
+
+typedef bool (*MoneyFn)(void* self, int n);
+typedef void (*ForceFn)(void* self, int n);
+typedef void (*OccupyFn)(void* self, void* town);
+typedef void (*AlarmFn)(void* self, int state);
+static bool tr_money_hook(void* self, int n)
+{
+    bool r = ((MoneyFn)g_trOrig[H_MONEY])(self, n);
+    TrCount(H_MONEY, self);
+    if (r) InterlockedAdd64(&g_trMoneySum, n); else InterlockedIncrement64(&g_trMoneyFail);
+    TrPush(TR_MONEY, self, r ? (const void*)1 : NULL, n);
+    return r;
+}
+static void tr_force_hook(void* self, int n)
+{
+    ((ForceFn)g_trOrig[H_FORCE])(self, n);
+    TrCount(H_FORCE, self);
+    TrPush(TR_MONEY_FORCE, self, NULL, n);
+}
+static void tr_occupy_hook(void* self, void* town)
+{
+    ((OccupyFn)g_trOrig[H_OCCUPY])(self, town);
+    TrCount(H_OCCUPY, self);
+    TrPush(TR_OCCUPY, self, town, 0);
+}
+static void tr_alarm_hook(void* self, int state)
+{
+    ((AlarmFn)g_trOrig[H_ALARM])(self, state);
+    TrCount(H_ALARM, self);
+    TrPush(TR_ALARM, self, NULL, state);
+}
+
+static bool TrInstall(int h, const char* symbol, void* detour)
+{
+    HMODULE kl = GetModuleHandleA("KenshiLib.dll");
+    void* p = kl ? (void*)GetProcAddress(kl, symbol) : NULL;
+    if (!p || !InKenshiLib(p)) { Logf(true, "trace %s: export not found, hook skipped", TR_NAME[h]); return false; }
+    intptr_t real = KenshiLib::GetRealAddress(p);
+    if (!real) { Logf(true, "trace %s: GetRealAddress returned 0, hook skipped", TR_NAME[h]); return false; }
+    void* orig = NULL;
+    if (KenshiLib::AddHook((void*)real, detour, &orig) != KenshiLib::SUCCESS || !orig) { Logf(true, "trace %s: AddHook failed", TR_NAME[h]); return false; }
+    g_trOrig[h] = orig;
+    InterlockedExchange(&g_trHooked[h], 1);
+    return true;
+}
+static void InstallTraces(bool ko, bool persist, bool sense, bool money)
+{
+    ResolveDriveHelpers();   // getMedical for the victim of a hit
+    int n = 0;
+    if (ko)
+    {
+        n += TrInstall(H_KO, "?knockout@MedicalSystem@@QEAAXM@Z", (void*)&tr_ko_hook);
+        n += TrInstall(H_MELEE, "?_NV_hitByMeleeAttack@Character@@QEAA?AW4HitMaterialType@@W4CutDirection@@AEAVDamages@@PEAV1@PEAVCombatTechniqueData@@H@Z", (void*)&tr_melee_hook);
+        n += TrInstall(H_SHOT, "?iShotYou@Character@@QEAA_NPEAV1@PEAVHarpoon@@_N@Z", (void*)&tr_shot_hook);
+    }
+    if (persist)
+    {
+        n += TrInstall(H_PSET, "?setPersistentSquad@Platoon@@QEAAX_N@Z", (void*)&tr_pset_hook);
+        n += TrInstall(H_PRECHK, "?_NV_reCheckPersistenceOnUnload@Platoon@@QEAAXXZ", (void*)&tr_precheck_hook);
+        n += TrInstall(H_PLOAD, "?_NV_loadStateData@Platoon@@QEAAXPEAVGameData@@@Z", (void*)&tr_pload_hook);
+        n += TrInstall(H_PTICK, "?_NV_periodicUpdate_unloaded@Platoon@@QEAAXXZ", (void*)&tr_ptick_hook);
+    }
+    if (sense)
+    {
+        n += TrInstall(H_SEE, "?canISeeThisGuy@SensoryData@@QEAA_NPEAVCharacter@@@Z", (void*)&tr_see_hook);
+        n += TrInstall(H_NOTICE, "?noticeThisPerson@SensoryData@@QEAAXPEAVCharacter@@_N@Z", (void*)&tr_notice_hook);
+        n += TrInstall(H_CRIME, "?notifyCriminalThreat@SensoryData@@QEAAXAEBVhand@@@Z", (void*)&tr_crime_hook);
+    }
+    if (money)
+    {
+        n += TrInstall(H_MONEY, "?_NV_takeMoney@Ownerships@@QEAA_NH@Z", (void*)&tr_money_hook);
+        n += TrInstall(H_FORCE, "?_NV_takeMoneyByForce@Ownerships@@QEAAXH@Z", (void*)&tr_force_hook);
+        n += TrInstall(H_OCCUPY, "?declareOccupiedTown@Ownerships@@QEAAXPEAVTownBase@@@Z", (void*)&tr_occupy_hook);
+        n += TrInstall(H_ALARM, "?_NV_setAlarmState@TownBase@@QEAAXW4TownAlarmState@@@Z", (void*)&tr_alarm_hook);
+    }
+    Logf(false, "traces installed: %d hooks (ko %d, persist %d, sense %d, money %d); first call of each writes a PROBE trace_ line", n, ko ? 1 : 0, persist ? 1 : 0, sense ? 1 : 0, money ? 1 : 0);
+}
+
+// trace_id(obj) -> number | nil: the raw pointer of a MedicalSystem, a Character, a Platoon or a town, to match the numbers in trace_take events
+static int L_trace_id(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try
+    {
+        if (!a->testObject) { a->pushNil(L); return 1; }
+        static const char* const mt[] = { "KenshiLua.MedicalSystem", "KenshiLua.Character", "KenshiLua.CharacterHuman", "KenshiLua.CharacterAnimal",
+                                          "KenshiLua.Platoon", "KenshiLua.ActivePlatoon", "KenshiLua.TownBase" };
+        for (size_t i = 0; i < sizeof(mt) / sizeof(mt[0]); ++i)
+        {
+            void* p = a->testObject(L, 1, mt[i]);
+            if (p && ((uintptr_t)p & 7) == 0) { a->pushNumber(L, (double)(uintptr_t)p); return 1; }
+        }
+        a->pushNil(L);
+    }
+    catch (...) { a->pushNil(L); }
+    return 1;
+}
+// trace_take() -> nil | kind, a, b, v, age_ms  (oldest queued event; main thread only)
+static int L_trace_take(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try
+    {
+        LONG head = g_trHead;
+        if (head - g_trTail > TR_RING) g_trTail = head - TR_RING;     // overrun: the oldest were overwritten or dropped
+        while (g_trTail != head)
+        {
+            TraceEv& e = g_trEv[g_trTail & (TR_RING - 1)];
+            if (!e.ready) { ++g_trTail; continue; }                     // dropped slot
+            int kind = e.kind, v = e.v; double pa = e.a, pb = e.b; ULONGLONG t = e.t;
+            InterlockedExchange(&e.ready, 0);
+            ++g_trTail;
+            a->pushNumber(L, (double)kind); a->pushNumber(L, pa); a->pushNumber(L, pb); a->pushNumber(L, (double)v);
+            a->pushNumber(L, (double)(GetTickCount64() - t));
+            return 5;
+        }
+        a->pushNil(L);
+    }
+    catch (...) { a->pushNil(L); }
+    return 1;
+}
+// trace_stats() -> {hooked, <name>_calls..., ko_credit, ko_nocredit, money_sum, money_fail, see_yes, dropped, pending}
+static int L_trace_stats(lua_State* L)
+{
+    KenshiLua_ApiV1* a = Api();
+    if (!a) return 0;
+    try
+    {
+        a->newTable(L);
+        int hooked = 0;
+        for (int h = 0; h < TR_NH; ++h)
+        {
+            hooked += g_trHooked[h] ? 1 : 0;
+            char key[40]; _snprintf(key, sizeof key, "%s_calls", TR_NAME[h]); key[39] = 0;
+            SetNum(a, L, key, (double)g_trCalls[h]);
+        }
+        SetNum(a, L, "hooked", (double)hooked);
+        SetNum(a, L, "ko_credit", (double)g_trKoCredit);
+        SetNum(a, L, "ko_nocredit", (double)g_trKoNoCredit);
+        SetNum(a, L, "money_sum", (double)g_trMoneySum);
+        SetNum(a, L, "money_fail", (double)g_trMoneyFail);
+        SetNum(a, L, "see_yes", (double)g_trSeeYes);
+        SetNum(a, L, "dropped", (double)g_trDropped);
+        SetNum(a, L, "pending", (double)(g_trHead - g_trTail));
+    }
+    catch (...) { a->pushNil(L); }
+    return 1;
+}
+
 static const KenshiLua_Reg g_funcs[] = {
     { "ws_set", L_ws_set },
     { "ws_clear", L_ws_clear },
@@ -1734,6 +2031,9 @@ static const KenshiLua_Reg g_funcs[] = {
     { "clock", L_clock },
     { "limb_menu", L_limb_menu },
     { "limb_take", L_limb_take },
+    { "trace_id", L_trace_id },
+    { "trace_take", L_trace_take },
+    { "trace_stats", L_trace_stats },
     { NULL, NULL }
 };
 
@@ -1995,6 +2295,14 @@ static void StartPluginImpl()
             if (InstallRoutineHook(rb, mult, from, to, floorv)) Logf(false, "bed score hooks installed (routine, bias %s, x%.1f, night %.0f-%.0f, floor %.1f)", g_rtBias ? "on" : "off", g_rtMult, g_rtFrom, g_rtTo, g_rtFloor);
         }
         else Log("routine_log=false and routine_bias=false in kmm_native.json, bed hooks not installed", false);
+    }
+
+    // 2.12 read-only traces (C1-C5): knockout credit, squad persistence and money events default on; senses default off (hot AI thread)
+    {
+        bool tk = (JsonToken(js, "trace_ko") != "false"), tp = (JsonToken(js, "trace_persist") != "false");
+        bool ts = (JsonToken(js, "trace_sense") == "true"), tm = (JsonToken(js, "trace_money") != "false");
+        if (tk || tp || ts || tm) InstallTraces(tk, tp, ts, tm);
+        else Log("all trace_* switches off in kmm_native.json, trace hooks not installed", false);
     }
 
     if (g_ttWanted) InstallTooltipHooks();

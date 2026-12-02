@@ -252,6 +252,27 @@ function M.routine_stats()
   local r = native_call("routine_stats")
   return type(r) == "table" and r or nil
 end
+-- v2.12 (read-only traces, docs/modules/runtime/native.md "Traces 2.12.0"). Older DLL: nil.
+--   KMM_Native.trace_id(obj)  -> number | nil: raw id of a MedicalSystem / Character / Platoon / town, to match event numbers
+--   KMM_Native.trace_take()   -> nil | { kind, a, b, v, age_ms } (oldest event; main thread; call in a bounded loop)
+--   KMM_Native.trace_stats()  -> table | nil
+function M.trace_id(obj)
+  if obj == nil then return nil end
+  local r = native_call("trace_id", obj)
+  return type(r) == "number" and r or nil
+end
+function M.trace_take()
+  if state.dead then return nil end
+  local mod = try_load()
+  if not (mod and type(mod.trace_take) == "function") then return nil end
+  local ok, kind, a, b, v, age = pcall(mod.trace_take)
+  if ok and type(kind) == "number" then return { kind = kind, a = a, b = b, v = v, age_ms = age } end
+  return nil
+end
+function M.trace_stats()
+  local r = native_call("trace_stats")
+  return type(r) == "table" and r or nil
+end
 function M.marks_clear()
   return native_call("marks_clear") == true
 end
