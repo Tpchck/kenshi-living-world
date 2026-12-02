@@ -124,6 +124,8 @@ W14 cannot start before the rank-line read, which is done below: no line raises 
   that sits in the boss's cage. Unproven: the window lists only prisoners of a legal-system building; a cage of a camp
   (cannibals, raiders) may list none: needs one probe line on one boss, then data. BLOCKED until a probe; it is the
   last item and may stay unbuilt; its sign is a freed member with money gone in a save.
+- Probe line (02.12, stream recruits, probes): action 43 on the vanilla slave-trader greeting 18900 (a camp slaver, no legal system); sign
+  `PROBE l13_bail said` in logs/probe.log; what the window lists stays unproven until seen.
 
 ## W14 Service raises rank in the great powers
 

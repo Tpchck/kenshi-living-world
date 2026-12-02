@@ -18,7 +18,7 @@ import os
 import re
 
 import kmod
-from kmod import DELETED_REF, Ref
+from kmod import DELETED_REF, F32, FilePath, Ref
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 MEMBERS = ("leader", "squad", "squad2", "squad3", "choosefrom list")
@@ -202,6 +202,8 @@ def apply(ctx, s, R):
         contracts(ctx, s, W, R["contracts"])
     if (R.get("ladder") or {}).get("enabled"):
         ladder(ctx, s, W, R, R["ladder"])
+    if (R.get("probes") or {}).get("enabled"):
+        probes(ctx, s, W, R["probes"])
 
 
 # ---------------------------------------------------------------- R9 audit
@@ -323,6 +325,51 @@ def contracts(ctx, s, W, K):
             s.report["recruits_contract_skip_missing"] += 1
             continue
         s.report["recruits_contract_squads"] += 1
+
+
+# ---------------------------------------------------------------- R12 / L13 probes
+def probes(ctx, s, W, P):
+    """Two first-call probes, one player line each: a dialogue effect (CHOOSE_RECRUITING 45 / CHOOSE_PRISONER_BAIL 43) that the engine is
+    not known to run for these speakers, plus a "run lua script" ref that writes one KMM_Probe line to logs/probe.log when it is said.
+    Records of the fixed sid block only; a vanilla or mod record is changed only by one `lines` ref on its parent line."""
+    n = 0
+    for row in P["rows"]:
+        parent = row["parent"]
+        if W.get(parent) is None:
+            s.report["recruits_probe_skip_missing"] += 1
+            continue
+        base = int(P["sid_base"]) + int(row["at"])
+        sids = [f"{base + k}-{s.mb.filename}" for k in range(3)]
+        if any(x in ctx.M or x in s.mb.items for x in sids):
+            raise RuntimeError("recruits: probe sid is taken")
+        eff = row.get("action_record")
+        if eff is None:
+            eff = s.new("DIALOG_ACTION", "DIALOG_ACTION", sid=sids[0], values={"action name": int(row["action"])}).sid
+        elif W.get(eff) is None:
+            s.report["recruits_probe_skip_missing"] += 1
+            continue
+        fn = "kmm_probe_%s.lua" % row["key"]
+        if getattr(s, "write", False):
+            d = os.path.join(ROOT, P["dir"])
+            os.makedirs(d, exist_ok=True)
+            body = "\n".join(["-- KMM_Probe: a probe line was said (tools/streams/recruits.py, probes). KenshiLua runs this file in its own sandbox: the module is reached through _G.",
+                               "local P = _G and _G.KMM_Probe", "if P and P.emit then",
+                               '  pcall(P.emit, "%s", "said", "%s")' % (row["key"], row["note"]), "  if P.flush then pcall(P.flush) end", "end", ""])
+            with open(os.path.join(d, fn), "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(body)
+        script = s.mb.items[sids[1]] = kmod.Item(322, 0, "KMM probe script (%s)" % row["key"], sids[1], kmod.CHANGE_NEW | (1 << 4),
+                                                {"file": FilePath(P["script_dir"] + fn), "description": "KMM_Probe: a probe line was said"})
+        line = s.new("DIALOGUE_LINE", "DIALOGUE_LINE", sid=sids[2], values={
+            "chance permanent": F32(100.0), "chance temporary": F32(100.0), "repetition limit": 0, "score bonus": 0, "speaker": 1,
+            "target is type": 0, "text0": row["text"]})
+        line.refs["effects"] = [Ref(eff, 0, 0, 0)]
+        line.refs["run lua script"] = [Ref(script.sid, 0, 0, 0)]
+        if not edit_refs(ctx, s, parent, "lines", add=[Ref(line.sid, 0, 0, 0)]):
+            s.report["recruits_probe_skip_missing"] += 1
+            continue
+        n += 1
+        s.report["recruits_probe_" + row["key"]] += 1
+    s.report["recruits_probe_lines"] += n
 
 
 # ---------------------------------------------------------------- R8 ladder

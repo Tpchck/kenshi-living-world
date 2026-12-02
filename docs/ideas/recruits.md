@@ -3,8 +3,8 @@
 Batch 1a (rows R8, R11, T5, R9 audit; R7 dropped, section 3; playtest word 30.11, ADR 0016). Built as tools/streams/recruits.py (docs/modules/data/stream-recruits.md); unproven in game. Tags: [d] read in the merged
 data (tools loader view: base, late mods and KMM_* applied; counts are of records live in the game, KMM_Fix clones of
 bar-capped characters left out unless said), [doc] a repo doc, [guess] design value or unchecked. The audit scripts are not
-in the repo; phase 2 makes them the build report (section 8). Not in this pass: R12 (choose-recruiting probe) and T11
-(RecruitRace).
+in the repo; phase 2 makes them the build report (section 8). R12 (choose-recruiting probe) is a probe line since 02.12 (stream
+recruits, probes; sign `PROBE r12_recruiting said` in logs/probe.log, unproven until the window is seen); T11 (RecruitRace) not in this pass.
 
 ## 1. What changes in the world
 - The strong are found where the world keeps them and cost what they are worth; today nothing prices a person by skill.
