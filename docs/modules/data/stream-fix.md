@@ -109,7 +109,14 @@ stream-pa_zone, stream-rw_world).
   multiplied by `mult` (1.5, rounded up) and the minimum of the place's main list is at least `min_floor` (2), so fewer containers stay empty;
   the place's own KMM Ruin lists only, no new items. Passive sign: build report `ruin_loot_raised`, `ruin_loot_picks_before/after`
   (ruins touched, sum of max picks); a ruin zone first loaded after the build shows fuller containers. A zone already loaded keeps its stored
-  contents (first fill is once per zone). Town containers: no data lever is proven (default fill, fields only override), so untouched. Test: tools/test/test_fix_ruin_loot.py.
+  contents (first fill is once per zone). Test: tools/test/test_fix_ruin_loot.py. Town containers: see House loot below.
+
+- House loot (playtest 02.12, rules fix.json `house_loot`, `house_loot`): a building's containers take the vendor list of its resident squad (docs/engine/world.md). Non-trader
+  SQUAD_TEMPLATEs reached by a TOWN or FACTION `residents` link, never used as a bar or roaming squad, carrying `vendors`, get `vendors fill total amount` x `mult` (2.0; unset = 15,
+  0 stays 0, cap 400); the vendor lists only they use get `items count` x `mult` (cap 100). Shops, traders, bars, caravans, the faction `item spawns *` fallback and "all trade goods"
+  are untouched (shared or unproven). Passive sign: build report `house_loot_squads/_fill_raised/_fill_before/_fill_after/_list_raised/_list_shared`; a town zone first loaded after
+  the install (or refilled at the squad's `vendors refresh time`) shows fuller containers. Real data 02.12: 424 squads, 404 raised (15 -> 30 typical), 16 zero kept, 41 lists raised,
+  135 shared kept. Unproven: that container fill reads the squad total as a count. Test: tools/test/test_fix_house_loot.py.
 
 - Seats nobody holds (`lorefit.absent_subjects`, rules lorefit.json): Kanobus and Zonaras stand nowhere, so their three world states
   ask about Lycus (Okran's Fist) and Tavos (Bad Teeth); Bad Teeth half destroyed (1532979) loses the old condition. Okran's Fist half

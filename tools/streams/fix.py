@@ -31,6 +31,7 @@ def build(ctx, s, rules):
     rivals(ctx, s, rules)
     beast_hunters(ctx, s, rules)
     text_en(ctx, s, rules)
+    house_loot(ctx, s, rules.get("house_loot") or {})
     bounty_one_source(ctx, s, rules)
     tk_named(ctx, s, rules)
     vendor_cash_cap(ctx, s, rules)
@@ -957,6 +958,66 @@ def asset_fix(ctx, s, rules):
                 s.report["asset_fix"] += len(new)
     if bad:
         raise RuntimeError("asset_fix: missing mesh in %d fields (map them in rules/streams/fix.json asset_fix.map): %s" % (len(bad), "; ".join(bad[:8])))
+
+
+def house_loot(ctx, s, HL):
+    """HOUSE LOOT (playtest 02.12, rules fix.json house_loot): non-trader resident squad templates with a `vendors` list fill the
+    containers of their buildings (docs/engine/world.md); `vendors fill total amount` x mult and the `items count` of vendor lists
+    only they use x mult. Shops, traders, bar and roaming squads are skipped. Counters house_loot_*."""
+    import math
+    if not HL.get("enabled") or float(HL.get("mult", 1.0)) <= 1.0:
+        return
+    M, mult = ctx.M, float(HL["mult"])
+    res, other = set(), set()
+    for town in ctx.all("TOWN"):
+        if town.values.get("REMOVED"):
+            continue
+        f = M.get(town.refs["faction"][0].target) if town.refs.get("faction") else None
+        lst = list(town.refs.get("residents", []))
+        if f is not None and not town.values.get("residents override"):
+            lst += list(f.refs.get("residents", []))
+        res.update(r.target for r in lst if r.target in M)
+        other.update(r.target for c in ("roaming squads", "bar squads") for r in town.refs.get(c, []))
+    tgt = []
+    for sid in sorted(res - other):
+        q = M[sid]
+        if q.type_name != "SQUAD_TEMPLATE" or q.values.get("REMOVED") or q.values.get("is trader") or not q.refs.get("vendors"):
+            continue
+        tgt.append(q)
+    tset = {q.sid for q in tgt}
+    users = {}
+    for it in M.values():
+        for cat, rr in it.refs.items():
+            for r in rr:
+                if r.target in M and M[r.target].type_name == "VENDOR_LIST" and not (cat == "vendors" and it.sid in tset):
+                    users[r.target] = 1
+    cap, dflt = int(HL.get("cap", 400)), int(HL.get("default_fill", 15))
+    lists = set()
+    for q in tgt:
+        cur = q.values.get("vendors fill total amount")
+        cur = dflt if cur is None else int(cur)
+        s.report["house_loot_squads"] += 1
+        if cur <= 0:
+            s.report["house_loot_fill_zero_kept"] += 1
+            continue
+        new = min(cap, int(math.ceil(cur * mult)))
+        if new > cur and s.change(q.sid, values={"vendors fill total amount": new}) is not None:
+            s.report["house_loot_fill_raised"] += 1
+            s.report["house_loot_fill_before"] += cur
+            s.report["house_loot_fill_after"] += new
+        lists.update(r.target for r in q.refs["vendors"])
+    if not HL.get("items_count"):
+        return
+    icap = int(HL.get("items_cap", 100))
+    for lid in sorted(lists):
+        vl = M.get(lid)
+        if vl is None or vl.type_name != "VENDOR_LIST" or lid in users:
+            s.report["house_loot_list_shared"] += 1
+            continue
+        cur = int(vl.values.get("items count", 40))
+        new = min(icap, int(math.ceil(cur * mult)))
+        if new > cur and s.change(lid, values={"items count": new}) is not None:
+            s.report["house_loot_list_raised"] += 1
 
 
 def ruins_fill(ctx, s, RU, lair_sids):
