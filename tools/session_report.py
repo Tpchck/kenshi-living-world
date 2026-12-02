@@ -589,6 +589,20 @@ MARKERS = [
     ("stock.log", "TRADE porter carried", "T-003 носильщик донёс вещь мастерской до лавки или каравана ногами"),
     ("stock.log", "TRADE porter did not reach", "T-003 носильщик не дошёл до торговца за срок (вещь осталась у него)"),
     ("debug.log", "[KMM_Town] walk ", "ВНИМАНИЕ: приказ носильщику идти упал (шаг walk на паузе)"),
+    ("rumors.log", "journal echo ok", "журнал: первая строка дня показана и на экране (journal echo)"),
+    ("rumors.log", "journal echo FAILED", "ВНИМАНИЕ: журнал: показ на экране не прошёл (канал выключен)"),
+    ("debug.log", "hazard cell +", "Traces: клетка опасности дороги добавлена (потери каравана)"),
+    ("debug.log", "caravan wait:", "Traces: караван ждёт на опасной дороге"),
+    ("debug.log", "caravan escort:", "Traces: фракция шлёт охрану рядом с караваном"),
+    ("debug.log", "assassin order:", "Traces: фракция заказала убийцу (кому)"),
+    ("debug.log", "assassin sent:", "Traces: убийца отправлен за целью"),
+    ("debug.log", "PAY PROBE:", "диалоговый скрипт платы: первый вызов дошёл (PAY PROBE)"),
+    ("debug.log", "wpn probe", "Traces: проба чтения оружия (что вернул движок)"),
+    ("debug.log", "wpn FAIL", "ВНИМАНИЕ: Traces: оружие не выдано или не возвращено (wpn FAIL)"),
+    ("deeds.log", "hook call reached Lua", "хук на рабочем потоке дошёл до Lua (Deeds)"),
+    ("nemesis.log", "hook call reached Lua", "хук на рабочем потоке дошёл до Lua (Nemesis)"),
+    ("probe.log", "r12_recruiting said", "проба R12: реплика найма сказана (окно найма, вступление в сейве)"),
+    ("probe.log", "l13_bail said", "проба L13: реплика выкупа сказана (окно клетки, освобождённый в сейве)"),
     ("veterans.log", "on: subscribed", "T-003 ветераны: модуль слушает бои дирижёра"),
     ("veterans.log", "gates: ", "T-003 ветераны: замков баров из traces.json (gates=)", r"gates: (\d+)"),
     ("veterans.log", "settled ", "T-003 ветераны: выжившие после боя осели в пуле города"),
@@ -2749,6 +2763,155 @@ def data_signs_section():
         return [f"data signs: cannot read ({type(e).__name__}: {e})"]
 
 
+# ADR 0007 pillar signs (docs/decisions/0007*.md). Reader: ("log", file, substring), ("data", data_signs row id start) or
+# ("fn", name handled in _sign_hit). A sign with no reader says what to read; the game modules get no new lines.
+PILLARS = [
+    ("P1", "passive", "squads sit in towns, outposts, ruins", [("log", "siege.log", "squads in the world ")], ""),
+    ("P1", "passive", "caravans on roads", [("log", "stock.log", "TRADE porter carried"), ("log", "debug.log", "caravan wait:"),
+                                            ("log", "debug.log", "caravan escort:")], ""),
+    ("P1", "passive", "stalls restocked, prices follow shortage", [("log", "tempo.log", "RESTOCK day"), ("log", "tempo.log", "TILL town")], ""),
+    ("P1", "random", "NPC-vs-NPC fight or capture away from the player", [("log", "deeds.log", "deed: captured npc "),
+                                                                          ("log", "debug.log", "-> Traces raid"), ("log", "siege.log", "campaign fired")], ""),
+    ("P2", "passive", "hunter squads near roads", [("log", "probe.log", "PROBE hunters_near ok"), ("log", "herds.log", "hunt of "),
+                                                   ("data", "road hunters")], ""),
+    ("P2", "random", "NPC captured or carried by hunters", [("log", "outlaws.log", "captive carried"), ("log", "outlaws.log", "captive taken"),
+                                                            ("data", "road captive")], ""),
+    ("P2", "random", "ambush on a hot road", [("log", "predators.log", "ambush "), ("log", "debug.log", "hazard cell +")], ""),
+    ("P3", "passive", "bar talk and chronicle lines", [("log", "rumors.log", "told event="), ("log", "rumors.log", "smalltalk town="),
+                                                       ("log", "nemesis.log", "chronicle: addMessage ok")], ""),
+    ("P3", "passive", "boss blueprints and WANTED posters in the data", [("data", "A07 poster"), ("data", "A11")], ""),
+    ("P3", "random", "a boss dies, survivors, marauders or a revenge campaign follow", [("log", "nemesis.log", "leader_fell:"),
+                                                                                       ("log", "nemesis.log", "nemesis_dead"), ("log", "siege.log", "campaign fired")], ""),
+    ("P4", "passive", "named NPCs with rank and persistent squad (Nemesis)", [("log", "nemesis.log", "nemesis_born"),
+                                                                              ("log", "nemesis.log", "nemesis_npc_named"), ("log", "nemesis.log", "npc persistent ok")], ""),
+    ("P4", "passive", "elite guards at rich towns", [("log", "debug.log", "elite gate "), ("log", "debug.log", "native gate open")], ""),
+    ("P4", "random", "a defeated rival meets the player again", [("log", "chronicle.log", "nemesis_beat_again"), ("log", "fates.log", "memory LT_"),
+                                                                 ("fn", "rematch")], ""),
+    ("P4", "random", "combat skills rise after strong fights", [("fn", "skills")], ""),
+    ("P5", "passive", "bars and town staff wear no RELIC, T5 or power armour", [],
+     "the gear section of this report (save_report) lists wearers; no violation count, judge by eye"),
+    ("P5", "passive", "guards at gates", [("log", "veterans.log", "gate open"), ("log", "veterans.log", "settled ")], ""),
+    ("P5", "random", "a raid or siege at the walls", [("log", "siege.log", "campaign fired"), ("log", "debug.log", "-> Traces raid")], ""),
+    ("P5", "random", "a fight inside the walls only after a breakthrough", [("fn", "walls")],
+     "the pairs inside are counted, whether a breakthrough came first is not read"),
+]
+# signs of docs/state.md "Passive signs to read next" that live only in the build report (stream counters) or in memory:
+STATE_NO_READER = [
+    ("town_folk_*, liv_bribe_*, liv_rank_*, cyber_robot_*, wild_age_*, night_skip_wanderer, base_raids_offers_enemy",
+     "build-report counters (data), not a game sign: read in the build report"),
+    ("war_held", "in-memory counter of Rumors (R.vstat); no log line carries it"),
+    ("rel_vanilla_skip, pact_base_skip, wallet_skipped, caged_unfed, own_shift, ripple_clamped, sold_rel, rich_cats, base_fail, legendary_*",
+     "in-memory stats of Conductor, Traces, Tempo, Bridge, Cut; no log line carries them"),
+]
+
+
+def _run_lines(f, run):
+    ls, mode = session_lines(f, run["start"])
+    if mode == "ts":
+        return window_lines(f, run["start"], run["next"])
+    return ls   # a log without time marks cannot be cut by launch: the whole window
+
+
+def _sign_hit(rd, runs, ctx):
+    """-> (seen per launch as a list of bools, evidence line)."""
+    if rd[0] == "log":
+        per, ev = [], ""
+        for r in runs:
+            h = [l for l in _run_lines(rd[1], r) if rd[2] in l]
+            per.append(bool(h))
+            if h:
+                ev = h[-1][:170].strip()
+        return per, (f"{rd[1]}: {ev}" if ev else "")
+    if rd[0] == "data":
+        got = [l for l in ctx["data"] if l.startswith(rd[1]) and ": seen" in l]
+        return [bool(got)] * len(runs), ((got[0][:170] + " (newest save)") if got else "")
+    if rd[1] == "rematch":
+        m = re.search(r"повторных (\d+)", ctx["p4"][0]) if ctx["p4"] else None
+        n = int(m.group(1)) if m else 0
+        return [n > 0] * len(runs), (f"P4 section: rematches {n}" if n else "")
+    if rd[1] == "skills":
+        for l in ctx["p4"]:
+            m = re.search(r"\(([+-][\d.]+)\), макс", l)
+            if m and float(m.group(1)) > 0:
+                return [True] * len(runs), "P4 section: " + l.strip()[:170]
+        return [False] * len(runs), ""
+    if rd[1] == "walls":
+        m = re.search(r"внутри стен: (\d+)", ctx["walls"][0]) if ctx["walls"] else None
+        n = int(m.group(1)) if m else 0
+        return [n > 0] * len(runs), (f"walls section: {n} brawls inside" if n else "")
+    return [False] * len(runs), ""
+
+
+def sessions_count(runs):
+    """Readiness criterion 1 (ADR 0007): per launch minutes, game days, crash, KMM Lua errors, in-session load."""
+    out, rows = [], []
+    for r in runs:
+        mins = (r["last"] - r["start"]).total_seconds() / 60
+        days = []
+        for f in ("outlaws.log", "fates.log", "nemesis.log"):
+            for l in _run_lines(f, r):
+                m = _DAY_BRACKET.search(l)
+                if m:
+                    days.append(int(m.group(1)))
+        span = (max(days) - min(days)) if days else 0
+        crash = crash_evidence(r)[0].endswith("КРАШ")
+        errs = sum(1 for f in _kmm_logs() for l in window_lines(f, r["start"], r["next"]) if re.search(r"(?i)\berror\b|traceback|attempt to", l))
+        loads = sum(1 for l in window_lines("KenshiLua.log", r["start"], r["next"]) if "world state loaded via" in l or "loaded via index" in l)
+        rows.append((mins, span, crash, errs, loads))
+        out.append(f"  launch {r['n']} {r['start']:%m-%d %H:%M}: {mins:.0f} min, game days {span}"
+                   + (f" (day {min(days)}..{max(days)})" if days else " (no day marks)")
+                   + f", crash {'YES' if crash else 'no'}, KMM errors {errs}, world loads {loads}")
+    last = rows[-3:]
+    if len(last) < 3:
+        out.append(f"  criterion 1: {len(last)} launch(es) in the window, three ordinary sessions in a row are needed")
+        return out
+    yn = lambda b: "yes" if b else "NO"
+    out.append(f"  criterion 1 over the last 3 launches: each >= 60 min {yn(all(x[0] >= 60 for x in last))}, "
+               f"game days >= 30 ({sum(x[1] for x in last)}) {yn(sum(x[1] for x in last) >= 30)}, "
+               f"no crash and no KMM error {yn(not any(x[2] or x[3] for x in last))}, an in-session load {yn(any(x[4] >= 2 for x in last))}"
+               " (game days: [day N] marks of the Nemesis, Outlaws and Fates logs)")
+    return out
+
+
+def pillars_section(t0, runs, data_lines=None):
+    """ADR 0007: per pillar every passive and random sign, seen or not, with its proof; criterion 1 (sessions) first."""
+    runs = runs or [{"n": 1, "start": t0, "next": None, "last": t0, "bare": False}]
+    out = ["sessions (ADR 0007 criterion 1):"] + sessions_count(runs)
+    try:
+        p4 = p4_rivals(t0)
+    except Exception:
+        p4 = []
+    try:
+        walls = walls_fights(t0)
+    except Exception:
+        walls = []
+    ctx = {"data": data_lines if data_lines is not None else data_signs_section(), "p4": p4, "walls": walls}
+    out.append(f"pillar signs over {len(runs)} launch(es); a passive sign counts when seen in every one of the 3 sessions, "
+               "a random one when seen once (criterion 2):")
+    miss = []
+    for pil, kind, label, readers, note in PILLARS:
+        if not readers:
+            out.append(f"  {pil} {kind} {label}: no reader ({note})")
+            continue
+        per, ev = None, ""
+        for rd in readers:
+            pr, e = _sign_hit(rd, runs, ctx)
+            per = pr if per is None else [a or b for a, b in zip(per, pr)]
+            ev = ev or e
+        k = sum(per)
+        if k:
+            out.append(f"  {pil} {kind} {label}: seen {k}/{len(runs)} launches; {ev}" + (f" ({note})" if note else ""))
+        else:
+            out.append(f"  {pil} {kind} {label}: not seen; reads: " + ", ".join(rd[1] + (" " + rd[2] if len(rd) > 2 else "") for rd in readers))
+            miss.append(f"{pil} {label}")
+    out.append("not seen: " + ("; ".join(miss) if miss else "none"))
+    out.append("state.md signs with no log reader:")
+    out += [f"  {a}: {b}" for a, b in STATE_NO_READER]
+    out.append("state.md signs with a marker (module markers above): journal echo, hazard cell, caravan wait, caravan escort, "
+               "assassin order, assassin sent, PAY PROBE, wpn probe, wpn FAIL, hook call reached Lua, PROBE r12_recruiting, PROBE l13_bail")
+    return out
+
+
 def main():
     vault_lines = vault_section()
     since_t = since_arg(sys.argv[1:]) or last_report_time()
@@ -2780,7 +2943,9 @@ def main():
     parts += ["--- здоровье и защиты (кладовая сейва, чужие моды, рост сейва) ---"] + vault_lines
     parts += [foreign_mods_changed()] + health_section(drv, write="--no-offsets" not in sys.argv)
     parts += ["--- одежда NPC (свежий сейв) ---", run_tool("save_report.py").strip(), gear_freq_line()]
-    parts += ["--- data signs (newest save) ---"] + data_signs_section()
+    ds = data_signs_section()
+    parts += ["--- data signs (newest save) ---"] + ds
+    parts += ["--- pillars (ADR 0007) ---"] + pillars_section(t0, sel, ds)
     parts += ["--- мир движка по сейвам сессии ---"] + runtime_off() + world_unseen(t0) + world_by_saves(t0)
     txt = "\n".join(parts)
     open(os.path.join(LOGS, "session_last.txt"), "w", encoding="utf-8").write(txt)

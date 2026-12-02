@@ -45,7 +45,7 @@ def writers(logname):
         return [p for p, (t, _) in SRC.items() if "debug.log" in t or "debug_log" in t or "KC.sub_log" in t]
     if logname == "chronicle.log":
         return [p for p, (t, _) in SRC.items() if "chronicle" in t or "KC.emit(" in t]   # KC.emit пишет chronicle.log (Base)
-    return [p for p, (t, _) in SRC.items() if logname in t]
+    return [p for p, (t, _) in SRC.items() if logname in t or (logname == "probe.log" and "P.emit" in t)]   # dialogue probes emit through P.emit
 
 
 def kenshilua_only(fn, txt):
