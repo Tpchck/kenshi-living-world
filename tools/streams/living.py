@@ -978,6 +978,27 @@ def _wardens(L, R):
         L.rep("wardens", "eat_packages")
 
 
+def _ko_eat(L, R):
+    """docs/ideas/cages-and-beasts.md K6(b): one wolf package (aggressive, no smell) gets the vanilla task EAT_A_RANDOM_KO_BODY
+    (eating any bodies, enum 233, no vanilla user) in place, below corpses and below the attack goal, so a pack eats a downed body
+    only when no fight is left. No new record. Counters liv_ko_eat_{packages,squads,missing}."""
+    M = L.M
+    task, sid = R["task"], R["package"]
+    if task not in M or M[task].type_name != "AI_TASK" or sid not in M or M[sid].type_name != "AI_PACKAGE":
+        L.rep("ko_eat", "missing")
+        return
+    it = L.s.change(sid)
+    if it is None:
+        L.rep("ko_eat", "missing")
+        return
+    for cat, w in (("Leader AI Goals", int(R["weight"])), ("Squad AI Goals", 0)):
+        if cat in M[sid].refs and task not in {r.target for r in SY._live(M[sid].refs[cat])}:
+            it.refs[cat] = list(it.refs.get(cat, [])) + [Ref(task, int(R["from"]), int(R["to"]), w)]
+    L.rep("ko_eat", "packages")
+    L.rep("ko_eat", "squads", sum(1 for q in L.ctx.all("SQUAD_TEMPLATE") if L.ctx.in_game(q.sid) and not q.values.get("REMOVED")
+                                  and any(r.target == sid for r in SY._live(q.refs.get("AI packages", [])))))
+
+
 def _road_package(L, R, src):
     """Own copy of one road package of the hunters with the arrest and cage goals added (a goal already listed is kept)."""
     base = L.s.mb.resolve(src)
@@ -1228,7 +1249,7 @@ def _write_lua(path, data):
 
 ROWS = (("medicine", _medicine), ("rumors", _rumors), ("aftermath", _aftermath), ("arrival", _arrival), ("beasts", _beasts), ("bars", _bars),
         ("law", _law), ("road_hunters", _road_hunters), ("street", _street), ("carriers", _carriers), ("beggars", _beggars),
-        ("prices", _prices), ("slavery", _slavery), ("wardens", _wardens), ("mob", lambda L, R: __import__("lawrank").mob(L, R)),
+        ("prices", _prices), ("slavery", _slavery), ("wardens", _wardens), ("ko_eat", _ko_eat), ("mob", lambda L, R: __import__("lawrank").mob(L, R)),
         ("rank", lambda L, R: __import__("lawrank").rank(L, R)), ("bribe", lambda L, R: __import__("lawrank").bribe(L, R)),
         ("races_add", _races_add),
         ("frontline", lambda L, R: __import__("frontline").apply(L, R)),

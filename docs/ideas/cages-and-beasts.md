@@ -27,8 +27,8 @@ Rows L11, L12, K6 (L17 dropped) of the synthesis second pass. Data only; rules/l
 
 ## K6 Beasts raid fields
 - (a) K6(a) is vanilla (race AI goal 43892): rebirth.mod gives the River Raptor (44910) and Swamp Raptor (42071) races crop eating, so nothing is built.
-- (b) EAT_A_RANDOM_KO_BODY (233): NOT built. No first-call sign is possible without Lua, and no vanilla record uses
-  it. Reopen with a one-species probe record and a runtime sign.
+- (b) EAT_A_RANDOM_KO_BODY (233): built 02.12 as one probe: added in place to the wolf package 96239 (living `ko_eat`, stream-living.md). No vanilla
+  record uses it; the engine run is unproven.
 
 ## Passive signs (a save or log)
 - Shek patrol platoons beside emptied cages; a caged non-player gone after a patrol passed.

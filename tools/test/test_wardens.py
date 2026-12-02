@@ -62,6 +62,13 @@ def main():
     for k in ("wardens",):
         om = run(ctx, dict(R, **{k: dict(R[k], enabled=False)}), rows)[1]
         assert not [i for i in om.items if i.sid.startswith("819")]
+    # K6(b): the wolf package gets the KO-body task in place (leader weight 60 under corpses 80 and attack 90), no new record
+    s2, m2 = run(ctx, R, (("ko_eat", living._ko_eat),))
+    K = R["ko_eat"]
+    assert s2.report["liv_ko_eat_packages"] == 1 and s2.report["liv_ko_eat_squads"] == 3 and not s2.report["liv_ko_eat_missing"], dict(s2.report)
+    pk = {i.sid: i for i in m2.items}[K["package"]]
+    got = [(r.v0, r.v1, r.v2) for r in pk.refs["Leader AI Goals"] if r.target == K["task"]]
+    assert got == [(0, 24, 60)] and not [i for i in m2.items if i.change == kmod.CHANGE_NEW], got
     print("OK", dict((k, v) for k, v in s.report.items() if k.startswith("liv_wardens")))
 
 

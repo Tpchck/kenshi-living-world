@@ -160,14 +160,17 @@
   },
   "prices": {
     "enabled": true,
-    "_doc": "Ценовой градиент: дешевле то, что земля фракции производит, дороже то, чего у неё нет (процент в val0, как в ванили). Уже указанный в культуре товар не трогается. empire lawless (по жителям базовых городов): гидропоника The Free City даёт Greenfruit, руины и мастерские техников (Expedition 4/5, The Old Prison, World's Ruin, The Free City) дают детали; пекарни и фермерской лавки как жителя там нет. empire but more worldly (города Free Traders: Holy Mines и Slave Farm S в их захвате): фермерские жители и пекарня, кузнецов и бронников нет.",
+    "_doc": "Ценовой градиент: дешевле то, что земля фракции производит, дороже то, чего у неё нет (процент в val0, как в ванили). Уже указанный в культуре товар не трогается. empire lawless (по жителям базовых городов): гидропоника The Free City даёт Greenfruit, руины и мастерские техников (Expedition 4/5, The Old Prison, World's Ruin, The Free City) дают детали; пекарни и фермерской лавки как жителя там нет. empire but more worldly (города Free Traders: Holy Mines и Slave Farm S в их захвате): фермерские жители и пекарня, кузнецов и бронников нет. Плоские места (E13, 02.12): Cult (7 записей TOWN: Cult Village, Farming Village cult, Brink Cultists; фермерские деревни) дешёвое зерно и зелень, дорогое железо; Machinist (фракция Machinists) дешёвые детали, дорогая еда; ashland (Sniper Tower, Barrier Tower, Ancient Ruins: форпосты без производства) еда дороже. Trade Ninjas, Mongrel, Resort Island без изменений: данные не говорят, что они производят.",
     "cultures": {
       "holy": {"Wheatstraw": 70, "Bread": 80, "Cactus Rum": 140, "Steel Bars": 125, "Armour Plating": 120},
       "empire": {"Rice Bowl": 80, "Fabrics": 85, "Bread": 115, "Iron Plates": 110},
       "shek": {"Iron Plates": 80, "Steel Bars": 85, "Armour Plating": 85, "Bread": 125, "Fabrics": 120},
       "Western Hive": {"Bread": 85, "Wheatstraw": 85, "Steel Bars": 130, "Leather": 120},
       "empire lawless": {"Greenfruit": 90, "Electrical Components": 90, "Gears": 90, "Bread": 115, "Wheatstraw": 115},
-      "empire but more worldly": {"Wheatstraw": 85, "Bread": 90, "Iron Plates": 110, "Steel Bars": 115}
+      "empire but more worldly": {"Wheatstraw": 85, "Bread": 90, "Iron Plates": 110, "Steel Bars": 115},
+      "Cult": {"Wheatstraw": 75, "Greenfruit": 85, "Bread": 85, "Iron Plates": 120, "Steel Bars": 125},
+      "Machinist": {"Gears": 85, "Electrical Components": 85, "Iron Plates": 90, "Bread": 120, "Wheatstraw": 120},
+      "ashland": {"Bread": 125, "Wheatstraw": 125, "Greenfruit": 120}
     }
   },
   "slavery": {
@@ -183,6 +186,11 @@
     "sid_base": 819000, "prefix": "KMM liberators: ",
     "free": {"task": "96796-rebirth.mod", "factions": ["Shek Kingdom"], "packages": ["2672-gamedata.base", "5201-gamedata.base"]},
     "eat": {"task": "97900-rebirth.mod", "skip_enum": 135, "packages": ["2677-gamedata.base", "50606-rebirth.mod", "66542-rebirth.mod", "1531903-rebirth.mod"], "from": 0, "to": 24, "weight": 100}
+  },
+  "ko_eat": {
+    "enabled": true,
+    "_doc": "K6(b), docs/ideas/cages-and-beasts.md. Vanilla task EAT_A_RANDOM_KO_BODY (43893, eating any bodies, enum 233) has no vanilla user (merged data: 3 third-party packages only, none for wolves). It is added in place to the package 96239 wolf patrol aggressive day (no smell) (squads Wolf Swarm, Bloodhound Swarm, Striped Hound Swarm): leader weight 60, below eating corpses 80 and the attack goal 90, so a pack eats a downed body only when no fight is left; the squad goal weight 0 as for corpses. The player's downed squad counts as a body too: that is the point (a lost fight against wolves is not safe). Unproven: that the engine runs the task as the name says. Passive sign: build counters liv_ko_eat_packages 1, liv_ko_eat_squads 3; in a save the package holds the task.",
+    "task": "43893-rebirth.mod", "package": "96239-rebirth.mod", "from": 0, "to": 24, "weight": 60
   },
   "mob": {
     "enabled": true,

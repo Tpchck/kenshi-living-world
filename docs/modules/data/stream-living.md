@@ -3,7 +3,7 @@ name: stream-living
 kind: data
 pillar: P3
 status: on
-switch: "rules/living.json: medicine, rumors, aftermath, beasts, bars, law, road_hunters, street, mob, rank, prices, slavery, frontline, roads, bridge (enabled flags)"
+switch: "rules/living.json: medicine, rumors, aftermath, beasts, bars, law, road_hunters, street, mob, rank, prices, slavery, ko_eat, frontline, roads, bridge (enabled flags)"
 files:
   - "tools/streams/living.py"
   - "tools/streams/street.py"
@@ -134,8 +134,7 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
   LIBERATE_ALL_THE_PRISONERS (they free any captive, the player's too; the Holy Nation keeps slaves and is left out); the Cannibals at home
   packages that hold cages get EAT_A_RANDOM_CAGE_OCCUPANT_MEASURED_RATE (the vanilla task 97900 "at a sensible rate", enum 282, the one the fish residents hold; hours 0-24, weight 100) only where they hold no vanilla
   KILL_A_RANDOM_CAGE_OCCUPANT (enum 135, `eat.skip_enum`): 2677, 50606 and 66542 have it, so cages already empty there and the eat task would double the rate (vanilla refs are not removed, so no replacing); only 1531903 (skinbandits hidden) gets it (`liv_wardens_eat_skipped_kill` 3); captives are eaten over
-  time, the player's too; death in cages not built (no day count in data); raptor crop eating is vanilla (race goal 43892), EAT_A_RANDOM_KO_BODY not
-  built; the Moll writings as contraband dropped (zero value). Passive signs: emptied cages after a Shek patrol, captives gone from cannibal cages.
+  time, the player's too; death in cages not built (no day count in data); raptor crop eating is vanilla (race goal 43892); the Moll writings as contraband dropped (zero value). Passive signs: emptied cages after a Shek patrol, captives gone from cannibal cages.
   Unproven in game: both effects.
 - `roads` (docs/ideas/synthesis.md wave A, playtest word 29.11; tools/streams/roads.py; each part has its own switch, counters
   `liv_roads_<part>_*`, test tools/test/test_roads.py; new game):
@@ -232,3 +231,14 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
 
 ## Duplicates
 - Runtime Rumors (planned) and Bridge overlap rows `rumors` and `bridge`: data states are the owner, runtime only answers reserved states.
+
+- `prices` flat places (E13, 02.12): three more cultures with no prices of their own get a short gradient: Cult (farming villages of the Preacher
+  Cult and Brink Cultists, 7 TOWN records: cheap grain and greens, dear iron), Machinist (cheap parts, dear food), ashland (the Sniper and Barrier
+  Tower outposts of Ancient Ruins: food dearer). Trade Ninjas, Mongrel and Resort Island stay as they are (no data on what they make). Counters
+  `liv_prices_items` 40, `liv_prices_cultures` 9 on the merged data. Passive sign: those cultures hold `trade prices` in a save.
+- `ko_eat` (K6(b), 02.12; test test_wardens.py; counters `liv_ko_eat_{packages,squads,missing}`): the vanilla task EAT_A_RANDOM_KO_BODY (43893,
+  enum 233, no vanilla user) is added in place to the package 96239 "wolf patrol aggressive day (no smell)" (3 squads: Wolf, Bloodhound,
+  Striped Hound swarms): leader weight 60 under corpses 80 and attack 90, squad weight 0. No new record. The player's downed squad counts as a body.
+  Unproven: that the engine runs the task as named. Passive sign: the package holds the task in a save; wolves beside a downed squad's loss.
+- L13 guild cover (02.12): closed as vanilla. Shinobi rank already turns the territorial bully off (dialogue 9851, `DC_FACTION_RANK < 1`); the
+  UC racists attack by race, not by rank, so a rank pass for them would be invented lore. Ransom still waits for a probe sign.
