@@ -165,6 +165,11 @@ local function prey_animal(rc)
   local ok, an = pcall(function() return rc.ch:isAnimal() end)
   return ok and an ~= nil and an ~= false   -- isAnimal() gives the animal object (nil for people), never plain true
 end
+-- T8 (aftermath, 02.12): a refugee column, a caravan or a wanderer group that Traces itself put on the road (TRV list, same platoon key as the
+-- snapshot) is prey even when it stands whole: it carries no fight, so a predator pack or an ambush may go after it ("every fall leaves a hungry
+-- gap that someone fills"). SLOW.trv.of is set where the TRV list lives. Travellers are preferred (distance weighted by trav_w).
+-- (the hook table lives in SLOW.trv: the chunk is at the 200-local limit)
+SLOW.trv = { kinds = { refugees = true, caravan = true, wanderer = true }, of = function() return nil end, hit = function() end }
 local function prey(x, z, r, maxn, skip, hfid)
   if not hfid and skip then local only; for k in pairs(skip) do if only then only = false; break end; only = k end; if only then hfid = only end end
   local snap = get_snap(snap_ttl())
@@ -179,18 +184,24 @@ local function prey(x, z, r, maxn, skip, hfid)
         if not rc.down then up = up + 1; hrec = hrec or rc end
       end
     end
-    if n > 0 and cx and not (skip and fid and skip[fid]) and (up <= maxn or up * 2 <= n) then
+    local trav = (n > 0 and up > 0 and (P or {}).trav_prey ~= false) and SLOW.trv.of(pk) or nil
+    if n > 0 and cx and not (skip and fid and skip[fid]) and (up <= maxn or up * 2 <= n or trav) then
       local d2 = (cx - x) ^ 2 + (cz - z) ^ 2
+      local rk = trav and d2 * ((P or {}).trav_w or 0.25) or d2   -- ranking key: travellers count nearer; the radius test uses the real distance
       local rec = hrec or recs[1]
-      if d2 <= r2 and (not bi or d2 < bi.d2) and not prey_animal(rec) and prey_hostile(hfid, fid) then
-        bi = { fid = fid, pkey = pk, n = n, standing = up, d2 = d2, rec = rec }
+      if d2 <= r2 and (not bi or rk < bi.rk) and not prey_animal(rec) and prey_hostile(hfid, fid) then
+        bi = { fid = fid, pkey = pk, n = n, standing = up, d2 = d2, rk = rk, rec = rec, trav = trav }
       end
     end
   end
   if not bi then return nil end
   local okh, h = pcall(function() return bi.rec.ch:getHandle() end)
   if not (okh and h) then return nil end
-  best = { fid = bi.fid, pkey = bi.pkey, n = bi.n, standing = bi.standing, d = math.floor(math.sqrt(bi.d2)) }
+  best = { fid = bi.fid, pkey = bi.pkey, n = bi.n, standing = bi.standing, d = math.floor(math.sqrt(bi.d2)), trav = bi.trav }
+  if bi.trav then
+    local nh = SLOW.trv.hit()   -- counts prey_trav in the stats (stats is declared further down)
+    if nh and nh <= 20 then dlog(string.format("prey: %s %s column is the pick (%d standing)", tostring(bi.fid), tostring(bi.trav), bi.standing)) end
+  end
   return h, best
 end
 -- S5 (2026-11-15): в игре снимок Gov живёт один кадр (метка getTimeStamp), и каждый вызов в новом кадре — полная перестройка (~5 вызовов API
@@ -1414,6 +1425,12 @@ local function dest_town(plan, fid)   -- объект города назнач�
   if not x then return nil end
   return town_of(plan.owner or fid, x, z) or town_of(fid, x, z)
 end
+SLOW.trv.hit = function() stats.prey_trav = (stats.prey_trav or 0) + 1; return stats.prey_trav end
+SLOW.trv.of = function(pk)   -- T8: the kind of a registered refugee, caravan or wanderer group of this platoon key, else nil
+  if not pk then return nil end
+  for i = 1, #TRV do local t = TRV[i]; if t.key == pk and SLOW.trv.kinds[t.kind] then return t.kind end end
+  return nil
+end
 local function trv_register(kind, fid, pl, sx, sz, plan, id, tx, tz, nat)   -- nat: отряд ведёт ядро (U1) — без своего деспавна
   if pl == nil then return end   -- спавна не было (нет шаблона): путника без отряда не заводим
   if #TRV >= (RP().max_live or 6) then table.remove(TRV, 1) end
@@ -1773,7 +1790,8 @@ function RD.ASN.on_ev(ev)
   if RD.RC("assassin", "enabled", true) == false then return end
   local pf = CFG.player_faction
   if ev.type == "leader_killed" and ev.by_player and ev.b and ev.b ~= pf and TR.factions[ev.b] then RD.ASN.add("avenge", ev.b, nil, ev.leader_name)
-  elseif ev.type == "town_captured" and ev.a and ev.b and ev.a ~= pf and ev.b ~= pf and TR.factions[ev.b] and TR.factions[ev.a] then RD.ASN.add("rival", ev.b, ev.a, nil) end
+  elseif ev.type == "town_captured" and ev.a and ev.b and ev.a ~= pf and ev.b ~= pf and TR.factions[ev.b] and TR.factions[ev.a] then RD.ASN.add("rival", ev.b, ev.a, nil)
+  elseif ev.type == "actor_rival" and ev.a and ev.a ~= pf and TR.factions[ev.a] then RD.ASN.add("rival_squad", ev.a, nil, nil) end   -- ACTOR: a faction marked the player's warband (docs/ideas/player-warband-actor.md); aimed at the player
 end
 function RD.ASN.pick_player(fid, pc)   -- the player character with the highest bounty to the faction (else the given one): char, name
   local best, ba, bn = nil, -1, nil

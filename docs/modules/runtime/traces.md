@@ -147,3 +147,13 @@ A template with a data purse (vendor money kept from its model squad; list `purs
   Log `assassin outcome: <why> <result>`, stats `assassin_killed|down|wiped|gave_up`, event `assassin_done` (told by Rumors). Unproven in game.
 - News: events `road_wait`, `road_escort`, `assassin_<avenge|bounty|rival>` (no target name) go to the chronicle and are told by Rumors (docs/modules/runtime/rumors.md).
 - Unproven in game: the assault squad reaching its target, an escort keeping pace, `leader_killed` with by_player arriving as designed.
+
+## Travellers as prey (T8, 02.12)
+- `KMM_Traces.prey` (used by Predators ambushes and herd-trail packs) also counts a refugee column, caravan or wanderer group that Traces itself put
+  on the road (the `TRV` list, same platoon key as the snapshot) as prey while it stands whole; travellers rank nearer (distance x `params.traces.trav_w`,
+  default 0.25; the radius test stays real). Switch `params.traces.trav_prey` (default on). No new engine call: the pack is aimed by the proven
+  `target_handle` / `assault` path of the same requests.
+- Signs (debug.log): `prey: <fid> <kind> column is the pick (<n> standing)` (first 20), stat `prey_trav`; Predators/Herds lines `ambush ... goes after`, `pred pack ... after`.
+  Unproven in game: that an ambush really reaches and fights a moving column (the assault order itself is still marked U).
+- The fall of a faction already sends starving refugee columns (`faction_fell`, famine); the beasts of the gap come from the data row `aftermath.carrion`
+  (docs/modules/data/stream-living.md).

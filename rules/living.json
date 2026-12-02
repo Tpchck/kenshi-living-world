@@ -41,7 +41,14 @@
     "max_biomes": 8,
     "weight": 0.5,
     "max_per_biome": 3, "share_cap": 0.08,
-    "_cap_doc": "T-010 step 6: at most 3 dead bosses make remnants in one biome and all remnants together take at most 8 % of its spawn weight (identical marauder and drifter copies stacked in shared biomes)"
+    "_cap_doc": "T-010 step 6: at most 3 dead bosses make remnants in one biome and all remnants together take at most 8 % of its spawn weight (identical marauder and drifter copies stacked in shared biomes)",
+    "carrion": {
+      "enabled": true,
+      "_doc": "T8: one pack of carrion eaters per dead boss, a copy of the region's own animal-only squad whose name matches name_rx (hyenas, jackals, wild dogs), gated by the boss state, spawning only in the biomes where the source already spawns, at weight x its chance, up to share_cap of a biome's spawn weight (on top of its own accounting with the remnants).",
+      "name_rx": "hyena|jack|bog dog|dune dog|boneyard wolf|wolf pack|carrion",
+      "skip_rx": "puppy|hatchling|lone ",
+      "weight": 0.4, "share_cap": 0.04
+    }
   },
   "arrival": {
     "enabled": true,

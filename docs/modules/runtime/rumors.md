@@ -69,7 +69,7 @@ Returned in T-003 from the parent of a4f55e1 (v0 with V2 to V6). Reads the condu
 
 ## Road and assassin news (02.12)
 - Traces emits `road_wait` (a caravan trip held back by hazard weight; once per job, destination town named), `road_escort` (guards sent beside a caravan) and
-  `assassin_avenge` / `assassin_bounty` / `assassin_rival` (when the squad is sent; `b` = the taker's faction for a rival order). Each type has four English
+  `assassin_avenge` / `assassin_bounty` / `assassin_rival` / `assassin_rival_squad` (the last: a faction marked the player's warband as a rival; when the squad is sent; `b` = the taker's faction for a rival order). Each type has four English
   forms in the text table; `road_wait` and `road_escort` are noisy types (cap 1 a day, weight 0.8 and 0.6). Assassin lines never name the target: the event
   carries no target name. No `war_backed` gate (the event is itself the spawned squad).
 - Outcome: `assassin_done` (field `result` killed | down | wiped | gave_up) picks the pool `assassin_done_<result>`; only killed and down with an NPC target

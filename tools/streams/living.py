@@ -352,6 +352,47 @@ def _own_squads(L, f, biomes):
     return sorted(((v, k) for k, v in out.items()), key=lambda x: (x[0], SY._numkey(x[1])))
 
 
+def _carrion(L, CR, crx, v, name, wes, take, total, placed):
+    """T8 (roadmap, "every fall leaves a hungry gap that someone fills"): one pack of carrion eaters (hyenas, jackals, wild dogs,
+    named by rules aftermath.carrion.name_rx) joins the roaming squads of the biomes of a dead boss, gated by the same world state.
+    The species is the region's own: an animal-only squad of the boss's biomes' homeless spawns (no human member, no unique
+    character), the one with the most spawn weight in `take`; its copy spawns only in the biomes where the source already spawns, at
+    `weight` of its own chance, inside the aftermath share cap. A boss whose region has no such pack gets none. -> True when made."""
+    s, M = L.s, L.M
+    if crx is None:
+        return False
+    cand = {}   # source squad sid -> {biome: weight}
+    for b in take:
+        for r in SY._live(M[b].refs.get("homeless spawns", [])):
+            q = M.get(r.target)
+            if q is None or q.type_name != "SQUAD_TEMPLATE" or not crx.search(q.name or "") or re.search(CR.get("skip_rx", "^$"), q.name or "", re.I):
+                continue
+            if any(SY._live(q.refs.get(c, [])) for c in ("squad", "squad2", "leader")) or not any(SY._live(q.refs.get(c, [])) for c in ("animals", "animals2")):
+                continue
+            cand.setdefault(q.sid, {})[b] = max(cand.get(q.sid, {}).get(b, 0), r.v0 or 1)
+    if not cand:
+        L.rep("aftermath", "carrion_none")
+        return False
+    src = sorted(cand, key=lambda k: (-sum(cand[k].values()), SY._numkey(k)))[0]
+    plan = []
+    for b, w in sorted(cand[src].items()):
+        wt = max(1, int(round(w * float(CR.get("weight", 0.4)))))
+        if total.get(b):
+            wt = min(wt, int(total[b] * float(CR.get("share_cap", 0.04))) - placed[b])
+        if wt >= 1:
+            plan.append((b, wt))
+    if not plan:
+        L.rep("aftermath", "carrion_skip_cap")
+        return False
+    q = _clone_squad(L, f"after:carrion:{v}", src, f"Carrion pack after {name}", wes)
+    for b, wt in plan:
+        s.add_refs(b, "homeless spawns", [Ref(q.sid, wt, 0, 0)])
+        placed[b] += wt
+        L.rep("aftermath", "carrion_spawns")
+    L.rep("aftermath", "carrion_squads")
+    return True
+
+
 def _aftermath(L, R):
     """Remnants of a dead boss spawn where his gang roams, copied from the weakest own roaming squads of his faction (E3: the
     faceless marauder and drifter templates are gone; "marauders" takes the weakest squad, "drifters" the next one, or the same
@@ -366,6 +407,9 @@ def _aftermath(L, R):
     if share or cap_n:
         for b in L.ctx.all("BIOME_GROUP"):
             total[b.sid] = sum(max(0, r.v0 or 0) for r in SY._live(b.refs.get("homeless spawns", [])))
+    CR = R.get("carrion") or {}
+    cplaced = collections.Counter()   # carrion packs keep their own share of a biome
+    crx = re.compile(CR["name_rx"], re.I) if CR.get("enabled") and CR.get("name_rx") else None
     for v, f, wes in _gang_victims(L, R):
         biomes = hb.get(f, {})
         if not biomes or len(biomes) > int(R["max_biomes"]):
@@ -399,6 +443,8 @@ def _aftermath(L, R):
                 L.rep("aftermath", "biome_spawns")
             L.rep("aftermath", "squads")
             made = True
+        if CR.get("enabled") and take:   # T8: carrion eaters fill the gap the fallen gang leaves (own species of the region)
+            made = _carrion(L, CR, crx, v, name, wes, take, total, cplaced) or made
         if made:
             for b in take:
                 used[b] += 1

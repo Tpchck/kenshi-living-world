@@ -27,6 +27,9 @@ Part of the fix stream, right after synergy. Each row has its own switch and cou
 - Wave A: `medicine` (FACTION `heals strangers` for listed factions, lines `EV_HEALING_OTHER_START` / `_FINISHED`); `rumors` (shopkeepers and barmen talk
   about a dead revenge boss or "Player is enemy of ...");
   `aftermath` (marauders and drifters spawn in biomes where the boss's faction roams, gated by his state; 278 of 754 vanilla spawns are gated this way);
+  `aftermath.carrion` (T8): one pack of carrion eaters per dead boss, a copy of the region's own animal-only squad named by `name_rx` (hyenas, jackals, wild dogs),
+  gated by the same boss state, only in biomes where the source already spawns, weight x0.4, at most 4 % of a biome's spawn weight; counters
+  `liv_aftermath_carrion_squads`, `_carrion_spawns`, `_carrion_none`, `_carrion_skip_cap`; squads named "Carrion pack after <boss>" (15 on the current data);
   `bars` (gang survivors by tier T1-T4,
   up to 4 squads in TOWN bar squads of the 3 nearest towns; recruit 8-5 %, seasoned 5 %, veterans 3-2 %, returners 3 % only T4; may ask to join via
   `EV_GET_UP_PEACE`, `DC_IS_RECRUITABLE`,

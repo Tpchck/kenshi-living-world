@@ -137,6 +137,19 @@ def checks(tmp, reg_real):
                   f"{q.name}: no biome spawn")
         k = {q.name.rsplit("(", 1)[1] for q in qs}
         check(len(qs) == 2 and k == {"marauders)", "drifters)"}, f"{name}: kinds {k}")
+    # ---- T8 carrion ----
+    car = [it for it in new if it.type_name == "SQUAD_TEMPLATE" and it.name.startswith("Carrion pack after ")]
+    check(car, "no carrion packs")
+    check(s1.report.get("liv_aftermath_carrion_squads", 0) == len(car), "carrion counter differs from the squads made")
+    wes_set = set(wes_of.values())
+    for q in car:
+        check(not any(synergy._live(q.refs.get(c, [])) for c in ("squad", "squad2", "leader")), f"{q.name}: human member")
+        check(any(synergy._live(q.refs.get(c, [])) for c in ("animals", "animals2")), f"{q.name}: no animals")
+        ws = [r.target for r in q.refs.get("world state", [])]
+        check(len(ws) == 1 and ws[0] in wes_set, f"{q.name}: world state is not a boss state")
+        bs = [b for b in m1.items if b.type_name == "BIOME_GROUP" and any(r.target == q.sid for r in b.refs.get("homeless spawns", []))]
+        check(bs, f"{q.name}: no biome spawn")
+    print("T8 carrion packs:", len(car))
     check(s1.report.get("liv_aftermath_skip_no_squad", 0) >= 0, "report key")
     print("E3 bosses with remnants:", len(by_boss), "skipped no squad:", s1.report.get("liv_aftermath_skip_no_squad", 0))
 
