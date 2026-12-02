@@ -193,6 +193,30 @@ function M.give(leader, rel)
   return ok
 end
 
+-- exit wave 3: levers for other modules. empty_ruin: the ruin crates are carried off when the cell loads (existing dug/dfid mark of the
+-- loot pass, valid dug_ttl days). forge_champion: a faction champion with a relic (given to the leader when his squad loads).
+function M.empty_ruin(site_sid, fid, day)
+  local c = C(); local R = c and st(); if not (R and site_sid) then return false end
+  day = day or c.day(); local u = M.ruin(R, site_sid, day)
+  u.dug, u.dfid, u.done, u.stash = day, fid, nil, nil
+  M.stats.ruin_emptied = (M.stats.ruin_emptied or 0) + 1
+  log(string.format("acted ruin_empty: %s by %s", tostring(site_sid), tostring(fid)))
+  return true
+end
+function M.forge_champion(fid)
+  local c = C(); local R = c and st(); if not (R and fid and c.alive(fid)) then return false end
+  data(c)
+  if R.champ[fid] or count(R.champ) >= P.max_champ then return false end
+  local day = c.day()
+  local rel
+  for _, site in ipairs(D and D.sites or {}) do rel = M.pick_relic(R, day, site); if rel then break end end
+  if not rel then return false end
+  R.champ[fid] = { relic = rel.sid, since = day, untl = day + P.champ_days, spawns = 0, last = -99, fails = 0, site = "a forge", issued = 0 }
+  R.taken[rel.sid] = day
+  M.stats.forged = (M.stats.forged or 0) + 1
+  log(string.format("acted champion: %s forged %s", tostring(fid), tostring(rel.sid)))
+  return true
+end
 function M.finish(c, R, S, day, e)
   R.exp[tostring(e.id)] = nil
   local rel = relic_by(e.relic)
@@ -204,6 +228,7 @@ function M.finish(c, R, S, day, e)
     M.stats.won = M.stats.won + 1
     emit(c, R, { type = "relic_found", a = e.fid, text = string.format("The expedition of %s came back with the relic %s from the nameless ruins beyond %s; it is now with their best fighter", c.name(e.fid), relic_text(rel), e.sname) })
     hist(R, string.format("%.0f win %s %s", day, e.fid, e.relic))
+    pcall(M.empty_ruin, e.site, e.fid, day)   -- far success: the crates of the ruin are carried off when the player arrives (loot pass, dug_ttl)
   else
     local f = S.F[e.fid]
     if f and f.alive then f.strength = f.strength * (1 - P.loss) end

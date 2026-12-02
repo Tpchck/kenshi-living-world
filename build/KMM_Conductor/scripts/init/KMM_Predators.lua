@@ -569,6 +569,16 @@ local function found(C, e, day, tm, list)
   end
 end
 
+-- exit wave 3: a far robbery leaves a wrecked-caravan trace. Traces kind "waylay" (queued until the cell loads): robbers of the nest
+-- fall on the victim's caravan between its towns. Traces rejected -> counter, the number path above stays.
+local function waylay_trace(C, e, n, victim, A, B, cnt)
+  local T = T_(); if not (T and T.request) then return end
+  local ok, acc = pcall(T.request, { tag = "waylay", fid = n.fid, to_fid = victim, from_x = n.x, from_z = n.z, to_x = (A.x + B.x) / 2, to_z = (A.z + B.z) / 2,   -- ptr: key (faction ids)
+                                     persist = true, cargo = cnt, why = "predator_raid" })
+  if ok and acc then stat(e, "waylay_queued"); dlog(string.format("acted waylay: %s ambushed a %s caravan near %s", tostring(n.fid), tostring(victim), tostring(n.a)))
+  else stat(e, "waylay_rejected") end
+end
+
 local function raids(C, e, n, day, tm)
   local rs = C.road_state(); if not rs then return end
   local A, B = tm[n.a], tm[n.b]; if not (A and B) then return end
@@ -589,6 +599,7 @@ local function raids(C, e, n, day, tm)
         if cat and cnt > 0 then pcall(C.loot_add, n.fid, cat, cnt, victim) end
         n.loot = n.loot + cnt; n.raids = n.raids + 1; n.power = math.min(4, n.power + 0.25)
         stat(e, "caravans_lost"); stat(e, "cargo_lost", cnt)
+        pcall(waylay_trace, C, e, n, victim, A, B, cnt)
         if not n.said or day - n.said >= 3 then
           n.said = day
           local txt = string.format("%s %s caravans between %s and %s.", C.name(n.fid), (C.verb and C.verb(n.fid, "ambushes", "ambush") or "ambush"), A.name or n.a, B.name or n.b)

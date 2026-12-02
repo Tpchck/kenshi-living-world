@@ -480,6 +480,14 @@ function M.cluster(D, o)   -- куда можно кочевать: родной
   if h then for _, a in ipairs(h.adj) do if D.regions[a] then ok[a] = true end end end
   return ok
 end
+-- exit wave 3: far outcomes leave a trace the player finds later. Queued in Traces (materializes when the cell loads); a refusal is counted.
+function M.far_req(O, o, job, key)
+  local T = rawget(_G, "KMM_Traces")
+  if M.cfg().far_trace == false or not (T and T.request and o.x) then return false end
+  local ok, acc = pcall(T.request, job)
+  if ok and acc then M.dstat(key); return true end
+  M.dstat(key .. "_rejected"); return false
+end
 function M.act(C, O, D, cfg, o, day)
   local x = M.lean(cfg, o, math.random())
   local r = D.regions[o.r] or D.regions[o.hr]
@@ -541,6 +549,10 @@ function M.act(C, O, D, cfg, o, day)
     if o.t >= 1 and math.random() < 0.35 then M.emit(C, D, o, "outlaw_raid", string.format("A caravan was robbed on the roads of %s; witnesses name %s. Bounty now %d cats.", o.r, o.n, o.b),
            t and { town_sid = t.sid, town_name = t.name, b = t.fid } or nil) end
     M.stats.raid = M.stats.raid + 1
+    if M.far_req(O, o, { tag = "waylay", fid = o.g, to_fid = victim, from_x = o.x, from_z = o.z, to_x = t and t.x or o.x, to_z = t and t.z or o.z,   -- ptr: key (faction ids)
+                         persist = true, why = "outlaw_raid" }, "far_waylay") then
+      M.log(string.format("acted waylay: %s robs a %s caravan near %s", o.n, tostring(victim), t and t.name or o.r))
+    end
   elseif o.t >= 2 and x < cfg.w_roam + cfg.w_racket + cfg.w_raid + cfg.hire_p and M.hire(C, O, D, cfg, o, r, day) then
     return
   elseif x < cfg.w_roam + cfg.w_racket + cfg.w_raid + cfg.w_join then
@@ -761,6 +773,16 @@ function M.face_mult(o, hunted)   -- the multiplier of the justice roll for this
   if hunted then return cfg.face_hunt or 1.3 end
   return 1 - ((g == 2) and (cfg.face_cut or 0.5) or (cfg.face_cut_low or 0.25))
 end
+function M.far_justice(C, O, D, cfg, o)   -- the law's hunters go to the place of the arrest: a patrol of the owner's law, HUNT_BOUNTIES (proven goal)
+  if not o.lf or o.lf == o.g or not o.x then return end
+  local sid = M.tier_sid(D, o.lf, 1); if not sid then return end
+  local tw
+  for _, t in ipairs((D.regions[o.r] or {}).towns or {}) do if t.fid == o.lf or M.law(t.fid) == o.lf then tw = t; break end end
+  if M.far_req(O, o, { tag = "manhunt", fid = o.lf, sid = sid, n = 1, size = 4, from_x = tw and tw.x or o.x, from_z = tw and tw.z or o.z,
+                       to_x = o.x, to_z = o.z, on_spawn = function(pls) pcall(M.hunt_goal, { tn = o.r, oi = o.i }, pls) end }, "far_justice") then
+    M.log(string.format("acted hunters: patrol of %s sent to %s where %s was taken", tostring(o.lf), tostring(o.r), o.n))
+  end
+end
 function M.justice(C, O, D, cfg, o, day)
   local p = math.min(cfg.justice_max, cfg.justice_base + o.b * cfg.justice_per) * (1 - 0.15 * o.t)
   local hunted = M.hunted(O, o.r)
@@ -773,6 +795,7 @@ function M.justice(C, O, D, cfg, o, day)
     if r < p * fm and r >= p then M.stats.face_search = (M.stats.face_search or 0) + 1 end
     if r >= p * fm then return false end
   elseif math.random() >= p then return false end
+  M.far_justice(C, O, D, cfg, o)
   if math.random() < cfg.jail_p then
     o.st = "j"; o.un = day + math.random(15, 45)
     pcall(M.b1_npc_caught, o)   -- B1: пойман — рост награды сбрасывается

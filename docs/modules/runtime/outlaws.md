@@ -68,3 +68,6 @@ last_verified: 2026-11-23
 - NPC bounty growth has one owner: Outlaws. Nemesis rivals (`o.pg`) get their flat daily and per-meeting sums through `M.add_base(o, amt, deed)` (base `o.bb`, deed counted only for a meeting and only when the scaled amount is above 0), then B1 grows them by percent like any hunted record.
 - Posters: stream synergy `posters` makes WANTED posters for bosses; Outlaws owns the 8-14 model criminals only.
 - Vanilla bounty hunters execute; Outlaws spawns no hunters of its own.
+
+## Far outcomes leave a trace (exit wave 3)
+Far caravan robbery queues a Traces `waylay` request (log `acted waylay`, stat `far_waylay` / `far_waylay_rejected`); far justice queues a law patrol with HUNT_BOUNTIES to the arrest place (`acted hunters`, `far_justice`). Switch `outlaws.far_trace = false`. Carried-man cage handover: no proven lever, not done.

@@ -43,3 +43,6 @@ last_verified: 2026-11-23
 
 ## Duplicates
 - Vanilla military campaigns aim only at the player's town; war between NPC factions shows only through relations and raids. Siege is the NPC-vs-NPC case.
+
+## Fallback roll on the ground (exit wave 3)
+Fallback withdraw: defender strength x0.97 and an `attack_repelled` event (Traces COLUMN_OF sortie column; log `acted column`, stat `fb_repelled`). Fallback storm already ends in town_captured (garrison, refugees). Damaged gate: no lever.

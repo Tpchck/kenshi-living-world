@@ -451,6 +451,13 @@ finish = function(s, day, how, x)
     log("storm " .. s.town)
   else
     if fa then fa.strength = fa.strength * 0.93 end
+    if s.fb and fb then   -- fallback roll without a campaign: the garrison paid for the walls and its sortie shows (Traces COLUMN_OF attack_repelled)
+      fb.strength = fb.strength * 0.97
+      x.fb_repelled = (x.fb_repelled or 0) + 1
+      pcall(c.emit, { type = "attack_repelled", a = s.b, b = s.a, town_sid = s.town, town_name = s.tname, siege = true,
+                      text = string.format("%s drove %s back from the walls of %s at a cost; the garrison is thinner.", nm(s.b), nm(s.a), s.tname) })
+      log("acted column: fallback withdraw " .. s.town .. " -> attack_repelled (garrison -3%, sortie column queued)")
+    end
     x.lifted = (x.lifted or 0) + 1
     local k = standing(s)
     c.emit({ type = "siege_lifted", a = s.a, b = s.b, town_sid = s.town, town_name = s.tname, why = how, native = nat, squad = k, mark = k and "squad" or nil,
@@ -582,6 +589,7 @@ local function day_step(s, day, x)
     local pd = c.power(s.b) * CF.defender_mult
     local cap = c.cfg().factions[s.b] and c.cfg().factions[s.b].capital
     local ntowns = count(fb.towns)
+    s.fb = true   -- exit wave 3: the far outcome leaves an event Traces turns into a column on the ground
     if s.phase == "storm" and pa >= CF.storm_ratio * pd and s.town ~= cap and ntowns > 1 then finish(s, day, "storm", x) else finish(s, day, "withdraw", x) end
   end
 end

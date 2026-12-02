@@ -41,3 +41,6 @@ Source: parent of a4f55e1 (696 lines).
 
 ## Duplicates
 - Stream living `bars` (gang survivors) and stream traces veterans put named fighters in bars by data; Fates owns only model heroes, the bar rows are data.
+
+## Enslaved leaves a caravan (exit wave 3)
+Enslaved hero emits a `slave_caravan` event (Traces queues a slaver caravan; log `acted slave_caravan`, stat `slave_trace`; switch `fates.far_trace=false`). Defect (setFaction on a live squad) and wounded (limb lever) have no proven lever: not done.

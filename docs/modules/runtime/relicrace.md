@@ -44,3 +44,6 @@ last_verified: 2026-11-23
 ## Duplicates
 - Streams relics (`expeditions`) and tech make relics reachable by research. Ruin loot moves existing stacks between owners; the champion relic is a new item (`createItem`).
 - Lair loot and the champion prize are disjoint sets (fix.json treasure.edge_lairs `items` vs `prize`), so a relic has one source. The far-world lair is not loaded, so the runtime cannot take the real item; no save read shows a champion yet (relicrace.log has no win). A fix needs a data side decision (stream owner).
+
+## Far result on the ground (exit wave 3)
+Far success marks the ruin dug by the faction (`acted ruin_empty`, crates carried off when loaded, dug_ttl). Levers for other modules: `M.empty_ruin(site_sid, fid)`, `M.forge_champion(fid)` (`acted champion`; stats `ruin_emptied`, `forged`). Far failure: no lever, news only.

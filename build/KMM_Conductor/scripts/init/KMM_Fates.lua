@@ -531,6 +531,12 @@ function M.fate(C, F, W, cfg, h, day)
     h.st = "e"; h.un = day + math.random(15, 40)
     M.emit(C, W, h, "fate_enslaved", string.format("%s was taken by slavers near %s.", h.n, M.tname(W, h)), { status = "enslaved" })
     M.stats.slave = M.stats.slave + 1
+    if cfg.far_trace ~= false then   -- exit wave 3: a slaver caravan (Traces slave_caravan, queued) carries him from the place of capture
+      local okc = pcall(C.emit, { type = "slave_caravan", town_sid = h.s, town_name = M.tname(W, h), leader_name = h.n,
+                                  text = string.format("Slavers drive captives out of %s; %s is among them.", M.tname(W, h), h.n) })
+      M.stats.slave_trace = (M.stats.slave_trace or 0) + (okc and 1 or 0)
+      M.log("acted slave_caravan: " .. h.n .. " carried off from " .. tostring(M.tname(W, h)))
+    end
     return
   end
   if r < pd + cfg.capture_p + cfg.wound_p then

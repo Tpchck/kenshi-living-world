@@ -50,3 +50,6 @@ Returned in T-003 from the parent of 44459e8 (no-op since 16.11, deleted 17.11),
 ## Duplicates
 - Vanilla manhunter patrols, slave hunters, cannibal patrols, LOOTING and reavers in biome `homeless spawns` run the same loop by data (T-003 part 2 item 3
   raises their weight).
+
+## Far road_lost leaves a wreck (exit wave 3)
+A far raid also queues a Traces `waylay` request (log `acted waylay`; stats `waylay_queued`, `waylay_rejected`); the cargo number path stays.
