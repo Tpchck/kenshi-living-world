@@ -52,7 +52,7 @@ last_verified: 2026-11-23
   Bar Thugs (Dustcoat, Duster, Copperplate Sandogasa) wore the same desert coat look, and Free Traders wore Talon Armor MkI like Tech Hunters. Rows add a chance
   (0.5 per character template) at a piece of the faction's OWN culture that few others wear: Bounty Hunters Visored/Tsume/Police Helmet and Police Jacket MkI,
   Machinists Old World Raimant. Variants only, nothing removed, tier cap kept. Not done: Cyber Punks (own only the shared Sleeveless Dustcoat, kept), Free Traders
-  (own pieces are backpacks, the backpack stream), Bar Thugs (no character template reached; Iron Dome is T2). Counters `ctx:sight_<faction>` (offline: Bounty Hunters 5,
+  (own pieces are backpacks, the backpack stream), Bar Thugs (own pieces Padded Shirt T0 and Iron Dome T2; a test row on Iron Dome gave 0 picks: the tier cap of their poor templates stays below T2). Counters `ctx:sight_<faction>` (offline: Bounty Hunters 5,
   Machinists 2). Sign: Bounty Hunters in a new save show the Police Jacket or a visored helmet more often. Test tools/test/test_wardrobe_sight.py.
 - Weapon variants (tools/streams/weapon_share.py, rules `weapons.share`: `enabled`, `added_share` 35): the engine rolls once per
   CHARACTER weapon slot (val1) and walks the list in merge order adding up val2, so a ref past 100 never comes out (checked on
