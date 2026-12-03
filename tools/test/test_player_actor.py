@@ -1,7 +1,7 @@
 """Offline test of the player's warband actor (docs/ideas/player-warband-actor.md), engine stubs only (nothing here says the
 engine calls work in game):
 1. KMM_Conductor ACTOR: strength and band from the KMM_Nemesis.worth read, the daily log line, notoriety from deeds, a leader
-   fall and a knockout, the daily decay, the rival pick (event actor_rival, first decision line, cooldown);
+   fall, a knockout only counted, the daily decay, the rival pick (event actor_rival, first decision line, cooldown);
 2. KMM_Gov trace drain: at most 20 events a pass, the age filter, knockouts as hook events trace_ko, the load-gate pass drops,
    the drain wired into G.run, the first trace_id call under a probe lock (written to the temp folder and removed).
 Not covered here: the KMM_Traces order and the Nemesis growth pace (their modules are not loaded).
@@ -81,7 +81,7 @@ local n1 = G.trace_drain(false)
 check(n1 == 20 and #Q == 8, "at most 20 events a pass: " .. tostring(n1) .. " left " .. #Q)
 check(#KO == 2 and KO[1].hook == true and KO[1].attacker == 111 and KO[2].ranged == true, "two fresh knockouts as hook events: " .. #KO)
 check(G.trace.old == 1 and G.trace.other == 17 and G.trace.ko == 2, "old and other kinds counted: " .. G.trace.old .. "/" .. G.trace.other)
-check(math.abs(A.note - 14.425) < 1e-6, "only the player's knockout adds 0.3: " .. tostring(A.note))
+check(math.abs(A.note - 14.125) < 1e-6 and A.ko_tot == 1, "only the player's knockout counted, no notoriety (the defeated deed owns it): " .. tostring(A.note) .. " " .. tostring(A.ko_tot))
 check(IDCALLS == 2, "player ids read once and cached: " .. IDCALLS)
 local lk = io.open("TMPDIR/probe_trace_id_pc.lock", "r"); if lk then lk:close() end
 check(lk == nil, "probe lock removed after the first call")
@@ -92,10 +92,10 @@ push({ kind = 1, a = 504, b = 112, v = 1, age_ms = 100 })
 G.trace.last = -1e9
 G.run("x", function() end)
 check(#KO == 3 and #Q == 0, "G.run drains the trace ring")
-check(math.abs(A.note - 14.725) < 1e-6, "second player knockout counted")
--- the daily knockout cap
+check(math.abs(A.note - 14.125) < 1e-6 and A.ko_tot == 2, "second player knockout counted")
+-- knockouts only counted, never capped into notoriety
 for i = 1, 10 do KC.ACT.on_ko({ attacker = 111 }) end
-check(A.ko_n == 6 and math.abs(A.note - (14.725 + 4 * 0.3)) < 1e-6, "at most 6 knockouts a day: " .. tostring(A.ko_n))
+check(A.ko_tot == 12 and math.abs(A.note - 14.125) < 1e-6, "knockouts counted without notoriety: " .. tostring(A.ko_tot))
 local note0 = A.note
 
 -- 4. decay over 10 days, then the rival pick with a sure chance
