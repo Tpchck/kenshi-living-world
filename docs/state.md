@@ -1,6 +1,6 @@
 # State
 
-Installed 2026-12-02 23:48: code of commit d625590, verify green. KMM_Native.dll 2.13.1
+Installed 2026-12-03: code of commit a69c98e, verify green. KMM_Native.dll 2.13.1
 (drive_bias on, routine_bias armed by Town behind its lock; trace hooks behind a one-session crash lock). The owner keeps the save "Ordo Hermeticum" (Castaway start).
 Third-party edit (owner, 01.12): WorkForCats.ini of workshop 3802290991, WageAtSkill0 20 -> 6, WageAtSkill100 200 -> 60;
 backup backup/third_party/WorkForCats_20261201/. A Steam update restores the old values.
