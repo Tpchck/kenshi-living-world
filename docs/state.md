@@ -40,7 +40,7 @@ picks as min..max; exit waves: all new levers above, routine bias effect, waylay
 
 ## Next
 1. Read the next session (new signs too: `trace hooks skipped`, waylay_visible, siege_sortie, ruin_empty_busy, courier_noplan,
-   evicted_low, garrison_dup; a lock in state/ after a session = crash there). Review leftover: KO notoriety counted twice.
+   evicted_low, garrison_dup; a lock in state/ after a session = crash there).
 2. Tool: tools/session_report.py (signs above, plus hookbus day, goal ... acted, actor_rival).
 3. Exit leftovers (exit-audit.md "Done 02.12"): founded town variant, convert, slaver victim town, Fates defect/wounded, cage handover.
 4. Earlier queue: H2, R12/L13 probe lines, B9 T11 setFaction sign, G2-G4, N8; recruits / Astartes; checks 6, 8, X3.

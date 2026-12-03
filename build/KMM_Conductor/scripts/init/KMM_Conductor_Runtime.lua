@@ -494,7 +494,6 @@ KC.ACT = { DEF = {
   deed_n_cap = 4,                                -- a deed counts at most this many times its weight
   unseen = 0.25,                                 -- a deed nobody saw (witnessed == false) counts this share
   leader = 8,                                    -- a town leader killed or taken by the player
-  ko = 0.3, ko_day = 6,                          -- a knockout by a player character; at most ko_day of them a game day
   rival = { min_band = 3, min_note = 20, chance = 0.25, cooldown_days = 7, fid_days = 20, avoid_ratio = 0.4, revenge_days = 90 },
 } }
 function KC.ACT.cfg()
@@ -632,11 +631,8 @@ function KC.ACT.on_ko(ev)
   if not at or at == 0 then return end
   local ids = KC.ACT.pc_ids()
   if not (ids and ids[at]) then return end
-  local c, A = KC.ACT.cfg(), KC.ACT.slot()
-  local d = math.floor(KC.S.last_day or KC.DAY or 0)
-  if A.ko_d ~= d then A.ko_d, A.ko_n = d, 0 end
-  A.ko_tot = (A.ko_tot or 0) + 1
-  if A.ko_n < c.ko_day then A.ko_n = A.ko_n + 1; KC.ACT.add(c.ko, "ko") end
+  local A = KC.ACT.slot()
+  A.ko_tot = (A.ko_tot or 0) + 1   -- count only: the notoriety of a knockout has one owner, the "defeated" deed (KMM_Deeds FactionEvent 2/3)
 end
 KC.subscribe("deed", function(ev)
   if not ev.by_player then return end
