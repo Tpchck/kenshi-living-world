@@ -193,15 +193,20 @@ def logs_changed(before, after):
     return sorted(n for n in set(before) | set(after) if before.get(n) != after.get(n))
 
 
+# whole-world stream tests: test_living takes ~240 s alone (04.12); under 8 parallel tests it passed 300 s and read as unstable
+SLOW_TIMEOUT = {"test_living.py": 900}
+
+
 def run_test(f):
     t = time.time()
+    lim = SLOW_TIMEOUT.get(os.path.basename(f), 300)
     with tempfile.TemporaryDirectory(prefix="kmm_testlogs_", ignore_cleanup_errors=True) as d:
         try:
             p = subprocess.run([sys.executable, "-I", "-X", "utf8", SANDBOX, f], cwd=os.path.dirname(f), capture_output=True, text=True,
-                               encoding="utf-8", errors="replace", env=dict(ENV, KMM_TEST_LOG_DIR=d), timeout=300)
+                               encoding="utf-8", errors="replace", env=dict(ENV, KMM_TEST_LOG_DIR=d), timeout=lim)
             return f, p.returncode, time.time() - t, p.stdout + p.stderr
         except subprocess.TimeoutExpired:
-            return f, -1, time.time() - t, "таймаут 300 с"
+            return f, -1, time.time() - t, "таймаут %d с" % lim
 
 
 def py(args, **kw):
