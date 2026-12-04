@@ -335,9 +335,9 @@ end
 local function stock_take(sid, units)   -- списание общим API дирижёра (stock_spend); возвращает фактически списанное
   local q, tn = stock_food(sid)
   if not q or q < units then return 0 end
-  local C = conductor()
-  if not (C and C.stock_spend) then return 0 end
-  local ok, x = pcall(C.stock_spend, sid, "food", units / tn)
+  local K = rawget(_G, "KMM_Stock")   -- C1: spend through Stock (no Stock: no data, no meal)
+  if not (type(K) == "table" and K.spend) then return 0 end
+  local ok, x = pcall(K.spend, sid, "food", units)
   if ok and type(x) == "number" then return x end
   return 0
 end

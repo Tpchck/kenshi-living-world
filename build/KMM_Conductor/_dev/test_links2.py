@@ -53,6 +53,9 @@ stubs = re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1).replace("TMPDIR", 
 run(st, stubs, "stubs")
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(st, open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
 run(st, f"TRACES_PATH = '{TRACES}'\nMODEL_PATH = '{MODEL}'", "paths")
+run(st, f"MODEL_PATH_C1 = '{MODEL}'\n" + r"""local M = dofile(MODEL_PATH_C1)
+KMM_Stock = { spend = function(t, c, u) local s0 = KMM_Conductor.stock_state(); return s0 and M.spend(s0, t, c, u) or 0 end,
+              add = function(t, c, u) local s0 = KMM_Conductor.stock_state(); return s0 and M.add(s0, t, c, u) or 0 end }""", "c1 stock stub")
 run(st, r'''
 N, FAILS = 0, {}
 function check(c, what) N = N + 1; if not c then FAILS[#FAILS + 1] = what end end

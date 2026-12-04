@@ -81,7 +81,7 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 ### C. One owner per loop (merge; code moves, nothing is switched off: ADR 0001 holds)
 | # | loop | into | from | status |
 |---|---|---|---|---|
-| C1 | Shelves, tills, restock, NPC meals, porters | Stock | Tempo till/restock/hunger, Town porters, Conductor Econ CORE; Tempo keeps walk and fatigue | work |
+| C1 | Shelves, tills, restock, NPC meals, porters | Stock is the only writer of the store (`KMM_Stock.spend`, add, made refresh the level at once); conductor stock_spend, Econ roads and Tempo meals call it; Tempo keeps till and meals as consumers | caravans now clamp at the store cap | built (not installed) |
 | C2 | Running cost | one of Tempo fatigue / Metabolic Traversal plugin | the other | open |
 | C3 | Named survivors in bars | bar squads = data (living survivors, traces veteran rows gated by Veterans); a live named hero = Fates alone, Nemesis/Outlaws read it | none (no two writers; veterans.md "C3 merge") | done (ownership by API) |
 | C4 | After the boss falls | one owner writing vanilla/Reactive World states | GangFate, Bridge weak, Conductor succession | work |

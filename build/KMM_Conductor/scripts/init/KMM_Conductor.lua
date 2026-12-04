@@ -266,10 +266,10 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   stock_spend = function(sid, cat, share)   -- списать долю нормы категории на складе города; возвращает списанное (0, если склада нет)
     local s = KC.S and KC.S.stock and KC.S.stock.towns and KC.S.stock.towns[sid]
     if not (s and s.q and s.tn and s.tn[cat] and s.q[cat]) then return 0 end
-    local x = math.min(s.q[cat], s.tn[cat] * (tonumber(share) or 0))
-    if x <= 0 then return 0 end
-    s.q[cat] = s.q[cat] - x; s.lv = s.lv or {}; s.lv[cat] = s.q[cat] / s.tn[cat]
-    return x
+    local K = rawget(_G, "KMM_Stock")   -- C1: Stock is the only writer of the store; share x norm = units; no Stock, no data
+    if type(K) ~= "table" or type(K.spend) ~= "function" then return 0 end
+    local ok, x = pcall(K.spend, sid, cat, s.tn[cat] * (tonumber(share) or 0))
+    return (ok and type(x) == "number") and x or 0
   end,
   town_mood = function(sid)   -- { pop, pop0, unrest (0..1.2), food (полка еды, доля нормы или nil), owner }
     if not KC.S then return nil end

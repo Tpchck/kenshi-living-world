@@ -17,6 +17,9 @@ run = _lh.runner(L, st)
 run(_lh.stubs(TMP), "stubs")
 run("math.randomseed(20261113)", "seed")
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
+run("MODEL_PATH_C1 = '" + (KMM_ROOT + "/build/KMM_Stock/scripts/kmm_stock_model.lua").replace("\\", "/") + "'\n" + r"""local M = dofile(MODEL_PATH_C1)
+KMM_Stock = { spend = function(t, c, u) local s0 = KMM_Conductor.stock_state(); return s0 and M.spend(s0, t, c, u) or 0 end,
+              add = function(t, c, u) local s0 = KMM_Conductor.stock_state(); return s0 and M.add(s0, t, c, u) or 0 end }""", "c1 stock stub")
 run(open(B + r"\KMM_Traces.lua", encoding="utf-8").read(), "KMM_Traces.lua")
 run(open(B + r"\KMM_Siege.lua", encoding="utf-8").read(), "KMM_Siege.lua")
 run(r'''

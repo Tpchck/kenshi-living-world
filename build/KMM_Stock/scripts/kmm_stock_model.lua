@@ -867,13 +867,21 @@ function M.bounds(stock, cs, t, c)
   local T = Tc(stock, s, c)
   return P(stock, "deficit") * T, P(stock, "overflow") * T
 end
+local function lv_refresh(stock, s, c)   -- the published level follows a write at once (the conductor and Gov read s.lv)
+  s.lv = s.lv or {}; s.lv[c] = s.q[c] / ((s.tn and s.tn[c]) or Tc(stock, s, c))
+end
 function M.take(stock, t, c, v) local s = stock.towns and stock.towns[t]; if not s or not s.q[c] then return 0 end; return take(s, c, v) end
+function M.spend(stock, t, c, v)   -- C1: the one spend rule: units off the store, the level refreshed at once
+  local s = stock.towns and stock.towns[t]; if not s or not s.q[c] then return 0 end
+  local d = take(s, c, v); if d > 0 then lv_refresh(stock, s, c) end
+  return d
+end
 function M.made(stock, t, c, v)   -- изделие, сделанное видимой цепочкой: на склад + в дневной зачёт (модель не дублирует)
   local s = stock.towns and stock.towns[t]; if not s or not s.q[c] then return 0 end
-  local r = add(stock, s, c, v)
+  local r = add(stock, s, c, v); lv_refresh(stock, s, c)
   if c == "weapons" or c == "armor" then s.vis_made = s.vis_made or {}; s.vis_made[c] = (s.vis_made[c] or 0) + r end
   return r
 end
-function M.add(stock, t, c, v) local s = stock.towns and stock.towns[t]; if not s or not s.q[c] then return 0 end; return add(stock, s, c, v) end
+function M.add(stock, t, c, v) local s = stock.towns and stock.towns[t]; if not s or not s.q[c] then return 0 end; local r = add(stock, s, c, v); lv_refresh(stock, s, c); return r end
 
 return M

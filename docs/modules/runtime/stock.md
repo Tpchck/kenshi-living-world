@@ -103,3 +103,16 @@ Who writes what, and when (the plugin is third party and is not changed):
   gear gate (offline: goods 40 -> 135); the law table covers them with the vanilla law (mod alcohol is legal like Grog, Sake, Rum; no new ban).
 - The store eats food by `pop/pop0` of the town (0.3..1.6) and production does not depend on population: a thin town's store recovers, which closes the
   hunger loop (docs/ideas/world-cycle.md). Expected: a town that lost half its people shows its food level rising within about a month.
+
+## C1 merge: Stock is the only writer of the store (04.12)
+Read of the code: no number had two writers; the overlap was split ownership of one chain (store -> shelf -> till -> meal). So C1 is ownership
+by API, not relocation.
+- One spend rule: `KMM_Stock.spend(town, cat, units)` = `M.spend` (units off the store, `s.lv` refreshed at once, so the level falls visibly).
+  `M.add` and `M.made` refresh `s.lv` too. Callers: conductor `stock_spend` (KMM_Conductor.lua, share x norm -> units, then forwards; used by Siege,
+  Outlaws, GangFate, Elite), Tempo meals (`stock_take`, kmm_tempo.lua), Town porters (`KMM_Stock.take/made`, unchanged), Econ ROADS `rd_credit`
+  (caravan arrival goes through `KMM_Stock.add`; it now clamps at the store's hard cap and returns the amount taken).
+- Stock off or absent: the writers return 0 (readers act as with no data); no fallback path.
+- Stays where it is: Tempo till, restock stamp and meal logic (behaviours, consumers of the Stock API; keys `meal_*`, `till_*`, `restock_*`
+  stay in Tempo's rules); Town porters (visible movement); Econ CORE `KC.stock_loop_impl` (derives `f.lvl`, `f.food_def`, `f.metal_def`, writes no store).
+- Save: no key moved or renamed (`S.stock`, `S.F` unchanged).
+- Sign: unchanged log lines (`HUNGER day`, `TILL`, `restock`, `stock_loop`); a caravan arrival or a meal lowers or raises `lv` at once.

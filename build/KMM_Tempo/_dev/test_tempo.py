@@ -122,10 +122,11 @@ STOCK = { towns = { T1 = { q = { food = 50 }, tn = { food = 100 } }, T2 = { q = 
 SPENT, EVENTS = 0, {}
 KMM_Conductor = {
   stock_state = function() return STOCK end,
-  stock_spend = function(sid, cat, share) local s = STOCK.towns[sid]; local x = math.min(s.q[cat], s.tn[cat] * share); s.q[cat] = s.q[cat] - x; SPENT = SPENT + x; return x end,
   emit = function(ev) EVENTS[#EVENTS + 1] = ev end,
   town_mood = function(sid) return { pop = POP and POP[sid] or 100, pop0 = 100 } end,
   cfg = function() return { town_info = { T1 = { name = "Town One" }, T2 = { name = "Town Two" } } } end }
+function STK_SPEND(sid, cat, units) local s = STOCK.towns[sid]; if not (s and s.q[cat]) then return 0 end; local x = math.min(s.q[cat], units); s.q[cat] = s.q[cat] - x; SPENT = SPENT + x; return x end
+KMM_Stock = { spend = STK_SPEND }
 -- запись снимка с персонажем; f: town ("T1"), unique, trader, player
 function snap_char(ch, f)
   f = f or {}
@@ -655,7 +656,7 @@ TILL_PRE = """
   KMM_Conductor.town_mood = function(sid) return MOOD[sid] end
   STK = { T1 = { city = true, siege = false }, T2 = { city = false, siege = false } }
   LVL = { T1 = flat(1), T2 = flat(1) }
-  KMM_Stock = { stock = function(sid) return STK[sid] end, level = function(sid, c) return LVL[sid] and LVL[sid][c] end }
+  KMM_Stock = { spend = STK_SPEND, stock = function(sid) return STK[sid] end, level = function(sid, c) return LVL[sid] and LVL[sid][c] end }
   function DAY(n) for _ = 1, n do HOURS = HOURS + 24; TICK(3, 3, 0.01) end end
 """
 

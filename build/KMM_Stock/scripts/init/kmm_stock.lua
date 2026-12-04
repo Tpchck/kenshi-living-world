@@ -1004,6 +1004,8 @@ KMM_Stock.stock = safe("stock", function(tsid)
 end)
 -- списать / добавить единицы (TOWN: грузчик унёс в лавку, караван увёз, мастер положил продукт). Возвращает фактическое количество.
 KMM_Stock.take = safe("take", function(tsid, cat, units) local st = stock_ready(); return st and M.take(st, tsid, cat, units) or 0 end)
+-- C1: the one spend rule (units; the level falls at once). Conductor stock_spend, Tempo meals and Town forward here: Stock is the only writer of the store.
+KMM_Stock.spend = safe("spend", function(tsid, cat, units) local st = stock_ready(); return st and M.spend(st, tsid, cat, units) or 0 end)
 KMM_Stock.add = safe("add", function(tsid, cat, units) local st = stock_ready(); return st and M.add(st, tsid, cat, units) or 0 end)
 -- изделие видимой цепочки доставлено (TOWN): +на склад и в дневной зачёт мастерских модели (без двойного счёта)
 KMM_Stock.made = safe("made", function(tsid, cat, units) local st = stock_ready(); return st and M.made(st, tsid, cat, units) or 0 end)

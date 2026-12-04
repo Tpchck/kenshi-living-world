@@ -22,6 +22,9 @@ stubs = _lh.stubs(TMP)
 run(stubs, "stubs")
 run("math.randomseed(20261113)", "seed")
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
+run("MODEL_PATH_C1 = '" + (KMM_ROOT + "/build/KMM_Stock/scripts/kmm_stock_model.lua").replace("\\", "/") + "'\n" + r"""local M = dofile(MODEL_PATH_C1)
+KMM_Stock = { spend = function(t, c, u) local s0 = KMM_Conductor.stock_state(); return s0 and M.spend(s0, t, c, u) or 0 end,
+              add = function(t, c, u) local s0 = KMM_Conductor.stock_state(); local tw = s0 and s0.towns[t]; if tw then tw.size = tw.size or 10; if tw.city == nil then tw.city = true end end; return s0 and M.add(s0, t, c, u) or 0 end }   -- synthetic towns carry no size""", "c1 stock stub")
 run(open(B + r"\KMM_Traces.lua", encoding="utf-8").read(), "KMM_Traces.lua")
 run(r'''
 N, FAILS = 0, {}

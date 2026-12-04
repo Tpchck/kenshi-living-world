@@ -120,8 +120,10 @@ local function rd_credit(e)   -- зачесть груз в пункте наз�
   elseif e.k == "caravan" then
     local s = rd_stock(e.to)
     if not (s and s.tn[e.c]) then return 0 end
-    s.q[e.c] = (s.q[e.c] or 0) + e.n; s.lv = s.lv or {}; s.lv[e.c] = s.q[e.c] / s.tn[e.c]
-    return e.n
+    local K = rawget(_G, "KMM_Stock")   -- C1: the store is written by Stock only
+    if type(K) ~= "table" or type(K.add) ~= "function" then return 0 end
+    local ok, x = pcall(K.add, e.to, e.c, e.n)
+    return (ok and type(x) == "number") and x or 0
   elseif e.k == "wanderer" then
     local o = KC.owner_of(e.to)
     local f = (o and KC.S.F[o]) or KC.S.F[e.f]   -- нет хозяина у города: деньги возвращаются в кошелёк странника
