@@ -514,10 +514,75 @@ function M.defect(C, F, W, h, why)
   M.stats.defect = M.stats.defect + 1
   return true
 end
+-- exit of the model's "defect" and "wounded" for a hero whose kept squad stands near the player (ADR 0017). Far (no loaded squad): model
+-- unchanged (kept heroes are not rolled). defect: his leader really changes side through the lever of RecruitRace (new temporary platoon of the
+-- new faction + Character:setFaction, same crash guard, same off files); wounded: the squad runs (Blackboard:runAway, as KMM_Self retreat).
+function M.defect_live(C, F, W, h, lv, p, why)
+  local RR = rawget(_G, "KMM_RecruitRace")
+  if not (RR and RR.probe_call and RR.P and RR.P.tpl) then return false end
+  if RR.off_file and RR.off_file() then return false end
+  local ch = M.boss(lv, p)
+  local okd, dead = pcall(function() return ch == nil or ch:isDead() or ch:isPlayerCharacter() end)
+  if not okd or dead then return false end
+  local nf = M.faction_pick(C, W, h.r, h.f)
+  if not nf then return false end
+  local okw, gw = pcall(getGameWorld)
+  if not okw or not gw then return false end
+  local okf, fo = pcall(function() return gw.factionMgr:getFactionByStringID(nf) end)
+  local okt, tpl = pcall(function() return gw.gamedata:getData(RR.P.tpl, (itemType and itemType.SQUAD_TEMPLATE) or 52) end)
+  local okp, pos = pcall(function() return ch:getPosition() end)
+  if not (okf and fo and okt and tpl and okp and pos) then return false end
+  local okpl, pl = RR.probe_call("platoon", function() return fo:createNewEmptyActivePlatoon(tpl, false, pos) end)
+  local ap = okpl and pl and select(2, pcall(function() return pl:getActivePlatoon() end))
+  if not (okpl and pl and ap and type(ap) ~= "string") then
+    if okpl and pl and RR.free then RR.free(pl) end
+    M.log("defect lever: no new platoon for " .. h.n)
+    return false
+  end
+  local okc = RR.probe_call("setfaction", function() ch:setFaction(fo, ap) end)
+  if not okc then
+    if RR.free then RR.free(pl) end
+    M.log("defect lever: setFaction call failed for " .. h.n)
+    return false
+  end
+  local old, pk = h.f, h.pk
+  if pk then   -- the rest of the band is no longer the hero's: it leaves the keep pool and ages out
+    local T = rawget(_G, "KMM_Traces")
+    if T and T.unkeep then pcall(T.unkeep, pk) end
+    h.pk = nil
+  end
+  M.live["h" .. h.i] = nil
+  M.defect(C, F, W, h, why)
+  M.stats.defect_live = (M.stats.defect_live or 0) + 1
+  M.log(string.format("acted defect: %s walked out of his squad and now serves %s (was %s), setFaction", h.n, tostring(nf), tostring(old)))
+  return true
+end
+function M.wound_live(C, F, W, h, lv, p, day)
+  local ok = pcall(function() p:getBlackboard():runAway() end)
+  if not ok then return false end
+  h.st = "w"; h.un = day + math.random(3, 8)
+  if h.t >= 1 then M.emit(C, W, h, "fate_wounded", string.format("%s was badly wounded near %s.", h.n, M.tname(W, h)), { status = "wounded" }) end
+  M.stats.wound = M.stats.wound + 1
+  M.stats.wound_live = (M.stats.wound_live or 0) + 1
+  M.log(string.format("acted wounded: the squad of %s breaks off and runs (runAway)", h.n))
+  return true
+end
+function M.kept_fate(C, F, W, cfg, h, day)
+  local lv = M.live["h" .. h.i]
+  if not lv or h.st ~= "a" then return end
+  local p = M.live_pl(lv)
+  if not p then return end
+  local S = C.state()
+  if not M.alive(C, S, h.f) then M.defect_live(C, F, W, h, lv, p, "fall"); return end
+  local r = math.random()
+  if h.r == "mercenary" and r < 0.08 then M.defect_live(C, F, W, h, lv, p, "hire")
+  elseif r > 1 - cfg.wound_p then M.wound_live(C, F, W, h, lv, p, day) end
+end
 function M.fate(C, F, W, cfg, h, day)
   local S = C.state()
   if M.kept(rawget(_G, "KMM_Traces"), h) then   -- T-003: у героя живой постоянный отряд — жизнь, смерть и плен решает ядро, модель только копит славу
     h.w = h.w + 1; h.rep = math.min(100, h.rep + 2)
+    pcall(M.kept_fate, C, F, W, cfg, h, day)
     return
   end
   if not M.alive(C, S, h.f) then M.defect(C, F, W, h, "fall"); return end

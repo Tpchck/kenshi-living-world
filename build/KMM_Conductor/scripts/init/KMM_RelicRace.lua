@@ -249,7 +249,32 @@ function M.finish(c, R, S, day, e)
     M.stats.lost = M.stats.lost + 1
     emit(c, R, { type = "relic_lost", a = e.fid, text = string.format("The expedition of %s to %s never returned; the ruins beyond kept their secrets", c.name(e.fid), e.sname) })
     hist(R, string.format("%.0f lose %s", day, e.fid))
+    pcall(M.fail_exit, c, S, e, day)   -- exit: the broken remnant takes to the road
   end
+end
+-- exit of a lost expedition (ADR 0017): survivors without gear or pay waylay a caravan of the faction they like least
+-- (Traces.request tag waylay: visible near the player, a travelling band far away). Sign: "acted relic_fail".
+function M.fail_exit(c, S, e, day)
+  local tr = T()
+  if P.fail_exit == false or not (tr and tr.request) then return false end
+  local best, bx, bz, br
+  for fid, f in pairs(S.F) do
+    if f.alive and fid ~= e.fid and not f.player then
+      local vx, vz = c.fpos(fid)
+      if vx and vz and math.sqrt((vx - e.hx) ^ 2 + (vz - e.hz) ^ 2) <= (P.fail_reach or 60000) then
+        local rl = c.rel(e.fid, fid)
+        if rl <= 0 and (not br or rl < br) then best, bx, bz, br = fid, vx, vz, rl end
+      end
+    end
+  end
+  if not best then return false end
+  local ok, acc = pcall(tr.request, { tag = "waylay", fid = e.fid, to_fid = best, from_x = e.sx, from_z = e.sz, to_x = bx, to_z = bz, why = "relic_fail" })
+  if ok and acc then
+    M.stats.fail_exit = (M.stats.fail_exit or 0) + 1
+    log(string.format("acted relic_fail: the remnant of the %s expedition waylays a %s caravan (rel %d)", tostring(e.fid), tostring(best), br))
+    return true
+  end
+  return false
 end
 
 -- точка на пути экспедиции (туда: дом -> логово до середины срока; обратно - наоборот)
