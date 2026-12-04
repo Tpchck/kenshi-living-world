@@ -1,0 +1,70 @@
+# Final: Kenshi 2026
+
+The one target and the one backlog (playtest word 04.12: "one supervisor leads the whole development by a written,
+concrete final: colour in the sketch, invent nothing"; "no reinventing the wheel, we make Kenshi 2026"). Work outside
+this file is not done. Plans in docs/ideas/ (synthesis, roadmap, exit-audit) are reference only.
+
+## The finished game
+Vanilla Kenshi with ~670 mods merged into one world, boiling with life from the first day (ADR 0018): every faction,
+gang, daemon pack, Necron tomb, hive and horde of the merged mods lives and acts at once; no acts, no quiet start, no
+return to calm; the world can end in any state while people keep being born. The player is one squad among many and
+becomes a criminal to someone on every growth path. The best of what exists does the work: vanilla mechanics, the
+merged mods' own records, our modules only where nothing exists, each loop with one owner and a result the player can
+see in the world.
+
+## Done
+An item is done when it is in the installed build and its module's daily counter line shows it fired in the owner's
+session without an error. One counter line per module per game day (acts, visible acts, failures) replaces new per-item
+signs; the signs already written stay readable.
+
+## Sketch
+Status: done = confirmed in game; built = installed, unseen; work = being written; open = not started.
+
+### A. Open world from day one (ADR 0018)
+| # | piece | source | strokes left | status |
+|---|---|---|---|---|
+| A1 | No world acts | delete STORY (Conductor Runtime, params.story) | worker in C:\wt-open | work |
+| A2 | No start delays | first tick/event, turf, horde, Traces first-hour gates | same worker | work |
+| A3 | Fallen powers return only by state | GangFate/Fates revival and succession end by world state | same worker | work |
+| A4 | Start-only content in the world | the mods' own records; most already live (docs/ideas/start-content.md) | Red Remnants, Progenitor and Praetorian Guard, Doctor, Talos into town/bar lists by the recruits path | work |
+
+### B. Systems the player meets: finish, do not widen
+| # | system | owner | strokes left | status |
+|---|---|---|---|---|
+| B1 | Named rivals and wanted gangs | Nemesis + Outlaws, posters via Bounties Galore boards | recognition through vanilla tags; one bounty loop | done (birth, names), rest built |
+| B2 | Squads in the world | Traces, the only materialiser | place persistent squads at the event site on vanilla AI, not only near the player | built |
+| B3 | Flight, shelter, KO window | Self; threshold left to data (stream behavior) | drop Self's own threshold | built |
+| B4 | Sieges of towns | Siege | none beyond signs | built |
+| B5 | One news channel | Rumors: tells only events that left an object in the world | drop lines with no object | built |
+| B6 | Player verbs | Diplo seal and duels, Cut/Native menus | none | done (duels), rest built |
+| B7 | Town economy | Stock: shortage seen as empty shelves and prices | takes the merges of C1 | built |
+| B8 | Town life | stream town + Live Streets, CitizensRedux, Social Lives, Lively Bars; plugin routine bias | owners by design, not by hash | done (routine bias) |
+
+### C. One owner per loop (merge; code moves, nothing is switched off: ADR 0001 holds)
+| # | loop | into | from | status |
+|---|---|---|---|---|
+| C1 | Shelves, tills, restock, NPC meals, porters | Stock | Tempo till/restock/hunger, Town porters, Conductor Econ CORE; Tempo keeps walk and fatigue | open |
+| C2 | Running cost | one of Tempo fatigue / Metabolic Traversal plugin | the other | open |
+| C3 | Named survivors in bars | stream living/traces bar rows; far heroes into the Nemesis/Outlaws registry | Veterans, Fates | open |
+| C4 | After the boss falls | one owner writing vanilla/Reactive World states | GangFate, Bridge weak, Conductor succession | open |
+| C5 | Elite squads | vanilla FACTION special squads | Elite gate | open |
+| C6 | Wild and roads | Predators + Symbiosis data | Herds | open |
+| C7 | Rackets | Outlaws racket | Turf | open |
+| C8 | Relations | Conductor Sync, the one writer | Diplo, pact, Bridge ripple, Deeds deltas | open |
+
+### D. Replace by existing content
+| # | piece | by | status |
+|---|---|---|---|
+| D1 | Town capture by our own states | Reactive World, Kaizo, vanilla override-town chains where they exist | open |
+| D2 | Far outcomes that end in a number | vanilla campaigns, Faction Caravans, homeless spawns gated by world states | open |
+
+### E. Final pass (owner's word)
+Build, verify, one runtime review, install with the game closed; then the owner plays.
+
+## Not in the final
+New runtime modules, new idea, plan or audit documents, new audit scripts, routine ADRs, new per-item signs and probes.
+Start content with no existing path (Queen Darkfinger and the cannibal exiles, Marco and Forvel, test squads, empty
+Metro shells): listed in docs/ideas/start-content.md, not designed. The owner's game settings are never touched.
+
+## Order
+A (running) -> C1, C3, C4 (largest overlaps) -> C5-C8 -> B strokes -> D -> E. At most 3 workers, no two on one file.
