@@ -56,7 +56,7 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | A4 | Start-only content in the world | the mods' own records; most already live (docs/ideas/start-content.md) | Progenitor + Praetorian Guard residents of The Eternal Laboratory, Red Remnants residents of Black Scratch (stream start_content); Doctor, Talos and others: no path | built (not installed) |
 | A5 | Easy pickings near the start | as it is now (owner 04.12: the start already feels this way) | none | done |
 | A7 | The waking world after day 2 | conductor tick 2 d, event every 4+-2 d, act 0.3, campaign block; chaos threshold 1.5/cd 40; siege 0.6; base raids 20 d; Warband and Stompin' Boyz weight 20; hunts 30 % | none | built (not installed) |
-| A6 | Finite world | RelicRace ruin picks, RecruitRace, uniques: taken = gone; no respawn added | check that no stream or module refills ruins or uniques | open |
+| A6 | Finite world | ruins, model scrap, recruits, uniques not refilled by us (wake research 04.12); RelicRace relic_cd never | shops and food restock stay (trade) | built (not installed) |
 
 ### B. Systems the player meets: finish, do not widen
 | # | system | owner | strokes left | status |
@@ -73,7 +73,7 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 ### C. One owner per loop (merge; code moves, nothing is switched off: ADR 0001 holds)
 | # | loop | into | from | status |
 |---|---|---|---|---|
-| C1 | Shelves, tills, restock, NPC meals, porters | Stock | Tempo till/restock/hunger, Town porters, Conductor Econ CORE; Tempo keeps walk and fatigue | open |
+| C1 | Shelves, tills, restock, NPC meals, porters | Stock | Tempo till/restock/hunger, Town porters, Conductor Econ CORE; Tempo keeps walk and fatigue | work |
 | C2 | Running cost | one of Tempo fatigue / Metabolic Traversal plugin | the other | open |
 | C3 | Named survivors in bars | stream living/traces bar rows; far heroes into the Nemesis/Outlaws registry | Veterans, Fates | open |
 | C4 | After the boss falls | one owner writing vanilla/Reactive World states | GangFate, Bridge weak, Conductor succession | open |
