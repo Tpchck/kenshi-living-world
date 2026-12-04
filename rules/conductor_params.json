@@ -1186,7 +1186,8 @@
    "harvest": true, "chance_harvest": 0.25, "harvest_max_bounty": 4000, "poor_money": 1000,
    "maim": true, "chance_maim": 0.5, "maim_min_bounty": 10000, "maim_skill_gap": 20, "arm_share": 0.15,
    "feast": true, "chance_feast": 0.2, "blood_min": 0.8,
-   "treat": true, "treat_min_bounty": 1000, "say": true
+   "treat": true, "treat_min_bounty": 1000, "say": true,
+   "broker_r": 12000, "broker_mult": 3, "broker_towns": ["1201-gamedata.base"]
   },
   "runtime_off": {}
  }

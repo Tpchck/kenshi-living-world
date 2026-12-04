@@ -19,9 +19,10 @@ CONTRACT = {}; HOURS = 240; EP = 1; LIMBLOSS = 1; PROBES = {}; ORDERS = {}; AMP 
 S = { ext = {} }
 PARAMS = { settings_cfg = "TMPDIR/settings.cfg", chance_harvest = 1, chance_maim = 1, chance_feast = 1, arm_share = 0 }
 KMM_Conductor = {
-  cfg = function() return { params = { cut = PARAMS, self = { enabled = false }, guard = { debug_log = "TMPDIR/debug.log" } }, factions = {}, player_faction = "player" } end,
+  cfg = function() return { params = { cut = PARAMS, self = { enabled = false }, guard = { debug_log = "TMPDIR/debug.log" } }, factions = {}, player_faction = "player", town_info = TOWNINFO } end,
   read_json = function() return {} end, state = function() return S end, emit = function() end }
 CHARS = {}
+TOWNINFO = {}
 KMM_Gov = {
   probe_call = function(x, fn, ...) PROBES[x] = (PROBES[x] or 0) + 1; return pcall(fn, ...) end,
   captive = function(ch)   -- R12: the one reader of KMM_Gov, reduced to the stub fields
@@ -227,6 +228,17 @@ run("V.o.dead = true; TICK()", "dies")
 check(get("#ADDED") == "1", "one organ to the cutter")
 check(str(get("ADDED[1]")).startswith("knife:1") and str(get("ADDED[1]")).endswith("-HarvestOrgans.mod") and "harvest ok: poor died" in log(),
       "organ line (%s)" % get("ADDED[1]"))
+# 5b. A Flesh Broker town near the fight raises the harvest chance (a buyer for the organ); math.random fixed at 0.9
+for name, town, want in [("broker at the victim", "{ x = 0, z = 0, name = 'Mud Town' }", 1), ("broker too far", "{ x = 90000, z = 0, name = 'Mud Town' }", 0),
+                         ("no broker list", None, 0)]:
+    pre = "PARAMS.chance_harvest = 0.4; PARAMS.broker_r = 12000; PARAMS.broker_mult = 3; math.random = function() return 0.9 end; "
+    if town:
+        pre += "PARAMS.broker_towns = { 'mud' }; TOWNINFO.mud = %s; " % town
+    run, get, log = scenario(pre + 'V, W = DUEL("poor", "knife", "bd", "1302-gamedata.base", 100)')
+    run("TICK(); FALL(V, W); TICK()", name)
+    check(get("#ORDERS") == str(want), "broker: %s (orders %s)" % (name, get("#ORDERS")))
+    check(("cut: broker near Mud Town motive x" in log()) == bool(want), "broker sign: " + name + " " + log()[-300:])
+    check(get("KMM_Cut.stats().broker or 0") == str(want), "broker counter: " + name)
 for name, setup in [("rich squad", "PLAT('bd').money = 5000"), ("wanted victim", "V.o.bounty = 9000")]:
     run, get, log = scenario('V, W = DUEL("poor", "knife", "bd", "1302-gamedata.base", 100); ' + setup)
     run("TICK(); FALL(V, W); TICK()", name)

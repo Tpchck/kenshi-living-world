@@ -33,6 +33,7 @@ M.DEF = {
   cooldown_h = 24, day_cap = 3, done_max = 150,
   -- harvest (death)
   harvest = true, chance_harvest = 0.25, harvest_max_bounty = 4000, poor_money = 1000,
+  broker_r = 12000, broker_mult = 3, broker_log = 3,   -- a Flesh Broker town (params.cut.broker_towns, generated) is a buyer: the harvest chance rises up to x broker_mult at the town, to x1 at broker_r
   cats_items = { ["54546-Newwworld.mod"] = 1, ["54549-Newwworld.mod"] = 25 },   -- Pocket Change: Cats (value 1) and String of Cats (value 25) in the inventory count as money for the poor test
   kill_s = 60, credit_r = 200,
   kill_fail_max = 2,
@@ -579,6 +580,24 @@ local function walk_step(snap, O, hours, now)
 end
 
 -- one beaten NPC ------------------------------------------------------------------------------------------------------------
+local function broker_k(vch)   -- harvest chance factor from the nearest broker town, town name; nil = no broker near or unreadable
+  local list, info = cfg("broker_towns"), M.CFG and M.CFG.town_info
+  if type(list) ~= "table" or type(info) ~= "table" then return nil end
+  local okp, vx, vz = pcall(pos, vch)
+  if not (okp and vx and vz) then return nil end
+  local best, bt
+  for _, sid in ipairs(list) do
+    local i = info[sid]
+    if i and i.x and i.z then
+      local d = math.sqrt((i.x - vx) ^ 2 + (i.z - vz) ^ 2)
+      if not best or d < best then best, bt = d, i.name or sid end
+    end
+  end
+  local r = cfg("broker_r")
+  if not best or best >= r then return nil end
+  return 1 + (cfg("broker_mult") - 1) * (1 - best / r), bt
+end
+
 local function consider(r, vk, snap, O, hours, now)
   local vch = r.ch
   local function drop(why) M.done_mem[vk] = now; if why then skip(why, name_of(vch)) end end
@@ -632,7 +651,18 @@ local function consider(r, vk, snap, O, hours, now)
   end
   M.stats.candidates = M.stats.candidates + 1
   M.done_mem[vk] = now   -- one roll for one defeat
-  if math.random() >= cfg("chance_" .. motive) then return skip(motive .. ": chance", name_of(vch)) end
+  local chance = cfg("chance_" .. motive)
+  if motive == "harvest" then
+    local okb, k, town = pcall(broker_k, vch)
+    if okb and k then
+      chance = math.min(1, chance * k)
+      M.stats.broker = (M.stats.broker or 0) + 1
+      M.broker_n = M.broker_n or {}
+      M.broker_n[town] = (M.broker_n[town] or 0) + 1
+      if M.broker_n[town] <= cfg("broker_log") then dlog(string.format("cut: broker near %s motive x%.2f", tostring(town), k)) end
+    end
+  end
+  if math.random() >= chance then return skip(motive .. ": chance", name_of(vch)) end
   local okc, why = caps_ok(O, wk, hours)
   if not okc then return skip(why, name_of(vch)) end
   for _, q in pairs(M.walk) do

@@ -432,6 +432,30 @@ def refresh_world():
     print(f"REFRESH: relations changed {n_rel}, tribes {len((tribes or {}).get('members', {}))}, factions {len(facs)}, cohab {len(old)} -> {len(new)}")
 
 
+def broker_towns(M, town_info):
+    """Towns with a Flesh Broker (the squad of rules/medical.json flesh_shop; a buyer of organs, `buys illegal`): the town lists the
+    squad, or a squad that lists it as housemate, in residents / default resident / bar squads / roaming squads. A variant record
+    counts for the town it overrides. Only towns of the model with a position. Read by KMM_Cut (params.cut.broker_towns)."""
+    try:
+        sq = json.load(open(os.path.join(ROOT, "rules", "medical.json"), encoding="utf-8"))["flesh_shop"]["squad"]
+    except Exception:
+        return []
+    if sq not in M:
+        return []
+    homes = {sq}
+    for t in M.values():   # a squad that has the broker as housemate
+        if t.type_name == "SQUAD_TEMPLATE" and any(r.target == sq for rs in t.refs.values() for r in rs):
+            homes.add(t.sid)
+    out = set()
+    for t in M.values():
+        if t.type_name != "TOWN" or t.values.get("REMOVED"):
+            continue
+        if any(r.target in homes for cat in ("residents", "default resident", "bar squads", "roaming squads") for r in t.refs.get(cat, [])):
+            out.add(t.sid)
+            out.update(r.target for r in t.refs.get("override town", []))
+    return sorted(s_ for s_ in out if s_ in town_info and town_info[s_].get("x") is not None)
+
+
 def override_variants(towns, pos):
     """Towns that are only a variant of another: the target of an "override town". Two towns that override each other
     (Towns Expansion: Fort Hohen and its unplaced "(override)" record) are a pair: the placed one is the parent."""
@@ -836,6 +860,8 @@ def main():
     throes = any("Throes" in b.get("file", "") or b.get("id") == "1762149693" for b in lo.get("extra", []))
     for fd_ in facs.values():   # number of the name for texts (tools/plural.py; Lua KC.plural)
         fd_["plural"] = is_plural(fd_["name"])
+    params.setdefault("cut", {})["broker_towns"] = broker_towns(M, town_info)   # generated: KMM_Cut reads the buyer towns
+    print("BROKER towns (Flesh Broker buyers for the Cut harvest):", params["cut"]["broker_towns"])
     out = {"_doc": "CONDUCTOR v1 (tools/conductor/gen_conductor.py). params — правится руками; factions/towns — генерируются.",
            "version": 1, "params": params, "player_faction": player, "factions": facs, "towns": pairs, "town_info": town_info,
            "shards": shards, "warlords": warlords, "roles": roles, "sites": sites, "throes": throes, "vassals": vassals_out,
