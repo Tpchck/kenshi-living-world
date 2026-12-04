@@ -3,7 +3,7 @@ name: stream-behavior
 kind: data
 pillar: P2
 status: on
-switch: "rules/streams/behavior.json (tiers, default_tier, world_relations, shelter.enabled, robbery.enabled, robbery.looters.enabled); rules/world_seed.json"
+switch: "rules/streams/behavior.json (world_relations.one_world.enabled, tiers, default_tier, world_relations, shelter.enabled, robbery.enabled, robbery.looters.enabled); rules/world_seed.json"
 files:
   - "tools/streams/behavior.py"
   - "tools/streams/robbery.py"
@@ -119,3 +119,6 @@ last_verified: 2026-11-23
   The wide rule feeds `tools/conductor/gen_conductor.py` (`cohab` list, only pairs with relation >= 0 both ways; `--cohab-only` refreshes just that list in
   rules/conductor_world.json) and the seed jitter: a cohab pair at 0 stays 0, a positive one stays >= 0 (`cohab_keep`; rng draw order unchanged).
 - Runtime: KMM_Conductor re-floors cohab pairs once per game day (`cohab floor N pairs` in debug.log; pairs whose engine value is below 0 go back through rs_write).
+
+## F6 one world (04.12)
+`world_relations.one_world`: switch `enabled`, `exceptions` (Final Enforcers answered by Second Empire and Skeleton Legion, +100, the mirror of their own list). Culture entries with `group: "one_world"` (rules/culture.json: five Bandit Variety ronin clans, archetype bandit) follow the same switch. Passive sign: build report counters `world:one_world_archetypes`, `world:one_world_pairs`. Beasts and flag factions stay out (matrix skips animals/monsters; no kind in data): docs/ideas/one-world.md sections 4 and 5.

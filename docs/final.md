@@ -108,7 +108,7 @@ Only existing items, characters and places; each pick cites its data and passes 
 | F3 | Other named characters and places worked through one by one: uniques, faction leaders, landmark towns, ruins | merged data, mods' own lore | a list per batch, then data | open |
 | F4 | Jokes and easter eggs kept | no stream strips Tinfist's inventory (checked 04.12) | others one by one in F3 | done (checked) |
 | F5 | Grimdark volume: cruelty, humiliation, black humour, absurdity | stream grimdark: victory taunts and looting barks far more often (112 dialogues); slavers grab local prisoners (14 squads), cannibal nests eat prisoners (7 squads), slaver taunts (5) and the Okranite lines (27 Holy Nation characters) of the mods on their own people | how the engine picks between two signal packages | built (not installed) |
-| F6 | One world from all stories (Dark Tower madness) | every mod's story, factions, places and items tied to the others by existing hooks (relations, shared places, enemies, items, lines); the frame from data ("things that came from nowhere") | lead designer: map of all stories and their links, then one lore check, then data batches | work |
+| F6 | One world from all stories (Dark Tower madness) | map docs/ideas/one-world.md (lore-checked); batch 1: ronin clans into the relation matrix (Empire Ronin 98 relations), Second Empire and Skeleton Legion mirror Final Enforcers; most stories already touch by data | factions with no kind or no squad in data stay listed (section 4) | built (not installed) |
 
 ### E. Final pass (owner's word)
 Build, verify, one runtime review, install with the game closed; then the owner plays.

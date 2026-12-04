@@ -100,55 +100,60 @@ Morse, Motoko, ChildrenOfKenshi (Orphans ally Anti-Slavers, Drifters, Flotsam, T
   here" (rules/lore/diplo_lore.json, faction_voices.json).
 - The mods' own: warp rift and warp storm (TEXT TEXTURE: Garan Crowe, drop pod, "lost contact with the fleet"); Greenskin
   Gatecrashers Arrival; Demon Keeper "a traveler from distant lands"; Band of Exiles lines about "the Gateway" reached by killing
-  the Bugmaster [?: meaning and place of the Gateway not found in data]; Mysterious Wanderer "what lies beyond those ash clouds in
+  the Bugmaster (lore check 04.12: the afterlife of Shek and the Band of Exiles, not a portal to outside); Mysterious Wanderer "what lies beyond those ash clouds in
   the southeast ... ancient machines that have never stopped marching"; Brotherhood of Flesh start "Corrupted by the ashes from the
   southeast"; Necron "dimensional" phase weapons; Lore Starts "The world has ended" (Second Empire soldier, rebellion).
 - Dark-Tower-like hooks present: (1) Ashlands: domes, ash, Old Machines 63 %, the Hell armour sets "for Ashlands"; (2) Bugmaster
-  and the Gateway; (3) Sonorous Dark: Skinhouse HQ, Tomb of the Dead, Barrier Tower, weather records "sonorous dark" with
+  and the Gateway (an afterlife, not a portal); (3) Sonorous Dark: Skinhouse HQ, Tomb of the Dead, Barrier Tower, weather records "sonorous dark" with
   Twister-of-fire, lightning rain and Red Rain [?: biome binding by name only]; (4) Soul World crater; (5) Forbidden Isle labs; (6) the
   Second Empire fall itself; (7) Okran as the Holy Nation's word for the outside ("beyond Okran's reach").
 - Weather exists as data: Dangerous Hazards (sandstorms, lightning, gas), Twisters of Fire, Ghastly Deadlands (gasraincustom:
   6 characters, 2 squads), Death In The Deadlands patch, Mood Weather (Arm of Okran mist), Crystal City fog. Retracts my earlier
   line that weather has only a vanilla and atmosphere layer.
 
-## 3. Concrete links (each on an existing lever; [?] for the lore check)
-L1 Spring is already the first knot. Spring squad 锡拳总部 (leader Tinfist; members Grey, Tunnel Rat [Metro], Anti-Slaver Jonin HQ),
-   faction Tunnel Rangers allied to Anti-Slavers, bar row Hive Princess Exile Squad, Shop Crossbow Adv. Lever: faction_voices
-   named entries for Tinfist and Tunnel Rat (text only), F1 relic set on Tinfist's CHARACTER. Read: world_ref Spring, squad record.
-L2 CPU as the story coin. 17 CPU items of 6 mods have one shape (Second Empire list, Rusty Raiders list incl. CPU of Tinfist, Iyo,
-   Elder, Thrallmaster; Titans; Bounties Galore; Head of Technology feeds Gaussbow). Lever: vendor and culture lists (Machinists,
-   Tech Hunters, Cyborgs, Rusty Raiders buy), carriers = the named uniques already in the records. [?: who carries them; none worn_by]
-L3 The three brothers and their legions. Angron / World Devourers (campaigns "World Eater Kess' final revenge", outposts), Perturabo
-   / Lost Chaos Space Marines (character Iron Warrior - Collector, KMM revenge campaign, Rust HQ survivors), Horus: no faction found.
-   Lever: faction_voices lines of those chaos uniques recognising the names. Data is name-match only. [?]
-L4 Warp-rift papers placed with those who fell: Third Squad Records, Anonymous Records, Guild Records, Hidden Records, Ken's Notebook
-   carried by Death Korps Remnant Patrol and Imperial Relic Detachment (both in Stobe's Gamble roaming/expeditions). Lever: carried
-   item lists of those squads in relics stream. [?: container/loot lists not read]
-L5 Sonorous Dark as one place: Skinhouse (Sonorous Dark I) is 7.0 km from Tomb of the Dead; Savant's Notes: Skeletons (capture
-   Second Empire and Skeleton Legion skeletons) carried by Skin Bandit leaders; Necrons are Skeleton kin by culture.json. Lever:
-   item to carrier at Skinhouse HQ; relation row Skin Bandits - Sora Dynasty (not set now). [?]
-L6 Second Empire as one war: Rusty Raiders (enemy of Second Empire and Skeleton Legion) vs Final Enforcers (ally of both). Both
-   already in data. Lever: nothing to add; make the Rust HQ and Airnagard bar/voice rows name each other's side. [?] campaign exists
-   only for Enforcers (Enforcer raid, KMM revenge Wulfs) and Rusty (KMM hunt, oily caravans).
-L7 Machines in Ashlands, 35.4 km from the start: Titans' wild squads and CPU of Hydraulic Titan placed in Ashlands homeless spawns
-   beside Old Machines 63 % / Skeleton Legion 29 %. Lever: homeless spawn list. [?: titan spawn regions not re-read]
-L8 Deadlands as the raider road: Rusty Raiders (3 %), Mech Life, Mech-Leviathans, Old Machines, Inquisition Purge, Tech Hunter
-   Deep Expedition share the Deadlands list; Ghastly Deadlands adds 2 squads and gas rain. Lever: none needed; a Rusty column crossing
-   a Mech-Leviathan in gas rain is already possible. Check by sign only.
-L9 Hive exiles gather at Spring: Hive Princess Exile (Spring bar), Red Remnants (Black Scratch [doc]), Queen Fayane prisoner at Tengu's
-   Vault [doc]; Dark Hive enemy of Southern Hive and Holy Nation. Lever: bar rows, voices. Dark Hive stands far (-121655, -120732).
-L10 Cannibals and Chaos: Khorne lairs (TEXT TEXTURE) in Fog Islands and The Iron Trail; Canhead Exiles, Marrow Lord (Kaizo), Baron
-   Samedi (Bounties Galore), Reactive World clans, Hollow Feast. Lever: matrix "cannibal" and "chaos" rows (cannibal|chaos exists).
-L11 Gatecrash day: "Da Gatecrashers Are Here!" is the mod's own arrival campaign; a Greenskin warband already roams Bonefields
-   (LORE_CASTAWAY weight 2 of 288); orcs ally Slave Traders. Lever: campaign as is.
-L12 Stobe: region Stobe's Gamble/Garden, the vanilla cult shout "Great Stobe's war rages eternal in the Skele-ton", Rusty Raiders'
-   faction Stobe's Chosen (no relations, one squad "Stobes chosen"). Lever: give Stobe's Chosen the Skeleton relations of Rusty. [?]
+## 3. Concrete links (lore check 04.12; each on an existing lever)
+L1 Spring is already the first knot. Spring squad (leader Tinfist; members Grey, Tunnel Rat [Metro], Anti-Slaver Jonin HQ), faction
+   Tunnel Rangers allied to Anti-Slavers, bar row Hive Princess Exile Squad, Shop Crossbow Adv. Lever: faction_voices named entries
+   for Tinfist and Tunnel Rat (text only), F1 relic set on Tinfist's CHARACTER. OK as in data.
+L2 CPU as the story coin. 17 CPU items of 6 mods share one shape. Checked: the CPUs are death drops of named uniques; there is no
+   vendor link to Rusty Raiders. Lever: none beyond the drops (vendor lists not changed).
+L3 Dropped: the three brothers and their legions match by name only.
+L4 Warp-rift papers (Third Squad Records, Anonymous Records, Guild Records, Hidden Records, Ken's Notebook) are carried by Eckhart,
+   Gerold Vane, Iron Warrior Collector, Midnight Lord Karl and Zoran, Apothecary Dacher and vendors. Death Korps Remnant and Imperial
+   Relic Detachment do not carry them (claim dropped). Lever: none to add.
+L5 Sonorous Dark as one place: Skinhouse (Sonorous Dark I) is 7.0 km from the Tomb of the Dead. No Skin Bandits - Sora Dynasty row in
+   data and no carrier of Savant's Notes found (claim dropped); the distance stays a note.
+L6 Second Empire as one war: Rusty Raiders hold Second Empire -100 and Skeleton Legion -100 in their own record; Final Enforcers
+   hold Second Empire +100 and Skeleton Legion +100, and Rusty Raiders and Final Enforcers -60 both ways. Lever (done): the mirror
+   Second Empire / Skeleton Legion -> Final Enforcers +100 in behavior.json world_relations.one_world (they answered none).
+L7 Machines in Ashlands: hydraulic titan (Second Empire, Patrol) already stands in the Ashlands homeless spawns, Skeleton Massive in
+   Floodlands, Iron Valleys and Obedience. No Titan roams in Ashlands beyond that; Old Machines and Skeleton Legion do. Nothing to add.
+L8 Deadlands as the raider road: Rusty Raiders, Mech Life, Mech-Leviathans, Old Machines, Inquisition Purge, Tech Hunter Deep
+   Expedition share the Deadlands list; Ghastly Deadlands adds gas rain. OK as in data, nothing to add.
+L9 Hive exiles gather at Spring: Hive Princess Exile (Spring bar), Red Remnants, Queen Fayane prisoner at Tengu's Vault; Dark Hive
+   enemy of Southern Hive and Holy Nation. OK as in data.
+L10 Cannibals and Chaos: Khorne lairs (TEXT TEXTURE) in Fog Islands and The Iron Trail; the matrix row cannibal|chaos exists.
+L11 Gatecrash day: "Da Gatecrashers Are Here!" is the mod's own arrival campaign, a territorial campaign; a Greenskin warband already
+   roams Bonefields (weight 2 of 288); orcs are partners of Slave Traders. OK as in data.
+L12 Stobe: Rusty Raiders' faction Stobe's Chosen has no towns, no squads, no allies and no enemies in data: nothing to link.
 
-## 4. Stand-alone: factions with no ally and no enemy (no hook in data)
-Ogres (Aminals), Domesticated Crabs, Boneyard Wolves, Moss Crabs, Waste Fiends, Clawbeasts, Crop Lice, Behemoth Remnants (Throes of
-Obedience), Pirate Boss captured (Dread Pirate Roberts), Wanderers of the Waste (Genzee), Floodlands Skeletons, Chakkari (Kaizo),
-Old Subjects Stirring, Motoko (5 states), Cloud House, Major Nails, Stobe's Chosen, Empire/Inaba/Nagata/Sanda/Yoshinaga Ronin,
-Empty Land and trig1-3 (Great Frontiers), the Children of Kenshi states (6). Mod-level: Metro weapons beyond Spring, Genzee, Dread
-Pirate Roberts, Throes of Obedience, Skimmer Broods, Great Beak Things, the weapon/armour packs (no story). Cyber Punks and Cyborgs
-appear in no regional roaming list (towns only); Great Direwolf, Metro, Titans, Reactive World clans, Band of Exiles, Hiver
-Expansion are in none either.
+## 4. Stand-alone factions with no ally and no enemy (F6 batch 1, 04.12)
+Done (rules/culture.json group one_world, switch behavior.json world_relations.one_world.enabled): Empire, Inaba, Nagata, Sanda and
+Yoshinaga Ronin (Bandit Variety; five Empire Ronin squads) take the bandit archetype, so the matrix writes their relations to states,
+traders and the rest (not-real faction, default 0, no relations before). Final Enforcers mirror, see L6.
+Left, with the reason (no kind in data, or the matrix skips the kind by design):
+- Beasts: Domesticated Crabs, Boneyard Wolves, Moss Crabs, Waste Fiends, Clawbeasts, Crop Lice, Ogres, Behemoth Remnants, Motoko
+  factions (fundamental type 0 or monster): the matrix skips animals and monsters on purpose (behavior.json skip_archetypes,
+  type 0); they keep the engine's default.
+- Flags with no squad or town: Chakkari, Cloud House, Major Nails, Stobe's Chosen, Old Subjects Stirring, Pirate Boss captured,
+  Empty Land, trig1-3, Children of Kenshi states: no kind in data.
+- Wanderers of the Waste (Genzee): one squad (Cringe, vendors), no kind in data.
+- Floodlands Skeletons already has the robot archetype and takes part in the matrix.
+
+## 5. Roaming squads in no regional list (audit 04.12, nothing added)
+The claim did not hold. Titans stand in biome lists (hydraulic titan, Skeleton Massive); Band of Exiles squads are bar squads of towns;
+Cyber Punks squads are shop, caravan and building residents of Flats Lagoon and World's Ruin (their caravan has a bar row); Cyborgs
+have no squad of their own in data; Great Direwolf and Metro squads are start or bar squads. The Hiver Expansion patrol squads
+(Yanshi, Quians, Jaichongs, Tsep, Yama, Tobu, Stias, West Revenge) are the strike squads of their own campaigns (rescue, revenge,
+attack): homeless spawns would double them, so they stay with the campaigns. Reactive World is a late layer outside the streams' view.
+No file with biome spawns was touched (relics.json spawn_ref_weights stays with its worker).

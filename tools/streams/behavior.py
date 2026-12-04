@@ -34,8 +34,9 @@ def archetype_of(f, origin, wr):
     """Архетип фракции для world_relations (None — не участвует). origin — имя мода-источника.
     Порядок: rules/culture.json factions[имя].archetype > override_by_name > archetype_by_name > regex > ftype."""
     n = f.name
-    ca = (culture().get("factions", {}).get(n) or {}).get("archetype")
-    if ca:
+    spec = culture().get("factions", {}).get(n) or {}
+    ca = spec.get("archetype")
+    if ca and (spec.get("group") != "one_world" or (wr.get("one_world") or {}).get("enabled", True)):
         return ca
     if n in wr["override_by_name"]:
         return wr["override_by_name"][n]
@@ -226,7 +227,9 @@ def plan_world_relations(factions, origin, used, wr, cohab=frozenset(), cult=Non
         byname[f.name].append(f.sid)
     exc = {}
     force = set()  # исключения с 4-м элементом "force": выставляются точно, даже при совпадении знака
-    for a, b, v, *fl in wr["exceptions"]:
+    ow = wr.get("one_world") or {}   # F6 switch: enabled=false drops the culture archetypes of group one_world and its pairs
+    one_world = [e for e in (ow.get("exceptions") or []) if ow.get("enabled", True)]
+    for a, b, v, *fl in list(wr["exceptions"]) + one_world:
         for x in byname.get(a, []):
             for y in byname.get(b, []):
                 if x != y:
@@ -321,6 +324,10 @@ def plan_world_relations(factions, origin, used, wr, cohab=frozenset(), cult=Non
             elif plan[x][y] == v and exact is not None:
                 exact.add((x, y))
     st["participants"] = len(arch)
+    if ow.get("enabled", True):
+        st["one_world_archetypes"] = sum(1 for x in arch if (cf.get(fac[x].name) or {}).get("group") == "one_world")
+        st["one_world_pairs"] = sum(1 for a, b, *_ in one_world for x in byname.get(a, []) for y in byname.get(b, [])
+                                    if y in plan.get(x, {}) or x in plan.get(y, {}))
     return plan, st, arch
 
 

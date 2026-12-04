@@ -339,6 +339,11 @@
    "shek_fringe|bandit": -20,
    "shek_fringe|shek_fringe": 30
   },
+  "one_world": {
+   "enabled": true,
+   "_doc": "F6 (docs/ideas/one-world.md): exceptions written only when absent or opposite, in both directions, by the data's own lists. Final Enforcers hold Second Empire +100 and Skeleton Legion +100 in their own list; the two answer none: the mirror is written. Rusty Raiders -60 with Final Enforcers and -100 with Second Empire and Skeleton Legion are already in their records. Culture entries with group one_world (rules/culture.json) follow the same switch. Counters world:one_world_archetypes, world:one_world_pairs.",
+   "exceptions": [["Final Enforcers", "Second Empire", 100], ["Final Enforcers", "Skeleton Legion", 100]]
+  },
   "exceptions": [
    [
     "Anti-Slavers",

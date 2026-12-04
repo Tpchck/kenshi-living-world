@@ -26,7 +26,12 @@
    "display": "The Holy Nation",
    "vs_archetype": {"imperium": -10},
    "why": "B4 Н5: матрица religion|imperium +10 противоречила docs/core/ASTARTES.md (ордена -> HN -10, «не вражда»). Намерение владельца — ASTARTES.md: HN -> силовая броня -10 в обе стороны (явно, т.к. |-10| < min_delta матрица не пишет). Матрица religion|imperium выставлена -10 там же"
-  }
+  },
+  "Empire Ronin": {"display": "Empire Ronin", "archetype": "bandit", "group": "one_world", "why": "F6 one world: Bandit Variety ronin clan (own squads Empire Ronin (Inaba/Nagata/Sanda/Tengu/Yoshinaga), leader from Bandit Variety, not-real faction with default 0 and no relations): masterless swordsmen of a bandit mod take the bandit archetype so the matrix gives them enemies and trade partners like other raiders"},
+  "Inaba Ronin": {"display": "Inaba Ronin", "archetype": "bandit", "group": "one_world", "why": "F6 one world: Bandit Variety ronin clan (own squads Empire Ronin (Inaba/Nagata/Sanda/Tengu/Yoshinaga), leader from Bandit Variety, not-real faction with default 0 and no relations): masterless swordsmen of a bandit mod take the bandit archetype so the matrix gives them enemies and trade partners like other raiders"},
+  "Nagata Ronin": {"display": "Nagata Ronin", "archetype": "bandit", "group": "one_world", "why": "F6 one world: Bandit Variety ronin clan (own squads Empire Ronin (Inaba/Nagata/Sanda/Tengu/Yoshinaga), leader from Bandit Variety, not-real faction with default 0 and no relations): masterless swordsmen of a bandit mod take the bandit archetype so the matrix gives them enemies and trade partners like other raiders"},
+  "Sanda Ronin": {"display": "Sanda Ronin", "archetype": "bandit", "group": "one_world", "why": "F6 one world: Bandit Variety ronin clan (own squads Empire Ronin (Inaba/Nagata/Sanda/Tengu/Yoshinaga), leader from Bandit Variety, not-real faction with default 0 and no relations): masterless swordsmen of a bandit mod take the bandit archetype so the matrix gives them enemies and trade partners like other raiders"},
+  "Yoshinaga Ronin": {"display": "Yoshinaga Ronin", "archetype": "bandit", "group": "one_world", "why": "F6 one world: Bandit Variety ronin clan (own squads Empire Ronin (Inaba/Nagata/Sanda/Tengu/Yoshinaga), leader from Bandit Variety, not-real faction with default 0 and no relations): masterless swordsmen of a bandit mod take the bandit archetype so the matrix gives them enemies and trade partners like other raiders"}
  },
  "twins": {
   "enabled": true,

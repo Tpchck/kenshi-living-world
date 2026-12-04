@@ -54,6 +54,22 @@ def test_plan_only_vs_and_vs():
     assert plan["hn.mod"].get("ier.mod") == -10 and plan["ier.mod"].get("hn.mod") == -10
 
 
+def test_one_world_ronin_and_enforcers():
+    """F6: Bandit Variety ronin are bandit (matrix gives them state enemies); Final Enforcers answer Second Empire and Skeleton Legion."""
+    ron = F("r.mod", "Empire Ronin", ft=9, notreal=True)
+    assert behavior.archetype_of(ron, None, WR) == "bandit"
+    off = dict(WR, one_world=dict(WR["one_world"], enabled=False))
+    assert behavior.archetype_of(ron, None, off) is None                   # switch off: not real, no archetype
+    fs = [ron, F("uc.mod", "United Cities", ft=1), F("fe.mod", "Final Enforcers", ft=2, rel={"se.mod": 100, "sl.mod": 100}),
+          F("se.mod", "Second Empire", ft=1), F("sl.mod", "Skeleton Legion", ft=1)]
+    plan, st, arch = behavior.plan_world_relations(fs, {}, {f.sid for f in fs}, WR, cult=CULT)
+    assert arch["r.mod"] == "bandit" and plan["r.mod"].get("uc.mod", 0) < 0
+    assert plan["se.mod"]["fe.mod"] == 100 and plan["sl.mod"]["fe.mod"] == 100       # the mirror of their own list
+    assert st["one_world_archetypes"] == 1 and st["one_world_pairs"] == 2
+    plan2, st2, _ = behavior.plan_world_relations(fs, {}, {f.sid for f in fs}, off, cult=CULT)
+    assert "fe.mod" not in plan2.get("se.mod", {}) and "one_world_pairs" not in st2
+
+
 class Ctx:
     def __init__(self, facs, others=()):
         self.M = {f.sid: f for f in list(facs) + list(others)}
