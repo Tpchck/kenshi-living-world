@@ -94,13 +94,25 @@ check(vs() == s1 and next(KMM_Traces.disabled()) == nil, "персонажей �
 -- 8) сбой API отключает только visible
 PCS = { MKCH("Nameless", C.cfg().player_faction or "player", TX + 2500, TZ, { player = true, platoon = "player_squad" }) }; CHARS = { PCS[1] }
 CLOCK = CLOCK + 2000   -- TTL живых истёк
+C.cfg().params.roads = C.cfg().params.roads or {}; C.cfg().params.roads.tribute = false   -- сборщики дани сами кладут курьера в очередь следов в том же такте
+C.cfg().params.traces.radius = 0   -- события мира (колонны) не идут в общую очередь: их спавн сбоил бы свой переключатель spawn
+DAYV = DAYV + 1; ticks(3)   -- новый день: дневной бюджет Traces (max_per_day) не съеден колоннами мировых событий, их число случайно
+local TQ = KMM_Traces.queue(); for i = #TQ, 1, -1 do table.remove(TQ, i) end   -- следы, что смена дня и прежние разделы оставили в очереди
+-- сбой только у шаблона видимого каравана: задания общей очереди (других модулей и той же фракции идут в том же такте) не должны ронять свой переключатель spawn
+local FT = getGameWorld().theFactory; local ORIG_CRS = FT.createRandomSquad
+FT.createRandomSquad = function(self, f, ...)
+  local gd = select(5, ...)
+  if FAIL_SPAWN and not (gd and (gd.stringID == live or gd.stringID == capped)) then FAIL_SPAWN = false; local r = { pcall(ORIG_CRS, self, f, ...) }; FAIL_SPAWN = true; if not r[1] then error(r[2], 0) end; return unpack(r, 2) end
+  return ORIG_CRS(self, f, ...)
+end
 FAIL_SPAWN = true
 C.emit({ type = "trade_for", a = OWN, b = OWN, town_sid = "fake1", town_name = "T3", cat = "x" })
-ticks(100)
+for _ = 1, 100 do CLOCK = CLOCK + 1; KMM_Traces._tick(); if KMM_Traces.disabled().visible then break end end   -- такт только Traces: мировая симуляция Conductor не подкидывает чужих заданий в очередь
+FAIL_SPAWN = false
 local d = KMM_Traces.disabled()
 check(d.visible == true, "сбой спавна отключил visible")
 check(d.tick == nil and d.spawn == nil and d.caravan_lost == nil and d.events == nil, "остальные функции живы")
-FAIL_SPAWN = false
+FAIL_SPAWN = false; FT.createRandomSquad = ORIG_CRS
 print(N .. " checks, fails: " .. #FAILS)
 for _, f in ipairs(FAILS) do print("FAIL " .. f) end
 if #FAILS > 0 then error("FAILS " .. #FAILS) end
