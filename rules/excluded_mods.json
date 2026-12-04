@@ -5,7 +5,8 @@
  },
  "_doc_view_only": "Моды вне mods.cfg, которые потоки видят на их месте (tools/build/lo.py base_view, tools/build/kmm_build.py Ctx.ghost). Каждый такой мод должен стоять и в mods.",
  "removed_deps": {
-  "ChildrenOfKenshi.mod": "плейтест 21.11: дети сняты; MEGA - Item Integration Patch правит 16 записей CK (change 1), игра их пропускает с предупреждением does not exist"
+  "ChildrenOfKenshi.mod": "плейтест 21.11: дети сняты; MEGA - Item Integration Patch правит 16 записей CK (change 1), игра их пропускает с предупреждением does not exist",
+  "Dog Scarf.mod": "04.12: снят из подписок Steam (workshop 2488646239 нет на диске и в appworkshop); MEGA - Item Integration Patch правит 10 его записей (change 1 и 3), игра их пропускает с предупреждением does not exist"
  },
  "_doc_removed_deps": "Моды, снятые намеренно, от которых зависят оставшиеся: зависимость на них — предупреждение, не ошибка (tools/build/mods_cfg.py check).",
  "mods": {

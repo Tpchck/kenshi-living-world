@@ -1,9 +1,9 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261203_082929",
-"commit": "a69c98e",
+"stamp": "20261204_125312",
+"commit": "487784e",
 "dirty": true,
-"count": 672,
+"count": 671,
 "mods": {
 "More Combat Stance MIA+.mod": {
 "md5": "0e72724e766ca4a1ee63ba9382a3a84b",
@@ -724,10 +724,6 @@
 "Grazing.mod": {
 "md5": "0537c09f1427c7ba77085cf906a3e67f",
 "src": "workshop:2815452264"
-},
-"Dog Scarf.mod": {
-"md5": "d42857b70641160a8bce09dd874c961b",
-"src": "workshop:2488646239"
 },
 "Beak_Thing_Scarf.mod": {
 "md5": "906a6e93fa6a8262a53a7be8e10f41d7",
@@ -1906,7 +1902,7 @@
 "src": "workshop:3320347120"
 },
 "CATO V4.mod": {
-"md5": "585cad67368392cf68a8ce18cebad9f8",
+"md5": "55511310fffb1b07426258b0e3b1b8dd",
 "src": "workshop:3343755563"
 },
 "Metabolic Traversal.mod": {
@@ -1942,7 +1938,7 @@
 "src": "workshop:3006827384"
 },
 "SquadAutonomy.mod": {
-"md5": "335b95da20e8e2f84067ed64f76eb94b",
+"md5": "73a2f04902bd1b7983ddf75ba79ca50f",
 "src": "workshop:3800729618"
 },
 "RadiantFaces.mod": {
@@ -2682,7 +2678,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "042d1c75ee59742a5147a6d7290cf4bb",
+"md5": "140345b6004fae12b50e7972a70f7bc0",
 "src": "build"
 },
 "KMM_Vram.mod": {
