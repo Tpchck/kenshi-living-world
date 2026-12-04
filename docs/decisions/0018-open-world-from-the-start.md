@@ -27,3 +27,8 @@ and so on, everything happens from the very start: a grimdark sandbox boiling wi
 
 Conflict: new "not cyclic, the game can end in any way" against "a self-sustaining cycle, the world does not die out"
 (29.11). Decided: the people refill, the fates of powers are open (points 2 and 3).
+
+## Means (playtest word 04.12, same day)
+"We invent no solutions, the best is already invented"; "no reinventing the wheel, we make Kenshi 2026". The acts are
+removed, not replaced by a new model; start content enters the world by its own records and existing paths (vanilla,
+the mod's own data, merged mods and patches). A piece with no existing path is listed, not designed.
