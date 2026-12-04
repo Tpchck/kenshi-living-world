@@ -68,6 +68,7 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | B5 | One news channel | Rumors: tells only events that left an object in the world | drop lines with no object | built |
 | B6 | Player verbs | Diplo seal and duels, Cut/Native menus | none | done (duels), rest built |
 | B7 | Town economy | Stock: shortage seen as empty shelves and prices | takes the merges of C1 | built |
+| B9 | Ammo where its gun is sold (playtest 04.12: "little ammo, often no scatter shells") | each gun's own ammo item into the lists that sell the gun; our thinning spares ammo | worker in C:\wt-ammo | work |
 | B8 | Town life | stream town + Live Streets, CitizensRedux, Social Lives, Lively Bars; plugin routine bias | owners by design, not by hash | done (routine bias) |
 
 ### C. One owner per loop (merge; code moves, nothing is switched off: ADR 0001 holds)
