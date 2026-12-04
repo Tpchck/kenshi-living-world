@@ -55,9 +55,11 @@ people outside buildings; the "top floor is immune" claim is [claim]). Animals t
   hazards page lists Trickster's Path with Forbidden Isle at 50%. Zone names there are alternative names; not reconciled.
 - Merged world of the build (WEATHER, SEASON, BIOME_GROUP read with kmm_build.Ctx, 04.12; `affect type` 0 none, 1 dust,
   2 acid, 3 burning, 4 gas, 5 rain, docs/engine/world.md):
-  - No WEATHER record has type 3 or 4, vanilla included: "venge beams" (Venge) and "black desert" (season "poison gas", The
-    Black Desert) are type 0, "Twisters of FIRE" is type 0, the Ghastly Deadlands "GAS" rain and the Dangerous Hazards "gas and
-    vents" rain are acid. So burning and gas weather do not hurt anyone in this build; Venge's lasers are not weather.
+  - Gas and burning come from EFFECT records the weather lists (`effects`; EFFECT `affect type`, `effect strength`), not from
+    the WEATHER type: gas clouds in The Black Desert ("black desert", 1.0 x100), Fog Islands (1.0 x30), Ashlands (ash flakes,
+    0.7 x70), Deadlands and Iron Valleys (Ghastly Deadlands: green gas 0.1-0.2 x1597, large gas 1.44-2.33 x55); burning from
+    lightning bolts (7-15) in Deadlands, Sonorous Dark and storms, fire twisters (Twisters of FIRE, Deadlands), steam vents
+    (1-10), and Venge's SkyBeams (3-7.5 x40). The WEATHER `affect type` itself is only dust, acid or rain.
   - Dust hurts hard: Dangerous Hazards raises Sand stream to 4.0 and Desert Blaster to 5.0 (arid canyons, Desert Blasts,
     Drifting-foliage, dust-storm approach), shek desert storm 2.5, great desert streamers 2.5, The Eye 10.0.
   - Acid: Burning Forest ("acid forest", Heavy_Rain ACID 2.5, limit 0.8-1.0), Sonorous Dark (acid 5.0, limit 1.0), Forbidden
