@@ -494,18 +494,26 @@ function X3.scan()   -- раз в world_refresh_seconds: rival-отряды Q1 �
   end
 end
 
+-- N8 desk: the NPC's own vanilla nerve (CharStats MANLINESS, read only, pcall) moves the coward gap; scale assumed 0..100, else ignored
+local function nerve_of(ch)
+  local ok, v = pcall(function() return ch:getStats().MANLINESS end)
+  if ok and type(v) == "number" and v >= 0 and v <= 100 then return v end
+end
+
 function X3.on_ask(npc, pc)   -- игрок бросил вызов: лидер решает (кулдаун, трус, город), ответ — репликой по условию
   duel_codes_clear()
   local rec = npc and X3.dk[hstr(npc) or ""]
   local why
   local sl, sp = npc and skill_of(npc), pc and skill_of(pc)
   local diff = (sl and sp) and (sl - sp) or 0
+  local nerve = npc and nerve_of(npc)
+  local gap = (P.duel_coward_gap or 15) + (nerve and clamp((nerve - 50) * (P.duel_nerve_k or 0.2), -10, 10) or 0)
   if not (rec and pc) then why = "unknown leader"
   elseif X3.cur then why = "duel already on"
   elseif DISABLED.duel_step then why = "duel off"
   elseif in_town(pc) or in_town(npc) then why = "in town"   -- стража и город вмешаются: поединок только в поле
   elseif DS.duel.cd[rec.key] and day() - DS.duel.cd[rec.key] < (P.duel_cd_days or 3) then why = "cooldown"
-  elseif diff < -(P.duel_coward_gap or 15) then why = "coward" end
+  elseif diff < -gap then why = "coward" end
   X3.stats.asks = X3.stats.asks + 1
   if why then
     wset("duel_refuse", true); X3.ask = nil
@@ -514,6 +522,7 @@ function X3.on_ask(npc, pc)   -- игрок бросил вызов: лидер 
     X3.ask = { hn = handle_of(npc), hp = handle_of(pc), rec = rec, diff = diff, at = os.clock() }
   end
   log(string.format("DUEL ask %s: diff %+.0f -> %s", tostring(rec and rec.n), diff, why and ("refuse, " .. why) or "accept"))
+  log(string.format("desk: Diplo asked %s -> %s (own nerve %s, coward gap %.1f)", tostring(rec and rec.n), why and "refuse" or "accept", nerve and string.format("%.0f", nerve) or "unread", gap))
 end
 
 function X3.on_start(npc, pc)   -- лидер принял: временная вражда уже поставлена эффектом реплики (данные)

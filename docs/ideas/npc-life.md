@@ -266,3 +266,11 @@ without dialogue.
 | 5 | 15, event desk | one proof unlocks personality-driven choices for modules we already run | one logged call whose effect shows in a save |
 
 Close behind: 8 (the weak read the room, high value, check third-party overlap) and 7 (tempers, makes 8, 9, 13 differ).
+
+#### 15a. Desk proof, built (N8)
+- Decision: Diplo's duel answer ("coward" refusal gap, base 15 skill points) is shifted by the asked leader's own CharStats
+  MANLINESS (read only, pcall, assumed 0..100, +-10 max, `duel_nerve_k` 0.2): a bold leader accepts a worse match-up, a timid one refuses sooner.
+- Lever: the existing reserved dialogue condition code (duel_accept / duel_refuse) answers by that decision.
+- Sign: `desk: Diplo asked <npc> -> accept|refuse (own nerve N, coward gap G)`; effect: duel starts or the leader keeps standing (DUEL start / save).
+- Unproven: the MANLINESS scale and that it is filled for squad leaders; "unread" means the old gap was used. sendDialogEvent
+  vanilla-branch effects stay unproven, so the vanilla condition itself is not read back (the hook only overrides).
