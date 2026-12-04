@@ -93,8 +93,8 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 ### D. Replace by existing content
 | # | piece | by | status |
 |---|---|---|---|
-| D1 | Town capture by our own states | Reactive World, Kaizo, vanilla override-town chains where they exist | work |
-| D2 | Far outcomes that end in a number | vanilla campaigns, Faction Caravans, homeless spawns gated by world states | work |
+| D1 | Town capture | existing variants reused as data: 75 towns link our clone of the best mod variant (rebirth, Kaizo, Holy Villages...), Reactive World governs its own towns; 150 towns have no variant (no lever); plugin ws_set takes only our states (conductor.md "D merge") | none without invented variants | done (checked) |
+| D2 | Far outcomes that end in a number | spawns gated by an NPC alive/dead state (e.g. "skin bandit patrol (new chief)") get a clone gated by our own state, so a far leader fall in the model opens the mod's own successor spawns | stream work | work |
 
 ### F. Hand-placed touches (playtest word 04.12)
 "Many jokes and detailed easter eggs can stay. The Anti-Slavers can be given relics, pointedly and in detail; Tinfist,

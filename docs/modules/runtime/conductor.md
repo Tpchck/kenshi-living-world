@@ -178,7 +178,7 @@ Exit wave 4: a finished building (`hook_b_built`) adds `built_value` to the base
 STORY (the turnover quiet -> scramble -> crisis -> ashes -> forge) is deleted with `params.story`, `act_base` and the act weights
 of KC.GL.pick. The params are the base values from day one; chaos, famine unrest, shards, succession and treaties react to the
 world state at once. Succession (non-fate powers): the crisis ends when the strength is back to `s0` (`succession.end_share`
-0.95) and the power is fed; `succession.days` is only the cap. Passive sign: no `The age turns` event, no `story_*` rumors,
+0.95) and the power is fed; `succession.days` is only the cap. Passive sign: no `The age turns` event,
 no `S.story` growth (the old table in a save stays unread).
 
 ## A7 wake numbers (04.12, ADR 0018)
@@ -222,3 +222,33 @@ is no longer cut by a Bridge drop. Bridge `help_step` and `ripple_step` call it 
 only when the conductor is absent, has no pair, no core read, RELSYNC off, or the call fails. Counter `stats.rel_delta` (model moved by such a write).
 Unproven in game; the ripple through `engine_fn` still uses the Bridge cap logic unchanged (no number changed).
 Sign: RELSYNC lines in the conductor log; `bridge help:` / `bridge ripple:` lines in the Bridge log.
+
+## D merge: town capture and far outcomes against existing state chains (audit 04.12, docs/final.md D1, D2)
+Data read from the merged set (rules/ws_own_ids.json, tools/streams/ws_own.py candidates, rw_world.owned_towns); code not changed in this run.
+Why no redirect: `KMM_Native.ws_set` accepts only own sids `<n>-KMM_*.mod` (KMM_Native.lua:6, plugin whitelist; refused call = false). Every
+existing variant chain (vanilla, rebirth, Kaizo, Reactive World, Side Quest) is keyed on `NPC is / NPC is NOT` states of named uniques
+("Tengu is alive", "South Hive Queen Dead", "Reavers control Heng"). To flip them the model would have to override a state that campaigns,
+dialogue and spawns also read (the 45-state side effects of before 16.11, ws_own.py header). So the existing chain is reused as DATA (our
+TOWN variant is a clone of the best existing variant of that town and owner, `src` in rules/ws_own_ids.json) and only the gate is ours.
+Pure redirect to an existing state: none found; this is a plugin whitelist fact, not a data gap.
+
+### D1 per town (306 model towns, World.lua LINKN `KC.WSL`, LUT kmm_ws_lut.lua)
+| Class | Towns | Lever today | Existing chain | Decision |
+|---|---|---|---|---|
+| Pair, variant linked | 75 towns, 233 registered pairs over 105 towns (30 below are unlinked) | own WS -> own clone TOWN (World:1751-1960 `ws_set`, `request` World:1466 on founding) | clone of the existing variant: rebirth 26 + Kaizo 14 + 8 both, Holy Villages 5 (+Meridin), Holy Mines 3 (Busted Wall, Pale Hill, Salvation), Leviathan Ronin 3 (Airnagard, Fluorite, Hilt), Rusty Raiders 3 (+Okran's Shield), Side Quest 2 (Gatherer Village, Settled Nomad Village), one each Towns Expansion (Skyscrap), Resort Island, Bounties Galore (Barcrest), MEGA patch (Tyr's Outpost), Settled Nomads, Dark Hive (Dark Reaver Tower), Exile Camp, Waystation Ruins | ours stays: the chain exists as data only, its states are NPC-life states we may not set |
+| Pair, RW-owned | 30 towns (Southern Hive, Squin, Distant Hive Village, Mongrel, Holy Farm x2, The Hub, Holy Military Base, Holy Mines, Admag, Catun, Hive Village, Tiny Settlement, Rebel Base, Ruined Holy Outpost, Dust King Tower, Tower Of Ninjas, Berserker Village, Flotsam Safehouse, Flotsam Village, Ghost Village, Shek Ruins, Narko's Trap, Watchtower, Fort Simion, Sho-Battai, Drin, Southern Hive Village, Brink, New Kralia) | none: ws_own.py:build skips the link (`ws_own_unlinked_rw`), the LUT has no row, `has_variant` false | RW override chain (queen dead / Esata alive states) | RW governs; the model owner is not shown in the world. Already the redirect |
+| RW-owned, no pair | 36 of the 66 RW towns | none | RW chain | same, nothing of ours |
+| No variant at all | 150 towns (camps, waystations, ruins: no override chain names a model faction) | none: town flags only in the model | none in data | listed, no lever (would be an invented variant) |
+Unproven in game: `ws_set` on our states (state.md), so every row above is still model-only until `acted town_variant` is seen.
+
+### D2 far outcomes (exit-audit.md:18, 248-250, 305-307)
+| Outcome | Existing expression | Settable? | Decision |
+|---|---|---|---|
+| Far capture / capture_free | rows of D1 | own WS only | as D1 |
+| Far war, raid (relation drop and news line) | Traces war column near the player; engine campaigns (`triggerCampaign` Sync:120) | lever exists near the player only | far stays a relation; unknown on unloaded zone (probe in exit-audit) |
+| Convert (relation step to a neighbour) | none: nothing changes hands | no | stays NONE, no state names it |
+| Slaver victim town | Anti-Slaver campaigns on ws "player ally"; slave caravan templates (Tempo) | `player ally` is a shared state, refused | no lever; the slave_raid ends in Tempo slave_caravan and refugees |
+| Far leader killed or captured (model) | homeless spawns / templates gated by `X dead` states (278 of 754 spawns on states, architecture.md:66) | shared NPC-life states: refused | needs new records: an own WS cloned onto the gated spawn lists, like the town variants (stream work, not a redirect) |
+| Far Fates statuses (defect, wounded, enslaved, jailed) | `setFaction` RecruitRace, veteran template, slave cage (Fates:445-571) | near the player only | far stays a status |
+Rows that need a number or a new record: the far leader-dead spawn gate (count of the 278 spawns whose state is a model-killable unique was not measured in this run).
+Passive sign: none new; `town_variants`, `ws_own_unlinked_rw 30`, `ws_own_pairs` counters of the elite stream report. Load cost of this change: 0 calls.
