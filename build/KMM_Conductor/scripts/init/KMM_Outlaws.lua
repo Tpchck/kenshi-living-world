@@ -1407,8 +1407,37 @@ function M.cap_seen(C, O, D, cfg, K, r, day)
   pcall(C.emit, { type = "outlaw_captive_carried", a = hfid, b = cfid, who = who, hunter = hn, town_name = e.town, town_sid = e.tsid,
                   x = t and t.x or x, z = t and t.z or z, bounty = e.b, oi = o and o.i or nil, text = txt })
   M.dstat("cap_carried")
+  e.oi = o and o.i or nil   -- the wanted record (string key only): the hand-in below closes it if the hunter is not stopped
   M.log(string.format("[day %s] captive carried: %s (%s, bounty %d%s) by %s (%s) toward %s", tostring(day), who, tostring(cfid), e.b,
         o and (", wanted o" .. o.i) or "", hn, hfid, e.town))
+  M.cap_goal(ch, e)
+end
+-- Exit 1 (lever): the loaded hunter gets the vanilla HUNT_BOUNTIES goal; its packages end in FIND_CAGE_AND_PUT_IN_IF_BOUNTY (a cage of the
+-- law of the nearest town, vanilla pays and closes the bounty). Same addGoal call as hunt_goal; no result seen in game yet (probe_call).
+function M.cap_goal(ch, e)
+  if M.cfg().cap_goal == false then return end
+  -- the subject is the carried man (addGoal(t, subject)); no readable subject -> no call (a null subject is not proven safe)
+  local okc, cap = pcall(function() local h = ch:getCarryingObject(); if h and h:isValid() then return h:getCharacter() end end)
+  if not (okc and cap) then M.log("captive goal skipped: carried man unreadable (" .. tostring(e.who) .. ")"); return end
+  local ok = M.probe_call("cap_goal", function() ch:addGoal(TaskType.HUNT_BOUNTIES, cap) end)
+  M.log(string.format("captive goal HUNT_BOUNTIES %s: %s carries %s toward %s", ok and "ok" or "FAIL", e.hn, e.who, e.town))
+  if ok then M.dstat("cap_goal") end
+end
+-- Exit 1 (model): the hunter is out of sight for cap_track_s and the player did not take the captive: the hunters reached the cage.
+-- The wanted record goes to prison by the same path as far justice (o.st "j"); the handover is news, the cats go to the hunters' faction.
+function M.cap_handover(C, O, D, cfg, e, day)
+  if cfg.handover == false or not e.oi then return end
+  local o = O.L["o" .. e.oi]
+  if not (o and o.st == "a" and o.n == e.who) then return end
+  if math.random() >= (cfg.handover_p or 0.85) then M.log(string.format("captive handover skipped: %s (hunter dropped or lost him)", e.who)); return end
+  o.st = "j"; o.un = day + math.random(15, 45)
+  pcall(M.b1_npc_caught, o)
+  pcall(M.release, o)
+  M.emit(C, D, o, "outlaw_jailed", string.format("%s of %s handed %s to the law at %s and collected %d cats.", e.hn, M.cap_fthe(C, e.hf), o.n, e.town, e.b),
+         { status = "jailed", town_sid = e.tsid })
+  M.stats.jail = M.stats.jail + 1
+  M.dstat("cap_handover")
+  M.log(string.format("acted handover: %s delivered %s to %s (bounty %d closed, jailed until day %s)", e.hn, o.n, e.town, e.b, tostring(o.un)))
 end
 function M.cap_hunter(e)   -- охотник заново из свежего снимка (ключ платуна + имя): указатель живёт только в этом такте
   local G = rawget(_G, "KMM_Gov")
@@ -1454,7 +1483,7 @@ function M.cap_match(e, hk, nm)
   if e.hk ~= nil or hk ~= nil then return e.hk ~= nil and hk == e.hk end
   return nm ~= nil and nm == e.who
 end
-function M.cap_track(C, K, cfg, now)   -- отбил ли игрок: пленник теперь на плечах персонажа игрока (тот же hand)
+function M.cap_track(C, K, cfg, now, O, D, day)   -- отбил ли игрок: пленник теперь на плечах персонажа игрока (тот же hand)
   local held = {}   -- кого несут персонажи игрока в этом такте: { pc, ключ hand, имя } (один опрос на персонажа)
   for _, pc in ipairs(M.cap_players(cfg)) do
     local okc, cap, k2 = pcall(M.cap_who, pc)
@@ -1470,7 +1499,10 @@ function M.cap_track(C, K, cfg, now)   -- отбил ли игрок: пленн
       end
     end
     if now - e.last > (cfg.cap_track_s or 1500) then
-      if not e.took then M.log(string.format("captive gone: %s (hunter %s, %s) - caged, dropped or out of sight", e.who, e.hn, tostring(e.hf))) end
+      if not e.took then
+        M.log(string.format("captive gone: %s (hunter %s, %s) - caged, dropped or out of sight", e.who, e.hn, tostring(e.hf)))
+        pcall(M.cap_handover, C, O, D, cfg, e, day)
+      end
       K.seen[key] = nil
     end
   end
@@ -1485,7 +1517,7 @@ function M.cap_step(C, O, D, cfg)
     for k, d in pairs(K.names) do if day - d > 1 then K.names[k] = nil end end
     for k, d in pairs(K.took) do if d ~= day then K.took[k] = nil end end
   end
-  if next(K.seen) ~= nil then M.cap_track(C, K, cfg, now) end
+  if next(K.seen) ~= nil then M.cap_track(C, K, cfg, now, O, D, day) end
   if now - K.t < (cfg.cap_scan_s or 15) then return end
   K.t = now
   local G = rawget(_G, "KMM_Gov")

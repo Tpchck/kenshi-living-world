@@ -30,6 +30,7 @@ last_verified: 2026-11-23
   (`KMM_Traces.find`, leader name -> `rekey`); the registry owns release, lost and held squads; marker `persistent adopt` here, the rest in debug.log (`pool outlaws used/cap`),
   `package ok/FAIL` (vanilla AI package of the mission).
 - X1: a hunter carrying a wanted man alive gives events `outlaw_captive_carried`, `outlaw_captive_taken` (needs `KMM_Gov.snapshot`).
+  Exit: the loaded hunter gets HUNT_BOUNTIES (`captive goal ... ok|FAIL`, unproven); if the player does not take the captive and the hunter is out of sight for `cap_track_s`, the wanted record is jailed (`handover_p` 0.85): `acted handover`, stat `cap_handover`.
 - B1 (docs/engine/characters.md, bounties): price of a head by weights (`b1_w_law`, `b1_w_unique`, ...) and caps (`b1_add_max` 15000).
 
 - Who takes money here (criminal-paths 4.5, playtest word 29.11): one record. A town that is turf of a gang that can still

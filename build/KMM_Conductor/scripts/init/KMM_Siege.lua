@@ -30,7 +30,8 @@ M.cfg = M.cfg or {
   camp_tries = 3,    -- попыток запуска на осаду (по дням, когда игрок рядом с городом)
   camp_radius = nil, -- «игрок рядом» для запуска; nil = load_radius дирижёра (params.campaign)
   bind_days = 2,     -- дней ждать появления CampaignInstance после запуска (перегрузка [2] ставит в очередь), иначе фолбэк
-  camp_max = 20,     -- предел осады с живой кампанией (дней от начала), потом осаждающий отходит
+  gate_days = 5,     -- a broken gate (storm phase reached): days the caravans stay out (stock s.cut), half of it the market stays tight (s.siege)
+  camp_max = 20,    -- предел осады с живой кампанией (дней от начала), потом осаждающий отходит
 }
 local CF = M.cfg
 local OFF, SUB, LASTCLK, LOGGED = false, nil, 0, 0
@@ -429,12 +430,21 @@ finish = function(s, day, how, x)
   local c = C(); local S = c.state()
   local F = S.F
   local nat = s.nat == "bound" or nil
+  local breached = s.phase == "storm" and how ~= "dead" and how ~= "peace"   -- the walls were broken (storm phase) before the end
   if how == "storm" and nat and not cap_guard(s) then how = "sacked" end
   set_phase(s, (how == "storm" or how == "sacked") and "storm" or "lift")
   x.active[s.town] = nil
   x.cd[s.town] = day + CF.cooldown
   local fa, fb = F[s.a], F[s.b]
   if s.alarm then set_alarm(s, false) end
+  if breached or how == "sacked" or how == "storm" then   -- damaged gate: the stock model keeps caravans and the market out until it is mended
+    local st = stock_of(s.town)
+    if st and CF.gate_days and CF.gate_days > 0 then
+      st.cut = math.max(st.cut or -1, day + CF.gate_days); st.siege = math.max(st.siege or -1, day + math.ceil(CF.gate_days / 2))
+      x.gates = (x.gates or 0) + 1
+      log(string.format("acted gate_damaged: %s gate broken (%s), caravans cut until day %d, market tight until day %d", s.town, how, day + CF.gate_days, day + math.ceil(CF.gate_days / 2)))
+    end
+  end
   if how == "storm" and fa and fb and fb.towns[s.town] then
     x.storms = (x.storms or 0) + 1
     local txt = string.format("After %d days of siege %s stormed %s and took it from %s.", day - s.day0, nm(s.a), s.tname, nm(s.b))

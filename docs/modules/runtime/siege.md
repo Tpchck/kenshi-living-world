@@ -47,3 +47,8 @@ last_verified: 2026-11-23
 
 ## Fallback roll on the ground (exit wave 3)
 Fallback withdraw: defender strength x0.97 and a `siege_sortie` event (a = besieger, b = defender; Traces COLUMN_OF "b" = the defender column; Rumors mute it, siege_lifted tells the outcome; log `acted column`, stat `fb_repelled`). Fallback storm already ends in town_captured (garrison, refugees). Damaged gate: no lever.
+
+## Damaged gate (exit)
+A siege that reached the storm phase (walls broken) and then ended (storm, sacked, withdraw, lift) cuts the town's stock: `s.cut` (caravans out)
+for `gate_days` (5) and `s.siege` (market tight) for half of it. Sign in logs/siege.log: `acted gate_damaged`; counter `ext.siege.gates`.
+Town variants (LINKN) are owner-based only, no damaged-gate variant exists in the data, so none is used.
