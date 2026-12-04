@@ -81,7 +81,7 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | C5 | Elite squads | vanilla FACTION special squads | Elite gate | work |
 | C6 | Wild and roads | Predators + Symbiosis data | Herds | work |
 | C7 | Rackets | Outlaws racket | Turf | open |
-| C8 | Relations | Conductor Sync, the one writer | Diplo, pact, Bridge ripple, Deeds deltas | open |
+| C8 | Relations | Conductor Sync, the one writer | Diplo, pact, Bridge ripple, Deeds deltas | work |
 
 ### D. Replace by existing content
 | # | piece | by | status |
