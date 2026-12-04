@@ -21,7 +21,7 @@ Source: parent of a4f55e1 (190 lines).
 
 ## How it works
 - Far world: `S.ext.veterans`, at most `pool_max` 6 records per town, aging (`max_age` 45 days), leave chance 0.04 per day. Added by events
-  (raid, attack_repelled, town_captured, siege_lifted, siege_progress, fate_wounded) by chance table.
+  (raid, attack_repelled, town_captured, siege_lifted, siege_progress) by chance table (`cfg.chance`; `fate_wounded` is not in it: a wounded hero never becomes a bar veteran).
 - Visible: `KMM_Traces.request` 1 squad of 1 to 2 men of the host faction with tag `veteran`; events `veteran_settled`, `veteran_seen`.
 - Maimed: no runtime `amputate`; a squad template with a negative limb value in the FCS CHARACTER (e.g. -150) gives a man without a limb; templates in
   traces.json `factions[fid].veteran`.
@@ -44,3 +44,18 @@ Source: parent of a4f55e1 (190 lines).
 
 ## Duplicates
 - Data: stream traces writes the bar rows and the maimed templates; stream living `bars` handles gang survivors. Do not run a second spawn.
+
+## C3 merge (docs/final.md C3, audit 04.12)
+Named survivors in a bar, per source (code read, no change made):
+- Veterans (runtime): writes only `S.ext.veterans` pools (KMM_Veterans.lua `M.add` l.95, aging `M.daily` l.156) and opens/closes the own world state
+  of a town through `KMM_Native.ws_set` (`M.sync` l.173). It spawns nothing and names nobody. Reader: the engine (bar squad gate), KMM_Gov summary.
+- Fates (runtime): no bar write at all (grep: no bar, ws_set or town bar squads in KMM_Fates.lua). A hero is a model entry in `S.ext.fates`; his squad
+  is made by `KMM_Traces.request` (keep=true) near his own town, leader renamed (l.5, l.16). Readers: Nemesis `remember`, Outlaws `add_bounty`.
+- Stream living `bars/survivors` (tools/living.py `_bars` l.712, `guard_bars` l.854): "Survivors of <boss>" squads from the dead boss's crew, added to
+  `bar squads` of the 2-3 nearest towns (chance by tier), fixed at build; not tied to a runtime event.
+- Stream traces `veteran_gates` (tools/streams/traces.py l.281): one "veterans of <town>" squad per bar town, gated by the state Veterans opens.
+Doubles: no two writers put the same fall's survivor in a bar (living = the boss's own fall at build time, traces = runtime battle pools, Fates = none).
+Only a town can hold both rows (two independent `bar squads` refs, each with its own chance): two squads in one bar, different men, no same person.
+Proposal: ownership by API, nothing to move. Bar squads = data (living survivors, traces veterans; Veterans is the gate of the second, not a spawner).
+A live named hero = Fates alone (`S.ext.fates`); Nemesis/Outlaws read it by their public calls. Bar survivors stay unnamed squads: a registry
+entry for them would invent a person; a "far hero in the registry" is a design choice (see Stage 2 list in the report), not made here.

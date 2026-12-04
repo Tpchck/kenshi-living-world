@@ -39,7 +39,7 @@ last_verified: 2026-11-23
 
 ## Known defects and their root cause
 - Clones do not inherit the "NPC alive" world state of their source; Lua decides by the model (by design).
-- Bar veterans and the planned Veterans module would double up unless one owner is chosen (see runtime Veterans).
+- Bar veterans: one owner, resolved (data row gated by a state that only KMM_Veterans opens); see runtime Veterans, section C3 merge.
 
 ## Signs in save/log
 - Squads of template names "<faction> T<n>" or "Refugees" in the save; probe `squad_template` ok.
