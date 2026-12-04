@@ -69,8 +69,17 @@ os.remove = os.unlink = lambda p, *a, **k: _rm(p) if _in_tmp(p) else _blocked("r
 os.rename = lambda a, b, *x, **k: _ren(_redir(a), _redir(b)) if _in_tmp(_redir(a)) and _in_tmp(_redir(b)) else _blocked("rename")()
 os.replace = lambda a, b, *x, **k: _rep(_redir(a), _redir(b)) if _in_tmp(_redir(a)) and _in_tmp(_redir(b)) else _blocked("replace")()   # paths.write_json: temp + replace, both redirected like open
 shutil.rmtree = lambda p, *a, **k: _rmt(_redir(p), ignore_errors=True) if _in_tmp(_redir(p)) else _blocked("rmtree")()
-for _n in ("copy", "copy2", "copyfile", "copytree", "move"):
-    setattr(shutil, _n, _blocked("shutil." + _n))
+def _copy_redir(fn):   # a stream may copy a file into the build (icon_fix): read from the real source, write only into TMP
+    def f(src, dst, *a, **k):
+        d = _redir(dst)
+        _mk(os.path.dirname(d) or TMP, exist_ok=True)
+        return fn(src, d, *a, **k)
+    return f
+
+
+for _n in ("copy", "copy2", "copyfile", "copytree"):
+    setattr(shutil, _n, _copy_redir(getattr(shutil, _n)))
+shutil.move = _blocked("shutil.move")
 
 for _p in ("build", "streams", ""):
     sys.path.insert(0, os.path.join(ROOT, "tools", _p))
