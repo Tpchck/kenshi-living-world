@@ -21,6 +21,7 @@ The latest decision wins. A decision changes only through a new one or an amendm
 | 0015 | faction fates: one pattern for every organised faction (gang, order, state, hive, horde) | yes; written, not built |
 | 0016 | asked questions of the build queue decided by the lead: widen the world, take nothing from the player | yes; written, not built |
 | 0017 | a model is the entry, a working visible mechanic is the exit; decisions without a lever are not done | yes; audit docs/ideas/exit-audit.md |
+| 0018 | one open world from day one: no world acts or turnover, no start delays, start-only content in the world, open ending (people refill) | yes; docs/ideas/open-world.md, start-content.md |
 
 ## Refused or impossible (do not propose again)
 | item | why |
