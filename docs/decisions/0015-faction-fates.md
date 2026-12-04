@@ -104,3 +104,5 @@ debug.log `[KMM_GangFate] data: N factions (gang a, order b, state c, hive d, ho
 after a fall `chief down: ...` or `leader down: <state> (<name>)`, `fate <name>: succession -> regency`; chronicle
 `gang_*` / `fate_*` lines; in a save the conductor slot `ext.gangfate`, a `succession` record on the state, platoons
 "... (thinned)" absent and "... (swelling)" present for a horde.
+
+Amendment 04.12 (playtest, no schedule): a fallen power revives only while it still holds something in world state (a town, money or a living squad); with nothing held it stays gone. The conductor's succession crisis ends by state (strength back to its level before the blow and the power fed); the 45-120 days are only the cap.

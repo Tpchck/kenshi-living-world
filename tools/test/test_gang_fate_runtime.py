@@ -53,6 +53,7 @@ DATA = {"enabled": True, "params": R["runtime"], "gangs": {A: gang(81, "Dust Ban
         HN: state(83, "The Holy Nation", 3),
         SH: {"level": "hive", "name": "Southern Hive", "down": "8400-KMM_Fix.mod", "free": "8401-KMM_Fix.mod", "dead": "8402-KMM_Fix.mod"},
         SB: {"level": "horde", "name": "Starving Bandits", "thin": "8500-KMM_Fix.mod", "swell": "8501-KMM_Fix.mod", "thin_ok": True, "swell_ok": True}}}
+DATA["params"]["horde"] = dict(DATA["params"]["horde"], first_days=[14, 30])   # these checks are about the gang rolls; the horde now rolls from day 2 on purpose (04.12)
 
 TEST = r'''
 N, FAILS = 0, {}

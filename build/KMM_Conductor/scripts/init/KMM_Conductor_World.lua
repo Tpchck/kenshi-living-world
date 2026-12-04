@@ -450,7 +450,7 @@ KC.start_succession = function(fid, why, key)
     f.succession.severity = math.min(3, f.succession.severity + 1); return
   end
   local d = SC.days or { 45, 120 }
-  f.succession = { until_day = KC.DAY + KC.rnd(d[1], d[2]), severity = 1, why = why, keys = key and { [key] = true } or {} }
+  f.succession = { until_day = KC.DAY + KC.rnd(d[1], d[2]), severity = 1, why = why, s0 = f.strength, keys = key and { [key] = true } or {} }   -- s0: the strength the crisis ends at (docs/decisions/0015); until_day is only the cap
   f.strength = f.strength * (1 - (SC.strength_cost or 0.15))
   KC.S.stats.successions = (KC.S.stats.successions or 0) + 1
   KC.emit({ type = "succession_crisis", a = fid, text = string.format("%s %s torn by a struggle for succession (%s).", KC.name(fid), KC.verb(fid, "is", "are"), why) })
@@ -954,7 +954,8 @@ function KC.succession_step()
   local SC = KC.P.succession or {}
   for fid, f in pairs(KC.S.F) do
     if f.alive and f.succession and not KC.fate_holds(fid) then
-      if KC.DAY >= f.succession.until_day then
+      local s0 = tonumber(f.succession.s0)
+      if KC.DAY >= f.succession.until_day or (s0 and f.strength >= (SC.end_share or 0.95) * s0 and (f.hunger or 0) < 0.35) then   -- ends by state (strength back, fed); the days are a cap
         KC.end_succession(fid)
       elseif math.random() < (SC.split_chance or 0.05) * f.succession.severity then
         KC.split_from(fid, SC.split_share or 0.3)
@@ -1188,8 +1189,7 @@ function KC.GL.hook(ev) if not KC.GL.off and KC.GL.on() then KC.xsafe("goals_hoo
 
 function KC.GL.danger(sid)
   local d = KC.S.danger[sid] or 0
-  local ab = (KC.GD().act_base or {})[(KC.S.story and KC.S.story.act) or ""]
-  return d + (ab or 0)
+  return d
 end
 
 -- выбор цели --------------------------------------------------------------------------------------------------
@@ -1197,7 +1197,6 @@ function KC.GL.pick(fid, f)
   local ar = KC.garch(fid)
   local set = KC.GL.GOALSET[ar]
   if not set then return nil end
-  local act = KC.S.story and KC.S.story.act
   local need = (f.hunger or 0) > 0.3 or f.wealth < 0.5 * f.wealth0 or (f.food_def or 0) > 0.15
   local weak = f.strength < 0.6 * f.strength0 or (f.low_until and KC.DAY < f.low_until)
   local tot, opts = 0, {}
@@ -1209,26 +1208,18 @@ function KC.GL.pick(fid, f)
     if k == "loot_roads" or k == "racket" or k == "hunt_travelers" or k == "seize_camp" then
       if need then w = w * 1.6 end
       if weak then w = w * 0.5 end
-      if act == "famine" then w = w * 1.3 end
     elseif k == "survive" then
       if weak then w = w * 3 end
       if need then w = w * 1.5 end
-      if act == "night" then w = w * 1.4 end
     elseif k == "pilgrimage" or k == "crusade" then
-      if act == "night" then w = w * 1.6 end
     elseif k == "convert" then
-      if act == "twilight" then w = w * 1.3 end
     elseif k == "trade_route" then
-      if act == "famine" then w = w * 1.3 elseif act == "quiet" then w = w * 1.2 end
     elseif k == "found" or k == "grow" then
-      if act == "quiet" or act == "forge" then w = w * 1.4 end
       if weak and k == "found" then w = w * 0.6 end
       if need and k == "grow" then w = w * 1.3 end
     elseif k == "scavenge" then
-      if act == "scramble" then w = w * 1.5 end
       if need then w = w * 1.3 end
     elseif k == "hunt" or k == "spread" then
-      if act == "night" or act == "twilight" then w = w * 1.4 end
     end
     if k == "found" and (f.founded or 0) >= (KC.GP().found_max or 3) then w = 0 end
     add(k, w)

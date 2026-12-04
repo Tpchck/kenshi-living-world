@@ -381,7 +381,7 @@ summary["story"] = RAW.get("story")
 if summary["story"]:
     summary["story"]["by_year"] = {sn["year"]: [sn.get("sact"), sn.get("sm")] for sn in snaps}
     # обороты: hist режется на обороты по входу в стартовую фазу; годы входа в фазы и длина оборота (годы = день / 365)
-    _start = cfg["params"]["story"].get("start", "quiet")
+    _start = (cfg["params"].get("story") or {}).get("start", "quiet")
     _cyc = []
     for _act, _day in summary["story"].get("hist") or []:
         if _act == _start or not _cyc:

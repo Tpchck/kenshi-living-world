@@ -194,8 +194,6 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   goals_pending = function() return KC.GL.pending() end,
   goals_off = function() return KC.GL.off == true end,
   danger = function(sid) return KC.S and KC.S.danger and KC.GL.danger(sid) or 0 end,
-  story_state = function() return KC.S and KC.S.story end,
-  story_reset = function() KC.STORY.off = false; KC.story_restore(); KC.STORY.leaves, KC.STORY.paths = nil, nil end,   -- офлайн-тест
   ws_stats = function() return KC.WSL.stats and KC.WSL.stats() end,   -- LINKN: счётчики; final = статус городов с чужим владельцем (applied | причина пропуска | no_variant)
   ws_applied = function() return KC.WSL.applied and KC.WSL.applied() end,
   ws_status = function(t) return KC.WSL.status and KC.WSL.status(t) or nil end,

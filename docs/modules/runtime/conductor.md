@@ -39,7 +39,7 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
   `RootObjectFactory:createRandomSquad`, equipment by faction wealth (`createItem`, `Inventory:addItem`, `equipItem`; data wardrobe_tiers.json).
 - Part World: world step, world v2 (unrest, seed, ore, flows, succession, shards, chaos), GOALS (faction goals, strongholds), WS (world_step by phases
   under the Gov budget), LINKN (town owner change: `KMM_Native.ws_set` of the town-variant states made by tools/streams/ws_own.py). Other modules ask a variant by `KC.WSL.request(town_sid, fid, tag)`; founded sites use it. Signs: `town_variant: ... acted town_variant`, `mine_open: ... acted mine_open`.
-- Part Runtime: STORY (turns of the world, about 1.25 years, phase multipliers over params), guarded wrapper (`guarded`, failures to logs/debug.log),
+- Part Runtime: guarded wrapper (`guarded`, failures to logs/debug.log),
   `on_tick`, `on_hit` (hook `Character::_NV_hitByMeleeAttack`), PERSIST (`on_serialise` / load of the model).
 - Data read: rules/conductor_world.json (factions, towns, shards, warlords, roles, sites, throes, vassals), flee.json, outlaws.json, rivals.json,
   campaigns.json, traces.json, wardrobe_tiers.json, relicrace.json.
@@ -109,8 +109,8 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
 Exit wave 4: a finished building (`hook_b_built`) adds `built_value` to the base value (`hook b_built: ...`, counted; the hook gives no position, so the bonus decays by `player_base.built_decay_day` 1.5 per day). Courier plans without a route count `courier_noplan` (+ `_self`, `_townless`, `_route`).
 
 ## Pace and player region (T-015 L3)
-- The world model's first step runs on day 1.5 (`first_tick_days`), then every `tick_days` (5); the first big event on day 2 (`first_event_after_days`),
-  then every 15 +- 5 days (`interval`). All 8 sessions of 24-26.11 ended before day 13, so the old 10/5/30 timers showed nothing. The story's first quiet is unchanged.
+- The world model's first step runs on day 0.25 (`first_tick_days`), then every `tick_days` (5); the first big event on day 2 (`first_event_after_days`),
+  then every 15 +- 5 days (`interval`). All 8 sessions of 24-26.11 ended before day 13, so the old 10/5/30 timers showed nothing.
 - `params.player_region` (radius 60000, `event_mult` 4, `act_mult` 2): `KC.player_xz()` (mean position of the squad, read at most every quarter-day, `KC.PPOS`)
   and `KC.region_w(x, z, mult)` (1 outside the radius, linear to `mult` at the player). `major_event` weights each town pair by it; `acts_phase` multiplies a
   faction's act chance by it (faction centre). No position (offline, no squad) = weight 1; `enabled=false` switches the bias off.
@@ -173,3 +173,10 @@ Exit wave 4: a finished building (`hook_b_built`) adds `built_value` to the base
   (a few a faction a season), nothing per tick.
 - Signs: `[KMM_Conductor] goal <faction>: <want> -> <target>` once per faction and want; `goal <faction>: acted <lever> -> <target>` once per faction and
   lever (column, ambush, vcaravan, vexpedition) when an act that counts for the goal reaches a Traces lever; counters goal_logged, goal_acted.
+
+## No acts (playtest 04.12, docs/ideas/open-world.md)
+STORY (the turnover quiet -> scramble -> crisis -> ashes -> forge) is deleted with `params.story`, `act_base` and the act weights
+of KC.GL.pick. The params are the base values from day one; chaos, famine unrest, shards, succession and treaties react to the
+world state at once. Succession (non-fate powers): the crisis ends when the strength is back to `s0` (`succession.end_share`
+0.95) and the power is fed; `succession.days` is only the cap. Passive sign: no `The age turns` event, no `story_*` rumors,
+no `S.story` growth (the old table in a save stays unread).

@@ -44,7 +44,7 @@
      "toll_weight": {"The Swamp": 2}, "road_weight": {"Shem": 3, "South Wetlands": 2, "The Hook": 3}}
   ],
   "runtime": {
-    "first_day": 10,
+    "first_day": 2,
     "war_chance": 0.35,
     "world_gap_days": 20,
     "market_gap_days": 40,

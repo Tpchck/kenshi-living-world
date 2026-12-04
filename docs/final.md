@@ -37,9 +37,9 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 ### A. Open world from day one (ADR 0018)
 | # | piece | source | strokes left | status |
 |---|---|---|---|---|
-| A1 | No world acts | delete STORY (Conductor Runtime, params.story) | worker in C:\wt-open | work |
-| A2 | The world wakes at about day 2 | first event day 2, horde days 2-6, turf day 2; Traces first-hour gates kept | same worker | work |
-| A3 | Fallen powers return only by state | GangFate/Fates revival and succession end by world state | same worker | work |
+| A1 | No world acts | delete STORY (Conductor Runtime, params.story) | none | built (not installed) |
+| A2 | The world wakes at about day 2 | first event day 2, horde days 2-6, turf day 2; Traces first-hour gates kept | none | built (not installed) |
+| A3 | Fallen powers return only by state | GangFate/Fates revival and succession end by world state | none | built (not installed) |
 | A4 | Start-only content in the world | the mods' own records; most already live (docs/ideas/start-content.md) | Progenitor + Praetorian Guard residents of The Eternal Laboratory, Red Remnants residents of Black Scratch (stream start_content); Doctor, Talos and others: no path | built (not installed) |
 | A5 | Easy pickings near the start | as it is now (owner 04.12: the start already feels this way) | none | done |
 | A7 | The waking world: what is missing after the first days | existing content per event (docs/ideas/wake.md) | research running | work |

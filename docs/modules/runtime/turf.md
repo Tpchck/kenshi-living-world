@@ -7,7 +7,7 @@ ADR 0013 stage 8 (playtest word 28.11): gangs that sell drugs fight over the mar
 - Data: build/KMM_Conductor/turf.json (stream turf). Records live in the conductor save, `S.turf.m[market]` = holder, war
   (a challenger, b holder, clash count, wins), quiet day; `S.turf.next_war`.
 - World step, phase "turf" after "flows": holder income, then one clash of the running war, or perhaps a new war.
-- Start: from day 10, one war in the world, 20 days after the last one, 40 days per market, chance 0.35 per world step
+- Start: from day 2 (`first_day`), one war in the world, 20 days after the last one, 40 days per market, chance 0.35 per world step
   among the contenders that can challenge (not allied, not cohabiting by the conductor's rule, power at least 0.6 of the
   holder's; poor or hungry ones weigh double, so does a holder without a chief). The first clash waits one step.
 - Clash: the conductor's own raid (`KC.act`), attacker alternates. Two wins take or keep the market; after 30 days without

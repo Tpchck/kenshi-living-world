@@ -48,6 +48,7 @@ last_verified: 2026-11-29
 
 ## State and switches
 - `S.ext.gangfate` (`g[fid] = {st, since, next, heir, regent}`, `used[fid]` successors spent). Overrides are set again after a load.
+- Revival (04.12, ADR 0015): `revived` is weighed only while `M.holds_world(fid)` (a town, money or a living squad of the gang in the world); with none the gang can only fade (extinct). Horde `first_days` is [2, 6].
 - A first error turns the module off until restart. Off or silent: reserved states stay false, a gang stays headless.
 
 ## Known defects and their root cause

@@ -247,7 +247,7 @@ function M.weights(fid, r, k)
   local host = g.host and g.host ~= "" and d.gangs[g.host] and x.g[g.host]
   local can = {
     stay = true, headless = true,
-    revived = (x.used[fid] or 0) < #(g.heirs or {}) and not M.fracture_holds(fid),
+    revived = (x.used[fid] or 0) < #(g.heirs or {}) and not M.fracture_holds(fid) and M.holds_world(fid),
     starving = g.starving_ok == true,
     splinter = g.splinter_ok == true,
     joined = (g.host or "") ~= "" and d.gangs[g.host] ~= nil and (not host or host.st == "revived"),
@@ -379,6 +379,18 @@ local function drain(fid, st)
   local plan = (P.stock_drain or {})[st]
   if not (plan and f and c.stock_spend) then return end
   for t in pairs(f.towns or {}) do for cat, share in pairs(plan) do pcall(c.stock_spend, t, cat, share) end end
+end
+-- docs/decisions/0015: a fallen gang revives only while it still holds something in world state (a town, money or a living squad)
+function M.holds_world(fid)
+  local f = model(fid)
+  if not f then return false end
+  if next(f.towns or {}) ~= nil or (f.wealth or 0) > 0 then return true end
+  local n = rawget(_G, "KMM_Native")
+  if type(n) == "table" and n.getFactionForce then
+    local ok, ff = pcall(n.getFactionForce, fid)
+    if ok and type(ff) == "table" and (tonumber(ff.squads) or 0) > 0 then return true end
+  end
+  return false
 end
 local function state_enter(fid, r, st, day)
   local P, c, f, g = ST.data.params.state or {}, C(), model(fid), gdata(fid)
