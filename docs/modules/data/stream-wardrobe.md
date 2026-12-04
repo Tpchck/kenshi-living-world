@@ -137,6 +137,7 @@ last_verified: 2026-11-23
   Vambraces, Moaning and Screeching Vambraces; 2x2, `keep_source`: the body original stays in its pools); an NPC gets one only in a faction that wears the
   original. In a save a character of those factions shows an item in the `gloves` section. Vanilla-mesh recolours (Vanguard HeavyMotor set, Wolf Headgear
   colours, Clown Rags) stay out by the own-mesh rule, on purpose.
+- Named picks (playtest 04.12, `unique_relics.named_picks`): exact items for one named unique, past SKIP_RACE, tiers and set rules (weight 100). Tinfist, the Anti-Slaver leader (a Skeleton), wears salvaged Imperial plate (Alarus Terminator Armor and Leg Armor, Black, plus Twin Power Fists on the belt) in place of Dustcoat and pants; Bo gets Talon Armor MkIV; Jaegar swaps Nodachi for Samidare Tachi (takes the Nodachi share of the slot). Report: `named_pick:<name>` counters; data/unique_relics.json rows with level `named`. Everything else with a Skeleton race keeps the skip. Tinfist's inventory (Large Bolt, Slave Brand, Broken Lock, Cat-Lon Socks, Skeleton Repair Kit, death item) is not touched: the stream writes only clothing for him, and no other stream changes his inventory record (tools/modmap.py who Tinfist). Test: tools/test/test_wardrobe_named.py.
 - kmod.py: worn items on NPC (see memory "save file evidence"); patrol with kit in inventory; session reports of `heal` lines in deeds.log (FIRST_AID between
   factions).
 

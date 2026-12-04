@@ -1185,8 +1185,38 @@ def build(ctx, s, rules):
         by_name = [(re.compile(a, re.I), b.split("|")) for a, b in UR["by_name"]]
         skip_f = set(UR["skip_factions"])
         cands = []
+        # named picks (playtest 04.12): exact items for one named unique, past the race, tier and set rules (a Skeleton wears the
+        # salvaged plate); weight 100 = signature, shielded from the later passes. Everything else keeps SKIP_RACE.
+        named_done = set()
+        XCATN = {x["sid"]: x for x in cat}
+        for np_ in UR.get("named_picks") or []:
+            ch = M.get(np_["sid"])
+            if ch is None or ch.type_name != "CHARACTER" or not ctx.in_game(ch.sid) or ch.values.get("slave", 0):
+                s.report["named_pick:missing"] += 1
+                continue
+            items_ = [XCATN.get(t_) for t_ in np_["clothing"]]
+            if not all(items_) or any(x_["sid"] in LOCK for x_ in items_) or any(t_ not in M for t_ in (np_.get("weapons") or {}).values()):
+                s.report["named_pick:item_missing"] += 1
+                continue
+            adds, dels_ = [], []
+            for x_ in items_:
+                dels_ += [r.target for r in ch.refs.get("clothing", []) if G.get(r.target) == x_["group"] and r.target != x_["sid"]]
+                adds.append(Ref(x_["sid"], 1, 100, 0))
+            refs_ = {"clothing": adds}
+            wdels = []
+            for old_, new_ in (np_.get("weapons") or {}).items():
+                old_r = next((r for r in ch.refs.get("weapons", []) if r.target == old_), None)
+                if old_r is None or new_ not in M:
+                    s.report["named_pick:weapon_missing"] += 1
+                    continue
+                wdels.append(old_)
+                refs_.setdefault("weapons", []).append(Ref(new_, old_r.v0, old_r.v1, old_r.v2))
+            pending.append({"sid": ch.sid, "fac": char_fac.get(ch.sid), "vals": {}, "refs": refs_, "dels": {"clothing": sorted(set(dels_)), "weapons": wdels}, "unique": True})
+            named_done.add(ch.sid)
+            s.report["named_pick:" + (ch.name or ch.sid)] = len(adds) + len(wdels)
+            uq_rows.append({"name": ch.name, "faction": char_fac.get(ch.sid), "level": "named", "items": [x_["name"] for x_ in items_] + [M[v_].name for v_ in (np_.get("weapons") or {}).values() if v_ in M]})
         for ch in M.values():
-            if ch.type_name != "CHARACTER" or not ch.values.get("unique") or not ctx.in_game(ch.sid) or ch.values.get("slave", 0) or ch.values.get("NPC class") == 6:
+            if ch.sid in named_done or ch.type_name != "CHARACTER" or not ch.values.get("unique") or not ctx.in_game(ch.sid) or ch.values.get("slave", 0) or ch.values.get("NPC class") == 6:
                 continue
             cs_ = int(ch.values.get("combat stats", 0) or 0)
             bty = int(ch.values.get("bounty amount", 0) or 0)

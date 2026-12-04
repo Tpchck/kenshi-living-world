@@ -1599,6 +1599,18 @@
   "max_sets": 40,
   "max_accents": 60,
   "skip_name_rx": "slave|trader|merchant|test|player|bugmaster",
+  "named_picks": [
+   {"_doc": "Tinfist, vanilla Anti-Slaver leader (a Skeleton): salvaged Imperial plate, its own text says severely damaged; replaces Dustcoat and pants; no weapon (playtest 04.12). SKIP_RACE does not apply to a named pick.",
+    "sid": "59030-Dialogue.mod",
+    "clothing": ["1846-TEXT TEXTURE.mod", "1850-TEXT TEXTURE.mod", "483-wh40k_imperial_forces.mod"]},
+   {"_doc": "Bo of the Anti-Slavers: Talon Armor MkIV.",
+    "sid": "7994-D-Dialogue.mod",
+    "clothing": ["464-Expanded Vanilla Armor.mod"]},
+   {"_doc": "Jaegar: Samidare Tachi in place of the plain Nodachi (same slot values).",
+    "sid": "56890-Dialogue.mod",
+    "clothing": [],
+    "weapons": {"922-gamedata.base": "5007432-Samidare.mod"}}
+  ],
   "by_name": [
    [
     "Phoenix",

@@ -96,10 +96,10 @@ And strengthen and work through many places of the game deliberately, point by p
 Only existing items, characters and places; each pick cites its data and passes one lore check per batch.
 | # | touch | source | strokes left | status |
 |---|---|---|---|---|
-| F1 | Tinfist: one harmonious relic set, maybe power armour, the only such leader | relic and power armour items of the merged data (stream relics) | pick the set, put it on his CHARACTER | open |
-| F2 | Anti-Slavers: relics given pointedly to named members | same | pick per character | open |
+| F1 | Tinfist: one harmonious relic set, the only such leader | salvaged black Imperial plate: Alarus Terminator Armor and Leg Armor (Black), Twin Power Fists; wardrobe named_picks | how a Skeleton renders in the plate | built (not installed) |
+| F2 | Anti-Slavers: relics given pointedly | Bo: Talon Armor MkIV; Jaegar: Samidare Tachi | more named members when found | built (not installed) |
 | F3 | Other named characters and places worked through one by one: uniques, faction leaders, landmark towns, ruins | merged data, mods' own lore | a list per batch, then data | open |
-| F4 | Jokes and easter eggs of the merged mods kept, not cleaned away | mods' own records | check no stream strips them | open |
+| F4 | Jokes and easter eggs kept | no stream strips Tinfist's inventory (checked 04.12) | others one by one in F3 | done (checked) |
 
 ### E. Final pass (owner's word)
 Build, verify, one runtime review, install with the game closed; then the owner plays.
