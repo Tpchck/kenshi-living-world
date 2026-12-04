@@ -3617,9 +3617,45 @@ end
 -- The move itself. One rule above all: an item the inventory may still hold is never added a second time (two references to one
 -- item corrupt the heap, as in the crash of 17.11). So every add after a removal asks inv:hasItem first, an unreadable answer
 -- counts as held, and equipItem is not used at all (the item would be outside every inventory).
-function NAT.WPN.held(inv, x)   -- true | false | nil (unreadable)
+-- 03.12: inv:hasItem(Item) failed under pcall on every move ever tried ("ErrorCode 0x000000", 6 of 6), so no weapon was ever taken.
+-- Fallback: the item's own record Item:getInventoryWeAreIn() (a hand). Its owner = this inventory's owner -> held. An invalid hand
+-- answers "not held" only after this channel has matched a held item in this session (wia_seen); another owner stays unknown.
+function NAT.WPN.where(inv, x)   -- true | false | nil, by the item's inventory handle
+  local W = NAT.WPN
+  local okh, h = pcall(function() return x:getInventoryWeAreIn() end)
+  if not okh or h == nil then W.once("wia_read", "wpn probe getInventoryWeAreIn unreadable: " .. tostring(h)); return nil end
+  local okv, valid = pcall(function() return h:isValid() end)
+  if not okv then return nil end
+  if valid ~= true then
+    if W.wia_seen then return false end
+    W.once("wia_unproven", "wpn probe getInventoryWeAreIn: invalid hand before any match (channel unproven, read as unknown)")
+    return nil
+  end
+  local hs = W.rd(function() return h:toString() end)
+  local os_ = W.rd(function() return inv.owner:getHandle():toString() end)
+  if type(hs) ~= "string" or type(os_) ~= "string" then return nil end
+  if hs == os_ then
+    if not W.wia_seen then W.wia_seen = true; dlog("wpn probe getInventoryWeAreIn matched the owner: held read by the item handle") end
+    return true
+  end
+  return nil   -- in another inventory: never "false" (adding it here would hold one item twice)
+end
+-- strict (the check before anything is taken out): without hasItem only the item handle counts, never the list, so every read after
+-- a removal goes through a channel that has just answered for this very item (a removed item with an unknown state is never left).
+function NAT.WPN.held(inv, x, strict)   -- true | false | nil (unreadable)
   local okv, v = pcall(function() return inv:hasItem(x) end)
-  if not okv then return nil end   -- the call itself failed: unreadable
+  if not okv then
+    NAT.WPN.once("held_err", "wpn probe hasItem failed (" .. tostring(v) .. "): held read by the item's inventory handle")
+    local w = NAT.WPN.where(inv, x)
+    if w ~= nil or strict then return w end
+    local found = NAT.WPN.rd(function()
+      for _, it in ipairs(inv:getAllItems()) do
+        if it == x then return true end
+      end
+    end)
+    if found then return true end
+    return nil
+  end
   if type(v) == "boolean" then return v end
   -- 30.11 21:23: hasItem answered a non-boolean for an item just read from this inventory (the binding has two overloads).
   -- A number is a count (0 = not held); anything else: look for the item in the list. Found = held; not found stays unknown
@@ -3665,7 +3701,7 @@ function NAT.WPN.move(inv, plan)
   local W = NAT.WPN
   local new, old = plan.new, plan.old
   -- the read every later step relies on, tried while both are certainly held
-  if W.held(inv, new.item) ~= true or (old and W.held(inv, old.item) ~= true) then return false, "hasItem unreadable" end
+  if W.held(inv, new.item, true) ~= true or (old and W.held(inv, old.item, true) ~= true) then return false, "hasItem unreadable" end
   local function take(x, back_to)
     local got = W.obj(function() return inv:removeItemDontDestroy_returnsItem(x, 1, false) end)
     if got and W.held(inv, got) == false then return got end

@@ -68,6 +68,16 @@ local function MKINV(items, opt)
   local function bad(what) VIOL[#VIOL + 1] = what end
   function inv:getAllItems() local o = {}; for i, x in ipairs(self.items) do o[i] = x end; return o end
   function inv:hasItem(x) if opt.nohas then error("no hasItem") end; return held(x) ~= nil end
+  -- opt.wia: the item knows the inventory it is in (Item:getInventoryWeAreIn), the owner answers with the same handle
+  inv.owner = { getHandle = function() return { toString = function() return "owner" end } end }
+  if opt.wia then
+    for _, x in ipairs(items) do
+      x.getInventoryWeAreIn = function()
+        local h = held(x) ~= nil
+        return { isValid = function() return h end, toString = function() return h and "owner" or "none" end }
+      end
+    end
+  end
   function inv:removeItemDontDestroy_returnsItem(x, n, copy) local i = held(x); if not i then return nil end; table.remove(self.items, i); x.isEquipped = false; x.inventorySection = ""; self.calls = self.calls + 1; return x end
   function inv:getSection(name)
     return { addItem = function(_, x, n)
@@ -250,6 +260,10 @@ check(look(c) == "swapped" and where(c, new) == "back" and count(c) == 1 and #c.
 old, new = ITEM("rusty", { slot = "back", cut = 0.4 }), ITEM("good", { cut = 1.2 })
 c = MKN("q6", { old, new }, { nohas = true })
 check(look(c) == "failed" and c.inv.calls == 0, "no hasItem: no removal")
+-- hasItem fails, the item handle answers: the move goes through, nothing is held twice or lost
+old, new = ITEM("rusty", { slot = "back", cut = 0.4 }), ITEM("good", { cut = 1.2 })
+c = MKN("q7", { old, new }, { nohas = true, wia = true })
+check(look(c) == "swapped" and where(c, new) == "back" and where(c, old) == "hip" and count(c) == 2 and #VIOL == 0, "no hasItem: item handle reads held")
 -- empty hands: the engine must accept the weapon
 do
   local n7 = ITEM("good", { cut = 1.2 })
