@@ -58,7 +58,7 @@ local CFG = {
   JOURNAL_ECHO         = true,     -- T6: no read-back of the message tab is known, so the first journal line of a game day also goes through GameWorld:showPlayerAMessage_withLog (a second channel the player sees at the top of the screen); the log tells which one was used
   MET_WEIGHT           = 2,        -- T5: a fate of a character the player met (fate event with met) outranks other news of the same age and distance
   -- types the conductor model emits with no effect in the engine (no real mine, camp or faction behind them): not told (true = muted)
-  MODEL_ONLY_MUTED     = { mine_opened = true, siege_sortie = true },   -- siege_sortie: only the garrison column (Traces); siege_lifted tells the outcome;   -- no event in the world behind it; faction_fell and mine_exhausted stay: Traces spawns refugees for both; settlement_founded told since exit wave 1 (Traces garrison patrol)
+  MODEL_ONLY_MUTED     = { mine_opened = true, siege_sortie = true, goal_milestone = true, relic_forge_known = true },   -- B5: goal_milestone is a faction number only; relic_forge_known is emitted before the champion lever answers (the champion walks as relic_* news)   -- siege_sortie: only the garrison column (Traces); siege_lifted tells the outcome;   -- no event in the world behind it; faction_fell and mine_exhausted stay: Traces spawns refugees for both; settlement_founded told since exit wave 1 (Traces garrison patrol)
   JOURNAL_MAX_DAY     = 15,       -- строк за игровой день
   JOURNAL_MAX_CHARS    = 200,
   JOURNAL_QUEUE        = 6,        -- окна ещё нет (ранняя загрузка) — строки ждут
@@ -88,10 +88,9 @@ local CFG = {
   -- B1 формы речи: вес формы по манере рассказчика (номер формы: 1 прямо, 2 слух, 3 коротко/грубо, 4 с оценкой; 5+ как 2)
   MANNER = { barman = { 1, 3, 1, 3 }, trader = { 3, 1, 1, 3 }, guard = { 3, 1, 3, 1 }, low = { 1, 2, 3, 1 }, default = { 2, 3, 2, 1 } },
   -- T-015 L1: the form key is type#form@actor (the event's main faction or person); one form of one type for one actor is not
-  -- repeated for FORM_COOLDOWN_DAYS game days. The yearly lock (FORM_YEAR_DAYS, key type#form) stays for story_* types only.
+  -- repeated for FORM_COOLDOWN_DAYS game days.
   -- Ledger in the save (kmm_rumors_forms), ceiling FORMS_MAX; keys of an earlier build (no actor) simply expire.
   FORM_COOLDOWN_DAYS   = 4,
-  FORM_YEAR_DAYS       = 365,
   FORMS_MAX            = 2000,
   -- T-015 L1 road delivery: outside towns the nearest free NPC of the nearest squad within ROAD_TALK_RADIUS tells one fresh
   -- event near the player; with nobody around, a near event goes into the journal only.
@@ -112,7 +111,7 @@ local TAG = "[KMM_Rumors] "
 local T = {
   en = {
     -- B1 формы речи (en): [1] прямо, [2] слух через третьих, [3] коротко и грубо, [4] с оценкой рассказчика, [5+] ещё слух.
-    -- Ключ формы «тип#номер»: одна форма — не чаще раза в FORM_YEAR_DAYS (CFG); все формы типа за год сказаны — слух этого типа молчит
+    -- Ключ формы «тип#номер»: одна форма — не чаще раза в FORM_COOLDOWN_DAYS (CFG); все формы типа заняты — слух этого типа молчит
     leader_killed = { "%LEADER% is dead. %ATT% did the killing at %TOWN%.", "Word is %LEADER% was cut down at %TOWN%. %ATT% did it, they say.", "%LEADER%? Dead. %ATT% saw to it at %TOWN%.", "%ATT% killed %LEADER% at %TOWN%. Bold. Or stupid. We'll see which." },
     leader_captured = { "%ATT% took %LEADER% alive at %TOWN%.", "Heard %LEADER% is wearing %ATT% chains now. Taken at %TOWN%, they say.", "%LEADER% is in a cage. %ATT% hold the key.", "%ATT% caught %LEADER% at %TOWN%. Alive is worse than dead, if you ask me." },
     attack_repelled = { "%ATT% hit %TOWN% and %DEF% threw them back.", "They say %ATT% went for %TOWN%, but %DEF% held the walls.", "%ATT% tried %TOWN%. Got their teeth kicked in by %DEF%.", "%DEF% held %TOWN% against %ATT%. Good for them. Won't be the last try, though." },
@@ -133,13 +132,6 @@ local T = {
     mine_exhausted = { "The seams at %TOWN% are dead. The miners walked off.", "Word is there's nothing left to dig at %TOWN%.", "%TOWN% mine's empty.", "The %TOWN% mine is played out. Hard times for that lot." },
     mine_opened = { "%ATT% sank a deep mine at %TOWN%.", "Heard %ATT% are digging deep near %TOWN%.", "%ATT% got a new mine at %TOWN%.", "%ATT% are digging at %TOWN%. Iron's worth the risk now, I suppose." },
     ore_crisis = { "Iron is scarce everywhere. Smiths melt down old blades.", "They say every caravan with ore gets hit these days.", "No iron. Anywhere.", "Metal prices keep climbing. People will kill for scrap soon, mark my words." },
-    story_scramble = { "More and more people are digging in the old ruins.", "They say something is out there in the ruins. Everyone's digging.", "Ruin-diggers everywhere. Fools with shovels.", "Every fool with a shovel dreams of getting rich in the ruins. Most just get dead." },
-    story_famine = { "Iron is the only thing anyone talks about now.", "Word is smiths are turning customers away. No metal.", "No metal. No work.", "Hunger for metal is worse than hunger for bread, some say. I'm not so sure." },
-    story_twilight = { "The old war-gear is failing.", "They say ancient armour cracks and nobody can mend it.", "Old gear's breaking. Good riddance.", "The ones who wore the old armour are nervous. As they should be." },
-    story_night = { "The dark gods whisper louder every month.", "Folk say even the guards pray at night now.", "Bad nights. Bar your door.", "People pray to anything that listens these days. Can't blame them." },
-    story_forge = { "Smiths say the ancient craft can be learned again.", "Word is some forge is making old-style steel again.", "Good steel's coming back. Costly.", "The old craft is coming back, slowly. About time something did." },
-    story_ashes = { "Too many burned towns. Folk are starting over in the ashes.", "They say the worst of it has passed. What's left is ash.", "Ash and graves. That's what's left.", "Stubborn people are rebuilding on the ashes. I respect that." },
-    story_quiet = { "Fires burn quietly again. The worst is behind us.", "Folk say the roads are calm these days.", "Quiet times. Enjoy them.", "The worst is behind us, they say. For now. It never lasts." },
     elite_hunger = { "%ATT% can't mend their wonders anymore.", "Heard even %ATT% are running out of the old parts.", "%ATT% are scraping for parts.", "%ATT% patrols look desperate. Desperate men are dangerous." },
     ruin_expedition = { "%ATT% went digging in %TOWN%. Came back with scrap.", "Word is %ATT% hauled junk out of %TOWN%.", "%ATT% looted the ruins at %TOWN%.", "%ATT% are picking %TOWN% clean. Let's hope they don't wake anything." },
     famine = { "Hunger in %TOWN%. Families on the roads.", "They say %ATT% can't feed their people. Bread lines at %TOWN%.", "%TOWN% is starving.", "%TOWN% is going hungry and %ATT% do nothing. Shameful." },
@@ -199,7 +191,6 @@ local T = {
     base_campaign = { "%ATT% are mounting a campaign against the new Nameless settlement.", "Word is %ATT% are gathering fighters to march on the Nameless camp.", "%ATT% on the march. The Nameless are the mark.", "%ATT% mean to break what the Nameless built. I'd put up walls, if I were them." },
     -- формы для типов без шаблона (готовый текст события %TEXT%): та же манера по номеру
     wrap = { "%TEXT%", "Word on the road: %TEXT%", "%TEXT% That's all I know.", "%TEXT% Mark my words, there's more to it." },
-    -- story_* (выше): сюжет идёт оборотами (~5 лет), каждый может звучать снова — тексты без «впервые/навсегда»; номер оборота (cycle) не выводится
     cats = { food = "food", metal = "metal", weapons = "weapons", armor = "armour", med = "medicine", drugs = "drugs", lux = "luxuries", scrap = "scrap", goods = "goods" },
     some_leader = "some big shot", some_faction = "someone", far = "somewhere far to the %DIR%",
     dirs = { n = "north", s = "south", e = "east", w = "west" },
@@ -256,13 +247,6 @@ local T = {
     mine_exhausted  = { "Жилы у %TOWN% выработаны. Шахтёры просто ушли.", "У %TOWN% копать больше нечего." },
     mine_opened     = { "%ATT% пробили глубокую шахту у %TOWN%. Железо того стоит.", "%ATT% роют глубоко у %TOWN%." },
     ore_crisis      = { "Железа нигде нет. Кузнецы перековывают старые клинки.", "Металл дорожает. Любой караван с рудой грабят." },
-    story_scramble  = { "В старых руинах копаются всё чаще. Говорят, там что-то есть.", "Копатели руин опять за своё. Каждый дурак с лопатой мечтает разбогатеть." },
-    story_famine    = { "Теперь все говорят только о железе. Голод по металлу.", "Металла опять не достать. Кузнецы гонят заказчиков." },
-    story_twilight  = { "Древнее снаряжение отказывает. Те, кто его носил, нервничают.", "Древняя броня трескается, и чинить некому. Гордецы боятся." },
-    story_night     = { "Тёмные боги шепчут всё громче. Даже стража молится.", "Опять дурные ночи. Люди запирают двери и молятся кому угодно." },
-    story_forge     = { "Кузнецы говорят: древнему ремеслу можно научиться заново. Медленно и дорого.", "Где-то опять куют сталь по-старому. Дорого, зато настоящая." },
-    story_ashes     = { "Слишком много сожжённых городов, слишком много могил. Люди разбирают пепелища и начинают заново.", "Худшее, говорят, позади. Остались пепел да упрямые люди." },
-    story_quiet     = { "У костров снова тихо. Говорят, худшее позади. Пока что.", "На дорогах спокойно, в барах людно. Тихие времена, пока длятся." },
     elite_hunger    = { "%ATT% больше не могут чинить свои диковины. Патрули злые и голодные.", "Даже у %ATT% кончаются старые детали." },
     ruin_expedition = { "%ATT% полезли в %TOWN%. Вернулись со скрапом.", "Видел, как %ATT% тащили хлам из %TOWN%." },
     famine          = { "В %TOWN% голод. Семьи уходят по дорогам.", "%ATT% не могут прокормить своих. Очереди за хлебом в %TOWN%." },
@@ -677,18 +661,17 @@ local function tellable(e)
 end
 
 ----------------------------------------------------------------------- B1 ФОРМЫ РЕЧИ: годовой учёт по ключу «тип#номер»
--- R.forms[key] = игровой день, когда форма прозвучала. Свободна, если не звучала FORM_YEAR_DAYS (или время ушло назад).
+-- R.forms[key] = игровой день, когда форма прозвучала. Свободна, если не звучала FORM_COOLDOWN_DAYS (или время ушло назад).
 -- Выбор среди свободных — с весом по манере рассказчика (CFG.MANNER). Свободных нет — слух этого типа не говорится (nil).
 R.forms = R.forms or {}
-local function isStory(kind) return tostring(kind):sub(1, 6) == "story_" end
-local function formDays(key) return isStory(key) and CFG.FORM_YEAR_DAYS or CFG.FORM_COOLDOWN_DAYS end
+local function formDays(key) return CFG.FORM_COOLDOWN_DAYS end
 local function formFree(key, day)
   local last = R.forms[key]
   return not (last and day and day >= last and day - last < formDays(key))
 end
--- the main actor of an event: its faction, else the leader, else the attached faction id, else the town; "" = none (story types never carry one)
+-- the main actor of an event: its faction, else the leader, else the attached faction id, else the town; "" = none
 local function actorOf(e)
-  if type(e) ~= "table" or isStory(e.type) then return "" end
+  if type(e) ~= "table" then return "" end
   local c = { e.att, e.leader_sid, e.leader, e.a, e.def, e.town_sid }
   for i = 1, 6 do   -- not ipairs: the list has holes
     local v = c[i]
@@ -697,7 +680,7 @@ local function actorOf(e)
   return ""
 end
 local function formKey(kind, i, actor)
-  return kind .. "#" .. i .. ((actor and actor ~= "" and not isStory(kind)) and ("@" .. actor) or "")
+  return kind .. "#" .. i .. ((actor and actor ~= "") and ("@" .. actor) or "")
 end
 local function pickForm(n, kind, rkind, day, actor)
   local w = CFG.MANNER[rkind or "default"] or CFG.MANNER.default
@@ -713,7 +696,7 @@ local function pickForm(n, kind, rkind, day, actor)
   for _, o in ipairs(opts) do r = r - o[2]; if r <= 0 then return o[1] end end
   return opts[#opts][1]
 end
--- учёт: форма старше своего срока (cooldown; story_* — год) — долой, сверх FORMS_MAX — самые старые
+-- учёт: форма старше своего срока (cooldown) — долой, сверх FORMS_MAX — самые старые
 local function pruneForms(day)
   local keys = {}
   for k, d in pairs(R.forms) do

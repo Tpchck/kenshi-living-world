@@ -33,8 +33,7 @@ Returned in T-003 from the parent of a4f55e1 (v0 with V2 to V6). Reads the condu
 ## T-015 L1 (visibility)
 - Audit 26.11: 18 world events in the session of 24.11, 1 reached the player (VISIBILITY pct 5.6). Causes: the form key `type#form` was locked for a year
   (each type could be told 4 times a year), delivery only in towns, heralds read only inside the town check, outlaw_new 0 of 10 told.
-- Form key is now `type#form@actor` (faction, else leader, else attached faction id, else town); cooldown `FORM_COOLDOWN_DAYS` 4. Only `story_*` keep the yearly
-  lock (`FORM_YEAR_DAYS`, no actor). Keys of an earlier build (no actor) expire by the cooldown.
+- Form key is now `type#form@actor` (faction, else leader, else attached faction id, else town); cooldown `FORM_COOLDOWN_DAYS` 4 (the old `story_*` yearly lock is gone with the STORY types). Keys of an earlier build (no actor) expire by the cooldown.
 - Road delivery (outside towns, `ROAD_ON`): the best free NPC within `ROAD_TALK_RADIUS` 700 (a herald squad first, then role, then distance; not in a town,
   not down, not fighting, not an animal; a member stands for its squad's leader, no getSquadLeader call) tells one event not farther than `ROAD_EVENT_RADIUS`
   and not older than `ROAD_FRESH_DAYS`. Nobody around: a near event (`ROAD_JOURNAL_RADIUS`, `ROAD_JOURNAL_DAYS`) goes into the journal only. Told key `id|road`, journal-only `id|~road` (VISIBILITY `roadj=`, not in `shown`/`pct`; skipped without marking when the journal day cap or the chronicle refuses the line);
@@ -49,7 +48,7 @@ Returned in T-003 from the parent of a4f55e1 (v0 with V2 to V6). Reads the condu
   (Traces spawned a platoon for it; a siege line while its besiegers are in the persistent registry). A town changing hands needs the
   engine owner (`ws_applied`, `core_owner`) or a squad, and still passes `capture_confirmed`.
 - A held event is not used up: it is told when its mark appears (a spawn near the player, a later relation write). A relation clamped at
-  -100 or held at the same-town floor gets no mark. `demobilized` is told once Traces walks the column home (courier, `mark = squad`). `mine_opened` stays muted (no squad behind it).
+  -100 or held at the same-town floor gets no mark. `demobilized` is told once Traces walks the column home (courier, `mark = squad`). `mine_opened` stays muted (no squad behind it). B5 (04.12): also muted `goal_milestone` (a faction number, no object) and `relic_forge_known` (emitted before the champion lever answers; the champion is told as `relic_*`); `story_*` texts and the yearly lock are removed. Kept as having an object: lie_low (patrols stay home), gear_worn (raid motive), loot_sold (stock price), trade_route (shelves).
 - Not gated: fights of the player's own squad (read from the engine), base raid outcomes (read from the campaign or the spawned raiders),
   native campaign events.
 - Passive signs: for a `journal event=<id>` / `told event=<id>` war line the saved event has `mark` or `native`, and kmod.py shows the moved

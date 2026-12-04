@@ -290,10 +290,11 @@ local function on_land(x, z)
   return math.floor(d / 2 ^ (3 - c % 4)) % 2 == 1
 end
 local LAND_TRIES = 6   -- angles tried for one candidate before the candidate is left to the next try of pick_unseen
-ring_gen = function(pcs)   -- кольцо вокруг персонажей игрока (по кругу); only land points
+ring_gen = function(pcs, cx, cz, lo, hi)   -- кольцо вокруг персонажей игрока (по кругу); only land points. B2: cx,cz,lo,hi = ring lo..hi around a site instead
   local mn, mx = (P and P.unseen_min) or 3500, (P and P.unseen_max) or 6000
+  if cx and cz then mn, mx = (lo or 300) - 150, (hi or 900) + 150 end   -- the ring formula below keeps r in lo..hi
   return function(i)
-    local p = pcs[((i - 1) % #pcs) + 1]
+    local p = cx and { cx, cz } or pcs[((i - 1) % #pcs) + 1]
     for _ = 1, LAND_TRIES do
       local a, r = math.random() * 2 * math.pi, mn + 150 + math.random() * math.max(1, mx - mn - 300)
       local x, z = p[1] + r * math.cos(a), p[2] + r * math.sin(a)
@@ -879,6 +880,15 @@ function NAT.wall_pick(pcs, g, gx, gz, lo, hi)
     if unseen_ok(x, z, pcs) and not NAT.walled(x, z) then return x, z end
   end
 end
+-- B2: a squad of a world event stands at the event's own site (its town, 300..900 off the point), not on a ring around the player. Only inside the
+-- window that is proven (unseen_ok: out of sight, within unseen_max of a player character; the engine loads that area); a site outside it
+-- returns nil and the caller keeps the old ring point. Vanilla AI carries the squad from there.
+function NAT.site_pick(pcs, tx, tz)
+  if not (tx and tz and P) or P.site_spawn == false then return end
+  local gen = ring_gen(pcs, tx, tz, 300, 900)
+  return pick_unseen(pcs, function(i) local x, z = gen(i); if x and not NAT.walled(x, z) then return x, z end end)
+end
+NAT.SITE_KIND = { refugees = true, garrison = true, slave_caravan = true, caravan = true }
 function NAT.line_pick(pcs, gx, gz)   -- колонна вне окна: от игрока в сторону ворот, не внутри стен
   local gen = line_gen(pcs, gx, gz)
   for i = 1, (P.gate_tries or 24) do
@@ -1523,7 +1533,7 @@ local function on_event(ev, px, pz)
     if TR.caravans[sf] then enqueue({ kind = "slave_caravan", fid = sf, owner = ev.fid, ev = ev.id, tx = ex, tz = ez, why = ev.type }) end
   end
   local vf = CARAVAN_OF[ev.type] and ev[CARAVAN_OF[ev.type]]
-  if vf and TR.caravans[vf] then enqueue({ kind = "caravan", fid = vf, ev = ev.id, why = ev.type }) end
+  if vf and TR.caravans[vf] then enqueue({ kind = "caravan", fid = vf, ev = ev.id, tx = ex, tz = ez, why = ev.type }) end
   if ev.type == "chaos_incursion" and TR.daemons and TR.daemons.faction and #(TR.daemons.squads or {}) > 0 then
     enqueue({ kind = "daemons", ev = ev.id, fid = TR.daemons.faction, why = ev.type, squad = ev.squad })   -- LINKS2: бог по причине
   end
@@ -1941,6 +1951,10 @@ local function do_job(job, px, pz, py, pc)
   end
   local pcs = pc_xz()
   local sx, sz = pick_any(pcs)
+  if NAT.SITE_KIND[job.kind] then   -- B2: at the event's site when it lies in the proven window
+    local qx, qz = NAT.site_pick(pcs, job.tx, job.tz)
+    if qx then sx, sz = qx, qz; stats.site_spawn = (stats.site_spawn or 0) + 1 else stats.site_ring = (stats.site_ring or 0) + 1 end
+  end
   if not sx then return false, "nopoint" end
   local nt0, sc0, os0 = stats.no_template or 0, stats.spawn_calls or 0, stats.offworld_skip or 0
   local pl0 = stats.platoons or 0
@@ -2047,7 +2061,11 @@ local function do_job(job, px, pz, py, pc)
       local lx, lz = NAT.wall_pick(pcs, g, ring.x, ring.z, ring.min or 0, ring.max or 500)
       if not lx then job.gx, job.gz = ring.x, ring.z; NAT.drop_note(job, ring.name or g.name, pcs); stats.gate_wait = (stats.gate_wait or 0) + 1; return false, "nopoint" end
       bx, bz = lx, lz
-    elseif not at_gate and job.from_x then local lx, lz = pick_unseen(pcs, line_gen(pcs, job.from_x, job.from_z)); if lx then bx, bz = lx, lz end end
+    elseif not at_gate and job.from_x then   -- B2: the origin site first (the squad walks from where it belongs), the line toward it only when the site is outside the window
+      local lx, lz = NAT.site_pick(pcs, job.from_x, job.from_z)
+      if lx then stats.site_spawn = (stats.site_spawn or 0) + 1 else stats.site_ring = (stats.site_ring or 0) + 1; lx, lz = pick_unseen(pcs, line_gen(pcs, job.from_x, job.from_z)) end
+      if lx then bx, bz = lx, lz end
+    end
     local h = (job.target == "player" and pc) and pc:getHandle() or job.target_handle or nil   -- T-003: заказчик может дать цель-NPC (T.prey)
     if (job.persist or job.keep or job.pool) and NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false then   -- review S3: пул мог заполниться, пока заявка ждала
       local pn = NAT.pool_of("ext:", job.keep, job.pool)
@@ -2996,7 +3014,10 @@ local function arrive_materialize(px, pz, py)
   else sid = TR.live_caravans and TR.live_caravans[fid]; size = (kind == "caravan") and 3 or 2 end
   if not sid then kind = "vagrant"; sid, size = tier_sid(fid, -9), 2 end
   if not sid then ARR.last = now; return end
-  local sx, sz = pick_any(pc_xz())
+  local pcs0 = pc_xz()
+  local sx, sz = pick_any(pcs0)
+  local qx, qz = NAT.site_pick(pcs0, town.x, town.z)   -- B2: the arrival starts at its own town when that lies in the window
+  if qx then sx, sz = qx, qz end
   if not sx then return end   -- нет допустимой точки вне видимости: повтор через опрос
   local att = town_of(fid, town.x, town.z)
   local apl
@@ -4436,6 +4457,7 @@ KMM_Traces = {
                               waited_ko = PACE.waited_ko or 0, waited_poor = PACE.waited_poor or 0, ko_t = PACE.ko_t } end,
   heralds = function() return PACE.HER end,
   _pace = PACE,
+  _nat = NAT,   -- offline test (B2 site_pick)
   pace_class = function(job) return PACE.class(job), PACE.hostile(job) end,
   loot_state = function() return LT, gstat end,
   _equip = function(ch, inv, now, h) return try_equip(ch, inv, now or os.clock(), h or "h") end,

@@ -98,6 +98,16 @@ last_verified: 2026-11-23
   tag `nemesis` and bounty hunters are not spawned when a vanilla campaign already targets the player.
 - Template clones do not inherit the "NPC alive" world state of their source (by design, see stream traces).
 
+## Site spawn (final B2, 04.12)
+- Decision: a world event's squad stands at the event's own site, not on a ring around the player. Lever: the proven `createRandomSquad` at a point from
+  `NAT.site_pick` (ring 300..900 off the site, land mask, outside walls, only where `unseen_ok` holds: out of sight and within `unseen_max` of a player
+  character), then vanilla AI (refugee, patrol, travel package) carries it. Kinds: refugees (the town in trouble), garrison (its town), slave_caravan and
+  dead caravan (the event town), arrivals (their town), and every `ext` request with `from_x` (origin site: mine crew, relic expedition, fates hero, waylay band;
+  siege and ring requests already used their own gate point). War columns already stood at the target gate.
+- Outside the window the old ring/line point is kept: a spawn far from every player character is not proven in game (squads-ai.md:66, 171), so no far
+  spawn and no queue-until-near was added. Switch: `traces.site_spawn` false in conductor_params (default on).
+- Signs: `stats.site_spawn` (squads placed at their site), `stats.site_ring` (site outside the window, ring kept). Test: _dev/test_site_spawn.py.
+
 ## Signs in save/log
 - Save: `S.tgm.po[trader id] = {v, d}` (value, last seen day; traders only, entries unseen for 30 days are dropped once a day) holds the original `priceMultWhenITrade` of each trader the price fallback touched; a value that differs from the live field after a load is the engine keeping our write, and the fallback no longer compounds it.
 - `[KMM_Traces]` lines in debug.log (`TGM probe OK`, `base raid repelled`); session_report markers "trace cancelled", "herald ok=".

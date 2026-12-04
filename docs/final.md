@@ -69,10 +69,10 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | # | system | owner | strokes left | status |
 |---|---|---|---|---|
 | B1 | Named rivals and wanted gangs | Nemesis + Outlaws; one bounty path (Outlaws add_bounty/add_base), no double per deed; recognition by the engine bounty threshold and synergy posters | bounty mods' own raises on the same person unchecked | done (birth, names), rest built |
-| B2 | Squads in the world | Traces, the only materialiser | place persistent squads at the event site on vanilla AI, not only near the player | work |
+| B2 | Squads in the world | Traces site spawn: refugees, garrison, caravans, arrivals, mine crew, relic expedition, fates hero, waylay band start at their own site when it lies in the loaded window | far spawn unproven (engine), far events still near the player | built (not installed) |
 | B3 | Flight, shelter, KO window | flight by data ratio only (flee_by_data); Self keeps surrender, avoid, shelter, KO window | none | built |
 | B4 | Sieges of towns | Siege | none beyond signs | built |
-| B5 | One news channel | Rumors: tells only events that left an object in the world | drop lines with no object | work |
+| B5 | One news channel | Rumors: story texts gone; model-only events (goal_milestone, relic_forge_known) muted | gate on acted when Conductor emits after the lever | built (not installed) |
 | B6 | Player verbs | Diplo seal and duels, Cut/Native menus | none | done (duels), rest built |
 | B7 | Town economy | Stock: shortage seen as empty shelves and prices | takes the merges of C1 | built |
 | B9 | Ammo where its gun is sold (playtest 04.12: "little ammo, often no scatter shells") | economy.ammo_supply (ammo at least 3x its guns' weight in a list), loot shops carry their crossbows' bolts, gun thinning spares ammo | none | built (not installed) |
