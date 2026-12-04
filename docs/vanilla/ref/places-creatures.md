@@ -65,7 +65,8 @@ people outside buildings; the "top floor is immune" claim is [claim]). Animals t
     patch.mod" (later) sets it back to harmless rain.
   - Deadlands and Iron Valleys: Ghastly Deadlands (gasraincustom.mod) gives both biomes its own season "deadlands mod"
     (acid 1.0, limit 0.9-1.0), so the Dangerous Hazards edit of the vanilla season "deadlands" (acid 5.0, but limit 0.1) is
-    used by no biome. Net: Deadlands acid at the vanilla strength; the stronger Dangerous Hazards Deadlands is dead data.
+    used by no biome. How `affect strength` and the season limit combine is not read (engine-internal; the kz acid formula
+    above has no strength term at all), so whether the unused Dangerous Hazards Deadlands was stronger or weaker is unknown.
 - Dust-storm time share [data per the page; same note]: Purple Sands 100%; Skinner's Roam about 76%; Great Desert about 73%; Eternal Town/Flats about 68%;
   Spine Canyon about 68%; Skimsands about 68%; Spider Plains about 33%; Burning and Shrieking Forest about 24%; Border Zone about 20%;
   Stenn Desert about 15% [kz:danger-zones, region pages].
