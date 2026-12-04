@@ -53,6 +53,19 @@ people outside buildings; the "top floor is immune" claim is [claim]). Animals t
   Howling Maze about 18%; Royal Valley about 6%; Fishman Island 7.7%; nine coastal zones about 0.3% (strength 0.2)
   [kz:environmental-hazards, danger-zones]. DISAGREE: danger-zones names "Hellish Wastes 12%, Royal Valley and Disgrace 6%";
   hazards page lists Trickster's Path with Forbidden Isle at 50%. Zone names there are alternative names; not reconciled.
+- Merged world of the build (WEATHER, SEASON, BIOME_GROUP read with kmm_build.Ctx, 04.12; `affect type` 0 none, 1 dust,
+  2 acid, 3 burning, 4 gas, 5 rain, docs/engine/world.md):
+  - No WEATHER record has type 3 or 4, vanilla included: "venge beams" (Venge) and "black desert" (season "poison gas", The
+    Black Desert) are type 0, "Twisters of FIRE" is type 0, the Ghastly Deadlands "GAS" rain and the Dangerous Hazards "gas and
+    vents" rain are acid. So burning and gas weather do not hurt anyone in this build; Venge's lasers are not weather.
+  - Dust hurts hard: Dangerous Hazards raises Sand stream to 4.0 and Desert Blaster to 5.0 (arid canyons, Desert Blasts,
+    Drifting-foliage, dust-storm approach), shek desert storm 2.5, great desert streamers 2.5, The Eye 10.0.
+  - Acid: Burning Forest ("acid forest", Heavy_Rain ACID 2.5, limit 0.8-1.0), Sonorous Dark (acid 5.0, limit 1.0), Forbidden
+    Isle and Cheaters Run ("random acid", 2.5 and 1.0). Vain's red rain: Dangerous Hazards makes it acid, "Vain revert
+    patch.mod" (later) sets it back to harmless rain.
+  - Deadlands and Iron Valleys: Ghastly Deadlands (gasraincustom.mod) gives both biomes its own season "deadlands mod"
+    (acid 1.0, limit 0.9-1.0), so the Dangerous Hazards edit of the vanilla season "deadlands" (acid 5.0, but limit 0.1) is
+    used by no biome. Net: Deadlands acid at the vanilla strength; the stronger Dangerous Hazards Deadlands is dead data.
 - Dust-storm time share [data per the page; same note]: Purple Sands 100%; Skinner's Roam about 76%; Great Desert about 73%; Eternal Town/Flats about 68%;
   Spine Canyon about 68%; Skimsands about 68%; Spider Plains about 33%; Burning and Shrieking Forest about 24%; Border Zone about 20%;
   Stenn Desert about 15% [kz:danger-zones, region pages].
