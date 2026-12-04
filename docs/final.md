@@ -84,7 +84,7 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | C1 | Shelves, tills, restock, NPC meals, porters | Stock is the only writer of the store (`KMM_Stock.spend`, add, made refresh the level at once); conductor stock_spend, Econ roads and Tempo meals call it; Tempo keeps till and meals as consumers | caravans now clamp at the store cap | built (not installed) |
 | C2 | Running cost | one of Tempo fatigue / Metabolic Traversal plugin | the other | open |
 | C3 | Named survivors in bars | bar squads = data (living survivors, traces veteran rows gated by Veterans); a live named hero = Fates alone, Nemesis/Outlaws read it | none (no two writers; veterans.md "C3 merge") | done (ownership by API) |
-| C4 | After the boss falls | one owner writing vanilla/Reactive World states | GangFate, Bridge weak, Conductor succession | work |
+| C4 | After the boss falls | GangFate owns a gang's fate and starts its succession; the conductor keeps the crisis model behind KC.start_succession and skips its own start for a faction with a GangFate record (KC.fate_owns) | none | built (not installed) |
 | C5 | Elite squads | the module decides, the vanilla special-squad lock executes (done in T-003; elite.md "C5 merge") | none | done |
 | C6 | Wild and roads | Herds and Predators by API: one `Predators.beast_pack` for pack-after-prey | in-game proof of the pack path | built (not installed) |
 | C7 | Rackets | Outlaws alone writes the racket, Turf answers who takes (turf.md "C7 merge") | none | done (ownership by API) |

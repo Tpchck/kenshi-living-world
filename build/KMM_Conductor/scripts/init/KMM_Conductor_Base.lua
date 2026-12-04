@@ -858,7 +858,7 @@ function KC.leader_outcome(town_sid, attacker, defender)
                         text = string.format("Word spreads that %s %s when %s struck at %s.", c.leader_name,
                           typ == "leader_killed" and "fell" or "was taken prisoner", KC.name(attacker), c.town_name) })
       KC.S.pending[c.leader_sid] = ev.id
-      if KC.start_succession then KC.start_succession(defender, c.leader_name .. (typ == "leader_killed" and " fell" or " was captured"), c.leader_sid) end
+      if KC.start_succession and not (KC.fate_owns and KC.fate_owns(defender)) then KC.start_succession(defender, c.leader_name .. (typ == "leader_killed" and " fell" or " was captured"), c.leader_sid) end
       return true
     end
   end

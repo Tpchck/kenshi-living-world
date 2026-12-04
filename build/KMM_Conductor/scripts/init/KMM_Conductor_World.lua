@@ -439,6 +439,14 @@ end
 
 -- преемственность, осколки, варлорды ----------------------------------------------------------------------------
 -- key: the fallen leader (docs/decisions/0015): the same fall told twice (KMM_Nemesis and KMM_GangFate) is one blow
+-- C4 (docs/modules/runtime/gangfate.md "C4 merge"): a faction with a KMM_GangFate record has its succession started by GangFate alone
+-- (keyed by its own leader sid); the conductor's own leader events skip it, so one fall is never booked twice under two keys
+function KC.fate_owns(fid)
+  local G = rawget(_G, "KMM_GangFate")
+  if type(G) ~= "table" or type(G.level) ~= "function" then return false end
+  local ok, lv = pcall(G.level, fid)
+  return ok and lv ~= nil
+end
 KC.start_succession = function(fid, why, key)
   local f = KC.S.F[fid]
   if not (f and f.alive) or f.player then return end
