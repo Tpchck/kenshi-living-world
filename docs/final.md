@@ -17,6 +17,9 @@ see in the world.
 futurism, deserts, jungles, beasts, weather, decay, and so on, and deepen them, develop them." Every touch and every
 system is read against these roots: does it make the world more of a road-warrior wasteland, a samurai western, a
 decaying high-tech ruin, a land of beasts and weather. The merged mods are chosen and placed by the same measure.
+"Let them interweave with each other, lie down together and live in harmony": the roots are not separate zones or
+themes; a samurai town trades with a cyber ruin, a raider column crosses a beast land in a storm, one place carries
+several roots at once.
 
 ## The arc of a run (playtest word 04.12)
 "The player appears with three men. The start looks fairly easy even in the Vale of Stobe: they loot, nice gear, much
