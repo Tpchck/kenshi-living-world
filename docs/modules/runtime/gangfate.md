@@ -78,3 +78,32 @@ Params `horde.raid_food` (rules/gang_fates.json): at every step the horde's `f.f
 factions within `radius` of its camp (M.raid_food). The conductor already reads `food_def` as need for goal choice and road robbery, so a
 hungry land means more raids. The fate state "swelling" is not touched (fed and strong). Counter `raid_push` in M.stats. Unproven:
 the conductor's own food step may overwrite the value before it is read, the push then holds from the next GangFate step.
+
+## C4 merge (04.12, docs/final.md C4: one owner after the boss falls)
+Stage 1, read from code; no source changed.
+
+Who writes what today:
+- GangFate (KMM_GangFate.lua:594 `ws_set`): only its own reserved states per faction (led, gone, starving, slaughtered, splinter, joined, second,
+  broken, thin, swell; data of stream gang_fates). Model: `f.strength`, wealth, `alive=false` (vanished gang), restored floor (:441). Conductor crisis only
+  through the API `c.succession` / `c.end_succession` (:403, :425, :432, :438, :446).
+- Bridge `weak` (kmm_bridge.lua:71 weak_step, `ws_set(w.ws)`): only the per-faction "weak" state of the data row bridge (dead platoons share of all
+  platoons). No model write; read back by `KC.engine_weak` (KMM_Conductor_Base.lua:393) for `KC.is_weak` (opportunism, shrine hunts, World.lua:1148).
+- Conductor succession (KMM_Conductor_World.lua:442 start, :946 end, :953 step): only the model (`f.succession`, `split_from`, chronicle
+  `succession_crisis` / `succession_resolved` / `faction_split`); no world-state write. Entry points: its own `leader_killed` / `leader_captured`
+  events (KMM_Conductor.lua:126, Base:861, keyed by `c.leader_sid`) and GangFate's API calls (keyed by the data leader sid). `f.succession` is read by Econ:1178,
+  Stock model:397 and World:971, :1047, :1637. While a GangFate record exists `KC.fate_holds` stops the step from ending or splitting the crisis.
+- Synergy revenge (stream synergy, tools/streams/synergy.py:231): data only (campaign + "is not alive" state); no runtime write. gang_fates.py:600-673
+  moves the revenge trigger of a gang chief under his successor. Nemesis only reads `revenge.json` (avenger skip, KMM_Nemesis.lua:1407).
+
+Overlaps: no world state, faction state or relation has two writers (the sid sets of GangFate and Bridge are disjoint; Bridge weak has no model
+write; the conductor writes no world state). The one shared write is the model's `f.succession`: the conductor's own death event and
+GangFate's API both call `KC.start_succession`; idempotent per key, and it matches only if the engine event's leader sid equals the data leader sid
+(unproven: if they differ a fall counts twice, severity +1; a crisis is not doubled). The avenger skip in nemesis.md is the old collision of two
+revenge owners and is already closed by data.
+
+Proposal (ownership by API, no relocation): GangFate stays the owner of "what a gang becomes" and of the world states of its fate; the conductor
+stays the owner of the crisis model through the one entry `KC.start_succession` (both paths already end there); Bridge weak and synergy revenge are inputs
+(weak: a read for opportunism; revenge: a gate on the successor). Open choices for stage 2 (not done: each needs a number or a change in files outside
+this task): (1) make KMM_Conductor.lua:126 and Base:861 skip `start_succession` for a faction with a GangFate record (`KC.fate_holds`), so one
+path starts a crisis for listed factions; (2) let GangFate read `KC.engine_weak` as a decline input (a new coupling, a weight to choose).
+Signs: `leader down:` and `succession_crisis` for one fall; severity above 1 after one fall with a listed chief marks the double path.
