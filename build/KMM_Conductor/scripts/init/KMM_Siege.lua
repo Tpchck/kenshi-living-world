@@ -18,7 +18,7 @@ rawset(_G, "KMM_Siege", M)   -- T-010: visible to other init sandboxes (Traces a
 M.cfg = M.cfg or {
   enabled = true,
   max_active = 2, cooldown = 30, min_days = 3, max_days = 7,
-  start_chance = 0.35,       -- доля подходящих атак (raid / attack_repelled), ставшая осадой
+  start_chance = 0.6,        -- доля подходящих атак (raid / attack_repelled), ставшая осадой
   food_drain = 0.05, med_drain = 0.03, weapons_drain = 0.02,   -- доля нормы склада в сутки
   defender_mult = 1.2, hunger_bonus = 0.5, storm_ratio = 1.0,  -- штурм удаётся, если сила осады >= storm_ratio * сила защиты
   breakthrough_food = 0.25, breakthrough_pop_loss = 0.1, breakthrough_unrest_gain = 0.25,

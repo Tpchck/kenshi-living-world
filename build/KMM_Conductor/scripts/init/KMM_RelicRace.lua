@@ -16,7 +16,7 @@ local LOG = KMM_ROOT("C:/KenshiModMap/logs/relicrace.log")
 local P = {
   check_s = 15, start_s = 45,
   first_gap = { 4, 12 }, gap = { 14, 28 },            -- дней до первой / между экспедициями (глобально)
-  max_exp = 2, max_champ = 4, faction_cd = 60, site_cd = 120, relic_cd = 150,
+  max_exp = 2, max_champ = 4, faction_cd = 60, site_cd = 120, relic_cd = 1e9,
   min_power = 60, ref2 = 150, ref3 = 300, speed = 9000, min_days = 5, max_days = 25,
   champ_days = 60, champ_spawn_cd = 3, champ_max_spawns = 3, champ_fail_max = 2,
   champ_reissue_max = 1, champ_reissue_days = 6,   -- реликт: 1 выдача + максимум 1 повторная (ссылка на лидера протухла), не раньше чем через N дней

@@ -55,7 +55,7 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | A3 | Fallen powers return only by state | GangFate/Fates revival and succession end by world state | none | built (not installed) |
 | A4 | Start-only content in the world | the mods' own records; most already live (docs/ideas/start-content.md) | Progenitor + Praetorian Guard residents of The Eternal Laboratory, Red Remnants residents of Black Scratch (stream start_content); Doctor, Talos and others: no path | built (not installed) |
 | A5 | Easy pickings near the start | as it is now (owner 04.12: the start already feels this way) | none | done |
-| A7 | The waking world after day 2 | existing levers: conductor cadence, chaos threshold, siege chance, base raid cooldown, Waaagh spawn weights, hunt chance | worker in C:\wt-wake | work |
+| A7 | The waking world after day 2 | conductor tick 2 d, event every 4+-2 d, act 0.3, campaign block; chaos threshold 1.5/cd 40; siege 0.6; base raids 20 d; Warband and Stompin' Boyz weight 20; hunts 30 % | none | built (not installed) |
 | A6 | Finite world | RelicRace ruin picks, RecruitRace, uniques: taken = gone; no respawn added | check that no stream or module refills ruins or uniques | open |
 
 ### B. Systems the player meets: finish, do not widen

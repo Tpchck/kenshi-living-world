@@ -53,7 +53,7 @@ vanilla uses.
   `items`, BUILDING `limit inventory`.
 
 ## State and switches
-- Switches in rules/synergy.json. Chances calibrated per game week (996e688): revenge chance per day 0.05, ladder 35 %, hunt start 15 %, recognition 35 %,
+- Switches in rules/synergy.json. Chances calibrated per game week (996e688): revenge chance per day 0.05, ladder 35 %, hunt start 30 % (A7 wake), recognition 35 %,
   reactions 20 %.
 - Records keep their sid via rules/synergy_sids.json (append only); campaign and world state records in saves are never renumbered.
 

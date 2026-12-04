@@ -109,8 +109,8 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
 Exit wave 4: a finished building (`hook_b_built`) adds `built_value` to the base value (`hook b_built: ...`, counted; the hook gives no position, so the bonus decays by `player_base.built_decay_day` 1.5 per day). Courier plans without a route count `courier_noplan` (+ `_self`, `_townless`, `_route`).
 
 ## Pace and player region (T-015 L3)
-- The world model's first step runs on day 0.25 (`first_tick_days`), then every `tick_days` (5); the first big event on day 2 (`first_event_after_days`),
-  then every 15 +- 5 days (`interval`). All 8 sessions of 24-26.11 ended before day 13, so the old 10/5/30 timers showed nothing.
+- The world model's first step runs on day 0.25 (`first_tick_days`), then every `tick_days` (2, A7 wake); the first big event on day 2 (`first_event_after_days`),
+  then every 4 +- 2 days (`interval`). All 8 sessions of 24-26.11 ended before day 13, so the old 10/5/30 timers showed nothing.
 - `params.player_region` (radius 60000, `event_mult` 4, `act_mult` 2): `KC.player_xz()` (mean position of the squad, read at most every quarter-day, `KC.PPOS`)
   and `KC.region_w(x, z, mult)` (1 outside the radius, linear to `mult` at the player). `major_event` weights each town pair by it; `acts_phase` multiplies a
   faction's act chance by it (faction centre). No position (offline, no squad) = weight 1; `enabled=false` switches the bias off.
@@ -180,3 +180,11 @@ of KC.GL.pick. The params are the base values from day one; chaos, famine unrest
 world state at once. Succession (non-fate powers): the crisis ends when the strength is back to `s0` (`succession.end_share`
 0.95) and the power is fed; `succession.days` is only the cap. Passive sign: no `The age turns` event, no `story_*` rumors,
 no `S.story` growth (the old table in a save stays unread).
+
+## A7 wake numbers (04.12, ADR 0018)
+The world speeds up by number only, on existing levers (rules/conductor_params.json): `interval` 4 +- 2 days, `utility.act_chance` 0.3, `tick_days` 2,
+`chaos` crisis_threshold 1.5 / cooldown_days 40, `player_base.raid_cooldown_days` 20, and a `campaign` block (p_raid 0.3, fac_cooldown 10, world_max 6; the json
+table replaces the Lua default whole, so all keys are listed, sdir falls back in code). KMM_Siege `start_chance` 0.6; KMM_RelicRace `relic_cd` 1e9 (a taken relic
+is never cleared: the world's relics are finite; the champion still carries a fresh copy by createItem, no path to move the real item exists in the module).
+Greenskin Warband spawn weights 20 each in rules/streams/relics.json; Da Stompin' Boyz (third-party squad) gets weight 20 in Skinner's Roam through relics.json spawn_ref_weights (was 2).
+Hunt start chance 30 % (rules/synergy.json hunts.trigger.campaign_chance). Signs: more `act` / `major_event` lines per week in the Conductor log, `acted champion` once per relic.

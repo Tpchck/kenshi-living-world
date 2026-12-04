@@ -167,15 +167,15 @@
   "spawns": [
    [
     "Stenn Desert",
-    2
+    20
    ],
    [
     "Spider Plains",
-    2
+    20
    ],
    [
     "Bonefields",
-    2
+    20
    ]
   ]
  },
@@ -215,7 +215,8 @@
   "_doc": "Weights for specific BIOME_GROUP spawn references, applied after relics balancing. T-011 C8: Necrons stay at 2% in Sonorous Dark.",
   "items": [
    {"parent": "55939-rebirth.mod", "cat": "homeless spawns", "target": "62-40K Necrons.mod", "v0": 4},
-   {"parent": "55939-rebirth.mod", "cat": "homeless spawns", "target": "63-40K Necrons.mod", "v0": 5}
+   {"parent": "55939-rebirth.mod", "cat": "homeless spawns", "target": "63-40K Necrons.mod", "v0": 5},
+   {"parent": "44871-Newwworld.mod", "cat": "homeless spawns", "target": "910119-OrcRaceReview.mod", "v0": 20}
   ]
  },
  "faction_balance": {
