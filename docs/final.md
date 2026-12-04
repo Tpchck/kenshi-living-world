@@ -93,8 +93,8 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 ### D. Replace by existing content
 | # | piece | by | status |
 |---|---|---|---|
-| D1 | Town capture by our own states | Reactive World, Kaizo, vanilla override-town chains where they exist | open |
-| D2 | Far outcomes that end in a number | vanilla campaigns, Faction Caravans, homeless spawns gated by world states | open |
+| D1 | Town capture by our own states | Reactive World, Kaizo, vanilla override-town chains where they exist | work |
+| D2 | Far outcomes that end in a number | vanilla campaigns, Faction Caravans, homeless spawns gated by world states | work |
 
 ### F. Hand-placed touches (playtest word 04.12)
 "Many jokes and detailed easter eggs can stay. The Anti-Slavers can be given relics, pointedly and in detail; Tinfist,
