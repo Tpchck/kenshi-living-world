@@ -41,3 +41,24 @@ Merged data run: 112 dialogues touched (107 temporary, 41 permanent; listed 148 
 in KMM_Fix at build only.
 Unproven: how the engine picks between several dialogues of a package for one event (the highest floor may crowd out rarer, funnier
 ones); read in game as how often victory lines are heard.
+
+## Unused cruel packages (done, data only)
+Chain: decision (cruel content the mods carry gets its owners) -> lever (AI packages list of SQUAD_TEMPLATE, `dialogue package` list of
+CHARACTER; several per owner are normal: 356 characters hold two, vanilla "Holy Prisoner Caravan" holds the Holy slaver-grab package
+above deliver) -> the player sees slavers sweep the cages of a town and cannibal wanderers eat cage occupants; slave-trade guards
+shout at escaping slaves; Holy Nation soldiers hunt witches and robots in their own words.
+- Slaver grab all the local prisoners (signal 10): added at the next priority to Slave Traders squads that hold "Slaver deliver to work
+  camp" (13 squads); the Holy twin to The Holy Nation squads with the same package (1). Squads that already hold either are skipped.
+- wander nests eat prisoners (rebirth, signal 0, inherits the cannibal patrol): swaps the plain cannibal patrol on 7 squads that have only
+  retreat packages beside it; 40 squads with an at-home package keep their own (a signal-0 package would outrank their home routine).
+- Pro Slave Asshole Npc: 5 Slave Traders characters whose packages have neither slave event 36 nor 40 (slaver guards already carry
+  "slaver guard MAIN" with those events: duplicate, skipped).
+- Okranite --Unfinished--: checked, all 78 lines carry text; 27 Holy Nation characters with a package (civilians, shop and no-package
+  ones skipped).
+- Skipped and why: Slaver base assault --Unfinished-- (2 spoken lines with empty text: broken); Bandit Raiders --Unfinished-- (no
+  faction, race or package filter in its records: no owner named); Holy Priest reformed (a story state of one character line, not cruelty);
+  Dust Reaper Slave AI (leader goals are "get in cage" and mining: it would replace a squad's main behaviour); "addon- wandering slaver
+  base bugged" (named bugged by its mod).
+Unproven: the engine's choice between two signal packages and whether it pools dialogues of two packages of one character (data of 356
+characters suggests it); who sends SIG_GATHER_UP_ALL_LOCAL_PRISONERS in this build (the Holy twin runs the same way in vanilla); the
+swapped cannibal patrol loses signal 4 (patrol start) and relies on the default (signal 0) selection. Read in game by the squads' package lists in a save.
