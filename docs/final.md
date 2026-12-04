@@ -20,6 +20,8 @@ decaying high-tech ruin, a land of beasts and weather. The merged mods are chose
 "Let them interweave with each other, lie down together and live in harmony": the roots are not separate zones or
 themes; a samurai town trades with a cyber ruin, a raider column crosses a beast land in a storm, one place carries
 several roots at once.
+"More emotion in the game, more harshness, more absurdity, cruelty, black humour, mockery, humiliation... GRIMDARK!"
+(owner 04.12): the cruel, absurd and darkly funny content the merged mods already carry is turned up, not toned down.
 
 ## The arc of a run (playtest word 04.12)
 "The player appears with three men. The start looks fairly easy even in the Vale of Stobe: they loot, nice gear, much
@@ -100,6 +102,7 @@ Only existing items, characters and places; each pick cites its data and passes 
 | F2 | Anti-Slavers: relics given pointedly | Bo: Talon Armor MkIV; Jaegar: Samidare Tachi | more named members when found | built (not installed) |
 | F3 | Other named characters and places worked through one by one: uniques, faction leaders, landmark towns, ruins | merged data, mods' own lore | a list per batch, then data | open |
 | F4 | Jokes and easter eggs kept | no stream strips Tinfist's inventory (checked 04.12) | others one by one in F3 | done (checked) |
+| F5 | Grimdark volume: cruelty, humiliation, black humour, absurdity | the merged mods' own lines, packages and events (captive beatings, executions, slaver and cannibal acts, mockery lines, absurd encounters) | inventory what exists and what is rare, gated or cut; raise it on existing levers; check no stream cleans it | open |
 
 ### E. Final pass (owner's word)
 Build, verify, one runtime review, install with the game closed; then the owner plays.
