@@ -100,7 +100,7 @@ last_verified: 2026-11-23
 
 ## Site spawn (final B2, 04.12)
 - Decision: a world event's squad stands at the event's own site, not on a ring around the player. Lever: the proven `createRandomSquad` at a point from
-  `NAT.site_pick` (ring 300..900 off the site, land mask, outside walls, only where `unseen_ok` holds: out of sight and within `unseen_max` of a player
+  `NAT.site_pick` (ring off the site: 300..900, or walls_r+150..walls_r+700 when a typed town stands there (the walled check rejects walls_r+100), land mask, outside walls, only where `unseen_ok` holds: out of sight and within `unseen_max` of a player
   character), then vanilla AI (refugee, patrol, travel package) carries it. Kinds: refugees (the town in trouble), garrison (its town), slave_caravan and
   dead caravan (the event town), arrivals (their town), and every `ext` request with `from_x` (origin site: mine crew, relic expedition, fates hero, waylay band;
   siege and ring requests already used their own gate point). War columns already stood at the target gate.

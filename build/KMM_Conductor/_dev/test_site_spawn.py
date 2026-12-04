@@ -37,6 +37,17 @@ for i = 1, 20 do
   if x then hit = hit + 1; local d = math.sqrt((x - 5000) ^ 2 + z ^ 2); if d < 299 or d > 901 then okc = false end end
 end
 check(hit > 0 and okc, "in window: points 300..900 off the site, hits " .. hit)
+-- a typed town with a real wall radius: the ring starts outside the walls (walls_r+100 is rejected by NAT.walled), so site_pick still lands
+C.cfg().town_info = { t1 = { x = 4700, z = 0, type = 1, r = 1200, name = "T1" } }
+nat.walled_dirty()
+local hit2, ok2 = 0, true
+for i = 1, 20 do
+  local x, z = nat.site_pick({ { px, pz } }, 4700, 0)
+  if x then hit2 = hit2 + 1; local d = math.sqrt((x - 4700) ^ 2 + z ^ 2); if d < 1349 or d > 1901 or nat.walled(x, z) then ok2 = false end end
+end
+check(hit2 > 0 and ok2, "walled town: points outside the walls, hits " .. hit2)
+C.cfg().town_info = {}
+nat.walled_dirty()
 check(nat.site_pick({ { px, pz } }, 500, 0) == nil, "site beside the player: nil (pop-in)")
 check(nat.site_pick({ { px, pz } }, 20000, 0) == nil, "site far outside the window: nil (unproven range)")
 check(nat.site_pick({ { px, pz } }, nil, nil) == nil, "no site: nil")

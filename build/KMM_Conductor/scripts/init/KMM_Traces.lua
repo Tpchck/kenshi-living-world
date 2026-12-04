@@ -885,7 +885,10 @@ end
 -- returns nil and the caller keeps the old ring point. Vanilla AI carries the squad from there.
 function NAT.site_pick(pcs, tx, tz)
   if not (tx and tz and P) or P.site_spawn == false then return end
-  local gen = ring_gen(pcs, tx, tz, 300, 900)
+  -- the ring starts outside the town's own walls (NAT.walled rejects walls_r+100 around every typed town), so a ring of 300..900 never landed
+  local info = NAT.info_near(tx, tz, 1500)
+  local wr = info and NAT.walls_r(info) or 0
+  local gen = ring_gen(pcs, tx, tz, math.max(300, wr + 150), math.max(900, wr + 700))
   return pick_unseen(pcs, function(i) local x, z = gen(i); if x and not NAT.walled(x, z) then return x, z end end)
 end
 NAT.SITE_KIND = { refugees = true, garrison = true, slave_caravan = true, caravan = true }
