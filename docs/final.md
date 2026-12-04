@@ -75,6 +75,18 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | D1 | Town capture by our own states | Reactive World, Kaizo, vanilla override-town chains where they exist | open |
 | D2 | Far outcomes that end in a number | vanilla campaigns, Faction Caravans, homeless spawns gated by world states | open |
 
+### F. Hand-placed touches (playtest word 04.12)
+"Many jokes and detailed easter eggs can stay. The Anti-Slavers can be given relics, pointedly and in detail; Tinfist,
+the only one among all the factions, gets some beautifully, harmoniously chosen set of relics, maybe even power armour.
+And strengthen and work through many places of the game deliberately, point by point."
+Only existing items, characters and places; each pick cites its data and passes one lore check per batch.
+| # | touch | source | strokes left | status |
+|---|---|---|---|---|
+| F1 | Tinfist: one harmonious relic set, maybe power armour, the only such leader | relic and power armour items of the merged data (stream relics) | pick the set, put it on his CHARACTER | open |
+| F2 | Anti-Slavers: relics given pointedly to named members | same | pick per character | open |
+| F3 | Other named characters and places worked through one by one: uniques, faction leaders, landmark towns, ruins | merged data, mods' own lore | a list per batch, then data | open |
+| F4 | Jokes and easter eggs of the merged mods kept, not cleaned away | mods' own records | check no stream strips them | open |
+
 ### E. Final pass (owner's word)
 Build, verify, one runtime review, install with the game closed; then the owner plays.
 
@@ -84,4 +96,4 @@ Start content with no existing path (Queen Darkfinger and the cannibal exiles, M
 Metro shells): listed in docs/ideas/start-content.md, not designed. The owner's game settings are never touched.
 
 ## Order
-A (running) -> C1, C3, C4 (largest overlaps) -> C5-C8 -> B strokes -> D -> E. At most 3 workers, no two on one file.
+A (running), F (beside it) -> C1, C3, C4 (largest overlaps) -> C5-C8 -> B strokes -> D -> E. At most 3 workers, no two on one file.
