@@ -27,6 +27,11 @@ goal: turn everything into one world, into total madness like King's Dark Tower"
 neighbours on one map but one world where their stories bleed into each other: worlds that leaked in, things that
 "came from nowhere", every faction tied to others by its own data. Third-party records may be edited for it (backup).
 "But the main thing: everything is connected" (owner 04.12): no mod, faction or place stands alone.
+"No fixed scenario: the essence of the game is a sandbox"; adaptation and survival; "the world alive for the player by
+observation and immersion, and mechanics that force the player to survive, look for better gear, earn"; "add nothing
+new" (owner 04.12). The measure for the items already in the sketch: the pressure comes from the world (land, beasts,
+people, scarcity, rivals) and is read by watching it; no new piece is added for it, and nothing is charged from the
+player's squad by itself (decisions/README.md, refused).
 
 ## The arc of a run (playtest word 04.12)
 "The player appears with three men. The start looks fairly easy even in the Vale of Stobe: they loot, nice gear, much

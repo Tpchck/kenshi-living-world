@@ -29,8 +29,8 @@ last_verified: 2026-11-23
 
 ## How it works
 - Player: fatigue 0..1 per character; run builds (faster with weight and wounds), jog is near neutral, walk and rest relieve. Effect:
-  `CharStats` `moveSpeed` times `1 - slow_max * smooth_step(fatigue above threshold)`, hard cap `slow_max <= 0.15`. Fatigue spends vanilla hunger
-  (`MedicalSystem.hunger`); direction by `hunger_dir` (calibrated), nothing spent below `hunger_floor`. Time is game time (`getTimeStamp_inGameHours`).
+  `CharStats` `moveSpeed` times `1 - slow_max * smooth_step(fatigue above threshold)`, hard cap `slow_max <= 0.15`. Fatigue spends no hunger
+  (`hunger_extra` 0, C2: hunger from running is the Metabolic Traversal plugin's; see "Duplicates"). Time is game time (`getTimeStamp_inGameHours`).
 - NPC: `Platoon.speedOverride` (RW, MoveSpeed): town -> WALK, outside the vanilla speed; combat, wounded and player squads are not touched.
   Data from `KMM_Gov.snapshot` (no snapshot, the NPC part skips the tick).
 - CASH (R3, off): trader cash goes to a target by town wealth (population, unrest, food, siege, goods, faction prosperity).

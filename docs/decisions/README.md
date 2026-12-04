@@ -36,3 +36,4 @@ The latest decision wins. A decision changes only through a new one or an amendm
 | night windows as a way to make nights stronger | data only gives a day rest |
 | script logic over the player's orders to the squad | the player's orders have priority |
 | new dependency, reproducibility and doc-check infrastructure for its own sake | playtest word 27.11 |
+| wages for the player's recruits and any charge taken from the player's squad by itself (upkeep, timed tax, timed wear) | playtest word 04.12: "no wages, never such mechanics" |

@@ -94,13 +94,13 @@ rules/streams/fix.json:764-765 (the build's override of the skill diff xp consta
 
 ## How the player meets the world
 The start is Castaway: three wanted Astartes primarchs (Horus, Angron, Perturabo; big bounties, United Cities and
-Holy Nation; numbers in docs/modules/data/stream-castaway.md) at the edge of Flats Lagoon, no cats, nobody's hero. The capital of Tech Hunters is
-500 m west, its bar holds a United Cities Pacifier squad, a Thief Group and Tech Hunter Merc barflies; the commonest roaming squad
-nearby is bounty hunters. Dangerous regions bring stronger roaming squads, and weather calls for fitting armour. Named
+Holy Nation; numbers in docs/modules/data/stream-castaway.md) on an open plain in Stobe's Gamble (since 30.11), no cats, nobody's hero.
+The nearest places are an empty Old Empire storehouse (10.1 km), Expedition 5 (Tech Hunters, 16.6 km), Spring (Anti-Slavers)
+and Skinhouse HQ (Skin Bandits, both 17.6 km); the first rivals are bounty hunters. Dangerous regions bring stronger roaming squads, and weather calls for fitting armour. Named
 people answer "What is the word on the world?" and "And the strange gear, the relics?", with voices per faction. With the Envoy's Seal,
-leaders open a diplomacy talk: non-aggression, trade, alliance, oath, tribute. The world turns in cycles of 1 to 1.5 years (quiet,
-hunt for wreckage, crisis), and a rumour announces a new phase.
-Source: docs/LORE_CASTAWAY.md; data/world_ref.json (bar list of Flats Lagoon: tools/lore_read.py "Flats Lagoon"); docs/LORE.md ("Старт и игрок", "Цикл"); docs/PLAYER_GUIDE.md ("Дорога", "Дипломат");
+leaders open a diplomacy talk: non-aggression, trade, alliance, oath, tribute. There are no world phases or cycles (ADR 0018):
+the world wakes at about day 2 and then runs on its own consequences.
+Source: docs/LORE_CASTAWAY.md ("Где они"); docs/LORE.md ("Старт и игрок", "Без оборотов"); docs/decisions/0018; docs/PLAYER_GUIDE.md ("Дорога", "Дипломат");
 rules/lore/diplo_lore.json; `lore_read.py castaway`.
 
 ## Where the data stops
