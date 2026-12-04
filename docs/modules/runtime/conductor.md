@@ -248,7 +248,22 @@ Unproven in game: `ws_set` on our states (state.md), so every row above is still
 | Far war, raid (relation drop and news line) | Traces war column near the player; engine campaigns (`triggerCampaign` Sync:120) | lever exists near the player only | far stays a relation; unknown on unloaded zone (probe in exit-audit) |
 | Convert (relation step to a neighbour) | none: nothing changes hands | no | stays NONE, no state names it |
 | Slaver victim town | Anti-Slaver campaigns on ws "player ally"; slave caravan templates (Tempo) | `player ally` is a shared state, refused | no lever; the slave_raid ends in Tempo slave_caravan and refugees |
-| Far leader killed or captured (model) | homeless spawns / templates gated by `X dead` states (278 of 754 spawns on states, architecture.md:66) | shared NPC-life states: refused | needs new records: an own WS cloned onto the gated spawn lists, like the town variants (stream work, not a redirect) |
+| Far leader killed or captured (model) | homeless spawns / nests gated by `X dead` states | shared NPC-life states refused | BUILT (D2 twins below): twin spawn on an own fallen state |
 | Far Fates statuses (defect, wounded, enslaved, jailed) | `setFaction` RecruitRace, veteran template, slave cage (Fates:445-571) | near the player only | far stays a status |
-Rows that need a number or a new record: the far leader-dead spawn gate (count of the 278 spawns whose state is a model-killable unique was not measured in this run).
+Rows that need a number or a new record: none of the far-fate or war rows; they stay as listed.
 Passive sign: none new; `town_variants`, `ws_own_unlinked_rw 30`, `ws_own_pairs` counters of the elite stream report. Load cost of this change: 0 calls.
+
+### D2 twins: far leader fall opens the mods' own successor spawns (built)
+Measured on the merged data (ctx.M, late Reactive World excluded): 329 gated homeless or nest spawns; 145 need a fallen leader (v0 of the `world state`
+ref flips the meaning: 185 refs ask "not"); 63 distinct leaders; 29 are conductor town leaders (`leader_sid`, 99 town pairs). GangFate leaders are not a
+second source: GangFate reads the engine's own leader states, so its falls are already real.
+Built: `ws_own.fall_twins` (stream elite, switch `rules/streams/elite.json` own_ws.fall_twins.enabled): a spawn with a single-NPC dead gate on a tracked
+leader is cloned (same squad, same weight, same biome groups) with the gate replaced by the own state `KMM fall <leader>`. Result: 71 twin spawns, 191
+biome links, 28 leaders. Sids in KMM_Elite.mod: 960001-960099 states, 960101-960999 twins (fixed, never the registry). Left alone: states that bundle
+several NPCs ("All North Slave Masters are not alive", "Phoenix, Seta and Valtena are not okay"), multi-clause states, Reactive World's own spawns.
+Runtime (`KC.WSL`, World.lua falls_pass, table `L` of kmm_ws_lut.lua): the state is open while the model holds the fall and the engine NPC lives
+(pending far kill or capture, or a resolved capture); when the leader is really dead (materialized or real) it closes and the mods' own spawn takes over.
+Switch `params.ws.fall_twins = false`. Counters: `fall_twin_spawns/links/leaders` (stream report), `ST.fall_open/fall_close` (W.stats), gstat `fall_twins`.
+Load cost: 0 engine calls per load without a fall; per day at most 28 table reads, one `ws_set` per opened state.
+Passive sign: `fall_twin: <leader> fell far away, twin spawns open on <sid> acted fall_twin`. Unproven in game: `ws_set` on our states (state.md); a captured
+leader keeps the twin open (whether the mods' own "not ok" state also opens for a prisoner is not known, so both may spawn).

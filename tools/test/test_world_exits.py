@@ -39,6 +39,27 @@ check(SET.WS1 == true, "ws_set reached the plugin: " .. tostring(SET.WS1))
 check(logs("acted town_variant") == 1, "acted town_variant once: " .. logs("acted town_variant"))
 W.unrequest("SITE1"); W.tick()
 check(SET.WS1 == nil, "unrequest clears the override")
+-- D2 fall twins: an own "fallen leader" state is open while the model holds the far kill, closed when the engine knows
+W.inject({ v = 1, T = {}, F = {}, W = { "WSF1", "WSF2" }, N = {}, L = { LEAD1 = 1, LEAD2 = 2 } })
+KC.S.pending = KC.S.pending or {}; KC.S.resolved = KC.S.resolved or {}; KC.S.events = KC.S.events or {}
+KC.S.events[#KC.S.events + 1] = { id = "EVF", type = "leader_killed" }
+KC.S.pending.LEAD1 = "EVF"
+W.on_event(); W.tick()
+check(SET.WSF1 == true and SET.WSF2 == nil, "pending far kill opens its own state only: " .. tostring(SET.WSF1) .. "/" .. tostring(SET.WSF2))
+check(logs("acted fall_twin") == 1, "acted fall_twin once: " .. logs("acted fall_twin"))
+W.on_event(); W.tick()
+check(logs("acted fall_twin") == 1, "no second ws_set while it stays open")
+KC.S.pending.LEAD1 = nil; KC.S.resolved.LEAD1 = "leader_killed"
+W.on_event(); W.tick()
+check(SET.WSF1 == nil, "engine knows the death (materialized): the mods' own spawn takes over, state closed")
+KC.S.resolved.LEAD2 = "leader_captured"
+W.on_event(); W.tick()
+check(SET.WSF2 == true, "a captured leader keeps the state open")
+KC.P.ws = KC.P.ws or {}; KC.P.ws.fall_twins = false
+SET = {}; W.reset(); W.inject({ v = 1, T = {}, F = {}, W = { "WSF1", "WSF2" }, N = {}, L = { LEAD2 = 2 } })
+W.on_event(); W.tick(); W.tick()
+check(SET.WSF2 == nil, "switch fall_twins=false: no ws_set")
+KC.P.ws.fall_twins = nil
 -- mine crew
 local I = next(KC.CFG.town_info)
 local ti = KC.CFG.town_info[I]; ti.x = ti.x or 0; ti.z = ti.z or 0

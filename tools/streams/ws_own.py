@@ -109,8 +109,9 @@ def lua_str(s):
     return "".join(out)
 
 
-def lut_text(rows):
-    """rows: {город: [(владелец, ws_sid), ...]} -> текст kmm_ws_lut.lua (v=1; дирижёр читает F/W/T, N пуст)."""
+def lut_text(rows, falls=None):
+    """rows: {город: [(владелец, ws_sid), ...]} -> текст kmm_ws_lut.lua (v=1; дирижёр читает F/W/T, N пуст).
+    falls: {npc_sid: ws_sid} -> L={["npc"]=<index in W>} (D2: own "fallen leader" states, opened by KC.WSL while the model holds the fall)."""
     fl, fi, wl, wi = [], {}, [], {}
 
     def idx(lst, d, v):
@@ -119,6 +120,7 @@ def lut_text(rows):
             d[v] = len(lst)
         return d[v]
     body = []
+    lrows = ["[%s]=%d," % (lua_str(n), idx(wl, wi, w)) for n, w in sorted((falls or {}).items())]
     for bt in sorted(rows):
         parts = ["{o=%d,c={%d,1}}" % (idx(fl, fi, f), idx(wl, wi, w)) for f, w in sorted(rows[bt])]
         body.append("[%s]={%s}," % (lua_str(bt), ",".join(parts)))
@@ -128,7 +130,7 @@ def lut_text(rows):
     txt = ["return {", "v=1,", "own=1,",
            "F={" + ",".join(lua_str(s) for s in fl) + "},",
            "W={" + ",".join(lua_str(s) for s in wl) + "},",
-           "N={},", "T={"] + body + ["}", "}"]
+           "N={},", "L={" + "".join(lrows) + "}," if lrows else "L={},", "T={"] + body + ["}", "}"]
     raw = ("\n".join(head + txt) + "\n").encode("utf-8")
     assert not any(b < 32 and b != 10 for b in raw), "control bytes in output"
     return raw
@@ -179,10 +181,81 @@ def build(ctx, s, R):
     s.report["ws_own_towns"] = len(rows)
     if max_id:
         s.mb.last_id = max(s.mb.last_id, max_id)   # заголовок .mod: следующий номер выше занятых (последовательные sid потока уже выданы)
-    raw = lut_text(rows)
+    falls = fall_twins(ctx, s, R.get("fall_twins") or {}, npc)
+    raw = lut_text(rows, falls)
     os.makedirs(os.path.dirname(LUT_OUT), exist_ok=True)
     with open(LUT_OUT, "wb") as fh:
         fh.write(raw)
+
+
+def fall_twins(ctx, s, F, npc):
+    """D2 (rules elite.json own_ws.fall_twins; docs/modules/runtime/conductor.md "D merge"): a homeless or nest spawn that the mods gate on
+    "leader X is dead" (a WORLD_EVENT_STATE with one NPC clause, effective value dead) is cloned: the twin has the same squad and weight in
+    the same biome groups, and its dead-gate on X is replaced by an own WS "KMM fall <X>" that KC.WSL opens while the model holds X as fallen
+    (killed or captured far away, the engine NPC still alive). Only leaders of conductor towns (leader_sid). Mixed or multi-NPC states and
+    late Reactive World spawns are left alone. Fixed sids of KMM_Elite.mod: F.ws_first.. (one per leader), F.twin_first.. (one per spawn).
+    Returns {npc_sid: ws_sid} for the table of the conductor. Counters fall_twin_*."""
+    from kmod import Ref
+    if not F.get("enabled"):
+        return {}
+    M = ctx.M
+    cf = __import__("conductor_data").load()
+    tracked = {c["leader_sid"] for c in cf["towns"] if c.get("enabled", True) and c.get("leader_sid") in M}
+    ws_first, tw_first, cap = int(F["ws_first"]), int(F["twin_first"]), int(F.get("max", 400))
+    groups = collections.defaultdict(list)   # spawn sid -> [(biome group sid, category, ref)]
+    for g in M.values():
+        if g.type_name == "BIOME_GROUP":
+            for cat in ("homeless spawns", "nests"):
+                for r in g.refs.get(cat, []):
+                    groups[r.target].append((g.sid, cat, r))
+    def clause(wsid, v0):
+        o = M.get(wsid)
+        if o is None or o.type_name != "WORLD_EVENT_STATE" or not set(o.refs) <= {"NPC is", "NPC is NOT"}:
+            return None
+        cl = [(c, r.target) for c in ("NPC is", "NPC is NOT") for r in o.refs.get(c, [])]
+        if len(cl) != 1:
+            return None
+        c, n = cl[0]
+        return n, ((c == "NPC is") == bool(v0))   # (npc, required alive)
+    wsmap, out, made, seen_ws = {}, {}, 0, set()
+    for sid in sorted(groups):
+        t = M.get(sid)
+        if t is None or t.type_name != "SQUAD_TEMPLATE" or is_own(sid) or not ctx.in_game(sid) or t.values.get("REMOVED"):
+            continue
+        refs = list(t.refs.get("world state", []))
+        new, hit = [], 0
+        for r in refs:
+            cl = clause(r.target, r.v0)
+            if cl and cl[0] in tracked and cl[1] is False:
+                if cl[0] not in wsmap:
+                    wsmap[cl[0]] = ws_first + len(wsmap)
+                new.append(Ref(own_sid(wsmap[cl[0]]), 1, 0, 0))
+                hit += 1
+            else:
+                new.append(r)
+        if not hit:
+            continue
+        if made >= min(cap, 899) or len(wsmap) > 99:
+            s.report["fall_twin_over_cap"] += 1
+            continue
+        tsid = own_sid(tw_first + made)
+        made += 1
+        tw = s.new("SQUAD_TEMPLATE", M[sid].name, template=sid, sid=tsid)
+        tw.refs["world state"] = new
+        for gsid, cat, r in groups[sid]:
+            s.add_refs(gsid, cat, [Ref(tsid, r.v0, r.v1, r.v2)])
+        s.report["fall_twin_spawns"] += 1
+        s.report["fall_twin_links"] += len(groups[sid])
+    for n, w in sorted(wsmap.items(), key=lambda kv: kv[1]):
+        ws = s.new("WORLD_EVENT_STATE", f"KMM fall {M[n].name}", sid=own_sid(w),
+                   values={"notes": "KMM D2: a leader the model holds as fallen; true only via KMM_Native.ws_set", "player involvement": False})
+        ws.refs.update(false_refs(npc))
+        out[n] = own_sid(w)
+    s.report["fall_twin_leaders"] = len(out)
+    if made or out:
+        s.mb.last_id = max(s.mb.last_id, tw_first + made, ws_first + len(out))
+    return out
+
 
 
 def _patrol_templates(ctx, factions, P, cache):

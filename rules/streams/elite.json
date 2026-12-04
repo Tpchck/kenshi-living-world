@@ -332,7 +332,8 @@
 ,
  "own_ws": {
   "_doc": "LINKN: свои WORLD_EVENT_STATE + TOWN-варианты для смены владельцев городов дирижёром (tools/streams/ws_own.py, реестр номеров rules/ws_own_ids.json, таблица build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua). false_npc — ванильный уникал (Emperor Tengu) для заведомо ложного запроса «жив И НЕ жив»: наш WS истинен только через KMM_Native.ws_set. Тот же приём добавлен к замкам native_special.",
-  "enabled": true,
+  "fall_twins": {"enabled": true, "ws_first": 960001, "twin_first": 960101, "max": 400, "_doc": "D2: homeless/nest spawns gated by a dead leader of a conductor town get a twin gated by an own fallen state (tools/streams/ws_own.py fall_twins; sids of KMM_Elite.mod 960001-960099 states, 960101-960999 twins)"},
+    "enabled": true,
   "false_npc": "51751-Dialogue.mod"
  }
 }

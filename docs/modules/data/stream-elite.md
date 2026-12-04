@@ -29,6 +29,7 @@ last_verified: 2026-11-25
 - Elite units: per unit 3 CHARACTER (fighter, veteran, commander: clone of the faction's base fighter with full gear from the catalog) and a SQUAD_TEMPLATE
   (1 commander + 2-3 fighters + 1-2 veterans). Special squads gated by the vanilla "player enemy" world state (`native_special`). Writes kmm_elite_data.lua.
 - Gap (map audit 01.12): the town variants Fort Yabuta (900326, Yabuta Outlaws) and Fort Simion (900328) carry a faction but no residents; noted, not built.
+- `ws_own.py` fall_twins (D2): twins of spawns gated on a dead conductor-town leader, gated by an own "KMM fall" state (sids 960001-960999; docs/modules/runtime/conductor.md "D2 twins").
 - `ws_own.py` (LINKN): per pair "model town -> new owner" an own WORLD_EVENT_STATE "KMM town <town> -> <owner>" (always false by itself: contradiction on a
   vanilla unique
   `rules.false_npc`, true only through `KMM_Native.ws_set`) and a TOWN variant = clone of the best existing variant with `world state` = our state; the base

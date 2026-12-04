@@ -1967,11 +1967,59 @@ do
     end
   end
 
+  -- D2 (docs/modules/runtime/conductor.md "D merge"): own "KMM fall <leader>" states (LUT.L, tools/streams/ws_own.py fall_twins) open the twins of the
+  -- spawns that the mods gate on that leader's death. True while the model holds the fall and the engine NPC still lives: a pending far kill or capture,
+  -- or a resolved capture. Once the leader is really dead (materialized or real) the state closes and the mods' own spawn takes over. Overrides are not
+  -- saved: sync() empties FALLSET after ws_clear_all, the next pass opens again. Engine calls: ws_set on a change only (0 per load without a fall).
+  local FALLSET = {}   -- own ws sid -> true while set
+  local function fallen(npc)
+    local S = KC.S
+    local id = S.pending and S.pending[npc]
+    if id then
+      for i = #(S.events or {}), 1, -1 do
+        local ev = S.events[i]
+        if ev.id == id then return ev.type == "leader_killed" or ev.type == "leader_captured" end
+      end
+      return false
+    end
+    return S.resolved ~= nil and S.resolved[npc] == "leader_captured"
+  end
+  local function falls_pass()
+    if KC.P.ws and KC.P.ws.fall_twins == false then return end
+    local N = native()
+    local lut = get_lut()
+    local L = lut and lut.L
+    if not (N and L and next(L)) then return end
+    for _, npc in ipairs(KC.sorted_keys(L)) do
+      local sid = lut.W[L[npc]]
+      local want = fallen(npc)
+      if want and not FALLSET[sid] then
+        local okset = N.ws_set(sid, true)
+        if okset == true then
+          FALLSET[sid] = true
+          ST.fall_open = (ST.fall_open or 0) + 1
+          KC.gstat("fall_twins")
+          local nm = npc
+          for _, c in ipairs(KC.CFG.towns or {}) do if c.leader_sid == npc then nm = c.leader_name or npc; break end end
+          KC.log(string.format("fall_twin: %s fell far away, twin spawns open on %s acted fall_twin", tostring(nm), sid))
+        else
+          ST.native_fail = ST.native_fail + 1
+          if ST.native_fail >= 3 then OFF = true; wlog("ws link disabled until restart: ws_set failed 3 times") end
+        end
+      elseif not want and FALLSET[sid] then
+        FALLSET[sid] = nil
+        pcall(N.ws_clear, sid)
+        ST.fall_close = (ST.fall_close or 0) + 1
+      end
+    end
+  end
+
   local function sync()   -- новая загрузка / новый мир: переопределения плагина не в сейве - сбрасываем и пересчитываем
     local had = FOR_S ~= nil   -- a world was loaded before: its pins go (the first sync keeps requests made before it)
     FOR_S, FOR_E = KC.S, KC.GL.epoch()
     ST.syncs = ST.syncs + 1
     APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS, WAS_APPLIED = {}, {}, {}, {}, {}, {}, {}
+    FALLSET = {}
     if had then PIN = {} end   -- pins of another save loaded in this session do not carry over; founded sites of this save get theirs back below
     ACTIVE = nat_ok()
     if not ACTIVE then return end
@@ -1979,6 +2027,7 @@ do
     for t in pairs(KC.CFG.town_info or {}) do SEEN[t] = KC.ORIG_OWNER[t] or "~none" end
     for sid, fid in pairs(KC.S.founded or {}) do if not PIN[sid] then PIN[sid] = { fid = fid, tag = "found", told = true } end end   -- overrides are not saved: founded sites get theirs back
     pass()
+    falls_pass()
   end
 
   local function body()
@@ -1986,7 +2035,7 @@ do
     if FOR_S ~= KC.S or FOR_E ~= KC.GL.epoch() then KICK = false; LAST_DAY = math.floor(KC.S.last_day or 0); sync(); return end
     if not ACTIVE then KICK = false; return end
     local day = math.floor(KC.S.last_day or 0)
-    if KICK or day ~= LAST_DAY then KICK = false; LAST_DAY = day; pass() end
+    if KICK or day ~= LAST_DAY then KICK = false; LAST_DAY = day; pass(); falls_pass() end
   end
 
   local function run()
@@ -2024,7 +2073,7 @@ do
   W.unrequest = function(t) if PIN[t] then PIN[t] = nil; KICK = true end end
   W.on_event = function() KICK = true end   -- сама сверка - в конце advance (к этому времени leader_outcome уже записал S.pending)
   W.tick = function() run() end
-  W.reset = function() FOR_S, LUT, lut_tried, OFF, KICK = nil, nil, nil, false, false; PIN = {}; APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS, WAS_APPLIED = {}, {}, {}, {}, {}, {}, {} end   -- офлайн-тест
+  W.reset = function() FOR_S, LUT, lut_tried, OFF, KICK = nil, nil, nil, false, false; PIN = {}; FALLSET = {}; APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS, WAS_APPLIED = {}, {}, {}, {}, {}, {}, {} end   -- офлайн-тест
   W.inject = function(t) LUT = t; lut_tried = true end
   W.status = function(t) return STATUS[t] end
   W.was_applied = function(t) return WAS_APPLIED[t] == true end
