@@ -78,8 +78,8 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | C2 | Running cost | one of Tempo fatigue / Metabolic Traversal plugin | the other | open |
 | C3 | Named survivors in bars | stream living/traces bar rows; far heroes into the Nemesis/Outlaws registry | Veterans, Fates | work |
 | C4 | After the boss falls | one owner writing vanilla/Reactive World states | GangFate, Bridge weak, Conductor succession | work |
-| C5 | Elite squads | vanilla FACTION special squads | Elite gate | open |
-| C6 | Wild and roads | Predators + Symbiosis data | Herds | open |
+| C5 | Elite squads | vanilla FACTION special squads | Elite gate | work |
+| C6 | Wild and roads | Predators + Symbiosis data | Herds | work |
 | C7 | Rackets | Outlaws racket | Turf | open |
 | C8 | Relations | Conductor Sync, the one writer | Diplo, pact, Bridge ripple, Deeds deltas | open |
 
