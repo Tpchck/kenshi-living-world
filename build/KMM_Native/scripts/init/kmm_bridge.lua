@@ -239,8 +239,16 @@ local function help_step(e)
         local want = math.min(drop, left, room)
         if before and want >= 0.5 then
           -- the drop is written once by setRelation (no event-0 affectRelations: its size and side were not trusted); the result is read back
-          local ran, why = guarded_call(function() E.relations:setRelation(A, before - want) end)
-          if not ran then error(tostring(why), 0) end
+          local KCo = rawget(_G, "KMM_C_INT")   -- C8: one write path (Conductor Sync); the direct call stays only when it is absent or declines
+          local viaK = false
+          if type(KCo) == "table" and type(KCo.rel_delta) == "function" then
+            local okk, took = pcall(KCo.rel_delta, efid, e.actor, -want, "bridge_help", true)
+            viaK = okk and took == true
+          end
+          if not viaK then
+            local ran, why = guarded_call(function() E.relations:setRelation(A, before - want) end)
+            if not ran then error(tostring(why), 0) end
+          end
           local after = tonumber(E.relations:getFactionRelation(A))
           local fixed = (after and after < before) and "" or " -> setRelation had no effect"
           hd[pair] = (hd[pair] or 0) + math.max(0, before - (after or before))
@@ -300,8 +308,17 @@ local function ripple_step()
             B.stats.ripple_capped = (B.stats.ripple_capped or 0) + 1
             gov("why", "bridge_ripple", "ally already cut by the engine and earlier ripples (cap_pair)")
           else
-          local ran, why = guarded_call(function() af.relations:affectRelations(actor, e.et, rmult) end)
-          if not ran then error(tostring(why), 0) end
+          local KCo = rawget(_G, "KMM_C_INT")   -- C8: the engine's own formula, its measured result is absorbed by Sync (no rs.vneg)
+          local viaK = false
+          if type(KCo) == "table" and type(KCo.rel_delta) == "function" then
+            local okk, took, _, kerr = pcall(KCo.rel_delta, afid, e.actor, 0, "bridge_ripple", true, function() af.relations:affectRelations(actor, e.et, rmult) end)
+            if okk and took == true then viaK = true
+            elseif okk and kerr then error(tostring(kerr), 0) end
+          end
+          if not viaK then
+            local ran, why = guarded_call(function() af.relations:affectRelations(actor, e.et, rmult) end)
+            if not ran then error(tostring(why), 0) end
+          end
           B.stats.ripple = B.stats.ripple + 1
           told = true; gov("did", "bridge_ripple")
           dlog(string.format("bridge ripple: %s heard of the attack on %s (event %s, mult %s, relation %s -> %s)", aname, R.factions[e.victim],

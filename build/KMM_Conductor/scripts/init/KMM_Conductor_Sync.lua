@@ -547,6 +547,43 @@ function KC.GL.rs_vanilla_down(a, b, win)
   if age < 0 or age > (win or 2) then return false end   -- age < 0: an earlier save was loaded
   return d.sum
 end
+-- C8: the one write path for a change made OUTSIDE the model (KMM_Bridge help and ripple). Delta, never absolute: the pair is read first (a pending
+-- engine delta is merged), then core + dv is written (one_way: only a>b, else both sides), or engine_fn() makes the engine's own change
+-- (ripple: affectRelations). The measured result is absorbed into the model at once and booked into rs.seen, so the next RELSYNC read does not
+-- merge it again and rs.vneg is not touched (it is our write, not a vanilla worsening: a model add_rel on the pair is not cut by it).
+-- Returns ok, after_ab, err; ok=false (no model pair, no core read, RELSYNC off, error) -> the caller keeps its direct call.
+function KC.rel_delta(a, b, dv, why, one_way, engine_fn)
+  local R = KC.GL.rs
+  if not (KC.S and KC.S.F and a and b and a ~= b and KC.S.F[a] and KC.S.F[b]) or R.off or KC.GL.rs_cfg().enabled == false then return false end
+  local fa, fb = KC.faction_obj(a), KC.faction_obj(b)
+  if not (fa and fb) then return false end
+  local okp, cab, cba = pcall(KC.GL.rs_sync, a, b, fa, fb)
+  if not (okp and cab and cba) then return false end
+  local ok, err
+  if engine_fn then ok, err = pcall(engine_fn)
+  else
+    ok, err = pcall(function()
+      fa.relations:setRelation(fb, KC.clamp(cab + dv, -100, 100))
+      if not one_way then fb.relations:setRelation(fa, KC.clamp(cba + dv, -100, 100)) end
+    end)
+  end
+  if not ok then return false, nil, err end
+  local rab, rba = KC.GL.rs_get(fa, fb), KC.GL.rs_get(fb, fa)
+  if not (rab and rba) then R.seen[a .. ">" .. b], R.seen[b .. ">" .. a] = nil, nil; return true, nil end
+  local dab, dba = rab - cab, rba - cba
+  local d = (math.abs(dab) >= math.abs(dba)) and dab or dba
+  local m = d >= 0 and math.floor(d + 0.5) or -math.floor(-d + 0.5)
+  if m ~= 0 then
+    local k, old = KC.GL.rs_key(a, b), KC.rel(a, b)
+    local nv = KC.clamp(old + m, -100, 100)
+    KC.S.rel[a] = KC.S.rel[a] or {}; KC.S.rel[b] = KC.S.rel[b] or {}
+    KC.S.rel[a][b], KC.S.rel[b][a] = nv, nv
+    if KC.S.relq and KC.S.relq[k] then KC.S.relq[k] = KC.S.relq[k] + (nv - old) end
+    KC.S.stats.rel_delta = (KC.S.stats.rel_delta or 0) + 1
+  end
+  R.seen[a .. ">" .. b], R.seen[b .. ">" .. a] = rab, rba
+  return true, rab
+end
 function KC.GL.rs_after(a, b, fa, fb, nab, nba)   -- читаем записанное назад: что ядро реально держит (диапазон/обрезка ядра - ?)
   local R = KC.GL.rs
   local rab, rba = KC.GL.rs_get(fa, fb), KC.GL.rs_get(fb, fa)

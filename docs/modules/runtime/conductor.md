@@ -188,3 +188,37 @@ table replaces the Lua default whole, so all keys are listed, sdir falls back in
 is never cleared: the world's relics are finite; the champion still carries a fresh copy by createItem, no path to move the real item exists in the module).
 Greenskin Warband spawn weights 20 each in rules/streams/relics.json; Da Stompin' Boyz (third-party squad) gets weight 20 in Skinner's Roam through relics.json spawn_ref_weights (was 2).
 Hunt start chance 30 % (rules/synergy.json hunts.trigger.campaign_chance). Signs: more `act` / `major_event` lines per week in the Conductor log, `acted champion` once per relic.
+
+## C8 merge: who writes faction relations (audit 04.12, docs/final.md C8)
+Engine writes of ours (a read is not listed). Counted in the plugin sources of this tree.
+- `KMM_Conductor_Sync.lua` `KC.GL.rs_write`: `fa.relations:setRelation(fb, nab)` and the mirror `fb...setRelation(fa, nba)` (delta write: core value
+  + (model target - `S.relq`)), or the absolute pair write when the core cannot be read. Runs from the `dirty_rel` queue; it is the only
+  place the model reaches the engine. First absolute write of a pair = world seed.
+- `kmm_bridge.lua` `help_step`: `E.relations:setRelation(A, before - want)`, one direction, a sworn enemy of the helped power turns colder to the
+  player's faction (caps `cap_deed`, `cap_pair`, `floor`). On the queue, once per help deed.
+- `kmm_bridge.lua` `ripple_step`: `af.relations:affectRelations(actor, et, rmult)`, an ally of the victim hears of the player's attack (the engine's own
+  formula, scaled to `cap_pair`). While it runs `KMM_Bridge.busy()` is true and Deeds ignores the echo.
+- Not writers: Diplo (`kmm_diplo.lua` reads `getFactionRelation` only; its pact and envoy talk goes through `KC.PACT`, Base); the pact dialogue scripts
+  (text and a payment line, no relation call); Deeds (hook reads `affectRelations`, then emits the bus event `deed`); Probe (reads).
+- Model events (Base treaties and betrayals, Econ raids, robbery, caravans, fences, bases, branches; World, Siege fallback, Nemesis title and debt word, the
+  Conductor API `c.add_rel`) all call `KC.add_rel` -> `KC.set_rel` -> `dirty_rel` -> `rs_write`. So the model already has one write path; the "five
+  writers" are in fact two engine writers (Sync, Bridge) and the engine's own formula (callback).
+Merged mods (data, not changed by us): "Not lowering relation by battle" (importance 0 on part of the characters: no engine drop for battles and capture),
+"More Respect for Healing" (engine raises on healing), "Faction Relations - Law and Order" (start values, 175 pairs, see stream-behavior.md "Relation owners"),
+"Strategic Ambiguity" (a dialogue; any relation change in it is the engine's own). Counts of characters per mod were not re-read from the merged data in this run.
+Same pair, same event:
+- Model add_rel against an engine drop of the same cause: `vanilla_hit` (window 2 days) cuts it at 5 sites (player caravan lost, base repelled, base
+  unattended, caravan rel, player leader rel). Where mod "Not lowering ..." removed the engine drop, `vanilla_hit` sees none and the full add_rel stands: no
+  double count and no hole. Sites without the guard have no engine twin (raids between NPC factions, contraband, fences, title/debt fame, treaties).
+- Bridge help `setRelation` is one-sided and not read back into `rs.seen`: the next RELSYNC read merges it into the model as a vanilla delta (correct,
+  no double) and records it in `rs.vneg`, so a Conductor add_rel on the same pair within 2 days was cut by up to `cap_deed` 4 (fixed by `rel_delta`, below).
+- Bridge ripple: engine formula, merged by RELSYNC the same way; capped per pair by Bridge. No second drop by the model for the ripple.
+- Found no double count that is a defect. Not mechanical, left: Bridge help writes one direction while Sync writes both (asymmetric engine pair is
+  merged as a symmetric model delta; a policy, not a bug).
+Done (C8 stage 2): `KC.rel_delta(a, b, dv, why, one_way, engine_fn)` in Sync is the one write path for changes made outside the model. It reads the pair
+(merging a pending engine delta), writes core + dv (one_way: a>b only) or runs `engine_fn` (the ripple's affectRelations), reads the result back,
+absorbs it into the model and books it into `rs.seen`: RELSYNC does not merge it again and `rs.vneg` is not set, so a model add_rel on the pair
+is no longer cut by a Bridge drop. Bridge `help_step` and `ripple_step` call it through `KMM_C_INT`; they fall back to the old direct call
+only when the conductor is absent, has no pair, no core read, RELSYNC off, or the call fails. Counter `stats.rel_delta` (model moved by such a write).
+Unproven in game; the ripple through `engine_fn` still uses the Bridge cap logic unchanged (no number changed).
+Sign: RELSYNC lines in the conductor log; `bridge help:` / `bridge ripple:` lines in the Bridge log.

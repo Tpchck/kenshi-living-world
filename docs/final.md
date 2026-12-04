@@ -78,10 +78,10 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | C2 | Running cost | one of Tempo fatigue / Metabolic Traversal plugin | the other | open |
 | C3 | Named survivors in bars | bar squads = data (living survivors, traces veteran rows gated by Veterans); a live named hero = Fates alone, Nemesis/Outlaws read it | none (no two writers; veterans.md "C3 merge") | done (ownership by API) |
 | C4 | After the boss falls | one owner writing vanilla/Reactive World states | GangFate, Bridge weak, Conductor succession | work |
-| C5 | Elite squads | vanilla FACTION special squads | Elite gate | work |
-| C6 | Wild and roads | Predators + Symbiosis data | Herds | work |
+| C5 | Elite squads | the module decides, the vanilla special-squad lock executes (done in T-003; elite.md "C5 merge") | none | done |
+| C6 | Wild and roads | Herds and Predators by API: one `Predators.beast_pack` for pack-after-prey | in-game proof of the pack path | built (not installed) |
 | C7 | Rackets | Outlaws racket | Turf | open |
-| C8 | Relations | Conductor Sync, the one writer | Diplo, pact, Bridge ripple, Deeds deltas | work |
+| C8 | Relations | one write path `KC.rel_delta` in Conductor Sync; Bridge help and ripple go through it, no longer booked as a vanilla hit | ripple path unproven in game | built (not installed) |
 
 ### D. Replace by existing content
 | # | piece | by | status |
