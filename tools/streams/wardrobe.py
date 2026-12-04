@@ -43,6 +43,14 @@ def slot_misfits(items, enum, sections):
     return sorted(out)
 
 
+_NP_ATTACH = ["weapon", "back", "hair", "hat", "eyes", "body", "legs", "none", "shirt", "boots", "gloves", "neck", "backpack", "beard", "belt"]
+
+
+def _np_group(it):   # tools/catalog.py item_group for ARMOUR
+    sl = it.values.get("slot")
+    return "armour:" + (_NP_ATTACH[sl] if isinstance(sl, int) and 0 <= sl < len(_NP_ATTACH) else str(sl))
+
+
 def build(ctx, s, rules):
     M = ctx.M
     cat = [x for x in json.load(open(rules["catalog"], encoding="utf-8"))["items"]
@@ -1194,7 +1202,10 @@ def build(ctx, s, rules):
             if ch is None or ch.type_name != "CHARACTER" or not ctx.in_game(ch.sid) or ch.values.get("slave", 0):
                 s.report["named_pick:missing"] += 1
                 continue
-            items_ = [XCATN.get(t_) for t_ in np_["clothing"]]
+            # an item the wardrobe catalog leaves out (an orphan of its mod, no own mesh) is still a named pick: read it from the
+            # merged data, its group from its slot (the same rule as tools/catalog.py item_group)
+            items_ = [XCATN.get(t_) or (M[t_] is not None and M[t_].type_name == "ARMOUR" and {"sid": t_, "name": M[t_].name, "group": _np_group(M[t_])})
+                      if t_ in M else None for t_ in np_["clothing"]]
             if not all(items_) or any(x_["sid"] in LOCK for x_ in items_) or any(t_ not in M for t_ in (np_.get("weapons") or {}).values()):
                 s.report["named_pick:item_missing"] += 1
                 continue

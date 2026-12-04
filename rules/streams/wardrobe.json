@@ -1609,7 +1609,25 @@
    {"_doc": "Jaegar: Samidare Tachi in place of the plain Nodachi (same slot values).",
     "sid": "56890-Dialogue.mod",
     "clothing": [],
-    "weapons": {"922-gamedata.base": "5007432-Samidare.mod"}}
+    "weapons": {"922-gamedata.base": "5007432-Samidare.mod"}},
+   {"_doc": "F3 (lore check 04.12): Elder of Iron HQ (P4 Unit, wears nothing): Ruined Samurai Armour, 'ripped off a skeleton'.",
+    "sid": "62807-rebirth.mod",
+    "clothing": ["12-Minor Faction Overhaul - Thrall Masters.mod"]},
+   {"_doc": "F3: General Jang, 'leader of the famous Hydraulic Knights' (his CPU): Hydraulic Knights Armour and Legplates (A_BossPlus, no wearer in its mod) in place of the Ancient Samurai pair.",
+    "sid": "1533664-rebirth.mod",
+    "clothing": ["5131631-A_BossPlus.mod", "5131633-A_BossPlus.mod"]},
+   {"_doc": "F3: General Hat-12, 'chief of the empire police' (his CPU): Hat-12 Police Armor (A_BossPlus) in place of armoured rags.",
+    "sid": "1533668-rebirth.mod",
+    "clothing": ["5132322-A_BossPlus.mod"]},
+   {"_doc": "F3: Mad Cat-Lon, a founding skeleton of the Old Empire: Cat-Lon's Samurai Armour in place of the Iron Fortress Chestguard.",
+    "sid": "1533858-rebirth.mod",
+    "clothing": ["5065949-Universal Wasteland Expansion.mod"]},
+   {"_doc": "F3: The Black Butcher: Improved Blackened Chainmail (A_BossPlus) over the plain one he wears.",
+    "sid": "14-Side Quest - New Frontiers.mod",
+    "clothing": ["5131483-A_BossPlus.mod"]},
+   {"_doc": "F3: The Crone of the Witches' Huts (Bounties Galore): Death Witch's Skirt (by name only).",
+    "sid": "1535870-Bounties Galore.mod",
+    "clothing": ["5274-UnknownRegionsAdventures.mod"]}
   ],
   "by_name": [
    [
