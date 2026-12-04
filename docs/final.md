@@ -26,6 +26,7 @@ several roots at once.
 goal: turn everything into one world, into total madness like King's Dark Tower" (owner 04.12). The ~670 mods are not
 neighbours on one map but one world where their stories bleed into each other: worlds that leaked in, things that
 "came from nowhere", every faction tied to others by its own data. Third-party records may be edited for it (backup).
+"But the main thing: everything is connected" (owner 04.12): no mod, faction or place stands alone.
 
 ## The arc of a run (playtest word 04.12)
 "The player appears with three men. The start looks fairly easy even in the Vale of Stobe: they loot, nice gear, much
