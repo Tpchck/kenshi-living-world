@@ -111,6 +111,9 @@ by API, not relocation.
   `M.add` and `M.made` refresh `s.lv` too. Callers: conductor `stock_spend` (KMM_Conductor.lua, share x norm -> units, then forwards; used by Siege,
   Outlaws, GangFate, Elite), Tempo meals (`stock_take`, kmm_tempo.lua), Town porters (`KMM_Stock.take/made`, unchanged), Econ ROADS `rd_credit`
   (caravan arrival goes through `KMM_Stock.add`; it now clamps at the store's hard cap and returns the amount taken).
+- Direct `s.q` writers closed (final review): Econ `road_depart` (caravan leaves), `KC.ship`, the surplus raid (the loser spends, the hub adds), waylay
+  take, fence sale (loot buyer) and Herds glut now go through `KMM_Stock.spend/add` (one local helper `stk` in Econ); the raid hub no longer uses its
+  own 2.5x cap, Stock's hard cap (3x norm) applies. Amounts moved are what Stock reports.
 - Stock off or absent: the writers return 0 (readers act as with no data); no fallback path.
 - Stays where it is: Tempo till, restock stamp and meal logic (behaviours, consumers of the Stock API; keys `meal_*`, `till_*`, `restock_*`
   stay in Tempo's rules); Town porters (visible movement); Econ CORE `KC.stock_loop_impl` (derives `f.lvl`, `f.food_def`, `f.metal_def`, writes no store).

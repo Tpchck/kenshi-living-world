@@ -107,6 +107,13 @@ local function rd_owner_map()
   for fid, f in pairs(KC.S.F) do if f.alive then for t in pairs(f.towns) do own[t] = fid end end end
   return own
 end
+-- C1: every store write goes through KMM_Stock (its cap, its level refresh); returns the units really moved (0 when Stock is absent)
+function KC.stk(fn, sid, c, u)
+  local K = rawget(_G, "KMM_Stock")
+  if type(K) ~= "table" or type(K[fn]) ~= "function" then return 0 end
+  local ok, x = pcall(K[fn], sid, c, u)
+  return (ok and type(x) == "number") and x or 0
+end
 local function rd_stock(sid) local st = KC.S.stock and KC.S.stock.towns and KC.S.stock.towns[sid]; if st and st.q and st.tn then return st end end
 local function rd_credit(e)   -- зачесть груз в пункте назначения; возвращает принятое количество
   if (e.n or 0) <= 0 then return 0 end
@@ -322,7 +329,8 @@ local function road_depart_impl(plan)   -- списать источник, за
     if not s then return nil end
     local take = math.min(plan.n or 0, math.max(0, s.q[plan.c] or 0))
     if take <= 0 then return nil end
-    s.q[plan.c] = s.q[plan.c] - take; s.lv = s.lv or {}; s.lv[plan.c] = s.q[plan.c] / s.tn[plan.c]
+    take = KC.stk("spend", plan.from, plan.c, take)
+    if take <= 0 then return nil end
     return rd_add({ k = "caravan", f = plan.fid, from = plan.from, to = plan.to, c = plan.c, n = take, vis = KC.DAY }).id
   elseif plan.kind == "wanderer" then
     local f = KC.S.F[plan.fid]
@@ -613,19 +621,20 @@ function KC.ship(from, to, c, share)   -- перевозка излишка ка
   local T = KC.S.stock and KC.S.stock.towns
   if not T then return 0 end
   local donors, rec = {}, {}
-  for t in pairs(KC.S.F[from].towns) do local s = T[t]; if s and s.lv and s.tn and (s.lv[c] or 0) > 1.1 then donors[#donors + 1] = s end end
-  for t in pairs(KC.S.F[to].towns) do local s = T[t]; if s and s.lv and s.tn and (s.lv[c] or 1) < 0.9 then rec[#rec + 1] = s end end
+  local sidof = {}
+  for t in pairs(KC.S.F[from].towns) do local s = T[t]; if s and s.lv and s.tn and (s.lv[c] or 0) > 1.1 then donors[#donors + 1] = s; sidof[s] = t end end
+  for t in pairs(KC.S.F[to].towns) do local s = T[t]; if s and s.lv and s.tn and (s.lv[c] or 1) < 0.9 then rec[#rec + 1] = s; sidof[s] = t end end
   if #donors == 0 or #rec == 0 then return 0 end
   table.sort(donors, function(p, q) return p.lv[c] > q.lv[c] end)
   table.sort(rec, function(p, q) return p.lv[c] < q.lv[c] end)
   local pool = 0
-  for _, s in ipairs(donors) do local x = (s.q[c] - s.tn[c]) * share; if x > 0 then pool = pool + x; s.q[c] = s.q[c] - x; s.lv[c] = s.q[c] / s.tn[c] end end
+  for _, s in ipairs(donors) do local x = (s.q[c] - s.tn[c]) * share; if x > 0 then pool = pool + KC.stk("spend", sidof[s], c, x) end end
   local moved = 0
   for _, s in ipairs(rec) do
     local need = math.min(pool - moved, s.tn[c] - s.q[c])
-    if need > 0 then s.q[c] = s.q[c] + need; s.lv[c] = s.q[c] / s.tn[c]; moved = moved + need end
+    if need > 0 then moved = moved + KC.stk("add", sidof[s], c, need) end
   end
-  if pool > moved then donors[1].q[c] = donors[1].q[c] + (pool - moved); donors[1].lv[c] = donors[1].q[c] / donors[1].tn[c] end   -- остаток возвращается
+  if pool > moved then KC.stk("add", sidof[donors[1]], c, pool - moved) end   -- остаток возвращается
   return moved
 end
 function KC.raid_surplus_do(fid, o, c)
@@ -646,10 +655,10 @@ function KC.raid_surplus_do(fid, o, c)
   if math.random() < p then
     local s = T[best]
     local take = math.max(0, (s.q[c] - s.tn[c]) * (L.raid_take or 0.4))
-    s.q[c] = s.q[c] - take; s.lv[c] = s.q[c] / s.tn[c]
+    take = KC.stk("spend", best, c, take)
     local hub, hl
     for t in pairs(f.towns) do local r = T[t]; if r and r.lv and r.tn and (not hl or r.lv[c] < hl) then hub, hl = t, r.lv[c] end end
-    if hub then local r = T[hub]; r.q[c] = math.min(r.q[c] + take, 2.5 * r.tn[c]); r.lv[c] = r.q[c] / r.tn[c] end
+    if hub and take > 0 then KC.stk("add", hub, c, take) end
     O.strength = O.strength * (1 - U.raid_loss * 0.6); f.strength = f.strength * (1 - U.raid_loss * 0.4)
     KC.add_rel(fid, o, -10)
     KC.emit({ type = "raid_surplus", a = fid, b = o, town_sid = best, town_name = tn, cat = c, n = math.floor(take),
@@ -758,7 +767,7 @@ function KC.waylay_finish(fid, o, tsid, why)   -- абстрактный исх�
         local take = math.min(s.q[cat] * R.take, s.q[cat] - R.keep * s.tn[cat])
         if take >= R.min_take then
           n = math.floor(take)
-          s.q[cat] = s.q[cat] - n; s.lv[cat] = s.q[cat] / s.tn[cat]
+          n = math.floor(KC.stk("spend", tsid, cat, n))
         else cat = nil end
       end
     else tsid = nil end
@@ -879,7 +888,7 @@ function KC.loot_step_impl()
             local rest = e.n * left   -- запрещённая здесь доля остаётся у грабителя
             local nn = math.min(e.n - rest, R.full * s.tn[e.c] - s.q[e.c])
             if nn >= 0.5 then
-              s.q[e.c] = s.q[e.c] + nn; s.lv[e.c] = s.q[e.c] / s.tn[e.c]
+              nn = KC.stk("add", sid, e.c, nn)
               local pr = (R.price[e.c] or 0.2) * (e.c == "metal" and (KC.S.metal_price or 1) or 1)
               local contra = w > 0
               f.wealth = f.wealth + nn * pr * R.sale_k * (1 + w * (R.contra_k - 1))

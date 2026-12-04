@@ -48,7 +48,7 @@ last_verified: 2026-11-29
 
 ## State and switches
 - `S.ext.gangfate` (`g[fid] = {st, since, next, heir, regent}`, `used[fid]` successors spent). Overrides are set again after a load.
-- Revival (04.12, ADR 0015): `revived` is weighed only while `M.holds_world(fid)` (a town, money or a living squad of the gang in the world); with none the gang can only fade (extinct). Horde `first_days` is [2, 6].
+- Revival (04.12, ADR 0015): `revived` is weighed only while `M.holds_world(fid)` (wealth at or above the conductor's `collapse_wealth`, or a living squad read by `getFactionForce`; a held town alone no longer counts); with none the gang can only fade (extinct). Horde `first_days` is [2, 6].
 - A first error turns the module off until restart. Off or silent: reserved states stay false, a gang stays headless.
 
 ## Known defects and their root cause
@@ -107,3 +107,8 @@ stays the owner of the crisis model through the one entry `KC.start_succession` 
 this task): (1) make KMM_Conductor.lua:126 and Base:861 skip `start_succession` for a faction with a GangFate record (`KC.fate_holds`), so one
 path starts a crisis for listed factions; (2) let GangFate read `KC.engine_weak` as a decline input (a new coupling, a weight to choose).
 Signs: `leader down:` and `succession_crisis` for one fall; severity above 1 after one fall with a listed chief marks the double path.
+
+Stage 2 (final review): `KMM_GangFate.owns_leader(fid, sid)` is true only for a state-level record whose chain (`g.leaders`) lists the sid; the
+conductor's own leader events (KMM_Conductor.lua:126) skip only then (`KC.fate_owns(fid, sid)`), and the far model fall (Base:861) no longer
+skips at all. Every other fall starts a crisis through `KC.start_succession`, idempotent per key. Sign: `succession_crisis` after a far fall or a
+real death of a non-chain leader of a listed faction.

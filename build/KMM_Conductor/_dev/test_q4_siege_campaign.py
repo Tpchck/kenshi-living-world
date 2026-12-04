@@ -92,10 +92,10 @@ check(#TRIG == 1 and TRIG[1].tf == FAC(A) and TRIG[1].gd.t == 93 and TRIG[1].tar
 check(s.nat == "bound" and s.cid == LAST.uniqueID, "bound to CampaignInstance: " .. tostring(s.nat))
 check(S.ncamp and S.ncamp.f[A], "conductor world limits noted (CA.note)")
 local attacker_towns = S.F[A].towns
-S.F[A].towns = {}; s.supply = TW.sid
+S.F[A].towns = {}; S.F[A].townless = true; s.supply = TW.sid   -- townless: the economy tick (day 2 now) does not collapse the townless weak attacker
 nextday()
 check(SG.state().active[TW.sid] == s and s.nat == "bound" and s.supply == nil, "lost supply does not terminate a live native campaign")
-S.F[A].towns = attacker_towns
+S.F[A].towns = attacker_towns; S.F[A].townless = nil
 LAST.currentPhase = 1
 for d = 1, 4 do C.add_rel(A, Bf, -80); S.F[A].strength = 1; nextday() end
 check(SG.state().active[TW.sid] == s, "bound siege outlives day_end (no roll): " .. tostring(SG.state().active[TW.sid]))

@@ -63,6 +63,20 @@ def stubs_src():
     return re.search(r"STUBS = r'''(.*?)'''", rt, re.S).group(1)
 
 
+# C1: the conductor writes the store only through KMM_Stock.spend/add; this stub does the same on the conductor's own S.stock (cap 3x norm),
+# for tests that build S.stock by hand and load no Stock runtime: opt in with run(STOCK_STUB). Not in stubs(): a present KMM_Stock changes other readers.
+STOCK_STUB = r'''
+KMM_Stock = KMM_Stock or {
+  spend = function(t, c, u) local K = rawget(_G, "KMM_Conductor"); local st = K and K.stock_state and K.stock_state(); local s = st and st.towns and st.towns[t]
+    if not (s and s.q and s.q[c]) then return 0 end
+    local d = math.min(s.q[c], math.max(0, u)); s.q[c] = s.q[c] - d; s.lv = s.lv or {}; if s.tn and s.tn[c] then s.lv[c] = s.q[c] / s.tn[c] end; return d end,
+  add = function(t, c, u) local K = rawget(_G, "KMM_Conductor"); local st = K and K.stock_state and K.stock_state(); local s = st and st.towns and st.towns[t]
+    if not (s and s.q and s.q[c]) then return 0 end
+    local x = s.q[c] + u; local cap = 3 * ((s.tn and s.tn[c]) or math.huge); local n = math.max(0, math.min(x, cap)); local r = n - s.q[c]; s.q[c] = n
+    s.lv = s.lv or {}; if s.tn and s.tn[c] then s.lv[c] = n / s.tn[c] end; return r end }
+'''
+
+
 def stubs(tmp):
     """The engine stubs with TMPDIR set to tmp."""
     return stubs_src().replace("TMPDIR", tmp)

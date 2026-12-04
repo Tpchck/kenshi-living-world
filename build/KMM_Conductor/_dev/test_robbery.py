@@ -21,6 +21,7 @@ run = _lh.runner(L, st)
 
 stubs = _lh.stubs(TMP)
 run(stubs, "stubs")
+run(_lh.STOCK_STUB, "stock_stub")   # C1: the conductor writes the hand-built store through KMM_Stock
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
 run(open(B + r"\KMM_Traces.lua", encoding="utf-8").read(), "KMM_Traces.lua")
 run(r'''

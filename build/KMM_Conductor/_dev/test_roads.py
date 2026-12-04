@@ -72,10 +72,12 @@ check(X and A and Bf, "найден город X и захватчик")
 S.F[A].towns[X] = nil; S.F[Bf].towns[X] = true
 local pop_before = 0; for sid, tw in pairs(S.town) do if type(tw) == "table" and tw.pop then pop_before = pop_before + tw.pop end end
 local x0pop = S.town[X].pop
-C.advance(21)
-local rs = C.road_state()
 local ref
-for id, e in pairs(rs.tr) do if e.k == "refugees" and e.from == X then ref = e end end
+for d = S.last_day + 1, 21 do   -- day by day (advance takes an absolute day): the capture is booked on a town step, and a short walk is credited within days
+  C.advance(d)
+  for id, e in pairs(C.road_state().tr) do if e.k == "refugees" and e.from == X then ref = e end end
+  if ref then break end
+end
 check(ref ~= nil, "захват: беженцы записаны в журнал дорог (не зачтены мгновенно)")
 check(S.town[X].pop < x0pop, "источник уже потерял население")
 local dest_pop1 = S.town[ref.to].pop
@@ -225,9 +227,12 @@ setpcs({ { TX + 2500, TZ }, { TX - 1000, TZ + 3000 } }); ticks(5)
 RPAR.max_live = 1000   -- прочие путники (GOALS, бродяги) не вытесняют беженцев из TRV
 local s0 = #SPAWNS
 S.F[Bv].towns[T] = nil; S.F[Aa].towns[T] = true   -- захват T: Aa хозяин, Bv - беженцы
-C.advance(21); DAYV = 21
 local ref2
-for id, e in pairs(C.road_state().tr) do if e.k == "refugees" and e.from == T then ref2 = e end end
+for d = 17, 21 do   -- day by day (advance takes an absolute day): the walk is short, so catch the entry while it is in transit
+  C.advance(d); DAYV = d
+  for id, e in pairs(C.road_state().tr) do if e.k == "refugees" and e.from == T then ref2 = e end end
+  if ref2 then break end
+end
 check(ref2 ~= nil, "Traces: событие беженцев -> запись в журнале дорог")
 local dest_before = ref2 and S.town[ref2.to].pop
 for _ = 1, 24 do pump(1); local hit; for _, t in ipairs(KMM_Traces.travelers()) do if t.kind == "refugees" and (not ref2 or t.id == ref2.id) then hit = true end end; if hit then break end end   -- очередь общая с колоннами войны (GOALS): ждём свою очередь, не фиксированные 6 тиков

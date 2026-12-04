@@ -133,7 +133,8 @@ for d = 0, 40 do
   if p > maxpending then maxpending = p end
 end
 local before = KMM_Conductor.phase_stats().pending
-for i = 1, 400 do KMM_Conductor.advance_staged(40) end
+local ncalls = math.ceil(400 * 5 / (KMM_Conductor.cfg().params.tick_days or 5))   -- the queue holds one tick of phases per tick_days: 400 calls were sized for 5
+for i = 1, ncalls do KMM_Conductor.advance_staged(40) end
 local after = KMM_Conductor.phase_stats().pending
 STG = string.format("%d;%d;%d;%d", maxpending, before, after, S2.stats.goal_set or 0)
 ''', "staged")
@@ -141,7 +142,7 @@ run("__V = STG", "get2")
 L.lua_getfield(st, -10002, b"__V")
 mp, bf, af, gs = [int(x) for x in L.lua_tolstring(st, -1, None).decode().split(";")]
 check(mp >= 5, f"поэтапно: очередь фаз копится при slice=0 (макс {mp})")
-check(af == 0, f"поэтапно: очередь опустошается за 400 вызовов (было {bf}, стало {af})")
+check(af == 0, f"поэтапно: очередь опустошается за расчётное число вызовов (было {bf}, стало {af})")
 check(gs > 0, f"поэтапно: цели выбраны ({gs})")
 
 # 5) отключение

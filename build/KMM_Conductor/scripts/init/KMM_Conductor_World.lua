@@ -441,11 +441,11 @@ end
 -- key: the fallen leader (docs/decisions/0015): the same fall told twice (KMM_Nemesis and KMM_GangFate) is one blow
 -- C4 (docs/modules/runtime/gangfate.md "C4 merge"): a faction with a KMM_GangFate record has its succession started by GangFate alone
 -- (keyed by its own leader sid); the conductor's own leader events skip it, so one fall is never booked twice under two keys
-function KC.fate_owns(fid)
+function KC.fate_owns(fid, sid)
   local G = rawget(_G, "KMM_GangFate")
-  if type(G) ~= "table" or type(G.level) ~= "function" then return false end
-  local ok, lv = pcall(G.level, fid)
-  return ok and lv ~= nil
+  if type(G) ~= "table" or type(G.owns_leader) ~= "function" then return false end
+  local ok, r = pcall(G.owns_leader, fid, sid)
+  return ok and r == true
 end
 KC.start_succession = function(fid, why, key)
   local f = KC.S.F[fid]
@@ -965,7 +965,7 @@ function KC.succession_step()
       local s0 = tonumber(f.succession.s0)
       if KC.DAY >= f.succession.until_day or (s0 and f.strength >= (SC.end_share or 0.95) * s0 and (f.hunger or 0) < 0.35) then   -- ends by state (strength back, fed); the days are a cap
         KC.end_succession(fid)
-      elseif math.random() < (SC.split_chance or 0.05) * f.succession.severity then
+      elseif math.random() < (SC.split_chance or 0.05) * f.succession.severity * ((KC.P.tick_days or 5) / 5) then
         KC.split_from(fid, SC.split_share or 0.3)
       end
     end
@@ -1876,7 +1876,8 @@ do
     local c = v.c
     for i = 1, #c, 2 do
       local sid, want = LUT.W[c[i]], (c[i + 1] == 1)
-      local okset = N.ws_set(sid, want)
+      local pok, okset = pcall(N.ws_set, sid, want)
+      if not pok then okset = nil end
       if okset ~= true then
         for _, f in ipairs(fresh) do pcall(N.ws_clear, f) end
         ST.native_fail = ST.native_fail + 1
@@ -1994,7 +1995,8 @@ do
       local sid = lut.W[L[npc]]
       local want = fallen(npc)
       if want and not FALLSET[sid] then
-        local okset = N.ws_set(sid, true)
+        local pok, okset = pcall(N.ws_set, sid, true)
+        if not pok then okset = nil end
         if okset == true then
           FALLSET[sid] = true
           ST.fall_open = (ST.fall_open or 0) + 1

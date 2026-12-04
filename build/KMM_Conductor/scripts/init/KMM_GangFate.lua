@@ -380,11 +380,20 @@ local function drain(fid, st)
   if not (plan and f and c.stock_spend) then return end
   for t in pairs(f.towns or {}) do for cat, share in pairs(plan) do pcall(c.stock_spend, t, cat, share) end end
 end
+-- C4: true only when this record starts the succession itself: a state-level faction whose chain leader (g.leaders) has this sid
+function M.owns_leader(fid, sid)
+  local g = gdata(fid)
+  if not (g and level(g) == "state" and sid ~= nil) then return false end
+  for _, l in ipairs(g.leaders or {}) do if l.sid == sid then return true end end
+  return false
+end
 -- docs/decisions/0015: a fallen gang revives only while it still holds something in world state (a town, money or a living squad)
 function M.holds_world(fid)
   local f = model(fid)
   if not f then return false end
-  if next(f.towns or {}) ~= nil or (f.wealth or 0) > 0 then return true end
+  local P = (rawget(_G, "KMM_Conductor") or {}).P
+  local cw = ((P and P.economy) or {}).collapse_wealth or 25   -- the same threshold as the conductor's own collapse test
+  if (f.wealth or 0) >= cw then return true end
   local n = rawget(_G, "KMM_Native")
   if type(n) == "table" and n.getFactionForce then
     local ok, ff = pcall(n.getFactionForce, fid)

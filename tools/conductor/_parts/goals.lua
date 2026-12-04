@@ -98,8 +98,7 @@ function GL.hook(ev) if not GL.off and GL.on() then xsafe("goals_hook", GL.hook_
 
 function GL.danger(sid)
   local d = S.danger[sid] or 0
-  local ab = (GD().act_base or {})[(S.story and S.story.act) or ""]
-  return d + (ab or 0)
+  return d
 end
 
 -- выбор цели --------------------------------------------------------------------------------------------------
@@ -107,7 +106,6 @@ function GL.pick(fid, f)
   local ar = garch(fid)
   local set = GL.GOALSET[ar]
   if not set then return nil end
-  local act = S.story and S.story.act
   local need = (f.hunger or 0) > 0.3 or f.wealth < 0.5 * f.wealth0 or (f.food_def or 0) > 0.15
   local weak = f.strength < 0.6 * f.strength0 or (f.low_until and DAY < f.low_until)
   local tot, opts = 0, {}
@@ -119,26 +117,18 @@ function GL.pick(fid, f)
     if k == "loot_roads" or k == "racket" or k == "hunt_travelers" or k == "seize_camp" then
       if need then w = w * 1.6 end
       if weak then w = w * 0.5 end
-      if act == "famine" then w = w * 1.3 end
     elseif k == "survive" then
       if weak then w = w * 3 end
       if need then w = w * 1.5 end
-      if act == "night" then w = w * 1.4 end
     elseif k == "pilgrimage" or k == "crusade" then
-      if act == "night" then w = w * 1.6 end
     elseif k == "convert" then
-      if act == "twilight" then w = w * 1.3 end
     elseif k == "trade_route" then
-      if act == "famine" then w = w * 1.3 elseif act == "quiet" then w = w * 1.2 end
     elseif k == "found" or k == "grow" then
-      if act == "quiet" or act == "forge" then w = w * 1.4 end
       if weak and k == "found" then w = w * 0.6 end
       if need and k == "grow" then w = w * 1.3 end
     elseif k == "scavenge" then
-      if act == "scramble" then w = w * 1.5 end
       if need then w = w * 1.3 end
     elseif k == "hunt" or k == "spread" then
-      if act == "night" or act == "twilight" then w = w * 1.4 end
     end
     if k == "found" and (f.founded or 0) >= (GP().found_max or 3) then w = 0 end
     add(k, w)

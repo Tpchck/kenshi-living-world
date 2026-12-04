@@ -155,7 +155,10 @@ H.glut = function(x, z, day, kind)   -- мясо и шкуры у ближайш
     local tn = s.tn[cat]
     if tn and tn > 0 and s.q[cat] then
       local top = G.cap * tn
-      if s.q[cat] < top then s.q[cat] = math.min(top, s.q[cat] + share * tn); s.lv[cat] = s.q[cat] / tn end
+      if s.q[cat] < top then   -- C1: the write goes through KMM_Stock (its cap, its level refresh)
+        local K = rawget(_G, "KMM_Stock")
+        if type(K) == "table" and type(K.add) == "function" then pcall(K.add, t.sid, cat, math.min(top - s.q[cat], share * tn)) end
+      end
     end
   end
   H.stats.glut = H.stats.glut + 1

@@ -45,7 +45,9 @@ local function stock_all(food_lv)
     S.stock.towns[sid] = s
   end
 end
-local function famine_events() local r = {}; for _, e in ipairs(S.events) do if e.type == "famine_refugees" then r[#r + 1] = e end end; return r end
+local FE = {}   -- own list: the chronicle keeps 300 entries and a busy world (tick_days 2) rotates a group out within 20 days
+C.subscribe("*", function(ev) if ev.type == "famine_refugees" then FE[#FE + 1] = ev end end)
+local function famine_events() return FE end
 -- хозяин X с городом и сытый свой город Y
 local X, A, Y
 for _, fid in ipairs(skeys(S.F)) do
@@ -66,9 +68,12 @@ check(#famine_events() == base, "сытый мир: беженцев от гол
 S.stock.towns[X].lv.food = 0.1
 S.town[X].pop = math.max(S.town[X].pop, S.town[X].pop0)
 local pop0 = S.town[X].pop
-C.advance(S.last_day + 5)
+C.advance(S.last_day + 3)   -- under F.days (6) of deficit: too early
 check(#famine_events() == base, "первый тик дефицита: ещё рано (нужно несколько дней подряд)")
-for i = 1, 3 do S.stock.towns[X].lv.food = 0.1; C.advance(S.last_day + 5) end
+for i = 1, 30 do   -- day by day (tick_days is 2): stop at the first group, while its walk is still in the road journal
+  S.stock.towns[X].lv.food = 0.1; C.advance(S.last_day + 1)
+  if #famine_events() > base then break end
+end
 local evs = famine_events()
 check(#evs == base + 1, "голодный город: поставлена одна группа беженцев (" .. (#evs - base) .. ")")
 local e = evs[#evs]

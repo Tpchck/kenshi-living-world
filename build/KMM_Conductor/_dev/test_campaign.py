@@ -87,7 +87,7 @@ local lf = io.open("TMPDIR/probe_triggerCampaign.lock", "r"); check(lf == nil, "
 -- 3. лимиты
 C.act_test(ATT, "raid", VIC)
 check(#TRIG == 2, "faction cooldown blocks second campaign")
-S.ncamp = { f = {}, d = { 0, 0, 0 } }
+S.ncamp = { f = {}, d = {} }; for i = 1, P.campaign.world_max or 3 do S.ncamp.d[i] = KMM_C_INT.DAY end   -- the world cap from params (wake raised it)
 C.act_test(ATT, "raid", VIC)
 check(#TRIG == 2, "world cap blocks campaign")
 S.ncamp = nil

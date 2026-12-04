@@ -734,6 +734,7 @@ end
 ---------------------------------------------------------------------------------------------- экономика и режимы
 function KC.economy()
   local E = KC.P.economy
+  local kt = (KC.P.tick_days or 5) / 5   -- rates were set for a 5-day tick: a shorter tick keeps the daily pace, only the acts come more often
   for fid, f in pairs(KC.S.F) do
     if f.alive and not f.player then
       local nc = KC.ncities(f)
@@ -750,7 +751,7 @@ function KC.economy()
           if cap_t then upkeep = upkeep + (E.dist_upkeep or 3) * KC.town_dist(t, cap_t) / 100000 end
         end
       end
-      f.wealth = f.wealth + income - upkeep
+      f.wealth = f.wealth + (income - upkeep) * kt
       if f.townless and f.wealth > ((KC.P.goals or {}).wealth_cap or 320) then f.wealth = (KC.P.goals or {}).wealth_cap or 320 end
       if f.wealth < E.min_wealth then f.strength = f.strength + f.wealth * 0.5; f.wealth = E.min_wealth end
       if f.relic then f.strength = math.max(f.strength, (E.relic_floor or 0.5) * f.strength0 * (((f.components or 100) < ((KC.P.know or {}).weak_below or 12)) and 0.3 or (((f.components or 100) < 30) and 0.6 or 1))) end   -- реликтовые малочисленны, но стойки
@@ -761,7 +762,7 @@ function KC.economy()
       end
       local cap = 15 + f.wealth * E.strength_per_wealth * 0.1 + KC.ncities(f) * 10 + (KC.ntowns(f) - KC.ncities(f)) * 3
       if f.metal_cap then cap = math.min(cap, math.max(15, f.metal_cap)) end   -- армию не вооружить без металла: спрос падает → равновесие
-      f.strength = math.max(0, f.strength + E.strength_regen * (cap - f.strength))
+      f.strength = math.max(0, f.strength + E.strength_regen * kt * (cap - f.strength))
       local broken_ = KC.ntowns(f) == 0 and f.towns0 > 0 and f.wealth < (E.collapse_wealth or 25) and f.strength < (E.collapse_share or 0.35) * f.strength0
       if f.townless and f.strength < ((KC.P.goals or {}).camp_floor or 0.4) * f.strength0 then f.strength = ((KC.P.goals or {}).camp_floor or 0.4) * f.strength0 end   -- GOALS: лагерь пополняется, бездомные не вымирают
       if (f.strength < E.collapse_strength or broken_) and KC.ntowns(f) == 0 and not f.relic and not f.townless then
@@ -779,7 +780,7 @@ function KC.economy()
   end
   for _, t in pairs(KC.S.treaties) do   -- дань вассала
     if t.active and t.type == "vassal" and KC.S.F[t.a].alive and KC.S.F[t.b].alive then
-      local d = KC.S.F[t.b].wealth * KC.P.treaties.tribute_share
+      local d = KC.S.F[t.b].wealth * KC.P.treaties.tribute_share * kt
       KC.S.F[t.b].wealth = KC.S.F[t.b].wealth - d
       KC.S.F[t.a].wealth = KC.S.F[t.a].wealth + d
     end
@@ -858,7 +859,7 @@ function KC.leader_outcome(town_sid, attacker, defender)
                         text = string.format("Word spreads that %s %s when %s struck at %s.", c.leader_name,
                           typ == "leader_killed" and "fell" or "was taken prisoner", KC.name(attacker), c.town_name) })
       KC.S.pending[c.leader_sid] = ev.id
-      if KC.start_succession and not (KC.fate_owns and KC.fate_owns(defender)) then KC.start_succession(defender, c.leader_name .. (typ == "leader_killed" and " fell" or " was captured"), c.leader_sid) end
+      if KC.start_succession then KC.start_succession(defender, c.leader_name .. (typ == "leader_killed" and " fell" or " was captured"), c.leader_sid) end
       return true
     end
   end

@@ -413,6 +413,17 @@ check((hw.swelling or 0) > 0, "a strong fed horde may swell")
 NATIVE.getFactionForce = function() return { squads = 10, dead_squads = 0 } end
 S.F[SB].strength, S.F[SB].hunger, S.F[SB].towns = 5000, 0, { t1 = true }
 check(hforce("swelling") == "swelling" and WS[sb.swell] == true, "swelling opens swell: " .. G.fate(SB))
+-- final review: the conductor skips a fall only for a state's own chain leader; a wealthless, squadless gang does not hold the world
+check(G.owns_leader(HN, "L0") == true and KMM_C_INT.fate_owns(HN, "L0") == true, "a chain leader's sid is owned by GangFate")
+check(G.owns_leader(HN, "far-one") == false and KMM_C_INT.fate_owns(HN, "far-one") == false, "a non-chain leader is the conductor's")
+check(G.owns_leader(A, "L0") == false and KMM_C_INT.fate_owns(A, "L0") == false, "a gang-level record owns no fall")
+S.F[SB].towns, S.F[SB].wealth = { t1 = true }, 1
+NATIVE.getFactionForce = function() return { squads = 0, dead_squads = 3 } end
+check(G.holds_world(SB) == false, "a town alone is not the world once wealth and squads are gone")
+S.F[SB].wealth = 500
+check(G.holds_world(SB) == true, "wealth above the collapse mark holds")
+S.F[SB].wealth = 1; NATIVE.getFactionForce = function() return { squads = 2 } end
+check(G.holds_world(SB) == true, "a living squad holds")
 RESULT = #FAILS == 0 and ("OK " .. N) or ("FAIL: " .. table.concat(FAILS, "; ", 1, math.min(#FAILS, 12)))
 '''
 

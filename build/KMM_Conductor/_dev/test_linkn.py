@@ -186,6 +186,7 @@ NAT.throw = true
 own(t1, X)
 local okadv = pcall(step)
 check(okadv, "сбой плагина не пробрасывается наружу")
+for _ = 1, 4 do pcall(step) end   -- a raised error is one native_fail (pcall at the call); the third switches off
 check(C.ws_stats().off == true, "подсистема самоотключилась")
 NAT.throw = false
 local ev0 = #EV
