@@ -32,3 +32,9 @@ Conflict: new "not cyclic, the game can end in any way" against "a self-sustaini
 "We invent no solutions, the best is already invented"; "no reinventing the wheel, we make Kenshi 2026". The acts are
 removed, not replaced by a new model; start content enters the world by its own records and existing paths (vanilla,
 the mod's own data, merged mods and patches). A piece with no existing path is listed, not designed.
+
+## The arc (playtest word 04.12, later the same day)
+The first couple of days are easy pickings; then the world wakes and speeds up by its own consequences, one way.
+Conflict: new "after a couple of days the world wakes up" against "everything from the very start". Decided: every actor
+exists from day one; world events start at about day 2 (point 4 reads "about day 2" instead of "no start delay"); after
+that nothing waits. The world is finite: what NPCs take (ruins, relics, uniques) is gone for the player. docs/final.md.

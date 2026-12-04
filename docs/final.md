@@ -12,6 +12,20 @@ becomes a criminal to someone on every growth path. The best of what exists does
 merged mods' own records, our modules only where nothing exists, each loop with one owner and a result the player can
 see in the world.
 
+## The arc of a run (playtest word 04.12)
+"The player appears with three men. The start looks fairly easy even in the Vale of Stobe: they loot, nice gear, much
+food, medicine and repair kits, plus loot to sell from fights with animals and NPCs. After a couple of days the first
+impression breaks: the world slowly wakes up with madness, absurdity, cruelty and drive: Waaaghs, raids, invasions,
+attacks, wars, hunts. The world speeds up little by little. Be aware of sensible mechanics: if NPCs clear all the ruins
+with expeditions, nothing is left for the player, as the game itself has no respawns. That is fine."
+1. Days 0-2: easy pickings. Beasts and weak NPCs near the start carry food, medicine, repair kits and sellable goods
+   (their own inventory data); the world's actors already exist but have not struck.
+2. From about day 2: the world wakes. Every actor acts; nothing waits for an act or a calendar after that.
+3. Speed-up by consequence, one way: a raid begets revenge, a fallen chief a succession fight, a famine refugees and
+   bandits. No ramp model, no return to calm.
+4. Finite world: what is taken is gone. Ruins, relics, uniques and recruits that NPCs take are not respawned for the
+   player; the player competes for them. Only people are born again (regenerating residents, spawns).
+
 ## Done
 An item is done when it is in the installed build and its module's daily counter line shows it fired in the owner's
 session without an error. One counter line per module per game day (acts, visible acts, failures) replaces new per-item
@@ -24,9 +38,11 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | # | piece | source | strokes left | status |
 |---|---|---|---|---|
 | A1 | No world acts | delete STORY (Conductor Runtime, params.story) | worker in C:\wt-open | work |
-| A2 | No start delays | first tick/event, turf, horde, Traces first-hour gates | same worker | work |
+| A2 | The world wakes at about day 2 | first event day 2, horde days 2-6, turf day 2; Traces first-hour gates kept | same worker | work |
 | A3 | Fallen powers return only by state | GangFate/Fates revival and succession end by world state | same worker | work |
 | A4 | Start-only content in the world | the mods' own records; most already live (docs/ideas/start-content.md) | Red Remnants, Progenitor and Praetorian Guard, Doctor, Talos into town/bar lists by the recruits path | work |
+| A5 | Easy pickings near the start | inventories of beasts and weak NPC squads of the start regions (vanilla and merged data) | check food, medicine, repair kits, sellables in their loot; fill gaps from existing item lists | open |
+| A6 | Finite world | RelicRace ruin picks, RecruitRace, uniques: taken = gone; no respawn added | check that no stream or module refills ruins or uniques | open |
 
 ### B. Systems the player meets: finish, do not widen
 | # | system | owner | strokes left | status |
