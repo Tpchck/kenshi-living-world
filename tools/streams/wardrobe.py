@@ -2116,6 +2116,24 @@ def build(ctx, s, rules):
     import gear_balance
     gear_balance.apply(ctx, s, rules, _shared.arms_tier)   # rare heavy armour on ordinary guards
 
+    # --- HAZARD LANDS (docs/ideas/hazard-lands.md): native squads of acid, gas and burning lands wear a piece against it ---
+    HLR = rules.get("hazard_lands") or {}
+    if HLR.get("enabled"):
+        import _hazard
+        wr_ = json.load(open(KMM_ROOT + r"\data\world_ref.json", encoding="utf-8"))
+        hp_ = _hazard.Plan(ctx, wr_, cat, LG.culture_of, LG.gear_ok, s.mb.items, HLR)
+        hch_, hrows_, hrep_ = hp_.adapt()
+        s.hazard_changed = {c_["src"] for c_ in hch_.values() if not c_["copy"]}   # read by tools/test/test_hazard_lands.py
+        s.hazard_copies = {k_: c_ for k_, c_ in hch_.items() if c_["copy"]}
+        if hch_:
+            import synergy
+            hreg_ = synergy._Reg(s.mb.filename)   # sids of the copies: the registry of bar_caps (keys "haz:<land>:<sid>"), appended and saved
+            hp_.apply(s, hch_, hrep_, hreg_)
+            hreg_.save()
+        for k_, v_ in hrep_.items():
+            s.report["hazard_" + k_] = v_
+        s.report["hazard_lands"] = len(hp_.N)
+
     # --- статистика повторов по итоговым выдачам (после подрезки бюджетом)
     fin, fin_w, fin_bp, fin_loot, fin_xb = (collections.Counter() for _ in range(5))
     for rec in pending + pending_v:

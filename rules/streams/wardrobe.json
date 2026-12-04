@@ -1,4 +1,11 @@
 {
+ "hazard_lands": {
+  "_doc": "Hazard lands (docs/ideas/hazard-lands.md): the native squads of a land with a hurting hazard (acid, gas, burning; dust is only a debuff) wear a piece with protection >= 0.6 against it, or their race is immune. Native = the squad's faction holds a town in the land or owns the region (data/world_ref.json), or the squad spawns only in lands of the same hazard; a town's own guards and soldiers count, its civilians do not. Passers (escapees, fugitives, the wanted, victims) are left as the data made them. The piece is one that adapted natives of the same land, or the same faction elsewhere, already wear; else an item of the same culture sold in the land; else the member is counted in hazard_no_source. It goes only into an empty slot or one holding cloth (catalog tier T0 and armour class T0), never over armour (hazard_armour_left); a template that a squad outside the land's natives also uses is never changed: with copy_shared a copy (sid key haz:<land>:<template sid>, registry of bar_caps) takes the piece and replaces the template only in the land's native squads (hazard_copied; without the switch the member is left, hazard_shared_left). Switch: enabled. Counters hazard_*. Test: tools/test/test_hazard_lands.py.",
+  "enabled": true,
+  "copy_shared": true,
+  "passer_name_rx": "escap|fugitive|wanted|unlucky|lost drone|refugee",
+  "passer_factions": ["Holy Nation Outlaws", "Empire Criminals", "Empire Peasants", "Hatred of intelligence"]
+ },
  "_doc": "Поток G WARDROBE (docs/streams/WARDROBE.md §3): гардероб фракций = своё производство по богатству + торговля с соседями + трофеи с врагов (LORE_MAP). Поглощает тиры потока D (уровни качества, T0-предметы WH) и трофеи бандитов из ECONOMY. Владение полями — docs/decisions/.",
  "seed": 2026,
  "catalog": "C:/KenshiModMap/data/catalog.json",

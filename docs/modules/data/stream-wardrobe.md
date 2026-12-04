@@ -146,3 +146,16 @@ last_verified: 2026-11-23
   Armor) hand out gear too; weights here only add.
 
 Gusoku Armour (docs/ideas/gusoku.md): `own_mesh_ok_mods` exempts only GusokuArmorV1.0.mod from the own-mesh test; `gusoku_gate` places its pieces by name only (Untarnished to the six ronin clans, Rusted legs and boots to Dust, Skeleton and Starving Bandits; Orange and Rusted body and helmet craft only), no style, selfmade, generic or trade route; `rare_items` caps the family at 6. Sign: build report `gusoku_gate_placed` above 0 and `no_own_mesh_excluded` 12 lower than before; a save shows the pieces only on ronin and the three bandit factions.
+
+## Hazard lands (rules `hazard_lands`, tools/streams/_hazard.py, tools/test/test_hazard_lands.py)
+Playtest 04.12: the natives of a land with a hurting hazard (acid, gas, burning; dust is only a debuff) are adapted, passers are not. The audit is in
+`_hazard.py` (merged base view: weather `affect type` and EFFECT records, season limit, biome seasons; immunity of every race of the character's or faction's
+race list; protection = ARMOUR `weather protection amount` x clothing chance). After gear_balance, a non-passer native squad member below 0.6 may get one
+source piece per missing hazard (chance 100): first what adapted natives of the same faction in the land wear, then of the land, then the same faction
+elsewhere, then an item of the same culture sold in the land; wearer races must share one with the character. Two guards: the piece goes only into an empty
+slot or one holding cloth (catalog tier T0 and armour class T0), never over armour (`hazard_armour_left`); a template that any squad outside the land's natives
+also uses is never changed (one template record is one body everywhere): with `copy_shared` a copy takes the piece (sid key `haz:<land>:<template sid>`, the registry of bar_caps, `bar_caps.copy_record`) and is swapped into the land's native squads only, in place when the land alone holds the squad, else into a squad copy (`haz:<land>:<squad sid>`) that replaces the original in the land's own biome spawns and towns; without the switch the member is left (`hazard_shared_left`). Native: the squad's faction holds a town in the land or owns the
+region (data/world_ref.json, base owner, no variants), or the squad spawns only in lands of the same hazard; a town's own guards and soldiers (NPC class 1, 2)
+count, civilians and slaves do not. Passers (rule `passer_name_rx`, `passer_factions`: escapees, fugitives, the wanted) are left. No new item or record.
+Passive sign: counters `hazard_lands`, `hazard_templates_adapted`, `hazard_native_squads:<land>`, `hazard_tier:*`, `hazard_copied`, `hazard_copied_chars`, `hazard_squads_copied`, `hazard_squads_swapped`, `hazard_list_swaps`, `hazard_shared_left`, `hazard_armour_left`,
+`hazard_no_source`. Switch: `hazard_lands.enabled`. Cost: one pass over the squads, no runtime calls. Status on the merged data: see docs/ideas/hazard-lands.md.

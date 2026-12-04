@@ -44,3 +44,24 @@ shop rows. One worker after the install of 04.12 (both files are read by that bu
 build counter of native templates adapted and shops given kit; the audit re-run shows every native squad >= 0.6.
 Passive sign in game: natives of the acid coasts and Sonorous Dark seen in coats and masks; a passer squad knocked out in
 acid or gas and taken by locals.
+
+## Status (04.12, copies)
+Rule 2 is built (stream wardrobe, `hazard_lands`) with two guards: a piece goes only into an empty or cloth-only slot (armour class T0; catalog tier does not
+decide), never over armour; and a template that any squad outside the land's natives also uses is never changed: it is copied (sid key `haz:<land>:<template sid>`,
+the registry of bar_caps, no new range) and the copy is swapped into the land's native squads only: in place when the land alone holds the squad, else into a copy of
+the squad (`haz:<land>:<squad sid>`) that replaces the original in the land's own biome spawns and towns. Originals stay as the data made them.
+Adapted on the merged data (28 hazard lands, 302 native squads): 5 template copies, 7 squad copies, 6 squads swapped in place, 7 list swaps, 0 templates edited in place.
+- Samurai (Stormgap Coast), squad City Tax Collectors (Brink): Iron Hat with Face Plates (belt slot).
+- Rusty Raider, Rusty Sergeant, Rusty Ranger (The Black Desert), squads RRsquadhomeless1/2/3 and the Hire squads: Mask Type III. Rusty Captain, squad rusty HQ squad: Fog Mask.
+Left, by native member row (stream run: armour 29, no source 11; the names below are from the base view, one row per land):
+- armour in every slot that could carry a piece: Flotsam Genin, Ninja, Novice (Cannibal Plains); Cloud Ninja, Cloud Ninja Genin, Sultan Guard (Deadlands); Deadcat Ranger,
+  Drug Peddler and Enforcer, Goat Herder, Nomad Exotic Animal Trader, Steel Mercenary, Steel Raider (Dreg); Surgeons Guard (Greyshelf, Leviathan Coast, Royal Valley);
+  Cloud Ninja, Cloud Ninja Genin, Frontline Holy paladins, Holy Sentinel, Inquisitor Tarlan, Poachers (Iron Valleys); Deadcat Ranger, Nomad Child (Northern Coast);
+  Space Necromancer - The Skinner (Sonorous Dark); Noble Captain and Hunter, Police Chief, Samurai (plain, Bowman, Police, Rogue Captain, Sergeant), Shop Guard,
+  Tribute Prefect (Stormgap Coast); Skeleton Bandits, Skull collectors (The Crags).
+- no source piece: Skeleton Bandit Sniperbot, Totebot, Upgraded (Greenbeach, The Pits East); Wulfs (Leviathan Coast); Southern Surgeons Guard (Royal Valley); Moon Knight,
+  Scrawny Skull Collector, Skull collector, Slaver Caravan Boss and Guards, Spade, Shop Guard (Stormgap Coast); Skull collectors (The Unwanted Zone).
+These natives cannot be adapted by data without moving armour (not allowed) or inventing a piece. Shops: the five hazard-land towns whose clothing shops sell no
+protection (Settled Nomad Village, Hilt, Airnagard, Dangerous Trap, Skinhouse HQ) stay as they are: every one of their lists is shared with towns outside the hazard,
+so the player buys protection elsewhere; no list copies. A real build appends 12 keys `haz:*` to rules/synergy_sids.json (the test uses a scratch copy). Test:
+tools/test/test_hazard_lands.py. Not read in game.

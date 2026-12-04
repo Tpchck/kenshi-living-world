@@ -115,6 +115,11 @@ Only existing items, characters and places; each pick cites its data and passes 
 | F5 | Grimdark volume: cruelty, humiliation, black humour, absurdity | stream grimdark: victory taunts and looting barks far more often (112 dialogues); slavers grab local prisoners (14 squads), cannibal nests eat prisoners (7 squads), slaver taunts (5) and the Okranite lines (27 Holy Nation characters) of the mods on their own people | how the engine picks between two signal packages | built (not installed) |
 | F6 | One world from all stories (Dark Tower madness) | map docs/ideas/one-world.md (lore-checked); batch 1: ronin clans into the relation matrix (Empire Ronin 98 relations), Second Empire and Skeleton Legion mirror Final Enforcers; most stories already touch by data | factions with no kind or no squad in data stay listed (section 4) | built (not installed) |
 
+### G. Hazard lands (playtest word 04.12: "unprepared, you get it in full; only random passers-by die; the main population of those lands is adapted")
+| # | piece | source | strokes left | status |
+|---|---|---|---|---|
+| G1 | Natives of hazard lands adapted to their land's weather, passers left as they are | stream wardrobe `hazard_lands` (tools/streams/_hazard.py): a native squad's member without protection gets the land's own piece in an empty or cloth slot, never over armour; a shared template is copied for the land's natives only (sid keys haz:, synergy registry). 5 copies: Rusty Raider, Sergeant, Ranger, Captain in The Black Desert (gas masks), the Brink tax collectors' Samurai (acid hat). Most natives were adapted in the data already (docs/ideas/hazard-lands.md) | 29 member rows with armour in the slot and 11 with no source piece left on purpose (named in the concept); the five hazard towns without protection for sale stay as they are | built (not installed) |
+
 ### E. Final pass (owner's word)
 Build, verify, one runtime review, install with the game closed; then the owner plays.
 
