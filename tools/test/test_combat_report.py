@@ -27,7 +27,10 @@ def test_constants_follow_the_load_order_and_the_ini():
     d = tempfile.mkdtemp(prefix="kmm_combat_")
     try:
         game, work = os.path.join(d, "game"), os.path.join(d, "work")
-        keys = S._combat_rules()
+        assert S._combat_rules() == {} and "выключен" in S.combat_constants_lines(game=game, work=work)[0]   # the layer is off (ADR 0008)
+        with open(os.path.join(S.ROOT, "rules", "streams", "fix.json"), encoding="utf-8") as h:
+            keys = json.load(h)["vanilla_combat"]["constants"]["values"]
+        S._combat_rules = lambda: dict(keys)   # the comparison itself, as when the layer is on
         vanilla = {k: float(v) for k, v in keys.items()}
         mod(os.path.join(game, "data", "gamedata.base"), [item("CONSTANTS", "c", vanilla)])
         mod(os.path.join(work, "1", "Other.mod"), [item("CONSTANTS", "c", {"max num attack slots": 5, "carry person weight": 80.0})])

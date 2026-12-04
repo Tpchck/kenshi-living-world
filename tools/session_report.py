@@ -2512,7 +2512,10 @@ _BASE_FILES = ("gamedata.base", "rebirth.mod", "Newwworld.mod", "Dialogue.mod")
 def _combat_rules():
     try:
         with open(os.path.join(ROOT, "rules", "streams", "fix.json"), encoding="utf-8") as h:
-            return dict(json.load(h)["vanilla_combat"]["constants"]["values"])
+            vc = json.load(h)["vanilla_combat"]
+        if not (vc.get("enabled", True) and vc["constants"].get("enabled", True)):
+            return {}   # the layer is off (ADR 0008 amendment 2): the mods' own values stand, nothing to compare
+        return dict(vc["constants"]["values"])
     except (OSError, KeyError, TypeError, ValueError):
         return {}
 
@@ -2555,7 +2558,9 @@ def combat_constants_lines(game=None, work=None):
     game = game or GAME_DIR
     out, rules = [], _combat_rules()
     got = installed_constants(sorted(rules), game=game, work=work) if rules else None
-    if got is None:
+    if not rules:
+        out.append("боевые константы: возврат к ванили выключен (ADR 0008, поправка 2), значения модов не сверяются")
+    elif got is None:
         out.append("боевые константы: не читаются (нет rules/streams/fix.json или data/mods.cfg)")
     else:
         values, read, absent = got
