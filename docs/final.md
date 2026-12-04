@@ -26,6 +26,10 @@ with expeditions, nothing is left for the player, as the game itself has no resp
 4. Finite world: what is taken is gone. Ruins, relics, uniques and recruits that NPCs take are not respawned for the
    player; the player competes for them. Only people are born again (regenerating residents, spawns).
 
+Owner 04.12: "the project needs one wide designer's eye that leads the player through the whole project, engagingly".
+One lead designer owns this arc from the first hour to the open end: every item of the sketch is placed on the player's
+path (where and when it is met, what it changes), and an item with no place on the path waits.
+
 ## Done
 An item is done when it is in the installed build and its module's daily counter line shows it fired in the owner's
 session without an error. One counter line per module per game day (acts, visible acts, failures) replaces new per-item
