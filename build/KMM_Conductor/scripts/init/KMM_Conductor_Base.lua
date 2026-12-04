@@ -734,7 +734,7 @@ end
 ---------------------------------------------------------------------------------------------- экономика и режимы
 function KC.economy()
   local E = KC.P.economy
-  local kt = (KC.P.tick_days or 5) / 5   -- rates were set for a 5-day tick: a shorter tick keeps the daily pace, only the acts come more often
+  local kt = (KC.P.tick_days or 5) / 5   -- strength regen and tribute keep their daily pace on a shorter tick
   for fid, f in pairs(KC.S.F) do
     if f.alive and not f.player then
       local nc = KC.ncities(f)
@@ -751,7 +751,7 @@ function KC.economy()
           if cap_t then upkeep = upkeep + (E.dist_upkeep or 3) * KC.town_dist(t, cap_t) / 100000 end
         end
       end
-      f.wealth = f.wealth + (income - upkeep) * kt
+      f.wealth = f.wealth + (income - upkeep)   -- per tick, not scaled by kt: the acts (raid loot, trade, recruit) come every tick too, so a 2-day tick drains and pays 2.5x per day; scaling only the income left the factions poor and the refill at 0.5 (test_world_cycle)
       if f.townless and f.wealth > ((KC.P.goals or {}).wealth_cap or 320) then f.wealth = (KC.P.goals or {}).wealth_cap or 320 end
       if f.wealth < E.min_wealth then f.strength = f.strength + f.wealth * 0.5; f.wealth = E.min_wealth end
       if f.relic then f.strength = math.max(f.strength, (E.relic_floor or 0.5) * f.strength0 * (((f.components or 100) < ((KC.P.know or {}).weak_below or 12)) and 0.3 or (((f.components or 100) < 30) and 0.6 or 1))) end   -- реликтовые малочисленны, но стойки

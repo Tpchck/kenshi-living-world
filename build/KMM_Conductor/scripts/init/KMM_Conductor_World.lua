@@ -92,7 +92,8 @@ KC.seed_world = function(s)
   local Z = KC.P.seed or {}
   s.seed = { r = math.random(1, 999999) }
   local A = { "expansion", "enrichment", "survival", "revenge", "faith" }
-  for _, f in pairs(s.F) do
+  for _, fk in ipairs(KC.sorted_keys(s.F)) do   -- sorted: the draws land on the same faction every run (a hash-seeded pairs order made seeded tests differ)
+    local f = s.F[fk]
     if not f.player then
       local j, w = Z.strength_jitter or 0.25, Z.wealth_jitter or 0.3
       f.strength = f.strength * KC.rnd(1 - j, 1 + j); f.strength0 = f.strength
@@ -105,7 +106,8 @@ KC.seed_world = function(s)
   -- T-010 (13): starting relations belong to data (KMM_Behavior + vanilla, including tribes): runtime writes only changes (deltas).
   s.ore = {}
   local mf = Z.mine_flow or { 25, 60 }
-  for t, I in pairs(KC.CFG.town_info or {}) do
+  for _, t in ipairs(KC.sorted_keys(KC.CFG.town_info or {})) do
+    local I = KC.CFG.town_info[t]
     local r = (I.kind == "city") and (Z.ore_city or { 2500, 6000 }) or (I.mine and (Z.ore_mine or { 3000, 8000 })) or (Z.ore_holding or { 1200, 4000 })
     local mine = I.mine or (I.kind ~= "city" and math.random() < 0.08)
     local R0 = KC.rnd(r[1], r[2])

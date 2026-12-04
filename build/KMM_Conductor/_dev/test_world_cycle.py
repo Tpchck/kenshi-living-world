@@ -22,6 +22,20 @@ run = _lh.runner(L, st)
 stubs = _lh.stubs(TMP)
 run(stubs, "stubs")
 run("math.randomseed(20261113)", "seed")
+# the engine's string hash is seeded per run, so pairs() order differs run to run and the seeded draws land on other factions: iterate in key order (test only)
+run(r'''
+do
+  local rawpairs, tsort, tostr, ty = pairs, table.sort, tostring, type
+  function pairs(t)
+    if ty(t) ~= "table" or getmetatable(t) then return rawpairs(t) end
+    local ks, n = {}, 0
+    for k in rawpairs(t) do n = n + 1; ks[n] = k end
+    tsort(ks, function(a, b) local ta, tb = ty(a), ty(b); if ta ~= tb then return ta < tb end; if ta == "string" or ta == "number" then return a < b end; return tostr(a) < tostr(b) end)
+    local i = 0
+    return function() while i < n do i = i + 1; local k = ks[i]; local v = t[k]; if v ~= nil then return k, v end end end
+  end
+end
+''', "det_pairs")
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
 run(open(B + r"\KMM_Traces.lua", encoding="utf-8").read(), "KMM_Traces.lua")
 run(open(TB + "/kmm_tempo.lua", encoding="utf-8").read(), "kmm_tempo.lua")
@@ -47,6 +61,8 @@ local function once(pace, seed)
   local S = C.state()
   C.stock_state()
   M.init(S.stock, S, C.cfg())
+  -- as in the game: KMM_Stock (spend/add of the real model) is bound to the same S.stock the model uses
+  rawset(_G, "KMM_Stock", { spend = function(t, c, u) return M.spend(S.stock, t, c, u) end, add = function(t, c, u) return M.add(S.stock, t, c, u) end })
   local HG = T._hg
   HG.deaths, HG.fdeaths, HG.fcount, HG.deaths_day, HG.stats = {}, {}, {}, 0, { starved = 0, death_brake = 0 }
   HG.pace, HG.pace_n = pace, 99
