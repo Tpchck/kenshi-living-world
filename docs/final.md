@@ -76,7 +76,7 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 |---|---|---|---|---|
 | C1 | Shelves, tills, restock, NPC meals, porters | Stock | Tempo till/restock/hunger, Town porters, Conductor Econ CORE; Tempo keeps walk and fatigue | work |
 | C2 | Running cost | one of Tempo fatigue / Metabolic Traversal plugin | the other | open |
-| C3 | Named survivors in bars | stream living/traces bar rows; far heroes into the Nemesis/Outlaws registry | Veterans, Fates | open |
+| C3 | Named survivors in bars | stream living/traces bar rows; far heroes into the Nemesis/Outlaws registry | Veterans, Fates | work |
 | C4 | After the boss falls | one owner writing vanilla/Reactive World states | GangFate, Bridge weak, Conductor succession | work |
 | C5 | Elite squads | vanilla FACTION special squads | Elite gate | open |
 | C6 | Wild and roads | Predators + Symbiosis data | Herds | open |
