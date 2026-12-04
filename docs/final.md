@@ -22,6 +22,10 @@ themes; a samurai town trades with a cyber ruin, a raider column crosses a beast
 several roots at once.
 "More emotion in the game, more harshness, more absurdity, cruelty, black humour, mockery, humiliation... GRIMDARK!"
 (owner 04.12): the cruel, absurd and darkly funny content the merged mods already carry is turned up, not toned down.
+"Gather all the mods, all the stories into one, you understand? I allowed you to do anything with the mods. Vector and
+goal: turn everything into one world, into total madness like King's Dark Tower" (owner 04.12). The ~670 mods are not
+neighbours on one map but one world where their stories bleed into each other: worlds that leaked in, things that
+"came from nowhere", every faction tied to others by its own data. Third-party records may be edited for it (backup).
 
 ## The arc of a run (playtest word 04.12)
 "The player appears with three men. The start looks fairly easy even in the Vale of Stobe: they loot, nice gear, much
@@ -103,6 +107,7 @@ Only existing items, characters and places; each pick cites its data and passes 
 | F3 | Other named characters and places worked through one by one: uniques, faction leaders, landmark towns, ruins | merged data, mods' own lore | a list per batch, then data | open |
 | F4 | Jokes and easter eggs kept | no stream strips Tinfist's inventory (checked 04.12) | others one by one in F3 | done (checked) |
 | F5 | Grimdark volume: cruelty, humiliation, black humour, absurdity | the merged mods' own lines, packages and events (captive beatings, executions, slaver and cannibal acts, mockery lines, absurd encounters) | inventory what exists and what is rare, gated or cut; raise it on existing levers; check no stream cleans it | open |
+| F6 | One world from all stories (Dark Tower madness) | every mod's story, factions, places and items tied to the others by existing hooks (relations, shared places, enemies, items, lines); the frame from data ("things that came from nowhere") | lead designer: map of all stories and their links, then one lore check, then data batches | open |
 
 ### E. Final pass (owner's word)
 Build, verify, one runtime review, install with the game closed; then the owner plays.
