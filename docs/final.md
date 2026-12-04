@@ -18,7 +18,7 @@ food, medicine and repair kits, plus loot to sell from fights with animals and N
 impression breaks: the world slowly wakes up with madness, absurdity, cruelty and drive: Waaaghs, raids, invasions,
 attacks, wars, hunts. The world speeds up little by little. Be aware of sensible mechanics: if NPCs clear all the ruins
 with expeditions, nothing is left for the player, as the game itself has no respawns. That is fine."
-1. Days 0-2: easy pickings. Beasts and weak NPCs near the start carry food, medicine, repair kits and sellable goods
+1. Days 0-2: easy pickings (already so in game, owner 04.12). Beasts and weak NPCs near the start carry food, medicine, repair kits and sellable goods
    (their own inventory data); the world's actors already exist but have not struck.
 2. From about day 2: the world wakes. Every actor acts; nothing waits for an act or a calendar after that.
 3. Speed-up by consequence, one way: a raid begets revenge, a fallen chief a succession fight, a famine refugees and
@@ -41,7 +41,8 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | A2 | The world wakes at about day 2 | first event day 2, horde days 2-6, turf day 2; Traces first-hour gates kept | same worker | work |
 | A3 | Fallen powers return only by state | GangFate/Fates revival and succession end by world state | same worker | work |
 | A4 | Start-only content in the world | the mods' own records; most already live (docs/ideas/start-content.md) | Red Remnants, Progenitor and Praetorian Guard, Doctor, Talos into town/bar lists by the recruits path | work |
-| A5 | Easy pickings near the start | inventories of beasts and weak NPC squads of the start regions (vanilla and merged data) | check food, medicine, repair kits, sellables in their loot; fill gaps from existing item lists | open |
+| A5 | Easy pickings near the start | as it is now (owner 04.12: the start already feels this way) | none | done |
+| A7 | The waking world: what is missing after the first days | existing content per event (docs/ideas/wake.md) | research running | work |
 | A6 | Finite world | RelicRace ruin picks, RecruitRace, uniques: taken = gone; no respawn added | check that no stream or module refills ruins or uniques | open |
 
 ### B. Systems the player meets: finish, do not widen
