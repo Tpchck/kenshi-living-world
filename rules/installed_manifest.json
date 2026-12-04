@@ -1,7 +1,7 @@
 {
 "_generated": "tools/verify_all.py write_manifest (after install), do not edit",
-"stamp": "20261204_125312",
-"commit": "487784e",
+"stamp": "20261204_165107",
+"commit": "eb413af",
 "dirty": true,
 "count": 671,
 "mods": {
@@ -2614,19 +2614,19 @@
 "src": "build"
 },
 "KMM_Relics.mod": {
-"md5": "c85debd1c4399060692195b36f9533eb",
+"md5": "4adc17b60dfebaff0a8bfaadd6990578",
 "src": "build"
 },
 "KMM_Wardrobe.mod": {
-"md5": "c6793b99c8a53140d5fd48726b27394f",
+"md5": "3d65772f3590b679e23c4c58e0d8f62b",
 "src": "build"
 },
 "KMM_Economy.mod": {
-"md5": "8c81de4d2546ecb0c88e62de5cbd8080",
+"md5": "08d8eb8b9710444e4faeb7c8413a479a",
 "src": "build"
 },
 "KMM_Behavior.mod": {
-"md5": "41394cb440a38a7ea63e2575e3937efc",
+"md5": "6b93ec5a91f9eb4c1413d037a9a7691c",
 "src": "build"
 },
 "KMM_Traces.mod": {
@@ -2650,11 +2650,11 @@
 "src": "build"
 },
 "KMM_Elite.mod": {
-"md5": "76eb0c2f110933c363a9669b56538ff8",
+"md5": "4f30a0741926baf3d32132e42e8e4a3b",
 "src": "build"
 },
 "KMM_Atlas.mod": {
-"md5": "e3271704b38e2818d5f25c02fb1b8e11",
+"md5": "6040cf0b66a9808cbd8267ea943f2e28",
 "src": "build"
 },
 "KMM_Native.mod": {
@@ -2678,7 +2678,7 @@
 "src": "build"
 },
 "KMM_Fix.mod": {
-"md5": "140345b6004fae12b50e7972a70f7bc0",
+"md5": "1e3e5471cca50bd488eac82c3790d293",
 "src": "build"
 },
 "KMM_Vram.mod": {

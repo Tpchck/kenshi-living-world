@@ -62,44 +62,44 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 ### A. Open world from day one (ADR 0018)
 | # | piece | source | strokes left | status |
 |---|---|---|---|---|
-| A1 | No world acts | delete STORY (Conductor Runtime, params.story) | none | built (not installed) |
-| A2 | The world wakes at about day 2 | first event day 2, horde days 2-6, turf day 2; Traces first-hour gates kept | none | built (not installed) |
-| A3 | Fallen powers return only by state | GangFate/Fates revival and succession end by world state | none | built (not installed) |
-| A4 | Start-only content in the world | the mods' own records; most already live (docs/ideas/start-content.md) | Progenitor + Praetorian Guard residents of The Eternal Laboratory, Red Remnants residents of Black Scratch (stream start_content); Doctor, Talos and others: no path | built (not installed) |
+| A1 | No world acts | delete STORY (Conductor Runtime, params.story) | none | installed 04.12 |
+| A2 | The world wakes at about day 2 | first event day 2, horde days 2-6, turf day 2; Traces first-hour gates kept | none | installed 04.12 |
+| A3 | Fallen powers return only by state | GangFate/Fates revival and succession end by world state | none | installed 04.12 |
+| A4 | Start-only content in the world | the mods' own records; most already live (docs/ideas/start-content.md) | Progenitor + Praetorian Guard residents of The Eternal Laboratory, Red Remnants residents of Black Scratch (stream start_content); Doctor, Talos and others: no path | installed 04.12 |
 | A5 | Easy pickings near the start | as it is now (owner 04.12: the start already feels this way) | none | done |
-| A7 | The waking world after day 2 | conductor tick 2 d, event every 4+-2 d, act 0.3, campaign block; chaos threshold 1.5/cd 40; siege 0.6; base raids 20 d; Warband and Stompin' Boyz weight 20; hunts 30 % | none | built (not installed) |
-| A6 | Finite world | ruins, model scrap, recruits, uniques not refilled by us (wake research 04.12); RelicRace relic_cd never | shops and food restock stay (trade) | built (not installed) |
+| A7 | The waking world after day 2 | conductor tick 2 d, event every 4+-2 d, act 0.3, campaign block; chaos threshold 1.5/cd 40; siege 0.6; base raids 20 d; Warband and Stompin' Boyz weight 20; hunts 30 % | none | installed 04.12 |
+| A6 | Finite world | ruins, model scrap, recruits, uniques not refilled by us (wake research 04.12); RelicRace relic_cd never | shops and food restock stay (trade) | installed 04.12 |
 
 ### B. Systems the player meets: finish, do not widen
 | # | system | owner | strokes left | status |
 |---|---|---|---|---|
 | B1 | Named rivals and wanted gangs | Nemesis + Outlaws; one bounty path (Outlaws add_bounty/add_base), no double per deed; recognition by the engine bounty threshold and synergy posters | bounty mods' own raises on the same person unchecked | done (birth, names), rest built |
-| B2 | Squads in the world | Traces site spawn: refugees, garrison, caravans, arrivals, mine crew, relic expedition, fates hero, waylay band start at their own site when it lies in the loaded window | far spawn unproven (engine), far events still near the player | built (not installed) |
+| B2 | Squads in the world | Traces site spawn: refugees, garrison, caravans, arrivals, mine crew, relic expedition, fates hero, waylay band start at their own site when it lies in the loaded window | far spawn unproven (engine), far events still near the player | installed 04.12 |
 | B3 | Flight, shelter, KO window | flight by data ratio only (flee_by_data); Self keeps surrender, avoid, shelter, KO window | none | built |
 | B4 | Sieges of towns | Siege | none beyond signs | built |
-| B5 | One news channel | Rumors: story texts gone; model-only events (goal_milestone, relic_forge_known) muted | gate on acted when Conductor emits after the lever | built (not installed) |
+| B5 | One news channel | Rumors: story texts gone; model-only events (goal_milestone, relic_forge_known) muted | gate on acted when Conductor emits after the lever | installed 04.12 |
 | B6 | Player verbs | Diplo seal and duels, Cut/Native menus | none | done (duels), rest built |
 | B7 | Town economy | Stock: shortage seen as empty shelves and prices | takes the merges of C1 | built |
-| B9 | Ammo where its gun is sold (playtest 04.12: "little ammo, often no scatter shells") | economy.ammo_supply (ammo at least 3x its guns' weight in a list), loot shops carry their crossbows' bolts, gun thinning spares ammo | none | built (not installed) |
+| B9 | Ammo where its gun is sold (playtest 04.12: "little ammo, often no scatter shells") | economy.ammo_supply (ammo at least 3x its guns' weight in a list), loot shops carry their crossbows' bolts, gun thinning spares ammo | none | installed 04.12 |
 | B8 | Town life | stream town + Live Streets, CitizensRedux, Social Lives, Lively Bars; plugin routine bias | owners by design, not by hash | done (routine bias) |
 
 ### C. One owner per loop (merge; code moves, nothing is switched off: ADR 0001 holds)
 | # | loop | into | from | status |
 |---|---|---|---|---|
-| C1 | Shelves, tills, restock, NPC meals, porters | Stock is the only writer of the store (`KMM_Stock.spend`, add, made refresh the level at once); conductor stock_spend, Econ roads and Tempo meals call it; Tempo keeps till and meals as consumers | caravans now clamp at the store cap | built (not installed) |
+| C1 | Shelves, tills, restock, NPC meals, porters | Stock is the only writer of the store (`KMM_Stock.spend`, add, made refresh the level at once); conductor stock_spend, Econ roads and Tempo meals call it; Tempo keeps till and meals as consumers | caravans now clamp at the store cap | installed 04.12 |
 | C2 | Running cost | already one owner per currency (T-010): hunger from running = Metabolic Traversal plugin (Tempo hunger_extra 0); Tempo keeps fatigue and slowdown (tempo.md Duplicates) | none | done |
 | C3 | Named survivors in bars | bar squads = data (living survivors, traces veteran rows gated by Veterans); a live named hero = Fates alone, Nemesis/Outlaws read it | none (no two writers; veterans.md "C3 merge") | done (ownership by API) |
-| C4 | After the boss falls | GangFate owns a gang's fate and starts its succession; the conductor keeps the crisis model behind KC.start_succession and skips its own start for a faction with a GangFate record (KC.fate_owns) | none | built (not installed) |
+| C4 | After the boss falls | GangFate owns a gang's fate and starts its succession; the conductor keeps the crisis model behind KC.start_succession and skips its own start for a faction with a GangFate record (KC.fate_owns) | none | installed 04.12 |
 | C5 | Elite squads | the module decides, the vanilla special-squad lock executes (done in T-003; elite.md "C5 merge") | none | done |
-| C6 | Wild and roads | Herds and Predators by API: one `Predators.beast_pack` for pack-after-prey | in-game proof of the pack path | built (not installed) |
+| C6 | Wild and roads | Herds and Predators by API: one `Predators.beast_pack` for pack-after-prey | in-game proof of the pack path | installed 04.12 |
 | C7 | Rackets | Outlaws alone writes the racket, Turf answers who takes (turf.md "C7 merge") | none | done (ownership by API) |
-| C8 | Relations | one write path `KC.rel_delta` in Conductor Sync; Bridge help and ripple go through it, no longer booked as a vanilla hit | ripple path unproven in game | built (not installed) |
+| C8 | Relations | one write path `KC.rel_delta` in Conductor Sync; Bridge help and ripple go through it, no longer booked as a vanilla hit | ripple path unproven in game | installed 04.12 |
 
 ### D. Replace by existing content
 | # | piece | by | status |
 |---|---|---|---|
 | D1 | Town capture | existing variants reused as data: 75 towns link our clone of the best mod variant (rebirth, Kaizo, Holy Villages...), Reactive World governs its own towns; 150 towns have no variant (no lever); plugin ws_set takes only our states (conductor.md "D merge") | none without invented variants | done (checked) |
-| D2 | Far outcomes that end in a number | 70 twins of the mods' leader-death spawns (28 leaders) gated by own "KMM fall <leader>" states: a far fall in the model opens the mod's own successor squads; the state closes when the death is real (sids 960001-960999 KMM_Elite) | multi-NPC states, Reactive World spawns, non-conductor leaders | built (not installed) |
+| D2 | Far outcomes that end in a number | 70 twins of the mods' leader-death spawns (28 leaders) gated by own "KMM fall <leader>" states: a far fall in the model opens the mod's own successor squads; the state closes when the death is real (sids 960001-960999 KMM_Elite) | multi-NPC states, Reactive World spawns, non-conductor leaders | installed 04.12 |
 
 ### F. Hand-placed touches (playtest word 04.12)
 "Many jokes and detailed easter eggs can stay. The Anti-Slavers can be given relics, pointedly and in detail; Tinfist,
@@ -108,17 +108,17 @@ And strengthen and work through many places of the game deliberately, point by p
 Only existing items, characters and places; each pick cites its data and passes one lore check per batch.
 | # | touch | source | strokes left | status |
 |---|---|---|---|---|
-| F1 | Tinfist: one harmonious relic set, the only such leader | salvaged black Imperial plate: Alarus Terminator Armor and Leg Armor (Black), Twin Power Fists; wardrobe named_picks | how a Skeleton renders in the plate | built (not installed) |
-| F2 | Anti-Slavers: relics given pointedly | Bo: Talon Armor MkIV; Jaegar: Samidare Tachi | more named members when found | built (not installed) |
-| F3 | Named characters along the arc | wardrobe named_picks (lore-checked 04.12): Elder in Ruined Samurai Armour, General Jang in Hydraulic Knights armour, General Hat-12 in his Police Armor, Mad Cat-Lon in his Samurai Armour, the Black Butcher in Improved Blackened Chainmail, the Crone in the Death Witch's Skirt (orphan items of A_BossPlus and others get their wearers) | more by the same path when found | built (not installed) |
+| F1 | Tinfist: one harmonious relic set, the only such leader | salvaged black Imperial plate: Alarus Terminator Armor and Leg Armor (Black), Twin Power Fists; wardrobe named_picks | how a Skeleton renders in the plate | installed 04.12 |
+| F2 | Anti-Slavers: relics given pointedly | Bo: Talon Armor MkIV; Jaegar: Samidare Tachi | more named members when found | installed 04.12 |
+| F3 | Named characters along the arc | wardrobe named_picks (lore-checked 04.12): Elder in Ruined Samurai Armour, General Jang in Hydraulic Knights armour, General Hat-12 in his Police Armor, Mad Cat-Lon in his Samurai Armour, the Black Butcher in Improved Blackened Chainmail, the Crone in the Death Witch's Skirt (orphan items of A_BossPlus and others get their wearers) | more by the same path when found | installed 04.12 |
 | F4 | Jokes and easter eggs kept | no stream strips Tinfist's inventory (checked 04.12) | others one by one in F3 | done (checked) |
-| F5 | Grimdark volume: cruelty, humiliation, black humour, absurdity | stream grimdark: victory taunts and looting barks far more often (112 dialogues); slavers grab local prisoners (14 squads), cannibal nests eat prisoners (7 squads), slaver taunts (5) and the Okranite lines (27 Holy Nation characters) of the mods on their own people | how the engine picks between two signal packages | built (not installed) |
-| F6 | One world from all stories (Dark Tower madness) | map docs/ideas/one-world.md (lore-checked); batch 1: ronin clans into the relation matrix (Empire Ronin 98 relations), Second Empire and Skeleton Legion mirror Final Enforcers; most stories already touch by data | factions with no kind or no squad in data stay listed (section 4) | built (not installed) |
+| F5 | Grimdark volume: cruelty, humiliation, black humour, absurdity | stream grimdark: victory taunts and looting barks far more often (112 dialogues); slavers grab local prisoners (14 squads), cannibal nests eat prisoners (7 squads), slaver taunts (5) and the Okranite lines (27 Holy Nation characters) of the mods on their own people | how the engine picks between two signal packages | installed 04.12 |
+| F6 | One world from all stories (Dark Tower madness) | map docs/ideas/one-world.md (lore-checked); batch 1: ronin clans into the relation matrix (Empire Ronin 98 relations), Second Empire and Skeleton Legion mirror Final Enforcers; most stories already touch by data | factions with no kind or no squad in data stay listed (section 4) | installed 04.12 |
 
 ### G. Hazard lands (playtest word 04.12: "unprepared, you get it in full; only random passers-by die; the main population of those lands is adapted")
 | # | piece | source | strokes left | status |
 |---|---|---|---|---|
-| G1 | Natives of hazard lands adapted to their land's weather, passers left as they are | stream wardrobe `hazard_lands` (tools/streams/_hazard.py): a native squad's member without protection gets the land's own piece in an empty or cloth slot, never over armour; a shared template is copied for the land's natives only (sid keys haz:, synergy registry). 5 copies: Rusty Raider, Sergeant, Ranger, Captain in The Black Desert (gas masks), the Brink tax collectors' Samurai (acid hat). Most natives were adapted in the data already (docs/ideas/hazard-lands.md) | 29 member rows with armour in the slot and 11 with no source piece left on purpose (named in the concept); the five hazard towns without protection for sale stay as they are | built (not installed) |
+| G1 | Natives of hazard lands adapted to their land's weather, passers left as they are | stream wardrobe `hazard_lands` (tools/streams/_hazard.py): a native squad's member without protection gets the land's own piece in an empty or cloth slot, never over armour; a shared template is copied for the land's natives only (sid keys haz:, synergy registry). 5 copies: Rusty Raider, Sergeant, Ranger, Captain in The Black Desert (gas masks), the Brink tax collectors' Samurai (acid hat). Most natives were adapted in the data already (docs/ideas/hazard-lands.md) | 29 member rows with armour in the slot and 11 with no source piece left on purpose (named in the concept); the five hazard towns without protection for sale stay as they are | installed 04.12 |
 
 ### E. Final pass (owner's word)
 Build, verify, one runtime review, install with the game closed; then the owner plays.

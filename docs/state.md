@@ -1,14 +1,15 @@
 # State
 
-Installed 2026-12-04 12:53: code of commit 487784e (+ manifests 8b0e03c), verify_all OK (214 tests). KMM_Native.dll 2.13.1 unchanged
+Installed 2026-12-04 16:51: code of commit eb413af (+ manifests of the next commit), verify_all OK (217 tests, test_roads flaky under load). KMM_Native.dll 2.13.1 unchanged
 (drive_bias on, routine bias proven 03.12, trace hooks all reached). The owner keeps the save "Ordo Hermeticum" (Castaway start, day 2.5).
 Dog Scarf.mod (workshop 2488646239) left the Steam subscriptions: a removed dependency of MEGA Item Integration Patch (rules/excluded_mods.json).
 Third-party edit (owner, 01.12): WorkForCats.ini of workshop 3802290991 wages 6/60; backup backup/third_party/WorkForCats_20261201/.
 02.12: Traces and Fix sid shifts accepted (rules/sid_lock_accept.json, ADR 0005).
 
-## Wave 04.12 (written, not installed): the final sketch
+## Wave 04.12 (installed 16:51): the final sketch, review fixes, hazard lands (G1)
 docs/final.md is the one target and backlog (supervisor rule); ADR 0018 one open world. Every item A-D, F1-F2, F4-F6 is
-written and committed; F3 (named uniques along the arc) in work; then the final pass (build, verify, review, install).
+installed with the final review fixes (succession for non-chain leaders, all store writes through Stock, ws_set guarded, site ring outside walls,
+fall twin sid registry, named-pick mesh check, income keeps pace with the 2-day acts). KMM_Fix and KMM_Elite sids shifted (ADR 0005).
 - Open world: STORY acts gone, the world wakes at about day 2 (horde 2-6, turf 2), conductor tick 2 d, events every 4+-2 d,
   chaos threshold 1.5 / cd 40, siege 0.6, base raids 20 d, Waaagh weights 20, hunts 30 %; fallen gangs revive only while
   they hold something; succession ends by state; a taken relic is never freed.
