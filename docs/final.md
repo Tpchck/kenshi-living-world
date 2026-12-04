@@ -12,6 +12,12 @@ becomes a criminal to someone on every growth path. The best of what exists does
 merged mods' own records, our modules only where nothing exists, each loop with one owner and a result the player can
 see in the world.
 
+## Vision (owner 04.12)
+"Take Kenshi's original inspirations: Mad Max, the aesthetic of Japanese westerns, cyberpunk, Edgerunners, grimdark
+futurism, deserts, jungles, beasts, weather, decay, and so on, and deepen them, develop them." Every touch and every
+system is read against these roots: does it make the world more of a road-warrior wasteland, a samurai western, a
+decaying high-tech ruin, a land of beasts and weather. The merged mods are chosen and placed by the same measure.
+
 ## The arc of a run (playtest word 04.12)
 "The player appears with three men. The start looks fairly easy even in the Vale of Stobe: they loot, nice gear, much
 food, medicine and repair kits, plus loot to sell from fights with animals and NPCs. After a couple of days the first
