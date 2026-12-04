@@ -313,6 +313,14 @@ def fall_twins(ctx, s, F, npc):
         made += 1
         tw = s.new("SQUAD_TEMPLATE", M[sid].name, template=sid, sid=tsid)
         tw.refs["world state"] = new
+        # the folded factions of the lorefit stream (Bandit Variety ronin clans -> Empire Ronin) reach every squad in the later
+        # Fix layer; the twin takes the folded faction now, so the two layers give it one faction (tools/check_layer_factions.py)
+        import lorefit
+        fold = {x["from"]: x["to"] for x in lorefit.rules().get("retarget_factions", {}).get("items", []) if x.get("to")} if lorefit.rules().get("enabled") else {}
+        fr_ = tw.refs.get("faction") or M[sid].refs.get("faction", [])
+        if any(r.target in fold for r in fr_):
+            tw.refs["faction"] = [Ref(fold.get(r.target, r.target), r.v0, r.v1, r.v2) for r in fr_]
+            s.report["fall_twin_faction_folded"] += 1
         for gsid, cat, r in groups[sid]:
             s.add_refs(gsid, cat, [Ref(tsid, r.v0, r.v1, r.v2)])
         s.report["fall_twin_spawns"] += 1
