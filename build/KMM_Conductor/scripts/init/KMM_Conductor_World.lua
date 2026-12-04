@@ -2,6 +2,8 @@
 -- Часть дирижёра мира (KMM_Conductor.lua собирает части и регистрирует события). 1-я строка ASCII: имя чанка в тестах.
 -- Здесь: шаг мира и мир v2 (беспорядки, семя, руда, потоки, наследование, осколки, хаос), GOALS (цели фракций, оплоты),
 -- WS (world_step фазами под бюджет KMM_Gov), LINKN (смена владельца города -> вариант города через KMM_Native), TRIBES (племена каннибалов).
+-- API for other modules (LINKN): KC.WSL.has_variant(town_sid, fid) / request(town_sid, fid, tag) / unrequest(town_sid): a town variant on request; sign `town_variant: ... acted town_variant`.
+-- KC.mine_crew(fid, town_sid): miners' squad via Traces.request; sign `mine_open: ... acted mine_open`.
 -- Код части выполняется не при загрузке файла, а в KC._BOOT() в порядке KC._PARTS (как шёл бы единый файл),
 -- когда загружены все части — порядок загрузки файлов KenshiLua не важен.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
@@ -204,6 +206,7 @@ function KC.ore_step()
           KC.S.ore[t].mine, KC.S.ore[t].flow = true, KC.rnd(15, 35)
           f.wealth = f.wealth - 150
           KC.S.stats.mines_built = (KC.S.stats.mines_built or 0) + 1
+          KC.mine_crew(fid, t)
           KC.emit({ type = "mine_opened", a = fid, town_sid = t, town_name = KC.TOWN_NAME[t] or t,
                  text = string.format("%s sank a deep mine at %s; metal is worth the risk now.", KC.name(fid), KC.TOWN_NAME[t] or t) })
         end
@@ -1330,6 +1333,30 @@ function KC.GL.finish(fid, f, ok)
   end
 end
 
+-- mine_opened exit: a deep mine sunk near the player puts a small miners' squad of the owner on the road to the town (Traces.request, API only).
+-- Far from the player nothing is spawned (Traces spawns only near the player); the news stays the only trace there. One crew per owner per 20 days.
+function KC.mine_crew(fid, t)
+  local f, I = KC.S.F[fid], KC.CFG.town_info and KC.CFG.town_info[t]
+  if not (f and I and I.x and I.z) then return false end
+  if f.mine_crew_day and KC.DAY - f.mine_crew_day < 20 then return false end
+  local tr = rawget(_G, "KMM_Traces")
+  if type(tr) ~= "table" or not tr.request then return false end
+  local ok, near = pcall(tr.near, I.x, I.z, (tr.window and tr.window(0)) or 6000)
+  if not (ok and near) then KC.gstat("mine_crew_far"); return false end
+  local shift
+  for _, sh in ipairs({ 0, 1 }) do local okp, sid = pcall(tr.tier_pick, fid, sh); if okp and sid then shift = sh; break end end
+  if not shift then return false end
+  local okr, got = pcall(tr.request, { tag = "mine_crew", fid = fid, shift = shift, n = 1, size = 3, from_x = I.x + 4000, from_z = I.z + 4000,
+    to_fid = fid, to_x = I.x, to_z = I.z, persist = true })
+  if okr and got then
+    f.mine_crew_day = KC.DAY
+    KC.gstat("mine_crew")
+    KC.log(string.format("mine_open: %s crew -> %s acted mine_open", KC.name(fid), KC.TOWN_NAME[t] or t))
+    return true
+  end
+  return false
+end
+
 function KC.GL.acted(fid, f, lv, tg)   -- one sign per faction and lever: the goal reached the world
   f.goal_acted = f.goal_acted or {}
   if f.goal_acted[lv] then return end
@@ -1437,7 +1464,8 @@ function KC.GL.own_step(fid, f)
     f.strength = f.strength + 6
     G.n = G.n + 1
     KC.gstat("founded")
-    KC.emit({ type = "settlement_founded", a = fid, town_sid = bs.sid, town_name = bs.name,
+    local okv, gotv = pcall(KC.WSL.request, bs.sid, fid, "found")   -- a variant of the site for the founder when the table has one; else the garrison patrol of Traces stays the only exit
+    KC.emit({ type = "settlement_founded", a = fid, town_sid = bs.sid, town_name = bs.name, variant = (okv and gotv) and true or nil,
            text = string.format("%s raised a new settlement among the ruins of %s.", KC.name(fid), bs.name or "the old world") })
   elseif k == "grow" then
     if f.wealth >= 20 then f.wealth = f.wealth - 6; f.strength = f.strength + 2; G.n = G.n + 1 end
@@ -1727,6 +1755,7 @@ do
   local APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS, WAS_APPLIED = {}, {}, {}, {}, {}, {}, {}
   local FOR_S, ACTIVE, OFF, RUNNING, KICK, LAST_DAY, TOWN_KEYS = nil, false, false, false, false, nil, nil
   local FOR_E   -- T-017: the load-gate epoch the overrides were synced in
+  local PIN = {}   -- town_sid -> { fid, tag }: a variant asked for by another module (W.request), kept while the town has no model owner
 
   local function native() return rawget(_G, "KMM_Native") end
   local function nat_ok()
@@ -1891,12 +1920,15 @@ do
     end
     for t in pairs(SKIPPED) do todo[t] = true end
     for t in pairs(APPLIED) do todo[t] = true end
+    for t in pairs(PIN) do todo[t] = true end
     local list = KC.sorted_keys(todo)
     -- 1) снимаем то, что вернулось исходному владельцу / стало вольным / перестало быть безопасным
     local want_var = {}
     for _, t in ipairs(list) do
-      local fid = own[t]
-      local target = fid and fid ~= KC.ORIG_OWNER[t]
+      local pin = PIN[t]
+      if pin and own[t] then PIN[t] = nil; pin = nil end   -- a model owner now decides the variant
+      local fid = own[t] or (pin and pin.fid)
+      local target = fid and (pin or fid ~= KC.ORIG_OWNER[t])
       local a = APPLIED[t]
       if not target then
         if a then release(t, fid and "returned" or "free") end
@@ -1908,7 +1940,7 @@ do
     end
     -- 2) применяем
     for _, t in ipairs(want_var) do
-      local fid = own[t]
+      local fid = own[t] or (PIN[t] and PIN[t].fid)
       if changed[t] then ST.changes = ST.changes + 1 end
       if APPLIED[t] and APPLIED[t].fid == fid then
         STATUS[t] = "applied"
@@ -1919,6 +1951,11 @@ do
         if v then
           SKIPPED[t] = nil
           if apply(t, fid, v) then
+            if PIN[t] and not PIN[t].told then
+              PIN[t].told = true
+              KC.gstat("town_variants")
+              KC.log(string.format("town_variant: %s -> %s (%s) acted town_variant", KC.TOWN_NAME[t] or t, KC.name(fid), PIN[t].tag or "?"))
+            end
             STATUS[t] = "applied"
             if was_skipped and not changed[t] then ST.applied_retry = ST.applied_retry + 1 end
           else skip(t, fid, "native_fail") end
@@ -1939,6 +1976,7 @@ do
     if not ACTIVE then return end
     pcall(native().ws_clear_all)
     for t in pairs(KC.CFG.town_info or {}) do SEEN[t] = KC.ORIG_OWNER[t] or "~none" end
+    for sid, fid in pairs(KC.S.founded or {}) do if not PIN[sid] then PIN[sid] = { fid = fid, tag = "found", told = true } end end   -- overrides are not saved: founded sites get theirs back
     pass()
   end
 
@@ -1965,9 +2003,27 @@ do
     end
   end
 
+  -- API for other modules (Siege: "damaged gate", Fates, ...): W.has_variant(town_sid, fid) -> bool, true when the table holds a variant of that town for that
+  -- owner (site or town). W.request(town_sid, fid, tag) -> bool: asks for that variant; applied on the next pass (the model's own owner of the town wins).
+  -- W.unrequest(town_sid) drops it. Without the plugin or a variant it only answers false and the caller keeps its own fallback.
+  W.has_variant = function(t, fid)
+    if OFF or not get_lut() then return false end
+    local list = LUT.T[t]
+    if not list then return false end
+    for _, v in ipairs(list) do if LUT.F[v.o] == fid and not v.r then return true end end
+    return false
+  end
+  W.request = function(t, fid, tag)
+    if not (t and fid) or not W.has_variant(t, fid) then return false end
+    if PIN[t] and PIN[t].fid == fid then return true end
+    PIN[t] = { fid = fid, tag = tag }
+    KICK = true
+    return true
+  end
+  W.unrequest = function(t) if PIN[t] then PIN[t] = nil; KICK = true end end
   W.on_event = function() KICK = true end   -- сама сверка - в конце advance (к этому времени leader_outcome уже записал S.pending)
   W.tick = function() run() end
-  W.reset = function() FOR_S, LUT, lut_tried, OFF, KICK = nil, nil, nil, false, false; APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS, WAS_APPLIED = {}, {}, {}, {}, {}, {}, {} end   -- офлайн-тест
+  W.reset = function() FOR_S, LUT, lut_tried, OFF, KICK = nil, nil, nil, false, false; PIN = {}; APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS, WAS_APPLIED = {}, {}, {}, {}, {}, {}, {} end   -- офлайн-тест
   W.inject = function(t) LUT = t; lut_tried = true end
   W.status = function(t) return STATUS[t] end
   W.was_applied = function(t) return WAS_APPLIED[t] == true end

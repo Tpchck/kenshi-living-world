@@ -38,7 +38,7 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
   relations and force back into the model), `declareDead` / `setChainedMode` for unloaded leaders, allied squads to the player via
   `RootObjectFactory:createRandomSquad`, equipment by faction wealth (`createItem`, `Inventory:addItem`, `equipItem`; data wardrobe_tiers.json).
 - Part World: world step, world v2 (unrest, seed, ore, flows, succession, shards, chaos), GOALS (faction goals, strongholds), WS (world_step by phases
-  under the Gov budget), LINKN (town owner change: `KMM_Native.ws_set` of the town-variant states made by tools/streams/ws_own.py).
+  under the Gov budget), LINKN (town owner change: `KMM_Native.ws_set` of the town-variant states made by tools/streams/ws_own.py). Other modules ask a variant by `KC.WSL.request(town_sid, fid, tag)`; founded sites use it. Signs: `town_variant: ... acted town_variant`, `mine_open: ... acted mine_open`.
 - Part Runtime: STORY (turns of the world, about 1.25 years, phase multipliers over params), guarded wrapper (`guarded`, failures to logs/debug.log),
   `on_tick`, `on_hit` (hook `Character::_NV_hitByMeleeAttack`), PERSIST (`on_serialise` / load of the model).
 - Data read: rules/conductor_world.json (factions, towns, shards, warlords, roles, sites, throes, vassals), flee.json, outlaws.json, rivals.json,

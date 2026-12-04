@@ -298,3 +298,11 @@ Holds: build/KMM_Rumors/scripts/init/KMM_Rumors.lua. Run last.
 Done 02.12 (commits 6d7e66a, efc1333, 01cdc3d, 144dc2a, bd39603): waves 1-5 written, not installed. Left NONE/PARTLY: found has no town
 variant (garrison patrol only), convert and slaver victim town (no lever), mine_opened (muted), Fates defect/wounded, carried-man cage,
 RelicRace far fail, Siege damaged gate, unbound siege ended by camp_end (no campaign id: keeps the fallback roll).
+Done 04.12 (Conductor_World): found -> `KC.WSL.request(site, founder, "found")` switches the site's own town variant through LINKN when the table holds one
+(16 of 194 sites do: sign `town_variant: <site> -> <faction> (found) acted town_variant`); the garrison patrol stays (event field `variant`). Same API
+(`has_variant`, `request`, `unrequest`) is for Siege "damaged gate" later. mine_opened -> `KC.mine_crew`: a miners' squad through Traces.request tag
+mine_crew, only near the player, one per owner per 20 days (`mine_open: ... acted mine_open`); far away the news stays the only trace.
+convert: stays NONE on purpose. It is a relation step toward a neighbour (add_rel, add_trust): nothing is converted in the world (no town, squad or
+state changes hands), so no lever exists; its effect is the relation itself, seen in rank and trade. Slaver victim town: the variant table holds only
+owner -> own world state pairs (tools/streams/ws_own.py); no enslaved or emptied state of a town exists in the data, so no lever; the slave_raid already
+ends in the Tempo slave_caravan and refugees. Unproven: the plugin applies a site variant for a ruin with no model owner; mine crew spawn in game.
