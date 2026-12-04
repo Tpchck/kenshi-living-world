@@ -6,6 +6,17 @@ Third-party edit (owner, 01.12): WorkForCats.ini of workshop 3802290991, WageAtS
 backup backup/third_party/WorkForCats_20261201/. A Steam update restores the old values.
 02.12: Traces and Fix sid shifts accepted (rules/sid_lock_accept.json, ADR 0005); corridors Dark Reavers 0.07, Red Hive 0.09.
 
+## Session 03.12 19:18-19:59 (read 04.12): no crash, no Lua error, probes ok=47 fail=0, 5 reloads, campaign day 2.5
+Confirmed in game: journal echo on screen (x2); routine bias armed -> proven, lock removed (Native bed_biased 9178); all trace hooks
+reached incl. take_money; hook day edge (poll_first=1, edge_first=0: the poll saw the day before the engine edge); acted waylay with
+a vanilla package on the band; assassin order 1 (sent 0); hazard cells 25; duel offers 5; nemesis born, 21 NPC names, one fell.
+Defects: (1) weapon moves have never taken a weapon in any session (wpn taken 0; every FAIL is "hasItem unreadable"):
+Inventory::hasItem has two overloads (GameData*,int / Item*), the binding call fails under pcall and NAT.WPN.held returns nil
+without the item-list fallback (KMM_Traces.lua NAT.WPN.held). (2) session_report flags Combat Tweaks constants as [!] although
+rules/streams/fix.json vanilla_combat is off (ADR 0008 amendment 2): the check must honour enabled=false.
+Not seen (early game, no base, no campaigns): goal garrison/courier, ruin_empty, slave_caravan, siege_sortie, camp_end, b_built,
+townsfolk, bribe, rank. Steam updated CATO V4.mod and SquadAutonomy.mod since the install.
+
 ## Built since the last install (git log --since=2026-12-01)
 - 01.12 and 02.12 waves (installed 02.12 16:38, detail in git log): demand ladder, thief alarm, townsfolk, Rumors echo, wild ecology,
   wardrobe, prices, wolf patrol eats downed bodies, ruins and house loot, Traces road hazards and assassins, elite variants.
@@ -39,6 +50,7 @@ offer, blood_hunt, night addon, hunter-beast relations, wolves eating downed bod
 picks as min..max; exit waves: all new levers above, routine bias effect, waylay bands far from the player. Installed combat is not vanilla (third-party layer). XP curve 5/30 kept (ADR 0012). Paused: faction temper, extortionists (git stash "paused 27.11").
 
 ## Next
+0. Fix the two defects of session 03.12 (above): wpn held() fallback to the item list on a failed hasItem; vanilla_combat check.
 1. Read the next session (new signs too: `trace hooks skipped`, waylay_visible, siege_sortie, ruin_empty_busy, courier_noplan,
    evicted_low, garrison_dup; a lock in state/ after a session = crash there).
 2. Tool: tools/session_report.py (signs above, plus hookbus day, goal ... acted, actor_rival).
