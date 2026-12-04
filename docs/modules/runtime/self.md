@@ -68,4 +68,5 @@ last_verified: 2026-11-23
   site); N > 0 with `hook_calls=0` = it runs, but not during holds.
 
 ## Duplicates
+- B3 (final): Self has no flee number; `flee_by_data` reads the faction ratio only, and the engine runs the flight (Self issues no second `runAway` at that threshold). What stays Self's, because the data ratio cannot say it: `surrender` (a weak faction type, leader down, `surrender_loss_share`), `avoid` (tier gap against the player, a ratio cannot see gear), shelter destination, KO window. A faction with no ratio holds to the end.
 - Stream behavior raises vanilla `run away ratio` per faction; Self executes it and decides only where data has no value.

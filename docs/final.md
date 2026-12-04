@@ -63,9 +63,9 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 ### B. Systems the player meets: finish, do not widen
 | # | system | owner | strokes left | status |
 |---|---|---|---|---|
-| B1 | Named rivals and wanted gangs | Nemesis + Outlaws, posters via Bounties Galore boards | recognition through vanilla tags; one bounty loop | work |
+| B1 | Named rivals and wanted gangs | Nemesis + Outlaws; one bounty path (Outlaws add_bounty/add_base), no double per deed; recognition by the engine bounty threshold and synergy posters | bounty mods' own raises on the same person unchecked | done (birth, names), rest built |
 | B2 | Squads in the world | Traces, the only materialiser | place persistent squads at the event site on vanilla AI, not only near the player | work |
-| B3 | Flight, shelter, KO window | Self; threshold left to data (stream behavior) | drop Self's own threshold | work |
+| B3 | Flight, shelter, KO window | flight by data ratio only (flee_by_data); Self keeps surrender, avoid, shelter, KO window | none | built |
 | B4 | Sieges of towns | Siege | none beyond signs | built |
 | B5 | One news channel | Rumors: tells only events that left an object in the world | drop lines with no object | work |
 | B6 | Player verbs | Diplo seal and duels, Cut/Native menus | none | done (duels), rest built |
@@ -82,7 +82,7 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | C4 | After the boss falls | one owner writing vanilla/Reactive World states | GangFate, Bridge weak, Conductor succession | work |
 | C5 | Elite squads | the module decides, the vanilla special-squad lock executes (done in T-003; elite.md "C5 merge") | none | done |
 | C6 | Wild and roads | Herds and Predators by API: one `Predators.beast_pack` for pack-after-prey | in-game proof of the pack path | built (not installed) |
-| C7 | Rackets | Outlaws racket | Turf | work |
+| C7 | Rackets | Outlaws alone writes the racket, Turf answers who takes (turf.md "C7 merge") | none | done (ownership by API) |
 | C8 | Relations | one write path `KC.rel_delta` in Conductor Sync; Bridge help and ripple go through it, no longer booked as a vanilla hit | ripple path unproven in game | built (not installed) |
 
 ### D. Replace by existing content

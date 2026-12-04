@@ -23,6 +23,16 @@ ADR 0013 stage 8 (playtest word 28.11): gangs that sell drugs fight over the mar
   raid itself moves goods between the two gangs' hubs as before.
 - Reserved states are set through KMM_Native.ws_set, only on a difference, again after a load (check every 20 s).
 
+## C7 merge (Turf beside the Outlaws racket)
+One record, one writer, by API. Checked in code, no state has two writers:
+- Turf side (KC.TF, KMM_Conductor_World.lua:675-695) only answers: `KC.TF.taker(town)` / `KC.TF.takers()`; it writes no field of `S.stock.towns`.
+- Outlaws owns the racket record: `racket`, `racket_by`, `racket_g`, `racket_turf` are written only in KMM_Outlaws.lua (`racket_mark` for an outlaw's
+  racket, `turf_marks` for the holder's take, `racket_unmark` keeps a turf mark until it runs out); KMM_Stock only reads them and clears an expired mark.
+- Who may take money in a turf town is decided in `M.racket_taker` (holder or its ally works it, a rival racketeer is kept out); a war, headless or
+  vanished holder gives free ground. Price path: KMM_Stock `tgm.racket`, one path for both.
+- The holder's own food-route block (KMM_Conductor_Econ.lua:184) reads `KC.TF.taker` too, as a read.
+No double found, no redirect needed. Switch: params.outlaws `racket_turf`.
+
 ## State and switches
 rules/turf.json `enabled`. No plugin: the records and prices run, no turf squad spawns.
 

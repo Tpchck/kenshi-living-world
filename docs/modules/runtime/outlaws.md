@@ -68,6 +68,7 @@ last_verified: 2026-11-23
 ## Duplicates
 - NPC bounty growth has one owner: Outlaws. Nemesis rivals (`o.pg`) get their flat daily and per-meeting sums through `M.add_base(o, amt, deed)` (base `o.bb`, deed counted only for a meeting and only when the scaled amount is above 0), then B1 grows them by percent like any hunted record.
 - Posters: stream synergy `posters` makes WANTED posters for bosses; Outlaws owns the 8-14 model criminals only.
+- B1 check (final C7/B1): every NPC bounty sum goes through `add_bounty` (world deed, one per victim and kind per day), `add_base` (Nemesis rival: daily flat and a new meeting, never a world deed: `to_player` deeds are skipped by `on_deed`) or the Fates hero record `h.bb` (a different record, never an outlaw `o`); Traces only reads bounties. No bounty is raised twice for one deed. Recognition stays on the engine's own bounty threshold and the stream synergy `recognition` and `posters` (no new tag, no UI).
 - Vanilla bounty hunters execute; Outlaws spawns no hunters of its own.
 
 ## Far outcomes leave a trace (exit wave 3)
