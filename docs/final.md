@@ -107,7 +107,7 @@ Only existing items, characters and places; each pick cites its data and passes 
 | F2 | Anti-Slavers: relics given pointedly | Bo: Talon Armor MkIV; Jaegar: Samidare Tachi | more named members when found | built (not installed) |
 | F3 | Other named characters and places worked through one by one: uniques, faction leaders, landmark towns, ruins | merged data, mods' own lore | a list per batch, then data | open |
 | F4 | Jokes and easter eggs kept | no stream strips Tinfist's inventory (checked 04.12) | others one by one in F3 | done (checked) |
-| F5 | Grimdark volume: cruelty, humiliation, black humour, absurdity | the merged mods' own lines, packages and events (captive beatings, executions, slaver and cannibal acts, mockery lines, absurd encounters) | inventory what exists and what is rare, gated or cut; raise it on existing levers; check no stream cleans it | open |
+| F5 | Grimdark volume: cruelty, humiliation, black humour, absurdity | stream grimdark: victory taunts over the downed and looting barks of the mods heard far more often (112 dialogues); torture, slave, cannibal barks already at 100 % (docs/ideas/grimdark.md) | unused cruel AI packages of the mods (slavers grabbing prisoners, nests eating prisoners) onto their own squads | built (not installed), rest open |
 | F6 | One world from all stories (Dark Tower madness) | every mod's story, factions, places and items tied to the others by existing hooks (relations, shared places, enemies, items, lines); the frame from data ("things that came from nowhere") | lead designer: map of all stories and their links, then one lore check, then data batches | open |
 
 ### E. Final pass (owner's word)

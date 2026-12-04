@@ -25,6 +25,8 @@ def build(ctx, s, rules):
     junk_unlink(ctx, s, rules)
     import lorefit   # T-011 step 3 / T-010 step 6: stubs, copies, names; rules/streams/lorefit.json
     lorefit.build(ctx, s, rules)
+    import grimdark   # F5: floors on existing victory / looting barks; rules/streams/grimdark.json
+    grimdark.build(ctx, s)
     town_squads(ctx, s, rules.get("town_squads") or {})   # refs only; before the caps and race steps, which then cover the squad
     homeless_faction(ctx, s, rules)
     xp_curve(ctx, s, rules)
