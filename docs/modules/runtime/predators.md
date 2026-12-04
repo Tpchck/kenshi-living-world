@@ -8,7 +8,7 @@ files:
   - "build/KMM_Conductor/scripts/init/KMM_Predators.lua"
   - "build/KMM_Conductor/_dev/test_predators.py, test_y4_ambush.py, test_s1_soul.py"
 
-depends_on: ["KMM_Conductor", "KMM_Traces", "KMM_Herds"]
+depends_on: ["KMM_Conductor", "KMM_Traces"]
 last_verified: 2026-11-23
 ---
 # Predators

@@ -13,6 +13,7 @@ run(_lh.stubs(TMP), "stubs")
 run("math.randomseed(20261113)", "seed")
 for _f in sorted(__import__("glob").glob(B + r"\KMM_Conductor*.lua")): run(open(_f, encoding="utf-8").read(), _f.split("\\")[-1])
 run(open(B + r"\KMM_Traces.lua", encoding="utf-8").read(), "KMM_Traces.lua")
+run(open(B + r"\KMM_Predators.lua", encoding="utf-8").read(), "KMM_Predators.lua")
 run(open(B + r"\KMM_Herds.lua", encoding="utf-8").read(), "KMM_Herds.lua")
 run(r'''
 N, FAILS = 0, {}

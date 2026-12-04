@@ -432,6 +432,20 @@ function SQ.tick(C)
   for i = #list, 1, -1 do list[i] = nil end
   for i, r in ipairs(keep) do list[i] = r end
 end
+-- C6: the one "pack after prey" sequence (prey lookup, assault package, log, request). Callers keep their own cooldown and bookkeeping.
+-- spec = { x, z, r, n, skip = {fid=true}, job = Traces job (without target_handle/pkg), need_prey = bool, say = function(info) -> log text }
+-- returns ok, prey_handle, info; with need_prey and no weak prey nothing is requested (ok nil, prey nil).
+function M.beast_pack(spec)
+  local T = T_(); if not (T and T.request and spec and spec.job) then return nil end
+  local ph, info
+  if T.prey then local okp, a1, a2 = pcall(T.prey, spec.x, spec.z, spec.r, spec.n, spec.skip); if okp then ph, info = a1, a2 end end
+  if not ph and spec.need_prey then return nil end
+  if ph then
+    spec.job.target_handle, spec.job.pkg = ph, "assault"
+    if spec.say then local oks, txt = pcall(spec.say, info); if oks and txt then dlog(txt) end end
+  end
+  return T.request(spec.job), ph, info
+end
 -- on_spawn засады: наряд ядра каждому отряду, кто не принял - старый приказ addOrder
 function M.ambush_hold(pls, x, z, hours, fid)
   local C = C_(); if not (C and C.day and C.state) then return order_squad(pls, x, z, "hold") end
@@ -688,14 +702,12 @@ local function visible(C, e)
         else
           local sh = (n.power >= 3 and 1) or (n.power >= 2 and 0) or -1
           -- T-003 P2: the ambush goes after the weakest loaded NPC squad on the section (not the player); none -> it holds the road
-          local ph, pinfo
-          if T.prey then local okp, a1, a2 = pcall(T.prey, n.x, n.z, M.pp("prey_r") or 7000, M.pp("prey_n") or 2, { [n.fid] = true }); if okp then ph, pinfo = a1, a2 end end
-          if ph then dlog(string.format("ambush %s goes after %s squad %s (%d/%d standing, %d from the nest)", tostring(k), tostring(pinfo and pinfo.fid),
-                                        tostring(pinfo and pinfo.pkey), pinfo and pinfo.standing or -1, pinfo and pinfo.n or -1, pinfo and pinfo.d or -1)) end
-          ok = T.request({ tag = "predator_ambush", fid = n.fid, shift = sh, n = math.min(3, 1 + math.floor(n.power / 2)), size = math.min(6, 3 + math.floor(n.power)),
-                           from_x = n.x, from_z = n.z, to_fid = n.owner, to_x = n.x, to_z = n.z, persist = true,
-                           target_handle = ph, pkg = ph and "assault" or nil,
-                           on_spawn = function(pls) if not ph then M.ambush_hold(pls, n.x, n.z, CFGP.hold_h + CFGP.hold_pp * (n.power or 1), n.fid) end end })
+          local job = { tag = "predator_ambush", fid = n.fid, shift = sh, n = math.min(3, 1 + math.floor(n.power / 2)), size = math.min(6, 3 + math.floor(n.power)),
+                        from_x = n.x, from_z = n.z, to_fid = n.owner, to_x = n.x, to_z = n.z, persist = true }
+          job.on_spawn = function(pls) if not job.target_handle then M.ambush_hold(pls, n.x, n.z, CFGP.hold_h + CFGP.hold_pp * (n.power or 1), n.fid) end end
+          ok = M.beast_pack({ x = n.x, z = n.z, r = M.pp("prey_r") or 7000, n = M.pp("prey_n") or 2, skip = { [n.fid] = true }, job = job,
+                              say = function(pinfo) return string.format("ambush %s goes after %s squad %s (%d/%d standing, %d from the nest)", tostring(k), tostring(pinfo and pinfo.fid),
+                                        tostring(pinfo and pinfo.pkey), pinfo and pinfo.standing or -1, pinfo and pinfo.n or -1, pinfo and pinfo.d or -1) end })
         end
         if ok then stat(e, pat and "vis_patrol" or "vis_ambush") end
         return

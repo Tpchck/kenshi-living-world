@@ -33,7 +33,7 @@ The module decides; the data rows execute; no second copy of the same squad or e
 |---|---|---|---|
 | rival and revenge on the player | Nemesis, Outlaws | synergy revenge + ladder campaigns, vanilla bounties, posters | Traces skips a hunt when a vanilla campaign already runs (T-001 H) |
 | wanted men | Outlaws | synergy posters, `unfairAddToBounty`, HUNT_BOUNTIES hunters | — |
-| elite squads | Elite (faction wealth → ws lock) | FACTION special squads, ws "player enemy" in the elite stream | two gates for one squad: merge into one (T-003) |
+| elite squads | Elite (faction wealth → ws lock) | FACTION special squads, ws "player enemy" in the elite stream | one gate: the module decides, the data lock executes (elite.md "C5 merge") |
 | town trade | Stock, Town (porters) | shoppingecon, FixShoppingWages, vanilla restock | Town back in T-003 |
 | squads in the world | Traces, Siege, RelicRace, Herds, Fates, Veterans | biome homeless spawns, Faction Caravans, campaigns | persistent squads only (concept rule 2): Siege and RelicRace spawn through Traces — check (T-003) |
 | bars and survivors | Veterans (who enters, from real events) | living survivors rows, 75 bar squad rows | T-003 |

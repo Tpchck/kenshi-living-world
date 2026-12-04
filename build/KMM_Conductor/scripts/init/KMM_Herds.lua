@@ -302,12 +302,20 @@ H.request = function(e, day, tag, h, fid, sid, size, x, z, role, prey_h)
   -- T-003 rule 2: persistent, vanilla AI; nobody aims at the player (the herd roams, hunters hunt, the pack goes after its prey)
   local job = { tag = tag, fid = fid, sid = sid, shift = role == "hunt" and 0 or nil, n = 1, size = size, from_x = fx, from_z = fz,
                 to_fid = to_fid, to_x = nx.x, to_z = nx.z, persist = true }
-  if role == "pred" then job.target_handle, job.pkg = prey_h, "assault" end
   job.on_spawn = function(pls, bx, bz, keys)
     local oks, err = pcall(H.spawned, role, h, bx or x, bz or z, keys, pls)
     if not oks then log("on_spawn failed: " .. tostring(err)) end
   end
-  local ok = T.request(job)
+  local ok, pinfo, noprey
+  if role == "pred" then
+    -- C6: the pack-after-prey sequence lives in Predators (beast_pack); no weak prey near the trail -> no request
+    local PR = rawget(_G, "KMM_Predators")
+    if not (PR and PR.beast_pack) then H.gov("why", "no Predators module"); return false, nil, true end
+    local okr, ph
+    okr, ph, pinfo = PR.beast_pack({ x = x, z = z, r = P.pred_prey_r, n = P.pred_prey_n, skip = { [fid or ""] = true }, job = job, need_prey = true })
+    if not ph then return false, nil, true end
+    ok = okr
+  else ok = T.request(job) end
   H.asked = true
   if not ok then H.gov("why", "Traces refused the request") end
   if ok then
@@ -320,7 +328,7 @@ H.request = function(e, day, tag, h, fid, sid, size, x, z, role, prey_h)
     H.stats.req = H.stats.req + 1
     log(string.format("%s of %s requested: %s, size %d, persistent (vanilla AI)", role, tostring(h.id), tostring(fid), size or 0))
   end
-  return ok
+  return ok, pinfo
 end
 
 H.materialize = function(day)
@@ -349,17 +357,15 @@ H.materialize = function(day)
       if ps and T.prey then
         local px, pz = H.pos(h, day - P.pred_delay)
         if day - (st.cd_pred or -1e9) >= P.cooldown_days and T.near(px, pz, P.near_r) then
-          local skip = { [ps.fid or ""] = true }
-          local okp, ph, info = pcall(T.prey, px, pz, P.pred_prey_r, P.pred_prey_n, skip)
-          if okp and ph then
-            local sid, n = H.pick_sq(ps, P.pred_size[1], P.pred_size[2])
-            if sid and H.request(e, day, "herd_pred", h, ps.fid, sid, n, px, pz, "pred", ph) then
-              H.stats.pred = H.stats.pred + 1
-              log(string.format("pred pack %s after %s squad %s (%d/%d standing, %d from the trail of %s)", tostring(h.pred), tostring(info and info.fid),
-                tostring(info and info.pkey), info and info.standing or -1, info and info.n or -1, info and info.d or -1, tostring(h.id)))
-              return
-            end
-          else
+          local sid, n = H.pick_sq(ps, P.pred_size[1], P.pred_size[2])
+          local okq, info, noprey = false, nil, false
+          if sid then okq, info, noprey = H.request(e, day, "herd_pred", h, ps.fid, sid, n, px, pz, "pred") end
+          if okq then
+            H.stats.pred = H.stats.pred + 1
+            log(string.format("pred pack %s after %s squad %s (%d/%d standing, %d from the trail of %s)", tostring(h.pred), tostring(info and info.fid),
+              tostring(info and info.pkey), info and info.standing or -1, info and info.n or -1, info and info.d or -1, tostring(h.id)))
+            return
+          elseif noprey then
             st.cd_pred = day - P.cooldown_days + 0.5   -- никого слабого: проверить снова через полдня
             H.stats.no_prey = H.stats.no_prey + 1
             H.gov("why", "no weak prey by the herd trail")
