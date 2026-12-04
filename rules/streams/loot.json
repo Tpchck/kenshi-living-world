@@ -11,6 +11,7 @@
   "crossbows": 2,
   "arms_max": "T2",
   "weight": 40,
+  "ammo_weight": 120,
   "items_count": 5,
   "seed": 9031
  },

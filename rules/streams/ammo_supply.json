@@ -1,0 +1,8 @@
+{
+ "_doc": "B9 (playtest 04.12: little ammo, often no scatter shells): after every stream, a shop list that sells a gun sells its ammo (CROSSBOW 'ammo' link) with weight at least ratio x the summed weight of its guns in that list. Written by tools/streams/economy.py ammo_supply (called at the end of the fix stream); counters ammo_supply:*. Not a stream file of its own.",
+ "enabled": true,
+ "ratio": 3,
+ "min_weight": 100,
+ "max_ammo_share": 0.4,
+ "_why": "ratio: one restock draw hits the gun about as often as one of its three bolts or shells; max_ammo_share keeps ammo under 40 % of a list's total weight (the required weights scale down together); min_weight is the floor of one new ammo row."
+}

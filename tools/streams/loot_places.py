@@ -128,6 +128,11 @@ def apply_shops(ctx, s, syn):
             rng.shuffle(pool)
             if pool and int(SH.get(key, 0)) > 0:
                 refs[cat_] = [Ref(sid, int(SH.get("weight", 40)), 0, 0) for sid in pool[:int(SH[key])]]
+                if cat_ == "crossbows":   # every gun comes with its own ammo (B9: a gun without ammo cannot be shot)
+                    ammo = sorted({a.target for sid in pool[:int(SH[key])] for a in M[sid].refs.get("ammo", []) if a.target in M})
+                    if ammo:
+                        refs["items"] = [Ref(a, int(SH.get("ammo_weight", 120)), 0, 0) for a in ammo]
+                        s.report["loot_shop_ammo_refs"] += len(ammo)
         if not refs:
             s.report["loot_shop_empty:" + cid] += 1
             continue

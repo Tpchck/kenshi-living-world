@@ -431,6 +431,8 @@ def build(ctx, s, rules):
     loot_places.apply(ctx, s, syn)   # T-009 step 3: lair treasure by the owner's loot group (rewrites the refs the treasure step added)
     import cyber
     cyber.apply(ctx, s, syn)   # T-014 step 2: limb prices, limb shops and loot, augmented warbands (rules/streams/cyber.json)
+    import economy
+    economy.ammo_supply(ctx, s)   # B9: a list that sells a gun sells its ammo; after every step that fills or copies shop lists
     RSr = rules.get("race_slots") or {}
     mon_rep = {}
     if race_state is not None and RSr.get("enabled"):

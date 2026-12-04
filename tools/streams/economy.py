@@ -14,6 +14,7 @@ import re
 import struct
 import zlib
 
+import kmod
 from kmod import F32, Ref
 from _shared import money_norm, role_of, GunGeo
 import _shared
@@ -242,18 +243,136 @@ def _gun_geo(ctx, s, rules):
         ps = lpos.get(vl.sid)
         m = sum(GG.mult(p) for p in ps) / len(ps) if ps else geo["unknown_mult"]
         s.report["geo_lists_located" if ps else "geo_lists_unlocated"] += 1
+        left = set()   # ammo of the guns the list still sells after this pass (a gun and its ammo stay or go together)
         for c in ("crossbows", "crossbow blueprints", "items"):
             drop = []
             for r in vl.refs.get(c, []):
                 it = M.get(r.target)
                 if it is None or not (r.target in fire if c != "items" else (it.type_name == "ITEM" and ammo.search(it.name or ""))):
+                    if c == "crossbows" and it is not None and it.type_name == "CROSSBOW":
+                        left |= {a.target for a in it.refs.get("ammo", [])}   # a gun the pass does not touch stays
                     continue
                 s.report["geo_refs_seen:" + ("ammo" if c == "items" else "gun")] += 1
+                if c == "items" and r.target in left:
+                    s.report["geo_ammo_kept_for_gun"] += 1
+                    continue
                 if (zlib.crc32((vl.sid + "|" + r.target).encode()) ^ geo["seed"]) % 10000 >= min(1.0, m) * 10000:
                     drop.append(r.target)
+                elif c == "crossbows":
+                    left |= {a.target for a in it.refs.get("ammo", [])}
             if drop:
                 s.change(vl.sid, del_refs={c: drop})
                 s.report["geo_refs_dropped:" + ("ammo" if c == "items" else "gun")] += len(drop)
+
+
+_AMMO_CATS = ("items", "containers", "clothing", "weapons", "crossbows", "robotics")
+
+
+def _cur(ctx, s, sid, cat):
+    """Refs of a record as they will be after the running stream (context plus its delta; a record the stream made is read whole)."""
+    d = s.mb.items.get(sid)
+    base = ctx.M[sid].refs.get(cat, []) if sid in ctx.M else []
+    if d is not None and d.change == kmod.CHANGE_NEW:
+        return list(d.refs.get(cat, []))
+    out = {r.target: r for r in base}
+    if d is not None:
+        for r in d.refs.get(cat, []):
+            if (r.v0, r.v1, r.v2) == kmod.DELETED_REF:
+                out.pop(r.target, None)
+            else:
+                out[r.target] = r
+    return list(out.values())
+
+
+def ammo_supply(ctx, s):
+    """B9: a vendor list that sells a gun sells its ammo; ammo weight >= ratio x the summed weight of the guns that use it in that list
+    (rules/streams/ammo_supply.json). A list is only given an ammo row when a squad that uses it has that ammo in none of its lists
+    (the sibling-list design of vanilla stays); an ammo already in the list is raised, never lowered. Counters ammo_supply:*."""
+    cfg = json.load(open(KMM_ROOT + r"/rules/streams/ammo_supply.json", encoding="utf-8"))
+    if not cfg.get("enabled"):
+        return
+    M = ctx.M
+    ratio, floor, cap = cfg["ratio"], cfg["min_weight"], cfg["max_ammo_share"]
+    ammo_of = {}
+    for it in M.values():
+        if it.type_name == "CROSSBOW":
+            ammo_of[it.sid] = [a.target for a in it.refs.get("ammo", []) if a.target in M]
+    all_ammo = {a for v in ammo_of.values() for a in v}
+    lists = {v.sid for v in ctx.all("VENDOR_LIST")} | {sid for sid, d in s.mb.items.items() if d.type_name == "VENDOR_LIST" and d.change == kmod.CHANGE_NEW}
+    squads = {q.sid for q in ctx.all("SQUAD_TEMPLATE")} | {sid for sid, d in s.mb.items.items() if d.type_name == "SQUAD_TEMPLATE" and d.change == kmod.CHANGE_NEW}
+    users = {}   # list sid -> squads
+    sq_lists = {}
+    for q in sorted(squads):
+        ls = [r.target for r in _cur(ctx, s, q, "vendors") if r.target in lists]
+        sq_lists[q] = ls
+        for v in ls:
+            users.setdefault(v, []).append(q)
+    has = {}
+    for v in lists:
+        has[v] = {r.target: r for r in _cur(ctx, s, v, "items")}
+
+    def squads_gun_no_ammo():
+        n = 0
+        for q, ls in sq_lists.items():
+            need, got = set(), set()
+            for v in ls:
+                need |= {a for r in _cur(ctx, s, v, "crossbows") for a in ammo_of.get(r.target, ())}
+                got |= {r.target for r in _cur(ctx, s, v, "items")}
+            if need - got:
+                n += 1
+        return n
+    s.report["ammo_supply:squads_gun_no_ammo_before"] = squads_gun_no_ammo()
+    for v in sorted(lists):
+        if v not in users:
+            continue
+        gw = {}   # ammo -> summed weight of its guns in this list
+        for r in _cur(ctx, s, v, "crossbows"):
+            for a in ammo_of.get(r.target, ()):
+                gw[a] = gw.get(a, 0) + max(1, r.v0)
+        if not gw:
+            continue
+        need = {}
+        for a, w in gw.items():
+            cur = has[v].get(a)
+            if cur is None:
+                if any(a not in {r.target for l2 in sq_lists[q] for r in _cur(ctx, s, l2, "items")} for q in users[v]):
+                    need[a] = max(floor, ratio * w)
+            elif cur.v0 < ratio * w:
+                need[a] = ratio * w
+        if not need:
+            continue
+        total = sum(r.v0 for c in _AMMO_CATS for r in _cur(ctx, s, v, c))
+        other_ammo = sum(r.v0 for a, r in has[v].items() if a in all_ammo and a not in need)
+        rest = total - other_ammo - sum(has[v][a].v0 for a in need if a in has[v])   # list weight that is not ammo
+        room = cap / (1 - cap) * rest - other_ammo
+        want = sum(need.values())
+        k = min(1.0, max(room, 0) / want) if want else 1.0
+        d = s.mb.items.get(v)
+        made = d is not None and d.change == kmod.CHANGE_NEW
+        add, fixed = [], 0
+        for a, w in sorted(need.items()):
+            w = int(w * k)
+            cur = has[v].get(a)
+            if cur is None:
+                if w < 1:
+                    continue
+                add.append(Ref(a, w, 0, 0))
+                s.report["ammo_supply:refs_added"] += 1
+            elif w > cur.v0:
+                if made:
+                    cur.v0 = w
+                else:
+                    s.change(v, set_refs={"items": [Ref(a, w, cur.v1, cur.v2)]})
+                    s.overrides.add((v, "r:items>" + a))
+                s.report["ammo_supply:weights_raised"] += 1
+                fixed = 1
+        if add:
+            s.add_refs(v, "items", add)
+            for r in add:
+                s.overrides.add((v, "r:items>" + r.target))
+            fixed = 1
+        s.report["ammo_supply:lists_fixed"] += fixed
+    s.report["ammo_supply:squads_gun_no_ammo_after"] = squads_gun_no_ammo()
 
 
 def excluded_items():
