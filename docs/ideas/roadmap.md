@@ -119,7 +119,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | id | status | evidence / what is left | vanilla ref | left |
 |---|---|---|---|---|
 | H1 | BUILT | 07a0923 roads.holds | | |
-| H2 | PARTLY | fill rule read 705d81a, a2b84bc; house loot x2 71e11bd, ruin loot x1.5 aad5565; item spawns fields wait for a save town | | D (fill rule unread), M, loot_places.py |
+| H2 | BUILT (data) | fill rule read 705d81a, a2b84bc; homes stock the culture shop list (stream-economy.md); house loot x2 71e11bd, ruin loot x1.5 aad5565; item spawns fields wait for a save town | | D (fill rule unread), M, loot_places.py |
 | H3 | BUILT | d3f6b59 research links | | |
 | H4 | BUILT | 1aaedb3 relic expeditions, RelicRace | | |
 | H5 | BUILT | Town "a town at work" (town.md:22) | | |

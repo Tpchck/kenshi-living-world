@@ -14,6 +14,10 @@
   "items_count": 5,
   "seed": 9031
  },
+ "home": {
+  "enabled": true,
+  "_why": "H2: non-trader resident squads used by towns of one culture add that culture's shop list to their vendors, so houses hold the culture's own armour and weapons."
+ },
  "lair": {
   "enabled": true,
   "min_items": 12,

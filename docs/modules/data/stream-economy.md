@@ -37,6 +37,7 @@ last_verified: 2026-11-23
 
 - Shop lists per culture (T-009 step 3, written by the fix stream, tools/streams/loot_places.py): VENDOR_LIST `KMM Loot shop <culture>` with armour, weapons and
   crossbows the culture makes (arms tier T2 and below, the lowest town shop ceiling), added to the trader squads of its factions after elite_trophy.
+- Home stock (H2, loot_places.apply_homes, switch rules/streams/loot.json home.enabled): the containers of a town's houses are filled from the `vendors` of its resident squads (docs/engine/world.md), so a non-trader resident squad used only by towns of one culture gets that culture's shop list too (no new record). Counters `loot_home_squads` (and `:<culture>`), `loot_home_shared_skipped`, `loot_home_no_list`. Sign: faction-made arms and clothes in house containers of that faction's towns in a save (unproven; the save holds no such town).
 - Local smiths by land (E8): closed, no new code. The culture shop lists above already stock every trader squad of a culture (smiths and weapon vendors among them) with the armour, weapons and crossbows its land makes, never above T2 (counters `loot_shop_lists` 14, `loot_shop_squads` 168). Weapon chances of the variants stay with weapon_share (wardrobe stream); gear is only added, never downgraded.
 
 ## State and switches

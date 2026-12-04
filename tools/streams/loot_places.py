@@ -106,6 +106,7 @@ def apply_shops(ctx, s, syn):
         cid = LG.culture_of(M[sq.refs["faction"][0].target].name, tbl)
         if cid and tbl["groups"][cid]["shop"] is not False:
             by_cult.setdefault(cid, []).append(sq)
+    shops = {}
     for cid in sorted(by_cult):
         G = tbl["groups"][cid]
         rng = random.Random(SH.get("seed", 9031) + zlib.crc32(cid.encode()))
@@ -139,4 +140,49 @@ def apply_shops(ctx, s, syn):
             s.report["loot_shop_squads"] += 1
         s.report["loot_shop_lists"] += 1
         s.report["loot_shop_items"] += sum(len(v) for v in refs.values())
+        shops[cid] = vl.sid
     reg.save()
+    apply_homes(ctx, s, shops)
+
+
+def apply_homes(ctx, s, shops):
+    """H2: the containers of a town's houses take the lists of its resident squads (docs/engine/world.md), so a non-trader resident
+    squad used only by towns of one culture also gets that culture's shop list ("KMM Loot shop <culture>": its own armour, weapons and
+    crossbows): a faction's buildings hold its own crafted things. No new record. A squad shared by towns of several cultures, a trader,
+    bar and roaming squads, and towns of a culture without a shop list are skipped. Switch loot.json home.enabled. Counters loot_home_*."""
+    HM = (LG.rules().get("home") or {})
+    if not HM.get("enabled") or not shops:
+        return
+    M = ctx.M
+    tbl = LG.table()
+    cult, other = {}, set()
+    for town in sorted(ctx.all("TOWN"), key=lambda q: q.sid):
+        if town.values.get("REMOVED") or not town.refs.get("faction") or town.refs["faction"][0].target not in M:
+            continue
+        f = M[town.refs["faction"][0].target]
+        cid = LG.culture_of(f.name, tbl)
+        lst = list(town.refs.get("residents", []))
+        if not town.values.get("residents override"):
+            lst += list(f.refs.get("residents", []))
+        for r in lst:
+            if r.target in M:
+                cult.setdefault(r.target, set()).add(cid)
+        other.update(r.target for c in ("roaming squads", "bar squads") for r in town.refs.get(c, []))
+    for sid in sorted(cult):
+        q = M[sid]
+        cs = cult[sid]
+        if q.type_name != "SQUAD_TEMPLATE" or q.values.get("REMOVED") or q.values.get("is trader") or sid in other or not q.refs.get("vendors"):
+            continue
+        if len(cs) != 1:
+            s.report["loot_home_shared_skipped"] += 1
+            continue
+        lid = shops.get(next(iter(cs)))
+        if not lid:
+            s.report["loot_home_no_list"] += 1
+            continue
+        if any(r.target == lid for r in q.refs["vendors"]):
+            continue
+        ex = q.refs["vendors"][0]
+        s.add_refs(sid, "vendors", [Ref(lid, ex.v0, ex.v1, ex.v2)])
+        s.report["loot_home_squads"] += 1
+        s.report["loot_home_squads:" + next(iter(cs))] += 1

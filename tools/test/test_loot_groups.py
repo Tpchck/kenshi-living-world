@@ -80,5 +80,33 @@ if not (got[0].startswith("9-loot:lair:bandits_dust:junk") and got[1] == "common
     bad.append("lair lists not swapped as planned: %s" % got)
 if len(made_items.get("9-loot:lair:bandits_dust:junk", ("", {"items": []}))[1]["items"]) != 10:
     bad.append("lair list size: %s" % made_items)
+# H2 homes: a resident squad used by towns of one culture gets that culture's shop list; a shared, trader or bar squad does not
+def Q(sid, tn, values=None, refs=None):
+    return types.SimpleNamespace(sid=sid, name=sid, type_name=tn, values=values or {}, refs=refs or {})
+
+
+Fac = lambda sid, name: Q(sid, "FACTION", refs={})
+Fac_d, Fac_u = Q("fd", "FACTION"), Q("fu", "FACTION")
+Fac_d.name, Fac_u.name = "Dust Bandits", "United Cities"
+V = lambda t: Ref(t, 1, 1, 0)
+mods = {x.sid: x for x in [Fac_d, Fac_u,
+        Q("own", "SQUAD_TEMPLATE", refs={"vendors": [V("l0")]}), Q("shared", "SQUAD_TEMPLATE", refs={"vendors": [V("l0")]}),
+        Q("trader", "SQUAD_TEMPLATE", {"is trader": 1}, {"vendors": [V("l0")]}), Q("bar", "SQUAD_TEMPLATE", refs={"vendors": [V("l0")]})]}
+towns = [Q("ta", "TOWN", refs={"faction": [Ref("fd")], "residents": [Ref("own"), Ref("shared"), Ref("trader")], "bar squads": [Ref("bar")]}),
+         Q("tb", "TOWN", refs={"faction": [Ref("fu")], "residents": [Ref("shared"), Ref("bar")]})]
+added = []
+
+
+class HS:
+    report = __import__("collections").Counter()
+
+    def add_refs(self, sid, cat, refs):
+        added.append((sid, cat, [r.target for r in refs]))
+
+
+hctx = types.SimpleNamespace(M=mods, all=lambda tn: towns if tn == "TOWN" else [])
+loot_places.apply_homes(hctx, HS(), {"bandits_dust": "SHOPLIST"})
+if added != [("own", "vendors", ["SHOPLIST"])] or HS.report["loot_home_shared_skipped"] != 1:
+    bad.append("homes: %s %s" % (added, dict(HS.report)))
 print("OK" if not bad else "FAIL " + " | ".join(bad))
 sys.exit(1 if bad else 0)
