@@ -1,0 +1,10 @@
+{
+  "_doc": "Stream start_content (tools/streams/start_content.py, docs/ideas/start-content.md, docs/modules/data/stream-start_content.md). A start squad of a mod whose start town is the mod's own town becomes a resident of that town (the mod's own pairing, 04.12 lore check). Sids are those of the merged data (number-file). No new records, no sid range. A row is skipped (counter startc_skip) when a sid is not in the context. drop: members of the squad that stand elsewhere in the world (a unique cannot stand in two squads).",
+  "enabled": true,
+  "rows": [
+    {"note": "Progenitor and Cyborg Praetorian Guard: start town The Eternal Laboratory (Hive Cybernetics)",
+     "town": "5007350-The Eternal Laboratory.mod", "squad": "5007506-Hive Cybernetics.mod", "drop": []},
+    {"note": "Red Remnants: start town Black Scratch, beside the Clutch workshop squad 5007677; Queen Fayane stays in the vault prisoners",
+     "town": "55656-rebirth.mod", "squad": "5011721-Radiant Ancient Hive.mod", "drop": ["Queen Fayane"]}
+  ]
+}

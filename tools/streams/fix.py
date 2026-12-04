@@ -440,6 +440,8 @@ def build(ctx, s, rules):
         mon_rep = races.monsters(ctx, s, RSr, race_state["forbidden"])   # T-012 step 4: monsters bare except their own gear (after every step that adds characters)
     import astartes
     astartes.apply(ctx, s, rules.get("astartes") or {})   # Astartes as humans who arouse wariness; after every step that adds dialogues (fixed sids)
+    import start_content
+    start_content.apply(ctx, s, start_content.load_rules())   # start_content: start squads of mods into their own start town (rules/start_content.json; no new records); before recruits
     import recruits
     recruits.apply(ctx, s, recruits.load_rules())   # recruits: audit, join coverage, hire contracts, price bands (rules/recruits.json; fixed sids 826000+); after astartes and bar_caps
     race_unlink(ctx, s, rules)   # refs only (no new records); after every step that adds squads or characters

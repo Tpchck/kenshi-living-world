@@ -40,7 +40,7 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | A1 | No world acts | delete STORY (Conductor Runtime, params.story) | worker in C:\wt-open | work |
 | A2 | The world wakes at about day 2 | first event day 2, horde days 2-6, turf day 2; Traces first-hour gates kept | same worker | work |
 | A3 | Fallen powers return only by state | GangFate/Fates revival and succession end by world state | same worker | work |
-| A4 | Start-only content in the world | the mods' own records; most already live (docs/ideas/start-content.md) | Red Remnants, Progenitor and Praetorian Guard, Doctor, Talos into town/bar lists by the recruits path | work |
+| A4 | Start-only content in the world | the mods' own records; most already live (docs/ideas/start-content.md) | Progenitor + Praetorian Guard residents of The Eternal Laboratory, Red Remnants residents of Black Scratch (stream start_content); Doctor, Talos and others: no path | built (not installed) |
 | A5 | Easy pickings near the start | as it is now (owner 04.12: the start already feels this way) | none | done |
 | A7 | The waking world: what is missing after the first days | existing content per event (docs/ideas/wake.md) | research running | work |
 | A6 | Finite world | RelicRace ruin picks, RecruitRace, uniques: taken = gone; no respawn added | check that no stream or module refills ruins or uniques | open |
