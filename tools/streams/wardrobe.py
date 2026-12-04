@@ -1196,6 +1196,7 @@ def build(ctx, s, rules):
         # named picks (playtest 04.12): exact items for one named unique, past the race, tier and set rules (a Skeleton wears the
         # salvaged plate); weight 100 = signature, shielded from the later passes. Everything else keeps SKIP_RACE.
         named_done = set()
+        _np_mesh = None
         XCATN = {x["sid"]: x for x in cat}
         for np_ in UR.get("named_picks") or []:
             ch = M.get(np_["sid"])
@@ -1208,6 +1209,17 @@ def build(ctx, s, rules):
                       if t_ in M else None for t_ in np_["clothing"]]
             if not all(items_) or any(x_["sid"] in LOCK for x_ in items_) or any(t_ not in M for t_ in (np_.get("weapons") or {}).values()):
                 s.report["named_pick:item_missing"] += 1
+                continue
+            # an item outside the catalog skipped the catalog's mesh and skeleton check: run the same check here
+            if _np_mesh is None:
+                import catalog as _cat_
+                import ctx as _bc_
+                _np_mesh = _cat_.make_mesh_checker(_bc_.DATA, ctx.lo, json.load(open(KMM_ROOT + "/rules/excluded_mods.json", encoding="utf-8")))
+            bad_ = [(x_["sid"], _np_mesh(M[x_["sid"]], x_["sid"].split("-", 1)[-1], True)) for x_ in items_ if x_["sid"] not in XCATN]
+            bad_ = [b_ for b_ in bad_ if b_[1]]
+            if bad_:
+                s.report["named_pick:mesh_fail"] += len(bad_)
+                s.report["named_pick:mesh_fail " + bad_[0][0]] = bad_[0][1]
                 continue
             adds, dels_ = [], []
             for x_ in items_:

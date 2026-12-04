@@ -16,7 +16,7 @@ written and committed; F3 (named uniques along the arc) in work; then the final 
 - One owner per loop: Stock writes the store (spend), one relation write path (rel_delta, Bridge), GangFate starts its
   gangs' succession (fate_owns), Predators.beast_pack for herds; C3, C5, C7, C2 already single-owner (docs only).
 - Traces: event squads start at their own site inside the loaded window; Rumors: story texts gone, model-only muted.
-- D2: 71 twins of the mods' leader-death spawns on own "KMM fall" states (sids 960001-960999 KMM_Elite).
+- D2: 70 twins of the mods' leader-death spawns on own "KMM fall" states (sids 960001-960999 KMM_Elite).
 - Data: ammo with its guns (Scatter Shells raised), Tinfist's salvaged black Imperial set, Bo and Jaegar relics, grimdark
   (victory taunts and looting barks, slaver and cannibal packages on their own squads), ronin clans in the relation matrix.
 

@@ -264,6 +264,54 @@ def item_group(i):
     return "item:" + _items.group_of(i)
 
 
+def make_mesh_checker(data_dir, lo, exr):
+    """mesh_problem(item, source_mod) -> reason or None: the mesh and skeleton check of the catalog (also used by the wardrobe for
+    named picks outside the catalog)."""
+    import mesh_skel
+    check_mods = set(exr.get("mesh_check_mods", {}).get("list") or []) or {x["file"] for x in lo["wh"] + lo.get("extra", [])}
+    folders = {x["file"]: os.path.dirname(x["path"]) for x in lo["base"] + lo["wh"] + lo.get("extra", [])}
+    files_by_name = {}
+    for f, d in folders.items():
+        if f in check_mods:
+            for dp, _, fs in os.walk(d):
+                for fn in fs:
+                    if fn.lower().endswith(".mesh"):
+                        files_by_name.setdefault(fn.lower(), os.path.join(dp, fn))
+    van_names = set()
+    for dp, _, fs in os.walk(os.path.join(data_dir, "items")):
+        van_names |= {fn.lower() for fn in fs}
+    other_names = set()
+    for f, d in folders.items():
+        if f not in check_mods:
+            for dp, _, fs in os.walk(d):
+                other_names |= {fn.lower() for fn in fs if fn.lower().endswith(".mesh")}
+    all_by_name = {}
+    for f, d in folders.items():
+        for dp, _, fs in os.walk(d):
+            for fn in fs:
+                if fn.lower().endswith(".mesh"):
+                    all_by_name.setdefault(fn.lower(), os.path.join(dp, fn))
+    def mesh_problem(i, src, force=False):
+        """force: check the item whatever its mod (named picks), the mesh is looked up in every mod folder."""
+        if not force and src not in check_mods or i.type_name not in ("ARMOUR", "WEAPON", "CONTAINER"):
+            return None
+        for k in (("mesh", "mesh female") if i.type_name in ("ARMOUR", "CONTAINER") else ("mesh", "bare sword", "sheath")):
+            v = i.values.get(k)
+            if not (isinstance(v, str) and v.strip()):
+                continue
+            n = v.replace("/", "\\").split("\\")[-1].strip().lower()
+            p = (all_by_name if force else files_by_name).get(n)
+            if p is None:
+                if n in van_names or (n in other_names and not force):
+                    continue
+                return f"{k}: нет файла {n}"
+            r = mesh_skel.check_mesh(p, [os.path.dirname(p), folders.get(src, "")])
+            if r:
+                return f"{k} {n}: {r}"
+        return None
+    return mesh_problem
+
+
 def main():
     if "--arms" in sys.argv:
         return arms_only()
@@ -441,43 +489,8 @@ def main():
     skip_mods = EXCLUDE_MODS | set(exr["mods"])
     race_lock = {sid: [r.sid for r in M.values() if r.type_name == "RACE" and re.search(rx, r.name or "", re.I)]
                  for sid, rx in exr["item_race_lock"].items() if not sid.startswith("_")}
-    import mesh_skel
-    check_mods = set(exr.get("mesh_check_mods", {}).get("list") or []) or {x["file"] for x in lo["wh"] + lo.get("extra", [])}
-    folders = {x["file"]: os.path.dirname(x["path"]) for x in lo["base"] + lo["wh"] + lo.get("extra", [])}
-    files_by_name = {}
-    for f, d in folders.items():
-        if f in check_mods:
-            for dp, _, fs in os.walk(d):
-                for fn in fs:
-                    if fn.lower().endswith(".mesh"):
-                        files_by_name.setdefault(fn.lower(), os.path.join(dp, fn))
-    van_names = set()
-    for dp, _, fs in os.walk(os.path.join(ctx.DATA, "items")):
-        van_names |= {fn.lower() for fn in fs}
-    other_names = set()
-    for f, d in folders.items():
-        if f not in check_mods:
-            for dp, _, fs in os.walk(d):
-                other_names |= {fn.lower() for fn in fs if fn.lower().endswith(".mesh")}
+    mesh_problem = make_mesh_checker(ctx.DATA, lo, exr)
     excluded_items = []
-
-    def mesh_problem(i, src):
-        if src not in check_mods or i.type_name not in ("ARMOUR", "WEAPON", "CONTAINER"):
-            return None
-        for k in (("mesh", "mesh female") if i.type_name in ("ARMOUR", "CONTAINER") else ("mesh", "bare sword", "sheath")):
-            v = i.values.get(k)
-            if not (isinstance(v, str) and v.strip()):
-                continue
-            n = v.replace("/", "\\").split("\\")[-1].strip().lower()
-            p = files_by_name.get(n)
-            if p is None:
-                if n in van_names or n in other_names:
-                    continue
-                return f"{k}: нет файла {n}"
-            r = mesh_skel.check_mesh(p, [os.path.dirname(p), folders.get(src, "")])
-            if r:
-                return f"{k} {n}: {r}"
-        return None
 
     out = []
     for i in items:

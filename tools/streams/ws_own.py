@@ -188,6 +188,68 @@ def build(ctx, s, R):
         fh.write(raw)
 
 
+FALL_REG = os.path.join(ROOT, "rules", "ws_fall_ids.json")
+
+
+def load_fall_reg():
+    if not os.path.isfile(FALL_REG):
+        return {}
+    return json.load(open(FALL_REG, encoding="utf-8"))
+
+
+def register_falls():
+    """Append numbers for new fall-twin leaders and spawns (old ones never change). Read-only on the data."""
+    for _p in ("build", ""):
+        sys.path.insert(0, os.path.join(ROOT, "tools", _p))
+    import kmm_build as kb
+    from kmod import Ref  # noqa: F401
+    ctx = kb.Ctx()
+    M = ctx.M
+    cf = __import__("conductor_data").load()
+    tracked = {c["leader_sid"] for c in cf["towns"] if c.get("enabled", True) and c.get("leader_sid") in M}
+    F = json.load(open(os.path.join(ROOT, "rules", "streams", "elite.json"), encoding="utf-8"))["own_ws"]["fall_twins"]
+    ws_first, tw_first = int(F["ws_first"]), int(F["twin_first"])
+    reg = load_fall_reg()
+    lreg, treg = reg.setdefault("leaders", {}), reg.setdefault("twins", {})
+    groups = set()
+    for g in M.values():
+        if g.type_name == "BIOME_GROUP":
+            for cat in ("homeless spawns", "nests"):
+                groups.update(r.target for r in g.refs.get(cat, []))
+    def clause(wsid, v0):
+        o = M.get(wsid)
+        if o is None or o.type_name != "WORLD_EVENT_STATE" or not set(o.refs) <= {"NPC is", "NPC is NOT"}:
+            return None
+        cl = [(c, r.target) for c in ("NPC is", "NPC is NOT") for r in o.refs.get(c, [])]
+        if len(cl) != 1:
+            return None
+        return cl[0][1], ((cl[0][0] == "NPC is") == bool(v0))
+    added = 0
+    for sid in sorted(groups):
+        t = M.get(sid)
+        if t is None or t.type_name != "SQUAD_TEMPLATE" or is_own(sid) or not ctx.in_game(sid) or t.values.get("REMOVED"):
+            continue
+        hits = []
+        for r in t.refs.get("world state", []):
+            cl = clause(r.target, r.v0)
+            if cl and cl[0] in tracked and cl[1] is False:
+                hits.append(cl[0])
+        if not hits:
+            continue
+        for n in hits:
+            if n not in lreg and len(lreg) < 99:
+                lreg[n] = ws_first + len(lreg)
+                added += 1
+        if sid not in treg and len(treg) < 899:
+            treg[sid] = tw_first + len(treg)
+            added += 1
+    reg["_doc"] = ("Append-only numbers of the fall twins (tools/streams/ws_own.py fall_twins): leader sid -> state number "
+                   "(960001-960099), source spawn sid -> twin number (960101-960999). Never delete or renumber: a save holds the twin sids.")
+    with open(FALL_REG, "w", encoding="utf-8", newline=chr(10)) as fh:
+        json.dump(reg, fh, ensure_ascii=False, indent=1, sort_keys=True)
+    print(json.dumps({"leaders": len(lreg), "twins": len(treg), "added": added}))
+
+
 def fall_twins(ctx, s, F, npc):
     """D2 (rules elite.json own_ws.fall_twins; docs/modules/runtime/conductor.md "D merge"): a homeless or nest spawn that the mods gate on
     "leader X is dead" (a WORLD_EVENT_STATE with one NPC clause, effective value dead) is cloned: the twin has the same squad and weight in
@@ -217,28 +279,37 @@ def fall_twins(ctx, s, F, npc):
             return None
         c, n = cl[0]
         return n, ((c == "NPC is") == bool(v0))   # (npc, required alive)
-    wsmap, out, made, seen_ws = {}, {}, 0, set()
+    freg = load_fall_reg()
+    lreg, treg = freg.get("leaders", {}), freg.get("twins", {})
+    wsmap, out, made = {}, {}, 0
     for sid in sorted(groups):
         t = M.get(sid)
         if t is None or t.type_name != "SQUAD_TEMPLATE" or is_own(sid) or not ctx.in_game(sid) or t.values.get("REMOVED"):
             continue
         refs = list(t.refs.get("world state", []))
-        new, hit = [], 0
+        hits = []
         for r in refs:
             cl = clause(r.target, r.v0)
             if cl and cl[0] in tracked and cl[1] is False:
-                if cl[0] not in wsmap:
-                    wsmap[cl[0]] = ws_first + len(wsmap)
-                new.append(Ref(own_sid(wsmap[cl[0]]), 1, 0, 0))
-                hit += 1
-            else:
-                new.append(r)
-        if not hit:
+                hits.append(cl[0])
+        if not hits:
             continue
-        if made >= min(cap, 899) or len(wsmap) > 99:
+        # sids come from the registry rules/ws_fall_ids.json (append-only; python tools/streams/ws_own.py --register-falls)
+        if made >= min(cap, 899) or sid not in treg or any(n not in lreg and n not in wsmap for n in hits):
+            s.report["fall_twin_over_cap" if made >= min(cap, 899) else "fall_twin_unregistered"] += 1
+            continue
+        if any(n not in wsmap and (len(wsmap) >= 99 or int(lreg[n]) < ws_first or int(lreg[n]) >= tw_first) for n in hits):
             s.report["fall_twin_over_cap"] += 1
             continue
-        tsid = own_sid(tw_first + made)
+        new = []
+        for r in refs:
+            cl = clause(r.target, r.v0)
+            if cl and cl[0] in tracked and cl[1] is False:
+                wsmap.setdefault(cl[0], int(lreg[cl[0]]))
+                new.append(Ref(own_sid(wsmap[cl[0]]), 1, 0, 0))
+            else:
+                new.append(r)
+        tsid = own_sid(int(treg[sid]))
         made += 1
         tw = s.new("SQUAD_TEMPLATE", M[sid].name, template=sid, sid=tsid)
         tw.refs["world state"] = new
@@ -253,7 +324,7 @@ def fall_twins(ctx, s, F, npc):
         out[n] = own_sid(w)
     s.report["fall_twin_leaders"] = len(out)
     if made or out:
-        s.mb.last_id = max(s.mb.last_id, tw_first + made, ws_first + len(out))
+        s.mb.last_id = max([s.mb.last_id] + [int(v) for v in treg.values()] + [int(v) for v in lreg.values()])
     return out
 
 
@@ -366,7 +437,9 @@ def register():
 
 
 if __name__ == "__main__":
-    if "--register" in sys.argv:
+    if "--register-falls" in sys.argv:
+        register_falls()
+    elif "--register" in sys.argv:
         register()
     else:
         print(__doc__)

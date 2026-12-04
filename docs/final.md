@@ -99,7 +99,7 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | # | piece | by | status |
 |---|---|---|---|
 | D1 | Town capture | existing variants reused as data: 75 towns link our clone of the best mod variant (rebirth, Kaizo, Holy Villages...), Reactive World governs its own towns; 150 towns have no variant (no lever); plugin ws_set takes only our states (conductor.md "D merge") | none without invented variants | done (checked) |
-| D2 | Far outcomes that end in a number | 71 twins of the mods' leader-death spawns (28 leaders) gated by own "KMM fall <leader>" states: a far fall in the model opens the mod's own successor squads; the state closes when the death is real (sids 960001-960999 KMM_Elite) | multi-NPC states, Reactive World spawns, non-conductor leaders | built (not installed) |
+| D2 | Far outcomes that end in a number | 70 twins of the mods' leader-death spawns (28 leaders) gated by own "KMM fall <leader>" states: a far fall in the model opens the mod's own successor squads; the state closes when the death is real (sids 960001-960999 KMM_Elite) | multi-NPC states, Reactive World spawns, non-conductor leaders | built (not installed) |
 
 ### F. Hand-placed touches (playtest word 04.12)
 "Many jokes and detailed easter eggs can stay. The Anti-Slavers can be given relics, pointedly and in detail; Tinfist,

@@ -101,7 +101,17 @@ def _broken(M, pk):
     """Reasons a dialogue package is not usable: a missing dialogue or line, a dialogue with no line, a spoken line with no text."""
     bad = []
 
+    def acts(o):
+        for cat in ("conditions", "effects"):
+            for r in _live(o.refs.get(cat, [])):
+                a = M.get(r.target)
+                if a is None:
+                    bad.append("missing %s of %s" % (cat, o.sid))
+                elif not a.refs and not any(a.values.values()):
+                    bad.append("empty %s record %s" % (cat, a.sid))
+
     def walk(d):
+        acts(d)
         for r in _live(d.refs.get("lines", [])):
             ln = M.get(r.target)
             if ln is None:
@@ -110,6 +120,16 @@ def _broken(M, pk):
             if not ln.values.get("interjection") and not any(str(ln.values.get("text%d" % i, "")).strip() for i in range(10)):
                 bad.append("empty line " + ln.sid)
             walk(ln)
+    seen_pk, todo = set(), [pk]
+    while todo:   # the package and its inheritsFrom chain: every inherited package must resolve too
+        q_ = todo.pop()
+        if q_ in seen_pk:
+            continue
+        seen_pk.add(q_)
+        if q_ not in M:
+            bad.append("missing package " + q_)
+            continue
+        todo += [r.target for r in _live(M[q_].refs.get("inheritsFrom", []))]
     for r in _live(M[pk].refs.get("dialogs", [])):
         d = M.get(r.target)
         if d is None:

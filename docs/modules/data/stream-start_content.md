@@ -9,4 +9,5 @@ Fayane is dropped from the squad, she stands in the vanilla vault prisoners squa
 as reachable characters afterwards. Rows with a missing record are skipped.
 
 Switch: `enabled`. Counters: startc_added, startc_dropped, startc_skip, startc_off.
+Faction: the squads carry no faction ref on purpose. 1609 of 2699 town resident templates in the merged data have none (the town's faction applies; docs/vanilla/ref/ai-packages-data.md "faction that owns a town listing it"), so no ref is added.
 Passive sign: build report counters; in game the squads stand in those towns. Unproven in game.

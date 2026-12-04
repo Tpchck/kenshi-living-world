@@ -258,8 +258,8 @@ Measured on the merged data (ctx.M, late Reactive World excluded): 329 gated hom
 ref flips the meaning: 185 refs ask "not"); 63 distinct leaders; 29 are conductor town leaders (`leader_sid`, 99 town pairs). GangFate leaders are not a
 second source: GangFate reads the engine's own leader states, so its falls are already real.
 Built: `ws_own.fall_twins` (stream elite, switch `rules/streams/elite.json` own_ws.fall_twins.enabled): a spawn with a single-NPC dead gate on a tracked
-leader is cloned (same squad, same weight, same biome groups) with the gate replaced by the own state `KMM fall <leader>`. Result: 71 twin spawns, 191
-biome links, 28 leaders. Sids in KMM_Elite.mod: 960001-960099 states, 960101-960999 twins (fixed, never the registry). Left alone: states that bundle
+leader is cloned (same squad, same weight, same biome groups) with the gate replaced by the own state `KMM fall <leader>`. Result: 70 twin spawns, 188
+biome links, 28 leaders. Sids in KMM_Elite.mod: 960001-960099 states, 960101-960999 twins, numbered by the append-only registry rules/ws_fall_ids.json (a data change never shifts a saved sid). Left alone: states that bundle
 several NPCs ("All North Slave Masters are not alive", "Phoenix, Seta and Valtena are not okay"), multi-clause states, Reactive World's own spawns.
 Runtime (`KC.WSL`, World.lua falls_pass, table `L` of kmm_ws_lut.lua): the state is open while the model holds the fall and the engine NPC lives
 (pending far kill or capture, or a resolved capture); when the leader is really dead (materialized or real) it closes and the mods' own spawn takes over.
