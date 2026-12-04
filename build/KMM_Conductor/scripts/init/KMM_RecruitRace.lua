@@ -237,7 +237,11 @@ function M.unique_ok(rec)   -- a listed mod unique standing in a town (any squad
   local uq = M.uniques()
   if not uq then return false end
   local ok, nm = pcall(function() return rec.ch:getName() end)
-  return ok and type(nm) == "string" and uq[nm] == true
+  if not (ok and type(nm) == "string" and uq[nm] == true) then return false end
+  -- a name alone is not enough: a generic NPC may carry the same random name; only a real unique counts
+  if rec.unique then return true end
+  local oku, u = pcall(function() return rec.ch:isUnique() end)
+  return oku and u == true
 end
 function M.eligible(rec, pf)
   if rec.dead or (pf and rec.fid == pf) or M.rivalset()[rec.fid or ""] then return false end

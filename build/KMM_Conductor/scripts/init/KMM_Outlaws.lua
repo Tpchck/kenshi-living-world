@@ -1410,18 +1410,7 @@ function M.cap_seen(C, O, D, cfg, K, r, day)
   e.oi = o and o.i or nil   -- the wanted record (string key only): the hand-in below closes it if the hunter is not stopped
   M.log(string.format("[day %s] captive carried: %s (%s, bounty %d%s) by %s (%s) toward %s", tostring(day), who, tostring(cfid), e.b,
         o and (", wanted o" .. o.i) or "", hn, hfid, e.town))
-  M.cap_goal(ch, e)
-end
--- Exit 1 (lever): the loaded hunter gets the vanilla HUNT_BOUNTIES goal; its packages end in FIND_CAGE_AND_PUT_IN_IF_BOUNTY (a cage of the
--- law of the nearest town, vanilla pays and closes the bounty). Same addGoal call as hunt_goal; no result seen in game yet (probe_call).
-function M.cap_goal(ch, e)
-  if M.cfg().cap_goal == false then return end
-  -- the subject is the carried man (addGoal(t, subject)); no readable subject -> no call (a null subject is not proven safe)
-  local okc, cap = pcall(function() local h = ch:getCarryingObject(); if h and h:isValid() then return h:getCharacter() end end)
-  if not (okc and cap) then M.log("captive goal skipped: carried man unreadable (" .. tostring(e.who) .. ")"); return end
-  local ok = M.probe_call("cap_goal", function() ch:addGoal(TaskType.HUNT_BOUNTIES, cap) end)
-  M.log(string.format("captive goal HUNT_BOUNTIES %s: %s carries %s toward %s", ok and "ok" or "FAIL", e.hn, e.who, e.town))
-  if ok then M.dstat("cap_goal") end
+  -- no goal of ours: vanilla already carries the captive to a law cage (FIND_CAGE_AND_PUT_IN_IF_BOUNTY); a new goal could drop the carry
 end
 -- Exit 1 (model): the hunter is out of sight for cap_track_s and the player did not take the captive: the hunters reached the cage.
 -- The wanted record goes to prison by the same path as far justice (o.st "j"); the handover is news, the cats go to the hunters' faction.

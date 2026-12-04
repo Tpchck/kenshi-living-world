@@ -3619,15 +3619,20 @@ end
 -- counts as held, and equipItem is not used at all (the item would be outside every inventory).
 -- 03.12: inv:hasItem(Item) failed under pcall on every move ever tried ("ErrorCode 0x000000", 6 of 6), so no weapon was ever taken.
 -- Fallback: the item's own record Item:getInventoryWeAreIn() (a hand). Its owner = this inventory's owner -> held. An invalid hand
--- answers "not held" only after this channel has matched a held item in this session (wia_seen); another owner stays unknown.
+-- answers "not held" only for an item a removal has just returned (W.out[x], set by take, dropped before any add attempt: a silent
+-- add may leave the handle unset, and "false" then would add the item twice) and after this channel matched a held item (wia_seen).
+-- A removed item whose handle still names the owner = stale channel (W.stale): no further move this session. Another owner: unknown.
+NAT.WPN.out = setmetatable({}, { __mode = "k" })
 function NAT.WPN.where(inv, x)   -- true | false | nil, by the item's inventory handle
   local W = NAT.WPN
+  if W.stale then return nil end
   local okh, h = pcall(function() return x:getInventoryWeAreIn() end)
   if not okh or h == nil then W.once("wia_read", "wpn probe getInventoryWeAreIn unreadable: " .. tostring(h)); return nil end
   local okv, valid = pcall(function() return h:isValid() end)
   if not okv then return nil end
   if valid ~= true then
-    if W.wia_seen then return false end
+    if W.wia_seen and W.out[x] then return false end
+    if W.wia_seen then return nil end
     W.once("wia_unproven", "wpn probe getInventoryWeAreIn: invalid hand before any match (channel unproven, read as unknown)")
     return nil
   end
@@ -3671,10 +3676,12 @@ function NAT.WPN.held(inv, x, strict)   -- true | false | nil (unreadable)
 end
 function NAT.WPN.section_add(inv, x, slot)   -- x is in no inventory -> true (it is there now) | false (refused) | nil (unknown)
   local ret
+  NAT.WPN.out[x] = nil   -- an add is tried: from now on an invalid handle is no proof the item is out
   NAT.WPN.rd(function() ret = inv:getSection(slot):addItem(x, 1) end)   -- may place the item and still return nothing
   local h = NAT.WPN.held(inv, x)
   if h == true or ret == true then return true end
-  return h
+  if h == false and ret == false then return false end   -- an explicit refusal, read by hasItem
+  return nil
 end
 -- an item taken out goes back: its section, else the main grid (probe wpn_restore), else the ground (probe wpn_drop).
 -- -> where it is: the section, "main", "ground", "held" (not added: already or maybe held), "lost" (no add worked)
@@ -3686,6 +3693,7 @@ function NAT.WPN.put_back(inv, x, slot)
     if ok and r == true then return slot end
     if W.held(inv, x) ~= false then return "held" end
   end
+  W.out[x] = nil
   local ok, r = W.probe("wpn_restore", function() return inv:addItem(x, 1, false, false) end)
   if ok and r == true then return "main" end
   local h = W.held(inv, x)
@@ -3704,7 +3712,14 @@ function NAT.WPN.move(inv, plan)
   if W.held(inv, new.item, true) ~= true or (old and W.held(inv, old.item, true) ~= true) then return false, "hasItem unreadable" end
   local function take(x, back_to)
     local got = W.obj(function() return inv:removeItemDontDestroy_returnsItem(x, 1, false) end)
-    if got and W.held(inv, got) == false then return got end
+    if got then W.out[got] = true end
+    local hg = got and W.held(inv, got)
+    if hg == false then return got end
+    W.out[got or x] = nil
+    if got and hg == true and W.wia_seen then
+      W.stale = true
+      dlog("wpn probe: a removed item still reads held by its inventory handle - item handle channel stale, no further move this session")
+    end
     if not got then W.put_back(inv, x, back_to) end   -- no-op unless it left the inventory without being returned
     return nil
   end

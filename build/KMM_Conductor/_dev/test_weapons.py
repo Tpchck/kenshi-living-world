@@ -73,7 +73,7 @@ local function MKINV(items, opt)
   if opt.wia then
     for _, x in ipairs(items) do
       x.getInventoryWeAreIn = function()
-        local h = held(x) ~= nil
+        local h = held(x) ~= nil or opt.wia_stale   -- wia_stale: the engine never clears the item's inventory handle
         return { isValid = function() return h end, toString = function() return h and "owner" or "none" end }
       end
     end
@@ -264,6 +264,14 @@ check(look(c) == "failed" and c.inv.calls == 0, "no hasItem: no removal")
 old, new = ITEM("rusty", { slot = "back", cut = 0.4 }), ITEM("good", { cut = 1.2 })
 c = MKN("q7", { old, new }, { nohas = true, wia = true })
 check(look(c) == "swapped" and where(c, new) == "back" and where(c, old) == "hip" and count(c) == 2 and #VIOL == 0, "no hasItem: item handle reads held")
+-- the handle is not cleared by a removal: the move stops, the channel is marked stale, nothing is held twice, no later move
+old, new = ITEM("rusty", { slot = "back", cut = 0.4 }), ITEM("good", { cut = 1.2 })
+c = MKN("q8", { old, new }, { nohas = true, wia = true, wia_stale = true })
+check(look(c) == "failed" and #VIOL == 0 and WP.stale == true, "stale item handle: move stops, channel off")
+old, new = ITEM("rusty", { slot = "back", cut = 0.4 }), ITEM("good", { cut = 1.2 })
+c = MKN("q9", { old, new }, { nohas = true, wia = true })
+check(look(c) == "failed" and c.inv.calls == 0, "stale channel: no later removal")
+WP.stale = nil
 -- empty hands: the engine must accept the weapon
 do
   local n7 = ITEM("good", { cut = 1.2 })

@@ -1969,9 +1969,11 @@ do
   end
 
   local function sync()   -- новая загрузка / новый мир: переопределения плагина не в сейве - сбрасываем и пересчитываем
+    local had = FOR_S ~= nil   -- a world was loaded before: its pins go (the first sync keeps requests made before it)
     FOR_S, FOR_E = KC.S, KC.GL.epoch()
     ST.syncs = ST.syncs + 1
     APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS, WAS_APPLIED = {}, {}, {}, {}, {}, {}, {}
+    if had then PIN = {} end   -- pins of another save loaded in this session do not carry over; founded sites of this save get theirs back below
     ACTIVE = nat_ok()
     if not ACTIVE then return end
     pcall(native().ws_clear_all)

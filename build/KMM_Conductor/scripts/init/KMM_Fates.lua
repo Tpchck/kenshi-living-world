@@ -504,8 +504,8 @@ function M.promote(C, F, W, h)
          { status = "rise" })
   M.stats.rise = M.stats.rise + 1
 end
-function M.defect(C, F, W, h, why)
-  local nf = M.faction_pick(C, W, h.r, h.f)
+function M.defect(C, F, W, h, why, nf)
+  nf = nf or M.faction_pick(C, W, h.r, h.f)   -- defect_live passes the faction the engine already set
   if not nf then return false end
   local old = h.f
   h.f = nf; h.camp = nil; h.rep = h.rep - 5
@@ -520,7 +520,7 @@ end
 function M.defect_live(C, F, W, h, lv, p, why)
   local RR = rawget(_G, "KMM_RecruitRace")
   if not (RR and RR.probe_call and RR.P and RR.P.tpl) then return false end
-  if RR.off_file and RR.off_file() then return false end
+  if RR.off_file and RR.off_file() then M.log("defect lever: off (RecruitRace off file), model only for " .. tostring(h.n)); return false end
   local ch = M.boss(lv, p)
   local okd, dead = pcall(function() return ch == nil or ch:isDead() or ch:isPlayerCharacter() end)
   if not okd or dead then return false end
@@ -552,7 +552,8 @@ function M.defect_live(C, F, W, h, lv, p, why)
     h.pk = nil
   end
   M.live["h" .. h.i] = nil
-  M.defect(C, F, W, h, why)
+  h.sp = M.hours(C)   -- the defected hero still walks nearby in his new platoon: no second squad of the same name before cd_h
+  M.defect(C, F, W, h, why, nf)
   M.stats.defect_live = (M.stats.defect_live or 0) + 1
   M.log(string.format("acted defect: %s walked out of his squad and now serves %s (was %s), setFaction", h.n, tostring(nf), tostring(old)))
   return true
