@@ -98,7 +98,7 @@ AP = docs/vanilla/ref/ai-packages-data.md, NB = ref/npc-behaviour.md, FW = ref/f
 | B6 | BUILT | e98b027 unarmed level; hides DUP (2f4d0e7: vanilla part health covers them); armour cost refused (ADR 0016) | | |
 | B7 | BUILT | e98b027 glove clones, aad75fa bracers; plates blocked (name not found) | | |
 | B8 | PARTLY | R12 probe line f910c21 (U) | | D (R7) S-M; U probe (R12) S; recruits.py |
-| B9 | PARTLY | f5cb2ad coverage T5, audit R9; T11 RecruitRace sees mod uniques not done | | P poll + setFaction probe sign, S, KMM_RecruitRace.lua |
+| B9 | PARTLY | f5cb2ad coverage T5, audit R9; T11 RecruitRace sees mod uniques written (rivals names file + eligible), unproven in game | | P poll + setFaction probe sign, S, KMM_RecruitRace.lua |
 | B10 | BUILT | RecruitRace mercenary watch, setContractJob (recruitrace.md:26) | | |
 | B11 | BUILT | Nemesis growth (nemesis.md:22), fe827c0 | | |
 | B12 | DONE | remnants join 1e1e9be, services outlive keeper f23b705; body price by race is vanilla | EB:283 slave price x race factor | none left |

@@ -30,6 +30,7 @@ no per-state script. Fixed sids 826000-826499 in KMM_Fix.mod (band b from 826000
   package take the most common package set of covered characters of the same race, class and faction, else race and class.
 - contracts (R11): package 5463 (mercenary shop, 24/48/72 hour contract) on the `dialog leader` of Mercenary patrol (DCR) 4998350
   (a late record of Reactive World, edited like the Astartes union).
+- rivals (T11): names of reachable mod unique characters (join action or the hire dialogue 5464, vanilla-file uniques left out, clones answer for their original) to build/KMM_Conductor/recruit_uniques.json for KMM_RecruitRace; counters recruits_rivals_join / hire / names.
 - ladder (R8): bands 50 / 70 / 90 combat, factors 2 / 3.5 / 5, cap 100000. A band copy of the RecruitPrisoners pay branch (lines,
   dialogues, packages) has every price, PLAYERMONEY threshold and text number scaled; the character's package ref points to it.
   Free joins stay free and are counted; another mod's price is kept and counted. Vanilla uniques are left alone.
@@ -41,7 +42,7 @@ no per-state script. Fixed sids 826000-826499 in KMM_Fix.mod (band b from 826000
   script run when the line is said.
 
 ## Sign
-- Build counters (kmm_build_report): recruits_audit_towns / rows / mismatch, recruits_t5_added, recruits_t5_donor_faction / race,
+- Build counters (kmm_build_report): recruits_audit_towns / rows / mismatch, recruits_rivals_join / hire / names, recruits_t5_added, recruits_t5_donor_faction / race,
   recruits_t5_skip_no_donor, recruits_t5_skip_unique, recruits_contract_squads / late, recruits_ladder_lines / dialogues / packages,
   recruits_ladder_chars_b1..3, recruits_ladder_priced_b1..3, recruits_ladder_free_b1..3, recruits_ladder_other_price_b1..3, recruits_probe_lines / r12_recruiting / l13_bail / skip_missing.
 - Probe signs: logs/probe.log lines `PROBE r12_recruiting said` / `PROBE l13_bail said` = the line was chosen and its effect ran next; the window opening and a join (R12) or a freed member and gone cats (L13) show only in the save or the owner's screen. No `said` line while the line was picked = the script did not run; a crash right after it = the effect.

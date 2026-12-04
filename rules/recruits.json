@@ -12,6 +12,12 @@
       {"owner_rx": "Holy Nation", "race_rx": "Hive|Drone|Prince|Worker", "note": "Holy Nation: Hive are hollow and need a human escort"}
     ]
   },
+  "rivals": {
+    "enabled": true,
+    "_doc": "T11: names of the mod unique characters (join action or guild hire dialogue, reached by a squad source) that KMM_RecruitRace may hand to a rival faction. The Lua side reads file; counters recruits_rivals_*.",
+    "hire_dialogue": "5464-gamedata.base",
+    "file": "build/KMM_Conductor/recruit_uniques.json"
+  },
   "coverage": {
     "enabled": true,
     "_doc": "T5: a reachable non-unique, non-slave character of an NPC class below that has no join-after-defeat package gets the package set of the covered characters with the same race, NPC class and faction (majority set); else the same race and NPC class. No class-only fallback.",

@@ -38,8 +38,13 @@ last_verified: 2026-11-23
 - Marked off 19.11 with no bug of its own. Review batch34 / batch5 items are folded in (pointers not kept, orphans released, no direct field write).
 - Race waits for an unloaded recruit instead of lapsing (44459e8).
 
+## Mod uniques (T11)
+A rival may also claim a mod unique standing in a bar (any squad template, loaded within near_r): the names come from the recruits stream
+(`build/KMM_Conductor/recruit_uniques.json`: reachable mod uniques with a join action or the guild hire dialogue, vanilla uniques stay out).
+Same lever (`setFaction`), same guards and limits as a bar recruit; no new engine call. Unproven in game.
+
 ## Signs in save/log
-- recruitrace.log: `recruit hook ok`, `slave rumor ...`; debug.log `[KMM_RecruitRace] lever ...`. Save: a Drifters platoon holding a former bar recruit.
+- recruitrace.log: `rival uniques loaded: N names` (once), `rival eyes unique <name> (skill N) in <town>: <fid>` at the race start, `rival took unique <name> by <fid> at <town>` when the transfer is confirmed.- recruitrace.log: `recruit hook ok`, `slave rumor ...`; debug.log `[KMM_RecruitRace] lever ...`. Save: a Drifters platoon holding a former bar recruit.
 - `slave rumor <name> (skill N, seller <fid>[ by the cage's town]): ...`. Without one, once per launch: `slave scan: N slaves near, none fits
   (owner loaded a, unmatched b, none c, player's d; sold by the cage's town e, not caged f, town faction unread g; skill below 8: h;
   unmatched owner: hand <string>, character of <fid>, trader <bool> | no character)`: it names the gate that still closes the race.

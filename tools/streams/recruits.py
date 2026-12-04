@@ -196,6 +196,8 @@ def apply(ctx, s, R):
     W = World(ctx, s)
     if (R.get("audit") or {}).get("enabled"):
         audit(ctx, s, W, R["audit"])
+    if (R.get("rivals") or {}).get("enabled"):
+        rivals(ctx, s, W, R, R["rivals"])
     if (R.get("coverage") or {}).get("enabled"):
         coverage(ctx, s, W, R["coverage"])
     if (R.get("contracts") or {}).get("enabled"):
@@ -244,6 +246,50 @@ def audit(ctx, s, W, A):
         with open(os.path.join(ROOT, A["report_file"]), "w", encoding="utf-8") as f:
             json.dump({"_doc": "tools/streams/recruits.py audit (R9): join-capable characters of town bar squads and residents; no move.",
                        "rows": rows}, f, ensure_ascii=False, indent=1)
+
+
+# ---------------------------------------------------------------- T11 rivals
+def rivals_names(ctx, s, W, R, V):
+    """Names of the mod unique characters a rival faction may claim in a bar (KMM_RecruitRace): a unique of a mod (not a vanilla
+    file; a clone of a bar-capped character answers for its original) that a squad source reaches and that can be joined or hired
+    (a join action below its dialogue, or the guild hire dialogue). Names, because the runtime reads the name of the character."""
+    vanilla = set(R["vanilla_files"])
+    clone_of = {}
+    try:
+        reg = json.load(open(os.path.join(ROOT, R["ladder"]["registry"]), encoding="utf-8")).get("sids", {})
+        for k, v in reg.items():
+            if k.startswith(("bar:", "res:")):
+                clone_of[v] = k.split(":", 1)[1]
+    except (OSError, KeyError):
+        pass
+    hire = V.get("hire_dialogue")
+    names = set()
+    for sid in W.reachable():
+        c = W.get(sid)
+        if c is None or not c.values.get("unique"):
+            continue
+        if _origin(clone_of.get(c.sid, c.sid)) in vanilla:
+            continue
+        rows = W.dialogues_of(c)
+        join = any(W.has_join(d) for _, _, _, ds in rows for d in ds)
+        hired = bool(hire) and any(d == hire for _, _, _, ds in rows for d in ds)
+        if not (join or hired):
+            continue
+        s.report["recruits_rivals_join" if join else "recruits_rivals_hire"] += 1
+        if c.name:
+            names.add(c.name)
+    s.report["recruits_rivals_names"] += len(names)
+    return sorted(names)
+
+
+def rivals(ctx, s, W, R, V):
+    names = rivals_names(ctx, s, W, R, V)
+    if getattr(s, "write", False) and V.get("file"):
+        dst = os.path.join(ROOT, V["file"])
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        with open(dst, "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"_doc": "tools/streams/recruits.py rivals (T11): mod unique characters KMM_RecruitRace lets a rival faction claim.",
+                       "names": names}, f, ensure_ascii=False, indent=1)
 
 
 # ---------------------------------------------------------------- T5 coverage

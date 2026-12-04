@@ -38,6 +38,7 @@ M.P = {
   tpl = "2206-gamedata.base", -- «Drifter solo» (SQUAD_TEMPLATE)
   pkg = "2675-gamedata.base", -- «Wandering from town to town» (AI_PACKAGE)
   persist_max = 6, scan = 1500,   -- persist_max: records of taken recruits; the squads cap is the recruit pool in Traces (nat_recruit_max)
+  uniques_file = KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/recruit_uniques.json"),
   sdir = KMM_ROOT("C:/KenshiModMap/state/"),
   log = KMM_ROOT("C:/KenshiModMap/logs/recruitrace.log"),
 }
@@ -217,15 +218,38 @@ function M.rivalset()   -- уже у искателей (в т.ч. забран�
   if not M.RS then M.RS = {}; for _, fid in ipairs(M.P.factions) do M.RS[fid] = true end end
   return M.RS
 end
+-- T11: mod uniques a rival may claim in a bar (names from the recruits stream, build/KMM_Conductor/recruit_uniques.json); read once
+function M.uniques()
+  if M.UQ == nil then
+    M.UQ = false
+    local c = M.C()
+    local ok, d = pcall(function() return c and c.read_json and c.read_json("recruit_uniques.json", M.P.uniques_file) end)
+    if ok and type(d) == "table" and type(d.names) == "table" then
+      M.UQ = {}
+      local n = 0
+      for _, nm in ipairs(d.names) do if type(nm) == "string" then M.UQ[nm] = true; n = n + 1 end end
+      M.log("rival uniques loaded: " .. n .. " names")
+    end
+  end
+  return M.UQ or nil
+end
+function M.unique_ok(rec)   -- a listed mod unique standing in a town (any squad template: the bar list of a mod need not be a "Recruits list")
+  local uq = M.uniques()
+  if not uq then return false end
+  local ok, nm = pcall(function() return rec.ch:getName() end)
+  return ok and type(nm) == "string" and uq[nm] == true
+end
 function M.eligible(rec, pf)
-  if rec.dead or (pf and rec.fid == pf) or M.rivalset()[rec.fid or ""] or not M.is_recruit_tpl(rec) then return false end
+  if rec.dead or (pf and rec.fid == pf) or M.rivalset()[rec.fid or ""] then return false end
+  local uniq = M.unique_ok(rec)
+  if not uniq and not M.is_recruit_tpl(rec) then return false end
   local tr = rawget(_G, "KMM_Traces")   -- T-013: a recruit of an off-world template is not handed to a rival in a town
   local oko, away = pcall(function() return tr and tr.offworld and rec.tsid and tr.offworld(rec.tsid) end)
   if oko and away then return false end
-  if not rec.town or rec.down or rec.unique or rec.combat then return false end
+  if not rec.town or rec.down or rec.combat or (rec.unique and not uniq) then return false end
   local ok, bad = pcall(function()
     local ch = rec.ch
-    if ch:isPlayerCharacter() or ch:isUnique() then return true end
+    if ch:isPlayerCharacter() or (ch:isUnique() and not uniq) then return true end
     local sl = ch:isSlave()
     return sl ~= nil and sl ~= 0 and sl ~= false
   end)
@@ -290,6 +314,10 @@ function M.start(c, R, rec, skill, hours, snap, px, pz)
   M.stats.races = M.stats.races + 1
   M.gov("did", "recruitrace")
   M.log(string.format("race start %s (skill %d) in %s: %s will take him in %.0f h", R.race.name, R.race.skill, R.race.town, fid, t1 - hours))
+  if M.unique_ok(rec) then
+    R.race.unique = true
+    M.log(string.format("rival eyes unique %s (skill %d) in %s: %s", R.race.name, R.race.skill, R.race.town, fid))
+  end
   M.say(rec.ch, M.SAY_START[math.random(1, #M.SAY_START)])
 end
 function M.finish(R, hours, cd, why)
@@ -353,7 +381,7 @@ function M.take(c, R, rec, hours)
     return M.disable("setFaction call failed", true)
   end
   local okv, fid2 = pcall(function() local f = ch:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.stringID end)
-  R.pend = { h = race.h, key = key, okey = race.pkey, fid = race.fid, name = race.name, skill = race.skill, town = race.town,
+  R.pend = { h = race.h, key = key, okey = race.pkey, fid = race.fid, name = race.name, unique = race.unique, skill = race.skill, town = race.town,
              fidok = okv and fid2 == race.fid, tries = 0, x = pos.x, z = pos.z }
   R.race = nil
   M.log(string.format("setFaction called %s -> %s (platoon %s, faction now %s): confirming", race.name, race.fid, tostring(key), tostring(fid2)))
@@ -434,6 +462,7 @@ function M.finalize(c, R, rec, hours, keyok)
   R.next_h = hours + M.P.cd_h
   M.stats.taken = M.stats.taken + 1
   M.log(string.format("recruit taken %s (skill %d) by %s at %s", pd.name, pd.skill or 0, pd.fid, pd.town))
+  if pd.unique then M.log(string.format("rival took unique %s by %s at %s", pd.name, pd.fid, pd.town)) end
   M.emit(c, { type = "recruit_taken", a = pd.fid, who = pd.name, town_name = pd.town,
               text = string.format("%s hired %s, a sellsword from the bar in %s, before anyone else paid.", fname, pd.name, pd.town) })
 end

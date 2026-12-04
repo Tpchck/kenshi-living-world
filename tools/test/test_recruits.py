@@ -123,11 +123,29 @@ def test_deterministic_and_switch():
     assert dict(run(dict(R, enabled=False))[1].report) == {"recruits_off": 1}
     off = dict(R, ladder=dict(R["ladder"], enabled=False), coverage=dict(R["coverage"], enabled=False),
                contracts=dict(R["contracts"], enabled=False), audit=dict(R["audit"], enabled=False),
-               probes=dict(R["probes"], enabled=False))
+               probes=dict(R["probes"], enabled=False), rivals=dict(R["rivals"], enabled=False))
     assert not run(off)[1].mb.items
+
+
+def test_rivals():
+    ctx, s = run()
+    rep = s.report
+    assert rep["recruits_rivals_names"] > 100, dict(rep)   # 256 mod uniques plus clones, by name
+    W = recruits.World(ctx, s)
+    names = recruits.rivals_names(ctx, s, W, R, R["rivals"])
+    assert names == sorted(set(names)) and "Alice" in names
+    # a vanilla-file unique with a join line is not listed
+    vanilla = set(R["vanilla_files"])
+    van = {c.name for c in W.all("CHARACTER") if c.values.get("unique") and recruits._origin(c.sid) in vanilla
+           and any(W.has_join(d) for _, _, _, ds in W.dialogues_of(c) for d in ds)}
+    mod = {c.name for c in W.all("CHARACTER") if c.values.get("unique") and recruits._origin(c.sid) not in vanilla}
+    assert not (set(names) & (van - mod)), sorted(set(names) & (van - mod))[:5]
+    off = dict(R, rivals=dict(R["rivals"], enabled=False))
+    assert "recruits_rivals_names" not in run(off)[1].report
 
 
 if __name__ == "__main__":
     test_all()
     test_deterministic_and_switch()
+    test_rivals()
     print("ok")
