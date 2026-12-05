@@ -17,8 +17,9 @@ Known broken or without effect: world memory across loads (R1, repaired 05.12, u
 shelter after flight 0/11 ("not a shelter template"); merc hire and slave trade 0 successes; duels offered, never
 accepted; Rebirth gate guards in RELIC plate (source not checked). KenshiLua/RE_Kenshi come from the Workshop and update
 on their own: the 26.11 KenshiLua update broke R1 silently, so a plugin version change is the first suspect.
+`backup/`, `logs/` and `state/` are local folders, not in the repository (git-ignored).
 Rollback: rollback.bat (tools/release.py rollback) returns the newest *_pre_install of backup/releases (3 kept:
-05.12 18:19, 04.12 16:51, 04.12 12:53); safe_mode.bat turns every KMM_* off; campaign copies in backup/saves. A save
+05.12 18:19, 04.12 16:51, 04.12 12:53); safe_mode.bat turns every KMM_* off except KMM_Merged.mod (merged foreign mods, no edits of ours); campaign copies in backup/saves. A save
 written by a newer build may lose objects under an older one.
 
 ## Session 05.12 (09:32-11:18, new Castaway game "Ordo Hermeticum", days 1-5, 29 reloads)

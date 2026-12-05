@@ -1,5 +1,5 @@
 ---
-status: accepted v3 (2026-11-25, tone: docs/decisions/0006); v2 2026-11-24 (P5 and rule 6: docs/decisions/0004); v1 2026-11-23
+status: accepted v4 (2026-11-29, rule 7 minimum care); v3 (2026-11-25, tone: docs/decisions/0006); v2 2026-11-24 (P5 and rule 6: docs/decisions/0004); v1 2026-11-23
 changes: only through an ADR in docs/decisions/
 ---
 # Concept: a living Kenshi where the player is one squad among many
@@ -36,6 +36,12 @@ Every runtime module and data stream serves at least one pillar. A part that ser
    who walks into trouble; the world does not wait, cushion or explain itself. What happens shows in the world (a
    changed town, a price, a body, a face on a poster); a log line or a chronicle entry reports what happened, never
    what to do. A path is not made safe, and a mistake is not undone for the player.
+8. Share of the divine (origin budget; the rule is from 11.11, kept in the build as code): everything outside the
+   Kenshi lore (war-themed factions, their loot, relics) is about 2 % of the world. Implemented as a global budget:
+   the share of such factions in spawns and of such items in issues and trader stock stays at or below
+   `share_max` (0.02) of `rules/budget.json`; the build checks it (`tools/build/budget.py`), the relic and wardrobe
+   streams trim to it. Exotic gear goes mostly to its own factions (`own_share_min`). The tech stream
+   (`tools/streams/tech.py`) opens the path to relics only through this budget.
 
 ## Signs per pillar (read passively from saves and logs after a playtest)
 | Pillar | Sign |

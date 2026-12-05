@@ -1,4 +1,4 @@
-"""TECH stream: the path to relics through technologies (docs/concept.md §9, docs/concept.md "Share of the divine").
+"""TECH stream: the path to relics through technologies (docs/concept.md "Share of the divine").
 Research tree "Relics" on top of Crafting Redux: a blueprint from removed loot -> an expedition kit (T0-T1) ->
 forge armour (T2) and weapons/ranged (T0-T2) -> cogitator reconstruction (new component Relic AI Core) ->
 relics T3. Only imperial (human) technology from the wardrobe catalog (data/catalog.json) is reproduced.

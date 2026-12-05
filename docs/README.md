@@ -22,7 +22,7 @@ English is the one language of the repository. Documents marked "historic" recor
 | `modules/` | `runtime/` (Lua modules and the plugin), `data/` (streams), `vram.md`; each file lists purpose, switches, defects, signs | current |
 | `engine/` | Engine reference: Lua and plugin levers, characters, squads and AI, world, items and trade, FCS data, with [game] / [code] / [?] evidence tags | current reference |
 | `vanilla/` | How vanilla Kenshi works, checked against game files: guides in `ref/`, number checks in `check/`, `gameplay-pipeline.md` (the loops a change must feed) | current reference |
-| `generated/` | Tool output: mod map, registry, lever and lore snapshots (see the banner in each file; do not edit) | generated |
+| `generated/` | Tool output: `CLEANUP_PLAN`, `LEVERS`, `MODMAP` and `REGISTRY` (see the banner in each file; do not edit) | generated |
 | `PLAYER_GUIDE.md`, `PLAYER_VIEW.md` | What a player meets in the build, in plain words | current |
 | `LORE.md`, `LORE_CASTAWAY.md` | Canon of the world and of the start (checked against data) | current |
 | `LORE_FACTIONS.md`, `LORE_ASTARTES.md`, `WH_LAYER.md` | Faction notes and the layer of war-themed mods; snapshots, numbers out of date | historic snapshots |
