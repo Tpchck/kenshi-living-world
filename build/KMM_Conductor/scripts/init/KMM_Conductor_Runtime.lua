@@ -603,15 +603,39 @@ function KC.PST.adopt_last(day)
   KC.PST.want_last = nil
   local derr = KC.PST.deser_err; KC.PST.deser_err = nil
   if derr then KC.log(derr .. " (save and state files; last-file is the last fallback)") end   -- запасные пути сейва не помогли
-  local fs = KC.read_file(KC.PST.DIR .. "last.kmmstate")
-  local v = fs and KC.deserialize(fs) or nil
-  if not (v and v.version == KC.VERSION) then KC.log("last.kmmstate: none or old version — keeping new world state"); return end
-  if KC.PST.want_tok and v.tok ~= KC.PST.want_tok then KC.log("last.kmmstate: other save (tag " .. tostring(v.tok) .. ") — keeping new world state"); return end
-  if not KC.PST.prefix_ok(fs) then KC.log("last.kmmstate: does not match this save (prefix) — keeping new world state"); return end
-  if not KC.PST.fp_match(v.fp, fp) then KC.log("last.kmmstate: other playthrough (" .. table.concat(v.fp or {}, ",") .. ") — keeping new world state"); return end
-  if day and (v.last_day or -1) > day + 0.5 then KC.log(string.format("last.kmmstate is from the future (day %.1f > %.1f) — keeping new world state", v.last_day or -1, day)); return end
-  KC.S = v; KC.ensure_slots(KC.S)
-  KC.log(string.format("world state loaded via last-file (fingerprint %d names): %d events, %d treaties", #fp, #KC.S.events, KC.count(KC.S.treaties)))
+  local cands = {}
+  if KC.PST.want_cg then cands[#cands + 1] = { id = KC.PST.want_cg, label = "file:" .. KC.PST.want_cg .. " (epoch load)" } end
+  cands[#cands + 1] = { id = "last", label = "last-file" }
+  KC.PST.want_cg = nil
+  for _, c in ipairs(cands) do
+    local fs = KC.read_file(KC.PST.DIR .. c.id .. ".kmmstate")
+    local v = fs and KC.deserialize(fs) or nil
+    local nm = c.id .. ".kmmstate"
+    if not (v and v.version == KC.VERSION) then KC.log(nm .. ": none or old version")
+    elseif KC.PST.want_tok and v.tok ~= KC.PST.want_tok then KC.log(nm .. ": other save (tag " .. tostring(v.tok) .. ")")
+    elseif not KC.PST.prefix_ok(fs) then KC.log(nm .. ": does not match this save (prefix)")
+    elseif not KC.PST.fp_match(v.fp, fp) then KC.log(nm .. ": other playthrough (" .. table.concat(v.fp or {}, ",") .. ")")
+    elseif day and (v.last_day or -1) > day + 0.5 then KC.log(string.format("%s is from the future (day %.1f > %.1f)", nm, v.last_day or -1, day))
+    else
+      KC.S = v; KC.ensure_slots(KC.S)
+      KC.log(string.format("world state loaded via %s (fingerprint %d names): %d events, %d treaties", c.label, #fp, #KC.S.events, KC.count(KC.S.treaties)))
+      KC.guard_log(string.format("loaded via %s tag=%s day=%.1f", c.label, tostring(v.tok or "-"), v.last_day or -1))
+      return
+    end
+  end
+  KC.log("no state file fits this world — keeping new world state")
+  KC.guard_log("no v1 state: epoch load found no fitting file (new world state)")
+end
+-- R1 (05.12): the engine event loadFromSerialise does not reach Lua since the KenshiLua update of 26.11. KMM_Gov calls this once
+-- per world epoch (main thread, gate open); the state is taken from state/<currentGame>.kmmstate or last.kmmstate by adopt_last
+-- (party fingerprint, no future day), on the first tick with the player's characters. Skipped when the event did fire.
+function KC.PST.on_epoch(ep)
+  local _, cg = KC.PST.sm_names()
+  local id = type(cg) == "string" and cg ~= "?" and cg:gsub("[^%w%-_ ]", "_") or nil
+  if (tonumber(ep) or 0) > 0 or not KC.S then KC.S = KC.fresh_state() end   -- epoch 0: the model is the boot state, nothing abandoned
+  KC.PST.want_tok, KC.PST.want_prefix, KC.PST.deser_err = nil, nil, nil
+  KC.PST.want_last, KC.PST.want_cg = true, id
+  KC.guard_log(string.format("epoch %s load: waiting for the party (currentGame=%s)", tostring(ep), tostring(cg)))
 end
 -- T-001 G (23.11): save/load открыты всегда — аварийный выключатель модуля (runtime_off) на сессию не теряет его состояние в сейве.
 -- Признаки в debug.log: «state saved N parts tag=… name=… currentGame=…» и «loaded via index (N parts) tag=…». Имя сейва
@@ -669,7 +693,7 @@ function KC.PST.on_serialise(_, gameData)
   pcall(function() rawget(_G, "KMM_Gov").mod_report("save") end)   -- R1: the module summaries also at every save
 end
 function KC.PST.on_load(_, gameData)
-  pcall(function() local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.quiet then GVb.quiet("save loaded") end end)   -- LOAD GATE
+  pcall(function() local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.quiet then GVb.quiet("save loaded") end; if GVb and GVb.world_loaded_by_event then GVb.world_loaded_by_event("conductor") end end)   -- LOAD GATE; the epoch path skips this world
   local v, how
   local sp, I, pwhy = KC.PST.parts_get(gameData)
   pcall(KC.PST.name_check, I)

@@ -306,7 +306,7 @@ free_world()
 player(px, pz)
 LOADING = true; ticks(2, 1)
 LOADING = false; ticks(2, 20)
-check(C.state() == S, "B: the conductor state table kept its identity")
+check(C.state() ~= S, "B: no loadFromSerialise, the epoch path gave the conductor a new state table (R1)")
 SAY("commit", nil, nil)   -- a dialogue line with no speakers: the talk of the old world must not supply them
 SAY("start", nil, nil)
 ticks(12, 40)

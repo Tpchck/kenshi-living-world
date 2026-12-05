@@ -73,6 +73,8 @@ if KC.CFG and KC.CFG.params then
   Events.on("GameWorld::charsUpdate", guarded("tick", function(...) if _G.KMM_Gov then return KMM_Gov.run("conductor", KC.on_tick, ...) else return KC.on_tick(...) end end))
   Events.on("PlayerInterface::serialise", guarded("save", KC.PST.on_serialise))
   Events.on("PlayerInterface::loadFromSerialise", guarded("load", KC.PST.on_load))
+  local WLs = rawget(_G, "KMM_WorldLoaded") or { subs = {}, ev = {}, n = 0 }; rawset(_G, "KMM_WorldLoaded", WLs)   -- R1: shared list, called by KMM_Gov once per world epoch
+  WLs.subs[#WLs.subs + 1] = { name = "conductor", fn = guarded("epoch_load", KC.PST.on_epoch) }
   Events.on("Character::_NV_hitByMeleeAttack", guarded("hit_hook", function(...)   -- raised on a worker thread: record only (KC.on_hit_w), KC.hit_drain acts on the main thread
     local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; if GVb and GVb.off and GVb.off("conductor") then return end
     KC.on_hit_w(...)

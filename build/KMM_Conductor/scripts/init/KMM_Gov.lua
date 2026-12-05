@@ -329,6 +329,30 @@ function G.quiet(why)
   end
 end
 function G.epoch() return LG.epoch or 0 end
+-- WORLD LOADED (R1, 05.12: the engine event PlayerInterface::loadFromSerialise no longer reaches Lua since the KenshiLua
+-- update of 26.11): one list of subscribers, called once per epoch on the main thread, from the first module tick after the
+-- gate opens. The list is a shared table (rawset), so modules that load before this one register too:
+-- WL.subs = { {name, fn} }; a module whose real event did fire marks it (G.world_loaded_by_event) and is skipped for that epoch.
+local WL = rawget(_G, "KMM_WorldLoaded") or { subs = {}, ev = {}, n = 0 }   -- fired: nil until the first call (epoch 0 too: the first world of the session)
+rawset(_G, "KMM_WorldLoaded", WL)
+function G.on_world_loaded(name, fn) WL.subs[#WL.subs + 1] = { name = name, fn = fn } end
+function G.world_loaded_by_event(name) WL.ev[name] = LG.epoch or 0 end
+local function world_loaded_fire()
+  local ep = LG.epoch or 0
+  if (WL.fired or -1) == ep or LG.closed then return end
+  WL.fired = ep
+  local ran, skipped = 0, 0
+  for _, sb in ipairs(WL.subs) do
+    if WL.ev[sb.name] == ep then skipped = skipped + 1
+    elseif type(sb.fn) == "function" then
+      local ok, e = pcall(sb.fn, ep); ran = ran + 1
+      if not ok then lg_log("world loaded: " .. tostring(sb.name) .. " failed: " .. tostring(e)) end
+    end
+  end
+  WL.n = WL.n + 1
+  lg_log(string.format("world loaded: epoch %d, %d subscribers ran, %d already loaded by the engine event", ep, ran, skipped))
+end
+G._world_loaded_fire = world_loaded_fire
 -- handles held from before a new epoch, passed by the module that drops them: the first call of an epoch writes one line
 -- "epoch N: held hands valid k/n" (k still resolve to a character; how handles behave over a reload is not observed in game
 -- yet, so the first call of the session runs under the crash lock state/probe_held_hands).
@@ -423,6 +447,7 @@ function G.run(name, fn, ...)
   local ok, skip, t0, a0, f = pcall(prep, name)
   if not ok then return fn(...) end
   if skip then return end
+  if (WL.fired or -1) ~= (LG.epoch or 0) then pcall(world_loaded_fire) end   -- R1: the gate is open on this tick
   local prev = TCUR
   tick_mark(name)
   local okf, a, b = pcall(fn, ...)

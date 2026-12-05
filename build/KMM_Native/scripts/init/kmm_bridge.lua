@@ -367,9 +367,14 @@ if Events and Events.on then
     local okh, eh = pcall(on_help, rels, other, et, mult)
     if not okh then dlog("bridge help error: " .. tostring(eh)) end
   end)
-  pcall(Events.on, "PlayerInterface::loadFromSerialise", function()   -- a loaded world: check again, recompute every state
+  local function world_loaded()   -- a loaded world: check again, recompute every state
     B.gen = B.gen + 1; B.weak = {}; B.cool = {}; B.hcool = {}; B.hdrop = {}; B.q = {}; B.t_weak = -1e9
+  end
+  pcall(Events.on, "PlayerInterface::loadFromSerialise", function()
+    world_loaded(); pcall(function() rawget(_G, "KMM_Gov").world_loaded_by_event("bridge") end)
   end)
+  local WLs = rawget(_G, "KMM_WorldLoaded") or { subs = {}, ev = {}, n = 0 }; rawset(_G, "KMM_WorldLoaded", WLs)   -- R1: KMM_Gov calls the list once per world epoch
+  WLs.subs[#WLs.subs + 1] = { name = "bridge", fn = world_loaded }
 end
 
 rawset(_G, "KMM_Bridge", { stats = function() return B.stats end, ok = function() return B.ok end, weak = function() return B.weak end,

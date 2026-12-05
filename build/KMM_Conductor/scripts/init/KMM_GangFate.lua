@@ -674,5 +674,7 @@ end
 if rawget(_G, "Events") and Events.on and not M._hooked then
   M._hooked = true
   pcall(Events.on, "GameWorld::charsUpdate", M.guarded)
-  pcall(Events.on, "PlayerInterface::loadFromSerialise", function() pcall(M.reset_world) end)
+  pcall(Events.on, "PlayerInterface::loadFromSerialise", function() pcall(M.reset_world); pcall(function() rawget(_G, "KMM_Gov").world_loaded_by_event("gangfate") end) end)
+  local WLs = rawget(_G, "KMM_WorldLoaded") or { subs = {}, ev = {}, n = 0 }; rawset(_G, "KMM_WorldLoaded", WLs)   -- R1: shared list, called by KMM_Gov once per world epoch
+  WLs.subs[#WLs.subs + 1] = { name = "gangfate", fn = function() pcall(M.reset_world) end }   -- R1
 end

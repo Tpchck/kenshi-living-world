@@ -41,6 +41,14 @@ Base, Econ, Sync, World, Runtime and the entry file KMM_Conductor.lua (config, `
   under the Gov budget), LINKN (town owner change: `KMM_Native.ws_set` of the town-variant states made by tools/streams/ws_own.py). Other modules ask a variant by `KC.WSL.request(town_sid, fid, tag)`; founded sites use it. Signs: `town_variant: ... acted town_variant`, `mine_open: ... acted mine_open`.
 - Part Runtime: guarded wrapper (`guarded`, failures to logs/debug.log),
   `on_tick`, `on_hit` (hook `Character::_NV_hitByMeleeAttack`), PERSIST (`on_serialise` / load of the model).
+- World loaded (R1, 05.12): the event `PlayerInterface::loadFromSerialise` has not reached Lua since the KenshiLua update of 26.11
+  (cause not in its release notes or CallbacksReference; the event is not listed as worker-capable). KMM_Gov keeps one shared list
+  (`KMM_WorldLoaded`, `G.on_world_loaded`) and calls it once per world epoch from the first module tick after the load gate opens
+  (main thread; also for epoch 0, the first world of a session, which has no gate epoch). The conductor subscriber (`KC.PST.on_epoch`) resets the model, then `adopt_last` takes `state/<currentGame>.kmmstate`,
+  else `last.kmmstate`, on the first tick with player characters (prefix, party fingerprint, no future day). A module whose real event
+  fires marks its epoch (`G.world_loaded_by_event`) and is skipped. GangFate reset, Bridge recheck and Probe restart use the same list.
+  Signs: debug.log `load gate: world loaded: epoch N, k subscribers ran, m already loaded by the engine event`; `loaded via file:<id>
+  (epoch load)` / `loaded via last-file` / `no v1 state: epoch load found no fitting file`. Test: tools/test/test_world_loaded.py.
 - Data read: rules/conductor_world.json (factions, towns, shards, warlords, roles, sites, throes, vassals), flee.json, outlaws.json, rivals.json,
   campaigns.json, traces.json, wardrobe_tiers.json, relicrace.json.
 - Chronicle contract: logs/chronicle.log, TAB separated, one line per event (game_day, event_id, event_type, town_sid, town_name, factions,

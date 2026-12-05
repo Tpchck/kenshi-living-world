@@ -912,7 +912,9 @@ KMM_Probe = {
 
 if rawget(_G, "Events") and Events.on then
   Events.on("GameWorld::charsUpdate", guarded("tick", function() local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; P.tick() end))
-  Events.on("PlayerInterface::loadFromSerialise", guarded("load", function() P.on_load() end))
+  Events.on("PlayerInterface::loadFromSerialise", guarded("load", function() P.on_load(); pcall(function() rawget(_G, "KMM_Gov").world_loaded_by_event("probe") end) end))
+  local WLs = rawget(_G, "KMM_WorldLoaded") or { subs = {}, ev = {}, n = 0 }; rawset(_G, "KMM_WorldLoaded", WLs)   -- R1: shared list, called by KMM_Gov once per world epoch
+  WLs.subs[#WLs.subs + 1] = { name = "probe", fn = function() P.on_load() end }   -- R1
 end
 
 -- PUBLISH (2026-11-16): KenshiLua runs each init script in its own sandbox; a plain global stays inside it.
