@@ -1,0 +1,438 @@
+{
+  "_doc": "Stream C ECONOMY: NPC money by role, trophies, thieves (walk between towns, fences of stolen goods), caravans from trade towns, trader turnover. Bandit trophies (the clothing field) were moved to WARDROBE (2026-11-11).",
+  "money_by_role": {
+    "_doc": "Cats of NPCs by NPC class (CharacterTypeEnum from KenshiLib). Only raised: min=max(current, rule), max=max(current, rule). 0 OT_NONE and 6 OT_SLAVE are not touched.",
+    "1": {
+      "role": "OT_LAW_ENFORCEMENT",
+      "min": 150,
+      "max": 600
+    },
+    "2": {
+      "role": "OT_MILITARY",
+      "min": 100,
+      "max": 500
+    },
+    "3": {
+      "role": "OT_TRADER",
+      "min": 300,
+      "max": 1500
+    },
+    "4": {
+      "role": "OT_CIVILIAN",
+      "min": 30,
+      "max": 250
+    },
+    "5": {
+      "role": "OT_DIPLOMAT (in the data - shopkeepers)",
+      "min": 300,
+      "max": 1500
+    },
+    "7": {
+      "role": "OT_SLAVER",
+      "min": 300,
+      "max": 1200
+    },
+    "8": {
+      "role": "OT_BANDIT",
+      "min": 20,
+      "max": 300
+    },
+    "9": {
+      "role": "OT_ADVENTURER",
+      "min": 20,
+      "max": 300
+    },
+    "cap_by_name_rx": [
+      {"rx": "\\b(Hungry|Starving)\\b", "min": 0, "max": 15, "_doc": "B4 N10: hungry bandits - a couple of coins, not 20-300 (the rule lowers; wardrobe.loot.empty_pockets.name_rx the same)"}
+    ],
+    "place": {
+      "_doc": "Economy map 4.4 (30.11): the role floors above scale by where the character lives, so respawned residents and poor roaming squads stop printing cats. rich = in a caravan or slaver squad with at least rich_min_members (risk equals reward) keeps the full floor; wild = any other squad (roaming, camps, ruins); town = only in residents or bar squads of a live town. Floors only ever raise: vanilla is 0-200. Off: enabled=false (full floors as before).",
+      "enabled": true,
+      "mult": {"rich": 1.0, "wild": 0.6, "town": 0.35},
+      "rich_squad_rx": "(?i)caravan|crabavan|slaver|slave trader|slave master|merchant nomads",
+      "rich_min_members": 3
+    },
+    "skip_name_contains": [
+      "test",
+      "initialisation",
+      "generation_template"
+    ]
+  },
+  "thieves": {
+    "_doc": "The engine has no AI task 'steal from an NPC/from a building' (only LOOT_*: corpses, food, containers). With data we can: thieves walk between towns (a second AI package), smugglers buy up stolen goods.",
+    "travel_squads": [
+      [
+        "SQUAD_TEMPLATE",
+        "Town Thief"
+      ]
+    ],
+    "travel_package": [
+      "AI_PACKAGE",
+      "Wandering from town to town",
+      "2675-gamedata.base"
+    ],
+    "travel_priority": 1,
+    "fences": {
+      "squads": [
+        [
+          "SQUAD_TEMPLATE",
+          "Thieves Guild smuggler",
+          "51794-rebirth.mod"
+        ]
+      ],
+      "values": {
+        "buys stolen": true,
+        "buys illegal": true
+      },
+      "illegal_only": {
+        "_doc": "Squads that get `buys illegal` alone (docs/ideas/substances.md 5.1, black tier): the Twinblades Flesh Shop buys organs and venom; its own list is written by tools/streams/medical.py.",
+        "squads": [
+          [
+            "SQUAD_TEMPLATE",
+            "Flesh Shop",
+            "76-Twinblades Organ Economy.mod"
+          ]
+        ]
+      }
+    }
+  },
+  "caravans": {
+    "_doc": "Caravans leave trade towns as roaming squads (val0 - weight/headcount as in the vanilla records; 2 is a common value). Only towns of the guild's allies/the hives. 27.11: trade towns of other regions were added (shops in residents, no vanilla roaming squads): Flats Lagoon, Catun (Bonefields), Settled Nomads (Shem), Shark (The Swamp), Heng, Black Scratch (The Outlands); Traders Guild relation to their factions 100, to Tech Hunters 20.",
+    "roaming": [
+      {
+        "squad": [
+          "SQUAD_TEMPLATE",
+          "Caravan",
+          "1161-gamedata.base"
+        ],
+        "weight": 2,
+        "towns": [
+          "Heft",
+          "Bark",
+          "Stoat",
+          "Sho-Battai",
+          "Brink",
+          "Clownsteady",
+          "Drin",
+          "Flats Lagoon",
+          "Catun",
+          "Settled Nomads",
+          "Shark",
+          "Heng",
+          "Black Scratch"
+        ]
+      },
+      {
+        "squad": [
+          "SQUAD_TEMPLATE",
+          "Hiver Merchant caravan",
+          "47188-Dialogue.mod"
+        ],
+        "weight": 2,
+        "towns": [
+          "Hive Village",
+          "Western Hive"
+        ]
+      }
+    ]
+  },
+  "vendor_turnover": {
+    "_doc": "Traders refresh their stock more often: refresh >= from_hours -> to_hours (only is trader). Economy map 4.1 (30.11): only shops whose name matches food_rx; every other trader keeps 24 h (no fast refill to sell a hoard into). No food_rx = all shops as before.",
+    "from_hours": 24.0,
+    "to_hours": 16.0,
+    "food_rx": "(?i)\\bbars?\\b|bakery|brew|distill|saloon|\\binn\\b|food|meat|fish|farm|crops|restaur|cook"
+  },
+  "farm_pace": {
+    "_doc": "FARM_DATA pace. MEGA Item Integration Patch raised growth time x5 and harvest time about x2 on 42 farms; 38 farms of other mods stayed fast (FM Wheat 22 vs MEGA 110), so a built farm out-earned any town. Farms no MEGA layer touches get the same factors. skip_name_rx keeps Wood Farm (harvest 4800), SC crystal Farm and Pasture as they are.",
+    "enabled": true,
+    "growth_mult": 5,
+    "harvest_mult": 2,
+    "touched_by_rx": "^MEGA - ",
+    "skip_name_rx": "^(Wood Farm|SC crystal Farm|Pasture)"
+  },
+  "relic_buyers": {
+    "_doc": "Trade-culture premium for catalog RELIC records of type ITEM and for rare_items at WH-faction markets, the Tech Hunters HQ culture (faction-culture fallback if the HQ town has none) and extra_cultures (by name: 'empire lawless' of Tech Hunters, Cyber Punks, Desert Divers, Scavengers and others). ITEMS_CULTURE trade prices accept ITEM targets only (fcs.def), so ARMOUR/WEAPON relics are skipped. rare_items: vanilla rare tech goods (sid: name); CPU Unit and the boss CPUs are quest goods and stay out (T-022). The HQ town culture 'empire SW override' is also the culture of several United Cities towns. Holy Nation and Shek cultures forbid these goods and get no price.",
+    "enabled": true,
+    "premium_pct": 200,
+    "conductor_relic_tags": [
+      "hunt_chaos",
+      "hunt_xenos",
+      "spread_chaos",
+      "guard_tomb"
+    ],
+    "hq_faction": "Tech Hunters",
+    "extra_cultures": [
+      "empire lawless"
+    ],
+    "rare_items": {
+      "43392-changes_otto.mod": "AI Core",
+      "43951-rebirth.mod": "Engineering Research",
+      "45557-changes_otto.mod": "Skeleton Eye",
+      "43398-changes_otto.mod": "Power Core",
+      "43953-rebirth.mod": "Ancient Science Book",
+      "43393-changes_otto.mod": "Capacitor"
+    }
+  },
+  "blueprints": {
+    "_doc": "Audit 29.11 (items): blueprint-only researches reachable by no carrier. CBT Faction Furniture Everything enables 535 buildings (101 only by it), Cozy Furniture Entire Collection 78 (7 only by it), Interior Plus OG 31, two thrones; the four Mercenary Full Plate pieces were worn and sold by NPCs but not craftable; Junk Yard Ronin armour, Vampire ninja and Iron hive masks, Hiver Neckguards, the Dark Hive Fragment Polearm and Grass Sabres had no carrier. Each goes to one vanilla-pattern list: building blueprints to the construction goods trader, armour and weapon kits to the matching armour or weapon traders. Researches missing in the load order are counted, not an error.",
+    "enabled": true,
+    "count": 25,
+    "rows": [
+      {"list": "1502-gamedata.base", "_name": "construction goods", "research": ["538-CBT Faction Furniture.mod", "5007809-CBT Cozy Furniture.mod", "1535200-Interior Plus.mod", "13-CrunkTweakCompilation.mod", "14-CrunkTweakCompilation.mod"]},
+      {"list": "1533851-rebirth.mod", "_name": "armor vendor ronin/tech hunter", "research": ["1535101-Mercenary Full Plate.mod", "1535117-Mercenary Full Plate.mod", "1535124-Mercenary Full Plate.mod", "1535127-Mercenary Full Plate.mod"]},
+      {"list": "2247-gamedata.base", "_name": "armor vendor ronin/shek", "research": ["47-Sacred Trash.mod"]},
+      {"list": "42078-rebirth.mod", "_name": "armour vendor ninja", "research": ["144-Sacred Trash.mod"]},
+      {"list": "43323-rebirth.mod", "_name": "hive", "research": ["84-Sacred Trash.mod", "HiveSoldier++NeckguardBlueprint.mod", "5007377-Dark Hive.mod"]},
+      {"list": "1026-gamedata.base", "_name": "weapon vendor Ronin", "research": ["5007298-GRASS SABRE.mod"]}
+    ]
+  },
+  "items": {
+    "_doc": "ITEMS block: item prices (not armour/weapons/ammo) and turnover through trader lists. Vanilla is the reference (prices are not touched except empty prices of lore notes). Signals - data/items_audit.json (assets) + _items.py.",
+    "skip_groups": [
+      "token",
+      "ammo",
+      "blueprint",
+      "limb",
+      "trinket",
+      "misc",
+      "organic"
+    ],
+    "skip_name_rx": "dagger|sword|katana|blade|no longer in use|unused|\\[X\\]|\bFCS\b|\btest\b",
+    "outlier": {
+      "hi_factor": 1.5,
+      "hi_factor_rare": 3.0,
+      "hi_trigger_p90": 2.0,
+      "hi_trigger_ratio": 3.0,
+      "lo_groups": [
+        "food",
+        "drug",
+        "medical",
+        "repair",
+        "map",
+        "material"
+      ],
+      "lo_trigger_p10": 0.5,
+      "lo_trigger_ratio": 0.3333,
+      "min_vanilla_n": 3,
+      "rare_rx": "royal|queen|king|ancient|relic|legend|spectral|overlord|emperor|titan|sacred|holy|crystal|soul|banquet|feast|core|pelt|heart|eye|head",
+      "lo_skip_rx": "dirty|rotten|foul|spoiled|human|patty|bug|juice"
+    },
+    "books": {
+      "_doc": "Books/notes with value=0, not quest ones (no dialogue references, not lying only in an NPC inventory). Vanilla guides: Damaged Book 10, lore notes 100-200, Book 300, Ancient Science Book 5000.",
+      "keep_zero_rx": "wanted|beast bounty|reward|poster|contract|^item$|copy$",
+      "vanilla_value0_refs": [
+        "VENDOR_LIST.items",
+        "ITEM_PLACEMENT_GROUP.items",
+        "SQUAD_TEMPLATE.special items"
+      ],
+      "tiers": [
+        {
+          "id": "ancient",
+          "rx": "cogitator|datapad|data-?slate|archive|lexicanum|schematic|grimoire|psyker|ancient (science|tech|technolog|records?|knowledge)|technolog(y|ies) manual",
+          "value": 2500
+        },
+        {
+          "id": "rare",
+          "rx": "codex|manual|treatise|savant|inquisitor.s journal|testament|chronicle",
+          "value": 900
+        },
+        {
+          "id": "scrap",
+          "rx": "scrap|torn|slip|receipt|ticket|damaged|half-eaten|plate|page\b",
+          "value": 20
+        },
+        {
+          "id": "note",
+          "rx": "letter|note|memo|message|diary|journal|log\b|logbook|report|record|scan|recording|smartpad|speech|farewell",
+          "value": 60
+        },
+        {
+          "id": "book",
+          "rx": ".",
+          "value": 150
+        }
+      ]
+    },
+    "intro": {
+      "_doc": "Dead items (appear nowhere) -> trader lists by theme. One list per item (by the sid hash), cap - new items per list. Only value>0 after the price fix, assets and icon in place, not quest ones.",
+      "max_value": 5000,
+      "inventory_drop": ["93-TEXT TEXTURE.mod"],
+      "default_ref": [
+        100,
+        0,
+        0
+      ],
+      "themes": [
+        {
+          "id": "holy_notes",
+          "groups": [
+            "book"
+          ],
+          "rx": "holy|phoenix|inquisitor|paladin|scripture|prayer|heretic|sacred|templar",
+          "lists": [
+            "Lore: Holy Nation Forbidden Books & Notes",
+            "Lore: Holy Nation Offiical Books For Shops & Homes"
+          ],
+          "cap": 6
+        },
+        {
+          "id": "tech_notes",
+          "groups": [
+            "book"
+          ],
+          "rx": "skelet|robot|machin|engineer|schematic|ancient|tech|smartpad|scan|recording|cogitator|datapad|savant|gunpowder|sulfur|geolog|cargo|signal",
+          "lists": [
+            "Lore: Worlds End Library",
+            "library loot"
+          ],
+          "cap": 8
+        },
+        {
+          "id": "notes",
+          "groups": [
+            "book"
+          ],
+          "rx": ".",
+          "lists": [
+            "Lore: Hub Notes & Reports",
+            "Lore: Empire Unnofficial Letters & Books",
+            "Lore: Mongrel Town Diary Excerpts"
+          ],
+          "cap": 6
+        },
+        {
+          "id": "fish_food",
+          "groups": [
+            "food",
+            "drug"
+          ],
+          "rx": "fish|crab|shrimp|mollusk|egg",
+          "lists": [
+            "fishy bar"
+          ],
+          "cap": 4
+        },
+        {
+          "id": "food",
+          "groups": [
+            "food",
+            "medical",
+            "drug"
+          ],
+          "rx": ".",
+          "lists": [
+            "_all food",
+            "caravan (survival items)"
+          ],
+          "cap": 5
+        },
+        {
+          "id": "curios",
+          "groups": [
+            "trade"
+          ],
+          "rx": "figure|pearl|statue|vase|\\begg\\b|milk|\\burn\\b|idol",
+          "lists": [
+            "wealthy house"
+          ],
+          "cap": 6
+        },
+        {
+          "id": "trade",
+          "groups": [
+            "trade",
+            "material",
+            "tool"
+          ],
+          "rx": ".",
+          "lists": [
+            "trade goods"
+          ],
+          "cap": 4
+        },
+        {
+          "id": "beast_gear",
+          "groups": [
+            "container"
+          ],
+          "rx": "animal|harness|\\[|dog|crab|beast|pouch|pockets|pack",
+          "lists": [
+            "adventure shop"
+          ],
+          "cap": 10
+        },
+        {
+          "id": "bags",
+          "groups": [
+            "container"
+          ],
+          "rx": ".",
+          "lists": [
+            "item vendor adv"
+          ],
+          "cap": 4
+        },
+        {
+          "id": "maps",
+          "groups": [
+            "map"
+          ],
+          "rx": ".",
+          "lists": [
+            "adventure shop"
+          ],
+          "cap": 4
+        }
+      ]
+    },
+    "dups": {
+      "_doc": "Duplicates by name (different records/mods): the worse one (no icon/assets, not vanilla) is removed from trader/loot lists, the best takes its place. Records are not deleted (saves).",
+      "groups": [
+        "food",
+        "drug",
+        "medical",
+        "container",
+        "book",
+        "trade",
+        "map",
+        "material",
+        "tool",
+        "repair"
+      ],
+      "min_name_len": 5
+    }
+  },
+ "shop_relic_accept": ["700032-KMM_Fix.mod|12-Saxon_merc.mod", "700099-KMM_Fix.mod|12-Saxon_merc.mod"],
+ "_doc_shop_relic_accept": "T-016 step 3 (tools/test/test_shop_excluded.py): RELIC or power armour gear in a shop list of a civilized town fails the check unless listed here as \"list sid|item sid\". saxon pants: the catalog tag comes from the source record; the build gives them the vanilla Samurai Clothpants material (relics.json arms.item_set), so they stay on sale.",
+  "ancient_stock": {
+    "_doc": "Item 8 (ADR 0016): AI Core, Engineering Research and Ancient Science Book are not stock of ordinary town shops. The listed town squads trade a copy of each list without them; ruins and bosses, Errol's tech shop, the Resort Island thieves, the Redmans Tower trader, the Dark Hive queen caravan and Rusty Raiders keep theirs (the lawless and tech dealers; their price stays the item value, the relic_buyers lever pays more only on the buy side). Fixed sids sid_base.. in KMM_Economy.mod.",
+    "enabled": true,
+    "sid_base": 825000,
+    "items": ["43392-changes_otto.mod", "43951-rebirth.mod", "43953-rebirth.mod"],
+    "town_squads": ["31-Towns Expansion.mod", "40-Towns Expansion.mod", "76-Towns Expansion.mod", "80-Towns Expansion.mod", "1533133-Guild of Surgeons.mod", "49-Resort Island.mod"]
+  },
+  "guard_hire": {
+    "_doc": "Item 14 (ADR 0016, bases-progression 18): the hire lines that Social Lives and Bandit Variety stack. The offer line says the price per day (5469: 6000 a day, 5475: 6000 a day, minimum 2 days); amount = days x that price. The first money effect stays at that amount, the other money effects of the line leave. Vanilla lines (2000 a day, lines 5076-5079) and Dialogue.mod lines already match their text.",
+    "enabled": true,
+    "money_action": 8,
+    "lines": [
+      {"line": "5471-gamedata.base", "amount": 6000},
+      {"line": "5473-gamedata.base", "amount": 12000},
+      {"line": "5477-gamedata.base", "amount": 12000},
+      {"line": "5478-gamedata.base", "amount": 18000},
+      {"line": "5479-gamedata.base", "amount": 36000},
+      {"line": "5480-gamedata.base", "amount": 48000}
+    ]
+  },
+  "bank_closed": {
+    "_doc": "Item 19 (ADR 0016): the bank counters refuse a customer with a bounty of bounty_from or more (a witnessed looting is 500 in vanilla). Dialogues 10 and 14 of Social Lives (United Cities) carry the deposit and withdraw lines of The Central Imperial Bank; both already carry DC_IS_ENEMY == 0 for the target, so those at odds with the United Cities are shut out. The condition record has the fixed sid sid_base in KMM_Economy.mod.",
+    "enabled": true,
+    "sid_base": 825100,
+    "bounty_from": 500,
+    "dialogues": ["10-social lives (UC).mod", "14-social lives (UC).mod"]
+  },
+  "fence_narrow": {
+    "_doc": "Item 22 (ADR 0016, ET19): `buys illegal` is cleared on ordinary legal shops of third-party towns: Resort Island (nutrition, affluence, fashion, hunter club, beach house, barbecue), the Southern Bee merchant, the Black Shield power armour shop, Yan Team (Traders Guild). Kept: Resort Island recycling, labor dome and thieves, the Thieves Guilds, outlaw bars, smugglers, Dark Hive, Skin Bandits. `buys stolen` is the fence_cash.stolen rule of stream fix.",
+    "clear_illegal": ["45-Resort Island.mod", "49-Resort Island.mod", "65-Resort Island.mod", "64-Resort Island.mod", "60-Resort Island.mod", "69-Resort Island.mod", "50-Buzzing.mod", "2141-TEXT TEXTURE.mod", "10-New katanas CN.mod"]
+  }
+}

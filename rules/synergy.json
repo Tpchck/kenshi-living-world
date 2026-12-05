@@ -1,0 +1,189 @@
+{
+ "_doc": "Data-only links between vanilla mechanics (tools/streams/synergy.py, applied at the end of the fix stream). Each part has its own switch. revenge: a named boss leading a spawned squad gets a 'not alive (player)' world state and a revenge campaign for his faction (copy of the vanilla revenge campaign values, listed in the faction campaigns). ladder: loss trigger to a bigger follow-up campaign, victory trigger to the faction's tribute visit if it has one. importance: unique leaders with faction importance 0 or unset get the set value (never lowered, 100 untouched). reactions: ordinary NPCs react on sight to the world state (hostile for the victim faction, grateful or wary for its enemies). loot: a boss without blueprints carries the blueprint-only research that unlocks his own armour or weapons (highest level first), never one another character already carries, never one that unlocks a RELIC-tier model. posters: a boss with a bounty and no WANTED poster gets one in the vanilla format, sold by the poster list of a paying faction (lists maps faction name -> vendor list, * = the rest) and allowed on poster boards.",
+ "enabled": true,
+ "revenge": {
+  "enabled": true,
+  "max_campaigns": 60,
+  "max_per_faction": 3,
+  "chance_per_day": 0.05,
+  "_chance_doc": "calibration 19.11: the Esata template gives 0.8 per day while the chief is dead (5.6 per week for a player with a base); 0.05 = once per 3 weeks",
+  "template_campaign": "Shek Esata seeks revenge - bayan",
+  "template_ladder": "Shek Assault (loss trigger)",
+  "template_ladder_parent": "Shek Assault Return",
+  "skip_factions": [
+   "204-gamedata.base"
+  ],
+  "town_fallback": false,
+  "display": "Vengeance for {name}",
+  "announce": [
+   "{name} is dead, and you walked away. We have not forgotten.",
+   "You killed {name}. Our blades are coming for you.",
+   "{name} will be answered for. Look behind you."
+  ]
+ },
+ "ladder": {
+  "enabled": true,
+  "force_mult": 1.5,
+  "loss_hours": [
+   120,
+   180
+  ],
+  "loss_chance": 35,
+  "tribute_name_regex": "tribute|visit",
+  "win_hours_revenge": [
+   72,
+   150
+  ],
+  "win_hours_ladder": [
+   0,
+   0
+  ],
+  "display": "Return for {name}"
+ },
+ "importance": {
+  "enabled": true,
+  "value": 5.0,
+  "respect_zero_of": [
+   "Not lowering relation by battle.mod"
+  ],
+  "_doc": "T-010 (14): the mod zeroes faction importance of 28 characters so battles do not lower relations; the raise skips them (one policy)."
+ },
+ "reactions": {
+  "enabled": true,
+  "max_enemies": 6,
+  "enemy_relation_max": -50,
+  "max_dialogs_per_package": 12,
+  "chance": 20,
+  "repetition_limit": 4,
+  "score_bonus": 30,
+  "_score_doc": "T-010 (6): reactions are gated (world state, my faction); the bonus puts them above ungated filler lines other mods attach to the same event, like the recognition lines (30)",
+  "hostile": [
+   "Killer of {name}. You will not leave here easily.",
+   "You are the one who killed {name}. We remember.",
+   "{name} had friends. Stay away from us."
+  ],
+  "grateful": [
+   "So you ended {name}. Few would dare. I will not stand in your way.",
+   "{name} is gone, and I will not mourn. Mind where you walk, though.",
+   "You killed {name}? Good. Just keep that blade pointed elsewhere."
+  ],
+  "revenge_trigger": {
+   "enabled": true,
+   "_doc": "wave 2: the hostile line (victim's faction sees the killer) triggers the victim's revenge campaign after hours, chance %: revenge reaches a player with no base (its territorial start needs one)",
+   "hours": [
+    12,
+    72
+   ],
+   "chance": 10
+  }
+ },
+ "recognition": {
+  "enabled": true,
+  "_doc": "wave 2: gang leaders know the player again (DC_MET_TARGET_BEFORE / DC_I_HATE_THIS_GUY; the engine sets no LT_* tag toward the player)",
+  "chance": 35,
+  "repetition_limit": 6,
+  "score_bonus": 30,
+  "met": [
+   "You again. You won't get lucky twice.",
+   "I know that face. We have unfinished business.",
+   "Back for more? This time we're ready."
+  ],
+  "hate": [
+   "You! I've been waiting for this.",
+   "There you are. My crew still talks about you.",
+   "Not you again... Get them!"
+  ]
+ },
+ "loot": {
+  "enabled": true,
+  "max_per_boss": 1,
+  "skip_tiers": [
+   "RELIC"
+  ]
+ },
+ "posters": {
+  "enabled": true,
+  "template": "WANTED: Big Bo",
+  "board_min_posters": 20,
+  "lists": {
+   "United Cities": "Wanted posters: UC Traders Guild",
+   "Traders Guild": "Wanted posters: UC Traders Guild",
+   "The Holy Nation": "Wanted posters: Holy Nation",
+   "Shek Kingdom": "wanted posters shek",
+   "*": "Wanted posters: Misc"
+  },
+  "races": [
+   "Greenlander",
+   "Scorchlander",
+   "Shek",
+   "Hive",
+   "Skeleton",
+   "Cannibal",
+   "Fishman",
+   "Astartes"
+  ],
+  "skip_name_rx": "secondary|copy|\\btest\\b"
+ },
+ "poster_wall": {
+  "_doc": "stage 7 (0013): many unique decoration posters, frozen in rules/synergy_poster_wall.json (tools/streams/poster_wall.py); fixed sids sid_base + index in KMM_Fix.mod; share = weight of the new entries in a list relative to what the list already holds",
+  "enabled": true,
+  "sid_base": 794000,
+  "sid_span": 1000,
+  "share": 1.0,
+  "misc_every": 3,
+  "class_weight": {
+   "small": 6,
+   "mid": 4,
+   "legend": 2,
+   "real": 4
+  },
+  "generate": {
+   "total": 900,
+   "seed": 794,
+   "skip_name_rx": "unfinished|[/<>]|^(boss|apprentice|mining foreman|doctor miss)\\b"
+  }
+ },
+ "gangs": {
+  "_doc": "wave 2 (2026-11-18): hostile gangs for recognition and hunts: spawned squads >= min_squads, relation to the player faction <= relation_max, leaders that talk",
+  "player_faction": "204-gamedata.base",
+  "relation_max": -10,
+  "min_squads": 2,
+  "skip_name_rx": "",
+  "skip_package_rx": "player|recruit|hire|merchant|trade|shop|defunct"
+ },
+ "hunts": {
+  "enabled": true,
+  "_doc": "wave 2: a hostile gang with no campaign aimed at characters hunts the player after an encounter (format of the Oni mod's 'oni squad hunts player'). No random start (chance per day needs territorial triggers and a player base): a monologue of that gang, said by one who met the player before and sees him as an enemy, triggers it after trigger.hours with trigger.campaign_chance %; chance_permanent/chance gate the monologue itself (vanilla 'bandit fight picking repeat target' uses 20/60). After a lost hunt: loss trigger to itself with loss_chance %.",
+  "template": "oni squad hunts player",
+  "max_campaigns": 40,
+  "max_squads": 3,
+  "num_forces": 3,
+  "loss_hours": [
+   72,
+   200
+  ],
+  "loss_chance": 20,
+  "display": "{name} manhunt",
+  "announce": [
+   "{name} {has} been looking for you. Here we are.",
+   "You crossed {the} once too often.",
+   "{name} {send} {its} regards."
+  ],
+  "trigger": {
+   "chance_permanent": 50,
+   "chance": 30,
+   "repetition_limit": 6,
+   "score_bonus": 25,
+   "hours": [
+    12,
+    72
+   ],
+   "campaign_chance": 30,
+   "texts": [
+    "I know you. The boss will hear about this.",
+    "That's the one. Get word back to the others.",
+    "You won't walk away from us twice."
+   ]
+  }
+ }
+}

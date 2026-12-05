@@ -1,0 +1,339 @@
+{
+ "_doc": "ELITE stream: elite guards (mini-units) of rich factions. Only NEW records: CHARACTER (fighter, veteran, commander; a clone of the faction's base fighter, own clothing/weapons, raised combat stats) + SQUAD_TEMPLATE (a clone of the faction's combat squad: AI/faction/dialogues are kept, own composition). Armour is a full set of slots (helmet, body, legs, boots, belt/cloak): 2-3 variants per slot, the last one with chance 100 (the slot is not empty). Items are not WH (origin not imperial/chaos/xenos), not from catalog_excluded. Spawn - Lua kmm_elite.lua (data: build/KMM_Elite/scripts/kmm_elite_data.lua).",
+ "catalog": "$ROOT/data/catalog.json",
+ "excluded": "$ROOT/data/catalog_excluded.json",
+ "bad_origins": [
+  "imperial",
+  "chaos",
+  "xenos",
+  "relic"
+ ],
+ "roles": {
+  "guard": {
+   "suffix": "Guard",
+   "combat": 66,
+   "wages": 400,
+   "money": [
+    400,
+    1200
+   ]
+  },
+  "veteran": {
+   "suffix": "Veteran",
+   "combat": 76,
+   "wages": 600,
+   "money": [
+    800,
+    2000
+   ]
+  },
+  "commander": {
+   "suffix": "Captain",
+   "combat": 86,
+   "wages": 900,
+   "money": [
+    1500,
+    3500
+   ]
+  }
+ },
+ "squad_size": {
+  "guard": [
+   2,
+   3
+  ],
+  "veteran": [
+   1,
+   2
+  ]
+ },
+ "units": [
+  {
+   "key": "gusoku",
+   "faction": "defaultEmpireFactionSID",
+   "name": "Tenka Gusoku Guard",
+   "lore": "The personal guard of the United Cities: super-heavy samurai gusoku armour and long nodachi; it is brought out only when the treasury overflows.",
+   "char_template": "2160-gamedata.base",
+   "squad_template": "61910-rebirth.mod",
+   "slots": {
+    "hat": [
+     "10-Samurai Helmets.mod",
+     "11-Samurai Helmets.mod",
+     "212-Expanded Vanilla Armor.mod"
+    ],
+    "body": [
+     "309-Expanded Vanilla Armor.mod",
+     "261-Expanded Vanilla Armor.mod",
+     "45-Expanded Vanilla Armor.mod"
+    ],
+    "legs": [
+     "2150-gamedata.base",
+     "321-Expanded Vanilla Armor.mod",
+     "311-Expanded Vanilla Armor.mod"
+    ],
+    "boots": [
+     "549-gamedata.base",
+     "281-Expanded Vanilla Armor.mod"
+    ],
+    "belt": [
+     "41-HTT_Cloaks.mod",
+     "23-HTT_Cloaks.mod",
+     "5007308-Hats.mod"
+    ]
+   },
+   "weapons": [
+    "71-LFW - INFINITE.mod",
+    "10-Sugoi Nagai Katana.mod",
+    "5007315-Serrated Katana.mod",
+    "922-gamedata.base"
+   ]
+  },
+  {
+   "key": "phoenix",
+   "faction": "1083-gamedata.base",
+   "name": "Phoenix Seraphs",
+   "lore": "Paladins of the Holy Nation in Phoenix plate: a crusader unit for show executions, appearing where the Church has gold and heresy in plenty.",
+   "char_template": "1408-gamedata.base",
+   "squad_template": "55666-rebirth.mod",
+   "slots": {
+    "hat": [
+     "442-Expanded Vanilla Armor.mod",
+     "381-Expanded Vanilla Armor.mod",
+     "13-holy_lord_phoenix.mod"
+    ],
+    "body": [
+     "438-Expanded Vanilla Armor.mod",
+     "31-Expanded Vanilla Armor.mod",
+     "377-Expanded Vanilla Armor.mod"
+    ],
+    "legs": [
+     "440-Expanded Vanilla Armor.mod",
+     "380-Expanded Vanilla Armor.mod",
+     "28-Expanded Vanilla Armor.mod"
+    ],
+    "boots": [
+     "443-Expanded Vanilla Armor.mod",
+     "382-Expanded Vanilla Armor.mod",
+     "26-Expanded Vanilla Armor.mod"
+    ],
+    "belt": [
+     "20-HTT_Cloaks.mod",
+     "31-HTT_Cloaks.mod",
+     "5007314-Hats.mod"
+    ]
+   },
+   "weapons": [
+    "5007298-HOLY KATANA.mod",
+    "41-Believer + Book Craft.mod",
+    "18-Cut Weapon Restoration.mod",
+    "5007294-Chopper.mod"
+   ]
+  }
+ ],
+ "lua": {
+  "player_vs_base": 0.6,
+  "level_ttl_s": 30,
+  "wealth_mult": 1.5,
+  "know_min": 1.5,
+  "faction_cooldown_days": 20,
+  "max_alive": 1,
+  "spawn_min": 2200,
+  "spawn_max": 5500,
+  "radius_max": 6000,
+  "poll_seconds": 5,
+  "squad_size": 5,
+  "shelf_min": 0.8,
+  "shelf_spend": [
+   0.05,
+   0.08
+  ],
+  "native_special": true,
+  "legacy_if_no_native": true,
+  "gate_open_days": 2
+ },
+ "gate_guards": {
+  "_doc": "T-013 step 2 (block E, ADR 0004 P5): one elite gate squad per big town of a civilised faction. Town = type 2/5/6/7, not an override variant, a gate guard squad among its residents or the faction defaults, listed squads (residents + defaults + bar + roaming) >= min_squads. The squad is a clone of the faction's own gate guard squad (faction, dialogue, look stay): a captain and 2-3 guards (clones of that squad's leader and main fighter), combat stats x stats_mult like T-007 step 6 guards (STATS clone when the fighter has STATS), gear from data/catalog.json at arms tier <= T4 (T4 first, T3 when a slot has no T4; what the faction wears first, the faction's elite unit set before that), one rusted RELIC body piece by relic_pct when the catalog has a lore-fit one (worn by the faction), weapons by weapon_groups. AI package: vanilla 'Gate guard -no turrets -arrests' (a gate post, no turrets, arrests). The TOWN gets one residents entry. Build check gate_violations: package, tier ceiling, one RELIC piece at most relic_max_pct, one squad per town.",
+  "enabled": true,
+  "town_types": [
+   2,
+   5,
+   6,
+   7
+  ],
+  "min_squads": 12,
+  "gate_ai_regex": "gate guard",
+  "package": "5216-gamedata.base",
+  "stats_mult": 1.12,
+  "cap": 100,
+  "stats_fields": [
+   "attack",
+   "defence",
+   "dodge",
+   "katana",
+   "sabres",
+   "hackers",
+   "heavy weapons",
+   "blunt",
+   "poles",
+   "unarmed",
+   "bow",
+   "strength",
+   "toughness2"
+  ],
+  "wages": 400,
+  "squad_size": [
+   2,
+   3
+  ],
+  "gear_tiers": [
+   "T4",
+   "T3"
+  ],
+  "slot_pick": 3,
+  "relic_max_pct": 15,
+  "units": {
+   "defaultEmpireFactionSID": {
+    "key": "gate_uc",
+    "name": "Tenka Gate Samurai",
+    "prefer_unit": "gusoku",
+    "gear_factions": [
+     "United Cities"
+    ],
+    "relic_pct": 6,
+    "weapon_groups": [
+     "weapon:katana"
+    ]
+   },
+   "1083-gamedata.base": {
+    "key": "gate_hn",
+    "name": "Phoenix Gate Paladins",
+    "prefer_unit": "phoenix",
+    "gear_factions": [
+     "The Holy Nation"
+    ],
+    "relic_pct": 5,
+    "weapon_groups": [
+     "weapon:katana",
+     "weapon:hacker"
+    ]
+   },
+   "11624-Dialogue (10).mod": {
+    "key": "gate_shek",
+    "name": "Kral's Chosen",
+    "gear_factions": [
+     "Shek Kingdom"
+    ],
+    "relic_pct": 6,
+    "weapon_groups": [
+     "weapon:katana",
+     "weapon:blunt"
+    ]
+   },
+   "1088-gamedata.base": {
+    "key": "gate_tg",
+    "name": "Guild Gate Mercenaries",
+    "gear_factions": [
+     "Traders Guild",
+     "Mercenary Guild"
+    ],
+    "relic_pct": 4,
+    "weapon_groups": [
+     "weapon:sabre",
+     "weapon:katana"
+    ]
+   },
+   "1233-gamedata.base": {
+    "key": "gate_th",
+    "name": "Hunter Gate Mercenaries",
+    "gear_factions": [
+     "Tech Hunters",
+     "Mercenary Guild"
+    ],
+    "relic_pct": 8,
+    "weapon_groups": [
+     "weapon:sabre",
+     "weapon:katana"
+    ]
+   }
+  }
+ },
+ "personal_guard": {
+  "_doc": "Owner 2026-11-13: strengthen the personal guard of important characters. A VIP is a unique (combat >= vip_min_cs or faction importance >= vip_min_imp, not a slave, not skip_factions). The fighters of his squad (not unique, combat >= guard_min_cs, not not_guard_rx) are replaced by clones: combat = min(cs_cap, max(cs+cs_add, cs*cs_mult)); the count +max(1, ceil(n*add_frac)) but not more than add_max, if the squad has fewer than max_squad_for_growth people. Vanilla fighter templates are not changed (a clone only in VIP squads). Squads larger than max_squad_total are armies and are not touched.",
+  "enabled": true,
+  "vip_min_cs": 50,
+  "vip_min_imp": 40,
+  "guard_min_cs": 15,
+  "cs_add": 15,
+  "cs_mult": 1.25,
+  "cs_cap": 100,
+  "add_frac": 0.25,
+  "add_max": 3,
+  "max_squad_for_growth": 24,
+  "skip_squad_rx": "test|测试|prisoner|vault|captive|slave|copy|player|recruit",
+  "not_guard_rx": "slave|prisoner|eunuch|concubine|servant|citizen|peasant|child|pet|animal|beast|dog|garru|beak|bull|goat|leviathan|cleaner|worker|farmer|merchant|trader|barman|bartender|shopkeeper|wife|husband|machinist|fogman|thrall",
+  "skip_factions": [
+   "Fogmen",
+   "Feral Swamp Ninjas",
+   "Cannibals",
+   "Blood Butcher Tribe",
+   "Charred Skull Tribe",
+   "Gnawed Bone Tribe",
+   "Vagrants",
+   "Fishmen",
+   "Slave Traders",
+   "Slavers"
+  ],
+  "max_squad_total": 30,
+  "skip_dead_squads": true,
+  "skip_no_gain": true
+ },
+ "native_special": {
+  "_doc": "Native elite spawn: UNIQUE_SQUAD_TEMPLATE in FACTION.special squads, the lock WORLD_EVENT_STATE, false by its own data (own_ws.false_npc); Lua opens it with ws_set when the faction is rich AND the player is its enemy (T-003: one lock). template - a vanilla unique (2954 General Epson Army) as the base of values/fallback AI. replacement_hours = 20 game days.",
+  "enabled": true,
+  "template": "2954-gamedata.base",
+  "replacement_hours": 480,
+  "persistent": true,
+  "squad_size": {
+   "guard": [
+    2,
+    3
+   ],
+   "veteran": [
+    1,
+    2
+   ]
+  }
+ }
+,
+ "town_variants": {
+  "_doc": "W3/L9: vanilla and mod town variants that the game already flips by its own world states (a boss dead, a town sacked or taken) get the traffic their story supports, by links to EXISTING squad templates only (no new record, no new character; sid range 830300-830399 stays unused). Classes pick a variant by name regex and owner; a variant that already has the list, or belongs to Reactive World (rw_world), is skipped. scavengers: a sacked place has no shops and no guards in vanilla (NO SELL ruin, no bar), so looters come (MFO Scavengers, Scavenger Small, the same band that vanilla spawns in the homeless biomes). freed: a slaver camp whose master fell holds escaped slaves (UC escaped slave, Escaped Slave leader) beside the scavengers. conquered_trade: a town taken by a new owner gets that owner's caravan like every town of that owner (vanilla Caravan and Slaver caravan templates; the economy and fix streams treat them as everywhere). patrol_*: a taken town also gets road patrols of its new owner, up to two of that faction's own patrol-named squad templates (search of all its SQUAD_TEMPLATE records; counter town_variants_patrol_skip_none when a faction has none). A sacked place keeps the scavengers only: nobody holds it. Own flip by ws_set is not needed or assumed.",
+  "enabled": true,
+  "skip_origin_rx": "Reactive World|KMM_",
+  "classes": [
+   {"key": "scavengers", "name_rx": "destroyed", "skip_faction_rx": "^(Fogmen)$", "skip_name_rx": "Deadhive|deadhive", "need_empty": "roaming squads", "add": {"roaming squads": [["19-Minor Faction Overhaul - Scavengers.mod", 1]]}},
+   {"key": "freed", "name_rx": "destroyed", "faction": "1084-gamedata.base", "add": {"roaming squads": [["54294-rebirth.mod", 1]]}},
+   {"key": "conquered_trade_uc", "name_rx": "takeover UC", "need_empty": "roaming squads", "add": {"roaming squads": [["1161-gamedata.base", 2]]}},
+   {"key": "conquered_trade_slavers", "name_rx": "slaver takeover", "faction": "1084-gamedata.base", "need_empty": "roaming squads", "add": {"roaming squads": [["3387-gamedata.base", 800]]}},
+   {"key": "patrol_uc", "name_rx": "takeover UC", "patrol": {"name_rx": "(army|guard) (small )?patrol", "skip_rx": "[(]|malnourished|gate|tower|bandits", "max": 2, "count": 1}},
+   {"key": "patrol_slavers", "name_rx": "slaver takeover", "faction": "1084-gamedata.base", "patrol": {"name_rx": "slave hunters|town guard patrol", "skip_rx": "holy|[(]", "max": 2, "count": 1}}
+  ]
+ }
+,
+ "item_text": {
+  "_doc": "T10 (IF12, tools/streams/item_text.py): one English line appended to the description of faction gear: `Craft of <culture>.` (lore group culture:<faction> of data/catalog.json) and `Worn by <A and B>.` (factions holding at least min_share of at least min_wearers wearers; generic wearers never named). Vanilla text kept; a non-ASCII description is left to the fix stream. Off: enabled=false.",
+  "enabled": true,
+  "types": ["ARMOUR", "WEAPON", "CROSSBOW"],
+  "min_wearers": 4,
+  "min_share": 0.3,
+  "max_factions": 2,
+  "generic_rx": "^(drifters|no faction|vagrants|nomads|starving bandits|hatred of intelligence|man-eating shark|mist creatures|free traders|empire peasants|rebel farmers|bar thugs)$",
+  "skip_rx": "^$"
+ }
+,
+ "own_ws": {
+  "_doc": "LINKN: own WORLD_EVENT_STATE + TOWN variants for the conductor's change of town owners (tools/streams/ws_own.py, the number registry rules/ws_own_ids.json, the table build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua). false_npc - a vanilla unique (Emperor Tengu) for a deliberately false query 'alive AND NOT alive': our WS is true only through KMM_Native.ws_set. The same trick is added to the native_special locks.",
+  "fall_twins": {"enabled": true, "ws_first": 960001, "twin_first": 960101, "max": 400, "_doc": "D2: homeless/nest spawns gated by a dead leader of a conductor town get a twin gated by an own fallen state (tools/streams/ws_own.py fall_twins; sids of KMM_Elite.mod 960001-960099 states, 960101-960999 twins)"},
+    "enabled": true,
+  "false_npc": "51751-Dialogue.mod"
+ }
+}

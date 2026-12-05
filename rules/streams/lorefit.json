@@ -1,0 +1,176 @@
+{
+ "_doc": "T-011 step 3 (C8-C10 places, D13-D14 characters) and T-010 step 6 (NPCs and factions of part 1), tools/streams/lorefit.py, run inside the fix stream after junk_unlink. Third-party mods stay as they are: every change is a KMM layer edit (KMM_Fix, KMM_Cleanup, KMM_Relics, KMM_Traces, KMM_Elite). enabled=false switches the whole pass off.",
+ "enabled": true,
+
+ "retarget_factions": {
+  "_doc": "Stub and twin factions: every record that names the stub (squad faction, character faction, town faction, dialogue 'my faction', change relations ...) names the real faction with the same values. The stub keeps its record (sids) and owns nothing: Diplo, Behavior and Traces skip it (lorefit.folded_factions). FACTION relations are not touched.",
+  "items": [
+   {"from": "352-cook_set.mod", "to": "1083-gamedata.base", "why": "stub The Holy Nation of Cook Set: 1 squad, 15 dialogues"},
+   {"from": "6485-Band of Exiles.mod", "to": "42022-rebirth.mod", "why": "stub Holy Nation Outlaws: 2 squads, 5 dialogues"},
+   {"from": "3144-Band of Exiles.mod", "to": "51707-rebirth.mod", "why": "stub Drifters"},
+   {"from": "7993-Band of Exiles.mod", "to": "49356-rebirth.mod", "why": "stub Second Empire"},
+   {"from": "1535100-CanyonKillerBounty.mod", "to": "5442-gamedata.base", "why": "stub Outlaw: 1 squad"},
+   {"from": "5008655-HTDEnforcers.mod", "to": "42085-rebirth.mod", "why": "stub Old Machines: 2 dialogues"},
+   {"from": "25-BlackPowder.mod", "to": "5007395-The Shoddy Firearm Mod.mod", "why": "stub Gunsmiths without towns or squads (Shoddy Firearm holds the town and 8 squads)"},
+   {"from": "5004570-Bandit Variety.mod", "to": "5004540-Bandit Variety.mod", "why": "BV Ronin clans: five one-squad factions, one Ronin faction"},
+   {"from": "5004571-Bandit Variety.mod", "to": "5004540-Bandit Variety.mod", "why": "BV Ronin clans"},
+   {"from": "5004572-Bandit Variety.mod", "to": "5004540-Bandit Variety.mod", "why": "BV Ronin clans"},
+   {"from": "5004573-Bandit Variety.mod", "to": "5004540-Bandit Variety.mod", "why": "BV Ronin clans"},
+   {"from": "1536037-Bounties Galore.mod", "to": "42088-rebirth.mod", "why": "Floodlands Skeletons: no squads, no town; the Skeletons of the world"},
+   {"from": "95-TEXT TEXTURE.mod", "to": "1034-TEXT TEXTURE.mod", "why": "Astartes loyalist that never spawns (Lost Warrior)"},
+   {"from": "227-TEXT TEXTURE.mod", "to": "1034-TEXT TEXTURE.mod", "why": "Astartes loyalist that never spawns (The Lost Black Sanctuary: its camp is removed by the chapters stream)"},
+   {"from": "463-TEXT TEXTURE.mod", "to": "1034-TEXT TEXTURE.mod", "why": "Astartes loyalist that never spawns (Death Watch)"},
+   {"from": "759-TEXT TEXTURE.mod", "to": "1034-TEXT TEXTURE.mod", "why": "Astartes loyalist that never spawns (Grey Knight)"}
+  ]
+ },
+
+ "retarget_characters": {
+  "_doc": "A character copy that duplicates a vanilla or better-made one: every squad that lists the copy lists the original with the same counts.",
+  "items": [
+   {"from": "11-Power Station Occupation.mod", "to": "43074-Dialogue.mod", "why": "Shek Retainer copy without race and weapons in the generator squads of 33 towns -> the vanilla Retainer"},
+   {"from": "5000081-Bandit Variety.mod", "to": "54292-rebirth.mod", "why": "Samurai Conscript copy of Bandit Variety -> the rebirth Conscript"},
+   {"from": "95752-rebirth.mod", "to": "27-Minor Faction Overhaul - Scavengers.mod", "why": "Scavenger of the old squad -> Minor Faction Overhaul Scavenger"}
+  ]
+ },
+
+ "retarget_items": {
+  "_doc": "Item duplicates across mods: vendor lists, research, craft benches and characters referencing the duplicate record are remapped to the canonical record. The duplicate record remains intact in the data.",
+  "items": [
+   {"from": "20-Machine Oil and Coolant.mod", "to": "43862-changes_otto.mod", "why": "Wrench duplicate: changes_otto is canonical (106 incoming refs vs 10)"},
+   {"from": "4199-Band of Exiles.mod", "to": "54549-Newwworld.mod", "why": "String of Cats duplicate: Newwworld is canonical (129 refs vs 2)"},
+   {"from": "254-Symbiosis.mod", "to": "4002-gamedata.base", "why": "Garru Backpack duplicate: base game record is canonical (18 refs vs 9)"},
+   {"from": "5007299-Death Korps of Krieg.mod", "to": "12-astramilitarumkit.mod", "why": "Lasgun duplicate: Astra Militarum Kit is canonical (7 refs vs 4)"},
+   {"from": "72-Believer + Book Craft.mod", "to": "1534128-Oodachi.mod", "why": "Oodachi duplicate: standalone mod is canonical (23 refs vs 9)"},
+   {"from": "5007322-Advanced Camping.mod", "to": "5334349-2PN8Fishing.mod", "why": "Dried Grand Fish duplicate: 2PN8Fishing is canonical (14 refs vs 3)"},
+   {"from": "5007661-Bounties Galore.mod", "to": "5007662-Bounties Galore.mod", "why": "Dried \"Meat\" duplicate within Bounties Galore: 5007662 is canonical (3 refs vs 1)"},
+   {"from": "147-Katanas and Firelock CN.mod", "to": "149-Endgame Building.mod", "why": "Flintlock duplicate: Endgame Building is canonical (8 refs vs 7)"},
+   {"from": "5007344-Dawn of Sigmar.mod", "to": "78-Endgame Building.mod", "why": "Musket duplicate: Endgame Building is canonical (paired with Endgame ammo)"},
+   {"from": "14-BlackPowder.mod", "to": "157-Katanas and Firelock CN.mod", "why": "Flintlock Pistol duplicate: Katanas and Firelock CN is canonical (8 refs vs 5)"},
+   {"from": "22-BlackPowder.mod", "to": "151-Katanas and Firelock CN.mod", "why": "Blunderbuss duplicate: Katanas and Firelock CN is canonical (10 refs vs 5)"},
+   {"from": "81-Endgame Building.mod", "to": "161-Katanas and Firelock CN.mod", "why": "Musket Parts duplicate: Katanas and Firelock CN is canonical (24 refs vs 6)"},
+   {"from": "10-BlackPowder.mod", "to": "82-Endgame Building.mod", "why": "Musket Cartridges duplicate: Endgame Building is canonical (15 refs vs 12)"}
+  ]
+ },
+
+ "retarget_states": {
+  "_doc": "T-010 (21): the Hive queen dead states exist in Hiver_Expansion and in Reactive World with the same condition (NPC is dead, same queen); Hiver references name the Reactive World states, the Hiver copies stay unused.",
+  "items": [
+   {"from": "1535183-Hiver_Expansion.mod", "to": "4997689-Reactive World.mod", "late_to": true, "why": "South Hive Queen Dead (queen 57334)"},
+   {"from": "1535269-Hiver_Expansion.mod", "to": "4997689-Reactive World.mod", "late_to": true, "why": "south hive queen dead copy (queen 57334)"},
+   {"from": "1535272-Hiver_Expansion.mod", "to": "4997684-Reactive World.mod", "late_to": true, "why": "west hive queen Dead (queen 96351)"}
+  ]
+ },
+ "unlink": {
+  "_doc": "parent record, category, target: one reference removed. A record is never deleted. One inquisitor per town: Bandit Variety's inquisitor squad leaves the three towns where Reactive World seats its own.",
+  "items": [
+   {"parent": "1201-gamedata.base", "cat": "bar squads", "target": "12-Side Quest - New Frontiers.mod", "why": "'Four Teeth' Milton of Mud Town: one Milton, the Hub keeps his (Towns Expansion)"},
+   {"parent": "49942-rebirth.mod", "cat": "residents", "target": "5000241-Bandit Variety.mod", "why": "Okran's Fist: Inquisitor Kanobus (BV) and Lycus (RW), one is enough: Lycus stays"},
+   {"parent": "18021-Newwworld.mod", "cat": "residents", "target": "5000403-Bandit Variety.mod", "why": "Bad Teeth: Inquisitor Zonaras (BV) and Tavos (RW): Tavos stays"},
+   {"parent": "51396-rebirth.mod", "cat": "residents", "target": "51411-rebirth.mod", "why": "Narko's Trap: Inquisitor Tarlan (BV) and Siram (RW): Siram stays"}
+  ]
+ },
+
+ "absent_subjects": {
+  "_doc": "Wave A01 (T1): Kanobus and Zonaras stand nowhere (unlink above: one inquisitor per town), so the town variants waiting for their fall waited for nobody. Their world states ask about the inquisitor who holds the seat: Lycus (Okran's Fist), Tavos (Bad Teeth). Sids of the states stay. drop: a variant that would then require the same man both alive and gone loses the old condition. Left as it is: 1532952-__world reactions.mod (Okran's Fist half destroyed asks only 'Kanobus gone' and 'Lycus alive': without the first it would hold from the first day).",
+  "enabled": true,
+  "items": [
+   {"state": "5000244-Bandit Variety.mod", "from": "5000420-Bandit Variety.mod", "to": "98907-Reactive World.mod", "why": "Inquisitor Kanobus is OK: Inquisitor Lycus"},
+   {"state": "5003814-Bandit Variety.mod", "from": "5000420-Bandit Variety.mod", "to": "98907-Reactive World.mod", "why": "Valtena and Kanobus are not okay: Valtena and Lycus"},
+   {"state": "5000405-Bandit Variety.mod", "from": "5000404-Bandit Variety.mod", "to": "98912-Reactive World.mod", "why": "Inquisitor Zonaras is OK: Inquisitor Tavos"}
+  ],
+  "drop": [
+   {"town": "1532979-__world reactions W.mod", "state": "5000405-Bandit Variety.mod", "why": "Bad Teeth half destroyed asks Phoenix gone and Tavos alive; the old Zonaras condition would ask Tavos gone as well"}
+  ]
+ },
+
+ "unlink_town_squads": {
+  "_doc": "A squad out of every list of TOWN records (bars, residents, roaming), in every town variant.",
+  "items": [
+   {"squad": "1537244-Weird recruit.mod", "why": "Loli of Weird Recruit in the World's End bar: a meme recruit that fits no Kenshi town"},
+   {"squad": "5007316-Pizza_Time.mod", "why": "Big Tony of Pizza Time in the bars of Bad Teeth and Blister Hill: a foreign mobster, not a Kenshi recruit"}
+  ]
+ },
+
+ "unlink_member": {
+  "_doc": "A character out of the squads whose name matches.",
+  "items": [
+   {"char": "5132680-Hive_Princess.mod", "squad_rx": "^Empire Noble|^tengus palace", "why": "Shek Concubine in the squads of Empire nobles and of Tengu's palace: a Shek at the table of the Empire is no part of the world"}
+  ]
+ },
+
+ "traces": {
+  "_doc": "Traces: a faction whose clones would be the wrong creature uses a real squad of the world.",
+  "real_squad": {
+   "5008121-Soulbody.mod": "5008136-Soulbody.mod"
+  }
+ },
+
+ "renames": {
+  "_doc": "sid -> name, any record type. A late-mod record (Reactive World) is renamed by a hand-made delta.",
+  "items": [
+   {"sid": "10-MotokoTheHuntress.mod", "name": "Moriko", "why": "foreign character name (D14)"},
+   {"sid": "13-MotokoTheHuntress.mod", "name": "Moriko the Huntress", "why": "her squad"},
+   {"sid": "1536566-Weird recruit.mod", "name": "Weak Jorn", "why": "meme name John Weak"},
+   {"sid": "1536723-Weird recruit.mod", "name": "Weak Jorn", "why": "his squad"},
+   {"sid": "106-Band of Exiles.mod", "name": "Dhor the Iron Skull", "why": "Zhang the Iron Skull (a Shek: Shek names)"},
+   {"sid": "236-Band of Exiles.mod", "name": "Dhor", "why": "his squad"},
+   {"sid": "1535813-Bounties Galore.mod", "name": "Joss the Hollow", "why": "pun name Joseph P. Notaskeleton"},
+   {"sid": "1535849-Bounties Galore.mod", "name": "Skeleton Joss", "why": "his squad"},
+   {"sid": "5000295-Bandit Variety.mod", "name": "Goat Lord", "why": "one Goat Man in the world: Cornelius of Dialogue keeps the name, the lord of the Tower of Goats (state 'Goat Lord OK') takes his title"},
+   {"sid": "5007331-Rusty Raiders FACTION.mod", "name": "Old Rust", "why": "Rust of Band of Exiles keeps the name"},
+   {"sid": "5009104-Rusty Raiders FACTION.mod", "name": "Old Rust", "why": "the same Rust, ally variant"},
+   {"sid": "2757668-GreatDirewolf.mod", "name": "White Direwolves", "why": "faction White Wolves twice (More Dogs keeps the name)"},
+   {"sid": "5007474-Lovely Gutter.mod", "name": "Lovely Gutters", "why": "faction Gutters twice (rebirth keeps the name)"},
+   {"sid": "1531924-Reactive World.mod", "name": "Dust Marauders", "why": "faction Dust Raiders twice (Bandit Variety keeps the name; RW record is a late-mod record)"},
+   {"sid": "5004540-Bandit Variety.mod", "name": "Empire Ronin", "why": "the one Ronin faction (Tengu, Inaba, Nagata, Sanda, Yoshinaga clans folded)"},
+   {"sid": "3603-TEXT TEXTURE.mod", "name": "Flayer Cult", "why": "odd faction name: Hatred of intelligence (the skinners of the Midnight Lord)"},
+   {"sid": "1070-TEXT TEXTURE.mod", "name": "Sharktooth Brotherhood", "why": "odd faction name: Man-eating shark"},
+   {"sid": "1996-TEXT TEXTURE.mod", "name": "Research Institute Remnants", "why": "odd faction name: Researchers"},
+   {"sid": "1862-TEXT TEXTURE.mod", "name": "Hidden Guard", "why": "odd faction name: hermit (lower case)"},
+   {"sid": "61-40K Necrons.mod", "name": "Sora Dynasty", "why": "odd faction name: Space Necromancer - Sora Dynasty"},
+   {"sid": "1892-TEXT TEXTURE.mod", "name": "World Devourers", "why": "odd faction name: World Devourer War Gang"},
+   {"sid": "5008475-Crystal City.mod", "name": "Crystal Horde", "why": "odd faction name: Crystal Enemys"},
+   {"sid": "96261-rebirth.mod", "name": "The Gorilla Bandits", "why": "odd faction name: The Gorrillo Bandits (spelling)"},
+   {"sid": "5008721-Kaizo.mod", "name": "Catun Council", "why": "odd faction name: the vassal is named like the city Catun"},
+   {"sid": "122-HTT_Cloaks.mod", "name": "Cloak Peddlers", "why": "odd faction name: Wandering Cloak Shop"},
+   {"sid": "5-KMM_Relics.mod", "name": "Ultramarines", "why": "odd faction name: suffix (Adeptus Astartes)"},
+   {"sid": "6-KMM_Relics.mod", "name": "Space Wolves", "why": "suffix (Adeptus Astartes)"},
+   {"sid": "7-KMM_Relics.mod", "name": "Dark Angels", "why": "suffix (Adeptus Astartes)"},
+   {"sid": "8-KMM_Relics.mod", "name": "Black Templars", "why": "suffix (Adeptus Astartes)"},
+   {"sid": "715-social lives (United Cities).mod", "name": "Elderly Citizen", "why": "non-unique citizen named Elder duplicates the unique Skeleton Bandit leader Elder (D13)"},
+   {"sid": "12-astramilitarumkit.mod", "name": "Lasgun", "why": "canonical Lasgun record has Russian name in source mod"}
+  ]
+ },
+
+ "delete_town_instances": {
+  "_doc": "Instance ids of towns placed twice on one spot (T-011 C9: Post-Ancient Workshop placed twice by Kenshi Aftermath and Grievewraith world edit).",
+  "items": [
+   {"instance": "2-Grievewraith world edit-INGAME", "why": "Post-Ancient Workshop placed twice on one spot: drop duplicate instance"}
+  ]
+ },
+
+ "town_names": {
+  "_doc": "T-011 C9: duplicate town names get their region as a suffix",
+  "enabled": true,
+  "skip_rx": "^MARKER|marker"
+ },
+
+ "clean_names": {
+  "_doc": "Editor notes in the names of characters: regex steps per mod, applied in order.",
+  "blocks": [
+   {"mods": ["TEXT TEXTURE.mod"], "steps": [
+     ["\\s*\\([^)]*\\b(with|equipped|power|lightning|testing|test)\\b[^)]*\\)", ""],
+     ["\\s*-\\s*No cloak, no crown", ""],
+     ["\\s*-\\s*Bird Head TOU", ""],
+     ["Karl's Replication Staining Test", "Karl's Replica"],
+     ["\\bMan-Eating Shark\\b", "Sharktooth"],
+     ["\\s+0*\\d+$", ""]
+   ]},
+   {"mods": ["Adventurers Guild - Extra Selection Criteria.mod"], "steps": [
+     ["^AGESC\\s*-\\s*", ""],
+     ["\\b(Human|Worker|Greenlander|Scorchlander|Mixed|Female|Male|MF)\\b", ""],
+     ["\\s+0*\\d+$", ""]
+   ]}
+  ]
+ }
+}

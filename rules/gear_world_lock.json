@@ -1,0 +1,849 @@
+{
+"_doc": "Models the world must keep holding (tools/gear_reach.py guard). Written by --relock; rewrite only on purpose.",
+"models": {
+"102-astramilitarumkit.mod": [
+"RELIC",
+"(AM WH40k) Power Hammer"
+],
+"1032-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Crown"
+],
+"106-TEXT TEXTURE.mod": [
+"RELIC",
+"Ultramarines - Unbreakable Terminator Power Leg Armor"
+],
+"107-TEXT TEXTURE.mod": [
+"RELIC",
+"Ultramariner - Unyielding Terminator Helmet"
+],
+"108-TEXT TEXTURE.mod": [
+"RELIC",
+"Ultramarines Unbreakable Terminator Power Armor"
+],
+"109-TEXT TEXTURE.mod": [
+"RELIC",
+"Ultra Warrior - Unyielding Terminator Power Combat Boots"
+],
+"11-Hell Bringer.mod": [
+"RELIC",
+"Hell Bringer Armour"
+],
+"1126-TEXT TEXTURE.mod": [
+"RELIC",
+"Standard equipment - chainsaw sword"
+],
+"116-TEXT TEXTURE.mod": [
+"RELIC",
+"Iron Warrior - Unyielding Terminator Helmet"
+],
+"117-TEXT TEXTURE.mod": [
+"RELIC",
+"Iron Warrior - Unyielding Terminator Power Armor"
+],
+"12-Hell Bringer.mod": [
+"RELIC",
+"Hell Bringer boots"
+],
+"12-Modified Samurai Armor.mod": [
+"RELIC",
+"Ancient Reinfoced Samurai Armor"
+],
+"12-[standalone] Hiver boots.mod": [
+"RELIC",
+"Armored Ragboots of Hive"
+],
+"120-TEXT TEXTURE.mod": [
+"RELIC",
+"Iron Warrior - Unyielding Terminator Power Leg Armor"
+],
+"121-TEXT TEXTURE.mod": [
+"RELIC",
+"Collector's Unyielding Terminator Power Combat Boots"
+],
+"124-TEXT TEXTURE.mod": [
+"RELIC",
+"The Collector's Unyielding Terminator Power Armor"
+],
+"125-TEXT TEXTURE.mod": [
+"RELIC",
+"Collector's Unyielding Terminator Power Leg Armor"
+],
+"126-TEXT TEXTURE.mod": [
+"RELIC",
+"Older model of power armor liner (used in the Terminator)."
+],
+"127-TEXT TEXTURE.mod": [
+"RELIC",
+"The Collector's Unyielding Terminator Helmet"
+],
+"13-Hell Bringer.mod": [
+"RELIC",
+"Hell Bringer headgear"
+],
+"13-Modified Samurai Armor [RUS].mod": [
+"RELIC",
+"Ancient Beetle Samurai Helmet"
+],
+"131-TEXT TEXTURE.mod": [
+"RELIC",
+"Iron Warrior - Unyielding Terminator Power Combat Boots"
+],
+"133-TEXT TEXTURE.mod": [
+"RELIC",
+"Collector's Power Armor Liner"
+],
+"136-TEXT TEXTURE.mod": [
+"RELIC",
+"Collector's Bloodstained Power Hammer"
+],
+"14-Hell Bringer.mod": [
+"RELIC",
+"Hell Bringer bottoms"
+],
+"14-[standalone] Hiver boots.mod": [
+"RELIC",
+"Armored Legwraps of Hive"
+],
+"15-Hapless's Waste Creatures.mod": [
+"RELIC",
+"Onyx Fortress Chestguard"
+],
+"1519-TEXT TEXTURE.mod": [
+"RELIC",
+"Man-Eating Shark - Chainsaw Gauntlets (Weapon)"
+],
+"1604-TEXT TEXTURE.mod": [
+"RELIC",
+"Man-Eating Shark - Heretic Terminator Helmet (Saraga)"
+],
+"169-TEXT TEXTURE.mod": [
+"RELIC",
+"Ultramariner - Unyielding Terminator Sergeant Helmet"
+],
+"17-Modified Samurai Armor [RUS].mod": [
+"RELIC",
+"Ancient Stag Beetle Samurai Helmet"
+],
+"1712-TEXT TEXTURE.mod": [
+"RELIC",
+"Brand Warrior - Precision Power Helmet"
+],
+"1714-TEXT TEXTURE.mod": [
+"RELIC",
+"Branded Warrior - Precision Power Armor"
+],
+"1716-TEXT TEXTURE.mod": [
+"RELIC",
+"Branded Warrior - Precision Power Leg Armor"
+],
+"1718-TEXT TEXTURE.mod": [
+"RELIC",
+"Branded Warrior - Precision Power Combat Boots"
+],
+"172-TEXT TEXTURE.mod": [
+"RELIC",
+"Unyielding Terminator Helmet (White)"
+],
+"1837-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Guard - Alarus Terminator Helmet (Gold)"
+],
+"1839-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Guard - Alarus Terminator Armor (Gold)"
+],
+"1840-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Guard - Alarus Terminator Leg Armor (Gold)"
+],
+"1842-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Guard - Alarus Terminator Power Boots (Gold)"
+],
+"1844-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Guard - Alarus Terminator Helmet (Black)"
+],
+"1849-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Guard - Alarus Terminator Power Boots (Black)"
+],
+"1850-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Guard - Alarus Terminator Leg Armor (Black, No Cloak)"
+],
+"1851-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Guard - Alarus Terminator Armor (Black, Topless Crown)"
+],
+"1852-TEXT TEXTURE.mod": [
+"RELIC",
+"Royal Guard - Alarus Terminator Armor (Golden Topless Crown)"
+],
+"1853-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Guard - Alarus Terminator Leg Armor (Gold, no cloak)"
+],
+"1865-TEXT TEXTURE.mod": [
+"RELIC",
+"World Eater - Khorne Berserker Power Helmet"
+],
+"1867-TEXT TEXTURE.mod": [
+"RELIC",
+"World Eater - Khorne Berserker Power Armor"
+],
+"1870-TEXT TEXTURE.mod": [
+"RELIC",
+"World Eater - Khorne Berserker Power Leg Armor"
+],
+"1871-TEXT TEXTURE.mod": [
+"RELIC",
+"World Devourer - Khorne Berserker Power Combat Boots"
+],
+"1883-TEXT TEXTURE.mod": [
+"RELIC",
+"World Eater - Khorne Champion Power Helmet"
+],
+"1884-TEXT TEXTURE.mod": [
+"RELIC",
+"World Eater - Khorne Champion Power Armor"
+],
+"1885-TEXT TEXTURE.mod": [
+"RELIC",
+"World Eater - Khorne Champion Power Legplates"
+],
+"1886-TEXT TEXTURE.mod": [
+"RELIC",
+"World Eater - Khorne Champion Power Combat Boots"
+],
+"1888-TEXT TEXTURE.mod": [
+"RELIC",
+"World Eater - Khorne Vanguard Power Helmet"
+],
+"1889-TEXT TEXTURE.mod": [
+"RELIC",
+"World Eater - Khorne Vanguard Power Armor"
+],
+"1890-TEXT TEXTURE.mod": [
+"RELIC",
+"World Eater - Khorne Vanguard Power Legplates"
+],
+"196-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Sanctuary - Precision Power Helmet (Hood)"
+],
+"198-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Templar - Advanced Power Armor"
+],
+"200-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Templar - Exquisite Power Leg Armor (with Cloth)"
+],
+"2008-TEXT TEXTURE.mod": [
+"RELIC",
+"Standard equipment - chainsaw axe"
+],
+"2009-TEXT TEXTURE.mod": [
+"RELIC",
+"Case's Chaos Chainsaw Axe"
+],
+"2010-TEXT TEXTURE.mod": [
+"RELIC",
+"Case's Giant Chaos Chainsaw Axe"
+],
+"2017-TEXT TEXTURE.mod": [
+"RELIC",
+"World Eater - Chaos Chainsaw"
+],
+"202-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Templar - Precision Power Combat Boots"
+],
+"207-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Sanctuary - Power Helmet (Hooded MK8)"
+],
+"2077-TEXT TEXTURE.mod": [
+"RELIC",
+"Ultramariner - MKX Veteran Power Leg Armor (with Cloth)"
+],
+"211-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Sanctuary - MK8 Power Helmet"
+],
+"2139-TEXT TEXTURE.mod": [
+"RELIC",
+"Extreme Warrior - MK8 Power Helmet"
+],
+"215-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Sanctuary - Precision Power Helmet (No Hood)"
+],
+"219-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Sanctuary - Power Helmet"
+],
+"22-Hapless's Waste Creatures.mod": [
+"RELIC",
+"Onyx Fortress Headguard"
+],
+"220-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Templar - Power Armor"
+],
+"221-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Templar - Power Leg Armor"
+],
+"222-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Templar - Power Combat Boots"
+],
+"223-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Templar - Power Leg Armor (with loincloth)"
+],
+"224-TEXT TEXTURE.mod": [
+"RELIC",
+"Elite Power Armor Liner"
+],
+"23-Hapless's Waste Creatures.mod": [
+"RELIC",
+"Onyx Fortress Sabaton"
+],
+"232-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Templar - Power Helmet (Raven's Beak)"
+],
+"234-TEXT TEXTURE.mod": [
+"RELIC",
+"Black Sanctuary - Power Helmet (Hooded MK-X)"
+],
+"24-Hapless's Waste Creatures.mod": [
+"RELIC",
+"Onyx Fortress Waistguard"
+],
+"248-astramilitarumkit.mod": [
+"RELIC",
+"Armoured pants Stormtrooper"
+],
+"249-astramilitarumkit.mod": [
+"RELIC",
+"Stormtrooper Boots"
+],
+"253-astramilitarumkit.mod": [
+"RELIC",
+"AM WH40k) Ripper"
+],
+"255-astramilitarumkit.mod": [
+"RELIC",
+"(AM WH40k) Chain Axe"
+],
+"256-astramilitarumkit.mod": [
+"RELIC",
+"(AM WH40k) Power Axe"
+],
+"259-astramilitarumkit.mod": [
+"RELIC",
+"(AM WH40k) The Omnissiah Axe"
+],
+"2599-TEXT TEXTURE.mod": [
+"RELIC",
+"World Eater - Khorne Champion Power Armor (No Arms)"
+],
+"270-astramilitarumkit.mod": [
+"RELIC",
+"(AM WH40k) Power Mace"
+],
+"2743-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Guard - Power Halberd"
+],
+"2748-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Guard Terminator Power Armor Liner"
+],
+"2831-TEXT TEXTURE.mod": [
+"RELIC",
+"Standard equipment - Power sword"
+],
+"3065-TEXT TEXTURE.mod": [
+"RELIC",
+"Thunder Hammer"
+],
+"3068-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Guards - Powered Axe and Halberd"
+],
+"309-Expanded Vanilla Armor.mod": [
+"RELIC",
+"Samurai Armor - Superheavy"
+],
+"3157-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Batwing Power Helmet"
+],
+"3159-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Power Armor"
+],
+"3163-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Power Leg Armor"
+],
+"3165-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Power Combat Boots"
+],
+"3167-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Blasphemer Power Armor"
+],
+"3168-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Chain Power Leg Armor"
+],
+"3169-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Chain-Powered Combat Boots"
+],
+"3171-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Blasphemer Power Legplates"
+],
+"3172-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Blasphemer Power Combat Boots"
+],
+"3173-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Chain Power Armor"
+],
+"3175-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Power Armor (Molecular Rivets)"
+],
+"3176-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Bone Face Power Helmet"
+],
+"3177-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - MK6 Power Helmet"
+],
+"3178-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - MK4 Power Helmet"
+],
+"3179-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - MK8 Power Helmet"
+],
+"3180-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - MK5 Power Helmet"
+],
+"3183-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Blasphemer Batwing Power Helmet"
+],
+"3185-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Batwing Powered Helmet (with Hood)"
+],
+"3186-TEXT TEXTURE.mod": [
+"RELIC",
+"Power armor liner (with human skin cloak)"
+],
+"3187-TEXT TEXTURE.mod": [
+"RELIC",
+"Power armor liner (with human skin apron)"
+],
+"3191-TEXT TEXTURE.mod": [
+"RELIC",
+"Elite Power Armor Lining (with Human Skin Crotch Cover)"
+],
+"3193-TEXT TEXTURE.mod": [
+"RELIC",
+"The Blasphemer's Elite Power Armor Liner"
+],
+"3196-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Karl's Tactical Batwing Powered Helmet"
+],
+"3197-TEXT TEXTURE.mod": [
+"RELIC",
+"Standard equipment - Chainsaw"
+],
+"3240-TEXT TEXTURE.mod": [
+"RELIC",
+"Modified - Double-sided Chainsaw"
+],
+"327-Expanded Vanilla Armor.mod": [
+"RELIC",
+"Tsume Armor MkIV"
+],
+"340-astramilitarumkit.mod": [
+"RELIC",
+"Armoured pants Power Armor"
+],
+"3609-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Skull Mask Power Helmet"
+],
+"3610-TEXT TEXTURE.mod": [
+"RELIC",
+"Elite Power Armor Liner for Pharmacists"
+],
+"3611-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - MK5 Power Helmet (Human Skin Hood)"
+],
+"3612-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Apothecary Dacher's Power Armor"
+],
+"3659-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Chaos-decorated Power Armor"
+],
+"38-Hive Equipment Overhaul.mod": [
+"RELIC",
+"Armored Ragboots of Western Hive"
+],
+"3848-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Chaos Lord Active Combat Boots"
+],
+"3851-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Flesh and Bone Chainsaw"
+],
+"3858-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Chaos Power Armor (Phnom Penh)"
+],
+"3862-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Chaos Power Legplates (Gold Edge)"
+],
+"3863-TEXT TEXTURE.mod": [
+"RELIC",
+"Midnight Lord - Chaos Power Combat Boots (Gold Trim)"
+],
+"3867-TEXT TEXTURE.mod": [
+"RELIC",
+"Space Wolf - Unyielding Terminator Power Armor"
+],
+"3869-TEXT TEXTURE.mod": [
+"RELIC",
+"Space Wolf - Unyielding Terminator Power Leg Armor"
+],
+"3871-TEXT TEXTURE.mod": [
+"RELIC",
+"Space Wolf - Unyielding Terminator Power Combat Boots"
+],
+"3875-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwing Unyielding Terminator Power Armor (Basic Version)"
+],
+"3877-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwing Unyielding Terminator Power Leg Armor (Basic Version)"
+],
+"3879-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwing-Unbreakable Terminator Power Combat Boots (Basic Model)"
+],
+"39-Hive Equipment Overhaul.mod": [
+"RELIC",
+"Armored Ragboots of Southern Hive"
+],
+"419-TEXT TEXTURE.mod": [
+"RELIC",
+"Ultramarines Honor Guard - Precision Power Armor"
+],
+"43-Hive Equipment Overhaul.mod": [
+"RELIC",
+"Armored Legwraps of Western Hive"
+],
+"430-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Precision Power Helmet (Hood)"
+],
+"432-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Precision Power Armor (Black Shield)"
+],
+"434-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Precision Power Legplates (Black Shield)"
+],
+"436-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Precision Power Combat Boots (Black Shield)"
+],
+"44-Hive Equipment Overhaul.mod": [
+"RELIC",
+"Armored Legwraps of Southern Hive"
+],
+"441-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Precision Power Helmet"
+],
+"442-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Precision Power Armor (Space Wolf)"
+],
+"444-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Precision Mark-X Power Armor"
+],
+"445-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Precision Mark-X Power Leg Armor"
+],
+"446-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Precision Mark-X Power Combat Boots"
+],
+"447-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Precision Power Leg Armor (Space Wolf)"
+],
+"448-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Precision Power Combat Boots (Space Wolf)"
+],
+"451-wh40k_imperial_forces.mod": [
+"RELIC",
+"(AM WH40k) Psychic sword"
+],
+"452-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Chainsaw Sword"
+],
+"457-TEXT TEXTURE.mod": [
+"RELIC",
+"Deathwatch - Relic Chainsaw Sword"
+],
+"460-TEXT TEXTURE.mod": [
+"RELIC",
+"Space Wolf - Thorfinn's Chainsaw Sword"
+],
+"464-Expanded Vanilla Armor.mod": [
+"RELIC",
+"Talon Armor MkIV"
+],
+"467-wh40k_imperial_forces.mod": [
+"RELIC",
+"Armoured pants Skitarius Hoplit"
+],
+"472-wh40k_imperial_forces.mod": [
+"RELIC",
+"(AM WH40k) Pneumatic hammer"
+],
+"489-Expanded Vanilla Armor.mod": [
+"RELIC",
+"Combat Armor MkII - Black"
+],
+"5007294-Iron Fortress Armor Set.mod": [
+"RELIC",
+"Iron Fortress Chestguard"
+],
+"5007295-Iron Fortress Armor Set.mod": [
+"RELIC",
+"Iron Fortress Headguard"
+],
+"5007297-Iron Fortress Armor Set.mod": [
+"RELIC",
+"Iron Fortress Sabaton"
+],
+"5007307-Iron Fortress Armor Set.mod": [
+"RELIC",
+"Iron Fortress Waistguard"
+],
+"5007453-Steel Legion Armor Mod.mod": [
+"RELIC",
+"Skeleton Bandit Second Skin"
+],
+"5007467-Hive Cybernetics.mod": [
+"RELIC",
+"Hive Heavy Leg Armor Cyberimplant"
+],
+"5007494-Hive Cybernetics.mod": [
+"RELIC",
+"Hive Heavy Armor Cyberimplant"
+],
+"5007498-Hive Cybernetics.mod": [
+"RELIC",
+"Hive Heavy Head Cyberimplant (soldier)"
+],
+"5008935-Vanguad_mercenares.mod": [
+"RELIC",
+"Vanguard Samurai Coat"
+],
+"512-Driftmetal Remnants.mod": [
+"RELIC",
+"Riot Armour (Lower)"
+],
+"513-Driftmetal Remnants.mod": [
+"RELIC",
+"Riot Armour (Upper)"
+],
+"5131232-Dark Hive.mod": [
+"RELIC",
+"Dark Samurai Legplates"
+],
+"5131233-Dark Hive.mod": [
+"RELIC",
+"Dark Samurai Helmet"
+],
+"5131716-Dark Hive.mod": [
+"RELIC",
+"Ancient Praetorian Armour"
+],
+"5131717-Dark Hive.mod": [
+"RELIC",
+"Ancient Praetorian Legplates"
+],
+"567-Expanded Vanilla Armor.mod": [
+"RELIC",
+"Valac's Plate"
+],
+"65-TEXT TEXTURE.mod": [
+"RELIC",
+"Extreme Warrior - MKX Power Helmet"
+],
+"66-TEXT TEXTURE.mod": [
+"RELIC",
+"Ultramariner - MKX Power Armor"
+],
+"66-astramilitarumkit.mod": [
+"RELIC",
+"(AM WH40k) Power Saber"
+],
+"67-TEXT TEXTURE.mod": [
+"RELIC",
+"Extreme Warrior - MKX Power Combat Boots"
+],
+"67-astramilitarumkit.mod": [
+"RELIC",
+"(AM WH40k) Chainsword"
+],
+"68-TEXT TEXTURE.mod": [
+"RELIC",
+"Ultramariner - MKX Power Leg Armor"
+],
+"703-TEXT TEXTURE.mod": [
+"RELIC",
+"Gray Knight - Kroburg Main Master Power Armor"
+],
+"705-TEXT TEXTURE.mod": [
+"RELIC",
+"Grey Knight - Kroburg Master Crafted Power Leg Armor"
+],
+"707-TEXT TEXTURE.mod": [
+"RELIC",
+"Gray Knight - Kroburg Master-Crafted Power Combat Boots"
+],
+"797-TEXT TEXTURE.mod": [
+"RELIC",
+"Grey Knight - Holy Shield Terminator Precision Power Helmet"
+],
+"799-TEXT TEXTURE.mod": [
+"RELIC",
+"Grey Knight - Shield Terminator Advanced Power Armor"
+],
+"801-TEXT TEXTURE.mod": [
+"RELIC",
+"Grey Knight - Holy Shield Terminator Masterfully Crafted Power Leg Armor"
+],
+"803-TEXT TEXTURE.mod": [
+"RELIC",
+"Gray Knight - Holy Shield Terminator Precision Power Combat Boots"
+],
+"949-TEXT TEXTURE.mod": [
+"RELIC",
+"Grey Knight - Nemesis Power Halberd"
+],
+"953-TEXT TEXTURE.mod": [
+"RELIC",
+"Grey Knight - Nemesis Power Sword"
+],
+"96-TEXT TEXTURE.mod": [
+"RELIC",
+"Power armor liner"
+],
+"960-TEXT TEXTURE.mod": [
+"RELIC",
+"Empire Fist - MK8 Power Helmet"
+],
+"962-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Fist - MKX Power Armor"
+],
+"964-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Fist - MKX Power Leg Armor"
+],
+"966-TEXT TEXTURE.mod": [
+"RELIC",
+"Imperial Fist - MKX Power Combat Boots"
+],
+"975-TEXT TEXTURE.mod": [
+"RELIC",
+"Man-Eating Shark - Tanival's Terminator Helmet"
+],
+"977-TEXT TEXTURE.mod": [
+"RELIC",
+"Man-Eating Shark - Tanival Terminator Power Armor"
+],
+"978-TEXT TEXTURE.mod": [
+"RELIC",
+"Maneater Shark - Tanival Terminator Power Leg Armor"
+],
+"979-TEXT TEXTURE.mod": [
+"RELIC",
+"Man-Eating Shark - Tanival's Terminator Power Combat Boots"
+],
+"986-TEXT TEXTURE.mod": [
+"RELIC",
+"Manhunter-Terminator Power Armor"
+],
+"987-TEXT TEXTURE.mod": [
+"RELIC",
+"Maneater Shark - Terminator Power Leg Armor"
+],
+"988-TEXT TEXTURE.mod": [
+"RELIC",
+"Man-Eating Shark - Terminator Power Combat Boots"
+],
+"994-TEXT TEXTURE.mod": [
+"RELIC",
+"Ultramarines Glory Guard - Precision Power Leg Armor"
+],
+"996-TEXT TEXTURE.mod": [
+"RELIC",
+"Extreme Warrior Glory Guard - Precision Power Combat Boots"
+],
+"Hard_5007294-e_h.mod": [
+"RELIC",
+"Electrical Powered Helmet"
+],
+"Hard_5007298-e_b.mod": [
+"RELIC",
+"Electrical Powered Armor"
+],
+"Hard_5007313-e_l.mod": [
+"RELIC",
+"Electrical Powered Shoes"
+],
+"Hard_5007316-e_p2.mod": [
+"RELIC",
+"Electrical Powered Leg plate"
+]
+}
+}

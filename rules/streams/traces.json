@@ -1,0 +1,55 @@
+{
+ "_doc": "TRACES stream: squad templates for the conductor's visible traces (tools/streams/traces.py). New records only.",
+ "seed": 4401,
+ "refugee_ai_from": [
+  "SQUAD_TEMPLATE",
+  "Drifter squad",
+  "3950-gamedata.base"
+ ],
+ "tier_squad": [
+  2,
+  4
+ ],
+ "refugees": [
+  2,
+  4
+ ],
+ "max_caravans": 12,
+ "veteran": {
+  "_bar": "T-003: per bar town (TownType in bar_town_types) an own WORLD_EVENT_STATE \"KMM veterans in <town>\" (false by data, false_npc) and a copy of the faction veteran squad gated by it in the town bar squads at bar_chance %; KMM_Veterans opens the gate through KMM_Native.ws_set while veterans of a real battle sit in the town (traces.json veteran_ws)",
+  "bar_chance": 25,
+  "single_rx": "terminator",
+  "metal_variants": ["one-armed"],
+  "bar_town_types": [2, 3],
+  "limbs": {
+   "left arm": "28-gamedata.quack",
+   "right arm": "29-gamedata.quack",
+   "left leg": "30-gamedata.quack",
+   "right leg": "31-gamedata.quack"
+  },
+  "variants": [
+   [
+    "one-armed",
+    [
+     [
+      "left arm",
+      -150
+     ]
+    ]
+   ],
+   [
+    "cripple",
+    [
+     [
+      "right arm",
+      -150
+     ],
+     [
+      "left leg",
+      -60
+     ]
+    ]
+   ]
+  ]
+ }
+}

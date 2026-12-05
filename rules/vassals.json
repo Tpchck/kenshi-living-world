@@ -1,0 +1,663 @@
+{
+ "_doc": "A PROPOSAL of initial vassalages/alliances (not connected). Names = conductor.json factions[*].name. Treaty vassal: a = suzerain, b = vassal. tier: vassal | client (soft, type defense). sleeper=true: the faction sleeps, the treaty waits for a split. Check: python -I -X utf8 tools/vassals_audit.py | Accepted 2026-11-14 (from palette... vassals_proposal): Adventurers Guild - a neutral bridge, only nonaggression. | 2026-11-25 (T-011 B6): oaths against lore removed: Preacher Cult -> The Holy Nation, Berserkers -> Shek Kingdom (vanilla: Berserkers are hostile to Shek -100), Kral's Chosen -> Shek Kingdom (no vanilla oath; neutral 0 in behavior exceptions).",
+ "version": 1,
+ "vassals": [
+  {
+   "vassal": "Police",
+   "overlord": "United Cities",
+   "why": "the UC city guard, lore: the UC police; already allies in the registry (Police-UC)"
+  },
+  {
+   "vassal": "Bounty Hunters",
+   "overlord": "United Cities",
+   "why": "bounty hunters work by UC warrants; registry: the UC/Police alliance"
+  },
+  {
+   "vassal": "Empire Peasants",
+   "overlord": "United Cities",
+   "why": "peasants of the empire under UC protection; a common enemy Holy Nation (registry: alliance UC, enmity HN)"
+  },
+  {
+   "vassal": "Catun",
+   "overlord": "United Cities",
+   "why": "the town Catun (Bonefields) belongs to UC; an ally of UC/Traders Guild/Slave Traders"
+  },
+  {
+   "vassal": "Imperial Bank",
+   "overlord": "United Cities",
+   "tier": "client",
+   "why": "the bank of the empire; an ally of UC, Traders Guild, Police"
+  },
+  {
+   "vassal": "Manhunters",
+   "overlord": "Slave Traders",
+   "why": "Manhunters (The Hook) - allies and catchers of Slave Traders, a common enemy Anti-Slavers"
+  },
+  {
+   "vassal": "Slave Hunters",
+   "overlord": "Slave Traders",
+   "sleeper": true,
+   "why": "a lore splinter of Slave Traders (SHARDS), allies of Slave Traders"
+  },
+  {
+   "vassal": "Trade Ninjas",
+   "overlord": "Traders Guild",
+   "why": "Border Zone/Flats Lagoon; an ally of Traders Guild; a fence buyer"
+  },
+  {
+   "vassal": "Sultans Wares",
+   "overlord": "Traders Guild",
+   "tier": "client",
+   "why": "a trade house, an ally of Trade Ninjas and Traders Guild"
+  },
+  {
+   "vassal": "Free Traders",
+   "overlord": "Traders Guild",
+   "sleeper": true,
+   "why": "a splinter of Traders Guild (SHARDS)"
+  },
+  {
+   "vassal": "Missionaries",
+   "overlord": "The Holy Nation",
+   "why": "missionaries of the faith, an ally of HN (30), enmity with the same"
+  },
+  {
+   "vassal": "Steel Raiders",
+   "overlord": "Western Hive",
+   "tier": "client",
+   "why": "Dreg: hive raiders (Hive drone), neighbours of the Western Hive"
+  },
+  {
+   "vassal": "Red Hive",
+   "overlord": "Western Hive",
+   "sleeper": true,
+   "why": "a hive splinter (SHARDS)"
+  },
+  {
+   "vassal": "Second Empire Exile",
+   "overlord": "Second Empire",
+   "why": "exiles of the same empire (registry: alliance), Leviathan Coast"
+  },
+  {
+   "vassal": "Skeleton Legion",
+   "overlord": "Second Empire",
+   "tier": "client",
+   "why": "skeleton legion, registry: alliance Second Empire/Final Enforcers"
+  },
+  {
+   "vassal": "Swamp Ninjas",
+   "overlord": "Swampers",
+   "tier": "client",
+   "why": "common swamp drug trade (FLOW_ROLES drugs), The Swamp"
+  },
+  {
+   "vassal": "Lost Oni",
+   "overlord": "Oni",
+   "why": "an Oni splinter (50560,16547 next to 39088,19784)"
+  }
+ ],
+ "regional_allies": [
+  {
+   "a": "United Cities",
+   "b": "Traders Guild",
+   "why": "a trade alliance of towns; Catun/Slave Traders/Imperial Bank are shared"
+  },
+  {
+   "a": "United Cities",
+   "b": "Slave Traders",
+   "why": "the UC slave market; registry: allies"
+  },
+  {
+   "a": "United Cities",
+   "b": "Mercenary Guild",
+   "why": "mercenaries work for UC (registry: alliance)"
+  },
+  {
+   "a": "Traders Guild",
+   "b": "Adventurers Guild",
+   "why": "registry: alliance, Border Zone",
+   "type": "nonaggression"
+  },
+  {
+   "a": "Shek Kingdom",
+   "b": "Adventurers Guild",
+   "why": "registry: alliance",
+   "type": "nonaggression"
+  },
+  {
+   "a": "Shek Kingdom",
+   "b": "Mercenary Guild",
+   "why": "registry: alliance; Shek mercenary race"
+  },
+  {
+   "a": "The Holy Nation",
+   "b": "Adventurers Guild",
+   "why": "registry: alliance 100",
+   "type": "nonaggression"
+  },
+  {
+   "a": "Tech Hunters",
+   "b": "Machinists",
+   "why": "technician craftsmen, registry: alliance"
+  },
+  {
+   "a": "Tech Hunters",
+   "b": "Desert Divers",
+   "why": "registry: alliance"
+  },
+  {
+   "a": "Tech Hunters",
+   "b": "Gunsmiths",
+   "why": "Sinkuun gunsmiths, registry: alliance"
+  },
+  {
+   "a": "Tech Hunters",
+   "b": "Cannibal Hunters",
+   "why": "registry: alliance"
+  },
+  {
+   "a": "Tech Hunters",
+   "b": "Shem Residents",
+   "why": "Shem next to Flats Lagoon; registry: alliance"
+  },
+  {
+   "a": "Shem Residents",
+   "b": "Nomads",
+   "why": "registry: alliance, neighbours"
+  },
+  {
+   "a": "Swampers",
+   "b": "Grayflayers",
+   "why": "The Swamp; registry: alliance"
+  },
+  {
+   "a": "Swampers",
+   "b": "Blackshifters",
+   "why": "registry: alliance"
+  },
+  {
+   "a": "Swampers",
+   "b": "Free Traders",
+   "why": "registry: alliance; supplies to UC"
+  },
+  {
+   "a": "Western Hive",
+   "b": "Adventurers Guild",
+   "why": "registry: alliance",
+   "type": "nonaggression"
+  },
+  {
+   "a": "Dust Bandits",
+   "b": "Rusty Raiders",
+   "why": "registry: alliance, desert"
+  },
+  {
+   "a": "Dust Bandits",
+   "b": "Steel Raiders",
+   "why": "registry: alliance"
+  },
+  {
+   "a": "Reavers",
+   "b": "Sysus Bandits",
+   "why": "registry: alliance, east"
+  },
+  {
+   "a": "Sysus Bandits",
+   "b": "Grass Pirates",
+   "why": "registry: alliance"
+  },
+  {
+   "a": "Second Empire",
+   "b": "Final Enforcers",
+   "why": "registry: alliance, Leviathan Coast"
+  },
+  {
+   "a": "Second Empire",
+   "b": "Old Machines",
+   "why": "registry: alliance"
+  },
+  {
+   "a": "Cyborgs",
+   "b": "Skeletons",
+   "why": "machine ones: registry: alliance"
+  },
+  {
+   "a": "Cyborgs",
+   "b": "Nomadic Skeletons",
+   "why": "registry: alliance"
+  },
+  {
+   "a": "Cult of Fluorite",
+   "b": "Levi Ronin",
+   "why": "Purple Sands; registry: alliance"
+  },
+  {
+   "a": "The Lost Black Sanctuary",
+   "b": "Grey Knight",
+   "why": "an imperial group (Astartes/Death Watch/Lost Warrior)"
+  },
+  {
+   "a": "The Lost Black Sanctuary",
+   "b": "Astartes survivors",
+   "why": "an imperial group"
+  },
+  {
+   "a": "Daemons",
+   "b": "Lost Chaos Space Marines",
+   "why": "a chaos group"
+  },
+  {
+   "a": "Daemons",
+   "b": "World Devourer War Gang",
+   "why": "a chaos group"
+  },
+  {
+   "a": "Anti-Slavers",
+   "b": "Flotsam Ninjas",
+   "why": "a league of rebels: registry alliance"
+  },
+  {
+   "a": "Anti-Slavers",
+   "b": "Holy Nation Outlaws",
+   "why": "a league of rebels: registry alliance"
+  },
+  {
+   "a": "Flotsam Ninjas",
+   "b": "Holy Nation Outlaws",
+   "why": "both are rebels against HN; registry: alliance"
+  },
+  {
+   "a": "Flotsam Ninjas",
+   "b": "Deadcat",
+   "why": "neighbours (-42446,-82595 / -59432,-88156); registry: alliance"
+  },
+  {
+   "a": "Holy Nation Outlaws",
+   "b": "Mongrel",
+   "why": "both outlaws to HN (-100); Fog Islands/Border Zone"
+  },
+  {
+   "a": "Holy Nation Outlaws",
+   "b": "Tech Hunters",
+   "why": "registry: alliance; The Hub near Border Zone"
+  }
+ ],
+ "never_ally": {
+  "_doc": "A hard ban on signing ANY treaty (including nonaggression/trade). closure=true: also with vassals and treaty allies of the other side (check live S.treaties and this list). Markets (black_markets) are NOT closed by the ban, except those named in 'market_ban'.",
+  "rebels": [
+   {
+    "rebel": "Holy Nation Outlaws",
+    "against": [
+     "The Holy Nation"
+    ],
+    "closure": true,
+    "market_ban": false,
+    "why": "HN rebels (registry -100); do not make peace with HN, or with Missionaries/Preacher Cult"
+   },
+   {
+    "rebel": "Flotsam Ninjas",
+    "against": [
+     "The Holy Nation"
+    ],
+    "closure": true,
+    "market_ban": false,
+    "why": "Flotsam: rebel ninjas against HN"
+   },
+   {
+    "rebel": "Mongrel",
+    "against": [
+     "The Holy Nation",
+     "Slave Traders"
+    ],
+    "closure": true,
+    "market_ban": true,
+    "why": "Mongrel -100 to HN, enmity with Slave Traders; neither buys nor sells slaves"
+   },
+   {
+    "rebel": "Anti-Slavers",
+    "against": [
+     "United Cities",
+     "Slave Traders",
+     "Manhunters",
+     "Slave Hunters"
+    ],
+    "closure": true,
+    "market_ban": true,
+    "why": "fight slavery; take nothing from slavers, nor from UC allies"
+   },
+   {
+    "rebel": "Rebel Farmers",
+    "against": [
+     "United Cities",
+     "Slave Traders"
+    ],
+    "closure": true,
+    "market_ban": true,
+    "why": "a UC splinter (SHARDS); an enemy of Slave Traders"
+   },
+   {
+    "rebel": "Rebel Swordsmen",
+    "against": [
+     "United Cities"
+    ],
+    "closure": true,
+    "market_ban": false,
+    "sleeper": true,
+    "why": "a UC splinter (SHARDS)"
+   },
+   {
+    "rebel": "Yabuta Outlaws",
+    "against": [
+     "United Cities",
+     "The Holy Nation"
+    ],
+    "closure": true,
+    "market_ban": false,
+    "sleeper": true,
+    "why": "a UC splinter; registry -50..-100 to HN"
+   },
+   {
+    "rebel": "Dark Reavers",
+    "against": [
+     "Dark Hive"
+    ],
+    "closure": true,
+    "market_ban": false,
+    "why": "Dark Hive renegades; registry: enmity with Dark Hive, Mongrel, HN"
+   },
+   {
+    "rebel": "Band of Blades",
+    "against": [
+     "Shek Kingdom",
+     "The Holy Nation",
+     "Slave Traders"
+    ],
+    "closure": true,
+    "market_ban": false,
+    "why": "Shek rebels; registry: enemies of Shek, HN, Slave Traders"
+   }
+  ],
+  "state_wars": [
+   {
+    "a": "United Cities",
+    "b": "The Holy Nation",
+    "why": "registry -100: a lore war"
+   },
+   {
+    "a": "Shek Kingdom",
+    "b": "The Holy Nation",
+    "why": "registry: enmity"
+   },
+   {
+    "a": "Dark Hive",
+    "b": "The Holy Nation",
+    "why": "registry -200"
+   },
+   {
+    "a": "Dark Hive",
+    "b": "Southern Hive",
+    "why": "registry: hive enmity"
+   },
+   {
+    "a": "Second Empire",
+    "b": "United Cities",
+    "why": "registry: Final Enforcers/Second Empire against UC and Traders Guild"
+   },
+   {
+    "a": "Second Empire",
+    "b": "Traders Guild",
+    "why": "registry (through Final Enforcers)"
+   },
+   {
+    "a": "Slave Traders",
+    "b": "Mongrel",
+    "why": "registry: enmity"
+   },
+   {
+    "a": "Reavers",
+    "b": "United Cities",
+    "why": "registry: enmity"
+   },
+   {
+    "a": "Dust Bandits",
+    "b": "United Cities",
+    "why": "registry: enmity"
+   },
+   {
+    "a": "Oni",
+    "b": "United Cities",
+    "why": "registry: enmity"
+   },
+   {
+    "a": "Oni",
+    "b": "The Holy Nation",
+    "why": "registry: enmity"
+   },
+   {
+    "a": "Berserkers",
+    "b": "Slave Traders",
+    "why": "registry: enmity"
+   }
+  ],
+  "blocs": [
+   {
+    "name": "Chaos",
+    "members": [
+     "Daemons",
+     "Hatred of intelligence",
+     "Lost Chaos Space Marines",
+     "Midnight Lord",
+     "World Devourer War Gang"
+    ],
+    "never_with": [
+     "The Lost Black Sanctuary",
+     "Grey Knight",
+     "Astartes survivors",
+     "Death Watch",
+     "Lost Warrior",
+     "Nameless",
+     "United Cities",
+     "The Holy Nation",
+     "Shek Kingdom",
+     "Traders Guild",
+     "Tech Hunters"
+    ],
+    "why": "chaos is hostile to all the rest, registry -90..-200"
+   }
+  ]
+ },
+ "black_markets": [
+  {
+   "hub": "Slave Farm",
+   "owner": "Slave Traders",
+   "region": "Heng",
+   "goods": [
+    "slaves",
+    "stolen"
+   ],
+   "why": "a slaver farm; type 5 (camp)"
+  },
+  {
+   "hub": "Slave Farm South",
+   "owner": "Slave Traders",
+   "region": "The Hook",
+   "goods": [
+    "slaves"
+   ],
+   "why": "a second slave market, at Manhunters"
+  },
+  {
+   "hub": "Port North",
+   "owner": "Slave Traders",
+   "region": null,
+   "goods": [
+    "slaves",
+    "stolen"
+   ],
+   "why": "a port: slaves by sea"
+  },
+  {
+   "hub": "Port South",
+   "owner": "Slave Traders",
+   "region": "The Great Desert",
+   "goods": [
+    "slaves",
+    "stolen"
+   ],
+   "why": "a port: desert"
+  },
+  {
+   "hub": "Eyesocket",
+   "owner": "Slave Traders",
+   "region": "Stormgap Coast",
+   "goods": [
+    "slaves"
+   ],
+   "why": "a coast, Preacher Cult nearby"
+  },
+  {
+   "hub": "Stone Camp",
+   "owner": "Slave Traders",
+   "region": "The Great Desert",
+   "goods": [
+    "slaves"
+   ],
+   "why": "a slave camp"
+  },
+  {
+   "hub": "South Stone Camp",
+   "owner": "Slave Traders",
+   "region": "Heng",
+   "goods": [
+    "slaves"
+   ],
+   "why": "a slave camp"
+  },
+  {
+   "hub": "Clownsteady",
+   "owner": "United Cities",
+   "region": "The Hook",
+   "goods": [
+    "slaves",
+    "drugs",
+    "stolen"
+   ],
+   "why": "a UC town at The Hook: a neutral bazaar next to Slave Farm South"
+  },
+  {
+   "hub": "Catun",
+   "owner": "United Cities",
+   "region": "Bonefields",
+   "goods": [
+    "slaves",
+    "drugs",
+    "stolen"
+   ],
+   "why": "an ally of Slave Traders/UC/Traders Guild, Bonefields (Shinobi Thieves region)"
+  },
+  {
+   "hub": "Flats Lagoon",
+   "owner": "Tech Hunters",
+   "region": "Flats Lagoon",
+   "goods": [
+    "drugs",
+    "stolen"
+   ],
+   "why": "the region of Shinobi Thieves and Trade Ninjas; without slaves"
+  },
+  {
+   "hub": "Shark",
+   "owner": "Swampers",
+   "region": "The Swamp",
+   "goods": [
+    "drugs"
+   ],
+   "why": "a swamp: production and sale of hashish"
+  },
+  {
+   "hub": "Squin",
+   "owner": "Shek Kingdom",
+   "region": "Border Zone",
+   "goods": [
+    "stolen"
+   ],
+   "why": "Border Zone: a crossroads of thieves; without slaves (Shek)"
+  }
+ ],
+ "market_rules": {
+  "_doc": "Limit: a deal goes only if the seller and the buyer are NOT in never_ally (rebels/state_wars/blocs) with each other by closure and rel(buyer,hub_owner) >= -20. A purchase on the market creates no treaty.",
+  "sellers": {
+   "slaves": [
+    "Slave Traders",
+    "Hounds",
+    "Manhunters",
+    "Slave Hunters",
+    "Dust Bandits",
+    "Starving Bandits",
+    "Reavers",
+    "Sysus Bandits",
+    "Skin Bandits",
+    "Bloodraiders",
+    "Black Dragon Ninjas",
+    "Dark Reavers",
+    "Outlaw"
+   ],
+   "drugs": [
+    "Swampers",
+    "Swamp Ninjas",
+    "Trade Ninjas",
+    "Drug Peddlers",
+    "Shinobi Thieves"
+   ],
+   "stolen": [
+    "Shinobi Thieves",
+    "Dust Bandits",
+    "Starving Bandits",
+    "Empire Criminals",
+    "Black Dog",
+    "Sand ninjas",
+    "The Syndicate"
+   ]
+  },
+  "buyers": {
+   "slaves": [
+    "United Cities",
+    "Traders Guild",
+    "Slave Traders",
+    "The Holy Nation",
+    "Second Empire"
+   ],
+   "drugs": [
+    "United Cities",
+    "Traders Guild",
+    "Mercenary Guild",
+    "Tech Hunters",
+    "Nomads",
+    "Drifters"
+   ],
+   "stolen": [
+    "Shinobi Thieves",
+    "Trade Ninjas",
+    "Traders Guild",
+    "United Cities",
+    "Imperial Bank",
+    "Tech Hunters"
+   ]
+  },
+  "buyer_forbidden": {
+   "slaves": [
+    "Anti-Slavers",
+    "Mongrel",
+    "Rebel Farmers",
+    "Holy Nation Outlaws",
+    "Flotsam Ninjas",
+    "Berserkers",
+    "Kral's Chosen"
+   ],
+   "drugs": [
+    "The Holy Nation"
+   ]
+  },
+  "note": "The Holy Nation: buys slaves (the role slave_markets already exists), but drug_ban: hashish only through fences, not directly. Shek Kingdom does not buy slaves (not in buyers). Neutral bridges (Adventurers Guild, Mercenary Guild, Shinobi Thieves) may befriend both sides, but only nonaggression/trade, not defense/military."
+ }
+}

@@ -1,0 +1,258 @@
+{
+ "_doc": "Map cleanup (the KMM_Cleanup mod, ONLY for a new game). camps: a camp (TOWN) -> a host TOWN. The camp's squads (squads, empty = all own from the camp's residents/bar squads/roaming squads, except override copies) move to the host; if the host has bars (bar squads) - as bar squads (v0=1, v1=100), otherwise as residents with the camp's original numbers. refaction: the squad's faction, if set and different from the host's faction, is replaced by the host's faction (otherwise the squad is hostile to the residents). The camp's TOWN and its override variants REMOVED=true; the camp's buildings (zone instances first introduced by the camp's source mod, within radius of the camp position) are deleted (target ''). REVIEW - recommendations only, not in the build. mode=\"roam\": a wanted unique becomes a nomad of the camp's region (BIOME_GROUP by areasmap) - homeless spawns (1,0,0) + AI packages \"hang out in a bar\"(0)/\"Wandering from town to town\"(1); a pet squad without a leader joins the owner's squad; the faction does not change.",
+ "version": 1,
+ "radius": 2000,
+ "refaction": true,
+ "camps": [
+  {
+   "camp": "1535490-Bounties Galore.mod",
+   "host": "55660-rebirth.mod",
+   "who": "Adidan (a cannibal hermit)",
+   "why": "Smugglers Bar (Grayflayers, a public bar at the edge of the law): the only neutral place where an outcast cannibal does not cause a war; recruited in the bar."
+  },
+  {
+   "camp": "1724-TEXT TEXTURE.mod",
+   "host": "52210-Newwworld.mod",
+   "region": "The Black Desert",
+   "who": "Black Shield - Brand Warrior",
+   "why": "Loyalist hunter of chaos: the Astartes outpost (1033) is removed by the chapters stream (KMM_Relics), so he is no resident there; he walks his region as a native nomad like the orders' own patrols (T-011 D11). The host entry is only the fallback if roam is impossible.",
+   "mode": "roam"
+  },
+  {
+   "camp": "1535811-Bounties Galore.mod",
+   "host": "1082-gamedata.base",
+   "who": "Snip-Snap + a crab",
+   "why": "Flats Lagoon (Tech Hunters, a public town): a lagoon by the water is a natural place for a crab herder; Crab Raiders are hostile to the player, so not their towns."
+  },
+  {
+   "camp": "1536648-Bounties Galore.mod",
+   "host": "1536421-Bounties Galore.mod",
+   "who": "Houndmaster + Bonedog + hounds",
+   "why": "A wanted man (a Bounties Galore bounty/mod): does not sit in a lair or in the host's bar, but walks his region as a native nomad from town to town and visits bars (BIOME_GROUP.homeless spawns + AI \"Wandering from town to town\"/\"hang out in a bar\", like Poacher Kingpin in Heng). Killed - gone for good (a unique); the replacement is given by KMM_Outlaws. The host in the record is a fallback. (decision 2026-11-14 on the owner's idea of live wanted men)",
+   "mode": "roam"
+  },
+  {
+   "camp": "947-TEXT TEXTURE.mod",
+   "host": "52210-Newwworld.mod",
+   "region": "Deadlands",
+   "who": "Grey Knight - Shield Terminator",
+   "why": "Loyalist hunter of chaos: the Astartes outpost (1033) is removed by the chapters stream (KMM_Relics), so he is no resident there; he walks his region as a native nomad like the orders' own patrols (T-011 D11). The host entry is only the fallback if roam is impossible.",
+   "mode": "roam"
+  },
+  {
+   "camp": "3198-TEXT TEXTURE.mod",
+   "host": "794-TEXT TEXTURE.mod",
+   "who": "Midnight Lord - Karl",
+   "why": "Chaos Astartes: lives in the closed chaos base The Collector's Nest (Lost Chaos Space Marines), not in a vanilla town bar and not roaming among the vanilla bars (T-011 D11); refaction gives him the host faction. T-011 C8: the Nest itself leaves Okran's Gulf, so he walks with its Collector in the Deadlands, where the Dark Angels hunt Chaos (docs/LORE.md).",
+   "mode": "spawn",
+   "region": "Deadlands",
+   "weight": 1
+  },
+  {
+   "camp": "794-TEXT TEXTURE.mod",
+   "host": "794-TEXT TEXTURE.mod",
+   "who": "Collector Squad (Iron Warrior Collector and his Terminators, Lost Chaos Space Marines)",
+   "why": "T-011 C8: a chaos fortress of another universe stood in Okran's Gulf, in the middle of Holy Nation land. The site is closed (town and buildings); its warband walks the Deadlands, the zone of the Dark Angels who hunt Chaos (docs/LORE.md), as a roaming patrol.",
+   "mode": "spawn",
+   "region": "Deadlands",
+   "weight": 1
+  },
+  {
+   "camp": "840010-OrcRaceReview.mod",
+   "host": "840010-OrcRaceReview.mod",
+   "squads": ["900005-OrcRaceReview.mod", "910024-OrcRaceReview.mod", "910021-OrcRaceReview.mod", "910027-OrcRaceReview.mod"],
+   "who": "Grimgor's throne room, gate guards, watch and Prophet (Greenskins)",
+   "why": "T-011 C8: an ork fortress stood in Skinner's Roam beside Holy Nation farms. The site is closed (town and buildings); the Greenskin warband walks the Ashlands, where the Space Wolves hunt xenos (docs/LORE.md). Shops, housing and the bar of the Throne are not re-homed.",
+   "mode": "spawn",
+   "region": "Ashlands",
+   "weight": 1
+  },
+  {
+   "camp": "1535808-Bounties Galore.mod",
+   "host": "1201-gamedata.base",
+   "who": "Blaze + Blood Spider",
+   "why": "Mud Town (Swampers, a public village): swamp dwellers live next to spiders and beetles, a tamer fits."
+  },
+  {
+   "camp": "1535810-Bounties Galore.mod",
+   "host": "49386-rebirth.mod",
+   "who": "Sarin + Captcha + a trading squad (3)",
+   "why": "World's End (Tech Hunters, a bar, machinists already live there): Spider Workshop is Sarin's shop (prosthetics); Errol's Workshop is itself a lone shop and also moves here. Mode shop: a street trader in the bar (after the Live Street pattern).",
+   "mode": "shop"
+  },
+  {
+   "camp": "1536328-Bounties Galore.mod",
+   "host": "18919-Newwworld.mod",
+   "who": "Watcher + Apprentice + dogs",
+   "why": "A wanted man (a Bounties Galore bounty/mod): does not sit in a lair or in the host's bar, but walks his region as a native nomad from town to town and visits bars (BIOME_GROUP.homeless spawns + AI \"Wandering from town to town\"/\"hang out in a bar\", like Poacher Kingpin in Heng). Killed - gone for good (a unique); the replacement is given by KMM_Outlaws. The host in the record is a fallback. (decision 2026-11-14 on the owner's idea of live wanted men)",
+   "mode": "roam"
+  },
+  {
+   "camp": "1535809-Bounties Galore.mod",
+   "host": "66517-Dialogue.mod",
+   "who": "Wendigo (a cannibal chief)",
+   "why": "Rot (Hounds, a public village of savages, leader Big Grim): a wild gang tolerates a cannibal; Adidan and Wendigo are split between different hosts."
+  },
+  {
+   "camp": "1535850-Bounties Galore.mod",
+   "host": "97071-Dialogue.mod",
+   "who": "The Crone + 2 daughters (3 squads)",
+   "why": "Cult Village (Preacher Cult, a public village): witches among sectarians - the cult accepts the coven."
+  },
+  {
+   "camp": "5007423-Bounties Galore.mod",
+   "host": "18925-Newwworld.mod",
+   "who": "Taunt (a Greenlander, Drifters)",
+   "why": "A wanted man (a Bounties Galore bounty/mod): does not sit in a lair or in the host's bar, but walks his region as a native nomad from town to town and visits bars (BIOME_GROUP.homeless spawns + AI \"Wandering from town to town\"/\"hang out in a bar\", like Poacher Kingpin in Heng). Killed - gone for good (a unique); the replacement is given by KMM_Outlaws. The host in the record is a fallback. (decision 2026-11-14 on the owner's idea of live wanted men)",
+   "mode": "roam"
+  },
+  {
+   "camp": "2757600-GreatDirewolf.mod",
+   "host": "14-Holy Mines.mod",
+   "who": "Seth + the she-wolf Brooke",
+   "why": "Busted Wall (Holy Nation, a bar, 7.3k): the nearest public human town; a squad without a faction - a recruit in the bar together with the wolf."
+  },
+  {
+   "camp": "1536409-Bounties Galore.mod",
+   "host": "5007297-Town of Shem.mod",
+   "who": "Zander + Band of Bones (4, Shek)",
+   "why": "A wanted man (a Bounties Galore bounty/mod): does not sit in a lair or in the host's bar, but walks his region as a native nomad from town to town and visits bars (BIOME_GROUP.homeless spawns + AI \"Wandering from town to town\"/\"hang out in a bar\", like Poacher Kingpin in Heng). Killed - gone for good (a unique); the replacement is given by KMM_Outlaws. The host in the record is a fallback. (decision 2026-11-14 on the owner's idea of live wanted men)",
+   "mode": "roam"
+  },
+  {
+   "camp": "128-cook_set.mod",
+   "host": "12628-Newwworld.mod",
+   "mode": "shop",
+   "who": "Romi, Alan, Jakes - the bakery \"Mostly Harmony\"",
+   "why": "Blister Hill (Holy Nation, 8.7k): a lone bakery of the same faction by the road -> street bakers in the town; the guard does not move."
+  },
+  {
+   "camp": "30-BlackPowder.mod",
+   "host": "18022-Newwworld.mod",
+   "mode": "shop",
+   "who": "Dreg Gunsmith - the gunsmith's Dreg Gunworks",
+   "why": "Mongrel (15k, besieged by the Fogmen): a gunsmith has a place in a town that needs guns; the guard does not move."
+  },
+  {
+   "camp": "16-HeatCoilCleaver.mod",
+   "host": "49386-rebirth.mod",
+   "mode": "shop",
+   "who": "Errol - the workshop Errol's Workshop",
+   "why": "World's End (Tech Hunters, 27k): a technical town, machinists already live there; Errol sells experimental weapons from the bar."
+  }
+ ],
+ "clusters": [
+  {"name": "Astartes outpost (Flats Lagoon), model camp", "mod": "TEXT TEXTURE.mod", "x": 20728, "z": 53159, "radius": 2500, "who": "-",
+   "why": "T-011 C8: the town of the outpost is removed by the chapters stream (KMM_Relics remove_camps) but its walls and huts stood on at Flats Lagoon, a Tech Hunter town."},
+  {"name": "Black Sanctuary Camp (Gut), model camp", "mod": "TEXT TEXTURE.mod", "x": 61026, "z": -23255, "radius": 2500, "who": "-",
+   "why": "T-011 C8: the town is removed by the chapters stream, its 35 buildings stood on in the Gut."},
+  {"name": "Death Watch landing point (Howler Maze), model camp", "mod": "TEXT TEXTURE.mod", "x": 90642, "z": -30028, "radius": 2500, "who": "-",
+   "why": "T-011 C8: the town is removed by the chapters stream, its buildings stood on in the Howler Maze."},
+  {"name": "Devil's Hideout (Leviathan Coast), model camp", "mod": "TEXT TEXTURE.mod", "x": -83298, "z": -114062, "radius": 2000, "who": "-",
+   "why": "T-011 C8: the town of the Grey Knight hideout is removed by the chapters stream, its buildings stood on at the Leviathan Coast."},
+  {"name": "Silent Camp of the Grey Knights (Sinkuun, north), model camp", "mod": "TEXT TEXTURE.mod", "x": 14294, "z": -131410, "radius": 3000, "who": "-",
+   "why": "T-011 C8: the camp has no town left (Silent Camp is removed by the chapters stream and the cleanup), its 96 buildings stood on in quiet Sinkuun."},
+  {"name": "Silent Camp of the Grey Knights (Sinkuun, south), model camp", "mod": "TEXT TEXTURE.mod", "x": 19999, "z": -141938, "radius": 2500, "who": "-",
+   "why": "T-011 C8: the second half of the same camp (43 buildings)."}
+ ],
+ "drops": [
+  {
+   "town": "52210-Newwworld.mod",
+   "cat": "bar squads",
+   "squad": "5009726-Rusty Raiders FACTION.mod",
+   "why": "Black Desert City bar: the squad 'debug tool, disabled in this version' of Rusty Raiders FACTION is a developer test squad, not a world character (T-011 D12)."
+  }
+ ],
+ "review": [
+  {
+   "sid": "95755-__december17.mod",
+   "name": "Ark",
+   "rec": "keep",
+   "why": "the Reavers base (15 residents, Valamon is the leader from world states), referenced by NEW_GAME_STARTOFF and the map."
+  },
+  {
+   "sid": "424-TEXT TEXTURE.mod",
+   "name": "Black Sanctuary Camp",
+   "rec": "keep",
+   "why": "the base of the faction The Lost Black Sanctuary: 35 buildings, a garrison of 8, closed; not a lone camp."
+  },
+  {
+   "sid": "462-TEXT TEXTURE.mod",
+   "name": "Death Watch landing point",
+   "rec": "keep",
+   "why": "26 buildings, three recruits and a squad of 3 - a crash site, not a camp; a merge would leave ruins without meaning. The recruits can be moved to the Astartes outpost later."
+  },
+  {
+   "sid": "1535140-Kaizo.mod",
+   "name": "Gnawed Bone Camp",
+   "rec": "keep",
+   "why": "no position in leveldata, appears only as a nest (SQUAD_TEMPLATE.nest) - does not litter the map."
+  },
+  {
+   "sid": "3654-TEXT TEXTURE.mod",
+   "name": "Human Research Institute",
+   "rec": "keep",
+   "why": "the Midnight Lord headquarters: 56 residents + 23 in the bar with 1 building; without it the faction loses its base."
+  },
+  {
+   "sid": "1069-TEXT TEXTURE.mod",
+   "name": "Man-eating Shark Outpost",
+   "rec": "keep",
+   "why": "74 buildings, an outpost of the faction Man-eating shark, closed; a merge would demolish a large building."
+  },
+  {
+   "sid": "1536033-ChildrenOfKenshi.mod",
+   "name": "Old Wreckage",
+   "rec": "keep",
+   "why": "45 buildings, the story base of The Hollow Feast with a slave trader caravan."
+  },
+  {
+   "sid": "1536940-Bounties Galore.mod",
+   "name": "Reapers Due",
+   "rec": "keep",
+   "why": "61 Old Machines members in 3 buildings - the boss location of the bounty hunt; Grim is not recruitable."
+  },
+  {
+   "sid": "128-cook_set.mod",
+   "name": "Roadside Bakery",
+   "rec": "merged (2026-11-14, mode shop -> Blister Hill)",
+   "why": "3 buildings, Blister Hill of the same faction Holy Nation is near (8781 units); the host is Blister Hill. Romi is a weak recruit."
+  },
+  {
+   "sid": "5007922-Oni.mod",
+   "name": "Ruined Tower of Trial",
+   "rec": "remove",
+   "why": "1 building, no uniques; the main Tower of Trial (Oni) stands 9155 units away; the squad of three \"imprisoned oni\" need not be moved."
+  },
+  {
+   "sid": "68-cook_set.mod",
+   "name": "Seaside Restaurant",
+   "rec": "keep",
+   "why": "23 buildings, a United Cities trade town (45 people), functional."
+  },
+  {
+   "sid": "10-Sultans Outpost 1.mod",
+   "name": "Sultan Outpost",
+   "rec": "keep",
+   "why": "referenced by NEW_GAME_STARTOFF (the start of a new game), a trader recruit."
+  },
+  {
+   "sid": "1535133-Guild of Surgeons.mod",
+   "name": "The Apothecary",
+   "rec": "keep",
+   "why": "78 buildings, trading squads of the surgeons' guild."
+  },
+  {
+   "sid": "794-TEXT TEXTURE.mod",
+   "name": "The Collector's Nest",
+   "rec": "keep",
+   "why": "64 buildings, the closed base of the Lost Chaos Space Marines; there is a recruit, but the place is large."
+  },
+  {
+   "sid": "201-Towns Expansion.mod",
+   "name": "World's Ruin",
+   "rec": "keep",
+   "why": "464 buildings, 14 squads - this is a town, not a camp."
+  }
+ ]
+}

@@ -1,0 +1,63 @@
+{
+  "_doc": "Stream recruits (tools/streams/recruits.py, docs/ideas/recruits.md, docs/modules/data/stream-recruits.md). Four parts, each with its own switch and counters (prefix recruits_): audit (R9, report only), coverage (T5), contracts (R11), ladder (R8). Fixed sids sid_base .. sid_base+499 in KMM_Fix.mod: band b takes sid_base + (b-1) * band_span ... + band_span - 1. Order inside the stream: audit, coverage, contracts, ladder.",
+  "enabled": true,
+  "sid_base": 826000,
+  "vanilla_files": ["gamedata.base", "rebirth.mod", "Newwworld.mod", "Dialogue.mod"],
+  "audit": {
+    "enabled": true,
+    "_doc": "R9: per live placed TOWN record, the join-capable characters of its `bar squads` and `residents`, with the owner faction and the race, matched against `treatment` (vanilla/ref/places-creatures.md section 9). Rows only, nothing is moved. The rows go to report_file when the build writes.",
+    "report_file": "build/recruits_audit.json",
+    "treatment": [
+      {"owner_rx": "Holy Nation", "race_rx": "Skeleton", "note": "Holy Nation: Skeletons are hostile on sight"},
+      {"owner_rx": "Holy Nation", "race_rx": "Hive|Drone|Prince|Worker", "note": "Holy Nation: Hive are hollow and need a human escort"}
+    ]
+  },
+  "rivals": {
+    "enabled": true,
+    "_doc": "T11: names of the mod unique characters (join action or guild hire dialogue, reached by a squad source) that KMM_RecruitRace may hand to a rival faction. The Lua side reads file; counters recruits_rivals_*.",
+    "hire_dialogue": "5464-gamedata.base",
+    "file": "build/KMM_Conductor/recruit_uniques.json"
+  },
+  "coverage": {
+    "enabled": true,
+    "_doc": "T5: a reachable non-unique, non-slave character of an NPC class below that has no join-after-defeat package gets the package set of the covered characters with the same race, NPC class and faction (majority set); else the same race and NPC class. No class-only fallback.",
+    "classes": [1, 2, 3, 4, 5, 8],
+    "origin_rx": "^(RecruitPrisoners|ThanksChumbo)"
+  },
+  "contracts": {
+    "enabled": true,
+    "_doc": "R11: the hire package (DIALOGUE 5464 mercenary shop, 6000 a day, 24/48/72 hour contract) goes on the `dialog leader` of squads that already field hired captains and carry no contract. Mercenary patrol (DCR) of Reactive World (leader Mercenary Captain). Gate guards, police, state soldiers, garrisons and raiders are left out on purpose.",
+    "package": "5463-gamedata.base",
+    "squads": [
+      {"squad": "4998350-Reactive World.mod", "cat": "dialog leader"}
+    ]
+  },
+  "ladder": {
+    "enabled": true,
+    "_doc": "R8: a unique character of a mod (not a vanilla file) whose combat ((attack + defence) / 2, else combat stats) is at least a band's `from` gets his own copy of the RecruitPrisoners pay branch: every price that line already asks, every PLAYERMONEY threshold above it and the same number in the line texts is multiplied by the band factor, rounded (100 below 10000, else 500), never lowered, never above cap (the vanilla noble price). Free joins stay free (counted). Prices of lines of other mods are left (counted).",
+    "cap": 100000,
+    "band_span": 160,
+    "pay_origin_rx": "^RecruitPrisoners",
+    "registry": "rules/synergy_sids.json",
+    "bands": [
+      {"from": 50, "factor": 2.0},
+      {"from": 70, "factor": 3.5},
+      {"from": 90, "factor": 5.0}
+    ]
+  },
+  "probes": {
+    "enabled": true,
+    "_doc": "R12 and L13 first-call probes (docs/ideas/recruits.md, law-and-rank.md ransom). One player line each, sids sid_base + at .. +2 (830200-830299): the effect 45 CHOOSE_RECRUITING (zero uses in data) on the Flesh Broker's opening line 15 (Twinblades Organ Economy); the effect 43 CHOOSE_PRISONER_BAIL (vanilla record 18909, used only on police, inquisitor, Shek and surgeon desks) on the vanilla slave-trader greeting 18900, where the captor is a camp slaver. Each line also runs a script that writes one PROBE line to logs/probe.log when it is said. The price of a bail is the window's own; no TAKE_MONEY is added.",
+    "sid_base": 830200,
+    "dir": "build/KMM_Conductor/scripts/dialogue",
+    "script_dir": "./mods/KMM_Conductor/scripts/dialogue/",
+    "rows": [
+      {"key": "r12_recruiting", "at": 0, "parent": "15-Twinblades Organ Economy.mod", "action": 45,
+       "text": "I need hired hands. Know anyone who sells theirs?",
+       "note": "R12 line said: effect 45 CHOOSE_RECRUITING runs next (the window opens, a join shows in the save)"},
+      {"key": "l13_bail", "at": 10, "parent": "18900-gamedata.base", "action": 43, "action_record": "18909-gamedata.base",
+       "text": "One of my people is in your cages. I want to buy them out.",
+       "note": "L13 line said: effect 43 CHOOSE_PRISONER_BAIL runs next at a slaver (the window lists a cage prisoner, a freed member shows in the save)"}
+    ]
+  }
+}

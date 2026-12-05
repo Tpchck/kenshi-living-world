@@ -1,0 +1,54 @@
+{
+ "_doc": "Wanted people and the things only they carry (tools/streams/wanted.py, two steps of the fix stream). Every new record has a fixed sid sid_base + number in KMM_Fix.mod (range 799000-799999), never the sequential registry. Reward tiers of ADR 0013: low below 4000, normal 4000-25000, high above 25000. Third-party records are only overridden by KMM_Fix records. level_squads: squads that only a level file places (checked in the zone files); both follow parts count them as spawned.",
+ "enabled": true,
+ "sid_base": 799000,
+ "sid_span": 1000,
+ "tiers": {"low": [1, 3999], "normal": [4000, 25000], "high": [25001, 1000000]},
+ "level_squads": ["101-The Leviathan Ronin.mod", "103-The Leviathan Ronin.mod", "282-The Leviathan Ronin.mod", "42-cook_set.mod", "5008450-Crystal City.mod", "57329-rebirth.mod"],
+ "targets": {
+  "_doc": "A07: Bounties Galore. Its named targets already carry native bounties, paying factions and posters sold by the poster vendor lists and boards; this part closes the gaps. bounties: a named drug peddler boss without any reward gets one, paid by the factions that pay for the peddler captain (`like`); a character that already has a reward is left alone. posters: a target no poster names gets a frozen one (n = sid number; the text never changes once built).",
+  "enabled": true,
+  "bounties": [
+   {"sid": "1536636-Bounties Galore.mod", "name": "Drug Peddler Caravan Boss", "amount": 5000, "fuzz": 600, "chance": 100, "tier": "normal", "like": "1536740-Bounties Galore.mod"},
+   {"sid": "1536772-Bounties Galore.mod", "name": "Salem", "amount": 5000, "fuzz": 0, "chance": 100, "tier": "normal", "like": "1536740-Bounties Galore.mod"}
+  ],
+  "poster_template": "WANTED: Big Bo",
+  "board_min_posters": 20,
+  "poster_weight": 4,
+  "posters": [
+   {"n": 100, "char": "1536772-Bounties Galore.mod", "name": "WANTED: Salem", "text": "Gender: Female\n\nWanted for dealing drugs with the Drug Peddlers. Wanted dead or alive by Shek Kingdom, The Holy Nation and United Cities.\n\nLast seen around Gryfs Drug Farm.\n\n\nREWARD: c.5,000", "lists": ["Wanted posters: Holy Nation", "Wanted posters: UC Traders Guild", "wanted posters shek"]},
+   {"n": 101, "char": "1535754-Bounties Galore.mod", "name": "WANTED: Watcher's Apprentice", "text": "Race: Shek\nGender: Female\n\nTravels with the exiled warrior Watcher. Wanted dead or alive by The Holy Nation and United Cities.\n\n\nREWARD: c.10,000", "lists": ["Wanted posters: Holy Nation", "Wanted posters: UC Traders Guild"]}
+  ]
+ },
+ "captains": {
+  "_doc": "A08 (LC13): wanted slaver captains and liberator captains, native bounty fields. slavers: the shared leader of the slaver caravans (not unique, no world state names him) gets a Shek bounty. liberators: Anti-Slaver patrols have no leader; a copy of their fighter with an Empire bounty leads them. A character that already rolls a bounty, a unique character and a character a world state names are never touched.",
+  "enabled": true,
+  "slavers": [
+   {"sid": "95766-rebirth.mod", "name": "Slaver Caravan Boss", "amount": 10000, "fuzz": 2000, "chance": 100, "tier": "normal", "factions": ["11624-Dialogue (10).mod"]}
+  ],
+  "liberators": {
+   "n": 0, "name": "Anti-Slaver Captain", "template": "62176-rebirth.mod", "faction": "58229-Dialogue.mod", "squad_rx": "anti.?slaver.*patrol",
+   "amount": 8000, "fuzz": 2000, "chance": 100, "tier": "normal", "factions": ["defaultEmpireFactionSID"]
+  }
+ },
+ "carriers": {
+  "_doc": "A11 (BP10): audit of the research chain over the final world: a research cost item or a blueprint that has holders but none the world spawns is a dead link. restore: a lost cost item goes into the loot of one remote ruin (a one-item vendor list, n = sid number); the three blueprints were cut from bar characters by the place cap (bar_caps vendor_item_max) with no other carrier left. accepted: dead on purpose, with the reason. Anything else dead is reported (wnt_carriers_dead).",
+  "enabled": true,
+  "restore": [
+   {"n": 10, "item": "161-TEXT TEXTURE.mod", "town": "1532834-rebirth.mod", "where": "Ashland Dome I"},
+   {"n": 11, "item": "1610-TEXT TEXTURE.mod", "town": "51383-rebirth.mod", "where": "Swamped Lab"},
+   {"n": 12, "item": "3110-TEXT TEXTURE.mod", "town": "62795-rebirth.mod", "where": "Lost Armour Store"}
+  ],
+  "accepted": {"1535231-Idle Stands.mod": "MEGA - Training Mods Patch takes this blueprint out of every shop and boss on purpose"}
+ },
+ "twins": {
+  "_doc": "A17 (LE2, LE11). A unique character whose only spawned body is a copy made by this stream (registry keys bar:, res:, move:) leaves his world states, lines and campaigns keyed to a record nobody meets: every such reference follows the placed copy (squad lists stay). Consequences of a boss with neither a squad nor a copy never fire and are counted (wnt_twins_unplaced_boss). heads: items a dialogue asks for that nothing hands out become death items of their owner.",
+  "enabled": true,
+  "prefixes": ["bar", "res", "move"],
+  "holders": ["WORLD_EVENT_STATE", "DIALOGUE", "DIALOGUE_LINE", "FACTION_CAMPAIGN", "CHARACTER"],
+  "heads": [
+   {"item": "5007812-Oni.mod", "owner": "5007661-Oni.mod", "why": "Blue Oni's Head: the Blue Oni"},
+   {"item": "5007813-Oni.mod", "owner": "5007307-Oni.mod", "why": "Oni Head: a common Oni"}
+  ]
+ }
+}

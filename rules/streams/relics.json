@@ -1,0 +1,1395 @@
+{
+ "_doc": "Stream D RELICS: equipment levels, remnants of the Imperium, relics, WH squads in the world. Equipment tiers and T0 items were moved to WARDROBE (2026-11-11).",
+ "imperial_remnants": {
+  "_doc": "docs/engine/data-fcs.md section 6: the Imperium is a small elite, the remnants of an expedition. A KMM faction + 2 roaming patrols, rare spawns. Relations are written only into its own faction record (foreign factions belong to stream E).",
+  "faction_name": "Imperial Expedition Remnants",
+  "faction_template": [
+   "FACTION",
+   "Manhunters"
+  ],
+  "hostile": [
+   [
+    "FACTION",
+    "Greenskins",
+    -80
+   ],
+   [
+    "FACTION",
+    "Space Necromancer - Sora Dynasty",
+    -100
+   ],
+   [
+    "FACTION",
+    "Lost Chaos Space Marines",
+    -100
+   ],
+   [
+    "FACTION",
+    "World Devourer War Gang",
+    -100
+   ],
+   [
+    "FACTION",
+    "Midnight Lord",
+    -100
+   ],
+   [
+    "FACTION",
+    "Cannibals",
+    -100
+   ],
+   [
+    "FACTION",
+    "Dust Bandits",
+    -40
+   ]
+  ],
+  "friendly": [
+   [
+    "FACTION",
+    "Astartes survivors",
+    60
+   ],
+   [
+    "FACTION",
+    "Death Watch",
+    40
+   ],
+   [
+    "FACTION",
+    "Grey Knight",
+    40
+   ]
+  ],
+  "patrol_ai": [
+   [
+    "AI_PACKAGE",
+    "Patrol map (short range)"
+   ]
+  ],
+  "squads": [
+   {
+    "name": "Imperial Remnant Patrol",
+    "leader": [
+     "CHARACTER",
+     "Commissar",
+     "346-astramilitarumkit.mod"
+    ],
+    "members": [
+     [
+      "CHARACTER",
+      "Guardsman",
+      "347-astramilitarumkit.mod",
+      3,
+      5
+     ]
+    ],
+    "t0_share": true
+   },
+   {
+    "name": "Death Korps Remnant Patrol",
+    "leader": [
+     "CHARACTER",
+     "Soldier",
+     "5007317-Death Korps of Krieg.mod"
+    ],
+    "members": [
+     [
+      "CHARACTER",
+      "Soldier",
+      "5007315-Death Korps of Krieg.mod",
+      3,
+      6
+     ]
+    ],
+    "t0_share": true
+   }
+  ],
+  "spawns": [
+   [
+    "Ashlands",
+    1
+   ],
+   [
+    "Venge",
+    1
+   ],
+   [
+    "Deadlands",
+    1
+   ],
+   [
+    "Stobe's Gamble",
+    1
+   ],
+   [
+    "Sonorous Dark",
+    1
+   ],
+   [
+    "The Black Desert",
+    1
+   ]
+  ],
+  "_spawns_doc": "Patrols of the expedition remnants - only dangerous zones (ash, ancient ruins, dead lands), not the Border Zone: a dangerous task, not roadside banditry (docs/concept.md). They walk 'Patrol map (short range)' around the spawn point."
+ },
+ "greenskin_warband": {
+  "_doc": "docs/engine/data-fcs.md section 6: orcs are raiders/warbands. A roaming band of the Greenskins faction with raider AI.",
+  "name": "Greenskin Warband",
+  "faction": [
+   "FACTION",
+   "Greenskins"
+  ],
+  "ai_from_squad": [
+   "SQUAD_TEMPLATE",
+   "Dust Bandit squad"
+  ],
+  "leader": [
+   "CHARACTER",
+   "Orc Big 'Un"
+  ],
+  "members": [
+   [
+    "CHARACTER",
+    "Bolt Boy",
+    null,
+    2,
+    4
+   ],
+   [
+    "CHARACTER",
+    "Orc Wanderer",
+    null,
+    2,
+    5
+   ]
+  ],
+  "spawns": [
+   [
+    "Stenn Desert",
+    20
+   ],
+   [
+    "Spider Plains",
+    20
+   ],
+   [
+    "Bonefields",
+    20
+   ]
+  ]
+ },
+ "crystal_spawns": {
+  "name_rx": "crystal",
+  "allow_biomes": [
+   "The Crater",
+   "Shun",
+   "Ashlands",
+   "Deadlands"
+  ],
+  "nests": {
+   "factor": 0.1,
+   "cap": 10
+  },
+  "homeless": {
+   "factor": 0.25,
+   "cap": 3
+  },
+  "_doc": "Owner's test 2026-11-13: crystal beetles are a very rare group in fitting places. BIOME_GROUP nests/homeless spawns references to templates with name_rx in the name: outside allow_biomes they are removed, in the allowed ones weight = min(round(v0*factor), cap). Squad headcount is stream fix (crystal)."
+ },
+ "spawn_skew": {
+  "_doc": "Spawn skews of mod templates (audit_classes D, 2026-11-13): weight >= min_weight and > ratio x the biome median -> max(floor, cap_x_median x median). Vanilla records (world events: invasions, war camps) and skip_name_rx are not touched.",
+  "vanilla_mods": [
+   "gamedata.base",
+   "rebirth.mod",
+   "Newwworld.mod",
+   "Dialogue.mod"
+  ],
+  "skip_name_rx": "invasion|war camp|crystal",
+  "min_weight": 100,
+  "ratio": 8,
+  "cap_x_median": 4,
+  "floor": 10
+ },
+ "spawn_ref_weights": {
+  "_doc": "Weights for specific BIOME_GROUP spawn references, applied after relics balancing. T-011 C8: Necrons stay at 2% in Sonorous Dark.",
+  "items": [
+   {"parent": "55939-rebirth.mod", "cat": "homeless spawns", "target": "62-40K Necrons.mod", "v0": 4},
+   {"parent": "55939-rebirth.mod", "cat": "homeless spawns", "target": "63-40K Necrons.mod", "v0": 5},
+   {"parent": "44871-Newwworld.mod", "cat": "homeless spawns", "target": "910119-OrcRaceReview.mod", "v0": 20}
+  ]
+ },
+ "faction_balance": {
+  "_doc": "Faction proportions by biome (BALANCE 2026-11-13, tools/faction_share.py). For each biome and category (homeless spawns / nests) the archetype share (behavior world_relations, beasts/monsters = wild) is counted by weight x squad size. The reference is the vanilla structure of the same biome (layers vanilla_mods); if vanilla has fewer than sparse_min records in the category, the reference is the vanilla structure of the world by category (for nests in such biomes - no limits). Mod records of an archetype whose share is above tol times the reference (cap = max(ref*(1+tol), floor)) divide their weight by a multiplier (common per archetype, not below min_factor, weight >= 1): mods share the share of their vanilla archetype, variety is kept. Vanilla records, events (skip_name_rx), KMM squads and WH archetypes (chaos/xeno/imperium - budget budget.json) are not touched. Underrepresented archetypes (share < ref*(1-tol)) are raised by the weight of their mod records by at most max_factor (and not above 3x the biome median).",
+  "enabled": true,
+  "vanilla_mods": [
+   "gamedata.base",
+   "rebirth.mod",
+   "Newwworld.mod",
+   "Dialogue.mod"
+  ],
+  "tol": 0.25,
+  "floor": 0.03,
+  "sparse_min": 8,
+  "min_factor": 0.1,
+  "aim": 0.95,
+  "skip_name_rx": "invasion|war camp|crystal",
+  "skip_archetypes": [
+   "chaos",
+   "xeno",
+   "imperium"
+  ],
+  "max_factor": 2.5
+ },
+ "arms": {
+  "_doc": "ARMS 2026-11-13: equipment mathematics. The model and assumptions are in the header of tools/arms_audit.py. Tiers T0-T5: vanilla percentiles (pooled x = score/group ceiling), RELIC = above the vanilla top. Normalization - the field values of the existing catalog ARMOUR/WEAPON (value is not touched: economy owns it; a relic's price is relative price mult).",
+  "enabled": true,
+  "vanilla_mods": [
+   "gamedata.base",
+   "rebirth.mod",
+   "Newwworld.mod",
+   "Dialogue.mod"
+  ],
+  "base_cut": [
+   0.0,
+   0.05,
+   0.1,
+   0.15
+  ],
+  "base_blunt": [
+   0.0,
+   0.03,
+   0.07,
+   0.1
+  ],
+  "grade_mult": {
+   "0": 0.5,
+   "1": 0.7,
+   "2": 0.85,
+   "3": 1.0,
+   "4": 1.1,
+   "5": 1.25
+  },
+  "tier_percentiles": [
+   0.35,
+   0.55,
+   0.72,
+   0.88,
+   0.96
+  ],
+  "tier_cap_frac": 1.0,
+  "vanilla_bonus_floor": 0.0,
+  "pierce_mult_cap": 1.3,
+  "weight_cap": {
+   "armour:body": 60,
+   "armour:legs": 30,
+   "armour:hat": 15,
+   "armour:boots": 15
+  },
+  "relic_target": {
+   "armour:body": 1.15,
+   "armour:legs": 1.05,
+   "armour:hat": 1.05,
+   "armour:boots": 1.0
+  },
+  "relic_pierce_mult": 1.2,
+  "relic_weight_min": {
+   "armour:body": 35,
+   "armour:legs": 14,
+   "armour:hat": 4,
+   "armour:boots": 6
+  },
+  "relic_mob_cap": {
+   "armour:body": {
+    "dodge mult": 0.9,
+    "combat speed mult": 1.0,
+    "athletics mult": 0.95,
+    "stealth mult": 0.8
+   },
+   "armour:legs": {
+    "dodge mult": 0.95,
+    "combat speed mult": 1.0,
+    "athletics mult": 0.95,
+    "stealth mult": 0.9
+   },
+   "armour:hat": {
+    "stealth mult": 0.95
+   },
+   "armour:boots": {
+    "stealth mult": 0.9
+   }
+  },
+  "relic_price_mult": {
+   "armour:body": 4.0,
+   "armour:legs": 3.0,
+   "armour:hat": 3.0,
+   "armour:boots": 3.0
+  },
+  "relic_weapons_rx": "power (sword|saber|axe|halberd|hammer|mace)|powered axe|chain ?(saw|sword|axe)|chainsaw|thunder hammer|psychic sword|nemesis|omnissiah|relic|ripper|pneumatic hammer",
+  "relic_weapon_pen": 0.6,
+  "relic_weapon_floor": 1.15,
+  "weapon_dmg_cap": 2.0,
+  "scenarios": {
+   "stick": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "sword_t2": [
+    1.0,
+    0.0,
+    0.1
+   ],
+   "heavy_t5": [
+    0.8,
+    0.8,
+    0.3
+   ],
+   "relic_blade": [
+    1.0,
+    0.0,
+    0.6
+   ]
+  },
+  "tier_percentiles_weapon": [
+   0.15,
+   0.35,
+   0.55,
+   0.75,
+   0.9
+  ],
+  "ceil_slack": 1.1,
+  "_tier_by_group_doc": "T-006 step 2 calibration: T0..T4 = percentiles (group_percentiles) of the slot's own vanilla models, T5 = above the slot's vanilla ceiling by t5_from (x = score / vanilla ceiling of the slot), RELIC above ceil_slack. No vanilla model is above T4 (gear map calibration check). The pooled bounds (tier_percentiles, tier_percentiles_weapon) rated the top vanilla model of each slot T5 (Samurai Boots, Topper, Spiked Club).",
+  "tier_by_group": true,
+  "group_percentiles": [0.2, 0.4, 0.6, 0.8],
+  "t5_from": 1.05,
+  "groups": [
+   "armour:hat",
+   "armour:body",
+   "armour:legs",
+   "armour:boots",
+   "armour:shirt"
+  ],
+  "cov_cap": {
+   "armour:body": 4.0,
+   "armour:legs": 2.5,
+   "armour:hat": 1.0,
+   "armour:boots": 1.0,
+   "armour:shirt": 3.0
+  },
+  "mult_fields": [
+   "dodge mult",
+   "athletics mult",
+   "stealth mult",
+   "combat speed mult",
+   "damage output mult"
+  ],
+  "relic_biomes": [
+   "Sonorous Dark",
+   "The Black Desert",
+   "Ashlands",
+   "Deadlands",
+   "The Crater",
+   "Venge",
+   "Stobe's Gamble",
+   "Rebirth",
+   "Okran's Pride",
+   "The Eye"
+  ],
+  "relic_spawn_move_frac": 0.5,
+  "relic_faction_extra": [
+   "Imperial Expedition Remnants"
+  ],
+  "int_fields": [
+   "combat def bonus",
+   "combat attk bonus",
+   "level bonus"
+  ],
+  "pa_extra_rx": "power (combat|boots|helm|leg|gaunt|greave|armou?r)|powered? (helmet|boots)|terminator|mark[- ]?x|mkx",
+  "item_set": {
+   "_doc": "T-016 (playtest 26.11: the saxon set bought in HN and UC armour shops looked overpowered): Saxon_merc.mod copies the vanilla Samurai pieces and drops their costs; the vanilla values come back. Ints stay ints.",
+   "12-Saxon_merc.mod": {"_name": "saxon pants = Samurai Clothpants (2159) but plate material at 2 kg: material as the clothpants", "material type": 1},
+   "10-Saxon_merc.mod": {"_name": "saxon armour = Samurai Armour (2122) without its attack and unarmed costs", "combat attk bonus": -8, "unarmed bonus": -10},
+   "13-Saxon_merc.mod": {"_name": "saxon helmet = Samurai Helmet (2145) without its attack cost", "combat attk bonus": -4},
+   "11-Saxon_merc.mod": {"_name": "Saxon Boots = Samurai Boots (549) without the unarmed cost", "unarmed bonus": -5}
+  },
+  "item_scale": {
+   "_doc": "Pointed weakening/strengthening of items over ARMS (the key is a sid). scale 0.5 = the effect is half as strong.",
+   "1032-TEXT TEXTURE.mod": {
+    "caps": {
+     "enabled": true,
+     "_doc": "Applied after the scale: far above every other relic hat of the build. Attack 25, defence 15 and unarmed 10 are the highest of those hats; multipliers 1.35.",
+     "max": {
+      "athletics mult": 1.35,
+      "combat speed mult": 1.35,
+      "damage output mult": 1.35,
+      "dexterity mult": 1.35,
+      "dodge mult": 1.35,
+      "ranged skill mult": 1.35,
+      "combat attk bonus": 25,
+      "combat def bonus": 15,
+      "unarmed bonus": 10
+     }
+    },
+    "_name": "Imperial Crown (TEXT TEXTURE) - the crown of Emperor Tengu (wardrobe royal_crown); owner 2026-11-13: weaken by half",
+    "scale": 0.5,
+    "mult_fields": [
+     "athletics mult",
+     "combat speed mult",
+     "damage output mult",
+     "dexterity mult",
+     "dodge mult",
+     "pierce def mult",
+     "ranged skill mult",
+     "stealth mult",
+     "asassination mult"
+    ],
+    "resist_fields": [
+     "cut def bonus",
+     "blunt def bonus"
+    ],
+    "int_fields": [
+     "combat attk bonus",
+     "combat def bonus",
+     "unarmed bonus",
+     "perception bonus",
+     "level bonus"
+    ]
+   }
+  }
+ },
+ "rival_danger": {
+  "_doc": "R5 2026-11-15 (continuation of Q1 RIVALS): levelling through encounters. Rivals and their tiers come from rules/streams/fix.json rivals (prospectors+wanderers, tiers) through tools/streams/_shared.py:rival_tier. Biome danger d = the mean combat stats of members of roaming squads (weight x member count) by the vanilla layers faction_balance.vanilla_mods; with vanilla mass < min_vanilla_mass the current state is taken. t = (d-safe_at)/(danger_at-safe_at) in [0,1], arms.relic_biomes not below relic_biome_floor. tier_mult = multipliers [t=0, t=0.5, t=1], linear between the points. keep_rival_mass: the mass of rivals in a biome is kept (the composition changes, not the encounter frequency). fb_guard_steps: weakening the shift if an archetype share leaves the faction_balance corridor (cap/low) by more than fb_slack (an absolute share; a share already outside the corridor may shift by at most fb_slack). quant: an integer Q<=max_upscale for all records of the biome so that weights of 1 can become x0.4 (rounding error <= tol). The WH budget is cut after this pass.",
+  "enabled": true,
+  "danger": {
+   "safe_at": 18,
+   "danger_at": 40,
+   "min_vanilla_mass": 100,
+   "relic_biome_floor": 0.75
+  },
+  "tier_mult": {
+   "weak": [
+    1.3,
+    1.0,
+    0.6
+   ],
+   "mid": [
+    1.1,
+    1.15,
+    0.9
+   ],
+   "strong": [
+    0.4,
+    1.0,
+    1.6
+   ]
+  },
+  "keep_rival_mass": true,
+  "fb_guard_steps": [
+   1.0,
+   0.5,
+   0.25,
+   0
+  ],
+  "fb_slack": 0.01,
+  "quant": {
+   "max_upscale": 5,
+   "tol": 0.2
+  }
+ },
+ "soul_echo": {
+  "_doc": "Playtest 19.11: soul bodies do not spawn - weight_mult 0 removes all Soulbodies squad records (Soulbodies, Faint/Weak Soulbodies, Shek, Hive, Human, 2) from biome homeless spawns; characters and squads of soul races from other paths are removed by fix.race_unlink. S1 (2026-11-15) ECHO OF THE FALLEN: Soul World (Soulbody.mod), the Soulbodies faction - glowing soul bodies. Not a random spawn: in BIOME_GROUP their records are weight_mult (x0.3) of the final weight, weights are integers: the mass of a template round(W*mult) is distributed over biomes by the largest remainder method, a record with 0 is removed from the biome. pkg_from 42157-rebirth.mod 'animal patrol aggressive' (signal func 0, unloaded 0: a Patrol without a route - an animal package on humans, they stand still ?), and its copy 14-Soulbody Tweaks.mod 'Patrol Aggressive with Medic' (also signal 0/unloaded 0, +Medic/Robotics; Robotics is lost) -> pkg_to 3949-gamedata.base 'Patrol map: Aggressive (short range)' (the vanilla package of roaming aggressive squads: SIG_START_PATROL=6, UPJOB_PATROL_SHORTRANGE=2, Patrol + attack enemies and neutrals); only templates with CHARACTER members.",
+  "enabled": true,
+  "faction": "5007288-Soulbody.mod",
+  "weight_mult": 0,
+  "cats": [
+   "homeless spawns"
+  ],
+  "pkg_from": [
+   "42157-rebirth.mod",
+   "14-Soulbody Tweaks.mod"
+  ],
+  "pkg_to": "3949-gamedata.base"
+ },
+ "astartes_chapters": {
+  "_doc": "A1 (2026-11-15, docs/LORE_ASTARTES.md): the Mark-X space marine orders (TEXT TEXTURE.mod) instead of camps. (1) remove_camps: the TOWNs of space marine camps REMOVED=true (the FCS flag, as rebirth.mod does for 89 TOWNs; reversible: remove the sid from the list); (2) homeless spawns of squads of the factions remove_spawn_factions are removed (the original ones and those added earlier by this stream, e.g. the arms move into relic_biomes); (3) the order FACTION = a clone of faction_template without camps/campaigns/residents; relations: the template base + relations_override (UC/HN/Shek neutral-cold) + allies + the orders among themselves; the name contains 'Astartes' - behavior.world_relations gives the archetype imperium (matrix: chaos/xeno -100, savages -60, bandits -40, states -5, only the missing pairs); (4) ranks = clones of the mod's CHARACTER with the gear of their own order: master (unique, own name) -> captain -> sergeant -> brothers; named=false (the record name = the rank ?), race is set if the source has none (elite -> elite_race, otherwise default_race); (5) squads: command (master, a unique leader), the captain's strike squad, the sergeant's patrol, the mod's attached uniques (Grey Knights / Deathwatch / Black Shield / Emperor's Champion / Imperial Fist) - roaming (homeless spawns) only in the biomes of their region, integer weights (the record weight in the biome, role -> weight); AI packages = patrol_ai. The last pass in the stream: the WH budget and faction balance do not cut these weights (mass ~150 of ~215000, report astartes_*). Needs a new game.",
+  "enabled": true,
+  "faction_template": "Astartes survivors",
+  "faction_values": {
+   "default relation": -5,
+   "not real": false
+  },
+  "faction_race": "Astartes (The Lost)",
+  "default_race": "Astartes (The Lost)",
+  "elite_race": "Astartes (Elite)",
+  "relations_override": [
+   [
+    "United Cities",
+    -10
+   ],
+   [
+    "The Holy Nation",
+    -10
+   ],
+   [
+    "Shek Kingdom",
+    -10
+   ],
+   [
+    "Tech Hunters",
+    30
+   ],
+   [
+    "Nameless",
+    5
+   ],
+   [
+    "Anti-Slavers",
+    0
+   ],
+   [
+    "Skeletons",
+    -5
+   ],
+   [
+    "Traders Guild",
+    0
+   ],
+   [
+    "Man-eating shark",
+    -60
+   ],
+   [
+    "Midnight Lord",
+    -100
+   ],
+   [
+    "Space Necromancer - Sora Dynasty",
+    -100
+   ],
+   [
+    "Greenskins",
+    -100
+   ],
+   [
+    "Hatred of intelligence",
+    -100
+   ],
+   [
+    "Daemons",
+    -100
+   ],
+   [
+    "Lost Chaos Space Marines",
+    -100
+   ],
+   [
+    "World Devourer War Gang",
+    -100
+   ],
+   [
+    "Cannibals",
+    -60
+   ],
+   [
+    "Fogmen",
+    -60
+   ],
+   [
+    "Fishmen",
+    -60
+   ],
+   [
+    "Skin Bandits",
+    -60
+   ]
+  ],
+  "allies": [
+   "Astartes survivors",
+   "Death Watch",
+   "Grey Knight",
+   "Imperial Expedition Remnants",
+   "The Lost Black Sanctuary",
+   "Lost Warrior"
+  ],
+  "ally_value": 80,
+  "chapter_value": 80,
+  "remove_camps": [
+   [
+    "1033-TEXT TEXTURE.mod",
+    "Astartes outpost (Astartes survivors, Flats Lagoon)"
+   ],
+   [
+    "424-TEXT TEXTURE.mod",
+    "Black Sanctuary Camp (The Lost Black Sanctuary, Gut)"
+   ],
+   [
+    "462-TEXT TEXTURE.mod",
+    "Death Watch landing point (Death Watch, Howler Maze)"
+   ],
+   [
+    "758-TEXT TEXTURE.mod",
+    "Devil's Hideout (Grey Knight, Leviathan Coast)"
+   ],
+   [
+    "947-TEXT TEXTURE.mod",
+    "Silent Camp (Grey Knight, Sinkuun)"
+   ],
+   [
+    "1724-TEXT TEXTURE.mod",
+    "Branding Camp (Black Shield, Spider Plains)"
+   ]
+  ],
+  "remove_spawn_factions": [
+   "Astartes survivors"
+  ],
+  "patrol_ai": [
+   "AI_PACKAGE",
+   "Patrol map (short range)"
+  ],
+  "squad_template": [
+   "SQUAD_TEMPLATE",
+   "TC Shek Warrior Patrol"
+  ],
+  "squad_values": {
+   "dont multiply": true,
+   "patrol approaches towns": false,
+   "roaming military": false,
+   "is trader": false
+  },
+  "chapters": [
+   {
+    "key": "ultramarines",
+    "faction": "Ultramarines (Adeptus Astartes)",
+    "relic": "hunt_chaos",
+    "region": "Cheaters Run (acid rains; Human Research Institute - Midnight Lord)",
+    "ranks": {
+     "master": {
+      "src": [
+       "CHARACTER",
+       "Ultramariner - Quintus Proctor",
+       "422-TEXT TEXTURE.mod"
+      ],
+      "name": "Chapter Master Aurelian Varro",
+      "unique": true,
+      "pkg_from": "1022-TEXT TEXTURE.mod"
+     },
+     "captain": {
+      "src": [
+       "CHARACTER",
+       "Extreme Warrior - Terminator Assault Captain",
+       "168-TEXT TEXTURE.mod"
+      ],
+      "name": "Ultramarines Captain",
+      "elite": true
+     },
+     "sergeant": {
+      "src": [
+       "CHARACTER",
+       "Ultra Warrior 03 Assault Sergeant",
+       "167-TEXT TEXTURE.mod"
+      ],
+      "name": "Ultramarines Sergeant"
+     },
+     "veteran": {
+      "src": [
+       "CHARACTER",
+       "Ultramarines - Tactical Veteran",
+       "2174-TEXT TEXTURE.mod"
+      ],
+      "name": "Ultramarines Veteran"
+     },
+     "terminator": {
+      "src": [
+       "CHARACTER",
+       "Ultramariner - Unyielding Terminator (equipped with a power hammer)",
+       "3061-TEXT TEXTURE.mod"
+      ],
+      "name": "Ultramarines Terminator",
+      "elite": true
+     },
+     "brother": {
+      "src": [
+       "CHARACTER",
+       "New Extreme Warrior 001",
+       "1022-TEXT TEXTURE.mod"
+      ],
+      "name": "Ultramarines Battle-Brother"
+     }
+    },
+    "squads": [
+     {
+      "role": "master",
+      "name": "Ultramarines - Chapter Master's Honour Guard",
+      "leader": "master",
+      "members": [
+       [
+        "veteran",
+        2,
+        2
+       ],
+       [
+        "terminator",
+        1,
+        1
+       ]
+      ]
+     },
+     {
+      "role": "captain",
+      "name": "Ultramarines - Captain's Strike Force",
+      "leader": "captain",
+      "members": [
+       [
+        "terminator",
+        1,
+        1
+       ],
+       [
+        "veteran",
+        1,
+        1
+       ],
+       [
+        "brother",
+        2,
+        3
+       ]
+      ]
+     },
+     {
+      "role": "sergeant",
+      "name": "Ultramarines - Sergeant's Tactical Patrol",
+      "leader": "sergeant",
+      "members": [
+       [
+        "brother",
+        2,
+        3
+       ]
+      ]
+     },
+     {
+      "role": "attached",
+      "name": "Grey Knights Purgation Squad (with the Ultramarines)",
+      "leader": [
+       "CHARACTER",
+       "Grey Knight - Lord Garan Crow",
+       "699-TEXT TEXTURE.mod"
+      ],
+      "members": [
+       [
+        [
+         "CHARACTER",
+         "Grey Knight - Shield Terminator",
+         "795-TEXT TEXTURE.mod"
+        ],
+        1,
+        1
+       ],
+       [
+        [
+         "CHARACTER",
+         "Grey Knight - Shield Terminator 2 (with Power Sword)",
+         "952-TEXT TEXTURE.mod"
+        ],
+        1,
+        1
+       ]
+      ]
+     }
+    ],
+    "spawns": [
+     [
+      "Cheaters Run",
+      {
+       "master": 1,
+       "captain": 1,
+       "sergeant": 2,
+       "attached": 1
+      }
+     ]
+    ]
+   },
+   {
+    "key": "space_wolves",
+    "faction": "Space Wolves (Adeptus Astartes)",
+    "relic": "hunt_xenos",
+    "region": "Sonorous Dark + Ashlands (acid rain, ash; the Necron Tomb of the Dead, Skinhouse)",
+    "ranks": {
+     "master": {
+      "src": [
+       "CHARACTER",
+       "Space Wolf - Unyielding Terminator Sergeant",
+       "3897-TEXT TEXTURE.mod"
+      ],
+      "name": "Wolf Lord Ragnvald Frostfang",
+      "unique": true,
+      "elite": true
+     },
+     "captain": {
+      "src": [
+       "CHARACTER",
+       "Space Wolf - Unyielding Terminator (Power Hammer)",
+       "3864-TEXT TEXTURE.mod"
+      ],
+      "name": "Wolf Guard Battle Leader",
+      "elite": true
+     },
+     "sergeant": {
+      "src": [
+       "CHARACTER",
+       "Space Wolf - Unyielding Terminator (Lightning Claw)",
+       "3892-TEXT TEXTURE.mod"
+      ],
+      "name": "Wolf Guard Pack Leader"
+     },
+     "brother": {
+      "src": [
+       "CHARACTER",
+       "Space Wolf - Unyielding Terminator (Power Fist)",
+       "3893-TEXT TEXTURE.mod"
+      ],
+      "name": "Wolf Guard Terminator"
+     }
+    },
+    "squads": [
+     {
+      "role": "master",
+      "name": "Space Wolves - Wolf Lord's Hearthguard",
+      "leader": "master",
+      "members": [
+       [
+        "captain",
+        1,
+        1
+       ],
+       [
+        "brother",
+        2,
+        2
+       ]
+      ]
+     },
+     {
+      "role": "captain",
+      "name": "Space Wolves - Wolf Guard Hunting Pack",
+      "leader": "captain",
+      "members": [
+       [
+        "brother",
+        2,
+        3
+       ]
+      ]
+     },
+     {
+      "role": "sergeant",
+      "name": "Space Wolves - Pack Patrol",
+      "leader": "sergeant",
+      "members": [
+       [
+        "brother",
+        1,
+        2
+       ]
+      ]
+     },
+     {
+      "role": "attached",
+      "name": "Deathwatch Kill-Team (with the Space Wolves)",
+      "leader": [
+       "CHARACTER",
+       "Deathwatch - Black Shield Captain",
+       "429-TEXT TEXTURE.mod"
+      ],
+      "members": [
+       [
+        [
+         "CHARACTER",
+         "Death Watch - Thorfinn",
+         "439-TEXT TEXTURE.mod"
+        ],
+        1,
+        1
+       ],
+       [
+        [
+         "CHARACTER",
+         "Deathwatch - Black Shield",
+         "443-TEXT TEXTURE.mod"
+        ],
+        1,
+        1
+       ]
+      ]
+     }
+    ],
+    "spawns": [
+     [
+      "Sonorous Dark",
+      {
+       "master": 2,
+       "captain": 4,
+       "sergeant": 10,
+       "attached": 1
+      }
+     ],
+     [
+      "Ashlands",
+      {
+       "master": 1,
+       "captain": 3,
+       "sergeant": 8
+      }
+     ]
+    ]
+   },
+   {
+    "key": "dark_angels",
+    "faction": "Dark Angels (Adeptus Astartes)",
+    "relic": "hunt_chaos",
+    "region": "The Black Desert + Deadlands (poison gas, gas rain)",
+    "ranks": {
+     "master": {
+      "src": [
+       "CHARACTER",
+       "Dark Angel - Deathwing Terminator Captain",
+       "3896-TEXT TEXTURE.mod"
+      ],
+      "name": "Master Zadkiel of the Deathwing",
+      "unique": true,
+      "elite": true
+     },
+     "captain": {
+      "src": [
+       "CHARACTER",
+       "Dark Angel - Deathwing Terminator Captain",
+       "3896-TEXT TEXTURE.mod"
+      ],
+      "name": "Dark Angels Captain",
+      "elite": true
+     },
+     "sergeant": {
+      "src": [
+       "CHARACTER",
+       "Dark Angel - Deathwing Terminator (Power Sword)",
+       "3872-TEXT TEXTURE.mod"
+      ],
+      "name": "Deathwing Sergeant"
+     },
+     "knight": {
+      "src": [
+       "CHARACTER",
+       "Dark Angel - Deathwing Terminator (Power Fist)",
+       "3895-TEXT TEXTURE.mod"
+      ],
+      "name": "Deathwing Knight"
+     },
+     "brother": {
+      "src": [
+       "CHARACTER",
+       "Dark Angel - Deathwing Terminator (Lightning Claw)",
+       "3894-TEXT TEXTURE.mod"
+      ],
+      "name": "Deathwing Terminator"
+     }
+    },
+    "squads": [
+     {
+      "role": "master",
+      "name": "Dark Angels - Master's Inner Circle",
+      "leader": "master",
+      "members": [
+       [
+        [
+         "CHARACTER",
+         "Black Shield - Brand Warrior",
+         "1710-TEXT TEXTURE.mod"
+        ],
+        1,
+        1
+       ],
+       [
+        "knight",
+        1,
+        1
+       ]
+      ]
+     },
+     {
+      "role": "captain",
+      "name": "Dark Angels - Deathwing Strike",
+      "leader": "captain",
+      "members": [
+       [
+        "knight",
+        1,
+        1
+       ],
+       [
+        "brother",
+        1,
+        2
+       ]
+      ]
+     },
+     {
+      "role": "sergeant",
+      "name": "Dark Angels - Deathwing Patrol",
+      "leader": "sergeant",
+      "members": [
+       [
+        "brother",
+        1,
+        2
+       ]
+      ]
+     }
+    ],
+    "spawns": [
+     [
+      "The Black Desert",
+      {
+       "master": 1,
+       "captain": 1,
+       "sergeant": 3
+      }
+     ],
+     [
+      "Deadlands",
+      {
+       "master": 1,
+       "captain": 1,
+       "sergeant": 3
+      }
+     ]
+    ]
+   },
+   {
+    "key": "black_templars",
+    "faction": "Black Templars (Adeptus Astartes)",
+    "relic": "hunt_chaos",
+    "region": "Venge (rays from the sky; Perdition/Tower of Trial - Oni, Thrall Masters)",
+    "ranks": {
+     "master": {
+      "src": [
+       "CHARACTER",
+       "Black Templar - Paladin Eckhart",
+       "191-TEXT TEXTURE.mod"
+      ],
+      "name": "High Marshal Gerold Vane",
+      "unique": true
+     },
+     "captain": {
+      "src": [
+       "CHARACTER",
+       "Black Templar Mighty Man 04",
+       "212-TEXT TEXTURE.mod"
+      ],
+      "name": "Black Templars Castellan",
+      "elite": true
+     },
+     "sergeant": {
+      "src": [
+       "CHARACTER",
+       "Black Sanctuary Man 03",
+       "210-TEXT TEXTURE.mod"
+      ],
+      "name": "Black Templars Sword Brother"
+     },
+     "brother": {
+      "src": [
+       "CHARACTER",
+       "Black Templar Mighty Man 02",
+       "206-TEXT TEXTURE.mod"
+      ],
+      "name": "Black Templars Battle-Brother"
+     },
+     "initiate": {
+      "src": [
+       "CHARACTER",
+       "Black Sanctuary Little Macho Man 001",
+       "217-TEXT TEXTURE.mod"
+      ],
+      "name": "Black Templars Initiate"
+     }
+    },
+    "squads": [
+     {
+      "role": "master",
+      "name": "Black Templars - High Marshal's Retinue",
+      "leader": "master",
+      "members": [
+       [
+        [
+         "CHARACTER",
+         "Black Templar Mighty Man - Emperor Champion",
+         "214-TEXT TEXTURE.mod"
+        ],
+        1,
+        1
+       ],
+       [
+        [
+         "CHARACTER",
+         "Imperial Fist - Enmu",
+         "959-TEXT TEXTURE.mod"
+        ],
+        1,
+        1
+       ]
+      ]
+     },
+     {
+      "role": "captain",
+      "name": "Black Templars - Crusade Company",
+      "leader": "captain",
+      "members": [
+       [
+        "brother",
+        2,
+        3
+       ],
+       [
+        "initiate",
+        1,
+        1
+       ]
+      ]
+     },
+     {
+      "role": "sergeant",
+      "name": "Black Templars - Crusade Patrol",
+      "leader": "sergeant",
+      "members": [
+       [
+        "initiate",
+        1,
+        2
+       ],
+       [
+        "brother",
+        0,
+        1
+       ]
+      ]
+     }
+    ],
+    "spawns": [
+     [
+      "Venge",
+      {
+       "master": 1,
+       "captain": 2,
+       "sergeant": 4
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ "expeditions": {
+  "_doc": "EXPEDITIONS (2026-11-17, playtest: others must also prepare and go into the deadliest regions). The big factions send strong parties into the relic regions. Vanilla levers only: a new SQUAD_TEMPLATE of an existing faction in BIOME_GROUP 'homeless spawns', the vanilla looting patrol package, the faction leader's world state as the condition (a faction that lost its leader stops sending parties). share = weight of one party as a share of the region's total spawn weight. New records are created last in the stream; never reorder parties, add new ones at the end. Off: enabled=false (already spawned parties stay in the save). Regions of a party lie next to or near the faction's own towns (distance measured on the area map, 2026-11-17); Tech Hunters go everywhere.",
+  "enabled": true,
+  "finds_enabled": true,
+  "finds_sid_base": 815500,
+  "share": 0.03,
+  "ai": [
+   [
+    "AI_PACKAGE",
+    "Patrol map (short range) LOOTING",
+    "5201-gamedata.base"
+   ]
+  ],
+  "squad_template": [
+   "SQUAD_TEMPLATE",
+   "Tech Hunters Ruins",
+   "56003-Dialogue.mod"
+  ],
+  "parties": [
+   {
+    "name": "Tech Hunter Deep Expedition",
+    "finds": [["43953-rebirth.mod", 1], ["43951-rebirth.mod", 1]],
+    "faction": [
+     "FACTION",
+     "Tech Hunters",
+     "1233-gamedata.base"
+    ],
+    "world_state": null,
+    "leader": {
+     "sid": "98560-rebirth.mod",
+     "new": "Expedition Master",
+     "combat stats": 80,
+     "ranged stats": 60,
+     "armour grade": 3
+    },
+    "members": [
+     {
+      "sid": "98560-rebirth.mod",
+      "new": "Tech Hunter Pathfinder",
+      "combat stats": 68,
+      "ranged stats": 55,
+      "armour grade": 3,
+      "n": [
+       5,
+       7
+      ]
+     }
+    ],
+    "biomes": [
+     "Ashlands",
+     "Deadlands",
+     "The Black Desert",
+     "Sonorous Dark",
+     "Iron Valleys",
+     "Obedience",
+     "Forbidden Isle",
+     "The Crater",
+     "Venge"
+    ]
+   },
+   {
+    "name": "Imperial Relic Detachment",
+    "finds": [["43953-rebirth.mod", 1]],
+    "faction": [
+     "FACTION",
+     "United Cities",
+     "defaultEmpireFactionSID"
+    ],
+    "world_state": [
+     "59583-Dialogue.mod",
+     1
+    ],
+    "leader": {
+     "sid": "59429-rebirth.mod"
+    },
+    "members": [
+     {
+      "sid": "2161-gamedata.base",
+      "n": [
+       1,
+       1
+      ]
+     },
+     {
+      "sid": "54293-rebirth.mod",
+      "n": [
+       4,
+       6
+      ]
+     }
+    ],
+    "biomes": [
+     "Venge",
+     "The Black Desert",
+     "Sonorous Dark",
+     "Stobe's Gamble"
+    ]
+   },
+   {
+    "name": "Inquisition Purge",
+    "finds": [["43392-changes_otto.mod", 1]],
+    "faction": [
+     "FACTION",
+     "The Holy Nation",
+     "1083-gamedata.base"
+    ],
+    "world_state": [
+     "57392-rebirth.mod",
+     1
+    ],
+    "leader": {
+     "sid": "18882-rebirth.mod"
+    },
+    "members": [
+     {
+      "sid": "1411-gamedata.base",
+      "n": [
+       4,
+       6
+      ]
+     }
+    ],
+    "biomes": [
+     "Obedience",
+     "Floodlands",
+     "Deadlands",
+     "Iron Valleys"
+    ]
+   },
+   {
+    "name": "Shek Trial Band",
+    "faction": [
+     "FACTION",
+     "Shek Kingdom",
+     "11624-Dialogue (10).mod"
+    ],
+    "world_state": [
+     "1532623-__world reactions.mod",
+     1
+    ],
+    "leader": {
+     "sid": "14862-Dialogue.mod",
+     "new": "Shek Trial Champion",
+     "combat stats": 82,
+     "armour grade": 3
+    },
+    "members": [
+     {
+      "sid": "14862-Dialogue.mod",
+      "new": "Shek Trial Veteran",
+      "combat stats": 68,
+      "armour grade": 3,
+      "n": [
+       4,
+       6
+      ]
+     }
+    ],
+    "biomes": [
+     "Arach",
+     "Spider Plains",
+     "The Crater"
+    ]
+   }
+  ]
+ },
+ "hunters": {
+  "_doc": "T-003 hunting world (tools/streams/relics.py _hunters): in biomes with towns (TOWN type from town_types: 1 outpost, 2 town, 3 village) the weights of homeless spawns of hunter squads (the template carries a package from packages: 55017 manhunters patrol, 63476 slaver deliver to nearest depot, 2674 cannibal patrol, 5201 patrol LOOTING, 65273 reavers) are raised to the share target of the weight of the humanoid spawns of the biome, by one multiplier of at most max_factor; raising only, no new spawn places. Before the WH budget.",
+  "enabled": true,
+  "packages": [
+   "55017-rebirth.mod",
+   "63476-rebirth.mod",
+   "2674-gamedata.base",
+   "5201-gamedata.base",
+   "65273-rebirth.mod"
+  ],
+  "town_types": [
+   1,
+   2,
+   3
+  ],
+  "target": 0.275,
+  "max_factor": 3.0
+ },
+ "wild_ecology": {
+  "_doc": "K5 (docs/ideas/ecology-world.md 9 and 10; docs/modules/data/stream-relics.md). Remote biomes only (no civilised town, pa_zone zones). ages: adults of animal squads used only by remote biomes grow older by `bonus` (age is the third number of an animals ref; 100 adult, 125 and 200 already in vanilla data). mild_season: a remote biome with one steady season gets a second, milder copy; fixed sids sid_base..sid_base+sid_count-1.",
+  "enabled": true,
+  "ages": {"enabled": true, "min_age": 50, "max_age": 110, "bonus": 15, "cap": 125},
+  "mild_season": {"enabled": true, "sid_base": 829400, "sid_count": 100, "strength_min": 0.4, "strength_max": 0.7},
+  "unused_creatures": {
+   "_doc": "K5 unused creatures: wild squads no record refers to join the remote biomes where their kin squad spawns, at ratio of its weight. Existing records only. Left out on purpose: shop, test, start, den and nest residents, Skeleton Legion and Blood Saviors squads, squads without a faction, and the animal records that have no squad (Furbone, Great Direwolf, Waste Prowler, Wraith Stalker, Enraged king, Skimmer Hatchling: named or unique, reach by dialogue or campaign unchecked).",
+   "enabled": true,
+   "ratio": 0.25,
+   "squads": [
+    {"squad": "1535124-TIHYD_Zoo.mod", "like": "1535123-TIHYD_Zoo.mod"},
+    {"squad": "1535145-TIHYD_Zoo.mod", "like": "1535143-TIHYD_Zoo.mod"},
+    {"squad": "5007953-Edit Dogs.mod", "like": "62552-rebirth.mod"},
+    {"squad": "5007505-My Custom Animals.mod", "like": "4012-gamedata.base"},
+    {"squad": "62778-rebirth.mod", "like": "47956-rebirth.mod"},
+    {"squad": "63143-rebirth.mod", "like": "42156-rebirth.mod"}
+   ]
+  }
+ }
+}

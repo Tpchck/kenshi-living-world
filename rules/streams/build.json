@@ -1,0 +1,153 @@
+{
+  "_doc": "BUILD stream (tools/streams/build.py, the build tree doc): order in the player's build menu and one research tree over the merged chain (vanilla -> mods -> KMM_Tech). Records are NOT deleted: duplicates are hidden only from the menu (the link is removed from RESEARCH.enable buildings), merged into one menu entry by the native group (BUILDING.building group), dummy researches are hidden by the vanilla flag blueprint only. Building fields that towns, NPCs and the save read are not touched.",
+  "vanilla_files": ["gamedata.base", "Newwworld.mod", "Dialogue.mod", "rebirth.mod"],
+
+  "start_research": ["5359-gamedata.base"],
+  "_start_doc": "Researches known from the start of the game. The Castaway start (rules/streams/fix.json survival_start) sets no research; like Rock Bottom it gets the vanilla '_Default Start' (? engine, by the data: all vanilla starts have no research). If research is added to a start, list it here.",
+
+  "blueprint_sources": [["VENDOR_LIST", "blueprints"], ["CHARACTER", "blueprints"], ["DIALOGUE_LINE", "give item"]],
+  "_blueprint_doc": "A blueprint only research is available only if someone sells or carries the blueprint (vanilla knowledge carriers: Tech Hunters shops, traders, NPCs).",
+
+  "layout_mods_rx": "Category Tweaks",
+  "_layout_doc": "The menu layout of the mods 'Buildings Category Tweaks - *' (Origin, Clutter, Cattrina's Furniture, Forgotten Buildings, Primitive and others) outranks ours: if the last writer of the building category or building group field of a building is such a mod, we leave the field. Duplicates between two pinned entries are not merged (an exception, counted separately).",
+
+  "clone": {
+    "_doc": "D1. Exact clone: everything matches (mesh, material, scale, function by the content of BUILDING_FUNCTIONALITY, storage limits, farm, turret, upgrade, light, flags) except the fields below. The canon stays visible, the others are removed from researches; the clone's research goes to the canon (availability does not move later).",
+    "ignore_values": ["building category", "building group", "Description", "icon", "build materials", "build speed mult", "desirability", "creates player town", "inventory content name"],
+    "ignore_refs": ["construction"],
+    "canon_order": "vanilla -> a building with a pinned layout -> earlier in load order -> smaller sid"
+  },
+
+  "fold": {
+    "_doc": "D2. Almost identical buildings are merged into one menu entry (native group building group: variants are paged with arrows). The key of a working building (functions below, farm, turret, generator) is the function without the mesh; of a storage with a limit - what it stores; of decor, light, furniture - the set of meshes (parts) without material, scale and mounting place. The entry's category is the one pinned by the BCT layout, if any; inside the category the group is the one pinned by BCT, otherwise the canon's group/name. The entry's canon is as in clone.canon_order; a canon without a group gets its name as the group (the vanilla rule, as with Camp Bed).",
+    "functional_values": ["has inventory", "storage size width", "storage size height", "stackable bonus mult", "power output", "power capacity", "output rate", "max operators", "itemtype limit", "links together"],
+    "functional_refs": ["limit inventory", "farm data", "gun turret"],
+    "function_ignore_values": ["string"],
+    "functions": [1, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 23, 25, 26],
+    "_functions_doc": "BUILDING_FUNCTIONALITY.function of working buildings (values by the data): 1 mining, 3 research table, 4 production, 5 generator, 6 bed, 7 training, 9 counter, 10 workbench, 11 corpses, 12 turret, 14 smelting furnace, 23 battery, 25 repair bed, 26 farm. 2 - storage (with a limit it is merged by 'what it stores'). Not merged by function: 13 common chest/decor, 15 light, 16 table, 17 seat, 24 throne, 21 post, 8 cage/coffin - their key is by mesh.",
+    "skip_categories": ["GRID"]
+  },
+
+  "categories": {
+    "_doc": "Merging of scattered categories (not touched if the category is pinned by a layout mod). The other categories are as in Buildings Category Tweaks.",
+    "map": {
+      "SC STORAGE": "STORAGE", "SC FARMING": "FARMING", "SC INTERIOR": "INTERIOR", "SC CRAFTING": "CRAFTING",
+      "SC FOOD": "FOOD", "SC MACHINE": "INDUSTRY", "SC MINING": "INDUSTRY", "SC SIGN": "EXTERIOR - Signs",
+      "SC WALLS": "WALLS", "SC BUILDINGS": "BUILDINGS", "SC TECH": "TECH", "SC LIGHTS": "LIGHTS", "SC CORE": "TECH",
+      "SC POWER": "POWER", "SC DEFENCE": "DEFENCE",
+      "储具": "STORAGE", "Storage": "STORAGE", "Beekeeping": "BEEKEEPING", "Southernbeekeeping": "BEEKEEPING",
+      "Cloaks": "CRAFTING", "Prisoner (BDP)": "FURNITURE - Prison", "CRAFTING - Redux": "CRAFTING",
+      "TECH-Racked": "TECH", "FIRELOCKS": "CRAFTING", "CAMP+ (FISHING)": "FOOD - Fishing", "Figures(Beep)": "Figures",
+      "=Trash=": "FURNITURE - Trash", "MISC - Ruins": "BUILDINGS - Ruins", "MINING": "INDUSTRY",
+      "40K related": "RELICS", "IF WH40K (decor)": "RELICS", "IF WH40K (workbenches)": "RELICS", "IF WH40K (turrets)": "RELICS",
+      "CRAFTING - Relics": "RELICS"
+    }
+  },
+
+  "research_owner": {
+    "_doc": "T-010. One research per discovery. R7: there is one relic path - everything that the reachable KMM_Tech technologies open is removed from the technologies of other mods (WH40k Imperial Forces, TEXT TEXTURE, Death Korps of Krieg, Hell Bringer and others); the emptied ones are hidden by the dead-end step (R2). Vanilla researches are not touched. R8: a Crafting Redux technology (redux_origin_rx) whose whole content is already opened by a vanilla research is hidden by the flag blueprint only; the KMM_Tech supports (prerequisites of KMM_Tech technologies) and the prerequisites of visible technologies stay. R9: technologies with one name are merged into one (canon: lower level, earlier in load order): discoveries and prerequisites go to the canon, the others are hidden, the ones depending on them require the canon. R10: the research category map. Switch enabled.",
+    "enabled": true,
+    "unlock_cats": ["enable armour", "enable weapon type", "enable item", "enable robotics", "enable backpack", "enable crossbow", "enable weapon model"],
+    "redux_origin_rx": "^2PN8",
+    "category_map": {
+      "Crafting: Redux": "Crafting", "CRAFTING": "Crafting", "Beastforge": "Crafting",
+      "Crafting: Backpacks": "Crafting: Armor", "Cloaks": "Crafting: Armor", "Clothing": "Crafting: Armor", "armor": "Crafting: Armor",
+      "GUNS": "Crafting: Weapons", "Gunsmith": "Crafting: Weapons",
+      "锻造": "Smithing",
+      "Core - Racked": "Core", "Low-tech": "Core", "Camping": "Core", "Burials": "Core", "Trophies": "Core", "CBT Faction Furniture": "Core",
+      "机骸实验体研究": "Industry",
+      "Beekeeping": "Farming"
+    }
+  },
+
+  "working_folds": {
+    "_doc": "T-010 step 4. Merging tiers of working buildings into variants of one menu entry (building group), as vanilla merges Stone Mine I-VI. (old) twins are merged into their canon without (old); food storages with an overlap >= 80% are merged into groups; tiers of research tables, generators, drills, furnaces/smelters, looms, mills, wells, hydroponics are merged by family.",
+    "enabled": true,
+    "families": [
+      {"name_rx": "^(?:Small )?Research Bench(?: [IVX]+)?$", "group": "Research Bench", "category": "TECH"},
+      {"name_rx": "^Racking Researcher(?: [IVX]+)?$|^Racking Assistor$", "group": "Racking Researcher", "category": "TECH"},
+      {"name_rx": "^SC Research Bench", "group": "SC Research Bench", "category": "TECH"},
+      {"name_rx": "^(?:Manual |Electric |Hemp Auto-|Cotton Auto-|Wool Auto-)?(?:Fabric )?Loom", "group": "Fabric Loom", "category": "CRAFTING"},
+      {"name_rx": "^(?:Small )?Wind Generator(?: II)?(?: \\([^)]+\\))?$", "group": "Wind Generator", "category": "POWER"},
+      {"name_rx": "^Soul Crystal (?:Small )?Wind Generator", "group": "Soul Crystal Wind Generator", "category": "POWER"},
+      {"name_rx": "^(?:Manual )?Iron Refinery(?: [IVX]+)?$", "group": "Iron Refinery", "category": "INDUSTRY"},
+      {"name_rx": "^Steel Refinery(?: [IVX]+)?$", "group": "Steel Refinery", "category": "INDUSTRY"},
+      {"name_rx": "^SC (?:Auto )?Iron Refinery", "group": "SC Iron Refinery", "category": "INDUSTRY"},
+      {"name_rx": "^SC (?:Auto )?Steel Refinery", "group": "SC Steel Refinery", "category": "INDUSTRY"},
+      {"name_rx": "^SC (?:Auto )?Iron Ore Drill", "group": "SC Iron Ore Drill", "category": "INDUSTRY"},
+      {"name_rx": "^SC (?:Auto )?Copper Ore Drill", "group": "SC Copper Ore Drill", "category": "INDUSTRY"},
+      {"name_rx": "^SC (?:Auto )?Stone Drill", "group": "SC Stone Drill", "category": "INDUSTRY"},
+      {"name_rx": "^(?:Manual |Auto(?:matic)? )?(?:Purple )?Grain Silo.*|^Stone Mill$|^Hand Millstones$", "group": "Grain Silo", "category": "FOOD"},
+      {"name_rx": "^SC (?:Auto )?Grain Silo", "group": "SC Grain Silo", "category": "FOOD"},
+      {"name_rx": "^Well(?: [IVX]+)?$|^SUPERWELL$", "group": "Well", "category": "FARMING"},
+      {"name_rx": "^Soul Crystal Well", "group": "Soul Crystal Well", "category": "FARMING"},
+      {"name_rx": "^Iron Beating Station(?:II)?$|^Plate Beating Station$", "group": "Plate Beating Station", "category": "CRAFTING"},
+      {"name_rx": "^SC Plate Beating Station", "group": "SC Plate Beating Station", "category": "CRAFTING"},
+      {"name_rx": "^Hydroponic (?:Cotton|Wheatstraw|Vegetables|Riceweed|Cactus|Hemp)$", "group": "Hydroponic Farms", "category": "FARMING"},
+      {"name_rx": "^SC Hydroponic (?:Cotton|Wheatstraw|Vegetables|Riceweed|Cactus|Hemp)", "group": "SC Hydroponic Farms", "category": "FARMING"},
+      {"name_rx": "^(?:Large )?Crossbow Locker.*", "group": "Crossbow Locker", "category": "STORAGE"},
+      {"name_rx": "^Soul Crystal Crossbow Locker.*", "group": "Soul Crystal Crossbow Locker", "category": "STORAGE"},
+      {"name_rx": "^Cooking Stove.*|^Old Stove.*", "group": "Cooking Stove", "category": "FOOD"},
+      {"name_rx": "^(?:Hybrid )?Stone Mine.*|^Quarry Mine.*", "group": "Stone Mine", "category": "INDUSTRY"}
+    ],
+    "food_storage_min_overlap": 0.8
+  },
+
+  "research_dedupe": {
+    "_doc": "R1. One building - one research. Several researches of ONE family (vanilla = the 4 vanilla files, otherwise the research's source file) are the author's design (like Flour Storage in three vanilla ones), we leave them. If the families differ, the earliest keeps the building: start -> lower level -> a research from the building's mod -> vanilla -> sid; it is removed from the others."
+  },
+
+  "dead_research": {
+    "_doc": "R2. Dead end: a reachable research without content (enable*, improve buildings), not a level upgrade and not a prerequisite of another. We hide it with the vanilla flag blueprint only if nobody sells the blueprint; otherwise it goes to the report only."
+  },
+
+  "level_upgrade": {
+    "_doc": "R3. 'is level upgrade' (a research table level upgrade) exists only on the vanilla Tech Level 2-6. On mod ones (Sensible Training, Soulbody) the flag is removed: otherwise they raise the level bypassing the books and the AI Core."
+  },
+
+  "epochs": [
+    {"key": "s0", "name": "Tier 0. Naked in the desert", "levels": [0, 0], "gate": "start (_Default Start)", "_doc": "hut, small research table, torch, cot, hand quarry; primitive smelting (Less Early Raids) and hand ore mining from natural nodes"},
+    {"key": "s1", "name": "Tier 1. Farm, daily life, hand production", "levels": [1, 1], "gate": "small table (level 1)", "_doc": "farms, storage, kitchen, cloth, leather, hand/small smelting (Iron Plates), windmill, simple walls and training"},
+    {"key": "s2", "name": "Tier 2. Crafts and weapons", "levels": [2, 2], "gate": "Tech Level 2 (books x6)", "_doc": "weapon forge, leather armour, bolts, distillation, medicine"},
+    {"key": "s3", "name": "Tier 3. Ore by machines, steel, heavy armour", "levels": [3, 3], "gate": "Tech Level 3 (books x10)", "_doc": "ore drill, steel, plate armour, electrics, batteries"},
+    {"key": "s4", "name": "Tier 4. Knowledge of the ancients", "levels": [4, 5], "gate": "Tech Level 4-5 (Ancient Science Book x4/x8 - ruins and Tech Hunters)", "_doc": "semi-automatic and automatic mining, copper alloys, robotics, alien technologies (Soul Crystal)"},
+    {"key": "s5", "name": "Tier 5. AI cores", "levels": [6, 6], "gate": "Tech Level 6 (AI Core ×2)", "_doc": "workshop tanning, skeleton limbs, better mechanics"},
+    {"key": "relic", "name": "Tier 6. Relics", "levels": [6, 6], "gate": "Relic Studies (KMM_Tech)", "_doc": "KMM_Tech relic forging and the mod WH40k technologies as relic ones"}
+  ],
+
+  "relic": {
+    "_doc": "R4. Mod technologies of WH40k and the like are relic ones: level 6, category Relics, the roots require Relic Studies (KMM_Tech). Free ones (no cost and no money) get a knowledge price.",
+    "anchor": ["RESEARCH", "Relic Studies", "KMM_Tech.mod"],
+    "mods": ["wh40k_imperial_forces.mod", "wh40k_imperial_forces_EN.mod", "TEXT TEXTURE.mod", "40K Necrons.mod", "Death Korps of Krieg.mod"],
+    "category_rx": "40K|WH40k|Necron",
+    "level": 6,
+    "category": "Relics",
+    "free_cost": [["43953-rebirth.mod", 6], ["43951-rebirth.mod", 4]],
+    "free_money": 20000
+  },
+
+  "alien": {
+    "_doc": "R5. Alien technologies (Soulbody soul crystals) - not earlier than tier 4.",
+    "mods": ["Soulbody.mod"],
+    "min_level": 4
+  },
+
+  "prereq": {
+    "_doc": "R6. Nothing before its prerequisites: a research's level >= the level of its prerequisites; an energy consumer (power output < 0) not before the first generator. The level only goes up. An upgrade target (upgrades to) earlier than the base is not an error: in vanilla it can also be built directly.",
+    "power": true
+  },
+
+  "ore_boundary": {
+    "_doc": "Common border with the ore stream (build/KMM_Ore/scripts/ore_templates.lua, mining accounted by template sid). Here only the place in the tree; output and depletion belong to ore. Ore Mine I-III are not built by the player in vanilla (rebirth.mod: RESEARCH 'Ore Mining' REMOVED) - we do not bring them back. Check: hand/primitive smelting not later than automation.",
+    "manual_smelt": ["13-Less Early Raids.mod", "47237-rebirth.mod"],
+    "powered_smelt": ["42167-gamedata.base", "42168-gamedata.base", "42169-gamedata.base", "1532831-rebirth.mod"],
+    "drills": ["2096-gamedata.base", "2097-gamedata.base", "2098-gamedata.base", "56977-Copper drill.mod", "56978-Copper drill.mod", "56979-Copper drill.mod"],
+    "alien_drills": ["5008195-Soulbody.mod", "5008199-Soulbody.mod", "5008204-Soulbody.mod", "5008208-Soulbody.mod"]
+  },
+  "soul_scale": {
+    "_doc": "Item 9 (ADR 0016, BP11): one ceiling of soul crystal units per research level (Soulbody and Crystal City asked 6..50 at level 5, 8..25 at level 4). Costs only go down; no research is removed or hidden by this.",
+    "enabled": true,
+    "item": "5007615-Soulbody.mod",
+    "ceiling_by_level": {"1": 2, "2": 5, "3": 12, "4": 20, "5": 35, "6": 50}
+  }
+}

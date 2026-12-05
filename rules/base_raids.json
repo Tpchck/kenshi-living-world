@@ -1,0 +1,114 @@
+{
+  "_doc": "docs/ideas/criminal-paths.md 4 items 8-10 and the data side of the synthesis answers 4-6 (docs/modules/data/stream-base-raids.md). Data: tools/streams/base_raids.py (stream fix, after turf; fixed sids sid_base..sid_base+999 of KMM_Fix.mod). Nothing here aims at the player's squad: raids already start by the land and the powers' own chance per day; this file only mends dead links, adds inert switches the runtime may set, and adds state-gated spawns. Off: enabled=false.",
+  "enabled": true,
+  "sid_base": 810000,
+  "relink": {
+    "_doc": "Item 8, dead links only. Each campaign below is started by nothing in the merged data (fix.campaign_reach) and is listed by no faction; it is listed by its own faction (vanilla pattern 'campaigns'). At most max. Checked 29.11 in the merged data: Black Dog has 0 campaigns, Black Desert Ninjas 0, Holy Nation Outlaws 0, Free Traders 0.",
+    "enabled": true,
+    "max": 4,
+    "links": [
+      {"campaign": "96522-Dialogue.mod", "faction": "56644-Dialogue.mod", "why": "Black Dog Visit: mercs-for-hire visit, squads 'Black Dog Extortionists', territorial, chance 0.1 a day"},
+      {"campaign": "36-Minor Faction Overhaul - Black Desert Ninjas.mod", "faction": "66292-rebirth.mod", "why": "Cloud ninja standard raid, squads 'Black Desert Ninjas', gated by 'Ammonia is alive'"},
+      {"campaign": "5000573-Bandit Variety.mod", "faction": "42022-rebirth.mod", "why": "Holy Assault when the player is an enemy of the Holy outlaws (state gate in the record)"}
+    ],
+    "_dropped": "01.12 playtest: 62762-Dialogue.mod 'Merchant free trader visit' is not linked: vanilla traders already visit a player base by their own logic"
+  },
+  "pact": {
+    "_doc": "Synthesis answer 4: a pact stops that faction's raids for its term. One reserved state per power (false in vanilla: ally and enemy of the faction at once); every territorial hostile campaign of the power gets the state as a 0 condition. The runtime sets the state for the term (ws_set, same bridge as the turf states); a silent bridge leaves vanilla raids. Only the powers that take tribute or tax from a base (docs/ideas/criminal-paths.md 1.4).",
+    "enabled": true,
+    "max_campaigns": 60,
+    "vanilla_visit_names": "tax|tribute|prayer|demand",
+    "offer": {
+      "_doc": "The offer in the world's own terms (docs/decisions/0011 step 5: NPC side). The named leaders of the power (rules/gang_fates.json: states' leaders, a gang's chief) speak a conversation: the price and the term are fixed here and written into build/KMM_Conductor/base_raids.json; the paying line takes the cats (DA_TAKE_MONEY) and runs the power's script, which tells KMM_Conductor (pact_sign). Fixed sids from sid_base, one block of 100 per power in key order. Nothing aimed at the player; it is the player's base that the gated campaigns reach. The price is cats, the term game days.",
+      "enabled": true,
+      "sid_base": 811000,
+      "max_leaders": 4,
+      "bands": [1000, 5000, 20000, 50000, 100000],
+      "band_share": 0.1,
+      "script_dir": "./mods/KMM_Conductor/scripts/dialogue/",
+      "terms": {
+        "uc": {"price": 3000, "days": 14},
+        "guild": {"price": 2000, "days": 14},
+        "shek": {"price": 1500, "days": 14},
+        "holy": {"price": 1000, "days": 14},
+        "dust": {"price": 500, "days": 7}
+      },
+      "enemy": {
+        "_doc": "R4 (docs/ideas/roadmap.md): the offer above is closed to an enemy of the power (DC_IS_ENEMY = 0), so a criminal player, enemy of most powers, was never offered a pact. The same leaders get a second conversation for enemies (dialogue flag 'for enemies', condition IS_ENEMY = 1): one flat price, price_mult times the power's base price, the same term and the same paying line (pact_sign, so the pause and the pact_base_skip / pact_tax_skip logic stay as they are). Vanilla offers an enemy no deal of this kind (the demands in vanilla_pay are the powers' own collectors; the robbery talk is the player's victim). Fixed sids from sid_base, one block of 10 per power in key order, the shared actions of the offer above are reused. Whether a hostile leader opens a talk with an enemy is unproven in game. Off: enabled=false.",
+        "enabled": true,
+        "sid_base": 828800,
+        "price_mult": 3,
+        "text": {
+          "greet": "You are no friend of {name}. A quiet season costs an enemy {n} cats for {days} days. Then our raiders keep off your walls.",
+          "pay": "Here. {n} cats.",
+          "ack": "Counted. The term starts now. Do not think it makes us friends.",
+          "decline": "Not now.",
+          "decline_ack": "Then the roads keep deciding for you."
+        }
+      },
+      "text": {
+        "greet": "{name} sell a quiet season: {n} cats for {days} days. Our raiders keep off your walls until the term runs out.",
+        "pay": "Here. {n} cats.",
+        "ack": "Counted. The term starts now. When it ends, the raids come back.",
+        "decline": "Not now.",
+        "decline_ack": "Then the roads keep deciding for you."
+      }
+    },
+    "factions": {
+      "uc": {"faction": "defaultEmpireFactionSID", "name": "United Cities"},
+      "guild": {"faction": "1088-gamedata.base", "name": "Traders Guild"},
+      "shek": {"faction": "11624-Dialogue (10).mod", "name": "Shek Kingdom"},
+      "holy": {"faction": "1083-gamedata.base", "name": "The Holy Nation"},
+      "dust": {"faction": "200-gamedata.base", "name": "Dust Bandits"}
+    }
+  },
+  "vanilla_pay": {
+    "_doc": "ADR 0016 item 20 / synthesis E11 (docs/ideas/demand-ladder.md): the vanilla lines where the player pays a faction collector get our pay script (a 'run lua script' on the line, tools/streams/payscript.py kind 'faction'), so the cats reach KC.PAY.credit and a payment of ladder.pause_min_cats or more arms the shared pause. A line counts when its effects take money (DA_TAKE_MONEY); the walk covers the whole dialogue tree. Checked 01.12 in the merged data: the Shek tribute talk (63921 Shek Visit Tribute talk to 3rd) has no money line (the player yields, no cats move), so it is not listed. Fixed sids sid_base..sid_base+max_scripts-1 (one script per faction and sum). Run lua script on a line is unproven in game (PAY PROBE). Off: enabled=false.",
+    "enabled": true,
+    "sid_base": 828200,
+    "max_scripts": 100,
+    "dialogues": [
+      {"dialogue": "60470-Dialogue.mod", "faction": "defaultEmpireFactionSID", "why": "UC Tax base visit talk to"},
+      {"dialogue": "60528-Dialogue.mod", "faction": "defaultEmpireFactionSID", "why": "UC Tax base 2nd visit talk to"},
+      {"dialogue": "62007-Dialogue.mod", "faction": "defaultEmpireFactionSID", "why": "Taxman 3rd"},
+      {"dialogue": "60587-Dialogue.mod", "faction": "defaultEmpireFactionSID", "why": "UC Extortion rogue base visit talk to"},
+      {"dialogue": "2327-gamedata.base", "faction": "1088-gamedata.base", "why": "TG taxman (Traders Guild)"},
+      {"dialogue": "61754-Dialogue.mod", "faction": "1088-gamedata.base", "why": "TG taxman 2"},
+      {"dialogue": "2516-gamedata.base", "faction": "200-gamedata.base", "why": "Dust bandit tax collector"},
+      {"dialogue": "2432-gamedata.base", "faction": "200-gamedata.base", "why": "Dust bandits negotiate"},
+      {"dialogue": "41897-Dialogue.mod", "faction": "48753-Dialogue.mod", "why": "Stone Rats base extortion negotiate"},
+      {"dialogue": "20171-Dialogue.mod", "faction": "56644-Dialogue.mod", "why": "Black dog negotiate"},
+      {"dialogue": "47469-Dialogue.mod", "faction": "56644-Dialogue.mod", "why": "Black dog random extortion"},
+      {"dialogue": "47789-Dialogue.mod", "faction": "56644-Dialogue.mod", "why": "Black dog extortion pt 2"},
+      {"dialogue": "47792-Dialogue.mod", "faction": "56644-Dialogue.mod", "why": "Black Dog extortion pt 3"}
+    ]
+  },
+  "ladder": {
+    "_doc": "ADR 0016 item 20 (docs/ideas/demand-ladder.md): one shared pause per faction. A payment by any of our paying lines (pact, turf toll, debt repayment, Diplo counter, beggar: all end in KMM_Conductor KC.PAY.credit, which keeps the day) keeps that faction's model raids, its ore tax collector and, for the pact powers, the pact state (its vanilla territorial raids) off for pause_days game days; a pact term holds for its own length. Written to build/KMM_Conductor/base_raids.json; the reader is KC.PACT.held. Off: enabled=false (the pact alone holds).",
+    "enabled": true,
+    "pause_days": 7,
+    "pause_min_cats": 500
+  },
+  "land": {
+    "_doc": "BP12-BP16 / ADR 0016 answers 1-3, an audit and a guard, no new campaign. The engine measures a territorial campaign's range near/far from its own faction's towns, so the land decides who raids a base. In the merged data every territorial hostile campaign with range far above max_far is gated by a world state (event revenge, rescue, kidnap); an ungated one would have its range far cut to max_far. Gang raids are gated on the chief by gang_fates (ADR 0014); the raid outcome stays in the vanilla phase packages and victory/loss triggers, untouched.",
+    "enabled": true,
+    "max_far": 20000
+  },
+  "hunger": {
+    "_doc": "Item 10: more Starving Bandits where fields and food are short. Region n has the reserved state 'KMM hunger: <region>' (false in vanilla; the runtime sets it while the region's food runs short and clears it when fed, so the gang stops coming) and a copy of the Starving bandit mob gated by it, added to the region's homeless spawns with its weight. Only regions with min_towns or more placed towns and no town named for a farm; the sum of added weight stays under cap of the biome's total. OFF: the hunger robbers are written by living.json frontline.hunger (commit fd130d5); one owner per loop.",
+    "enabled": false,
+    "cap": 0.03,
+    "faction": "1305-gamedata.base",
+    "squad": "1307-gamedata.base",
+    "min_towns": 3,
+    "regions": [
+      {"region": "Skinner's Roam", "weight": 6},
+      {"region": "The Great Desert", "weight": 8},
+      {"region": "Stenn Desert", "weight": 8},
+      {"region": "Ashlands", "weight": 8},
+      {"region": "Bonefields", "weight": 4},
+      {"region": "Okran's Gulf", "weight": 4},
+      {"region": "Border Zone", "weight": 3}
+    ]
+  }
+}

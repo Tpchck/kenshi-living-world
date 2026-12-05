@@ -1,0 +1,41 @@
+{
+  "_doc": "docs/ideas/substances.md sections 5-6, data side (docs/modules/data/stream-medical.md). Data: tools/streams/medical.py (stream fix, after base_raids; fixed sids sid_base..sid_base+999 of KMM_Fix.mod). Grey tier: the Guild town The Apothecary gets its own trader with a medical-price list (the shared Medical Goods Trader of the other Guild towns is not touched) and a town culture that carries prices only (a town culture never carries law: the item law stays per item in the faction cultures, tools/streams/stock.py). Black tier: the Twinblades Flesh Shop sells and buys the four organs and Lurker Venom; its `buys illegal` flag is written by economy (rules/streams/economy.json thieves.fences.illegal_only), the one owner of that flag. Off: enabled=false.",
+  "enabled": true,
+  "sid_base": 812000,
+  "apothecary": {
+    "_doc": "Checked 29.11 in the merged data: town 1535133 The Apothecary lists the shared trader 1533138 (vendor list 1533353, kits and splints only); Hemp 1965 and Hashish 1230 (gamedata.base), Cactus Tobacco 54 and Cactus Tea 83 (NewItemsGoR) exist. Prices are percent of base value like every town culture; Hashish stays far under the 350-1200 percent of the banning cultures.",
+    "town": "1535133-Guild of Surgeons.mod",
+    "old_trader": "1533138-Guild of Surgeons.mod",
+    "resident_ref": [1, 2, 0],
+    "name": "Apothecary Trader",
+    "list_name": "apothecary goods",
+    "list_from": "1533353-Guild of Surgeons.mod",
+    "goods": [
+      {"item": "1230-gamedata.base", "count": 20, "price": 250},
+      {"item": "1965-gamedata.base", "count": 40, "price": 250},
+      {"item": "54-NewItemsGoR.mod", "count": 40, "price": 200},
+      {"item": "83-NewItemsGoR.mod", "count": 60, "price": 200}
+    ],
+    "culture_name": "Apothecary prices"
+  },
+  "flesh_shop": {
+    "_doc": "Squad 76 of Twinblades Organ Economy: leader Flesh Broker; his dialogue says he buys organs, his list held none. The list is a copy of the shared 'medical and travel supplies' (44862, used by 36 other squads, left alone) plus the goods. Venom has no vendor anywhere today: giving it to the Flesh Shop is a design decision (playtest word 29.11 on the medical underworld), not found in the data.",
+    "squad": "76-Twinblades Organ Economy.mod",
+    "list_name": "flesh shop goods",
+    "list_from": "44862-rebirth.mod",
+    "goods": [
+      {"item": "10-HarvestOrgans.mod", "count": 6},
+      {"item": "13-HarvestOrgans.mod", "count": 6},
+      {"item": "11-HarvestOrgans.mod", "count": 6},
+      {"item": "12-HarvestOrgans.mod", "count": 6},
+      {"item": "165-Iron_Hounds.mod", "count": 4}
+    ],
+    "limbs": {
+      "_doc": "30.11: severed limbs and flesh of mods (UWE Limbs patch Fogman, FishSticks Alpha Gurgler, Skeleton Limbs, CBT Refuse) read from data/catalog.json by item function (groups item:limb, item:organic) with a base value: a buyer pays by base value, so the roughly 60 severed limbs of value 0 have no price lever and stay out.",
+      "groups": ["item:limb", "item:organic"],
+      "name_rx": "^(Severed|Refuse)",
+      "min_value": 1,
+      "count": 4
+    }
+  }
+}

@@ -1,0 +1,64 @@
+# local runtime / personal
+kmm.local.json
+backup/
+state/
+logs/
+*.zip
+*.kmmstate
+__pycache__/
+*.pyc
+
+# generated outputs
+out/
+build/*.json
+build/*.txt
+build/spike1/
+build/**/*.mod
+build/**/icons/
+build/KMM_Vram/
+build/**/*.dll
+build/**/*.pdb
+*.obj
+*.exp
+*.ilk
+
+# T-002: written by the build (kmm_build streams and stages, tools/build/conductor_data.py); first line or _doc names the tool
+build/KMM_Conductor/conductor.json
+build/KMM_Conductor/campaigns.json
+build/KMM_Conductor/flee.json
+build/KMM_Conductor/gang_fates.json
+build/KMM_Conductor/revenge.json
+build/KMM_Conductor/herds.json
+build/KMM_Conductor/outlaws.json
+build/KMM_Conductor/face_cover.json
+build/KMM_Conductor/relicrace.json
+build/KMM_Conductor/rivals.json
+build/KMM_Conductor/recruit_uniques.json
+build/KMM_Conductor/traces.json
+build/KMM_Conductor/turf.json
+build/*/scripts/kmm_paths.lua
+build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua
+build/KMM_Diplo/scripts/kmm_diplo_data.lua
+build/KMM_Elite/scripts/kmm_elite_data.lua
+build/KMM_Native/scripts/kmm_bridge_data.lua
+build/KMM_Stock/scripts/kmm_stock_items.lua
+build/KMM_Town/scripts/kmm_town_data.lua
+
+# third-party code and binaries (fetched separately, see docs/engine/lua-and-native.md)
+tools/ref/
+tools/rekenshi/
+tools/cpp/deps/
+tools/cpp/lib/*.lib
+tools/cpp/kmm_native/third_party/
+build/**/character/
+build/**/leveldata/
+*.log
+tools/spike1/ref_ocs/
+/data/*
+!/data/gear_map_base.json
+docs/archive/
+*_pre_*.txt
+# test_t2_gov compares against this old KMM_Gov: a test fixture, tracked
+!build/KMM_Conductor/_dev/KMM_Gov_pre_t2.lua.txt
+_bak_*
+*.pre_*.txt

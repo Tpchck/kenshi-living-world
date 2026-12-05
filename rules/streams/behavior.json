@@ -1,0 +1,1002 @@
+{
+ "_doc": "Stream E BEHAVIOR: \"the weak avoid the strong, but enmity stays\". The only lever the engine understands at faction level is the flee thresholds (fcs.def: 'run away ratio of squad size' - flee when less than this share of the squad is left; 'run away ratio relative to enemy' - flee when not superior to the enemy in this headcount ratio; 0 = never flee). Values are only raised (nobody is made braver than vanilla). Relations are not touched - enmity by lore stays. coexistence is no longer used.",
+ "weak_fundamental_type": 8,
+ "tiers": {
+  "poor": {
+   "_doc": "ragged and hungry: flee if not 1.5 times superior to the enemy or after losing 40% of the squad",
+   "values": {
+    "run away ratio of squad size": 0.6,
+    "run away ratio relative to enemy": 1.5
+   },
+   "factions": [
+    "Starving Bandits",
+    "Dust Bandits",
+    "Dust Raiders",
+    "Dust Reapers",
+    "Dust Lords",
+    "Dust Union",
+    "Outlaw",
+    "Rebel Farmers",
+    "Rebel Swordsmen",
+    "Yabuta Outlaws",
+    "Empire Criminals",
+    "Gutters",
+    "Grass Pirates",
+    "Sysus Bandits",
+    "Cult of Goblin",
+    "Bloodraiders",
+    "Skull Collectors",
+    "Sailback Poachers",
+    "Lake Threshers"
+   ]
+  },
+  "gang": {
+   "_doc": "organized gangs and ninjas: flee if not equal to the enemy in numbers or after losing 60% of the squad",
+   "values": {
+    "run away ratio of squad size": 0.4,
+    "run away ratio relative to enemy": 1.0
+   },
+   "factions": [
+    "Sand ninjas",
+    "Black Dragon Ninjas",
+    "White Eyebrow Clan",
+    "Swamp Ninjas",
+    "Red Sabres",
+    "Black Desert Ninjas",
+    "Skin Bandits",
+    "The Gorrillo Bandits",
+    "Slave Hunters",
+    "Dark Reavers",
+    "Steel Raiders",
+    "Blood Wolves",
+    "Lost Oni"
+   ]
+  },
+  "professional": {
+   "_doc": "mercenaries, bounty hunters and slavers fight for pay: they break on losses (thresholds are the vanilla ones of United Cities). any_type: a faction of any fundamental type. Selection by squad names in the data: most squads are hired, hunt for bounties or for people (Mercenary Guild 18/21, Bounty Hunters 15/17, Manhunters 15/15, Slave Traders 24/46 and fundamental type OT_SLAVER; Iron Company's fighting squads are Mercenary Iron Company, the rest are refugees and veterans).",
+   "any_type": true,
+   "values": {
+    "run away ratio of squad size": 0.4,
+    "run away ratio relative to enemy": 0.6
+   },
+   "factions": [
+    "Mercenary Guild",
+    "Bounty Hunters",
+    "Manhunters",
+    "Slave Traders",
+    "Iron Company"
+   ]
+  },
+  "fanatic": {
+   "_doc": "fanatics, warbands and disciplined troops fight to the end by lore - vanilla values are kept (Self does not flee). any_type: a faction of any fundamental type (Holy Nation, Shek Kingdom)",
+   "any_type": true,
+   "values": {},
+   "factions": [
+    "Berserkers",
+    "Lone Berserker",
+    "Kral's Chosen",
+    "Band of Bones",
+    "Crab Raiders",
+    "Reavers",
+    "Skeleton Bandits",
+    "Oni",
+    "The Hollow Feast",
+    "The Holy Nation",
+    "Shek Kingdom"
+   ]
+  },
+  "beast": {
+   "_doc": "predator packs (animal factions, not real) break early: they flee when less than 70% of the pack is left or enemies outnumber them 1.2 times. not_real: animal records are taken by name; large and monstrous beasts are not named",
+   "not_real": true,
+   "values": {"run away ratio of squad size": 0.7, "run away ratio relative to enemy": 1.2},
+   "factions": [
+    "Bog Dogs", "Bone Jackals", "Boneyard Wolves", "Dune Dogs", "Dust Hounds", "Savannah Hounds", "Striped Hounds",
+    "Slough Hyaenidae", "Fell Hyaenidae", "Grievous Hyaenidae", "Dire Hyaenidae", "Golden Wolves", "Silver Wolves",
+    "Great Maned Wolves", "White Wolves", "Wolves", "Bone Wolves", "Mountain Dogs"
+   ]
+  }
+ },
+ "default_tier": "gang",
+ "_strong_doc": "The strong (UC, Holy Nation, Shek Kingdom, Tech Hunters, Astartes, Necrons, remnants of the Imperium) are not changed (except those named in the professional tier): they already have 0/0 (fight to the end) or vanilla 0.4/0.6 for UC.",
+ "world_relations": {
+  "_doc": "One world: an archetype matrix of relations between factions (vanilla and mods). Applied in behavior.py BEFORE the seed jitter. Rules: (1) factions really used by squads/towns take part; animals (fundamental type 0) and monsters of archetype 'monster' do not; 'not real' ones take part only if named in archetype_by_name. (2) Archetype: override_by_name > archetype_by_name > regex > fundamental type (type_fallback) > 'settler'. (3) matrix[A|B]=relation value (-100..100), written both ways. (4) ONLY pairs are filled where the faction has no explicit relation and the matrix value differs from its 'default relation' by at least min_delta; (5) explicit contradictions (matrix <= -40 while explicit > -10; or matrix >= 40 while explicit <= -40) are corrected, but not between two core factions (core_origins) - vanilla pairs between vanilla factions are not rewritten. (6) exceptions=[A,B,value] - pointed lore exceptions by name, applied when there is no relation or the sign is opposite, also for core pairs.",
+  "min_delta": 15,
+  "core_origins": [
+   "gamedata.base",
+   "rebirth.mod"
+  ],
+  "skip_archetypes": [
+   "monster"
+  ],
+  "type_fallback": {
+   "1": "state",
+   "2": "state",
+   "3": "trader",
+   "4": "settler",
+   "5": "settler",
+   "6": "bandit",
+   "7": "bandit",
+   "8": "bandit",
+   "9": "settler",
+   "0": "monster"
+  },
+  "archetype_by_name": {
+   "state": [
+    "United Cities",
+    "Shek Kingdom",
+    "Police",
+    "Mercenary Police",
+    "Mercenary Guild",
+    "Tech Hunters",
+    "Final Enforcers",
+    "Republic of Tertius",
+    "Second Empire",
+    "Second Empire Exile",
+    "The Old Empire",
+    "Iron Company",
+    "Shem Residents",
+    "United Heroes League",
+    "Manhunters",
+    "Bounty Hunters",
+    "Cannibal Hunters",
+    "Anti-Slavers",
+    "Imperial Lords",
+    "Empire Peasants",
+    "Okranites"
+   ],
+   "religion": [
+    "The Holy Nation",
+    "The Holy Nation (postwar) (placeholder)",
+    "Preacher Cult",
+    "Cult of Fluorite",
+    "Temple of truth",
+    "Missionaries"
+   ],
+   "trader": [
+    "Traders Guild",
+    "Free Traders",
+    "Trade Ninjas",
+    "Sultans Wares",
+    "Imperial Bank",
+    "Gunsmiths",
+    "Guild of Surgeons",
+    "Drug Peddlers",
+    "Wandering Cloak Shop",
+    "cloak shop(test)"
+   ],
+   "bandit": [
+    "Rusty Raiders",
+    "Black Dog",
+    "Skeleton Bandits"
+   ],
+   "savage": [
+    "Cannibals",
+    "Blood Butcher Tribe",
+    "Charred Skull Tribe",
+    "Gnawed Bone Tribe",
+    "Skin Bandits",
+    "Band of Bones",
+    "Kral's Chosen",
+    "Berserkers",
+    "Lone Berserker",
+    "The Hollow Feast",
+    "Skull Collectors",
+    "Fishmen",
+    "Fogmen",
+    "Reavers",
+    "Crab Raiders"
+   ],
+   "robot": [
+    "Skeletons",
+    "Skeleton Legion",
+    "Old Machines",
+    "Nomadic Skeletons",
+    "Skeleton Sultans",
+    "Floodlands Skeletons",
+    "Machinists",
+    "Mech Life",
+    "Cyborgs",
+    "Skeleton MkII",
+    "Skeleton MkII Log Head",
+    "Skeleton MkII Screamer"
+   ],
+   "monster": [
+    "Mist Creatures",
+    "Spiders",
+    "Blood Spiders",
+    "Crystal Hive",
+    "Crystal Enemys",
+    "Soulbodies",
+    "Grievewraiths",
+    "Ancient Ruins",
+    "Floodland Ruins",
+    "Broken Ones",
+    "Man-eating shark",
+    "Behemoth Remnants",
+    "Crystal Relics",
+    "Broken Crystal Relics"
+   ],
+   "imperium": [
+    "Astartes survivors",
+    "Death Watch",
+    "Grey Knight",
+    "Imperial Expedition Remnants",
+    "The Lost Black Sanctuary",
+    "Lost Warrior"
+   ],
+   "chaos": [
+    "Midnight Lord",
+    "Hatred of intelligence",
+    "World Devourer War Gang",
+    "Lost Chaos Space Marines",
+    "Daemons"
+   ],
+   "xeno": [
+    "Space Necromancer - Sora Dynasty",
+    "Greenskins"
+   ],
+   "underworld": [
+    "Shinobi Thieves",
+    "Slave Traders",
+    "Slave Hunters",
+    "Bar Thugs"
+   ]
+  },
+  "override_by_name": {
+   "Rebel Farmers": "settler",
+   "Rebel Swordsmen": "settler",
+   "Vagrants": "settler",
+   "Flotsam Ninjas": "settler",
+   "Holy Nation Outlaws": "settler",
+   "Adventurers Guild": "settler"
+  },
+  "archetype_regex": [
+   [
+    "chaos",
+    "Chaos|Daemon|Khorne|Nurgle|Slaanesh|Tzeentch|World Eater|Night Lord"
+   ],
+   [
+    "imperium",
+    "Astartes|Space Marine|Imperial (Forces|Guard|Expedition)|Inquisition|Death Korps|Steel Legion|Mark-X|Adeptus"
+   ],
+   [
+    "xeno",
+    "Necron|Waaagh|Orks?\b|Eldar|Tyranid|Tau\b"
+   ]
+  ],
+  "matrix": {
+   "state|trader": 20,
+   "state|bandit": -60,
+   "state|savage": -70,
+   "state|imperium": -5,
+   "state|chaos": -80,
+   "state|xeno": -50,
+   "trader|trader": 25,
+   "trader|bandit": -60,
+   "trader|savage": -60,
+   "trader|religion": 10,
+   "trader|settler": 10,
+   "trader|imperium": -5,
+   "trader|chaos": -80,
+   "trader|xeno": -50,
+   "bandit|savage": -20,
+   "bandit|religion": -70,
+   "bandit|settler": -15,
+   "bandit|robot": -20,
+   "bandit|imperium": -40,
+   "bandit|chaos": -30,
+   "bandit|xeno": -30,
+   "savage|religion": -80,
+   "savage|settler": -40,
+   "savage|robot": -30,
+   "savage|savage": 20,
+   "savage|imperium": -60,
+   "savage|chaos": -50,
+   "savage|xeno": -20,
+   "religion|religion": 30,
+   "religion|robot": -80,
+   "religion|imperium": -10,
+   "religion|chaos": -90,
+   "religion|xeno": -80,
+   "robot|robot": 60,
+   "robot|imperium": -20,
+   "robot|chaos": -80,
+   "robot|xeno": -40,
+   "imperium|imperium": 80,
+   "imperium|chaos": -100,
+   "imperium|xeno": -100,
+   "imperium|settler": -5,
+   "chaos|chaos": 60,
+   "chaos|settler": -80,
+   "chaos|xeno": -80,
+   "xeno|xeno": -60,
+   "xeno|settler": -30,
+   "underworld|savage": -40,
+   "underworld|chaos": -80,
+   "underworld|xeno": -50,
+   "underworld|religion": -30,
+   "cannibal|state": -70,
+   "cannibal|trader": -60,
+   "cannibal|religion": -80,
+   "cannibal|settler": -40,
+   "cannibal|robot": -30,
+   "cannibal|imperium": -60,
+   "cannibal|chaos": -50,
+   "cannibal|xeno": -20,
+   "cannibal|underworld": -40,
+   "cannibal|bandit": -20,
+   "cannibal|shek_fringe": -30,
+   "cannibal|cannibal": 15,
+   "shek_fringe|state": -50,
+   "shek_fringe|trader": -50,
+   "shek_fringe|religion": -80,
+   "shek_fringe|settler": -30,
+   "shek_fringe|robot": -30,
+   "shek_fringe|imperium": -60,
+   "shek_fringe|chaos": -50,
+   "shek_fringe|xeno": -20,
+   "shek_fringe|underworld": -50,
+   "shek_fringe|bandit": -20,
+   "shek_fringe|shek_fringe": 30
+  },
+  "one_world": {
+   "enabled": true,
+   "_doc": "F6 (docs/ideas/one-world.md): exceptions written only when absent or opposite, in both directions, by the data's own lists. Final Enforcers hold Second Empire +100 and Skeleton Legion +100 in their own list; the two answer none: the mirror is written. Rusty Raiders -60 with Final Enforcers and -100 with Second Empire and Skeleton Legion are already in their records. Culture entries with group one_world (rules/culture.json) follow the same switch. Counters world:one_world_archetypes, world:one_world_pairs.",
+   "exceptions": [["Final Enforcers", "Second Empire", 100], ["Final Enforcers", "Skeleton Legion", 100]]
+  },
+  "exceptions": [
+   [
+    "Anti-Slavers",
+    "Slave Traders",
+    -100
+   ],
+   [
+    "Anti-Slavers",
+    "Slave Hunters",
+    -100
+   ],
+   [
+    "Cannibal Hunters",
+    "Cannibals",
+    -100
+   ],
+   [
+    "United Cities",
+    "Cannibals",
+    -90
+   ],
+   [
+    "Shek Kingdom",
+    "Cannibals",
+    -90
+   ],
+   [
+    "The Holy Nation",
+    "Cannibals",
+    -100
+   ],
+   [
+    "Traders Guild",
+    "Cannibals",
+    -80
+   ],
+   [
+    "Police",
+    "Shinobi Thieves",
+    -70,
+    "force"
+   ],
+   [
+    "Police",
+    "Dust Bandits",
+    -70
+   ],
+   [
+    "Rebel Farmers",
+    "Anti-Slavers",
+    40
+   ],
+   [
+    "Rebel Swordsmen",
+    "Anti-Slavers",
+    40
+   ],
+   [
+    "Flotsam Ninjas",
+    "Traders Guild",
+    20
+   ],
+   [
+    "Trade Ninjas",
+    "Traders Guild",
+    40
+   ],
+   [
+    "Rusty Raiders",
+    "Dust Bandits",
+    60
+   ],
+   [
+    "Steel Raiders",
+    "Dust Bandits",
+    60
+   ],
+   [
+    "Guild of Surgeons",
+    "Traders Guild",
+    50
+   ],
+   [
+    "Adventurers Guild",
+    "Traders Guild",
+    50,
+    "force"
+   ],
+   [
+    "Cult of Fluorite",
+    "The Holy Nation",
+    -30
+   ],
+   [
+    "Cannibals",
+    "Blood Butcher Tribe",
+    15
+   ],
+   [
+    "Cannibals",
+    "Charred Skull Tribe",
+    15
+   ],
+   [
+    "Cannibals",
+    "Gnawed Bone Tribe",
+    15
+   ],
+   [
+    "Cannibals",
+    "Skull Collectors",
+    15
+   ],
+   [
+    "Shek Kingdom",
+    "Kral's Chosen",
+    0
+   ],
+   [
+    "Cannibals",
+    "The Hollow Feast",
+    15
+   ]
+  ],
+  "_doc_branches": "2026-11-13 LORE: faction branches (the faction lore doc, section on branches) - parent <-> branch.",
+  "_force_note": "2026-11-13: force - the exact value over an explicit one of the same sign. Fluorite <-> HN without force: the explicit -100 from the mod is kept by lore (heresy); Shinobi Thieves <-> Police force -70 (was -1).",
+  "_doc_culture": "2026-11-15 B4 N3/N5/N8: archetype and pointed relations of single factions are in rules/culture.json (above override_by_name): Rogue Constructs robot without the matrix, Necrons robot (kin of the skeletons; the xeno entry is overridden here), orcs are allied slavers, HN <-> imperium -10 per the Astartes lore doc (religion|imperium was +10, a contradiction; now -10). Faction twins are aligned by canon (culture.twins, behavior.align_twins).",
+  "_doc_underworld": "2026-11-14 Mongrel bug: town crime that lives in vanilla towns next to guards and shops (Shinobi Thieves, Slave Traders +100 to Traders Guild/UC, Slave Hunters, Bar Thugs). As 'bandit' the matrix added -60 to them against all mod traders -> fights in towns. Own archetype: nothing is added with traders, states and settlers (the vanilla explicit relations and default stay).",
+  "relation_split": {
+   "_doc": "T-011 B5 (25.11): split of the savage archetype ONLY for the relations matrix (clothing, balance and the conductor model read the old archetype). The savage|savage +20 matrix made the 'savages' friends (Canhead Exiles, Fogmen, Fishmen, Berserkers, Kral's Chosen, Reavers, Crab Raiders, Skin Bandits, Band of Bones: vanilla -100 became +14..+28). cannibal - Canhead tribes and cannibal mods (kin to each other); shek_fringe - Shek warriors outside the Kingdom; bandit - brigands; monster - beast-like (Fogmen, Fishmen: do not take part, the vanilla default stays).",
+   "cannibal": [
+    "Cannibals",
+    "Blood Butcher Tribe",
+    "Charred Skull Tribe",
+    "Gnawed Bone Tribe",
+    "The Hollow Feast",
+    "Skull Collectors"
+   ],
+   "shek_fringe": [
+    "Kral's Chosen",
+    "Berserkers",
+    "Lone Berserker"
+   ],
+   "bandit": [
+    "Skin Bandits",
+    "Band of Bones",
+    "Reavers",
+    "Crab Raiders"
+   ],
+   "monster": [
+    "Fogmen",
+    "Fishmen"
+   ]
+  },
+  "third_party": {
+   "enabled": true,
+   "_doc": "T-011 B7 (25.11): relations that third-party patches (Faction Relations - Law and Order, CrunkTweakCompilation, MEGA - Item Integration Patch) moved away from vanilla are returned in our layer (KMM_Behavior loads later). (1) a pair of vanilla factions where the explicit value flips the sign of the vanilla position (the explicit vanilla relation either way, otherwise the faction default) - the position is vanilla; (2) pairs: a named pair (or [name, '*']) with a value >= extreme in absolute terms - the position is vanilla, otherwise the first faction's default (Shinobi Thieves +100 with 57 factions, TG/MG/TH -> HN +100, Machinists -> HN +100, UC <-> Skeletons +100); (3) explicit_pairs: a named pair that has an explicit vanilla value and now another (Shek <-> Berserkers: vanilla -100, Law and Order made it 0). After that the matrix may add a lore value (Machinists <-> HN -80 both ways).",
+   "extreme": 60,
+   "pairs": [
+    [
+     "Shinobi Thieves",
+     "*"
+    ],
+    [
+     "Traders Guild",
+     "The Holy Nation"
+    ],
+    [
+     "Mercenary Guild",
+     "The Holy Nation"
+    ],
+    [
+     "Tech Hunters",
+     "The Holy Nation"
+    ],
+    [
+     "Machinists",
+     "The Holy Nation"
+    ],
+    [
+     "United Cities",
+     "Skeletons"
+    ]
+   ],
+   "explicit_pairs": [
+    [
+     "Shek Kingdom",
+     "Berserkers"
+    ]
+   ]
+  }
+ },
+ "shelter": {
+  "_doc": "T-003 shelter (tools/streams/behavior.py shelter): our own copy of vanilla RETREAT_AND_REFRESH (signal 5 SIG_SQUAD_NOT_INTACT: go home, medic, pick up the leader) without Leads to (review 3 S2: the signal package ends by itself, the squad returns to its own), the leader goal is walk_task (travel to target town slow) after after_goal (Go Home Town): a homeless one goes to Blackboard.targetTown, which only KMM_Self writes (review 3 B1); templates are in build/KMM_Conductor/flee.json, key shelter; for roaming non-combat squads (faction default relation >= min_default_relation, a package with a signal from roam_signals: 16 town to town, 17 bar) with priority 1 above their senior package. skip_signals - hunters (10/24 collect prisoners, 11/28 deliver slaves), they stay hunters.",
+  "enabled": true,
+  "name": "KMM Retreat and refresh",
+  "package": [
+   "AI_PACKAGE",
+   "Retreat and refresh",
+   "RETREAT_AND_REFRESH"
+  ],
+  "walk_task": [
+   "AI_TASK",
+   "travel to target town slow",
+   "14547-gamedata.base"
+  ],
+  "after_goal": [
+   "AI_TASK",
+   "Go Home Town",
+   "1617-gamedata.base"
+  ],
+  "walk_values": [
+   0,
+   24,
+   0
+  ],
+  "signal": 5,
+  "roam_signals": [
+   16,
+   17
+  ],
+  "skip_signals": [
+   10,
+   11,
+   24,
+   28
+  ],
+  "min_default_relation": 0
+ },
+ "hold_road": {
+  "_doc": "T-003 review 2 R7 (tools/streams/behavior.py hold_road): our own AI_PACKAGE of the Predators ambush - a copy of vanilla Patrol map (short range) LOOTING, the leader goal Patrol replaced by the vanilla task Hold position, signal 0, unloaded func unloaded_func (review 3 S3: 2 PATROL_SHORTRANGE, not 0). The sid is fixed (KMM_Predators hold_package reads it); the build checks it.",
+  "enabled": true,
+  "name": "KMM hold the road",
+  "sid": "2-KMM_Behavior.mod",
+  "template": [
+   "AI_PACKAGE",
+   "Patrol map (short range) LOOTING",
+   "5201-gamedata.base"
+  ],
+  "hold_task": [
+   "AI_TASK",
+   "Hold position",
+   "1010-gamedata.base"
+  ],
+  "replace_task": [
+   "AI_TASK",
+   "Patrol",
+   "202-gamedata.base"
+  ],
+  "unloaded_func": 2
+ },
+ "tribes": {
+  "_doc": "T-012 step 5 (25.11): cannibal tribes of Reactive World (a late mod: tools/streams/rw_world.py reads it, the starting relations are here too). Before: default -100 for all, no explicit pairs, the KMM streams did not see them. Seed: tribes of one horde +10..+30 to the horde chief and to each other, hordes among themselves -60, independents -30 to all, Remnants -50, the Canhead block (Canhead Exiles + three Bandit Variety tribes) against RW tribes -40 (a rival block, not -100). Pair priority: Remnants > one horde > different hordes > independents; block against Remnants -50. Numbers within a range come from the hash of the pair's names (the same for the data and for the conductor snapshot). Dynamics are KMM_Conductor's (KC.TR): a raid between tribes, a village captured by a horde (the RW world state '<chief> Okay' is lost while the warlord lives), the warlord's death. Canhead_bloc: the name as in the game after Reactive World (Canhead Exiles = vanilla Cannibals 518); in the KMM stream data the same name is 'Cannibals'.",
+  "enabled": true,
+  "hordes": {
+   "Grand Wizard's Horde": [
+    "Bone Eater Tribe",
+    "Blood Reavers Clan",
+    "Rotten Foot Tribe",
+    "Lost Ear Warriors",
+    "Flesh Raiders Clan"
+   ],
+   "Meat Lord's Horde": [
+    "Broken Finger Tribe",
+    "Skull Drinker Clan",
+    "Tooth Crusher Tribe",
+    "Rotmeat Clan",
+    "Leg Biter Tribe"
+   ]
+  },
+  "independents": [
+   "Dune Eater Clan",
+   "Tongue Feasters",
+   "Blind Eyed Kin"
+  ],
+  "remnants": "Cannibal Remnants",
+  "canhead_bloc": [
+   "Canhead Exiles",
+   "Blood Butcher Tribe",
+   "Charred Skull Tribe",
+   "Gnawed Bone Tribe"
+  ],
+  "values": {
+   "warlord": [
+    20,
+    30
+   ],
+   "mates": [
+    10,
+    20
+   ],
+   "rival_horde": -60,
+   "independent": -30,
+   "remnants": -50,
+   "bloc": -40
+  },
+  "dynamics": {
+   "_doc": "Lua feed (KC.TR): takeover_rel - the pair of the captured tribe with the horde; takeover_mates - with the other tribes of the horde (not lower); drift_per_week / drift_floor - the tribes of a dead warlord drift apart; raid_rel - a raid between tribes (action act raid).",
+   "takeover_rel": 30,
+   "takeover_mates": 15,
+   "drift_per_week": -20,
+   "drift_floor": -60,
+   "week_days": 7
+  }
+ },
+ "brains": {
+  "_doc": "Existing AI tasks handed to existing packages (tools/streams/behavior.py brains): references to existing tasks and dialogs; the only new records are the witness packages. enabled=true since 01.12 (map audit: seven items never reached the game). A goal is skipped where the package (own or inherited) already holds a task of the same engine type. Value = (start hour, end hour, weight): copied from the package's Medic goal (else 0-24, 0) and kept under the weights of its fight goals. The added tasks are non-urgent, so combat stays above them. Packages of player-faction squads are never touched.",
+  "enabled": true,
+  "like_task_type": 58,
+  "fight_task_types": [
+   15,
+   16
+  ],
+  "player_faction": "204-gamedata.base",
+  "items": {
+   "guard_help": {
+    "enabled": true,
+    "_doc": "Town, gate and police guards help the wounded and carry them to a bed (SCAR tasks). Building guards stay at their posts.",
+    "grants": [
+     {
+      "task": "5025162-SCAR's Better ai for NPCes.mod",
+      "categories": ["Squad AI Goals", "Squad2 AI Goals"],
+      "packages": [
+       ["52279-rebirth.mod", "Gate guard -no turrets"],
+       ["3110-gamedata.base", "Guard town"],
+       ["5216-gamedata.base", "Gate guard  -no turrets -arrests"],
+       ["1532830-rebirth.mod", "Gate guard  -turrets -arrests"],
+       ["51420-rebirth.mod", "Guard military patrol base"],
+       ["51422-rebirth.mod", "guard town - lawful arrests"],
+       ["2724-gamedata.base", "police station patrol"],
+       ["62853-rebirth.mod", "Guard town no shifts 24hr"],
+       ["50931-rebirth.mod", "Guard town - gangs"],
+       ["5460-gamedata.base", "Guard town - slave catching"],
+       ["62852-rebirth.mod", "Guard town small-time no shifts"],
+       ["5300-gamedata.base", "Gate guard- slave catching"],
+       ["1535071-rebirth.mod", "Gate guard stay in town -no turrets"],
+       ["55117-__dont commit.mod", "Guard town shifts -base"],
+       ["191-Towns Expansion.mod", "Gate guard Bark"],
+       ["65865-rebirth.mod", "patrol town 24hr"],
+       ["18888-rebirth.mod", "Police Station"],
+       ["52327-rebirth.mod", "empire police station"],
+       ["52325-rebirth.mod", "police patrols"],
+       ["5131959-Dark Hive.mod", "patrol sr town 24hr"]
+      ]
+     },
+     {
+      "task": "5025161-SCAR's Better ai for NPCes.mod",
+      "categories": ["Squad AI Goals", "Squad2 AI Goals"],
+      "packages": [
+       ["52279-rebirth.mod", "Gate guard -no turrets"],
+       ["3110-gamedata.base", "Guard town"],
+       ["5216-gamedata.base", "Gate guard  -no turrets -arrests"],
+       ["1532830-rebirth.mod", "Gate guard  -turrets -arrests"],
+       ["51420-rebirth.mod", "Guard military patrol base"],
+       ["51422-rebirth.mod", "guard town - lawful arrests"],
+       ["2724-gamedata.base", "police station patrol"],
+       ["62853-rebirth.mod", "Guard town no shifts 24hr"],
+       ["50931-rebirth.mod", "Guard town - gangs"],
+       ["5460-gamedata.base", "Guard town - slave catching"],
+       ["62852-rebirth.mod", "Guard town small-time no shifts"],
+       ["5300-gamedata.base", "Gate guard- slave catching"],
+       ["1535071-rebirth.mod", "Gate guard stay in town -no turrets"],
+       ["55117-__dont commit.mod", "Guard town shifts -base"],
+       ["191-Towns Expansion.mod", "Gate guard Bark"],
+       ["65865-rebirth.mod", "patrol town 24hr"],
+       ["18888-rebirth.mod", "Police Station"],
+       ["52327-rebirth.mod", "empire police station"],
+       ["52325-rebirth.mod", "police patrols"],
+       ["5131959-Dark Hive.mod", "patrol sr town 24hr"]
+      ]
+     }
+    ]
+   },
+   "gate_open": {
+    "enabled": true,
+    "_doc": "The gate guard leader keeps gates open for new travellers (SCAR task).",
+    "grants": [
+     {
+      "task": "5025163-SCAR's Better ai for NPCes.mod",
+      "categories": [
+       "Leader AI Goals"
+      ],
+      "packages": [
+       ["52279-rebirth.mod", "Gate guard -no turrets"],
+       ["5216-gamedata.base", "Gate guard  -no turrets -arrests"],
+       ["1532830-rebirth.mod", "Gate guard  -turrets -arrests"],
+       ["1535071-rebirth.mod", "Gate guard stay in town -no turrets"],
+       ["5300-gamedata.base", "Gate guard- slave catching"],
+       ["191-Towns Expansion.mod", "Gate guard Bark"]
+      ]
+     }
+    ]
+   },
+   "downed_pickup": {
+    "enabled": true,
+    "_doc": "Patrols, caravans, raiders and armies pick up fallen mates, every member. SCAR 'Find and help' (engine type FIND_AND_RESCUE, non-urgent, removed for the member once done); the urgent SquadAutonomy task belongs to a plugin mod and competes with combat.",
+    "grants": [
+     {
+      "task": "5025162-SCAR's Better ai for NPCes.mod",
+      "categories": [
+       "Leader AI Goals",
+       "Squad AI Goals",
+       "Squad2 AI Goals"
+      ],
+      "packages": [
+       ["2672-gamedata.base", "Patrol map (short range)"],
+       ["5201-gamedata.base", "Patrol map (short range) LOOTING"],
+       ["49385-rebirth.mod", "Patrol map (short range) running looting"],
+       ["65273-rebirth.mod", "Patrol map reavers"],
+       ["3949-gamedata.base", "Patrol map: Aggressive (short range)"],
+       ["2675-gamedata.base", "Wandering from town to town"],
+       ["3389-gamedata.base", "Slaver Wandering from town to town"],
+       ["2674-gamedata.base", "Cannibal patrol map (short range)"],
+       ["59293-rebirth.mod", "passing town assault then occupy"],
+       ["96563-rebirth.mod", "passing town assault only"],
+       ["96451-rebirth.mod", "hostile occupy town"],
+       ["1534423-rebirth.mod", "Patrol map (short range) antislave"],
+       ["96358-rebirth.mod", "fishman patrol aggressive"],
+       ["81-Minor Faction Overhaul - Preacher Cult.mod", "Cult patrol "],
+       ["5003298-Bandit Variety.mod", "Starver Patrol"],
+       ["5008158-Kaizo.mod", "Patrol map black dog bandits"],
+       ["5003310-Bandit Variety.mod", "Patrol map antislave looters"],
+       ["5004024-Bandit Variety.mod", "Patrol map rebirth slavers"],
+       ["5005198-Kaizo.mod", "Patrol between towns --EXPERIMENTAL--"],
+       ["5005213-Kaizo.mod", "Patrol map (short range) squad2 looting"],
+       ["5008522-Kaizo.mod", "Patrol map (long range) with animals"],
+       ["5009726-Kaizo.mod", "Wandering (Aggressive)"],
+       ["5010290-Kaizo.mod", "Patrol map (long range)"],
+       ["172-Ally Mongrel.mod", "Patrol map hunters (short range)"],
+       ["26-gasraincustom.mod", "Patrol map (short range) running EMT"],
+       ["1533036-Guild of Surgeons.mod", "Roaming Surgeons"],
+       ["1535402-Guild of Surgeons.mod", "Patrol map Battle Surgeons"],
+       ["1535543-Skeleton SL-M.mod", "Patrol map: Aggressive (short range) SL-M"],
+       ["5131742-Dark Hive_Stronger Queen's Squad.mod", "Patrol map (short range) SQS"],
+       ["5131744-Dark Hive_Stronger Queen's Squad.mod", "Patrol map (short range) SQS RG"],
+       ["5007304-Dadao.mod", "Patrol map (short range) bars"],
+       ["5007294-Faction Caravans.mod", "Wandering from town to town put away prisoners"]
+      ]
+     }
+    ]
+   },
+   "blood_hunt": {
+    "enabled": true,
+    "_doc": "Wild packs and carrion eaters smell blood (HUNTING_BLOODSMELL, vanilla 'Smell Hunter', held by 2 vanilla packages and the Symbiosis dog and raptor patrols). Chosen from the data: packages of pure animal squads (no human members) that lack the task and whose animals carry a smell blood threshold: animal patrol aggressive (beak things, landbats; the smell-0 robots and spiders in it are never triggered by their own threshold) and the two nests that already eat corpses. Not given: nests with scared pups, the 'no smell' wolf patrol (named so by its author), grazers, farm and house dogs, packages with human members. Value as the vanilla Blood Hunter goal (hours 0-23, weight 4), leader category only; player packages are never touched.",
+    "grants": [
+     {
+      "task": "5006-gamedata.base",
+      "categories": ["Leader AI Goals"],
+      "value": [0, 23, 4],
+      "packages": [
+       ["42157-rebirth.mod", "animal patrol aggressive"],
+       ["29-Symbiosis.mod", "Creature nest agressive diurnal -eat corpses"],
+       ["43980-rebirth.mod", "Creature nest agressive nocturnal -eat corpses"]
+      ]
+     }
+    ]
+   },
+   "skeleton_repair": {
+    "enabled": true,
+    "_doc": "Traders, bar crews, wanderers and storage guards repair their skeletons (NPCs Do Repairing, non-urgent). A package gets it only when one of its squads can hold a skeleton.",
+    "needs_robot_race": true,
+    "grants": [
+     {
+      "task": "4999586-NPCs Use Skeleton Repair Kits.mod",
+      "categories": [
+       "Leader AI Goals",
+       "Squad AI Goals",
+       "Squad2 AI Goals"
+      ],
+      "packages": [
+       ["46959-rebirth.mod", "farm shop"],
+       ["5008344-Lively Bars.mod", "(LB) Shop-24hr"],
+       ["47-Live Street.mod", "Merchant (Mod)"],
+       ["49-More Workers.mod", "Scrapmasters Shop"],
+       ["130-cook_set.mod", "Shop-24hr funny"],
+       ["5008729-Kaizo.mod", "Shop catun 2"],
+       ["5007296-Your sold items will disappear.mod", "Shop-24hr 2nd guard"],
+       ["5007298-Your sold items will disappear.mod", "Shop-24hr 2nd patrol"],
+       ["5007301-Your sold items will disappear.mod", "Shop-24hr 2nd slaver"],
+       ["5025850-Rusty Raiders FACTION.mod", "rusty-24hr bar"],
+       ["5007349-Rusty Raiders FACTION.mod", "rusty store"],
+       ["5008137-Rusty Raiders FACTION.mod", "hang out in a bar rusty"],
+       ["5009937-Kaizo.mod", "hang out in a bar - no squad shopping"],
+       ["19-Holy Mines.mod", "guard building leader shopkeep"],
+       ["60-ExSlaverPlus.mod", "Cage Warden SLAVER SHOP"],
+       ["3382-gamedata.base", "wander town as a squad"],
+       ["42039-rebirth.mod", "fog squad wandering"],
+       ["1438-Band of Exiles.mod", "Tired Man Wandering"],
+       ["2309-Band of Exiles.mod", "Aida Wandering"],
+       ["5455-Band of Exiles.mod", "Rust Mould Wandering"],
+       ["5005339-Bandit Variety.mod", "patrol map (defensive only) with shopping"],
+       ["5004492-Bandit Variety.mod", "wander town with shopping"],
+       ["5009726-Kaizo.mod", "Wandering (Aggressive)"],
+       ["1533036-Guild of Surgeons.mod", "Roaming Surgeons"],
+       ["5005198-Kaizo.mod", "Patrol between towns --EXPERIMENTAL--"],
+       ["40545-rebirth.mod", "Storage Guard"],
+       ["5235-gamedata.base", "Slaver Storage Guard"]
+      ]
+     }
+    ]
+   },
+   "civil_witness": {
+    "kind": "witness",
+    "enabled": true,
+    "_doc": "Peaceful characters with no assault witness reaction get one (own packages, existing dialogs, event 41). First package: vanilla 'Police! Police!' (alarm and run). Second, for traders: alarm only, since no data shows that a shopkeeper comes back after running. Explicit list: not unique, no player or start squad, at least one placed squad without a squad dialog override; a character that already reacts, or would lose a faction default package, is skipped.",
+    "event": 41,
+    "base_package": ["3137-gamedata.base", "npc basic human"],
+    "packages": [
+     {
+      "name": "KMM civilian witness",
+      "dialog": ["12566-gamedata.base", "civ witness crime"],
+      "characters": [
+          ["96-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Hive Worker Cook"],
+          ["98-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Hive Worker Engineer"],
+          ["99-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Hive Worker Farmer"],
+          ["97-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Hive Worker Medic"],
+          ["28-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Greenlander Female"],
+          ["154-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Greenlander MF"],
+          ["29-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Greenlander Male"],
+          ["35-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Mixed Female"],
+          ["156-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Mixed MF"],
+          ["36-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Mixed Male"],
+          ["32-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Scorchlander Female"],
+          ["155-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Scorchlander MF"],
+          ["33-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Cook Scorchlander Male"],
+          ["31-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Greenlander Female"],
+          ["157-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Greenlander MF"],
+          ["38-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Greenlander Male"],
+          ["43-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Mixed Female"],
+          ["159-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Mixed MF"],
+          ["44-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Mixed Male"],
+          ["40-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Scorchlander Female"],
+          ["158-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Scorchlander MF"],
+          ["41-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Engineer Scorchlander Male"],
+          ["47-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Greenlander Female"],
+          ["160-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Greenlander MF"],
+          ["48-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Greenlander Male"],
+          ["52-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Mixed Female"],
+          ["162-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Mixed MF"],
+          ["53-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Mixed Male"],
+          ["46-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Scorchlander Female"],
+          ["161-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Scorchlander MF"],
+          ["50-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Farmer Scorchlander Male"],
+          ["55-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Greenlander Female"],
+          ["163-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Greenlander MF"],
+          ["56-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Greenlander Male"],
+          ["61-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Mixed Female"],
+          ["165-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Mixed MF"],
+          ["62-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Mixed Male"],
+          ["58-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Scorchlander Female"],
+          ["164-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Scorchlander MF"],
+          ["59-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Human Worker Medic Scorchlander Male"],
+          ["71-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Cook Female"],
+          ["150-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Cook MF"],
+          ["72-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Cook Male"],
+          ["74-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Engineer Female"],
+          ["151-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Engineer MF"],
+          ["75-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Engineer Male"],
+          ["77-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Farmer Female"],
+          ["78-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Farmer Male"],
+          ["152-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Farner MF"],
+          ["80-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Medic Female"],
+          ["153-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Medic MF"],
+          ["81-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Shek Worker Medic Male"],
+          ["90-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Skeleton Worker Cook"],
+          ["91-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Skeleton Worker Engineer"],
+          ["89-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Skeleton Worker Farmer"],
+          ["92-Adventurers Guild - Extra Selection Criteria.mod", "AGESC - Recruit Skeleton Worker Medic"],
+          ["14468-rebirth.mod", "Doctor"],
+          ["1533126-Guild of Surgeons.mod", "Guild Doctor"],
+          ["1531883-rebirth.mod", "Lost Hiver"],
+          ["1205-gamedata.base", "Miner"],
+          ["13-More Workers.mod", "Swamper Peasant"]
+      ]
+     },
+     {
+      "name": "KMM shopkeeper witness",
+      "dialog": ["18628-Dialogue.mod", "Noble witnesses crime"],
+      "characters": [
+          ["123-HTT_Cloaks.mod", "Cloak Trader"],
+          ["5007472-The Eternal Laboratory.mod", "Limb Medicus"],
+          ["5007413-The Eternal Laboratory.mod", "Medicus"],
+          ["150-Buzzing.mod", "Southern Hive Bee Trader"],
+          ["52892-rebirth.mod", "Swamper Mech Shop"],
+          ["50388-rebirth.mod", "tech hunter shopkeeper"]
+      ]
+     }
+    ]
+   },
+   "formation": {
+    "kind": "formation",
+    "enabled": true,
+    "_doc": "Law, mercenary and slaver factions march in formation (fcs.def SquadFormation: 0 RANDOM, 1 CARAVAN, 2 MILITARY).",
+    "value": 2,
+    "factions": [
+     ["2607-gamedata.base", "Police"],
+     ["1171-gamedata.base", "Mercenary Police"],
+     ["1214-gamedata.base", "Mercenary Guild"],
+     ["14508-gamedata.base", "Bounty Hunters"],
+     ["1084-gamedata.base", "Slave Traders"],
+     ["54587-rebirth.mod", "Manhunters"],
+     ["58229-Dialogue.mod", "Anti-Slavers"]
+    ]
+   },
+   "retreat_pickup": {
+    "kind": "shelter_pickup",
+    "enabled": true,
+    "_doc": "The shelter package picks up every fallen mate, not only the leader: the SCAR task of downed_pickup in its squad goals.",
+    "task": "5025162-SCAR's Better ai for NPCes.mod",
+    "categories": ["Squad AI Goals"]
+   }
+  }
+ },
+ "robbery": {
+  "enabled": true,
+  "_doc": "ADR 0013 stage 3 (playtest word 28.11): tools/streams/robbery.py. Our looting dialogue takes almost all the player's cats: tiers from first, each at most ratio of the one before, up to top; the same sum goes to the robber as money items. packages: sid -> [name, looting event]; in each the line `replaces` (third-party Money theft) is removed and ours added. Law, shop, civilian and player packages stay out. looters: listed bandit squads without a loot task get the looting patrol.",
+  "sid_base": 791000,
+  "first": 50,
+  "ratio": 1.25,
+  "top": 5000000,
+  "min_money": 50,
+  "dialogue": {"chance_permanent": 80, "chance_temporary": 80, "repetition_limit": 2, "score_bonus": 100},
+  "text_open": ["Let's see what you're carrying.", "Down you stay. Now, the purse.", "Check the purse first."],
+  "text_take": ["All of it. You won't be needing it.", "Cats. Every last one.", "That purse is mine now."],
+  "money_items": [
+   ["554-Money theft.mod", 100000], ["555-Money theft.mod", 10000], ["556-Money theft.mod", 1000],
+   ["553-Money theft.mod", 100], ["54549-Newwworld.mod", 10], ["54546-Newwworld.mod", 1]
+  ],
+  "replaces": "11-Money theft.mod",
+  "packages": {
+   "3781-gamedata.base": ["starving bandits", 33],
+   "13527-Escapes.mod": ["Npc THUG / bandit - Base 1", 33],
+   "11625-Dialogue (10).mod": ["Npc Shek Warrior - Base 1", 33],
+   "17954-gamedata.base": ["Dust bandit base", 33],
+   "42649-Dialogue.mod": ["Npc SUNDEMON Base 1", 33],
+   "16094-Dialogue.mod": ["Npc OUTLAW Basic 1", 33],
+   "47869-Dialogue.mod": ["Npc SKELETON BAD Base 1", 32],
+   "16151-Dialogue.mod": ["Npc TOUGH Merc Basic 1", 33],
+   "16666-Dialogue.mod": ["Npc MEAN tough - Base", 33],
+   "54469-Dialogue.mod": ["Empire farmer bandit", 33],
+   "17801-Dialogue.mod": ["Shrieking bandits", 33],
+   "98551-Dialogue.mod": ["Gorillo Bandit", 33],
+   "5132336-Dark Hive.mod": ["NPC dk base - 1", 33],
+   "59416-Dialogue.mod": ["Reaver", 33],
+   "42144-Dialogue.mod": ["Skeleton bandit - BASE", 33]
+  },
+  "looters": {
+   "enabled": true,
+   "from": ["2672-gamedata.base", "Patrol map (short range)"],
+   "to": ["5201-gamedata.base", "Patrol map (short range) LOOTING"],
+   "loot_tasks": ["5196-gamedata.base", "5004669-Bandit Variety.mod"],
+   "factions": ["Kral's Chosen", "Crab Raiders", "Dark Reavers", "Hounds", "Stone Rats", "Blackshifters", "Twinblades", "Skeleton Bandits", "Vagrants"],
+   "skip_name": ["tournament", "prisoners"]
+  }
+ }
+}

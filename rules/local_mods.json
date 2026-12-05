@@ -1,0 +1,6 @@
+{
+  "_doc": "Local (not Workshop, not KMM_*) mods from Kenshi/mods: the .mod name -> folder. They enter the build through lo.py (EXTRA, the entry 'local:<.mod name>') and pass the same mods_cfg.py checks. Nexus 1838: an empty .mod + DLL (RE_Kenshi) - the inventory sections (glasses/glove rings/neck) are created by code, there is no RACE data.",
+  "mods": {
+    "Extra Inventory Sections Plugin.mod": "Extra Inventory Sections Plugin"
+  }
+}

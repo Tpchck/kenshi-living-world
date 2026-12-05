@@ -1,0 +1,925 @@
+{
+  "_doc": "TECH stream: the path to relics through technologies over Crafting Redux (docs/modules/data/stream-tech.md, docs/concept.md section 9). New records: the research tree 'Relics', machines, the component 'Relic AI Core'; the only edit of an existing record is the Relic Studies blueprint on a removed character.",
+  "catalog": "data/catalog.json",
+  "origins": [
+    "imperial"
+  ],
+  "_origins_doc": "Only the human technology of the expedition (the Imperium) is reproducible. Chaos (the warp) and xeno (necrons, orcs) are not reproducible.",
+  "exclude_groups": [
+    "weapon:turret",
+    "weapon:unarmed"
+  ],
+  "category": "Relics",
+  "building_category": "RELICS",
+  "_building_category_doc": "The build menu tab for relic machines (one RELICS tab together with the mod WH40k machines, rules/streams/build.json categories).",
+  "anchors": {
+    "_doc": "Tree supports: the first record of the list existing in ctx (Crafting Redux if connected through lo.py EXTRA; otherwise vanilla).",
+    "tech6": [
+      [
+        "RESEARCH",
+        "Tech Level 6",
+        "2093-gamedata.base"
+      ]
+    ],
+    "armour": [
+      [
+        "RESEARCH",
+        "Armor Crafting - Plate",
+        "39-2PN8CraftingReduxVanilla.mod"
+      ],
+      [
+        "RESEARCH",
+        "Plate Armour Crafting",
+        "2297-gamedata.base"
+      ]
+    ],
+    "weapons": [
+      [
+        "RESEARCH",
+        "Masterwork Weapon Expertise",
+        "21-2PN8WeaponSmithingCore.mod"
+      ],
+      [
+        "RESEARCH",
+        "Advanced Weapon Grades",
+        "52310-rebirth.mod"
+      ]
+    ],
+    "apex_weapons": [
+      [
+        "RESEARCH",
+        "Edgewalkers Weapon Smithing",
+        "20-2PN8WeaponSmithingCore.mod"
+      ],
+      [
+        "RESEARCH",
+        "Edgewalkers",
+        "53083-rebirth.mod"
+      ]
+    ],
+    "robotics": [
+      [
+        "RESEARCH",
+        "Robotic Arms Redux",
+        "10-2PN8RoboticsRedux.mod"
+      ],
+      [
+        "RESEARCH",
+        "Robotics",
+        "43924-rebirth.mod"
+      ]
+    ]
+  },
+  "items_ref": {
+    "ai_core": "43392-changes_otto.mod",
+    "power_core": "43398-changes_otto.mod",
+    "cpu_unit": "43394-changes_otto.mod",
+    "science_book": "43953-rebirth.mod",
+    "engineering": "43951-rebirth.mod",
+    "iron_plates": "42159-gamedata.base",
+    "steel_bars": "579-gamedata.base",
+    "armour_plating": "2288-gamedata.base"
+  },
+  "relic_core": {
+    "name": "Relic AI Core",
+    "template": "43392-changes_otto.mod",
+    "value": 90000,
+    "weight kg": 4.0,
+    "production time": 96,
+    "ingredients": [
+      [
+        "ai_core",
+        300
+      ],
+      [
+        "power_core",
+        200
+      ],
+      [
+        "cpu_unit",
+        400
+      ],
+      [
+        "science_book",
+        200
+      ]
+    ],
+    "_ingredients_doc": "val0 = quantity x 100 (as with the vanilla AI Core: CPU 300 + Power Core 100 = 3 + 1).",
+    "description": "A reconstructed thinking-engine of the ancients, assembled from salvaged AI cores around a pattern recovered from relic wargear. Without one, no workshop on the continent can reproduce the old machine-armour or its weapons. Fragile, slow to make, and worth more than a town."
+  },
+  "buildings": {
+    "relic_armoury": {
+      "name": "Relic Armoury",
+      "template": [
+        "BUILDING",
+        "Heavy Armour Smithy",
+        "2257-gamedata.base"
+      ],
+      "functionality": "armour",
+      "crafts": {
+        "types": [
+          "ARMOUR"
+        ],
+        "tiers": [
+          "T0",
+          "T1",
+          "T2"
+        ]
+      },
+      "construction": [
+        [
+          "iron_plates",
+          40
+        ],
+        [
+          "steel_bars",
+          20
+        ],
+        [
+          "power_core",
+          2
+        ]
+      ],
+      "description": "A heavy smithy rebuilt around recovered expedition tooling. Forges the plate and carapace patterns of the off-world remnants, once the patterns are understood."
+    },
+    "relic_gunsmith": {
+      "name": "Relic Gunsmith",
+      "template": [
+        "BUILDING",
+        "Crossbow Crafting Bench",
+        "96183-Newwworld.mod"
+      ],
+      "functionality": "crossbow",
+      "crafts": {
+        "types": [
+          "CROSSBOW"
+        ],
+        "tiers": [
+          "T0",
+          "T1",
+          "T2",
+          "T3"
+        ]
+      },
+      "construction": [
+        [
+          "iron_plates",
+          30
+        ],
+        [
+          "steel_bars",
+          30
+        ],
+        [
+          "power_core",
+          2
+        ]
+      ],
+      "description": "Precision jigs and boring tools copied from relic firearms. Reproduces the ranged weapons of the expedition remnants."
+    },
+    "reliquary_forge": {
+      "name": "Reliquary Forge",
+      "template": [
+        "BUILDING",
+        "Heavy Armour Smithy",
+        "2257-gamedata.base"
+      ],
+      "functionality": "armour",
+      "crafts": {
+        "types": [
+          "ARMOUR"
+        ],
+        "tiers": [
+          "T3"
+        ]
+      },
+      "construction": [
+        [
+          "iron_plates",
+          60
+        ],
+        [
+          "steel_bars",
+          40
+        ],
+        [
+          "relic_core",
+          1
+        ]
+      ],
+      "description": "The apex of the relic arts: a forge governed by a Relic AI Core. Only here can the true relic armour of the expedition be made again."
+    },
+    "cogitator_bench": {
+      "name": "Cogitator Assembly Bench",
+      "template": [
+        "BUILDING",
+        "Robotics Bench",
+        "43881-Newwworld.mod"
+      ],
+      "functionality": "item",
+      "crafts": {
+        "items": [
+          "relic_core"
+        ]
+      },
+      "construction": [
+        [
+          "iron_plates",
+          30
+        ],
+        [
+          "steel_bars",
+          20
+        ],
+        [
+          "ai_core",
+          1
+        ]
+      ],
+      "description": "A clean bench of ancient design for assembling Relic AI Cores."
+    },
+    "relic_foundry": {
+      "name": "Relic Foundry",
+      "template": [
+        "BUILDING",
+        "Heavy Armour Smithy",
+        "2257-gamedata.base"
+      ],
+      "functionality": "armour",
+      "crafts": {
+        "curated": "ARMOUR"
+      },
+      "construction": [
+        [
+          "iron_plates",
+          60
+        ],
+        [
+          "steel_bars",
+          40
+        ],
+        [
+          "relic_core",
+          2
+        ]
+      ],
+      "description": "A deep foundry run by a Relic AI Core. Casts the few true relic suits - terminator plate, the Hell series, arc-powered shells - from rare cores, plating and power cells. Slow and ruinously expensive."
+    },
+    "relic_arsenal": {
+      "name": "Relic Arsenal",
+      "template": [
+        "BUILDING",
+        "Crossbow Crafting Bench",
+        "96183-Newwworld.mod"
+      ],
+      "functionality": "crossbow",
+      "crafts": {
+        "curated": "CROSSBOW"
+      },
+      "construction": [
+        [
+          "iron_plates",
+          40
+        ],
+        [
+          "steel_bars",
+          40
+        ],
+        [
+          "relic_core",
+          1
+        ],
+        [
+          "power_core",
+          4
+        ]
+      ],
+      "description": "A sealed arsenal bench for plasma, hell, arc and gauss weapons. Every piece wants an AI core and several power cells."
+    }
+  },
+  "functionality_templates": {
+    "armour": "2296-gamedata.base",
+    "crossbow": "96449-crafting.mod",
+    "item": "42165-gamedata.base"
+  },
+  "research": [
+    {
+      "key": "studies",
+      "name": "Relic Studies",
+      "level": 6,
+      "time": 96,
+      "money": 10000,
+      "blueprint_only": true,
+      "blueprint_carriers": [
+        [
+          "CHARACTER",
+          "Commissar",
+          "346-astramilitarumkit.mod"
+        ]
+      ],
+      "requires": [
+        "@tech6",
+        "@armour"
+      ],
+      "cost": [
+        [
+          "science_book",
+          5
+        ],
+        [
+          "engineering",
+          5
+        ]
+      ],
+      "description": "The off-world remnants carry wargear no smith on the continent understands. Careful study of recovered pieces is the first step to making them again."
+    },
+    {
+      "key": "kit",
+      "name": "Expedition Kit Patterns",
+      "level": 6,
+      "time": 120,
+      "money": 20000,
+      "requires": [
+        "studies"
+      ],
+      "cost": [
+        [
+          "engineering",
+          6
+        ],
+        [
+          "ai_core",
+          1
+        ]
+      ],
+      "enable": {
+        "armour_tiers": [
+          "T0",
+          "T1"
+        ],
+        "buildings": [
+          "relic_armoury"
+        ]
+      },
+      "description": "Flak, webbing and the plain field armour of the expedition rank and file. Builds the Relic Armoury."
+    },
+    {
+      "key": "forge_armour",
+      "name": "Forge-Pattern Armour",
+      "level": 6,
+      "time": 168,
+      "money": 40000,
+      "requires": [
+        "kit"
+      ],
+      "cost": [
+        [
+          "science_book",
+          6
+        ],
+        [
+          "ai_core",
+          2
+        ]
+      ],
+      "enable": {
+        "armour_tiers": [
+          "T2"
+        ]
+      },
+      "description": "Carapace and officer armour of the remnants. Heavy, precise work that needs an AI core to model the alloys."
+    },
+    {
+      "key": "weapons",
+      "name": "Relic Weapon Patterns",
+      "level": 6,
+      "time": 168,
+      "money": 40000,
+      "requires": [
+        "kit",
+        "@weapons"
+      ],
+      "cost": [
+        [
+          "engineering",
+          6
+        ],
+        [
+          "ai_core",
+          2
+        ]
+      ],
+      "enable": {
+        "weapon_tiers": [
+          "T0",
+          "T1",
+          "T2"
+        ],
+        "crossbow_tiers": [
+          "T0",
+          "T1",
+          "T2"
+        ],
+        "buildings": [
+          "relic_gunsmith"
+        ]
+      },
+      "description": "Blades and firearms of the expedition. Melee patterns can be forged at any weapon smith; firearms need the Relic Gunsmith."
+    },
+    {
+      "key": "cogitator",
+      "name": "Cogitator Reconstruction",
+      "level": 6,
+      "time": 240,
+      "money": 80000,
+      "requires": [
+        "forge_armour",
+        "weapons",
+        "@apex_weapons",
+        "@robotics"
+      ],
+      "cost": [
+        [
+          "ai_core",
+          4
+        ],
+        [
+          "science_book",
+          10
+        ],
+        [
+          "power_core",
+          4
+        ]
+      ],
+      "enable": {
+        "items": [
+          "relic_core"
+        ],
+        "buildings": [
+          "cogitator_bench"
+        ]
+      },
+      "description": "The ancients did not forge relics by hand: a thinking engine guided every pass. Rebuilding one from salvaged AI cores is the key to everything beyond."
+    },
+    {
+      "key": "apex",
+      "name": "Relic Reconstruction",
+      "level": 6,
+      "time": 336,
+      "money": 150000,
+      "requires": [
+        "cogitator"
+      ],
+      "cost": [
+        [
+          "relic_core",
+          2
+        ],
+        [
+          "ai_core",
+          2
+        ],
+        [
+          "science_book",
+          10
+        ]
+      ],
+      "enable": {
+        "armour_tiers": [
+          "T3"
+        ],
+        "weapon_tiers": [
+          "T3"
+        ],
+        "crossbow_tiers": [
+          "T3"
+        ],
+        "buildings": [
+          "reliquary_forge"
+        ]
+      },
+      "description": "True relic wargear: power armour and master-crafted arms of the expedition elite. Whoever learns this first changes the balance of the world."
+    },
+    {
+      "key": "foundry",
+      "name": "Relic Foundry Rites",
+      "level": 6,
+      "time": 480,
+      "money": 250000,
+      "requires": [
+        "apex"
+      ],
+      "cost": [
+        [
+          "relic_core",
+          3
+        ],
+        [
+          "ai_core",
+          4
+        ],
+        [
+          "science_book",
+          12
+        ]
+      ],
+      "enable": {
+        "curated": true,
+        "buildings": [
+          "relic_foundry",
+          "relic_arsenal"
+        ]
+      },
+      "description": "Beyond reconstruction lies selection: a dozen true relics - terminator plate, the Hell series, arc armour, plasma and gauss arms - can be cast again from rare cores and power cells. One suit costs more than a town."
+    }
+  ],
+  "relic_craft": {
+    "_doc": "Curated relic set (2026-11-13): the research 'Relic Foundry Rites' (after Relic Reconstruction) -> the machines Relic Foundry (armour) and Relic Arsenal (ranged), melee weapons are forged on ordinary forges after the research. Rare materials: Relic AI Core, AI Core, Power Core, CPU Unit, Ancient Science Book. The quantity x100 is written by code. Only imperial technology and mod relics without WH Chaos/xenos.",
+    "recipes": {
+      "body_t3": {
+        "time": 120,
+        "ing": [
+          [
+            "relic_core",
+            1
+          ],
+          [
+            "power_core",
+            4
+          ],
+          [
+            "armour_plating",
+            20
+          ],
+          [
+            "steel_bars",
+            20
+          ]
+        ]
+      },
+      "body_t2": {
+        "time": 96,
+        "ing": [
+          [
+            "relic_core",
+            1
+          ],
+          [
+            "power_core",
+            2
+          ],
+          [
+            "armour_plating",
+            12
+          ],
+          [
+            "steel_bars",
+            10
+          ]
+        ]
+      },
+      "legs": {
+        "time": 72,
+        "ing": [
+          [
+            "ai_core",
+            2
+          ],
+          [
+            "power_core",
+            2
+          ],
+          [
+            "armour_plating",
+            10
+          ],
+          [
+            "steel_bars",
+            8
+          ]
+        ]
+      },
+      "hat": {
+        "time": 60,
+        "ing": [
+          [
+            "ai_core",
+            2
+          ],
+          [
+            "power_core",
+            1
+          ],
+          [
+            "armour_plating",
+            5
+          ],
+          [
+            "science_book",
+            1
+          ]
+        ]
+      },
+      "boots": {
+        "time": 48,
+        "ing": [
+          [
+            "ai_core",
+            1
+          ],
+          [
+            "power_core",
+            1
+          ],
+          [
+            "armour_plating",
+            5
+          ]
+        ]
+      },
+      "gun": {
+        "time": 72,
+        "ing": [
+          [
+            "ai_core",
+            2
+          ],
+          [
+            "power_core",
+            3
+          ],
+          [
+            "cpu_unit",
+            2
+          ],
+          [
+            "steel_bars",
+            20
+          ]
+        ]
+      },
+      "blade": {
+        "time": 72,
+        "ing": [
+          [
+            "ai_core",
+            2
+          ],
+          [
+            "power_core",
+            2
+          ],
+          [
+            "steel_bars",
+            20
+          ],
+          [
+            "science_book",
+            1
+          ]
+        ]
+      }
+    },
+    "items": [
+      [
+        "ARMOUR",
+        "124-TEXT TEXTURE.mod",
+        "body_t3"
+      ],
+      [
+        "ARMOUR",
+        "125-TEXT TEXTURE.mod",
+        "legs"
+      ],
+      [
+        "ARMOUR",
+        "127-TEXT TEXTURE.mod",
+        "hat"
+      ],
+      [
+        "ARMOUR",
+        "121-TEXT TEXTURE.mod",
+        "boots"
+      ],
+      [
+        "ARMOUR",
+        "1846-TEXT TEXTURE.mod",
+        "body_t3"
+      ],
+      [
+        "ARMOUR",
+        "3148-TEXT TEXTURE.mod",
+        "body_t3"
+      ],
+      [
+        "ARMOUR",
+        "11-Hell Bringer.mod",
+        "body_t2"
+      ],
+      [
+        "ARMOUR",
+        "14-Hell Bringer.mod",
+        "legs"
+      ],
+      [
+        "ARMOUR",
+        "13-Hell Bringer.mod",
+        "hat"
+      ],
+      [
+        "ARMOUR",
+        "12-Hell Bringer.mod",
+        "boots"
+      ],
+      [
+        "ARMOUR",
+        "Hard_5007298-e_b.mod",
+        "body_t2"
+      ],
+      [
+        "ARMOUR",
+        "Hard_5007316-e_p2.mod",
+        "legs"
+      ],
+      [
+        "ARMOUR",
+        "Hard_5007294-e_h.mod",
+        "hat"
+      ],
+      [
+        "ARMOUR",
+        "Hard_5007313-e_l.mod",
+        "boots"
+      ],
+      [
+        "CROSSBOW",
+        "42-astramilitarumkit.mod",
+        "gun"
+      ],
+      [
+        "CROSSBOW",
+        "34-astramilitarumkit.mod",
+        "gun"
+      ],
+      [
+        "CROSSBOW",
+        "446-wh40k_imperial_forces.mod",
+        "gun"
+      ],
+      [
+        "CROSSBOW",
+        "188-Endgame Building.mod",
+        "gun"
+      ],
+      [
+        "CROSSBOW",
+        "2075-TEXT TEXTURE.mod",
+        "gun"
+      ],
+      [
+        "WEAPON",
+        "2831-TEXT TEXTURE.mod",
+        "blade"
+      ],
+      [
+        "WEAPON",
+        "457-TEXT TEXTURE.mod",
+        "blade"
+      ]
+    ]
+  },
+  "money_sink": {
+    "_doc": "Late money sink (docs/ideas/money-sink.md): repeatable researches that improve existing buildings, paid in cats and rare goods. Additions only. sid_base = fixed range 827000-827099 of KMM_Tech.mod. Money scale: relic tree 10000-250000, named-bounty class 20000-100000; goods in Ancient Science Books (value 5000) and Engineering Research.",
+    "enabled": true,
+    "sid_base": 827000,
+    "category_from_donor": true,
+    "nodes": [
+      {
+        "key": "bank_reserve",
+        "name": "Reserve Battery Banks",
+        "donor": "43982-rebirth.mod",
+        "requires": [
+          "43982-rebirth.mod"
+        ],
+        "level": 6,
+        "time": 48,
+        "money": 30000,
+        "repeats": 8,
+        "repeat_mult": 1.5,
+        "power_capacity_increase": 60,
+        "cost": [
+          [
+            "science_book",
+            3
+          ],
+          [
+            "engineering",
+            3
+          ]
+        ],
+        "description": "Extra cells packed into every battery bank. Each pass costs more than the last, and the town's coin chest pays for all of them."
+      },
+      {
+        "key": "bank_surge",
+        "name": "High-Draw Battery Banks",
+        "donor": "43983-rebirth.mod",
+        "requires": [
+          "43983-rebirth.mod"
+        ],
+        "level": 6,
+        "time": 48,
+        "money": 40000,
+        "repeats": 8,
+        "repeat_mult": 2.0,
+        "power_increase": 10,
+        "cost": [
+          [
+            "science_book",
+            4
+          ],
+          [
+            "power_core",
+            1
+          ]
+        ],
+        "description": "Heavier busbars let a battery bank release more power at once. Every pass is a bigger bill."
+      },
+      {
+        "key": "gen_tuning",
+        "name": "Heavy Generator Tuning",
+        "donor": "43981-rebirth.mod",
+        "requires": [
+          "43981-rebirth.mod"
+        ],
+        "level": 6,
+        "time": 48,
+        "money": 50000,
+        "repeats": 6,
+        "repeat_mult": 1.3,
+        "power_increase": 15,
+        "cost": [
+          [
+            "science_book",
+            4
+          ],
+          [
+            "engineering",
+            4
+          ]
+        ],
+        "description": "Hand-fitted parts and patient tuning squeeze more power out of the large generators."
+      },
+      {
+        "key": "turret_refit",
+        "name": "Mounted Crossbow Refit",
+        "donor": "2890-gamedata.base",
+        "requires": [
+          "2890-gamedata.base"
+        ],
+        "level": 6,
+        "time": 72,
+        "money": 60000,
+        "repeats": 6,
+        "repeat_mult": 1.5,
+        "production_mult": 1.05,
+        "cost": [
+          [
+            "science_book",
+            5
+          ],
+          [
+            "steel_bars",
+            20
+          ]
+        ],
+        "description": "Wall-mounted crossbows rebuilt with stronger limbs and truer rails. A garrison pays dearly to keep its walls ahead of the raiders."
+      },
+      {
+        "key": "archive_standards",
+        "name": "Archive Standards",
+        "donor": "43-Believer + Book Craft.mod",
+        "requires": [
+          "43-Believer + Book Craft.mod"
+        ],
+        "level": 6,
+        "time": 72,
+        "money": 80000,
+        "repeats": 5,
+        "repeat_mult": 1.5,
+        "production_mult": 1.05,
+        "cost": [
+          [
+            "science_book",
+            6
+          ],
+          [
+            "ai_core",
+            1
+          ]
+        ],
+        "description": "Cataloguing, copying and re-binding keep a research bench ahead of its own backlog. The archive is never finished, and never cheap."
+      }
+    ]
+  }
+}

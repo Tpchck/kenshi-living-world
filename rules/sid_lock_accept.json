@@ -1,0 +1,26 @@
+{
+ "_doc": "Sid shifts accepted on purpose (tools/build/sid_lock.py accepted; docs/decisions/0005). mod -> sha1 of the installed copy the new build replaces and the reason. An entry holds only against that copy: once the new build is installed it no longer applies.",
+ "accept": {
+  "KMM_Elite": {
+   "installed_sha1": "924e4827aea444a37614aaaea0c77f8c720071df",
+   "why": "wave 04.12: D2 fall twins and elite clones renumber; ADR 0005 | earlier: elite clones renumber after the new mods and fixes since the 28.11 install (new game, ADR 0005) | earlier: T-012 step 5: cannibal horde factions replace the aggregated Cannibals owner, old town variants no longer created; T-010 step 6: two gate characters, guard clones nothing spawns and clones without gain no longer made, later sequential sids shift (new game, ADR 0005)"
+  },
+  "KMM_Traces": {
+   "installed_sha1": "9743a7dc69e0482329cc6aa25fb4ba90697504e8",
+   "why": "02.12: craft-only wardrobe rows and Fix copies renumber Traces clones (new game, ADR 0005) | earlier: wardrobe and data changes of 01.12 renumber Traces clones (new game, ADR 0005) | earlier: world batch and wave data since the 28.11 install renumber Traces clones (new game, ADR 0005) | earlier: T-016 steps 2-3: excluded items leave the vendor lists and culture-less factions lose enemy trophy gear; Traces clones renumber (new game, ADR 0005)"
+  },
+  "KMM_Diplo": {
+   "installed_sha1": "e8807600af9cf3a3d4eacd5b9142caa63ad82c58",
+   "why": "purse bands of the Diplo counters and tribute (economy map 2) add lines, so the dialogue records after them renumber (new game, ADR 0005) | earlier: voices for Cyber Punks, Desert Divers and Shem Residents add dialogues"
+  },
+  "KMM_Fix": {
+   "installed_sha1": "2672b419f262996e2895455cb97e64170e537d67",
+   "why": "wave 04.12 (final sketch): starving and fix clones renumber after new residents (start_content), grimdark packages and ammo rows change the record set; ADR 0005 | earlier: 02.12: craft-only wardrobe rows change which characters Fix copies (14 copies no longer made) (new game, ADR 0005) | earlier: 01.12: street check dialogues renamed and bar/resident copies no longer made after wardrobe and data changes (new game, ADR 0005) | earlier: map audit 01.12: the beggar lines 817307 (civilian beggar) and 817308 (starving bandits) are no longer made, their packages already hold the same vanilla pay line (ADR 0005) | earlier: debt repayment scripts 813103-813106 renamed faction -> debt (same sids, same type; the line kind keeps the lenders' pause off), save ke"
+  },
+  "KMM_Wardrobe": {
+   "installed_sha1": "8288641c38bf3d897dbc1abbb9bf2b5526ded03c",
+   "why": "bracer copies for the hands slot take sids of the old wardrobe stats records (new game, ADR 0005) | earlier: T-010 step 5: slot copies with vanilla names renamed with slot suffix (Eyes/Neck)",
+   "renames_only": true
+  }
+ }
+}

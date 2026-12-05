@@ -1,0 +1,53 @@
+{
+ "_doc": "T-009 step 3: faction loot groups. tools/loot_groups.py builds one group per lore profile culture (rules/streams/wardrobe.json profiles: factions, makes, loots) plus the lore group of its people (rules/streams/catalog_lore.json faction_culture_map) plus the extras below. The group decides: the trophy pool (own and looted origins only, relations read one way), crossbows, firearms and backpacks (own, looted or traded origins), pocket items of the dead (CHARACTER inventory, lore groups), the extra shop list of its trader squads (VENDOR_LIST per culture, arms tier T2 and below), the lair treasure of its leaders (tools/streams/loot_places.py).",
+ "enabled": true,
+ "always_lore_groups": ["civilian", "trade_good"],
+ "always_origins": ["generic", "selfmade"],
+ "trophy_one_way": true,
+ "shop": {
+  "enabled": true,
+  "armour": 14,
+  "weapons": 6,
+  "crossbows": 2,
+  "arms_max": "T2",
+  "weight": 40,
+  "ammo_weight": 120,
+  "items_count": 5,
+  "seed": 9031
+ },
+ "home": {
+  "enabled": true,
+  "_why": "H2: non-trader resident squads used by towns of one culture add that culture's shop list to their vendors, so houses hold the culture's own armour and weapons."
+ },
+ "lair": {
+  "enabled": true,
+  "min_items": 12,
+  "_why": "A lair whose owner has a group draws its barrels from the items of that group; when fewer than min_items fit a tier, the common list stays."
+ },
+ "groups": {
+  "uc": {"_why": "United Cities citizens keep city goods and trade goods in their pockets."},
+  "uc_peasants": {"_why": "Peasants carry farm and city goods only."},
+  "hn": {"_why": "Holy Nation pockets hold Okranite books and holy goods."},
+  "hn_outlaws": {"_why": "Outlaws carry what they fled with, the Holy Nation's goods.", "lore_groups": ["selfmade"]},
+  "shek": {"_why": "Shek carry Shek goods and trophies."},
+  "tech_hunters": {"tech": true, "_why": "Tech Hunters trade and pocket old technology."},
+  "traders": {"tech": true, "lore_groups": ["tech"], "_why": "The Guild resells technology next to city goods."},
+  "hivers_west": {"_why": "Hive pockets hold Hive goods."},
+  "hivers_south": {"_why": "Hive pockets hold Hive goods."},
+  "nomads": {"_why": "Nomads carry plain travel goods."},
+  "drifters": {"lore_groups": ["selfmade"], "_why": "Drifters pocket whatever they scavenge."},
+  "bandits_dust": {"lore_groups": ["selfmade", "savage"], "_why": "Dust Bandits loot and scavenge."},
+  "bandits_starving": {"lore_groups": ["selfmade", "savage"], "shop": false, "_why": "Starving Bandits own scrap and nothing to sell."},
+  "bandits_blood": {"lore_groups": ["selfmade", "savage"], "_why": "Bloodraiders loot and scavenge."},
+  "bandits_reavers": {"lore_groups": ["selfmade", "savage"], "_why": "Reavers carry looted scrap."},
+  "cannibals": {"lore_groups": ["savage", "selfmade"], "shop": false, "_why": "Cannibal tribes hold bones, hides and scrap."},
+  "manhunters": {"_why": "Manhunters carry slaver and city goods."},
+  "slavers": {"_why": "Slavers carry slaver and city goods."},
+  "wh_astartes": {"lore_groups": ["imperial"], "shop": false, "_why": "Astartes hold Imperial stores."},
+  "wh_imperial_remnants": {"lore_groups": ["imperial"], "shop": false, "_why": "Expedition remnants hold Imperial stores."},
+  "wh_chaos": {"lore_groups": ["chaos", "imperial"], "shop": false, "_why": "Chaos warbands hold chaos relics and stolen Imperial stores."},
+  "wh_chaos_warband": {"lore_groups": ["chaos"], "shop": false, "_why": "Warband cultists hold chaos goods."},
+  "wh_xenos": {"lore_groups": ["xenos"], "shop": false, "_why": "Greenskins and Necrons hold xenos goods."},
+  "remote_relic": {"tech": true, "lair_lore_groups": ["relic"], "shop": false, "_why": "Skeletons guard ancient technology and relics."}
+ }
+}

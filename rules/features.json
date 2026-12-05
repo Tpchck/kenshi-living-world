@@ -1,0 +1,23 @@
+{
+ "_doc": "A single file of switches. Edited by hand; kmm_build.py at every run lays the values out in their places (tools/build/features.py), Lua code is not touched. After a change: python tools/build/kmm_build.py --write all --install. Layout: native.* -> build/KMM_Native/kmm_native.json; links2 -> rules/conductor_params.json params.links2 (+ a copy build/KMM_Conductor/conductor.json); slots_ext/dedup_pools -> rules/streams/wardrobe.json; merge -> rules/merge.json; runtime_off (module names as in KMM_Gov.run) -> conductor params.runtime_off: the module stays in the build, its tick is not called; this is the only module switch (params.traces/self.enabled are derived from it). Check: python tools/build/features.py check (in verify_all).",
+ "native": {
+  "enabled": true,
+  "ws_hook": true,
+  "faction_force": true,
+  "tooltip_compact": true,
+  "ko_hook": true,
+  "drive_log": true,
+  "drive_bias": true,
+  "routine_log": true,
+  "routine_bias": true,
+  "trace_ko": true,
+  "trace_persist": true,
+  "trace_sense": false,
+  "trace_money": true
+ },
+ "slots_ext": true,
+ "dedup_pools": true,
+ "merge": true,
+ "links2": true,
+ "runtime_off": []
+}

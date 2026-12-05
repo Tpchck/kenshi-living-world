@@ -1,0 +1,34 @@
+{
+ "_doc": "Build check for top-tier gear (tools/gear_reach.py guard, called from tools/build/kmm_build.py). The build fails when the number of T5 or RELIC models that the world itself holds (worn by spawned squads, lair and ruin lists, vanilla artifacts), or the number of character outfit entries that carry them, falls below a floor, or when a model taken off the shelves is left with no source. A source counts only with a real chance: worn at least min_chance.worn (clothing chance normalised over the slot, weapon chance absolute), a loot list entry at least min_chance.loot of the category weight per roll. Floors are about 95% of the values measured on 2026-11-17; T5 recounted on 2026-11-24 (T-006 step 2: T5 is now gear above the vanilla ceiling of its slot, arms tier_by_group; 29/141 armour, 12/115 weapon). The streams are deterministic (2026-11-17: wardrobe walked a set in hash order); the per-build world seed does not change these counts. lock_tiers: every model of these tiers that the world held when the lock was written must still be held; a lost model fails the build by name. Rewrite the lock on purpose only: python -I -X utf8 tools/gear_reach.py --relock",
+ "enabled": true,
+ "tiers": [
+  "T5",
+  "RELIC"
+ ],
+ "floors": {
+  "RELIC ARMOUR": {
+   "models_in_world": 172,
+   "worn_refs": 680
+  },
+  "RELIC WEAPON": {
+   "models_in_world": 27,
+   "worn_refs": 72
+  },
+  "T5 ARMOUR": {
+   "models_in_world": 27,
+   "worn_refs": 133
+  },
+  "T5 WEAPON": {
+   "models_in_world": 11,
+   "worn_refs": 109
+  }
+ },
+ "min_chance": {
+  "worn": 0.05,
+  "loot": 0.005
+ },
+ "lock_tiers": [
+  "RELIC"
+ ],
+ "lock_file": "rules/gear_world_lock.json"
+}

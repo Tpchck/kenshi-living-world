@@ -1,0 +1,300 @@
+{
+  "_doc": "Course 19.11 \"a living world on the core\", waves A and B: rows of the docs/architecture.md table as data (tools/streams/living.py, the fix stream step after synergy). Each row has its own enabled; a switched-off row creates no records. The sids of new records are in rules/synergy_sids.json (keys liv:*, append only).",
+  "enabled": true,
+  "medicine": {
+    "enabled": true,
+    "_doc": "heals strangers: the field is in the exe, True for 10 vanilla factions. Switched on for those who lack it; lines when strangers' NPCs bandage the player.",
+    "heal_factions": ["The Holy Nation", "United Cities", "Shek Kingdom", "Western Hive", "Southern Hive"],
+    "dialog_factions": ["The Holy Nation", "United Cities", "Shek Kingdom", "Western Hive", "Southern Hive", "Tech Hunters", "Anti-Slavers", "Traders Guild"],
+    "chance": 80, "repetition_limit": 2,
+    "successors": {"_doc": "Playtest word 29.11: factions that Reactive World puts in the place of a listed faction's towns (coverage list in docs/modules/data/stream-living.md) get the same field and healing lines. Fixed sids of KMM_Fix.mod: sid_base + 10*n + 0..3, never reuse n. Kral's Chosen takes Shek towns; Empire Peasants and Free Traders take United Cities towns; Flotsam Ninjas and Cannibal Hunters take Holy Nation places. Bandit, cannibal, fogman and machine owners get nothing.",
+      "sid_base": 803000, "factions": [{"n": 0, "name": "Kral's Chosen"}, {"n": 1, "name": "Empire Peasants"}, {"n": 2, "name": "Free Traders"}, {"n": 3, "name": "Flotsam Ninjas"}, {"n": 4, "name": "Cannibal Hunters"}]},
+    "modded": {"_doc": "Playtest word 29.11: third-party mod factions whose own record already has heals strangers get the healing lines (the field is not set here). Fixed sids of KMM_Fix.mod: sid_base + 10*n + 0..3, range 805000-805999; n is never reused.",
+      "sid_base": 805000, "factions": [{"n": 0, "name": "Guild of Surgeons"}, {"n": 1, "name": "Red Hive"}, {"n": 2, "name": "Desert Divers"}, {"n": 3, "name": "Skeleton Sultans"}, {"n": 4, "name": "Dark Hive"}, {"n": 5, "name": "Clownsteaders"}, {"n": 6, "name": "Cult of Fluorite"}, {"n": 7, "name": "Levi Ronin"}]},
+    "texts_start": ["Hold still, stranger. You're not dying on my watch.", "Easy now. Let me see that wound.", "Don't move. I've patched up worse."],
+    "texts_done": ["There. Walk it off, slowly.", "You'll live. Try not to bleed on the road again.", "That'll hold. Find a bed soon."]
+  },
+  "rumors": {
+    "enabled": true,
+    "_doc": "Traders and barkeepers (trade packages from diplo.json) speak of real events: the boss is dead (the synergy revenge state), the player is an enemy of a big faction (a vanilla state).",
+    "packages_role": "trade", "chance": 15, "repetition_limit": 6,
+    "papers": {"_doc": "T4 (LE7): a rumour that points at written history. Each entry names an item series and the template or town that holds it in the data (Mongrel HQ special items: Maril's Diary; holy hub hideout in The Hub: Ludin's Report; Cannibal grand wizard of Cannibal Capital: Captive's Journal). Fixed sids 829200 + 2n (dialogue), +1 (line); n is never reused. The entry is skipped when the item or the carrier is not in the merged data.",
+      "sid_base": 829200, "chance": 10, "repetition_limit": 24,
+      "entries": [
+        {"n": 0, "item": "Maril's Diary I", "carrier": "Mongrel HQ", "texts": ["They say Mongrel's headquarters keeps old diary pages.", "Old diary pages are kept at the Mongrel headquarters, I hear."]},
+        {"n": 1, "item": "Ludin's Report I", "carrier": "holy hub hideout", "texts": ["A Holy Nation hideout keeps old paladin reports, I hear.", "A High Paladin's reports on the Hub are still out there, they say."]},
+        {"n": 2, "item": "Captive's Journal I", "carrier": "Cannibal grand wizard", "texts": ["Captives' journals turn up in the Cannibal Capital, they say."]}
+      ]},
+    "boss_dead": ["Heard the news? {name} is dead. Somebody finally did it.", "They say {name} won't be giving orders anymore.", "{name}'s crew is scattered. The roads might get quieter. Or worse."],
+    "player_enemy": {
+      "The Holy Nation": ["Keep your head down. The Holy Nation wants yours.", "Paladins were asking about people like you."],
+      "United Cities": ["Samurai have your description. Don't linger in the cities.", "The Lords want you found. I never saw you."],
+      "Shek Kingdom": ["The Shek speak of you. Not kindly.", "If you walk into Shek country, they will be waiting."],
+      "Traders Guild": ["The Guild has put the word out on you. Pay in cash.", "Traders Guild men were here. Asking about you."],
+      "Western Hive": ["The Hive drones stop talking when your name comes up.", "Hivers won't trade with your kind now."]
+    }
+  },
+  "aftermath": {
+    "enabled": true,
+    "_doc": "After a gang boss dies (the revenge state), in the biomes where its squads roam, gang remnants appear: copies of the weakest own roaming squads of its faction (marauders - the weakest, drifters - the next; no squad or region - skipped). Big factions are skipped; a region wider than max_biomes - skipped.",
+    "skip_factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Anti-Slavers", "United Heroes League"],
+    "max_biomes": 8,
+    "weight": 0.5,
+    "max_per_biome": 3, "share_cap": 0.08,
+    "_cap_doc": "T-010 step 6: at most 3 dead bosses make remnants in one biome and all remnants together take at most 8 % of its spawn weight (identical marauder and drifter copies stacked in shared biomes)",
+    "carrion": {
+      "enabled": true,
+      "_doc": "T8: one pack of carrion eaters per dead boss, a copy of the region's own animal-only squad whose name matches name_rx (hyenas, jackals, wild dogs), gated by the boss state, spawning only in the biomes where the source already spawns, at weight x its chance, up to share_cap of a biome's spawn weight (on top of its own accounting with the remnants).",
+      "name_rx": "hyena|jack|bog dog|dune dog|boneyard wolf|wolf pack|carrion",
+      "skip_rx": "puppy|hatchling|lone ",
+      "weight": 0.4, "share_cap": 0.04
+    }
+  },
+  "arrival": {
+    "enabled": true,
+    "_doc": "The player's squad entering a biome where the dead boss's gang roams: a vanilla arrival dialog (a monologue of the player's fighter, packages Player THUG, Player Miu, Player CIVILIAN), the condition is the boss's revenge state. The name and region come from the data (the biomes of the roaming squads of its faction), as in aftermath.",
+    "packages": ["Player THUG", "Player Miu", "Player CIVILIAN"],
+    "skip_factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Anti-Slavers", "United Heroes League"],
+    "max_biomes": 8, "max_per_biome": 2, "region_names": 3,
+    "chance": 35, "repetition_limit": 2,
+    "texts": ["They say {name}'s crew is scattered here.", "{name} is dead. His people are still out here somewhere."],
+    "region_texts": ["{name}'s crew is scattered across {region}. Keep your eyes open."]
+  },
+  "beasts": {
+    "enabled": true,
+    "_doc": "K7 (lore-events 10): a beast book and the creature agree. Only entries where the book names the place and the same biome group holds the creature's homeless spawn in the merged data: Legend of the Foulhound (area of Vain) and Foulhound Pack in Vain. Not built, no matching spawn: Mist Ghoul (the book says misty caverns west of the Holy Nation plains; spawns sit in Obedience and the Fog Islands), Forsaken Howler (Tarsands; Lost Howler spawns elsewhere), Grievewraith (ruins of the central plains), Headless Ancient (no creature). Vanilla arrival dialog of the biome group, spoken by the player's own people (packages as the row arrival). Fixed sids 829300 + 2n (dialogue), +1 (line).",
+    "sid_base": 829300, "chance": 35, "repetition_limit": 2,
+    "packages": ["Player THUG", "Player Miu", "Player CIVILIAN"],
+    "entries": [
+      {"n": 0, "biome": "Vain", "spawn": "Foulhound Pack", "book": "Legend of the Foulhound",
+       "texts": ["Foulhounds, they say. Rotting flesh, jerky movements. Easy to distract, the book said.", "Vain has foulhounds. Hostile, but they lose interest quickly. So the book says."]}
+    ]
+  },
+  "bars": {
+    "enabled": true,
+    "_doc": "Survivors of a dead boss's gang (variants by its tier, survivors) sit in the bars of the nearest towns as wanderers with the vanilla mercenary package (hired the vanilla way). A beaten gang fighter who has already met the player asks to join the squad.",
+    "skip_factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Anti-Slavers", "United Heroes League"],
+    "survivors": {"_doc": "playtest 19.11 (evening, docs/architecture.md \"Gang survivors in bars\"): the survivors' composition - by the tier of the fallen chief T1-T4 (boss: his STATS skill to skill_full, the mean tier of his gear to gear_full by tools/arms_audit.py, gang strength log10(fighters x (1 + the mean tier of their gear)) to force_full; the mean of the three, bounds bounds). Gang fighters (not unique, without a faction of their own, not beasts by exclude_rx, not non-combat by role_rx, not only forbidden races) are split by strength into thirds: recruit, middle, veteran. SQUAD_TEMPLATE variants per chief with a chance into TOWN bar squads (v1 %) by tier: recruits (a record already in the save), seasoned, veterans, returners (only T4 and only if the chief has relic or power armour: it is on his men, up to max_size fighters). Fighter copies: bounty 0; in bars gear is not above the variant's max_tier, without RELIC and power armour (power_rx). Playtest 21.11 (pa_zone in rules/streams/fix.json): returners (the chief's armour) and veterans, if their fighters wear power armour or RELIC (the share of weight in the slot >= pa_zone.wear_share_min), do not go to bars: this is a rare Drifters squad in the homeless spawns of the remote biome nearest to the gang (first a biome without own squads with power armour, within the pa_zone budget), weight remote.weight, AI remote.ai (Patrol map (short range): does not enter towns), own gear. The bars are towns of the nearest towns (town_types) to the gang's towns and biomes; a town whose faction is at hostile_max or below with the gang or with Drifters is skipped. AI - packages ai_from by ai_rx.",
+      "boss": {"skill_full": 100, "gear_full": 4, "force_full": 2000, "bounds": [0.5, 0.62, 0.75]},
+      "variants": {
+        "recruits": {"chance": {"T1": 8, "T2": 7, "T3": 6, "T4": 5}, "max_tier": "T2", "members": [["recruit", 1, 3]]},
+        "seasoned": {"chance": {"T2": 5, "T3": 5, "T4": 5}, "max_tier": "T3", "members": [["middle", 1, 2], ["recruit", 0, 2]]},
+        "veterans": {"chance": {"T3": 3, "T4": 2}, "max_tier": "T4", "members": [["veteran", 1, 1], ["middle", 1, 2], ["recruit", 0, 1]]},
+        "returners": {"chance": {"T4": 3}, "max_tier": "T4", "max_size": 3, "members": [["veteran", 1, 3]]}
+      },
+      "towns": 3, "town_types": [2, 3], "hostile_max": -50, "successor_towns": true, "successor_skip": ["Raptors"],
+      "power_rx": "power ?armou?r|power (combat|boots|helm|leg|gaunt|greave|claw|fist|liner)|terminator|astartes|mark[- ]?x |mkx",
+      "exclude_rx": "beast|animal",
+      "role_rx": "pacifier|bouncer|barman|bartender|barkeep|shop|trader|merchant|vendor|smuggler|civilian|slave|prison|cook|farmer|worker|peasant|doctor",
+      "ai_from": "3950-gamedata.base", "ai_rx": "hang out in a bar",
+      "remote": {"ai": "2672-gamedata.base", "weight": 1}},
+    "remnant_faction": "51707-rebirth.mod", "remnant_package": "16151-Dialogue.mod",
+    "join": {
+      "enabled": true, "chance": 3, "repetition_limit": 4, "score_bonus": 40,
+      "ask": ["You beat me fair. My crew is done for anyway... Got room for one more?", "I've seen you before. Twice now you've put me down. Maybe I should be fighting with you."],
+      "yes": ["Get up. You're with us now."],
+      "no": ["Crawl back to your gang."],
+      "ok": ["I'll follow. You won't regret it."],
+      "bye": ["Your loss."]
+    }
+  },
+  "law": {
+    "enabled": true,
+    "_doc": "Street patrols search: the vanilla gate guard search (HN, UC, Shek) also starts at a patrol when the player has a contraband item of his culture. Bounty hunters roam in the biomes of big factions.",
+    "chance": 15, "repetition_limit": 4, "score_bonus": 30, "roads_only": true,
+    "searches": [
+      {"package": "15760-Dialogue.mod", "dialogue": "52700-Dialogue.mod"},
+      {"package": "9831-Dialogue.mod", "dialogue": "6697-Dialogue.mod"},
+      {"package": "5210-gamedata.base", "dialogue": "6697-Dialogue.mod"},
+      {"package": "41685-Dialogue.mod", "dialogue": "9553-Dialogue.mod"}
+    ],
+    "bounty_hunters": {"enabled": true, "squad": "5337-gamedata.base", "factions": ["United Cities", "The Holy Nation", "Shek Kingdom"], "weight": 5}
+  },
+  "road_hunters": {"enabled": true, "_doc": "docs/decisions/0013 stage 1 (playtest word 28.11): road bounty hunters take the wanted alive, the player's characters and NPCs by one law. Only their road packages (signal in road_signals: 6 patrol, 16 town to town; bar, retreat and anything added later stay) become own copies with the goals (task, hour from, hour to, weight, values of the vanilla law add-on 18887) added: 1531905 urgent cage, 2791 put the carried one in a bed (weight under the cage task: a fallback where no cage is found), 3391 set him down when he can walk, 1360 medic (a hunter bandages the captive before and while carrying him, playtest word 28.11: a dead one pays half; both source packages hold it already, listed so a copy never loses it; the hunters carry 2 standard first aid kits each). No package task orders a bandage on a carried prisoner: the heal on carry that developer notes describe is taken as engine behaviour of the carry and cage jobs, not guaranteed by data. Shared packages are not edited. Own dialogue package on the squad leader, event 44 bounty spotted, any target type: tier by the bounty (over and under are exclusive), chance_permanent = share of leaders who have the line at all; chase adds the endless chase to the arrest action (off: road squads are not dragged across zones; vanilla hunter lines keep their own). Allies, loved ones, slaves, prisoners and the downed are skipped; the game has no condition for a target already carried. No hunt task 12587: the tiered line alone decides who is arrested (as the vanilla law road patrols arrest by line, 13825 / 13831). The leader says it only outside non-player towns and without a hired contract. repetition_limit is DialogRepetitionEnum (fcs): 4 = one week. The vanilla hunter dialogues 18435 / 18322 on the shared package 10183 are left as they are and still run their endless chase on adventurer targets. Records have fixed sids from sid_base (not the synergy registry): packages +10*squad+n, dialogues +100, lines +110, effects +120, package +130, conditions +200+6*condition+3*who+compare. Not seen in game: the arrest action without the hunt task, the line between NPCs.",
+   "squads": ["5337-gamedata.base", "95749-rebirth.mod"],
+   "road_signals": [6, 16],
+   "sid_base": 793000,
+   "package_prefix": "KMM road hunters: ",
+   "goals": {
+    "Leader AI Goals": [["1531905-rebirth.mod", 0, 24, 50], ["2791-gamedata.base", 0, 24, 10], ["3391-gamedata.base", 0, 24, 0], ["1360-gamedata.base", 0, 24, 0]],
+    "Squad AI Goals": [["1531905-rebirth.mod", 0, 24, 50], ["2791-gamedata.base", 0, 24, 10], ["3391-gamedata.base", 0, 24, 0], ["1360-gamedata.base", 0, 24, 0]]
+   },
+   "dialogue": {"package_name": "KMM road hunters arrest", "repetition_limit": 4, "score_bonus": 20, "tiers": [
+    {"key": "low", "over": 0, "under": 4000, "chance_permanent": 10, "chase": false, "texts": ["That face is on a notice. Small money, still money. Hold still.", "You are worth a few cats in a cage. Come here."]},
+    {"key": "mid", "over": 3999, "under": 25001, "chance_permanent": 45, "chase": false, "texts": ["I know that face. There is a price on it. Take it alive.", "Wanted. The cage pays for a breathing one. Get them.", "Drop what you are doing. You are coming to a cell."]},
+    {"key": "high", "over": 25000, "chance_permanent": 85, "chase": false, "texts": ["That is the big one. Alive, you hear me? Alive.", "A fortune just walked past us. Run it down and cage it.", "Your head is a winter's food. You come with us breathing."]}
+   ]}
+  },
+  "street": {
+    "enabled": true,
+    "_doc": "Stage 7 of ADR 0013 (player word 28.11): rare searches in town streets, non-player. A patrol (the same four packages as law) in a foreign town stops a passer-by: a search by the vanilla gate tree (without the condition \"has contraband\": the clean are searched too; contraband is decided by the engine by ITEMS_CULTURE, by items) or a face check by DC_BOUNTY_AMOUNT_ACTUAL: below 4000 rarely, 4000-25000 sometimes, above 25000 usually, the answer ARREST_TARGET (+ CRIME_ALARM). Target: the player and NPCs (NPCs without a search tree: only the face check and a line). Not allies, not knocked out, not prisoners. Frequency: a dialogue chance of 5 % (NPC 3 %), repeat once a week, one at a time; law (carriers) stays only on roads (roads_only). The sids are fixed 795000-795999 in KMM_Fix.mod.",
+    "sid_base": 795000, "perceived_gate": true, "rank_pass": {"15760-Dialogue.mod": 3, "9831-Dialogue.mod": 3, "5210-gamedata.base": 3}, "chance_player": 5, "chance_npc": 3, "repetition_limit": 4, "score_bonus": 30, "face_score": 50,
+    "tiers": [
+      {"min": 500, "max": 4000, "chance": 10, "alarm": false, "texts": ["Wait. That face... I think I have seen it on a notice. Come with me.", "Hold on. I know you from a wanted list, I think. Do not move."]},
+      {"min": 4000, "max": 25000, "chance": 35, "alarm": true, "texts": ["I know that face. You are on the lists. Stay where you are!", "Stop. Your face is on a bounty notice. You are coming with me."]},
+      {"min": 25000, "chance": 85, "alarm": true, "texts": ["I know that face! You are wanted! Seize them!", "That face... it is on every poster. Do not let them leave!"]}
+    ],
+    "flavour_texts": ["Hold it. Let me see what you carry.", "Stand still. A routine check.", "Show me your hands. The patrol is looking at everyone today."]
+  },
+  "carriers": {
+    "enabled": true,
+    "_doc": "criminal-paths item 6 (playtest 29.11): the four law patrols also search NPC carriers on roads (outside towns): a squad carrying an item its culture bans gets a bounty and is arrested. The player is searched by `law`. Fixed sids 815000-815299.",
+    "sid_base": 815000, "chance": 12, "repetition_limit": 4, "score_bonus": 30, "bounty": 3000,
+    "texts": ["Halt. What is in that pack? ... Contraband. You are under arrest.", "Stop there. I smell the swamp on you. Open the bags... Smuggler. Hold still.", "Patrol. Show me your cargo. Banned goods, I see. Come with me."]
+  },
+  "beggars": {
+    "enabled": true,
+    "_doc": "Hunger on the roads (docs/ideas/hunger-world.md 3.3, playtest course 29.11). Packages of drifters, refugees, wandering citizens and the vanilla beggar: a speaker that is itself starving (DC_STARVING on the speaker; Tempo drains NPCs) asks a fed passer-by for food. Player target: pay cats (DA_TAKE_MONEY, relations up), take a lone speaker along (DA_JOIN_SQUAD_FAST) or refuse (a calm speaker may attack). NPC target: a plea and sometimes an attack. Starving bandit mobs demand cats from the player. The engine has no give-food dialogue action; real feeding is the runtime's. Fixed sids 817000-817999 in KMM_Fix.mod.",
+    "sid_base": 817000, "chance_player": 25, "chance_npc": 8, "chance_demand": 20, "repetition_limit": 4, "score_bonus": 20,
+    "beg_pay": 50, "demand_pay": 150, "demand_bands": [5000, 20000, 50000, 100000], "demand_share": 0.1, "relations_paid": 3, "relations_fought": 3, "refusal_fight_chance": 30, "npc_fight_chance": 15,
+    "beg_packages": ["3951-gamedata.base", "50062-Dialogue.mod", "58807-Dialogue.mod", "4575-dialogue-02.mod"],
+    "demand_packages": ["3781-gamedata.base"],
+    "demand_faction": "1305-gamedata.base",
+    "texts": {
+      "plea": ["Spare some food? Anything.", "Please. We have not eaten in days.", "You look fed. Have pity on a hungry traveller."],
+      "npc_plea": ["Spare a crust? We are starving.", "Anything to eat? Please.", "Friend, a little food. Just a little."],
+      "pay": "Here, {n} cats. Buy bread.",
+      "thanks": ["Thank you. I will remember it.", "Bless you. That is a meal."],
+      "take": ["Come with us. There is food at our camp."],
+      "joined": ["Truly? Yes. Thank you!"],
+      "refuse": ["I have nothing to spare."],
+      "refused": ["Damn you, then.", "Rot in the sand."],
+      "grab": ["Then I will take it myself!", "Hand it over, or I take it!"],
+      "demand": ["Food. Or cats. Now.", "We are starving. Pay up, or we take it."],
+      "demand_ack": ["...Go. Before I change my mind."],
+      "demand_attack": ["Then we take it from your corpse!"]
+    }
+  },
+  "prices": {
+    "enabled": true,
+    "_doc": "Price gradient: cheaper what a faction's land produces, dearer what it lacks (the percent in val0, as in vanilla). A good already named in the culture is not touched. empire lawless (by residents of base towns): The Free City hydroponics gives Greenfruit, ruins and technicians' workshops (Expedition 4/5, The Old Prison, World's Ruin, The Free City) give parts; there is no bakery or farm shop as a resident. empire but more worldly (Free Traders towns: Holy Mines and Slave Farm S in their capture): farm residents and a bakery, no smiths and armourers. Flat places (E13, 02.12): Cult (7 TOWN records: Cult Village, Farming Village cult, Brink Cultists; farming villages) cheap grain and greens, dear iron; Machinist (the Machinists faction) cheap parts, dear food; ashland (Sniper Tower, Barrier Tower, Ancient Ruins: outposts without production) food dearer. Trade Ninjas, Mongrel, Resort Island unchanged: the data do not say what they produce.",
+    "cultures": {
+      "holy": {"Wheatstraw": 70, "Bread": 80, "Cactus Rum": 140, "Steel Bars": 125, "Armour Plating": 120},
+      "empire": {"Rice Bowl": 80, "Fabrics": 85, "Bread": 115, "Iron Plates": 110},
+      "shek": {"Iron Plates": 80, "Steel Bars": 85, "Armour Plating": 85, "Bread": 125, "Fabrics": 120},
+      "Western Hive": {"Bread": 85, "Wheatstraw": 85, "Steel Bars": 130, "Leather": 120},
+      "empire lawless": {"Greenfruit": 90, "Electrical Components": 90, "Gears": 90, "Bread": 115, "Wheatstraw": 115},
+      "empire but more worldly": {"Wheatstraw": 85, "Bread": 90, "Iron Plates": 110, "Steel Bars": 115},
+      "Cult": {"Wheatstraw": 75, "Greenfruit": 85, "Bread": 85, "Iron Plates": 120, "Steel Bars": 125},
+      "Machinist": {"Gears": 85, "Electrical Components": 85, "Iron Plates": 90, "Bread": 120, "Wheatstraw": 120},
+      "ashland": {"Bread": 125, "Wheatstraw": 125, "Greenfruit": 120}
+    }
+  },
+  "slavery": {
+    "enabled": true,
+    "_doc": "The abolitionists answer: a territorial assault of Anti-Slavers on a player who is an ally of the slave traders (a copy of the vanilla Anti Slaver Assault (Enemy), the condition \"the player is an enemy of Anti-Slavers\" replaced by \"the player is an ally of Slave Traders\").",
+    "faction": "Anti-Slavers", "campaign": "64409-Dialogue.mod", "world_state": "64400-Dialogue.mod",
+    "drop_state_rx": "enemy of Anti|Bo, Grey",
+    "name": "KMM abolitionists answer slavers' ally", "chance_per_day": 0.03
+  },
+  "wardens": {
+    "enabled": true,
+    "_doc": "docs/ideas/cages-and-beasts.md. free (L11): Shek Kingdom squads (not the Holy Nation, which keeps slaves) on the shared road patrol packages 2672 and 5201 get own copies with LIBERATE_ALL_THE_PRISONERS (96796, weight 0 as the Anti-Slaver patrol). eat (L12): EAT_A_RANDOM_CAGE_OCCUPANT at a sensible rate (97900, enum 282; vanilla fish residents hold it at 0-24 h, weight 100-150) added in place to the Cannibals at home packages that hold cages, except those that already hold the vanilla KILL_A_RANDOM_CAGE_OCCUPANT (enum 135: home 2677, lab 50606, skinbandits THRONE 66542), which would empty the cages twice as fast; vanilla refs are not removed, so only skinbandits hidden 1531903 gets it (map audit 01.12); one law, the player's captives too. BEAT_CAGE_OCCUPANT is not used (adds nothing over eating). The death task KILL_A_RANDOM_CAGE_OCCUPANT is not built: no field of a task or package counts days. Fixed sids 819000-819099.",
+    "sid_base": 819000, "prefix": "KMM liberators: ",
+    "free": {"task": "96796-rebirth.mod", "factions": ["Shek Kingdom"], "packages": ["2672-gamedata.base", "5201-gamedata.base"]},
+    "eat": {"task": "97900-rebirth.mod", "skip_enum": 135, "packages": ["2677-gamedata.base", "50606-rebirth.mod", "66542-rebirth.mod", "1531903-rebirth.mod"], "from": 0, "to": 24, "weight": 100}
+  },
+  "ko_eat": {
+    "enabled": true,
+    "_doc": "K6(b), docs/ideas/cages-and-beasts.md. Vanilla task EAT_A_RANDOM_KO_BODY (43893, eating any bodies, enum 233) has no vanilla user (merged data: 3 third-party packages only, none for wolves). It is added in place to the package 96239 wolf patrol aggressive day (no smell) (squads Wolf Swarm, Bloodhound Swarm, Striped Hound Swarm): leader weight 60, below eating corpses 80 and the attack goal 90, so a pack eats a downed body only when no fight is left; the squad goal weight 0 as for corpses. The player's downed squad counts as a body too: that is the point (a lost fight against wolves is not safe). Unproven: that the engine runs the task as the name says. Passive sign: build counters liv_ko_eat_packages 1, liv_ko_eat_squads 3; in a save the package holds the task.",
+    "task": "43893-rebirth.mod", "package": "96239-rebirth.mod", "from": 0, "to": 24, "weight": 60
+  },
+  "mob": {
+    "enabled": true,
+    "_doc": "docs/ideas/law-and-rank.md (L13 mob justice, playtest word 30.11). United Cities poor-town residents (the malnourished squad copies of __world reactions Slavers.mod: civilians, shop and bar staff, storehouse, farm; only those with no dialogue squad of their own, never Shinobi Thieves) get one own dialogue package KMM witness of a theft with the vanilla vigilante thief dialogue 16200 on event 43 (crime alarm, arrest). A leader without a leader dialogue gets it too. No Holy Nation or Shek part, no swamp part (no poor swamp variant in the data, Manhunter Base is not among the towns of these copies). Unseen: the arrest between NPCs. Fixed sid 819100 in KMM_Fix.mod.",
+    "sid_base": 819100, "dialogue": "16200-Dialogue.mod", "name": "KMM witness of a theft",
+    "mod": "__world reactions Slavers.mod", "name_suffix": "(malnourished)",
+    "name_rx": "(?i)storehouse|bar|shop|civilian|farmer", "skip_factions": ["Shinobi Thieves"]
+  },
+  "rank": {
+    "enabled": true,
+    "_doc": "docs/ideas/law-and-rank.md (W14, playtest word 30.11): a build mechanic, not a lore fact. Every reply line that holds DA_PAY_BOUNTY and is reached from the police (Police Sergeant, Police Chief, Levi Police Station Tower) or the Holy Nation inquisitors (Inquisitor homestation stay) gets DA_INCREASE_FACTION_RANK +1 (own effect record 819240). The lines are shared: the speaker's own faction takes the point, and the data has no cap field, so the cap at the faction's num ranks (Holy Nation 5, United Cities 8) is the engine's: unproven. Nothing lowers or reads rank, no Shek rank (it has none).",
+    "sid_base": 819100, "step": 1,
+    "roots": ["Police Sergeant", "Police Chief", "Levi Police Station Tower", "Inquisitor homestation stay"],
+    "lower": {"_doc": "W14 (playtest word 01.12, refine the vanilla levers): a crime booked by the law of the Holy Nation or the United Cities lowers that faction's rank by one: every line that holds DA_ASSIGN_BOUNTY in the vanilla gate search trees (Holy Nation gate 52700, United Cities Drug bust bribe 6697) gets DA_INCREASE_FACTION_RANK with step -1 from one own record (828700). Unproven: no vanilla line uses a negative step, the negative titles (Trouble-Maker .. Enemy of the State; Malcontent .. The Devil) exist in the faction data. Shek has no rank and is not listed.",
+              "sid_base": 828700, "step": -1, "dialogues": ["52700-Dialogue.mod", "6697-Dialogue.mod"]},
+    "pass": {"_doc": "W14: rank opens a gate. The same two gate search dialogues take DC_FACTION_RANK (target) < min (own record 828701): Holy Nation min 3 (Faithful), United Cities min 3 (Soldier; three hand-ins from Foreigner). The street dialogues of living `street` use the same numbers (street.rank_pass). Unproven: the condition reads the rank in the speaker's faction.",
+             "sid_base": 828701, "rows": [{"dialogue": "52700-Dialogue.mod", "min": 3}, {"dialogue": "6697-Dialogue.mod", "min": 3}]}
+  },
+  "bribe": {
+    "enabled": true,
+    "_doc": "docs/ideas/law-crime.md idea 11 (L13, playtest word 01.12 refine, no second system). The vanilla dialogue 42197 Bribe guard intruder shoo (no holder anywhere; text: a guard finds a stranger in the building, 1000 cats and he looks away, TAKE_MONEY and no bounty; the refusal branch books 500) is copied to one own dialogue on event 9 (shoo from my building) in one own package (828600), held by the guard squads of the poor United Cities town copies (Barracks UC, Police Station Tower, Empire Gate guard of __world reactions Slavers.mod, the malnourished copies) and the swamp gate guards 51836. Only a speaker who is not honourable (DC_PERSONALITY_TAG 1 on the speaker, read per character by the engine) takes it; the Holy refusal reply 42207 of the tree gets the honourable condition so it cannot be drawn; the repeat is bounded by chance temporary and the repetition limit (2 = 6 h) and the line's own chance permanent 50 (half of the guards ever). Squads whose leader's PERSONALITY lists HONORABLE under always are skipped; leaders without a personality record cannot be read (counter personality_unread), so the town variants alone restrict them. Not attached: Drug bust bribe (already on the Empire gate guards, and on the town patrols by `street`) and traitorous shopguard bribe (a third-party test dialogue, no package holds it, its event condition 17 is not in docs/engine).",
+    "sid_base": 828600, "dialogue": "42197-Dialogue.mod", "refusal": "42207-Dialogue.mod", "name": "KMM guard for sale", "dialogue_name": "KMM bribe guard intruder",
+    "chance": 40, "repetition_limit": 2, "score_bonus": 40,
+    "mod": "__world reactions Slavers.mod", "names": ["Barracks UC (malnourished)", "Police Station Tower (malnourished)", "Empire Gate guard (malnourished)"],
+    "sids": ["51836-rebirth.mod"]
+  },
+  "races_add": {
+    "enabled": true,
+    "_doc": "FACTION races: small weights of races that the lore ties to the faction (tools/streams/living.py, row after slavery; entries of forbidden races, missing records and races already listed are skipped). Shek Kingdom 100 Shek: Enforcer 4 (the description of 39-Leviathan Ronin says the Enforcer descendants mutated into Shek; Mercenary Guild (relation 100 to Shek) lists Enforcer 5; the Airnagard bar of Final Enforcers recruits for Shek Kingdom). Nomads 100 Greenlander + 20 Scorchlander: Skeleton 3 and Hive Worker Drone 3 (allies Nomadic Skeletons and Western Hive, relation to Western Hive 50; they roam Sinkuun, Grey Desert, Dreg); the list is 126 afterwards. The weights are the share of the sum. Checked in data 27.11: the races exist, are not in fix race_unlink, and the same Skeleton and Hive Worker Drone sids are listed by ~40 vanilla and mod factions. [?] that the engine picks a race of a character without its own race by these weights: nothing in docs/engine confirms it (fcs.def field only); the data around it (about 76 of 80 Nomad squad members have no race, 2 of 110 of Shek Kingdom) fit that use.",
+    "add": [
+      {"faction": "Shek Kingdom", "race": "39-Leviathan Ronin (Reloaded).mod", "weight": 4},
+      {"faction": "Nomads", "race": "17946-stick_people.mod", "weight": 3},
+      {"faction": "Nomads", "race": "18960-gamedata.base", "weight": 3}
+    ]
+  },
+  "frontline": {
+    "enabled": true, "sid_base": 797000, "total_cap": 0.08,
+    "_doc": "Playtest word 29.11, wave A of the build queue (tools/streams/frontline.py): state-gated biome spawns, world side only. antislaver: patrol copies where a master's caravan walks (Tinfist and the caravan's masters alive); caravan biomes read in the data 29.11, Empire (spawn weight 3) and The Swamp (a third-party child quest state) left out. wars: only pairs at -100 both ways that rarely meet at the start (Holy Nation / Shek in Okran's Gulf, where Seta holds off the Shek, and the Border Zone; Holy Nation / United Cities in Skimsands); Bast and Shek / Berserkers already meet often. fall: freed slaves on a fallen master's caravan ground, a starving column in the Great Desert after Longen (Heft's famine), predator packs already listed in the same Holy biome after the Holy Lord; Tengu's fall is not added (third-party rows cover it). inquisitors: more biome entries for the two roaming templates, their own states. Weights are shares of the biome's spawn sum: a group adds at most `cap`, all groups at most `total_cap`; `n` is the fixed sid offset (sid_base + n of KMM_Fix.mod), never reuse a number.",
+    "liberate": {"enabled": true, "faction": "Anti-Slavers", "package": "1535071-__November6.mod", "sid_base": 809000, "chance": 70, "repetition_limit": 4, "score_bonus": 30,
+      "texts": ["That one goes nowhere in your arms. Blades out!", "Another body on its way to a chain. Cut the carrier down!", "No one is carried to market past us."]},
+    "groups": {
+      "antislaver": {"enabled": true, "cap": 0.03, "counts": [], "entries": [
+        {"n": 0, "name": "Anti-slaver road patrol", "squad": "1532946-__world reactions NE.mod", "states": [["1533661-__world reactions Slavers.mod", 1], ["59585-Dialogue.mod", 1]], "biomes": {"The Great Desert": 3, "Heng": 3, "Grey Desert": 3, "The Outlands": 3}},
+        {"n": 1, "name": "Anti-slaver road patrol", "squad": "1532946-__world reactions NE.mod", "states": [["1533661-__world reactions Slavers.mod", 1], ["1533502-__world reactions Slavers.mod", 1]], "biomes": {"Grey Desert": 2, "Stormgap Coast": 3}},
+        {"n": 2, "name": "Anti-slaver road patrol", "squad": "1532946-__world reactions NE.mod", "states": [["1533661-__world reactions Slavers.mod", 1], ["1533507-__world reactions Slavers.mod", 1], ["1533504-__world reactions Slavers.mod", 1]], "biomes": {"Heng": 3}},
+        {"n": 3, "name": "Anti-slaver road patrol", "squad": "1532946-__world reactions NE.mod", "states": [["1533661-__world reactions Slavers.mod", 1], ["1533503-__world reactions Slavers.mod", 1], ["5000212-Bandit Variety.mod", 1]], "biomes": {"The Great Desert": 3}},
+        {"n": 4, "name": "Anti-slaver road patrol", "squad": "1532946-__world reactions NE.mod", "states": [["1533661-__world reactions Slavers.mod", 1], ["1533506-__world reactions Slavers.mod", 1]], "biomes": {"The Hook": 20}},
+        {"n": 5, "name": "Anti-slaver road patrol", "squad": "1532946-__world reactions NE.mod", "states": [["1533661-__world reactions Slavers.mod", 1], ["1533501-__world reactions Slavers.mod", 1]], "biomes": {"The Hook": 20}}
+      ]},
+      "wars": {"enabled": true, "cap": 0.05, "counts": [], "entries": [
+        {"n": 100, "name": "Holy war band", "squad": "1532650-__world reactions.mod", "states": [["57392-rebirth.mod", 1], ["1532623-__world reactions.mod", 1]], "biomes": {"Border Zone": 4}},
+        {"n": 101, "name": "Shek war band", "squad": "51321-rebirth.mod", "states": [["1532623-__world reactions.mod", 1], ["57392-rebirth.mod", 1]], "biomes": {"Border Zone": 4}}
+      ]},
+      "fall": {"enabled": true, "cap": 0.03, "counts": [], "entries": [
+        {"n": 200, "name": "Freed slaves", "squad": "54468-Dialogue.mod", "states": [["1533506-__world reactions Slavers.mod", 0]], "biomes": {"The Hook": 15}},
+        {"n": 201, "name": "Freed slaves", "squad": "54468-Dialogue.mod", "states": [["1533501-__world reactions Slavers.mod", 0]], "biomes": {"The Hook": 15}},
+        {"n": 202, "name": "Freed slaves", "squad": "54468-Dialogue.mod", "states": [["1533502-__world reactions Slavers.mod", 0]], "biomes": {"Grey Desert": 3, "Stormgap Coast": 3}},
+        {"n": 203, "name": "Freed slaves", "squad": "54468-Dialogue.mod", "states": [["1533507-__world reactions Slavers.mod", 0]], "biomes": {"Heng": 5}},
+        {"n": 204, "name": "Freed slaves", "squad": "54468-Dialogue.mod", "states": [["1533503-__world reactions Slavers.mod", 0]], "biomes": {"The Great Desert": 5}},
+        {"n": 210, "name": "Starving column", "squad": "1307-gamedata.base", "states": [["59585-Dialogue.mod", 0]], "biomes": {"The Great Desert": 8}}
+      ]},
+      "inquisitors": {"enabled": true, "cap": 0.04, "counts": ["1532651-__world reactions.mod", "1412-gamedata.base", "47-KMM_Relics.mod"], "entries": [
+        {"squad": "1532651-__world reactions.mod", "biomes": {"Arm of Okran": 1, "Bast": 3}},
+        {"squad": "1412-gamedata.base", "biomes": {"Okran's Pride": 3, "Bast": 3, "Skimsands": 2}}
+      ]},
+      "hunger": {"enabled": true, "cap": 0.03, "counts": [], "_why": "Hunger makes robbers (criminal-paths 4.10): the regions where at most a quarter of the placed towns (3 or more) have a farm or food building (rules/town_production.json, makes.food; tools/test/test_hunger_robbers.py derives the list), get more of the vanilla Starving Bandit squads, none that the biome already lists (the group adds a squad only where it is absent), no states and no new records: tools/streams/gang_fates.py horde thinned and swelling act on them as on the rest. Hives (Greyshelf) left out.",
+        "entries": [
+        {"squad": "1307-gamedata.base", "biomes": {"Sonorous Dark": 5, "Stenn Desert": 6, "Leviathan Coast": 3}},
+        {"squad": "46046-rebirth.mod", "biomes": {"Arm of Okran": 1, "Okran's Gulf": 3}},
+        {"squad": "1308-gamedata.base", "biomes": {"Skinner's Roam": 4}},
+        {"squad": "2852-gamedata.base", "biomes": {"Border Zone": 1}}
+      ]}
+    }
+  },
+  "roads": {"enabled": true, "_doc": "docs/ideas/synthesis.md wave A (E3, H1, K2, E5; playtest word 29.11), tools/streams/roads.py. Data only, new game.",
+    "masters": {"enabled": true, "_doc": "Travelling trader squads without any world state get the alive-state of the boss the data already names for the faction (its squads or its character's own state). Factions with no named boss stay as they are.",
+      "bosses": [
+        {"faction": "Western Hive", "state": "1531881-rebirth.mod"},
+        {"faction": "Grayflayers", "state": "64340-Dialogue.mod"},
+        {"faction": "Hounds", "state": "5000279-Bandit Variety.mod"},
+        {"faction": "Slave Traders", "state": "59585-Dialogue.mod"}]},
+    "holds": {"enabled": true, "_doc": "TOWN types 1 (outpost) and 6 (military) with residents and no roaming squads get one squad their faction already roams elsewhere (package signals 4, 6, 16; never camp, raid or occupy squads).",
+      "types": [1, 6], "travel_signals": [4, 6, 16], "skip_signals": [26, 27, 29, 30], "count": 1, "per_region": 1, "max_places": 12, "skip_places": ["Narko's Trap"]},
+    "herds": {"enabled": true, "_doc": "Prey herds (goats, bulls, garru, swamp turtles) whose weight in a vanilla region fell below share_of_vanilla of the vanilla share get it back; all additions of a biome at most biome_cap of its weight.",
+      "share_of_vanilla": 0.5, "biome_cap": 0.05,
+      "squads": ["42263-rebirth.mod", "4005-gamedata.base", "18875-rebirth.mod", "42202-rebirth.mod", "50247-rebirth.mod", "18005-rebirth.mod", "51641-rebirth.mod", "64862-rebirth.mod", "64863-rebirth.mod"]},
+    "taxes": {"enabled": true, "_doc": "A travelling City Tax Collectors copy: wanders between towns, the prefect carries a money item, no tax dialogue package (13 charges on a talk anywhere).",
+      "sid_base": 800000, "name": "City Tax Collectors (road)", "squad": "63-City Tax Collector.mod", "leader": "12-City Tax Collector.mod",
+      "money_min": 1000, "money_max": 2500, "ai": ["2675-gamedata.base", "14499-gamedata.base", "1-KMM_Behavior.mod"], "dialog": ["15711-Dialogue.mod", "12491-Dialogue (10) (2).mod", "13612-Escapes.mod"],
+      "drop_packages": ["13-City Tax Collector.mod"], "state": "59583-Dialogue.mod", "towns": ["Stoat", "Brink", "Drin"]}
+  },
+  "bridge": {
+    "enabled": true,
+    "_doc": "R-bridge: the reserved WORLD_EVENT_STATE KMM (always false in vanilla: an ally and an enemy of one faction at once) is answered by build/KMM_Native/scripts/init/kmm_bridge.lua through the ws_set hook from the live core (getFactionForce), in memory, not in the save. At load a self-check: \"ws bridge ok\" / \"ws bridge fail\" (fail - the bridge is silent, the data are vanilla).",
+    "anchor_faction": "The Holy Nation", "player_faction": "204-gamedata.base",
+    "weak": {"enabled": true, "_doc": "the gang is weak: dead platoons >= ratio of all (not less than min_total): its roaming squads do not spawn, in its biomes there are marauders", "max_factions": 30, "max_biomes": 8, "marauders": "1307-gamedata.base", "weight": 0.5, "period_s": 30, "ratio": 0.5, "min_total": 4},
+    "ripple": {"enabled": true, "_doc": "ripple: the player harms a big faction (the FactionRelations::affectRelations callback) - its allies (relation >= ally_min) get the same engine call with the multiplier mult; a delta, not an absolute; once per cooldown_s per faction", "factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Tech Hunters", "Anti-Slavers"], "ally_min": 50, "mult": 0.5, "cooldown_s": 300, "harm_events": [0, 1, 2, 3, 4, 5, 6, 12],
+      "help": {"enabled": true, "_doc": "help to a power (a help event 7..11 or points: handing in a bounty, a quest reward) cools its sworn enemies (the power's relation to them <= enemy_max) toward the one who helped: the share share of the noticed growth, no more than cap_deed per deed, cap_pair per pair per window cap_days game days (kept in the conductor's saved state, a reload does not reset it), not below floor; help counts only from the player: relations between NPC factions are changed only by the conductor model; one setRelation record, the result is read back", "help_events": [7, 8, 9, 10, 11], "enemy_max": -50, "share": 0.25, "min_rise": 1, "min_drop": 1, "nominal": 3, "cap_deed": 4, "cap_pair": 12, "cap_days": 3, "floor": -75, "cooldown_s": 300, "hit_s": 120, "late_s": 600, "event": 0, "mult": 0.3}}
+  }
+}

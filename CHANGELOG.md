@@ -1,0 +1,110 @@
+# Changelog
+
+Dates are 2026. Newest first. Status and what is confirmed in game: docs/state.md.
+
+## v1 freeze, 2026-12-05
+- Development frozen on the install of 05.12 18:19: only small fixes at the cause, no new mechanics.
+- World state is loaded without the engine load event: the event `PlayerInterface::loadFromSerialise` stopped reaching Lua after a KenshiLua update of 26.11, so KMM_Gov now calls one world-loaded list per world epoch and the conductor adopts the saved model file (R1; unproven in game).
+- NPC weapon moves read the held weapon through the inventory section (the plain inventory answer was false for an equipped weapon; R2; unproven in game).
+- Session reader: an NPC named ErrorCode and "errors 0" counters are no longer read as errors.
+- Public repository pass: MIT licence (GPL-3.0 for the native plugin source), third-party notice, contributing guide, glossary, all text in English, one path config for tools and runtime (the native plugin keeps a fixed log folder), a setup check and a first-run order.
+
+## 2026-12-04
+- Open world from day one: story acts and cycle phases removed; hunger, relic wear, the night of Chaos and the hunt for wreckage run from the first day, each by its own world state (ADR 0018).
+- Exit leftovers: hunter handover of a carried wanted man, broken gate cuts caravans after a siege, founded site town variants through the conductor request API, mine crews via Traces, heroes that defect or run wounded, a lost relic expedition leaves a remnant.
+- Session report: combat constants are not compared while the vanilla combat layer is off.
+
+## 2026-12-03
+- Knockout notoriety has one owner (the defeated deed); the trace knockout is only counted.
+- Journal echo, routine bias and trace hooks of the native plugin confirmed in game.
+
+## 2026-12-01 to 2026-12-02
+- Town heat: a witnessed crime of the player heats the town and its fences stop buying stolen goods.
+- Demand ladder: a payment to a faction gives one shared pause of its raids and tax collectors.
+- Tech: a late money sink of repeatable costly researches.
+- Living data: prices for Cult, Machinist and ashland cultures; wolf packs eat downed bodies.
+- Relics: unused wild squads join the remote biomes of their kin at a quarter weight; ruins hold more loot.
+- Wardrobe sight notes; the Dark Reavers and Red Hive build corridors widened.
+- Plugin 2.12 trace hooks (compiled from source, hooks proven 03.12).
+
+## 2026-11-29 to 2026-11-30
+- Living: road bounty hunters arrest the wanted by bounty tier (never in towns or when hired); rare street checks and face recognition by patrols in towns (ADR 0013).
+- NPCs harvest organs and cut chosen limbs from the defeated; a wall of frozen wanted posters in bars, police posts and boards.
+- Astartes (Elite) part health x1.5 and a shorter creator race list.
+- Castaway start moved to open ground in Stobe's Gamble (three primarchs, large bounties).
+- Native adapter passes drive and routine marks; mod food, drink and medicine reach town stores and caravans; mods adapted to each other (the gun framework owns the muskets).
+- Decisions of the playtest: criminal world, gang and faction fates (ADR 0013-0016).
+
+## 2026-11-26 to 2026-11-28
+- Lore canon in one set of documents; recurring falls of off-world shards; off-world squads keep to remote zones.
+- Crash and defect tasks from the 26.11 sessions; plugin 2.7.2 keeps the game logs at a caught crash and at exit.
+- `session_report`: every launch since the last report with its window, health and crash evidence.
+- Vanilla reference (docs/vanilla): NPC senses and alarm, AI packages and tasks, combat, economy and faction numbers checked against the installed data.
+- Ore module retired (T-016): scarce metal and its pressure stay in the conductor model and the shops.
+
+## 2026-11-23 to 2026-11-25
+- Decision records and the concept (pillars, rules): fix modules at the cause instead of switching them off.
+- Package 1 (T-001): ten switched-off runtime modules fixed and brought back; `runtime_off` is the single module switch.
+- Package 2 (T-003): shelter after flight, hunters at 27.5 % of humanoid spawn weight in biomes with towns, Elite, Self, Town, Rumors, Herds, Predators, Fates, Veterans returned.
+- Conductor data split into hand parameters and the generated world; build outputs out of git; one paths module for every tool; dead code removed.
+- Gear map (faction x role x place) with the arms scale calibrated per slot; loot facts and varied pockets by data only.
+
+## 2026-11-21 to 2026-11-22
+- Reactive World with its FASTR and CATO patches; Children of Kenshi removed from the load order.
+- Module layer: every mod has a module, resource and rollback whitelists, MEGA rollbacks given back; `kmod` applies REMOVED the way the game does.
+- Power armour kept out of civilisation (`pa_zone`).
+- Castaway start (spread skills, then six castaways at Flats Lagoon, later three at Stobe's Gamble).
+- Item icons by class (MyGUI logged missing default icons 106 times in one session).
+
+## 2026-11-17 to 2026-11-20
+- World seed pinned to the build the main campaign started on.
+- Load gate in the governor after a crash 2 s after importing a save: module ticks and engine hooks stay silent while the engine loads.
+- NPC snapshot rebuilt in slices of 300 per frame (a laggy big town); governor frame budget of 2 ms.
+- World state read from the save in parts (KenshiLua reads at most 4095 bytes of a string).
+- Boots on prosthetic legs (KMM_Limbs); a heap-corruption crash fixed in the town porters.
+- Revenge reaches a player with no base; KMM_Vram (lighter copies of the heaviest textures under the same names, particle budget).
+- A crash in the body update while the engine builds an animation traced and worked around.
+
+## 2026-11-16
+- Predators module retired after a crash in the engine's smell zones; predator packs trailing herds are off too. Predators are vanilla nests and patrols again. (Listed as on again in docs/modules/README.md; the smell call stays forbidden.)
+- Ore: veins deplete and regrow, factions short on metal look for new sites and take other factions' mines; tax collectors come for long mining on someone else's land. (Retired as a module on 2026-11-26.)
+- Firearms by region: guns show up where the lore puts them, prices follow.
+- Inventory icons: oversized icons downscaled, icons moved by mod compilations relinked.
+- Runtime modules publish themselves into the global table, so the self-check sees all of them.
+- Build menu: a vanilla building keeps its own category when duplicates fold (plain campfire back under Camping).
+- Fates: a hero dies only when the hero dies, not when the engine hands squad leadership to someone else.
+
+## 2026-11-15
+- Core-first course: every mechanic starts from an engine reference (now `docs/engine/` and `docs/vanilla/`; the early `docs/core/` references were merged into them).
+- Deeds bus: kills, captures and rescues from the engine's relation callback feed rivals, town memory and bounties.
+- Nemesis: a rival is born from a beating you survive; debts for first aid and freeing prisoners.
+- Self-check module (`KMM_Probe`) runs read-only probes of engine calls at the start of every session.
+- Survival start: naked in the desert, no money, skills at 1, hungry.
+- Raids on the player's base become vanilla faction campaigns.
+
+## 2026-11-14
+- Map cleanup mod (`KMM_Cleanup`): dead and duplicate locations, lone shops become street traders.
+- Herds on real regions from the game's biome map.
+- Outlaws: rackets, raids on wanted gangs by law enforcement, bounty balance over two simulated years.
+- Town trade price multipliers read from the engine.
+- Test isolation: stubs no longer write into the real state folder; flaky tests rerun once.
+
+## 2026-11-13
+- `api_audit`: engine calls checked against signatures; `session_report` and `save_replay` for offline checks on real saves.
+- Performance governor (`KMM_Gov`) with a shared character snapshot and per-module budgets.
+- New modules: Tempo (fatigue, NPC hunger), Siege, RelicRace, Fates, Herds, Veterans, Elite, Atlas.
+- Story acts on world state ("Twilight of Relics"), strongholds, faction goals, town life. (The acts were removed on 2026-12-04, see below.)
+- Wardrobe lore rules: savages without helmets, ninja and samurai sets, pagan items only for tribes.
+- Native plugin 2.2: compact tooltips.
+
+## 2026-11-12
+- Build pipeline: `kmm_build.py`, generated `mods.cfg` with dependency and order checks.
+- Conductor v1–v4: faction state, event bus, utility actions, finite ore veins, succession crises, base raids, chaos cults.
+- Stock: abstract town warehouses with eight goods categories, restocking traders.
+- Ore v2, relic tech tree on Crafting Redux, native plugin toolchain (KenshiLib, VS2010 toolset).
+- World state now persists in saves.
+
+## 2026-11-11
+- `.mod` reader/writer (`tools/kmod.py`) validated against `fcs.def`; first generated mod loads in FCS and in game.
+- Mod collection as the base, catalog and audits of items, races and factions.
+- First streams: conductor and rumors prototypes, glue rules.

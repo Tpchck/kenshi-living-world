@@ -1,0 +1,5580 @@
+{
+ "mods": {
+  "2PN8BackpackCraftingPlus.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Crafting of backpacks, quivers and pack bags from leather"
+  },
+  "2PN8Beds.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Two advanced medical beds for fast healing"
+  },
+  "2PN8BuildingsCategoryMedical.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce",
+    "start"
+   ],
+   "purpose": "A hospital furniture category, a separate research, a start/squads"
+  },
+  "2PN8CraftingReduxEVA.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research",
+    "item.armour"
+   ],
+   "purpose": "Armor Crafting Redux for Expanded Vanilla Armor: workbenches and research"
+  },
+  "2PN8CraftingReduxOMO.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research",
+    "item.armour"
+   ],
+   "purpose": "Armor Crafting Redux for OMO: workbenches and research of OMO armour"
+  },
+  "2PN8CraftingReduxVanilla.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research",
+    "item.armour"
+   ],
+   "purpose": "Armor Crafting Redux Core: armour crafting redistributed over specialized workbenches with research"
+  },
+  "2PN8CraftingResearchPatch.mod": {
+   "module": "research",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "A fix of Armor Crafting Redux: do not pay for one research twice"
+  },
+  "2PN8Fishing.mod": {
+   "module": "econ.produce",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "A full fishing system: rods, nets, drying, fish stew"
+  },
+  "2PN8MoistureFarmingEnhanced.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "Moisture gathering from the air for farming in a dry climate, water tanks"
+  },
+  "2PN8RoboticsRedux.mod": {
+   "module": "research",
+   "also": [
+    "item.misc",
+    "econ.trade"
+   ],
+   "purpose": "Skeleton prosthetic crafting research, price alignment with traders"
+  },
+  "2PN8RoboticsStorageAndLimbs.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "Robotics Crafting Redux Plus: automation of skeleton limb crafting, storages"
+  },
+  "2PN8ShinobiTrader.mod": {
+   "module": "faction.rework",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "A rework of Shinobi Thieves: characters, traders, squads"
+  },
+  "2PN8SlingbowEnhanced.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research",
+    "econ.produce"
+   ],
+   "purpose": "A slingbow slingshot shoots stones, improved crossbows"
+  },
+  "2PN8SlingbowVanilla.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "The vanilla sling-bow: throwing stones as ammunition"
+  },
+  "2PN8WeaponSmithing.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "An expansion of Weapon Smithing Redux: Edge 4 weapons through research and crit-crafting"
+  },
+  "2PN8WeaponSmithingCore.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research",
+    "item.weapon"
+   ],
+   "purpose": "Weapon Smithing Redux Core: forges and weapon research"
+  },
+  "40K Necrons EN.mod": {
+   "module": "translation",
+   "also": [
+    "race",
+    "faction.new"
+   ],
+   "purpose": "English localization of 40K Necrons"
+  },
+  "40K Necrons.mod": {
+   "module": "race",
+   "also": [
+    "faction.new",
+    "item.armour",
+    "start"
+   ],
+   "purpose": "Necrons 40k: a race with regeneration, armour, a faction, a start"
+  },
+  "=T=.mod": {
+   "module": "other",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "By records and without a description: edits of 47 buildings and building parts of the mod =Trash=, ZONE_MAP, vendors"
+  },
+  "A Standalone Gaussbow Mod.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "A Gauss crossbow taken out of Endgame Research"
+  },
+  "A Standalone Musket Mod.mod": {
+   "module": "item.weapon",
+   "also": [
+    "start",
+    "world.map"
+   ],
+   "purpose": "Muskets, flintlock pistols and production, Ash Dome V, starts"
+  },
+  "Add blow motions.mod": {
+   "module": "combat",
+   "also": [
+    "visual"
+   ],
+   "purpose": "New knockback animations"
+  },
+  "Advanced Camping.mod": {
+   "module": "econ.produce",
+   "also": [
+    "item.misc",
+    "research"
+   ],
+   "purpose": "Extended camping: tents, a kitchen, a well, farms, supplies"
+  },
+  "Advanced Outpost Buildings Plus.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Taller variants of the s-III/IV outpost with an extra floor"
+  },
+  "Adventurers Guild - Extra Selection Criteria.mod": {
+   "module": "people",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "An extended set of Adventurers Guild recruits"
+  },
+  "Adventurers Guild - Lore Friendly Recruitment.mod": {
+   "module": "people",
+   "also": [
+    "faction.new",
+    "ai"
+   ],
+   "purpose": "The Adventurers Guild: a paid search for recruits"
+  },
+  "AgnuGenderFix.mod": {
+   "module": "core.fix",
+   "also": [
+    "people"
+   ],
+   "purpose": "Correct pronouns for Agnu in dialogue"
+  },
+  "All those stickman things.mod": {
+   "module": "item.misc",
+   "also": [
+    "item.armour",
+    "world.map"
+   ],
+   "purpose": "Various hive items: clothes, weapons, tents; edits TOWN"
+  },
+  "Ally Mongrel.mod": {
+   "module": "faction.rework",
+   "also": [
+    "world.react",
+    "ai"
+   ],
+   "purpose": "An alliance with Mongrel, hunters of the fog people"
+  },
+  "Aminals - Ogre Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "A fix of the Winged Beak Ogre lair so that NPCs do not go there"
+  },
+  "Aminals.mod": {
+   "module": "fauna",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Six new animals, a beast from a cage walks the world"
+  },
+  "Amputation Table.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "An amputation table with a quiet wire saw for the patient"
+  },
+  "Animal Variations.mod": {
+   "module": "fauna",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "13 animal subspecies, bosses, fur, sold by traders"
+  },
+  "Animation - Collection Pack.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual",
+    "race",
+    "econ.produce"
+   ],
+   "purpose": "A mega patch of race, animation and armour compatibility between mods"
+  },
+  "AnimationOverhaul.mod": {
+   "module": "visual",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Crafting animations at stations"
+  },
+  "AnnexFishmanIsland.mod": {
+   "module": "world.react",
+   "also": [
+    "faction.rework",
+    "world.map"
+   ],
+   "purpose": "The island of the fish people can be captured after killing king Gurgle: replaced buildings, dialogues"
+  },
+  "Anti Stun for more Attack Slots.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "Fewer stuns and stumbles on hits, for 2x+ attack slots"
+  },
+  "Aquarium.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "An aquarium as furniture; no description, by records"
+  },
+  "ArmOfOkranClouds.mod": {
+   "module": "visual",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "Clouds and wind for Arm of Okran, windmills work"
+  },
+  "Armor & Weapon Smith Recruits Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "people"
+   ],
+   "purpose": "Fixes the dialogue of the smith Forj and adds the Shek smith Lucy"
+  },
+  "Armor & Weapon Smith Recruits.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Five weapon and armour smith recruits in towns"
+  },
+  "Armour_SamuraiDragon.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Dragon/Vixen samurai helmets and extended armour, sold in shops"
+  },
+  "Armoured Direwolf - Chainmail version.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "A chainmail backpack for bonedogs and wolves"
+  },
+  "AttachmentOptimization.mod": {
+   "module": "core.plugin",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Limits the draw distance of equipment on far characters"
+  },
+  "Auto-Doc.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "A bed with a cyberdoctor, healing 5 times faster"
+  },
+  "Azuchi.mod": {
+   "module": "item.armour",
+   "also": [
+    "race",
+    "world.map"
+   ],
+   "purpose": "Azuchi heavy armour (helmets, plates, trousers, footwear), a tiny town and a robot race; blueprints with the WorldEnd trader"
+  },
+  "BBGoatsBeastforge.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.produce",
+    "research"
+   ],
+   "purpose": "Armour from animal parts, crafting and research"
+  },
+  "BBgoatsBeastforge_worldadditions.mod": {
+   "module": "faction.new",
+   "also": [
+    "item.armour",
+    "econ.trade"
+   ],
+   "purpose": "The Poachers faction, hunters in Beastforge armour, sold in shops"
+  },
+  "Baap.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "The recruit Baap, a mix of Agnu and Beep"
+  },
+  "Backpack Distribution.mod": {
+   "module": "faction.rework",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Gives backpacks to caravans, mercenaries, nomads"
+  },
+  "Baka Things.mod": {
+   "module": "fauna",
+   "also": [
+    "people",
+    "visual"
+   ],
+   "purpose": "Texture and dialogues of Beak Things"
+  },
+  "Band of Exiles.mod": {
+   "module": "people",
+   "also": [
+    "world.map",
+    "econ.trade"
+   ],
+   "purpose": "A pack of outcast recruits with towns and stories"
+  },
+  "Bandana (Undumbed).mod": {
+   "module": "item.armour",
+   "also": [
+    "visual"
+   ],
+   "purpose": "A new bandana model and variants"
+  },
+  "Bandit Livestock.mod": {
+   "module": "faction.rework",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Livestock added to bandits"
+  },
+  "Barbarian's cloak and sack.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "The barbarian cloak and sack-backpack for Shek only"
+  },
+  "Barbarian's horn wrap.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "A horn ornament and a bandana for Shek only"
+  },
+  "Beak Thing_Hair.mod": {
+   "module": "visual",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Beak Thing hair"
+  },
+  "BeakThingEggFoods.mod": {
+   "module": "item.misc",
+   "also": [
+    "research"
+   ],
+   "purpose": "Omurice and tamagoyaki from a beak thing egg"
+  },
+  "BeakThingEggRecipes.mod": {
+   "module": "item.misc",
+   "also": [
+    "research"
+   ],
+   "purpose": "Recipes from beak thing eggs"
+  },
+  "Beak_Thing_Scarf.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Scarves and hats for beak things as backpacks"
+  },
+  "Beam Thing Bot.mod": {
+   "module": "fauna",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Beam Thing as a bot, a beam attack"
+  },
+  "BeautifulBodiesAndFaces.mod": {
+   "module": "race",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Randomizer limits for beautiful characters (no records, by description)"
+  },
+  "Believer + Book Craft.mod": {
+   "module": "item.misc",
+   "also": [
+    "research",
+    "people"
+   ],
+   "purpose": "Book crafting, teaching about the Holy Flame and Kral"
+  },
+  "Better Looking Crab Helm+Fem.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour",
+    "core.fix"
+   ],
+   "purpose": "Crab helmet height for women"
+  },
+  "Better Night Sky and Planet Textures.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "New night sky and planet textures"
+  },
+  "Better Storage System.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research",
+    "econ.trade"
+   ],
+   "purpose": "A full rework of storages: capacity levels and special storages"
+  },
+  "BetterBuildingPreview.mod": {
+   "module": "ui.qol",
+   "also": [
+    "core.plugin"
+   ],
+   "purpose": "An improved wall preview on uneven terrain (requires RE_Kenshi); by description, no records"
+  },
+  "BetterLanterns.mod": {
+   "module": "visual",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "A lantern with softer light and an icon"
+  },
+  "BetterPhysics.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Better Physics: edits of flight physics"
+  },
+  "Billyro Masks.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "New masks for humans, Shek and Hivers (3 variants)"
+  },
+  "BlackPowder.mod": {
+   "module": "core.plugin",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "Black Powder: muskets, arquebuses, blunderbusses and shot effects through a DLL"
+  },
+  "Blood Carrier.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "The robot mosquito Blood Carrier, heals and bleeds"
+  },
+  "BodyMorphCap.mod": {
+   "module": "core.plugin",
+   "also": [
+    "race",
+    "visual"
+   ],
+   "purpose": "BodyMorphCap: a ceiling of body inflation from strength"
+  },
+  "Bodyguard Finish Dialogue Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "people"
+   ],
+   "purpose": "A fix of the bodyguard contract renewal dialogue"
+  },
+  "Bog Hat.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "A swamp hat, the Sandogasa version for the swamp"
+  },
+  "Books+.mod": {
+   "module": "item.misc",
+   "also": [
+    "people",
+    "world.map"
+   ],
+   "purpose": "70 new books, notes, letters and announcements; 7 maps"
+  },
+  "Boop.mod": {
+   "module": "people",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "The recruit Boop, a southern analogue of Beep, with interactions"
+  },
+  "BouncingDancePrisonersDanceAction.mod": {
+   "module": "other",
+   "also": [
+    "econ.produce",
+    "visual"
+   ],
+   "purpose": "A prisoner pole, a dance with animation (18+ content; no fitting category)"
+  },
+  "Bounties Galore.mod": {
+   "module": "people",
+   "also": [
+    "faction.rework",
+    "world.map",
+    "item.misc"
+   ],
+   "purpose": "Bounty hunting: boards, rewards, unique targets"
+  },
+  "Bounties.mod": {
+   "module": "faction.rework",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Small bounties on ordinary enemies"
+  },
+  "Bounty Hunter Armor.mod": {
+   "module": "item.armour",
+   "also": [
+    "start",
+    "econ.trade"
+   ],
+   "purpose": "10 items of bounty hunter armour, a start with 4 characters, spread over the world"
+  },
+  "Box Stephouse.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Box Stephouse buildings with a stepped roof"
+  },
+  "Broken Skeleton Limbs.mod": {
+   "module": "item.misc",
+   "also": [
+    "combat",
+    "race"
+   ],
+   "purpose": "Severed skeleton limbs fly and can be picked up"
+  },
+  "Brotherhood of Flesh.mod": {
+   "module": "faction.rework",
+   "also": [
+    "people",
+    "world.react"
+   ],
+   "purpose": "Brotherhood of Flesh: deepens skin bandits, campaigns"
+  },
+  "Bugmaster Lab.mod": {
+   "module": "world.map",
+   "also": [
+    "ai"
+   ],
+   "purpose": "The Bugmaster lair as a laboratory with spiders"
+  },
+  "Building Category Tweaks - Signs.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Useful Signs into the category EXTERIOR - Signs"
+  },
+  "Buildings Category Tweaks - Bars.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Lively Bars furniture into the category FURNITURE - Bars"
+  },
+  "Buildings Category Tweaks - Becky.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Beak Thing furniture and statue categories, GUTTER renamed"
+  },
+  "Buildings Category Tweaks - CMKillingTime.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Sorting and renaming of CMKillingTime furniture, a shower as a chair"
+  },
+  "Buildings Category Tweaks - Cattrina's Furniture.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce",
+    "research"
+   ],
+   "purpose": "Build menu categories for Cattrina furniture, research cost edits"
+  },
+  "Buildings Category Tweaks - Clutter.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "The category \"Furniture - Clutter\" for all junk"
+  },
+  "Buildings Category Tweaks - Forgotten Buildings.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Categories for Forgotten Buildings and Random Furniture"
+  },
+  "Buildings Category Tweaks - Glass.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Glass furniture in one category, built anywhere"
+  },
+  "Buildings Category Tweaks - Grave.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Burials into the category EXTERIOR - Burial"
+  },
+  "Buildings Category Tweaks - Hives.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Hiver buildings in the categories INTERIOR/BUILDING - Hive"
+  },
+  "Buildings Category Tweaks - Japanese.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Japanese buildings: 6 categories merged into 2"
+  },
+  "Buildings Category Tweaks - Origin.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "A re-split of build menu categories (original)"
+  },
+  "Buildings Category Tweaks - Primitive.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Camping groups in the build menu"
+  },
+  "Buildings Category Tweaks - Prison.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Prison House furniture into the category FURNITURE - Prison"
+  },
+  "Buildings Category Tweaks - Sitting.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Building groups for sitting animations"
+  },
+  "Buildings Category Tweaks - Torture.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "A new category FURNITURE - Torture for torture devices"
+  },
+  "Bull's_Lantern.mod": {
+   "module": "item.armour",
+   "also": [
+    "start"
+   ],
+   "purpose": "A lantern for Bull as equipment"
+  },
+  "Buzzing EN.mod": {
+   "module": "translation",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "English translation of Buzzing"
+  },
+  "Buzzing.mod": {
+   "module": "econ.produce",
+   "also": [
+    "people",
+    "fauna"
+   ],
+   "purpose": "Beekeeping: hives, bee kinds, products, NPC beekeepers (Chinese)"
+  },
+  "CAI Anti-Assassinate.mod": {
+   "module": "ai",
+   "also": [
+    "people",
+    "combat"
+   ],
+   "purpose": "NPC reactions to a failed assassination (closes the Cat-Lon exploit)"
+  },
+  "CATO Reactive World.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "A CATO + Reactive World patch: removes the duplicate map icon in Fishing Village (Outlands)"
+  },
+  "CATO V4.mod": {
+   "module": "world.map",
+   "also": [
+    "visual"
+   ],
+   "purpose": "A rework of the architecture of 120+ locations: 84 TOWN, buildings, foliage"
+  },
+  "CBT Barge House.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "The Barge house after the ruins by the coast"
+  },
+  "CBT Coconut Farm.mod": {
+   "module": "econ.produce",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Coconut farms with growing palms"
+  },
+  "CBT Cozy Furniture.mod": {
+   "module": "econ.produce",
+   "also": [
+    "race"
+   ],
+   "purpose": "Cozy furniture: beds, chairs, fireplaces, carpets with animations"
+  },
+  "CBT Cozy-Faction Furniture Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "A compatibility patch of Cozy and Faction Furniture"
+  },
+  "CBT Did Hear No Bell.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Variants of the phrase 'I heard no bell' when getting up after a knockout"
+  },
+  "CBT Execution Muffler.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "A bedroll as a place to execute enemies, then dismantled"
+  },
+  "CBT Faction Furniture.mod": {
+   "module": "econ.produce",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Furniture for big factions in a separate style for each"
+  },
+  "CBT Goat Retexture.mod": {
+   "module": "visual",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "A new goat texture"
+  },
+  "CBT Gym Training Tools.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Training equipment for athletics, toughness and strength with animations"
+  },
+  "CBT Horse Facepaint for all Shek.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Horse face paint for all Shek"
+  },
+  "CBT Leisure Objects and Furniture.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Musical instruments, a hookah, board games; the games train science"
+  },
+  "CBT Martial Arts Bindings for Hive.mod": {
+   "module": "item.armour",
+   "also": [
+    "race"
+   ],
+   "purpose": "Martial arts wraps for the hive"
+  },
+  "CBT Personality Test.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "A fortune teller in the Hub tells the personalities of squad members"
+  },
+  "CBT Prison House.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "A prison house with cells for prisoners (the game does not count them as inmates)"
+  },
+  "CBT Room Dividers.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Three interior partitions"
+  },
+  "CBT Surgical Med Bay.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat",
+    "item.armour"
+   ],
+   "purpose": "A surgical medical bay without pain screams, surgical clothes"
+  },
+  "CBT Vanilla Hair Fix.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "A rework of vanilla hairstyles without holes in the mesh"
+  },
+  "CBT YANM & Community Part Map -  Invisible Arms Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual",
+    "race"
+   ],
+   "purpose": "A fix of invisible hands with YANM and Community Part Map"
+  },
+  "CMDarkside.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "By records: dark torture buildings with animations"
+  },
+  "CMDarksideAddOn.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "By records: an addon to CMDarkside, a bio-tank, limb replacement"
+  },
+  "CMGlassPartition.mod": {
+   "module": "econ.produce",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "A glass partition; by records: an edit of CMKillingTimeExt1"
+  },
+  "CMGrave.mod": {
+   "module": "econ.produce",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "By records: gravestones, memorial buildings and 43 items, visitor animations"
+  },
+  "CMKillingTime.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Leisure items: a shower, an observation post, a bar"
+  },
+  "Campfire with Stand.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "A campfire with a stand and small accessories"
+  },
+  "Cannibal Pretend Work.mod": {
+   "module": "ai",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Cannibals use butcher tables"
+  },
+  "Cannibal expansion weapon fix standalone.mod": {
+   "module": "core.fix",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "A light edit of Cannibals Expanded weapons (no data in the passport)"
+  },
+  "Cannibal_Expansion.mod": {
+   "module": "faction.rework",
+   "also": [
+    "item.armour",
+    "item.weapon"
+   ],
+   "purpose": "Cannibals expanded: 21 armours, stats, chiefs and squads"
+  },
+  "Carved Prosthetics.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "Carved bone prosthetics"
+  },
+  "Cat-Lon's Gun Framework.mod": {
+   "module": "core.plugin",
+   "also": [
+    "item.weapon",
+    "econ.produce"
+   ],
+   "purpose": "A firearm framework: gunpowder, reloading, a port from Cowboys In Dreg"
+  },
+  "Cats Clothing Overhaul Fixes.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.armour",
+    "faction.rework"
+   ],
+   "purpose": "Fixes for Cat's Clothing Overhaul (squads, factions, biomes)"
+  },
+  "ChaosDaemonsStandalone.mod": {
+   "module": "fauna",
+   "also": [
+    "start",
+    "faction.new"
+   ],
+   "purpose": "Warhammer Chaos Demons (Nurgle, Slaanesh, Khorne) as animals in the world, a start with demons"
+  },
+  "ChaosDaemonsStandalone_English.mod": {
+   "module": "translation",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "English translation of Chaos Demons"
+  },
+  "Character Edit Tweaks.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Character editor extensions: undo/redo and others"
+  },
+  "CitizensRedux.mod": {
+   "module": "ai",
+   "also": [
+    "world.map",
+    "people"
+   ],
+   "purpose": "Populated Cities Redux: live townspeople with AI packages in towns"
+  },
+  "City Tax Collector.mod": {
+   "module": "faction.rework",
+   "also": [
+    "econ.trade",
+    "ai"
+   ],
+   "purpose": "Tribute collectors in United Cities towns"
+  },
+  "Clown.mod": {
+   "module": "people",
+   "also": [
+    "race"
+   ],
+   "purpose": "The clown Steady in Clownsteady, clothes, weapons"
+  },
+  "Clutter.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Hundreds of decorative furniture items shaped like weapons, armour, food"
+  },
+  "Coffin.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Burials and coffins: a coffin and a grave as beds"
+  },
+  "Colorfull Animals.mod": {
+   "module": "fauna",
+   "also": [
+    "visual",
+    "item.armour"
+   ],
+   "purpose": "Three new colourings of almost all animals, a backpack for all"
+  },
+  "Combat Tweaks.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "Combat tweaks: bleeding requires a medkit and others, constants"
+  },
+  "Community Part Map.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Community Part Map: a resource for modders, test parts"
+  },
+  "Companion Quest - Morse.mod": {
+   "module": "people",
+   "also": [
+    "start",
+    "item.armour",
+    "faction.new"
+   ],
+   "purpose": "The companion quest of Morse"
+  },
+  "Compressed Textures Project.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Compressed textures to speed up loading and save VRAM"
+  },
+  "Concrete Block.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Concrete blocks as exterior objects"
+  },
+  "Copper drill.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "Copper drills I-III, unlocked by research"
+  },
+  "Copperplate Sandogasa.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Copper Sandogasa: weak head armour (without CRE)"
+  },
+  "Corsair_Pants.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Separate corsair trousers from another mod"
+  },
+  "Crab Soldier Helmet.mod": {
+   "module": "item.armour",
+   "also": [
+    "race"
+   ],
+   "purpose": "A crab helmet fitted to hive soldiers"
+  },
+  "Crabarmor Dog Pack.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Crab armour backpack for bonedogs"
+  },
+  "Craftable Ancient Tech.mod": {
+   "module": "research",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Crafting of ancient components (capacitors, cores, AI cores) and skeleton repair kits"
+  },
+  "Crossbow Bolt Stackinator.mod": {
+   "module": "item.weapon",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "A portable bolt box so that bolts stack"
+  },
+  "Crucifixion.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "A cross for a demonstrative execution/hanging"
+  },
+  "CrunkTweakCompilation.mod": {
+   "module": "core.fix",
+   "also": [
+    "ai",
+    "race"
+   ],
+   "purpose": "Small tweaks and fixes of game logic, an addition to UPK"
+  },
+  "Cuddling.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "A bed for cuddling and a more natural sleep animation"
+  },
+  "Custom Personal Armour Pack.mod": {
+   "module": "item.armour",
+   "also": [
+    "start"
+   ],
+   "purpose": "Sets of armour, hats and glasses for the player"
+  },
+  "Dangerous Hazards.mod": {
+   "module": "world.react",
+   "also": [
+    "fauna",
+    "race"
+   ],
+   "purpose": "Strengthens natural hazards: poison gas, sandstorms, lightning"
+  },
+  "Danny Boy.mod": {
+   "module": "people",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "The unique Daniel in Heng: chats, gives items, joins if the player is strong"
+  },
+  "Dark Hive.mod": {
+   "module": "faction.new",
+   "also": [
+    "race",
+    "people",
+    "item.armour"
+   ],
+   "purpose": "Dark Hive: a hidden Hive race, a queen, squads, a town"
+  },
+  "Dark Hive_Gloweye addon.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Glowing eyes of Dark Hive"
+  },
+  "Dark Hive_Queens Squad Extension.mod": {
+   "module": "faction.rework",
+   "also": [
+    "ai"
+   ],
+   "purpose": "A guard squad for the Dark Hive queen"
+  },
+  "Dark Leather Shirt is Dark Gray.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "A dark leather shirt grey instead of green"
+  },
+  "Dark Leather Vest Hive.mod": {
+   "module": "item.armour",
+   "also": [
+    "race"
+   ],
+   "purpose": "A dark leather vest for Hivers with a 10% stealth bonus"
+  },
+  "Dark Turtleneck.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "A dark leather turtleneck"
+  },
+  "DarkHiveBirthing.mod": {
+   "module": "core.plugin",
+   "also": [
+    "people",
+    "race"
+   ],
+   "purpose": "The Dark Hive queen can give birth, is taken into the squad"
+  },
+  "DeadlandsClouds.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Fog and wind for the Deadlands weather"
+  },
+  "Death Korps of Krieg.mod": {
+   "module": "item.armour",
+   "also": [
+    "item.weapon",
+    "research",
+    "start"
+   ],
+   "purpose": "Death Korps 40k armour, a lasgun, crafting, a start"
+  },
+  "Deep Foundations + Forgotten Buildings.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "A compatibility patch: Forgotten Buildings variants stand on deep foundations"
+  },
+  "Deep Foundations for Flipped Buildings.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Foundations for mirrored buildings"
+  },
+  "Deep Foundations.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Foundation extensions for vanilla Storm buildings"
+  },
+  "Defeated Raider.mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "Defeated Raider Start"
+  },
+  "Desert Ninja Rags.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Desert ninja rags: an edit of vanilla armour and sales"
+  },
+  "Desert divers.mod": {
+   "module": "faction.new",
+   "also": [
+    "item.weapon",
+    "item.armour",
+    "econ.trade"
+   ],
+   "purpose": "The Desert Divers faction: traders, weapons, a helmet"
+  },
+  "DigCombatAnimation.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "GROUNDED: 6 basic attacks"
+  },
+  "DigCombat_skill_limits.mod": {
+   "module": "combat",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Requires skill levels 10/20/30 for GROUNDED Animations techniques"
+  },
+  "Dog Scarf.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Kerchiefs for bonedogs as backpacks"
+  },
+  "Dread Limbs.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "Two full sets of Dread prosthetics (an early version)"
+  },
+  "Dread Pirate Roberts.mod": {
+   "module": "faction.new",
+   "also": [
+    "people"
+   ],
+   "purpose": "By records: the pirate Dread Pirate Roberts, a faction and weapons"
+  },
+  "Dread's Gear.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Two armour sets made of a combination of ready parts (cloaks, dusters) with crafting"
+  },
+  "Dreadnought Strider.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "A huge iron walker spider Dreadnought Strider"
+  },
+  "Dropped in Style.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "New ground models for all vanilla armour, clothes, backpacks, crossbows, limbs"
+  },
+  "DruidHelm.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "A druid helmet with buffs, sold in armour shops"
+  },
+  "Dust.mod": {
+   "module": "visual",
+   "also": [
+    "core.plugin"
+   ],
+   "purpose": "Dust: a rendering framework (bloom, DOF, DLSS/FSR etc.)"
+  },
+  "Dustcoat revamp.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "A dustout texture (no records)"
+  },
+  "EaglesCrossFix.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "A fix of the Eagle's Cross crossbow position"
+  },
+  "Electrical Powered Armour - E_Armor Overhaul.mod": {
+   "module": "item.armour",
+   "also": [
+    "research",
+    "econ.produce"
+   ],
+   "purpose": "A full rework of the Electrical Powered Armour mod: materials, research, buildings"
+  },
+  "Errorcode Player Dialogue.mod": {
+   "module": "core.fix",
+   "also": [
+    "people"
+   ],
+   "purpose": "Dialogues for the player playing Errorcode skeletons"
+  },
+  "Errorcodes Play Nice.mod": {
+   "module": "core.fix",
+   "also": [
+    "ai",
+    "faction.rework"
+   ],
+   "purpose": "Errorcodes Play Nice: edits of Errorcode AI/dialogue (no description, by records)"
+  },
+  "Escort Mission.mod": {
+   "module": "people",
+   "also": [
+    "ai",
+    "econ.trade"
+   ],
+   "purpose": "Escort missions for merchants and wanderers"
+  },
+  "ExSlaverPlus.mod": {
+   "module": "ai",
+   "also": [
+    "people",
+    "faction.rework"
+   ],
+   "purpose": "Freeing slaves is more fun: riots, slaves can join the squad at once"
+  },
+  "Exile Camp Expanded.mod": {
+   "module": "world.map",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "The Exile camp turned into a village with barracks and a shop"
+  },
+  "Expanded Lighting.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "New light sources for an early base (gas lamps, posts)"
+  },
+  "Expanded Vanilla Armor.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework",
+    "research",
+    "econ.trade"
+   ],
+   "purpose": "An expansion of vanilla armour from ready models (191 items)"
+  },
+  "Extra Inventory Sections Plugin.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "A DLL plugin of extra inventory sections (RE_Kenshi 0.3.0+)"
+  },
+  "Extra Node for Flipped Buildings.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Extra turret nodes for Flipped Buildings"
+  },
+  "Extra Node.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Extra turret nodes on vanilla Storm buildings"
+  },
+  "FASTR Reactive World.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.map",
+    "visual"
+   ],
+   "purpose": "A patch: zones without vegetation in Reactive World towns for compatibility with FASTR"
+  },
+  "FASTR.mod": {
+   "module": "visual",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "A full rework of vegetation and rocks (FASTR)"
+  },
+  "FSM (Little Edition).mod": {
+   "module": "ui.qol",
+   "also": [],
+   "purpose": "A full-screen map, a light version"
+  },
+  "Faction Caravans.mod": {
+   "module": "econ.trade",
+   "also": [
+    "ai",
+    "faction.rework"
+   ],
+   "purpose": "Caravans of different factions near their bases"
+  },
+  "Faction Relations - Law and Order.mod": {
+   "module": "faction.rework",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "A rework of faction relations and coexistence, less slaughter in towns"
+  },
+  "FallDamage.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Realistic Falls: fall damage"
+  },
+  "Farmers Start.mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "Farmers Start: 12 farmers"
+  },
+  "Faster Stand-Up Animation.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "A faster getting-up animation after a knockout"
+  },
+  "Female_Crab_Fix.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour",
+    "core.fix"
+   ],
+   "purpose": "by records: female crab armour"
+  },
+  "Firefly.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Flies on corpses replaced by glowing particles"
+  },
+  "Fishman Helmets.mod": {
+   "module": "item.armour",
+   "also": [
+    "race",
+    "research"
+   ],
+   "purpose": "Two helmets for the fish people, a blueprint with the king of the fish people (a Chinese mod)"
+  },
+  "FishmanArmour.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna",
+    "race"
+   ],
+   "purpose": "Armour for the fish people (Gurgler) and edits of their races and squads"
+  },
+  "Fishwich.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "A fish sandwich and a basket for it"
+  },
+  "Fishy Pretend Work.mod": {
+   "module": "ai",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "NPCs interact with fishing nets and rods"
+  },
+  "FixShoppingWages.mod": {
+   "module": "core.plugin",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "NPCs get a daily allowance to buy in the player's shops"
+  },
+  "Fixed Ninja mask.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "The ninja mask is worn correctly"
+  },
+  "Fixed Skimmer Ragdoll Physics.mod": {
+   "module": "core.plugin",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "The skimmer does not fly off forward (RE_Kenshi), no records"
+  },
+  "Fixing Clipping Issues.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Snug meshes of trousers, skirts and hats against clipping under a cloak"
+  },
+  "Flat Topper New Mesh.mod": {
+   "module": "visual",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "A new Flat Topper mesh (no records)"
+  },
+  "FlavorText+.mod": {
+   "module": "item.misc",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Adds descriptions to items without text"
+  },
+  "Flipped Buildings.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Mirrored versions of Storm buildings"
+  },
+  "Fog Hunt.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Fogmen heads for sale in Mongrel"
+  },
+  "Forgotten Buildings - Reduced Texture Size.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Reduced textures for Forgotten Buildings"
+  },
+  "Forgotten Buildings - Stackable Storage.mod": {
+   "module": "econ.produce",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Removes use nodes from barrels and crates, they can be stacked"
+  },
+  "Forgotten Buildings.mod": {
+   "module": "econ.produce",
+   "also": [
+    "faction.rework",
+    "econ.trade",
+    "research"
+   ],
+   "purpose": "A huge collection of old and urban buildings to construct (400+)"
+  },
+  "Formations.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "A Bannerlord-style squad formation: shapes, column march (DLL)"
+  },
+  "Foulhounds.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "By records: new Foulhound and Blackhound dogs"
+  },
+  "Fractured Bonds by Calis_.mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "Fractured Bonds: a start of two cripples"
+  },
+  "Freelance Hunter.mod": {
+   "module": "item.armour",
+   "also": [
+    "start"
+   ],
+   "purpose": "Freelance Hunter armour from SWtOR, obtained two ways, there is a start"
+  },
+  "Full Face Vanilla Helmet.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Versions of vanilla helmets with full face coverage"
+  },
+  "GROUNDED 2 Remove Blowbacks.mod": {
+   "module": "combat",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Disables damage and knockback of GROUNDED 2 blowback animations"
+  },
+  "GROUNDED2 Combat Animations.mod": {
+   "module": "combat",
+   "also": [
+    "visual"
+   ],
+   "purpose": "GROUNDED 2: 75+ combat animations"
+  },
+  "Gambling - Dice Odds and Evens.mod": {
+   "module": "people",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "A dice gambling game with traders of UC towns"
+  },
+  "Ganondrf.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "A Side Smash side strike (heavy weapons skill 75)"
+  },
+  "GatePushFix.mod": {
+   "module": "core.plugin",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Does not let a crowd push characters out through the player's closed gate"
+  },
+  "Genzee.mod": {
+   "module": "people",
+   "also": [
+    "start",
+    "race"
+   ],
+   "purpose": "The unique skeleton recruit Genzee, a start, a faction"
+  },
+  "Glass Furnitures.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Furniture with glass (a table, partitions)"
+  },
+  "Goat is strong animal PATCH.mod": {
+   "module": "core.fix",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "A compatibility patch of Goat is strong animal: raptors returned, weapons for goats"
+  },
+  "Goat is strong animal.mod": {
+   "module": "fauna",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Goat combat animations"
+  },
+  "GorilloScarf.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "A scarf from gorilla hide (a separate item from another mod)"
+  },
+  "GotGear_V1.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "A collection of armour/clothes/backpacks from Driftmetal Remnants without lore, researched at tech level 4-5"
+  },
+  "Grazing.mod": {
+   "module": "econ.produce",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Pasture resources and fodder: animals can graze"
+  },
+  "Great Animations missing anims disabled.mod": {
+   "module": "core.fix",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Disables techniques without animations for female characters in Great Animations"
+  },
+  "Great Anims Mod.mod": {
+   "module": "combat",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Great Animations: 56 Mixamo combat animations"
+  },
+  "Great Anims_Rebalance.mod": {
+   "module": "combat",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "A rebalance of Great Animations combat techniques for 3 attack slots"
+  },
+  "Great Beak Things.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "By records and description: bigger and stronger beak things"
+  },
+  "GreatDirewolf.mod": {
+   "module": "fauna",
+   "also": [
+    "item.armour",
+    "item.weapon"
+   ],
+   "purpose": "An armoured Direwolf with a story and equipment"
+  },
+  "Green Crab.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "Moss crabs in the swamp"
+  },
+  "Greenfruit Hooch.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Green moonshine from greenfruit"
+  },
+  "Grid Tool.mod": {
+   "module": "econ.produce",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Grids and lines as furniture for marking out when building"
+  },
+  "Grievewraiths.mod": {
+   "module": "fauna",
+   "also": [
+    "race"
+   ],
+   "purpose": "The undead Grievewraith from Holy Nation legends"
+  },
+  "Griffin Unbounded.mod": {
+   "module": "people",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Griffin is no longer tied to the Holy Nation, he can be recruited"
+  },
+  "GuardBreakBash.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat"
+   ],
+   "purpose": "By DLL and name: block penetration and shield strikes (no description)"
+  },
+  "Guild of Surgeons.mod": {
+   "module": "faction.new",
+   "also": [
+    "combat",
+    "people",
+    "econ.trade"
+   ],
+   "purpose": "The Surgeons Guild: doctors, prosthetics, plastic surgery"
+  },
+  "Gutter Headgear.mod": {
+   "module": "item.armour",
+   "also": [
+    "people"
+   ],
+   "purpose": "The Gutter Head headgear (theft or crafting), squad edits"
+  },
+  "H.N+CBT Hair Fix.mod": {
+   "module": "visual",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Beards from Vanilla Hair Fix for the Holy Nation"
+  },
+  "HM - CATO patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "A compatibility patch of Holy Mines and CATO (no records)"
+  },
+  "HTDEnforcers.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new",
+    "people"
+   ],
+   "purpose": "A draft of new robot enemies Old Empire Enforcers as an animal, found where the iron spiders are"
+  },
+  "HTT_Cloaks.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.produce",
+    "faction.rework"
+   ],
+   "purpose": "Cloaks in the belt slot, a cloak workbench; edits 55 squad templates"
+  },
+  "HTT_Cloaks_ReKenshiNECK.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.armour",
+    "core.plugin"
+   ],
+   "purpose": "Moves the Cloaks mod cloaks from the belt to the neck slot (needs RE_Kenshi 0.3.0+ and the Extra Inventory Sections plugin)"
+  },
+  "HV-CATO patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "A compatibility patch of Holy Villages and CATO/Crop Fences (no records)"
+  },
+  "Handturrets.mod": {
+   "module": "item.weapon",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Three portable harpoon turrets (buildings and a starter kit)"
+  },
+  "Hapless's Waste Creatures.mod": {
+   "module": "fauna",
+   "also": [
+    "item.armour",
+    "econ.trade"
+   ],
+   "purpose": "The Hapless build: Tyrants, Fiends, Iron Fortress in one mod"
+  },
+  "HarderPrisonerLocks.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Locks on shackles and cages are harder to pick, lockpick training"
+  },
+  "HarvestOrgans.mod": {
+   "module": "core.plugin",
+   "also": [
+    "item.misc",
+    "econ.trade"
+   ],
+   "purpose": "Harvesting organs from bodies: an RE_Kenshi DLL plugin and 4 items"
+  },
+  "Hats.mod": {
+   "module": "ui.qol",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Hats, masks and glasses can be worn together through reduced copies"
+  },
+  "HeatCoilCleaver Crafting Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.weapon",
+    "econ.produce"
+   ],
+   "purpose": "A crafting patch for the Heat Coil Cleaver: a workbench and a smith"
+  },
+  "HeatCoilCleaver.mod": {
+   "module": "item.weapon",
+   "also": [
+    "people",
+    "econ.trade"
+   ],
+   "purpose": "Two Heat Coil Cleaver heavy weapons, the gunsmith Errol with 98 dialogue lines"
+  },
+  "Heavy weapon combat stance [MCS patch].mod": {
+   "module": "core.fix",
+   "also": [
+    "combat"
+   ],
+   "purpose": "A compatibility patch of the heavy weapon stance with More Combat Stance"
+  },
+  "Heavy weapon combat stance.mod": {
+   "module": "visual",
+   "also": [
+    "combat"
+   ],
+   "purpose": "A heavy weapon stance on the shoulder"
+  },
+  "Heightmap Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual",
+    "world.map"
+   ],
+   "purpose": "Fixes errors of the Kenshi height map"
+  },
+  "Hell Bringer.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "The Hell Bringer armour set (research lvl 4, for Ashlands)"
+  },
+  "Hell Buster.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "The Hell Buster armour set (research lvl 4, for Ashlands)"
+  },
+  "Hell Hound.mod": {
+   "module": "item.armour",
+   "also": [
+    "research",
+    "start"
+   ],
+   "purpose": "The Hell Hound armour set (research lvl 4, for Ashlands) and a starter squad"
+  },
+  "Hell Pathfinder.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "The Hell Pathfinder armour set (research lvl 4, for Ashlands)"
+  },
+  "Hell Stalker.mod": {
+   "module": "item.armour",
+   "also": [
+    "research",
+    "start"
+   ],
+   "purpose": "The Hell Stalker armour set (research lvl 4, for Ashlands) and a starter squad"
+  },
+  "Hell Survivor.mod": {
+   "module": "item.armour",
+   "also": [
+    "research",
+    "start"
+   ],
+   "purpose": "The Hell Survivor armour set (research lvl 4, for Ashlands) and a starter squad"
+  },
+  "Hesh's Hive Cooking.mod": {
+   "module": "item.misc",
+   "also": [
+    "people",
+    "faction.rework"
+   ],
+   "purpose": "Hive fish dishes, Hesh characters and dialogues"
+  },
+  "Hidden-Faction-Relations.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol",
+    "world.react"
+   ],
+   "purpose": "A panel of hidden faction relations in Options"
+  },
+  "Hive Cybernetics.mod": {
+   "module": "research",
+   "also": [
+    "race",
+    "item.armour",
+    "econ.produce"
+   ],
+   "purpose": "Hive Cybernetics: cyber implants and a station"
+  },
+  "Hive Equipment Overhaul.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "A full rework of the armour of both Hive factions"
+  },
+  "Hive Prosthetics.mod": {
+   "module": "combat",
+   "also": [
+    "race",
+    "research"
+   ],
+   "purpose": "Extended hive robotics: 22 prosthetics"
+  },
+  "Hive Soldiers++.mod": {
+   "module": "faction.rework",
+   "also": [
+    "race",
+    "item.armour"
+   ],
+   "purpose": "Hive Soldiers++: balance of Hive warriors"
+  },
+  "HiveBuildings.mod": {
+   "module": "econ.produce",
+   "also": [
+    "faction.rework",
+    "research"
+   ],
+   "purpose": "Hive buildings for the player, huts in the style of human ones"
+  },
+  "HiveTradePermit.mod": {
+   "module": "econ.trade",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "A permit book for Hiver trade with hive traders"
+  },
+  "Hive_Princess.mod": {
+   "module": "race",
+   "also": [
+    "people",
+    "ai"
+   ],
+   "purpose": "A new hive subrace Princess: races, squads, dialogues, prosthetics"
+  },
+  "Hive_Princess_Edit.mod": {
+   "module": "core.fix",
+   "also": [
+    "race",
+    "item.armour"
+   ],
+   "purpose": "Hive Princesses are met more rarely (frequency balance)"
+  },
+  "Hive_hats.mod": {
+   "module": "item.armour",
+   "also": [
+    "race"
+   ],
+   "purpose": "Hiver hats from another mod (separately)"
+  },
+  "Hive_princess_remade.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "New textures and shape keys of the hive princess"
+  },
+  "Hiver Expansion Alliances.mod": {
+   "module": "faction.rework",
+   "also": [
+    "people"
+   ],
+   "purpose": "Diplomacy for Hives Expanded: dialogues, friendship, random recruits"
+  },
+  "Hiver Expansion Assault Sequence Fix.mod": {
+   "module": "world.react",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Fixes the Hives Expanded attack sequence (campaigns, states of the defeated)"
+  },
+  "Hiver Expansion Craftable Faction Armor.mod": {
+   "module": "research",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Crafting of unique Hives Expanded armour through research"
+  },
+  "Hiver_Expansion.mod": {
+   "module": "faction.rework",
+   "also": [
+    "item.armour",
+    "race",
+    "people"
+   ],
+   "purpose": "An expansion of three hive factions: 43 armours, 19 characters, faction campaigns"
+  },
+  "Hivers - Collection Pack.mod": {
+   "module": "visual",
+   "also": [
+    "race",
+    "core.fix"
+   ],
+   "purpose": "A visual summary patch of hive races (Cute and Shredded Hivers)"
+  },
+  "Hives expanded gear fix standalone.mod": {
+   "module": "core.fix",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "A light edit of Hives Expanded weapons (no data in the passport)"
+  },
+  "Hives expanded new armor colormap.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "A new colour map of Hives Expanded white armour"
+  },
+  "Holy Courtship.mod": {
+   "module": "people",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "Holy priests can choose a female player as a bride, a Suitor recruit appears"
+  },
+  "Holy Literature Overhaul.mod": {
+   "module": "item.misc",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "13 new Holy Literature books; edits 36 characters"
+  },
+  "Holy Mines.mod": {
+   "module": "world.map",
+   "also": [
+    "faction.rework",
+    "ai"
+   ],
+   "purpose": "A rework of Holy Mines: 15 towns, squads, an AI package"
+  },
+  "Holy Nation Brides.mod": {
+   "module": "people",
+   "also": [
+    "ai"
+   ],
+   "purpose": "A wedding and bride recruitment in the Holy Nation"
+  },
+  "Holy Scorchlanders.mod": {
+   "module": "faction.rework",
+   "also": [
+    "race"
+   ],
+   "purpose": "Scorchlanders in the Holy Nation"
+  },
+  "Holy Villages - Kaizo Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "Holy Villages compatibility with Kaizo world states: Meridin, Bell Cow, Cork"
+  },
+  "Holy Villages.mod": {
+   "module": "world.map",
+   "also": [
+    "faction.rework",
+    "people"
+   ],
+   "purpose": "A rework of Holy Farms: 31 towns, residents and dialogues"
+  },
+  "Hoser_Hive_Buildings.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "Two new Hive buildings, a fence, a gate; unlocks Hive Commune Hut"
+  },
+  "HungerWars.mod": {
+   "module": "world.react",
+   "also": [
+    "faction.new",
+    "start"
+   ],
+   "purpose": "Hungry migrants and bandit camps, new starts"
+  },
+  "Hydraulic Knight Equipment.mod": {
+   "module": "item.armour",
+   "also": [
+    "start"
+   ],
+   "purpose": "Equipment for Hydraulic Knight: a belt for Log-Head MKII and a big shield-backpack"
+  },
+  "Hydroponic Station Habitation.mod": {
+   "module": "people",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "A farmer and a guard in hydroponics, theft is not possible"
+  },
+  "Ideal Fortress Start.mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "Ideal Fortress Start: a powerful start"
+  },
+  "Idle Farmers.mod": {
+   "module": "ai",
+   "also": [],
+   "purpose": "Idle farmers rest, walk and sleep instead of imitating work"
+  },
+  "Idle Stands Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "ai"
+   ],
+   "purpose": "The Idle Stands marks are moved from BF_Gate to BF_Chair so that characters take them by themselves when idle"
+  },
+  "Idle Stands.mod": {
+   "module": "econ.produce",
+   "also": [
+    "ai",
+    "visual"
+   ],
+   "purpose": "Idle Stands: standing poses for characters (a Guardpost extension)"
+  },
+  "Immersive non-combat animations.mod": {
+   "module": "visual",
+   "also": [
+    "ai"
+   ],
+   "purpose": "Non-combat animations: sitting, poses"
+  },
+  "Improved Samurai Colormap.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "Samurai trousers are dyed in the faction colour"
+  },
+  "Interior Door.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Interior doors (without collisions)"
+  },
+  "Interior Plus - Exterior Edition.mod": {
+   "module": "econ.produce",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Exterior Plus: an update of Interior Plus with storages and fences"
+  },
+  "Interior Plus.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Interior Plus: wooden walls, tents, tables"
+  },
+  "Iron Skimmer.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "An iron skimmer next to the iron spiders"
+  },
+  "Iron Spider Arm Weapon.mod": {
+   "module": "item.weapon",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "A weapon from the Iron Spider arm"
+  },
+  "Iron Spider Arm.mod": {
+   "module": "combat",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "The Security Spider arm as a prosthetic; edits ANIMAL_CHARACTER"
+  },
+  "Iron Wasp.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "Iron wasps and hives"
+  },
+  "Iron_Hounds.mod": {
+   "module": "fauna",
+   "also": [
+    "race"
+   ],
+   "purpose": "Iron hounds K9 Unit and Swamp Lurker"
+  },
+  "Islands Inkarnate Map Regions.mod": {
+   "module": "ui.qol",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "An Inkarnate world map with regions (a picture)"
+  },
+  "It. Tickles. Me.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat"
+   ],
+   "purpose": "A plugin that reduces the spam of light stuns from small hits"
+  },
+  "KMM_Atlas.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Behavior.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Build.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Cleanup.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Conductor.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Core.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Diplo.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Economy.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Elite.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Fix.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Merged.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Native.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Relics.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Rumors.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Stock.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Tech.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Tempo.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Town.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Traces.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Vram.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KMM_Wardrobe.mod": {
+   "module": "kmm",
+   "also": [],
+   "purpose": "a build layer (tools/build, rules/streams)"
+  },
+  "KPM_LEM.mod": {
+   "module": "visual",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "Low-poly environment models for performance"
+  },
+  "KPM_Performance_Particles.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "By description: particle optimization (no records, probably resource files)"
+  },
+  "KS-DeadlandsVibeMerge.mod": {
+   "module": "world.react",
+   "also": [
+    "start"
+   ],
+   "purpose": "Death In the Deadlands: a patch linking Ghastly Deadlands and Dangerous Hazards, a start"
+  },
+  "Kaizo cannibal neck fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual",
+    "race"
+   ],
+   "purpose": "Fixes the neck seam of cannibals in Kaizo"
+  },
+  "Kaizo.mod": {
+   "module": "faction.rework",
+   "also": [
+    "ai",
+    "people",
+    "world.react"
+   ],
+   "purpose": "A world dynamics overhaul: thousands of dialogues, substitution words, 65 squads, edits Bandit Variety"
+  },
+  "Katanas and Firelock CN.mod": {
+   "module": "item.weapon",
+   "also": [
+    "faction.rework",
+    "start"
+   ],
+   "purpose": "Katanas and firearms, samurai, turrets, a start, dialogues (the Chinese version)"
+  },
+  "Katanas and Firelock EN.mod": {
+   "module": "translation",
+   "also": [
+    "item.weapon",
+    "faction.rework"
+   ],
+   "purpose": "The English version of Katanas and Firelocks (samurai swords and guns)"
+  },
+  "Kenshi Community Loading Screens.mod": {
+   "module": "ui.qol",
+   "also": [],
+   "purpose": "Community loading screens (50+ pictures)"
+  },
+  "Kenshi Vibes.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Meme lines of characters when a limb is lost"
+  },
+  "KenshiExtensionPlugin.mod": {
+   "module": "core.plugin",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Fixes and new functions of RE_Kenshi (Extension Plugin)"
+  },
+  "KenshiLua.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "KenshiLua: Lua scripting through LuaJIT"
+  },
+  "KenshiRotate.mod": {
+   "module": "ui.qol",
+   "also": [
+    "core.plugin"
+   ],
+   "purpose": "Rotation of items in the inventory (RE_Kenshi, DLL)"
+  },
+  "Kenshi_rewritten.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.produce",
+    "research",
+    "item.misc",
+    "item.armour"
+   ],
+   "purpose": "Kenshi Rewritten: a rework of buildings, items, research, armour, dialogues"
+  },
+  "KillCounter.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat",
+    "ui.qol"
+   ],
+   "purpose": "A counter of the player's kills, knockouts and severed limbs"
+  },
+  "KillerRobot.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new",
+    "start",
+    "world.react"
+   ],
+   "purpose": "Mech-Husk Subjects: a new race of mechanical animals, factions, campaigns, world states, dialogues"
+  },
+  "Kit's Weapon Pack.mod": {
+   "module": "item.weapon",
+   "also": [
+    "people"
+   ],
+   "purpose": "Two weapons: Industrial Blade and Foreign Greatsword, plus an NPC with a dialogue"
+  },
+  "LFW - INFINITE.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research",
+    "econ.trade"
+   ],
+   "purpose": "A compilation of all five volumes of Lore Friendly Weapons + new weapons; edits 83 characters"
+  },
+  "Large Thieves Backpack.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "A big version of the thief's backpack in shops"
+  },
+  "Leather Armor Reverant.mod": {
+   "module": "item.armour",
+   "also": [
+    "research",
+    "people"
+   ],
+   "purpose": "Modular Reverant leather armour with crafting and 6 characters"
+  },
+  "Leather Bag for Dogs.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "A leather backpack for bonedogs"
+  },
+  "Leather Turtleneck Icon.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour",
+    "ui.qol"
+   ],
+   "purpose": "A separate icon for the leather turtleneck"
+  },
+  "Legendary Katana Statue.mod": {
+   "module": "world.map",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "A statue in the world with the Meitou sword from Sugoi Nagai Katana"
+  },
+  "Less Early Raids.mod": {
+   "module": "econ.produce",
+   "also": [
+    "world.react",
+    "research"
+   ],
+   "purpose": "Primitive buildings that do not create the player's town, fewer early raids"
+  },
+  "Let's Talk.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Dialogues repeat instead of being said once"
+  },
+  "Leviathan Ronin (Reloaded).mod": {
+   "module": "faction.new",
+   "also": [
+    "faction.rework",
+    "race",
+    "item.armour",
+    "world.react"
+   ],
+   "purpose": "A rework of Leviathan Ronin: factions, race, weapons, armour"
+  },
+  "Limbs Retexture_Limb Icons Fix.mod": {
+   "module": "visual",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "New textures and icons of robotic limbs"
+  },
+  "Limbs of Sekiro.mod": {
+   "module": "combat",
+   "also": [
+    "start"
+   ],
+   "purpose": "Sekiro prosthetics and a start with them"
+  },
+  "Little Better Farm Fences.mod": {
+   "module": "visual",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Replaces the mesh of farm fences"
+  },
+  "Little Garden.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Garden furniture: benches, a tea set, decor"
+  },
+  "Live Streets ENG.mod": {
+   "module": "ai",
+   "also": [
+    "people",
+    "econ.trade",
+    "world.map"
+   ],
+   "purpose": "Brings streets to life: traders, water carriers, NPCs in towns"
+  },
+  "Lively Bars Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "ai"
+   ],
+   "purpose": "A fix of Lively Bars (by records: squad templates and an animation file)"
+  },
+  "Lively Bars.mod": {
+   "module": "ai",
+   "also": [
+    "econ.produce",
+    "econ.trade"
+   ],
+   "purpose": "Lively bars: different drinking animations and an AI package of an around-the-clock seller"
+  },
+  "Lolu_Customized Headgear Collection.mod": {
+   "module": "item.armour",
+   "also": [
+    "visual"
+   ],
+   "purpose": "32 headgear items that keep the character's appearance"
+  },
+  "Lolu_Leather_Expansion.mod": {
+   "module": "econ.produce",
+   "also": [
+    "econ.trade",
+    "item.misc"
+   ],
+   "purpose": "A leatherworking bench and goods for trade"
+  },
+  "Lolu_Robot Limbs Height Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Adjusts character height with different robotic limbs"
+  },
+  "Lolu_Spider Armour.mod": {
+   "module": "item.armour",
+   "also": [
+    "start"
+   ],
+   "purpose": "Spider armour, given to Bugmaster, there is a Bugmaster start"
+  },
+  "Lolu_Support Drone.mod": {
+   "module": "item.armour",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Support drones hovering above the owner (belt/backpack)"
+  },
+  "Lolu_Table_Figures.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Small figurines to place on furniture (204 kinds)"
+  },
+  "Lolu_Whistler Suit.mod": {
+   "module": "item.armour",
+   "also": [
+    "combat",
+    "race"
+   ],
+   "purpose": "The costume and limbs of the Whistler race (a cut race), crafting"
+  },
+  "Lolulile Customized Headgear integration.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "A patch: 32 versions for the belt slot and integration of Customized Headgear"
+  },
+  "Longer Creature Distance.mod": {
+   "module": "race",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Increases the sight range of NPCs and creatures (race edits)"
+  },
+  "Lore Starts.mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "Lore Starts: 9 lore starts"
+  },
+  "LorrMoreConversations.mod": {
+   "module": "people",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Shopkeeper dialogues in towns"
+  },
+  "Lost Armoury Loot and Difficulty Enhancements.mod": {
+   "module": "world.map",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Better loot and harder guards in the Lost Armoury (a town, artefacts, a squad)"
+  },
+  "Lvely Gutter English Edition.mod": {
+   "module": "fauna",
+   "also": [
+    "world.react",
+    "people"
+   ],
+   "purpose": "Beak Things call friends, eat people, lead invasions"
+  },
+  "MCA Battle Fury.mod": {
+   "module": "combat",
+   "also": [
+    "ai"
+   ],
+   "purpose": "MCA Battle Fury: a fighter stands in block less with many enemies"
+  },
+  "MEGA - Armour and Weapon Integration Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.armour",
+    "item.weapon",
+    "econ.trade"
+   ],
+   "purpose": "Lower rarity of armour and weapons, traders are fuller"
+  },
+  "MEGA - Item Integration Patch - Upgradeable Tiers.mod": {
+   "module": "econ.produce",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Upgradeable storages Better Storage System"
+  },
+  "MEGA - Item Integration Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.produce",
+    "faction.rework",
+    "world.react"
+   ],
+   "purpose": "The MEGA Kaizo/Vanilla+ core: storages, animals, items, dialogues, world states"
+  },
+  "MEGA - Training Mods Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "combat",
+    "econ.produce"
+   ],
+   "purpose": "Unification of training mods: categories, levels"
+  },
+  "MNG_CrysisLimbs.mod": {
+   "module": "combat",
+   "also": [
+    "research"
+   ],
+   "purpose": "Nanosuit hands from Crysis as prosthetics"
+  },
+  "MN_Pet Ashland Hat.mod": {
+   "module": "item.armour",
+   "also": [
+    "core.plugin"
+   ],
+   "purpose": "A lantern hat for pets"
+  },
+  "MVRobotic Limbs Extended.mod": {
+   "module": "combat",
+   "also": [
+    "research",
+    "faction.rework"
+   ],
+   "purpose": "Many prosthetic variants (80 new), a bench; edits 89 characters"
+  },
+  "Machine Oil and Coolant.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "10 technical trade items (oil, coolant)"
+  },
+  "Machinist University.mod": {
+   "module": "people",
+   "also": [
+    "start",
+    "research"
+   ],
+   "purpose": "A rework of the machinists' university: dialogues, a seller, an engineer, a start"
+  },
+  "Machinists armor.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Warhammer 40k style mechanic armour for mechanics and tech hunters, a new research record"
+  },
+  "Manageable Weapons Weight.mod": {
+   "module": "item.weapon",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Weapon weight reduced about by half"
+  },
+  "Many More Beards.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "34 new beards"
+  },
+  "Many More Hairs.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "10 new hairstyles"
+  },
+  "Market Stalls Pretend Work.mod": {
+   "module": "ai",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "NPCs at stalls pretend to trade"
+  },
+  "Mech-Leviathan.mod": {
+   "module": "fauna",
+   "also": [
+    "race"
+   ],
+   "purpose": "Three mechanical leviathans in the Deadlands"
+  },
+  "MedicalBeds.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat",
+    "item.misc"
+   ],
+   "purpose": "Medical beds and bedrolls for fast healing, require medkits"
+  },
+  "Mediocre Hairstyles.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "8 hairstyles and 21 beards"
+  },
+  "Mercenary Full Plate.mod": {
+   "module": "item.armour",
+   "also": [
+    "research",
+    "start"
+   ],
+   "purpose": "A heavy version of mercenary plate armour, research, squads, a start"
+  },
+  "Metabolic Traversal.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat"
+   ],
+   "purpose": "A DLL: makes walking and running a meaningful choice by food consumption"
+  },
+  "Metal Fencing.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Metal fences and gates, as at the Ancient Citadel"
+  },
+  "Metal Framework.mod": {
+   "module": "visual",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "A metal frame instead of a hologram when building"
+  },
+  "Metro.mod": {
+   "module": "start",
+   "also": [
+    "faction.new",
+    "item.weapon"
+   ],
+   "purpose": "By records and without a description: a Metro 2033 theme, a refugee start, crossbows/weapons, dialogues, a faction"
+  },
+  "Minor Mesh Fixes.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "A fix of small flaws in helmet and headgear meshes"
+  },
+  "Mist Ghouls.mod": {
+   "module": "fauna",
+   "also": [
+    "race",
+    "faction.new"
+   ],
+   "purpose": "Mist ghouls at the Holy Nation, new races and attacks"
+  },
+  "Mist Ghouls_Icon Fix and Tweaks.mod": {
+   "module": "core.fix",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "by records: icons and small edits of Mist Ghouls"
+  },
+  "Modded Furnace.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "Furnaces for weapons and armour, give iron plates instead of ore, for a delivery task"
+  },
+  "Modified Samurai Armor.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Reinforced samurai armour and a beetle helmet; edits 25 characters"
+  },
+  "Mollusk Meat.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Molluscs: dried meat for vendors of fishing places"
+  },
+  "Money theft.mod": {
+   "module": "combat",
+   "also": [
+    "people",
+    "econ.trade"
+   ],
+   "purpose": "Bandits steal money from a fallen player"
+  },
+  "Mongrel_Undertaker.mod": {
+   "module": "item.armour",
+   "also": [
+    "people",
+    "faction.rework"
+   ],
+   "purpose": "Mongrel Undertaker armour and blueprints, 4 characters"
+  },
+  "Monster_Helmet.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "The MonsterPlant helmet on the Shrieking Bandit, edits biomes"
+  },
+  "MoodLighting.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "More colourful and varied light sources"
+  },
+  "MoodShadows.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Colourful and varied ambient shadows"
+  },
+  "MoodWaves.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Improves the look of water: waves, rivers, lakes (edits biomes)"
+  },
+  "MoodWeather.mod": {
+   "module": "visual",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "New beautiful weather: clouds, fog, black rain in the Deadlands"
+  },
+  "More Birds.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "More birds in biomes"
+  },
+  "More Bountys.mod": {
+   "module": "faction.rework",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Higher bounties"
+  },
+  "More Combat Animation.mod": {
+   "module": "combat",
+   "also": [
+    "visual"
+   ],
+   "purpose": "More Combat Animation: 96 new combat moves"
+  },
+  "More Combat Stance MIA+.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "A Japanese mod: new combat stances, running and poses by weapon type, plus ninjarun"
+  },
+  "More Detailed Landbat Fur.mod": {
+   "module": "visual",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "More detailed landbat fur"
+  },
+  "More Dogs.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "13 new kinds of dogs, wild and domestic"
+  },
+  "More Names.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "More random NPC names (~700)"
+  },
+  "More Respect for Healing.mod": {
+   "module": "faction.rework",
+   "also": [
+    "people",
+    "combat"
+   ],
+   "purpose": "Relation growth for healing people (except scoundrels, skeletons too)"
+  },
+  "More Sitting Animation.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Furniture with different sitting poses"
+  },
+  "More Travel Dialogue EN.mod": {
+   "module": "people",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "More squad chatter on the march (the English version)"
+  },
+  "More Workmen.mod": {
+   "module": "ai",
+   "also": [
+    "world.map",
+    "econ.produce"
+   ],
+   "purpose": "More workers at machines, farms and quarries"
+  },
+  "MoreBeakAttacks.mod": {
+   "module": "combat",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "New beak thing attacks"
+  },
+  "MoreSmoke.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Smoke at campfires and street lamps"
+  },
+  "MotokoTheHuntress.mod": {
+   "module": "people",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "The hired huntress Motoko with bone dogs in Black Scratch"
+  },
+  "Mud and Clay.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research",
+    "item.misc"
+   ],
+   "purpose": "A new clay/mud resource, a technique branch and handmade items"
+  },
+  "Muskets for Gun Framework.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "Muskets for Gun Framework from Endgame Research"
+  },
+  "Muskets of Kenshi.mod": {
+   "module": "item.weapon",
+   "also": [
+    "start",
+    "econ.trade"
+   ],
+   "purpose": "Dawn of Sigmar muskets for factions, patrols, traders, research, a start"
+  },
+  "My Custom Animals.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "A hybrid of a swamp turtle and a beak thing in the swamp"
+  },
+  "MysteriousWanderer.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "A mysterious wanderer met in unexpected places"
+  },
+  "NPCs Do Repairing.mod": {
+   "module": "ai",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "NPCs repair robots (skeleton limbs) through AI packages"
+  },
+  "NPCs Equip Robot Limbs UPK Compatibility.mod": {
+   "module": "core.fix",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Compatibility of NPCs Equip Robot Limbs and UPK: the Holy Nation Shinobi Thieves squad"
+  },
+  "NPCs Equip Robot Limbs.mod": {
+   "module": "faction.rework",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Some NPCs get robotic limbs"
+  },
+  "NPCs Have Skeleton Repair Kits.mod": {
+   "module": "faction.rework",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "NPCs wear skeleton repair kits"
+  },
+  "Neep-a.mod": {
+   "module": "people",
+   "also": [
+    "start"
+   ],
+   "purpose": "A new NPC Neep (Beep's cousin), a recruit and a starter character"
+  },
+  "NewItemsGoR.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.trade",
+    "ai"
+   ],
+   "purpose": "51 items of Junk Collection, there are GoRDebugSquad debug records"
+  },
+  "Nitoryu.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat",
+    "item.weapon"
+   ],
+   "purpose": "A dual sword combat system: 38 combat techniques, a DLL plugin"
+  },
+  "No raids for small bases.mod": {
+   "module": "world.react",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Disables raids on the smallest player bases"
+  },
+  "No_generic_recruits_now_unique.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Turns all ordinary recruits into uniques (36 vanilla CHARACTER)"
+  },
+  "Nomad Shelter1.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "A cloth nomad tent for 4-5 beds; by records: edits Nomad Shelter.mod"
+  },
+  "Not lowering relation by battle.mod": {
+   "module": "faction.rework",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Relations do not fall from fights and captivity: faction importance of some characters = 0"
+  },
+  "OMO'S ARMOUR for the World Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "A fix to OMO armour"
+  },
+  "OMO'S ARMOUR for the World.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework",
+    "econ.trade"
+   ],
+   "purpose": "Hands out new armour and accessories to NPCs around the world"
+  },
+  "ORA attack animation.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "An ORA barrage (unarmed skill 75)"
+  },
+  "Old_ironsides_merged.mod": {
+   "module": "fauna",
+   "also": [
+    "combat",
+    "item.armour"
+   ],
+   "purpose": "Old Ironsides: machine creatures and frames, combat moves"
+  },
+  "Oni-Nerf.mod": {
+   "module": "core.fix",
+   "also": [
+    "combat",
+    "faction.rework"
+   ],
+   "purpose": "Weakens the Hazard Unit (Oni): armour, race, stats, campaigns"
+  },
+  "Oni.mod": {
+   "module": "faction.new",
+   "also": [
+    "race",
+    "item.armour",
+    "people"
+   ],
+   "purpose": "Hazards Unit: a new skeleton race and faction"
+  },
+  "OrcRaceReview.mod": {
+   "module": "race",
+   "also": [
+    "start",
+    "faction.new",
+    "world.map",
+    "core.plugin"
+   ],
+   "purpose": "Playable Waaagh! orcs, the town Gokk's Throne, a start, a campaign"
+  },
+  "OrcRaceReview_English.mod": {
+   "module": "translation",
+   "also": [
+    "race",
+    "faction.new"
+   ],
+   "purpose": "English localization of Waaagh! (orcs)"
+  },
+  "Organize-the-Crafting-Stations.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol",
+    "econ.produce"
+   ],
+   "purpose": "Orders the station menu (by name, without a description)"
+  },
+  "PAK_Unit.mod": {
+   "module": "fauna",
+   "also": [
+    "people",
+    "econ.trade"
+   ],
+   "purpose": "The robotic pack mule Processor Unit, it can be tamed"
+  },
+  "Pathfinding - Collection Pack.mod": {
+   "module": "core.fix",
+   "also": [
+    "ai",
+    "race"
+   ],
+   "purpose": "SCARaw pathfinding for all mod races"
+  },
+  "PersistentPrisoners.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ai",
+    "combat"
+   ],
+   "purpose": "Prisoners in the player's cages do not vanish when leaving the region"
+  },
+  "Persistent_Palettes.mod": {
+   "module": "visual",
+   "also": [
+    "people",
+    "faction.rework"
+   ],
+   "purpose": "Fixes faction colours on 300+ NPC templates"
+  },
+  "Personalities Expanded.mod": {
+   "module": "people",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Expands the set of NPC personalities"
+  },
+  "Pizza_Time.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.produce",
+    "econ.trade"
+   ],
+   "purpose": "Pizza: an oven, ingredients, trade in towns"
+  },
+  "Please Okran!.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "New Holy Nation torture lines"
+  },
+  "Pocket Change 3.0.mod": {
+   "module": "econ.trade",
+   "also": [
+    "people"
+   ],
+   "purpose": "Money (cats) in the inventory of ~100 extra NPCs"
+  },
+  "Poncho.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Belt ponchos, cut 30% of sandstorms, sold by barmen and in shops"
+  },
+  "Porta-Medicrate.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "A portable medical box merges partly used medkits"
+  },
+  "Portable Crossbow Turret kit.mod": {
+   "module": "item.weapon",
+   "also": [
+    "econ.produce",
+    "research"
+   ],
+   "purpose": "A portable crossbow turret kit"
+  },
+  "PortableCots.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat",
+    "item.misc"
+   ],
+   "purpose": "Portable beds for faster healing in the field"
+  },
+  "Power Station Occupation.mod": {
+   "module": "people",
+   "also": [
+    "econ.produce",
+    "faction.rework"
+   ],
+   "purpose": "Technicians at power stations, private buildings"
+  },
+  "Praetorian fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "race"
+   ],
+   "purpose": "An edit of Praetorians from Hives Expanded"
+  },
+  "Pretty Stuff.mod": {
+   "module": "visual",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "A replacement of item models with author ones in the icon style"
+  },
+  "PrimitiveMill.mod": {
+   "module": "econ.produce",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "A stone mill for flour, can be placed inside a building"
+  },
+  "Prisoner_Food.mod": {
+   "module": "econ.produce",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "A food barrel for prisoners (Dip Barrel)"
+  },
+  "Project Weapon Sharpening.mod": {
+   "module": "item.weapon",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Melee balance: weapons stand out more in combat"
+  },
+  "QueenBirth.mod": {
+   "module": "start",
+   "also": [
+    "core.plugin",
+    "race"
+   ],
+   "purpose": "A \"Give birth\" button for the Hive Queen, a starting move of the exiled queen"
+  },
+  "QuickerGameStartSelection.mod": {
+   "module": "core.plugin",
+   "also": [
+    "start",
+    "ui.qol"
+   ],
+   "purpose": "Quick start choice (no description, by name)"
+  },
+  "REALISTIC BLOOD RETEX.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Realistic blood textures"
+  },
+  "RE_KeepInterior.mod": {
+   "module": "core.plugin",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "A house in a town keeps items and interior on purchase"
+  },
+  "RLBS Adventurers Guild Combination.mod": {
+   "module": "people",
+   "also": [
+    "race"
+   ],
+   "purpose": "RLBS skeletons in the Adventurers Guild hire list"
+  },
+  "RLBS Light Colors.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "RLBS Light Colors: glowing accent colours"
+  },
+  "Race_Flying machine.mod": {
+   "module": "race",
+   "also": [],
+   "purpose": "An iron drone as a playable race"
+  },
+  "Racial Diversity.mod": {
+   "module": "faction.rework",
+   "also": [
+    "race"
+   ],
+   "purpose": "More races in the squads of all factions, chances depend on the distance to the homeland"
+  },
+  "RackingResearch.mod": {
+   "module": "research",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Compact rack-type research benches"
+  },
+  "Radiant Ancient Hive.mod": {
+   "module": "race",
+   "also": [
+    "faction.new",
+    "people"
+   ],
+   "purpose": "Radiant Primordial Hive: a new Hive race"
+  },
+  "Radiant Animal Sub Species.mod": {
+   "module": "fauna",
+   "also": [
+    "visual"
+   ],
+   "purpose": "New subspecies of existing animals with hand-made textures"
+  },
+  "Radiant Buildings Textures Tweaks.mod": {
+   "module": "visual",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "New building textures for high levels"
+  },
+  "Radiant Master Explorer Bag.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Sentry bags with a large capacity"
+  },
+  "Radiant Primordial Hive - Praetorian Patch.mod": {
+   "module": "race",
+   "also": [],
+   "purpose": "Primordial Hive Praetorian: adds a praetorian"
+  },
+  "Radiant Robot Limbs.mod": {
+   "module": "combat",
+   "also": [
+    "research",
+    "item.misc"
+   ],
+   "purpose": "An expansion of prosthetics: missing limbs, 12 new, research"
+  },
+  "Radiant Unique Recruits New Stats.mod": {
+   "module": "people",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Unique recruits get their own stat tables instead of shared ones"
+  },
+  "RadiantFaces.mod": {
+   "module": "visual",
+   "also": [
+    "people",
+    "race"
+   ],
+   "purpose": "Reworked eyes and faces, new faces"
+  },
+  "RadiantFacesFixes.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Fixes to Radiant Faces: races returned, unfinished bits"
+  },
+  "RadiantFacesHN.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Radiant Faces Expanded: 254 new faces"
+  },
+  "RadiantHiveBirthing.mod": {
+   "module": "core.plugin",
+   "also": [
+    "race"
+   ],
+   "purpose": "Radiant Primordial Hive queens give birth to drones"
+  },
+  "Rag Scarf.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "A simple rag scarf and a dyeable variant for the belt slot"
+  },
+  "Random Furniture.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Random furniture: bookcases, beds, carpets, torches"
+  },
+  "Random Senario Start.mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "Random Scenario Start: a random scenario"
+  },
+  "Reactive World.mod": {
+   "module": "world.react",
+   "also": [
+    "world.map",
+    "faction.rework",
+    "people",
+    "ai"
+   ],
+   "purpose": "Reactive World: completes world reactions for locations and factions without them, 128 world states, 37 campaigns, dialogues"
+  },
+  "Realistic Property Prices.mod": {
+   "module": "econ.trade",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "Real estate prices depend on the town and faction"
+  },
+  "Reaver_Female Armor Fix.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour",
+    "core.fix"
+   ],
+   "purpose": "A fix of the female mesh of Hack Stopper armour"
+  },
+  "RecruitPrisoners - Tweaks.mod": {
+   "module": "people",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "A patch: makes the other vanilla characters recruitable through Recruitable Prisoners packages"
+  },
+  "RecruitPrisoners.mod": {
+   "module": "people",
+   "also": [
+    "faction.rework",
+    "ai"
+   ],
+   "purpose": "Allows recruiting prisoners and enemies through dialogues after a fight"
+  },
+  "RecruitPrisoners_StarvingBanditPatch.mod": {
+   "module": "core.fix",
+   "also": [
+    "people"
+   ],
+   "purpose": "By records: a RecruitPrisoners dialogue patch (hungry bandits eat everything)"
+  },
+  "Recruitable Foreign Swordsman.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Makes Foreign Swordsman (Guts) recruitable for 200000 cats"
+  },
+  "Relatable Bandits.mod": {
+   "module": "people",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Relatable Bandits: names for bandits"
+  },
+  "RemoveNobleStove.mod": {
+   "module": "core.fix",
+   "also": [
+    "ai"
+   ],
+   "purpose": "Removes the kitchen stove in nobles' houses so that the AI does not beat slaves (no records, by description)"
+  },
+  "Rent Hous in Your Town Mod.mod": {
+   "module": "econ.trade",
+   "also": [
+    "people",
+    "ai",
+    "core.plugin"
+   ],
+   "purpose": "House rental in towns: dialogues, tenants, contracts"
+  },
+  "Resort Island Liberation.mod": {
+   "module": "world.react",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "The island's dependence on the death of Custodian and Tinfist: liberation or ruins"
+  },
+  "Resort Island TWEAKS.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Sharply reduces the number of cats in Resort Island shops so as not to get rich at once"
+  },
+  "Resort Island.mod": {
+   "module": "world.map",
+   "also": [
+    "faction.new",
+    "econ.trade"
+   ],
+   "purpose": "A new town Resort Island with a faction"
+  },
+  "Return to Main Menu.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "A button to return to the main menu without exiting the game"
+  },
+  "Robotics Limb Base Skeletons.mod": {
+   "module": "race",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Robotics Limb Base Skeletons: 12 skeleton models, an NPC squad"
+  },
+  "Rogue2.mod": {
+   "module": "world.map",
+   "also": [
+    "people"
+   ],
+   "purpose": "A Rogue patch: dialogues and squads of the town near Shun"
+  },
+  "Rusty Raiders FACTION.mod": {
+   "module": "faction.new",
+   "also": [
+    "race",
+    "world.map",
+    "ai",
+    "world.react",
+    "people"
+   ],
+   "purpose": "A new faction Rusty Raiders: skeleton raiders of the Black Desert, towns, dialogues, campaigns, races"
+  },
+  "SCAR's Better ai for NPCes.mod": {
+   "module": "ai",
+   "also": [
+    "fauna",
+    "race"
+   ],
+   "purpose": "Smarter NPCs: town guard, help, opening gates, putting to bed"
+  },
+  "SCAR's pathfinding fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "ai",
+    "race"
+   ],
+   "purpose": "A pathfinding fix for races (18 RACE)"
+  },
+  "STARTS STARTS AND MORE STARTS ENGLISH TRAD.mod": {
+   "module": "start",
+   "also": [
+    "translation"
+   ],
+   "purpose": "STARTS STARTS AND MORE: 11 starts (Eng.)"
+  },
+  "Sacred Trash.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework",
+    "research"
+   ],
+   "purpose": "A character's \"signature\" armour: headgear and armour, NPC spawns"
+  },
+  "Sahilarious's Feminine Clothes Part 1.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Sahilarious women's clothes part 1 (a materials fix)"
+  },
+  "Sahilarious's Feminine Clothes Part 2.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Wanderer's Garb: 14 new items, sold in shops"
+  },
+  "Sahilarious's Feminine Upgrades 1.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Heavier versions of Sahilarious women's clothes"
+  },
+  "Sahilarious's Herder's Dress.mod": {
+   "module": "item.armour",
+   "also": [
+    "people"
+   ],
+   "purpose": "Herder's Dress dresses in several variants, 6 characters"
+  },
+  "Sailback.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new",
+    "econ.trade",
+    "econ.produce"
+   ],
+   "purpose": "Mechanical pack beasts, Skeleton Sultans caravans, buildings and research"
+  },
+  "Samurai Legplates Recolor.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "The sand colour of the samurai shin guards (no records)"
+  },
+  "Samurai soldier helmets.mod": {
+   "module": "item.armour",
+   "also": [
+    "race",
+    "start"
+   ],
+   "purpose": "Two samurai-soldier helmets of the hive; edits 27 ARMOUR and 3 RACE, there is a test squad and a start (a Chinese mod)"
+  },
+  "Sand Ninjas wear Desert Rags.mod": {
+   "module": "faction.rework",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "A companion patch: Sand Ninjas wear Desert Rags"
+  },
+  "Saxon_merc.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "The Saxon armour set (helmet, armour, trousers, boots, shirt) in a dieselpunk style, sold by traders"
+  },
+  "ScarierSpiders - Fix Cannot Shoot.mod": {
+   "module": "core.fix",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "A fix: ScarierSpiders spiders can be shot with a crossbow"
+  },
+  "ScarierSpiders.mod": {
+   "module": "fauna",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Reinforced guard spiders, Butcher Spider and Jester"
+  },
+  "Search bar.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol",
+    "econ.produce"
+   ],
+   "purpose": "A building search window in the build menu"
+  },
+  "Sensible Martial Arts.mod": {
+   "module": "combat",
+   "also": [],
+   "purpose": "A rebalance of martial arts: stronger at low levels, weaker at high ones"
+  },
+  "Sensible Nomadism.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "Tents and camps without an outpost for a nomadic style"
+  },
+  "Sensible Nutrition.mod": {
+   "module": "item.misc",
+   "also": [
+    "fauna",
+    "research"
+   ],
+   "purpose": "A rework of food nutrition and price by a four-level system"
+  },
+  "Sensible Slavers.mod": {
+   "module": "ai",
+   "also": [
+    "people"
+   ],
+   "purpose": "Slave traders do not take the player's strong squad for runaway slaves"
+  },
+  "Sensible Training.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "A rework of training dummies and new training equipment"
+  },
+  "ServingAlcoholAndHashish.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Drug variants as served food in a kitchen"
+  },
+  "Settled Nomads Expanded V2.mod": {
+   "module": "world.map",
+   "also": [
+    "econ.trade",
+    "start"
+   ],
+   "purpose": "Strengthens villages of settled nomads in Dreg and Shem: shops, guards, starts"
+  },
+  "SheeshSkins x FemaleGreenlanderFace.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Faces: 24 faces for Greenlander women"
+  },
+  "SheeshSkins x FemaleScorchlanderFace.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Faces: 24 faces for Scorchlander"
+  },
+  "SheeshSkins x MaleGreenlanderFace.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Faces: 30 faces for Greenlander men"
+  },
+  "Shek Desert Grub.mod": {
+   "module": "econ.trade",
+   "also": [
+    "item.misc",
+    "faction.rework"
+   ],
+   "purpose": "Shek desert food: vendor lists and NPCs"
+  },
+  "Shek Statue.mod": {
+   "module": "econ.produce",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "A Shek statue, replaces the emperor statue for the Shek Kingdom"
+  },
+  "Shinobi Thieves - Repair Relations.mod": {
+   "module": "faction.rework",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Payment to the thieves' boss improves relations with the Shinobi"
+  },
+  "Shoddy Butcher Limbs.mod": {
+   "module": "combat",
+   "also": [
+    "start"
+   ],
+   "purpose": "Butcher stabbing prosthetics and an Exiled Assassin start"
+  },
+  "Shower in the bar.mod": {
+   "module": "ai",
+   "also": [
+    "people"
+   ],
+   "purpose": "By records: edits 20 squad templates and one building (a shower in a bar)"
+  },
+  "ShriekingBandit expansion weapon fix standalone.mod": {
+   "module": "core.fix",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "A light edit of Shrieking Bandits Expanded weapons (no data)"
+  },
+  "ShriekingBandit_Expansion.mod": {
+   "module": "faction.rework",
+   "also": [
+    "item.armour",
+    "research"
+   ],
+   "purpose": "Shrieking Bandits expanded: 47 armours, 18 characters, crafting"
+  },
+  "Side Quest.mod": {
+   "module": "world.react",
+   "also": [
+    "people",
+    "core.fix"
+   ],
+   "purpose": "Side quests and world states; edits 577 characters, dialogues, Great Frontiers"
+  },
+  "Simple Game Starts - Shinobi Thief [Solo].mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "Simple Game Starts: a solo shinobi thief"
+  },
+  "SimpleCannibalism.mod": {
+   "module": "faction.new",
+   "also": [
+    "start",
+    "research",
+    "econ.produce",
+    "people"
+   ],
+   "purpose": "Simple Cannibalism: cannibalism, research, an Exiled Cannibals start"
+  },
+  "Skimmer Broods.mod": {
+   "module": "fauna",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "Skimmer nests with a queen in Heng and the desert"
+  },
+  "Skull Collectors.mod": {
+   "module": "faction.new",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "The Skull Collectors faction, raids and a base"
+  },
+  "Slave traders sell confiscated goods [EN].mod": {
+   "module": "econ.trade",
+   "also": [
+    "people"
+   ],
+   "purpose": "Slave traders trade in confiscated goods"
+  },
+  "Slave traders sell mined resources [EN].mod": {
+   "module": "econ.trade",
+   "also": [],
+   "purpose": "Slave traders sell mined resources"
+  },
+  "Slaver Barmen.mod": {
+   "module": "people",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Barmen in slaver bars"
+  },
+  "Sleepe well.mod": {
+   "module": "econ.produce",
+   "also": [
+    "race",
+    "visual"
+   ],
+   "purpose": "Executions, burning and torment: posts and crosses with animations (the description is in Russian)"
+  },
+  "Slightly Adjusted Blunt Weapons.mod": {
+   "module": "visual",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "New meshes of clubs and jitte"
+  },
+  "Snowii's Weaponsmith Clutter Reduction.mod": {
+   "module": "ui.qol",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Hides weapon variants below Mk III in the forge menu"
+  },
+  "Social Lives (Holy Nation) ENG.mod": {
+   "module": "faction.rework",
+   "also": [
+    "people",
+    "translation",
+    "ai"
+   ],
+   "purpose": "Holy Nation social life: temples, abbots, prayers"
+  },
+  "Social lives (Hive) ENG.mod": {
+   "module": "faction.rework",
+   "also": [
+    "people",
+    "translation"
+   ],
+   "purpose": "Western Hive social life"
+  },
+  "Social lives (United Cities) ENG.mod": {
+   "module": "faction.rework",
+   "also": [
+    "people",
+    "econ.trade",
+    "translation"
+   ],
+   "purpose": "United Cities social life: taxes, alliances, nobility"
+  },
+  "Soulbody No Crater Terrain Edits.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Rolls back Crater relief, seasons and sound edits in Soul World (for weak PCs)"
+  },
+  "Soulbody Tweaks.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.map",
+    "research"
+   ],
+   "purpose": "Edits and new buildings for Soul World"
+  },
+  "Soulbody.mod": {
+   "module": "world.map",
+   "also": [
+    "race",
+    "faction.new",
+    "econ.produce",
+    "ai"
+   ],
+   "purpose": "Soul World: a crater rework, wandering characters, soul races, buildings"
+  },
+  "Sparring.mod": {
+   "module": "core.plugin",
+   "also": [
+    "combat"
+   ],
+   "purpose": "By DLL and name: sparring, training fights (no description)"
+  },
+  "Springbat_Mk2.mod": {
+   "module": "item.weapon",
+   "also": [],
+   "purpose": "A new Spring-Bat MkII crossbow"
+  },
+  "SquadAutonomy.mod": {
+   "module": "ai",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Squad autonomy: outpost guard, a work crew, wandering, a schedule"
+  },
+  "StackSort.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Smart inventory sorting"
+  },
+  "SteadyArmAddon.mod": {
+   "module": "combat",
+   "also": [
+    "start",
+    "research"
+   ],
+   "purpose": "An addition to Steady Arm: the Seasoned Wanderer start and research"
+  },
+  "SteadyArmRemodel.mod": {
+   "module": "visual",
+   "also": [
+    "combat"
+   ],
+   "purpose": "A new model and textures of Steady Arm"
+  },
+  "Steel Legion Armor Mod.mod": {
+   "module": "item.armour",
+   "also": [
+    "start",
+    "race"
+   ],
+   "purpose": "Steel Legion armour, squads, a start"
+  },
+  "Stop shouting at your allies.mod": {
+   "module": "ai",
+   "also": [
+    "people"
+   ],
+   "purpose": "The guard first politely drives away an ally who entered a private building, instead of attacking"
+  },
+  "Straw Cape Mino - Extra Inventory Sections PATCH.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Moves both straw capes from the belt slot to the neck slot of the Extra Inventory Sections plugin"
+  },
+  "Straw Cape Mino.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade",
+    "econ.produce",
+    "research"
+   ],
+   "purpose": "Straw mino cape: clothing vendors, clothing bench, peasant and rebel farmer clothing lists"
+  },
+  "Storm Buildings Plus.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "A two-storey Stack House"
+  },
+  "Storm Walls.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Stone Storm walls in the style of Storm buildings"
+  },
+  "Strangers N' Freaks - Hive Princesses.mod": {
+   "module": "people",
+   "also": [
+    "race"
+   ],
+   "purpose": "Three unique hive princess characters"
+  },
+  "Strangers and Freaks Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "people",
+    "world.map"
+   ],
+   "purpose": "The Strangers and Freaks patch: returns shops and houses in Mongrel, Drifter's Last and others"
+  },
+  "Strangers and Freaks.mod": {
+   "module": "people",
+   "also": [
+    "econ.trade",
+    "world.map"
+   ],
+   "purpose": "Twenty unique recruits with dialogues and stories around the world"
+  },
+  "Strategic Ambiguity.mod": {
+   "module": "world.react",
+   "also": [
+    "people",
+    "faction.rework"
+   ],
+   "purpose": "Removes the blocking of faction quests and dialogues when allied with another"
+  },
+  "Strength Training Equipment.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "A bench for strength training"
+  },
+  "Subspecies.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new"
+   ],
+   "purpose": "Wildlife+ Crocuta: hyenas and two new factions"
+  },
+  "Sugoi Nagai Katana.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "The too long Sugoi Nagai katana, sold in Mongrel and World's End"
+  },
+  "SuperWell.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "A giant super-efficient well"
+  },
+  "Survival Shelter.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Shelter from weather: beds and a chest"
+  },
+  "Survival shelter addon.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "A repair bed and additions to Survival Shelter"
+  },
+  "Swamp Turtle Harness.mod": {
+   "module": "item.armour",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Harness for a swamp turtle"
+  },
+  "Swimming_Limbs.mod": {
+   "module": "combat",
+   "also": [
+    "research"
+   ],
+   "purpose": "Swimming flipper prosthetics (a Japanese mod, the author tested little)"
+  },
+  "Symbiosis - Beak Turtles.mod": {
+   "module": "fauna",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "A Symbiosis patch for Beak Turtles: packs, nests"
+  },
+  "Symbiosis - Grievewraiths.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new",
+    "start"
+   ],
+   "purpose": "A Symbiosis patch for Grievewraiths: a faction, biomes, dialogues, a start"
+  },
+  "Symbiosis - Hyaenidae.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new",
+    "core.fix"
+   ],
+   "purpose": "A Symbiosis patch for Wildlife+ hyenas: factions, a campaign, squads"
+  },
+  "Symbiosis - More Animal Colors.mod": {
+   "module": "core.fix",
+   "also": [
+    "fauna",
+    "visual"
+   ],
+   "purpose": "A compatibility patch of Symbiosis with More Animal Colors"
+  },
+  "Symbiosis - More Dogs.mod": {
+   "module": "fauna",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "A Symbiosis patch for More Dogs: stats, squads, biomes"
+  },
+  "Symbiosis - Moss Crabs.mod": {
+   "module": "fauna",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "A Symbiosis patch for Moss Crabs"
+  },
+  "Symbiosis - Waste Fiends.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new",
+    "people"
+   ],
+   "purpose": "A Symbiosis patch for Waste Fiends: nests, eggs, dialogues"
+  },
+  "Symbiosis Master Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "A summary Symbiosis patch for several creature mods"
+  },
+  "Symbiosis UPK Compatibility.mod": {
+   "module": "core.fix",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Symbiosis compatibility with UPK: swamp raptors in their own faction"
+  },
+  "Symbiosis.mod": {
+   "module": "fauna",
+   "also": [
+    "ai",
+    "faction.rework",
+    "race"
+   ],
+   "purpose": "An ecosystem rework: behaviour, factions and interspecies relations of animals"
+  },
+  "TEXT TEXTURE EN.mod": {
+   "module": "translation",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "English translation of TEXT TEXTURE (machine)"
+  },
+  "TEXT TEXTURE.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.new",
+    "people",
+    "world.react",
+    "start"
+   ],
+   "purpose": "The 40k Mark-X pack: armour, factions, campaigns, the Night Lord story"
+  },
+  "TIHYD_Zoo.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new"
+   ],
+   "purpose": "16 new lore animals around the world"
+  },
+  "TK Clean Fix.mod": {
+   "module": "people",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "A cleaned version of Talkative Kenshi"
+  },
+  "Talkative Kenshi.mod": {
+   "module": "people",
+   "also": [
+    "ai",
+    "world.react",
+    "faction.rework"
+   ],
+   "purpose": "Talkative Kenshi: an overhaul of NPC ambient dialogues"
+  },
+  "Talking Beak Things.mod": {
+   "module": "fauna",
+   "also": [
+    "people"
+   ],
+   "purpose": "Beak Things talk"
+  },
+  "Tech hunter and sailback.mod": {
+   "module": "start",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "A start: a tech hunter, Sailback (needs the Sailbacks mod), 100 cats"
+  },
+  "Terrain Fog Overhaul.mod": {
+   "module": "visual",
+   "also": [
+    "core.plugin"
+   ],
+   "purpose": "A rework of volumetric fog around the world"
+  },
+  "Thanks you based Okran.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Holy Nation slaves sometimes answer 'Thank you based Okran' (humour)"
+  },
+  "ThanksChumbo.mod": {
+   "module": "people",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Healing/repairing a rare NPC opens a recruitment dialogue"
+  },
+  "The Central Imperial Bank English.mod": {
+   "module": "econ.trade",
+   "also": [
+    "people",
+    "faction.rework"
+   ],
+   "purpose": "A banking system for an ally of the Traders Guild"
+  },
+  "The Forgotten Ones.mod": {
+   "module": "people",
+   "also": [
+    "race",
+    "faction.new"
+   ],
+   "purpose": "A robot platoon from forgotten ruins, recruitment through dialogues"
+  },
+  "The Shoddy Firearm Mod.mod": {
+   "module": "item.weapon",
+   "also": [
+    "race",
+    "faction.new"
+   ],
+   "purpose": "Shoddy firearms: pistols, muskets, projectiles, animations, squads and a faction"
+  },
+  "Thief Arm Redux.mod": {
+   "module": "visual",
+   "also": [
+    "combat",
+    "start"
+   ],
+   "purpose": "A new model and textures of Thief Arm, a start"
+  },
+  "Thrasher Sultan Seller.mod": {
+   "module": "faction.rework",
+   "also": [
+    "econ.trade",
+    "faction.new"
+   ],
+   "purpose": "An expansion of Skeleton Sultans: a trade outpost, caravans, a map"
+  },
+  "Thrasher_Warbot.mod": {
+   "module": "fauna",
+   "also": [
+    "race"
+   ],
+   "purpose": "Thrashers: old combat machines with harpoons"
+  },
+  "Three Shots Ranger.mod": {
+   "module": "item.weapon",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "A three-shot Ranger Crossbow; edits 12 characters, vendor lists"
+  },
+  "Throes of Obedience.mod": {
+   "module": "fauna",
+   "also": [
+    "ai"
+   ],
+   "purpose": "New enemies (Behemoth Arm) for Obedience, animations, combat techniques"
+  },
+  "Tilted Spotlight.mod": {
+   "module": "econ.produce",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Tilted searchlights and guard beams as buildings"
+  },
+  "Tombs and Memorialization.mod": {
+   "module": "econ.produce",
+   "also": [
+    "ai"
+   ],
+   "purpose": "Burials and memorials: tombs, gravestones, caches"
+  },
+  "Town of Shem.mod": {
+   "module": "world.map",
+   "also": [
+    "faction.new",
+    "people"
+   ],
+   "purpose": "A new town Sukui in Shem with a bar"
+  },
+  "Towns Expansion.mod": {
+   "module": "world.map",
+   "also": [
+    "faction.new",
+    "ai",
+    "econ.trade"
+   ],
+   "purpose": "By records and without a description: new towns, 83 squads, factions, world states, building replacements"
+  },
+  "Trade While Disguised.mod": {
+   "module": "econ.trade",
+   "also": [
+    "people",
+    "combat"
+   ],
+   "purpose": "Trade with shopkeepers in disguise: they are given a diplomatic status"
+  },
+  "TradeWithThieves.mod": {
+   "module": "econ.trade",
+   "also": [
+    "people"
+   ],
+   "purpose": "Allows trading with traders you have robbed"
+  },
+  "Traditional Japanese Buildings.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Japanese houses, lanterns, walls and gates"
+  },
+  "Traditional Japanese Interiors.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "Tatami, Japanese walls and interior"
+  },
+  "Travelling Civilians.mod": {
+   "module": "ai",
+   "also": [
+    "people",
+    "world.react"
+   ],
+   "purpose": "Travelling civilian squads with dialogues"
+  },
+  "Trecherous Southern Hive.mod": {
+   "module": "people",
+   "also": [
+    "race",
+    "faction.rework"
+   ],
+   "purpose": "Recruitment of Southern Hive traitors, purchase and slavery dialogues"
+  },
+  "Tribal Hiver Face Paint.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Tribal Hiver Face Paint: Hive war paint (a beta version)"
+  },
+  "Twinblades Organ Economy.mod": {
+   "module": "econ.trade",
+   "also": [
+    "item.misc",
+    "people"
+   ],
+   "purpose": "Organ trade around the world: item cultures, the trader Flesh Broker"
+  },
+  "UITweaks.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "RE_Kenshi plugin (DLL, no records): research and craft queue rows, squad portrait rows, faction relation by the name, craft icons, trader money, random name button; save previews hook SaveFileSystem::saveGame, the author marks runtime save checks as still open; its UITweaks.ini is the player's own settings and is never written by the build"
+  },
+  "UPK Thief Fences Buy Hashish.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Squads of thief fences buy contraband (hashish, blood rum)"
+  },
+  "UWE - Items Integration Patch - Limbs.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.misc",
+    "econ.trade"
+   ],
+   "purpose": "Integration of prosthetics of different mods into UWE"
+  },
+  "Underwear tops and hand wraps.mod": {
+   "module": "item.armour",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Body tops and wraps for nude mods; edits 130 CHARACTER for compatibility"
+  },
+  "Unholy Headgear - Dispersal Patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "A patch: Unholy Bucket Zukin is spread wider around the world"
+  },
+  "Unholy Headgear.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "Unholy variants of Heavy Hachigane and Bucket Zukin"
+  },
+  "Unique Recruits Traditional Colors.mod": {
+   "module": "visual",
+   "also": [
+    "people"
+   ],
+   "purpose": "By records: colour schemes of unique recruits (COLOR_DATA, edits 51 characters)"
+  },
+  "Unofficial Patches for Kenshi.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.react",
+    "econ.produce",
+    "ai",
+    "faction.rework",
+    "ui.qol"
+   ],
+   "purpose": "Unofficial Patches: a collection of fixes and QoL (dialogues, towns, buildings, campaigns)"
+  },
+  "Useful Signs.mod": {
+   "module": "econ.produce",
+   "also": [
+    "race"
+   ],
+   "purpose": "Useful signs and cages with animations (a dancing skeleton etc.)"
+  },
+  "VC Alpha Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual"
+   ],
+   "purpose": "A foliage transparency fix (shader)"
+  },
+  "VC Shadow Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual"
+   ],
+   "purpose": "A fix of shadows on steep cliffs (shader)"
+  },
+  "Vain revert patch.mod": {
+   "module": "core.fix",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "Removes the acid effect of Red Rain in Vain from Dangerous Hazards"
+  },
+  "Vanguad_mercenares.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Only Vanguard Mercenaries armour (moved from another mod) with blueprints"
+  },
+  "Vanila Aesthetic Patch - Nomad Cape.mod": {
+   "module": "item.armour",
+   "also": [
+    "visual",
+    "econ.trade"
+   ],
+   "purpose": "A Nomad Cape patch: new textures, NPC handout, icons"
+  },
+  "Vanilla Aesthetic Friendly Fixes - Oni Hat.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade",
+    "visual"
+   ],
+   "purpose": "The Oni hat: NPC handout, sale, a belt variant"
+  },
+  "Vanilla Aesthetic Patch - Azuchi Armour.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade",
+    "people"
+   ],
+   "purpose": "Azuchi armour: a retexture, handout to NPCs and traders, dialogues"
+  },
+  "Vanilla Aesthetic Patch - Oni Hat - Belt Slot hats addition.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Oni hats on the 2x2 belt: sale and crafting"
+  },
+  "Vanilla Aesthetic Patch - Oni Hat - Release the hair addon.mod": {
+   "module": "visual",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "The Oni hat does not hide hair"
+  },
+  "Vanilla Martial Artist Bindings.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual",
+    "item.armour"
+   ],
+   "purpose": "Returns Martial Artist wraps with Nude Mod HD"
+  },
+  "VerticalGeneratorEasy.mod": {
+   "module": "econ.produce",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "A vertical generator with even power and Amplification compatibility; the Vertical Generator patch"
+  },
+  "Vital-Sense.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "The Vital-Sense DLL plugin (no description, by name: showing health/condition)"
+  },
+  "Volcano Replacement.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "Thinner volcano smoke"
+  },
+  "Wandering Swordmen.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "A rare roaming rival swordsman of the Southern Hive, spawns by the map"
+  },
+  "Wanted Men Start.mod": {
+   "module": "start",
+   "also": [],
+   "purpose": "A start in the swamps with four bandits and a big bounty"
+  },
+  "Warrior Moon - Weapon Overhaul AIO.mod": {
+   "module": "item.weapon",
+   "also": [
+    "econ.trade",
+    "faction.rework"
+   ],
+   "purpose": "A lore-friendly rework of all weapon classes: 60 weapons, 72 characters"
+  },
+  "Waste Fiends - Creature mod.mod": {
+   "module": "fauna",
+   "also": [
+    "faction.new"
+   ],
+   "purpose": "Waste Fiends dinosaurs: Bone Fiend, Fog Fiend and others"
+  },
+  "Weapon Smith Training.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat",
+    "research"
+   ],
+   "purpose": "A hand iron processing bench, trains the weaponsmith skill"
+  },
+  "Weapon statue.mod": {
+   "module": "econ.produce",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "Figurines of vanilla weapons, work as a chest/tomb"
+  },
+  "Weapon2_Grausam.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "Grausam weapons with research and sale"
+  },
+  "WeaponRetexMetalness.mod": {
+   "module": "visual",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "Metallic shine of all melee weapons through materials"
+  },
+  "Weapon_Buster_Jitte.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "Buster Jitte weapons with research and a samurai yoriki"
+  },
+  "Weird recruit.mod": {
+   "module": "people",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "A pack of unusual unique recruits with dialogues"
+  },
+  "Wheatstraw Cape - Revision Patch.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "by records: an edit of Wheatstraw Cape, handout to NPCs and traders"
+  },
+  "Wheel Spider.mod": {
+   "module": "fauna",
+   "also": [],
+   "purpose": "Iron spiders that roll when moving and fighting"
+  },
+  "Wolf_Headgear.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "A wolf headdress, sold in an armour shop"
+  },
+  "Wooden Dexterity Training Dummy.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "A wooden dexterity dummy (animated)"
+  },
+  "Wooden Handles.mod": {
+   "module": "item.weapon",
+   "also": [],
+   "purpose": "Wooden polearms of Hivers (4 pieces)"
+  },
+  "Work for Cats - Get Hired at NPC Workbenches.mod": {
+   "module": "core.plugin",
+   "also": [
+    "econ.trade"
+   ],
+   "purpose": "Hiring onto NPC workbenches: hourly pay and skill training without producing items"
+  },
+  "Working Slave Camp.mod": {
+   "module": "ai",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Camp overseers carry the loot to a store"
+  },
+  "WorkingSimulators.mod": {
+   "module": "econ.produce",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Work simulators for levelling workers' skills"
+  },
+  "Workshop Severin Instagram ENG.mod": {
+   "module": "people",
+   "also": [
+    "item.weapon",
+    "faction.rework"
+   ],
+   "purpose": "Razor Boss: a swordsman and a long cleaver of meito quality, dialogues with cannibals"
+  },
+  "Xbow_Female_Fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual"
+   ],
+   "purpose": "A fix of crossbow clipping for women when aiming"
+  },
+  "YAKNM - Collection Pack.mod": {
+   "module": "core.fix",
+   "also": [
+    "visual",
+    "item.armour"
+   ],
+   "purpose": "A trousers fix for nude mods"
+  },
+  "Yet More Idle Animations AGO BC Patch.mod": {
+   "module": "visual",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "A compatibility patch of YMIA AGO with Better Combat"
+  },
+  "Yet More Idle Animations AGO Edition.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "YMIA AGO Edition: idle animations"
+  },
+  "Yet More Idle Animations.mod": {
+   "module": "visual",
+   "also": [
+    "race"
+   ],
+   "purpose": "Yet More Idle Animations: 146 idle animations"
+  },
+  "Young_Shek.mod": {
+   "module": "race",
+   "also": [],
+   "purpose": "Young Shek: a young Shek woman"
+  },
+  "Your sold items will disappear.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.trade",
+    "ai"
+   ],
+   "purpose": "A shop fix: goods refresh in bars, sold weapons vanish"
+  },
+  "[Restored Cut Content] Twisters of Fire.mod": {
+   "module": "world.react",
+   "also": [
+    "visual"
+   ],
+   "purpose": "Cut content: fire whirlwinds in the Black Desert (weather)"
+  },
+  "add_hive_mutant.mod": {
+   "module": "race",
+   "also": [
+    "people"
+   ],
+   "purpose": "The Hive Mutant race and the unique NPC Luu"
+  },
+  "aura_lob_dialogue.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "Lines in combat of a lone fighter against a squad"
+  },
+  "beakthing statue plus.mod": {
+   "module": "econ.produce",
+   "also": [],
+   "purpose": "The build cost of Beak Thing statues (stone, materials, plates)"
+  },
+  "beakthing statue.mod": {
+   "module": "econ.produce",
+   "also": [
+    "world.map",
+    "visual"
+   ],
+   "purpose": "Beak Thing statues and stone furniture"
+  },
+  "beltonion.mod": {
+   "module": "item.misc",
+   "also": [],
+   "purpose": "The item Belt Onion (by records: an edit of the item and vendor lists)"
+  },
+  "bull armor.mod": {
+   "module": "item.armour",
+   "also": [
+    "research",
+    "econ.produce"
+   ],
+   "purpose": "Armour and a backpack for a bull, research and crafting"
+  },
+  "cats clothing overhaul.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework",
+    "visual"
+   ],
+   "purpose": "A big rework of civilian clothes: edits 74 characters, 73 armours, 39 squad templates"
+  },
+  "clankers.mod": {
+   "module": "people",
+   "also": [],
+   "purpose": "NPC lines call skeletons 'clankers' (a chance of word replacement)"
+  },
+  "cook_set ENG.mod": {
+   "module": "translation",
+   "also": [
+    "item.misc",
+    "people"
+   ],
+   "purpose": "English translation of the Cook Set mod (a cook, armour, dialogues)"
+  },
+  "cook_set.mod": {
+   "module": "people",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "A cook set: cook clothes, 158 dialogue lines, 14 characters (Japanese)"
+  },
+  "crimper_limbs.mod": {
+   "module": "combat",
+   "also": [
+    "start"
+   ],
+   "purpose": "Prosthetics from Lifter units (Crimper), test records Crimper_Limb Test"
+  },
+  "deathstill.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "A death still after Dune: obtaining water"
+  },
+  "esata.mod": {
+   "module": "item.armour",
+   "also": [
+    "start",
+    "research"
+   ],
+   "purpose": "Esata the Stone Golem / Shek Queen armour with crafting and a start"
+  },
+  "external_muscle_suit.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "A cyber suit for martial arts (External Muscle Suit) with crafting"
+  },
+  "external_muscle_suit_sexy.mod": {
+   "module": "visual",
+   "also": [
+    "item.armour"
+   ],
+   "purpose": "An external muscle suit with another normalmap"
+  },
+  "gasraincustom.mod": {
+   "module": "world.react",
+   "also": [
+    "faction.rework",
+    "ai"
+   ],
+   "purpose": "Ghastly Deadlands: makes the Deadlands dangerous, new squads and weather"
+  },
+  "gastrokaktus.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Cactus dishes and vinegar (an addition to Gastromod)"
+  },
+  "gastronom.mod": {
+   "module": "item.misc",
+   "also": [
+    "fauna",
+    "people",
+    "research"
+   ],
+   "purpose": "Gastromod: new dishes and ingredients (the description is in Russian)"
+  },
+  "gastronomecookies.mod": {
+   "module": "item.misc",
+   "also": [],
+   "purpose": "Baking (an addition to Gastromod)"
+  },
+  "ghillie_billie.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "Ghillie camouflage suits with crafting in several colours"
+  },
+  "heavy seath weapons.mod": {
+   "module": "visual",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "Sheaths for weapons without sheaths (by records: 6 WEAPON)"
+  },
+  "hevy_downcut_swing_limiter.mod": {
+   "module": "combat",
+   "also": [
+    "core.fix"
+   ],
+   "purpose": "Limits heavy swings for light weapons as skill grows (an MCA patch)"
+  },
+  "hippity hoppity you're now my property.mod": {
+   "module": "people",
+   "also": [
+    "world.react"
+   ],
+   "purpose": "Dialogues all over the map, from jokey to serious"
+  },
+  "holy order redux.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework",
+    "start"
+   ],
+   "purpose": "A cosmetic lore-friendly rebuild of Holy Order armour"
+  },
+  "holy_lord_phoenix.mod": {
+   "module": "item.armour",
+   "also": [
+    "start",
+    "research"
+   ],
+   "purpose": "Holy Lord Phoenix armour with crafting and a start"
+  },
+  "holybeepstatuefix.mod": {
+   "module": "econ.produce",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "A Beep statue in the build menu"
+  },
+  "kep-devtools.mod": {
+   "module": "core.plugin",
+   "also": [
+    "ui.qol"
+   ],
+   "purpose": "Developer tools (F12): spawning characters and items"
+  },
+  "lostnpcs.mod": {
+   "module": "people",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "Lord Commander Epson guards Tengu's Vault"
+  },
+  "lostnpcs2.mod": {
+   "module": "people",
+   "also": [
+    "world.map"
+   ],
+   "purpose": "General Screamer inside Narko's Trap"
+  },
+  "megakick_anim_fix.mod": {
+   "module": "core.fix",
+   "also": [
+    "combat"
+   ],
+   "purpose": "A fix of the MegaKick animation"
+  },
+  "merc armor bundle.mod": {
+   "module": "item.armour",
+   "also": [
+    "research"
+   ],
+   "purpose": "A mercenary armour set (15 items) with crafting"
+  },
+  "monkefurfix.mod": {
+   "module": "visual",
+   "also": [
+    "fauna",
+    "core.fix"
+   ],
+   "purpose": "A fix of white gorilla fur"
+  },
+  "nomad cape.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "A nomad cloak, worn by the nomad faction"
+  },
+  "shinobipassport.mod": {
+   "module": "faction.rework",
+   "also": [
+    "item.misc",
+    "econ.trade"
+   ],
+   "purpose": "The item Shinobi Passport to end protracted faction wars"
+  },
+  "shoppingecon.mod": {
+   "module": "econ.trade",
+   "also": [
+    "ai"
+   ],
+   "purpose": "Enhanced Shopping Economy: a rework of the NPC purchase economy"
+  },
+  "sideways wall ramp FB.mod": {
+   "module": "core.fix",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Ramp compatibility with Forgotten Buildings"
+  },
+  "sideways wall ramp.mod": {
+   "module": "econ.produce",
+   "also": [
+    "research"
+   ],
+   "purpose": "Ramps for defensive walls II-IV"
+  },
+  "sleepanim.mod": {
+   "module": "visual",
+   "also": [],
+   "purpose": "New wound and sleep animations"
+  },
+  "tengu.mod": {
+   "module": "item.armour",
+   "also": [
+    "item.weapon"
+   ],
+   "purpose": "Tengu clothes and weapons (robes, glasses)"
+  },
+  "test_mod.mod": {
+   "module": "item.armour",
+   "also": [],
+   "purpose": "The Oni hat (the author's first item, file name test_mod)"
+  },
+  "training wear en.mod": {
+   "module": "item.armour",
+   "also": [
+    "translation"
+   ],
+   "purpose": "Training clothes (an EN patch)"
+  },
+  "training_swords_gariba.mod": {
+   "module": "item.weapon",
+   "also": [
+    "combat"
+   ],
+   "purpose": "Training swords without damage"
+  },
+  "weapons.mod": {
+   "module": "item.weapon",
+   "also": [
+    "research"
+   ],
+   "purpose": "Edgewalkers 2 research: crafting Edge 2 weapons with a crit up to Edge 3, +10% damage"
+  },
+  "wh40k_imperial_forces.mod": {
+   "module": "item.armour",
+   "also": [
+    "item.weapon",
+    "econ.produce",
+    "start"
+   ],
+   "purpose": "by records: Imperial Guard 40k: armour, weapons, buildings, a start"
+  },
+  "wh40k_imperial_forces_EN.mod": {
+   "module": "translation",
+   "also": [
+    "item.armour",
+    "faction.new"
+   ],
+   "purpose": "English localization of the (40k) Imperial Forces mod: armour, weapons, buildings"
+  },
+  "wheat staw cape.mod": {
+   "module": "item.armour",
+   "also": [
+    "faction.rework"
+   ],
+   "purpose": "A straw cloak and hat"
+  },
+  "wild_fit.mod": {
+   "module": "item.armour",
+   "also": [
+    "item.weapon",
+    "race"
+   ],
+   "purpose": "Savage equipment and two weapons, versions for women exist"
+  },
+  "wooden_staff.mod": {
+   "module": "item.weapon",
+   "also": [
+    "race"
+   ],
+   "purpose": "A Hiver wooden staff"
+  },
+  "workes Weapon Outfit II.mod": {
+   "module": "item.weapon",
+   "also": [
+    "econ.trade",
+    "world.map"
+   ],
+   "purpose": "A compilation of 7 fresh weapon mods by workes; edits TOWN and characters"
+  },
+  "workes's Weapon Outfit I.mod": {
+   "module": "item.weapon",
+   "also": [
+    "econ.trade",
+    "faction.rework"
+   ],
+   "purpose": "A compilation of the first 6 weapon mods by workes; edits 38 characters and squads"
+  },
+  "Dark Hive_Hiver Expansion compatibility patch.mod": {
+   "module": "faction.rework",
+   "also": [
+    "item.armour",
+    "race"
+   ],
+   "purpose": "A compatibility patch: Dark Hive races are excluded from Hives Expanded hive armour, Fog characters wear it"
+  },
+  "skeleton_frame_cover.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.produce",
+    "research"
+   ],
+   "purpose": "Frame armour and shin guards for skeletons: sold by prosthetics traders, crafted in the heavy armour forge after research"
+  },
+  "Titans Of The Old Empire.mod": {
+   "module": "race",
+   "also": [
+    "people",
+    "item.armour",
+    "econ.produce"
+   ],
+   "purpose": "Two giant skeleton races, wild titans of Old Empire ruins, one unique, a titan for hire in Mourn and Shark bars at 25000"
+  },
+  "Gastronome Tweaks.mod": {
+   "module": "item.misc",
+   "also": [
+    "fauna"
+   ],
+   "purpose": "Gastronome Tweaks: English names and descriptions for the Gastronome dishes, a few ingredient and vendor links"
+  },
+  "Better Storage System - Gastronom.mod": {
+   "module": "item.misc",
+   "also": [
+    "econ.produce"
+   ],
+   "purpose": "Storage buildings accept the Gastronome items (animal parts, food stores, feeders)"
+  },
+  "gastronom Great Beak Things.mod": {
+   "module": "fauna",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Gastronome death items and 10x10 inventory for Great Beak Things animals"
+  },
+  "gastronom More Dogs.mod": {
+   "module": "fauna",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Gastronome death items and 10x10 inventory for More Dogs animals"
+  },
+  "gastronom Radiant Animal.mod": {
+   "module": "fauna",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Gastronome death items and 10x10 inventory for Radiant animal subspecies"
+  },
+  "gastronom Symbiosis.mod": {
+   "module": "fauna",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Gastronome death items and 10x10 inventory for Symbiosis animals"
+  },
+  "gastronom TIHYD_Zoo.mod": {
+   "module": "fauna",
+   "also": [
+    "item.misc"
+   ],
+   "purpose": "Gastronome death items and 10x10 inventory for TIHYD Zoo animals"
+  },
+  "GusokuArmorV1.0.mod": {
+   "module": "item.armour",
+   "also": [
+    "econ.produce",
+    "research"
+   ],
+   "purpose": "Gusoku armour in three colours, 12 pieces, craft after research at the armour plate bench"
+  }
+ },
+ "dup_ok": {
+  "KMM_Vram.mod": {
+   "Dropped in Style.mod": "robotic_muscular_arm_l.mesh, _r.mesh: abandoned static copies; a copy of the vanilla skeleton mesh in General (KMM_Vram mesh_fix)",
+   "Vanila Aesthetic Patch - Nomad Cape.mod": "00-nomadcape_d-animalskin.dds: reduced copy of the texture (KMM_Vram)",
+   "Vanilla Aesthetic Patch - Azuchi Armour.mod": "00-roninarmour.dds: reduced copy of the texture (KMM_Vram)",
+   "Machinists armor.mod": "123 n.dds: reduced copy of the texture (KMM_Vram)",
+   "OMO'S ARMOUR for the World.mod": "armored coat_c.dds: reduced copy of the texture (KMM_Vram)",
+   "Side Quest.mod": "armored coat_c.dds: reduced copy of the texture (KMM_Vram)",
+   "Robotics Limb Base Skeletons.mod": "asasinrobo_n.dds: reduced copy of the texture (KMM_Vram)",
+   "Expanded Vanilla Armor.mod": "assassinragmerge.dds: reduced copy of the texture (KMM_Vram)",
+   "Azuchi.mod": "azuchiarmorfullnml.dds: reduced copy of the texture (KMM_Vram)",
+   "wheat staw cape.mod": "bandit_cape.dds: reduced copy of the texture (KMM_Vram)",
+   "Bounty Hunter Armor.mod": "bh_leather.dds: reduced copy of the texture (KMM_Vram)",
+   "TEXT TEXTURE.mod": "blacktem-champion-head.dds: reduced copy of the texture (KMM_Vram)",
+   "Compressed Textures Project.mod": "boots_n.dds: reduced copy of the texture (KMM_Vram)",
+   "Cannibal_Expansion.mod": "cbody2.dds: reduced copy of the texture (KMM_Vram)",
+   "cats clothing overhaul.mod": "city_clothes_blue.dds: reduced copy of the texture (KMM_Vram)",
+   "Custom Personal Armour Pack.mod": "conscript_chosen_diffuse.dds: reduced copy of the texture (KMM_Vram)",
+   "Animal Variations.mod": "driftercoat_bush.dds: reduced copy of the texture (KMM_Vram)",
+   "Leviathan Ronin (Reloaded).mod": "enforcer_male_body_diffuse.dds: reduced copy of the texture (KMM_Vram)",
+   "Lolu_Spider Armour.mod": "flesh_insect_armour_diffuse.dds: reduced copy of the texture (KMM_Vram)",
+   "Full Face Vanilla Helmet.mod": "fullmask2_diffuse_hi_n.dds: reduced copy of the texture (KMM_Vram)",
+   "GotGear_V1.mod": "hazmat_diff.dds: reduced copy of the texture (KMM_Vram)",
+   "Hell Bringer.mod": "hell bringer.dds: reduced copy of the texture (KMM_Vram)",
+   "Hell Hound.mod": "hell hound.dds: reduced copy of the texture (KMM_Vram)",
+   "Hell Stalker.mod": "hell stalker.dds: reduced copy of the texture (KMM_Vram)",
+   "Hell Survivor.mod": "hell survivor.dds: reduced copy of the texture (KMM_Vram)",
+   "Unholy Headgear.mod": "helmetsdark_d_lo.dds: reduced copy of the texture (KMM_Vram)",
+   "Hivers - Collection Pack.mod": "hive_princess_body_diffuse (south).dds: reduced copy of the texture (KMM_Vram)",
+   "Hiver_Expansion.mod": "hivechestpaint.dds: reduced copy of the texture (KMM_Vram)",
+   "Hives expanded new armor colormap.mod": "hivechestpaint2.dds: reduced copy of the texture (KMM_Vram)",
+   "RLBS Light Colors.mod": "ilam_n.dds: reduced copy of the texture (KMM_Vram)",
+   "Pretty Stuff.mod": "items_1_dif.dds: reduced copy of the texture (KMM_Vram)",
+   "Dangerous Hazards.mod": "lightning_bolt2b.png: reduced copy of the texture (KMM_Vram)",
+   "Lolu_Customized Headgear Collection.mod": "lolu_combine-helmets_d_lo.dds: reduced copy of the texture (KMM_Vram)",
+   "Saxon_merc.mod": "male_undershirt_handwrap_d.dds: reduced copy of the texture (KMM_Vram)",
+   "merc armor bundle.mod": "mercarmor.dds: reduced copy of the texture (KMM_Vram)",
+   "nomad cape.mod": "nomadcape_n.dds: reduced copy of the texture (KMM_Vram)",
+   "Oni.mod": "oni_body_5_nrm.dds: reduced copy of the texture (KMM_Vram)",
+   "Colorfull Animals.mod": "pack_beast_diffuse_hi 1.dds: reduced copy of the texture (KMM_Vram)",
+   "Radiant Buildings Textures Tweaks.mod": "radiantpropsatlas_worn.dds: reduced copy of the texture (KMM_Vram)",
+   "Sacred Trash.mod": "ronin_armor_clr.dds: reduced copy of the texture (KMM_Vram)",
+   "Sailback.mod": "sailback_01_nrm.dds: reduced copy of the texture (KMM_Vram)",
+   "Thrasher_Warbot.mod": "shooter_03_nrm_hi.dds: reduced copy of the texture (KMM_Vram)",
+   "RadiantFaces.mod": "skeleton_basic_logheadmkii_body_diffuse.dds: reduced copy of the texture (KMM_Vram)",
+   "tengu.mod": "tengus_clothes_normal.dds: reduced copy of the texture (KMM_Vram)",
+   "Vanguad_mercenares.mod": "vg_ninja_01.dds: reduced copy of the texture (KMM_Vram)",
+   "PAK_Unit.mod": "whipbot_chomp_dif.dds: reduced copy of the texture (KMM_Vram)",
+   "2PN8BackpackCraftingPlus.mod": "vram 01.12: 4K source copied at 2048 (2pn8paddedanimalmap.dds); vram",
+   "2PN8Beds.mod": "vram 01.12: 4K source copied at 2048 (2pn8whitebed.dds); vram",
+   "Aminals.mod": "vram 01.12: 4K source copied at 2048 (wingbeak.dds); vram",
+   "ChaosDaemonsStandalone.mod": "vram 01.12: 4K source copied at 2048 (cds_bloodletter_diffuse.dds); vram",
+   "Dread Limbs.mod": "vram 01.12: 4K source copied at 2048 (dread_limbs_d.dds); vram",
+   "Firefly.mod": "vram 01.12: 4K source copied at 2048 (ff_light_point.dds); vram",
+   "KS-DeadlandsVibeMerge.mod": "vram 01.12: 4K source copied at 2048 (greengas_trans.dds); vram",
+   "KillerRobot.mod": "vram 01.12: 4K source copied at 2048 (killerrobot-badrobot--bor.dds); vram",
+   "Limbs Retexture_Limb Icons Fix.mod": "vram 01.12: 4K source copied at 2048 (nnu_replacement_runner_leg_dif_hi.dds); vram",
+   "Limbs of Sekiro.mod": "vram 01.12: 4K source copied at 2048 (a_artificialarm_diff.dds); vram",
+   "Little Garden.mod": "vram 01.12: 4K source copied at 2048 (ff_light_point.dds); vram",
+   "Lolu_Whistler Suit.mod": "vram 01.12: 4K source copied at 2048 (whole_v001_metalness.png); vram",
+   "MVRobotic Limbs Extended.mod": "vram 01.12: 4K source copied at 2048 (nnu_ancient_security_strong_arm_dif_hi.dds); vram",
+   "MedicalBeds.mod": "vram 01.12: 4K source copied at 2048 (props_atlas_regular_diffuse_adv.dds); vram",
+   "Radiant Animal Sub Species.mod": "vram 01.12: 4K source copied at 2048 (taintedgarru.dds); vram",
+   "Radiant Robot Limbs.mod": "vram 01.12: 4K source copied at 2048 (smllimbs.dds); vram",
+   "Random Furniture.mod": "vram 01.12: 4K source copied at 2048 (props_atlas_regular_diffuse_blue.dds); vram",
+   "Soulbody.mod": "vram 01.12: 4K source copied at 2048 (crystal_foot_diffuse_hi.dds); vram",
+   "Titans Of The Old Empire.mod": "vram 01.12: 4K source copied at 2048 (skeletontitan_markii_dif_hi.dds); vram",
+   "YAKNM - Collection Pack.mod": "vram 01.12: 4K source copied at 2048 (bone_female_body_diffuse_draak.dds); vram",
+   "crimper_limbs.mod": "vram 01.12: 4K source copied at 2048 (crimper_dif_hi.dds); vram",
+   "Desert divers.mod": "vram 01.12: 4K source copied at 2048 (compression backpack.dds); vram",
+   "Mech-Leviathan.mod": "vram 01.12: 4K source copied at 2048 (black pearl  material_d.dds); vram"
+  },
+  "Forgotten Buildings - Reduced Texture Size.mod": {
+   "Forgotten Buildings.mod": "20051009_0052_0001.dds: visual - Reduced textures for Forgotten Buildings",
+   "Compressed Textures Project.mod": "atlas1.dds: visual - Reduced textures for Forgotten Buildings"
+  },
+  "KMM_Fix.mod": {
+   "Metro.mod": "7.62.png: a reference or fixed copy of KMM_Fix (body masks, icons)",
+   "TEXT TEXTURE.mod": "bkbzidicon.png: a reference or fixed copy of KMM_Fix (body masks, icons)",
+   "MEGA - Item Integration Patch.mod": "bugmaster.png: a reference or fixed copy of KMM_Fix (body masks, icons)",
+   "Community Part Map.mod": "femalemask_default.png: a reference or fixed copy of KMM_Fix (body masks, icons)",
+   "Death Korps of Krieg.mod": "femalemask_default.png: a reference or fixed copy of KMM_Fix (body masks, icons)",
+   "Buzzing.mod": "fogbee.png: a reference or fixed copy of KMM_Fix (body masks, icons)",
+   "Hivers - Collection Pack.mod": "hivermask_default.png: a reference or fixed copy of KMM_Fix (body masks, icons)",
+   "40K Necrons.mod": "icon-necrons055cc.png: a reference or fixed copy of KMM_Fix (body masks, icons)",
+   "Companion Quest - Morse.mod": "morses_ring.png: a reference or fixed copy of KMM_Fix (body masks, icons)"
+  },
+  "Vanilla Aesthetic Patch - Azuchi Armour.mod": {
+   "Azuchi.mod": "98840-azuchi.mod.98841-azuchi.mod.png: item.armour - Azuchi armour: a retexture, handout to NPCs and traders, dialogues"
+  },
+  "Improved Samurai Colormap.mod": {
+   "Samurai Legplates Recolor.mod": "alt_samurai_masks_hi.dds: visual - Samurai trousers are dyed in the faction colour"
+  },
+  "Soulbody.mod": {
+   "Unofficial Patches for Kenshi.mod": "areasmap.tga: world.map - Soul World: a crater rework, wandering characters, soul races, buildings"
+  },
+  "ShriekingBandit expansion weapon fix standalone.mod": {
+   "ShriekingBandit_Expansion.mod": "axe sabre.mesh: core.fix - A light edit of Shrieking Bandits Expanded weapons (no data)"
+  },
+  "Beam Thing Bot.mod": {
+   "Aminals.mod": "beakbot.mesh: fauna - Beam Thing as a bot, a beam attack; different mods, a shared file name: probably a coincidence (analysis)"
+  },
+  "Sleepe well.mod": {
+   "Crucifixion.mod": "beams.mesh: econ.produce - Executions, burning and torment: posts and crosses with animations (the description is in Russian); different mods, a shared file name: probably a coincidence (analysis)"
+  },
+  "Clown.mod": {
+   "CBT Vanilla Hair Fix.mod": "beardbasehead_01_lo.dds: people - The clown Steady in Clownsteady, clothes, weapons; different mods, a shared file name: probably a coincidence (analysis)"
+  },
+  "Hives expanded gear fix standalone.mod": {
+   "Hiver_Expansion.mod": "bone1.dds: core.fix - A light edit of Hives Expanded weapons (no data in the passport)"
+  },
+  "Side Quest.mod": {
+   "Clutter.mod": "boots.dds: world.react - Side quests and world states; edits 577 characters, dialogues, Great Frontiers; different mods, a shared file name: probably a coincidence (analysis)",
+   "Expanded Vanilla Armor.mod": "boots.dds: world.react - Side quests and world states; edits 577 characters, dialogues, Great Frontiers; different mods, a shared file name: probably a coincidence (analysis)"
+  },
+  "Advanced Outpost Buildings Plus.mod": {
+   "Forgotten Buildings.mod": "bravo-base.mesh: econ.produce - Taller variants of the s-III/IV outpost with an extra floor"
+  },
+  "Kaizo cannibal neck fix.mod": {
+   "Kaizo.mod": "cannibal_female_body_3_diffuse.dds: core.fix - Fixes the neck seam of cannibals in Kaizo"
+  },
+  "Cannibal expansion weapon fix standalone.mod": {
+   "Cannibal_Expansion.mod": "ccleaver.mesh: core.fix - A light edit of Cannibals Expanded weapons (no data in the passport)"
+  },
+  "CBT Surgical Med Bay.mod": {
+   "CBT Cozy Furniture.mod": "ceilinglampstexture.dds: econ.produce - A surgical medical bay without pain screams, surgical clothes"
+  },
+  "=T=.mod": {
+   "Metal Framework.mod": "construction.dds: other - By records and without a description: edits of 47 buildings and building parts of the mod =Trash=, ZONE_MAP, vendors; different mods, a shared file name: probably a coincidence (analysis)"
+  },
+  "Crabarmor Dog Pack.mod": {
+   "Colorfull Animals.mod": "crab-monster_dif_hi.dds: item.armour - Crab armour backpack for bonedogs"
+  },
+  "crimper_limbs.mod": {
+   "Compressed Textures Project.mod": "crimper_dif_hi.dds: combat - Prosthetics from Lifter units (Crimper), test records Crimper_Limb Test"
+  },
+  "ShriekingBandit_Expansion.mod": {
+   "Cannibal_Expansion.mod": "darkwrap.png: faction.rework - Shrieking Bandits expanded: 47 armours, 18 characters, crafting; different mods, a shared file name: probably a coincidence (analysis)"
+  },
+  "MEGA - Item Integration Patch.mod": {
+   "Side Quest.mod": "bugmaster.png: icon with the same name; the final file is the corrected copy of KMM_Fix (icon_fix), listed under KMM_Fix.mod",
+   "GreatDirewolf.mod": "direwolfarmor.mesh: core.fix - The MEGA Kaizo/Vanilla+ core: storages, animals, items, dialogues, world states",
+   "Sensible Nutrition.mod": "foodcube.png: core.fix - The MEGA Kaizo/Vanilla+ core: storages, animals, items, dialogues, world states",
+   "Minor Mesh Fixes.mod": "iron clad hat_f.mesh: core.fix - The MEGA Kaizo/Vanilla+ core: storages, animals, items, dialogues, world states",
+   "Leviathan Ronin (Reloaded).mod": "purplefoodcube.png: core.fix - The MEGA Kaizo/Vanilla+ core: storages, animals, items, dialogues, world states",
+   "Better Looking Crab Helm+Fem.mod": "iron clad hat_f.mesh: core.fix - MEGA carries its own female crab helmet; the +Fem record (mesh female) stays"
+  },
+  "Hivers - Collection Pack.mod": {
+   "Hive_princess_remade.mod": "editor_data_princess.xml: visual - A visual summary patch of hive races (Cute and Shredded Hivers)",
+   "Hive_Princess.mod": "hive_princess_left_arm_replacement.mesh: visual - A visual summary patch of hive races (Cute and Shredded Hivers)"
+  },
+  "RadiantHiveBirthing.mod": {
+   "Hiver_Expansion.mod": "editor_data_stick_praetorian.xml: core.plugin - Radiant Primordial Hive queens give birth to drones"
+  },
+  "external_muscle_suit_sexy.mod": {
+   "external_muscle_suit.mod": "ex_muscle_suit_n.dds: visual - An external muscle suit with another normalmap"
+  },
+  "Dark Leather Shirt is Dark Gray.mod": {
+   "Compressed Textures Project.mod": "female_undershirts02_leatherdark_d_hi.dds: visual - A dark leather shirt grey instead of green"
+  },
+  "Vanilla Martial Artist Bindings.mod": {
+   "Compressed Textures Project.mod": "femalebandages_d_hi.dds: core.fix - Returns Martial Artist wraps with Nude Mod HD",
+   "Underwear tops and hand wraps.mod": "femalebandages_d_hi.dds: core.fix - Returns Martial Artist wraps with Nude Mod HD"
+  },
+  "Fog Hunt.mod": {
+   "Unofficial Patches for Kenshi.mod": "fog_head_prince.mesh: item.misc - Fogmen heads for sale in Mongrel"
+  },
+  "UWE - Items Integration Patch - Limbs.mod": {
+   "Hive Cybernetics.mod": "hive cyborg arm (r).png: core.fix - Integration of prosthetics of different mods into UWE"
+  },
+  "LFW - INFINITE.mod": {
+   "Bounties Galore.mod": "kanabo.mesh: item.weapon - A compilation of all five volumes of Lore Friendly Weapons + new weapons; edits 83 characters"
+  },
+  "KS-DeadlandsVibeMerge.mod": {
+   "[Restored Cut Content] Twisters of Fire.mod": "kenshi_mist_cloud.material: world.react - Death In the Deadlands: a patch linking Ghastly Deadlands and Dangerous Hazards, a start"
+  },
+  "Death Korps of Krieg.mod": {
+   "wh40k_imperial_forces.mod": "lasgun.mesh: item.armour - Death Korps 40k armour, a lasgun, crafting, a start"
+  },
+  "Dark Hive_Queens Squad Extension.mod": {
+   "Dark Hive.mod": "main.jpg: faction.rework - A guard squad for the Dark Hive queen"
+  },
+  "Underwear tops and hand wraps.mod": {
+   "Compressed Textures Project.mod": "malebandages_d_hi.dds: item.armour - Body tops and wraps for nude mods; edits 130 CHARACTER for compatibility"
+  },
+  "KPM_Performance_Particles.mod": {
+   "KS-DeadlandsVibeMerge.mod": "mist_cloud.dds: visual - By description: particle optimization (no records, probably resource files)"
+  },
+  "A Standalone Musket Mod.mod": {
+   "Muskets for Gun Framework.mod": "musket.dds: item.weapon - Muskets, flintlock pistols and production, Ash Dome V, starts",
+   "The Shoddy Firearm Mod.mod": "musket.mesh: item.weapon - Muskets, flintlock pistols and production, Ash Dome V, starts",
+   "Muskets of Kenshi.mod": "musket.mesh: item.weapon - Muskets, flintlock pistols and production, Ash Dome V, starts"
+  },
+  "2PN8WeaponSmithing.mod": {
+   "sleepanim.mod": "normal.dds: item.weapon - An expansion of Weapon Smithing Redux: Edge 4 weapons through research and crit-crafting; different mods, a shared file name: probably a coincidence (analysis)"
+  },
+  "Katanas and Firelock CN.mod": {
+   "Believer + Book Craft.mod": "oodachi bare.mesh: item.weapon - Katanas and firearms, samurai, turrets, a start, dialogues (the Chinese version)",
+   "Sugoi Nagai Katana.mod": "sugoi nagai katana_bare.mesh: item.weapon - Katanas and firearms, samurai, turrets, a start, dialogues (the Chinese version)"
+  },
+  "Colorfull Animals.mod": {
+   "Compressed Textures Project.mod": "pack_beast_diffuse_hi.dds: fauna - Three new colourings of almost all animals, a backpack for all",
+   "Animal Variations.mod": "thumbnail.jpg: fauna - Three new colourings of almost all animals, a backpack for all"
+  },
+  "Mercenary Full Plate.mod": {
+   "Expanded Vanilla Armor.mod": "platepantsf.mesh: item.armour - A heavy version of mercenary plate armour, research, squads, a start"
+  },
+  "Buzzing EN.mod": {
+   "Buzzing.mod": "preview image.jpg: translation - English translation of Buzzing"
+  },
+  "BlackPowder.mod": {
+   "Sparring.mod": "preview.png: core.plugin - Black Powder: muskets, arquebuses, blunderbusses and shot effects through a DLL",
+   "Not lowering relation by battle.mod": "preview.png: core.plugin - Black Powder: muskets, arquebuses, blunderbusses and shot effects through a DLL"
+  },
+  "Hive Equipment Overhaul.mod": {
+   "Expanded Vanilla Armor.mod": "raglegplates1f.mesh: item.armour - A full rework of the armour of both Hive factions"
+  },
+  "Hives expanded new armor colormap.mod": {
+   "Hiver_Expansion.mod": "roninpaint.dds: visual - A new colour map of Hives Expanded white armour"
+  },
+  "Clutter.mod": {
+   "Forgotten Buildings - Reduced Texture Size.mod": "sacks_d.dds: econ.produce - Hundreds of decorative furniture items shaped like weapons, armour, food; different mods, a shared file name: probably a coincidence (analysis)"
+  },
+  "Hive Cybernetics.mod": {
+   "Compressed Textures Project.mod": "stick_people_body_normal.dds: research - Hive Cybernetics: cyber implants and a station"
+  },
+  "Interior Plus - Exterior Edition.mod": {
+   "Forgotten Buildings.mod": "tent1.xml: econ.produce - Exterior Plus: an update of Interior Plus with storages and fences",
+   "Interior Plus.mod": "woodwall.xml: econ.produce - Exterior Plus: an update of Interior Plus with storages and fences"
+  },
+  "Lolu_Whistler Suit.mod": {
+   "Compressed Textures Project.mod": "whistler_003_default_color.dds: item.armour - The costume and limbs of the Whistler race (a cut race), crafting"
+  },
+  "Muskets for Gun Framework.mod": {
+   "A Standalone Musket Mod.mod": "musket.dds: the same musket art in two folders; the framework record loads last (override audit 29.11) and names its own folder"
+  },
+  "Muskets of Kenshi.mod": {
+   "A Standalone Musket Mod.mod": "musket.mesh: the same musket mesh in two folders; the records name their own folders",
+   "Muskets for Gun Framework.mod": "musket.mesh: the same musket mesh in two folders; the records name their own folders",
+   "The Shoddy Firearm Mod.mod": "musket.mesh: the same musket mesh in two folders; the records name their own folders"
+  },
+  "Expanded Vanilla Armor.mod": {
+   "Compressed Textures Project.mod": "01.12: boots_n.dds, the later armour mod's normal map wins once the old KMM_Vram copy is retired"
+  }
+ },
+ "rollback_ok": {
+  "Vain revert patch.mod": {
+   "Dangerous Hazards.mod": "an intentional rollback of a part of Dangerous Hazards"
+  },
+  "KS-DeadlandsVibeMerge.mod": {
+   "gasraincustom.mod": "a Deadlands weather summary over gasraincustom"
+  },
+  "TK Clean Fix.mod": {
+   "Talkative Kenshi.mod": "a Talkative Kenshi fix: removes its broken dialogue edits"
+  },
+  "Great Anims_Rebalance.mod": {
+   "Great Anims Mod.mod": "a Great Anims Mod rebalance"
+  },
+  "Goat is strong animal PATCH.mod": {
+   "Goat is strong animal.mod": "a patch to Goat is strong animal"
+  },
+  "Strangers and Freaks Fix.mod": {
+   "Strangers and Freaks.mod": "the author's fix to Strangers and Freaks"
+  },
+  "Shower in the bar.mod": {
+   "Lively Bars.mod": "compatibility with Lively Bars"
+  },
+  "Cats Clothing Overhaul Fixes.mod": {
+   "cats clothing overhaul.mod": "a fix to cats clothing overhaul"
+  },
+  "RadiantFacesFixes.mod": {
+   "Hive Cybernetics.mod": "RadiantFaces compatibility with Hive Cybernetics (race faces)",
+   "Brotherhood of Flesh.mod": "RadiantFaces compatibility with Brotherhood of Flesh",
+   "Lore Starts.mod": "RadiantFaces compatibility with Lore Starts (character faces)",
+   "RecruitPrisoners.mod": "RadiantFaces compatibility with RecruitPrisoners",
+   "RadiantFaces.mod": "a fix to RadiantFaces"
+  },
+  "Symbiosis UPK Compatibility.mod": {
+   "Unofficial Patches for Kenshi.mod": "a Symbiosis compatibility patch with UPK"
+  },
+  "Symbiosis - More Dogs.mod": {
+   "More Dogs.mod": "a Symbiosis patch for More Dogs"
+  },
+  "Symbiosis - Hyaenidae.mod": {
+   "Subspecies.mod": "a Symbiosis patch for Subspecies (hyenas)"
+  },
+  "Buildings Category Tweaks - Forgotten Buildings.mod": {
+   "Forgotten Buildings.mod": "a building category patch of Forgotten Buildings"
+  },
+  "2PN8BuildingsCategoryMedical.mod": {
+   "Cuddling.mod": "building categories: medical furniture"
+  },
+  "MEGA - Training Mods Patch.mod": {
+   "Sensible Training.mod": "a compatibility patch of training mods: their own building groups"
+  },
+  "Soulbody No Crater Terrain Edits.mod": {
+   "Soulbody.mod": "a patch to Soulbody: without crater relief edits"
+  },
+  "Soulbody Tweaks.mod": {
+   "Soulbody.mod": "Soulbody tweaks"
+  }
+ },
+ "_doc": "rules/modules.json\n  mods         mod -> {module, also, purpose}: every mod of mods.cfg and every KMM_Merged source; a mod without one fails\n               the build (mods_cfg.check);\n  dup_ok       winner -> {loser: why}: a resource file name (Ogre finds files by name, the last location in mods.cfg wins)\n               shipped with other content by an earlier mod; any other pair fails the build (mods_cfg.check);\n  rollback_ok  late -> {earlier: why}: a third-party mod setting a field of another third-party mod back to vanilla\n               (intentional fixes and patches); any other rollback fails verify_all, unless KMM_Fix gives the field back\n               to its owner (rules/streams/fix.json owner_restore).",
+ "_doc_removed": "Removed as \"no contribution\" (rules/excluded_mods.json mods): after - the place in mods.cfg before removal (merged ones - before KMM_Merged). modules.py check returns them to their place and compares the final chain of records with the current one: it must match (catches \"create + delete\" pairs); a record that exists only with the mods is allowed only if it is NEW_GAME_STARTOFF (KMM_Fix hides all foreign starts).",
+ "removed": {
+  "Sacred Trash player only.mod": {
+   "after": "Sacred Trash.mod"
+  },
+  "FSM.mod": {
+   "after": "Islands Inkarnate Map Regions.mod"
+  },
+  "Better Looking Crab Helm.mod": {
+   "after": "Female_Crab_Fix.mod"
+  },
+  "UPK No Swamp Distant Towns.mod": {
+   "after": "Reactive World.mod"
+  },
+  "Unleash the hair.mod": {
+   "after": "Reactive World.mod"
+  },
+  "Weaklings give XP.mod": {
+   "after": "Reactive World.mod"
+  },
+  "Wander Set Seed.mod": {
+   "after": "Reactive World.mod"
+  },
+  "RemoveTestStart - UPPER.mod": {
+   "after": "Animation - Collection Pack.mod"
+  },
+  "RemoveTestStart - LOWER.mod": {
+   "after": "Reactive World.mod"
+  }
+ }
+}

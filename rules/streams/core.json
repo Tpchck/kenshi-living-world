@@ -1,0 +1,12 @@
+{
+  "_doc": "Integrator stream: compatibility fixes of the base.",
+  "reassert_base_values": {
+    "_doc": "WH mods load after the base and overwrite 8 Pathfinding - Collection Pack values of the Necrons/Astartes races (the WH layer doc). We return the base values.",
+    "from_mod": "Pathfinding - Collection Pack.mod",
+    "keys": [
+      "pathfind acceleration",
+      "water avoidance",
+      "hull size Y"
+    ]
+  }
+}

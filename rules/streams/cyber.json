@@ -1,0 +1,113 @@
+{
+ "_doc": "T-014 step 2 (ADR 0006): the cyber layer in data. tools/streams/cyber.py runs in the fix stream after the loot groups. Bodies are goods: limbs (LIMB_REPLACEMENT) sell in the shops of some cultures (VENDOR_LIST robotics), slavers and manhunters carry them as camp loot (squad vendors, the vanilla pattern of 'bandit poor loot'), and remote and tech lairs hold them in their treasure lists. Warbands are augmented through the vanilla CHARACTER field robot limbs (val0 quality, val1 relative chance; quality below 0 = keep the own limb): a share of the members of the listed factions gets a robotic limb. Limbs are never carried in CHARACTER inventory (the field takes ITEM only). Arms tiers are the catalog tiers of data/catalog.json; every ceiling below stays at or under the T-006 place caps (rules/streams/wardrobe.json place_caps).",
+ "enabled": true,
+ "seed": 14021,
+ "pool": {
+  "_why": "Limbs a culture may sell, carry or wear: reachable catalog limbs with a price; no stumps, no other race's limbs (Greenskin, Crystal soul tubes), no off-world origins.",
+  "skip_origins": ["xenos", "savage", "chaos", "imperial"],
+  "skip_name_rx": "greenskin|soul tube|stump|dummy|plug",
+  "tiers": ["T0", "T1", "T2", "T3", "T4"]
+ },
+ "tier_weight": {"T0": 100, "T1": 80, "T2": 50, "T3": 25, "T4": 8},
+ "quality": {"T0": 30, "T1": 40, "T2": 50, "T3": 60, "T4": 70},
+ "prices": {
+  "_why": "Playtest request 26.11: the limb market is the money sink of a rich warband (a Castaway start holds about 50 000 cats). The vanilla price is the floor of every tier; the multiplier rises with the tier, so a top augmentation costs most of such a purse. Prices round to 50, only upwards, and stop at cap (a purse of that size buys one top limb); 'value 1' (the masterwork price) follows.",
+  "enabled": true,
+  "mult": {"T0": 1.0, "T1": 1.5, "T2": 2.5, "T3": 4.0, "T4": 5.0},
+  "round": 50,
+  "cap": 45000,
+  "penalty": {
+   "_why": "A heavy stat penalty is worth less money. Each stat is read in the middle of its quality range (at lowest quality almost every limb is penalised): a limb whose worst stat of its slot (arm: dexterity, ranged, strength, thievery; leg: athletics, stealth; swimming is left out, its fcs.def default is already 0.75) is below heavy keeps 1 minus the mean penalty of those stats, at least floor of the tier price (after the cap), for 'value' and 'value 1' alike. The vanilla price stays the floor.",
+   "heavy": 0.7,
+   "floor": 0.5
+  }
+ },
+ "shops": {
+  "_why": "One limb list per culture, added to the vendors of its trader squads. Tier ceilings stay under the town staff cap (T4) and under the shop ceiling of the loot shops.",
+  "enabled": true,
+  "items_count": 5,
+  "tech_hunters": {"max_tier": "T3", "origins": ["culture:Guild of Surgeons", "culture:Skeletons", "generic"], "items": 8, "_why": "Tech Hunters trade in old technology, bodies included."},
+  "traders": {"max_tier": "T2", "origins": ["culture:Guild of Surgeons", "culture:Western Hive", "generic"], "items": 6, "_why": "The Guild resells limbs as one more cargo."},
+  "hivers_west": {"max_tier": "T3", "origins": ["culture:Western Hive"], "items": 5, "_why": "Hive prosthetics are Hive work."}
+ },
+ "loot": {
+  "_why": "Slavers and manhunters carry limbs stripped from or meant for their captives: a small list on their squads (vendors), as vanilla patrols carry bandit loot.",
+  "enabled": true,
+  "chance": 60,
+  "items_count": 2,
+  "cultures": {
+   "slavers": {"max_tier": "T2", "origins": ["culture:Guild of Surgeons", "generic"], "items": 10},
+   "manhunters": {"max_tier": "T2", "origins": ["culture:Guild of Surgeons", "generic"], "items": 10}
+  }
+ },
+ "lairs": {
+  "_why": "Lair treasure lists built by tools/streams/loot_places.py (tiers by item value) also hold limbs of the culture: ancient ones in Skeleton lairs, surgeon work in the others.",
+  "enabled": true,
+  "tiers": ["mid", "rare"],
+  "cultures": {
+   "remote_relic": {"max_tier": "T4", "min_tier": "T2", "origins": ["culture:Skeletons"], "items": 8},
+   "tech_hunters": {"max_tier": "T3", "min_tier": "T1", "origins": ["culture:Guild of Surgeons", "culture:Skeletons"], "items": 6},
+   "slavers": {"max_tier": "T2", "origins": ["culture:Guild of Surgeons", "generic"], "items": 6},
+   "bandits_reavers": {"max_tier": "T2", "origins": ["generic"], "items": 4}
+  }
+ },
+ "returned": {
+  "_why": "A09 (docs/ideas/combat-body.md item 6, races-progression.md R5): town veterans (traces) and the survivors of a dead boss's gang in bars or the wastes (living bars) come back marked, one limb per record. Cultures of metal: a prosthetic of the listed origins, tier = the lower of the culture and the rank ceiling (concept rule 6: T3 at most where they sit in towns); a chance below 100 leaves the others their own limb. Stump cultures (the limb shares of the gear map put the Holy Nation at the bottom; cannibals are savages): an arm is missing, rolled once per record at build time by stump_chance. Every other culture and the races of warbands.skip_race_rx stay unchanged. A worn limb is loot like any other.",
+  "enabled": true,
+  "ranks": {
+   "seasoned": {"chance": 40, "max_tier": "T1", "stump_chance": 0},
+   "veterans": {"chance": 70, "max_tier": "T2", "stump_chance": 50},
+   "returners": {"chance": 100, "max_tier": "T3", "stump_chance": 50},
+   "town_veterans": {"chance": 100, "max_tier": "T3", "stump_chance": 0}
+  },
+  "metal": {
+   "bandits_starving": {"max_tier": "T1", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "bandits_dust": {"max_tier": "T2", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "bandits_blood": {"max_tier": "T2", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "bandits_reavers": {"max_tier": "T3", "origins": ["generic", "culture:Guild of Surgeons", "culture:Skeletons"]},
+   "drifters": {"max_tier": "T1", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "nomads": {"max_tier": "T1", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "shek": {"max_tier": "T2", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "uc": {"max_tier": "T3", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "uc_peasants": {"max_tier": "T1", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "traders": {"max_tier": "T2", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "slavers": {"max_tier": "T2", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "manhunters": {"max_tier": "T2", "origins": ["generic", "culture:Guild of Surgeons"]},
+   "tech_hunters": {"max_tier": "T3", "origins": ["culture:Guild of Surgeons", "culture:Skeletons", "generic"]}
+  },
+  "stump_cultures": ["hn", "hn_outlaws", "cannibals"],
+  "stump_value": -150,
+  "body_parts": {"50": "28-gamedata.quack", "51": "29-gamedata.quack", "52": "30-gamedata.quack", "53": "31-gamedata.quack"}
+ },
+ "robots": {
+  "_why": "Robot squads (skeleton race members) without a repair kit carry one list of existing repair kits and one of spare skeleton limbs on their squad vendors, as vanilla patrols carry loot. The kits are Skeleton Repair Kit and Authentic Skeleton Repair Kit; the NPC repair tasks (rules behavior skeleton_repair) use kits from the pockets.",
+  "enabled": true,
+  "sid_base": 829600,
+  "chance": 50,
+  "kit_count": 1,
+  "kits": {"18020-gamedata.base": 40, "97903-rebirth.mod": 60},
+  "limbs": {"enabled": true, "chance": 30, "count": 1, "items": 6, "max_tier": "T2", "origins": ["culture:Skeletons"]}
+ },
+ "warbands": {
+  "_why": "A share of the members of these factions (and of the characters their squads use) gets robotic limbs through robot limbs. share = wanted share of characters with at least one robotic limb; the engine rolls every limb alone (val1 against the keep entries), so a per-limb chance q gives 1-(1-q)^4. Only raised, never lowered. Characters that also serve in bars, as town staff, as unique, elite or town guards are left alone (place caps). max_tier = highest limb tier; tier_by_place caps it for squads seen in a place (the top tier stays in the wastes and remote zones).",
+  "enabled": true,
+  "tier_by_place": {"town": "T3", "road": "T3", "campaign": "T3", "other": "T3", "wastes": "T4", "remote": "T4"},
+  "skip_race_rx": "slave|prisoner|captive|child|kid|robot|skeleton|golem|drone|animal|beast|monster|thrasher|fish|mist|soul|astartes|hive|cannibal",
+  "groups": {
+   "bandits_poor": {"share": 0.08, "max_tier": "T2", "origins": ["generic", "culture:Guild of Surgeons"],
+    "factions": ["Starving Bandits"], "_why": "Desperate scavengers: few, cheap limbs."},
+   "bandits": {"share": 0.14, "max_tier": "T3", "origins": ["generic", "culture:Guild of Surgeons", "culture:Skeletons"],
+    "factions": ["Dust Bandits", "Dust Raiders", "Dust Marauders", "Dust Hunters", "Dust Reavers", "Bloodraiders", "Reavers", "Dark Reavers", "Skin Bandits", "Shrieking Bandits", "Sysus Bandits", "Crab Raiders", "Steel Raiders", "Yabuta Outlaws", "Outlaw", "Grass Pirates", "The Gorrillo Bandits", "Flesh Raiders Clan"],
+    "_why": "Raiders scavenge and loot metal."},
+   "cyber_raiders": {"share": 0.3, "max_tier": "T4", "origins": ["culture:Skeletons", "culture:Guild of Surgeons", "generic"],
+    "factions": ["Rusty Raiders", "Skeleton Bandits", "Cyber Punks"], "_why": "Raiders who live on old machines."},
+   "mercenaries": {"share": 0.22, "max_tier": "T3", "origins": ["culture:Guild of Surgeons", "culture:Skeletons", "generic"],
+    "factions": ["Mercenary Guild", "Levi Ronin", "Inaba Ronin", "Sanda Ronin", "Tengu Ronin", "Nagata Ronin", "Yoshinaga Ronin"],
+    "_why": "Swords for hire spend their pay on metal."},
+   "hunters": {"share": 0.22, "max_tier": "T3", "origins": ["culture:Guild of Surgeons", "culture:Skeletons", "generic"],
+    "factions": ["Tech Hunters", "Machinists", "Bounty Hunters", "Slave Traders", "Slave Hunters", "Manhunters", "Cannibal Hunters"],
+    "_why": "Hunters of people and of old technology wear what they trade."}
+  },
+  "max_share_check": 0.45
+ }
+}

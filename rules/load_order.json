@@ -1,0 +1,30 @@
+{
+ "_doc": "The tail of mods.cfg after the base, the WH layer and EXTRA (tools/build/lo.py): our mods in this order. The generator tools/build/mods_cfg.py takes only those that are built (build/<mod>/<mod>.mod) and not in disabled.",
+ "kmm": [
+  "KMM_Core",
+  "KMM_Relics",
+  "KMM_Wardrobe",
+  "KMM_Economy",
+  "KMM_Behavior",
+  "KMM_Traces",
+  "KMM_Tech",
+  "KMM_Build",
+  "KMM_Diplo",
+  "KMM_Town",
+  "KMM_Elite",
+  "KMM_Atlas",
+  "KMM_Native",
+  "KMM_Stock",
+  "KMM_Conductor",
+  "KMM_Tempo",
+  "KMM_Rumors",
+  "KMM_Fix",
+  "KMM_Vram",
+  "KMM_Cleanup"
+ ],
+ "disabled": {"KMM_Ore": "T-016 step 5 (playtest 26.11): an economy on real mining is not built; scarce metal, the Iron Famine, the metal price and fights over metal stay in the conductor ore model and the shops; the install removes the folder"},
+ "new_game": {
+  "_doc": "Mods for a NEW game only: true - installed and written into mods.cfg; false - built but not enabled. 2026-11-14 playtest: saves need not be kept - KMM_Cleanup is on (a new game is needed).",
+  "KMM_Cleanup": true
+ }
+}

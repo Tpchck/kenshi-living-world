@@ -1,0 +1,716 @@
+{
+ "_doc": "TOWN stream (DESIGN 'A town at work'): townspeople on a schedule through vanilla AI tasks. New AI_PACKAGE = a clone of the squad's source package (all its goals and addon inheritances are kept) + schedule goals (val0..val1 - hours, val2 - weight; windows over midnight are allowed, as in vanilla). In existing resident squads ONLY the 'AI packages' reference category changes: the source package -> a variant with the same priority. The variant is chosen by crc32(squad sid) among [vanilla, A, B] - part of the squads stay vanilla. Trade/caravan squads (is trader, roaming squads) and KMM records are not touched. Resource storage of kitchens/workshops is not marked by data (only through vanilla furniture - forbidden): see docs/modules/data/stream-town.md.",
+ "tasks": {
+  "_doc": "vanilla AI_TASKs (gamedata.base / rebirth.mod); bar is a new record of the stream (GO_TO_THE_BAR_AND_DRINK, vanilla has no AI_TASK with this task)",
+  "work": "5261-gamedata.base",
+  "work_pretend": "43932-rebirth.mod",
+  "bed": "3105-gamedata.base",
+  "bed_secure": "46053-rebirth.mod",
+  "wake": "12607-gamedata.base",
+  "patrol": "965-gamedata.base",
+  "patrol_fluff": "57336-__dont commit.mod",
+  "shopping": "969-gamedata.base",
+  "sit": "96454-rebirth.mod",
+  "home": "1136-gamedata.base",
+  "relax": "14543-gamedata.base",
+  "storage": "5232-gamedata.base",
+  "bar": "@bar"
+ },
+ "bar_task": {
+  "name": "KMM go to the bar and drink",
+  "enum": 154,
+  "classification": 2,
+  "targeting": 1,
+  "ending": 0
+ },
+ "vanilla_share": true,
+ "townsfolk": {
+  "_doc": "Townsfolk stratum (docs/ideas/townsfolk.md): a thin town (merged civilian count under floor: vanilla and every mod, civilian CHARACTERs in civ_chars) of a listed owner faction gets `residents` links to that owner's vanilla civilian template, up to floor, at most cap people per town and total_cap overall. Only towns of `types` (2 town, 3 village: never camps 0/9, labs 4, type-1 outposts), with own resident lists and at least min_members people (no shops), never names matching skip_names (Holy Mines: labour site). No faction not listed here: Shek, Flotsam, Anti-Slavers, Traders Guild, Hive, Cannibals, Reavers, Hub (already full) stay as they are. Switch: enabled. Counters town_folk_*.",
+  "enabled": true,
+  "floor": 6,
+  "cap": 4,
+  "total_cap": 120,
+  "min_members": 15,
+  "types": [2, 3],
+  "skip_names": "Holy Mines|Busted Wall|ruin",
+  "random_civ": ["49312-Dialogue.mod"],
+  "civ_chars": ["Citizen", "Citizen 1", "Citizen 2", "UC Citizen", "Holy Citizen", "Holy Farmer", "Holy Farm Leader", "Holy Farmer Wife", "Farmer", "Peasant", "Peasant Farmer", "Displaced Peasant", "Empire Peasant", "Outlaw Farmer", "Swamper Non-Gang", "Swamper Non-Gang weaker", "Swamper Peasant", "Worker Drone", "Baker", "Shek Peasant", "Rebel Farmhand", "Hydroponic Farmer"],
+  "owners": {
+   "defaultEmpireFactionSID": {"name": "United Cities", "templates": ["54022-rebirth.mod", "54020-rebirth.mod", "1122-gamedata.base"]},
+   "51646-Dialogue.mod": {"name": "Empire Peasants", "templates": ["54302-rebirth.mod", "56207-rebirth.mod"]},
+   "1083-gamedata.base": {"name": "Holy Nation", "templates": ["40559-rebirth.mod"]},
+   "41162-Dialogue.mod": {"name": "Swampers", "templates": ["49312-Dialogue.mod"]},
+   "1233-gamedata.base": {"name": "Tech Hunters", "templates": ["2206-gamedata.base"], "extra_chars": ["Drifter"]}
+  }
+ },
+ "regen": {"_doc": "World cycle L1 (docs/ideas/world-cycle.md): residents regenerate. Not set for uniques, roaming squads, KMM_* records, and templates used only by towns of skip_town_types (4 = abandoned/lab ruins, 9 = ruins, 0 = camps, 10: vanilla flags none of them).", "enabled": true, "skip_town_types": [0, 4, 9, 10]},
+ "night_addon": {"_doc": "N1: vanilla addon 'addon- night shifts' (14461, GO_HOME_AND_GO_TO_BED 23-8 plus wake at alarm) inherited by resident packages with no sleep routine (own or inherited). Never: tasks matching skip_tasks (guards, patrols, gate, turrets, shopkeepers, followers, cages, slavers, animals; fluff goals ignored), uniques, slaves, traders, roaming squads, squads that already got a schedule variant or a PCR variant. Switch: enabled.", "enabled": true, "addon": "14461-rebirth.mod", "sleep_tasks": ["GO_HOME_AND_GO_TO_BED", "GO_HOME_AND_GO_TO_BED_SECURE"], "skip_tasks": "GUARD|GATE|TURRET|PATROL|SHOPKEEPER|FOLLOW|BODYGUARD|THRONE|ATTACK|CAGE|SLAVE|KIDNAP|PICKUP|ARREST|HUNT|ANIMAL|LAW|INTRUDER|ASSAULT|RAID", "skip_names": "guard|gate|turret|patrol|shopkeep|throne|attack|follow|capture|bodyguard"},
+ "roles": {
+  "worker": {
+   "_doc": "workers of farms/mines/workshops: shifts at machines (real work AUTO_LABOURING_MINES), the bar in the evening, sleep at night",
+   "packages": [
+    "42198-rebirth.mod",
+    "50393-rebirth.mod",
+    "50354-rebirth.mod",
+    "2855-gamedata.base"
+   ],
+   "variants": {
+    "early": {
+     "add": [
+      [
+       "Squad AI Goals",
+       "work",
+       5,
+       13,
+       110
+      ],
+      [
+       "Squad2 AI Goals",
+       "work",
+       5,
+       13,
+       110
+      ],
+      [
+       "Squad AI Goals",
+       "bar",
+       16,
+       21,
+       60
+      ],
+      [
+       "Squad AI Goals",
+       "bed",
+       21,
+       5,
+       70
+      ],
+      [
+       "Squad AI Goals",
+       "wake",
+       0,
+       24,
+       0
+      ],
+      [
+       "Leader AI Goals",
+       "bed",
+       22,
+       5,
+       60
+      ]
+     ]
+    },
+    "late": {
+     "add": [
+      [
+       "Squad AI Goals",
+       "work",
+       12,
+       20,
+       110
+      ],
+      [
+       "Squad2 AI Goals",
+       "work",
+       12,
+       20,
+       110
+      ],
+      [
+       "Squad AI Goals",
+       "sit",
+       7,
+       12,
+       40
+      ],
+      [
+       "Squad AI Goals",
+       "bar",
+       20,
+       24,
+       60
+      ],
+      [
+       "Squad AI Goals",
+       "bed",
+       0,
+       8,
+       70
+      ],
+      [
+       "Squad AI Goals",
+       "wake",
+       0,
+       24,
+       0
+      ],
+      [
+       "Leader AI Goals",
+       "bar",
+       19,
+       23,
+       50
+      ]
+     ]
+    }
+   }
+  },
+  "craftsman": {
+   "_doc": "workshops at shops (not trade squads): apprentices at the workbench/anvil (pretend - an animation without a vanilla output; the material output is driven by Lua through the storage), storage, an evening in the bar",
+   "packages": [
+    "3108-gamedata.base",
+    "54573-rebirth.mod",
+    "2824-gamedata.base",
+    "46959-rebirth.mod"
+   ],
+   "variants": {
+    "bench_day": {
+     "add": [
+      [
+       "Squad AI Goals",
+       "work_pretend",
+       7,
+       15,
+       30
+      ],
+      [
+       "Squad AI Goals",
+       "storage",
+       7,
+       18,
+       10
+      ],
+      [
+       "Squad AI Goals",
+       "bar",
+       18,
+       21,
+       25
+      ]
+     ]
+    },
+    "bench_late": {
+     "add": [
+      [
+       "Squad AI Goals",
+       "work_pretend",
+       11,
+       19,
+       30
+      ],
+      [
+       "Squad AI Goals",
+       "storage",
+       11,
+       19,
+       10
+      ],
+      [
+       "Squad AI Goals",
+       "bar",
+       20,
+       23,
+       25
+      ]
+     ]
+    }
+   }
+  },
+  "civilian": {
+   "_doc": "townspeople in houses: shopping by day, a walk, the bar in the evening, sleep",
+   "packages": [
+    "3107-gamedata.base",
+    "96408-rebirth.mod"
+   ],
+   "variants": {
+    "homebody": {
+     "add": [
+      [
+       "Leader AI Goals",
+       "shopping",
+       9,
+       13,
+       50
+      ],
+      [
+       "Squad AI Goals",
+       "sit",
+       13,
+       18,
+       45
+      ],
+      [
+       "Squad AI Goals",
+       "bed_secure",
+       21,
+       7,
+       60
+      ],
+      [
+       "Squad AI Goals",
+       "wake",
+       0,
+       24,
+       0
+      ]
+     ]
+    },
+    "outgoing": {
+     "add": [
+      [
+       "Leader AI Goals",
+       "patrol_fluff",
+       9,
+       16,
+       45
+      ],
+      [
+       "Leader AI Goals",
+       "bar",
+       18,
+       23,
+       60
+      ],
+      [
+       "Squad AI Goals",
+       "patrol_fluff",
+       10,
+       17,
+       45
+      ],
+      [
+       "Squad AI Goals",
+       "bar",
+       18,
+       23,
+       60
+      ],
+      [
+       "Squad AI Goals",
+       "bed_secure",
+       23,
+       8,
+       60
+      ],
+      [
+       "Squad AI Goals",
+       "wake",
+       0,
+       24,
+       0
+      ]
+     ]
+    }
+   }
+  },
+  "bar_regular": {
+   "_doc": "bar regulars (the vanilla 'hang out in a bar'): the town by day, the bar in the evening, sleep at night (bar beds); part stays vanilla",
+   "packages": [
+    "14499-gamedata.base"
+   ],
+   "variants": {
+    "day_stroll": {
+     "add": [
+      [
+       "Leader AI Goals",
+       "patrol_fluff",
+       9,
+       16,
+       40
+      ],
+      [
+       "Leader AI Goals",
+       "bar",
+       17,
+       24,
+       60
+      ],
+      [
+       "Leader AI Goals",
+       "bed",
+       1,
+       8,
+       40
+      ],
+      [
+       "Leader AI Goals",
+       "wake",
+       0,
+       24,
+       0
+      ]
+     ]
+    },
+    "night_owl": {
+     "add": [
+      [
+       "Leader AI Goals",
+       "sit",
+       11,
+       17,
+       40
+      ],
+      [
+       "Leader AI Goals",
+       "bar",
+       19,
+       3,
+       70
+      ],
+      [
+       "Leader AI Goals",
+       "bed",
+       4,
+       11,
+       50
+      ],
+      [
+       "Leader AI Goals",
+       "wake",
+       0,
+       24,
+       0
+      ]
+     ]
+    }
+   }
+  },
+  "watch": {
+   "_doc": "town guards 'patrol town 24hr': a shift with rest (bar and sleep after the night round); the other squads - around the clock",
+   "packages": [
+    "65865-rebirth.mod"
+   ],
+   "variants": {
+    "night_shift": {
+     "add": [
+      [
+       "Leader AI Goals",
+       "bar",
+       7,
+       10,
+       60
+      ],
+      [
+       "Leader AI Goals",
+       "bed",
+       10,
+       16,
+       60
+      ],
+      [
+       "Leader AI Goals",
+       "wake",
+       0,
+       24,
+       0
+      ]
+     ]
+    },
+    "day_shift": {
+     "add": [
+      [
+       "Leader AI Goals",
+       "bar",
+       19,
+       22,
+       60
+      ],
+      [
+       "Leader AI Goals",
+       "bed",
+       22,
+       5,
+       60
+      ],
+      [
+       "Leader AI Goals",
+       "wake",
+       0,
+       24,
+       0
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "pcr": {
+  "_doc": "Populated Cities Redux (CitizensRedux.mod): 4 squads, one package each - variants by 'male/female' template pairs. 'citizen lives' has no sleep, the leader patrols at night - we remove the leader's night patrol, give sleep in the bar (their home is the bar) and the bar in the evening.",
+  "squads": {
+   "16-CitizensRedux.mod": [
+    "17-CitizensRedux.mod",
+    "family_day"
+   ],
+   "22-CitizensRedux.mod": [
+    "17-CitizensRedux.mod",
+    "family_evening"
+   ],
+   "18-CitizensRedux.mod": [
+    "19-CitizensRedux.mod",
+    "patrol_day"
+   ],
+   "23-CitizensRedux.mod": [
+    "19-CitizensRedux.mod",
+    "patrol_night"
+   ]
+  },
+  "variants": {
+   "family_day": {
+    "drop": [
+     [
+      "Leader AI Goals",
+      "patrol",
+      21,
+      5
+     ]
+    ],
+    "add": [
+     [
+      "Leader AI Goals",
+      "bar",
+      17,
+      21,
+      70
+     ],
+     [
+      "Leader AI Goals",
+      "bed",
+      22,
+      5,
+      90
+     ],
+     [
+      "Leader AI Goals",
+      "wake",
+      0,
+      24,
+      0
+     ],
+     [
+      "Squad AI Goals",
+      "bar",
+      18,
+      22,
+      50
+     ],
+     [
+      "Squad AI Goals",
+      "bed",
+      23,
+      5,
+      70
+     ],
+     [
+      "Squad AI Goals",
+      "wake",
+      0,
+      24,
+      0
+     ],
+     [
+      "Squad2 AI Goals",
+      "bed",
+      23,
+      7,
+      60
+     ],
+     [
+      "Squad2 AI Goals",
+      "wake",
+      0,
+      24,
+      0
+     ]
+    ]
+   },
+   "family_evening": {
+    "drop": [
+     [
+      "Leader AI Goals",
+      "patrol",
+      21,
+      5
+     ]
+    ],
+    "add": [
+     [
+      "Leader AI Goals",
+      "bar",
+      19,
+      24,
+      80
+     ],
+     [
+      "Leader AI Goals",
+      "bed",
+      0,
+      7,
+      90
+     ],
+     [
+      "Leader AI Goals",
+      "wake",
+      0,
+      24,
+      0
+     ],
+     [
+      "Squad AI Goals",
+      "work",
+      9,
+      16,
+      60
+     ],
+     [
+      "Squad AI Goals",
+      "bar",
+      19,
+      24,
+      60
+     ],
+     [
+      "Squad AI Goals",
+      "bed",
+      0,
+      8,
+      70
+     ],
+     [
+      "Squad AI Goals",
+      "wake",
+      0,
+      24,
+      0
+     ],
+     [
+      "Squad2 AI Goals",
+      "bed",
+      0,
+      8,
+      60
+     ],
+     [
+      "Squad2 AI Goals",
+      "wake",
+      0,
+      24,
+      0
+     ]
+    ]
+   },
+   "patrol_day": {
+    "add": [
+     [
+      "Leader AI Goals",
+      "patrol",
+      6,
+      18,
+      90
+     ],
+     [
+      "Leader AI Goals",
+      "bar",
+      19,
+      22,
+      70
+     ],
+     [
+      "Leader AI Goals",
+      "bed",
+      22,
+      6,
+      80
+     ],
+     [
+      "Leader AI Goals",
+      "wake",
+      0,
+      24,
+      0
+     ]
+    ]
+   },
+   "patrol_night": {
+    "add": [
+     [
+      "Leader AI Goals",
+      "patrol",
+      18,
+      6,
+      90
+     ],
+     [
+      "Leader AI Goals",
+      "bar",
+      7,
+      10,
+      70
+     ],
+     [
+      "Leader AI Goals",
+      "bed",
+      10,
+      17,
+      80
+     ],
+     [
+      "Leader AI Goals",
+      "wake",
+      0,
+      24,
+      0
+     ]
+    ]
+   }
+  }
+ },
+ "chain": {
+  "_doc": "data for the Lua chain (scripts/kmm_town_data.lua): a machine (BUILDING stringID) -> a KMM_Stock storage category + a product item (ITEM), by the output of its BUILDING_FUNCTIONALITY (produces / item crafts) and by the crafting benches. The name order = the product priority.",
+  "items": {
+   "food": [
+    "Bread",
+    "Dried Meat",
+    "Foodcube",
+    "Rice Bowl",
+    "Gohan",
+    "Chewsticks",
+    "Cooked Vegetables",
+    "Meatwrap",
+    "Dustwich",
+    "Ration Pack"
+   ],
+   "metal": [
+    "Iron Plates",
+    "Steel Bars",
+    "Copper Alloy Plates"
+   ],
+   "med": [
+    "Basic First Aid Kit",
+    "Standard First Aid Kit",
+    "Splint Kit"
+   ],
+   "drugs": [
+    "Hashish",
+    "Grog"
+   ],
+   "lux": [
+    "Sake",
+    "Cactus Rum",
+    "Fabrics",
+    "Leather",
+    "Purple Beer"
+   ],
+   "scrap": [
+    "Electrical Components",
+    "Building Material"
+   ]
+  },
+  "bench_categories": {
+   "weapon crafts": "weapons",
+   "crossbow crafts": "weapons",
+   "armour crafts": "armor",
+   "robotics crafts": "scrap"
+  }
+ }
+}

@@ -1,0 +1,61 @@
+{
+  "_doc": "docs/decisions/0013-criminal-world.md stage 8. Data: tools/streams/turf.py (stream fix, after gang_fates; fixed sids sid_base..sid_base+999 of KMM_Fix.mod: market n, gang k of that market take sid_base + n*100 + k*10 + slot, never renumber). Runtime: KC.TF in KMM_Conductor_World.lua reads build/KMM_Conductor/turf.json. Contenders only sell or carry drugs in the data at that market or on its ground. gangs.runners / crew: the road squad copied; boss: the vanilla or mod 'is alive' state (gangs with a fate of rules/gang_fates.json are gated by their gone and starving states instead). cap: the most of a biome's spawn weight that turf squads may add at once (one war in the world at a time).",
+  "enabled": true,
+  "sid_base": 804000,
+  "cap": 0.03,
+  "crew_package": "5201-gamedata.base",
+  "crew_min": 3,
+  "cargo_list_from": "5003609-Bandit Variety.mod",
+  "attack_chance": 100,
+  "attack_lines": ["This road feeds our buyers now.", "Wrong road for your load.", "Drop the packs. This trade is ours."],
+  "gangs": {
+    "hounds": {"faction": "48814-Dialogue.mod", "name": "Hounds", "runners": "5003609-Bandit Variety.mod", "crew": "5003609-Bandit Variety.mod"},
+    "grayflayers": {"faction": "48791-Dialogue.mod", "name": "Grayflayers", "runners": "5004851-Bandit Variety.mod", "crew": "5003613-Bandit Variety.mod", "boss": "64340-Dialogue.mod"},
+    "blackshifters": {"faction": "48743-Dialogue.mod", "name": "Blackshifters", "runners": "5000191-Bandit Variety.mod", "crew": "5000191-Bandit Variety.mod", "boss": "1533716-__world reactios swamp.mod", "cargo": "51763-rebirth.mod"},
+    "stonerats": {"faction": "48753-Dialogue.mod", "name": "Stone Rats", "runners": "5003615-Bandit Variety.mod", "crew": "5003615-Bandit Variety.mod", "boss": "1532252-__May 18.mod"}
+  },
+  "toll": {
+    "_doc": "docs/ideas/criminal-paths.md 4.1: while a gang holds a market a small crew walks its ground (markets[].toll_weight, inside the cap with the runners) and stops any squad that carries a drug of `items` (Hashish, Garru Dust; one dialogue set per drug; Lurker Venom is a poison, Hemp a raw crop: not tolled): the player pays by the purse (tiers: the cats taken, the biggest that fits; every tier but the smallest is met by a purse of tier_purse_mult times the cats, so the toll is about a tenth of the purse, economy-map 2) or fights; another squad is attacked at npc_chance; a rival gang's carrier at once (rival_score above the toll talk); allies of the gang pass; never inside a town. Fixed sids sid_base..+999 of KMM_Fix.mod (turf.py _Toll). repetition_limit 4 = a week per speaker as in rules/living.json street. markets[].road_weight: the gang's runners also spawn on the road biomes between the swamp and the far buyers.",
+    "enabled": true,
+    "pause_gate": true,
+    "_pause_gate": "ADR 0016 item 20 (docs/ideas/demand-ladder.md): one reserved state 'KMM pause: <gang>' per gang (the top-level sid_base + 991 + i by gang order, not the toll block), true while KC.PACT.held says the gang's shared pause after a payment runs; the toll offer to the player needs it at 0. Off: the toll asks on its own schedule.",
+    "sid_base": 808000,
+    "items": ["1230-gamedata.base", "55-NewItemsGoR.mod"],
+    "chance": 30,
+    "npc_chance": 25,
+    "repetition_limit": 4,
+    "score_bonus": 40,
+    "rival_score": 80,
+    "tiers": [10000, 5000, 1500, 150],
+    "tier_purse_mult": 10,
+    "money_items": [["554-Money theft.mod", 100000], ["555-Money theft.mod", 10000], ["556-Money theft.mod", 1000], ["553-Money theft.mod", 100], ["54549-Newwworld.mod", 10], ["54546-Newwworld.mod", 1]],
+    "open_lines": ["That load is not ours. This ground eats a toll.", "Dope on our road. Somebody has to be paid.", "Stop. What you carry, we did not sell."],
+    "pay_lines": ["Take {n} cats.", "{n} cats. Let me pass.", "Here. {n}. No trouble."],
+    "pass_lines": ["Move on. Do not stop on our ground.", "Good. The road stays open for you today."],
+    "refuse_lines": ["Come and take it.", "No toll. Not to you."],
+    "fight_lines": ["Then the packs are ours.", "Wrong answer. Drop it or bleed."]
+  },
+  "markets": [
+    {"n": 0, "key": "lagoon", "name": "Flats Lagoon", "town": "1082-gamedata.base", "gangs": ["grayflayers", "hounds", "stonerats"], "holder": "grayflayers",
+     "runner_weight": {"Flats Lagoon": 1, "The Swamp": 4}, "crew_weight": {"Flats Lagoon": 1, "The Swamp": 5},
+     "toll_weight": {"The Swamp": 2}, "road_weight": {"Burning Forest": 1, "Shem": 3, "Bonefields": 2}},
+    {"n": 1, "key": "shark", "name": "Shark", "town": "50321-rebirth.mod", "gangs": ["hounds", "blackshifters", "stonerats"], "holder": "hounds",
+     "runner_weight": {"The Swamp": 4}, "crew_weight": {"The Swamp": 5},
+     "toll_weight": {"The Swamp": 2}, "road_weight": {"Shem": 3, "South Wetlands": 2, "The Hook": 3}}
+  ],
+  "runtime": {
+    "first_day": 2,
+    "war_chance": 0.35,
+    "world_gap_days": 20,
+    "market_gap_days": 40,
+    "max_war_days": 30,
+    "wins_needed": 2,
+    "min_power_ratio": 0.6,
+    "ally_rel": 50,
+    "rel_floor": -20,
+    "holder_income": 8,
+    "spoils": 0.25,
+    "beaten_strength": 0.95,
+    "short_days": 12
+  }
+}

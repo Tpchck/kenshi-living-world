@@ -1,0 +1,1074 @@
+{
+ "_doc": "FIX stream (integrator): pointed compatibility fixes, loaded last (KMM_Fix).",
+ "house_loot": {"_doc": "Playtest 02.12: more and fuller loot in town containers. A building's containers take the vendor list of its resident squad; `vendors fill total amount` is the total maximum of items (engine default 15, fcs.def; docs/engine/world.md). Only non-trader resident squad templates (TOWN or FACTION residents, no town bar or roaming use) carrying `vendors` get fill total x mult (capped at cap; 0 stays 0; unset reads the default 15). Their vendor lists that no other record uses get `items count` x mult (cap items_cap). Shops, traders, bars, caravans stay untouched. The fill is made once when a zone is first loaded, then at the squad's `vendors refresh time`; a zone already loaded keeps its contents until a refresh.", "enabled": true, "mult": 2.0, "default_fill": 15, "cap": 400, "items_count": true, "items_cap": 100},
+ "town_squads": {
+  "_doc": "Wave A02 (T2, tools/streams/fix.py town_squads): 'Ilya and Kimura' (Band of Exiles) was listed by no record, so Kimura's quest, the letter and the state 'Hikari Alive and Free' could not start. A bar entry in the Smugglers Bar, a house of the squad's own faction (Grayflayers): no record places the pair, Kimura speaks of hiding and sends the searcher north-west, and Hikari's village lies north-north-west of it. ref = the values of the mod's own bar entries.",
+  "enabled": true,
+  "items": [
+   {"town": "55660-rebirth.mod", "list": "bar squads", "squad": "7276-Band of Exiles.mod", "ref": [1, 100, 0]}
+  ]
+ },
+ "campaign_audit": {"_doc": "Wave A18 (W10, fix.campaign_audit): build report of the campaigns of the final world nothing in the data can start; read only. dead_npc marches on a named character, dead_player concerns the player's base or squad (waking one is the playtest word, asked alone).", "enabled": true},
+ "relation_check": {
+  "_doc": "Wave A18 (W11, fix.relation_drift): the relation table of the powers as the build gives it on 29.11 (row = the faction, value toward the other; no value = 0; a pair without a relation entry reads the default relation). A pair that moves is named in the build report; change the table together with the writer that moves it. Read only.",
+  "enabled": true,
+  "powers": {"The Holy Nation": "1083-gamedata.base", "United Cities": "defaultEmpireFactionSID", "Shek Kingdom": "11624-Dialogue (10).mod", "Traders Guild": "1088-gamedata.base", "Slave Traders": "1084-gamedata.base", "Tech Hunters": "1233-gamedata.base", "Flotsam Ninjas": "49377-rebirth.mod", "Anti-Slavers": "58229-Dialogue.mod", "Western Hive": "18000-gamedata.base", "Southern Hive": "56777-Dialogue.mod", "Holy Nation Outlaws": "42022-rebirth.mod", "Dust Bandits": "200-gamedata.base"},
+  "table": {
+   "The Holy Nation": {"United Cities": -100, "Shek Kingdom": -100, "Slave Traders": -30, "Flotsam Ninjas": -100, "Western Hive": -100, "Southern Hive": -100, "Holy Nation Outlaws": -100, "Dust Bandits": -70},
+   "United Cities": {"The Holy Nation": -100, "Traders Guild": 100, "Slave Traders": 60, "Dust Bandits": -60},
+   "Shek Kingdom": {"The Holy Nation": -100, "Traders Guild": 20, "Dust Bandits": -60},
+   "Traders Guild": {"United Cities": 100, "Shek Kingdom": 100, "Slave Traders": 100, "Tech Hunters": 20, "Flotsam Ninjas": 20, "Western Hive": 100, "Holy Nation Outlaws": 100, "Dust Bandits": -60},
+   "Slave Traders": {"United Cities": 100, "Traders Guild": 100, "Anti-Slavers": -100},
+   "Tech Hunters": {"Shek Kingdom": 100, "Traders Guild": 20, "Anti-Slavers": 10, "Holy Nation Outlaws": 100, "Dust Bandits": -60},
+   "Flotsam Ninjas": {"The Holy Nation": -100, "Traders Guild": 20, "Holy Nation Outlaws": 100, "Dust Bandits": -12},
+   "Anti-Slavers": {"The Holy Nation": -50, "United Cities": -100, "Traders Guild": -100, "Slave Traders": -100, "Tech Hunters": 70, "Flotsam Ninjas": 70, "Holy Nation Outlaws": 100, "Dust Bandits": -100},
+   "Western Hive": {"Traders Guild": 20, "Dust Bandits": -60},
+   "Southern Hive": {"The Holy Nation": -50, "United Cities": -50, "Shek Kingdom": -50, "Traders Guild": -50, "Slave Traders": -50, "Tech Hunters": -50, "Flotsam Ninjas": -50, "Western Hive": -100, "Holy Nation Outlaws": -50, "Dust Bandits": -50},
+   "Holy Nation Outlaws": {"The Holy Nation": -100, "Traders Guild": 100, "Tech Hunters": 100, "Flotsam Ninjas": 100, "Anti-Slavers": 100, "Dust Bandits": -15},
+   "Dust Bandits": {"The Holy Nation": -70, "United Cities": -100, "Shek Kingdom": -60, "Traders Guild": -60, "Slave Traders": -10, "Tech Hunters": -60, "Flotsam Ninjas": -10, "Anti-Slavers": -60, "Western Hive": -60, "Southern Hive": -60, "Holy Nation Outlaws": -10}
+  }
+ },
+ "icon_fix": {"_doc": "Icons (tools/build/icon_fix.py): huge ones - reduced copies; moved ones - a copy by name; a file that exists nowhere: map (sid -> file name in the mod), the same name + .png, empty for an item with a model (the game draws by the model), otherwise the fallback (a vanilla icon). MyGUI.log 18.11: 209 times 'default_icon.png' not found.", "enabled": true, "limit": 1024, "target": 512, "fallback": "data/items/icons/default_icon2.png", "map": {"_doc": "a file next to it in the same mod or a typo in the path", "46-Believer + Book Craft.mod": "Book Holy_w3-h3.png", "57-Believer + Book Craft.mod": "Book Kral_w3-h3.png", "71-Believer + Book Craft.mod": "Book UC_w3-h3.png", "5007325-Poncho.mod": "5007333-Poncho.mod.5007326-Poncho.mod.png", "1535122-FishSticks.mod": "AlphaFishRightLeg.png"}},
+ "race_unlink": {"_doc": "Playtest 19.11: forbidden races do not spawn (tools/streams/fix.py race_unlink). Groups: children (children: race_rx by name or the mod's sid suffix, except race_keep), soul (the glowing soul bodies of Soulbody and Crystal City: the black body Red Soul.dds or Crystal Black mat2 with the glow mask Soulbody_e and the heads Soulbody Red/Blue/Cyan/Green on the body of a human, shek, hive and crystal golem; spiders, carriers, Greed and devices have other textures and meshes and are not included; Grievewraiths are not included). The races stay as records for characters from the save, but leave the lists the game makes characters from (race_cats) and lose playable; characters and race groups of forbidden races only leave squads, campaigns, starts and all other lists, except dialogue conditions and world states (condition_types); squads without members (squad_members) leave towns, bars, biomes, housemates and starts. Since 21.11 Children of Kenshi is removed from mods.cfg together with the init scripts (ck_off). A remaining reference of a spawn path breaks the build.", "enabled": true, "groups": {"children": {"_why": "T-012 step 1: no children in the world. Name rx covers Child, Juvenile/Juvenille, Hatchling, Kid, Teen and any name starting with Young (Young Shek); races names the one mod race by sid.", "race_rx": "\\b(child|juvenil+e|hatchling|kid|teen)\\b|^young\\b", "races": ["10-Young_Shek.mod"], "race_sid_suffix": ["-ChildrenOfKenshi.mod"], "race_keep": ["1535659-Add More Animals.mod"]}, "props": {"_why": "T-012 step 3: debug and prop races (Rusty Raiders Dead Greenlander, Dead Skeleton, Human, skeleton debug: no animation files, debug names) and the two Enforcer animal-mesh races (TestAnimal, playable, no animation files, no characters in the data) are out of the spawn paths.", "races": ["5008829-Rusty Raiders FACTION.mod", "5008828-Rusty Raiders FACTION.mod", "5025161-Rusty Raiders FACTION.mod", "5025849-Rusty Raiders FACTION.mod", "5008354-TestAnimal.mod", "5007932-TestAnimal.mod"]}, "soul": {"races": ["5007271-Soulbody.mod", "5007283-Soulbody.mod", "5007285-Soulbody.mod", "5007286-Soulbody.mod", "5007287-Soulbody.mod", "5008746-Soulbody.mod", "5008748-Soulbody.mod", "5008758-Soulbody.mod", "5008110-Soulbody.mod", "5008116-Soulbody.mod", "5008382-Crystal City.mod", "5008383-Crystal City.mod"]}}, "race_cats": {"CHARACTER": ["race"], "FACTION": ["races"], "RACE_GROUP": ["races"], "SQUAD_TEMPLATE": ["race override"], "NEW_GAME_STARTOFF": ["force race"]}, "condition_types": ["DIALOGUE", "DIALOGUE_LINE", "WORLD_EVENT_STATE"], "squad_members": ["leader", "squad", "squad2", "squad3", "choosefrom list"], "ck_workshop_id": "3792417331"},
+ "ck_off": {"_doc": "Playtest 21.11: Children of Kenshi is removed from the game (rules/excluded_mods.json mods + view_only). The streams see CK in its place, KMM sids do not shift; when writing KMM outputs, references to CK records are cut out and edits of CK records are removed (tools/build/kmm_build.py ghost_filter). CK records held by the save are NEW stubs in KMM_Fix with the same sid (keep: a copy of the record from the view without references to CK; races: a child race with the data of the adult vanilla race of the same kind, without playable). The paths ./mods/ChildrenOfKenshi in live records: the clear_fields fields are zeroed, anything else breaks the build; a reference of a live record to a CK record outside the stubs breaks it too (tools/streams/ck_off.py).", "enabled": true, "mod": "ChildrenOfKenshi.mod", "keep": [{"sid": "5007715-ChildrenOfKenshi.mod", "why": "FACTION The Hollow Feast: GAMESTATE_FACTION and relations in quick.save (Horus mian, quicksave 19.11)"}, {"sid": "1800-ChildrenOfKenshi.mod", "why": "FACTION Orphans: in quick.save"}, {"sid": "5008117-ChildrenOfKenshi.mod", "why": "FACTION Anti-Slavers want to recruit parent: in quick.save"}, {"sid": "5008141-ChildrenOfKenshi.mod", "why": "FACTION Flotsam want to recruit parent: in quick.save"}, {"sid": "5008197-ChildrenOfKenshi.mod", "why": "FACTION Lana Delivered: in quick.save"}, {"sid": "5007981-ChildrenOfKenshi.mod", "why": "FACTION Search for Natsuko: in quick.save"}, {"sid": "5008136-ChildrenOfKenshi.mod", "why": "FACTION Parent Delivered: in quick.save"}, {"sid": "5008135-ChildrenOfKenshi.mod", "why": "FACTION Natsuko Delivered: in quick.save"}, {"sid": "5007930-ChildrenOfKenshi.mod", "why": "FACTION Natsuko Found: in quick.save"}, {"sid": "1536034-ChildrenOfKenshi.mod", "why": "CHARACTER Slaver Rookie (adult Greenlander): the template of a live NPC in platoon/Slave Traders_25 and quick.save"}], "races": {"1535099-ChildrenOfKenshi.mod": "17-gamedata.quack", "1535459-ChildrenOfKenshi.mod": "18019-gamedata.base", "1535457-ChildrenOfKenshi.mod": "5276-chareditor.mod"}, "_races_doc": "CK child races that exist in saves (test and autosaves 15-17.11: Greenlander Child, Scorchlander Child, Shek Child; the Horus mian campaign and the quicksave of 19.11 have no children). The value is the adult vanilla race of the same kind: its meshes, skeleton, animations, scale.", "clear_fields": ["body", "overlap mesh", "overlap mesh female"]},
+ "tk_named": {"_doc": "Override audit 29.11: TK Clean Fix intent holds (an unnamed generic stays unnamed) after Kaizo / Relatable Bandits / Side Quest set named again, except a character the mod made `unique`. Off: enabled=false.", "enabled": true, "fix": "TK Clean Fix.mod"},
+ "spawn_restore": {"_doc": "World audit 29.11: biome spawns of the More Dogs nomad merchants (hoser Merchant Nomads, 9 homeless-spawn refs) were cut by Symbiosis Master Patch; More Dogs exists for its dogs and their keepers, so its own refs come back with its own weights. Off: enabled=false.", "enabled": true, "items": [{"mod": "More Dogs.mod", "squads": ["5007919-Edit Dogs.mod", "5007920-Edit Dogs.mod", "5007921-Edit Dogs.mod", "5007922-Edit Dogs.mod", "5007923-Edit Dogs.mod", "5007924-Edit Dogs.mod"], "why": "nomad dog merchants"}]},
+ "owner_restore": {"_doc": "Module layer 21.11 (rules/modules_seed.json, tools/build/modules.py): MEGA - Item Integration Patch carries full copies of records of other mods and so returns their fields to vanilla; KMM_Fix gives the field back to its owner - the owner mod's edit (a value, a reference tuple or its removal) from its .mod. If the field in the view equals neither the owner's edit nor the value over, the build fails (the rule is outdated). A rollback from an over that is neither here nor in rules/modules.json rollback_ok fails verify_all. 29.11 override audit: rows with soft=true restore a field between two third-party mods (Unofficial Patches doors over Forgotten Buildings, Kaizo fighters and weapon chances over Side Quest, creature STATS over MEGA); a soft row whose field matches neither side is skipped and counted (owner_restore_soft_skip), not a build failure.", "enabled": true, "items": [{"sid": "1533723-__world reactios swamp.mod", "field": "r:world state>1533716-__world reactios swamp.mod", "owner": "Animal Variations.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "1533723-__world reactios swamp.mod", "field": "r:world state>64340-Dialogue.mod", "owner": "Animal Variations.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "45550-gamedata.base", "field": "r:leader>1533662-rebirth.mod", "owner": "Animal Variations.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "1886-gamedata.base", "field": "r:enable buildings>64596-rebirth.mod", "owner": "Better Storage System.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "2051-gamedata.base", "field": "r:enable buildings>3469-otto.mod", "owner": "Better Storage System.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "869-gamedata.base", "field": "v:building category", "owner": "Better Storage System.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "97245-rebirth.mod", "field": "r:enable buildings>1532622-rebirth.mod", "owner": "Better Storage System.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "97245-rebirth.mod", "field": "r:enable buildings>3462-otto.mod", "owner": "Better Storage System.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "97245-rebirth.mod", "field": "r:enable buildings>660-gamedata.base", "owner": "Better Storage System.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "97245-rebirth.mod", "field": "r:enable buildings>870-gamedata.base", "owner": "Better Storage System.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "18921-Newwworld.mod", "field": "r:residents>49391-rebirth.mod", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "42899-rebirth.mod", "field": "r:Leader AI Goals>1531898-rebirth.mod", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "42899-rebirth.mod", "field": "r:Leader AI Goals>42897-rebirth.mod", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "42899-rebirth.mod", "field": "r:Leader AI Goals>42898-rebirth.mod", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Leader AI Goals>3400-gamedata.base", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Leader AI Goals>5196-gamedata.base", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Leader AI Goals>96449-rebirth.mod", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Squad AI Goals>2679-gamedata.base", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Squad AI Goals>3388-gamedata.base", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Squad AI Goals>5196-gamedata.base", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Squad AI Goals>64613-rebirth.mod", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65273-rebirth.mod", "field": "r:Squad AI Goals>96449-rebirth.mod", "owner": "Kaizo.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "42318-changes_otto.mod", "field": "v:value", "owner": "Machine Oil and Coolant.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "43393-changes_otto.mod", "field": "v:value", "owner": "Machine Oil and Coolant.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "43396-changes_otto.mod", "field": "v:value", "owner": "Machine Oil and Coolant.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "43397-changes_otto.mod", "field": "v:profitability", "owner": "Machine Oil and Coolant.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "43397-changes_otto.mod", "field": "v:value", "owner": "Machine Oil and Coolant.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "962-gamedata.base", "field": "r:residents>53642-rebirth.mod", "owner": "More Dogs.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "62789-rebirth.mod", "field": "r:residents>65953-Dialogue.mod", "owner": "Radiant Animal Sub Species.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "65953-Dialogue.mod", "field": "v:building name", "owner": "Radiant Animal Sub Species.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "18029-small_changes_otto.mod", "field": "v:weather protection amount", "owner": "Side Quest.mod", "over": "MEGA - Item Integration Patch.mod"}, {"sid": "1178-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1181-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1462-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1463-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1464-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1467-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1468-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1469-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1471-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1473-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1476-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1477-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1479-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1481-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1482-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1484-gamedata.base", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1488-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1489-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1491-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1494-gamedata.base", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3384-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3392-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3793-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3795-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3796-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3809-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3810-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "3811-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4014-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4015-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4028-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4029-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4030-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4031-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4063-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4078-D-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4078-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4079-TwoStorey.mod", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4092-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4093-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "4104-D-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "42176-Newwworld.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "42177-Newwworld.mod", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5184-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5185-TwoStorey.mod", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5209-TwoStorey.mod", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5213-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "52194-Newwworld.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5227-TwoStorey.mod", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5228-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5237-TwoStorey.mod", "field": "v:footprint vertical", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5238-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "5316-D-TwoStorey.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "56171-Newwworld.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "56173-Newwworld.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "56729-Newwworld.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "63885-Newwworld.mod", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "DOORTEMPLATE", "field": "v:vertical position tolerance", "owner": "Unofficial Patches for Kenshi.mod", "over": "Forgotten Buildings.mod", "soft": true, "_why": "A6 door fix of Unofficial Patches over a Forgotten Buildings copy of the vanilla building"}, {"sid": "1301-gamedata.base", "field": "v:combat stats", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo world rework owns weapon spread and fighter stats"}, {"sid": "1362-gamedata.base", "field": "v:stealth stats", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo world rework owns weapon spread and fighter stats"}, {"sid": "1667-gamedata.base", "field": "v:stats randomise", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo world rework owns weapon spread and fighter stats"}, {"sid": "18012-rebirth.mod", "field": "v:unarmed stats", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo world rework owns weapon spread and fighter stats"}, {"sid": "48740-Dialogue.mod", "field": "v:combat stats", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo world rework owns weapon spread and fighter stats"}, {"sid": "1219-gamedata.base", "field": "r:weapons>52299-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1292-gamedata.base", "field": "r:weapons>922-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1296-gamedata.base", "field": "r:weapons>52303-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1301-gamedata.base", "field": "r:weapons>474-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1301-gamedata.base", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1301-gamedata.base", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1301-gamedata.base", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1303-gamedata.base", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1303-gamedata.base", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1310-gamedata.base", "field": "r:weapons>1020-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1310-gamedata.base", "field": "r:weapons>922-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1310-gamedata.base", "field": "r:weapons>923-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1310-gamedata.base", "field": "r:weapons>924-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "14502-rebirth.mod", "field": "r:weapons>924-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "14862-Dialogue.mod", "field": "r:weapons>902-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1534421-rebirth.mod", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "16857-gamedata.base", "field": "r:weapons>52305-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "18012-rebirth.mod", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1833-gamedata.base", "field": "r:weapons>52290-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "18882-rebirth.mod", "field": "r:weapons>52299-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2160-gamedata.base", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2160-gamedata.base", "field": "r:weapons>922-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2236-gamedata.base", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2236-gamedata.base", "field": "r:weapons>477-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2236-gamedata.base", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2604-gamedata.base", "field": "r:weapons>2606-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2604-gamedata.base", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2917-gamedata.base", "field": "r:weapons>474-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2917-gamedata.base", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2917-gamedata.base", "field": "r:weapons>902-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "2917-gamedata.base", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "42020-rebirth.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "42196-rebirth.mod", "field": "r:weapons>52301-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "42259-rebirth.mod", "field": "r:weapons>477-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "43484-Dialogue.mod", "field": "r:weapons>922-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "43620-Dialogue.mod", "field": "r:weapons>474-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "43620-Dialogue.mod", "field": "r:weapons>477-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "46995-rebirth.mod", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "46995-rebirth.mod", "field": "r:weapons>52287-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "48447-Dialogue.mod", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "48667-Dialogue.mod", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "48669-Dialogue.mod", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "48709-Dialogue.mod", "field": "r:weapons>52305-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "48710-Dialogue.mod", "field": "r:weapons>52297-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "48715-Dialogue.mod", "field": "r:weapons>1020-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "48718-Dialogue.mod", "field": "r:weapons>924-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50387-rebirth.mod", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50518-rebirth.mod", "field": "r:weapons>2606-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50518-rebirth.mod", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50519-rebirth.mod", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50565-Dialogue.mod", "field": "r:weapons>1020-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50565-Dialogue.mod", "field": "r:weapons>474-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50565-Dialogue.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50565-Dialogue.mod", "field": "r:weapons>902-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50565-Dialogue.mod", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50565-Dialogue.mod", "field": "r:weapons>922-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50565-Dialogue.mod", "field": "r:weapons>924-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50926-rebirth.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50926-rebirth.mod", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "50926-rebirth.mod", "field": "r:weapons>922-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "510-gamedata.base", "field": "r:weapons>474-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "510-gamedata.base", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "510-gamedata.base", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "510-gamedata.base", "field": "r:weapons>52287-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "510-gamedata.base", "field": "r:weapons>52297-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "51760-rebirth.mod", "field": "r:weapons>1020-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "51760-rebirth.mod", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "51760-rebirth.mod", "field": "r:weapons>923-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "5214-gamedata.base", "field": "r:weapons>474-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "5214-gamedata.base", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "52324-rebirth.mod", "field": "r:weapons>52308-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "52328-rebirth.mod", "field": "r:weapons>52308-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "5249-gamedata.base", "field": "r:weapons>52287-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "5249-gamedata.base", "field": "r:weapons>52292-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "53242-Dialogue.mod", "field": "r:weapons>474-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "53242-Dialogue.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "53242-Dialogue.mod", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "53242-Dialogue.mod", "field": "r:weapons>477-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "53242-Dialogue.mod", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "54295-rebirth.mod", "field": "r:weapons>476-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "54295-rebirth.mod", "field": "r:weapons>52295-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "54300-rebirth.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "54300-rebirth.mod", "field": "r:weapons>52292-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "55227-Dialogue.mod", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "55548-Dialogue.mod", "field": "r:weapons>902-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "56174-rebirth.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "61005-Dialogue.mod", "field": "r:weapons>923-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62184-rebirth.mod", "field": "r:weapons>2064-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62184-rebirth.mod", "field": "r:weapons>2110-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62191-rebirth.mod", "field": "r:weapons>478-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62764-rebirth.mod", "field": "r:weapons>52308-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62784-rebirth.mod", "field": "r:weapons>52287-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62818-rebirth.mod", "field": "r:weapons>52301-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62849-rebirth.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "62849-rebirth.mod", "field": "r:weapons>52292-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "63887-rebirth.mod", "field": "r:weapons>52305-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "64622-Dialogue.mod", "field": "r:weapons>52299-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "64911-rebirth.mod", "field": "r:weapons>2606-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "65265-rebirth.mod", "field": "r:weapons>65260-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "8907-Dialogue.mod", "field": "r:weapons>52302-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "96155-rebirth.mod", "field": "r:weapons>475-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "96155-rebirth.mod", "field": "r:weapons>52302-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "98560-rebirth.mod", "field": "r:weapons>52290-rebirth.mod", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "98560-rebirth.mod", "field": "r:weapons>903-gamedata.base", "owner": "Kaizo.mod", "over": "Side Quest.mod", "soft": true, "_why": "A8 Kaizo owns the weapon chance"}, {"sid": "1535104-Mist Ghouls.mod", "field": "v:attack", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535104-Mist Ghouls.mod", "field": "v:defence", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535104-Mist Ghouls.mod", "field": "v:dexterity", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535104-Mist Ghouls.mod", "field": "v:strength", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535104-Mist Ghouls.mod", "field": "v:toughness2", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535104-Mist Ghouls.mod", "field": "v:unarmed", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Foulhounds.mod", "field": "v:attack", "owner": "Foulhounds.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Foulhounds.mod", "field": "v:defence", "owner": "Foulhounds.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Foulhounds.mod", "field": "v:dodge", "owner": "Foulhounds.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Foulhounds.mod", "field": "v:toughness2", "owner": "Foulhounds.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Foulhounds.mod", "field": "v:unarmed", "owner": "Foulhounds.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:attack", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:blunt", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:defence", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:dexterity", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:dodge", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:hackers", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:sabres", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:strength", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:toughness2", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535111-Mist Ghouls.mod", "field": "v:unarmed", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535418-Mist Ghouls.mod", "field": "v:attack", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535418-Mist Ghouls.mod", "field": "v:blunt", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535418-Mist Ghouls.mod", "field": "v:defence", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535418-Mist Ghouls.mod", "field": "v:hackers", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535418-Mist Ghouls.mod", "field": "v:sabres", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535418-Mist Ghouls.mod", "field": "v:toughness2", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535418-Mist Ghouls.mod", "field": "v:unarmed", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1535433-Mist Ghouls.mod", "field": "v:defence", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1536232-Mist Ghouls.mod", "field": "v:blunt", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1536232-Mist Ghouls.mod", "field": "v:defence", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1536232-Mist Ghouls.mod", "field": "v:hackers", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1536232-Mist Ghouls.mod", "field": "v:sabres", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1536232-Mist Ghouls.mod", "field": "v:toughness2", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "1536232-Mist Ghouls.mod", "field": "v:unarmed", "owner": "Mist Ghouls.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "496-MotokoTheHuntress.mod", "field": "v:athletics", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "496-MotokoTheHuntress.mod", "field": "v:attack", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "496-MotokoTheHuntress.mod", "field": "v:defence", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "496-MotokoTheHuntress.mod", "field": "v:toughness2", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "498-MotokoTheHuntress.mod", "field": "v:athletics", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "498-MotokoTheHuntress.mod", "field": "v:attack", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "498-MotokoTheHuntress.mod", "field": "v:defence", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "498-MotokoTheHuntress.mod", "field": "v:toughness2", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "5007503-Radiant Unique Recruits New Stats.mod", "field": "v:cooking", "owner": "Radiant Unique Recruits New Stats.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "733-MotokoTheHuntress.mod", "field": "v:strength", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}, {"sid": "733-MotokoTheHuntress.mod", "field": "v:toughness2", "owner": "MotokoTheHuntress.mod", "over": "MEGA - Item Integration Patch.mod", "soft": true, "_why": "A7 creature stats are the creature mod's balance, MEGA keeps refs and ids"}]},
+ "pa_zone": {"_doc": "Playtest 21.11 (Drifters in terminator armour wiped out a UC town): factions with power armour live outside civilization (tools/streams/pa_zone.py). A power armour squad is a squad of an uncivilized faction whose member wears power armour (a name by rules/living.json survivors.power_rx or a pa_sets set from tools/arms_audit.py) with a weight share in the slot group of at least wear_share_min (clothing: v1 by catalog group; weapons and crossbows: v2 by list). The whole RELIC tier counts only for KMM squads (living: guard_bars, veterans of survivors): third-party squads wear it from the wardrobe on vanilla surgeons and barmen. Squads of civilized factions and squads without a faction (in a town they take the town's faction) are at home and do not count: the relic sets of their leaders (Holy Lord Phoenix, Tengu) are intentional. Such a squad stands in no squad list of towns of civilized factions of types town_types (1 outpost, 2 town, 3 village, 5 slave camp, 6 military, 7 prison), nor in bar squads of their FACTION, nor in homeless spawns of biomes where such a town stands. In the other (remote) biomes the total weight of their homeless spawns is at most max(1, floor(biome_share_max x weight of the other spawns of the biome)): one entry of weight 1 almost everywhere. Towns of other factions (40k camps, nests) are not touched. A squad that loses all its homeless spawns this way moves to the nearest remote biome with room (weight 1): its gear stays in the world. The lever is removing a reference or lowering the weight (third-party mods and early KMM layers); KMM_Fix's own references must obey the rule, otherwise the build fails (pa_zone.guard).", "enabled": true, "wear_share_min": 0.5, "biome_share_max": 0.002, "pa_sets": ["power_armor", "alarus_gold", "royal_crown", "battle_sisters", "black_templar", "grey_knight"], "town_types": [1, 2, 3, 5, 6, 7], "civilized_factions": ["United Cities", "The Holy Nation", "Shek Kingdom", "Traders Guild", "Tech Hunters", "Western Hive", "Southern Hive", "Anti-Slavers", "Adventurers Guild", "Guild of Surgeons", "Nomads", "Mongrel", "Slave Traders"]},
+ "mesh_swap": {
+  "enabled": true,
+  "_doc": "Playtest 30.11 (tools/streams/fix.py mesh_swap): female meshes without the binormal the skinned shader reads are never drawn and throw a render exception each frame; the record wears its own male mesh (scan: job tmp meshscan_20261130.md)",
+  "map": {
+   "5007271-DruidHelm.mod": {"mesh female": ".\\mods\\DruidHelm\\DruidHelm.mesh"},
+   "1535112-Hiver_Expansion.mod": {"mesh female": ".\\mods\\Hiver_Expansion\\items\\armour\\meshes\\BoneChest.mesh"},
+   "38-40K Necrons.mod": {"mesh": "./mods/40K Necrons/Mesh/Necrons-DY-FACE.mesh", "mesh female": "./mods/40K Necrons/Mesh/Necrons-DY-FACE.mesh", "_n": "Necrons-face.mesh has no bone assignments (does not follow the head); the Death Mark mask mesh of the same mod does"}
+  }
+ },
+ "asset_fix": {"_doc": "Crash 19.11 13:26 (after Loaded mesh doesn't exist): records of the types types that get into the game with a mesh path existing neither in the game nor in the mods get the path from map (sid -> field -> path); without a path the build fails (tools/streams/fix.py asset_fix).", "enabled": true, "types": {"MAP_FEATURES": ["mesh"], "RACE": ["male mesh", "female mesh"]}, "map": {"52165-Newwworld.mod": {"mesh": ".\\data\\newland\\Assets\\Buildings\\Tarsand_Fractal_Distiller01_Tower.mesh"}, "53819-Newwworld.mod": {"mesh": ".\\data\\newland\\Assets\\Buildings\\AshDome-RUIN-WallS-EXT01.mesh"}, "1535099-Children.mod": {"male mesh": ".\\data\\character\\meshes\\human\\human_male.mesh", "female mesh": ".\\data\\character\\meshes\\human\\human_female.mesh"}, "15580242-Rideable Bull Race.mod": {"male mesh": ".\\data\\character\\meshes\\human\\human_male.mesh", "female mesh": ".\\data\\character\\meshes\\human\\human_female.mesh"}, "1535357-GenMod.mod": {"male mesh": ".\\data\\character\\meshes\\human\\human_male.mesh", "female mesh": ".\\data\\character\\meshes\\human\\human_female.mesh"}, "11-Kenshi Bloodlines.mod": {"male mesh": ".\\data\\character\\meshes\\human\\human_male.mesh", "female mesh": ".\\data\\character\\meshes\\human\\human_female.mesh"}, "1535104-Throes of Obedience.mod": {"female mesh": ".\\mods\\Throes of Obedience\\Behemoth Arm.mesh"}}},
+ "font": {"_doc": "The game font (data/gui/fonts/kenshi_fonts.xml) draws codes 32-126 and 8127-8217, anything else as a square. The name and description of visible types and text* of lines: punct (over rename_auto.punct), then the compatible form without diacritics (e -> e); other characters are removed; a letter outside the font (Cyrillic, hieroglyphs) breaks the build. The last step of the fix stream.", "enabled": true, "types": ["FACTION", "TOWN", "CHARACTER", "ANIMAL_CHARACTER", "RACE", "ITEM", "ARMOUR", "WEAPON", "CROSSBOW", "CONTAINER", "BUILDING", "RESEARCH", "NEW_GAME_STARTOFF", "WEAPON_MANUFACTURER", "LOCATIONAL_DAMAGE", "NEST_ITEM", "MAP_ITEM", "ITEM_PLACEMENT_GROUP", "BLUEPRINT", "LIMB_REPLACEMENT"], "punct": {"→": "->", "←": "<-", "。": ".", "ß": "ss", "æ": "ae", "Æ": "AE", "ø": "o", "Ø": "O", "đ": "d", "ł": "l", "Ł": "L", "×": "x", "•": "-", "·": "-"}, "field_text": {"_doc": "T-015 D1: visible text fields besides name/description (fix.field_fold, font_fold, names_audit): the unexplored name of a town (shown before the town is found) and the display name of a campaign. dict: exact foreign text -> English (the Chinese mods KillerRobot and the WH Astartes layer, the Japanese Lovely Gutter name); a text not in the dict falls back to its Latin part and fails the build when none is left.", "fields": {"TOWN": ["unexplored name"], "FACTION_CAMPAIGN": ["display name"]}, "dict": {"“屠夫的据点”": "Butcher's Stronghold", "实验体工厂遗迹": "Test Subject Factory Ruins", "联合城实验室": "United Cities Laboratory", "ウェイステーション": "Waste Station", "阿斯塔特支援": "Astartes Support", "老兵支援": "Veteran Support", "终结者支援": "Terminator Support", "阿斯塔特火力支援": "Astartes Fire Support", "通讯联络": "Communications Link", "血祭": "Blood Sacrifice", "食人突袭": "Man-Eater Raid", "吞世者突击": "World Eater Assault", "吞世者的屠杀": "World Eater Slaughter", "极限战士支援": "Ultramarine Support", "冲击协议-C7-I": "Assault Protocol C7-I", "冲击协议-C7-0": "Assault Protocol C7-0", "绞杀": "Garrote", "凌迟": "Death by a Thousand Cuts"}}},
+ "names_audit": {"_doc": "Final check of the fix stream (fix.names_audit): no player-visible name, description or dialogue text in another script in the world as the game gets it (late world mods included). Visible types = font.types and DIALOGUE_LINE text*. English names come from one table, junk_unlink.rename_auto (dict by name, dict_sid by sid), which Stream.new/change also apply where a stream writes a record. Not audited, not drawn in game: names of VENDOR_LIST, DIALOGUE, DIALOGUE_PACKAGE, FACTION_CAMPAIGN (its display name is audited, font.field_text), WORLD_EVENT_STATE, SQUAD_TEMPLATE, AI_PACKAGE, STATS, COMBAT_TECHNIQUE, materials and animations. accept_sids: sid -> reason, empty by design.", "enabled": true, "accept_sids": {}},
+ "text_en": {"_doc": "Dialogue lines shipped by mods in Cyrillic, kanji or kana get English text. Off: enabled=false.", "enabled": true, "file": "$ROOT/rules/lore/text_en.json"},
+ "production_cap": {"_doc": "Mod drills and refineries scaled down to the best vanilla building of the same function (output per day = production mult x output rate). Off: enabled=false.", "enabled": true, "vanilla_mods": ["gamedata.base", "rebirth.mod", "Newwworld.mod", "Dialogue.mod"], "function_words": ["mine", "ore", "drill", "iron plates", "copper alloy"], "equivalent": {"5008203-Soulbody.mod": "42251-gamedata.base"}},
+ "bounty_one_source": {"_doc": "T-010 (12): More Bountys and Bounties set the same bounty fields of 12 characters; Bounties (the later, deliberate chance/fuzz set) is the one source, fields only More Bountys sets go back to the earlier layers. Off: enabled=false.", "enabled": true, "winner": "Bounties.mod", "loser": "More Bountys.mod", "keys": ["bounty amount", "bounty amount fuzz", "bounty chance"]},
+ "beast_hunters": {"_doc": "K4 hunters only (docs/ideas/ecology-world.md 5; fix.beast_hunters): Tech Hunters, Bounty Hunters and Cannibal Hunters get relation `value` to every wild beast faction (animal squads only, no people, no grazer or robot race), so their attack-enemies fires on beasts. Grazer, goat, bull and crab factions, and every faction of a person (farm and caravan animals, pets) are untouched; no butchering. Relations live in the save: a new game reads them. Skipped by name: harmless zoo and strider beasts. Off: enabled=false.", "enabled": true, "value": -60, "hunters": {"Tech Hunters": "1233-gamedata.base", "Bounty Hunters": "14508-gamedata.base", "Cannibal Hunters": "16855-gamedata.base"}, "skip": ["Chimpanzees", "Crop Lice", "Striders"]},
+ "income_caps": {"_doc": "Third-party paid lines trimmed in our layer (economy map 4.8; fix_income.income_caps): repeatable income in low thousands, the rarest class stays 20 000-100 000 (one-off quest, loan and bounty-turn-in lines are left). give / take cap the DIALOG_ACTION amount of the line and the number in its text. Our own lines are never touched. Read: Escort Mission pays 500-45 000 a success (176 lines, 28 of 10 000 or more); Gambling - Dice Odds and Evens doubles a 50-12 800 stake (win 100-25 600); the bank notes of social lives (UC) (lines 130-134, item gated) pay 1 000-10 000 a week as 10 % of a note. Odds and escort conditions not read. Off: enabled=false.", "enabled": true, "bounty_max": 100000,
+  "lines": [
+   {"name": "escort", "mod_rx": "-Escort Mission\\.mod$", "side": "give", "cap": 6000},
+   {"name": "dice_win", "mod_rx": "-Gambling - Dice Odds and Evens\\.mod$", "side": "give", "cap": 6400},
+   {"name": "dice_stake", "mod_rx": "-Gambling - Dice Odds and Evens\\.mod$", "side": "take", "cap": 3200},
+   {"name": "bank_notes", "mod_rx": "-social lives \\(UC\\)\\.mod$", "side": "give", "cap": 3000, "only_numbers": [130, 131, 132, 133, 134]}]},
+ "house_price": {"_doc": "One house price scale (economy map 4.7; fix_income.house_price_scale): every faction holding a placed city gets the building cost mult of its class, vanilla and mod factions alike. Classes keep the price mod's tiers; mod-faction cities (defaults 1-2) join class small. Factions at 0 stay free. Off: enabled=false.", "enabled": true,
+  "classes": {"capital": 20.0, "major": 15.0, "regional": 10.0, "minor": 7.5, "small": 5.0}, "default": "small",
+  "factions": {"United Cities": "capital", "Traders Guild": "capital", "The Holy Nation": "major", "Tech Hunters": "major", "Shek Kingdom": "regional", "Slave Traders": "regional", "Southern Hive": "regional", "Skeletons": "regional", "Cannibal Hunters": "regional", "Crab Raiders": "regional", "Mongrel": "minor", "Swampers": "minor", "Holy Nation Outlaws": "small", "Anti-Slavers": "small"}},
+ "vendor_cash_cap": {"_doc": "Every squad with vendor money above max (25 000, the vanilla restock top since 30.11) and a vendor list (or is trader) is set to max (mod outliers up to 100 000 000, also on shops not flagged is trader; vanilla fixed values are at most 1 000). Off: enabled=false.", "enabled": true, "max": 25000,
+  "till": {"_doc": "Finite town till (economy map 4.1, playtest 30.11 no inflation for the player; fence_cash.till). Ordinary shops with vendor money 0 get a fixed till by town class (shops in the town: village below town_min, town below capital_min, else capital) times the owner multiplier (first matching faction rx); shops in no placed town get unplaced. The engine adds +-40 %. Fixed vendor money stays and is capped by max above. Off: enabled=false (the engine re-rolls 3 000-25 000 at each restock).", "enabled": true, "town_min": 4, "capital_min": 10,
+   "classes": {"village": 1500, "town": 4000, "capital": 10000}, "unplaced": 3000,
+   "owners": [{"name": "poor", "rx": "(?i)outlaw|reaver|cannibal|peasant|mongrel|bandit|rebel|flotsam", "mult": 0.6}, {"name": "guild", "rx": "(?i)traders guild|united cities", "mult": 1.2}],
+   "roaming": {"_doc": "Fixed purse of non-trader squads with a vendor list and vendor money 0 (playtest 30.11 no free cats; they re-rolled 3 000-25 000 per restock). cash = per_head x members x place mult (as economy money_by_role.place: rich = caravan or slaver squad of rich_min_members, wild, town = residents or bar squads) x owner mult above, rounded to 100, at most till_max. A 4-man wild band holds 1 440. Unproven: the engine honouring vendor money on a squad without is trader. Off: enabled=false.", "enabled": true, "per_head": 600, "min_heads": 1, "till_max": 6000,
+    "mult": {"rich": 1.0, "wild": 0.6, "town": 0.35}, "rich_squad_rx": "(?i)caravan|crabavan|slaver|slave trader|slave master|merchant nomads", "rich_min_members": 3}},
+  "legendary": {"_doc": "Legendary traders (economy map 4.9; playtest 30.11): named shops that carry a till above the common cap max, by rank, and the fastest refresh already allowed (12 h, the deep fence value); lists = existing VENDOR_LISTs added to the squad as unique stock. Explicit exception list to vendor_cash_cap.max, nothing else gets above it. Off: enabled=false (the cap and the till stay).", "enabled": true, "refresh": 12.0,
+   "ranks": {"high": 80000, "mid": 60000, "low": 40000},
+   "items": [
+    {"sid": "95828-__december17.mod", "rank": "high", "why": "Robotics shop (black desert), skeleton capital Black Desert City", "lists": ["49374-rebirth.mod"]},
+    {"sid": "56158-rebirth.mod", "rank": "high", "why": "skeleton city bar, Black Desert City; Ancient Skeleton Cog arms and blueprints (JF Cog Axes), robot house goods (Skeleton Eye, Capacitor)", "lists": ["27-JF Cog Axes.mod", "26-JF Cog Axes.mod", "50572-rebirth.mod"]},
+    {"sid": "50249-rebirth.mod", "rank": "high", "why": "armour king, Drowned Ruins (Skeletons); own lists unchanged"},
+    {"sid": "5005010-Bandit Variety.mod", "rank": "high", "why": "Tech Hunter Trading Post, World's End; buyer of Power Core, CPU Unit, books; the World's End library list added", "lists": ["51316-Dialogue.mod", "49374-rebirth.mod"]},
+    {"sid": "56146-rebirth.mod", "rank": "mid", "why": "Bookshop, Tech Hunters (Black Scratch); already holds Lore: Worlds End Library"},
+    {"sid": "51709-rebirth.mod", "rank": "mid", "why": "Thieves Guild, The Hub"},
+    {"sid": "51814-rebirth.mod", "rank": "mid", "why": "Thieves Guild human, The Hub"},
+    {"sid": "1533133-Guild of Surgeons.mod", "rank": "low", "why": "Science HQ, Guild of Surgeons capital Hope (Experimental list)"},
+    {"sid": "5007396-The Shoddy Firearm Mod.mod", "rank": "low", "why": "Gunsmiths hq, Iron Hearth"}]},
+  "fences": {"_doc": "Fence cash by land (docs/ideas/criminal-paths.md 4.3; tools/streams/fence_cash.py). Fences = traders with a vendor list that buy illegal or stolen goods. Tier by the town they live in: strict = its culture bans any drug of banned_items (thin cash, slow refresh), free = no ban, deep = free and z >= deep_z (the lawless south, north is negative z). Only vendor money 0 is set; fixed values stay. Off: enabled=false.", "enabled": true, "banned_items": ["1230-gamedata.base", "55-NewItemsGoR.mod"], "deep_z": 30000,
+   "tiers": {"strict": {"money": 1500, "refresh": 72.0}, "free": {"money": 6000, "refresh": 24.0}, "deep": {"money": 18000, "refresh": 12.0}},
+   "stolen": {"_doc": "Where a fence takes stolen goods (criminal-paths 4.9; fence_cash.stolen). Clears `buys stolen` on ordinary shops of strict towns and on unplaced squads named by clear_rx; thieves, bars and smugglers (keep_rx, keep_factions) and all fences of free and deep towns keep it. Off: enabled=false.", "enabled": true,
+    "keep_rx": "(?i)bar|thie|smuggl|stolen|invasion|skin|cannibal|reaver|exile", "keep_factions": ["Shinobi Thieves"],
+    "clear_rx": "(?i)cloak shop|farm shop|polearms trader|power armor shop|undertaker|merchant nomads|shem caravan|caravan trade"}}},
+ "race_own_animations": {
+  "_doc": "To a race - its own ANIMATION_FILE as an override (RACE 'animation files'). Waaagh!/OrcRaceReview: the file orc_review.skeleton is connected only globally, the race has no link -> the orcs' walking breaks. docs/history.md",
+  "items": [
+   {
+    "race": [
+     "RACE",
+     "Orc",
+     "200001-OrcRaceReview.mod"
+    ],
+    "animation_file": [
+     "ANIMATION_FILE",
+     null,
+     "200003-OrcRaceReview.mod"
+    ],
+    "inherit_from": [
+     "RACE",
+     "Greenlander",
+     "17-gamedata.quack"
+    ],
+    "_why_inherit": "2026-11-13: a crash in a talk with an orc shaman (OGRE ItemIdentityException: no 'idle_stand_normal-25'). The race had only orc_review -> the other animation files (idle packs) are missing. The orc skeleton matches the human one by bones (30/30, mesh_skel) -> we inherit the Greenlander list.",
+    "attach_own": false,
+    "_why_no_own": "2026-11-13 a repeated crash (a talk with Prophet/Wurrzag): 'idle_stand_normal-25' is not found again, with one own file and with 125. The common factor is our race link to orc_review.skeleton, which is already the base skeleton of the orc mesh (all orc_*.mesh -> orc_review.skeleton): self-connection gives duplicate names and renamed variants without states. The mod's original has no such link. We do not connect an own file, we keep the human idle packs (30/30 bones)."
+   }
+  ]
+ },
+ "survival_start": {
+  "_doc": "Playtest 30.11 (evening): the start is no town and near none: an open plain in the middle of Stobe's Gamble (64742, 74758), 10 km from the nearest settlement, reaching civilisation is the first challenge. Playtest 30.11: start money 0. Playtest 29.11: three primarchs only (Perturabo, Angron, Horus), bounty 30000-50000, every STATS field 35-55 per member (members[].stats over combat_value/stat_value, randomise 2, guard stats_limits): combat high, attributes in between, civilian low, each brother after his own nature. Playtest 28.11: the start squad is six primarchs of race Astartes (Elite), forced in the creator (editor names are the record names; changes there do not reach the data). Each has its own CHARACTER, STATS and fixed bounty (fuzz 0, 18000-30000) wanted by the United Cities and the Holy Nation; combat and other fields 45-55 with stats randomise 5; Horus leads (last template). Each has a ready WANTED poster (synergy posters), never recalculated. Earlier: the owner's start (2026-11-15; playtest 21.11 and 22.11; T-013 step 5): the only start in the menu. A squad of 6 escaped convicts of three templates (members: own CHARACTER, STATS and bounty, count in the squad; the last leads): 4 Castaway - combat 30 +/-10 (20-40), small bounty 1500 +/-500; Castaway veteran - 45 +/-10 (35-55), bounty 3000 +/-1000; Castaway old hand (leader) - 55 +/-5 (50-60), high bounty 20000 +/-5000; other skills and attributes 26 with the template spread. stats randomise (fcs.def, int) - +/- on every STATS field, each member has its own. A combat value outside combat_limits (20-60) breaks the build. The point force_pos (19462, 47373): the biome Flats Lagoon (areas.RegionMap), 500 m east of the centre of the vanilla town Flats Lagoon (1082-gamedata.base, Tech Hunters, size radius 350), level land ~175 m against ~154 m at the town by fullmap.tif (the height is calibrated on 383 vanilla towns, median error 11 m). Money is money; the bounty is set by the member template (amount +/- fuzz, chance; the faction is the engine default), no injuries, fed; rags (Dyed Rag Shirt, Halfpants (ragged)), armour grade 0; one random melee weapon: weapons val2 is an absolute chance (fcs.def), 5 x 20 = exactly one; weapon level Unknown (the lowest quality, price mod 0.3); no backpack and no food. Healing stock (playtest 27.11, switch inventory.enabled; members[].inventory = [type, name, sid, count] for each member of the template): 2 Basic First Aid Kit and 1 Splint Kit per squad - the veteran has a kit and splints, the old hand a kit; no skeleton repair kit: the templates have no race, there is no skeleton in the squad by the data. The world flag castaway_world is set by this start (faction relations). New game only.",
+  "enabled": true,
+  "name": "Castaway",
+  "description": "Three primarchs on the run, stranded in the middle of Stobe's Gamble, far from any town, with rags, junk blades and not a single cat. The United Cities and the Holy Nation want every one of them: old posters carry their heads. Survive.",
+  "difficulty": "Hardest",
+  "style": "Survival",
+  "force_pos": [64742, 74758],
+  "money": 0,
+  "combat_fields": ["attack", "defence", "dodge", "unarmed", "katana", "sabres", "hackers", "heavy weapons", "blunt", "poles", "bow", "ff", "turrets"],
+  "combat_limits": [20, 60],
+  "stats_limits": [35, 55],
+  "stat_value": 26,
+  "inventory": {"enabled": true},
+  "members": [
+   {"char_name": "Perturabo", "count": 1, "combat_value": 48, "stat_value": 38, "stats_randomise": 2, "bounty": {"amount": 36000, "fuzz": 0, "chance": 100}, "sids": {"stats": "790013-KMM_Fix.mod", "char": "790014-KMM_Fix.mod"},
+    "stats": {"attack": 49, "defence": 52, "dodge": 44, "unarmed": 45, "katana": 42, "sabres": 43, "hackers": 46, "heavy weapons": 51, "blunt": 50, "poles": 45, "bow": 51, "ff": 49, "turrets": 52,
+              "strength": 51, "dexterity": 46, "toughness2": 51, "perception": 50, "athletics": 42, "swimming": 38, "stealth": 38, "assassin": 38, "lockpicking": 40, "thievery": 37,
+              "medic": 39, "engineer": 49, "robotics": 44, "science": 43, "armour smith": 42, "weapon smith": 42, "bow smith": 43, "cooking": 37, "farming": 37, "labouring": 46}},
+   {"char_name": "Angron", "count": 1, "combat_value": 48, "stat_value": 38, "stats_randomise": 2, "bounty": {"amount": 42000, "fuzz": 0, "chance": 100},
+    "stats": {"attack": 53, "defence": 48, "dodge": 47, "unarmed": 53, "katana": 46, "sabres": 49, "hackers": 53, "heavy weapons": 53, "blunt": 52, "poles": 46, "bow": 42, "ff": 40, "turrets": 40,
+              "strength": 53, "dexterity": 48, "toughness2": 53, "perception": 45, "athletics": 50, "swimming": 43, "stealth": 40, "assassin": 45, "lockpicking": 37, "thievery": 37,
+              "medic": 40, "engineer": 39, "robotics": 38, "science": 38, "armour smith": 40, "weapon smith": 41, "bow smith": 37, "cooking": 38, "farming": 38, "labouring": 49}, "inventory": [["ITEM", null, "209-gamedata.base", 1], ["ITEM", null, "1435-gamedata.base", 1]], "sids": {"stats": "790005-KMM_Fix.mod", "char": "790006-KMM_Fix.mod"}},
+   {"char_name": "Horus", "count": 1, "combat_value": 48, "stat_value": 40, "stats_randomise": 2, "bounty": {"amount": 50000, "fuzz": 0, "chance": 100},
+    "stats": {"attack": 53, "defence": 52, "dodge": 50, "unarmed": 48, "katana": 52, "sabres": 50, "hackers": 48, "heavy weapons": 49, "blunt": 46, "poles": 47, "bow": 47, "ff": 46, "turrets": 44,
+              "strength": 50, "dexterity": 50, "toughness2": 52, "perception": 50, "athletics": 46, "swimming": 42, "stealth": 40, "assassin": 44, "lockpicking": 37, "thievery": 37,
+              "medic": 42, "engineer": 40, "robotics": 38, "science": 42, "armour smith": 37, "weapon smith": 38, "bow smith": 37, "cooking": 37, "farming": 37, "labouring": 42}, "inventory": [["ITEM", null, "209-gamedata.base", 1]], "sids": {"stats": "790007-KMM_Fix.mod", "char": "790008-KMM_Fix.mod"}}
+  ],
+  "char_template": ["CHARACTER", "Naked dude", null],
+  "char_name": "Castaway",
+  "race": ["RACE", "Astartes (Elite)", "401-TEXT TEXTURE.mod"],
+  "force_race": true,
+  "named": false,
+  "female_chance": 0,
+  "bounty_factions": [["FACTION", null, "defaultEmpireFactionSID"], ["FACTION", null, "1083-gamedata.base"]],
+  "posters": {"who": "A fugitive of the Legions, taller than any man of the wastes.", "last_seen": "Flats Lagoon"},
+  "stats_template": ["STATS", "hire medic", null],
+  "clothing": [["ARMOUR", null, "51642-rebirth.mod"], ["ARMOUR", null, "551-gamedata.base"]],
+  "weapons": [["WEAPON", null, "65260-rebirth.mod", 0, 20], ["WEAPON", null, "1020-gamedata.base", 0, 20], ["WEAPON", null, "52295-rebirth.mod", 0, 20], ["WEAPON", null, "2064-gamedata.base", 0, 20], ["WEAPON", null, "902-gamedata.base", 1, 20]],
+  "weapon_level": ["WEAPON_MANUFACTURER", null, "912-gamedata.base"],
+  "armour_grade": 0,
+  "malnourished": false
+ },
+ "castaway_world": {
+  "_doc": "World flag of the Castaway start (tools/streams/castaway.py): a marker faction without members (default relation 0) and a WORLD_EVENT_STATE 'player ally: marker'; the Castaway start sets the marker relation to 100, so the flag is true only in a game begun with this start (session_report recognises the start by it). 26.11 lore check by the data: everything that hung on the flag (a nest, a raid, a Dust Bandits camp and rivals in the Hub bar from the start in The Hub 21.11; a barge, the magistrate's chest, guards, wreckage and talks about them) had no support in the game data and was removed.",
+  "enabled": true,
+  "marker": {"name": "Castaways", "state": "KMM Castaway start"}
+ },
+ "test_start":{
+  "_doc": "Hidden by playtest 22.11 (the menu has one start - Castaway): the records and sids stay (they are in the installed KMM_Fix, the save), the start is hidden by the REMOVED flag like the others. Test start (playtest 2026-11-17): a point in the Great Desert (region Heng), where Castaway was until 21.11; all skills 120; RELIC armour in all slots (the set Iron Warrior Unyielding Terminator + the Terminator liner; belt, cloak, glasses, backpack - the best in their slot), armour quality 5 (like Lord Ohta); the two-handed Deathwatch - Relic Chainsaw Sword of Meitou quality (master Cross); Soul Tube Overlord prostheses on all 4 limbs, quality 100. The sids are permanent (they do not shift the sids of KMM_Fix of the campaign save).",
+  "enabled": true,
+  "hidden": true,
+  "name": "Relic Test",
+  "description": "Test start: all skills 120, full relic armour, a relic two-handed chainsword, top prosthetics on every limb. In the Great Desert.",
+  "difficulty": "Test",
+  "style": "Test",
+  "force_pos": [
+   57024,
+   -52416
+  ],
+  "money": 0,
+  "stat_value": 120,
+  "char_template": [
+   "CHARACTER",
+   "Naked dude",
+   null
+  ],
+  "char_name": "Relic Tester",
+  "stats_template": [
+   "STATS",
+   "hire medic",
+   null
+  ],
+  "clothing": [
+   [
+    "ARMOUR",
+    null,
+    "116-TEXT TEXTURE.mod"
+   ],
+   [
+    "ARMOUR",
+    null,
+    "117-TEXT TEXTURE.mod"
+   ],
+   [
+    "ARMOUR",
+    null,
+    "120-TEXT TEXTURE.mod"
+   ],
+   [
+    "ARMOUR",
+    null,
+    "131-TEXT TEXTURE.mod"
+   ],
+   [
+    "ARMOUR",
+    null,
+    "2748-TEXT TEXTURE.mod"
+   ],
+   [
+    "ARMOUR",
+    null,
+    "972-TEXT TEXTURE.mod"
+   ],
+   [
+    "ARMOUR",
+    null,
+    "48-HTT_Cloaks.mod"
+   ],
+   [
+    "ARMOUR",
+    null,
+    "9-KMM_Wardrobe.mod"
+   ]
+  ],
+  "weapons": [
+   [
+    "WEAPON",
+    null,
+    "457-TEXT TEXTURE.mod"
+   ]
+  ],
+  "weapon_slot": 1,
+  "weapon_level": [
+   "WEAPON_MANUFACTURER",
+   null,
+   "52288-rebirth.mod"
+  ],
+  "backpack": [
+   "CONTAINER",
+   null,
+   "437-TEXT TEXTURE.mod"
+  ],
+  "robot_limbs": [
+   [
+    "LIMB_REPLACEMENT",
+    null,
+    "5008383-Soulbody.mod"
+   ],
+   [
+    "LIMB_REPLACEMENT",
+    null,
+    "5008385-Soulbody.mod"
+   ],
+   [
+    "LIMB_REPLACEMENT",
+    null,
+    "5008386-Soulbody.mod"
+   ],
+   [
+    "LIMB_REPLACEMENT",
+    null,
+    "5008387-Soulbody.mod"
+   ]
+  ],
+  "limb_quality": 100,
+  "armour_grade": 5,
+  "malnourished": false,
+  "sids": {
+   "stats": "790001-KMM_Fix.mod",
+   "char": "790002-KMM_Fix.mod",
+   "squad": "790003-KMM_Fix.mod",
+   "start": "790004-KMM_Fix.mod"
+  }
+ },
+ "crystal": {
+  "_doc": "Headcount of crystal faction squads x squad_factor (min 1). The rarity of nests/spawns is the relics stream (crystal_spawns): the BIOME_GROUP fields belong to it.",
+  "name_rx": "crystal",
+  "squad_factions": [
+   "Crystal Hive",
+   "Crystal Relics",
+   "Broken Crystal Relics",
+   "Crystal Enemys"
+  ],
+  "squad_factor": 0.5
+ },
+ "treasure": {
+  "_doc": "Owner's test 2026-11-13: the barrels in the Fog King lair are almost empty. The lairs of bosses with a bounty (a unique leader of a resident squad with 'bounty factions' or with the title king/boss/chief) get a loot spawn from 4 KMM Treasure lists: junk a lot, mid-value noticeably, valuable rarely. Items are ITEM (goods, tools, medkits, drink, bolts, building materials, books), by price value.",
+  "functions": [
+   0,
+   1,
+   2,
+   7,
+   8,
+   9,
+   12,
+   16,
+   13
+  ],
+  "book_rx": "book|tome|journal|manual",
+  "exclude_rx": "wanted|head$|blueprint|research|letter|key|core|map|prosthetic|severed|test|dummy|copy|removed|placeholder|morse|red wine|bill for|cpu unit",
+  "leader_rx": "king|queen|boss|lord|warlord|chief|prince|tyrant|overlord",
+  "tiers": [
+   {
+    "id": "junk",
+    "vmin": 1,
+    "vmax": 150,
+    "spawn": [
+     6,
+     14
+    ],
+    "size": 60
+   },
+   {
+    "id": "common",
+    "vmin": 151,
+    "vmax": 500,
+    "spawn": [
+     3,
+     7
+    ],
+    "size": 50
+   },
+   {
+    "id": "mid",
+    "vmin": 501,
+    "vmax": 2000,
+    "spawn": [
+     1,
+     3
+    ],
+    "size": 40
+   },
+   {
+    "id": "rare",
+    "vmin": 2001,
+    "vmax": 10000,
+    "spawn": [
+     0,
+     1
+    ],
+    "size": 25,
+    "money": [
+     0.3,
+     300,
+     2000
+    ]
+   }
+  ],
+  "seed": 1313,
+  "book_vmax": 1000,
+  "edge_lairs": {
+   "_doc": "Relic weapons/armour (late lost technologies) in the loot of ancient laboratories, Ashlands domes, imperial arsenals/towers and tombs. One VENDOR_LIST per point with ONE item (not more than 1 relic per point), a small chance; items differ by point (in a circle from a shuffled pool). Points are by name (name_rx, no overrides; no bars/traders). The group is split into two disjoint sets: items is only point loot, prize is only the KMM_RelicRace champion's prize (gen_relicrace.py reads prize): one item, one source.",
+   "chance": 12,
+   "spawn": [
+    0,
+    1
+   ],
+   "groups": [
+    {
+     "id": "lab",
+     "name_rx": "^(Ancient Tech Lab|Lab Ruin|Empty Lab|Suspicious Lab|Ancient Labs|Crumbling Labs|Swamped Lab|Infested Lab|Post-Ancient Workshop|Poisonous Lab)$",
+     "items": [
+      "33-40K Necrons.mod",
+      "39-40K Necrons.mod",
+      "40-Metro.mod",
+      "2831-TEXT TEXTURE.mod",
+      "3065-TEXT TEXTURE.mod"
+     ],
+     "prize": [
+      "64-Metro.mod",
+      "35-Metro.mod",
+      "2075-TEXT TEXTURE.mod"
+     ]
+    },
+    {
+     "id": "dome",
+     "name_rx": "^Ashland Dome( [IV]+| Ruin)?$",
+     "items": [
+      "2743-TEXT TEXTURE.mod",
+      "3068-TEXT TEXTURE.mod",
+      "190-TEXT TEXTURE.mod",
+      "953-TEXT TEXTURE.mod",
+      "39-40K Necrons.mod"
+     ],
+     "prize": [
+      "949-TEXT TEXTURE.mod",
+      "437-TEXT TEXTURE.mod",
+      "700-TEXT TEXTURE.mod"
+     ]
+    },
+    {
+     "id": "armoury",
+     "name_rx": "^(Lost Armoury|Armoury Ruin|Lost Armour Store|Old Control Tower|Ruined Control Tower|Old Empire Watchtower|Old Empire Supply Outpost|Hiver-Claimed Armoury)$",
+     "items": [
+      "457-TEXT TEXTURE.mod",
+      "460-TEXT TEXTURE.mod",
+      "452-TEXT TEXTURE.mod",
+      "136-TEXT TEXTURE.mod",
+      "237-TEXT TEXTURE.mod"
+     ],
+     "prize": [
+      "1723-TEXT TEXTURE.mod",
+      "1519-TEXT TEXTURE.mod",
+      "204-TEXT TEXTURE.mod"
+     ]
+    },
+    {
+     "id": "tomb",
+     "name_rx": "^(Skull Ruins|Tomb of the Dead|Horrible Ruin)$",
+     "items": [
+      "2010-TEXT TEXTURE.mod",
+      "3852-TEXT TEXTURE.mod",
+      "33-40K Necrons.mod"
+     ],
+     "prize": [
+      "2017-TEXT TEXTURE.mod",
+      "2071-TEXT TEXTURE.mod"
+     ]
+    }
+   ],
+   "_excl": "2026-11-13 integrator: The Eternal Laboratory is removed - it is the trade town Cyborgs (type 2, default faction shops), a relic there could be stolen rather than found."
+  },
+  "ruins": {
+   "_doc": "L1 2026-11-15 (after the playtest: barrels/crates of ruins are empty). Ruins/camps/abandoned TOWNs get a vanilla 'loot spawn' from the VENDOR_LIST lists 'KMM Ruin <type>' by place type (kinds: a regex over the TOWN name + the faction name, the first match; without rx - the fallback) + the common list materials (building materials for storage crates: the vanilla BUILDING 'Storage: X' has 'limit inventory' -> ITEM, such a crate accepts only its own material). Bandit/skeleton residents do not interfere. Skipped: REMOVED, a lair with KMM Treasure, exclude_rx, skip_types (town/prison/marker), a bar or traders (including default faction shops), beast nests (nest_types + animal_rx/animal_faction_rx), live villages/slave camps/military (living_types) and settlements of lawful factions with residents - unless the name has the word for ruin (ruin_rx). If a loot spawn already exists (vanilla/mod): the sum max >= rich_skip - skipped, otherwise a modest addition (spawn x addon_mult). Prices: items dearer than item_vmax are not taken. spawn = [min,max] draws from the list per town (like the vanilla 'bandit camp loot' 2..11). Picked up in new zones/a new game.",
+   "enabled": true,
+   "loot": {"_doc": "Playtest 02.12: more loot in containers. Ruin containers are filled from the ruin's own 'loot spawn' (proved: Crumbling Labs, docs/vanilla/world-and-economy.md H2); v0/v1 read as min..max picks (inferred). mult scales both bounds of every pick row, min_floor lifts the minimum of the place's main list. No new items, no foreign lists. Town containers have no proven data lever (default fill, not a field): untouched.", "enabled": true, "mult": 1.5, "min_floor": 2},
+   "ruin_rx": "ruin|abandon|fallen|ghost|dead|destroyed|empty|lost|\\bold\\b|looted|overrun|drowned|crumbl|forgotten|deserted|wreck|burn|ravaged|derelict|trashed|ancient|laborator|\\blabs?\\b|dome|armou?ry|control tower|military outpost|empire village|port south",
+   "exclude_rx": "marker|^your outpost|nowhere|test|^_|^-|^nest|nest$|^ruin-",
+   "skip_types": [2, 7, 8],
+   "living_types": [3, 5, 6],
+   "ruin_types": [4],
+   "nest_types": [0],
+   "_types": "TOWN type = enum TownType (K/Town.h:24): 0 nest, 1 outpost, 2 town, 3 village, 4 ruins, 5 slave camp, 6 military, 7 prison, 8 nest marker, 9 POI, 10 null.",
+   "animal_rx": "\\bden\\b|nest|nursery|brood|bone|graveyard|hollow|invasion|deathyard|sanctum|cage",
+   "animal_faction_rx": "wol(f|ves)|wildlife|hound|dogs|hyaen|crocuta|jackal|creatures|spider|skimmer|crab|raptor|herbivore|tyrant|fiend|bat$|gorillo|gutters",
+   "lawful_factions": ["United Cities", "The Holy Nation", "Shek Kingdom", "Empire Peasants", "Tech Hunters", "Traders Guild", "Free Traders", "Anti-Slavers", "Southern Hive", "Western Hive", "Nameless", "Cyborgs", "Guild of Surgeons"],
+   "rich_skip": 25,
+   "addon_mult": 0.5,
+   "item_vmax": 1500,
+   "kinds": [
+    {"id": "lab", "rx": "\\blabs?\\b|laborator|dome|ancient|archive|library|workshop|tech|vault|observ|scien|factory", "list": "Lab", "spawn": [2, 6], "materials": [0, 2]},
+    {"id": "military", "rx": "armou?r|fort|military|outpost|\\bpost\\b|watch ?tower|control tower|barracks|guard|bastion|garrison|supply|bunker|front|tower|\\bbase\\b|keep|stronghold|prison", "list": "Military", "spawn": [2, 5], "materials": [1, 4], "extra": [["Nest loot weapons low", 0, 1]]},
+    {"id": "village", "rx": "village|farm|hamlet|settle|house|homestead|town|mine|port|hut|shack|cabin|nomad", "list": "Village", "spawn": [3, 7], "materials": [0, 2]},
+    {"id": "bandit", "rx": "bandit|camp|hideout|\\bden\\b|raider|slaver|reaver|cannibal|smuggl|skinhouse|thie|ninja|lair|hole|hunter|brigand|outlaw|\\bhq\\b|throne|grove", "list": "Bandit", "spawn": [2, 6], "materials": [0, 2]},
+    {"id": "generic", "rx": null, "list": "Junk", "spawn": [2, 5], "materials": [1, 3]}
+   ],
+   "lists": {
+    "Materials": {"_doc": "building materials and raw goods: for the 'Storage: X' crates and simply for the eye", "items": [["Iron Plates", 100], ["Building Material", 100], ["Steel Bars", 60], ["Fabrics", 50], ["Leather", 30], ["Copper", 25], ["Copper Alloy Plates", 25], ["Raw Iron", 40], ["Raw Stone", 40], ["Hemp", 30], ["Cotton", 30], ["Carbon", 15], ["Chainmail Sheets", 6], ["Armour Plating", 6], ["Fuel", 10], ["Hinge", 20], ["Gears", 20]]},
+    "Lab": {"_doc": "laboratories/domes/ancient: parts, electronics, medicine, rare ancient junk", "items": [["Electrical Components", 50], ["Gears", 50], ["Capacitor", 40], ["Motor", 30], ["Generator Core", 25], ["Copper Alloy Plates", 30], ["Robotics Components", 12], ["Old CPU Unit", 4], ["Tools", 20], ["Wrench", 15], ["Hacksaw", 15], ["Spring Steel", 20], ["Medical Supplies", 35], ["Basic First Aid Kit", 35], ["Standard First Aid Kit", 12], ["Advanced First Aid Kit", 3], ["Skeleton Muscle", 12], ["Skeleton Repair Kit", 6], ["Damaged Book", 50], ["Half-Eaten Ancient Science Book", 30], ["Book", 10]]},
+    "Military": {"_doc": "posts/arsenals/forts/towers: metal, parts, bolts, bandages, soldier junk; weapons - the vanilla 'Nest loot weapons low' [0,1]", "items": [["Iron Plates", 50], ["Steel Bars", 40], ["Hinge", 30], ["Spring Steel", 25], ["Gears", 20], ["Crossbow Parts", 12], ["Chainmail Sheets", 8], ["Armour Plating", 8], ["Tools", 10], ["Bolts [Regulars]", 15], ["Bolts [Toothpicks]", 15], ["Basic First Aid Kit", 25], ["Splint Kit", 8], ["Dried Meat", 25], ["Water Jug", 30], ["Cup", 30], ["Empty Rum Bottle", 30], ["Damaged Book", 25]]},
+    "Village": {"_doc": "villages/farms/hamlets: cloth, raw goods, food, household", "items": [["Fabrics", 35], ["Cotton", 35], ["Hemp", 35], ["Wheatstraw", 25], ["Riceweed", 25], ["Greenfruit", 25], ["Cactus", 25], ["Strawflour", 20], ["Bread", 20], ["Dried Fish", 20], ["Dried Meat", 15], ["Water Jug", 40], ["Cup", 50], ["Wooden Bowl", 40], ["Ceramic Bowl", 8], ["Simple Rug", 6], ["Doll", 20], ["Sleeping Bag", 8], ["Leather", 12], ["Animal Skin", 12], ["Damaged Book", 30], ["Grog", 10], ["Empty Grog Can", 30], ["Medical Supplies", 8]], "money": [15, 5, 60]},
+    "Bandit": {"_doc": "bandit camps/lairs: drink, junk, a little money", "items": [["Grog", 40], ["Sake", 30], ["Bloodrum", 30], ["Cactus Rum", 12], ["Hashish", 6], ["Empty Rum Bottle", 50], ["Empty Grog Can", 50], ["Cup", 40], ["Damaged Book", 30], ["Dried Meat", 30], ["Chewsticks", 20], ["Water Jug", 30], ["Basic First Aid Kit", 12], ["Animal Teeth", 20], ["Bolts [Toothpicks]", 8], ["Hinge", 10], ["Wooden Bowl", 20]], "money": [40, 10, 150]},
+    "Junk": {"_doc": "other ruins: household junk and wreckage", "items": [["Damaged Book", 50], ["Cup", 50], ["Empty Rum Bottle", 40], ["Empty Grog Can", 30], ["Wooden Bowl", 30], ["Iron Plates", 20], ["Building Material", 25], ["Raw Stone", 20], ["Hinge", 20], ["Gears", 15], ["Fabrics", 15], ["Water Jug", 25], ["Basic First Aid Kit", 10], ["Spring Steel", 10], ["Electrical Components", 6], ["Half-Eaten Ancient Science Book", 10]], "money": [10, 5, 50]}
+   }
+  }
+ },
+ "race_dupes": {
+  "_doc": "T-012 step 3: a race that is a copy of another. Every list that names the copy (CHARACTER race, FACTION races, RACE_GROUP races, squad race override, start force race) names the original, with the same values; the copy stops being playable. The copy record stays for the save.",
+  "enabled": true,
+  "race_cats": {"CHARACTER": ["race"], "FACTION": ["races"], "RACE_GROUP": ["races"], "SQUAD_TEMPLATE": ["race override"], "UNIQUE_SQUAD_TEMPLATE": ["race override"], "NEW_GAME_STARTOFF": ["force race"]},
+  "items": [
+   {"from": ["RACE", "Green Hive Prince", "16055015-Strangers and Freaks.mod"], "to": ["RACE", "Hive Prince", "5346-stick_people.mod"], "_why": "Strangers and Freaks copy of Hive Prince (same mesh, flags and lists); one character uses it"}
+  ]
+ },
+ "race_slots": {
+  "_doc": "T-012 step 4: every race gets every clothing slot that fits its body. Fit follows the body mesh, not the race record: the three RACE flags (no hats, no shirts, no shoes) and the item lists (races, races exclude) decide. Mod races with a base are written into every list of the base (race_link all_origin_types) and take the base's three flags (race_traits), so mod = base per slot, plus their own exclusions; data/race_slots.json reports allowed items per slot against the base and the build fails when a base item is closed to a mod race. Eyes and neck come from KMM_Wardrobe slots_ext (rules/streams/wardrobe.json human_mesh_rx covers human, Shek and hive meshes).",
+  "enabled": true,
+  "groups": {
+   "people": {"_why": "human_male.mesh bodies (Greenlander, Scorchlander, Cannibal, Flayed, Astartes, Clown, Enforcer): all slots, flags as the base"},
+   "shek": {"_why": "bone_male.mesh: all slots, goggles and neck items fit (horns are not modelled, noted only)"},
+   "hive": {"_why": "Cute_Hive_* meshes: all slots except boots (the base race flag `no shoes` stays), goggles and scarves fit"},
+   "robots": {"_why": "skeletons and robots keep the three vanilla flags (hats, shirts, shoes closed); eyes and neck are not offered"}
+  },
+  "fit_as": {"_doc": "Equipment-only link (playtest 29.11: Astartes could not wear most hats and belt items): every ARMOUR and ITEM whose `races` list lets the body wear it lists the matching race too, and so do the mod races based on it. Additions only: exclusions stay (the one written by the Astartes mod too), items a race already wears are never taken away; dialogue conditions, race damage and race groups are not touched (race_link exclude_rx stays). The build fails when such an item stays closed (data/race_slots.json, base_by fit).", "enabled": true, "items": [["^astartes", ["RACE", "Greenlander", "17-gamedata.quack"]], ["^flayed (man|woman)$", ["RACE", "Greenlander", "17-gamedata.quack"]], ["^cannibal( skav)?$", ["RACE", "Greenlander", "17-gamedata.quack"]]]},
+  "monster_rx": "fishman|^zombie mist|^mist (ghoul|executioner|punisher)|^lizard bird$|^thrasher",
+  "monsters": {"_why": "Monsters without culture stay bare: Fishmen, the Mist creatures, the Lizard Bird and Thrashers keep every item made for them (their race alone in the item's `races` list: Gurgler helmets, Thrasher armour) and every item their own characters wear in the mods' data (Fishman armband, leg plates, fishnet cap and skirt; the Mist rags), and lose generic people's gear: the RACE flag closes hats, shirts and shoes when no own item exists in that slot, `races exclude` closes the open slots (hat, eyes, body, legs, shirt, boots, gloves, neck, belt) to every other item, and their characters lose clothing that is not their own (weapons stay)."}
+ },
+ "race_traits": {
+  "_doc": "T-012 step 3: live mod races take from their vanilla body: gigantic (vanilla humans, hives and robots are gigantic, every mod copy was not: they vanished at range); the three slot flags of the base race; extra heads of the base on a race with one head and the same male mesh (Kaizo cannibals, cyborg hives).",
+  "enabled": true,
+  "flags_from_base": true,
+  "head_max": 1
+ },
+ "race_placeholders": {
+  "_doc": "T-010: Animation - Collection Pack ships about 1 900 placeholder races (colour and name variants of one body) that no character, animal, squad, start, faction, race group or building names, yet every ARMOUR, CONTAINER, WEAPON and LIMB_REPLACEMENT lists them in `races` / `races exclude` (about 440 000 refs). Those refs are deleted in this layer (the mod's files stay as they are); the races and the items stay. A race is kept when it is playable, or any record outside the item lists and the inert refs names it. An allow list (`races`) never becomes empty (an empty list opens the item to every race): the first dead race stays in it. The build fails when a live race would lose a place in a list.",
+  "enabled": true,
+  "origins": ["Animation - Collection Pack.mod"],
+  "keep": [],
+  "list_cats": {"ARMOUR": ["races", "races exclude"], "CONTAINER": ["races", "races exclude"], "WEAPON": ["races"], "CROSSBOW": ["races", "races exclude"], "LIMB_REPLACEMENT": ["races"], "ITEM": ["races", "races exclude"]},
+  "inert": ["DIALOGUE.*", "DIALOGUE_LINE.*", "WEAPON.race damage", "CROSSBOW.race damage"],
+  "_inert_why": "Dialogue conditions and the damage bonus test a race, they never make one: with no character of the race they never fire."
+ },
+ "race_anim_auto": {
+  "_doc": "2026-11-13 (audit_classes C): a race used by characters, with a human mesh and an empty list of animation files, gets the donor list (Greenlander) - a kind of crash 'no animation idle_*-N' in a talk.",
+  "enabled": true,
+  "donor": [
+   "RACE",
+   "Greenlander",
+   "17-gamedata.quack"
+  ],
+  "mesh_rx": "human_male.mesh",
+  "donors": [
+   ["^thrasher", ["RACE", "Screamer MkI", "57774-Newwworld.mod"]],
+   ["^primordial hive praetorian", ["RACE", "Hive Soldier Drone", "18961-gamedata.base"]]
+  ],
+  "_donors_why": "T-012 step 3: a race on a robot or hive mesh no vanilla race uses takes its animation list from a donor of the same skeleton family: Thrashers (robot Shooter.mesh sits beside Robot_Variant01 in the same folder, shared robot skeleton), Primordial Hive Praetorian (stick_person3 body). Races on the mesh of a vanilla race (Steel Legion Screamer MkI = Screamer MkI) take that race's list. Animals carry their moves in the mesh skeleton and are skipped."
+ },
+ "atmosphere": {"_doc": "2026-11-16 playtest: \"the sand in the deserts is scorching yellow - grimmer; the atmosphere is grim post-cyberpunk\". Weather, season and biome data only (the 13.11 variant was an ochre grimdark +2-13%). Colder and dimmer light: sun -8% brightness, -22% saturation, red -8%, green -4%; sky -12%/-25%, a steel shift; fog - cold smog -12%/-35%, red -10%; haze 15% closer; cloudiness +15%; dust +5%. biomes: for biomes with a sandy base texture ground brightness -20%, sun -8%. Switch off: enabled=false (biomes separately: biomes.enabled=false).", "enabled": true, "sunlight": {"bright": 0.92, "desat": 0.22, "tint": [0.84, 0.92, 1.0], "tint_mix": 0.5}, "sky": {"bright": 0.88, "desat": 0.25, "tint": [0.84, 0.94, 1.0], "tint_mix": 0.4}, "fog": {"bright": 0.88, "desat": 0.35, "tint": [0.8, 0.93, 1.0], "tint_mix": 0.5}, "fog_distance_mult": 0.85, "clouds_mult": 1.15, "dust_mult": 1.05, "biomes": {"enabled": true, "texture_rx": "sand", "exclude_rx": "grey|gray|dark", "brightness_mult": 0.8, "sun_mult": 0.92}},
+ "zone_fix": {
+  "enabled": true,
+  "late_losers": ["Reactive World.mod"],
+  "remove_camps": {"enabled": true, "radius_factor": 3.0, "_doc": "T-016 step 4: the camps in relics.json astartes_chapters.remove_camps lose their town instance (leveldata.level, merged after rw_world.keep_towns) and the building instances their own mod added within size radius * town radius mult * radius_factor of the town (zone files); TOWN REMOVED alone left the walls and the engine town standing."},
+  "_late_losers_doc": "2026-11-21: in a contested instance (an intentional edit of a late mod over an intentional edit of an early non-vanilla one) the early one is repeated: Reactive World yields the layout to CATO V4, HM - CATO patch, Bounties Galore, Towns Expansion (33 instances in 13 zones; RW's own 304 edits stay).",
+  "_doc": "2026-11-13: building overlap in Heng - Towns Expansion with copies of vanilla resurrected 119 buildings removed by CATO V4 (and rolled back 9 moves); the same in 22 zones (6 TE towns, OrcRaceReview/Shoddy Firearm against CATO, CATO against Exile Camp). KMM_Fix/leveldata repeats the intended state; see tools/build/zone_fix.py."
+ },
+ "astartes_bonus": {"_doc": "Playtest 30.11, decision 54: a weapon with a damage bonus against Greenlanders hits the three Astartes races for the same percent (race_link leaves race damage alone: exclude_rx names astartes, so this is its own row). Additions only: a bonus a record already holds for an Astartes race stays as its author wrote it. Counters astartes_bonus_refs:<type>, astartes_bonus_weapons.", "enabled": true, "from": ["RACE", "Greenlander", "17-gamedata.quack"], "to_rx": "^astartes", "types": ["WEAPON", "CROSSBOW"], "cat": "race damage"},
+ "race_link": {
+  "_doc": "RACE_LINK 2026-11-14 (owner: link the mod races with the vanilla ones, 'as if together from the start'). A mod race that lives in the world (a character/squad/faction/start) with a vanilla base (the same male mesh / editor limits / animation set, or base_by_name) is written into all VANILLA lists where the base stands: dialogue conditions (my race, my subrace, target race, no target race), items (races, races exclude), the damage bonus (race damage), race groups. The link values are copied from the base. Additions only. Separate races (children, zombies, orcs, necrons, thrashers) are not linked: exclude_rx.",
+  "enabled": true,
+ "all_origin_types": ["ARMOUR", "ITEM"],
+ "_all_origin_why": "T-012 step 4: for ARMOUR and ITEM the `races` / `races exclude` lists are completed on every item in the game, mod items and KMM clones too; the other list types only on records a vanilla file made.",
+  "cats": {
+   "DIALOGUE": [
+    "my race",
+    "my subrace",
+    "target race",
+    "no target race"
+   ],
+   "DIALOGUE_LINE": [
+    "my race",
+    "my subrace",
+    "target race",
+    "no target race"
+   ],
+   "ARMOUR": [
+    "races",
+    "races exclude"
+   ],
+   "ITEM": [
+    "races",
+    "races exclude"
+   ],
+   "WEAPON": [
+    "race damage"
+   ],
+   "CROSSBOW": [
+    "race damage"
+   ],
+   "RACE_GROUP": [
+    "races"
+   ]
+  },
+  "exclude_rx": "child|juvenile|hatchling|zombie|^dead |\\bsoul\\b|debug|necromancer|necron|\\borc\\b|thrasher|ogre|primordial|daemon|demon|astartes|marine",
+  "base_by_name": [
+   [
+    "^crystal hive prince",
+    "Hive Prince"
+   ],
+   [
+    "hive soldier mutant",
+    "Hive Soldier Drone"
+   ],
+   [
+    "hive princess",
+    "Hive Prince"
+   ],
+   [
+    "^skeleton (klr|st)-m",
+    "Skeleton"
+   ],
+   [
+    "^crystal hive soldier",
+    "Hive Soldier Drone"
+   ]
+  ]
+ },
+ "faction_merge": {
+  "enabled": true,
+  "_doc": "faction twins with the same name are merged into the main one (vanilla > real > more references); skip_names - not merged",
+  "skip_names": []
+ },
+ "junk_unlink": {
+  "enabled": true,
+  "_doc": "junk audit 2026-11-14 (docs/history.md): unlink - remove the references to a debug record (cats - only in these categories); rename - give a stub a proper name",
+  "unlink": [
+   {
+    "sid": "1535158-Thrasher_Warbot.mod",
+    "_n": "Thrasher Weapon Mount: the backpack mesh has no binormal and no bone assignments (a worn skinned draw throws a render exception each frame, as the Beak hair did; playtest 30.11 scan); a cosmetic mount, unlinked from wearers and shops"
+   },
+   {
+    "sid": "10-Beak Thing_Hair.mod",
+    "cats": ["hairs"],
+    "_n": "mammal_beak_hair_R.mesh has no binormal that the skinned hair shader needs: never drawn, an OGRE exception each frame (playtest 30.11: 207k log lines in 21 min, 96% of kenshi.log); the hair leaves the Beak Thing race"
+   },
+   {
+    "sid": "5008937-Vanguad_mercenares.mod",
+    "cats": ["enable armour", "armour crafts"],
+    "shop_copies": true,
+    "_n": "Vanguard Samurai boots: the mesh pulls a leg/boot (playtest 2026-11-17) - removed from the Vanguard Armour research, the armour plate workbench and the shop copies (shop_copies: elite_trophy; the armour king list is also edited by wardrobe)"
+   },
+   {
+    "sid": "178-Sacred Trash.mod",
+    "_n": "#MAGICAL CUBE TESTER: on the vanilla leather workbench and in the research"
+   },
+   {
+    "sid": "1048-Companion Quest - Morse.mod",
+    "_n": "#Modders Resource in the MorseTest inventory"
+   },
+   {
+    "sid": "1049-Companion Quest - Morse.mod",
+    "_n": "#Dialogue Creation Tips in the MorseTest inventory"
+   },
+   {
+    "sid": "9620-Dialogue.mod",
+    "_n": "Gate fee --Unfinished-- --DISCARD--"
+   },
+   {
+    "sid": "7340-Dialogue.mod",
+    "_n": "Gate fee --Unfinished-- --DISCARD--"
+   },
+   {
+    "sid": "96978-Dialogue.mod",
+    "_n": "dialogue 'delete' in the Player SHEK Warrior package"
+   },
+   {
+    "sid": "5025849-Rusty Raiders FACTION.mod",
+    "cats": [
+     "races"
+    ],
+    "_n": "skeleton debug in the Skeleton race group"
+   }
+  ],
+  "rename": [
+   {
+    "sid": "177-Sacred Trash.mod",
+    "name": "Scrap Couture",
+    "_n": "the research '!@# sacred trash test research 01' opens the Sacred Trash armour"
+   },
+   {
+    "sid": "219-Expanded Vanilla Armor.mod",
+    "name": "Plain Cloth Pants",
+    "_n": "aaClothpants UNUSED: worn by NPCs (clothing is driven by the wardrobe), sold - we give it a name"
+   },
+   {
+    "sid": "232-Expanded Vanilla Armor.mod",
+    "name": "Plain Cloth Pants",
+    "_n": "the research 'Clothpants UNUSED'"
+   }
+  ],
+  "rename_auto": {
+   "enabled": true,
+   "_doc": "B4 N1/N2 (2026-11-15): visible names without non-Latin script and foreign franchises. Auto collection: any record of a visible type (types) in the game (and copies from the KMM_* streams) with the flag nonlatin (a character outside ASCII/Latin-1) or with a name from dict. Order: dict_sid -> dict (the exact name) -> return the Latin name of the lower layer (if the non-Latin was set by a foreign mod on top) -> the Latin part of a mixed name -> otherwise nonlatin_left in the report (the test tools/streams/test_rename_auto.py fails). The key is the name, not the sid: a Workshop mod update will not reset it. Metro items are not deleted (B4 I8: 'ancient weapon' of the Black Desert City skeletons) - names only.",
+   "types": [
+    "FACTION",
+    "TOWN",
+    "CHARACTER",
+    "ANIMAL_CHARACTER",
+    "RACE",
+    "ITEM",
+    "ARMOUR",
+    "WEAPON",
+    "CROSSBOW",
+    "CONTAINER",
+    "BUILDING",
+    "RESEARCH",
+    "NEW_GAME_STARTOFF",
+    "WEAPON_MANUFACTURER",
+    "LOCATIONAL_DAMAGE",
+    "NEST_ITEM",
+    "MAP_ITEM",
+    "ITEM_PLACEMENT_GROUP",
+    "BLUEPRINT"
+   ],
+   "punct": {
+    "‐": "-",
+    "‑": "-",
+    "‒": "-",
+    "–": "-",
+    "—": "-",
+    "―": "-",
+    "‘": "'",
+    "’": "'",
+    "“": "\"",
+    "”": "\"",
+    "…": "...",
+    "​": "",
+    "，": ", ",
+    "（": " (",
+    "）": ")",
+    "：": ": ",
+    "、": ", ",
+    "《": "",
+    "》": "",
+    "？": "?"
+   },
+   "dict_sid": {
+    "_doc": "by sid - when one name belongs to records different in meaning (a beast and the claw of a Deathclaw); the value is a name or {name, description}",
+    "5000410-TIHYD_Zoo.mod": {
+     "name": "Clawbeast Claw",
+     "description": "The severed claw from a clawbeast."
+    },
+    "65-Genzee.mod": {
+     "name": "The Wanderer",
+     "description": "A lone wanderer with nothing to lose and nowhere to be."
+    }
+   },
+   "dict": {
+    "_doc_franchise": "foreign franchises and memes: Metro, Fallout (Deathclaw), Genzee (Ohio), Trickcal, Yaruo, Berserk (斩龙)",
+    "Ohio": "Wanderers of the Waste",
+    "Genzee": "Wasteland Wanderer",
+    "Deathclaws": "Clawbeasts",
+    "Deathclaw": "Clawbeast",
+    "Deathclaw Land Bat": "Clawbeast Land Bat",
+    "AK-2012": "First Empire Repeater",
+    "vsv": "Hushed Longgun",
+    "阿尔乔姆": "Tunnel Rat",
+    "游骑兵": "Tunnel Rangers",
+    "战壕刀": "Trench Knife",
+    "赫辛": "Pneumatic Bolt Thrower",
+    "蹒跚怪": "Scrapper Carbine",
+    "电磁炮": "Coilgun",
+    "双管猎枪": "Twin-Barrel Scattergun",
+    "死神": "Reaper Repeater",
+    "阿舍尔": "Hand Scattergun",
+    "阀门 MKI": "Valve Rifle MkI",
+    "阀门 MKII": "Valve Rifle MkII",
+    "阀门 MKIII": "Valve Rifle MkIII",
+    "阀门 MKIV": "Valve Rifle MkIV",
+    "提卡": "Pneumatic Rifle",
+    "左轮手枪": "Revolver",
+    "左轮手枪 MKI": "Revolver MkI",
+    "霰弹": "Scatter Shells",
+    "钢珠": "Steel Shot",
+    "5.45x39mm弹匣": "Light Rifle Magazine",
+    "7.62x54mm子弹": "Heavy Rifle Rounds",
+    "7.62x54弹夹": "Heavy Rifle Clip",
+    "急救针": "Field Stim Injector",
+    "AK-2012弹匣": "Repeater Magazine",
+    "左轮子弹": "Revolver Rounds",
+    "vsv弹匣": "Longgun Magazine",
+    "枪械储物柜": "Gun Locker",
+    "弹药盒": "Ammo Box",
+    "地铁武器I": "Ancient Firearms I",
+    "地铁武器II": "Ancient Firearms II",
+    "地铁武器III": "Ancient Firearms III",
+    "地铁武器IV": "Ancient Firearms IV",
+    "地铁流民": "Tunnel Drifters",
+    "测试1地铁流民": "Tunnel Drifters (test)",
+    "_doc_killerrobot": "KillerRobot: a laboratory of killer robots (B4 I1: Rogue Constructs, Subject Foundry Ruins, Lab Captives)",
+    "失控": "Rogue Constructs",
+    "祭品": "Lab Captives",
+    "狼卫信息": "Wolf Guard Signal",
+    "旧日实验体事件开启": "Old Subjects Stirring",
+    "屠夫的进食点": "Butcher's Feeding Ground",
+    "实验体工厂遗迹": "Subject Foundry Ruins",
+    "失控的武士实验室": "Rogue Samurai Laboratory",
+    "赫鬼武士": "Red Oni Samurai",
+    "实验体-武士大将": "Subject - Samurai General",
+    "实验体-古代武士大将": "Subject - Ancient Samurai General",
+    "实验体-重防护型MKIII": "Subject - Heavy Guard MkIII",
+    "实验体-轻型MKII": "Subject - Light Frame MkII",
+    "幼狼": "Wolf Cub",
+    "终端禁卫-波格多恩": "Terminal Guard Bogdorn",
+    "实验体-原初型MKI": "Subject - Prototype MkI",
+    "野狼禁卫-洛肯斯": "Wolf Guard Lokens",
+    "屠夫哥哥": "Elder Butcher",
+    "屠夫弟弟": "Younger Butcher",
+    "实验体-武士": "Subject - Samurai",
+    "实验体-古代武士": "Subject - Ancient Samurai",
+    "狼之甲胄-头盔": "Wolf Plate Helm",
+    "狼之甲胄-胸甲": "Wolf Plate Breastplate",
+    "狼之甲胄-腿甲": "Wolf Plate Greaves",
+    "狼之甲胄-战靴": "Wolf Plate War Boots",
+    "机骸外置立场--MK0（铠甲）": "Construct Field Plate Mk0",
+    "机骸外置立场--MK2（铠甲）": "Construct Field Plate Mk2",
+    "机骸外置立场--禁卫级（铠甲）": "Construct Field Plate (Guard Grade)",
+    "终端机械师守卫": "Terminal Mechanic Guard",
+    "狼女": "Wolf Woman",
+    "终端骨人射手": "Terminal Skeleton Gunner",
+    "待改造的囚犯": "Prisoner Awaiting Conversion",
+    "幼狼的主人": "Wolf Cub's Master",
+    "沉默的骨人终端": "Silent Skeleton Terminal",
+    "武士大将盔甲（实验体背包）": "Samurai General Plating (Subject Pack)",
+    "古代武士大将盔甲（实验体背包）": "Ancient Samurai General Plating (Subject Pack)",
+    "重型防护外装甲（实验体背包）": "Heavy Outer Plating (Subject Pack)",
+    "轻型防护外装甲（实验体背包）": "Light Outer Plating (Subject Pack)",
+    "幼狼的甲胄（杀戮者背包）": "Wolf Cub Plating (Construct Pack)",
+    "终端禁卫型外装甲（实验体背包）": "Terminal Guard Plating (Subject Pack)",
+    "狼之披风": "Wolf Cloak",
+    "武士赫鬼大将盔甲（实验体背包）": "Red Oni General Plating (Subject Pack)",
+    "狼之禁卫甲胄（实验体背包）": "Wolf Guard Plating (Subject Pack)",
+    "旧式核心（实验体背包）": "Old Core (Subject Pack)",
+    "屠夫大哥（实验体背包）": "Elder Butcher Plating (Subject Pack)",
+    "屠夫弟弟（实验体背包）": "Younger Butcher Plating (Subject Pack)",
+    "武士重甲（实验体背包）": "Samurai Heavy Plating (Subject Pack)",
+    "古代武士重甲（实验体背包）": "Ancient Samurai Heavy Plating (Subject Pack)",
+    "狼之禁卫核心碎片-其一": "Wolf Guard Core Shard I",
+    "狼之禁卫核心碎片-其二": "Wolf Guard Core Shard II",
+    "狼之禁卫核心碎片-其三": "Wolf Guard Core Shard III",
+    "狼之核心的终端芯片": "Wolf Core Terminal Chip",
+    "机骸武士盔甲蓝图": "Construct Samurai Plating Blueprint",
+    "机骸旧式武装蓝图": "Construct Old Arms Blueprint",
+    "狼之禁卫的核心蓝图": "Wolf Guard Core Blueprint",
+    "《有关机骸实验体的情报-其一-关于起源》": "Notes on the Constructs I: Origins",
+    "《有关机骸实验体的情报-其二》": "Notes on the Constructs II",
+    "《--特殊实验体--情报-其一》": "Special Subject Notes I",
+    "《--特殊实验体--情报-其二》": "Special Subject Notes II",
+    "《--特殊实验体--情报-其三》": "Special Subject Notes III",
+    "《--武士的遗书？--》": "A Samurai's Last Letter",
+    "《--工厂运行记录03511514--》": "Foundry Log 03511514",
+    "机骸左臂": "Left Arm",
+    "机骸右臂": "Right Arm",
+    "机骸左腿": "Left Leg",
+    "机骸右腿": "Right Leg",
+    "血肉核心": "Flesh Core",
+    "带着机器人？的家伙": "The One With a Construct",
+    "机骸实验体-血肉": "Construct Subject (Flesh)",
+    "杀戮机器人武器-普通重武器": "Construct Heavy Arm",
+    "杀戮机器人普通武器": "Construct Arm",
+    "杀戮机器人武器-普通重武器（禁卫boss）": "Construct Heavy Arm (Guard)",
+    "斩龙-链锯改装": "Greatcleaver (Chain-Fitted)",
+    "杀戮机器人武器-链锯超重武器（狼）": "Construct Chain Greatblade (Wolf)",
+    "杀戮机器人武器（大将的武士刀）": "Construct Katana (General)",
+    "杀戮机器人武器（屠夫哥哥）": "Construct Cleaver (Elder Butcher)",
+    "杀戮机器人武器（屠夫弟弟）": "Construct Cleaver (Younger Butcher)",
+    "野狼": "Wild Wolf Forge",
+    "杀戮者武器等级": "Construct Forge",
+    "_doc_other": "other non-Latin names (Hiver Expansion, Social Lives, Severin, Buzzing, Yaruo, Trickcal, Lovely Gutter, rebirth)",
+    "Шлем Западного Улья": "Western Hive Helmet",
+    "Шлем с маской Западного Улья": "Western Hive Masked Helmet",
+    "Шлем Улья": "Hive Helmet",
+    "Шлем с маской Улья": "Hive Masked Helmet",
+    "Маска с шлемом Южного Улья": "Southern Hive Masked Helmet",
+    "Шлем Южного Улья": "Southern Hive Helmet",
+    "Чертеж Улья": "Hive Blueprint",
+    "Тору": "Toru",
+    "Razor (до изменения тела) это нето если смотриш!": "Razor",
+    "Каннибалы Мясника": "Butcher's Cannibal",
+    "Лидери Отряда Канибалов Мясника": "Butcher's Cannibal Chief",
+    "Test(Не трогать , эта история для теста мода)": "Butcher's Den (test start)",
+    "测试": "Samurai Recruit",
+    "探索用スケルトン": "Scout Skeleton",
+    "サーチスケルトン": "Scout Skeleton",
+    "やる夫": "Roundhead",
+    "やらない夫": "Roundhead (Dour)",
+    "스피키": "Burrowkin",
+    "蜂巢养蜂人": "Hive Beekeeper",
+    "费舍尔": "Fisher",
+    "机械师遗产machinist heritage": "Machinist Heritage",
+    "机械师外骨骼MK1（液压钳）Machinists exoskeleton MK1 (hydraulic pliers)": "Machinist Exoskeleton MK1 (Hydraulic Pliers)",
+    "机械师外骨骼MK2 (液压钳）Machinists exoskeleton MK2 (hydraulic pliers)": "Machinist Exoskeleton MK2 (Hydraulic Pliers)",
+    "机械师外骨骼MK1（防护型）Machinists exoskeleton MK1 (protective type)": "Machinist Exoskeleton MK1 (Protective)",
+    "机械师外骨骼MK2 (防护型）Machinists exoskeleton MK2 (protective type)": "Machinist Exoskeleton MK2 (Protective)"
+   }
+  }
+ },
+ "homeless_faction": {
+  "enabled": true,
+  "_doc": "B1 2026-11-15: kenshi_info.log 'no faction for homeless squad' - a squad from BIOME_GROUP homeless spawns without SQUAD_TEMPLATE.faction is not spawned by the engine. The faction: members (CHARACTER.faction) -> squads with the same animals -> a fallback by sid -> otherwise removed from homeless spawns. The result is in the stream report (homeless_faction:*).",
+  "fallback": {
+   "5007302-Dadao.mod": {
+    "faction": "51707-rebirth.mod",
+    "_n": "Ancient Adventurer (Dadao, a lone skeleton, Patrol map, Ashlands/Deadlands/Iron Trail): the leader has no faction -> the vanilla Drifters - wandering seeker fighters (Drifting samurai, Wandering Rival, Karate Seeker), default 0, allied with TH/Nomads/Skeletons"
+   },
+   "15581065-Old ironsides.mod": {
+    "faction": "nofac",
+    "_n": "V-One Squad [recruitable] (a lone robot with a hire dialogue, Obedience): the vanilla No Faction - like the recruit drifters Wandering Ronin / Lost Wanderer; Old Machines are hostile to all and would break the hiring"
+   }
+  }
+ },
+ "xp_curve": {
+  "enabled": true,
+  "_doc": "P5 2026-11-15: CONSTANTS xp (fcs.def): the multiplier = 1 + diff/'2x bonus' if the opponent is stronger (up to ~6x); = 1 - diff/'0x penalty' if weaker (not below 0.1). Vanilla 10/25; in the build Weaklings give XP (in KMM_Merged) sets penalty 50. Now 5/30: an opponent +20 -> 5x (vanilla 3x, 1.67x), +10 -> 3x (vanilla 2x); an opponent -20 -> 0.33x (was 0.6x, vanilla 0.2x), -10 -> 0.67x. The owner of the CONSTANTS xp fields is only KMM_Fix (loaded after Merged).",
+  "values": {
+   "skill diff xp 2x bonus": 5.0,
+   "skill diff xp 0x penalty": 30.0
+  }
+ },
+ "rivals": {
+  "enabled": true,
+  "_doc": "Q1 2026-11-15: rival seekers = existing homeless squads of seekers (no new factions and spawns). Ruin seekers: the short-range patrol is replaced by a clone with unloaded func 3 PATROL_LONGRANGE (they walk the map off screen), all get the vanilla bar (v0=0). Tiers by combat stats: <40 weak, >=65 strong. Weights by biome danger are in relics (the owner of BIOME_GROUP.homeless spawns).",
+  "long_range_clones": {
+   "5201-gamedata.base": {
+    "name": "KMM rival prospecting (looting, long range)",
+    "unloaded func": 3,
+    "signal func": 6,
+    "_n": "Patrol map (short range) LOOTING 6/2 -> 6/3"
+   },
+   "46047-rebirth.mod": {
+    "name": "KMM rival prospecting aggressive (long range)",
+    "unloaded func": 3,
+    "signal func": 6,
+    "_n": "Patrol map aggressive (short range) LOOTING 0/0 (inherits 5201) -> 6/3"
+   },
+   "2672-gamedata.base": {
+    "name": "KMM rival roaming (long range)",
+    "unloaded func": 3,
+    "signal func": 6,
+    "_n": "Patrol map (short range) 6/2 -> 6/3"
+   }
+  },
+  "bar_package": "14499-gamedata.base",
+  "tiers": {
+   "weak_below": 40,
+   "strong_from": 65
+  },
+  "prospectors": {
+   "95750-rebirth.mod": "Treasure hunters (Drifters)",
+   "95751-rebirth.mod": "Treasure hunters aggressive (Drifters)",
+   "56003-Dialogue.mod": "Tech Hunters Ruins",
+   "5008573-HTDEnforcers.mod": "Tech Hunter Roaming Mercs",
+   "95749-rebirth.mod": "Bounty hunters (rebirth, loot patrol)",
+   "19-Minor Faction Overhaul - Scavengers.mod": "Scavenger Small",
+   "95754-rebirth.mod": "Scavengers",
+   "39-Minor Faction Overhaul - Scavengers.mod": "Scavengers (HN)",
+   "40-Minor Faction Overhaul - Scavengers.mod": "Scavengers (UC)",
+   "62658-Dialogue.mod": "Traveller (Drifters)",
+   "5007302-Dadao.mod": "Ancient Adventurer (the Drifters faction sets homeless_faction)"
+  },
+  "wanderers": {
+   "73-Wandering Swordmen.mod": "Hitteki Wandering Rival (a strong loner, no bar)",
+   "55120-Faction Caravans.mod": "Drifter solo human",
+   "55121-Faction Caravans.mod": "Drifter squad human",
+   "2206-gamedata.base": "Drifter solo (already a bar; for the tier)",
+   "3950-gamedata.base": "Drifter squad TH (already a bar)",
+   "43388-rebirth.mod": "Mercenary wanderers (already a bar)",
+   "5337-gamedata.base": "Bounty hunters wandering between towns (already a bar)",
+   "16-New katanas CN.mod": "Drifting samurai squad (already a bar)"
+  },
+  "no_bar": {
+   "_doc": "T-007 step 4: strong solos and aggressive templates do not hang out in town bars: the bar package is removed (they keep their wandering packages) and none is added; tiers still reported.",
+   "name_rx": "aggressive",
+   "squads": {
+    "11-MysteriousWanderer.mod": "Wandering Wanted Man",
+    "1535106-Skeleton ILA-M MKI.mod": "Drifter solo ILA-M skeleton",
+    "5008234-Sailback.mod": "Samurai with Horse",
+    "28-Leviathan Overhaul.mod": "Leviathan Hunter"
+   }
+  },
+  "peers": {
+   "_doc": "A06 (docs/ideas/races-progression.md R1, playtest word 29.11: write ahead): other nobodies who start with nothing, as the Castaway and the Homeless and Rock Bottom starts do. fix.py peers copies three rival squads (their faction and AI packages stay: wandering out of sight and the bar) and fills each with one weak fighter in rags, a cheap blade or club of the lowest makers and one basic kit. biomes: fixed spawn weights, only where the source squad already spawns; not part of the relics rival_danger shift; never tied to the player. sids: sid_base + 10*n squad, +1 fighter; never reuse n. Growth of the survivors is not in this item.",
+   "enabled": true,
+   "sid_base": 802000,
+   "fighter_values": {"combat stats": 10, "ranged stats": 0, "stats randomise": 5, "armour grade": 0, "armour upgrade chance": 0, "money min": 0, "money max": 60, "money item min": 0, "money item max": 0, "bounty chance": 0, "unique": false},
+   "clothing": [["551-gamedata.base", 100], ["2308-clothes_v1.mod", 40], ["2309-clothes_v1.mod", 60], ["42060-rebirth.mod", 30], ["51642-rebirth.mod", 20], ["557-gamedata.base", 25]],
+   "weapons": [["52295-rebirth.mod", 40], ["2064-gamedata.base", 40], ["902-gamedata.base", 20]],
+   "weapon_level": [["912-gamedata.base", 40], ["52294-rebirth.mod", 60]],
+   "inventory": [["209-gamedata.base", 1]],
+   "bands": [
+    {"n": 0, "key": "hunters", "name": "Ragged treasure hunters", "squad": "95750-rebirth.mod", "member": "62657-Dialogue.mod", "followers": [1, 3],
+     "biomes": [["Stobe's Gamble", 2], ["The Crags", 2], ["The Pits", 2]]},
+    {"n": 1, "key": "scavengers", "name": "Ragged scavengers", "squad": "19-Minor Faction Overhaul - Scavengers.mod", "member": "15-Minor Faction Overhaul - Scavengers.mod", "followers": [1, 4],
+     "biomes": [["Border Zone", 3], ["Dreg", 3], ["The Hook", 3], ["Sinkuun", 2]]},
+    {"n": 2, "key": "travellers", "name": "Ragged travellers", "squad": "62658-Dialogue.mod", "member": "62657-Dialogue.mod", "followers": [1, 3],
+     "biomes": [["Border Zone", 2], ["The Hook", 2], ["Bast", 2], ["Stenn Desert", 2], ["Heng", 2]]}
+   ]
+  },
+ "visitor_strength": {
+   "_doc": "T-007 step 4 (ADR 0004 P5): build check tools/streams/visitor_strength.py. A foreign squad of a civilized town bar or roaming list has strength <= margin x the strongest guard squad of the town; strength = size x level (STATS first) x gear (1 + gear_span x mean arms rank/6). Own faction, allies (relations >= ally_min both ways) and squads with no faction are not counted.",
+   "margin": 1.0,
+   "gear_span": 1.0,
+   "ally_min": 50
+  }
+ },
+ "reactive_world": {
+  "enabled": true,
+  "_doc": "Reactive World (Shidan, workshop 1358096888; tools/streams/rw_world.py, docs/architecture.md, the analysis of external world overhauls of 21.11). RW wins only in its own intentional edits (there are no snapshots over foreign values: 195 fields checked). 1) A town where RW sets an override town is an RW town: the strip_from variants (Kaizo: the old world reactions of the same author) are removed from it, the KMM_Elite LINKN variants are not attached to it (sids kept). UPK (Blister Hill, UC takeover - a trigger RW does not have) and Side Quest (quest states) stay. 2) RW's explicit removal of a foreign reference: a biome (homeless spawns, nests) - the removal stays only if RW sets in the same biome and list a replacement conditional on a world state (the target name starts with the removed one's name, it has a world state); a character (weapons, clothing) - only if an item remains in the slot; others - the RW removal. Each returned reference is a restore line; the build fails if the rule gives another list. 3) keep_towns: the vanilla town instance stays, the RW copy is removed (build/KMM_Fix/leveldata/leveldata.level) if the save has something on it (squads with a home there, buildings, the player's prisoners). The whole switch: rules/excluded_mods.json 'Reactive World.mod' (the patches go with it).",
+  "strip_from": ["Kaizo.mod"],
+  "restore": [
+   {"sid": "48746-rebirth.mod", "cat": "nests", "target": "48752-rebirth.mod", "why": "Northern Coast: Painted Tribe Camp (Kaizo made a Painted Tribe camp from the Cannibals nest; RW has no replacement - its nests are Cannibals)"},
+   {"sid": "42254-rebirth.mod", "cat": "nests", "target": "48752-rebirth.mod", "why": "Cannibal Plains: Painted Tribe Camp"},
+   {"sid": "48748-rebirth.mod", "cat": "nests", "target": "48752-rebirth.mod", "why": "Hidden Forest: Painted Tribe Camp"},
+   {"sid": "55659-rebirth.mod", "cat": "nests", "target": "48752-rebirth.mod", "why": "Darkfinger: Painted Tribe Camp"},
+   {"sid": "42094-rebirth.mod", "cat": "homeless spawns", "target": "50520-rebirth.mod", "why": "Dreg: Cannibal scrawny (RW has Cannibal scrawny exiles there without a world state)"}
+  ],
+  "keep_towns": [
+   {"instance": "297-rebirth-INGAME", "why": "Distant Hive Village: in the Horus mian save (19.11) 16 Western Hive squads are assigned to it; of the other 81 towns of 94 the save has no squads with a home there, no buildings, items, characters or prisoners of the player"}
+  ],
+  "copy_radius": 300
+ },
+ "race_part_health": {"_doc": "Playtest 27.11: every body part of the listed race gets health x factor (RACE combat anatomy val1; val0, the chance to be hit, and val2 stay). fix.race_part_health, test tools/test/test_race_rules.py.", "enabled": true, "races": {"401-TEXT TEXTURE.mod": {"name": "Astartes (Elite)", "factor": 1.5}}},
+ "astartes": {
+  "_doc": "Playtest word 29.11: the Astartes are treated as humans, because they are, but as ones who arouse wariness (tools/streams/astartes.py, test tools/test/test_astartes.py). union: every dialogue and line race condition that names `human` names `races` too. wary: rare barks of guards, traders and town civilians. street: an extra low-chance copy of each street check for an Astartes target. repetition_limit: the same value as the street checks. Fixed sids sid_base..sid_base+999 in KMM_Fix.mod.",
+  "enabled": true,
+  "sid_base": 796000,
+  "human": "17-gamedata.quack",
+  "races": ["401-TEXT TEXTURE.mod", "139-TEXT TEXTURE.mod", "3154-TEXT TEXTURE.mod"],
+  "union": {"enabled": true},
+  "wary": {
+   "enabled": true,
+   "chance": 4,
+   "repetition_limit": 4,
+   "roles": {
+    "bystander": {
+     "packages": ["4484-dialogue-02.mod", "41072-Dialogue.mod", "58065-Dialogue.mod", "39-DriftersAreBros.mod", "12476-Dialogue (10) (2).mod", "15778-Dialogue.mod", "15780-Dialogue.mod"],
+     "texts": ["Look at the size of that one...", "Keep your head down. Don't stare.", "Let them pass. No sense standing in the way.", "I'd not want that one angry with me."]
+    },
+    "guard": {
+     "packages": ["9831-Dialogue.mod", "9660-Dialogue.mod", "15760-Dialogue.mod", "42081-rebirth.mod", "5210-gamedata.base", "41685-Dialogue.mod", "14354-Dialogue (4).mod"],
+     "texts": ["Eyes on the big one.", "You. Walk slow, and keep those hands where I can see them.", "No trouble from you. I am watching.", "Stay sharp. Look at the size of that."]
+    },
+    "trader": {
+     "packages": ["2794-gamedata.base", "42968-Dialogue.mod", "56189-rebirth.mod", "43328-rebirth.mod", "43175-Dialogue.mod", "95843-Dialogue.mod", "55800-Dialogue.mod", "44624-Dialogue.mod"],
+     "texts": ["Careful in here. You barely fit.", "Look all you like. Just... slowly.", "I want no trouble. Pay first, then goods.", "We don't get many your size. Mind the stock."]
+    }
+   }
+  },
+  "street": {"enabled": true, "chance": 3}
+ },
+ "race_editor": {"_doc": "Playtest 27.11: races offered to the player in character creation. Every listed record loses `playable`; the record, the lists that name it and the characters that already have the race stay. Kept on purpose: Greenlander, Scorchlander, Shek, the three vanilla hive drones, Skeleton, Cannibal, Cannibal Skav, Enforcer, Astartes (Elite) and (The Lost), one mark of each skeleton frame (KLR-M MKIII, SL-M MKI, ST-M MKI, ILA-M MKI), the Dark Hive prince and drones. The build fails when a listed race is gone or renamed, or a start shown in the menu forces it. fix.race_editor, test tools/test/test_race_rules.py.", "enabled": true, "hide": [{"sid": "10-Titans Of The Old World.mod", "name": "Skeleton Titan", "why": "Giant boss skeleton, hired in the Mourn and Shark bars only"}, {"sid": "37-Titans Of The Old Empire.mod", "name": "Skeleton Titan No-Head", "why": "Giant boss skeleton, hired in the Mourn and Shark bars only"},
+  {"sid": "18915-small_changes_otto.mod", "name": "Deadhive Prince", "why": "Hiveless Deadhive husk"},
+  {"sid": "42031-rebirth.mod", "name": "Deadhive Soldier", "why": "Hiveless Deadhive husk"},
+  {"sid": "42027-rebirth.mod", "name": "Deadhive Worker", "why": "Hiveless Deadhive husk"},
+  {"sid": "5007285-Dark Hive.mod", "name": "Dark Hive Praetorian", "why": "Hive royalty or praetorian, born to the nest, not hired"},
+  {"sid": "5132642-Hive_Princess.mod", "name": "Dark Hive Princess", "why": "Hive royalty or praetorian, born to the nest, not hired"},
+  {"sid": "5007287-Dark Hive.mod", "name": "Dark Hive Queen", "why": "Hive royalty or praetorian, born to the nest, not hired"},
+  {"sid": "1535116-Hiver_Expansion.mod", "name": "Deadhive Praetorian", "why": "Hive royalty or praetorian, born to the nest, not hired"},
+  {"sid": "5132641-Hive_Princess.mod", "name": "Deadhive Princess", "why": "Hive royalty or praetorian, born to the nest, not hired"},
+  {"sid": "5132631-Hive_Princess.mod", "name": "Hive Princess", "why": "Hive royalty or praetorian, born to the nest, not hired"},
+  {"sid": "57335-Newwworld.mod", "name": "Hive Queen", "why": "Hive royalty or praetorian, born to the nest, not hired"},
+  {"sid": "1535117-Hiver_Expansion.mod", "name": "South Hive Praetorian", "why": "Hive royalty or praetorian, born to the nest, not hired"},
+  {"sid": "5132640-Hive_Princess.mod", "name": "South Hive Princess", "why": "Hive royalty or praetorian, born to the nest, not hired"},
+  {"sid": "1535109-Hiver_Expansion.mod", "name": "Western Hive Praetorian", "why": "Hive royalty or praetorian, born to the nest, not hired"},
+  {"sid": "57778-Newwworld.mod", "name": "P4 Unit", "why": "Old skeleton model held by factions of the world"},
+  {"sid": "57774-Newwworld.mod", "name": "Screamer MkI", "why": "Old skeleton model held by factions of the world"},
+  {"sid": "66529-Newwworld.mod", "name": "Skeleton Log-Head MKII", "why": "Old skeleton model held by factions of the world"},
+  {"sid": "1533504-Newwworld.mod", "name": "Skeleton MKII Screamer", "why": "Old skeleton model held by factions of the world"},
+  {"sid": "65266-Newwworld.mod", "name": "Skeleton P4MkII", "why": "Old skeleton model held by factions of the world"},
+  {"sid": "57782-Newwworld.mod", "name": "Soldierbot", "why": "Old skeleton model held by factions of the world"},
+  {"sid": "1532523-rebirth.mod", "name": "Alpha Fishman", "why": "Fish people are not recruits"},
+  {"sid": "1535112-Skeleton ILA-M MKI.mod", "name": "Skeleton ILA-M MKII", "why": "Near copy of another mark of the same frame; one mark per frame stays"},
+  {"sid": "1535113-Skeleton ILA-M MKI.mod", "name": "Skeleton ILA-M MKIII", "why": "Near copy of another mark of the same frame; one mark per frame stays"},
+  {"sid": "2758670-Skeleton KLR-M.mod", "name": "Skeleton KLR-M MKI", "why": "Near copy of another mark of the same frame; one mark per frame stays"},
+  {"sid": "2758671-Skeleton KLR-M.mod", "name": "Skeleton KLR-M MKII", "why": "Near copy of another mark of the same frame; one mark per frame stays"},
+  {"sid": "1535100-Skeleton SL-M.mod", "name": "Skeleton SL-M MKII", "why": "Near copy of another mark of the same frame; one mark per frame stays"},
+  {"sid": "1535534-Skeleton SL-M.mod", "name": "Skeleton SL-M MKIII", "why": "Near copy of another mark of the same frame; one mark per frame stays"},
+  {"sid": "1535100-Skeleton ST-M.mod", "name": "Skeleton ST-M MKII", "why": "Near copy of another mark of the same frame; one mark per frame stays"},
+  {"sid": "1535101-Skeleton ST-M.mod", "name": "Skeleton ST-M MKIII", "why": "Near copy of another mark of the same frame; one mark per frame stays"},
+  {"sid": "5007326-Hive Cybernetics.mod", "name": "Cyborg - Deadhive Prince", "why": "Cyborg rebuild of a hive body, belongs to the Cyborgs"},
+  {"sid": "5007318-Hive Cybernetics.mod", "name": "Cyborg - Deadhive Soldier", "why": "Cyborg rebuild of a hive body, belongs to the Cyborgs"},
+  {"sid": "5007295-Worker Drone Cyborg Race.mod", "name": "Cyborg - Deadhive Worker", "why": "Cyborg rebuild of a hive body, belongs to the Cyborgs"},
+  {"sid": "5007328-Hive Cybernetics.mod", "name": "Cyborg - Hive Prince", "why": "Cyborg rebuild of a hive body, belongs to the Cyborgs"},
+  {"sid": "5007321-Hive Cybernetics.mod", "name": "Cyborg - Hive Soldier Drone", "why": "Cyborg rebuild of a hive body, belongs to the Cyborgs"},
+  {"sid": "5007298-Worker Drone Cyborg Race.mod", "name": "Cyborg - Hive Worker Drone", "why": "Cyborg rebuild of a hive body, belongs to the Cyborgs"},
+  {"sid": "5007330-Hive Cybernetics.mod", "name": "Cyborg - South Hive Prince", "why": "Cyborg rebuild of a hive body, belongs to the Cyborgs"},
+  {"sid": "5007322-Hive Cybernetics.mod", "name": "Cyborg - South Hive Soldier Drone", "why": "Cyborg rebuild of a hive body, belongs to the Cyborgs"},
+  {"sid": "5007299-Worker Drone Cyborg Race.mod", "name": "Cyborg - South Hive Worker Drone", "why": "Cyborg rebuild of a hive body, belongs to the Cyborgs"},
+  {"sid": "10-Radiant Primordial Hive - Praetorian Patch.mod", "name": "Primordial Hive Praetorian", "why": "Primordial Hive, an enclosed ancient nest"},
+  {"sid": "13-RadiantHiveBirthing.mod", "name": "Primordial Hive Praetorian", "why": "Primordial Hive, an enclosed ancient nest"},
+  {"sid": "5007305-Radiant Ancient Hive.mod", "name": "Primordial Hive Prince", "why": "Primordial Hive, an enclosed ancient nest"},
+  {"sid": "5011714-Radiant Ancient Hive.mod", "name": "Primordial Hive Queen", "why": "Primordial Hive, an enclosed ancient nest"},
+  {"sid": "5007301-Radiant Ancient Hive.mod", "name": "Primordial Hive Soldier Drone", "why": "Primordial Hive, an enclosed ancient nest"},
+  {"sid": "5007304-Radiant Ancient Hive.mod", "name": "Primordial Hive Worker Drone", "why": "Primordial Hive, an enclosed ancient nest"},
+  {"sid": "5007294-Oni.mod", "name": "Hazards Unit", "why": "Skeleton-body copy or odd machine, no separate people"},
+  {"sid": "1535099-Race_Flying machine.mod", "name": "Iron drone", "why": "Skeleton-body copy or odd machine, no separate people"},
+  {"sid": "5007443-Steel Legion Armor Mod.mod", "name": "Steel Legion Screamer MkI", "why": "Skeleton-body copy or odd machine, no separate people"},
+  {"sid": "43675-rebirth.mod", "name": "Whistler", "why": "Skeleton-body copy or odd machine, no separate people"},
+  {"sid": "5007294-Rygel Zool Race.mod", "name": "Hive Prince Progenitor", "why": "Rare hive mutant or progenitor"},
+  {"sid": "1532836-add_hive_mutant.mod", "name": "Hive Soldier Mutant (Petal)", "why": "Rare hive mutant or progenitor"},
+  {"sid": "1535099-Aminals.mod", "name": "Lizard Bird", "why": "Monster or non-human body, not a recruit"},
+  {"sid": "200001-OrcRaceReview.mod", "name": "Orc", "why": "Monster or non-human body, not a recruit"},
+  {"sid": "11-40K Necrons.mod", "name": "Space Necromancer", "why": "Monster or non-human body, not a recruit"},
+  {"sid": "3154-TEXT TEXTURE.mod", "name": "Astartes (Special Gene Seed)", "why": "Dark Astartes line, stays a rarity of the world"},
+  {"sid": "1533487-Clown.mod", "name": "Clown", "why": "Joke human, not a people"}
+ ]},
+ "vanilla_combat": {
+  "_doc": "Playtest 27.11: combat mechanics that other mods moved go back; change records of KMM_Fix over them, the mods stay untouched (tools/streams/fix.py vanilla_combat, test tools/test/test_vanilla_combat.py). Off since 28.11: withdrawn by ADR 0008 amendment 2.",
+  "enabled": false,
+  "constants": {"_doc": "Combat Tweaks values back to vanilla (carry weight and medkit drain 1 and XP rate medic 1: gamedata.base; damage resistance: rebirth.mod). The build fails when a value here is not the vanilla one. Bleeding, clotting and block constants are not listed on purpose.", "enabled": true, "values": {"damage resistance max": 0.65, "damage resistance min": -0.65, "carry person weight": 30, "medkit drain 1": 20, "XP rate medic 1": 15}},
+  "hit_chances": {"_doc": "Combat anatomy val0 (chance to be hit) of every race this layer edits returns to the value right before the layer; val1 (part health) keeps its final value.", "enabled": true, "mod": "MEGA - Item Integration Patch.mod"},
+  "astartes": {"_doc": "Playtest decision of 27.11: the three playable Astartes races get about two Greenlander blood norms (150/75), healing 1.5, and a bleed rate halfway between the mod value and Greenlander 1.0 (Elite 0.15, Lost 0.5, Special Gene Seed 0.1). Their other traits and all Warhammer items stay.", "enabled": true, "races": {"401-TEXT TEXTURE.mod": {"name": "Astartes (Elite)", "values": {"max blood": 300, "min blood": 150, "heal rate": 1.5, "bleed rate": 0.575}}, "139-TEXT TEXTURE.mod": {"name": "Astartes (The Lost)", "values": {"max blood": 300, "min blood": 150, "heal rate": 1.5, "bleed rate": 0.75}}, "3154-TEXT TEXTURE.mod": {"name": "Astartes (Special Gene Seed)", "values": {"max blood": 300, "min blood": 150, "heal rate": 1.5, "bleed rate": 0.55}}}}
+ }
+}

@@ -1,0 +1,90 @@
+{
+ "_doc": "F5 grimdark volume (tools/streams/grimdark.py, docs/ideas/grimdark.md): floors on chance of existing victory and looting barks. Only raised, never lowered; KMM layer records are skipped. enabled=false switches the pass off. packages: second pass (docs/ideas/grimdark.md, Unused cruel packages): existing AI and dialogue packages no squad holds, handed to the owners the records name; own switches ai.enabled, dialogue.enabled.",
+ "enabled": true,
+ "events": {
+  "_doc": "key = EventTriggerEnum value. 15 EV_I_DEFEATED_SQUAD (victory lines over the downed), 32 EV_LOOTING_WEAPON_ONLY, 33 EV_LOOTING_EVERYTHING. ct_min = chance temporary floor (percent), cp_min = chance permanent floor.",
+  "15": {
+   "ct_min": 60,
+   "cp_min": 100
+  },
+  "32": {
+   "ct_min": 60,
+   "cp_min": 100
+  },
+  "33": {
+   "ct_min": 60,
+   "cp_min": 100
+  }
+ },
+ "packages": {
+  "_doc": "ai.add_above: package added at max(v0)+1 to squads of `factions` that hold `when`, skipped when a package of one of `has_signals` (SIG_GATHER_UP_ALL_LOCAL_PRISONERS 10, its Holy twin 24) is already there. ai.replace_only: package that inherits `replaces`, swapped for it on squads whose other packages all have a signal of `other_signals` (1 = cannibal raid retreat). dialogue.add: package added to characters of squads of `factions` (character must already have a package, none of skip_pkg_rx; gap_events = only if no own package has these events; a package with a spoken line without text is skipped as broken).",
+  "ai": {
+   "enabled": true,
+   "add_above": {
+    "slaver_grab": {
+     "package": "Slaver grab all the local prisoners",
+     "when": "Slaver deliver to work camp",
+     "factions": [
+      "Slave Traders"
+     ],
+     "has_signals": [
+      10,
+      24
+     ]
+    },
+    "holy_grab": {
+     "package": "Holy Slaver grab all the local prisoners",
+     "when": "Slaver deliver to work camp",
+     "factions": [
+      "The Holy Nation"
+     ],
+     "has_signals": [
+      10,
+      24
+     ]
+    }
+   },
+   "replace_only": {
+    "nest_eat": {
+     "package": "wander nests eat prisoners",
+     "replaces": "Cannibal patrol map (short range)",
+     "other_signals": [
+      1
+     ]
+    }
+   }
+  },
+  "dialogue": {
+   "enabled": true,
+   "skip_pkg_rx": "civilian|peasant|shop|keep|trader|barman",
+   "add": {
+    "pro_slave": {
+     "package": "Pro Slave Asshole Npc",
+     "origin": "Dialogue.mod",
+     "factions": [
+      "Slave Traders"
+     ],
+     "gap_events": [
+      36,
+      40
+     ]
+    },
+    "okranite": {
+     "package": "Okranite --Unfinished--",
+     "origin": "Dialogue.mod",
+     "factions": [
+      "The Holy Nation",
+      "Okranites"
+     ]
+    },
+    "slaver_assault": {
+     "package": "Slaver base assault --Unfinished--",
+     "origin": "Dialogue.mod",
+     "factions": [
+      "Slave Traders"
+     ]
+    }
+   }
+  }
+ }
+}

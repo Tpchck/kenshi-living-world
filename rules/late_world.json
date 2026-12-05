@@ -1,0 +1,4 @@
+{
+ "_doc": "Late mods of the world (tools/build/kmm_build.py Ctx): in the game they load after all base mods and before KMM_*, but the KMM streams do not see them - the KMM records keep their sid and meaning for the running save (new squads and towns of a late mod would shift all sequential sids: 306 records, the sid_lock check of 21.11). Read only by tools/streams/rw_world.py (ctx.late). The names given by a late mod (Reactive World: Cannibals -> Canhead Exiles and 14 more) are written back by Stream.change into the changed KMM records.",
+ "mods": ["Reactive World.mod", "FASTR Reactive World.mod", "CATO Reactive World.mod"]
+}

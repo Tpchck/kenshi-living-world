@@ -1,0 +1,2386 @@
+{
+ "hazard_lands": {
+  "_doc": "Hazard lands (docs/ideas/hazard-lands.md): the native squads of a land with a hurting hazard (acid, gas, burning; dust is only a debuff) wear a piece with protection >= 0.6 against it, or their race is immune. Native = the squad's faction holds a town in the land or owns the region (data/world_ref.json), or the squad spawns only in lands of the same hazard; a town's own guards and soldiers count, its civilians do not. Passers (escapees, fugitives, the wanted, victims) are left as the data made them. The piece is one that adapted natives of the same land, or the same faction elsewhere, already wear; else an item of the same culture sold in the land; else the member is counted in hazard_no_source. It goes only into an empty slot or one holding cloth (catalog tier T0 and armour class T0), never over armour (hazard_armour_left); a template that a squad outside the land's natives also uses is never changed: with copy_shared a copy (sid key haz:<land>:<template sid>, registry of bar_caps) takes the piece and replaces the template only in the land's native squads (hazard_copied; without the switch the member is left, hazard_shared_left). Switch: enabled. Counters hazard_*. Test: tools/test/test_hazard_lands.py.",
+  "enabled": true,
+  "copy_shared": true,
+  "passer_name_rx": "escap|fugitive|wanted|unlucky|lost drone|refugee",
+  "passer_factions": ["Holy Nation Outlaws", "Empire Criminals", "Empire Peasants", "Hatred of intelligence"]
+ },
+ "_doc": "Stream G WARDROBE (docs/streams/WARDROBE.md section 3): faction wardrobe = own production by wealth + trade with neighbours + trophies from enemies (LORE_MAP). It absorbs the tiers of stream D (quality levels, WH T0 items) and bandit trophies from ECONOMY. Field ownership - docs/decisions/.",
+ "seed": 2026,
+ "catalog": "$ROOT/data/catalog.json",
+ "slots": [
+  "armour:hat",
+  "armour:body",
+  "armour:shirt",
+  "armour:legs",
+  "armour:boots",
+  "armour:belt"
+ ],
+ "options_per_slot": {
+  "default": 5,
+  "armour:shirt": 4,
+  "armour:belt": 4,
+  "armour:hat": 5
+ },
+ "quality_levels": {
+  "T0": {
+   "armour grade": 0,
+   "weapon level": [
+    "WEAPON_MANUFACTURER",
+    "-Expired-",
+    "52294-rebirth.mod"
+   ],
+   "suffix": " [T0]"
+  },
+  "T1": {
+   "armour grade": 2,
+   "weapon level": [
+    "WEAPON_MANUFACTURER",
+    "Catun Scrapmaster",
+    "1057-gamedata.base"
+   ],
+   "suffix": " [T1]"
+  },
+  "T2": {
+   "armour grade": 3,
+   "weapon level": [
+    "WEAPON_MANUFACTURER",
+    "Edgewalkers",
+    "1070-gamedata.base"
+   ],
+   "suffix": " [T2]"
+  },
+  "T3": {
+   "armour grade": 5,
+   "weapon level": [
+    "WEAPON_MANUFACTURER",
+    "Cross",
+    "52288-rebirth.mod"
+   ],
+   "suffix": " [T3 relic]"
+  }
+ },
+ "factions": [
+  {
+   "faction": [
+    "FACTION",
+    "The Holy Nation",
+    "1083-gamedata.base"
+   ],
+   "base": "T1",
+   "leader": "T2",
+   "_lore": "a rich theocracy, paladins"
+  },
+  {
+   "faction": [
+    "FACTION",
+    "United Cities",
+    "defaultEmpireFactionSID"
+   ],
+   "base": "T1",
+   "leader": "T2",
+   "_lore": "samurai of the nobility"
+  },
+  {
+   "faction": [
+    "FACTION",
+    "Shek Kingdom",
+    "11624-Dialogue (10).mod"
+   ],
+   "base": "T1",
+   "leader": "T2",
+   "_lore": "warriors, but poor after the wars"
+  },
+  {
+   "faction": [
+    "FACTION",
+    "Tech Hunters",
+    "1233-gamedata.base"
+   ],
+   "base": "T1",
+   "leader": "T2",
+   "_lore": "hunters of the ancient"
+  },
+  {
+   "faction": [
+    "FACTION",
+    "Western Hive",
+    "18000-gamedata.base"
+   ],
+   "base": "T0",
+   "leader": "T1",
+   "_lore": "the hives are poor in gear"
+  },
+  {
+   "faction": [
+    "FACTION",
+    "Southern Hive",
+    "56777-Dialogue.mod"
+   ],
+   "base": "T0",
+   "leader": "T1"
+  },
+  {
+   "faction": [
+    "FACTION",
+    "Greenskins",
+    "840011-OrcRaceReview.mod"
+   ],
+   "base": "T0",
+   "leader": "T1",
+   "_lore": "Waaagh: trophy junk"
+  },
+  {
+   "faction": [
+    "FACTION",
+    "Astartes survivors",
+    "1034-TEXT TEXTURE.mod"
+   ],
+   "base": "T2",
+   "leader": "T3",
+   "_lore": "relic elite"
+  },
+  {
+   "faction": [
+    "FACTION",
+    "The Lost Black Sanctuary",
+    "227-TEXT TEXTURE.mod"
+   ],
+   "base": "T2",
+   "leader": "T3"
+  },
+  {
+   "faction": [
+    "FACTION",
+    "Death Watch",
+    "463-TEXT TEXTURE.mod"
+   ],
+   "base": "T2",
+   "leader": "T3"
+  },
+  {
+   "faction": [
+    "FACTION",
+    "Grey Knight",
+    "759-TEXT TEXTURE.mod"
+   ],
+   "base": "T2",
+   "leader": "T3"
+  },
+  {
+   "faction": ["FACTION", "Rusty Raiders", "5007316-Rusty Raiders FACTION.mod"],
+   "base": "T2",
+   "leader": "T3",
+   "_why": "A2 01.12: mod faction without a row took the default mid T0/T1 window (variants only from T0 and T1); gang with mod gear: 37% of worn refs T4 or relic, 17% crossbows (additions only, nothing lowered)"
+  },
+  {
+   "faction": ["FACTION", "Guild of Surgeons", "1532969-Guild of Surgeons.mod"],
+   "base": "T2",
+   "leader": "T3",
+   "_why": "A2 01.12: mod faction without a row took the default mid T0/T1 window (variants only from T0 and T1); professional guild, 98 characters, a third of worn refs T4 (additions only, nothing lowered)"
+  },
+  {
+   "faction": ["FACTION", "Clownsteaders", "5008123-Kaizo.mod"],
+   "base": "T1",
+   "leader": "T2",
+   "_why": "A2 01.12: mod faction without a row took the default mid T0/T1 window (variants only from T0 and T1); Kaizo town people; 34% of worn refs T4 already (additions only, nothing lowered)"
+  },
+  {
+   "faction": ["FACTION", "Cyber Punks", "64-Towns Expansion.mod"],
+   "base": "T2",
+   "leader": "T3",
+   "_why": "A2 01.12: mod faction without a row took the default mid T0/T1 window (variants only from T0 and T1); Towns Expansion town people; a quarter T4 (additions only, nothing lowered)"
+  },
+  {
+   "faction": ["FACTION", "Skeleton Sultans", "5008243-Sailback.mod"],
+   "base": "T2",
+   "leader": "T3",
+   "_why": "A2 01.12: mod faction without a row took the default mid T0/T1 window (variants only from T0 and T1); Sailback traders; 58% of worn refs T3 or T4 (additions only, nothing lowered)"
+  }
+ ],
+ "_factions_doc": "base/leader - the tier of rank and file/leaders (from stream D). Wealth class: base T2+ = rich, T1 = mid, T0 = poor; OT_BANDIT without an entry = poor, the rest = mid.",
+ "wealth": {
+  "rich": {
+   "mix": {
+    "own": 0.55,
+    "common": 0.2,
+    "trade": 0.15,
+    "trophy": 0.1
+   },
+   "weight": 60,
+   "upgrade_chance": 15,
+   "elite_fixed": [
+    "armour:hat",
+    "armour:body"
+   ]
+  },
+  "mid": {
+   "mix": {
+    "own": 0.55,
+    "common": 0.2,
+    "trade": 0.15,
+    "trophy": 0.1
+   },
+   "weight": 60,
+   "upgrade_chance": 10,
+   "elite_fixed": [
+    "armour:hat"
+   ]
+  },
+  "poor": {
+   "mix": {
+    "own": 0.35,
+    "common": 0.1,
+    "trophy": 0.15,
+    "selfmade": 0.25,
+    "trade": 0.15
+   },
+   "weight": 15000,
+   "upgrade_chance": 5,
+   "elite_fixed": [
+    "armour:hat"
+   ],
+   "_weight_doc": "bandits have our variants at weight 15000 against a relic at weight 1 -> a relic is about 1:45000 per character"
+  }
+ },
+ "relations": {
+  "trade_min": 50,
+  "trophy_max": -50,
+  "no_trophy": ["Bar Thugs"],
+  "_no_trophy_doc": "T-016 step 2 (playtest 26.11, save: Bar Thugs foreign_culture 70): town brawlers without a culture or loot group took the trophy gear of every enemy at <= -50 (HN, UC, Shek, Ninja clothes). A faction listed here gets no trophy pool. Not a profile: a new profile changes the shared tier shaping of other factions (Starving Bandits, Band of Bones left their corridors)."
+ },
+ "bandit_relic": {
+  "weight": 1,
+  "slot": "armour:body",
+  "tier": "T3"
+ },
+ "weapons": {
+  "add_options": 2,
+  "third_option_chance": 0.4,
+  "chance": 30,
+  "classes": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   7,
+   8,
+   9
+  ],
+  "cross_class_chance": 0.5,
+  "melee_cats": [
+   "weapon:katana",
+   "weapon:sabre",
+   "weapon:hacker",
+   "weapon:blunt",
+   "weapon:heavy",
+   "weapon:polearm"
+  ],
+  "hard_cap": 30,
+  "share": {
+   "enabled": true,
+   "added_share": 35,
+   "_doc": "The engine rolls once per weapon slot and walks the list adding up chances, so a ref past 100 never comes out. Per slot with added variants: armed chance stays min(100, old sum plus variants), the variants get at least added_share percent of it, old live refs shrink to the rest and never grow, old dead refs go to 0. Slots with a live T5 or relic model and a unique with one weapon at 100 are not dealt anew (tools/streams/weapon_share.py)."
+  },
+  "crossbow": {
+   "owner_add_options": 2,
+   "new_share": 0.08,
+   "chance": 25,
+   "hard_cap": 60,
+   "roles": {
+    "_doc": "B5 01.12: a faction whose own squad templates already carry crossbows (share of members >= min_ratio, at least min_members members) gives its guard and soldier roles (gear map roles of the squad: patrol or assault AI, guard squads) a crossbow with chance min(cap, share * mult), once, on top of new_share. Characters that have crossbows keep owner_add_options. Never WH.",
+    "enabled": true,
+    "roles": ["guard", "soldier"],
+    "min_ratio": 0.15,
+    "min_members": 8,
+    "mult": 0.5,
+    "cap": 0.2
+   }
+  }
+ },
+ "vendors": {
+  "clothing_items": 10,
+  "weight": 30
+ },
+ "guard_heavy": {
+  "enabled": true,
+  "name_rx": "^(caravan guard|shop guard|shem caravan guard|fluorite guard)$",
+  "tiers": ["T5", "RELIC"],
+  "min_cut": 0.5,
+  "max_share": 3,
+  "_doc": "Ordinary guards of caravans and shops wore heavy elite armour about one time in five. Per character all refs of these tiers with cut def bonus >= min_cut together are worn at most max_share percent of the time; weight taken from a slot goes to its heaviest other item. Leaders and uniques are left alone; the items stay in the game (tools/streams/gear_balance.py)."
+ },
+ "wh_origin_factions": {
+  "imperial": [
+   "Imperial Expedition Remnants",
+   "Astartes survivors",
+   "The Lost Black Sanctuary",
+   "Death Watch",
+   "Grey Knight",
+   "Ultramarines (Adeptus Astartes)",
+   "Space Wolves (Adeptus Astartes)",
+   "Dark Angels (Adeptus Astartes)",
+   "Black Templars (Adeptus Astartes)"
+  ],
+  "chaos": [
+   "Lost Chaos Space Marines",
+   "World Devourer War Gang",
+   "Midnight Lord",
+   "Blood Sacrifice",
+   "World Eater Attack"
+  ],
+  "xenos_orc": [
+   "Greenskins"
+  ],
+  "xenos_necron": [
+   "Space Necromancer - Sora Dynasty"
+  ]
+ },
+ "style_affinity": {
+  "_doc": "where unused items go (nobody wears or sells them) by style; poor = all poor factions",
+  "holy": [
+   "The Holy Nation"
+  ],
+  "plate": [
+   "United Cities",
+   "Shek Kingdom"
+  ],
+  "chain": [
+   "United Cities",
+   "The Holy Nation"
+  ],
+  "masked": [
+   "Tech Hunters"
+  ],
+  "cyber": [
+   "Tech Hunters"
+  ],
+  "carapace": [
+   "Imperial Expedition Remnants"
+  ],
+  "power": [
+   "Imperial Expedition Remnants"
+  ],
+  "leather": [
+   "Nomads",
+   "Swampers",
+   "Drifters"
+  ],
+  "rags": [
+   "poor"
+  ],
+  "scrap": [
+   "poor"
+  ],
+  "tribal": [
+   "poor",
+   "Cannibals"
+  ],
+  "xenos": [
+   "Greenskins"
+  ]
+ },
+ "t0": {
+  "_doc": "docs/engine/data-fcs.md section 7: T0 'rags' - the same models, worse stats and price. Given to the remnants of the Imperium and (rarely) to bandits as a trophy from the fallen.",
+  "items": [
+   {
+    "src": [
+     "ARMOUR",
+     "Guardsman Armor",
+     "146-astramilitarumkit.mod"
+    ],
+    "prefix": "Scavenged ",
+    "mult": {
+     "blunt def bonus": 0.5,
+     "cut def bonus": 0.5,
+     "pierce def mult": 0.7,
+     "hardness": 0.6,
+     "value": 0.3,
+     "combat def bonus": 0.5,
+     "level bonus": 0.5
+    }
+   },
+   {
+    "src": [
+     "CROSSBOW",
+     "Lasgun",
+     "12-astramilitarumkit.mod"
+    ],
+    "prefix": "Failing ",
+    "mult": {
+     "pierce damage": 0.6,
+     "pierce damage max 0": 0.6,
+     "pierce damage max 1": 0.6,
+     "pierce damage min 0": 0.6,
+     "pierce damage min 1": 0.6,
+     "accuracy perfect skill": 0.8,
+     "value": 0.25,
+     "value 1": 0.25
+    }
+   },
+   {
+    "src": [
+     "WEAPON",
+     "(AM WH40k) Chainsword",
+     "67-astramilitarumkit.mod"
+    ],
+    "prefix": "Jammed ",
+    "mult": {
+     "cut damage multiplier": 0.65,
+     "armour penetration": 0.4,
+     "bleed mult": 0.6,
+     "attack mod": 0.3,
+     "value": 0.3
+    }
+   }
+  ]
+ },
+ "vanilla_reweight": {
+  "_doc": "WARD_SHARE A: in a slot where a character got >= min_mods of our variants, his vanilla clothing references are overwritten (the same target, v1 lower; not deleted, the weight is not raised). v1 = the weight inside the slot. vanilla_weight - the ceiling of the weight of one vanilla reference; the total vanilla weight in the slot is additionally limited so that the share of our items by weight is >= mod_share (0.8 = 80%). Identifying elites (v1=100) and the bandit relic (bandit_relic.weight) are not counted and not touched.",
+  "enabled": true,
+  "vanilla_weight": 25,
+  "min_mods": 2,
+  "mod_share": 0.8
+ },
+ "require_own_mesh": true,
+ "own_mesh_ok_mods": ["GusokuArmorV1.0.mod"],
+ "_own_mesh_ok_doc": "Gusoku Armour (workshop 1626304568) keeps its own meshes in its own data folder (items/armour/meshes), a path the own-mesh test reads as vanilla; only this mod is exempt, by mod name. Placement is by gusoku_gate only.",
+ "gusoku_gate": {
+  "_doc": "docs/ideas/gusoku.md (lore check 29.11): no style, selfmade, generic or trade placement. Untarnished: ronin clans that wear Samurai pieces in the catalog. Rusted: legs and boots only, poor outlaw bandits that wear Samurai legs and boots. Orange and Rusted body and helmet: craft only.",
+  "items": [
+   {"name_rx": "^Untarnished Gusoku", "factions": ["Levi Ronin", "Inaba Ronin", "Nagata Ronin", "Sanda Ronin", "Tengu Ronin", "Yoshinaga Ronin"]},
+   {"name_rx": "^Rusted Gusoku (Legplates|Boots)", "factions": ["Dust Bandits", "Skeleton Bandits", "Starving Bandits"]},
+   {"name_rx": "^(Orange Gusoku|Rusted Gusoku (Armour|Helmet))", "factions": []}
+  ]
+ },
+ "_own_mesh_doc": "WARD_SHARE C: mod ARMOUR whose mesh and mesh female are empty or start with the prefix .\\data\\ (a vanilla mesh) are excluded from the candidate pools - the player cannot tell them from vanilla. Vanilla, the slots_ext sources and the bandit relic are not filtered.",
+ "unique_from_vanilla": true,
+ "_unique_doc": "WARD_SHARE B: the unique flag is read from the vanilla chain; a unique set by mods (No_generic_recruits_now_unique, Kaizo: all mercenaries/barmen) does not cut a character off. Vanilla uniques (Hobbs, Bard and the like), slave servants, non-human races are skipped as before.",
+ "squad_ref_cats_extra": [
+  "choosefrom list"
+ ],
+ "_squad_doc": "WARD_SHARE B: extra SQUAD_TEMPLATE fields from which we take characters (mercenaries/recruits 'Sword for hire', 'hire *' lie in the choosefrom list). Uniques (unique), slaves (slave / NPC class 6), start ones and non-human races are still skipped.",
+ "max_characters": 9000,
+ "repeat_soft_cap": 8,
+ "_repeat_doc": "the weight of choosing an item = 1/(1+(uses/soft)^2); above the hard cap an item is not issued (the slot stays with fewer variants). Characters are visited in random order so that the hard ceiling does not hit the late ones",
+ "fill_empty": {
+  "armour:hat": 0.4,
+  "armour:shirt": 0.5,
+  "armour:boots": 0.6,
+  "armour:belt": 0.45
+ },
+ "_fill_doc": "the share of characters whose slot, empty in vanilla, is filled with variants from the pool (otherwise NPCs walk 'empty')",
+ "repeat_hard_cap": 25,
+ "vendor_hard_cap": 25,
+ "cloak_rx": "cloak|cape|poncho|pelt|robe|mantle|shawl|coat|shroud|tabard|surcoat|duster|hood|wrap|scarf",
+ "cloak_boost": 1.8,
+ "_mix_doc": "own = items of the culture/faction (a soft weight of 30-40%); common = the common pool of the wealth tier without a faction tie (except WH/relics - those only for their own and within 2%)",
+ "ranged": {
+  "_doc": "rule: NPC firearms - only single-shot/double-barrel musket-like, a crossbow, a bow, a harpoon, a jezail; no automatic weapons, modern rifles, lasers/plasma/bolters",
+  "allow_rx": "sling|junk ?bow|harpoon|oldworld bow|blowgun|^ranger$|eagle'?s cross|tooth ?pick|spring bat|vulture|jezail|musket|doublebarrel",
+  "deny_rx": "revolver|repeating|plasma|laser|las[gr]|bolt|melta|hell|gauss|arc rifle|autogun|ak-|vsv|sniper|rifle|flame|grenade|shred|ss-c|crystal|handturret$|handturret revolver|burst|death mark|shotgun|staff|this machine",
+  "deny_mods": [
+   "Metro.mod",
+   "Soulbody.mod"
+  ],
+  "allow_first_rx": "flintlock|matchlock|wheellock|arquebus|blunderbuss|tanegashima|long rifle|line rifle|double[- ]?barrel pistol",
+  "hard_deny_rx": "gatling|mortar|cannon|multi-?barrel|thunder gun|break-action|revolver|repeating|machine ?gun|plasma|laser|las[gr]|bolt|melta|hellgun|gauss|arc rifle|autogun|handturret|flamethrower|grenade",
+  "firearm_rx": "musket|flintlock|matchlock|wheellock|arquebus|blunderbuss|jezail|tanegashima|pistol|rifle|doublebarrel|double[- ]barrel|shotgun"
+ },
+ "backpack": {
+  "chance_by_role": {
+   "1": 20,
+   "2": 20,
+   "3": 55,
+   "4": 45,
+   "5": 50,
+   "7": 45,
+   "8": 55,
+   "9": 50,
+   "0": 35
+  },
+  "name_boost_rx": "trader|merchant|caravan|shopkeep",
+  "name_chance": 60,
+  "options": 2,
+  "skip_wh": true,
+  "_untouched_doc": "Factions the wardrobe does not touch at all (clothing, backpacks, inventory, weapons - as the mod author made them). 2026-11-15 playtest: the Soulbodies (glowing soul bodies) wore backpacks and junk in their pockets.",
+  "untouched_factions": [
+   "Soulbodies"
+  ]
+ },
+ "bare_hands": {"_doc": "B6 b / CB20 (30.11): bare-hand fighters the lore already gives (Gorillo Bandit has no weapon refs and unarmed 30 in data). Only raises the unarmed level of a template with empty weapon slots; tinfist (110) and the Anti-Slaver unarmed templates (80, 60) already stand high in data. Fishmen Hunters carry a spear in data and stay as they are. The player squad is not touched.", "enabled": true, "characters": {"98504-rebirth.mod": 60}},
+ "medkits": {"_doc": "Playtest 19.11: patrols and guards of large factions cannot heal after the first fight (few medkits, low first aid). tools/streams/medkits.py: templates in squads of these factions (the squad's faction, otherwise the character's); a patrol - a name by patrol_rx or a squad of residents/roaming squads of a town of these factions. A patrolman: Basic x1 100%, the patrol leader Standard x2-3, an elite (combat stats >= elite) Advanced x1, the top (>= top) Advanced x1-2; other fighters Basic x1 rank_chance %, their leaders and the elite Standard x1-2; hives - the Beeswax medkit of their own hive instead of Basic/Standard. A template with a medkit of the same or better class is not touched. first aid: the patrolman's STATS record - medic not below medic_min (leaders and the elite medic_min_lead), upward only; for templates without STATS the engine derives the skill (there is no field on the character). NPCs already spawned from the save keep their own inventory.", "enabled": true, "faction_rx": "^(The Holy Nation|United Cities|Shek Kingdom|Western Hive|Southern Hive|Tech Hunters|Anti-Slavers|Flotsam Ninjas|Trade Ninjas|Traders Guild|Police)$", "patrol_rx": "patrol|guard|police", "kits": {"basic": "209-gamedata.base", "standard": "515-gamedata.base", "advanced": "1359-gamedata.base", "western_beeswax": "145-Buzzing.mod", "southern_beeswax": "144-Buzzing.mod"}, "grade": {"basic": 1, "standard": 2, "advanced": 3, "western_beeswax": 2, "southern_beeswax": 2}, "other_kits": {"1533347-Guild of Surgeons.mod": 4}, "hive_kit": {"Western Hive": "western_beeswax", "Southern Hive": "southern_beeswax"}, "rank_chance": 70, "elite": 45, "top": 70, "medic_min": 25, "medic_min_lead": 32, "stats_melee": ["attack", "defence", "athletics", "dexterity", "blunt", "hackers", "heavy weapons", "katana", "sabres", "poles"], "stats_rest": ["armour smith", "assassin", "bow", "bow smith", "cooking", "dodge", "engineer", "farming", "ff", "labouring", "lockpicking", "perception", "robotics", "science", "stealth", "swimming", "thievery", "turrets", "unarmed", "weapon smith"]},
+ "loot": {
+  "mods": [
+   "gamedata.base",
+   "NewItemsGoR.mod",
+   "changes_otto.mod",
+   "rebirth.mod",
+   "Machine Oil and Coolant.mod",
+   "Buzzing.mod",
+   "gastronom.mod",
+   "Paper Craft.mod",
+   "Pizza_Time.mod",
+   "Lolu_Leather_Expansion.mod",
+   "Books+.mod"
+  ],
+  "bad_rx": "head|skin|\\bear\\b|limb|flesh|soul|badge|quest|key|permission|passport|cpu|dummy|aom_|daemon|chaos|demon|holy|seal|relic|ancient|divine|god|sacred|tag\\b|map\\b|note|letter|contract|proof|evidence|token|medal|crystal|core|blueprint|schematic|skeleton|robo|plague|corpse|body|blood|bone|casket|slave|tattoo|megacrab|megaraptor|ganglion|pearl|statue|first aid|splint|repair|medical|armour plating|chainmail|servo|motor|steel bars|raw iron|copper|fuel|money|crafting|redux",
+  "min_value": 15,
+  "max_value": 6000,
+  "max_weight": 6,
+  "share": 0.95,
+  "items": [
+   2,
+   5
+  ],
+  "item_chance": 60,
+  "cap_soft": 90,
+  "kinds_by_wealth": {
+   "poor": {
+    "junk": 0.5,
+    "food": 0.3,
+    "drug": 0.1,
+    "book": 0.05,
+    "luxury": 0.05
+   },
+   "mid": {
+    "junk": 0.45,
+    "food": 0.2,
+    "drug": 0.05,
+    "book": 0.15,
+    "luxury": 0.15
+   },
+   "rich": {
+    "junk": 0.2,
+    "food": 0.1,
+    "drug": 0.05,
+    "book": 0.3,
+    "luxury": 0.35
+   }
+  },
+  "value_cap": {
+   "poor": 900,
+   "mid": 2500,
+   "rich": 6000
+  },
+  "_doc": "CHARACTER inventory: a reference (ITEM, count 1, chance %, 0). Without quest/divine/Crafting Redux/KMM_Tech items; the source mod from a whitelist",
+  "_doc_2026_11_13": "Owner: junk on NPCs is met very rarely. Was share 0.7 / 1-4 items / 40% (42% of templates with loot in total) -> 0.95 / 2-5 / 60%.",
+  "empty_pockets": {
+   "enabled": true,
+   "_doc": "B4 N10/I9 (2026-11-15): hunger shows in the pockets. Templates of the faction faction_rx or with the name name_rx: common loot only from kinds (no food/luxury/books) up to value_cap, items pieces, no personal things (belongings); the template's own inventory loses strip_rx things (food, money). Money - economy.money_by_role.cap_by_name_rx (the same name_rx).",
+   "faction_rx": "^Starving Bandits$",
+   "name_rx": "\\b(Hungry|Starving)\\b",
+   "kinds": {
+    "junk": 1.0
+   },
+   "value_cap": 50,
+   "items": [
+    0,
+    1
+   ],
+   "strip_rx": "\\bcats\\b|money|bread|meat|food|ration|dried|rice|wheat|fish|cheese|sausage|noodle|chewstick|sandwich|cake|dumpling|jerky"
+  },
+  "belongings": {
+   "_doc": "E3 (docs/history.md): daily life in the pockets by faction archetype (archetype_of from behavior.json; the faction name by_name_rx takes precedence). Ref(ITEM, 1, chance %, 0); up to max items, replacing the tail of the common loot (the total not above loot.items[1]). value_cap against selling 'personal things' for thousands. Letters of Dialogue.mod with value 0 and quest=False: grim finds without income. Not on monsters, robots, chaos, xeno, imperium.",
+   "enabled": true,
+   "max": 2,
+   "value_cap": 800,
+   "by_name_rx": [
+    [
+     "shek",
+     "^Shek|Kral|Shek Kingdom"
+    ],
+    [
+     "underworld",
+     "Flotsam|Hashish|Drug Peddlers"
+    ]
+   ],
+   "by_arch": {
+    "bandit": "bandit",
+    "underworld": "underworld",
+    "state": "soldier",
+    "trader": "nomad",
+    "settler": "nomad",
+    "religion": "holy",
+    "savage": "savage"
+   },
+   "sets": {
+    "bandit": [
+     {
+      "sid": "42334-changes_otto.mod",
+      "chance": 25
+     },
+     {
+      "sid": "1946-gamedata.base",
+      "chance": 20
+     },
+     {
+      "sid": "42311-changes_otto.mod",
+      "chance": 30
+     },
+     {
+      "sid": "43956-rebirth.mod",
+      "chance": 20
+     },
+     {
+      "sid": "1965-gamedata.base",
+      "chance": 10
+     },
+     {
+      "sid": "50384-Dialogue.mod",
+      "chance": 5
+     },
+     {
+      "sid": "49488-Dialogue.mod",
+      "chance": 5
+     }
+    ],
+    "underworld": [
+     {
+      "sid": "1230-gamedata.base",
+      "chance": 12
+     },
+     {
+      "sid": "1015-gamedata.base",
+      "chance": 20
+     },
+     {
+      "sid": "24-gastronom.mod",
+      "chance": 15
+     },
+     {
+      "sid": "16856-nodes_otto1.mod",
+      "chance": 10
+     },
+     {
+      "sid": "49476-Dialogue.mod",
+      "chance": 5
+     },
+     {
+      "sid": "49494-Dialogue.mod",
+      "chance": 3
+     }
+    ],
+    "soldier": [
+     {
+      "sid": "1946-gamedata.base",
+      "chance": 25
+     },
+     {
+      "sid": "50518-Newwworld.mod",
+      "chance": 20
+     },
+     {
+      "sid": "42310-changes_otto.mod",
+      "chance": 15
+     },
+     {
+      "sid": "43961-rebirth.mod",
+      "chance": 10
+     },
+     {
+      "sid": "53658-Dialogue.mod",
+      "chance": 4
+     },
+     {
+      "sid": "53659-Dialogue.mod",
+      "chance": 4
+     },
+     {
+      "sid": "53660-Dialogue.mod",
+      "chance": 4
+     },
+     {
+      "sid": "53661-Dialogue.mod",
+      "chance": 4
+     },
+     {
+      "sid": "97852-Dialogue.mod",
+      "chance": 4
+     },
+     {
+      "sid": "97853-Dialogue.mod",
+      "chance": 4
+     },
+     {
+      "sid": "49495-Dialogue.mod",
+      "chance": 3
+     },
+     {
+      "sid": "49493-Dialogue.mod",
+      "chance": 3
+     }
+    ],
+    "nomad": [
+     {
+      "sid": "12617-nodes_otto.mod",
+      "chance": 35
+     },
+     {
+      "sid": "1946-gamedata.base",
+      "chance": 25
+     },
+     {
+      "sid": "1960-gamedata.base",
+      "chance": 15
+     },
+     {
+      "sid": "50568-rebirth.mod",
+      "chance": 25
+     },
+     {
+      "sid": "1535185-Books+.mod",
+      "chance": 4
+     },
+     {
+      "sid": "1535186-Books+.mod",
+      "chance": 4
+     },
+     {
+      "sid": "1535187-Books+.mod",
+      "chance": 4
+     },
+     {
+      "sid": "1535204-Books+.mod",
+      "chance": 4
+     }
+    ],
+    "holy": [
+     {
+      "sid": "1946-gamedata.base",
+      "chance": 20
+     },
+     {
+      "sid": "1016-gamedata.base",
+      "chance": 15
+     },
+     {
+      "sid": "48295-Dialogue.mod",
+      "chance": 6
+     },
+     {
+      "sid": "48296-Dialogue.mod",
+      "chance": 6
+     },
+     {
+      "sid": "48297-Dialogue.mod",
+      "chance": 6
+     },
+     {
+      "sid": "49043-Dialogue.mod",
+      "chance": 6
+     },
+     {
+      "sid": "49056-Dialogue.mod",
+      "chance": 6
+     },
+     {
+      "sid": "49780-Dialogue.mod",
+      "chance": 6
+     },
+     {
+      "sid": "49046-Dialogue.mod",
+      "chance": 4
+     },
+     {
+      "sid": "49047-Dialogue.mod",
+      "chance": 4
+     },
+     {
+      "sid": "49048-Dialogue.mod",
+      "chance": 4
+     },
+     {
+      "sid": "49049-Dialogue.mod",
+      "chance": 4
+     },
+     {
+      "sid": "50383-Dialogue.mod",
+      "chance": 5
+     }
+    ],
+    "shek": [
+     {
+      "sid": "1016-gamedata.base",
+      "chance": 20
+     },
+     {
+      "sid": "42310-changes_otto.mod",
+      "chance": 20
+     },
+     {
+      "sid": "42334-changes_otto.mod",
+      "chance": 15
+     },
+     {
+      "sid": "48294-Dialogue.mod",
+      "chance": 8
+     },
+     {
+      "sid": "1535184-Books+.mod",
+      "chance": 5
+     }
+    ],
+    "savage": [
+     {
+      "sid": "32-gastronom.mod",
+      "chance": 15
+     },
+     {
+      "sid": "34-gastronom.mod",
+      "chance": 15
+     },
+     {
+      "sid": "14-test.mod",
+      "chance": 20
+     },
+     {
+      "sid": "50568-rebirth.mod",
+      "chance": 25
+     },
+     {
+      "sid": "49479-Dialogue.mod",
+      "chance": 3
+     },
+     {
+      "sid": "49481-Dialogue.mod",
+      "chance": 3
+     },
+     {
+      "sid": "56737-Dialogue.mod",
+      "chance": 3
+     },
+     {
+      "sid": "56738-Dialogue.mod",
+      "chance": 3
+     },
+     {
+      "sid": "56739-Dialogue.mod",
+      "chance": 3
+     },
+     {
+      "sid": "56740-Dialogue.mod",
+      "chance": 3
+     }
+    ]
+   }
+  }
+ },
+ "context": {
+  "_doc": "WARDROBE v3 (context): everything in data. lore_hard - hard lore rules; climate - clothing weights by region (not bans); bias - craft/occupation by the CHARACTER name; firearms - rarity and status of firearms; accessories - glasses/gloves/neck (Nexus 1838 sections). Chances are the share of character templates (a character template wears the same in all spawns); the repeat ceiling is common (repeat_hard_cap).",
+  "lore_hard": {
+   "power_armor": {
+    "_doc": "Astartes/autonomous brotherhoods: power armour on >=90% of fighters: for the other 5% the other body variants stay; for the chosen ones foreign body armour is replaced by power armour from the pool of their origin",
+    "factions": {
+     "Astartes survivors": "imperial",
+     "The Lost Black Sanctuary": "imperial",
+     "Death Watch": "imperial",
+     "Grey Knight": "imperial",
+     "Lost Chaos Space Marines": "chaos",
+     "World Devourer War Gang": "chaos",
+     "Midnight Lord": "chaos",
+     "World Eater Attack": "chaos",
+     "Blood Sacrifice": "chaos",
+     "Ultramarines (Adeptus Astartes)": "imperial",
+     "Space Wolves (Adeptus Astartes)": "imperial",
+     "Dark Angels (Adeptus Astartes)": "imperial",
+     "Black Templars (Adeptus Astartes)": "imperial"
+    },
+    "name_rx": "power armou?r|terminator",
+    "share": 1.0,
+    "options": 1,
+    "slot": "armour:body",
+    "set_slots": [
+     "armour:hat",
+     "armour:body",
+     "armour:legs",
+     "armour:boots"
+    ],
+    "set_item_rx": "power|terminator|astartes|helm|greave|boots|gauntlet",
+    "_set_doc": "2026-11-13 (playtest): astartes of all orders, loyalists and chaos, always a full set. A wearer of power armour in the source data is not touched in set_slots (neither by the wardrobe nor by the conductor's try_gear); factions from factions without their own armour get a full set of one order (the name prefix before ' - '), one variant per slot. Quality varies the armour grade by tier (quality_levels)."
+   },
+   "wear": {
+    "_doc": "the share of templates with a rusty T0 body variant (the t0 mechanism): remnants of the Imperium expedition; by tier - poor factions less often",
+    "factions": {
+     "Imperial Expedition Remnants": 0.45
+    },
+    "poor_default": 0.05,
+    "slot": "armour:body"
+   },
+   "no_firearms": [
+    "The Holy Nation",
+    "Holy Nation Outlaws",
+    "Preacher Cult"
+   ],
+   "savage": {
+    "_doc": "Wild factions (playtest 2026-11-13: fogmen in a cook's jacket and cargo pants): in ALL slots only their own culture - a name by name_rx (rags/bones/hides/cannibal) or an item this faction wears in vanilla/mods (worn_by); exclude_rx cuts the urban. With probability trophy per slot - any trophy, but with the weight trophy_share of the normal class weight (rare but noticeable). Context additions (climate/craft/accessories) - also only their own culture.",
+    "factions": [
+     "Fogmen",
+     "Fog Fiends",
+     "Cannibals",
+     "Blood Butcher Tribe",
+     "Charred Skull Tribe",
+     "Gnawed Bone Tribe"
+    ],
+    "name_rx": "rag|bone|skull|pelvis|rib cage|hide|fur|pelt|skin|tribal|primitive|stick|bundle|loin|wrap|flotsam|scrap|bandage|sack|burlap|tooth|teeth|claw|feather|savage|cannibal|fog|crude|makeshift|shaman|totem|barbar",
+    "exclude_rx": "ninja|assassin|holy|samurai|wandering ronin|merchant|chef|hazmat|stickperson|farmer|copy|police|karuta|surgeon|wizard|dyed|blouse",
+    "trophy": 0.06,
+    "char_name_rx": "^fog\\b|^fogm[ae]n\\b|cannibal|\\bfog (heavy|prince|brute|praetorian|fiend)",
+    "char_name_exclude_rx": "hunter|outlaw|warning|ally|slave",
+    "_char_doc": "A template is considered wild also by the character's name: common characters (Fog Heavy and the like) are assigned to the first referring squad, often of another faction (savage_seen=0 in the 2026-11-13 build).",
+    "ban_rx": "armou?red|helmet|\bhelm\b|plate|chain|\bmail\b|samurai|metal|steel|iron|visor|kabuto|jingasa|sallet|bucket|goggles|gas mask|hazmat",
+    "ban_keep_rx": "bone|skull|hide|fur|pelt|rag|tribal|primitive|crude|totem|tooth|claw|feather|cannibal|savage|barbar",
+    "_ban_doc": "2026-11-15 playtest: the Armoured Hood was on all fogmen - 'savages are primitive, where would they get a helmet; but they may loot better gear and level up as a faction'. An item with ban_rx (helmet/metal/plate) without ban_keep_rx is not counted as their own culture for the wild (worn_by does not count): only a trophy with the weight trophy_share; in the source data such an item is turned into the trophy weight (v0<0 = the native '[no item]' is not touched). Traces: T0/T1 without it, T2/T3 - not more than one such item (faction growth).",
+    "trophy_share": 0.1,
+    "fill_mult": 0.5,
+    "weight": 40,
+    "bare_share": 0.6,
+    "_bare_doc": "2026-11-13 playtest: fogmen are dressed too often. (1) slots empty in vanilla are filled half as often (fill_mult); (2) the weight of our variants 40 (was 15000 for the poor class - drowned the vanilla bones/hides 20-80); (3) in slots empty in vanilla, the variant '[no item]' (val1=-1, the native CHARACTER.clothing mechanic) with the share bare_share."
+   },
+   "uniforms": [
+    {
+     "id": "holy_nation",
+     "_doc": "Owner's test 2026-11-13: a Holy Nation paladin in rags. A regular army - chaotic but in one style: in all slots only items of the Holy style (a name by name_rx or what the HN wears in vanilla/mods), exclude_rx cuts the WH templars, 'Unholy', servants' rags. A trophy - rarely, with a small weight.",
+     "factions": [
+      "The Holy Nation"
+     ],
+     "name_rx": "^holy |holy (order|plate|chest|helmet|boots|lords?|hat|half|long|shorts|sleeve|thigh|shoulder|hessian|flame)|paladin|inquisitor's|holy red|^the holy flame",
+     "exclude_rx": "unholy|templar|grey knight|gray knight|stormtrooper|servant rags|power|terminator|rag",
+     "trophy": 0.04,
+     "trophy_share": 0.1
+    },
+    {
+     "id": "ninja",
+     "_doc": "2026-11-14 playtest: ninjas (vanilla and mod) - a deliberate selection. Light cloth, masks, hoods, bandages, tabi/zori, straw hats; no plate, helmets, power or holy armour. Plus everything this faction wears in vanilla/mods (worn_by).",
+     "factions": [
+      "Shinobi Thieves",
+      "Sand ninjas",
+      "Swamp Ninjas",
+      "Flotsam Ninjas",
+      "Black Dragon Ninjas",
+      "Trade Ninjas",
+      "Black Desert Ninjas",
+      "Big Dave's Ninjas"
+     ],
+     "char_name_rx": "\bninja|shinobi|kunoichi",
+     "char_name_exclude_rx": "hunter|slayer|citizen|trader|merchant|shopkeeper|barman|bartender",
+     "name_rx": "ninja|shinobi|kunoichi|zukin|tabi|zori|bindings|\bgi\b|hood|cowl|bandana|scarf|wrap|sash|rag|straw|kasa|mask|robe|mantle|cloak|sandal|clothpants",
+     "exclude_rx": "plate|power|holy|samurai|cuirass|chain|heavy|terminator|helmet|carapace|armou?r\b|legplates|stormtrooper|templar|paladin|knight|unholy|baker|chef|apron|fog |hound|skull|bone|tricorn|police|barbari",
+     "trophy": 0.04,
+     "trophy_share": 0.1
+    },
+    {
+     "id": "samurai",
+     "_doc": "2026-11-14 playtest: samurai - by the character name (Samurai/Ashigaru of the United Cities and their vassals). Samurai armour, helmets, kabuto, hakama, straw kasa; without 'ancient/ruined/dark/swamp/junkyard' variants, without foreign cultures.",
+     "char_factions": [
+      "United Cities",
+      "Traders Guild",
+      "Police",
+      "Drifters",
+      "Western Hive"
+     ],
+     "char_name_rx": "samurai|ashigaru",
+     "char_name_exclude_rx": "moaning|nameless|rogue",
+     "name_rx": "samurai|ashigaru|ronin|kasa|jingasa|kabuto|hakama|straw hat|sandogasa|sode|haidate|kote|do\b|clothpants|tabi|zori|bowl",
+     "exclude_rx": "ancient|ruined|dark |hive|swamp|junk yard|rebel|bone|blackened|vixen|dragon|vanguard|unsanctified|ninja",
+     "trophy": 0.03,
+     "trophy_share": 0.1
+    }
+   ],
+   "pagan": {
+    "_doc": "Owner 2026-11-13: the Druid Helm (a skull with horns) on the Holy Nation and soldiers - paganism out of place. Pagan/tribal items by name_rx - only for wild and cult factions from factions and for the poor (poor_ok); the wardrobe does not issue them to others.",
+    "name_rx": "druid|horned|antler|skull helm|skull mask|shaman|totem|witch|tribal|barbar|bone (helm|crown|mask)|pelvis",
+    "factions": [
+     "Fogmen",
+     "Fog Fiends",
+     "Cannibals",
+     "Berserkers",
+     "Band of Bones",
+     "Skin Bandits",
+     "Hiver Tribes",
+     "Swampers",
+     "Nomads",
+     "Bloodraiders"
+    ],
+    "poor_ok": true
+   }
+  },
+  "climate": {
+   "desert": {
+    "factions": {
+     "Shek Kingdom": 0.8,
+     "Nomads": 1.0,
+     "Dust Bandits": 1.0,
+     "Sand ninjas": 1.0,
+     "Desert Raiders": 1.0,
+     "Tech Hunters": 0.6,
+     "Traders Guild": 0.6,
+     "United Cities": 0.4,
+     "Mercenary Guild": 0.4,
+     "Reavers": 0.5
+    },
+    "name_rx": "desert|dust|sand|nomad",
+    "slots": [
+     "armour:hat",
+     "armour:body",
+     "armour:shirt"
+    ],
+    "item_rx": "cloak|cape|hood|veil|turban|scarf|wrap|shawl|mask|robe|poncho|goggle|glass",
+    "chance": 0.5
+   },
+   "wet": {
+    "factions": {
+     "Swampers": 1.0,
+     "Swamp Ninjas": 1.0,
+     "Red Sabres": 0.8,
+     "Southern Hive": 0.5,
+     "Western Hive": 0.5,
+     "Grayflayers": 0.6,
+     "Blackshifters": 0.4
+    },
+    "name_rx": "swamp|bog|marsh|acid",
+    "slots": [
+     "armour:hat",
+     "armour:body"
+    ],
+    "item_rx": "cloak|cape|hat|coat|poncho|rain|oil|hood|straw",
+    "chance": 0.5
+   },
+   "cold": {
+    "factions": {
+     "Anti-Slavers": 0.6,
+     "Berserkers": 0.8,
+     "Skin Bandits": 0.6,
+     "Kral's Chosen": 0.6,
+     "White Eyebrow Clan": 0.5,
+     "Stone Rats": 0.4,
+     "Black Dog": 0.4
+    },
+    "name_rx": "fur|snow|frost|cold|north",
+    "slots": [
+     "armour:body",
+     "armour:shirt",
+     "armour:hat",
+     "armour:legs"
+    ],
+    "item_rx": "fur|pelt|hide|skin|heavy|thick|wool|coat|cloak|padded|fleece|mantle",
+    "chance": 0.5
+   }
+  },
+  "bias": [
+   {
+    "id": "hunter",
+    "name_rx": "hunter|trapper|ranger|tracker|scout|beast|nomad|skinner",
+    "slots": [
+     "armour:hat",
+     "armour:body",
+     "armour:shirt"
+    ],
+    "item_rx": "leather|hide|fur|pelt|cloak|hood|skin|cape|scarf",
+    "chance": 0.5,
+    "ranged": 0.35
+   },
+   {
+    "id": "miner",
+    "name_rx": "miner|mining|digger|driller|prospector|quarry",
+    "slots": [
+     "armour:hat",
+     "armour:body",
+     "armour:legs",
+     "armour:belt"
+    ],
+    "item_rx": "helm|hat|apron|work|leather|overall|pad|belt|mask|goggle",
+    "chance": 0.6
+   },
+   {
+    "id": "farmer",
+    "name_rx": "farm|peasant|harvest|gardener|labou?rer|serf",
+    "slots": [
+     "armour:hat",
+     "armour:shirt",
+     "armour:body",
+     "armour:legs"
+    ],
+    "item_rx": "straw|hat|apron|rag|peasant|cloth|simple|shirt|work|wrap|tunic",
+    "chance": 0.5
+   },
+   {
+    "id": "trader",
+    "name_rx": "trader|merchant|caravan|shopkeep|vendor|barman|bartender|innkeeper|smuggler",
+    "slots": [
+     "armour:hat",
+     "armour:body",
+     "armour:shirt",
+     "armour:belt"
+    ],
+    "item_rx": "cloak|coat|hat|robe|vest|fine|merchant|belt|satchel|scarf|tunic",
+    "chance": 0.5
+   },
+   {
+    "id": "guard",
+    "name_rx": "guard|police|watch|patrol|sentinel|soldier|gate|enforcer|security|trooper|sentry|militia",
+    "slots": [
+     "armour:body",
+     "armour:hat",
+     "armour:legs",
+     "armour:boots"
+    ],
+    "item_rx": "armou?r|plate|chain|helm|brigandine|breastplate|greave|mail|cuirass|boot|lamellar",
+    "chance": 0.55
+   }
+  ],
+  "firearms": {
+   "_doc": "Firearms (gunpowder) - rarity and status. tech: a probability 0..1 of the base chance by the faction's technology (the conductor's f.know, static). The template's base chance = tech*base; multipliers: commander, veteran (name_rx), hunter (name_rx). One barrel, trigger chance chance %. Weapon price/stats are not touched. Outside the pools: automatic weapons, energy weapons, WH (only for their own).",
+   "base": 0.3,
+   "leader_mult": 2.5,
+   "vet_mult": 2.0,
+   "hunter_mult": 2.0,
+   "cap": 0.6,
+   "chance": 30,
+   "vet_rx": "veteran|captain|commander|sergeant|officer|elite|marshal|chief|boss|lord|general|warden|champion",
+   "hunter_rx": "hunter|ranger|sniper|marksman|musket|gunner|trapper|sharpshooter",
+   "tech": {
+    "Gunsmiths": 1.0,
+    "Tech Hunters": 1.0,
+    "United Cities": 1.0,
+    "Traders Guild": 0.9,
+    "Mercenary Guild": 0.9,
+    "Bounty Hunters": 0.8,
+    "Manhunters": 0.7,
+    "Slave Traders": 0.7,
+    "Shek Kingdom": 0.3,
+    "Anti-Slavers": 0.5,
+    "Cannibal Hunters": 0.4,
+    "Western Hive": 0.1,
+    "Southern Hive": 0.1,
+    "The Holy Nation": 0.0,
+    "Holy Nation Outlaws": 0.0,
+    "Preacher Cult": 0.0,
+    "Cannibals": 0.0,
+    "Skeletons": 0.0,
+    "Nomads": 0.15,
+    "Swampers": 0.05,
+    "Berserkers": 0.0,
+    "Kral's Chosen": 0.0,
+    "Fisher": 0.1,
+    "Dust Bandits": 0.3,
+    "Skin Bandits": 0.1,
+    "Reavers": 0.15,
+    "Deadcat": 0.2,
+    "Flotsam Ninjas": 0.2,
+    "Black Dragon Ninjas": 0.2
+   },
+   "tech_default": 0.25,
+   "shop_roles_rx": "gun|arms|weapon|armourer|smith",
+   "geo": {
+    "_doc": "Firearm geography (B4 N9/I8): workshops are found from the data (towns of the faction by hub_faction_rx and towns with a 'weapon' shop list); the frequency of a barrel at a template and in shops = a multiplier by the distance to the nearest workshop (tools/streams/_shared.py GunGeo). A template's home = the towns where its squads live/roam (the mean over them), otherwise the mean over the faction's towns, otherwise unknown_mult. Works only for gunpowder weapons (Imperium/chaos/xenos, energy weapons and HN are not affected). New spawns and shop restocking only: save-compatible.",
+    "enabled": true,
+    "hub_faction_rx": "gunsmith",
+    "hub_list_min": 5,
+    "hub_list_share": 0.5,
+    "boost_r": 25000,
+    "near_boost": 1.5,
+    "near_r": 40000,
+    "far_r": 150000,
+    "far_mult": 0.1,
+    "unknown_mult": 0.5,
+    "_vendor_doc": "Shops (economy): every gunpowder barrel and ammo (ammo_rx) in a list outside a workshop keeps the probability mult(shop distance), otherwise the reference is removed (deterministically by seed). A list without a known town - unknown_mult. Weapon lists (hub) and lists at a workshop are not cut. The reference to the record stays, the record is not deleted.",
+    "vendor_prune": true,
+    "ammo_rx": "ammunition|cartridge|musketball|musket ball|gunpowder|black powder|powder keg|bullet",
+    "seed": 9041
+   }
+  },
+  "sight": {
+   "enabled": true,
+   "_doc": "T7 factions readable by sight (01.12, save Ordo Hermeticum): dustcoat, duster and sandogasa are worn by Cyber Punks, Bar Thugs and Bounty Hunters alike. Each faction below gets an extra chance at a piece of its OWN culture that few others wear (catalog origin culture:<faction>, worn_by); variants only added, no worn item removed, tier cap of the character kept. Cyber Punks own only Sleeveless Dustcoat and keep it; Bar Thugs get no row: their only own pieces are Padded Shirt (T0, rags, worn by Tech Hunters alike) and Iron Dome (T2); a test row on Iron Dome gave 0 picks (02.12) because the tier cap of their poor templates stays below T2; Free Traders own only backpacks (backpack stream). Chance is per character template.",
+   "rows": [
+    {"faction": "Bounty Hunters", "group": "armour:hat", "item_rx": "^(Visored Helmet( with Hair| [(]| - Heavy)|Tsume Helmet Mk|Police Helmet$)", "chance": 0.5},
+    {"faction": "Bounty Hunters", "group": "armour:body", "item_rx": "^Police Jacket MkI", "chance": 0.5},
+    {"faction": "Machinists", "group": "armour:hat", "item_rx": "^Old World Raimant", "chance": 0.5}
+   ]
+  },
+  "craft_only": {
+   "enabled": true,
+   "_doc": "T-009 step 6 (02.12, tools/gear_reach.py): clothing and weapons that only a research or a bench makes (no spawned wearer, shop or loot) and whose lore group is a culture or a clear trade origin go to wearers of that culture, as extra variants beside the normal pass. Row: faction (wearers), name_rx (item name), optional name_ex, mod_rx (catalog mod), lore_group, only_unworn (catalog worn_by empty), arms (allowed arms tiers), chance (per character template and slot group), kind clothing or weapon. The items come from the row's own selector, never the faction's whole pool; the character's tier cap and the race check stay; nothing is removed. Dropped after the first run on the merged data: Mongrel Undertaker outfit and Swampers Straw Hat Small (no own mesh, the stream keeps them out of every pool: they would look vanilla), Imperial regiment kit (Imperial Expedition Remnants does not exist before the late streams; the chapters that do exist are not regiments). Items with no lore group, unknown origin, quest chains (Noble's chain pieces with no culture wearer), Soulbody SS armour and Gusoku pieces (gusoku_gate) stay craft-only. Counters craft_only_items, craft_only_rows, ctx:craft_<faction>, craft_weapon_<faction>.",
+   "rows": [
+    {"faction": "Shrieking Bandits", "name_rx": "^(Foot Spotter Mask|Red Howler (Chest Plates|Helmet)|Yellow Howler Helmet|Wise Babbler helmet)", "chance": 0.3, "_why": "Shrieking Bandit Expansion headgear and plates of the tribe itself, worn in data by one or two templates."},
+    {"faction": "United Cities", "name_rx": "^(Ancient Samurai Helmet Small|Noble's (Robe|Trousers))", "chance": 0.08, "_why": "UC samurai helmets and noble dress (origin culture United Cities)."},
+    {"faction": "Western Hive", "name_rx": "^Police Fog Mask - White", "chance": 0.1, "_why": "Hive made fog mask (origin culture Western Hive)."},
+    {"faction": "The Holy Nation", "name_rx": "^Holy Lord's Cloak", "chance": 0.08, "_why": "Holy Nation lord cloak (origin culture The Holy Nation)."},
+    {"faction": "Tech Hunters", "name_rx": "^(Riot Helmet [(]Visor up[)]|Skeleton Mask Small)", "chance": 0.1, "_why": "Old technology masks (origin tech), the trade of Tech Hunters."},
+    {"faction": "The Holy Nation", "kind": "weapon", "name_rx": "^Goliath Graver", "chance": 0.1, "_why": "Holy Nation heavy weapon (origin culture The Holy Nation)."},
+    {"faction": "Deadcat", "kind": "weapon", "name_rx": "^Farmer Machete", "chance": 0.4, "_why": "Deadcat farm tool (origin culture Deadcat)."}
+   ]
+  },
+  "accessories": {
+   "_doc": "SLOTS: a chance per template (the repeat ceiling is common; an item <= repeat_hard_cap). Leaders and WH are skipped (an identifying look). eyes: desert/rust zone/acid (climate x faction weight; the character name gives 0.8); gloves: armed base, craft role; neck: cold/desert/traders.",
+   "cap": 0.5,
+   "armour:eyes": {
+    "base": 0.05,
+    "climate": {
+     "desert": 0.3,
+     "wet": 0.15
+    },
+    "name_rx": "ash|acid|burn|scorch|dust|desert|sand",
+    "name_p": 0.25,
+    "role_rx": "miner|smith|engineer|machinist|tech|worker|scout|hunter|mechanic",
+    "role": 0.2
+   },
+   "armour:gloves": {
+    "base": 0.1,
+    "armed": 0.4,
+    "role_rx": "miner|smith|farm|worker|engineer|machinist|mechanic|builder|labou?rer",
+    "role": 0.5
+   },
+   "armour:neck": {
+    "base": 0.28,
+    "climate": {
+     "cold": 0.45,
+     "desert": 0.4
+    },
+    "role_rx": "trader|merchant|caravan|lord|noble|priest|captain|general|scout|ranger",
+    "role": 0.4
+   }
+  }
+ },
+ "slots_ext": {
+  "_doc": "SLOTS (DECISIONS 2026-11-12): clones of small items into the Extra Inventory Sections slots (AttachSlot EYES=4, GLOVES=10, NECK=11). The source is not changed; a clone = the same ARMOUR (material/protection/weight/price/mesh) with another slot; the source is removed from OUR pools (frees the belt/body/helmet). The clone enters the same VENDOR_LISTs (not more than vendor_cap per item) and the NPC accessory pool (context.accessories). Races: a clone is allowed to races with a human body mesh (RACE 'male mesh' = human_male.mesh minus human_deny_rx: monsters and undead); if the source has a list of allowed races with humans - all human races are added to it (Astartes, Android and others - the same body, playtest 17.11), without humans the list is kept as is; the source's exclusions (races exclude) are kept. Excluded: visor helmets, full masks, 'a tunic with bracers', turtlenecks, cloaks, WH gloves (power gauntlets), items without a mesh (the texture-only 'Racer/Jill/Shinra Gloves', 'Haidate/Peasant Bracers' on SlaveShirt), shin guards, the chef neckerchief.",
+  "enum": {
+   "armour:eyes": 4,
+   "armour:gloves": 10,
+   "armour:neck": 11
+  },
+  "_sections_doc": "Box of each plugin section (Extra Inventory Sections.dll: width, height). A clone bigger than its box is cut to it; the build fails when any ARMOUR of these slots does not fit.",
+  "sections": {"armour:eyes": [3, 1], "armour:gloves": [2, 2], "armour:neck": [2, 2]},
+  "human_mesh_rx": "human_male\\.mesh$|bone_male\\.mesh$|cute_hive_(prince|soldier|worker)\\.mesh$|hivers_princessrm\\.mesh$",
+  "human_deny_rx": "ghoul|zombie|horror|executioner|punisher|fiend|sprinter|golem|\\bdead\\b|real human|queen|strange|progenitor|enforcer|young|child|juvenil|soul",
+  "vendor_cap": 8,
+  "tier_max": "T2",
+  "weight_rx": {
+   "blindfold": 0.15,
+   "eye ?patch": 0.35,
+   "forehead": 0.7
+  },
+  "savage_rx": "tooth|spiked|\\brag\\b",
+  "_savage_doc": "savage items - only for their own culture (worn_by), or for poor factions",
+  "deny_by_faction": {
+   "The Holy Nation": "goggle|tooth|spiked|moaning|screeching|bracers|eye ?patch|blindfold",
+   "Holy Nation Outlaws": "goggle|tooth|spiked|moaning|screeching|bracers|eye ?patch|blindfold",
+   "Preacher Cult": "goggle|tooth|spiked|moaning|screeching|bracers|eye ?patch|blindfold"
+  },
+  "own_first": 0.6,
+  "items": [
+   {
+    "sid": "2168-gamedata.base",
+    "group": "armour:eyes",
+    "name": "Square Goggles (Eyes)"
+   },
+   {
+    "sid": "55395-rebirth.mod",
+    "group": "armour:eyes",
+    "name": "Ashlander Stormgoggles (Eyes)"
+   },
+   {
+    "sid": "1535104-Hats.mod",
+    "group": "armour:eyes",
+    "name": "Ashlander Stormgoggles Small (Eyes)"
+   },
+   {
+    "sid": "1535105-Hats.mod",
+    "group": "armour:eyes",
+    "name": "Square Goggles Small (Eyes)"
+   },
+   {
+    "sid": "319-Expanded Vanilla Armor.mod",
+    "group": "armour:eyes",
+    "name": "Drifter's Goggles (Eyes)"
+   },
+   {
+    "sid": "449-Expanded Vanilla Armor.mod",
+    "group": "armour:eyes",
+    "name": "Tsume Goggles (Eyes)"
+   },
+   {
+    "sid": "97859-Patchwork Armour.mod",
+    "group": "armour:eyes",
+    "name": "Drifter Goggles (forehead)"
+   },
+   {
+    "sid": "79-Side Quest.mod",
+    "group": "armour:eyes",
+    "name": "Veteran's Eyepatch (Eyes)"
+   },
+   {
+    "sid": "80-Side Quest.mod",
+    "group": "armour:eyes",
+    "name": "Wanderer's Eyepatch (Eyes)"
+   },
+   {
+    "sid": "1535102-Patchwork Armour.mod",
+    "group": "armour:eyes",
+    "name": "Blindfold (Eyes)"
+   },
+   {
+    "sid": "1535102-Hats.mod",
+    "group": "armour:neck",
+    "name": "Bandana Small (Neck)"
+   },
+   {
+    "sid": "5007298-Hats.mod",
+    "group": "armour:neck",
+    "name": "Black Bandana Small (Neck)"
+   },
+   {
+    "sid": "5007307-Hats.mod",
+    "group": "armour:neck",
+    "name": "Red Bandana Small (Neck)"
+   },
+   {
+    "sid": "23-Custom Personal Armour Pack.mod",
+    "group": "armour:neck",
+    "name": "Neck Rag (Neck)"
+   },
+   {
+    "sid": "37-Custom Personal Armour Pack.mod",
+    "group": "armour:neck",
+    "name": "Neck Scarf (Neck)"
+   },
+   {
+    "sid": "38-Custom Personal Armour Pack.mod",
+    "group": "armour:neck",
+    "name": "Neck Scarf [dyed] (Neck)"
+   },
+   {
+    "sid": "11750571-mybuilding+item.mod",
+    "group": "armour:neck",
+    "name": "Rag Scarf (Neck)"
+   },
+   {
+    "sid": "7660246-mybuilding+item.mod",
+    "group": "armour:neck",
+    "name": "Rag Scarf (colored) (Neck)"
+   },
+   {
+    "sid": "97860-Patchwork Armour.mod",
+    "group": "armour:neck",
+    "name": "Drifter Goggles (Neck)"
+   },
+   {
+    "sid": "25-MotokoTheHuntress.mod",
+    "group": "armour:neck",
+    "name": "Square Goggles (Neck)"
+   },
+   {
+    "sid": "23-cat's swamp armor redux.mod",
+    "group": "armour:neck",
+    "name": "Swamper's Tooth Necklace"
+   },
+   {
+    "sid": "22-cat's swamp armor redux.mod",
+    "group": "armour:gloves",
+    "name": "Swamper's Bracers (Hands)",
+    "keep_source": true
+   },
+   {
+    "sid": "26-cat's swamp armor redux.mod",
+    "group": "armour:gloves",
+    "name": "Swamper's Bark Bracers (Hands)",
+    "keep_source": true
+   },
+   {
+    "sid": "1535281-Cannibal_Expansion.mod",
+    "group": "armour:gloves",
+    "name": "Cannibal Spiked Vambraces (Hands)",
+    "keep_source": true
+   },
+   {
+    "sid": "1535157-ShriekingBandit_Expansion.mod",
+    "group": "armour:gloves",
+    "name": "Moaning Vambraces (Hands)",
+    "keep_source": true
+   },
+   {
+    "sid": "1535167-ShriekingBandit_Expansion.mod",
+    "group": "armour:gloves",
+    "name": "Screeching Vambraces (Hands)",
+    "keep_source": true
+   }
+  ],
+  "enabled": true,
+  "_gloves_doc2": "30.11: GLOVES copies are back (playtest word: the extra slots must be written into the world fully). The 13.11 cause was the footprint (a 4x6 body bracer does not fit the 2x2 HANDS box; fit_footprint cuts the copy to 2x2) and the copy replacing the body piece in every pool; now keep_source keeps the body original in its pools and the copy reaches NPCs only through the accessory roll (context.accessories armour:gloves) by the source wearers.",
+  "_gloves_doc": "2026-11-13: the GLOVES=10 clones are removed - in the test save not a single item in the gloves section, the player's bracers went into the inventory/the body slot. The sources returned to their pools. Eyes/neck work (neck 35, eyes_eyes 3 in the save)."
+ },
+ "dedup_pools": {
+  "_doc": "DEDUP-POOLS: clones and recolours from rules/dedup_canonical.json (tools/dedup_canonical.py) = one item in NPC and shop pools; inside a group the canon/colour by the faction's culture. The repeat limit is per group. slots_ext is not affected.",
+  "enabled": true,
+  "file": "$ROOT/rules/dedup_canonical.json",
+  "worn_mult": 3.0,
+  "vendor_family_max": 2,
+  "color_pref": {}
+ },
+ "rare_items": [
+  {
+   "id": "hazards_shell",
+   "name_rx": "hazards? shell",
+   "cap": 6,
+   "_why": "Oni.mod, the Hazards Shell set - playtest 2026-11-13: 'much rarer'; 6 placements for the whole family (top+bottom, all colourings) instead of 25 per item"
+  },
+  {
+   "id": "gusoku",
+   "name_rx": "gusoku",
+   "cap": 6,
+   "_why": "lore check 29.11: a rare design, 6 placements for the whole family"
+  }
+ ],
+ "stat_tiers": {
+  "_doc": "BALANCE 2026-11-13: the tier of NPC stats by CHARACTER 'combat stats' (vanilla guides: a hungry bandit 5-20, guards 25-40, elite/samurai/paladins 45-65, bosses 70+). T0 < b[0], T1 < b[1], T2 < b[2], otherwise T3. Equipment tiers at issue are limited to a window around the stat tier: the upper tier = max(min(the faction tier, stat+1), min(stat, the faction tier+1)), i.e. the faction's poverty/wealth shifts by at most 1 tier. Wild factions/uniform (savage, uniforms), power armour wearers, the bandit relic (weight 1) and trophies with a low chance are outside the rule.",
+  "bounds": [
+   22,
+   45,
+   70
+  ],
+  "enabled": true
+ },
+ "relic_tier": {
+  "_doc": "Relic tier (owner 2026-11-13): not only Warhammer - everything that fits 'late lost technologies and weapons' in contrast to ordinary Kenshi: imperial gold/holy sets, ancient samurai and praetorian, energy and hybrid (hive-cyber) armour, heavy fortress armour, trophy elite plates. The list of sets by slot (name_rx on the item name in the slot) is common to WARDROBE.unique_relics and the next ARMS block (weapons to be added with a separate key weapons). Items from excluded_mods.json items and those that did not pass the catalog/own_mesh do not get here automatically (the search goes over the filtered catalog). Selection: stat_score in the upper percentile of the group with low prevalence (worn_by).",
+  "sets": [
+   {
+    "id": "alarus_gold",
+    "kind": "imperial_gold",
+    "slots": {
+     "armour:hat": "Alarus Terminator Helmet \\(Gold\\)",
+     "armour:body": "Alarus Terminator Armor \\(Gold\\)$",
+     "armour:legs": "Alarus Terminator Leg Armor \\(Gold\\)$",
+     "armour:boots": "Alarus Terminator Power Boots \\(Gold\\)"
+    }
+   },
+   {
+    "id": "royal_crown",
+    "kind": "imperial_gold",
+    "slots": {
+     "armour:hat": "^Imperial Crown$",
+     "armour:body": "Royal Guard - Alarus Terminator Armor \\(Golden Topless Crown\\)",
+     "armour:legs": "Alarus Terminator Leg Armor \\(Gold, no cloak\\)"
+    }
+   },
+   {
+    "id": "grey_knight",
+    "kind": "imperial_holy",
+    "slots": {
+     "armour:hat": "Grey Knight - Holy Shield Terminator Precision Power Helmet",
+     "armour:body": "Grey Knight - Shield Terminator Advanced Power Armor",
+     "armour:legs": "Grey Knight - Holy Shield Terminator Masterfully Crafted Power Leg Armor"
+    }
+   },
+   {
+    "id": "black_templar",
+    "kind": "imperial_holy",
+    "slots": {
+     "armour:hat": "Black Templar - Power Helmet \\(Raven's Beak\\)",
+     "armour:body": "Black Templar - Advanced Power Armor",
+     "armour:legs": "Black Templar - Exquisite Power Leg Armor \\(with Cloth\\)",
+     "armour:boots": "Black Templar - Precision Power Combat Boots"
+    }
+   },
+   {
+    "id": "battle_sisters",
+    "kind": "imperial_holy",
+    "slots": {
+     "armour:hat": "Helmet of the Battle Sisters",
+     "armour:body": "Armor of the Battle Sisters",
+     "armour:legs": "Armoured pants Sisters Battle",
+     "armour:boots": "Boots of the Battle Sisters"
+    }
+   },
+   {
+    "id": "inquisitor",
+    "kind": "imperial_holy",
+    "slots": {
+     "armour:hat": "Stormtrooper Helmet \\(Inquisitor Variant\\)",
+     "armour:body": "Stormtrooper Armor \\(Inquisitorial Variant\\)",
+     "armour:legs": "Armoured pants Stormtrooper \\(Inquisitorial version\\)",
+     "armour:boots": "Stormtrooper Boots \\(Inquisitor Variant\\)"
+    }
+   },
+   {
+    "id": "onyx_fortress",
+    "kind": "heavy_fortress",
+    "slots": {
+     "armour:hat": "Onyx Fortress Headguard",
+     "armour:body": "Onyx Fortress Chestguard",
+     "armour:legs": "Onyx Fortress Waistguard",
+     "armour:boots": "Onyx Fortress Sabaton"
+    }
+   },
+   {
+    "id": "iron_fortress",
+    "kind": "heavy_fortress",
+    "slots": {
+     "armour:hat": "Iron Fortress Headguard",
+     "armour:body": "Iron Fortress Chestguard",
+     "armour:legs": "Iron Fortress Waistguard",
+     "armour:boots": "Iron Fortress Sabaton"
+    }
+   },
+   {
+    "id": "electric_power",
+    "kind": "high_tech",
+    "slots": {
+     "armour:hat": "Electrical Powered Helmet",
+     "armour:body": "Electrical Powered Armor",
+     "armour:legs": "Electrical Powered Leg plate",
+     "armour:boots": "Electrical Powered Shoes"
+    }
+   },
+   {
+    "id": "hive_cyber",
+    "kind": "high_tech",
+    "slots": {
+     "armour:hat": "Hive Heavy Head Cyberimplant \\(soldier\\)",
+     "armour:body": "Hive Heavy Armor Cyberimplant$",
+     "armour:legs": "Hive Heavy Leg Armor Cyberimplant"
+    }
+   },
+   {
+    "id": "dark_praetorian",
+    "kind": "ancient",
+    "slots": {
+     "armour:hat": "Dark Samurai Helmet",
+     "armour:body": "Ancient Praetorian Armour",
+     "armour:legs": "Ancient Praetorian Legplates",
+     "armour:boots": "Dark Samurai Boots"
+    }
+   },
+   {
+    "id": "ancient_samurai",
+    "kind": "ancient",
+    "slots": {
+     "armour:hat": "Ancient (Stag )?Beetle Samurai Helmet",
+     "armour:body": "Ancient Reinfoced Samurai Armor",
+     "armour:legs": "Dark Samurai Legplates",
+     "armour:boots": "Vanguard Samurai boots"
+    }
+   },
+   {
+    "id": "hell_bringer",
+    "kind": "trophy_heavy",
+    "slots": {
+     "armour:hat": "Hell Bringer headgear",
+     "armour:body": "Hell Bringer Armour",
+     "armour:legs": "Hell Bringer bottoms",
+     "armour:boots": "Hell Bringer boots"
+    }
+   },
+   {
+    "id": "riot",
+    "kind": "trophy_heavy",
+    "slots": {
+     "armour:body": "Riot Armour \\(Upper\\)$",
+     "armour:legs": "Riot Armour \\(Lower\\)$"
+    }
+   },
+   {
+    "id": "heavy_plate",
+    "kind": "trophy_heavy",
+    "slots": {
+     "armour:body": "Valac's Plate|Plate Armor - Black|Combat Armor MkII - Black|Talon Armor MkIV|Tsume Armor MkIV|Samurai Armor - Superheavy|Vanguard Samurai Coat"
+    }
+   }
+  ]
+ },
+ "unique_relics": {
+  "_doc": "Relic sets for unique characters (owner 2026-11-13). Candidates: CHARACTER unique=true in the vanilla chain (unique_from_vanilla) + mod uniques with combat>=mod_min_cs and (bounty >= mod_min_bounty or faction importance >= mod_min_imp). Ranking: score = lead*20 + importance*0.5 + bounty/2000 + combat*0.3. Level 'set' (a full set, weight 100 - the slot is replaced whole): a squad leader or importance >= set_imp or bounty >= set_bounty, and combat >= set_min_cs; 'accent' (one item: a helmet, otherwise the body): combat >= accent_min_cs and (a leader or bounty >= accent_bounty or importance >= accent_imp). An item of tier T is issued at stat tier >= T-1. One item - one character in the whole world. Style: by_name (the first regex match), otherwise by_faction; the value is a list of ids from relic_tier.sets (through | in by_name), the first with available items is taken. Lore filter: the Holy Nation - only imperial_holy/imperial_gold, no chaos, xenos, skulls; skip_factions (wild, skeletons, slavers), slaves, robots, beasts, traders - unchanged. Only clothing (the slot is replaced), names/races/factions/AI/dialogues are not touched. The list can be edited here. default_styles: characters without a style with combat >= default_min_cs - trophy heavy plate (one item). Cultists/preachers (Preacher Cult, Cult of Fluorite) - no armour by lore (skip_factions).",
+  "enabled": true,
+  "mod_min_cs": 55,
+  "mod_min_bounty": 40000,
+  "mod_min_imp": 40,
+  "set_imp": 40,
+  "set_bounty": 40000,
+  "set_min_cs": 45,
+  "accent_min_cs": 35,
+  "accent_bounty": 20000,
+  "accent_imp": 8,
+  "max_sets": 40,
+  "max_accents": 60,
+  "skip_name_rx": "slave|trader|merchant|test|player|bugmaster",
+  "named_picks": [
+   {"_doc": "Tinfist, vanilla Anti-Slaver leader (a Skeleton): salvaged Imperial plate, its own text says severely damaged; replaces Dustcoat and pants; no weapon (playtest 04.12). SKIP_RACE does not apply to a named pick.",
+    "sid": "59030-Dialogue.mod",
+    "clothing": ["1846-TEXT TEXTURE.mod", "1850-TEXT TEXTURE.mod", "483-wh40k_imperial_forces.mod"]},
+   {"_doc": "Bo of the Anti-Slavers: Talon Armor MkIV.",
+    "sid": "7994-D-Dialogue.mod",
+    "clothing": ["464-Expanded Vanilla Armor.mod"]},
+   {"_doc": "Jaegar: Samidare Tachi in place of the plain Nodachi (same slot values).",
+    "sid": "56890-Dialogue.mod",
+    "clothing": [],
+    "weapons": {"922-gamedata.base": "5007432-Samidare.mod"}},
+   {"_doc": "F3 (lore check 04.12): Elder of Iron HQ (P4 Unit, wears nothing): Ruined Samurai Armour, 'ripped off a skeleton'.",
+    "sid": "62807-rebirth.mod",
+    "clothing": ["12-Minor Faction Overhaul - Thrall Masters.mod"]},
+   {"_doc": "F3: General Jang, 'leader of the famous Hydraulic Knights' (his CPU): Hydraulic Knights Armour and Legplates (A_BossPlus, no wearer in its mod) in place of the Ancient Samurai pair.",
+    "sid": "1533664-rebirth.mod",
+    "clothing": ["5131631-A_BossPlus.mod", "5131633-A_BossPlus.mod"]},
+   {"_doc": "F3: General Hat-12, 'chief of the empire police' (his CPU): Hat-12 Police Armor (A_BossPlus) in place of armoured rags.",
+    "sid": "1533668-rebirth.mod",
+    "clothing": ["5132322-A_BossPlus.mod"]},
+   {"_doc": "F3: Mad Cat-Lon, a founding skeleton of the Old Empire: Cat-Lon's Samurai Armour in place of the Iron Fortress Chestguard.",
+    "sid": "1533858-rebirth.mod",
+    "clothing": ["5065949-Universal Wasteland Expansion.mod"]},
+   {"_doc": "F3: The Black Butcher: Improved Blackened Chainmail (A_BossPlus) over the plain one he wears.",
+    "sid": "14-Side Quest - New Frontiers.mod",
+    "clothing": ["5131483-A_BossPlus.mod"]},
+   {"_doc": "F3: The Crone of the Witches' Huts (Bounties Galore): Death Witch's Skirt (by name only).",
+    "sid": "1535870-Bounties Galore.mod",
+    "clothing": ["5274-UnknownRegionsAdventures.mod"]}
+  ],
+  "by_name": [
+   [
+    "Phoenix",
+    "alarus_gold"
+   ],
+   [
+    "Valtena",
+    "grey_knight"
+   ],
+   [
+    "Seta",
+    "black_templar"
+   ],
+   [
+    "Emperor Tengu",
+    "royal_crown"
+   ],
+   [
+    "Esata",
+    "onyx_fortress"
+   ],
+   [
+    "Mukai",
+    "iron_fortress"
+   ],
+   [
+    "^(Iyo|Finch|Lord Commander Epson)",
+    "electric_power"
+   ],
+   [
+    "Queen",
+    "hive_cyber"
+   ],
+   [
+    "Eyegore",
+    "dark_praetorian"
+   ],
+   [
+    "^(Lord|Lady) ",
+    "ancient_samurai"
+   ],
+   [
+    "Police|Chief",
+    "riot"
+   ],
+   [
+    "^(Dust King|White Eyebrow|Red Sabre|Tinfist|Savant|Razor|Sand Ninja Oni|Shade|Valamon|Moll)",
+    "hell_bringer|heavy_plate"
+   ]
+  ],
+  "by_faction": {
+   "The Holy Nation": [
+    "black_templar",
+    "battle_sisters",
+    "inquisitor",
+    "grey_knight"
+   ],
+   "United Cities": [
+    "ancient_samurai",
+    "dark_praetorian",
+    "heavy_plate"
+   ],
+   "Shek Kingdom": [
+    "iron_fortress",
+    "heavy_plate"
+   ],
+   "Manhunters": [
+    "riot",
+    "heavy_plate"
+   ],
+   "Machinists": [
+    "electric_power"
+   ],
+   "Tech Hunters": [
+    "electric_power",
+    "heavy_plate"
+   ],
+   "Western Hive": [
+    "hive_cyber"
+   ],
+   "Southern Hive": [
+    "hive_cyber"
+   ],
+   "Anti-Slavers": [
+    "heavy_plate"
+   ],
+   "Flotsam Ninjas": [
+    "heavy_plate"
+   ],
+   "Dust Bandits": [
+    "hell_bringer",
+    "heavy_plate"
+   ],
+   "Skin Bandits": [
+    "heavy_plate"
+   ],
+   "Outlaw": [
+    "heavy_plate"
+   ],
+   "White Eyebrow Clan": [
+    "heavy_plate"
+   ]
+  },
+  "skip_factions": [
+   "Cannibals",
+   "Fogmen",
+   "Fog Fiends",
+   "Fishmen",
+   "Crab Raiders",
+   "Reavers",
+   "Kral's Chosen",
+   "Berserkers",
+   "Band of Bones",
+   "Skeletons",
+   "Skeleton Legion",
+   "Mist Creatures",
+   "Spiders",
+   "Traders Guild",
+   "Slave Traders",
+   "Preacher Cult",
+   "Cult of Fluorite",
+   "Free Traders",
+   "Hounds",
+   "Grayflayers",
+   "Oni",
+   "Gutters",
+   "Scavengers"
+  ],
+  "default_styles": [
+   "heavy_plate"
+  ],
+  "default_min_cs": 70
+ },
+ "identity": {
+  "_doc": "IDENTITY 2026-11-14 (playtest: Desert Divers without crab armour): the character's source items in a slot keep the weight share share_sig (if among them is an identifying item of the faction: of its culture or worn by <= sig_max_wearers factions) or share_gen. Only raising the weight of the source references; native faction items are no longer lowered by WARD_SHARE A.",
+  "enabled": true,
+  "share_sig": 0.55,
+  "share_gen": 0.4,
+  "sig_max_wearers": 6
+ },
+ "coherence": {
+  "_doc": "COHERENCE 2026-11-14 'to each his own': the common pool and trade of a faction - only items of the cultures it already wears (a profile by the source clothing of its characters); generic/selfmade - only on a narrow style match. broad_styles do not count as a match.",
+  "enabled": true,
+  "broad_styles": [
+   "plate"
+  ]
+ },
+ "disguise": {
+  "enabled": true,
+  "_doc": "vanilla disguise: the uniform brand (CHARACTER wears uniform) for mod characters of the pairs (faction, NPC class) where most vanilla ones wear it (or, without vanilla ones, most mod ones); for the branded the faction's native item keeps share_uniform of the slot weight",
+  "min_share": 0.5,
+  "share_uniform": 0.75,
+  "skip_classes": [
+   6
+  ]
+ },
+ "palette": {
+  "enabled": true,
+  "_doc": "bright recolours (red/yellow/white/purple/cyan/dyed...) in the added pools and when picking the colour of a family - only for factions from faction_bright_ok; the faction's own is not filtered. Colours: tools/palette_audit.py -> data/palette_audit.json; analysis in docs/history.md",
+  "item_colors": "$ROOT/data/palette_audit.json",
+  "faction_bright_ok": {
+   "United Cities": [
+    "blue",
+    "gold",
+    "red"
+   ],
+   "Traders Guild": [
+    "blue",
+    "gold",
+    "red"
+   ],
+   "The Holy Nation": [
+    "blue",
+    "gold",
+    "white"
+   ],
+   "Shek Kingdom": [
+    "orange",
+    "red"
+   ],
+   "Swampers": [
+    "green"
+   ],
+   "Trade Ninjas": [
+    "blue",
+    "gold",
+    "red"
+   ],
+   "Holy Nation Outlaws": [
+    "blue",
+    "gold",
+    "white"
+   ],
+   "Swamp Ninjas": [
+    "green"
+   ],
+   "Red Sabres": [
+    "red"
+   ],
+   "The Holy Nation (postwar) (placeholder)": [
+    "blue",
+    "gold",
+    "white"
+   ],
+   "Swamp Creatures": [
+    "green"
+   ],
+   "Swamp Things": [
+    "green"
+   ],
+   "Taste of Shek": [
+    "orange",
+    "red"
+   ]
+  }
+ },
+ "set_packages": {
+  "enabled": true,
+  "_doc": "sets (name prefix + mod, >=3 main slots): a share of characters gets one set; its item weighs mult x the other additions of the slot, the native in these slots is not raised. A set only from the pools available to the faction (own/trade/common after culture and palette), own culture x4 to the choice",
+  "p_leader": 0.6,
+  "p_by_class": {
+   "rich": 0.35,
+   "mid": 0.3,
+   "poor": 0.12
+  },
+  "mult": 2.5,
+  "min_main_slots": 3,
+  "main_slots": [
+   "armour:hat",
+   "armour:body",
+   "armour:legs",
+   "armour:boots",
+   "armour:shirt",
+   "armour:belt"
+  ],
+  "generic_tokens": [
+   "leather",
+   "plate",
+   "light",
+   "heavy",
+   "old",
+   "rag",
+   "rags",
+   "simple",
+   "iron",
+   "steel",
+   "black",
+   "red",
+   "white",
+   "green",
+   "blue",
+   "dark",
+   "long",
+   "short",
+   "small",
+   "large",
+   "big",
+   "the",
+   "a",
+   "armor",
+   "armour",
+   "advanced",
+   "basic",
+   "cheap",
+   "fine",
+   "great",
+   "dyed",
+   "ancient",
+   "rusty",
+   "worn",
+   "padded",
+   "cloth",
+   "chain",
+   "samurai",
+   "bandit",
+   "desert",
+   "swamp",
+   "hive",
+   "shek",
+   "holy"
+  ],
+  "profession_rx": "chef|baker|cook|apron|surgeon|doctor|medic|nurse|bartender|barman|miner|farmer|smith",
+  "set_culture": {
+   "Stickperson": [
+    "Western Hive",
+    "Southern Hive",
+    "Hive",
+    "Hive Traders",
+    "Hiver Expansion Alliances",
+    "Red Hive",
+    "Dark Hive",
+    "Steel Raiders"
+   ],
+   "Stickman": [
+    "Western Hive",
+    "Southern Hive",
+    "Hive",
+    "Hive Traders",
+    "Hiver Expansion Alliances",
+    "Red Hive",
+    "Dark Hive",
+    "Steel Raiders"
+   ]
+  }
+ },
+ "staff_cap": {"enabled": true, "skip_mod": "KMM_Elite.mod", "characters": ["1833-gamedata.base"], "_doc": "ADR 0007 P5 (02.12 save: a T5 Tagelmust on the Towns Expansion police chief; the Onyx Fortress plates sit on a Tech Hunter gate guard, a guard, left alone). A first version cut every town squad (259 refs) and broke the gear guard, the world lock and Fix copies; now only the listed characters (Police Chief 1833-gamedata.base) of squads in town lists lose clothing refs of arms T5 or RELIC, unique characters and KMM_Elite squads excepted; a slot left empty gets a stand-in (same slot group, same origin first, arms T4 at most). Counters staff_cap_cut, staff_cap_standin, staff_cap_no_standin."},
+ "place_caps": {
+  "_doc": "T-006 step 3 (ADR 0004): gear caps by place, enforced by tools/streams/bar_caps.py (fix stream) and checked by the gear map. max_arms: highest arms tier a member may wear (RELIC never); power armour never; block_mods: uncatalogued items of these mods count as above the cap; max_maker: highest WEAPON_MANUFACTURER by weapon_level_order (Edgewalkers 1070-gamedata.base), a character left with none gets it. town_radius: the runtime loot re-equip (KMM_Traces) does not put on an item above the bar cap within this distance of a town.",
+  "enabled": true,
+  "bar": {"max_arms": "T4", "max_maker": "1070-gamedata.base", "block_mods": ["KMM_Relics.mod"], "vendor_item_max": 50000},
+  "town_staff": {"max_arms": "T4", "max_maker": "1070-gamedata.base", "block_mods": ["KMM_Relics.mod"], "vendor_item_max": 50000},
+  "town_resident": {"max_arms": "T5", "allow_power": true, "block_mods": ["KMM_Relics.mod"], "vendor_item_max": 50000},
+  "town_radius": 6000,
+  "move": {"_doc": "T-006 step 4 (tools/streams/bar_caps.py relocate): every model cut from bars and town staff goes back, one outfit entry per cut entry, to a carrier that fits its lore (Imperial and Chaos models to relic-faction squads, others to human-bodied remote squads). model_share = worn share of one moved model in its slot group (above the 0.05 the gear check counts); share = the moved models of one slot group together stay within this by arms tier; per_carrier = at most this many moved models per character. carrier_town_rx = AI packages that send a squad to town bars, such a squad is never a far carrier (T-018 step 2); carrier_race_rx / carrier_skip_rx pick bodies and skip slaves, children, robots and monsters.", "enabled": true, "model_share": 0.07, "share": {"RELIC": 0.15, "T5": 0.25, "other": 0.25}, "per_carrier": 10, "relic_mod": "KMM_Relics.mod", "carrier_race_rx": "^(greenlander|scorchlander|shek|cannibal|flayed|astartes|hive prince|dark hive prince|enforcer|clown|human|space|chaos|imperial)", "carrier_skip_rx": "slave|prisoner|captive|child|kid|robot|skeleton|golem|drone|animal|beast|monster|thrasher|fish|mist|soul", "carrier_town_rx": "hang out in a bar|town to town|between towns|town with shopping"}
+ },
+ "gear_map": {
+  "_doc": "T-006 step 2: roles of the gear map (tools/gear_map.py). A town squad with a shop AI package (staff_ai_rx) or a staff name (staff_name_rx) is town staff; barman_rx / surgeon_rx name the kind, else shopkeeper. soldier_ai_rx / traveller_ai_rx: AI package names of patrols and of squads on the road.",
+  "staff_ai_rx": "^(\\(LB\\) )?shop(-24hr)?$|^farm shop$|^merchant \\(mod\\)$",
+  "staff_name_rx": "surgeon|doctor|clinic",
+  "barman_rx": "\\bbar\\b|barman|bartender|innkeeper",
+  "surgeon_rx": "surgeon|doctor|clinic",
+  "soldier_ai_rx": "patrol map|military|assault|occupy|raid|army|siege|attack",
+  "traveller_ai_rx": "wandering|travel|caravan|refugee|disband|deliver|smuggl",
+  "elite_mod": "KMM_Elite.mod"
+ },
+ "clashes": {
+  "_doc": "T-009 step 4: fixes for what tools/gear_freq.py reports on saves. drop_excluded: refs to items of data/catalog_excluded.json (missing mesh or skeleton, e.g. the Machinists exoskeletons of 2333.mod) leave every character. role_ceiling: a character that serves only in the listed roles is held to the max_arms of its profile role (weights of refs above it go to 1 where the slot has another option). monotony_max: a faction with at least monotony_min_npcs members gets own-culture variants in a slot until the expected share of its top item is at or below it (variant weight = monotony_weight of the slot sum; at most monotony_rounds rounds).",
+  "drop_excluded": true,
+  "role_ceiling": ["resident", "traveller"],
+  "monotony_max": 0.55,
+  "weapon_monotony_max": 0.6,
+  "monotony_min_npcs": 20,
+  "monotony_min_slot": 10,
+  "monotony_weight": 0.4,
+  "monotony_rounds": 6
+ },
+ "profiles": {
+  "_doc": "T-006 step 5 (ADR 0004): lore gear profiles per culture, built from catalog worn_by/origins/styles and gear_map data. Each culture lists what it makes (catalog origins), wears (styles), loots (origins), its arms-tier ceiling, per-role/place ceilings, plain clothing (T0-T1) share for residents and travellers, and target tier-band shares (low=T0-T1, mid=T2-T3, high=T4-T5, relic=RELIC). Wardrobe adds variants and lowers weights to hold each faction inside +-corridor; gear_map.check fails the build on any gap above corridor.",
+  "enabled": true,
+  "corridor": 0.05,
+  "freq": {"enabled": true, "min_refs": 60, "strict": false, "_why": "T-009 step 5: the newest save (data/gear_freq.json) is compared with the profile corridor and the gear map; a gap prints with its cause (data or engine spawn). strict makes a save gap a build error; off, because a save comes from an older build."},
+  "min_refs": 100,
+  "min_role_refs": 60,
+  "bands": {
+   "low": ["T0", "T1"],
+   "mid": ["T2", "T3"],
+   "high": ["T4", "T5"],
+   "relic": ["RELIC"]
+  },
+  "cultures": {
+   "uc": {
+    "_why": "United Cities samurai and nobles forge heavy lamellar plate while urban citizens and caravan hands wear plain linen and cloth.",
+    "factions": ["United Cities", "Police"],
+    "makes": ["culture:United Cities"],
+    "wears": ["plate", "chain", "rags", "leather"],
+    "loots": ["culture:The Holy Nation", "culture:Shek Kingdom", "culture:Dust Bandits", "culture:Reavers"],
+    "ceiling": "T5",
+    "plain_share": {"resident": 0.34, "traveller": 0.25},
+    "roles": {
+     "resident": {"max_arms": "T4"},
+     "traveller": {"max_arms": "T4"},
+     "guard": {"max_arms": "T5"},
+     "soldier": {"max_arms": "T5"},
+     "leader": {"max_arms": "T5"}
+    },
+    "places": {"town": {"max_arms": "T5"}, "road": {"max_arms": "T5"}, "wastes": {"max_arms": "T5"}, "remote": {"max_arms": "RELIC"}, "campaign": {"max_arms": "T5"}},
+    "shares": {"low": 0.24, "mid": 0.42, "high": 0.33, "relic": 0.01}
+   },
+   "uc_peasants": {
+    "_why": "Empire Peasants are taxed serfs and labourers in ragged workwear and patched leather, rarely owning real armour.",
+    "factions": ["Empire Peasants"],
+    "makes": ["culture:Empire Peasants", "selfmade"],
+    "wears": ["rags", "scrap", "leather"],
+    "loots": ["culture:United Cities", "culture:The Holy Nation"],
+    "ceiling": "T4",
+    "plain_share": {"resident": 0.40},
+    "roles": {"resident": {"max_arms": "T3"}, "soldier": {"max_arms": "T4"}, "leader": {"max_arms": "T4"}},
+    "places": {"town": {"max_arms": "T4"}, "road": {"max_arms": "T4"}, "remote": {"max_arms": "T4"}},
+    "shares": {"low": 0.38, "mid": 0.45, "high": 0.17, "relic": 0.00}
+   },
+   "hn": {
+    "_why": "The Holy Nation equips paladins in standardized holy plate and chain while servants and pilgrims wear plain hooded robes.",
+    "factions": ["The Holy Nation"],
+    "makes": ["culture:The Holy Nation"],
+    "wears": ["holy", "plate", "chain", "rags"],
+    "loots": ["culture:United Cities", "culture:Shek Kingdom", "culture:Flotsam Ninjas"],
+    "ceiling": "T5",
+    "plain_share": {"resident": 0.32, "traveller": 0.30},
+    "roles": {"resident": {"max_arms": "T4"}, "traveller": {"max_arms": "T4"}, "guard": {"max_arms": "T5"}, "soldier": {"max_arms": "T5"}, "leader": {"max_arms": "T5"}},
+    "places": {"town": {"max_arms": "T5"}, "road": {"max_arms": "T5"}, "remote": {"max_arms": "RELIC"}, "campaign": {"max_arms": "T5"}},
+    "shares": {"low": 0.27, "mid": 0.47, "high": 0.26, "relic": 0.00}
+   },
+   "hn_outlaws": {
+    "_why": "Holy Nation Outlaws are escaped servants and refugees in worn Okranite cloth and scavenged scraps.",
+    "factions": ["Holy Nation Outlaws"],
+    "makes": ["culture:Holy Nation Outlaws", "selfmade"],
+    "wears": ["rags", "holy", "scrap", "leather"],
+    "loots": ["culture:The Holy Nation", "culture:Flotsam Ninjas"],
+    "ceiling": "T4",
+    "plain_share": {"resident": 0.40, "traveller": 0.28},
+    "roles": {"resident": {"max_arms": "T3"}, "traveller": {"max_arms": "T3"}, "soldier": {"max_arms": "T4"}, "leader": {"max_arms": "T4"}},
+    "places": {"town": {"max_arms": "T4"}, "road": {"max_arms": "T4"}, "remote": {"max_arms": "T4"}},
+    "shares": {"low": 0.40, "mid": 0.46, "high": 0.14, "relic": 0.00}
+   },
+   "shek": {
+    "corridor": 0.13, "_corridor_why": "One profile serves four shek groups: Berserkers sit low on high-tier gear (-0.07) and Band of Bones high on it (+0.10); the supply cannot fit both with one share.",
+    "_why": "Shek warrior culture prizes heavy horned plate and battle-scarred mail, with retainers and exiles wearing rougher hides and rags.",
+    "factions": ["Shek Kingdom", "Kral's Chosen", "Berserkers", "Band of Bones"],
+    "makes": ["culture:Shek Kingdom", "culture:Kral's Chosen", "culture:Berserkers", "culture:Band of Bones"],
+    "wears": ["plate", "rags", "leather", "tribal"],
+    "loots": ["culture:The Holy Nation", "culture:United Cities", "culture:Dust Bandits"],
+    "ceiling": "T5",
+    "plain_share": {"resident": 0.28, "traveller": 0.25},
+    "roles": {"resident": {"max_arms": "T4"}, "traveller": {"max_arms": "T4"}, "guard": {"max_arms": "T5"}, "soldier": {"max_arms": "T5"}, "leader": {"max_arms": "T5"}},
+    "places": {"town": {"max_arms": "T5"}, "road": {"max_arms": "T5"}, "wastes": {"max_arms": "T5"}, "remote": {"max_arms": "RELIC"}, "campaign": {"max_arms": "T5"}},
+    "shares": {"low": 0.25, "mid": 0.40, "high": 0.33, "relic": 0.02}
+   },
+   "tech_hunters": {
+    "_why": "Tech Hunters and Machinists outfit expedition crews in mid-tier protective dusters, masks and cybernetics, reserving relics for deep ruins.",
+    "factions": ["Tech Hunters", "Machinists"],
+    "makes": ["culture:Tech Hunters", "culture:Machinists"],
+    "wears": ["masked", "plate", "leather", "cyber", "rags"],
+    "loots": ["culture:Skeletons", "culture:Skeleton Legion", "culture:United Cities"],
+    "ceiling": "RELIC",
+    "plain_share": {"resident": 0.32, "traveller": 0.22},
+    "roles": {"resident": {"max_arms": "T4"}, "traveller": {"max_arms": "T4"}, "guard": {"max_arms": "T5"}, "soldier": {"max_arms": "T5"}, "remote": {"max_arms": "RELIC"}},
+    "places": {"town": {"max_arms": "T4"}, "road": {"max_arms": "T5"}, "wastes": {"max_arms": "T5"}, "remote": {"max_arms": "RELIC"}},
+    "shares": {"low": 0.25, "mid": 0.48, "high": 0.25, "relic": 0.02}
+   },
+   "traders": {
+    "_why": "Traders Guild and Free Traders dress merchants and porters in practical travel cloth while hiring armoured caravan guards.",
+    "factions": ["Traders Guild", "Free Traders"],
+    "makes": ["culture:Traders Guild", "culture:Free Traders"],
+    "wears": ["plate", "rags", "leather", "chain"],
+    "loots": ["culture:United Cities", "culture:Tech Hunters", "culture:Nomads"],
+    "ceiling": "T5",
+    "plain_share": {"resident": 0.28, "traveller": 0.24},
+    "roles": {"resident": {"max_arms": "T4"}, "traveller": {"max_arms": "T4"}, "guard": {"max_arms": "T5"}, "soldier": {"max_arms": "T5"}, "leader": {"max_arms": "T5"}},
+    "places": {"town": {"max_arms": "T5"}, "road": {"max_arms": "T5"}, "wastes": {"max_arms": "T5"}, "remote": {"max_arms": "RELIC"}},
+    "shares": {"low": 0.26, "mid": 0.43, "high": 0.31, "relic": 0.00}
+   },
+   "hivers_west": {
+    "corridor": 0.11, "_corridor_why": "02.12 batch J: any added variant elsewhere moves the shared repeat counters and with them the shaping draws of this 189-ref sample (gap -0.105 low, no change to Red Hive itself); was 0.09: Red Hive is a small sample (189 refs) and its soldier drones carry more hive plate than the culture average; the 01.12 wealth rows of five mod factions move the shaping draws (run without them: no gap), gap -0.084 low / +0.066 high.",
+    "_why": "Western and splinter hives rely on light shirts, wraps and cheap trade gear, with soldier drones in mid-tier hive plate.",
+    "factions": ["Western Hive", "Dark Hive", "Red Hive"],
+    "makes": ["culture:Western Hive", "selfmade"],
+    "wears": ["rags", "plate", "leather", "masked", "scrap"],
+    "loots": ["culture:Tech Hunters", "culture:Nomads"],
+    "ceiling": "T5",
+    "plain_share": {"resident": 0.38, "traveller": 0.28},
+    "roles": {"resident": {"max_arms": "T4"}, "traveller": {"max_arms": "T4"}, "guard": {"max_arms": "T5"}, "soldier": {"max_arms": "T5"}, "leader": {"max_arms": "T5"}},
+    "places": {"town": {"max_arms": "T5"}, "road": {"max_arms": "T5"}, "remote": {"max_arms": "RELIC"}},
+    "shares": {"low": 0.28, "mid": 0.47, "high": 0.23, "relic": 0.02}
+   },
+   "hivers_south": {
+    "_why": "Southern Hive is a militant caste society whose crimson soldiers field heavier carapace and forged hive plate.",
+    "factions": ["Southern Hive"],
+    "makes": ["culture:Southern Hive", "selfmade"],
+    "wears": ["plate", "rags", "carapace", "masked", "chain"],
+    "loots": ["culture:United Cities", "culture:Western Hive"],
+    "ceiling": "T5",
+    "plain_share": {"resident": 0.25},
+    "roles": {"resident": {"max_arms": "T4"}, "guard": {"max_arms": "T5"}, "soldier": {"max_arms": "T5"}, "leader": {"max_arms": "T5"}},
+    "places": {"town": {"max_arms": "T5"}, "road": {"max_arms": "T5"}, "remote": {"max_arms": "RELIC"}},
+    "shares": {"low": 0.20, "mid": 0.48, "high": 0.29, "relic": 0.03}
+   },
+   "nomads": {
+    "_why": "Nomads are desert herders and animal traders wearing sun-bleached cloth, cloaks and light leather rather than heavy plate.",
+    "factions": ["Nomads"],
+    "makes": ["culture:Nomads", "selfmade"],
+    "wears": ["rags", "leather", "plate"],
+    "loots": ["culture:Tech Hunters", "culture:The Holy Nation"],
+    "ceiling": "T4",
+    "plain_share": {"resident": 0.34, "traveller": 0.32},
+    "roles": {"resident": {"max_arms": "T3"}, "traveller": {"max_arms": "T4"}, "guard": {"max_arms": "T4"}, "leader": {"max_arms": "T4"}},
+    "places": {"town": {"max_arms": "T4"}, "road": {"max_arms": "T4"}, "remote": {"max_arms": "T4"}},
+    "shares": {"low": 0.32, "mid": 0.46, "high": 0.22, "relic": 0.00}
+   },
+   "drifters": {
+    "_why": "Drifters and Vagrants are unaffiliated wanderers in cheap cloth and worn leather, with rare heavily armed veterans out in the wastes.",
+    "factions": ["Drifters", "Vagrants"],
+    "makes": ["culture:Drifters", "selfmade"],
+    "wears": ["rags", "leather", "plate", "masked", "scrap"],
+    "loots": ["culture:Tech Hunters", "culture:Empire Peasants", "culture:United Cities"],
+    "ceiling": "T5",
+    "plain_share": {"resident": 0.40},
+    "roles": {"resident": {"max_arms": "T3"}, "bar": {"max_arms": "T4"}, "soldier": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
+    "places": {"town": {"max_arms": "T4"}, "road": {"max_arms": "T4"}, "remote": {"max_arms": "RELIC"}},
+    "shares": {"low": 0.38, "mid": 0.44, "high": 0.16, "relic": 0.02}
+   },
+   "bandits_dust": {
+    "_why": "Dust Bandits are organized borderland raiders in patched leather, scrap mail and looted desert helmets.",
+    "factions": ["Dust Bandits", "Dust Raiders", "Dust Marauders", "Dust Hunters", "Dust Reavers"],
+    "makes": ["culture:Dust Bandits", "selfmade"],
+    "wears": ["rags", "plate", "masked", "scrap", "leather"],
+    "loots": ["culture:Tech Hunters", "culture:The Holy Nation", "culture:Reavers"],
+    "ceiling": "T4",
+    "plain_share": {"resident": 0.35, "traveller": 0.35},
+    "roles": {"resident": {"max_arms": "T3"}, "traveller": {"max_arms": "T3"}, "soldier": {"max_arms": "T4"}, "leader": {"max_arms": "T4"}},
+    "places": {"town": {"max_arms": "T4"}, "road": {"max_arms": "T4"}, "wastes": {"max_arms": "T4"}, "campaign": {"max_arms": "T4"}},
+    "shares": {"low": 0.35, "mid": 0.44, "high": 0.20, "relic": 0.01}
+   },
+   "bandits_starving": {
+    "corridor": 0.10, "_corridor_why": "Starving bandits split between rags and scrap leather; the mid share is lifted by the scrap legs and boots given to poor bandits.",
+    "_why": "Starving and Hungry Bandits are desperate scavengers in tattered rags and rusted clubs, almost never holding high-tier armour.",
+    "factions": ["Starving Bandits"],
+    "makes": ["culture:Starving Bandits", "selfmade"],
+    "wears": ["rags", "scrap", "leather"],
+    "loots": ["culture:Nomads", "culture:Dust Bandits", "culture:The Holy Nation"],
+    "ceiling": "T3",
+    "plain_share": {"resident": 0.55},
+    "roles": {"resident": {"max_arms": "T2"}, "soldier": {"max_arms": "T3"}, "leader": {"max_arms": "T3"}, "remote": {"max_arms": "T3"}},
+    "places": {"town": {"max_arms": "T3"}, "road": {"max_arms": "T3"}, "wastes": {"max_arms": "T3"}, "remote": {"max_arms": "T3"}},
+    "shares": {"low": 0.59, "mid": 0.34, "high": 0.07, "relic": 0.00}
+   },
+   "bandits_blood": {
+    "_why": "Bloodraiders are ruthless desert-swamp marauders in iron masks, spiked scrap and stolen mid-tier plate.",
+    "factions": ["Bloodraiders"],
+    "makes": ["culture:Bloodraiders", "selfmade"],
+    "wears": ["masked", "plate", "rags", "scrap"],
+    "loots": ["culture:Reavers", "culture:Tech Hunters"],
+    "ceiling": "T4",
+    "plain_share": {},
+    "roles": {"soldier": {"max_arms": "T4"}, "leader": {"max_arms": "T4"}},
+    "places": {"road": {"max_arms": "T4"}, "wastes": {"max_arms": "T4"}, "remote": {"max_arms": "T4"}},
+    "shares": {"low": 0.24, "mid": 0.53, "high": 0.23, "relic": 0.00}
+   },
+   "bandits_reavers": {
+    "corridor": 0.07, "_corridor_why": "01.12: guards and soldiers of crossbow factions carry crossbows (B5); the shaping counts clothing bands only, while the map counts crossbow refs of the soldier templates too (1321 soldier refs), so high reads +0.062 (run without the crossbow roles: inside 0.05).",
+    "_why": "Reavers drill conscripted whelps in rags and iron masks while veterans wear looted carapace and heavy plate.",
+    "factions": ["Reavers", "Dark Reavers"],
+    "makes": ["culture:Reavers", "selfmade"],
+    "wears": ["masked", "plate", "carapace", "rags"],
+    "loots": ["culture:Tech Hunters", "culture:The Holy Nation", "culture:United Cities"],
+    "ceiling": "T4",
+    "plain_share": {"resident": 0.32},
+    "roles": {"resident": {"max_arms": "T3"}, "soldier": {"max_arms": "T4"}, "leader": {"max_arms": "T4"}},
+    "places": {"town": {"max_arms": "T4"}, "road": {"max_arms": "T4"}, "remote": {"max_arms": "T4"}, "campaign": {"max_arms": "T4"}},
+    "shares": {"low": 0.34, "mid": 0.44, "high": 0.21, "relic": 0.01}
+   },
+   "cannibals": {
+    "_why": "Cannibal tribes are primitive raiders in bones, hides and tattered loincloths, with only rare trophies taken from hunters.",
+    "factions": ["Canhead Exiles", "Cannibals", "Blood Butcher Tribe", "Charred Skull Tribe", "Gnawed Bone Tribe", "Bone Eater Tribe", "Meat Lord's Horde", "Rotmeat Clan", "Skull Drinker Clan"],
+    "makes": ["selfmade", "culture:Fogmen"],
+    "wears": ["tribal", "rags", "scrap", "leather"],
+    "loots": ["culture:Cannibal Hunters", "culture:Tech Hunters", "culture:The Holy Nation"],
+    "ceiling": "T4",
+    "plain_share": {"resident": 0.38},
+    "roles": {"resident": {"max_arms": "T3"}, "soldier": {"max_arms": "T4"}, "leader": {"max_arms": "T4"}, "remote": {"max_arms": "T4"}},
+    "places": {"town": {"max_arms": "T4"}, "road": {"max_arms": "T4"}, "wastes": {"max_arms": "T4"}, "remote": {"max_arms": "T4"}},
+    "corridor": 0.10, "_corridor_why": "The savage lock leaves few high items and the tribes differ widely (Canhead Exiles mostly low, Meat Lord Horde mostly mid).",
+    "shares": {"low": 0.38, "mid": 0.39, "high": 0.21, "relic": 0.02}
+   },
+   "manhunters": {
+    "_why": "Manhunters are desert slave catchers who ride light in sun leather and masks and keep the heavy plate for a few captains.",
+    "factions": ["Manhunters"],
+    "makes": ["culture:Slave Traders", "culture:United Cities"],
+    "wears": ["leather", "masked", "rags", "plate"],
+    "loots": ["culture:Shek Kingdom", "culture:The Holy Nation"],
+    "ceiling": "T5",
+    "plain_share": {"traveller": 0.26},
+    "roles": {"traveller": {"max_arms": "T4"}, "soldier": {"max_arms": "T5"}, "leader": {"max_arms": "T5"}},
+    "places": {"road": {"max_arms": "T5"}, "wastes": {"max_arms": "T5"}, "town": {"max_arms": "T5"}},
+    "shares": {"low": 0.30, "mid": 0.44, "high": 0.25, "relic": 0.01}
+   },
+   "slavers": {
+    "_why": "Slave Traders equip guards in UC-backed plate and iron masks while drivers and hunters wear lighter leather.",
+    "factions": ["Slave Traders", "Slave Hunters"],
+    "makes": ["culture:Slave Traders", "culture:United Cities"],
+    "wears": ["plate", "rags", "leather", "masked", "chain"],
+    "loots": ["culture:Tech Hunters", "culture:The Holy Nation", "culture:Shek Kingdom"],
+    "ceiling": "T5",
+    "plain_share": {"resident": 0.26, "traveller": 0.26},
+    "roles": {"resident": {"max_arms": "T4"}, "traveller": {"max_arms": "T4"}, "guard": {"max_arms": "T5"}, "soldier": {"max_arms": "T5"}, "leader": {"max_arms": "T5"}},
+    "places": {"town": {"max_arms": "T5"}, "road": {"max_arms": "T5"}, "wastes": {"max_arms": "T5"}, "remote": {"max_arms": "T5"}},
+    "shares": {"low": 0.26, "mid": 0.43, "high": 0.30, "relic": 0.01}
+   },
+   "wh_astartes": {
+    "_why": "Stranded Astartes chapters are remote-zone elites fighting almost exclusively in relic power armour and ancient Imperial arms.",
+    "factions": ["Astartes survivors", "Black Templars", "Ultramarines", "Space Wolves", "Dark Angels", "Death Watch", "Grey Knight", "The Lost Black Sanctuary"],
+    "makes": ["imperial"],
+    "wears": ["power", "plate", "masked", "cyber"],
+    "loots": ["chaos"],
+    "ceiling": "RELIC",
+    "plain_share": {},
+    "roles": {"resident": {"max_arms": "RELIC"}, "guard": {"max_arms": "RELIC"}, "soldier": {"max_arms": "RELIC"}, "leader": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
+    "places": {"town": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}, "wastes": {"max_arms": "RELIC"}},
+    "shares": {"low": 0.06, "mid": 0.22, "high": 0.11, "relic": 0.61}
+   },
+   "wh_imperial_remnants": {
+    "_why": "Imperial Expedition Remnants are stranded Guardsmen in weathered flak and carapace armour with a small reserve of expedition relics.",
+    "factions": ["Imperial Expedition Remnants"],
+    "makes": ["imperial"],
+    "wears": ["carapace", "plate", "masked", "scrap"],
+    "loots": ["chaos", "xenos"],
+    "ceiling": "RELIC",
+    "plain_share": {},
+    "roles": {"soldier": {"max_arms": "RELIC"}, "leader": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
+    "places": {"remote": {"max_arms": "RELIC"}, "wastes": {"max_arms": "RELIC"}},
+    "shares": {"low": 0.12, "mid": 0.33, "high": 0.38, "relic": 0.17}
+   },
+   "wh_chaos": {
+    "_why": "Chaos Space Marine warbands field corrupted power armour and relic weapons in remote badlands.",
+    "factions": ["Midnight Lord", "Lost Chaos Space Marines", "Blood Sacrifice", "World Eater Attack"],
+    "makes": ["chaos", "imperial"],
+    "wears": ["power", "plate", "masked"],
+    "loots": ["imperial"],
+    "ceiling": "RELIC",
+    "plain_share": {},
+    "roles": {"soldier": {"max_arms": "RELIC"}, "leader": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
+    "places": {"remote": {"max_arms": "RELIC"}, "wastes": {"max_arms": "RELIC"}},
+    "shares": {"low": 0.13, "mid": 0.14, "high": 0.03, "relic": 0.70}
+   },
+   "wh_chaos_warband": {
+    "_why": "World Devourers mix ragged cultists and auxiliaries with relic-armoured Chaos champions.",
+    "factions": ["World Devourers", "World Devourer War Gang"],
+    "makes": ["chaos", "imperial"],
+    "wears": ["power", "plate", "rags", "masked"],
+    "loots": ["imperial"],
+    "ceiling": "RELIC",
+    "plain_share": {},
+    "roles": {"resident": {"max_arms": "RELIC"}, "soldier": {"max_arms": "RELIC"}, "leader": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
+    "places": {"remote": {"max_arms": "RELIC"}, "wastes": {"max_arms": "RELIC"}},
+    "shares": {"low": 0.35, "mid": 0.20, "high": 0.22, "relic": 0.23}
+   },
+   "wh_xenos": {
+    "_why": "Greenskin warbands bolt together xenos scrap and looted carapace into mid-heavy armour, with Necrons holding ancient remote tech.",
+    "factions": ["Greenskins", "Space Necromancer - Sora Dynasty"],
+    "makes": ["xenos"],
+    "wears": ["xenos", "carapace", "plate", "tribal", "leather"],
+    "loots": ["imperial", "culture:United Cities"],
+    "ceiling": "RELIC",
+    "plain_share": {},
+    "roles": {"resident": {"max_arms": "T4"}, "guard": {"max_arms": "RELIC"}, "soldier": {"max_arms": "RELIC"}, "leader": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
+    "places": {"town": {"max_arms": "T5"}, "road": {"max_arms": "T5"}, "remote": {"max_arms": "RELIC"}},
+    "shares": {"low": 0.20, "mid": 0.55, "high": 0.24, "relic": 0.01}
+   },
+   "remote_relic": {
+    "_why": "Second Empire Skeleton Legion and ancient Skeletons patrol Ashlands and dead zones in weathered heavy plate and preserved relics.",
+    "factions": ["Skeleton Legion", "Skeletons"],
+    "makes": ["culture:Skeleton Legion", "culture:Tech Hunters"],
+    "wears": ["plate", "masked", "power"],
+    "loots": ["culture:Tech Hunters", "culture:Nomads"],
+    "ceiling": "RELIC",
+    "plain_share": {},
+    "roles": {"resident": {"max_arms": "T4"}, "soldier": {"max_arms": "RELIC"}, "leader": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
+    "places": {"town": {"max_arms": "T4"}, "road": {"max_arms": "T5"}, "wastes": {"max_arms": "RELIC"}, "remote": {"max_arms": "RELIC"}},
+    "shares": {"low": 0.23, "mid": 0.42, "high": 0.29, "relic": 0.06}
+   }
+  }
+ },
+ "_weapon_level_order_doc": "T-006 step 1: every WEAPON_MANUFACTURER of the build in quality order (index = maker_rank, 0 = worst; tools/streams/_shared.py). level = mean of its weapon models' overall level (val0 1..100, weighted by val1 chance), max = best model it can roll, grades = [model, level, chance]: the vanilla grade each maker gives (fcs.def WEAPON_MANUFACTURER weapon models). Sorted by level, then max. A maker of the build missing here (or a listed one gone) fails the build; the error prints the entry.",
+ "weapon_level_order": [
+  {"sid": "43917-rebirth.mod", "name": "animal", "mod": "rebirth.mod", "level": 0.0, "max": 0, "grades": [["animal", 0, 100]]},
+  {"sid": "5007312-Death Korps of Krieg.mod", "name": "ShovelKorp", "mod": "Death Korps of Krieg.mod", "level": 1.0, "max": 1, "grades": [["Death Korp of Krieg Shovel", 1, 100]]},
+  {"sid": "1533549-Clown.mod", "name": "Clowntown", "mod": "Clown.mod", "level": 5.0, "max": 5, "grades": [["Clown Junk", 5, 100]]},
+  {"sid": "5008371-Soulbody.mod", "name": "Broken Soul Steel Old", "mod": "Soulbody.mod", "level": 7.0, "max": 7, "grades": [["Broken SC-Old", 7, 100]]},
+  {"sid": "912-gamedata.base", "name": "Unknown", "mod": "gamedata.base", "level": 7.5, "max": 10, "grades": [["Rusted Junk", 5, 100], ["Rusting Blade", 10, 100]]},
+  {"sid": "5007497-Hive Cybernetics.mod", "name": "Cyborgs Recruits", "mod": "Hive Cybernetics.mod", "level": 10.0, "max": 10, "grades": [["Cyborg Darkiron v.1", 10, 100]]},
+  {"sid": "66-farmer bundle.mod", "name": "Farmers", "mod": "cats clothing overhaul.mod", "level": 10.0, "max": 10, "grades": [["Farmers Tools", 10, 100]]},
+  {"sid": "1535187-ShriekingBandit_Expansion.mod", "name": "Unknown Oddity", "mod": "ShriekingBandit_Expansion.mod", "level": 15.0, "max": 15, "grades": [["Poorly Preserved", 15, 100]]},
+  {"sid": "5007305-fisher folk garb.mod", "name": "Fisher Folk", "mod": "cats clothing overhaul.mod", "level": 15.0, "max": 15, "grades": [["Fisher Folk", 15, 100]]},
+  {"sid": "1535162-Hiver_Expansion.mod", "name": "Bones", "mod": "Hiver_Expansion.mod", "level": 18.1, "max": 40, "grades": [["Old Bone", 15, 50], ["Fresh Bone", 20, 47], ["Corroded Bone", 40, 3]]},
+  {"sid": "52294-rebirth.mod", "name": "-Expired-", "mod": "rebirth.mod", "level": 18.3, "max": 30, "grades": [["Rusting blade-", 5, 100], ["Merchants Blade", 20, 100], ["Industrial 007", 30, 100]]},
+  {"sid": "917-gamedata.base", "name": "Ancient", "mod": "gamedata.base", "level": 20.0, "max": 25, "grades": [["Mid-Grade Salvage", 15, 100], ["Old Refitted Blade", 20, 100], ["Refitted Blade", 25, 100]]},
+  {"sid": "1535285-Cannibal_Expansion.mod", "name": "Cannibal Scrapers", "mod": "Cannibal_Expansion.mod", "level": 21.4, "max": 40, "grades": [["Reclaimed Scrap", 20, 93], ["Restored Butchers", 40, 7]]},
+  {"sid": "1535192-Hiver_Expansion.mod", "name": "Southern Hive Armourers Tier I", "mod": "Hiver_Expansion.mod", "level": 22.3, "max": 45, "grades": [["Model I", 20, 100], ["Model II", 45, 10]]},
+  {"sid": "5000058-Bandit Variety.mod", "name": "Priest Smiths", "mod": "Kaizo.mod", "level": 25.0, "max": 30, "grades": [["3rd Class", 20, 100], ["2nd Class", 25, 100], ["1st Class", 30, 100]]},
+  {"sid": "18-ronin.mod", "name": "Ronin", "mod": "cats clothing overhaul.mod", "level": 25.0, "max": 35, "grades": [["Shikomizue Rusted", 15, 50], ["Shikomizue Refitted", 35, 50]]},
+  {"sid": "32-All those stickman things.mod", "name": "Stickman Blacksmith", "mod": "All those stickman things.mod", "level": 28.3, "max": 100, "grades": [["Stickman Mk 0", 5, 30], ["Stickman Mk I", 10, 20], ["Stickman Mk II", 25, 15], ["Stickman Mk III", 40, 11], ["Stickman Mk IV", 55, 9], ["Stickman Mk V", 70, 7], ["Stickman Mk VI", 80, 6], ["Queen Meitou", 100, 2]]},
+  {"sid": "1535172-Hiver_Expansion.mod", "name": "Hive Merchants", "mod": "Hiver_Expansion.mod", "level": 31.7, "max": 40, "grades": [["Good Quality", 15, 50], ["Super Good Quality", 40, 100]]},
+  {"sid": "5008792-Kaizo.mod", "name": "Scrapmaster Mori", "mod": "Kaizo.mod", "level": 33.0, "max": 33, "grades": [["Catun No.1", 33, 100]]},
+  {"sid": "1057-gamedata.base", "name": "Catun Scrapmaster", "mod": "gamedata.base", "level": 35.0, "max": 40, "grades": [["Catun No.1", 30, 100], ["Catun No.2", 35, 100], ["Catun No.3", 40, 100]]},
+  {"sid": "11-Dread Pirate Roberts.mod", "name": "Catun Scrapmaster copy", "mod": "Dread Pirate Roberts.mod", "level": 35.0, "max": 40, "grades": [["Catun No.1", 30, 100], ["Catun No.2", 35, 100], ["Catun No.3", 40, 100]]},
+  {"sid": "1535166-Hiver_Expansion.mod", "name": "Fogmen", "mod": "Hiver_Expansion.mod", "level": 36.2, "max": 70, "grades": [["Fresh Bone", 35, 100], ["Putrid Bone", 60, 2], ["Contaminated Bone", 70, 2]]},
+  {"sid": "1534102-Iron Spider Arm Weapon.mod", "name": "Demolished Arm", "mod": "Iron Spider Arm Weapon.mod", "level": 39.8, "max": 100, "grades": [["Trash", 10, 10], ["Broken", 35, 29], ["Decently", 40, 29], ["Good", 65, 10], ["Perfect", 80, 3], ["Unreal", 100, 1]]},
+  {"sid": "1537163-Weird recruit.mod", "name": "Who cares?!", "mod": "Weird recruit.mod", "level": 40.0, "max": 40, "grades": [["Unique", 40, 100]]},
+  {"sid": "23-MotokoTheHuntress.mod", "name": "Catun Scrapmaster", "mod": "MotokoTheHuntress.mod", "level": 40.0, "max": 40, "grades": [["Catun No.3", 40, 100]]},
+  {"sid": "5008334-Soulbody.mod", "name": "Broken Soul Steel Low", "mod": "Soulbody.mod", "level": 40.0, "max": 40, "grades": [["Broken SC-Low", 40, 100]]},
+  {"sid": "5008335-Soulbody.mod", "name": "Soul Steel Low", "mod": "Soulbody.mod", "level": 40.0, "max": 40, "grades": [["SC-Low", 40, 100]]},
+  {"sid": "5007382-Rygel Zool Race.mod", "name": "Cyborgs Guards", "mod": "Hive Cybernetics.mod", "level": 40.0, "max": 50, "grades": [["Cyborg Darkiron v.3", 30, 100], ["Cyborg Darkiron v.4", 40, 100], ["Cyborg Darkiron v.5", 50, 100]]},
+  {"sid": "1535178-Hiver_Expansion.mod", "name": "Hive Armourers Tier I", "mod": "Hiver_Expansion.mod", "level": 41.7, "max": 45, "grades": [["Hasty Production", 25, 20], ["Basic Production", 45, 100]]},
+  {"sid": "1535291-Cannibal_Expansion.mod", "name": "Cannibal Butchers", "mod": "Cannibal_Expansion.mod", "level": 44.8, "max": 85, "grades": [["Restored Butchers", 40, 100], ["Butchers Favorite", 65, 18], ["Butchers Pride", 85, 3]]},
+  {"sid": "1535195-Hiver_Expansion.mod", "name": "Southern Hive Armourers Tier II", "mod": "Hiver_Expansion.mod", "level": 46.8, "max": 65, "grades": [["Model II", 45, 100], ["Model III", 65, 10]]},
+  {"sid": "1163-gamedata.base", "name": "Truth Two-", "mod": "gamedata.base", "level": 47.5, "max": 55, "grades": [["Mk 0", 40, 100], ["Mk IV", 45, 100], ["Mk V", 50, 100], ["Mk VI", 55, 100]]},
+  {"sid": "1535175-Hiver_Expansion.mod", "name": "Hive Armourers Tier II", "mod": "Hiver_Expansion.mod", "level": 48.3, "max": 65, "grades": [["Basic Production", 45, 100], ["Advanced Production", 65, 20]]},
+  {"sid": "1535189-ShriekingBandit_Expansion.mod", "name": "Screamers", "mod": "ShriekingBandit_Expansion.mod", "level": 49.3, "max": 90, "grades": [["Preserved ", 45, 100], ["Well preserved", 65, 20], ["Astonishing", 90, 3]]},
+  {"sid": "1535198-ShriekingBandit_Expansion.mod", "name": "Screechers", "mod": "ShriekingBandit_Expansion.mod", "level": 49.3, "max": 90, "grades": [["Unorthodox ", 45, 100], ["Oddity", 65, 20], ["Astonishing Oddity ", 90, 3]]},
+  {"sid": "5007299-Mutilator.mod", "name": "Mysterious", "mod": "ChildrenOfKenshi.mod", "level": 50.0, "max": 50, "grades": [["Mysterious", 50, 100]]},
+  {"sid": "37-AnnexFishmanIsland.mod", "name": "South Hive Exiles", "mod": "AnnexFishmanIsland.mod", "level": 50.0, "max": 60, "grades": [["Weathered I", 40, 100], ["Weathered II", 50, 100], ["Weathered III", 60, 100]]},
+  {"sid": "927-gamedata.base", "name": "Skeleton Smiths", "mod": "gamedata.base", "level": 55.0, "max": 60, "grades": [["Mk I", 50, 100], ["Mk II", 55, 100], ["Mk III", 60, 100]]},
+  {"sid": "5007371-Rygel Zool Race.mod", "name": "Cyborgs", "mod": "Hive Cybernetics.mod", "level": 55.0, "max": 100, "grades": [["Cyborg Darkiron v.1", 10, 100], ["Cyborg Darkiron v.2", 20, 100], ["Cyborg Darkiron v.3", 30, 100], ["Cyborg Darkiron v.4", 40, 100], ["Cyborg Darkiron v.5", 50, 100], ["Cyborg Darkiron v.6", 60, 100], ["Cyborg Darkiron v.7", 70, 100], ["Cyborg Darkiron v.8", 80, 100], ["Cyborg Darkiron v.9", 90, 100], ["Cyborg Darkiron v.10", 100, 100]]},
+  {"sid": "PLAYER_WEAPONS", "name": "Homemade", "mod": "gamedata.base", "level": 55.3, "max": 97, "grades": [["Rusted Junk", 5, 100], ["Rusting Blade", 10, 100], ["Mid-Grade Salvage", 15, 100], ["Old Refitted Blade", 20, 100], ["Refitted Blade", 25, 100], ["Catun No.1", 30, 100], ["Catun No.2", 35, 100], ["Catun No.3", 40, 100], ["Mk I", 50, 100], ["Mk II", 55, 100], ["Mk III", 60, 100], ["V1.05a", 65, 100], ["Edge Type 1", 70, 100], ["Edge Type 2", 75, 100], ["HBSC-Low", 75, 100], ["HSC-Low", 76, 100], ["Edge Type 3", 80, 100], ["Edge Type 4", 90, 100], ["HBSC-High", 94, 100], ["HSC-High", 95, 100], ["HMSC-Overload", 97, 100]]},
+  {"sid": "5007383-Rygel Zool Race.mod", "name": "Cyborgs Elite", "mod": "Hive Cybernetics.mod", "level": 60.0, "max": 70, "grades": [["Cyborg Darkiron v.5", 50, 100], ["Cyborg Darkiron v.6", 60, 100], ["Cyborg Darkiron v.7", 70, 100]]},
+  {"sid": "20-HeatCoilCleaver.mod", "name": "Errol Scav-Tech", "mod": "HeatCoilCleaver.mod", "level": 65.0, "max": 65, "grades": [["V1.05a", 65, 100]]},
+  {"sid": "1535197-Hiver_Expansion.mod", "name": "Southern Hive Armourers Tier III", "mod": "Hiver_Expansion.mod", "level": 65.9, "max": 75, "grades": [["Model III", 65, 100], ["Model IV", 75, 10]]},
+  {"sid": "13-Wooden Handles.mod", "name": "Hivers", "mod": "Wooden Handles.mod", "level": 70.0, "max": 70, "grades": [["Hiver Polearms", 70, 100]]},
+  {"sid": "11-wooden_staff.mod", "name": "Hive Artisans", "mod": "wooden_staff.mod", "level": 75.0, "max": 75, "grades": [["Hiver Artisanship", 75, 100]]},
+  {"sid": "5008343-Soulbody.mod", "name": "Broken Soul Steel High", "mod": "Soulbody.mod", "level": 75.0, "max": 75, "grades": [["Broken SC-High", 75, 100]]},
+  {"sid": "5008344-Soulbody.mod", "name": "Soul Steel High", "mod": "Soulbody.mod", "level": 75.0, "max": 75, "grades": [["SC-High", 75, 100]]},
+  {"sid": "5008485-Rusty Raiders FACTION.mod", "name": "Piston", "mod": "Rusty Raiders FACTION.mod", "level": 75.0, "max": 75, "grades": [["Reforged Meitou", 75, 100]]},
+  {"sid": "1070-gamedata.base", "name": "Edgewalkers", "mod": "gamedata.base", "level": 75.0, "max": 80, "grades": [["Edge Type 1", 70, 100], ["Edge Type 2", 75, 100], ["Edge Type 3", 80, 100]]},
+  {"sid": "14-MysteriousWanderer.mod", "name": "Edgewalkers", "mod": "MysteriousWanderer.mod", "level": 80.0, "max": 80, "grades": [["Edge Type 3", 80, 100]]},
+  {"sid": "2024-TEXT TEXTURE.mod", "name": "Bloodlust", "mod": "TEXT TEXTURE.mod", "level": 88.0, "max": 88, "grades": [["Blood Blade", 88, 100]]},
+  {"sid": "1522-TEXT TEXTURE.mod", "name": "Man-Eating Shark Armor", "mod": "TEXT TEXTURE.mod", "level": 90.0, "max": 90, "grades": [["Man-Eating Shark Armor", 90, 100]]},
+  {"sid": "43-40K Necrons.mod", "name": "Necromancer's Blade", "mod": "40K Necrons.mod", "level": 90.0, "max": 90, "grades": [["Necromancer Phase Sword", 90, 100]]},
+  {"sid": "1535296-Cannibal_Expansion.mod", "name": "Deadcat Butchers", "mod": "Cannibal_Expansion.mod", "level": 93.0, "max": 93, "grades": [["Butchers Masterwork", 93, 100]]},
+  {"sid": "1124-TEXT TEXTURE.mod", "name": "Chainsaw Sword Armor", "mod": "TEXT TEXTURE.mod", "level": 95.0, "max": 95, "grades": [["Astartes Armed Forces", 95, 100]]},
+  {"sid": "135-TEXT TEXTURE.mod", "name": "Iron Warrior - Collector", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Iron Warrior Collector", 100, 100]]},
+  {"sid": "1518-TEXT TEXTURE.mod", "name": "Man-eating Shark Relics", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Raven Sacred Relics", 100, 100]]},
+  {"sid": "1533850-Wooden Katana.mod", "name": "Ebony", "mod": "Katanas and Firelock CN.mod", "level": 100.0, "max": 100, "grades": [["Ebony material", 100, 100]]},
+  {"sid": "1533865-wild_fit.mod", "name": "Unknown", "mod": "wild_fit.mod", "level": 100.0, "max": 100, "grades": [["Ancient goods", 100, 100]]},
+  {"sid": "1535180-Hiver_Expansion.mod", "name": "Hive Armourers Tier III", "mod": "Hiver_Expansion.mod", "level": 100.0, "max": 100, "grades": [["Queens Tribute", 100, 100]]},
+  {"sid": "1535239-Hiver_Expansion.mod", "name": "Southern Hive Armourers Tier IV", "mod": "Hiver_Expansion.mod", "level": 100.0, "max": 100, "grades": [["Model V", 100, 100]]},
+  {"sid": "1721-TEXT TEXTURE.mod", "name": "brand", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Slaying Dragon", 100, 100]]},
+  {"sid": "189-TEXT TEXTURE.mod", "name": "Black Templar Armament", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Black Templar Armament", 100, 100]]},
+  {"sid": "2011-TEXT TEXTURE.mod", "name": "Khorne Chaos Armament", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["World Eater Chainsaw Axe", 100, 100]]},
+  {"sid": "2013-TEXT TEXTURE.mod", "name": "Chainsaw Axe Armor", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Chainsaw Axe", 100, 100]]},
+  {"sid": "2015-TEXT TEXTURE.mod", "name": "Khorne Chainsaw Sword Armor", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["World Eater Chainsaw", 100, 100]]},
+  {"sid": "22-tengu.mod", "name": "Tengu Slave", "mod": "tengu.mod", "level": 100.0, "max": 100, "grades": [["Tengu Sword", 100, 100]]},
+  {"sid": "230-KillerRobot.mod", "name": "野狼", "mod": "KillerRobot.mod", "level": 100.0, "max": 100, "grades": [["旧斩龙", 100, 100]]},
+  {"sid": "238-TEXT TEXTURE.mod", "name": "Black Sanctuary - Relics", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Black Sanctuary Relics", 100, 100]]},
+  {"sid": "2830-TEXT TEXTURE.mod", "name": "Power sword armed", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Standard Power Sword", 100, 100]]},
+  {"sid": "3045-TEXT TEXTURE.mod", "name": "Powerful Fist Armed", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Power Boxing Gloves", 100, 100]]},
+  {"sid": "3052-TEXT TEXTURE.mod", "name": "Powered Claw Armor", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Chaotic Power Claw", 100, 100]]},
+  {"sid": "3057-TEXT TEXTURE.mod", "name": "Lightning Claw Armor", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Lightning Claw", 100, 100]]},
+  {"sid": "3062-TEXT TEXTURE.mod", "name": "Power Hammer Armor", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Thunder", 100, 100]]},
+  {"sid": "3066-TEXT TEXTURE.mod", "name": "Imperial Guard - Powered Halberd", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Imperial Guard", 100, 100]]},
+  {"sid": "31-40K Necrons.mod", "name": "Necromancer's Halberd", "mod": "40K Necrons.mod", "level": 100.0, "max": 100, "grades": [["Phase Halberd", 100, 100]]},
+  {"sid": "3834-TEXT TEXTURE.mod", "name": "Bloody Armed", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Blood Blade", 100, 100]]},
+  {"sid": "3849-TEXT TEXTURE.mod", "name": "Midnight Lord's Blade", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Flesh and blood armed", 100, 100]]},
+  {"sid": "44-Companion Quest - Morse.mod", "name": "Remorse", "mod": "Companion Quest - Morse.mod", "level": 100.0, "max": 100, "grades": [["Meitou", 100, 100]]},
+  {"sid": "453-TEXT TEXTURE.mod", "name": "Death Watch", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Death Watch Armed Forces", 100, 100]]},
+  {"sid": "455-TEXT TEXTURE.mod", "name": "Deathwatch - Black Shield Captain", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Death Watch Relics", 100, 100]]},
+  {"sid": "458-TEXT TEXTURE.mod", "name": "Death Watch - Thorfinn", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Space Wolf Armed", 100, 100]]},
+  {"sid": "5007384-Rygel Zool Race.mod", "name": "Cyborgs Zool", "mod": "Hive Cybernetics.mod", "level": 100.0, "max": 100, "grades": [["Cyborg Darkiron v.10", 100, 100]]},
+  {"sid": "5008336-Soulbody.mod", "name": "Soul Steel Overload", "mod": "Soulbody.mod", "level": 100.0, "max": 100, "grades": [["SC-Overload", 100, 100]]},
+  {"sid": "51-ChaosDivineHost.mod", "name": "Plaguebearer of Nurgle / Weapon Grade", "mod": "ChaosDaemonsStandalone.mod", "level": 100.0, "max": 100, "grades": [["Meitou", 100, 100]]},
+  {"sid": "5132360-Dark Hive.mod", "name": "Ominous Bone", "mod": "Dark Hive.mod", "level": 100.0, "max": 100, "grades": [["Old Fossil", 100, 100]]},
+  {"sid": "52288-rebirth.mod", "name": "Cross", "mod": "rebirth.mod", "level": 100.0, "max": 100, "grades": [["Meitou", 100, 100]]},
+  {"sid": "63-KillerRobot.mod", "name": "杀戮者武器等级", "mod": "KillerRobot.mod", "level": 100.0, "max": 100, "grades": [["Meitou", 100, 100]]},
+  {"sid": "65-ChaosDivineHost.mod", "name": "Daemonette of Slaanesh / Weapon Grade", "mod": "ChaosDaemonsStandalone.mod", "level": 100.0, "max": 100, "grades": [["Meitou", 100, 100]]},
+  {"sid": "711-TEXT TEXTURE.mod", "name": "Relic - Forbidden Weapon", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Atwell", 100, 100]]},
+  {"sid": "79-ChaosDivineHost.mod", "name": "Bloodletter of Khorne / Weapon Grade", "mod": "ChaosDaemonsStandalone.mod", "level": 100.0, "max": 100, "grades": [["Meitou", 100, 100]]},
+  {"sid": "950-TEXT TEXTURE.mod", "name": "Gray Knight Armed - Power Halberd", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Gray Knight Power Halberd", 100, 100]]},
+  {"sid": "954-TEXT TEXTURE.mod", "name": "Gray Knight Armed - Power Sword", "mod": "TEXT TEXTURE.mod", "level": 100.0, "max": 100, "grades": [["Grey Knight Power Sword", 100, 100]]}
+ ]
+}

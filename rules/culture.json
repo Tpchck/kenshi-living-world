@@ -1,0 +1,42 @@
+{
+ "_doc": "Faction culture passport (B4 I12, first step 2026-11-15): explicit overrides of archetype/ambition/relations where the derivation by fundamental type or by name breaks the meaning. Read by: tools/streams/behavior.py (archetype_of, plan_world_relations - the relations matrix), tools/streams/wardrobe.py (personal items by archetype), tools/conductor/gen_conductor.py (archetype and ambition of the conductor model). The key is the faction name IN THE DATA (before the rename fix.rename_auto: KMM_Fix loads last), display is the name the player sees. Fields: archetype - instead of behavior.json archetype_by_name/override_by_name/ftype; ambition - the conductor model's ambition; only_vs - the archetype matrix is not applied to this faction, only vs_archetype/vs_name are written; vs_archetype {archetype: value} and vs_name {name: value} - like the behavior exceptions (both ways, with no relation or an opposite sign), but over all members of the archetype. Creates no new factions.",
+ "factions": {
+  "失控": {
+   "display": "Rogue Constructs",
+   "archetype": "robot",
+   "ambition": "revenge",
+   "only_vs": true,
+   "vs_archetype": {"robot": 30, "trader": -80, "state": -80, "settler": -60, "religion": -80},
+   "why": "B4 N3: the guard of the killer robot laboratory (KillerRobot), ftype CIVILIAN -> was derived as settler and befriended Free Traders (+17). Escaped constructs: default -100 from the mod stays, kin - skeletons/Old Machines (+30), traders and states are enemies; the ambition is revenge on the creators (the UC laboratory, -200 to United Cities from the mod)"
+  },
+  "Space Necromancer - Sora Dynasty": {
+   "display": "Space Necromancer - Sora Dynasty",
+   "archetype": "robot",
+   "vs_archetype": {"robot": 20, "imperium": -100, "religion": -80, "state": -50, "trader": -50, "settler": -30},
+   "vs_name": {"Tech Hunters": -60},
+   "why": "B4 N8/I6: Necrons are ancient machines, kin of skeletons (not xeno): they do not fight skeletons and Old Machines (+20 instead of robot|robot 60), the Imperium and the faith are mortal enemies as before for xeno, Tech Hunters are grave robbers (-60)"
+  },
+  "Greenskins": {
+   "display": "Greenskins",
+   "archetype": "xeno",
+   "vs_name": {"Slave Traders": 30, "Slave Hunters": 20, "Shek Kingdom": -40},
+   "why": "B4 N8/I7: the orcs had not a single ally. Trade partners - slave traders (they buy slave porters); Shek - a worthy enemy (-40: enmity, not slaughter); the rest - the xeno matrix"
+  },
+  "The Holy Nation": {
+   "display": "The Holy Nation",
+   "vs_archetype": {"imperium": -10},
+   "why": "B4 N5: the matrix religion|imperium +10 contradicted docs/LORE_ASTARTES.md (orders -> HN -10, \"not enmity\"). The owner's intent is ASTARTES.md: HN -> power armour -10 both ways (explicit, since |-10| < min_delta the matrix does not write it). The matrix religion|imperium is set to -10 there too"
+  },
+  "Empire Ronin": {"display": "Empire Ronin", "archetype": "bandit", "group": "one_world", "why": "F6 one world: Bandit Variety ronin clan (own squads Empire Ronin (Inaba/Nagata/Sanda/Tengu/Yoshinaga), leader from Bandit Variety, not-real faction with default 0 and no relations): masterless swordsmen of a bandit mod take the bandit archetype so the matrix gives them enemies and trade partners like other raiders"},
+  "Inaba Ronin": {"display": "Inaba Ronin", "archetype": "bandit", "group": "one_world", "why": "F6 one world: Bandit Variety ronin clan (own squads Empire Ronin (Inaba/Nagata/Sanda/Tengu/Yoshinaga), leader from Bandit Variety, not-real faction with default 0 and no relations): masterless swordsmen of a bandit mod take the bandit archetype so the matrix gives them enemies and trade partners like other raiders"},
+  "Nagata Ronin": {"display": "Nagata Ronin", "archetype": "bandit", "group": "one_world", "why": "F6 one world: Bandit Variety ronin clan (own squads Empire Ronin (Inaba/Nagata/Sanda/Tengu/Yoshinaga), leader from Bandit Variety, not-real faction with default 0 and no relations): masterless swordsmen of a bandit mod take the bandit archetype so the matrix gives them enemies and trade partners like other raiders"},
+  "Sanda Ronin": {"display": "Sanda Ronin", "archetype": "bandit", "group": "one_world", "why": "F6 one world: Bandit Variety ronin clan (own squads Empire Ronin (Inaba/Nagata/Sanda/Tengu/Yoshinaga), leader from Bandit Variety, not-real faction with default 0 and no relations): masterless swordsmen of a bandit mod take the bandit archetype so the matrix gives them enemies and trade partners like other raiders"},
+  "Yoshinaga Ronin": {"display": "Yoshinaga Ronin", "archetype": "bandit", "group": "one_world", "why": "F6 one world: Bandit Variety ronin clan (own squads Empire Ronin (Inaba/Nagata/Sanda/Tengu/Yoshinaga), leader from Bandit Variety, not-real faction with default 0 and no relations): masterless swordsmen of a bandit mod take the bandit archetype so the matrix gives them enemies and trade partners like other raiders"}
+ },
+ "twins": {
+  "enabled": true,
+  "skip_names": [],
+  "twin_canon_value": 100,
+  "_doc": "B4 N4/I3: faction twins with one name from different mods that fix.faction_merge does not merge (different relations or ftype). behavior aligns the twin's policy to the canonical one (vanilla > more references > real - like faction_merge): the twin's relations to all = the canon's relations (explicit + matrix), everyone's relations to the twin = their relations to the canon, default relation = as the canon's, twin<->canon = twin_canon_value. Members and references are not touched (fix.faction_merge merges them if after the alignment the relations match and the ftype is the same)."
+ }
+}

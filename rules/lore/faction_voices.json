@@ -1,0 +1,299 @@
+{
+ "_doc": "Voices for the branch \"What is the word on the world?\" beyond diplo_lore.json. named: one unique character, matched by name and source mod. generic: non-unique characters (sids); every instance speaks the lines, so the text is the voice of an ordinary member of the group. Characters and factions were taken from squads the world spawns (tools/gear_reach.py logic). Built at the very end of the diplo stream (tools/streams/diplo.py voices_build) so record ids of earlier dialogues never move; append new entries at the end only. Mercenary Guild has no entry: its captains hire out squads, and the vanilla hiring talk must not compete with a voice.",
+ "named": [
+  {
+   "name": "Yabuta Chief",
+   "mod": "rebirth.mod",
+   "faction": "Yabuta Outlaws",
+   "hook": "State your business. I do not repeat myself.",
+   "world": "We take what the roads carry and leave the walls alone. Lately the roads carry more iron than grain, and more strangers than caravans.",
+   "relics": "Alien steel sells dear and cannot be mended. I take the buyer's coin and let him learn the rest himself."
+  },
+  {
+   "name": "Manhunter Boss",
+   "mod": "rebirth.mod",
+   "faction": "Manhunters",
+   "hook": "Speak. Someone always has a price on his head, and it may be yours.",
+   "world": "Bounties pay while the world is rotten, and it is rotten. More wanderers every season. More names worth collecting.",
+   "relics": "A man in strange armour is worth more alive in a cell than dead in a ditch. I ask a fair price either way."
+  },
+  {
+   "name": "Black Dog Boss",
+   "mod": "Kaizo.mod",
+   "faction": "Black Dog",
+   "hook": "Not many walk up to my door. Say it quickly.",
+   "world": "The dogs eat when the caravans run. They run less each season, so the dogs get thinner and meaner. That is the whole world to me.",
+   "relics": "Strange gear off a dead stranger is a good bone. I do not ask where it was forged. I ask who will pay for it."
+  },
+  {
+   "name": "General Screamer (The True)",
+   "mod": "rebirth.mod",
+   "faction": "Cyber Punks",
+   "hook": "A voice. Organic. State your purpose.",
+   "world": "The old world fell and we remain. The soft ones fight over its ruins and call it history. We keep the records.",
+   "relics": "The strangers carry fragments of another war. We have no use for their faith. We study how their metal wears, and it wears."
+  },
+  {
+   "name": "Blue Oni",
+   "mod": "Oni.mod",
+   "faction": "Oni",
+   "hook": "You stand before the Oni. Be sure of your reason.",
+   "world": "The old codes are dust and the strong take what they like. A warrior without a master walks a hard road. We walk it anyway.",
+   "relics": "A blade from another sky is a fine thing, until it breaks. Then it is only metal. A true edge is the one you can mend."
+  },
+  {
+   "name": "Poacher Kingpin",
+   "mod": "Sailback.mod",
+   "faction": "Sailback Poachers",
+   "hook": "You have the look of someone who wants a hide. Or a guide.",
+   "world": "The beasts get fewer and the buyers more desperate. Scrap men and strangers push into my grounds. Good hunting is rare now.",
+   "relics": "A hide that stops a blade is worth more than gold. Armour off those strangers is the best hide there is. It does not grow back."
+  },
+  {
+   "name": "Ludin",
+   "mod": "Towns Expansion.mod",
+   "faction": "The Fallen Gang",
+   "hook": "You are far from home, or you are lost. Which?",
+   "world": "The Gang fell once, and we remember. We keep to our own corner, take our share, and watch who comes through.",
+   "relics": "Strange armour fetches a good price and an early grave. I would rather count the coin than wear the cloth."
+  },
+  {
+   "name": "The Black Butcher",
+   "mod": "Side Quest.mod",
+   "faction": "The Black Butcher",
+   "hook": "Meat does not wait. Say your piece.",
+   "world": "There is plenty of meat now, if one is not particular. More travellers, more strangers, more of everything that bleeds.",
+   "relics": "I have seen those strangers up close. Their blood is red like the rest. Their gear is the only part of them that lasts."
+  },
+  {
+   "name": "Leander",
+   "mod": "Kaizo.mod",
+   "faction": "Holy Nation Outlaws",
+   "hook": "You are no inquisitor. Good. Speak low.",
+   "world": "I left the Nation because its law turned on its own. We live in the cracks of its borders, and the cracks widen.",
+   "relics": "The Nation calls relics unclean and burns what it finds. I wore the faith once. I know how hot its fire runs."
+  },
+  {
+   "name": "Baron Samedi",
+   "mod": "Bounties Galore.mod",
+   "faction": "Cannibals",
+   "hook": "Closer. I hear better than I see.",
+   "world": "The plains are ours and the hunting is good. The strangers who fall out of nowhere taste of iron, but they feed us well enough.",
+   "relics": "Their shining gear does not rot. The old ones call it cursed. I say a curse can be carried by someone else."
+  },
+  {
+   "name": "Turtle Lady",
+   "mod": "Band of Exiles.mod",
+   "faction": "Swampers",
+   "hook": "Mind the mud. The swamp bites back. What do you want?",
+   "world": "We hold the shallows and the stilt huts. The wide world argues over iron and gods. Here we argue over who patches the roof.",
+   "relics": "A strange blade came out of the mud once. It cut well, then it cracked. The swamp keeps what it takes."
+  },
+  {
+   "name": "Jon",
+   "mod": "Towns Expansion.mod",
+   "faction": "Bounty Hunters",
+   "hook": "If you are not a mark, speak. If you are, run.",
+   "world": "Work is steady. The roads fill with desperate men and every desperate man ends up with a price. The strangers are the worst for it.",
+   "relics": "Relic gear on a bounty is a good sign. The one wearing it is dangerous, and the pay reflects it. It wears out like anything else."
+  },
+  {
+   "name": "Raidriar",
+   "mod": "Towns Expansion.mod",
+   "faction": "Vagrants",
+   "hook": "Spare a coin? No? Then a word. Words are cheaper.",
+   "world": "We walk the edges. Nobody keeps vagrants, nobody feeds them. The roads are worse now, so we walk faster.",
+   "relics": "Strange iron on the roads makes targets of men. We pick over what is left. It is heavy, and nobody here can mend it."
+  },
+  {
+   "name": "Sand Ninja Oni",
+   "mod": "Dialogue.mod",
+   "faction": "Sand ninjas",
+   "hook": "Quiet. The dunes carry sound further than you think.",
+   "world": "The desert favours those who move unseen. Cities and Nation both leave us alone. We would like to keep it that way.",
+   "relics": "We swear no oath to strangers and none to their steel. A blade that wears out is a lesson. The desert teaches better."
+  }
+ ],
+ "generic": [
+  {
+   "faction": "Drifters",
+   "characters": [
+    "62657-Dialogue.mod",
+    "5007300-Dadao.mod"
+   ],
+   "names": [
+    "Traveller",
+    "Ancient Adventurer"
+   ],
+   "hook": "Another traveller. Sit if you like. The road is long.",
+   "world": "Drifters go where the work is. These days the work is thin and the roads are worse. I keep walking and I keep my back to a wall.",
+   "relics": "I have seen men in strange armour on the road. They do not talk and they do not trade. I give them room and I do not follow."
+  },
+  {
+   "faction": "Empire Peasants",
+   "characters": [
+    "465-gamedata.base",
+    "1532886-__world reactions NE.mod"
+   ],
+   "names": [
+    "Citizen",
+    "Displaced Peasant"
+   ],
+   "hook": "I have crops to see to. What do you want?",
+   "world": "We farm, we pay the tax, we bury our own. Rents rise and the soldiers are few. Some of us wonder who the walls are for.",
+   "relics": "Relics. I have heard the word. Metal from the dust that nobody can fix. A plough is better. It can be mended with a hammer."
+  },
+  {
+   "faction": "Nomads",
+   "characters": [
+    "4007-gamedata.base"
+   ],
+   "names": [
+    "Goat Herder"
+   ],
+   "hook": "The herd moves, so I move. Talk while we walk.",
+   "world": "We follow the grass and the water. Fewer wells now, more strangers at the ones that remain. I count my goats twice.",
+   "relics": "Strange armour is a burden. No beast can carry it and no smith will mend it. I leave it where it lies."
+  },
+  {
+   "faction": "Swampers",
+   "characters": [
+    "51837-rebirth.mod"
+   ],
+   "names": [
+    "Swamper Gate Guard"
+   ],
+   "hook": "State your name and business. The gate is watched.",
+   "world": "The swamp hides us and feeds us. The wide world sends traders and trouble in equal measure. We close the gate at night.",
+   "relics": "I have heard of arms that never rust, from some other war. Out here everything rusts. I would rather trust a good net."
+  },
+  {
+   "faction": "Anti-Slavers",
+   "characters": [
+    "62177-rebirth.mod",
+    "62176-rebirth.mod"
+   ],
+   "names": [
+    "Anti-Slaver unarmed",
+    "Anti-Slaver Jonin"
+   ],
+   "hook": "You do not wear a collar. Good. What do you need?",
+   "world": "We free those we can and bury those we cannot. The slavers grow bolder each season, and the cities look away.",
+   "relics": "The strangers' gear changes nothing for a man in chains. A sharp blade and a quiet night do more. I take either, from any hand."
+  },
+  {
+   "faction": "Dust Bandits",
+   "characters": [
+    "5003637-Bandit Variety.mod",
+    "5003630-Bandit Variety.mod"
+   ],
+   "names": [
+    "Dust Lord",
+    "Dust Raider"
+   ],
+   "hook": "Your pack looks heavy. Perhaps you will share the load.",
+   "world": "The caravans thin out and the dust gets thicker. We take what is left and move before the patrols arrive.",
+   "relics": "Strange iron from the dunes fetches coin in the right town. I will pull it off a corpse and not ask where it fell from."
+  },
+  {
+   "faction": "Shrieking Bandits",
+   "characters": [
+    "42237-rebirth.mod",
+    "5007295-Monster_Helmet.mod"
+   ],
+   "names": [
+    "Shrieking Bandit",
+    "Shrieking Bandit"
+   ],
+   "hook": "Hear that? It means we are near. Do not run.",
+   "world": "The forest sings and we sing with it. The world outside is loud and hungry. Ours is louder and hungrier.",
+   "relics": "Strange armour carries a voice too. I hear it at night, and I do not wear it. Others do. They scream longer than the rest."
+  },
+  {
+   "faction": "Starving Bandits",
+   "characters": [
+    "1303-gamedata.base"
+   ],
+   "names": [
+    "Hungry bandit leader"
+   ],
+   "hook": "Food. Do you have food? Then talk.",
+   "world": "There is nothing left to take and fewer to take it from. We eat what we find and watch the road. Hunger makes the world small.",
+   "relics": "Gear is not food. I cannot eat a relic. I will trade it for bread if the right man asks."
+  },
+  {
+   "faction": "Berserkers",
+   "characters": [
+    "42259-rebirth.mod"
+   ],
+   "names": [
+    "Berserker"
+   ],
+   "hook": "You smell of fear. Or of money. Both are welcome.",
+   "world": "The Shek keep the old ways and we keep the older. Fight or flee, nothing else matters. Strangers bring better fights.",
+   "relics": "A relic is a blade that tires before its master. I prefer a rusty axe and a full heart."
+  },
+  {
+   "faction": "Rebel Swordsmen",
+   "characters": [
+    "1532901-__world reactions NE.mod"
+   ],
+   "names": [
+    "Rebel Captain"
+   ],
+   "hook": "Keep your voice down. The walls have ears.",
+   "world": "We fight for the farms and against the chains. The cities call us rebels. The slaves call us something else.",
+   "relics": "I would trade every strange blade for a good plain one and another honest man. Relics do not hold a line. Men do."
+  },
+  {
+   "faction": "Cyber Punks",
+   "characters": [
+    "75-Towns Expansion.mod",
+    "66-KMM_Elite.mod",
+    "67-KMM_Elite.mod"
+   ],
+   "names": [
+    "Cyborg Jonin",
+    "Cyborg Jonin",
+    "Cyborg"
+   ],
+   "hook": "Flesh, then. I have a minute. Make it short.",
+   "world": "I swapped flesh for steel and the steel has outlasted the flesh. The Hunters, the Machinists and the Free Traders deal with us. The rest look at the arm and decide.",
+   "relics": "I would take the joints and the wire and let someone else swing the sword."
+  },
+  {
+   "faction": "Desert Divers",
+   "characters": [
+    "1535101-Desert divers.mod",
+    "711569-KMM_Fix.mod"
+   ],
+   "names": [
+    "Desert Diver",
+    "Desert Diver"
+   ],
+   "hook": "Dust on your coat. You have been out there too.",
+   "world": "I have walked the Deadlands, the Iron Valleys and the Crater. The dunes keep what they bury. The Hunters and the Crab Raiders drink with us.",
+   "relics": "Out there everything is scrap that somebody once paid for. Strange gear too. I would rather keep a plain blade and a full water jug."
+  },
+  {
+   "faction": "Shem Residents",
+   "characters": [
+    "5007378-Town of Shem.mod",
+    "5007307-Town of Shem.mod",
+    "711369-KMM_Fix.mod",
+    "5007304-Town of Shem.mod",
+    "5007313-Town of Shem.mod"
+   ],
+   "names": [
+    "Shem Pacifier",
+    "Shem Town Guard",
+    "Shem Town Guard",
+    "Shem Citizen",
+    "Shem Leader"
+   ],
+   "hook": "Sukui is not hard to find. Say what you want.",
+   "world": "Dust Bandits, Dust Lords and Black Dragon ninjas all walk our dust. The Hunters and the nomads stand with us. We keep the gate manned and the sabres sharp.",
+   "relics": "I would rather carry a sabre I can replace than a blade I cannot."
+  }
+ ]
+}

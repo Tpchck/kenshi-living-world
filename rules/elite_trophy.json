@@ -1,0 +1,30 @@
+{
+ "_doc": "Shop stock follows place ceilings (tools/streams/elite_trophy.py). enabled=false: nothing is changed. tiers: catalog ARMS tiers removed when found in world sources. min_left never restores items above the place ceiling. Dry run: python -I -X utf8 tools/streams/elite_trophy.py",
+ "enabled": true,
+ "tiers": ["T5", "RELIC"],
+ "min_left": 1,
+ "legendary": {
+  "_doc": "Playtest 30.11: named shops may sell relic gear (docs/ideas/economy-map.md Legendary traders). keep_squads: the Armour King keeps the T5/RELIC pieces of its own lists whose catalog origin is not in wh_origins (the WH layer: imperial, chaos); the rest is cut as everywhere. relic_stock: a new list (fixed sid in KMM_Fix, chance in percent) of existing RELIC items of skeleton, Second Empire or Old Machines origin that the catalog also places in ruin and loot lists (ancient lab, library loot, nest loot high), pointed at by the Black Desert City skeleton shops and kept whole. Off: enabled=false.",
+  "enabled": true,
+  "wh_origins": ["imperial", "chaos"],
+  "keep_squads": ["50249-rebirth.mod"],
+  "relic_stock": [
+   {"list": "799201-KMM_Fix.mod", "name": "Black Desert relic cache", "chance": 30,
+    "squads": ["95828-__december17.mod", "56158-rebirth.mod"],
+    "items": ["5007294-Iron Fortress Armor Set.mod", "5007295-Iron Fortress Armor Set.mod", "12-Modified Samurai Armor.mod", "13-Modified Samurai Armor [RUS].mod"]}
+  ]
+ },
+ "shop_caps": {
+  "_doc": "Maximum arms tier by TOWN type; faction capitals override the type. Shared lists inherit the strictest ceiling of their trader users. Unmapped remote traders still have no RELIC/T5 stock.",
+  "capital": "T4",
+  "default": "T4",
+  "town_types": {
+   "1": "T2",
+   "2": "T3",
+   "3": "T2",
+   "5": "T3",
+   "6": "T3",
+   "7": "T3"
+  }
+ }
+}

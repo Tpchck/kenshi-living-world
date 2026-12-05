@@ -1,0 +1,785 @@
+{
+ "_doc": "CONDUCTOR v1 (tools/conductor/gen_conductor.py). params - edited by hand; factions/towns - generated.",
+ "version": 1,
+ "params": {
+  "_doc": "CONDUCTOR v1 parameters. A day = a game day.",
+  "tick_days": 2,
+  "walls_r": 1500,
+  "walls_r_doc": "Walls radius: town_info.r from TownBase:getRadius() once read (KMM_Traces gate_point), else walls_r_type by TownType (estimate until read in game), else walls_r.",
+  "walls_r_type": {"1": 1000, "2": 1800, "3": 1200, "5": 2200, "6": 1800, "7": 2200},
+  "interval": {
+   "_doc": "a big event (capture/attack on a town by \"town - leader\" pairs) once per base ± jitter days",
+   "base_days": 4,
+   "jitter_days": 2
+  },
+  "first_tick_days": 0.25,
+  "first_event_after_days": 2,
+  "player_region": {
+   "_doc": "T-015 L3: the world model works where the player can see it. Inside radius (map units) of the player's squad the big event picks a town with weight x(1 + (event_mult-1)*(1-d/radius)) and a faction whose centre is there acts with chance x(1 + (act_mult-1)*(1-d/radius)); no player position (offline, no squad) = weight 1. enabled=false switches the bias off.",
+   "enabled": true,
+   "radius": 60000,
+   "event_mult": 4,
+   "act_mult": 2
+  },
+  "attacker_weight": {
+   "exponent": 1.0
+  },
+  "outcome": {
+   "base_success": 0.35,
+   "strength_exponent": 1.0,
+   "min_success": 0.05,
+   "max_success": 0.75,
+   "capture_share": 0.4
+  },
+  "economy": {
+   "upkeep_per_strength": 0.08,
+   "strength_regen": 0.03,
+   "strength_per_wealth": 0.6,
+   "mobilized_upkeep_mult": 3.0,
+   "min_wealth": 0,
+   "collapse_strength": 5,
+   "relic_income": 10,
+   "collapse_wealth": 25,
+   "collapse_share": 0.35,
+   "income_city": 8,
+   "income_holding": 2,
+   "city_upkeep_base": 2,
+   "city_upkeep_scale": 0.08,
+   "dist_upkeep": 3,
+   "relic_floor": 0.5
+  },
+  "pop": {
+   "refill_wealth": {"poor": 0.5, "even": 1.0, "rich": 1.3}
+  },
+  "utility": {
+   "act_chance": 0.3,
+   "weights": {
+    "raid": {
+     "expansion": 1.2,
+     "enrichment": 1.0,
+     "survival": 0.3,
+     "revenge": 1.4,
+     "faith": 0.8
+    },
+    "trade": {
+     "expansion": 0.5,
+     "enrichment": 1.4,
+     "survival": 0.8,
+     "revenge": 0.4,
+     "faith": 0.6
+    },
+    "alliance": {
+     "expansion": 0.7,
+     "enrichment": 0.9,
+     "survival": 1.3,
+     "revenge": 1.0,
+     "faith": 0.7
+    },
+    "recruit": {
+     "expansion": 1.0,
+     "enrichment": 0.6,
+     "survival": 0.9,
+     "revenge": 1.0,
+     "faith": 1.0
+    },
+    "hide": {
+     "expansion": 0.2,
+     "enrichment": 0.4,
+     "survival": 1.5,
+     "revenge": 0.3,
+     "faith": 0.5
+    },
+    "capture": {
+     "expansion": 1.5,
+     "enrichment": 0.6,
+     "survival": 0.1,
+     "revenge": 1.2,
+     "faith": 1.1
+    }
+   },
+   "raid_gain": 0.12,
+   "raid_loss": 0.15,
+   "capture_min_ratio": 1.25,
+   "recruit_cost": 20,
+   "recruit_gain": 6,
+   "trade_gain": 12,
+   "pay_wealth_div": 100,
+   "raid_weight_mult": 0.6,
+   "capture_weight_mult": 1.5,
+   "betrayal_chance": 0.03,
+   "war_cooldown_days": 20
+  },
+  "bus": {
+   "_doc": "an event spreads to neighbours: range and weight by relations",
+   "radius": 120000,
+   "fear_strength_cost": 0.02,
+   "opportunism_days": 20,
+   "common_enemy_rel": 6,
+   "weak_ratio": 0.6
+  },
+  "relic": {
+   "trigger_memory_days": 30,
+   "demobilize_after_days": 60,
+   "mobilized_strength_mult": 1.6,
+   "focused_act_chance": 0.05,
+   "retaliation_days": 30
+  },
+  "treaties": {
+   "_doc": "types: nonaggression, trade, defense, military, vassal",
+   "propose_chance": 0.4,
+   "min_trust": -20,
+   "term_days": {
+    "nonaggression": 360,
+    "trade": 240,
+    "defense": 360,
+    "military": 180,
+    "vassal": 720
+   },
+   "trust_betrayal": -60,
+   "trust_unfulfilled": -25,
+   "trust_fulfilled": 10,
+   "trust_decay_per_tick": 0.5,
+   "tribute_share": 0.08,
+   "vassal_power_ratio": 2.5,
+   "help_cost": 0.1,
+   "break_rel": -30,
+   "relation_on_sign": {
+    "nonaggression": 10,
+    "trade": 15,
+    "defense": 25,
+    "military": 40,
+    "vassal": 20
+   },
+   "relation_on_betrayal": -60,
+   "help_cooldown_days": 30
+  },
+  "materialize": {
+   "_doc": "materialization in game (KenshiLua); everything under pcall, flags switch off",
+   "window_seconds": 15,
+   "min_distance": 1500,
+   "use_on_screen": true,
+   "use_line_of_sight": true,
+   "los_max_distance": 4000,
+   "relations_enabled": true,
+   "dispatch_enabled": true,
+   "dispatch_max_per_day": 1,
+   "dispatch_squad_size": 6
+  },
+  "chronicle_path": "C:/KenshiModMap/logs/chronicle.log",
+  "unrest": {
+   "base": 0.04,
+   "decay": 0.02,
+   "garrison_ref": 150,
+   "city_capture_mult": 0.7
+  },
+  "seed": {
+   "_doc": "world seed: a random lore starting state of every new game (WORLD_FLOW §1)",
+   "strength_jitter": 0.25,
+   "wealth_jitter": 0.3,
+   "rel_jitter": 12,
+   "rel_lock": 50,
+   "ambition_shuffle": 0.15,
+   "ore_city": [
+    2500,
+    6000
+   ],
+   "ore_holding": [
+    1200,
+    4000
+   ],
+   "ore_mine": [
+    3000,
+    8000
+   ],
+   "mine_flow": [
+    25,
+    60
+   ],
+   "ruin_scrap": [
+    2000,
+    6000
+   ]
+  },
+  "ore": {
+   "_doc": "Ore peak (docs/concept.md): veins are finite (yield ∝ (R/R0)^k), mines are a flow with a content, remelting from war",
+   "k": 1.5,
+   "base_yield": 0.035,
+   "demand_per_strength": 0.55,
+   "mine_upkeep": 3,
+   "mine_decay_unpaid": 0.15,
+   "scrap_per_loss": 0.6,
+   "smelt_share": 0.5,
+   "stress_wealth_cost": 2.5,
+   "stress_strength_cost": 0.01,
+   "comp_wear_focused": 0.04,
+   "comp_wear_mobilized": 0.3,
+   "metal_price_base": 1.0,
+   "crisis_reserve_share": 0.55,
+   "crisis_stress": 1.05,
+   "player_drain_mult": 1.0,
+   "ruin_raid_gain": 120,
+   "vein_regen_per_year": 0.015,
+   "regen_told_share": 0.25,
+   "_doc_regen": "ORE3: a vein that neither factions nor the player drew from per tick (2 ticks) restores vein_regen_per_year of R0 per year; 0 - off",
+   "_doc_ore4": "ORE4 (2026-11-16): the player's mine in the world. raid - the \"ore\" motive of a raid on the base (faction metal hunger > player_base.need_stress, weight x min(2, recent/recent_norm), the target is the mine); tax - the vanilla tax collector of the vein owner (TaxMan/Tribute from campaigns.json) at relation <= rel, no more often than cooldown_days; worth - the mine in the base value (value = recent/value_div + value_auto x auto drills) and in the player's wealth for Nemesis (cats = value x cats_mult), decay recent_days; price - the price of ore and ingots (TGM metal) = clamp(metal_price x (1 + def_w x the owner's metal_def), min, max); town_drain_mult - NPC labour at a loaded mine (KMM_Ore: a town, a slave camp; KMM_Conductor.npc_mined) draws the nearest vein of the town within npc_radius, no more than its output per tick (base_yield x R0 x (R/R0)^k); beyond the owner's need ore_step returns it to the vein",
+   "raid": {
+    "enabled": true,
+    "weight": 1.0,
+    "recent_norm": 24,
+    "min_recent": 6
+   },
+   "worth": {
+    "recent_days": 10,
+    "auto_days": 10,
+    "value_div": 4,
+    "value_auto": 10,
+    "cats_mult": 25
+   },
+   "price": {
+    "enabled": true,
+    "def_w": 0.5,
+    "min": 0.7,
+    "max": 2.5
+   },
+   "town_drain_mult": 1.0,
+   "npc_radius": 60000
+  },
+  "flows": {
+   "_doc": "flows WORLD_FLOW §3: drugs, slaves, stolen goods, food; they affect wealth, prices and rumours",
+   "drugs_income": 5,
+   "slaves_income": 6,
+   "stolen_take": 0.03,
+   "fence_cut": 0.3,
+   "food_per_village": 3,
+   "food_per_city": 2,
+   "famine_unrest": 0.25,
+   "famine_level": 0.45,
+   "city_self_food": 1,
+   "food_per_holding": 1.2,
+   "bust_chance": 0.08,
+   "slave_raid_chance": 0.1,
+   "slave_demand_mult": 0.5,
+   "_doc_slave_demand_mult": "slave raid chance x(1 + mult x min(1, n/10)) for a slaver with a fresh KMM_Tempo.slave_demand() mark of n slaves lost to hunger; design value, not lore; the mark exists only while Tempo slave_caravan is on",
+   "theft_chance": 0.25
+  },
+  "succession": {
+   "_doc": "the death/capture of a leader -> a succession crisis, not an instant switch (docs/concept.md World states)",
+   "days": [
+    45,
+    120
+   ],
+   "strength_cost": 0.15,
+   "end_share": 0.95,
+   "act_mult": 0.4,
+   "split_chance": 0.05,
+   "split_share": 0.3
+  },
+  "shards": {
+   "_doc": "sleeping splinter factions are activated by the conductor (splits, warlords, army remnants)",
+   "warlord_chance": 0.03,
+   "warlord_min_strength": 120,
+   "start_rel": -50,
+   "sleepers_max_active": 6
+  },
+  "campaign": {
+   "_doc": "A7 wake: native campaign launcher (KMM_Conductor_Sync). This table replaces the Lua default whole, so every key is listed; sdir stays the Lua fallback.",
+   "enabled": true, "p_raid": 0.3, "p_capture": 0.25, "q_reinforce": 0.4, "ally_rel": 30, "fac_cooldown": 10, "world_max": 6, "world_days": 10, "max_forces": 30,
+   "load_radius": 15000, "min_time": 0, "max_time": 0, "relflags": true, "war_rel": -60, "war_days": 60
+  },
+  "chaos": {
+   "_doc": "Chaos grows on instability: cults and breakthroughs where the conductor records a crisis",
+   "crisis_threshold": 1.5,
+   "cooldown_days": 40,
+   "incursion_chance": 0.25,
+   "cult_wealth_drain": 8,
+   "foothold_strength": 30,
+   "incursion_extra": 0.5,
+   "rift_chance": 0.5
+  },
+  "player_base": {
+   "_doc": "motivated raids on the player's base (need, revenge, wealth); allies defend and join",
+   "min_value": 30,
+   "raid_weight": 0.8,
+   "revenge_rel": -40,
+   "need_stress": 1.2,
+   "greed_ratio": 1.4,
+   "raid_cooldown_days": 20,
+   "_doc_t010": "T-010 (3): the native base raid picks a campaign whose target tech level (player town level 0-3, set by the 'No raids for small bases' mod on 35 campaigns) is not above the player's level (engine Town.playerTownLevel, else the model estimate by base value: tech_value = value for level 1, 2, 3); vs_player_max = vanilla and own campaigns already aimed at the player after which no new base raid starts",
+   "tech_value": [60, 110, 180],
+   "built_value": 6,
+   "built_cap": 60,
+   "built_day_cap": 4,
+   "built_decay_day": 1.5,
+   "vs_player_max": 2
+  },
+  "traces": {
+   "bounty": {
+    "_why": "T-010 (1): living bounty hunters near the player are found by squad template, not by package: the vanilla 'Bounty hunters wandering between towns' (5337, the row of the living law stream) and the Empire, Shek, low and rebirth bounty-hunter squads run the generic packages 'hang out in a bar' and 'Wandering from town to town' (AI_PACKAGE and SQUAD_TEMPLATE records of the merged world, 25.11), so a package name cannot tell them from a barfly. The package 'manhunters patrol' (55017-rebirth.mod) is the one hunting package, used by manhunter patrols (rebirth and the slavers world-reaction copies).",
+    "hunter_templates": ["5337-gamedata.base", "10778-Dialogue (10).mod", "18403-Dialogue.mod", "18475-Dialogue.mod", "95749-rebirth.mod"],
+    "hunter_packages": ["manhunters patrol"]
+   },
+   "_doc": "visible traces of events near the player (KMM_Traces.lua)",
+   "enabled": true,
+   "radius": 70000,
+   "spawn_min": 1800,
+   "spawn_max": 3200,
+   "min_gap_seconds": 75,
+   "max_per_day": 8,
+   "max_queue": 12,
+   "first_hour_traces": 4,
+   "first_hour_town_r": 8000,
+   "first_hour_gap_seconds": 420,
+   "arrive_enabled": true,
+   "arrive_days": 4,
+   "arrive_max": 8,
+   "arrive_gap_seconds": 180,
+   "arrive_radius": 9000,
+   "arrive_check_seconds": 30,
+   "tier_squad_size": 5,
+   "wallet": {"_doc": "Wallet by tier (economy map 4.4): a squad spawned by Traces gets head x members x place x tier step cats on its purse (Ownerships:addMoney, records only, first call under a lock; sign: debug.log WALLET give). wild 0.6 of the role floor, rich 1.0 for caravan templates. enabled=false: off.", "enabled": true, "head": 300, "wild": 0.6, "rich": 1.0, "rich_rx": "caravan", "tier_mult": {"-2": 0.5, "-1": 0.75, "0": 1.0, "1": 1.5}, "cap": 6000, "probe_log": 3},
+   "refugee_size": 4,
+   "caravan_dead": 3,
+   "price_enabled": true,
+   "price_radius": 9000,
+   "price_min": 0.8,
+   "price_max": 1.45,
+   "dead_scan_seconds": 4,
+   "_arrive_diet": "2026-11-13: towns start half-empty (atlas townlife diet) -> arrival more often: arrive_max 6->8, arrive_days 3->4, pause 240->180 s.",
+   "hostile_gap_seconds": 600,
+   "hostile_after_ko_seconds": 300,
+   "first_hour_poor_seconds": 5400,
+   "trace_names": true,
+   "heralds": true,
+   "herald_r": 700,
+   "herald_ttl_seconds": 900,
+   "herald_max": 6
+  },
+  "gov": {
+   "_doc": "KMM_Gov: qpc - timing by the plugin's QueryPerformanceCounter timer (otherwise os.clock, a 1 ms step); win_runs - the module's average window for throttling and the summary",
+   "qpc": true,
+   "win_runs": 20
+  },
+  "elite": {"_doc": "Elite know gate (kmm_elite.lua eligible): a faction whose champion carries a relic found by RelicRace (S.ext.relicrace.champ) gets relic_know added to its knowledge for the gate; know_min stays in rules/streams/elite.json. 0 = off.", "relic_know": 0.5},
+  "tempo": {
+   "_doc": "KMM_Tempo (kmm_tempo.lua CFG): overrides at module start; 23.11 calibration of fatigue and the hunger scale",
+   "run_rate": 0.06,
+   "jog_rate": 0.01,
+   "walk_rate": -0.08,
+   "rest_rate": -0.25,
+   "grouped_moving": true,
+   "hunger_extra": 0,
+   "hunger_scale_obs": true
+  },
+  "self": {
+   "_doc": "NPC self-preservation (KMM_Self.lua)",
+   "enabled": true,
+   "scan_seconds": 3,
+   "radius": 6000,
+   "weak_tier_gap": 1.5,
+   "surrender_loss_share": 0.75,
+   "surrender_factions_ftype": [
+    8
+   ],
+   "cooldown_seconds": 60,
+   "ko_native": true,
+   "ko_force_timer": true,
+   "_shelter_doc": "T-003 shelter (KMM_Self shelter): shelter_delay_s after runAway (flee/avoid/faction_avoid) the squad gets a shelter town (the faction's own nearest town, otherwise the nearest town of a non-hostile owner from the conductor model; type outpost/town/village/ruins, no farther than shelter_max_dist), only targetTown (review 3 B1: the package does not change; the squad's own signal package KMM Retreat and refresh of the behavior stream leads); only templates from flee.json shelter, not permanent Traces, not Predators ambushes, not campaigns; the fallback owner is one known to the conductor model (rel >= 0) and not an engine enemy (S1). After shelter_walk_s..2x a shelter walk line (the first shelter_walk_max)",
+   "shelter": true,
+   "shelter_delay_s": 8,
+   "shelter_max_dist": 12000,
+   "shelter_log_max": 60,
+   "shelter_walk_s": 60,
+   "shelter_walk_max": 20,
+   "_regroup_doc": "T-016 regroup (KMM_Self, observation only): a squad after runAway (flee/avoid/faction_avoid) is out of combat again and >= regroup_share of people are on their feet, not earlier than regroup_min_s -> a regroup line: ... back on its feet (the package at flight -> now); did not get up within regroup_max_s -> one line; the return to the task is done by the engine itself (runAway ends, the signal package KMM Retreat and refresh ends by itself)",
+   "regroup_share": 0.6,
+   "regroup_min_s": 30,
+   "regroup_max_s": 600,
+   "regroup_watch_max": 40,
+   "regroup_log_max": 40,
+   "_rout_doc": "ADR 0009 v1 (KMM_Self, only observation): an NPC squad that fought within rout_window_s with people on their feet and has none standing now is routed; winner = Character.lastGuyWhoDefeatedMe of up to rout_judge downed members (alive, not farther than rout_win_r, not the same squad), class by the winner squad template, else by its current AI package (rout_classes from the goals of the vanilla packages: Capture Slaves/Carry wounded slaves = slaver, Dead guys go in the pot/Find and kidnap = cannibal, Looting corpses = bandit, the Bounty hunters template = hunter); debug.log rout: and fate: rout_fate_s later",
+   "rout": true,
+   "rout_window_s": 60,
+   "rout_win_r": 2500,
+   "rout_judge": 3,
+   "rout_members_max": 8,
+   "rout_new_max": 2,
+   "rout_max": 8,
+   "rout_fate_s": 120,
+   "rout_fate_r": 4000,
+   "rout_fate_max": 3,
+   "rout_log_max": 80,
+   "rout_classes": {
+    "tpl": {
+     "1161-gamedata.base": "slaver", "18919-gamedata.base": "slaver", "2206-gamedata.base": "slaver", "3330-gamedata.base": "slaver",
+     "3387-gamedata.base": "slaver", "3950-gamedata.base": "slaver", "5006-squad.mod": "slaver", "5220-gamedata.base": "slaver",
+     "5233-gamedata.base": "slaver", "5239-gamedata.base": "slaver", "5502-gamedata.base": "slaver", "96802-Newwworld.mod": "slaver",
+     "2605-gamedata.base": "cannibal", "2609-gamedata.base": "cannibal", "16856-gamedata.base": "other",
+     "5337-gamedata.base": "hunter",
+     "1302-gamedata.base": "bandit", "1307-gamedata.base": "bandit", "1308-gamedata.base": "bandit", "16844-gamedata.base": "bandit",
+     "16865-gamedata.base": "bandit", "2852-gamedata.base": "bandit", "3372-gamedata.base": "bandit"
+    },
+    "pkg": {
+     "18916-gamedata.base": "slaver", "2675-gamedata.base": "slaver", "3396-gamedata.base": "slaver", "5221-gamedata.base": "slaver",
+     "5235-gamedata.base": "slaver", "5260-gamedata.base": "slaver", "5461-gamedata.base": "slaver",
+     "18944-gamedata.base": "cannibal", "2663-gamedata.base": "cannibal", "2670-gamedata.base": "cannibal", "2674-gamedata.base": "cannibal",
+     "2677-gamedata.base": "cannibal",
+     "5201-gamedata.base": "bandit", "3382-gamedata.base": "bandit", "5485-gamedata.base": "bandit"
+    }
+   }
+  },
+  "guard": {
+   "_doc": "fail-safety: every runtime function in pcall, on the first error it is disabled until the end of the session",
+   "debug_log": "C:/KenshiModMap/logs/debug.log"
+  },
+  "contra": {
+   "_doc": "CONTRA: legal - only demand multipliers (pat - a Lua pattern over 'fid name'; <cat> = a multiplier). What is illegal is decided by the faction's trade culture per item (the law table, tools/streams/stock.py). LINKS2: the orc economy profile - demand for luxury and medicine x0.5 (the output of weapons/scrap x1.5 cannot be expressed by rules yet - see the LINKS2 journal)",
+   "legal": [
+    {
+     "pat": "Shek",
+     "lux": 0.5
+    },
+    {
+     "pat": "Greenskins",
+     "lux": 0.5,
+     "med": 0.5
+    }
+   ],
+   "inflow": 0.3,
+   "demand": 0.5,
+   "confiscate": 0.012,
+   "trig": 0.25,
+   "delivery": 0.5,
+   "cooldown": 45,
+   "gap": 8,
+   "price": 1.5,
+   "caught": 0.25,
+   "caught_yield": 0.5,
+   "caught_rel": 4,
+   "gear_lo": 0.25,
+   "gear_hi": 0.5,
+   "gear_cooldown": 90
+  },
+  "links2": {
+   "_doc": "LINKS2 (2026-11-12): links of existing mechanics. glut/shortage/sacked/contra - subscribers of the bus (the conductor); chaos - a god by the cause of the crisis (gods: a god -> a Chaos Demons squad, must be in traces.json, otherwise any squad; Tzeentch has no squad of its own in the mod); self - KMM_Self events {fid,n}; profiles - a faction economy profile by the pattern 'fid name' (waaagh: with a surplus of its own categories a raid on a neighbour's surplus outside treaties).",
+   "enabled": true,
+   "glut": {
+    "days": 40,
+    "raid_w": 0.7,
+    "price_days": 30,
+    "price_mult": 0.9
+   },
+   "shortage": {
+    "days": 40,
+    "trade_w": 1.0
+   },
+   "sacked": {
+    "unrest": 0.1,
+    "towns": 2,
+    "max_level": 0.6
+   },
+   "contra": {
+    "days": 60,
+    "raid_w": 0.8,
+    "hn_pat": "Holy Nation",
+    "rel_min": 2,
+    "rel_max": 5,
+    "branch_rel": 1.5,
+    "cooldown": 20
+   },
+   "chaos": {
+    "war_days": 60,
+    "famine_days": 120,
+    "contra_days": 120,
+    "intrigue_days": 120,
+    "min_score": 0.5,
+    "gods": {
+     "khorne": "1000006-ChaosDaemonsStandalone.mod",
+     "nurgle": "1000007-ChaosDaemonsStandalone.mod",
+     "slaanesh": "1000009-ChaosDaemonsStandalone.mod"
+    }
+   },
+   "self": {
+    "events": [
+     "self_retreat",
+     "self_surrender_attempt"
+    ],
+    "strength": 0.003,
+    "cap": 0.01,
+    "morale": 0.02,
+    "morale_max": 0.15,
+    "morale_floor": 0.3,
+    "morale_rec": 0.02,
+    "morale_pen": 0.15,
+    "surrender_w": 1.5,
+    "avoid_w": 0.3,
+    "knockout_w": 1.5
+   },
+   "profiles": [
+    {
+     "pat": "Greenskins",
+     "_doc": "orcs: Waaagh - with a weapons shelf >= 1.3 of the norm a raid on the surplus of food/metal of enemies without treaties",
+     "waaagh": {
+      "cats": {
+       "weapons": 1.3
+      },
+      "loot": [
+       "food",
+       "metal"
+      ],
+      "w": 0.9
+     }
+    }
+   ]
+  },
+  "roads": {
+   "_doc": "ROADS (2026-11-12): travellers with a goal, heralds, the memory of the player's roads. The flags enabled/refugees/caravans/wanderers/scouts/couriers/tribute/grid/ambient switch off parts. speed - map units per game day; max_transit - journal records; cargo_share - the share of the store norm in a caravan's cargo; half_days - the half-life of the grid; cell - the cell size; grid_max - cells in the save; cold/cold_accept - a cold route accepts an ambush in advance with this probability. ambient (background travellers beyond events) is off by default: it creates no groups without a reason.",
+   "enabled": true,
+   "refugees": true,
+   "caravans": true,
+   "wanderers": true,
+   "scouts": true,
+   "couriers": true,
+   "tribute": true,
+   "grid": true,
+   "speed": 8000,
+   "max_transit": 40,
+   "short_enabled": true,
+   "short_days_min": 10,
+   "short_days_max": 14,
+   "vis_grace_days": 2,
+   "pop_room": 1.4,
+   "surplus": 1.15,
+   "deficit": 0.6,
+   "cargo_share": 0.05,
+   "food_blocs": true,
+   "merc_pay": 3,
+   "min_dist": 2500,
+   "max_dist": 70000,
+   "near": 90000,
+   "courier_cd_days": 20,
+   "tribute_radius": 30000,
+   "max_live": 6,
+   "trv_ttl_seconds": 1500,
+   "arrive_radius": 2200,
+   "leave_dist": 7500,
+   "grid_seconds": 8,
+   "scout_lead_min": 1,
+   "scout_lead_max": 2,
+   "cell": 8000,
+   "half_days": 20,
+   "grid_cap": 60,
+   "grid_max": 48,
+   "grid_step_days": 0.1,
+   "grid_mature": 4,
+   "cold": 0.3,
+   "cold_accept": 0.4
+  },
+  "goals": {
+   "_doc": "Faction GOALS and the role of strongholds (GOALS, 2026-11-13). A goal lives goal_ttl days; progress grows from real actions (act) and its own steps; a stronghold = safety + market + shelter: danger around a stronghold -> refugees/caravans are drawn to it, the owner hires guards; bandits bypass strong strongholds.",
+   "enabled": true,
+   "chunk": 14,
+   "goal_ttl": 100,
+   "goal_gap": 6,
+   "own_step_chance": 0.5,
+   "city_bias_mult": 0.5,
+   "camp_income": 3,
+   "camp_floor": 0.4,
+   "wealth_cap": 320,
+   "reward_wealth": 14,
+   "reward_strength": 4,
+   "found_cost": 40,
+   "found_max": 3,
+   "found_income": 1.5,
+   "pilgrim_cost": 3,
+   "route_share": 0.35,
+   "danger": {
+    "decay": 0.8,
+    "raid": 1.0,
+    "waylay": 0.6,
+    "chaos_cult": 1.2,
+    "chaos_incursion": 2.0,
+    "slave_raid": 1.0,
+    "attack_repelled": 0.3,
+    "famine": 0.5,
+    "radius": 60000,
+    "feeder_radius": 40000,
+    "refuge_at": 1.2,
+    "refuge_share": 0.05,
+    "refuge_cooldown": 40,
+    "hire_at": 1.8,
+    "hire_cost": 12,
+    "hire_gain": 8,
+    "hire_cooldown": 40
+   },
+   "shield": {
+    "per_stronghold": 0.35,
+    "weak_ratio": 0.6,
+    "weak_boost": 1.3
+   },
+   "bias": {
+    "_doc": "a goal -> utility multipliers of actions (for powers with towns they are softened by city_bias_mult)",
+    "loot_roads": {
+     "waylay": 2.0,
+     "raid_surplus": 1.4
+    },
+    "racket": {
+     "raid": 1.5,
+     "waylay": 1.3
+    },
+    "seize_camp": {
+     "capture_free": 3.0,
+     "expedition": 2.0,
+     "capture": 1.3
+    },
+    "hunt_travelers": {
+     "waylay": 2.2
+    },
+    "defend_lands": {
+     "hide": 1.4,
+     "recruit": 1.4,
+     "raid": 1.2
+    },
+    "trade_route": {
+     "trade": 2.0,
+     "trade_for": 1.8,
+     "alliance": 1.3
+    },
+    "pilgrimage": {
+     "alliance": 1.4,
+     "trade": 1.2
+    },
+    "crusade": {
+     "raid": 1.8,
+     "capture": 1.5
+    },
+    "convert": {
+     "alliance": 1.8,
+     "trade": 1.3
+    },
+    "found": {
+     "capture_free": 2.5,
+     "recruit": 1.3,
+     "expedition": 1.3
+    },
+    "grow": {
+     "recruit": 1.6,
+     "trade": 1.4
+    },
+    "patrol": {
+     "raid": 1.2,
+     "recruit": 1.4,
+     "alliance": 1.2
+    },
+    "scavenge": {
+     "expedition": 3.0,
+     "raid_surplus": 1.2
+    },
+    "hunt": {
+     "raid": 1.8,
+     "capture": 1.4
+    },
+    "spread": {
+     "raid": 1.6,
+     "capture": 1.5,
+     "waylay": 1.3
+    },
+    "survive": {
+     "hide": 1.8,
+     "recruit": 1.4,
+     "alliance": 1.4
+    },
+    "revenge": {
+     "raid": 1.8,
+     "waylay": 1.5,
+     "capture": 1.3
+    }
+   },
+   "act_chunk": 10
+  },
+  "outlaws": {
+   "_doc": "KMM_Outlaws: overrides M.DEF key by key (no key - the value from Lua). B1 - a bounty on a head (docs/core/people.md).",
+   "b1_price": {
+    "murder": 8000,
+    "terrorism": 5000,
+    "kidnapping": 4000,
+    "enslaving": 4000,
+    "escape_prison": 3500,
+    "assault_vip": 3000,
+    "slave_freeing": 2000,
+    "assault": 1500,
+    "stealing": 800,
+    "lockpicking": 700,
+    "looting": 600,
+    "uniform_theft": 600,
+    "trespassing": 300,
+    "smuggling": 0,
+    "fencing": 0,
+    "farm_eating": 0
+   },
+   "b1_add_max": 15000,
+   "b1_recid": 0.15,
+   "b1_recid_max": 1.6,
+   "b1_w_law": 1.6,
+   "b1_w_unique": 1.5,
+   "b1_w_trader": 1.3,
+   "b1_w_lawless": 0.25,
+   "b1_w_hungry": 0.25,
+   "b1_rate": 0.05,
+   "b1_rate_recid": 0.01,
+   "b1_rate_max": 0.1,
+   "b1_cap_mult": 3,
+   "b1_window": 12,
+   "b1_min_add": 50,
+   "b1_tiers": [
+    5000,
+    15000,
+    40000
+   ],
+   "b1_npc_rate": 0.015,
+   "b1_npc_recid": 0.002,
+   "b1_npc_max": 0.04,
+   "b1_npc_window": 6,
+   "b1_npc_cap": 2,
+   "b1_npc_tiers": [
+    10000,
+    25000,
+    50000
+   ],
+   "b1_hunt_at": 25000,
+   "scatter_enabled": true,
+   "scatter_p": 0.6,
+   "racket_price_enabled": true,
+   "racket_price_days": 15,
+   "racket_turf": true,
+   "racket_ally": 50
+  },
+  "nemesis": {
+   "shop_more": true,
+   "_doc": "KMM_Nemesis: overrides N.DEF key by key. worth_* - the \"nothing to take\" threshold (contempt Y5, the Traces gate, Herds predators).",
+   "rival_p_beat": 0.25,
+   "beat_win_r": 2500,
+   "weak_max_rivals": 1,
+   "weak_rival_mult": 0.5,
+   "appr_contempt": true,
+   "appr_contempt_days": 2,
+   "worth_money": 1000,
+   "worth_gear": 2500,
+   "worth_bounty": 0,
+   "worth_squad": 2,
+   "worth_skill": 25,
+   "worth_ttl_s": 10,
+   "worth_item_guess": 500,
+   "chron_type_day": 2
+  },
+  "cut": {
+   "_doc": "ADR 0013 stage 5 (KMM_Cut.lua): NPCs cut organs and limbs from beaten NPCs. Switch: runtime_off cut; keys override M.DEF of the module (also law_factions, faction_class, organs, need_kit, treat_classes).",
+   "enabled": true, "see_r": 6000, "day_cap": 3, "cooldown_h": 24, "cut_r": 80, "walk_r": 600,
+   "harvest": true, "chance_harvest": 0.25, "harvest_max_bounty": 4000, "poor_money": 1000,
+   "maim": true, "chance_maim": 0.5, "maim_min_bounty": 10000, "maim_skill_gap": 20, "arm_share": 0.15,
+   "feast": true, "chance_feast": 0.2, "blood_min": 0.8,
+   "treat": true, "treat_min_bounty": 1000, "say": true,
+   "broker_r": 12000, "broker_mult": 3, "broker_towns": ["1201-gamedata.base"]
+  },
+  "runtime_off": {}
+ }
+}

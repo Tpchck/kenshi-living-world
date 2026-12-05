@@ -1,0 +1,112 @@
+{
+  "_doc": "Debt (docs/ideas/debt.md, playtest word 29.11). Data: tools/streams/debt.py (stream fix, after base_raids; fixed sids sid_base..sid_base+999 of KMM_Fix.mod, never renumber: conditions 1-99, effects 100-149, squad and campaign 150-199, lines 200-699, dialogues 700-799). The ledger is the lender's own relation with the borrower (the installed Imperial Bank pattern): a loan lowers it, a payment raises it. bank: the Imperial Bank bouncer's refusal answers also assign a bounty and start a hostile recovery campaign aimed at characters (Traders Guild taxman and noble revenge pattern); band_fix repairs the -15 band of the bank's own collector talk, whose 'more than -15' never holds at -15. loanshark: Blackshifter casino dealers lend, Blackshifter squads collect in their towns; every line needs the lender alive: Big Darkbrow, or a successor leading the gang (reserved state led of rules/gang_fates.json, house_gang_n 20), whose copy of the lines never names Darkbrow.",
+  "enabled": true,
+  "sid_base": 813000,
+  "bank": {
+    "enabled": true,
+    "faction": "315-social lives (UC).mod",
+    "bouncer": "435-social lives (UC).mod",
+    "hunter": "436-social lives (UC).mod",
+    "recovery_faction": "1088-gamedata.base",
+    "recovery_package": "2672-gamedata.base",
+    "recovery_squad": [2, 4],
+    "campaign_base": "59669-Dialogue.mod",
+    "campaign_values_from": "61460-Dialogue.mod",
+    "campaign_delay": [24, 72, 100],
+    "campaign_repeat_limit": 2,
+    "refusals": [
+      {"line": "494-social lives (UC).mod", "band": -10, "bounty": 1000},
+      {"line": "513-social lives (UC).mod", "band": -15, "bounty": 2000},
+      {"line": "529-social lives (UC).mod", "band": -20, "bounty": 3000},
+      {"line": "552-social lives (UC).mod", "band": -25, "bounty": 4000}
+    ],
+    "band_fix": {"line": "442-social lives (UC).mod", "from": -15, "to": -16},
+    "messenger": {
+      "name": "Guild debt notice",
+      "display": "Debt Notice",
+      "loans": ["316-social lives (UC).mod", "164-social lives (UC).mod", "165-social lives (UC).mod"],
+      "payments": [
+        "320-social lives (UC).mod",
+        "180-social lives (UC).mod",
+        "188-social lives (UC).mod",
+        "198-social lives (UC).mod",
+        "201-social lives (UC).mod",
+        "325-social lives (UC).mod"
+      ],
+      "term": [168, 216, 100],
+      "recovery_delay": [72, 120, 100],
+      "texts": {
+        "first": [
+          "The bank's term is up, /YOURNAME/. The ledger shows you owe it.",
+          "Term's ended, /YOURNAME/. The bank counts every day."
+        ],
+        "last": [
+          "Settle at the counter. The next men the bank sends will not talk.",
+          "Pay it in, or the bank stops asking and starts hiring."
+        ]
+      }
+    }
+  },
+  "loanshark": {
+    "enabled": true,
+    "faction": "48743-Dialogue.mod",
+    "alive": "1533716-__world reactios swamp.mod",
+    "house_gang_n": 20,
+    "dealer_opening": "48363-Dialogue.mod",
+    "gang_package": "48719-Dialogue.mod",
+    "loans": [{"give": 2000, "ledger": 10, "repay": 3000}, {"give": 5000, "ledger": 25, "repay": 7500}],
+    "repay_bands": [5000, 20000, 50000, 100000],
+    "repay_share": 0.1,
+    "pause_gate": true,
+    "_pause_gate": "ADR 0016 item 20 (docs/ideas/demand-ladder.md): the street stop and the collect talk need the turf state 'KMM pause: Blackshifters' at 0, so the collectors wait while the house's shared pause after a payment runs. The bank is not gated: only its own repayment lines pay it. Off, or with the turf toll pause off: they collect on their own schedule.",
+    "free_above": -5,
+    "owes_below": -9,
+    "refuse_growth": 10,
+    "broke_growth": 5,
+    "see_chance": 35,
+    "repetition_limit": 3,
+    "talk_score": 30,
+    "texts": {
+      "ask": ["Lend me Cats.", "I need Cats. Darkbrow's Cats."],
+      "terms": [
+        "Darkbrow lends. Darkbrow collects. Half again on top, and three days before a runner comes looking.",
+        "The house lends. Half again back. A runner comes when the days are up."
+      ],
+      "take": ["{give}.", "Make it {give}."],
+      "given": ["{repay} back. He knows your face now.", "{repay} back. Short of it, you pay in bone."],
+      "decline": ["Forget it.", "Not today."],
+      "declined": ["Your loss.", "Then stop wasting the table."],
+      "bring": ["I've brought Darkbrow's Cats.", "Here to square the house."],
+      "count": ["Count it out.", "Let's see it."],
+      "pay": ["{repay}.", "Take {repay}."],
+      "paid": ["Square. For now.", "Smart. Darkbrow likes smart."],
+      "later": ["Not yet."],
+      "warned": ["Then don't make us come looking.", "Clock's not on your side."],
+      "stop": ["/OI/! Darkbrow's Cats.", "You. The house wants a word.", "Hold it. You owe."],
+      "demand": ["You owe the house. Pay, or walk on stumps.", "Darkbrow's Cats. All of it. Now."],
+      "pay_now": ["Take it. ({repay})"],
+      "broke": ["I don't have it.", "I'm dry. Give me time."],
+      "refuse": ["Tell Darkbrow to wait.", "Go to hell."],
+      "beat": ["Cripples earn good money begging.", "We start making exceptions, people get lax."],
+      "beat_refuse": ["He doesn't wait.", "Wrong answer."]
+    },
+    "messenger": {
+      "name": "Blackshifter debt runner",
+      "display": "The House's Runner",
+      "template": "50639-rebirth.mod",
+      "leader": "48711-Dialogue.mod",
+      "package": "2672-gamedata.base",
+      "base": "59669-Dialogue.mod",
+      "values_from": "61460-Dialogue.mod",
+      "term": [72, 120, 100],
+      "growth": 5,
+      "texts": {
+        "first": ["Time's up. The house wants what it lent."],
+        "last": [
+          "Another day, another half-again on the pile. Come to the table or meet the boys.",
+          "Every day you ignore it costs you more. The house doesn't forget."
+        ]
+      }
+    }
+  }
+}

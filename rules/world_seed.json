@@ -1,0 +1,7 @@
+{
+ "_doc": "World seed on rebuild (WORLD_FLOW §1): mode per_build - a new seed on every build (random starting faction relations within lore and variants of town garrisons); fixed - take seed. The chosen seed is written to build/kmm_build_report.json. Since 17.11 - fixed: the seed of the build of 17.11 17:31, on which the main campaign (Horus) was started; per_build reshuffled the town garrisons and starting relations of the running campaign at every install (restored by search over the KMM_Behavior relations). A new game with a different world - return per_build. The second layer of randomness - the conductor seed for each new game (rules/conductor.json params.seed).",
+ "mode": "fixed",
+ "seed": 794933059,
+ "relations": {"jitter": 8, "lock_abs": 50, "share": 0.5},
+ "towns": {"residents_jitter": 1, "share": 0.5, "min_residents": 2}
+}

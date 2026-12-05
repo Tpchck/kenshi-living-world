@@ -1,0 +1,21 @@
+{
+	"enabled": true,
+	"ws_hook": true,
+	"faction_force": true,
+	"game_version": "1.0.65",
+	"tooltip_compact": true,
+	"ko_hook": true,
+	"drive_log": true,
+	"drive_bias": true,
+	"drive_mult": 4.0,
+	"routine_log": true,
+	"routine_bias": true,
+	"routine_mult": 3.0,
+	"routine_floor": 1.0,
+	"routine_night_from": 22,
+	"routine_night_to": 6,
+	"trace_ko": true,
+	"trace_persist": true,
+	"trace_sense": false,
+	"trace_money": true
+}

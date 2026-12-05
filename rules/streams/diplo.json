@@ -1,0 +1,209 @@
+{
+ "_doc": "DIPLO stream: the player's diplomacy through dialogues (tools/streams/diplo.py -> build/KMM_Diplo/KMM_Diplo.mod + scripts/kmm_diplo_data.lua). New DIALOGUE/DIALOGUE_LINE/DIALOG_ACTION/ITEM/LUA_SCRIPT records; of existing CHARACTERs ONLY the 'dialogue' reference category changes (extra PLAYER_TALK_TO_ME).",
+ "envoys": {
+  "_doc": "who becomes an envoy: leaders from the conductor pairs -> by name (envoy/ambassador...) -> unique OT_DIPLOMAT (5) -> unique squad bosses of the faction of classes boss_classes -> non-unique OT_DIPLOMAT; at most max_per_faction per faction; characters without a faction in the data (the world placement sets it) - only leaders/by name/unique OT_DIPLOMAT, up to max_unknown_faction, Lua takes the faction from getFaction()",
+  "name_regex": "ambassador|envoy|diplomat|emissary|herald|chancellor|negotiat",
+  "diplomat_class": 5,
+  "boss_classes": [
+   2,
+   8
+  ],
+  "max_per_faction": 6,
+  "max_nonunique_per_faction": 2,
+  "max_unknown_faction": 120,
+  "min_strength": 30,
+  "exclude_factions": [
+   "Drifters",
+   "No Faction",
+   "Empire Peasants",
+   "Lone Berserker",
+   "Outlaw"
+  ],
+  "exclude_name_regex": "barman|bartender|barkeep|trader|seller|merchant|shopkeep|vendor|dealer|innkeeper|peddler|smuggler|caravan",
+  "exclude_trade_dialog": true,
+  "_doc2": "the selection excludes: (1) generic traders by name exclude_name_regex; (2) those who have in their 'dialogue package' (with inheritsFrom) or in their own 'dialogue' a player-initiated talk (v0=1) with the effect DA_TRADE - their native trading talk must not be overridden. If a faction has no envoys left after that, it stays without them."
+ },
+ "template_item": [
+  "ITEM",
+  "Letter To Hash II",
+  "49477-Dialogue.mod"
+ ],
+ "money": {
+  "_doc": "the sums are in the data (DA_TAKE_MONEY/DA_GIVE_MONEY and the condition DC_PLAYERMONEY) - Lua only picks the tier",
+  "bands": [5000, 20000, 50000, 100000],
+  "share": 0.1,
+  "counter_small": 1500,
+  "counter_large": 5000,
+  "liege_tribute": 1500,
+  "vassal_tribute": 1500,
+  "demand_tribute": 2000
+ },
+ "rel_effects": {
+  "_doc": "wave 3: the outcome of an envoy's talk changes relations by the vanilla line effect DA_AFFECT_RELATIONS (kind -> outcome -> size); there are no conductor treaties",
+  "nonaggression": {"accept": 10, "paid": 10},
+  "trade": {"accept": 10, "paid": 10},
+  "alliance": {"accept": 20, "paid": 20},
+  "tribute": {"accept": -5, "refuse": -10}
+ },
+ "lua": {
+  "_doc": "parameters of a faction's interest estimate (KMM_Diplo.lua); all in shares 0..1 except days/seconds; relations are vanilla (FactionRelations), strength and neighbours are the faction data of rules/conductor.json",
+  "threat_radius": 180000,
+  "accept": 0.55,
+  "counter": 0.32,
+  "counter_large_gap": 0.12,
+  "jitter": 0.04,
+  "refuse_cooldown_days": 10,
+  "pester_penalty": 0.12,
+  "player_power_per_char": 4,
+  "rich_player_cats": 20000,
+  "token_ttl_seconds": 90,
+  "start_delay_seconds": 5,
+  "give_seal": true,
+  "debug_log": "$ROOT/logs/debug.log",
+  "world_conditions": true,
+  "world_refresh_seconds": 4,
+  "hostile_rel": -40,
+  "cond_fail_max": 1,
+  "duel": true,
+  "duel_scan_r": 6000,
+  "duel_scan_max": 4,
+  "duel_coward_gap": 15,
+  "duel_strong_diff": 8,
+  "duel_timeout_s": 240,
+  "duel_leash": 6000,
+  "duel_loot_s": 45,
+  "duel_help_r": 800,
+  "duel_ask_ttl_s": 60,
+  "duel_cd_days": 3,
+  "_doc_duel": "X3: duel_scan_r - the search radius of Q1 rival squads near the player; duel_coward_gap - a leader weaker than the challenger by more than this many total skill points refuses; duel_strong_diff - a win over a stronger one by this many points = 'strong' in the rumour; duel_timeout_s/duel_leash - a duel without an outcome is cancelled; duel_loot_s - how many seconds the winner NPC stays hostile (vanilla robbery) before the enmity is lifted; duel_help_r - other player characters closer than this to the leader = the win is 'not one on one'; duel_cd_days - one challenge to a leader per this many game days."
+ },
+ "world": {
+  "_doc": "S4: live-world conditions in ordinary vanilla dialogues. One reserved condition: DC_FACTION_VARIABLE (6) with stringvar 'KMM_WORLD', CE_EQUALS, value base+code (in vanilla no faction has such a variable -> without Lua the line is hidden). Lua (kmm_diplo.lua) puts flags into a table every world_refresh_seconds, the Dialogue::_checkCondition hook answers in O(1). Codes 1-10 are the world (the town where the player's squad stands; the nickname; rivals), 11-24 the envoy talk (replaces the item tokens: while the Lua hook is alive the tokens are not issued, otherwise the old scheme).",
+  "condition": 6,
+  "stringvar": "KMM_WORLD",
+  "base": 9000,
+  "codes": {
+   "town_hungry": 1,
+   "town_plenty": 2,
+   "town_siege": 3,
+   "town_unrest": 4,
+   "town_emptied": 5,
+   "owner_hostile": 6,
+   "owner_captured": 7,
+   "player_title": 8,
+   "rival_alive": 9,
+   "rival_here": 10,
+   "has_pact": 11,
+   "liege_due": 12,
+   "vassal_due": 13,
+   "dec_accept": 21,
+   "dec_refuse": 22,
+   "dec_counter_s": 23,
+   "dec_counter_l": 24,
+   "duel_open": 31,
+   "duel_accept": 32,
+   "duel_refuse": 33
+  },
+  "_doc_packages": "vanilla DIALOGUE_PACKAGEs whose 'dialogs' get our monologue lines on EV_I_SEE_NEUTRAL_SQUAD (3); the name is checked, not found/not matching - skipped (in the report). The packages do not inherit each other.",
+  "packages": {
+   "trade": {
+    "2794-gamedata.base": "shopkeep",
+    "42968-Dialogue.mod": "Holy Nation Shopkeep",
+    "56189-rebirth.mod": "shopkeep base with no TALK_TO_ME",
+    "43328-rebirth.mod": "hive shopkeeper",
+    "43175-Dialogue.mod": "Shek shopkeep",
+    "95843-Dialogue.mod": "Shopkeep robotics",
+    "55800-Dialogue.mod": "Skeleton Town barman",
+    "44624-Dialogue.mod": "Swamper shopkeep"
+   },
+   "guard": {
+    "9660-Dialogue.mod": "Empire Gate Guard",
+    "42081-rebirth.mod": "Indie faction guard",
+    "14354-Dialogue (4).mod": "Shop Guard"
+   }
+  },
+  "event": 3,
+  "chance": {
+   "trade": 45,
+   "guard": 30
+  },
+  "repetition_limit": 2,
+  "bounty_cats": {
+   "trade": 2000,
+   "rival": 5000
+  },
+  "rival_events": [
+   66,
+   3
+  ],
+  "_doc_duel": "X3 (package 6): the duel challenge. Codes 31-33: duel_open (no active duel) - the condition of the talk itself; duel_accept / duel_refuse - the leader's answer to the challenge (set by Lua from the skill difference and the cooldown). The talk is added at runtime to the leaders of competitor squads: Dialogue:addConversation(DIALOGUE, duel_events), EV_PLAYER_TALK_TO_ME = 1.",
+  "duel_events": [
+   1
+  ]
+ },
+ "duel": {
+  "_doc": "X3: the challenge line of the leaders of competitor squads (KMM_Outlaws: bosses and Nemesis rivals; KMM_Fates: heroes; Q1 rival squads by the rivals.json templates, if near the player, not traders and not in a town). Acceptance - the effects of vanilla attack lines: DA_FLAG_TEMP_ENEMY (21) + DA_ATTACK_CHASE_FOREVER (6), as in the vanilla 'Beat him down. Strip his stuff.'. The outcome and lifting the temporary enmity from the whole squad of the leader (clearTempEnemyStatus + reThinkCurrentAIAction) are in kmm_diplo.lua; in a town the leader refuses; skill growth is the vanilla XP curve for the skill difference (CONSTANTS, KMM_Fix xp_curve), there is no own levelling.",
+  "rival_factions": [
+   "51707-rebirth.mod",
+   "1233-gamedata.base",
+   "14508-gamedata.base",
+   "95512-rebirth.mod"
+  ],
+  "_doc_rival_factions": "fallback filter of Q1 squads if the conductor's rivals.json is unavailable (the main one is the rivals.json prospectors templates). Mercenary Guild (1214) is excluded: its squads are hired in bars (review batch6 H3); traders and squads inside a town never get the challenge"
+ },
+ "astartes_orders": {
+  "_doc": "A1 (2026-11-15, the Astartes lore doc): a lore talk with the space marine orders (factions and squads - stream relics, astartes_chapters). One DIALOGUE per order, condition my faction = the order, an extra 'dialogue' on all members of the order's squads; the chain: hook -> q_who/who -> q_goal/goal -> q_foe/foe -> q_bye/bye (and q_bye right after hook). Texts are variants text0..N (the engine picks a random one).",
+  "enabled": true,
+  "chance": 100,
+  "q_who": "Who are you?",
+  "q_goal": "What do you seek in this wasteland?",
+  "q_foe": "And those who stand against you?",
+  "q_bye": "I'll be on my way.",
+  "orders": [
+   {
+    "faction": "Ultramarines (Adeptus Astartes)",
+    "hook": [
+     "Halt, citizen. You stand before a Battle-Brother of the Ultramarines.",
+     "Keep your hands where I can see them. The Ultramarines watch this shore."
+    ],
+    "who": "Sons of Guilliman. What remains of an Ultramarines strike force, cast down onto this dying world. We keep to the Codex even here, under the acid rains of Cheaters Run.",
+    "goal": "Chapter Master Aurelian Varro has ordered us to hold this coast and rebuild our strength. Every relic we recover and every ruin we cleanse brings us closer to leaving this world.",
+    "foe": "The Night Lords flay the living in their laboratory to the north, and their heresy will burn. Whoever trades with them will share their fate. The cities of the plains we leave in peace. For now.",
+    "bye": "Go with the Emperor, citizen. And stay out of the rain."
+   },
+   {
+    "faction": "Space Wolves (Adeptus Astartes)",
+    "hook": [
+     "Hah! A pup has wandered into the Wolf's den. Speak before I lose patience.",
+     "You smell of fear and ash, stranger. The Space Wolves have hunted these lands a long time."
+    ],
+    "who": "Sons of Russ, the Space Wolves. Wolf Lord Ragnvald Frostfang leads this Great Company. We came down through the black rain, and it did not break us.",
+    "goal": "We hunt. The dark lands are full of prey worth killing, and every kill makes the pack stronger. The Wolf Lord holds Sonorous Dark and the Ashlands, and no tomb-thing wakes while we keep watch.",
+    "foe": "The metal dead sleep in their tomb not far from here. When they wake, we will be waiting. The skinners too, and their heads make fine trophies. Your little city kings are not our quarry. Not yet.",
+    "bye": "Run along, pup. Watch the sky. The rain here eats flesh."
+   },
+   {
+    "faction": "Dark Angels (Adeptus Astartes)",
+    "hook": [
+     "Stand still. The Dark Angels do not suffer strangers lightly.",
+     "You walk through the poison and do not ask why we are here. Wise."
+    ],
+    "who": "The Dark Angels, First Legion, sons of the Lion. The Deathwing walks these gas-choked wastes under Master Zadkiel. You need know no more than that.",
+    "goal": "We are searching. Something fell to this world before us, a debt older than your cities. Until it is found we hold the Black Desert and the Deadlands, and we grow in strength.",
+    "foe": "Heretics, traitors, anyone who wears corrupted armour. All of them are marked. If you see marines in iron and chains, tell no one but us. The bone-folk of the deserts may keep their towers, as long as they keep out of our way.",
+    "bye": "Go. And forget that you saw the Deathwing."
+   },
+   {
+    "faction": "Black Templars (Adeptus Astartes)",
+    "hook": [
+     "Kneel or stand aside! The Black Templars march on crusade.",
+     "Another wanderer under the burning sky. Have you come to take the vow?"
+    ],
+    "who": "The Black Templars, sons of Dorn through Sigismund. High Marshal Gerold Vane leads this crusade, and the Emperor's Champion walks at his side.",
+    "goal": "The crusade never ends. We hold Venge, where the sky itself burns, and from here we strike every den of the witch, the heretic and the alien. Each victory brings more to our banner.",
+    "foe": "The Oni in their towers, the thrall-masters, the traitor marines of the Dark Gods. Suffer not the unclean to live. The Holy Lord's people pray, and we let them pray. For now.",
+    "bye": "Abhor the witch. Destroy the witch. Now go."
+   }
+  ]
+ }
+}
