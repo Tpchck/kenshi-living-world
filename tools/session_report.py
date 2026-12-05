@@ -500,7 +500,7 @@ def activity(t0):
                    + (", ".join(f"{k} {v}" for k, v in kinds.most_common(12)) or "пусто"))
     lua = "\n".join(session_lines("KenshiLua.log", t0)[0])
     out.append(f"KenshiLua: реплик диалогового моста {lua.count('DialogueScriptBridge: Triggered')}, решений дипломатии {lua.count('[KMM_Diplo] decision')}, "
-               f"ошибок {len(re.findall(r'(?i)error|attempt to|bad argument', lua))}")
+               f"ошибок {len(re.findall(r'(?i)\berror\b|attempt to|bad argument', lua))}")
     return out
 
 

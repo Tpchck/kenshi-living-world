@@ -63,11 +63,11 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | # | piece | source | strokes left | status |
 |---|---|---|---|---|
 | A1 | No world acts | delete STORY (Conductor Runtime, params.story) | none | installed 04.12 |
-| A2 | The world wakes at about day 2 | first event day 2, horde days 2-6, turf day 2; Traces first-hour gates kept | none | installed 04.12 |
+| A2 | The world wakes at about day 2 | first event day 2, horde days 2-6, turf day 2; Traces first-hour gates kept | none | done 05.12 |
 | A3 | Fallen powers return only by state | GangFate/Fates revival and succession end by world state | none | installed 04.12 |
 | A4 | Start-only content in the world | the mods' own records; most already live (docs/ideas/start-content.md) | Progenitor + Praetorian Guard residents of The Eternal Laboratory, Red Remnants residents of Black Scratch (stream start_content); Doctor, Talos and others: no path | installed 04.12 |
 | A5 | Easy pickings near the start | as it is now (owner 04.12: the start already feels this way) | none | done |
-| A7 | The waking world after day 2 | conductor tick 2 d, event every 4+-2 d, act 0.3, campaign block; chaos threshold 1.5/cd 40; siege 0.6; base raids 20 d; Warband and Stompin' Boyz weight 20; hunts 30 % | none | installed 04.12 |
+| A7 | The waking world after day 2 | conductor tick 2 d, event every 4+-2 d, act 0.3, campaign block; chaos threshold 1.5/cd 40; siege 0.6; base raids 20 d; Warband and Stompin' Boyz weight 20; hunts 30 % | none | done 05.12 |
 | A6 | Finite world | ruins, model scrap, recruits, uniques not refilled by us (wake research 04.12); RelicRace relic_cd never | shops and food restock stay (trade) | installed 04.12 |
 
 ### B. Systems the player meets: finish, do not widen
@@ -76,7 +76,7 @@ Status: done = confirmed in game; built = installed, unseen; work = being writte
 | B1 | Named rivals and wanted gangs | Nemesis + Outlaws; one bounty path (Outlaws add_bounty/add_base), no double per deed; recognition by the engine bounty threshold and synergy posters | bounty mods' own raises on the same person unchecked | done (birth, names), rest built |
 | B2 | Squads in the world | Traces site spawn: refugees, garrison, caravans, arrivals, mine crew, relic expedition, fates hero, waylay band start at their own site when it lies in the loaded window | far spawn unproven (engine), far events still near the player | installed 04.12 |
 | B3 | Flight, shelter, KO window | flight by data ratio only (flee_by_data); Self keeps surrender, avoid, shelter, KO window | none | built |
-| B4 | Sieges of towns | Siege | none beyond signs | built |
+| B4 | Sieges of towns | Siege | none beyond signs | done 05.12 |
 | B5 | One news channel | Rumors: story texts gone; model-only events (goal_milestone, relic_forge_known) muted | gate on acted when Conductor emits after the lever | installed 04.12 |
 | B6 | Player verbs | Diplo seal and duels, Cut/Native menus | none | done (duels), rest built |
 | B7 | Town economy | Stock: shortage seen as empty shelves and prices | takes the merges of C1 | built |
@@ -108,7 +108,7 @@ And strengthen and work through many places of the game deliberately, point by p
 Only existing items, characters and places; each pick cites its data and passes one lore check per batch.
 | # | touch | source | strokes left | status |
 |---|---|---|---|---|
-| F1 | Tinfist: one harmonious relic set, the only such leader | salvaged black Imperial plate: Alarus Terminator Armor and Leg Armor (Black), Twin Power Fists; wardrobe named_picks | how a Skeleton renders in the plate | installed 04.12 |
+| F1 | Tinfist: one harmonious relic set, the only such leader | salvaged black Imperial plate: Alarus Terminator Armor and Leg Armor (Black), Twin Power Fists; wardrobe named_picks | how a Skeleton renders in the plate | done 05.12 |
 | F2 | Anti-Slavers: relics given pointedly | Bo: Talon Armor MkIV; Jaegar: Samidare Tachi | more named members when found | installed 04.12 |
 | F3 | Named characters along the arc | wardrobe named_picks (lore-checked 04.12): Elder in Ruined Samurai Armour, General Jang in Hydraulic Knights armour, General Hat-12 in his Police Armor, Mad Cat-Lon in his Samurai Armour, the Black Butcher in Improved Blackened Chainmail, the Crone in the Death Witch's Skirt (orphan items of A_BossPlus and others get their wearers) | more by the same path when found | installed 04.12 |
 | F4 | Jokes and easter eggs kept | no stream strips Tinfist's inventory (checked 04.12) | others one by one in F3 | done (checked) |

@@ -91,7 +91,7 @@ def main():
         out.append("отключений модулей KMM_*: нет")
     errs = [l for l in lua if "[ERROR]" in l or "[ERR]" in l]
     warns = [l for l in lua if "[WARN]" in l]
-    other = [l for l in lua if re.search(r"KMM_\w+\].*(unavailable|error|failed|exception)", l, re.I) and "disabled until restart" not in l]
+    other = [l for l in lua if re.search(r"KMM_\w+\].*\b(unavailable|error|failed|exception)\b", l, re.I) and "disabled until restart" not in l]
     if errs:
         bad += 1
         out.append(f"ошибки Lua ({len(errs)}):")
