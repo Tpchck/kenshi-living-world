@@ -10,6 +10,7 @@ python -I -X utf8 tools/build/zone_fix.py [--write]  — отчёт / запис
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import collections
 import glob
 import json
@@ -19,7 +20,7 @@ import shutil
 import sys
 
 ROOT = KMM_ROOT
-GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
+GAME = _kp.GAME
 for _p in ("", "build"):
     _d = os.path.join(ROOT, "tools", _p)
     if _d not in sys.path:

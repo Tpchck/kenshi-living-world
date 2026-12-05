@@ -1,7 +1,5 @@
 {
  "_doc": "KMM_Vram (tools/vram/scan.py + shrink.py): owner 01.12: only textures of 4096 px or more on a side are copied at 2048 (DXT5 with alpha, DXT1 without, mips kept); everything below 4096 is left alone. The list is a header scan of the enabled mods in mods.cfg order (no registry: the old 289-name list with its 1024 caps and level2 rule is RETIRED, see docs/modules/vram.md). skip_rx: terrain and water. Icons, GUI, foliage, sky and editor folders are never touched.",
- "game": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Kenshi",
- "workshop": "C:\\Program Files (x86)\\Steam\\steamapps\\workshop\\content\\233860",
  "skip_rx": "newland\\\\land\\\\|overlaymaps|flowmap|\\\\water\\.",
  "trigger_side": 4096,
  "target_side": 2048,

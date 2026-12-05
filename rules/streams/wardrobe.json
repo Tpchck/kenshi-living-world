@@ -6,9 +6,9 @@
   "passer_name_rx": "escap|fugitive|wanted|unlucky|lost drone|refugee",
   "passer_factions": ["Holy Nation Outlaws", "Empire Criminals", "Empire Peasants", "Hatred of intelligence"]
  },
- "_doc": "Поток G WARDROBE (docs/streams/WARDROBE.md §3): гардероб фракций = своё производство по богатству + торговля с соседями + трофеи с врагов (LORE_MAP). Поглощает тиры потока D (уровни качества, T0-предметы WH) и трофеи бандитов из ECONOMY. Владение полями — docs/decisions/.",
+ "_doc": "Stream G WARDROBE (docs/streams/WARDROBE.md section 3): faction wardrobe = own production by wealth + trade with neighbours + trophies from enemies (LORE_MAP). It absorbs the tiers of stream D (quality levels, WH T0 items) and bandit trophies from ECONOMY. Field ownership - docs/decisions/.",
  "seed": 2026,
- "catalog": "C:/KenshiModMap/data/catalog.json",
+ "catalog": "$ROOT/data/catalog.json",
  "slots": [
   "armour:hat",
   "armour:body",
@@ -70,7 +70,7 @@
    ],
    "base": "T1",
    "leader": "T2",
-   "_lore": "богатая теократия, паладины"
+   "_lore": "a rich theocracy, paladins"
   },
   {
    "faction": [
@@ -80,7 +80,7 @@
    ],
    "base": "T1",
    "leader": "T2",
-   "_lore": "самураи знати"
+   "_lore": "samurai of the nobility"
   },
   {
    "faction": [
@@ -90,7 +90,7 @@
    ],
    "base": "T1",
    "leader": "T2",
-   "_lore": "воины, но бедность после войн"
+   "_lore": "warriors, but poor after the wars"
   },
   {
    "faction": [
@@ -100,7 +100,7 @@
    ],
    "base": "T1",
    "leader": "T2",
-   "_lore": "охотники за древним"
+   "_lore": "hunters of the ancient"
   },
   {
    "faction": [
@@ -110,7 +110,7 @@
    ],
    "base": "T0",
    "leader": "T1",
-   "_lore": "ульи бедны снаряжением"
+   "_lore": "the hives are poor in gear"
   },
   {
    "faction": [
@@ -129,7 +129,7 @@
    ],
    "base": "T0",
    "leader": "T1",
-   "_lore": "Вааагх: трофейный хлам"
+   "_lore": "Waaagh: trophy junk"
   },
   {
    "faction": [
@@ -139,7 +139,7 @@
    ],
    "base": "T2",
    "leader": "T3",
-   "_lore": "реликтовая элита"
+   "_lore": "relic elite"
   },
   {
    "faction": [
@@ -199,7 +199,7 @@
    "_why": "A2 01.12: mod faction without a row took the default mid T0/T1 window (variants only from T0 and T1); Sailback traders; 58% of worn refs T3 or T4 (additions only, nothing lowered)"
   }
  ],
- "_factions_doc": "base/leader — тир рядовых/лидеров (из потока D). Класс богатства: base T2+ = rich, T1 = mid, T0 = poor; OT_BANDIT без записи = poor, остальные = mid.",
+ "_factions_doc": "base/leader - the tier of rank and file/leaders (from stream D). Wealth class: base T2+ = rich, T1 = mid, T0 = poor; OT_BANDIT without an entry = poor, the rest = mid.",
  "wealth": {
   "rich": {
    "mix": {
@@ -241,7 +241,7 @@
    "elite_fixed": [
     "armour:hat"
    ],
-   "_weight_doc": "у бандитов наши варианты весом 15000 против реликта весом 1 → реликт ≈ 1:45000 на персонажа"
+   "_weight_doc": "bandits have our variants at weight 15000 against a relic at weight 1 -> a relic is about 1:45000 per character"
   }
  },
  "relations": {
@@ -340,7 +340,7 @@
   ]
  },
  "style_affinity": {
-  "_doc": "куда попадают неиспользуемые вещи (никто не носит и не продаёт) по стилю; poor = все бедные фракции",
+  "_doc": "where unused items go (nobody wears or sells them) by style; poor = all poor factions",
   "holy": [
    "The Holy Nation"
   ],
@@ -384,7 +384,7 @@
   ]
  },
  "t0": {
-  "_doc": "docs/engine/data-fcs.md §7: T0 «обноски» — те же модели, хуже статы и цена. Раздаём остаткам Империума и (редко) бандитам как трофей с павших.",
+  "_doc": "docs/engine/data-fcs.md section 7: T0 'rags' - the same models, worse stats and price. Given to the remnants of the Imperium and (rarely) to bandits as a trophy from the fallen.",
   "items": [
    {
     "src": [
@@ -439,7 +439,7 @@
   ]
  },
  "vanilla_reweight": {
-  "_doc": "WARD_SHARE A: в слоте, где персонаж получил >= min_mods наших вариантов, его ванильные ссылки clothing перезаписываются (тот же target, v1 меньше; не удаляются, вес не повышается). v1 = вес внутри слота. vanilla_weight — потолок веса одной ванильной ссылки; суммарный вес ванили в слоте дополнительно ограничен так, чтобы доля наших вещей по весу была >= mod_share (0.8 = 80%). Опознавательные элиты (v1=100) и реликт бандитов (bandit_relic.weight) не считаются и не трогаются.",
+  "_doc": "WARD_SHARE A: in a slot where a character got >= min_mods of our variants, his vanilla clothing references are overwritten (the same target, v1 lower; not deleted, the weight is not raised). v1 = the weight inside the slot. vanilla_weight - the ceiling of the weight of one vanilla reference; the total vanilla weight in the slot is additionally limited so that the share of our items by weight is >= mod_share (0.8 = 80%). Identifying elites (v1=100) and the bandit relic (bandit_relic.weight) are not counted and not touched.",
   "enabled": true,
   "vanilla_weight": 25,
   "min_mods": 2,
@@ -456,30 +456,30 @@
    {"name_rx": "^(Orange Gusoku|Rusted Gusoku (Armour|Helmet))", "factions": []}
   ]
  },
- "_own_mesh_doc": "WARD_SHARE C: модовые ARMOUR, у которых mesh и mesh female пусты или начинаются с префикса .\\data\\ (меш ванили), из пулов кандидатов исключаются — игроку они неотличимы от ванили. Ваниль, источники slots_ext и реликт бандитов не фильтруются.",
+ "_own_mesh_doc": "WARD_SHARE C: mod ARMOUR whose mesh and mesh female are empty or start with the prefix .\\data\\ (a vanilla mesh) are excluded from the candidate pools - the player cannot tell them from vanilla. Vanilla, the slots_ext sources and the bandit relic are not filtered.",
  "unique_from_vanilla": true,
- "_unique_doc": "WARD_SHARE B: флаг unique читается из ванильной цепочки; unique, выставленный модами (No_generic_recruits_now_unique, Kaizo: все наёмники/бармены) не отсекает персонажа. Ванильные unique (Hobbs, Bard и т.п.), слуги-рабы, нечеловеческие расы пропускаются как раньше.",
+ "_unique_doc": "WARD_SHARE B: the unique flag is read from the vanilla chain; a unique set by mods (No_generic_recruits_now_unique, Kaizo: all mercenaries/barmen) does not cut a character off. Vanilla uniques (Hobbs, Bard and the like), slave servants, non-human races are skipped as before.",
  "squad_ref_cats_extra": [
   "choosefrom list"
  ],
- "_squad_doc": "WARD_SHARE B: доп. поля SQUAD_TEMPLATE, откуда берём персонажей (наёмники/рекруты 'Sword for hire', 'hire *' лежат в choosefrom list). Уникальные (unique), рабы (slave / NPC class 6), стартовые и нечеловеческие расы по-прежнему пропускаются.",
+ "_squad_doc": "WARD_SHARE B: extra SQUAD_TEMPLATE fields from which we take characters (mercenaries/recruits 'Sword for hire', 'hire *' lie in the choosefrom list). Uniques (unique), slaves (slave / NPC class 6), start ones and non-human races are still skipped.",
  "max_characters": 9000,
  "repeat_soft_cap": 8,
- "_repeat_doc": "вес выбора вещи = 1/(1+(использований/soft)^2); выше hard cap вещь не выдаётся (слот остаётся с меньшим числом вариантов). Персонажи обходятся в случайном порядке, чтобы жёсткий потолок не бил по поздним",
+ "_repeat_doc": "the weight of choosing an item = 1/(1+(uses/soft)^2); above the hard cap an item is not issued (the slot stays with fewer variants). Characters are visited in random order so that the hard ceiling does not hit the late ones",
  "fill_empty": {
   "armour:hat": 0.4,
   "armour:shirt": 0.5,
   "armour:boots": 0.6,
   "armour:belt": 0.45
  },
- "_fill_doc": "доля персонажей, которым слот, пустой в ваниле, заполняется вариантами из пула (иначе NPC ходят «пустыми»)",
+ "_fill_doc": "the share of characters whose slot, empty in vanilla, is filled with variants from the pool (otherwise NPCs walk 'empty')",
  "repeat_hard_cap": 25,
  "vendor_hard_cap": 25,
  "cloak_rx": "cloak|cape|poncho|pelt|robe|mantle|shawl|coat|shroud|tabard|surcoat|duster|hood|wrap|scarf",
  "cloak_boost": 1.8,
- "_mix_doc": "own = вещи культуры/фракции (мягкий вес 30-40%); common = общий пул яруса богатства без привязки к фракции (кроме WH/реликтов — они только у своих и в рамках 2%)",
+ "_mix_doc": "own = items of the culture/faction (a soft weight of 30-40%); common = the common pool of the wealth tier without a faction tie (except WH/relics - those only for their own and within 2%)",
  "ranged": {
-  "_doc": "правило: огнестрел NPC — только однозарядный/двуствольный мушкет-подобный, арбалет, лук, гарпун, джезайл; без автоматов, современных винтовок, лазеров/плазмы/болтеров",
+  "_doc": "rule: NPC firearms - only single-shot/double-barrel musket-like, a crossbow, a bow, a harpoon, a jezail; no automatic weapons, modern rifles, lasers/plasma/bolters",
   "allow_rx": "sling|junk ?bow|harpoon|oldworld bow|blowgun|^ranger$|eagle'?s cross|tooth ?pick|spring bat|vulture|jezail|musket|doublebarrel",
   "deny_rx": "revolver|repeating|plasma|laser|las[gr]|bolt|melta|hell|gauss|arc rifle|autogun|ak-|vsv|sniper|rifle|flame|grenade|shred|ss-c|crystal|handturret$|handturret revolver|burst|death mark|shotgun|staff|this machine",
   "deny_mods": [
@@ -506,13 +506,13 @@
   "name_chance": 60,
   "options": 2,
   "skip_wh": true,
-  "_untouched_doc": "Фракции, которых гардероб не трогает совсем (одежда, рюкзаки, инвентарь, оружие — как у автора мода). 2026-11-15 плейтест: Soulbodies (светящиеся тела душ) носили рюкзаки и хлам в карманах.",
+  "_untouched_doc": "Factions the wardrobe does not touch at all (clothing, backpacks, inventory, weapons - as the mod author made them). 2026-11-15 playtest: the Soulbodies (glowing soul bodies) wore backpacks and junk in their pockets.",
   "untouched_factions": [
    "Soulbodies"
   ]
  },
  "bare_hands": {"_doc": "B6 b / CB20 (30.11): bare-hand fighters the lore already gives (Gorillo Bandit has no weapon refs and unarmed 30 in data). Only raises the unarmed level of a template with empty weapon slots; tinfist (110) and the Anti-Slaver unarmed templates (80, 60) already stand high in data. Fishmen Hunters carry a spear in data and stay as they are. The player squad is not touched.", "enabled": true, "characters": {"98504-rebirth.mod": 60}},
- "medkits": {"_doc": "Плейтест 19.11: патрули и стража крупных фракций не могут залечиться после первой драки (мало аптечек, низкий first aid). tools/streams/medkits.py: шаблоны в отрядах этих фракций (фракция отряда, иначе персонажа); патруль — имя по patrol_rx или отряд residents/roaming squads города этих фракций. Патрульный: Basic x1 100 %, лидер патруля Standard x2-3, элита (combat stats >= elite) Advanced x1, топ (>= top) Advanced x1-2; прочие бойцы Basic x1 rank_chance %, их лидеры и элита Standard x1-2; ульи — Beeswax-аптечка своего улья вместо Basic/Standard. Шаблон с аптечкой того же или лучшего класса не трогается. first aid: запись STATS патрульного — medic не ниже medic_min (лидеры и элита medic_min_lead), только вверх; у шаблонов без STATS навык выводит движок (поля на персонаже нет). Заспавненные NPC из сейва остаются со своим инвентарём.", "enabled": true, "faction_rx": "^(The Holy Nation|United Cities|Shek Kingdom|Western Hive|Southern Hive|Tech Hunters|Anti-Slavers|Flotsam Ninjas|Trade Ninjas|Traders Guild|Police)$", "patrol_rx": "patrol|guard|police", "kits": {"basic": "209-gamedata.base", "standard": "515-gamedata.base", "advanced": "1359-gamedata.base", "western_beeswax": "145-Buzzing.mod", "southern_beeswax": "144-Buzzing.mod"}, "grade": {"basic": 1, "standard": 2, "advanced": 3, "western_beeswax": 2, "southern_beeswax": 2}, "other_kits": {"1533347-Guild of Surgeons.mod": 4}, "hive_kit": {"Western Hive": "western_beeswax", "Southern Hive": "southern_beeswax"}, "rank_chance": 70, "elite": 45, "top": 70, "medic_min": 25, "medic_min_lead": 32, "stats_melee": ["attack", "defence", "athletics", "dexterity", "blunt", "hackers", "heavy weapons", "katana", "sabres", "poles"], "stats_rest": ["armour smith", "assassin", "bow", "bow smith", "cooking", "dodge", "engineer", "farming", "ff", "labouring", "lockpicking", "perception", "robotics", "science", "stealth", "swimming", "thievery", "turrets", "unarmed", "weapon smith"]},
+ "medkits": {"_doc": "Playtest 19.11: patrols and guards of large factions cannot heal after the first fight (few medkits, low first aid). tools/streams/medkits.py: templates in squads of these factions (the squad's faction, otherwise the character's); a patrol - a name by patrol_rx or a squad of residents/roaming squads of a town of these factions. A patrolman: Basic x1 100%, the patrol leader Standard x2-3, an elite (combat stats >= elite) Advanced x1, the top (>= top) Advanced x1-2; other fighters Basic x1 rank_chance %, their leaders and the elite Standard x1-2; hives - the Beeswax medkit of their own hive instead of Basic/Standard. A template with a medkit of the same or better class is not touched. first aid: the patrolman's STATS record - medic not below medic_min (leaders and the elite medic_min_lead), upward only; for templates without STATS the engine derives the skill (there is no field on the character). NPCs already spawned from the save keep their own inventory.", "enabled": true, "faction_rx": "^(The Holy Nation|United Cities|Shek Kingdom|Western Hive|Southern Hive|Tech Hunters|Anti-Slavers|Flotsam Ninjas|Trade Ninjas|Traders Guild|Police)$", "patrol_rx": "patrol|guard|police", "kits": {"basic": "209-gamedata.base", "standard": "515-gamedata.base", "advanced": "1359-gamedata.base", "western_beeswax": "145-Buzzing.mod", "southern_beeswax": "144-Buzzing.mod"}, "grade": {"basic": 1, "standard": 2, "advanced": 3, "western_beeswax": 2, "southern_beeswax": 2}, "other_kits": {"1533347-Guild of Surgeons.mod": 4}, "hive_kit": {"Western Hive": "western_beeswax", "Southern Hive": "southern_beeswax"}, "rank_chance": 70, "elite": 45, "top": 70, "medic_min": 25, "medic_min_lead": 32, "stats_melee": ["attack", "defence", "athletics", "dexterity", "blunt", "hackers", "heavy weapons", "katana", "sabres", "poles"], "stats_rest": ["armour smith", "assassin", "bow", "bow smith", "cooking", "dodge", "engineer", "farming", "ff", "labouring", "lockpicking", "perception", "robotics", "science", "stealth", "swimming", "thievery", "turrets", "unarmed", "weapon smith"]},
  "loot": {
   "mods": [
    "gamedata.base",
@@ -566,11 +566,11 @@
    "mid": 2500,
    "rich": 6000
   },
-  "_doc": "CHARACTER inventory: ссылка (ITEM, количество 1, шанс %, 0). Без квестовых/божественного/Crafting Redux/KMM_Tech; мод-источник из белого списка",
-  "_doc_2026_11_13": "Владелец: хлам у NPC встречается очень редко. Было share 0.7 / 1–4 вещи / 40 % (итог 42 % шаблонов с лутом) -> 0.95 / 2–5 / 60 %.",
+  "_doc": "CHARACTER inventory: a reference (ITEM, count 1, chance %, 0). Without quest/divine/Crafting Redux/KMM_Tech items; the source mod from a whitelist",
+  "_doc_2026_11_13": "Owner: junk on NPCs is met very rarely. Was share 0.7 / 1-4 items / 40% (42% of templates with loot in total) -> 0.95 / 2-5 / 60%.",
   "empty_pockets": {
    "enabled": true,
-   "_doc": "B4 Н10/И9 (2026-11-15): голод видно по карманам. Шаблоны фракции faction_rx или с именем name_rx: общий лут только из kinds (без еды/роскоши/книг) до value_cap, items штук, без личных вещей (belongings); из своего инвентаря шаблона снимаются вещи strip_rx (еда, деньги). Деньги — economy.money_by_role.cap_by_name_rx (тот же name_rx).",
+   "_doc": "B4 N10/I9 (2026-11-15): hunger shows in the pockets. Templates of the faction faction_rx or with the name name_rx: common loot only from kinds (no food/luxury/books) up to value_cap, items pieces, no personal things (belongings); the template's own inventory loses strip_rx things (food, money). Money - economy.money_by_role.cap_by_name_rx (the same name_rx).",
    "faction_rx": "^Starving Bandits$",
    "name_rx": "\\b(Hungry|Starving)\\b",
    "kinds": {
@@ -584,7 +584,7 @@
    "strip_rx": "\\bcats\\b|money|bread|meat|food|ration|dried|rice|wheat|fish|cheese|sausage|noodle|chewstick|sandwich|cake|dumpling|jerky"
   },
   "belongings": {
-   "_doc": "Е3 (docs/history.md): быт в карманах по архетипу фракции (archetype_of из behavior.json; имя фракции by_name_rx важнее). Ref(ITEM, 1, шанс %, 0); до max вещей, заменяют хвост общего лута (итог не больше loot.items[1]). value_cap против продажи «личных вещей» за тысячи. Письма Dialogue.mod с value 0 и quest=False: мрачные находки без дохода. Нет у монстров, роботов, хаоса, xeno, imperium.",
+   "_doc": "E3 (docs/history.md): daily life in the pockets by faction archetype (archetype_of from behavior.json; the faction name by_name_rx takes precedence). Ref(ITEM, 1, chance %, 0); up to max items, replacing the tail of the common loot (the total not above loot.items[1]). value_cap against selling 'personal things' for thousands. Letters of Dialogue.mod with value 0 and quest=False: grim finds without income. Not on monsters, robots, chaos, xeno, imperium.",
    "enabled": true,
    "max": 2,
    "value_cap": 800,
@@ -870,10 +870,10 @@
   }
  },
  "context": {
-  "_doc": "WARDROBE v3 (контекст): всё в данных. lore_hard — жёсткие правила лора; climate — веса одежды по региону (не запреты); bias — ремесло/занятие по имени CHARACTER; firearms — редкость и статус огнестрела; accessories — очки/перчатки/шея (секции Nexus 1838). Шансы — доля шаблонов персонажей (персонаж-шаблон носит одно и то же во всех спавнах); потолок повторов общий (repeat_hard_cap).",
+  "_doc": "WARDROBE v3 (context): everything in data. lore_hard - hard lore rules; climate - clothing weights by region (not bans); bias - craft/occupation by the CHARACTER name; firearms - rarity and status of firearms; accessories - glasses/gloves/neck (Nexus 1838 sections). Chances are the share of character templates (a character template wears the same in all spawns); the repeat ceiling is common (repeat_hard_cap).",
   "lore_hard": {
    "power_armor": {
-    "_doc": "Astartes/автономные братства: силовая броня у >=90 % бойцов: у остальных 5 % прочие варианты тела остаются; у выбранных чужая броня тела заменяется силовой из пула своего происхождения",
+    "_doc": "Astartes/autonomous brotherhoods: power armour on >=90% of fighters: for the other 5% the other body variants stay; for the chosen ones foreign body armour is replaced by power armour from the pool of their origin",
     "factions": {
      "Astartes survivors": "imperial",
      "The Lost Black Sanctuary": "imperial",
@@ -900,10 +900,10 @@
      "armour:boots"
     ],
     "set_item_rx": "power|terminator|astartes|helm|greave|boots|gauntlet",
-    "_set_doc": "2026-11-13 (плейтест): астартес всех орденов, лоялисты и хаос, — всегда полный сет. Носитель силовой брони в исходных данных не трогается в set_slots (ни гардеробом, ни try_gear дирижёра); у фракций из factions без своей брони выдаётся полный сет одного ордена (префикс имени до « - »), один вариант на слот. Качество варьирует armour grade по тиру (quality_levels)."
+    "_set_doc": "2026-11-13 (playtest): astartes of all orders, loyalists and chaos, always a full set. A wearer of power armour in the source data is not touched in set_slots (neither by the wardrobe nor by the conductor's try_gear); factions from factions without their own armour get a full set of one order (the name prefix before ' - '), one variant per slot. Quality varies the armour grade by tier (quality_levels)."
    },
    "wear": {
-    "_doc": "доля шаблонов с ржавым T0-вариантом тела (механизм t0): остатки экспедиции Империума; по ярусу — бедные фракции реже",
+    "_doc": "the share of templates with a rusty T0 body variant (the t0 mechanism): remnants of the Imperium expedition; by tier - poor factions less often",
     "factions": {
      "Imperial Expedition Remnants": 0.45
     },
@@ -916,7 +916,7 @@
     "Preacher Cult"
    ],
    "savage": {
-    "_doc": "Дикие фракции (плейтест 2026-11-13: туманники в поварской куртке и карго): во ВСЕХ слотах только своя культура — имя по name_rx (лохмотья/кости/шкуры/каннибальское) или вещь, которую эта фракция носит в ваниле/модах (worn_by); exclude_rx режет городское. С вероятностью trophy на слот — любой трофей, но с весом trophy_share от обычного веса класса (редкий, но заметный). Контекстные добавки (климат/ремесло/аксессуары) — тоже только своя культура.",
+    "_doc": "Wild factions (playtest 2026-11-13: fogmen in a cook's jacket and cargo pants): in ALL slots only their own culture - a name by name_rx (rags/bones/hides/cannibal) or an item this faction wears in vanilla/mods (worn_by); exclude_rx cuts the urban. With probability trophy per slot - any trophy, but with the weight trophy_share of the normal class weight (rare but noticeable). Context additions (climate/craft/accessories) - also only their own culture.",
     "factions": [
      "Fogmen",
      "Fog Fiends",
@@ -930,20 +930,20 @@
     "trophy": 0.06,
     "char_name_rx": "^fog\\b|^fogm[ae]n\\b|cannibal|\\bfog (heavy|prince|brute|praetorian|fiend)",
     "char_name_exclude_rx": "hunter|outlaw|warning|ally|slave",
-    "_char_doc": "Шаблон считается диким и по имени персонажа: общие персонажи (Fog Heavy и т.п.) приписаны первому ссылающемуся отряду, часто чужой фракции (savage_seen=0 при сборке 2026-11-13).",
+    "_char_doc": "A template is considered wild also by the character's name: common characters (Fog Heavy and the like) are assigned to the first referring squad, often of another faction (savage_seen=0 in the 2026-11-13 build).",
     "ban_rx": "armou?red|helmet|\bhelm\b|plate|chain|\bmail\b|samurai|metal|steel|iron|visor|kabuto|jingasa|sallet|bucket|goggles|gas mask|hazmat",
     "ban_keep_rx": "bone|skull|hide|fur|pelt|rag|tribal|primitive|crude|totem|tooth|claw|feather|cannibal|savage|barbar",
-    "_ban_doc": "2026-11-15 плейтест: Armoured Hood был у всех туманников — «дикари примитивные, откуда у них шлема; но могут мародёрить лут получше и прокачиваться как фракция». Вещь с ban_rx (шлем/металл/латы) без ban_keep_rx у диких не считается своей культурой (worn_by не в счёт): только трофей с весом trophy_share; в исходных данных такая вещь переводится в вес трофея (v0<0 = родное «[нет вещи]» не трогается). Следы (traces): T0/T1 без неё, T2/T3 — не больше одной такой вещи (рост фракции).",
+    "_ban_doc": "2026-11-15 playtest: the Armoured Hood was on all fogmen - 'savages are primitive, where would they get a helmet; but they may loot better gear and level up as a faction'. An item with ban_rx (helmet/metal/plate) without ban_keep_rx is not counted as their own culture for the wild (worn_by does not count): only a trophy with the weight trophy_share; in the source data such an item is turned into the trophy weight (v0<0 = the native '[no item]' is not touched). Traces: T0/T1 without it, T2/T3 - not more than one such item (faction growth).",
     "trophy_share": 0.1,
     "fill_mult": 0.5,
     "weight": 40,
     "bare_share": 0.6,
-    "_bare_doc": "2026-11-13 плейтест: туманники одеты слишком часто. (1) пустые в ваниле слоты заполняются вдвое реже (fill_mult); (2) вес наших вариантов 40 (было 15000 у бедного класса - топил ванильные кости/шкуры 20-80); (3) в слотах, пустых в ваниле, вариант «[нет вещи]» (val1=-1, родная механика CHARACTER.clothing) с долей bare_share."
+    "_bare_doc": "2026-11-13 playtest: fogmen are dressed too often. (1) slots empty in vanilla are filled half as often (fill_mult); (2) the weight of our variants 40 (was 15000 for the poor class - drowned the vanilla bones/hides 20-80); (3) in slots empty in vanilla, the variant '[no item]' (val1=-1, the native CHARACTER.clothing mechanic) with the share bare_share."
    },
    "uniforms": [
     {
      "id": "holy_nation",
-     "_doc": "Тест владельца 2026-11-13: паладин Святой Нации в обносках. Регулярная армия — хаотично, но в одном стиле: во всех слотах только вещи стиля Holy (имя по name_rx или то, что HN носит в ваниле/модах), exclude_rx режет WH-храмовников, «Unholy», лохмотья слуг. Трофей — редко, малым весом.",
+     "_doc": "Owner's test 2026-11-13: a Holy Nation paladin in rags. A regular army - chaotic but in one style: in all slots only items of the Holy style (a name by name_rx or what the HN wears in vanilla/mods), exclude_rx cuts the WH templars, 'Unholy', servants' rags. A trophy - rarely, with a small weight.",
      "factions": [
       "The Holy Nation"
      ],
@@ -954,7 +954,7 @@
     },
     {
      "id": "ninja",
-     "_doc": "2026-11-14 плейтест: ниндзя (ванильные и модовые) — осознанный подбор. Лёгкая ткань, маски, капюшоны, повязки, таби/дзори, соломенные шляпы; без лат, шлемов, силовой и священной брони. Плюс всё, что эта фракция носит в ваниле/модах (worn_by).",
+     "_doc": "2026-11-14 playtest: ninjas (vanilla and mod) - a deliberate selection. Light cloth, masks, hoods, bandages, tabi/zori, straw hats; no plate, helmets, power or holy armour. Plus everything this faction wears in vanilla/mods (worn_by).",
      "factions": [
       "Shinobi Thieves",
       "Sand ninjas",
@@ -974,7 +974,7 @@
     },
     {
      "id": "samurai",
-     "_doc": "2026-11-14 плейтест: самураи — по имени персонажа (Samurai/Ashigaru у United Cities и их подвластных). Самурайский доспех, шлемы, кабуто, хакама, соломенные каса; без «древних/разрушенных/тёмных/болотных/свалочных» вариантов, без чужих культур.",
+     "_doc": "2026-11-14 playtest: samurai - by the character name (Samurai/Ashigaru of the United Cities and their vassals). Samurai armour, helmets, kabuto, hakama, straw kasa; without 'ancient/ruined/dark/swamp/junkyard' variants, without foreign cultures.",
      "char_factions": [
       "United Cities",
       "Traders Guild",
@@ -991,7 +991,7 @@
     }
    ],
    "pagan": {
-    "_doc": "Владелец 2026-11-13: Druid Helm (череп с рогами) у Святой Нации и солдат — язычество не к месту. Языческие/племенные вещи по name_rx — только диким и культовым фракциям из factions и бедным (poor_ok); прочим не выдаются гардеробом.",
+    "_doc": "Owner 2026-11-13: the Druid Helm (a skull with horns) on the Holy Nation and soldiers - paganism out of place. Pagan/tribal items by name_rx - only for wild and cult factions from factions and for the poor (poor_ok); the wardrobe does not issue them to others.",
     "name_rx": "druid|horned|antler|skull helm|skull mask|shaman|totem|witch|tribal|barbar|bone (helm|crown|mask)|pelvis",
     "factions": [
      "Fogmen",
@@ -1133,7 +1133,7 @@
    }
   ],
   "firearms": {
-   "_doc": "Огнестрел (порох) — редкость и статус. tech: вероятность 0..1 базового шанса по технологичности фракции (f.know дирижёра, статически). Базовый шанс шаблона = tech*base; множители: командир, ветеран (name_rx), охотник (name_rx). Один ствол, шанс срабатывания chance %. Цена/статы оружия не трогаем. Вне пулов: автоматы, энергетика, WH (только своим).",
+   "_doc": "Firearms (gunpowder) - rarity and status. tech: a probability 0..1 of the base chance by the faction's technology (the conductor's f.know, static). The template's base chance = tech*base; multipliers: commander, veteran (name_rx), hunter (name_rx). One barrel, trigger chance chance %. Weapon price/stats are not touched. Outside the pools: automatic weapons, energy weapons, WH (only for their own).",
    "base": 0.3,
    "leader_mult": 2.5,
    "vet_mult": 2.0,
@@ -1176,7 +1176,7 @@
    "tech_default": 0.25,
    "shop_roles_rx": "gun|arms|weapon|armourer|smith",
    "geo": {
-    "_doc": "География огнестрела (B4 Н9/И8): мастерские находятся из данных (города фракции по hub_faction_rx и города с «оружейным» списком лавки); частота ствола у шаблона и в лавках = множитель по расстоянию до ближайшей мастерской (tools/streams/_shared.py GunGeo). Дом шаблона = города, где живут/бродят его отряды (среднее по ним), иначе среднее по городам фракции, иначе unknown_mult. Работает только для порохового оружия (Imperium/хаос/ксеносы, энергетика и HN не затрагиваются). Только новые спавны и пополнение лавок: сейв-совместимо.",
+    "_doc": "Firearm geography (B4 N9/I8): workshops are found from the data (towns of the faction by hub_faction_rx and towns with a 'weapon' shop list); the frequency of a barrel at a template and in shops = a multiplier by the distance to the nearest workshop (tools/streams/_shared.py GunGeo). A template's home = the towns where its squads live/roam (the mean over them), otherwise the mean over the faction's towns, otherwise unknown_mult. Works only for gunpowder weapons (Imperium/chaos/xenos, energy weapons and HN are not affected). New spawns and shop restocking only: save-compatible.",
     "enabled": true,
     "hub_faction_rx": "gunsmith",
     "hub_list_min": 5,
@@ -1187,7 +1187,7 @@
     "far_r": 150000,
     "far_mult": 0.1,
     "unknown_mult": 0.5,
-    "_vendor_doc": "Лавки (economy): у каждого порохового ствола и боеприпаса (ammo_rx) в списке вне мастерской остаётся вероятность mult(расстояние лавки), иначе ссылка снимается (детерминированно по seed). Список без известного города — unknown_mult. Оружейные списки (hub) и списки у мастерской не режутся. Ссылка на запись остаётся, запись не удаляется.",
+    "_vendor_doc": "Shops (economy): every gunpowder barrel and ammo (ammo_rx) in a list outside a workshop keeps the probability mult(shop distance), otherwise the reference is removed (deterministically by seed). A list without a known town - unknown_mult. Weapon lists (hub) and lists at a workshop are not cut. The reference to the record stays, the record is not deleted.",
     "vendor_prune": true,
     "ammo_rx": "ammunition|cartridge|musketball|musket ball|gunpowder|black powder|powder keg|bullet",
     "seed": 9041
@@ -1216,7 +1216,7 @@
    ]
   },
   "accessories": {
-   "_doc": "SLOTS: шанс на шаблон (потолок повторов общий; вещь ≤ repeat_hard_cap). Лидеры и WH пропускаются (опознавательный облик). eyes: пустыня/ржавая зона/кислота (climate × вес фракции; имя персонажа даёт 0.8); gloves: вооружённые base, мастеровые role; neck: холод/пустыня/торговцы.",
+   "_doc": "SLOTS: a chance per template (the repeat ceiling is common; an item <= repeat_hard_cap). Leaders and WH are skipped (an identifying look). eyes: desert/rust zone/acid (climate x faction weight; the character name gives 0.8); gloves: armed base, craft role; neck: cold/desert/traders.",
    "cap": 0.5,
    "armour:eyes": {
     "base": 0.05,
@@ -1247,7 +1247,7 @@
   }
  },
  "slots_ext": {
-  "_doc": "SLOTS (DECISIONS 2026-11-12): клоны мелких вещей в слоты Extra Inventory Sections (AttachSlot EYES=4, GLOVES=10, NECK=11). Исходник не меняется; клон = тот же ARMOUR (материал/защита/вес/цена/меш) с другим slot; исходник убирается из НАШИХ пулов (освобождает пояс/тело/шлем). Клон входит в те же VENDOR_LIST (не больше vendor_cap на вещь) и в аксессуарный пул NPC (context.accessories). Расы: клон допускается расам с человеческим мешем тела (RACE «male mesh» = human_male.mesh минус human_deny_rx: монстры и нежить); если у исходника есть список разрешённых рас с людьми — к нему добавляются все человеческие расы (Астартес, Android и др. — то же тело, плейтест 17.11), без людей — список сохраняется как есть; исключения исходника (races exclude) сохраняются. Исключено: шлемы с визором, полные маски, 'туника с наручами', водолазки, плащи, WH-перчатки (power gauntlets), вещи без mesh (текстурные 'Racer/Jill/Shinra Gloves', 'Haidate/Peasant Bracers' на SlaveShirt), наголенники, chef neckerchief.",
+  "_doc": "SLOTS (DECISIONS 2026-11-12): clones of small items into the Extra Inventory Sections slots (AttachSlot EYES=4, GLOVES=10, NECK=11). The source is not changed; a clone = the same ARMOUR (material/protection/weight/price/mesh) with another slot; the source is removed from OUR pools (frees the belt/body/helmet). The clone enters the same VENDOR_LISTs (not more than vendor_cap per item) and the NPC accessory pool (context.accessories). Races: a clone is allowed to races with a human body mesh (RACE 'male mesh' = human_male.mesh minus human_deny_rx: monsters and undead); if the source has a list of allowed races with humans - all human races are added to it (Astartes, Android and others - the same body, playtest 17.11), without humans the list is kept as is; the source's exclusions (races exclude) are kept. Excluded: visor helmets, full masks, 'a tunic with bracers', turtlenecks, cloaks, WH gloves (power gauntlets), items without a mesh (the texture-only 'Racer/Jill/Shinra Gloves', 'Haidate/Peasant Bracers' on SlaveShirt), shin guards, the chef neckerchief.",
   "enum": {
    "armour:eyes": 4,
    "armour:gloves": 10,
@@ -1265,7 +1265,7 @@
    "forehead": 0.7
   },
   "savage_rx": "tooth|spiked|\\brag\\b",
-  "_savage_doc": "дикарские вещи — только своей культуре (worn_by), либо бедным фракциям",
+  "_savage_doc": "savage items - only for their own culture (worn_by), or for poor factions",
   "deny_by_faction": {
    "The Holy Nation": "goggle|tooth|spiked|moaning|screeching|bracers|eye ?patch|blindfold",
    "Holy Nation Outlaws": "goggle|tooth|spiked|moaning|screeching|bracers|eye ?patch|blindfold",
@@ -1411,12 +1411,12 @@
   ],
   "enabled": true,
   "_gloves_doc2": "30.11: GLOVES copies are back (playtest word: the extra slots must be written into the world fully). The 13.11 cause was the footprint (a 4x6 body bracer does not fit the 2x2 HANDS box; fit_footprint cuts the copy to 2x2) and the copy replacing the body piece in every pool; now keep_source keeps the body original in its pools and the copy reaches NPCs only through the accessory roll (context.accessories armour:gloves) by the source wearers.",
-  "_gloves_doc": "2026-11-13: клоны GLOVES=10 убраны — в сейве теста ни одной вещи в секции gloves, у игрока наручи легли в инвентарь/слот тела. Исходники вернулись в свои пулы. Глаза/шея работают (neck 35, eyes_eyes 3 в сейве)."
+  "_gloves_doc": "2026-11-13: the GLOVES=10 clones are removed - in the test save not a single item in the gloves section, the player's bracers went into the inventory/the body slot. The sources returned to their pools. Eyes/neck work (neck 35, eyes_eyes 3 in the save)."
  },
  "dedup_pools": {
-  "_doc": "DEDUP-POOLS: клоны и перекраски из rules/dedup_canonical.json (tools/dedup_canonical.py) = одна вещь в пулах NPC и лавок; внутри группы канон/цвет по культуре фракции. Лимит повторов — на группу. slots_ext не затрагивается.",
+  "_doc": "DEDUP-POOLS: clones and recolours from rules/dedup_canonical.json (tools/dedup_canonical.py) = one item in NPC and shop pools; inside a group the canon/colour by the faction's culture. The repeat limit is per group. slots_ext is not affected.",
   "enabled": true,
-  "file": "C:/KenshiModMap/rules/dedup_canonical.json",
+  "file": "$ROOT/rules/dedup_canonical.json",
   "worn_mult": 3.0,
   "vendor_family_max": 2,
   "color_pref": {}
@@ -1426,7 +1426,7 @@
    "id": "hazards_shell",
    "name_rx": "hazards? shell",
    "cap": 6,
-   "_why": "Oni.mod, сет Hazards Shell — плейтест 2026-11-13: «намного реже»; 6 размещений на всё семейство (верх+низ, все окраски) вместо 25 на вещь"
+   "_why": "Oni.mod, the Hazards Shell set - playtest 2026-11-13: 'much rarer'; 6 placements for the whole family (top+bottom, all colourings) instead of 25 per item"
   },
   {
    "id": "gusoku",
@@ -1436,7 +1436,7 @@
   }
  ],
  "stat_tiers": {
-  "_doc": "BALANCE 2026-11-13: тир статов NPC по CHARACTER «combat stats» (ванильные ориентиры: голодный бандит 5-20, охрана 25-40, элита/самураи/паладины 45-65, боссы 70+). T0 < b[0], T1 < b[1], T2 < b[2], иначе T3. Тиры снаряжения при выдаче ограничиваются окном вокруг тира статов: верхний тир = max(min(тир фракции, стат+1), min(стат, тир фракции+1)), т.е. бедность/богатство фракции сдвигают не более чем на 1 тир. Дикие фракции/форма (savage, uniforms), носители силовой брони, бандитский реликт (вес 1) и трофеи с малым шансом — вне правила.",
+  "_doc": "BALANCE 2026-11-13: the tier of NPC stats by CHARACTER 'combat stats' (vanilla guides: a hungry bandit 5-20, guards 25-40, elite/samurai/paladins 45-65, bosses 70+). T0 < b[0], T1 < b[1], T2 < b[2], otherwise T3. Equipment tiers at issue are limited to a window around the stat tier: the upper tier = max(min(the faction tier, stat+1), min(stat, the faction tier+1)), i.e. the faction's poverty/wealth shifts by at most 1 tier. Wild factions/uniform (savage, uniforms), power armour wearers, the bandit relic (weight 1) and trophies with a low chance are outside the rule.",
   "bounds": [
    22,
    45,
@@ -1445,7 +1445,7 @@
   "enabled": true
  },
  "relic_tier": {
-  "_doc": "Реликтовый тир (владелец 2026-11-13): не только Warhammer — всё, что вписывается в «поздние утерянные технологии и оружие» на контрасте с обычным Kenshi: имперские золотые/святые сеты, древние самурайские и преторианские, энергетическая и гибридная (улей-кибер) броня, тяжёлые крепостные доспехи, трофейные элитные плиты. Список сетов по слотам (name_rx по имени вещи в слоте) — единый для WARDROBE.unique_relics и следующего блока ARMS (оружие добавлять отдельным ключом weapons). Вещи из excluded_mods.json items и не прошедшие каталог/own_mesh сюда не попадают автоматически (поиск идёт по отфильтрованному каталогу). Отбор: stat_score в верхнем перцентиле группы при малой распространённости (worn_by).",
+  "_doc": "Relic tier (owner 2026-11-13): not only Warhammer - everything that fits 'late lost technologies and weapons' in contrast to ordinary Kenshi: imperial gold/holy sets, ancient samurai and praetorian, energy and hybrid (hive-cyber) armour, heavy fortress armour, trophy elite plates. The list of sets by slot (name_rx on the item name in the slot) is common to WARDROBE.unique_relics and the next ARMS block (weapons to be added with a separate key weapons). Items from excluded_mods.json items and those that did not pass the catalog/own_mesh do not get here automatically (the search goes over the filtered catalog). Selection: stat_score in the upper percentile of the group with low prevalence (worn_by).",
   "sets": [
    {
     "id": "alarus_gold",
@@ -1592,7 +1592,7 @@
   ]
  },
  "unique_relics": {
-  "_doc": "Уникальным персонажам — реликтовые сеты (владелец 2026-11-13). Кандидаты: CHARACTER unique=true в ванильной цепочке (unique_from_vanilla) + модовые уникальные с combat>=mod_min_cs и (награда >= mod_min_bounty или faction importance >= mod_min_imp). Ранжирование: score = lead*20 + importance*0.5 + награда/2000 + combat*0.3. Уровень 'set' (полный сет, вес 100 — слот заменяется целиком): лидер отряда или importance >= set_imp или награда >= set_bounty, и combat >= set_min_cs; 'accent' (одна вещь: шлем, иначе тело): combat >= accent_min_cs и (лидер или награда >= accent_bounty или importance >= accent_imp). Вещь тира T выдаётся при тире статов >= T-1. Одна вещь — одному персонажу на весь мир. Стиль: by_name (первое совпадение по regex), иначе by_faction; значение — список id из relic_tier.sets (через | в by_name), берётся первый с доступными вещами. Лорный фильтр: Святой Нации — только imperial_holy/imperial_gold, без хаоса, ксеносов, черепов; skip_factions (дикие, скелеты, рабовладельцы), рабы, роботы, звери, торговцы — без изменений. Только clothing (слот заменяется), имена/расы/фракции/AI/диалоги не трогаются. Править список можно здесь. default_styles: персонажам без стиля с combat >= default_min_cs — трофейная тяжёлая плита (одна вещь). Культисты/проповедники (Preacher Cult, Cult of Fluorite) — без брони по лору (skip_factions).",
+  "_doc": "Relic sets for unique characters (owner 2026-11-13). Candidates: CHARACTER unique=true in the vanilla chain (unique_from_vanilla) + mod uniques with combat>=mod_min_cs and (bounty >= mod_min_bounty or faction importance >= mod_min_imp). Ranking: score = lead*20 + importance*0.5 + bounty/2000 + combat*0.3. Level 'set' (a full set, weight 100 - the slot is replaced whole): a squad leader or importance >= set_imp or bounty >= set_bounty, and combat >= set_min_cs; 'accent' (one item: a helmet, otherwise the body): combat >= accent_min_cs and (a leader or bounty >= accent_bounty or importance >= accent_imp). An item of tier T is issued at stat tier >= T-1. One item - one character in the whole world. Style: by_name (the first regex match), otherwise by_faction; the value is a list of ids from relic_tier.sets (through | in by_name), the first with available items is taken. Lore filter: the Holy Nation - only imperial_holy/imperial_gold, no chaos, xenos, skulls; skip_factions (wild, skeletons, slavers), slaves, robots, beasts, traders - unchanged. Only clothing (the slot is replaced), names/races/factions/AI/dialogues are not touched. The list can be edited here. default_styles: characters without a style with combat >= default_min_cs - trophy heavy plate (one item). Cultists/preachers (Preacher Cult, Cult of Fluorite) - no armour by lore (skip_factions).",
   "enabled": true,
   "mod_min_cs": 55,
   "mod_min_bounty": 40000,
@@ -1770,14 +1770,14 @@
   "default_min_cs": 70
  },
  "identity": {
-  "_doc": "IDENTITY 2026-11-14 (плейтест: Desert Divers без крабовой брони): исходные вещи персонажа в слоте держат долю веса share_sig (если среди них опознавательная вещь фракции: её культуры или её носят <= sig_max_wearers фракций) или share_gen. Только повышение веса исходных ссылок; родные фракционные вещи больше не занижаются WARD_SHARE A.",
+  "_doc": "IDENTITY 2026-11-14 (playtest: Desert Divers without crab armour): the character's source items in a slot keep the weight share share_sig (if among them is an identifying item of the faction: of its culture or worn by <= sig_max_wearers factions) or share_gen. Only raising the weight of the source references; native faction items are no longer lowered by WARD_SHARE A.",
   "enabled": true,
   "share_sig": 0.55,
   "share_gen": 0.4,
   "sig_max_wearers": 6
  },
  "coherence": {
-  "_doc": "COHERENCE 2026-11-14 «каждому своё»: общий пул и торговля фракции — только вещи культур, которые она уже носит (профиль по исходным clothing её персонажей); generic/selfmade — только при совпадении узкого стиля. broad_styles не считаются совпадением.",
+  "_doc": "COHERENCE 2026-11-14 'to each his own': the common pool and trade of a faction - only items of the cultures it already wears (a profile by the source clothing of its characters); generic/selfmade - only on a narrow style match. broad_styles do not count as a match.",
   "enabled": true,
   "broad_styles": [
    "plate"
@@ -1785,7 +1785,7 @@
  },
  "disguise": {
   "enabled": true,
-  "_doc": "ванильная маскировка: клеймо формы (CHARACTER wears uniform) модовым персонажам пар (фракция, класс NPC), где его носит большинство ванильных (или, без ванильных, большинство модовых); у клеймёных родная вещь фракции держит share_uniform веса слота",
+  "_doc": "vanilla disguise: the uniform brand (CHARACTER wears uniform) for mod characters of the pairs (faction, NPC class) where most vanilla ones wear it (or, without vanilla ones, most mod ones); for the branded the faction's native item keeps share_uniform of the slot weight",
   "min_share": 0.5,
   "share_uniform": 0.75,
   "skip_classes": [
@@ -1794,8 +1794,8 @@
  },
  "palette": {
   "enabled": true,
-  "_doc": "яркие перекраски (red/yellow/white/purple/cyan/dyed…) в добавленных пулах и при выборе цвета семейства — только фракциям из faction_bright_ok; своё фракции не фильтруется. Цвета: tools/palette_audit.py → data/palette_audit.json; разбор docs/history.md",
-  "item_colors": "C:\\KenshiModMap\\data\\palette_audit.json",
+  "_doc": "bright recolours (red/yellow/white/purple/cyan/dyed...) in the added pools and when picking the colour of a family - only for factions from faction_bright_ok; the faction's own is not filtered. Colours: tools/palette_audit.py -> data/palette_audit.json; analysis in docs/history.md",
+  "item_colors": "$ROOT/data/palette_audit.json",
   "faction_bright_ok": {
    "United Cities": [
     "blue",
@@ -1854,7 +1854,7 @@
  },
  "set_packages": {
   "enabled": true,
-  "_doc": "комплекты (префикс имени + мод, ≥3 основных слота): доля персонажей получает один комплект; его вещь весит mult × прочих добавок слота, родное в этих слотах не поднимается. Комплект только из доступных фракции пулов (own/trade/common после культуры и палитры), своя культура ×4 к выбору",
+  "_doc": "sets (name prefix + mod, >=3 main slots): a share of characters gets one set; its item weighs mult x the other additions of the slot, the native in these slots is not raised. A set only from the pools available to the faction (own/trade/common after culture and palette), own culture x4 to the choice",
   "p_leader": 0.6,
   "p_by_class": {
    "rich": 0.35,

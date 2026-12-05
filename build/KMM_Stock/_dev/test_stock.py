@@ -6,7 +6,10 @@ import os
 import sys
 import tempfile
 
-DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+import paths as _kp  # noqa: E402
+DLL = _kp.LUA_DLL
 _ROOT = __import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__))))).replace("\\", "/")
 SCRIPTS = _ROOT + "/build/KMM_Stock/scripts"
 RUNTIME = SCRIPTS + "/init/kmm_stock.lua"

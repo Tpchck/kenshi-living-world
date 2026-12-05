@@ -13,6 +13,7 @@
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 from paths import write_json  # noqa: E402  (T-015: whole-file JSON writes)
 import collections
 import json
@@ -26,7 +27,7 @@ for _p in ("", "build"):
     sys.path.insert(0, os.path.join(ROOT, "tools", _p))
 OUT = os.path.join(ROOT, "build", "KMM_Conductor", "outlaws.json")
 FACE_OUT = os.path.join(ROOT, "build", "KMM_Conductor", "face_cover.json")
-AREAS = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data\newland\land\areasmap.tga"
+AREAS = (_kp.GAME + r"\data\newland\land\areasmap.tga")
 ORIGIN, PX = 147456, 1152
 SEED = 20261114
 GANG = ("bandit", "raider", "thie", "outlaw", "gang", "skin", "hungry", "rust", "cannibal", "pirate", "reaver", "band of", "berserk",

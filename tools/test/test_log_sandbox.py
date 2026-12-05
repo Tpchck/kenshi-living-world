@@ -7,6 +7,7 @@ python -I -X utf8 tools/test/test_log_sandbox.py -> OK / FAIL (код 1)."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import ctypes
 import glob
 import os
@@ -20,7 +21,7 @@ import log_sandbox  # noqa: E402
 
 ROOT = KMM_ROOT
 LIVE = os.path.join(ROOT, "logs")
-DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
+DLL = _kp.LUA_DLL
 FAILS = []
 PROBE = "zz_sandbox_probe_%d" % os.getpid()
 

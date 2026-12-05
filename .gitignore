@@ -1,4 +1,5 @@
 # local runtime / personal
+kmm.local.json
 backup/
 state/
 logs/
@@ -62,7 +63,3 @@ docs/archive/
 !build/KMM_Conductor/_dev/KMM_Gov_pre_t2.lua.txt
 _bak_*
 *.pre_*.txt
-docs/HANDOFF.md
-docs/core/PROTOCOL.md
-docs/ENV.md
-START.md

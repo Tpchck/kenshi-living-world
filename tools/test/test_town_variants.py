@@ -8,6 +8,7 @@ python -I -X utf8 tools/test/test_town_variants.py -> OK, exit 1 on failure."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import builtins
 import collections
 import glob
@@ -93,7 +94,7 @@ for name, mod in kmm_build.DATA_STREAMS:
     rp = os.path.join(ROOT, "rules", "streams", f"{name}.json")
     if not os.path.exists(rp):
         continue
-    rules = json.load(_open(rp, encoding="utf-8"))
+    rules = _kp.expand_root(json.load(_open(rp, encoding="utf-8")))
     s = kmm_build.Stream(name, mod, ctx)
     importlib.import_module(name).build(ctx, s, rules)
     m = s.mb.build()

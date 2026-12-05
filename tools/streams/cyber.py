@@ -17,6 +17,7 @@ a robotic limb (the gear map reports it per culture); check(gm) is the build che
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402
+import paths as _kp  # noqa: E402
 import collections
 import json
 import math
@@ -479,7 +480,7 @@ def check(gm):
     R = rules()
     if not R.get("enabled"):
         return []
-    wr = json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8"))
+    wr = _kp.expand_root(json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8")))
     err = check_config(R, wr)
     top = float((R.get("warbands") or {}).get("max_share_check", 1.0))
     for g, v in sorted(((gm.get("limbs") or {}).get("by_group") or {}).items()):
@@ -572,7 +573,7 @@ def apply(ctx, s, syn):
         return
     rows = pool(ctx, R)
     s.report["cyber_pool_limbs"] = len(rows)
-    errs = check_config(R, json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8")))
+    errs = check_config(R, _kp.expand_root(json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8"))))
     if errs:
         raise RuntimeError("; ".join(errs))
     apply_prices(ctx, s, R)

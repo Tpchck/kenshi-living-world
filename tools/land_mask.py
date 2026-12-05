@@ -15,7 +15,9 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-DEFAULT = "C:/Program Files (x86)/Steam/steamapps/common/Kenshi/data/newland/land/fullmap.tif"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import paths as _kp  # noqa: E402
+DEFAULT = os.path.join(_kp.GAME, "data", "newland", "land", "fullmap.tif")
 OUT = os.path.join(ROOT, "rules", "land_mask.json")
 UPP, ORIGIN, CELL, SEA_H, LAND_SHARE = 18, -147456, 32, 300, 0.85
 

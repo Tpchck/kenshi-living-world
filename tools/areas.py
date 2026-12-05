@@ -5,7 +5,10 @@ Mud Town/Shark=The Swamp, Squin/The Hub=Border Zone, Mongrel=Fog Islands). То�
 import collections
 import os
 
-AREAS = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data\newland\land\areasmap.tga"
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+import paths as _kp  # noqa: E402
+AREAS = (_kp.GAME + r"\data\newland\land\areasmap.tga")
 ORIGIN, PX = 147456, 1152
 
 

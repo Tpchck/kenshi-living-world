@@ -6,7 +6,8 @@ import json, os, pickle, sys, time
 sys.path.insert(0, (KMM_ROOT + r"\tools"))
 import kmod
 OUT = os.path.join(os.path.dirname(__file__), "out")
-DATA = "C:/Program Files (x86)/Steam/steamapps/common/Kenshi/data/"
+import paths as _kp  # noqa: E402
+DATA = _kp.GAME.replace("\\", "/") + "/data/"
 VANILLA = ["gamedata.base", "Newwworld.mod", "Dialogue.mod", "rebirth.mod"]
 
 

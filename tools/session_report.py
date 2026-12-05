@@ -16,6 +16,7 @@ python tools\\session_report.py   -> печать + logs\\session_last.txt
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import bisect
 import collections
 import datetime
@@ -35,8 +36,8 @@ except Exception:
 
 ROOT = KMM_ROOT
 LOGS = os.path.join(ROOT, "logs")
-GAME_DIR = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
-LUALOG = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\logs\KenshiLua.log"
+GAME_DIR = _kp.GAME
+LUALOG = (_kp.KENSHILUA + r"\logs\KenshiLua.log")
 PY = [sys.executable, "-I", "-X", "utf8"]
 
 
@@ -1119,7 +1120,7 @@ def driver_events(t0):
 
 
 # --- защиты кампании и сборки (27.11): кладовая сейва, расхождения чужих модов, здоровье ----------------------------------------
-WORKSHOP = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
+WORKSHOP = _kp.WORKSHOP
 INSTALLED = os.path.join(ROOT, "rules", "installed_manifest.json")
 MERGED = os.path.join(ROOT, "rules", "merged_manifest.json")
 MOD_STAT = os.path.join(LOGS, "mod_stat.json")     # path -> [size, mtime_ns, md5]: когда размер и mtime те же, md5 не считается
@@ -1362,7 +1363,7 @@ def walls_fights(t0):
     return out
 
 
-SAVE_ROOT = os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save")
+SAVE_ROOT = _kp.SAVES
 _COMBAT_KEYS = ("attack", "defence", "dodge")
 _DAY_BRACKET = re.compile(r"\[day (\d+)\]")
 _APPRAISE = re.compile(r"appraise: app=([\d.]+) own=([\d.]+) \(x(\d+)\) ratio=([\d.]+).*?-> (\w+) \(([^)]*)\)")

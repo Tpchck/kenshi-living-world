@@ -1,7 +1,7 @@
 {
- "_doc": "Поток ELITE: элитные гвардии (мини-подразделения) богатых фракций. Только НОВЫЕ записи: CHARACTER (боец, ветеран, командир; клон базового бойца фракции, свои clothing/weapons, повышенный combat stats) + SQUAD_TEMPLATE (клон боевого отряда фракции: AI/faction/диалоги сохраняются, состав свой). Броня — полный комплект слотов (шлем, тело, ноги, сапоги, пояс/плащ): 2–3 варианта на слот, у последнего шанс 100 (слот не пуст). Вещи не WH (origin не imperial/chaos/xenos), не из catalog_excluded. Спавн — Lua kmm_elite.lua (данные: build/KMM_Elite/scripts/kmm_elite_data.lua).",
- "catalog": "C:/KenshiModMap/data/catalog.json",
- "excluded": "C:/KenshiModMap/data/catalog_excluded.json",
+ "_doc": "ELITE stream: elite guards (mini-units) of rich factions. Only NEW records: CHARACTER (fighter, veteran, commander; a clone of the faction's base fighter, own clothing/weapons, raised combat stats) + SQUAD_TEMPLATE (a clone of the faction's combat squad: AI/faction/dialogues are kept, own composition). Armour is a full set of slots (helmet, body, legs, boots, belt/cloak): 2-3 variants per slot, the last one with chance 100 (the slot is not empty). Items are not WH (origin not imperial/chaos/xenos), not from catalog_excluded. Spawn - Lua kmm_elite.lua (data: build/KMM_Elite/scripts/kmm_elite_data.lua).",
+ "catalog": "$ROOT/data/catalog.json",
+ "excluded": "$ROOT/data/catalog_excluded.json",
  "bad_origins": [
   "imperial",
   "chaos",
@@ -52,7 +52,7 @@
    "key": "gusoku",
    "faction": "defaultEmpireFactionSID",
    "name": "Tenka Gusoku Guard",
-   "lore": "Личная гвардия Объединённых Городов: сверхтяжёлые самурайские доспехи гусоку и длинные нодати; её выводят, только когда казна переполнена.",
+   "lore": "The personal guard of the United Cities: super-heavy samurai gusoku armour and long nodachi; it is brought out only when the treasury overflows.",
    "char_template": "2160-gamedata.base",
    "squad_template": "61910-rebirth.mod",
    "slots": {
@@ -92,7 +92,7 @@
    "key": "phoenix",
    "faction": "1083-gamedata.base",
    "name": "Phoenix Seraphs",
-   "lore": "Закованные в латы Феникса паладины Святой Нации: крестоносный отряд для показательных расправ, появляется там, где у Церкви густо золото и ересь.",
+   "lore": "Paladins of the Holy Nation in Phoenix plate: a crusader unit for show executions, appearing where the Church has gold and heresy in plenty.",
    "char_template": "1408-gamedata.base",
    "squad_template": "55666-rebirth.mod",
    "slots": {
@@ -258,7 +258,7 @@
   }
  },
  "personal_guard": {
-  "_doc": "Владелец 2026-11-13: усилить личную охрану важных персонажей. VIP — уникальный (combat >= vip_min_cs или faction importance >= vip_min_imp, не раб, не skip_factions). Бойцы его отряда (не уникальные, combat >= guard_min_cs, не not_guard_rx) заменяются клонами: combat = min(cs_cap, max(cs+cs_add, cs*cs_mult)); число +max(1, ceil(n*add_frac)) но не больше add_max, если в отряде меньше max_squad_for_growth человек. Ванильные шаблоны бойцов не меняются (клон только в отрядах VIP). Отряды больше max_squad_total — армии, не трогаются.",
+  "_doc": "Owner 2026-11-13: strengthen the personal guard of important characters. A VIP is a unique (combat >= vip_min_cs or faction importance >= vip_min_imp, not a slave, not skip_factions). The fighters of his squad (not unique, combat >= guard_min_cs, not not_guard_rx) are replaced by clones: combat = min(cs_cap, max(cs+cs_add, cs*cs_mult)); the count +max(1, ceil(n*add_frac)) but not more than add_max, if the squad has fewer than max_squad_for_growth people. Vanilla fighter templates are not changed (a clone only in VIP squads). Squads larger than max_squad_total are armies and are not touched.",
   "enabled": true,
   "vip_min_cs": 50,
   "vip_min_imp": 40,
@@ -288,7 +288,7 @@
   "skip_no_gain": true
  },
  "native_special": {
-  "_doc": "Родной спавн элиты: UNIQUE_SQUAD_TEMPLATE в FACTION.special squads, замок WORLD_EVENT_STATE, ложный по своим данным (own_ws.false_npc); Lua открывает его ws_set, когда фракция богата И игрок её враг (T-003: один замок). template — ванильный уник (2954 General Epson Army) как база значений/fallback AI. replacement_hours = 20 игровых дней.",
+  "_doc": "Native elite spawn: UNIQUE_SQUAD_TEMPLATE in FACTION.special squads, the lock WORLD_EVENT_STATE, false by its own data (own_ws.false_npc); Lua opens it with ws_set when the faction is rich AND the player is its enemy (T-003: one lock). template - a vanilla unique (2954 General Epson Army) as the base of values/fallback AI. replacement_hours = 20 game days.",
   "enabled": true,
   "template": "2954-gamedata.base",
   "replacement_hours": 480,
@@ -331,7 +331,7 @@
  }
 ,
  "own_ws": {
-  "_doc": "LINKN: свои WORLD_EVENT_STATE + TOWN-варианты для смены владельцев городов дирижёром (tools/streams/ws_own.py, реестр номеров rules/ws_own_ids.json, таблица build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua). false_npc — ванильный уникал (Emperor Tengu) для заведомо ложного запроса «жив И НЕ жив»: наш WS истинен только через KMM_Native.ws_set. Тот же приём добавлен к замкам native_special.",
+  "_doc": "LINKN: own WORLD_EVENT_STATE + TOWN variants for the conductor's change of town owners (tools/streams/ws_own.py, the number registry rules/ws_own_ids.json, the table build/KMM_Conductor/scripts/modules/kmm_ws_lut.lua). false_npc - a vanilla unique (Emperor Tengu) for a deliberately false query 'alive AND NOT alive': our WS is true only through KMM_Native.ws_set. The same trick is added to the native_special locks.",
   "fall_twins": {"enabled": true, "ws_first": 960001, "twin_first": 960101, "max": 400, "_doc": "D2: homeless/nest spawns gated by a dead leader of a conductor town get a twin gated by an own fallen state (tools/streams/ws_own.py fall_twins; sids of KMM_Elite.mod 960001-960099 states, 960101-960999 twins)"},
     "enabled": true,
   "false_npc": "51751-Dialogue.mod"

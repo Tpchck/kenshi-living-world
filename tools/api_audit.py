@@ -3,10 +3,11 @@
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import glob, os, re, sys, collections
 try: sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 except Exception: pass
-DOC = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\docs\BindingsReference.md"
+DOC = (_kp.KENSHILUA + r"\docs\BindingsReference.md")
 ROOT = os.environ.get("KMM_AUDIT_ROOT") or (KMM_ROOT + r"\build")   # KMM_AUDIT_ROOT: самопроверка на фикстурах (tools/test/test_api_contract.py)
 cls, methods, fields = None, collections.defaultdict(set), collections.defaultdict(set)
 sect = None

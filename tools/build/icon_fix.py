@@ -11,8 +11,11 @@ import re
 import shutil
 import struct
 
-KENSHI = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
-WORKSHOP = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+import paths as _kp  # noqa: E402
+KENSHI = _kp.GAME
+WORKSHOP = _kp.WORKSHOP
 OUT_REL = "./mods/KMM_Fix/icons/"
 ICON_RE = re.compile(r"\.[/\\]mods[/\\]([^/\\]+)[/\\](.+)")
 

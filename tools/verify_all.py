@@ -13,6 +13,7 @@ r"""Единый вход перед установкой (RELY): python -I -X u
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import concurrent.futures as cf
 import glob
 import hashlib
@@ -29,9 +30,9 @@ except Exception:
     pass
 
 ROOT = KMM_ROOT
-GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
-WORK = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
-LUA_ID = "3817000612"
+GAME = _kp.GAME
+WORK = _kp.WORKSHOP
+LUA_ID = _kp.KENSHILUA_ID
 BASELINE = os.path.join(ROOT, "rules", "env_baseline.json")
 MANIFEST = os.path.join(ROOT, "rules", "installed_manifest.json")
 EXE_BACKUP = os.path.join(ROOT, "backup", "pre_rekenshi", "kenshi_x64.exe")
@@ -76,7 +77,7 @@ def env_files():
 
 
 def init_env():
-    base = {"_doc": "Эталон окружения (verify_all.py). kenshi_x64.exe = откатанный RE_Kenshi 0.3.5 exe 1.0.65; эталон совпадает с backup/pre_rekenshi/kenshi_x64.exe. Менять только после осознанного обновления RE_Kenshi/игры: python tools/verify_all.py --init-env",
+    base = {"_doc": "Environment baseline (verify_all.py): hashes of kenshi_x64.exe (the exe of game 1.0.65 as RE_Kenshi leaves it), RE_Kenshi.dll and KenshiLib.dll. Written once per machine and after a deliberate RE_Kenshi or game update: python -I -X utf8 tools/verify_all.py --init-env",
             "game_version": "1.0.65", "files": {}}
     for k, (p, a) in env_files().items():
         base["files"][k] = {"algo": a, "hash": _h(p, a), "size": os.path.getsize(p)}
@@ -127,8 +128,8 @@ def write_manifest(lines=None, paths=None, stamp=None):
 
 def check_env(fails, warns, info):
     if not os.path.exists(BASELINE):
-        init_env()
-        warns.append("rules/env_baseline.json не было - записан текущий хэш как эталон (проверь вручную)")
+        fails.append("rules/env_baseline.json is missing: run `python -I -X utf8 tools/verify_all.py --init-env` once to record this machine's exe/dll hashes")
+        return
     base = json.load(open(BASELINE, encoding="utf-8"))
     for k, (p, a) in env_files().items():
         if not os.path.exists(p):

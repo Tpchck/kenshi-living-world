@@ -14,6 +14,7 @@ data/catalog_excluded.json:
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402
+import paths as _kp  # noqa: E402
 import argparse
 import collections
 import glob
@@ -28,12 +29,12 @@ except Exception:
     pass
 
 ROOT = KMM_ROOT
-SAVES = os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save")
+SAVES = _kp.SAVES
 OUT = os.path.join(ROOT, "data", "gear_freq.json")
 CATALOG = os.path.join(ROOT, "data", "catalog.json")
 EXCLUDED = os.path.join(ROOT, "data", "catalog_excluded.json")
 BUDGET = os.path.join(ROOT, "rules", "budget.json")
-GAME_DATA = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data"
+GAME_DATA = (_kp.GAME + r"\data")
 
 PLAYER_FACTIONS = {"Nameless", "Player"}
 PLAYER_FACTION_SIDS = {"204-gamedata.base"}

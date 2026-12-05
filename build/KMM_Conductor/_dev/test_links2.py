@@ -7,13 +7,14 @@ python -I -X utf8 build/KMM_Conductor/_dev/test_links2.py -> OK, код 1 при
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import ctypes
 import json
 import re
 import sys
 import tempfile
 
-DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
+DLL = _kp.LUA_DLL
 B = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init")
 MODEL = KMM_ROOT.replace("\\", "/") + "/build/KMM_Stock/scripts/kmm_stock_model.lua"
 TRACES = KMM_ROOT.replace("\\", "/") + "/build/KMM_Conductor/traces.json"

@@ -7,6 +7,9 @@ import re
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+import sys as _kp_sys  # noqa: E402
+_kp_sys.path.insert(0, os.path.join(ROOT, "tools"))
+import paths as _kp  # noqa: E402
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import loot_groups as LG  # noqa: E402
 
@@ -29,7 +32,7 @@ if kept != ["culture:Beta", "selfmade"]:
     bad.append("stub: group trophy %s" % kept)
 
 # the real rules: Bar Thugs are listed with no trophy pool, and the pool rule reads that list first
-W = json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8"))
+W = _kp.expand_root(json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8")))
 if "Bar Thugs" not in (W["relations"].get("no_trophy") or []):
     bad.append("wardrobe.json relations.no_trophy lacks Bar Thugs")
 if 'if fname in (tr.get("no_trophy") or ()):' not in body:

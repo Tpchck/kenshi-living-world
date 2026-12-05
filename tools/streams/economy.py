@@ -9,6 +9,7 @@
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import json
 import re
 import struct
@@ -224,7 +225,7 @@ def _items_block(ctx, s, rules):
 def _gun_geo(ctx, s, rules):
     """География огнестрела в лавках (B4 Н9/И8; ручки: rules/streams/wardrobe.json context.firearms.geo): пороховой ствол и боеприпас
     в списке лавки остаётся с вероятностью mult(расстояние города лавки до ближайшей мастерской), иначе ссылка снимается (записи целы)."""
-    wr = json.load(open((KMM_ROOT + r"/rules/streams/wardrobe.json"), encoding="utf-8"))
+    wr = _kp.expand_root(json.load(open((KMM_ROOT + r"/rules/streams/wardrobe.json"), encoding="utf-8")))
     geo = wr["context"]["firearms"].get("geo") or {}
     if not geo.get("enabled") or not geo.get("vendor_prune"):
         return

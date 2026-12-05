@@ -1,7 +1,7 @@
 {
- "_doc": "Поток TOWN (DESIGN «Город за работой»): горожане по расписанию через ванильные AI-задачи. Новые AI_PACKAGE = клон исходного пакета отряда (все его цели и addon-наследования сохраняются) + цели расписания (val0..val1 — часы, val2 — вес; окна через полночь допустимы, как у ванили). В существующих отрядах-жителях меняется ТОЛЬКО категория ссылок «AI packages»: исходный пакет → вариант с тем же приоритетом. Вариант выбирается по crc32(sid отряда) среди [ваниль, A, B] — часть отрядов остаётся ванильной. Торговые/караванные (is trader, roaming squads) и записи KMM не трогаются. Склады ресурсов кухонь/мастерских данными не помечаются (только через ванильную мебель — запрещено): см. docs/modules/data/stream-town.md.",
+ "_doc": "TOWN stream (DESIGN 'A town at work'): townspeople on a schedule through vanilla AI tasks. New AI_PACKAGE = a clone of the squad's source package (all its goals and addon inheritances are kept) + schedule goals (val0..val1 - hours, val2 - weight; windows over midnight are allowed, as in vanilla). In existing resident squads ONLY the 'AI packages' reference category changes: the source package -> a variant with the same priority. The variant is chosen by crc32(squad sid) among [vanilla, A, B] - part of the squads stay vanilla. Trade/caravan squads (is trader, roaming squads) and KMM records are not touched. Resource storage of kitchens/workshops is not marked by data (only through vanilla furniture - forbidden): see docs/modules/data/stream-town.md.",
  "tasks": {
-  "_doc": "ванильные AI_TASK (gamedata.base / rebirth.mod); bar — новая запись потока (GO_TO_THE_BAR_AND_DRINK, в ванили нет AI_TASK с этой задачей)",
+  "_doc": "vanilla AI_TASKs (gamedata.base / rebirth.mod); bar is a new record of the stream (GO_TO_THE_BAR_AND_DRINK, vanilla has no AI_TASK with this task)",
   "work": "5261-gamedata.base",
   "work_pretend": "43932-rebirth.mod",
   "bed": "3105-gamedata.base",
@@ -47,7 +47,7 @@
  "night_addon": {"_doc": "N1: vanilla addon 'addon- night shifts' (14461, GO_HOME_AND_GO_TO_BED 23-8 plus wake at alarm) inherited by resident packages with no sleep routine (own or inherited). Never: tasks matching skip_tasks (guards, patrols, gate, turrets, shopkeepers, followers, cages, slavers, animals; fluff goals ignored), uniques, slaves, traders, roaming squads, squads that already got a schedule variant or a PCR variant. Switch: enabled.", "enabled": true, "addon": "14461-rebirth.mod", "sleep_tasks": ["GO_HOME_AND_GO_TO_BED", "GO_HOME_AND_GO_TO_BED_SECURE"], "skip_tasks": "GUARD|GATE|TURRET|PATROL|SHOPKEEPER|FOLLOW|BODYGUARD|THRONE|ATTACK|CAGE|SLAVE|KIDNAP|PICKUP|ARREST|HUNT|ANIMAL|LAW|INTRUDER|ASSAULT|RAID", "skip_names": "guard|gate|turret|patrol|shopkeep|throne|attack|follow|capture|bodyguard"},
  "roles": {
   "worker": {
-   "_doc": "рабочие ферм/рудников/цехов: смены у машин (реальная работа AUTO_LABOURING_MINES), вечером бар, ночью сон",
+   "_doc": "workers of farms/mines/workshops: shifts at machines (real work AUTO_LABOURING_MINES), the bar in the evening, sleep at night",
    "packages": [
     "42198-rebirth.mod",
     "50393-rebirth.mod",
@@ -157,7 +157,7 @@
    }
   },
   "craftsman": {
-   "_doc": "мастерские при лавках (не торговые отряды): подмастерья у верстака/наковальни (pretend — анимация без ванильного выхода; материальный выход ведёт Lua по складу), склад, вечер в баре",
+   "_doc": "workshops at shops (not trade squads): apprentices at the workbench/anvil (pretend - an animation without a vanilla output; the material output is driven by Lua through the storage), storage, an evening in the bar",
    "packages": [
     "3108-gamedata.base",
     "54573-rebirth.mod",
@@ -218,7 +218,7 @@
    }
   },
   "civilian": {
-   "_doc": "горожане в домах: покупки днём, прогулка, бар вечером, сон",
+   "_doc": "townspeople in houses: shopping by day, a walk, the bar in the evening, sleep",
    "packages": [
     "3107-gamedata.base",
     "96408-rebirth.mod"
@@ -305,7 +305,7 @@
    }
   },
   "bar_regular": {
-   "_doc": "завсегдатаи баров (ванильный «hang out in a bar»): днём город, вечером бар, ночью сон (кровати бара); часть остаётся ванильной",
+   "_doc": "bar regulars (the vanilla 'hang out in a bar'): the town by day, the bar in the evening, sleep at night (bar beds); part stays vanilla",
    "packages": [
     "14499-gamedata.base"
    ],
@@ -377,7 +377,7 @@
    }
   },
   "watch": {
-   "_doc": "городская стража «patrol town 24hr»: смена с отдыхом (бар и сон после ночного обхода); остальные отряды — круглосуточно",
+   "_doc": "town guards 'patrol town 24hr': a shift with rest (bar and sleep after the night round); the other squads - around the clock",
    "packages": [
     "65865-rebirth.mod"
    ],
@@ -436,7 +436,7 @@
   }
  },
  "pcr": {
-  "_doc": "Populated Cities Redux (CitizensRedux.mod): 4 отряда, по одному пакету — варианты по парам «мужской/женский» шаблон. У «citizen lives» нет сна, вожак патрулирует ночью — убираем ночной патруль вожака, даём сон в бару (их дом — бар) и бар вечером.",
+  "_doc": "Populated Cities Redux (CitizensRedux.mod): 4 squads, one package each - variants by 'male/female' template pairs. 'citizen lives' has no sleep, the leader patrols at night - we remove the leader's night patrol, give sleep in the bar (their home is the bar) and the bar in the evening.",
   "squads": {
    "16-CitizensRedux.mod": [
     "17-CitizensRedux.mod",
@@ -666,7 +666,7 @@
   }
  },
  "chain": {
-  "_doc": "данные для Lua-цепочки (scripts/kmm_town_data.lua): машина (BUILDING stringID) → категория склада KMM_Stock + предмет-продукт (ITEM), по выходу её BUILDING_FUNCTIONALITY (produces / item crafts) и по скамьям крафта. Порядок имён = приоритет продукта.",
+  "_doc": "data for the Lua chain (scripts/kmm_town_data.lua): a machine (BUILDING stringID) -> a KMM_Stock storage category + a product item (ITEM), by the output of its BUILDING_FUNCTIONALITY (produces / item crafts) and by the crafting benches. The name order = the product priority.",
   "items": {
    "food": [
     "Bread",

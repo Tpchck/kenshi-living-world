@@ -8,8 +8,9 @@ import tempfile
 
 sys.path.append(os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
 from paths import ROOT  # noqa: E402
+import paths as _kp  # noqa: E402
 
-DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
+DLL = _kp.LUA_DLL
 TMP = tempfile.mkdtemp(prefix="kmm_hb_").replace("\\", "/")
 L = ctypes.CDLL(DLL)
 L.luaL_newstate.restype = ctypes.c_void_p

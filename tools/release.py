@@ -16,6 +16,7 @@ kmm_build.py --install сам делает snapshot перед копирова�
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import json
 import os
 import shutil
@@ -29,12 +30,12 @@ except Exception:
     pass
 
 ROOT = KMM_ROOT
-GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
+GAME = _kp.GAME
 MODS = os.path.join(GAME, "mods")
 CFG = os.path.join(GAME, "data", "mods.cfg")
 REG = os.path.join(GAME, "data", "__mods.list")
 SNAP = os.path.join(ROOT, "backup", "releases")
-SAVES = os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save")
+SAVES = _kp.SAVES
 STATE = os.path.join(ROOT, "state")
 SAVE_COPIES = os.path.join(ROOT, "backup", "saves")
 SAVE_KEEP = 3          # копий перед установкой/откатом/safe (любые теги, кроме session)

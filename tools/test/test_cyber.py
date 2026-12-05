@@ -4,6 +4,7 @@ tier, the pool skips other races and stumps, and the build check rejects limb ti
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402
+import paths as _kp  # noqa: E402
 import json
 import os
 import sys
@@ -69,7 +70,7 @@ if [r["sid"] for r in rows] != ["a"]:
 if cyber.pick(rows, ["generic"], "T1"):
     bad.append("pick above the tier ceiling")
 # config check: a shop above the town staff cap fails; the real rules pass
-W = json.load(open(os.path.join(KMM_ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8"))
+W = _kp.expand_root(json.load(open(os.path.join(KMM_ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8")))
 if cyber.check_config(R, W):
     bad.append("real rules fail: %s" % cyber.check_config(R, W))
 R2 = json.loads(json.dumps(R))

@@ -1,0 +1,4 @@
+# Python 3.12+
+Pillow
+numpy
+# optional: pytest (the offline tests also run as plain scripts)

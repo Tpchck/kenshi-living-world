@@ -21,6 +21,7 @@ from ctx.late. Off: rules/excluded_mods.json "Reactive World.mod" (the patches g
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import collections
 import os
 
@@ -30,7 +31,7 @@ from kmod import Ref
 RW = "Reactive World.mod"
 VANILLA = ("gamedata.base", "Newwworld.mod", "Dialogue.mod", "rebirth.mod")
 LEVEL_OUT = os.path.join(KMM_ROOT, "build", "KMM_Fix", "leveldata", "leveldata.level")
-W = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
+W = _kp.WORKSHOP
 
 
 def _live(refs):
@@ -178,7 +179,7 @@ def keep_towns(ctx, s, R):
     if not R.get("enabled", True) or rw_mod(ctx) is None or not keep:
         return
     rw_level = os.path.join(W, "1358096888", "leveldata", "leveldata.level")
-    G = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data\newland\leveldata"
+    G = (_kp.GAME + r"\data\newland\leveldata")
     rwl = kmod.read(rw_level)
     rw_list = next(it for it in rwl.items if it.type_name == "GAMESTATE_TOWN_INSTANCE_LIST")
     placed = [x for x in rw_list.instances if x.target]

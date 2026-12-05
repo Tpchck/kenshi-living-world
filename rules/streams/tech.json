@@ -1,19 +1,19 @@
 {
-  "_doc": "Поток TECH: путь к реликтам через технологии поверх Crafting Redux (docs/modules/data/stream-tech.md, docs/concept.md §9). Новые записи: дерево исследований «Relics», станки, компонент «Relic AI Core»; единственная правка существующей записи — чертёж Relic Studies на удалённом персонаже.",
+  "_doc": "TECH stream: the path to relics through technologies over Crafting Redux (docs/modules/data/stream-tech.md, docs/concept.md section 9). New records: the research tree 'Relics', machines, the component 'Relic AI Core'; the only edit of an existing record is the Relic Studies blueprint on a removed character.",
   "catalog": "data/catalog.json",
   "origins": [
     "imperial"
   ],
-  "_origins_doc": "Воспроизводима только человеческая техника экспедиции (Империум). Хаос (варп) и ксенос (некроны, орки) — не воспроизводятся.",
+  "_origins_doc": "Only the human technology of the expedition (the Imperium) is reproducible. Chaos (the warp) and xeno (necrons, orcs) are not reproducible.",
   "exclude_groups": [
     "weapon:turret",
     "weapon:unarmed"
   ],
   "category": "Relics",
   "building_category": "RELICS",
-  "_building_category_doc": "Вкладка меню построек для станков реликтов (одна вкладка RELICS вместе с модовыми WH40k-станками, rules/streams/build.json categories).",
+  "_building_category_doc": "The build menu tab for relic machines (one RELICS tab together with the mod WH40k machines, rules/streams/build.json categories).",
   "anchors": {
-    "_doc": "Опоры дерева: первая существующая в ctx запись из списка (Crafting Redux, если подключён через lo.py EXTRA; иначе ваниль).",
+    "_doc": "Tree supports: the first record of the list existing in ctx (Crafting Redux if connected through lo.py EXTRA; otherwise vanilla).",
     "tech6": [
       [
         "RESEARCH",
@@ -104,7 +104,7 @@
         200
       ]
     ],
-    "_ingredients_doc": "val0 = количество × 100 (как у ванильного AI Core: CPU 300 + Power Core 100 = 3 + 1).",
+    "_ingredients_doc": "val0 = quantity x 100 (as with the vanilla AI Core: CPU 300 + Power Core 100 = 3 + 1).",
     "description": "A reconstructed thinking-engine of the ancients, assembled from salvaged AI cores around a pattern recovered from relic wargear. Without one, no workshop on the continent can reproduce the old machine-armour or its weapons. Fragile, slow to make, and worth more than a town."
   },
   "buildings": {
@@ -535,7 +535,7 @@
     }
   ],
   "relic_craft": {
-    "_doc": "Курируемый набор реликтов (2026-11-13): исследование «Relic Foundry Rites» (после Relic Reconstruction) -> станки Relic Foundry (броня) и Relic Arsenal (стрелковое), оружие ближнего боя куётся на обычных кузницах после исследования. Редкие материалы: Relic AI Core, AI Core, Power Core, CPU Unit, Ancient Science Book. Количество ×100 пишется кодом. Только имперская техника и мод-реликты без WH-Хаоса/ксеносов.",
+    "_doc": "Curated relic set (2026-11-13): the research 'Relic Foundry Rites' (after Relic Reconstruction) -> the machines Relic Foundry (armour) and Relic Arsenal (ranged), melee weapons are forged on ordinary forges after the research. Rare materials: Relic AI Core, AI Core, Power Core, CPU Unit, Ancient Science Book. The quantity x100 is written by code. Only imperial technology and mod relics without WH Chaos/xenos.",
     "recipes": {
       "body_t3": {
         "time": 120,

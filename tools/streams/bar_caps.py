@@ -28,6 +28,9 @@ import weapon_share
 from kmod import Ref
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+import sys as _kp_sys  # noqa: E402
+_kp_sys.path.insert(0, os.path.join(ROOT, "tools"))
+import paths as _kp  # noqa: E402
 MEMBERS = ("leader", "squad", "squad2", "squad3", "choosefrom list")
 GEAR = ("clothing", "weapons", "crossbows")
 SQ_TYPES = ("SQUAD_TEMPLATE", "UNIQUE_SQUAD_TEMPLATE")
@@ -556,7 +559,7 @@ def relocate(ctx, s, W, held, capped, removed, MV, rep, reg):
         return (it.name or "") if it is not None else ""
 
     # relic factions as relics.py defines them
-    wd = json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8"))
+    wd = _kp.expand_root(json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8")))
     rl = json.load(open(os.path.join(ROOT, "rules", "streams", "relics.json"), encoding="utf-8"))
     rnames = set(wd["context"]["lore_hard"]["power_armor"]["factions"]) | set(rl["arms"].get("relic_faction_extra", []))
     try:

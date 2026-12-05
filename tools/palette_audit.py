@@ -3,6 +3,7 @@
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import sys, re, json, colorsys, collections
 sys.path.insert(0, (KMM_ROOT + r"\tools")); sys.path.insert(0, (KMM_ROOT + r"\tools\build"))
 import kmm_build, kmod
@@ -11,7 +12,7 @@ R = KMM_ROOT
 ctx = kmm_build.Ctx(); M = ctx.M
 van = {n for n, _, _ in ctx.van}
 CAT = {x["sid"]: x for x in json.load(open(R + r"\data\catalog.json", encoding="utf-8"))["items"]}
-rules = json.load(open(R + r"\rules\streams\wardrobe.json", encoding="utf-8"))
+rules = _kp.expand_root(json.load(open(R + r"\rules\streams\wardrobe.json", encoding="utf-8")))
 dd = json.load(open(R + r"\rules\dedup_canonical.json", encoding="utf-8"))
 FAMCOL, FAMKEY = {}, {}
 for f in dd["families"]:

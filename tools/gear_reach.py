@@ -338,7 +338,7 @@ def main():
         if not in_world(src):
             print("  not in world: %s %s «%s» %s %s" % (t, ty, name, sid, src))
     if len(sys.argv) > 1 and not sys.argv[1].startswith("--"):
-        d = os.path.join(os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save"), sys.argv[1])
+        d = os.path.join(__import__("paths").SAVES, sys.argv[1])
         have = save_presence(d)
         c = collections.Counter()
         for t, ty, sid, name, src in rows:

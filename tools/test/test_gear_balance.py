@@ -6,6 +6,9 @@ import re
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+import sys as _kp_sys  # noqa: E402
+_kp_sys.path.insert(0, os.path.join(ROOT, "tools"))
+import paths as _kp  # noqa: E402
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
 import gear_balance as GB  # noqa: E402
@@ -18,7 +21,7 @@ def check(ok, what):
         bad.append(what)
 
 
-R = json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8"))
+R = _kp.expand_root(json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8")))
 G = R["guard_heavy"]
 heavy = {"h", "i", "j"}
 for slots in ([[("h", 60), ("a", 60), ("b", 17)]], [[("h", 60), ("a", 1)], [("i", 60), ("c", 100)], [("k", 1), ("j", 100)]]):

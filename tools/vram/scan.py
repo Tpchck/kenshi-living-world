@@ -29,7 +29,11 @@ BPP = {"DXT1": 0.5, "DXT3": 1.0, "DXT5": 1.0, "BC7": 1.0}
 
 
 def load_rules(root):
-    return json.load(open(os.path.join(root, "rules", "vram.json"), encoding="utf-8"))
+    """rules/vram.json plus the machine paths ("game", "workshop") from tools/paths.py (env, kmm.local.json, Steam defaults)."""
+    d = json.load(open(os.path.join(root, "rules", "vram.json"), encoding="utf-8"))
+    import paths
+    d["game"], d["workshop"] = paths.GAME, paths.WORKSHOP
+    return d
 
 
 def enabled_mods(game, workshop, cfg=None):

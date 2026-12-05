@@ -1,4 +1,4 @@
-"""A1 (2026-11-15, docs/core/ASTARTES.md): офлайн-проверка орденов космодесанта по СОБРАННЫМ модам (build/KMM_*), без игры, ~15 с.
+"""A1 (2026-11-15, docs/LORE_ASTARTES.md): офлайн-проверка орденов космодесанта по СОБРАННЫМ модам (build/KMM_*), без игры, ~15 с.
 Контекст: ваниль + основа + WH-слой (tools/build/ctx.py) + потоки в порядке DATA_STREAMS + KMM_Cleanup (как в mods.cfg).
 1) лагеря космодесанта (remove_camps) REMOVED; ни одной живой записи homeless spawns/nests у отрядов Astartes survivors;
 2) 4 фракции-ордена: not real=false, раса Astartes, отряды master/captain/sergeant, у master-отряда уникальный лидер со своим именем;

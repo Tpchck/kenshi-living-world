@@ -1,7 +1,7 @@
 {
- "_doc": "Поток ATLAS: связи локаций TOWN. Расстановка и координаты не трогаются (в файлах карты). Владение: TOWN.faction только у перечисленных записей (без фракции в моде); loot spawn принадлежит fix; residents/roaming/bar не трогаются (town, economy).",
+ "_doc": "ATLAS stream: links of TOWN locations. Placement and coordinates are not touched (they live in the map files). Ownership: TOWN.faction only on the listed records (those without a faction in the mod); the loot spawn belongs to fix; residents/roaming/bar are not touched (town, economy).",
  "faction_from_squads": {
-  "_doc": "фракция по большинству SQUAD_TEMPLATE.faction отрядов-жителей (residents/bar/roaming, вес = число); ничья или нет данных = пропуск и строка в отчёте",
+  "_doc": "faction by the majority of SQUAD_TEMPLATE.faction of the resident squads (residents/bar/roaming, weight = count); a tie or no data = skip and a line in the report",
   "sids": [
    "95531-rebirth.mod",
    "1531900-rebirth.mod",
@@ -13,7 +13,7 @@
   ]
  },
  "faction_from_base": {
-  "_doc": "разрушенные overrides без фракции: ванильная практика (51 из 54 руинных override имеют faction) - фракция базового города, если все базы согласны",
+  "_doc": "ruined overrides without a faction: vanilla practice (51 of 54 ruin overrides have a faction) - the faction of the base town, if all bases agree",
   "sids": [
    "1533865-__SE world states.mod",
    "1533866-__SE world states.mod",
@@ -28,7 +28,7 @@
    "player_town_template Your Outpost",
    "1202-gamedata.base Port South (vanilla REMOVED)"
   ],
-  "removed_by_mod": "Все 'пустые' записи Talkative Kenshi (Kopek, Sakar, Shraff, Waystation *, Narko's Refuge, Drifter's Raceway, The Hub ruins, Ghost Village) имеют REMOVED=true: игра их не использует, населять нельзя и не нужно.",
+  "removed_by_mod": "All 'empty' records of Talkative Kenshi (Kopek, Sakar, Shraff, Waystation *, Narko's Refuge, Drifter's Raceway, The Hub ruins, Ghost Village) have REMOVED=true: the game does not use them, they cannot and need not be populated.",
   "intended_ruins": [
    "Fallen Tower",
    "Armoury Ruin",
@@ -38,8 +38,8 @@
    "Ruined Control Tower",
    "Ashland Dome Ruin"
   ],
-  "empty_not_on_map": "Mercenary base, Military Outpost, Empire Village, Drakken, Meep Camp BD, Silent Camp 01FA, Martyrs Pit не имеют экземпляра на карте (GAMESTATE_TOWN_INSTANCE_LIST), у них нет зданий: жители не появятся, отряды не добавлены.",
-  "empty_on_map_left": "The Eternal Laboratory (Cyborgs, секретная лаборатория мода Hive Cybernetics): однозначного донора отряда нет, оставлена пустой.",
+  "empty_not_on_map": "Mercenary base, Military Outpost, Empire Village, Drakken, Meep Camp BD, Silent Camp 01FA, Martyrs Pit have no instance on the map (GAMESTATE_TOWN_INSTANCE_LIST) and no buildings: residents would not appear, no squads were added.",
+  "empty_on_map_left": "The Eternal Laboratory (Cyborgs, the secret laboratory of the Hive Cybernetics mod): there is no clear squad donor, left empty.",
   "dup_real": [
    {
     "name": "Post-Ancient Workshop",
@@ -52,7 +52,7 @@
      "Symbiosis - Grievewraiths.mod (Kenshi Aftermath)"
     ],
     "distance": 3,
-    "note": "одно место (3 ед.), две НОВЫЕ записи, обе заселены (1 и 2 отряда): решение о выключении за интегратором"
+    "note": "one place (3 instances), two NEW records, both populated (1 and 2 squads): the decision to switch one off is the integrator's"
    }
   ],
   "dup_suspect": [
@@ -63,13 +63,13 @@
      "Gnawed Bone Camp"
     ],
     "pairs": "5000122/5000121/5000120-Bandit Variety.mod vs 1535138/1535139/1535140-Kaizo.mod",
-    "note": "обе тройки в пакете Kaizo, на карте нет экземпляров ни у одной (позиции не определены): вероятно шаблоны лагерей разных спавнеров, не дубль; проверить в игре нельзя - только отчёт"
+    "note": "both triples are in the Kaizo pack, neither has instances on the map (positions undefined): probably camp templates of different spawners, not a duplicate; cannot be checked in game - report only"
    }
   ],
-  "dup_generic": "Fishing Village, Old Village, Holy Farm, Silent Camp, Ruined Mine, White Eyebrow Tower, Port South - разные места (расстояния 12k..240k); Dust Bandit Camp/Slaver Camp/Reaver Camp/Exile Camp/White Eyebrow/Goat Herder/Black Dragon Camp (ваниль/rebirth + Bandit Variety) и Nest of Beak Things (Lovely Gutter x5) - родовые шаблоны лагерей без экземпляров на карте."
+  "dup_generic": "Fishing Village, Old Village, Holy Farm, Silent Camp, Ruined Mine, White Eyebrow Tower, Port South - different places (distances 12k..240k); Dust Bandit Camp/Slaver Camp/Reaver Camp/Exile Camp/White Eyebrow/Goat Herder/Black Dragon Camp (vanilla/rebirth + Bandit Variety) and Nest of Beak Things (Lovely Gutter x5) - generic camp templates without map instances."
  },
  "stronghold": {
-  "_doc": "Оплоты: крупные города (TOWN type 2/5/6/7, не override-варианты) сильных фракций. (1) охрана: у существующих отрядов-жителей с охранным AI-пакетом поднимается val0 (число отрядов) в TOWN.residents, либо в residents добавляется охранный шаблон фракции по умолчанию; не больше max_add_per_town на город. Если residents города уже менял более ранний поток (семя ECONOMY, 50% городов за сборку), то поле не трогаем (конфликт владения): запасной путь - bar squads (val0 число, val1 шанс %) для шаблона с AI guard town/patrol town, иначе пропуск. Новых персонажей нет, только ссылки на существующие шаблоны.",
+  "_doc": "Strongholds: large towns (TOWN type 2/5/6/7, not override variants) of strong factions. (1) guards: for existing resident squads with a guard AI package, val0 (squad count) in TOWN.residents is raised, or the faction's default guard template is added to residents; at most max_add_per_town per town. If the town's residents were already changed by an earlier stream (the ECONOMY seed, 50% of towns per build), the field is left alone (ownership conflict): the fallback is bar squads (val0 count, val1 chance %) for a template with AI guard town/patrol town, otherwise skip. No new characters, only references to existing templates.",
   "enabled": true,
   "guard_ai_regex": "gate guard|guard town|patrol town|_security_24hr",
   "guard_ai_exclude": "thug|tax collector|building|shop",
@@ -114,7 +114,7 @@
   "stats_fields": ["attack", "defence", "dodge", "katana", "sabres", "hackers", "heavy weapons", "blunt", "poles", "unarmed", "bow", "strength", "toughness2"]
  },
  "townlife": {
-  "_doc": "TOWNLIFE: жизнь города данными (только TOWN.bar squads / roaming squads / residents и CHARACTER.named; новых записей нет). Ядро (охрана, лавочники, уникальные лавки, Pacifier-вышибалы, сборщики налогов) не трогается. (1) калеки/ветераны-инвалиды Live Streets: в городе остаётся один шаблон из класса с шансом amputee_chance; (2) уличные Live Streets (слепой, водонос, собаки, кости) - шанс не выше street_chance; (3) приходящие (списки рекрутов, бродяги, громилы, путники, наёмники): шанс не выше visitor_chance и число отрядов не выше visitor_cap, лишние типы сверх visitor_types_max убираются (самые частые в мире первыми), если меньше visitor_types_min в городе с баром - добавляются самые редкие из соседних городов той же фракции (шанс added_chance); убранное из бара частично переезжает в roaming squads (вес roaming_v0, до roaming_max на город); (4) уникальные рекруты (CHARACTER unique) остаются максимум в unique_keep барах мира (записи отряда и персонажа не меняются - диалоги живы); (5) CHARACTER.named=true у неуникальных обычных персонажей приходящих/уличных/калек (в игре имя выбирается случайно из списка имён); (6) ротация лавок: у неуникальных лавочников residents (без world state, не KMM) с вероятностью swap_p отряд заменяется торговым отрядом той же фракции и такого же здания/AI-набора другой специализации (самая редкая в мире специализация первой). Города, где residents/bar/roaming уже менял другой поток (ECONOMY), пропускаются (конфликт владения). Семя: ctx.world_seed (новое при каждой пересборке).",
+  "_doc": "TOWNLIFE: town life through data (only TOWN.bar squads / roaming squads / residents and CHARACTER.named; no new records). The core (guards, shopkeepers, unique shops, Pacifier bouncers, tax collectors) is not touched. (1) Live Streets cripples/veteran invalids: one template of the class stays in the town with chance amputee_chance; (2) Live Streets street people (blind man, water carrier, dogs, bones) - chance at most street_chance; (3) visitors (recruit lists, drifters, thugs, travellers, mercenaries): chance at most visitor_chance and squad count at most visitor_cap; types beyond visitor_types_max are removed (the most common in the world first); if fewer than visitor_types_min in a town with a bar, the rarest ones from neighbouring towns of the same faction are added (chance added_chance); what is removed from the bar partly moves to roaming squads (weight roaming_v0, up to roaming_max per town); (4) unique recruits (CHARACTER unique) stay in at most unique_keep bars of the world (squad and character records are unchanged - dialogues stay alive); (5) CHARACTER.named=true for non-unique ordinary visitor/street/cripple characters (the game picks the name at random from the name list); (6) shop rotation: for non-unique shopkeepers of residents (no world state, not KMM) with probability swap_p the squad is replaced by a trade squad of the same faction and the same building/AI set but another specialization (the rarest specialization in the world first). Towns where residents/bar/roaming were already changed by another stream (ECONOMY) are skipped (ownership conflict). Seed: ctx.world_seed (new on every rebuild).",
   "enabled": true,
   "amputee_regex": "^cripple|^veteran \\(.*\\) \\((leg|arm)\\)",
   "amputee_chance": 25,
@@ -157,6 +157,6 @@
   "civ_bar_mult": 0.5,
   "civ_min_chance": 10,
   "civ_res_mult": 0.5,
-  "_diet": "2026-11-13 плейтест: «города при загрузке почти пустые, люди приходят извне (беженцы, банды, торговцы)». Гости бара: шанс 60->35, не больше 2 отрядов, минимум типов 3->2, добавленные 50->30; уличные 60->35; калеки 35->25; гражданский наполнитель (civ_regex) в барах шанс x0.5, в FACTION.residents число x0.5 (мин. 1). Охрана, лавки, уникальные, HQ, рекруты-уники не трогаются. Приток компенсирует Traces arrive (conductor.json traces.arrive_*)."
+  "_diet": "2026-11-13 playtest: \"towns are almost empty on load, people come from outside (refugees, gangs, traders)\". Bar guests: chance 60->35, at most 2 squads, minimum types 3->2, added 50->30; street people 60->35; cripples 35->25; civilian filler (civ_regex) in bars chance x0.5, in FACTION.residents count x0.5 (min 1). Guards, shops, uniques, HQ, unique recruits are not touched. The inflow is made up by Traces arrive (conductor.json traces.arrive_*)."
  }
 }

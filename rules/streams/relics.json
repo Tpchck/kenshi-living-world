@@ -1,7 +1,7 @@
 {
- "_doc": "Поток D RELICS: уровни снаряжения, остатки Империума, реликты, WH-отряды в мире. Тиры снаряжения и T0-предметы перенесены в WARDROBE (2026-11-11).",
+ "_doc": "Stream D RELICS: equipment levels, remnants of the Imperium, relics, WH squads in the world. Equipment tiers and T0 items were moved to WARDROBE (2026-11-11).",
  "imperial_remnants": {
-  "_doc": "docs/engine/data-fcs.md §6: Империум — немногочисленная элита, остатки экспедиции. Фракция KMM + 2 бродячих патруля, редкие спавны. Отношения пишутся только в собственную запись фракции (чужие фракции принадлежат потоку E).",
+  "_doc": "docs/engine/data-fcs.md section 6: the Imperium is a small elite, the remnants of an expedition. A KMM faction + 2 roaming patrols, rare spawns. Relations are written only into its own faction record (foreign factions belong to stream E).",
   "faction_name": "Imperial Expedition Remnants",
   "faction_template": [
    "FACTION",
@@ -131,10 +131,10 @@
     1
    ]
   ],
-  "_spawns_doc": "Патрули остатков экспедиции — только опасные зоны (пепел, руины древних, мёртвые земли), не Border Zone: опасная задача, а не дорожный разбой (docs/concept.md). Ходят «Patrol map (short range)» вокруг места спавна."
+  "_spawns_doc": "Patrols of the expedition remnants - only dangerous zones (ash, ancient ruins, dead lands), not the Border Zone: a dangerous task, not roadside banditry (docs/concept.md). They walk 'Patrol map (short range)' around the spawn point."
  },
  "greenskin_warband": {
-  "_doc": "docs/engine/data-fcs.md §6: орки — рейдеры/варбанды. Бродячая банда фракции Greenskins с AI рейдеров.",
+  "_doc": "docs/engine/data-fcs.md section 6: orcs are raiders/warbands. A roaming band of the Greenskins faction with raider AI.",
   "name": "Greenskin Warband",
   "faction": [
    "FACTION",
@@ -195,10 +195,10 @@
    "factor": 0.25,
    "cap": 3
   },
-  "_doc": "Тест владельца 2026-11-13: кристальные жуки — очень редкая группа в подходящих местах. Ссылки BIOME_GROUP nests/homeless spawns на шаблоны с name_rx в имени: вне allow_biomes удаляются, в разрешённых вес = min(round(v0*factor), cap). Численность отрядов — поток fix (crystal)."
+  "_doc": "Owner's test 2026-11-13: crystal beetles are a very rare group in fitting places. BIOME_GROUP nests/homeless spawns references to templates with name_rx in the name: outside allow_biomes they are removed, in the allowed ones weight = min(round(v0*factor), cap). Squad headcount is stream fix (crystal)."
  },
  "spawn_skew": {
-  "_doc": "Перекосы спавна модовых шаблонов (audit_classes D, 2026-11-13): вес >= min_weight и > ratio x медианы биома -> max(floor, cap_x_median x медиана). Ванильные записи (события мира: вторжения, лагеря войны) и skip_name_rx не трогаются.",
+  "_doc": "Spawn skews of mod templates (audit_classes D, 2026-11-13): weight >= min_weight and > ratio x the biome median -> max(floor, cap_x_median x median). Vanilla records (world events: invasions, war camps) and skip_name_rx are not touched.",
   "vanilla_mods": [
    "gamedata.base",
    "rebirth.mod",
@@ -220,7 +220,7 @@
   ]
  },
  "faction_balance": {
-  "_doc": "Пропорции фракций по биомам (BALANCE 2026-11-13, tools/faction_share.py). Для каждого биома и категории (homeless spawns / nests) доля архетипа (behavior world_relations, звери/монстры = wild) считается по весу x размер отряда. Ориентир — ванильная структура этого же биома (слои vanilla_mods); если в ваниле в категории < sparse_min записей, ориентир — ванильная структура мира по категории (для nests в таких биомах — без ограничений). Модовые записи архетипа, чья доля выше tol-кратного ориентира (cap = max(ref*(1+tol), floor)), делят вес множителем (общий на архетип, не ниже min_factor, вес >= 1): моды делят долю своего ванильного архетипа, разнообразие сохраняется. Ванильные записи, события (skip_name_rx), KMM-отряды и WH-архетипы (chaos/xeno/imperium — бюджет budget.json) не трогаются. Недопредставленные архетипы (доля < ref*(1-tol)) поднимаются весом их модовых записей не более max_factor (и не выше 3x медианы биома).",
+  "_doc": "Faction proportions by biome (BALANCE 2026-11-13, tools/faction_share.py). For each biome and category (homeless spawns / nests) the archetype share (behavior world_relations, beasts/monsters = wild) is counted by weight x squad size. The reference is the vanilla structure of the same biome (layers vanilla_mods); if vanilla has fewer than sparse_min records in the category, the reference is the vanilla structure of the world by category (for nests in such biomes - no limits). Mod records of an archetype whose share is above tol times the reference (cap = max(ref*(1+tol), floor)) divide their weight by a multiplier (common per archetype, not below min_factor, weight >= 1): mods share the share of their vanilla archetype, variety is kept. Vanilla records, events (skip_name_rx), KMM squads and WH archetypes (chaos/xeno/imperium - budget budget.json) are not touched. Underrepresented archetypes (share < ref*(1-tol)) are raised by the weight of their mod records by at most max_factor (and not above 3x the biome median).",
   "enabled": true,
   "vanilla_mods": [
    "gamedata.base",
@@ -242,7 +242,7 @@
   "max_factor": 2.5
  },
  "arms": {
-  "_doc": "ARMS 2026-11-13: математика снаряжения. Модель и допущения - в шапке tools/arms_audit.py. Тиры T0-T5: перцентили ванили (pooled x = score/потолок группы), RELIC = выше ванильного топа. Нормализация - значения полей существующих ARMOUR/WEAPON каталога (value не трогаем: им владеет economy; цена реликта - relative price mult).",
+  "_doc": "ARMS 2026-11-13: equipment mathematics. The model and assumptions are in the header of tools/arms_audit.py. Tiers T0-T5: vanilla percentiles (pooled x = score/group ceiling), RELIC = above the vanilla top. Normalization - the field values of the existing catalog ARMOUR/WEAPON (value is not touched: economy owns it; a relic's price is relative price mult).",
   "enabled": true,
   "vanilla_mods": [
    "gamedata.base",
@@ -414,7 +414,7 @@
    "11-Saxon_merc.mod": {"_name": "Saxon Boots = Samurai Boots (549) without the unarmed cost", "unarmed bonus": -5}
   },
   "item_scale": {
-   "_doc": "Точечное ослабление/усиление вещей поверх ARMS (ключ — sid). scale 0.5 = эффект вдвое слабее.",
+   "_doc": "Pointed weakening/strengthening of items over ARMS (the key is a sid). scale 0.5 = the effect is half as strong.",
    "1032-TEXT TEXTURE.mod": {
     "caps": {
      "enabled": true,
@@ -431,7 +431,7 @@
       "unarmed bonus": 10
      }
     },
-    "_name": "Imperial Crown (帝皇冠冕, TEXT TEXTURE) — корона Императора Тэнгу (wardrobe royal_crown); владелец 2026-11-13: ослабить в 2 раза",
+    "_name": "Imperial Crown (TEXT TEXTURE) - the crown of Emperor Tengu (wardrobe royal_crown); owner 2026-11-13: weaken by half",
     "scale": 0.5,
     "mult_fields": [
      "athletics mult",
@@ -459,7 +459,7 @@
   }
  },
  "rival_danger": {
-  "_doc": "R5 2026-11-15 (продолжение Q1 RIVALS): прокачка через встречи. Соперники и их тиры берутся из rules/streams/fix.json rivals (prospectors+wanderers, tiers) через tools/streams/_shared.py:rival_tier. Опасность биома d = средние combat stats членов бродячих отрядов (вес x число членов) по ванильным слоям faction_balance.vanilla_mods; при ванильной массе < min_vanilla_mass берётся текущее состояние. t = (d-safe_at)/(danger_at-safe_at) в [0,1], arms.relic_biomes не ниже relic_biome_floor. tier_mult = множители [t=0, t=0.5, t=1], между точками линейно. keep_rival_mass: масса соперников в биоме сохраняется (меняется состав, а не частота встреч). fb_guard_steps: ослабление сдвига, если доля архетипа выходит за коридор faction_balance (cap/low) дальше чем на fb_slack (абс. доля; уже вышедшая из коридора доля может сдвинуться не более чем на fb_slack). quant: целое Q<=max_upscale на все записи биома, чтобы веса 1 могли стать x0.4 (ошибка округления <= tol). Бюджет WH режется после этого прохода.",
+  "_doc": "R5 2026-11-15 (continuation of Q1 RIVALS): levelling through encounters. Rivals and their tiers come from rules/streams/fix.json rivals (prospectors+wanderers, tiers) through tools/streams/_shared.py:rival_tier. Biome danger d = the mean combat stats of members of roaming squads (weight x member count) by the vanilla layers faction_balance.vanilla_mods; with vanilla mass < min_vanilla_mass the current state is taken. t = (d-safe_at)/(danger_at-safe_at) in [0,1], arms.relic_biomes not below relic_biome_floor. tier_mult = multipliers [t=0, t=0.5, t=1], linear between the points. keep_rival_mass: the mass of rivals in a biome is kept (the composition changes, not the encounter frequency). fb_guard_steps: weakening the shift if an archetype share leaves the faction_balance corridor (cap/low) by more than fb_slack (an absolute share; a share already outside the corridor may shift by at most fb_slack). quant: an integer Q<=max_upscale for all records of the biome so that weights of 1 can become x0.4 (rounding error <= tol). The WH budget is cut after this pass.",
   "enabled": true,
   "danger": {
    "safe_at": 18,
@@ -498,7 +498,7 @@
   }
  },
  "soul_echo": {
-  "_doc": "Плейтест 19.11: тела душ не спавнятся — weight_mult 0 снимает все записи отрядов Soulbodies (Soulbodies, Faint/Weak Soulbodies, Shek, Hive, Human, 2) из homeless spawns биомов; персонажей и отряды soul-рас из прочих путей снимает fix.race_unlink. S1 (2026-11-15) ЭХО ПАВШИХ: Soul World (Soulbody.mod), фракция Soulbodies — светящиеся тела душ. Не случайный спавн: в BIOME_GROUP их записи weight_mult (x0.3) от итогового веса, веса целые: масса шаблона round(W*mult) раздаётся по биомам методом наибольшего остатка, запись с 0 снимается из биома. pkg_from 42157-rebirth.mod «animal patrol aggressive» (signal func 0, unloaded 0: Patrol без маршрута — звериный пакет у людей, стоят на месте ?) , и его копия 14-Soulbody Tweaks.mod «Patrol Aggressive with Medic» (тоже signal 0/unloaded 0, +Medic/Robotics; Robotics теряется) -> pkg_to 3949-gamedata.base «Patrol map: Aggressive (short range)» (ванильный пакет бродячих агрессивных отрядов: SIG_START_PATROL=6, UPJOB_PATROL_SHORTRANGE=2, Patrol + attack enemies and neutrals); только шаблоны с членами CHARACTER.",
+  "_doc": "Playtest 19.11: soul bodies do not spawn - weight_mult 0 removes all Soulbodies squad records (Soulbodies, Faint/Weak Soulbodies, Shek, Hive, Human, 2) from biome homeless spawns; characters and squads of soul races from other paths are removed by fix.race_unlink. S1 (2026-11-15) ECHO OF THE FALLEN: Soul World (Soulbody.mod), the Soulbodies faction - glowing soul bodies. Not a random spawn: in BIOME_GROUP their records are weight_mult (x0.3) of the final weight, weights are integers: the mass of a template round(W*mult) is distributed over biomes by the largest remainder method, a record with 0 is removed from the biome. pkg_from 42157-rebirth.mod 'animal patrol aggressive' (signal func 0, unloaded 0: a Patrol without a route - an animal package on humans, they stand still ?), and its copy 14-Soulbody Tweaks.mod 'Patrol Aggressive with Medic' (also signal 0/unloaded 0, +Medic/Robotics; Robotics is lost) -> pkg_to 3949-gamedata.base 'Patrol map: Aggressive (short range)' (the vanilla package of roaming aggressive squads: SIG_START_PATROL=6, UPJOB_PATROL_SHORTRANGE=2, Patrol + attack enemies and neutrals); only templates with CHARACTER members.",
   "enabled": true,
   "faction": "5007288-Soulbody.mod",
   "weight_mult": 0,
@@ -512,7 +512,7 @@
   "pkg_to": "3949-gamedata.base"
  },
  "astartes_chapters": {
-  "_doc": "A1 (2026-11-15, docs/core/ASTARTES.md): ордена космодесанта Mark-X (TEXT TEXTURE.mod) вместо лагерей. (1) remove_camps: TOWN лагерей космодесанта REMOVED=true (флаг FCS, как у rebirth.mod для 89 TOWN; обратимо: убрать sid из списка); (2) снимаются homeless spawns отрядов фракций remove_spawn_factions (исходные и добавленные этим потоком раньше, напр. перенос arms в relic_biomes); (3) FACTION-ордена = клон faction_template без лагерей/кампаний/жителей; отношения: база template + relations_override (UC/HN/Shek нейтрально-холодные) + allies + ордена между собой; имя содержит «Astartes» — behavior.world_relations даёт архетип imperium (матрица: хаос/ксено -100, дикари -60, бандиты -40, государства -5, только недостающие пары); (4) ранги = клоны CHARACTER мода с экипировкой своего ордена: master (unique, своё имя) → captain → sergeant → братья; named=false (имя записи = звание ?), race задаётся, если у исходника её нет (elite → elite_race, иначе default_race); (5) отряды: командный (master, unique-лидер), ударный капитана, патруль сержанта, приданные уники мода (Grey Knights / Deathwatch / Black Shield / Emperor's Champion / Imperial Fist) — бродячие (homeless spawns) только в биомах своего региона, веса целые (вес записи в биоме, роль → вес); AI packages = patrol_ai. Проход последний в потоке: бюджет WH и баланс фракций эти веса не режут (масса ~150 из ~215000, отчёт astartes_*). Нужна новая игра.",
+  "_doc": "A1 (2026-11-15, docs/LORE_ASTARTES.md): the Mark-X space marine orders (TEXT TEXTURE.mod) instead of camps. (1) remove_camps: the TOWNs of space marine camps REMOVED=true (the FCS flag, as rebirth.mod does for 89 TOWNs; reversible: remove the sid from the list); (2) homeless spawns of squads of the factions remove_spawn_factions are removed (the original ones and those added earlier by this stream, e.g. the arms move into relic_biomes); (3) the order FACTION = a clone of faction_template without camps/campaigns/residents; relations: the template base + relations_override (UC/HN/Shek neutral-cold) + allies + the orders among themselves; the name contains 'Astartes' - behavior.world_relations gives the archetype imperium (matrix: chaos/xeno -100, savages -60, bandits -40, states -5, only the missing pairs); (4) ranks = clones of the mod's CHARACTER with the gear of their own order: master (unique, own name) -> captain -> sergeant -> brothers; named=false (the record name = the rank ?), race is set if the source has none (elite -> elite_race, otherwise default_race); (5) squads: command (master, a unique leader), the captain's strike squad, the sergeant's patrol, the mod's attached uniques (Grey Knights / Deathwatch / Black Shield / Emperor's Champion / Imperial Fist) - roaming (homeless spawns) only in the biomes of their region, integer weights (the record weight in the biome, role -> weight); AI packages = patrol_ai. The last pass in the stream: the WH budget and faction balance do not cut these weights (mass ~150 of ~215000, report astartes_*). Needs a new game.",
   "enabled": true,
   "faction_template": "Astartes survivors",
   "faction_values": {
@@ -662,7 +662,7 @@
     "key": "ultramarines",
     "faction": "Ultramarines (Adeptus Astartes)",
     "relic": "hunt_chaos",
-    "region": "Cheaters Run (кислотные ливни; Human Research Institute — Midnight Lord)",
+    "region": "Cheaters Run (acid rains; Human Research Institute - Midnight Lord)",
     "ranks": {
      "master": {
       "src": [
@@ -815,7 +815,7 @@
     "key": "space_wolves",
     "faction": "Space Wolves (Adeptus Astartes)",
     "relic": "hunt_xenos",
-    "region": "Sonorous Dark + Ashlands (кислотный ливень, пепел; Tomb of the Dead некронов, Skinhouse)",
+    "region": "Sonorous Dark + Ashlands (acid rain, ash; the Necron Tomb of the Dead, Skinhouse)",
     "ranks": {
      "master": {
       "src": [
@@ -949,7 +949,7 @@
     "key": "dark_angels",
     "faction": "Dark Angels (Adeptus Astartes)",
     "relic": "hunt_chaos",
-    "region": "The Black Desert + Deadlands (ядовитый газ, газовый ливень)",
+    "region": "The Black Desert + Deadlands (poison gas, gas rain)",
     "ranks": {
      "master": {
       "src": [
@@ -1070,7 +1070,7 @@
     "key": "black_templars",
     "faction": "Black Templars (Adeptus Astartes)",
     "relic": "hunt_chaos",
-    "region": "Venge (лучи с неба; Perdition/Tower of Trial — Oni, Thrall Masters)",
+    "region": "Venge (rays from the sky; Perdition/Tower of Trial - Oni, Thrall Masters)",
     "ranks": {
      "master": {
       "src": [
@@ -1356,7 +1356,7 @@
   ]
  },
  "hunters": {
-  "_doc": "T-003 охотничий мир (tools/streams/relics.py _hunters): в биомах с городами (TOWN type из town_types: 1 outpost, 2 town, 3 village) веса homeless spawns охотничьих отрядов (шаблон несёт пакет из packages: 55017 manhunters patrol, 63476 slaver deliver to nearest depot, 2674 cannibal patrol, 5201 patrol LOOTING, 65273 reavers) поднимаются до доли target от веса гуманоидных спавнов биома, одним множителем не больше max_factor; только подъём, новых мест спавна нет. До бюджета WH.",
+  "_doc": "T-003 hunting world (tools/streams/relics.py _hunters): in biomes with towns (TOWN type from town_types: 1 outpost, 2 town, 3 village) the weights of homeless spawns of hunter squads (the template carries a package from packages: 55017 manhunters patrol, 63476 slaver deliver to nearest depot, 2674 cannibal patrol, 5201 patrol LOOTING, 65273 reavers) are raised to the share target of the weight of the humanoid spawns of the biome, by one multiplier of at most max_factor; raising only, no new spawn places. Before the WH budget.",
   "enabled": true,
   "packages": [
    "55017-rebirth.mod",

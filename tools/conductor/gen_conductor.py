@@ -11,6 +11,7 @@ python -I -X utf8 tools/conductor/gen_conductor.py [--prune-params]   (--prune-p
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 from paths import write_json  # noqa: E402  (T-015: whole-file JSON writes)
 import collections
 import glob
@@ -32,8 +33,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "streams"))
 from behavior import town_neighbours, tribe_layout  # noqa: E402  (T-007 step 5: одно правило соседства для данных и генератора; T-012 шаг 5: племена)
 OUT = conductor_data.WORLD
 PARAMS = conductor_data.PARAMS
-W = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
-DATA = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data"
+W = _kp.WORKSHOP
+DATA = (_kp.GAME + r"\data")
 
 EXTRA_TOWN_MODS = ["The Shoddy Firearm Mod.mod", "BlackPowder.mod"]
 CITY_TYPES = {2, 5, 6, 7}   # TownType: 2 город, 5 крупный комплекс (Rebirth, Port North), 6 крепость, 7 столица/убежище; остальное — владения
@@ -61,7 +62,7 @@ AMBITION = {  # амбиции по лору (LORE_MAP); остальные — 
 BY_TYPE = {8: "enrichment", 4: "survival", 2: "expansion", 3: "enrichment", 9: "survival", 1: "faith", 7: "enrichment"}
 
 
-def _astartes():   # A1 (docs/core/ASTARTES.md): ордена космодесанта из rules/streams/relics.json astartes_chapters (единый источник)
+def _astartes():   # A1 (docs/LORE_ASTARTES.md): ордена космодесанта из rules/streams/relics.json astartes_chapters (единый источник)
     try:
         A = json.load(open(os.path.join(ROOT, "rules", "streams", "relics.json"), encoding="utf-8")).get("astartes_chapters") or {}
     except Exception:

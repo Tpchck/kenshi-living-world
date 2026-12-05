@@ -6,6 +6,7 @@
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import collections
 import json
 import os
@@ -136,7 +137,7 @@ def _check():
     import kmm_build as kb
     import fcsdef
     import kmod
-    rules = json.load(open(os.path.join(ROOT, "rules", "streams", "elite.json"), encoding="utf-8"))
+    rules = _kp.expand_root(json.load(open(os.path.join(ROOT, "rules", "streams", "elite.json"), encoding="utf-8")))
     ctx = kb.Ctx()
     sch = fcsdef.load(kb.KENSHI)
     s = kb.Stream("elite", "KMM_Elite", ctx)

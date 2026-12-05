@@ -21,10 +21,11 @@ import sys
 sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build")]
 from paths import ROOT  # noqa: E402  (T-002: repo root from tools/paths.py)
+import paths as _kp  # noqa: E402
 from paths import write_json  # noqa: E402  (T-015: whole-file JSON writes)
 OUT = os.path.join(ROOT, "build", "KMM_Conductor", "herds.json")
 SEED = 20261113
-AREAS = os.path.join(r"C:/Program Files (x86)/Steam/steamapps/common/Kenshi", "data", "newland", "land", "areasmap.tga")
+AREAS = os.path.join(_kp.GAME, "data", "newland", "land", "areasmap.tga")
 ORIGIN, PX = 147456, 1152
 HEIGHT = os.path.join(os.path.dirname(AREAS), "fullmap.tif")   # 16385 px, 18 u/px, same origin; 16-bit height
 SEA_H, SEA_SHARE, LEG_MAX = 500, 0.25, 55000   # map audit 01.12: a land herd cannot walk a leg that is over a quarter sea; legs stay short

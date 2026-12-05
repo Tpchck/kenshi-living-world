@@ -11,6 +11,9 @@ import sys
 import tempfile
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+import sys as _kp_sys  # noqa: E402
+_kp_sys.path.insert(0, os.path.join(ROOT, "tools"))
+import paths as _kp  # noqa: E402
 for p in ("tools", "tools/build", "tools/streams"):
     sys.path.insert(0, os.path.join(ROOT, p))
 import kmm_build  # noqa: E402
@@ -23,7 +26,7 @@ tmp = tempfile.mkdtemp(prefix="hazard_test_")
 shutil.copy(synergy.REG, os.path.join(tmp, "synergy_sids.json"))
 synergy.REG = os.path.join(tmp, "synergy_sids.json")   # the build appends the copies' sids here, never to rules/
 
-rules = json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8"))
+rules = _kp.expand_root(json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8")))
 ctx = kmm_build.Ctx()
 M = ctx.M
 snap = {"before": {}, "after": {}, "lost": [], "swap_ok": []}

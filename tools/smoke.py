@@ -5,6 +5,7 @@ python tools\\smoke.py [--report]   — разбор логов последне
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import os
 import re
 import sys
@@ -15,9 +16,9 @@ except Exception:
     pass
 
 ROOT = KMM_ROOT
-GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
+GAME = _kp.GAME
 RELOG = os.path.join(GAME, "RE_Kenshi_log.txt")
-LUALOG = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\logs\KenshiLua.log"
+LUALOG = (_kp.KENSHILUA + r"\logs\KenshiLua.log")
 KMM_SCRIPTS = ("KMM_Conductor", "KMM_Traces", "KMM_Stock", "KMM_Native", "KMM_Diplo", "KMM_Rumors", "kmm_town", "kmm_elite")
 
 

@@ -4,9 +4,10 @@ python -I -X utf8 tools/engine_api_usage.py [корень build] -> сводка
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import collections, glob, os, re, sys
 
-DOCS = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\docs"
+DOCS = (_kp.KENSHILUA + r"\docs")
 ROOT = sys.argv[1] if len(sys.argv) > 1 else (KMM_ROOT + r"\build")
 SKIP = re.compile(r"(GUI|Window|Screen|Panel|MyGUI|DataPanel|Layout|Widget|Tutorial|Anim|Render|Ogre|Havok|hk|Ak|Sound|Audio|Camera|Mesh|Shader|Particle|Entity|Effect|Weather|Water|ToolTip|Portrait|Button|Label|Icon|Menu|Options|Title|Splash|NavMesh|Physics|Thread|Paged|Forest|Light|Decal|Debug|Input|Key|OIS|Ribbon|Billboard|Cursor|Preview|Context|Font|Overlay|Skin|Terrain|Ragdoll|Bone|Skeleton|Collision|Path|Wind|Fog|Sky|Cloud|Movable|Scene|Node|Viewport|Texture|Material|Compositor|Timer|Mutex|Editor|Cache|Batcher|Vector|Quaternion|Matrix|AABB|Ray|Plane|Sphere|Color|Image|Sprite)", re.I)
 GUI_CB = re.compile(r"(GUI|Window|Screen|Panel|DataPanel|Layout|MyGUI|Icon|Tab|Button|Options|Title|Splash|Context|Order(Cell|sItem|Data)|Inventory(Section|Icon|Layout)|Stat\b|Tutorial|Tooltip)")

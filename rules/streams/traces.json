@@ -1,5 +1,5 @@
 {
- "_doc": "Поток TRACES: шаблоны отрядов для видимых следов дирижёра (tools/streams/traces.py). Только новые записи.",
+ "_doc": "TRACES stream: squad templates for the conductor's visible traces (tools/streams/traces.py). New records only.",
  "seed": 4401,
  "refugee_ai_from": [
   "SQUAD_TEMPLATE",

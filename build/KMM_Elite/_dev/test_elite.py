@@ -7,7 +7,10 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))).replace("\\", "/")   # this repository (or a worktree of it), no literal
 
-DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+import paths as _kp  # noqa: E402
+DLL = _kp.LUA_DLL
 SCRIPT = ROOT + "/build/KMM_Elite/scripts/init/kmm_elite.lua"
 SCRIPTS_DIR = ROOT + "/build/KMM_Elite/scripts"
 

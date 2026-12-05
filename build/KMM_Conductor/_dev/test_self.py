@@ -5,12 +5,13 @@ python -I -X utf8 build/KMM_Conductor/_dev/test_self.py -> OK / FAIL, код 1 �
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import ctypes
 import sys
 import tempfile
 sys.path.insert(0, (KMM_ROOT + r"\tools\test")); import log_sandbox; log_sandbox.install()  # noqa: E402,E702  KMM_Self пишет в debug.log при загрузке, до cfg -> песочница логов
 
-DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
+DLL = _kp.LUA_DLL
 SELF = (KMM_ROOT + r"\build\KMM_Conductor\scripts\init\KMM_Self.lua")
 FAILS = []
 

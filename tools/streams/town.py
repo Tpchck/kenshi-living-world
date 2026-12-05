@@ -14,6 +14,7 @@
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import collections
 import os
 import re
@@ -24,7 +25,7 @@ from kmod import Ref
 
 ROOT = KMM_ROOT
 OUT_DIR = os.path.join(ROOT, "build", "KMM_Town", "scripts")
-ENUMS = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\fcs_enums.def"
+ENUMS = (_kp.GAME + r"\fcs_enums.def")
 GOAL_CATS = ("Leader AI Goals", "Squad AI Goals", "Squad2 AI Goals")
 WORK_TASKS = ("AUTO_LABOURING_MINES", "AUTO_LABOURING_MINES_PRETEND", "OPERATE_MACHINERY", "PRETEND_TO_OPERATE_MACHINERY",
               "OPERATE_AUTOMATIC_MACHINERY")

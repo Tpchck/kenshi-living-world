@@ -15,6 +15,7 @@ python -I -X utf8 tools/build/mods_cfg.py write        # проверить и �
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import glob
 import hashlib
 import json
@@ -25,8 +26,8 @@ import sys
 import time
 
 ROOT = KMM_ROOT
-GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
-W = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
+GAME = _kp.GAME
+W = _kp.WORKSHOP
 CFG = os.path.join(GAME, "data", "mods.cfg")
 REG = os.path.join(GAME, "data", "__mods.list")
 VANILLA = {"gamedata.base", "Newwworld.mod", "Dialogue.mod", "rebirth.mod"}
@@ -138,7 +139,9 @@ def check(lines, paths=None, live=None):
     # из списка, и проверка ресурсов видит не ту картину, что в игре (boots_n.dds: EVA поверх Compressed Textures Project)
     if "KMM_Vram" in lorder["kmm"] and "KMM_Vram" not in lorder.get("disabled", {}) \
             and not os.path.exists(os.path.join(ROOT, "build", "KMM_Vram", "KMM_Vram.mod")):
-        errors.append("KMM_Vram не собран: python -I -X utf8 tools/vram/shrink.py (без него установка выбросит его из mods.cfg)")
+        (errors if _kp.LOCAL.get("require_vram") else warns).append(
+            "KMM_Vram is not built: python -I -X utf8 tools/vram/shrink.py (without it the install drops it from mods.cfg); "
+            "an error when kmm.local.json has \"require_vram\": true")
     warns += ms["warns"]
     merged_src = set(ms["ok"]) if ms["active"] else set()
     for l in sorted(merged_src & set(lines)):
@@ -198,11 +201,13 @@ def check(lines, paths=None, live=None):
         warns.append(f"лаунчер не знает {len(unknown)} модов на диске (при запуске допишет их в mods.cfg): {unknown[:8]} — write дописывает их в реестр")
     # 6) Dust: наш пресет и тени без подмены атласа (иначе вылет при включении теней в настройках, DECISIONS 2026-11-12)
     dust = os.path.join(W, "3703458265")
-    if os.path.isdir(dust):
+    if not _kp.LOCAL.get("dust_preset"):
+        warns.append("Dust checks skipped: set \"dust_preset\" (e.g. \"laptop\") in kmm.local.json to require that Dust preset")
+    elif os.path.isdir(dust):
         ini = open(os.path.join(dust, "Dust.ini"), encoding="utf-8", errors="replace").read()
         sh = open(os.path.join(dust, "effects", "Shadows.ini"), encoding="utf-8", errors="replace").read()
-        if "LastPreset=laptop" not in ini:
-            errors.append("Dust.ini: нет LastPreset=laptop — Dust грузит dust_high (атлас теней 6144, RTGI/SSIL)")
+        if "LastPreset=" + _kp.LOCAL["dust_preset"] not in ini:
+            errors.append("Dust.ini: no LastPreset=" + _kp.LOCAL["dust_preset"] + " (kmm.local.json dust_preset); Dust would load its default preset")
         if "Resolution=0" not in sh or "PCSS=0" not in sh:
             errors.append("Dust effects/Shadows.ini: Resolution/PCSS не 0 — подмена атласа теней даёт вылет при включении теней")
         for fx in ("Letterbox",):   # владелец 2026-11-12: без чёрной полосы (рисовка — наполовину, по желанию владельца)

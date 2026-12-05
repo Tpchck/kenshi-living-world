@@ -1,9 +1,9 @@
 {
- "_doc": "Поток E BEHAVIOR: «слабые избегают сильных, но вражда остаётся». Единственный рычаг, который движок понимает на уровне фракции, — пороги бегства (fcs.def: 'run away ratio of squad size' — бежим, если от отряда осталось меньше этой доли; 'run away ratio relative to enemy' — бежим, если не превосходим врага в этом соотношении по численности; 0 = никогда не бежать). Значения только повышаются (никого не делаем смелее ванили). Отношения (relations) не трогаем — вражда по лору остаётся. coexistence больше не используется.",
+ "_doc": "Stream E BEHAVIOR: \"the weak avoid the strong, but enmity stays\". The only lever the engine understands at faction level is the flee thresholds (fcs.def: 'run away ratio of squad size' - flee when less than this share of the squad is left; 'run away ratio relative to enemy' - flee when not superior to the enemy in this headcount ratio; 0 = never flee). Values are only raised (nobody is made braver than vanilla). Relations are not touched - enmity by lore stays. coexistence is no longer used.",
  "weak_fundamental_type": 8,
  "tiers": {
   "poor": {
-   "_doc": "рвань и голодные: бегут, если не превосходят врага в 1.5 раза или потеряли 40% отряда",
+   "_doc": "ragged and hungry: flee if not 1.5 times superior to the enemy or after losing 40% of the squad",
    "values": {
     "run away ratio of squad size": 0.6,
     "run away ratio relative to enemy": 1.5
@@ -31,7 +31,7 @@
    ]
   },
   "gang": {
-   "_doc": "организованные банды и ниндзя: бегут, если не равны врагу по численности или потеряли 60% отряда",
+   "_doc": "organized gangs and ninjas: flee if not equal to the enemy in numbers or after losing 60% of the squad",
    "values": {
     "run away ratio of squad size": 0.4,
     "run away ratio relative to enemy": 1.0
@@ -53,7 +53,7 @@
    ]
   },
   "professional": {
-   "_doc": "наёмники, охотники за головами и работорговцы дерутся за плату: ломаются при потерях (пороги — ванильные у United Cities). any_type: фракция любого fundamental type. Отбор по именам отрядов в данных: бóльшая часть отрядов — наёмные, охота за головами или за людьми (Mercenary Guild 18/21, Bounty Hunters 15/17, Manhunters 15/15, Slave Traders 24/46 и fundamental type OT_SLAVER; у Iron Company боевые отряды — Mercenary Iron Company, прочие — беженцы и ветераны).",
+   "_doc": "mercenaries, bounty hunters and slavers fight for pay: they break on losses (thresholds are the vanilla ones of United Cities). any_type: a faction of any fundamental type. Selection by squad names in the data: most squads are hired, hunt for bounties or for people (Mercenary Guild 18/21, Bounty Hunters 15/17, Manhunters 15/15, Slave Traders 24/46 and fundamental type OT_SLAVER; Iron Company's fighting squads are Mercenary Iron Company, the rest are refugees and veterans).",
    "any_type": true,
    "values": {
     "run away ratio of squad size": 0.4,
@@ -68,7 +68,7 @@
    ]
   },
   "fanatic": {
-   "_doc": "фанатики, варбанды и дисциплинированные войска по лору бьются до конца — оставляем ванильные значения (Self не бежит). any_type: фракция любого fundamental type (Holy Nation, Shek Kingdom)",
+   "_doc": "fanatics, warbands and disciplined troops fight to the end by lore - vanilla values are kept (Self does not flee). any_type: a faction of any fundamental type (Holy Nation, Shek Kingdom)",
    "any_type": true,
    "values": {},
    "factions": [
@@ -86,7 +86,7 @@
    ]
   },
   "beast": {
-   "_doc": "хищные стаи (фракции животных, not real) ломаются рано: бегут, когда осталось меньше 70% стаи или врагов в 1.2 раза больше. not_real: берутся записи животных по имени; крупные и чудовищные звери не названы",
+   "_doc": "predator packs (animal factions, not real) break early: they flee when less than 70% of the pack is left or enemies outnumber them 1.2 times. not_real: animal records are taken by name; large and monstrous beasts are not named",
    "not_real": true,
    "values": {"run away ratio of squad size": 0.7, "run away ratio relative to enemy": 1.2},
    "factions": [
@@ -97,9 +97,9 @@
   }
  },
  "default_tier": "gang",
- "_strong_doc": "Сильные (UC, Holy Nation, Shek Kingdom, Tech Hunters, Astartes, Necrons, остатки Империума) не меняются (кроме названных в ярусе professional): у них уже 0/0 (бьются до конца) или ванильные 0.4/0.6 у UC.",
+ "_strong_doc": "The strong (UC, Holy Nation, Shek Kingdom, Tech Hunters, Astartes, Necrons, remnants of the Imperium) are not changed (except those named in the professional tier): they already have 0/0 (fight to the end) or vanilla 0.4/0.6 for UC.",
  "world_relations": {
-  "_doc": "Единый мир: архетипная матрица отношений между фракциями (ванилы и модов). Применяется в behavior.py ДО дрожания семени. Правила: (1) участвуют фракции, реально используемые отрядами/городами; животные (fundamental type 0) и монстры из archetype 'monster' не участвуют; 'not real' участвуют только если названы в archetype_by_name. (2) Архетип: override_by_name > archetype_by_name > regex > fundamental type (type_fallback) > 'settler'. (3) matrix[A|B]=значение отношения (−100..100), записывается в обе стороны. (4) Заполняются ТОЛЬКО пары, где у фракции нет явного отношения и значение матрицы отличается от её 'default relation' не менее чем на min_delta; (5) явные противоречия (матрица ≤ −40, а явное > −10; или матрица ≥ 40, а явное ≤ −40) исправляются, но не между двумя ядровыми фракциями (core_origins) — ванильные пары между ванильными не переписываются. (6) exceptions=[A,B,значение] — точечные лорные исключения по именам, применяются при отсутствии отношения или при противоположном знаке, в том числе для ядровых пар.",
+  "_doc": "One world: an archetype matrix of relations between factions (vanilla and mods). Applied in behavior.py BEFORE the seed jitter. Rules: (1) factions really used by squads/towns take part; animals (fundamental type 0) and monsters of archetype 'monster' do not; 'not real' ones take part only if named in archetype_by_name. (2) Archetype: override_by_name > archetype_by_name > regex > fundamental type (type_fallback) > 'settler'. (3) matrix[A|B]=relation value (-100..100), written both ways. (4) ONLY pairs are filled where the faction has no explicit relation and the matrix value differs from its 'default relation' by at least min_delta; (5) explicit contradictions (matrix <= -40 while explicit > -10; or matrix >= 40 while explicit <= -40) are corrected, but not between two core factions (core_origins) - vanilla pairs between vanilla factions are not rewritten. (6) exceptions=[A,B,value] - pointed lore exceptions by name, applied when there is no relation or the sign is opposite, also for core pairs.",
   "min_delta": 15,
   "core_origins": [
    "gamedata.base",
@@ -468,12 +468,12 @@
     15
    ]
   ],
-  "_doc_branches": "2026-11-13 LORE: ветви фракций (docs\\LORE_FACTIONS.md «Ветви фракций») — родитель↔ветвь.",
-  "_force_note": "2026-11-13: force — точное значение поверх явного того же знака. Fluorite↔HN без force: явные −100 из мода по лору (ересь) оставлены; Shinobi Thieves↔Police force −70 (было −1).",
-  "_doc_culture": "2026-11-15 B4 Н3/Н5/Н8: архетип и точечные отношения отдельных фракций — в rules/culture.json (выше override_by_name): Rogue Constructs (失控) robot без матрицы, некроны robot (родня скелетов; запись в xeno здесь перекрыта), орки — союзники-работорговцы, HN<->imperium -10 по docs/core/ASTARTES.md (religion|imperium было +10 — противоречие; теперь -10). Двойники фракций выравниваются по канону (culture.twins, behavior.align_twins).",
-  "_doc_underworld": "2026-11-14 баг Mongrel: городской криминал, который в ванили живёт в городах рядом со стражей и лавками (Shinobi Thieves, Slave Traders +100 к Traders Guild/UC, Slave Hunters, Bar Thugs). Как «bandit» матрица дописывала им −60 ко всем модовым торговцам → драки в городах. Свой архетип: с торговцами, государствами, поселенцами — ничего не дописываем (ванильные явные отношения и default).",
+  "_doc_branches": "2026-11-13 LORE: faction branches (the faction lore doc, section on branches) - parent <-> branch.",
+  "_force_note": "2026-11-13: force - the exact value over an explicit one of the same sign. Fluorite <-> HN without force: the explicit -100 from the mod is kept by lore (heresy); Shinobi Thieves <-> Police force -70 (was -1).",
+  "_doc_culture": "2026-11-15 B4 N3/N5/N8: archetype and pointed relations of single factions are in rules/culture.json (above override_by_name): Rogue Constructs robot without the matrix, Necrons robot (kin of the skeletons; the xeno entry is overridden here), orcs are allied slavers, HN <-> imperium -10 per the Astartes lore doc (religion|imperium was +10, a contradiction; now -10). Faction twins are aligned by canon (culture.twins, behavior.align_twins).",
+  "_doc_underworld": "2026-11-14 Mongrel bug: town crime that lives in vanilla towns next to guards and shops (Shinobi Thieves, Slave Traders +100 to Traders Guild/UC, Slave Hunters, Bar Thugs). As 'bandit' the matrix added -60 to them against all mod traders -> fights in towns. Own archetype: nothing is added with traders, states and settlers (the vanilla explicit relations and default stay).",
   "relation_split": {
-   "_doc": "T-011 B5 (25.11): расщепление архетипа savage ТОЛЬКО для матрицы отношений (одежда, баланс и модель дирижёра читают прежний архетип). Матрица savage|savage +20 делала «дикарей» друзьями (Canhead Exiles, Fogmen, Fishmen, Berserkers, Kral's Chosen, Reavers, Crab Raiders, Skin Bandits, Band of Bones: ванильное -100 стало +14..+28). cannibal — племена Canhead и моды-каннибалы (родня друг другу); shek_fringe — воины Шека вне Королевства; bandit — разбойники; monster — звероподобные (Fogmen, Fishmen: не участвуют, остаётся ванильный default).",
+   "_doc": "T-011 B5 (25.11): split of the savage archetype ONLY for the relations matrix (clothing, balance and the conductor model read the old archetype). The savage|savage +20 matrix made the 'savages' friends (Canhead Exiles, Fogmen, Fishmen, Berserkers, Kral's Chosen, Reavers, Crab Raiders, Skin Bandits, Band of Bones: vanilla -100 became +14..+28). cannibal - Canhead tribes and cannibal mods (kin to each other); shek_fringe - Shek warriors outside the Kingdom; bandit - brigands; monster - beast-like (Fogmen, Fishmen: do not take part, the vanilla default stays).",
    "cannibal": [
     "Cannibals",
     "Blood Butcher Tribe",
@@ -500,7 +500,7 @@
   },
   "third_party": {
    "enabled": true,
-   "_doc": "T-011 B7 (25.11): отношения, которые сторонние патчи (Faction Relations - Law and Order, CrunkTweakCompilation, MEGA - Item Integration Patch) увели от ванили, возвращаются в нашем слое (KMM_Behavior грузится позже). (1) пара ванильных фракций, где явное значение переворачивает знак ванильной позиции (явное отношение ванили в любую сторону, иначе default фракции) — позиция ваниль; (2) pairs: названная пара (или [имя, '*']) с значением >= extreme по модулю — позиция ваниль, иначе default первой фракции (Shinobi Thieves +100 с 57 фракциями, TG/MG/TH -> HN +100, Machinists -> HN +100, UC <-> Skeletons +100); (3) explicit_pairs: названная пара, у которой есть явное ванильное значение, а сейчас другое (Shek <-> Berserkers: ваниль -100, Law and Order дал 0). Дальше матрица может добавить лорное значение (Machinists <-> HN -80 с обеих сторон).",
+   "_doc": "T-011 B7 (25.11): relations that third-party patches (Faction Relations - Law and Order, CrunkTweakCompilation, MEGA - Item Integration Patch) moved away from vanilla are returned in our layer (KMM_Behavior loads later). (1) a pair of vanilla factions where the explicit value flips the sign of the vanilla position (the explicit vanilla relation either way, otherwise the faction default) - the position is vanilla; (2) pairs: a named pair (or [name, '*']) with a value >= extreme in absolute terms - the position is vanilla, otherwise the first faction's default (Shinobi Thieves +100 with 57 factions, TG/MG/TH -> HN +100, Machinists -> HN +100, UC <-> Skeletons +100); (3) explicit_pairs: a named pair that has an explicit vanilla value and now another (Shek <-> Berserkers: vanilla -100, Law and Order made it 0). After that the matrix may add a lore value (Machinists <-> HN -80 both ways).",
    "extreme": 60,
    "pairs": [
     [
@@ -537,7 +537,7 @@
   }
  },
  "shelter": {
-  "_doc": "T-003 укрытие (tools/streams/behavior.py shelter): своя копия ванильного RETREAT_AND_REFRESH (signal 5 SIG_SQUAD_NOT_INTACT: домой, медик, подобрать лидера) без Leads to (ревью 3 S2: сигнальный пакет кончается сам, отряд возвращается к своему), цель лидера walk_task (travel to target town slow) после after_goal (Go Home Town): бездомный идёт к Blackboard.targetTown, который пишет только KMM_Self (ревью 3 B1); шаблоны — в build/KMM_Conductor/flee.json, ключ shelter; бродячим небоевым отрядам (фракция default relation >= min_default_relation, пакет со signal из roam_signals: 16 town to town, 17 bar) с приоритетом на 1 выше их старшего пакета. skip_signals — охотники (10/24 собрать пленных, 11/28 отвезти рабов), они остаются охотниками.",
+  "_doc": "T-003 shelter (tools/streams/behavior.py shelter): our own copy of vanilla RETREAT_AND_REFRESH (signal 5 SIG_SQUAD_NOT_INTACT: go home, medic, pick up the leader) without Leads to (review 3 S2: the signal package ends by itself, the squad returns to its own), the leader goal is walk_task (travel to target town slow) after after_goal (Go Home Town): a homeless one goes to Blackboard.targetTown, which only KMM_Self writes (review 3 B1); templates are in build/KMM_Conductor/flee.json, key shelter; for roaming non-combat squads (faction default relation >= min_default_relation, a package with a signal from roam_signals: 16 town to town, 17 bar) with priority 1 above their senior package. skip_signals - hunters (10/24 collect prisoners, 11/28 deliver slaves), they stay hunters.",
   "enabled": true,
   "name": "KMM Retreat and refresh",
   "package": [
@@ -574,7 +574,7 @@
   "min_default_relation": 0
  },
  "hold_road": {
-  "_doc": "T-003 ревью 2 R7 (tools/streams/behavior.py hold_road): свой AI_PACKAGE засады Predators — копия ванильного Patrol map (short range) LOOTING, цель лидера Patrol заменена ванильной задачей Hold position, signal 0, unloaded func unloaded_func (ревью 3 S3: 2 PATROL_SHORTRANGE, не 0). sid фиксирован (KMM_Predators hold_package читает его); сборка проверяет.",
+  "_doc": "T-003 review 2 R7 (tools/streams/behavior.py hold_road): our own AI_PACKAGE of the Predators ambush - a copy of vanilla Patrol map (short range) LOOTING, the leader goal Patrol replaced by the vanilla task Hold position, signal 0, unloaded func unloaded_func (review 3 S3: 2 PATROL_SHORTRANGE, not 0). The sid is fixed (KMM_Predators hold_package reads it); the build checks it.",
   "enabled": true,
   "name": "KMM hold the road",
   "sid": "2-KMM_Behavior.mod",
@@ -596,7 +596,7 @@
   "unloaded_func": 2
  },
  "tribes": {
-  "_doc": "T-012 шаг 5 (25.11): племена каннибалов Reactive World (поздний мод: tools/streams/rw_world.py читает его, тут же — стартовые отношения). Раньше: default -100 у всех, явных пар нет, потоки KMM их не видели. Семя: племена одной орды +10..+30 к вождю орды и друг к другу, орды между собой -60, независимые -30 ко всем, Остатки -50, блок Canhead (Canhead Exiles + три племени Bandit Variety) против племён RW -40 (соперничающий блок, не -100). Приоритет пары: Остатки > одна орда > разные орды > независимые; блок против Остатков -50. Числа в диапазоне — по хешу имён пары (одни и те же для данных и для снимка дирижёра). Динамика — KMM_Conductor (KC.TR): налёт между племенами, захват деревни ордой (мировое состояние RW «<вождь> Okay» потеряно, пока варлорд жив), смерть варлорда. Canhead_bloc: имя как в игре после Reactive World (Canhead Exiles = ванильные Cannibals 518); в данных потоков KMM то же имя «Cannibals».",
+  "_doc": "T-012 step 5 (25.11): cannibal tribes of Reactive World (a late mod: tools/streams/rw_world.py reads it, the starting relations are here too). Before: default -100 for all, no explicit pairs, the KMM streams did not see them. Seed: tribes of one horde +10..+30 to the horde chief and to each other, hordes among themselves -60, independents -30 to all, Remnants -50, the Canhead block (Canhead Exiles + three Bandit Variety tribes) against RW tribes -40 (a rival block, not -100). Pair priority: Remnants > one horde > different hordes > independents; block against Remnants -50. Numbers within a range come from the hash of the pair's names (the same for the data and for the conductor snapshot). Dynamics are KMM_Conductor's (KC.TR): a raid between tribes, a village captured by a horde (the RW world state '<chief> Okay' is lost while the warlord lives), the warlord's death. Canhead_bloc: the name as in the game after Reactive World (Canhead Exiles = vanilla Cannibals 518); in the KMM stream data the same name is 'Cannibals'.",
   "enabled": true,
   "hordes": {
    "Grand Wizard's Horde": [
@@ -641,7 +641,7 @@
    "bloc": -40
   },
   "dynamics": {
-   "_doc": "Лента Lua (KC.TR): takeover_rel — пара захваченного племени с ордой; takeover_mates — с остальными племенами орды (не ниже); drift_per_week / drift_floor — уход племён погибшего варлорда друг от друга; raid_rel — налёт между племенами (действие act raid).",
+   "_doc": "Lua feed (KC.TR): takeover_rel - the pair of the captured tribe with the horde; takeover_mates - with the other tribes of the horde (not lower); drift_per_week / drift_floor - the tribes of a dead warlord drift apart; raid_rel - a raid between tribes (action act raid).",
    "takeover_rel": 30,
    "takeover_mates": 15,
    "drift_per_week": -20,

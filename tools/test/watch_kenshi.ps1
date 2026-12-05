@@ -10,7 +10,7 @@ param(
     [string]$ProcName = 'kenshi_x64'
 )
 $ErrorActionPreference = 'Continue'
-$Game = 'C:\Program Files (x86)\Steam\steamapps\common\Kenshi'
+$Game = if ($env:KMM_GAME) { $env:KMM_GAME } else { (python -I -X utf8 -c "import sys; sys.path.insert(0, r'$PSScriptRoot\..'); import paths; print(paths.GAME)").Trim() }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $csv = Join-Path $Out 'mem.csv'
 $evlog = Join-Path $Out 'watch_events.log'

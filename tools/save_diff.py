@@ -21,7 +21,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kmod  # noqa: E402
 
-SAVE = os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save")
+import paths as _kp  # noqa: E402
+SAVE = _kp.SAVES
 
 
 def tn(it):

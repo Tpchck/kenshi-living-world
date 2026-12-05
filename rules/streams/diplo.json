@@ -1,7 +1,7 @@
 {
- "_doc": "Поток DIPLO: дипломатия игрока через диалоги (tools/streams/diplo.py → build/KMM_Diplo/KMM_Diplo.mod + scripts/kmm_diplo_data.lua). Новые записи DIALOGUE/DIALOGUE_LINE/DIALOG_ACTION/ITEM/LUA_SCRIPT; у существующих CHARACTER меняется ТОЛЬКО категория ссылок «dialogue» (дополнительные PLAYER_TALK_TO_ME).",
+ "_doc": "DIPLO stream: the player's diplomacy through dialogues (tools/streams/diplo.py -> build/KMM_Diplo/KMM_Diplo.mod + scripts/kmm_diplo_data.lua). New DIALOGUE/DIALOGUE_LINE/DIALOG_ACTION/ITEM/LUA_SCRIPT records; of existing CHARACTERs ONLY the 'dialogue' reference category changes (extra PLAYER_TALK_TO_ME).",
  "envoys": {
-  "_doc": "кого делаем посланником: лидеры из пар дирижёра → по имени (envoy/ambassador…) → уникальные OT_DIPLOMAT (5) → уникальные главари отрядов фракции классов boss_classes → неуникальные OT_DIPLOMAT; не больше max_per_faction на фракцию; персонажи без фракции в данных (её задаёт расстановка в мире) — только лидеры/по имени/уникальные OT_DIPLOMAT, до max_unknown_faction, фракцию Lua берёт из getFaction()",
+  "_doc": "who becomes an envoy: leaders from the conductor pairs -> by name (envoy/ambassador...) -> unique OT_DIPLOMAT (5) -> unique squad bosses of the faction of classes boss_classes -> non-unique OT_DIPLOMAT; at most max_per_faction per faction; characters without a faction in the data (the world placement sets it) - only leaders/by name/unique OT_DIPLOMAT, up to max_unknown_faction, Lua takes the faction from getFaction()",
   "name_regex": "ambassador|envoy|diplomat|emissary|herald|chancellor|negotiat",
   "diplomat_class": 5,
   "boss_classes": [
@@ -21,7 +21,7 @@
   ],
   "exclude_name_regex": "barman|bartender|barkeep|trader|seller|merchant|shopkeep|vendor|dealer|innkeeper|peddler|smuggler|caravan",
   "exclude_trade_dialog": true,
-  "_doc2": "отбор исключает: (1) генерик-торговцев по имени exclude_name_regex; (2) тех, у кого в «dialogue package» (с inheritsFrom) или в своих «dialogue» есть разговор-обращение игрока (v0=1) с эффектом DA_TRADE — их родной разговор с торговлей перекрывать нельзя. Если у фракции после этого посланников нет — остаётся без них."
+  "_doc2": "the selection excludes: (1) generic traders by name exclude_name_regex; (2) those who have in their 'dialogue package' (with inheritsFrom) or in their own 'dialogue' a player-initiated talk (v0=1) with the effect DA_TRADE - their native trading talk must not be overridden. If a faction has no envoys left after that, it stays without them."
  },
  "template_item": [
   "ITEM",
@@ -29,7 +29,7 @@
   "49477-Dialogue.mod"
  ],
  "money": {
-  "_doc": "суммы в данных (DA_TAKE_MONEY/DA_GIVE_MONEY и условие DC_PLAYERMONEY) — Lua лишь выбирает ярус",
+  "_doc": "the sums are in the data (DA_TAKE_MONEY/DA_GIVE_MONEY and the condition DC_PLAYERMONEY) - Lua only picks the tier",
   "bands": [5000, 20000, 50000, 100000],
   "share": 0.1,
   "counter_small": 1500,
@@ -39,14 +39,14 @@
   "demand_tribute": 2000
  },
  "rel_effects": {
-  "_doc": "волна 3: исход разговора посланника меняет отношения ванильным эффектом реплики DA_AFFECT_RELATIONS (вид -> исход -> величина); договоров дирижёра нет",
+  "_doc": "wave 3: the outcome of an envoy's talk changes relations by the vanilla line effect DA_AFFECT_RELATIONS (kind -> outcome -> size); there are no conductor treaties",
   "nonaggression": {"accept": 10, "paid": 10},
   "trade": {"accept": 10, "paid": 10},
   "alliance": {"accept": 20, "paid": 20},
   "tribute": {"accept": -5, "refuse": -10}
  },
  "lua": {
-  "_doc": "параметры оценки интереса фракции (KMM_Diplo.lua); всё в долях 0..1, кроме дней/секунд; отношения — ванильные (FactionRelations), сила и соседи — данные фракций rules/conductor.json",
+  "_doc": "parameters of a faction's interest estimate (KMM_Diplo.lua); all in shares 0..1 except days/seconds; relations are vanilla (FactionRelations), strength and neighbours are the faction data of rules/conductor.json",
   "threat_radius": 180000,
   "accept": 0.55,
   "counter": 0.32,
@@ -59,7 +59,7 @@
   "token_ttl_seconds": 90,
   "start_delay_seconds": 5,
   "give_seal": true,
-  "debug_log": "C:/KenshiModMap/logs/debug.log",
+  "debug_log": "$ROOT/logs/debug.log",
   "world_conditions": true,
   "world_refresh_seconds": 4,
   "hostile_rel": -40,
@@ -75,10 +75,10 @@
   "duel_help_r": 800,
   "duel_ask_ttl_s": 60,
   "duel_cd_days": 3,
-  "_doc_duel": "X3: duel_scan_r — радиус поиска rival-отрядов Q1 у игрока; duel_coward_gap — лидер слабее вызвавшего больше чем на столько очков общего навыка отказывается; duel_strong_diff — победа над сильнее на столько очков = «сильный» в слухе; duel_timeout_s/duel_leash — поединок без исхода снимается; duel_loot_s — сколько секунд победитель-NPC ещё враждебен (ванильное ограбление) до снятия вражды; duel_help_r — другие персонажи игрока ближе этого к лидеру = победа «не один на один»; duel_cd_days — один вызов лидеру в столько игровых дней."
+  "_doc_duel": "X3: duel_scan_r - the search radius of Q1 rival squads near the player; duel_coward_gap - a leader weaker than the challenger by more than this many total skill points refuses; duel_strong_diff - a win over a stronger one by this many points = 'strong' in the rumour; duel_timeout_s/duel_leash - a duel without an outcome is cancelled; duel_loot_s - how many seconds the winner NPC stays hostile (vanilla robbery) before the enmity is lifted; duel_help_r - other player characters closer than this to the leader = the win is 'not one on one'; duel_cd_days - one challenge to a leader per this many game days."
  },
  "world": {
-  "_doc": "S4: условия живого мира в обычных ванильных диалогах. Одно зарезервированное условие: DC_FACTION_VARIABLE (6) со stringvar «KMM_WORLD», CE_EQUALS, значение base+код (в ванили такой переменной фракции нет → без Lua реплика скрыта). Lua (kmm_diplo.lua) раз в world_refresh_seconds кладёт флаги в таблицу, перехват Dialogue::_checkCondition отвечает O(1). Коды 1–10 — мир (город, где стоит отряд игрока; прозвище; соперники), 11–24 — разговор посланника (замена жетонов-предметов: при живом перехвате Lua жетоны не выдаёт, иначе — прежняя схема).",
+  "_doc": "S4: live-world conditions in ordinary vanilla dialogues. One reserved condition: DC_FACTION_VARIABLE (6) with stringvar 'KMM_WORLD', CE_EQUALS, value base+code (in vanilla no faction has such a variable -> without Lua the line is hidden). Lua (kmm_diplo.lua) puts flags into a table every world_refresh_seconds, the Dialogue::_checkCondition hook answers in O(1). Codes 1-10 are the world (the town where the player's squad stands; the nickname; rivals), 11-24 the envoy talk (replaces the item tokens: while the Lua hook is alive the tokens are not issued, otherwise the old scheme).",
   "condition": 6,
   "stringvar": "KMM_WORLD",
   "base": 9000,
@@ -104,7 +104,7 @@
    "duel_accept": 32,
    "duel_refuse": 33
   },
-  "_doc_packages": "ванильные DIALOGUE_PACKAGE, в «dialogs» которых добавляются наши реплики-монологи на EV_I_SEE_NEUTRAL_SQUAD (3); имя сверяется, не найден/не совпал — пропуск (в отчёте). Пакеты не наследуют друг друга.",
+  "_doc_packages": "vanilla DIALOGUE_PACKAGEs whose 'dialogs' get our monologue lines on EV_I_SEE_NEUTRAL_SQUAD (3); the name is checked, not found/not matching - skipped (in the report). The packages do not inherit each other.",
   "packages": {
    "trade": {
     "2794-gamedata.base": "shopkeep",
@@ -136,23 +136,23 @@
    66,
    3
   ],
-  "_doc_duel": "X3 (пакет 6): вызов на поединок. Коды 31–33: duel_open (нет активного поединка) — условие самого разговора; duel_accept / duel_refuse — ответ лидера на вызов (ставит Lua по разнице навыков и кулдауну). Разговор добавляется в рантайме лидерам отрядов-конкурентов: Dialogue:addConversation(DIALOGUE, duel_events), EV_PLAYER_TALK_TO_ME = 1.",
+  "_doc_duel": "X3 (package 6): the duel challenge. Codes 31-33: duel_open (no active duel) - the condition of the talk itself; duel_accept / duel_refuse - the leader's answer to the challenge (set by Lua from the skill difference and the cooldown). The talk is added at runtime to the leaders of competitor squads: Dialogue:addConversation(DIALOGUE, duel_events), EV_PLAYER_TALK_TO_ME = 1.",
   "duel_events": [
    1
   ]
  },
  "duel": {
-  "_doc": "X3: реплика вызова у лидеров отрядов-конкурентов (KMM_Outlaws: главари и соперники Nemesis; KMM_Fates: герои; rival-отряды Q1 по шаблонам rivals.json, если рядом с игроком, не торговцы и не в городе). Принятие — эффекты ванильных реплик-нападений: DA_FLAG_TEMP_ENEMY (21) + DA_ATTACK_CHASE_FOREVER (6), как в ванильном «Beat him down. Strip his stuff.». Исход и снятие временной вражды со всего отряда лидера (clearTempEnemyStatus + reThinkCurrentAIAction) — kmm_diplo.lua; в городе лидер отказывается; рост навыка — ванильная кривая XP за разницу навыков (CONSTANTS, KMM_Fix xp_curve), своей прокачки нет.",
+  "_doc": "X3: the challenge line of the leaders of competitor squads (KMM_Outlaws: bosses and Nemesis rivals; KMM_Fates: heroes; Q1 rival squads by the rivals.json templates, if near the player, not traders and not in a town). Acceptance - the effects of vanilla attack lines: DA_FLAG_TEMP_ENEMY (21) + DA_ATTACK_CHASE_FOREVER (6), as in the vanilla 'Beat him down. Strip his stuff.'. The outcome and lifting the temporary enmity from the whole squad of the leader (clearTempEnemyStatus + reThinkCurrentAIAction) are in kmm_diplo.lua; in a town the leader refuses; skill growth is the vanilla XP curve for the skill difference (CONSTANTS, KMM_Fix xp_curve), there is no own levelling.",
   "rival_factions": [
    "51707-rebirth.mod",
    "1233-gamedata.base",
    "14508-gamedata.base",
    "95512-rebirth.mod"
   ],
-  "_doc_rival_factions": "запасной фильтр Q1-отрядов, если rivals.json дирижёра недоступен (основной — шаблоны rivals.json prospectors). Mercenary Guild (1214) исключена: её отряды — найм в барах (ревью batch6 H3); торговцы и отряды в городе вызова не получают никогда"
+  "_doc_rival_factions": "fallback filter of Q1 squads if the conductor's rivals.json is unavailable (the main one is the rivals.json prospectors templates). Mercenary Guild (1214) is excluded: its squads are hired in bars (review batch6 H3); traders and squads inside a town never get the challenge"
  },
  "astartes_orders": {
-  "_doc": "A1 (2026-11-15, docs/core/ASTARTES.md): лорный разговор с орденами космодесанта (фракции и отряды — поток relics, astartes_chapters). Один DIALOGUE на орден, условие my faction = орден, доп. «dialogue» у всех членов отрядов ордена; цепочка: hook → q_who/who → q_goal/goal → q_foe/foe → q_bye/bye (и q_bye сразу после hook). Тексты — варианты text0..N (движок берёт случайный).",
+  "_doc": "A1 (2026-11-15, the Astartes lore doc): a lore talk with the space marine orders (factions and squads - stream relics, astartes_chapters). One DIALOGUE per order, condition my faction = the order, an extra 'dialogue' on all members of the order's squads; the chain: hook -> q_who/who -> q_goal/goal -> q_foe/foe -> q_bye/bye (and q_bye right after hook). Texts are variants text0..N (the engine picks a random one).",
   "enabled": true,
   "chance": 100,
   "q_who": "Who are you?",

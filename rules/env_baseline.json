@@ -1,5 +1,5 @@
 {
- "_doc": "Эталон окружения (verify_all.py). kenshi_x64.exe = откатанный RE_Kenshi 0.3.5 exe 1.0.65; эталон совпадает с backup/pre_rekenshi/kenshi_x64.exe. Менять только после осознанного обновления RE_Kenshi/игры: python tools/verify_all.py --init-env",
+ "_doc": "Environment baseline (verify_all.py): hashes of kenshi_x64.exe (the exe of game 1.0.65 as RE_Kenshi leaves it), RE_Kenshi.dll and KenshiLib.dll. Written once per machine and after a deliberate RE_Kenshi or game update: python -I -X utf8 tools/verify_all.py --init-env",
  "game_version": "1.0.65",
  "files": {
   "kenshi_x64.exe": {

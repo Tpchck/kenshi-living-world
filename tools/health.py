@@ -8,6 +8,7 @@ C:\KenshiModMap\logs\debug.log (троттлинг KMM_Gov за сессию).
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import collections
 import glob
 import os
@@ -20,8 +21,8 @@ try:
 except Exception:
     pass
 
-GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
-LUA_LOG = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\logs\KenshiLua.log"
+GAME = _kp.GAME
+LUA_LOG = (_kp.KENSHILUA + r"\logs\KenshiLua.log")
 RE_LOG = os.path.join(GAME, "RE_Kenshi_log.txt")
 K_LOG = os.path.join(GAME, "kenshi.log")
 DEBUG_LOG = (KMM_ROOT + r"\logs\debug.log")

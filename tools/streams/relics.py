@@ -4,6 +4,7 @@
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 from kmod import F32, Ref, DELETED_REF, CHANGE_NEW
 
 
@@ -108,7 +109,7 @@ def build(ctx, s, rules):
             s.report["arms_relic_uplift" if v_["info"]["relic"] else "arms_outlier_clamped"] += 1
         # носители силовой брони и реликтов: бродячие отряды только в опасных краевых биомах (lore_hard power_armor + реликтовые фракции дирижёра)
         import json as _j2
-        _w = _j2.load(open((KMM_ROOT + "/rules/streams/wardrobe.json"), encoding="utf-8"))
+        _w = _kp.expand_root(_j2.load(open((KMM_ROOT + "/rules/streams/wardrobe.json"), encoding="utf-8")))
         _c = __import__("conductor_data").load()
         rnames = set(_w["context"]["lore_hard"]["power_armor"]["factions"]) | {f_["name"] for f_ in _c["factions"].values() if f_.get("relic")} | set(AR["relic_faction_extra"])
         rf = {f_.sid for f_ in ctx.all("FACTION") if f_.name in rnames} | {fac.sid}
@@ -372,7 +373,7 @@ def build(ctx, s, rules):
 
 
 def _astartes_chapters(ctx, s, AC):
-    """A1 (docs/core/ASTARTES.md). Только ванильные рычаги данных: TOWN.REMOVED, BIOME_GROUP.homeless spawns, FACTION (клон шаблона
+    """A1 (docs/LORE_ASTARTES.md). Только ванильные рычаги данных: TOWN.REMOVED, BIOME_GROUP.homeless spawns, FACTION (клон шаблона
     с отношениями), CHARACTER (клоны носителей брони ордена), SQUAD_TEMPLATE (бродячие отряды с ванильным AI-пакетом патруля).
     Существующие записи: только REMOVED у лагерей и снятие записей спавна; всё остальное — новые записи."""
     import kmod as _km

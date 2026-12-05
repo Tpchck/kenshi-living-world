@@ -33,7 +33,7 @@ def test_archetype_from_culture():
 
 
 def test_matrix_hn_imperium_matches_astartes():
-    assert WR["matrix"]["religion|imperium"] < 0                          # docs/core/ASTARTES.md: HN -> ордена -10, не +10
+    assert WR["matrix"]["religion|imperium"] < 0                          # docs/LORE_ASTARTES.md: HN -> ордена -10, не +10
 
 
 def test_plan_only_vs_and_vs():

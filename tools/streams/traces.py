@@ -10,6 +10,7 @@
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 from paths import write_json  # noqa: E402  (T-015: whole-file JSON writes)
 import collections
 import json
@@ -318,7 +319,7 @@ def build(ctx, s, rules):
     M = ctx.M
     cond = __import__("conductor_data").load()
     tiers_data = json.load(open(os.path.join(ROOT, "data", "wardrobe_tiers.json"), encoding="utf-8"))["factions"]
-    wr = json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8"))
+    wr = _kp.expand_root(json.load(open(os.path.join(ROOT, "rules", "streams", "wardrobe.json"), encoding="utf-8")))
     cat = {x["sid"]: x for x in json.load(open(os.path.join(ROOT, wr["catalog"]) if not os.path.isabs(wr["catalog"]) else wr["catalog"], encoding="utf-8"))["items"]}
     wh_names = {n for v in wr["wh_origin_factions"].values() for n in v}
     base_tier = {r["faction"][1]: (r["base"], r["leader"]) for r in wr["factions"]}

@@ -3,9 +3,10 @@ python -I -X utf8 build/KMM_Rumors/tools/gen_towns.py"""
 import sys, os
 sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../tools")))
 from paths import ROOT  # noqa: E402  (T-002: repo root from tools/paths.py)
+import paths as _kp  # noqa: E402
 import kmod  # noqa: E402
-L = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data\newland\leveldata"
-D = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data"
+L = (_kp.GAME + r"\data\newland\leveldata")
+D = (_kp.GAME + r"\data")
 names = kmod.load_chain([os.path.join(D, f) for f in ["gamedata.base", "Newwworld.mod", "Dialogue.mod", "rebirth.mod"]])
 pos = {}
 for sub in ["Newwworld", "Dialogue", "rebirth"]:

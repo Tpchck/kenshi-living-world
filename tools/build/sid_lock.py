@@ -9,12 +9,13 @@ Called from tools/build/kmm_build.py before writing; also standalone (compares b
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import glob
 import os
 import sys
 
 ROOT = KMM_ROOT
-KENSHI = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
+KENSHI = _kp.GAME
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import kmod  # noqa: E402
 

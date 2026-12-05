@@ -13,9 +13,12 @@ try:
 except Exception:
     pass
 
-G = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
-W = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
-SAVES = os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save")
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
+import paths as _kp  # noqa: E402
+G = _kp.GAME
+W = _kp.WORKSHOP
+SAVES = _kp.SAVES
 WORN = ("legs", "shirt", "boots", "armour", "head", "belt", "eyes_belts", "neck")
 
 

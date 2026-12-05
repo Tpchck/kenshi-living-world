@@ -4,6 +4,7 @@ guard clones; gate_violations fails on a planted RELIC weapon, a non-gate packag
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT  # noqa: E402
+import paths as _kp  # noqa: E402
 import json
 import os
 import sys
@@ -17,7 +18,7 @@ from kmod import Ref  # noqa: E402
 
 @pytest.fixture(scope="module")
 def built():
-    rules = json.load(open(os.path.join(ROOT, "rules", "streams", "elite.json"), encoding="utf-8"))
+    rules = _kp.expand_root(json.load(open(os.path.join(ROOT, "rules", "streams", "elite.json"), encoding="utf-8")))
     ctx = kb.Ctx()
     s = kb.Stream("elite", "KMM_Elite", ctx)
     info, G, cat = elite.gate_guards(ctx, s, rules)

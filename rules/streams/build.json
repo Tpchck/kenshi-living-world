@@ -1,35 +1,35 @@
 {
-  "_doc": "Поток BUILD (tools/streams/build.py, docs/BUILD_TREE.md): порядок в меню построек игрока и единое дерево исследований поверх слитой цепочки (ваниль → моды → KMM_Tech). Записи НЕ удаляются: дубли скрываются только из меню (ссылка снимается из RESEARCH.enable buildings), сводятся в один пункт меню родной группой (BUILDING.building group), исследования-пустышки прячутся ванильным флагом blueprint only. Поля построек, которые читают города, NPC и сейв, не трогаются.",
+  "_doc": "BUILD stream (tools/streams/build.py, the build tree doc): order in the player's build menu and one research tree over the merged chain (vanilla -> mods -> KMM_Tech). Records are NOT deleted: duplicates are hidden only from the menu (the link is removed from RESEARCH.enable buildings), merged into one menu entry by the native group (BUILDING.building group), dummy researches are hidden by the vanilla flag blueprint only. Building fields that towns, NPCs and the save read are not touched.",
   "vanilla_files": ["gamedata.base", "Newwworld.mod", "Dialogue.mod", "rebirth.mod"],
 
   "start_research": ["5359-gamedata.base"],
-  "_start_doc": "Исследования, известные с начала игры. Старт владельца Castaway (rules/streams/fix.json survival_start) не задаёт research; как и Rock Bottom, он получает ванильный «_Default Start» (? движок, по данным: все ванильные старты без research). Если в старт добавят research, перечислить их здесь.",
+  "_start_doc": "Researches known from the start of the game. The Castaway start (rules/streams/fix.json survival_start) sets no research; like Rock Bottom it gets the vanilla '_Default Start' (? engine, by the data: all vanilla starts have no research). If research is added to a start, list it here.",
 
   "blueprint_sources": [["VENDOR_LIST", "blueprints"], ["CHARACTER", "blueprints"], ["DIALOGUE_LINE", "give item"]],
-  "_blueprint_doc": "Исследование blueprint only доступно, только если чертёж кто-то продаёт или носит (ванильные носители знания: лавки Tech Hunters, торговцы, NPC).",
+  "_blueprint_doc": "A blueprint only research is available only if someone sells or carries the blueprint (vanilla knowledge carriers: Tech Hunters shops, traders, NPCs).",
 
   "layout_mods_rx": "Category Tweaks",
-  "_layout_doc": "Раскладка меню модов «Buildings Category Tweaks - *» (Origin, Clutter, Cattrina's Furniture, Forgotten Buildings, Primitive и др.) главнее нашей: если последний писатель поля building category или building group у постройки — такой мод, поле не меняем. Дубли между двумя закреплёнными пунктами не сводим (исключение, считается отдельно).",
+  "_layout_doc": "The menu layout of the mods 'Buildings Category Tweaks - *' (Origin, Clutter, Cattrina's Furniture, Forgotten Buildings, Primitive and others) outranks ours: if the last writer of the building category or building group field of a building is such a mod, we leave the field. Duplicates between two pinned entries are not merged (an exception, counted separately).",
 
   "clone": {
-    "_doc": "D1. Точный клон: совпадает всё (меш, материал, масштаб, функция по содержимому BUILDING_FUNCTIONALITY, лимиты склада, ферма, турель, улучшение, свет, флаги), кроме полей ниже. Видимым остаётся канон, остальные снимаются из исследований; исследование клона получает канон (доступность не сдвигается позже).",
+    "_doc": "D1. Exact clone: everything matches (mesh, material, scale, function by the content of BUILDING_FUNCTIONALITY, storage limits, farm, turret, upgrade, light, flags) except the fields below. The canon stays visible, the others are removed from researches; the clone's research goes to the canon (availability does not move later).",
     "ignore_values": ["building category", "building group", "Description", "icon", "build materials", "build speed mult", "desirability", "creates player town", "inventory content name"],
     "ignore_refs": ["construction"],
-    "canon_order": "ваниль → постройка с закреплённой раскладкой → раньше в порядке загрузки → меньший sid"
+    "canon_order": "vanilla -> a building with a pinned layout -> earlier in load order -> smaller sid"
   },
 
   "fold": {
-    "_doc": "D2. Почти одинаковые постройки сводятся в один пункт меню (родная группа building group: варианты листаются стрелками). Ключ рабочей постройки (functions ниже, ферма, турель, генератор) — функция без меша; склада с лимитом — что хранит; декора, света, мебели — набор мешей (parts) без материала, масштаба и места установки. Категория пункта — закреплённая раскладкой BCT, если есть; внутри категории группа — закреплённая BCT, иначе группа/имя канона. Канон пункта — как в clone.canon_order; у канона без группы группа = его имя (ванильное правило, как у Camp Bed).",
+    "_doc": "D2. Almost identical buildings are merged into one menu entry (native group building group: variants are paged with arrows). The key of a working building (functions below, farm, turret, generator) is the function without the mesh; of a storage with a limit - what it stores; of decor, light, furniture - the set of meshes (parts) without material, scale and mounting place. The entry's category is the one pinned by the BCT layout, if any; inside the category the group is the one pinned by BCT, otherwise the canon's group/name. The entry's canon is as in clone.canon_order; a canon without a group gets its name as the group (the vanilla rule, as with Camp Bed).",
     "functional_values": ["has inventory", "storage size width", "storage size height", "stackable bonus mult", "power output", "power capacity", "output rate", "max operators", "itemtype limit", "links together"],
     "functional_refs": ["limit inventory", "farm data", "gun turret"],
     "function_ignore_values": ["string"],
     "functions": [1, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 23, 25, 26],
-    "_functions_doc": "BUILDING_FUNCTIONALITY.function рабочих построек (значения по данным): 1 добыча, 3 стол исследований, 4 производство, 5 генератор, 6 кровать, 7 тренировка, 9 прилавок, 10 верстак, 11 трупы, 12 турель, 14 печь переплавки, 23 батарея, 25 ремонтная койка, 26 ферма. 2 — склад (с лимитом сводится по «что хранит»). Не сводятся по функции: 13 общий сундук/декор, 15 свет, 16 стол, 17 сиденье, 24 трон, 21 пост, 8 клетка/гроб — у них ключ по мешу.",
+    "_functions_doc": "BUILDING_FUNCTIONALITY.function of working buildings (values by the data): 1 mining, 3 research table, 4 production, 5 generator, 6 bed, 7 training, 9 counter, 10 workbench, 11 corpses, 12 turret, 14 smelting furnace, 23 battery, 25 repair bed, 26 farm. 2 - storage (with a limit it is merged by 'what it stores'). Not merged by function: 13 common chest/decor, 15 light, 16 table, 17 seat, 24 throne, 21 post, 8 cage/coffin - their key is by mesh.",
     "skip_categories": ["GRID"]
   },
 
   "categories": {
-    "_doc": "Сведение разнобойных категорий (не трогаем, если категория закреплена модом раскладки). Остальные категории — как у Buildings Category Tweaks.",
+    "_doc": "Merging of scattered categories (not touched if the category is pinned by a layout mod). The other categories are as in Buildings Category Tweaks.",
     "map": {
       "SC STORAGE": "STORAGE", "SC FARMING": "FARMING", "SC INTERIOR": "INTERIOR", "SC CRAFTING": "CRAFTING",
       "SC FOOD": "FOOD", "SC MACHINE": "INDUSTRY", "SC MINING": "INDUSTRY", "SC SIGN": "EXTERIOR - Signs",
@@ -45,7 +45,7 @@
   },
 
   "research_owner": {
-    "_doc": "T-010. Одно исследование на одно открытие. R7: реликтовый путь один — всё, что открывают достижимые технологии KMM_Tech, снимается из технологий других модов (WH40k Imperial Forces, TEXT TEXTURE, Death Korps of Krieg, Hell Bringer и др.); опустевшие прячет шаг тупиков (R2). Ванильные исследования не трогаются. R8: технология Crafting Redux (redux_origin_rx), всё открытое которой уже открывает ванильное исследование, прячется флагом blueprint only; опоры KMM_Tech (предпосылки технологий KMM_Tech) и предпосылки видимых технологий остаются. R9: технологии с одним именем сводятся в одну (канон: ниже level, раньше в порядке загрузки): открытия и предпосылки переходят канону, остальные прячутся, зависящие от них требуют канон. R10: карта категорий исследований. Выключатель enabled.",
+    "_doc": "T-010. One research per discovery. R7: there is one relic path - everything that the reachable KMM_Tech technologies open is removed from the technologies of other mods (WH40k Imperial Forces, TEXT TEXTURE, Death Korps of Krieg, Hell Bringer and others); the emptied ones are hidden by the dead-end step (R2). Vanilla researches are not touched. R8: a Crafting Redux technology (redux_origin_rx) whose whole content is already opened by a vanilla research is hidden by the flag blueprint only; the KMM_Tech supports (prerequisites of KMM_Tech technologies) and the prerequisites of visible technologies stay. R9: technologies with one name are merged into one (canon: lower level, earlier in load order): discoveries and prerequisites go to the canon, the others are hidden, the ones depending on them require the canon. R10: the research category map. Switch enabled.",
     "enabled": true,
     "unlock_cats": ["enable armour", "enable weapon type", "enable item", "enable robotics", "enable backpack", "enable crossbow", "enable weapon model"],
     "redux_origin_rx": "^2PN8",
@@ -61,7 +61,7 @@
   },
 
   "working_folds": {
-    "_doc": "T-010 шаг 4. Сведение ступеней рабочих построек в варианты одного пункта меню (building group), как ваниль сводит Stone Mine I-VI. (old)-двойники сводятся к своему канону без (old); хранилища еды с пересечением >= 80% сводятся в группы; ступени столов исследований, генераторов, буров, печей/плавилен, ткацких станков, мельниц, колодцев, гидропоники сводятся по семействам.",
+    "_doc": "T-010 step 4. Merging tiers of working buildings into variants of one menu entry (building group), as vanilla merges Stone Mine I-VI. (old) twins are merged into their canon without (old); food storages with an overlap >= 80% are merged into groups; tiers of research tables, generators, drills, furnaces/smelters, looms, mills, wells, hydroponics are merged by family.",
     "enabled": true,
     "families": [
       {"name_rx": "^(?:Small )?Research Bench(?: [IVX]+)?$", "group": "Research Bench", "category": "TECH"},
@@ -94,29 +94,29 @@
   },
 
   "research_dedupe": {
-    "_doc": "R1. Одна постройка — одно исследование. Несколько исследований из ОДНОГО семейства (ваниль = 4 ванильных файла, иначе файл-источник исследования) — замысел автора (как Flour Storage в трёх ванильных), оставляем. Если семейства разные — постройку оставляет самое раннее: старт → меньший level → исследование из мода постройки → ваниль → sid; из остальных она снимается."
+    "_doc": "R1. One building - one research. Several researches of ONE family (vanilla = the 4 vanilla files, otherwise the research's source file) are the author's design (like Flour Storage in three vanilla ones), we leave them. If the families differ, the earliest keeps the building: start -> lower level -> a research from the building's mod -> vanilla -> sid; it is removed from the others."
   },
 
   "dead_research": {
-    "_doc": "R2. Тупик: достижимое исследование без содержимого (enable*, improve buildings), не повышение уровня и не предпосылка другого. Прячем ванильным флагом blueprint only, если чертёж никто не продаёт; иначе только в отчёт."
+    "_doc": "R2. Dead end: a reachable research without content (enable*, improve buildings), not a level upgrade and not a prerequisite of another. We hide it with the vanilla flag blueprint only if nobody sells the blueprint; otherwise it goes to the report only."
   },
 
   "level_upgrade": {
-    "_doc": "R3. «is level upgrade» (повышение уровня стола исследований) — только у ванильных Tech Level 2–6. У модовых (Sensible Training, Soulbody) флаг снимается: иначе они поднимают уровень в обход книг и AI Core."
+    "_doc": "R3. 'is level upgrade' (a research table level upgrade) exists only on the vanilla Tech Level 2-6. On mod ones (Sensible Training, Soulbody) the flag is removed: otherwise they raise the level bypassing the books and the AI Core."
   },
 
   "epochs": [
-    {"key": "s0", "name": "Ступень 0. Голый в пустыне", "levels": [0, 0], "gate": "старт (_Default Start)", "_doc": "хижина, малый стол исследований, факел, лежанка, ручная каменоломня; примитивная плавка (Less Early Raids) и ручная добыча руды с природных узлов"},
-    {"key": "s1", "name": "Ступень 1. Ферма, быт, ручное производство", "levels": [1, 1], "gate": "малый стол (уровень 1)", "_doc": "фермы, склады, кухня, ткань, кожа, ручной/малый плавильный передел (Iron Plates), ветряк, простые стены и тренировка"},
-    {"key": "s2", "name": "Ступень 2. Ремесло и оружие", "levels": [2, 2], "gate": "Tech Level 2 (книги ×6)", "_doc": "кузня оружия, кожаная броня, болты, перегонка, медицина"},
-    {"key": "s3", "name": "Ступень 3. Руда машинами, сталь, тяжёлая броня", "levels": [3, 3], "gate": "Tech Level 3 (книги ×10)", "_doc": "рудный бур, сталь, пластинчатая броня, электрика, батареи"},
-    {"key": "s4", "name": "Ступень 4. Знание древних", "levels": [4, 5], "gate": "Tech Level 4–5 (Ancient Science Book ×4/×8 — руины и Tech Hunters)", "_doc": "полуавтомат и автоматика добычи, медь-сплавы, роботехника, чужие технологии (Soul Crystal)"},
-    {"key": "s5", "name": "Ступень 5. Ядра ИИ", "levels": [6, 6], "gate": "Tech Level 6 (AI Core ×2)", "_doc": "мастерская выделка, скелетные конечности, лучшая механика"},
-    {"key": "relic", "name": "Ступень 6. Реликты", "levels": [6, 6], "gate": "Relic Studies (KMM_Tech)", "_doc": "ковка реликтов KMM_Tech и модовые технологии WH40k как реликтовые"}
+    {"key": "s0", "name": "Tier 0. Naked in the desert", "levels": [0, 0], "gate": "start (_Default Start)", "_doc": "hut, small research table, torch, cot, hand quarry; primitive smelting (Less Early Raids) and hand ore mining from natural nodes"},
+    {"key": "s1", "name": "Tier 1. Farm, daily life, hand production", "levels": [1, 1], "gate": "small table (level 1)", "_doc": "farms, storage, kitchen, cloth, leather, hand/small smelting (Iron Plates), windmill, simple walls and training"},
+    {"key": "s2", "name": "Tier 2. Crafts and weapons", "levels": [2, 2], "gate": "Tech Level 2 (books x6)", "_doc": "weapon forge, leather armour, bolts, distillation, medicine"},
+    {"key": "s3", "name": "Tier 3. Ore by machines, steel, heavy armour", "levels": [3, 3], "gate": "Tech Level 3 (books x10)", "_doc": "ore drill, steel, plate armour, electrics, batteries"},
+    {"key": "s4", "name": "Tier 4. Knowledge of the ancients", "levels": [4, 5], "gate": "Tech Level 4-5 (Ancient Science Book x4/x8 - ruins and Tech Hunters)", "_doc": "semi-automatic and automatic mining, copper alloys, robotics, alien technologies (Soul Crystal)"},
+    {"key": "s5", "name": "Tier 5. AI cores", "levels": [6, 6], "gate": "Tech Level 6 (AI Core ×2)", "_doc": "workshop tanning, skeleton limbs, better mechanics"},
+    {"key": "relic", "name": "Tier 6. Relics", "levels": [6, 6], "gate": "Relic Studies (KMM_Tech)", "_doc": "KMM_Tech relic forging and the mod WH40k technologies as relic ones"}
   ],
 
   "relic": {
-    "_doc": "R4. Модовые технологии WH40k и подобные — реликтовые: level 6, категория Relics, корни требуют Relic Studies (KMM_Tech). Бесплатные (без cost и money) получают цену знания.",
+    "_doc": "R4. Mod technologies of WH40k and the like are relic ones: level 6, category Relics, the roots require Relic Studies (KMM_Tech). Free ones (no cost and no money) get a knowledge price.",
     "anchor": ["RESEARCH", "Relic Studies", "KMM_Tech.mod"],
     "mods": ["wh40k_imperial_forces.mod", "wh40k_imperial_forces_EN.mod", "TEXT TEXTURE.mod", "40K Necrons.mod", "Death Korps of Krieg.mod"],
     "category_rx": "40K|WH40k|Necron",
@@ -127,18 +127,18 @@
   },
 
   "alien": {
-    "_doc": "R5. Чужие технологии (кристаллы душ Soulbody) — не раньше ступени 4.",
+    "_doc": "R5. Alien technologies (Soulbody soul crystals) - not earlier than tier 4.",
     "mods": ["Soulbody.mod"],
     "min_level": 4
   },
 
   "prereq": {
-    "_doc": "R6. Ничего раньше предпосылок: level исследования ≥ level его предпосылок; потребитель энергии (power output < 0) не раньше первого генератора. Уровень только поднимается. Цель улучшения (upgrades to) раньше базы не ошибка: в ванили её можно строить и напрямую.",
+    "_doc": "R6. Nothing before its prerequisites: a research's level >= the level of its prerequisites; an energy consumer (power output < 0) not before the first generator. The level only goes up. An upgrade target (upgrades to) earlier than the base is not an error: in vanilla it can also be built directly.",
     "power": true
   },
 
   "ore_boundary": {
-    "_doc": "Общая граница с потоком руды (build/KMM_Ore/scripts/ore_templates.lua, учёт добычи по sid шаблонов). Здесь — только место в дереве; выход и истощение — у руды. Ore Mine I–III в ванили не строятся игроком (rebirth.mod: RESEARCH «Ore Mining» REMOVED) — не возвращаем. Проверка: ручная/примитивная плавка не позже автоматики.",
+    "_doc": "Common border with the ore stream (build/KMM_Ore/scripts/ore_templates.lua, mining accounted by template sid). Here only the place in the tree; output and depletion belong to ore. Ore Mine I-III are not built by the player in vanilla (rebirth.mod: RESEARCH 'Ore Mining' REMOVED) - we do not bring them back. Check: hand/primitive smelting not later than automation.",
     "manual_smelt": ["13-Less Early Raids.mod", "47237-rebirth.mod"],
     "powered_smelt": ["42167-gamedata.base", "42168-gamedata.base", "42169-gamedata.base", "1532831-rebirth.mod"],
     "drills": ["2096-gamedata.base", "2097-gamedata.base", "2098-gamedata.base", "56977-Copper drill.mod", "56978-Copper drill.mod", "56979-Copper drill.mod"],

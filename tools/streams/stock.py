@@ -21,6 +21,7 @@ source of contraband in the stock model and the runtime."""
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import json
 import os
 import re
@@ -418,7 +419,7 @@ def check():
     import sys
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import kmod
-    data = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data"
+    data = (_kp.GAME + r"\data")
     merged = {}
     for f in ("gamedata.base", "Newwworld.mod", "Dialogue.mod", "rebirth.mod"):
         kmod.apply(merged, kmod.read(os.path.join(data, f)))

@@ -20,9 +20,12 @@ CIVIL = ["stealth", "assassin", "lockpicking", "thievery", "medic", "engineer", 
          "bow smith", "cooking", "farming", "labouring", "swimming"]
 
 
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+import paths as _kp  # noqa: E402
 def _stats_fields():
     """Float fields of [STATS] in the game's fcs.def (the STATS template's fields)."""
-    path = os.path.join(os.environ.get("KENSHI_DIR", r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"), "fcs.def")
+    path = os.path.join(os.environ.get("KENSHI_DIR", _kp.GAME), "fcs.def")
     out, on = set(), False
     for ln in open(path, encoding="utf-8", errors="replace"):
         if ln.startswith("["):

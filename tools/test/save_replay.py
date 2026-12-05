@@ -7,6 +7,7 @@ build/KMM_Conductor/conductor.json. Выдуманное (деньги, торг
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import collections
 import ctypes
 import glob
@@ -26,10 +27,10 @@ try:
 except Exception:
     pass
 
-DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
-REFDOC = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\docs\BindingsReference.md"
+DLL = _kp.LUA_DLL
+REFDOC = (_kp.KENSHILUA + r"\docs\BindingsReference.md")
 B = (KMM_ROOT + r"\build")
-SAVES = os.path.expandvars(r"%LOCALAPPDATA%\kenshi\save")
+SAVES = _kp.SAVES
 PLAYER_FID = "204-gamedata.base"
 CACHE = os.environ.get("KMM_REPLAY_CACHE") or tempfile.gettempdir()
 
@@ -47,7 +48,7 @@ def extract(save):
         except Exception:
             pass
     chars, fnames = [], collections.defaultdict(collections.Counter)
-    Gd = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data"
+    Gd = (_kp.GAME + r"\data")
     try:   # имена рас из ванили (моды-расы остаются sid)
         V = kmod.load_chain([Gd + r"\gamedata.base", Gd + r"\rebirth.mod", Gd + r"\Newwworld.mod", Gd + r"\Dialogue.mod"])
     except Exception:

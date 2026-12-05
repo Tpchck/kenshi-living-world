@@ -6,7 +6,10 @@ import os
 import sys
 import tempfile
 
-DLL = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860\3817000612\lua51.dll"
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "../../../tools")))
+import paths as _kp  # noqa: E402
+DLL = _kp.LUA_DLL
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")).replace("\\", "/")   # the tree the test sits in (a worker tree too)
 SCRIPT = ROOT + "/build/KMM_Tempo/scripts/init/kmm_tempo.lua"
 GOV = ROOT + "/build/KMM_Conductor/scripts/init/KMM_Gov.lua"

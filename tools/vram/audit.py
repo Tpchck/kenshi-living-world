@@ -10,13 +10,14 @@ python -I -X utf8 tools/vram/audit.py  -> logs/vram_audit.txt, logs/vram_audit.j
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
 from paths import ROOT as KMM_ROOT  # noqa: E402  (T-002: repo root from tools/paths.py, no literal)
+import paths as _kp  # noqa: E402
 import collections
 import json
 import os
 import re
 
-GAME = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi"
-WORK = r"C:\Program Files (x86)\Steam\steamapps\workshop\content\233860"
+GAME = _kp.GAME
+WORK = _kp.WORKSHOP
 ROOT = KMM_ROOT
 LOC = re.compile(r"Added resource location '([^']+)' of type 'FileSystem' to resource group '(\w+)'")
 TEX = re.compile(r"Texture: (.+?): Loading (\d+) faces\((PF_\w+),(\d+)x(\d+)x\d+\).*?Internal format is (PF_\w+),")

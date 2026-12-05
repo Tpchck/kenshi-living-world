@@ -14,6 +14,7 @@ skipped by the game: counted as "skip" for that mod, not as a chain link.
 import os as _kp_os, sys as _kp_sys  # noqa: E401
 _kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), ".")))
 from paths import ROOT as KMM_ROOT, write_json  # noqa: E402
+import paths as _kp  # noqa: E402
 import sys, os, re, json, time, glob, collections
 
 ROOT = KMM_ROOT
@@ -22,7 +23,7 @@ OUT_MAP = os.path.join(DATA, "modmap.json")
 OUT_SID = os.path.join(DATA, "sid_owner.json")
 OUT_MD = os.path.join(ROOT, "docs", "generated", "MODMAP.md")
 FINDINGS = os.path.join(DATA, "modmap_findings.json")
-CFG = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data\mods.cfg"
+CFG = (_kp.GAME + r"\data\mods.cfg")
 CORE = {"gamedata.base", "Newwworld.mod", "Dialogue.mod", "rebirth.mod"}
 
 

@@ -273,7 +273,7 @@ def voices_build(ctx, s, M, T_ME, T_TARGET, line, child, trader_why):
 
 
 def astartes_build(ctx, s, M, T_ME, T_TARGET, line, child, extra_dlg, A):
-    """A1 (2026-11-15, docs/core/ASTARTES.md): разговор с орденом космодесанта — отдельный DIALOGUE «KMM Order: <фракция>» на орден,
+    """A1 (2026-11-15, docs/LORE_ASTARTES.md): разговор с орденом космодесанта — отдельный DIALOGUE «KMM Order: <фракция>» на орден,
     доп. запись в CHARACTER «dialogue» (PLAYER_TALK_TO_ME, как lore_build) у членов отрядов ордена (leader/squad/squad2; отряды и ранги
     создаёт поток relics, astartes_chapters); условие «my faction» = орден — приданные уники мода говорят так только в отряде ордена.
     Цепочка без циклов: приветствие → кто вы → чего хотите → враги веры → прощание (и короткое прощание сразу)."""

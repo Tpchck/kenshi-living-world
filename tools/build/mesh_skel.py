@@ -14,7 +14,10 @@ import re
 import struct
 import sys
 
-KD = r"C:\Program Files (x86)\Steam\steamapps\common\Kenshi\data"
+import os as _kp_os, sys as _kp_sys  # noqa: E401
+_kp_sys.path.append(_kp_os.path.normpath(_kp_os.path.join(_kp_os.path.dirname(_kp_os.path.abspath(__file__)), "..")))
+import paths as _kp  # noqa: E402
+KD = (_kp.GAME + r"\data")
 VANILLA_SKEL = {"male": os.path.join(KD, "character", "meshes", "male_skeleton", "male_skeleton.skeleton"),
                 "female": os.path.join(KD, "character", "meshes", "female_skeleton", "female_skeleton.skeleton")}
 BA = re.compile(rb"(?:\x00\x41|\x00\x70)\x10\x00\x00\x00(.{4})(.{2})(.{4})", re.S)

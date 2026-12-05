@@ -1,8 +1,12 @@
 """Итоговый load order: официальный LO коллекции 2839009285 (только реально скачанные моды коллекции)
 → WH-слой (оригинал, затем EN). Пишет out/final_lo.json."""
-import json, os
+import json, os, sys
 OUT = os.path.join(os.path.dirname(__file__), "out")
-W = "C:/Program Files (x86)/Steam/steamapps/workshop/content/233860/"
+LO_IN = os.path.join(os.path.dirname(__file__), "..", "..", "rules", "lo")   # tracked inputs: collection list and the official load order
+os.makedirs(OUT, exist_ok=True)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import paths as _kp  # noqa: E402
+W = _kp.WORKSHOP.replace("\\", "/") + "/"
 COLL = "2839009285"
 # WH-слой из docs/history.md (Chaos Demons отложен до RE_Kenshi). Порядок: Империум → орки → некроны → Mark-X.
 WH = [("3785967794", "Imperial Forces"), ("3787053769", "Imperial Forces EN"),
@@ -70,8 +74,8 @@ def build():
         if fs:
             scan[d] = fs
     json.dump({"by_id": scan}, open(os.path.join(OUT, "workshop_scan.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    coll = [c["publishedfileid"] for c in json.load(open(os.path.join(OUT, f"coll_{COLL}.json")))["response"]["collectiondetails"][0]["children"]]
-    lo = json.load(open(os.path.join(OUT, "lo_official.json"), encoding="utf-8"))
+    coll = [c["publishedfileid"] for c in json.load(open(os.path.join(LO_IN, f"coll_{COLL}.json")))["response"]["collectiondetails"][0]["children"]]
+    lo = json.load(open(os.path.join(LO_IN, "lo_official.json"), encoding="utf-8"))
     by_file = {f: i for i, fs in scan.items() for f in fs}
     collset = set(coll)
     base, skipped, view = [], [], []
@@ -102,7 +106,7 @@ def build():
     coll_not_in_lo = [c for c in coll if c in scan and c not in in_lo]
     wh = [{"file": scan[i][0], "id": i, "title": t, "path": W + i + "/" + scan[i][0]} for i, t in WH]
     LOC = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "rules", "local_mods.json"), encoding="utf-8"))["mods"]
-    GM = "C:/Program Files (x86)/Steam/steamapps/common/Kenshi/mods/"
+    GM = _kp.GAME.replace("\\", "/") + "/mods/"
     extra = [dict(({"file": i[6:], "id": i, "title": e[1], "path": GM + LOC[i[6:]] + "/" + i[6:]} if i.startswith("local:") else
                    {"file": scan[i][0], "id": i, "title": e[1], "path": W + i + "/" + scan[i][0]}), parent=e[2] if len(e) > 2 else None)
              for e in EXTRA for i in [e[0]]]
