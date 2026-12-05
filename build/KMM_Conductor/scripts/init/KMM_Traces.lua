@@ -3671,10 +3671,40 @@ function NAT.WPN.where(inv, x)   -- true | false | nil, by the item's inventory 
 end
 -- strict (the check before anything is taken out): without hasItem only the item handle counts, never the list, so every read after
 -- a removal goes through a channel that has just answered for this very item (a removed item with an unknown state is never left).
+-- 05.12: inv:hasItem answered boolean false for weapons read from this very inventory (equipped sections), so no move ever started
+-- ("hasItem unreadable", every session). The sections own their items: InventorySection:hasItem(Item) per section of
+-- inv:getAllSections() (KenshiLua BindingsReference). true = a section holds it; false = every section answered false; nil = unreadable.
+function NAT.WPN.in_sections(inv, x)
+  local W = NAT.WPN
+  local secs = W.rd(function() return inv:getAllSections() end)
+  if type(secs) ~= "table" and type(secs) ~= "userdata" then W.once("sec_read", "wpn probe getAllSections unreadable: " .. tostring(secs)); return nil end
+  local n, unknown = 0, false
+  local okl = pcall(function()
+    for _, sec in ipairs(secs) do
+      local ok, r = pcall(function() return sec:hasItem(x) end)
+      if ok and r == true then
+        if not W.sec_seen then W.sec_seen = true; dlog("wpn probe section hasItem: held read by the item's section") end
+        n = -1; return
+      end
+      if ok and r == false then n = n + 1 else unknown = true end
+    end
+  end)
+  if n == -1 then return true end
+  if not okl or unknown or n == 0 then W.once("sec_unknown", "wpn probe section hasItem unreadable or no sections (read as unknown)"); return nil end
+  return false
+end
 function NAT.WPN.held(inv, x, strict)   -- true | false | nil (unreadable)
   local okv, v = pcall(function() return inv:hasItem(x) end)
+  if okv and v == false then
+    local s = NAT.WPN.in_sections(inv, x)   -- a boolean false of the inventory is not trusted for an item in an equipment section
+    if s ~= nil then return s end
+    if strict then return nil end
+    return false
+  end
   if not okv then
     NAT.WPN.once("held_err", "wpn probe hasItem failed (" .. tostring(v) .. "): held read by the item's inventory handle")
+    local sc = NAT.WPN.in_sections(inv, x)
+    if sc ~= nil then return sc end
     local w = NAT.WPN.where(inv, x)
     if w ~= nil or strict then return w end
     local found = NAT.WPN.rd(function()
