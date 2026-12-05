@@ -1,9 +1,9 @@
--- KMM_Traces — видимые следы событий дирижёра рядом с игроком (шаг 1 офлайн-билда, 2026-11-12)
--- Каждое событие дирижёра в радиусе игрока оставляет материальный след: беженцы из павшего/голодного/захваченного города,
--- военные колонны, разорённые караваны (тела на дороге), усиленные гарнизоны, пачки отрядов в тире богатства фракции,
--- цены у ближайших торговцев. Первый час новой игры — несколько следов из стартового (семенного) состояния мира.
--- Шаблоны отрядов — поток данных KMM_Traces (tools/streams/traces.py) → traces.json.
--- Безотказность: каждая функция в pcall; при первой ошибке отключается до конца сессии, причина → logs/debug.log.
+-- KMM_Traces - visible traces of conductor events near the player (step 1 of the offline build, 2026-11-12)
+-- Every conductor event within the player's radius leaves a material trace: refugees from a fallen/hungry/captured town,
+-- war columns, plundered caravans (bodies on the road), reinforced garrisons, squad packs at the faction's wealth tier,
+-- prices at the nearest traders. The first hour of a new game - a few traces from the starting (seed) state of the world.
+-- Squad templates - the data stream KMM_Traces (tools/streams/traces.py) -> traces.json.
+-- Fail-safe: each function in pcall; on the first error it is disabled until the end of the session, the reason -> logs/debug.log.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 
 local TAG = "[KMM_Traces] "
@@ -11,7 +11,7 @@ local SQUAD_TYPE = 52   -- itemType.SQUAD_TEMPLATE
 local TIERS = { "T0", "T1", "T2", "T3" }
 local TIDX = { T0 = 1, T1 = 2, T2 = 3, T3 = 4 }
 
-local C, CFG, P, TR, DEAD      -- KMM_Conductor API, его конфиг, params.traces, traces.json
+local C, CFG, P, TR, DEAD      -- KMM_Conductor API, its config, params.traces, traces.json
 local DISABLED = {}
 local function log(msg) msg = TAG .. tostring(msg); if not (KenshiLua and pcall(function() KenshiLua.log(msg) end)) then print(msg) end end
 local function dlog(msg)
@@ -20,7 +20,7 @@ local function dlog(msg)
   if ok and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " [KMM_Traces] ", tostring(msg), "\n"); f:close() end
   log(msg)
 end
--- HEALTH: отказы идут в реестр KMM_Gov (ключи KMM_Traces.<механика>): пауза 60/300/1800 с и повтор; без Gov - до перезапуска.
+-- HEALTH: refusals go into the KMM_Gov registry (keys KMM_Traces.<mechanic>): pause 60/300/1800 s and retry; without Gov - until restart.
 local function HG() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
 local DISABLED_P, RETRY = {}, {}
 local function h_off(k, why, kind) local g = HG(); if g and type(g.h_off) == "function" then pcall(g.h_off, k, why, kind) end end
@@ -71,17 +71,17 @@ local function player_pos()
 end
 local function dist(ax, az, bx, bz) return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2) end
 
----------------------------------------------------------------------------------------------- снимок загруженных NPC (PERF фаза 1)
--- Источник — KMM_Gov.snapshot(ttl) (один обход на окно на все модули). Нет Gov / ошибка снимка → собственный обход own_snapshot (тот же формат записей,
--- кэш на ttl секунд): сканы lost/amb/br/loot/prices/dead делят один обход, а не ходят каждый по всему списку.
--- rec: ch, x, z, fid, dead, ap, pl, pkey ("" = нет платуна); лениво: trader, tsid, down, unique, h. Игроки в снимок не входят.
+---------------------------------------------------------------------------------------------- snapshot of loaded NPCs (PERF phase 1)
+-- Source - KMM_Gov.snapshot(ttl) (one walk per window for all modules). No Gov / snapshot error -> own walk own_snapshot (same record format,
+-- cache for ttl seconds): the lost/amb/br/loot/prices/dead scans share one walk instead of each walking the whole list.
+-- rec: ch, x, z, fid, dead, ap, pl, pkey ("" = no platoon); lazily: trader, tsid, down, unique, h. Players are not in the snapshot.
 local function o_core(ch, r)
   local pos = ch:getPosition()
   r.x, r.z = pos.x or pos[1], pos.z or pos[3]
   if not (r.x and r.z) then error("no pos") end
   r.dead = ch:isDead() and true or false
 end
-local function o_fac(ch, r)   -- фракция необязательна: без неё запись остаётся (fid = nil)
+local function o_fac(ch, r)   -- the faction is optional: without it the record stays (fid = nil)
   local f = ch:getFaction(); local gd = f and (f:getData() or f.data)
   r.fid = gd and gd.stringID
 end
@@ -97,7 +97,7 @@ local O_LAZY = {
   tsid = function(r) local t = r.pl and r.pl.squadTemplate; return t and t.stringID end,
   down = function(r) return (r.dead or r.ch:isDown() or r.ch:isUnconcious()) and true or false end,
   unique = function(r) return r.ch:isUnique() and true or false end,
-  h = function(r) local h = r.ch:getHandle(); local ok, s = pcall(function() return h:toString() end); if ok and type(s) == "string" then return s end; return tostring(h) end,   -- hand:toString(): tostring(hand) — новый адрес на каждый вызов
+  h = function(r) local h = r.ch:getHandle(); local ok, s = pcall(function() return h:toString() end); if ok and type(s) == "string" then return s end; return tostring(h) end,   -- hand:toString(): tostring(hand) is a new address on every call
 }
 local O_MT = { __index = function(r, k)
   local fn = O_LAZY[k]
@@ -110,7 +110,7 @@ end }
 local OWN
 local function own_snapshot(ttl)
   local now = os.clock()
-  -- краш 2026-11-13: между кадрами персонаж может быть удалён движком — повторно только в том же кадре (игровая метка времени)
+    -- crash 2026-11-13: between frames the engine may delete a character - repeat only in the same frame (game time stamp)
   local okst, stamp = pcall(function() return getGameWorld():getTimeStamp() end)
   if okst and type(stamp) == "number" then
     if OWN and OWN.stamp == stamp and now - OWN.t >= 0 and now - OWN.t <= 0.25 then return OWN end
@@ -141,7 +141,7 @@ local function get_snap(ttl)
   end
   return own_snapshot(ttl)
 end
-local function snap_ttl() return (P and P.snap_ttl) or 4 end   -- устаревание снимка для сканов следов, сек
+local function snap_ttl() return (P and P.snap_ttl) or 4 end   -- snapshot staleness for trace scans, s
 -- T-003 (P2: outside the walls is dangerous for everyone): the weakest loaded NPC squad near (x, z) for a hunter squad to go after.
 -- Weak = at most maxn members still standing, or half of the squad down. Players are not in the snapshot (the player squad is never
 -- prey here); squads of the factions in skip (the hunter's own) are left alone. -> handle of a standing member (or of any member),
@@ -204,15 +204,15 @@ local function prey(x, z, r, maxn, skip, hfid)
   end
   return h, best
 end
--- S5 (2026-11-15): в игре снимок Gov живёт один кадр (метка getTimeStamp), и каждый вызов в новом кадре — полная перестройка (~5 вызовов API
--- на NPC), которую Gov.run записывает позвавшему модулю. Сканы по снимку Traces/Self/Stock идут только в первом кадре общего «такта»
--- floor(os.clock() / SNAP_BEAT): все три модуля зовут снимок в одном кадре и делят одну перестройку (было: каждый скан в своём кадре).
--- Период скана округляется до целого числа тактов n (вверх), скан идёт в тактах с номером, кратным n: у Traces/Self/Stock кратные такты
--- совпадают, а не расходятся по фазе (lost 5 с -> 6 с, dead 4 -> 6, loot 6, prices 20 -> 21; Self 3 -> каждый такт).
+-- S5 (2026-11-15): in game the Gov snapshot lives one frame (stamp getTimeStamp), and each call in a new frame is a full rebuild (~5 API calls
+-- per NPC), which Gov.run charges to the calling module. Scans by snapshot of Traces/Self/Stock go only in the first frame of the shared "beat"
+-- floor(os.clock() / SNAP_BEAT): all three modules call the snapshot in one frame and share one rebuild (before: each scan in its own frame).
+-- The scan period is rounded up to a whole number of beats n, the scan goes in beats with a number multiple of n: Traces/Self/Stock multiple
+-- beats coincide instead of drifting apart in phase (lost 5 s -> 6 s, dead 4 -> 6, loot 6, prices 20 -> 21; Self 3 -> every beat).
 local SNAP_BEAT = 3
--- Такт нужен только в игре: там снимок живёт кадр. Офлайн-заглушка без getTimeStamp — снимок живёт ttl, делить нечего, расписание прежнее.
+-- The beat is needed only in game: there the snapshot lives a frame. An offline stub without getTimeStamp - the snapshot lives ttl, nothing to share, the schedule as before.
 local STAMP, stamp_t = nil, -1e9
-local function stamp_mode()   -- true: есть метка кадра (игра); нет — повторная проверка не чаще раза в 10 с
+local function stamp_mode()   -- true: there is a frame stamp (game); no - a recheck no more often than once per 10 s
   if STAMP then return true end
   local now = os.clock()
   if now - stamp_t < 10 and now >= stamp_t then return false end
@@ -225,8 +225,8 @@ local function beat_due(beat, period, phase)
   local n = math.max(1, math.ceil(((period or SNAP_BEAT) - 0.5) / SNAP_BEAT))
   return beat % n == (phase or 0) % n
 end
--- Торговый ли отряд и его шаблон — свойства платуна, не персонажа: кэш по ключу платуна на сессию вместо getIsTrader/squadTemplate
--- у каждого NPC в каждом скане. Значение кладётся и в запись снимка (rawset): другие модули в том же кадре не зовут API повторно.
+-- Whether a squad is a trading one and its template are properties of the platoon, not the character: a cache by platoon key per session instead of getIsTrader/squadTemplate
+-- on every NPC in every scan. The value is also put into the snapshot record (rawset): other modules in the same frame do not call the API again.
 local PKC, npkc = {}, 0
 local function pkf(r, f)
   local v = rawget(r, f)
@@ -234,7 +234,7 @@ local function pkf(r, f)
   local k = r.pkey
   local e = (k and k ~= "") and PKC[k] or nil
   if e and e[f] ~= nil then rawset(r, f, e[f]); return e[f] end
-  v = r[f]   -- ленивое поле записи: один вызов API, ошибка -> false
+  v = r[f]   -- a lazy record field: one API call, error -> false
   if k and k ~= "" then
     if not e then
       if npkc >= 2000 then PKC, npkc = {}, 0 end
@@ -245,10 +245,10 @@ local function pkf(r, f)
   return v
 end
 
----------------------------------------------------------------------------------------------- спавн только вне видимости игрока
--- Точка допустима, если до КАЖДОГО персонажа игрока >= unseen_min (за пределами обзора) и до ближайшего <= unseen_max (область загружена).
--- До unseen_tries кандидатов; допустимой нет -> nil (вызывающий откладывает, а не спавнит ближе). Проверки загруженности точки в KenshiLua нет
--- (isLoaded/getHeight - методы объектов, не точек), поэтому только расстояние.
+---------------------------------------------------------------------------------------------- spawn only out of the player's sight
+-- A point is valid if the distance to EVERY player character is >= unseen_min (outside the view) and to the nearest <= unseen_max (the area is loaded).
+-- Up to unseen_tries candidates; no valid one -> nil (the caller defers rather than spawns closer). There is no check in KenshiLua whether a point is loaded
+-- (isLoaded/getHeight are methods of objects, not of points), so only distance.
 local function pc_xz()
   local out = {}
   pcall(function()
@@ -269,7 +269,7 @@ local function unseen_ok(x, z, pcs)
   end
   return near <= mx
 end
-local function pick_unseen(pcs, gen)   -- gen(i) -> x, z кандидата
+local function pick_unseen(pcs, gen)   -- gen(i) -> x, z of a candidate
   for i = 1, (P and P.unseen_tries) or 8 do
     local x, z = gen(i)
     if x and unseen_ok(x, z, pcs) then return x, z end
@@ -290,7 +290,7 @@ local function on_land(x, z)
   return math.floor(d / 2 ^ (3 - c % 4)) % 2 == 1
 end
 local LAND_TRIES = 6   -- angles tried for one candidate before the candidate is left to the next try of pick_unseen
-ring_gen = function(pcs, cx, cz, lo, hi)   -- кольцо вокруг персонажей игрока (по кругу); only land points. B2: cx,cz,lo,hi = ring lo..hi around a site instead
+ring_gen = function(pcs, cx, cz, lo, hi)   -- a ring around the player characters (in a circle); only land points. B2: cx,cz,lo,hi = ring lo..hi around a site instead
   local mn, mx = (P and P.unseen_min) or 3500, (P and P.unseen_max) or 6000
   if cx and cz then mn, mx = (lo or 300) - 150, (hi or 900) + 150 end   -- the ring formula below keeps r in lo..hi
   return function(i)
@@ -302,7 +302,7 @@ ring_gen = function(pcs, cx, cz, lo, hi)   -- кольцо вокруг перс
     end
   end
 end
-line_gen = function(pcs, tx, tz)   -- вдоль направления от игрока к цели (tx,tz), веер +-50 градусов
+line_gen = function(pcs, tx, tz)   -- along the direction from the player to the target (tx,tz), a fan of +-50 degrees
   local mn, mx = (P and P.unseen_min) or 3500, (P and P.unseen_max) or 6000
   return function(i)
     local p = pcs[((i - 1) % #pcs) + 1]
@@ -316,13 +316,13 @@ line_gen = function(pcs, tx, tz)   -- вдоль направления от и�
 end
 end
 local function pick_any(pcs) return pick_unseen(pcs, ring_gen(pcs)) end
-local function jit(x, z, j, pcs)   -- сдвиг +-j, если точка остаётся допустимой, иначе без сдвига
+local function jit(x, z, j, pcs)   -- shift +-j if the point stays valid, otherwise without a shift
   local nx, nz = x + math.random(-j, j), z + math.random(-j, j)
   if unseen_ok(nx, nz, pcs) then return nx, nz end
   return x, z
 end
 
----------------------------------------------------------------------------------------------- инициализация
+---------------------------------------------------------------------------------------------- initialization
 local function init()
   if TR then return true end
   C = KMM_Conductor
@@ -342,14 +342,14 @@ local function init()
   return true
 end
 
----------------------------------------------------------------------------------------------- тиры и выбор отряда
+---------------------------------------------------------------------------------------------- tiers and squad choice
 local tier_stats = { picks = 0, know_up = 0, gear_down = 0 }
-local function know_bonus(fid)   -- высокое знание фракции: ступень выше (если такой шаблон есть)
+local function know_bonus(fid)   -- high faction knowledge: a step higher (if such a template exists)
   local ok, k = pcall(function() return C.know and C.know(fid) end)
   return (ok and (k or 0) >= (P.know_tier_hi or 1.5)) and 1 or 0
 end
--- shift == nil: сдвиг дирижёра (богатство, ржавчина, дефицит брони/оружия gear_shift -1) + знание.
--- shift задан и adj: заданный сдвиг + знание + дефицит снаряжения (gear_shift < 0); без adj — как есть (-9 = самый бедный тир).
+-- shift == nil: the conductor's shift (wealth, rust, armour/weapon deficit gear_shift -1) + knowledge.
+-- shift given and adj: the given shift + knowledge + gear deficit (gear_shift < 0); without adj - as is (-9 = the poorest tier).
 local function tier_sid(fid, shift, adj)
   local e = TR.factions[fid]
   if not e then return nil end
@@ -370,7 +370,7 @@ local function tier_sid(fid, shift, adj)
   tier_stats.picks = tier_stats.picks + 1
   if want ~= want0 then tier_stats.know_up = tier_stats.know_up + 1 end
   if gear < 0 then tier_stats.gear_down = tier_stats.gear_down + 1 end
-  for d = 0, 3 do   -- ближайший существующий тир, вниз в первую очередь
+  for d = 0, 3 do   -- the nearest existing tier, downward first
     for _, k in ipairs({ want - d, want + d }) do
       if TIERS[k] and e.tiers[TIERS[k]] then return e.tiers[TIERS[k]], TIERS[k] end
     end
@@ -379,11 +379,11 @@ local function tier_sid(fid, shift, adj)
 end
 
 local stats = { spawned = 0, by_kind = {} }
--- T-001 H (одна петля — один исполнитель, ARCH 22.11): охота на игрока, которую уже ведёт ванильная кампания этой фракции (synergy:
--- месть за босса, «… manhunt», лестница; движок — FactionWarMgr.activeCampaigns с enemy = фракция игрока), второй копией не спавнится.
--- Только чтение движка; кэш на фракцию 30 с; ошибка чтения -> «кампании нет» (поведение прежнее). Счётчик stats.vanilla_hunt.
--- Подавляются только охоты на игрока (ревью 23.11: экспедиции и чемпионы RelicRace тоже ходят с target="player"): список тегов VH_TAGS
--- (соперник Nemesis через Outlaws) и проход охотников за наградой (BNT.step).
+-- T-001 H (one loop - one executor, ARCH 22.11): a hunt on the player already run by a vanilla campaign of this faction (synergy:
+-- revenge for a boss, "... manhunt", the ladder; the engine - FactionWarMgr.activeCampaigns with enemy = the player's faction) is not spawned as a second copy.
+-- Engine read only; a per-faction cache of 30 s; a read error -> "no campaign" (the old behaviour). Counter stats.vanilla_hunt.
+-- Only hunts on the player are suppressed (review 23.11: RelicRace expeditions and champions also go with target="player"): the list of tags VH_TAGS
+-- (a Nemesis rival through Outlaws) and the bounty hunters' pass (BNT.step).
 local VH, VH_TAGS = {}, { nemesis = true }
 local function vanilla_hunt(fid)
   if not fid then return false end
@@ -406,8 +406,8 @@ local function vanilla_hunt(fid)
   VH[fid] = { t = now, v = v }
   return v
 end
-local function null_hand()   -- в игре createRandomSquad требует hand (nil -> "KenshiLua.hand expected", лог 2026-11-12); конструктора нет.
-  -- getCarryingObject/getMySlaveOwner возвращают hand ПО ЗНАЧЕНИЮ (копия) — её можно обнулить. getHandle() отдаёт const& — его не трогать.
+local function null_hand()   -- in game createRandomSquad requires a hand (nil -> "KenshiLua.hand expected", log 2026-11-12); there is no constructor.
+    -- getCarryingObject/getMySlaveOwner return the hand BY VALUE (a copy) - it can be zeroed. getHandle() returns const& - do not touch it.
   for _, c in pairs(getPlayerInterface():getAllPlayerCharacters()) do
     for _, m in ipairs({ "getCarryingObject", "getMySlaveOwner" }) do
       local ok, h = pcall(function() return c[m](c) end)
@@ -416,8 +416,8 @@ local function null_hand()   -- в игре createRandomSquad требует han
   end
   return nil
 end
--- нет шаблона отряда (sid пуст или не найден в gamedata) -> nil без вызова движка: createRandomSquad с nil 6-м аргументом в игре даёт
--- «bad argument #6» и выключает весь спавн до перезапуска. Вызывающий видит nil (do_job: «notemplate», задание снято без счёта спавна).
+-- no squad template (sid empty or not found in gamedata) -> nil without an engine call: createRandomSquad with nil as the 6th argument gives in game
+-- "bad argument #6" and switches off all spawning until restart. The caller sees nil (do_job: "notemplate", the task is removed without counting a spawn).
 local NAT   -- declared before spawn(): a later `local NAT` left spawn() reading the global NAT (nil) and switched all spawns off; assigned in the U1 section
 local function spawn(fid, squad_sid, x, y, z, maxnum, target_handle, target_town, variant_sid)
   local skip
@@ -445,9 +445,9 @@ local function spawn(fid, squad_sid, x, y, z, maxnum, target_handle, target_town
 end
 
 
--- NATIVE2 (2026-11-13): крэш-сторож нативного вызова (pcall не ловит краш): lock до первого вызова, снимается после успеха; lock при старте = прошлая сессия упала -> .off навсегда.
+-- NATIVE2 (2026-11-13): native call crash guard (pcall does not catch a crash): lock before the first call, removed after success; a lock at start = the previous session crashed -> .off for good.
 local PROBE = {}
-local function probe_call(x, fn, every)   -- every: lock вокруг КАЖДОГО вызова (вызовы по разным городам, T-007), иначе только вокруг первого за сессию
+local function probe_call(x, fn, every)   -- every: a lock around EVERY call (calls for different towns, T-007), otherwise only around the first of the session
   local sd = KMM_ROOT("C:/KenshiModMap/state/")
   local lock, offp = sd .. "probe_" .. x .. ".lock", sd .. "probe_" .. x .. ".off"
   if PROBE[x] == nil then
@@ -472,7 +472,7 @@ local function probe_call(x, fn, every)   -- every: lock вокруг КАЖДО
   if first then pcall(os.remove, lock); PROBE[x .. "#done"] = true end
   return ok
 end
--- родной дом беженцам: Ownerships:setHomeTown(город назначения, SQ_RESIDENT) - движок сам ведёт и поселяет отряд
+-- native home for refugees: Ownerships:setHomeTown(destination town, SQ_RESIDENT) - the engine itself leads and settles the squad
 local function settle(pl, tt)
   if not (pl and tt) then return false end
   local R = (P and P.refugee_home)
@@ -482,7 +482,7 @@ local function settle(pl, tt)
   return probe_call("setHomeTown", function() pl:getOwnerships():setHomeTown(tt, sq) end)
 end
 
-local function town_of(fid, x, z)   -- ближайший город фракции к точке (цель марша); nil — без цели
+local function town_of(fid, x, z)   -- the faction's town nearest to a point (the march target); nil - without a target
   local ok, t = pcall(function()
     local f = getGameWorld().factionMgr:getFactionByStringID(fid)
     return f and f.warMgr and f.warMgr:getNearestTown({ x = x, y = 0, z = z })
@@ -490,11 +490,11 @@ local function town_of(fid, x, z)   -- ближайший город фракц�
   return ok and t or nil
 end
 
----------------------------------------------------------------------------------------------- очередь следов
+---------------------------------------------------------------------------------------------- trace queue
 local Q, recent = {}, {}
 local last_spawn, day_key, day_count = -1000, -1, 0
-local EXTB = { day = -1, n = 0, tag = {} }   -- EXT-бюджет внешних модулей
-local function day_roll()   -- дневной лимит общий для следов, видимых событий и засад: сброс при любой смене дня
+local EXTB = { day = -1, n = 0, tag = {} }   -- EXT budget of external modules
+local function day_roll()   -- the daily limit is shared by traces, visible events and ambushes: reset at any day change
   local dk = math.floor(C.state().last_day or 0)
   if dk ~= day_key then day_key, day_count = dk, 0 end
 end
@@ -504,15 +504,15 @@ local function enqueue(job)
   Q[#Q + 1] = job
 end
 
--- PACE (2026-11-14, по итогам плейтеста о пропорциях): единый ритм видимого у игрока. Очередь выбирает не «кто первый», а лучший по
--- счёту = приоритет класса + «давно не виденное» (дни с прошлого спавна этого тега) + ожидание в очереди. Враждебные встречи разведены
--- паузой hostile_gap_seconds (критические — рейд на базу, штурм — без паузы). Засуха (нет спавнов drought_seconds) ослабляет EXT-лимит.
+-- PACE (2026-11-14, after a playtest on proportions): a single rhythm of the visible near the player. The queue picks not "who is first" but the best by
+-- score = class priority + "long unseen" (days since the previous spawn of this tag) + waiting in the queue. Hostile meetings are spaced by
+-- the pause hostile_gap_seconds (critical ones - base raid, assault - without a pause). A drought (no spawns for drought_seconds) loosens the EXT limit.
 local PACE = { seen = {}, last_host = -1e9, n = { critical = 0, story = 0, hostile = 0, ambient = 0 }, waited_host = 0, drought = 0 }
 PACE.CLASS = { base_raid = "critical", siege_storm = "critical", siege_defenders = "critical", siege_besiegers = "story",
   outlaw = "story", fate = "story", relic_champ = "story", relic_exp = "story", manhunt = "story", veteran = "story", bounty_hunters = "story",
   slave_caravan = "story", elite = "story", predator_ambush = "hostile", herd_pred = "hostile", ambush = "hostile", waylay = "hostile",
-  nemesis = "story", bounty = "story", bounty_hunt = "story", assassin = "story", rescue = "story",   -- PACE2: соперник игрока и охота за головой — сюжет, враждебные (пауза между встречами)
-  debt = "critical" }   -- PACE2: должник бежит на помощь в идущем бою — без очереди и паузы
+  nemesis = "story", bounty = "story", bounty_hunt = "story", assassin = "story", rescue = "story",   -- PACE2: the player's rival and the bounty hunt are story (hostile, a pause between meetings)
+  debt = "critical" }   -- PACE2: a debtor runs to help in an ongoing fight - without queue and pause
 PACE.PRIO = { critical = 100, story = 30, hostile = 15, ambient = 10 }
 function PACE.tag(job) return job.tag or job.why or job.kind or "?" end
 function PACE.class(job) return PACE.CLASS[PACE.tag(job)] or PACE.CLASS[job.kind or ""] or "ambient" end
@@ -538,7 +538,7 @@ enqueue = (function(put) return function(job)
   end
   return put(job)
 end end)(enqueue)
-function PACE.stale(tag)   -- игровых дней с прошлого спавна тега (не было — 3)
+function PACE.stale(tag)   -- game days since the tag's previous spawn (none - 3)
   local d = (C.state() and C.state().last_day) or 0
   local t = PACE.seen[tag]
   return t and math.max(0, d - t) or 3
@@ -547,16 +547,16 @@ function PACE.score(job, now)
   local c = PACE.class(job)
   return PACE.PRIO[c] + math.min(40, PACE.stale(PACE.tag(job)) * 10) + math.min(10, (now - (job.qt or now)) / 30)
 end
--- Ворота силы и богатства (общее правило, не тип старта): задание с poor_gate ждёт, пока отряд игрока нищ и слаб
--- (KMM_Nemesis.poor: деньги, цена вещей, награда ядра, прозвище, численность, навык — ванильные числа). Нет Nemesis -> не ждёт.
+-- Strength and wealth gate (a general rule, not a start type): a task with poor_gate waits while the player's squad is poor and weak
+-- (KMM_Nemesis.poor: money, item price, core bounty, nickname, headcount, skill - vanilla numbers). No Nemesis -> does not wait.
 function PACE.poor()
   local NM = rawget(_G, "KMM_Nemesis")
   if not (NM and NM.poor) then return false end
   local ok, v = pcall(NM.poor)
   return ok and v == true
 end
--- свой игрока лежит (ванильные isDown/isUnconcious): метка ko_t; враждебная встреча не раньше hostile_after_ko_seconds после того,
--- как последний раз видели лежащего (нокаут длиннее hostile_gap — без цепочки нокаутов)
+-- a player's own is down (vanilla isDown/isUnconcious): mark ko_t; a hostile meeting no earlier than hostile_after_ko_seconds after
+-- the last time a downed one was seen (a knockout longer than hostile_gap - without a chain of knockouts)
 function PACE.ko_step(now)
   local down = false
   pcall(function()
@@ -571,16 +571,16 @@ function PACE.ko_step(now)
   end
   return down
 end
-function PACE.blocked(job, now)   -- враждебная встреча слишком скоро после прошлой (или пока отряд игрока нищ и слаб — для poor_gate)
+function PACE.blocked(job, now)   -- a hostile meeting too soon after the previous one (or while the player's squad is poor and weak - for poor_gate)
   if job.poor_gate and PACE.poor() then PACE.waited_poor = (PACE.waited_poor or 0) + 1; return true end
   if PACE.class(job) == "critical" or not PACE.hostile(job) then return false end
   if PACE.ko_t and now >= PACE.ko_t and now - PACE.ko_t < (P.hostile_after_ko_seconds or 300) then PACE.waited_ko = (PACE.waited_ko or 0) + 1; return true end
   return now - PACE.last_host < (P.hostile_gap_seconds or 600)
 end
--- ПОДПИСЬ И ВЕСТНИК (B1 V1): отряд следа подписан по сути (ActivePlatoon:setName — подпись на карте и над головами), вожак беженцев,
--- колонны, гонца, каравана, патруля, освобождённых один раз говорит строку о своём деле (Character:say), когда игрок подойдёт на herald_r.
--- Вожак хранится как указатель не дольше herald_ttl_seconds и трогается только пока он в живом наборе движка
--- (getCharacterUpdateList():has — без разыменования); проверить нечем -> вестники выключены, подписи остаются.
+-- LABEL AND HERALD (B1 V1): a trace squad is labelled by its essence (ActivePlatoon:setName - a label on the map and over heads), the leader of refugees,
+-- a column, a courier, a caravan, a patrol, the freed says one line about his business (Character:say) once when the player comes within herald_r.
+-- The leader is kept as a pointer no longer than herald_ttl_seconds and touched only while he is in the engine's live set
+-- (getCharacterUpdateList():has - without dereference); nothing to check with -> heralds off, labels stay.
 PACE.HER = {}
 function PACE.epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- T-017: world epoch of the load gate
 function PACE.world()   -- T-017: heralds queued in another world are forgotten
@@ -601,7 +601,7 @@ PACE.LINES = {
   garrison = { "Trouble in town. Move along.", "Orders from %s. Nobody loiters here." },
   freed = { "We were in chains until yesterday.", "Free. Thanks to %s. Never again." },
 }
-function PACE.label(pl, kind, fid, ex)   -- подпись отряда + вестник; ex: { town = имя, enemy = fid, ev = id }
+function PACE.label(pl, kind, fid, ex)   -- squad label + herald; ex: { town = name, enemy = fid, ev = id }
   if not pl or P.trace_names == false then return end
   ex = ex or {}
   local fn = PACE.fname(fid) or "Travelling"
@@ -678,8 +678,8 @@ end
 local function event_xz(ev)
   local I = ev.town_sid and CFG.town_info and CFG.town_info[ev.town_sid]
   if I and I.x then return I.x, I.z end
-  if ev.town_sid then for _, st in ipairs(CFG.sites or {}) do if st.sid == ev.town_sid then return st.x, st.z end end end   -- 2026-11-13: без town_sid nil==nil ловил первый сайт без sid
-  for _, k in ipairs({ "b", "a", "fid" }) do   -- 2026-11-13: ipairs по {ev.b, ev.a} обрывался на первом nil (событие без b терял a)
+  if ev.town_sid then for _, st in ipairs(CFG.sites or {}) do if st.sid == ev.town_sid then return st.x, st.z end end end   -- 2026-11-13: without town_sid nil==nil caught the first site without sid
+  for _, k in ipairs({ "b", "a", "fid" }) do   -- 2026-11-13: ipairs over {ev.b, ev.a} broke at the first nil (an event without b lost a)
     local fid = ev[k]
     if fid then local x, z = C.fpos(fid); if x then return x, z end end
   end
@@ -687,30 +687,30 @@ end
 
 local function plat_key(pl) local ok, k = pcall(function() return pl:getPlatoonStringID() end); return ok and k or nil end
 
----------------------------------------------------------------------------------------------- U1: родные отряды движка
--- После createRandomSquad отряд получает ванильный AI_PACKAGE под свой вид (Blackboard:replaceAIPackage): к цели (targetTown/AItarget
--- фабрики) его ведёт ядро, вне экрана — по UnloadedPlatoonJob пакета. Временный отряд после прибытия по-прежнему тихо убирается вне
--- видимости, а живые временные у игрока считаются по снимку (nat_live_max); attackTarget засады остаётся (пакет враждебности не создаёт).
--- Постоянными (Platoon:setPersistentSquad) делаются только путники, которые должны дожить вне видимости: караван с грузом по плану
--- дорог и беженцы в новый город, не больше nat_persist_max записей; через nat_persist_days игровых дней отряд отпускается (снова временный,
--- ядро уберёт его при выгрузке). Реестр — ключи платунов (getPlatoonStringID) в C.state().ext.traces_nat, указателей между тактами нет.
--- Ключ не прочитан -> отряд не делается постоянным; «потерян» — только после nat_lost_miss промахов и срока nat_orph_days (сирота
--- остаётся в лимите, пока не забыта). Любой сбой шага -> прежнее поведение (временный отряд, пакет шаблона, свой деспавн/приказ).
+---------------------------------------------------------------------------------------------- U1: native engine squads
+-- After createRandomSquad the squad gets a vanilla AI_PACKAGE for its kind (Blackboard:replaceAIPackage): the core leads it to the target (targetTown/AItarget
+-- of the factory), out of screen - by the package's UnloadedPlatoonJob. A temporary squad after arrival is still quietly removed out of
+-- sight, and live temporary ones near the player are counted by the snapshot (nat_live_max); the ambush attackTarget stays (the package creates no hostility).
+-- Made permanent (Platoon:setPersistentSquad) are only travellers who must live out of sight: a caravan with cargo by the road
+-- plan and refugees to a new town, no more than nat_persist_max records; after nat_persist_days game days the squad is released (temporary again,
+-- the core removes it at unload). The registry - platoon keys (getPlatoonStringID) in C.state().ext.traces_nat, no pointers between ticks.
+-- Key not read -> the squad is not made permanent; "lost" - only after nat_lost_miss misses and the term nat_orph_days (an orphan
+-- stays in the limit until forgotten). Any step failure -> the old behaviour (a temporary squad, the template package, own despawn/order).
 NAT = { n = { pkg = 0, pkg_fail = 0, persist = 0, persist_fail = 0, released = 0, dropped = 0, arrive = 0 }, t = -1e9 }
 NAT.PKG = {
-  travel = "14545-gamedata.base",    -- «base- travel to target town (slow)»: цель travel to target town, вне экрана UPJOB_TRAVEL_TARGET_FAST
-  refugee = "16849-gamedata.base",   -- «disband / refugee»: SIG_REFUGEE_DISBAND, travel to mission target, вне экрана TRAVEL_TARGET_FAST
+  travel = "14545-gamedata.base",    -- "base- travel to target town (slow)": goal travel to target town, out of screen UPJOB_TRAVEL_TARGET_FAST
+  refugee = "16849-gamedata.base",   -- "disband / refugee": SIG_REFUGEE_DISBAND, travel to mission target, out of screen TRAVEL_TARGET_FAST
   wander = "2675-gamedata.base",     -- «Wandering from town to town»: wandering trader, SIG_WANDERING_TOWN_TO_TOWN, UPJOB_TRAVEL_TARGET
-  assault = "2957-gamedata.base",    -- «Assault target squad»: SIG_DEFEAT_SQUAD, цель = AItarget фабрики
-  patrol = "5201-gamedata.base",     -- T-007: «Patrol map (short range) LOOTING»: patrol + attack enemies + protect allies, signal 6, вне экрана PATROL_SHORTRANGE; цель не нужна
+  assault = "2957-gamedata.base",    -- "Assault target squad": SIG_DEFEAT_SQUAD, target = AItarget of the factory
+  patrol = "5201-gamedata.base",     -- T-007: "Patrol map (short range) LOOTING": patrol + attack enemies + protect allies, signal 6, out of screen PATROL_SHORTRANGE; no target needed
 }
-NAT.EXT = { waylay = "travel", siege_besiegers = "patrol", siege_storm = "travel", siege_defenders = "travel" }   -- заявки T.request: пакет по тегу (иначе job.pkg)
--- T-007 (ADR 0004): враждебные отряды наших модулей встают у стен, а не в центре. Точка у ворот: TownBase:hasGates() ->
--- getPositionOutsideTownGates(d) (в игре ни разу не вызывались, смысл d из документации KenshiLua: расстояние от ворот наружу [?]);
--- без ворот или при сбое — точка на радиусе города (getRadius(), иначе радиус по типу города) + gate_margin на линии от центра к нападающему.
--- Движок зовётся только для города в загруженной области (центр ближе unseen_max + радиус + 1000 к персонажу игрока) и под
--- крэш-сторожем probe_call "town_gate" с lock вокруг КАЖДОГО вызова; результат города кэшируется на сессию (NAT.GATE по имени города),
--- одна строка в debug.log на город. Радиус кладётся в запись town_info (одна величина для стен: KC.town_walls_r).
+NAT.EXT = { waylay = "travel", siege_besiegers = "patrol", siege_storm = "travel", siege_defenders = "travel" }   -- T.request jobs: package by tag (otherwise job.pkg)
+-- T-007 (ADR 0004): hostile squads of our modules stand at the walls, not in the centre. A point at the gate: TownBase:hasGates() ->
+-- getPositionOutsideTownGates(d) (never called in game, the meaning of d from the KenshiLua docs: distance outward from the gate [?]);
+-- without gates or on failure - a point on the town radius (getRadius(), otherwise the radius by town type) + gate_margin on the line from the centre to the attacker.
+-- The engine is called only for a town in the loaded area (the centre closer than unseen_max + radius + 1000 to a player character) and under the
+-- crash guard probe_call "town_gate" with a lock around EVERY call; the town's result is cached per session (NAT.GATE by town name),
+-- one line in debug.log per town. The radius goes into the town_info record (one value for the walls: KC.town_walls_r).
 NAT.GATE = {}
 -- Wallet by tier (economy map 4.4, runtime part): a squad this module spawns gets cats on its Ownerships (the squad's purse) by its faction's
 -- TIER_SHIFT. Records only, never traced in game: the first call runs under probe_call "wallet" (lock file, .off after a crash), one WALLET line
@@ -754,7 +754,7 @@ function NAT.WALLET.give(pl, fid, squad_sid, gd, maxnum)
   end
 end
 function NAT.walls_r(info) local KC = rawget(_G, "KMM_C_INT"); local ok, r = pcall(function() return KC.town_walls_r(info) end); return ok and r or 1500 end
-function NAT.in_window(cx, cz, r, pcs)   -- центр города в загруженной области хотя бы одного персонажа игрока
+function NAT.in_window(cx, cz, r, pcs)   -- the town centre is in the loaded area of at least one player character
   local lim = (P.unseen_max or 6000) + (r or 1500) + 1000
   for _, p in ipairs(pcs or {}) do if dist(p[1], p[2], cx, cz) <= lim then return true end end
   return false
@@ -781,7 +781,7 @@ function NAT.walled_list()
   NAT.WL, NAT.WL_src, NAT.WL_t = list, src, now
   return list
 end
-function NAT.walled(x, z)   -- точка внутри стен какого-либо города (по town_info и радиусу)
+function NAT.walled(x, z)   -- a point inside the walls of some town (by town_info and radius)
   local L = NAT.walled_list()
   for i = 1, #L do
     local e = L[i]
@@ -790,14 +790,14 @@ function NAT.walled(x, z)   -- точка внутри стен какого-л�
   end
   return false
 end
-function NAT.info_near(x, z, lim)   -- запись town_info ближе lim к точке
+function NAT.info_near(x, z, lim)   -- a town_info record closer than lim to a point
   local best, bd
   for _, t in pairs((CFG and CFG.town_info) or {}) do
     if t.x then local d = dist(t.x, t.z, x, z); if (not bd or d < bd) and d <= lim then bd, best = d, t end end
   end
   return best
 end
--- -> запись города g { name, info, cx, cz, r, gx, gz, done } | nil (центр неизвестен). Центр берётся у САМОГО города (tt), не у подсказки заявки.
+-- -> a town record g { name, info, cx, cz, r, gx, gz, done } | nil (centre unknown). The centre is taken from the town ITSELF (tt), not from the request hint.
 function NAT.town_ref(tt, hx, hz, pcs)
   if not tt then return nil end
   local nm
@@ -806,19 +806,19 @@ function NAT.town_ref(tt, hx, hz, pcs)
   local g = NAT.GATE[nm]
   if g then return g end
   g = { name = nm }
-  local bd   -- одноимённых городов несколько: берём ближайший к подсказке заявки (без подсказки — первый по sid, детерминированно)
+  local bd   -- there are several towns of the same name: we take the one nearest to the request hint (without a hint - the first by sid, deterministic)
   for sid, t in pairs((CFG and CFG.town_info) or {}) do
     if t.name == nm and t.x then
       local d = hx and dist(t.x, t.z, hx, hz) or 0
       if not bd or d < bd or (d == bd and sid < g.sid) then bd, g.info, g.cx, g.cz, g.sid = d, t, t.x, t.z, sid end
     end
   end
-  if not g.cx and hx then g.cx, g.cz = hx, hz; g.hint = true end   -- грубая подсказка: хватит для окна, точный центр даст движок
+  if not g.cx and hx then g.cx, g.cz = hx, hz; g.hint = true end   -- a rough hint: enough for the window, the exact centre comes from the engine
   if not g.cx then return nil end
   NAT.GATE[nm] = g
   return g
 end
-function NAT.gate_point(tt, hx, hz, fx, fz, pcs)   -- -> g, x, z, как ("gate"|"radius"); nil — центр города неизвестен
+function NAT.gate_point(tt, hx, hz, fx, fz, pcs)   -- -> g, x, z, how ("gate"|"radius"); nil - the town centre is unknown
   local g = NAT.town_ref(tt, hx, hz, pcs)
   if not g then return nil end
   if not g.done and NAT.in_window(g.cx, g.cz, g.r or NAT.walls_r(g.info), pcs or pc_xz()) then
@@ -827,7 +827,7 @@ function NAT.gate_point(tt, hx, hz, fx, fz, pcs)   -- -> g, x, z, как ("gate"
     local ran = probe_call("town_gate", function()
       local okp, v = pcall(function() return tt:getPosition() end)
       if okp then local x, z = xz(v); if type(x) == "number" and type(z) == "number" and x == x and z == z then g.cx, g.cz, g.hint = x, z, nil end end
-      if not NAT.in_window(g.cx, g.cz, g.r or NAT.walls_r(g.info), pcs or pc_xz()) then g.done = false; why = "far"; return end   -- настоящий центр вне загруженной области: hasGates и ворота не зовём
+      if not NAT.in_window(g.cx, g.cz, g.r or NAT.walls_r(g.info), pcs or pc_xz()) then g.done = false; why = "far"; return end   -- the real centre is outside the loaded area: we call neither hasGates nor the gate
       local okr, rad = pcall(function() return tt:getRadius() end)
       if okr and type(rad) == "number" and rad > 0 and rad < 20000 then g.r = rad end
       local okh, hg = pcall(function() return tt:hasGates() end)
@@ -842,10 +842,10 @@ function NAT.gate_point(tt, hx, hz, fx, fz, pcs)   -- -> g, x, z, как ("gate"
       g.gx, g.gz = x, z
     end, true)
     if why == "far" then
-      g.done = false   -- проба повторится, когда игрок подойдёт; сейчас — точка по радиусу без строки в логе
+      g.done = false   -- the probe is repeated when the player comes; now - a point by radius without a log line
     else
     if not ran then why = why or "probe_call refused (crash lock or error)" end
-    if g.r and g.info then g.info.r = g.r; NAT.walled_dirty() end   -- радиус стен в общую запись (KC.town_walls_r)
+    if g.r and g.info then g.info.r = g.r; NAT.walled_dirty() end   -- the wall radius into the shared record (KC.town_walls_r)
     if not g.info then g.info = NAT.info_near(g.cx, g.cz, 1500) end
     if g.gx then
       dlog(string.format("gate %s ok d=%.0f radius=%s", g.name, dist(g.gx, g.gz, g.cx, g.cz), g.r and string.format("%.0f", g.r) or "?"))
@@ -862,8 +862,8 @@ function NAT.gate_point(tt, hx, hz, fx, fz, pcs)   -- -> g, x, z, как ("gate"
   local m = r + (P.gate_margin or 300)
   return g, g.cx + dx / n * m, g.cz + dz / n * m, "radius"
 end
--- точка спавна у стен: нечётные попытки — кольцо lo..hi вокруг точки у ворот, чётные — пояс r+300..unseen_max вокруг центра под любым
--- углом (игрок может стоять в самом городе: у ворот всё видно); точка вне стен любого города, допустима по правилам unseen_ok
+-- a spawn point at the walls: odd attempts - a ring lo..hi around the gate point, even - a belt r+300..unseen_max around the centre at any
+-- angle (the player may stand in the town itself: everything is visible at the gate); a point outside the walls of any town, valid by the unseen_ok rules
 function NAT.wall_pick(pcs, g, gx, gz, lo, hi)
   local tries = P.gate_tries or 24
   local r = g.r or NAT.walls_r(g.info)
@@ -892,14 +892,14 @@ function NAT.site_pick(pcs, tx, tz)
   return pick_unseen(pcs, function(i) local x, z = gen(i); if x and not NAT.walled(x, z) then return x, z end end)
 end
 NAT.SITE_KIND = { refugees = true, garrison = true, slave_caravan = true, caravan = true }
-function NAT.line_pick(pcs, gx, gz)   -- колонна вне окна: от игрока в сторону ворот, не внутри стен
+function NAT.line_pick(pcs, gx, gz)   -- a column outside the window: from the player toward the gate, not inside the walls
   local gen = line_gen(pcs, gx, gz)
   for i = 1, (P.gate_tries or 24) do
     local x, z = gen(i)
     if x and unseen_ok(x, z, pcs) and not NAT.walled(x, z) then return x, z end
   end
 end
-function NAT.drop_note(job, name, pcs)   -- причина последней неудачи у стен для строки «dropped»
+function NAT.drop_note(job, name, pcs)   -- the reason of the last failure at the walls for the line "dropped"
   local dmin
   for _, p in ipairs(pcs or {}) do local d = dist(p[1], p[2], job.gx or p[1], job.gz or p[2]); if not dmin or d < dmin then dmin = d end end
   job.gname, job.gd = name, dmin
@@ -915,7 +915,7 @@ function NAT.reg()
   return R
 end
 function NAT.day() local ok, d = pcall(function() return C.state().last_day or 0 end); return ok and tonumber(d) or 0 end
-function NAT.pkg(pl, sid)   -- true, имя текущего пакета | false, причина
+function NAT.pkg(pl, sid)   -- true, the name of the current package | false, reason
   local gd, board
   pcall(function() gd = getGameWorld().gamedata:getData(sid, (rawget(_G, "itemType") and itemType.AI_PACKAGE) or 72) end)
   if not gd then return false, "no AI_PACKAGE data" end
@@ -934,8 +934,8 @@ function NAT.pool_of(kind, keep, pool) if pool and NAT.CAP[pool] then return poo
 -- (NAT.release), the cap is the module's former cap; nat_<pool>_max in conductor params.traces overrides it
 NAT.CAP = { own = { "persist_max", 4 }, ext = { "ext_persist_max", 12 }, keep = { "keep_max", 16 }, col = { "column_persist_max", 6 },
             outlaws = { "outlaws_max", 12 }, nemesis = { "nemesis_max", 6 }, recruit = { "recruit_max", 6 } }
-NAT.MOD = { outlaws = true, nemesis = true, recruit = true }   -- col: колонны войны у стен (T-007), свой потолок: Siege/Herds/Nemesis/ally_dispatch не голодают
-function NAT.used(pool)   -- записей пула в реестре, лимит пула
+NAT.MOD = { outlaws = true, nemesis = true, recruit = true }   -- col: war columns at the walls (T-007), their own ceiling: Siege/Herds/Nemesis/ally_dispatch do not starve
+function NAT.used(pool)   -- records of the pool in the registry, the pool limit
   -- T-015 L2: released and due entries count too: until setPersistentSquad(false) has really run the squad is still persistent in the engine and
   -- still lives in the save; freeing the slot at the owner's release let off-screen outlaws/nemeses pile up past the caps. NAT.due_pass finishes
   -- them (or gives them up after due_days) so they do not block the pool for ever.
@@ -947,7 +947,7 @@ end
 -- squad template sid, NAT.find takes a platoon under that key only with the same template
 function NAT.plat_tsid(pl) local ok, s = pcall(function() local tp = pl.squadTemplate; return tp and tp.stringID end); return ok and type(s) == "string" and s ~= "" and s or nil end
 function NAT.leader_name(pl) local ok, n = pcall(function() local l = pl:getSquadLeader(); return l and l:getName() end); return ok and type(n) == "string" and n ~= "" and n or nil end   -- loaded squads only
-function NAT.persist(pl, fid, kind, keep, pool0)   -- ключ платуна | nil, причина
+function NAT.persist(pl, fid, kind, keep, pool0)   -- platoon key | nil, reason
   local R = NAT.reg()
   local pool = NAT.pool_of(kind, keep, pool0)
   local k = plat_key(pl)
@@ -964,14 +964,14 @@ function NAT.persist(pl, fid, kind, keep, pool0)   -- ключ платуна | 
   if not probe_call("persist", function() pl:setPersistentSquad(true) end) then return nil, "setPersistentSquad failed" end
   local okv, v = pcall(function() return pl:isPersistentSquad() end)
   if not (okv and v == true) then
-    pcall(function() pl:setPersistentSquad(false) end)   -- полупостоянный не оставлять
+    pcall(function() pl:setPersistentSquad(false) end)   -- do not leave a half-permanent one
     return nil, "isPersistentSquad " .. tostring(v)
   end
   R.L[#R.L + 1] = { k = k, f = fid, kind = kind, d = NAT.day(), pool = stored_pool, keep = keep and true or nil, t = NAT.plat_tsid(pl), ln = NAT.leader_name(pl) }
   return k
 end
--- pl: платун от spawn; pk: ключ NAT.PKG или sid пакета (nil — пакет шаблона); persist: просить постоянный отряд.
--- -> true, если отряд ведёт ядро (пакет поставлен или отряд постоянный); второе значение — ключ постоянного отряда.
+-- pl: the platoon from spawn; pk: key of NAT.PKG or the package sid (nil - the template package); persist: ask for a permanent squad.
+-- -> true if the core leads the squad (the package is set or the squad is permanent); the second value - the key of the permanent squad.
 function NAT.aged(x) return not x.keep and not NAT.MOD[x.pool or "own"] end   -- the age limit (persist_days) applies to own/ext/col only
 function NAT.apply0(pl, kind, fid, pk, persist, keep, pool0)
   if not pl or NAT.cfg("enabled", true) == false then return false end
@@ -992,7 +992,7 @@ function NAT.apply0(pl, kind, fid, pk, persist, keep, pool0)
         used, cap, (keep or NAT.MOD[pool]) and ", kept until it dies or its owner releases it" or "")
     else NAT.n.persist_fail = NAT.n.persist_fail + 1; parts[#parts + 1] = "persistent FAIL " .. tostring(why) .. " - temporary squad as before" end
   end
-  if led and not key then NAT.track(pl) end   -- временный под пакетом ядра: в счёт живых у игрока
+  if led and not key then NAT.track(pl) end   -- temporary under a core package: counted among the live near the player
   if #parts > 0 then dlog(string.format("native %s %s: %s", kind, tostring(fid), table.concat(parts, "; "))) end
   return led, key
 end
@@ -1004,7 +1004,7 @@ function NAT.hungry(pl)   -- famine refugees leave hungry (Tempo owns the hunger
     if ok and r then stats.refugees_hungry = (stats.refugees_hungry or 0) + 1 end
   end
 end
-function NAT.apply(...)   -- ошибка шага не ломает спавн: отряд остаётся временным с пакетом шаблона
+function NAT.apply(...)   -- a step error does not break the spawn: the squad stays temporary with the template package
   local ok, led, key = pcall(NAT.apply0, ...)
   if ok then return led, key end
   NAT.n.pkg_fail = NAT.n.pkg_fail + 1; dlog("native error: " .. tostring(led) .. " - temporary squad as before")
@@ -1047,7 +1047,7 @@ local function nat_mine(x, p)
   if not x.reused then x.reused = true; dlog(string.format("native %s key %s reused by the engine for another squad (template %s, ours %s): not ours, counted as a miss", tostring(x.kind), x.k, ts, x.t)) end
   return false
 end
-function NAT.find(x, cache)   -- платун, загружен?, фракция найдена? (nil, nil, true — фракция есть, ключа нет ни в одном списке); cache: индекс шага
+function NAT.find(x, cache)   -- platoon, loaded?, faction found? (nil, nil, true - the faction exists, the key is in no list); cache: step index
   if cache then
     local I = NAT.index(x.f, cache)
     if not I.fo then return nil, nil, false end
@@ -1108,7 +1108,7 @@ function NAT.rekey_scan(x, fo, force, idx)
   end
   return nil
 end
-function NAT.unkeep(k)   -- T-003 review S2: keep -> ext (срок отсчитывается заново); true, если ключ был в реестре
+function NAT.unkeep(k)   -- T-003 review S2: keep -> ext (the term counts anew); true if the key was in the registry
   if not k then return false end
   for _, x in ipairs(NAT.reg().L) do
     if x.k == k then
@@ -1161,7 +1161,7 @@ function NAT.held_unloaded(p)
   if not ran then return nil end
   return why
 end
-function NAT.has(k)   -- ключ — постоянный отряд из реестра U1
+function NAT.has(k)   -- the key is a permanent squad from the U1 registry
   if not k then return false end
   local ok, R = pcall(NAT.reg)
   if not ok then return false end
@@ -1364,8 +1364,8 @@ function NAT.ln_pass(cache)
     end
   end
 end
--- раз в nat_step_seconds одна запись реестра (по кругу): погиб/исчез -> место в лимите свободно сразу; срок вышел или хозяин просил (rel) -> отпустить,
--- но только загруженный платун (ядро проверяет постоянство при выгрузке); выгруженный ждёт подгрузки с пометкой due
+-- once per nat_step_seconds one registry record (in a circle): died/vanished -> the limit slot is free at once; term expired or the owner asked (rel) -> release,
+-- but only a loaded platoon (the core checks permanence at unload); an unloaded one waits for loading with the mark due
 function NAT.step()
   local now = os.clock()
   if now - NAT.t < NAT.cfg("step_seconds", 60) then return end
@@ -1388,7 +1388,7 @@ function NAT.step()
   if p then
     x.miss = nil
     if loaded and not x.ln then x.ln = NAT.leader_name(p) end   -- T-015 L2: the leader's name is read once a squad is loaded (NAT.ln_pass does it for the rest)
-    local okd, dead = pcall(function() return p.isDead end)   -- у выгруженного платуна персонажей нет: верим только флагу isDead
+    local okd, dead = pcall(function() return p.isDead end)   -- an unloaded platoon has no characters: we trust only the isDead flag
     if okd and dead == true then
       NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "dead")
       dlog(string.format("native release %s key %s: squad is dead - slot freed", tostring(x.kind), x.k)); return
@@ -1401,8 +1401,8 @@ function NAT.step()
     R.L[#R.L + 1] = x
     return
   end
-  x.miss = (x.miss or 0) + 1   -- один промах — не потеря (переход active<->unloaded)
-  if fac and x.miss >= NAT.cfg("lost_miss", 3) then   -- фракция отдала списки, ключа нет lost_miss раз подряд: отряд уничтожен
+  x.miss = (x.miss or 0) + 1   -- one miss is not a loss (transition active<->unloaded)
+  if fac and x.miss >= NAT.cfg("lost_miss", 3) then   -- the faction gave lists, no key lost_miss times in a row: the squad is destroyed
     -- T-015 L2: before the slot is freed one unthrottled look for the squad under a renumbered key (template + leader name): found -> it is ours, keep it.
     -- A squad that cannot be found has no handle to call setPersistentSquad(false) on: the engine drops what nobody holds on unload.
     local I0 = NAT.index(x.f, cache)
@@ -1412,9 +1412,9 @@ function NAT.step()
   elseif not fac and x.miss >= NAT.cfg("lost_miss", 3) and age >= NAT.cfg("persist_days", 3) + NAT.cfg("orph_days", 30) then
     NAT.n.dropped = NAT.n.dropped + 1; NAT.gone(x, "lost")
     dlog(string.format("native orphan dropped %s key %s: faction not found %d times in %.0f days", tostring(x.kind), x.k, x.miss, age))
-  else R.L[#R.L + 1] = x end   -- в конец: следующие записи тоже проверяются
+  else R.L[#R.L + 1] = x end   -- to the end: the following records are checked too
 end
--- временные отряды под пакетом ядра у игрока: живые считаются по снимку (ключ платуна), лимит nat_live_max — до него новых спавнов нет
+-- temporary squads under a core package near the player: live ones are counted by the snapshot (platoon key), limit nat_live_max - until it there are no new spawns
 NAT.tmp, NAT.alive = {}, 0
 function NAT.track(pl)
   local k = plat_key(pl)
@@ -1422,7 +1422,7 @@ function NAT.track(pl)
   if #NAT.tmp >= 40 then table.remove(NAT.tmp, 1) end
   NAT.tmp[#NAT.tmp + 1] = { k = k, t = os.clock() }
 end
-function NAT.count(info)   -- info: kinfo(snap); не виден в снимке nat_gone_seconds — ядро выгрузило/убрали
+function NAT.count(info)   -- info: kinfo(snap); not seen in the snapshot for nat_gone_seconds - the core unloaded/removed it
   local now, n = os.clock(), 0
   for i = #NAT.tmp, 1, -1 do
     local e = NAT.tmp[i]
@@ -1435,15 +1435,15 @@ function NAT.count(info)   -- info: kinfo(snap); не виден в снимке
 end
 function NAT.full() return NAT.alive >= NAT.cfg("live_max", 8) end
 
----------------------------------------------------------------------------------------------- ROADS: путники с целью (откуда-куда-зачем)
--- План пути даёт дирижёр (C.road_plan): беженцы - в ближайший сытый город, караван - в город с дефицитом груза, бродяги - в бар богатого города,
--- гонцы - между городами фракции. Спавн только через общую очередь (лимиты Traces) и pick_unseen. Прибытие/выход из загруженной зоны: тихий деспавн
--- вне видимости и зачёт чисел в дирижёре (C.road_arrive); гибель в пути - груз потерян (C.road_lost).
+---------------------------------------------------------------------------------------------- ROADS: travellers with a goal (from where, to where, why)
+-- The route plan is given by the conductor (C.road_plan): refugees - to the nearest well-fed town, a caravan - to a town with a cargo deficit, wanderers - to a rich town's bar,
+-- couriers - between faction towns. Spawn only through the shared queue (Traces limits) and pick_unseen. Arrival/leaving the loaded zone: a quiet despawn
+-- out of sight and crediting the numbers in the conductor (C.road_arrive); death on the way - the cargo is lost (C.road_lost).
 local function RP() return (CFG and CFG.params and CFG.params.roads) or {} end
 local function roads_on(k) local R = RP(); return R.enabled ~= false and (k == nil or R[k] ~= false) and C ~= nil and C.road_plan ~= nil end
-local TRV = {}   -- живые путники: { kind, fid, key, sx, sz, tx, tz, from, to, id, t0, d0, seen, lx, lz, ls }
+local TRV = {}   -- live travellers: { kind, fid, key, sx, sz, tx, tz, from, to, id, t0, d0, seen, lx, lz, ls }
 local function dest_xz(to) local I = to and CFG.town_info and CFG.town_info[to]; if I and I.x then return I.x, I.z end end
-local function dest_town(plan, fid)   -- объект города назначения для createRandomSquad (nil - без цели)
+local function dest_town(plan, fid)   -- the destination town object for createRandomSquad (nil - without a target)
   if not plan then return nil end
   local x, z = dest_xz(plan.to)
   if not x then return nil end
@@ -1455,8 +1455,8 @@ SLOW.trv.of = function(pk)   -- T8: the kind of a registered refugee, caravan or
   for i = 1, #TRV do local t = TRV[i]; if t.key == pk and SLOW.trv.kinds[t.kind] then return t.kind end end
   return nil
 end
-local function trv_register(kind, fid, pl, sx, sz, plan, id, tx, tz, nat)   -- nat: отряд ведёт ядро (U1) — без своего деспавна
-  if pl == nil then return end   -- спавна не было (нет шаблона): путника без отряда не заводим
+local function trv_register(kind, fid, pl, sx, sz, plan, id, tx, tz, nat)   -- nat: the squad is led by the core (U1) - without own despawn
+  if pl == nil then return end   -- there was no spawn (no template): we do not start a traveller without a squad
   if #TRV >= (RP().max_live or 6) then table.remove(TRV, 1) end
   if not tx then tx, tz = dest_xz(plan and plan.to) end
   TRV[#TRV + 1] = { kind = kind, fid = fid, key = pl and plat_key(pl) or nil, sx = sx, sz = sz, tx = tx, tz = tz, from = plan and plan.from, to = plan and plan.to,
@@ -1466,13 +1466,13 @@ NAT.WAR_SQUAD = { column = true, base_raid = true, garrison = true, courier = tr
 function NAT.war_mark(id)   -- the war event now has a platoon in the save: it may be told
   if type(id) == "number" and id > 0 and C.war_mark then pcall(C.war_mark, id, "squad") end
 end
-local GARRISON_OF = { town_captured = "a", revolt = "a", town_rejoined = "a", stronghold_hire = "a", recruited = "a", settlement_founded = "a", goal_milestone = "a", goal_done = "a" }   -- EXIT1: recruits, a founded camp and a seen-through goal put a patrol in the world   -- GOALS: оплот нанял охрану при угрозе   -- REV2: новый хозяин города (захват, мятеж к прежнему, вольный город вернулся) ставит гарнизон
+local GARRISON_OF = { town_captured = "a", revolt = "a", town_rejoined = "a", stronghold_hire = "a", recruited = "a", settlement_founded = "a", goal_milestone = "a", goal_done = "a" }   -- EXIT1: recruits, a founded camp and a seen-through goal put a patrol in the world   -- GOALS: a stronghold hired guards at a threat   -- REV2: a new town owner (capture, revolt back to the former one, a free town returned) sets a garrison
 local REFUGEE_FROM = { town_captured = "b", revolt = "b", famine = "a", famine_refugees = "a", faction_fell = "a", mine_exhausted = "a", succession_crisis = "a",
                        slave_raid = "b", chaos_cult = "b" }
 local COLUMN_OF = { raid = "a", attack_repelled = "a", town_captured = "a", mobilized = "a", warlord_rose = "a", faction_split = "a",
                     siege_sortie = "b", betrayal = "a", ally_help = "a", base_raid = "a", joint_raid = "a", ruin_expedition = "a", chaos_cult = "a", elite_hunger = "a" }
 NAT.SIEGE_TYPES = { raid = true, attack_repelled = true, town_captured = true }   -- T-010 (11)
-local CARAVAN_OF = { raid = "b", theft = "b", slave_raid = "b", black_market = "b" }   -- VASSALS: караван покупателя у чёрного рынка
+local CARAVAN_OF = { raid = "b", theft = "b", slave_raid = "b", black_market = "b" }   -- VASSALS: the buyer's caravan at a black market
 
 -- T-010 (11): one raid, one war picture. While KMM_Siege holds the town (or the pair) its besiegers and storm stand at the walls; a Traces
 -- war column for the same raid, or for the capture that ends the siege, would be a second army. Garrison and refugees stay.
@@ -1485,7 +1485,7 @@ function NAT.siege_owns(ev)
   return ok and r == true
 end
 local function on_event(ev, px, pz)
-  if ev.native == true and ev.type ~= "base_raid" then stats.native_skip = (stats.native_skip or 0) + 1; return end   -- CAMPAIGN: атаку ведёт родная кампания движка — своя колонна/беженцы для этой пары не нужны
+  if ev.native == true and ev.type ~= "base_raid" then stats.native_skip = (stats.native_skip or 0) + 1; return end   -- CAMPAIGN: the attack is run by the engine's native campaign - our own column/refugees are not needed for this pair
   local ex, ez
   if ev.type == "base_raid" then
     local S = C.state()
@@ -1501,13 +1501,13 @@ local function on_event(ev, px, pz)
   else
     ex, ez = event_xz(ev)
   end
-  if not ex and ev.type == "mobilized" and ev.a then   -- ROADS: у фракции нет центра - берём любой её город
+  if not ex and ev.type == "mobilized" and ev.a then   -- ROADS: the faction has no centre - we take any of its towns
     for _, t in ipairs(C.towns()) do if t.owner == ev.a and t.x then ex, ez = t.x, t.z; break end end
   end
   if not ex then return end
   local d = dist(px, pz, ex, ez)
   local R = P.radius or 70000
-  if ev.type == "base_raid" then d = 0 end   -- рейд на базу игрока материализуется у него всегда
+  if ev.type == "base_raid" then d = 0 end   -- a raid on the player's base always materializes at him
   if d > R then return end
   local function ducked(f)   -- EXIT1: a faction that lies low sends no column, patrol or pilgrim
     local okl, low = pcall(function() return C.low and C.low(f) end)
@@ -1526,21 +1526,21 @@ local function on_event(ev, px, pz)
     local why = (ev.type == "base_raid" and ev.why) or ev.type
     enqueue({ kind = (ev.type == "base_raid") and "base_raid" or "column", fid = cf, enemy = target, ev = ev.id, tx = ex, tz = ez, why = why, day = ev.day })
   end
-  if ev.type == "mobilized" and ev.a and TR.factions[ev.a] and roads_on("couriers") then   -- ROADS: перед большой войной - гонцы между городами фракции
+  if ev.type == "mobilized" and ev.a and TR.factions[ev.a] and roads_on("couriers") then   -- ROADS: before a big war - couriers between the faction's towns
     local dup = false
     for _, j in ipairs(Q) do if j.kind == "courier" and j.fid == ev.a then dup = true end end
     if not dup then enqueue({ kind = "courier", fid = ev.a, ev = ev.id, why = "mobilized" }) end
   end
-  if ev.type == "slave_caravan" then   -- SLAVES (Tempo): рабы вымерли от голода -> работорговцы везут новых к хозяину
+  if ev.type == "slave_caravan" then   -- SLAVES (Tempo): the slaves died of hunger -> slavers bring new ones to the owner
     local sf = (ev.fid and TR.factions[ev.fid] and TR.caravans[ev.fid]) and ev.fid or (P.slaver_fid or "1084-gamedata.base")
     if TR.caravans[sf] then enqueue({ kind = "slave_caravan", fid = sf, owner = ev.fid, ev = ev.id, tx = ex, tz = ez, why = ev.type }) end
   end
   local vf = CARAVAN_OF[ev.type] and ev[CARAVAN_OF[ev.type]]
   if vf and TR.caravans[vf] then enqueue({ kind = "caravan", fid = vf, ev = ev.id, tx = ex, tz = ez, why = ev.type }) end
   if ev.type == "chaos_incursion" and TR.daemons and TR.daemons.faction and #(TR.daemons.squads or {}) > 0 then
-    enqueue({ kind = "daemons", ev = ev.id, fid = TR.daemons.faction, why = ev.type, squad = ev.squad })   -- LINKS2: бог по причине
+    enqueue({ kind = "daemons", ev = ev.id, fid = TR.daemons.faction, why = ev.type, squad = ev.squad })   -- LINKS2: god by cause
   end
-  if ev.type == "town_alarm" and ev.town_sid and C.town_mood then   -- LINKS2: беспорядки в городе -> патруль хозяина рядом с игроком
+  if ev.type == "town_alarm" and ev.town_sid and C.town_mood then   -- LINKS2: unrest in a town -> the owner's patrol near the player
     local okm, m = pcall(C.town_mood, ev.town_sid)
     local of = okm and m and m.owner
     if of and TR.factions[of] and d < R * 0.5 then enqueue({ kind = "garrison", fid = of, ev = ev.id, tx = ex, tz = ez, why = ev.type }) end
@@ -1557,7 +1557,7 @@ local function on_event(ev, px, pz)
   end
 end
 
--- пачка в тире богатства: тир фракции ближайшего к игроку города сменился → её отряды рядом сразу в новом тире
+-- a pack at the wealth tier: the tier of the faction of the town nearest to the player changed -> its squads nearby are at once in the new tier
 local last_tier = {}
 local function tier_watch(px, pz)
   local best, bd
@@ -1577,14 +1577,14 @@ local function tier_watch(px, pz)
   last_tier[owner] = tier
 end
 
----------------------------------------------------------------------------------------------- исполнение следа
-local dead_watch = {}   -- {until, x, z} — убить разорённый караван после спавна
-local BR = {}   -- REV2: живые рейдовые отряды на базу игрока { fid, keys, t0, x, z, seen }
--- BOUNTY (2026-11-13): ванильная награда за голову игрока -> охотники фракции-заказчика. Читаем Character.crimes (BountyManager):
--- _getHighestBountyFaction() -> Faction, getActualBounty(Faction) -> integer. Раз в check_hours игровых часов, без обхода мира.
+---------------------------------------------------------------------------------------------- execution of a trace
+local dead_watch = {}   -- {until, x, z} - kill a plundered caravan after the spawn
+local BR = {}   -- REV2: live raid squads on the player's base { fid, keys, t0, x, z, seen }
+-- BOUNTY (2026-11-13): the vanilla bounty on the player's head -> hunters of the client faction. We read Character.crimes (BountyManager):
+-- _getHighestBountyFaction() -> Faction, getActualBounty(Faction) -> integer. Once per check_hours game hours, without walking the world.
 local BNT = { on = true, last_chk = nil, last_hunt = nil, act = {}, n = 0 }
 local function BP() local b = P and P.bounty; if type(b) ~= "table" then b = {}; if P then P.bounty = b end end; return b end
-function BNT.read()   -- { [fid] = сумма наград по членам отряда игрока }
+function BNT.read()   -- { [fid] = sum of bounties over the player's squad members }
   local out = {}
   for _, c in pairs(getPlayerInterface():getAllPlayerCharacters()) do
     local ok = pcall(function()
@@ -1602,7 +1602,7 @@ function BNT.read()   -- { [fid] = сумма наград по членам о�
   end
   return out
 end
-function BNT.law_of(fid)   -- фракция-полиция заказчика: f.myLawEnforcementFaction -> stringID; nil/сам/не в traces.json -> fid
+function BNT.law_of(fid)   -- the client's police faction: f.myLawEnforcementFaction -> stringID; nil/itself/not in traces.json -> fid
   if BP().law_enforcement == false then return fid end
   local ok, r = pcall(function()
     local f = getGameWorld().factionMgr:getFactionByStringID(fid)
@@ -1614,7 +1614,7 @@ function BNT.law_of(fid)   -- фракция-полиция заказчика: 
   if ok and type(r) == "string" and r ~= fid and TR.factions[r] and not (C.alive and C.alive(r) == false) then return r end
   return fid
 end
-function BNT.tier(amt)   -- 1..4 (T0..T3) по сумме награды
+function BNT.tier(amt)   -- 1..4 (T0..T3) by the bounty amount
   local B = BP()
   if amt >= (B.t3 or 60000) then return 4 elseif amt >= (B.t2 or 20000) then return 3 elseif amt >= (B.t1 or 8000) then return 2 end
   return 1
@@ -1678,8 +1678,8 @@ function BNT.step()
   local okl, low = pcall(function() return C.alive and C.alive(bf) == false end)
   if okl and low then return end
   if math.random() >= (B.chance or 0.5) then return end
-  if vanilla_hunt(bf) then stats.vanilla_hunt = (stats.vanilla_hunt or 0) + 1; return end   -- T-001 H: фракция уже идёт ванильной кампанией
-  local nh = BNT.living_near()   -- T-010 (1): живые охотники рядом (ванильный ряд закона) — второй отряд не добавляем
+  if vanilla_hunt(bf) then stats.vanilla_hunt = (stats.vanilla_hunt or 0) + 1; return end   -- T-001 H: the faction is already going by a vanilla campaign
+  local nh = BNT.living_near()   -- T-010 (1): live hunters nearby (the vanilla law row) - we do not add a second squad
   if nh >= (B.hunters_near_max or 1) then
     stats.hunters_near_skip = (stats.hunters_near_skip or 0) + 1
     if stats.hunters_near_skip <= 20 then dlog(string.format("bounty hunt of %s skipped: %d living hunter squads already near the player", tostring(bf), nh)) end
@@ -1905,18 +1905,18 @@ function RD.ASN.probe_step(snap, px, pz)   -- a rival order is sent only when it
 end
 
 local function do_job(job, px, pz, py, pc)
-  -- 2026-11-15 плейтест: патруль Mongrel (Туманные о-ва) возник у Stoat — след «первого часа» планируется у места старта, а срабатывает
-  -- через ~20 мин там, куда игрок ушёл. Задание с точкой планирования (ox/oz): игрок ушёл дальше first_hour_drift -> след отменён.
+    -- 2026-11-15 playtest: a Mongrel patrol (Foggy Isles) appeared at Stoat - a "first hour" trace is planned at the start place, but fires
+    -- ~20 min later where the player has gone. A task with a planning point (ox/oz): the player moved farther than first_hour_drift -> the trace is cancelled.
   if job.ox and px and dist(px, pz, job.ox, job.oz) > (P.first_hour_drift or 20000) then
     stats.skipped_drift = (stats.skipped_drift or 0) + 1
     dlog(string.format("trace %s dropped: %s - player moved %.0f from where it was planned", job.kind, tostring(job.why), dist(px, pz, job.ox, job.oz)))
     return false, "drift"
   end
-  -- 2026-11-17: враждебный след «первого часа» не возникает у стен города: 16.11 у ворот Heng такой отряд втянул стражу
-  -- в общую драку с наградами десяткам NPC. Игрок ближе first_hour_town_r к городу -> ждём, пока он отойдёт (как «нет точки»).
+    -- 2026-11-17: a hostile "first hour" trace does not appear at a town's walls: on 16.11 at the gate of Heng such a squad drew the guards
+    -- into a general fight with bounties for dozens of NPCs. The player closer than first_hour_town_r to a town -> wait until he moves away (as "no point").
   if job.ox and (job.kind == "column" or job.kind == "band") and px then
     local okt, list = pcall(function() return C.towns() end)
-    local only   -- T-007: колонна у стен смотрит только на город-цель (она встанет у его стен, остальные города не мешают)
+    local only   -- T-007: a column at the walls looks only at the target town (it will stand at its walls, other towns do not interfere)
     if job.kind == "column" and job.enemy and P.column_at_gate ~= false then
       local tt0 = town_of(job.enemy, job.tx or px, job.tz or pz)
       local g0 = tt0 and NAT.town_ref(tt0, job.tx or px, job.tz or pz)
@@ -1944,7 +1944,7 @@ local function do_job(job, px, pz, py, pc)
       end
     end
   end
-  if job.kind == "column" or job.kind == "band" or job.kind == "garrison" or job.kind == "base_raid" or job.kind == "courier" or job.kind == "bounty_hunt" or job.kind == "assassin" then   -- REV2: павшие не выходят, затаившиеся не шлют колонн
+  if job.kind == "column" or job.kind == "band" or job.kind == "garrison" or job.kind == "base_raid" or job.kind == "courier" or job.kind == "bounty_hunt" or job.kind == "assassin" then   -- REV2: the fallen do not come out, the lying-low send no columns
     local oka, alive = pcall(function() return C.alive and C.alive(job.fid) end)
     if oka and alive == false then stats.skipped_dead = (stats.skipped_dead or 0) + 1; return false, "dead" end
     if job.kind == "column" or job.kind == "band" or job.kind == "garrison" or job.kind == "courier" then
@@ -1964,9 +1964,9 @@ local function do_job(job, px, pz, py, pc)
   local r = dist(px, pz, sx, sz)
   local name = (job.kind == "daemons") and "Chaos daemons" or C.name(job.fid)
   if job.kind == "refugees" then
-    -- уходят к ближайшему своему городу подальше от беды (или просто прочь по дороге)
+        -- they go to the nearest town of their own, away from the trouble (or just away along the road)
     local plan
-    if roads_on("refugees") then   -- ROADS: числа уже списаны в источнике (дирижёр) - группа несёт их в ближайший сытый город
+    if roads_on("refugees") then   -- ROADS: the numbers are already written off at the source (conductor) - the group carries them to the nearest well-fed town
       plan = job.sid and C.road_claim("refugees", job.fid, job.sid) or nil
       if not plan then plan = C.road_plan("refugees", job.fid, { from = job.sid, x = job.tx, z = job.tz }) end
     end
@@ -1976,7 +1976,7 @@ local function do_job(job, px, pz, py, pc)
     settle(pl, tt)
     PACE.label(pl, "refugees", job.fid, { town = PACE.tname(job.sid), ev = job.ev })
     if job.why == "famine_refugees" or job.why == "famine" then NAT.hungry(pl) end
-    local led = tt and NAT.apply(pl, "refugees", job.fid, "refugee", plan ~= nil)   -- U1: ванильные беженцы идут в новый город сами
+    local led = tt and NAT.apply(pl, "refugees", job.fid, "refugee", plan ~= nil)   -- U1: vanilla refugees go to the new town by themselves
     if plan and tt then trv_register("refugees", job.fid, pl, sx, sz, plan, plan.id, nil, nil, led) end
   elseif job.kind == "column" or job.kind == "band" or job.kind == "garrison" then
     local sid = tier_sid(job.fid)
@@ -1985,11 +1985,11 @@ local function do_job(job, px, pz, py, pc)
     if job.kind == "column" and job.enemy then tt = town_of(job.enemy, job.tx or px, job.tz or pz)
     elseif job.kind == "garrison" then tt = town_of(job.fid, job.tx or px, job.tz or pz) end
     local n = (job.kind == "band") and (job.n or 2) or ((job.kind == "column") and 2 or 1)
-    local wplan = (job.kind == "band") and roads_on("wanderers") and C.road_wanderer(job.fid) and C.road_plan("wanderer", job.fid) or nil   -- наёмники/бродяги идут в бар богатого города
+    local wplan = (job.kind == "band") and roads_on("wanderers") and C.road_wanderer(job.fid) and C.road_plan("wanderer", job.fid) or nil   -- mercenaries/wanderers go to a rich town's bar
     if wplan then tt = dest_town(wplan, job.fid) or tt
     elseif job.kind == "band" and job.ox and P.column_at_gate ~= false and not job.nogate then tt = town_of(job.fid, job.tx or px, job.tz or pz) end   -- T-015 L2: first-hour band: gate ring of its own town
-    -- T-007: колонна войны встаёт у стен города-цели и патрулирует там (пакет 5201, без targetTown); в город входит только боем.
-    -- Окно (игрок в загруженной области города): кольцо у ворот и пояс вокруг стен; вне окна — на линии от игрока к воротам. Колонну не бросаем.
+        -- T-007: a war column stands at the walls of the target town and patrols there (package 5201, without targetTown); it enters the town only by fighting.
+        -- Window (the player in the town's loaded area): a ring at the gate and a belt around the walls; out of the window - on the line from the player to the gate. We do not abandon the column.
     local gate = false
     if (job.kind == "column" or (job.kind == "band" and job.ox and not wplan and not job.nogate)) and tt and P.column_at_gate ~= false then
       local ax, az = C.fpos(job.fid)
@@ -2002,9 +2002,9 @@ local function do_job(job, px, pz, py, pc)
         sx, sz, tt, gate = bx, bz, nil, how
       end
     end
-    if gate and NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false then   -- S2: свой пул колонн, ждём место, а не делаем временный отряд
+    if gate and NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false then   -- S2: own pool of columns, wait for a place rather than make a temporary squad
       local used, cap = NAT.used("col")
-      if used + n > cap then   -- ждём игровыми сутками (не 20-секундными повторами); окончательный сброс печатает строку с причиной
+      if used + n > cap then   -- we wait in game days (not in 20-second repeats); the final drop prints a line with the reason
         stats.pool_full = (stats.pool_full or 0) + 1
         job.gname, job.gd = string.format("col pool full (%d/%d)", used, cap), nil
         return false, "colpool"
@@ -2014,15 +2014,15 @@ local function do_job(job, px, pz, py, pc)
       local jx, jz = jit(sx, sz, 200, pcs)
       local pl, tte = spawn(job.fid, sid, jx, py, jz, P.tier_squad_size or 5, nil, tt)
       if i == 1 then PACE.label(pl, job.kind, job.fid, { enemy = job.enemy, ev = job.ev }) end
-      if gate then NAT.apply(pl, "col:" .. job.kind, job.fid, "patrol", true) end   -- T-003 rule 2: постоянный отряд, ванильный патруль вокруг точки спавна
-      local led = tte and NAT.apply(pl, job.kind, job.fid, wplan and "wander" or (job.kind ~= "band" and "travel" or nil), false)   -- U1: колонна/гарнизон — к городу-цели, бродяги — по городам
+      if gate then NAT.apply(pl, "col:" .. job.kind, job.fid, "patrol", true) end   -- T-003 rule 2: a permanent squad, a vanilla patrol around the spawn point
+      local led = tte and NAT.apply(pl, job.kind, job.fid, wplan and "wander" or (job.kind ~= "band" and "travel" or nil), false)   -- U1: column/garrison - to the target town, wanderers - through the towns
       if wplan and tte and i == 1 then trv_register("wanderer", job.fid, pl, jx, jz, wplan, C.road_depart(wplan), nil, nil, led) end
     end
   elseif job.kind == "base_raid" then
     local sid = tier_sid(job.fid)
     if not sid or not pc then return false end
     local h = pc:getHandle()
-    local bx, bz = sx, sz   -- REV2: рейдеры приходят со стороны своей фракции (та же функция выбора точки вне видимости)
+    local bx, bz = sx, sz   -- REV2: raiders come from the side of their faction (the same function of choosing a point out of sight)
     local fx, fz = C.fpos(job.fid)
     if fx then local lx, lz = pick_unseen(pcs, line_gen(pcs, fx, fz)); if lx then bx, bz = lx, lz end end
     -- review 2 R6 (concept rule 2): this is only the fallback of the vanilla campaign (KC.L2.camp.base_try: the ore raid goes to the
@@ -2039,18 +2039,18 @@ local function do_job(job, px, pz, py, pc)
     local keys = {}
     for _ = 1, 2 do
       local pl = spawn(job.fid, sid, bx, py, bz, P.tier_squad_size or 5, h, nil); local k = pl and plat_key(pl); if k then keys[#keys + 1] = k end
-      NAT.apply(pl, "ext:base_raid", job.fid, "assault", want)   -- U1: штурм цели (AItarget = персонаж игрока) ведёт ядро; R6: постоянный отряд
+      NAT.apply(pl, "ext:base_raid", job.fid, "assault", want)   -- U1: the assault on the target (AItarget = the player character) is led by the core; R6: a permanent squad
     end
     if #keys == 0 and (stats.spawn_calls or 0) == sc0 then return false, NAT.GEAR.why_skip(os0) or "notemplate" end
     BR[#BR + 1] = { fid = job.fid, keys = keys, t0 = os.clock(), x = bx, z = bz }
     while #BR > 4 do table.remove(BR, 1) end
-  elseif job.kind == "ext" then   -- EXT API (2026-11-13): заявка внешнего модуля (KMM_Fates/Relic race/Siege/Herds) через общую очередь и лимиты
+  elseif job.kind == "ext" then   -- EXT API (2026-11-13): a request of an external module (KMM_Fates/Relic race/Siege/Herds) through the shared queue and limits
     local sid = job.sid or (job.fid and tier_sid(job.fid, job.shift))
     if not sid or not job.fid then return false end
     local bx, bz = sx, sz
     local tt = job.to_fid and town_of(job.to_fid, job.to_x or px, job.to_z or pz) or nil
     local at_gate = false
-    if job.gate and tt and P.siege_at_gate ~= false then   -- T-007: осаждающие встают у стен (кольцо у ворот и пояс), без targetTown
+    if job.gate and tt and P.siege_at_gate ~= false then   -- T-007: besiegers stand at the walls (a ring at the gate and a belt), without targetTown
       local g, gx, gz = NAT.gate_point(tt, job.to_x or px, job.to_z or pz, job.from_x, job.from_z, pcs)
       if g then
         local lx, lz = NAT.wall_pick(pcs, g, gx, gz, 300, 900)
@@ -2059,7 +2059,7 @@ local function do_job(job, px, pz, py, pc)
       end
     end
     local ring = type(job.ring) == "table" and job.ring or nil
-    if ring and ring.x and ring.z then   -- T-007: заказчик задал точку у города (банда рэкета снаружи стен)
+    if ring and ring.x and ring.z then   -- T-007: the client set a point at the town (a racket gang outside the walls)
       local g = { cx = ring.cx or ring.x, cz = ring.cz or ring.z, r = ring.r, name = tostring(job.tag) }
       local lx, lz = NAT.wall_pick(pcs, g, ring.x, ring.z, ring.min or 0, ring.max or 500)
       if not lx then job.gx, job.gz = ring.x, ring.z; NAT.drop_note(job, ring.name or g.name, pcs); stats.gate_wait = (stats.gate_wait or 0) + 1; return false, "nopoint" end
@@ -2069,8 +2069,8 @@ local function do_job(job, px, pz, py, pc)
       if lx then stats.site_spawn = (stats.site_spawn or 0) + 1 else stats.site_ring = (stats.site_ring or 0) + 1; lx, lz = pick_unseen(pcs, line_gen(pcs, job.from_x, job.from_z)) end
       if lx then bx, bz = lx, lz end
     end
-    local h = (job.target == "player" and pc) and pc:getHandle() or job.target_handle or nil   -- T-003: заказчик может дать цель-NPC (T.prey)
-    if (job.persist or job.keep or job.pool) and NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false then   -- review S3: пул мог заполниться, пока заявка ждала
+    local h = (job.target == "player" and pc) and pc:getHandle() or job.target_handle or nil   -- T-003: the client may give an NPC target (T.prey)
+    if (job.persist or job.keep or job.pool) and NAT.cfg("enabled", true) ~= false and NAT.cfg("persist", true) ~= false then   -- review S3: the pool may have filled while the request waited
       local pn = NAT.pool_of("ext:", job.keep, job.pool)
       local used, cap = NAT.used(pn)
       if used + math.max(1, math.min(job.n or 1, 3)) > cap then
@@ -2086,28 +2086,28 @@ local function do_job(job, px, pz, py, pc)
       pls[#pls + 1] = pl
       if pl then tte = te end
     end
-    if #pls == 0 then return false, NAT.GEAR.why_skip(os0) or "notemplate" end   -- заказчику не отдаём пустой список
+    if #pls == 0 then return false, NAT.GEAR.why_skip(os0) or "notemplate" end   -- we do not give the client an empty list
     tt = tte   -- an off-world squad lost its town target: no travel package toward it
-    local xpk = job.pkg or NAT.EXT[job.tag or ""]   -- U1: пакет по тегу/заявке до on_spawn (модуль-заказчик может поставить свой поверх)
-    if at_gate then xpk = "patrol" end   -- T-007: у стен — патруль вокруг точки спавна, цель не нужна
-    if xpk and not (xpk == "patrol" or (xpk == "assault" and h) or (xpk ~= "assault" and xpk ~= "patrol" and tt)) then xpk = nil end   -- пакету нужна цель
-    local want = (job.persist or job.keep or job.pool) and true or false   -- T-003 rule 2: заказчик просит постоянный отряд (keep, модульный пул — без срока)
+    local xpk = job.pkg or NAT.EXT[job.tag or ""]   -- U1: the package by tag/request before on_spawn (the client module may set its own on top)
+    if at_gate then xpk = "patrol" end   -- T-007: at the walls - a patrol around the spawn point, no target needed
+    if xpk and not (xpk == "patrol" or (xpk == "assault" and h) or (xpk ~= "assault" and xpk ~= "patrol" and tt)) then xpk = nil end   -- the package needs a target
+    local want = (job.persist or job.keep or job.pool) and true or false   -- T-003 rule 2: the client asks for a permanent squad (keep, a module pool - without a term)
     local keys = {}
     if xpk or want then for i, pl in ipairs(pls) do local _, k = NAT.apply(pl, "ext:" .. tostring(job.tag), job.fid, xpk, want, job.keep, job.pool); keys[i] = k end end
     if job.on_spawn then local okc, e = pcall(job.on_spawn, pls, bx, bz, keys); if not okc then dlog("ext on_spawn error (" .. tostring(job.tag) .. "): " .. tostring(e)) end end
     stats.by_tag = stats.by_tag or {}; stats.by_tag[job.tag or "?"] = (stats.by_tag[job.tag or "?"] or 0) + 1
-  elseif job.kind == "slave_caravan" then   -- SLAVES: караван (живой шаблон) + охрана тира фракции, цель — город хозяина рабов
+  elseif job.kind == "slave_caravan" then   -- SLAVES: a caravan (live template) + a guard of the faction's tier, the target - the slave owner's town
     if not TR.caravans[job.fid] then stats.no_template = (stats.no_template or 0) + 1; return false, "notemplate" end
     local tt = (job.owner and getGameWorld().factionMgr:getFactionByStringID(job.owner) and town_of(job.owner, job.tx or px, job.tz or pz)) or town_of(job.fid, job.tx or px, job.tz or pz)
     PACE.label(spawn(job.fid, TR.caravans[job.fid], sx, py, sz, P.caravan_size or 4, nil, tt), "slave_caravan", job.fid, { ev = job.ev })
     local gs = tier_sid(job.fid)
     if gs then local jx, jz = jit(sx, sz, 150, pcs); spawn(job.fid, gs, jx, py, jz, P.tier_squad_size or 5, nil, tt) end
-  elseif job.kind == "bounty_hunt" then   -- BOUNTY: охотники за головой идут на отряд игрока; сила растёт с наградой
-    local hfid = BNT.law_of(job.fid)   -- NATIVE2: охотники от правоохранительной фракции заказчика (Faction.myLawEnforcementFaction), иначе от самого заказчика
+  elseif job.kind == "bounty_hunt" then   -- BOUNTY: bounty hunters go for the player's squad; strength grows with the bounty
+    local hfid = BNT.law_of(job.fid)   -- NATIVE2: hunters from the client's law enforcement faction (Faction.myLawEnforcementFaction), otherwise from the client itself
     local e = TR.factions[hfid]
     if not (e and pc) then hfid = job.fid; e = TR.factions[hfid] end
     if not (e and pc) then return false end
-    local NM = rawget(_G, "KMM_Nemesis")   -- именной охотник: побитый игроком приходит на тир сильнее
+    local NM = rawget(_G, "KMM_Nemesis")   -- a named hunter: one beaten by the player comes a tier stronger
     local hb = 0
     if NM and NM.hunt_bonus then local okb, bv = pcall(NM.hunt_bonus, hfid); if okb and tonumber(bv) then hb = bv end end
     local ti = math.min(4, BNT.tier(job.amount or 0) + hb)
@@ -2123,11 +2123,11 @@ local function do_job(job, px, pz, py, pc)
       if hpl then
         got = got + 1
         PACE.label(hpl, "bounty_hunt", hfid)
-        NAT.apply(hpl, "bounty_hunt", hfid, "assault", false)   -- U1: охоту на отряд игрока (AItarget) ведёт ядро
+        NAT.apply(hpl, "bounty_hunt", hfid, "assault", false)   -- U1: the hunt for the player's squad (AItarget) is led by the core
         if got == 1 and NM and NM.on_hunt then local okn, nf = pcall(NM.on_hunt, hpl, hfid, job.fid, job.amount); if okn and type(nf) == "table" then nmf = nf end end   -- T-010 (1): name and line join this one event
       end
     end
-    if got == 0 then return false, NAT.GEAR.why_skip(os0) or "notemplate" end   -- без отряда нет ни счёта охоты, ни вести
+    if got == 0 then return false, NAT.GEAR.why_skip(os0) or "notemplate" end   -- without a squad there is neither a hunt count nor news
     BNT.act[#BNT.act + 1] = os.clock(); BNT.n = BNT.n + 1
     if hfid ~= job.fid then name = C.name(hfid) .. " (for " .. C.name(job.fid) .. ")" end
     local hev = { type = "bounty_hunters", a = job.fid, fid = job.fid, amount = job.amount, tier = TIERS[ti],
@@ -2167,7 +2167,7 @@ local function do_job(job, px, pz, py, pc)
     pcall(C.emit, { type = "assassin_" .. tostring(job.why), a = hfid, b = (job.target == "npc") and job.tfid or nil, x = sx, z = sz })   -- news: no target name
     pcall(RD.ASN.follow_add, plat_key(pl), hfid, job, tname, sx, sz)   -- outcome: followed by the platoon key, the target by name (no handle is kept)
     name = C.name(hfid)
-  elseif job.kind == "trader" then   -- ROADS: караван из города с избытком в город с дефицитом груза
+  elseif job.kind == "trader" then   -- ROADS: a caravan from a town with a surplus to a town with a cargo deficit
     local plan = C.road_plan("caravan", nil, { x = px, z = pz, fids = TR.live_caravans })
     local csid = plan and TR.live_caravans and TR.live_caravans[plan.fid]
     if not csid then return false, "noplan" end
@@ -2177,7 +2177,7 @@ local function do_job(job, px, pz, py, pc)
     local pl
     pl, ctt = spawn(plan.fid, csid, sx, py, sz, 3, nil, ctt)
     PACE.label(pl, "caravan", plan.fid)
-    local led = ctt and NAT.apply(pl, "caravan", plan.fid, nil, true)   -- U1: живой шаблон каравана (свой ванильный пакет торговца) + постоянный отряд
+    local led = ctt and NAT.apply(pl, "caravan", plan.fid, nil, true)   -- U1: a live caravan template (its own vanilla trader package) + a permanent squad
     if ctt then trv_register("caravan", plan.fid, pl, sx, sz, plan, C.road_depart(plan), nil, nil, led) end
     if hzv == "escort" and pl and ctt then pcall(RD.escort, plan.fid, sx, sz, py, ctt) end
     name = C.name(plan.fid)
@@ -2199,7 +2199,7 @@ local function do_job(job, px, pz, py, pc)
     local ctt = dest_town(plan, job.fid)
     local pl
     pl, ctt = spawn(job.fid, csid, sx, py, sz, 2, nil, ctt)
-    if not pl then return false, NAT.GEAR.why_skip(os0) or "notemplate" end   -- гонца нет — и вести о нём нет
+    if not pl then return false, NAT.GEAR.why_skip(os0) or "notemplate" end   -- no courier - and no news of him
     PACE.label(pl, "courier", job.fid, { town = PACE.tname(plan.to, plan.to), ev = job.ev })
     local led = ctt and NAT.apply(pl, "courier", job.fid, "travel", false)
     if ctt then trv_register("courier", job.fid, pl, sx, sz, plan, nil, nil, nil, led) end
@@ -2211,7 +2211,7 @@ local function do_job(job, px, pz, py, pc)
     if job.squad then for _, x in ipairs(list) do if tostring(x) == tostring(job.squad) then sq = x; break end end end
     spawn(TR.daemons.faction, sq, sx, py, sz, 4, nil, nil)
   elseif job.kind == "caravan" then
-    local cs = TR.caravans[job.fid]   -- шаблон «мёртвого» каравана (его персонажей kill_dead_caravans кладёт телами); живой вместо него не годится
+    local cs = TR.caravans[job.fid]   -- the template of a "dead" caravan (its characters are laid down as bodies by kill_dead_caravans); a live one does not fit in its place
     if not cs then
       stats.no_template = (stats.no_template or 0) + 1
       dlog(string.format("trace caravan skipped: %s has no dead-caravan template", tostring(job.fid)))
@@ -2221,12 +2221,12 @@ local function do_job(job, px, pz, py, pc)
   else
     return false
   end
-  if (stats.spawn_calls or 0) == sc0 and (stats.offworld_skip or 0) > os0 then   -- ни одного отряда: внемировой шаблон не пускают в город
+  if (stats.spawn_calls or 0) == sc0 and (stats.offworld_skip or 0) > os0 then   -- not a single squad: an off-world template is not let into a town
     local why = NAT.GEAR.why_skip(os0)
     dlog(string.format("trace %s skipped: %s (%s) - off-world template, %s", job.kind, tostring(name), tostring(job.why), why == "nopoint" and "spawn point inside the walls, another point next time" or "town target"))
     return false, why
   end
-  if (stats.spawn_calls or 0) == sc0 and (stats.no_template or 0) > nt0 then   -- ни одного отряда: шаблона не нашлось
+  if (stats.spawn_calls or 0) == sc0 and (stats.no_template or 0) > nt0 then   -- not a single squad: no template was found
     dlog(string.format("trace %s skipped: %s (%s) - no squad template", job.kind, tostring(name), tostring(job.why)))
     return false, "notemplate"
   end
@@ -2241,7 +2241,7 @@ local function do_job(job, px, pz, py, pc)
   return true
 end
 
--- разорённый караван: персонажи нашего «мёртвого» шаблона рядом с точкой спавна — убиты (тела и груз на дороге)
+-- a plundered caravan: characters of our "dead" template near the spawn point are killed (bodies and cargo on the road)
 local function kill_dead_caravans()
   if #dead_watch == 0 then return end
   local now = os.clock()
@@ -2249,18 +2249,18 @@ local function kill_dead_caravans()
     local sid = pkf(r, "tsid")
     if sid and DEAD[sid] and not r.dead and not r.unique then
       local ch = r.ch
-      local okd, dead = pcall(ch.isDead, ch)   -- снимок мог устареть: жив ли на самом деле — в момент действия
+      local okd, dead = pcall(ch.isDead, ch)   -- the snapshot may be stale: whether he is really alive - at the moment of action
       if okd and not dead then ch:declareDead() end
     end
   end
   for i = #dead_watch, 1, -1 do if dead_watch[i].until_t < now then table.remove(dead_watch, i) end end
 end
 
----------------------------------------------------------------------------------------------- потерянные караваны (рядом с игроком)
--- Торговые отряды (платун getIsTrader) в радиусе lost_radius: помним живых и мёртвых участников. Все виденные участники мертвы
--- и живых в отряде не осталось → caravan_lost (один раз на отряд). by="player", если игрок был рядом в момент гибели.
+---------------------------------------------------------------------------------------------- lost caravans (near the player)
+-- Trading squads (platoon getIsTrader) within lost_radius: we remember live and dead members. All seen members are dead
+-- and no live ones are left in the squad -> caravan_lost (once per squad). by="player" if the player was nearby at the moment of death.
 local CAR, ncar, LOST = {}, 0, {}
-local AMB, AQ = {}, {}   -- видимые засады: активные пары и очередь на материализацию
+local AMB, AQ = {}, {}   -- visible ambushes: active pairs and the queue for materialization
 local PXZ, probe_set = {}, false
 local function nearest_town_of(fid, x, z)
   local best, bd
@@ -2271,7 +2271,7 @@ local function nearest_town_of(fid, x, z)
   end
   return best
 end
-local function pick_killer(others, victim, pf, x, z, R)   -- ближайший живой NPC чужой (не жертвы и не игрока) фракции в радиусе R
+local function pick_killer(others, victim, pf, x, z, R)   -- the nearest live NPC of a foreign (not the victim's and not the player's) faction within R
   local best, bd
   for _, o in ipairs(others or {}) do
     if o[1] ~= victim and o[1] ~= pf then
@@ -2284,11 +2284,11 @@ end
 local function lost_scan(px, pz, snap)
   if not P.lost_enabled and P.lost_enabled ~= nil then return end
   snap = snap or get_snap(snap_ttl())
-  local R = P.lost_radius or 6500   -- >= unseen_max: караваны вне видимости тоже учитываются
+  local R = P.lost_radius or 6500   -- >= unseen_max: caravans out of sight are counted too
   local pf = CFG.player_faction
   local now = os.clock()
-  local alive, dead, others = {}, {}, {}   -- others: живые не-караванщики (кандидаты в убийцы)
-  local lim = R + (P.lost_killer_radius or 1500)   -- дальше не жертва и не убийца жертвы
+  local alive, dead, others = {}, {}, {}   -- others: live non-caravaners (killer candidates)
+  local lim = R + (P.lost_killer_radius or 1500)   -- farther - neither a victim nor the victim's killer
   for _, r in ipairs(snap.list) do
     local x, z = r.x, r.z
     local d0 = dist(px, pz, x, z)
@@ -2296,7 +2296,7 @@ local function lost_scan(px, pz, snap)
       if pkf(r, "trader") then
         local key, fid = r.pkey, r.fid
         local tsid = pkf(r, "tsid")
-        if key ~= "" and fid and fid ~= pf and d0 <= R and not (tsid and DEAD[tsid]) then   -- наши разорённые караваны — не потеря
+        if key ~= "" and fid and fid ~= pf and d0 <= R and not (tsid and DEAD[tsid]) then   -- our plundered caravans are not a loss
           local e = CAR[key]
           if not e then
             if ncar > 300 then CAR, ncar = {}, 0 end
@@ -2319,27 +2319,27 @@ local function lost_scan(px, pz, snap)
       local ts = nearest_town_of(e.fid, e.x, e.z)
       local killer, kd = pick_killer(others, e.fid, pf, e.x, e.z, P.lost_killer_radius or 1500)
       local amid
-      for id, am in pairs(AMB) do   -- караван видимой засады погиб: убийца — отряд грабителя
+      for id, am in pairs(AMB) do   -- the caravan of a visible ambush died: the killer is the robber squad
         if not am.done and am.b == e.fid and (key == am.ckey or dist(e.x, e.z, am.x, am.z) <= (P.ambush_match_radius or 3000)) then
           am.done = true; killer = am.a; amid = id; break
         end
       end
       if by == "player" and not amid then killer = nil end   -- the player was at the wreck and no ambush: nobody else is accused (rumour and grudge)
       pcall(RD.loss, e.fid, e.x, e.z)
-      C.emit({ type = "caravan_lost", a = e.fid, town_sid = ts, by = by, killer = killer, ambush = amid, x = e.x, z = e.z })   -- x,z: место остова (реплика отряда Nemesis)
+      C.emit({ type = "caravan_lost", a = e.fid, town_sid = ts, by = by, killer = killer, ambush = amid, x = e.x, z = e.z })   -- x,z: the wreck place (a Nemesis squad line)
       dlog(string.format("caravan lost: %s by=%s near %s killer=%s", tostring(e.fid), by, tostring(ts), tostring(killer)))
     end
   end
 end
 
----------------------------------------------------------------------------------------------- цены у торговцев
-local PO_DAY = { d = -1, seen = {} }   -- день последней чистки S.tgm.po
-local price_orig = {}   -- исходный множитель по строковому ID отряда (userdata из множеств каждый раз новые — ключом быть не могут)
--- TGM (2026-11-14): проба ТОЛЬКО ЧТЕНИЯ родной таблицы цен города (Town.tradeGoodsMults, ogre_unordered_map<GameData*, float>) — раз за сессию,
--- у первого торговца рядом: доступна ли из Lua и что в ней. Цель — перенести наши цены с priceMultWhenITrade на родной мап (виден в окне торговли).
--- B5 (2026-11-15): Ownerships._homeTown — TownBase, поле tradeGoodsMults есть только у Town (BindingsReference: Town / TownBase).
--- Приведение — родной виртуальный TownBase:isTown() -> Town (nil у гнезда). Источники города по очереди: дом отряда, город, где стоит
--- отряд (Platoon:getCurrentTownLocation), где стоит торговец (Character:getCurrentTownLocation). Проба — до P.tgm_tries торговцев.
+---------------------------------------------------------------------------------------------- prices at traders
+local PO_DAY = { d = -1, seen = {} }   -- day of the last cleaning of S.tgm.po
+local price_orig = {}   -- the original multiplier by the squad string ID (userdata from sets are new every time - they cannot be a key)
+-- TGM (2026-11-14): a READ-ONLY probe of the town's native price table (Town.tradeGoodsMults, ogre_unordered_map<GameData*, float>) - once per session,
+-- at the first trader nearby: is it available from Lua and what is in it. The goal is to move our prices from priceMultWhenITrade to the native map (seen in the trade window).
+-- B5 (2026-11-15): Ownerships._homeTown is a TownBase, the field tradeGoodsMults exists only in Town (BindingsReference: Town / TownBase).
+-- The cast is the native virtual TownBase:isTown() -> Town (nil for a nest). The town sources in turn: the squad's home, the town where the
+-- squad stands (Platoon:getCurrentTownLocation), where the trader stands (Character:getCurrentTownLocation). The probe - up to P.tgm_tries traders.
 local TGM = { done = false, tries = 0, ok = false, tried = {} }
 function TGM.town_of(pl, ch)
   local why = {}
@@ -2361,7 +2361,7 @@ function TGM.name(t)
   local ok, nm = pcall(function() local gd = t:getGameData(); return gd and (gd.name or gd.stringID) end)
   return tostring(ok and nm or "?")
 end
--- чтение родного мапа: n записей, до 3 примеров, тип контейнера (userdata/table — от него зависит способ записи)
+-- reading the native map: n records, up to 3 examples, the container type (userdata/table - the way to write depends on it)
 function TGM.read(t)
   local m = t.tradeGoodsMults
   if m == nil then return nil, "tradeGoodsMults = nil" end
@@ -2377,15 +2377,15 @@ function TGM.read(t)
   if not okp then return nil, string.format("tradeGoodsMults %s (%s), pairs failed: %s", type(m), caps, tostring(perr)) end
   return n, string.format("tradeGoodsMults %s (%s) entries=%d %s", type(m), caps, n, table.concat(ex, ", "))
 end
--- R1: запись разрешена после «TGM probe OK» в этой сессии, пока проверка первой записи не провалилась; P.tgm_write = false — выключено
+-- R1: a write is allowed after "TGM probe OK" in this session, until the check of the first write failed; P.tgm_write = false - off
 function TGM.can_write() return P.tgm_write ~= false and TGM.ok and TGM.wok ~= false end
--- запись множителя товара (gd = GameData вещи); m — уже прочитанный мап (копию-таблицу вызывающий возвращает полю сам)
+-- writing a good's multiplier (gd = the item's GameData); m - the already read map (the caller returns the copy-table to the field itself)
 function TGM.set(t, gd, v, m)
   if not (TGM.can_write() and t and gd and type(v) == "number") then return false end
   return (pcall(function()
     local mm = m or t.tradeGoodsMults
     mm[gd] = v
-    if not m and type(mm) == "table" then t.tradeGoodsMults = mm end   -- биндинг отдал копию: вернуть целиком
+    if not m and type(mm) == "table" then t.tradeGoodsMults = mm end   -- the binding gave a copy: put it back whole
   end))
 end
 function TGM.probe(pl, ch)
@@ -2419,13 +2419,13 @@ function TGM.probe(pl, ch)
   end
   return okr, res
 end
--- R1 (2026-11-15): склад города -> родные цены товара. После «TGM probe OK» в этой сессии и проверки первой записи (обратное чтение,
--- крэш-сторож tgm_write) город у торговцев рядом с игроком получает Town.tradeGoodsMults[вещь] = родной множитель x цена категории:
--- KMM_Stock.price_x (уровень к норме, осада; контрабанда - по вещи из cat_items) x C.price_mult(владелец: война, голод, богатство), пределы tgm_min..tgm_max.
--- Пересчёт раз в tgm_hours игровых часов шагом tgm_smooth к цели; новая корзина склада (дефицит/избыток/осада) и первый заход — сразу.
--- Город с TGM: priceMultWhenITrade его торговцев — исходный (без двойного счёта); иначе прежний общий множитель (фолбэк).
--- Родные значения (не 1) — в S.tgm.o[tsid][sid] при первом заходе, дальше берутся оттуда: если движок сохранит наши цены, они не накопятся.
--- Ограничение: вещи нового владельца города (смена культуры) считаются с родным множителем 1.
+-- R1 (2026-11-15): town store -> native good prices. After "TGM probe OK" in this session and the check of the first write (read back,
+-- crash guard tgm_write) the town at traders near the player gets Town.tradeGoodsMults[item] = the native multiplier x the category price:
+-- KMM_Stock.price_x (level to norm, siege; contraband - by item from cat_items) x C.price_mult(owner: war, hunger, wealth), limits tgm_min..tgm_max.
+-- Recount once per tgm_hours game hours with step tgm_smooth toward the target; a new store basket (deficit/surplus/siege) and the first visit - at once.
+-- A town with TGM: its traders' priceMultWhenITrade is the original (no double count); otherwise the old shared multiplier (fallback).
+-- Native values (not 1) - in S.tgm.o[tsid][sid] at the first visit, later taken from there: if the engine saves our prices, they will not accumulate.
+-- Limit: items of a town's new owner (a culture change) are counted with the native multiplier 1.
 TGM.T, TGM.GD, TGM.st = {}, {}, { towns = 0, writes = 0, updates = 0, events = 0 }
 function TGM.hours()
   local ok, h = pcall(function() return getGameWorld():getTimeStamp_inGameHours():getTotalHours() end)
@@ -2433,7 +2433,7 @@ function TGM.hours()
   local ok2, d = pcall(function() return C.state().last_day or 0 end)
   return (ok2 and tonumber(d) or 0) * 24
 end
-function TGM.town_for(pl, ch, tsid)   -- Town именно этого города (как KMM_Stock.town_of): здесь торговец / отряд / дом
+function TGM.town_for(pl, ch, tsid)   -- the Town of exactly this town (as KMM_Stock.town_of): the trader / squad / home here
   for _, f in ipairs({ function() return ch and ch:getCurrentTownLocation() end, function() return pl:getCurrentTownLocation() end,
                        function() return pl:getOwnerships()._homeTown end }) do
     local ok, t = pcall(function()
@@ -2452,7 +2452,7 @@ function TGM.gd(sid, ty)
   end
   return g or nil
 end
-function TGM.verify(twn, gd, sid, v)   -- первая запись сессии под крэш-сторожем: обратное чтение и родной getLocalTradePriceMult
+function TGM.verify(twn, gd, sid, v)   -- the first write of the session under the crash guard: read back and the native getLocalTradePriceMult
   local okw, rb, lm = false, nil, nil
   local ran = probe_call("tgm_write", function()
     okw = TGM.set(twn, gd, v)
@@ -2464,14 +2464,14 @@ function TGM.verify(twn, gd, sid, v)   -- первая запись сессии
     tostring(rb), tostring(lm), ran and "" or " (crash guard: tgm_write off)"))
   return TGM.wok
 end
--- родной множитель вещи в городе: из S.tgm.o (город уже обследован) или с живого мапа при первом заходе (не 1 — запомнить)
+-- the native multiplier of an item in a town: from S.tgm.o (the town is already surveyed) or from the live map at the first visit (not 1 - remember)
 function TGM.orig(rec, PS, tsid, sid, gd, m, t)
   local o = rec.o[sid]
   if o then return o end
   if PS.w[tsid] then
     o = (PS.o[tsid] or {})[sid] or 1
     local smp = PS.s[tsid]
-    if not TGM.persist_told and smp and smp[1] == sid then   -- однократно за сессию: сохраняет ли движок наши цены в сейве
+    if not TGM.persist_told and smp and smp[1] == sid then   -- once per session: does the engine save our prices in the save
       TGM.persist_told = true
       local okv, v = pcall(function() return m[gd] end)
       local kept = okv and tonumber(v) and math.abs(v - smp[2]) < 1e-3 and math.abs(smp[2] - o) > 1e-3
@@ -2485,7 +2485,7 @@ function TGM.orig(rec, PS, tsid, sid, gd, m, t)
   rec.o[sid] = o
   return o
 end
--- ORE4: сырая медь (Copper, 42158) в лавочные списки склада не входит, но цена её - цена руды: добавляется к категории metal
+-- ORE4: raw copper (Copper, 42158) is not in the store's shop lists, but its price is the ore price: added to category metal
 TGM.ORE_ADD = {}
 function TGM.with_ore(items)
   local c = TGM.ORE_ADD[items]
@@ -2499,12 +2499,12 @@ function TGM.with_ore(items)
   TGM.ORE_ADD[items] = c
   return c
 end
-function TGM.apply(tsid, pl, ch, fid)   -- true: цены этого города ведёт родной мап (общий множитель торговцу не нужен)
+function TGM.apply(tsid, pl, ch, fid)   -- true: the prices of this town are run by the native map (the trader needs no shared multiplier)
   if not TGM.can_write() then return false end
   local K = rawget(_G, "KMM_Stock")
   local S = C.state()
   if not (K and K.price_x and K.cat_items and S) then return false end
-  if TGM.S ~= S or TGM.E ~= PACE.epoch() then TGM.S, TGM.E, TGM.T = S, PACE.epoch(), {} end   -- загрузка другого сейва/мира: записи сессии не переносим
+  if TGM.S ~= S or TGM.E ~= PACE.epoch() then TGM.S, TGM.E, TGM.T = S, PACE.epoch(), {} end   -- another save/world loaded: session records are not carried over
   local rec = TGM.T[tsid]
   local h = TGM.hours()
   local px = K.price_x(tsid)
@@ -2514,7 +2514,7 @@ function TGM.apply(tsid, pl, ch, fid)   -- true: цены этого город�
   local okm, m = pcall(function() return t and t.tradeGoodsMults end)
   if not (okm and m) then return rec and rec.live or false end
   if not rec then rec = { f = {}, o = {}, live = false }; TGM.T[tsid] = rec; TGM.st.towns = TGM.st.towns + 1 end
-  local snap = rec.sig == nil or rec.sig ~= px.sig   -- первый заход или событие склада: сразу к цели
+  local snap = rec.sig == nil or rec.sig ~= px.sig   -- the first visit or a store event: at once to the target
   if rec.sig ~= nil and rec.sig ~= px.sig then TGM.st.events = TGM.st.events + 1 end
   S.tgm = type(S.tgm) == "table" and S.tgm or {}
   local PS = S.tgm
@@ -2524,7 +2524,7 @@ function TGM.apply(tsid, pl, ch, fid)   -- true: цены этого город�
   local fac = 1
   do local okf, v = pcall(C.price_mult, owner); if okf and tonumber(v) then fac = v end end
   local lo, hi, ops, nw, done = P.tgm_min or 0.6, P.tgm_max or 1.8, P.tgm_ops or 240, 0, true
-  local mm = 1   -- ORE4: руда и слитки (категория metal) - по цене металла мира и нехватке владельца (C.metal_mult), до tgm_metal_max
+  local mm = 1   -- ORE4: ore and ingots (category metal) - by the world's metal price and the owner's shortage (C.metal_mult), up to tgm_metal_max
   do local okq, v = pcall(C.metal_mult, owner); if okq and tonumber(v) then mm = v end end
   local parts = {}
   for _, c in ipairs(K.CATS or {}) do
@@ -2539,7 +2539,7 @@ function TGM.apply(tsid, pl, ch, fid)   -- true: цены этого город�
       if not cur or math.abs(nf - cur) >= 0.01 then
         local items = K.cat_items(tsid, c) or {}
         if c == "metal" then items = TGM.with_ore(items) end
-        if nw > 0 and nw + #items > ops then done = false; break end   -- бюджет прохода: остаток категорий — в следующий
+        if nw > 0 and nw + #items > ops then done = false; break end   -- the pass budget: the rest of the categories - in the next one
         for _, it in ipairs(items) do
           local sid = it[1]
           local gd = TGM.gd(sid, it[2])
@@ -2555,7 +2555,7 @@ function TGM.apply(tsid, pl, ch, fid)   -- true: цены этого город�
               return false
             end
             nw = nw + 1; stats.price_writes = (stats.price_writes or 0) + 1
-            local smp = PS.s[tsid]   -- образец для «TGM persist»: вещь с самым заметным сдвигом
+            local smp = PS.s[tsid]   -- a sample for "TGM persist": the item with the most noticeable shift
             if not smp or smp[1] == sid or math.abs(mx - 1) > math.abs((smp[3] or 1) - 1) then PS.s[tsid] = { sid, val, mx } end
           end
         end
@@ -2564,7 +2564,7 @@ function TGM.apply(tsid, pl, ch, fid)   -- true: цены этого город�
       parts[#parts + 1] = string.format("%s=%.2f", c, rec.f[c] or nf)
     end
   end
-  if type(m) == "table" then pcall(function() t.tradeGoodsMults = m end) end   -- биндинг отдал копию: вернуть целиком
+  if type(m) == "table" then pcall(function() t.tradeGoodsMults = m end) end   -- the binding gave a copy: put it back whole
   TGM.st.writes = TGM.st.writes + nw
   rec.live = true
   if done then
@@ -2581,14 +2581,14 @@ end
 local function prices(px, pz, snap)
   if not P.price_enabled then return end
   snap = snap or get_snap(snap_ttl())
-  local seen = {}   -- множитель — свойство платуна: один раз на платун за проход
+  local seen = {}   -- the multiplier is a property of the platoon: once per platoon per pass
   local rad = P.price_radius or 9000
   for _, r in ipairs(snap.list) do
     local key, pl, fid = r.pkey, r.pl, r.fid
     if key ~= "" and pl and fid and not seen[key] and dist(px, pz, r.x, r.z) <= rad then
       seen[key] = true
-      -- исходный множитель торговца живёт в сейве (S.tgm.po[key] = {v, d}): если движок сохранил нашу запись, новая сессия не примет её за исходное и не умножит снова.
-      -- Только торговцы; запись, не виденная 30 дней, снимается (раз в день).
+            -- the trader's original multiplier lives in the save (S.tgm.po[key] = {v, d}): if the engine saved our write, a new session will not take it for the original and will not multiply again.
+            -- Traders only; a record not seen for 30 days is removed (once per day).
       local trd = pkf(r, "trader")
       local day = NAT.day()
       if price_orig[key] == nil or (trd and PO_DAY.seen[key] ~= day) then
@@ -2608,8 +2608,8 @@ local function prices(px, pz, snap)
           price_orig[key] = pl.priceMultWhenITrade or 1
         end
       end
-      if not TGM.done and not TGM.tried[key] then TGM.tried[key] = true; TGM.probe(pl, r.ch) end   -- разные торговцы, не один и тот же
-      local mult = C.price_mult(fid)   -- полка своего города (склад): дефицит дороже, избыток дешевле
+      if not TGM.done and not TGM.tried[key] then TGM.tried[key] = true; TGM.probe(pl, r.ch) end   -- different traders, not the same one
+      local mult = C.price_mult(fid)   -- the shelf of its own town (store): a deficit costs more, a surplus less
       if C.price_mult_town and _G.KMM_Stock and KMM_Stock.town_of then
         local tsid = KMM_Stock.town_of(r.ch)
         local oka, act = false, false
@@ -2617,7 +2617,7 @@ local function prices(px, pz, snap)
           oka, act = pcall(TGM.apply, tsid, pl, r.ch, fid)
           if not oka then TGM.wok = false; dlog("TGM write FAIL: apply error " .. tostring(act) .. " (fallback priceMultWhenITrade)"); act = false end
         end
-        if act then mult = 1   -- R1: цены города на родном мапе — без общего множителя
+        if act then mult = 1   -- R1: town prices on the native map - without the shared multiplier
         elseif tsid then mult = C.price_mult_town(fid, tsid) or mult end
       end
       local want = price_orig[key] * mult
@@ -2626,7 +2626,7 @@ local function prices(px, pz, snap)
   end
 end
 
----------------------------------------------------------------------------------------------- база игрока (для мотивированных рейдов)
+---------------------------------------------------------------------------------------------- the player's base (for motivated raids)
 local function base_track()
   local pc = player_char()
   if not pc then return end
@@ -2640,7 +2640,7 @@ local function base_track()
   local money = own:getMoney() or 0
   local nchars = 0
   pcall(function() for _ in pairs(getPlayerInterface():getAllPlayerCharacters()) do nchars = nchars + 1 end end)
-  local ov = 0   -- ORE4: работающий рудник делает аванпост богаче для бандитов (C.base_ore: recent/4 + 10 x автобуры, с затуханием)
+  local ov = 0   -- ORE4: a working mine makes an outpost richer for bandits (C.base_ore: recent/4 + 10 x auto drills, with decay)
   pcall(function() local O = C.base_ore and C.base_ore(); if O and tonumber(O.value) then ov = O.value end end)
   if NAT.walled(x, z) then
     local S = C.state()
@@ -2650,13 +2650,13 @@ local function base_track()
   C.set_base(x, z, 40 + money / 200 + nchars * 4 + ov, 10 + nchars * 6)
 end
 
----------------------------------------------------------------------------------------------- первый час новой игры
+---------------------------------------------------------------------------------------------- the first hour of a new game
 local first_hour_done = false
 local function first_hour(px, pz)
   if first_hour_done then return end
   first_hour_done = true
   local S = C.state()
-  if (S.last_day or 0) > 3 then return end   -- загруженный старый мир: только обычные следы
+  if (S.last_day or 0) > 3 then return end   -- a loaded old world: only ordinary traces
   local near = {}
   for fid, e in pairs(TR.factions) do
     local x, z = C.fpos(fid)
@@ -2665,14 +2665,14 @@ local function first_hour(px, pz)
   end
   table.sort(near, function(a, b) return a.d < b.d end)
   local jobs = {}
-  -- порядок: сперва то, что даёт шанс (разорённый караван — лут; беженцы — весть), потом война, отряд фракции — последним и за воротами
-  -- силы и богатства (poor_gate: ждёт, пока отряд игрока нищ и слаб, не дольше first_hour_poor_seconds, потом отменён)
+    -- order: first what gives a chance (a plundered caravan - loot; refugees - news), then war, the faction squad - last and behind the gates
+    -- of strength and wealth (poor_gate: waits while the player's squad is poor and weak, no longer than first_hour_poor_seconds, then cancelled)
   for _, a in ipairs(near) do if TR.caravans[a.fid] then jobs[#jobs + 1] = { kind = "caravan", fid = a.fid, why = "first hour: road ambush" }; break end end   -- 1)
-  local poor, pw   -- 2) беженцы из самого бедного соседа
+  local poor, pw   -- 2) refugees from the poorest neighbour
   for _, a in ipairs(near) do local w = S.F[a.fid].wealth / math.max(1, S.F[a.fid].wealth0); if TR.factions[a.fid].refugees and (not pw or w < pw) then poor, pw = a, w end end
   if poor then jobs[#jobs + 1] = { kind = "refugees", fid = poor.fid, tx = poor.x, tz = poor.z, why = "first hour: hardship" } end
   local col
-  for _, a in ipairs(near) do   -- 3) колонна на войну: ближайшая пара в смертельной вражде
+  for _, a in ipairs(near) do   -- 3) a war column: the nearest pair in deadly enmity
     for _, b in ipairs(near) do
       if not col and a.fid ~= b.fid and C.rel(a.fid, b.fid) <= -50 then col = { kind = "column", fid = a.fid, enemy = b.fid, tx = b.x, tz = b.z, why = "first hour: war" } end
     end
@@ -2688,15 +2688,15 @@ local function first_hour(px, pz)
        tostring(PACE.poor())))
 end
 
----------------------------------------------------------------------------------------------- видимые события (шина → отряд рядом с игроком)
--- trade_for/treaty trade → живой торговый отряд фракции между игроком и городом; refugees → беженцы; relic_salvage → отряд у руин/города;
--- smuggle_run → малый отряд T0 фракции у города. Подписка на шину, очередь ≤16, события старше 10 игровых дней выбрасываются.
--- Лимиты: ≤1 спавн на 60 с, ≤4 живых наших (TTL), общие min_gap/max_per_day Traces. Нет живого каравана-шаблона/персонажей → тип пропущен.
+---------------------------------------------------------------------------------------------- visible events (bus -> a squad near the player)
+-- trade_for/treaty trade -> a live trading squad of the faction between the player and the town; refugees -> refugees; relic_salvage -> a squad at the ruins/town;
+-- smuggle_run -> a small T0 squad of the faction at the town. A subscription to the bus, the queue <= 16, events older than 10 game days are thrown out.
+-- Limits: <= 1 spawn per 60 s, <= 4 live of ours (TTL), the shared Traces min_gap/max_per_day. No live caravan template/characters -> the type is skipped.
 local VQ, VSEEN, VLIVE, vsub = {}, {}, {}, nil
 local vlast = -1000
 local VKIND = { trade_route = "vcaravan", trade_for = "vcaravan", refugees = "vrefugees", relic_salvage = "vexpedition", smuggle_run = "vsmuggle", slaves_freed = "vfreed" }
 local function vday() local ok, d = pcall(function() return C.state().last_day or 0 end); return ok and d or 0 end
-local ALQ = {}   -- town_alarm эфемерен (не в S.events): копим из подписки, разбираем в такте событий
+local ALQ = {}   -- town_alarm is ephemeral (not in S.events): we accumulate from the subscription, sort out in the event tick
 local function visible_push(ev)
   if ev.type == "town_alarm" or ev.type == "recruited" or ev.type == "pilgrimage" or ev.type == "goal_done" then   -- separate caps: alarms never starve the bus-only exit events
     local n, cap = 0, (ev.type == "town_alarm") and 4 or 8
@@ -2710,7 +2710,7 @@ local function visible_push(ev)
   local key = kind .. "|" .. tostring(ev.a) .. "|" .. tostring(ev.town_sid or ev.town_name or "")
   if ev.id and VSEEN["id" .. tostring(ev.id)] then return end
   if ev.id then VSEEN["id" .. tostring(ev.id)] = true end
-  for _, q in ipairs(VQ) do if q.key == key then return end end   -- дубль
+  for _, q in ipairs(VQ) do if q.key == key then return end end   -- duplicate
   local d = vday()
   if VSEEN[key] and d - VSEEN[key] < 10 then return end
   for i = #VQ, 1, -1 do if d - VQ[i].day > 10 then table.remove(VQ, i) end end
@@ -2754,7 +2754,7 @@ local function visible_materialize(px, pz, py)
     if ex and dist(px, pz, ex, ez) <= R then
       local fid, ok = ev.a, false
       local pcs = pc_xz()
-      local function at_event(j)   -- у места события, если оно вне видимости; иначе любая допустимая точка (отряд придёт сам)
+      local function at_event(j)   -- at the event place if it is out of sight; otherwise any valid point (the squad will come itself)
         local x, z = pick_unseen(pcs, function() return ex + math.random(-j, j), ez + math.random(-j, j) end)
         if x then return x, z end
         return pick_any(pcs)
@@ -2762,16 +2762,16 @@ local function visible_materialize(px, pz, py)
       local nopoint = false
       if q.kind == "vcaravan" then
         local sid = TR.live_caravans and TR.live_caravans[fid]
-        if sid then   -- на дороге к городу-источнику: направление от игрока к городу
+        if sid then   -- on the road to the source town: the direction from the player to the town
           local sx, sz = pick_unseen(pcs, line_gen(pcs, ex, ez))
           if not sx then sx, sz = pick_any(pcs) end
           if sx then
-            local plan = roads_on("caravans") and C.road_plan("caravan", fid, { x = ex, z = ez, fids = TR.live_caravans }) or nil   -- ROADS: груз из избытка в дефицит
+            local plan = roads_on("caravans") and C.road_plan("caravan", fid, { x = ex, z = ez, fids = TR.live_caravans }) or nil   -- ROADS: cargo from a surplus to a deficit
             local ctt = dest_town(plan, fid) or town_of(fid, ex, ez)
             local pl, sk
             pl, ctt, sk = spawn(fid, sid, sx, py, sz, 3, nil, ctt)
             PACE.label(pl, "caravan", fid, { ev = ev.id })
-            local led = plan and ctt and NAT.apply(pl, "caravan", fid, nil, true)   -- U1: караван с грузом — постоянный отряд ядра
+            local led = plan and ctt and NAT.apply(pl, "caravan", fid, nil, true)   -- U1: a caravan with cargo - a permanent core squad
             if plan and ctt then trv_register("caravan", fid, pl, sx, sz, plan, C.road_depart(plan), nil, nil, led) end
             if plan and ctt and pl then local hzv = RD.gate("caravan", fid, sx, sz, plan, nil); if hzv ~= "go" then pcall(RD.escort, fid, sx, sz, py, ctt) end end
             ok = pl ~= nil
@@ -2797,7 +2797,7 @@ local function visible_materialize(px, pz, py)
             if sk == "spawn" then nopoint = true end
           else nopoint = true end
         end
-      elseif q.kind == "vfreed" then   -- освободители ведут отбитых пленников к своему городу: колонна + малый конвой
+      elseif q.kind == "vfreed" then   -- liberators lead rescued captives to their town: a column + a small escort
         local rs = TR.factions[fid] and TR.factions[fid].refugees
         local es = tier_sid(fid, 0, true)
         if rs then
@@ -2821,13 +2821,13 @@ local function visible_materialize(px, pz, py)
           if sx then local epl, _, sk = spawn(fid, sid, sx, py, sz, 3, nil, nil); PACE.label(epl, "expedition", fid, { ev = ev.id }); ok = epl ~= nil; if sk == "spawn" then nopoint = true end else nopoint = true end
         end
       elseif q.kind == "vsmuggle" then
-        local sid = tier_sid(fid, -9)   -- самый бедный тир фракции: малый отряд без блеска
+        local sid = tier_sid(fid, -9)   -- the faction's poorest tier: a small squad without shine
         if sid then
           local sx, sz = at_event(400)
           if sx then local spl, _, sk = spawn(fid, sid, sx, py, sz, 2, nil, nil); PACE.label(spl, "smugglers", fid, { ev = ev.id }); ok = spl ~= nil; if sk == "spawn" then nopoint = true end else nopoint = true end
         end
       end
-      if nopoint then return end   -- нет допустимой точки: остаётся в очереди, повтор в следующем тике (не ближе)
+      if nopoint then return end   -- no valid point: stays in the queue, retry in the next tick (not closer)
       table.remove(VQ, i)
       if ok then
         VSEEN[q.key] = vday(); vlast = now; last_spawn = now; day_count = day_count + 1; PACE.took({ tag = q.kind }, now)
@@ -2841,10 +2841,10 @@ local function visible_materialize(px, pz, py)
   end
 end
 
----------------------------------------------------------------------------------------------- ВИДИМАЯ ЗАСАДА
--- Дирижёр (waylay) спрашивает probe: игрок рядом с городом жертвы → пара (караван жертвы + бедный отряд грабителя) на дороге к городу.
--- Грабителям задана цель — лидер каравана (AItarget / Character:attackTarget), бой решает Kenshi. Итог: гибель каравана → caravan_lost
--- (killer = грабитель, в lost_scan); грабители погибли/бежали при живом караване → waylay_repelled. Нет итога — дирижёр по таймауту.
+---------------------------------------------------------------------------------------------- VISIBLE AMBUSH
+-- The conductor (waylay) asks probe: the player is near the victim's town -> a pair (the victim's caravan + a poor robber squad) on the road to the town.
+-- The robbers are given a target - the caravan leader (AItarget / Character:attackTarget), the fight is decided by Kenshi. Result: caravan death -> caravan_lost
+-- (killer = the robber, in lost_scan); the robbers died/fled with the caravan alive -> waylay_repelled. No result - the conductor by timeout.
 local function amb_probe(a, b, tsid, id)
   if not (TR and P.enabled) or P.ambush_enabled == false then return false end
   local px, pz = PXZ[1], PXZ[2]
@@ -2861,11 +2861,11 @@ local function amb_probe(a, b, tsid, id)
   AQ[1] = { id = id, a = a, b = b, tsid = tsid, ex = I.x, ez = I.z, t = now }
   return true
 end
--- Планирование засады. Маршрут каравана: город жертвы (ex,ez) -> другой город её фракции (dest). Режимы:
---  "wait"  - засада заранее: грабители стоят в допустимой точке на маршруте (30-70%), караван стартует тоже вне видимости на том же маршруте
---            ближе к городу и идёт через эту точку к пункту назначения (встреча сама);
---  "track" - выслеживание: нет допустимой точки на маршруте -> караван в допустимой точке (на пути к городу или вокруг игрока),
---            грабители в другой допустимой точке и целью получают лидера каравана.
+-- Ambush planning. Caravan route: the victim's town (ex,ez) -> another town of its faction (dest). Modes:
+--  "wait"  - an ambush in advance: the robbers stand at a valid point on the route (30-70%), the caravan also starts out of sight on the same route
+--            closer to the town and goes through this point to the destination (the meeting happens by itself);
+--  "track" - tracking: no valid point on the route -> the caravan at a valid point (on the way to the town or around the player),
+--            the robbers at another valid point and get the caravan leader as the target.
 local function amb_plan(job, pcs)
   local dx, dz, dtown
   local okt, list = pcall(function() return C.towns() end)
@@ -2881,7 +2881,7 @@ local function amb_plan(job, pcs)
   end
   local nearest = cands[1]
   dx, dz = nearest and nearest[1], nearest and nearest[2]
-  -- ROADS: память дорог игрока - засада выбирает маршрут, проходящий через частые клетки игрока; сменил путь - засады отстают
+    -- ROADS: the player's road memory - the ambush chooses a route passing through the player's frequent cells; if he changed the path - the ambushes lag behind
   local R = RP()
   local heat_on = roads_on("grid") and C.road_route_heat and #(C.road_grid() or {}) > 0
   if heat_on and nearest then
@@ -2893,7 +2893,7 @@ local function amb_plan(job, pcs)
     if bh > 0 then dx, dz = cands[bi][1], cands[bi][2] end
     local total = 0
     for _, g in ipairs(C.road_grid()) do total = total + g.w end
-    if total >= (R.grid_mature or 4) and math.max(0, bh) < (R.cold or 0.3) and math.random() > (R.cold_accept or 0.4) then dx = nil end   -- холодный маршрут: выслеживание вместо засады заранее
+    if total >= (R.grid_mature or 4) and math.max(0, bh) < (R.cold or 0.3) and math.random() > (R.cold_accept or 0.4) then dx = nil end   -- a cold route: tracking instead of an ambush in advance
   end
   if dx then
     dtown = town_of(job.b, dx, dz)
@@ -2904,7 +2904,7 @@ local function amb_plan(job, pcs)
     for _ = 1, (P.unseen_tries or 8) do
       local f = 0.3 + math.random() * 0.4
       local mx, mz = job.ex + (dx - job.ex) * f, job.ez + (dz - job.ez) * f
-      local cx, cz = mx - ux * back, mz - uz * back   -- караван стартует позади точки засады
+      local cx, cz = mx - ux * back, mz - uz * back   -- the caravan starts behind the ambush point
       if unseen_ok(mx, mz, pcs) and unseen_ok(cx, cz, pcs) then
         local h = heat_on and C.road_heat(mx, mz) or 0
         if not best or h > best[5] then best = { cx, cz, mx, mz, h } end
@@ -2927,7 +2927,7 @@ local function amb_materialize(px, pz, py)
   local now = os.clock()
   if now - job.t > (P.ambush_queue_seconds or 120) or dist(px, pz, job.ex, job.ez) > (P.ambush_radius or P.visible_radius or 6000) then table.remove(AQ, 1); return end
   if now - vlast < (P.visible_gap_seconds or 60) or now - last_spawn < (P.min_gap_seconds or 75) then return end
-  if PACE.blocked({ tag = "ambush" }, now) then return end   -- PACE: засада не сразу после другой враждебной встречи (ждёт в AQ до ambush_queue_seconds)
+  if PACE.blocked({ tag = "ambush" }, now) then return end   -- PACE: an ambush not right after another hostile meeting (waits in AQ up to ambush_queue_seconds)
   local live = 0
   for i = #VLIVE, 1, -1 do if now > VLIVE[i] then table.remove(VLIVE, i) else live = live + 1 end end
   if live + 2 > (P.visible_max_live or 4) then return end
@@ -2935,30 +2935,30 @@ local function amb_materialize(px, pz, py)
   if not (csid and rsid) then table.remove(AQ, 1); return end
   local pcs = pc_xz()
   local mode, cx, cz, rx, rz, dtown = amb_plan(job, pcs)
-  if not mode then return end   -- нет допустимой точки вне видимости: не спавним ближе, ждём (очередь живёт ambush_queue_seconds)
+  if not mode then return end   -- no valid point out of sight: we do not spawn closer, we wait (the queue lives ambush_queue_seconds)
   table.remove(AQ, 1)
   local cp = spawn(job.b, csid, cx, py, cz, 3, nil, dtown or town_of(job.b, job.ex, job.ez))
   local h = nil
-  if mode == "track" then pcall(function() h = cp:getSquadLeader():getHandle() end) end   -- выслеживание: цель - лидер каравана
-  local rp = spawn(job.a, rsid, rx, py, rz, P.ambush_size or 3, h, nil)                   -- засада заранее: стоят на месте
+  if mode == "track" then pcall(function() h = cp:getSquadLeader():getHandle() end) end   -- tracking: the target is the caravan leader
+  local rp = spawn(job.a, rsid, rx, py, rz, P.ambush_size or 3, h, nil)                   -- an ambush in advance: they stand still
   if not (cp and rp) then dlog(string.format("visible ambush skipped: %s / %s - no squad template", C.name(job.a), C.name(job.b))); return end
-  local led = h and NAT.apply(rp, "ambush", job.a, "assault", false)   -- U1: выслеживание — к отряду каравана ведёт ядро
+  local led = h and NAT.apply(rp, "ambush", job.a, "assault", false)   -- U1: tracking - the core leads them to the caravan squad
   AMB[job.id] = { id = job.id, a = job.a, b = job.b, x = rx, z = rz, t0 = now, mode = mode, ckey = cp and plat_key(cp), rkey = rp and plat_key(rp),
-                  nat = led or nil }   -- attackTarget остаётся поверх пакета: пакет враждебности не создаёт
+                  nat = led or nil }   -- attackTarget stays on top of the package: the package creates no hostility
   vlast = now; last_spawn = now; day_count = day_count + 1; PACE.took({ tag = "ambush" }, now)
   VLIVE[#VLIVE + 1] = now + (P.visible_ttl_seconds or 900); VLIVE[#VLIVE + 1] = now + (P.visible_ttl_seconds or 900)
   stats.spawned = stats.spawned + 2; stats.by_kind.vambush = (stats.by_kind.vambush or 0) + 1
   dlog(string.format("visible ambush: %s waylay %s near %s", C.name(job.a), C.name(job.b), tostring(job.tsid)))
 end
----------------------------------------------------------------------------------------------- TOWNLIFE: приход в город
--- Первые arrive_days игровых дней после старта/входа в новый район (ближайший город игрока сменился): к ближайшему городу игрока
--- по очереди приходят бродяги (T0 фракции, продают хлам), торговцы и караван (живой шаблон каравана). Охрану/владельцев не спавним.
--- Лимиты общие: min_gap, max_per_day, <= visible_max_live (4) живых; сверх этого - arrive_max отрядов на район, пауза arrive_gap_seconds.
----------------------------------------------------------------------------------------------- ПОГОДА (2026-11-13)
--- API: Character:getCurrentWeatherAffectStatus() -> WeatherAffecting (1 пыльная буря, 2 кислотный дождь, 3 огонь, 4 газ, 5 дождь; 0 нет),
--- :getCurrentWeatherAffectStrength() -> число. Читаем у персонажа игрока (раз в wx_check_seconds). Плохая = тип из wx_bad и сила >= wx_min_strength.
--- Плохая погода: путники приходят в ближайший город чаще (arrive_gap x wx_gap_mult, +wx_arrive_bonus отрядов, окно arrive_days снимается),
--- ambient/ext на дороге режутся (wx_road_skip / wx_ext_reject). После бури - волна выхода wx_wave_seconds с теми же ускорениями.
+---------------------------------------------------------------------------------------------- TOWNLIFE: arrival in a town
+-- For the first arrive_days game days after the start/entering a new area (the player's nearest town changed): to the player's nearest town
+-- in turn come wanderers (T0 of the faction, sell junk), traders and a caravan (a live caravan template). We do not spawn guards/owners.
+-- Shared limits: min_gap, max_per_day, <= visible_max_live (4) live; beyond that - arrive_max squads per area, pause arrive_gap_seconds.
+---------------------------------------------------------------------------------------------- WEATHER (2026-11-13)
+-- API: Character:getCurrentWeatherAffectStatus() -> WeatherAffecting (1 dust storm, 2 acid rain, 3 fire, 4 gas, 5 rain; 0 none),
+-- :getCurrentWeatherAffectStrength() -> number. Read at the player's character (once per wx_check_seconds). Bad = a type from wx_bad and strength >= wx_min_strength.
+-- Bad weather: travellers come to the nearest town more often (arrive_gap x wx_gap_mult, +wx_arrive_bonus squads, the arrive_days window is lifted),
+-- ambient/ext on the road are cut (wx_road_skip / wx_ext_reject). After a storm - an exit wave of wx_wave_seconds with the same speed-ups.
 local WX = { bad = false, str = 0, t = -1000, wave = -1000, was = false, n_bad = 0, n_wave = 0 }
 local function weather_check()
   if P.wx_enabled == false then WX.bad = false; return WX end
@@ -2968,17 +2968,17 @@ local function weather_check()
   local pc = player_char()
   if not pc then return WX end
   local ok, w, s = pcall(function() return pc:getCurrentWeatherAffectStatus(), pc:getCurrentWeatherAffectStrength() end)
-  if not ok or type(w) ~= "number" then return WX end   -- нет API/ошибка: погоду не учитываем
+  if not ok or type(w) ~= "number" then return WX end   -- no API/error: the weather is not taken into account
   s = tonumber(s) or 0
   local bad = false
   for _, b in ipairs(P.wx_bad or { 1, 2, 3, 4 }) do if b == w then bad = true end end
   bad = bad and s >= (P.wx_min_strength or 0.3)
   if bad and not WX.was then WX.n_bad = WX.n_bad + 1 end
-  if WX.was and not bad then WX.wave = now; WX.n_wave = WX.n_wave + 1 end   -- буря кончилась: волна
+  if WX.was and not bad then WX.wave = now; WX.n_wave = WX.n_wave + 1 end   -- the storm ended: a wave
   WX.was, WX.bad, WX.str = bad, bad, s
   return WX
 end
-local function weather_rush()   -- true: буря или волна после неё
+local function weather_rush()   -- true: a storm or the wave after it
   local w = weather_check()
   return w.bad or (os.clock() - w.wave) < (P.wx_wave_seconds or 240)
 end
@@ -2987,7 +2987,7 @@ local ARR_SEQ = { "vagrant", "trader", "vagrant", "caravan", "trader", "vagrant"
 local function arrive_materialize(px, pz, py)
   if P.arrive_enabled == false or NAT.full() then return end
   local now = os.clock()
-  if now - ARR.chk >= (P.arrive_check_seconds or 30) then   -- смена района: ближайший к игроку город (kind=city, не далее arrive_radius)
+  if now - ARR.chk >= (P.arrive_check_seconds or 30) then   -- area change: the town nearest to the player (kind=city, no farther than arrive_radius)
     ARR.chk = now
     local best, bd
     for _, t in ipairs(C.towns() or {}) do
@@ -3010,7 +3010,7 @@ local function arrive_materialize(px, pz, py)
   local town
   for _, t in ipairs(C.towns() or {}) do if t.sid == ARR.town then town = t; break end end
   local fid = town and town.owner
-  if not (fid and TR.factions[fid] and C.alive(fid)) then ARR.last = now; return end   -- свободный/павший город: следующий опрос позже
+  if not (fid and TR.factions[fid] and C.alive(fid)) then ARR.last = now; return end   -- a free/fallen town: the next poll later
   local kind = ARR_SEQ[(ARR.n % #ARR_SEQ) + 1]
   local sid, size = nil, 2
   if kind == "vagrant" then sid = tier_sid(fid, -9)
@@ -3021,19 +3021,19 @@ local function arrive_materialize(px, pz, py)
   local sx, sz = pick_any(pcs0)
   local qx, qz = NAT.site_pick(pcs0, town.x, town.z)   -- B2: the arrival starts at its own town when that lies in the window
   if qx then sx, sz = qx, qz end
-  if not sx then return end   -- нет допустимой точки вне видимости: повтор через опрос
+  if not sx then return end   -- no valid point out of sight: retry at the next poll
   local att = town_of(fid, town.x, town.z)
   local apl
   apl, att = spawn(fid, sid, sx, py, sz, size, nil, att)
-  if not apl then ARR.last = now; return end   -- нет шаблона: без счёта прихода, повтор через обычную паузу
-  if kind == "vagrant" and att then NAT.apply(apl, "arrive_vagrant", fid, "travel", false) end   -- U1: бедный отряд идёт в город сам (торговцы — пакет шаблона)
+  if not apl then ARR.last = now; return end   -- no template: without counting the arrival, retry after the usual pause
+  if kind == "vagrant" and att then NAT.apply(apl, "arrive_vagrant", fid, "travel", false) end   -- U1: a poor squad goes to the town by itself (traders - the template package)
   ARR.n, ARR.last, last_spawn, day_count = ARR.n + 1, now, now, day_count + 1
   VLIVE[#VLIVE + 1] = now + (P.visible_ttl_seconds or 900)
   stats.spawned = stats.spawned + 1
   stats.by_kind["arrive_" .. kind] = (stats.by_kind["arrive_" .. kind] or 0) + 1
   dlog(string.format("arrival %s: %s -> %s (%d of %d)", kind, C.name(fid), tostring(town.name or town.sid), ARR.n, P.arrive_max or 6))
 end
--- сведения по платунам (общие для amb_scan и br_scan): живые/мёртвые, фракция, торговый ли, первая позиция, позиция последнего живого, живые персонажи
+-- platoon information (shared by amb_scan and br_scan): live/dead, faction, trader or not, first position, position of the last live one, live characters
 local function kinfo(snap)
   local I = snap.traces_info
   if I then return I end
@@ -3121,11 +3121,11 @@ end
 local function amb_scan(px, pz, snap)
   if next(AMB) == nil then return end
   local now = os.clock()
-  local info = kinfo(snap or get_snap(snap_ttl()))   -- ключ платуна → { alive, dead, ax, az, fid, trader, chars }
+  local info = kinfo(snap or get_snap(snap_ttl()))   -- platoon key -> { alive, dead, ax, az, fid, trader, chars }
   for id, am in pairs(AMB) do
     if am.done or now - am.t0 > (P.ambush_ttl_seconds or 1200) then AMB[id] = nil
     else
-      for _, w in ipairs({ { "ckey", am.b, true }, { "rkey", am.a, false } }) do   -- ключ платуна не вернулся от spawn — ищем рядом с точкой засады
+      for _, w in ipairs({ { "ckey", am.b, true }, { "rkey", am.a, false } }) do   -- the platoon key did not come back from spawn - look near the ambush point
         if not am[w[1]] then
           for k, e in pairs(info) do
             if e.fid == w[2] and e.ax and dist(e.ax, e.az, am.x, am.z) <= 1500 and e.trader == w[3] then am[w[1]] = k; break end
@@ -3136,7 +3136,7 @@ local function amb_scan(px, pz, snap)
       if c and c.alive > 0 then am.cseen = true end
       if rr and rr.alive > 0 then am.rseen = true end
       local engage = am.mode ~= "wait" or (c and rr and c.ax and rr.ax and dist(c.ax, c.az, rr.ax, rr.az) <= (P.ambush_engage or 1500))
-      if c and c.alive > 0 and rr and rr.alive > 0 and not am.ordered and c.chars[1] and engage then   -- цель грабителям: враждебность задаём явно
+      if c and c.alive > 0 and rr and rr.alive > 0 and not am.ordered and c.chars[1] and engage then   -- a target for the robbers: we set hostility explicitly
         am.ordered = true
         for _, ch in ipairs(rr.chars) do pcall(function() ch:attackTarget(c.chars[1]) end) end
       end
@@ -3155,14 +3155,14 @@ local function amb_scan(px, pz, snap)
   end
 end
 
----------------------------------------------------------------------------------------------- ROBBERY: добыча NPC-отрядов рядом с игроком
--- До 12 отрядов, участвовавших в драке (рядом упали/мертвы чужие, драка не у игрока): снимок инвентаря → прирост = добыча.
--- Когда отряд покидает радиус игрока или исчезает — KMM_Conductor.loot_add(fid, cat, n, victim) + событие loot_carried (один раз на отряд).
--- Лучшая броня (по таблице gear_scores.json: sid → [score, group, flags]) надевается грабителем, а не уходит на продажу.
--- Оружие в руки берёт отдельный проход NAT.WPN (ниже) — по самим вещам и для всех загруженных NPC, а не только после драки.
+---------------------------------------------------------------------------------------------- ROBBERY: loot of NPC squads near the player
+-- Up to 12 squads that took part in a fight (nearby foreign ones fell/are dead, the fight is not at the player): an inventory snapshot -> growth = loot.
+-- When the squad leaves the player's radius or vanishes - KMM_Conductor.loot_add(fid, cat, n, victim) + the event loot_carried (once per squad).
+-- The best armour (by the gear_scores.json table: sid -> [score, group, flags]) is put on by the robber, not sold.
+-- A weapon into hands is taken by a separate pass NAT.WPN (below) - by the items themselves and for all loaded NPCs, not only after a fight.
 local LT, nlt, LREP, nrep = {}, 0, {}, 0
 local GS, GS_TRIED
-local gear_cd = {}        -- хендл → os.clock() последнего переодевания
+local gear_cd = {}        -- handle -> os.clock() of the last re-dressing
 local gstat = { equipped = 0, carried = 0, tracked = 0 }
 local cat_memo, ncm = {}, 0
 
@@ -3173,7 +3173,7 @@ local function gear_scores()
   GS = (type(t) == "table" and t.s) or nil
   return GS
 end
-local function item_cat(it)   -- категория вещи: списки KMM_Stock; неизвестное → lux (дорогое) или scrap
+local function item_cat(it)   -- item category: KMM_Stock lists; unknown -> lux (expensive) or scrap
   local gd = it:getGameData()
   local sid = gd and gd.stringID
   if not sid then return "scrap" end
@@ -3185,14 +3185,14 @@ local function item_cat(it)   -- категория вещи: списки KMM_S
   c = ok and r or nil
   if not c and ty == 2 then c = "weapons" elseif not c and ty == 3 then c = "armor" end
   if not c then
-    local okv, v = pcall(function() return it:getValueSingle(false) end)   -- у Item нет getValue (BindingsReference: InventoryItemBase.getValueSingle)
+    local okv, v = pcall(function() return it:getValueSingle(false) end)   -- Item has no getValue (BindingsReference: InventoryItemBase.getValueSingle)
     c = (okv and tonumber(v) or 0) >= (P.loot_lux_value or 500) and "lux" or "scrap"
   end
   if ncm > 2000 then cat_memo, ncm = {}, 0 end
   cat_memo[sid] = c; ncm = ncm + 1
   return c
 end
-local function inv_snapshot(inv)   -- { категория = единиц } по всему инвентарю (надетое тоже)
+local function inv_snapshot(inv)   -- { category = units } over the whole inventory (worn too)
   local snap = {}
   for _, it in ipairs(inv:getAllItems()) do
     local c = item_cat(it)
@@ -3201,15 +3201,15 @@ local function inv_snapshot(inv)   -- { категория = единиц } по
   return snap
 end
 local function race_name(ch)
-  local ok, r = pcall(function() local x = ch:getRace(); return tostring((x.data and x.data.name) or x.name or "") end)   -- RaceData: имя в .data.name (save_replay 2026-11-13); x.name - заглушки тестов
+  local ok, r = pcall(function() local x = ch:getRace(); return tostring((x.data and x.data.name) or x.name or "") end)   -- RaceData: the name is in .data.name (save_replay 2026-11-13); x.name - test stubs
   return ok and r:lower() or ""
 end
 
--- T-006/T-013: в цивилизованном городе (стены KC.town_walls_r; не руины, гнёзда, башни, лагеря, форпосты реликтовых) не надевать вещь выше
--- потолка бара (rules/streams/wardrobe.json place_caps.bar; список sid - traces.json place_cap.over, его пишет tools/streams/traces.py) и
--- брать шаблон отряда с урезанным снаряжением (place_cap.templates: sid -> sid варианта). Координаты городов статичны: список строится один раз.
-NAT.GEAR = {}   -- over: set sid (false - нет данных), towns: { {x, z, r, name} }, n: счётчики; поле NAT, а не локальная: у главной функции лимит 200 локальных
-function NAT.GEAR.civil(info, owner)   -- город с жилыми стенами: тип из KC.WALLED, не руина, хозяин не реликтовая фракция
+-- T-006/T-013: in a civilized town (walls KC.town_walls_r; not ruins, nests, towers, camps, outposts of relic factions) do not put on an item above
+-- the bar ceiling (rules/streams/wardrobe.json place_caps.bar; the sid list - traces.json place_cap.over, written by tools/streams/traces.py) and
+-- take a squad template with trimmed gear (place_cap.templates: sid -> variant sid). Town coordinates are static: the list is built once.
+NAT.GEAR = {}   -- over: set sid (false - no data), towns: { {x, z, r, name} }, n: counters; a NAT field, not a local: the main function has a limit of 200 locals
+function NAT.GEAR.civil(info, owner)   -- a town with residential walls: type from KC.WALLED, not a ruin, the owner is not a relic faction
   if type(info) ~= "table" then return false end
   local ty = info.type
   if not (ty == nil or ty == 1 or ty == 2 or ty == 3 or ty == 5 or ty == 6 or ty == 7) then return false end
@@ -3228,7 +3228,7 @@ function NAT.GEAR.list()
     if t.x and t.z and info and NAT.GEAR.civil(info, t.owner) then tw[#tw + 1] = { t.x, t.z, NAT.walls_r(info), info.name or t.name or t.sid } end
   end
   local oks, S = pcall(function() return C.state() end)
-  if oks and S then NAT.GEAR.towns = tw end   -- хозяева городов известны только при живом состоянии дирижёра: до него список не кэшируется
+  if oks and S then NAT.GEAR.towns = tw end   -- town owners are known only with a live conductor state: before it the list is not cached
   return tw
 end
 function NAT.GEAR.init()
@@ -3241,7 +3241,7 @@ function NAT.GEAR.init()
     NAT.GEAR.over = set
   end
 end
-function NAT.GEAR.civil_at(x, z)   -- запись списка гражданских городов, в чьих стенах точка; nil вне стен
+function NAT.GEAR.civil_at(x, z)   -- the record of the list of civilian towns inside whose walls the point is; nil outside walls
   if not (x and z) then return nil end
   local tw = NAT.GEAR.list()
   if not tw then return nil end
@@ -3250,7 +3250,7 @@ function NAT.GEAR.civil_at(x, z)   -- запись списка гражданс
   end
   return nil
 end
-function NAT.GEAR.at(x, z)   -- -> set sid вещей выше потолка, если точка в стенах гражданского города; иначе nil
+function NAT.GEAR.at(x, z)   -- -> set of sids of items above the ceiling if the point is inside the walls of a civilian town; otherwise nil
   NAT.GEAR.init()
   if not NAT.GEAR.over or not (x and z) then return nil end
   return NAT.GEAR.civil_at(x, z) and NAT.GEAR.over or nil
@@ -3285,8 +3285,8 @@ function NAT.GEAR.cap_character(ch, x, z)
   if failed then return nil, failed end
   return #items
 end
--- цель марша - город-хэндл: гражданский ли он. Имя города из движка (probe "town_gate", замок только вокруг первого вызова), затем запись town_info
--- (ближайший одноимённый к подсказке). Имя не прочиталось или города нет в данных -> считаем гражданским (урезанный вариант безопаснее).
+-- the march target is a town handle: is it civilian. The town name from the engine (probe "town_gate", the lock only around the first call), then the town_info record
+-- (the nearest namesake to the hint). The name was not read or the town is not in the data -> we count it civilian (a trimmed variant is safer).
 function NAT.GEAR.dest(tt, hx, hz)
   local nm
   probe_call("town_name", function() nm = tt:getName() end, false)   -- T-015 L2: own key, first call only
@@ -3307,20 +3307,20 @@ function NAT.GEAR.dest(tt, hx, hz)
   end
   return NAT.GEAR.civil(best, owner), nm
 end
--- шаблон отряда по месту. Цивилизованный город = родился в стенах (spawn), цель марша (town, target_town) или цель-персонаж игрока в стенах (target).
--- Обычный отряд там берёт вариант без вещей выше потолка (place_cap.templates). Внемировой отряд (place_cap.offworld: Астартес, имперские
--- остатки, Хаос, ксеносы; правило 6 концепции: держатся дальних зон) в цивилизованный город не идёт и там не рождается, а вариантов не имеет:
--- цель-город снимается (spawn возвращает эффективную цель, её и берут settle/NAT.apply/trv_register вызывающих); рождение в стенах или охота
--- на игрока в стенах пропускается: spawn возвращает nil и причину, do_job отвечает false,"nopoint" (повтор с другой точкой вне стен) или
--- false,"offworld" (заявка снята, бюджет EXT возвращается), задание не считается выполненным. stats.offworld_skip считает пропуски.
--- -> sid, target_town, пропуск ("spawn" | "target" | nil). Счётчики и первые 20 строк лога: stats.gear_*.
+-- squad template by place. A civilized town = born inside the walls (spawn), a march target (town, target_town) or a player-character target inside the walls (target).
+-- An ordinary squad there takes a variant without items above the ceiling (place_cap.templates). An off-world squad (place_cap.offworld: Astartes, imperial
+-- remnants, Chaos, xenos; rule 6 of the concept: they keep to far zones) does not go to a civilized town and is not born there, and has no variants:
+-- the town target is removed (spawn returns the effective target, it is taken by settle/NAT.apply/trv_register of the callers); a birth inside walls or a hunt
+-- of the player inside walls is skipped: spawn returns nil and the reason, do_job answers false,"nopoint" (retry with another point outside walls) or
+-- false,"offworld" (the request is removed, the EXT budget returns), the task is not counted as done. stats.offworld_skip counts the skips.
+-- -> sid, target_town, skip ("spawn" | "target" | nil). Counters and the first 20 log lines: stats.gear_*.
 function NAT.GEAR.offworld(sid)
   local pc = TR and TR.place_cap
   if not (sid and type(pc) == "table" and type(pc.offworld) == "table") then return false end
   if not NAT.GEAR.off then NAT.GEAR.off = {}; for _, x in ipairs(pc.offworld) do NAT.GEAR.off[x] = true end end
   return NAT.GEAR.off[sid] == true
 end
-function NAT.GEAR.why_skip(os0)   -- причина пропуска внемирового спавна с момента os0: "nopoint" (точка в стенах: повтор с другой точкой) | "offworld" (цель в городе) | nil
+function NAT.GEAR.why_skip(os0)   -- the reason of an off-world spawn skip since the moment os0: "nopoint" (a point inside walls: retry with another point) | "offworld" (a target in a town) | nil
   if (stats.offworld_skip or 0) <= (os0 or 0) then return nil end
   return NAT.GEAR.last_skip == "target" and "offworld" or "nopoint"
 end
@@ -3356,12 +3356,12 @@ function NAT.GEAR.pick(sid, x, z, th, tt, vsid)   -- vsid: the capped variant of
   return v, tt
 end
 
--- переодевание: лучше надетого в той же группе на заметный порог → equipItem. Возвращает true, категорию нового и старого.
+-- re-dressing: better than the worn one in the same group by a noticeable threshold -> equipItem. Returns true, the category of the new and the old.
 local function try_equip(ch, inv, now, handle, x, z)
   local gs = gear_scores()
   if not gs then return false end
   if now - (gear_cd[handle] or -1000) < (P.loot_equip_gap or 60) then return false end
-  local over = NAT.GEAR.at(x, z)   -- nil вне города
+  local over = NAT.GEAR.at(x, z)   -- nil outside a town
   local worn, best_new = {}, {}
   local raceN
   for _, it in ipairs(inv:getAllItems()) do
@@ -3370,7 +3370,7 @@ local function try_equip(ch, inv, now, handle, x, z)
     if rec then
       local sc, grp, fl = rec[1], rec[2], rec[3] or 0
       if it.isEquipped then
-        if fl % 2 == 1 then return false end   -- WH-персонаж: не трогаем
+        if fl % 2 == 1 then return false end   -- a WH character: we do not touch
         if not worn[grp] or sc > worn[grp].sc then worn[grp] = { sc = sc, it = it } end   -- ptr: frame (local to this call)
       elseif fl % 2 == 0 and grp:sub(1, 6) == "armour" then   -- weapons have one owner: NAT.WPN
         local locked = fl >= 2
@@ -3388,7 +3388,7 @@ local function try_equip(ch, inv, now, handle, x, z)
     local g
     if w then
       if n.sc >= w.sc * ratio and n.sc - w.sc >= diff then g = n.sc - w.sc end
-    else g = n.sc end   -- пустой слот брони занимаем
+    else g = n.sc end   -- an empty armour slot is taken
     if g and (not gain or g > gain) then pick, gain = grp, g end
   end
   if not pick then return false end
@@ -3974,7 +3974,7 @@ local function loot_finish(key, e)
   if lname then C.emit({ type = "loot_carried", a = e.fid, b = e.victim, n = total,   -- ptr: key (faction id)
            text = string.format("A band of %s hauls plunder from a fight and heads for a market.", lname) })
   else gstat.carried_untold = (gstat.carried_untold or 0) + 1 end
-  -- TRADE: куда понесут добычу - ближайший НЕвраждебный город с лавкой (только лог/диагностика: приказов отряду API не даёт)
+    -- TRADE: where the loot will be carried - the nearest NON-hostile town with a shop (only log/diagnostics: the API gives no orders to the squad)
   local dest = "?"
   pcall(function()
     local g1 = e.lx and e or nil
@@ -4012,12 +4012,12 @@ local function loot_scan(px, pz)
       elseif key ~= "" and fid ~= pf then
         local g = groups[key]
         if not g then g = { fid = fid, chars = {} }; groups[key] = g end
-        g.chars[#g.chars + 1] = { ch = r.ch, x = cx, z = cz, r = r }   -- S5: хендл лениво (r.h) — только у тех, чей инвентарь смотрим ; ptr: frame (this scan's groups)
+        g.chars[#g.chars + 1] = { ch = r.ch, x = cx, z = cz, r = r }   -- S5: the handle lazily (r.h) - only for those whose inventory we look at ; ptr: frame (this scan's groups)
       end
     end
   end
-  if nlt == 0 and #downed == 0 then return end   -- S5: ни жертв, ни отслеживаемых отрядов — дальше работы нет
-  local function victim_near(g)   -- чужая фракция лежит рядом с отрядом, и не у игрока
+  if nlt == 0 and #downed == 0 then return end   -- S5: neither victims nor tracked squads - no work further
+  local function victim_near(g)   -- a foreign faction lies near the squad, and not at the player
     for _, d in ipairs(downed) do
       if d.fid ~= g.fid and d.fid ~= pf then
         local near_p = false
@@ -4063,8 +4063,8 @@ local function loot_scan(px, pz)
               local done, ncat, ocat = g_equip(c.ch, inv, now, c.h, c.x, c.z)
               if done then
                 budget = budget - 1; gstat.equipped = gstat.equipped + 1
-                if ncat then e.gain[ncat] = (e.gain[ncat] or 0) - 1 end     -- надетое не продаётся
-                if ocat then e.gain[ocat] = (e.gain[ocat] or 0) + 1 end     -- снятое старое — обычная добыча
+                if ncat then e.gain[ncat] = (e.gain[ncat] or 0) - 1 end     -- the worn is not sold
+                if ocat then e.gain[ocat] = (e.gain[ocat] or 0) + 1 end     -- the taken-off old one is ordinary loot
                 e.base[c.h] = nil
               end
             end
@@ -4075,7 +4075,7 @@ local function loot_scan(px, pz)
   end
   for key, e in pairs(LT) do
     if not groups[key] then
-      if dead_keys[key] then LT[key] = nil; nlt = nlt - 1            -- отряд полёг: добыча не уходит
+      if dead_keys[key] then LT[key] = nil; nlt = nlt - 1            -- the squad fell: the loot does not go away
       elseif now - e.seen >= (P.loot_leave_seconds or 10) then loot_finish(key, e)
       end
     elseif now - e.t0 > (P.loot_max_track_seconds or 900) then loot_finish(key, e)
@@ -4083,11 +4083,11 @@ local function loot_scan(px, pz)
   end
 end
 
----------------------------------------------------------------------------------------------- такт
+---------------------------------------------------------------------------------------------- tick
 local last_ev, t_tick, t_prices, t_base, t_tier, t_dead, t_lost, t_loot = 0, 0, 0, 0, 0, 0, 0, 0
-local t_beat   -- S5: номер такта снимка
--- REV2: рейд на базу игрока ждёт, пока кто-то из персонажей игрока рядом с базой (иначе база не загружена и рейдерам некого штурмовать);
--- не дождались за base_hold_days → абстрактный исход «пусто» (добыча рейдеров), реальная кража из контейнеров базы — плагин (NEEDS_REKENSHI REV2).
+local t_beat   -- S5: number of the snapshot beat
+-- REV2: a raid on the player's base waits until one of the player's characters is near the base (otherwise the base is not loaded and the raiders have nothing to storm);
+-- not waited within base_hold_days -> an abstract outcome "empty" (the raiders' loot), a real theft from the base containers - the plugin (NEEDS_REKENSHI REV2).
 function NAT.base_target(job)
   local B = C.state().base
   local gx, gz
@@ -4106,7 +4106,7 @@ function NAT.base_gate(job, pcs_xz)
   if vday() - (job.day or vday()) > (P.base_hold_days or 10) then return "expired" end
   return "wait"
 end
--- ROADS: за 1-2 игровых дня до рейда на базу у базы вне видимости появляются разведчики рейдера и уходят обратно; сам рейд ждёт rel_day
+-- ROADS: 1-2 game days before a raid on the base, the raider's scouts appear out of sight near the base and go back; the raid itself waits rel_day
 function NAT.scout_step(job, now)   -- "go" | "hold" | "spawned"
   if not roads_on("scouts") then return "go" end
   if job.rel_day then return (vday() >= job.rel_day) and "go" or "hold" end
@@ -4124,11 +4124,11 @@ function NAT.scout_step(job, now)   -- "go" | "hold" | "spawned"
     return "hold"
   end
   local fx, fz = C.fpos(job.fid)
-  if not fx then for _, t in ipairs(C.towns()) do if t.owner == job.fid and t.x then fx, fz = t.x, t.z; break end end end   -- нет центра фракции: любой её город
+  if not fx then for _, t in ipairs(C.towns()) do if t.owner == job.fid and t.x then fx, fz = t.x, t.z; break end end end   -- no faction centre: any of its towns
   local home = fx and town_of(job.fid, fx, fz) or nil
   local pl
-  pl, home = spawn(job.fid, sid, sx, 0, sz, math.random(1, 2), nil, home)   -- 1-2 разведчика, цель - свой город (уходят обратно)
-  if not pl then job.rel_day = vday(); return "go" end   -- разведчиков нет (шаблон): рейд идёт без предвестника, как при отказе точки
+  pl, home = spawn(job.fid, sid, sx, 0, sz, math.random(1, 2), nil, home)   -- 1-2 scouts, the target is their own town (they go back)
+  if not pl then job.rel_day = vday(); return "go" end   -- no scouts (template): the raid goes without a herald, as at a point refusal
   local led = home and NAT.apply(pl, "scout", job.fid, "travel", false)
   trv_register("scout", job.fid, pl, sx, sz, nil, nil, fx, fz, led)
   local lead = (RP().scout_lead_min or 1) + math.random() * ((RP().scout_lead_max or 2) - (RP().scout_lead_min or 1))
@@ -4146,7 +4146,7 @@ function NAT.br_scan(px, pz, snap)
     local r = BR[i]
     if now - r.t0 > (P.base_raid_ttl_seconds or 1500) then table.remove(BR, i)
     else
-      if #r.keys == 0 then   -- spawn не вернул платун: берём чужие отряды этой фракции у точки спавна
+      if #r.keys == 0 then   -- spawn did not return a platoon: we take foreign squads of this faction at the spawn point
         for k, e in pairs(info) do if e.fid == r.fid and not e.trader and e.x and dist(e.x, e.z, r.x, r.z) <= 3000 then r.keys[#r.keys + 1] = k end end
       end
       local alive, dead = 0, 0
@@ -4162,7 +4162,7 @@ function NAT.br_scan(px, pz, snap)
   end
 end
 
--- прибытие путников: у цели или вышли из загруженной зоны в её сторону -> тихий деспавн вне видимости + зачёт чисел; погибли - груз потерян
+-- arrival of travellers: at the target or left the loaded zone toward it -> a quiet despawn out of sight + crediting the numbers; died - the cargo is lost
 local function trv_finish(t)
   if t.id then C.road_arrive(t.id, "visible")
   else C.emit({ type = "traveler_arrived", a = t.fid, fid = t.fid, kind = t.kind, from = t.from, to = t.to, how = "visible" }) end
@@ -4190,10 +4190,10 @@ local function trv_scan(px, pz, snap)
       for _, p in ipairs(pcs) do near = math.min(near, dist(e.ax, e.az, p[1], p[2])) end
       local d = t.tx and dist(e.ax, e.az, t.tx, t.tz)
       local arrived = expired or (d and (d <= (R.arrive_radius or 2200) or (near >= (R.leave_dist or 7500) and t.d0 and d <= t.d0 - 2000)))
-      if arrived and NAT.has(t.key) then   -- U1: постоянный отряд ядра — зачёт без своего деспавна, дальше его ведёт движок
+      if arrived and NAT.has(t.key) then   -- U1: a permanent core squad - credited without own despawn, then the engine leads it
         NAT.n.arrive = NAT.n.arrive + 1
         trv_finish(t); table.remove(TRV, i)
-      elseif arrived and near >= umin then   -- тихий деспавн только вне видимости (временный — и под пакетом ядра, иначе копятся у игрока)
+      elseif arrived and near >= umin then   -- a quiet despawn only out of sight (a temporary one - also under a core package, otherwise they pile up at the player)
         for _, ch in ipairs(e.chars) do pcall(function() if not ch:isDead() then ch:declareDead() end end) end
         trv_finish(t); table.remove(TRV, i)
       elseif now - t.t0 > 2 * (R.trv_ttl_seconds or 1500) then table.remove(TRV, i) end
@@ -4202,9 +4202,9 @@ local function trv_scan(px, pz, snap)
       pcall(RD.loss, t.fid, t.lx, t.lz)
       stats.traveler_lost = (stats.traveler_lost or 0) + 1
       table.remove(TRV, i)
-    elseif t.seen and t.ls and now - t.ls > 10 then   -- пропал из загруженной зоны живым: ушёл дальше сам
+    elseif t.seen and t.ls and now - t.ls > 10 then   -- vanished from the loaded zone alive: went on by itself
       trv_finish(t); table.remove(TRV, i)
-    elseif expired or (not t.seen and now - t.t0 > 180) then table.remove(TRV, i) end   -- не нашли: журнал дирижёра зачтёт по сроку сам
+    elseif expired or (not t.seen and now - t.t0 > 180) then table.remove(TRV, i) end   -- not found: the conductor's journal will credit it by term itself
   end
 end
 local g_trvscan = guarded("traveler_scan", trv_scan)
@@ -4213,7 +4213,7 @@ RD.g_asn = guarded("assassin_step", function() return RD.ASN.step() end)
 local t_grid, t_trib, t_bnt = 0, 0, 0
 local trib_next = {}
 local g_roadgrid = guarded("road_grid", function() for _, p in ipairs(pc_xz()) do C.road_visit(p[1], p[2]) end end)
-local g_tribute = guarded("road_tribute", function(px, pz)   -- сборщики дани сюзерена идут к вассалу (DIPLO), кулдаун в дирижёре
+local g_tribute = guarded("road_tribute", function(px, pz)   -- tribute collectors of a suzerain go to the vassal (DIPLO), cooldown in the conductor
   if not (roads_on("tribute") and roads_on("couriers") and C.tribute_pairs) or #Q >= 3 then return end
   local pf, now = CFG.player_faction, os.clock()
   local towns   -- built once per pass, on the first pair that needs it
@@ -4246,15 +4246,15 @@ local g_spawn = guarded("spawn", function(px, pz, py, pc)
   local now = os.clock()
   if now - last_spawn < (P.min_gap_seconds or 75) then return end
   if day_count >= (P.max_per_day or 8) then return end
-  for i = #Q, 1, -1 do   -- ворота богатства: отряд так и остался нищ и слаб до срока — след отменён (мир не ждёт вечно)
+  for i = #Q, 1, -1 do   -- wealth gate: the squad stayed poor and weak until the term - the trace is cancelled (the world does not wait forever)
     local j = Q[i]
     if j.poor_gate and j.pg_until and now > j.pg_until and PACE.poor() then
       table.remove(Q, i); stats.skipped_poor = (stats.skipped_poor or 0) + 1
       dlog(string.format("trace %s dropped: %s - player squad stayed poor and weak", tostring(j.kind), tostring(j.why)))
     end
   end
-  local best, bs = nil, -1   -- PACE: лучший готовый не-base_raid по счёту; base_raid обрабатывается по-старому (шлюз/разведка) и важнее всех
-  local full = NAT.full()   -- U1: у игрока уже nat_live_max живых временных отрядов ядра — ждут только некритичные
+  local best, bs = nil, -1   -- PACE: the best ready non-base_raid by score; base_raid is handled the old way (gate/scouting) and is more important than all
+  local full = NAT.full()   -- U1: the player already has nat_live_max live temporary core squads - only non-critical ones wait
   for i, job in ipairs(Q) do
     if job.kind ~= "base_raid" and (not job.at or now >= job.at) and not (job.day_at and NAT.day() < job.day_at) and not (full and PACE.class(job) ~= "critical") then
       if PACE.blocked(job, now) then PACE.waited_host = PACE.waited_host + 1
@@ -4284,7 +4284,7 @@ local g_spawn = guarded("spawn", function(px, pz, py, pc)
       table.remove(Q, i)
       local okj, why = do_job(job, px, pz, py, pc)
       if okj then last_spawn = now; day_count = day_count + 1; PACE.took(job, now)
-      elseif why == "offworld" then   -- T-013: внемировой отряд не идёт к цели в городе: заявка снята, бюджет EXT возвращается
+      elseif why == "offworld" then   -- T-013: an off-world squad does not go to a target in a town: the request is removed, the EXT budget returns
         stats.offworld_drop = (stats.offworld_drop or 0) + 1
         if job.kind == "ext" then
           EXTB.n = math.max(0, EXTB.n - 1)
@@ -4296,13 +4296,13 @@ local g_spawn = guarded("spawn", function(px, pz, py, pc)
         job.tw_until = job.tw_until or (now + (P.first_hour_town_wait_seconds or 5400))
         if now <= job.tw_until then job.at = now + (P.unseen_retry_seconds or 20); table.insert(Q, i, job)
         else dlog(string.format("trace %s dropped: %s (%s), waited %.0f s", tostring(job.tag or job.kind), tostring(job.why), tostring(job.gname), P.first_hour_town_wait_seconds or 5400)) end
-      elseif why == "nopoint" or why == "colpool" then   -- нет допустимой точки вне видимости: не спавним ближе, повторим позже (пул колонн полон — игровыми сутками)
+      elseif why == "nopoint" or why == "colpool" then   -- no valid point out of sight: we do not spawn closer, we retry later (column pool full - in game days)
         job.tries = (job.tries or 0) + 1
         local cp = why == "colpool"
         if job.tries <= (cp and (P.col_pool_max or 6) or (P.unseen_retry_max or 20)) then
           if cp then job.day_at = NAT.day() + (P.col_pool_days or 0.5) else job.at = now + (P.unseen_retry_seconds or 20) end
           table.insert(Q, i, job)
-        elseif job.gname then   -- T-007: заявка у стен окончательно брошена: причина в лог, EXT-бюджет возвращается
+        elseif job.gname then   -- T-007: a request at the walls is finally abandoned: the reason into the log, the EXT budget returns
           if job.gd then dlog(string.format("trace %s dropped: no unseen point at %s (player d=%s)", tostring(job.tag or job.kind), tostring(job.gname), string.format("%.0f", job.gd)))
           else dlog(string.format("trace %s dropped: %s", tostring(job.tag or job.kind), tostring(job.gname))) end
           if job.kind == "ext" then
@@ -4336,17 +4336,17 @@ local g_vsub = guarded("visible_sub", visible_sub)
 local g_amb = guarded("ambush", amb_materialize)
 local g_ambscan = guarded("ambush_scan", amb_scan)
 local g_arrive = guarded("arrive", arrive_materialize)
-NAT.g = guarded("native_release", NAT.step)   -- U1: отпуск постоянных отрядов Traces по сроку
+NAT.g = guarded("native_release", NAT.step)   -- U1: release of permanent Traces squads by term
 NAT.gc = guarded("native_live", function(snap) return NAT.count(kinfo(snap or get_snap(snap_ttl()))) end)
-local function scan_window(px, pz)   -- lost + amb + br делят один снимок (один обход вместо трёх)
+local function scan_window(px, pz)   -- lost + amb + br share one snapshot (one walk instead of three)
   local ok, snap = pcall(get_snap, snap_ttl())
-  if not ok then snap = nil end   -- ошибка API: каждая функция сама обратится к снимку и отключится под своим именем
+  if not ok then snap = nil end   -- API error: each function itself addresses the snapshot and disables itself under its own name
   g_lost(px, pz, snap); g_ambscan(px, pz, snap); g_brscan(px, pz, snap); g_trvscan(px, pz, snap); RD.g_hz(snap, px, pz)
-  if #NAT.tmp > 0 then NAT.gc(snap) end   -- U1: живые временные отряды под пакетом ядра у игрока
+  if #NAT.tmp > 0 then NAT.gc(snap) end   -- U1: live temporary squads under a core package near the player
 end
 
-local function tick_a(px, pz, py, pc)   -- секундный такт, часть до сканов по снимку
-  if last_ev == 0 then   -- старые события до входа в мир — не следы
+local function tick_a(px, pz, py, pc)   -- the one-second tick, the part before the snapshot scans
+  if last_ev == 0 then   -- old events before entering the world are not traces
     local evs = C.state().events
     last_ev = (#evs > 0) and evs[#evs].id or 0
     if last_ev == 0 then last_ev = -1 end
@@ -4361,7 +4361,7 @@ local function tick_a(px, pz, py, pc)   -- секундный такт, част
   g_amb(px, pz, py)
   g_arrive(px, pz, py)
 end
-local function tick_b(now, px, pz)   -- секундный такт, часть после сканов
+local function tick_b(now, px, pz)   -- the one-second tick, the part after the scans
   if now - t_base >= 30 then t_base = now; g_base() end
   if now - t_tier >= 20 then t_tier = now; g_tier(px, pz) end
   if now - t_grid >= (RP().grid_seconds or 8) then t_grid = now; g_roadgrid() end
@@ -4369,7 +4369,7 @@ local function tick_b(now, px, pz)   -- секундный такт, часть 
   if now - t_bnt >= 20 then t_bnt = now; g_bounty(); RD.g_asn() end
   NAT.g()
 end
-local function scans(now, sm, beat, px, pz)   -- сканы по снимку: в игре (sm) по тактам, офлайн без метки кадра — по своим периодам, как раньше
+local function scans(now, sm, beat, px, pz)   -- scans by snapshot: in game (sm) by beats, offline without a frame stamp - by their own periods, as before
   if sm then
     if #dead_watch > 0 and beat_due(beat, P.dead_scan_seconds or 4) then t_dead = now; g_dead() end
     if beat_due(beat, P.lost_scan_seconds or 5) then t_lost = now; scan_window(px, pz) end
@@ -4389,10 +4389,10 @@ local function tick()
   if not init() or not P.enabled then return end
   if not probe_set and C.set_ambush_probe then probe_set = true; C.set_ambush_probe(function(a, b, t, id) return amb_probe(a, b, t, id) end) end
   local now = os.clock()
-  local full = now - t_tick >= 1      -- секундный такт, как раньше
+  local full = now - t_tick >= 1      -- the one-second tick, as before
   local sm = stamp_mode()
   local beat = math.floor(now / SNAP_BEAT)
-  local bf = sm and beat ~= t_beat    -- S5: первый кадр такта снимка (сканы по снимку — только здесь, вместе с Self/Stock)
+  local bf = sm and beat ~= t_beat    -- S5: the first frame of the snapshot beat (scans by snapshot - only here, together with Self/Stock)
   if not (full or bf) then return end
   if bf then t_beat = beat end
   if full then t_tick = now end
@@ -4413,17 +4413,17 @@ KMM_Traces = {
   weather = function() return weather_check() end,
   disabled = function() return DISABLED end,
   _tick = function() tick() end,
-  item_tiers = function() return TR and TR.item_tiers or nil end,   -- S5: Self берёт разобранный traces.json, а не читает его второй раз
+  item_tiers = function() return TR and TR.item_tiers or nil end,   -- S5: Self takes the parsed traces.json, does not read it a second time
   tier_pick = function(fid, shift, adj) if not init() then return nil end; return tier_sid(fid, shift, adj) end,
   tier_stats = function() return tier_stats end,
   ambush = function() return AMB, AQ end,
   waylay = function(a, b, tsid, id) if not init() then return false end; local ok, r = pcall(amb_probe, a, b, tsid, id or 0); return ok and r == true end,   -- EXIT1: visible caravan ambush of robber fid a on caravan fid b near town tsid (player within ambush_radius of the town) -> true when queued
   travelers = function() return TRV end,
-  native = function() if not init() then return nil end; return NAT.n, NAT.reg().L, NAT.PKG, NAT.alive, NAT.tmp end,   -- U1: счётчики, реестр постоянных, пакеты
+  native = function() if not init() then return nil end; return NAT.n, NAT.reg().L, NAT.PKG, NAT.alive, NAT.tmp end,   -- U1: counters, the registry of permanent ones, packages
   _native_step = function() NAT.t = -1e9; return NAT.g() end,
   _enqueue = function(job) enqueue(job) end,
   held = function(p) return NAT.held(p) end,   -- T-010 (16): reason a persistent squad must not be released now (a member caged, chained, kidnapped)
-  persistent = function(k) return NAT.has(k) end,   -- T-003: ключ платуна ещё в реестре постоянных (жив или не потерян)
+  persistent = function(k) return NAT.has(k) end,   -- T-003: the platoon key is still in the registry of permanent ones (alive or not lost)
   gear_variant = function(sid, x, z) if not init() then return sid end; local ok, v, _, skip = pcall(NAT.GEAR.pick, sid, x, z); if not ok then return sid end; if skip then return false end; return v end,   -- T-013: direct platoon creators; false = off-world template, not for a town
   gear_cap_character = function(ch, x, z)
     if not init() then return nil, "Traces not ready" end
@@ -4434,7 +4434,7 @@ KMM_Traces = {
   spawn_place = function(fid, sid, x, y, z, maxnum, tt, variant) if not init() then return nil end; local ok, pl, town, why = pcall(spawn, fid, sid, x, y, z, maxnum, nil, tt, variant); if not ok then stats.spawn_err = (stats.spawn_err or 0) + 1; dlog("spawn_place failed: " .. tostring(pl)); return nil, nil, "error" end; return pl, town, why end,   -- T-013: spawn by place for other modules (KMM_Elite): -> squad, target town, skip reason
   walled = function(x, z) if not init() then return false end; local ok, r = pcall(NAT.walled, x, z); return ok and r == true end,   -- T-015 L2: a point inside the walls of a walled town (cached list)
   offworld = function(sid) if not init() then return false end; local ok, r = pcall(NAT.GEAR.offworld, sid); return ok and r == true end,   -- T-013: template of an off-world faction
-  unkeep = function(k) local ok, r = pcall(NAT.unkeep, k); return ok and r end,   -- T-003 review S2: хозяин банды ушёл из мира
+  unkeep = function(k) local ok, r = pcall(NAT.unkeep, k); return ok and r end,   -- T-003 review S2: the gang's owner left the world
   -- T-004: the one registry of persistent squads for module owners (pools outlaws, nemesis, recruit; request{pool=} creates them at spawn)
   claim = function(pl, fid, kind, pool) if not init() then return nil, "Traces not ready" end; local ok, k, why = pcall(NAT.claim, pl, fid, kind, pool); if ok then return k, why end; return nil, tostring(k) end,   -- existing platoon -> key | nil, why
   release = function(k) local ok, r = pcall(NAT.release, k); return ok and r == true end,   -- now when loaded, else due (NAT.step releases it on load); true = key was registered
@@ -4442,11 +4442,11 @@ KMM_Traces = {
   rekey = function(old, new) local ok, r = pcall(NAT.rekey, old, new); return ok and r == true end,
   pool_free = function(pool) local ok, used, cap = pcall(NAT.pool_free, pool); if ok then return used, cap end; return 0, 0 end,   -- used, cap
   free = function(pl) local ok, r = pcall(NAT.free, pl); return ok and r == true end,   -- a platoon that never got a registry entry: temporary again
-  prey = function(x, z, r, maxn, skip, hfid) if not init() then return nil end; return prey(x, z, r, maxn, skip, hfid) end,   -- T-003 P2: слабый NPC-отряд рядом
-  -- EXT API: request{tag, fid, sid|shift, n<=3, size, from_x/from_z (сторона прихода), to_fid/to_x/to_z (цель-город), target="player", on_spawn(pls,x,z,keys)}
-  --   persist=true: постоянный отряд на срок задачи (пул ext, отпуск через nat_persist_days); keep=true: постоянный до гибели (пул keep)
-  -- спавн вне видимости рядом с игроком через общую очередь (лимиты Traces); дальний мир внешний модуль ведёт сам в C.state()
-  window = function(extra) return (P and P.unseen_max or 6000) + (extra or 0) end,   -- T-007: заявки у стен имеют смысл, пока игрок ближе этого к точке
+  prey = function(x, z, r, maxn, skip, hfid) if not init() then return nil end; return prey(x, z, r, maxn, skip, hfid) end,   -- T-003 P2: a weak NPC squad nearby
+    -- EXT API: request{tag, fid, sid|shift, n<=3, size, from_x/from_z (side of arrival), to_fid/to_x/to_z (target town), target="player", on_spawn(pls,x,z,keys)}
+    --   persist=true: a permanent squad for the task term (pool ext, release through nat_persist_days); keep=true: permanent until death (pool keep)
+    -- spawn out of sight near the player through the shared queue (Traces limits); the far world is led by the external module itself in C.state()
+  window = function(extra) return (P and P.unseen_max or 6000) + (extra or 0) end,   -- T-007: requests at the walls make sense while the player is closer than this to the point
   town_r = function(sid) local i = CFG and CFG.town_info and CFG.town_info[sid]; return NAT.walls_r(i) end,
   request = function(job) if type(job) ~= "table" or not job.fid or not init() then return false end
     if PACE.fate_refuses(job) then return false end
@@ -4464,15 +4464,15 @@ KMM_Traces = {
         return false
       end
     end
-    if job.target == "player" and VH_TAGS[job.tag] and vanilla_hunt(job.fid) then   -- T-001 H: охоту уже ведёт ванильная кампания
+    if job.target == "player" and VH_TAGS[job.tag] and vanilla_hunt(job.fid) then   -- T-001 H: the hunt is already run by a vanilla campaign
       stats.vanilla_hunt = (stats.vanilla_hunt or 0) + 1; return false
     end
-    -- EXT-бюджет (2026-11-13, replay: 28 из 45 спавнов за 8 дн были ext): ≤ ext_per_day в игровой день на все модули, ≤ ext_per_tag на тег
+        -- EXT budget (2026-11-13, replay: 28 of 45 spawns in 8 days were ext): <= ext_per_day per game day for all modules, <= ext_per_tag per tag
     local dk = math.floor((C.state() and C.state().last_day) or 0)
     if EXTB.day ~= dk then EXTB.day, EXTB.n, EXTB.tag = dk, 0, {} end
     local tg = job.tag or "?"
-    if weather_check().bad and math.random() < (P.wx_ext_reject or 0.7) then stats.wx_skipped = (stats.wx_skipped or 0) + 1; return false end   -- буря: путники пережидают
-    -- PACE: дневной EXT-лимит; сверх него (до +ext_bonus) пускаем «давно не виденный» тег (stale_days) или в засуху (нет спавнов drought_seconds)
+    if weather_check().bad and math.random() < (P.wx_ext_reject or 0.7) then stats.wx_skipped = (stats.wx_skipped or 0) + 1; return false end   -- a storm: travellers wait it out
+        -- PACE: the daily EXT limit; beyond it (up to +ext_bonus) we let in a "long unseen" tag (stale_days) or in a drought (no spawns for drought_seconds)
     local cap = P.ext_per_day or 4
     if EXTB.n >= cap then
       local drought = os.clock() - last_spawn > (P.drought_seconds or 900)
@@ -4485,7 +4485,7 @@ KMM_Traces = {
   near = function(x, z, r) if not init() then return false end; local px, pz = player_pos(); if not px or not x then return false end; return dist(px, pz, x, z) <= (r or P.radius or 70000) end,
   bounty = function() return BNT end,
   road = function() return RD end,   -- E6/L16: hazard memory and assassin orders (tests)
-  tgm = TGM,   -- B5: town_of/read/set/probe родного Town.tradeGoodsMults
+  tgm = TGM,   -- B5: town_of/read/set/probe of the native Town.tradeGoodsMults
   pace = function() return { n = PACE.n, seen = PACE.seen, waited_host = PACE.waited_host, drought = PACE.drought, last_host = PACE.last_host,
                               waited_ko = PACE.waited_ko or 0, waited_poor = PACE.waited_poor or 0, ko_t = PACE.ko_t } end,
   heralds = function() return PACE.HER end,

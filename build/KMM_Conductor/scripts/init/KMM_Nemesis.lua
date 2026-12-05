@@ -1,12 +1,12 @@
--- KMM_Nemesis — память мира об игроке (2026-11-14, «живая искра»). Кого игрок избил и оставил живым (или кто сбежал из боя),
--- тот может вернуться: с прозвищем, которое дала эта встреча, растущей бандой и личной обидой — он идёт за игроком из региона
--- в регион. За убитого вожака может поклясться мститель. При встрече главарь говорит игроку реплику о месте и деле (Character:say).
--- Кого игрок снова уложит и снова оставит жить — растёт («Twice-Spared»); убитый окончательно — слух «Безымянные добили …».
--- Устройство: поверх KMM_Outlaws (имена, родная награда ядра, спавн у игрока через KMM_Traces, гибель/тюрьма/слухи уже там).
--- Здесь только: учёт ударов игрока (хук дирижёра Character::_NV_hitByMeleeAttack -> KMM_Nemesis.on_player_hit), исход боя
--- (isDead / isDown через pcall), рождение соперника (запись разыскиваемого с полем pg), преследование, реплики, события.
--- Состояние: S.ext.nemesis + поле pg у записи разыскиваемого (сейв дирижёра). Лог: C:/KenshiModMap/logs/nemesis.log.
--- Всё под pcall; ошибка -> модуль выключается до перезапуска. Kenshi Lua 5.1; всё — поля таблицы N (лимит локалей).
+-- KMM_Nemesis - the world's memory of the player (2026-11-14, "living spark"). Whom the player beat and left alive (or who fled the fight)
+-- may come back: with a nickname given by that meeting, a growing gang and a personal grudge - he follows the player from region
+-- to region. An avenger may swear for a killed chief. At a meeting the chief says a line to the player about the place and the deed (Character:say).
+-- One whom the player puts down again and again leaves alive - grows ("Twice-Spared"); killed for good - the rumour "The Nameless finished off ...".
+-- Structure: on top of KMM_Outlaws (names, the core's native bounty, spawn near the player through KMM_Traces, death/prison/rumours are already there).
+-- Here only: counting the player's blows (conductor hook Character::_NV_hitByMeleeAttack -> KMM_Nemesis.on_player_hit), the fight outcome
+-- (isDead / isDown through pcall), birth of a rival (a wanted record with field pg), pursuit, lines, events.
+-- State: S.ext.nemesis + field pg of the wanted record (conductor save). Log: C:/KenshiModMap/logs/nemesis.log.
+-- All under pcall; an error switches the module off until restart. Kenshi Lua 5.1; everything - fields of the table N (local limit).
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local TAG = "[KMM_Nemesis] "
 local N = { off = false, cand = {}, last = -1000, nlog = 0, said = {} }
@@ -14,160 +14,160 @@ local N = { off = false, cand = {}, last = -1000, nlog = 0, said = {} }
 N.DEF = {
   enabled = true,
   tick_s = 3,
-  linger_s = 75,          -- столько секунд без новых ударов игрока = бой с этим NPC окончен
-  near_r = 5000,          -- ближе — персонаж загружен, можно спрашивать isDead/isDown
-  max_wait_s = 900,       -- лежачего ждём не дольше (встал / игрок ушёл / добит)
+  linger_s = 75,          -- this many seconds without new player blows = the fight with this NPC is over
+  near_r = 5000,          -- closer - the character is loaded, isDead/isDown can be asked
+  max_wait_s = 900,       -- we wait for a prone one no longer than this (got up / the player left / finished off)
   min_hits = 2,
-  rival_p_spared = 0.35,  -- уложен игроком и оставлен жить
-  rival_p_fled = 0.12,    -- ушёл из боя на ногах (игрок при этом не ложился)
-  rival_p_beat = 0.25,    -- ОБРАТНАЯ ПАМЯТЬ: персонаж игрока лёг, победитель (ванильное Character.lastGuyWhoDefeatedMe) стоял — запомнил игрока
-  first_rival_p = 1.0,    -- пока соперников не было (born=0): шанс для spared/beat не ниже этого — первая встреча видна за обычную сессию
-  beat_win_r = 2500,      -- победитель жив и не дальше от уложенного персонажа игрока (поле хранит последнего победителя)
-  beat_scan_s = 3,        -- опрос «свой встал/лёг» не чаще
-  weak_max_rivals = 1,    -- игрок нищ и слаб (N.worth): живых соперников не больше (спираль поражений)
-  weak_rival_mult = 0.5,  -- и шанс нового соперника x
-  avenger_p = 0.3,        -- убит вожак/именной -> мститель
+  rival_p_spared = 0.35,  -- put down by the player and left alive
+  rival_p_fled = 0.12,    -- left the fight on his feet (the player did not go down)
+  rival_p_beat = 0.25,    -- REVERSE MEMORY: a player character went down, the winner (vanilla Character.lastGuyWhoDefeatedMe) stood - he remembered the player
+  first_rival_p = 1.0,    -- while there were no rivals (born=0): the chance for spared/beat is not below this - the first meeting is visible within an ordinary session
+  beat_win_r = 2500,      -- the winner is alive and not farther from the downed player character (the field keeps the last winner)
+  beat_scan_s = 3,        -- the "one of ours got up/went down" poll no more often than
+  weak_max_rivals = 1,    -- the player is poor and weak (N.worth): no more live rivals than (a defeat spiral)
+  weak_rival_mult = 0.5,  -- and the chance of a new rival x
+  avenger_p = 0.3,        -- a chief/named one killed -> an avenger
   leader_mult = 2.0,
-  max_rivals = 4,         -- живых соперников одновременно
-  cooldown_days = 3,      -- не чаще одного нового соперника в N дней
-  follow_p = 0.5,         -- в игровой день соперник перебирается в регион игрока
-  grow_days = 12,         -- каждые N дней соперник растёт на тир (до 3)
+  max_rivals = 4,         -- live rivals at once
+  cooldown_days = 3,      -- no more than one new rival per N days
+  follow_p = 0.5,         -- per game day the rival moves to the player's region
+  grow_days = 12,         -- every N days the rival grows by a tier (up to 3)
   grow_band_step = 0.15, grow_band_floor = 0.4,   -- ACTOR: grow_days x max(floor, 1 - step x (band - 2)) when the warband band is above 2
   bounty_day = 120,
   say_delay_s = 6,
-  log_max = 1000,          -- реплики, горожане, события за длинную сессию; маркеры отчёта сессии не должны вытесняться
-  -- ДОЛЖНИКИ: кого игрок вылечил (≥ heal_need с первой помощи) или освободил из оков — возвращают долг
+  log_max = 1000,          -- lines, townspeople, events over a long session; session report markers must not be crowded out
+    -- DEBTORS: whom the player healed (>= heal_need since first aid) or freed from chains - repay the debt
   debts = true,
-  heal_need = 20,          -- секунд лечения чужого (CharStats::xpFirstAid, time — доли секунды за вызов)
-  lockpick_window = 25,    -- оковы снялись в эти секунды после удачного взлома игроком = освободил он
+  heal_need = 20,          -- seconds of healing a stranger (CharStats::xpFirstAid, time - fractions of a second per call)
+  lockpick_window = 25,    -- the chains came off within these seconds after the player's successful lockpick = he freed him
   max_debts = 8,
-  help_cd_days = 4,        -- не чаще одной помощи в N дней
-  help_min_days = 1,       -- долг созревает
-  word_days = 18,          -- не случилось боя — должник разносит добрую молву (отношение его фракции к игроку)
+  help_cd_days = 4,        -- no more than one help per N days
+  help_min_days = 1,       -- the debt matures
+  word_days = 18,          -- no fight happened - the debtor spreads good word (his faction's attitude to the player)
   word_rel = 6,
-  -- ИМЕННЫЕ ОХОТНИКИ: у каждой правоохранительной фракции свой охотник за головой игрока; возвращается с новой охотой,
-  -- помнит, где его побили (и приходит сильнее), убит — контракт берёт преемник
+    -- NAMED HUNTERS: each law enforcement faction has its own hunter of the player's head; he returns with a new hunt,
+    -- remembers where he was beaten (and comes stronger), when killed - a successor takes the contract
   hunters = true,
-  -- мозг NPC: рост от побед над другими NPC (см. N.on_npc_hit)
+    -- NPC brain: growth from victories over other NPCs (see N.on_npc_hit)
   npc_brain = true, npc_track_max = 64, npc_linger_s = 5, npc_forget_s = 90, npc_name_wins = 3, npc_rank2 = 8, npc_rank3 = 15,
   npc_max = 60, npc_bounty = 400, npc_rival_mult = 1.0,
-  leaders = true,          -- игрок убил/заковал лидера города из пар дирижёра -> кризис наследования, слух, реакции соседей
-  banter = true,           -- свой из отряда игрока коротко отзывается о деле (Character:say), не чаще раза в banter_gap_s
+  leaders = true,          -- the player killed/chained a town leader from the conductor pairs -> succession crisis, rumour, neighbours' reactions
+  banter = true,           -- one of the player's squad briefly comments on the deed (Character:say), no more often than banter_gap_s
   banter_p = 0.6,
   banter_gap_s = 240,
   banter_delay_s = 9,
-  traits = true,           -- ХАРАКТЕРЫ: у части своих черта (из имени, стабильно без сейва); на событие первым отзывается тот, чья черта о нём
+  traits = true,           -- CHARACTERS: some of ours have a trait (from the name, stable without a save); on an event the one whose trait fits answers first
   trait_p = 0.75,
-  -- РЕПЛИКИ ОТРЯДА О МИРЕ: место недавнего боя из хроники дирижёра, голод своих (ванильный MedicalSystem.hunger, шкала KMM_Tempo),
-  -- пустые прилавки / осада города, где стоит отряд (KMM_Stock). Один раз на событие/город-день; не чаще amb_gap_s
+    -- SQUAD LINES ABOUT THE WORLD: the place of a recent fight from the conductor chronicle, hunger of ours (vanilla MedicalSystem.hunger, KMM_Tempo scale),
+    -- empty counters / the siege of the town where the squad stands (KMM_Stock). Once per event/town-day; no more often than amb_gap_s
   ambient = true,
   amb_gap_s = 600,
   amb_after_banter_s = 90,
   amb_site_r = 3000,
   amb_site_days = 3,
-  amb_hungry = 0.3,        -- доля шкалы hunger_full: ниже (при hunger_dir = -1) — голоден
+  amb_hungry = 0.3,        -- share of the hunger_full scale: below (at hunger_dir = -1) - hungry
   amb_stock_low = 0.2,
-  -- ШРАМЫ ОТРЯДА: свой лежал без сознания (ванильный isDown) — встав, роняет слово; через scar_days вспоминает место (ближайший город)
-  night = true,            -- НОЧЬ В ПУТИ: вне города в ночные часы (час = игровые часы mod 24) — раз за ночь короткая реплика
+    -- SQUAD SCARS: one of ours lay unconscious (vanilla isDown) - on getting up he drops a word; after scar_days he recalls the place (the nearest town)
+  night = true,            -- NIGHT ON THE ROAD: outside a town at night hours (hour = game hours mod 24) - a short line once per night
   night_from = 22,
   night_to = 4,
   scars = true,
   scar_up_p = 0.5,
   scar_days = 1,
   scar_max = 12,
-  -- ПЛЕННИКИ: закованный рядом с игроком, вырвавшийся не через взлом игрока (побег, отбили свои), — соперник «escaped»
+    -- CAPTIVES: one chained near the player who broke free not by the player's lockpick (escape, rescued by his own) - a rival "escaped"
   captives = true,
   max_captives = 10,
-  captive_r = 1500,        -- заковали в этом радиусе от игрока = игрок
+  captive_r = 1500,        -- chained within this radius of the player = the player
   escape_p = 0.8,
-  -- ЗА СВОИМИ ПРИХОДЯТ: пленник всё ещё в цепях через rescue_after_h игровых часов — его фракция иногда шлёт отряд к игроку
-  warlords = true,         -- пощажён warlord_met раз — поднимает спящего варлорда из доли своей банды (модель дирижёра)
+    -- THEY COME FOR THEIR OWN: a captive still in chains after rescue_after_h game hours - his faction sometimes sends a squad to the player
+  warlords = true,         -- spared warlord_met times - raises a sleeping warlord from a share of his gang (the conductor model)
   warlord_met = 3,
-  -- СОПЕРНИКИ-НАЁМНИКИ: игрок стал заметен (есть соперник или прозвище) — именная компания наёмников идёт теми же дорогами:
-  -- иногда забирает награду за соперника игрока раньше него, раз в несколько дней пересекается с ним (капитан отзывается о деле)
+    -- MERCENARY RIVALS: the player became noticeable (there is a rival or a nickname) - a named mercenary company goes along the same roads:
+    -- sometimes takes the bounty on the player's rival before him, once in a few days crosses paths with him (the captain comments on the deed)
   company = true,
   co_factions = { "Mercenary Guild", "Adventurers Guild" },
-  co_steal_p = 0.04,       -- в день на одного соперника игрока
+  co_steal_p = 0.04,       -- per day per player rival
   co_meet_days = 5,
   co_meet_p = 0.35,
-  titles = true,           -- ПРОЗВИЩЕ ИГРОКА: мир зовёт его по делам (слух при смене, в текстах событий и у горожан)
+  titles = true,           -- PLAYER NICKNAME: the world calls him by his deeds (a rumour on change, in event texts and by townspeople)
   rescue = true,
   rescue_after_h = 6,
   rescue_p = 0.5,
   rescue_cd_days = 3,
-  -- ГОРОД ПОМНИТ: игрок в городе рядом с местом своего дела — горожанин рядом заговаривает о нём (раз на дело)
+    -- THE TOWN REMEMBERS: the player in a town near the place of his deed - a townsman nearby speaks of it (once per deed)
   town_talk = true,
   talk_gap_s = 120,
-  talk_r = 4000,           -- дело было не дальше от игрока
+  talk_r = 4000,           -- the deed was not farther from the player
   talk_speaker_r = 700,
-  talk_min_days = 0.5,     -- весть должна разойтись
+  talk_min_days = 0.5,     -- the news must spread
   talk_max_days = 40,
   max_deeds = 20,
-  -- ГОРОД ВСТРЕЧАЕТ: игрок вошёл в город — житель фракции-хозяина (снимок KMM_Gov) говорит по положению дел: прозвище игрока,
-  -- смена хозяина (хроника дирижёра), беспорядки и убыль населения (town_mood), отношение хозяина к игроку (модель дирижёра)
-  -- ТОРГОВЕЦ ГОВОРИТ О РЫНКЕ: открыто окно торговли (ForgottenGUI::showTradeWindow) — торговец роняет реплику по складу города
-  -- (KMM_Stock: осада, дефицит еды/металла/оружия, избыток) и цене (price_mult_town). Раз в день на торговца; молчит, когда всё обычно
+    -- THE TOWN GREETS: the player entered a town - a resident of the owner faction (KMM_Gov snapshot) speaks by the state of affairs: the player's nickname,
+    -- change of owner (conductor chronicle), unrest and population loss (town_mood), the owner's attitude to the player (conductor model)
+    -- THE TRADER SPEAKS OF THE MARKET: the trade window is open (ForgottenGUI::showTradeWindow) - the trader drops a line about the town store
+    -- (KMM_Stock: siege, deficit of food/metal/weapons, surplus) and the price (price_mult_town). Once a day per trader; silent when all is usual
   shop_talk = true,
   shop_gap_s = 45,
   shop_low = 0.2,
   shop_glut = 1.3,
   shop_dear = 1.25,
-  shop_more = true,   -- реплики и по остальным категориям склада (дефицит med/armor/drugs/lux/scrap, избыток не-еды); false = только прежние
-  -- ХРОНИКА В ЖУРНАЛЕ: крупные события мира из хроники дирижёра (захват города, бунт, наследование, договоры, голод, набег на базу)
-  -- -> вкладка сообщений окна управления (ManagementScreen.getSingleton():addMessage, ENGINE_FINDINGS). По одному раз в chron_gap_s, очередь ≤ chron_queue
+  shop_more = true,   -- lines on the other store categories too (deficit of med/armor/drugs/lux/scrap, surplus of non-food); false = only the old ones
+    -- CHRONICLE IN THE JOURNAL: major world events from the conductor chronicle (town capture, revolt, succession, treaties, hunger, base raid)
+    -- -> the messages tab of the management window (ManagementScreen.getSingleton():addMessage, ENGINE_FINDINGS). One per chron_gap_s, queue <= chron_queue
   chronicle = true,
   chron_gap_s = 15,
   chron_queue = 12,
   chron_owner = "Chronicle",
-  chron_near_r = 5000,     -- дальние вести несёт KMM_Rumors (с задержкой пути); в журнал сразу — только то, что рядом или про игрока
+  chron_near_r = 5000,     -- far news is carried by KMM_Rumors (with the road delay); into the journal at once - only what is near or about the player
   greet = true,
   greet_delay_s = 25,
   greet_cd_days = 1.5,
   greet_owner_days = 10,
-  mourn_days = 5,          -- ТРАУР: лидер города убит/закован недавно — житель говорит о нём при входе (раньше прочих тем)
+  mourn_days = 5,          -- MOURNING: a town leader was killed/chained recently - a resident speaks of him on entry (before other topics)
   greet_unrest = 0.6,
   greet_pop = 0.6,
   greet_cold = -20,
   greet_warm = 40,
-  legend_min = 6,          -- ЛЕГЕНДА: при прозвище и ≥ N делах (счётчики прозвищ) житель города раз на город пересказывает их как байку
-  intel = true,            -- ОСВЕДОМИТЕЛИ: есть должник и живой соперник — горожанин передаёт весть, где соперника видели
+  legend_min = 6,          -- LEGEND: with a nickname and >= N deeds (nickname counters) a town resident retells them as a tale once per town
+  intel = true,            -- INFORMANTS: there is a debtor and a live rival - a townsman passes the news where the rival was seen
   intel_gap_days = 2,
-  hunter_max_bonus = 1,    -- +тир охотника после поражения от игрока
-  -- ДЕЛА ЯДРА (Q3): шина KMM_Deeds (type="deed" из FactionRelations::affectRelations). Фракция помогла игроку — помощник рядом
-  -- запоминает его (LT_FRIENDLY_AQUAINTANCE через плагин) и говорит: долг перед игроком закрыт или теперь игрок должен.
-  -- Игрок ударил/выручил фракцию-хозяина города — запись в X.deeds: её скажут town_talk и greet (раз на дело)
+  hunter_max_bonus = 1,    -- + hunter tier after a defeat by the player
+    -- CORE DEEDS (Q3): bus KMM_Deeds (type="deed" from FactionRelations::affectRelations). A faction helped the player - the helper nearby
+    -- remembers him (LT_FRIENDLY_AQUAINTANCE through the plugin) and says: the debt to the player is closed or now the player owes.
+    -- The player hit/rescued the town's owner faction - a record in X.deeds: it will be said by town_talk and greet (once per deed)
   deeds = true,
-  aid_r = 3000,            -- помощник ищется в снимке KMM_Gov не дальше от игрока
-  owe_days = 18,           -- долг игрока перед фракцией забывается
-  vanilla_lines = true,    -- ванильная реплика (Character:sendDialogEvent), где повод совпадает; не сработала — наша строка
-  vanilla_fail_max = 3,    -- столько ошибок вызова — дальше только наши строки
-  -- Y5 ОЦЕНКА ПРИ ВСТРЕЧЕ: подойдя к игроку, главарь соперника сравнивает ВИДИМУЮ силу отряда игрока (StateBroadcastData.apparentStrength
-  -- своих, кого он видит и кто на ногах; дух сломлен — Blackboard.moraleIsBroken) со своей (actualStrength главаря x размер отряда):
-  -- слабее — нападает (пакет охоты S3), сильнее — уходит (пакет «бродить», ванильная реплика отказа от погони), между — угрожает и
-  -- пересматривает через appr_parley_s. Только чтение полей ядра; не прочиталось/не подошёл — как раньше (пакет охоты)
+  aid_r = 3000,            -- the helper is looked for in the KMM_Gov snapshot no farther from the player
+  owe_days = 18,           -- the player's debt to a faction is forgotten
+  vanilla_lines = true,    -- a vanilla line (Character:sendDialogEvent) where the cause matches; did not fire - our string
+  vanilla_fail_max = 3,    -- this many call errors - after that only our strings
+    -- Y5 ASSESSMENT AT A MEETING: coming up to the player, the rival's chief compares the VISIBLE strength of the player's squad (StateBroadcastData.apparentStrength
+    -- of ours he sees and who are on their feet; spirit broken - Blackboard.moraleIsBroken) with his own (the chief's actualStrength x squad size):
+    -- weaker - attacks (hunt package S3), stronger - leaves (package "wander", the vanilla line of giving up the chase), between - threatens and
+    -- reconsiders through appr_parley_s. Only reading core fields; not read/did not come up - as before (hunt package)
   appraise = true,
-  appr_r = 2000,           -- главарь ближе к своему игрока — оценивает (масштаб единиц ?)
-  appr_seen_r = 3500,      -- свои игрока дальше от главаря в оценку не входят
-  appr_max_s = 600,        -- не подошёл/никого не увидел за это время — фолбэк
-  appr_attack = 0.8,       -- видимая сила игрока / сила банды ниже — нападает
-  appr_flee = 1.6,         -- выше — уходит
+  appr_r = 2000,           -- the chief closer than this to his own of the player - assesses (scale of units ?)
+  appr_seen_r = 3500,      -- the player's own farther from the chief do not enter the assessment
+  appr_max_s = 600,        -- did not come up/saw nobody within this time - fallback
+  appr_attack = 0.8,       -- the player's visible strength / the gang's strength below - attacks
+  appr_flee = 1.6,         -- above - leaves
   appr_parley_s = 30,
-  appr_broken = 0.5,       -- дух отряда игрока сломлен: видимая сила x
-  appr_regroup_days = 2,   -- ушедший постоянный соперник снова берёт след (пакет охоты)
-  appr_withdraw_days = 2,  -- окно отхода: в нём повторный отход того же соперника не даёт нового события, KMM_Nemesis.withdrew_recent = true
-  -- ПРЕЗРЕНИЕ (contempt): отряд игрока слабее (ratio < appr_attack) и взять с него нечего (N.worth: деньги ядра, цена надетого и носимого,
-  -- награда ядра, прозвище по делам, численность, навык) — соперник не нападает ради добычи: пакет «бродить», реплика, регрупп через
-  -- appr_regroup_days, при следующей встрече оценка снова. Разбогател / прославился — та же оценка даёт штурм. Мститель (avenger) не презирает.
+  appr_broken = 0.5,       -- the spirit of the player's squad is broken: visible strength x
+  appr_regroup_days = 2,   -- a departed permanent rival picks up the trail again (hunt package)
+  appr_withdraw_days = 2,  -- withdrawal window: within it a repeat withdrawal of the same rival gives no new event, KMM_Nemesis.withdrew_recent = true
+    -- CONTEMPT: the player's squad is weaker (ratio < appr_attack) and has nothing to take (N.worth: core money, price of worn and carried items,
+    -- core bounty, deed nickname, headcount, skill) - the rival does not attack for loot: package "wander", a line, regroup after
+    -- appr_regroup_days, at the next meeting the assessment again. Got rich / became famous - the same assessment gives an assault. An avenger does not despise.
   appr_contempt = true,
-  appr_contempt_days = 2,  -- окно: повторное презрение того же соперника без нового события
-  worth_money = 1000,      -- деньги игрока (Ownerships:getMoney) не больше
-  worth_gear = 2500,       -- суммарная цена вещей своих (InventoryItemBase:getValueAll) не больше
-  worth_bounty = 0,        -- награда ядра (CrimeManager:getTotalBounty) не больше
-  worth_squad = 2,         -- живых своих не больше
-  worth_skill = 25,        -- средний общий навык (CharStats:getOverallSkillLevel_0_100) не выше; не читается — не учитывается
-  worth_ttl_s = 10,        -- кэш оценки богатства, реальные секунды
-  worth_item_guess = 500,  -- цена вещи, если ни getValueAll, ни getValueSingle не читаются (маркер «worth: item value fallback=guess»)
-  chron_type_day = 2,      -- ХРОНИКА: событий одного «ближнего» типа в журнал за игровой день не больше
+  appr_contempt_days = 2,  -- window: a repeat contempt of the same rival without a new event
+  worth_money = 1000,      -- the player's money (Ownerships:getMoney) no more than
+  worth_gear = 2500,       -- total price of own items (InventoryItemBase:getValueAll) no more than
+  worth_bounty = 0,        -- core bounty (CrimeManager:getTotalBounty) no more than
+  worth_squad = 2,         -- live own members no more than
+  worth_skill = 25,        -- mean overall skill (CharStats:getOverallSkillLevel_0_100) no higher; not readable - not counted
+  worth_ttl_s = 10,        -- wealth assessment cache, real seconds
+  worth_item_guess = 500,  -- price of an item if neither getValueAll nor getValueSingle is readable (marker "worth: item value fallback=guess")
+  chron_type_day = 2,      -- CHRONICLE: events of one "near" type into the journal per game day no more than
   generic_rx = "bandit|thug|guard|soldier|hungry|starving|dust|raider|ninja|samurai|recruit|mercenary|slaver|hunter|warrior|cannibal|" ..
                "fogman|skeleton|drifter|outlaw|scout|sentry|paladin|knight|trader|worker|peasant|farmer|vagrant|thief|pirate|nomad|" ..
                "leader|boss|captain|sergeant|grunt|thrall|member|militia|patrol",
@@ -197,7 +197,7 @@ N.TALK = {
   nemesis_born_escaped = { "%s got out of your chains. Folk here saw it.", "%s laughs about your locks.", "You lost a prisoner, I hear. %s." },
   nemesis_hunter_beaten = { "You put down %s. The hunters drink elsewhere now.", "%s limped through here, cursing you.", "%s will be back. Hunters always come back." },
   leader_fell = { "%s is gone because of you. Nobody here forgets that.", "So you are the one. %s. Things are different now.", "Since %s fell, everyone is nervous. Thanks for that." },
-  -- дела ядра (KMM_Deeds): %s — имя фракции
+    -- core deeds (KMM_Deeds): %s - faction name
   deed_killed = { "You killed %s folk around here. People have not forgotten.", "Blood of %s near here. They say it was you.", "%s buried their own because of you." },
   deed_executed = { "You executed a prisoner of %s. Nobody here forgets that.", "They say you cut down a %s captive in cold blood." },
   deed_captured = { "You dragged %s people off in chains. Word got here first.", "Folk say you took prisoners from %s near here." },
@@ -207,19 +207,19 @@ N.TALK = {
   deed_owed = { "Heard %s pulled you out of a bad fight. You owe them.", "%s stood by you, I hear. Do not forget it." },
 }
 N.DEED_G = { killed = "killed", executed = "executed", captured = "captured", defeated = "defeated",
-             aided = "defended", killed_enemy = "defended", defeated_enemy = "defended" }   -- вид дела ядра -> ключ строк города
+             aided = "defended", killed_enemy = "defended", defeated_enemy = "defended" }   -- core deed kind -> town line key
 N.EV = { EV_I_SEE_NEUTRAL_SQUAD = 3, EV_LAUNCH_ATTACK = 16, EV_BOUNTY_SPOTTED = 44, EV_KIDNAPPING_MY_ALLY = 58, EV_GIVE_UP_CHASE = 60,
-         EV_I_SEE_ENEMY_PLAYER = 66 }   -- EnumsReference EventTriggerEnum (✓код)
+         EV_I_SEE_ENEMY_PLAYER = 66 }   -- EnumsReference EventTriggerEnum (verified in code)
 N.SAY.appr_parley = { "Count your blades, Nameless. I am counting mine.", "Not here. Not yet. But I see you.", "Walk on. While I let you." }
 N.SAY.appr_attack = { "Enough talk. Take them!", "They are breaking. Now!", "Look at them. Finish it." }
 N.SAY.appr_contempt = { "Nothing on you worth the sweat. Walk.", "Look at you. Come back when you're worth robbing.", "Not worth the blade. Go on, crawl." }
 N.SAY.appr_withdraw = { "Too many of you. Another day.", "Not today. I can wait.", "You got lucky. I know where you sleep." }
 N.SAY.rescue = { "Where is %s? We know you took him.", "We came for %s. Hand him over or bleed.", "%s is one of ours. Nobody keeps him." }
-N.TITLES = {   -- счётчик, порог, прозвище (побеждает наибольшее отношение счёт/порог ≥ 1)
+N.TITLES = {   -- counter, threshold, nickname (the largest ratio count/threshold >= 1 wins)
   { "spared", 3, "the Merciful" }, { "freed", 3, "the Liberator" }, { "healed", 3, "the Kind" },
   { "leaders", 2, "Kingslayer" }, { "hunters", 2, "Hunterbane" }, { "graves", 3, "Gravefiller" },
 }
-N.TITLE_REL = {   -- прозвище -> отношение фракций к игроку (раз при получении, через модель дирижёра -> движок)
+N.TITLE_REL = {   -- nickname -> factions' attitude to the player (once on receiving, through the conductor model -> engine)
   ["the Liberator"] = { ["Anti-Slavers"] = 15, ["Slave Traders"] = -15, ["Slave Hunters"] = -10 },
   ["the Kind"] = { ["Guild of Surgeons"] = 10, ["Drifters"] = 5 },
   ["Hunterbane"] = { ["Bounty Hunters"] = -10 },
@@ -258,7 +258,7 @@ N.GREET = {
   cold = { "Keep walking. We know your kind.", "Do not linger. The guards are watching you.", "You are not welcome here. Remember that." },
   warm = { "Good to see you again, friend.", "Ah, you. Trouble is quieter when you are around.", "Welcome back. Drinks are cheaper for friends." },
 }
-N.GREET.deed = {   -- житель фракции-хозяина о деле игрока против/за его фракцию (KMM_Deeds)
+N.GREET.deed = {   -- a resident of the owner faction about the player's deed against/for his faction (KMM_Deeds)
   killed = { "You killed our people. We have not forgotten.", "Our dead are barely cold, and you walk in here.", "Murderer. The guards know your face." },
   executed = { "You executed one of ours. Leave while you can.", "We know what you did to our prisoner." },
   captured = { "Where are the ones you dragged off in chains? We remember.", "You took our people as prisoners. Bold of you to come here." },
@@ -286,7 +286,7 @@ N.SHOP = {
 N.LEGEND = { spared = "spared %d who begged on the road", freed = "cut the chains of %d slaves", healed = "patched up %d strangers in the dirt",
              leaders = "brought down %d town lords", hunters = "sent %d bounty hunters home crawling", graves = "dug %d graves for those who came hunting" }
 N.LEGEND_FMT = { "They tell it in every bar: %s %s, and %s.", "Kids play at being %s now. The one who %s, and %s.", "Heard the story? %s %s, and %s. Is it true?" }
-function N.legend_line(S, tsid)   -- байка о деяниях игрока или nil
+function N.legend_line(S, tsid)   -- a tale about the player's deeds or nil
   local cfg = N.cfg()
   local X = N.state(S)
   if not (X.title and X.cnt) or (X.legend and X.legend[tsid]) then return nil end
@@ -304,14 +304,14 @@ N.CHRON_EV = { town_captured = true, revolt = true, town_rejoined = true, warlor
                famine = true, chaos_incursion = true, settlement_founded = true, mine_exhausted = true, leader_killed = true, leader_captured = true,
                slave_raid = true, base_raid = true, base_campaign = true, base_raid_repelled = true, base_raid_unattended = true, base_raid_sacked = true, ally_joins = true,
                nemesis_title = true, nemesis_company = true, nemesis_warlord = true }
--- значимые дела рядом с игроком (только в chron_near_r или про игрока), не больше chron_type_day одного типа за игровой день, без повтора текста
+-- significant deeds near the player (only within chron_near_r or about the player), no more than chron_type_day of one type per game day, without text repeats
 N.CHRON_NEAR = { raid = true, attack_repelled = true, caravan_lost = true, waylay = true, outlaw_racket = true, outlaw_manhunt = true, outlaw_dead = true,
                  fate_death = true, fate_wounded = true, fate_defect = true, slaves_freed = true,
                  ruin_expedition = true, bounty_hunters = true, ally_help = true, ally_failed = true, outlaw_pc_wanted = true,
                  nemesis_born = true, nemesis_dead = true, nemesis_withdrew = true, nemesis_contempt = true, nemesis_beat_again = true,
                  nemesis_hunter_beaten = true, nemesis_hunter_dead = true, nemesis_npc_named = true, nemesis_npc_rise = true, nemesis_npc_fell = true }
 N.CHRON_PLAYER = { nemesis_title = true, nemesis_company = true, base_raid = true, base_campaign = true, base_raid_repelled = true, base_raid_unattended = true, base_raid_sacked = true, ally_joins = true }
-function N.chron_known(C, ev)   -- игрок мог узнать сразу: событие про него или рядом
+function N.chron_known(C, ev)   -- the player could learn at once: the event is about him or nearby
   if N.CHRON_PLAYER[ev.type] or ev.by_player then return true end
   local okp, pf = pcall(function() return C.cfg().player_faction end)
   if okp and pf and (ev.a == pf or ev.b == pf) then return true end
@@ -324,7 +324,7 @@ function N.chron_known(C, ev)   -- игрок мог узнать сразу: с
   end
   return x ~= nil and (x - px) ^ 2 + (z - pz) ^ 2 < N.cfg().chron_near_r ^ 2
 end
-function N.chron_room(ev, cfg)   -- «ближний» тип: лимит за игровой день и без повтора текста (редкие крупные — как раньше)
+function N.chron_room(ev, cfg)   -- a "near" type: a limit per game day and no text repeat (rare big ones - as before)
   if N.CHRON_EV[ev.type] then return true end
   local d = math.floor(ev.day or 0)
   N.chron_n = N.chron_n or {}
@@ -355,7 +355,7 @@ function N.chronicle(C, S)
   local X = N.state(S)
   local E = S.events or {}
   local last = E[#E] and E[#E].id or 0
-  if not X.chron_id then X.chron_id = last; return end   -- первая загрузка: историю не вываливаем
+  if not X.chron_id then X.chron_id = last; return end   -- first load: we do not dump the history
   X.chron_defer = type(X.chron_defer) == "table" and X.chron_defer or {}
   local defer, today = X.chron_defer, N.day(C)
   local defer_n = 0
@@ -364,7 +364,7 @@ function N.chronicle(C, S)
     else defer_n = defer_n + 1 end
   end
   N.chron_q = N.chron_q or {}
-  if #N.chron_q == 0 or not N.chron_qi then   -- id строк очереди (для KMM_Nemesis.chronicled); review 2 N4: false, not nil, so the two
+  if #N.chron_q == 0 or not N.chron_qi then   -- ids of queue lines (for KMM_Nemesis.chronicled); review 2 N4: false, not nil, so the two
     N.chron_qi = {}                            -- arrays stay aligned (a nil hole breaks table.remove(N.chron_qi, 1))
     for i = 1, #N.chron_q do N.chron_qi[i] = false end
   end
@@ -407,10 +407,10 @@ function N.chronicle(C, S)
   if #N.chron_q == 0 or now - (N.chron_t or -1e9) < cfg.chron_gap_s then return end
   local MS = rawget(_G, "ManagementScreen")
   local ok, ms = pcall(function() return MS and MS.getSingleton() end)
-  if not (ok and ms) then return end   -- окно ещё не создано (ранняя загрузка) — строки ждут в очереди
+  if not (ok and ms) then return end   -- the window is not created yet (early load) - the lines wait in the queue
   local line = table.remove(N.chron_q, 1)
   local lid = N.chron_qi and table.remove(N.chron_qi, 1) or nil
-  if lid then   -- то же событие Rumors уже записал в журнал (KMM_Rumors.journaled): второй строки не пишем; нет функции — как раньше
+  if lid then   -- Rumors already wrote the same event to the journal (KMM_Rumors.journaled): we do not write a second line; no function - as before
     local R = rawget(_G, "KMM_Rumors")
     local okj, jd = false, false
     if type(R) == "table" and type(R.journaled) == "function" then okj, jd = pcall(R.journaled, lid) end
@@ -424,10 +424,10 @@ function N.chronicle(C, S)
   local okc, c2 = pcall(function() return col and col.ML_SYSTEM end)
   local oka, ea = pcall(function() ms:addMessage(cfg.chron_owner, line, (okc and c2) or 2) end)
   N.chron_t = now
-  -- B8: маркер вызова движка (успех — один раз за сессию, ошибка — всегда) для session_report
+    -- B8: marker of an engine call (success - once per session, error - always) for session_report
   if not oka then N.hbad(N, "chron_off", "KMM_Nemesis.chronicle", "chronicle", "addMessage FAILED: " .. tostring(ea)); return end
   if not N.chron_ok_logged then N.chron_ok_logged = true; N.log("chronicle: addMessage ok (ManagementScreen message log)") end
-  if lid then   -- KMM_Nemesis.chronicled(id): это событие уже во вкладке сообщений (Rumors не пишет его второй раз)
+  if lid then   -- KMM_Nemesis.chronicled(id): this event is already in the messages tab (Rumors does not write it a second time)
     N.chron_sent = N.chron_sent or {}; N.chron_sn = (N.chron_sn or 0) + 1
     if N.chron_sn > 400 then N.chron_sent, N.chron_sn = {}, 1 end
     N.chron_sent[lid] = true
@@ -456,11 +456,11 @@ N.TRAITS = {
                leader_fell = { "One less master. Good." } },
 }
 N.TRAIT_KEYS = { "coward", "greedy", "veteran", "softhearted", "freeborn" }
-function N.trait_of(nm)   -- черта по имени (стабильная): nil у части отряда
+function N.trait_of(nm)   -- a trait by name (stable): nil for part of the squad
   if type(nm) ~= "string" or nm == "" then return nil end
   local h = 7
   for i = 1, #nm do h = (h * 31 + nm:byte(i)) % 1000003 end
-  return N.TRAIT_KEYS[h % (#N.TRAIT_KEYS + 3) + 1]   -- +3: примерно 3 из 8 без черты
+  return N.TRAIT_KEYS[h % (#N.TRAIT_KEYS + 3) + 1]   -- +3: about 3 of 8 without a trait
 end
 N.BANTER = {
   nemesis_born = { "We should have finished that one.", "He will be back. They always come back.", "Mercy is a long road." },
@@ -486,18 +486,18 @@ function N.log(msg)
   if ok and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " ", tostring(msg), "\n"); f:close() end
   pcall(function() if KenshiLua and KenshiLua.log then KenshiLua.log(TAG .. tostring(msg)) end end)
 end
--- HEALTH: отказы идут в реестр KMM_Gov (ключи KMM_Nemesis.module|beat|scars|rescue|talk|chronicle|greet|ambient|company|regroup|deeds|appraise|hook_<имя>):
--- пауза 60/300/1800 с и повтор вместо «до перезапуска»; без Gov - прежнее поведение. Флаг N.<x>_off остаётся на время паузы.
+-- HEALTH: refusals go to the KMM_Gov registry (keys KMM_Nemesis.module|beat|scars|rescue|talk|chronicle|greet|ambient|company|regroup|deeds|appraise|hook_<name>):
+-- pause 60/300/1800 s and retry instead of "until restart"; without Gov - the old behaviour. The flag N.<x>_off stays for the time of the pause.
 N.HPK, N.HTR = {}, {}
 function N.hgov() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
-function N.hdown(t, f, key, err)   -- t[f] = true; пауза реестра -> секунды, иначе nil
+function N.hdown(t, f, key, err)   -- t[f] = true; registry pause -> seconds, otherwise nil
   t[f] = true; N.HPK[key], N.HTR[key] = nil, nil
   local g, p = N.hgov(), nil
   if g then local ok, r = pcall(g.h_fail, key, err); if ok and type(r) == "number" then p = r end end
   if p then N.HPK[key] = true end
   return p
 end
-function N.hlive(t, f, key)   -- true = выключено сейчас; пауза истекла -> флаг снят, одна попытка
+function N.hlive(t, f, key)   -- true = off now; pause expired -> flag cleared, one attempt
   if not t[f] then return false end
   if N.HPK[key] then
     local g = N.hgov()
@@ -509,14 +509,14 @@ end
 function N.hdone(key) if N.HTR[key] then N.HTR[key] = nil; local g = N.hgov(); if g then pcall(g.h_ok, key) end end end
 function N.hmsg(what, p, err) return what .. (p and (" failed, retry in " .. p .. " s: ") or " disabled until restart: ") .. tostring(err) end
 function N.hbad(t, f, key, what, err) N.log(N.hmsg(what, N.hdown(t, f, key, err), err)) end
-function N.dn()   -- выключен конфигом (KMM_Gov.off) -> молчат и хуки, не только тик
+function N.dn()   -- switched off by config (KMM_Gov.off) -> hooks are silent too, not only the tick
   local GV = rawget(_G, "KMM_Gov")
   if GV and GV.off and GV.off("nemesis") then return true end
   return N.hlive(N, "off", "KMM_Nemesis.module")
 end
 function N.fail(where, err) local p = N.hdown(N, "off", "KMM_Nemesis.module", err); N.log(p and ("failed in " .. where .. ", retry in " .. p .. " s: " .. tostring(err)) or ("disabled until restart in " .. where .. ": " .. tostring(err))) end
--- Конфиг: params.nemesis поверх N.DEF без копирования (~150 ключей на вызов было бы дорого каждый кадр). Прокси на ту же таблицу params:
--- чтение ключа — params, иначе N.DEF; запись в прокси уходит в params. Правка params.nemesis.X видна сразу; новая таблица params — новый прокси.
+-- Config: params.nemesis on top of N.DEF without copying (~150 keys per call would be expensive every frame). A proxy to the same params table:
+-- reading a key - params, otherwise N.DEF; a write into the proxy goes to params. An edit of params.nemesis.X is visible at once; a new params table - a new proxy.
 N.CFG_MT = {}
 function N.cfg()
   local ok, p = pcall(function() return KMM_Conductor.cfg().params.nemesis end)
@@ -556,7 +556,7 @@ function N.player_name()
   end)
   return ok and nm or nil
 end
-function N.where(D, x, z)   -- ближайший город (имя) и его регион
+function N.where(D, x, z)   -- the nearest town (name) and its region
   if not (D and x) then return nil, nil end
   local best, bd, brg = nil, math.huge, nil
   for rg, r in pairs(D.regions or {}) do
@@ -590,10 +590,10 @@ function N.find(O, name)
     if o.pg and o.pg.aka then for _, a in ipairs(o.pg.aka) do if a == name then return o end end end
   end
 end
-function N.base_name(nm)   -- у безымянных («Hungry Bandit») — новое имя; у именных — своё
+function N.base_name(nm)   -- for nameless ones ("Hungry Bandit") - a new name; for named ones - their own
   local cfg = N.cfg()
   local low, gen = (nm or ""):lower(), false
-  for w in cfg.generic_rx:gmatch("[^|]+") do if low:find(w, 1, true) then gen = true; break end end   -- в шаблонах Lua нет «|»
+  for w in cfg.generic_rx:gmatch("[^|]+") do if low:find(w, 1, true) then gen = true; break end end   -- there is no "|" in Lua patterns
   if not nm or nm == "" or gen or select(2, nm:gsub("%S+", "")) > 2 then
     return N.pick(N.SYL_A) .. N.pick(N.SYL_B), true
   end
@@ -614,7 +614,7 @@ function N.count(S, k)
     X.title = best
     local C = rawget(_G, "KMM_Conductor")
     X.title_rel = X.title_rel or {}
-    if C and N.TITLE_REL[best] and not X.title_rel[best] then   -- слава меняет отношение тех, кому это важно (один раз на прозвище)
+    if C and N.TITLE_REL[best] and not X.title_rel[best] then   -- fame changes the attitude of those to whom it matters (once per nickname)
       X.title_rel[best] = true
       local pf = C.cfg().player_faction
       for fid in pairs(S.F or {}) do
@@ -631,10 +631,10 @@ function N.title(C)
   local okS, S = pcall(C.state)
   return okS and S and N.cfg().titles and N.state(S).title or nil
 end
--- БОГАТСТВО И СЛАВА ИГРОКА — только ванильные числа (общее правило для любого момента игры, без привязки к старту):
--- деньги (PlayerInterface/Platoon Ownerships:getMoney), цена вещей своих (InventoryItemBase:getValueAll), награда ядра
--- (Character.crimes:getTotalBounty), прозвище по делам (N.title), численность и средний навык (CharStats:getOverallSkillLevel_0_100).
--- poor = взять нечего и бояться некого. Деньги не прочитались — poor = false (поведение как раньше). Кэш worth_ttl_s.
+-- THE PLAYER'S WEALTH AND FAME - only vanilla numbers (a general rule for any moment of the game, not tied to the start):
+-- money (PlayerInterface/Platoon Ownerships:getMoney), price of own items (InventoryItemBase:getValueAll), core bounty
+-- (Character.crimes:getTotalBounty), deed nickname (N.title), headcount and mean skill (CharStats:getOverallSkillLevel_0_100).
+-- poor = nothing to take and nobody to fear. Money not read - poor = false (behaviour as before). Cache worth_ttl_s.
 function N.worth(C)
   local cfg = N.cfg()
   local now = os.clock()
@@ -647,7 +647,7 @@ function N.worth(C)
       local okd, dead = pcall(function() return pc:isDead() end)
       if not (okd and dead == true) then
         W.n = W.n + 1
-        if W.money == nil then   -- деньги общие на фракцию игрока: Character:getMoney (BindingsReference), запас — Ownerships платуна
+        if W.money == nil then   -- money is shared per the player's faction: Character:getMoney (BindingsReference), fallback - Ownerships of the platoon
           local okc, cm = pcall(function() return pc:getMoney() end)
           if okc and type(cm) == "number" then W.money = cm
           else
@@ -659,7 +659,7 @@ function N.worth(C)
         if okb and type(b) == "number" and b > 0 then W.bounty = W.bounty + b end
         local oks, v = pcall(function() return pc:getStats():getOverallSkillLevel_0_100() end)
         if oks and type(v) == "number" then sk, nsk = sk + v, nsk + 1 end
-        pcall(function()   -- цена: getValueAll (InventoryItemBase), запас getValueSingle x quantity, не читается — worth_item_guess за вещь
+        pcall(function()   -- price: getValueAll (InventoryItemBase), fallback getValueSingle x quantity, not readable - worth_item_guess per item
           for _, it in ipairs(pc:getInventory():getAllItems()) do
             local okv, iv = pcall(function() return it:getValueAll(false) end)
             if not (okv and type(iv) == "number") then
@@ -673,7 +673,7 @@ function N.worth(C)
     end
   end)
   W.skill = nsk > 0 and sk / nsk or nil
-  pcall(function()   -- ORE4: работающий рудник игрока - тоже богатство (C.base_ore().cats, с затуханием): снимает «poor»/contempt
+  pcall(function()   -- ORE4: the player's working mine is also wealth (C.base_ore().cats, with decay): removes "poor"/contempt
     local O = C and C.base_ore and C.base_ore()
     if O and tonumber(O.cats) and O.cats > 0 then W.ore = O.cats; W.gear = W.gear + O.cats end
   end)
@@ -683,14 +683,14 @@ function N.worth(C)
   W.txt = string.format("money=%s gear=%d%s%s bounty=%d n=%d skill=%s title=%s poor=%s", tostring(W.money), math.floor(W.gear),
                         W.fb and ("(" .. W.fb .. ")") or "", W.ore and string.format(" ore=%d", math.floor(W.ore)) or "", math.floor(W.bounty), W.n,
                         W.skill and string.format("%.0f", W.skill) or "?", tostring(W.title or "-"), tostring(W.poor))
-  if W.fb and N.worth_fb ~= W.fb then   -- маркер: цена вещей посчитана запасным путём (раз на способ за сессию)
+  if W.fb and N.worth_fb ~= W.fb then   -- marker: the item price was counted by the fallback path (once per way per session)
     N.worth_fb = W.fb
     N.log("worth: item value fallback=" .. W.fb .. (W.fb == "guess" and (" (getValueAll/getValueSingle unavailable, " .. cfg.worth_item_guess .. " per item)") or " (getValueAll unavailable)"))
   end
   N.wc = W
   return W
 end
-function N.poor(C)   -- безопасно: ошибка чтения -> false (как раньше)
+function N.poor(C)   -- safe: a read error -> false (as before)
   local ok, W = pcall(N.worth, C)
   return ok and type(W) == "table" and W.poor == true
 end
@@ -707,7 +707,7 @@ function N.emit(C, o, typ, text, extra)
   if ck then pcall(function() N.count(C.state(), ck) end) end
   if extra and extra.x then N.deed_add(C, typ .. (extra.deed and ("_" .. extra.deed) or ""), ev.leader_name, extra.x, extra.z) end
 end
-function N.deed_add(C, k, who, x, z, ex)   -- дело игрока у места: город рядом его вспомнит; ex: fid, tsid, gk (строка greet)
+function N.deed_add(C, k, who, x, z, ex)   -- the player's deed at a place: a town nearby will remember it; ex: fid, tsid, gk (greet string)
   if not (N.TALK[k] and who and x and z) then return end
   local okS, S = pcall(C.state)
   if not (okS and S) then return end
@@ -719,7 +719,7 @@ function N.deed_add(C, k, who, x, z, ex)   -- дело игрока у мест�
   while #X.deeds > N.cfg().max_deeds do table.remove(X.deeds, 1) end
   return d
 end
-function N.deed_greet(S, tsid, owner, day)   -- свежее дело игрока против/за хозяина этого города: (строка, запись) или nil
+function N.deed_greet(S, tsid, owner, day)   -- a fresh player deed against/for this town's owner: (string, record) or nil
   local X = N.state(S)
   local D = X.deeds or {}
   for i = #D, 1, -1 do
@@ -729,7 +729,7 @@ function N.deed_greet(S, tsid, owner, day)   -- свежее дело игрок
     end
   end
 end
-function N.intel_line(S, X, day)   -- должник через горожанина: где видели соперника игрока
+function N.intel_line(S, X, day)   -- a debtor through a townsman: where the player's rival was seen
   local cfg = N.cfg()
   if not cfg.intel or day - (X.intel_day or -1000) < cfg.intel_gap_days then return nil end
   local debtor
@@ -742,7 +742,7 @@ function N.intel_line(S, X, day)   -- должник через горожани
   local r = list[math.random(#list)]
   return string.format(N.pick(N.SAY.intel), debtor.n, r.n, r.r)
 end
-function N.town_speaker(px, pz, fid)   -- живой житель города рядом (снимок KMM_Gov); при fid — сперва из этой фракции
+function N.town_speaker(px, pz, fid)   -- a live resident of a town nearby (KMM_Gov snapshot); with fid - first from this faction
   local cfg = N.cfg()
   local G = rawget(_G, "KMM_Gov")
   local okS, snap = pcall(function() return G and G.snapshot and G.snapshot(5) end)
@@ -751,7 +751,7 @@ function N.town_speaker(px, pz, fid)   -- живой житель города �
   for _, r in ipairs(snap.list) do
     if not r.dead then
       local d2 = (r.x - px) ^ 2 + (r.z - pz) ^ 2
-      if d2 < cfg.talk_speaker_r ^ 2 and ((not bd or d2 < bd) or (fid and (not od or d2 < od))) then   -- ближе лучшего или ближе лучшего «своего»
+      if d2 < cfg.talk_speaker_r ^ 2 and ((not bd or d2 < bd) or (fid and (not od or d2 < od))) then   -- closer than the best or closer than the best "own"
         local okt, t = pcall(function() return r.town end)
         local okd, dn = pcall(function() return r.ch:isDead() or r.ch:isDown() or r.ch:isPlayerCharacter() end)
         if okt and t and okd and not dn then
@@ -774,7 +774,7 @@ local function townOwnerFid(town)
   end)
   return ok and type(fid) == "string" and fid ~= "" and fid or nil
 end
-function N.greet_line(C, S, tsid, day, town)   -- что скажет город при входе: строка или nil
+function N.greet_line(C, S, tsid, day, town)   -- what the town will say at entry: a string or nil
   local cfg = N.cfg()
   local mood = C.town_mood and C.town_mood(tsid) or {}
   local owner = townOwnerFid(town) or mood.owner
@@ -783,13 +783,13 @@ function N.greet_line(C, S, tsid, day, town)   -- что скажет город
   local ttl = N.title(C)
   local r = (owner and pf) and C.rel(owner, pf) or 0
   local E0 = S.events or {}
-  for i = #E0, math.max(1, #E0 - 300), -1 do   -- траур по лидеру города
+  for i = #E0, math.max(1, #E0 - 300), -1 do   -- mourning for the town leader
     local ev = E0[i]
     if N.MOURN[ev.type] and ev.town_sid == tsid and ev.leader_name and (ev.day or 0) >= day - cfg.mourn_days then
       return string.format(N.pick(N.MOURN[ev.type]), ev.leader_name), owner
     end
   end
-  local dl, dref = N.deed_greet(S, tsid, owner, day)   -- город помнит дело игрока против/за своих (KMM_Deeds)
+  local dl, dref = N.deed_greet(S, tsid, owner, day)   -- the town remembers the player's deed against/for its own (KMM_Deeds)
   if dl then return dl, owner, "deed", dref end
   if ttl and r >= cfg.greet_cold then
     local leg = N.legend_line(S, tsid)
@@ -811,7 +811,7 @@ function N.greet_line(C, S, tsid, day, town)   -- что скажет город
   if owner and r >= cfg.greet_warm then return N.pick(N.GREET.warm), owner end
   return nil, owner
 end
-function N.shop_line(C, tsid, fid)   -- реплика торговца по рынку города или nil
+function N.shop_line(C, tsid, fid)   -- a trader's line about the town market or nil
   local cfg = N.cfg()
   local K = rawget(_G, "KMM_Stock")
   if K and K.stock then
@@ -828,7 +828,7 @@ function N.shop_line(C, tsid, fid)   -- реплика торговца по р�
   if K and K.level then
     local okg, g = pcall(K.level, tsid, "food")
     if okg and type(g) == "number" and g > cfg.shop_glut and math.random() < 0.5 then return N.pick(N.SHOP.glut) end
-    if cfg.shop_more ~= false then   -- избыток другого товара: здесь он дёшев, дорого его берут не тут
+    if cfg.shop_more ~= false then   -- a surplus of another good: here it is cheap, elsewhere it is taken dear
       local over = {}
       for _, c in ipairs({ { "metal", "metal" }, { "weapons", "weaponry" }, { "armor", "armour" }, { "med", "medicine" }, { "drugs", "drink" },
                            { "lux", "finery" }, { "scrap", "scrap" } }) do
@@ -890,10 +890,10 @@ function N.greet(C, S)
   local okp, p = pcall(function() return pc:getPosition() end)
   if not (okp and p) then return end
   local who = N.town_speaker(p.x, p.z, owner)
-  if not who then N.greet_at = now + 20; return end   -- никого рядом — повтор через 20 с
-  N.greet_at = nil; X.greet[tsid] = day; N.talk_t = now; N.greet_visit = tsid   -- за этот визит город уже сказал (KMM_Nemesis.greet_said)
+  if not who then N.greet_at = now + 20; return end   -- nobody nearby - retry in 20 s
+  N.greet_at = nil; X.greet[tsid] = day; N.talk_t = now; N.greet_visit = tsid   -- the town has already spoken for this visit (KMM_Nemesis.greet_said)
   if tag == "legend" then X.legend = X.legend or {}; X.legend[tsid] = true end
-  if tag == "deed" and dref then dref.said = day end   -- то же дело town_talk уже не повторит
+  if tag == "deed" and dref then dref.said = day end   -- town_talk will not repeat the same deed
   N.say_q(who, { line = line, t = now + 1, talk = true, greet = true })
 end
 function N.town_talk(C, S)
@@ -922,8 +922,8 @@ function N.town_talk(C, S)
   end
   local intel = not dd and N.intel_line(S, X, day)
   if not (dd or intel) then return end
-  N.talk_t = now - cfg.talk_gap_s + 20   -- говорящего нет — повтор через 20 с
-  local best = N.town_speaker(px, pz, dd and dd.fid)   -- дело против фракции — сперва её житель
+  N.talk_t = now - cfg.talk_gap_s + 20   -- no speaker - retry in 20 s
+  local best = N.town_speaker(px, pz, dd and dd.fid)   -- a deed against a faction - first its resident
   if not best then return end
   N.talk_t = now
   if intel then
@@ -937,7 +937,7 @@ function N.town_talk(C, S)
   if ttl and math.random() < 0.5 then line = ttl:gsub("^%l", string.upper) .. ", is it? " .. line end
   N.say_q(best, { line = line, t = now + 2, talk = true })
 end
-function N.squad_alive()   -- живые свои: список персонажей
+function N.squad_alive()   -- live ones of ours: a list of characters
   local L = {}
   pcall(function()
     for _, pc in pairs(getPlayerInterface():getAllPlayerCharacters()) do
@@ -947,7 +947,7 @@ function N.squad_alive()   -- живые свои: список персонаж
   end)
   return L
 end
-function N.ambient_line(C, S, L)   -- что сказать сейчас: (key, строка) или nil
+function N.ambient_line(C, S, L)   -- what to say now: (key, string) or nil
   local cfg = N.cfg()
   local X = N.state(S)
   X.amb = X.amb or {}
@@ -959,10 +959,10 @@ function N.ambient_line(C, S, L)   -- что сказать сейчас: (key, 
   local CF = C and C.cfg and C.cfg() or {}
   local TI = CF.town_info or {}
   local E = S.events or {}
-  for i = #E, math.max(1, #E - 300), -1 do   -- место недавнего боя (не break по дню: дни событий в журнале не строго по порядку)
+  for i = #E, math.max(1, #E - 300), -1 do   -- the place of a recent fight (not a break by day: event days in the journal are not strictly ordered)
     local ev = E[i]
     if ev.type == "caravan_lost" and ev.by ~= "player" and ev.x and not A["ev" .. tostring(ev.id)] and (ev.day or 0) >= day - 1
-       and (ev.x - px) ^ 2 + (ev.z - pz) ^ 2 < cfg.amb_site_r ^ 2 and ev.attacker and ev.attacker ~= "" then   -- остов каравана рядом (Traces)
+       and (ev.x - px) ^ 2 + (ev.z - pz) ^ 2 < cfg.amb_site_r ^ 2 and ev.attacker and ev.attacker ~= "" then   -- a caravan wreck nearby (Traces)
       A["ev" .. tostring(ev.id)] = true
       return "wreck", string.format(N.pick(N.AMB.wreck), ev.attacker)
     end
@@ -977,7 +977,7 @@ function N.ambient_line(C, S, L)   -- что сказать сейчас: (key, 
   local TC = T and T.cfg or {}
   local dir, full = TC.hunger_dir or -1, TC.hunger_full or 300
   local dk = math.floor(day)
-  if (A.hungry_day or -1) < dk then   -- голод: раз в игровой день
+  if (A.hungry_day or -1) < dk then   -- hunger: once per game day
     local n = 0
     for _, pc in ipairs(L) do
       local okh, h = pcall(function() return pc:getMedical().hunger end)
@@ -987,7 +987,7 @@ function N.ambient_line(C, S, L)   -- что сказать сейчас: (key, 
     end
     if n * 2 >= #L and n > 0 then A.hungry_day = dk; return "hungry", N.pick(N.AMB.hungry) end
   end
-  if N.cfg().scars then   -- шрам: живой свой вспоминает, где лежал (раз на шрам)
+  if N.cfg().scars then   -- scar: a live one of ours recalls where he lay (once per scar)
     local X2 = N.state(S)
     for _, pc in ipairs(L) do
       local okn, nm = pcall(function() return pc:getName() end)
@@ -998,11 +998,11 @@ function N.ambient_line(C, S, L)   -- что сказать сейчас: (key, 
       end
     end
   end
-  if cfg.night then   -- ночь вне города: раз за ночь
+  if cfg.night then   -- night outside a town: once per night
     local okh, hh = pcall(function() return getGameWorld():getTimeStamp_inGameHours():getTotalHours() end)
     if okh and type(hh) == "number" then
       local h = hh % 24
-      local nightk = math.floor((hh - cfg.night_to) / 24)   -- 22:00 дня d и 03:00 дня d+1 — одна ночь
+      local nightk = math.floor((hh - cfg.night_to) / 24)   -- 22:00 of day d and 03:00 of day d+1 - one night
       local okt, inT = pcall(function() return L[1]:getCurrentTownLocation() ~= nil end)
       if (h >= cfg.night_from or h < cfg.night_to) and okt and not inT and A.night_k ~= nightk then
         A.night_k = nightk
@@ -1011,7 +1011,7 @@ function N.ambient_line(C, S, L)   -- что сказать сейчас: (key, 
     end
   end
   local K = rawget(_G, "KMM_Stock")
-  if K and K.stock then   -- город под ногами: осада / пустые прилавки, раз в 3 дня на город
+  if K and K.stock then   -- the town underfoot: siege / empty counters, once per 3 days per town
     local okt, tsid = pcall(function() local t = L[1]:getCurrentTownLocation(); local gd = t and (t:getGameData() or t.data); return gd and gd.stringID end)
     if okt and tsid and dk - (A["t" .. tsid] or -1000) >= 3 then
       local okst, st = pcall(K.stock, tsid)
@@ -1023,7 +1023,7 @@ function N.ambient_line(C, S, L)   -- что сказать сейчас: (key, 
   end
   return nil
 end
-function N.scars(C, S, D)   -- опрос своих: упал/встал; шрам = место, где лежал
+function N.scars(C, S, D)   -- poll of ours: went down/got up; a scar = the place where he lay
   local cfg = N.cfg()
   if not cfg.scars then return end
   local X = N.state(S)
@@ -1060,7 +1060,7 @@ function N.ambient(C, S)
   if not cfg.ambient or N.hlive(N, "amb_off", "KMM_Nemesis.ambient") then return end
   local now = os.clock()
   if now - (N.amb_t or -1e9) < cfg.amb_gap_s or now - (N.banter_t or -1e9) < cfg.amb_after_banter_s then return end
-  N.amb_t = now - cfg.amb_gap_s + 30   -- повтор проверки через 30 с, если сказать нечего
+  N.amb_t = now - cfg.amb_gap_s + 30   -- recheck in 30 s if there is nothing to say
   local L = N.squad_alive()
   if #L == 0 then return end
   local k, line, who = N.ambient_line(C, S, L)
@@ -1068,7 +1068,7 @@ function N.ambient(C, S)
   N.amb_t = now
   N.say_q(who or L[math.random(#L)], { line = line, t = now + 1, banter = true, amb = k })
 end
-function N.banter(typ, deed)   -- свой из отряда отзывается о деле; говорит не тот, кого назвали в событии, — любой живой рядом
+function N.banter(typ, deed)   -- one of the player's squad comments on the deed; the speaker is not the one named in the event - any live one nearby
   local cfg = N.cfg()
   local L = N.BANTER[typ]
   local TL = cfg.traits and typ and true
@@ -1080,7 +1080,7 @@ function N.banter(typ, deed)   -- свой из отряда отзываетс�
     for _, pc in pairs(getPlayerInterface():getAllPlayerCharacters()) do
       local okd, dn = pcall(function() return pc:isDead() or pc:isDown() end)
       if okd and not dn then
-        n = n + 1; if math.random(1, n) == 1 then pick = pc end   -- равновероятный выбор без списка
+        n = n + 1; if math.random(1, n) == 1 then pick = pc end   -- an equiprobable pick without a list
         if cfg.traits then
           local okn, nm = pcall(function() return pc:getName() end)
           local tr = okn and N.trait_of(nm)
@@ -1100,7 +1100,7 @@ end
 
 function N.epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- T-017: world epoch of the load gate
 
--- учёт ударов игрока --------------------------------------------------------------------------------------------------------
+-- counting the player's blows --------------------------------------------------------------------------------------------------------
 function N.on_player_hit(victim, attacker)
   if N.dn() then return end
   local ok, err = pcall(function()
@@ -1131,18 +1131,18 @@ function N.on_player_hit(victim, attacker)
   if not ok then N.fail("on_player_hit", err) else N.hdone("KMM_Nemesis.module") end
 end
 
--- МОЗГ NPC (2026-11-17, плейтест: «Nemesis — мозги для NPC и их роста независимо от игрока»). Хук дирижёра: NPC бьёт NPC
--- другой фракции -> N.on_npc_hit (хендлы, не указатели). Тик: жертва легла (isDown) или мертва (isDead), а последний
--- ударивший стоит -> победа ему. Рост — ванильными рычагами: прозвище (setName) после npc_name_wins побед; на ранге 2
--- постоянный отряд (реестр KMM_Traces, пул nemesis) — опыт боёв ядра остаётся в мире и NPC снова встречается; убийство из
--- законной фракции разбойником -> награда ядра (crimes:unfairAddToBounty, крэш-проба Outlaws); вести в хронику и слухи.
--- Гибель прославленного: его слава переходит победителю. Игрок уложил прославленного -> шанс соперника выше на ранг.
--- Реестр S.ext.nemesis.npc (не больше npc_max). Бой NPC с NPC бывает только в загруженной зоне — то есть рядом с игроком.
+-- NPC BRAIN (2026-11-17, playtest: "Nemesis - brains for NPCs and their growth independent of the player"). The conductor hook: an NPC hits an NPC
+-- of another faction -> N.on_npc_hit (handles, not pointers). Tick: the victim went down (isDown) or is dead (isDead), and the last
+-- hitter stands -> a victory to him. Growth by vanilla levers: a nickname (setName) after npc_name_wins victories; at rank 2
+-- a permanent squad (KMM_Traces registry, pool nemesis) - the core's fight experience stays in the world and the NPC can be met again; a killing of
+-- a lawful faction by a bandit -> the core's bounty (crimes:unfairAddToBounty, Outlaws crash probe); news into the chronicle and rumours.
+-- The death of a famed one: his fame passes to the winner. The player put down a famed one -> the rival's chance is a rank higher.
+-- Registry S.ext.nemesis.npc (no more than npc_max). An NPC-vs-NPC fight happens only in a loaded zone - that is, near the player.
 N.NPC_EPI = {
   kill = { "the Butcher", "Red-Hands", "Gravedigger", "the Reaper", "Bonecutter" },
   ko   = { "the Breaker", "Ironfist", "the Hammer", "Skullcracker", "the Anvil" },
 }
-N.nf, N.nf_n, N.nw = {}, 0, {}   -- бои сессии: [хендл жертвы] = {vh, ah, ak, af, vf, last, x, z}; победы безымянных [хендл] = {w, k}
+N.nf, N.nf_n, N.nw = {}, 0, {}   -- session fights: [victim handle] = {vh, ah, ak, af, vf, last, x, z}; victories of nameless ones [handle] = {w, k}
 function N.hstr(hd) local ok, s = pcall(function() return hd:toString() end); return (ok and type(s) == "string" and s ~= "") and s or nil end
 function N.fid_of(ch) local ok, f = pcall(function() local fo = ch:getFaction(); local gd = fo and (fo:getData() or fo.data); return gd and gd.stringID end); return ok and f or nil end
 function N.npc_char(hd) local ok, ch = pcall(function() return hd and hd:isValid() and hd:getCharacter() end); return (ok and ch) or nil end
@@ -1172,12 +1172,12 @@ function N.on_npc_hit(victim, attacker)
     if not vk then return end
     local now = os.clock()
     local f = N.nf[vk]
-    if f and now - f.last < 0.5 then return end   -- серия ударов: хватит одной записи в полсекунды
+    if f and now - f.last < 0.5 then return end   -- a series of blows: one record per half second is enough
     local af, vf = N.fid_of(attacker), N.fid_of(victim)
     if not (af and vf) or af == vf then return end
     local C = rawget(_G, "KMM_Conductor")
     local S = C and C.state and C.state()
-    if not (S and S.F and S.F[af]) then return end   -- победитель — из фракций мира (не зверь, не игрок)
+    if not (S and S.F and S.F[af]) then return end   -- the winner is from the world's factions (not an animal, not the player)
     local oka, ah = pcall(function() return attacker:getHandle() end)
     local ak = oka and ah and N.hstr(ah)
     if not ak then return end
@@ -1220,7 +1220,7 @@ function N.npc_step(C, S, D)
     end
   end
 end
-function N.npc_trim(R, keep)   -- реестр полон: уходит самый старый из низшего ранга (кроме keep)
+function N.npc_trim(R, keep)   -- the registry is full: the oldest of the lowest rank leaves (except keep)
   local wk, wr = nil, nil
   for k, r in pairs(R) do
     if r ~= keep and (not wr or (r.r or 1) < (wr.r or 1) or ((r.r or 1) == (wr.r or 1) and (r.ld or 0) < (wr.ld or 0))) then wk, wr = k, r end
@@ -1238,11 +1238,11 @@ function N.npc_win(C, S, D, a, f, v, dead)
   local gain = 1
   local vkey = f.vf .. "|" .. vn
   local vr = R[vkey]
-  if vr then   -- побеждён прославленный: его слава переходит победителю
+  if vr then   -- a famed one was defeated: his fame passes to the winner
     gain = gain + 2 * (vr.r or 1)
     if dead then
       R[vkey] = nil
-      N.npc_unpersist(vr)   -- T-004: только свой ключ реестра; "own" (жители города, постоянные до нас) не отпускается
+      N.npc_unpersist(vr)   -- T-004: only our own registry key; "own" (town residents, permanent before us) is not released
       N.npc_ev(C, "nemesis_npc_fell", vr, f.af, string.format("%s fell to %s of %s near %s.", vr.n, an, N.fthe(C, f.af), vr.at or "the wastes"), f.x, f.z)
     end
   end
@@ -1282,7 +1282,7 @@ function N.npc_name(C, S, D, a, an, f, t, R)
   local deed = (t.k * 2 >= t.w) and "kill" or "ko"
   local epi = N.pick(N.NPC_EPI[deed])
   local nn = an
-  if gen then   -- безымянный («Hungry Bandit»): своё имя с прозвищем; именной (и уникальный ванильный) имя не меняет
+  if gen then   -- a nameless one ("Hungry Bandit"): its own name with a nickname; a named one (and a unique vanilla) does not change the name
     nn = base .. " " .. epi
     if R[f.af .. "|" .. nn] or not pcall(function() a:setName(nn) end) then return nil end
   end
@@ -1295,27 +1295,27 @@ function N.npc_name(C, S, D, a, an, f, t, R)
            t.w, N.fthe(C, f.vf)), f.x, f.z)
   return r
 end
-function N.npc_persist(S, a, r)   -- ранг 2: отряд постоянный — ядро держит его вне экрана, опыт боёв не пропадает (реестр Traces, пул nemesis)
+function N.npc_persist(S, a, r)   -- rank 2: the squad is permanent - the core keeps it off screen, fight experience is not lost (Traces registry, pool nemesis)
   if r.pk then return end
   -- Character:getPlatoon() gives the ActivePlatoon; the Platoon (getPlatoonStringID, isPersistentSquad, the Traces key) is its .me
   -- (30.11 21:37: "no platoon key" for Braro the Anvil, the key was asked of the ActivePlatoon). Read by the character handle now.
   local okp, pl = pcall(function() local ap = a:getPlatoon(); return ap and (ap.me or ap) end)
   if not (okp and pl) then return end
   local oki, was = pcall(function() return pl:isPersistentSquad() end)
-  if oki and was == true then r.pk = "own"; return end   -- жители города и постоянные отряды ядра уже держатся: не наши, не отпускаем
+  if oki and was == true then r.pk = "own"; return end   -- town residents and permanent core squads are already held: not ours, not released
   local T = rawget(_G, "KMM_Traces")
   if type(T) ~= "table" or not T.claim then return end
   local okc, k, why = pcall(T.claim, pl, r.f, "nemesis_npc", "nemesis")
   if okc and k then r.pk = k; N.log("npc persistent ok " .. r.n .. " (key " .. tostring(k) .. ")")
   else N.log("npc persistent FAIL " .. r.n .. ": " .. tostring(okc and why or k)) end
 end
-function N.npc_unpersist(r)   -- запись ушла из реестра (погиб/вытеснен): ключ реестра отпускается, маркер "own" — нет
+function N.npc_unpersist(r)   -- the record left the registry (died/pushed out): the registry key is released, the "own" marker - no
   if not (r and r.pk and r.pk ~= "own") then return end
   local T = rawget(_G, "KMM_Traces")
   if type(T) == "table" and T.release then pcall(T.release, r.pk) end
   r.pk = nil
 end
-function N.npc_bounty(C, a, r, f)   -- разбойник убил человека законной фракции: её стража объявляет награду ядра
+function N.npc_bounty(C, a, r, f)   -- a bandit killed a person of a lawful faction: its guards announce the core's bounty
   local O = rawget(_G, "KMM_Outlaws")
   local OM = type(O) == "table" and O._M
   if not (OM and OM.law and OM.probe_call and O.lawful) then return end
@@ -1336,21 +1336,21 @@ function N.npc_bounty(C, a, r, f)   -- разбойник убил челове�
   end
 end
 
--- именные охотники за головой ------------------------------------------------------------------------------------------------
+-- named bounty hunters ------------------------------------------------------------------------------------------------
 function N.hunters(S) local X = N.state(S); X.hunters = X.hunters or {}; return X.hunters end
 function N.hunter_name() return N.pick(N.SYL_A) .. N.pick(N.SYL_B) .. " " .. N.pick(N.HT) end
 function N.hunter_key(S, name)
   for fid, h in pairs(N.hunters(S)) do if h.n == name then return fid end end
   return nil
 end
-function N.hunt_bonus(hfid)   -- зовёт KMM_Traces перед выбором тира охоты
+function N.hunt_bonus(hfid)   -- called by KMM_Traces before choosing the hunt tier
   if N.dn() or not N.cfg().hunters then return 0 end
   local C = rawget(_G, "KMM_Conductor")
   local S = C and C.state()
   local h = S and N.hunters(S)[hfid]
   return h and math.min(N.cfg().hunter_max_bonus, h.wins or 0) or 0
 end
-function N.on_hunt(pl, hfid, client, amount)   -- зовёт KMM_Traces: отряд охотников заспавнен
+function N.on_hunt(pl, hfid, client, amount)   -- called by KMM_Traces: the hunters' squad has spawned
   if N.dn() or not N.cfg().hunters then return end
   local C = rawget(_G, "KMM_Conductor")
   local S = C and C.state()
@@ -1365,7 +1365,7 @@ function N.on_hunt(pl, hfid, client, amount)   -- зовёт KMM_Traces: отр�
   local line, hev
   if h.met == 0 and h.heir_of then line = string.format(N.pick(N.SAY.hunt_heir), h.heir_of)
   elseif (h.wins or 0) > 0 and h.place then line = string.format(N.pick(N.SAY.hunt_again), h.place)
-  else line = string.format(N.pick(N.SAY.hunt_first), math.floor(tonumber(amount) or 0)); hev = "EV_BOUNTY_SPOTTED" end   -- общий повод — ванильная реплика
+  else line = string.format(N.pick(N.SAY.hunt_first), math.floor(tonumber(amount) or 0)); hev = "EV_BOUNTY_SPOTTED" end   -- a general cause - a vanilla line
   h.met = h.met + 1; h.last = day
   N.say_q(leader, { line = line, t = os.clock() + N.cfg().say_delay_s, ev = hev })
   if (h.wins or 0) > 0 then N.remember(leader, "LT_DEFEATED_MY_SQUAD_ONCE") end
@@ -1378,7 +1378,7 @@ function N.on_hunt(pl, hfid, client, amount)   -- зовёт KMM_Traces: отр�
   N.banter("nemesis_hunter")
   return { leader_name = h.n, met = h.met, wins = h.wins, text = text }
 end
-function N.hunter_cand(C, S, D, hk, key, c, dead, near, down_now)   -- исход боя с именным охотником
+function N.hunter_cand(C, S, D, hk, key, c, dead, near, down_now)   -- outcome of a fight with a named hunter
   local cfg = N.cfg()
   local H = N.hunters(S)
   local h = H[hk]
@@ -1401,7 +1401,7 @@ function N.hunter_cand(C, S, D, hk, key, c, dead, near, down_now)   -- исхо�
   end
 end
 
--- исход боя -------------------------------------------------------------------------------------------------------------------
+-- fight outcome -------------------------------------------------------------------------------------------------------------------
 -- T-010 (2): victims whose revenge world state exists in the data (revenge.json <- tools/streams/synergy.py); no file -> nobody (old behaviour)
 function N.revenge_owned(C, name)
   if N.cfg().avenger_skip_data == false or not name then return false end
@@ -1418,7 +1418,7 @@ function N.resolve(M, O, D, C, S)
   local now = os.clock()
   local px, pz = N.player_pos()
   for key, c in pairs(N.cand) do
-    -- к персонажу обращаемся, только пока игрок рядом (он точно загружен); ушёл игрок — решаем по уже известному
+        -- we address the character only while the player is near (he is surely loaded); the player left - we decide by what is already known
     local near = px and c.x and ((px - c.x) ^ 2 + (pz - c.z) ^ 2) < cfg.near_r ^ 2 and now - c.first < cfg.max_wait_s
     local dead, down_now = false, false
     if near then
@@ -1429,7 +1429,7 @@ function N.resolve(M, O, D, C, S)
       down_now = okw and w == true
       if down_now then c.down = true end
     end
-    if dead and C.leader_fell and N.cfg().leaders ~= false then local okl, lev = pcall(C.leader_fell, c.sid, c.n, "killed", true); if okl and lev then N.log("leader_fell: " .. tostring(lev.text)); N.banter("leader_fell"); N.deed_add(C, "leader_fell", lev.leader_name, c.x, c.z); N.count(S, "leaders") end end   -- лидер города: модель мира узнаёт
+    if dead and C.leader_fell and N.cfg().leaders ~= false then local okl, lev = pcall(C.leader_fell, c.sid, c.n, "killed", true); if okl and lev then N.log("leader_fell: " .. tostring(lev.text)); N.banter("leader_fell"); N.deed_add(C, "leader_fell", lev.leader_name, c.x, c.z); N.count(S, "leaders") end end   -- a town leader: the world model learns
     local hk = N.cfg().hunters and N.hunter_key(S, c.n)
     if hk then N.hunter_cand(C, S, D, hk, key, c, dead, near, down_now)
     elseif dead then
@@ -1443,7 +1443,7 @@ function N.resolve(M, O, D, C, S)
       end
       local r = O and N.find(O, c.n)
       if r then
-        M.die(C, O, D, M.cfg(), r, N.day(C), "was cut down by the Nameless")   -- через KMM_Outlaws: замена в очередь + N.on_dead
+        M.die(C, O, D, M.cfg(), r, N.day(C), "was cut down by the Nameless")   -- through KMM_Outlaws: the replacement into the queue + N.on_dead
       elseif N.gone and N.gone[c.n] then
         N.gone[c.n] = nil
       elseif c.hits >= cfg.min_hits and N.revenge_owned(C, c.n) then
@@ -1452,21 +1452,21 @@ function N.resolve(M, O, D, C, S)
       elseif c.hits >= cfg.min_hits and math.random() < cfg.avenger_p * (c.lead and cfg.leader_mult or 1) then
         N.make(M, O, D, C, S, c, "avenger")
       end
-    elseif now - (c.last or c.first) > cfg.linger_s and not (near and down_now) then   -- лежит рядом с игроком — ещё не решено
+    elseif now - (c.last or c.first) > cfg.linger_s and not (near and down_now) then   -- lying near the player - not decided yet
       N.cand[key] = nil
       if c.hits >= cfg.min_hits or c.beat then
         if c.down then N.count(S, "spared") end
         local r = O and N.find(O, c.n)
-        -- исход: уложил его игрок -> spared; стоял, а свой игрока лёг от его руки или руки его банды -> beat (обратная память);
-        -- свой игрока ложился от кого-то ещё -> без соперника (не «сбежал»); никто из своих не ложился -> fled
+                -- outcome: the player put him down -> spared; he stood, and a player's own went down by his hand or his gang's -> beat (reverse memory);
+                -- a player's own went down from someone else -> no rival (not "fled"); none of ours went down -> fled
         local deed = c.down and "spared" or (c.beat and "beat") or (not c.plost and "fled") or nil
         if r and deed == "beat" then N.beat_again(C, r, c)
-        elseif r then N.again(M, O, D, C, S, r, c)   -- пережил встречу с игроком снова (как раньше)
+        elseif r then N.again(M, O, D, C, S, r, c)   -- survived a meeting with the player again (as before)
         elseif deed then
           local p = (deed == "spared" and cfg.rival_p_spared or deed == "beat" and cfg.rival_p_beat or cfg.rival_p_fled) * (c.lead and cfg.leader_mult or 1)
-          if N.poor(C) then p = p * cfg.weak_rival_mult end   -- слабый нищий игрок: спираль соперников медленнее
+          if N.poor(C) then p = p * cfg.weak_rival_mult end   -- a weak poor player: the spiral of rivals is slower
           if deed ~= "fled" and (N.state(S).born or 0) == 0 then p = math.max(p, cfg.first_rival_p or 0) end
-          local fr = N.npc_reg(S)[c.fid .. "|" .. c.n]   -- прославленный NPC: шанс выше на ранг
+          local fr = N.npc_reg(S)[c.fid .. "|" .. c.n]   -- a famed NPC: the chance is a rank higher
           if fr then p = p * (1 + (fr.r or 1) * cfg.npc_rival_mult); c.famed = fr end
           if math.random() < p then N.make(M, O, D, C, S, c, deed)
           else N.log(string.format("rival_roll: %s deed=%s p=%.2f - no rival", tostring(c.n), deed, p)) end
@@ -1480,7 +1480,7 @@ function N.make(M, O, D, C, S, c, deed)
   local X = N.state(S)
   local day = N.day(C)
   local maxr = cfg.max_rivals
-  if N.poor(C) then maxr = math.min(maxr, cfg.weak_max_rivals) end   -- слабый нищий игрок: не больше weak_max_rivals живых соперников
+  if N.poor(C) then maxr = math.min(maxr, cfg.weak_max_rivals) end   -- a weak poor player: no more than weak_max_rivals live rivals
   if #N.rivals(O) >= maxr or day - X.last_new < cfg.cooldown_days then
     N.log(string.format("nemesis_skip: %s deed=%s rivals=%d/%d", tostring(c.n), tostring(deed), #N.rivals(O), maxr))
     return nil
@@ -1494,14 +1494,14 @@ function N.make(M, O, D, C, S, c, deed)
   local place = (t and t.name) or rg
   if deed == "avenger" then
     o.n = N.pick(N.SYL_A) .. N.pick(N.SYL_B) .. " Oathsworn"
-  elseif c.famed then   -- прославленный NPC становится соперником игрока со своим именем
+  elseif c.famed then   -- a famed NPC becomes the player's rival with his own name
     o.n = c.famed.e and (c.n .. " " .. c.famed.e) or c.n
     N.npc_reg(S)[c.fid .. "|" .. c.n] = nil
     N.npc_unpersist(c.famed)
   else
     o.n = base .. " " .. N.pick(N.EPI[deed])
   end
-  o.ek = "grudge"   -- прозвище уже заслужено встречей с игроком
+  o.ek = "grudge"   -- the nickname is already earned by the meeting with the player
   o.pg = { deed = deed, place = place, day = day, base = (deed == "avenger") and nil or c.n, dead = (deed == "avenger") and c.n or nil,
            gen = gen, met = 1, pn = c.pn }
   o.t = math.max(o.t, c.lead and 1 or 0)
@@ -1521,7 +1521,7 @@ function N.make(M, O, D, C, S, c, deed)
   N.emit(C, o, "nemesis_born", txt, { deed = deed, place = place, x = c.x, z = c.z })
   return o
 end
-function N.beat_again(C, r, c)   -- соперник снова уложил игрока: ещё строка в его легенде (без роста тира — он и так сильнее)
+function N.beat_again(C, r, c)   -- the rival put the player down again: one more line in his legend (without a tier growth - he is stronger anyway)
   r.pg.won = (r.pg.won or 0) + 1
   local _, _, D = N.outlaws()
   local t, rg = N.where(D, c.x, c.z)
@@ -1529,10 +1529,10 @@ function N.beat_again(C, r, c)   -- соперник снова уложил и�
   N.emit(C, r, "nemesis_beat_again", string.format("%s beat the Nameless again near %s. He has lost count of how many times.", r.n, r.pg.wplace or "the road"),
          { won = r.pg.won, x = c.x, z = c.z })
 end
--- ОБРАТНАЯ ПАМЯТЬ «кто тебя уложил»: свой игрока был на ногах и лёг -> победитель из ванильного Character.lastGuyWhoDefeatedMe (hand).
--- Победитель жив, не игрок и не дальше beat_win_r от уложенного (поле хранит последнего победителя, поэтому только переход «стоял -> лёг»).
--- Он и его банда (та же фракция, рядом) в кандидатах: c.beat; кандидата нет (игрок не бил его min_hits раз) — заводится. Любой лёгший свой
--- помечает всех кандидатов рядом c.plost: «сбежал от Безымянных» для них уже неправда.
+-- REVERSE MEMORY "who put you down": one of the player's was on his feet and went down -> the winner from vanilla Character.lastGuyWhoDefeatedMe (hand).
+-- The winner is alive, not the player, and not farther than beat_win_r from the downed one (the field keeps the last winner, so only the transition "stood -> went down").
+-- He and his gang (the same faction, nearby) are among the candidates: c.beat; no candidate (the player did not hit him min_hits times) - one is created. Any downed one of ours
+-- marks all candidates nearby c.plost: "fled from the Nameless" is no longer true for them.
 function N.beat_scan(C, S)
   local cfg = N.cfg()
   local now = os.clock()
@@ -1562,7 +1562,7 @@ function N.player_lost(pc, px, pz, now)
   local cfg = N.cfg()
   local okw, w = pcall(function() local hd = pc.lastGuyWhoDefeatedMe; return hd and hd:getCharacter() end)
   if not okw then w = nil end
-  local okh, hko = pcall(function() return pc:getMedical():isHungerKO() end)   -- лёг от голода — поле хранит старого победителя
+  local okh, hko = pcall(function() return pc:getMedical():isHungerKO() end)   -- went down from hunger - the field keeps the old winner
   if okh and hko == true then w = nil end
   local wn, wf, wx, wz
   if w then
@@ -1578,7 +1578,7 @@ function N.player_lost(pc, px, pz, now)
       return wn ~= nil and wf ~= nil
     end)
     if not (okv and ok2) then wn, wf = nil, nil end
-    if wn then   -- свежесть: победитель сейчас в бою (isInCombatMode) или только что дрался с игроком (кандидат с ударом не старше linger_s)
+    if wn then   -- freshness: the winner is in combat now (isInCombatMode) or has just fought the player (a candidate with a blow not older than linger_s)
       local okc, inc = pcall(function() return w:isInCombatMode(true, true) end)
       local c0 = N.cand[tostring(wf) .. "|" .. tostring(wn)]
       local fought = c0 and c0.hits > 0 and now - (c0.last or c0.first) <= cfg.linger_s
@@ -1617,31 +1617,31 @@ local function add_base_safe(M, o, amt, deed)
     if N.base_fail == 1 then pcall(N.log, "add_base failed: " .. tostring(err)) end
   end
 end
-function N.again(M, O, D, C, S, r, c)   -- снова уложен и снова оставлен жить: растёт
+function N.again(M, O, D, C, S, r, c)   -- put down again and left alive again: grows
   r.pg.met = (r.pg.met or 1) + 1
   r.t = math.min(3, r.t + 1)
-  add_base_safe(M, r, 1500, true)   -- сумму пишет только Outlaws
+  add_base_safe(M, r, 1500, true)   -- the amount is written only by Outlaws
   if r.pg.met == 2 then
     r.pg.aka = r.pg.aka or {}
     r.pg.aka[#r.pg.aka + 1] = r.n
     r.n = r.n:match("^(%S+)") .. " " .. N.pick(N.EPI.again)
-    if M.rename_live then M.rename_live(r.i, r.n) end   -- живой отряд рядом: главаря переименовать сразу (T-017: через KMM_Outlaws, без своих указателей)
+    if M.rename_live then M.rename_live(r.i, r.n) end   -- a live squad nearby: rename the chief at once (T-017: through KMM_Outlaws, without own pointers)
   end
   N.emit(C, r, "nemesis_again", string.format("%s survived the Nameless again. They say he only gets angrier.", r.n), { met = r.pg.met })
-  if r.pg.met >= N.cfg().warlord_met and not r.pg.warlord and r.g and C.warlord_from and N.cfg().warlords then   -- вырос в варлорда
+  if r.pg.met >= N.cfg().warlord_met and not r.pg.warlord and r.g and C.warlord_from and N.cfg().warlords then   -- grew into a warlord
     local okw, w = pcall(C.warlord_from, r.g, r.n)
     if okw and w then r.pg.warlord = w; N.log("nemesis_warlord: " .. r.n .. " -> " .. tostring(w)) end
   end
 end
 
--- преследование (раз в игровой день) ----------------------------------------------------------------------------------------
-function N.co_day(M, O, D, C, S, day)   -- компания-соперник: появление, перехват награды, встреча
+-- pursuit (once per game day) ----------------------------------------------------------------------------------------
+function N.co_day(M, O, D, C, S, day)   -- a rival company: appearance, bounty interception, meeting
   local cfg = N.cfg()
   if not cfg.company then return end
   local X = N.state(S)
   local rivals = N.rivals(O)
   if not X.co then
-    if #rivals == 0 and not X.title then return end   -- игрок ещё не заметен
+    if #rivals == 0 and not X.title then return end   -- the player is not noticeable yet
     local fid
     for _, want in ipairs(cfg.co_factions) do
       for f in pairs(S.F) do
@@ -1656,7 +1656,7 @@ function N.co_day(M, O, D, C, S, day)   -- компания-соперник: п
     return
   end
   local co = X.co
-  for _, r in ipairs(rivals) do   -- перехват: не больше одного в день
+  for _, r in ipairs(rivals) do   -- interception: no more than one per day
     if math.random() < cfg.co_steal_p then
       co.kills = co.kills + 1; co.last_kill = r.n
       local nm = r.n
@@ -1675,7 +1675,7 @@ function N.co_day(M, O, D, C, S, day)   -- компания-соперник: п
       local line, co_ev
       if co.last_kill and not co.told_kill then line = string.format(N.pick(N.SAY.co_kill), co.last_kill)
       elseif X.title then line = string.format(N.pick(N.SAY.co_title), X.title)
-      else line = N.pick(N.SAY.co_plain); co_ev = "EV_I_SEE_NEUTRAL_SQUAD" end   -- безымянная встреча — ванильная реплика
+      else line = N.pick(N.SAY.co_plain); co_ev = "EV_I_SEE_NEUTRAL_SQUAD" end   -- a nameless meeting - a vanilla line
       local job = { tag = "company", fid = co.fid, sid = sid, n = 1, size = 4, from_x = px + math.cos(a) * 2000, from_z = pz + math.sin(a) * 2000, to_x = px, to_z = pz,
                     persist = true,   -- T-004 (concept rule 2): a squad 2 km from the player is the engine's, not a temporary one (ext pool, ages out)
                     on_spawn = function(pls)
@@ -1707,18 +1707,18 @@ function N.day_step(M, O, D, C, S, day)
   band = okb and tonumber(band) or 1
   if band > 2 then grow = grow * math.max(cfg.grow_band_floor or 0.4, 1 - (cfg.grow_band_step or 0.15) * (band - 2)) end
   for _, o in ipairs(rivals) do
-    add_base_safe(M, o, cfg.bounty_day)   -- сумму пишет только Outlaws (его база, затем процентный рост B1)
+    add_base_safe(M, o, cfg.bounty_day)   -- the amount is written only by Outlaws (its base, then B1's percentage growth)
     gov("tried")
     if day - (o.pg.grown or o.pg.day) >= grow and o.t < 3 then o.t = o.t + 1; o.pg.grown = day; gov("did")
     else gov("why", o.t >= 3 and "rival at the top tier" or "growth not due yet") end
-    if o.pk then   -- S3: постоянный отряд с пакетом охоты идёт за игроком сам (ядро); регион — по его настоящей позиции
+    if o.pk then   -- S3: a permanent squad with the hunt package follows the player by itself (the core); the region - by its real position
       local _, org = N.where(D, o.x, o.z)
       if org and org ~= o.r and D.regions[org] then
         o.r = org
         o.pg.trail = (o.pg.trail or 0) + 1
         if org == prg then N.emit(C, o, "nemesis_trail", string.format("%s was seen in %s, asking after the Nameless.", o.n, org)) end
       end
-    elseif prg and o.r ~= prg and D.regions[prg] and math.random() < cfg.follow_p then   -- идёт по следу игрока
+    elseif prg and o.r ~= prg and D.regions[prg] and math.random() < cfg.follow_p then   -- follows the player's trail
       o.hr, o.r = prg, prg
       o.x, o.z, o.s = M.spot(D, prg)
       o.pg.trail = (o.pg.trail or 0) + 1
@@ -1729,7 +1729,7 @@ function N.day_step(M, O, D, C, S, day)
   end
 end
 
--- гибель соперника (зовёт KMM_Outlaws.die): слух и запрет мстителя за самого соперника
+-- the rival's death (called by KMM_Outlaws.die): a rumour and a ban on an avenger for the rival himself
 function N.on_dead(o, how)
   if not (o and o.pg) then return end
   N.gone = N.gone or {}
@@ -1745,7 +1745,7 @@ function N.on_dead(o, how)
   N.emit(C, o, "nemesis_dead", txt, { status = "dead", by_player = byp })
 end
 
--- встреча: реплика главаря (зовёт KMM_Outlaws.vis после спавна) ----------------------------------------------------------------
+-- meeting: the chief's line (called by KMM_Outlaws.vis after the spawn) ----------------------------------------------------------------
 function N.on_spawn(o, leader)
   if N.dn() or not (o and o.pg and leader) then return end
   local C = rawget(_G, "KMM_Conductor")
@@ -1753,16 +1753,16 @@ function N.on_spawn(o, leader)
   local pool = (o.pg.met or 1) >= 2 and N.SAY.again or N.SAY[deed] or N.SAY.spared
   local line = string.format(N.pick(pool), deed == "avenger" and (o.pg.dead or "him") or (o.pg.place or "the road"))
   local met = o.pg.met or 1
-  local sev = (o.pg.told == met) and "EV_I_SEE_ENEMY_PLAYER" or nil   -- о новом деле — наша строка один раз, дальше ванильная реплика врага
+  local sev = (o.pg.told == met) and "EV_I_SEE_ENEMY_PLAYER" or nil   -- about a new deed - our string once, then the enemy's vanilla line
   o.pg.told = met
   N.say_q(leader, { line = line, t = os.clock() + N.cfg().say_delay_s, ev = sev })
   N.remember(leader, deed == "avenger" and "LT_KILLED_MY_FRIEND" or deed == "escaped" and "LT_MY_CAPTOR" or deed == "beat" and "LT_SQUAD_LOST_TO_ME_ONCE"
-             or "LT_DEFEATED_MY_SQUAD_ONCE")   -- родная память ядра (beat: «его отряд мне проиграл»)
+             or "LT_DEFEATED_MY_SQUAD_ONCE")   -- the core's native memory (beat: "his squad lost to me")
   if C then
     local S = C.state(); if S then local X = N.state(S); X.met = X.met + 1 end
     N.emit(C, o, "nemesis_return", string.format("%s has caught up with the Nameless.", o.n))
   end
-  if N.cfg().appraise ~= false and not N.hlive(N, "appr_off", "KMM_Nemesis.appraise") and o.i and C then   -- Y5: оценка, когда подойдёт (в такте)
+  if N.cfg().appraise ~= false and not N.hlive(N, "appr_off", "KMM_Nemesis.appraise") and o.i and C then   -- Y5: assessment when he comes up (in the tick)
     local okS, S = pcall(C.state)
     if not okS then S = nil end
     if N.appr_S ~= S or N.appr_E ~= N.epoch() or not N.appr then N.appr_S, N.appr_E = S, N.epoch(); N.appr = {} end
@@ -1770,10 +1770,10 @@ function N.on_spawn(o, leader)
   end
 end
 
--- Y5: оценка видимой силы игрока при встрече -----------------------------------------------------------------------------------
--- Поля ядра (✓код): StateBroadcastData.apparentStrength/actualStrength (StateBroadcastData.h), Blackboard.moraleIsBroken (Blackboard.h),
--- SensoryData canISeeThisGuy (SensoryData.h). Шкала силы ? — сравнивается только отношение. Пишем лишь ванильный пакет миссии S3.
-function N.appr_read(leader, cfg)   -- таблица оценки или nil, причина
+-- Y5: assessment of the player's visible strength at a meeting -----------------------------------------------------------------------------------
+-- Core fields (verified in code): StateBroadcastData.apparentStrength/actualStrength (StateBroadcastData.h), Blackboard.moraleIsBroken (Blackboard.h),
+-- SensoryData canISeeThisGuy (SensoryData.h). The strength scale ? - only the ratio is compared. We write only the vanilla mission package S3.
+function N.appr_read(leader, cfg)   -- an assessment table or nil, reason
   local okp, lp = pcall(function() local p = leader:getPosition(); return { x = p.x, z = p.z } end)
   if not (okp and lp) then return nil, "no leader position" end
   local okS, sens = pcall(function() return leader:getSensoryData() end)
@@ -1786,11 +1786,11 @@ function N.appr_read(leader, cfg)   -- таблица оценки или nil, �
       if d2 and d2 < cfg.appr_seen_r ^ 2 then
         if d2 < cfg.appr_r ^ 2 then A.near = true end
         local okd, dn = pcall(function() return pc:isDead() or pc:isDown() end)
-        if okd and dn then A.down = A.down + 1   -- лежачий в силу не входит: видно, что отряд побит
+        if okd and dn then A.down = A.down + 1   -- a prone one does not enter the strength: it is seen that the squad is beaten
         else
           local okv, vis = true, true
           if sens then okv, vis = pcall(function() return sens:canISeeThisGuy(pc) end) end
-          if not okv then vis = true end   -- чувства не прочитались — по расстоянию
+          if not okv then vis = true end   -- senses not read - by distance
           if vis then
             A.vis = (A.vis or 0) + 1
             local oka, a = pcall(function() return pc:getStateBroadcast().apparentStrength end)
@@ -1815,13 +1815,13 @@ function N.appr_read(leader, cfg)   -- таблица оценки или nil, �
   return A
 end
 function N.appr_decide(A, cfg)
-  if A.rbroken then return "withdraw" end   -- у самой банды дух сломлен
-  if A.poor and A.ratio < cfg.appr_attack and cfg.appr_contempt ~= false then return "contempt" end   -- слаб и взять нечего
+  if A.rbroken then return "withdraw" end   -- the gang's own spirit is broken
+  if A.poor and A.ratio < cfg.appr_attack and cfg.appr_contempt ~= false then return "contempt" end   -- weak and nothing to take
   if A.ratio < cfg.appr_attack then return "attack" end
   if A.ratio >= cfg.appr_flee then return "withdraw" end
   return "parley"
 end
-function N.appr_pkg(o, board_fn, kind)   -- ванильный пакет S3 (pkg_hunt / pkg_roam из cfg KMM_Outlaws) на доску отряда; true — поставлен
+function N.appr_pkg(o, board_fn, kind)   -- the vanilla package S3 (pkg_hunt / pkg_roam from the KMM_Outlaws cfg) onto the squad's board; true - set
   local OM = rawget(_G, "KMM_Outlaws")
   local M = OM and OM._M
   if not (M and M.cfg) then return false end
@@ -1843,9 +1843,9 @@ function N.appr_act(C, S, e, A, dec, cfg)
   N.appr_n = N.appr_n or {}
   N.appr_n[dec] = (N.appr_n[dec] or 0) + 1
   if dec == "attack" then
-    if e.roam then N.appr_pkg(o, board_fn, "hunt") end   -- после угрозы пакет был «бродить» — снова охота
+    if e.roam then N.appr_pkg(o, board_fn, "hunt") end   -- after the threat the package was "wander" - hunt again
     if e.roam or A.broken then N.say_q(leader, { line = N.pick(N.SAY.appr_attack), t = now + 1, ev = "EV_LAUNCH_ATTACK" }) end
-  elseif dec == "contempt" then   -- взять нечего: «бродить», реплика; регрупп (wd_day) вернёт охоту, следующая встреча — новая оценка
+  elseif dec == "contempt" then   -- nothing to take: "wander", a line; regroup (wd_day) returns the hunt, the next meeting - a new assessment
     if not e.roam then N.appr_pkg(o, board_fn, "roam") end
     N.say_q(leader, { line = N.pick(N.SAY.appr_contempt), t = now + 1 })
     local today = N.day(C)
@@ -1858,7 +1858,7 @@ function N.appr_act(C, S, e, A, dec, cfg)
              { app = A.app, own = A.own })
     end
   elseif dec == "parley" then
-    e.roam = N.appr_pkg(o, board_fn, "roam") or e.roam   -- остановить штурм: дальше решает ванильный ИИ, мы пересмотрим
+    e.roam = N.appr_pkg(o, board_fn, "roam") or e.roam   -- stop the assault: the vanilla AI decides further, we will reconsider
     e.phase, e.tp = "parley", now + cfg.appr_parley_s
     N.say_q(leader, { line = N.pick(N.SAY.appr_parley), t = now + 1 })
   else
@@ -1866,7 +1866,7 @@ function N.appr_act(C, S, e, A, dec, cfg)
     N.say_q(leader, { line = N.pick(N.SAY.appr_withdraw), t = now + 1, ev = "EV_GIVE_UP_CHASE" })
     local today = N.day(C)
     if o.pg then o.pg.wd_day = today end
-    if o.pg and o.pg.wdd and today - o.pg.wdd < cfg.appr_withdraw_days then   -- тот же отход (новый спавн того же героя): без события и счёта
+    if o.pg and o.pg.wdd and today - o.pg.wdd < cfg.appr_withdraw_days then   -- the same withdrawal (a new spawn of the same hero): without an event and a count
       N.appr_n.wd_dup = (N.appr_n.wd_dup or 0) + 1
       N.log(string.format("appraise: withdraw repeat of %s within %d days - no new event", tostring(o.n), cfg.appr_withdraw_days))
     else
@@ -1875,8 +1875,8 @@ function N.appr_act(C, S, e, A, dec, cfg)
     end
   end
 end
--- Отход соперника был недавно (не старше days, по умолчанию appr_withdraw_days игровых дней): для KMM_Outlaws.vis - не слать новый отряд
--- охоты сразу после отхода. x: запись соперника (таблица), её номер i, ключ "o<i>" или имя/прозвище.
+-- The rival withdrew recently (not older than days, by default appr_withdraw_days game days): for KMM_Outlaws.vis - do not send a new hunt squad
+-- right after the withdrawal. x: the rival's record (a table), its number i, the key "o<i>" or a name/nickname.
 function N.withdrew_recent(x, days)
   local o = type(x) == "table" and x or nil
   if not o then
@@ -1891,9 +1891,9 @@ function N.withdrew_recent(x, days)
   local d = N.day(C)
   return d >= wdd and d - wdd < (days or N.cfg().appr_withdraw_days)
 end
--- Оценка выключилась (ошибка, нет проверки указателя): кому уже поставили «бродить», ставится метка регруппа, и охота
--- возвращается сразу (N.regroup_now), а не через appr_regroup_days, - постоянный соперник не останется бродить навсегда.
-function N.appr_stop(C, why, err)   -- err: ошибка шага (пауза и повтор); без err - нет API, навсегда
+-- The assessment switched off (an error, no pointer check): for those already set to "wander" a regroup mark is set, and the hunt
+-- returns at once (N.regroup_now), not after appr_regroup_days, - a permanent rival will not be left wandering forever.
+function N.appr_stop(C, why, err)   -- err: a step error (pause and retry); without err - no API, permanent
   for _, e in pairs(N.appr or {}) do
     if e.roam and e.o and e.o.pg then e.o.pg.wd_day = e.o.pg.wd_day or N.day(C) end
   end
@@ -1905,25 +1905,25 @@ function N.appr_stop(C, why, err)   -- err: ошибка шага (пауза и
     N.log(why)
   end
 end
--- Главарь ещё в живом наборе движка: getCharacterUpdateList и has — хеш по указателю без разыменования (ContainersReference ✓код;
--- тот же приём, что у снимка KMM_Gov: удалённый движком персонаж роняет игру, pcall не спасает). nil — проверить нечем.
+-- The chief is still in the engine's live set: getCharacterUpdateList and has - a hash by pointer without dereference (ContainersReference, verified in code;
+-- the same trick as the KMM_Gov snapshot: a character deleted by the engine crashes the game, pcall does not help). nil - nothing to check with.
 function N.appr_live(ch)
   local ok, live = pcall(function() local set = getGameWorld():getCharacterUpdateList(); return set:has(ch) end)
   if not ok or type(live) ~= "boolean" then return nil end
   return live
 end
-function N.appr_drop(C, key, e, why)   -- снять оценку; после угрозы (пакет «бродить») — регрупп вернёт охоту
+function N.appr_drop(C, key, e, why)   -- drop the assessment; after a threat (package "wander") - the regroup returns the hunt
   N.appr[key] = nil
   if e.roam and e.o and e.o.pg then e.o.pg.wd_day = N.day(C) end
   N.log(string.format("appraise: %s dropped (%s)", tostring(e.o and e.o.n), why))
 end
 function N.appraise_step(C, S)
   local cfg = N.cfg()
-  if N.appr_S ~= S or N.appr_E ~= N.epoch() then N.appr_S, N.appr_E = S, N.epoch(); N.appr = {} end   -- другой сейв/мир (T-017): указатели прошлого мира не трогаем
+  if N.appr_S ~= S or N.appr_E ~= N.epoch() then N.appr_S, N.appr_E = S, N.epoch(); N.appr = {} end   -- another save/world (T-017): pointers of the previous world are not touched
   local now = os.clock()
   for key, e in pairs(N.appr or {}) do
     local live = N.appr_live(e.leader)
-    if live == nil then   -- без проверки указателя не трогаем вовсе: как раньше
+    if live == nil then   -- without a pointer check we do not touch at all: as before
       N.appr_stop(C, "appraise: off until restart - no liveness check (getCharacterUpdateList has unavailable), behaviour as before")
       return
     end
@@ -1935,7 +1935,7 @@ function N.appraise_step(C, S)
     elseif not e.phase or now >= e.tp then
       local A, why = N.appr_read(e.leader, cfg)
       if A and (A.vis or 0) > 0 and A.seen == 0 then A, why = nil, "apparentStrength unreadable" end
-      local ready = A and A.near and (A.seen > 0 or (A.down > 0 and A.hid == 0))   -- видит своих игрока или все они лежат
+      local ready = A and A.near and (A.seen > 0 or (A.down > 0 and A.hid == 0))   -- sees the player's own or they all lie down
       if (not A and why == "apparentStrength unreadable") and not e.phase then
         N.appr[key] = nil
         N.appr_n = N.appr_n or {}; N.appr_n.fallback = (N.appr_n.fallback or 0) + 1
@@ -1943,20 +1943,20 @@ function N.appraise_step(C, S)
       elseif ready or e.phase == "parley" then
         local dec
         if A then
-          if cfg.appr_contempt ~= false and e.o.pg and e.o.pg.deed ~= "avenger" then   -- мститель пришёл за кровью, не за добычей
+          if cfg.appr_contempt ~= false and e.o.pg and e.o.pg.deed ~= "avenger" then   -- an avenger came for blood, not loot
             local okw, W = pcall(N.worth, C)
             if okw and type(W) == "table" then A.poor, A.wtxt = W.poor == true, W.txt end
           end
           dec = N.appr_decide(A, cfg)
-          if e.phase == "parley" and dec == "parley" then   -- после угрозы середины нет: чем ближе к слабости, тем вероятнее штурм
+          if e.phase == "parley" and dec == "parley" then   -- after a threat there is no middle: the closer to weakness, the likelier the assault
             dec = math.random() < (cfg.appr_flee - A.ratio) / math.max(0.01, cfg.appr_flee - cfg.appr_attack) and "attack" or "withdraw"
           end
-          if e.phase == "parley" and not A.near and A.seen == 0 then dec = "withdraw" end   -- разошлись
+          if e.phase == "parley" and not A.near and A.seen == 0 then dec = "withdraw" end   -- they parted
           N.log(string.format("appraise: app=%.1f own=%.1f (x%d) ratio=%.2f seen=%d hidden=%d down=%d broken=%s rbroken=%s -> %s (%s%s)%s",
                 A.app, A.own, A.size, A.ratio, A.seen, A.hid, A.down, tostring(A.broken), tostring(A.rbroken), dec, tostring(e.o.n),
                 e.phase == "parley" and ", after parley" or "", A.wtxt and (" worth: " .. A.wtxt) or ""))
         else
-          dec = "attack"   -- не прочиталось после угрозы — как раньше: охота
+          dec = "attack"   -- not read after the threat - as before: hunt
           N.log(string.format("appraise: fallback %s after parley: %s - assault package as before", tostring(e.o.n), tostring(why)))
           N.appr_n = N.appr_n or {}; N.appr_n.fallback = (N.appr_n.fallback or 0) + 1
         end
@@ -1971,12 +1971,12 @@ function N.appraise_step(C, S)
     end
   end
 end
-function N.regroup_day(M, O, day, force)   -- ушедший соперник снова на следе: пакет охоты (постоянный — через доску его платуна)
+function N.regroup_day(M, O, day, force)   -- a departed rival is on the trail again: the hunt package (a permanent one - through its platoon's board)
   local cfg = N.cfg()
-  force = force or N.appr_off or cfg.appraise == false   -- оценки нет: пересматривать некому, охота возвращается сразу
+  force = force or N.appr_off or cfg.appraise == false   -- no assessment: nobody to reconsider, the hunt returns at once
   for _, o in ipairs(N.rivals(O)) do
     if o.pg.wd_day and (force or day - o.pg.wd_day >= cfg.appr_regroup_days) then
-      if not o.pk then o.pg.wd_day = nil   -- временный отряд: новый спавн и так получит пакет охоты
+      if not o.pk then o.pg.wd_day = nil   -- a temporary squad: a new spawn gets the hunt package anyway
       elseif M.find_pl then
         local p = M.find_pl(o)
         if p and N.appr_pkg(o, function() return p:getBlackboard() end, "hunt") then
@@ -1987,7 +1987,7 @@ function N.regroup_day(M, O, day, force)   -- ушедший соперник с
     end
   end
 end
-function N.nearest_pc(ch)   -- ближайший к говорящему персонаж игрока (адресат ванильной реплики)
+function N.nearest_pc(ch)   -- the player character nearest to the speaker (the addressee of a vanilla line)
   local okp, p = pcall(function() return ch:getPosition() end)
   local best, bd
   pcall(function()
@@ -1999,8 +1999,8 @@ function N.nearest_pc(ch)   -- ближайший к говорящему пер
   end)
   return best
 end
--- Ванильная реплика повода: Character:sendDialogEvent(target, EventTriggerEnum) (BindingsReference, ✓код); строку выбирает диалоговый
--- пакет NPC. Вернула не true (у пакета нет строки на повод, ?) или ошибка — false, говорим свою строку.
+-- The vanilla cause line: Character:sendDialogEvent(target, EventTriggerEnum) (BindingsReference, verified in code); the string is chosen by the NPC's dialogue
+-- package. It returned not true (the package has no line for the cause, ?) or an error - false, we say our own string.
 function N.vanilla_ev(ch, name)
   local cfg = N.cfg()
   if cfg.vanilla_lines == false or (N.ev_fail or 0) >= cfg.vanilla_fail_max then return false end
@@ -2030,7 +2030,7 @@ function N.flush_said()
         N.log("said_ev: " .. s.ev .. " (vanilla line instead of: " .. s.line .. ")")
       elseif who then
         local oks = pcall(function() who:say(s.line) end)
-        if not oks then pcall(function() who:sayALine(s.line, true) end) end   -- ENGINE_FINDINGS: sayALine(line, force) — запасной путь
+        if not oks then pcall(function() who:sayALine(s.line, true) end) end   -- ENGINE_FINDINGS: sayALine(line, force) - a fallback path
         N.log((s.shop and "shop_talk: " or s.greet and "town_greet: " or s.amb and ("ambient_" .. s.amb .. ": ") or s.banter and "banter: " or s.talk and "town_talk: " or s.aid and "aid_said: " or "said: ") .. s.line)
       end
     elseif os.clock() < s.t + 60 then keep[#keep + 1] = s end
@@ -2038,7 +2038,7 @@ function N.flush_said()
   N.said = keep
 end
 
--- должники ------------------------------------------------------------------------------------------------------------------
+-- debtors ------------------------------------------------------------------------------------------------------------------
 function N.is_player(ch) local ok, v = pcall(function() return ch:isPlayerCharacter() end); return ok and v == true end
 function N.ident(ch)
   local okn, nm = pcall(function() return ch:getName() end)
@@ -2092,7 +2092,7 @@ function N.on_first_aid(stats, patient, dt)   -- worker-safe: reads and Lua tabl
   if not okn then return end
   N.heal = N.heal or {}
   local h = N.heal[nm] or 0
-  if h < 0 then return end   -- уже записан
+  if h < 0 then return end   -- already recorded
   h = h + (tonumber(dt) or 0)
   if h >= N.cfg().heal_need then
     N.heal[nm] = -1
@@ -2123,7 +2123,7 @@ function N.on_chained(ch, on)
   if N.dn() or N.is_player(ch) then return end
   local C = rawget(_G, "KMM_Conductor")
   local okc, sc = pcall(function() return C and C.self_chaining and C.self_chaining() end)
-  if okc and sc then return end   -- заковал сам дирижёр (материализация слуха), не игрок и не мир рядом
+  if okc and sc then return end   -- chained by the conductor itself (materialization of a rumour), not the player and not the world nearby
   if on == true then
     if N.cfg().leaders ~= false then N.chained_leader(ch) end
     N.captive_in(ch)
@@ -2138,7 +2138,7 @@ function N.captive_key(ch)
   local id = N.ident(ch)
   return id and (id.fid .. "|" .. id.n), id
 end
-function N.captive_in(ch)   -- закован рядом с игроком: запомнить пленника (в сейве дирижёра)
+function N.captive_in(ch)   -- chained near the player: remember the captive (in the conductor save)
   local cfg = N.cfg()
   if not cfg.captives then return end
   local C = rawget(_G, "KMM_Conductor")
@@ -2168,7 +2168,7 @@ function N.captive_out(ch)
   if v then X.captives[key] = nil end
   return v
 end
-function N.rescue_step(C, S)   -- пленник в цепях дольше rescue_after_h: одна попытка его фракции на пленника
+function N.rescue_step(C, S)   -- a captive in chains longer than rescue_after_h: one attempt by his faction per captive
   local cfg = N.cfg()
   if not cfg.rescue then return end
   local X = N.state(S)
@@ -2201,7 +2201,7 @@ function N.rescue(C, S, v)
                   local okl, leader = pcall(function() return pl:getSquadLeader() end)
                   if not (okl and leader) then return end
                   N.say_q(leader, { line = string.format(N.pick(N.SAY.rescue), base), t = os.clock() + cfg.say_delay_s,
-                                          ev = "EV_KIDNAPPING_MY_ALLY" })   -- ванильный повод «уводят нашего»
+                                          ev = "EV_KIDNAPPING_MY_ALLY" })   -- the vanilla cause "ours is being taken away"
                 end }
   local okq, acc = pcall(T.request, job)
   if not (okq and acc) then return false end
@@ -2210,7 +2210,7 @@ function N.rescue(C, S, v)
          { leader_name = base, a = v.fid })
   return true
 end
-function N.escaped(v)   -- вырвался не через взлом игрока: соперник с делом «escaped»
+function N.escaped(v)   -- broke free not through the player's lockpick: a rival with the deed "escaped"
   local cfg = N.cfg()
   if math.random() >= cfg.escape_p then return end
   local C = rawget(_G, "KMM_Conductor")
@@ -2220,7 +2220,7 @@ function N.escaped(v)   -- вырвался не через взлом игро�
   local c = { n = v.n, fid = v.fid, x = v.x, z = v.z, lead = false, hits = 0 }
   N.make(M, O, D, C, S, c, "escaped")
 end
-function N.chained_leader(ch)   -- лидер города закован (игроком рядом или кем-то): модель мира узнаёт
+function N.chained_leader(ch)   -- a town leader is chained (by the player nearby or by someone): the world model learns
   local C = rawget(_G, "KMM_Conductor")
   if not (C and C.leader_fell) then return end
   local oks, sid = pcall(function() local gd = ch:getGameData(); return gd and gd.stringID end)
@@ -2231,7 +2231,7 @@ function N.chained_leader(ch)   -- лидер города закован (иг�
   local okl, lev = pcall(C.leader_fell, sid, nil, "captured", near and true or false)
   if okl and lev then N.log("leader_fell: " .. tostring(lev.text)); if near then N.banter("leader_fell"); N.deed_add(C, "leader_fell", lev.leader_name, p.x, p.z); pcall(function() N.count(C.state(), "leaders") end) end end
 end
-function N.on_player_attacked(attacker_fid)   -- зовёт дирижёр: на игрока напали — должник может прийти
+function N.on_player_attacked(attacker_fid)   -- called by the conductor: the player was attacked - a debtor may come
   if N.dn() then return end
   local cfg = N.cfg()
   local C = rawget(_G, "KMM_Conductor")
@@ -2273,7 +2273,7 @@ function N.on_player_attacked(attacker_fid)   -- зовёт дирижёр: на
     end
   end
 end
-function N.debts_day(C, S, day)   -- долг, не возвращённый боем, — доброй молвой
+function N.debts_day(C, S, day)   -- a debt not repaid by a fight - by good word
   local cfg = N.cfg()
   local X = N.state(S)
   local pf = C.cfg().player_faction
@@ -2287,10 +2287,10 @@ function N.debts_day(C, S, day)   -- долг, не возвращённый б�
     end
   end
 end
--- дела ядра (Q3) -------------------------------------------------------------------------------------------------------------
--- Шина KMM_Deeds: a — кто сделал, b — к кому (чьё отношение меняет ядро); by_player = a игрок, to_player = b игрок. Ядро уже само
--- поправило отношения (affectRelations), текст дела уже в хронике — здесь только последствия у людей: память, реплика, долг, город.
-function N.helper(fid, x, z, cfg)   -- живой NPC фракции fid рядом с игроком (снимок KMM_Gov) или nil
+-- core deeds (Q3) -------------------------------------------------------------------------------------------------------------
+-- The KMM_Deeds bus: a - who did it, b - to whom (whose attitude the core changes); by_player = a is the player, to_player = b is the player. The core itself
+-- has already corrected relations (affectRelations), the deed text is already in the chronicle - here only the consequences among people: memory, line, debt, town.
+function N.helper(fid, x, z, cfg)   -- a live NPC of faction fid near the player (KMM_Gov snapshot) or nil
   if not x then x, z = N.player_pos() end
   if not x then return nil end
   local G = rawget(_G, "KMM_Gov")
@@ -2313,7 +2313,7 @@ function N.fthe(C, fid)
   local ok, n = pcall(C.the or function(f) return "the " .. C.name(f) end, fid)
   return (ok and type(n) == "string" and n ~= "") and n or "a band"
 end
-function N.deed_aid(C, S, ev, cfg)   -- фракция помогла игроку: долг перед игроком закрыт или игрок теперь должен
+function N.deed_aid(C, S, ev, cfg)   -- a faction helped the player: the debt to the player is closed or the player now owes
   local X = N.state(S)
   local day = N.day(C)
   local fid, fname = ev.a, N.fname(C, ev.a)
@@ -2323,12 +2323,12 @@ function N.deed_aid(C, S, ev, cfg)   -- фракция помогла игрок
     if d.fid == fid and not d.paid and day - d.day >= cfg.help_min_days and (not dd or d.day < dd.day) then dd = d end
   end
   local o = X.owe[fid]
-  local fresh = dd or not (o and math.floor(o.last or -1) == math.floor(day))   -- реплика/память — раз на фракцию в день
+  local fresh = dd or not (o and math.floor(o.last or -1) == math.floor(day))   -- a line/memory - once per faction per day
   local helper = fresh and N.helper(fid, ev.x, ev.z, cfg)
   local hn
   if helper then pcall(function() hn = helper:getName() end) end
   local line
-  if dd then   -- существующий долг перед игроком вернули делом, без отряда Traces
+  if dd then   -- an existing debt to the player was repaid by a deed, without a Traces squad
     dd.paid = day; X.repaid = (X.repaid or 0) + 1
     N.emit(C, nil, "debt_repaid", string.format("%s stood by the Nameless in a fight: %s.", fname,
            dd.deed == "freed" and "a debt for broken chains" or "a debt of blood"), { leader_name = dd.n, a = fid, deed = dd.deed, via = ev.kind })
@@ -2350,15 +2350,15 @@ function N.deed_aid(C, S, ev, cfg)   -- фракция помогла игрок
     end
   end
   if helper then
-    N.remember(helper, "LT_FRIENDLY_AQUAINTANCE")   -- родная память ядра: этот отряд игроку знаком по общему бою
+    N.remember(helper, "LT_FRIENDLY_AQUAINTANCE")   -- the core's native memory: this squad knows the player from a common fight
     if line then N.say_q(helper, { line = line, t = os.clock() + 2, aid = true }) end
   end
 end
-function N.deed_by_player(C, S, ev, cfg)   -- игрок сделал фракции b: неблагодарность / долг вернул / город помнит
+function N.deed_by_player(C, S, ev, cfg)   -- the player did to faction b: ingratitude / repaid a debt / the town remembers
   local X = N.state(S)
   local day = N.day(C)
   local fid, fname = ev.b, N.fname(C, ev.b)
-  if ev.witnessed == false then   -- Y1: дела без свидетелей город не помнит, неблагодарности не видно (nil/true — как раньше)
+  if ev.witnessed == false then   -- Y1: deeds without witnesses are not remembered by a town, ingratitude is not seen (nil/true - as before)
     N.log(string.format("deed_unseen: %s against %s - no witnesses, town does not remember", tostring(ev.kind), fname))
     return
   end
@@ -2381,8 +2381,8 @@ function N.deed_by_player(C, S, ev, cfg)   -- игрок сделал фракц
     N.deed_add(C, "deed_ingrate", fname, ev.x, ev.z, { fid = fid, tsid = owner == fid and ev.town_sid or nil, gk = "ingrate" })
     return
   end
-  if not (g and owner and owner == fid and ev.x) then return end   -- город помнит только дела против/за своего хозяина
-  for _, d in ipairs(X.deeds or {}) do   -- лидер города уже лёг от игрока — это дело и так помнят (leader_fell)
+  if not (g and owner and owner == fid and ev.x) then return end   -- a town remembers only deeds against/for its owner
+  for _, d in ipairs(X.deeds or {}) do   -- the town leader has already gone down by the player - this deed is remembered anyway (leader_fell)
     if d.k == "leader_fell" and day - d.day < 1 and (d.x - ev.x) ^ 2 + (d.z - ev.z) ^ 2 < cfg.talk_r ^ 2 then return end
   end
   if N.deed_add(C, "deed_" .. g, fname, ev.x, ev.z, { fid = fid, tsid = ev.town_sid, gk = g }) then
@@ -2402,24 +2402,24 @@ function N.on_deed(ev)
   end)
   if not ok then N.hbad(N, "deeds_off", "KMM_Nemesis.deeds", "deeds", err) else N.hdone("KMM_Nemesis.deeds") end
 end
-function N.sub_deeds()   -- подписка на шину дирижёра (из тика, один раз)
+function N.sub_deeds()   -- subscription to the conductor bus (from the tick, once)
   local C = rawget(_G, "KMM_Conductor")
   if not (C and C.subscribe) then return end
   N.deeds_sub = true
   local ok, id = pcall(C.subscribe, "deed", function(ev) N.on_deed(ev) end)
   N.log(ok and "deeds: subscribed to deed bus" or ("deeds: subscribe failed: " .. tostring(id)))
 end
-function N.owe_day(S, day)   -- долг игрока перед фракцией забывается
+function N.owe_day(S, day)   -- the player's debt to a faction is forgotten
   local X = N.state(S)
   for fid, o in pairs(X.owe or {}) do if day - (o.day or 0) > N.cfg().owe_days then X.owe[fid] = nil end end
 end
--- P4 (B2): родная долгая память ядра. Числа — CharacterPerceptionTags_LongTerm из Character.h:87-101 (✓код), не из Lua-энума.
--- Пишем только через плагин (KMM_Native.remember_lt -> Character::rememberCharacter(LT), RVA 0x6732A0): Lua-метод
--- rememberCharacter имеет две перегрузки (ST/LT) с числовыми энумами и может записать ShortTerm-тег. Нет плагина — не пишем.
+-- P4 (B2): the core's native long memory. The numbers are CharacterPerceptionTags_LongTerm from Character.h:87-101 (verified in code), not from the Lua enum.
+-- We write only through the plugin (KMM_Native.remember_lt -> Character::rememberCharacter(LT), RVA 0x6732A0): the Lua method
+-- rememberCharacter has two overloads (ST/LT) with numeric enums and may write a ShortTerm tag. No plugin - we do not write.
 N.LT = { LT_MY_INTRUDER = 1, LT_MY_LIFESAVER = 2, LT_FREED_ME = 3, LT_STOLE_FROM_ME = 4, LT_MY_CAPTOR = 5,
          LT_FRIENDLY_AQUAINTANCE = 6, LT_DEFEATED_MY_SQUAD_ONCE = 7, LT_SQUAD_LOST_TO_ME_ONCE = 8,
          LT_KILLED_MY_FRIEND = 9, LT_I_SCREWED_THIS_GUY = 10 }
-N.REMEMBER_MAX = 16   -- помнит весь отряд игрока (диалог проверяет того, кто говорит), но не больше стольких персонажей
+N.REMEMBER_MAX = 16   -- the whole player squad remembers (the dialogue checks the speaker), but no more than this many characters
 function N.remember(leader, tagname)
   if leader == nil or N.cfg().native_memory == false then return end
   local tag = N.LT[tagname]
@@ -2444,11 +2444,11 @@ function N.remember(leader, tagname)
   end)
   if not okw then N.log("remember: error " .. tostring(err)) end
 end
-function N.hooks()   -- новые колбэки ядра (не _NV_): регистрируются из первого тика, каждый под guarded
+function N.hooks()   -- new core callbacks (not _NV_): registered from the first tick, each under guarded
   if N.hooked or not (Events and Events.on) or N.cfg().debts == false then return end
   N.hooked = true
   N.hook_off = N.hook_off or {}
-  local function guarded(name, fn)   -- сбой нового колбэка выключает только его (немезис, охотники, лидеры по ударам живут дальше)
+  local function guarded(name, fn)   -- a failure of a new callback disables only it (nemesis, hunters, leaders by blows live on)
     return function(...)
       if N.dn() or N.hlive(N.hook_off, name, "KMM_Nemesis.hook_" .. name) then return end
       local ok, err = pcall(fn, ...)
@@ -2462,13 +2462,13 @@ function N.hooks()   -- новые колбэки ядра (не _NV_): реги
   N.log("debt hooks registered")
 end
 
--- тик ------------------------------------------------------------------------------------------------------------------------
+-- tick ------------------------------------------------------------------------------------------------------------------------
 function N.tick()
   if N.dn() then return end
   local cfg = N.cfg()
   if cfg.enabled == false or os.clock() - N.last < cfg.tick_s then return end
   N.last = os.clock()
-  do   -- другой сейв или мир в той же сессии: очередь реплик и кандидаты прошлого мира забываются
+  do   -- another save or world in the same session: the line queue and candidates of the previous world are forgotten
     local okc, Cc = pcall(function() return rawget(_G, "KMM_Conductor") end)
     local okS, Sc = pcall(function() return okc and Cc and Cc.state and Cc.state() end)
     if okS and Sc then N.sync(Sc) end
@@ -2524,7 +2524,7 @@ function N.tick()
   if day > X.day then
     for d = X.day + 1, math.min(day, X.day + 3) do
       N.day_step(M, O, D, C, S, d); N.debts_day(C, S, d); N.owe_day(S, d)
-      if not N.hlive(N, "regroup_off", "KMM_Nemesis.regroup") then N.regroup_safe(M, O, d) end   -- и при выключенной оценке: пакет «бродить» не остаётся навсегда
+      if not N.hlive(N, "regroup_off", "KMM_Nemesis.regroup") then N.regroup_safe(M, O, d) end   -- and with the assessment off: the "wander" package does not stay forever
       if not N.hlive(N, "co_off", "KMM_Nemesis.company") then
         local okc, ec = pcall(N.co_day, M, O, D, C, S, d)
         if not okc then N.hbad(N, "co_off", "KMM_Nemesis.company", "company", ec) else N.hdone("KMM_Nemesis.company") end
@@ -2533,7 +2533,7 @@ function N.tick()
     X.day = day
   end
 end
-function N.regroup_safe(M, O, d, force)   -- регрупп под своим флагом: ошибка выключает только его
+function N.regroup_safe(M, O, d, force)   -- regroup under its own flag: an error disables only it
   local ok, e = pcall(N.regroup_day, M, O, d, force)
   if not ok then N.hbad(N, "regroup_off", "KMM_Nemesis.regroup", "regroup", e) else N.hdone("KMM_Nemesis.regroup") end
 end
@@ -2548,7 +2548,7 @@ end
 
 KMM_Nemesis = {
   on_player_hit = function(v, a) return N.on_player_hit(v, a) end,
-  on_npc_hit = function(v, a) return N.on_npc_hit(v, a) end,   -- мозг NPC: удар NPC по NPC другой фракции
+  on_npc_hit = function(v, a) return N.on_npc_hit(v, a) end,   -- NPC brain: an NPC's blow on an NPC of another faction
   npcs = function() local C = rawget(_G, "KMM_Conductor"); local S = C and C.state(); return S and N.npc_reg(S) or {} end,
   on_spawn = function(o, leader) return N.on_spawn(o, leader) end,
   on_dead = function(o, how) return N.on_dead(o, how) end,
@@ -2566,7 +2566,7 @@ KMM_Nemesis = {
   ambient_off = function() return N.amb_off end,
   trait_of = function(nm) return N.trait_of(nm) end,
   greet_off = function() return N.greet_off end,
-  -- событие хроники дирижёра (ev.id) уже записано хроникой Nemesis во вкладку сообщений (addMessage ok): true; второе значение — стоит в очереди
+    -- an event of the conductor chronicle (ev.id) is already written by the Nemesis chronicle into the messages tab (addMessage ok): true; the second value - it stands in the queue
   chronicled = function(id)
     if id == nil then return false, false end
     local sent = N.chron_sent ~= nil and N.chron_sent[id] == true
@@ -2574,9 +2574,9 @@ KMM_Nemesis = {
     for _, x in ipairs(N.chron_qi or {}) do if x == id then q = true end end
     return sent, q
   end,
-  -- greet за ТЕКУЩИЙ визит в город tsid: said = житель уже сказал (реплика в очереди/сказана); pending = игрок в этом городе и greet ещё может
-  -- сказать (ждёт greet_delay_s или жителя рядом). Визит кончается, когда игрок вышел из города. Для KMM_Rumors: не говорить вторым подряд.
-  greet_said = function(tsid)   -- Nemesis выключен (ошибка/greet_off) — greet не скажет: false, false (иначе «ждём» навсегда глушит мелочь Rumors)
+    -- greet for the CURRENT visit to town tsid: said = a resident already spoke (the line is queued/said); pending = the player is in this town and greet may still
+    -- speak (waits for greet_delay_s or a resident nearby). A visit ends when the player left the town. For KMM_Rumors: do not speak second in a row.
+  greet_said = function(tsid)   -- Nemesis is off (error/greet_off) - greet will not speak: false, false (otherwise "waiting" forever silences Rumors' small talk)
     if N.off or N.greet_off then return false, false end
     return N.greet_visit ~= nil and N.greet_visit == tsid, (N.greet_town == tsid and N.greet_at ~= nil and N.greet_visit == nil) end,
   chronicle_off = function() return N.chron_off end,
@@ -2594,8 +2594,8 @@ KMM_Nemesis = {
   remember = function(leader, tagname) return N.remember(leader, tagname) end,
   disabled = function() return N.off and { nemesis = true } or {} end,
   appraisals = function() return N.appr_n or {} end,
-  worth = function() local ok, W = pcall(N.worth, rawget(_G, "KMM_Conductor")); return ok and W or nil end,   -- богатство/слава игрока (ванильные числа)
-  poor = function() return N.poor(rawget(_G, "KMM_Conductor")) end,   -- взять нечего и бояться некого (contempt, ворота Traces, хищники Herds)
+  worth = function() local ok, W = pcall(N.worth, rawget(_G, "KMM_Conductor")); return ok and W or nil end,   -- the player's wealth/fame (vanilla numbers)
+  poor = function() return N.poor(rawget(_G, "KMM_Conductor")) end,   -- nothing to take and nobody to fear (contempt, Traces gate, Herds predators)
   appraise_off = function() return N.appr_off end,
   withdrew_recent = function(x, days) local ok, r = pcall(N.withdrew_recent, x, days); return ok and r == true end,
   _tick = function() N.last = -1000; N.tick() end,

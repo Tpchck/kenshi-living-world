@@ -1,59 +1,59 @@
--- KMM_Stock model — абстрактные склады городов дирижёра (DESIGN «Материальный мир»). Чистая модель: без API игры.
+-- KMM_Stock model - abstract town stores of the conductor (DESIGN "Material world"). A pure model: no game API.
 --
--- Контракт с дирижёром (INTEG):
---   local M = dofile(".../kmm_stock_model.lua")   -- или loadfile; модуль возвращает таблицу M
---   M.init(stock, cstate, cfg)                    -- stock = cstate.stock (живёт внутри состояния дирижёра S, сохраняется в sdata)
---   M.day(stock, cstate, day, emit)               -- раз в игровой день; emit(ev) — шина дирижёра, ev.type = "stock_*"
--- Читает из S: F[fid].{towns, alive, wealth, wealth0, strength, last_war, mode, hunger, stress, player, relic},
+-- Contract with the conductor (INTEG):
+--   local M = dofile(".../kmm_stock_model.lua")   -- or loadfile; the module returns the table M
+--   M.init(stock, cstate, cfg)                    -- stock = cstate.stock (lives inside the conductor state S, saved in sdata)
+--   M.day(stock, cstate, day, emit)               -- once per game day; emit(ev) - the conductor bus, ev.type = "stock_*"
+-- Reads from S: F[fid].{towns, alive, wealth, wealth0, strength, last_war, mode, hunger, stress, player, relic},
 --   ore[t].{R, R0, mine, flow}, metal_price, ore_crisis, treaties (type "trade"), events (id, type, a, b, town_sid), free.
--- Пишет только в stock (и события через emit). Состояние дирижёра (богатство, сила) НЕ меняет.
--- Склад — абстрактные единицы по категориям; T = нормальный уровень города (100 × размер). Реликты, «божественное»,
--- Crafting Redux и дерево Relics (KMM_Tech) в категории не входят никогда — склад их не производит и не хранит.
+-- Writes only to stock (and events through emit). Does NOT change the conductor state (wealth, strength).
+-- The store is abstract units by category; T = the normal level of a town (100 x size). Relics, the "divine",
+-- Crafting Redux and the Relics tree (KMM_Tech) are never among the categories - the store neither produces nor keeps them.
 
 local M = { VERSION = 1 }
 
 M.CATS = { "food", "metal", "weapons", "armor", "med", "drugs", "lux", "scrap" }
 local CATS = M.CATS
 
--- параметры по умолчанию (cfg.stock может переопределить любой ключ)
+-- default parameters (cfg.stock may override any key)
 M.DEFAULTS = {
-  unit_T = 100,                 -- нормальный уровень категории для города размера 1
+  unit_T = 100,                 -- the normal level of a category for a town of size 1
   size_city = { [2] = 1.0, [5] = 1.4, [6] = 0.8, [7] = 1.6 },
   size_holding = 0.35, size_village = 0.45,
-  -- нормы владений (фермы, лагеря, аванпосты) по категориям, доля нормы города того же размера: роскоши и лекарств там мало
+    -- norms of holdings (farms, camps, outposts) by category, a share of the norm of a town of the same size: few luxuries and medicines there
   holding_norm = { food = 1, metal = 0.6, weapons = 0.6, armor = 0.6, med = 0.5, drugs = 0.5, lux = 0.25, scrap = 0.6 },
   holding_market = 0.8, holding_workshop = 0.5, med_holding = 0.008, lux_holding = 0.004,
-  deficit = 0.2, overflow = 2.5, hard_cap = 3.0,    -- доли T
+  deficit = 0.2, overflow = 2.5, hard_cap = 3.0,    -- shares of T
   spoil = { food = 0.02, med = 0.004, drugs = 0.006, metal = 0, weapons = 0.002, armor = 0.002, lux = 0.001, scrap = 0 },
-  -- потребление (доля T в день) населением/гарнизоном
+    -- consumption (share of T per day) by the population/garrison
   eat = { food = 0.05, weapons = 0.012, armor = 0.010, med = 0.012, drugs = 0.012, lux = 0.02, metal = 0, scrap = 0 },
-  -- производство (доля T в день, до множителей)
+    -- production (share of T per day, before multipliers)
   food_city = 0.038, food_village = 0.11, food_holding = 0.05,
-  ore_to_metal = 0.0012,        -- металл из рудного выхода узла (единицы руды дирижёра → единицы склада)
-  smelt = 0.02,                 -- доля скрапа в металл в день (только пока металла меньше нормы; в рудный кризис ×crisis_smelt)
-  -- рудный кризис дирижёра: металл фракции режет её «голод по металлу» (S.F.stress), в первый год кризиса — паника
-  -- (запасы прячут, закупки металла падают), потом частичное восстановление (рудники дирижёра, переплавка)
+  ore_to_metal = 0.0012,        -- metal from the node's ore output (conductor ore units -> store units)
+  smelt = 0.02,                 -- share of scrap into metal per day (only while metal is below the norm; in an ore crisis x crisis_smelt)
+    -- the conductor's ore crisis: a faction's metal is cut by its "metal hunger" (S.F.stress), in the first year of the crisis - panic
+    -- (stocks are hidden, metal purchases fall), then a partial recovery (conductor mines, remelting)
   stress_metal = 0.6, crisis_panic = 0.6, crisis_panic_days = 300, crisis_after = 0.85, crisis_import = 0.5, crisis_smelt = 2.0,
-  ws_metal_boost = 0.9,         -- темп мастерских × clamp(0.7 + boost·(металл/норма), 0.7, 1.7): приток металла (в т.ч. от игрока) ускоряет ковку
-  workshop = 0.035,             -- мощность мастерских (доля T) × знание фракции
+  ws_metal_boost = 0.9,         -- workshop pace x clamp(0.7 + boost*(metal/norm), 0.7, 1.7): an inflow of metal (also from the player) speeds up forging
+  workshop = 0.035,             -- workshop power (share of T) x the faction's knowledge
   -- town production (kmm_stock_items.production): own buildings add up to prod_boost (full at prod_full buildings); a good
   -- the town's traders do not sell and its buildings do not make is produced at prod_floor; no data keeps the base rate
   prod_boost = 0.5, prod_full = 10, prod_floor = 0.7,
   med_city = 0.016, lux_city = 0.012, drugs_role = 0.05, turf_supply = 0.6, turf_war_own = 0.5, turf_war_take = 0.25, scrap_city = 0.005, scrap_from_wear = 0.3,
-  market_out = 0.04, market_in = 0.035,             -- продажи излишка / закупки на рынке (к T)
+  market_out = 0.04, market_in = 0.035,             -- sales of surplus / purchases at the market (to T)
   caravan_rate = 0.06, trade_rate = 0.04, caravan_loss_war = 0.08, war_days = 20, siege_days = 6,
   plunder_share = { 0.45, 0.7 }, plunder_carry = 0.4, raid_take = { 0.08, 0.18 }, owner_change_loss = 0.15,
   event_cooldown = 45, caravan_lost_take = 0.06, caravan_cut_days = 12,
   theft_wary = { days = { 8, 14 }, take = 0.05, cats = { "metal", "weapons", "armor", "med", "drugs", "lux" } },   -- a theft in a town: short marks (price x tgm.short.x) and a trim of the shelves
-  -- TOWNLIFE: ротация лавок (смена специализации неуникальной лавки раз в rot_min_days..+rot_jitter дней, когда игрока нет в городе)
+    -- TOWNLIFE: shop rotation (a change of specialization of a non-unique shop once per rot_min_days..+rot_jitter days, when the player is not in the town)
   rot_enabled = true, rot_min_days = 2, rot_jitter = 1, rot_tries = 12, rot_pending_days = 6,
-  rot_cap_guild = 0.25, rot_cap_spec = 0.30,   -- потолки доли гильдии/специализации среди неуникальных лавок (критерий дизайна 0.25/0.35, запас на проверке)
+  rot_cap_guild = 0.25, rot_cap_spec = 0.30,   -- ceilings of the guild/specialization share among non-unique shops (design criterion 0.25/0.35, a margin at the check)
 }
 
 local function P(stock, k) local c = stock.cfg; if c and c[k] ~= nil then return c[k] end; return M.DEFAULTS[k] end
 local function clamp(x, a, b) if x < a then return a elseif x > b then return b end return x end
 
----------------------------------------------------------------------------------------------- справочники
+---------------------------------------------------------------------------------------------- reference tables
 -- LAW (CONTRA): one source - the trade culture of the faction (ITEMS_CULTURE "illegal goods" and "forbidden items", per item),
 -- written into kmm_stock_items.law by tools/streams/stock.py. A category of the model is contraband for a faction when its
 -- culture bans any good in it; the banned share (banned goods / goods of the category) is what has no open production or
@@ -213,19 +213,19 @@ function M.init(stock, cs, cfg)
   return stock
 end
 
----------------------------------------------------------------------------------------------- вспомогательное
+---------------------------------------------------------------------------------------------- helpers
 local function Tof(stock, s) return P(stock, "unit_T") * s.size end
-local function Tc(stock, s, c)   -- норма категории склада: город — T, владение — T × holding_norm[c]
+local function Tc(stock, s, c)   -- the norm of a store category: a town - T, a holding - T x holding_norm[c]
   local T = P(stock, "unit_T") * s.size
   if s.city then return T end
   return T * ((P(stock, "holding_norm"))[c] or 1)
 end
 local function add(stock, s, c, v)
-  if v ~= v or v == math.huge or v == -math.huge then return 0 end   -- NaN/inf из входа не портит склад
+  if v ~= v or v == math.huge or v == -math.huge then return 0 end   -- NaN/inf from the input does not spoil the store
   local x = (s.q[c] or 0) + v
   local cap = P(stock, "hard_cap") * Tc(stock, s, c)
   s.q[c] = clamp(x, 0, cap)
-  return s.q[c] - (x - v)   -- фактическое изменение
+  return s.q[c] - (x - v)   -- the actual change
 end
 local function take(s, c, v)
   local have = s.q[c] or 0
@@ -236,12 +236,12 @@ end
 local function wealth_factor(f)
   if not f then return 0.35 end
   local r = (tonumber(f.wealth) or 0) / math.max(1, tonumber(f.wealth0) or 1)
-  if r ~= r or r <= 0 then return 0.3 end   -- казна дирижёра может уйти в минус
+  if r ~= r or r <= 0 then return 0.3 end   -- the conductor's treasury may go negative
   return clamp(r ^ 0.5, 0.3, 1.6)
 end
 local function at_war(stock, f, day) return f and (day - (f.last_war or -1000) < P(stock, "war_days")) end
 
-local function hub_of(stock, cfg, fid, cs)   -- главный склад фракции: столица, иначе крупнейший город, иначе любой
+local function hub_of(stock, cfg, fid, cs)   -- the faction's main store: the capital, otherwise the largest town, otherwise any
   local F = cfg.factions and cfg.factions[fid]
   local f = cs.F[fid]
   if F and F.capital and f.towns[F.capital] and stock.towns[F.capital] then return F.capital end
@@ -253,7 +253,7 @@ local function hub_of(stock, cfg, fid, cs)   -- главный склад фра
   return best
 end
 
-local function ore_out(n, k)   -- выход узла дирижёра (как в ore_step): рудник — поток, жила — base_yield·R0·(R/R0)^k
+local function ore_out(n, k)   -- the output of a conductor node (as in ore_step): a mine - a flow, a vein - base_yield*R0*(R/R0)^k
   if not n then return 0 end
   local y = 0
   if n.mine and (n.flow or 0) > 0.5 then y = y + n.flow end
@@ -270,7 +270,7 @@ end
 
 local function tname(cfg, t) local I = town_info(cfg)[t]; return (I and I.name) or tostring(t) end
 
----------------------------------------------------------------------------------------------- события дирижёра
+---------------------------------------------------------------------------------------------- conductor events
 local function plunder(stock, s, share, to)
   local carried = {}
   for _, c in ipairs(CATS) do
@@ -340,12 +340,12 @@ local function on_event(stock, cs, cfg, ev, day, emit)
     if h then add(stock, T[h], "scrap", Tc(stock, T[h], "scrap") * 0.4) end
   elseif ty == "famine" and ev.a and cs.F[ev.a] then
     for t in pairs(cs.F[ev.a].towns) do local s = T[t]; if s then take(s, "food", s.q.food * 0.2) end end
-  elseif ty == "player_sold" and ev.town_sid and T[ev.town_sid] and ev.cat and not ev.added then   -- поставка игрока; если PLAYER сам вызвал add - шлёт added=true
+  elseif ty == "player_sold" and ev.town_sid and T[ev.town_sid] and ev.cat and not ev.added then   -- a player delivery; if PLAYER called add itself - it sends added=true
     local s = T[ev.town_sid]
     if s.q[ev.cat] then add(stock, s, ev.cat, tonumber(ev.n) or 0) end
-  elseif ty == "caravan_lost" and ev.town_sid and T[ev.town_sid] then   -- груз потерян: склад-источник теряет часть, маршрут закрыт на N дней
+  elseif ty == "caravan_lost" and ev.town_sid and T[ev.town_sid] then   -- the cargo is lost: the source store loses a part, the route is closed for N days
     local s = T[ev.town_sid]
-    if not ev.ambush then   -- видимая засада: груз списывает waylay_finish дирижёра (один раз)
+    if not ev.ambush then   -- a visible ambush: the cargo is written off by the conductor's waylay_finish (once)
       for _, c in ipairs({ "food", "metal", "weapons", "armor", "med" }) do take(s, c, (s.q[c] or 0) * P(stock, "caravan_lost_take")) end
     end
     s.cut = day + P(stock, "caravan_cut_days")
@@ -355,8 +355,8 @@ local function on_event(stock, cs, cfg, ev, day, emit)
   end
 end
 
----------------------------------------------------------------------------------------------- шаг дня
-local function metal_mult(stock, cs, f, day)   -- голод фракции по металлу и рудный кризис дирижёра
+---------------------------------------------------------------------------------------------- day step
+local function metal_mult(stock, cs, f, day)   -- the faction's metal hunger and the conductor's ore crisis
   local m = 1
   if f and f.stress then m = clamp(1 + P(stock, "stress_metal") * (1 - f.stress), 0.35, 1.15) end
   local cr = cs.ore_crisis
@@ -395,18 +395,18 @@ local function produce(stock, cs, cfg, t, s, f, fid, day, oreK, ore_norm, mm)
   local war = at_war(stock, f, day)
   local sieged = (s.siege or -1) >= day
   local eff = (free and 0.6 or 1) * (sieged and 0.4 or 1) * (f and f.succession and 0.8 or 1)
-  -- еда
+    -- food
   local food = (s.city and P(stock, "food_city") or ((I.type == 3) and P(stock, "food_village") or P(stock, "food_holding"))) * Tc(stock, s, "food")
   local function pf(c) return M.prod_factor(stock, t, c) end
   add(stock, s, "food", food * eff * (0.8 + 0.2 * wf) * pf("food"))
-  -- металл: руда узла (истощение жил дирижёра/KMM_Ore) × голод по металлу/кризис + переплавка скрапа (в кризис — больше)
+    -- metal: node ore (depletion of conductor/KMM_Ore veins) x metal hunger/crisis + scrap remelting (in a crisis - more)
   local ore = ore_out(cs.ore and cs.ore[t], oreK)
   local metal = ore * P(stock, "ore_to_metal") * ore_norm * T * eff * mm
   local smelt = P(stock, "smelt") * (s.city and 1 or 0.3) * (cs.ore_crisis and P(stock, "crisis_smelt") or 1)
   local sm = (s.q.metal < Tc(stock, s, "metal")) and take(s, "scrap", s.q.scrap * smelt) or 0
   add(stock, s, "metal", metal + sm * 0.7)
   s.ore_in = metal
-  -- мастерские: металл → оружие/броня по спросу; знание = богатство фракции (+ техножрецы); во владениях — кузня лагеря
+    -- workshops: metal -> weapons/armour by demand; knowledge = the faction's wealth (+ tech priests); in holdings - the camp forge
   s.ws = "idle"
   local know = (f and stock.R.tech[fid]) and 1.25 or 1
   local Tw, Ta = Tc(stock, s, "weapons"), Tc(stock, s, "armor")
@@ -418,7 +418,7 @@ local function produce(stock, cs, cfg, t, s, f, fid, day, oreK, ore_norm, mm)
   local want = math.min(cap, needW + needA)
   local reserve = P(stock, "deficit") * Tc(stock, s, "metal")
   local use = math.min(want, math.max(0, s.q.metal - reserve))
-  -- видимая цепочка KMM_Town уже сковала и доставила вещи за день (металл списан, изделия на складе) — модель их не дублирует
+    -- the visible KMM_Town chain has already forged and delivered items for the day (metal written off, products in the store) - the model does not duplicate them
   local vm = s.vis_made or {}
   local vw, va = vm.weapons or 0, vm.armor or 0
   if want > 0 and use <= 0.05 * want then s.ws = "no_metal"
@@ -450,7 +450,7 @@ local function produce(stock, cs, cfg, t, s, f, fid, day, oreK, ore_norm, mm)
   if turf and not turf.war and turf.holder and cs.F[turf.holder] and cs.F[turf.holder].alive then
     add(stock, s, "drugs", P(stock, "drugs_role") * P(stock, "turf_supply") * Tc(stock, s, "drugs") * (1 - banned(fid, "drugs")))
   end
-  if war then add(stock, s, "scrap", 0.01 * T) end   -- обломки войны
+  if war then add(stock, s, "scrap", 0.01 * T) end   -- war debris
 end
 
 local function consume(stock, cs, s, f, fid, day, t)
@@ -459,13 +459,13 @@ local function consume(stock, cs, s, f, fid, day, t)
   local mob = f and f.mode == "mobilized"
   local garrison = f and clamp((f.strength or 0) / math.max(1, (f.strength0 or f.strength or 1)), 0.5, 1.6) or 0.7
   local pop = s.city and 1 or 0.6
-  local tw = cs.town and t and cs.town[t]   -- население города (дирижёр): меньше людей - меньше спроса
+  local tw = cs.town and t and cs.town[t]   -- the town population (conductor): fewer people - less demand
   local pf = (type(tw) == 'table' and tw.pop and tw.pop0 and tw.pop0 > 0) and clamp(tw.pop / tw.pop0, 0.3, 1.6) or 1
   pop = pop * pf
   local function T(c) return Tc(stock, s, c) end
   take(s, "food", E.food * T("food") * pop * (1 + 0.15 * (garrison - 1)))
   local wear = (war and 2.2 or 1) * (mob and 1.5 or 1) * garrison
-  -- нехватка: старые клинки чинят и держат в строю дольше (износ падает до 35 %), сломанное — в скрап
+    -- shortage: old blades are repaired and kept in service longer (wear falls to 35 %), the broken - into scrap
   local ww = wear * clamp(s.q.weapons / (0.8 * T("weapons")), 0.35, 1)
   local wa = wear * clamp(s.q.armor / (0.8 * T("armor")), 0.35, 1)
   local broken = take(s, "weapons", E.weapons * T("weapons") * ww) + take(s, "armor", E.armor * T("armor") * wa)
@@ -476,14 +476,14 @@ local function consume(stock, cs, s, f, fid, day, t)
   take(s, "med", E.med * T("med") * (war and 2 or 1) * dmed)
   take(s, "drugs", E.drugs * T("drugs") * pop * ddrg)
   take(s, "lux", E.lux * T("lux") * pop * wealth_factor(f) * dlux)
-  local conf = CT(stock).confiscate or 0.03   -- на незаконное налетает стража
+  local conf = CT(stock).confiscate or 0.03   -- the guards swoop on the illegal
   if fid then for _, c in ipairs(CATS) do take(s, c, s.q[c] * conf * banned(fid, c)) end end
   local sp = P(stock, "spoil")
   for _, c in ipairs(CATS) do if (sp[c] or 0) > 0 then take(s, c, s.q[c] * sp[c]) end end
 end
 
 local function market(stock, cs, s, f, fid, day, metal_price)
-  -- продажи излишка наружу и закупки при нехватке; закупки режут осада, война, бедность, дорогой металл и паника кризиса
+    -- sales of surplus outward and purchases at a shortage; purchases are cut by siege, war, poverty, expensive metal and crisis panic
   local wf = wealth_factor(f)
   local sieged = (s.siege or -1) >= day
   local war = at_war(stock, f, day)
@@ -500,14 +500,14 @@ local function market(stock, cs, s, f, fid, day, metal_price)
         r = r / (metal_price * metal_price)
         if panic then r = r * P(stock, "crisis_import") end
       end
-      if fid then r = r * (1 - banned(fid, c) * (1 - (CT(stock).inflow or 0.3))) end   -- контрабандная доля идёт медленно
+      if fid then r = r * (1 - banned(fid, c) * (1 - (CT(stock).inflow or 0.3))) end   -- the contraband share goes slowly
       add(stock, s, c, (T - x) * r)
     end
   end
 end
 
 local function caravans(stock, cs, cfg, day, emit)
-  -- свои города: выравнивание долей к среднему по фракции; война режет и грабит, осада закрывает ворота
+    -- own towns: aligning shares to the faction average; war cuts and plunders, a siege closes the gates
   local T_ = stock.towns
   local cr, loss = P(stock, "caravan_rate"), P(stock, "caravan_loss_war")
   for fid, f in pairs(cs.F) do
@@ -534,7 +534,7 @@ local function caravans(stock, cs, cfg, day, emit)
       end
     end
   end
-  -- торговые договоры (дирижёр/DIPLO): обмен между главными складами сторон
+    -- trade treaties (conductor/DIPLO): exchange between the main stores of the sides
   local tr = P(stock, "trade_rate")
   for _, t in pairs(cs.treaties or {}) do
     if t.active and t.type == "trade" then
@@ -580,13 +580,13 @@ local function account(stock, cfg, day, emit)
   local hc = P(stock, "hard_cap")
   for t, s in pairs(stock.towns) do
     do
-      s.lv, s.tn = s.lv or {}, s.tn or {}   -- публикуются для дирижёра: уровень (доля нормы) и норма по категориям
+      s.lv, s.tn = s.lv or {}, s.tn or {}   -- published for the conductor: the level (share of the norm) and the norm by category
       expire_marks(s, day)
       for _, c in ipairs(CATS) do
         local Tn = Tc(stock, s, c)
         local q = tonumber(s.q[c]) or 0
         if q ~= q or q < 0 then q = 0 end
-        if q > hc * Tn then q = hc * Tn end   -- потолок склада: ничего не копится бесконечно (и после внешних add)
+        if q > hc * Tn then q = hc * Tn end   -- the store ceiling: nothing piles up forever (also after external add)
         s.q[c] = q
         local r = q / Tn
         s.lv[c], s.tn[c] = r, Tn
@@ -620,7 +620,7 @@ local function account(stock, cfg, day, emit)
   end
 end
 
-local function smuggler_for(stock, cs, s, c)   -- кто возит: производитель наркотиков/скупщик краденого, иначе сам владелец
+local function smuggler_for(stock, cs, s, c)   -- who carries: a drug producer/a fence, otherwise the owner himself
   local list = (c == "drugs") and stock.R.drugs or stock.R.fences
   local ids = {}
   for fid in pairs(list or {}) do if cs.F[fid] and cs.F[fid].alive and fid ~= s.owner then ids[#ids + 1] = fid end end
@@ -628,7 +628,7 @@ local function smuggler_for(stock, cs, s, c)   -- кто возит: произ�
   if #ids > 0 then return ids[((stock.metrics.smug or 0) % #ids) + 1] end
   return s.owner
 end
-local function smuggle(stock, cs, cfg, day, emit)   -- спрос + дефицит по незаконной доле категории в городе: ходка контрабандистов (кулдаун на город и на мир)
+local function smuggle(stock, cs, cfg, day, emit)   -- demand + deficit by the illegal share of a category in a town: a smuggler run (cooldown per town and per world)
   local C = CT(stock)
   if day - (stock.smug_day or -1000) < (C.gap or 8) then return end
   local ids = {}
@@ -664,10 +664,10 @@ local function smuggle(stock, cs, cfg, day, emit)   -- спрос + дефици
     text = string.format("Smugglers slip %s into %s past the guards.", what, tname(cfg, t)) }, day)
 end
 
----------------------------------------------------------------------------------------------- TOWNLIFE: ротация лавок
--- Лавка = (гильдия, специализация) из kmm_townlife.lua. Гильдия не меняется (владельца/здание из Lua менять нельзя), специализация - да.
--- Состояние в stock.rot: ov = {[город] = {[лавка] = индекс специализации}}, next, pend = {[город] = {from, to, day}}, n, maxg, maxs.
--- Рантайм (kmm_stock.lua) по pend перекладывает вещи в реальной лавке рядом с игроком; модель и симуляция работают без игры.
+---------------------------------------------------------------------------------------------- TOWNLIFE: shop rotation
+-- A shop = (guild, specialization) from kmm_townlife.lua. The guild does not change (the owner/building cannot be changed from Lua), the specialization does.
+-- State in stock.rot: ov = {[town] = {[shop] = specialization index}}, next, pend = {[town] = {from, to, day}}, n, maxg, maxs.
+-- The runtime (kmm_stock.lua) moves items in the real shop near the player by pend; the model and the simulation work without the game.
 local TL
 local function townlife()
   if TL == nil then
@@ -676,8 +676,8 @@ local function townlife()
   end
   return TL or nil
 end
-M.away = nil      -- function(town_sid) -> true, если игрока нет рядом с городом (ставит рантайм; nil = симуляция, всегда true)
-M.rot_log = nil   -- function(msg) - строка TRADE (ставит рантайм)
+M.away = nil      -- function(town_sid) -> true if the player is not near the town (set by the runtime; nil = simulation, always true)
+M.rot_log = nil   -- function(msg) - a TRADE line (set by the runtime)
 
 local DER = setmetatable({}, { __mode = "k" })
 local function rot_state(stock)
@@ -686,7 +686,7 @@ local function rot_state(stock)
   local R = stock.rot
   if type(R) ~= "table" then R = { ov = {}, pend = {}, n = 0 }; stock.rot = R end
   local D = DER[R]
-  if not D then   -- производные счётчики не сохраняются в сейв и пересчитываются при каждой загрузке (дёшево: ~600 лавок)
+  if not D then   -- derived counters are not saved into the save and are recomputed at every load (cheap: ~600 shops)
     D = { gc = {}, sc = {}, N = 0, keys = {} }
     DER[R] = D
     for t, row in pairs(TLd.shops) do
@@ -709,7 +709,7 @@ local function rot_shares(R, D)
   return mg / math.max(1, D.N), ms / math.max(1, D.N)
 end
 
--- одна попытка ротации (раз в rot_min_days..): возвращает запись {town, from, to, ...} или nil
+-- one rotation attempt (once per rot_min_days..): returns a record {town, from, to, ...} or nil
 function M.rot_try(stock, cs, cfg, day)
   if stock.rot_off or not P(stock, "rot_enabled") then return nil end
   local R, TLd, D = rot_state(stock)
@@ -729,7 +729,7 @@ function M.rot_try(stock, cs, cfg, day)
       local cur = (R.ov[t] and R.ov[t][i]) or row[2 * i]
       local g = row[2 * i - 1]
       if not TLd.fixed[cur] and TLd.cat[cur] then
-        -- новая специализация: чаще редкая в мире, не выше потолка, не бар/книги; оружие - только если разрешено
+                -- a new specialization: a rarer one in the world more often, not above the ceiling, not a bar/books; weapons - only if allowed
         local cand, wsum = {}, 0
         for sp, c in pairs(TLd.cat) do
           if sp ~= cur and c ~= "weapons" and ((D.sc[sp] or 0) + 1) <= P(stock, "rot_cap_spec") * D.N then
@@ -737,7 +737,7 @@ function M.rot_try(stock, cs, cfg, day)
             cand[#cand + 1] = { sp, w }; wsum = wsum + w
           end
         end
-        if #cand > 0 and (D.gc[g] or 0) <= P(stock, "rot_cap_guild") * D.N then   -- гильдия не меняется; потолок проверяется при каждой смене
+        if #cand > 0 and (D.gc[g] or 0) <= P(stock, "rot_cap_guild") * D.N then   -- the guild does not change; the ceiling is checked at every change
           local r, pick = math.random() * wsum, cand[#cand][1]
           for _, c in ipairs(cand) do r = r - c[2]; if r <= 0 then pick = c[1]; break end end
           R.ov[t] = R.ov[t] or {}
@@ -758,7 +758,7 @@ function M.rot_try(stock, cs, cfg, day)
   end
   return nil
 end
--- сводка для симуляции/тестов
+-- summary for the simulation/tests
 function M.rot_stats(stock)
   local R, _, D = rot_state(stock)
   if not R then return nil end
@@ -769,15 +769,15 @@ end
 function M.rot_pending(stock, t) local R = stock.rot; return R and R.pend and R.pend[t] or nil end
 function M.rot_done(stock, t) local R = stock.rot; if R and R.pend then R.pend[t] = nil end end
 
--- TRADE (2026-11-13): день считается порциями. day_begin — события, владельцы, руда (дёшево, без цикла по городам);
--- day_step(ctx, n) — цикл по городам по n штук за вызов; day_end — караваны, контрабанда, учёт. M.day = всё подряд (тесты, офлайн-симуляция).
+-- TRADE (2026-11-13): the day is computed in portions. day_begin - events, owners, ore (cheap, without a loop over towns);
+-- day_step(ctx, n) - a loop over towns, n at a call; day_end - caravans, smuggling, accounting. M.day = all in a row (tests, offline simulation).
 function M.day_begin(stock, cs, day, emit)
   if not stock.towns then M.init(stock, cs, M._cfg or {}) end
   local cfg = M._cfg or {}
   day = math.floor(day)
   if stock.last_day >= 0 and day <= stock.last_day then return nil end
   stock.last_day = day
-  -- 1. события дирижёра с прошлого дня
+    -- 1. conductor events since the last day
   local seen = stock.ev_seen or 0
   for _, ev in ipairs(cs.events or {}) do
     if (ev.id or 0) > seen then
@@ -786,7 +786,7 @@ function M.day_begin(stock, cs, day, emit)
     end
   end
   stock.ev_seen = seen
-  -- 2. владельцы (революции, свободные города, распад — без события тоже)
+    -- 2. owners (revolutions, free towns, decay - also without an event)
   local own = owners(cs)
   for t, s in pairs(stock.towns) do
     local o = own[t]
@@ -797,7 +797,7 @@ function M.day_begin(stock, cs, day, emit)
       s.owner = o
     end
   end
-  -- 3. руда: нормировка к стартовому выходу мира
+    -- 3. ore: normalization to the world's starting output
   local oreK = 1.5
   if not stock.ore0 then
     local sum, n = 0, 0
@@ -812,7 +812,7 @@ function M.day_begin(stock, cs, day, emit)
   for t in pairs(stock.towns) do n = n + 1; keys[n] = t end
   return { stock = stock, cs = cs, cfg = cfg, day = day, emit = emit, oreK = oreK, ore_norm = ore_norm, mp = mp, keys = keys, n = n, i = 0 }
 end
-function M.day_step(ctx, k)   -- true, когда города кончились
+function M.day_step(ctx, k)   -- true when the towns are over
   local stock, cs, day = ctx.stock, ctx.cs, ctx.day
   local last = math.min(ctx.n, ctx.i + (k or ctx.n))
   while ctx.i < last do
@@ -829,13 +829,13 @@ function M.day_step(ctx, k)   -- true, когда города кончилис�
   end
   return ctx.i >= ctx.n
 end
-function M.day_end_part(ctx, i)   -- 1 караваны, 2 контрабанда, 3 учёт и события; true — это была последняя часть
+function M.day_end_part(ctx, i)   -- 1 caravans, 2 smuggling, 3 accounting and events; true - this was the last part
   local stock, cs, cfg, day, emit = ctx.stock, ctx.cs, ctx.cfg, ctx.day, ctx.emit
   if i == 1 then caravans(stock, cs, cfg, day, emit)
   elseif i == 2 then smuggle(stock, cs, cfg, day, emit)
   else
     account(stock, cfg, day, emit)
-    local okr, e = pcall(M.rot_try, stock, cs, cfg, day)   -- TOWNLIFE: ошибка ротации не ломает учёт, отключает только её
+    local okr, e = pcall(M.rot_try, stock, cs, cfg, day)   -- TOWNLIFE: a rotation error does not break the accounting, it disables only itself
     if not okr then stock.rot_off = tostring(e) end
   end
   return i >= 3
@@ -848,14 +848,14 @@ function M.day(stock, cs, day, emit)
   M.day_end(ctx)
 end
 
----------------------------------------------------------------------------------------------- чтение (для рантайма/TOWN)
+---------------------------------------------------------------------------------------------- reading (for the runtime/TOWN)
 function M.T(stock, s, c) if c then return Tc(stock, s, c) end; return Tof(stock, s) end
-function M.level(stock, t, c)   -- доля нормы категории 0..3 (< deficit — дефицит, > overflow — переполнение)
+function M.level(stock, t, c)   -- share of the norm of a category 0..3 (< deficit - a deficit, > overflow - an overflow)
   local s = stock.towns and stock.towns[t]
   if not s or not s.q[c] then return nil end
   return s.q[c] / Tc(stock, s, c)
 end
--- для офлайн-прогона дирижёра (sim_years.py): запасы и пороги по категориям
+-- for the conductor's offline run (sim_years.py): stocks and thresholds by category
 function M.view(stock, cs)
   local out = {}
   for t, s in pairs(stock.towns or {}) do local row = {}; for c, v in pairs(s.q) do row[c] = v end; out[t] = row end
@@ -876,7 +876,7 @@ function M.spend(stock, t, c, v)   -- C1: the one spend rule: units off the stor
   local d = take(s, c, v); if d > 0 then lv_refresh(stock, s, c) end
   return d
 end
-function M.made(stock, t, c, v)   -- изделие, сделанное видимой цепочкой: на склад + в дневной зачёт (модель не дублирует)
+function M.made(stock, t, c, v)   -- a product made by the visible chain: into the store + into the daily credit (the model does not duplicate)
   local s = stock.towns and stock.towns[t]; if not s or not s.q[c] then return 0 end
   local r = add(stock, s, c, v); lv_refresh(stock, s, c)
   if c == "weapons" or c == "armor" then s.vis_made = s.vis_made or {}; s.vis_made[c] = (s.vis_made[c] or 0) + r end

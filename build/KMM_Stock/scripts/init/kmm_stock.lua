@@ -1,14 +1,14 @@
--- KMM_Stock v1 (2026-11-12) — рантайм складов городов (DESIGN «Материальный мир»). Модель — scripts/kmm_stock_model.lua.
+-- KMM_Stock v1 (2026-11-12) - runtime of town stores (DESIGN "Material world"). The model - scripts/kmm_stock_model.lua.
 --
--- Безопасный путь (как KMM_Ore v2):
---   * при загрузке — только функции, таблица _G.KMM_Stock и один обработчик общего тика GameWorld::charsUpdate; ни I/O, ни API игры;
---   * старт лениво: дирижёр опубликован (_G.KMM_Conductor), у игрока есть персонажи, задержка (секунды + опросы + игровое время);
---   * склад живёт в состоянии дирижёра (S.stock) и сохраняется вместе с ним в gameData.sdata — своего сейва нет;
---   * раз в игровой день — M.day (с догоном пропущенных дней порциями), события stock_* → шина дирижёра (KMM_Conductor.emit);
---   * материализация только рядом с игроком: ближайшие лавки/склады и торговцы раз в revisit_days, лимит зданий и операций за проход,
---     вещи добавляются только при наличии места (hasRoomForItem, destroyOnFail), товар списывается со склада города;
---   * каждая функция под guard: первая ошибка отключает только её до конца сессии, причина → logs/debug.log; наружу не выходит.
--- Реликты, «божественное», Crafting Redux и дерево Relics в лавки не кладутся (списки kmm_stock_items.lua, tools/streams/stock.py).
+-- Safe path (as KMM_Ore v2):
+--   * at load - only functions, the table _G.KMM_Stock and one handler of the shared tick GameWorld::charsUpdate; no I/O, no game API;
+--   * a lazy start: the conductor is published (_G.KMM_Conductor), the player has characters, a delay (seconds + polls + game time);
+--   * the store lives in the conductor state (S.stock) and is saved with it in gameData.sdata - there is no save of its own;
+--   * once per game day - M.day (catching up missed days in portions), stock_* events -> the conductor bus (KMM_Conductor.emit);
+--   * materialization only near the player: the nearest shops/stores and traders once per revisit_days, a limit of buildings and operations per pass,
+--     items are added only if there is room (hasRoomForItem, destroyOnFail), goods are written off the town's store;
+--   * each function under a guard: the first error disables only it until the end of the session, the reason -> logs/debug.log; it does not go outward.
+-- Relics, the "divine", Crafting Redux and the Relics tree are not put into shops (lists kmm_stock_items.lua, tools/streams/stock.py).
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 
 local TAG = "[KMM_Stock] "
@@ -19,8 +19,8 @@ local DEFAULTS = {
   debug_log = KMM_ROOT("C:/KenshiModMap/logs/debug.log"), log_path = KMM_ROOT("C:/KenshiModMap/logs/stock.log"),
   start_delay_seconds = 10, start_delay_polls = 10, start_delay_hours = 0.05, poll_seconds = 1.0,
   max_days_per_tick = 2, max_gap_days = 60,
-  -- T-001 H (пик Stock 52-79 мс за вызов, 17-18.11): проход по зданиям (до 3 зданий, 12 операций) шёл одним кадром. Теперь проход тот же,
-  -- но одно здание за квант (остаток — следующими кадрами, как у торговцев); один запрос сферы на проход. slow_ms — признак в stock.log.
+    -- T-001 H (the Stock peak of 52-79 ms per call, 17-18.11): the pass over buildings (up to 3 buildings, 12 operations) went in one frame. Now the pass is the same,
+    -- but one building per quantum (the rest - in the following frames, as with traders); one sphere query per pass. slow_ms - a sign in stock.log.
   materialize = true, scan_seconds = 6, scan_radius = 1800, max_objects = 60, max_buildings_per_pass = 3,
   -- T-015 (frame peaks 13-32.6 ms on 24.11 from up to 12 createItem in one building): 4 operations per pass; a building or trader
   -- that used the whole budget is not marked visited, so the next pass (scan_seconds) goes on filling it.
@@ -28,11 +28,11 @@ local DEFAULTS = {
   scan_walk = 15,   -- R9: buildings looked at in one quantum; a walk over houses before the first shop was one unbounded quantum
   continue_filling = true,   -- T-015: off = the old single visit a day with every refusal counted (perf comparison tests)
   traders = true, max_traders_per_pass = 2,
-  native_refresh = true,        -- NATIVE: перед нашей раздачей торговцу - родной ActivePlatoon:refreshInventory(false) (по vendors refresh time), под крэш-сторожем
+  native_refresh = true,        -- NATIVE: before our handout to a trader - the native ActivePlatoon:refreshInventory(false) (by vendors refresh time), under a crash guard
   storage = true, storage_cats = { "food", "metal", "scrap", "med" },
-  -- оружие на полки рантайм не кладёт (createItem WEAPON без производителя; оружие лавок — из списков торговцев под стражем снаряжения)
+    -- the runtime does not put weapons on shelves (createItem WEAPON without a manufacturer; shop weapons - from the traders' lists under the gear guard)
   remove_when_short = true,
-  units_per_item = { food = 1, med = 1, drugs = 1, lux = 1, metal = 1, scrap = 1, weapons = 1, armor = 1 },   -- 1 вещь = 1 единица (как у TOWN)
+  units_per_item = { food = 1, med = 1, drugs = 1, lux = 1, metal = 1, scrap = 1, weapons = 1, armor = 1 },   -- 1 item = 1 unit (as in TOWN)
   slots = { shop = 10, storage = 6, trader = 8 },
   deficit = 0.2,
   -- shelves get only the surplus above shelf_reserve of the town norm (playtest 2026-11-17: restocking dozens of Heng shops and
@@ -40,12 +40,12 @@ local DEFAULTS = {
   -- 0.4: a city settles near 0.5 of norm (offline model), residents go hungry only at an empty store, shelves empty below 0.3
   shelf_reserve = 0.4,
   player_sales = true, sale_seconds = 8, sale_radius = 300, sale_max_items = 60, sale_emit_min = 5, sale_max_objects = 20,
-  use_snapshot = true, snap_ttl = 4,   -- PERF2: обход NPC через KMM_Gov.snapshot (нет Gov / ошибка — свой обход)
-  day_chunk = 40, trade_log = true, trade_log_max = 1500,   -- TRADE: день склада порциями по day_chunk городов за кадр; строки TRADE в stock.log (не более trade_log_max за сессию)
-  rot_apply = true, rot_away_radius = 4500, rot_apply_ops = 8,   -- TOWNLIFE: ротация лавок (модель - M.rot_try); игрок дальше rot_away_radius от города; вещей за проход
+  use_snapshot = true, snap_ttl = 4,   -- PERF2: the NPC walk through KMM_Gov.snapshot (no Gov / error - own walk)
+  day_chunk = 40, trade_log = true, trade_log_max = 1500,   -- TRADE: the store day in portions of day_chunk towns per frame; TRADE lines in stock.log (no more than trade_log_max per session)
+  rot_apply = true, rot_away_radius = 4500, rot_apply_ops = 8,   -- TOWNLIFE: shop rotation (the model - M.rot_try); the player farther than rot_away_radius from the town; items per pass
   relic_forge = true, relic_seconds = 30, relic_names = { ["Relic AI Core"] = true }, relic_sids = {},
-  -- R1: цена категории для родных цен города (Town.tradeGoodsMults через KMM_Traces): пусто x(1+def), норма x1, переполнение (уровень 3) x(1-2*glut);
-  -- осада дорожит снаряжение и еду, контрабанда - по вещи (cat_items, M.price_for); пределы min..max; cat_max - вещей категории на город
+    -- R1: category price for native town prices (Town.tradeGoodsMults through KMM_Traces): empty x(1+def), norm x1, overflow (level 3) x(1-2*glut);
+    -- a siege values equipment and food, contraband - by item (cat_items, M.price_for); limits min..max; cat_max - items of a category per town
   -- short: a caravan lost on the way to the town marks S.stock.towns[t].short[cat] = last day; while it lives the category costs x more (soft, inside min..max)
   -- racket: a gang shaking down the town, or the holder of its turf (KMM_Outlaws, one record: racket = last day, racket_g = who takes the money) marks S.stock.towns[t]; while it lives the listed categories cost x more (inside min..max)
   tgm = { def = 0.6, glut = 0.15, glut_lv = 2.5, min = 0.6, max = 1.8, cat_max = 40, siege = { weapons = 1.3, armor = 1.25, med = 1.25, food = 1.15 }, short = { enabled = true, x = 1.3 },
@@ -58,7 +58,7 @@ local RT = { jobs = {}, nlog = 0, dctx = nil, t_poll = 0, ready = false, polls =
              visited = {}, nvisited = 0, snap = {}, nsnap = 0, rebase_town = {}, t_sale = 0, t_relic = 0,
              stats = { days = 0, added = 0, removed = 0, buildings = 0, traders = 0, events = 0, sales = 0, sold_items = 0, relic = 0 } }
 
----------------------------------------------------------------------------------------------- лог и guard
+---------------------------------------------------------------------------------------------- log and guard
 local function append(path, line)
   local ok, f = pcall(io.open, path, "a")
   if ok and f then f:write(line, "\n"); f:close(); return true end
@@ -69,7 +69,7 @@ local function klog(msg)
   if not (KenshiLua and pcall(function() KenshiLua.log(msg) end)) then print(msg) end
 end
 local function slog(msg) append((cfg and cfg.log_path) or DEFAULTS.log_path, os.date("%Y-%m-%d %H:%M:%S") .. "\t" .. tostring(msg)) end
-local function tlog(msg)   -- TRADE: редкая строка о реальном видимом событии торговли (<= 1 на событие, потолок за сессию)
+local function tlog(msg)   -- TRADE: a rare line about a real visible trade event (<= 1 per event, a ceiling per session)
   if not (cfg and cfg.trade_log) or RT.nlog >= (cfg.trade_log_max or 1500) then return end
   RT.nlog = RT.nlog + 1
   slog("TRADE " .. tostring(msg))
@@ -78,8 +78,8 @@ local function dlog(msg)
   append((cfg and cfg.debug_log) or DEFAULTS.debug_log, os.date("%Y-%m-%d %H:%M:%S") .. " [KMM_Stock] " .. tostring(msg))
   klog(msg)
 end
--- HEALTH (2026-11-15): отказ шага -> реестр ядра KMM_Gov (ключ KMM_Stock.<шаг>): пауза 1/5/30 мин и повтор, не «до перезапуска».
--- DISABLED — только навсегда (нет Gov: прежнее поведение). off(nm) — шаг сейчас не работает (выключен или на паузе).
+-- HEALTH (2026-11-15): a step refusal -> KMM_Gov core registry (key KMM_Stock.<step>): pause 1/5/30 min and retry, not "until restart".
+-- DISABLED - permanent only (no Gov: old behaviour). off(nm) - the step does not work now (disabled or paused).
 local function HG() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
 local function off(nm)
   if DISABLED[nm] then return true end
@@ -89,7 +89,7 @@ local function off(nm)
 end
 local function h_ok(nm) local g = HG(); if g then pcall(g.h_ok, "KMM_Stock." .. nm) end end
 local function h_off(nm, why, kind) DISABLED[nm] = true; local g = HG(); if g and type(g.h_off) == "function" then pcall(g.h_off, "KMM_Stock." .. nm, why, kind) end end
-local function fail(nm, err)   -- отказ шага: пауза в реестре (вернёт секунды), без Gov — до перезапуска (nil)
+local function fail(nm, err)   -- step refusal: pause in the registry (returns seconds), without Gov - until restart (nil)
   local g, p = HG(), nil
   if g then local ok, r = pcall(g.h_fail, "KMM_Stock." .. nm, err); if ok then p = r end end
   if type(p) == "number" then dlog(nm .. " failed, retry in " .. p .. " s: " .. tostring(err)); return p end
@@ -112,7 +112,7 @@ local function game_day()
 end
 local function clamp(x, a, b) if x < a then return a elseif x > b then return b end return x end
 
----------------------------------------------------------------------------------------------- конфиг и модули (лениво)
+---------------------------------------------------------------------------------------------- config and modules (lazy)
 local function load_cfg()
   local c = {}
   for k, v in pairs(DEFAULTS) do c[k] = v end
@@ -122,14 +122,14 @@ local function load_cfg()
   local okM, m = pcall(require, "kmm_stock_model")
   if not (okM and type(m) == "table" and m.day) then error("kmm_stock_model not loaded: " .. tostring(m)) end
   M = m
-  M.rot_log = function(msg) tlog(msg) end   -- «shop rotated in <город>: <было> -> <стало>», <= 1 на событие
+  M.rot_log = function(msg) tlog(msg) end   -- "shop rotated in <town>: <was> -> <became>", <= 1 per event
   local okI, it = pcall(require, "kmm_stock_items")
   ITEMS = (okI and type(it) == "table") and it or nil
   M.items = ITEMS or false   -- the model reads goods and law from the same table
   if not ITEMS then klog("kmm_stock_items not loaded — materialization off: " .. tostring(it)) end
 end
 
----------------------------------------------------------------------------------------------- дирижёр
+---------------------------------------------------------------------------------------------- conductor
 local function conductor() local C = rawget(_G, "KMM_Conductor"); if type(C) == "table" and C.state then return C end end
 local function ccfg() local C = conductor(); local ok, v = pcall(function() return C and C.cfg and C.cfg() end); return ok and v or nil end
 
@@ -138,13 +138,13 @@ local function tname(tsid) local I = (ccfg() or {}).town_info; return (I and I[t
 local function world_epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- T-017: world epoch of the load gate
 local function ensure_stock(S)
   local CF = ccfg() or {}
-  local had = type(S.stock) == "table" and S.stock.v == M.VERSION and S.stock.towns ~= nil   -- склад приехал из сейва (или уже жил в этой сессии)
+  local had = type(S.stock) == "table" and S.stock.v == M.VERSION and S.stock.towns ~= nil   -- the store came from the save (or already lived in this session)
   if type(S.stock) ~= "table" or S.stock.v ~= M.VERSION then S.stock = {} end
   local ep = world_epoch()
   if RT.S ~= S or RT.E ~= ep or not S.stock.towns then
     M.init(S.stock, S, CF)
     RT.S, RT.E = S, ep
-    RT.dctx, RT.sc_pass, RT.tr_pass = nil, nil, nil   -- смена состояния или мира (загрузка сейва): недосчитанное бросаем
+    RT.dctx, RT.sc_pass, RT.tr_pass = nil, nil, nil   -- a state or world change (save load): we drop what was not finished
     RT.visited, RT.nvisited = {}, 0
     slog(string.format("KMM_Stock %s active: towns=%d last_day=%.0f source=%s", VERSION,
       (function() local n = 0; for _ in pairs(S.stock.towns) do n = n + 1 end; return n end)(), S.stock.last_day or -1,
@@ -159,8 +159,8 @@ local function emit(ev)
   if C and C.emit then return C.emit(ev) end
 end
 
--- TRADE: дневной расчёт порциями (M.day_begin / day_step по day_chunk городов за кадр / day_end_part по частям), чтобы один вызов
--- не превышал бюджет Gov. Начало дня - в опросе, продолжение - в следующих кадрах (pump). Дни догоняются по одному.
+-- TRADE: the daily calculation in portions (M.day_begin / day_step by day_chunk towns per frame / day_end_part in parts), so that one call
+-- does not exceed the Gov budget. The day start is in the poll, the continuation in the following frames (pump). Days are caught up one at a time.
 local function model_step(S, day)
   local st = ensure_stock(S)
   if RT.dctx then return end
@@ -178,7 +178,7 @@ local function model_step(S, day)
   if ctx then ctx.ev0, ctx.frames, ctx.t0 = ev0, 1, os.clock(); RT.dctx, RT.dph, RT.dend = ctx, "towns", 0 end
 end
 local g_model = guarded("model", model_step)
-local function day_advance()   -- один квант дня; вызывается из pump по кадрам
+local function day_advance()   -- one quantum of the day; called from pump by frames
   local c = RT.dctx
   c.frames = c.frames + 1
   if RT.dph == "towns" then
@@ -196,7 +196,7 @@ local function day_advance()   -- один квант дня; вызываетс
 end
 local g_dayadv = guarded("model", function() return day_advance() end)
 
----------------------------------------------------------------------------------------------- игрок и окружение
+---------------------------------------------------------------------------------------------- player and surroundings
 local function player_chars()
   local ok, list = pcall(function()
     local pi = getPlayerInterface()
@@ -208,11 +208,11 @@ local function player_chars()
     return out
   end)
   if ok then return list end
-  return nil   -- главное меню / загрузка — «не готов», не ошибка
+  return nil   -- main menu / loading - "not ready", not an error
 end
 local function install_away()
   if M.away then return end
-  M.away = function(tsid)   -- ротируем лавку, только когда ни один персонаж игрока не рядом с городом (игрок не видит смену)
+  M.away = function(tsid)   -- we rotate a shop only when no player character is near the town (the player does not see the change)
     local ok, res = pcall(function()
       local I = (ccfg() or {}).town_info
       I = I and I[tsid]
@@ -229,7 +229,7 @@ local function install_away()
   end
 end
 
-local function gd_of(o)   -- в игре: у Faction нет getGameData (лог 2026-11-12), данные в поле data; у RootObjectBase/Town есть getGameData
+local function gd_of(o)   -- in game: Faction has no getGameData (log 2026-11-12), the data is in the field data; RootObjectBase/Town have getGameData
   if not o then return nil end
   local ok, gd = pcall(function() return o.data end)
   if ok and gd then return gd end
@@ -239,9 +239,9 @@ local function gd_of(o)   -- в игре: у Faction нет getGameData (лог 
   return ok and gd or nil
 end
 local function fid_of(obj) local f = obj:getFaction(); local gd = gd_of(f); return gd and gd.stringID end
-local function raw_building(o) return o:getHandle():getBuilding() end   -- без замыканий в тике (PERF2)
+local function raw_building(o) return o:getHandle():getBuilding() end   -- without closures in the tick (PERF2)
 local function raw_key(obj) return obj:getHandle():toString() end
-local function as_building(o)   -- getObjectsWithinSphere отдаёт RootObject: isAShop/getInventory есть только у Building -> приведение через handle (только чтение)
+local function as_building(o)   -- getObjectsWithinSphere gives a RootObject: isAShop/getInventory exist only in Building -> a cast through a handle (read only)
   local ok, b = pcall(raw_building, o)
   return ok and b or nil
 end
@@ -253,16 +253,16 @@ end
 local function tsid_of(t) local gd = gd_of(t); return gd and gd.stringID end
 local function town_of_building(b) return tsid_of(b:getTown()) end
 local function town_of_char(ch) return tsid_of(ch:getCurrentTownLocation()) end
-local function town_sid(obj)   -- API: здание (getTown) или любой объект мира (getCurrentTownLocation)
-  local okb, isb = pcall(function() return obj.getTown ~= nil end)   -- у Character getTown нет (save_replay: ~60 тыс. лишних ошибок за 8 суток)
+local function town_sid(obj)   -- API: a building (getTown) or any world object (getCurrentTownLocation)
+  local okb, isb = pcall(function() return obj.getTown ~= nil end)   -- Character has no getTown (save_replay: ~60 thousand extra errors in 8 days)
   local ok, t = false, nil
   if okb and isb then ok, t = pcall(function() return obj:getTown() end) end
   if ok and t then return tsid_of(t) end
   return tsid_of(obj:getCurrentTownLocation())
 end
 
----------------------------------------------------------------------------------------------- вещи
-local REV   -- sid → категория (по спискам kmm_stock_items)
+---------------------------------------------------------------------------------------------- items
+local REV   -- sid -> category (by the kmm_stock_items lists)
 local function reverse()
   if REV then return REV end
   REV = {}
@@ -273,7 +273,7 @@ local function reverse()
   return REV
 end
 
-local function tier_of(S, fid)   -- 1..4 (T0..T3) по сдвигу тира дирижёра (богатство, голод по металлу)
+local function tier_of(S, fid)   -- 1..4 (T0..T3) by the conductor's tier shift (wealth, metal hunger)
   local C = conductor()
   local sh = 0
   if C and C.tier_shift and fid then local ok, v = pcall(C.tier_shift, fid); if ok and tonumber(v) then sh = v end end
@@ -321,10 +321,10 @@ local function create_into(inv, sid, ty)
   if not inv:hasRoomForItem(gd) then return false, "full" end
   local item = gw.theFactory:createItem(gd, nil, nil, nil, -1, nil)
   if not item then return false end
-  return inv:addItem(item, 1, false, true) and true or false   -- destroyOnFail: никаких вещей на земле
+  return inv:addItem(item, 1, false, true) and true or false   -- destroyOnFail: no items on the ground
 end
 
--- наполнение/опустошение одного инвентаря по складу города. kind: shop | storage | trader. Возвращает число операций.
+-- filling/emptying of one inventory by the town store. kind: shop | storage | trader. Returns the number of operations.
 local function work_inventory(S, inv, tsid, kind, budget)
   local st = S.stock
   local s = st.towns[tsid]
@@ -340,7 +340,7 @@ local function work_inventory(S, inv, tsid, kind, budget)
   end
   local cats = {}
   if kind == "storage" then for _, c in ipairs(cfg.storage_cats) do cats[#cats + 1] = c end
-  else for c in pairs(have) do cats[#cats + 1] = c end end   -- лавка торгует тем, чем торговала: специализация сохраняется
+  else for c in pairs(have) do cats[#cats + 1] = c end end   -- a shop trades in what it traded in: the specialization stays
   table.sort(cats)
   local ops = 0
   local slots = cfg.slots[kind] or 6
@@ -365,7 +365,7 @@ local function work_inventory(S, inv, tsid, kind, budget)
         RT.stats.added = RT.stats.added + 1
       end
     elseif h > target and r < cfg.deficit * 1.5 and cfg.remove_when_short and items[c] then
-      for _, it in ipairs(items[c]) do   -- нехватка в городе: полки пустеют (только вещи из наших списков, не надетые)
+      for _, it in ipairs(items[c]) do   -- a shortage in the town: shelves empty out (only items from our lists, not worn)
         if ops >= budget or h <= target then break end
         local n = math.min(it.quantity or 1, h - target)
         inv:removeItemAutoDestroy(it, n)
@@ -379,9 +379,9 @@ local function work_inventory(S, inv, tsid, kind, budget)
   return ops
 end
 
--- TOWNLIFE: отложенная смена специализации лавки (решение принято моделью, пока игрока не было рядом). Реальная лавка города при первом
--- заходе игрока в радиус: наши вещи старой категории возвращаются на склад города, новая категория добавляется по уровню склада.
--- Ванильный ассортимент лавки и её владелец не меняются (Lua это не умеет); оружие рантайм не кладёт.
+-- TOWNLIFE: a deferred change of a shop's specialization (the decision was taken by the model while the player was not nearby). The real shop of the town at the first
+-- entry of the player into the radius: our items of the old category return to the town store, the new category is added by the store level.
+-- The vanilla assortment of the shop and its owner do not change (Lua cannot do this); the runtime does not put weapons.
 local function apply_rot(S, inv, tsid, budget)
   if not cfg.rot_apply then return 0 end
   local st = S.stock
@@ -424,19 +424,19 @@ local function apply_rot(S, inv, tsid, budget)
   return ops
 end
 
----------------------------------------------------------------------------------------------- проходы рядом с игроком
--- T-001 H: ящик-хранилище — Inventory::isAContainer или Building:getFunctionStuff (StorageBuilding); isAContainer у ящиков зданий
--- в игре не true (проба 22.11: containers=0 на 2424 зданиях), склад города до полок не доходил
+---------------------------------------------------------------------------------------------- passes near the player
+-- T-001 H: a storage crate - Inventory::isAContainer or Building:getFunctionStuff (StorageBuilding); isAContainer is not true for building crates
+-- in game (probe 22.11: containers=0 on 2424 buildings), the town store did not reach the shelves
 local function is_storage(b, inv)
   if inv:isAContainer() then return true end
   local ok, fs = pcall(function() return b:getFunctionStuff() end)
   if not (ok and fs ~= nil) then return false end
-  local okp, pb = pcall(function() return b:getProductionBuilding() end)   -- ProductionBuilding тоже StorageBuilding: станки и фермы — не склад
+  local okp, pb = pcall(function() return b:getProductionBuilding() end)   -- ProductionBuilding is also a StorageBuilding: workbenches and farms are not a store
   return okp and pb == nil
 end
 local BUF
 local function nearby_buildings(pc)
-  if not BUF then BUF = lektor.new("RootObject*") end   -- один буфер на сессию (ContainersReference: не аллоцировать в тике)
+  if not BUF then BUF = lektor.new("RootObject*") end   -- one buffer per session (ContainersReference: do not allocate in the tick)
   BUF:clear()
   getGameWorld():getObjectsWithinSphere(BUF, pc:getPosition(), cfg.scan_radius, 0, cfg.max_objects, nil)   -- 0 = itemType.BUILDING
   local out = {}
@@ -444,8 +444,8 @@ local function nearby_buildings(pc)
   return out
 end
 
--- T-001 H: проход = список зданий одного запроса сферы (хендлы, не указатели: здание может выгрузиться между кадрами) и общий бюджет;
--- первый квант прохода — только запрос по сфере (T-018 6); далее за квант — до первого обработанного здания, остаток прохода в RT.sc_pass (pump ставит scan в очередь снова).
+-- T-001 H: a pass = the list of buildings of one sphere query (handles, not pointers: a building may unload between frames) and a shared budget;
+-- the first quantum of a pass - only the sphere query (T-018 6); then per quantum - up to the first processed building, the rest of the pass in RT.sc_pass (pump queues scan again).
 local function scan(S, pcs, day)
   if not (cfg.materialize and ITEMS) then RT.sc_pass = nil; return end
   local pc = pcs[1]
@@ -468,7 +468,7 @@ local function scan(S, pcs, day)
     local h = P.hs[P.i]
     P.i = P.i + 1
     if nb >= cfg.max_buildings_per_pass or budget <= 0 then break end
-    local okb, b = pcall(function() if h.isValid and not h:isValid() then return nil end; return h:getBuilding() end)   -- выгружено — пропуск
+    local okb, b = pcall(function() if h.isValid and not h:isValid() then return nil end; return h:getBuilding() end)   -- unloaded - skip
     if not (okb and b) then b = nil end
     if b then
     local k = key_of(b)
@@ -484,7 +484,7 @@ local function scan(S, pcs, day)
           local kind = b:isAShop() and "shop" or (cfg.storage and is_storage(b, inv) and "storage") or nil
           if kind then
             local a0, r0 = RT.stats.added, RT.stats.removed
-            if kind == "shop" and not off("rot_apply") then   -- TOWNLIFE: своя защита - ошибка отключает только ротацию, не склад
+            if kind == "shop" and not off("rot_apply") then   -- TOWNLIFE: its own protection - an error disables only the rotation, not the store
               local okr, o = pcall(apply_rot, S, inv, tsid, budget)
               if okr then budget = budget - (o or 0); h_ok("rot_apply") else fail("rot_apply", o) end
             end
@@ -507,7 +507,7 @@ local function scan(S, pcs, day)
 end
 local g_scan = guarded("materialize", scan)
 
--- общий снимок загруженных NPC (PERF2): KMM_Gov.snapshot(ttl); нет Gov / ошибка → nil, и nearby_npcs идёт прежним обходом
+-- shared snapshot of loaded NPCs (PERF2): KMM_Gov.snapshot(ttl); no Gov / error -> nil, and nearby_npcs goes by the old walk
 local function gov_snap()
   local g = rawget(_G, "KMM_Gov")
   if not (g and g.snapshot) or cfg.use_snapshot == false then return nil end
@@ -515,7 +515,7 @@ local function gov_snap()
   if ok and type(snap) == "table" and snap.list then return snap end
   return nil
 end
--- возвращает список персонажей и (если был снимок) таблицу ch -> запись снимка (кэш trader/town/fid без повторных вызовов API)
+-- returns a list of characters and (if there was a snapshot) a table ch -> snapshot record (cache trader/town/fid without repeated API calls)
 local function nearby_npcs(pc, r)
   local px, pz
   local p = pc:getPosition(); px, pz = p.x, p.z
@@ -536,14 +536,14 @@ local function nearby_npcs(pc, r)
   end
   return out
 end
--- снимок мог устареть до ttl: перед действием над персонажем — живая проверка isDead
+-- the snapshot may be stale up to ttl: before acting on a character - a live isDead check
 local function npc_alive(ch, R)
   if not (R and R[ch]) then return true end
   local ok, d = pcall(ch.isDead, ch)
   return ok and not d
 end
--- S5: торговый ли отряд — свойство платуна: кэш по ключу платуна на сессию (вместо getIsTrader у каждого NPC в каждом проходе);
--- значение кладётся и в запись снимка (rawset) — Traces в том же кадре его не перезапрашивает
+-- S5: whether a squad is a trading one is a property of the platoon: a cache by platoon key per session (instead of getIsTrader on every NPC in every pass);
+-- the value is also put into the snapshot record (rawset) - Traces does not request it again in the same frame
 local PKT, npkt = {}, 0
 local function rec_trader(rec)
   local v = rawget(rec, "trader")
@@ -575,7 +575,7 @@ local function npc_fid(ch, R)
   return fid_of(ch)
 end
 
--- NATIVE: крэш-сторож нативного вызова (pcall не ловит краш движка): lock до первого вызова; lock при старте = прошлая сессия упала -> .off навсегда
+-- NATIVE: native call crash guard (pcall does not catch an engine crash): lock before the first call; a lock at start = the previous session crashed -> .off for good
 local PROBE = {}
 local PDIR = KMM_ROOT("C:/KenshiModMap/state/")
 local function probe_ok(x)
@@ -604,8 +604,8 @@ local function probe_call(x, fn)
   if first then pcall(os.remove, lock); PROBE[x .. "#done"] = true end
   return ok
 end
--- ваниль сама освежает лавку торговца раз в vendors refresh time (SQUAD_TEMPLATE); мы просим её сделать это ДО нашей раздачи (метод сам проверяет срок),
--- чтобы базу заполнила ваниль, а склад только довёл «что и сколько» и последующий ванильный цикл не затирал свежую раздачу.
+-- vanilla itself refreshes a trader's shop once per vendors refresh time (SQUAD_TEMPLATE); we ask it to do so BEFORE our handout (the method checks the term itself),
+-- so that vanilla fills the base, and the store only finishes "what and how much" and the following vanilla cycle does not wipe out the fresh handout.
 local function native_refresh(ch)
   if not cfg.native_refresh or off("native_refresh") then return false end
   local ok, done = pcall(function()
@@ -619,8 +619,8 @@ local function native_refresh(ch)
   return done
 end
 
--- FPS 2026-11-18: один торговец за квант; остаток прохода (max_traders_per_pass, общий бюджет max_ops_per_pass) —
--- следующим тактом (pump ставит traders в очередь снова). Пик кадра — одно пополнение, а не два.
+-- FPS 2026-11-18: one trader per quantum; the rest of the pass (max_traders_per_pass, the shared budget max_ops_per_pass) -
+-- by the next beat (pump queues traders again). The frame peak is one restock, not two.
 local function traders(S, pcs, day)
   if not (cfg.traders and cfg.materialize and ITEMS) then RT.tr_pass = nil; return end
   local P = RT.tr_pass or { left = cfg.max_traders_per_pass, budget = cfg.max_ops_per_pass }
@@ -629,14 +629,14 @@ local function traders(S, pcs, day)
   local list, R = nearby_npcs(pcs[1], cfg.scan_radius)
   for _, ch in ipairs(list) do
     if n >= P.left or budget <= 0 then break end
-    if n >= 1 then RT.tr_pass = { left = P.left - n, budget = budget }; break end   -- ещё кандидат: следующим квантом
+    if n >= 1 then RT.tr_pass = { left = P.left - n, budget = budget }; break end   -- one more candidate: the next quantum
     if npc_trader(ch, R) and npc_alive(ch, R) then
-      -- тест 2026-11-13: getIsTrader истинно у всех членов торгового отряда (охрана каравана) -> ~30 пополнений за 1.5 мин в Mongrel.
-      -- Ключ - отряд: пополняется один персонаж отряда в revisit_days (первый встреченный), охрана товар не таскает.
+            -- test 2026-11-13: getIsTrader is true for all members of a trading squad (caravan guards) -> ~30 restocks in 1.5 min in Mongrel.
+            -- The key is the squad: one squad character is restocked per revisit_days (the first met), guards do not carry goods.
       local rec = R and R[ch]
-      local okp, pid = true, rec and rec.pkey   -- S5: ключ платуна уже в записи снимка
+      local okp, pid = true, rec and rec.pkey   -- S5: the platoon key is already in the snapshot record
       if not (pid and pid ~= "") then
-        okp, pid = pcall(function() local ap = ch:getPlatoon(); local me = ap and (ap.me or ap); return me and me:getPlatoonStringID() end)   -- ActivePlatoon -> .me (Platoon), как в Gov (save_replay 2026-11-13)
+        okp, pid = pcall(function() local ap = ch:getPlatoon(); local me = ap and (ap.me or ap); return me and me:getPlatoonStringID() end)   -- ActivePlatoon -> .me (Platoon), as in Gov (save_replay 2026-11-13)
       end
       local k = (okp and type(pid) == "string" and pid ~= "") and ("pl:" .. pid) or key_of(ch)
       if day - (RT.visited[k] or -1e9) >= cfg.revisit_days then
@@ -660,7 +660,7 @@ end
 local g_traders = guarded("traders", traders)
 
 
----------------------------------------------------------------------------------------------- продажи игрока и реликтовая кузня
+---------------------------------------------------------------------------------------------- player sales and the relic forge
 local function counts_of(inv)   -- by category; and by item for the goods that some culture bans
   local rev, have, bad = reverse(), {}, {}
   for _, it in ipairs(inv:getAllItems()) do
@@ -684,8 +684,8 @@ local function near_player(pcs, obj, r)
   end
   return false
 end
--- снимок инвентаря торговца/лавки: прирост наших вещей без нашего пополнения и при игроке в радиусе торговли = продажа игрока.
--- Консервативно: наше пополнение и ванильный restock (скачок > sale_max_items или без игрока рядом) сбрасывают снимок, а не считаются.
+-- inventory snapshot of a trader/shop: growth of our items without our restock and with the player within trade radius = a player sale.
+-- Conservative: our restock and the vanilla restock (a jump > sale_max_items or without the player nearby) reset the snapshot, not count.
 local function sale_check(S, pcs, obj, key, tsid, fid, pf)
   local st = S.stock
   local s = st.towns[tsid]
@@ -696,7 +696,7 @@ local function sale_check(S, pcs, obj, key, tsid, fid, pf)
   RT.snap[key] = { c = have, i = bad }
   RT.snap_t = RT.snap_t or {}
   local pt = RT.snap_t[key]; RT.snap_t[key] = now
-  if prev and (not pt or now - pt > cfg.sale_seconds * 3) then prev = nil end   -- старый снимок (игрок уходил) — не сравнивать
+  if prev and (not pt or now - pt > cfg.sale_seconds * 3) then prev = nil end   -- an old snapshot (the player left) - do not compare
   if not prev then RT.nsnap = RT.nsnap + 1; return end
   if RT.rebase_town[tsid] then return end
   if not near_player(pcs, obj, cfg.sale_radius) then return end
@@ -716,7 +716,7 @@ local function sale_check(S, pcs, obj, key, tsid, fid, pf)
     end
   end
   if (total == 0 and nhot == 0) or total > cfg.sale_max_items or nhot > cfg.sale_max_items then return end
-  for _, c in ipairs(KMM_Stock.CATS) do   -- сбыт незаконного для владельца: стража может поймать
+  for _, c in ipairs(KMM_Stock.CATS) do   -- sale of the illegal for the owner: the guards may catch
     local h = hot[c]
     if h then
       local CC = (ccfg() or {}).params
@@ -741,7 +741,7 @@ local function sale_check(S, pcs, obj, key, tsid, fid, pf)
     end
   end
 end
--- FPS 2026-11-18: продажи — два кванта в разных кадрах: лавки-здания (sales) и торговцы-NPC по снимку (sales_npc)
+-- FPS 2026-11-18: sales - two quanta in different frames: shop buildings (sales) and NPC traders by snapshot (sales_npc)
 local function sales(S, pcs, day)
   if not (cfg.player_sales and ITEMS) then return end
   local pf = (ccfg() or {}).player_faction
@@ -763,7 +763,7 @@ local function sales(S, pcs, day)
       end
     end
   end
-  RT.sales_npc = true   -- торговцы-NPC — следующим квантом (pump ставит sales_npc в очередь)
+  RT.sales_npc = true   -- NPC traders - the next quantum (pump queues sales_npc)
 end
 local function sales_npc(S, pcs, day)
   if not (cfg.player_sales and ITEMS) then RT.rebase_town = {}; return end
@@ -808,21 +808,21 @@ local function relic(S, pcs, day)
 end
 local g_relic = guarded("relic_forge", relic)
 
----------------------------------------------------------------------------------------------- тик
+---------------------------------------------------------------------------------------------- tick
 local function reset_ready() RT.ready, RT.polls, RT.seen_clock, RT.seen_day = false, 0, nil, nil end
 
--- TRADE: тяжёлые проходы ставятся в очередь и исполняются по одному за вызов (кванты по кадрам), чтобы один вызов тика не складывал
--- model + scan + traders + sales + buy и не выбивал бюджет Gov. Порядок: недосчитанный день склада, затем очередь.
+-- TRADE: heavy passes are queued and executed one per call (quanta by frames), so that one tick call does not stack up
+-- model + scan + traders + sales + buy and does not blow the Gov budget. Order: the unfinished store day, then the queue.
 local JOBS = { scan = function(S, pcs, day) g_scan(S, pcs, day) end, traders = function(S, pcs, day) g_traders(S, pcs, day) end,
                sales = function(S, pcs, day) g_sales(S, pcs, day) end, relic = function(S, pcs, day) g_relic(S, pcs, day) end,
                sales_npc = function(S, pcs, day) g_sales_npc(S, pcs, day) end }
 local function push_job(nm) for _, x in ipairs(RT.jobs) do if x == nm then return end end; RT.jobs[#RT.jobs + 1] = nm end
--- S5: проходы по NPC (traders/sales/buy) берут общий снимок Gov; в игре он живёт один кадр, и проход в своём кадре = своя перестройка.
--- Поэтому они ждут первого кадра общего такта floor(os.clock() / SNAP_BEAT) (тот же такт у Traces/Self) и идут в нём все вместе:
--- одна перестройка на три модуля вместо трёх-пяти. Проходы без NPC (scan/relic) по-прежнему по одному за кадр.
+-- S5: NPC passes (traders/sales/buy) take the shared Gov snapshot; in game it lives one frame, and a pass in its own frame = its own rebuild.
+-- So they wait for the first frame of the shared beat floor(os.clock() / SNAP_BEAT) (the same beat as Traces/Self) and all go in it together:
+-- one rebuild for three modules instead of three to five. Passes without NPCs (scan/relic) still go one per frame.
 local SNAP_BEAT = 3
 local STAMP, stamp_t = nil, -1e9
-local function stamp_mode()   -- true: есть метка кадра getTimeStamp (игра); офлайн-заглушка без неё — прежнее расписание (проверка раз в 10 с)
+local function stamp_mode()   -- true: there is a frame stamp getTimeStamp (game); an offline stub without it - the old schedule (check once per 10 s)
   if STAMP then return true end
   local now = os.clock()
   if now - stamp_t < 10 and now >= stamp_t then return false end
@@ -831,19 +831,19 @@ local function stamp_mode()   -- true: есть метка кадра getTimeSta
   STAMP = (ok and type(v) == "number") or nil
   return STAMP == true
 end
--- FPS 2026-11-18: проходы по NPC по-прежнему вместе в первом кадре такта (общий снимок и одна проверка has() на кадр),
--- но легче: торговец — один за такт (traders ставит себя в очередь снова), лавки-здания (sales) — отдельным кадром вне такта.
+-- FPS 2026-11-18: NPC passes still go together in the first frame of the beat (a shared snapshot and one has() check per frame),
+-- but lighter: a trader - one per beat (traders queues itself again), shop buildings (sales) - a separate frame outside the beat.
 local NPC_JOB = { traders = true, sales_npc = true, buy = true }
 RT.slow, RT.slow_t, RT.what = {}, {}, {}
 local QF
-local function qclock()   -- T-001: таймер кванта — QPC плагина (KMM_Native.clock_fn), иначе os.clock
+local function qclock()   -- T-001: quantum timer - the plugin's QPC (KMM_Native.clock_fn), otherwise os.clock
   if QF then return QF end
   local n = rawget(_G, "KMM_Native")
   local ok, f = pcall(function() return type(n) == "table" and type(n.clock_fn) == "function" and n.clock_fn() or nil end)
   if ok and type(f) == "function" then QF = f; return f end
   return os.clock
 end
-local function pump(bf)   -- true, если квант выполнен; bf — первый кадр такта снимка
+local function pump(bf)   -- true if a quantum was executed; bf - the first frame of the snapshot beat
   if (RT.sc_pass or RT.tr_pass) and (RT.S ~= (conductor() and conductor().state()) or RT.E ~= world_epoch()) then
     RT.sc_pass, RT.tr_pass = nil, nil   -- T-017 review: a pass holds building handles; a new world epoch drops it before any call on them
   end
@@ -852,7 +852,7 @@ local function pump(bf)   -- true, если квант выполнен; bf — 
     else g_dayadv(); return true end
   end
   local pick
-  if not stamp_mode() then local nm = table.remove(RT.jobs, 1); pick = nm and { nm }   -- офлайн без метки кадра: по одному, как раньше
+  if not stamp_mode() then local nm = table.remove(RT.jobs, 1); pick = nm and { nm }   -- offline without a frame stamp: one by one, as before
   elseif bf then
     pick = {}
     for i = #RT.jobs, 1, -1 do if NPC_JOB[RT.jobs[i]] then table.insert(pick, 1, table.remove(RT.jobs, i)) end end
@@ -873,21 +873,21 @@ local function pump(bf)   -- true, если квант выполнен; bf — 
     local ms = (f() - t0) * 1000
     local q = RT.slow[nm]
     if ms > (q or 0) then RT.slow[nm] = ms end
-    if ms >= (cfg.slow_ms or 8) and os.clock() - (RT.slow_t[nm] or -1e9) >= 300 then   -- признак: <= 1 строки на проход за 5 мин
+    if ms >= (cfg.slow_ms or 8) and os.clock() - (RT.slow_t[nm] or -1e9) >= 300 then   -- a sign: <= 1 line per pass per 5 min
       RT.slow_t[nm] = os.clock()
       slog(string.format("slow quantum %s %.1f ms (peak %.1f, clock %s)%s", nm, ms, RT.slow[nm], f == os.clock and "os.clock" or "qpc",
            RT.what[nm] and (" - " .. RT.what[nm]) or ""))
     end
   end
-  if RT.sc_pass then   -- T-001 H: проход по зданиям не закончен — следующее здание следующим квантом
+  if RT.sc_pass then   -- T-001 H: the pass over buildings is not finished - the next building by the next quantum
     push_job("scan")
     if not stamp_mode() then table.insert(RT.jobs, 1, table.remove(RT.jobs)) end
   end
-  if RT.tr_pass then   -- проход торговцев не закончен: следующий торговец — в следующем такте (офлайн — следующим квантом)
+  if RT.tr_pass then   -- the traders pass is not finished: the next trader - in the next beat (offline - the next quantum)
     push_job("traders")
     if not stamp_mode() then table.insert(RT.jobs, 1, table.remove(RT.jobs)) end
   end
-  if RT.sales_npc then   -- лавки обработаны: торговцы-NPC — в ближайшем окне такта (общий снимок), офлайн — следующим квантом
+  if RT.sales_npc then   -- shops are processed: NPC traders - in the nearest beat window (shared snapshot), offline - the next quantum
     RT.sales_npc = nil; push_job("sales_npc")
     if not stamp_mode() then table.insert(RT.jobs, 1, table.remove(RT.jobs)) end
   end
@@ -910,7 +910,7 @@ local function tick()
   if not pcs or #pcs == 0 then if RT.ready or RT.seen_clock then reset_ready() end; RT.jobs, RT.dctx = {}, nil; return end
   local day = game_day()
   if not day then return end
-  if not RT.ready then   -- ленивый старт: персонажи есть N опросов, M секунд, и игровое время пошло
+  if not RT.ready then   -- a lazy start: characters exist for N polls, M seconds, and game time has started
     RT.polls = RT.polls + 1
     if not RT.seen_clock then RT.seen_clock, RT.seen_day = t, day; return end
     if RT.polls < cfg.start_delay_polls or t - RT.seen_clock < cfg.start_delay_seconds
@@ -927,7 +927,7 @@ local function tick()
 end
 local g_tick = guarded("tick", tick)
 
----------------------------------------------------------------------------------------------- публичное API (_G.KMM_Stock, для TOWN)
+---------------------------------------------------------------------------------------------- public API (_G.KMM_Stock, for TOWN)
 local function stock_ready()
   local C = conductor()
   local S = C and C.state()
@@ -935,7 +935,7 @@ local function stock_ready()
 end
 local function safe(nm, fn) local g = guarded("api_" .. nm, fn); return function(...) return g(...) end end
 
--- R1: цена категорий по складу города: { x = {cat = множитель}, siege = bool, sig = "корзины уровней" } (sig меняется на дефиците/избытке/осаде)
+-- R1: category prices by the town store: { x = {cat = multiplier}, siege = bool, sig = "basket of levels" } (sig changes on a deficit/surplus/siege)
 local function price_x(st, tsid)
   local s = st.towns[tsid]
   if not s then return nil end
@@ -970,7 +970,7 @@ local function price_x(st, tsid)
   local law = M.bans_goods(s.owner) and ("|B:" .. s.owner) or ""
   return { x = x, siege = sieged, sig = table.concat(sig, ",") .. (sieged and "|S" or "") .. (racket and "|R" or "") .. law }
 end
--- R1: вещи категории для цен города: { {sid, itemType, множитель контрабанды по закону владельца}, ... } (культура владельца первой, без повторов, <= tgm.cat_max); кэш по владельцу; только чтение
+-- R1: items of a category for town prices: { {sid, itemType, contraband multiplier by the owner's law}, ... } (the owner's culture first, without repeats, <= tgm.cat_max); a cache by owner; read only
 local CATI = {}
 local function cat_items(fid, cat)
   local key = cat .. "|" .. tostring(fid)
@@ -993,36 +993,36 @@ KMM_Stock = KMM_Stock or {}
 KMM_Stock.version = VERSION
 KMM_Stock.CATS = { "food", "metal", "weapons", "armor", "med", "drugs", "lux", "scrap" }
 KMM_Stock.day_edge = function() RT.t_poll = -1e9 end   -- hookbus day edge (Gov, via Conductor Runtime): the next tick polls the day now; the poll gap stays as fallback
--- уровень категории города: доля нормы (0..3; < 0.2 дефицит, > 2.5 переполнение) или nil
+-- level of a town category: share of the norm (0..3; < 0.2 deficit, > 2.5 overflow) or nil
 KMM_Stock.level = safe("level", function(tsid, cat) local st = stock_ready(); return st and M.level(st, tsid, cat) end)
--- запас города: { q = {cat = единиц}, T = норма, owner = fid, city = bool, siege = bool } или nil (копия)
+-- town stock: { q = {cat = units}, T = norm, owner = fid, city = bool, siege = bool } or nil (a copy)
 KMM_Stock.stock = safe("stock", function(tsid)
   local st, S = stock_ready(); local s = st and st.towns[tsid]
   if not s then return nil end
   local q = {}; for k, v in pairs(s.q) do q[k] = v end
   return { q = q, T = M.T(st, s), owner = s.owner, city = s.city, siege = (s.siege or -1) >= (st.last_day or 0) }
 end)
--- списать / добавить единицы (TOWN: грузчик унёс в лавку, караван увёз, мастер положил продукт). Возвращает фактическое количество.
+-- write off / add units (TOWN: a porter took to a shop, a caravan took away, a master put a product). Returns the actual amount.
 KMM_Stock.take = safe("take", function(tsid, cat, units) local st = stock_ready(); return st and M.take(st, tsid, cat, units) or 0 end)
 -- C1: the one spend rule (units; the level falls at once). Conductor stock_spend, Tempo meals and Town forward here: Stock is the only writer of the store.
 KMM_Stock.spend = safe("spend", function(tsid, cat, units) local st = stock_ready(); return st and M.spend(st, tsid, cat, units) or 0 end)
 KMM_Stock.add = safe("add", function(tsid, cat, units) local st = stock_ready(); return st and M.add(st, tsid, cat, units) or 0 end)
--- изделие видимой цепочки доставлено (TOWN): +на склад и в дневной зачёт мастерских модели (без двойного счёта)
+-- a product of the visible chain was delivered (TOWN): + to the store and into the daily credit of the model's workshops (without double counting)
 KMM_Stock.made = safe("made", function(tsid, cat, units) local st = stock_ready(); return st and M.made(st, tsid, cat, units) or 0 end)
--- какую вещь категории (броня; оружие — нет) выковать городу по ярусу владельца: sid, itemType или nil (без побочных эффектов)
+-- which item of a category (armour; weapons - no) to forge for a town by the owner's tier: sid, itemType or nil (without side effects)
 KMM_Stock.pick_item = safe("pick_item", function(tsid, cat)
   local st, S = stock_ready(); local s = st and st.towns[tsid]
   if not (s and ITEMS) or cat ~= "armor" then return nil end
   return pick_sid(S, s.owner, cat)
 end)
--- что сейчас производит мастерская города: { making = "weapons"|"armor"|"idle"|"no_metal", rate = единиц/день }
+-- what a town workshop is producing now: { making = "weapons"|"armor"|"idle"|"no_metal", rate = units/day }
 KMM_Stock.workshop = safe("workshop", function(tsid)
   local st = stock_ready(); local s = st and st.towns[tsid]
   if not s then return nil end
   return { making = s.ws or "idle", rate = s.ws_rate or 0 }
 end)
--- одна реальная вещь категории в инвентарь (ящик мастерской, лавка, ноша грузчика) со списанием со склада;
--- true при успехе; false если нет места/запаса. Оружие — нет.
+-- one real item of a category into an inventory (a workshop crate, a shop, a porter's load) with a write-off from the store;
+-- true on success; false if there is no room/stock. Weapons - no.
 KMM_Stock.put_item = safe("put_item", function(inv, tsid, cat)
   local st, S = stock_ready(); local s = st and st.towns[tsid]
   if not (s and ITEMS and inv) or cat == "weapons" then return false end
@@ -1031,10 +1031,10 @@ KMM_Stock.put_item = safe("put_item", function(inv, tsid, cat)
   local sid, ty = pick_sid(S, s.owner, cat)
   if not sid or not create_into(inv, sid, ty) then return false end
   M.take(st, tsid, cat, units); RT.stats.added = RT.stats.added + 1
-  RT.rebase_town[tsid] = true   -- наша вещь в лавке города: следующий снимок продаж берётся заново
+  RT.rebase_town[tsid] = true   -- our item in a town shop: the next sales snapshot is taken anew
   return true
 end)
--- ROBBERY: категория вещи по её sid (списки kmm_stock_items) или по itemType (2 оружие, 3 броня); nil — неизвестное (рантайм решит: scrap/lux по цене)
+-- ROBBERY: the category of an item by its sid (the kmm_stock_items lists) or by itemType (2 weapon, 3 armour); nil - unknown (the runtime decides: scrap/lux by price)
 KMM_Stock.item_cat = safe("item_cat", function(sid, ty)
   if not ITEMS then local okI, data = pcall(require, "kmm_stock_items"); if okI and type(data) == "table" then ITEMS = data end end
   local c = ITEMS and sid and reverse()[sid]
@@ -1045,7 +1045,7 @@ end)
 -- the one law (model): share 0..1 of a category's goods (or 0/1 for an item sid) banned for the faction; fid nil: banned by anyone
 KMM_Stock.banned_share = safe("banned_share", function(fid, x) return M and M.banned_share(fid, x) or 0 end)
 KMM_Stock.town_of = safe("town_of", function(obj) return obj and town_sid(obj) end)
--- R1 (родные цены города, KMM_Traces): цена категорий по складу и вещи категории для Town.tradeGoodsMults
+-- R1 (native town prices, KMM_Traces): category prices by the store and items of a category for Town.tradeGoodsMults
 KMM_Stock.price_x = safe("price_x", function(tsid) local st = stock_ready(); return st and price_x(st, tsid) end)
 KMM_Stock.cat_items = safe("cat_items", function(tsid, cat)
   local st = stock_ready(); local s = st and st.towns[tsid]
@@ -1067,6 +1067,6 @@ KMM_Stock.status = function()
 end
 KMM_Stock._rt = RT
 
-if KMM_Stock._handler and Events and Events.off then pcall(Events.off, KMM_Stock._handler) end   -- перезагрузка не дублирует
+if KMM_Stock._handler and Events and Events.off then pcall(Events.off, KMM_Stock._handler) end   -- a reload does not duplicate
 if Events and Events.on then KMM_Stock._handler = Events.on("GameWorld::charsUpdate", guarded("handler", function(...) if _G.KMM_Gov then return KMM_Gov.run("stock", g_tick, ...) else return g_tick(...) end end)) end
 _G.KMM_Stock = KMM_Stock

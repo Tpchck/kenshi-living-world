@@ -1,28 +1,28 @@
--- KMM_Deeds — шина дел мира (P6, 2026-11-15). Мир реагирует на ДЕЛА, а не на броски кубика: ядро само зовёт
--- FactionRelations::affectRelations(self, otherFaction, eventType, multiplier) на каждый поступок (атака, победа, убийство,
--- казнь, помощь в бою, первая помощь, «отнёс в постель», плен), в том числе игрока (CallbacksReference CR:65, ✓код).
--- Смысл аргументов (по именам FactionEvent, K/FactionRelations.h:39-56, ✓код; направление ? до лога игры):
---   self.me — фракция, чьё отношение меняется («нас» в ATTACKED_US…) = b; otherFaction — кто это сделал = a.
--- Колбэк частый (бой толпы), поэтому в нём только счётчик в окне агрегата: пара (a, b, тон) -> число, сумма множителей,
--- самое тяжёлое дело. Раз в flush_s секунд (тик под KMM_Gov) окно сбрасывается в KMM_Conductor.emit одним событием на пару:
+-- KMM_Deeds - the world's deed bus (P6, 2026-11-15). The world reacts to DEEDS, not to dice rolls: the core itself calls
+-- FactionRelations::affectRelations(self, otherFaction, eventType, multiplier) on every act (attack, victory, kill,
+-- execution, help in battle, first aid, "carried to bed", capture), including the player's (CallbacksReference CR:65, verified in code).
+-- Meaning of the arguments (by FactionEvent names, K/FactionRelations.h:39-56, verified in code; direction ? until a game log):
+--   self.me - the faction whose attitude changes ("us" in ATTACKED_US...) = b; otherFaction - who did it = a.
+-- The callback is frequent (a crowd fight), so it holds only a counter in the aggregate window: pair (a, b, tone) -> count, sum of multipliers,
+-- the heaviest deed. Every flush_s seconds (a tick under KMM_Gov) the window is flushed into KMM_Conductor.emit as one event per pair:
 --   { type = "deed", kind, tone = "harm"|"help", a, b, by_player, to_player, n, w, counts, aggressive, x, z, town_sid, town_name, text }
--- Не дублирует дирижёра: простое нападение игрока на фракцию и фракции на игрока уже идут как player_raid / attack_on_player
--- (хук Character::_NV_hitByMeleeAttack), поэтому «attacked» с участием игрока не эмитится; у NPC «attacked» без исхода — мелкая
--- стычка, тоже только счётчик. Одно событие на (a, b, вид) в игровой день; потолки событий в день отдельно для NPC и игрока.
--- Координаты: колбэк позиций не даёт; бой идёт только в загруженной зоне, поэтому место = позиция персонажа игрока при сбросе (?).
--- Y1 (2026-11-15) СВИДЕТЕЛИ: дело игрока (by_player) помечается witnessed=true/false по ванильным сигналам, не по своей переменной:
---   1) колбэк BountyManager::notifyCrimeWitnessed(self, faction, againstWho, expiryTime, crimeType) (CallbacksReference, ✓код):
---      ядро зовёт его, когда преступление заметили; self.me — преступник (поле BountyManager.me ✓код; что это именно преступник — ?).
---      Если self.me — персонаж игрока, запоминаем время по фракции faction («кому»). Дело игрока против b в окне wit_s — видели (src=crime).
---   2) нет преступления (бой в пустоши, помощь) — осведомлённость ближайших живых NPC из снимка KMM_Gov:
---      Character.getSensoryData -> SensoryData.amIAwareOfThisGuy(игрок, wit_need_see) (SensoryData.h ✓код; смысл флага ?). Кто-то в сознании
---      знает — видели (src=sense); вокруг никого или никто не знает — не видели. Выжившие расскажут, перебитые до одного — нет.
---   Ни колбэка, ни снимка (или все вызовы упали) — witnessed=nil (как до Y1). Дело против игрока (to_player) — witnessed=true (его делали
---   сами NPC). NPC <-> NPC — поля нет. Невиданное дело тоже уходит в шину (Sync — подсказка пары): фильтруют подписчики.
---   Невиданное дело без сигнала, случившееся меньше wit_hold_s назад, ждёт одно окно (свидетель может заметить чуть позже).
---   Отдельный ключ дедупликации (невиданное, потом увиденное в тот же день — два события). API: KMM_Deeds.crime_seen(fid, within_s).
--- Состояние: S.ext.deeds (сейв дирижёра, дни и дедупликация). Лог: C:/KenshiModMap/logs/deeds.log. Всё под pcall;
--- ошибка колбэка выключает только колбэк, ошибка тика — модуль до перезапуска. Kenshi Lua 5.1; всё — поля таблицы D.
+-- Does not duplicate the conductor: a plain player attack on a faction and a faction on the player already go as player_raid / attack_on_player
+-- (hook Character::_NV_hitByMeleeAttack), so an "attacked" involving the player is not emitted; for NPCs an "attacked" without outcome is a minor
+-- skirmish, also only a counter. One event per (a, b, kind) per game day; event ceilings per day separately for NPC and player.
+-- Coordinates: the callback gives no positions; fighting happens only in a loaded zone, so the place = the player character's position at flush (?).
+-- Y1 (2026-11-15) WITNESSES: a player deed (by_player) is marked witnessed=true/false by vanilla signals, not by our own variable:
+--   1) callback BountyManager::notifyCrimeWitnessed(self, faction, againstWho, expiryTime, crimeType) (CallbacksReference, verified in code):
+--      the core calls it when a crime was noticed; self.me is the criminal (field BountyManager.me, verified in code; that it is exactly the criminal - ?).
+--      If self.me is a player character, we remember the time per faction "faction" ("to whom"). A player deed against b within the wit_s window - seen (src=crime).
+--   2) no crime (a fight in the wasteland, help) - the awareness of the nearest live NPCs from the KMM_Gov snapshot:
+--      Character.getSensoryData -> SensoryData.amIAwareOfThisGuy(player, wit_need_see) (SensoryData.h verified in code; meaning of the flag ?). Someone conscious
+--      knows - seen (src=sense); nobody around or nobody knows - not seen. Survivors will tell, those killed to the last man will not.
+--   Neither callback nor snapshot (or all calls failed) - witnessed=nil (as before Y1). A deed against the player (to_player) - witnessed=true (the NPCs did it
+--   themselves). NPC <-> NPC - no field. An unseen deed also goes to the bus (Sync - a pair hint): subscribers filter.
+--   An unseen deed without a signal that happened less than wit_hold_s ago waits one window (a witness may notice a bit later).
+--   A separate dedup key (unseen, then seen the same day - two events). API: KMM_Deeds.crime_seen(fid, within_s).
+-- State: S.ext.deeds (conductor save, days and dedup). Log: C:/KenshiModMap/logs/deeds.log. All under pcall;
+-- a callback error disables only the callback, a tick error - the module until restart. Kenshi Lua 5.1; everything - fields of the table D.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local TAG = "[KMM_Deeds] "
 local D = { off = false, hook_off = false, crime_off = false, hooked = false, crime = {}, ncrime_log = 0, last = -1000, last_flush = -1000, nlog = 0,
@@ -32,36 +32,36 @@ local D = { off = false, hook_off = false, crime_off = false, hooked = false, cr
 
 D.DEF = {
   enabled = true,
-  tick_s = 2,            -- тик проверяет, пора ли сброс
-  flush_s = 10,          -- окно агрегата, реальные секунды
-  max_calls_s = 300,     -- колбэков в секунду сверх этого — только счётчик dropped
-  max_keys = 64,         -- пар в одном окне
-  npc_day = 8,           -- событий NPC <-> NPC в игровой день
-  player_day = 16,       -- событий с участием игрока в игровой день
-  known_only = true,     -- чужая сторона должна быть фракцией модели дирижёра (звери, мелочь — мимо)
-  town_r = 6000,         -- ближе к городу — событие привязано к городу (town_sid/town_name для слухов)
+  tick_s = 2,            -- the tick checks whether it is time to flush
+  flush_s = 10,          -- aggregate window, real seconds
+  max_calls_s = 300,     -- callbacks per second above this - only the dropped counter
+  max_keys = 64,         -- pairs in one window
+  npc_day = 8,           -- NPC <-> NPC events per game day
+  player_day = 16,       -- events involving the player per game day
+  known_only = true,     -- the other side must be a faction of the conductor model (animals, small fry - skipped)
+  town_r = 6000,         -- closer to a town - the event is tied to the town (town_sid/town_name for rumours)
   heat = true,           -- L18: witnessed crimes of the player go to KMM_Town.heat_crime (false: none sent)
-  witness = true,        -- Y1: метка witnessed у дел игрока (false — поле не ставится, как до Y1)
-  hit_s = 120,           -- удар между сторонами не раньше начала дела минус столько (иначе дела нет)
+  witness = true,        -- Y1: witnessed mark on player deeds (false - the field is not set, as before Y1)
+  hit_s = 120,           -- a blow between the sides not earlier than the deed start minus this (otherwise no deed)
   late_s = { [5] = 600, [8] = 600, [9] = 600, [12] = 900 },   -- late events come long after the last blow: bled out, first aid, bed, caged
   rec_max = 6,           -- no hit: harm may be backed by the engine's own record on up to this many downed or dead of b
   rec_flush = 24,        -- and at most this many record reads in one flush over all pairs
   rec_r = 2500,          -- the named winner must be alive and this close to the victim (the field keeps the last winner for ever)
-  wit_s = 30,            -- преступление игрока, замеченное ядром, считается для дела не дольше, реальные секунды
-  wit_pre_s = 5,         -- и не раньше начала дела минус столько
-  wit_hold_s = 4,        -- дело без свидетеля моложе этого ждёт одно окно (колбэк свидетеля может прийти позже)
-  wit_r = 3000,          -- радиус поиска возможных свидетелей вокруг места дела
-  wit_max = 8,           -- не больше стольких NPC спросить (ближайшие)
-  wit_pcs = 3,           -- о скольких персонажах игрока спрашивать
+  wit_s = 30,            -- a player crime noticed by the core counts for a deed no longer than this, real seconds
+  wit_pre_s = 5,         -- and not earlier than the deed start minus this
+  wit_hold_s = 4,        -- a deed without a witness younger than this waits one window (the witness callback may come later)
+  wit_r = 3000,          -- search radius for possible witnesses around the deed place
+  wit_max = 8,           -- ask no more than this many NPCs (the nearest)
+  wit_pcs = 3,           -- how many player characters to ask about
   vic_days = 1,          -- a downed victim who is up again within this many game days tells the deed once
   vic_cap = 12,          -- remembered victims at most (plain values: handle string, deed copy, day)
   vic_max = 6,           -- victims of one deed read per search
   vic_tick_s = 5,        -- real seconds between wake-up checks
-  wit_need_see = true,   -- второй аргумент amIAwareOfThisGuy (видит или слышит сейчас)
+  wit_need_see = true,   -- second argument of amIAwareOfThisGuy (sees or hears now)
   log_max = 800,
   log = KMM_ROOT("C:/KenshiModMap/logs/deeds.log"),
 }
--- FactionEvent (K/FactionRelations.h:39-56, EnumsReference FactionRelations.FactionEvent): имя, тон, тяжесть, агрессивно
+-- FactionEvent (K/FactionRelations.h:39-56, EnumsReference FactionRelations.FactionEvent): name, tone, weight, aggressive
 D.KIND = {
   [0] = { "attacked", "harm", 1, false }, [1] = { "attacked", "harm", 1, true },
   [2] = { "defeated", "harm", 2, false }, [3] = { "defeated", "harm", 2, true },
@@ -88,13 +88,13 @@ function D.log(msg)
   if ok and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " ", tostring(msg), "\n"); f:close() end
   pcall(function() if KenshiLua and KenshiLua.log then KenshiLua.log(TAG .. tostring(msg)) end end)
 end
--- HEALTH (2026-11-15): отказы идут в реестр ядра KMM_Gov (ключи KMM_Deeds.<механика>): пауза 1/5/30 мин и повтор вместо «до перезапуска».
--- Навсегда — только нет API в движке (noapi) или крэш-сторож (crash). Без Gov — прежнее поведение (до перезапуска).
+-- HEALTH (2026-11-15): refusals go into the KMM_Gov core registry (keys KMM_Deeds.<mechanic>): pause 1/5/30 min and retry instead of "until restart".
+-- Permanent only when the engine has no API (noapi) or the crash guard fired (crash). Without Gov: old behaviour (until restart).
 local function HG() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
 local function h_up(k) local g = HG(); if not g then return true end; local ok, r = pcall(g.h_up, k); return (not ok) or r ~= false end
 local function h_ok(k) local g = HG(); if g then pcall(g.h_ok, k) end end
 local function h_off(k, why, kind) local g = HG(); if g and type(g.h_off) == "function" then pcall(g.h_off, k, why, kind) end end
--- отказ: t[f] = true; пауза реестра -> t[f .. "_p"] = ключ, вернёт секунды; без Gov -> nil (до перезапуска)
+-- refusal: t[f] = true; registry pause -> t[f .. "_p"] = key, returns seconds; without Gov -> nil (until restart)
 local function down(t, f, key, err)
   t[f] = true
   local g, p = HG(), nil
@@ -103,7 +103,7 @@ local function down(t, f, key, err)
   t[f .. "_p"] = nil
   return nil
 end
--- true = выключено сейчас; пауза истекла -> флаг снят (одна попытка)
+-- true = off now; pause expired -> flag cleared (one attempt)
 local function live(t, f)
   if not t[f] then return false end
   local key = t[f .. "_p"]
@@ -126,7 +126,7 @@ function D.cfg()
   end
   return c
 end
-function D.fid(f)   -- Faction -> stringID, имя (как у дирижёра: getData() или поле data)
+function D.fid(f)   -- Faction -> stringID, name (as in the conductor: getData() or the data field)
   if not f then return nil end
   local gd = f:getData() or f.data
   if not gd then return nil end
@@ -134,7 +134,7 @@ function D.fid(f)   -- Faction -> stringID, имя (как у дирижёра: 
 end
 function D.fid_me(rels) return D.fid(rels and rels.me) end
 
--- колбэк ядра: только счётчик ----------------------------------------------------------------------------------------------
+-- core callback: counter only ----------------------------------------------------------------------------------------------
 function D.on_rel(rels, other, et, mult)
   if D.off or D.hook_off then return end
   local st, c = D.st, D.C or D.DEF
@@ -179,13 +179,13 @@ function D.on_rel(rels, other, et, mult)
   st.kept = st.kept + 1
 end
 
--- Y1: колбэк свидетеля ядра — только отметка времени ------------------------------------------------------------------------
+-- Y1: core witness callback - only a time mark ------------------------------------------------------------------------
 function D.on_crime(bm, fac, who, expiry, crime)
   if D.off or D.crime_off then return end
   local st = D.st
   st.crimes = st.crimes + 1
   local okp, isp = pcall(function() local me = bm and bm.me; return me and me:isPlayerCharacter() end)
-  if not (okp and isp) then return end   -- чужие преступления — только счётчик
+  if not (okp and isp) then return end   -- other people's crimes - counter only
   local okf, sid = pcall(D.fid, fac)
   sid = (okf and sid) or "?"
   local e = D.crime[sid]
@@ -212,13 +212,13 @@ function D.heat_drain(c)   -- main thread: queued crime names -> Town (the singl
     if nm and pcall(T.heat_crime, nm) then D.st.heat_sent = D.st.heat_sent + 1 end
   end
 end
-function D.crime_for(fid, since, now, c)   -- замеченное ядром преступление игрока против fid (или фракция не прочиталась) в окне
+function D.crime_for(fid, since, now, c)   -- a player crime against fid noticed by the core (or the faction was not read) in the window
   for _, k in ipairs({ fid or "?", "?" }) do
     local e = D.crime[k]
     if e and e.t >= since and now - e.t <= c.wit_s then return e end
   end
 end
-function D.sense(c, pf, px, pz, r0)   -- true/false: кто-то живой рядом осведомлён об игроке; nil — проверить нечем
+function D.sense(c, pf, px, pz, r0)   -- true/false: someone alive nearby is aware of the player; nil - nothing to check with
   if not px then return nil end
   local G = rawget(_G, "KMM_Gov")
   local okS, snap = pcall(function() return G and G.snapshot and G.snapshot(5) end)
@@ -263,7 +263,7 @@ function D.sense(c, pf, px, pz, r0)   -- true/false: кто-то живой ря
     end
   end
   D.st.sense_err = D.st.sense_err + errs
-  if asked == 0 and errs > 0 then return nil end   -- ни один вызов не прошёл: сигнала нет
+  if asked == 0 and errs > 0 then return nil end   -- no call passed: no signal
   D.mark_victims(c, r0, vict, pf)
   return false, asked, #cand
 end
@@ -330,7 +330,7 @@ function D.wake(c)
     end
   end
 end
-function D.witness(c, r, pf, px, pz, now)   -- -> witnessed (true/false/nil), источник, запись преступления
+function D.witness(c, r, pf, px, pz, now)   -- -> witnessed (true/false/nil), source, crime record
   local e = D.crime_for(r.b, (r.t0 or now) - c.wit_pre_s, now, c)
   if e then return true, "crime", e end
   local w, asked, nc = D.sense(c, pf, px, pz, r)
@@ -338,7 +338,7 @@ function D.witness(c, r, pf, px, pz, now)   -- -> witnessed (true/false/nil), и
   return w, (w and "sense" or "none") .. " " .. tostring(asked) .. "/" .. tostring(nc)
 end
 
--- сброс окна в шину --------------------------------------------------------------------------------------------------------
+-- flush of the window into the bus --------------------------------------------------------------------------------------------------------
 function D.state(S)
   S.ext = S.ext or {}
   local X = S.ext.deeds
@@ -371,8 +371,8 @@ function D.town_near(CFG, x, z, r)
   end
   return best, best and (CFG.town_info[best].name or best)
 end
-function D.in_walls(r, day, px, pz, player)   -- T-007: дело внутри стен -> имя города. Дело игрока — по позиции игрока; NPC-пара — драка этой
-  local ok, t = pcall(function()                -- пары внутри стен в тот же день и не дальше 60 с от окна дела (см. KC.PST.brawl)
+function D.in_walls(r, day, px, pz, player)   -- T-007: a deed inside walls -> town name. A player deed - by the player's position; an NPC pair - a fight of this
+  local ok, t = pcall(function()                -- pair inside walls on the same day and not farther than 60 s from the deed window (see KC.PST.brawl)
     local KC = rawget(_G, "KMM_C_INT")
     if not (KC and KC.PST) then return nil end
     if player then return px and KC.PST.in_walls(px, pz, px, pz) or nil end
@@ -384,11 +384,11 @@ function D.in_walls(r, day, px, pz, player)   -- T-007: дело внутри с
   end)
   return ok and t or nil
 end
--- Колбэк affectRelations приходит от обеих перегрузок (CallbacksReference, KenshiLua 0.3.12-alpha): у «суммовой» третий
--- аргумент — очки (диалог, награда), не FactionEvent. Дробное, отрицательное и >12 отсекает D.KIND; целое 0..12 по самим
--- аргументам не отличить. Поэтому дело берётся только при независимой улике — ударе ближнего боя (KMM_Conductor_Runtime,
--- KC.hits) не раньше since: вред — между a и b; помощь — a сам бил или людей b били. Нет улики — нет дела.
-function D.fought(a, b, since)   -- был удар a -> b (nil вместо a или b — любая сторона) не раньше since (os.clock)
+-- The affectRelations callback comes from both overloads (CallbacksReference, KenshiLua 0.3.12-alpha): in the "sum" one the third
+-- argument is points (dialogue, reward), not a FactionEvent. Fractional, negative and >12 are cut off by D.KIND; an integer 0..12 cannot be told
+-- apart by the arguments themselves. So a deed is taken only with independent evidence - a melee blow (KMM_Conductor_Runtime,
+-- KC.hits) not earlier than since: harm - between a and b; help - a hit himself or b's people were hit. No evidence - no deed.
+function D.fought(a, b, since)   -- there was a blow a -> b (nil for a or b - either side) not earlier than since (os.clock)
   local KC = rawget(_G, "KMM_C_INT")
   local t = KC and KC.hits and KC.hits[(a or "") .. ">" .. (b or "")]
   return t ~= nil and t >= since
@@ -474,7 +474,7 @@ function D.flush(C, S, c)
   local pf, known = CFG.player_faction, CFG.factions or {}
   local keys = {}
   for k in pairs(agg) do keys[#keys + 1] = k end
-  table.sort(keys)   -- детерминизм (тест, потолки в день)
+  table.sort(keys)   -- determinism (test, per-day ceilings)
   local px, pz
   local now = os.clock()
   for sid, e in pairs(D.crime) do if now - e.t > 2 * c.wit_s then D.crime[sid] = nil end end
@@ -496,11 +496,11 @@ function D.flush(C, S, c)
       D.st.unbacked = D.st.unbacked + 1
       if D.st.unbacked == 1 then D.log(string.format("no hit or engine record between the sides: %s %s>%s dropped (amount overload; stats.unbacked)", r.top, r.a, r.b)) end
     elseif wit == false and not r.held and now - (r.t1 or now) < c.wit_hold_s and D.nagg < c.max_keys then
-      r.held = true   -- свидетель мог заметить чуть позже: одно окно ожидания, потолки и дедупликация не тронуты
+      r.held = true   -- a witness may notice a bit later: one waiting window, ceilings and dedup are untouched
       D.agg[key] = r; D.nagg = D.nagg + 1
       D.st.held = D.st.held + 1
     elseif r.top == "attacked" then
-      D.st.minor = D.st.minor + 1   -- игрок: уже player_raid / attack_on_player; NPC: стычка без исхода
+      D.st.minor = D.st.minor + 1   -- player: already player_raid / attack_on_player; NPC: a skirmish without outcome
     elseif c.known_only and not ((bp or known[r.a]) and (tp or known[r.b])) then
       D.st.foreign = D.st.foreign + 1
     else
@@ -551,8 +551,8 @@ function D.flush(C, S, c)
   end
 end
 
--- регистрация и тик ---------------------------------------------------------------------------------------------------------
-local function guarded(name, fn, flag)   -- сбой колбэка ядра выключает только его (флаг D[flag]); сбой тика — весь модуль
+-- registration and tick ---------------------------------------------------------------------------------------------------------
+local function guarded(name, fn, flag)   -- a core callback failure disables only it (flag D[flag]); a tick failure - the whole module
   return function(...)
     if live(D, "off") then return end
     if flag and live(D, flag) then return end
@@ -564,10 +564,10 @@ local function guarded(name, fn, flag)   -- сбой колбэка ядра в�
     elseif not D.off then h_ok("KMM_Deeds.module") end
   end
 end
--- T-001 H (23.11): колбэки ядра регистрируются при загрузке файла (низ файла), а не из первого тика: под runtime_off тик не
--- идёт, и шина дел молчала; первый тик остаётся запасным путём. Пока модуль выключен (KMM_Gov.off("deeds")) или идёт загрузка
--- (busy), обработчики сразу возвращаются — окно не копится.
-local function quiet()   -- нет KMM_Gov (заслонки загрузки и выключателя не видно) — молчим
+-- T-001 H (23.11): core callbacks are registered at file load (bottom of the file), not from the first tick: under runtime_off the tick does not
+-- run, and the deed bus was silent; the first tick stays as a fallback. While the module is off (KMM_Gov.off("deeds")) or a load is going on
+-- (busy), handlers return at once - the window does not pile up.
+local function quiet()   -- no KMM_Gov (the load gate and the switch are not visible) - stay silent
   local GVb = rawget(_G, "KMM_Gov")
   if type(GVb) ~= "table" then return true end
   return (GVb.busy and GVb.busy()) or (GVb.off and GVb.off("deeds")) or false
@@ -587,7 +587,7 @@ function D.hooks()
     Events.on("FactionRelations::affectRelations", guarded("affectRelations", function(rels, other, et, mult) D.wcount("w_rel"); if quiet() then return end; D.on_rel(rels, other, et, mult) end, "hook_off"), { workerThread = true })
   end)
   D.log(ok and "affectRelations hook registered" or ("hook registration failed: " .. tostring(err)))
-  local okw, errw = pcall(function()   -- Y1: свидетель преступления (ванильный механизм розыска)
+  local okw, errw = pcall(function()   -- Y1: crime witness (vanilla wanted mechanism)
     Events.on("BountyManager::notifyCrimeWitnessed", guarded("notifyCrimeWitnessed", function(bm, fac, who, exp, cr) D.wcount("w_crime"); if quiet() then return end; D.on_crime(bm, fac, who, exp, cr) end, "crime_off"), { workerThread = true })
   end)
   if not okw then forever(D, "crime_off", "KMM_Deeds.notifyCrimeWitnessed", "Events.on: " .. tostring(errw), "noapi") end
@@ -615,7 +615,7 @@ function D.tick()
   D.last_flush = os.clock()
   local C = rawget(_G, "KMM_Conductor")
   local S = C and C.state and C.state()
-  if type(S) ~= "table" then D.agg, D.nagg = {}, 0; return end   -- мира ещё нет: окно не копим
+  if type(S) ~= "table" then D.agg, D.nagg = {}, 0; return end   -- no world yet: do not pile up the window
   D.flush(C, S, c)
 end
 function D.gov_tick()
@@ -641,19 +641,19 @@ KMM_Deeds = {
     if D.crime_off then o.deeds_witness = true end
     return o
   end,
-  crime_seen = function(fid, within_s)   -- Y1: ядро заметило преступление игрока против fid за within_s секунд -> имя преступления или nil
+  crime_seen = function(fid, within_s)   -- Y1: the core noticed a player crime against fid within within_s seconds -> crime name or nil
     local e = fid and D.crime[fid]
     if e and os.clock() - e.t <= (tonumber(within_s) or D.DEF.wit_s) then return D.CRIME[e.c] or tostring(e.c) end
   end,
-  fought = function(a, b, since) return D.fought(a, b, since) end,   -- для kmm_bridge (другой мод)
+  fought = function(a, b, since) return D.fought(a, b, since) end,   -- for kmm_bridge (another mod)
   today = function() local C = rawget(_G, "KMM_Conductor"); local S = C and C.state and C.state(); return S and D.state(S) end,
-  on_rel = function(rels, other, et, mult) return D.on_rel(rels, other, et, mult) end,   -- офлайн-тест
-  on_crime = function(bm, fac, who, exp, cr) return D.on_crime(bm, fac, who, exp, cr) end,   -- офлайн-тест
+  on_rel = function(rels, other, et, mult) return D.on_rel(rels, other, et, mult) end,   -- offline test
+  on_crime = function(bm, fac, who, exp, cr) return D.on_crime(bm, fac, who, exp, cr) end,   -- offline test
   _tick = function() D.last, D.last_flush = -1000, -1000; D.tick() end,
   _D = D,
 }
 if Events and Events.on then pcall(function() Events.on("GameWorld::charsUpdate", guarded("tick", function() D.gov_tick() end)) end) end
-pcall(D.hooks)   -- T-001 H: affectRelations / notifyCrimeWitnessed при загрузке
+pcall(D.hooks)   -- T-001 H: affectRelations / notifyCrimeWitnessed at load
 
 -- PUBLISH (2026-11-16): KenshiLua runs each init script in its own sandbox; a plain global stays inside it.
 if KMM_Deeds ~= nil then rawset(_G, "KMM_Deeds", KMM_Deeds) end

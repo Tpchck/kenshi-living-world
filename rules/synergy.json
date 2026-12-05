@@ -6,7 +6,7 @@
   "max_campaigns": 60,
   "max_per_faction": 3,
   "chance_per_day": 0.05,
-  "_chance_doc": "калибровка 19.11: шаблон Esata даёт 0.8 в день, пока главарь мёртв (5.6 в неделю у игрока с базой); 0.05 = раз в 3 недели",
+  "_chance_doc": "calibration 19.11: the Esata template gives 0.8 per day while the chief is dead (5.6 per week for a player with a base); 0.05 = once per 3 weeks",
   "template_campaign": "Shek Esata seeks revenge - bayan",
   "template_ladder": "Shek Assault (loss trigger)",
   "template_ladder_parent": "Shek Assault Return",

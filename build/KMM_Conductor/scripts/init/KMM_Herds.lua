@@ -1,15 +1,15 @@
--- KMM_Herds: экология дальнего мира. Стада кочуют по 4 точкам за цикл ~30 игровых дней, за ними с задержкой идут хищники, ещё позже охотники.
--- Дальний мир живёт в KMM_Conductor.state().ext.herds (≈1-2 КБ, старые сейвы создают лениво). Видимое игроку:
---   * рядом с маршрутом: стадо / отстающие хищники / охотники материализуются через KMM_Traces.request (лимит <= 3 живых групп, кулдауны);
+-- KMM_Herds: far-world ecology. Herds migrate over 4 points per cycle of ~30 game days; predators follow them with a delay, hunters later still.
+-- The far world lives in KMM_Conductor.state().ext.herds (~1-2 KB, old saves create it lazily). Visible to the player:
+--   * near the route: herd / straggling predators / hunters materialize through KMM_Traces.request (limit <= 3 live groups, cooldowns);
 --   * the model alone tells nothing and moves no price (wave C row 5, K3): its days are only counted (stats.silent);
 --   * herd_move / herd_pred / herd_hunt (cat = kind) go out when Traces has spawned that group as a persistent platoon (on_spawn),
 --     with the platoon key in ev.squad, so each journal line pairs with a squad in the save;
 --   * food/lux shelves of a town rise (meat and hides cheaper, herd_glut) only when such a herd or hunter group is still in the
 --     persistent registry of Traces as the model route reaches the waypoint it walked to (e.bands); lost or released before: silent.
--- Данные: herds.json (tools/conductor/gen_herds.py). Всё под pcall; ошибка -> модуль выключается до перезапуска, одна строка в logs/herds.log.
--- Ограничение: Traces.request целится в ГОРОД (to_fid = фракция-владелец ближайшего города), не в произвольную точку; к точкам-руинам/нейтральным
--- владениям цели нет, стадо просто появляется с нужной стороны (from_x/from_z) и идёт по своему ИИ патруля.
--- Стада и охотники — свой спавн: маршрута миграции у ванильных биомных спавнов нет.
+-- Data: herds.json (tools/conductor/gen_herds.py). All under pcall; an error switches the module off until restart, one line in logs/herds.log.
+-- Limit: Traces.request aims at a TOWN (to_fid = faction owning the nearest town), not at an arbitrary point; ruin points / neutral holdings
+-- have no target, so the herd simply appears from the right side (from_x/from_z) and follows its own patrol AI.
+-- Herds and hunters are our own spawn: vanilla biome spawns have no migration route.
 -- T-003 (pillar P2, outside the walls is dangerous for everyone; returned from a4f55e1^): every squad the module brings is persistent
 -- (KMM_Traces.request persist=true) and runs vanilla AI: the herd keeps its template package and no longer aims at the player; hunters
 -- follow with theirs. Predators follow the herd again, without smell (addSmell is forbidden): a pack of the herd's predator species goes
@@ -26,13 +26,13 @@ local H = { disabled = false, D = nil, last = -1e9, stats = { days = 0, ev = 0, 
 local function log(msg)
   pcall(function() local f = io.open(LOG, "a"); if f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " [KMM_Herds] ", tostring(msg), "\n"); f:close() end end)
 end
--- HEALTH (2026-11-15): отказы идут в реестр ядра KMM_Gov (ключи KMM_Herds.<механика>): пауза 1/5/30 мин и повтор вместо «до перезапуска».
--- Навсегда — только нет API в движке (noapi) или крэш-сторож (crash). Без Gov — прежнее поведение (до перезапуска).
+-- HEALTH (2026-11-15): refusals go into the KMM_Gov core registry (keys KMM_Herds.<mechanic>): pause 1/5/30 min and retry instead of "until restart".
+-- Permanent only when the engine has no API (noapi) or the crash guard fired (crash). Without Gov: old behaviour (until restart).
 local function HG() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
 local function h_up(k) local g = HG(); if not g then return true end; local ok, r = pcall(g.h_up, k); return (not ok) or r ~= false end
 local function h_ok(k) local g = HG(); if g then pcall(g.h_ok, k) end end
 local function h_off(k, why, kind) local g = HG(); if g and type(g.h_off) == "function" then pcall(g.h_off, k, why, kind) end end
--- отказ: t[f] = true; пауза реестра -> t[f .. "_p"] = ключ, вернёт секунды; без Gov -> nil (до перезапуска)
+-- refusal: t[f] = true; registry pause -> t[f .. "_p"] = key, returns seconds; without Gov -> nil (until restart)
 local function down(t, f, key, err)
   t[f] = true
   local g, p = HG(), nil
@@ -41,7 +41,7 @@ local function down(t, f, key, err)
   t[f .. "_p"] = nil
   return nil
 end
--- true = выключено сейчас; пауза истекла -> флаг снят (одна попытка)
+-- true = off now; pause expired -> flag cleared (one attempt)
 local function live(t, f)
   if not t[f] then return false end
   local key = t[f .. "_p"]
@@ -57,7 +57,7 @@ end
 
 H.P_DEF = { cycle_days = 30, stay = 0.4, pred_delay = 4, hunt_delay = 9, near_r = 45000, max_live = 3, live_days = 1.0, cooldown_days = 3.0,
             global_cd_days = 0.5, tick_sec = 25, aim_town = true, herd_size = { 8, 14 }, hunter_size = 4, max_events_day = 3, max_bands = 8,
-            pred_size = { 3, 6 }, pred_prey_r = 9000, pred_prey_n = 2,   -- T-003: стая по следу стада идёт на слабый NPC-отряд
+            pred_size = { 3, 6 }, pred_prey_r = 9000, pred_prey_n = 2,   -- T-003: a pack follows the herd's trail to a weak NPC squad
             glut = { herd = { food = 0.08, lux = 0.03 }, hunt = { food = 0.2, lux = 0.1 }, cap = 1.6, range = 35000 } }
 
 H.load = function()
@@ -88,8 +88,8 @@ H.slot = function()
   return e
 end
 
----------------------------------------------------------------------------------------------- геометрия маршрута
--- абсолютный номер сегмента a и доля f: стоит на точке a%N до доли stay, затем идёт к следующей
+---------------------------------------------------------------------------------------------- route geometry
+-- absolute segment number a and fraction f: stands at point a%N until fraction stay, then walks to the next one
 H.seg = function(h, day)
   local P, N = H.D.P, #h.route
   local t = (day + (h.off or 0)) / P.cycle_days * N
@@ -127,7 +127,7 @@ H.nearest_town = function(x, z, day, only_stock)
   return best, bd
 end
 
----------------------------------------------------------------------------------------------- события и последствия
+---------------------------------------------------------------------------------------------- events and consequences
 H.gov = function(fn, ...) local g = rawget(_G, "KMM_Gov"); if g and g[fn] then g[fn]("herds", ...) end end   -- R1: module summary
 H.emit = function(e, typ, cat, x, z, day, text, squad)
   local C = rawget(_G, "KMM_Conductor")
@@ -141,7 +141,7 @@ H.emit = function(e, typ, cat, x, z, day, text, squad)
   H.stats.ev = H.stats.ev + 1
 end
 
-H.glut = function(x, z, day, kind)   -- мясо и шкуры у ближайшего города со складом; через полку lv цену считает Conductor.price_mult_town
+H.glut = function(x, z, day, kind)   -- meat and hides at the nearest town with a store; through shelf lv the price is computed by Conductor.price_mult_town
   local C = rawget(_G, "KMM_Conductor")
   local G = H.D.P.glut
   local t, d = H.nearest_town(x, z, day, true)
@@ -196,7 +196,7 @@ H.daily = function(day)
     end
   end
   H.settle(e, day)
-  -- чистим живые группы по сроку
+    -- clear live groups by age
   local keep = {}
   for _, l in ipairs(e.live) do if l.d > day then keep[#keep + 1] = l end end
   e.live = keep
@@ -279,7 +279,7 @@ H.spawned = function(role, h, x, z, keys, pls)
   end
 end
 
----------------------------------------------------------------------------------------------- материализация рядом с игроком
+---------------------------------------------------------------------------------------------- materialization near the player
 H.pick_sq = function(sp, lo, hi)
   local lst = sp.squads
   if not lst or #lst == 0 then return nil end
@@ -349,13 +349,13 @@ H.materialize = function(day)
     local sp = D.species[h.species]
     local st = e.h[h.id]
     if sp and st then
-      -- стадо
+            -- herd
       local x, z = H.pos(h, day)
       if day - (st.cd_herd or -1e9) >= P.cooldown_days and T.near(x, z, P.near_r) then
         local sid, n = H.pick_sq(sp, P.herd_size[1], P.herd_size[2])
         if sid and H.request(e, day, "herd", h, sp.fid, sid, n, x, z, "herd") then return end
       end
-      -- хищники по следу стада (T-003): стая идёт на слабый NPC-отряд у следа; нет слабого — нет стаи
+            -- predators on the herd's trail (T-003): the pack goes for a weak NPC squad near the trail; no weak one - no pack
       local ps = h.pred and D.species[h.pred]
       if ps and T.prey then
         local px, pz = H.pos(h, day - P.pred_delay)
@@ -369,13 +369,13 @@ H.materialize = function(day)
               tostring(info and info.pkey), info and info.standing or -1, info and info.n or -1, info and info.d or -1, tostring(h.id)))
             return
           elseif noprey then
-            st.cd_pred = day - P.cooldown_days + 0.5   -- никого слабого: проверить снова через полдня
+            st.cd_pred = day - P.cooldown_days + 0.5   -- no weak one: check again in half a day
             H.stats.no_prey = H.stats.no_prey + 1
             H.gov("why", "no weak prey by the herd trail")
           end
         end
       end
-      -- охотники
+            -- hunters
       if D.hunters and #D.hunters > 0 then
         local hx, hz = H.pos(h, day - P.hunt_delay)
         if day - (st.cd_hunt or -1e9) >= P.cooldown_days and T.near(hx, hz, P.near_r) then
@@ -388,7 +388,7 @@ H.materialize = function(day)
   if not H.asked then H.gov("why", "no herd point due near the player") end
 end
 
----------------------------------------------------------------------------------------------- тик
+---------------------------------------------------------------------------------------------- tick
 H.tick = function()
   if live(H, "disabled") then return end
   local now = os.clock()
@@ -397,7 +397,7 @@ H.tick = function()
   H.last = now
   local ok, err = pcall(function()
     local C = rawget(_G, "KMM_Conductor")
-    if not (C and C.day and C.state and C.state()) then return end   -- дирижёр ещё не поднялся: ленивый старт
+    if not (C and C.day and C.state and C.state()) then return end   -- conductor not up yet: lazy start
     if not H.load() then return end
     local day = C.day()
     if type(day) ~= "number" or day < 0 then return end

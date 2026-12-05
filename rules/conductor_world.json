@@ -29406,7 +29406,7 @@
    ]
   },
   "dynamics": {
-   "_doc": "Лента Lua (KC.TR): takeover_rel — пара захваченного племени с ордой; takeover_mates — с остальными племенами орды (не ниже); drift_per_week / drift_floor — уход племён погибшего варлорда друг от друга; raid_rel — налёт между племенами (действие act raid).",
+   "_doc": "The Lua feed (KC.TR): takeover_rel - the pair of the captured tribe with the horde; takeover_mates - with the other tribes of the horde (not below); drift_per_week / drift_floor - the tribes of a dead warlord drifting apart; raid_rel - a raid between tribes (the action act raid).",
    "takeover_rel": 30,
    "takeover_mates": 15,
    "drift_per_week": -20,

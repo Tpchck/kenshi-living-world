@@ -1,9 +1,9 @@
 {
-  "_doc": "Курс 19.11 «живой мир на ядре», волны А и Б: строки таблицы docs/architecture.md данными (tools/streams/living.py, шаг потока fix после synergy). У каждой строки свой enabled; выключенная строка не создаёт записей. sid новых записей — в rules/synergy_sids.json (ключи liv:*, только дописывать).",
+  "_doc": "Course 19.11 \"a living world on the core\", waves A and B: rows of the docs/architecture.md table as data (tools/streams/living.py, the fix stream step after synergy). Each row has its own enabled; a switched-off row creates no records. The sids of new records are in rules/synergy_sids.json (keys liv:*, append only).",
   "enabled": true,
   "medicine": {
     "enabled": true,
-    "_doc": "heals strangers: поле есть в exe, у 10 ванильных фракций True. Включается тем, у кого нет; реплики при перевязке игрока чужим NPC.",
+    "_doc": "heals strangers: the field is in the exe, True for 10 vanilla factions. Switched on for those who lack it; lines when strangers' NPCs bandage the player.",
     "heal_factions": ["The Holy Nation", "United Cities", "Shek Kingdom", "Western Hive", "Southern Hive"],
     "dialog_factions": ["The Holy Nation", "United Cities", "Shek Kingdom", "Western Hive", "Southern Hive", "Tech Hunters", "Anti-Slavers", "Traders Guild"],
     "chance": 80, "repetition_limit": 2,
@@ -16,7 +16,7 @@
   },
   "rumors": {
     "enabled": true,
-    "_doc": "Торговцы и бармены (пакеты trade из diplo.json) говорят о настоящих событиях: босс мёртв (состояние мести synergy), игрок враг большой фракции (ванильное состояние).",
+    "_doc": "Traders and barkeepers (trade packages from diplo.json) speak of real events: the boss is dead (the synergy revenge state), the player is an enemy of a big faction (a vanilla state).",
     "packages_role": "trade", "chance": 15, "repetition_limit": 6,
     "papers": {"_doc": "T4 (LE7): a rumour that points at written history. Each entry names an item series and the template or town that holds it in the data (Mongrel HQ special items: Maril's Diary; holy hub hideout in The Hub: Ludin's Report; Cannibal grand wizard of Cannibal Capital: Captive's Journal). Fixed sids 829200 + 2n (dialogue), +1 (line); n is never reused. The entry is skipped when the item or the carrier is not in the merged data.",
       "sid_base": 829200, "chance": 10, "repetition_limit": 24,
@@ -36,7 +36,7 @@
   },
   "aftermath": {
     "enabled": true,
-    "_doc": "После смерти босса банды (состояние мести) в биомах, где бродят её отряды, появляются остатки банды: копии самых слабых собственных бродячих отрядов его фракции (marauders — самый слабый, drifters — следующий; нет отряда или региона — пропуск). Большие фракции пропускаются; регион шире max_biomes — пропуск.",
+    "_doc": "After a gang boss dies (the revenge state), in the biomes where its squads roam, gang remnants appear: copies of the weakest own roaming squads of its faction (marauders - the weakest, drifters - the next; no squad or region - skipped). Big factions are skipped; a region wider than max_biomes - skipped.",
     "skip_factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Anti-Slavers", "United Heroes League"],
     "max_biomes": 8,
     "weight": 0.5,
@@ -52,7 +52,7 @@
   },
   "arrival": {
     "enabled": true,
-    "_doc": "Вход отряда игрока в биом, где бродит банда погибшего босса: ванильный arrival dialog (монолог бойца игрока, пакеты Player THUG, Player Miu, Player CIVILIAN), условие — состояние мести босса. Имя и регион берутся из данных (биомы бродячих отрядов его фракции), как в aftermath.",
+    "_doc": "The player's squad entering a biome where the dead boss's gang roams: a vanilla arrival dialog (a monologue of the player's fighter, packages Player THUG, Player Miu, Player CIVILIAN), the condition is the boss's revenge state. The name and region come from the data (the biomes of the roaming squads of its faction), as in aftermath.",
     "packages": ["Player THUG", "Player Miu", "Player CIVILIAN"],
     "skip_factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Anti-Slavers", "United Heroes League"],
     "max_biomes": 8, "max_per_biome": 2, "region_names": 3,
@@ -72,9 +72,9 @@
   },
   "bars": {
     "enabled": true,
-    "_doc": "Выжившие из банды мёртвого босса (варианты по его ступени, survivors) сидят в барах ближайших городов как бродяги с ванильным пакетом наёмника (нанимаются по-ванильному). Побитый боец банды, который уже встречал игрока, просится в отряд.",
+    "_doc": "Survivors of a dead boss's gang (variants by its tier, survivors) sit in the bars of the nearest towns as wanderers with the vanilla mercenary package (hired the vanilla way). A beaten gang fighter who has already met the player asks to join the squad.",
     "skip_factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Anti-Slavers", "United Heroes League"],
-    "survivors": {"_doc": "плейтест 19.11 (вечер, docs/architecture.md «Выжившие банды в барах»): состав выживших — от ступени погибшего главаря T1-T4 (boss: навык его STATS к skill_full, средний ярус его снаряжения к gear_full по tools/arms_audit.py, сила банды log10(бойцы x (1 + средний ярус их снаряжения)) к force_full; среднее трёх, границы bounds). Бойцы банды (не уникальные, без своей фракции, не звери по exclude_rx, не небоевые по role_rx, не только запрещённых рас) делятся по силе на трети: recruit, middle, veteran. Варианты SQUAD_TEMPLATE на главаря с шансом в TOWN bar squads (v1 %) по ступени: recruits (запись, что уже в сейве), seasoned, veterans, returners (только T4 и только если у главаря реликтовая или силовая броня: она на его людях, до max_size бойцов). Копии бойцов: bounty 0; в барах снаряжение не выше max_tier варианта, без RELIC и силовой брони (power_rx). Плейтест 21.11 (pa_zone в rules/streams/fix.json): returners (броня главаря) и veterans, если их бойцы носят силовую броню или RELIC (доля веса в слоте >= pa_zone.wear_share_min), в бары не идут: это редкий отряд Drifters в homeless spawns ближайшего к банде отдалённого биома (сначала биом без своих отрядов с силовой бронёй, в пределах бюджета pa_zone), вес remote.weight, AI remote.ai (Patrol map (short range): в города не заходит), снаряжение своё. Бары — towns ближайших городов (town_types) к городам и биомам банды; город, чья фракция с бандой или с Drifters на hostile_max и ниже, пропускается. AI — пакеты ai_from по ai_rx.",
+    "survivors": {"_doc": "playtest 19.11 (evening, docs/architecture.md \"Gang survivors in bars\"): the survivors' composition - by the tier of the fallen chief T1-T4 (boss: his STATS skill to skill_full, the mean tier of his gear to gear_full by tools/arms_audit.py, gang strength log10(fighters x (1 + the mean tier of their gear)) to force_full; the mean of the three, bounds bounds). Gang fighters (not unique, without a faction of their own, not beasts by exclude_rx, not non-combat by role_rx, not only forbidden races) are split by strength into thirds: recruit, middle, veteran. SQUAD_TEMPLATE variants per chief with a chance into TOWN bar squads (v1 %) by tier: recruits (a record already in the save), seasoned, veterans, returners (only T4 and only if the chief has relic or power armour: it is on his men, up to max_size fighters). Fighter copies: bounty 0; in bars gear is not above the variant's max_tier, without RELIC and power armour (power_rx). Playtest 21.11 (pa_zone in rules/streams/fix.json): returners (the chief's armour) and veterans, if their fighters wear power armour or RELIC (the share of weight in the slot >= pa_zone.wear_share_min), do not go to bars: this is a rare Drifters squad in the homeless spawns of the remote biome nearest to the gang (first a biome without own squads with power armour, within the pa_zone budget), weight remote.weight, AI remote.ai (Patrol map (short range): does not enter towns), own gear. The bars are towns of the nearest towns (town_types) to the gang's towns and biomes; a town whose faction is at hostile_max or below with the gang or with Drifters is skipped. AI - packages ai_from by ai_rx.",
       "boss": {"skill_full": 100, "gear_full": 4, "force_full": 2000, "bounds": [0.5, 0.62, 0.75]},
       "variants": {
         "recruits": {"chance": {"T1": 8, "T2": 7, "T3": 6, "T4": 5}, "max_tier": "T2", "members": [["recruit", 1, 3]]},
@@ -100,7 +100,7 @@
   },
   "law": {
     "enabled": true,
-    "_doc": "Уличные патрули обыскивают: ванильный обыск стражи ворот (HN, UC, Shek) запускается и у патруля, когда у игрока запрещённый товар его культуры. Охотники за головами бродят в биомах больших фракций.",
+    "_doc": "Street patrols search: the vanilla gate guard search (HN, UC, Shek) also starts at a patrol when the player has a contraband item of his culture. Bounty hunters roam in the biomes of big factions.",
     "chance": 15, "repetition_limit": 4, "score_bonus": 30, "roads_only": true,
     "searches": [
       {"package": "15760-Dialogue.mod", "dialogue": "52700-Dialogue.mod"},
@@ -127,7 +127,7 @@
   },
   "street": {
     "enabled": true,
-    "_doc": "Stage 7 of ADR 0013 (слово игрока 28.11): редкие обыски на улицах городов, не-игровых. Патруль (те же четыре пакета, что у law) в чужом городе останавливает прохожего: обыск ванильным деревом ворот (без условия «есть запрещённое»: чистого тоже обыскивают; запрещённое решает движок по ITEMS_CULTURE, по предметам) или проверка лица по DC_BOUNTY_AMOUNT_ACTUAL: ниже 4000 редко, 4000-25000 иногда, выше 25000 обычно, ответ ARREST_TARGET (+ CRIME_ALARM). Цель: игрок и NPC (NPC без дерева обыска: только проверка лица и реплика). Не союзникам, не нокаутированным, не пленным. Частота: шанс на диалог 5 % (NPC 3 %), повтор раз в неделю, один за раз; law (carriers) остаётся только на дорогах (roads_only). sid фиксированы 795000-795999 в KMM_Fix.mod.",
+    "_doc": "Stage 7 of ADR 0013 (player word 28.11): rare searches in town streets, non-player. A patrol (the same four packages as law) in a foreign town stops a passer-by: a search by the vanilla gate tree (without the condition \"has contraband\": the clean are searched too; contraband is decided by the engine by ITEMS_CULTURE, by items) or a face check by DC_BOUNTY_AMOUNT_ACTUAL: below 4000 rarely, 4000-25000 sometimes, above 25000 usually, the answer ARREST_TARGET (+ CRIME_ALARM). Target: the player and NPCs (NPCs without a search tree: only the face check and a line). Not allies, not knocked out, not prisoners. Frequency: a dialogue chance of 5 % (NPC 3 %), repeat once a week, one at a time; law (carriers) stays only on roads (roads_only). The sids are fixed 795000-795999 in KMM_Fix.mod.",
     "sid_base": 795000, "perceived_gate": true, "rank_pass": {"15760-Dialogue.mod": 3, "9831-Dialogue.mod": 3, "5210-gamedata.base": 3}, "chance_player": 5, "chance_npc": 3, "repetition_limit": 4, "score_bonus": 30, "face_score": 50,
     "tiers": [
       {"min": 500, "max": 4000, "chance": 10, "alarm": false, "texts": ["Wait. That face... I think I have seen it on a notice. Come with me.", "Hold on. I know you from a wanted list, I think. Do not move."]},
@@ -167,7 +167,7 @@
   },
   "prices": {
     "enabled": true,
-    "_doc": "Ценовой градиент: дешевле то, что земля фракции производит, дороже то, чего у неё нет (процент в val0, как в ванили). Уже указанный в культуре товар не трогается. empire lawless (по жителям базовых городов): гидропоника The Free City даёт Greenfruit, руины и мастерские техников (Expedition 4/5, The Old Prison, World's Ruin, The Free City) дают детали; пекарни и фермерской лавки как жителя там нет. empire but more worldly (города Free Traders: Holy Mines и Slave Farm S в их захвате): фермерские жители и пекарня, кузнецов и бронников нет. Плоские места (E13, 02.12): Cult (7 записей TOWN: Cult Village, Farming Village cult, Brink Cultists; фермерские деревни) дешёвое зерно и зелень, дорогое железо; Machinist (фракция Machinists) дешёвые детали, дорогая еда; ashland (Sniper Tower, Barrier Tower, Ancient Ruins: форпосты без производства) еда дороже. Trade Ninjas, Mongrel, Resort Island без изменений: данные не говорят, что они производят.",
+    "_doc": "Price gradient: cheaper what a faction's land produces, dearer what it lacks (the percent in val0, as in vanilla). A good already named in the culture is not touched. empire lawless (by residents of base towns): The Free City hydroponics gives Greenfruit, ruins and technicians' workshops (Expedition 4/5, The Old Prison, World's Ruin, The Free City) give parts; there is no bakery or farm shop as a resident. empire but more worldly (Free Traders towns: Holy Mines and Slave Farm S in their capture): farm residents and a bakery, no smiths and armourers. Flat places (E13, 02.12): Cult (7 TOWN records: Cult Village, Farming Village cult, Brink Cultists; farming villages) cheap grain and greens, dear iron; Machinist (the Machinists faction) cheap parts, dear food; ashland (Sniper Tower, Barrier Tower, Ancient Ruins: outposts without production) food dearer. Trade Ninjas, Mongrel, Resort Island unchanged: the data do not say what they produce.",
     "cultures": {
       "holy": {"Wheatstraw": 70, "Bread": 80, "Cactus Rum": 140, "Steel Bars": 125, "Armour Plating": 120},
       "empire": {"Rice Bowl": 80, "Fabrics": 85, "Bread": 115, "Iron Plates": 110},
@@ -182,7 +182,7 @@
   },
   "slavery": {
     "enabled": true,
-    "_doc": "Аболиционисты отвечают: территориальный штурм Anti-Slavers на игрока-союзника работорговцев (копия ванильного Anti Slaver Assault (Enemy), условие «игрок враг Anti-Slavers» заменено на «игрок союзник Slave Traders»).",
+    "_doc": "The abolitionists answer: a territorial assault of Anti-Slavers on a player who is an ally of the slave traders (a copy of the vanilla Anti Slaver Assault (Enemy), the condition \"the player is an enemy of Anti-Slavers\" replaced by \"the player is an ally of Slave Traders\").",
     "faction": "Anti-Slavers", "campaign": "64409-Dialogue.mod", "world_state": "64400-Dialogue.mod",
     "drop_state_rx": "enemy of Anti|Bo, Grey",
     "name": "KMM abolitionists answer slavers' ally", "chance_per_day": 0.03
@@ -291,10 +291,10 @@
   },
   "bridge": {
     "enabled": true,
-    "_doc": "Р-мост: зарезервированные WORLD_EVENT_STATE KMM (по ванили всегда ложны: союзник и враг одной фракции сразу) отвечает build/KMM_Native/scripts/init/kmm_bridge.lua через хук ws_set из живого ядра (getFactionForce), в памяти, не в сейве. При загрузке проверка себя: «ws bridge ok» / «ws bridge fail» (fail — мост молчит, данные ванильные).",
+    "_doc": "R-bridge: the reserved WORLD_EVENT_STATE KMM (always false in vanilla: an ally and an enemy of one faction at once) is answered by build/KMM_Native/scripts/init/kmm_bridge.lua through the ws_set hook from the live core (getFactionForce), in memory, not in the save. At load a self-check: \"ws bridge ok\" / \"ws bridge fail\" (fail - the bridge is silent, the data are vanilla).",
     "anchor_faction": "The Holy Nation", "player_faction": "204-gamedata.base",
-    "weak": {"enabled": true, "_doc": "банда слаба: мёртвых платунов >= ratio от всех (не меньше min_total): её бродячие отряды не спавнятся, в её биомах мародёры", "max_factions": 30, "max_biomes": 8, "marauders": "1307-gamedata.base", "weight": 0.5, "period_s": 30, "ratio": 0.5, "min_total": 4},
-    "ripple": {"enabled": true, "_doc": "рябь: игрок вредит большой фракции (колбэк FactionRelations::affectRelations) — её союзники (отношение >= ally_min) получают тот же вызов движка с множителем mult; дельта, не абсолют; на фракцию раз в cooldown_s", "factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Tech Hunters", "Anti-Slavers"], "ally_min": 50, "mult": 0.5, "cooldown_s": 300, "harm_events": [0, 1, 2, 3, 4, 5, 6, 12],
-      "help": {"enabled": true, "_doc": "помощь державе (событие помощи 7..11 или очки: сдача награды, награда за задание) холодит её заклятых врагов (отношение державы к ним <= enemy_max) к тому, кто помог: доля share от замеченного роста, не больше cap_deed за дело, cap_pair за пару за окно cap_days игровых дней (хранится в сохранённом состоянии дирижёра, перезагрузка не сбрасывает), не ниже floor; помощь считается только от игрока: отношения между НПС-фракциями меняет только модель дирижёра; одна запись setRelation, результат читается обратно", "help_events": [7, 8, 9, 10, 11], "enemy_max": -50, "share": 0.25, "min_rise": 1, "min_drop": 1, "nominal": 3, "cap_deed": 4, "cap_pair": 12, "cap_days": 3, "floor": -75, "cooldown_s": 300, "hit_s": 120, "late_s": 600, "event": 0, "mult": 0.3}}
+    "weak": {"enabled": true, "_doc": "the gang is weak: dead platoons >= ratio of all (not less than min_total): its roaming squads do not spawn, in its biomes there are marauders", "max_factions": 30, "max_biomes": 8, "marauders": "1307-gamedata.base", "weight": 0.5, "period_s": 30, "ratio": 0.5, "min_total": 4},
+    "ripple": {"enabled": true, "_doc": "ripple: the player harms a big faction (the FactionRelations::affectRelations callback) - its allies (relation >= ally_min) get the same engine call with the multiplier mult; a delta, not an absolute; once per cooldown_s per faction", "factions": ["The Holy Nation", "United Cities", "Traders Guild", "Shek Kingdom", "Western Hive", "Southern Hive", "Tech Hunters", "Anti-Slavers"], "ally_min": 50, "mult": 0.5, "cooldown_s": 300, "harm_events": [0, 1, 2, 3, 4, 5, 6, 12],
+      "help": {"enabled": true, "_doc": "help to a power (a help event 7..11 or points: handing in a bounty, a quest reward) cools its sworn enemies (the power's relation to them <= enemy_max) toward the one who helped: the share share of the noticed growth, no more than cap_deed per deed, cap_pair per pair per window cap_days game days (kept in the conductor's saved state, a reload does not reset it), not below floor; help counts only from the player: relations between NPC factions are changed only by the conductor model; one setRelation record, the result is read back", "help_events": [7, 8, 9, 10, 11], "enemy_max": -50, "share": 0.25, "min_rise": 1, "min_drop": 1, "nominal": 3, "cap_deed": 4, "cap_pair": 12, "cap_days": 3, "floor": -75, "cooldown_s": 300, "hit_s": 120, "late_s": 600, "event": 0, "mult": 0.3}}
   }
 }

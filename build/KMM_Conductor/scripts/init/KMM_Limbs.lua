@@ -1,13 +1,13 @@
--- KMM_Limbs — сапоги на протезах ног (плейтест 2026-11-17: «не могу носить обувь, когда обе ноги протезы; разреши всем»).
--- Ванила: когда заменены обе ноги, движок выключает секцию сапог персонажа (InventorySection слота ATTACH_BOOTS, enabled = false).
---   Правило в коде движка, поля в данных нет (RACE "no shoes" — запрет расы, его не трогаем).
--- Рантайм возвращает ванильную секцию: раз в tick_gap с у каждого персонажа игрока, у которого обе ноги на месте (своя или протез,
---   LimbState 0/2, хотя бы одна — протез) и раса носит обувь (RaceData.noShoes = false), выключенная секция сапог включается
---   (InventorySection:setEnabled(true)). Культя или раздавленная нога — секция остаётся выключенной (ванильный запрет).
---   Завербованный получает слот, как только стал персонажем игрока; NPC мира слот не нужен (одежду им выдаёт спавн).
--- Признак: logs/debug.log "[KMM_Limbs] boots slot unlocked: <имя> (total N)" — не чаще log_gap с на персонажа.
--- Безотказность: вызовы движка под pcall; ошибка у отдельного персонажа -> он пропускается до перезапуска; ошибка у всех ->
---   пауза реестра KMM_Gov (ключ KMM_Limbs.boots) и повтор, без Gov — до перезапуска.
+-- KMM_Limbs - boots on prosthetic legs (playtest 2026-11-17: "I cannot wear shoes when both legs are prosthetics; allow it for everyone").
+-- Vanilla: when both legs are replaced, the engine disables the character's boots section (InventorySection of slot ATTACH_BOOTS, enabled = false).
+--   The rule is in engine code, there is no data field (RACE "no shoes" is a race ban, we leave it alone).
+-- The runtime gives back the vanilla section: every tick_gap s, for each player character whose both legs are in place (own or prosthetic,
+--   LimbState 0/2, at least one a prosthetic) and whose race wears shoes (RaceData.noShoes = false), a disabled boots section is enabled
+--   (InventorySection:setEnabled(true)). Stump or crushed leg: the section stays disabled (vanilla ban).
+--   A recruit gets the slot as soon as he becomes a player character; world NPCs do not need the slot (the spawn gives them clothes).
+-- Sign: logs/debug.log "[KMM_Limbs] boots slot unlocked: <name> (total N)" - at most once per log_gap s per character.
+-- Fail-safe: engine calls under pcall; an error on one character -> it is skipped until restart; an error on all ->
+--   KMM_Gov registry pause (key KMM_Limbs.boots) and retry, without Gov until restart.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local M = rawget(_G, "KMM_Limbs") or {}
 rawset(_G, "KMM_Limbs", M)
@@ -16,7 +16,7 @@ M.stats = M.stats or { unlocked = 0, checks = 0, skipped_chars = 0 }
 local CF = M.cfg
 local BOOTS = 9                 -- AttachSlot.ATTACH_BOOTS (Enums.h)
 local LEFT_LEG, RIGHT_LEG = 2, 3  -- RobotLimbs::Limb
-local L_ORIG, L_ROBOT = 0, 2    -- LimbState: LIMB_ORIGINAL, LIMB_REPLACED (1 культя, 3 раздавлена)
+local L_ORIG, L_ROBOT = 0, 2    -- LimbState: LIMB_ORIGINAL, LIMB_REPLACED (1 stump, 3 crushed)
 local KEY = "KMM_Limbs.boots"
 local LASTCLK, LASTLOG, SKIP, OFF = 0, {}, {}, false
 
@@ -46,7 +46,7 @@ local function hkey(ch)
   return h:toString()
 end
 
--- обе ноги на месте (своя или протез) и хотя бы одна — протез: ванила заперла слот, а носить сапоги есть на чём
+-- both legs in place (own or prosthetic) and at least one a prosthetic: vanilla locked the slot, but there is something to wear boots on
 local function legs_allow(ch)
   local med = ch.medical
   local rl = med and med.robotLimbs
@@ -56,7 +56,7 @@ local function legs_allow(ch)
   return on(a) and on(b) and (a == L_ROBOT or b == L_ROBOT)
 end
 
--- true = секция включена сейчас
+-- true = section enabled now
 local function unlock(ch)
   if not legs_allow(ch) then return false end
   local race = ch:getRace()
@@ -69,7 +69,7 @@ local function unlock(ch)
 end
 
 function M.tick()
-  local now0 = os.clock()   -- период внутри тика: кадр, отложенный бюджетом KMM_Gov, не съедает период
+  local now0 = os.clock()   -- period inside the tick: a frame deferred by the KMM_Gov budget does not eat the period
   if now0 - LASTCLK < CF.tick_gap then return end
   LASTCLK = now0
   if not CF.enabled or not up() then return end
@@ -96,7 +96,7 @@ function M.tick()
     end
   end
   if n > 0 and errs == n then
-    for k in pairs(SKIP) do SKIP[k] = nil end   -- сбой API, а не персонажа: после паузы проверяются все
+    for k in pairs(SKIP) do SKIP[k] = nil end   -- an API failure, not a character failure: after the pause all are checked
     fail(first)
   elseif errs > 0 then
     log(string.format("%d character(s) skipped until restart: %s", errs, tostring(first)))
@@ -113,6 +113,6 @@ if rawget(_G, "Events") and Events.on and not M._hooked then
   local function guarded(fn) return function(...) local ok, e = pcall(fn, ...); if not ok then fail(e) end end end
   Events.on("GameWorld::charsUpdate", guarded(function()
     local G = rawget(_G, "KMM_Gov")
-    if G and G.run then G.run("limbs", M.tick) else M.tick() end   -- G.run: заслонка загрузки, учёт времени, сторож зависаний
+    if G and G.run then G.run("limbs", M.tick) else M.tick() end   -- G.run: load gate, time accounting, hang guard
   end))
 end

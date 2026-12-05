@@ -1,25 +1,25 @@
 -- KMM_Conductor_Econ: part of KMM_Conductor (world conductor), run by KC._BOOT in KMM_Conductor.lua
--- Часть дирижёра мира (KMM_Conductor.lua собирает части и регистрирует события). 1-я строка ASCII: имя чанка в тестах.
--- Здесь: CORE-петля склад -> дирижёр, население и знание, ROADS (путники, перенос чисел), ROBBERY (засады, сбыт добычи),
--- реакции на события, LINKS2 (связки механик), выбор и исполнение действий фракций (choose_action/act).
--- Код части выполняется не при загрузке файла, а в KC._BOOT() в порядке KC._PARTS (как шёл бы единый файл),
--- когда загружены все части — порядок загрузки файлов KenshiLua не важен.
+-- A part of the world conductor (KMM_Conductor.lua assembles the parts and registers events). Line 1 is ASCII: the chunk name in tests.
+-- Here: the CORE loop store -> conductor, population and knowledge, ROADS (travellers, transfer of numbers), ROBBERY (ambushes, sale of loot),
+-- reactions to events, LINKS2 (mechanic links), choice and execution of faction actions (choose_action/act).
+-- The part's code runs not at file load but in KC._BOOT() in KC._PARTS order (as a single file would),
+-- once all parts are loaded - the KenshiLua file load order does not matter.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
-local KC = rawget(_G, "KMM_C_INT")   -- общее пространство имён частей дирижёра (бывшие локали главного чанка: KC.<имя>)
+local KC = rawget(_G, "KMM_C_INT")   -- shared namespace of the conductor parts (former locals of the main chunk: KC.<name>)
 if type(KC) ~= "table" then KC = { _SEG = {} }; _G.KMM_C_INT = KC end
-if KC._booted then KC._SEG, KC._booted = {}, false end   -- повторная загрузка скриптов: собрать части заново
+if KC._booted then KC._SEG, KC._booted = {}, false end   -- scripts reloaded: collect the parts again
 KC._SEG.Econ = function()
----------------------------------------------------------------------------------------------- CORE: петля склад->дирижёр, население, знание, события игрока
--- Каждая функция в xsafe: первая ошибка отключает только её (причина -> debug.log). Состояние - в S (F[fid].know/lvl/..., S.town[sid].pop, S.forge).
+---------------------------------------------------------------------------------------------- CORE: store->conductor loop, population, knowledge, player events
+-- Each function in xsafe: the first error disables only it (reason -> debug.log). State - in S (F[fid].know/lvl/..., S.town[sid].pop, S.forge).
 KC.XDIS = {}
 function KC.sorted_keys(t) local k = {}; for x in pairs(t) do k[#k + 1] = x end; table.sort(k); return k end
-function KC.xsafe(nm, fn, ...)   -- HEALTH: отказ -> пауза реестра (KMM_Conductor.<nm>), повтор
+function KC.xsafe(nm, fn, ...)   -- HEALTH: refusal -> registry pause (KMM_Conductor.<nm>), retry
   if KC.GL.h_live(KC.XDIS, nm) then return end
   local ok, err = pcall(fn, ...)
   if not ok then KC.GL.h_bad(KC.XDIS, nm, "KMM_Conductor." .. nm, err, nm)
   else KC.GL.h_done(KC.XDIS, nm) end
 end
-function KC.tlv(sid, c)   -- уровень склада города: доля нормы (пишет модель STOCK в s.lv раз в день)
+function KC.tlv(sid, c)   -- store level of a town: share of the norm (the STOCK model writes it into s.lv once a day)
   local st = KC.S.stock and KC.S.stock.towns and KC.S.stock.towns[sid]
   local lv = st and st.lv
   return lv and lv[c] or nil
@@ -29,7 +29,7 @@ function KC.owner_of(sid)
   return nil
 end
 
-function KC.stock_loop_impl()   -- раз в тик: дефицит еды/металла по городам фракции (вес: город 1, владение 0.35)
+function KC.stock_loop_impl()   -- once per tick: food/metal deficit by the faction's towns (weight: town 1, holding 0.35)
   local L = KC.P.loop or {}
   if not (KC.S.stock and KC.S.stock.towns) then return end
   local th = L.def_below or 0.6
@@ -48,7 +48,7 @@ function KC.stock_loop_impl()   -- раз в тик: дефицит еды/ме�
       end
       if sw > 0 then f.lvl = { food = lf / sw, metal = lm / sw, armor = la / sw, weapons = lw / sw }; f.food_def, f.metal_def = sf / sw, sm / sw
       else f.lvl = nil; f.food_def, f.metal_def = 0, 0 end
-      -- снаряжение патрулей: дефицит брони/оружия на складах → ярус вниз на 1 (гистерезис), избыток выше обычного не поднимает
+            -- patrol gear: a deficit of armour/weapons in the stores -> tier down by 1 (hysteresis), a surplus does not raise it above the usual
       local G = KC.P.contra or {}
       local gl = f.lvl and (0.5 * f.lvl.armor + 0.5 * f.lvl.weapons) or nil
       if gl then
@@ -67,11 +67,11 @@ function KC.stock_loop_impl()   -- раз в тик: дефицит еды/ме�
 end
 function KC.stock_loop() KC.xsafe("stock_loop", KC.stock_loop_impl) end
 
----------------------------------------------------------------------------------------------- ROADS: путники, перенос чисел, память дорог игрока
--- Каждый встречный идёт откуда-то куда-то по причине из мира. Журнал дорог S.roads.tr (<= max_transit записей): то, что списано в источнике и ещё не зачтено
--- в пункте назначения (беженцы - население, караван - груз склада, бродяга - монеты). Зачёт - когда Traces видит прибытие (road_arrive) или абстрактно по сроку
--- (roads_step в world_step): ничего не создаётся из воздуха, сумма сохраняется (кроме погибших в пути). Сетка присутствия игрока S.roads.grid - клетки cell x cell,
--- вес затухает с полураспадом half_days, хранится <= grid_max клеток. Всё под rsafe: ошибка отключает только свою функцию (причина -> debug.log).
+---------------------------------------------------------------------------------------------- ROADS: travellers, transfer of numbers, the player's road memory
+-- Every traveller goes from somewhere to somewhere for a reason from the world. The road journal S.roads.tr (<= max_transit records): what was written off at the source and not yet credited
+-- at the destination (refugees - population, caravan - store cargo, wanderer - coins). Credit - when Traces sees the arrival (road_arrive) or abstractly by term
+-- (roads_step in world_step): nothing is created from air, the sum is conserved (except those who died on the way). The player presence grid S.roads.grid - cell x cell cells,
+-- the weight decays with half-life half_days, <= grid_max cells are kept. All under rsafe: an error disables only its function (reason -> debug.log).
 KC.RDS = {}
 do
 local ROADS_OFF = {}
@@ -97,8 +97,8 @@ end
 local function rd_stat(k, n) local r = rd_slot(); r.st[k] = (r.st[k] or 0) + (n or 1) end
 local function rdist(ax, az, bx, bz) return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2) end
 local function tpos(sid) local i = KC.CFG.town_info and KC.CFG.town_info[sid]; if i and i.x then return i.x, i.z end end
-local ROAD_CATS = { "food", "metal", "weapons", "armor", "med" }   -- законные грузы караванов (наркотики/роскошь/скрап - контрабанда, не здесь)
-local function rd_travel(a, b, mult)   -- игровые дни пути между городами
+local ROAD_CATS = { "food", "metal", "weapons", "armor", "med" }   -- legal caravan cargo (drugs/luxury/scrap are contraband, not here)
+local function rd_travel(a, b, mult)   -- game days of travel between towns
   local d = (a and b) and KC.town_dist(a, b) or 8000
   return KC.clamp(d / ((RD().speed or 8000) * (mult or 1)), 0.5, 12)
 end
@@ -115,7 +115,7 @@ function KC.stk(fn, sid, c, u)
   return (ok and type(x) == "number") and x or 0
 end
 local function rd_stock(sid) local st = KC.S.stock and KC.S.stock.towns and KC.S.stock.towns[sid]; if st and st.q and st.tn then return st end end
-local function rd_credit(e)   -- зачесть груз в пункте назначения; возвращает принятое количество
+local function rd_credit(e)   -- credit the cargo at the destination; returns the accepted amount
   if (e.n or 0) <= 0 then return 0 end
   if e.k == "refugees" then
     local tw = KC.S.town and KC.S.town[e.to]
@@ -133,7 +133,7 @@ local function rd_credit(e)   -- зачесть груз в пункте наз�
     return (ok and type(x) == "number") and x or 0
   elseif e.k == "wanderer" then
     local o = KC.owner_of(e.to)
-    local f = (o and KC.S.F[o]) or KC.S.F[e.f]   -- нет хозяина у города: деньги возвращаются в кошелёк странника
+    local f = (o and KC.S.F[o]) or KC.S.F[e.f]   -- the town has no owner: the money returns to the wanderer's purse
     if f then f.wealth = f.wealth + e.n; return e.n end
   end
   return 0
@@ -172,7 +172,7 @@ local function roads_step_impl()
   for k, d in pairs(r.cd) do if d < KC.DAY - 60 then r.cd[k] = nil end end
 end
 local function roads_step() rsafe("step", roads_step_impl) end
--- беженцам города sid: ближайший сытый город (еда >= 0.8 нормы, население < 1.3 нормы)
+-- for refugees of town sid: the nearest well-fed town (food >= 0.8 of the norm, population < 1.3 of the norm)
 local function rd_fed_town(sid, x, z)
   local best, bd
   for t, I in pairs(KC.CFG.town_info or {}) do
@@ -220,7 +220,7 @@ local function rd_courier_cd(key, days)
   r.cd[key] = KC.DAY + days
   return true
 end
--- план пути: { kind, fid, from, to, owner (хозяин города назначения), c, n, why }; nil - причины идти нет
+-- route plan: { kind, fid, from, to, owner (owner of the destination town), c, n, why }; nil - no reason to go
 local function road_plan_impl(kind, fid, o)
   o = o or {}
   if kind == "refugees" then
@@ -288,7 +288,7 @@ local function road_plan_impl(kind, fid, o)
     end
     if #cand == 0 then return nil end
     table.sort(cand, function(p, q) if p[3] ~= q[3] then return p[3] > q[3] end return p[1] < q[1] end)
-    local pick = cand[math.random(math.min(3, #cand))]   -- бар богатого города: один из трёх самых богатых хозяев
+    local pick = cand[math.random(math.min(3, #cand))]   -- bar of a rich town: one of the three richest owners
     local fx, fz = KC.FPOS(fid)
     local from, fd
     if fx then for t in pairs(KC.CFG.town_info or {}) do local x, z = tpos(t); if x then local d = rdist(fx, fz, x, z); if not fd or d < fd then from, fd = t, d end end end end
@@ -322,7 +322,7 @@ local function road_plan_impl(kind, fid, o)
     return { kind = "courier", fid = a, from = from, to = to, owner = b or a, n = 0, why = o.why or "courier" }
   end
 end
-local function road_depart_impl(plan)   -- списать источник, записать путь в журнал; возвращает id записи (nil - числа не двигаются)
+local function road_depart_impl(plan)   -- write off the source, record the route in the journal; returns the record id (nil - the numbers do not move)
   if not plan then return nil end
   if plan.kind == "caravan" then
     local s = rd_stock(plan.from)
@@ -343,7 +343,7 @@ local function road_depart_impl(plan)   -- списать источник, за
   end
   return nil
 end
-local function road_claim_impl(kind, fid, from)   -- видимая группа берёт на себя ожидающий путь (число уже списано в источнике)
+local function road_claim_impl(kind, fid, from)   -- a visible group takes over a waiting route (the number is already written off at the source)
   local r = rd_slot()
   local best
   for _, e in pairs(r.tr) do
@@ -353,7 +353,7 @@ local function road_claim_impl(kind, fid, from)   -- видимая группа
   best.vis = KC.DAY
   return { kind = kind, fid = fid or best.f, from = best.from, to = best.to, owner = KC.owner_of(best.to), n = best.n, id = best.id, why = "relocate" }
 end
--- память дорог игрока
+-- the player's road memory
 local function rd_eff(g)
   return g.w * 0.5 ^ (math.max(0, KC.DAY - g.d) / (RD().half_days or 20))
 end
@@ -383,7 +383,7 @@ local function road_heat_impl(x, z)
   local g = x and KC.S.roads and KC.S.roads.grid and KC.S.roads.grid[rd_cell(x, z)]
   return g and rd_eff(g) or 0
 end
-local function road_route_heat_impl(x1, z1, x2, z2)   -- сумма веса уникальных клеток вдоль отрезка
+local function road_route_heat_impl(x1, z1, x2, z2)   -- sum of the weight of unique cells along a segment
   local c = RD().cell or 8000
   local L = rdist(x1, z1, x2, z2)
   local steps = math.min(60, math.max(1, math.floor(L / (c / 4))))
@@ -430,12 +430,12 @@ function KC.pop_start(I)
   if I.type == 3 then return 45 end
   return 35
 end
-function KC.relocate(sid, n, from_fid, okf)   -- беженцы идут в ближайший сытый город (ROADS: зачёт по прибытии, а не мгновенно); okf(t) - необязательный фильтр целей; возвращает цель
+function KC.relocate(sid, n, from_fid, okf)   -- refugees go to the nearest well-fed town (ROADS: credited on arrival, not instantly); okf(t) - an optional target filter; returns the target
   local best, bd
   for t, I in pairs(KC.CFG.town_info) do
     local tw = KC.S.town[t]
-    if t ~= sid and I.x and type(tw) == "table" and (not okf or okf(t)) and tw.pop and (KC.tlv(t, "food") or 0) >= 0.8 and tw.pop < tw.pop0 * 1.3 then   -- ROADS: без координат расстояние 0 - цель была бы "ближайшей" всегда
-      local d = KC.town_dist(sid, t) * (I.sh and 0.7 or 1)   -- GOALS: оплот = убежище (стены, рынок, охрана): тянет беженцев сильнее
+    if t ~= sid and I.x and type(tw) == "table" and (not okf or okf(t)) and tw.pop and (KC.tlv(t, "food") or 0) >= 0.8 and tw.pop < tw.pop0 * 1.3 then   -- ROADS: without coordinates the distance is 0 - the target would be "nearest" always
+      local d = KC.town_dist(sid, t) * (I.sh and 0.7 or 1)   -- GOALS: a stronghold = shelter (walls, market, guards): draws refugees more strongly
       if not bd or d < bd then best, bd = t, d end
     end
   end
@@ -466,7 +466,7 @@ function KC.town_step_impl(dt)
     local o = own[sid] or false
     if not tw.pop then tw.pop0 = KC.pop_start(I); tw.pop = tw.pop0; tw.own = o end
     tw.pop0 = tw.pop0 or KC.pop_start(I)
-    if tw.own ~= o then   -- смена владельца: захват = разграбление и бегство, мятеж/распад - меньше
+    if tw.own ~= o then   -- owner change: capture = looting and flight, revolt/collapse - less
       local forced = o and tw.own
       local loss = tw.pop * (forced and (PP.sack_loss or 0.12) or (PP.unrest_loss or 0.04))
       loss = math.min(loss, tw.pop - tw.pop0 * (PP.min_share or 0.25))
@@ -528,9 +528,9 @@ function KC.hunger_death(ev)
   KC.S.stats.hunger_pop = (KC.S.stats.hunger_pop or 0) + n
 end
 
--- FAMINE: хронический дефицит еды на складе города (lv.food < below несколько дней подряд) -> группа беженцев от хозяина в ближайший сытый дружественный город.
--- Раз в игровой день (тик может быть реже - тогда считаем прошедшие дни), лимит групп за прогон и кулдаун на город; состояние S.famine ленивое (старые сейвы без него).
--- Числа списываются в источнике сразу (relocate -> ROADS-запись), группу на дороге рисует KMM_Traces по событию famine_refugees.
+-- FAMINE: chronic food deficit in a town store (lv.food < below for several days in a row) -> a group of refugees from the owner to the nearest well-fed friendly town.
+-- Once per game day (a tick may be rarer - then we count the days passed), limit of groups per run and a cooldown per town; the state S.famine is lazy (old saves lack it).
+-- The numbers are written off at the source at once (relocate -> a ROADS record), the group on the road is drawn by KMM_Traces on the event famine_refugees.
 function KC.RDS.famine_impl()
   local F = KC.P.famine or {}
   if F.enabled == false then return end
@@ -595,12 +595,12 @@ function KC.know_step_impl(dt)
       if f.know == nil then f.know = KC.init_know(fid, f) end
       local nt = KC.ntowns(f)
       f.nt_prev = f.nt_prev or nt
-      if nt < f.nt_prev then f.know = math.max(0, f.know - (K.loss_per_town or 0.12) * (f.nt_prev - nt)) end   -- лаборатории потеряны
+      if nt < f.nt_prev then f.know = math.max(0, f.know - (K.loss_per_town or 0.12) * (f.nt_prev - nt)) end   -- laboratories lost
       f.nt_prev = nt
       if nt > 0 and f.wealth > f.wealth0 then
         f.know = math.min(K.cap or 3, f.know + (K.grow or 0.0003) * dt * math.min(1, f.wealth / f.wealth0 - 1))
       end
-      if f.relic then   -- износ и пополнение реликтовых частей (f.components = relic_parts)
+      if f.relic then   -- wear and replenishment of relic parts (f.components = relic_parts)
         if f.components == nil then f.components = 100 end
         if nt > 0 then f.components = math.min(100, f.components + (K.parts_regen or 0.02) * f.know * dt / 5) end
         if f.mode == "mobilized" then f.components = math.max(0, f.components - (K.mobilized_extra_wear or 0.05) * dt / 5) end
@@ -609,7 +609,7 @@ function KC.know_step_impl(dt)
           f.components = math.min(100, f.components + (K.salvage_gain or 10))
           KC.emit({ type = "relic_salvage", a = fid, text = string.format("%s recovered ancient parts from a forgotten vault.", KC.name(fid)) })
         end
-        if f.components < (K.weak_below or 12) then f.strength = f.strength * (1 - (K.weak_decay or 0.004) * dt / 5) end   -- реликты не чинят: сила тает
+        if f.components < (K.weak_below or 12) then f.strength = f.strength * (1 - (K.weak_decay or 0.004) * dt / 5) end   -- relics are not repaired: strength melts
         f.relic_parts = f.components
       end
     end
@@ -617,7 +617,7 @@ function KC.know_step_impl(dt)
 end
 function KC.know_step(dt) KC.xsafe("know", KC.know_step_impl, dt) end
 
-function KC.ship(from, to, c, share)   -- перевозка излишка категории c из городов фракции from в нуждающиеся города фракции to
+function KC.ship(from, to, c, share)   -- shipping a surplus of category c from the towns of faction from to needy towns of faction to
   local T = KC.S.stock and KC.S.stock.towns
   if not T then return 0 end
   local donors, rec = {}, {}
@@ -634,7 +634,7 @@ function KC.ship(from, to, c, share)   -- перевозка излишка ка
     local need = math.min(pool - moved, s.tn[c] - s.q[c])
     if need > 0 then moved = moved + KC.stk("add", sidof[s], c, need) end
   end
-  if pool > moved then KC.stk("add", sidof[donors[1]], c, pool - moved) end   -- остаток возвращается
+  if pool > moved then KC.stk("add", sidof[donors[1]], c, pool - moved) end   -- the remainder returns
   return moved
 end
 function KC.raid_surplus_do(fid, o, c)
@@ -686,11 +686,11 @@ function KC.trade_for_do(fid, o, c)
   end
 end
 
----------------------------------------------------------------------------------------------- ROBBERY: засады на путников и сбыт добычи
--- waylay: A (даже нейтральная к B, но с просевшими отношениями, без договора) грабит караваны B по мотиву: нужда / жадность / месть.
--- Груз = часть склада города-источника B (как caravan_lost by="other"), уходит в S.loot[A]; через sell_days добыча «продаётся» в ближайшем
--- городе союзного/нейтрального владельца (rel >= 0; запрещённую там долю берут только скупщики ROLE.fences): склад города + добыча, богатство A + цена.
--- Нет города — добыча тает. Параметры: P.robbery (дефолты ниже). Каждая функция в xsafe.
+---------------------------------------------------------------------------------------------- ROBBERY: ambushes on travellers and sale of loot
+-- waylay: A (even neutral to B, but with sunk relations, without a treaty) robs B's caravans by motive: need / greed / revenge.
+-- The cargo = a part of the store of B's source town (as caravan_lost by="other"), goes to S.loot[A]; after sell_days the loot is "sold" in the nearest
+-- town of an allied/neutral owner (rel >= 0; the share forbidden there is taken only by the ROLE.fences buyers): town store + loot, A's wealth + price.
+-- No town - the loot melts. Parameters: P.robbery (defaults below). Each function in xsafe.
 KC.RB_DEF = {
   rel_max = -15, cooldown = 14, pair_cooldown = 50, weight = 0.5, take = 0.06, keep = 0.6, min_take = 1,
   need_def = 0.15, poor = 0.5, revenge_days = 240, greed = 0.5, rel_hit = 4, rel_victim = 4, trust_hit = 3,
@@ -719,11 +719,11 @@ function KC.loot_add_impl(fid, c, n, victim)
   if type(KC.S.loot) ~= "table" then KC.S.loot = {} end
   local L = KC.S.loot[fid]
   if not L then L = {}; KC.S.loot[fid] = L end
-  for _, e in ipairs(L) do   -- та же категория и жертва в тот же день — одна запись
+  for _, e in ipairs(L) do   -- the same category and victim on the same day - one record
     if e.c == c and e.b == victim and e.day == math.floor(KC.DAY) and not e.hot then e.n = e.n + n; return true end
   end
   L[#L + 1] = { c = c, n = n, day = math.floor(KC.DAY), b = victim }   -- ptr: key (faction id)
-  while #L > R.max_entries do   -- переполнение: старейшая запись сливается в следующую
+  while #L > R.max_entries do   -- overflow: the oldest record is merged into the next one
     local x = table.remove(L, 1); if L[1] and L[1].c == x.c and L[1].hot == x.hot then L[1].n = L[1].n + x.n end
   end
   return true
@@ -732,21 +732,21 @@ function KC.waylay_motive(fid, o)
   local f, R = KC.S.F[fid], KC.RB()
   local m, why = 0, nil
   if (f.food_def or 0) > R.need_def or (f.metal_def or 0) > R.need_def or f.wealth < R.poor * f.wealth0 or (f.hunger or 0) > 0.3 or (f.gear_shift or 0) < 0 then m = m + 1; why = "need" end
-  if (f.gear_shift or 0) < 0 then m = m + R.gear_motive; why = why or "need" end   -- рваная экипировка толкает на грабёж
+  if (f.gear_shift or 0) < 0 then m = m + R.gear_motive; why = why or "need" end   -- ragged gear pushes to robbery
   local w = f.wronged and f.wronged[o]
   if w and KC.DAY - w < R.revenge_days then m = m + 1.2; why = "revenge" end
   if f.ambition == "enrichment" or KC.ntowns(f) == 0 then m = m + R.greed; why = why or "greed" end
   return m, why
 end
-function KC.waylay_ok(fid, o)   -- условия засады (выбор действия и тесты)
+function KC.waylay_ok(fid, o)   -- ambush conditions (action choice and tests)
   local f, O, R = KC.S.F[fid], KC.S.F[o], KC.RB()
   if not (f and O and f.alive and O.alive and fid ~= o) or f.player or O.player or f.relic then return false end
   if KC.rel(fid, o) > R.rel_max + (((f.gear_shift or 0) < 0) and R.gear_rel or 0) or KC.treaty_between(fid, o) then return false end
   if KC.DAY - (f.last_waylay or -1000) < R.cooldown or KC.DAY - ((f.way_pair or {})[o] or -1000) < R.pair_cooldown then return false end
   return (KC.waylay_motive(fid, o)) > 0
 end
-KC.AMB_PROBE = nil   -- Traces: fn(a, b, town_sid, id) → true, если засаду разыграют живым боем рядом с игроком
-function KC.waylay_finish(fid, o, tsid, why)   -- абстрактный исход засады (грабёж груза города жертвы)
+KC.AMB_PROBE = nil   -- Traces: fn(a, b, town_sid, id) -> true if the ambush will be played out as a live fight near the player
+function KC.waylay_finish(fid, o, tsid, why)   -- abstract outcome of an ambush (robbery of the victim town's cargo)
   local f, O, R, U = KC.S.F[fid], KC.S.F[o], KC.RB(), KC.P.utility
   local T = KC.S.stock and KC.S.stock.towns
   local cat, n = nil, 0
@@ -754,8 +754,8 @@ function KC.waylay_finish(fid, o, tsid, why)   -- абстрактный исх�
     local s = T[tsid]
     if s and s.q and s.tn then
       local want = (why == "need") and (((f.metal_def or 0) > (f.food_def or 0)) and "metal" or "food") or nil
-      local gpoor = (f.gear_shift or 0) < 0   -- рваная экипировка: тянет к броне/оружию
-      local thief = KC.ROLE.thieves and KC.ROLE.thieves[fid]   -- воровские фракции охотнее берут запретное (дурь, роскошь)
+      local gpoor = (f.gear_shift or 0) < 0   -- ragged gear: draws to armour/weapons
+      local thief = KC.ROLE.thieves and KC.ROLE.thieves[fid]   -- thief factions take the forbidden more willingly (dope, luxury)
       local bs
       for _, c in ipairs(KC.RB_CATS) do
         if s.q[c] and (s.tn[c] or 0) > 0 then
@@ -774,15 +774,15 @@ function KC.waylay_finish(fid, o, tsid, why)   -- абстрактный исх�
   end
   local tn = tsid and (KC.TOWN_NAME[tsid] or tsid) or nil
   O.strength = O.strength * (1 - U.raid_loss * 0.15); f.strength = f.strength * (1 - U.raid_loss * 0.1)
-  KC.add_rel(fid, o, -R.rel_hit)   -- отношения симметричны: жертва тоже холоднее
+  KC.add_rel(fid, o, -R.rel_hit)   -- relations are symmetric: the victim is colder too
   KC.add_trust(fid, o, -R.trust_hit)
   KC.S.stats.waylay = (KC.S.stats.waylay or 0) + 1
   KC.S.stats["waylay_" .. why] = (KC.S.stats["waylay_" .. why] or 0) + 1
   if (f.gear_shift or 0) < 0 then KC.S.stats.waylay_gearpoor = (KC.S.stats.waylay_gearpoor or 0) + 1 end
   if cat then KC.S.stats['waylay_cat_' .. cat] = (KC.S.stats['waylay_cat_' .. cat] or 0) + 1; if (cat == 'armor' or cat == 'weapons') and (f.gear_shift or 0) < 0 then KC.S.stats.waylay_gear_poor = (KC.S.stats.waylay_gear_poor or 0) + 1 end end
   if cat and n > 0 then
-    local keepn = 0   -- бедный грабитель (дефицит брони/оружия) оставляет часть себе: смягчает gear_shift, а не продаёт
-    if cat ~= "drugs" and (f.gear_shift or 0) < 0 then   -- металл и прочее идут в починку экипировки вполсилы/вчетверть
+    local keepn = 0   -- a poor robber (armour/weapon deficit) keeps a part for himself: softens gear_shift, does not sell
+    if cat ~= "drugs" and (f.gear_shift or 0) < 0 then   -- metal and the rest go to gear repair at half/quarter strength
       local gw = (cat == "armor" or cat == "weapons") and 1 or ((cat == "metal") and R.gear_metal or R.gear_other)
       keepn = math.min(n, math.ceil(n * R.keep_gear * gw)); n = n - keepn
       f.gear_loot = (f.gear_loot or 0) + keepn * gw
@@ -802,7 +802,7 @@ function KC.waylay_do(fid, o)
   local _, why = KC.waylay_motive(fid, o)
   why = why or "greed"
   local pa, po = KC.power(fid), KC.power(o)
-  if math.random() >= KC.clamp(0.2 + 0.6 * pa / math.max(1, pa + po), 0.2, 0.85) then   -- конвой отбился
+  if math.random() >= KC.clamp(0.2 + 0.6 * pa / math.max(1, pa + po), 0.2, 0.85) then   -- the convoy fought off
     f.strength = f.strength * (1 - U.raid_loss * 0.2); KC.add_rel(fid, o, -2)
     return
   end
@@ -811,8 +811,8 @@ function KC.waylay_do(fid, o)
   table.sort(lst)
   local tsid = nil
   if T and #lst > 0 then tsid = lst[math.random(#lst)] end
-  -- ВИДИМАЯ ЗАСАДА: если игрок рядом с городом жертвы, Traces разыгрывают засаду живым боем (караван B против отряда A);
-  -- абстрактный исход откладывается до результата (caravan_lost / waylay_repelled) или таймаута R.ambush_days
+    -- VISIBLE AMBUSH: if the player is near the victim's town, Traces play the ambush out as a live fight (B's caravan against A's squad);
+    -- the abstract outcome is deferred until the result (caravan_lost / waylay_repelled) or the R.ambush_days timeout
   if KC.AMB_PROBE and tsid then
     local id = (KC.S.amb_seq or 0) + 1
     local okp, yes = pcall(KC.AMB_PROBE, fid, o, tsid, id)
@@ -825,25 +825,25 @@ function KC.waylay_do(fid, o)
   end
   KC.waylay_finish(fid, o, tsid, why)
 end
-function KC.ambush_find(id, a, b)   -- отложенная засада: по id или по паре (грабитель, жертва)
+function KC.ambush_find(id, a, b)   -- a deferred ambush: by id or by the pair (robber, victim)
   local A = KC.S.ambush
   if type(A) ~= "table" then return nil end
   if id and A[id] then return id, A[id] end
   for _, k in ipairs(KC.sorted_keys(A)) do if A[k].a == a and A[k].b == b then return k, A[k] end end
 end
-function KC.ambush_finish(id, am)   -- абстрактный исход отложенной засады (добыча как обычно)
+function KC.ambush_finish(id, am)   -- abstract outcome of a deferred ambush (loot as usual)
   KC.S.ambush[id] = nil
   if KC.S.F[am.a] and KC.S.F[am.a].alive and KC.S.F[am.b] then KC.waylay_finish(am.a, am.b, am.tsid, am.why) end
 end
-function KC.ambush_expire()   -- таймаут: видимая засада не дала результата → абстрактный исход, как раньше
+function KC.ambush_expire()   -- timeout: a visible ambush gave no result -> abstract outcome, as before
   if type(KC.S.ambush) ~= "table" then return end
   for _, k in ipairs(KC.sorted_keys(KC.S.ambush)) do
     local am = KC.S.ambush[k]
     if KC.DAY >= am.exp then KC.S.stats.ambush_timeout = (KC.S.stats.ambush_timeout or 0) + 1; KC.ambush_finish(k, am) end
   end
 end
--- ближайший город союзного/нейтрального владельца, куда A сбудет категорию c. hot: лот из одних запрещённых вещей (остаток после
--- законного покупателя). Возвращает город, владельца, долю контрабанды у скупщика (надбавка) и долю лота, которую покупатель не берёт.
+-- the nearest town of an allied/neutral owner where A will sell category c. hot: a lot of only forbidden items (the remainder after
+-- the legal buyer). Returns the town, the owner, the share of contraband at the fence (markup) and the share of the lot the buyer does not take.
 function KC.loot_buyer(fid, c, owners, day, victim, hot)
   local R = KC.RB()
   local T = KC.S.stock and KC.S.stock.towns
@@ -859,8 +859,8 @@ function KC.loot_buyer(fid, c, owners, day, victim, hot)
       local fence = KC.ROLE.fences and KC.ROLE.fences[o]
       local ok = (o == fid) or KC.rel(fid, o) >= 0 or (fence and KC.rel(fid, o) > -60)
       local share = KC.contra_share(o, c)
-      local w = fence and anyw or 0   -- скупщик платит надбавку за контрабандную долю и берётся ехать дальше
-      if ok and not fence and (share >= 1 or (hot and share > 0)) then ok = false end   -- незаконное берут только скупщики
+      local w = fence and anyw or 0   -- the fence pays a markup for the contraband share and agrees to travel farther
+      if ok and not fence and (share >= 1 or (hot and share > 0)) then ok = false end   -- only fences take the illegal
       if ok and d <= R.sell_range * (w > 0 and R.contra_range or 1) and s.q[c] < R.full * s.tn[c] and (not bd or d < bd) then
         best, bd, bo, bw, bleft = sid, d, o, w, (fence and 0 or share)
       end
@@ -885,7 +885,7 @@ function KC.loot_step_impl()
           local sid, bo, w, left = KC.loot_buyer(fid, e.c, owners, KC.DAY, e.b, e.hot)
           if sid then
             local s = T[sid]
-            local rest = e.n * left   -- запрещённая здесь доля остаётся у грабителя
+            local rest = e.n * left   -- the share forbidden here stays with the robber
             local nn = math.min(e.n - rest, R.full * s.tn[e.c] - s.q[e.c])
             if nn >= 0.5 then
               nn = KC.stk("add", sid, e.c, nn)
@@ -901,12 +901,12 @@ function KC.loot_step_impl()
                 KC.log(string.format("loot_sold: acted stock price -> %s %s (shelf +%d)", tostring(KC.TOWN_NAME[sid] or sid), tostring(e.c), math.floor(nn)))
               end
               if contra then KC.S.stats.loot_sold_contra = (KC.S.stats.loot_sold_contra or 0) + 1 end
-              if e.b and KC.S.F[e.b] and bo ~= e.b and bo ~= fid and KC.rel(e.b, bo) >= 0 then KC.add_rel(e.b, bo, -R.fence_rel) end   -- покупка краденого сердит жертву
+              if e.b and KC.S.F[e.b] and bo ~= e.b and bo ~= fid and KC.rel(e.b, bo) >= 0 then KC.add_rel(e.b, bo, -R.fence_rel) end   -- buying stolen goods angers the victim
               KC.emit({ type = "loot_sold", a = fid, b = e.b, owner = bo, town_sid = sid, town_name = KC.TOWN_NAME[sid] or sid, cat = e.c, n = math.floor(nn), contra = contra or nil,
                      text = string.format("%s sold plundered %s in %s.", KC.name(fid), e.c, KC.TOWN_NAME[sid] or sid) })
             else keep[#keep + 1] = e end
           elseif KC.DAY - e.day < R.max_age then keep[#keep + 1] = e
-          else KC.S.stats.loot_melted = (KC.S.stats.loot_melted or 0) + 1 end   -- покупателя нет: добыча «растаяла»
+          else KC.S.stats.loot_melted = (KC.S.stats.loot_melted or 0) + 1 end   -- no buyer: the loot "melted away"
         end
       end
       KC.S.loot[fid] = (#keep > 0) and keep or nil
@@ -915,20 +915,20 @@ function KC.loot_step_impl()
 end
 function KC.loot_step() KC.xsafe("loot", KC.loot_step_impl) end
 
-KC.react_impl = function(ev)   -- реакции на события игрока и чужие события (из emit, под pcall)
+KC.react_impl = function(ev)   -- reactions to player events and foreign events (from emit, under pcall)
   local ty = ev.type
   local pf = KC.CFG.player_faction
   local L, K = KC.P.loop or {}, KC.P.know or {}
-  if (ty == "raid" or ty == "raid_surplus" or ty == "waylay") and ev.a and ev.b and ev.a ~= ev.b and KC.S.F[ev.a] and KC.S.F[ev.b] then   -- жертва помнит обидчика (мотив мести)
+  if (ty == "raid" or ty == "raid_surplus" or ty == "waylay") and ev.a and ev.b and ev.a ~= ev.b and KC.S.F[ev.a] and KC.S.F[ev.b] then   -- the victim remembers the offender (revenge motive)
     local V = KC.S.F[ev.b]; V.wronged = V.wronged or {}; V.wronged[ev.a] = KC.DAY
   end
-  if ty == "town_captured" then   -- «кража» знания у более знающей жертвы
+  if ty == "town_captured" then   -- "theft" of knowledge from a more knowing victim
     local A, B = KC.S.F[ev.a], KC.S.F[ev.b]
     if A and B and (B.know or 0) > (A.know or 0) then
       A.know = math.min(K.cap or 3, (A.know or 0) + (K.steal or 0.5) * (B.know - (A.know or 0)))
       B.know = math.max(0, B.know - (K.steal_loss or 0.1))
     end
-  elseif ty == "player_sold" and pf then   -- поставка игрока в дефицитную категорию: владелец города теплее
+  elseif ty == "player_sold" and pf then   -- the player's supply into a deficit category: the town owner is warmer
     local o = ev.town_sid and KC.owner_of(ev.town_sid)
     local lv = ev.town_sid and ev.cat and KC.tlv(ev.town_sid, ev.cat)
     -- food and medicine brought to a town in want weigh more (ADR 0016 item 17); one step per town owner a day
@@ -939,7 +939,7 @@ KC.react_impl = function(ev)   -- реакции на события игрок�
       KC.add_rel(o, pf, need and (L.sold_rel_need or 3) or (L.sold_rel or 1))
       KC.S.stats.sold_rel = (KC.S.stats.sold_rel or 0) + 1
     end
-  elseif ty == "contraband_caught" and pf then   -- игрок попался на сбыте незаконного: владелец города холоднее
+  elseif ty == "contraband_caught" and pf then   -- the player was caught selling the illegal: the town owner is colder
     if ev.a and KC.S.F[ev.a] and KC.S.contra_rel_day ~= KC.DAY then
       KC.S.contra_rel_day = KC.DAY
       KC.add_rel(ev.a, pf, -((KC.P.contra or {}).caught_rel or 4)); KC.S.stats.contraband_caught = (KC.S.stats.contraband_caught or 0) + 1
@@ -949,23 +949,23 @@ KC.react_impl = function(ev)   -- реакции на события игрок�
       if not KC.vanilla_hit(ev.a, pf, L.caravan_rel or 6) then KC.add_rel(ev.a, pf, -(L.caravan_rel or 6)) end
       KC.S.stats.caravan_lost_player = (KC.S.stats.caravan_lost_player or 0) + 1
     end
-    local k = ev.killer   -- Traces увидели чужих NPC рядом с погибшим караваном: жертва запомнит обидчика (мотив мести, как raid/waylay)
+    local k = ev.killer   -- Traces saw foreign NPCs near the dead caravan: the victim will remember the offender (revenge motive, as raid/waylay)
     if k and ev.a and k ~= ev.a and k ~= pf and KC.S.F[k] and KC.S.F[ev.a] and KC.S.F[ev.a].alive then
       local V = KC.S.F[ev.a]; V.wronged = V.wronged or {}; V.wronged[k] = KC.DAY
       KC.S.stats.caravan_wronged = (KC.S.stats.caravan_wronged or 0) + 1
     end
-    if k and ev.a then   -- погиб караван видимой засады: добыча грабителя как обычно
+    if k and ev.a then   -- the caravan of a visible ambush died: the robber's loot as usual
       local id, am = KC.ambush_find(ev.ambush, k, ev.a)
       if am then KC.S.stats.ambush_lost = (KC.S.stats.ambush_lost or 0) + 1; KC.ambush_finish(id, am) end
     end
-  elseif ty == "waylay_repelled" then   -- грабителей отбили/разбили, караван жив: груз цел, добычи нет
+  elseif ty == "waylay_repelled" then   -- the robbers were fought off/broken, the caravan is alive: the cargo is intact, no loot
     local id, am = KC.ambush_find(ev.id, ev.a, ev.b)
     if am then
       KC.S.ambush[id] = nil
       local f, U, R = KC.S.F[am.a], KC.P.utility, KC.RB()
       if f then f.strength = f.strength * (1 - U.raid_loss * 0.2); KC.add_rel(am.a, am.b, -2) end
       KC.S.stats.ambush_repelled = (KC.S.stats.ambush_repelled or 0) + 1
-      if ev.near_player and pf and KC.S.F[am.b] and am.b ~= pf then   -- игрок рядом помог отбиться: жертва благодарна (договор станет легче через rel/trust)
+      if ev.near_player and pf and KC.S.F[am.b] and am.b ~= pf then   -- the player nearby helped to fight off: the victim is grateful (a treaty becomes easier through rel/trust)
         KC.add_rel(am.b, pf, R.repel_rel or 8); KC.add_trust(am.b, pf, R.repel_trust or 6)
         KC.S.stats.ambush_repelled_player = (KC.S.stats.ambush_repelled_player or 0) + 1
       end
@@ -1000,15 +1000,15 @@ function KC.vanilla_hit(a, b, want)   -- the engine already cut this pair for th
   if rest > 0 then KC.add_rel(a, b, -rest) end
   return true
 end
-function KC.base_def()   -- защита базы игрока: измеренная + бонус за отбитые рейды (затухает за 120 дней)
+function KC.base_def()   -- defence of the player's base: measured + a bonus for repelled raids (decays over 120 days)
   local B = KC.S.base
   if not B then return nil end
   local bonus = B.def_bonus or 0
   if bonus > 0 then bonus = bonus * math.max(0, 1 - (KC.DAY - (B.def_bonus_day or KC.DAY)) / 120) end
   return (B.defense or 30) + bonus
 end
-function KC.base_result(kind, fid, nat)   -- REV2: исход рейда на базу: repelled — рейдеры разбиты; unattended — игрока не было на базе;
-  -- sacked — база разграблена при игроке (только из фазы родной кампании, U2). nat = исход из фазы CampaignInstance (KC.L2.camp.base_step), иначе Traces
+function KC.base_result(kind, fid, nat)   -- REV2: outcome of a base raid: repelled - the raiders are broken; unattended - the player was not at the base;
+    -- sacked - the base is looted with the player present (only from the native campaign phase, U2). nat = outcome from the CampaignInstance phase (KC.L2.camp.base_step), otherwise Traces
   if not (KC.S and KC.S.base and fid and KC.S.F[fid]) then return false end
   KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY)
   local R, U, pf, f, B = KC.R2(), KC.P.utility, KC.CFG.player_faction, KC.S.F[fid], KC.S.base
@@ -1024,7 +1024,7 @@ function KC.base_result(kind, fid, nat)   -- REV2: исход рейда на б
     if pf and KC.S.F[pf] then KC.add_rel(fid, pf, -(R.base_unattended_rel or 2)) end
     KC.S.stats.base_unattended = (KC.S.stats.base_unattended or 0) + 1
     KC.emit({ type = "base_raid_unattended", a = fid, b = pf, native = nat, text = string.format("%s raiders found the Nameless settlement empty and left with what they could carry.", KC.name(fid)) })
-  elseif kind == "sacked" and nat then   -- U2: VICTORY кампании при игроке у базы: добыча как у пустой базы x base_sack_mult, бонус обороны сгорает
+  elseif kind == "sacked" and nat then   -- U2: campaign VICTORY with the player at the base: loot as for an empty base x base_sack_mult, the defence bonus burns out
     local g = math.min((R.base_plunder_cap or 20) * (R.base_sack_mult or 1.5), (B.value or 0) * (R.base_plunder or 0.1) * (R.base_sack_mult or 1.5))
     f.wealth = f.wealth + g
     f.strength = f.strength * (1 - U.raid_loss * 0.5)
@@ -1036,15 +1036,15 @@ function KC.base_result(kind, fid, nat)   -- REV2: исход рейда на б
   return true
 end
 
----------------------------------------------------------------------------------------------- LINKS2: связки существующих механик (склад, шина, хаос, Self)
--- Подписчики шины (под pcall, при первой ошибке отключается только свой), состояние S.l2 (в сейве), параметры P.links2 (rules\conductor.json).
---   stock_glut      -> цель рейда за излишком (raid_surplus) для соседей без договора + скидка у торговцев города (price_mult_town)
---   stock_shortage  -> повод для торгового договора/каравана (trade_for) за нужной категорией
---   stock_sacked    -> всплеск недовольства в соседних городах пострадавшей фракции
---   drug_bust / smuggle_run / contraband_caught -> отношения источника с Holy Nation и ветвями, источник - цель рейда
---   self_retreat / self_surrender_attempt {fid, n} -> лёгкий удар по силе и боевому духу фракции (KMM_Self)
---   chaos_incursion/chaos_cult несут cause/god/squad: бог по причине кризиса (squad - только из отрядов Chaos Demons в traces.json)
-KC.L2 = (function()   -- замыкание: у основного чанка Lua лимит 200 локальных
+---------------------------------------------------------------------------------------------- LINKS2: links of existing mechanics (store, bus, chaos, Self)
+-- Bus subscribers (under pcall, the first error disables only its own), state S.l2 (in the save), parameters P.links2 (rules\conductor.json).
+--   stock_glut      -> raid target for the surplus (raid_surplus) for neighbours without a treaty + a discount at the town's traders (price_mult_town)
+--   stock_shortage  -> a cause for a trade treaty/caravan (trade_for) for the needed category
+--   stock_sacked    -> a burst of discontent in the neighbouring towns of the affected faction
+--   drug_bust / smuggle_run / contraband_caught -> relations of the source with Holy Nation and branches, the source is a raid target
+--   self_retreat / self_surrender_attempt {fid, n} -> a light blow to the faction's strength and morale (KMM_Self)
+--   chaos_incursion/chaos_cult carry cause/god/squad: god by the cause of the crisis (squad - only from Chaos Demons squads in traces.json)
+KC.L2 = (function()   -- a closure: the main Lua chunk has a limit of 200 locals
 local function L2P() return KC.P.links2 or {} end
 local function l2()
   if type(KC.S.l2) ~= "table" then KC.S.l2 = {} end
@@ -1061,11 +1061,11 @@ local function l2_alive(fid) local f = fid and KC.S.F[fid]; if f and f.alive the
 local function l2_hn(fid) return l2_match(fid, (L2P().contra or {}).hn_pat) end
 local function l2_count(k) KC.S.stats[k] = (KC.S.stats[k] or 0) + 1 end
 
-local function l2_contra(src, hunter, d)   -- src - источник контрабанды (или игрок), hunter - кто поймал/пострадал
+local function l2_contra(src, hunter, d)   -- src - the contraband source (or the player), hunter - who caught/suffered
   local G, l = L2P().contra or {}, l2()
   if not l2_alive(src) then return end
   l.hot[src] = d
-  if hunter and hunter ~= src and l2_alive(hunter) and src ~= KC.CFG.player_faction then   -- источник становится целью рейда охотника (не игрок: у базы свои рейды)
+  if hunter and hunter ~= src and l2_alive(hunter) and src ~= KC.CFG.player_faction then   -- the source becomes the hunter's raid target (not the player: the base has its own raids)
     l.tgt[hunter] = l.tgt[hunter] or {}
     l.tgt[hunter][src] = d + (G.days or 60)
     l2_count("l2_contra_tgt")
@@ -1083,11 +1083,11 @@ end
 
 local function l2_selfhit(ev, w)
   local G, l = L2P().self or {}, l2()
-  local fid = ev.a or ev.fid   -- KMM_Self (docs/modules/runtime/gov.md): a = фракция отряда; fid - запасное имя поля
+  local fid = ev.a or ev.fid   -- KMM_Self (docs/modules/runtime/gov.md): a = faction of the squad; fid - a fallback field name
   local f = l2_alive(fid)
   if not f or f.player or fid == KC.CFG.player_faction then return end
   local n = math.max(1, tonumber(ev.n) or 1)
-  if ev.why == "avoid" or ev.why == "faction_avoid" then w = w * (G.avoid_w or 0.3) end   -- осторожность, не поражение
+  if ev.why == "avoid" or ev.why == "faction_avoid" then w = w * (G.avoid_w or 0.3) end   -- caution, not defeat
   if ev.mode == "knockout" then w = w * (G.knockout_w or 1.5) end
   local d = math.floor(ev.day or KC.DAY)
   local sd = l.selfd[fid]
@@ -1142,7 +1142,7 @@ local function l2_install()
     local G, l = L2P().contra or {}, l2()
     local pf, d = KC.CFG.player_faction, ev.day or KC.DAY
     l.hot[ev.a or "?"] = d
-    if pf and KC.S.F[pf] and ev.a and l2_hn(ev.a) and d - (l.hot["rel|" .. pf] or -1000) >= (G.cooldown or 20) then   -- ветви Holy Nation: холодок к игроку (сам владелец города уже обработан реакцией)
+    if pf and KC.S.F[pf] and ev.a and l2_hn(ev.a) and d - (l.hot["rel|" .. pf] or -1000) >= (G.cooldown or 20) then   -- Holy Nation branches: a chill toward the player (the town owner himself is already handled by the reaction)
       l.hot["rel|" .. pf] = d
       for _, x in ipairs(KC.sorted_keys(KC.S.F)) do
         if x ~= ev.a and x ~= pf and l2_hn(x) and KC.S.F[x].alive then KC.add_rel(x, pf, -(G.branch_rel or 1.5)) end
@@ -1159,8 +1159,8 @@ local function l2_install()
   end
 end
 
--- причина кризиса -> бог. Сумма взвешенных признаков фракции-жертвы, побеждает наибольший (>= min); иначе без бога (тройка/любой отряд)
-local TR_SQUADS   -- множество отрядов Chaos Demons из traces.json (ленивая загрузка)
+-- cause of the crisis -> god. The sum of weighted features of the victim faction, the largest wins (>= min); otherwise no god (any squad)
+local TR_SQUADS   -- set of Chaos Demons squads from traces.json (lazy load)
 local function chaos_squads()
   if TR_SQUADS == nil then
     TR_SQUADS = false
@@ -1192,7 +1192,7 @@ local function chaos_pick(fid)
   if not best then return nil end
   local sq = G.gods[best]
   local set = chaos_squads()
-  if not (sq and set and set[sq]) then sq = nil end   -- у бога нет своего отряда в данных мода -> любой отряд, как раньше
+  if not (sq and set and set[sq]) then sq = nil end   -- the god has no squad of its own in the mod data -> any squad, as before
   return best, sq, ({ khorne = "war", nurgle = "famine", slaanesh = "excess", tzeentch = "intrigue" })[best]
 end
 
@@ -1210,7 +1210,7 @@ local function links2_step_impl()
 end
 local function links2_step() KC.xsafe("l2_step", links2_step_impl) end
 
--- кандидаты utility-выбора из причин; возвращает категорию, если победил raid_surplus/trade_for из этого блока
+-- candidates of the utility choice from causes; returns the category if raid_surplus/trade_for from this block won
 local function links2_consider_impl(fid, f, cands, consider, peek, avoids, amb)
   local G = L2P()
   if not G.enabled then return nil end
@@ -1227,7 +1227,7 @@ local function links2_consider_impl(fid, f, cands, consider, peek, avoids, amb)
     if b1 ~= b0 and nb == a and ba == arg then win = cat end
   end
   local function hostile(o) local O = KC.S.F[o]; return O and O.alive and not O.player and o ~= fid and KC.rel(fid, o) < 0 and not KC.treaty_between(fid, o) end
-  -- 1) перебор у соседа: повод для рейда за излишком
+    -- 1) a surplus at the neighbour: a cause for a raid for the surplus
   local GG = G.glut or {}
   if ready and can_war then
     for _, o in ipairs(cands) do
@@ -1241,7 +1241,7 @@ local function links2_consider_impl(fid, f, cands, consider, peek, avoids, amb)
       end
     end
   end
-  -- 2) нехватка у себя: торговый договор/караван с соседом, у которого есть излишек этой категории
+    -- 2) a shortage at home: a trade treaty/caravan with a neighbour that has a surplus of this category
   local GS = G.shortage or {}
   local nd = l.need[fid]
   if ready and nd and nd.untl >= KC.DAY then
@@ -1255,7 +1255,7 @@ local function links2_consider_impl(fid, f, cands, consider, peek, avoids, amb)
       end
     end
   end
-  -- 3) контрабанда: источник - цель рейда
+    -- 3) contraband: the source is a raid target
   local GC = G.contra or {}
   local tg = l.tgt[fid]
   if tg and can_war then
@@ -1266,7 +1266,7 @@ local function links2_consider_impl(fid, f, cands, consider, peek, avoids, amb)
       end
     end
   end
-  -- 4) профиль экономики фракции (правила): избыток оружия/брони у себя -> налёт на излишек соседа вне договоров (орки: «Waaagh»)
+    -- 4) the faction's economy profile (rules): a surplus of weapons/armour at home -> a raid on a neighbour's surplus outside treaties (orcs: "Waaagh")
   local pr = l2_profile(fid)
   local wg = pr and pr.waaagh
   if wg and ready and can_war and f.lvl then
@@ -1296,8 +1296,8 @@ end
 return { consider = links2_consider, step = links2_step, pick = chaos_pick, install = l2_install, P = L2P, state = l2 }
 end)()
 
--- Соседи по городу (cfg.cohab) не воюют (T-007, пол 0 в движке): войну им не выбираем, иначе она объявляется и тут же гасится.
--- Строка в лог - раз на пару за сессию.
+-- Neighbours in a town (cfg.cohab) do not fight (T-007, floor 0 in the engine): we do not choose war for them, otherwise it is declared and at once quenched.
+-- A line in the log - once per pair per session.
 function KC.cohab_peace(a, b, act)
   if not (a and b and KC.GL.rs_target) or not select(2, KC.GL.rs_target(a, b, -1)) then return false end
   KC.GL.cohab_told = KC.GL.cohab_told or {}
@@ -1330,14 +1330,14 @@ function KC.choose_action(fid)
     u = u * (0.8 + 0.4 * math.random()) * KC.GL.mult(fid, f, a, arg); if u > bu then best, bu, barg = a, u, arg end
   end
   local function peek() return best, bu, barg end
-  local l2cat   -- LINKS2: категория победившего кандидата из причин шины
+  local l2cat   -- LINKS2: category of the winning candidate from the bus causes
   local cands = KC.near(fid, KC.P.bus.radius * 1.5)
   if f.relic then
     local seen = {}
     for _, o in ipairs(cands) do seen[o] = true end
     for o, F in pairs(KC.S.F) do if F.alive and o ~= fid and KC.rel(fid, o) <= -50 and not seen[o] then cands[#cands + 1] = o end end
   end
-  local pf = KC.CFG.player_faction   -- игрок без координат: кандидат в союз для всех, кто к нему хорошо относится
+  local pf = KC.CFG.player_faction   -- the player has no coordinates: a candidate for alliance for all who treat him well
   if pf and pf ~= fid and KC.S.F[pf] and KC.rel(fid, pf) >= 40 then cands[#cands + 1] = pf end
   local threat, tid, tmax = 0, nil, 0
   for _, o in ipairs(cands) do
@@ -1346,7 +1346,7 @@ function KC.choose_action(fid)
       if KC.power(o) > tmax then tid, tmax = o, KC.power(o) end
     end
   end
-  local AVR = KC.R2().avoid_ratio or 0.4   -- REV2: слабый не лезет на явно сильного (кроме мести)
+  local AVR = KC.R2().avoid_ratio or 0.4   -- REV2: the weak does not attack the clearly strong (except revenge)
   local function avoids(o, ratio)
     if KC.GL.h_live(KC.REV2_OFF, "avoid") or ratio >= AVR then return false end
     local w = f.wronged and f.wronged[o]
@@ -1358,11 +1358,11 @@ function KC.choose_action(fid)
       local op = KC.power(o)
       local r = KC.rel(fid, o)
       local ratio = myp / math.max(1, op)
-      if r >= 0 and (f.gear_shift or 0) < 0 and KC.waylay_ok(fid, o) then   -- бедный снаряжением грабит и прохладных соседей
+      if r >= 0 and (f.gear_shift or 0) < 0 and KC.waylay_ok(fid, o) then   -- one poor in gear robs even cool neighbours
         consider("waylay", KC.RB().weight * KC.RB().gear_weight * (KC.waylay_motive(fid, o)) * math.min(2, ratio), o)
       end
       if r < 0 and not KC.treaty_between(fid, o) and not O.player then
-        local weary = math.min(1, (KC.DAY - (f.last_war or -1000)) / (U.war_cooldown_days or 20))   -- усталость от войны
+        local weary = math.min(1, (KC.DAY - (f.last_war or -1000)) / (U.war_cooldown_days or 20))   -- war weariness
         local bonus = ((f.opp[o] and f.opp[o] >= KC.DAY) and 1.5 or 1) * weary
         local shy = avoids(o, ratio)
         if not shy then consider("raid", (U.raid_weight_mult or 1) * W.raid[amb] * math.min(2, ratio) * bonus * (1 + math.max(0, -r) / 100), o) end
@@ -1374,18 +1374,18 @@ function KC.choose_action(fid)
       end
       if r >= 10 and not KC.treaty_between(fid, o) and not KC.GL.banned(fid, o) then
         local common = 0
-        if O.player then   -- враги игрока могут быть далеко: общих врагов с игроком ищем по всем фракциям
+        if O.player then   -- the player's enemies may be far away: common enemies with the player are sought among all factions
           for x, X in pairs(KC.S.F) do if X.alive and x ~= fid and x ~= o and KC.rel(fid, x) <= -50 and KC.rel(o, x) <= -50 then common = common + 1 end end
         else
           for _, x in ipairs(cands) do if KC.rel(fid, x) <= -50 and KC.rel(o, x) <= -50 then common = common + 1 end end
         end
         local fear = (threat > 1) and threat or 0
-        if O.player and KC.S.forge and KC.S.forge.until_day and KC.DAY < KC.S.forge.until_day and (amb == "faith" or (f.know or 0) >= 1.5) then common = common + 1 end   -- ищут союза с кузнецом реликтов
+        if O.player and KC.S.forge and KC.S.forge.until_day and KC.DAY < KC.S.forge.until_day and (amb == "faith" or (f.know or 0) >= 1.5) then common = common + 1 end   -- seek an alliance with the relic smith
         if common > 0 or fear > 0 or O.player then consider("alliance", W.alliance[amb] * (0.4 * common + 0.3 * fear + 0.1) * (1 + math.max(0, r) / 50), o) end
       end
     end
   end
-  do   -- CORE: нужда в еде/металле -> договор/рейд за излишком соседа (петля склад -> дирижёр)
+  do   -- CORE: need for food/metal -> treaty/raid for a neighbour's surplus (store -> conductor loop)
     local L = KC.P.loop or {}
     f.need_cat = nil
     if f.lvl and KC.DAY - (f.last_loop or -1000) >= (L.cooldown_days or 25) then
@@ -1410,8 +1410,8 @@ function KC.choose_action(fid)
       end
     end
   end
-  l2cat = KC.L2.consider(fid, f, cands, consider, peek, avoids, amb)   -- LINKS2: перебор/нехватка/контрабанда/профиль экономики
-  if KC.S.free and next(KC.S.free) then   -- свободные (отделившиеся) города рядом — лёгкая добыча
+  l2cat = KC.L2.consider(fid, f, cands, consider, peek, avoids, amb)   -- LINKS2: surplus/shortage/contraband/economy profile
+  if KC.S.free and next(KC.S.free) then   -- free (split-off) towns nearby - easy prey
     local cf = KC.CFG.factions[fid]
     if cf and cf.x then
       for t in pairs(KC.S.free) do
@@ -1428,7 +1428,7 @@ function KC.choose_action(fid)
     local fx, fz = KC.FPOS(fid)
     local home = B.known and (B.value or 0) >= (PB.min_value or 30) and fx
       and math.sqrt((fx - B.x) ^ 2 + (fz - B.z) ^ 2) <= KC.P.bus.radius * 1.5
-    local okm, OM = pcall(KC.ore_motive, fid, f, fx, fz)   -- ORE4: голод по металлу + работающий рудник игрока рядом
+    local okm, OM = pcall(KC.ore_motive, fid, f, fx, fz)   -- ORE4: metal hunger + the player's working mine nearby
     if not okm then OM = nil end
     if home or OM then
       local m, why = 0, nil
@@ -1436,9 +1436,9 @@ function KC.choose_action(fid)
         if (f.stress or 0) > (PB.need_stress or 1.2) or (f.hunger or 0) > 0.35 or f.wealth < 40 then m = m + 1; why = "need" end
         if KC.rel(fid, pf) <= (PB.revenge_rel or -40) then m = m + 1.2; why = why or "revenge" end
         if (amb == "enrichment" or amb == "expansion") and myp > (PB.greed_ratio or 1.4) * (KC.base_def() or 30) then m = m + 0.6 * math.min(2, B.value / 100); why = why or "greed" end
-        if KC.S.forge and KC.S.forge.until_day and KC.DAY < KC.S.forge.until_day and (amb == "enrichment" or amb == "expansion" or (f.know or 0) >= 1) then m = m + ((KC.P.know or {}).forge_raid or 0.8); why = why or "relic" end   -- игрок ковёт реликты: приманка
+        if KC.S.forge and KC.S.forge.until_day and KC.DAY < KC.S.forge.until_day and (amb == "enrichment" or amb == "expansion" or (f.know or 0) >= 1) then m = m + ((KC.P.know or {}).forge_raid or 0.8); why = why or "relic" end   -- the player forges relics: a lure
       end
-      if OM then m = m + OM.w; if why == nil or why == "need" then why = "ore" end end   -- цель - рудник (Sync base_try, Traces base_gate)
+      if OM then m = m + OM.w; if why == nil or why == "need" then why = "ore" end end   -- target - the mine (Sync base_try, Traces base_gate)
       if m > 0 then consider("raid_base", (PB.raid_weight or 1.3) * m, why) end
     end
   end
@@ -1462,7 +1462,7 @@ function KC.choose_action(fid)
   return best, barg
 end
 
--- REV2: совместный рейд — союзники по военному договору присоединяются к рейду/захвату, если им выгодно (общая цель, есть силы, не друзья цели)
+-- REV2: joint raid - allies by a military treaty join a raid/capture if it pays (common target, have strength, not friends of the target)
 function KC.joint_allies(fid, o)
   local R, out = KC.R2(), {}
   if KC.GL.h_live(KC.REV2_OFF, "joint") or R.joint_enabled == false or not (o and KC.S.F[o]) then return out end
@@ -1510,7 +1510,7 @@ function KC.act(fid, a, o)
   local jb = KC.joint_bonus(J)
   if a == "raid" or a == "capture" or a == "capture_free" or a == "raid_surplus" then f.last_war = KC.DAY end
   local sa0, so0 = f.strength, (o and KC.S.F[o] and KC.S.F[o].strength) or 0
-  local function war_scrap()   -- война пожирает металл и производит его: потери → скрап обеим сторонам
+  local function war_scrap()   -- war devours metal and produces it: losses -> scrap for both sides
     local O = o and KC.S.F[o]
     if not O then return end
     local loss = math.max(0, sa0 - f.strength) + math.max(0, so0 - O.strength)
@@ -1544,18 +1544,18 @@ function KC.act(fid, a, o)
     for t in pairs(O.towns) do list[#list + 1] = t end
     if #list == 0 then return end
     table.sort(list)
-    if (f.stress or 0) > 1.1 or (f.metal_def or 0) > ((KC.P.loop or {}).mine_def or 0.3) then   -- голод по металлу: целью становятся рудники, а не города (LATE_GAME §3)
+    if (f.stress or 0) > 1.1 or (f.metal_def or 0) > ((KC.P.loop or {}).mine_def or 0.3) then   -- metal hunger: mines become the target, not towns (LATE_GAME section 3)
       local mines = {}
       for _, t in ipairs(list) do if KC.S.ore and KC.S.ore[t] and (KC.S.ore[t].mine or KC.S.ore[t].R > 0.3 * KC.S.ore[t].R0) then mines[#mines + 1] = t end end
       if #mines > 0 then list = mines end
     end
     local town = list[math.random(#list)]
     local tname = KC.TOWN_NAME[town] or town
-    if KC.L2.camp and KC.L2.camp.try then KC.xsafe("native_campaign", KC.L2.camp.try, fid, o, a, town) end   -- NATIVE_MAP п.2
+    if KC.L2.camp and KC.L2.camp.try then KC.xsafe("native_campaign", KC.L2.camp.try, fid, o, a, town) end   -- NATIVE_MAP item 2
     local p = KC.clamp(KC.P.outcome.base_success * (2 * (KC.power(fid) + jb) / math.max(1, KC.power(fid) + jb + KC.power(o))) ^ KC.P.outcome.strength_exponent,
                     KC.P.outcome.min_success, KC.P.outcome.max_success)
-    if KC.is_city(town) then p = p * ((KC.P.unrest or {}).city_capture_mult or 0.7) end   -- город брать труднее, чем ферму или аванпост
-    local share = KC.ncities(f) / math.max(1, KC.TOTAL_CITIES)   -- перерастяжение: у крупной державы каждый новый город даётся тяжелее
+    if KC.is_city(town) then p = p * ((KC.P.unrest or {}).city_capture_mult or 0.7) end   -- a city is harder to take than a farm or outpost
+    local share = KC.ncities(f) / math.max(1, KC.TOTAL_CITIES)   -- overstretch: each new city is harder for a large power
     if share > 0.17 then p = p * KC.clamp(1 - (share - 0.17) * 14, 0.02, 1) end
     f.strength = f.strength * 0.85; O.strength = O.strength * 0.8
     war_scrap()
@@ -1586,7 +1586,7 @@ function KC.act(fid, a, o)
     elseif KC.rel(fid, o) >= 40 then ttype = "military"
     elseif KC.rel(fid, o) >= 20 then ttype = "defense" end
     local accept = (O.player and KC.rel(fid, o) >= 50) or (not O.player and (KC.rel(o, fid) >= 0 or ttype == "vassal"))
-    if accept then KC.sign(ttype, fid, o, why) end   -- для вассалитета a = сюзерен, b = вассал
+    if accept then KC.sign(ttype, fid, o, why) end   -- for vassalage a = suzerain, b = vassal
   elseif a == "raid_base" then
     local pf = KC.CFG.player_faction
     local drop, tech, tsrc, vp
@@ -1602,10 +1602,10 @@ function KC.act(fid, a, o)
     table.insert(KC.S.base_raids, { fid = fid, why = o, day = KC.DAY })
     while #KC.S.base_raids > 5 do table.remove(KC.S.base_raids, 1) end
     KC.add_rel(fid, pf, -10)
-    -- U2: рейд ведёт родная кампания движка (KC.L2.camp.base_try; событие base_campaign даёт привязка к CampaignInstance, исход - фаза в base_step);
-    -- кампания невозможна (игрок далеко, нет FACTION_CAMPAIGN, лимиты, сбой) -> base_raid старым путём Traces. Одно событие на рейд.
+        -- U2: the raid is run by the engine's native campaign (KC.L2.camp.base_try; the event base_campaign is given by binding to a CampaignInstance, the outcome - the phase in base_step);
+        -- campaign impossible (player far, no FACTION_CAMPAIGN, limits, failure) -> base_raid the old way through Traces. One event per raid.
     local nat = KC.L2.camp and KC.L2.camp.base_try and KC.L2.camp.base_try(fid, o, vp, tech, tsrc)
-    local OB = (o == "ore") and KC.BASE_ORE() or nil   -- ORE4: рейд за железом идёт на рудник (точка для Traces base_gate)
+    local OB = (o == "ore") and KC.BASE_ORE() or nil   -- ORE4: a raid for iron goes to the mine (a point for Traces base_gate)
     if not nat then KC.emit({ type = "base_raid", a = fid, b = pf, why = o, ox = OB and OB.x, oz = OB and OB.z, text = KC.L2.camp and KC.L2.camp.base_text(fid, o) or (KC.name(fid) .. " are marching on the Nameless settlement.") }) end
   elseif a == "expedition" then
     local r, I = KC.S.ruins[o], KC.SITE[o]
@@ -1630,10 +1630,10 @@ function KC.act(fid, a, o)
     KC.emit({ type = "recruited", a = fid, n = U.recruit_gain })   -- EXIT1: Traces puts a garrison squad of the faction in the world
   elseif a == "hide" then
     f.strength = f.strength * 1.02; f.wealth = f.wealth * 0.99
-    KC.r2safe("lie_low", function()   -- REV2: затаились — патрули не выходят (Traces), отряды в бою с сильным отходят (Self)
+    KC.r2safe("lie_low", function()   -- REV2: lay low - patrols do not go out (Traces), squads in battle with the strong retreat (Self)
       local was = f.low_until and KC.DAY < f.low_until
       f.low_until = KC.DAY + (KC.R2().low_days or 40)
-      if not was and o and KC.S.F[o] and KC.DAY - (f.low_told or -1000) >= (KC.R2().low_tell_days or 120) then   -- в журнал не чаще раза в 120 дней на фракцию
+      if not was and o and KC.S.F[o] and KC.DAY - (f.low_told or -1000) >= (KC.R2().low_tell_days or 120) then   -- into the journal no more than once per 120 days per faction
         f.low_told = KC.DAY
         KC.S.stats.lie_low = (KC.S.stats.lie_low or 0) + 1
         KC.emit({ type = "lie_low", a = fid, b = o, text = string.format("%s %s their heads down and avoid %s.", KC.name(fid), KC.verb(fid, "keeps", "keep"), KC.the(o)) })
@@ -1642,7 +1642,7 @@ function KC.act(fid, a, o)
   end
 end
 
--- измена: союзник бьёт ослабшего союзника, если выгода велика (редко, по амбиции)
+-- treason: an ally hits a weakened ally if the gain is large (rarely, by ambition)
 function KC.maybe_betrayal(fid)
   local f = KC.S.F[fid]
   if f.ambition ~= "expansion" and f.ambition ~= "enrichment" then return end

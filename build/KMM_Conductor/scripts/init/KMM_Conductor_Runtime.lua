@@ -1,12 +1,12 @@
 -- KMM_Conductor_Runtime: part of KMM_Conductor (world conductor), run by KC._BOOT in KMM_Conductor.lua
--- Часть дирижёра мира (KMM_Conductor.lua собирает части и регистрирует события). 1-я строка ASCII: имя чанка в тестах.
--- Здесь: безотказность (guarded, debug.log), такт on_tick, удар on_hit, PERSIST (PST).
--- Код части выполняется не при загрузке файла, а в KC._BOOT() в порядке KC._PARTS (как шёл бы единый файл),
--- когда загружены все части — порядок загрузки файлов KenshiLua не важен.
+-- A part of the world conductor (KMM_Conductor.lua assembles the parts and registers events). Line 1 is ASCII: the chunk name in tests.
+-- Here: fail-safety (guarded, debug.log), the on_tick tick, the on_hit blow, PERSIST (PST).
+-- The part's code runs not at file load but in KC._BOOT() in KC._PARTS order (as a single file would),
+-- once all parts are loaded - the KenshiLua file load order does not matter.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
-local KC = rawget(_G, "KMM_C_INT")   -- общее пространство имён частей дирижёра (бывшие локали главного чанка: KC.<имя>)
+local KC = rawget(_G, "KMM_C_INT")   -- shared namespace of the conductor parts (former locals of the main chunk: KC.<name>)
 if type(KC) ~= "table" then KC = { _SEG = {} }; _G.KMM_C_INT = KC end
-if KC._booted then KC._SEG, KC._booted = {}, false end   -- повторная загрузка скриптов: собрать части заново
+if KC._booted then KC._SEG, KC._booted = {}, false end   -- scripts reloaded: collect the parts again
 KC._SEG.Runtime = function()
 function KC.advance(day, staged)
   if not KC.S then KC.S = KC.fresh_state() end
@@ -18,15 +18,15 @@ function KC.advance(day, staged)
   KC.S.last_day = day
   if not KC.S.next_tick then KC.S.next_tick = day + (KC.P.first_tick_days or KC.P.tick_days) end   -- T-015 L3: first world step on day 1-2, then every tick_days
   if not KC.S.next_event then KC.S.next_event = day + (KC.P.first_event_after_days or KC.next_interval()) end
-  if not staged and #KC.WS.q > 0 then KC.ws_pump(true) end   -- синхронный режим: сначала доделать очередь игры
+  if not staged and #KC.WS.q > 0 then KC.ws_pump(true) end   -- synchronous mode: first finish the game queue
   while day >= KC.S.next_tick do KC.world_step(KC.S.next_tick, staged); KC.S.next_tick = KC.S.next_tick + KC.P.tick_days end
   if staged then KC.ws_pump(false) end
   if day >= KC.S.next_event then KC.major_event(day); KC.S.next_event = day + KC.next_interval() end
   KC.DAY = day
-  KC.GL.pump()   -- GOALS: порция очереди (day_chunk-стиль)
+  KC.GL.pump()   -- GOALS: a portion of the queue (day_chunk style)
   if KC.TF and KC.TF.tick then KC.TF.tick() end   -- turf: reserved states (throttled, own pcall)
   if KC.PACT and KC.PACT.tick then KC.PACT.tick() end   -- base pact: reserved states (same gap, own pcall)
-  if KC.WSL.tick then KC.WSL.tick() end   -- LINKN: сверка владельцев городов с вариантами (внутри свой pcall и самоотключение)
+  if KC.WSL.tick then KC.WSL.tick() end   -- LINKN: reconcile town owners with variants (own pcall inside and self-disable)
 end
 
 ---------------------------------------------------------------------------------------------- debug.log
@@ -40,10 +40,10 @@ function KC.chfid(ch)
   local ok, fid = pcall(function() local f = ch:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.stringID end)
   return ok and fid or nil
 end
--- B4: хозяин оков для Character:setChainedMode(on, owner: hand) (B:3481). Порядок: 1) ближайший (<= radius) живой загруженный персонаж
--- фракции-пленителя fid — ванильно, раб принадлежит пленителю; 2) prefer (персонаж, напр. игрок в самотесте); 3) пустой hand (копия
--- getMySlaveOwner + setNull, как в Traces/Elite) — «ничей пленник» (?: поведение движка не видели); 4) прежний вариант — сам персонаж.
--- Возвращает hand и метку (captor|prefer|none|self). Поле GL, не local — лимит 200.
+-- B4: the chain owner for Character:setChainedMode(on, owner: hand) (B:3481). Order: 1) the nearest (<= radius) live loaded character
+-- of the captor faction fid - vanilla, the slave belongs to the captor; 2) prefer (a character, e.g. the player in a self-test); 3) an empty hand (a copy of
+-- getMySlaveOwner + setNull, as in Traces/Elite) - "nobody's prisoner" (?: engine behaviour not seen); 4) the old variant - the character himself.
+-- Returns the hand and a label (captor|prefer|none|self). A GL field, not a local - the limit of 200.
 KC.GL.chain_owner = function(ch, fid, prefer, radius)
   local best, bd
   if fid then
@@ -73,8 +73,8 @@ function KC.guard_log(msg)
   KC.append_file((KC.P and KC.P.guard and KC.P.guard.debug_log) or KMM_ROOT("C:/KenshiModMap/logs/debug.log"), os.date("%Y-%m-%d %H:%M:%S") .. " [KMM_Conductor] " .. msg)
   KC.log(msg)
 end
--- HEALTH (2026-11-15): отказ -> пауза реестра KMM_Gov (KMM_Conductor.<nm>) и повтор; KC.DISABLED[nm] = true на время паузы
--- (по нему читают «выключено»); без Gov — прежнее «до перезапуска».
+-- HEALTH (2026-11-15): refusal -> KMM_Gov registry pause (KMM_Conductor.<nm>) and retry; KC.DISABLED[nm] = true for the time of the pause
+-- (readers take it as "off"); without Gov - the old "until restart".
 function KC.guarded(nm, fn)
   local key = "KMM_Conductor." .. nm
   return function(...)
@@ -150,11 +150,11 @@ KC.subscribe("hook_b_built", function(ev)
   KC.log(string.format("hook b_built: +%d finished -> base value +%.0f (bonus %.0f/%.0f, value %.0f, estimated tech level %d); counted, the raid target pick and campaign tech cap read it; position unknown, decays",
     n, add, B.built_bonus, cap, B.value, lvl))
 end)
-KC.PST = nil   -- PERSIST: таблица ниже; объявлена здесь, чтобы on_tick видел её как upvalue
+KC.PST = nil   -- PERSIST: the table below; declared here so that on_tick sees it as an upvalue
 function KC.on_tick()
   if not KC.CFG then return end
   pcall(KC.hit_drain)   -- worker-thread blows queued by KC.on_hit_w
-  if not KC.rng_seeded then KC.rng_seeded = true; if not ((KC.CFG.params and KC.CFG.params.rng_fixed) or rawget(_G, "KMM_TEST")) then math.randomseed(os.time()) end end   -- rng_fixed: офлайн-тесты держат своё зерно   -- не на верхнем уровне (lua_lint: top_io)
+  if not KC.rng_seeded then KC.rng_seeded = true; if not ((KC.CFG.params and KC.CFG.params.rng_fixed) or rawget(_G, "KMM_TEST")) then math.randomseed(os.time()) end end   -- rng_fixed: offline tests keep their own seed   -- not at top level (lua_lint: top_io)
   local day = KC.game_day()
   if not day then return end
   if KC.PST.want_last then pcall(KC.PST.adopt_last, day) end
@@ -163,11 +163,11 @@ function KC.on_tick()
   if KC.DISABLED.simulation then return end
   if KC.ACT and KC.S then KC.xsafe("actor", KC.ACT.step, day) end   -- ACTOR: the player's warband, measured once a game day
   if KC.P.materialize.relations_enabled then KC.g_rel() end
-  KC.GL.cs_tick()   -- S2: сила/богатство/города сверяются с ядром порциями
+  KC.GL.cs_tick()   -- S2: strength/wealth/towns are reconciled with the core in portions
   KC.g_dispatch()
   local now = os.clock()
   if now - KC.last_scan >= 2 then KC.last_scan = now; KC.g_scan() end
-  if KC.S and KC.S.bcamp and KC.L2.camp and KC.L2.camp.base_step and now - (KC.bcamp_t or -1e9) >= ((KC.P.player_base or {}).poll_seconds or 30) then   -- U2: фаза кампании рейда на базу (одна фракция, дёшево)
+  if KC.S and KC.S.bcamp and KC.L2.camp and KC.L2.camp.base_step and now - (KC.bcamp_t or -1e9) >= ((KC.P.player_base or {}).poll_seconds or 30) then   -- U2: phase of a base-raid campaign (one faction, cheap)
     KC.bcamp_t = now; KC.xsafe("base_camp", KC.L2.camp.base_step)
   end
 end
@@ -347,16 +347,16 @@ KC.subscribe("leader_*", function(ev)
 end)
 KC.subscribe("trace_ko", function(ev) KC.ACT.on_ko(ev) end)
 
--- реальное нападение на игрока: персонажа игрока бьёт NPC фракции X (не чаще раза в сутки на фракцию) → шина + обязательства союзников
+-- a real attack on the player: a player character is hit by an NPC of faction X (not more than once per day per faction) -> bus + allies' obligations
 KC.last_hit = {}
-function KC.duel(fid)   -- X3: удар в честном поединке (kmm_diplo) — не нападение: ни player_raid/attack_on_player, ни памяти, ни крови
+function KC.duel(fid)   -- X3: a blow in a fair duel (kmm_diplo) - not an attack: neither player_raid/attack_on_player, nor memory, nor blood
   local D = fid and rawget(_G, "KMM_Diplo")
   if not (D and D.duel) then return false end
   local ok, cur = pcall(D.duel)
   return ok and type(cur) == "table" and cur.fid == fid
 end
--- Свежие удары ближнего боя между фракциями (os.clock). Улика для KMM_Deeds и kmm_bridge: колбэк affectRelations зовётся и
--- для «суммовой» перегрузки, где третий аргумент — очки, а не FactionEvent; в Lua оба — число.
+-- Fresh melee blows between factions (os.clock). Evidence for KMM_Deeds and kmm_bridge: the affectRelations callback is called also
+-- for the "sum" overload, where the third argument is points, not a FactionEvent; in Lua both are a number.
 KC.hits = {}
 function KC.note_hit(a, b)
   if not (a and b) or a == b then return end
@@ -416,13 +416,13 @@ function KC.on_hit(self, _, _, attacker)
   local okp, isp = pcall(function() return self:isPlayerCharacter() end)
   if okp and not isp and attacker then
     local oka, ap = pcall(function() return attacker:isPlayerCharacter() end)
-    if oka and not ap and KC.PST and KC.PST.brawl then pcall(KC.PST.brawl, self, attacker) end   -- диагностика: кто кого бьёт (NPC против NPC)
-    if oka and not ap then local NM = rawget(_G, "KMM_Nemesis"); if NM and NM.on_npc_hit then pcall(NM.on_npc_hit, self, attacker) end end   -- мозг NPC: рост без игрока
+    if oka and not ap and KC.PST and KC.PST.brawl then pcall(KC.PST.brawl, self, attacker) end   -- diagnostics: who hits whom (NPC against NPC)
+    if oka and not ap then local NM = rawget(_G, "KMM_Nemesis"); if NM and NM.on_npc_hit then pcall(NM.on_npc_hit, self, attacker) end end   -- NPC brain: growth without the player
     if oka and ap then
       local okv, vf = pcall(function() local f = self:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.stringID end)
       if okv and KC.duel(vf) then return end
       if okv then KC.note_hit(KC.CFG.player_faction, vf) end
-      local NM = rawget(_G, "KMM_Nemesis"); if NM and NM.on_player_hit then pcall(NM.on_player_hit, self, attacker) end   -- память мира об игроке
+      local NM = rawget(_G, "KMM_Nemesis"); if NM and NM.on_player_hit then pcall(NM.on_player_hit, self, attacker) end   -- the world's memory of the player
       if okv and vf and KC.S.F[vf] and vf ~= KC.CFG.player_faction then
         local day = KC.game_day() or KC.DAY
         local key = "p|" .. vf
@@ -438,7 +438,7 @@ function KC.on_hit(self, _, _, attacker)
   local okf, fid = pcall(function() local f = attacker:getFaction(); local gd = f and (f:getData() or f.data); return gd and gd.stringID end)
   if okf and KC.duel(fid) then return end
   if okf then KC.note_hit(fid, KC.CFG.player_faction) end
-  if okf and fid and fid ~= KC.CFG.player_faction then local NM = rawget(_G, "KMM_Nemesis"); if NM and NM.on_player_attacked then pcall(NM.on_player_attacked, fid) end end   -- должник приходит на помощь
+  if okf and fid and fid ~= KC.CFG.player_faction then local NM = rawget(_G, "KMM_Nemesis"); if NM and NM.on_player_attacked then pcall(NM.on_player_attacked, fid) end end   -- the debtor comes to help
   if not (okf and fid and KC.S.F[fid]) or fid == KC.CFG.player_faction then return end
   local day = KC.game_day() or KC.DAY
   if KC.last_hit[fid] and day - KC.last_hit[fid] < 1 then return end
@@ -447,10 +447,10 @@ function KC.on_hit(self, _, _, attacker)
   KC.emit({ type = "attack_on_player", a = fid, b = KC.CFG.player_faction, text = string.format("%s attacked the Nameless.", KC.name(fid)) })
 end
 
--- PERSIST (2026-11-13): в игровой сессии 21:00:40 загрузка сейва дала «no v1 state», хотя ключ в quick.save есть
--- (600 КБ, офлайн loadstring читает его без ошибок). Поэтому: (1) три способа чтения sdata + диагностика в лог;
--- (2) запасная копия в файле по имени сейва (SaveManager) — читается, если из сейва достать не удалось.
-KC.PST = { DIR = KMM_ROOT("C:/KenshiModMap/state/") }   -- (local объявлен перед on_tick) одна локаль: в главном чанке предел 200 локалей Lua 5.1
+-- PERSIST (2026-11-13): in the game session of 21:00:40 a save load gave "no v1 state", although the key is in quick.save
+-- (600 KB, offline loadstring reads it without errors). Therefore: (1) three ways to read sdata + diagnostics in the log;
+-- (2) a backup copy in a file named after the save (SaveManager) - read if it could not be taken from the save.
+KC.PST = { DIR = KMM_ROOT("C:/KenshiModMap/state/") }   -- (local declared before on_tick) one local: the main chunk has a limit of 200 Lua 5.1 locals
 function KC.PST.save_ids()
   local ids = {}
   pcall(function()
@@ -480,22 +480,22 @@ function KC.PST.sdata_get(gd, key)
   pcall(function() diag[#diag + 1] = "has=" .. tostring(gd.sdata:has(key)) end)
   return nil, table.concat(diag, " ")
 end
--- SAVE-PARTS (2026-11-18): строка sdata при чтении в KenshiLua обрезается до 4095 байт (сессия 17.11 21:24: «deserialize failed:
--- len=4095», а в quick.save ключ лежит целиком, ~650 КБ), и мир держался на запасных файлах state/<имя>.kmmstate, которые
--- писались и под именем прошлой загруженной игры (currentGame): сейв «Horus 5» получил мир другой партии.
--- Теперь состояние пишется частями по PART байт: kmm_conductor_state.1..N + индекс kmm_conductor_state.idx =
--- "p1;n=N;len=L;tok=T"; читается по индексу со сверкой длины каждой части. Прежний ключ целиком больше не пишется (пустая
--- строка: сейв не растёт вдвое); старые сейвы читаются как раньше. Метка tok (она же S.tok) связывает сейв с запасным
--- файлом: файл и last.kmmstate берутся, только если метка совпала. Файл пишется только под именем записываемого сейва.
+-- SAVE-PARTS (2026-11-18): the sdata string is cut to 4095 bytes when read in KenshiLua (session 17.11 21:24: "deserialize failed:
+-- len=4095", while in quick.save the key is whole, ~650 KB), and the world was held by the backup files state/<name>.kmmstate, which
+-- were also written under the name of the previous loaded game (currentGame): the save "Horus 5" got the world of another run.
+-- Now the state is written in parts of PART bytes: kmm_conductor_state.1..N + the index kmm_conductor_state.idx =
+-- "p1;n=N;len=L;tok=T"; it is read by the index with a length check of each part. The old whole key is no longer written (an empty
+-- string: the save does not double in size); old saves are read as before. The tok mark (also S.tok) ties the save to the backup
+-- file: the file and last.kmmstate are taken only if the mark matched. The file is written only under the name of the save being written.
 KC.PST.PART = 4000
 function KC.PST.sget(gd, key)
   local ok, v = pcall(function() return gd.sdata[key] end)
   if ok and type(v) == "string" then return v end
   return nil
 end
--- Сейв до SAVE-PARTS (метки нет): ключ целиком читается обрезанным до 4095 байт — это начало состояния того же сейва.
--- Файл (и last.kmmstate) принимается, только если начинается с этих байт (проверено на сейвах 17.11: начало различает
--- Horus 3/4/5 и autosave1, файлы другой партии не совпадают ни с одним сейвом кампании).
+-- A save before SAVE-PARTS (no mark): the whole key is read cut to 4095 bytes - this is the start of the state of the same save.
+-- The file (and last.kmmstate) is accepted only if it begins with these bytes (checked on saves of 17.11: the start tells apart
+-- Horus 3/4/5 and autosave1, files of another run match no campaign save).
 function KC.PST.prefix_ok(fs)
   local pre = KC.PST.want_prefix
   return not pre or (type(fs) == "string" and fs:sub(1, #pre) == pre)
@@ -506,7 +506,7 @@ function KC.PST.parse_idx(s)
   if not n then return nil end
   return { n = tonumber(n), len = tonumber(len), tok = tok }
 end
-function KC.PST.parts_get(gd)   -- строка, индекс | nil, индекс|nil, причина
+function KC.PST.parts_get(gd)   -- string, index | nil, index|nil, reason
   local I = KC.PST.parse_idx(KC.PST.sget(gd, KC.STATE_KEY .. ".idx"))
   if not I then return nil, nil, "no index" end
   local P, out = KC.PST.PART, {}
@@ -519,21 +519,21 @@ function KC.PST.parts_get(gd)   -- строка, индекс | nil, индек�
   end
   return table.concat(out), I
 end
-function KC.PST.parts_put(gd, str, tok)   -- -> число частей
+function KC.PST.parts_put(gd, str, tok)   -- -> number of parts
   local P = KC.PST.PART
   local n = math.max(1, math.ceil(#str / P))
   local old = KC.PST.parse_idx(KC.PST.sget(gd, KC.STATE_KEY .. ".idx"))
   for i = 1, n do gd.sdata[KC.STATE_KEY .. "." .. i] = str:sub((i - 1) * P + 1, i * P) end
-  if old then for i = n + 1, old.n do gd.sdata[KC.STATE_KEY .. "." .. i] = "" end end   -- хвост прошлой записи
+  if old then for i = n + 1, old.n do gd.sdata[KC.STATE_KEY .. "." .. i] = "" end end   -- tail of the previous write
   gd.sdata[KC.STATE_KEY .. ".idx"] = string.format("p1;n=%d;len=%d;tok=%s", n, #str, tok)
   return n
 end
--- BRAWL (2026-11-14, плейтест: в Монгреле избили Guild of Surgeons и Iron Company — кто?): драки NPC с NPC пишутся в debug.log,
--- не чаще раза в 0.5 с и раза в игровой день на пару фракций. Только лог, на мир не влияет.
+-- BRAWL (2026-11-14, playtest: in Mongrel Guild of Surgeons and Iron Company were beaten - by whom?): NPC-vs-NPC fights are written to debug.log,
+-- no more than once per 0.5 s and once per game day per faction pair. Log only, does not affect the world.
 KC.PST.brawl_last, KC.PST.brawl_seen = 0, {}
-KC.PST.walls = {}   -- T-007: пара фракций (по алфавиту) -> { day, town } — драка внутри стен в этот игровой день (для строки дела в KMM_Deeds)
--- T-007 (шаг 1, замер): in_town <город> — обе стороны в радиусе стен города из town_info (params.walls_r; getRadius() движка пробуется в KMM_Traces gate_point)
-function KC.PST.in_walls(x1, z1, x2, z2)   -- -> имя города или nil; только города со стенами (KC.WALLED), радиус — KC.town_walls_r
+KC.PST.walls = {}   -- T-007: faction pair (alphabetical) -> { day, town } - a fight inside the walls on this game day (for the deed line in KMM_Deeds)
+-- T-007 (step 1, measurement): in_town <town> - both sides within the town wall radius from town_info (params.walls_r; the engine getRadius() is tried in KMM_Traces gate_point)
+function KC.PST.in_walls(x1, z1, x2, z2)   -- -> town name or nil; only walled towns (KC.WALLED), radius - KC.town_walls_r
   local ti = KC.CFG and KC.CFG.town_info
   if not (ti and x1 and x2) then return nil end
   local best, bd
@@ -578,7 +578,7 @@ function KC.PST.brawl(victim, attacker)
   KC.sub_log(string.format("brawl: %s hit %s near %s (model rel %s)%s", tostring(an), tostring(vn), tostring(near), tostring(okr and r or "?"),
     inw and (" in_town " .. inw) or ""))
 end
-function KC.PST.fp()   -- отпечаток партии: имена персонажей игрока (отсортированы); нужен, чтобы last.kmmstate не подхватил чужую партию
+function KC.PST.fp()   -- run fingerprint: names of the player's characters (sorted); needed so that last.kmmstate does not pick up another run
   local names = {}
   pcall(function()
     local pcs = getPlayerInterface():getAllPlayerCharacters()
@@ -587,22 +587,22 @@ function KC.PST.fp()   -- отпечаток партии: имена персо
   table.sort(names)
   return names
 end
-function KC.PST.fp_match(a, b)   -- совпало >= половины имён меньшего списка (наём/гибель бойцов между сейвами не мешает)
+function KC.PST.fp_match(a, b)   -- >= half of the names of the smaller list matched (hiring/death of fighters between saves does not interfere)
   if type(a) ~= "table" or type(b) ~= "table" or #a == 0 or #b == 0 then return false end
   local set, hit = {}, 0
   for _, n in ipairs(a) do set[n] = true end
   for _, n in ipairs(b) do if set[n] then hit = hit + 1 end end
   return hit * 2 >= math.min(#a, #b)
 end
--- PERSIST-2 (2026-11-14): если ни сейв, ни файл по имени сейва не дали состояние, на первом тике с персонажами игрока
--- пробуем state/last.kmmstate (последнее сохранение): берём, только если отпечаток партии совпал и состояние не «из будущего».
+-- PERSIST-2 (2026-11-14): if neither the save nor the file named after the save gave a state, on the first tick with player characters
+-- we try state/last.kmmstate (the last save): taken only if the run fingerprint matched and the state is not "from the future".
 function KC.PST.adopt_last(day)
   if not KC.PST.want_last then return end
   local fp = KC.PST.fp()
-  if #fp == 0 then return end   -- персонажи ещё не загружены: ждём следующий тик
+  if #fp == 0 then return end   -- characters are not loaded yet: wait for the next tick
   KC.PST.want_last = nil
   local derr = KC.PST.deser_err; KC.PST.deser_err = nil
-  if derr then KC.log(derr .. " (save and state files; last-file is the last fallback)") end   -- запасные пути сейва не помогли
+  if derr then KC.log(derr .. " (save and state files; last-file is the last fallback)") end   -- the fallback save paths did not help
   local cands = {}
   if KC.PST.want_cg then cands[#cands + 1] = { id = KC.PST.want_cg, label = "file:" .. KC.PST.want_cg .. " (epoch load)" } end
   cands[#cands + 1] = { id = "last", label = "last-file" }
@@ -637,11 +637,11 @@ function KC.PST.on_epoch(ep)
   KC.PST.want_last, KC.PST.want_cg = true, id
   KC.guard_log(string.format("epoch %s load: waiting for the party (currentGame=%s)", tostring(ep), tostring(cg)))
 end
--- T-001 G (23.11): save/load открыты всегда — аварийный выключатель модуля (runtime_off) на сессию не теряет его состояние в сейве.
--- Признаки в debug.log: «state saved N parts tag=… name=… currentGame=…» и «loaded via index (N parts) tag=…». Имя сейва
--- (SaveManager.name) в колбэке serialise не проверить (колбэка SaveManager::save в KenshiLua нет; 17.11 quicksave писался как
--- «Horus 2»): рядом с файлом состояния пишется <имя>.kmmtok с меткой; при загрузке метка файла <currentGame> сверяется с меткой
--- сейва -> «name check … match|lag|none». Файл состояния и так берётся только при совпадении метки (PST.on_load).
+-- T-001 G (23.11): save/load are always open - the module emergency switch (runtime_off) does not lose its state in the save for the session.
+-- Signs in debug.log: "state saved N parts tag=... name=... currentGame=..." and "loaded via index (N parts) tag=...". The save name
+-- (SaveManager.name) cannot be checked in the serialise callback (there is no SaveManager::save callback in KenshiLua; on 17.11 a quicksave was written as
+-- "Horus 2"): next to the state file a <name>.kmmtok with the mark is written; on load the file's mark <currentGame> is compared with the save's mark
+-- -> "name check ... match|lag|none". The state file is taken only if the marks match anyway (PST.on_load).
 function KC.PST.sm_names()
   local nm, cg = "?", "?"
   pcall(function()
@@ -670,15 +670,15 @@ function KC.PST.on_serialise(_, gameData)
   if not okz then KC.log("serialise failed: " .. tostring(str)); return end
   local ok, np = pcall(KC.PST.parts_put, gameData, str, tok)
   if ok then
-    pcall(function() gameData.sdata[KC.STATE_KEY] = "" end)   -- целиком больше не пишем (читается только 4095 байт)
+    pcall(function() gameData.sdata[KC.STATE_KEY] = "" end)   -- the whole key is no longer written (only 4095 bytes are read)
   else
     KC.log("serialise into save parts failed: " .. tostring(np))
-    local okw, err = pcall(function() gameData.sdata[KC.STATE_KEY] = str end)   -- прежний путь: сейв не остаётся без состояния
+    local okw, err = pcall(function() gameData.sdata[KC.STATE_KEY] = str end)   -- the old path: the save is not left without state
     if not okw then KC.log("serialise into save failed: " .. tostring(err)) end
   end
   local ids, wrote = KC.PST.save_ids(), {}
   for _, id in ipairs(ids) do
-    if ids[id] == "name" then   -- только записываемый сейв; currentGame — прошлая загруженная игра (17.11: «Horus 5» получил чужой мир)
+    if ids[id] == "name" then   -- only the save being written; currentGame is the previously loaded game (17.11: "Horus 5" got a foreign world)
       local okf, f = pcall(io.open, KC.PST.DIR .. id .. ".kmmstate", "w")
       if okf and f then pcall(function() f:write(str) end); f:close(); wrote[#wrote + 1] = ids[id] .. "=" .. id end
       local okt, ft = pcall(io.open, KC.PST.DIR .. id .. ".kmmtok", "w")
@@ -700,12 +700,12 @@ function KC.PST.on_load(_, gameData)
   KC.PST.want_tok = I and I.tok ~= "" and I.tok or nil
   KC.PST.want_prefix = nil
   KC.PST.deser_err = nil
-  local derr   -- «deserialize failed» пишется, только если запасные пути тоже не дали состояние (adopt_last)
+  local derr   -- "deserialize failed" is written only if the fallback paths also gave no state (adopt_last)
   if sp then
     v, derr = KC.deserialize(sp, true)
     how = string.format("index (%d parts)", I.n)
   end
-  if not v then   -- сейв до SAVE-PARTS: ключ целиком (читается, только если он короче 4096 байт)
+  if not v then   -- a save before SAVE-PARTS: the whole key (read only if shorter than 4096 bytes)
     local s, h = KC.PST.sdata_get(gameData, KC.STATE_KEY)
     local e2
     if s then v, e2 = KC.deserialize(s, true); derr = derr or e2 end

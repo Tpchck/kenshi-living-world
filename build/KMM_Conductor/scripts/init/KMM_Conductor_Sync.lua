@@ -1,29 +1,29 @@
 -- KMM_Conductor_Sync: part of KMM_Conductor (world conductor), run by KC._BOOT in KMM_Conductor.lua
--- Часть дирижёра мира (KMM_Conductor.lua собирает части и регистрирует события). 1-я строка ASCII: имя чанка в тестах.
--- Здесь: связь с ядром: материализация в игре, кампании ванильного ИИ (L2.camp), RELSYNC (GL.rs_*), CORESYNC (GL.cs_*),
--- запись отношений, смерть/плен лидеров вне видимости, союзные отряды, scan_loaded.
--- Код части выполняется не при загрузке файла, а в KC._BOOT() в порядке KC._PARTS (как шёл бы единый файл),
--- когда загружены все части — порядок загрузки файлов KenshiLua не важен.
+-- A part of the world conductor (KMM_Conductor.lua assembles the parts and registers events). Line 1 is ASCII: the chunk name in tests.
+-- Here: the link with the core: materialization in game, campaigns of the vanilla AI (L2.camp), RELSYNC (GL.rs_*), CORESYNC (GL.cs_*),
+-- writing relations, death/capture of leaders out of sight, allied squads, scan_loaded.
+-- The part's code runs not at file load but in KC._BOOT() in KC._PARTS order (as a single file would),
+-- once all parts are loaded - the KenshiLua file load order does not matter.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
-local KC = rawget(_G, "KMM_C_INT")   -- общее пространство имён частей дирижёра (бывшие локали главного чанка: KC.<имя>)
+local KC = rawget(_G, "KMM_C_INT")   -- shared namespace of the conductor parts (former locals of the main chunk: KC.<name>)
 if type(KC) ~= "table" then KC = { _SEG = {} }; _G.KMM_C_INT = KC end
-if KC._booted then KC._SEG, KC._booted = {}, false end   -- повторная загрузка скриптов: собрать части заново
+if KC._booted then KC._SEG, KC._booted = {}, false end   -- scripts reloaded: collect the parts again
 KC._SEG.Sync = function()
----------------------------------------------------------------------------------------------- материализация в игре
+---------------------------------------------------------------------------------------------- materialization in game
 function KC.faction_obj(fid)
   local ok, f = pcall(function() return getGameWorld().factionMgr:getFactionByStringID(fid) end)
   return ok and f or nil
 end
--- NATIVE_MAP п.2/п.5: родные кампании движка (FACTION_CAMPAIGN) по решению дирижёра и родные флаги RelationData. Всё полями L2.camp (лимит 200 локалей).
--- Данные: campaigns.json (tools/conductor/gen_campaigns.py): у фракции-владельца списки assault/raid/reinforce. Нативные вызовы под крэш-сторожем:
--- до первого вызова сессии пишется state/probe_<имя>.lock, после успеха удаляется; lock при старте = крэш -> state/probe_<имя>.off, метод выключен навсегда.
--- Событие, для которого запущена родная кампания, получает native=true (колонну Traces для него ставить не нужно).
+-- NATIVE_MAP items 2/5: native engine campaigns (FACTION_CAMPAIGN) by the conductor's decision and native RelationData flags. All as L2.camp fields (limit of 200 locals).
+-- Data: campaigns.json (tools/conductor/gen_campaigns.py): the owner faction has lists assault/raid/reinforce. Native calls under a crash guard:
+-- before the first call of a session state/probe_<name>.lock is written, after success it is deleted; a lock at start = a crash -> state/probe_<name>.off, the method is off for good.
+-- An event for which a native campaign is started gets native=true (no Traces column is needed for it).
 do
 local CA = {}
 KC.L2.camp = CA
 CA.PROBE = {}
 function CA.CP() return KC.P.campaign or {} end
-function CA.off_now() return KC.GL.h_live(CA, "OFF") end   -- HEALTH: пауза реестра истекла -> снова в работе
+function CA.off_now() return KC.GL.h_live(CA, "OFF") end   -- HEALTH: the registry pause expired -> back to work
 function CA.log(msg) pcall(function() _G.KMM_Conductor.guard_log("campaign: " .. tostring(msg)) end) end
 function CA.probe_ok(x)
   local st = CA.PROBE[x]
@@ -46,14 +46,14 @@ function CA.probe_ok(x)
   end
   return st
 end
-function CA.probe_call(x, fn, ctx)   -- ctx: строка -> одна строка лога «campaign: <x> ok|FAIL <ctx>» (B8, маркер session_report)
+function CA.probe_call(x, fn, ctx)   -- ctx: a string -> one log line "campaign: <x> ok|FAIL <ctx>" (B8, a session_report marker)
   if not CA.probe_ok(x) then return false end
   local lock = (CA.CP().sdir or KMM_ROOT("C:/KenshiModMap/state/")) .. "probe_" .. x .. ".lock"
   local first = not CA.PROBE[x .. "#done"]
   if first then pcall(function() local f = io.open(lock, "w"); if f then f:write(tostring(os.time())); f:close() end end) end
   local ok, er = pcall(fn)
   if first then
-    pcall(os.remove, lock); CA.PROBE[x .. "#done"] = true   -- Lua-ошибка не крэш: lock снимаем (нативный крэш lock оставит)
+    pcall(os.remove, lock); CA.PROBE[x .. "#done"] = true   -- a Lua error is not a crash: we remove the lock (a native crash leaves the lock)
     if not ok then CA.log(x .. " first call failed (lua error): " .. tostring(er)) end
   end
   if ctx then CA.log(x .. (ok and " ok " or " FAIL ") .. tostring(ctx) .. (ok and "" or (": " .. tostring(er)))) end
@@ -67,7 +67,7 @@ function CA.data()
   end
   return CA.D
 end
-function CA.pick(fid, kinds, maxf, tech)   -- sid кампании фракции нужного вида (без world state, не больше maxf бойцов; tech: не выше уровня города игрока)
+function CA.pick(fid, kinds, maxf, tech)   -- sid of a faction campaign of the needed kind (without world state, no more than maxf fighters; tech: not above the player's town level)
   local D = CA.data()
   local e = D and D.factions[fid]
   if not e then return nil end
@@ -108,8 +108,8 @@ function CA.note(fid)
   N.d[#N.d + 1] = KC.DAY
   while #N.d > 12 do table.remove(N.d, 1) end
 end
--- запуск одной родной кампании фракции fid на город target (объект движка), дом home; false при любом сбое
-function CA.fire(fid, sid, target, home, tag)   -- tag: подпись в маркере «campaign: triggerCampaign ok|FAIL <tag> fid sid» (по умолчанию native)
+-- start of one native campaign of faction fid on town target (an engine object), home home; false on any failure
+function CA.fire(fid, sid, target, home, tag)   -- tag: label in the marker "campaign: triggerCampaign ok|FAIL <tag> fid sid" (native by default)
   local gw = getGameWorld()
   local fo = gw.factionMgr:getFactionByStringID(fid)
   local D = CA.data()
@@ -120,7 +120,7 @@ function CA.fire(fid, sid, target, home, tag)   -- tag: подпись в мар
   return CA.probe_call("triggerCampaign", function() fo.warMgr:triggerCampaign(target, gd, G.min_time or 0, G.max_time or 0, home or target, false, fo) end,
     (tag or "native") .. " " .. tostring(fid) .. " " .. tostring(sid))
 end
--- U2: фазы CampaignInstance::currentPhase (Campaign.h, enum Phase; как в KMM_Siege.PH) и чтение FactionWarMgr.activeCampaigns
+-- U2: phases of CampaignInstance::currentPhase (Campaign.h, enum Phase; as in KMM_Siege.PH) and reading FactionWarMgr.activeCampaigns
 CA.PH = { GATHERING = 0, ASSAULTING = 1, RETREATING = 2, VICTORY = 3, ASSAULT_2_HAPPY = 4, ASSAULT_2_ANGRY = 5 }
 CA.PHN = {}; for k, v in pairs(CA.PH) do CA.PHN[v] = k end
 function CA.phase_num(v)
@@ -130,7 +130,7 @@ function CA.phase_num(v)
   local E = rawget(_G, "Phase")
   if type(E) == "table" then for k, ev in pairs(E) do if ev == v and CA.PH[k] then return CA.PH[k] end end end
 end
-function CA.camps_of(fo_or_fid)   -- { {id, ph, enemy, mp}... } активные кампании фракции (lektor: # и индекс); ошибка движка - наверх
+function CA.camps_of(fo_or_fid)   -- { {id, ph, enemy, mp}... } active campaigns of a faction (lektor: # and index); an engine error goes up
   local fo = (type(fo_or_fid) == "string") and getGameWorld().factionMgr:getFactionByStringID(fo_or_fid) or fo_or_fid
   local l = fo and fo.warMgr and fo.warMgr.activeCampaigns
   local out = {}
@@ -144,14 +144,14 @@ function CA.camps_of(fo_or_fid)   -- { {id, ph, enemy, mp}... } активные
   end
   return out
 end
--- U2: рейд на базу игрока = родная кампания движка (путь CA.pick/CA.fire/CA.note, как CA.try и осады KMM_Siege).
--- Запуск только рядом с игроком (зона базы загружена); цель - ближайший к базе город фракции игрока в FactionWarMgr игрока (? игра: поведение
--- getNearestTown для аванпоста игрока не видели). Привязка к CampaignInstance сразу после fire (новый id в activeCampaigns, enemy строго = игрок),
--- иначе - в опросе. Опрос CA.base_step из on_tick раз в player_base.poll_seconds (~30 с реального времени), дни - игровые (KC.game_day):
---   RETREATING -> repelled; VICTORY/ASSAULT_2_HAPPY -> sacked (игрок был у базы) | unattended (никого не было); кампания исчезла посреди штурма ->
---   repelled/unattended по присутствию; исчезла в GATHERING -> рейд рассыпался, без исхода.
--- Одно событие на рейд: base_campaign при привязке; кампания так и не появилась за bind_days -> base_raid (старый путь Traces). Если кампания
--- была привязана, рейда Traces не будет никогда (сбой движка/таймаут - просто конец без исхода). Состояние S.bcamp (в сейве).
+-- U2: a raid on the player's base = a native engine campaign (path CA.pick/CA.fire/CA.note, like CA.try and the KMM_Siege sieges).
+-- Start only near the player (the base zone is loaded); the target is the town of the player's faction nearest to the base in the player's FactionWarMgr (? game: the behaviour of
+-- getNearestTown for a player outpost has not been seen). Binding to the CampaignInstance right after fire (a new id in activeCampaigns, enemy strictly = the player),
+-- otherwise in the poll. CA.base_step is polled from on_tick every player_base.poll_seconds (~30 s of real time), days are game days (KC.game_day):
+--   RETREATING -> repelled; VICTORY/ASSAULT_2_HAPPY -> sacked (the player was at the base) | unattended (nobody was there); the campaign vanished in the middle of the assault ->
+--   repelled/unattended by presence; vanished in GATHERING -> the raid fell apart, no outcome.
+-- One event per raid: base_campaign at binding; the campaign never appeared within bind_days -> base_raid (the old Traces path). If the campaign
+-- was bound, there will never be a Traces raid (an engine failure/timeout is just an end without outcome). State S.bcamp (in the save).
 function CA.blog(msg) CA.log("base " .. tostring(msg)) end
 function CA.today() return KC.game_day() or KC.DAY end
 function CA.base_text(fid, why)
@@ -159,7 +159,7 @@ function CA.base_text(fid, why)
   return string.format("%s %s marching on the Nameless settlement (%s).", KC.name(fid), KC.verb(fid, "is", "are"),
     why == "need" and "they are desperate" or why == "revenge" and "for revenge" or "for its riches")
 end
-function CA.base_bind(R, list)   -- новая кампания фракции против игрока (не из pre); true = привязана, событие base_campaign
+function CA.base_bind(R, list)   -- a new campaign of a faction against the player (not from pre); true = bound, event base_campaign
   local pf = KC.CFG.player_faction
   local pre = {}; for _, id in ipairs(R.pre or {}) do pre[id] = true end
   for _, e in ipairs(list) do
@@ -246,16 +246,16 @@ function CA.base_drop(fid, why)
   if ok and res then CA.blog("raid of " .. tostring(fid) .. " dropped before it cost anything: " .. res) end
   return ok and res or nil, ok and tech or nil, ok and tsrc or nil, vp
 end
-function CA.base_try(fid, why, in_vp, in_tech, in_tsrc)   -- true = кампания запущена (событие даст привязка или фолбэк); false = звать старый путь base_raid
+function CA.base_try(fid, why, in_vp, in_tech, in_tsrc)   -- true = campaign started (the event comes from binding or the fallback); false = call the old base_raid path
   local G, PB = CA.CP(), KC.P.player_base or {}
   local B, pf = KC.S.base, KC.CFG.player_faction
   if PB.native == false or G.enabled == false or CA.off_now() or CA.PROBE["triggerCampaign"] == false then return false, "native off" end
   if not (B and B.x and pf and KC.S.F[fid]) or KC.S.bcamp then return false, "busy or no base" end
   if KC.PACT and KC.PACT.held and KC.PACT.held(fid) then KC.PACT.skip("pact_base_skip"); return false, "pact held" end
   local tx, tz = B.x, B.z
-  if why == "ore" then local OB = KC.BASE_ORE and KC.BASE_ORE(); if OB and OB.x and OB.z then tx, tz = OB.x, OB.z end end   -- ORE4: рейд за железом - к руднику
+  if why == "ore" then local OB = KC.BASE_ORE and KC.BASE_ORE(); if OB and OB.x and OB.z then tx, tz = OB.x, OB.z end end   -- ORE4: a raid for iron - to the mine
   local ok, res, rw = pcall(function()
-    if not CA.near_player(tx, tz, G.load_radius or 15000) then return false, "player far" end   -- незагруженная зона: поведение очереди не проверено
+    if not CA.near_player(tx, tz, G.load_radius or 15000) then return false, "player far" end   -- unloaded zone: queue behaviour not verified
     if not CA.limits_ok(fid) then return false, "campaign limits" end
     local D = CA.data()
     if not (D and D.factions[fid]) then return false, "no FACTION_CAMPAIGN" end
@@ -283,7 +283,7 @@ function CA.base_try(fid, why, in_vp, in_tech, in_tsrc)   -- true = кампан
     KC.S.bcamp = R
     KC.S.stats.base_campaigns = (KC.S.stats.base_campaigns or 0) + 1
     CA.blog(string.format("fired %s %s day %s (%s)", tostring(fid), tostring(sid), tostring(R.day), tostring(why)))
-    local okb, er = pcall(function() CA.base_bind(R, CA.camps_of(fid)) end)   -- сразу: ванильный рейд может кончиться раньше следующего опроса
+    local okb, er = pcall(function() CA.base_bind(R, CA.camps_of(fid)) end)   -- at once: a vanilla raid may end before the next poll
     if not okb then CA.blog("bind error (poll will retry): " .. tostring(er)) end
     return true
   end)
@@ -291,7 +291,7 @@ function CA.base_try(fid, why, in_vp, in_tech, in_tsrc)   -- true = кампан
   if not res then CA.blog("not launched (" .. tostring(rw) .. ") -> Traces raid " .. tostring(fid)) end
   return res and true or false, rw
 end
-function CA.base_end(R, why, raid)   -- конец без исхода; raid = кампания так и не появилась -> единственное событие рейда base_raid (Traces)
+function CA.base_end(R, why, raid)   -- end without outcome; raid = the campaign never appeared -> the only raid event base_raid (Traces)
   KC.S.bcamp = nil
   if raid and R.st == "fired" and KC.S.F[R.fid] and KC.S.F[R.fid].alive then
     CA.blog("lost " .. tostring(R.fid) .. " (" .. tostring(why) .. ") -> Traces raid")
@@ -300,14 +300,14 @@ function CA.base_end(R, why, raid)   -- конец без исхода; raid = �
     CA.blog("ended " .. tostring(R.fid) .. " (" .. tostring(why) .. "), no Traces raid")
   end
 end
-function CA.base_poll(R)   -- исход по фазе или nil (ждём)
+function CA.base_poll(R)   -- outcome by phase or nil (waiting)
   local PH, PB, B = CA.PH, KC.P.player_base or {}, KC.S.base
   local list = CA.camps_of(R.fid)
   if R.st == "fired" and not CA.base_bind(R, list) then
     if CA.today() - R.day > (PB.bind_days or 2) then return "lost" end
     return nil
   end
-  local hx, hz = R.x or (B and B.x), R.z or (B and B.z)   -- ORE4: рейд за железом - присутствие у рудника
+  local hx, hz = R.x or (B and B.x), R.z or (B and B.z)   -- ORE4: a raid for iron - presence at the mine
   local here = hx and CA.near_player(hx, hz, PB.present_radius or 4000)
   local cur
   for _, e in ipairs(list) do if e.id == R.cid then cur = e; break end end
@@ -315,11 +315,11 @@ function CA.base_poll(R)   -- исход по фазе или nil (ждём)
     if cur.ph ~= R.ph then CA.blog(string.format("phase %s %s -> %s men=%s", R.fid, tostring(CA.PHN[R.ph or -1] or R.ph), tostring(CA.PHN[cur.ph or -1] or cur.ph), tostring(cur.mp))) end
     R.ph, R.mp = cur.ph, cur.mp
   end
-  if here and R.ph and R.ph ~= PH.GATHERING then R.present = true end   -- игрок был у базы во время штурма
+  if here and R.ph and R.ph ~= PH.GATHERING then R.present = true end   -- the player was at the base during the assault
   local ph = R.ph
   if ph == PH.RETREATING then return "repelled" end
   if ph == PH.VICTORY or ph == PH.ASSAULT_2_HAPPY then return R.present and "sacked" or "unattended" end
-  if not cur then   -- endCampaign посреди штурма (люди кончились) или до него
+  if not cur then   -- endCampaign in the middle of the assault (people ran out) or before it
     if ph == PH.ASSAULTING or ph == PH.ASSAULT_2_ANGRY then return R.present and "repelled" or "unattended" end
     return "faded"
   end
@@ -337,7 +337,7 @@ function CA.base_step()
   CA.blog(string.format("outcome %s: %s (phase %s)", tostring(R.fid), how, tostring(CA.PHN[R.ph or -1] or R.ph)))
   if how == "repelled" or how == "sacked" or how == "unattended" then KC.base_result(how, R.fid, true) end
 end
--- ближайший к игроку город цели в радиусе загруженной зоны (raid) либо заданный (capture); возвращает sid, x, z
+-- the target town nearest to the player within the loaded zone radius (raid) or a given one (capture); returns sid, x, z
 function CA.pick_town(o, town)
   local R = CA.CP().load_radius or 15000
   local best, bd, bx, bz
@@ -352,7 +352,7 @@ function CA.pick_town(o, town)
   end
   return best, bx, bz
 end
-function CA.home_pos(fid, bx, bz)   -- свой город фракции, ближайший к цели
+function CA.home_pos(fid, bx, bz)   -- the faction's own town nearest to the target
   local best, hx, hz
   for t in pairs(KC.S.F[fid].towns or {}) do
     local I = KC.CFG.town_info and KC.CFG.town_info[t]
@@ -363,7 +363,7 @@ function CA.home_pos(fid, bx, bz)   -- свой город фракции, бл�
   end
   return { x = hx or bx, y = 0, z = hz or bz }
 end
--- решение дирижёра: фракция fid бьёт по o (a = "raid" | "capture"); true = родная кампания запущена
+-- conductor decision: faction fid hits o (a = "raid" | "capture"); true = a native campaign started
 function CA.try(fid, o, a, town)
   local G = CA.CP()
   if G.enabled == false or CA.off_now() or not KC.S.F[fid] or not KC.S.F[o] then return false end
@@ -372,9 +372,9 @@ function CA.try(fid, o, a, town)
   local ok, res = pcall(function()
     if not CA.data() then return false end
     local t, tx, tz = CA.pick_town(o, town)
-    if not t then return false end   -- незагруженная зона: поведение triggerCampaign неизвестно - только рядом с игроком
+    if not t then return false end   -- unloaded zone: the behaviour of triggerCampaign is unknown - only near the player
     if not CA.data().factions[fid] then return false end
-    if math.random() >= ((a == "capture") and (G.p_capture or 0.25) or (G.p_raid or 0.15)) then return false end   -- бросок только когда запуск возможен (без игрока RNG симуляции не трогаем)
+    if math.random() >= ((a == "capture") and (G.p_capture or 0.25) or (G.p_raid or 0.15)) then return false end   -- the roll only when a start is possible (without the player the simulation RNG is not touched)
     local sid, kind = CA.pick(fid, a == "capture" and { "assault", "raid" } or { "raid", "assault" }, G.max_forces or 30)
     if not sid then return false end
     local gw = getGameWorld()
@@ -389,7 +389,7 @@ function CA.try(fid, o, a, town)
     KC.P._ncur = { a = fid, b = o, day = KC.DAY }
     KC.emit({ type = "native_campaign", a = fid, b = o, town_sid = t, town_name = KC.TOWN_NAME[t] or t, campaign = sid, kind = kind, native = true,
            text = string.format("%s marched on %s (%s).", KC.name(fid), KC.TOWN_NAME[t] or t, KC.name(o)) })
-    -- подкрепление: союзник цели с вероятностью q шлёт родную кампанию помощи на тот же город
+        -- reinforcement: an ally of the target with probability q sends a native help campaign to the same town
     local allies = KC.allies_of(o, { defense = true, military = true, vassal = true })
     table.sort(allies, function(x, y) return x.other < y.other end)
     for _, e in ipairs(allies) do
@@ -418,7 +418,7 @@ function CA.try(fid, o, a, town)
   KC.GL.h_ok("KMM_Conductor.campaign")
   return res and true or false
 end
--- родные флаги RelationData по договорам/войне дирижёра (alliance/peaceTreaty/war); declareWar / setNoLongerEnemies при смене состояния
+-- native RelationData flags by the conductor's treaties/war (alliance/peaceTreaty/war); declareWar / setNoLongerEnemies on a state change
 function CA.flags(a, b, fa, fb, v)
   local G = CA.CP()
   if G.relflags == false or KC.GL.h_live(CA, "RELOFF") then return end
@@ -426,13 +426,13 @@ function CA.flags(a, b, fa, fb, v)
   local pe = KC.treaty_between(a, b, "nonaggression") or KC.treaty_between(a, b, "trade")
   local fa_, fb_ = KC.S.F[a], KC.S.F[b]
   local recent = fa_ and fb_ and (KC.DAY - (fa_.last_war or -1e9) < (G.war_days or 60) or KC.DAY - (fb_.last_war or -1e9) < (G.war_days or 60))
-  local war = (not al and not pe and recent and v <= (G.war_rel or -60)) and true or false   -- только реальная война дирижёра, не стартовая вражда
+  local war = (not al and not pe and recent and v <= (G.war_rel or -60)) and true or false   -- only a real conductor war, not the starting enmity
   KC.S.relflag = KC.S.relflag or {}
   local key = a < b and (a .. "|" .. b) or (b .. "|" .. a)
   local code = (al and 1 or 0) + (pe and 2 or 0) + (war and 4 or 0)
   if KC.S.relflag[key] == code or (KC.S.relflag[key] == nil and code == 0) then return end
   local was = KC.S.relflag[key] or 0
-  if type(fa.relations.getRelationData) ~= "function" then return end   -- нет метода (заглушка/другая версия): флаги не пишем, без шума
+  if type(fa.relations.getRelationData) ~= "function" then return end   -- no method (stub/another version): we do not write flags, without noise
   local ok = CA.probe_call("RelationData", function()
     for _, p in ipairs({ { fa, fb }, { fb, fa } }) do
       local rd = p[1].relations:getRelationData(p[2])
@@ -450,16 +450,16 @@ function CA.flags(a, b, fa, fb, v)
   KC.S.relflag[key] = code
 end
 end
--- Q5 (2026-11-15): отношения живут в ядре. Ядро само двигает RelationData.relation на дела (атака, убийство, лечение, плен -
--- колбэк FactionRelations::affectRelations), в каждую сторону своё число; модель S.rel симметрична и целочисленна.
---   GL.rs.seen["a>b"] (на сессию) - что ядро держало при нашем последнем чтении/записи. Разница с getFactionRelation = ванильная
---     дельта: вливается в модель (без dirty_rel - ядро её уже знает), а не затирается. Пары сверяются по кругу, пары игрока чаще.
---   S.relq["a|b"] (a<b, в сейве) - цель модели (с полом COHAB), с которой ядро уже согласовано. Своё изменение дирижёр отдаёт ядру
---     дельтой: setRelation(текущее + (цель - relq)). Первая запись пары (relq нет) - абсолютная, как до Q5 (семя мира, лор).
---   Шина deed (KMM_Deeds) - только подсказка «пару тронули, прочти сейчас»: число берётся из ядра, дело не считается дважды.
---   Ядра нет (офлайн, нет getFactionRelation) - чтение даёт nil и запись идёт абсолютной; ошибка - GL.rs.off до перезапуска.
--- Параметры (необязательно) P.materialize.relsync = { enabled, every_s, batch, player, hot, min_delta, div, mark_every }.
--- HEALTH (2026-11-15): отказы связок ядра — в реестр KMM_Gov через KC.GL.h_down/h_live/h_forever (Base, блок GOALS): пауза и повтор.
+-- Q5 (2026-11-15): relations live in the core. The core itself moves RelationData.relation on deeds (attack, kill, healing, capture -
+-- callback FactionRelations::affectRelations), each direction has its own number; the model S.rel is symmetric and integer.
+--   GL.rs.seen["a>b"] (per session) - what the core held at our last read/write. The difference with getFactionRelation = the vanilla
+--     delta: merged into the model (without dirty_rel - the core already knows it), not overwritten. Pairs are reconciled in a circle, player pairs more often.
+--   S.relq["a|b"] (a<b, in the save) - the model's target (with the COHAB floor) with which the core is already reconciled. The conductor passes its own change
+--     to the core as a delta: setRelation(current + (target - relq)). The first write of a pair (no relq) is absolute, as before Q5 (world seed, lore).
+--   The deed bus (KMM_Deeds) is only a hint "the pair was touched, read now": the number is taken from the core, the deed is not counted twice.
+--   No core (offline, no getFactionRelation) - the read gives nil and the write is absolute; an error - GL.rs.off until restart.
+-- Parameters (optional) P.materialize.relsync = { enabled, every_s, batch, player, hot, min_delta, div, mark_every }.
+-- HEALTH (2026-11-15): failures of the core links go to the KMM_Gov registry through KC.GL.h_down/h_live/h_forever (Base, GOALS block): pause and retry.
 KC.GL.rs = { seen = {}, hot = {}, nhot = 0, i = 1, j = 2, pj = 0, last = -1e9, steps = 0 }
 function KC.GL.rs_st0()
   KC.GL.rs.st = { scan = 0, merged = 0, sum = 0, big = 0, div = 0, maxdiv = 0, maxk = "-", dwr = 0, awr = 0, skip = 0, wrmis = 0, hint = 0 }
@@ -479,7 +479,7 @@ function KC.GL.rs_fail(err)
   else KC.GL.rs_log("relsync disabled until restart (relations written as absolute values): " .. tostring(err)) end
 end
 function KC.GL.rs_key(a, b) if a < b then return a .. "|" .. b end return b .. "|" .. a end
-function KC.GL.rs_target(a, b, v)   -- COHAB (баг Mongrel 14.11): соседи по городу в движке не враги — иначе стража и лавки дерутся в городе
+function KC.GL.rs_target(a, b, v)   -- COHAB (Mongrel bug 14.11): town neighbours are not enemies in the engine - otherwise guards and shops fight in town
   if v < 0 then
     if KC.GL.cohab == nil or KC.GL.cohab_src ~= KC.CFG.cohab then KC.GL.cohab_src = KC.CFG.cohab; KC.GL.cohab = {}; for _, pr in ipairs(KC.CFG.cohab or {}) do KC.GL.cohab[pr[1] .. "|" .. pr[2]] = true; KC.GL.cohab[pr[2] .. "|" .. pr[1]] = true end end
     if KC.GL.cohab[a .. "|" .. b] then return 0, true end
@@ -491,11 +491,11 @@ function KC.GL.rs_get(fa, fb)
   if ok and type(v) == "number" and v == v then return v end
   return nil
 end
-function KC.GL.rs_fresh()   -- другой мир/сейв: числа ядра прошлого мира не сравнивать
+function KC.GL.rs_fresh()   -- another world/save: do not compare the previous world's core numbers
   local R = KC.GL.rs
   if R.for_S ~= KC.S or R.for_E ~= KC.GL.epoch() then R.for_S, R.for_E = KC.S, KC.GL.epoch(); R.seen = {}; R.hot = {}; R.nhot = 0; R.ids = nil; R.vneg = nil end
 end
--- пара: прочесть ядро в обе стороны, влить ванильную дельту в модель; вернуть cur_ab, cur_ba (nil - ядра нет)
+-- pair: read the core in both directions, merge the vanilla delta into the model; return cur_ab, cur_ba (nil - no core)
 function KC.GL.rs_sync(a, b, fa, fb)
   local R, c = KC.GL.rs, KC.GL.rs_cfg()
   KC.GL.rs_fresh()
@@ -505,7 +505,7 @@ function KC.GL.rs_sync(a, b, fa, fb)
   local kab, kba = a .. ">" .. b, b .. ">" .. a
   local sab, sba = R.seen[kab], R.seen[kba]
   local k = KC.GL.rs_key(a, b)
-  if KC.S.relq and KC.S.relq[k] then   -- расхождение модели и ядра (только согласованные пары)
+  if KC.S.relq and KC.S.relq[k] then   -- mismatch of model and core (only reconciled pairs)
     local T = KC.GL.rs_target(a, b, KC.rel(a, b))
     local dv = math.max(math.abs(cab - T), math.abs(cba - T))
     if dv >= (c.div or 5) then R.st.div = R.st.div + 1 end
@@ -513,17 +513,17 @@ function KC.GL.rs_sync(a, b, fa, fb)
   end
   if not (sab and sba) then R.seen[kab], R.seen[kba] = cab, cba; return cab, cba end
   local dab, dba = cab - sab, cba - sba
-  local d = (math.abs(dab) >= math.abs(dba)) and dab or dba   -- ведущая сторона: модель одна на пару
-  if math.abs(d) < (c.min_delta or 1) then return cab, cba end   -- мелочь копится в ядре до целого
+  local d = (math.abs(dab) >= math.abs(dba)) and dab or dba   -- leading side: one model per pair
+  if math.abs(d) < (c.min_delta or 1) then return cab, cba end   -- a trifle accumulates in the core until a whole number
   local m = d >= 0 and math.floor(d + 0.5) or -math.floor(-d + 0.5)
   local old = KC.rel(a, b)
   local nv = KC.clamp(old + m, -100, 100)
   KC.S.rel[a] = KC.S.rel[a] or {}; KC.S.rel[b] = KC.S.rel[b] or {}
   KC.S.rel[a][b], KC.S.rel[b][a] = nv, nv
-  if KC.S.relq and KC.S.relq[k] then KC.S.relq[k] = KC.S.relq[k] + (nv - old) end   -- база согласования сдвигается вместе с ядром
+  if KC.S.relq and KC.S.relq[k] then KC.S.relq[k] = KC.S.relq[k] + (nv - old) end   -- the reconciliation base shifts together with the core
   R.seen[kab], R.seen[kba] = cab, cba
   R.st.merged = R.st.merged + 1; R.st.sum = R.st.sum + math.abs(d)
-  if m < 0 then R.vneg = R.vneg or {}; R.vneg[k] = { day = KC.DAY, sum = -m } end   -- ванильное ухудшение пары (убийства, нападения): модель не дублирует его своим -N
+  if m < 0 then R.vneg = R.vneg or {}; R.vneg[k] = { day = KC.DAY, sum = -m } end   -- a vanilla worsening of the pair (kills, attacks): the model does not duplicate it with its own -N
   if math.abs(d) >= 20 then R.st.big = R.st.big + 1 end
   KC.S.stats.rel_merged = (KC.S.stats.rel_merged or 0) + 1
   if not R.first then
@@ -584,7 +584,7 @@ function KC.rel_delta(a, b, dv, why, one_way, engine_fn)
   R.seen[a .. ">" .. b], R.seen[b .. ">" .. a] = rab, rba
   return true, rab
 end
-function KC.GL.rs_after(a, b, fa, fb, nab, nba)   -- читаем записанное назад: что ядро реально держит (диапазон/обрезка ядра - ?)
+function KC.GL.rs_after(a, b, fa, fb, nab, nba)   -- read back what was written: what the core really holds (the core's range/clipping - ?)
   local R = KC.GL.rs
   local rab, rba = KC.GL.rs_get(fa, fb), KC.GL.rs_get(fb, fa)
   if (rab and math.abs(rab - nab) > 0.01) or (rba and math.abs(rba - nba) > 0.01) then
@@ -593,7 +593,7 @@ function KC.GL.rs_after(a, b, fa, fb, nab, nba)   -- читаем записан
   end
   R.seen[a .. ">" .. b] = rab or nab; R.seen[b .. ">" .. a] = rba or nba
   local G = KC.GL
-  if G.cohab_q and G.cohab_q[a .. "|" .. b] then   -- T-007: пара из ежедневного пола — записана; поднята, если ядро держит >= 0
+  if G.cohab_q and G.cohab_q[a .. "|" .. b] then   -- T-007: a pair from the daily floor - written; raised if the core holds >= 0
     G.cohab_q[a .. "|" .. b] = nil
     if (rab or nab) >= 0 and (rba or nba) >= 0 then G.cohab_raised = (G.cohab_raised or 0) + 1 end
     if not G.cohab_i and not next(G.cohab_q) then G.cohab_note(G.cohab_raised or 0) end
@@ -648,8 +648,8 @@ function KC.WAR.backed(ev, confirm)   -- -> true, why | false, why; confirm = ca
   if ev.mark then return true, ev.mark end
   return false, "no_mark"
 end
--- запись пары из очереди dirty_rel: только дельта к ядру (T-010 п.13: старт отношений пишет KMM_Behavior, рантайм пишет только изменения);
--- абсолютная запись остаётся только как запасной путь без чтения ядра (офлайн / отключённая сверка).
+-- writing a pair from the dirty_rel queue: only a delta to the core (T-010 item 13: the relations start is written by KMM_Behavior, the runtime writes only changes);
+-- an absolute write remains only as a fallback without reading the core (offline / reconciliation off).
 function KC.GL.rs_write(a, b, fa, fb)
   local R = KC.GL.rs
   local cab, cba
@@ -658,7 +658,7 @@ function KC.GL.rs_write(a, b, fa, fb)
     if ok then cab, cba = x, y else KC.GL.rs_fail(x) end
   end
   local v, fl = KC.GL.rs_target(a, b, KC.rel(a, b))
-  local _, member = KC.GL.rs_target(a, b, -1)   -- T-007 S3: пара из cohab - пол 0 и тогда, когда модель >= 0, а ядро ушло ниже ванильным делом
+  local _, member = KC.GL.rs_target(a, b, -1)   -- T-007 S3: a cohab pair - floor 0 also when the model is >= 0 but the core went lower by a vanilla deed
   if fl then KC.S.stats.cohab_floor = (KC.S.stats.cohab_floor or 0) + 1 end
   KC.S.relq = KC.S.relq or {}
   local k = KC.GL.rs_key(a, b)
@@ -697,7 +697,7 @@ function KC.GL.rs_mark()
     R.steps, s.scan, s.merged, s.sum, s.big, s.div, s.maxdiv, s.maxk, s.dwr, s.awr, s.skip or 0, s.wrmis, s.hint, KC.count(KC.S.relq or {})))
   KC.GL.rs_st0()
 end
--- сверка по кругу: подсказки шины, затем пары игрока, затем все пары; раз в every_s секунд
+-- circular reconciliation: bus hints, then player pairs, then all pairs; once per every_s seconds
 function KC.GL.rs_step()
   local R, c = KC.GL.rs, KC.GL.rs_cfg()
   if R.off or c.enabled == false then return end
@@ -734,7 +734,7 @@ function KC.GL.rs_step()
   R.steps = R.steps + 1
   if R.steps == 5 or R.steps % (c.mark_every or 60) == 0 then KC.GL.rs_mark() end
 end
-KC.subscribe("deed", function(ev)   -- подсказка: ядро только что тронуло пару (KMM_Deeds видит affectRelations)
+KC.subscribe("deed", function(ev)   -- hint: the core has just touched a pair (KMM_Deeds sees affectRelations)
   local R = KC.GL.rs
   if R.off or not KC.S or type(ev) ~= "table" then return end
   local a, b = ev.a, ev.b
@@ -742,22 +742,22 @@ KC.subscribe("deed", function(ev)   -- подсказка: ядро только
   local k = KC.GL.rs_key(a, b)
   if not R.hot[k] and R.nhot < 64 then R.hot[k] = true; R.nhot = R.nhot + 1; R.st.hint = R.st.hint + 1 end
 end)
--- S2 (2026-11-15): сила, богатство и владение городами сверяются с ядром (подход Q5: читать порциями, вливать дельту).
---   Сила: Faction:getFactionSize() (запасной счёт - #getActivePlatoons + #getUnloadedPlatoons, он не зависит от загрузки зоны).
---     Первое чтение за сессию - семя; дальше относительная дельта численности вливается в S.F[].strength с весом w_str и
---     потолком cap_str за чтение. Скачок больше jump (загрузка/выгрузка зоны или иная семантика счёта - ?) не вливается: новое семя.
---     Колбэк Faction::destroyPlatoon - только подсказка «прочти фракцию сейчас» и счётчик: число берётся из getFactionSize,
---     потеря не считается дважды.
---     Ревью M1 (двойной счёт, дрейф вверх): (1) рост численности не вливается (w_up=0): ванильный респаун и наши спавны
---     (Traces/Outlaws/Fates/dispatch) из ядра неотличимы, сила растёт регеном модели; рост копится в кредит R.cr, и падение
---     сначала гасит его (свой отряд пришёл и ушёл/погиб - сеть ноль). (2) Падение вливается только при подсказке destroyPlatoon
---     с прошлого чтения (need_hint; без неё - выгрузка зоны/уход). (3) Окно объяснённых потерь R.ex: насколько модель сама уронила
---     силу событиями (засада, KMM_Self, рейд) с прошлого чтения, затухает ex_keep за чтение; вливается только остаток сверх него.
---   Богатство: Faction:getProsperityMultiplier() (ванильное процветание; разбитые отряды его снижают). Относительная дельта
---     множителя вливается в S.F[].wealth (w_wealth, cap_wealth). Абсолют не пишется: шкалы модели и ядра разные (?), только лог расхождения.
---   Города: FactionWarMgr.myTowns фракции - кому город принадлежит в ядре; сверка с S.F[].towns, расхождение - в лог (модель не чинится).
---   Ядра нет (офлайн, методов нет) - чтения дают nil, модель живёт сама. Ошибка в логике - GL.cs.off до перезапуска.
--- Параметры (необязательно) P.materialize.coresync = { enabled, every_s, batch, hot, w_str, cap_str, jump, floor, src,
+-- S2 (2026-11-15): strength, wealth and town ownership are reconciled with the core (the Q5 approach: read in portions, merge the delta).
+--   Strength: Faction:getFactionSize() (fallback count - #getActivePlatoons + #getUnloadedPlatoons, it does not depend on zone loading).
+--     The first read of a session is a seed; after that the relative headcount delta is merged into S.F[].strength with weight w_str and
+--     ceiling cap_str per read. A jump larger than jump (zone load/unload or another count semantics - ?) is not merged: a new seed.
+--     The callback Faction::destroyPlatoon is only a hint "read the faction now" and a counter: the number is taken from getFactionSize,
+--     the loss is not counted twice.
+--     Review M1 (double count, upward drift): (1) headcount growth is not merged (w_up=0): the vanilla respawn and our spawns
+--     (Traces/Outlaws/Fates/dispatch) are indistinguishable from the core, strength grows by the model's regen; growth accumulates in credit R.cr, and a fall
+--     first extinguishes it (our own squad came and left/died - net zero). (2) A fall is merged only with a destroyPlatoon hint
+--     since the previous read (need_hint; without it - zone unload/leaving). (3) The window of explained losses R.ex: how much the model itself dropped
+--     strength by events (ambush, KMM_Self, raid) since the previous read, decays ex_keep per read; only the remainder above it is merged.
+--   Wealth: Faction:getProsperityMultiplier() (vanilla prosperity; broken squads lower it). The relative delta
+--     of the multiplier is merged into S.F[].wealth (w_wealth, cap_wealth). The absolute is not written: the scales of the model and the core differ (?), only a log of the mismatch.
+--   Towns: the faction's FactionWarMgr.myTowns - who owns a town in the core; reconciled with S.F[].towns, a mismatch goes to the log (the model is not fixed).
+--   No core (offline, no methods) - reads give nil, the model lives by itself. An error in the logic - GL.cs.off until restart.
+-- Parameters (optional) P.materialize.coresync = { enabled, every_s, batch, hot, w_str, cap_str, jump, floor, src,
 --   w_up, need_hint, ex_keep, w_wealth, cap_wealth, min_pm, pdiv, towns, tbatch, tmax, pop, tlog_max, mark_every }.
 KC.GL.cs = { seen = {}, pm = {}, hot = {}, nhot = 0, hit = {}, cr = {}, ex = {}, sv = {}, tlog = {}, ntlog = 0, town_owner = {}, i = 0, ti = 0, last = -1e9, steps = 0 }
 function KC.GL.cs_st0()
@@ -775,7 +775,7 @@ function KC.GL.cs_fail(err)
   if p then KC.GL.rs_log("CORESYNC failed, retry in " .. p .. " s (model runs on its own meanwhile): " .. tostring(err))
   else KC.GL.rs_log("CORESYNC disabled until restart (model runs on its own): " .. tostring(err)) end
 end
-function KC.GL.cs_fresh()   -- другой мир/сейв: числа ядра прошлого мира не сравнивать
+function KC.GL.cs_fresh()   -- another world/save: do not compare the previous world's core numbers
   local R = KC.GL.cs
   if R.for_S ~= KC.S or R.for_E ~= KC.GL.epoch() then R.for_S, R.for_E = KC.S, KC.GL.epoch(); R.seen = {}; R.pm = {}; R.hot = {}; R.nhot = 0; R.hit = {}; R.cr = {}; R.ex = {}; R.sv = {}; R.tlog = {}; R.ntlog = 0; R.town_owner = {}; R.ids = nil; R.y = nil end
 end
@@ -784,7 +784,7 @@ function KC.GL.cs_num(fn)
   if ok and type(v) == "number" and v == v then return v end
   return nil
 end
--- численность фракции в ядре: значение для сверки, getFactionSize, число отрядов (nil - нет)
+-- faction headcount in the core: a value for reconciliation, getFactionSize, number of squads (nil - none)
 function KC.GL.cs_size(fo, src)
   local plat = KC.GL.cs_num(function() return #fo:getActivePlatoons() + #fo:getUnloadedPlatoons() end)
   local size = KC.GL.cs_num(function() return fo:getFactionSize() end)
@@ -807,7 +807,7 @@ function KC.GL.cs_one(fid)
     R.seen[fid] = v
     local hint = R.hit[fid]; R.hit[fid] = nil
     local ex, sv = (R.ex[fid] or 0) * (c.ex_keep or 0.5), R.sv[fid]
-    if sv and sv > 0 and f.strength < sv then ex = ex + (sv - f.strength) / sv end   -- модель сама уронила силу с прошлого чтения
+    if sv and sv > 0 and f.strength < sv then ex = ex + (sv - f.strength) / sv end   -- the model itself dropped strength since the previous read
     if old and v ~= old then
       local base = math.max(old, c.floor or 8)
       local r = (v - old) / base
@@ -827,7 +827,7 @@ function KC.GL.cs_one(fid)
           if rl > 0 then
             if not hint and c.need_hint ~= false then st.nohint = st.nohint + 1
             else
-              conf = true   -- Y2: потеря подтверждена (подсказка destroyPlatoon + падение сверх кредита своих спавнов)
+              conf = true   -- Y2: loss confirmed (destroyPlatoon hint + a fall beyond the credit of own spawns)
               un = -math.max(0, rl - ex) * (c.w_str or 0.5)
               ex = math.max(0, ex - rl)
               if un == 0 then st.explained = st.explained + 1 end
@@ -849,7 +849,7 @@ function KC.GL.cs_one(fid)
     end
     R.ex[fid] = ex; R.sv[fid] = f.strength
   end
-  KC.GL.y2_apply(fid, fo, conf)   -- до чтения процветания: эффект вызова ядра попадёт в богатство этим же чтением (один раз)
+  KC.GL.y2_apply(fid, fo, conf)   -- before the prosperity read: the effect of the core call lands in wealth by this same read (once)
   local pm = KC.GL.cs_num(function() return fo:getProsperityMultiplier() end)
   if pm and pm > 0 then
     st.pread = st.pread + 1; st.pmsum = st.pmsum + pm
@@ -869,10 +869,10 @@ function KC.GL.cs_one(fid)
         end
       end
     end
-    if math.abs(f.wealth / math.max(1, f.wealth0 or 1) - pm) >= (c.pdiv or 0.5) then st.pdiv = st.pdiv + 1 end   -- сравнимость шкал - ?
+    if math.abs(f.wealth / math.max(1, f.wealth0 or 1) - pm) >= (c.pdiv or 0.5) then st.pdiv = st.pdiv + 1 end   -- comparability of the scales - ?
   end
 end
--- владение: города, которые ядро числит за фракцией (FactionWarMgr.myTowns), против модели S.F[].towns
+-- ownership: the towns the core assigns to a faction (FactionWarMgr.myTowns) against the model S.F[].towns
 function KC.GL.cs_towns(fid)
   local fo = KC.faction_obj(fid)
   if not fo then return end
@@ -918,7 +918,7 @@ function KC.GL.cs_mark()
     .. KC.GL.y2_mark())
   KC.GL.cs_st0()
 end
--- раз в every_s секунд: подсказки destroyPlatoon, затем batch фракций по кругу и tbatch фракций для городов
+-- once per every_s seconds: destroyPlatoon hints, then batch factions in a circle and tbatch factions for towns
 function KC.GL.cs_step()
   local R, c = KC.GL.cs, KC.GL.cs_cfg()
   if R.off or c.enabled == false or not KC.S then return end
@@ -948,7 +948,7 @@ function KC.GL.cs_tick()
   local ok, err = pcall(KC.GL.cs_step)
   if not ok then KC.GL.cs_fail(err) else KC.GL.h_ok("KMM_Conductor.coresync") end
 end
-function KC.GL.cs_on_destroy(self, platoon)   -- Faction::destroyPlatoon: отряд фракции уничтожен (гибель или уход - ?), прочесть фракцию раньше
+function KC.GL.cs_on_destroy(self, platoon)   -- Faction::destroyPlatoon: a faction squad was destroyed (death or leaving - ?), read the faction earlier
   local R = KC.GL.cs
   if R.off or not KC.S then return end
   local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.off and GVb.off("conductor") then return end   -- runtime_off (wave 3): the model is not kept
@@ -957,24 +957,24 @@ function KC.GL.cs_on_destroy(self, platoon)   -- Faction::destroyPlatoon: отр
   if not (ok and fid and KC.S.F[fid]) then return end
   R.st.lost = R.st.lost + 1
   R.hit[fid] = true
-  pcall(KC.GL.y2_note, fid, platoon)   -- Y2: запомнить шаблон отряда до подтверждения потери (ошибка не трогает подсказку)
+  pcall(KC.GL.y2_note, fid, platoon)   -- Y2: remember the squad template before the loss is confirmed (an error does not touch the hint)
   if not R.hot[fid] and R.nhot < 16 then R.hot[fid] = true; R.nhot = R.nhot + 1; R.st.hot = R.st.hot + 1 end
 end
--- Y2 (2026-11-15): разгром отрядов обескровливает фракцию в ядре. Решение игрока: кого истощать (банды у базы, работорговцы, конкуренты).
---   Рычаг: Faction.diplomatMgr (FactionUniqueSquadManager) -> prosperityMgr:notifySquadDefeated(squadTemplate) (✓код, эффект ?).
---   Когда: только на ПОДТВЕРЖДЁННОЙ потере S2 - подсказка destroyPlatoon + падение численности сверх кредита своих спавнов в cs_one
---     (уход/выгрузка, скачок зоны, гибель собственного спавна, погашенная кредитом, - не зовут). В очередь идёт только Platoon.isDead == true
---     (Platoon.h, ✓код): destroyPlatoon срабатывает и на выгрузке временных отрядов при уходе игрока из зоны - такие не считаются.
---     Число вызовов за чтение не больше числа подтверждённо погибших платунов в очереди.
---   Крэш-сторож: RVA notifySquadDefeated в заголовке вне диапазона класса (?), вызов идёт через KC.L2.camp.probe_call("prosperity")
---     (state/probe_prosperity.lock на первом вызове сессии; lock при старте = прошлая сессия упала -> .off, Y2 выключен навсегда). Шаблон берётся из Platoon.squadTemplate
---     в колбэке (GameData шаблона - статические данные игры), очередь по фракции чистится на каждом чтении и при смене мира.
---   Двойной счёт: Y2 НЕ пишет S.F (ни strength, ни wealth). Сила уже уменьшается веткой S2 по getFactionSize; богатство модели меняется
---     только через чтение процветания CORESYNC в том же cs_one сразу после вызова (дельта getProsperityMultiplier, cap_wealth) - один раз.
---     Если с прошлого чтения процветание ядра уже упало само (ваниль, возможно, сама зовёт notify на гибель отряда - ?), вызов пропускается.
---   Лимиты: per_read за чтение фракции, per_fac_day на фракцию и per_day всего за игровой день. Проба: первый вызов - "probe ok/FAIL".
---     Ошибка вызова - Y2 выключен до перезапуска (сверка живёт). Нет эффекта за noeff_n измеренных вызовов - вызовы прекращаются.
--- Параметры (необязательно) P.materialize.prosperity = { enabled, per_read, per_fac_day, per_day, qmax, noeff_n, eps, vanilla_skip, eps_van }.
+-- Y2 (2026-11-15): destroying squads bleeds a faction in the core. The player's decision: whom to drain (gangs at the base, slavers, competitors).
+--   Lever: Faction.diplomatMgr (FactionUniqueSquadManager) -> prosperityMgr:notifySquadDefeated(squadTemplate) (verified in code, effect ?).
+--   When: only on a CONFIRMED S2 loss - the destroyPlatoon hint + a headcount fall beyond the credit of own spawns in cs_one
+--     (leaving/unload, a zone jump, death of an own spawn extinguished by the credit - do not call). Only Platoon.isDead == true goes into the queue
+--     (Platoon.h, verified in code): destroyPlatoon also fires on unloading temporary squads when the player leaves the zone - those do not count.
+--     The number of calls per read is at most the number of confirmed dead platoons in the queue.
+--   Crash guard: the RVA of notifySquadDefeated in the header is outside the class range (?), the call goes through KC.L2.camp.probe_call("prosperity")
+--     (state/probe_prosperity.lock at the first call of a session; a lock at start = the previous session crashed -> .off, Y2 is off for good). The template is taken from Platoon.squadTemplate
+--     in the callback (the template GameData is static game data), the faction's queue is cleaned at every read and at a world change.
+--   Double count: Y2 does NOT write S.F (neither strength nor wealth). Strength is already reduced by the S2 branch from getFactionSize; the model's wealth changes
+--     only through the CORESYNC prosperity read in the same cs_one right after the call (delta of getProsperityMultiplier, cap_wealth) - once.
+--     If since the previous read the core's prosperity has already fallen by itself (vanilla may itself call notify on a squad death - ?), the call is skipped.
+--   Limits: per_read per faction read, per_fac_day per faction and per_day in total per game day. Probe: the first call - "probe ok/FAIL".
+--     A call error - Y2 is off until restart (the reconciliation lives). No effect over noeff_n measured calls - calls stop.
+-- Parameters (optional) P.materialize.prosperity = { enabled, per_read, per_fac_day, per_day, qmax, noeff_n, eps, vanilla_skip, eps_van }.
 KC.GL.cs.ys = { calls = 0, mcalls = 0, eff = 0 }
 function KC.GL.y2_st0()
   KC.GL.cs.ys.st = { call = 0, eff = 0, late = 0, skip = 0, cap = 0, van = 0, nomgr = 0, notpl = 0, unl = 0 }
@@ -984,7 +984,7 @@ function KC.GL.y2_cfg()
   local m = KC.P and KC.P.materialize
   return (m and type(m.prosperity) == "table") and m.prosperity or {}
 end
-function KC.GL.y2_fail(what, err, forever)   -- forever: крэш-сторож (.off) — навсегда; иначе пауза реестра и повтор
+function KC.GL.y2_fail(what, err, forever)   -- forever: crash guard (.off) - for good; otherwise registry pause and retry
   local ys = KC.GL.cs.ys
   if forever then
     KC.GL.h_forever(ys, "off", "KMM_Conductor.prosperity", tostring(what) .. ": " .. tostring(err), "crash")
@@ -996,7 +996,7 @@ function KC.GL.y2_fail(what, err, forever)   -- forever: крэш-сторож (
   else KC.GL.rs_log("PROSPERITY " .. what .. " (Y2 off until restart, coresync goes on): " .. tostring(err)) end
 end
 function KC.GL.y2_n3(x) return x and string.format("%.4f", x) or "?" end
--- множитель процветания фракции и actualProsperity менеджера (nil - не прочлось)
+-- prosperity multiplier of the faction and the manager's actualProsperity (nil - not read)
 function KC.GL.y2_pm(fo)
   local pm = KC.GL.cs_num(function() return fo:getProsperityMultiplier() end)
   local ap = KC.GL.cs_num(function() return fo.diplomatMgr.prosperityMgr.actualProsperity end)
@@ -1005,12 +1005,12 @@ end
 function KC.GL.y2_drop(a0, a1, b0, b1, eps)
   return (a0 and a1 and a1 < a0 - eps) or (b0 and b1 and b1 < b0 - eps) or false
 end
--- колбэк destroyPlatoon: шаблон отряда в очередь фракции (вызов ядра - только после подтверждения в cs_one)
+-- destroyPlatoon callback: the squad template into the faction queue (the core call - only after confirmation in cs_one)
 function KC.GL.y2_note(fid, platoon)
   local ys, c = KC.GL.cs.ys, KC.GL.y2_cfg()
   if ys.off or c.enabled == false or not platoon then return end
   local okd, dead = pcall(function() return platoon.isDead end)
-  if not (okd and dead == true) then ys.st.unl = ys.st.unl + 1; return end   -- выгрузка/уход, а не гибель - ядро не трогаем
+  if not (okd and dead == true) then ys.st.unl = ys.st.unl + 1; return end   -- unload/leaving, not death - we do not touch the core
   local tpl = platoon.squadTemplate
   if not tpl then ys.st.notpl = ys.st.notpl + 1; return end
   local oks, sid = pcall(function() return tpl.stringID end)
@@ -1027,7 +1027,7 @@ function KC.GL.y2_do(fid, fo, conf)
   if not W then return end
   local eps = c.eps or 1e-6
   local ck = W.chk[fid]
-  if ck then   -- отложенная проверка: эффект мог прийти не сразу, а через update ядра (?)
+  if ck then   -- deferred check: the effect may have come not at once but through a core update (?)
     W.chk[fid] = nil
     local pm, ap = KC.GL.y2_pm(fo)
     if not ck.hit and KC.GL.y2_drop(ck.pm, pm, ck.ap, ap, eps) then ys.eff = ys.eff + 1; ys.st.late = ys.st.late + 1 end
@@ -1097,10 +1097,10 @@ function KC.GL.y2_mark()
   end)
   return ok and s or ""
 end
--- T-007 step 5: соседей по городу (KC.CFG.cohab) раз в игровой день снова прижимаем к 0: ванильный дрейф (дела, кражи) уводит их ниже 0
--- между записями пары, а запись идёт только по dirty_rel. За такт просматривается до 100 пар (курсор); пара с ядром < 0 в любую сторону
--- ставится в очередь, rs_write сливает дрейф в модель и пишет пол (по членству в cohab, в том числе в ветке дельты). Строка дня
--- «cohab floor N pairs» — сколько пар реально поднято (чтение назад в rs_after).
+-- T-007 step 5: town neighbours (KC.CFG.cohab) are pressed to 0 again once per game day: vanilla drift (deeds, thefts) takes them below 0
+-- between pair writes, and a write goes only by dirty_rel. Per tick up to 100 pairs are scanned (a cursor); a pair with the core < 0 in either direction
+-- is queued, rs_write drains the drift into the model and writes the floor (by cohab membership, including in the delta branch). The day line
+-- "cohab floor N pairs" - how many pairs were really raised (read back in rs_after).
 function KC.GL.cohab_note(raised)
   KC.GL.rs_log(string.format("cohab floor %d pairs", raised))
 end
@@ -1109,7 +1109,7 @@ function KC.GL.cohab_refloor()
   local list = KC.CFG.cohab or {}
   local day = math.floor(KC.game_day() or KC.DAY or 0)
   if G.cohab_day ~= day then
-    if G.cohab_q and next(G.cohab_q) then G.cohab_note(G.cohab_raised or 0) end   -- вчерашняя очередь не дописана: итог как есть
+    if G.cohab_q and next(G.cohab_q) then G.cohab_note(G.cohab_raised or 0) end   -- yesterday's queue is not finished: the total as is
     G.cohab_day, G.cohab_i, G.cohab_q, G.cohab_raised = day, 1, {}, 0
   end
   if not G.cohab_i then return end
@@ -1130,8 +1130,8 @@ function KC.write_relations()
   if not KC.P.materialize.relations_enabled then KC.S.dirty_rel = {}; return end
   pcall(KC.GL.cohab_refloor)
   if not KC.GL.h_live(KC.GL.rs, "off") then local ok, err = pcall(KC.GL.rs_step); if not ok then KC.GL.rs_fail(err) else KC.GL.h_ok("KMM_Conductor.relsync") end end
-  if next(KC.S.dirty_rel) == nil then return end   -- PERF2: очередь пуста (почти всегда) - ни подсчёта, ни обхода
-  local nd = 0; for _ in pairs(KC.S.dirty_rel) do nd = nd + 1; if nd > 2000 then KC.S.dirty_rel = {}; break end end   -- AUDIT-B: потолок очереди
+  if next(KC.S.dirty_rel) == nil then return end   -- PERF2: the queue is empty (almost always) - no count, no walk
+  local nd = 0; for _ in pairs(KC.S.dirty_rel) do nd = nd + 1; if nd > 2000 then KC.S.dirty_rel = {}; break end end   -- AUDIT-B: queue ceiling
   local n = 0
   for key in pairs(KC.S.dirty_rel) do
     local a, b = key:match("^(.-)|(.*)$")
@@ -1139,7 +1139,7 @@ function KC.write_relations()
     local fa, fb = KC.faction_obj(a), KC.faction_obj(b)
     if fa and fb then
       local v = KC.GL.rs_write(a, b, fa, fb)
-      if KC.L2.camp and KC.L2.camp.flags then pcall(KC.L2.camp.flags, a, b, fa, fb, v) end   -- NATIVE_MAP п.5: alliance/peaceTreaty/war + declareWar
+      if KC.L2.camp and KC.L2.camp.flags then pcall(KC.L2.camp.flags, a, b, fa, fb, v) end   -- NATIVE_MAP item 5: alliance/peaceTreaty/war + declareWar
     end
     n = n + 1
     if n >= 40 then break end
@@ -1183,12 +1183,12 @@ function KC.hidden_from_player(ch)
 end
 
 KC.appeared = {}
--- GL.self_chain: дирижёр сам заковывает (материализация/самотест): Character::setChainedMode — не плен игрока (Nemesis пропускает); поле, не local — лимит 200 локалов чанка
+-- GL.self_chain: the conductor chains by itself (materialization/self-test): Character::setChainedMode - not a player capture (Nemesis skips); a field, not a local - the chunk limit of 200 locals
 function KC.try_materialize(ch, sid)
   local id = KC.S.pending[sid]
   if not id then return end
   local t0 = KC.appeared[sid]
-  if not t0 or os.clock() - t0 > (KC.P.materialize.window_seconds or 15) then return end   -- только момент загрузки зоны
+  if not t0 or os.clock() - t0 > (KC.P.materialize.window_seconds or 15) then return end   -- only the moment of zone load
   if not KC.hidden_from_player(ch) then return end
   local ev
   for i = #KC.S.events, 1, -1 do if KC.S.events[i].id == id then ev = KC.S.events[i]; break end end
@@ -1198,7 +1198,7 @@ function KC.try_materialize(ch, sid)
   if okd and dead then applied, how = true, "already dead"
   elseif ev.type == "leader_killed" then applied = pcall(function() ch:declareDead() end); how = "declareDead"
   else
-    local otag = "?"   -- хозяин оков = пленитель (фракция-атакующий ev.a), не сам пленник; отказ движка -> прежний вариант (сам)
+    local otag = "?"   -- chain owner = the captor (the attacking faction ev.a), not the prisoner himself; an engine refusal -> the old variant (himself)
     KC.GL.self_chain = true
     applied = pcall(function() local oh; oh, otag = KC.GL.chain_owner(ch, ev.a); ch:setChainedMode(true, oh) end)
     if not applied and otag ~= "self" then otag = "self(retry)"; applied = pcall(function() ch:setChainedMode(true, ch:getHandle()) end) end
@@ -1213,7 +1213,7 @@ function KC.try_materialize(ch, sid)
          text = string.format("%s: what was rumoured at %s has come to pass (%s).", ev.leader_name, ev.town_name or "?", how) })
 end
 
--- сдвиг богатства фракции (-1/0/+1) по отношению к стартовому (World, Runtime)
+-- faction wealth shift (-1/0/+1) relative to the starting one (World, Runtime)
 function KC.wealth_shift(fid)
   local f = KC.S.F[fid]
   if not f then return 0 end
@@ -1222,9 +1222,9 @@ function KC.wealth_shift(fid)
   return 0
 end
 
--- союзный отряд к игроку (обязательство договора): отряд через спавн Traces рядом с персонажем игрока, цель — он сам.
--- HEALTH (2026-11-15): ошибка -> реестр KMM_Gov (KMM_Conductor.dispatch): пауза 1/5/30 мин, обязательство остаётся в очереди;
--- наружу (KC.guarded дирижёра, «до перезапуска») ошибка уходит только без Gov.
+-- allied squad to the player (a treaty obligation): a squad through the Traces spawn near the player character, the target is he himself.
+-- HEALTH (2026-11-15): error -> KMM_Gov registry (KMM_Conductor.dispatch): pause 1/5/30 min, the obligation stays in the queue;
+-- outward (the conductor's KC.guarded, "until restart") an error goes only without Gov.
 function KC.try_dispatch()
   local key = "KMM_Conductor.dispatch"
   if not KC.GL.h_up(key) then return end
@@ -1247,7 +1247,7 @@ function KC.try_dispatch_impl()
   if pcs then for _, c in pairs(pcs) do pc = c; break end end
   local fobj = KC.faction_obj(d.ally)
   if not (pc and fobj) then return end
-  -- вне видимости: до каждого персонажа игрока >= unseen_min (3500), до ближайшего <= unseen_max (6000); нет точки - отложить на потом
+    -- out of sight: >= unseen_min (3500) from every player character, <= unseen_max (6000) from the nearest; no point - defer
   local mn, mx = KC.P.materialize.unseen_min or 3500, KC.P.materialize.unseen_max or 6000
   local pts = {}
   pcall(function() for _, c in pairs(pcs) do local cx, cz = KC.xz(c:getPosition()); if cx then pts[#pts + 1] = { cx, cz } end end end)
@@ -1266,8 +1266,8 @@ function KC.try_dispatch_impl()
     if good and near <= mx then sx, sz = x1, z1; break end
   end
   if not sx then KC.S.pending_dispatch = d; KC.S.dispatch_unseen_wait = (KC.S.dispatch_unseen_wait or 0) + 1; return end
-  -- 2026-11-15 игра: «bad argument #6 to createRandomSquad» — шаблон отряда nil не принимается. Отряд союзника — через общий спавн
-  -- Traces (шаблон по тиру фракции, точка вне видимости, лимиты); без Traces — прежний путь не пробуем, день не тратим.
+    -- 2026-11-15 game: "bad argument #6 to createRandomSquad" - a nil squad template is not accepted. The ally squad - through the shared spawn
+    -- Traces (template by faction tier, point out of sight, limits); without Traces - we do not try the old path, the day is not spent.
   local T = rawget(_G, "KMM_Traces")
   if not (T and T.request) then return end
   local ok, err = pcall(function()
@@ -1275,7 +1275,7 @@ function KC.try_dispatch_impl()
                             from_x = sx, from_z = sz })
     if not acc then error("traces request rejected (limits)") end
   end)
-  if not ok then KC.S.pending_dispatch = d; return end   -- лимиты Traces: повтор позже, не ошибка
+  if not ok then KC.S.pending_dispatch = d; return end   -- Traces limits: retry later, not an error
   KC.S.dispatch_today = KC.S.dispatch_today + 1
   if ok then KC.S.stats.dispatch = KC.S.stats.dispatch + 1 end
   pcall(KC.emit, { type = "ally_dispatch", a = d.ally, b = KC.CFG.player_faction, status = ok and "applied" or "failed",   -- squad already sent: a chronicle error must not resend it
@@ -1284,12 +1284,12 @@ end
 
 KC.last_scan = 0
 function KC.scan_loaded()
-  -- PERF2: общий снимок KMM_Gov (фракция персонажа уже в записи); getGameData читаем, только если есть что материализовать;
-  -- без Gov / при ошибке снимка - прежний обход. Порядок обхода и условия те же.
+    -- PERF2: shared KMM_Gov snapshot (the character's faction is already in the record); getGameData is read only if there is something to materialize;
+    -- without Gov / on a snapshot error - the old walk. The walk order and conditions are the same.
   local g = rawget(_G, "KMM_Gov")
   local snap
   if g and g.snapshot and KC.P.scan_snapshot ~= false then
-    local oks, sn = pcall(g.snapshot, KC.P.scan_snap_ttl or 4)   -- 4 с как у Traces: меньший ttl одного модуля учащает общую перестройку снимка
+    local oks, sn = pcall(g.snapshot, KC.P.scan_snap_ttl or 4)   -- 4 s as in Traces: a smaller ttl of one module makes the shared snapshot rebuild more often
     if oks and type(sn) == "table" and sn.list then snap = sn end
   end
   if snap then

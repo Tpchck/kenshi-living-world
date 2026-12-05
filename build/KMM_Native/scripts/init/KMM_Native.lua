@@ -67,8 +67,8 @@ function M.is_available()
   return call(function(m) return m.ws_hook_active() == true end, false)
 end
 
--- Белый список (2026-11-16): подменять можно только СВОИ world state - записи модов KMM_* ("<n>-KMM_<Имя>.mod"), кроме KMM_Merged
--- (там перенесённые чужие состояния). Общие ванильные/Kaizo WS читают их кампании, реплики и шаблоны: их ответ не трогаем.
+-- Whitelist (2026-11-16): only OWN world states may be replaced - records of KMM_* mods ("<n>-KMM_<Name>.mod"), except KMM_Merged
+-- (it holds carried-over foreign states). Shared vanilla/Kaizo WS are read by their campaigns, lines and templates: their answer is left alone.
 local function own_ws(sid)
   if type(sid) ~= "string" or #sid > 200 then return false end
   local mod = sid:match("^%d+%-(KMM_[%w_]+)%.mod$")
@@ -295,8 +295,8 @@ setmetatable(M, { __index = function(_, k)
   return nil
 end })
 
--- v2.6 (FPS 2026-11-18): запись снимка KMM_Gov одним вызовом плагина -> функция snap_read или nil (старая DLL, модуля нет,
--- адаптер выключен). snap_read(ch) -> false (персонаж игрока) | x, z, dead, fid|nil, pkey | nil, reason
+-- v2.6 (FPS 2026-11-18): writing the KMM_Gov snapshot with one plugin call -> function snap_read or nil (old DLL, no module,
+-- adapter off). snap_read(ch) -> false (player character) | x, z, dead, fid|nil, pkey | nil, reason
 function M.snap_reader()
   if state.dead then return nil end
   local m = try_load()
@@ -307,8 +307,8 @@ end
 _G.KMM_Native = M
 rawset(_G, "KMM_Native", M)
 
--- Смоук-тест (tools\smoke.py --world): только если smoke.py положил C:/KenshiModMap/logs/smoke_load.txt (имя сейва).
--- В обычной игре файла нет: одна проверка io.open при загрузке скрипта, больше ничего.
+-- Smoke test (tools\smoke.py --world): only if smoke.py left C:/KenshiModMap/logs/smoke_load.txt (save name).
+-- In a normal game the file is absent: one io.open check at script load, nothing else.
 do
   local okf, fh = pcall(io.open, KMM_ROOT("C:/KenshiModMap/logs/smoke_load.txt"), "r")
   if okf and fh then
@@ -320,11 +320,11 @@ do
         if done then return end
         local ok = pcall(function()
           t0 = t0 or os.clock()
-          if os.clock() - t0 < 8 then return end   -- дать меню дорисоваться
+          if os.clock() - t0 < 8 then return end   -- let the menu finish drawing
           done = true
           local mod = try_load()
           local r = mod and mod.smoke_load and mod.smoke_load(name)
-          pcall(os.remove, KMM_ROOT("C:/KenshiModMap/logs/smoke_load.txt"))   -- одноразово: следующий запуск игры обычный
+          pcall(os.remove, KMM_ROOT("C:/KenshiModMap/logs/smoke_load.txt"))   -- one-shot: the next game start is normal
           if KenshiLua and KenshiLua.log then KenshiLua.log("[KMM_Native] smoke_load(" .. name .. ") -> " .. tostring(r)) end
         end)
         if not ok then done = true end

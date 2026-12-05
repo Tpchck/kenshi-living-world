@@ -1,13 +1,13 @@
 -- KMM_Conductor_Base: part of KMM_Conductor (world conductor), run by KC._BOOT in KMM_Conductor.lua
--- Часть дирижёра мира (KMM_Conductor.lua собирает части и регистрирует события). 1-я строка ASCII: имя чанка в тестах.
--- Здесь: утилиты, JSON и сериализация, файлы и конфиг, состояние мира, хроника и шина событий (emit/subscribe/bus),
--- договоры и обязательства, экономика и режимы реликтовых, индекс пар «город — лидер».
--- Код части выполняется не при загрузке файла, а в KC._BOOT() в порядке KC._PARTS (как шёл бы единый файл),
--- когда загружены все части — порядок загрузки файлов KenshiLua не важен.
+-- A part of the world conductor (KMM_Conductor.lua assembles the parts and registers events). Line 1 is ASCII: the chunk name in tests.
+-- Here: utilities, JSON and serialization, files and config, world state, chronicle and event bus (emit/subscribe/bus),
+-- treaties and obligations, economy and relic modes, the "town - leader" pair index.
+-- The part's code runs not at file load but in KC._BOOT() in KC._PARTS order (as a single file would),
+-- once all parts are loaded - the KenshiLua file load order does not matter.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
-local KC = rawget(_G, "KMM_C_INT")   -- общее пространство имён частей дирижёра (бывшие локали главного чанка: KC.<имя>)
+local KC = rawget(_G, "KMM_C_INT")   -- shared namespace of the conductor parts (former locals of the main chunk: KC.<name>)
 if type(KC) ~= "table" then KC = { _SEG = {} }; _G.KMM_C_INT = KC end
-if KC._booted then KC._SEG, KC._booted = {}, false end   -- повторная загрузка скриптов: собрать части заново
+if KC._booted then KC._SEG, KC._booted = {}, false end   -- scripts reloaded: collect the parts again
 KC._SEG.Base = function()
 KC.TAG = "[KMM_Conductor] "
 KC.STATE_KEY = "kmm_conductor_state"
@@ -19,7 +19,7 @@ function KC.log(msg)
   if not (KenshiLua and pcall(function() KenshiLua.log(msg) end)) then print(msg) end
 end
 
----------------------------------------------------------------------------------------------- JSON (минимальный)
+---------------------------------------------------------------------------------------------- JSON (minimal)
 KC.json = {}
 do
   local function skip(s, i) return s:find("[^ \t\r\n]", i) or #s + 1 end
@@ -90,7 +90,7 @@ do
   function KC.json.decode(s) local v = parse(s, 1); return v end
 end
 
----------------------------------------------------------------------------------------------- сериализация
+---------------------------------------------------------------------------------------------- serialization
 function KC.ser(v, out)
   local t = type(v)
   if t == "table" then
@@ -98,15 +98,15 @@ function KC.ser(v, out)
     for k, x in pairs(v) do out[#out + 1] = "["; KC.ser(k, out); out[#out + 1] = "]="; KC.ser(x, out); out[#out + 1] = "," end
     out[#out + 1] = "}"
   elseif t == "string" then out[#out + 1] = string.format("%q", v)
-  elseif t == "number" then out[#out + 1] = (v ~= v or v == math.huge or v == -math.huge) and "0" or string.format("%.6g", v)   -- без inf/nan
+  elseif t == "number" then out[#out + 1] = (v ~= v or v == math.huge or v == -math.huge) and "0" or string.format("%.6g", v)   -- no inf/nan
   elseif t == "boolean" then out[#out + 1] = tostring(v)
   else out[#out + 1] = "nil" end
 end
 function KC.serialize(v) local out = {}; KC.ser(v, out); return table.concat(out) end
-function KC.deserialize(s, quiet)   -- quiet: ошибку не писать, вернуть вторым значением (есть запасной путь)
+function KC.deserialize(s, quiet)   -- quiet: do not write the error, return it as the second value (there is a fallback path)
   if type(s) ~= "string" or s == "" then return nil end
-  -- PARSER (2026-11-13): в игре загрузка дала «none (index)» — строка из сейва прочитана, но loadstring её не превратил в таблицу
-  -- (в KenshiLua loadstring, по-видимому, ограничен; офлайн та же строка грузится). Свой разбор формата ser() без loadstring.
+    -- PARSER (2026-11-13): in game a load gave "none (index)" - the string from the save was read, but loadstring did not turn it into a table
+    -- (in KenshiLua loadstring is apparently restricted; offline the same string loads). Own parsing of the ser() format without loadstring.
   local pos, n = 1, #s
   local val
   local function num_at(i)
@@ -116,7 +116,7 @@ function KC.deserialize(s, quiet)   -- quiet: ошибку не писать, в
     if v == nil then v = (tok:find("INF") or tok:find("inf")) and (tok:sub(1, 1) == "-" and -math.huge or math.huge) or 0 end
     return v, i + #tok
   end
-  local function str_at(i)   -- формат %q Lua 5.1: обратная косая + (косая, кавычка, перевод строки, r, ddd)
+  local function str_at(i)   -- Lua 5.1 %q format: backslash + (backslash, quote, newline, r, ddd)
     local buf, j = {}, i + 1
     while true do
       local k = s:find('[\\"]', j)
@@ -169,7 +169,7 @@ function KC.deserialize(s, quiet)   -- quiet: ошибку не писать, в
   return nil
 end
 
----------------------------------------------------------------------------------------------- файлы и конфиг
+---------------------------------------------------------------------------------------------- files and config
 function KC.mod_root()
   local ok, chunk, msg = pcall(loadfile, "__kmm_conductor_probe__.lua")
   if not ok or chunk then return nil end
@@ -215,7 +215,7 @@ function KC.load_json(fname, fallback)
   return nil
 end
 
----------------------------------------------------------------------------------------------- состояние
+---------------------------------------------------------------------------------------------- state
 KC.S = nil
 function KC.count(t) local n = 0; for _ in pairs(t) do n = n + 1 end; return n end
 function KC.clamp(x, a, b) if x < a then return a elseif x > b then return b end return x end
@@ -225,32 +225,32 @@ function KC.game_day()
   return nil
 end
 
-KC.seed_world = nil   -- семя мира (определяется в блоке «мир v2»)
+KC.seed_world = nil   -- world seed (defined in the "world v2" block)
 function KC.fresh_state()
   local s = { version = KC.VERSION, last_day = -1, next_tick = nil, next_event = nil, next_id = 1, events = {}, pending = {}, resolved = {},
               F = {}, rel = {}, treaties = {}, next_tid = 1, dirty_rel = {}, free = {},
               stats = { signed = 0, signed_by = {}, broken = {}, mobilized = 0, captures = 0, raids = 0, fell = 0, betrayals = 0,
                         dispatch = 0, gear = 0, help = 0, failed_help = 0 },
               dispatch_day = -1, dispatch_today = 0,
-              stock = {}, town = {}, loot = {} }   -- слоты KMM_Stock (склады городов) и KMM_Town (город за работой); пишут они сами
+              stock = {}, town = {}, loot = {} }   -- slots of KMM_Stock (town stores) and KMM_Town (a town at work); they write them themselves
   for fid, f in pairs(KC.CFG.factions) do
     local towns = {}
     for _, t in ipairs(f.towns or {}) do towns[t] = true end
     s.F[fid] = { wealth = f.wealth, wealth0 = math.max(1, f.wealth), strength = f.strength, strength0 = f.strength, towns = towns,
                  towns0 = #(f.towns or {}), ambition = f.ambition, relic = f.relic, mode = f.relic and "focused" or nil, alive = true,
                  trigger_day = -1000, mode_since = 0, opp = {}, trust = {}, player = f.player, townless = f.townless, arch = f.arch }
-    if f.sleeper then s.F[fid].alive = false; s.F[fid].sleeper = true end   -- спящий осколок: ждёт раскола/варлорда
+    if f.sleeper then s.F[fid].alive = false; s.F[fid].sleeper = true end   -- sleeping fragment: waits for a split/warlord
     s.rel[fid] = {}
     for b, v in pairs(f.rel or {}) do s.rel[fid][b] = v end
   end
   if KC.seed_world then KC.seed_world(s) end
-  if KC.CFG.vassals then   -- VASSALS: стартовые вассалы и региональные союзы по лору (rules/vassals.json); без всплеска отношений и событий
+  if KC.CFG.vassals then   -- VASSALS: starting vassals and regional alliances by lore (rules/vassals.json); without a relations burst and events
     for _, x in ipairs(KC.CFG.vassals.seed or {}) do
       local A, B = s.F[x.a], s.F[x.b]
       if A and B and A.alive and B.alive then
         local id = s.next_tid; s.next_tid = id + 1
         s.treaties[id] = { id = id, type = x.t, a = x.a, b = x.b, since = 0, term = 100000, active = true, why = x.why, seed = true }
-        local fl = ({ vassal = 40, military = 40, defense = 30, nonaggression = 10, trade = 10 })[x.t] or 10   -- давняя присяга/союз: отношения и доверие
+        local fl = ({ vassal = 40, military = 40, defense = 30, nonaggression = 10, trade = 10 })[x.t] or 10   -- long-standing oath/alliance: relations and trust
         for _, pr in ipairs({ { x.a, x.b }, { x.b, x.a } }) do
           s.rel[pr[1]] = s.rel[pr[1]] or {}
           s.rel[pr[1]][pr[2]] = math.max(s.rel[pr[1]][pr[2]] or 0, fl)
@@ -332,8 +332,8 @@ function KC.fplural(fid)
 end
 function KC.verb(fid, sing, plur) return KC.fplural(fid) and plur or sing end
 function KC.their(fid) return KC.fplural(fid) and "their" or "its" end
--- T-007: радиус стен города — один источник для замера (in_town), Traces (точка у стен) и позже T-006: радиус из движка (getRadius(),
--- кладётся в запись town_info.r при первом чтении), иначе по типу города (params.walls_r_type, оценка до чтения), иначе params.walls_r.
+-- T-007: town wall radius - one source for measuring (in_town), Traces (a point at the walls) and later T-006: radius from the engine (getRadius(),
+-- stored into the town_info.r record at the first read), otherwise by town type (params.walls_r_type, an estimate before the read), otherwise params.walls_r.
 function KC.town_walls_r(info)
   if info and tonumber(info.r) and info.r > 0 then return info.r end
   local p = (KC.CFG and KC.CFG.params) or {}
@@ -341,7 +341,7 @@ function KC.town_walls_r(info)
   if info and info.type ~= nil and type(bt) == "table" and tonumber(bt[tostring(info.type)]) then return tonumber(bt[tostring(info.type)]) end
   return tonumber(p.walls_r) or 1500
 end
-KC.WALLED = { [1] = true, [2] = true, [3] = true, [5] = true, [6] = true, [7] = true }   -- TownType с городскими стенами (остальное: лагеря, убежища, аванпосты)
+KC.WALLED = { [1] = true, [2] = true, [3] = true, [5] = true, [6] = true, [7] = true }   -- TownType with town walls (the rest: camps, shelters, outposts)
 function KC.rel(a, b) return (KC.S.rel[a] and KC.S.rel[a][b]) or 0 end
 function KC.set_rel(a, b, v)
   v = KC.clamp(math.floor(v + 0.5), -100, 100)
@@ -368,7 +368,7 @@ function KC.add_trust(a, b, dv)
   KC.S.F[b].trust[a] = KC.clamp((KC.S.F[b].trust[a] or 0) + dv, -100, 100)
 end
 function KC.ntowns(f) return KC.count(f.towns) end
--- город и владение (фермы/аванпосты/лагеря/башни): TownType из данных (gen_conductor.py -> town_info)
+-- town and holding (farms/outposts/camps/towers): TownType from the data (gen_conductor.py -> town_info)
 function KC.is_city(t) local i = KC.CFG.town_info and KC.CFG.town_info[t]; return i and i.kind == "city" end
 function KC.ncities(f) local n = 0; for t in pairs(f.towns) do if KC.is_city(t) then n = n + 1 end end; return n end
 function KC.town_dist(a, b)
@@ -380,14 +380,14 @@ function KC.capital(fid)
   local f = KC.S.F[fid]
   local c = KC.CFG.factions[fid] and KC.CFG.factions[fid].capital
   if c and f.towns[c] then return c end
-  for t in pairs(f.towns) do if KC.is_city(t) then return t end end   -- столица потеряна: новая — любой оставшийся город
+  for t in pairs(f.towns) do if KC.is_city(t) then return t end end   -- capital lost: the new one is any remaining city
   return nil
 end
 function KC.power(fid)
   local f = KC.S.F[fid]
   if not f or not f.alive then return 0 end
   local mo = 1
-  if f.morale and f.morale < 1 then mo = 1 - (((KC.P.links2 or {}).self or {}).morale_pen or 0.15) * (1 - f.morale) end   -- LINKS2: поражения отрядов (Self) слегка гасят боевой дух
+  if f.morale and f.morale < 1 then mo = 1 - (((KC.P.links2 or {}).self or {}).morale_pen or 0.15) * (1 - f.morale) end   -- LINKS2: squad defeats (Self) slightly dampen morale
   return f.strength * ((f.mode == "mobilized") and KC.P.relic.mobilized_strength_mult or 1) * mo
 end
 function KC.engine_weak(fid)   -- T-010 (23): the engine's verdict of KMM_Bridge (dead platoons of a gang) is the one measure of a weak gang; nil = the Bridge has none
@@ -412,23 +412,23 @@ function KC.near(a, r)
   return out
 end
 
----------------------------------------------------------------------------------------------- хроника и шина событий
+---------------------------------------------------------------------------------------------- chronicle and event bus
 KC.DAY = 0
-KC.GL = {}   -- GOALS (цели фракций, роль оплотов): блок перед world_step
+KC.GL = {}   -- GOALS (faction goals, role of strongholds): block before world_step
 function KC.GL.epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- T-017: world epoch of the load gate
--- HEALTH (2026-11-15): отказы функций дирижёра идут в реестр KMM_Gov (ключ KMM_Conductor.<имя>): пауза 1/5/30 мин и повтор вместо
--- «до перезапуска». Флаг t[f] = true остаётся (его читают все, кто проверял его раньше); ключ паузы — в боковой таблице HPK (поля в t
--- не плодим: таблицы флагов перечисляют как «что выключено»). Точка входа зовёт h_live: пауза истекла -> флаг снят (nil), одна попытка;
--- h_done после успешной попытки сообщает реестру ok. Нет Gov — прежнее «до перезапуска».
-KC.GL.HPK = setmetatable({}, { __mode = "k" })   -- [таблица флагов] = { [флаг] = ключ реестра }
-KC.GL.HTR = setmetatable({}, { __mode = "k" })   -- [таблица флагов] = { [флаг] = ключ } — идёт попытка после паузы
+-- HEALTH (2026-11-15): failures of conductor functions go into the KMM_Gov registry (key KMM_Conductor.<name>): pause 1/5/30 min and retry instead of
+-- "until restart". The flag t[f] = true stays (everyone who checked it before reads it); the pause key lives in the side table HPK (we do not
+-- breed fields in t: flag tables list "what is off"). The entry point calls h_live: pause expired -> flag cleared (nil), one attempt;
+-- h_done after a successful attempt tells the registry ok. No Gov - the old "until restart".
+KC.GL.HPK = setmetatable({}, { __mode = "k" })   -- [flag table] = { [flag] = registry key }
+KC.GL.HTR = setmetatable({}, { __mode = "k" })   -- [flag table] = { [flag] = key } - an attempt after the pause is under way
 function KC.GL.h_gov() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
 function KC.GL.h_up(key) local g = KC.GL.h_gov(); if not g then return true end; local ok, r = pcall(g.h_up, key); return (not ok) or r ~= false end
 function KC.GL.h_ok(key) local g = KC.GL.h_gov(); if g then pcall(g.h_ok, key) end end
 function KC.GL.h_fail(key, err) local g = KC.GL.h_gov(); if not g then return nil end; local ok, r = pcall(g.h_fail, key, err); if ok then return r end end
 function KC.GL.h_off(key, why, kind) local g = KC.GL.h_gov(); if g and type(g.h_off) == "function" then pcall(g.h_off, key, why, kind) end end
 function KC.GL.hside(T, t) local m = T[t]; if not m then m = {}; T[t] = m end; return m end
--- отказ: t[f] = true; пауза в реестре -> вернёт секунды паузы; иначе nil (до перезапуска)
+-- refusal: t[f] = true; pause in the registry -> returns the pause seconds; otherwise nil (until restart)
 function KC.GL.h_down(t, f, key, err)
   t[f] = true
   KC.GL.hside(KC.GL.HTR, t)[f] = nil
@@ -436,13 +436,13 @@ function KC.GL.h_down(t, f, key, err)
   KC.GL.hside(KC.GL.HPK, t)[f] = (type(p) == "number") and key or nil
   return (type(p) == "number") and p or nil
 end
--- навсегда (нет API / крэш-сторож / вердикт): флаг без ключа паузы
+-- permanent (no API / crash guard / verdict): flag without a pause key
 function KC.GL.h_forever(t, f, key, why, kind)
   t[f] = true
   KC.GL.hside(KC.GL.HPK, t)[f] = nil; KC.GL.hside(KC.GL.HTR, t)[f] = nil
   KC.GL.h_off(key, why, kind)
 end
--- точка входа: true = сейчас выключено; пауза истекла -> флаг снят, попытка
+-- entry point: true = off now; pause expired -> flag cleared, attempt
 function KC.GL.h_live(t, f)
   if not t[f] then return false end
   local m = KC.GL.HPK[t]
@@ -450,13 +450,13 @@ function KC.GL.h_live(t, f)
   if key and KC.GL.h_up(key) then t[f] = nil; m[f] = nil; KC.GL.hside(KC.GL.HTR, t)[f] = key; return false end
   return true
 end
--- попытка после паузы прошла: ok в реестр (дёшево, если паузы не было)
+-- an attempt after the pause passed: ok to the registry (cheap if there was no pause)
 function KC.GL.h_done(t, f)
   local m = KC.GL.HTR[t]
   local key = m and m[f]
   if key then m[f] = nil; KC.GL.h_ok(key) end
 end
--- отказ с записью в лог: what — имя для строки; logf — функция лога
+-- refusal with a log entry: what - name for the line; logf - the log function
 function KC.GL.h_bad(t, f, key, err, what, logf)
   local p = KC.GL.h_down(t, f, key, err)
   local msg = what .. (p and (" failed, retry in " .. p .. " s: ") or " disabled until restart: ") .. tostring(err)
@@ -471,11 +471,11 @@ function KC.chronicle_line(ev)
 end
 
 KC.bus = nil  -- forward
-KC.REMNANTS, KC.start_succession = nil   -- forward (мир v2)
+KC.REMNANTS, KC.start_succession = nil   -- forward (world v2)
 
--- подписчики шины: KMM_Conductor.subscribe(pattern, fn) → id; pattern = точный type, префикс с «*» ("stock_*", "town_*") или "*".
--- Каждый подписчик вызывается под своим pcall: первая ошибка отключает только его (причина → logs/debug.log), emit не ломается.
--- Сюда подпишется директор сценария (будущее; сейчас его нет). Для него же кольцо RECENT последних событий — пока никто не читает.
+-- bus subscribers: KMM_Conductor.subscribe(pattern, fn) -> id; pattern = exact type, a prefix with "*" ("stock_*", "town_*") or "*".
+-- Each subscriber is called under its own pcall: the first error disables only it (reason -> logs/debug.log), emit does not break.
+-- The scenario director will subscribe here (future; there is none now). The RECENT ring of the last events is also for it - nobody reads it yet.
 KC.SUBS, KC.SUB_NEXT, KC.SUB_DEPTH = {}, 1, 0
 KC.RECENT, KC.RECENT_MAX = {}, 64
 function KC.sub_log(msg)
@@ -493,7 +493,7 @@ function KC.notify(ev)
     KC.RECENT[#KC.RECENT + 1] = ev
     if #KC.RECENT > KC.RECENT_MAX then table.remove(KC.RECENT, 1) end
   end
-  if KC.SUB_DEPTH >= 4 then return end   -- подписчик эмитит из подписчика: глубже 4 уровней не раздаём (защита от петли)
+  if KC.SUB_DEPTH >= 4 then return end   -- a subscriber emits from a subscriber: deeper than 4 levels we do not deliver (loop protection)
   KC.SUB_DEPTH = KC.SUB_DEPTH + 1
   local t = tostring(ev.type)
   for i = 1, #KC.SUBS do
@@ -517,8 +517,8 @@ function KC.unsubscribe(id)
   return false
 end
 
--- REV2 (ревизия видения, 2026-11-12): репутация предателя, оппортунизм при распаде, осторожность слабых, совместные рейды, исход рейда на базу.
--- Параметры P.rev2 (значения по умолчанию заданы при регистрации); каждая связка в r2safe: первая ошибка отключает только её.
+-- REV2 (revision of the vision, 2026-11-12): traitor reputation, opportunism at a collapse, caution of the weak, joint raids, outcome of a base raid.
+-- Parameters P.rev2 (defaults set at registration); each link in r2safe: the first error disables only it.
 KC.REV2_OFF = {}
 function KC.R2() return (KC.P and KC.P.rev2) or {} end
 function KC.r2safe(nm, fn, ...)
@@ -529,25 +529,25 @@ function KC.r2safe(nm, fn, ...)
   return a, b
 end
 
--- видимая цепочка KMM_Town (раз в 30 с в городе игрока): не пишем в журнал/хронику/сейв, иначе вытеснят войны и договоры
+-- the visible KMM_Town chain (every 30 s in the player's town): not written to the journal/chronicle/save, otherwise it would crowd out wars and treaties
 KC.EPHEMERAL = { town_craft = true, town_haul = true, town_delivered = true, town_caravan_loaded = true,
                     rout = true, rout_fate = true,   -- every lost fight: bus and subscribers only, never the journal or the save
                     ws_applied = true, ws_cleared = true, ws_skip = true, town_alarm = true,
                     self_retreat = true, self_surrender_attempt = true,
                     traveler_arrived = true, raid_scout = true, courier = true,
-                    goal_done = true, pilgrimage = true, stronghold_hire = true, recruited = true }   -- ROADS: путники, разведчики, гонцы   -- Self: частые события, только шина   -- ws_*: LINKN (шина и подписчики, без журнала)
-KC.WSL = {}   -- LINKN: смена владельца города -> настоящий вариант города через KMM_Native (блок ниже, перед ensure_slots)
+                    goal_done = true, pilgrimage = true, stronghold_hire = true, recruited = true }   -- ROADS: travellers, scouts, couriers   -- Self: frequent events, bus only   -- ws_*: LINKN (bus and subscribers, no journal)
+KC.WSL = {}   -- LINKN: town owner change -> a real town variant through KMM_Native (block below, before ensure_slots)
 KC.WS_TRIG = { town_captured = true, revolt = true, town_rejoined = true, leader_killed = true, leader_captured = true }
-KC.react_impl, KC.REACT_OFF = nil   -- реакции CORE (определены ниже)
-function KC.emit(ev)   -- ev.type обязателен; stock_*/town_* (KMM_Stock/KMM_Town) идут той же дорогой: журнал, chronicle.log, шина, подписчики
+KC.react_impl, KC.REACT_OFF = nil   -- CORE reactions (defined below)
+function KC.emit(ev)   -- ev.type is required; stock_*/town_* (KMM_Stock/KMM_Town) go the same way: journal, chronicle.log, bus, subscribers
   if type(ev) ~= "table" or type(ev.type) ~= "string" then error("emit(ev): ev.type must be a string", 2) end
   ev.day = ev.day or KC.DAY
   if ev.hook then KC.notify(ev); return ev end   -- KMM_Gov hookbus: counters for subscribers, no journal, chronicle, save or reaction
   if type(ev.text) == "string" then ev.text = KC.tidy(ev.text) end   -- every module's event text goes through this one pass
-  local nc = KC.P._ncur   -- родная кампания запущена для этой пары в этот день: событие помечено native (колонна Traces не нужна)
+  local nc = KC.P._ncur   -- a native campaign was started for this pair on this day: the event is marked native (no Traces column needed)
   if nc and nc.day == KC.DAY and ev.a == nc.a and ev.b == nc.b and ev.native == nil then ev.native = true end
   ev.attacker, ev.defender = ev.a and KC.name_known(ev.a) or "", ev.b and KC.name_known(ev.b) or ""   -- "" = no name: consumers keep their own fallback
-  if KC.EPHEMERAL[ev.type] then KC.bus(ev); KC.notify(ev); return ev end   -- частые события видимой цепочки: только шина и подписчики
+  if KC.EPHEMERAL[ev.type] then KC.bus(ev); KC.notify(ev); return ev end   -- frequent events of the visible chain: bus and subscribers only
   ev.id = KC.S.next_id; KC.S.next_id = KC.S.next_id + 1
   KC.S.events[#KC.S.events + 1] = ev
   if #KC.S.events > KC.MAX_EVENTS then table.remove(KC.S.events, 1) end
@@ -555,7 +555,7 @@ function KC.emit(ev)   -- ev.type обязателен; stock_*/town_* (KMM_Stoc
   KC.chronicle_line(ev)
   KC.bus(ev)
   KC.notify(ev)
-  KC.RX = KC.RX or {}   -- HEALTH: флаг реакций (KC.REACT_OFF зеркалит его для старых читателей)
+  KC.RX = KC.RX or {}   -- HEALTH: reaction flag (KC.REACT_OFF mirrors it for old readers)
   if KC.react_impl and not KC.GL.h_live(KC.RX, "off") then
     KC.REACT_OFF = nil
     local okr, er = pcall(KC.react_impl, ev)
@@ -564,19 +564,19 @@ function KC.emit(ev)   -- ev.type обязателен; stock_*/town_* (KMM_Stoc
   end
   if ev.type == "hunger_starved" and KC.hunger_death then pcall(KC.hunger_death, ev) end
   if KC.WS_TRIG[ev.type] and KC.WSL.on_event then KC.WSL.on_event() end
-  if KC.GL.hook then KC.GL.hook(ev) end   -- GOALS: опасность вокруг оплотов
+  if KC.GL.hook then KC.GL.hook(ev) end   -- GOALS: danger around strongholds
   return ev
 end
 
 function KC.relic_trigger(fid, why)
   local f = KC.S.F[fid]
   if not (f and f.relic and f.alive) then return end
-  -- ответ на их собственную агрессию — не повод (иначе мобилизация вечная); повод — то, что пришло извне
+    -- a reply to their own aggression is not a cause (otherwise mobilization is eternal); a cause is what came from outside
   if (why == "attacked" or why == "lost_town") and KC.DAY - (f.last_war or -1000) < (KC.P.relic.retaliation_days or 30) then return end
   f.trigger_day = KC.DAY; f.trigger_why = why
 end
 
--- договоры ------------------------------------------------------------------------------
+-- treaties ------------------------------------------------------------------------------
 function KC.treaty_between(a, b, ttype)
   for _, t in pairs(KC.S.treaties) do
     if t.active and ((t.a == a and t.b == b) or (t.a == b and t.b == a)) and (not ttype or t.type == ttype) then return t end
@@ -589,7 +589,7 @@ function KC.allies_of(fid, types)
   end
   return out
 end
-function KC.GL.banned(a, b)   -- VASSALS: жёсткий запрет договоров: мятежник ↔ государство, против которого восстал (и его вассалы/союзники), лорные войны, хаос
+function KC.GL.banned(a, b)   -- VASSALS: hard treaty ban: rebel <-> the state he rebelled against (and its vassals/allies), lore wars, chaos
   if KC.TR and (KC.TR.is_member(a) or KC.TR.is_member(b)) then return true end   -- T-012 step 5: cannibal tribes sign no pacts
   local V = KC.CFG.vassals
   if not V or not a or not b then return false end
@@ -601,7 +601,7 @@ function KC.GL.banned(a, b)   -- VASSALS: жёсткий запрет догов
   if KC.GL.NA[a .. "|" .. b] then return true end
   for _, pr in ipairs({ { a, b }, { b, a } }) do
     local cl = KC.GL.NA_CL[pr[1]]
-    if cl then   -- живое замыкание: вторая сторона сейчас в военном/оборонном/вассальном договоре с врагом мятежника
+    if cl then   -- live closure: the other side is now in a military/defence/vassal treaty with the rebel's enemy
       for _, t in pairs(KC.S.treaties) do
         if t.active and t.type ~= "trade" and t.type ~= "nonaggression" and (t.a == pr[2] or t.b == pr[2]) and cl[(t.a == pr[2]) and t.b or t.a] then return true end
       end
@@ -616,7 +616,7 @@ function KC.sign(ttype, a, b, why)
   KC.S.next_tid = KC.S.next_tid + 1
   KC.S.treaties[t.id] = t
   KC.add_rel(a, b, T.relation_on_sign[ttype] or 10)
-  KC.S.dirty_rel[a .. "|" .. b] = true   -- NATIVE_MAP п.5: флаги договора пишутся в RelationData
+  KC.S.dirty_rel[a .. "|" .. b] = true   -- NATIVE_MAP item 5: treaty flags are written into RelationData
   KC.S.stats.signed = KC.S.stats.signed + 1
   KC.S.stats.signed_by[ttype .. ": " .. why] = (KC.S.stats.signed_by[ttype .. ": " .. why] or 0) + 1
   KC.emit({ type = "treaty_signed", a = a, b = b, treaty = ttype, text = string.format("%s and %s sealed a %s pact (%s).", KC.name(a), KC.the(b), ttype, why) })
@@ -637,7 +637,7 @@ function KC.break_treaty(t, why, betrayer)
   end
 end
 
--- обязательства: на союзника напали → помощь по силам и цене, иначе — неисполнение (доверие вниз, договор может рухнуть)
+-- obligations: an ally was attacked -> help by strength and price, otherwise - non-fulfilment (trust down, the treaty may collapse)
 function KC.obligations(victim, attacker)
   for _, e in ipairs(KC.allies_of(victim, { defense = true, military = true, vassal = true })) do
     local t, ally = e.t, e.other
@@ -657,7 +657,7 @@ function KC.obligations(victim, attacker)
       else
         KC.S.stats.failed_help = KC.S.stats.failed_help + 1
         KC.S.F[victim].trust[ally] = KC.clamp(KC.trust(victim, ally) + KC.P.treaties.trust_unfulfilled, -100, 100)
-        if KC.trust(victim, ally) < KC.P.treaties.min_trust and not (t.type == "vassal" and ally == t.b) then KC.break_treaty(t, "unfulfilled obligation", ally)   -- VASSALS: слабость вассала присягу не рвёт
+        if KC.trust(victim, ally) < KC.P.treaties.min_trust and not (t.type == "vassal" and ally == t.b) then KC.break_treaty(t, "unfulfilled obligation", ally)   -- VASSALS: a vassal's weakness does not break the oath
         else KC.emit({ type = "ally_failed", a = ally, b = victim, text = string.format("%s did not come to the aid of %s.", KC.name(ally), KC.the(victim)) }) end   -- ptr: key (faction id)
       end
     end
@@ -667,7 +667,7 @@ end
 KC.bus = function(ev)
   local B = KC.P.bus
   if ev.type == "raid" or ev.type == "town_captured" or ev.type == "attack_repelled" or ev.type == "leader_killed" or ev.type == "leader_captured"
-     or ev.type == "attack_on_player" or ev.type == "base_raid" or ev.type == "base_campaign" or ev.type == "joint_raid" then   -- U2: base_campaign = рейд кампанией
+     or ev.type == "attack_on_player" or ev.type == "base_raid" or ev.type == "base_campaign" or ev.type == "joint_raid" then   -- U2: base_campaign = a raid by campaign
     local att, vic = ev.a, ev.b
     if not (att and vic and KC.S.F[att] and KC.S.F[vic]) then return end
     KC.relic_trigger(vic, "attacked")
@@ -676,18 +676,18 @@ KC.bus = function(ev)
     for _, f in ipairs(KC.near(vic, B.radius)) do
       if f ~= att and f ~= vic then
         local F = KC.S.F[f]
-        if KC.power(f) < KC.power(att) and KC.rel(f, att) < 0 then F.strength = F.strength * (1 - B.fear_strength_cost) end   -- страх: оборона
-        if KC.is_weak(vic, f, B.weak_ratio) and KC.rel(f, vic) < 0 then F.opp[vic] = KC.DAY + B.opportunism_days end -- оппортунизм
-        if KC.rel(f, att) <= -50 and KC.rel(vic, att) <= -50 then KC.add_rel(f, vic, B.common_enemy_rel) end                 -- общий враг
+        if KC.power(f) < KC.power(att) and KC.rel(f, att) < 0 then F.strength = F.strength * (1 - B.fear_strength_cost) end   -- fear: defence
+        if KC.is_weak(vic, f, B.weak_ratio) and KC.rel(f, vic) < 0 then F.opp[vic] = KC.DAY + B.opportunism_days end -- opportunism
+        if KC.rel(f, att) <= -50 and KC.rel(vic, att) <= -50 then KC.add_rel(f, vic, B.common_enemy_rel) end                 -- common enemy
       end
     end
     local chaos = KC.CFG.factions[att] and KC.CFG.factions[att].relic == "spread_chaos"
-    for fid, F in pairs(KC.S.F) do   -- реликтовые: угроза их цели
+    for fid, F in pairs(KC.S.F) do   -- relic ones: a threat to their goal
       if F.relic and F.alive and fid ~= att then
         if (F.relic == "hunt_chaos" and chaos) or (F.relic == "hunt_xenos" and KC.CFG.factions[att].relic == "guard_tomb") then KC.relic_trigger(fid, "goal_threat") end
       end
     end
-  elseif ev.type == "betrayal" then   -- REV2: нарушитель договора теряет репутацию у соседей; союзники жертвы холоднее к нему
+  elseif ev.type == "betrayal" then   -- REV2: the treaty breaker loses reputation among neighbours; the victim's allies are colder to him
     KC.r2safe("betrayal_rep", function()
       local R, bt, vic = KC.R2(), ev.a, ev.b
       if not (bt and vic and KC.S.F[bt] and KC.S.F[vic]) then return end
@@ -701,7 +701,7 @@ KC.bus = function(ev)
       KC.S.stats.rep_hits = (KC.S.stats.rep_hits or 0) + 1
     end)
   elseif ev.type == "revolt" or ev.type == "faction_split" or ev.type == "warlord_rose" or ev.type == "succession_crisis" then
-    KC.r2safe("weak_opportunism", function()   -- REV2: распад державы — повод для недругов (оппортунизм, как после рейда)
+    KC.r2safe("weak_opportunism", function()   -- REV2: the collapse of a power is a cause for ill-wishers (opportunism, as after a raid)
       local vic = (ev.type == "succession_crisis") and ev.a or ev.b
       if not (vic and KC.S.F[vic] and KC.S.F[vic].alive) then return end
       for _, f in ipairs(KC.near(vic, B.radius)) do
@@ -713,7 +713,7 @@ KC.bus = function(ev)
   elseif ev.type == "chaos_cult" then
     for fid, F in pairs(KC.S.F) do if F.relic == "hunt_chaos" and F.alive then KC.relic_trigger(fid, "goal_threat") end end
   elseif ev.type == "player_raid" then
-    -- союзники игрока присоединяются к его рейду, если выгодно (враждуют с целью и есть силы)
+        -- the player's allies join his raid if it pays (hostile to the target and have strength)
     local X = ev.b
     for _, e in ipairs(KC.allies_of(ev.a, { defense = true, military = true, vassal = true })) do
       local al = e.other
@@ -727,11 +727,11 @@ KC.bus = function(ev)
   elseif ev.type == "faction_fell" then
     if KC.REMNANTS then KC.REMNANTS(ev.a) end
     for _, e in ipairs(KC.allies_of(ev.a, { defense = true, military = true, vassal = true, trade = true })) do KC.relic_trigger(e.other, "crisis") end
-    for fid, F in pairs(KC.S.F) do if F.relic == "spread_chaos" then KC.relic_trigger(fid, "crisis") end end   -- распад кормит Хаос
+    for fid, F in pairs(KC.S.F) do if F.relic == "spread_chaos" then KC.relic_trigger(fid, "crisis") end end   -- the collapse feeds Chaos
   end
 end
 
----------------------------------------------------------------------------------------------- экономика и режимы
+---------------------------------------------------------------------------------------------- economy and modes
 function KC.economy()
   local E = KC.P.economy
   local kt = (KC.P.tick_days or 5) / 5   -- strength regen and tribute keep their daily pace on a shorter tick
@@ -741,9 +741,9 @@ function KC.economy()
       local nh = KC.ntowns(f) - nc
       local income = nc * (E.income_city or 8) + nh * (E.income_holding or 2) + (f.relic and (E.relic_income or 10) or 1)
       income = income + 2 * #KC.allies_of(fid, { trade = true })
-      if f.townless then income = income + ((KC.P.goals or {}).camp_income or 3) + (f.founded or 0) * ((KC.P.goals or {}).found_income or 1.5) end   -- GOALS: лагерь кормит своих
+      if f.townless then income = income + ((KC.P.goals or {}).camp_income or 3) + (f.founded or 0) * ((KC.P.goals or {}).found_income or 1.5) end   -- GOALS: the camp feeds its own
       local upkeep = f.strength * E.upkeep_per_strength * ((f.mode == "mobilized") and E.mobilized_upkeep_mult or 1)
-      -- против снежного кома: каждый город дороже, чем больше городов и чем дальше он от столицы
+            -- against a snowball: each town costs more, the more towns and the farther from the capital
       local cap_t = KC.capital(fid)
       for t in pairs(f.towns) do
         if KC.is_city(t) then
@@ -754,17 +754,17 @@ function KC.economy()
       f.wealth = f.wealth + (income - upkeep)   -- per tick, not scaled by kt: the acts (raid loot, trade, recruit) come every tick too, so a 2-day tick drains and pays 2.5x per day; scaling only the income left the factions poor and the refill at 0.5 (test_world_cycle)
       if f.townless and f.wealth > ((KC.P.goals or {}).wealth_cap or 320) then f.wealth = (KC.P.goals or {}).wealth_cap or 320 end
       if f.wealth < E.min_wealth then f.strength = f.strength + f.wealth * 0.5; f.wealth = E.min_wealth end
-      if f.relic then f.strength = math.max(f.strength, (E.relic_floor or 0.5) * f.strength0 * (((f.components or 100) < ((KC.P.know or {}).weak_below or 12)) and 0.3 or (((f.components or 100) < 30) and 0.6 or 1))) end   -- реликтовые малочисленны, но стойки
+      if f.relic then f.strength = math.max(f.strength, (E.relic_floor or 0.5) * f.strength0 * (((f.components or 100) < ((KC.P.know or {}).weak_below or 12)) and 0.3 or (((f.components or 100) < 30) and 0.6 or 1))) end   -- relic ones are few but stubborn
       local nt = KC.ntowns(f)
-      if f.towns0 > 0 or nt > 0 then   -- подъём / упадок (для слухов): ±2 города от старта, объявляется один раз
+      if f.towns0 > 0 or nt > 0 then   -- rise / decline (for rumours): +-2 towns from the start, announced once
         if nt >= f.towns0 + 2 and not f.rise_told then f.rise_told = true; KC.emit({ type = "faction_rise", a = fid, text = string.format("%s %s strong: %d towns now.", KC.name(fid), KC.verb(fid, "grows", "grow"), nt) }) end
         if nt <= f.towns0 - 2 and not f.decline_told then f.decline_told = true; KC.emit({ type = "faction_decline", a = fid, text = string.format("%s %s losing ground: %d towns left.", KC.name(fid), KC.verb(fid, "is", "are"), nt) }) end
       end
       local cap = 15 + f.wealth * E.strength_per_wealth * 0.1 + KC.ncities(f) * 10 + (KC.ntowns(f) - KC.ncities(f)) * 3
-      if f.metal_cap then cap = math.min(cap, math.max(15, f.metal_cap)) end   -- армию не вооружить без металла: спрос падает → равновесие
+      if f.metal_cap then cap = math.min(cap, math.max(15, f.metal_cap)) end   -- an army cannot be armed without metal: demand falls -> equilibrium
       f.strength = math.max(0, f.strength + E.strength_regen * kt * (cap - f.strength))
       local broken_ = KC.ntowns(f) == 0 and f.towns0 > 0 and f.wealth < (E.collapse_wealth or 25) and f.strength < (E.collapse_share or 0.35) * f.strength0
-      if f.townless and f.strength < ((KC.P.goals or {}).camp_floor or 0.4) * f.strength0 then f.strength = ((KC.P.goals or {}).camp_floor or 0.4) * f.strength0 end   -- GOALS: лагерь пополняется, бездомные не вымирают
+      if f.townless and f.strength < ((KC.P.goals or {}).camp_floor or 0.4) * f.strength0 then f.strength = ((KC.P.goals or {}).camp_floor or 0.4) * f.strength0 end   -- GOALS: the camp is replenished, the homeless do not die out
       if (f.strength < E.collapse_strength or broken_) and KC.ntowns(f) == 0 and not f.relic and not f.townless then
         f.alive = false
         KC.S.stats.fell = KC.S.stats.fell + 1
@@ -778,7 +778,7 @@ function KC.economy()
       end
     end
   end
-  for _, t in pairs(KC.S.treaties) do   -- дань вассала
+  for _, t in pairs(KC.S.treaties) do   -- vassal tribute
     if t.active and t.type == "vassal" and KC.S.F[t.a].alive and KC.S.F[t.b].alive then
       local d = KC.S.F[t.b].wealth * KC.P.treaties.tribute_share * kt
       KC.S.F[t.b].wealth = KC.S.F[t.b].wealth - d
@@ -805,7 +805,7 @@ end
 
 function KC.treaties_review()
   local T = KC.P.treaties
-  for id, t in pairs(KC.S.treaties) do   -- AUDIT-B: неактивные договоры старше года удаляются (иначе сейв растёт без предела)
+  for id, t in pairs(KC.S.treaties) do   -- AUDIT-B: inactive treaties older than a year are deleted (otherwise the save grows without limit)
     if not t.active then
       t.off = t.off or KC.DAY
       if KC.DAY - t.off > (T.prune_days or 360) then KC.S.treaties[id] = nil end
@@ -821,14 +821,14 @@ function KC.treaties_review()
       end
     end
   end
-  for _, f in pairs(KC.S.F) do   -- доверие медленно возвращается к нулю; недоверие уходит втрое медленнее
+  for _, f in pairs(KC.S.F) do   -- trust slowly returns to zero; distrust goes three times slower
     for o, v in pairs(f.trust) do
       if v > 0 then f.trust[o] = math.max(0, v - T.trust_decay_per_tick) elseif v < 0 then f.trust[o] = math.min(0, v + T.trust_decay_per_tick * 0.3) end
     end
   end
 end
 
----------------------------------------------------------------------------------------------- действия (utility)
+---------------------------------------------------------------------------------------------- actions (utility)
 KC.PAIRS_BY_TOWN = {}
 KC.TOWN_NAME = {}
 KC.ROLE, KC.SITE, KC.ORIG_OWNER = {}, {}, {}
@@ -866,7 +866,7 @@ function KC.leader_outcome(town_sid, attacker, defender)
   return false
 end
 
-function KC.FPOS(fid)   -- центр фракции; у активированного осколка без своих городов — центр родителя
+function KC.FPOS(fid)   -- centre of a faction; for an activated fragment without own towns - the parent's centre
   local c = KC.CFG.factions[fid]
   if c and c.x then return c.x, c.z end
   local f = KC.S.F[fid]

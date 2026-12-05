@@ -1,25 +1,25 @@
--- KMM_Conductor v1 — дирижёр мира (KenshiModMap). Параметры и данные: conductor.json (tools/conductor/gen_conductor.py).
+-- KMM_Conductor v1 - the world conductor (KenshiModMap). Parameters and data: conductor.json (tools/conductor/gen_conductor.py).
 --
--- Абстрактный мир: у каждой фракции богатство, сила, территория (города по LORE_MAP), амбиция; реликтовые — focused/mobilized
--- (переход только по поводу из мира, возврат без повода). Раз в tick_days: экономика → режимы реликтовых → договоры →
--- действия фракций (utility: рейд, торговля, союз, вербовка, затаиться, захват города) → шина событий (страх, оппортунизм,
--- сближение против общего врага, обязательства союзников). Всё — в журнал (сейв) и chronicle.log.
--- Материализация в игре (всё под pcall, флаги в params.materialize):
---   отношения фракций → FactionRelations:setRelation;  смерть/плен лидера при загрузке зоны вне видимости игрока
---   (declareDead / setChainedMode) → дальше ванильный world state;  союзные отряды к игроку → RootObjectFactory:createRandomSquad;
---   экипировка по богатству фракции → createItem + Inventory:addItem/equipItem (data: wardrobe_tiers.json).
--- Контракт chronicle.log (RUMORS): UTF-8, строка на событие, TAB: game_day, event_id, event_type, town_sid, town_name,
+-- Abstract world: each faction has wealth, strength, territory (towns by LORE_MAP), ambition; relic ones - focused/mobilized
+-- (transition only on a cause from the world, return without a cause). Every tick_days: economy -> relic modes -> treaties ->
+-- faction actions (utility: raid, trade, alliance, recruiting, lie low, capture a town) -> event bus (fear, opportunism,
+-- rapprochement against a common enemy, allies' obligations). Everything goes into the journal (save) and chronicle.log.
+-- Materialization in game (all under pcall, flags in params.materialize):
+--   faction relations -> FactionRelations:setRelation;  death/capture of a leader when a zone loads out of the player's sight
+--   (declareDead / setChainedMode) -> then the vanilla world state;  allied squads to the player -> RootObjectFactory:createRandomSquad;
+--   gear by faction wealth -> createItem + Inventory:addItem/equipItem (data: wardrobe_tiers.json).
+-- chronicle.log contract (RUMORS): UTF-8, one line per event, TAB: game_day, event_id, event_type, town_sid, town_name,
 --   faction_attacker, faction_defender, leader_sid, leader_name, status, text
 --
--- Файлы (T1, 2026-11-15; лимит 200 локалей главного чанка снят): KMM_Conductor_Base / _Econ / _Sync / _World / _Runtime
--- и этот файл (конфиг, экспорт KMM_Conductor.*, регистрация событий). Бывшие top-level local — поля KC.<имя> общей
--- таблицы _G.KMM_C_INT (внутреннее, не API: внешним модулям — только KMM_Conductor.*). Новый общий символ: KC.<имя> = ...
--- в любой части. Каждая часть — функция KC._SEG.<имя>; KC._BOOT() выполняет их по KC._PARTS, когда загружены все файлы.
+-- Files (T1, 2026-11-15; the limit of 200 locals of the main chunk is lifted): KMM_Conductor_Base / _Econ / _Sync / _World / _Runtime
+-- and this file (config, KMM_Conductor.* export, event registration). Former top-level locals are fields KC.<name> of the shared
+-- table _G.KMM_C_INT (internal, not an API: external modules - only KMM_Conductor.*). A new shared symbol: KC.<name> = ...
+-- in any part. Each part is a function KC._SEG.<name>; KC._BOOT() runs them in KC._PARTS order once all files are loaded.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 
-local KC = rawget(_G, "KMM_C_INT")   -- общее пространство имён частей дирижёра (бывшие локали главного чанка: KC.<имя>)
+local KC = rawget(_G, "KMM_C_INT")   -- shared namespace of the conductor parts (former locals of the main chunk: KC.<name>)
 if type(KC) ~= "table" then KC = { _SEG = {} }; _G.KMM_C_INT = KC end
-if KC._booted then KC._SEG, KC._booted = {}, false end   -- повторная загрузка скриптов: собрать части заново
+if KC._booted then KC._SEG, KC._booted = {}, false end   -- scripts reloaded: collect the parts again
 KC._PARTS = { "Base", "Econ", "Sync", "World", "Runtime", "Main" }
 function KC._BOOT()
   if KC._booted then return end
@@ -29,22 +29,22 @@ function KC._BOOT()
 end
 
 KC._SEG.Main = function()
-local guarded = KC.guarded   -- безотказность (часть Runtime); обработчики Events.on - guarded(...) (правило lua_lint)
----------------------------------------------------------------------------------------------- регистрация
+local guarded = KC.guarded   -- fail-safety (Runtime part); Events.on handlers - guarded(...) (lua_lint rule)
+---------------------------------------------------------------------------------------------- registration
 KC.ROOT = KC.mod_root()
 KC.CFG = KC.load_json("conductor.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/conductor.json"))
 if KC.CFG and KC.CFG.params then
   KC.P = KC.CFG.params
   KC.P.contra = KC.P.contra or {   -- CONTRA: legal holds demand factors only (pat - Lua pattern on "fid name"); the law is the trade culture (KMM_Stock)
-    legal = { { pat = "Shek", lux = 0.5 } },             -- шеки: роскошь не в чести
+    legal = { { pat = "Shek", lux = 0.5 } },             -- sheks: luxury is not in favour
     inflow = 0.3, demand = 0.5, confiscate = 0.012, trig = 0.25, delivery = 0.5, cooldown = 45, gap = 8, price = 1.5,
     caught = 0.25, caught_yield = 0.5, caught_rel = 4, gear_lo = 0.25, gear_hi = 0.5, gear_cooldown = 90,
   }
-  KC.P.campaign = KC.P.campaign or {   -- NATIVE_MAP п.2/п.5: родные кампании движка и флаги RelationData (консервативно; enabled=false выключает)
+  KC.P.campaign = KC.P.campaign or {   -- NATIVE_MAP items 2/5: native engine campaigns and RelationData flags (conservative; enabled=false switches off)
     enabled = true, p_raid = 0.15, p_capture = 0.25, q_reinforce = 0.4, ally_rel = 30, fac_cooldown = 30, world_max = 3, world_days = 10, max_forces = 30,
     load_radius = 15000, min_time = 0, max_time = 0, relflags = true, war_rel = -60, war_days = 60, sdir = KMM_ROOT("C:/KenshiModMap/state/"),
   }
-  KC.P.links2 = KC.P.links2 or {   -- LINKS2: связки механик (подробности и числа - rules\conductor.json, params.links2)
+  KC.P.links2 = KC.P.links2 or {   -- LINKS2: mechanic links (details and numbers - rules\conductor.json, params.links2)
     enabled = true,
     glut = { days = 40, raid_w = 0.7, price_days = 30, price_mult = 0.9 },
     shortage = { days = 40, trade_w = 1.0 },
@@ -56,16 +56,16 @@ if KC.CFG and KC.CFG.params then
     profiles = {},
   }
   KC.L2.install()
-  KC.P.roads = KC.P.roads or {   -- ROADS: путники и память дорог (значения по умолчанию; rules\conductor.json params.roads)
+  KC.P.roads = KC.P.roads or {   -- ROADS: travellers and road memory (defaults; rules\conductor.json params.roads)
     enabled = true, refugees = true, caravans = true, wanderers = true, scouts = true, couriers = true, tribute = true, grid = true,
   }
-  KC.P.famine = KC.P.famine or { enabled = true, below = 0.35, days = 6, cooldown = 30, max_groups = 2, chance = 0.5, share = 0.06, min_n = 4, friend_rel = 1, dest_food = 0.8 }   -- FAMINE: голод города -> беженцы
-  KC.P.ws = KC.P.ws or { enabled = true }   -- LINKN: связка смены владельца города с вариантами через KMM_Native (lut_path - только для тестов)
-  KC.P.rev2 = KC.P.rev2 or {   -- REV2: ревизия видения (см. docs/decisions/)
-    betrayal_trust = -10, betrayal_ally_rel = -8,                     -- репутация предателя у соседей
-    avoid_ratio = 0.4, avoid_revenge_days = 90, low_days = 40, low_tell_days = 120,        -- слабые избегают сильных
+  KC.P.famine = KC.P.famine or { enabled = true, below = 0.35, days = 6, cooldown = 30, max_groups = 2, chance = 0.5, share = 0.06, min_n = 4, friend_rel = 1, dest_food = 0.8 }   -- FAMINE: town hunger -> refugees
+  KC.P.ws = KC.P.ws or { enabled = true }   -- LINKN: link of a town owner change to variants through KMM_Native (lut_path - tests only)
+  KC.P.rev2 = KC.P.rev2 or {   -- REV2: revision of the vision (see docs/decisions/)
+    betrayal_trust = -10, betrayal_ally_rel = -8,                     -- reputation of a traitor among neighbours
+    avoid_ratio = 0.4, avoid_revenge_days = 90, low_days = 40, low_tell_days = 120,        -- the weak avoid the strong
     joint_enabled = true, joint_chance = 0.4, joint_cooldown = 40, joint_min_power = 0.2, joint_max_rel = 20, joint_weight = 0.5,
-    joint_cost = 0.4, joint_trust = 4, joint_loot = 0.25,            -- совместные рейды союзников
+    joint_cost = 0.4, joint_trust = 4, joint_loot = 0.25,            -- joint raids of allies
     base_def_gain = 6, base_def_cap = 40, base_repel_rel = 3, base_plunder = 0.1, base_plunder_cap = 20, base_unattended_rel = 2,
   }
   KC.TIERS = KC.load_json("wardrobe_tiers.json", KMM_ROOT("C:/KenshiModMap/data/wardrobe_tiers.json"))
@@ -79,15 +79,15 @@ if KC.CFG and KC.CFG.params then
     local GVb = rawget(_G, "KMM_Gov"); if GVb and GVb.busy and GVb.busy() then return end; if GVb and GVb.off and GVb.off("conductor") then return end
     KC.on_hit_w(...)
   end), { workerThread = true })
-  pcall(Events.on, "Faction::destroyPlatoon", guarded("coresync_hook", KC.GL.cs_on_destroy))   -- S2: подсказка сверке силы (нет колбэка - живём без неё)
+  pcall(Events.on, "Faction::destroyPlatoon", guarded("coresync_hook", KC.GL.cs_on_destroy))   -- S2: a hint to the strength reconciliation (no callback - we live without it)
   KC.log(string.format("v1 loaded: %d factions, %d town/leader pairs, gear tiers %s", KC.count(KC.CFG.factions), #(KC.CFG.towns or {}), KC.TIERS and "yes" or "no"))
 else
   KC.log("no v1 config — conductor disabled")
 end
 
-KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-тест
+KMM_Conductor = {   -- KenshiLua console (Ctrl+Shift+L) and offline test
 -- >>> BEGIN KMM_Diplo patch
-  player_sign = function(fid, ttype, why, player_is_suzerain)   -- договор фракции fid с игроком; vassal: сюзерен = fid, либо игрок
+  player_sign = function(fid, ttype, why, player_is_suzerain)   -- treaty of faction fid with the player; vassal: suzerain = fid, or the player
     local pf = KC.CFG.player_faction
     if not (KC.S and pf and KC.S.F[fid] and KC.S.F[pf]) then return nil end
     KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY)
@@ -96,7 +96,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
     if ttype == "vassal" and player_is_suzerain then return KC.sign(ttype, pf, fid, why) end
     return KC.sign(ttype, fid, pf, why)
   end,
-  warlord_from = function(parent, who)   -- NEMESIS: выросший соперник игрока поднимает спящего варлорда из доли своей банды
+  warlord_from = function(parent, who)   -- NEMESIS: a grown rival of the player raises a sleeping warlord from a share of his gang
     if not (KC.S and KC.S.F[parent] and KC.S.F[parent].alive) then return nil end
     for _, w in ipairs(KC.CFG.warlords or {}) do
       if KC.S.F[w] and not KC.S.F[w].alive and w ~= parent then
@@ -111,11 +111,11 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
     end
     return nil
   end,
-  leader_fell = function(lsid, lname, how, by_player)   -- LEADERS: настоящий лидер из пар городов пал/закован в мире (KMM_Nemesis) -> модель узнаёт
+  leader_fell = function(lsid, lname, how, by_player)   -- LEADERS: a real leader from the town-pairs fell/was chained in the world (KMM_Nemesis) -> the model learns
     if not KC.S then return nil end
     for _, c in ipairs(KC.CFG.towns or {}) do
-      if c.leader_sid and ((lsid and c.leader_sid == lsid) or (not lsid and lname and c.leader_name == lname)) then   -- имя — только без stringID («Elder», «Savant» не уникальны)
-        if KC.S.resolved[c.leader_sid] or KC.S.pending[c.leader_sid] then return nil end   -- модель уже знает (или сама это материализует)
+      if c.leader_sid and ((lsid and c.leader_sid == lsid) or (not lsid and lname and c.leader_name == lname)) then   -- name only without stringID ("Elder", "Savant" are not unique)
+        if KC.S.resolved[c.leader_sid] or KC.S.pending[c.leader_sid] then return nil end   -- the model already knows (or materializes it itself)
         local typ = (how == "captured") and "leader_captured" or "leader_killed"
         local own = (KC.S.F[c.defender_sid] and c.defender_sid) or nil
         local pf = KC.CFG.player_faction
@@ -126,7 +126,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
                           text = string.format("%s %s near %s%s.", c.leader_name, typ == "leader_killed" and "was killed" or "was taken in chains",
                                                c.town_name or "?", by_player and " by the Nameless" or "") })
         if own and KC.start_succession and not (KC.fate_owns and KC.fate_owns(own, c.leader_sid)) then KC.start_succession(own, c.leader_name .. (typ == "leader_killed" and " fell" or " was captured"), c.leader_sid) end
-        if own and by_player and KC.S.F[pf] then   -- обида на игрока: мотив мести (цель revenge, рейд на базу «for revenge») — готовые механизмы модели
+        if own and by_player and KC.S.F[pf] then   -- grudge against the player: a revenge motive (goal revenge, a base raid "for revenge") - ready model mechanisms
           local V = KC.S.F[own]; V.wronged = V.wronged or {}; V.wronged[pf] = KC.DAY
           if not KC.vanilla_hit(own, pf, ((KC.P.leaders or {}).player_rel) or 30) then KC.add_rel(own, pf, -(((KC.P.leaders or {}).player_rel) or 30)) end
         end
@@ -135,7 +135,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
     end
     return nil
   end,
-  player_break = function(fid, why, by_player)   -- разорвать все договоры fid ↔ игрок; by_player = измена игрока
+  player_break = function(fid, why, by_player)   -- break all treaties of fid <-> player; by_player = the player's treason
     local pf = KC.CFG.player_faction
     if not (KC.S and pf) then return 0 end
     KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY)
@@ -145,7 +145,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
     end
     return n
   end,
-  -- захват конкретного города a у b (общий путь для act("capture") и KMM_Siege). opts: text, siege, str_a/str_b (множители силы), rel (дельта отношений).
+    -- capture of a specific town a from b (common path for act("capture") and KMM_Siege). opts: text, siege, str_a/str_b (strength multipliers), rel (relations delta).
   capture_town = function(a, b, town, opts)
     if not KC.S then return false end
     opts = opts or {}
@@ -174,7 +174,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   split = function(fid, share, why) if KC.S then KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.split_from(fid, share, why) end end,
   power = function(fid) return KC.S and KC.power(fid) or 0 end,
 -- <<< END KMM_Diplo patch
-  -- REV2: затаившаяся фракция (патрули не выходят); исход рейда на базу от Traces
+    -- REV2: a lying-low faction (patrols do not go out); outcome of a base raid from Traces
   low = function(fid) local f = KC.S and KC.S.F[fid]; return (f and f.low_until and (KC.S.last_day or KC.DAY) < f.low_until) and true or false end,
   alive = function(fid) local f = KC.S and KC.S.F[fid]; return (f and f.alive) and true or false end,
   base_result = function(kind, fid) if not KC.S then return false end; local ok, r = pcall(KC.base_result, kind, fid); if not ok then KC.guard_log("base_result: " .. tostring(r)); return false end; return r end,
@@ -185,7 +185,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   pay_credit = function(fid, cats, what) if KC.S and KC.PAY then local ok, r = pcall(KC.PAY.credit, fid, tonumber(cats), what); return ok and r or false end; return false end,
   pact_sign = function(key, cats) if KC.S and KC.PACT then local ok, r = pcall(KC.PACT.sign, tostring(key), tonumber(cats)); if not ok then KC.guard_log("pact_sign: " .. tostring(r)) end; return ok and r or false end; return false end,
   self_chaining = function() return KC.GL.self_chain == true end,
-  goals_pump = function(n) if KC.S then KC.GL.pump(n) end; return KC.GL.pending() end,   -- офлайн-тест/симуляция: порция очереди
+  goals_pump = function(n) if KC.S then KC.GL.pump(n) end; return KC.GL.pending() end,   -- offline test/simulation: a portion of the queue
   goals_drain = function() if KC.S then local n = 0; while KC.GL.pending() > 0 and n < 100 do KC.GL.pump(); n = n + 1 end end; return KC.GL.pending() end,
   fcities = function(fid) local f = KC.S and KC.S.F[fid]; return f and KC.ncities(f) or 0 end,
   phase_stats = function() local o = { pending = #KC.WS.q - KC.WS.i + 1, calls = KC.WS.calls, tmax = {} }; for k, v in pairs(KC.WS.tmax) do o.tmax[k] = v end; return o end,
@@ -196,7 +196,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   goals_pending = function() return KC.GL.pending() end,
   goals_off = function() return KC.GL.off == true end,
   danger = function(sid) return KC.S and KC.S.danger and KC.GL.danger(sid) or 0 end,
-  ws_stats = function() return KC.WSL.stats and KC.WSL.stats() end,   -- LINKN: счётчики; final = статус городов с чужим владельцем (applied | причина пропуска | no_variant)
+  ws_stats = function() return KC.WSL.stats and KC.WSL.stats() end,   -- LINKN: counters; final = status of towns with a foreign owner (applied | skip reason | no_variant)
   ws_applied = function() return KC.WSL.applied and KC.WSL.applied() end,
   ws_status = function(t) return KC.WSL.status and KC.WSL.status(t) or nil end,
   core_town_owner = function(t) return KC.GL.cs and KC.GL.cs.town_owner and KC.GL.cs.town_owner[t] or nil end,
@@ -235,18 +235,18 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
     if wst and wst ~= "applied" then return false, tostring(wst) end
     return true, "offline"
   end,
-  ws_inject = function(t) if KC.WSL.inject then KC.WSL.inject(t) end end,   -- офлайн-тест: подставить таблицу вариантов
-  ws_reset = function() if KC.WSL.reset then KC.WSL.reset() end end,        -- офлайн-тест: как после перезапуска игры
-  -- шина: подписка (см. notify у emit). pattern: "town_captured" | "stock_*" | "*"; fn(ev) — ev только читать
+  ws_inject = function(t) if KC.WSL.inject then KC.WSL.inject(t) end end,   -- offline test: substitute a table of variants
+  ws_reset = function() if KC.WSL.reset then KC.WSL.reset() end end,        -- offline test: as after a game restart
+    -- bus: subscription (see notify at emit). pattern: "town_captured" | "stock_*" | "*"; fn(ev) - only read ev
   subscribe = function(pattern, fn) return KC.subscribe(pattern, fn) end,
   unsubscribe = function(id) return KC.unsubscribe(id) end,
-  -- склады и город: слоты в состоянии (сохраняются в сейв вместе с S); nil, пока мира нет
+    -- stores and town: slots in the state (saved with S); nil while there is no world
   stock_state = function() if KC.S then KC.ensure_slots(KC.S); return KC.S.stock end end,
   town_state = function() if KC.S then KC.ensure_slots(KC.S); return KC.S.town end end,
   day = function() return KC.S and math.max(KC.DAY, KC.S.last_day or 0) or (KC.game_day() or 0) end,
   actor = function() if KC.ACT then return KC.ACT.get() end end,   -- the player's warband as the model sees it (read only; docs/ideas/player-warband-actor.md)
   actor_band = function() if KC.ACT then return KC.ACT.band() end return 1 end,
-  towns = function()   -- все города и владения: { sid, name, kind, x, z, mine, owner (fid|nil), free, unrest, pop (из S.town[sid].pop, если есть) }
+  towns = function()   -- all towns and holdings: { sid, name, kind, x, z, mine, owner (fid|nil), free, unrest, pop (from S.town[sid].pop, if present) }
     local owner, unrest = {}, {}
     if KC.S then
       for fid, f in pairs(KC.S.F) do
@@ -259,13 +259,13 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
       out[#out + 1] = { sid = sid, name = i.name or KC.TOWN_NAME[sid] or sid, kind = i.kind, x = i.x, z = i.z, mine = i.mine, owner = owner[sid],
                         free = (KC.S and KC.S.free and KC.S.free[sid]) and true or false, unrest = unrest[sid] or 0,
                         pop = type(tw) == "table" and tw.pop or nil, pop0 = type(tw) == "table" and tw.pop0 or nil,
-                        lv = (KC.S and KC.S.stock and KC.S.stock.towns and KC.S.stock.towns[sid] and KC.S.stock.towns[sid].lv) or nil }   -- LINKS2: полки склада (доля нормы)
+                        lv = (KC.S and KC.S.stock and KC.S.stock.towns and KC.S.stock.towns[sid] and KC.S.stock.towns[sid].lv) or nil }   -- LINKS2: store shelves (share of the norm)
     end
     table.sort(out, function(p, q) return p.sid < q.sid end)
     return out
   end,
-  -- LINKS2: склад -> элита (полка тратится при спавне), город <- население и беспорядки, бог хаоса по событию
-  stock_spend = function(sid, cat, share)   -- списать долю нормы категории на складе города; возвращает списанное (0, если склада нет)
+    -- LINKS2: store -> elite (a shelf is spent at the spawn), town <- population and unrest, chaos god by event
+  stock_spend = function(sid, cat, share)   -- write off a share of the category norm in a town store; returns what was written off (0 if there is no store)
     local s = KC.S and KC.S.stock and KC.S.stock.towns and KC.S.stock.towns[sid]
     if not (s and s.q and s.tn and s.tn[cat] and s.q[cat]) then return 0 end
     local K = rawget(_G, "KMM_Stock")   -- C1: Stock is the only writer of the store; share x norm = units; no Stock, no data
@@ -273,39 +273,39 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
     local ok, x = pcall(K.spend, sid, cat, s.tn[cat] * (tonumber(share) or 0))
     return (ok and type(x) == "number") and x or 0
   end,
-  town_mood = function(sid)   -- { pop, pop0, unrest (0..1.2), food (полка еды, доля нормы или nil), owner }
+  town_mood = function(sid)   -- { pop, pop0, unrest (0..1.2), food (food shelf, share of the norm or nil), owner }
     if not KC.S then return nil end
     local tw = KC.S.town and KC.S.town[sid]
     local owner, un
     for fid, f in pairs(KC.S.F) do if f.alive and f.towns[sid] then owner = fid; un = f.unrest and f.unrest[sid] and f.unrest[sid].level or 0; break end end
     return { pop = type(tw) == "table" and tw.pop or nil, pop0 = type(tw) == "table" and tw.pop0 or nil, unrest = un or 0, food = KC.tlv(sid, "food"), owner = owner }
   end,
-  chaos_squad = function(ev_id)   -- отряд Chaos Demons, выбранный для события chaos_incursion (nil: любой из traces.json)
+  chaos_squad = function(ev_id)   -- Chaos Demons squad chosen for the event chaos_incursion (nil: any from traces.json)
     for i = #(KC.S and KC.S.events or {}), 1, -1 do local e = KC.S.events[i]; if e.id == ev_id then return e.squad, e.god, e.cause end end
   end,
   l2_state = function() return KC.S and KC.L2.state() end,
-  camp = function() return KC.L2.camp end,   -- офлайн-тест: родные кампании (NATIVE_MAP п.2/п.5)
-  act_test = function(fid, a, o) KC.act(fid, a, o) end,   -- офлайн-тест
-  chain_owner = function(ch, fid, prefer, radius) return KC.GL.chain_owner(ch, fid, prefer, radius) end,   -- офлайн-тест B4: хозяин оков
+  camp = function() return KC.L2.camp end,   -- offline test: native campaigns (NATIVE_MAP items 2/5)
+  act_test = function(fid, a, o) KC.act(fid, a, o) end,   -- offline test
+  chain_owner = function(ch, fid, prefer, radius) return KC.GL.chain_owner(ch, fid, prefer, radius) end,   -- offline test B4: owner of the chains
   write_rel_test = function() KC.write_relations() end,
-  cohab_refloor_test = function(force) if force then KC.GL.cohab_day = nil end; KC.GL.cohab_refloor() end,   -- офлайн-тест T-007
-  coresync_test = function() KC.GL.cs_tick() end,   -- офлайн-тест S2
+  cohab_refloor_test = function(force) if force then KC.GL.cohab_day = nil end; KC.GL.cohab_refloor() end,   -- offline test T-007
+  coresync_test = function() KC.GL.cs_tick() end,   -- offline test S2
   coresync = function() return KC.GL.cs end,
-  chaos_pick = function(fid) if KC.S then KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.L2.pick(fid) end end,   -- бог, отряд, причина для кризисной фракции (офлайн-тест, консоль)
+  chaos_pick = function(fid) if KC.S then KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.L2.pick(fid) end end,   -- god, squad, reason for a crisis faction (offline test, console)
   advance = function(day) KC.advance(day) end,
   reset = function() KC.S = KC.fresh_state() end,
   serialize = function() return KC.S and KC.serialize(KC.S) end,
   choose = function(fid) return KC.choose_action(fid) end,
-  _set = function(k, v) KC.P[k] = v end,          -- офлайн-тест и консоль: KMM_Conductor._set("test_mode", true)
+  _set = function(k, v) KC.P[k] = v end,          -- offline test and console: KMM_Conductor._set("test_mode", true)
   cities = function() local out = {}; for fid, f in pairs(KC.S.F) do if f.alive then out[fid] = KC.ncities(f) end end; return out end,
   hk = function() return KC.HK end,   -- hookbus subscribers' counters (Runtime)
   set_base = function(x, z, value, defense) if KC.S then KC.S.base = KC.S.base or {}; local B = KC.S.base; B.known, B.x, B.z, B.value, B.defense = true, x, z, (value or 0) + (B.built_bonus or 0), defense or B.defense or 30 end end,
   tier_shift = function(fid) return KC.TIER_SHIFT(fid) end,
   region_ore = function(x, z) return KC.S and KC.REGION_ORE(x, z) or 1 end,
-  -- ORE4: рудник игрока для читателей (Traces base_track, Nemesis worth): { recent, auto, x, z, value, cats } | nil
+    -- ORE4: the player's mine for readers (Traces base_track, Nemesis worth): { recent, auto, x, z, value, cats } | nil
   base_ore = function() return KC.S and KC.BASE_ORE() or nil end,
-  -- ORE4: цена руды и слитков (TGM категории metal в Traces) относительно price_mult фракции: metal_price x (1 + def_w x metal_def),
-  -- пределы ore.price.min..max; делится на металлическую часть price_mult (0.85 + 0.15 x metal_price), чтобы не считать дважды
+    -- ORE4: price of ore and ingots (TGM category metal in Traces) relative to the faction's price_mult: metal_price x (1 + def_w x metal_def),
+    -- limits ore.price.min..max; divided by the metal part of price_mult (0.85 + 0.15 x metal_price) so as not to count twice
   metal_mult = function(fid)
     local Pp = (KC.P.ore or {}).price or {}
     if not KC.S or Pp.enabled == false then return 1 end
@@ -329,7 +329,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   read_json = function(fname, fallback) return KC.load_json(fname, fallback) end,
   cfg = function() return KC.CFG end,
   guard_log = function(msg) KC.guard_log(msg) end,
-  price_mult = function(fid)   -- цены у торговцев фракции: голод по металлу, голод, война, богатство (KMM_Traces)
+  price_mult = function(fid)   -- prices at the faction's traders: metal hunger, hunger, war, wealth (KMM_Traces)
     local f = KC.S and KC.S.F[fid]
     if not f then return 1 end
     local m = 1 + 0.25 * KC.clamp((f.stress or 0) - 1, 0, 1.6) + 0.2 * (f.hunger or 0) + ((KC.DAY - (f.last_war or -1000) < 20) and 0.08 or 0)
@@ -338,7 +338,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
     local T = KC.P.traces or {}
     return KC.clamp(m, T.price_min or 0.8, T.price_max or 1.45)
   end,
-  price_mult_town = function(fid, town_sid)   -- цена в городе: price_mult фракции x уровень склада (дефицит дороже, избыток дешевле)
+  price_mult_town = function(fid, town_sid)   -- price in a town: the faction's price_mult x store level (scarcity dearer, glut cheaper)
     local m = KMM_Conductor.price_mult(fid)
     local ok, r = pcall(function()
       local L, T = KC.P.loop or {}, KC.P.traces or {}
@@ -348,13 +348,13 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
       local avg = sum / n
       local x = (avg < 1) and (1 + (L.price_def or 0.3) * (1 - avg)) or (1 - math.min(L.price_glut_max or 0.2, (L.price_glut or 0.1) * (avg - 1)))
       local pu = KC.S and KC.S.l2 and KC.S.l2.price and KC.S.l2.price[town_sid]
-      if pu and pu >= KC.DAY then x = x * (((KC.P.links2 or {}).glut or {}).price_mult or 0.9) end   -- LINKS2: перебор в городе - скидка у торговцев
+      if pu and pu >= KC.DAY then x = x * (((KC.P.links2 or {}).glut or {}).price_mult or 0.9) end   -- LINKS2: glut in a town - discount at traders
       return KC.clamp(m * x, T.price_min or 0.8, T.price_max or 1.45)
     end)
     return ok and r or m
   end,
   know = function(fid) local f = KC.S and KC.S.F[fid]; return f and f.know end,
-  -- ROBBERY: добыча фракции (категория cat в единицах склада, жертва victim_fid) → через robbery.sell_days сбыт в ближайшем союзном/нейтральном городе
+    -- ROBBERY: faction loot (category cat in store units, victim victim_fid) -> after robbery.sell_days sold in the nearest allied/neutral town
   loot_add = function(fid, cat, n, victim)
     if not KC.S or KC.GL.h_live(KC.XDIS, "loot_add") then return false end
     KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY)
@@ -368,10 +368,10 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   set_ambush_probe = function(fn) KC.AMB_PROBE = fn end,
   ambush_pending = function() local n = 0; for _ in pairs(KC.S and KC.S.ambush or {}) do n = n + 1 end; return n end,
   _ambush_expire = function() if KC.S then KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); KC.ambush_expire() end end,
-  _act = function(fid, a, o) if KC.S then KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); KC.act(fid, a, o) end end,   -- офлайн-тест REV2
+  _act = function(fid, a, o) if KC.S then KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); KC.act(fid, a, o) end end,   -- offline test REV2
   _waylay = function(a, b) if KC.S then KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); KC.waylay_do(a, b) end end,
   _loot_step = function() if KC.S then KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); KC.loot_step() end end,
-  -- ROADS: план пути, отправка (списание источника), прибытие (зачёт), память дорог игрока
+    -- ROADS: route plan, dispatch (write-off from the source), arrival (credit), the player's road memory
   road_plan = function(kind, fid, o) if not (KC.S and KC.RDS.rd_on(kind == "caravan" and "caravans" or (kind == "wanderer" and "wanderers" or (kind == "courier" and "couriers" or "refugees")))) then return nil end; KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.RDS.rsafe("plan", KC.RDS.road_plan_impl, kind, fid, o) end,
   road_depart = function(plan) if not KC.S then return nil end; KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.RDS.rsafe("depart", KC.RDS.road_depart_impl, plan) end,
   road_claim = function(kind, fid, from) if not (KC.S and KC.RDS.rd_on("refugees")) then return nil end; KC.DAY = math.max(KC.DAY, KC.S.last_day or KC.DAY); return KC.RDS.rsafe("claim", KC.RDS.road_claim_impl, kind, fid, from) end,
@@ -384,7 +384,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   road_grid = function() return KC.S and KC.RDS.rsafe("grid", KC.RDS.road_grid_list) or {} end,
   road_state = function() return KC.S and KC.RDS.rd_slot() end,
   road_off = function() return KC.RDS.ROADS_OFF end,
-  tribute_pairs = function()   -- активные вассалитеты: { suzerain, vassal } (DIPLO)
+  tribute_pairs = function()   -- active vassalages: { suzerain, vassal } (DIPLO)
     local out = {}
     if KC.S then for _, t in pairs(KC.S.treaties) do if t.active and t.type == "vassal" and KC.S.F[t.a] and KC.S.F[t.b] and KC.S.F[t.a].alive and KC.S.F[t.b].alive then out[#out + 1] = { t.a, t.b } end end end
     table.sort(out, function(p, q) if p[1] ~= q[1] then return p[1] < q[1] end return p[2] < q[2] end)
@@ -392,7 +392,7 @@ KMM_Conductor = {   -- консоль KenshiLua (Ctrl+Shift+L) и офлайн-�
   end,
   hit = function(fid) if KC.S then KC.DAY = KC.S.last_day; KC.emit({ type = "attack_on_player", a = fid, b = KC.CFG.player_faction, text = "test" }) end end,
 }
-_G.KMM_Conductor = KMM_Conductor   -- init-скрипты KenshiLua в своих песочницах: публикуем для Traces/Self/Ore/Diplo
+_G.KMM_Conductor = KMM_Conductor   -- KenshiLua init scripts in their own sandboxes: published for Traces/Self/Ore/Diplo
 -- warm the two big data files here, on the boot main thread, so no game pass pays the decode (the memo in KC.load_json serves the rest)
 for _, fn in ipairs({ "traces.json", "outlaws.json" }) do
   pcall(KC.load_json, fn, KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/" .. fn))

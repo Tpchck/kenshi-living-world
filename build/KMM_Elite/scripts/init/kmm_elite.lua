@@ -1,9 +1,9 @@
--- KMM_Elite - элитная гвардия богатой фракции рядом с игроком (шаг 1 офлайн-билда, 2026-11-12)
--- Раз в несколько секунд (тик GameWorld::charsUpdate, guarded) проверяем: отряд игрока дорос до рядового бойца фракции (review 2 R8), у игрока есть персонажи,
--- рядом (<= radius_max) город фракции, фракция жива, богата (wealth >= wealth_mult * wealth0) и знающая (know >= know_min, если поле есть),
--- кулдаун фракции и лимит живых отрядов. Тогда у её города появляется элитный отряд (шаблон из потока ELITE) и уходит в событие elite_seen.
--- Данные: kmm_elite_data.lua (tools/streams/elite.py). Ничего не делает при загрузке; ленивый старт после появления персонажей игрока.
--- Безотказность: первая ошибка функции отключает только её до конца сессии, причина -> logs/debug.log.
+-- KMM_Elite - elite guard of a rich faction near the player (step 1 of the offline build, 2026-11-12)
+-- Every few seconds (GameWorld::charsUpdate tick, guarded) we check: the player's squad has grown to a rank-and-file fighter of the faction (review 2 R8), the player has characters,
+-- a faction town is near (<= radius_max), the faction is alive, rich (wealth >= wealth_mult * wealth0) and knowing (know >= know_min, if the field exists),
+-- the faction cooldown and the live squad limit allow it. Then an elite squad (template from stream ELITE) appears at its town and goes into the event elite_seen.
+-- Data: kmm_elite_data.lua (tools/streams/elite.py). Does nothing at load; lazy start after the player's characters appear.
+-- Fail-safe: the first error of a function disables only that function until the end of the session, the reason -> logs/debug.log.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 
 local TAG = "[KMM_Elite] "
@@ -12,7 +12,7 @@ local DEBUG_LOG = KMM_ROOT("C:/KenshiModMap/logs/debug.log")
 
 local DATA, C, P, SIDS
 local DISABLED = {}
-local last_spawn = {}        -- fid -> игровой день последнего спавна
+local last_spawn = {}        -- fid -> game day of the last spawn
 local t_poll, spawn_clock = -1000, -1000
 local stats = { spawned = 0 }
 
@@ -22,8 +22,8 @@ local function dlog(msg)
   if ok and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " [KMM_Elite] ", tostring(msg), "\n"); f:close() end
   log(msg)
 end
--- HEALTH (2026-11-15): отказ шага -> реестр ядра KMM_Gov (ключ KMM_Elite.<шаг>): пауза 1/5/30 мин и повтор, не «до перезапуска».
--- DISABLED — только навсегда (нет Gov: прежнее поведение). off(nm) — шаг сейчас не работает (выключен или на паузе).
+-- HEALTH (2026-11-15): a step refusal -> KMM_Gov core registry (key KMM_Elite.<step>): pause 1/5/30 min and retry, not "until restart".
+-- DISABLED - permanent only (no Gov: old behaviour). off(nm) - the step does not work now (disabled or paused).
 local function HG() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
 local function off(nm)
   if DISABLED[nm] then return true end
@@ -33,7 +33,7 @@ local function off(nm)
 end
 local function h_ok(nm) local g = HG(); if g then pcall(g.h_ok, "KMM_Elite." .. nm) end end
 local function h_off(nm, why, kind) DISABLED[nm] = true; local g = HG(); if g and type(g.h_off) == "function" then pcall(g.h_off, "KMM_Elite." .. nm, why, kind) end end
-local function fail(nm, err)   -- отказ шага: пауза в реестре (вернёт секунды), без Gov — до перезапуска (nil)
+local function fail(nm, err)   -- step refusal: pause in the registry (returns seconds), without Gov - until restart (nil)
   local g, p = HG(), nil
   if g then local ok, r = pcall(g.h_fail, "KMM_Elite." .. nm, err); if ok then p = r end end
   if type(p) == "number" then dlog(nm .. " failed, retry in " .. p .. " s: " .. tostring(err)); return p end
@@ -58,7 +58,7 @@ local function gate(fid, cause, detail)
 end
 
 local function xz(v) if v then return v.x or v[1], v.z or v[3], v.y or v[2] or 0 end end
-local function pc_xz()   -- позиции всех персонажей игрока
+local function pc_xz()   -- positions of all player characters
   local out = {}
   pcall(function()
     for _, c in pairs(getPlayerInterface():getAllPlayerCharacters()) do
@@ -75,9 +75,9 @@ local function player_pos()
 end
 local function dist(ax, az, bx, bz) return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2) end
 
--- Точка спавна вне видимости: до КАЖДОГО персонажа игрока >= unseen_min (3500), до ближайшего <= unseen_max (6000). До 8 кандидатов у города
--- (250..600 от него); если город ближе unseen_min - кандидаты со стороны города, противоположной игроку; допустимой нет -> nil (отложить).
--- Проверки загруженности точки в KenshiLua нет (isLoaded/getHeight - методы объектов), только расстояние.
+-- Spawn point out of sight: >= unseen_min (3500) from EVERY player character, <= unseen_max (6000) from the nearest. Up to 8 candidates near the town
+-- (250..600 from it); if the town is closer than unseen_min - candidates on the side of the town opposite the player; no valid one -> nil (defer).
+-- KenshiLua has no check whether a point is loaded (isLoaded/getHeight are object methods), only distance.
 local function unseen_ok(x, z, pcs)
   if #pcs == 0 then return false end
   local mn, mx = (P and P.unseen_min) or 3500, (P and P.unseen_max) or 6000
@@ -98,7 +98,7 @@ local function pick_point(town, pcs)
   for i = 1, 8 do
     local off = 250 + math.random() * 350
     local ang = math.random() * 2 * math.pi
-    if i % 2 == 0 and away then ang = away + (math.random() - 0.5) * 1.6 end   -- чётные: от ближайшего персонажа игрока
+    if i % 2 == 0 and away then ang = away + (math.random() - 0.5) * 1.6 end   -- even ones: away from the nearest player character
     local x, z = town.x + off * math.cos(ang), town.z + off * math.sin(ang)
     if unseen_ok(x, z, pcs) then return x, z end
   end
@@ -126,10 +126,10 @@ local function init()
   return true
 end
 
--- живой элитный отряд: любой не мёртвый персонаж с нашим шаблоном отряда (или недавний спавн - персонажи ещё не в списке)
+-- live elite squad: any non-dead character with our squad template (or a recent spawn - characters are not in the list yet)
 local function elite_alive()
   if os.clock() - spawn_clock < (P.alive_grace or 40) then return true end
-  -- PERF2: общий снимок KMM_Gov (шаблон отряда кэшируется в записи); isDead у совпавшего проверяем вживую. Нет Gov / ошибка - прежний обход.
+    -- PERF2: shared KMM_Gov snapshot (the squad template is cached in the record); isDead of a matched one is checked live. No Gov / error - the old walk.
   local g = rawget(_G, "KMM_Gov")
   if g and g.snapshot and P.use_snapshot ~= false then
     local oks, snap = pcall(g.snapshot, P.snap_ttl or 4)
@@ -155,8 +155,8 @@ local function elite_alive()
   return false
 end
 
-local function null_hand()   -- в игре createRandomSquad требует hand (nil -> "KenshiLua.hand expected", лог 2026-11-12); конструктора нет.
-  -- getCarryingObject/getMySlaveOwner возвращают hand ПО ЗНАЧЕНИЮ (копия) — её можно обнулить. getHandle() отдаёт const& — его не трогать.
+local function null_hand()   -- in game createRandomSquad requires a hand (nil -> "KenshiLua.hand expected", log 2026-11-12); there is no constructor.
+    -- getCarryingObject/getMySlaveOwner return the hand BY VALUE (a copy) - it can be zeroed. getHandle() returns const& - do not touch it.
   for _, c in pairs(getPlayerInterface():getAllPlayerCharacters()) do
     for _, m in ipairs({ "getCarryingObject", "getMySlaveOwner" }) do
       local ok, h = pcall(function() return c[m](c) end)
@@ -188,7 +188,7 @@ local function nearest_town_obj(fid, x, z)
   return ok and t or nil
 end
 
--- LINKS2: элита берётся из склада города: полки брони и металла >= shelf_min нормы (нет данных склада - не мешаем, как раньше)
+-- LINKS2: elite is taken from the town's store: armour and metal shelves >= shelf_min of the norm (no store data - we do not interfere, as before)
 local function shelf_ok(t)
   local lv = t.lv
   if type(lv) ~= "table" or lv.armor == nil or lv.metal == nil then return true end
@@ -316,7 +316,7 @@ local function try_spawn(px, pz, py)
   if not cand then return false end
   if elite_alive() then gate(cand.fid, "an elite squad is already out"); return false end
   local sx, sz = pick_point(cand.t, pc_xz())
-  if not sx then stats.deferred = (stats.deferred or 0) + 1; gate(cand.fid, "no unseen spawn point"); return false end   -- нет допустимой точки вне видимости: позже, не ближе
+  if not sx then stats.deferred = (stats.deferred or 0) + 1; gate(cand.fid, "no unseen spawn point"); return false end   -- no valid point out of sight: later, not closer
   if math.random() > (P.chance or 0.1) then gov("why", "chance roll"); return false end
   -- T-015 L2: a nil squad (off-world template, point inside the walls, no template) is not a spawn: no shelf spend, no cooldown, no event
   local oks, sq, _, why = pcall(spawn, cand.fid, cand.u.squad, sx, py, sz, P.squad_size or 5, nearest_town_obj(cand.fid, sx, sz), cand.u.town_squad)
@@ -327,7 +327,7 @@ local function try_spawn(px, pz, py)
     return false
   end
   last_spawn[cand.fid] = day
-  if type(C.stock_spend) == "function" and type(cand.t.lv) == "table" then   -- LINKS2: снаряжение отряда списывается с полок города
+  if type(C.stock_spend) == "function" and type(cand.t.lv) == "table" then   -- LINKS2: the squad's gear is written off the town's shelves
     local lo, hi = (P.shelf_spend or { 0.05, 0.08 })[1], (P.shelf_spend or { 0.05, 0.08 })[2]
     local okx, e1 = pcall(function() C.stock_spend(cand.t.sid, "armor", lo + (hi - lo) * math.random()); C.stock_spend(cand.t.sid, "metal", lo + (hi - lo) * math.random()) end)
     if not okx then dlog("stock_spend failed: " .. tostring(e1)) end
@@ -343,10 +343,10 @@ end
 
 local g_spawn = guarded("spawn", try_spawn)
 
--- NATIVE (2026-11-13): отряд - родной UNIQUE_SQUAD_TEMPLATE в FACTION."special squads" (движок сам спавнит и респавнит по replacement time).
--- T-003: замок ложен по данным; модуль решает (eligible: богатство И вражда с игроком) и открывает его KMM_Native.ws_set на
--- gate_open_days дней, потом закрывает. Подмена не сохраняется: после загрузки замок снова закрыт. Нет плагина - старый спавн (тот же eligible).
-local open_day = {}   -- fid -> день открытия замка
+-- NATIVE (2026-11-13): the squad is a native UNIQUE_SQUAD_TEMPLATE in FACTION."special squads" (the engine spawns and respawns it by replacement time).
+-- T-003: the lock is false by data; the module decides (eligible: wealth AND enmity with the player) and opens it with KMM_Native.ws_set for
+-- gate_open_days days, then closes it. The override is not saved: after a load the lock is closed again. No plugin - the old spawn (same eligible).
+local open_day = {}   -- fid -> day the lock was opened
 local function native_on()
   if not (P and P.native_special ~= false) then return false end
   local N = rawget(_G, "KMM_Native")
@@ -455,7 +455,7 @@ local function tick()
   if now - t_poll < (P and P.poll_seconds or 5) then return end
   t_poll = now
   local px, pz, py = player_pos()
-  if not px then return end   -- нет персонажей игрока (меню, загрузка) - ничего
+  if not px then return end   -- no player characters (menu, loading) - nothing
   if not init() then return end
   if native_on() then g_native(px, pz); return end
   if P.legacy_if_no_native ~= false then g_spawn(px, pz, py) end

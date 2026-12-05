@@ -1,17 +1,17 @@
 -- KMM_Conductor_World: part of KMM_Conductor (world conductor), run by KC._BOOT in KMM_Conductor.lua
--- Часть дирижёра мира (KMM_Conductor.lua собирает части и регистрирует события). 1-я строка ASCII: имя чанка в тестах.
--- Здесь: шаг мира и мир v2 (беспорядки, семя, руда, потоки, наследование, осколки, хаос), GOALS (цели фракций, оплоты),
--- WS (world_step фазами под бюджет KMM_Gov), LINKN (смена владельца города -> вариант города через KMM_Native), TRIBES (племена каннибалов).
+-- A part of the world conductor (KMM_Conductor.lua assembles the parts and registers events). Line 1 is ASCII: the chunk name in tests.
+-- Here: the world step and world v2 (unrest, seed, ore, flows, succession, fragments, chaos), GOALS (faction goals, strongholds),
+-- WS (world_step in phases under the KMM_Gov budget), LINKN (town owner change -> town variant through KMM_Native), TRIBES (cannibal tribes).
 -- API for other modules (LINKN): KC.WSL.has_variant(town_sid, fid) / request(town_sid, fid, tag) / unrequest(town_sid): a town variant on request; sign `town_variant: ... acted town_variant`.
 -- KC.mine_crew(fid, town_sid): miners' squad via Traces.request; sign `mine_open: ... acted mine_open`.
--- Код части выполняется не при загрузке файла, а в KC._BOOT() в порядке KC._PARTS (как шёл бы единый файл),
--- когда загружены все части — порядок загрузки файлов KenshiLua не важен.
+-- The part's code runs not at file load but in KC._BOOT() in KC._PARTS order (as a single file would),
+-- once all parts are loaded - the KenshiLua file load order does not matter.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
-local KC = rawget(_G, "KMM_C_INT")   -- общее пространство имён частей дирижёра (бывшие локали главного чанка: KC.<имя>)
+local KC = rawget(_G, "KMM_C_INT")   -- shared namespace of the conductor parts (former locals of the main chunk: KC.<name>)
 if type(KC) ~= "table" then KC = { _SEG = {} }; _G.KMM_C_INT = KC end
-if KC._booted then KC._SEG, KC._booted = {}, false end   -- повторная загрузка скриптов: собрать части заново
+if KC._booted then KC._SEG, KC._booted = {}, false end   -- scripts reloaded: collect the parts again
 KC._SEG.World = function()
----------------------------------------------------------------------------------------------- шаг мира
+---------------------------------------------------------------------------------------------- world step
 function KC.next_interval()
   local iv = KC.P.interval
   return iv.base_days - iv.jitter_days + 2 * iv.jitter_days * math.random()
@@ -46,8 +46,8 @@ function KC.region_w(x, z, mult)   -- 1 .. mult: linear fall-off from the player
   return 1 + (math.max(1, mult) - 1) * (1 - d / rad)
 end
 
--- волнения: захваченный город бунтует (шанс растёт с волнением, расстоянием от столицы и числом городов, гарнизон гасит);
--- мятеж возвращает город прежнему владельцу (если жив) или город отделяется (свободный, его можно захватить снова)
+-- unrest: a captured town rebels (the chance grows with unrest, distance from the capital and the number of towns, a garrison suppresses it);
+-- a revolt returns the town to the former owner (if alive) or the town splits off (free, it can be captured again)
 function KC.unrest_step()
   local U = KC.P.unrest or {}
   for fid, f in pairs(KC.S.F) do
@@ -84,8 +84,8 @@ function KC.unrest_step()
   end
 end
 
----------------------------------------------------------------------------------------------- мир v2 (шаг 1 офлайн-билда)
--- семя мира, Пик руды, потоки (наркотики, рабы, краденое, еда), кризис преемственности, осколки и варлорды, Хаос на кризисе
+---------------------------------------------------------------------------------------------- world v2 (step 1 of the offline build)
+-- world seed, Ore Peak, flows (drugs, slaves, stolen goods, food), succession crisis, fragments and warlords, Chaos on crisis
 function KC.rnd(a, b) return a + (b - a) * math.random() end
 
 KC.seed_world = function(s)
@@ -120,7 +120,7 @@ KC.seed_world = function(s)
   end
 end
 
--- Пик руды ------------------------------------------------------------------------------------------------
+-- Ore Peak ------------------------------------------------------------------------------------------------
 -- T-008 review: one place tells "the seams ran dry" (abstract draw in ore_step and the draw of a loaded town's crew, TOWN_MINED)
 function KC.ore_exhaust_check(fid, t, n)
   if n.told or n.R >= 0.05 * n.R0 then return end
@@ -139,21 +139,21 @@ function KC.ore_step()
   local O = KC.P.ore or {}
   local k = O.k or 1.5
   local tR, tR0, ssum, sn = 0, 0, 0, 0
-  local drawn = {}   -- ORE3: жилы, из которых в этот тик черпали (фракции); остальные медленно восстанавливаются ниже
+  local drawn = {}   -- ORE3: veins drawn from in this tick (factions); the rest slowly recover below
   for _, n in pairs(KC.S.ore) do tR = tR + n.R; tR0 = tR0 + n.R0 end
   for fid, f in pairs(KC.S.F) do
     if f.alive and not f.player then
       local dmult = (O.demand_per_strength or 0.55) * (f.relic and 0.6 or 1) * (KC.ROLE.technopriests[fid] and 0.8 or 1)
       local demand = f.strength * dmult
       local supply = 0
-      for t in pairs(f.towns) do   -- рудники: поток с содержанием; без оплаты деградируют
+      for t in pairs(f.towns) do   -- mines: a flow with content; without payment they degrade
         local n = KC.S.ore[t]
         if n and n.mine and n.flow > 0.5 then
           if f.wealth >= (O.mine_upkeep or 3) then f.wealth = f.wealth - (O.mine_upkeep or 3); supply = supply + n.flow
           else n.flow = n.flow * (1 - (O.mine_decay_unpaid or 0.15)) end
         end
       end
-      local sm = (f.scrap or 0) * (O.smelt_share or 0.5)   -- переплавка
+      local sm = (f.scrap or 0) * (O.smelt_share or 0.5)   -- smelting
       f.scrap = (f.scrap or 0) - sm; supply = supply + sm
       -- ORE4 / T-008: ore the crews of a loaded town (KMM_Ore, npc_mined) took from its vein counts against need; the conductor
       -- decides how much: what the crews took beyond the owner's need goes back into the veins it came from, pro rata
@@ -171,7 +171,7 @@ function KC.ore_step()
         KC.S.stats.town_mined_back = (KC.S.stats.town_mined_back or 0) + back
       end
       local need = demand - supply
-      if need > 0 then   -- поверхностные жилы: добыча по нужде, выход ∝ (R/R0)^k
+      if need > 0 then   -- surface veins: mining by need, output ~ (R/R0)^k
         local cap, csum = {}, 0
         for t in pairs(f.towns) do
           local n = KC.S.ore[t]
@@ -191,7 +191,7 @@ function KC.ore_step()
       end
       f.metal = math.min(math.max(0, (f.metal or 0) + supply - demand), demand * 6)
       f.metal_cap = (supply + 0.1 * f.metal) / math.max(0.01, dmult) * (O.metal_cap_mult or 1.6)
-      local st = demand / math.max(0.1, supply + 0.15 * f.metal) + ((KC.P.loop or {}).metal_mix or 0.25) * (f.metal_def or 0)   -- CORE: склады подмешиваются
+      local st = demand / math.max(0.1, supply + 0.15 * f.metal) + ((KC.P.loop or {}).metal_mix or 0.25) * (f.metal_def or 0)   -- CORE: stores are mixed in
       f.stress = (f.stress or st) * 0.6 + st * 0.4
       if f.stress > 1 then
         local x = math.min(2, f.stress - 1)
@@ -199,7 +199,7 @@ function KC.ore_step()
         f.strength = f.strength * (1 - (O.stress_strength_cost or 0.02) * x)
       end
       if KC.ntowns(f) > 0 then ssum = ssum + f.stress; sn = sn + 1 end
-      if f.stress > 1.2 and f.wealth > 200 then   -- дорогой металл окупает глубокий рудник
+      if f.stress > 1.2 and f.wealth > 200 then   -- expensive metal pays for a deep mine
         local list = {}
         for t in pairs(f.towns) do local n = KC.S.ore[t]; if n and not n.mine and not KC.is_city(t) then list[#list + 1] = t end end
         table.sort(list)
@@ -213,7 +213,7 @@ function KC.ore_step()
                  text = string.format("%s sank a deep mine at %s; metal is worth the risk now.", KC.name(fid), KC.TOWN_NAME[t] or t) })
         end
       end
-      if f.relic then f.components = math.max(0, (f.components or 100) - ((f.mode == "mobilized") and (O.comp_wear_mobilized or 0.3) or (O.comp_wear_focused or 0.04))) end   -- Сумерки реликтов
+      if f.relic then f.components = math.max(0, (f.components or 100) - ((f.mode == "mobilized") and (O.comp_wear_mobilized or 0.3) or (O.comp_wear_focused or 0.04))) end   -- Twilight of the relics
     end
   end
   KC.ore_regen(drawn, O)
@@ -224,7 +224,7 @@ function KC.ore_step()
     KC.S.ore_crisis = { since = KC.DAY, phase = "deficit" }
     KC.S.stats.ore_crisis_day = KC.DAY
     KC.emit({ type = "ore_crisis", text = "Iron grows scarce across the land: smiths reforge old blades and every caravan with metal draws raiders." })
-  elseif KC.S.ore_crisis then   -- излом: элита не может чинить реликты, голодная элита начинает грабить
+  elseif KC.S.ore_crisis then   -- break: the elite cannot repair relics, the hungry elite starts to rob
     for fid, f in pairs(KC.S.F) do
       if f.alive and f.relic and (f.components or 100) < 30 and not f.broken_rule then
         f.broken_rule = true
@@ -236,9 +236,9 @@ function KC.ore_step()
   end
 end
 
--- ORE3: жила, из которой в этот тик никто не черпал (ни фракции, ни игрок последние 2 тика), медленно восстанавливается:
--- vein_regen_per_year доли R0 в игровой год (0 — выключено). Брошенный рудник «зарастает», работающий — нет.
--- Выработанная жила, поднявшаяся выше regen_told_share, снова может дать слух mine_exhausted.
+-- ORE3: a vein nobody drew from in this tick (neither factions nor the player in the last 2 ticks) slowly recovers:
+-- vein_regen_per_year share of R0 per game year (0 - off). An abandoned mine "overgrows", a working one does not.
+-- An exhausted vein that rose above regen_told_share can give the rumour mine_exhausted again.
 function KC.ore_regen(drawn, O)
   local rg = O.vein_regen_per_year or 0
   if rg <= 0 then return end
@@ -251,9 +251,9 @@ function KC.ore_regen(drawn, O)
     end
   end
 end
--- ORE4: рудное хозяйство игрока для читателей (рейды Econ, база Traces, worth Nemesis): сводка KMM_Ore S.base.ore с затуханием
--- по времени (recent_days KMM_Ore = 10): брошенный рудник перестаёт быть приманкой сам. nil - руды нет.
--- value - прибавка к ценности базы (B.value), cats - к цене вещей игрока (Nemesis worth), в тех же единицах, что их формулы.
+-- ORE4: the player's ore economy for readers (Econ raids, Traces base, Nemesis worth): a KMM_Ore S.base.ore summary with decay
+-- over time (KMM_Ore recent_days = 10): an abandoned mine stops being a lure by itself. nil - no ore.
+-- value - addition to the base value (B.value), cats - to the price of the player's items (Nemesis worth), in the same units as their formulas.
 function KC.BASE_ORE()
   local B = KC.S and KC.S.base
   local O = B and B.ore
@@ -269,8 +269,8 @@ function KC.BASE_ORE()
            value = recent / (W.value_div or 4) + (W.value_auto or 10) * auto,
            cats = (recent / (W.value_div or 4) + (W.value_auto or 10) * auto) * (W.cats_mult or 25) }
 end
--- ORE4: мотив рейда «ore» (Econ raid_base): фракция голодает по металлу, рудник игрока работает и в досягаемости.
--- -> { w = вес, x, z } | nil. Вес = raid.weight * min(2, recent / raid.recent_norm).
+-- ORE4: the "ore" raid motive (Econ raid_base): the faction is starving for metal, the player's mine works and is within reach.
+-- -> { w = weight, x, z } | nil. Weight = raid.weight * min(2, recent / raid.recent_norm).
 function KC.ore_motive(fid, f, fx, fz)
   local RO = (KC.P.ore or {}).raid or {}
   if RO.enabled == false or not (f and fx and fz) then return nil end
@@ -280,7 +280,7 @@ function KC.ore_motive(fid, f, fx, fz)
   if math.sqrt((fx - O.x) ^ 2 + (fz - O.z) ^ 2) > KC.P.bus.radius * 1.5 then return nil end
   return { w = (RO.weight or 1) * math.min(2, O.recent / (RO.recent_norm or 24)), x = O.x, z = O.z }
 end
-function KC.REGION_ORE(x, z)   -- доля остатка жил вокруг точки (0..1), для стартового запаса новых узлов игрока
+function KC.REGION_ORE(x, z)   -- share of the remaining veins around a point (0..1), for the starting reserve of the player's new nodes
   local r, r0 = 0, 0
   for t, I in pairs(KC.CFG.town_info or {}) do
     if I.x and KC.S.ore[t] and (I.x - x) ^ 2 + (I.z - z) ^ 2 <= 60000 ^ 2 then r, r0 = r + KC.S.ore[t].R, r0 + KC.S.ore[t].R0 end
@@ -288,17 +288,17 @@ function KC.REGION_ORE(x, z)   -- доля остатка жил вокруг т
   if r0 <= 0 then return KC.S.ore_share or 1 end
   return r / r0
 end
-function KC.TIER_SHIFT(fid)   -- сдвиг тира снаряжения: богатство ± ржавчина от голода по металлу
+function KC.TIER_SHIFT(fid)   -- gear tier shift: wealth +- rust from metal hunger
   local f = KC.S and KC.S.F[fid]
   if not f then return 0 end
   local sh = KC.wealth_shift(fid)
   if (f.stress or 0) > 1.4 then sh = sh - 1 end
   if f.relic and (f.components or 100) < 30 then sh = sh - 1 end
-  sh = sh + math.min(0, f.gear_shift or 0)   -- склады без брони/оружия: патрули в ржавом
+  sh = sh + math.min(0, f.gear_shift or 0)   -- stores without armour/weapons: patrols in rust
   return KC.clamp(sh, -2, 1)
 end
 
--- потоки ---------------------------------------------------------------------------------------------------
+-- flows ---------------------------------------------------------------------------------------------------
 function KC.flows_step()
   local FL = KC.P.flows or {}
   for fid in pairs(KC.ROLE.drugs) do
@@ -315,7 +315,7 @@ function KC.flows_step()
       end
     end
   end
-  local smult = KC.CFG.throes and 1.3 or 1   -- Throes of Obedience: рабство глубже, поток ценнее
+  local smult = KC.CFG.throes and 1.3 or 1   -- Throes of Obedience: slavery is deeper, the flow is worth more
   local demand = {}   -- Tempo's slave demand marks (slaves of a slaver lost to hunger; only written while Tempo slave_caravan is on); key is the owner fid or its visible name
   do local ok, d = pcall(function() local T = rawget(_G, "KMM_Tempo"); return T and T.slave_demand and T.slave_demand() end); if ok and type(d) == "table" then demand = d end end
   for fid in pairs(KC.ROLE.slavers) do
@@ -346,7 +346,7 @@ function KC.flows_step()
       end
     end
   end
-  local V = KC.CFG.vassals   -- VASSALS: чёрные рынки — бандиты сбывают через нейтральный хаб, крупные фракции скупают без договора
+  local V = KC.CFG.vassals   -- VASSALS: black markets - bandits sell through a neutral hub, large factions buy without a treaty
   for _ = 1, (V and V.markets and #V.markets > 0) and (FL.market_tries or 3) or 0 do if math.random() < (FL.market_chance or 0.5) then
     local m = V.markets[math.random(#V.markets)]
     local own = KC.owner_of(m.town) or m.owner
@@ -369,7 +369,7 @@ function KC.flows_step()
         KC.S.F[a].wealth = KC.S.F[a].wealth + price
         KC.S.F[b].wealth = math.max(0, KC.S.F[b].wealth - price * 1.1)
         if KC.S.F[own] then KC.S.F[own].wealth = KC.S.F[own].wealth + price * 0.2 end
-        if g == "slaves" then KC.S.F[b].strength = KC.S.F[b].strength * 1.005 end   -- руки на шахтах и полях
+        if g == "slaves" then KC.S.F[b].strength = KC.S.F[b].strength * 1.005 end   -- hands in the mines and fields
         KC.S.stats.market_deals = (KC.S.stats.market_deals or 0) + 1
         local tn = KC.TOWN_NAME[m.town] or m.name
         local txt = ({ slaves = "%s brought captives in chains to %s; buyers of %s took the lot.",
@@ -380,7 +380,7 @@ function KC.flows_step()
       end
     end
   end end
-  for fid in pairs(KC.ROLE.thieves) do   -- краденое: воры → скупщики
+  for fid in pairs(KC.ROLE.thieves) do   -- stolen goods: thieves -> buyers
     local f = KC.S.F[fid]
     if f and f.alive and math.random() < (FL.theft_chance or 0.25) then
       local best, bw = nil, 150
@@ -403,7 +403,7 @@ function KC.flows_step()
       end
     end
   end
-  for fid, f in pairs(KC.S.F) do   -- еда: деревни кормят, города едят; торговые договоры подвозят
+  for fid, f in pairs(KC.S.F) do   -- food: villages feed, towns eat; trade treaties bring supplies
     if f.alive and not f.player and KC.ntowns(f) > 0 then
       local prod, cons = 0, 0
       for t in pairs(f.towns) do
@@ -439,7 +439,7 @@ function KC.flows_step()
   end
 end
 
--- преемственность, осколки, варлорды ----------------------------------------------------------------------------
+-- succession, fragments, warlords ----------------------------------------------------------------------------
 -- key: the fallen leader (docs/decisions/0015): the same fall told twice (KMM_Nemesis and KMM_GangFate) is one blow
 -- C4 (docs/modules/runtime/gangfate.md "C4 merge"): a faction with a KMM_GangFate record has its succession started by GangFate alone
 -- (keyed by its own leader sid); the conductor's own leader events skip it, so one fall is never booked twice under two keys
@@ -994,12 +994,12 @@ function KC.shards_step()
   end
 end
 
-KC.REMNANTS = function(dead)   -- остатки разбитой армии: варлорд из спящих подбирает уцелевших
+KC.REMNANTS = function(dead)   -- remnants of a broken army: a warlord from the sleepers picks up the survivors
   local cf = KC.CFG.factions[dead]
   if not cf or (cf.strength or 0) < 60 or math.random() > 0.5 then return end
   for _, c in ipairs(KC.CFG.warlords or {}) do
     if KC.S.F[c] and not KC.S.F[c].alive then
-      KC.S.F[dead].alive = true   -- activate берёт долю у «родителя»; мёртвому — вернуть статус
+      KC.S.F[dead].alive = true   -- activate takes a share from the "parent"; give the dead one its status back
       local ok = KC.activate(c, dead, 1.0)
       KC.S.F[dead].alive = false
       if ok then
@@ -1011,8 +1011,8 @@ KC.REMNANTS = function(dead)   -- остатки разбитой армии: в
   end
 end
 
--- Хаос растёт на нестабильности --------------------------------------------------------------------------------
-function KC.overextended(fid, t)   -- держава у потолка доли городов не берёт новый город ни силой, ни миром
+-- Chaos grows on instability --------------------------------------------------------------------------------
+function KC.overextended(fid, t)   -- a power at the ceiling of the town share takes no new town, neither by force nor by peace
   return KC.is_city(t) and KC.ncities(KC.S.F[fid]) / math.max(1, KC.TOTAL_CITIES) >= ((KC.P.unrest or {}).max_city_share or 0.22)
 end
 function KC.free_step()
@@ -1070,7 +1070,7 @@ function KC.chaos_step()
         KC.S.chaos[c] = KC.DAY
         KC.S.stats.chaos = (KC.S.stats.chaos or 0) + 1
         local who = (#cf > 0) and cf[math.random(#cf)] or nil
-        local ok_g, god, gsq, gcause = pcall(KC.L2.pick, fid)   -- LINKS2: бог по причине кризиса
+        local ok_g, god, gsq, gcause = pcall(KC.L2.pick, fid)   -- LINKS2: god by the cause of the crisis
         if not ok_g then KC.sub_log("chaos_pick failed: " .. tostring(god)); god, gsq, gcause = nil, nil, nil end
         if not god then KC.S.stats.chaos_nogod = (KC.S.stats.chaos_nogod or 0) + 1 end
         if god then KC.S.stats["chaos_god_" .. god] = (KC.S.stats["chaos_god_" .. god] or 0) + 1 end
@@ -1081,7 +1081,7 @@ function KC.chaos_step()
         KC.emit({ type = "chaos_cult", a = who, b = fid, town_sid = c, town_name = KC.TOWN_NAME[c] or c, cause = gcause, god = god,
                text = string.format("Whispers of the Dark Gods spread in %s; a cult gathers in the hungry streets%s.", KC.TOWN_NAME[c] or c,
                  who and (" and " .. KC.name(who) .. " stir") or "") })
-        if ci > (C.crisis_threshold or 2.5) + (C.incursion_extra or 1.0) and math.random() < (C.rift_chance or 0.5) then   -- прорыв: демоны в мир
+        if ci > (C.crisis_threshold or 2.5) + (C.incursion_extra or 1.0) and math.random() < (C.rift_chance or 0.5) then   -- breakthrough: demons into the world
           KC.S.stats.incursions = (KC.S.stats.incursions or 0) + 1
           f.strength = f.strength * 0.95
           KC.emit({ type = "chaos_incursion", b = fid, town_sid = c, town_name = KC.TOWN_NAME[c] or c, cause = gcause, god = god, squad = gsq,
@@ -1092,14 +1092,14 @@ function KC.chaos_step()
   end
 end
 
----------------------------------------------------------------------------------------------- GOALS: цели фракций и роль оплотов (2026-11-13)
--- Каждая сознательная фракция (архетип: bandit/savage/trader/religion/settler/state/robot/imperium/chaos/xeno) держит ЦЕЛЬ f.goal = { k, n, need, t0 }.
--- Цель выбирается по архетипу и состоянию мира (голод/нужда, слабость, месть, акт сюжета) и смещает utility действий (GL.mult в choose_action);
--- progress растёт от реальных действий (GL.note после act) и собственных шагов (GL.own_step: паломничество, маршрут торговца, основание, патруль...).
--- Оплот (town_info.sh) = безопасность + рынок + убежище: опасность вокруг (S.danger, события шины) -> беженцы и караваны тянутся к оплоту,
--- владелец нанимает охрану (strength за wealth, Traces: гарнизон), бандиты/дикари обходят сильные оплоты (S.shield) и бьют слабых.
--- Работа порциями (по образцу day_chunk склада): GL.begin() в world_step строит очередь, GL.pump(n) в advance обрабатывает n записей за вызов.
--- Всё под xsafe/pcall: первая ошибка отключает блок до перезапуска (цели -> нейтральные множители 1.0).
+---------------------------------------------------------------------------------------------- GOALS: faction goals and the role of strongholds (2026-11-13)
+-- Every conscious faction (archetype: bandit/savage/trader/religion/settler/state/robot/imperium/chaos/xeno) holds a GOAL f.goal = { k, n, need, t0 }.
+-- The goal is chosen by archetype and world state (hunger/need, weakness, revenge, story act) and shifts the action utility (GL.mult in choose_action);
+-- progress grows from real actions (GL.note after act) and own steps (GL.own_step: pilgrimage, trader route, founding, patrol...).
+-- A stronghold (town_info.sh) = safety + market + shelter: danger around (S.danger, bus events) -> refugees and caravans are drawn to the stronghold,
+-- the owner hires guards (strength for wealth, Traces: garrison), bandits/savages avoid strong strongholds (S.shield) and hit the weak.
+-- Work in portions (after the store's day_chunk): GL.begin() in world_step builds a queue, GL.pump(n) in advance processes n records per call.
+-- All under xsafe/pcall: the first error switches the block off until restart (goals -> neutral multipliers 1.0).
 KC.GL.GOALSET = {
   bandit   = { { "loot_roads", 1.2 }, { "racket", 1.0 }, { "seize_camp", 0.8 }, { "survive", 0.4 } },
   savage   = { { "hunt_travelers", 1.3 }, { "defend_lands", 0.9 }, { "seize_camp", 0.4 }, { "survive", 0.4 } },
@@ -1114,7 +1114,7 @@ KC.GL.GOALSET = {
 }
 KC.GL.NEED = { loot_roads = 3, racket = 2, seize_camp = 1, hunt_travelers = 3, defend_lands = 2, trade_route = 3, pilgrimage = 2, crusade = 2, convert = 3,
             found = 1, grow = 3, patrol = 3, scavenge = 2, hunt = 2, spread = 2, survive = 2, revenge = 1 }
-KC.GL.ACTS = {   -- какие act() засчитываются целью
+KC.GL.ACTS = {   -- which act() count towards the goal
   loot_roads = { waylay = 1, raid_surplus = 1, raid = 1 }, racket = { raid = 1, waylay = 1 }, seize_camp = { capture_free = 1, expedition = 1, capture = 1 },
   hunt_travelers = { waylay = 1 }, defend_lands = { hide = 1, recruit = 1, raid = 1 }, trade_route = { trade = 1, trade_for = 1 },
   pilgrimage = { alliance = 1 }, crusade = { raid = 1, capture = 1 }, convert = { alliance = 1, trade = 1 }, found = { capture_free = 1 }, grow = { recruit = 1, trade = 1 },
@@ -1136,7 +1136,7 @@ end
 
 function KC.GL.on() return KC.GL.off ~= true and KC.GP().enabled ~= false end
 
--- множитель utility действия a (цель + щит оплотов); вызывается из consider() в choose_action
+-- utility multiplier of action a (goal + stronghold shield); called from consider() in choose_action
 function KC.GL.mult_impl(fid, f, a, o)
   local m = 1
   local G = f.goal
@@ -1172,7 +1172,7 @@ function KC.GL.mult(fid, f, a, o)
   return 1
 end
 
--- шина -> опасность вокруг оплотов
+-- bus -> danger around strongholds
 function KC.GL.hook_impl(ev)
   if not KC.S.danger then return end
   local D = KC.GD()
@@ -1202,7 +1202,7 @@ function KC.GL.danger(sid)
   return d
 end
 
--- выбор цели --------------------------------------------------------------------------------------------------
+-- goal choice --------------------------------------------------------------------------------------------------
 function KC.GL.pick(fid, f)
   local ar = KC.garch(fid)
   local set = KC.GL.GOALSET[ar]
@@ -1310,7 +1310,7 @@ function KC.GL.set_goal(fid, f, k)
   end
 end
 
--- результат
+-- result
 function KC.GL.finish(fid, f, ok)
   local G = f.goal
   if not G then return end
@@ -1378,8 +1378,8 @@ function KC.GL.note(fid, a, o)
   if G.n >= G.need then KC.GL.finish(fid, f, true) end
 end
 
--- собственные шаги (цели без естественного действия) ------------------------------------------------------------
-function KC.nearest_stronghold_of(fid, x, z, maxd, relmin)   -- ближайший оплот чужого владельца (rel >= relmin); -> sid, owner, d
+-- own steps (goals without a natural action) ------------------------------------------------------------
+function KC.nearest_stronghold_of(fid, x, z, maxd, relmin)   -- the nearest stronghold of a foreign owner (rel >= relmin); -> sid, owner, d
   local best, bo, bd
   for _, t in ipairs(KC.GL.shl or {}) do
     local T = KC.CFG.town_info[t]
@@ -1409,7 +1409,7 @@ function KC.GL.own_step(fid, f)
     KC.emit({ type = "pilgrimage", a = fid, b = ow, town_sid = t, town_name = KC.TOWN_NAME[t] or t })
   elseif k == "trade_route" then
     local best, bd = nil, 0
-    for _, t in ipairs(KC.GL.shl or {}) do   -- пункт назначения: оплот с наибольшей опасностью/нуждой (убежище нуждается в припасах)
+    for _, t in ipairs(KC.GL.shl or {}) do   -- destination: the stronghold with the most danger/need (a shelter needs supplies)
       local ow = KC.GL.own[t]
       if ow and ow ~= fid and KC.S.F[ow] and KC.S.F[ow].alive and KC.rel(fid, ow) >= -20 then
         local lf = KC.tlv(t, "food") or 1
@@ -1420,7 +1420,7 @@ function KC.GL.own_step(fid, f)
     if not best then return end
     local B = KC.GL.own[best]
     local owners, seen = {}, {}
-    for _, t in ipairs(KC.GL.shl or {}) do   -- откуда везти: владельцы других оплотов, не враждебные ни торговцу, ни получателю
+    for _, t in ipairs(KC.GL.shl or {}) do   -- where to haul from: owners of other strongholds, hostile to neither the trader nor the recipient
       local ow = KC.GL.own[t]
       if ow and not seen[ow] and ow ~= B and ow ~= fid and KC.S.F[ow].alive and KC.rel(fid, ow) >= -20 and KC.rel(ow, B) > -60 then seen[ow] = true; owners[#owners + 1] = ow end
     end
@@ -1435,7 +1435,7 @@ function KC.GL.own_step(fid, f)
       end
     end
     if not from then
-      G.n = G.n + 0.2   -- пустой рейс: хоть что-то везли (цель идёт медленнее)
+      G.n = G.n + 0.2   -- an empty trip: something was hauled at least (the goal goes slower)
     else
       f.wealth = f.wealth + math.min(12, moved * 0.06) + 1
       G.n = G.n + 1
@@ -1474,7 +1474,7 @@ function KC.GL.own_step(fid, f)
     if f.wealth < 5 then return end
     f.wealth = f.wealth - 3; f.strength = f.strength + 1
     G.n = G.n + 1
-    if x then   -- патруль гасит опасность у ближайшего дружественного оплота
+    if x then   -- the patrol suppresses danger at the nearest friendly stronghold
       local t = KC.nearest_stronghold_of(fid, x, z, 80000, 0)
       if t then KC.S.danger[t] = (KC.S.danger[t] or 0) * 0.85; KC.gstat("patrols") end
     end
@@ -1500,7 +1500,7 @@ function KC.GL.own_step(fid, f)
   if f.goal and G.n >= G.need then KC.GL.finish(fid, f, true) end
 end
 
--- шаг одной фракции
+-- one faction step
 function KC.GL.step_faction(fid)
   local f = KC.S.F[fid]
   if not (f and f.alive and not f.player) then return end
@@ -1512,12 +1512,12 @@ function KC.GL.step_faction(fid)
     return
   end
   if math.random() < (KC.GP().own_step_chance or 0.5) then KC.GL.own_step(fid, f) end
-  if f.goal and f.goal.k ~= "survive" and f.goal.k ~= "revenge" and f.strength < 0.4 * f.strength0 and math.random() < 0.3 then   -- слабость сменяет цель на выживание
+  if f.goal and f.goal.k ~= "survive" and f.goal.k ~= "revenge" and f.strength < 0.4 * f.strength0 and math.random() < 0.3 then   -- weakness replaces the goal with survival
     KC.GL.finish(fid, f, false); KC.GL.set_goal(fid, f, "survive")
   end
 end
 
--- оплоты ------------------------------------------------------------------------------------------------------
+-- strongholds ------------------------------------------------------------------------------------------------------
 function KC.GL.step_stronghold(sid)
   local D = KC.GD()
   local I = KC.CFG.town_info[sid]
@@ -1580,7 +1580,7 @@ function KC.GL.refresh_shield()
   KC.S.shield = sh
 end
 
--- очередь ------------------------------------------------------------------------------------------------------
+-- queue ------------------------------------------------------------------------------------------------------
 function KC.GL.init()
   if KC.GL.shl then return end
   local l = {}
@@ -1590,7 +1590,7 @@ function KC.GL.init()
   local all = {}
   for t in pairs(KC.CFG.town_info or {}) do all[#all + 1] = t end
   table.sort(all)
-  KC.GL.tl = all   -- порядок обхода городов фиксирован (детерминизм)
+  KC.GL.tl = all   -- the town walk order is fixed (determinism)
   KC.GL.own = {}
 end
 
@@ -1601,7 +1601,7 @@ function KC.GL.pump_one()
 end
 
 function KC.GL.pump_impl(n)
-  if KC.GL.for_s ~= KC.S then return end   -- очередь чужого мира
+  if KC.GL.for_s ~= KC.S then return end   -- a queue of another world
   if not KC.GL.q or KC.GL.qi > #KC.GL.q then return end
   for _ = 1, n or KC.GP().chunk or 14 do
     if KC.GL.qi > #KC.GL.q then break end
@@ -1609,9 +1609,9 @@ function KC.GL.pump_impl(n)
   end
 end
 
-function KC.GL.begin_impl()   -- из world_step: новая очередь (прежняя доделывается целиком, чтобы не терять записи)
+function KC.GL.begin_impl()   -- from world_step: a new queue (the previous one is finished completely so as not to lose records)
   KC.GL.init()
-  if KC.GL.for_s ~= KC.S then KC.GL.for_s, KC.GL.q, KC.GL.qi, KC.GL.own = KC.S, nil, 1, {} end   -- другой мир (reset/загрузка): очередь прежнего не переносим
+  if KC.GL.for_s ~= KC.S then KC.GL.for_s, KC.GL.q, KC.GL.qi, KC.GL.own = KC.S, nil, 1, {} end   -- another world (reset/load): the previous queue is not carried over
   KC.GL.slots()
   while KC.GL.q and KC.GL.qi <= #KC.GL.q do KC.GL.pump_one() end
   KC.GL.own = {}
@@ -1630,13 +1630,13 @@ function KC.GL.begin() if KC.GL.on() then KC.xsafe("goals_begin", KC.GL.begin_im
 function KC.GL.pump(n) if KC.GL.on() and KC.GL.q then KC.xsafe("goals_pump", KC.GL.pump_impl, n) end end
 function KC.GL.pending() return KC.GL.q and (#KC.GL.q - KC.GL.qi + 1) or 0 end
 
----------------------------------------------------------------------------------------------- WS: world_step фазами (бюджет KMM_Gov)
--- Тик мира (раз в tick_days) = список именованных фаз; из игры (on_tick -> advance(day, true)) фазы идут в очередь WSQ и исполняются по времени
--- (os.clock, WS.slice секунд за вызов, минимум одна фаза), как day_chunk склада; офлайн-тесты и симуляция зовут advance(day) без staged -
--- те же фазы выполняются сразу и целиком (поведение прежнее). Ход фаз: порядок world_step v1 сохранён. Очередь не пишется в сейв (потеря тика при загрузке допустима).
+---------------------------------------------------------------------------------------------- WS: world_step in phases (KMM_Gov budget)
+-- A world tick (every tick_days) = a list of named phases; from the game (on_tick -> advance(day, true)) the phases go into the WSQ queue and run by time
+-- (os.clock, WS.slice seconds per call, at least one phase), like the store's day_chunk; offline tests and simulation call advance(day) without staged -
+-- the same phases run at once and completely (behaviour as before). Phase order: the order of world_step v1 is kept. The queue is not saved (losing a tick at load is acceptable).
 KC.WS = { q = {}, i = 1, slice = 0.0004, tmax = {}, timer = nil, calls = 0 }
 function KC.ws_front(name, fn) table.insert(KC.WS.q, KC.WS.i, { name, fn }) end
-function KC.acts_phase(order, from)   -- действия фракций порциями по ACT_CHUNK
+function KC.acts_phase(order, from)   -- faction actions in portions of ACT_CHUNK
   return function()
     local U = KC.P.utility
     local last = math.min(#order, from + ((KC.P.goals or {}).act_chunk or 24) - 1)
@@ -1656,7 +1656,7 @@ end
 function KC.ws_phases(day)
   local ph = {}
   local function add(name, fn) ph[#ph + 1] = { name, fn } end
-  add("begin", function() KC.DAY = day; if not KC.S.free then KC.S.free = {} end; KC.GL.begin() end)   -- GOALS: очередь целей/оплотов на этот тик (порции в advance)
+  add("begin", function() KC.DAY = day; if not KC.S.free then KC.S.free = {} end; KC.GL.begin() end)   -- GOALS: the goal/stronghold queue for this tick (portions in advance)
   add("stock_loop", KC.stock_loop)
   add("links2", function() KC.L2.step() end)
   add("town_pop", function() KC.town_step(KC.P.tick_days) end)
@@ -1696,17 +1696,17 @@ function KC.ws_run_one()
   if KC.WS.i > #KC.WS.q then KC.WS.q, KC.WS.i = {}, 1 end
 end
 function KC.ws_enqueue(day)
-  if KC.WS.for_s ~= KC.S then KC.WS.for_s, KC.WS.q, KC.WS.i = KC.S, {}, 1 end   -- другой мир: очередь фаз прежнего не переносим
+  if KC.WS.for_s ~= KC.S then KC.WS.for_s, KC.WS.q, KC.WS.i = KC.S, {}, 1 end   -- another world: the previous phase queue is not carried over
   for _, e in ipairs(KC.ws_phases(day)) do KC.WS.q[#KC.WS.q + 1] = e end
 end
-function KC.ws_pump(all)   -- all: выполнить всё сразу; иначе по времени, минимум одна фаза
+function KC.ws_pump(all)   -- all: run everything at once; otherwise by time, at least one phase
   if KC.WS.for_s ~= KC.S then KC.WS.for_s, KC.WS.q, KC.WS.i = KC.S, {}, 1 end
   if #KC.WS.q == 0 then return end
   KC.WS.calls = KC.WS.calls + 1
   local c0 = os.clock()
   repeat
     KC.ws_run_one()
-  local sl = (KC.P and tonumber(KC.P.ws_slice)) or (rawget(_G, "KMM_TEST") and 1e9) or KC.WS.slice   -- params.ws_slice (сек): офлайн-тесты ставят большое значение — детерминизм без зависимости от скорости CPU
+  local sl = (KC.P and tonumber(KC.P.ws_slice)) or (rawget(_G, "KMM_TEST") and 1e9) or KC.WS.slice   -- params.ws_slice (s): offline tests set a large value - determinism independent of CPU speed
   until #KC.WS.q == 0 or (not all and os.clock() - c0 >= sl)
 end
 function KC.world_step(day, staged)
@@ -1714,7 +1714,7 @@ function KC.world_step(day, staged)
   if not staged then KC.ws_pump(true) end
 end
 
-function KC.major_event(day)   -- крупное событие раз в interval.base_days ± jitter_days: удар по паре «город — лидер» с весом по силе атакующего
+function KC.major_event(day)   -- a major event once per interval.base_days +- jitter_days: a blow at a "town - leader" pair weighted by the attacker's strength
   KC.DAY = day
   local pool, total = {}, 0
   for _, c in ipairs(KC.CFG.towns or {}) do
@@ -1739,16 +1739,16 @@ function KC.major_event(day)   -- крупное событие раз в interv
   end
 end
 
----------------------------------------------------------------------------------------------- LINKN: города -> настоящие варианты через KMM_Native
--- Когда владелец города в модели сменился (town_captured, revolt, town_rejoined, распад державы и т.п. - ловим сравнением владельцев раз в сутки и по событиям),
--- включаем в игре настоящий вариант города (override world state) через _G.KMM_Native.ws_set. Таблица вариантов - modules/kmm_ws_lut.lua
--- (tools/streams/ws_own.py, поток elite), читается лениво при первой нужде. С 2026-11-16 в таблице только СВОИ world state (KMM_Elite.mod: пара
--- город->владелец = свой WS = свой TOWN-вариант), общие ванильные/Kaizo WS не подменяются (белый список в KMM_Native.ws_set); поля x/d/a/r
--- в новой таблице не встречаются, проверки ниже для них оставлены как есть. Вариант применяем, только если (1) он не рискованный, (2) все задетые им города модели
--- принадлежат ровно тем владельцам, которых даёт переключение, (3) условия «NPC мёртв/в плену» относятся к лидеру, которого дирижёр сам убил/пленил,
--- (4) нет конфликта с уже применёнными вариантами. Иначе событие ws_skip (раз на город/владельца/причину). Переопределения не пишутся в сейв:
--- после загрузки (смена S) - ws_clear_all и пересчёт по текущим владельцам. Возврат города исходному владельцу снимает переопределения по счётчику ссылок.
--- Нет плагина или available=false - ничего не делаем. Любая ошибка отключает только эту подсистему.
+---------------------------------------------------------------------------------------------- LINKN: towns -> real variants through KMM_Native
+-- When a town's owner in the model changed (town_captured, revolt, town_rejoined, a power's collapse etc. - caught by comparing owners once a day and by events),
+-- we turn on a real town variant in the game (override world state) through _G.KMM_Native.ws_set. The variant table is modules/kmm_ws_lut.lua
+-- (tools/streams/ws_own.py, stream elite), read lazily at the first need. Since 2026-11-16 the table holds only OWN world states (KMM_Elite.mod: a
+-- town->owner pair = its own WS = its own TOWN variant), shared vanilla/Kaizo WS are not replaced (whitelist in KMM_Native.ws_set); fields x/d/a/r
+-- do not occur in the new table, the checks below for them are left as they are. A variant is applied only if (1) it is not risky, (2) all model towns it touches
+-- belong to exactly the owners the switch gives, (3) the conditions "NPC dead/captive" refer to a leader the conductor itself killed/captured,
+-- (4) there is no conflict with already applied variants. Otherwise the event ws_skip (once per town/owner/reason). Overrides are not saved:
+-- after a load (S changed) - ws_clear_all and a recount by the current owners. A town returned to its original owner removes the overrides by reference count.
+-- No plugin or available=false - we do nothing. Any error disables only this subsystem.
 do
   local W = KC.WSL
   local ST = { changes = 0, applied = 0, applied_retry = 0, cleared = 0, skip = {}, no_variant = 0, native_fail = 0, syncs = 0, passes = 0 }
@@ -1786,14 +1786,14 @@ do
         end
       end
     end
-    for _, mn in ipairs({ "kmm_ws_lut", "modules.kmm_ws_lut" }) do   -- 2026-11-13: loadstring в игре ограничен -> require
+    for _, mn in ipairs({ "kmm_ws_lut", "modules.kmm_ws_lut" }) do   -- 2026-11-13: loadstring in game is restricted -> require
       local okr, v = pcall(require, mn)
       if okr and type(v) == "table" and v.v == 1 and type(v.T) == "table" and type(v.F) == "table" and type(v.W) == "table" then LUT = v; return v end
     end
     return nil
   end
 
-  local function leader_fate(npc)   -- "k" убит, "c" пленён (по модели дирижёра), nil - жив
+  local function leader_fate(npc)   -- "k" killed, "c" captured (by the conductor model), nil - alive
     local r = KC.S.resolved and KC.S.resolved[npc]
     if r == "leader_killed" then return "k" elseif r == "leader_captured" then return "c" end
     local id = KC.S.pending and KC.S.pending[npc]
@@ -1812,7 +1812,7 @@ do
     return m
   end
 
-  local function check(t, v, own)   -- true | false, причина
+  local function check(t, v, own)   -- true | false, reason
     if v.r then return false, "risky" end
     local mine = APPLIED[t] and APPLIED[t].ws
     local c = v.c
@@ -1840,7 +1840,7 @@ do
     return true
   end
 
-  local function eval(t, fid, own)   -- variant | nil, причина
+  local function eval(t, fid, own)   -- variant | nil, reason
     local list = LUT.T[t]
     if not list then return nil, "no_variant" end
     local why, any
@@ -1924,7 +1924,7 @@ do
     for t in pairs(APPLIED) do todo[t] = true end
     for t in pairs(PIN) do todo[t] = true end
     local list = KC.sorted_keys(todo)
-    -- 1) снимаем то, что вернулось исходному владельцу / стало вольным / перестало быть безопасным
+        -- 1) remove what returned to the original owner / became free / stopped being safe
     local want_var = {}
     for _, t in ipairs(list) do
       local pin = PIN[t]
@@ -1940,7 +1940,7 @@ do
         want_var[#want_var + 1] = t
       end
     end
-    -- 2) применяем
+        -- 2) apply
     for _, t in ipairs(want_var) do
       local fid = own[t] or (PIN[t] and PIN[t].fid)
       if changed[t] then ST.changes = ST.changes + 1 end
@@ -2018,7 +2018,7 @@ do
     end
   end
 
-  local function sync()   -- новая загрузка / новый мир: переопределения плагина не в сейве - сбрасываем и пересчитываем
+  local function sync()   -- a new load / a new world: plugin overrides are not in the save - reset and recount
     local had = FOR_S ~= nil   -- a world was loaded before: its pins go (the first sync keeps requests made before it)
     FOR_S, FOR_E = KC.S, KC.GL.epoch()
     ST.syncs = ST.syncs + 1
@@ -2075,9 +2075,9 @@ do
     return true
   end
   W.unrequest = function(t) if PIN[t] then PIN[t] = nil; KICK = true end end
-  W.on_event = function() KICK = true end   -- сама сверка - в конце advance (к этому времени leader_outcome уже записал S.pending)
+  W.on_event = function() KICK = true end   -- the check itself is at the end of advance (by then leader_outcome has already written S.pending)
   W.tick = function() run() end
-  W.reset = function() FOR_S, LUT, lut_tried, OFF, KICK = nil, nil, nil, false, false; PIN = {}; FALLSET = {}; APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS, WAS_APPLIED = {}, {}, {}, {}, {}, {}, {} end   -- офлайн-тест
+  W.reset = function() FOR_S, LUT, lut_tried, OFF, KICK = nil, nil, nil, false, false; PIN = {}; FALLSET = {}; APPLIED, WSV, SEEN, SKIPPED, SKEY, STATUS, WAS_APPLIED = {}, {}, {}, {}, {}, {}, {} end   -- offline test
   W.inject = function(t) LUT = t; lut_tried = true end
   W.status = function(t) return STATUS[t] end
   W.was_applied = function(t) return WAS_APPLIED[t] == true end
@@ -2099,17 +2099,17 @@ do
   W.applied = function() local o = {}; for t, a in pairs(APPLIED) do o[t] = a.fid end; return o end
 end
 
----------------------------------------------------------------------------------------------- TRIBES: племена каннибалов (T-012 шаг 5)
--- Племена Reactive World - фракции модели (townless, savage; rules/conductor_world.json factions[*].tribe, секция tribes). Старт отношений
--- пишут данные (KMM_Behavior: tools/streams/behavior.py tribes_seed), а дирижёр пишет только изменения:
---   * налёт между племенами (действие raid/attack_repelled модели, add_rel -8/-5) - строка `tribes: a-b old->new why=raid`;
---   * захват деревни ордой: мировое состояние RW «<вождь> Okay» потеряно, пока варлорд жив, и деревня племени уходит варианту орды
---     (данные: tribes.takeovers = племя -> орда -> варианты городов). Рядом с ядром читается FactionWarMgr.myTowns орды раз в тик [?: что
---     лежит в myTowns для варианта города, не подтверждено в игре]. Племя встаёт на сторону орды: пара с ордой не ниже takeover_rel,
---     с остальными племенами орды не ниже takeover_mates, с чужой ордой и её племенами не выше rival (-60). why=takeover;
---   * смерть варлорда (орда выбыла из модели или её племена потеряли деревни Остаткам): племена орды расходятся друг с другом,
---     drift_per_week в неделю до drift_floor. why=warlord dead.
--- Соседи по городу (KC.cohab_peace) не воюют: падение пары ниже 0 для них пропускается. Договоры племена не заключают (KC.GL.banned).
+---------------------------------------------------------------------------------------------- TRIBES: cannibal tribes (T-012 step 5)
+-- Reactive World tribes are model factions (townless, savage; rules/conductor_world.json factions[*].tribe, section tribes). The start of relations is
+-- written by data (KMM_Behavior: tools/streams/behavior.py tribes_seed), and the conductor writes only changes:
+--   * a raid between tribes (action raid/attack_repelled of the model, add_rel -8/-5) - line `tribes: a-b old->new why=raid`;
+--   * capture of a village by a horde: the RW world state "<chief> Okay" is lost while the warlord lives, and the tribe's village goes to the horde's variant
+--     (data: tribes.takeovers = tribe -> horde -> town variants). Next to the core, the horde's FactionWarMgr.myTowns is read once per tick [?: what
+--     lies in myTowns for a town variant is not confirmed in game]. The tribe takes the horde's side: the pair with the horde not below takeover_rel,
+--     with the horde's other tribes not below takeover_mates, with a foreign horde and its tribes not above rival (-60). why=takeover;
+--   * death of the warlord (the horde left the model or its tribes lost villages to the Remnants): the horde's tribes drift apart from each other,
+--     drift_per_week per week down to drift_floor. why=warlord dead.
+-- Neighbours in a town (KC.cohab_peace) do not fight: a pair dropping below 0 is skipped for them. Tribes conclude no treaties (KC.GL.banned).
 do
 local TR = {}
 KC.TR = TR
@@ -2120,10 +2120,10 @@ function TR.st()
   local S = KC.S
   if type(S.tribes) ~= "table" then S.tribes = {} end
   local t = S.tribes
-  if type(t.taken) ~= "table" then t.taken = {} end   -- племя -> орда, которой отошла его деревня
-  if type(t.dead) ~= "table" then t.dead = {} end     -- орда -> игровой день, когда варлорд признан мёртвым
-  if type(t.drift) ~= "table" then t.drift = {} end   -- орда -> день последнего шага расхождения
-  if type(t.seen) ~= "table" then t.seen = {} end     -- пара -> значение при прошлом чтении (для строки old->new)
+  if type(t.taken) ~= "table" then t.taken = {} end   -- tribe -> the horde that got its village
+  if type(t.dead) ~= "table" then t.dead = {} end     -- horde -> game day the warlord was declared dead
+  if type(t.drift) ~= "table" then t.drift = {} end   -- horde -> day of the last drift step
+  if type(t.seen) ~= "table" then t.seen = {} end     -- pair -> value at the previous read (for the old->new line)
   return t
 end
 local function pkey(a, b) if a < b then return a .. "|" .. b end return b .. "|" .. a end
@@ -2293,7 +2293,7 @@ KC.subscribe("faction_fell", function(ev)
 end)
 end
 
-function KC.ensure_slots(s)   -- старое состояние (до складов/города) получает пустые слоты при загрузке
+function KC.ensure_slots(s)   -- old state (before stores/town) gets empty slots at load
   if type(s.stock) ~= "table" then s.stock = {} end
   if type(s.town) ~= "table" then s.town = {} end
   if type(s.loot) ~= "table" then s.loot = {} end

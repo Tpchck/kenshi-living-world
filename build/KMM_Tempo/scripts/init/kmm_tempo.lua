@@ -1,15 +1,15 @@
--- KMM_Tempo v1.1 (2026-11-13) — ходьба/бег имеют смысл: усталость от бега (игрок), шаг/трусца отрядов NPC, живой голод NPC через ваниль (блок HUNGER).
--- Игрок: накопитель усталости 0..1 на персонажа. Бег копит (быстрее с весом и ранами), трусца почти нейтральна, шаг/стоянка снимают.
---   Эффект мягкий: moveSpeed (CharStats) умножается на 1 - slow_max*плавная_ступень(усталость выше порога), slow_max <= 0.15 (жёсткий потолок в коде).
---   Усталость тратит ванильный голод (MedicalSystem.hunger): направление шкалы — hunger_dir (калибровка по игроку, блок HUNGER);
---   ниже hunger_floor от полной шкалы не тратит (голодный старт Castaway не уходит в спираль).
---   Время — ИГРОВОЕ (GameWorld:getTimeStamp_inGameHours():getTotalDays()), x1-x5 и пауза согласованы; в паузе dt = 0.
--- NPC: Platoon.speedOverride (RW, MoveSpeed): город -> WALK, вне города — ванильная скорость; бой/раненые/игроковые отряды не трогаем,
---   исходное значение возвращается.
---   Данные берёт из общего снимка KMM_Gov.snapshot (не сканирует сам; нет снимка — NPC-часть пропускает такт).
--- КАССА (R3): касса торговца (ванильные деньги отряда) идёт к цели «богатство города» (население, беспорядки, еда, осада, товар, процветание фракции) — блок till.
--- ПОЛКИ (U4): торговцы-жители города пополняют лавку реже в бедном/осаждённом/голодном городе и чаще в богатом — сдвиг ванильной метки traderInventoryRefreshTime (блок restock).
--- Безотказность: ленивый старт, pcall везде, каждая функция отключается сама (причина -> logs/tempo.log), наружу ошибок нет.
+-- KMM_Tempo v1.1 (2026-11-13) - walking/running make sense: fatigue from running (player), walk/jog of NPC squads, live NPC hunger through vanilla (block HUNGER).
+-- Player: a fatigue accumulator 0..1 per character. Running accumulates (faster with weight and wounds), jogging is almost neutral, walking/standing relieve.
+--   The effect is soft: moveSpeed (CharStats) is multiplied by 1 - slow_max*smooth_step(fatigue above the threshold), slow_max <= 0.15 (a hard ceiling in code).
+--   Fatigue spends vanilla hunger (MedicalSystem.hunger): the scale direction is hunger_dir (calibrated on the player, block HUNGER);
+--   below hunger_floor of the full scale it does not spend (the hungry Castaway start does not spiral).
+--   Time is GAME time (GameWorld:getTimeStamp_inGameHours():getTotalDays()), x1-x5 and pause are consistent; in pause dt = 0.
+-- NPC: Platoon.speedOverride (RW, MoveSpeed): a town -> WALK, outside a town - vanilla speed; combat/wounded/player squads are not touched,
+--   the original value is restored.
+--   Takes data from the shared snapshot KMM_Gov.snapshot (does not scan itself; no snapshot - the NPC part skips the beat).
+-- TILL (R3): a trader's till (the squad's vanilla money) moves to the target "town wealth" (population, unrest, food, siege, goods, faction prosperity) - block till.
+-- SHELVES (U4): resident traders of a town restock the shop less often in a poor/besieged/hungry town and more often in a rich one - a shift of the vanilla mark traderInventoryRefreshTime (block restock).
+-- Reliability: a lazy start, pcall everywhere, each function disables itself (reason -> logs/tempo.log), no errors go outward.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local TAG = "[KMM_Tempo] "
 local CFG = {
@@ -19,59 +19,59 @@ local CFG = {
   start_delay_seconds = 8, start_delay_polls = 8,
   poll_seconds = 1.0, npc_seconds = 2.0, npc_per_tick = 16,
   max_dt_hours = 2.0,
-  -- усталость, единиц/игровой час. 23.11 (плейтест 22.11: полная усталость за ~3 ч бега): полный набор — ~16 ч чистого бега без груза
-  -- (около суток пути с редкими привалами), груз и раны ускоряют; отдых снимает полную за ~4 ч, шаг — за ~12 ч
+    -- fatigue, units per game hour. 23.11 (playtest 22.11: full fatigue in ~3 h of running): a full gain - ~16 h of pure running without load
+    -- (about a day of travel with rare halts), load and wounds speed it up; rest relieves a full one in ~4 h, walking - in ~12 h
   run_rate = 0.06, jog_rate = 0.01, walk_rate = -0.08, rest_rate = -0.25,
-  grouped_moving = true, grouped_run_share = 0.8,          -- приказ GROUPED/NO_SPEED_CHANGE в движении: скорость >= доли наблюдённого бега -> бег, иначе трусца (не отдых)
-  weight_ref = 80, weight_gain = 0.5, wound_gain = 1.0,    -- множитель накопления: 1 + weight_gain*min(1,вес/ref) + wound_gain*(1-injMult)
-  move_threshold = 0.3,                                    -- getMovementSpeed() ниже -> стоит
-  -- эффект
-  slow_threshold = 0.5, slow_max = 0.12,                    -- <= 0.15 жёстко
+  grouped_moving = true, grouped_run_share = 0.8,          -- order GROUPED/NO_SPEED_CHANGE while moving: speed >= a share of the observed run -> run, otherwise jog (not rest)
+  weight_ref = 80, weight_gain = 0.5, wound_gain = 1.0,    -- accumulation multiplier: 1 + weight_gain*min(1,weight/ref) + wound_gain*(1-injMult)
+  move_threshold = 0.3,                                    -- getMovementSpeed() below -> standing
+    -- effect
+  slow_threshold = 0.5, slow_max = 0.12,                    -- <= 0.15 hard
   skip_caged = true, cage_recheck_h = 2,   -- 30.11: a captive starves like everyone: Tempo drains it but never gives it a meal (the keeper feeds) (read: KMM_Gov.captive, re-read at most every cage_recheck_h game hours)
-  hunger_extra = 0, hunger_floor = 0.33,   -- T-010 (4): 0 = Tempo does not drain the player's hunger (the Metabolic Traversal plugin owns hunger from running, vanilla does the rest); fatigue and slowdown stay. >0 = old own drain                -- доля шкалы hunger/игровой час при полной усталости (ваниль ~4%/ч); не ниже доли шкалы
-  hunger_scale_obs = true,                                 -- 23.11: шкала голода — наблюдённый максимум у персонажей игрока (в игре ~3, не 300); до калибровки свой расход не идёт
+  hunger_extra = 0, hunger_floor = 0.33,   -- T-010 (4): 0 = Tempo does not drain the player's hunger (the Metabolic Traversal plugin owns hunger from running, vanilla does the rest); fatigue and slowdown stay. >0 = old own drain                -- share of the hunger scale per game hour at full fatigue (vanilla ~4%/h); not below this share of the scale
+  hunger_scale_obs = true,                                 -- 23.11: the hunger scale is the observed maximum on the player's characters (in game ~3, not 300); before calibration there is no own drain
   -- NPC
-  town_speed = 0,                                          -- MoveSpeed.WALK в городе
+  town_speed = 0,                                          -- MoveSpeed.WALK in a town
   log_day_summary = true,
-  -- HUNGER (NPC): живой голод через ваниль. Поле MedicalSystem.hunger/fed читается и пишется; шкала: hunger_dir=-1 значит «hunger падает, когда голоден», 0..hunger_full.
-  -- Направление шкалы справка не указывает: первые hunger_probe_log замеров пишутся в tempo.log (HUNGER probe), при выходе за 0..1.5*full модуль выключается сам.
-  -- 19.11 (docs/architecture.md, волна 3): голод городов, касса и полки — своя формула богатства города, выключены; усталость и шаг остаются
+    -- HUNGER (NPC): live hunger through vanilla. The field MedicalSystem.hunger/fed is read and written; scale: hunger_dir=-1 means "hunger falls when hungry", 0..hunger_full.
+    -- The reference does not state the scale direction: the first hunger_probe_log measurements are written to tempo.log (HUNGER probe), beyond 0..1.5*full the module disables itself.
+    -- 19.11 (docs/architecture.md, wave 3): town hunger, till and shelves - our own town wealth formula, switched off; fatigue and walking stay
   npc_hunger = true, npc_feed = true, slave_hunger = true, protect_unique = true, npc_starve = true,   -- 29.11: batch 1 hunger and feeding on; batch 2 death by hunger on, under the brakes below
   drive_probe = true, drive_mark = true, drive_mark_s = 120,   -- 29.11 eating and shopping drive: one read probe per session (DRIVE probe); drive_mark hands a hungry, food-less NPC with money to the native Tasker::score hook (counted; it biases only if native drive_bias is on)
   pace_opt = true, pace_min = 0.25, pace_max = 8, pace_town_cap = 2, pace_samples = 6, pace_min_h = 0.5,   -- NPC drain follows the pace seen on the player's squad (the playtest's own hunger option, never set here); x2 cap in a town with food, uncapped in the wild
   meal_share = 0.002, meal_day_share = 0.03, meal_store_floor = 0.25,   -- a town meal costs this share of the food norm; the town's meals in a day stay under meal_day_share (the store model already eats per resident-day: no double count); below meal_store_floor of norm no meals (the shelves and the poor keep the rest)
   nodeath_floor = 0.12,                                    -- while npc_starve is off nobody falls below this share of the scale (hungry, never dead)
-  hunger_dir = -1, cal_hours = 1, soft_floor = 0.5, hunger_full = 300, starve_hours = 72, vanilla_drain_ok = 0.25,   -- starve_hours = 3 x CONSTANTS.starvation time (FCS: 24 ч на 100 очков; «x3 — время до смерти»), т.е. родная скорость 100/24 в ч; сама константа недоступна из Lua. vanilla_drain_ok: ваниль тратит >= этой доли ожидаемого -> своего расхода нет
+  hunger_dir = -1, cal_hours = 1, soft_floor = 0.5, hunger_full = 300, starve_hours = 72, vanilla_drain_ok = 0.25,   -- starve_hours = 3 x CONSTANTS.starvation time (FCS: 24 h per 100 points; "x3 - time to death"), i.e. the native rate 100/24 per h; the constant itself is not available from Lua. vanilla_drain_ok: vanilla spends >= this share of the expected -> no own drain
   hunger_seconds = 3.0, hunger_per_tick = 24, hunger_min_dt = 0.25, hunger_max_dt = 6.0, hunger_probe_log = 5,
   catchup_max_h = 72, catchup_min_h = 2, catchup_floor = 0.32, catchup_max_bites = 8, away_cap = 600,   -- catch-up of hunger for NPCs unseen for a while: at most 72 game hours, from 2 h, never below 0.32 of the scale (just under the starving line), at most 8 bites from the pack, 600 remembered NPCs
-  eat_below = 0.35, meal_restore = 0.45, meal_units = 1,   -- ест, если fed < eat_below*full; порция возвращает meal_restore*full, на складе города -meal_units
+  eat_below = 0.35, meal_restore = 0.45, meal_units = 1,   -- eats if fed < eat_below*full; a meal returns meal_restore*full, the town store -meal_units
   refugee_fed = 0.2,                                       -- famine refugees start at this share of the scale: under the guide's 'starving' line (100 of 300 = 0.33), over the no-death floor (0.12); the DC_STARVING cut itself is not readable from data or Lua [?]
-  wild_floor = 0.12,                                       -- вне города и не раб: падает до «голоден», не ниже (смерти нет)
-  slave_floor = 0.33, slave_ration_units = 0.5,             -- хозяин кормит минимально: «голоден, но жив»
-  slave_caravan = true, slave_loss_days = 3, slave_loss_min = 3, slave_caravan_cd_days = 5, slave_demand_days = 4,   -- убыль рабов фракции-хозяина >= min за days суток -> событие slave_caravan + метка спроса (T.slave_demand), кулдаун cd суток
-  starve_grace_h = 6, kill_method = "blood",                -- «blood»: кровь ниже pointOfNoReturn (ваниль-смерть от кровопотери); «declare»: Character:declareDead()
+  wild_floor = 0.12,                                       -- outside a town and not a slave: falls to "hungry", not below (no death)
+  slave_floor = 0.33, slave_ration_units = 0.5,             -- the owner feeds minimally: "hungry but alive"
+  slave_caravan = true, slave_loss_days = 3, slave_loss_min = 3, slave_caravan_cd_days = 5, slave_demand_days = 4,   -- loss of slaves of the owner faction >= min per days -> event slave_caravan + a demand mark (T.slave_demand), cooldown cd days
+  starve_grace_h = 6, kill_method = "blood",                -- "blood": blood below pointOfNoReturn (vanilla death by blood loss); "declare": Character:declareDead()
   death_cap_faction = 3, town_pop_min = 0.5, faction_live_min = 25, faction_strength_min = 10, grace_pace_clamp = 4, wild_death_share = 0.5,   -- batch 2 brakes: a faction loses at most 3 a day; no deaths in a town under 0.5 of its base population; none while fewer than 25 of the faction's people are seen; grace shrinks with the measured pace (at most /4) and with the empty store; the wild dies at half the rate
-  death_cap_town = 2, death_cap_day = 6,                    -- смертей от голода на город / всего в игровые сутки
-  prot_min = 0.25, prot_meal = 0.8, prot_trigger = 0.5,     -- уникальные/торговцы: не ниже prot_min; раз в сутки паёк до prot_meal
-  supply_min = 2, supply_max = 4,                           -- порций еды в инвентаре уникального (раз в сутки)
-  -- КАССА (R3): касса торговца = богатство города (ванильные деньги отряда, Ownerships:getMoney/setMoney). Заменяет прежнюю подкачку money_min.
+  death_cap_town = 2, death_cap_day = 6,                    -- deaths from hunger per town / in total per game day
+  prot_min = 0.25, prot_meal = 0.8, prot_trigger = 0.5,     -- uniques/traders: not below prot_min; once a day a ration up to prot_meal
+  supply_min = 2, supply_max = 4,                           -- food portions in a unique's inventory (once a day)
+    -- TILL (R3): a trader's till = town wealth (the squad's vanilla money, Ownerships:getMoney/setMoney). Replaces the former money_min top-up.
   till = true, till_seconds = 4.0, till_per_tick = 12,
   till_base = { city = 10000, town = 4000 }, till_base_cap = 1.5, till_base_lo = { city = 5000, town = 1000 }, till_legendary = {},   -- 30.11: the fixed tills of tools/streams/fix.py (vendor_cash_cap.till: village 1500, town 4000, capital 10000, owner x0.6/1.2 and the engine +-40%) are the base; till_legendary = trader names the till never touches (params.tempo)
-  --   -- база кассы: по виду города, но не ниже/выше этого от кассы торговца при первой встрече (? ваниль-касса обычно 2-10 тыс.)
-  till_rate = 0.35, till_down_rate = 0.2,                   -- доля разрыва до цели за игровые сутки: вверх (подвоз денег) / вниз (налоги, расходы города)
-  till_visit_days = 1, till_max_gap = 5,                    -- первая встреча в сессии = визит игрока: шаг за till_visit_days суток; догон за пропуск не больше till_max_gap суток
-  till_max = 25000, till_min_delta = 25,                    -- цель не выше till_max; мелкие изменения не пишем
-  till_w_min = 0.08, till_w_max = 1.5, till_siege = 0.35,  -- пределы множителя богатства (разграбленный город почти пуст); осада режет кассу
-  till_poor = 0.35, till_probe_log = 3,                     -- касса ниже till_poor*базы -> маркер TILL poor; первые N значений процветания фракции -> TILL probe
-  till_goods = { "lux", "metal", "weapons", "armor", "med", "drugs" },   -- товарные полки KMM_Stock: избыток = торговый город богаче
-  -- ПОЛКИ (U4): темп пополнения лавки торговца-жителя = богатство города w (как у кассы); двигаем только ванильную метку Platoon.traderInventoryRefreshTime.
+    --   -- till base: by town kind, but not below/above this from the trader's till at the first meeting (? the vanilla till is usually 2-10 thousand)
+  till_rate = 0.35, till_down_rate = 0.2,                   -- share of the gap to the target per game day: up (money supply) / down (taxes, town expenses)
+  till_visit_days = 1, till_max_gap = 5,                    -- the first meeting in a session = a player visit: a step per till_visit_days days; catch-up for a gap no more than till_max_gap days
+  till_max = 25000, till_min_delta = 25,                    -- the target not above till_max; small changes are not written
+  till_w_min = 0.08, till_w_max = 1.5, till_siege = 0.35,  -- limits of the wealth multiplier (a plundered town is almost empty); a siege cuts the till
+  till_poor = 0.35, till_probe_log = 3,                     -- till below till_poor*base -> marker TILL poor; the first N faction prosperity values -> TILL probe
+  till_goods = { "lux", "metal", "weapons", "armor", "med", "drugs" },   -- KMM_Stock goods shelves: surplus = a trade town is richer
+    -- SHELVES (U4): the restock pace of a resident trader's shop = town wealth w (as for the till); we move only the vanilla mark Platoon.traderInventoryRefreshTime.
   restock = true, restock_seconds = 5.0, restock_per_tick = 12,
-  restock_period_h = 16,                                    -- vendors refresh time торговцев (economy.json vendor_turnover: 24 -> 16 ч); из Lua шаблон не читаем
-  restock_m_min = 0.25, restock_m_max = 1.5, restock_dead = 0.1,   -- темп: 0.25 = вчетверо реже (~64 ч), 1.5 = в полтора раза чаще (~11 ч); |m-1| < dead -> ваниль
-  restock_smooth = 0.5, restock_min_shift_h = 1.0,          -- доля шага темпа города к цели за сутки; сдвиг мельче часа не пишем
-  restock_plaus_h = 72, restock_arm_reads = 3, restock_jump_h = 36,   -- окно правдоподобия метки (ч от «сейчас»); чтений до первой записи; скачок времени -> заново наблюдать
-  restock_forget_days = 10, restock_probe_log = 4,          -- забыть платун без встречи N суток; первые N платунов -> RESTOCK probe (метка, дом, житель)
-  exertion_gain = 0.6,                                      -- мост усталости: вклад ванильного calculateHungerMult (бег+вес) вместо своего веса
+  restock_period_h = 16,                                    -- vendors refresh time of traders (economy.json vendor_turnover: 24 -> 16 h); we do not read the template from Lua
+  restock_m_min = 0.25, restock_m_max = 1.5, restock_dead = 0.1,   -- pace: 0.25 = four times rarer (~64 h), 1.5 = one and a half times more often (~11 h); |m-1| < dead -> vanilla
+  restock_smooth = 0.5, restock_min_shift_h = 1.0,          -- share of the town pace step to the target per day; a shift smaller than an hour is not written
+  restock_plaus_h = 72, restock_arm_reads = 3, restock_jump_h = 36,   -- plausibility window of the mark (h from "now"); reads before the first write; a time jump -> observe anew
+  restock_forget_days = 10, restock_probe_log = 4,          -- forget a platoon unmet for N days; the first N platoons -> RESTOCK probe (mark, home, resident)
+  exertion_gain = 0.6,                                      -- fatigue bridge: the contribution of vanilla calculateHungerMult (running+weight) instead of our own weight
 }
 local SLOW_CAP = 0.15
 local DISABLED = {}
@@ -89,15 +89,15 @@ local function append(path, line)
   return false
 end
 local function tlog(msg) append(CFG.log_path, os.date("%Y-%m-%d %H:%M:%S") .. " " .. tostring(msg)) end
--- HEALTH (2026-11-15): отказ механики -> реестр ядра KMM_Gov (ключ KMM_Tempo.<имя>): пауза 1/5/30 мин и повтор.
--- DISABLED — только навсегда: forever (запись не применилась — поле/API не то) или нет Gov (прежнее поведение).
+-- HEALTH (2026-11-15): a mechanic refusal -> KMM_Gov core registry (key KMM_Tempo.<name>): pause 1/5/30 min and retry.
+-- DISABLED - permanent only: forever (the write did not apply - the field/API is wrong) or no Gov (old behaviour).
 local function GOV() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
 local function paused(name)
   local g = GOV(); if not g then return false end
   local ok, up = pcall(g.h_up, "KMM_Tempo." .. name)
   return ok and up == false
 end
-local PAUSED = {}   -- имена на паузе реестра (для T.status().paused)
+local PAUSED = {}   -- names on a registry pause (for T.status().paused)
 local function disable(name, why, forever)
   if DISABLED[name] or paused(name) then return end
   local g, p = GOV(), nil
@@ -121,18 +121,18 @@ local function game_hours()
 end
 local function clamp(v, a, b) if v < a then return a elseif v > b then return b end return v end
 
----------------------------------------------------------------------------------------------- игрок
-function T.slow_mult(f)   -- плавная ступень; всегда в [1-SLOW_CAP, 1]
+---------------------------------------------------------------------------------------------- player
+function T.slow_mult(f)   -- a smooth step; always in [1-SLOW_CAP, 1]
   local smax = math.min(CFG.slow_max, SLOW_CAP)
   local x = clamp((f - CFG.slow_threshold) / math.max(1e-6, 1 - CFG.slow_threshold), 0, 1)
   return 1 - smax * x * x * (3 - 2 * x)
 end
 
-function T.hkey(ch)   -- ключ персонажа между опросами: hand:toString(); tostring(hand) у sol2 — адрес новой userdata на каждый вызов (ревью 2026-11-15)
+function T.hkey(ch)   -- a character key between polls: hand:toString(); tostring(hand) of sol2 is the address of a new userdata on every call (review 2026-11-15)
   local h = ch:getHandle()
   local ok, s = pcall(function() return h:toString() end)
   if ok and type(s) == "string" then return s end
-  return tostring(h)   -- офлайн-заглушки без toString
+  return tostring(h)   -- offline stubs without toString
 end
 local function char_state(ch)
   local ok, key = pcall(T.hkey, ch)
@@ -154,7 +154,7 @@ local function player_one(ch, dt)
       if spd < CFG.move_threshold then rate = CFG.rest_rate
       elseif ord == 2 then
         local mult = 1
-        -- мост: ваниль уже связывает нагрузку и бег с голодом (CharStats:calculateHungerMult, ENCUMBRANCE_HUNGER_RATE); берём её, свой вес — запасной путь
+                -- bridge: vanilla already links load and running with hunger (CharStats:calculateHungerMult, ENCUMBRANCE_HUNGER_RATE); we take it, our own weight is the fallback path
         local okh, hm = pcall(function() return ch:getStats():calculateHungerMult() end)
         if okh and type(hm) == "number" then mult = mult + CFG.exertion_gain * clamp(hm - 1, 0, 2)
         else
@@ -164,10 +164,10 @@ local function player_one(ch, dt)
         local oki, im = pcall(function() return ch:getMedical():getMovementSpeedInjuryMultiplier() end)
         if oki and type(im) == "number" then mult = mult + CFG.wound_gain * clamp(1 - im, 0, 1) end
         rate = CFG.run_rate * mult
-        if spd > (s.vrun or 0) then s.vrun = spd end   -- наблюдённая скорость бега этого персонажа
+        if spd > (s.vrun or 0) then s.vrun = spd end   -- the observed running speed of this character
       elseif ord == 1 then rate = CFG.jog_rate
       elseif (ord == 3 or ord == 4) and CFG.grouped_moving ~= false then
-        -- в строю (GROUPED) и NO_SPEED_CHANGE отряд идёт темпом приказа вожака: по своей скорости против наблюдённого бега
+                -- in formation (GROUPED) and NO_SPEED_CHANGE the squad goes at the leader's order pace: by its own speed against the observed run
         rate = (s.vrun and spd >= CFG.grouped_run_share * s.vrun) and CFG.run_rate or CFG.jog_rate
         RT.stats.grouped_h = (RT.stats.grouped_h or 0) + dt
       else rate = CFG.walk_rate end
@@ -184,7 +184,7 @@ local function player_one(ch, dt)
       local st = ch:getStats()
       local cur = st.moveSpeed
       if type(cur) ~= "number" then error("CharStats.moveSpeed is " .. type(cur)) end
-      if s.written and math.abs(cur - s.written) < 1e-6 then cur = s.base or cur end   -- наше значение: база прежняя, иначе движок пересчитал
+      if s.written and math.abs(cur - s.written) < 1e-6 then cur = s.base or cur end   -- our value: the base is as before, otherwise the engine recomputed
       s.base = cur
       local m = on("player_fatigue") and T.slow_mult(s.f) or 1
       if m < 1 or s.written then
@@ -207,7 +207,7 @@ local function player_one(ch, dt)
       local h = med.hunger
       if type(h) ~= "number" then error("MedicalSystem.hunger is " .. type(h)) end
       local full = CFG.hunger_full
-      local fed = CFG.hunger_dir < 0 and h or (full - h)   -- сытость по откалиброванной шкале
+      local fed = CFG.hunger_dir < 0 and h or (full - h)   -- satiety by the calibrated scale
       local floor = CFG.hunger_floor * full
       if fed <= floor then return end
       local x = (s.f - CFG.slow_threshold) / (1 - CFG.slow_threshold)
@@ -231,7 +231,7 @@ local function player_tick(h)
 end
 
 ---------------------------------------------------------------------------------------------- NPC
--- режим отряда: "vanilla" (не трогаем), "town"
+-- squad mode: "vanilla" (we do not touch), "town"
 local function platoon_mode(members, ap)
   local okp, isp = pcall(function() return ap and ap.isPlayer end)
   if okp and isp then return "vanilla" end
@@ -241,7 +241,7 @@ local function platoon_mode(members, ap)
     if r.dead or r.down or r.combat then return "vanilla" end
     if not town and r.town then town = true end
   end
-  -- вне города — ванильная скорость: трусца на дороге замедляла бегущих (KMM_Self), погоню и караван под угрозой (снята 17.11)
+    -- outside a town - vanilla speed: a jog on the road slowed runners (KMM_Self), a chase and a caravan under threat (removed 17.11)
   return town and "town" or "vanilla"
 end
 
@@ -252,7 +252,7 @@ local function npc_tick()
   RT.stats.npc_ticks = RT.stats.npc_ticks + 1
   local keys, nk = {}, 0
   for k in pairs(snap.by_pkey) do nk = nk + 1; keys[nk] = k end
-  for k in pairs(RT.npc) do if not snap.by_pkey[k] then RT.npc[k] = nil end end   -- платун выгружен: указатель не трогаем
+  for k in pairs(RT.npc) do if not snap.by_pkey[k] then RT.npc[k] = nil end end   -- the platoon is unloaded: we do not touch the pointer
   if nk == 0 then return end
   table.sort(keys)
   local per = math.min(CFG.npc_per_tick, nk)
@@ -277,7 +277,7 @@ local function npc_tick()
           if type(cur) ~= "number" then error("Platoon.speedOverride is " .. type(cur)) end
           st = { orig = cur }; RT.npc[key] = st
         end
-        if st.orig == 0 or (st.cur == target) then return end      -- ваниль уже шаг / уже выставлено
+        if st.orig == 0 or (st.cur == target) then return end      -- vanilla is already walking / already set
         pl.speedOverride = target
         if pl.speedOverride ~= target then error("speedOverride write not applied") end
         st.cur, st.changed = target, true
@@ -288,11 +288,11 @@ local function npc_tick()
   end
 end
 
----------------------------------------------------------------------------------------------- голод NPC
--- Ваниль-рычаги (BindingsReference): MedicalSystem.hunger/fed (RW), CharStats:calculateHungerMult (нагрузка+бег), Character:amSomeoneWhoNeedsToEatToLive,
--- getNumFoodItems, eatItem(food, inv), isSlave/getMySlaveOwner, isUnique. Магический голод (getMagicHungerSetting) записать нельзя
--- (нет сеттера), поэтому голод эмулируется полем MedicalSystem.hunger: добавляем только НЕДОСТАЮЩИЙ до ванильной скорости расход (если ваниль уже тратит — не удваиваем).
--- Еда: ваниль-путь (eatItem из инвентаря); город: склад KMM_Stock через дирижёра (stock_state — чтение, stock_spend — списание его же API). Склад событий сам не слушает.
+---------------------------------------------------------------------------------------------- NPC hunger
+-- Vanilla levers (BindingsReference): MedicalSystem.hunger/fed (RW), CharStats:calculateHungerMult (load+running), Character:amSomeoneWhoNeedsToEatToLive,
+-- getNumFoodItems, eatItem(food, inv), isSlave/getMySlaveOwner, isUnique. Magic hunger (getMagicHungerSetting) cannot be written
+-- (no setter), so hunger is emulated by the field MedicalSystem.hunger: we add only the MISSING drain up to the vanilla rate (if vanilla already spends - we do not double).
+-- Food: the vanilla path (eatItem from the inventory); a town: the KMM_Stock store through the conductor (stock_state - read, stock_spend - write-off by its own API). The store does not listen to events itself.
 local HG = { cal = nil, pobs = {}, visits_total = 0, killed = {}, cursor = 0, st = {}, tick = 0, deaths = {}, deaths_day = 0, meals = {}, fdeaths = {}, fcount = {}, fcount_tick = -1, pace = nil, pace_obs = {}, pace_n = 0, day = nil, deficit_day = {}, fed_by = {}, probe = 0,
   stats = { visited = 0, drained = 0, ate = 0, town_meals = 0, slave_rations = 0, supplies = 0, starved = 0, vanilla_ate = 0, meals_short = 0, meals_capped = 0, floored = 0, drained_h = 0, death_brake = 0, caught_up = 0, catchup_h = 0, catchup_ate = 0, caged_unfed = 0 }, away = {}, away_n = 0 }
 T._hg = HG
@@ -324,7 +324,7 @@ local function town_of(r)
   end
   return sid, name
 end
-local function stock_food(sid)   -- (единиц, норма) или nil, если склад города недоступен (тогда о дефиците судить нельзя)
+local function stock_food(sid)   -- (units, norm) or nil if the town store is unavailable (then a deficit cannot be judged)
   local C = conductor()
   if not (C and C.stock_state) then return nil end
   local ok, st = pcall(C.stock_state)
@@ -332,7 +332,7 @@ local function stock_food(sid)   -- (единиц, норма) или nil, ес�
   if not (s and type(s.q) == "table" and type(s.tn) == "table" and type(s.q.food) == "number" and type(s.tn.food) == "number" and s.tn.food > 0) then return nil end
   return s.q.food, s.tn.food
 end
-local function stock_take(sid, units)   -- списание общим API дирижёра (stock_spend); возвращает фактически списанное
+local function stock_take(sid, units)   -- write-off by the conductor's shared API (stock_spend); returns the actually written off
   local q, tn = stock_food(sid)
   if not q or q < units then return 0 end
   local K = rawget(_G, "KMM_Stock")   -- C1: spend through Stock (no Stock: no data, no meal)
@@ -369,7 +369,7 @@ local function strip_food(ch)   -- famine refugees: remove carried food items (n
   end
 end
 local eat_fail_logged = false
-local function try_eat(ch)   -- ваниль-путь: Character:eatItem из своего инвентаря; перебирает съедобное, пока один кусок не удался. -> ok, value (пункты еды предмета или nil)
+local function try_eat(ch)   -- the vanilla path: Character:eatItem from the own inventory; goes through the edible until one bite succeeds. -> ok, value (food points of the item or nil)
   local okn, n = pcall(ch.getNumFoodItems, ch)
   if not (okn and type(n) == "number" and n > 0) then return false end
   local inv = ch:getInventory()
@@ -387,7 +387,7 @@ local function try_eat(ch)   -- ваниль-путь: Character:eatItem из с
   return false
 end
 local FOODITEMS
-local function supply_food(ch, sid, n)   -- пополнить запас уникального (раз в сутки): ваниль-предметы тира 1 из списков KMM_Stock
+local function supply_food(ch, sid, n)   -- top up a unique's supply (once a day): tier 1 vanilla items from the KMM_Stock lists
   if FOODITEMS == nil then
     local ok, it = pcall(require, "kmm_stock_items")
     FOODITEMS = (ok and type(it) == "table" and it.goods and it.goods.food and it.goods.food[1]) and it or false
@@ -395,7 +395,7 @@ local function supply_food(ch, sid, n)   -- пополнить запас уни
   if not FOODITEMS then return 0 end
   local list, ty = FOODITEMS.goods.food[1], FOODITEMS.type.ITEM
   local inv, gw, made = ch:getInventory(), getGameWorld(), 0
-  if sid and stock_food(sid) then   -- склад знает город: порции из него; пустой склад -> запас не создаём
+  if sid and stock_food(sid) then   -- the store knows the town: portions from it; an empty store -> we do not create a supply
     local got = 0
     for _ = 1, n do if stock_take(sid, 1) >= 1 then got = got + 1 else break end end
     n = got
@@ -420,16 +420,16 @@ local function fname(ch)
   local ok, n = pcall(function() local f = ch:getFaction(); return f and f:getName() end)
   return (ok and n) or "owner"
 end
--- РАБСТВО: убыль рабов (смерть от голода) по фракции-хозяину; состояние только в сессии (в сейв не пишется). Раз в сутки проверка порога -> заявка на караван работорговцев.
--- Публичного вызова «поставить колонну работорговцев» у дирижёра нет (road_plan 'caravan' строит маршрут только по излишку/дефициту склада), поэтому:
---   1) C.emit({type="slave_caravan", fid, town_sid, n, text}) - в хронику/шину; 2) метка спроса T.slave_demand() = { [фракция] = { n, day, town_sid, until_day } } - точка подключения для дирижёра/Traces.
+-- SLAVERY: loss of slaves (death from hunger) by the owner faction; the state is in the session only (not written to the save). Once a day a threshold check -> a slave trader caravan request.
+-- The conductor has no public call "set up a slave trader column" (road_plan 'caravan' builds a route only by a store surplus/deficit), therefore:
+--   1) C.emit({type="slave_caravan", fid, town_sid, n, text}) - into the chronicle/bus; 2) the demand mark T.slave_demand() = { [faction] = { n, day, town_sid, until_day } } - a connection point for the conductor/Traces.
 HG.slv = { loss = {}, cd = {}, demand = {}, last_check = nil, emitted = 0 }
 function T.start_hungry(pkey, share)   -- Traces: a platoon (getPlatoonStringID) whose members start at share (0..1) of the scale; read at each member's first hunger visit
   share = share or CFG.refugee_fed
   if type(pkey) ~= "string" or type(share) ~= "number" then return false end
   HG.start_hungry = HG.start_hungry or {}; HG.start_hungry[pkey] = share; return true
 end
-function T.slave_demand()   -- копия актуальных меток; читать pcall(KMM_Tempo.slave_demand)
+function T.slave_demand()   -- a copy of the current marks; read with pcall(KMM_Tempo.slave_demand)
   local out, day = {}, HG.day
   for k, d in pairs(HG.slv.demand) do if day == nil or d.until_day >= day then out[k] = { n = d.n, day = d.day, town_sid = d.town_sid, town_name = d.town_name, until_day = d.until_day } end end
   return out
@@ -463,8 +463,8 @@ local function slave_daily(day)
   for key, d in pairs(V.demand) do if d.until_day < day then V.demand[key] = nil end end
 end
 
--- Калибровка знака шкалы по персонажам игрока (у них ванильный голод работает): только ЧТЕНИЕ hunger у 1-3 персонажей.
--- За >= cal_hours игровых часов монотонное изменение без скачков (еда даёт скачок -> наблюдение сначала) = направление «голодания».
+-- Calibration of the scale sign by the player's characters (their vanilla hunger works): only READING hunger of 1-3 characters.
+-- Over >= cal_hours game hours a monotone change without jumps (food gives a jump -> observation first) = the direction of "starving".
 local function calibrate(h)
   if HG.cal or not h then return end
   local pcs = getPlayerInterface():getAllPlayerCharacters()
@@ -486,7 +486,7 @@ local function calibrate(h)
       if h - o.h0 >= CFG.cal_hours and (v - o.v0) * sg > 0 then
         HG.cal = (sg < 0) and -1 or 1; RT.hcal = true
         CFG.hunger_dir = HG.cal
-        -- шкала по наблюдению, в обе стороны (плейтест 22.11: max seen 3 при hunger_full=300 — 300 держало пол 99 выше любой сытости)
+                -- the scale by observation, both ways (playtest 22.11: max seen 3 at hunger_full=300 - 300 held the floor 99 above any satiety)
         local mx = o.max
         for _, q in pairs(HG.pobs) do if q.max and q.max > mx then mx = q.max end end
         if CFG.hunger_scale_obs ~= false and mx > 0 then CFG.hunger_full = math.ceil(mx * 10) / 10
@@ -698,13 +698,13 @@ local function hunger_one(r, h, day)
   if type(ch.getMedical) ~= "function" or r.dead or r.down then return end
   if r.ap and r.ap.isPlayer then return end
   local okp, isp = pcall(ch.isPlayerCharacter, ch)
-  if okp and isp then return end                                    -- игрок: ваниль сама
+  if okp and isp then return end                                    -- player: vanilla itself
   local key = r.h
   if not key or key == "" or HG.killed[key] then return end
   local okdd, isdead = pcall(ch.isDead, ch)
   if okdd and isdead then return end
   local okn, need = pcall(ch.amSomeoneWhoNeedsToEatToLive, ch)
-  if okn and need == false then return end                          -- роботы/скелеты
+  if okn and need == false then return end                          -- robots/skeletons
   local oka, animal = pcall(ch.isAnimal, ch)
   if oka and animal then return end
   local med = ch:getMedical()
@@ -751,28 +751,28 @@ local function hunger_one(r, h, day)
     end
     if S.caged then caged = true; HG.stats.caged_unfed = HG.stats.caged_unfed + 1 end   -- drained like everyone; never given a meal (the keeper feeds)
   end
-  -- роль
+    -- role
   local slave = false
   local oks, sl = pcall(ch.isSlave, ch)
   if oks and type(sl) == "number" and sl ~= 0 then slave = true end
   local prot = (CFG.protect_unique and not DISABLED.protect_unique and ((r.unique and true) or (r.trader and true))) or false
   local tsid, tname = town_of(r)
-  -- 1) расход: недостающее до ванильной скорости
+    -- 1) drain: the missing up to the vanilla rate
   if on("npc_hunger") then
-    local observed = S.fed - fed                                    -- >0: ваниль уже тратит; <0: поел
+    local observed = S.fed - fed                                    -- >0: vanilla already spends; <0: ate
     if observed >= -1 then
       local mult = 1
       local okm, m = pcall(function() return ch:getStats():calculateHungerMult() end)
       if okm and type(m) == "number" and m > 0 then mult = m end
       local expected = (full / CFG.starve_hours) * mult * dt * pace_for(tsid and stock_food(tsid) and true or false)
-      -- ваниль уже тратит (в т.ч. с родным bed hunger rate во сне) -> её скорость не переписываем; эмуляция только если родного расхода нет вовсе
+            -- vanilla already spends (also with the native bed hunger rate in sleep) -> we do not rewrite its rate; emulation only if there is no native drain at all
       if observed < expected * CFG.vanilla_drain_ok then
         local extra = expected - math.max(observed, 0)
         if extra > 0 then fed = fed - extra; HG.stats.drained = HG.stats.drained + extra; HG.stats.drained_h = HG.stats.drained_h + dt end
       end
     else HG.stats.vanilla_ate = HG.stats.vanilla_ate + 1 end
   end
-  if not HG.cal then   -- мягкий режим до калибровки знака: только лёгкий расход не ниже середины шкалы, без еды/рабов/смертей/защиты
+  if not HG.cal then   -- a soft mode before sign calibration: only a light drain not below the scale middle, no food/slaves/deaths/protection
     if not HG.pending_logged then HG.pending_logged = true; tlog("HUNGER calibration pending (soft mode: drain not below " .. CFG.soft_floor .. " of scale, no deaths)") end
     local mid = CFG.soft_floor * full
     if fed < mid then fed = math.min(S.fed, mid) end
@@ -781,10 +781,10 @@ local function hunger_one(r, h, day)
     return
   end
   local wild = false
-  local source_empty = false      -- источника еды нет, и это известно
+  local source_empty = false      -- there is no food source, and this is known
   if fed < CFG.eat_below * full and not slave and on('drive_probe') and tsid then pcall(drive_probe, ch, r, tsid, fed) end
   if fed < CFG.eat_below * full and on('drive_mark') then pcall(drive_note, ch, med, r, tsid, fed, slave) end
-  -- 2) еда
+    -- 2) food
   if on("npc_feed") and not caged and fed < CFG.eat_below * full then
     local ate = false
     local okx, res, fval = pcall(try_eat, ch)
@@ -802,7 +802,7 @@ local function hunger_one(r, h, day)
       elseif res == "capped" then HG.stats.meals_capped = HG.stats.meals_capped + 1 end
     end
   end
-  -- 3) рабы: хозяин кормит минимально, пока он в загруженной зоне
+    -- 3) slaves: the owner feeds minimally while he is in the loaded zone
   if slave and not caged and on("slave_hunger") then
     local owner_ok = false
     local okh, own = pcall(ch.getMySlaveOwner, ch)
@@ -825,10 +825,10 @@ local function hunger_one(r, h, day)
       end
     else source_empty = true end
   elseif not slave and not prot and (not tsid or not stock_food(tsid)) then
-    if on("npc_starve") and not tsid then wild = true else fed = math.max(fed, CFG.wild_floor * full) end                      -- вне города / склад города неизвестен: голодает, но не мрёт
+    if on("npc_starve") and not tsid then wild = true else fed = math.max(fed, CFG.wild_floor * full) end                      -- outside a town / the town store unknown: starves but does not die
   end
   if caged and not prot then source_empty = true end   -- nobody feeds a captive from Tempo: the source is known empty
-  -- 4) уникальные/торговцы: реалистичная защита (смерти от голода нет)
+    -- 4) uniques/traders: realistic protection (no death from hunger)
   if prot then
     local floor = CFG.prot_min * full
     if fed < CFG.prot_trigger * full and S.sup_day ~= day and not caged then
@@ -846,13 +846,13 @@ local function hunger_one(r, h, day)
       if okx and res then fed = math.max(fed, fed_get(med), target) else fed = math.max(fed, target) end
       HG.stats.ate = HG.stats.ate + 1
     end
-    if fed < floor then fed = floor end   -- деньги торговца ведёт блок КАССА (till), здесь не трогаем
+    if fed < floor then fed = floor end   -- the trader's money is led by the TILL block, we do not touch it here
     source_empty = false
   end
   if not on("npc_starve") and fed < CFG.nodeath_floor * full then fed = CFG.nodeath_floor * full; HG.stats.floored = HG.stats.floored + 1 end   -- batch 1: hungry, never dead
   if fed < 0 then fed = 0 end
   if fed > full then fed = full end
-  -- 5) голодная смерть: источник известен и пуст, нет защиты, лимиты на город и сутки
+    -- 5) death from hunger: the source is known and empty, no protection, limits per town and per day
   local victim = on("npc_starve") and (source_empty or wild) and not prot and not r.unique and fed <= 0
   if victim then
     S.zero = S.zero or h
@@ -905,7 +905,7 @@ local function hunger_tick(h)
     if r then
       local ok, err = pcall(hunger_one, r, h, day)
       if not ok then
-        -- ошибка одного персонажа модуль не гасит; повторяющаяся ошибка при ни одном успехе (нет поля) - гасит
+                -- an error of one character does not switch the module off; a repeated error with no success (no field) - does
         HG.errs = (HG.errs or 0) + 1
         HG.last_err = tostring(err)
         if HG.errs >= 5 and not HG.okc then disable("npc_hunger", err); disable("npc_feed", err); disable("slave_hunger", err); return end
@@ -916,18 +916,18 @@ local function hunger_tick(h)
   if HG.tick % 40 == 0 then for k, S in pairs(HG.st) do if HG.tick - S.seen > 200 then away_remember(k, S); HG.st[k] = nil end end end
 end
 
----------------------------------------------------------------------------------------------- КАССА (R3): касса торговца = богатство города
--- Ваниль: деньги торговца — деньги его отряда, Ownerships (BindingsReference: Character:getOwnerships, Ownerships:getMoney/setMoney/addMoney ✓код).
--- Окно торговли само не даёт продать дороже, чем есть в кассе («у торговца нет денег») — игроку приходится искать другой рынок.
--- Цель кассы = база x w. База — по виду города (till_base) и кассе торговца при первой встрече (в пределах [база, база*till_base_cap], без накопления между сессиями).
--- w = население (pop/pop0) x беспорядки x полка еды x осада x товарные полки x процветание фракции (Faction:getProsperityMultiplier, шкала ? -> TILL probe).
--- Входы только читаются: KMM_Conductor.town_mood(sid), KMM_Stock.stock(sid).siege / KMM_Stock.level(sid, cat).
--- Ход: раз в игровые сутки на торговца, пока он загружен (т.е. рядом игрок), и при первой встрече в сессии (визит); доля разрыва till_rate/till_down_rate, догон за пропуск.
+---------------------------------------------------------------------------------------------- TILL (R3): a trader's till = town wealth
+-- Vanilla: a trader's money is the money of his squad, Ownerships (BindingsReference: Character:getOwnerships, Ownerships:getMoney/setMoney/addMoney, verified in code).
+-- The trade window itself does not let sell for more than is in the till ("the trader has no money") - the player has to look for another market.
+-- The till target = base x w. The base is by town kind (till_base) and the trader's till at the first meeting (within [base, base*till_base_cap], without accumulation between sessions).
+-- w = population (pop/pop0) x unrest x food shelf x siege x goods shelves x faction prosperity (Faction:getProsperityMultiplier, scale ? -> TILL probe).
+-- The inputs are only read: KMM_Conductor.town_mood(sid), KMM_Stock.stock(sid).siege / KMM_Stock.level(sid, cat).
+-- The step: once per game day per trader while he is loaded (i.e. the player is near), and at the first meeting in a session (a visit); the gap share till_rate/till_down_rate, catch-up for a gap.
 local TL = { tr = {}, w = {}, prosp = {}, poor = {}, cursor = 0, tick = 0, probe = 0, errs = 0, okc = false,
   stats = { traders = 0, raised = 0, lowered = 0, up = 0, down = 0, poor = 0 } }
 T._till = TL
 
-local function till_prosperity(ch, day)   -- множитель процветания фракции торговца (ванильный ProsperityManager) или nil; кэш на сутки
+local function till_prosperity(ch, day)   -- the prosperity multiplier of the trader's faction (vanilla ProsperityManager) or nil; cached per day
   local okf, f = pcall(ch.getFaction, ch)
   if not (okf and f) then return nil end
   local okn, key = pcall(function() local gd = f:getData() or f.data; return gd and gd.stringID end)
@@ -941,7 +941,7 @@ local function till_prosperity(ch, day)   -- множитель процвета
   return v
 end
 
-function T.town_wealth(sid, pm)   -- w в [till_w_min, till_w_max] и разбор входов; нет данных о входе -> множитель 1
+function T.town_wealth(sid, pm)   -- w in [till_w_min, till_w_max] and a breakdown of inputs; no data on an input -> multiplier 1
   local p = { pop = 1, unrest = 1, food = 1, siege = 1, goods = 1, prosp = 1 }
   local food, city = nil, nil
   local C = conductor()
@@ -950,7 +950,7 @@ function T.town_wealth(sid, pm)   -- w в [till_w_min, till_w_max] и разбо
     if ok and type(m) == "table" then
       if type(m.pop) == "number" and type(m.pop0) == "number" and m.pop0 > 0 then
         local r = clamp(m.pop / m.pop0, 0, 1.5)
-        p.pop = (r < 1) and (0.3 + 0.7 * r) or (1 + 0.4 * (r - 1))     -- разграблен/вымер -> беднее; разросся -> чуть богаче
+        p.pop = (r < 1) and (0.3 + 0.7 * r) or (1 + 0.4 * (r - 1))     -- plundered/died out -> poorer; grew -> a bit richer
       end
       if type(m.unrest) == "number" then p.unrest = 1 - 0.5 * clamp(m.unrest, 0, 1) end
       if type(m.food) == "number" then food = m.food end
@@ -975,7 +975,7 @@ function T.town_wealth(sid, pm)   -- w в [till_w_min, till_w_max] и разбо
       if n > 0 then p.goods = clamp(1 + 0.3 * (sum / n - 1), 0.75, 1.3) end
     end
   end
-  if food and food == food then p.food = (food < 0.5) and (0.4 + 1.2 * clamp(food, 0, 0.5)) or 1 end   -- голод: пустая полка еды -> 0.4
+  if food and food == food then p.food = (food < 0.5) and (0.4 + 1.2 * clamp(food, 0, 0.5)) or 1 end   -- hunger: an empty food shelf -> 0.4
   if pm then p.prosp = 0.6 + 0.4 * clamp(pm, 0, 1.5) end
   if city == nil and C and C.cfg then
     local okc, cf = pcall(C.cfg)
@@ -986,7 +986,7 @@ function T.town_wealth(sid, pm)   -- w в [till_w_min, till_w_max] и разбо
   return w, p, city
 end
 
-local function till_town(sid, tname, ch, day)   -- богатство города на сутки (кэш); маркер TILL town при первом расчёте или сдвиге w >= 0.1
+local function till_town(sid, tname, ch, day)   -- town wealth for the day (cache); marker TILL town at the first calculation or a shift of w >= 0.1
   local c = TL.w[sid]
   if c and c.day == day then return c end
   local w, p, city = T.town_wealth(sid, till_prosperity(ch, day))
@@ -1013,9 +1013,9 @@ local function till_one(r, day)
   local key = r.h
   if not key or key == "" then return end
   local R = TL.tr[key]
-  if R and R.last == day then return end                                -- раз в игровые сутки: читаем метку один раз в день
+  if R and R.last == day then return end                                -- once per game day: we read the mark once a day
   local tsid, tname = town_of(r)
-  if not tsid then return end                                           -- бродячий торговец: касса ванильная
+  if not tsid then return end                                           -- a wandering trader: the till is vanilla
   if next(CFG.till_legendary) ~= nil then
     local okn, nm = pcall(ch.getName, ch)
     if okn and nm then for _, n in ipairs(CFG.till_legendary) do if n == nm then return end end end
@@ -1030,7 +1030,7 @@ local function till_one(r, day)
     return
   end
   local W = till_town(tsid, tname, ch, day)
-  if not R then                                                          -- первая встреча в сессии = визит игрока
+  if not R then                                                          -- the first meeting in a session = a player visit
     local kb = W.city and CFG.till_base.city or CFG.till_base.town
     local lo = W.city and CFG.till_base_lo.city or CFG.till_base_lo.town
     R = { base = clamp(cur, lo, kb * CFG.till_base_cap), day = day - CFG.till_visit_days }
@@ -1060,7 +1060,7 @@ local function till_one(r, day)
   if math.abs(new - cur) < CFG.till_min_delta then return end
   if own.setMoney then own:setMoney(new) else own:addMoney(new - cur) end
   local back = own:getMoney()
-  if back ~= new then   -- HEALTH: вердикт noeffect только после till_noeff_n промахов подряд у разных торговцев и ни одной удачной записи
+  if back ~= new then   -- HEALTH: the verdict noeffect only after till_noeff_n misses in a row at different traders and no successful write
     TL.nap = (TL.nap or 0) + 1
     local msg = "money write not applied: " .. tostring(back) .. " vs " .. tostring(new)
     if not TL.wok and TL.nap >= (CFG.till_noeff_n or 3) then TL.fatal = msg .. " (" .. TL.nap .. " traders, none applied)" end
@@ -1088,7 +1088,7 @@ local function till_tick(h)
     local r = snap.list[TL.cursor]
     if r then
       local ok, err = pcall(till_one, r, day)
-      if TL.fatal then disable("till", TL.fatal, true); return end            -- запись денег не применилась: API не тот — выключаемся сразу
+      if TL.fatal then disable("till", TL.fatal, true); return end            -- the money write did not apply: the API is wrong - we switch off at once
       if not ok then
         TL.errs = TL.errs + 1
         if TL.errs >= 5 and not TL.okc then disable("till", err); return end
@@ -1098,30 +1098,30 @@ local function till_tick(h)
   if TL.tick % 50 == 0 then for k, R in pairs(TL.tr) do if day - (R.last or R.day) > 10 then TL.tr[k] = nil end end end
 end
 
----------------------------------------------------------------------------------------------- ПОЛКИ (U4): темп пополнения лавки = жизнь города
--- Ваниль: торговый отряд перегенерирует товар раз в vendors refresh time (SQUAD_TEMPLATE; у нас 16 ч, economy.json vendor_turnover) по метке
--- Platoon.traderInventoryRefreshTime (TimeOfDay, RW ✓код). Что в метке — момент прошлого обновления или срок следующего — ? (-> RESTOCK probe).
--- Двигаем только время: ваниль переставила метку (= обновила лавку) -> один сдвиг на P*(1/m - 1) ч, цикл становится ~P/m.
--- Знак сдвига одинаков при обеих трактовках метки (+ч позже, -ч раньше). m = богатство города w (тот же T.town_wealth через till_town), сглажено по суткам.
--- Товар лавки ведёт KMM_Stock (родной refreshInventory(false) по этой же метке + раздача со склада города): Tempo — время, Stock — содержимое.
--- Только торговцы-жители города (Platoon.myBaseHomeTownData / isResidentSquad); бродячие и караваны — ваниль.
--- Выключили блок или весь модуль — несработавший сдвиг снимается (метка возвращается к ванильной) у платунов в снимке; прочие — ваниль со следующего цикла.
--- Единицы: читаем TimeOfDay:getTotalHours(), сдвигаем TimeOfDay:addHours(d) (BindingsReference: TimeOfDay). Пока restock_arm_reads чтений на разных тактах
--- не попали в окно |метка - сейчас| <= restock_plaus_h — только проба без записи (RESTOCK armed); неправдоподобное чтение до этого — блок выключается.
--- Повтор: первая встреча платуна в сессии и после скачка времени (загрузка сейва) — только запоминаем метку; сдвиг только когда ваниль
--- переставила метку на наших глазах. Сдвинутая метка из сейва повторно не сдвигается, загрузка не ускоряет лавку.
+---------------------------------------------------------------------------------------------- SHELVES (U4): the restock pace of a shop = town life
+-- Vanilla: a trading squad regenerates goods once per vendors refresh time (SQUAD_TEMPLATE; ours 16 h, economy.json vendor_turnover) by the mark
+-- Platoon.traderInventoryRefreshTime (TimeOfDay, RW, verified in code). What is in the mark - the moment of the past refresh or the term of the next - is unknown (-> RESTOCK probe).
+-- We move only time: vanilla moved the mark (= refreshed the shop) -> one shift by P*(1/m - 1) h, the cycle becomes ~P/m.
+-- The sign of the shift is the same under both readings of the mark (+h later, -h earlier). m = town wealth w (the same T.town_wealth through till_town), smoothed per day.
+-- The goods of a shop are led by KMM_Stock (the native refreshInventory(false) by the same mark + a handout from the town store): Tempo - time, Stock - content.
+-- Only resident traders of a town (Platoon.myBaseHomeTownData / isResidentSquad); wandering ones and caravans - vanilla.
+-- The block or the whole module was switched off - a shift that did not work is removed (the mark returns to vanilla) for platoons in the snapshot; the others - vanilla from the next cycle.
+-- Units: we read TimeOfDay:getTotalHours(), shift by TimeOfDay:addHours(d) (BindingsReference: TimeOfDay). Until restock_arm_reads reads on different beats
+-- land in the window |mark - now| <= restock_plaus_h - only a probe without a write (RESTOCK armed); an implausible read before that - the block switches off.
+-- Repeat: the first meeting of a platoon in a session and after a time jump (a save load) - we only remember the mark; a shift only when vanilla
+-- moved the mark before our eyes. A shifted mark from the save is not shifted again, a load does not speed up the shop.
 RS = { pl = {}, m = {}, logd = {}, cursor = 0, tick = 0, probe = 0, errs = 0, okc = false, dirty = false,
   armed = false, reads = 0, read_tick = -1,
   stats = { platoons = 0, delayed = 0, hastened = 0, restamped = 0, rolled = 0, implausible = 0 } }
 T._restock = RS
 
-function T.restock_mult(w)   -- темп пополнения по богатству города: 1 = ваниль, <1 реже, >1 чаще
+function T.restock_mult(w)   -- the restock pace by town wealth: 1 = vanilla, <1 rarer, >1 more often
   local m = clamp(w or 1, CFG.restock_m_min, CFG.restock_m_max)
   if math.abs(m - 1) < CFG.restock_dead then m = 1 end
   return m
 end
 
-local function rs_town_m(tsid, tname, ch, day)   -- сглаженный темп города (раз в сутки шаг restock_smooth к цели)
+local function rs_town_m(tsid, tname, ch, day)   -- the smoothed town pace (once per day a step restock_smooth to the target)
   local c = RS.m[tsid]
   if c and c.day == day then return c.v end
   local tgt = T.restock_mult(till_town(tsid, tname, ch, day).w)
@@ -1132,7 +1132,7 @@ local function rs_town_m(tsid, tname, ch, day)   -- сглаженный тем�
   return v
 end
 
-local function rs_resident(pl, tsid)   -- житель этого города? дом другой -> караван/бродячий; данных нет -> как till (торговец в городе)
+local function rs_resident(pl, tsid)   -- a resident of this town? another home -> a caravan/wanderer; no data -> as for the till (a trader in the town)
   local okh, hsid = pcall(function() local gd = pl.myBaseHomeTownData; return gd and gd.stringID end)
   if okh and type(hsid) == "string" and hsid ~= "" then return hsid == tsid, hsid end
   local okr, res = pcall(function() return pl.isResidentSquad end)
@@ -1140,18 +1140,18 @@ local function rs_resident(pl, tsid)   -- житель этого города? 
   return true, nil
 end
 
-function tod_get(pl)   -- часы метки или nil (метка не выставлена)
+function tod_get(pl)   -- the hours of the mark or nil (the mark is not set)
   local tod = pl.traderInventoryRefreshTime
   if tod == nil then return nil end
   local oku, un = pcall(function() return tod:isUnset() end)
   if oku and un == true then return nil end
   local t = tod:getTotalHours()
   if type(t) ~= "number" or t ~= t then error("traderInventoryRefreshTime:getTotalHours is " .. type(t)) end
-  if t <= 0 then return nil end                                         -- нулевая метка: ещё не выставлена, о единицах не судим
+  if t <= 0 then return nil end                                         -- a zero mark: not set yet, we do not judge units
   return t
 end
 
-local function tod_shift(pl, t, d)   -- сдвиг на d часов через addHours с проверкой; поле отдано копией -> пишем значение целиком
+local function tod_shift(pl, t, d)   -- a shift by d hours through addHours with a check; the field is given as a copy -> we write the whole value
   local tod = pl.traderInventoryRefreshTime
   tod:addHours(d)
   local back = tod_get(pl)
@@ -1164,7 +1164,7 @@ local function tod_shift(pl, t, d)   -- сдвиг на d часов через 
   return false, back
 end
 
-local function rs_plausible(t, now)   -- метка в часах того же отсчёта, что и мир? до restock_plaus_h*1.2 ч игры дни и часы не различить
+local function rs_plausible(t, now)   -- the mark in hours of the same count as the world? up to restock_plaus_h*1.2 game hours days and hours cannot be told apart
   return now >= 1.2 * CFG.restock_plaus_h and math.abs(t - now) <= CFG.restock_plaus_h
 end
 
@@ -1174,9 +1174,9 @@ local function restock_one(r, day, now)
   local pl, key = r.pl, r.pkey
   if not pl or not key or key == "" then return end
   local R = RS.pl[key]
-  if R and R.chk == RS.tick then return end                              -- платун уже смотрели в этом такте (другой член отряда)
+  if R and R.chk == RS.tick then return end                              -- the platoon was already looked at in this beat (another squad member)
   local tsid, tname = town_of(r)
-  if not tsid then return end                                           -- вне города: ваниль
+  if not tsid then return end                                           -- outside a town: vanilla
   if not R then
     local res, home = rs_resident(pl, tsid)
     R = { res = res }
@@ -1188,10 +1188,10 @@ local function restock_one(r, day, now)
     end
   end
   R.chk, R.seen = RS.tick, day
-  if not R.res then return end                                          -- караван/бродячий торговец: ваниль
+  if not R.res then return end                                          -- a caravan/wandering trader: vanilla
   local t = tod_get(pl)
   if not t then return end
-  if not RS.armed then                                                  -- проба единиц: только чтение
+  if not RS.armed then                                                  -- unit probe: read only
     if now < 1.2 * CFG.restock_plaus_h then return end
     if not rs_plausible(t, now) then
       RS.fatal = string.format("refresh time units implausible: %.2f vs now %.1f h", t, now); error(RS.fatal)
@@ -1200,16 +1200,16 @@ local function restock_one(r, day, now)
     if RS.reads >= CFG.restock_arm_reads then RS.armed = true; tlog(string.format("RESTOCK armed: %d plausible reads (last %.1f vs now %.1f h)", RS.reads, t, now)) end
   end
   local fresh = not R.obs
-  if R.obs and math.abs(t - R.obs) < 1e-3 then return end               -- метка та же, что мы видели/записали
+  if R.obs and math.abs(t - R.obs) < 1e-3 then return end               -- the mark is the same as we saw/wrote
   R.obs, R.d = t, nil
-  if fresh or not RS.armed then return end                               -- первая встреча/после загрузки: запомнить, не сдвигать
-  RS.stats.restamped = RS.stats.restamped + 1                            -- ваниль обновила лавку и переставила метку на наших глазах
+  if fresh or not RS.armed then return end                               -- the first meeting/after a load: remember, do not shift
+  RS.stats.restamped = RS.stats.restamped + 1                            -- vanilla refreshed the shop and moved the mark before our eyes
   if not rs_plausible(t, now) then RS.stats.implausible = RS.stats.implausible + 1; return end
   RS.stats.platoons = RS.stats.platoons + 1
   local m = rs_town_m(tsid, tname, r.ch, day)
   if math.abs(m - 1) < CFG.restock_dead then return end
   local P = CFG.restock_period_h
-  local lo, hi = math.min(t, now - P), math.max(t, now + P / CFG.restock_m_min)   -- метку не уводим дальше этого окна
+  local lo, hi = math.min(t, now - P), math.max(t, now + P / CFG.restock_m_min)   -- we do not move the mark beyond this window
   local new = clamp(t + P * (1 / m - 1), lo, hi)
   local d = new - t
   if math.abs(d) < CFG.restock_min_shift_h then return end
@@ -1224,7 +1224,7 @@ local function restock_one(r, day, now)
   end
 end
 
-local function restock_rollback()   -- снять несработавшие сдвиги: метка не менялась с нашей записи -> вернуть ванильную; только платуны снимка
+local function restock_rollback()   -- remove shifts that did not work: the mark did not change since our write -> return the vanilla one; only platoons of the snapshot
   local G = rawget(_G, "KMM_Gov")
   local snap = G and G.snapshot and G.snapshot()
   local by = snap and snap.by_pkey
@@ -1252,7 +1252,7 @@ local function restock_tick(h)
   if not snap or not snap.list then return end
   local n = #snap.list
   if n == 0 then return end
-  if RS.last_h and (h < RS.last_h - 0.5 or h - RS.last_h > CFG.restock_jump_h) then   -- скачок времени (загрузка сейва): метки чужие, запоминаем заново
+  if RS.last_h and (h < RS.last_h - 0.5 or h - RS.last_h > CFG.restock_jump_h) then   -- a time jump (a save load): the marks are foreign, we remember anew
     RS.pl = {}
     tlog(string.format("RESTOCK time jump %.1f -> %.1f h: re-observe", RS.last_h, h))
   end
@@ -1264,7 +1264,7 @@ local function restock_tick(h)
     local r = snap.list[RS.cursor]
     if r then
       local ok, err = pcall(restock_one, r, day, h)
-      if RS.fatal then disable("restock", RS.fatal, true); return end         -- запись метки не применилась: поле не то — выключаемся сразу
+      if RS.fatal then disable("restock", RS.fatal, true); return end         -- the mark write did not apply: the field is wrong - we switch off at once
       if not ok then
         RS.errs = RS.errs + 1; RS.last_err = tostring(err)
         if RS.errs >= 5 and not RS.okc then disable("restock", err); return end
@@ -1274,13 +1274,13 @@ local function restock_tick(h)
   if RS.tick % 50 == 0 then for k, R in pairs(RS.pl) do if day - (R.seen or day) > CFG.restock_forget_days then RS.pl[k] = nil end end end
 end
 
-local function restock_off(now)   -- блок/модуль выключен: откат сдвигов, раз в restock_seconds, пока есть что снимать
+local function restock_off(now)   -- the block/module is off: roll back shifts, once per restock_seconds while there is something to remove
   if not RS.dirty or (RS.t_off and now - RS.t_off < CFG.restock_seconds) then return end
   RS.t_off = now
   if not pcall(restock_rollback) then RS.dirty = false end
 end
 
----------------------------------------------------------------------------------------------- тик
+---------------------------------------------------------------------------------------------- tick
 local function summary(h)
   local day = math.floor(h / 24)
   if RT.day == nil then RT.day = day; return end
@@ -1330,12 +1330,12 @@ local function g_tick()
   RT.t_poll = now
   if not RT.ready then
     local okp, pcs = pcall(function() return getPlayerInterface():getAllPlayerCharacters() end)
-    local any = false; if okp and pcs then pcall(function() for _ in pairs(pcs) do any = true; break end end) end   -- список движка - userdata: next() на нём падает (лог 2026-11-13), pairs работает
+    local any = false; if okp and pcs then pcall(function() for _ in pairs(pcs) do any = true; break end end) end   -- an engine list is userdata: next() on it fails (log 2026-11-13), pairs works
     if not any then return end
     RT.pre = (RT.pre or 0) + 1
     if now - RT.t_start < CFG.start_delay_seconds or RT.pre < CFG.start_delay_polls then return end
     RT.ready = true; RT.last_h = game_hours()
-    -- выключатели и темпы из rules/conductor.json params.tempo (тот же тип, только существующие ключи CFG)
+        -- switches and paces from rules/conductor.json params.tempo (the same type, only existing CFG keys)
     pcall(function()
       local C = rawget(_G, "KMM_Conductor"); local cf = C and C.cfg and C.cfg()
       local tp = cf and cf.params and cf.params.tempo

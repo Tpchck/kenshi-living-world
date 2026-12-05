@@ -1,35 +1,35 @@
--- KMM_RelicRace (2026-11-13): гонка за реликтами. Сильные фракции раз в несколько недель снаряжают экспедицию к реликтовому логову
--- (точки и вещи: relicrace.json <- tools/conductor/gen_relicrace.py). Дальний мир: идёт N дней, шанс успеха от тира реликта и силы фракции.
--- ЛУТ (X4, 2026-11-15; H4/M7 ревью batch6): реликт добывается «в безымянных руинах за логовом», вскрытие задевает и само логово: если игрок
--- придёт к нему в течение dug_ttl дней, а чемпион фракции (или её отряд у руин) загружен, лучшие стопки переносятся ему (перехват = добыча).
--- Ничего не уничтожается: только перенос получателю; получателя нет - ящики не трогаются. Ящики - только ничьи, не у базы игрока, только исходный лут.
--- Живые искатели Q1 (rivals.json <- tools/streams/fix.py) и отряды экспедиции у загруженных руин рядом с игроком переносят лучшие стопки
--- из ящиков руин в инвентарь своего лидера (removeItemDontDestroy_returnsItem + addItem): убил лидера - забрал. Только руины у игрока,
--- лимиты: site_cap стопок на руины за ruin_win дней, dig_take/live_take за вскрытие/разбор, session_max за сессию; проба «ruinloot probe ok/FAIL», крэш-сторож state/probe_rl_*.
--- Видимое: (1) отряд экспедиции сильного тира рядом с игроком (Traces.request, идёт к/от логова); (2) после успеха - «чемпион»: отряд, у лидера
--- которого в инвентаре и надета реальная реликтовая вещь (createItem+addItem+equipItem, как в Conductor try_gear); убил - забрал.
--- Лимиты: <=1 чемпион на фракцию, <=4 в мире, <=2 экспедиции одновременно, кулдауны. Состояние: S.ext.relicrace (мелкое, лениво).
--- Всё под pcall; ошибка -> модуль самоотключается до перезапуска (logs/relicrace.log). Lua 5.1.
+-- KMM_RelicRace (2026-11-13): race for relics. Strong factions every few weeks equip an expedition to a relic lair
+-- (points and items: relicrace.json <- tools/conductor/gen_relicrace.py). Far world: lasts N days, the chance of success depends on the relic tier and faction strength.
+-- LOOT (X4, 2026-11-15; H4/M7 of review batch6): the relic is taken "in the nameless ruins behind the lair", opening also touches the lair itself: if the player
+-- comes to it within dug_ttl days and the faction's champion (or its squad at the ruins) is loaded, the best stacks are moved to him (interception = loot).
+-- Nothing is destroyed: only a transfer to the recipient; no recipient - the crates are not touched. Crates - only ownerless, not at a player base, only the original loot.
+-- Live seekers Q1 (rivals.json <- tools/streams/fix.py) and expedition squads at loaded ruins near the player move the best stacks
+-- from the ruin crates into their leader's inventory (removeItemDontDestroy_returnsItem + addItem): kill the leader - take it. Only ruins near the player,
+-- limits: site_cap stacks per ruin per ruin_win days, dig_take/live_take per opening/survey, session_max per session; probe "ruinloot probe ok/FAIL", crash guard state/probe_rl_*.
+-- Visible: (1) a strong-tier expedition squad near the player (Traces.request, going to/from the lair); (2) after success - the "champion": a squad whose leader
+-- has a real relic item in the inventory and worn (createItem+addItem+equipItem, as in Conductor try_gear); kill - take.
+-- Limits: <=1 champion per faction, <=4 in the world, <=2 expeditions at a time, cooldowns. State: S.ext.relicrace (small, lazy).
+-- All under pcall; an error makes the module disable itself until restart (logs/relicrace.log). Lua 5.1.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local M = {}
 local LOG = KMM_ROOT("C:/KenshiModMap/logs/relicrace.log")
 local P = {
   check_s = 15, start_s = 45,
-  first_gap = { 4, 12 }, gap = { 14, 28 },            -- дней до первой / между экспедициями (глобально)
+  first_gap = { 4, 12 }, gap = { 14, 28 },            -- days to the first / between expeditions (global)
   max_exp = 2, max_champ = 4, faction_cd = 60, site_cd = 120, relic_cd = 1e9,
   min_power = 60, ref2 = 150, ref3 = 300, speed = 9000, min_days = 5, max_days = 25,
   champ_days = 60, champ_spawn_cd = 3, champ_max_spawns = 3, champ_fail_max = 2,
-  champ_reissue_max = 1, champ_reissue_days = 6,   -- реликт: 1 выдача + максимум 1 повторная (ссылка на лидера протухла), не раньше чем через N дней
+  champ_reissue_max = 1, champ_reissue_days = 6,   -- relic: 1 issue + at most 1 repeat (the leader reference went stale), not earlier than N days later
   vis_r = 45000, vis_cd = 2, vis_chance = 0.5, loss = 0.04,
-  -- X4 RUINLOOT: руины = sites из relicrace.json; радиусы в единицах мира (как vis_r)
+    -- X4 RUINLOOT: ruins = sites from relicrace.json; radii in world units (as vis_r)
   loot = true, loot_s = 30, ruin_near = 8000, ruin_r = 2500, ruin_max_obj = 80, ruin_max_bld = 12,
   live_take = 3, live_cd = 0.5, dig_take = 6, site_cap = 12, ruin_win = 30, dug_ttl = 40, session_max = 40, stash_max = 8, loot_give_max = 12,
-  fp_box = 12, fp_sid = 8,   -- отпечаток исходного лута: ящиков на руины, sid на ящик (R.fp)
+  fp_box = 12, fp_sid = 8,   -- fingerprint of the original loot: crates per ruin, sids per crate (R.fp)
   sdir = KMM_ROOT("C:/KenshiModMap/state/"),
 }
 M.P = P
 M.off = false
-M.rt = { champ = {}, loot = { n = 0, probe = {} } }     -- несохраняемые ссылки на лидеров чемпионов; loot: счётчик сессии и пробы X4
+M.rt = { champ = {}, loot = { n = 0, probe = {} } }     -- unsaved references to champion leaders; loot: session counter and X4 probes
 M.stats = { launched = 0, won = 0, lost = 0, seen = 0, champ_spawned = 0, champ_slain = 0, errors = 0 }
 local D, RV, last_chk, started, last_day
 
@@ -38,13 +38,13 @@ local function log(msg)
 end
 local function C() return rawget(_G, "KMM_Conductor") end
 local function T() return rawget(_G, "KMM_Traces") end
--- HEALTH (2026-11-15): отказы идут в реестр ядра KMM_Gov (ключи KMM_RelicRace.<механика>): пауза 1/5/30 мин и повтор вместо «до перезапуска».
--- Навсегда — только нет API в движке (noapi) или крэш-сторож (crash). Без Gov — прежнее поведение (до перезапуска).
+-- HEALTH (2026-11-15): refusals go into the KMM_Gov core registry (keys KMM_RelicRace.<mechanic>): pause 1/5/30 min and retry instead of "until restart".
+-- Permanent only when the engine has no API (noapi) or the crash guard fired (crash). Without Gov: old behaviour (until restart).
 local function HG() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
 local function h_up(k) local g = HG(); if not g then return true end; local ok, r = pcall(g.h_up, k); return (not ok) or r ~= false end
 local function h_ok(k) local g = HG(); if g then pcall(g.h_ok, k) end end
 local function h_off(k, why, kind) local g = HG(); if g and type(g.h_off) == "function" then pcall(g.h_off, k, why, kind) end end
--- отказ: t[f] = true; пауза реестра -> t[f .. "_p"] = ключ, вернёт секунды; без Gov -> nil (до перезапуска)
+-- refusal: t[f] = true; registry pause -> t[f .. "_p"] = key, returns seconds; without Gov -> nil (until restart)
 local function down(t, f, key, err)
   t[f] = true
   local g, p = HG(), nil
@@ -53,7 +53,7 @@ local function down(t, f, key, err)
   t[f .. "_p"] = nil
   return nil
 end
--- true = выключено сейчас; пауза истекла -> флаг снят (одна попытка)
+-- true = off now; pause expired -> flag cleared (one attempt)
 local function live(t, f)
   if not t[f] then return false end
   local key = t[f .. "_p"]
@@ -63,7 +63,7 @@ end
 local function forever(t, f, key, why, kind) t[f], t[f .. "_p"] = true, nil; h_off(key, why, kind) end
 local function why_p(p) return p and ("failed, retry in " .. p .. " s") or "disabled until restart" end
 
-local function st()   -- S.ext.relicrace, лениво; нет мира -> nil
+local function st()   -- S.ext.relicrace, lazily; no world -> nil
   local c = C(); local S = c and c.state and c.state()
   if type(S) ~= "table" then return nil end
   S.ext = S.ext or {}
@@ -95,7 +95,7 @@ end
 local function relic_by(sid) for _, r in ipairs(D.relics) do if r.sid == sid then return r end end end
 local function relic_text(r) return (r.name and r.name ~= "") and ('"' .. r.name .. '"') or "relic gear" end
 
--- выбор реликта для логова: из пула группы логова, не «занятые» (на руках у чемпиона/игрока недавно); T3 реже
+-- choice of a relic for a lair: from the lair group's pool, not "taken" (recently in a champion's/player's hands); T3 rarer
 function M.pick_relic(R, day, site)
   local pool, wsum = {}, 0
   for _, r in ipairs(D.relics) do
@@ -147,7 +147,7 @@ function M.launch(c, R, S, day)
     if (R.scd[s.sid] or -1) <= day then near[#near + 1] = { s, dist(hx, hz, s.x, s.z) } end
   end
   table.sort(near, function(a, b) return a[2] < b[2] end)
-  for i = 1, math.min(#near, 6) do   -- один из ближайших свободных логов, у которого есть незанятый реликт
+  for i = 1, math.min(#near, 6) do   -- one of the nearest free lairs that has an untaken relic
     local j = math.random(1, math.min(#near, 6))
     near[i], near[j] = near[j], near[i]
   end
@@ -175,7 +175,7 @@ function M.launch(c, R, S, day)
   return false
 end
 
--- реликт -> лидеру (createItem + addItem + equipItem, как Conductor.try_gear); true при успехе выдачи
+-- relic -> leader (createItem + addItem + equipItem, as Conductor.try_gear); true on a successful issue
 function M.give(leader, rel)
   local ok, err = pcall(function()
     local gw = getGameWorld()
@@ -184,9 +184,9 @@ function M.give(leader, rel)
     local item = gw.theFactory:createItem(gd, nil, nil, nil, -1, nil)
     if not item then error("createItem nil") end
     local inv = leader:getInventory()
-    -- полный инвентарь уничтожает новую вещь (destroyOnFail): надевать только добавленную, не уничтоженную
+        -- a full inventory destroys the new item (destroyOnFail): equip only the added one, not a destroyed one
     if inv:addItem(item, 1, false, true) then
-      pcall(function() inv:equipItem(item) end)   -- не получилось надеть - реликт всё равно в инвентаре (выпадет при смерти)
+      pcall(function() inv:equipItem(item) end)   -- could not equip - the relic is in the inventory anyway (drops on death)
     end
   end)
   if not ok then log("give " .. tostring(rel.sid) .. ": " .. tostring(err)) end
@@ -238,7 +238,7 @@ function M.finish(c, R, S, day, e)
     R.champ[e.fid] = { relic = e.relic, since = day, untl = day + P.champ_days, spawns = 0, last = -99, fails = 0, site = e.sname, issued = 0 }
     R.taken[e.relic] = day
     local u = R.ruin[e.site]
-    if u and u.stash and u.dfid == e.fid then R.champ[e.fid].loot = u.stash; u.stash = nil end   -- старые сейвы: вынесенное прежней версией несёт чемпион
+    if u and u.stash and u.dfid == e.fid then R.champ[e.fid].loot = u.stash; u.stash = nil end   -- old saves: what the previous version carried out is carried by the champion
     M.stats.won = M.stats.won + 1
     emit(c, R, { type = "relic_found", a = e.fid, text = string.format("The expedition of %s came back with the relic %s from the nameless ruins beyond %s; it is now with their best fighter", c.name(e.fid), relic_text(rel), e.sname) })
     hist(R, string.format("%.0f win %s %s", day, e.fid, e.relic))
@@ -277,7 +277,7 @@ function M.fail_exit(c, S, e, day)
   return false
 end
 
--- точка на пути экспедиции (туда: дом -> логово до середины срока; обратно - наоборот)
+-- point on the expedition's path (there: home -> lair until mid-term; back - the opposite)
 local function path_pos(e, day)
   local half = (e.t1 - e.t0) / 2
   local u = (day - e.t0) / math.max(0.01, half)
@@ -314,7 +314,7 @@ function M.visible_exp(c, R, day, e)
   end
 end
 
--- лидер ещё в живом наборе движка (getCharacterUpdateList:has - без разыменования, как Nemesis); nil - проверить нечем
+-- the leader is still in the engine's live set (getCharacterUpdateList:has - without dereference, as Nemesis); nil - nothing to check with
 local function live_ref(ch)
   local ok, live = pcall(function() return getGameWorld():getCharacterUpdateList():has(ch) end)
   if ok and type(live) == "boolean" then return live end
@@ -330,7 +330,7 @@ end
 function M.visible_champ(c, R, day, fid, ch)
   local tr = T()
   local rt = M.rt.champ[fid]
-  if rt then   -- жив ли уже выставленный лидер
+  if rt then   -- is the already placed leader alive
     local champ = M.champ_ch(rt)
     local ok, dead = pcall(function() return champ:isDead() end)   -- no champion in the live world -> the read fails
     if ok and dead then
@@ -352,9 +352,9 @@ function M.visible_champ(c, R, day, fid, ch)
   end
   if not (tr and tr.request and tr.near and tr.tier_pick) then return end
   if ch.spawns >= P.champ_max_spawns or day - ch.last < P.champ_spawn_cd or math.random() > 0.6 then return end
-  -- реликт выдаётся при первом выставлении; повтор (лидер выгружен без подтверждённой смерти, живым найти нельзя - ссылки нет) - не чаще
-  -- чем через champ_reissue_days после выдачи и не более champ_reissue_max раз; дальше чемпион больше не выходит (до конца срока). Убитый - снят выше.
-  local issued = ch.issued or ((ch.spawns or 0) > 0 and 1 or 0)   -- старые сейвы: spawns>0 считаем выдачей
+    -- the relic is issued at the first placement; a repeat (the leader is unloaded without confirmed death, cannot be found alive - no reference) - not more often
+    -- than champ_reissue_days after the issue and at most champ_reissue_max times; after that the champion no longer comes out (until the end of the term). A killed one - removed above.
+  local issued = ch.issued or ((ch.spawns or 0) > 0 and 1 or 0)   -- old saves: spawns>0 counts as an issue
   M.gov("tried")
   if issued >= 1 + P.champ_reissue_max then M.gov("why", "champion reissue limit"); return end
   if issued >= 1 and day - (ch.iday or ch.last or day) < P.champ_reissue_days then M.gov("why", "champion reissue wait"); return end
@@ -366,7 +366,7 @@ function M.visible_champ(c, R, day, fid, ch)
   local rel = relic_by(ch.relic)
   if not rel then R.champ[fid] = nil; return end
   local last0, sp0 = ch.last, ch.spawns
-  ch.last = day; ch.spawns = ch.spawns + 1   -- считаем заявку, а не выдачу: очередь Traces асинхронна, дублей реликта не будет сверх лимита
+  ch.last = day; ch.spawns = ch.spawns + 1   -- we count the request, not the issue: the Traces queue is asynchronous, no relic duplicates beyond the limit
   local okr, acc = pcall(tr.request, { tag = "relic_champ", fid = fid, shift = shift, n = 1, size = 3, from_x = hx, from_z = hz, to_fid = fid, to_x = hx, to_z = hz, target = "player", persist = true,
     on_spawn = function(pls, _, _, keys)
       local pl = pls and pls[1]
@@ -374,7 +374,7 @@ function M.visible_champ(c, R, day, fid, ch)
       local leader = pl and select(2, pcall(function() return pl:getSquadLeader() end))
       if not (leader and type(leader) ~= "string") then ch.fails = ch.fails + 1; return end
       if M.give(leader, rel) then
-        if ch.loot and M.give_loot(leader, ch.loot) > 0 then ch.loot = nil end   -- старые сейвы: вынесенное прежней версией - один раз; не вышло - при повторной выдаче
+        if ch.loot and M.give_loot(leader, ch.loot) > 0 then ch.loot = nil end   -- old saves: what the previous version carried out - once; failed - at the repeat issue
         ch.issued = (ch.issued or 0) + 1; ch.iday = c.day and c.day() or ch.last
         if ch.issued > 1 then log("relic reissued " .. tostring(rel.sid) .. " fid=" .. tostring(fid) .. " (leader ref was lost)"); hist(R, "reissue " .. fid .. " " .. rel.sid) end
         M.stats.champ_spawned = M.stats.champ_spawned + 1
@@ -384,21 +384,21 @@ function M.visible_champ(c, R, day, fid, ch)
         M.rt.champ[fid] = { hd = okh and hd or nil, ep = M.epoch() }
         if not ch.seen then ch.seen = true; emit(c, R, { type = "relic_champion_seen", a = fid, text = string.format("The champion of %s was seen far from home with the relic %s", c.name(fid), relic_text(rel)) }) end
       else ch.fails = ch.fails + 1 end
-      if ch.fails >= P.champ_fail_max then ch.untl = 0 end   -- выдать не получается: свернуть чемпиона
+      if ch.fails >= P.champ_fail_max then ch.untl = 0 end   -- cannot issue: wind the champion down
     end })
   if okr and acc then M.gov("did") else M.gov("why", "Traces refused the champion") end
-  if not (okr and acc) then ch.last, ch.spawns = last0, sp0 end   -- бюджет/погода Traces отказали: заявка не ушла, попытка не тратится
+  if not (okr and acc) then ch.last, ch.spawns = last0, sp0 end   -- Traces budget/weather refused: the request did not go, the attempt is not spent
 end
 
 ---------------------------------------------------------------------------------------------- X4 RUINLOOT
-function M.ruin(R, sid, day)   -- запись руин: окно лимита w/n, последний живой разбор lt, вскрытие экспедицией dug/dfid/done/stash
+function M.ruin(R, sid, day)   -- ruin record: limit window w/n, last live survey lt, opening by an expedition dug/dfid/done/stash
   local u = R.ruin[sid]
   if not u then u = { w = day, n = 0 }; R.ruin[sid] = u end
   if day - (u.w or day) >= P.ruin_win then u.w, u.n, u.told = day, 0, nil end
   return u
 end
 
--- крэш-сторож нативного вызова (как RecruitRace): lock на время первого вызова в сессии; lock на старте -> .off навсегда
+-- native call crash guard (as RecruitRace): lock for the time of the first call in a session; a lock at start -> .off for good
 local function probe_ok(x)
   local L = M.rt.loot
   if L.probe[x] == nil then
@@ -428,7 +428,7 @@ local function probe_call(x, fn)
   if first then pcall(os.remove, lock); L.probe[x .. "#done"] = true end
   return ok, a
 end
-local function verdict(x, ok, what)   -- маркер пробы: ok один раз за сессию; FAIL ставит разбор руин на паузу реестра (крэш-сторож — навсегда)
+local function verdict(x, ok, what)   -- probe marker: ok once per session; FAIL pauses the ruin survey in the registry (crash guard - for good)
   local L = M.rt.loot
   if ok then
     h_ok("KMM_RelicRace.ruinloot")
@@ -462,15 +462,15 @@ end
 
 local BUF
 local function raw_building(o) return o:getHandle():getBuilding() end
--- H4: кто хозяин здания у руин: "player" (база игрока рядом - руины не трогаем вовсе), true (у здания есть фракция - не руины), false (ничьё)
+-- H4: who owns the building at the ruins: "player" (a player base nearby - ruins are not touched at all), true (the building has a faction - not ruins), false (ownerless)
 local function bld_owner(b, pf)
   if not b:hasFaction() then return false end
   local f = b:getFaction(); local gd = f and (f.data or f:getData())
   local fid = gd and gd.stringID
   if pf and fid == pf then return "player" end
-  -- HEALTH/H4 (2026-11-15): правило ванили — поселение, к которому движок приписал здание (Building:getTown -> TownBase.townType,
-  -- BindingsReference/EnumsReference TownType). TOWN_RUINS — добыча руин при любой фракции здания; город/деревня/аванпост/лагерь
-  -- работорговцев/военный/тюрьма — чужая собственность. Нет поселения (или гнездо/точка интереса) — правило модели дирижёра ниже.
+    -- HEALTH/H4 (2026-11-15): vanilla rule - the settlement the engine assigned the building to (Building:getTown -> TownBase.townType,
+    -- BindingsReference/EnumsReference TownType). TOWN_RUINS - ruin loot under any faction of the building; town/village/outpost/slaver
+    -- camp/military/prison - foreign property. No settlement (or nest/point of interest) - the conductor model rule below.
   local okt, tt = pcall(function() local t = b:getTown(); return t and t.townType end)
   if okt and type(tt) == "number" then
     local TT = rawget(_G, "TownType")
@@ -479,21 +479,21 @@ local function bld_owner(b, pf)
     if tt == e("TOWN_TOWN", 2) or tt == e("TOWN_VILLAGE", 3) or tt == e("TOWN_OUTPOST", 1) or tt == e("TOWN_SLAVE_CAMP", 5)
        or tt == e("TOWN_MILITARY", 6) or tt == e("TOWN_PRISON", 7) then return true end
   end
-  -- 2026-11-15 игра: «free containers 0, owned buildings 123» — у зданий руин всегда есть фракция (бандиты/монстры/руинная).
-  -- Чужая собственность — только у фракции, которая держит города в модели дирижёра; остальное — добыча руин.
+    -- 2026-11-15 game: "free containers 0, owned buildings 123" - ruin buildings always have a faction (bandits/monsters/ruin).
+    -- Foreign property only of a faction that holds towns in the conductor model; the rest is ruin loot.
   local okS, S = pcall(function() return KMM_Conductor.state() end)
   local F = okS and S and S.F and fid and S.F[fid]
   if F and type(F.towns) == "table" and next(F.towns) ~= nil then return true end
   return false
 end
 M.ruin_rule = bld_owner   -- R10: KMM_Probe ruin_containers asks the same rule: false = ruin loot, true = someone's, "player"
--- ящики руин у точки site: стопки { inv, it, gd, q, v, sid, t, h }, дорогие первыми; число ящиков; true - рядом здание игрока (ничего не брать).
--- H4 «лучше ничего, чем испортить»: берутся только ничьи (без фракции) не-магазинные контейнеры; не уникальное, не надетое, не краденое
--- (краденое - вещь игрока или чужая); и только то, что лежало в ящике, когда ящик впервые попал в скан (отпечаток R.fp[site][hand]:
--- sid -> штук, исходный лут руин): что игрок положил позже - другой sid или стопка больше отпечатка - не трогается. Только загруженные здания.
--- Ключ ящика - hand:toString() здания (стабильность между сессиями ?).
+-- ruin crates at a site point: stacks { inv, it, gd, q, v, sid, t, h }, expensive first; number of crates; true - a player building is near (take nothing).
+-- H4 "better nothing than to spoil": only ownerless (no faction) non-shop containers are taken; not unique, not worn, not stolen
+-- (stolen - a player item or a foreign one); and only what lay in the crate when the crate first entered the scan (fingerprint R.fp[site][hand]:
+-- sid -> count, the ruins' original loot): what the player put later - another sid or a stack larger than the fingerprint - is not touched. Only loaded buildings.
+-- Crate key - the building's hand:toString() (stability between sessions ?).
 function M.ruin_items(c, site, py, R)
-  if not BUF then BUF = lektor.new("RootObject*") end   -- один буфер на сессию (ContainersReference)
+  if not BUF then BUF = lektor.new("RootObject*") end   -- one buffer per session (ContainersReference)
   BUF:clear()
   getGameWorld():getObjectsWithinSphere(BUF, { x = site.x, y = py or 0, z = site.z }, P.ruin_r, 0, P.ruin_max_obj, nil)   -- 0 = itemType.BUILDING
   local pf = c.cfg().player_faction
@@ -511,13 +511,13 @@ function M.ruin_items(c, site, py, R)
         local oki, inv = pcall(function()
           if b:isAShop() then return nil end
           local i = b:getInventory()
-          -- T-001 H (22.11: containers=0 на 2424 зданиях): Inventory::isAContainer у ящиков зданий не true; ящик руин — хранилище
-          -- (Building:getFunctionStuff -> StorageBuilding). Признак: есть инвентарь и (isAContainer или хранилище).
+                    -- T-001 H (22.11: containers=0 on 2424 buildings): Inventory::isAContainer is not true for building crates; a ruin crate is a storage
+                    -- (Building:getFunctionStuff -> StorageBuilding). Sign: there is an inventory and (isAContainer or storage).
           if not i then return nil end
           if i:isAContainer() then return i end
           local okf, fs = pcall(function() return b:getFunctionStuff() end)
           if not (okf and fs ~= nil) then return nil end
-          local okp, pb = pcall(function() return b:getProductionBuilding() end)   -- станок/ферма — не ящик
+          local okp, pb = pcall(function() return b:getProductionBuilding() end)   -- workbench/farm - not a crate
           return (okp and pb == nil) and i or nil
         end)
         local okh, h = pcall(function() return o:getHandle():toString() end)
@@ -544,7 +544,7 @@ function M.ruin_items(c, site, py, R)
         end
       end
       local fp = fpS[h]
-      if fp == nil and nfp < P.fp_box then   -- первый взгляд на ящик: отпечаток исходного содержимого (дорогие sid, не больше fp_sid)
+      if fp == nil and nfp < P.fp_box then   -- first look at a crate: fingerprint of the original content (expensive sids, no more than fp_sid)
         table.sort(items, function(x, y) return x.v > y.v end)
         fp = {}
         local ns = 0
@@ -566,13 +566,13 @@ function M.ruin_items(c, site, py, R)
   return out, #boxes, false
 end
 
-local function count_of(inv, gd)   -- штук sid у получателя (Inventory:countItems по GameData); nil - не прочиталось
+local function count_of(inv, gd)   -- count of a sid at the recipient (Inventory:countItems by GameData); nil - not readable
   local ok, n = pcall(function() return inv:countItems(gd) end)
   if ok and type(n) == "number" then return n end
 end
--- перенести n лучших стопок в Inventory получателя (лидер искателей/экспедиции или чемпион). Только перенос: removeItemDontDestroy_returnsItem
--- + addItem, без уничтожения; без получателя функция не зовётся. M7: перенос сверяется по числу штук у получателя (стопки сливаются,
--- объект g после addItem может исчезнуть); проверка не прочиталась - перенос засчитан с пометкой, разбор не выключается.
+-- move the n best stacks into the recipient's Inventory (a seekers'/expedition leader or a champion). Transfer only: removeItemDontDestroy_returnsItem
+-- + addItem, no destruction; without a recipient the function is not called. M7: the transfer is checked by the count at the recipient (stacks merge,
+-- the object g may vanish after addItem); the check was not readable - the transfer is counted with a note, the survey is not switched off.
 function M.take(cands, n, dest, u, fpS)
   local L, k = M.rt.loot, 0
   for i = 1, math.min(n, #cands) do
@@ -585,7 +585,7 @@ function M.take(cands, n, dest, u, fpS)
       local g = e.inv:removeItemDontDestroy_returnsItem(e.it, e.q, false)
       if not g then error("removeItemDontDestroy_returnsItem nil") end
       if not dest:addItem(g, e.q, false, false) then
-        e.inv:addItem(g, e.q, true, false)   -- не влезло получателю: назад в ящик (не влезло и туда - на землю у ящика, не в пустоту)
+        e.inv:addItem(g, e.q, true, false)   -- did not fit the recipient: back into the crate (did not fit there either - onto the ground by the crate, not into the void)
         return "full"
       end
       local c1 = count_of(dest, e.gd)
@@ -606,14 +606,14 @@ function M.take(cands, n, dest, u, fpS)
     end
     if L.off then break end
     local f = fpS and fpS[e.h]
-    if f and f[e.sid] then f[e.sid] = f[e.sid] - e.q; if f[e.sid] <= 0 then f[e.sid] = nil end end   -- унесённое из отпечатка: вернувшийся sid - уже не исходный лут
+    if f and f[e.sid] then f[e.sid] = f[e.sid] - e.q; if f[e.sid] <= 0 then f[e.sid] = nil end end   -- carried off the fingerprint: a returned sid is no longer original loot
     k = k + 1; L.n = L.n + 1; u.n = (u.n or 0) + 1
     log(string.format("ruinloot moved %s x%d (v=%d)", tostring(e.sid), e.q, e.v or 0))
   end
   return k
 end
 
--- старые сейвы: добыча, уже вынесенная прежней версией (stash/ch.loot), -> чемпиону (createItem по sid, как M.give; до loot_give_max штук)
+-- old saves: loot already carried out by the previous version (stash/ch.loot) -> the champion (createItem by sid, as M.give; up to loot_give_max pieces)
 function M.give_loot(leader, loot)
   local made = 0
   pcall(function()
@@ -631,8 +631,8 @@ function M.give_loot(leader, loot)
   return made
 end
 
--- живой грабитель у руин: отряд искателей Q1 (шаблон из rivals.json) или отряд экспедиции к этим руинам; не в бою и на ногах.
--- only_fid: только отряд экспедиции этой фракции (получатель вскрытого логова)
+-- a live robber at the ruins: a Q1 seekers' squad (template from rivals.json) or an expedition squad to these ruins; not in battle and on their feet.
+-- only_fid: only the expedition squad of this faction (the recipient of an opened lair)
 function M.live_looter(R, site, snap, rv, only_fid)
   for _, r in ipairs(snap.list or {}) do
     if not r.dead and r.x and r.z and dist(r.x, r.z, site.x, site.z) <= P.ruin_r then
@@ -649,7 +649,7 @@ function M.live_looter(R, site, snap, rv, only_fid)
   end
 end
 
--- H4: получатель вскрытого логова - загруженный живой чемпион фракции экспедиции или её отряд у этих руин; иначе nil (ничего не трогать)
+-- H4: the recipient of an opened lair - a loaded live champion of the expedition faction or its squad at these ruins; otherwise nil (touch nothing)
 function M.dig_dest(R, u, site)
   local rt = u.dfid and M.rt.champ[u.dfid]
   local champ = rt and M.champ_ch(rt)
@@ -679,7 +679,7 @@ function M.loot_tick(c, R, day)
   for _, s in ipairs(D.sites) do local d = dist(px, pz, s.x, s.z); if d <= sd then site, sd = s, d end end
   if not site then return end
   L.fp = L.fp or {}
-  if not L.fp[site.sid] then   -- первый подход игрока за сессию: отпечаток ящиков раньше, чем игрок до них дойдёт (ничего не берём)
+  if not L.fp[site.sid] then   -- the player's first approach in a session: crate fingerprint before the player reaches them (we take nothing)
     local _, nb0, pb0 = M.ruin_items(c, site, py, R)
     if nb0 > 0 or pb0 then L.fp[site.sid] = true end
   end
@@ -688,10 +688,10 @@ function M.loot_tick(c, R, day)
   if room <= 0 then return end
   local dest, who
   if u.dug and not u.done and day - u.dug <= P.dug_ttl then dest, who = M.dig_dest(R, u, site) end
-  if dest then   -- (а) экспедиция уже вскрыла логово: разбор один раз за вскрытие, только при получателе; получателя нет - дальше к (б)
+  if dest then   -- (a) the expedition has already opened the lair: survey once per opening, only with a recipient; no recipient - on to (b)
     local cands, nb, pbase = M.ruin_items(c, site, py, R)
     if pbase then u.done = true; return end
-    if nb == 0 then return end   -- ящики руин ещё не загружены: повтор через loot_s
+    if nb == 0 then return end   -- ruin crates are not loaded yet: retry in loot_s
     u.done = true
     local k = M.take(cands, math.min(P.dig_take, room), dest, u, R.fp[site.sid])
     if k > 0 then
@@ -701,7 +701,7 @@ function M.loot_tick(c, R, day)
     end
     return
   end
-  if day - (u.lt or -99) < P.live_cd then return end   -- (б) живые конкуренты у руин прямо сейчас
+  if day - (u.lt or -99) < P.live_cd then return end   -- (b) live competitors at the ruins right now
   local g = rawget(_G, "KMM_Gov")
   if not (g and g.snapshot) then return end
   local oks, snap = pcall(g.snapshot, 4)
@@ -746,7 +746,7 @@ function M.day_step(c, R, S, day)
   local held = {}
   for _, ch in pairs(R.champ) do held[ch.relic] = true end
   for sid, d in pairs(R.taken) do if day - d >= P.relic_cd and not held[sid] then R.taken[sid] = nil end end
-  for sid, u in pairs(R.ruin) do   -- X4: протухшее вскрытие и пустые окна не копятся в сейве
+  for sid, u in pairs(R.ruin) do   -- X4: a stale opening and empty windows do not pile up in the save
     if u.dug and day - u.dug > P.dug_ttl then u.dug, u.dfid, u.done, u.stash = nil, nil, nil, nil end
     if not u.dug and day - (u.w or day) >= P.ruin_win and day - (u.lt or -1e9) >= P.ruin_win then R.ruin[sid] = nil end
   end
@@ -757,7 +757,7 @@ function M.day_step(c, R, S, day)
 end
 
 function M.epoch() local g = rawget(_G, "KMM_Gov"); local ok, e = pcall(function() return g.epoch() end); return ok and e or 0 end   -- T-017: world epoch of the load gate
-function M.sync(S)   -- другой мир (загрузка сейва; T-017: новая эпоха ворот загрузки): прошлый мир не трогать (класс H3 batch34)
+function M.sync(S)   -- another world (save load; T-017: a new load gate epoch): do not touch the previous world (class H3 batch34)
   local ep = M.epoch()
   if M.rt.S == S and M.rt.E == ep then return end
   if M.rt.E ~= nil and M.rt.E ~= ep then

@@ -1,33 +1,33 @@
--- KMM_Probe (2026-11-15): самопроверка модулей в игре. СТРОГО только чтение.
--- Отдельных тестовых прогонов игры нет: начало каждой его сессии становится тестом. Через start_s секунд после того, как у игрока
--- появились персонажи (загрузка сейва или новая игра), модуль один раз проверяет вызовы движка, на которых стоят механики
--- сборки, и пишет по строке на пробу в logs/probe.log:
---   <дата время> PROBE <имя> ok|fail|absent|off <значение или причина>   (off: модуль выключен конфигом, runtime_off)
---   <дата время> PROBE summary ok=N fail=M absent=K pass=P ms=<сумма> slow=<имя>:<мс> off=O
--- Через repeat_s секунд второй проход — только пробы с warm (зависят от прогрева: окно сообщений, модель дирижёра, зоны,
--- самоотключения модулей). Дальше молчит до следующей загрузки (PlayerInterface::loadFromSerialise).
--- Что нельзя: спавн, createItem, addItem, addMessage, say, setRelation, запись полей движка, запись в сейв. Только чтение
--- и наличие методов (addMessage, addItem, addSmell — проверяется, что метод есть, сам он не вызывается).
--- Каждая проба под своим pcall: ошибка одной -> её строка «fail», остальные идут. Пробы идут порциями по кадрам
--- (per_frame штук или frame_ms мс на кадр), запись в лог — одна на кадр.
--- Крэш-сторож (pcall не ловит нативный краш): перед пробой с вызовами движка имя пишется в state/probe_kmmprobe.lock, после —
--- lock удаляется. Lock при старте = прошлая сессия упала в этой пробе -> state/probe_kmmprobe_<имя>.off, проба пропускается
--- навсегда (строка fail с причиной; удалить .off — проба снова включится). В сейв модуль ничего не пишет.
--- Разбор: tools/session_report.py, раздел «Самопроверка» (fail/absent, сравнение с прошлой сессией).
+-- KMM_Probe (2026-11-15): in-game self-check of the modules. STRICTLY read-only.
+-- There are no separate test runs of the game: the start of each session becomes the test. start_s seconds after the player gets
+-- characters (save load or new game), the module checks once the engine calls the build's mechanics stand on,
+-- and writes one line per probe to logs/probe.log:
+--   <date time> PROBE <name> ok|fail|absent|off <value or reason>   (off: module switched off by config, runtime_off)
+--   <date time> PROBE summary ok=N fail=M absent=K pass=P ms=<sum> slow=<name>:<ms> off=O
+-- repeat_s seconds later a second pass - only probes with warm (they depend on warm-up: message window, conductor model, zones,
+-- module self-disable). After that it stays silent until the next load (PlayerInterface::loadFromSerialise).
+-- What it must not do: spawn, createItem, addItem, addMessage, say, setRelation, write engine fields, write to the save. Only reads
+-- and the presence of methods (addMessage, addItem, addSmell - it checks that the method exists, it is never called).
+-- Each probe under its own pcall: an error in one -> its line is "fail", the rest go on. Probes run in portions over frames
+-- (per_frame probes or frame_ms ms per frame), one log write per frame.
+-- Crash guard (pcall does not catch a native crash): before a probe with engine calls its name is written to state/probe_kmmprobe.lock, afterwards
+-- the lock is deleted. A lock at start = the previous session crashed in this probe -> state/probe_kmmprobe_<name>.off, the probe is skipped
+-- for good (a fail line with the reason; delete the .off and the probe is on again). The module writes nothing to the save.
+-- Reading: tools/session_report.py, section "Self-check" (fail/absent, comparison with the previous session).
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 
 local P = {
   cfg = {
-    start_s = 20,        -- сек реального времени после появления персонажей игрока до первого прохода
-    repeat_s = 300,      -- сек после первого прохода до второго (warm)
-    check_s = 1,         -- как часто в ожидании смотреть, есть ли персонажи игрока
-    per_frame = 2,       -- проб за кадр не больше
-    frame_ms = 3,        -- и не дольше (после первой пробы кадра)
-    max_pcs = 8,         -- персонажей игрока на пробу
-    max_items = 40,      -- вещей на пробу цены
-    scan_r = 3000,       -- радиус скана зданий (руда, руины), как у KMM_Ore
+    start_s = 20,        -- real-time s after the player's characters appear until the first pass
+    repeat_s = 300,      -- s after the first pass until the second (warm)
+    check_s = 1,         -- how often to check while waiting whether player characters exist
+    per_frame = 2,       -- at most this many probes per frame
+    frame_ms = 3,        -- and no longer than this (after the first probe of the frame)
+    max_pcs = 8,         -- player characters per probe
+    max_items = 40,      -- items per price probe
+    scan_r = 3000,       -- building scan radius (ore, ruins), as in KMM_Ore
     scan_max = 80,
-    list_cap = 5000,     -- предел счёта getCharacterUpdateList
+    list_cap = 5000,     -- count limit of getCharacterUpdateList
     log = KMM_ROOT("C:/KenshiModMap/logs/probe.log"),
     sdir = KMM_ROOT("C:/KenshiModMap/state/"),
   },
@@ -65,8 +65,8 @@ local function guarded(nm, fn)
   end
 end
 
----------------------------------------------------------------------------------------------- помощники чтения
--- живые персонажи игрока (свежий список на каждую пробу: указатели между кадрами не храним)
+---------------------------------------------------------------------------------------------- read helpers
+-- live player characters (a fresh list for each probe: pointers are not kept between frames)
 local function pcs(max)
   local out = {}
   for _, c in pairs(getPlayerInterface():getAllPlayerCharacters()) do
@@ -84,14 +84,14 @@ end
 local function mod(name) local m = rawget(_G, name); return type(m) == "table" and m or nil end
 local function num(v) return type(v) == "number" and v or nil end
 
--- скан зданий у персонажа игрока (один на проход; хранятся только числа и строки, буфер очищается сразу)
+-- building scan around a player character (one per pass; only numbers and strings are kept, the buffer is cleared at once)
 function P.do_scan()
   if P.scan and P.scan.pass == P.pass then return P.scan end
   local lk = rawget(_G, "lektor")
   if not (lk and lk.new) then P.scan = { pass = P.pass, absent = "no lektor in _G (getObjectsWithinSphere needs a lektor buffer)" }; return P.scan end
   local pc = first_pc()
   if not pc then P.scan = { pass = P.pass, absent = "no player character" }; return P.scan end
-  if not P.lbuf then P.lbuf = lk.new("RootObject*") end   -- один буфер на сессию (ContainersReference)
+  if not P.lbuf then P.lbuf = lk.new("RootObject*") end   -- one buffer per session (ContainersReference)
   local S = { pass = P.pass, n = 0, prod = 0, mining = 0, tpl = {}, fac = 0, nofac = 0, cont = 0, cont_free = 0, shops = 0, errs = 0, inv = 0, isc = 0, fstuff = 0 }
   local RR, C = mod("KMM_RelicRace"), mod("KMM_Conductor")
   local rule = RR and RR.ruin_rule
@@ -101,7 +101,7 @@ function P.do_scan()
   local buf = P.lbuf
   buf:clear()
   local ok, err = pcall(function()
-    -- 6 аргументов, как KMM_Ore/KMM_RelicRace: первый — выходной буфер, в BindingsReference пропущен (ledger 2.1 п.9, ✓игра)
+        -- 6 arguments, as in KMM_Ore/KMM_RelicRace: the first is the output buffer, skipped in BindingsReference (ledger 2.1 item 9, game-verified)
     getGameWorld():getObjectsWithinSphere(buf, pc:getPosition(), P.cfg.scan_r, 0, P.cfg.scan_max, nil)   -- 0 = itemType.BUILDING
     for _, o in ipairs(buf) do
       local okb, b = pcall(function() return o:getHandle():getBuilding() end)
@@ -110,7 +110,7 @@ function P.do_scan()
         local okp, pb = pcall(function() return b:getProductionBuilding() end)
         if okp and pb then
           S.prod = S.prod + 1
-          local okl, lv = pcall(function() return pb._resourceMiningLevel end)   -- поле, только чтение
+          local okl, lv = pcall(function() return pb._resourceMiningLevel end)   -- field, read only
           if okl and num(lv) and lv > 0 then
             S.mining = S.mining + 1
             if #S.tpl < 3 then
@@ -123,7 +123,7 @@ function P.do_scan()
         if okf and hf == true then S.fac = S.fac + 1 elseif okf and hf == false then S.nofac = S.nofac + 1 else S.errs = S.errs + 1 end
         local oks, shop = pcall(function() return b:isAShop() end)
         if oks and shop == true then S.shops = S.shops + 1 end
-        -- T-001 H: ящик = инвентарь и (isAContainer или хранилище getFunctionStuff), как KMM_RelicRace; счётчики inv/isc/fstuff — корень containers=0
+                -- T-001 H: crate = inventory and (isAContainer or storage getFunctionStuff), as in KMM_RelicRace; counters inv/isc/fstuff - root of containers=0
         local oki, cont = pcall(function()
           local inv = b:getInventory()
           if not inv then return false end
@@ -131,7 +131,7 @@ function P.do_scan()
           local c1 = inv:isAContainer() == true
           if c1 then S.isc = S.isc + 1 end
           local okf, fs = pcall(function() return b:getFunctionStuff() end)
-          local c2 = okf and fs ~= nil and not (okp and pb)   -- хранилище, не станок (pb — getProductionBuilding выше)
+          local c2 = okf and fs ~= nil and not (okp and pb)   -- storage, not a workbench (pb - getProductionBuilding above)
           if c2 then S.fstuff = S.fstuff + 1 end
           return c1 or c2
         end)
@@ -152,11 +152,11 @@ function P.do_scan()
   return S
 end
 
----------------------------------------------------------------------------------------------- пробы
--- { имя, функция -> (ok|fail|absent, значение), warm = второй проход тоже, lock = крэш-сторож (вызовы движка) }
+---------------------------------------------------------------------------------------------- probes
+-- { name, function -> (ok|fail|absent, value), warm = second pass too, lock = crash guard (engine calls) }
 local PROBES = {}
 local function add(name, fn, warm, lock) PROBES[#PROBES + 1] = { name = name, fn = fn, warm = warm and true or false, lock = lock ~= false } end
--- модуль выключен конфигом (runtime_off; T-001 F: определён до первой пробы, его зовут и nemesis_worth/squad_template): не сбой
+-- module switched off by config (runtime_off; T-001 F: defined before the first probe, nemesis_worth/squad_template call it too): not a failure
 local function gov_off(name)
   local G = rawget(_G, "KMM_Gov")
   local ok, v = pcall(function() return G and G.off and G.off(name) end)
@@ -164,7 +164,7 @@ local function gov_off(name)
 end
 
 
--- все механики: список персонажей игрока (getAllPlayerCharacters, isDead, getName)
+-- all mechanics: list of player characters (getAllPlayerCharacters, isDead, getName)
 add("players", function()
   local n, alive, nm = 0, 0, nil
   for _, c in pairs(getPlayerInterface():getAllPlayerCharacters()) do
@@ -181,7 +181,7 @@ add("players", function()
   return "ok", string.format("n=%d alive=%d first=%s", n, alive, tostring(nm))
 end)
 
--- Nemesis.worth / contempt / Traces ворота «нищий»: деньги ядра (Character:getMoney, запас Ownerships платуна)
+-- Nemesis.worth / contempt / Traces "beggar" gate: core money (Character:getMoney, fallback Ownerships of the platoon)
 add("money", function()
   local pc = first_pc()
   if not pc then return "absent", "no live player character" end
@@ -193,7 +193,7 @@ add("money", function()
   return "fail", "Character:getMoney: " .. tostring(cm) .. "; Ownerships:getMoney: " .. tostring(pm)
 end)
 
--- Nemesis.worth: цена вещей своих (InventoryItemBase:getValueAll, запас getValueSingle x quantity)
+-- Nemesis.worth: price of own items (InventoryItemBase:getValueAll, fallback getValueSingle x quantity)
 add("item_value", function()
   local n, all, single, sum, err = 0, 0, 0, 0, nil
   for _, pc in ipairs(pcs()) do
@@ -220,14 +220,14 @@ add("item_value", function()
   return "fail", txt .. " unread=" .. (n - all - single) .. ": " .. tostring(err)
 end)
 
--- сам Nemesis.worth (то, что видят contempt, Traces и Herds)
+-- Nemesis.worth itself (what contempt, Traces and Herds see)
 add("nemesis_worth", function()
   if gov_off("nemesis") then return "off", "runtime_off (config)" end
   local NM = mod("KMM_Nemesis")
   if not (NM and type(NM.worth) == "function") then return "absent", "KMM_Nemesis.worth missing" end
   local C = mod("KMM_Conductor")
   local S = C and C.state and C.state()
-  -- worth() читает прозвище из слота Nemesis в модели дирижёра и создаёт слот, если его нет: до первого такта Nemesis не зовём
+    -- worth() reads the nickname from the Nemesis slot in the conductor model and creates the slot if missing: we do not call it before the first Nemesis tick
   if not (type(S) == "table" and type(S.ext) == "table" and S.ext.nemesis ~= nil) then return "absent", "Nemesis state slot not created yet" end
   local W = NM.worth()
   if type(W) ~= "table" then return "fail", "worth() returned nil (error inside N.worth)" end
@@ -235,7 +235,7 @@ add("nemesis_worth", function()
   return "ok", tostring(W.txt)
 end, true)
 
--- хроника Nemesis и журнал Rumors: ManagementScreen.getSingleton() и наличие addMessage (сам addMessage не вызывается)
+-- Nemesis chronicle and Rumors journal: ManagementScreen.getSingleton() and the presence of addMessage (addMessage itself is not called)
 add("management_screen", function()
   local MS = rawget(_G, "ManagementScreen")
   if MS == nil then return "absent", "no ManagementScreen class in _G" end
@@ -248,12 +248,12 @@ add("management_screen", function()
   return "ok", "singleton ok, addMessage=" .. type(am) .. " MessageLogColor=" .. ((okc and c0 ~= nil) and "yes" or "no")
 end, true)
 
--- Nemesis обратная память «кто тебя уложил»: поле Character.lastGuyWhoDefeatedMe (hand) -> getCharacter
+-- Nemesis reverse memory "who put you down": field Character.lastGuyWhoDefeatedMe (hand) -> getCharacter
 add("defeated_by", function()
   local read, set, who, err = 0, 0, nil, nil
   for _, pc in ipairs(pcs()) do
     local okw, hd = pcall(function() return pc.lastGuyWhoDefeatedMe end)
-    local werr = (not okw) and hd or nil   -- при ошибке pcall здесь текст ошибки, а не hand
+    local werr = (not okw) and hd or nil   -- on a pcall error this is the error text, not a hand
     if okw then
       read = read + 1
       if hd ~= nil then
@@ -272,7 +272,7 @@ add("defeated_by", function()
   return "ok", string.format("read=%d set=%d who=%s%s", read, set, tostring(who or "-"), err and (" note: " .. err) or "")
 end)
 
--- голод: Outlaws (вес кражи голодным), Nemesis (лёг от голода), Self: MedicalSystem isReallyHungry/isHungerKO/hunger
+-- hunger: Outlaws (theft weight when hungry), Nemesis (went down from hunger), Self: MedicalSystem isReallyHungry/isHungerKO/hunger
 add("medical", function()
   local n, hungry, hko, hmin, miss = 0, 0, 0, nil, {}
   for _, pc in ipairs(pcs()) do
@@ -307,7 +307,7 @@ add("combat_mode", function()
   return "ok", string.format("n=%d in_combat=%d", n, inc)
 end)
 
--- Traces/Sync/Outlaws спавн: шаблон отряда KMM_Traces.tier_pick -> gamedata:getData(sid, SQUAD_TEMPLATE); createRandomSquad НЕ зовётся
+-- Traces/Sync/Outlaws spawn: squad template KMM_Traces.tier_pick -> gamedata:getData(sid, SQUAD_TEMPLATE); createRandomSquad is NOT called
 add("squad_template", function()
   if gov_off("traces") then return "off", "runtime_off (config)" end
   local T, C = mod("KMM_Traces"), mod("KMM_Conductor")
@@ -325,12 +325,12 @@ add("squad_template", function()
     local oks, sid, tier = pcall(T.tier_pick, fid, 0)
     if oks and type(sid) == "string" and sid ~= "" then picked[#picked + 1] = { fid, sid, tostring(tier) } end
   end
-  if p0 then ts.picks = p0 end   -- счётчик выборов Traces пробой не сдвигается
+  if p0 then ts.picks = p0 end   -- the Traces pick counter is not shifted by the probe
   if #picked == 0 then return "fail", "tier_pick gave no squad sid for " .. #ids .. " live factions" end
   local gd0 = getGameWorld().gamedata
   local good, bad = {}, {}
   for _, e in ipairs(picked) do
-    local okd, gd = pcall(function() return gd0:getData(e[2], 52) end)   -- 52 = itemType.SQUAD_TEMPLATE (как Traces)
+    local okd, gd = pcall(function() return gd0:getData(e[2], 52) end)   -- 52 = itemType.SQUAD_TEMPLATE (as in Traces)
     if okd and gd ~= nil then good[#good + 1] = e[1] .. ":" .. e[3] .. ":" .. e[2]
     else bad[#bad + 1] = e[1] .. ":" .. e[2] .. (okd and "=nil" or ("=" .. tostring(gd))) end
   end
@@ -338,7 +338,7 @@ add("squad_template", function()
   return "ok", "templates found: " .. table.concat(good, ",")
 end, true)
 
--- Gov снимок, Nemesis/RelicRace «главарь ещё жив»: getCharacterUpdateList и :has (без разыменования)
+-- Gov snapshot, Nemesis/RelicRace "leader still alive": getCharacterUpdateList and :has (without dereference)
 add("update_list", function()
   local set = getGameWorld():getCharacterUpdateList()
   if set == nil then return "fail", "getCharacterUpdateList() = nil" end
@@ -383,7 +383,7 @@ add("fence_flag", function()
   return "ok", string.format("field=%s type=boolean value=%s rewrite=%s", field, tostring(v), res == v and "ok" or ("read back " .. tostring(res)))
 end)
 
--- Nemesis.worth, Traces охотники за наградой: Character.crimes (BountyManager) getTotalBounty, _getHighestBountyFaction
+-- Nemesis.worth, Traces bounty hunters: Character.crimes (BountyManager) getTotalBounty, _getHighestBountyFaction
 add("bounty", function()
   local n, total, hi, err = 0, 0, nil, nil
   for _, pc in ipairs(pcs()) do
@@ -405,7 +405,7 @@ add("bounty", function()
   return "ok", string.format("n=%d total=%d highest=%s", n, total, tostring(hi or "-"))
 end)
 
--- все модули: игровое время getTimeStamp_inGameHours():getTotalDays()
+-- all modules: game time getTimeStamp_inGameHours():getTotalDays()
 add("game_time", function()
   local tod = getGameWorld():getTimeStamp_inGameHours()
   local d = tod:getTotalDays()
@@ -533,7 +533,7 @@ add("town_owners", function()
     checked, towns, fac_ok, repl_ok, tostring(sample or "-"), tostring(ws.active == true), ws.applied_now or 0, ws.no_variant or 0, cskip)
 end, true)
 
--- модель дирижёра поднята из сейва/новой игры
+-- conductor model raised from a save/new game
 add("world_model", function()
   if gov_off("conductor") then return "off", "runtime_off (config)" end
   local C = mod("KMM_Conductor")
@@ -545,7 +545,7 @@ add("world_model", function()
   return "ok", string.format("factions=%d alive=%d day=%s events=%d", n, alive, tostring(C.day and C.day() or S.last_day), #(S.events or {}))
 end, true, false)
 
--- RelicRace разбор руин («free containers 0, owned 123»): здания у игрока с фракцией/без, контейнеры не-лавки
+-- RelicRace ruin survey ("free containers 0, owned 123"): player buildings with/without faction, non-shop containers
 add("ruin_containers", function()
   local S = P.do_scan()
   if S.absent then return "absent", S.absent end
@@ -680,8 +680,8 @@ add("hunters_near", function()
   return "ok", string.format("squads=%d hunters=%d within 8000 [%s]", n, hunt, table.concat(parts, ", "))
 end, true)
 
--- KMM_Town ремесло/носильщики («carrier addItem failed»): API инвентаря и фабрики есть (ничего не вызывается);
--- T-003: носильщики с приказом идти доходят до торговца (walks/arrived из KMM_Town.stats)
+-- KMM_Town crafts/carriers ("carrier addItem failed"): the inventory and factory APIs exist (nothing is called);
+-- T-003: carriers with a walk order reach the trader (walks/arrived from KMM_Town.stats)
 add("carrier_api", function()
   local pc = first_pc()
   if not pc then return "absent", "no live player character" end
@@ -697,7 +697,7 @@ add("carrier_api", function()
   local TW = mod("KMM_Town")
   local tst = ""
   if TW and type(TW.status) == "function" then local oks, s = pcall(TW.status); tst = " town: " .. (oks and tostring(s) or ("status error " .. tostring(s))) end
-  if TW and type(TW.stats) == "function" then   -- T-003: носильщики идут ногами; приказы есть, а прихода нет — рычаг без эффекта
+  if TW and type(TW.stats) == "function" then   -- T-003: carriers walk on foot; orders exist but nobody arrives - a lever without effect
     local okw, s = pcall(TW.stats)
     if okw and type(s) == "table" and (s.walks or 0) >= 4 and (s.arrived or 0) == 0 then
       return "fail", string.format("porters ordered to walk never reached a trader: walks=%d arrived=%d timeout=%d (MOVE_CUS_ORDERED without effect?)",
@@ -708,7 +708,7 @@ add("carrier_api", function()
   return "ok", "Inventory addItem/tryAddItem/getItem/removeItemDontDestroy_returnsItem present, createItem present (not called)" .. tst
 end, true)
 
--- KMM_Ore: что видит движок — производственные здания с _resourceMiningLevel у персонажа игрока (без записи)
+-- KMM_Ore: what the engine sees - production buildings with _resourceMiningLevel near a player character (no writes)
 add("ore_nodes", function()
   local S = P.do_scan()
   if S.absent then return "absent", S.absent end
@@ -716,7 +716,7 @@ add("ore_nodes", function()
   return "ok", string.format("buildings=%d production=%d mining=%d tpl=%s r=%d", S.n, S.prod, S.mining, #S.tpl > 0 and table.concat(S.tpl, ",") or "-", P.cfg.scan_r)
 end, true)
 
--- журнал дирижёра за последние сутки игры
+-- conductor journal for the last game day
 add("journal", function()
   if gov_off("conductor") then return "off", "runtime_off (config)" end
   local C = mod("KMM_Conductor")
@@ -739,7 +739,7 @@ add("journal", function()
   return "ok", string.format("day=%.1f events_24h=%d total=%d rumored=%s rumors_journal=%s", day, n, all, idx and tostring(told) or "n/a (no KMM_Rumors)", tostring(jn or "n/a"))
 end, true, false)
 
--- реестр здоровья механик ядра (KMM_Gov.health_list: пауза/повтор вместо «выкл до перезапуска»): сколько механик, какие не ok и почему
+-- mechanic health registry of the core (KMM_Gov.health_list: pause/retry instead of "off until restart"): how many mechanics, which are not ok and why
 add("health_registry", function()
   local G = mod("KMM_Gov")
   if not (G and type(G.health_list) == "function") then return "absent", "KMM_Gov.health_list missing (no health registry)" end
@@ -762,8 +762,8 @@ add("health_registry", function()
   return "ok", txt
 end, true, false)
 
--- живы ли модули: глобал, disabled(), флаги *off* (самоотключение ошибкой), причина, если модуль её хранит
--- (T-003 вернул удалённые в волне 1 18.11: Fates, Herds, Veterans, Predators, Rumors, Town, Ore)
+-- are the modules alive: global, disabled(), *off* flags (self-disable by error), the reason if the module keeps one
+-- (T-003 returned those removed in wave 1 on 18.11: Fates, Herds, Veterans, Predators, Rumors, Town, Ore)
 local MODS = { "KMM_Conductor", "KMM_Gov", "KMM_Traces", "KMM_Self", "KMM_Nemesis", "KMM_Outlaws", "KMM_Deeds",
                "KMM_RelicRace", "KMM_RecruitRace", "KMM_Siege", "KMM_Diplo", "KMM_Stock", "KMM_Tempo", "KMM_Elite", "KMM_Native",
                "KMM_Veterans", "KMM_Fates", "KMM_Herds", "KMM_Predators", "KMM_Rumors", "KMM_Town" }   -- KMM_Ore retired 26.11 (T-016 step 5)
@@ -794,7 +794,7 @@ for _, name in ipairs(MODS) do
     if m == nil then return "absent", "not loaded (no global " .. name .. ")" end
     if type(m) ~= "table" then return "fail", "global " .. name .. " is " .. type(m) end
     if rawget(m, "retired") == true then return "ok", "retired by design" end
-    local G = rawget(_G, "KMM_Gov")   -- выключен конфигом (runtime_off волны ARCH): не сбой
+    local G = rawget(_G, "KMM_Gov")   -- switched off by config (runtime_off of wave ARCH): not a failure
     local okg, gv = pcall(function() return G and G.off and G.off(string.lower((name:gsub("^KMM_", "")))) end)
     if okg and gv == true then return "off", "runtime_off (config)" end
     local off = off_flags(m)
@@ -803,10 +803,10 @@ for _, name in ipairs(MODS) do
   end, true, false)
 end
 
----------------------------------------------------------------------------------------------- крэш-сторож
+---------------------------------------------------------------------------------------------- crash guard
 local function lock_path() return P.cfg.sdir .. "probe_kmmprobe.lock" end
 local function off_path(name) return P.cfg.sdir .. "probe_kmmprobe_" .. name .. ".off" end
-function P.check_lock()   -- один раз за сессию: lock от прошлой сессии = она упала в этой пробе
+function P.check_lock()   -- once per session: a lock from the previous session = it crashed in this probe
   if P.lock_checked then return end
   P.lock_checked = true
   pcall(function()
@@ -830,7 +830,7 @@ function P.is_off(name)
   return v
 end
 
----------------------------------------------------------------------------------------------- исполнение
+---------------------------------------------------------------------------------------------- execution
 function P.run_one(pr)
   if pr.lock and P.is_off(pr.name) then
     P.emit(pr.name, "fail", "skipped: the game crashed during this probe in an earlier session (state/probe_kmmprobe_" .. pr.name .. ".off; delete it to retry)")
@@ -860,7 +860,7 @@ function P.start_pass(n)
   P.ms, P.slow, P.scan = 0, nil, nil
   P.phase = "run"
 end
-function P.step()   -- порция проб на этот кадр
+function P.step()   -- a portion of probes for this frame
   local t0 = os.clock()
   local k = 0
   while P.qi <= #P.q do
@@ -895,14 +895,14 @@ function P.tick()
   end
   if ph == "delay" and now - P.t_seen >= P.cfg.start_s then P.start_pass(1); P.step() end
 end
-function P.on_load()   -- загрузка сейва: заново ждать персонажей, два прохода
+function P.on_load()   -- save load: wait for characters again, two passes
   P.loads = P.loads + 1
   P.phase, P.pass, P.q, P.t_chk, P.t_seen, P.t_next, P.scan, P.buf = "wait", 0, nil, -1e9, nil, nil, nil, {}
 end
 
 KMM_Probe = {
   cfg = function() return P.cfg end,
-  results = function() return P.res end,          -- имя -> ok|fail|absent (последний проход)
+  results = function() return P.res end,          -- name -> ok|fail|absent (last pass)
   phase = function() return P.phase, P.pass end,
   names = function() local o = {}; for i, pr in ipairs(PROBES) do o[i] = pr.name end; return o end,
   disabled = function() return P.dead and { probe = true } or {} end,

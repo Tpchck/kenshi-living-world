@@ -1,6 +1,6 @@
 {
- "_doc": "sid, которые игра отвергла как несуществующие (kenshi_info.log теста 2026-11-11 21:26, «Item X (sid) modified by M does not exist»). Обновлять после каждого теста.",
- "source": "logs\\run_2026-11-11_2126\\kenshi_info.log + Kenshi\\kenshi_info.log 2026-11-14 13:10 (объединение)",
+ "_doc": "sids that the game rejected as nonexistent (kenshi_info.log of the test of 2026-11-11 21:26, \"Item X (sid) modified by M does not exist\"). Update after every test.",
+ "source": "logs\\run_2026-11-11_2126\\kenshi_info.log + Kenshi\\kenshi_info.log 2026-11-14 13:10 (merged)",
  "sids": [
   "13-Buzzing.mod",
   "1531901-Hiver Bars.mod",

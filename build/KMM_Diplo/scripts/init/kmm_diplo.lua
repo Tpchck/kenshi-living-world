@@ -1,24 +1,24 @@
--- KMM_Diplo — дипломатия игрока через диалоги (поток DIPLO, 2026-11-12; волна 3 — 2026-11-19).
--- Разговор «KMM Diplomacy» (данные KMM_Diplo.mod) есть у лидеров, дипломатов и главарей фракций и открыт, пока у
--- говорящего персонажа игрока «Envoy's Seal». Канал диалог → Lua: мост диалогов KenshiLua («run lua script» на репликах
+-- KMM_Diplo - the player's diplomacy through dialogues (stream DIPLO, 2026-11-12; wave 3 - 2026-11-19).
+-- The conversation "KMM Diplomacy" (data of KMM_Diplo.mod) is available with faction leaders, diplomats and chiefs and is open while the
+-- speaking player character has "Envoy's Seal". The dialogue -> Lua channel: the KenshiLua dialogue bridge ("run lua script" on the lines
 -- → scripts/dialogue/kmm_diplo_line.lua → KMM_Diplo.on_line).
--- Волна 3 (docs/architecture.md): модели дирижёра больше нет. Решение фракции — оценка интереса по ванильным отношениям
--- (FactionRelations, только чтение) и данным фракций (сила, соседи — kmm_diplo_data.lua из rules/conductor.json): отношения,
--- угроза сильного враждебного соседа, общий враг, слабость/сила против отряда игрока, деньги игрока, надоедание.
--- Виды: ненападение, торговля, союз, требование дани. Исход меняет отношения ванильным эффектом реплики (DA_AFFECT_RELATIONS,
--- rules/streams/diplo.json rel_effects), деньги — DA_TAKE_MONEY/DA_GIVE_MONEY; Lua ничего не пишет в отношения.
--- Ответ фракции — реплика-«близнец» по зарезервированному условию (перехват Dialogue::_checkCondition, коды dec_*);
--- перехват молчит/отключён — жетоны-предметы на условии «target has item». Состояние (кулдауны) — на сессию.
--- Условия мира (S4): город, где стоит игрок — хозяин враждебен игроку (ванильные отношения) / город захвачен (хозяин в движке
--- не тот, что в данных); duel_open — для разговора вызова.
--- X3 (вызов на поединок): лидерам rival-отрядов Q1 рядом с игроком (снимок KMM_Gov, шаблоны-искатели из данных) в рантайме
--- добавляется разговор вызова (EV_PLAYER_TALK_TO_ME), открыт по коду duel_open. Ответ лидера (duel_accept / duel_refuse) решает Lua:
--- кулдаун на лидера, трус (намного слабее по общему навыку ядра), в городе — отказ. Принятие — ванильные эффекты данных
--- DA_FLAG_TEMP_ENEMY + DA_ATTACK_CHASE_FOREVER. Такт (раз в секунду, только при поединке) смотрит isDead/isDown/isUnconcious:
--- победа / убийство / поражение / ничья / снят. После исхода вражда снимается ванильным clearTempEnemyStatus со всего отряда
--- лидера (при поражении — после окна ограбления duel_loot_s). Рост навыка — ванильная кривая XP. Маркеры: DUEL offer/ask/start/end/clear.
--- Безотказность: ленивый старт после появления персонажей игрока; каждая функция в pcall, первая ошибка отключает только её
--- (реестр здоровья KMM_Gov), причина → C:/KenshiModMap/logs/debug.log.
+-- Wave 3 (docs/architecture.md): there is no conductor model anymore. The faction's decision is an interest estimate from vanilla relations
+-- (FactionRelations, read only) and faction data (strength, neighbours - kmm_diplo_data.lua from rules/conductor.json): relations,
+-- threat of a strong hostile neighbour, common enemy, weakness/strength against the player's squad, the player's money, nagging.
+-- Kinds: non-aggression, trade, alliance, tribute demand. The outcome changes relations by the vanilla effect of the line (DA_AFFECT_RELATIONS,
+-- rules/streams/diplo.json rel_effects), money - DA_TAKE_MONEY/DA_GIVE_MONEY; Lua writes nothing into relations.
+-- The faction's answer is a "twin" line by a reserved condition (interception of Dialogue::_checkCondition, codes dec_*);
+-- the interception is silent/off - item tokens on the condition "target has item". State (cooldowns) - per session.
+-- World conditions (S4): the town where the player stands - its owner is hostile to the player (vanilla relations) / the town is captured (the owner in the engine
+-- is not the one in the data); duel_open - for the challenge conversation.
+-- X3 (duel challenge): to the leaders of Q1 rival squads near the player (KMM_Gov snapshot, seeker templates from the data) a challenge
+-- conversation (EV_PLAYER_TALK_TO_ME) is added at runtime, open by the code duel_open. The leader's answer (duel_accept / duel_refuse) is decided by Lua:
+-- cooldown per leader, a coward (much weaker by the core's overall skill), in a town - refusal. Acceptance - the vanilla data effects
+-- DA_FLAG_TEMP_ENEMY + DA_ATTACK_CHASE_FOREVER. The tick (once per second, only during a duel) watches isDead/isDown/isUnconcious:
+-- victory / kill / defeat / draw / cancelled. After the outcome enmity is removed by the vanilla clearTempEnemyStatus from the whole squad of
+-- the leader (on defeat - after the looting window duel_loot_s). Skill growth - the vanilla XP curve. Markers: DUEL offer/ask/start/end/clear.
+-- Fail-safe: lazy start after the player's characters appear; each function in pcall, the first error disables only it
+-- (KMM_Gov health registry), the reason -> C:/KenshiModMap/logs/debug.log.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 
 local TAG = "[KMM_Diplo] "
@@ -31,21 +31,21 @@ local KIND_TEXT = { nonaggression = "non-aggression pact", trade = "trade agreem
 local WORLD_CODES = { "owner_hostile", "owner_captured" }
 local CONV_CODES = { "dec_accept", "dec_refuse", "dec_counter_s", "dec_counter_l" }
 
-local D, P                    -- данные (kmm_diplo_data.lua) и их params
+local D, P                    -- data (kmm_diplo_data.lua) and its params
 local DISABLED = {}
-local CUR = nil               -- текущий разговор: { hn, hp (хендлы лидера и персонажа игрока), fid, at, tok }
-local PENDING = nil           -- последнее решение: { fid, kind, outcome, U, why, at, tok }
-local QUEUE = {}              -- подтверждённые исходы → сообщения и кулдауны в такте
-local GIVEN = {}              -- выданные жетоны: { hp (хендл персонажа игрока), key, at }
-local DS = { cool = {}, asked = {}, duel = { cd = {} } }   -- на сессию; сброс при загрузке сейва
-local GEN = 0                 -- поколение мира: +1 при загрузке сейва и при новой эпохе ворот загрузки (прошлый мир не трогаем)
-local EPOCH = nil             -- T-017: эпоха ворот загрузки (KMM_Gov.epoch), в которой взяты хендлы разговора и поединка
+local CUR = nil               -- current conversation: { hn, hp (handles of the leader and the player character), fid, at, tok }
+local PENDING = nil           -- last decision: { fid, kind, outcome, U, why, at, tok }
+local QUEUE = {}              -- confirmed outcomes -> messages and cooldowns in the tick
+local GIVEN = {}              -- issued tokens: { hp (handle of the player character), key, at }
+local DS = { cool = {}, asked = {}, duel = { cd = {} } }   -- per session; reset at a save load
+local GEN = 0                 -- world generation: +1 at a save load and at a new load gate epoch (the previous world is not touched)
+local EPOCH = nil             -- T-017: the load gate epoch (KMM_Gov.epoch) in which the conversation and duel handles were taken
 local stats = { decisions = 0, applied = 0, tokens = 0, by_outcome = {} }
--- S4: перехват условий. WV[код] = true/false — единственное, что читает горячий путь.
+-- S4: condition interception. WV[code] = true/false - the only thing the hot path reads.
 local WV = {}
 local HK = { on = false, live = false, reg = false, cond = -1, lo = 1, hi = 0, base = 0, n = 0, fail = 0, asked = {}, logged = {},
              calls = 0, cond_n = 0, ctype = nil, vtype = nil, stat_sig = nil, stat_t = -1e9, sig = nil }
--- X3: поединок. dk: хендл лидера → запись; keys: ключи отрядов, которым разговор уже добавлен (за поколение мира); cur: активный поединок
+-- X3: duel. dk: leader handle -> record; keys: keys of squads to which the conversation was already added (per world generation); cur: the active duel
 -- T-017 trace (01.12): rec (dk, ask.rec, cur.rec) is { n = name, key = handle string } only, no engine object; ask/cur keep hn/hp
 -- (handles, values) and pk (platoon string key), resolved by fresh() each use; a new epoch or a load drops all of it (new_world).
 local X3 = { dk = {}, keys = {}, cur = nil, ask = nil, gen = 0, gd = nil, rv = nil, rf = nil,
@@ -58,7 +58,7 @@ local function dlog(msg)
   if ok and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " [KMM_Diplo] ", tostring(msg), "\n"); f:close() end
   log(msg)
 end
--- HEALTH: отказы идут в реестр KMM_Gov (ключи KMM_Diplo.<механика>): пауза 60/300/1800 с и повтор; без Gov - до перезапуска.
+-- HEALTH: refusals go into the KMM_Gov registry (keys KMM_Diplo.<mechanic>): pause 60/300/1800 s and retry; without Gov - until restart.
 local function HG() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
 local DISABLED_P, RETRY = {}, {}
 local function is_down(nm)
@@ -90,7 +90,7 @@ local function guarded(nm, fn)
 end
 local function clamp(x, a, b) if x < a then return a elseif x > b then return b end return x end
 
----------------------------------------------------------------------------------------------- данные и ядро
+---------------------------------------------------------------------------------------------- data and core
 local function load_data()
   local ok, d = pcall(require, "kmm_diplo_data")
   if ok and type(d) == "table" then return d end
@@ -112,16 +112,16 @@ local function fname(fid)   -- engine/FCS name first, then the model name, else 
   if f and known_name(f.name) then return f.name end
   return "a faction"
 end
-local function day()   -- игровые сутки движка
+local function day()   -- engine game days
   local ok, d = pcall(function() return getGameWorld():getTimeStamp_inGameHours():getTotalDays() end)
   return (ok and type(d) == "number" and d == d) and d or 0
 end
-local function fobj(fid)   -- фракция ядра; nil — нет в мире
+local function fobj(fid)   -- a core faction; nil - not in the world
   if not fid then return nil end
   local ok, f = pcall(function() return getGameWorld().factionMgr:getFactionByStringID(fid) end)
   return ok and f or nil
 end
-local function vrel(a, b)   -- ванильное отношение a к b (-100..100); nil — ядро не ответило
+local function vrel(a, b)   -- vanilla attitude of a to b (-100..100); nil - the core did not answer
   local fa, fb = fobj(a), fobj(b)
   if not (fa and fb) then return nil end
   local ok, v = pcall(function() return fa.relations:getFactionRelation(fb) end)
@@ -129,8 +129,8 @@ local function vrel(a, b)   -- ванильное отношение a к b (-10
   return nil
 end
 
----------------------------------------------------------------------------------------------- оценка интереса (чистая функция)
--- ctx = { pf, rel = function(a, b), alive = function(fid), factions = D.factions, nchars, money, asked = n запросов в кулдауне, jitter }
+---------------------------------------------------------------------------------------------- interest estimate (a pure function)
+-- ctx = { pf, rel = function(a, b), alive = function(fid), factions = D.factions, nchars, money, asked = n requests in cooldown, jitter }
 local function evaluate(prm, fid, kind, ctx)
   local pf, rel, F = ctx.pf, ctx.rel, ctx.factions or {}
   if not KINDS[kind] then return "refuse", -1, "unknown proposal" end
@@ -154,8 +154,8 @@ local function evaluate(prm, fid, kind, ctx)
   local R = r / 100
   local x = {
     rel = R,
-    weak = clamp((1 / math.max(0.01, ratio) - 1) / 1.5, 0, 1),   -- они слабее отряда игрока
-    strong = clamp((ratio - 1) / 3, 0, 1),                         -- они сильнее
+    weak = clamp((1 / math.max(0.01, ratio) - 1) / 1.5, 0, 1),   -- they are weaker than the player's squad
+    strong = clamp((ratio - 1) / 3, 0, 1),                         -- they are stronger
     threat = clamp(thr / 3, 0, 1),
     common = math.min(1, ncommon / 2),
     richp = clamp((ctx.money or 0) / (prm.rich_player_cats or 20000), 0, 1),
@@ -170,7 +170,7 @@ local function evaluate(prm, fid, kind, ctx)
   elseif kind == "alliance" then
     base = -0.15 - ((r < 10) and 0.40 or 0)
     W = { rel = 0.50, common = 0.40, threat = 0.25, weak = 0.10 }
-  else                                 -- tribute: разовая дань игроку
+  else                                 -- tribute: a one-time tribute to the player
     base = -0.25 - 0.20 * math.max(0, -R)
     W = { weak = 0.90, threat = 0.25 }
   end
@@ -193,9 +193,9 @@ local function evaluate(prm, fid, kind, ctx)
   return "refuse", U, why
 end
 
----------------------------------------------------------------------------------------------- движок игры: персонажи и предметы
--- T-017: между тактами держим только хендлы (значения); Character берётся заново перед вызовом. pcall не ловит обращение
--- к освобождённому движком объекту.
+---------------------------------------------------------------------------------------------- game engine: characters and items
+-- T-017: between ticks we keep only handles (values); the Character is taken anew before a call. pcall does not catch an access
+-- to an object freed by the engine.
 local function handle_of(ch) local ok, h = pcall(function() return ch:getHandle() end); return ok and h or nil end
 local function fresh(hd) local ok, c = pcall(function() if hd and hd:isValid() then return hd:getCharacter() end end); return ok and c or nil end
 local function player_chars()
@@ -241,7 +241,7 @@ local function give_token(ch, key)
   GIVEN[#GIVEN + 1] = { hp = handle_of(ch), key = key, at = os.clock() }
   stats.tokens = stats.tokens + 1
 end
--- деньги игрока: у PlayerInterface нет getOwnerships (BindingsReference) — берём у живого персонажа игрока
+-- the player's money: PlayerInterface has no getOwnerships (BindingsReference) - we take it from a live player character
 local function player_money()
   for _, pc in ipairs(player_chars()) do
     local okd, dead = pcall(function() return pc:isDead() end)
@@ -257,7 +257,7 @@ local function player_money()
 end
 local function message(text) pcall(function() getGameWorld():showPlayerAMessage_withLog(text, true) end); log("message: " .. text) end
 
----------------------------------------------------------------------------------------------- S4: условия мира
+---------------------------------------------------------------------------------------------- S4: world conditions
 local function code_of(name) return D and D.world and D.world.codes and D.world.codes[name] end
 local function wset(name, v) local c = code_of(name); if c then WV[c] = v and true or false end end
 local function cond_mode() return HK.on and HK.live and not DISABLED.cond and HK.fail < ((P and P.cond_fail_max) or 1) end
@@ -267,15 +267,15 @@ local function code_name(c)
   return "?"
 end
 
--- горячий путь (каждая проверка условия у каждого говорящего): только сравнения и чтение WV, без вызовов движка.
--- 30.11: Dialogue::_checkCondition приходит и с рабочего потока -> хук с { workerThread = true }; обработчик читает только аргументы и
--- свои таблицы (WV, HK), ничего не меняет в игре. LOAD GATE: флаг HK.loading обновляет главный поток (tick), а не KMM_Gov.busy() (чтение движка).
+-- hot path (each condition check at each speaker): only comparisons and reading WV, no engine calls.
+-- 30.11: Dialogue::_checkCondition comes also from a worker thread -> the hook with { workerThread = true }; the handler reads only the arguments and
+-- its own tables (WV, HK), changes nothing in the game. LOAD GATE: the HK.loading flag is updated by the main thread (tick), not by KMM_Gov.busy() (an engine read).
 local function on_check(_, cname, _, val)
   HK.live = true
   HK.calls = HK.calls + 1
   if HK.calls == 1 then dlog("DIPLO_COND first call reached Lua (registered with workerThread)") end
   if HK.loading then return nil end   -- LOAD GATE: vanilla while loading
-  if type(cname) ~= "number" then   -- биндинги обещают целое (BindingsReference «Enums»); иначе — запомнить тип для отчёта и попробовать число
+  if type(cname) ~= "number" then   -- the bindings promise an integer (BindingsReference "Enums"); otherwise - remember the type for the report and try a number
     HK.ctype = HK.ctype or type(cname)
     cname = tonumber(cname)
   end
@@ -288,7 +288,7 @@ local function on_check(_, cname, _, val)
   return WV[c] == true
 end
 
-local function hook_register()   -- из init: таблица кодов из данных, перехват — один раз за сессию
+local function hook_register()   -- from init: the table of codes from the data, interception - once per session
   local w = D.world
   if not (w and w.codes and w.cond and w.base) or P.world_conditions == false then return end
   local mx = 0
@@ -302,7 +302,7 @@ local function hook_register()   -- из init: таблица кодов из д
   end
 end
 
-local function player_town()   -- город, где стоит персонаж игрока: sid и текущий хозяин в движке
+local function player_town()   -- the town where the player character stands: sid and the current owner in the engine
   local pcs = player_chars()
   for i = 1, math.min(#pcs, 8) do
     local ok, t, o = pcall(function()
@@ -317,7 +317,7 @@ local function player_town()   -- город, где стоит персонаж
   return nil, nil
 end
 
-local function world_refresh()   -- раз в world_refresh_seconds: город игрока → WV (только чтение ядра)
+local function world_refresh()   -- once per world_refresh_seconds: the player's town -> WV (core read only)
   if not HK.on then return end
   local pf = PF()
   if not pf then return end
@@ -340,7 +340,7 @@ local function world_refresh()   -- раз в world_refresh_seconds: город 
   for c, a in pairs(HK.asked) do
     if not HK.logged[c] then HK.logged[c] = true; dlog(string.format("DIPLO_COND asked %s (code %d) -> %s", code_name(c), c, tostring(a))) end
   end
-  local nowS = os.clock()   -- счётчики перехвата: «условие не доходит до проверки» (reserved=0 при calls>0) или «тип аргумента не тот»
+  local nowS = os.clock()   -- interception counters: "the condition does not reach the check" (reserved=0 at calls>0) or "the argument type is wrong"
   local ssig = string.format("%d|%d|%s|%s", HK.cond_n > 0 and 1 or 0, HK.n > 0 and 1 or 0, tostring(HK.ctype), tostring(HK.vtype))
   if HK.live and (ssig ~= HK.stat_sig or nowS - HK.stat_t >= ((P and P.cond_stats_seconds) or 600)) then
     HK.stat_sig, HK.stat_t = ssig, nowS
@@ -348,13 +348,13 @@ local function world_refresh()   -- раз в world_refresh_seconds: город 
     dlog(string.format("DIPLO_COND stats: calls=%d cond6=%d reserved=%d asked_codes=%d cname_type=%s val_type=%s", HK.calls, HK.cond_n, HK.n, na,
       HK.ctype or "number", HK.vtype or "number"))
   end
-  local now = os.clock()   -- коды разговора не переживают разговор
+  local now = os.clock()   -- conversation codes do not outlive the conversation
   if PENDING and now - PENDING.at > (P.token_ttl_seconds or 90) then conv_clear() end
   if CUR and now - CUR.at > 600 then conv_clear(); CUR = nil end
 end
 
----------------------------------------------------------------------------------------------- исходы: сообщение и кулдаун
--- отношения и деньги уже изменили ванильные эффекты реплики (данные); здесь — только память разговора на сессию
+---------------------------------------------------------------------------------------------- outcomes: message and cooldown
+-- relations and money were already changed by the vanilla effects of the line (data); here - only the conversation memory for the session
 local function apply(q)
   local fid, kind, out = q.fid, q.kind, q.outcome
   if not (fid and KINDS[kind]) then return end
@@ -389,14 +389,14 @@ local function decide(fid, kind)
   return out, U, why
 end
 
----------------------------------------------------------------------------------------------- X3: вызов на поединок
+---------------------------------------------------------------------------------------------- X3: duel challenge
 local function hstr(ch) local ok, h = pcall(function() local hd = ch:getHandle(); return hd and hd:toString() end); return (ok and type(h) == "string") and h or nil end
-local function pkey_of(ch)   -- ключ платуна (как f_plat в KMM_Gov): по нему отряд лидера ищется в свежем снимке
+local function pkey_of(ch)   -- platoon key (as f_plat in KMM_Gov): the leader's squad is found in a fresh snapshot by it
   local ok, k = pcall(function() local ap = ch:getPlatoon(); local me = ap and (ap.me or ap); return me and me:getPlatoonStringID() end)
   return (ok and type(k) == "string" and k ~= "") and k or nil
 end
 local function in_town(ch) local ok, t = pcall(function() return ch:getCurrentTownLocation() end); return ok and t ~= nil end
-local function down_of(ch)   -- nil — стоит; "down" — нокаут; "dead"; "gone" — указатель не читается
+local function down_of(ch)   -- nil - standing; "down" - knockout; "dead"; "gone" - the pointer is not readable
   local ok, v = pcall(function()
     if ch:isDead() then return "dead" end
     if ch:isDown() or ch:isUnconcious() then return "down" end
@@ -414,7 +414,7 @@ function X3.drop(why)
   X3.cur, X3.ask = nil, nil
 end
 
-function X3.has_conv(dl, e)   -- разговор вызова уже в списке события (добавлен в этой сессии или пришёл из сейва)
+function X3.has_conv(dl, e)   -- the challenge conversation is already in the event's list (added in this session or came from the save)
   local lst = dl:getConversationList(e)
   if not lst then return false end
   local sid = X3.gd.stringID
@@ -425,7 +425,7 @@ function X3.has_conv(dl, e)   -- разговор вызова уже в спи�
   return false
 end
 
-function X3.offer(leader, key, rec)   -- разговор вызова лидеру: один ключ на лидера (hand:toString), без дублей в списке разговоров
+function X3.offer(leader, key, rec)   -- the challenge conversation to a leader: one key per leader (hand:toString), no duplicates in the conversation list
   X3.keys[key] = true
   local h = hstr(leader)
   if not h or X3.dk[h] then return end
@@ -454,16 +454,16 @@ function X3.offer(leader, key, rec)   -- разговор вызова лиде�
   end
 end
 
-function X3.scan()   -- раз в world_refresh_seconds: rival-отряды Q1 и отряды героев KMM_Fates (T-003) рядом с игроком
+function X3.scan()   -- once per world_refresh_seconds: Q1 rival squads and KMM_Fates hero squads (T-003) near the player
   local w = D.world
   if not (HK.on and w and w.duel_dialogue and P.duel ~= false) then return end
-  if X3.gen ~= GEN then   -- другой мир: указатели прошлого не трогаем, ключи и поединок сбрасываются
+  if X3.gen ~= GEN then   -- another world: pointers of the previous one are not touched, keys and the duel are reset
     X3.drop("world changed")
     X3.gen, X3.keys, X3.dk = GEN, {}, {}
   end
   local G = rawget(_G, "KMM_Gov")
   if not (type(G) == "table" and G.snapshot) then return end
-  if X3.rv == nil then   -- шаблоны отрядов-искателей (данные): не бар/торговцы/наёмники гильдии
+  if X3.rv == nil then   -- seeker squad templates (data): not bar/traders/guild mercenaries
     X3.rv = {}
     for _, sid in ipairs((D.duel and D.duel.prospectors) or {}) do X3.rv[sid] = true end
     if next(X3.rv) == nil then X3.rv = false; log("DUEL no prospector templates: Q1 squads by duel.rival_factions only") end
@@ -476,7 +476,7 @@ function X3.scan()   -- раз в world_refresh_seconds: rival-отряды Q1 �
   local okp, px, pz = pcall(pos, pc)
   if not (okp and px) then return end
   local r2, n = (P.duel_scan_r or 6000) ^ 2, 0
-  local F_ = rawget(_G, "KMM_Fates")   -- T-003: платуны героев (ключ -> имя) получают вызов, как rival-отряды
+  local F_ = rawget(_G, "KMM_Fates")   -- T-003: hero platoons (key -> name) receive the challenge, like rival squads
   local okf, FK = pcall(function() return type(F_) == "table" and F_.keys and F_.keys() or nil end)
   if not (okf and type(FK) == "table") then FK = nil end
   for _, rec in ipairs(snap.list) do
@@ -484,7 +484,7 @@ function X3.scan()   -- раз в world_refresh_seconds: rival-отряды Q1 �
     if rec.pkey and rec.pkey ~= "" and rec.x and not rec.dead and not X3.keys[key] and (rec.x - px) ^ 2 + (rec.z - pz) ^ 2 <= r2
        and ((FK and FK[rec.pkey]) or (X3.rv and X3.rv[rec.tsid or ""]) or (not X3.rv and rec.fid and X3.rf[rec.fid])) then
       X3.keys[key] = true
-      if not (rec.trader or rec.town) then   -- торговцы и отряды в городе (бар, найм) вызова не получают
+      if not (rec.trader or rec.town) then   -- traders and squads in a town (bar, hire) receive no challenge
         local okg, leader = pcall(function() return rec.pl:getSquadLeader() end)
         if okg and leader then X3.offer(leader, key, { n = (FK and FK[rec.pkey]) or name_of(leader) or "a drifter" }) end
       end
@@ -500,7 +500,7 @@ local function nerve_of(ch)
   if ok and type(v) == "number" and v >= 0 and v <= 100 then return v end
 end
 
-function X3.on_ask(npc, pc)   -- игрок бросил вызов: лидер решает (кулдаун, трус, город), ответ — репликой по условию
+function X3.on_ask(npc, pc)   -- the player threw a challenge: the leader decides (cooldown, coward, town), the answer - by a line on a condition
   duel_codes_clear()
   local rec = npc and X3.dk[hstr(npc) or ""]
   local why
@@ -511,7 +511,7 @@ function X3.on_ask(npc, pc)   -- игрок бросил вызов: лидер 
   if not (rec and pc) then why = "unknown leader"
   elseif X3.cur then why = "duel already on"
   elseif DISABLED.duel_step then why = "duel off"
-  elseif in_town(pc) or in_town(npc) then why = "in town"   -- стража и город вмешаются: поединок только в поле
+  elseif in_town(pc) or in_town(npc) then why = "in town"   -- the guards and the town will interfere: a duel only in the field
   elseif DS.duel.cd[rec.key] and day() - DS.duel.cd[rec.key] < (P.duel_cd_days or 3) then why = "cooldown"
   elseif diff < -gap then why = "coward" end
   X3.stats.asks = X3.stats.asks + 1
@@ -525,7 +525,7 @@ function X3.on_ask(npc, pc)   -- игрок бросил вызов: лидер 
   log(string.format("desk: Diplo asked %s -> %s (own nerve %s, coward gap %.1f)", tostring(rec and rec.n), why and "refuse" or "accept", nerve and string.format("%.0f", nerve) or "unread", gap))
 end
 
-function X3.on_start(npc, pc)   -- лидер принял: временная вражда уже поставлена эффектом реплики (данные)
+function X3.on_start(npc, pc)   -- the leader accepted: temporary enmity is already set by the line effect (data)
   local a = X3.ask
   duel_codes_clear(); X3.ask = nil
   if not (a and os.clock() - a.at <= (P.duel_ask_ttl_s or 60)) then log("DUEL start without ask: ignored"); return end
@@ -539,12 +539,12 @@ function X3.on_start(npc, pc)   -- лидер принял: временная �
   log(string.format("DUEL start: %s (faction %s), skill diff %+.0f", tostring(a.rec.n), tostring(X3.cur.fid), a.diff))
 end
 
-function X3.clear(d, npc)   -- снять временную вражду ванильно со всего отряда лидера: clearTempEnemyStatus в обе стороны + reThinkCurrentAIAction
+function X3.clear(d, npc)   -- remove temporary enmity the vanilla way from the leader's whole squad: clearTempEnemyStatus in both directions + reThinkCurrentAIAction
   local squad, seen = {}, {}
   local function add(c) if c and not seen[c] then seen[c] = true; squad[#squad + 1] = c end end
-  add(npc)   -- лидер этого такта (X3.step), nil — не читается
+  add(npc)   -- the leader of this tick (X3.step), nil - not readable
   local G = rawget(_G, "KMM_Gov")
-  if d.pk and type(G) == "table" and G.snapshot then   -- товарищи по отряду: только из свежего снимка (живой набор движка)
+  if d.pk and type(G) == "table" and G.snapshot then   -- squad mates: only from a fresh snapshot (the engine's live set)
     local ok, snap = pcall(G.snapshot, P.world_refresh_seconds or 4)
     local b = ok and type(snap) == "table" and type(snap.by_pkey) == "table" and snap.by_pkey[d.pk]
     if type(b) == "table" then for _, r in ipairs(b) do add(rawget(r, "ch")) end end
@@ -556,7 +556,7 @@ function X3.clear(d, npc)   -- снять временную вражду ван
       pcall(function() pc:clearTempEnemyStatus(c) end)
     end
   end
-  for _, c in ipairs(squad) do if pcall(function() c:reThinkCurrentAIAction() end) then m = m + 1 end end   -- погоня/бой по новой оценке
+  for _, c in ipairs(squad) do if pcall(function() c:reThinkCurrentAIAction() end) then m = m + 1 end end   -- chase/fight by a new evaluation
   log(string.format("DUEL clear: temp enemy status cleared for %d player characters, squad %d, rethink %d (%s)", n, #squad, m, tostring(d.rec.n)))
 end
 
@@ -588,16 +588,16 @@ function X3.finish(d, outcome, npc, pc)
     X3.stats.void = X3.stats.void + 1
   end
   log(string.format("DUEL end: %s -> %s (diff %+.0f, helpers %d, %.0f s)", n, outcome, d.diff or 0, helpers, now - d.t0))
-  if outcome == "lost" then d.phase, d.t_end = "loot", now + (P.duel_loot_s or 45)   -- ванильное ограбление победителем, потом мир
+  if outcome == "lost" then d.phase, d.t_end = "loot", now + (P.duel_loot_s or 45)   -- vanilla looting by the winner, then the world
   else X3.clear(d, npc); X3.cur = nil end
 end
 
-function X3.step()   -- раз в секунду, только при активном поединке
+function X3.step()   -- once per second, only during an active duel
   local d = X3.cur
   if not d then return end
   if d.gen ~= GEN then X3.drop("world changed"); return end
   local now = os.clock()
-  local npc, pc = fresh(d.hn), fresh(d.hp)   -- только свежие из handle, в таблице поединка их нет
+  local npc, pc = fresh(d.hn), fresh(d.hp)   -- only fresh ones from a handle, they are not in the duel table
   if d.phase == "loot" then
     if now >= d.t_end then X3.clear(d, npc); X3.cur = nil end
     return
@@ -619,14 +619,14 @@ function X3.step()   -- раз в секунду, только при актив
   if out then X3.finish(d, out, npc, pc) end
 end
 
----------------------------------------------------------------------------------------------- другой мир (T-017)
-local function new_world(why)   -- поединок, разговор и жетоны прошлого мира забыты
+---------------------------------------------------------------------------------------------- another world (T-017)
+local function new_world(why)   -- the duel, conversation and tokens of the previous world are forgotten
   GEN = GEN + 1; X3.drop(why); X3.keys, X3.dk = {}, {}
   GIVEN, CUR, PENDING = {}, nil, nil
   GD, X3.gd = {}, nil   -- cached GameData pointers are not assumed to survive a world reload; one getData call refills them
   conv_clear(); duel_codes_clear()
 end
-local function world_sync()   -- новая эпоха ворот загрузки (перезагрузка мира без loadFromSerialise) — другой мир
+local function world_sync()   -- a new load gate epoch (world reload without loadFromSerialise) - another world
   local ep = 0
   pcall(function() ep = rawget(_G, "KMM_Gov").epoch() end)
   if EPOCH ~= nil and ep ~= EPOCH then
@@ -640,7 +640,7 @@ local function world_sync()   -- новая эпоха ворот загрузк
   EPOCH = ep
 end
 
----------------------------------------------------------------------------------------------- мост диалога
+---------------------------------------------------------------------------------------------- dialogue bridge
 local function resolve_speakers(dlg, line)
   local oka, a = pcall(function() return dlg.me end)
   if not oka then a = nil end
@@ -651,7 +651,7 @@ local function resolve_speakers(dlg, line)
   if pc and not is_player(pc) then pc = nil end
   if npc and is_player(npc) then npc = nil end
   if CUR and os.clock() - CUR.at < 600 then npc = npc or fresh(CUR.hn); pc = pc or fresh(CUR.hp) end
-  if not pc and npc then   -- ближайший персонаж игрока к собеседнику
+  if not pc and npc then   -- the player character nearest to the interlocutor
     local best, bd = nil, nil
     for _, c in ipairs(player_chars()) do local d = dist(c, npc); if not bd or d < bd then best, bd = c, d end end
     pc = best
@@ -678,7 +678,7 @@ local function on_propose(dlg, line, kind)
     for _, k in ipairs(TOKEN_KEYS) do take_item(pc, D.items[k]) end
     give_token(pc, out)
   else
-    wset("dec_" .. out, true)   -- ответ фракции включает её реплику-«близнеца» через перехват условий
+    wset("dec_" .. out, true)   -- the faction's answer turns on its "twin" line through the condition interception
     stats.by_cond = (stats.by_cond or 0) + 1
   end
 end
@@ -693,7 +693,7 @@ local function on_commit(dlg, line, meta)
   if pc and tok then for _, k in ipairs(TOKEN_KEYS) do take_item(pc, D.items[k]) end end
 end
 
-local function on_deferred(m)   -- «не сегодня»: при ответе по условию это значит, что близнец не прозвучал → назад к жетонам
+local function on_deferred(m)   -- "not today": with an answer by condition this means the twin did not sound -> back to tokens
   if PENDING and not PENDING.tok and os.clock() - PENDING.at < 120 then
     HK.fail = HK.fail + 1
     dlog(string.format("DIPLO_COND fallback: reply by condition not shown (%s, %s) -> envoy tokens again this session", tostring(m.kind), tostring(PENDING.outcome)))
@@ -716,8 +716,8 @@ local g_line = guarded("dialogue", function(dlg, line)
   elseif m.role == "duel_refused" then duel_codes_clear(); X3.ask = nil end
 end)
 
----------------------------------------------------------------------------------------------- такт
-local function token_sweep()   -- жетоны не должны пережить разговор
+---------------------------------------------------------------------------------------------- tick
+local function token_sweep()   -- tokens must not outlive the conversation
   local now, keep = os.clock(), {}
   for _, g in ipairs(GIVEN) do
     if now - g.at >= (P.token_ttl_seconds or 90) then local pc = fresh(g.hp); if pc then pcall(take_item, pc, D.items[g.key]) end
@@ -739,7 +739,7 @@ local g_seal = guarded("seal", give_seal)
 local g_hook = guarded("cond_init", hook_register)
 local g_world = guarded("world", world_refresh)
 local g_dscan = guarded("duel_scan", function() X3.scan() end)
-local g_dstep = guarded("duel_step", function()   -- ошибка такта: поединок сброшен, такт выключен
+local g_dstep = guarded("duel_step", function()   -- a tick error: the duel is reset, the tick is switched off
   local ok, err = pcall(X3.step)
   if not ok then X3.drop("step error"); error(err, 0) end
 end)
@@ -747,12 +747,12 @@ end)
 local seen_at, ready, t_fast, t_slow, t_world = nil, false, 0, 0, 0
 local function init()
   if ready then return true end
-  if #player_chars() == 0 then seen_at = nil; return false end   -- ленивый старт: только после появления персонажей игрока
+  if #player_chars() == 0 then seen_at = nil; return false end   -- lazy start: only after the player's characters appear
   local now = os.clock()
   seen_at = seen_at or now
   P = P or { start_delay_seconds = 5 }
   if now - seen_at < (P.start_delay_seconds or 5) then return false end
-  if not (D and D.factions) then D = load_data() end   -- офлайн-тест мог подставить данные через _set_data
+  if not (D and D.factions) then D = load_data() end   -- an offline test may have substituted data through _set_data
   if not D then error("kmm_diplo_data.lua not found") end
   if not (D.player_faction and D.factions) then error("kmm_diplo_data.lua has no faction data") end
   P = D.params or {}
@@ -776,14 +776,14 @@ local function tick()
 end
 
 if Events and Events.on then Events.on("GameWorld::charsUpdate", guarded("tick", function(...) local G = rawget(_G, "KMM_Gov"); if G and G.run then return G.run("diplo", tick, ...) else return tick(...) end end)) end
--- загружен сейв: поединок, кулдауны и разговоры прошлого мира забыты (handle/указатели прошлого не трогаем)
+-- save loaded: the duel, cooldowns and conversations of the previous world are forgotten (handles/pointers of the previous one are not touched)
 if Events and Events.on then Events.on("PlayerInterface::loadFromSerialise", guarded("duel_load", function()
   new_world("save loaded"); DS = { cool = {}, asked = {}, duel = { cd = {} } }
 end)) end
 
 local API = {
   on_line = function(dlg, line) g_line(dlg, line) end,
-  evaluate = evaluate,                      -- чистая оценка (офлайн-тесты, консоль)
+  evaluate = evaluate,                      -- pure estimate (offline tests, console)
   decide = function(fid, kind) return decide(fid, kind) end,
   queue = function() return QUEUE end,
   stats = function() return stats end,
@@ -791,12 +791,12 @@ local API = {
   ready = function() return ready end,
   _tick = function() tick() end,
   _set_data = function(d) D = d; P = d.params or P end,
-  _money = function() return player_money() end,   -- офлайн-тест: деньги игрока через персонажа
-  world = function() return WV end,            -- S4: флаги условий мира (код → bool), только читать
-  hook = function() return HK end,             -- S4: состояние перехвата (live, n, fail, asked)
+  _money = function() return player_money() end,   -- offline test: the player's money through a character
+  world = function() return WV end,            -- S4: world condition flags (code -> bool), read only
+  hook = function() return HK end,             -- S4: interception state (live, n, fail, asked)
   cond_mode = function() return cond_mode() end,
-  _check = function(...) return on_check(...) end,   -- офлайн-тест горячего пути
-  duel = function() return X3.cur end,                     -- X3: активный поединок { npc, pc, rec = { n, key }, fid, diff, t0 } или nil
+  _check = function(...) return on_check(...) end,   -- offline test of the hot path
+  duel = function() return X3.cur end,                     -- X3: active duel { npc, pc, rec = { n, key }, fid, diff, t0 } or nil
   duel_stats = function() return X3.stats end,
 }
 KMM_Diplo = API

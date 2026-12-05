@@ -1,5 +1,5 @@
 {
- "_doc": "Реестр номеров своих WORLD_EVENT_STATE/TOWN для LINKN (tools/streams/ws_own.py). sid = <номер>-KMM_Elite.mod. ТОЛЬКО ДОПИСЫВАТЬ: не удалять и не перенумеровывать (сейв хранит sid варианта в GAMESTATE_TOWN.replacementTown). src — вариант-образец на момент регистрации (при пропаже берётся следующий лучший, номера остаются).",
+ "_doc": "Registry of numbers of own WORLD_EVENT_STATE/TOWN for LINKN (tools/streams/ws_own.py). sid = <number>-KMM_Elite.mod. APPEND ONLY: do not delete or renumber (the save keeps the variant sid in GAMESTATE_TOWN.replacementTown). src - the sample variant at the time of registration (if it vanishes the next best is taken, the numbers stay).",
  "next": 900467,
  "pairs": {
   "10-Holy Mines.mod|1084-gamedata.base": {

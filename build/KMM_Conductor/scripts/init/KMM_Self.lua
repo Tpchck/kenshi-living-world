@@ -1,10 +1,10 @@
--- KMM_Self — самосохранение NPC рядом с игроком (шаг 1 офлайн-билда, 2026-11-12)
--- 1) отряд, потерявший в бою долю бойцов (лежат/без сознания/мертвы), бежит (Blackboard:runAway);
--- 2) слабые избегают сильных: бандиты в бою с игроком бегут, если тир снаряжения игрока выше их тира на weak_tier_gap
---    (тир читается по надетым вещам через Inventory:getAllItems → тиры каталога data/catalog.json);
--- 3) сдача: разбитая банда (лидер лежит, потери ≥ surrender_loss_share) бросает бой и разбегается (Blackboard:runAway).
--- Пороги бегства по численности в данных — поток BEHAVIOR (FACTION run away ratio). Оценка силы до боя — задача C++-плагина.
--- Безотказность: всё в pcall; при первой ошибке функция отключается до конца сессии, причина → logs/debug.log.
+-- KMM_Self - NPC self-preservation near the player (step 1 of the offline build, 2026-11-12)
+-- 1) a squad that has lost a share of fighters in battle (down/unconscious/dead) runs away (Blackboard:runAway);
+-- 2) the weak avoid the strong: bandits fighting the player flee if the player's gear tier is above theirs by weak_tier_gap
+--    (the tier is read from worn items through Inventory:getAllItems -> catalog tiers data/catalog.json);
+-- 3) surrender: a broken gang (leader down, losses >= surrender_loss_share) drops the fight and scatters (Blackboard:runAway).
+-- Flight thresholds by headcount are in the data - stream BEHAVIOR (FACTION run away ratio). Strength estimate before battle is a job for the C++ plugin.
+-- Fail-safe: all in pcall; on the first error a function is disabled until the end of the session, the reason -> logs/debug.log.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 
 local TAG = "[KMM_Self] "
@@ -17,10 +17,10 @@ local function dlog(msg)
   if ok and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " [KMM_Self] ", tostring(msg), "\n"); f:close() end
   log(msg)
 end
--- on_err (Y3, override): при ошибке зовётся on_err(err), обработчик возвращает результат fn (nil = ванильное значение ядра).
--- Без on_err (уведомления) ничего не возвращаем: false из уведомления глушит соседние обработчики.
--- HEALTH (2026-11-15): отказ шага -> реестр ядра KMM_Gov (ключ KMM_Self.<шаг>): пауза 1/5/30 мин и повтор, не «до перезапуска».
--- DISABLED — только навсегда (нет Gov: прежнее поведение). off(nm) — шаг сейчас не работает (выключен или на паузе).
+-- on_err (Y3, override): on error on_err(err) is called, the handler returns the fn result (nil = the core's vanilla value).
+-- Without on_err (notifications) we return nothing: false from a notification silences the neighbouring handlers.
+-- HEALTH (2026-11-15): a step refusal -> KMM_Gov core registry (key KMM_Self.<step>): pause 1/5/30 min and retry, not "until restart".
+-- DISABLED - permanent only (no Gov: old behaviour). off(nm) - the step does not work now (disabled or paused).
 local function HG() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
 local function off(nm)
   if DISABLED[nm] then return true end
@@ -30,14 +30,14 @@ local function off(nm)
 end
 local function h_ok(nm) local g = HG(); if g then pcall(g.h_ok, "KMM_Self." .. nm) end end
 local function h_off(nm, why, kind) DISABLED[nm] = true; local g = HG(); if g and type(g.h_off) == "function" then pcall(g.h_off, "KMM_Self." .. nm, why, kind) end end
-local function fail(nm, err)   -- отказ шага: пауза в реестре (вернёт секунды), без Gov — до перезапуска (nil)
+local function fail(nm, err)   -- step refusal: pause in the registry (returns seconds), without Gov - until restart (nil)
   local g, p = HG(), nil
   if g then local ok, r = pcall(g.h_fail, "KMM_Self." .. nm, err); if ok then p = r end end
   if type(p) == "number" then dlog(nm .. " failed, retry in " .. p .. " s: " .. tostring(err)); return p end
   if not DISABLED[nm] then DISABLED[nm] = true; dlog(nm .. " disabled until restart: " .. tostring(err)) end
   return nil
 end
--- on_err (окно нокаута, override ядра): выключение навсегда — повторная регистрация override из тика не доказана (B3 И2/п.2)
+-- on_err (knockout window, core override): permanent off - re-registering the override from a tick is not proven (B3 I2/item 2)
 local function guarded(nm, fn, on_err)
   return function(...)
     if off(nm) then return end
@@ -54,14 +54,14 @@ local function guarded(nm, fn, on_err)
   end
 end
 local function xz(v) if v then return v.x or v[1], v.z or v[3] end end
--- ключ персонажа между кадрами: hand:toString() (BindingsReference «hand», ✓игра: hand-ключи Stock/Town). tostring(hand) у sol2 даёт адрес
--- userdata, а getHandle() каждый раз возвращает новую копию — такой ключ не совпадает (ревью batch7 M1). Строка — офлайн-заглушки.
+-- character key between frames: hand:toString() (BindingsReference "hand", game-verified: hand keys of Stock/Town). tostring(hand) of sol2 gives the address
+-- of the userdata, and getHandle() returns a new copy every time - such a key does not match (review batch7 M1). A string - offline stubs.
 local function hkey(ch)
   local h = ch:getHandle()
   if type(h) == "string" then return h end
   return h:toString()
 end
-local function rkey(r)   -- ключ записи снимка, кэш в записи (поле "hk" — только этот смысл); ошибка API -> false
+local function rkey(r)   -- key of a snapshot record, cached in the record (field "hk" - only this meaning); API error -> false
   local v = rawget(r, "hk")
   if v == nil then
     local ok, k = pcall(hkey, r.ch)
@@ -71,11 +71,11 @@ local function rkey(r)   -- ключ записи снимка, кэш в зап
   return v
 end
 
--- События шины дирижёра (PERF фаза 1, только эмит; подписчики — позже). Тип в EPHEMERAL дирижёра (без журнала) должен быть записан там же:
---   self_retreat           { a = fid отряда, b = fid врага (faction_avoid) | nil, squad = ключ платуна, why = "flee"|"avoid"|"faction_avoid",
---                            n = бойцов, down = лежат, loss = доля лежащих, pa/pb = сила фракций (faction_avoid), player_tier = средний тир игрока (avoid), x, z }
+-- Conductor bus events (PERF phase 1, emit only; subscribers later). A type in the conductor's EPHEMERAL (no journal) must be recorded there too:
+--   self_retreat           { a = fid of the squad, b = fid of the enemy (faction_avoid) | nil, squad = platoon key, why = "flee"|"avoid"|"faction_avoid",
+--                            n = fighters, down = down, loss = share down, pa/pb = faction strength (faction_avoid), player_tier = mean player tier (avoid), x, z }
 --   self_surrender_attempt { a = fid, squad, mode = "runaway", n, down, loss, leader_down = true, x, z }
--- Эмит под pcall, cfg.params.self.emit_events = false выключает.
+-- Emit under pcall, cfg.params.self.emit_events = false switches it off.
 local function emit_ev(ev)
   if P and P.emit_events == false then return end
   local Cn = KMM_Conductor
@@ -84,14 +84,14 @@ local function emit_ev(ev)
   if not ok and not off("emit") then fail("emit", err) end
 end
 
--- снимок загруженных NPC: KMM_Gov.snapshot(ttl); нет Gov / ошибка → собственный обход (тот же формат записей, кэш на ttl)
+-- snapshot of loaded NPCs: KMM_Gov.snapshot(ttl); no Gov / error -> own walk (same record format, cache for ttl)
 local function s_core(ch, r)
   local pos = ch:getPosition()
   r.x, r.z = xz(pos)
   if not (r.x and r.z) then error("no pos") end
   r.dead = ch:isDead() and true or false
 end
-local function s_fac(ch, r)   -- фракция необязательна: без неё запись остаётся (fid = nil)
+local function s_fac(ch, r)   -- the faction is optional: without it the record stays (fid = nil)
   local f = ch:getFaction(); local gd = f and (f:getData() or f.data)
   r.fid = gd and gd.stringID
 end
@@ -119,7 +119,7 @@ end }
 local OWN
 local function own_snapshot(ttl)
   local now = os.clock()
-  -- краш 2026-11-13: между кадрами персонаж может быть удалён движком — повторно только в том же кадре (игровая метка времени)
+    -- crash 2026-11-13: between frames the engine may delete a character - repeat only in the same frame (game time stamp)
   local okst, stamp = pcall(function() return getGameWorld():getTimeStamp() end)
   if okst and type(stamp) == "number" then
     if OWN and OWN.stamp == stamp and now - OWN.t >= 0 and now - OWN.t <= 0.25 then return OWN end
@@ -157,7 +157,7 @@ local function init()
   CFG = C.cfg()
   if not (CFG and CFG.params) then return false end
   P = CFG.params.self or { enabled = false }
-  -- T-001 E (плейтест 22.11): порог бегства — run away ratio of squad size фракции из данных (flee.json <- tools/streams/behavior.py)
+    -- T-001 E (playtest 22.11): flight threshold - the faction's run away ratio of squad size from the data (flee.json <- tools/streams/behavior.py)
   local okf, fj = pcall(function() return C.read_json and C.read_json("flee.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/flee.json")) end)
   FLEE = (okf and type(fj) == "table" and type(fj.factions) == "table") and fj.factions or {}
   SHT = (okf and type(fj) == "table" and type(fj.shelter) == "table") and fj.shelter or {}   -- review 3 B1: shelter templates (stream behavior)
@@ -165,8 +165,8 @@ local function init()
   log(string.format("loaded: enabled=%s flee_factions=%d (item tiers on first use)", tostring(P.enabled), nf))
   return true
 end
--- S5: тиры вещей (traces.json, ~110 КБ) — лениво при первой оценке тира, а не в первом тике (пик старта под Gov);
--- если Traces уже разобрал тот же файл — берём его таблицу без второго разбора
+-- S5: item tiers (traces.json, ~110 KB) - lazily at the first tier estimate, not in the first tick (startup peak under Gov);
+-- if Traces has already parsed the same file - we take its table without a second parse
 local function tiers()
   if TIER then return TIER end
   local T = rawget(_G, "KMM_Traces")
@@ -182,16 +182,16 @@ local function tiers()
   return TIER
 end
 
--- «Без страха» (плейтест 2026-11-13: монстры при отступлении кричат как люди, Mist Creatures не должны бежать):
--- runAway — человеческий приказ с криками. Не отдаём его животным, роботам (скелеты, машины) и монстрам/ужасам
--- по имени расы или фракции. Решение кэшируется на отряд (ключ платуна) на сессию; любая ошибка API -> «боится» (как раньше).
--- B6 (2026-11-15): решают люди отряда, а не первый попавшийся. Вьючный зверь (Character:isAnimal() -> CharacterAnimal | nil,
--- BindingsReference «Character») из решения исключён: в логе «The Holy Nation (animal)» бык запрещал отход паладинам.
--- Отряд «без страха», если в нём нет гуманоидов (стая) или бесстрашных (робот/раса) больше половины гуманоидов, либо фракция из списка.
+-- "Fearless" (playtest 2026-11-13: monsters retreating shout like humans, Mist Creatures must not flee):
+-- runAway is a human order with shouts. We do not give it to animals, robots (skeletons, machines) and monsters/horrors
+-- by race or faction name. The decision is cached per squad (platoon key) for the session; any API error -> "afraid" (as before).
+-- B6 (2026-11-15): the squad's humans decide, not the first one at hand. A pack animal (Character:isAnimal() -> CharacterAnimal | nil,
+-- BindingsReference "Character") is excluded from the decision: in the log "The Holy Nation (animal)" a bull forbade paladins to retreat.
+-- A squad is "fearless" if it has no humanoids (a pack) or fearless ones (robot/race) are more than half of the humanoids, or the faction is on the list.
 local FEAR = {}
 local FEAR_RACE = "mist|crystal|fog|spider|beast|demon|daemon|undead|zombie|ghoul|wraith|horror|abomination|golem|construct|necron|tyranid|beak|leviathan|deadhive|sundemon|wendigo|monster|creature|drone"
 local FEAR_FAC = "mist|crystal|fog|demon|daemon|necron|tyranid|undead|horror|creature|monster"
--- животное ли запись снимка: кэш в самой записи (снимок Gov общий, поле "animal" — только этот смысл); ошибка API -> человек
+-- is the snapshot record an animal: cache in the record itself (the Gov snapshot is shared, field "animal" - only this meaning); API error -> human
 local function is_animal(r)
   local v = rawget(r, "animal")
   if v == nil then
@@ -201,7 +201,7 @@ local function is_animal(r)
   end
   return v
 end
-local function fear_one(ch)   -- причина бесстрашия гуманоида (робот / раса) или false; ошибка API -> false
+local function fear_one(ch)   -- reason a humanoid is fearless (robot / race) or false; API error -> false
   local v = false
   local ok = pcall(function()
     local race = ch:getRace()
@@ -250,7 +250,7 @@ local function fearless(key, recs)
   return v
 end
 
--- средний тир надетого: вещи инвентаря, известные каталогу (без каталога — nil)
+-- mean tier of what is worn: inventory items known to the catalog (no catalog - nil)
 local tier_cache = {}
 local function char_tier(ch, key)
   local c = tier_cache[key]
@@ -269,12 +269,12 @@ local function char_tier(ch, key)
   return v
 end
 
-local acted = {}   -- ключ отряда → время последнего решения
-local logged = {}  -- одна строка в debug.log на отряд и вид решения за сессию
+local acted = {}   -- squad key -> time of the last decision
+local logged = {}  -- one debug.log line per squad and kind of decision per session
 local stats = { flee = 0, avoid = 0, surrender = 0, faction_avoid = 0, ko_hold = 0, ko_release = 0,
                 shelter = 0, shelter_none = 0, shelter_fail = 0 }
--- REV2: слабые избегают сильных между фракциями. Отряд в бою, чья фракция по оценке дирижёра (KMM_Conductor.power) слабее ratio от силы
--- враждебной фракции из отряда рядом (<= avoid_dist), отходит (runAway), если не превосходит врага числом вдвое. Оценка силы по месту боя — плагин.
+-- REV2: the weak avoid the strong between factions. A squad in battle whose faction, by the conductor's estimate (KMM_Conductor.power), is weaker than ratio of the strength of
+-- a hostile faction from a nearby squad (<= avoid_dist) retreats (runAway) unless it outnumbers the enemy twofold. The strength estimate at the battle place is a plugin job.
 local RG = { sq = {}, n = 0, logs = 0 }   -- T-016 regroup watch (sh_world clears it, so it is declared before)
 local rg_mark    -- T-016: the regroup watch, defined below the shelter block (faction_avoid calls it too)
 local sh_queue   -- review 3 B2: defined in the shelter block below; faction_avoid calls it (a later local function is a nil global here)
@@ -510,35 +510,35 @@ local function rg_step(groups, now)
 end
 local g_regroup = guarded("regroup", rg_step)
 
--- Y3 (пакет 7): ОКНО ПОБЕЖДЁННОГО. Побеждённый рядом с игроком не вскакивает сразу: у игрока есть короткое окно — связать, обыскать,
--- добить или уйти (отпустить). Кто победил — ядро: поле Character.lastGuyWhoDefeatedMe (hand, BindingsReference «Character»).
--- Держим только: (а) побеждённых персонажем игрока (isPlayerCharacter у победителя); (б) бой конкурентов при игроке — побеждённый
--- или победитель из отряда соперника Nemesis (ключ платуна o.pk из KMM_Nemesis.rivals()). Кандидаты — только из отрядов, бывших в бою
--- в последние ko_fight_window_s (метка в скане), в радиусе ko_hold_r от игрока; посторонние без вызовов движка.
--- Свежесть (ревью batch7 M2): поле хранит ПОСЛЕДНЕГО победителя, поэтому победитель должен быть жив и не дальше ko_win_r от побеждённого,
--- а побеждённого должны были видеть стоящим в этом бою (метка KO.up за ko_fight_window_s): кто лёг от голода или зверя возле старого
--- победителя — не наш случай.
--- Рычаг — override MedicalSystem::canGetUpWakeUp(self, defaultVal) (CallbacksReference, Override): false = «ещё не встаёт»,
--- nil = ванильный ответ. Горячий путь: обработчик зарегистрирован ТОЛЬКО пока есть удерживаемые (Events.on при первом, Events.off
--- в такте после последнего); внутри — defaultVal=false или пустая таблица -> nil без вызовов движка; иначе me -> getHandle -> toString ->
--- таблица по ключу (O(1), 3 обращения к движку) и сравнение с запасным пределом реального времени.
--- Предел (ревью batch7 H1): не дольше ko_hold_s (≤60) секунд реального времени при скорости 1× с момента взятия = игровые часы
--- (getTimeStamp_inGameHours) × getLengthOfHourInRealSeconds. Игровая секунда во много раз короче реальной: прежний предел в игровых секундах
--- отпускал на первом же скане. Пауза окно не тратит, ускорение сокращает его в реальных секундах (игровой ход тот же). Длины часа нет —
--- реальные часы os.clock; игрового времени нет — окна нет. Шаг скана берётся в запас не больше четверти окна. Запасной предел реального
--- времени ko_hard_real_s проверяет сам override (если скан встал). Не больше ko_hold_max разом; персонаж — не чаще раза в 10 мин.
--- Отпуск: связан (isChained), мёртв, игрок дальше ko_release_r, встал сам, пропал, таймаут, смена мира.
--- Ключи персонажей — hand:toString() (hkey/rkey), не tostring(hand) (M1).
--- B3: одно окно на персонажа — одно окно на персонажа.
--- Ошибка в override или в скане окна -> все отпущены, обработчик снят в следующем такте, окно выключено до перезапуска.
--- Маркеры debug.log: «KO hold:» / «KO release:» (asks = сколько раз ядро спросило за удержание — замер частоты override в игре).
--- 23.11 (плейтест 22.11: 7 удержаний, asks=0): ядро зовёт canGetUpWakeUp на рабочем потоке, а KenshiLua туда Lua не пускает и оставляет
--- ответ движка (CallbacksReference, Threading). Удержание отвечает плагин: KMM_Native.ko_hold(medical, секунды) кладёт MedicalSystem в
--- потокобезопасный набор с дедлайном, хук canGetUpWakeUp в KMM_Native отвечает «ещё не встаёт» до дедлайна; отпуск — ko_release.
--- В «KO release:» native=<ответов хука за удержание> (рост счётчика хука; при одновременных удержаниях — общий). Нет хука (старая DLL,
--- rules/features.json native.ko_hook=false) — запасной рычаг ядра MedicalSystem:knockoutForceTimer(окно) в момент взятия (ko_force_timer).
--- S1 (2026-11-15): одно удержание на персонажа за бой — KO.once[hand:toString()] = момент взятия, повтор не раньше ko_once_s (120) реальных
--- секунд, что бы ни случилось с записью seen (смена мира, сбой). В строке «KO hold:» — key=<хвост ключа>: одноимённые (орда «Fogman») различимы.
+-- Y3 (package 7): DEFEATED WINDOW. A defeated NPC near the player does not jump up at once: the player has a short window - to bind, search,
+-- finish off or leave (release). Who won - the core: field Character.lastGuyWhoDefeatedMe (hand, BindingsReference "Character").
+-- We hold only: (a) those defeated by a player character (isPlayerCharacter of the winner); (b) a fight of competitors near the player - the defeated
+-- or the winner from a Nemesis rival squad (platoon key o.pk from KMM_Nemesis.rivals()). Candidates - only from squads that were in battle
+-- within ko_fight_window_s (a mark in the scan), within ko_hold_r of the player; outsiders without engine calls.
+-- Freshness (review batch7 M2): the field keeps the LAST winner, so the winner must be alive and within ko_win_r of the defeated,
+-- and the defeated must have been seen standing in this battle (mark KO.up within ko_fight_window_s): one who fell from hunger or a beast near an old
+-- winner is not our case.
+-- The lever is the override MedicalSystem::canGetUpWakeUp(self, defaultVal) (CallbacksReference, Override): false = "does not get up yet",
+-- nil = the vanilla answer. Hot path: the handler is registered ONLY while there are held ones (Events.on at the first, Events.off
+-- in the tick after the last); inside - defaultVal=false or an empty table -> nil without engine calls; otherwise me -> getHandle -> toString ->
+-- table by key (O(1), 3 engine accesses) and comparison with the fallback real-time limit.
+-- Limit (review batch7 H1): no longer than ko_hold_s (<=60) seconds of real time at speed 1x from the moment of taking = game hours
+-- (getTimeStamp_inGameHours) x getLengthOfHourInRealSeconds. A game second is many times shorter than a real one: the old limit in game seconds
+-- released at the very first scan. Pause does not spend the window, speed-up shortens it in real seconds (the game progress is the same). No hour length -
+-- the real clock os.clock; no game time - no window. The scan step is taken with a margin of at most a quarter of the window. The fallback real-time
+-- limit ko_hard_real_s is checked by the override itself (if the scan stalled). No more than ko_hold_max at once; a character - no more often than once per 10 min.
+-- Release: bound (isChained), dead, player farther than ko_release_r, got up by himself, vanished, timeout, world change.
+-- Character keys - hand:toString() (hkey/rkey), not tostring(hand) (M1).
+-- B3: one window per character - one window per character.
+-- An error in the override or in the window scan -> all released, the handler removed in the next tick, the window off until restart.
+-- debug.log markers: "KO hold:" / "KO release:" (asks = how many times the core asked during the hold - a measure of override frequency in game).
+-- 23.11 (playtest 22.11: 7 holds, asks=0): the core calls canGetUpWakeUp on a worker thread, and KenshiLua does not let Lua in there and leaves
+-- the engine's answer (CallbacksReference, Threading). The hold is answered by the plugin: KMM_Native.ko_hold(medical, seconds) puts the MedicalSystem into a
+-- thread-safe set with a deadline, the canGetUpWakeUp hook in KMM_Native answers "does not get up yet" until the deadline; release - ko_release.
+-- In "KO release:" native=<hook answers during the hold> (growth of the hook counter; with simultaneous holds - shared). No hook (old DLL,
+-- rules/features.json native.ko_hook=false) - the core's fallback lever MedicalSystem:knockoutForceTimer(window) at the moment of taking (ko_force_timer).
+-- S1 (2026-11-15): one hold per character per battle - KO.once[hand:toString()] = moment of taking, repeat not earlier than ko_once_s (120) real
+-- seconds, whatever happens to the seen record (world change, failure). In the "KO hold:" line - key=<key tail>: namesakes (the "Fogman" horde) are distinguishable.
 local KO = { hold = {}, n = 0, seen = {}, fight = {}, up = {}, once = {}, hook = nil, perm = false, off = false, S = nil,
              rpk = nil, rpk_t = -1e9, g_last = nil, g_step = 0, logs = 0, prune_t = -1e9, notime = false, lh = nil }
 local function ko_p(k, d) local v = P and P[k]; if v == nil then return d end; return v end
@@ -549,7 +549,7 @@ local function ko_log(msg)
 end
 local function ko_override(med, dv)
   KO.calls = (KO.calls or 0) + 1
-  if KO.calls == 1 then dlog("KO hold: first canGetUpWakeUp call reached Lua (registered with workerThread)") end   -- 2026-11-15 игра: asks=0 во всех удержаниях — счётчик вызовов отличает «ядро не зовёт» от «не узнали персонажа»
+  if KO.calls == 1 then dlog("KO hold: first canGetUpWakeUp call reached Lua (registered with workerThread)") end   -- 2026-11-15 game: asks=0 in all holds - the call counter tells "the core does not call" from "the character was not recognised"
   if not dv or KO.n == 0 then return nil end
   if KO.loading then return nil end   -- LOAD GATE: vanilla while loading (flag set by ko_maint on the main thread; the override reads no engine gate)
   local me = med.me
@@ -560,7 +560,7 @@ local function ko_override(med, dv)
   e.asks = e.asks + 1
   return false
 end
--- время окна: секунды реального времени при скорости 1× (игровые часы × длина часа в реальных секундах); nil — игрового времени нет
+-- window time: seconds of real time at speed 1x (game hours x hour length in real seconds); nil - there is no game time
 local function ko_now()
   local ok, h = pcall(function() return getGameWorld():getTimeStamp_inGameHours():getTotalHours() end)
   if not (ok and type(h) == "number") then return nil end
@@ -635,15 +635,15 @@ local function ko_hook_on()
   else KO.hook = id end
   return true
 end
--- такт: снять обработчик, когда держать некого или окно выключено (не из самого override: там ядро обходит список обработчиков)
+-- tick: remove the handler when there is nobody to hold or the window is off (not from the override itself: there the core walks the handler list)
 local function ko_maint()
   do local GVb = rawget(_G, "KMM_Gov"); KO.loading = (GVb and GVb.busy and GVb.busy()) and true or false end
   if KO.n > 0 then
     if ko_p("ko_hold", true) == false then pcall(ko_reset, "off")
     elseif DISABLED.scan or DISABLED.ko_hold then ko_shutdown("scan stopped")
-    elseif off("scan") then pcall(ko_reset, "scan paused") end   -- HEALTH: скан на паузе — отпустить удержанных, окно живо
+    elseif off("scan") then pcall(ko_reset, "scan paused") end   -- HEALTH: scan paused - release the held ones, the window is alive
   end
-  if KO.hook and (KO.off or (KO.n == 0 and not KO.boot)) and Events and Events.off then   -- регистрация при загрузке (KO.boot) снимается только при выключении окна
+  if KO.hook and (KO.off or (KO.n == 0 and not KO.boot)) and Events and Events.off then   -- registration at load (KO.boot) is removed only when the window is switched off
     local id = KO.hook; KO.hook = nil
     pcall(Events.off, id)
   end
@@ -662,7 +662,7 @@ local function ko_rivals(now)
   end
   return KO.rpk
 end
--- кто победил: только ядро; победитель жив и рядом с побеждённым (поле хранит последнего победителя); nil — не наш случай
+-- who won: only the core; the winner is alive and near the defeated (the field keeps the last winner); nil - not our case
 local function ko_judge(r, rpk)
   local hd = r.ch.lastGuyWhoDefeatedMe
   local w = hd and hd:getCharacter()
@@ -689,7 +689,7 @@ local function ko_prune(now)
   local og = math.max(120, ko_p("ko_once_s", 120))
   for k, t in pairs(KO.once) do if now - t > og or now < t then KO.once[k] = nil end end
 end
--- kc: записи снимка из отрядов, бывших в бою недавно, в радиусе ko_hold_r от игрока (собирает scan)
+-- kc: snapshot records of squads that were in battle recently, within ko_hold_r of the player (collected by scan)
 local function captive_of(ch)   -- R12: the one reader (KMM_Gov.captive); nil = unreadable
   local g = rawget(_G, "KMM_Gov")
   if type(g) == "table" and type(g.captive) == "function" then return g.captive(ch) end
@@ -699,7 +699,7 @@ local function ko_step(kc, px, pz, now)
   if KO.off then return end
   if ko_p("ko_hold", true) == false then if KO.n > 0 then ko_reset("off") end; return end
   ko_prune(now)
-  -- смена мира (другой сейв без перезапуска): хендлы прошлого мира не держим
+    -- world change (another save without restart): handles of the previous world are not kept
   local C = KMM_Conductor
   local okS, S = pcall(function() return C and C.state and C.state() end)
   S = okS and S or nil
@@ -722,7 +722,7 @@ local function ko_step(kc, px, pz, now)
     gnow = ko_now()
     if gnow and KO.g_last then local d = gnow - KO.g_last; if d >= 0 and d < 120 then KO.g_step = d end end
     KO.g_last = gnow
-    local pad = math.min(KO.g_step, lim * 0.25)   -- шаг скана в запас: удержание не перешагнёт предел и не обрежется больше чем на четверть
+    local pad = math.min(KO.g_step, lim * 0.25)   -- scan step with a margin: the hold will not step over the limit and will not be cut by more than a quarter
     local rr2 = ko_p("ko_release_r", 4000) ^ 2
     for k, e in pairs(KO.hold) do
       local why
@@ -750,7 +750,7 @@ local function ko_step(kc, px, pz, now)
   if #kc == 0 then return end
   local pf = CFG and CFG.player_faction
   local kwin = ko_p("ko_fight_window_s", 30)
-  -- M2: кто стоял в этом бою — метка KO.up (ключ hand:toString, не больше ko_up_max вызовов за скан)
+    -- M2: who stood in this battle - mark KO.up (key hand:toString, no more than ko_up_max calls per scan)
   local ub = ko_p("ko_up_max", 24)
   for _, r in ipairs(kc) do
     if ub <= 0 then break end
@@ -791,7 +791,7 @@ local function ko_step(kc, px, pz, now)
             local _, nm = pcall(function() return r.ch:getName() end)
             local _, wn = pcall(function() return w:getName() end)
             local e = { hd = hd, g0 = gnow, hard = now + math.max(ko_p("ko_hard_real_s", 90), lim + 15), asks = 0, why = why, nm = nm or k }
-            -- плагин держит на рабочем потоке (окно в реальных секундах при 1x — предел lim, тот же, что у скана); нет хука — таймер ядра
+                        -- the plugin holds on the worker thread (window in real seconds at 1x - limit lim, the same as in the scan); no hook - the core timer
             local okm, med = pcall(function() return r.ch:getMedical() end)
             local nat = okm and med and ko_nat()
             if nat and ko_p("ko_native", true) ~= false then
@@ -820,7 +820,7 @@ local function ko_step(kc, px, pz, now)
             local tl = (tb ~= nil or ta ~= nil) and string.format(" timer=%s->%s", tb and string.format("%.1f", tb) or "?", ta and string.format("%.1f", ta) or "?") or ""
             KO.hold[k] = e
             KO.n = KO.n + 1; KO.once[k] = now
-            if KO.g_last == nil or KO.n == 1 then KO.g_last = gnow end   -- шаг скана меряется от взятия, а не от прошлого окна
+            if KO.g_last == nil or KO.n == 1 then KO.g_last = gnow end   -- the scan step is measured from the taking, not from the previous window
             stats.ko_hold = stats.ko_hold + 1
             ko_log(string.format("KO hold: %s (%s) by %s why=%s limit=%ds via=%s%s key=%s", tostring(nm or k), tostring(r.fid), tostring(wn or "?"), why, lim,
                                  e.via, tl, tostring(k):sub(-24)))
@@ -1005,9 +1005,9 @@ local g_rout = guarded("rout", function(cand, snap, now)
 end)
 
 
--- T-001 E / N5: бегство по данным фракции — единственный источник порога. squad > 0: отряд бежит, когда осталось меньше этой доли
--- (потеря >= 1 - squad, как в ядре); never (ярус fanatic потока BEHAVIOR) и фракция без значения в данных — держатся до конца.
--- Своего числа у Self нет. Возвращает "flee_data" и подпись источника для debug.log, или false.
+-- T-001 E / N5: flight by faction data - the only source of the threshold. squad > 0: the squad flees when less than this share remains
+-- (loss >= 1 - squad, as in the core); never (tier fanatic of stream BEHAVIOR) and a faction with no value in the data - hold to the end.
+-- Self has no number of its own. Returns "flee_data" and a source label for debug.log, or false.
 local function flee_by_data(fid, loss)
   local d = FLEE and fid and FLEE[fid]
   if d and d.never then return false end
@@ -1023,7 +1023,7 @@ local function scan()
     if x then px, pz = x, z; break end
   end
   if not px then return end
-  -- S5: средний тир игрока — лениво (инвентари всех персонажей игрока нужны только решению «avoid» и строке лога), раз за скан
+    -- S5: mean player tier - lazily (inventories of all player characters are needed only by the "avoid" decision and the log line), once per scan
   local ptier, pn, pt_done = nil, 0, false
   local function player_tier()
     if pt_done then return ptier, pn end
@@ -1040,8 +1040,8 @@ local function scan()
   local groups = {}
   local snap = get_snap(P.snap_ttl or 3.5)
   local rad = P.radius or 6000
-  -- PERF2: проход 1 - только группировка и признак боя (дёшево, r.combat кэшируется и отсекается после первого боевого бойца отряда);
-  -- проход 2 - только для боевых отрядов: лежат/уникальные/вожак (решения принимаются лишь у g.combat, остальное было впустую).
+    -- PERF2: pass 1 - only grouping and the combat flag (cheap, r.combat is cached and cut off after the first fighting member of the squad);
+    -- pass 2 - only for fighting squads: down/uniques/chief (decisions are taken only at g.combat, the rest was wasted).
   local rad2 = rad * rad
   for _, r in ipairs(snap.list) do
     local key = r.pkey
@@ -1059,7 +1059,7 @@ local function scan()
     end
   end
   local now = os.clock()
-  -- Y3: метка боя отряда (до «без страха») и кандидаты окна побеждённого — записи недавно воевавших отрядов у игрока (без вызовов движка)
+    -- Y3: squad combat mark (before "fearless") and candidates of the defeated window - records of recently fighting squads near the player (no engine calls)
   local kc, kon = {}, not KO.off and ko_p("ko_hold", true) ~= false
   local kwin, khr2 = ko_p("ko_fight_window_s", 30), ko_p("ko_hold_r", 2500) ^ 2
   local rton, rcand, rwin, rpf = P.rout ~= false and not off("rout"), {}, ko_p("rout_window_s", 60), CFG and CFG.player_faction
@@ -1068,12 +1068,12 @@ local function scan()
     if g.combat then KO.fight[key] = now end
     local rft = rton and KO.fight[key]
     if rft and now >= rft and now - rft <= rwin then local okm, em = pcall(rt_mark, key, g, rcand, now, rpf); if not okm then fail("rout", em); rton = false end end
-    if g.combat and g.recs[1] and fearless(key, g.recs) then g.combat = false end   -- без страха: решений не принимаем
+    if g.combat and g.recs[1] and fearless(key, g.recs) then g.combat = false end   -- fearless: we take no decisions
     if g.combat then
-      local lead_h   -- хендл вожака: один вызов на боевой платун, и только если кто-то лежит
-      g.n = 0        -- B6: бой оценивают люди отряда — вьючные звери не считаются ни бойцами, ни потерями, ни «стоящими»
+      local lead_h   -- chief handle: one call per fighting platoon, and only if someone is down
+      g.n = 0        -- B6: the battle is judged by the squad's humans - pack animals count neither as fighters nor as losses nor as "standing"
       for _, r in ipairs(g.recs) do
-        if is_animal(r) then -- пропуск
+        if is_animal(r) then -- skip
         elseif r.down then
           g.n = g.n + 1; g.down = g.down + 1
           if lead_h == nil then
@@ -1118,7 +1118,7 @@ local function scan()
       if action then
         acted[key] = now
         local ev = { a = g.fid, squad = key, n = g.n, down = g.down, loss = loss, x = g.x, z = g.z }
-        if action == "surrender" then   -- по умолчанию: разбитая банда без вожака бросает бой и разбегается
+        if action == "surrender" then   -- by default: a broken gang without a chief drops the fight and scatters
           g.pl:getBlackboard():runAway()
           stats.surrender = stats.surrender + 1
           ev.type, ev.mode, ev.leader_down = "self_surrender_attempt", "runaway", true
@@ -1146,11 +1146,11 @@ end
 
 local t_scan, t_beat = 0, nil
 local g_scan = guarded("scan", scan)
--- S5: скан по снимку — только в первом кадре общего такта floor(os.clock() / SNAP_BEAT) (как Traces/Stock): в игре снимок Gov живёт один кадр,
--- и три модуля в одном кадре делят одну перестройку. scan_seconds 3 = каждый такт (период прежний).
+-- S5: snapshot scan - only in the first frame of the shared tick floor(os.clock() / SNAP_BEAT) (like Traces/Stock): in game the Gov snapshot lives one frame,
+-- and three modules in one frame share one rebuild. scan_seconds 3 = every tick (the period is as before).
 local SNAP_BEAT = 3
 local STAMP, stamp_t = nil, -1e9
-local function stamp_mode()   -- true: есть метка кадра getTimeStamp (игра); офлайн-заглушка без неё — прежнее расписание (проверка раз в 10 с)
+local function stamp_mode()   -- true: there is a frame stamp getTimeStamp (game); an offline stub without it - the old schedule (check once per 10 s)
   if STAMP then return true end
   local now = os.clock()
   if now - stamp_t < 10 and now >= stamp_t then return false end
@@ -1163,7 +1163,7 @@ local function tick()
   if not init() or not P.enabled then return end
   if KO.hook or KO.n > 0 then ko_maint() end
   local now = os.clock()
-  if not stamp_mode() then   -- офлайн без метки кадра: прежнее расписание
+  if not stamp_mode() then   -- offline without a frame stamp: the old schedule
     if now - t_scan < (P.scan_seconds or 3) then return end
     t_scan = now
     return g_scan()
@@ -1171,13 +1171,13 @@ local function tick()
   local beat = math.floor(now / SNAP_BEAT)
   if beat == t_beat then return end
   t_beat = beat
-  local n = math.max(1, math.ceil(((P.scan_seconds or 3) - 0.5) / SNAP_BEAT))   -- период в тактах (вверх), такты кратные n — как у Traces
+  local n = math.max(1, math.ceil(((P.scan_seconds or 3) - 0.5) / SNAP_BEAT))   -- period in ticks (rounded up), ticks multiple of n - as in Traces
   if beat % n ~= 0 then return end
   t_scan = now
   g_scan()
 end
--- 2026-11-15 игра: override, зарегистрированный посреди игры, ядро не вызывало (asks=0); перехват диалогов, зарегистрированный при
--- загрузке, работает (DIPLO_COND hook live). Регистрируем override один раз здесь и не снимаем: без удержаний он стоит одно сравнение.
+-- 2026-11-15 game: an override registered in the middle of the game was not called by the core (asks=0); dialogue interception registered at
+-- load works (DIPLO_COND hook live). We register the override once here and do not remove it: without holds it costs one comparison.
 pcall(function() if ko_hook_on() then KO.boot = true; dlog("KO hold: override registered at load") end end)
 if Events and Events.on then Events.on("GameWorld::charsUpdate", guarded("tick", function(...) if _G.KMM_Gov then return KMM_Gov.run("self", tick, ...) else return tick(...) end end)) end
 

@@ -1,61 +1,61 @@
--- KMM_Gov — общий контроль нагрузки Lua наших модулей (2026-11-12). Публикует _G.KMM_Gov.
--- API: KMM_Gov.run(name, fn, ...) — вызывает fn(...) с замером os.clock; KMM_Gov.stats() — таблица для отладки.
--- Модуль считает скользящее среднее и пик; при превышении бюджета включает троттлинг: модуль выполняется 1 тик из N
--- (N: 2 -> 4 -> 8), пропущенные тики fn не вызываются. Восстановление: среднее упало ниже половины бюджета -> N делится на 2.
--- Безотказность: вся бухгалтерия под pcall; если Gov сломан, run просто вызывает fn (модули от Gov не зависят).
--- KMM_Gov.snapshot(ttl) — общий снимок загруженных NPC (PERF фаза 1): один обход getCharacterUpdateList на окно, кэш полей, ленивое заполнение.
---   snap = { t, n, list = { rec... }, by_pkey = { [ключ платуна] = { rec... } } }, rec: ch, x, z, fid, dead, ap, pl, pkey (всегда),
---   лениво по первому обращению: trader, tsid, down, unique, h (строка-хендл), combat, town. Игроки в снимок не попадают.
---   Возвращает nil при любой ошибке (модули откатываются на свой обход). Снимок устаревает до ttl секунд: действия над rec.ch — с проверкой isDead в момент действия.
---   Конфиг: KMM_Gov.cfg.snap = { enabled, ttl, ttl_rt, same_frame, max_chars, fail_pause }.
--- T2 (2026-11-15): снимок живёт до ttl_rt секунд реального времени (не один кадр). В новом кадре запись отдаётся, только если её персонаж
---   всё ещё в живом наборе движка: ogre_unordered_set:has(ch) (ContainersReference: хеш-поиск по указателю, объект не разыменовывается) —
---   выгруженные/удалённые (лут, выгрузка зоны) выпадают из list/by_pkey этого кадра. Указатели платуна и города (ap, pl, town) в кадре сборки
---   берутся из сборки, в поздних кадрах — заново от проверенного персонажа (адрес удалённого персонажа мог занять новый: старый ap/pl висел бы).
---   Скалярные поля (x, z, fid, dead, pkey, down, combat...) устаревают до ttl_rt. Нет has у набора (офлайн-заглушки) — прежнее правило «один кадр».
---   Инкрементальной сборки нет: без вызова API (getHandle) нечем сопоставить персонажа нового обхода с записью прошлого.
--- SLICE (плейтест 2026-11-17 «сборка подлагивает»: сборка 6-9 мс, пик 32 мс при 1100+ NPC в городе, ~0.7 раза в секунду, каждая в
---   одном кадре). Если прежний снимок ещё можно отдать (has() есть, возраст не больше ttl потребителя и stale_max), пересборка идёт
---   порциями по slice персонажей за кадр: указатели берутся из набора в первом кадре, в следующих персонаж читается, только если has()
---   ещё находит его в живом наборе (как в validate). Пока новый снимок не готов, отдаётся прежний после has(); старше ttl — остаток
---   собирается сразу. Готовый снимок проверяется has() (записи прошлых кадров), его возраст считается от начала пересборки.
--- Стоимость snapshot() (сборка/проверка) копится отдельно (stats()["gov:snapshot"]) и вычитается из замера Gov.run позвавшего модуля.
--- Своих Events.on нет, на старте ничего не делает; пишет в debug.log при смене режима (<= 1 раза в 60 с на модуль)
--- и сводку раз в report_s секунд: маркеры «[KMM_Gov] summary:» и «[KMM_Gov] modules:».
+-- KMM_Gov - shared Lua load control of our modules (2026-11-12). Publishes _G.KMM_Gov.
+-- API: KMM_Gov.run(name, fn, ...) - calls fn(...) with os.clock timing; KMM_Gov.stats() - a table for debugging.
+-- The module keeps a moving average and a peak; when the budget is exceeded it turns on throttling: the module runs 1 tick of N
+-- (N: 2 -> 4 -> 8), skipped ticks do not call fn. Recovery: the average fell below half the budget -> N is halved.
+-- Fail-safe: all bookkeeping under pcall; if Gov is broken, run just calls fn (modules do not depend on Gov).
+-- KMM_Gov.snapshot(ttl) - a shared snapshot of loaded NPCs (PERF phase 1): one walk of getCharacterUpdateList per window, cached fields, lazy filling.
+--   snap = { t, n, list = { rec... }, by_pkey = { [platoon key] = { rec... } } }, rec: ch, x, z, fid, dead, ap, pl, pkey (always),
+--   lazily on first access: trader, tsid, down, unique, h (handle string), combat, town. Players do not enter the snapshot.
+--   Returns nil on any error (modules fall back to their own walk). The snapshot goes stale up to ttl seconds: actions on rec.ch - with an isDead check at the moment of action.
+--   Config: KMM_Gov.cfg.snap = { enabled, ttl, ttl_rt, same_frame, max_chars, fail_pause }.
+-- T2 (2026-11-15): the snapshot lives up to ttl_rt seconds of real time (not one frame). In a new frame a record is served only if its character
+--   is still in the engine's live set: ogre_unordered_set:has(ch) (ContainersReference: hash lookup by pointer, the object is not dereferenced) -
+--   unloaded/deleted ones (loot, zone unload) drop out of list/by_pkey of this frame. Pointers of the platoon and town (ap, pl, town) in the build frame
+--   come from the build, in later frames - anew from the verified character (the address of a deleted character could be taken by a new one: the old ap/pl would hang).
+--   Scalar fields (x, z, fid, dead, pkey, down, combat...) go stale up to ttl_rt. No has on the set (offline stubs) - the old "one frame" rule.
+--   There is no incremental build: without an API call (getHandle) there is nothing to match a character of the new walk with a record of the previous one.
+-- SLICE (playtest 2026-11-17 "the build stutters": build 6-9 ms, peak 32 ms with 1100+ NPCs in a town, ~0.7 times per second, each in
+--   one frame). If the previous snapshot can still be served (has() exists, age not above the consumer's ttl and stale_max), the rebuild goes
+--   in portions of slice characters per frame: pointers are taken from the set in the first frame, in the next ones a character is read only if has()
+--   still finds it in the live set (as in validate). While the new snapshot is not ready, the previous one is served after has(); older than ttl - the rest
+--   is collected at once. A ready snapshot is checked by has() (records of previous frames), its age counts from the start of the rebuild.
+-- The cost of snapshot() (build/check) accrues separately (stats()["gov:snapshot"]) and is subtracted from the Gov.run measurement of the calling module.
+-- It has no Events.on of its own, does nothing at start; writes to debug.log on a mode change (<= once per 60 s per module)
+-- and a summary every report_s seconds: markers "[KMM_Gov] summary:" and "[KMM_Gov] modules:".
 -- MODS (R1: a silent module must be readable): with the summary and at every save (G.mod_report) one line per runtime module,
 --   «[KMM_Gov] mod <name>: <state> | tries T ok K | last <cause> | why a=n; b=n | stats k=v», from the in-memory counters of the
 --   modules; a module whose line did not change is only named («mods unchanged»). API: G.tried / G.did / G.why (block at the end).
--- HEALTH (2026-11-15): реестр здоровья механик KMM_Gov.health + h_up/h_ok/h_fail/h_off/h_guard/health_list (блок внизу файла).
--- NATIVE (FPS 2026-11-18): запись снимка (игрок?, x, z, dead, fid, pkey) — один вызов KMM_Native.snap_read вместо ~9 вызовов
---   из Lua. Первые snap.native_check записей сессии и затем одна запись каждой сборки сверяются с Lua-путём; любое расхождение
---   или отказ плагина на 3 записях подряд -> нативный путь выключен до перезапуска (строка «native off» в debug.log), снимок
---   строится прежним Lua-путём. Без DLL 2.6 — Lua-путь. Сводка: «native N/M checked K».
--- FPS (плейтест 2026-11-18 «разгрузить движок без удаления механик»):
---   FRAME — бюджет кадра frame_cap на все G.run: кадр (метка getTimeStamp) уже потратил frame_cap -> тик модуля откладывается на
---     следующий кадр (таймеры модулей внутри fn, пропуск = сдвиг на кадр). Отложенный идёт в следующем кадре и сверх бюджета (не больше
---     одного такого за кадр), так что задержка — кадр-два, а тяжёлые тики разных модулей не складываются в один кадр.
---   GC — сборка мусора LuaJIT в начале кадра порциями: когда куча выросла до gc.grow от размера после прошлого цикла (автосборщик
---     начинает с 2x), каждый кадр collectgarbage("step", gc.kb) до gc.steps раз, пока цикл не закончится. Работа сборщика уходит
---     из середины тиков модулей в начало кадра. Нет collectgarbage в песочнице — выключено (сводка: gc n/a).
---   Снимок: ttl_rt оставлен 0.75 — замер (Traces+Self+Stock, 200 NPC) не показал выигрыша от 2.0, а проверку модулей сдвигал.
---   Сводка: «… def N» (тиков отложено бюджетом кадра), «gc heap X MB, cycles N, step avg/peak ms».
+-- HEALTH (2026-11-15): mechanic health registry KMM_Gov.health + h_up/h_ok/h_fail/h_off/h_guard/health_list (block at the bottom of the file).
+-- NATIVE (FPS 2026-11-18): writing a snapshot record (player?, x, z, dead, fid, pkey) - one KMM_Native.snap_read call instead of ~9 calls
+--   from Lua. The first snap.native_check records of a session and then one record of each build are compared with the Lua path; any mismatch
+--   or a plugin refusal on 3 records in a row -> the native path is off until restart (line "native off" in debug.log), the snapshot
+--   is built by the old Lua path. Without DLL 2.6 - the Lua path. Summary: "native N/M checked K".
+-- FPS (playtest 2026-11-18 "relieve the engine without removing mechanics"):
+--   FRAME - frame budget frame_cap for all G.run: the frame (getTimeStamp stamp) has already spent frame_cap -> the module tick is deferred to the
+--     next frame (module timers inside fn, a skip = a shift by a frame). A deferred one goes in the next frame and over budget (no more than
+--     one such per frame), so the delay is a frame or two, and heavy ticks of different modules do not add up in one frame.
+--   GC - LuaJIT garbage collection at the start of a frame in portions: when the heap has grown to gc.grow of its size after the previous cycle (the autocollector
+--     starts at 2x), each frame collectgarbage("step", gc.kb) up to gc.steps times until the cycle ends. The collector's work moves
+--     from the middle of module ticks to the start of the frame. No collectgarbage in the sandbox - off (summary: gc n/a).
+--   Snapshot: ttl_rt left at 0.75 - a measurement (Traces+Self+Stock, 200 NPCs) showed no gain from 2.0, and it shifted the module checks.
+--   Summary: "... def N" (ticks deferred by the frame budget), "gc heap X MB, cycles N, step avg/peak ms".
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local G = rawget(_G, "KMM_Gov") or {}
 G.cfg = G.cfg or {
-  frame_budget = 0.002,   -- сумма средних по всем модулям, сек
-  module_budget = 0.0006, -- скользящее среднее одного модуля, сек
-  peak = 0.008,           -- пик одного вызова, сек
-  peak_hits = 3,          -- столько пиков подряд -> эскалация
-  alpha = 0.2,            -- (не используется с 23.11: среднее — по окну win_runs замеров)
-  min_runs = 5,           -- минимум замеров между сменами режима
-  win_runs = 20,          -- окно среднего модуля: сумма/число последних замеров (половинится при заполнении)
-  qpc = true,             -- замер таймером QueryPerformanceCounter плагина (KMM_Native.clock); нет плагина — os.clock (шаг 1 мс)
-  calm_runs = 10,         -- замеров с низким средним для отката на ступень
+  frame_budget = 0.002,   -- sum of averages over all modules, s
+  module_budget = 0.0006, -- moving average of one module, s
+  peak = 0.008,           -- peak of one call, s
+  peak_hits = 3,          -- this many peaks in a row -> escalation
+  alpha = 0.2,            -- (not used since 23.11: the average is over a window of win_runs measurements)
+  min_runs = 5,           -- minimum measurements between mode changes
+  win_runs = 20,          -- window of a module average: sum/count of the last measurements (halved when full)
+  qpc = true,             -- measured by the plugin's QueryPerformanceCounter timer (KMM_Native.clock); no plugin - os.clock (1 ms step)
+  calm_runs = 10,         -- measurements with a low average to step back one level
   max_n = 8,
-  frame_cap = 0.002,      -- FRAME: бюджет кадра на все G.run, сек (0 = выкл)
-  gc = { enabled = true, grow = 1.8, kb = 16, steps = 4 },   -- GC: порции сборки в начале кадра
-  log_gap = 60,           -- сек между строками лога на модуль
-  report_s = 300,         -- сек между сводками нагрузки в debug.log (0 = выкл)
+  frame_cap = 0.002,      -- FRAME: frame budget for all G.run, s (0 = off)
+  gc = { enabled = true, grow = 1.8, kb = 16, steps = 4 },   -- GC: collection portions at the start of a frame
+  log_gap = 60,           -- s between log lines per module
+  report_s = 300,         -- s between load summaries in debug.log (0 = off)
   debug_log = KMM_ROOT("C:/KenshiModMap/logs/debug.log"),
   snap = { enabled = true, ttl = 2.0, ttl_rt = 0.75, same_frame = 0.25, max_chars = 3000, fail_pause = 20, slice = 300, stale_max = 4.0,
            native = true, native_check = 300 },
@@ -75,7 +75,7 @@ local S = G._s or {}
 G._s = S
 local SN = G._snap or {}
 G._snap = SN
-local NV = G._nv or { fn = nil, off = false, looked = false, used = 0, checked = 0, faults = 0, run = 0, chk_build = -1 }   -- NATIVE (ниже)
+local NV = G._nv or { fn = nil, off = false, looked = false, used = 0, checked = 0, faults = 0, run = 0, chk_build = -1 }   -- NATIVE (below)
 G._nv = NV
 do
   local d = { pause_until = -1, builds = 0, hits = 0, fails = 0, chars = 0, skipped = 0, vals = 0, dropped = 0, acc = 0,
@@ -94,8 +94,8 @@ local function dlog(st, name, msg)
   return ok
 end
 
--- OFF (2026-11-16): модули, выключенные конфигом (rules/features.json runtime_off -> conductor params.runtime_off).
--- Тик выключенного модуля не вызывается; код и состояние модуля не трогаются. Дирижёр ещё не загружен -> спросим позже.
+-- OFF (2026-11-16): modules switched off by config (rules/features.json runtime_off -> conductor params.runtime_off).
+-- The tick of a switched-off module is not called; the module's code and state are not touched. The conductor is not loaded yet -> ask later.
 function G.off(name)
   local t = G._off
   if t == nil then
@@ -103,7 +103,7 @@ function G.off(name)
     if not ok then return false end
     t = type(p) == "table" and p or {}
     G._off = t
-    -- 23.11: выключатели Gov из rules/conductor.json params.gov (qpc, win_runs)
+        -- 23.11: Gov switches from rules/conductor.json params.gov (qpc, win_runs)
     pcall(function()
       local g = rawget(_G, "KMM_Conductor").cfg().params.gov
       if type(g) ~= "table" then return end
@@ -114,11 +114,11 @@ function G.off(name)
   return t[name] == true
 end
 
--- FRAME: кадр — метка движка getTimeStamp (та же, что у снимка); читается в G.busy() вместе с флагом загрузки (раз в 10 мс)
+-- FRAME: the frame is the engine stamp getTimeStamp (the same as the snapshot's); read in G.busy() together with the load flag (once per 10 ms)
 local FR = G._fr or { s = nil, spent = 0, ow = false, deferred = 0, frames = 0 }
 G._fr = FR
 
--- GC: порции сборки мусора в начале кадра (см. шапку)
+-- GC: garbage collection portions at the start of a frame (see the header)
 local GCS = G._gc or { base = nil, active = false, calls = 0, t = 0, pk = 0, cycles = 0, kb = 0, ok = nil, a0 = nil }
 G._gc = GCS
 local function gc_frame()
@@ -131,10 +131,10 @@ local function gc_frame()
   GCS.kb = kb
   if not GCS.base then GCS.base = kb end
   if not GCS.active then
-    if kb < GCS.base then GCS.base = kb end   -- автосборщик закончил цикл сам: база — куча после него
+    if kb < GCS.base then GCS.base = kb end   -- the autocollector finished the cycle by itself: the base is the heap after it
     if kb < GCS.base * (c.grow or 1.8) then return end
     GCS.active = true; GCS.a0 = kb
-  elseif kb < (GCS.a0 or kb) * 0.7 then   -- цикл закончил автосборщик (куча резко упала): не начинать новый
+  elseif kb < (GCS.a0 or kb) * 0.7 then   -- the cycle was finished by the autocollector (the heap fell sharply): do not start a new one
     GCS.active = false; GCS.base = kb
     return
   end
@@ -152,7 +152,7 @@ local function gc_frame()
   FR.spent = FR.spent + dt
 end
 
-local function pre(name)   -- true, если этот тик пропустить
+local function pre(name)   -- true if this tick is to be skipped
   local st = S[name]
   if not st then st = { avg = 0, peak = 0, runs = 0, skipped = 0, hits = 0, since = 0, calm = 0, n = 1, ctr = 0 }; S[name] = st end
   if G.busy and G.busy() then st.skipped = st.skipped + 1; G._lg.skipped = G._lg.skipped + 1; return true end   -- LOAD GATE
@@ -165,12 +165,12 @@ local function pre(name)   -- true, если этот тик пропустит�
   if type(s) == "number" then
     if s ~= FR.s then
       FR.s = s; FR.spent = 0; FR.ow = false; FR.frames = FR.frames + 1
-      G.mark(name)          -- HEARTBEAT: раз в кадр (сторожу зависаний хватает)
+      G.mark(name)          -- HEARTBEAT: once per frame (enough for the hang guard)
       pcall(gc_frame)
     end
     local cap = G.cfg.frame_cap or 0
     if cap > 0 and FR.spent >= cap then
-      if st.owed and not FR.ow then FR.ow = true   -- отложен в прошлом кадре: идёт сверх бюджета, один такой на кадр
+      if st.owed and not FR.ow then FR.ow = true   -- deferred in the previous frame: goes over budget, one such per frame
       else
         st.owed = true; st.deferred = (st.deferred or 0) + 1; FR.deferred = FR.deferred + 1
         return true
@@ -185,15 +185,15 @@ local function pre(name)   -- true, если этот тик пропустит�
   return false
 end
 
--- 23.11 (плейтест 22.11: «bridge avg 250000000000000000.00», «diplo avg 633241812232881784.44» при пике 1-2 мс): EMA по замерам
--- os.clock (шаг 1 мс: почти все замеры 0, редкий 1 мс) уходила в субнормальные числа, %.2f печатал мусор, а троттлинг гонял шум
--- квантования (один замер 3 мс). Теперь: замер таймером высокого разрешения (QPC плагина), среднее — сумма/число замеров окна
--- (win_runs), значения меньше 1e-9 с — ноль; троттлинг и сводка читают это среднее.
+-- 23.11 (playtest 22.11: "bridge avg 250000000000000000.00", "diplo avg 633241812232881784.44" at a peak of 1-2 ms): an EMA over os.clock measurements
+-- (1 ms step: almost all measurements 0, a rare 1 ms) went into subnormal numbers, %.2f printed garbage, and throttling chased the noise
+-- of quantization (one 3 ms measurement). Now: measured by a high-resolution timer (the plugin's QPC), the average is sum/count of the window's measurements
+-- (win_runs), values below 1e-9 s are zero; throttling and the summary read this average.
 local CLK = { f = nil, tried = -1e9, src = "os.clock" }
 local function clock_fn()
   if CLK.f then return CLK.f end
   local now = os.clock()
-  if G.cfg.qpc ~= false and now - CLK.tried >= 10 then   -- плагин грузится позже Gov: спрашиваем раз в 10 с, пока не найдём
+  if G.cfg.qpc ~= false and now - CLK.tried >= 10 then   -- the plugin loads later than Gov: ask once per 10 s until found
     CLK.tried = now
     local n = rawget(_G, "KMM_Native")
     local ok, f = pcall(function() return type(n) == "table" and type(n.clock_fn) == "function" and n.clock_fn() or nil end)
@@ -214,8 +214,8 @@ local function post(name, dt)
   local c, st = G.cfg, S[name]
   st.runs = st.runs + 1; st.since = st.since + 1
   dt = tiny0(dt)
-  st.wt = (st.wt or 0) + dt; st.wc = (st.wc or 0) + 1   -- окно троттлинга
-  st.rt = (st.rt or 0) + dt; st.rc = (st.rc or 0) + 1   -- окно сводки
+  st.wt = (st.wt or 0) + dt; st.wc = (st.wc or 0) + 1   -- throttling window
+  st.rt = (st.rt or 0) + dt; st.rc = (st.rc or 0) + 1   -- summary window
   st.avg = wavg(st)
   local wn = c.win_runs or 20
   if st.wc >= wn then st.wt, st.wc = st.wt / 2, st.wc / 2 end
@@ -244,7 +244,7 @@ local function post(name, dt)
   end
 end
 
--- сводка в debug.log раз в report_s секунд: перестройки/проверки снимка в секунду, их средняя/пиковая стоимость, доля пропусков по модулям
+-- summary in debug.log once per report_s seconds: snapshot rebuilds/checks per second, their mean/peak cost, share of skips by module
 local RP = G._rep or {}
 G._rep = RP
 local function report(now)
@@ -274,7 +274,7 @@ local function report(now)
   for _, k in ipairs(names) do
     local s = S[k]
     local dr, dk = s.runs - (s.r0 or 0), s.skipped - (s.k0 or 0)
-    local ra = (s.rc or 0) > 0 and tiny0(s.rt / s.rc) or 0   -- среднее замеров за окно сводки
+    local ra = (s.rc or 0) > 0 and tiny0(s.rt / s.rc) or 0   -- average of measurements over the summary window
     parts[#parts + 1] = string.format("%s avg %.3f peak %.2f ms thr %d%% 1/%d def %d", k, ra * 1000, tiny0(s.wpeak) * 1000, (dr + dk) > 0 and math.floor(dk * 100 / (dr + dk) + 0.5) or 0, s.n,
       (s.deferred or 0) - (s.d0 or 0))
     s.r0, s.k0, s.wpeak, s.d0, s.rt, s.rc = s.runs, s.skipped, 0, s.deferred or 0, 0, 0
@@ -374,7 +374,7 @@ function G.held_report(hands)
     if fh then fh:write(os.date("%Y-%m-%d %H:%M:%S"), string.format(" [KMM_Gov] epoch %d: held hands valid %d/%d", ep, k, #hands), string.char(10)); fh:close() end
   end)
 end
-local function lg_read()   -- флаг загрузки обязателен; метка кадра — если есть (её отказ флаг не теряет)
+local function lg_read()   -- the load flag is required; the frame stamp - if present (its failure does not lose the flag)
   local gw = getGameWorld()
   local ld = gw:isLoadingFromASaveGame()
   local okt, ts = pcall(gw.getTimeStamp, gw)
@@ -385,7 +385,7 @@ function G.busy()
   if now - LG.bt < 0.01 then return LG.bv end   -- one engine read per frame for all modules
   LG.bt = now
   local ok, ld, ts = pcall(lg_read)
-  LG.ts = (ok and type(ts) == "number") and ts or nil   -- FRAME: метка кадра для бюджета (в том же чтении)
+  LG.ts = (ok and type(ts) == "number") and ts or nil   -- FRAME: the frame stamp for the budget (in the same read)
   local edge = ok and ld == true and LG.flag_was ~= true   -- a load begins: the flag went up
   if ok then LG.flag_was = ld == true end
   if LG.flag_bad and edge then G.quiet("engine loading, new edge") end   -- T-017: a once stuck flag must not stop the epoch
@@ -417,12 +417,12 @@ function G.mark(what)
   if nat and nat.beat then pcall(nat.beat) end
 end
 
-local function prep(name) local f = clock_fn(); SN.clk = f; return pre(name), f(), SN.acc, f end   -- SN.clk: снимок меряется тем же таймером
+local function prep(name) local f = clock_fn(); SN.clk = f; return pre(name), f(), SN.acc, f end   -- SN.clk: the snapshot is measured by the same timer
 local function fin(name, t0, a0, f)
   local now = os.clock()
   local full = (f or os.clock)() - t0
-  if full > 0 then FR.spent = FR.spent + full end   -- FRAME: в бюджет кадра — всё время тика, со снимком
-  local dt = full - (SN.acc - a0)   -- снимок, собранный/проверенный внутри fn, — на счёт gov:snapshot, не модуля
+  if full > 0 then FR.spent = FR.spent + full end   -- FRAME: into the frame budget - the whole tick time, with the snapshot
+  local dt = full - (SN.acc - a0)   -- a snapshot built/checked inside fn goes to the gov:snapshot account, not the module's
   post(name, dt > 0 and dt or 0)
   report(now)
 end
@@ -468,14 +468,14 @@ function G.stats()
   return out
 end
 
----------------------------------------------------------------------------------------------- общий снимок загруженных NPC
+---------------------------------------------------------------------------------------------- shared snapshot of loaded NPCs
 local function f_core(ch, r)
   local pos = ch:getPosition()
   r.x, r.z = pos.x or pos[1], pos.z or pos[3]
   if not (r.x and r.z) then error("no pos") end
   r.dead = ch:isDead() and true or false
 end
-local function f_fac(ch, r)   -- фракция необязательна: без неё запись остаётся (fid = nil)
+local function f_fac(ch, r)   -- the faction is optional: without it the record stays (fid = nil)
   local f = ch:getFaction(); local gd = f and (f:getData() or f.data)
   r.fid = gd and gd.stringID
 end
@@ -487,15 +487,15 @@ local function f_plat(ch, r)
   local k = me and me:getPlatoonStringID()
   r.pkey = (k and k ~= "") and k or ""
 end
-local LAZY = {   -- скаляры: кэш в записи до пересборки (устаревают до ttl_rt)
+local LAZY = {   -- scalars: cached in the record until the rebuild (go stale up to ttl_rt)
   trader = function(r) return (r.ap and r.ap:getIsTrader()) and true or false end,
   tsid = function(r) local t = r.pl and r.pl.squadTemplate; return t and t.stringID end,
   down = function(r) return (r.dead or r.ch:isDown() or r.ch:isUnconcious()) and true or false end,
   unique = function(r) return r.ch:isUnique() and true or false end,
-  h = function(r) local h = r.ch:getHandle(); local ok, s = pcall(function() return h:toString() end); if ok and type(s) == "string" then return s end; return tostring(h) end,   -- hand:toString(): tostring(hand) — новый адрес на каждый вызов
+  h = function(r) local h = r.ch:getHandle(); local ok, s = pcall(function() return h:toString() end); if ok and type(s) == "string" then return s end; return tostring(h) end,   -- hand:toString(): tostring(hand) is a new address on every call
   combat = function(r) return r.ch:isInCombatMode(true, true) and true or false end,
 }
-local PLAZY = {   -- указатели: на кадр (в кадре сборки — из сборки)
+local PLAZY = {   -- pointers: per frame (in the build frame - from the build)
   ap = function(r) return r.ch:getPlatoon() end,
   pl = function(r, c) local ap = c.ap; if ap == nil then ap = r.ap end; return ap and ap.me end,
   town = function(r) return r.ch:getCurrentTownLocation() end,
@@ -505,7 +505,7 @@ local function pget(r, k)
   local c = rawget(r, "_pc")
   if not c or c.s ~= vs then
     c = { s = vs }; rawset(r, "_pc", c)
-    if rawget(r, "_bs") == vs and rawget(r, "_ap") ~= nil then c.ap = rawget(r, "_ap"); c.pl = rawget(r, "_pl") or false end   -- нативная запись без _ap: лениво
+    if rawget(r, "_bs") == vs and rawget(r, "_ap") ~= nil then c.ap = rawget(r, "_ap"); c.pl = rawget(r, "_pl") or false end   -- a native record without _ap: lazily
   end
   local v = c[k]
   if v == nil then
@@ -535,7 +535,7 @@ local function index_pkey(list)
   return by_pkey
 end
 
--- NATIVE: состояние нативного чтения записи (на сессию)
+-- NATIVE: state of the native record read (per session)
 local function nv_off(why)
   NV.fn, NV.off = nil, true
   dlog({}, "native", "native off: " .. tostring(why) .. " (snapshot keeps the Lua path)")
@@ -551,11 +551,11 @@ local function nv_reader()
   return NV.fn
 end
 local function nv_same(a, b) return a == b or (type(a) == "number" and type(b) == "number" and math.abs(a - b) < 0.05) end
--- сверка нативной записи с Lua-путём; false — расхождение (нативный путь выключается)
+-- reconciliation of a native record with the Lua path; false - mismatch (the native path is switched off)
 local function nv_check(ch, r)
   local q = {}
   local okp, isp = pcall(ch.isPlayerCharacter, ch)
-  if not okp then return true end   -- Lua-путь сам не читает этого персонажа: сверять нечего
+  if not okp then return true end   -- the Lua path itself does not read this character: nothing to reconcile
   if isp then nv_off("player flag differs"); return false end
   if not pcall(f_core, ch, q) then return true end
   pcall(f_fac, ch, q)
@@ -584,7 +584,7 @@ local function take_lua(ch, stamp, P)
   else P.bad = P.bad + 1 end
 end
 
-local function take(ch, stamp, P)   -- одна запись снимка (персонажи игрока не входят)
+local function take(ch, stamp, P)   -- one snapshot record (player characters are not included)
   P.seen = P.seen + 1
   local rd = NV.fn or nv_reader()
   if rd then
@@ -627,7 +627,7 @@ local function build(stamp)
   return finish(P, stamp)
 end
 
--- SLICE: начало пересборки — указатели из набора этого кадра (без вызовов их методов)
+-- SLICE: start of a rebuild - pointers from this frame's set (no calls of their methods)
 local function slice_start(stamp, now)
   local C = G.cfg.snap
   local set = getGameWorld():getCharacterUpdateList()
@@ -641,7 +641,7 @@ local function slice_start(stamp, now)
   return P
 end
 
--- SLICE: порция (all = остаток целиком); в кадрах после первого персонаж читается, только если has() находит его в живом наборе
+-- SLICE: a portion (all = the rest at once); in frames after the first a character is read only if has() finds it in the live set
 local function slice_step(P, stamp, all)
   local has, set
   if stamp ~= P.stamp0 then
@@ -663,12 +663,12 @@ local function slice_step(P, stamp, all)
   return P.i > #P.chs
 end
 
--- вид кадра: новая таблица на кадр (кэши потребителей вроде snap.traces_info живут один кадр), записи общие
+-- frame view: a new table per frame (consumer caches such as snap.traces_info live one frame), records are shared
 local function view(base, stamp, now)
   return { t = base.t, n = base.n, list = base.all, by_pkey = base.by_pkey, players = base.players, bad = base.bad, stamp = stamp, built = base.stamp, vt = now }
 end
 
--- проверка в новом кадре: запись остаётся, только если её персонаж в живом наборе (has — хеш по указателю, без разыменования)
+-- check in a new frame: a record stays only if its character is in the live set (has - hash by pointer, no dereference)
 local function validate(base)
   local set = getGameWorld():getCharacterUpdateList()
   local okh, has = pcall(function() return set.has end)
@@ -701,21 +701,21 @@ function G.snapshot(ttl)
     local C = G.cfg.snap
     if not C or C.enabled == false then return nil end
     local now = os.clock()
-    t0 = (SN.clk or os.clock)()   -- ревью 23.11: SN.acc вычитается из замера модуля (fin) — тем же таймером
+    t0 = (SN.clk or os.clock)()   -- review 23.11: SN.acc is subtracted from the module measurement (fin) - by the same timer
     SN.calls = SN.calls + 1
     if now < SN.pause_until then SN.skipped = SN.skipped + 1; return nil end
     local cur = SN.cur
-    if cur and not cur.all then cur, SN.cur, SN.view = nil, nil, nil end   -- снимок прежней версии Gov (перезагрузка скрипта)
+    if cur and not cur.all then cur, SN.cur, SN.view = nil, nil, nil end   -- a snapshot of the previous Gov version (script reload)
     local age = cur and (now - cur.t)
     local okst, stamp = pcall(function() local gw = getGameWorld(); return gw:getTimeStamp() end)
     if okst and type(stamp) == "number" then
-      -- КРАШ 2026-11-13 (обыск побеждённых кристаллов): движок удаляет персонажа (смерть/превращение в лут) — вызов метода у устаревшего
-      -- указателя роняет игру, pcall не спасает. Поэтому без проверки снимок отдаётся только в ТОМ ЖЕ кадре (метка времени), в паузе — не
-      -- дольше same_frame; в новом кадре — только проверенные has() записи, пока снимку не больше ttl_rt; иначе пересборка.
+            -- CRASH 2026-11-13 (search of the defeated crystals): the engine deletes a character (death/turning into loot) - a method call on a stale
+            -- pointer crashes the game, pcall does not help. So without a check the snapshot is served only in the SAME frame (time stamp), in pause - no
+            -- longer than same_frame; in a new frame - only records verified by has(), while the snapshot is not older than ttl_rt; otherwise a rebuild.
       local v = SN.view
       if cur and v and v.stamp == stamp and now - v.vt >= 0 and now - v.vt <= (C.same_frame or 0.25) then SN.hits = SN.hits + 1; return v end
       local lim = math.min(ttl or C.ttl or 2.0, C.ttl_rt or 0.75)
-      local function serve_old()   -- прежний снимок после has() в этом кадре
+      local function serve_old()   -- the previous snapshot after has() in this frame
         local tv = os.clock()
         local okv, valid = pcall(validate, cur)
         if not (okv and valid) then return nil end
@@ -724,10 +724,10 @@ function G.snapshot(ttl)
         local vo = view(cur, stamp, now); SN.view = vo; SN.vstamp = stamp
         return vo
       end
-      -- SLICE: прежний снимок можно отдавать, пока его возраст не больше ttl потребителя и stale_max
+            -- SLICE: the previous snapshot can be served while its age is not above the consumer's ttl and stale_max
       local keep = cur and not SN.no_has and age >= 0 and age <= math.min(ttl or C.ttl or 2.0, C.stale_max or 4.0)
       local P = SN.pend
-      local tb = os.clock()   -- начало пересборки (обход набора) и порция — в счёт сборки
+      local tb = os.clock()   -- start of the rebuild (set walk) and a portion - counted as the build
       if not P and keep and age > lim and (C.slice or 0) > 0 then
         local okp, np = pcall(slice_start, stamp, now)
         if okp then P = np; SN.pend = P else SN.pend = nil; dlog(SN, "snapshot", "slice start failed: " .. tostring(np)) end
@@ -742,7 +742,7 @@ function G.snapshot(ttl)
           SN.pend = nil
           local okf, snap = pcall(finish, P, stamp, P.t)
           if okf then
-            if P.frames > 1 then pcall(validate, snap) end   -- записи прошлых кадров: удалённые движком выпадают
+            if P.frames > 1 then pcall(validate, snap) end   -- records of previous frames: ones deleted by the engine drop out
             SN.dropped = SN.dropped + P.gone
             SN.cur = snap; SN.builds = SN.builds + 1; SN.chars = SN.chars + snap.n
             if P.frames > 1 then SN.sliced = SN.sliced + 1 end
@@ -760,7 +760,7 @@ function G.snapshot(ttl)
         if vo then return vo end
       end
     else
-      if cur and SN.view and age >= 0 and age <= (ttl or C.ttl or 2.0) then SN.hits = SN.hits + 1; return SN.view end   -- без метки (офлайн-заглушки) — прежнее правило ttl
+      if cur and SN.view and age >= 0 and age <= (ttl or C.ttl or 2.0) then SN.hits = SN.hits + 1; return SN.view end   -- without a stamp (offline stubs) - the old ttl rule
       stamp = nil
     end
     local tb = os.clock()
@@ -783,16 +783,16 @@ end
 
 function G.snapshot_reset() SN.cur = nil; SN.view = nil; SN.pause_until = -1; SN.no_has = nil; SN.pend = nil end
 
----------------------------------------------------------------------------------------------- HEALTH: реестр здоровья механик (2026-11-15)
--- Вместо «выкл до перезапуска»: отказ механики -> пауза, растущая по шагам cfg.health.steps (60, 300, 1800 с; дальше последний шаг),
--- по её истечении одна новая попытка (state "retry"); успех -> "ok" (строка recovered). Навсегда ("off") — только h_off: доказанное
--- отсутствие API (reason "noapi") или крэш-сторож нативного вызова (reason "crash"). Только рантайм: в сейв не пишется.
--- Читать (самопроверка): rawget(_G, "KMM_Gov").health.mech[ключ] или KMM_Gov.health_list() — массив копий записей по ключу.
--- Запись: key "Модуль.механика", mod, state ("ok"|"pause"|"retry"|"off"), reason ("error"|"noapi"|"crash"|nil), err (последняя ошибка),
---   fails (отказов подряд, шаг паузы), total (отказов за сессию), oks, recovered, pause (с), retry_at / t_fail / t_ok (os.clock),
---   at_fail / at_off (os.date), desc. Время — os.clock (как у троттлинга); G.hclock можно подменить в тестах.
--- Лог debug.log: «[KMM_Gov] health <ключ>: fail #n -> pause Ns: <err>», «retry», «recovered after n fails», «OFF (<reason>): <why>»,
---   и в сводке report_s: «[KMM_Gov] health: ok N, pause K [..], off M [..]» (только если есть не-ok записи).
+---------------------------------------------------------------------------------------------- HEALTH: mechanic health registry (2026-11-15)
+-- Instead of "off until restart": a mechanic failure -> a pause growing over cfg.health.steps (60, 300, 1800 s; then the last step),
+-- after it expires one new attempt (state "retry"); success -> "ok" (line recovered). Permanent ("off") - only h_off: a proven
+-- absence of an API (reason "noapi") or the crash guard of a native call (reason "crash"). Runtime only: not written to the save.
+-- Read (self-check): rawget(_G, "KMM_Gov").health.mech[key] or KMM_Gov.health_list() - an array of copies of records by key.
+-- Record: key "Module.mechanic", mod, state ("ok"|"pause"|"retry"|"off"), reason ("error"|"noapi"|"crash"|nil), err (last error),
+--   fails (failures in a row, pause step), total (failures per session), oks, recovered, pause (s), retry_at / t_fail / t_ok (os.clock),
+--   at_fail / at_off (os.date), desc. Time - os.clock (as in throttling); G.hclock can be replaced in tests.
+-- debug.log: "[KMM_Gov] health <key>: fail #n -> pause Ns: <err>", "retry", "recovered after n fails", "OFF (<reason>): <why>",
+--   and in the report_s summary: "[KMM_Gov] health: ok N, pause K [..], off M [..]" (only if there are non-ok records).
 G.health = G.health or { v = 1, mech = {} }
 G.health.mech = G.health.mech or {}
 local function HC()
@@ -820,16 +820,16 @@ local function hrec(key)
   end
   return r
 end
-local function hstr(e)   -- до 300 байт, не разрывая символ UTF-8 (лог читают как utf-8)
+local function hstr(e)   -- up to 300 bytes, without splitting a UTF-8 character (the log is read as utf-8)
   local s = tostring(e)
   if #s > 300 then s = s:sub(1, 300):gsub("[\192-\255][\128-\191]*$", "") end
   return s
 end
-function G.h_reg(key, desc)   -- необязательно: механика видна в реестре до первого отчёта
+function G.h_reg(key, desc)   -- optional: the mechanic is visible in the registry before the first report
   local ok, r = pcall(function() local r = hrec(key); if desc then r.desc = tostring(desc) end; return r end)
   return ok and r ~= nil
 end
-function G.h_up(key)   -- можно ли запускать сейчас; пауза истекла -> одна попытка (retry)
+function G.h_up(key)   -- may it run now; pause expired -> one attempt (retry)
   local ok, res = pcall(function()
     local r = G.health.mech[key]
     if not r or r.state == "ok" or r.state == "retry" then return true end
@@ -856,7 +856,7 @@ function G.h_ok(key)
     end
   end)
 end
--- отказ: возвращает паузу в секундах; false — механика выключена навсегда (h_off); nil — сбой самого реестра (вызывающий решает сам)
+-- refusal: returns the pause in seconds; false - the mechanic is off for good (h_off); nil - the registry itself failed (the caller decides)
 function G.h_fail(key, err, desc)
   local ok, res = pcall(function()
     local r = hrec(key)
@@ -865,7 +865,7 @@ function G.h_fail(key, err, desc)
     if r.state == "off" then return false end
     local steps = HC().steps or { 60, 300, 1800 }
     local last = steps[#steps] or 1800
-    -- долго работал после восстановления -> шаг паузы заново с первого
+        -- ran long after recovery -> the pause step starts over from the first
     if r.state == "ok" and r.t_ok and r.t_fail - r.t_ok > last then r.fails = 0 end
     r.fails = r.fails + 1
     r.pause = steps[math.min(r.fails, #steps)] or last
@@ -877,8 +877,8 @@ function G.h_fail(key, err, desc)
   if ok then return res end
   return nil
 end
--- навсегда: kind "noapi" (функции нет в движке, по умолчанию), "crash" (крэш-сторож), "noeffect" (вызов есть, но не действует —
--- вердикт после нескольких замеров) и т.п.; на обычные ошибки — h_fail
+-- permanent: kind "noapi" (no function in the engine, default), "crash" (crash guard), "noeffect" (the call exists but does not act -
+-- verdict after several measurements) etc.; for ordinary errors - h_fail
 function G.h_off(key, why, kind)
   local ok = pcall(function()
     local r = hrec(key)
@@ -906,7 +906,7 @@ function G.health_list()
   end)
   return out
 end
--- обёртка: пауза -> nil, "paused"; иначе pcall(fn, ...) и отчёт ok/fail. Возвращает ok, результат (как pcall) или nil, "paused"
+-- wrapper: pause -> nil, "paused"; otherwise pcall(fn, ...) and an ok/fail report. Returns ok, result (as pcall) or nil, "paused"
 function G.h_guard(key, fn, ...)
   if not G.h_up(key) then return nil, "paused" end
   local res = { pcall(fn, ...) }

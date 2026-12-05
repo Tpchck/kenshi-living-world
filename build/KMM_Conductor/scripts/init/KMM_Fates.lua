@@ -1,17 +1,17 @@
--- KMM_Fates — судьбы героев мира (2026-11-13, «Живой мир»).
--- Дирижёр ведёт 20-40 вымышленных «героев» (наёмник, главарь банды, капитан армии, охотник за реликтами, торговец): имя, фракция, роль, тир T0..T3,
--- место (город/лагерь), репутация. Раз в игровой день часть героев делает шаг судьбы по событиям дирижёра (победы фракции) и случайности:
--- повышение тира, свой лагерь, переход во фракцию, ранение, плен (рабство), гибель (заменяется новым героем). Каждое изменение — C.emit (хроника/слухи).
--- Видимое: игрок рядом с местом героя -> KMM_Traces.request: отряд фракции тира героя идёт в город героя; лидер отряда переименовывается в имя героя
--- (Character:setName, ActivePlatoon:setName из справочника). Гибель лидера (isDead / имя лидера сменилось) -> судьба героя + хроника.
--- Состояние: S.ext.fates (в сейве дирижёра, ленивое создание, ~10 КБ). Ничего не делает на старте; всё под pcall, при ошибке модуль выключается до перезапуска.
--- S6 (2026-11-15): связки с ядром и модулями. Тяжкие дела (шина KMM_Deeds: killed/executed/captured) отряда героя против фракции
--- с законом -> награда героя у правоохранителей жертвы (h.bb/h.b, механика KMM_Outlaws: add_bounty/lawful/law), на живом лидере —
--- сразу родная награда ядра (unfairAddToBounty под крэш-сторожем Outlaws probe_call), иначе — при выходе отряда (Outlaws native_bounty).
--- Награда тает и привлекает охотников (гибель/тюрьма). Повторная встреча с игроком -> родная долгая память лидера (KMM_Nemesis remember
--- -> KMM_Native.remember_lt). Жив ли фракция и враждебность к игроку читаются из ядра (C.alive, FactionRelations) с фолбэком.
--- Своё: h.bb/h.b (персонаж ядра существует только пока отряд у игрока), h.met (лидер каждый раз новый персонаж — память ядра не переживает спавн).
--- Лог: C:/KenshiModMap/logs/fates.log. Kenshi Lua 5.1; всё — поля таблицы M (лимит локалей).
+-- KMM_Fates - fates of the world's heroes (2026-11-13, "Living world").
+-- The conductor keeps 20-40 fictional "heroes" (mercenary, gang leader, army captain, relic hunter, trader): name, faction, role, tier T0..T3,
+-- place (town/camp), reputation. Once per game day some heroes take a fate step by conductor events (faction victories) and chance:
+-- tier promotion, own camp, switching faction, wound, capture (slavery), death (replaced by a new hero). Each change is a C.emit (chronicle/rumours).
+-- Visible: the player near a hero's place -> KMM_Traces.request: a squad of the hero's tier faction goes to the hero's town; the squad leader is renamed to the hero's name
+-- (Character:setName, ActivePlatoon:setName from the reference). The leader's death (isDead / leader name changed) -> hero fate + chronicle.
+-- State: S.ext.fates (in the conductor save, lazy creation, ~10 KB). Does nothing at start; all under pcall, on an error the module switches off until restart.
+-- S6 (2026-11-15): links with the core and modules. Heavy deeds (bus KMM_Deeds: killed/executed/captured) of a hero's squad against a faction
+-- with a law -> the hero's bounty with the victim's law enforcers (h.bb/h.b, mechanic KMM_Outlaws: add_bounty/lawful/law), on a live leader -
+-- at once the core's native bounty (unfairAddToBounty under the Outlaws crash guard probe_call), otherwise - when the squad comes out (Outlaws native_bounty).
+-- The bounty melts and attracts hunters (death/prison). A repeat meeting with the player -> the leader's native long memory (KMM_Nemesis remember
+-- -> KMM_Native.remember_lt). Whether the faction is alive and its hostility to the player are read from the core (C.alive, FactionRelations) with a fallback.
+-- Own: h.bb/h.b (the core character exists only while the squad is near the player), h.met (the leader is a new character every time - the core memory does not survive a spawn).
+-- Log: C:/KenshiModMap/logs/fates.log. Kenshi Lua 5.1; everything - fields of the table M (local limit).
 -- T-003 (pillar P3, consequences stay; returned from a4f55e1^): a hero's band is a real persistent squad. It appears once,
 -- through KMM_Traces.request with keep=true (engine persistent squad, keep pool: no release by age) and a vanilla AI package
 -- by role (wandering town to town for mercenaries, traders and relic hunters; travel to the home town for chiefs and captains),
@@ -25,32 +25,32 @@ local M = { off = false, live = {}, wins = {}, subbed = false, last = -1000, pen
 
 local DEF = {
   enabled = true,
-  count = 28,            -- целевое число героев (20..40)
-  tick_s = 8,            -- реальных секунд между тиками модуля
-  step_p = 0.30,         -- доля героев, делающих шаг судьбы в игровой день
-  max_catchup = 3,       -- не больше дней за один тик (загрузка сейва)
-  max_emits_day = 5,     -- не больше событий-слухов за игровой день
-  death_p = { 0.05, 0.04, 0.03, 0.02 },   -- гибель за шаг по тиру T0..T3
+  count = 28,            -- target number of heroes (20..40)
+  tick_s = 8,            -- real seconds between module ticks
+  step_p = 0.30,         -- share of heroes taking a fate step per game day
+  max_catchup = 3,       -- no more days per tick (save load)
+  max_emits_day = 5,     -- no more rumour events per game day
+  death_p = { 0.05, 0.04, 0.03, 0.02 },   -- death per step by tier T0..T3
   capture_p = 0.03, wound_p = 0.12,
-  vis_r = 25000,         -- игрок ближе этого к месту героя -> отряд героя может появиться
-  cd_h = 48,             -- игровых часов между появлениями одного героя
-  spawn_p = 0.5,         -- шанс появления на проверке (раз в tick_s), когда все условия выполнены
-  max_live = 3,          -- одновременно наблюдаемых отрядов героев
-  pend_s = 120,          -- сек ожидания спавна заявки
-  watch_s = 1800,        -- сек наблюдения за отрядом героя
+  vis_r = 25000,         -- the player closer than this to the hero's place -> the hero's squad may appear
+  cd_h = 48,             -- game hours between appearances of one hero
+  spawn_p = 0.5,         -- chance of appearing at a check (once per tick_s) when all conditions are met
+  max_live = 3,          -- simultaneously watched hero squads
+  pend_s = 120,          -- s of waiting for a request spawn
+  watch_s = 1800,        -- s of watching a hero's squad
   log_max = 400,
-  deed_bounty = true,    -- S6: дела героя -> награда
-  deed_r = 30000,        -- дело приписывается герою фракции, чей дом ближе этого к месту дела (или живому отряду у игрока)
-  deed_day = 2,          -- дел на героя в игровой день
-  deeds_day = 6,         -- дел всех героев в игровой день
-  deed_cap = 50000,      -- потолок награды героя
-  bounty_decay = 0.01,   -- награда тает за день
-  justice_per = 1 / 400000, justice_max = 0.04,   -- охотники: шанс за шаг судьбы от награды
-  hostile_rel = -30,     -- отношение фракции героя к игроку в ядре не выше -> главарь идёт на игрока
-  memory = true, mem_day = 4,   -- родная память лидера при повторной встрече; не больше записей в игровой день
-  max_kept = 12,         -- T-003: постоянных отрядов героев в мире (пул keep Traces, nat_keep_max 16)
+  deed_bounty = true,    -- S6: hero deeds -> bounty
+  deed_r = 30000,        -- a deed is credited to the hero of the faction whose home is closer than this to the deed place (or a live squad near the player)
+  deed_day = 2,          -- deeds per hero per game day
+  deeds_day = 6,         -- deeds of all heroes per game day
+  deed_cap = 50000,      -- ceiling of a hero's bounty
+  bounty_decay = 0.01,   -- the bounty melts per day
+  justice_per = 1 / 400000, justice_max = 0.04,   -- hunters: chance per fate step from the bounty
+  hostile_rel = -30,     -- the hero's faction attitude to the player in the core is not above -> the leader goes after the player
+  memory = true, mem_day = 4,   -- the leader's native memory at a repeat meeting; no more records per game day
+  max_kept = 12,         -- T-003: permanent hero squads in the world (Traces pool keep, nat_keep_max 16)
 }
-local PKG = { mercenary = "wander", trader = "wander", relic_hunter = "wander", bandit_chief = "travel", army_captain = "travel" }   -- T-003: ванильный пакет по роли
+local PKG = { mercenary = "wander", trader = "wander", relic_hunter = "wander", bandit_chief = "travel", army_captain = "travel" }   -- T-003: vanilla package by role
 local ROLES = { "mercenary", "bandit_chief", "army_captain", "relic_hunter", "trader" }
 local ROLE_TITLE = { mercenary = "mercenary captain", bandit_chief = "bandit chief", army_captain = "army captain",
                      relic_hunter = "relic hunter", trader = "caravan master" }
@@ -69,13 +69,13 @@ function M.log(msg)
   if ok and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " ", tostring(msg), "\n"); f:close() end
   pcall(function() if KenshiLua and KenshiLua.log then KenshiLua.log(TAG .. tostring(msg)) end end)
 end
--- HEALTH (2026-11-15): отказы идут в реестр ядра KMM_Gov (ключи KMM_Fates.<механика>): пауза 1/5/30 мин и повтор вместо «до перезапуска».
--- Навсегда — только нет API в движке (noapi) или крэш-сторож (crash). Без Gov — прежнее поведение (до перезапуска).
+-- HEALTH (2026-11-15): refusals go into the KMM_Gov core registry (keys KMM_Fates.<mechanic>): pause 1/5/30 min and retry instead of "until restart".
+-- Permanent only when the engine has no API (noapi) or the crash guard fired (crash). Without Gov: old behaviour (until restart).
 local function HG() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
 local function h_up(k) local g = HG(); if not g then return true end; local ok, r = pcall(g.h_up, k); return (not ok) or r ~= false end
 local function h_ok(k) local g = HG(); if g then pcall(g.h_ok, k) end end
 local function h_off(k, why, kind) local g = HG(); if g and type(g.h_off) == "function" then pcall(g.h_off, k, why, kind) end end
--- отказ: t[f] = true; пауза реестра -> t[f .. "_p"] = ключ, вернёт секунды; без Gov -> nil (до перезапуска)
+-- refusal: t[f] = true; registry pause -> t[f .. "_p"] = key, returns seconds; without Gov -> nil (until restart)
 local function down(t, f, key, err)
   t[f] = true
   local g, p = HG(), nil
@@ -84,7 +84,7 @@ local function down(t, f, key, err)
   t[f .. "_p"] = nil
   return nil
 end
--- true = выключено сейчас; пауза истекла -> флаг снят (одна попытка)
+-- true = off now; pause expired -> flag cleared (one attempt)
 local function live(t, f)
   if not t[f] then return false end
   local key = t[f .. "_p"]
@@ -121,7 +121,7 @@ function M.hours(C)
   return M.today(C) * 24
 end
 
--- состояние -----------------------------------------------------------------------------------------------------------
+-- state -----------------------------------------------------------------------------------------------------------
 function M.F(S)
   S.ext = S.ext or {}
   local F = S.ext.fates
@@ -136,7 +136,7 @@ function M.hero_list(F)
   return out
 end
 
--- мир: города, фракции -------------------------------------------------------------------------------------------------
+-- world: towns, factions -------------------------------------------------------------------------------------------------
 function M.world(C, S, day)
   local W = M.W
   if W and W.day == day and W.S == S then return W end
@@ -186,7 +186,7 @@ function M.faction_pick(C, W, role, not_fid)
   for _, p in ipairs(best) do r = r - p[2]; if r <= 0 then return p[1] end end
   return best[#best][1]
 end
-function M.place(C, W, h)   -- город героя: свой город фракции, иначе ближайший к позиции фракции
+function M.place(C, W, h)   -- the hero's town: the faction's own town, otherwise the nearest to the faction position
   local own = W.own[h.f]
   local t
   if own and #own > 0 then t = M.pick(own)
@@ -238,7 +238,7 @@ function M.camp(h, W)
   return true
 end
 
--- события ---------------------------------------------------------------------------------------------------------------
+-- events ---------------------------------------------------------------------------------------------------------------
 function M.emit(C, W, h, typ, text, extra)
   if M.DAY_EMITS >= (M.cfg().max_emits_day or 5) then return end
   M.DAY_EMITS = M.DAY_EMITS + 1
@@ -260,24 +260,24 @@ function M.sub(C)
   end)
 end
 
--- S6: ядро и модули -----------------------------------------------------------------------------------------------------
+-- S6: core and modules -----------------------------------------------------------------------------------------------------
 function M.stat(k) M.stats[k] = (M.stats[k] or 0) + 1 end
-function M.OM()   -- механика награды KMM_Outlaws (add_bounty, lawful, probe_call, native_bounty): переиспользуем, не дублируем
+function M.OM()   -- the KMM_Outlaws bounty mechanic (add_bounty, lawful, probe_call, native_bounty): reused, not duplicated
   local O = rawget(_G, "KMM_Outlaws")
   local OM = type(O) == "table" and O._M
   if type(OM) == "table" and OM.add_bounty and OM.engine_add and OM.probe_call and OM.DEED_B and not OM.off then
     if M.om_warn then M.om_warn = nil; M.log("bounty link back: KMM_Outlaws available") end
     return OM
   end
-  -- пауза Outlaws (реестр Gov) — временно: связь вернётся сама; маркер один на каждый переход
+    -- Outlaws pause (Gov registry) - temporary: the link returns by itself; one marker per transition
   if not M.om_warn then M.om_warn = true; M.log("bounty link waits: KMM_Outlaws " .. ((type(OM) == "table") and "paused" or "not loaded")) end
   return nil
 end
-function M.alive(C, S, fid)   -- ядро дирижёра (C.alive экспортируется всегда)
+function M.alive(C, S, fid)   -- the conductor core (C.alive is always exported)
   local ok, v = pcall(C.alive, fid)
   return ok and v == true
 end
-function M.prel(C, fid)   -- отношение фракции героя к игроку: FactionRelations ядра, фолбэк — модель дирижёра (C.rel), иначе nil
+function M.prel(C, fid)   -- the hero faction's attitude to the player: the core's FactionRelations, fallback - the conductor model (C.rel), otherwise nil
   local pf = C.cfg().player_faction
   if not pf then return nil end
   local ok, v = pcall(function()
@@ -288,13 +288,13 @@ function M.prel(C, fid)   -- отношение фракции героя к и�
   if C.rel then local ok2, r = pcall(C.rel, fid, pf); if ok2 and type(r) == "number" then return r, "model" end end
   return nil
 end
-function M.hostile(C, cfg, h)   -- главарь идёт на игрока: фракция враждебна в ядре; без ядра — прежнее правило по славе
+function M.hostile(C, cfg, h)   -- the leader goes after the player: the faction is hostile in the core; without the core - the old rule by fame
   if h.r ~= "bandit_chief" then return false end
   local r = M.prel(C, h.f)
   if r ~= nil then return r <= (cfg.hostile_rel or -30) end
   return h.rep < 20
 end
-function M.deed_who(cfg, F, ev)   -- чьё дело: живой названный отряд фракции у игрока, иначе ближайший к месту герой фракции
+function M.deed_who(cfg, F, ev)   -- whose deed: a live named faction squad near the player, otherwise the faction's hero nearest to the deed place
   local best, bd
   for _, h in ipairs(M.hero_list(F)) do
     if h.f == ev.a and h.st == "a" then
@@ -308,8 +308,8 @@ function M.deed_who(cfg, F, ev)   -- чьё дело: живой названн�
   end
   return best, nil
 end
-function M.outlaw_owns(C, S, ev)   -- одно дело — одна награда: то же правило приписывания, что у KMM_Outlaws (deed_who: живая банда
-  -- или ближайший разыскиваемый фракции в deed_r); если Outlaws берёт дело себе — Fates его не трогает
+function M.outlaw_owns(C, S, ev)   -- one deed - one bounty: the same crediting rule as in KMM_Outlaws (deed_who: a live gang
+    -- or the faction's nearest wanted one within deed_r); if Outlaws takes the deed for itself - Fates does not touch it
   local O = rawget(_G, "KMM_Outlaws")
   local OM = type(O) == "table" and O._M
   if type(OM) ~= "table" or OM.off or OM.deed_off or not (OM.deed_who and OM.O and OM.cfg) then return false end
@@ -321,7 +321,7 @@ function M.outlaw_owns(C, S, ev)   -- одно дело — одна награ�
   end)
   return ok and r == true
 end
-function M.lawful(C, OM, W, fid)   -- публичный KMM_Outlaws.lawful; без данных Outlaws — города фракции / своя полиция
+function M.lawful(C, OM, W, fid)   -- public KMM_Outlaws.lawful; without Outlaws data - the faction's towns / own police
   local O = rawget(_G, "KMM_Outlaws")
   if type(O) == "table" and O.lawful then
     local ok, v = pcall(O.lawful, fid)
@@ -358,7 +358,7 @@ function M.boss(lv, p)   -- the hero, else the leader of the loaded squad
   local ok, l = pcall(function() return p:getSquadLeader() end)
   return ok and l or nil
 end
-function M.sync_S(S)   -- другой сейв/мир (T-017: новая таблица состояния или новая эпоха ворот загрузки): прошлый мир не трогаем
+function M.sync_S(S)   -- another save/world (T-017: a new state table or a new load gate epoch): do not touch the previous world
   local ep = M.epoch()
   if M.live_S ~= S or M.live_E ~= ep then
     if M.live_E ~= nil and M.live_E ~= ep then
@@ -370,7 +370,7 @@ function M.sync_S(S)   -- другой сейв/мир (T-017: новая таб
     M.live_S, M.live_E = S, ep; M.live = {}; M.pend = nil; M.W = nil
   end
 end
-function M.bounty_add(OM, h, fid, amt)   -- публичный KMM_Outlaws.add_bounty (M.OM() уже проверил модуль)
+function M.bounty_add(OM, h, fid, amt)   -- public KMM_Outlaws.add_bounty (M.OM() has already checked the module)
   return rawget(_G, "KMM_Outlaws").add_bounty(h, fid, amt)
 end
 function M.on_deed(ev)
@@ -421,12 +421,12 @@ function M.on_deed(ev)
          ev.town_name and (" near " .. ev.town_name) or "", h.n, ROLE_TITLE[h.r], tostring(C.name(h.f)), string.format(tmpl, vn), h.b),
          { b = ev.b, deed = ev.kind, bounty = h.b, status = "wanted", town_sid = ev.town_sid or h.s, town_name = ev.town_name or M.tname(W, h) })
 end
-function M.on_deed_g(ev)   -- ошибка выключает только связку дел, не модуль и не подписку побед
-  if type(ev) == "table" and ev.by_player and ev.witnessed == false then M.stat("deed_unwitnessed"); return end   -- Y1: дело игрока без свидетелей - мир о нём не знает
+function M.on_deed_g(ev)   -- an error disables only the deed link, not the module and not the victory subscription
+  if type(ev) == "table" and ev.by_player and ev.witnessed == false then M.stat("deed_unwitnessed"); return end   -- Y1: a player deed without witnesses - the world does not know of it
   local ok, err = pcall(M.on_deed, ev)
   if not ok then M.log("deed bounty " .. why_p(down(M, "deed_off", "KMM_Fates.deed_bounty", err)) .. ": " .. tostring(err)) end
 end
-function M.bounty_day(cfg, h)   -- награда тает (как у Outlaws «на дне»)
+function M.bounty_day(cfg, h)   -- the bounty melts (as in Outlaws "at the bottom")
   if not (h.b and h.b > 0 and h.bb) then return end
   local tot = 0
   for f, v in pairs(h.bb) do
@@ -436,7 +436,7 @@ function M.bounty_day(cfg, h)   -- награда тает (как у Outlaws «
   h.b = tot
   if tot <= 0 then h.b, h.bb, h.lf = nil, nil, nil end
 end
-function M.justice(C, F, W, cfg, h, day)   -- охотники за головами ядра идут на награду: гибель или тюрьма (награда закрыта)
+function M.justice(C, F, W, cfg, h, day)   -- the core's bounty hunters go after the bounty: death or prison (the bounty is closed)
   if not (h.b and h.b > 0) then return false end
   if math.random() >= math.min(cfg.justice_max, h.b * cfg.justice_per) then return false end
   M.stat("justice")
@@ -448,7 +448,7 @@ function M.justice(C, F, W, cfg, h, day)   -- охотники за голова
   h.b, h.bb, h.lf = nil, nil, nil
   return true
 end
-function M.on_meet(C, cfg, h, lv, p)   -- отряд героя у игрока: родная награда ядра + родная память лидера при повторной встрече
+function M.on_meet(C, cfg, h, lv, p)   -- the hero's squad near the player: the core's native bounty + the leader's native memory at a repeat meeting
   local leader = M.boss(lv, p)
   if not leader then return end
   if h.b and h.b > 0 and h.bb then
@@ -468,8 +468,8 @@ function M.on_meet(C, cfg, h, lv, p)   -- отряд героя у игрока:
   if M.mem_d ~= day then M.mem_d = day; M.mem_n = 0 end
   if M.mem_n >= (cfg.mem_day or 4) then M.stat("mem_capped"); return end
   local NM = rawget(_G, "KMM_Nemesis")
-  local rem = type(NM) == "table" and NM.remember   -- публичный экспорт KMM_Nemesis
-  local tag = lv.hostile and "LT_MY_INTRUDER" or "LT_FRIENDLY_AQUAINTANCE"   -- враг помнит чужака, остальные — знакомого
+  local rem = type(NM) == "table" and NM.remember   -- public export of KMM_Nemesis
+  local tag = lv.hostile and "LT_MY_INTRUDER" or "LT_FRIENDLY_AQUAINTANCE"   -- an enemy remembers a stranger, the rest - an acquaintance
   if type(rem) ~= "function" then
     if not M.mem_warn then M.mem_warn = true; M.log("memory link idle: KMM_Nemesis remember missing") end
     return
@@ -480,7 +480,7 @@ function M.on_meet(C, cfg, h, lv, p)   -- отряд героя у игрока:
   M.log(string.format("memory %s for %s (meeting #%d): %s", tag, h.n, h.met, ok and "sent" or ("error " .. tostring(err))))
 end
 
--- шаг судьбы -------------------------------------------------------------------------------------------------------------
+-- fate step -------------------------------------------------------------------------------------------------------------
 function M.remove(F, h)
   F.H["h" .. h.i] = nil; M.live["h" .. h.i] = nil
   if h.pk then   -- T-003 review S2: the band outlives its hero -> it leaves the keep pool and ages out (ext pool), the slot is not lost
@@ -495,7 +495,7 @@ function M.die(C, F, W, h, day, how)
   M.emit(C, W, h, "fate_death", string.format("%s, %s of %s, %s near %s.%s", h.n, ROLE_TITLE[h.r], fn, how, M.tname(W, h), bt),
          { status = "dead", bounty = h.b })
   M.remove(F, h)
-  M.new_hero(C, F, W, day, math.random() < 0.85 and 0 or 1)   -- замена: новое имя поднимается на место павшего
+  M.new_hero(C, F, W, day, math.random() < 0.85 and 0 or 1)   -- replacement: a new name rises in place of the fallen
   M.stats.deaths = M.stats.deaths + 1
 end
 function M.promote(C, F, W, h)
@@ -581,7 +581,7 @@ function M.kept_fate(C, F, W, cfg, h, day)
 end
 function M.fate(C, F, W, cfg, h, day)
   local S = C.state()
-  if M.kept(rawget(_G, "KMM_Traces"), h) then   -- T-003: у героя живой постоянный отряд — жизнь, смерть и плен решает ядро, модель только копит славу
+  if M.kept(rawget(_G, "KMM_Traces"), h) then   -- T-003: the hero has a live permanent squad - life, death and capture are decided by the core, the model only accumulates fame
     h.w = h.w + 1; h.rep = math.min(100, h.rep + 2)
     pcall(M.kept_fate, C, F, W, cfg, h, day)
     return
@@ -589,7 +589,7 @@ function M.fate(C, F, W, cfg, h, day)
   if not M.alive(C, S, h.f) then M.defect(C, F, W, h, "fall"); return end
   if M.justice(C, F, W, cfg, h, day) then return end
   local bonus = M.wins[h.f] or 0
-  if bonus > 0 and math.random() < 0.5 then M.wins[h.f] = bonus - 1; h.w = h.w + 1 end   -- победа фракции по событиям дирижёра
+  if bonus > 0 and math.random() < 0.5 then M.wins[h.f] = bonus - 1; h.w = h.w + 1 end   -- faction victory by conductor events
   local r = math.random()
   local pd = (cfg.death_p[h.t + 1] or 0.03)
   if r < pd then M.die(C, F, W, h, day, "was killed in battle"); return end
@@ -626,7 +626,7 @@ function M.fate(C, F, W, cfg, h, day)
   elseif h.r == "trader" and q < 0.06 then
     h.rep = math.min(100, h.rep + 3)
     M.emit(C, W, h, "fate_trade", string.format("%s the caravan master grew rich on the roads near %s.", h.n, M.tname(W, h)), { status = "trade" })
-  elseif q > 0.9 and not h.camp then M.place(C, W, h) end   -- перебрался в другой город (тихо)
+  elseif q > 0.9 and not h.camp then M.place(C, W, h) end   -- moved to another town (quietly)
 end
 function M.day_step(C, F, day)
   local S = C.state()
@@ -654,7 +654,7 @@ function M.day_step(C, F, day)
   M.stats.days = M.stats.days + 1
 end
 
--- видимое -------------------------------------------------------------------------------------------------------------
+-- visible -------------------------------------------------------------------------------------------------------------
 function M.tier_sid(W, fid, tier)
   local e = W.tr[fid]
   if not (e and e.tiers) then return nil end
@@ -679,7 +679,7 @@ function M.rename(h, lv, p)   -- p: the platoon resolved in this tick (spawn, sn
   end
   return ok2
 end
-function M.near(T, x, z, r)   -- Traces ленив: до его первого тика P = nil и near бросает ошибку - это не повод отключаться
+function M.near(T, x, z, r)   -- Traces is lazy: before its first tick P = nil and near throws an error - not a reason to switch off
   local ok, v = pcall(T.near, x, z, r)
   return ok and v == true
 end
@@ -710,14 +710,14 @@ function M.vis(C, F, W, cfg, T)
                         target = hostile and "player" or nil, keep = not hostile, persist = hostile, pkg = (not hostile) and PKG[h.r] or nil,
                         on_spawn = function(pls, _, _, keys)
                           M.sync_S(C.state())   -- T-017: the entry belongs to the world the squad was made in
-                          if M.live_S ~= S0 or F.H[id] ~= h then   -- заявка из прошлого мира/сейва или герой ушёл: его отряд снова ядра
+                          if M.live_S ~= S0 or F.H[id] ~= h then   -- a request from a previous world/save or the hero left: his squad is the core's again
                             local Tr = rawget(_G, "KMM_Traces")
                             if keys and keys[1] and type(Tr) == "table" and Tr.release then pcall(Tr.release, keys[1]) end
                             return
                           end
                           M.pend = nil
                           local pl = pls and pls[1]
-                          if not hostile then h.pk = keys and keys[1] or nil end   -- T-003: ключ постоянного отряда героя (nil — ядро не взяло); враждебная банда стареет в ext-пуле
+                          if not hostile then h.pk = keys and keys[1] or nil end   -- T-003: key of the hero's permanent squad (nil - the core did not take it); a hostile gang ages in the ext pool
                           if pl then
                             local okk, k = pcall(function() return pl:getPlatoonStringID() end)
                             local lv = { key = (okk and type(k) == "string" and k ~= "") and k or (keys and keys[1]), ep = M.epoch(),
@@ -736,13 +736,13 @@ function M.vis(C, F, W, cfg, T)
           if okq and acc then M.pend = { t = os.clock(), id = id }; M.gov("did")
           else h.sp = hrs - cfg.cd_h + 1; M.gov("why", "Traces refused the request") end   -- refused by the shared spawn budget: retry in an hour, keep the meeting
         end
-        return   -- одна заявка за тик
+        return   -- one request per tick
       end
     end
   end
   if not met then M.gov("why", "no hero due near the player") end
 end
-function M.kept(T, h)   -- T-003: у героя есть постоянный отряд в мире (ключ ещё в реестре Traces)
+function M.kept(T, h)   -- T-003: the hero has a permanent squad in the world (the key is still in the Traces registry)
   if not (h.pk and T and T.persistent) then return false end
   local ok, v = pcall(T.persistent, h.pk)
   return ok and v == true
@@ -752,7 +752,7 @@ function M.nkept(T, F)
   for _, h in pairs(F.H) do if h.st == "a" and M.kept(T, h) then n = n + 1 end end
   return n
 end
-function M.lost(C, F, W, T)   -- постоянный отряд героя ядро потеряло (погиб вне видимости / исчез из списков фракции): судьба героя
+function M.lost(C, F, W, T)   -- the core lost the hero's permanent squad (died out of sight / vanished from the faction lists): hero fate
   if not (T and T.persistent) then return end
   local ids = {}
   for id, h in pairs(F.H) do if h.pk and not M.live[id] then ids[#ids + 1] = id end end   -- review S1: M.die adds a hero; walk a copy
@@ -798,7 +798,7 @@ function M.watch(C, F, W)
   end
 end
 
--- тик -------------------------------------------------------------------------------------------------------------------
+-- tick -------------------------------------------------------------------------------------------------------------------
 function M.tick()
   if live(M, "off") then return end
   local now = os.clock()
@@ -844,14 +844,14 @@ KMM_Fates = {
   stats = function() return M.stats end,
   disabled = function() return M.off and { fates = true } or {} end,
   live = function() return M.live end,
-  keys = function()   -- T-003: ключ постоянного платуна героя -> имя героя (KMM_Diplo: вызов на поединок)
+  keys = function()   -- T-003: key of a hero's permanent platoon -> hero name (KMM_Diplo: duel challenge)
     local C = rawget(_G, "KMM_Conductor"); local S = C and C.state and C.state()
     local out = {}
     if S then for _, h in pairs(M.F(S).H) do if h.pk and h.st == "a" then out[h.pk] = h.n end end end
     return out
   end,
   _tick = function() M.last = -1000; M.tick() end,
-  -- принять героя со стороны (KMM_Outlaws: матёрый преступник нанялся во фракцию). o = { n, f, r, t, rep, x, z, s }; -> герой или nil
+    -- accept a hero from outside (KMM_Outlaws: a seasoned criminal joined a faction). o = { n, f, r, t, rep, x, z, s }; -> hero or nil
   adopt = function(o)
     if M.off or type(o) ~= "table" or not (o.n and o.f) then return nil end
     local C = rawget(_G, "KMM_Conductor"); local S = C and C.state and C.state()

@@ -1,13 +1,13 @@
--- KMM_Rumors v0 — слухи из хроники дирижёра (поток B RUMORS).
--- Источник: C:\KenshiModMap\logs\chronicle.log (контракт потока A, TSV):
+-- KMM_Rumors v0 - rumours from the conductor chronicle (stream B RUMORS).
+-- Source: C:\KenshiModMap\logs\chronicle.log (contract of stream A, TSV):
 --   game_day, event_id, event_type, town_sid, town_name, faction_attacker, faction_defender,
 --   leader_sid, leader_name, status, text
--- Доставка (то, что подтверждено рабочими примерами CK/Bloodlines или биндингами — см. docs/streams/RUMORS.md):
---   * реплика NPC рядом с игроком: Character:say(text)              [подтверждено: CKBloodlines.lua]
---   * журнал услышанного (V3):     ManagementScreen.getSingleton():addMessage(owner, msg, ML_NORMAL)   [✓код BindingsReference ManagementScreen; в игре — маркер «journal: addMessage ok»]
---   * мелочь города при входе (V4), чистые имена и слияние шума (V6), глобальная память рассказанного (V2), метрика VISIBILITY (B1)
--- Задержка: слух доступен через расстояние(событие, игрок)/NEWS_SPEED дней (0..NEWS_MAX_DAYS), крупные события быстрее, вестники (беженцы/караван рядом) — сразу.
--- Искажение: зависит от роли рассказчика (имя шаблона персонажа) и расстояния до места события.
+-- Delivery (what is confirmed by working examples CK/Bloodlines or by bindings - see docs/streams/RUMORS.md):
+--   * a line of an NPC near the player: Character:say(text)              [confirmed: CKBloodlines.lua]
+--   * the heard journal (V3):     ManagementScreen.getSingleton():addMessage(owner, msg, ML_NORMAL)   [verified in code BindingsReference ManagementScreen; in game - the marker "journal: addMessage ok"]
+--   * town small talk on entry (V4), clean names and noise merging (V6), global memory of what was told (V2), the VISIBILITY metric (B1)
+-- Delay: a rumour becomes available after distance(event, player)/NEWS_SPEED days (0..NEWS_MAX_DAYS), big events faster, heralds (refugees/a caravan nearby) - at once.
+-- Distortion: depends on the narrator's role (character template name) and the distance to the event place.
 
 -- T-003 (pillar P3, a world that remembers; returned from a4f55e1^): news of the world reach the player through vanilla speech
 -- (Character:say near the player) and the vanilla message log. "VISIBILITY events=0 shown=0" of 18.11 was not a defect of the
@@ -15,69 +15,69 @@
 -- written at saves. Now a save without a read in this session logs "VISIBILITY skipped" instead of zeros; on 17.11, with the tick on,
 -- 18.5 % of the world events reached the player. Switch: runtime_off "rumors". Log: logs/rumors.log.
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
------------------------------------------------------------------------ ПАРАМЕТРЫ
+----------------------------------------------------------------------- PARAMETERS
 local CFG = {
   CHRONICLE_PATH       = KMM_ROOT("C:/KenshiModMap/logs/chronicle.log"),
-  TOLD_PATH            = KMM_ROOT("C:/KenshiModMap/logs/rumors_told.tsv"),  -- только журнал для диагностики; рабочий список — в сейве (kmm_rumors_told)
-  LOG_PATH             = KMM_ROOT("C:/KenshiModMap/logs/rumors.log"),       -- наш лог доставки (для проверки)
-  LANG                 = "en",     -- "en" | "ru" (кириллица в пузыре реплики не проверена — игра на en_GB)
-  -- НОВОСТИ С ЗАДЕРЖКОЙ (2026-11-13): слух доступен через dist/NEWS_SPEED дней после события (0..NEWS_MAX_DAYS).
-  -- Калибровка: карта ~ +-140k ед., медиана расстояния до ближайшего города ~11k -> сосед ~0.6 дня, через полкарты ~4 дня, край-в-край 7 (предел).
-  NEWS_SPEED           = 18000,    -- единиц мира в игровой день (новость идёт со скоростью путника)
-  NEWS_MAX_DAYS        = 7,        -- потолок задержки
-  NEWS_NOCOORD_DAYS    = 1,        -- события без координат (руда, сюжет): общая задержка
-  BIG_SPEED_MULT       = { faction_fell = 4, town_captured = 3, faction_split = 2, leader_killed = 2, succession_crisis = 2, chaos_incursion = 3, faction_rise = 1.5, caravan_short = 2 },  -- крупные события идут быстрее; caravan_short: цены в городе уже растут, игроку нужно успеть к перепаду
-  WHERE_SIDE_MIN       = 1500,     -- место потери каравана дальше стольких ед. от города — к городу добавляется сторона («on the north road»); ближе — просто «near»
-  WHERE_TOWN_MAX       = 40000,    -- ближайший город дальше этого — места не называем (без точных координат и без случайных городов)
-  HERALD_RADIUS        = 4500,     -- путник (беженцы/караван из Traces.travelers) ближе стольких ед. к игроку = вестник; T-015 L1: путники появляются в 1800-3200 от игрока и идут к нему, радиус с запасом
-  HERALD_NEWS_RADIUS   = 45000,    -- вестник приносит вести о событиях не дальше стольких ед. от места, откуда он идёт
-  MAX_AGE_DAYS         = 90,       -- старше — уже не новость
-  FAR_DISTANCE         = 150000,   -- дальше — искажение +1 уровень
-  CHECK_INTERVAL_SEC   = 20,       -- как часто (реальные секунды) проверять, есть ли кому рассказать
-  TALK_RADIUS          = 900,      -- рассказчик должен быть ближе стольких единиц к персонажу игрока
-  -- B1/V2 пропускная способность: окно города TOWN_COOLDOWN_HOURS игровых часов, в нём до MAX_PER_TOWN слухов,
-  -- между слухами не меньше RUMOR_GAP_SEC реальных секунд (пузыри не налезают друг на друга)
+  TOLD_PATH            = KMM_ROOT("C:/KenshiModMap/logs/rumors_told.tsv"),  -- a diagnostic journal only; the working list is in the save (kmm_rumors_told)
+  LOG_PATH             = KMM_ROOT("C:/KenshiModMap/logs/rumors.log"),       -- our delivery log (for checking)
+  LANG                 = "en",     -- "en" | "ru" (Cyrillic in the speech bubble is not verified - the game runs on en_GB)
+    -- NEWS WITH A DELAY (2026-11-13): a rumour becomes available dist/NEWS_SPEED days after the event (0..NEWS_MAX_DAYS).
+    -- Calibration: the map is ~ +-140k units, the median distance to the nearest town ~11k -> a neighbour ~0.6 day, across half the map ~4 days, edge to edge 7 (the limit).
+  NEWS_SPEED           = 18000,    -- world units per game day (news travels at a traveller's speed)
+  NEWS_MAX_DAYS        = 7,        -- delay ceiling
+  NEWS_NOCOORD_DAYS    = 1,        -- events without coordinates (ore, story): a shared delay
+  BIG_SPEED_MULT       = { faction_fell = 4, town_captured = 3, faction_split = 2, leader_killed = 2, succession_crisis = 2, chaos_incursion = 3, faction_rise = 1.5, caravan_short = 2 },  -- big events go faster; caravan_short: prices in the town are already rising, the player needs to make it before the swing
+  WHERE_SIDE_MIN       = 1500,     -- the place of a caravan loss farther than this many units from the town - a side is added to the town ("on the north road"); closer - just "near"
+  WHERE_TOWN_MAX       = 40000,    -- the nearest town is farther than this - we do not name the place (without exact coordinates and without random towns)
+  HERALD_RADIUS        = 4500,     -- a traveller (refugees/a caravan from Traces.travelers) closer than this many units to the player = a herald; T-015 L1: travellers appear at 1800-3200 from the player and go to him, the radius with a margin
+  HERALD_NEWS_RADIUS   = 45000,    -- a herald brings news of events no farther than this many units from the place he comes from
+  MAX_AGE_DAYS         = 90,       -- older - no longer news
+  FAR_DISTANCE         = 150000,   -- farther - distortion +1 level
+  CHECK_INTERVAL_SEC   = 20,       -- how often (real seconds) to check whether there is someone to tell
+  TALK_RADIUS          = 900,      -- the narrator must be closer than this many units to the player's character
+    -- B1/V2 throughput: a town window of TOWN_COOLDOWN_HOURS game hours, up to MAX_PER_TOWN rumours in it,
+    -- between rumours at least RUMOR_GAP_SEC real seconds (bubbles do not overlap)
   TOWN_COOLDOWN_HOURS  = 8,
   MAX_PER_TOWN         = 3,
   RUMOR_GAP_SEC        = 40,
-  MAX_PER_CHECK        = 1,        -- слухов за одну проверку
-  SPEAKER_MAX_DAY      = 2,        -- один рассказчик — не больше стольких слухов за игровой день; повторный рассказчик в визите — штраф
-  -- приоритет кандидата: вес типа x свежесть x близость (близость к игроку/городу), тай-брейк — расстояние, потом свежесть
-  FRESH_DAYS           = 2,        -- свежесть = 1/(1 + возраст/FRESH_DAYS)
-  NEAR_SCALE           = 20000,    -- близость = 1/(1 + расстояние/NEAR_SCALE); без координат — 0.5
-  BIG_WEIGHT           = 3,        -- вес крупных событий (тип есть в BIG_SPEED_MULT)
-  HERALD_WEIGHT        = 1.5,      -- весть принёс путник
-  -- V6 шум: однотипные события одной пары за MERGE_DAYS сливаются в один слух (остальные помечаются рассказанными),
-  -- суточный потолок рассказанного и пониженный вес; дело самого игрока (by_player) потолком не режется
+  MAX_PER_CHECK        = 1,        -- rumours per check
+  SPEAKER_MAX_DAY      = 2,        -- one narrator - no more than this many rumours per game day; a repeat narrator in a visit - a penalty
+    -- candidate priority: type weight x freshness x proximity (proximity to the player/town), tie-break - distance, then freshness
+  FRESH_DAYS           = 2,        -- freshness = 1/(1 + age/FRESH_DAYS)
+  NEAR_SCALE           = 20000,    -- proximity = 1/(1 + distance/NEAR_SCALE); without coordinates - 0.5
+  BIG_WEIGHT           = 3,        -- weight of big events (the type is in BIG_SPEED_MULT)
+  HERALD_WEIGHT        = 1.5,      -- the news was brought by a traveller
+    -- V6 noise: same-type events of one pair within MERGE_DAYS merge into one rumour (the rest are marked as told),
+    -- a daily ceiling of what is told and a lowered weight; a deed of the player himself (by_player) is not cut by the ceiling
   MERGE_DAYS           = 1,
   NOISY                = { deed = { cap = 2, weight = 0.35 }, loot_carried = { cap = 1, weight = 0.25 },
                            road_escort = { cap = 1, weight = 0.6 }, road_wait = { cap = 1, weight = 0.8 },
-                           nemesis_contempt = { cap = 1, weight = 0.8 }, nemesis_beat_again = { cap = 1, weight = 0.8 } },   -- соперник и игрок: не чаще слуха в сутки на вид
-  -- V3 журнал услышанного: каждый сказанный слух — строка во вкладке сообщений (ManagementScreen:addMessage, ML_NORMAL)
+                           nemesis_contempt = { cap = 1, weight = 0.8 }, nemesis_beat_again = { cap = 1, weight = 0.8 } },   -- rival and player: no more than one rumour per day per kind
+    -- V3 journal of what was heard: each told rumour is a line in the messages tab (ManagementScreen:addMessage, ML_NORMAL)
   JOURNAL_ON           = true,
   JOURNAL_ECHO         = true,     -- T6: no read-back of the message tab is known, so the first journal line of a game day also goes through GameWorld:showPlayerAMessage_withLog (a second channel the player sees at the top of the screen); the log tells which one was used
   MET_WEIGHT           = 2,        -- T5: a fate of a character the player met (fate event with met) outranks other news of the same age and distance
   -- types the conductor model emits with no effect in the engine (no real mine, camp or faction behind them): not told (true = muted)
   MODEL_ONLY_MUTED     = { mine_opened = true, siege_sortie = true, goal_milestone = true, relic_forge_known = true },   -- B5: goal_milestone is a faction number only; relic_forge_known is emitted before the champion lever answers (the champion walks as relic_* news)   -- siege_sortie: only the garrison column (Traces); siege_lifted tells the outcome;   -- no event in the world behind it; faction_fell and mine_exhausted stay: Traces spawns refugees for both; settlement_founded told since exit wave 1 (Traces garrison patrol)
-  JOURNAL_MAX_DAY     = 15,       -- строк за игровой день
+  JOURNAL_MAX_DAY     = 15,       -- lines per game day
   JOURNAL_MAX_CHARS    = 200,
-  JOURNAL_QUEUE        = 6,        -- окна ещё нет (ранняя загрузка) — строки ждут
-  SHOW_IN_MESSAGE_LOG  = false,    -- фолбэк, если класса ManagementScreen нет: GameWorld:showPlayerAMessage_withLog
-  -- V4 город всегда говорит при входе: в визите не прозвучал слух — через ENTRY_DELAY_SEC местная мелочь из модели
+  JOURNAL_QUEUE        = 6,        -- no window yet (early load) - the lines wait
+  SHOW_IN_MESSAGE_LOG  = false,    -- fallback if there is no ManagementScreen class: GameWorld:showPlayerAMessage_withLog
+    -- V4 a town always speaks at entry: no rumour sounded in the visit - after ENTRY_DELAY_SEC local small talk from the model
   SMALLTALK_ON         = true,
-  ENTRY_DELAY_SEC      = 45,       -- после приветствия Nemesis (greet_delay_s 25)
-  SMALLTALK_CD_HOURS   = 6,        -- не чаще раза на город
-  NEAR_OUTLAW_R        = 25000,    -- разыскиваемый ближе к игроку — «бродит рядом»
+  ENTRY_DELAY_SEC      = 45,       -- after the Nemesis greeting (greet_delay_s 25)
+  SMALLTALK_CD_HOURS   = 6,        -- no more than once per town
+  NEAR_OUTLAW_R        = 25000,    -- a wanted man closer to the player - "roams nearby"
   NEAR_TRAVELER_R      = 15000,
-  STOCK_LOW            = 0.5,      -- полка KMM_Stock ниже доли нормы — «дорого»
-  STOCK_HIGH           = 1.4,      -- выше — «дёшево»
+  STOCK_LOW            = 0.5,      -- a KMM_Stock shelf below this share of the norm - "dear"
+  STOCK_HIGH           = 1.4,      -- above - "cheap"
   VIS_LOG_SEC          = 300,
-  -- ревью: память рассказанного в сейве не растёт годами — раз в игровой день и при сохранении удаляются записи о событиях,
-  -- которых нет в журнале дирижёра или которые старше TOLD_KEEP_DAYS, и самые старые сверх TOLD_MAX (только при источнике-дирижёре)
-  TOLD_KEEP_DAYS       = 120,      -- > MAX_AGE_DAYS: такие события слухом уже не станут
-  TOLD_MAX             = 3000,     -- ключей told + heard      -- B1 метрика: строка VISIBILITY в rumors.log не чаще (и при сохранении)
-  WRONG_OUTCOME_CHANCE = 0.3,      -- уровень искажения 2: шанс перепутать исход (убит <-> пленён / отбились <-> пал)
-  -- роль рассказчика по имени шаблона (data.name), первое совпадение; уровень: 0 точно, 1 без имён, 2 преувеличивает/путает
+    -- review: the memory of what was told in the save does not grow for years - once per game day and on save, records of events are deleted
+    -- that are not in the conductor's journal or are older than TOLD_KEEP_DAYS, and the oldest beyond TOLD_MAX (only with the conductor as the source)
+  TOLD_KEEP_DAYS       = 120,      -- > MAX_AGE_DAYS: such events will no longer become a rumour
+  TOLD_MAX             = 3000,     -- keys told + heard      -- B1 metric: the VISIBILITY line in rumors.log no more often (and on save)
+  WRONG_OUTCOME_CHANCE = 0.3,      -- distortion level 2: the chance to mix up the outcome (killed <-> captured / repelled <-> fell)
+    -- narrator role by the template name (data.name), the first match; level: 0 exact, 1 without names, 2 exaggerates/mixes up
   ROLES = {
     { match = { "barman", "bartender", "bar keeper", "innkeeper" }, level = 0, prefer = 3, kind = "barman" },
     { match = { "trader", "merchant", "caravan", "shop" },           level = 0, prefer = 2, kind = "trader" },
@@ -85,7 +85,7 @@ local CFG = {
     { match = { "bandit", "thug", "drifter", "vagrant", "beggar", "slave" }, level = 2, prefer = 1, kind = "low" },
   },
   DEFAULT_LEVEL        = 1,
-  -- B1 формы речи: вес формы по манере рассказчика (номер формы: 1 прямо, 2 слух, 3 коротко/грубо, 4 с оценкой; 5+ как 2)
+    -- B1 speech forms: the form weight by the narrator's manner (form number: 1 direct, 2 rumour, 3 short/rough, 4 with an opinion; 5+ as 2)
   MANNER = { barman = { 1, 3, 1, 3 }, trader = { 3, 1, 1, 3 }, guard = { 3, 1, 3, 1 }, low = { 1, 2, 3, 1 }, default = { 2, 3, 2, 1 } },
   -- T-015 L1: the form key is type#form@actor (the event's main faction or person); one form of one type for one actor is not
   -- repeated for FORM_COOLDOWN_DAYS game days.
@@ -107,11 +107,11 @@ local CFG = {
 
 local TAG = "[KMM_Rumors] "
 
------------------------------------------------------------------------ ТЕКСТЫ
+----------------------------------------------------------------------- TEXTS
 local T = {
   en = {
-    -- B1 формы речи (en): [1] прямо, [2] слух через третьих, [3] коротко и грубо, [4] с оценкой рассказчика, [5+] ещё слух.
-    -- Ключ формы «тип#номер»: одна форма — не чаще раза в FORM_COOLDOWN_DAYS (CFG); все формы типа заняты — слух этого типа молчит
+        -- B1 speech forms (en): [1] direct, [2] a rumour through third parties, [3] short and rough, [4] with the narrator's opinion, [5+] another rumour.
+        -- Form key "type#number": one form - no more than once per FORM_COOLDOWN_DAYS (CFG); all forms of the type are taken - a rumour of this type is silent
     leader_killed = { "%LEADER% is dead. %ATT% did the killing at %TOWN%.", "Word is %LEADER% was cut down at %TOWN%. %ATT% did it, they say.", "%LEADER%? Dead. %ATT% saw to it at %TOWN%.", "%ATT% killed %LEADER% at %TOWN%. Bold. Or stupid. We'll see which." },
     leader_captured = { "%ATT% took %LEADER% alive at %TOWN%.", "Heard %LEADER% is wearing %ATT% chains now. Taken at %TOWN%, they say.", "%LEADER% is in a cage. %ATT% hold the key.", "%ATT% caught %LEADER% at %TOWN%. Alive is worse than dead, if you ask me." },
     attack_repelled = { "%ATT% hit %TOWN% and %DEF% threw them back.", "They say %ATT% went for %TOWN%, but %DEF% held the walls.", "%ATT% tried %TOWN%. Got their teeth kicked in by %DEF%.", "%DEF% held %TOWN% against %ATT%. Good for them. Won't be the last try, though." },
@@ -189,7 +189,7 @@ local T = {
     trade_route = { "%ATT% caravans run to %TOWN% now.", "Word is %ATT% and %DEF% are doing business at %TOWN%.", "New road to %TOWN%. %ATT% trade there.", "%ATT% caravans to %TOWN%, steady trade with %DEF%. Good for everyone, for once." },
     loot_carried = { "A band of %ATT% went by, hauling loot from a fight.", "They say %ATT% are dragging plunder off a battlefield to the markets.", "%ATT% with loot. Keep away.", "%ATT% hauling plunder again. Somebody lost that fight badly." },
     base_campaign = { "%ATT% are mounting a campaign against the new Nameless settlement.", "Word is %ATT% are gathering fighters to march on the Nameless camp.", "%ATT% on the march. The Nameless are the mark.", "%ATT% mean to break what the Nameless built. I'd put up walls, if I were them." },
-    -- формы для типов без шаблона (готовый текст события %TEXT%): та же манера по номеру
+        -- forms for types without a template (the event's ready text %TEXT%): the same manner by number
     wrap = { "%TEXT%", "Word on the road: %TEXT%", "%TEXT% That's all I know.", "%TEXT% Mark my words, there's more to it." },
     cats = { food = "food", metal = "metal", weapons = "weapons", armor = "armour", med = "medicine", drugs = "drugs", lux = "luxuries", scrap = "scrap", goods = "goods" },
     some_leader = "some big shot", some_faction = "someone", far = "somewhere far to the %DIR%",
@@ -213,7 +213,7 @@ local T = {
       courier = { "A %FAC% runner went by at full tilt. Something is up." },
       traveler = { "Drifters on the road again. More every week." },
       quiet = { "Quiet week. Caravans come, caravans go.", "Nothing much happens here. That is how we like it.", "Same dust, same faces. Buy something or move on." },
-      -- бытовая болтовня (B1): без годового учёта форм, может повторяться; вес — по состоянию города (smallLines)
+            -- everyday chatter (B1): without the yearly form accounting, may repeat; weight - by the town state (smallLines)
       weather = { "Hot again. The wind just moves the dust around.", "Dust storm coming, by the look of the sky.", "Cold night last night. Couldn't sleep.",
                   "Rain? Haven't seen rain in years." },
       work = { "Long day at the workshop. My back is killing me.", "Pay's late again. Always late.", "Somebody has to haul the crates. Today it was me.",
@@ -261,7 +261,7 @@ local T = {
     warlord_rose    = { "Какой-то варлорд собирает людей — зовут себя %ATT%.", "Варлорд сколачивает банду из недовольных %DEF%." },
     chaos_cult      = { "В %TOWN% странные сектанты. Шепчут о тёмных богах.", "В %TOWN% завелась какая-то мерзость. Люди пропадают по ночам." },
     base_raid       = { "%ATT% всё говорят о новом поселении. Хотят то, что там лежит.", "%ATT% собираются ударить по поселению Безымянных." },
-    base_campaign   = { "%ATT% всё говорят о новом поселении. Хотят то, что там лежит.", "%ATT% собираются ударить по поселению Безымянных." },   -- U2: рейд-кампания движка
+    base_campaign   = { "%ATT% всё говорят о новом поселении. Хотят то, что там лежит.", "%ATT% собираются ударить по поселению Безымянных." },   -- U2: an engine campaign raid
     recruit_merc_hired   = { "%LEADER% из %ATT% нанял клинки %DEF% у %TOWN%. Бей, когда контракт кончится.", "%ATT% заплатили %DEF%, чтобы стеречь %LEADER%. Говорят, на два дня." },   -- X2
     recruit_merc_left    = { "Наёмники %DEF% ушли от %LEADER% (%ATT%). Контракт кончился.", "%LEADER% снова ходит без охраны. %DEF% ушли." },
     recruit_slave_bought = { "%ATT% купили лучшего раба в %TOWN% — %LEADER%. Другим не досталось.", "Самый крепкий в клетках %TOWN%, %LEADER%? Его первыми забрали %ATT%." },
@@ -318,16 +318,16 @@ local T = {
   },
 }
 
------------------------------------------------------------------------ СОСТОЯНИЕ
+----------------------------------------------------------------------- STATE
 local R = rawget(_G, "KMM_Rumors") or {}   -- T-003: publish with rawset (own sandbox per init script)
 rawset(_G, "KMM_Rumors", R)
-R.events = R.events or {}          -- event_id -> событие (последняя строка с этим id)
-R.order = R.order or {}            -- порядок event_id
-R.told = R.told or {}              -- "event_id|town" -> true (сказано в town); "event_id|=town" — слито с рассказанным (V6). Рассказано = любой ключ с этим id
-R.townLastHour = R.townLastHour or {}   -- начало окна города (игровые часы)
-R.townCount = R.townCount or {}         -- слухов в текущем окне города
-R.smallHour = R.smallHour or {}         -- V4: когда город последний раз говорил мелочь
-R.vstat = R.vstat or { journal = 0, small = 0, journal_fail = 0 }   -- B1 метрика (за сессию)
+R.events = R.events or {}          -- event_id -> event (the last line with this id)
+R.order = R.order or {}            -- order of event_id
+R.told = R.told or {}              -- "event_id|town" -> true (told in town); "event_id|=town" - merged with a told one (V6). Told = any key with this id
+R.townLastHour = R.townLastHour or {}   -- start of the town window (game hours)
+R.townCount = R.townCount or {}         -- rumours in the current town window
+R.smallHour = R.smallHour or {}         -- V4: when the town last said small talk
+R.vstat = R.vstat or { journal = 0, small = 0, journal_fail = 0 }   -- B1 metric (per session)
 R.fileSize = R.fileSize or -1
 R.lastCheck = R.lastCheck or 0
 
@@ -340,10 +340,10 @@ local function log(line)
   print(TAG .. line)
 end
 
--- HEALTH: отказы идут в реестр KMM_Gov (ключи KMM_Rumors.tick|map|journal|<обработчик>): пауза 60/300/1800 с и повтор; без Gov - до перезапуска.
+-- HEALTH: refusals go into the KMM_Gov registry (keys KMM_Rumors.tick|map|journal|<handler>): pause 60/300/1800 s and retry; without Gov - until restart.
 local HPK, HTR = {}, {}
 local function HG() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
--- отказ: t[f] = true; пауза реестра -> вернёт секунды (флаг снимет h_live), иначе nil
+-- refusal: t[f] = true; registry pause -> returns seconds (the flag is cleared by h_live), otherwise nil
 local function h_down(t, f, key, err)
   t[f] = true; HPK[key], HTR[key] = nil, nil
   local g, p = HG(), nil
@@ -351,7 +351,7 @@ local function h_down(t, f, key, err)
   if p then HPK[key] = true end
   return p
 end
--- true = выключено сейчас; пауза истекла -> флаг снят, одна попытка
+-- true = off now; pause expired -> flag cleared, one attempt
 local function h_live(t, f, key)
   if not t[f] then return false end
   if HPK[key] then
@@ -369,14 +369,14 @@ local function gameHours()
   return ok and h or nil
 end
 
-local function vec(v)  -- Vector3 приходит таблицей или userdata
+local function vec(v)  -- Vector3 comes as a table or userdata
   if not v then return nil end
   local ok, x, z = pcall(function() return v.x or v[1], v.z or v[3] end)
   if ok and x and z then return x, z end
   return nil
 end
 
------------------------------------------------------------------------ ХРОНИКА
+----------------------------------------------------------------------- CHRONICLE
 local function split(line)
   local t = {}
   for field in (line .. "\t"):gmatch("([^\t]*)\t") do t[#t + 1] = field end
@@ -396,7 +396,7 @@ local function readChronicle()
     if #c >= 11 and tonumber(c[1]) then
       local e = { day = tonumber(c[1]), id = c[2], type = c[3], town_sid = c[4], town = c[5], att = c[6], def = c[7],
                   leader_sid = c[8], leader = c[9], status = c[10], text = c[11] }   -- ptr: key (a name)
-      if e.type ~= "materialized" then              -- materialized = подтверждение применения, не новое событие
+      if e.type ~= "materialized" then              -- materialized = confirmation of application, not a new event
         if not R.events[e.id] then R.order[#R.order + 1] = e.id end
         R.events[e.id] = e
         n = n + 1
@@ -409,26 +409,26 @@ local function readChronicle()
   log(string.format("chronicle read: %d event lines, %d known events", n, #R.order))
 end
 
--- Источник событий текущего мира: журнал дирижёра в памяти (KMM_Conductor.state(); он живёт в сейве этого мира).
--- chronicle.log общий для всех игр, и id событий в новом мире снова начинаются с 1, поэтому файл — только запасной
--- источник, если KMM_Conductor не загружен.
+-- Source of the current world's events: the conductor's in-memory journal (KMM_Conductor.state(); it lives in this world's save).
+-- chronicle.log is shared by all games, and event ids in a new world start from 1 again, so the file is only a fallback
+-- source if KMM_Conductor is not loaded.
 local function readConductor()
   local ok, S = pcall(function() local C = rawget(_G, "KMM_Conductor"); return C and C.state and C.state() end)
   if not (ok and type(S) == "table" and type(S.events) == "table") then return false end
   local events, order = {}, {}
   for _, ev in ipairs(S.events) do
-   if not (ev.type == "deed" and ev.witnessed == false) then   -- Y1: дело игрока без свидетелей не становится слухом
+   if not (ev.type == "deed" and ev.witnessed == false) then   -- Y1: a player deed without witnesses does not become a rumour
     local id = tostring(ev.id)
     events[id] = { day = ev.day or 0, id = id, type = ev.type, town_sid = ev.town_sid or "", town = ev.town_name or "",
                    att = ev.attacker or "", def = ev.defender or "", leader_sid = ev.leader_sid or "", leader = ev.leader_name or "",   -- ptr: key (a name)
                    status = ev.status or "", cat = ev.cat or "", text = (type(ev.text) == "string" and #ev.text < 300) and ev.text or "", a = ev.a, b = ev.b, fid = ev.fid,
-                   x = tonumber(ev.x), z = tonumber(ev.z),    -- R2: точка события (место боя и т.п.) для метки на карте
+                   x = tonumber(ev.x), z = tonumber(ev.z),    -- R2: the event point (the place of a fight etc.) for a map mark
                    sender = ev.sender,    -- caravan_short: the faction that sent the lost caravan
                    again = ev.again,      -- faction_fell: this faction has fallen before, not news a second time
                    mark = ev.mark, native = ev.native,   -- what stands behind war news in the save (Conductor war_backed)
                    killer = ev.killer,    -- caravan_lost: the faction of the nearest foreign NPC at the wreck (a faction id; ev.attacker is the victim's name)
                    result = ev.result, kind = ev.kind, by_player = ev.by_player and true or nil,
-                   met = ev.met and true or nil }   -- T5: a fate of a character the player met (KMM_Fates)   -- V6: вид дела ядра (слияние однотипного шума)
+                   met = ev.met and true or nil }   -- T5: a fate of a character the player met (KMM_Fates)   -- V6: the kind of core deed (merging same-type noise)
     order[#order + 1] = id
    end
   end
@@ -436,8 +436,8 @@ local function readConductor()
   return true
 end
 
------------------------------------------------------------------------ НОВОСТИ: место события, задержка, вестники
-R.heard = R.heard or {}            -- event_id -> true: весть уже принёс вестник (сохраняется в told-списке строкой "@id")
+----------------------------------------------------------------------- NEWS: event place, delay, heralds
+R.heard = R.heard or {}            -- event_id -> true: the news was already brought by a herald (saved in the told list as the string "@id")
 
 local function townXZ(sid)
   if not sid or sid == "" then return nil end
@@ -448,7 +448,7 @@ local function townXZ(sid)
   return nil
 end
 
--- как Traces.event_xz: город события, иначе позиция фракции (b, a, fid)
+-- as Traces.event_xz: the event's town, otherwise the faction position (b, a, fid)
 local function eventXZ(e)
   local x, z = townXZ(e.town_sid)
   if x then return x, z end
@@ -465,7 +465,7 @@ local function eventXZ(e)
   return nil
 end
 
--- задержка новости (дни) от места события до точки (px,pz); без координат -> общая задержка
+-- news delay (days) from the event place to the point (px,pz); without coordinates -> a shared delay
 local function newsDelay(e, ex, ez, px, pz)
   if not (ex and px) then return CFG.NEWS_NOCOORD_DAYS, nil end
   local d = math.sqrt((ex - px) ^ 2 + (ez - pz) ^ 2)
@@ -474,7 +474,7 @@ local function newsDelay(e, ex, ez, px, pz)
   return days, d
 end
 
--- вестники: путники Traces рядом с игроком; их место-источник (город from, иначе точка выхода) знает новости в радиусе HERALD_NEWS_RADIUS
+-- heralds: Traces travellers near the player; their source place (town from, otherwise the exit point) knows the news within HERALD_NEWS_RADIUS
 R.heraldNear = R.heraldNear or {}  -- T-015 L1: platoon keys of the travellers near the player (the road speaker prefers them)
 local function scanHeralds(lx, lz)
   R.heraldNear = {}
@@ -505,7 +505,7 @@ local function scanHeralds(lx, lz)
   return n
 end
 
------------------------------------------------------------------------ ИСКАЖЕНИЕ
+----------------------------------------------------------------------- DISTORTION
 local function roleOf(ch)
   local ok, name = pcall(function() return ch.data and ch.data.name or ch:getName() end)
   name = (ok and name or ""):lower()
@@ -520,13 +520,13 @@ end
 local function direction(fromX, fromZ, toX, toZ)
   local dx, dz = toX - fromX, toZ - fromZ
   if math.abs(dx) > math.abs(dz) then return dx > 0 and "e" or "w" end
-  return dz > 0 and "s" or "n"   -- в Kenshi север — отрицательный z (не проверено; при ошибке поменять местами)
+  return dz > 0 and "s" or "n"   -- in Kenshi north is negative z (not verified; on an error swap them)
 end
 
------------------------------------------------------------------------ V6 ЧИСТЫЕ ИМЕНА: никаких иероглифов и служебных хвостов в тексте
--- Допустимы ASCII, латиница-1/расширенная (U+00A0..U+024F), типографская пунктуация (U+2010..U+2027), при LANG=ru — кириллица.
--- Прочее (CJK и т.п.) — «грязный» отрезок: в имени места имя целиком заменяется описанием («a place to the north»),
--- в готовом тексте события — только сам отрезок. Служебное: «(defunct and broken)», хвостовой номер « 103».
+----------------------------------------------------------------------- V6 CLEAN NAMES: no hieroglyphs and service tails in the text
+-- Allowed: ASCII, Latin-1/extended (U+00A0..U+024F), typographic punctuation (U+2010..U+2027), with LANG=ru - Cyrillic.
+-- The rest (CJK etc.) is a "dirty" segment: in a place name the whole name is replaced by a description ("a place to the north"),
+-- in a ready event text - only the segment itself. Service: "(defunct and broken)", a trailing number " 103".
 local function cpAt(s, i)
   local c = s:byte(i)
   if c < 0x80 then return c, 1 end
@@ -534,14 +534,14 @@ local function cpAt(s, i)
   if c >= 0xF0 then return (c % 8) * 262144 + ((b2 or 128) % 64) * 4096 + ((b3 or 128) % 64) * 64 + (b4 or 128) % 64, 4 end
   if c >= 0xE0 then return (c % 16) * 4096 + ((b2 or 128) % 64) * 64 + (b3 or 128) % 64, 3 end
   if c >= 0xC0 then return (c % 32) * 64 + (b2 or 128) % 64, 2 end
-  return 0xFFFD, 1   -- оборванный байт продолжения
+  return 0xFFFD, 1   -- a broken continuation byte
 end
 local function okCp(cp)
   if cp < 0x80 or (cp >= 0xA0 and cp <= 0x24F) or (cp >= 0x2010 and cp <= 0x2027) then return true end
   return CFG.LANG == "ru" and cp >= 0x400 and cp <= 0x4FF
 end
 local DIRTY = "\1"
-local function markDirty(s)   -- грязные символы -> \1; соседние грязные отрезки (через пробелы) -> один
+local function markDirty(s)   -- dirty characters -> \1; adjacent dirty segments (through spaces) -> one
   local out, i, n, any = {}, 1, #s, false
   while i <= n do
     local cp, len = cpAt(s, i)
@@ -553,8 +553,8 @@ local function markDirty(s)   -- грязные символы -> \1; сосед
   return r, true
 end
 local function stripService(s)
-  s = s:gsub("%s*%b()", "")       -- «(defunct and broken)» и подобные пометки редактора
-  s = s:gsub("%s+%d+$", "")       -- хвостовой номер экземпляра
+  s = s:gsub("%s*%b()", "")       -- "(defunct and broken)" and similar editor marks
+  s = s:gsub("%s+%d+$", "")       -- trailing instance number
   return (s:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 local function placeDesc(dir)
@@ -562,7 +562,7 @@ local function placeDesc(dir)
   if dir and L.dirs[dir] then return (L.place_dir:gsub("%%DIR%%", L.dirs[dir])) end
   return L.place_any
 end
--- имя места/фракции/лидера: чистое имя или fallback (описание места, «someone»...)
+-- name of a place/faction/leader: a clean name or a fallback (a place description, "someone"...)
 local function cleanName(s, fallback)
   if type(s) ~= "string" or s == "" or s == "?" then return fallback, true end
   if s:find("%.mod$") or s:find("%.base$") or s:find("^%d+%-[%w_]+%.") then return fallback, true end   -- a raw faction/record sid is not a name (T-011 A1)
@@ -579,7 +579,7 @@ local function shared(s)
   local ok, v = pcall(C.tidy, s)
   return (ok and type(v) == "string") and v or s
 end
--- готовый текст: грязные отрезки -> описание места, служебные пометки места убраны, первая буква заглавная
+-- ready text: dirty segments -> a place description, service marks of the place removed, the first letter capital
 local function cleanText(s, dir)
   if type(s) ~= "string" or s == "" then return s, false end
   local m, dirty = markDirty(s)
@@ -591,10 +591,10 @@ local function cleanText(s, dir)
   s2 = shared((s2:gsub("^%l", string.upper)))
   return s2, s2 ~= s
 end
-R.clean = { name = cleanName, text = cleanText, place = placeDesc }   -- офлайн-тест
+R.clean = { name = cleanName, text = cleanText, place = placeDesc }   -- offline test
 
--- «где»: ближайший к точке город с чистым именем (из town_info дирижёра, иначе из таблицы слухов), без точных координат наружу
--- -> имя, x, z города или nil, если города нет ближе WHERE_TOWN_MAX
+-- "where": the town nearest to a point with a clean name (from the conductor's town_info, otherwise from the rumour table), without exact coordinates outward
+-- -> name, x, z of the town or nil if there is no town closer than WHERE_TOWN_MAX
 local function nearestTown(x, z, towns)
   local best, bd, bx, bz, bsid
   local function scan(tbl, citiesOnly)
@@ -640,9 +640,9 @@ local function killText(e, level)   -- only a faction named by the event's kille
   return (L.kill:gsub("%%KILL%%", (nm:gsub("^The ", "the "):gsub("%%", "%%%%"))))
 end
 
--- слух можно сложить из события: есть шаблон, или тип внешнего модуля с готовым текстом
-local PFX = { "fate_", "relic_", "siege_", "herd", "veteran", "bounty_hunters", "slave_caravan", "famine_refugees", "outlaw_", "nemesis_", "debt_", "deed", "base_raid_", "recruit_", "settlement_", "goal_milestone", "lie_low", "gang_", "turf_", "hunger_", "predator_", "pact_" }   -- gang_/turf_/hunger_/predator_/pact_ (cohesion 30.11): падения банд, войны за территорию, смерти от голода, хищники и договоры звучат в слухах; deed: дела мира из KMM_Deeds (ядро affectRelations); B1: settlement_/goal_milestone/lie_low — готовый текст мира
-local NON_TYPE = { cats = true, dirs = true, hedge = true, small = true, wrap = true }   -- служебные таблицы текстов, не типы событий
+-- a rumour can be composed from an event: there is a template, or an external module type with a ready text
+local PFX = { "fate_", "relic_", "siege_", "herd", "veteran", "bounty_hunters", "slave_caravan", "famine_refugees", "outlaw_", "nemesis_", "debt_", "deed", "base_raid_", "recruit_", "settlement_", "goal_milestone", "lie_low", "gang_", "turf_", "hunger_", "predator_", "pact_" }   -- gang_/turf_/hunger_/predator_/pact_ (cohesion 30.11): gang falls, turf wars, deaths by hunger, predators and treaties sound in rumours; deed: world deeds from KMM_Deeds (core affectRelations); B1: settlement_/goal_milestone/lie_low - a ready world text
+local NON_TYPE = { cats = true, dirs = true, hedge = true, small = true, wrap = true }   -- service text tables, not event types
 local function doneKind(e)   -- assassin_done: one pool per result; a named pool only for a named (NPC) target
   local r = tostring(e.result)
   if r ~= "killed" and r ~= "down" and r ~= "wiped" and r ~= "gave_up" then return nil end
@@ -660,9 +660,9 @@ local function tellable(e)
   return false
 end
 
------------------------------------------------------------------------ B1 ФОРМЫ РЕЧИ: годовой учёт по ключу «тип#номер»
--- R.forms[key] = игровой день, когда форма прозвучала. Свободна, если не звучала FORM_COOLDOWN_DAYS (или время ушло назад).
--- Выбор среди свободных — с весом по манере рассказчика (CFG.MANNER). Свободных нет — слух этого типа не говорится (nil).
+----------------------------------------------------------------------- B1 SPEECH FORMS: yearly accounting by the key "type#number"
+-- R.forms[key] = the game day when the form sounded. Free if it did not sound for FORM_COOLDOWN_DAYS (or time went backward).
+-- The choice among free ones is weighted by the narrator's manner (CFG.MANNER). No free ones - a rumour of this type is not told (nil).
 R.forms = R.forms or {}
 local function formDays(key) return CFG.FORM_COOLDOWN_DAYS end
 local function formFree(key, day)
@@ -696,7 +696,7 @@ local function pickForm(n, kind, rkind, day, actor)
   for _, o in ipairs(opts) do r = r - o[2]; if r <= 0 then return o[1] end end
   return opts[#opts][1]
 end
--- учёт: форма старше своего срока (cooldown) — долой, сверх FORMS_MAX — самые старые
+-- accounting: a form older than its term (cooldown) - out, beyond FORMS_MAX - the oldest
 local function pruneForms(day)
   local keys = {}
   for k, d in pairs(R.forms) do
@@ -709,9 +709,9 @@ local function pruneForms(day)
   end
   return cut
 end
-R.formsfn = { free = formFree, pick = pickForm, prune = pruneForms, actor = actorOf, key = formKey }   -- офлайн-тест
+R.formsfn = { free = formFree, pick = pickForm, prune = pruneForms, actor = actorOf, key = formKey }   -- offline test
 
--- текст слуха: (текст, тип, ключ формы) или nil, reason ("forms_used" — все формы типа звучали за год)
+-- rumour text: (text, type, form key) or nil, reason ("forms_used" - all forms of the type sounded within a year)
 local function compose(e, level, dist, dir, merged, rkind, day)
   local L = T[CFG.LANG] or T.en
   local kind = e.type
@@ -723,9 +723,9 @@ local function compose(e, level, dist, dir, merged, rkind, day)
     if CFG.MODEL_ONLY_MUTED[kind] then kind = e.type end   -- a swap never brings a muted type back
   end
   local pool = L[kind]
-  local tail = (merged and merged > 1 and L.merged) or ""   -- V6: слитая группа однотипного шума
-  local function esc(x) return (tostring(x):gsub("%%", "%%%%")) end   -- % в подстановке gsub
-  if type(pool) ~= "table" or NON_TYPE[kind] then   -- ЖИВОЙ МИР (2026-11-13): типы внешних модулей без шаблона — готовый текст события (en) в форме-обёртке
+  local tail = (merged and merged > 1 and L.merged) or ""   -- V6: a merged group of same-type noise
+  local function esc(x) return (tostring(x):gsub("%%", "%%%%")) end   -- % in a gsub substitution
+  if type(pool) ~= "table" or NON_TYPE[kind] then   -- LIVING WORLD (2026-11-13): types of external modules without a template - the event's ready text (en) in a wrapper form
     if not tellable({ type = kind, text = e.text }) then return nil end
     local wrap = L.wrap or T.en.wrap
     local actor = actorOf(e)
@@ -746,18 +746,18 @@ local function compose(e, level, dist, dir, merged, rkind, day)
   if (level >= 2 or (dist and dist > CFG.FAR_DISTANCE)) and dir then town = L.far:gsub("%%DIR%%", L.dirs[dir]) end
   local att = cleanName(e.att, L.some_faction)
   local def = cleanName(e.def, L.some_faction)
-  if level >= 2 and math.random() < 0.5 then if math.random() < 0.5 then att = L.some_faction else def = L.some_faction end end   -- путает, кто это был
+  if level >= 2 and math.random() < 0.5 then if math.random() < 0.5 then att = L.some_faction else def = L.some_faction end end   -- mixes up who it was
   s = s:gsub("%%LEADER%%", esc(leader)):gsub("%%TOWN%%", esc(town)):gsub("%%ATT%%", esc(att)):gsub("%%DEF%%", esc(def))
   local cats = L.cats or {}
   s = s:gsub("%%CAT%%", esc(cats[e.cat or ""] or cats.goods or "goods"))
   if s:find("%%WHERE%%") then local w = whereText(e, level, dist, dir); s = s:gsub("%%WHERE%%", function() return w end) end   -- caravan_lost: near <town>, on the <side> road
   if s:find("%%KILL%%") then local k = killText(e, level); s = s:gsub("%%KILL%%", function() return k end) end
-  s = cleanText(s, dir) .. tail   -- страховка: в шаблон ничего грязного не просочилось
+  s = cleanText(s, dir) .. tail   -- insurance: nothing dirty leaked into the template
   if level >= 1 and fi ~= 2 then s = s .. L.hedge[math.random(#L.hedge)] end
   return s, kind, formKey(kind, fi, actor)
 end
 
------------------------------------------------------------------------ ДОСТАВКА
+----------------------------------------------------------------------- DELIVERY
 local function playerInTown()
   local ok, chars = pcall(function() return getPlayerInterface():getAllPlayerCharacters() end)
   if not ok or not chars then return nil end
@@ -777,8 +777,8 @@ local function townKey(town)
   return "?"
 end
 
--- V2: разные рассказчики. Рассказчик дня (имя) с SPEAKER_MAX_DAY слухами пропускается; уже говоривший в этом визите — штраф.
--- Без учёта (R.spk = nil, команды консоли) — без штрафа.
+-- V2: different narrators. The narrator of the day (name) with SPEAKER_MAX_DAY rumours is skipped; one who already spoke in this visit - a penalty.
+-- Without accounting (R.spk = nil, console commands) - no penalty.
 local function speakerName(ch)
   local ok, n = pcall(function() return ch:getName() end)
   return (ok and type(n) == "string") and n or "?"
@@ -788,10 +788,10 @@ local function speakerPenalty(ch)
   if not sp then return 0 end
   local nm = speakerName(ch)
   if (sp.n[nm] or 0) >= CFG.SPEAKER_MAX_DAY then return nil end
-  return ((R.visit and R.visit.spk[nm]) or 0) * 12000   -- больше разницы ролей (prefer x 10000): второй слух — у другого, если он есть
+  return ((R.visit and R.visit.spk[nm]) or 0) * 12000   -- more than the role difference (prefer x 10000): the second rumour - from another one, if there is one
 end
 
--- Снимок загруженных NPC (PERF): KMM_Gov.snapshot(ttl), без Gov/при ошибке — прежний обход списка (фолбэк ниже).
+-- Snapshot of loaded NPCs (PERF): KMM_Gov.snapshot(ttl), without Gov/on an error - the old walk of the list (fallback below).
 local function findSpeakerSnap(listener, lx, lz)
   local g = rawget(_G, "KMM_Gov")
   if not (g and g.snapshot) then return nil, false end
@@ -803,7 +803,7 @@ local function findSpeakerSnap(listener, lx, lz)
       local d = math.sqrt((r.x - lx) ^ 2 + (r.z - lz) ^ 2)
       if d <= CFG.TALK_RADIUS and r.town then
         local alive = true
-        pcall(function() if r.ch:isDead() then alive = false end end)   -- снимок мог устареть
+        pcall(function() if r.ch:isDead() then alive = false end end)   -- the snapshot may be stale
         local pen = alive and speakerPenalty(r.ch)
         if alive and pen then
           local level, prefer = roleOf(r.ch)
@@ -841,12 +841,12 @@ local function findSpeaker(listener)
   return best
 end
 
------------------------------------------------------------------------ V2 ГЛОБАЛЬНАЯ ПАМЯТЬ РАССКАЗАННОГО
--- R.told хранит ключи "id|town" (формат сейва прежний); рассказанным считается событие с ЛЮБЫМ ключом своего id —
--- одно событие не пересказывают в каждом новом городе. Индекс строится заново на каждой проверке (тесты и загрузка меняют R.told целиком).
--- Значение индекса: "say" — сказано, "merged" — слито с рассказанным (V6), "journal" — T-015 L1: дорога без говорящего, строка только
--- в журнале (ключ "id|~road"; в метрике видимости отдельно от сказанного), "fail" — say() упал (на экран не дошло).
--- Несколько ключей одного id: берётся старший по рангу say > merged > journal > fail.
+----------------------------------------------------------------------- V2 GLOBAL MEMORY OF WHAT WAS TOLD
+-- R.told keeps keys "id|town" (the save format is as before); an event with ANY key of its id counts as told -
+-- one event is not retold in every new town. The index is rebuilt at every check (tests and a load replace R.told whole).
+-- Index value: "say" - said, "merged" - merged with a told one (V6), "journal" - T-015 L1: a road without a speaker, the line only
+-- in the journal (key "id|~road"; in the visibility metric separately from said), "fail" - say() failed (did not reach the screen).
+-- Several keys of one id: the senior by rank is taken say > merged > journal > fail.
 local TOLD_RANK = { say = 4, merged = 3, journal = 2, fail = 1 }
 local function toldIndex()
   local idx = {}
@@ -883,14 +883,14 @@ local function sameLoss(idx)   -- -> function(e) -> true: e is the second half o
   end
 end
 
------------------------------------------------------------------------ V3 ЖУРНАЛ УСЛЫШАННОГО
--- ManagementScreen.getSingleton():addMessage(owner, msg, MessageLogColor.ML_NORMAL) — вкладка сообщений окна управления (✓код, BindingsReference ManagementScreen).
--- Окна нет (ранняя загрузка) — строка ждёт в очереди; класса нет и SHOW_IN_MESSAGE_LOG — showPlayerAMessage_withLog. Ошибка вызова выключает только журнал.
+----------------------------------------------------------------------- V3 JOURNAL OF WHAT WAS HEARD
+-- ManagementScreen.getSingleton():addMessage(owner, msg, MessageLogColor.ML_NORMAL) - the messages tab of the management window (verified in code, BindingsReference ManagementScreen).
+-- No window (early load) - the line waits in the queue; no class and SHOW_IN_MESSAGE_LOG - showPlayerAMessage_withLog. A call error disables only the journal.
 R.jq = R.jq or {}
 R.jday = R.jday or { day = -1, n = 0 }
-R.jdone = R.jdone or {}   -- id событий, записанных в журнал за сессию (KMM_Rumors.journaled — для хроники Nemesis)
--- ревью: хроника Nemesis уже записала это событие во вкладку сообщений — не дублировать. KMM_Nemesis.chronicled(event_id) -> bool;
--- нет модуля/функции или ошибка — прежнее поведение. id дирижёра — число, у нас строка: спрашиваем числом, потом строкой
+R.jdone = R.jdone or {}   -- ids of events written to the journal in the session (KMM_Rumors.journaled - for the Nemesis chronicle)
+-- review: the Nemesis chronicle has already written this event into the messages tab - do not duplicate. KMM_Nemesis.chronicled(event_id) -> bool;
+-- no module/function or an error - the old behaviour. The conductor's id is a number, ours a string: we ask with a number, then with a string
 local function chronicled(id)
   local NM = rawget(_G, "KMM_Nemesis")
   local f = type(NM) == "table" and NM.chronicled
@@ -917,7 +917,7 @@ local function journalFlush()
     return
   end
   local okS, ms = pcall(function() return MS.getSingleton() end)
-  if not (okS and ms) then return end   -- окно ещё не создано — ждём
+  if not (okS and ms) then return end   -- the window is not created yet - wait
   local col = rawget(_G, "MessageLogColor")
   local okc, c0 = pcall(function() return col and col.ML_NORMAL end)
   while #R.jq > 0 do
@@ -986,12 +986,12 @@ local function warBacked(e, quiet)   -- war news only with a squad, a campaign o
   return false
 end
 
------------------------------------------------------------------------ B1 МЕТРИКА ВИДИМОСТИ
--- Доля событий текущего мира (журнал дирижёра), дошедших до экрана через слухи (say ok), по типам.
--- Строка в rumors.log: VISIBILITY day=D events=M shown=N merged=K pct=P journal=J smalltalk=S roadj=R src=... types=type:shown/total,...
--- shown — сказано пузырём (say ok); merged — слито в сказанный слух (видно как часть его); pct = 100*(shown+merged)/events.
--- roadj — T-015 L1: события, ушедшие на дороге только в журнал (без говорящего); в shown/pct не входят.
--- types — все типы мира, по убыванию total, при равенстве по имени; shown в типе считает shown+merged.
+----------------------------------------------------------------------- B1 VISIBILITY METRIC
+-- The share of the current world's events (the conductor journal) that reached the screen through rumours (say ok), by type.
+-- A line in rumors.log: VISIBILITY day=D events=M shown=N merged=K pct=P journal=J smalltalk=S roadj=R src=... types=type:shown/total,...
+-- shown - said in a bubble (say ok); merged - merged into a told rumour (seen as part of it); pct = 100*(shown+merged)/events.
+-- roadj - T-015 L1: events that went only to the journal on the road (without a speaker); not included in shown/pct.
+-- types - all types of the world, by decreasing total, with ties by name; shown in a type counts shown+merged.
 -- T-016: pct counts over ready events (told, or tellable, allowed and past its news delay at the player's last position; a herald
 -- makes the delay 0): on game day 2 every event was still on its way and pct 0 read as a fault. events= stays all events.
 local function visibility()
@@ -1043,12 +1043,12 @@ local function visLog(force)
 end
 R.visibility = visibility
 R.muted = function(t) return CFG.MODEL_ONLY_MUTED[tostring(t)] == true end   -- Nemesis chronicle asks: a muted type is not written to the player's messages
-R.journaled = function(id) return R.jdone[tostring(id)] == true end   -- для хроники Nemesis: слух уже в журнале
+R.journaled = function(id) return R.jdone[tostring(id)] == true end   -- for the Nemesis chronicle: the rumour is already in the journal
 R.told_within = function(sec) return R.lastTellClock ~= nil and os.clock() - R.lastTellClock < (tonumber(sec) or 0) end   -- T-010: Rumors decides what the town tells; Nemesis town talk keeps silent after a rumour
 
------------------------------------------------------------------------ V4 МЕЛОЧЬ ГОРОДА: в визите не прозвучало новостей — житель говорит о местном
--- Только чтение модели: хозяин города (KMM_Conductor.town_mood/name), полки (KMM_Stock.level), разыскиваемые рядом
--- (KMM_Outlaws.wanted: o.st == "a", o.x/o.z, o.n, o.b), путники рядом (KMM_Traces.travelers). Ничего нет — «тихая неделя».
+----------------------------------------------------------------------- V4 TOWN SMALL TALK: no news sounded in the visit - a resident speaks of the local
+-- Read of the model only: the town owner (KMM_Conductor.town_mood/name), shelves (KMM_Stock.level), wanted men nearby
+-- (KMM_Outlaws.wanted: o.st == "a", o.x/o.z, o.n, o.b), travellers nearby (KMM_Traces.travelers). Nothing - "a quiet week".
 local function townSid(town)
   local ok, sid = pcall(function() local gd = town:getGameData() or town.data; return gd and gd.stringID end)
   return ok and sid or nil
@@ -1084,7 +1084,7 @@ local function smallLines(tsid, lx, lz, town)
   local opts = {}
   local function esc(x) return (tostring(x):gsub("%%", "%%%%")) end
   local C = rawget(_G, "KMM_Conductor")
-  local food, unrest, short = nil, 0, false   -- состояние города для весов бытовой болтовни
+  local food, unrest, short = nil, 0, false   -- the town state for the weights of everyday chatter
   local owner = townOwnerFid(town)
   if tsid and C and C.town_mood then
     local okm, mood = pcall(C.town_mood, tsid)
@@ -1152,8 +1152,8 @@ local function smallLines(tsid, lx, lz, town)
       end
     end
   end
-  for _, o in ipairs(opts) do o[3] = (o[1] == "owner") and 2 or 3 end   -- местное из модели — весомее болтовни
-  -- B1 бытовая болтовня: всегда есть, вес по состоянию города; годовому учёту форм не подлежит (может повторяться)
+  for _, o in ipairs(opts) do o[3] = (o[1] == "owner") and 2 or 3 end   -- the local from the model weighs more than chatter
+    -- B1 everyday chatter: always available, weight by the town state; not subject to the yearly accounting of forms (may repeat)
   local function chat(kind, w) if w > 0 and S[kind] then opts[#opts + 1] = { "chat_" .. kind, pickOne(S[kind]), w } end end
   chat("weather", 1)
   chat("work", (food and food < CFG.STOCK_LOW) and 0.5 or 1)
@@ -1175,7 +1175,7 @@ local function smallTalk(listener, tkey, tsid, now, lx, lz, town)
   for _, x in ipairs(pickFrom) do r = r - (x[3] or 1); if r <= 0 then o = x; break end end
   o = o or pickFrom[#pickFrom] or { "quiet", pickOne(L.small.quiet) }
   local speaker = findSpeaker(listener)
-  if not speaker then return nil end   -- никого рядом — повтор на следующей проверке
+  if not speaker then return nil end   -- nobody nearby - retry at the next check
   local text = cleanText(o[2])
   local okSay, errSay = pcall(function() speaker:say(text) end)
   R.smallHour[tkey] = now
@@ -1193,7 +1193,7 @@ local function collectCands(lx, lz, dayNow, o)
   local idx = toldIndex()
   local cands, groups = {}, {}
   local silent = sameLoss(idx)
-  for i = #R.order, 1, -1 do                       -- свежие события первыми
+  for i = #R.order, 1, -1 do                       -- fresh events first
     local e = R.events[R.order[i]]
     if e and not idx[tostring(e.id)] and not silent(e) and tellable(e) and captureAllowed(e) and warBacked(e) then
       local ex, ez = eventXZ(e)
@@ -1208,7 +1208,7 @@ local function collectCands(lx, lz, dayNow, o)
                                               tostring(math.floor((e.day or 0) / CFG.MERGE_DAYS)) }, "|")
         if gkey and groups[gkey] then
           local g = groups[gkey].members
-          g[#g + 1] = e.id                           -- V6: старшее однотипное событие той же пары — в группу свежего
+          g[#g + 1] = e.id                           -- V6: an older same-type event of the same pair - into the fresh one's group
         elseif not (noisy and not e.by_player and (R.noisyDay.n[e.type] or 0) >= noisy.cap) then
           local w = (noisy and not e.by_player) and noisy.weight or (CFG.BIG_SPEED_MULT[e.type] and CFG.BIG_WEIGHT) or 1
           if herald then w = w * CFG.HERALD_WEIGHT end
@@ -1222,7 +1222,7 @@ local function collectCands(lx, lz, dayNow, o)
       end
     end
   end
-  table.sort(cands, function(p, q)                 -- вес x свежесть x близость; тай-брейк — ближе, потом свежее
+  table.sort(cands, function(p, q)                 -- weight x freshness x proximity; tie-break - closer, then fresher
     if p.score ~= q.score then return p.score > q.score end
     local dp, dq = p.dist or 1e9, q.dist or 1e9
     if dp ~= dq then return dp < dq end
@@ -1240,7 +1240,7 @@ local function deliverCand(c, ctx)
   if speaker then local _; level, _, role, rkind = roleOf(speaker) end
   if dist and dist > CFG.FAR_DISTANCE then level = level + 1 end
   local text, kind, fkey = compose(e, level, dist, dir, #c.members, rkind, ctx.dayNow)
-  if not text and kind == "forms_used" then   -- B1: все формы типа заняты — берём другое событие (или мелочь города)
+  if not text and kind == "forms_used" then   -- B1: all forms of the type are taken - take another event (or town small talk)
     R.formSkip = R.formSkip or {}
     if not R.formSkip[e.id] then R.formSkip[e.id] = true; log("skip event=" .. tostring(e.id) .. " reason=forms_used type=" .. tostring(e.type)) end
   end
@@ -1251,7 +1251,7 @@ local function deliverCand(c, ctx)
   if speaker then
     okSay, errSay = pcall(function() speaker:say(text) end)
     who = speakerName(speaker)
-    if CFG.SHOW_IN_MESSAGE_LOG and rawget(_G, "ManagementScreen") then   -- прежний дубль строкой сверху (по умолчанию выкл.; журнал — V3)
+    if CFG.SHOW_IN_MESSAGE_LOG and rawget(_G, "ManagementScreen") then   -- the old duplicate by a line on top (off by default; the journal - V3)
       local L = T[CFG.LANG] or T.en
       local msg = L.msg:gsub("%%WHO%%", (tostring(who):gsub("%%", "%%%%"))):gsub("%%TEXT%%", (text:gsub("%%", "%%%%")))
       pcall(function() getGameWorld():showPlayerAMessage_withLog(msg, true) end)
@@ -1276,8 +1276,8 @@ local function deliverCand(c, ctx)
     speaker and (okSay and "ok" or tostring(errSay)) or "journal", text))
   if #c.members > 1 then log(string.format("merge kind=%s n=%d event=%s", tostring(e.type), #c.members, e.id)) end
   if okSay then
-    if fkey then R.forms[fkey] = ctx.dayNow end   -- B1: форма прозвучала — не повторять до конца её срока
-    journalAdd(e.id, speaker and who or nil, ctx.place, text, ctx.dayI)   -- V3: услышанное остаётся в журнале
+    if fkey then R.forms[fkey] = ctx.dayNow end   -- B1: the form sounded - do not repeat until the end of its term
+    journalAdd(e.id, speaker and who or nil, ctx.place, text, ctx.dayI)   -- V3: what was heard stays in the journal
   end
   return true
 end
@@ -1411,7 +1411,7 @@ local function tryTell()
   local dayI = math.floor(dayNow)
   dayState(dayNow, dayI)
   if not R.townLastHour[tkey] or now - R.townLastHour[tkey] >= CFG.TOWN_COOLDOWN_HOURS or now < R.townLastHour[tkey] then
-    R.townLastHour[tkey], R.townCount[tkey] = now, 0          -- новое окно города
+    R.townLastHour[tkey], R.townCount[tkey] = now, 0          -- a new town window
   end
   local lx, lz = vec(listener:getPosition())
   local canTell = (R.townCount[tkey] or 0) < CFG.MAX_PER_TOWN and clk - (R.lastTellClock or -1e9) >= CFG.RUMOR_GAP_SEC
@@ -1432,11 +1432,11 @@ local function tryTell()
     local okR, errR = pcall(roadTell, listener, now)
     if not okR then log("road tell failed: " .. tostring(errR)) end
   end
-  -- V4: в этом визите новостей не прозвучало — через ENTRY_DELAY_SEC после входа житель скажет о местном
+    -- V4: no news sounded in this visit - ENTRY_DELAY_SEC after entering a resident will speak of the local
   if told == 0 and CFG.SMALLTALK_ON and visit.told == 0 and not visit.small and clk - visit.t0 >= CFG.ENTRY_DELAY_SEC
      and (not R.smallHour[tkey] or now - R.smallHour[tkey] >= CFG.SMALLTALK_CD_HOURS or now < R.smallHour[tkey]) then
     local tsid = townSid(town)
-    -- приветствие Nemesis в этом визите: уже сказал — мелочь не нужна; ещё может прозвучать — ждём. Нет модуля/функции — как раньше
+        -- the Nemesis greeting in this visit: already said - small talk is not needed; may still sound - wait. No module/function - as before
     local gsaid, gpend = false, false
     local NM = rawget(_G, "KMM_Nemesis")
     if tsid and type(NM) == "table" and NM.greet_said then
@@ -1454,8 +1454,8 @@ local function tryTell()
   end
 end
 
------------------------------------------------------------------------ ТИК
--- Числа из правил: KMM_Conductor.cfg().params.rumors = { KEY = значение } (ключи CFG верхнего уровня, тот же тип). Нет — DEF выше.
+----------------------------------------------------------------------- TICK
+-- Numbers from the rules: KMM_Conductor.cfg().params.rumors = { KEY = value } (top-level CFG keys, the same type). None - DEF above.
 local function applyOverrides()
   if R.cfgApplied then return end
   local C = rawget(_G, "KMM_Conductor")
@@ -1470,7 +1470,7 @@ local function applyOverrides()
   end
   log("config: " .. n .. " overrides from conductor params.rumors")
 end
--- чистка R.told / R.heard (см. TOLD_KEEP_DAYS / TOLD_MAX). Источник не дирижёр или журнал пуст — не трогаем (нечем проверить)
+-- cleaning of R.told / R.heard (see TOLD_KEEP_DAYS / TOLD_MAX). The source is not the conductor or the journal is empty - we do not touch (nothing to check with)
 local function pruneTold(dayNow)
   if R.src ~= "conductor" or #R.order == 0 then return 0 end
   local gone, old, cap = 0, 0, 0
@@ -1499,14 +1499,14 @@ local function pruneTold(dayNow)
   if n > 0 then log(string.format("told prune: removed=%d gone=%d old=%d cap=%d kept=%d", n, gone, old, cap, math.min(#keys, CFG.TOLD_MAX))) end
   return n
 end
-R.prune = pruneTold   -- офлайн-тест
+R.prune = pruneTold   -- offline test
 
 local bindState   -- R2: defined at the save section, used by the tick
 local function resetWorld()
   R.told, R.townLastHour, R.heard, R.townCount, R.smallHour = {}, {}, {}, {}, {}
   R.visit, R.spk, R.noisyDay, R.smallLast, R.lastTellClock, R.visSig = nil, nil, nil, nil, nil, nil
   R.jq, R.jday, R.jdone, R.pruneDay = {}, { day = -1, n = 0 }, {}, nil
-  R.forms, R.formSkip, R.capSkip, R.warHeld = {}, nil, {}, {}   -- B1: учёт форм и пропусков — свой у каждого мира
+  R.forms, R.formSkip, R.capSkip, R.warHeld = {}, nil, {}, {}   -- B1: accounting of forms and skips - each world has its own
 end
 
 local function onTick()
@@ -1517,7 +1517,7 @@ local function onTick()
   R.lastCheck = t
   pcall(applyOverrides)
   local h = gameHours()
-  if h and R.lastHours and h + 12 < R.lastHours then   -- время пошло назад: новая игра / другой мир
+  if h and R.lastHours and h + 12 < R.lastHours then   -- time went backward: a new game / another world
     resetWorld()
     log(string.format("game time went back (%.1f < %.1f h) — told list reset", h, R.lastHours))
   end
@@ -1526,10 +1526,10 @@ local function onTick()
   local ok, err = pcall(function()
     if not readConductor() then readChronicle() end
     local d = h and math.floor(h / 24)
-    if d and R.pruneDay ~= d then R.pruneDay = d; pruneTold(h / 24); pruneForms(h / 24) end   -- раз в игровой день
+    if d and R.pruneDay ~= d then R.pruneDay = d; pruneTold(h / 24); pruneForms(h / 24) end   -- once per game day
     tryTell()
   end)
-  if ok and t - (R.visT or -1e9) >= CFG.VIS_LOG_SEC then R.visT = t; pcall(visLog, false) end   -- B1: метрика видимости
+  if ok and t - (R.visT or -1e9) >= CFG.VIS_LOG_SEC then R.visT = t; pcall(visLog, false) end   -- B1: the visibility metric
   if not ok then
     local m = h_msg("tick", h_down(R, "disabled", "KMM_Rumors.tick", err), err)
     log(m)
@@ -1538,7 +1538,7 @@ local function onTick()
   else h_done("KMM_Rumors.tick") end
 end
 
--- guard (как у остальных KMM-модулей): первая ошибка отключает только этот обработчик, причина → debug.log
+-- guard (like the other KMM modules): the first error disables only this handler, the reason -> debug.log
 local GUARD_OFF = {}
 local function guarded(gname, fn)
   return function(...)
@@ -1553,7 +1553,7 @@ local function guarded(gname, fn)
   end
 end
 
-if R.tickHandler then pcall(Events.off, R.tickHandler) end   -- повторная загрузка скрипта не дублирует обработчик
+if R.tickHandler then pcall(Events.off, R.tickHandler) end   -- a script reload does not duplicate the handler
 R.disabled = nil
 R.tickHandler = Events.on("GameWorld::charsUpdate", guarded("tick_hook", function(...)
   local ok, err = pcall(function(...) local G = rawget(_G, "KMM_Gov"); if G and G.run then return G.run("rumors", onTick, ...) else return onTick(...) end end, ...)
@@ -1565,14 +1565,14 @@ R.tickHandler = Events.on("GameWorld::charsUpdate", guarded("tick_hook", functio
   end
 end))
 
--- Список рассказанного живёт в сейве мира (как журнал KMM_Conductor): новая игра = пустой список, загрузка = список этого сейва.
+-- The list of what was told lives in the world's save (like the KMM_Conductor journal): a new game = an empty list, a load = the list of this save.
 -- T-003 review 2 R2: one save owner. gd.sdata strings are cut at 4095 bytes when read in KenshiLua (the cut string also skipped
 -- the file fallback), so R.told / R.heard / R.forms live in the conductor state: C.state().ext.rumors = { v, told, heard, forms }
 -- (the same tables, saved in parts by KMM_Conductor). bindState() ties them to the current world: a new world with ext.rumors ->
 -- its lists are taken; without it (an older save) -> the lists read once from the old keys at load move in. Without the conductor
 -- the old path stays (sdata key + state/<save>.rumors).
 local TOLD_KEY = "kmm_rumors_told"
-local FORMS_KEY = "kmm_rumors_forms"   -- B1: годовой учёт форм «тип#номер<TAB>день»; необязательное поле: старый сейв без него = пустой учёт
+local FORMS_KEY = "kmm_rumors_forms"   -- B1: yearly accounting of forms "type#number<TAB>day"; an optional field: an old save without it = empty accounting
 if R.saveHandler then pcall(Events.off, R.saveHandler) end
 if R.loadHandler then pcall(Events.off, R.loadHandler) end
 function R.save_ids()
@@ -1616,7 +1616,7 @@ function bindState()   -- -> "kept" | "adopted" | "moved" | nil (no conductor st
   return how
 end
 R.saveHandler = Events.on("PlayerInterface::serialise", guarded("save", function(_, gd)
-  pcall(function() local h = gameHours(); pruneTold(h and h / 24) end)   -- в сейв — только нужное
+  pcall(function() local h = gameHours(); pruneTold(h and h / 24) end)   -- into the save - only what is needed
   local okb, bound = pcall(bindState)
   if okb and bound == "kept" then   -- the conductor saves the lists; the old keys are emptied (read only once, at the load of an older save)
     pcall(function() gd.sdata[TOLD_KEY] = "" end)
@@ -1626,11 +1626,11 @@ R.saveHandler = Events.on("PlayerInterface::serialise", guarded("save", function
   end   -- no conductor, or the first bind of this world happens in this save (the conductor may have saved before): old path too
   local keys = {}
   for k in pairs(R.told) do keys[#keys + 1] = k end
-  for id in pairs(R.heard) do keys[#keys + 1] = "@" .. tostring(id) end   -- NEWS: старый код прочтёт это как безвредный ключ told
+  for id in pairs(R.heard) do keys[#keys + 1] = "@" .. tostring(id) end   -- NEWS: the old code will read this as a harmless told key
   local str = table.concat(keys, "\n")
   local ok, err = pcall(function() gd.sdata[TOLD_KEY] = str end)
   if not ok then log("serialise told list failed: " .. tostring(err)) end
-  pcall(visLog, true)   -- B1: метрика видимости на каждом сохранении
+  pcall(visLog, true)   -- B1: the visibility metric on every save
   pcall(function() local h = gameHours(); pruneForms(h and h / 24) end)
   local fl = {}
   for k, d in pairs(R.forms) do if type(d) == "number" then fl[#fl + 1] = k .. "\t" .. string.format("%.2f", d) end end
@@ -1638,7 +1638,7 @@ R.saveHandler = Events.on("PlayerInterface::serialise", guarded("save", function
   local fstr = table.concat(fl, "\n")
   local okF, errF = pcall(function() gd.sdata[FORMS_KEY] = fstr end)
   if not okF then log("serialise forms failed: " .. tostring(errF)) end
-  for _, id in ipairs(R.save_ids()) do   -- PERSIST 2026-11-13: запасная копия (загрузка sdata в игре вернула пусто)
+  for _, id in ipairs(R.save_ids()) do   -- PERSIST 2026-11-13: a backup copy (a load of sdata in game returned empty)
     local okf, f = pcall(io.open, KMM_ROOT("C:/KenshiModMap/state/") .. id .. ".rumors", "w")
     if okf and f then pcall(function() f:write(str) end); f:close() end
     local okg, g = pcall(io.open, KMM_ROOT("C:/KenshiModMap/state/") .. id .. ".rumorforms", "w")
@@ -1670,14 +1670,14 @@ R.loadHandler = Events.on("PlayerInterface::loadFromSerialise", guarded("load", 
     end
   end
   log("told list loaded from save: " .. n .. " via " .. how)
-  -- B1: учёт форм (нет поля — старый сейв: пусто)
+    -- B1: forms accounting (no field - an old save: empty)
   local okv, fv = pcall(function() return gd.sdata[FORMS_KEY] end)
   local fhow = "index"
   if not (okv and type(fv) == "string" and fv ~= "") then
     local okt, t = pcall(function() return gd.sdata:toTable() end)
     if okt and type(t) == "table" and type(t[FORMS_KEY]) == "string" then okv, fv, fhow = true, t[FORMS_KEY], "toTable" end
   end
-  if not (okv and type(fv) == "string" and fv ~= "") and how:sub(1, 5) == "file:" then   -- сейв читался из файла — и формы оттуда
+  if not (okv and type(fv) == "string" and fv ~= "") and how:sub(1, 5) == "file:" then   -- the save was read from a file - and the forms from there
     local okf, f = pcall(io.open, KMM_ROOT("C:/KenshiModMap/state/") .. how:sub(6) .. ".rumorforms", "r")
     if okf and f then local okr, fs = pcall(function() return f:read("*a") end); f:close(); if okr and type(fs) == "string" then okv, fv, fhow = true, fs, how end end
   end
@@ -1691,9 +1691,9 @@ R.loadHandler = Events.on("PlayerInterface::loadFromSerialise", guarded("load", 
   log("forms ledger loaded from save: " .. nf .. " via " .. fhow)
 end))
 
--- Отладка из консоли KenshiLua (Ctrl+Shift+L):
---   KMM_Rumors.test("text")   — ближайший NPC в городе скажет текст
---   KMM_Rumors.status()       — сколько событий знаем и рассказали
+-- Debug from the KenshiLua console (Ctrl+Shift+L):
+--   KMM_Rumors.test("text")   - the nearest NPC in a town will say the text
+--   KMM_Rumors.status()       - how many events we know and have told
 R.test = function(text)
   local listener = playerInTown()
   if not listener then return "player not in a town" end
@@ -1711,7 +1711,7 @@ end
 R.CFG = CFG
 
 R.news = { townXZ = townXZ, eventXZ = eventXZ, delay = newsDelay, heralds = scanHeralds }
-R.fn = { bind = bindState, tellable = tellable, compose = compose, small = smallLines, told = toldIndex, journal = journalFlush, vislog = visLog }   -- B1: офлайн-тест
-R.T = T   -- тексты (только читать; офлайн-тест форм)
+R.fn = { bind = bindState, tellable = tellable, compose = compose, small = smallLines, told = toldIndex, journal = journalFlush, vislog = visLog }   -- B1: offline test
+R.T = T   -- texts (read only; offline forms test)
 log("loaded v1: chronicle=" .. CFG.CHRONICLE_PATH .. " news_speed=" .. CFG.NEWS_SPEED .. " max_days=" .. CFG.NEWS_MAX_DAYS .. " lang=" .. CFG.LANG .. 
   " town_window_h=" .. CFG.TOWN_COOLDOWN_HOURS .. " per_town=" .. CFG.MAX_PER_TOWN .. " journal=" .. tostring(CFG.JOURNAL_ON) .. " smalltalk=" .. tostring(CFG.SMALLTALK_ON))

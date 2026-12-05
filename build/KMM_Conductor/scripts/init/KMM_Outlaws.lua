@@ -1,90 +1,90 @@
--- KMM_Outlaws — «живые» разыскиваемые (2026-11-14, «Живой мир»). Вместо ванильной схемы «награда = NPC, стоящий в точке карты»:
--- дирижёр ведёт 8-14 преступников. Каждый живёт в своём регионе (BIOME_GROUP по карте areasmap) и соседних — климат его банды,
--- банда = родная бродячая банда региона (BIOME_GROUP.homeless spawns / FACTION.biomes). Раз в игровой день преступник:
--- кочует по региону/соседям, рэкетирует город (награда от правоохранителей хозяина города — FACTION «legal system»), грабит караваны,
--- переходит в другую банду региона, растёт в тире (тир = шаблон отряда банды T0..T3). Мир охотится сам: шанс гибели от охотников за
--- головами/ареста растёт с наградой; из тюрьмы бегут. Павший заменяется: новое имя на плакатах (иногда его лейтенант в той же банде).
--- Видимое: игрок рядом с преступником -> KMM_Traces.request: банда идёт к городу рэкета; лидер получает имя преступника и РОДНУЮ награду
--- ядра (Character.crimes:unfairAddToBounty(фракция закона, сумма)) — её видно в окне персонажа, на неё реагируют стража и охотники ядра
--- (AI:findBounty), тело/пленника можно сдать по ванильной механике. Смерть лидера -> гибель преступника + хроника + замена.
--- S3: заспавненная банда становится постоянным отрядом ядра (сейв игры, ход вне видимости по пакету) + ванильный AI_PACKAGE миссии;
--- ключ платуна o.pk в записи — повторная встреча подхватывает тот же отряд (без дублей). T-004: постоянство, потолок (пул outlaws), отпуск и
--- сирот ведёт один реестр KMM_Traces (request{pool}, find, release, rekey); здесь остаются ключ записи, пакет и подхват. Маркеры: persistent adopt, package ok/FAIL.
--- X1: охотник несёт разыскиваемого живым у игрока -> весть outlaw_captive_carried; игрок отбил -> outlaw_captive_taken (маркеры captive *).
--- Состояние: S.ext.outlaws (сейв дирижёра, ленивое создание, ~4 КБ). Данные: build/KMM_Conductor/outlaws.json (tools/conductor/gen_outlaws.py).
--- Всё под pcall; ошибка -> модуль выключается до перезапуска; нативный вызов награды — под крэш-сторожем state/probe_bounty_add.*.
--- Лог: C:/KenshiModMap/logs/outlaws.log. Kenshi Lua 5.1; всё — поля таблицы M (лимит локалей).
+-- KMM_Outlaws - "living" wanted criminals (2026-11-14, "Living world"). Instead of the vanilla scheme "bounty = an NPC standing at a map point":
+-- the conductor keeps 8-14 criminals. Each lives in his own region (BIOME_GROUP by the areasmap) and the neighbouring ones - the climate of his gang,
+-- the gang = the region's native wandering gang (BIOME_GROUP.homeless spawns / FACTION.biomes). Once per game day a criminal:
+-- roams the region/neighbours, runs a racket on a town (bounty from the law enforcers of the town owner - FACTION "legal system"), robs caravans,
+-- moves to another gang of the region, grows in tier (tier = the gang's squad template T0..T3). The world hunts by itself: the chance of death by bounty
+-- hunters/arrest grows with the bounty; they escape from prison. The fallen is replaced: a new name on the posters (sometimes his lieutenant in the same gang).
+-- Visible: the player near a criminal -> KMM_Traces.request: the gang goes to the racket town; the leader gets the criminal's name and the core's NATIVE bounty
+-- (Character.crimes:unfairAddToBounty(law faction, amount)) - it is seen in the character window, the guards and core hunters react to it
+-- (AI:findBounty), the body/prisoner can be turned in by vanilla mechanics. The leader's death -> the criminal's death + chronicle + replacement.
+-- S3: the spawned gang becomes a permanent core squad (game save, moves out of sight by package) + a vanilla mission AI_PACKAGE;
+-- the platoon key o.pk in the record - a repeat meeting picks up the same squad (no duplicates). T-004: permanence, ceiling (pool outlaws), release and
+-- orphans are run by one KMM_Traces registry (request{pool}, find, release, rekey); what stays here is the record key, the package and the pickup. Markers: persistent adopt, package ok/FAIL.
+-- X1: a hunter carries a wanted man alive near the player -> news outlaw_captive_carried; the player took him back -> outlaw_captive_taken (markers captive *).
+-- State: S.ext.outlaws (conductor save, lazy creation, ~4 KB). Data: build/KMM_Conductor/outlaws.json (tools/conductor/gen_outlaws.py).
+-- All under pcall; an error switches the module off until restart; the native bounty call - under the crash guard state/probe_bounty_add.*.
+-- Log: C:/KenshiModMap/logs/outlaws.log. Kenshi Lua 5.1; everything - fields of the table M (local limit).
 local KMM_ROOT = (function() local okl, f = pcall(loadfile, "kmm_paths.lua"); local okc, t = pcall(function() return f and f() end); local r = okl and okc and type(t) == "table" and type(t.root) == "string" and t.root; return function(p) if r and type(p) == "string" and p:sub(1, 15) == "C:/KenshiModMap" then return r .. p:sub(16) end return p end end)()   -- T-002: repo root from scripts/kmm_paths.lua (written by the build from tools/paths.py); offline the literal stays
 local TAG = "[KMM_Outlaws] "
 local M = { off = false, live = {}, last = -1000, pend = nil, nlog = 0, DAY_EMITS = 0, PROBE = {}, adopt_t = {} }
 
 M.DEF = {
   enabled = true,
-  count = 10,            -- целевое число разыскиваемых
+  count = 10,            -- target number of wanted men
   tick_s = 9,
-  step_p = 0.55,         -- доля преступников, делающих шаг в игровой день
+  step_p = 0.55,         -- share of criminals taking a step per game day
   max_catchup = 3,
   max_emits_day = 4,
-  w_roam = 0.25, w_racket = 0.32, w_raid = 0.18, w_join = 0.025,   -- остальное — залечь на дно
-  adj_p = 0.3,           -- шанс уйти в соседний регион (не дальше соседей родного)
-  tier_b = { 4000, 12000, 30000 },   -- награда для T1/T2/T3
+  w_roam = 0.25, w_racket = 0.32, w_raid = 0.18, w_join = 0.025,   -- the rest - lie low
+  adj_p = 0.3,           -- chance to move to a neighbouring region (no farther than the neighbours of the home one)
+  tier_b = { 4000, 12000, 30000 },   -- bounty for T1/T2/T3
   justice_base = 0.004, justice_per = 1 / 250000, justice_max = 0.07,
   jail_p = 0.35, escape_p = 0.5,
-  heir_p = 0.5,          -- замена — лейтенант павшего (та же банда и регион)
-  replace_d = { 2, 6 },  -- дней до появления замены
-  racket_price_enabled = true, racket_price_days = 15,   -- пока банда держит рэкет, в городе дороже lux, food и metal (множитель: KMM_Stock tgm.racket)
-  racket_turf = true, racket_ally = 50,   -- одна запись "кто берёт деньги": город с чужой дерновой хваткой (KC.TF.taker) не доят чужие банды; держатель, с отношением от racket_ally своим
-  scatter_enabled = true, scatter_p = 0.6,   -- упадок банды: без наследника замена идёт в другую банду того же региона (новость outlaw_scattered)
-  decay = 0.01,          -- награда тает за день «на дне»
+  heir_p = 0.5,          -- the replacement is the fallen one's lieutenant (same gang and region)
+  replace_d = { 2, 6 },  -- days until the replacement appears
+  racket_price_enabled = true, racket_price_days = 15,   -- while the gang holds a racket, lux, food and metal cost more in the town (multiplier: KMM_Stock tgm.racket)
+  racket_turf = true, racket_ally = 50,   -- one record "who takes the money": a town with a foreign turf grip (KC.TF.taker) is not milked by other gangs; the holder, with relations from racket_ally to its own
+  scatter_enabled = true, scatter_p = 0.6,   -- gang decline: without an heir the replacement goes to another gang of the same region (news outlaw_scattered)
+  decay = 0.01,          -- the bounty melts per day "at the bottom"
   vis_r = 22000, cd_h = 60, spawn_p = 0.45, max_live = 2, pend_s = 120, watch_s = 1800,
   find_s = 30,   -- T-017: a persistent live gang asks the Traces registry this often
   native_bounty = true,
-  manhunt_heat = 2.5,      -- поборов в одном городе (с затуханием 15 %/день) до облавы закона
-  manhunt_days = 5, manhunt_mult = 2.5,   -- облава: столько дней правосудие в регионе сильнее
+  manhunt_heat = 2.5,      -- extortions in one town (decaying 15%/day) before a law manhunt
+  manhunt_days = 5, manhunt_mult = 2.5,   -- manhunt: justice is stronger in the region for this many days
   hire_p = 0.07,
   -- FACE (docs/ideas/face-cover.md): a covered face hinders our own recognition of a wanted outlaw (the daily justice roll). Closed
   -- head x(1 - face_cut), lower face only x(1 - face_cut_low); in a region under manhunt a masked stranger is searched: x face_hunt.
   face = true, face_cut = 0.5, face_cut_low = 0.25, face_hunt = 1.3, face_read_s = 60,
-  local_r = 45000, local_min = 2, local_p = 0.7,   -- PACE: держать 2 разыскиваемых в родных регионах рядом с игроком (новые имена — «местные»)         -- T2+ в день: нанялся во фракцию региона (уходит в KMM_Fates героем)
+  local_r = 45000, local_min = 2, local_p = 0.7,   -- PACE: keep 2 wanted men in home regions near the player (new names are "locals")         -- T2+ per day: joined a faction of the region (goes to KMM_Fates as a hero)
   sdir = KMM_ROOT("C:/KenshiModMap/state/"),
   log_max = 400,
-  -- Q2: дела банды (шина KMM_Deeds) против фракций с законом -> ванильная награда главаря растёт сама
+    -- Q2: gang deeds (bus KMM_Deeds) against factions with a law -> the leader's vanilla bounty grows by itself
   deed_bounty = true, deed_r = 30000, deed_day = 2, deed_cap = 70000,
-  hunt_goal = true,      -- патрулю облавы — ванильная цель HUNT_BOUNTIES (охота через findBounty ядра)
-  -- S3: банда/соперник — постоянный отряд ядра (постоянный отряд движка, живёт в сейве игры, вне видимости его ведёт
-  -- UnloadedPlatoonJob пакета), миссию задаёт ванильный AI_PACKAGE (Blackboard:replaceAIPackage). Ошибка -> временный отряд, как раньше.
-  persist = true, adopt_s = 60, persist_scan = 1500,   -- T-004: потолок 12 — пул outlaws в Traces (nat_outlaws_max)
+  hunt_goal = true,      -- the manhunt patrol gets the vanilla goal HUNT_BOUNTIES (hunting through the core's findBounty)
+    -- S3: the gang/rival is a permanent core squad (an engine permanent squad, lives in the game save, out of sight it is led by the
+    -- package's UnloadedPlatoonJob), the mission is set by a vanilla AI_PACKAGE (Blackboard:replaceAIPackage). Error -> a temporary squad, as before.
+  persist = true, adopt_s = 60, persist_scan = 1500,   -- T-004: ceiling 12 - the outlaws pool in Traces (nat_outlaws_max)
   pkg = true,
-  pkg_racket = "5201-gamedata.base",   -- T-007: «Patrol map (short range) LOOTING»: патруль вокруг точки спавна у стен (вне экрана PATROL_SHORTRANGE); 5504 «Patrol map: Raiders» тянул банду в город (attack enemies and neutrals)
-  racket_out = true, racket_d = 2000, racket_ring = 500,   -- T-007: рэкет снаружи: точка в racket_d от центра города (ring 1500-2500) в сторону логова
+  pkg_racket = "5201-gamedata.base",   -- T-007: "Patrol map (short range) LOOTING": a patrol around the spawn point at the walls (off screen PATROL_SHORTRANGE); 5504 "Patrol map: Raiders" pulled the gang into the town (attack enemies and neutrals)
+  racket_out = true, racket_d = 2000, racket_ring = 500,   -- T-007: racket outside: a point at racket_d from the town centre (ring 1500-2500) toward the lair
   pkg_roam = "2675-gamedata.base",     -- «Wandering from town to town» (SIG_WANDERING_TOWN_TO_TOWN, UPJOB_TRAVEL_TARGET)
-  pkg_hunt = "2957-gamedata.base",     -- «Assault target squad» (SIG_DEFEAT_SQUAD, цель = AItarget = отряд игрока)
-  -- X1: охотник несёт разыскиваемого живым рядом с игроком -> весть (outlaw_captive_carried); игрок отбил -> outlaw_captive_taken
+  pkg_hunt = "2957-gamedata.base",     -- "Assault target squad" (SIG_DEFEAT_SQUAD, target = AItarget = the player's squad)
+    -- X1: a hunter carries a wanted man alive near the player -> news (outlaw_captive_carried); the player took him back -> outlaw_captive_taken
   cap = true, cap_scan_s = 15, cap_chars = 400, cap_r = 8000, cap_day = 3, cap_track_s = 1500, cap_min_bounty = 1, cap_pcs = 16,
   cap_seen_max = 8, cap_memory = true,
-  -- B1: награда за голову глубже (раздел B1 ниже; docs/core/people.md «Награда за голову»). Своей валюты нет: всё — награда ядра.
-  b1 = true,                 -- false: B1 выключен целиком (колбэк не ставится, рост не идёт)
-  b1_settle_s = 3,           -- дело ждёт столько реальных секунд, пока ядро само выставит награду
-  b1_pend_s = 90,            -- ядро так и не выставило награду за это время -> доплаты нет (дело не наказуемо по ванили)
-  b1_dedup_s = 300,          -- одно дело (персонаж, вид, жертва) учитывается раз за столько секунд (свидетелей много)
-  b1_pend_max = 12, b1_calls_s = 120,   -- очередь дел; колбэков в секунду сверх — мимо
+    -- B1: a deeper bounty (section B1 below; docs/core/people.md "Bounty on the head"). No own currency: everything is the core's bounty.
+  b1 = true,                 -- false: B1 is off entirely (the callback is not set, no growth)
+  b1_settle_s = 3,           -- a deed waits this many real seconds while the core itself posts the bounty
+  b1_pend_s = 90,            -- the core did not post a bounty within this time -> no top-up (the deed is not punishable in vanilla)
+  b1_dedup_s = 300,          -- one deed (character, kind, victim) is counted once per this many seconds (many witnesses)
+  b1_pend_max = 12, b1_calls_s = 120,   -- deed queue; callbacks per second above that are skipped
   b1_price = { murder = 8000, terrorism = 5000, kidnapping = 4000, enslaving = 4000, escape_prison = 3500, assault_vip = 3000,
                slave_freeing = 2000, assault = 1500, stealing = 800, lockpicking = 700, looting = 600, uniform_theft = 600,
-               trespassing = 300, smuggling = 0, fencing = 0, farm_eating = 0 },   -- цена дела: ядро доплачивает разницу до неё
-  b1_add_max = 15000,        -- доплата за одно дело не больше
-  b1_recid = 0.15, b1_recid_max = 1.6,   -- каждое следующее дело перед той же фракцией дороже на 15 % (до x1.6)
-  b1_w_law = 1.6, b1_w_unique = 1.5, b1_w_trader = 1.3, b1_w_lawless = 0.25,   -- вес жертвы: страж / уникальный / торговец / без закона
-  b1_w_hungry = 0.25,        -- кража/мародёрство голодным (ванильное MedicalSystem:isReallyHungry вора): вес x — почти без доплаты
-  -- ставки b1_* правятся в rules/conductor.json params.outlaws (перекрывают эти значения ключ за ключом; нет ключа — значение отсюда)
-  b1_rate = 0.05, b1_rate_recid = 0.01, b1_rate_max = 0.10,   -- скрылся: рост в игровой день (+1 % за дело сверх первого, до 10 %)
-  b1_cap_mult = 3,           -- рост не выше x3 от честной награды (без роста)
-  b1_window = 12,            -- растёт не дольше стольких дней после последнего дела (дальше след остывает, ваниль сама гасит)
+               trespassing = 300, smuggling = 0, fencing = 0, farm_eating = 0 },   -- deed price: the core tops up the difference to it
+  b1_add_max = 15000,        -- top-up per deed no more than
+  b1_recid = 0.15, b1_recid_max = 1.6,   -- each next deed before the same faction costs 15% more (up to x1.6)
+  b1_w_law = 1.6, b1_w_unique = 1.5, b1_w_trader = 1.3, b1_w_lawless = 0.25,   -- victim weight: guard / unique / trader / without law
+  b1_w_hungry = 0.25,        -- theft/looting by a hungry one (vanilla MedicalSystem:isReallyHungry of the thief): weight x - almost no top-up
+    -- the b1_* rates are edited in rules/conductor.json params.outlaws (they override these values key by key; no key - the value from here)
+  b1_rate = 0.05, b1_rate_recid = 0.01, b1_rate_max = 0.10,   -- got away: growth per game day (+1% per deed beyond the first, up to 10%)
+  b1_cap_mult = 3,           -- growth no higher than x3 of the honest bounty (without growth)
+  b1_window = 12,            -- grows no longer than this many days after the last deed (after that the trail cools, vanilla fades it itself)
   b1_min_add = 50, b1_tiers = { 5000, 15000, 40000 }, b1_pcs = 30, b1_rec_max = 40, b1_forget_d = 30,
-  b1_npc = true,             -- тот же рост у NPC-разыскиваемых (o.b), медленнее: их награда и так растёт от дел
-  b1_npc_rate = 0.015, b1_npc_recid = 0.002, b1_npc_max = 0.04, b1_npc_window = 6, b1_npc_cap = 2,   -- кап NPC: x2 от честной
-  b1_npc_tiers = { 10000, 25000, 50000 }, b1_hunt_at = 25000,   -- порог: весть; выше b1_hunt_at — облава закона (HUNT_BOUNTIES)
+  b1_npc = true,             -- the same growth for wanted NPCs (o.b), slower: their bounty grows from deeds anyway
+  b1_npc_rate = 0.015, b1_npc_recid = 0.002, b1_npc_max = 0.04, b1_npc_window = 6, b1_npc_cap = 2,   -- NPC cap: x2 of the honest one
+  b1_npc_tiers = { 10000, 25000, 50000 }, b1_hunt_at = 25000,   -- threshold: news; above b1_hunt_at - a law manhunt (HUNT_BOUNTIES)
 }
-M.DEED_B = { killed = 600, executed = 900, captured = 450 }   -- тяжкие дела: база награды за тир
+M.DEED_B = { killed = 600, executed = 900, captured = 450 }   -- heavy deeds: base bounty per tier
 M.DEED_T = { killed = "killed people of %s", executed = "executed a prisoner of %s", captured = "took people of %s prisoner" }
 M.SYL_A = { "Ra", "Ko", "Su", "Ve", "Gri", "Ma", "Ze", "Bo", "Sha", "Dra", "Ni", "Kai", "Jo", "Ur", "Ske", "Tor", "Ya", "Lu", "Ta", "Fe", "Hak", "Oz" }
 M.SYL_B = { "r", "rr", "n", "k", "l", "d", "m", "x", "sh", "g", "v" }
@@ -93,8 +93,8 @@ M.EPI = { "the Knife", "Two-Fingers", "the Butcher", "Sandrat", "the Smiler", "C
           "the Snake", "Bonecutter", "the Debt", "Scald", "the Collector", "Mudfoot", "the Grin", "Saltcrow", "the Widow", "Blackhand" }
 M.PRIO = { outlaw_dead = true, outlaw_jailed = true, outlaw_escape = true, outlaw_hired = true, outlaw_manhunt = true, outlaw_new = true,
            outlaw_epithet = true, outlaw_scattered = true }
--- личность по делам: первое дело, ставшее привычкой, даёт заслуженное прозвище (вместо случайного с рождения) и склонность.
--- k — счётчик в o.cr, n — порог; town — в прозвище город поборов. Порядок — приоритет при одновременном пороге.
+-- personality by deeds: the first deed that became a habit gives an earned nickname (instead of a random one from birth) and a leaning.
+-- k - a counter in o.cr, n - the threshold; town - the town of extortion in the nickname. The order is the priority at a simultaneous threshold.
 M.EARN = {
   { k = "escape", n = 1, ep = { "the Unchained", "Lockbreaker", "the Slippery" } },
   { k = "evade",  n = 2, ep = { "the Ghost", "the Unhunted", "Smoke" } },
@@ -112,18 +112,18 @@ function M.log(msg)
   if ok and f then f:write(os.date("%Y-%m-%d %H:%M:%S"), " ", tostring(msg), "\n"); f:close() end
   pcall(function() if KenshiLua and KenshiLua.log then KenshiLua.log(TAG .. tostring(msg)) end end)
 end
--- HEALTH: отказы идут в реестр KMM_Gov (ключи KMM_Outlaws.module|deeds|b1|captives): пауза 60/300/1800 с и повтор вместо «до перезапуска»;
--- навсегда - только крэш-сторож (crash). Без Gov - прежнее поведение. Флаги M.off/deed_off/b1_off/cap_off остаются на время паузы.
+-- HEALTH: refusals go to the KMM_Gov registry (keys KMM_Outlaws.module|deeds|b1|captives): pause 60/300/1800 s and retry instead of "until restart";
+-- permanent - only the crash guard (crash). Without Gov - the old behaviour. The flags M.off/deed_off/b1_off/cap_off stay for the time of the pause.
 M.HPK, M.HTR = {}, {}
 function M.hgov() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
-function M.hdown(t, f, key, err)   -- t[f] = true; пауза реестра -> секунды, иначе nil
+function M.hdown(t, f, key, err)   -- t[f] = true; registry pause -> seconds, otherwise nil
   t[f] = true; M.HPK[key], M.HTR[key] = nil, nil
   local g, p = M.hgov(), nil
   if g then local ok, r = pcall(g.h_fail, key, err); if ok and type(r) == "number" then p = r end end
   if p then M.HPK[key] = true end
   return p
 end
-function M.hlive(t, f, key)   -- true = выключено сейчас; пауза истекла -> флаг снят, одна попытка
+function M.hlive(t, f, key)   -- true = off now; pause expired -> flag cleared, one attempt
   if not t[f] then return false end
   if M.HPK[key] then
     local g = M.hgov()
@@ -137,7 +137,7 @@ function M.hbad(t, f, key, what, err)
   local p = M.hdown(t, f, key, err)
   M.log(what .. (p and (" failed, retry in " .. p .. " s: ") or " disabled until restart: ") .. tostring(err))
 end
-function M.dn()   -- выключен конфигом (KMM_Gov.off, runtime_off) -> молчит и хук преступлений, не только тик
+function M.dn()   -- switched off by config (KMM_Gov.off, runtime_off) -> the crime hook is silent too, not only the tick
   local GV = rawget(_G, "KMM_Gov")
   if GV and GV.off and GV.off("outlaws") then return true end
   return M.hlive(M, "off", "KMM_Outlaws.module")
@@ -146,8 +146,8 @@ function M.fail(where, err)
   local p = M.hdown(M, "off", "KMM_Outlaws.module", err)
   M.log(p and ("failed in " .. where .. ", retry in " .. p .. " s: " .. tostring(err)) or ("disabled until restart in " .. where .. ": " .. tostring(err)))
 end
--- Конфиг: params.outlaws поверх M.DEF без копирования ключей на каждый вызов. Прокси на ту же таблицу params: чтение — params, иначе M.DEF;
--- запись в прокси уходит в params. Правка params.outlaws.X видна сразу; новая таблица params — новый прокси.
+-- Config: params.outlaws on top of M.DEF without copying keys on each call. A proxy to the same params table: reading - params, otherwise M.DEF;
+-- a write into the proxy goes to params. An edit of params.outlaws.X is visible at once; a new params table - a new proxy.
 function M.cfg()
   local ok, p = pcall(function() return KMM_Conductor.cfg().params.outlaws end)
   if not (ok and type(p) == "table") then return M.DEF end
@@ -171,7 +171,7 @@ function M.hours(C)
   return M.today(C) * 24
 end
 
--- крэш-сторож нативного вызова : lock до первого вызова в сессии; lock на старте -> .off навсегда
+-- native call crash guard : lock before the first call in a session; a lock at start -> .off for good
 function M.probe_ok(x)
   local st = M.PROBE[x]
   if st == nil then
@@ -205,7 +205,7 @@ function M.probe_call(x, fn)
   return ok
 end
 
--- данные и состояние ------------------------------------------------------------------------------------------------------
+-- data and state ------------------------------------------------------------------------------------------------------
 function M.data(C)
   if M.D ~= nil then return M.D or nil end
   local d = C.read_json("outlaws.json", KMM_ROOT("C:/KenshiModMap/build/KMM_Conductor/outlaws.json"))
@@ -243,7 +243,7 @@ function M.gthe(D, fid)   -- "the Dust Reavers"; a name that starts with "The" i
   if n == "a gang" then return n end
   return "the " .. (n:gsub("^[Tt]he ", ""))
 end
-function M.law(fid)   -- правоохранители хозяина города: FACTION «legal system» (Faction.myLawEnforcementFaction через KMM_Traces)
+function M.law(fid)   -- law enforcers of the town owner: FACTION "legal system" (Faction.myLawEnforcementFaction through KMM_Traces)
   local T = rawget(_G, "KMM_Traces")
   local ok, b = pcall(function() return T.bounty() end)
   if ok and b and b.law_of then
@@ -253,7 +253,7 @@ function M.law(fid)   -- правоохранители хозяина горо�
   return fid
 end
 
--- живая банда у игрока (T-017) -----------------------------------------------------------------------------------------------
+-- live gang near the player (T-017) -----------------------------------------------------------------------------------------------
 -- A live entry holds no engine object: M.live["o<i>"] = { key = platoon string key, hd = leader handle (a value), ep = world
 -- epoch, t, pk (persistent), named, nm (the name written on the leader), adopted }. The platoon is resolved at the call from
 -- the Gov snapshot, whose records are checked against the engine's live set (set:has); the leader from the handle. pcall does
@@ -302,10 +302,10 @@ function M.sync(S)   -- S3/H3, T-017: another save or world (new state table or 
   end
   if M.live_S ~= nil then M.log("world changed: live squads and adopt timers reset") end
   M.live, M.adopt_t, M.pend, M.live_S, M.live_E, M.cap = {}, {}, nil, S, ep, nil
-  M.b1.pend, M.b1.seen = {}, {}   -- B1: дела прошлого мира не доплачиваются
+  M.b1.pend, M.b1.seen = {}, {}   -- B1: deeds of the previous world are not topped up
 end
 
--- рождение ------------------------------------------------------------------------------------------------------------------
+-- birth ------------------------------------------------------------------------------------------------------------------
 function M.new_name(O)
   for _ = 1, 30 do
     local nm = M.pick(M.SYL_A) .. M.pick(M.SYL_B) .. M.pick(M.SYL_C) .. " " .. M.pick(M.EPI)
@@ -315,7 +315,7 @@ function M.new_name(O)
   end
   return M.pick(M.SYL_A) .. M.pick(M.SYL_C) .. " " .. M.pick(M.EPI) .. " " .. O.nid
 end
-function M.spot(D, rg)   -- точка в регионе: город (окраина) или случайная клетка региона
+function M.spot(D, rg)   -- a point in the region: a town (outskirts) or a random cell of the region
   local r = D.regions[rg]
   if not r then return nil end
   if #r.towns > 0 and (math.random() < 0.6 or #r.spots == 0) then
@@ -327,7 +327,7 @@ function M.spot(D, rg)   -- точка в регионе: город (окраи
   if #r.spots > 0 then local p = M.pick(r.spots); return p[1] + math.random(-400, 400), p[2] + math.random(-400, 400), nil end
   return nil
 end
-function M.lair_point(D, o, tw)   -- T-007: куда смотрит дорога от города к логову банды: точка региона банды, ближайшая к её прежнему месту (o.x), иначе другой город региона
+function M.lair_point(D, o, tw)   -- T-007: where the road from the town to the gang's lair points: the point of the gang's region nearest to its former place (o.x), otherwise another town of the region
   local r = D.regions[o.hr or o.r] or {}
   local best, bd
   for _, p in ipairs(r.spots or {}) do
@@ -340,7 +340,7 @@ function M.lair_point(D, o, tw)   -- T-007: куда смотрит дорога
   for _, t in ipairs(r.towns or {}) do if t.sid ~= tw.sid and t.x then return t.x, t.z end end
   return o.x, o.z
 end
-function M.racket_ring(D, cfg, o, tw)   -- -> { x, z, min, max, cx, cz, r, name } | nil: кольцо спавна рэкета снаружи стен (единственный выключатель: racket_out)
+function M.racket_ring(D, cfg, o, tw)   -- -> { x, z, min, max, cx, cz, r, name } | nil: the racket spawn ring outside the walls (the only switch: racket_out)
   if cfg.racket_out == false or not (tw and tw.x) then return nil end
   local lx, lz = M.lair_point(D, o, tw)
   local dx, dz = (lx or tw.x) - tw.x, (lz or tw.z) - tw.z
@@ -352,7 +352,7 @@ function M.racket_ring(D, cfg, o, tw)   -- -> { x, z, min, max, cx, cz, r, name 
   local d = math.max(cfg.racket_d or 2000, r + 500)
   return { x = tw.x + dx / n * d, z = tw.z + dz / n * d, min = 0, max = cfg.racket_ring or 500, cx = tw.x, cz = tw.z, r = r, name = tw.name }
 end
-function M.racket_ready(T, D, cfg, o)   -- T-007: рэкет заказываем, только когда игрок в окне загрузки у точки кольца (иначе точки спавна не будет)
+function M.racket_ready(T, D, cfg, o)   -- T-007: the racket is ordered only when the player is in the load window at a ring point (otherwise there will be no spawn point)
   if o.pg or cfg.racket_out == false or not o.s then return true end
   local tw
   for _, t in ipairs((D.regions[o.r] or {}).towns or {}) do if t.sid == o.s then tw = t; break end end
@@ -362,7 +362,7 @@ function M.racket_ready(T, D, cfg, o)   -- T-007: рэкет заказывае�
   local okw, win = pcall(T.window, ring.max + 900)
   return M.near(T, ring.x, ring.z, okw and win or 9000)
 end
-function M.local_homes(D)   -- родные регионы рядом с игроком (город региона ближе local_r): «местные» плакаты
+function M.local_homes(D)   -- home regions near the player (a region town closer than local_r): "local" posters
   local T = rawget(_G, "KMM_Traces")
   if not (T and T.near) then return {} end
   local out = {}
@@ -375,7 +375,7 @@ function M.born(C, O, D, day, rg, gang, heir_of, quiet)   -- quiet: the caller t
   if not rg then
     if #D.homes == 0 then return nil end
     local loc = M.local_homes(D)
-    local nloc = 0   -- сколько уже живёт рядом
+    local nloc = 0   -- how many already live nearby
     for _, o in pairs(O.L) do for _, nm in ipairs(loc) do if o.hr == nm then nloc = nloc + 1; break end end end
     if #loc > 0 and nloc < M.cfg().local_min and math.random() < M.cfg().local_p then rg = M.pick(loc) else rg = M.pick(D.homes) end
   end
@@ -401,9 +401,9 @@ function M.born(C, O, D, day, rg, gang, heir_of, quiet)   -- quiet: the caller t
   return o
 end
 
--- события -------------------------------------------------------------------------------------------------------------------
+-- events -------------------------------------------------------------------------------------------------------------------
 function M.emit(C, D, o, typ, text, extra)
-  local prio = M.PRIO[typ]   -- судьбоносные вести (гибель, тюрьма, найм, облава, новое имя) идут вне дневного лимита
+  local prio = M.PRIO[typ]   -- fateful news (death, prison, hire, manhunt, a new name) goes outside the daily limit
   if not prio and M.DAY_EMITS >= (M.cfg().max_emits_day or 4) then return end
   if not prio then M.DAY_EMITS = M.DAY_EMITS + 1 end
   local ev = { type = typ, a = o.g, b = o.lf, town_sid = o.s, leader_name = o.n, region = o.r, bounty = o.b, text = text }
@@ -413,16 +413,16 @@ function M.emit(C, D, o, typ, text, extra)
 end
 function M.add_bounty(o, fid, amt)
   local lf = M.law(fid)
-  if o.b > 30000 then amt = math.floor(amt * 30000 / o.b) end   -- выше 30 тыс. рост замедляется (потолок ~70 тыс., как у крупных ванильных)
+  if o.b > 30000 then amt = math.floor(amt * 30000 / o.b) end   -- above 30 thousand growth slows down (ceiling ~70 thousand, like the big vanilla ones)
   o.bb[lf] = (o.bb[lf] or 0) + amt
   o.b = o.b + amt
-  if not M.b1_esc_now then o.ld = M.cur_day or o.ld; o.dn = (o.dn or 0) + 1 end   -- B1: последнее дело и число дел (рецидив)
+  if not M.b1_esc_now then o.ld = M.cur_day or o.ld; o.dn = (o.dn or 0) + 1 end   -- B1: last deed and number of deeds (recidivism)
   local best, bv = o.lf, -1
   for f, v in pairs(o.bb) do if v > bv then best, bv = f, v end end
   o.lf = best
   return lf
 end
-function M.add_base(o, amt, deed)   -- единственная запись базовой награды извне (Nemesis: дела соперника): в o.bb и o.b, без esc и без счёта дел; процентный рост B1 считает от этой базы
+function M.add_base(o, amt, deed)   -- the only write of the base bounty from outside (Nemesis: rival's deeds): into o.bb and o.b, without esc and without a deed count; B1's percentage growth counts from this base
   amt = math.floor(tonumber(amt) or 0)
   if amt <= 0 or type(o) ~= "table" then return 0 end
   local lf = o.lf or M.law(o.g)
@@ -432,7 +432,7 @@ function M.add_base(o, amt, deed)   -- единственная запись б�
   o.bb[lf] = (o.bb[lf] or 0) + amt
   o.b = o.b + amt
   if not o.lf then o.lf = lf end
-  if deed then o.ld = M.cur_day or o.ld; o.dn = (o.dn or 0) + 1 end   -- дело соперника: след свеж, рецидив растёт (как в add_bounty)
+  if deed then o.ld = M.cur_day or o.ld; o.dn = (o.dn or 0) + 1 end   -- rival's deed: the trail is fresh, recidivism grows (as in add_bounty)
   return amt
 end
 function M.tier_check(C, D, o, cfg)
@@ -444,14 +444,14 @@ function M.tier_check(C, D, o, cfg)
     M.stats.rise = M.stats.rise + 1
   end
 end
-function M.earn(C, D, o)   -- заслуженное прозвище: один раз за жизнь; живой отряд у игрока переименовывается сразу
+function M.earn(C, D, o)   -- earned nickname: once per life; a live squad near the player is renamed at once
   if o.ek or o.st ~= "a" then return false end
   local cr = o.cr or {}
   for _, e in ipairs(M.EARN) do
     if (cr[e.k] or 0) >= e.n and (not e.town or o.rtn) then
       local base = tostring(o.n):match("^(%S+)") or tostring(o.n)
       local ep, nn
-      for _ = 1, 6 do   -- прозвище не должно совпасть с текущим именем (иначе «теперь зовут X» при том же X)
+      for _ = 1, 6 do   -- the nickname must not match the current name (otherwise "now called X" with the same X)
         ep = M.pick(e.ep)
         if e.town then ep = string.format(ep, o.rtn) end
         nn = base .. " " .. ep
@@ -468,13 +468,13 @@ function M.earn(C, D, o)   -- заслуженное прозвище: один 
   end
   return false
 end
-function M.lean(cfg, o, x)   -- привычка: заслуженное прозвище тянет к своему делу (доля lean_p шагов)
+function M.lean(cfg, o, x)   -- habit: an earned nickname pulls toward its own deed (a share lean_p of steps)
   if not o.ek or math.random() >= (cfg.lean_p or 0.15) then return x end
   if o.ek == "racket" then return cfg.w_roam + 0.001
   elseif o.ek == "raid" or o.ek == "murder" then return cfg.w_roam + cfg.w_racket + 0.001 end
-  return x   -- «Призрак»/«Беглец» — своя поблажка в justice/escape; «Перебежчик» — только имя
+  return x   -- "Ghost"/"Unchained" - their own indulgence in justice/escape; "Turncoat" - only a name
 end
-function M.cluster(D, o)   -- куда можно кочевать: родной регион и его соседи (климат банды)
+function M.cluster(D, o)   -- where one can roam: the home region and its neighbours (the gang's climate)
   local h = D.regions[o.hr]
   local ok = { [o.hr] = true }
   if h then for _, a in ipairs(h.adj) do if D.regions[a] then ok[a] = true end end end
@@ -498,7 +498,7 @@ function M.act(C, O, D, cfg, o, day)
       local okr = M.cluster(D, o)
       local cand = {}
       for _, a in ipairs(r.adj) do if okr[a] then cand[#cand + 1] = a end end
-      if o.r ~= o.hr then cand[#cand + 1] = o.hr; cand[#cand + 1] = o.hr end   -- тянет домой
+      if o.r ~= o.hr then cand[#cand + 1] = o.hr; cand[#cand + 1] = o.hr end   -- pulls home
       if #cand > 0 then nr = M.pick(cand) end
     end
     local nx, nz, ns = M.spot(D, nr)
@@ -512,7 +512,7 @@ function M.act(C, O, D, cfg, o, day)
     M.stats.roam = M.stats.roam + 1
   elseif x < cfg.w_roam + cfg.w_racket and #r.towns > 0 then
     local t
-    if o.rt and math.random() < 0.7 then   -- рэкет — регулярная дань: чаще всего свой «подопечный» город
+    if o.rt and math.random() < 0.7 then   -- a racket is a regular tribute: most often its own "ward" town
       for _, x2 in ipairs(r.towns) do if x2.sid == o.rt then t = x2; break end end
     end
     t = t or M.pick(r.towns)
@@ -527,13 +527,13 @@ function M.act(C, O, D, cfg, o, day)
       local amt = math.random(2, 6) * 100 * (o.t + 1)
       M.add_bounty(o, t.fid, amt)
       o.cr.racket = (o.cr.racket or 0) + 1
-      if C.stock_spend then   -- поборы — настоящий убыток склада города (KMM_Stock): роскошь и еда уходят банде
+      if C.stock_spend then   -- extortions are a real loss of the town store (KMM_Stock): luxury and food go to the gang
         pcall(C.stock_spend, t.sid, "lux", (cfg.racket_lux or 0.04) * (o.t + 1))
         pcall(C.stock_spend, t.sid, "food", (cfg.racket_food or 0.02) * (o.t + 1))
       end
       pcall(M.racket_mark, cfg, o, t.sid, day, taker)
       o.s, o.x, o.z = t.sid, t.x + math.random(-2500, 2500), t.z + math.random(-2500, 2500)
-      O.heat[t.sid] = (O.heat[t.sid] or 0) + (o.ek == "racket" and 0.5 or 1)   -- «Хозяин» города: дань привычная, терпят дольше
+      O.heat[t.sid] = (O.heat[t.sid] or 0) + (o.ek == "racket" and 0.5 or 1)   -- town "Landlord": the tribute is habitual, they put up with it longer
       if O.heat[t.sid] >= cfg.manhunt_heat and not O.hunt[t.sid] then M.manhunt(C, O, D, cfg, t, o, day) end
       if newtown or o.t >= 2 or math.random() < 0.25 then M.emit(C, D, o, "outlaw_racket", string.format("%s of %s is shaking down traders in %s. Bounty now %d cats.", o.n, M.gthe(D, o.g), t.name, o.b),
              { town_sid = t.sid, town_name = t.name, b = t.fid }) end
@@ -566,7 +566,7 @@ function M.act(C, O, D, cfg, o, day)
       M.stats.join = M.stats.join + 1
     end
   else
-    o.b = math.floor(o.b * (1 - cfg.decay))   -- залёг на дно: память закона слабеет
+    o.b = math.floor(o.b * (1 - cfg.decay))   -- lay low: the law's memory weakens
     for f, v in pairs(o.bb) do o.bb[f] = math.floor(v * (1 - cfg.decay)) end
     if o.esc then o.esc = math.floor(o.esc * (1 - cfg.decay)) end
   end
@@ -574,8 +574,8 @@ function M.act(C, O, D, cfg, o, day)
   M.earn(C, D, o)
 end
 
--- ответ закона и найм ---------------------------------------------------------------------------------------------------------------
-function M.manhunt(C, O, D, cfg, t, o, day)   -- город устал платить: его правоохранители объявляют облаву в регионе
+-- law response and hire ---------------------------------------------------------------------------------------------------------------
+function M.manhunt(C, O, D, cfg, t, o, day)   -- the town is tired of paying: its law enforcers declare a manhunt in the region
   local lf = M.law(t.fid)
   O.hunt[t.sid] = { u = day + cfg.manhunt_days, r = o.r, lf = lf, x = t.x, z = t.z, tn = t.name, oi = o.i }
   O.heat[t.sid] = 0
@@ -583,11 +583,11 @@ function M.manhunt(C, O, D, cfg, t, o, day)   -- город устал плат�
          M.cap_fthe(C, lf), o.r), { town_sid = t.sid, town_name = t.name, b = lf })
   M.stats.manhunt = (M.stats.manhunt or 0) + 1
 end
-function M.hunted(O, rg)   -- облава идёт в регионе?
+function M.hunted(O, rg)   -- is a manhunt going on in the region?
   for _, h in pairs(O.hunt) do if h.r == rg then return true end end
   return false
 end
-function M.hire(C, O, D, cfg, o, r, day)   -- матёрый преступник нанимается к хозяину города региона, где его не ищут
+function M.hire(C, O, D, cfg, o, r, day)   -- a seasoned criminal is hired by the owner of a region town where he is not sought
   local F = rawget(_G, "KMM_Fates")
   if not (F and F.adopt) then return false end
   local cand = {}
@@ -607,8 +607,8 @@ function M.hire(C, O, D, cfg, o, r, day)   -- матёрый преступни�
   return true
 end
 
--- правосудие мира и замена ------------------------------------------------------------------------------------------------------
--- рэкет -> цены города: S.stock.towns[t].racket = последний день, racket_by = o.i (необязательные поля; KMM_Stock.price_x дорожит lux и food). Нет склада — ничего
+-- world justice and replacement ------------------------------------------------------------------------------------------------------
+-- racket -> town prices: S.stock.towns[t].racket = the last day, racket_by = o.i (optional fields; KMM_Stock.price_x values lux and food). No store - nothing
 local function stock_state()
   local C = rawget(_G, "KMM_Conductor")
   local S = C and C.state()
@@ -686,7 +686,7 @@ function M.racket_unmark(o)
   end
 end
 function M.remove(O, o) pcall(M.release, o); pcall(M.racket_unmark, o); O.L["o" .. o.i] = nil; M.live["o" .. o.i] = nil end
-function M.queue(O, cfg, day, o, D)   -- D (необязательно): упадок банды — замена без наследника идёт в другую банду того же региона
+function M.queue(O, cfg, day, o, D)   -- D (optional): gang decline - a replacement without an heir goes to another gang of the same region
   local heir = math.random() < cfg.heir_p
   local e = { d = day + math.random(cfg.replace_d[1], cfg.replace_d[2]), r = heir and o.hr or nil, g = heir and o.g or nil,
               h = heir and o.n or nil }
@@ -694,12 +694,12 @@ function M.queue(O, cfg, day, o, D)   -- D (необязательно): упа�
     local rg = D.regions and D.regions[o.hr]
     local cand = {}
     if rg and rg.gangs then for _, g in ipairs(rg.gangs) do if g ~= o.g then cand[#cand + 1] = g end end end
-    if #cand > 0 then e.r = o.hr; e.g = M.pick(cand); e.dc = o.g end   -- dc: падшая банда (для новости)
+    if #cand > 0 then e.r = o.hr; e.g = M.pick(cand); e.dc = o.g end   -- dc: the fallen gang (for the news)
   end
   O.q[#O.q + 1] = e
   return e
 end
-function M.born_queued(C, O, D, day, q)   -- замена из очереди; q.dc: весть о разбежавшейся банде звучит, только когда замена родилась
+function M.born_queued(C, O, D, day, q)   -- replacement from the queue; q.dc: the news of a scattered gang sounds only when the replacement was born
   local o = M.born(C, O, D, day, q.r, q.g, q.h)
   if o and q.dc and M.gname(D, q.dc) ~= "a gang" and M.gname(D, q.g) ~= "a gang" then
     M.emit(C, D, o, "outlaw_scattered", string.format("The crew of %s scattered, the men drift to %s.", M.gthe(D, q.dc), M.gthe(D, q.g)))
@@ -708,12 +708,12 @@ function M.born_queued(C, O, D, day, q)   -- замена из очереди; q
 end
 function M.die(C, O, D, cfg, o, day, how)
   M.emit(C, D, o, "outlaw_dead", string.format("%s of %s %s. The %d-cat bounty is closed.", o.n, M.gthe(D, o.g), how, o.b), { status = "dead" })
-  if o.pg then local NM = rawget(_G, "KMM_Nemesis"); if NM and NM.on_dead then pcall(NM.on_dead, o, how) end end   -- NEMESIS: соперник погиб
+  if o.pg then local NM = rawget(_G, "KMM_Nemesis"); if NM and NM.on_dead then pcall(NM.on_dead, o, how) end end   -- NEMESIS: the rival died
   M.remove(O, o)
   M.queue(O, cfg, day, o, D)
   M.stats.dead = M.stats.dead + 1
 end
-function M.hunter(o)   -- охотник из KMM_Fates (наёмник в силе) забирает награду: репутация и шаг к повышению; имя идёт в слух
+function M.hunter(o)   -- a hunter from KMM_Fates (a mercenary in power) takes the bounty: reputation and a step toward promotion; the name goes into the rumour
   if math.random() >= (M.cfg().hunter_p or 0.5) then return nil end
   local F = rawget(_G, "KMM_Fates")
   local ok, hs = pcall(function() return F and F.heroes() end)
@@ -787,7 +787,7 @@ function M.justice(C, O, D, cfg, o, day)
   local p = math.min(cfg.justice_max, cfg.justice_base + o.b * cfg.justice_per) * (1 - 0.15 * o.t)
   local hunted = M.hunted(O, o.r)
   if hunted then p = p * cfg.manhunt_mult end
-  if o.ek == "evade" then p = p * (cfg.ghost_mult or 0.6) end   -- «Призрак»: правосудию труднее
+  if o.ek == "evade" then p = p * (cfg.ghost_mult or 0.6) end   -- "Ghost": harder for justice
   local fm = M.face_mult(o, hunted)
   if fm ~= 1 then
     local r = math.random()
@@ -798,8 +798,8 @@ function M.justice(C, O, D, cfg, o, day)
   M.far_justice(C, O, D, cfg, o)
   if math.random() < cfg.jail_p then
     o.st = "j"; o.un = day + math.random(15, 45)
-    pcall(M.b1_npc_caught, o)   -- B1: пойман — рост награды сбрасывается
-    pcall(M.release, o)   -- S3: банда без главаря больше не постоянная — ядро уберёт её при выгрузке
+    pcall(M.b1_npc_caught, o)   -- B1: caught - bounty growth is reset
+    pcall(M.release, o)   -- S3: a gang without a leader is no longer permanent - the core will remove it at unload
     M.emit(C, D, o, "outlaw_jailed", string.format("%s was taken alive by bounty hunters near %s and handed to the law.", o.n, o.r), { status = "jailed" })
     M.stats.jail = M.stats.jail + 1
   else
@@ -821,7 +821,7 @@ function M.day_step(C, O, D, day)
     if day > h.u then
       O.hunt[k] = nil
       local ho = h.oi and O.L["o" .. h.oi]
-      if ho and ho.st == "a" then ho.cr = ho.cr or {}; ho.cr.evade = (ho.cr.evade or 0) + 1; M.earn(C, D, ho) end   -- пережил облаву
+      if ho and ho.st == "a" then ho.cr = ho.cr or {}; ho.cr.evade = (ho.cr.evade or 0) + 1; M.earn(C, D, ho) end   -- survived the manhunt
     end
   end
   for _, o in ipairs(M.list(O)) do
@@ -830,7 +830,7 @@ function M.day_step(C, O, D, day)
         if day >= (o.un or 0) then
           if math.random() < cfg.escape_p + (o.ek == "escape" and 0.2 or 0) then
             o.st = "a"; o.un = nil; o.b = o.b + 1000
-            o.ld = day; o.dn = (o.dn or 0) + 1   -- B1: побег — новое дело, след снова свежий
+            o.ld = day; o.dn = (o.dn or 0) + 1   -- B1: escape - a new deed, the trail is fresh again
             o.x, o.z, o.s = M.spot(D, o.hr); o.r = o.hr
             M.emit(C, D, o, "outlaw_escape", string.format("%s has escaped prison and is back in %s. Bounty raised to %d cats.", o.n, o.hr, o.b), { status = "escaped" })
             M.stats.escape = M.stats.escape + 1
@@ -843,7 +843,7 @@ function M.day_step(C, O, D, day)
       elseif o.st == "a" and not M.live["o" .. o.i] and math.random() < cfg.step_p then
         if not M.justice(C, O, D, cfg, o, day) then M.act(C, O, D, cfg, o, day) end
       end
-      if O.L["o" .. o.i] and o.st == "a" and not M.live["o" .. o.i] and not M.hlive(M, "b1_off", "KMM_Outlaws.b1") then   -- B1: скрылся — награда растёт
+      if O.L["o" .. o.i] and o.st == "a" and not M.live["o" .. o.i] and not M.hlive(M, "b1_off", "KMM_Outlaws.b1") then   -- B1: got away - the bounty grows
         local okb, eb = pcall(M.b1_npc_day, C, O, D, cfg, o, day)
         if not okb then M.hbad(M, "b1_off", "KMM_Outlaws.b1", "b1 (npc)", eb) else M.hdone("KMM_Outlaws.b1") end
       end
@@ -865,7 +865,7 @@ function M.day_step(C, O, D, day)
   M.stats.days = M.stats.days + 1
 end
 
--- видимое ----------------------------------------------------------------------------------------------------------------------
+-- visible ----------------------------------------------------------------------------------------------------------------------
 function M.tier_sid(D, fid, tier)
   local e = D.tr[fid]
   if not (e and e.tiers) then return nil end
@@ -876,14 +876,14 @@ function M.tier_sid(D, fid, tier)
     end
   end
 end
-function M.native_bounty(o, leader, adopted)   -- РОДНАЯ награда ядра: видна в окне персонажа, на неё идут стража/охотники, сдаётся по ванили
+function M.native_bounty(o, leader, adopted)   -- the core's NATIVE bounty: seen in the character window, guards/hunters go for it, turned in by vanilla
   if not M.cfg().native_bounty then return false end
   local fm = getGameWorld().factionMgr
   local b0 = M.engine_total(leader)
-  if adopted and b0 == nil then   -- подхваченный отряд (награда могла лечь в прошлый раз), сумму ядра не прочитать: не удваивать
+  if adopted and b0 == nil then   -- an adopted squad (the bounty may have been laid last time), the core's amount cannot be read: do not double
     M.log(string.format("native bounty skipped on %s: adopted squad, engine total unreadable", o.n)); return false
   end
-  if b0 and b0 > 0 then   -- у главаря уже есть награда ядра (сейв, прошлый спавн): докладываем только разницу
+  if b0 and b0 > 0 then   -- the leader already has a core bounty (save, previous spawn): we add only the difference
     local diff = math.floor(o.b - b0)
     if diff < 100 then M.log(string.format("native bounty ok on %s: already in engine %s (ours %d)", o.n, tostring(b0), o.b)); return true end
     local fo = fm:getFactionByStringID(o.lf)
@@ -920,27 +920,27 @@ function M.engine_total(leader)
   local ok, v = pcall(function() return leader.crimes:getTotalBounty() end)
   return ok and type(v) == "number" and v or nil
 end
--- маркер для session_report: ok — ядро приняло (сумма выросла); FAIL — вызов упал/отключён/нет фракции или сумма не изменилась;
--- unverified — вызов прошёл, но сумму ядра прочитать нельзя
+-- marker for session_report: ok - the core accepted (the amount grew); FAIL - the call failed/disabled/no faction or the amount did not change;
+-- unverified - the call passed but the core's amount cannot be read
 function M.verdict(n, b0, b1)
   if n == 0 then return "FAIL" end
   if not (b0 and b1) then return "unverified" end
   return b1 > b0 and "ok" or "FAIL"
 end
 
--- Q2: дела мира -> ванильная награда ----------------------------------------------------------------------------------------
--- Шина KMM_Deeds (type="deed": kind, a — кто, b — кому, by_player/to_player, n, x/z — место). Тяжкое дело (убийство, казнь, плен)
--- банды разыскиваемого против фракции с законом поднимает его награду у правоохранителей пострадавшей (тот же o.bb, что и у рэкета);
--- если отряд главаря сейчас у игрока — прибавка сразу ложится в ядро (unfairAddToBounty), иначе — при следующем выходе банды.
--- Дедуп: одно дело (жертва, вид) на главаря в игровой день, не больше deed_day дел в день, потолок deed_cap. Дело NPC, не игрока.
-function M.lawful(D, fid)   -- фракция с законом: хозяин города в outlaws.json или есть своя полиция (myLawEnforcementFaction)
+-- Q2: world deeds -> vanilla bounty ----------------------------------------------------------------------------------------
+-- The KMM_Deeds bus (type="deed": kind, a - who, b - to whom, by_player/to_player, n, x/z - place). A heavy deed (murder, execution, capture) of the wanted man's
+-- gang against a faction with a law raises his bounty with the injured one's law enforcers (the same o.bb as for the racket);
+-- if the leader's squad is with the player now - the addition goes into the core at once (unfairAddToBounty), otherwise - at the gang's next exit.
+-- Dedup: one deed (victim, kind) per leader per game day, no more than deed_day deeds per day, ceiling deed_cap. A deed of an NPC, not the player.
+function M.lawful(D, fid)   -- a faction with a law: the town owner in outlaws.json or its own police (myLawEnforcementFaction)
   if not D.lawful then
     D.lawful = {}
     for _, r in pairs(D.regions) do for _, t in ipairs(r.towns or {}) do if t.fid then D.lawful[t.fid] = true end end end
   end
   return D.lawful[fid] == true or M.law(fid) ~= fid
 end
-function M.deed_who(O, cfg, ev)   -- чьё дело: живой отряд банды у игрока, иначе ближайший к месту разыскиваемый той же банды
+function M.deed_who(O, cfg, ev)   -- whose deed: a live gang squad near the player, otherwise the wanted man of the same gang nearest to the deed place
   local best, bd
   for _, o in ipairs(M.list(O)) do
     if o.g == ev.a and o.st == "a" then
@@ -982,7 +982,7 @@ function M.on_deed(ev)
   local lf = M.add_bounty(o, ev.b, amt)
   local inc = o.b - b0
   o.cr = o.cr or {}
-  if ev.kind ~= "captured" then o.cr.murder = (o.cr.murder or 0) + 1 end   -- дела копят «Красные руки» (M.EARN)
+  if ev.kind ~= "captured" then o.cr.murder = (o.cr.murder or 0) + 1 end   -- deeds accumulate "Red-Hands" (M.EARN)
   M.dstat("deed")
   local nat = "later"
   local boss = lv and inc >= 1 and cfg.native_bounty and M.boss(lv) or nil
@@ -1000,12 +1000,12 @@ function M.on_deed(ev)
   M.tier_check(C, D, o, cfg)
   M.earn(C, D, o)
 end
-function M.on_deed_g(ev)   -- ошибка выключает только связку дел, не модуль
-  if type(ev) == "table" and ev.by_player and ev.witnessed == false then M.dstat("deed_unwitnessed"); return end   -- Y1: дело игрока без свидетелей - мир о нём не знает
+function M.on_deed_g(ev)   -- an error disables only the deed link, not the module
+  if type(ev) == "table" and ev.by_player and ev.witnessed == false then M.dstat("deed_unwitnessed"); return end   -- Y1: a player deed without witnesses - the world does not know of it
   local ok, err = pcall(M.on_deed, ev)
   if not ok then M.hbad(M, "deed_off", "KMM_Outlaws.deeds", "deed bounty", err) else M.hdone("KMM_Outlaws.deeds") end
 end
-function M.hunt_goal(h, pls)   -- патрулю облавы — ванильная цель HUNT_BOUNTIES: цель он выбирает сам (findBounty, порог узнавания)
+function M.hunt_goal(h, pls)   -- the manhunt patrol gets the vanilla goal HUNT_BOUNTIES: it chooses the target itself (findBounty, recognition threshold)
   if M.cfg().hunt_goal == false then return end
   local lv = M.live["o" .. tostring(h.oi)]
   local tgt = lv and M.boss(lv) or nil
@@ -1034,28 +1034,28 @@ function M.dress(o, lv, p)   -- p: the platoon resolved in this tick (spawn, reg
   end
   return ok2
 end
--- S3: постоянный отряд ядра вместо временного спавна --------------------------------------------------------------------------
--- После спавна (заявка KMM_Traces) отряд делается постоянным: ядро хранит его в сейве игры (Faction.unloadedPlatoons) и ведёт вне
--- видимости по UnloadedPlatoonJob его пакета; миссию задаёт ванильный AI_PACKAGE. Запись помнит ключ платуна (o.pk) — повторная
--- материализация сначала ищет уже существующий отряд (ключ, иначе имя главаря у загруженных) и не плодит дубли.
+-- S3: a permanent core squad instead of a temporary spawn --------------------------------------------------------------------------
+-- After the spawn (a KMM_Traces request) the squad is made permanent: the core keeps it in the game save (Faction.unloadedPlatoons) and leads it out of
+-- sight by the UnloadedPlatoonJob of its package; the mission is set by a vanilla AI_PACKAGE. The record remembers the platoon key (o.pk) - a repeat
+-- materialization first looks for an already existing squad (key, otherwise the leader's name among the loaded) and does not breed duplicates.
 function M.pkey(p) return p:getPlatoonStringID() end
 function M.plead(p) return p:getSquadLeader() end
 function M.pbb(p) return p:getBlackboard() end
 function M.ppos(p) return p:getPosition() end
-function M.pdead(p, loaded)   -- у выгруженного платуна персонажей нет: верим только флагу isDead (0 персонажей — не гибель)
+function M.pdead(p, loaded)   -- an unloaded platoon has no characters: we trust only the isDead flag (0 characters is not death)
   local okd, d = pcall(function() return p.isDead end)
   if okd and d == true then return true end
   if not loaded then return false end
   local okc, n = pcall(function() return p:getCharacterCount() end)
   return okc and n == 0
 end
-function M.mlog(o, msg)   -- маркер S3: outlaws.log, у соперника ещё и nemesis.log
+function M.mlog(o, msg)   -- S3 marker: outlaws.log, for a rival also nemesis.log
   M.log(msg)
   if o and o.pg then local NM = rawget(_G, "KMM_Nemesis"); if NM and NM._N and NM._N.log then pcall(NM._N.log, msg) end end
 end
 -- T-004: the gang job asks Traces for the persistent squad (request{pool = "outlaws"}): the key comes back to on_spawn as keys[1] and lives in o.pk;
 -- the registry (KMM_Traces) holds the cap, the release (held squads included), the lost/dead entries. Here: find by key, adopt, the package.
-function M.find_pl(o)   -- (Platoon, загружен?, состояние ok|miss|dead|lost|gone|none): ключ ведёт реестр Traces; сменился ключ — главарь по имени у загруженных -> T.rekey
+function M.find_pl(o)   -- (Platoon, loaded?, state ok|miss|dead|lost|gone|none): the key is run by the Traces registry; the key changed - the leader by name among the loaded -> T.rekey
   local T = rawget(_G, "KMM_Traces")
   if type(T) ~= "table" or not T.find or not o.pk then return nil, nil, "none" end
   local ok, p, loaded, st = pcall(T.find, o.pk)
@@ -1071,7 +1071,7 @@ function M.find_pl(o)   -- (Platoon, загружен?, состояние ok|mi
   if oka and lst then pcall(function() nl = #lst end) end
   for i = 1, math.min(nl, cap) do
     local pl = lst[i]
-    if pl then   -- ключ сменился: главарь по имени (только у загруженных — у невыгруженных персонажей нет)
+    if pl then   -- the key changed: the leader by name (only among the loaded - unloaded have no characters)
       local okk, k = pcall(M.pkey, pl)
       local okl, leader = pcall(M.plead, pl)
       local okn, lname = false, nil
@@ -1084,7 +1084,7 @@ function M.find_pl(o)   -- (Platoon, загружен?, состояние ok|mi
   end
   return nil, nil, "miss"
 end
-function M.mat(C, O, o, pl, kind)   -- T-004: постоянство дал реестр Traces (o.pk уже стоит); здесь только ванильный пакет миссии
+function M.mat(C, O, o, pl, kind)   -- T-004: permanence was given by the Traces registry (o.pk is already set); here only the vanilla mission package
   local cfg = M.cfg()
   if cfg.pkg ~= false then
     local sid = cfg["pkg_" .. kind]
@@ -1102,36 +1102,36 @@ function M.mat(C, O, o, pl, kind)   -- T-004: постоянство дал ре
     end
   end
 end
-function M.adopt(C, O, D, cfg, o)   -- сверка записи с её постоянным отрядом в мире
+function M.adopt(C, O, D, cfg, o)   -- reconcile a record with its permanent squad in the world
   local id = "o" .. o.i
   local p, loaded, st = M.find_pl(o)
-  if not p then   -- один промах — не потеря (переход active<->unloaded): «lost» объявляет реестр после своих промахов
+  if not p then   -- one miss is not a loss (transition active<->unloaded): "lost" is declared by the registry after its misses
     if st == "dead" then M.stats.slain = M.stats.slain + 1; M.die(C, O, D, cfg, o, M.today(C), "fell in a fight near " .. o.r)
-    elseif st == "lost" or st == "gone" then o.pk, o.pk_miss = nil, nil end   -- реестр отпустил ключ: банда снова временным спавном
+    elseif st == "lost" or st == "gone" then o.pk, o.pk_miss = nil, nil end   -- the registry released the key: the gang is a temporary spawn again
     return
   end
   if M.pdead(p, loaded) then M.stats.slain = M.stats.slain + 1; M.die(C, O, D, cfg, o, M.today(C), "fell in a fight near " .. o.r); return end
   local okp, pos = pcall(M.ppos, p)
   if okp and pos then
     local okx, x, z = pcall(function() return pos.x, pos.z end)
-    if okx and type(x) == "number" and type(z) == "number" then o.x, o.z = x, z end   -- где отряд на самом деле: ядро — источник правды
+    if okx and type(x) == "number" and type(z) == "number" then o.x, o.z = x, z end   -- where the squad really is: the core is the source of truth
   end
   if not loaded then return end
   local okk, k = pcall(M.pkey, p)
   local lv = { key = (okk and type(k) == "string" and k ~= "") and k or o.pk, ep = M.epoch(), t = os.clock(), pk = true, adopted = true }
   M.live[id] = lv
-  local named = M.dress(o, lv, p)   -- adopted: награда ядра только разницей (M.native_bounty); главарь ещё не загружен — доделает watch
+  local named = M.dress(o, lv, p)   -- adopted: the core's bounty only by the difference (M.native_bounty); the leader is not loaded yet - watch will finish
   M.stats.adopt = (M.stats.adopt or 0) + 1
   M.mlog(o, string.format("persistent adopt %s: existing squad loaded near player, no new spawn", o.n))
   local day = M.today(C)
-  if o.pg and named and o.pg.seen_day ~= day then   -- подхват — не новая встреча: возвращение соперника не чаще раза в игровой день
+  if o.pg and named and o.pg.seen_day ~= day then   -- a pickup is not a new meeting: the rival's return no more than once per game day
     o.pg.seen_day = day
     local okl, leader = pcall(M.plead, p)
     local NM = rawget(_G, "KMM_Nemesis")
     if okl and leader and NM and NM.on_spawn then pcall(NM.on_spawn, o, leader) end
   end
 end
-function M.vis_persist(C, O, D, cfg, T)   -- за тик сверяется не больше одной записи (ближние к игроку первыми), каждая не чаще adopt_s
+function M.vis_persist(C, O, D, cfg, T)   -- per tick no more than one record is reconciled (those nearest to the player first), each no more often than adopt_s
   if cfg.persist == false then return end
   local now = os.clock()
   local pick, pnear
@@ -1145,7 +1145,7 @@ function M.vis_persist(C, O, D, cfg, T)   -- за тик сверяется не
   end
   if pick then M.adopt_t["o" .. pick.i] = now; M.adopt(C, O, D, cfg, pick) end
 end
-function M.release(o)   -- главарь пал/в тюрьме/нанялся: отряд снова временный; клетку, выгрузку и отложенный отпуск ведёт реестр Traces (T-004)
+function M.release(o)   -- the leader fell/in prison/hired: the squad is temporary again; the cage, unload and deferred release are run by the Traces registry (T-004)
   if not o.pk then return end
   local key = o.pk
   o.pk = nil; o.pk_miss = nil
@@ -1153,8 +1153,8 @@ function M.release(o)   -- главарь пал/в тюрьме/нанялся:
   if type(T) == "table" and T.release then pcall(T.release, key) end
 end
 function M.near(T, x, z, r) local ok, v = pcall(T.near, x, z, r); return ok and v == true end
--- Y5/M6: соперник (o.pg - охота на игрока) недавно отошёл, оценив силы игрока (KMM_Nemesis): новый отряд охоты сразу не шлём.
--- Нет Nemesis или функции, ошибка - поведение прежнее.
+-- Y5/M6: the rival (o.pg - hunting the player) recently withdrew, having assessed the player's strength (KMM_Nemesis): we do not send a new hunt squad at once.
+-- No Nemesis or the function, an error - the behaviour is as before.
 function M.withdrew(o)
   if not o.pg then return false end
   local NM = rawget(_G, "KMM_Nemesis")
@@ -1165,7 +1165,7 @@ function M.withdrew(o)
   return false
 end
 function M.vis(C, O, D, cfg, T)
-  pcall(M.vis_persist, C, O, D, cfg, T)   -- S3: сперва — уже существующие постоянные отряды (без нового спавна)
+  pcall(M.vis_persist, C, O, D, cfg, T)   -- S3: first - already existing permanent squads (without a new spawn)
   if M.pend and os.clock() - M.pend.t < cfg.pend_s then return end
   M.pend = nil
   local nl = 0; for _ in pairs(M.live) do nl = nl + 1 end
@@ -1182,16 +1182,16 @@ function M.vis(C, O, D, cfg, T)
           if o.s then for _, t in ipairs((D.regions[o.r] or {}).towns or {}) do if t.sid == o.s then tw = t; break end end end
           o.sp = hrs
           local tx, tz = tw and tw.x or o.x, tw and tw.z or o.z
-          if o.pg then   -- NEMESIS: соперник идёт к игроку, а не к городу
+          if o.pg then   -- NEMESIS: the rival goes to the player, not to the town
             local NM = rawget(_G, "KMM_Nemesis")
             local okp, px, pz = pcall(function() return NM._N.player_pos() end)
             if okp and px then tx, tz = px, pz end
           end
           local job = { tag = o.pg and "nemesis" or "outlaw", fid = o.g, sid = sid, n = 1, size = 2 + o.t, from_x = o.x, from_z = o.z,
-                        to_x = tx, to_z = tz, to_fid = (not o.pg) and tw and (cfg.racket_out == false) and tw.fid or nil,   -- T-007: у рэкета нет targetTown
+                        to_x = tx, to_z = tz, to_fid = (not o.pg) and tw and (cfg.racket_out == false) and tw.fid or nil,   -- T-007: a racket has no targetTown
                         ring = (not o.pg) and M.racket_ring(D, cfg, o, tw) or nil,
-                        target = o.pg and "player" or nil,   -- S3: соперник — AItarget = игрок (цель пакета охоты)
-                        pool = (cfg.persist ~= false) and "outlaws" or nil,   -- T-004: постоянный отряд в общем реестре Traces (пул полон — заявка отклонена, повтор через час)
+                        target = o.pg and "player" or nil,   -- S3: the rival - AItarget = the player (the hunt package target)
+                        pool = (cfg.persist ~= false) and "outlaws" or nil,   -- T-004: a permanent squad in the shared Traces registry (pool full - the request is rejected, retry in an hour)
                         on_spawn = function(pls, _, _, keys)
                           local key = keys and keys[1]
                           M.sync(C.state())   -- T-017: the entry belongs to the world the squad was made in
@@ -1214,7 +1214,7 @@ function M.vis(C, O, D, cfg, T)
                             if not okm then M.mlog(o, "package FAIL " .. o.n .. ": " .. tostring(em)) end
                             lv.pk = o.pk and true or nil
                             if o.pg then
-                              o.pg.seen_day = M.today(C)   -- встреча сегодня была: подхват того же отряда её не повторит
+                              o.pg.seen_day = M.today(C)   -- the meeting happened today: a pickup of the same squad will not repeat it
                               local NM = rawget(_G, "KMM_Nemesis")
                               local okl, leader = pcall(function() return pl:getSquadLeader() end)
                               if NM and NM.on_spawn and okl and leader then pcall(NM.on_spawn, o, leader) end
@@ -1223,14 +1223,14 @@ function M.vis(C, O, D, cfg, T)
                           end
                         end }
           local okq, acc = pcall(T.request, job)
-          if okq and acc then M.pend = { t = os.clock(), id = id } else o.sp = hrs - cfg.cd_h + 1 end   -- отказ общего бюджета: встреча не сгорает, повтор через ~час
+          if okq and acc then M.pend = { t = os.clock(), id = id } else o.sp = hrs - cfg.cd_h + 1 end   -- refusal of the shared budget: the meeting is not burnt, retry in ~an hour
         end
         return
       end
     end
   end
 end
-function M.vis_hunt(C, O, D, cfg, T)   -- облава рядом с игроком: патруль закона идёт от города к логову банды
+function M.vis_hunt(C, O, D, cfg, T)   -- a manhunt near the player: a law patrol goes from the town to the gang's lair
   if M.pend and os.clock() - M.pend.t < cfg.pend_s then return end
   M.hunt_wait = M.hunt_wait or {}
   for k, h in pairs(O.hunt) do
@@ -1309,21 +1309,21 @@ function M.watch(C, O, D)
   end
 end
 
--- X1: перехват пленника охотника ------------------------------------------------------------------------------------------------
--- Ваниль: охотник (цель HUNT_BOUNTIES, стража) несёт разыскиваемого живым к клетке (задача FIND_CAGE_AND_PUT_IN_IF_BOUNTY, на этом же
--- стоит условие диалога DC_CARRYING_BOUNTY_ALIVE). Мы только замечаем это у игрока и пускаем весть «охотник X несёт Y в Z». Решение
--- игрока: отбить и сдать самому (оплата ванильная: стойка наград/клетка), отпустить (ванильная память освобождённого) или пропустить.
--- Своих наград нет. Чтение по BindingsReference: поле Character.isCarryingSomething, метод getCarryingObject (hand по значению),
--- hand.getCharacter/toString, Character.crimes.getTotalBounty. Обход — снимок KMM_Gov (загруженные NPC), порциями по курсору;
--- без снимка — простой (своего обхода нет). Состояние только в сессии и только строки (ключ hand, имена, ключ платуна охотника):
--- указателей между тактами нет; охотник для памяти ищется заново в свежем снимке. Маркеры: captive scan/carried/taken/gone/memory.
+-- X1: interception of a hunter's captive ------------------------------------------------------------------------------------------------
+-- Vanilla: a hunter (target HUNT_BOUNTIES, a guard) carries a wanted man alive to a cage (task FIND_CAGE_AND_PUT_IN_IF_BOUNTY, with the dialogue condition
+-- DC_CARRYING_BOUNTY_ALIVE on it). We only notice this near the player and send the news "hunter X carries Y to Z". The player's
+-- decision: take him back and turn him in himself (vanilla payment: the bounty desk/cage), release (the freed man's vanilla memory) or pass.
+-- No bounties of our own. Reading by BindingsReference: field Character.isCarryingSomething, method getCarryingObject (hand by value),
+-- hand.getCharacter/toString, Character.crimes.getTotalBounty. The walk is the KMM_Gov snapshot (loaded NPCs), in portions by a cursor;
+-- without a snapshot - idle (no own walk). State only in the session and only strings (hand key, names, the hunter's platoon key):
+-- no pointers between ticks; the hunter for memory is looked up anew in a fresh snapshot. Markers: captive scan/carried/taken/gone/memory.
 function M.cap_st()
   local K = M.cap
   if not K then K = { cur = 1, t = -1e9, seen = {}, names = {}, took = {}, day = -1, n = 0 }; M.cap = K end
   return K
 end
 function M.cap_field(ch) return ch.isCarryingSomething end
-function M.cap_who(ch)   -- кого несёт персонаж: (Character, ключ-строка hand или nil) или nil
+function M.cap_who(ch)   -- whom a character carries: (Character, a hand key-string or nil) or nil
   local h = ch:getCarryingObject()
   if not h then return nil end
   local cap = h:getCharacter()
@@ -1331,7 +1331,7 @@ function M.cap_who(ch)   -- кого несёт персонаж: (Character, к
   local okk, k = pcall(function() return h:toString() end)
   return cap, (okk and type(k) == "string" and k ~= "") and k or nil
 end
-function M.cap_players(cfg)   -- персонажи игрока этого такта (не больше cap_pcs); указатели не сохраняются
+function M.cap_players(cfg)   -- player characters of this tick (no more than cap_pcs); pointers are not kept
   local out = {}
   pcall(function()
     for _, c in pairs(getPlayerInterface():getAllPlayerCharacters()) do
@@ -1341,7 +1341,7 @@ function M.cap_players(cfg)   -- персонажи игрока этого та
   end)
   return out
 end
-function M.cap_dest(D, hfid, x, z)   -- куда несут (?): ближайший город фракции охотника или её закона, иначе ближайший город
+function M.cap_dest(D, hfid, x, z)   -- where he is carried (?): the nearest town of the hunter's faction or its law, otherwise the nearest town
   local own, od, any, ad
   for _, r in pairs(D.regions) do
     for _, t in ipairs(r.towns or {}) do
@@ -1359,7 +1359,7 @@ function M.cap_fthe(C, fid)
   pcall(function() local v = C.the and C.the(fid) or ("the " .. C.name(fid)); if v and v ~= "" then nm = v end end)
   return nm
 end
-function M.cap_outlaw(O, who)   -- пленник — наш разыскиваемый? (только для текста; судьбу записи не меняем: оплату и тюрьму ведёт ядро)
+function M.cap_outlaw(O, who)   -- is the captive our wanted man? (for text only; we do not change the record's fate: payment and prison are run by the core)
   for _, o in pairs(O.L) do if o.n == who and o.st == "a" then return o end end
   return nil
 end
@@ -1368,9 +1368,9 @@ function M.cap_seen(C, O, D, cfg, K, r, day)
   local okc, cap, key = pcall(M.cap_who, ch)
   if not (okc and cap) then return end
   local okd, dead = pcall(function() return cap:isDead() end)
-  if not okd or dead then return end   -- живым: мёртвое тело — не пленник (DC_CARRYING_BOUNTY_ALIVE)
+  if not okd or dead then return end   -- alive: a dead body is not a captive (DC_CARRYING_BOUNTY_ALIVE)
   local okp, isp = pcall(function() return cap:isPlayerCharacter() end)
-  if not okp or isp then return end    -- несут персонажа игрока — это охота на него (Traces BNT), не весть
+  if not okp or isp then return end    -- a player character is being carried - this is a hunt for him (Traces BNT), not news
   local okb, b = pcall(function() return cap.crimes:getTotalBounty() end)
   if not (okb and type(b) == "number" and b >= (cfg.cap_min_bounty or 1)) then return end
   local okn, who = pcall(function() return cap:getName() end)
@@ -1378,8 +1378,8 @@ function M.cap_seen(C, O, D, cfg, K, r, day)
   local cfid
   pcall(function() local f = cap:getFaction(); local gd = f and (f:getData() or f.data); cfid = gd and gd.stringID end)
   local hfid = rawget(r, "fid")
-  if not hfid or hfid == cfid then return end   -- свои несут раненого — не охота
-  local hk = key   -- строка hand пленника (toString); nil - hand не прочитался, сверка перехвата только по имени
+  if not hfid or hfid == cfid then return end   -- their own carry a wounded man - not a hunt
+  local hk = key   -- the captive's hand string (toString); nil - the hand was not read, the interception check only by name
   key = key or (who .. "|" .. tostring(cfid))
   local now = os.clock()
   local e = K.seen[key]
@@ -1394,7 +1394,7 @@ function M.cap_seen(C, O, D, cfg, K, r, day)
   e = { who = who, hk = hk, cf = cfid, hf = hfid, hn = hn, hpk = rawget(r, "pkey"), b = math.floor(b), t0 = now, last = now,
         town = t and t.name or "the nearest cage", tsid = t and t.sid }
   K.seen[key] = e
-  local rep = K.names[who] ~= nil and day - K.names[who] <= 1   -- тот же пленник снова на плечах (уронили и подняли): весть уже была
+  local rep = K.names[who] ~= nil and day - K.names[who] <= 1   -- the same captive on shoulders again (dropped and picked up): the news was already sent
   if rep or K.n >= (cfg.cap_day or 3) then
     M.dstat(rep and "cap_repeat" or "cap_capped")
     M.log(string.format("captive carried (no event, %s): %s by %s (%s), bounty %d", rep and "repeat" or "day cap", who, hn, hfid, e.b))
@@ -1428,7 +1428,7 @@ function M.cap_handover(C, O, D, cfg, e, day)
   M.dstat("cap_handover")
   M.log(string.format("acted handover: %s delivered %s to %s (bounty %d closed, jailed until day %s)", e.hn, o.n, e.town, e.b, tostring(o.un)))
 end
-function M.cap_hunter(e)   -- охотник заново из свежего снимка (ключ платуна + имя): указатель живёт только в этом такте
+function M.cap_hunter(e)   -- the hunter anew from a fresh snapshot (platoon key + name): the pointer lives only in this tick
   local G = rawget(_G, "KMM_Gov")
   if not (G and G.snapshot and e.hpk and e.hpk ~= "") then return nil end
   local ok, snap = pcall(G.snapshot)
@@ -1446,7 +1446,7 @@ end
 function M.cap_taken(C, K, cfg, e, pc)
   local pn = "someone"
   pcall(function() local v = pc:getName(); if v and v ~= "" then pn = v end end)
-  local dup = K.took[e.who] == K.day   -- один пленник — одна весть в день (уронил и снова поднял — не второй перехват)
+  local dup = K.took[e.who] == K.day   -- one captive - one news per day (dropped and picked up again - not a second interception)
   K.took[e.who] = K.day
   M.log(string.format("captive taken: %s from %s (%s) by player %s%s", e.who, e.hn, tostring(e.hf), pn, dup and " (repeat, no event)" or ""))
   if dup then return end
@@ -1458,7 +1458,7 @@ function M.cap_taken(C, K, cfg, e, pc)
   if cfg.cap_memory == false then return end
   local NM = rawget(_G, "KMM_Nemesis")
   if not (NM and NM.remember) then return end
-  local hch = M.cap_hunter(e)   -- родная память ядра: охотник помнит, что игрок увёл его добычу
+  local hch = M.cap_hunter(e)   -- the core's native memory: the hunter remembers the player took away his prey
   if hch then
     local okr = pcall(NM.remember, hch, "LT_STOLE_FROM_ME")
     M.log(string.format("captive memory: %s LT_STOLE_FROM_ME %s", e.hn, okr and "sent" or "FAIL"))
@@ -1466,14 +1466,14 @@ function M.cap_taken(C, K, cfg, e, pc)
     M.log(string.format("captive memory skipped: hunter %s not loaded or down/dead", e.hn))
   end
 end
--- M2: перехват - тот же hand пленника (toString). По имени - только если hand не прочитался ни у охотника, ни у игрока:
--- родовое имя («Dust Bandit») у разных персонажей совпадает, и ложный перехват дал бы LT_STOLE_FROM_ME охотнику.
+-- M2: interception - the same captive hand (toString). By name - only if the hand was read neither at the hunter nor at the player:
+-- a generic name ("Dust Bandit") coincides for different characters, and a false interception would give LT_STOLE_FROM_ME to the hunter.
 function M.cap_match(e, hk, nm)
   if e.hk ~= nil or hk ~= nil then return e.hk ~= nil and hk == e.hk end
   return nm ~= nil and nm == e.who
 end
-function M.cap_track(C, K, cfg, now, O, D, day)   -- отбил ли игрок: пленник теперь на плечах персонажа игрока (тот же hand)
-  local held = {}   -- кого несут персонажи игрока в этом такте: { pc, ключ hand, имя } (один опрос на персонажа)
+function M.cap_track(C, K, cfg, now, O, D, day)   -- did the player take him back: the captive is now on the shoulders of a player character (the same hand)
+  local held = {}   -- whom the player characters carry in this tick: { pc, hand key, name } (one query per character)
   for _, pc in ipairs(M.cap_players(cfg)) do
     local okc, cap, k2 = pcall(M.cap_who, pc)
     if okc and cap then
@@ -1542,35 +1542,35 @@ function M.cap_step(C, O, D, cfg)
       end
     end
   end
-  if not K.probe then   -- один раз за сессию: читается ли поле вообще (проверка ✓код -> ✓игра)
+  if not K.probe then   -- once per session: is the field readable at all (check verified in code -> verified in game)
     K.probe = true
     M.log(string.format("captive scan: %d of %d chars checked, carry field readable %d, carrying near player %d", n, cnt, fields, hits))
   end
 end
 
--- B1 (2026-11-15) НАГРАДА ЗА ГОЛОВУ ГЛУБЖЕ: цена дела, вес жертвы, «пойман / не пойман». Всё — награда ядра (BountyManager, ✓код), своей валюты нет.
--- Ванильные суммы за вид преступления в данных не лежат (gamedata: только CHARACTER «bounty amount» у отдельных NPC), их считает ядро
--- (BountyManager.getBountyForCrime), поэтому цена правится в рантайме, а не потоком данных.
---  (а) колбэк BountyManager::notifyCrimeWitnessed(self, faction, againstWho, expiryTime, crimeType): self.me — преступник (?),
---      у персонажа игрока дело ставится в очередь (только строки и числа). Через b1_settle_s тик проверяет, что ядро САМО выставило
---      награду (getActualBounty у фракции _getBountyFaction(faction) выросла), и доплачивает разницу до цены дела:
---      b1_price[вид] x вес жертвы x рецидив минус ванильная сумма (unfairAddToBounty, крэш-сторож bounty_add). Ядро не дало — и мы нет.
---  (б) вес жертвы (hand.getCharacter): страж (isLawEnforcement) / уникальный, знать (isUnique) / торговец (isATrader) — множитель;
---      жертва из фракции без закона (банда из outlaws.json, нет города и полиции) — b1_w_lawless. Дверь/ящик (жертвы нет) — 1.
---  (в) раз в игровой день: персонаж игрока с наградой ядра, который скрылся (жив, не IN_PRISON, не в цепях, не похищен, не на плечах),
---      получает рост b1_rate (+рецидив, до b1_rate_max) не дольше b1_window дней после последнего дела, кап = честная награда x b1_cap_mult.
---      Пойман — рост сбрасывается; награды у ядра нет (выплатил, отсидел, помилован, истекла) — запись снимается.
---      NPC-разыскиваемые (o): тот же рост на o.b через M.add_bounty (в ядро ложится при выходе банды, M.native_bounty); тюрьма — сброс.
---  (г) пороги: игрок — C.emit outlaw_pc_wanted, NPC — outlaw_wanted_up (слухи: префикс outlaw_); NPC выше b1_hunt_at — облава закона
---      (M.manhunt: патруль с ванильной целью HUNT_BOUNTIES). Охотников на игрока шлёт KMM_Traces (bounty_hunt) по той же награде ядра.
--- Маркеры outlaws.log: «b1 hook», «b1 vanilla price», «b1 price ok/FAIL/skip», «b1 no engine bounty», «b1 grow ok/FAIL», «b1 caught»,
+-- B1 (2026-11-15) DEEPER BOUNTY: deed price, victim weight, "caught / not caught". Everything is the core's bounty (BountyManager, verified in code), no own currency.
+-- Vanilla amounts per kind of crime are not in the data (gamedata: only CHARACTER "bounty amount" on individual NPCs), they are computed by the core
+-- (BountyManager.getBountyForCrime), so the price is edited at runtime, not by a data stream.
+--  (a) callback BountyManager::notifyCrimeWitnessed(self, faction, againstWho, expiryTime, crimeType): self.me - the criminal (?),
+--      for a player character the deed is queued (only strings and numbers). After b1_settle_s the tick checks that the core ITSELF posted
+--      a bounty (getActualBounty at faction _getBountyFaction(faction) grew), and tops up the difference to the deed price:
+--      b1_price[kind] x victim weight x recidivism minus the vanilla amount (unfairAddToBounty, crash guard bounty_add). The core gave none - we give none.
+--  (b) victim weight (hand.getCharacter): a guard (isLawEnforcement) / unique, noble (isUnique) / trader (isATrader) - a multiplier;
+--      a victim of a faction without a law (a gang from outlaws.json, no town and police) - b1_w_lawless. A door/crate (no victim) - 1.
+--  (c) once per game day: a player character with a core bounty who got away (alive, not IN_PRISON, not chained, not kidnapped, not on shoulders),
+--      gets growth b1_rate (+recidivism, up to b1_rate_max) no longer than b1_window days after the last deed, cap = honest bounty x b1_cap_mult.
+--      Caught - growth is reset; no core bounty (paid, served, pardoned, expired) - the record is removed.
+--      Wanted NPCs (o): the same growth on o.b through M.add_bounty (goes into the core at the gang's exit, M.native_bounty); prison - reset.
+--  (d) thresholds: the player - C.emit outlaw_pc_wanted, NPC - outlaw_wanted_up (rumours: prefix outlaw_); an NPC above b1_hunt_at - a law manhunt
+--      (M.manhunt: a patrol with the vanilla goal HUNT_BOUNTIES). Hunters on the player are sent by KMM_Traces (bounty_hunt) by the same core bounty.
+-- outlaws.log markers: "b1 hook", "b1 vanilla price", "b1 price ok/FAIL/skip", "b1 no engine bounty", "b1 grow ok/FAIL", "b1 caught",
 -- «b1 cleared», «b1 npc grow», «b1 npc caught», «b1 tier», «b1 manhunt».
 M.B1_CRIME = { [1] = "enslaving", [2] = "lockpicking", [3] = "stealing", [4] = "murder", [5] = "assault", [6] = "assault_vip",
                [7] = "slave_freeing", [8] = "smuggling", [9] = "terrorism", [10] = "looting", [11] = "trespassing", [12] = "escape_prison",
                [13] = "fencing", [14] = "farm_eating", [15] = "kidnapping", [16] = "uniform_theft" }   -- CrimeEnum (EnumsReference)
 M.b1 = { pend = {}, seen = {}, sec = -1, secn = 0, vb = {}, nlog = 0 }
 function M.b1_stat(k, n) M.stats["b1_" .. k] = (M.stats["b1_" .. k] or 0) + (n or 1) end
-function M.b1_hk(h)   -- ключ hand: toString() (✓игра у предметов; у персонажей стабильность между сессиями ?)
+function M.b1_hk(h)   -- hand key: toString() (verified in game for items; stability between sessions for characters ?)
   if type(h) == "string" then return h end
   local ok, s = pcall(function() return h:toString() end)
   if ok and type(s) == "string" and s ~= "" then return s end
@@ -1580,7 +1580,7 @@ function M.b1_fsid(f)
   local gd = f:getData() or f.data
   return gd and gd.stringID
 end
-function M.b1_weight(cfg, D, who, vf)   -- вес жертвы и почему
+function M.b1_weight(cfg, D, who, vf)   -- victim weight and why
   local okc, v = pcall(function() return who and who:getCharacter() end)
   local function yes(fn) local ok, r = pcall(fn); return ok and r == true end
   if okc and v then
@@ -1594,7 +1594,7 @@ function M.b1_weight(cfg, D, who, vf)   -- вес жертвы и почему
   if not (okc and v) then return 1, "none" end
   return 1, "common"
 end
-function M.b1_on_crime(bm, fac, who, expiry, crime)   -- колбэк ядра: дешёвые проверки, только запись в очередь
+function M.b1_on_crime(bm, fac, who, expiry, crime)   -- core callback: cheap checks, only a write into the queue
   if M.dn() or M.hlive(M, "b1_off", "KMM_Outlaws.b1") then return end
   local cfg = M.C1 or M.DEF
   if cfg.b1 == false then return end
@@ -1624,7 +1624,7 @@ function M.b1_on_crime(bm, fac, who, expiry, crime)   -- колбэк ядра: 
   local okb, b0 = pcall(function() return bm:getActualBounty(lfo) end)
   local D = M.D or nil
   local w, why = M.b1_weight(cfg, D, who, vf)
-  if (cn == "stealing" or cn == "looting") and cfg.b1_w_hungry then   -- голодный берёт хлеб, а не меч: ядро какой предмет не говорит, говорит голод вора
+  if (cn == "stealing" or cn == "looting") and cfg.b1_w_hungry then   -- a hungry man takes bread, not a sword: the core does not tell which item, the thief's hunger does
     local okh, hg = pcall(function() return me:getMedical():isReallyHungry() end)
     if okh and hg == true then w, why = w * cfg.b1_w_hungry, tostring(why) .. "+hungry" end
   end
@@ -1648,7 +1648,7 @@ function M.b1_hook()
   M.b1_hooked = ok
   M.log(ok and "b1 hook notifyCrimeWitnessed registered" or ("b1 hook FAIL: " .. tostring(err)))
 end
-function M.b1_pcs(cfg)   -- ключ hand -> персонаж игрока этого такта (указатели не сохраняются)
+function M.b1_pcs(cfg)   -- hand key -> the player character of this tick (pointers are not kept)
   local out, n = {}, 0
   pcall(function()
     for _, ch in pairs(getPlayerInterface():getAllPlayerCharacters()) do
@@ -1660,7 +1660,7 @@ function M.b1_pcs(cfg)   -- ключ hand -> персонаж игрока эт�
   end)
   return out
 end
-function M.b1_actual(ch, lf)   -- (сумма ядра у фракции lf, Faction) или nil
+function M.b1_actual(ch, lf)   -- (the core's amount at faction lf, Faction) or nil
   local fo
   pcall(function() fo = getGameWorld().factionMgr:getFactionByStringID(lf) end)
   if not fo then return nil end
@@ -1668,14 +1668,14 @@ function M.b1_actual(ch, lf)   -- (сумма ядра у фракции lf, Fac
   if ok and type(v) == "number" then return v, fo end
   return nil, fo
 end
-function M.b1_vanilla(ch, c)   -- ванильная сумма ядра за вид преступления (static getBountyForCrime), кэш; лог один раз на вид
+function M.b1_vanilla(ch, c)   -- the vanilla core amount per kind of crime (static getBountyForCrime), cached; the log once per kind
   if M.b1.vb[c] ~= nil then return M.b1.vb[c] or nil end
   local ok, v = pcall(function() return ch.crimes:getBountyForCrime(c) end)
   M.b1.vb[c] = (ok and type(v) == "number") and v or false
   M.log(string.format("b1 vanilla price %s = %s", M.B1_CRIME[c] or tostring(c), ok and tostring(v) or ("unreadable: " .. tostring(v))))
   return M.b1.vb[c] or nil
 end
-function M.b1_add(ch, fo, amt)   -- unfairAddToBounty под крэш-сторожем Outlaws; -> ok, сумма до, сумма после
+function M.b1_add(ch, fo, amt)   -- unfairAddToBounty under the Outlaws crash guard; -> ok, amount before, amount after
   local e0, e1
   pcall(function() e0 = ch.crimes:getActualBounty(fo) end)
   local okc = M.probe_call("bounty_add", function() ch.crimes:unfairAddToBounty(fo, math.floor(amt)) end)
@@ -1696,7 +1696,7 @@ function M.b1_rec(O, pk, lf, nm)
   if nm and nm ~= "?" then r.nm = nm end
   return r
 end
-function M.b1_tier(C, cfg, r, cur, pf)   -- порог награды игрока -> весть (слухи)
+function M.b1_tier(C, cfg, r, cur, pf)   -- the player's bounty threshold -> news (rumours)
   local hit = 0
   for i, v in ipairs(cfg.b1_tiers or {}) do if cur >= v then hit = i end end
   if hit <= (r.tr or 0) then return end
@@ -1755,7 +1755,7 @@ function M.b1_pend_step(C, O, D, cfg, day, pcs)
   end
   M.b1.pend = keep
 end
-function M.b1_caught(ch)   -- пойман: мёртв, в тюрьме ядра, в цепях, похищен или на чужих плечах; второе значение true = не читается
+function M.b1_caught(ch)   -- caught: dead, in the core's prison, chained, kidnapped or on someone's shoulders; the second value true = not readable
   local G = rawget(_G, "KMM_Gov")
   local c
   if G and G.captive then c = G.captive(ch) end   -- R12: the one reader
@@ -1793,7 +1793,7 @@ function M.b1_pc_day(C, O, D, cfg, day, pcs)
           r.caught, r.esc, r.base, r.last = why, 0, cur, cur
         else
           r.caught = nil
-          if cur < (r.last or cur) * 0.8 then r.base, r.esc = cur, 0 end   -- ядро сняло часть (выплата, срок): новая точка отсчёта
+          if cur < (r.last or cur) * 0.8 then r.base, r.esc = cur, 0 end   -- the core took off a part (payment, term): a new reference point
           r.last = cur
           if day - (r.ld or day) <= cfg.b1_window then
             local rate = math.min(cfg.b1_rate_max, cfg.b1_rate + cfg.b1_rate_recid * math.max(0, (r.n or 1) - 1))
@@ -1823,7 +1823,7 @@ function M.b1_step(C, O, D, cfg, day)
     M.b1_pc_day(C, O, D, cfg, day, pcs)
   end
 end
-function M.b1_npc_caught(o)   -- NPC взят живым: рост награды снят
+function M.b1_npc_caught(o)   -- an NPC taken alive: bounty growth is removed
   local e = o.esc or 0
   if e <= 0 then return end
   local nb = math.max(1, o.b - e)
@@ -1834,8 +1834,8 @@ function M.b1_npc_caught(o)   -- NPC взят живым: рост наград�
 end
 function M.b1_npc_day(C, O, D, cfg, o, day)
   if cfg.b1_npc == false then return end
-  if not o.lf or o.lf == o.g or (D.gangs and D.gangs[o.lf]) then return end   -- закона нет: расти некому
-  if day - (o.ld or o.since or day) > cfg.b1_npc_window then return end      -- залёг давно: след остыл
+  if not o.lf or o.lf == o.g or (D.gangs and D.gangs[o.lf]) then return end   -- no law: nobody to grow for
+  if day - (o.ld or o.since or day) > cfg.b1_npc_window then return end      -- lay low long ago: the trail has cooled
   local rate = math.min(cfg.b1_npc_max, cfg.b1_npc_rate + cfg.b1_npc_recid * (o.dn or 0))
   local fair = math.max(1, o.b - (o.esc or 0))
   local add = math.floor(math.min(o.b * rate, fair * (cfg.b1_npc_cap or cfg.b1_cap_mult) - o.b))
@@ -1869,7 +1869,7 @@ function M.b1_npc_day(C, O, D, cfg, o, day)
   end
 end
 
--- тик ----------------------------------------------------------------------------------------------------------------------------
+-- tick ----------------------------------------------------------------------------------------------------------------------------
 function M.tick()
   if M.dn() then return end
   local now = os.clock()
@@ -1878,7 +1878,7 @@ function M.tick()
   M.last = now
   local C = rawget(_G, "KMM_Conductor")
   if not (C and C.state and C.cfg and C.read_json and C.emit) then return end
-  if M.sub_id == nil and C.subscribe then   -- Q2: подписка на шину дел (лениво: порядок загрузки модулей не важен)
+  if M.sub_id == nil and C.subscribe then   -- Q2: subscription to the deed bus (lazily: the module load order does not matter)
     local oks, id = pcall(C.subscribe, "deed", M.on_deed_g)
     M.sub_id = oks and id or false
     M.log(oks and "deed bus subscribed" or ("deed bus subscribe failed: " .. tostring(id)))
@@ -1898,11 +1898,11 @@ function M.tick()
     O.day = day
   end
   M.watch(C, O, D)
-  if not M.hlive(M, "cap_off", "KMM_Outlaws.captives") then   -- X1: ошибка выключает только перехват пленников, не модуль
+  if not M.hlive(M, "cap_off", "KMM_Outlaws.captives") then   -- X1: an error disables only the interception of captives, not the module
     local okc, ec = pcall(M.cap_step, C, O, D, cfg0)
     if not okc then M.hbad(M, "cap_off", "KMM_Outlaws.captives", "captive watch", ec) else M.hdone("KMM_Outlaws.captives") end
   end
-  if cfg0.b1 ~= false and not M.hlive(M, "b1_off", "KMM_Outlaws.b1") then   -- B1: дела игрока -> цена по делу; раз в день — рост у скрывшихся
+  if cfg0.b1 ~= false and not M.hlive(M, "b1_off", "KMM_Outlaws.b1") then   -- B1: player deeds -> price by deed; once per day - growth for those who got away
     M.C1 = cfg0
     if M.b1_hooked == nil then M.b1_hook() end
     local okb, eb = pcall(M.b1_step, C, O, D, cfg0, day)
@@ -1928,7 +1928,7 @@ KMM_Outlaws = {
   stats = function() return M.stats end,
   disabled = function() return M.off and { outlaws = true } or {} end,
   live = function() return M.live end,
-  add_bounty = function(rec, victim_fid, amt) return M.add_bounty(rec, victim_fid, amt) end,   -- обёртки для KMM_Fates (без своей логики)
+  add_bounty = function(rec, victim_fid, amt) return M.add_bounty(rec, victim_fid, amt) end,   -- wrappers for KMM_Fates (without own logic)
   native_bounty = function(rec, leader) return M.native_bounty(rec, leader) end,
   engine_add = function(leader, lf, amt) return M.engine_add(leader, lf, amt) end,   -- T-010: one engine-bounty writer for Fates and Nemesis
   lawful = function(fid) local C = rawget(_G, "KMM_Conductor"); local D = C and M.data(C); return D and M.lawful(D, fid) or false end,

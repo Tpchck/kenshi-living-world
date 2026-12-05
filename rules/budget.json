@@ -1,9 +1,9 @@
 {
- "_doc": "Бюджет происхождения (docs/concept.md «Доля божественного»): всё за пределами лора Kenshi (WH-фракции, их лут, реликты) ≈ 2% мира. Проверяет tools/build/budget.py в общем генераторе.",
+ "_doc": "Origin budget (docs/concept.md \"Share of the divine\"): everything outside Kenshi lore (WH factions, their loot, relics) ≈ 2% of the world. Checked by tools/build/budget.py in the shared generator.",
  "share_max": 0.02,
  "tolerance": 0.1,
  "own_share_min": 0.6,
- "_own_doc": "экзотика в основном у своих фракций: доля экзотических выдач, пришедшихся на WH-фракции, ≥ own_share_min (цель, в отчёт)",
+ "_own_doc": "exotics mostly with their own factions: the share of exotic drops that fell on WH factions, ≥ own_share_min (a target, goes into the report)",
  "wh_mods": [
   "wh40k_imperial_forces.mod",
   "wh40k_imperial_forces_EN.mod",

@@ -1,11 +1,11 @@
--- KMM_Predators (2026-11-13): цикл «хищник-жертва» на дорогах. Горячий участок (караваны в пути + память дорог игрока) привлекает бандитов,
--- враждебных хозяину ближайшего города: на участке «гнездо» засады. Караваны (запись S.roads.tr, не видимые) через участок теряют груз
--- (C.road_lost + C.loot_add), хозяин города через несколько дней шлёт патруль-зачистку, гнездо исчезает, участок остывает, цикл идёт в другом месте.
--- Видимое: игрок рядом с гнездом -> KMM_Traces.request (засада бандитов, тир по силе гнезда); рядом при зачистке -> патруль хозяина.
--- Состояние: S.ext.predators = { v, last, nests = {[ключ участка] = {...}}, cool = {[ключ] = день}, hist = {...<=12}, stat = {} } (< 4 КБ).
--- Всё под pcall; ошибка -> модуль выключается до перезапуска. Старт ленивый, без работы на загрузке.
--- Y4: засада держит участок всем отрядом ограниченное время через наряд ядра (Blackboard:addSquadJob + центр движения), потом ванильный пакет;
--- отказ ядра -> прежний addOrder (блок «НАРЯД ЗАСАДЫ» ниже).
+-- KMM_Predators (2026-11-13): predator-prey cycle on the roads. A hot stretch (caravans on the way + the player's road memory) attracts bandits
+-- hostile to the owner of the nearest town: an ambush "nest" forms on the stretch. Caravans (record S.roads.tr, unseen) lose cargo passing the stretch
+-- (C.road_lost + C.loot_add), after a few days the town owner sends a clearing patrol, the nest disappears, the stretch cools, the cycle moves elsewhere.
+-- Visible: player near the nest -> KMM_Traces.request (bandit ambush, tier by nest strength); near a clearing -> the owner's patrol.
+-- State: S.ext.predators = { v, last, nests = {[stretch key] = {...}}, cool = {[key] = day}, hist = {...<=12}, stat = {} } (< 4 KB).
+-- All under pcall; an error switches the module off until restart. Lazy start, no work at load.
+-- Y4: the ambush holds the stretch with the whole squad for a limited time through a core job (Blackboard:addSquadJob + movement centre), then the vanilla package;
+-- core refusal -> the old addOrder (block "AMBUSH JOB" below).
 -- T-003 (pillar P2, outside the walls is dangerous for everyone; returned from 44459e8^, where it was a no-op since 16.11):
 -- the crash 0xC0000005 in ZoneSmell::periodicUpdate came after our ZoneSmell:addSmell; every smell path is gone from this file
 -- (no ZoneSmell call at all: bus smell, nest smell, smell_retract, M.smell/M.smell_level for Herds). Vanilla predators come by
@@ -24,17 +24,17 @@ local CFGP = { max_nests = 6, daily_chance = 0.4, hit_radius = 7000, vis_radius 
                loss_base = 0.15, loss_per_power = 0.12, loss_cap = 0.6, min_score = 1.0, cell_cool = 0.4, prey_r = 7000, prey_n = 2, sdir = KMM_ROOT("C:/KenshiModMap/state/"),
                               squadjob = false, hold_package = "2-KMM_Behavior.mod", hold_h = 6, hold_pp = 1, sq_max = 9, sq_scan = 800, sq_retry_s = 30, sq_grace_d = 3, sq_verify_h = 1, sq_drift_r = 3000 }
 M.P = CFGP
-local RT = {}      -- runtime: {[ключ] = os.clock последнего вызова Traces}
+local RT = {}      -- runtime: {[key] = os.clock of the last Traces call}
 local STARTED = false
 
 local function dlog(msg) pcall(function() local f = io.open(LOGP, "a"); if f then f:write(tostring(msg), "\n"); f:close() end end) end
--- HEALTH (2026-11-15): отказы идут в реестр ядра KMM_Gov (ключи KMM_Predators.module|smell|echo|squadjob|centermove): пауза 1/5/30 мин
--- и повтор вместо «до перезапуска». Навсегда — только нет API в движке (noapi) или крэш-сторож (crash). Без Gov — прежнее поведение.
+-- HEALTH (2026-11-15): refusals go into the KMM_Gov core registry (keys KMM_Predators.module|smell|echo|squadjob|centermove): pause 1/5/30 min
+-- and retry instead of "until restart". Permanent only when the engine has no API (noapi) or the crash guard fired (crash). Without Gov: old behaviour.
 local function HG() local g = rawget(_G, "KMM_Gov"); if type(g) == "table" and type(g.h_fail) == "function" then return g end end
 local function h_up(k) local g = HG(); if not g then return true end; local ok, r = pcall(g.h_up, k); return (not ok) or r ~= false end
 local function h_ok(k) local g = HG(); if g then pcall(g.h_ok, k) end end
 local function h_off(k, why, kind) local g = HG(); if g and type(g.h_off) == "function" then pcall(g.h_off, k, why, kind) end end
--- отказ: t[f] = true; пауза реестра -> t[f .. "_p"] = ключ, вернёт секунды; без Gov -> nil (до перезапуска)
+-- refusal: t[f] = true; registry pause -> t[f .. "_p"] = key, returns seconds; without Gov -> nil (until restart)
 local function down(t, f, key, err)
   t[f] = true
   local g, p = HG(), nil
@@ -43,7 +43,7 @@ local function down(t, f, key, err)
   t[f .. "_p"] = nil
   return nil
 end
--- true = выключено сейчас; пауза истекла -> флаг снят (одна попытка)
+-- true = off now; pause expired -> flag cleared (one attempt)
 local function live(t, f)
   if not t[f] then return false end
   local key = t[f .. "_p"]
@@ -57,8 +57,8 @@ local function is_off() DISABLED = live(MOD, "off"); return DISABLED end
 local function off(why) local p = down(MOD, "off", "KMM_Predators.module", why); DISABLED = true; wlog("predators", p, why) end
 local function guarded(nm, fn) return function(...) if is_off() then return end; local ok, er = pcall(fn, ...); if not ok then off(nm .. ": " .. tostring(er)) end end end
 
--- крэш-сторож нативного вызова (pcall не ловит нативный краш): lock до вызова, удаляется после успеха.
--- Lock при старте = прошлая сессия упала на этом вызове -> метод отключён навсегда (.off).
+-- native call crash guard (pcall does not catch a native crash): lock before the call, removed after success.
+-- A lock at start = the previous session crashed on this call -> the method is disabled for good (.off).
 local PROBE = {}
 -- review 2 R3: one crash lock helper. With KMM_Gov loaded the probes go through KMM_Gov.probe_ok / probe_call (the same
 -- state/probe_<x>.lock / .off files, shared with KMM_Town addOrder and KMM_Self shelter); without it the own copy below.
@@ -94,7 +94,7 @@ local function probe_call(x, fn)
   if first then pcall(os.remove, lock); PROBE[x .. "#done"] = true end
   return ok, er
 end
--- приказ загруженному отряду: kind "hold" = HOLD_POSITION в точке, "patrol" = PATROL_TOWN у точки
+-- order to a loaded squad: kind "hold" = HOLD_POSITION at the point, "patrol" = PATROL_TOWN at the point
 local function order_squad(pls, x, z, kind)
   if not (rawget(_G, "TaskType") and pls) then return 0 end
   local tt = kind == "hold" and TaskType.HOLD_POSITION or TaskType.PATROL_TOWN
@@ -128,16 +128,16 @@ local function fobj(fid)
   local ok, f = pcall(function() return getGameWorld().factionMgr:getFactionByStringID(fid) end)
   if ok and f and type(f) ~= "string" then return f end
 end
--- число из rules/conductor.json params.predators, иначе CFGP
+-- number from rules/conductor.json params.predators, otherwise CFGP
 function M.pp(k)
   local C = C_()
   local ok, v = pcall(function() return C.cfg().params.predators[k] end)
   if ok and v ~= nil then return v end
   return CFGP[k]
 end
-local EC   -- S1 эхо павших (ниже): счёт смертей по месту с шины дел
+local EC   -- S1 echo of the fallen (below): count of deaths by place from the deed bus
 local BUS = { sub = false }
-local function on_bus_g(ev)   -- ошибка выключает только эхо, не модуль
+local function on_bus_g(ev)   -- an error disables only the echo, not the module
   if is_off() then return end
   if EC and not live(EC, "off") then
     local oke, ee = pcall(EC.note, ev)
@@ -151,33 +151,33 @@ local function bus_subscribe(C)
   dlog("echo bus subscribed: " .. (ok and "deed" or "FAIL"))
 end
 
--- Y4 (2026-11-15): НАРЯД ЗАСАДЫ ЧЕРЕЗ ЯДРО. Заспавненная засада держит участок дороги всем отрядом ограниченное время:
--- Blackboard:addSquadJob(SQUAD_LEADER и SQUAD_1, HOLD_POSITION, хендл лидера, TP_URGENT, 1, TARGET_SELF/TARGET_LEADER, TEE_REMOVE_WHOLE_SQUADS,
--- час начала, час конца) + у лидера AI:setCenterOfMovement(точка гнезда) и setManuveringFreedomLevel(STAY_CLOSE).
--- Реестр нарядов (ревью batch7 M3) — в сейве: C.state().ext.pred_sq = { { k = ключ платуна, f = fid, p = пакет, t0, till, x, z, cm, cx/cy/cz, mv }, ... }
--- (строки и числа, без указателей между тактами). Задачи доски движок пишет в сейв (Blackboard::_serialiseJobList), поэтому наряд снимается
--- всегда: срок (hold_h + hold_pp*power игровых часов), потолок sq_max, откат часов; записи из сейва (после загрузки или смены мира) — при первом
--- нахождении отряда. Отряд не найден (выгружен) — повтор раз в sq_retry_s, пока не прошло sq_grace_d дней после срока.
--- Снятие (M4): clearAllTheJobs всегда; replaceAIPackage(пакет при спавне, иначе текущий на момент снятия); лидеру — прежние центр движения и
--- уровень свободы (AI.centerOfMovement / AI.ordersMovement, прочитаны до наряда), не прочитались — центр у лидера и ROAM_FAR.
--- Проба (M5): регистрация (задач на доске больше) -> «squadjob registered»; не выросло или вызов упал -> «squadjob FAIL», наряд выключен до
--- перезапуска, засада по-старому (addOrder HOLD_POSITION). Работа: через sq_verify_h часов лидер не дальше sq_drift_r от точки -> «squadjob ok»,
--- ушёл -> «squadjob drift» и addOrder этому отряду; два ухода без подтверждённой работы -> наряд выключен до перезапуска.
--- Дела игрока без свидетелей (deed.witnessed == false, Y1) засаду не вызывают: засада идёт только от гнезда (visible), запах — физический след.
--- ? единицы startTime/endTime (берём час суток 0..23, как расписание задач пакета FCS); ? стабильность ключа платуна через сохранение;
--- ? участники кроме лидера держатся у центра через наряд отряда (перечислить их из Lua нельзя: characterHandles - lightuserdata).
+-- Y4 (2026-11-15): AMBUSH JOB THROUGH THE CORE. A spawned ambush holds the road stretch with the whole squad for a limited time:
+-- Blackboard:addSquadJob(SQUAD_LEADER and SQUAD_1, HOLD_POSITION, leader handle, TP_URGENT, 1, TARGET_SELF/TARGET_LEADER, TEE_REMOVE_WHOLE_SQUADS,
+-- start hour, end hour) + on the leader AI:setCenterOfMovement(nest point) and setManuveringFreedomLevel(STAY_CLOSE).
+-- Job registry (review batch7 M3) is in the save: C.state().ext.pred_sq = { { k = platoon key, f = fid, p = package, t0, till, x, z, cm, cx/cy/cz, mv }, ... }
+-- (strings and numbers, no pointers between ticks). The engine writes board jobs into the save (Blackboard::_serialiseJobList), so the job is always
+-- removed: by term (hold_h + hold_pp*power game hours), ceiling sq_max, clock rollback; records from a save (after a load or world change) - at the first
+-- time the squad is found. Squad not found (unloaded) - retry every sq_retry_s until sq_grace_d days have passed after the term.
+-- Removal (M4): clearAllTheJobs always; replaceAIPackage(the package at spawn, otherwise the current one at removal time); for the leader - the previous movement centre and
+-- freedom level (AI.centerOfMovement / AI.ordersMovement, read before the job), if unreadable - the centre at the leader and ROAM_FAR.
+-- Probe (M5): registration (more jobs on the board) -> "squadjob registered"; no growth or the call failed -> "squadjob FAIL", job switched off until
+-- restart, ambush the old way (addOrder HOLD_POSITION). Work: after sq_verify_h hours the leader is within sq_drift_r of the point -> "squadjob ok",
+-- left -> "squadjob drift" and addOrder to this squad; two departures without confirmed work -> job switched off until restart.
+-- Player deeds without witnesses (deed.witnessed == false, Y1) do not call an ambush: the ambush comes only from the nest (visible), smell is a physical trail.
+-- ? units of startTime/endTime (we take the hour of day 0..23, like the FCS package task schedule); ? stability of the platoon key across a save;
+-- ? members other than the leader stay at the centre through the squad job (they cannot be listed from Lua: characterHandles is lightuserdata).
 local SQ = { off = false, cm_off = false, tick_off = false, live = {}, S = nil,
              fresh = setmetatable({}, { __mode = "k" }), try = setmetatable({}, { __mode = "k" }), vt = setmetatable({}, { __mode = "k" }),
              st = { reg = 0, work = 0, drift = 0, fail = 0, skip = 0, fb = 0, rel = 0, gone = 0, drop = 0, load = 0 } }
-local function enum(path, nm, dflt)   -- значение enum из таблиц KenshiLua (EnumsReference) или запасное число
+local function enum(path, nm, dflt)   -- an enum value from the KenshiLua tables (EnumsReference) or a fallback number
   local ok, v = pcall(function() local t = _G; for part in path:gmatch("[^.]+") do t = t[part] end; return t[nm] end)
   return (ok and type(v) == "number") and v or dflt
 end
-local function sq_jobs(board)   -- число задач отряда на доске или nil (поля не читаются)
+local function sq_jobs(board)   -- number of squad jobs on the board or nil (fields are not read)
   local ok, n = pcall(function() return #board.squadJobs + #board.squadJobs2 + #board.leaderJobs end)
   if ok and type(n) == "number" then return n end
 end
--- реестр текущего мира; новая таблица C.state() (загрузка/смена мира) -> её записи из сейва «не свои»: снимаются при первом нахождении
+-- registry of the current world; a new C.state() table (load/world change) -> its records from the save are "not ours": removed when first found
 local function sq_list(C)
   local S = C.state(); if not S then return nil end
   S.ext = S.ext or {}
@@ -202,7 +202,7 @@ end
 -- ours only with the same template (as NAT.find in Traces); a row without ts (an older save) matches nothing, so a foreign squad
 -- is never cleared, its hold just ends at its hour and the row goes after sq_grace_d.
 local function plat_tsid(pl) local ok, s = pcall(function() local tp = pl.squadTemplate; return tp and tp.stringID end); return ok and type(s) == "string" and s ~= "" and s or nil end
-local function sq_find(fid, key, ts, loose)   -- загруженный платун фракции по ключу и шаблону (≤ sq_scan) или nil
+local function sq_find(fid, key, ts, loose)   -- the loaded platoon of a faction by key and template (<= sq_scan) or nil
   if not ts and not loose then return nil end   -- loose: only a liveness count (soul echo), a row without the template matches by key
   local fo = fobj(fid); if not fo then return nil end
   local ok, lst = pcall(function() return fo:getActivePlatoons() end)
@@ -217,14 +217,14 @@ local function sq_find(fid, key, ts, loose)   -- загруженный плат
     end
   end
 end
-local function leader_ai(pl)   -- лидер и его AI (или nil)
+local function leader_ai(pl)   -- the leader and his AI (or nil)
   local okl, leader = pcall(function() return pl:getSquadLeader() end)
   if not (okl and leader and type(leader) ~= "string") then return nil end
   local oka, ai = pcall(function() return leader:getAI() end)
   if oka and ai and type(ai) ~= "string" then return leader, ai end
   return leader, nil
 end
--- снять наряд с загруженного отряда: true; отряд не найден -> false (вызовов движка нет)
+-- remove the job from a loaded squad: true; squad not found -> false (no engine calls)
 function SQ.release(r, why)
   local pl = sq_find(r.f, r.k, r.ts)
   if not pl then return false end
@@ -270,7 +270,7 @@ function SQ.release(r, why)
   dlog(string.format("squadjob release key=%s (%s): %s", r.k, why, table.concat(parts, "; ")))
   return true
 end
--- -> "ok" | "skip" (отряд не готов: фолбэк без отключения) | "fail" (API: наряд выключен до перезапуска), причина
+-- -> "ok" | "skip" (squad not ready: fallback without disabling) | "fail" (API: job disabled until restart), reason
 -- T-003 review 2 R7: addSquadJob never ran in game (no "squadjob ok" line). The road is held by a vanilla lever that works in game:
 -- replaceAIPackage(hold_package) = own AI_PACKAGE "KMM hold the road" of stream behavior (vanilla looting patrol with the leader goal
 -- Hold position, off-screen NONE); release gives the package of the spawn back (row p). The squad job path stays only behind
@@ -295,7 +295,7 @@ function SQ.hold(pl, x, z, hours, fid, C)
   local y = 0
   pcall(function() y = leader:getPosition().y or 0 end)
   local _, ai = leader_ai(pl)
-  local cx, cy, cz, mv   -- прежнее движение лидера (до наряда) — для снятия
+  local cx, cy, cz, mv   -- the leader's previous movement (before the job) - for removal
   if ai then
     pcall(function() local c = ai.centerOfMovement; if c and type(c.x) == "number" and type(c.z) == "number" then cx, cy, cz = c.x, c.y or 0, c.z end end)
     pcall(function() local m = ai.ordersMovement; if type(m) == "number" then mv = m end end)
@@ -352,7 +352,7 @@ function SQ.hold(pl, x, z, hours, fid, C)
   local r = { k = key, f = fid, ts = ts, m = job and "job" or "pkg", p = psid, t0 = d, till = d + hours / 24, x = x, z = z, cm = (cm == "ok") or nil,
               cx = cx, cy = cy, cz = cz, mv = mv }
   list[#list + 1] = r; SQ.fresh[r] = true
-  while #list > (CFGP.sq_max or 9) do   -- потолок: старейший наряд снимается, а не забывается
+  while #list > (CFGP.sq_max or 9) do   -- ceiling: the oldest job is removed, not forgotten
     local old = table.remove(list, 1); SQ.st.drop = SQ.st.drop + 1
     if not SQ.release(old, "cap") then dlog("squadjob: cap " .. tostring(CFGP.sq_max) .. ", squad " .. tostring(old.k) .. " not loaded - hold left to its end hour") end
   end
@@ -362,7 +362,7 @@ function SQ.hold(pl, x, z, hours, fid, C)
        tostring(psid or "?")))
   return "ok"
 end
--- проверка работы: лидер у точки через sq_verify_h часов -> «ok»; ушёл -> addOrder (фолбэк) этому отряду
+-- work check: the leader is at the point after sq_verify_h hours -> "ok"; left -> addOrder (fallback) to this squad
 local function sq_verify(r, pl, d)
   local leader = leader_ai(pl)
   local x, z
@@ -400,10 +400,10 @@ function SQ.tick(C)
   local gap, grace = CFGP.sq_retry_s or 30, CFGP.sq_grace_d or 3
   for _, r in ipairs(list) do
     local fresh, drop = SQ.fresh[r], false
-    local t = SQ.try[r]   -- повтор снятия (отряд не найден) не чаще gap
+    local t = SQ.try[r]   -- retry of removal (squad not found) no more often than gap
     local due = not t or now - t >= gap or now < t
     local why = fresh and "time" or "load"
-    if d < r.t0 then   -- откат часов: снять сейчас, не нашли — забыть (пакетный наряд: ждать, см. ниже)
+    if d < r.t0 then   -- clock rollback: remove now, if not found - forget (package job: wait, see below)
       if SQ.release(r, "clock") then drop = true; SQ.st.drop = SQ.st.drop + 1
       elseif r.m == "pkg" then r.t0, r.till = d, d; SQ.fresh[r] = true   -- review 3 S3: the hold package stays on the squad until it is given back
       else drop = true; SQ.st.drop = SQ.st.drop + 1; dlog("squadjob: clock went back, squad " .. r.k .. " not loaded - hold dropped") end
@@ -446,7 +446,7 @@ function M.beast_pack(spec)
   end
   return T.request(spec.job), ph, info
 end
--- on_spawn засады: наряд ядра каждому отряду, кто не принял - старый приказ addOrder
+-- on_spawn of an ambush: a core job for every squad, whoever did not accept - the old addOrder
 function M.ambush_hold(pls, x, z, hours, fid)
   local C = C_(); if not (C and C.day and C.state) then return order_squad(pls, x, z, "hold") end
   local fb, why = {}, nil
@@ -508,7 +508,7 @@ local function traces_json(C)
   return TRF
 end
 
--- кандидаты участков: пары городов; score = число караванов в пути + тепло маршрута
+-- stretch candidates: town pairs; score = number of caravans on the way + route heat
 local function candidates(C, e, tm, list)
   local out, seen = {}, {}
   local function add(a, b, sc)
@@ -716,16 +716,16 @@ local function visible(C, e)
   end
 end
 
--- S1 (2026-11-15): ЭХО ПАВШИХ. Soulbodies (Soul World) — не случайный спавн биома (поток relics режет их веса x0.3), а эхо боя:
--- смерти с шины (deed killed/executed/killed_enemy, ev.n, точка ev.x/z = игрок) копятся по ячейке echo_cell за последние echo_win
--- игровых дней; ночью (час суток ядра: GameWorld:getTimeStamp_inGameHours():getTotalHours() mod 24, ✓код GameWorld.h) у места с
--- >= echo_n смертями (ячейка и соседние), когда игрок в echo_rmin..echo_rmax от него, — одна заявка KMM_Traces.request(tag "soul_echo",
--- слабый шаблон Faint/Weak, n=1, малый размер, со стороны места) и приказ ядра PATROL_TOWN у места: бродят среди мёртвых. Место — раз в
--- echo_site_cool дней; живых групп <= echo_live (запись живёт echo_live_d дня или пока отряд находится), за ночь <= echo_night_max,
--- между заявками echo_gap реальных секунд. T-003: отряд постоянный на срок задачи (пул ext Traces), потом ядро отпускает его по сроку.
--- Фракции нет в игре (мод выключен) — тихо выключено (одна строка лога). Событие predator_soul_echo -> слухи (Rumors). Наград и вражды нет.
--- Состояние: S.ext.predators.echo = { c = {[ячейка] = {x, z, h = {{d, n}...}}} (<= echo_cells), done = {[ячейка] = день}, nk, nn, live = {{k, d}} }.
--- Маркеры predators.log: «soul echo: death», «soul echo request», «soul echo spawned», «soul echo off».
+-- S1 (2026-11-15): ECHO OF THE FALLEN. Soulbodies (Soul World) are not a random biome spawn (stream relics cuts their weights x0.3) but an echo of battle:
+-- deaths from the bus (deed killed/executed/killed_enemy, ev.n, point ev.x/z = the player) pile up per echo_cell cell over the last echo_win
+-- game days; at night (core hour of day: GameWorld:getTimeStamp_inGameHours():getTotalHours() mod 24, verified in code GameWorld.h) at a place with
+-- >= echo_n deaths (cell and neighbours), when the player is within echo_rmin..echo_rmax of it - one KMM_Traces.request (tag "soul_echo",
+-- weak template Faint/Weak, n=1, small size, from the side of the place) and a core order PATROL_TOWN at the place: they wander among the dead. A place - once per
+-- echo_site_cool days; live groups <= echo_live (a record lives echo_live_d days or while the squad is found), per night <= echo_night_max,
+-- echo_gap real seconds between requests. T-003: the squad is permanent for the task term (Traces ext pool), then the core releases it by term.
+-- The faction is not in the game (mod off) - silently off (one log line). Event predator_soul_echo -> rumours (Rumors). No bounties or enmity.
+-- State: S.ext.predators.echo = { c = {[cell] = {x, z, h = {{d, n}...}}} (<= echo_cells), done = {[cell] = day}, nk, nn, live = {{k, d}} }.
+-- predators.log markers: "soul echo: death", "soul echo request", "soul echo spawned", "soul echo off".
 EC = { off = false, chk = 0, chk_t = -1e9, ready = false, last = -1e9, pend = nil, n_note = 0 }
 for k, v in pairs({ echo = true, echo_fid = "5007288-Soulbody.mod", echo_sids = { "5007709-Soulbody.mod", "5007715-Soulbody.mod" }, echo_cell = 1500,
                     echo_win = 1.0, echo_n = 4, echo_h0 = 20, echo_h1 = 5, echo_rmin = 2000, echo_rmax = 5000, echo_size = 3, echo_gap = 600,
@@ -768,12 +768,12 @@ function EC.note(ev)
   EC.n_note = EC.n_note + 1
   if EC.n_note <= 40 then dlog(string.format("soul echo: death %s x%d at %d,%d cell %s", tostring(ev.kind), n, math.floor(x), math.floor(z), k)) end
 end
-function EC.hours(C)   -- игровые часы ядра (иначе день дирижёра x24)
+function EC.hours(C)   -- core game hours (otherwise conductor day x24)
   local ok, h = pcall(function() return getGameWorld():getTimeStamp_inGameHours():getTotalHours() end)
   if ok and type(h) == "number" then return h end
   return C.day() * 24
 end
-function EC.check(C, now)   -- фракция и шаблоны в игре? true / false (выключить) / nil (повторить позже)
+function EC.check(C, now)   -- faction and templates in the game? true / false (switch off) / nil (retry later)
   if EC.ready then return true end
   if now - EC.chk_t < 60 and now >= EC.chk_t then return nil end
   EC.chk_t = now; EC.chk = EC.chk + 1
@@ -796,7 +796,7 @@ function EC.check(C, now)   -- фракция и шаблоны в игре? tru
     return false
   end
 end
-function EC.alive(s, d, now)   -- живые группы эха: запись моложе echo_live_d и отряд находится (или ключ не прочитан); ожидание спавна
+function EC.alive(s, d, now)   -- live echo groups: record younger than echo_live_d and the squad is found (or the key was not read); waiting for the spawn
   local keep, n = {}, 0
   for _, r in ipairs(s.live) do
     if type(r) == "table" and type(r.d) == "number" and d - r.d < CFGP.echo_live_d and d >= r.d then
@@ -832,7 +832,7 @@ function EC.step(C, e)
   if live(EC, "off") or CFGP.echo == false then return end
   local T = T_(); if not (T and T.request) then return end
   local s, d, now = EC.slot(e), C.day(), os.clock()
-  -- старые смерти и отметки мест
+    -- old deaths and place marks
   for k, c in pairs(s.c) do
     local h = {}
     for _, r in ipairs(c.h or {}) do if type(r) == "table" and type(r.d) == "number" and d - r.d <= CFGP.echo_win and d >= r.d then h[#h + 1] = r end end
@@ -843,12 +843,12 @@ function EC.step(C, e)
   local hh = EC.hours(C)
   local hr = hh % 24
   if not (hr >= CFGP.echo_h0 or hr < CFGP.echo_h1) then return end
-  local nk = math.floor((hh - CFGP.echo_h1) / 24)   -- 20:00 дня d и 03:00 дня d+1 — одна ночь
+  local nk = math.floor((hh - CFGP.echo_h1) / 24)   -- 20:00 of day d and 03:00 of day d+1 - one night
   if s.nk ~= nk then s.nk, s.nn = nk, 0 end
   if s.nn >= CFGP.echo_night_max or (now - EC.last < CFGP.echo_gap and now >= EC.last) then return end
   local okc = EC.check(C, now); if not okc then return end
   local px, _, pz = player_xyz(); if not px then return end
-  -- место: ячейка + соседние, сумма смертей >= echo_n, место не отмечено, игрок в кольце
+    -- place: cell + neighbours, sum of deaths >= echo_n, place not marked, player in the ring
   local best
   for k, c in pairs(s.c) do
     local cx, cz = k:match("^(-?%d+):(-?%d+)$")
@@ -881,7 +881,7 @@ function EC.step(C, e)
     dlog(string.format("soul echo request: %s at %d,%d (%d dead, player %.0f away, hour %.1f, night %d/%d)", sid, math.floor(site.x), math.floor(site.z),
          site.n, site.dd, hr, s.nn, CFGP.echo_night_max))
   else
-    EC.last = now - CFGP.echo_gap + 60   -- Traces отказал (лимиты/буря): повтор через минуту
+    EC.last = now - CFGP.echo_gap + 60   -- Traces refused (limits/storm): retry in a minute
     stat(e, "soul_echo_busy")
   end
 end
@@ -905,7 +905,7 @@ local function tick()
       e.last = di
     elseif di < e.last then e.last = di end
     bus_subscribe(C)
-    if not live(SQ, "tick_off") then   -- Y4: снять истёкшие наряды и наряды из сейва; ошибка ставит на паузу только наряды (записи остаются в сейве)
+    if not live(SQ, "tick_off") then   -- Y4: remove expired jobs and jobs from a save; an error pauses only the jobs (records stay in the save)
       local oks, es = pcall(SQ.tick, C)
       if not oks then
         local p = down(SQ, "tick_off", "KMM_Predators.squadjob_tick", es); down(SQ, "off", "KMM_Predators.squadjob", es)
@@ -913,7 +913,7 @@ local function tick()
       end
     end
     visible(C, e)
-    if not live(EC, "off") then   -- S1: ошибка ставит на паузу только эхо
+    if not live(EC, "off") then   -- S1: an error pauses only the echo
       local oke, ee = pcall(EC.step, C, e)
       if not oke then wlog("soul echo", down(EC, "off", "KMM_Predators.echo", ee), ee) end
     end
@@ -921,7 +921,7 @@ local function tick()
   if not ok then off(err) else h_ok("KMM_Predators.module") end
 end
 M.tick = tick
-M.step = function(day) local C = C_(); local e = C and slot(C); if e then step_day(C, e, day or C.day()) end end   -- офлайн-тест
+M.step = function(day) local C = C_(); local e = C and slot(C); if e then step_day(C, e, day or C.day()) end end   -- offline test
 M.slot = function() local C = C_(); return C and slot(C) end
 M.disabled = function() return DISABLED end
 M.rt = RT
