@@ -5,6 +5,7 @@ Installed 2026-12-05 18:19: code of commit 75977aa (+ manifests of the next comm
 Dog Scarf.mod (workshop 2488646239) left the Steam subscriptions: a removed dependency of MEGA Item Integration Patch (rules/excluded_mods.json).
 Third-party edit (owner, 01.12): WorkForCats.ini of workshop 3802290991 wages 6/60; backup backup/third_party/WorkForCats_20261201/.
 02.12: Traces and Fix sid shifts accepted (rules/sid_lock_accept.json, ADR 0005).
+Freeze (playtest 05.12): development frozen on the install of 05.12 18:19; only small fixes at the cause after the owner's sessions, no new mechanics.
 
 ## Session 05.12 (09:32-11:18, new Castaway game "Ordo Hermeticum", days 1-5, 29 reloads)
 No crash, no Lua error, probe ok=47 fail=0. Confirmed in game: Tinfist (62175-rebirth) wears the black Alarus Terminator
